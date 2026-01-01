@@ -1,0 +1,50 @@
+{{- $api := eq .Framework "python-fastapi" -}}
+# Triager guide
+
+`{{ .Unit }}` is {{ if $api }}an HTTP API in Python on FastAPI{{ else if eq .Type "worker" }}a long-running worker in Python{{ else if eq .Type "job" }}a job in Python that runs once to completion{{ else }}a command-line program in Python{{ end }}, managed with uv.
+This is what that means for your decision.
+
+## Ready or spec
+
+{{ if $api -}}
+- **Ready:** a route's behaviour, a field of a request or response, a
+  status code, a validation message, a bug with a reproduction (the
+  request, the response, the response expected). Criteria name a request
+  and its answer, such as "`GET /items/7` for a missing item answers 404
+  with `{"detail": "item 7 not found"}`".
+- **Spec:** a new resource with several routes, a database table or
+  migration, a change to auth, a new external service or package, or a
+  change to a response others already parse.
+{{- else -}}
+- **Ready:** {{ if eq .Type "cli" }}a new option, an output format, a message{{ else if eq .Type "worker" }}what one round of work does, a log line, a setting{{ else }}what a run does, a log line, a setting{{ end }}, a bug
+  with a reproduction (how it was run, what it did, what it should do).
+  Criteria name how it is run and what it prints, logs or exits with,
+  such as {{ if eq .Type "cli" }}"`{{ .Unit }} --json` prints a JSON array and exits 0"{{ else if eq .Type "worker" }}"a round with no new input logs 'nothing to do' and
+  stores nothing"{{ else }}"a run with no input exits 0 and logs 'nothing to do'"{{ end }}.
+- **Spec:** {{ if eq .Type "cli" }}a subcommand tree, a configuration file format{{ else }}a new source or destination of work, retries or ordering{{ end }}, a new
+  package, a network protocol, or a change across modules.
+{{- end }}
+- **Park:** the issue depends on a choice about its users the issue
+  doesn't make.
+
+## Risk
+
+{{ if $api -}}
+High when the change migrates or deletes data, touches sign-in or what a
+caller may do (`app/auth.py`, the `api` router), or breaks a response
+shape or status code that clients rely on. A new optional field or route
+is not.
+{{- else -}}
+High when the change deletes or rewrites data it doesn't own,
+{{ if eq .Type "cli" }}changes an output format or exit code that scripts rely on{{ else }}may do the same work twice where that isn't safe{{ end }}, or
+handles credentials. A new {{ if eq .Type "cli" }}option{{ else }}log line{{ end }} or message is not.
+{{- end }}
+
+## What it is not
+
+An issue that needs {{ if $api }}a user interface{{ else }}to serve requests{{ end }} asks for another
+application: say so in "reason".{{ if eq .Type "worker" }} A worker that should stop after its work
+is a job, and work that must happen at a time is a schedule: name which.{{ else if eq .Type "job" }} A job never loops or waits: work that must
+go on is a worker, and an issue asking for that asks for another one.{{ else if not $api }} A program people run once per
+command keeps no state between runs unless it writes a file the user
+names.{{ end }}
