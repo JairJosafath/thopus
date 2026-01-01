@@ -1,0 +1,64 @@
+{{- $web := eq .Framework "react-vite" -}}
+{{- $cli := eq .Framework "node-cli" -}}
+# Triager guide
+
+`{{ .Unit }}` is {{ if $web }}a web app in React and TypeScript, built with Vite: a static
+site, with no server of its own{{ else if $cli }}a command-line program in TypeScript for Node, bundled
+into one file{{ else }}a VS Code extension in TypeScript{{ end }}.
+This is what that means for your decision.
+
+## Ready or spec
+
+{{ if $web -}}
+- **Ready:** a component's behaviour, a form field, a message, a layout
+  fix, an accessibility fix, a bug with a reproduction (the steps, what the
+  page showed, what it should show). Criteria name what a user does and
+  sees, such as "submitting an empty name shows 'Name is required' next to
+  the field".
+- **Spec:** a new page or route, state shared across components, a new
+  API the page calls, a new package, or a change to how the page loads
+  data. Each settles choices the issue leaves open.
+{{- else if $cli -}}
+- **Ready:** a new flag, an output format, a message, a bug with a
+  reproduction (the command line, what it printed, what it should print).
+  Criteria name a command and what it prints or exits with, such as
+  "`{{ .Unit }} --json` prints one JSON object per line and exits 0".
+- **Spec:** a subcommand tree, a configuration file format, a new package,
+  a network protocol, or a change across modules. Each settles choices the
+  issue leaves open.
+{{- else -}}
+- **Ready:** a command, a setting, a message, a provider's behaviour, a
+  bug with a reproduction (the file, the action, what VS Code showed).
+  Criteria name what a user does and sees, such as "running '{{ .Unit }}:
+  Format' on an empty file changes nothing".
+- **Spec:** a new language feature, a language server change, a new
+  activation event, a webview, or a new package. Each settles choices the
+  issue leaves open.
+{{- end }}
+- **Park:** the issue depends on a choice about its users the issue
+  doesn't make.
+
+## Risk
+
+{{ if $web -}}
+High when the change touches sign-in, what a user may see or do, data a
+user enters that is sent elsewhere, or puts any value in the bundle that
+must stay secret. Copy and layout are not.
+{{- else if $cli -}}
+High when the change alters an output format, an exit code or a flag's
+meaning that scripts depend on, or rewrites a file the user keeps. A new
+flag or message is not.
+{{- else -}}
+High when the change edits a user's files on its own, runs commands,
+reaches the network, or changes a setting's meaning. A new command or
+message is not.
+{{- end }}
+
+## What the application is not
+
+{{ if $web }}It has no backend: an issue that needs one (a database, a
+server-side secret) asks for another application. Say so in "reason".{{ else if $cli }}It serves nothing and keeps no database: an issue that needs either
+asks for another application. Say so in "reason".{{ else }}It is one extension: an issue that needs a server or a database beyond
+its language server asks for another application. Say so in "reason".
+Nothing here starts VS Code: a criterion only the running editor shows is
+left for a person, so prefer criteria the code's tests can hold.{{ end }}

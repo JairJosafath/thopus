@@ -1,0 +1,46 @@
+{{- $web := eq .Framework "react-vite" -}}
+{{- $cli := eq .Framework "node-cli" -}}
+# Spec writer guide
+
+`{{ .Unit }}` is {{ if $web }}a web app in React, built with Vite{{ else if $cli }}a command-line program for Node{{ else }}a VS Code extension{{ end }}. Its spec settles
+what a user does and sees, before anyone writes TypeScript.
+
+## What the Approach settles
+
+{{ if $web -}}
+- **The page:** each component the change adds or changes, the props it
+  takes, the state it owns and where that state lives (the closest common
+  parent); what the user sees while loading, on error and when empty.
+- **Data:** each request the page makes, its URL and shape, and how a
+  stale or failed answer is handled. Nothing secret reaches the bundle.
+- **Accessibility:** the elements, labels and keyboard path of what is
+  added.
+{{- else if $cli -}}
+- **The command line:** every new flag or subcommand, with its long name,
+  default and help line; what it prints on stdout and on stderr; the exit
+  code of each outcome.
+- **Inputs and errors:** each input's format and limits, and the one-line
+  error a user sees for each bad one.
+- **Compatibility:** whether an existing flag, output or exit code
+  changes, and what a script that relies on it does instead.
+{{- else -}}
+- **Contributions:** each command, setting, activation event and
+  language the change adds to `package.json`, with its title, default and
+  scope.
+- **Behaviour:** what each provider or command does, what it does on
+  cancellation, and where the work runs (the extension or the language
+  server).
+- **Errors:** what the user sees when it fails, and the fix it offers.
+{{- end }}
+- **Modules:** the module that owns the logic, kept free of {{ if $web }}React and the DOM{{ else if $cli }}`process`{{ else }}`vscode`{{ end }}
+  so plain vitest tests it, and its exported functions.
+- **Packages:** a new one only when the platform can't do it, named with
+  why.
+- **Tests:** the vitest table each criterion gets, and its fakes.
+
+## Acceptance criteria
+
+Each is {{ if $cli }}a command and what it prints or exits with{{ else }}something a user does and what they see{{ end }}.
+The reviewer checks them in the pull request; the verifier runs them.
+Leave out what the Standard already holds: formatting, lints, strict
+types.

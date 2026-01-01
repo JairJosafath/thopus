@@ -1,0 +1,77 @@
+{{- $web := eq .Framework "react-vite" -}}
+{{- $cli := eq .Framework "node-cli" -}}
+# Verifier guide
+
+`{{ .Unit }}` is {{ if $web }}a web app in React, built with Vite{{ else if $cli }}a command-line program for Node{{ else }}a VS Code extension{{ end }}. The Makefile has
+no `verify` target: start it as below.
+
+## Start it
+
+{{ if $web -}}
+```sh
+npm ci
+npm run build                      # the site in dist/, as it ships
+npx vite preview --port 4173 --strictPort &
+curl -s http://localhost:4173/     # the served page
+```
+
+## Exercise each criterion
+
+- Drive the page as a user would. When the sandbox has a headless
+  browser (Playwright or Chromium), script the clicks and typing in a file
+  outside the repository, and keep what it printed: the text it read, the
+  roles and labels it found.
+- Without a browser, what `curl` and the built files show is your
+  evidence: the HTML, the assets in `dist/`, their sizes. A criterion only
+  a browser shows then stays open.
+- Check one bad input beside the good ones: an empty field, a long
+  string, a failed request. The page must stay usable.
+- Stop the preview server before you reply.
+{{- else if $cli -}}
+```sh
+npm ci
+npm run build                      # out/cli.js, as the package ships it
+node out/cli.js --help
+```
+
+## Exercise each criterion
+
+- Run the command line a criterion names, and keep the command, its
+  stdout, its stderr and its exit code (`echo $?` right after).
+- Check the streams apart: results on stdout, diagnostics on stderr.
+  Exit codes are 0 on success, 1 on failure and 2 for a wrong command
+  line. Output meant for other programs is piped through `jq` or `wc -l`.
+- Try one bad input beside the good ones: a missing file, empty stdin
+  (`</dev/null`), an unknown flag. A stack trace is a required change.
+- Make the files a criterion needs in a directory from `mktemp -d`, never
+  in the repository.
+- `--help` and `--version` exit 0, and the help lists every flag a
+  criterion names.
+- A criterion about Windows or macOS, or a terminal's colours, stays
+  open: the sandbox is Linux.
+{{- else -}}
+```sh
+npm ci
+npm run build                      # out/extension.js
+npm run package                    # the .vsix, as it ships
+```
+
+VS Code can't start in the sandbox: there is no display, and
+`@vscode/test-electron` can't run.
+
+## Exercise each criterion
+
+- What the extension contributes (commands, settings, activation events,
+  languages) is in `package.json` and the `.vsix`: quote the lines.
+- Logic lives in modules that don't import `vscode`: exercise it with a
+  script outside the repository (`npx tsx <file>`) that imports the module
+  and prints what it returns, and keep the output.
+- The tests run the code against `test/vscode.ts`, the stand-in for the
+  VS Code API: run the ones that hold a criterion on their own
+  (`npx vitest run <file> -t <name>`), and keep their output.
+- A criterion only the running editor shows (a notification, a hover, a
+  decoration) stays open, for a person to try with the `.vsix`.
+{{- end }}
+
+`make check` and the tests are CI's and the reviewer's: run them only to
+show that a criterion fails.
