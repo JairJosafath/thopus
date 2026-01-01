@@ -1,0 +1,93 @@
+# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
+{{ if .Description }}
+{{ .Description }}
+{{ end }}
+The `{{ .Unit }}` Kubernetes operator of {{ .Problem }}, in project
+{{ .Project }}: a kubebuilder `go/v4` project, scaffolded by thopus. It
+needs Go 1.26.0 or later (`go.mod`'s `go` line); the devcontainer has it,
+with kubebuilder, controller-gen, kustomize and the envtest binaries.
+
+## Add an API first
+
+The manager in `cmd/main.go` runs no controller yet. Add the first kind and
+its controller, then regenerate the CRDs, RBAC and DeepCopy methods:
+
+```sh
+kubebuilder create api --group <group> --version v1alpha1 --kind <Kind>
+{{- if .Standard }}
+make manifests generate
+{{- else }}
+controller-gen rbac:roleName=manager-role crd webhook paths="./..." output:crd:artifacts:config=config/crd/bases
+controller-gen object:headerFile="hack/boilerplate.go.txt" paths="./..."
+{{- end }}
+```
+
+The kind's API group is `<group>.{{ .Project }}.thopus.local`. Its types go in
+`api/v1alpha1/`, its reconciler in `internal/controller/`; the files under
+`config/crd/bases/`, `config/rbac/role.yaml` and `zz_generated.*.go` are
+generated, never edited.
+
+## Develop
+
+```sh
+{{- if .Standard }}
+make check           # what CI runs: tidy, generated files, format, vet, lint, test
+make test            # the unit and envtest tests
+make help            # every target
+{{- else }}
+go build ./...
+go test ./...
+{{- end }}
+```
+{{- if .Standard }}
+
+Read `AGENTS.md` before changing anything: it is the rulebook, for people and agents.
+{{- end }}
+
+## Run against a cluster
+
+With `~/.kube/config` naming a cluster you may change, install the CRDs
+and run the manager from your machine:
+
+```sh
+{{- if .Standard }}
+make install run
+{{- else }}
+kubectl apply -k config/crd
+go run ./cmd
+{{- end }}
+```
+{{- if .Standard }}
+
+`make uninstall` removes the CRDs again. `make test-e2e` deploys the manager
+into a new Kind cluster, checks it runs and serves its metrics (`test/e2e`),
+and deletes the cluster.
+
+## Release
+
+`make dist VERSION=<tag> IMG=<image>` writes the release files into `dist/`: the
+manager binaries `{{ .Unit }}_<os>_<arch>` for Linux, macOS and Windows,
+`install.yaml` (the CRDs, RBAC and the manager Deployment, from
+`make build-installer`, naming the manager image `IMG`) and `SHA256SUMS`.
+
+A version tag's release pipeline, such as the factory's gitea-release, builds
+the image from the Dockerfile first, attaches it and those files to the tag's
+release, and names the image in `install.yaml` by digest on the Git host's
+container registry, where the factory pushes it; applying `install.yaml` as
+attached works:
+
+```sh
+kubectl apply -f install.yaml
+```
+
+For another registry, build and push the image from a checkout of the tag,
+and write `install.yaml` with it set:
+
+```sh
+make docker-build docker-push IMG=<some-registry>/{{ .Unit }}:<tag>
+make build-installer IMG=<some-registry>/{{ .Unit }}:<tag>
+kubectl apply -f dist/install.yaml
+```
+
+Without `IMG`, `make dist` names `controller:<tag>`, which no registry has.
+{{- end }}
