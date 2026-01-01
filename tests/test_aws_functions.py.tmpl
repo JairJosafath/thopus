@@ -1,0 +1,231 @@
+{{- if and .AWSFunctions (ne .Type "cli") -}}
+"""Calls against a stand-in for AWS on this machine; nothing here reaches AWS."""
+
+import hashlib
+import hmac
+import secrets
+import threading
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any, override
+from urllib.parse import parse_qs, quote
+
+import pytest
+
+from app.aws_functions import AWSFunction, AWSFunctionError
+
+REGION = "eu-west-1"
+ROLE = "arn:aws:iam::000000000000:role/orders-api-caller"
+ANSWER = b'{"id":"42"}'
+
+
+class AWS(ThreadingHTTPServer):
+    """The Security Token Service and the function's API, on one port.
+
+    It gives credentials to who shows `token` for `ROLE`, and the API answers
+    only a request signed with credentials it gave.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(("127.0.0.1", 0), Handler)
+        self.token = secrets.token_urlsafe()
+        self.lifetime = timedelta(hours=1)
+        self.keys: dict[str, tuple[str, str]] = {}
+        self.logins: list[dict[str, str]] = []
+        self.calls: list[tuple[str, str, bytes]] = []
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.server_port}"
+
+
+class Handler(BaseHTTPRequestHandler):
+    @property
+    def aws(self) -> AWS:
+        assert isinstance(self.server, AWS)
+        return self.server
+
+    @override
+    def log_message(self, format: str, *args: Any) -> None:
+        pass
+
+    def do_GET(self) -> None:
+        self.call(b"")
+
+    def do_PUT(self) -> None:
+        self.call(self.read())
+
+    def do_POST(self) -> None:
+        body = self.read()
+        if self.path == "/":
+            self.login({name: values[0] for name, values in parse_qs(body.decode()).items()})
+        else:
+            self.call(body)
+
+    def read(self) -> bytes:
+        return self.rfile.read(int(self.headers.get("Content-Length", "0")))
+
+    def reply(self, status: int, body: bytes) -> None:
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def login(self, form: dict[str, str]) -> None:
+        """AssumeRoleWithWebIdentity: unsigned, the token is the proof."""
+        self.aws.logins.append(form)
+        assert form["Action"] == "AssumeRoleWithWebIdentity"
+        assert "Authorization" not in self.headers
+        if (form["WebIdentityToken"], form["RoleArn"]) != (self.aws.token, ROLE):
+            code = "<Code>InvalidIdentityToken</Code><Message>No OpenIDConnect provider</Message>"
+            self.reply(400, f"<ErrorResponse><Error>{code}</Error></ErrorResponse>".encode())
+            return
+        key, private, session = (secrets.token_hex(16) for _ in range(3))
+        self.aws.keys[key] = (private, session)
+        expires = (datetime.now(UTC) + self.aws.lifetime).strftime("%Y-%m-%dT%H:%M:%SZ")
+        given = (
+            f"<AccessKeyId>{key}</AccessKeyId><SecretAccessKey>{private}</SecretAccessKey>"
+            f"<SessionToken>{session}</SessionToken><Expiration>{expires}</Expiration>"
+        )
+        action = "AssumeRoleWithWebIdentity"
+        self.reply(
+            200,
+            f"<{action}Response><{action}Result><Credentials>{given}</Credentials>"
+            f"</{action}Result></{action}Response>".encode(),
+        )
+
+    def call(self, body: bytes) -> None:
+        """The API with its IAM authorizer: 403 unless the signature holds."""
+        if not self.signed(body):
+            self.reply(403, b'{"message":"Forbidden"}')
+            return
+        self.aws.calls.append((self.command, self.path, body))
+        self.reply(404 if self.path == "/items/none" else 200, ANSWER)
+
+    def signed(self, body: bytes) -> bool:
+        """Check Signature Version 4 the way AWS documents it, without botocore."""
+        scheme, _, rest = self.headers.get("Authorization", "").partition(" ")
+        if scheme != "AWS4-HMAC-SHA256":
+            return False
+        parts = dict(part.strip().split("=", 1) for part in rest.split(","))
+        key, day, region, service, _ = parts["Credential"].split("/")
+        private, session = self.aws.keys.get(key, ("", ""))
+        if (region, service) != (REGION, "execute-api") or not session:
+            return False
+        if self.headers["X-Amz-Security-Token"] != session:
+            return False
+        path, _, query = self.path.partition("?")
+        names = parts["SignedHeaders"].split(";")
+        canonical = "\n".join(
+            [
+                self.command,
+                quote(path, safe="/~"),
+                "&".join(sorted(query.split("&"))),
+                *(f"{name}:{self.headers[name].strip()}" for name in names),
+                "",
+                parts["SignedHeaders"],
+                hashlib.sha256(body).hexdigest(),
+            ]
+        )
+        scope = f"{day}/{region}/{service}/aws4_request"
+        digest = hashlib.sha256(canonical.encode()).hexdigest()
+        text = f"{scheme}\n{self.headers['X-Amz-Date']}\n{scope}\n{digest}"
+        signature = f"AWS4{private}".encode()
+        for part in (*scope.split("/"), text):
+            signature = hmac.digest(signature, part.encode(), "sha256")
+        return hmac.compare_digest(signature.hex(), parts["Signature"])
+
+
+@pytest.fixture
+def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[AWS]:
+    with AWS() as server:
+        monkeypatch.setenv("AWS_ENDPOINT_URL_STS", server.url)
+        thread = threading.Thread(target=server.serve_forever, args=(0.01,))
+        thread.start()
+        yield server
+        server.shutdown()
+        thread.join()
+
+
+@pytest.fixture
+def env(aws: AWS, tmp_path: Path) -> dict[str, str]:
+    """What the pod of this program is given."""
+    file = tmp_path / "token"
+    file.write_text(aws.token)
+    return {
+        "AWS_FUNCTION_ORDERS_API_URL": f"{aws.url}/",
+        "AWS_FUNCTION_ORDERS_API_ROLE_ARN": ROLE,
+        "AWS_FUNCTION_ORDERS_API_REGION": REGION,
+        "AWS_FUNCTION_TOKEN_FILE": str(file),
+    }
+
+
+def test_calls_the_function_signed_with_the_role_the_token_gave(
+    aws: AWS, env: dict[str, str]
+) -> None:
+    orders = AWSFunction.from_env("orders-api", env)
+    answer = orders.request("GET", "/items/42?b=2&a=1")
+    assert (answer.status, answer.body) == (200, ANSWER)
+    put = orders.request(
+        "PUT", "/items/a%20b", body=b'{"n":1}', headers={"Content-Type": "application/json"}
+    )
+    assert put.status == 200
+    assert aws.calls == [("GET", "/items/42?b=2&a=1", b""), ("PUT", "/items/a%20b", b'{"n":1}')]
+    assert len(aws.logins) == 1
+
+
+def test_ignores_a_long_lived_key_in_the_environment(
+    aws: AWS, env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stored = secrets.token_hex(16)
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", stored)
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", secrets.token_hex(16))
+    assert AWSFunction.from_env("orders-api", env).request("GET", "/items/42").status == 200
+    assert stored not in aws.keys
+
+
+def test_logs_in_again_with_the_new_token_before_the_credentials_expire(
+    aws: AWS, env: dict[str, str]
+) -> None:
+    aws.lifetime = timedelta(minutes=1)
+    orders = AWSFunction.from_env("orders-api", env)
+    orders.request("GET", "/items/42")
+    aws.token = secrets.token_urlsafe()
+    Path(env["AWS_FUNCTION_TOKEN_FILE"]).write_text(aws.token)
+    assert orders.request("GET", "/items/42").status == 200
+    assert len(aws.logins) == 2
+
+
+def test_returns_an_error_status_as_the_answer(env: dict[str, str]) -> None:
+    assert AWSFunction.from_env("orders-api", env).request("GET", "/items/none").status == 404
+
+
+def test_says_who_refused_a_token_aws_does_not_trust(aws: AWS, env: dict[str, str]) -> None:
+    aws.token = secrets.token_urlsafe()
+    with pytest.raises(AWSFunctionError, match=r"InvalidIdentityToken.*IAM OIDC identity provider"):
+        AWSFunction.from_env("orders-api", env).request("GET", "/items/42")
+    assert aws.calls == []
+
+
+def test_says_that_no_token_was_given(aws: AWS, env: dict[str, str]) -> None:
+    Path(env["AWS_FUNCTION_TOKEN_FILE"]).unlink()
+    with pytest.raises(AWSFunctionError, match="no login for orders-api"):
+        AWSFunction.from_env("orders-api", env).request("GET", "/items/42")
+    assert aws.logins == []
+
+
+def test_says_that_the_function_did_not_answer(aws: AWS, env: dict[str, str]) -> None:
+    env["AWS_FUNCTION_ORDERS_API_URL"] = "http://127.0.0.1:1"
+    with pytest.raises(AWSFunctionError, match="orders-api did not answer"):
+        AWSFunction.from_env("orders-api", env).request("GET", "/items/42")
+    assert len(aws.logins) == 1
+
+
+@pytest.mark.parametrize("empty", ["URL", "ROLE_ARN", "REGION"])
+def test_says_what_is_not_configured(env: dict[str, str], empty: str) -> None:
+    env[f"AWS_FUNCTION_ORDERS_API_{empty}"] = ""
+    with pytest.raises(AWSFunctionError, match=f"ORDERS_API_{empty} not set.*Connected"):
+        AWSFunction.from_env("orders-api", env)
+{{ end -}}

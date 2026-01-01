@@ -1,0 +1,13 @@
+"""Run the program with `python -m app`, as the installed command does."""
+
+import sys
+
+{{ if eq .Type "worker" -}}
+from app.worker import main
+{{- else if eq .Type "job" -}}
+from app.job import main
+{{- else -}}
+from app.cli import main
+{{- end }}
+
+sys.exit(main())
