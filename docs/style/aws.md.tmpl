@@ -1,0 +1,1169 @@
+{{- $go := eq .Framework "aws-lambda-go" -}}
+{{- $py := eq .Framework "aws-lambda-py" -}}
+{{- /* The Lambda Frameworks, built for a tier from infra/operations.ts. */ -}}
+{{- $lambda := eq .Framework "aws-lambda-ts" "aws-lambda-py" "aws-lambda-go" -}}
+{{- /* Whether the Framework, at the version the Unit was scaffolded
+     from, has infra/operations.ts: a version from before its step of
+     plans/aws-production.md has no tiers, alarms, backups or Powertools
+     (#1249). */ -}}
+{{- $operations := has .FrameworkFiles "infra/operations.ts" -}}
+{{- $queue := eq .Framework "aws-queue-ts" -}}
+{{- $schedule := eq .Framework "aws-schedule-ts" -}}
+{{- $event := eq .Framework "aws-event-ts" -}}
+{{- /* The rds Connector's cluster, in every Framework that wires it. */ -}}
+{{- define "rds" }}
+{{- if has .Connectors "rds" }}
+
+## Aurora PostgreSQL
+
+- Relational data lives in the `rds` Connector's cluster, one per
+  Unit, in its database `{{ snake .Unit }}`; never a second
+  cluster, an RDS instance or a database on the {{ if eq .Framework "aws-ec2-ts" }}instances{{ else if eq .Framework "aws-fargate-ts" }}tasks{{ else }}function's disk{{ end }}. A record looked up by
+  key alone may stay in DynamoDB. [review]
+- Read `RDS_CLUSTER_ARN`, `RDS_SECRET_ARN` and `RDS_DATABASE` once, at
+  start. A query goes through the Data API ({{ if eq .Framework "aws-lambda-go" }}`github.com/aws/aws-sdk-go-v2/service/rdsdata`{{ else if eq .Framework "aws-lambda-py" }}boto3's `rds-data` client{{ else }}`@aws-sdk/client-rds-data`{{ end }}'s
+  `ExecuteStatement`) with the secret's ARN{{ if eq .Framework "aws-fargate-ts" "aws-ec2-ts" }}, or through a driver
+  (`pg`) with a pool on `RDS_HOST` and `RDS_PORT`, TLS on, the user and
+  password from `GetSecretValue` on `RDS_SECRET_ARN`, fetched again when a
+  login fails: the secret rotates{{ end }}. [review]
+- Every value is a parameter (the Data API's `parameters`{{ if eq .Framework "aws-fargate-ts" "aws-ec2-ts" }}, the driver's
+  `$1`{{ end }}), never SQL built from strings. [review]
+- A write that may be retried is idempotent: `INSERT ... ON CONFLICT`, or
+  a transaction that checks before it writes. [review]
+- The schema is migrations kept in the repository, each applied once and
+  never edited after it lands. [review]
+- The cluster is built by `connectRDS` with the tier's `TIER_RULES`, and
+  the stack alarms on it and backs it up in `Backups`' `clusters`: change
+  its removal policy, deletion protection, backups or rotation only there.
+  [test: the Standard's cluster rules]
+{{- end }}
+{{- end -}}
+{{- if eq .Framework "aws-fargate-ts" -}}
+# AWS container service digest
+
+Distilled from Amazon ECS's best practices guide, Elastic Load Balancing's
+Application Load Balancer docs, DynamoDB's developer guide, the
+AWS SDK for JavaScript v3 guide, the CDK developer guide and its assertions
+module, and CDK Nag's rule list (see `SOURCES.md`). `[lint: x]` = enforced by
+`make check`: an ESLint rule or the compiler; `[nag: x]` = a CDK Nag rule that
+fails `cdk synth`; `[test]` = an assertion in `infra/standard.test.ts` or a
+stack's own test; `[review]` = check it yourself. `docs/well-architected.md`
+says why each rule matters.
+
+## The server
+
+- `src/main.ts` is the entry point the image runs: it reads the
+  configuration, creates the SDK clients once, starts Node's HTTP server
+  and stops it on `SIGTERM`. Nothing else runs at start-up. [review]
+- Read `process.env` only in `src/main.ts`, once, and fail at start-up with
+  a message naming the variable when one is missing; ECS then replaces the
+  task, and the deployment's circuit breaker rolls back. [review]
+- Keep `src/main.ts` to wiring; the work is in functions that take what they
+  need (a store, a log), so tests call them without a socket. The server
+  reads requests through the narrow `Incoming` and `Outgoing` interfaces
+  `src/server.ts` defines. [review]
+- Bound what a request may cost: a body limit (413 above it), and no work
+  per request that can be done once at start-up. [review]
+- Keep-alive longer than the load balancer's 60-second idle timeout
+  (`keepAliveTimeout`, and `headersTimeout` above it), so the server never
+  closes a connection the load balancer is about to reuse. [review]
+- On `SIGTERM`, stop taking requests (`server.close()`), finish those in
+  flight and let the process end; ECS sends `SIGKILL` after the stop
+  timeout. Never `process.exit()`: it drops what is in flight.
+  [lint: no-restricted-properties]
+- Handle every promise: await it, or `void` it where Node's callback can't
+  (the request listener), with the listener catching every failure itself.
+  [lint: @typescript-eslint/no-floating-promises]
+- Don't keep request data in module-scope variables: every request in the
+  process would share it. [review]
+- `GET /health` answers 200 while the process runs and reads nothing, so an
+  outage of a dependency doesn't fail every task's health check at once.
+  [review]
+
+## Requests and responses
+
+- Validate every input at the boundary: path parameters, query strings,
+  headers and the body, narrowed from `unknown` with runtime checks. The
+  load balancer delivers whatever the client sent. [review]
+- Path segments arrive percent-encoded; decode them, and answer 400 when one
+  doesn't decode. [review]
+- Answer expected failures with their status: 400 for bad input, 403, 404,
+  405 for a method a path doesn't take, 409 for a conflict, 413 for too large, and 500 only for a bug or an
+  outage. The body is JSON with a `message` a client can act on. [review]
+- Never return a stack trace, an SDK error's text or an internal name to a
+  client; log it instead, with the request id (the load balancer's
+  `X-Amzn-Trace-Id`, or one the server makes). [review]
+- Set `content-type` on every response. [review]
+
+## Logs
+
+- Log structured JSON, one entry per line, through the `Log` the code is
+  given; never `console`. [lint: no-console]
+- Each entry has a `level`, a `message` and the request id; errors say what
+  failed and with which input, never a secret, a token or user data. [review]
+- The container logs through the `awslogs` driver to a log group the stack
+{{- if $operations }}
+  creates, kept for the tier's time: a year in production, a month in
+  development. [nag: AwsSolutions-ECS7; test: log retention]
+{{- else }}
+  creates, with a retention. [nag: AwsSolutions-ECS7; test: log groups keep
+  logs for a set time]
+{{- end }}
+- Write entries to stderr, one JSON object a line; ECS sends each line to
+  CloudWatch Logs as one event. [review]
+
+## DynamoDB
+
+- Model the table for its access patterns: every read on a request path is
+  a `GetItem` or a `Query` on a key or an index, never a `Scan`. [review]
+- Use the document client (`@aws-sdk/lib-dynamodb`) so items are plain
+  objects; validate what a read returns before using it, since another
+  writer may have stored something else. [review]
+- Writes are idempotent: a `PutItem` of the whole item, or a conditional
+  write (`ConditionExpression`) that refuses a second apply. Never a blind
+  `ADD` on a retried request. [review]
+- Tables are on demand (`PAY_PER_REQUEST`) unless the issue states a steady
+  load. [review]
+{{- if $operations }}
+- In production, point-in-time recovery on, the table kept when the stack
+  goes (`RemovalPolicy.RETAIN`) with deletion protection, and backed up by
+  the stack's plan, which names it by ARN in `Backups`' `tables`, never by
+  a tag the development stack's tables carry too (Powertools' `Idempotency`
+  table, whose records expire, is left out); in development none of
+  it, `DESTROY`. Build it with the
+  tier's `TIER_RULES`, as the stack's table is. [test: the removal
+  policies, deletion protection, point-in-time recovery, the backup plan and
+  vault]
+{{- else }}
+- Point-in-time recovery on. [nag: AwsSolutions-DDB3]
+{{- end }}
+- Encrypted at rest with a KMS key (`TableEncryption.AWS_MANAGED` or
+  customer-managed). [test: encrypts every table]
+{{- if $operations }}
+- Every table has its alarms: read and write throttles and system errors,
+  from the stack's `Alarms`. [test: the alarms and topic]
+{{- else }}
+- The table outlives the stack: `RemovalPolicy.RETAIN` and deletion
+  protection. [test: says what happens to stateful resources; review]
+{{- end }}
+{{- template "rds" . }}
+
+## The AWS SDK v3
+
+- Import only the clients you use (`@aws-sdk/client-dynamodb`), never a
+  whole SDK; esbuild bundles them into the image. [review]
+- Pin every `@aws-sdk/*` package to the same exact version. [review]
+- A client's region and credentials come from the task, its task role and
+  region; never pass keys or set a region in code. [review]
+- Wrap each service in one module behind an interface the rest of the code
+  depends on; tests fake that interface. [review]
+- The SDK retries throttling and transient errors itself; don't add a retry
+  loop around it. Catch what you can answer (a failed condition is a 409),
+  let the rest reach the `answer`'s 500. [review]
+
+## The load balancer
+
+- Internet-facing, in the public subnets; the tasks are in private subnets
+  without public IPs and take traffic only from its security group.
+  [review]
+- HTTPS on 443 with the deployer's ACM certificate (the `CertificateArn`
+  parameter, so synth needs no account), TLS 1.3 and 1.2 only
+  (`SslPolicy.RECOMMENDED_TLS`); port 80 only redirects to 443. [review]
+- Its security group is open to the internet, which CDK Nag flags: the one
+  acknowledged `AwsSolutions-EC23`, on the load balancer. [nag:
+  AwsSolutions-EC23]
+- Access logs go to an S3 bucket with S3-managed keys (the only encryption
+{{- if $operations }}
+  Elastic Load Balancing writes with), TLS only, through the log delivery
+  service principal so the stack keeps no region. They are logs, not data:
+  they expire after the tier's log retention, and the bucket is kept in
+  either tier, since CloudFormation can't delete one that holds objects.
+{{- else }}
+  Elastic Load Balancing writes with), TLS only, objects expiring, through
+  the log delivery service principal so the stack keeps no region.
+{{- end }}
+  [nag: AwsSolutions-ELB2, AwsSolutions-S10]
+- Invalid header fields are dropped (`dropInvalidHeaderFields`). [review]
+- The target group checks `/health`, and its deregistration delay fits the
+  longest request: ECS stops a task only after the load balancer has
+  drained it. [review]
+{{- if $operations }}
+- Alarms on its own 5xx (`HTTPCode_ELB_5XX_Count`), the tasks' 5xx
+  (`HTTPCode_Target_5XX_Count`), each also as a share of `RequestCount`,
+  their p99 latency (`TargetResponseTime`) and unhealthy targets
+  (`UnHealthyHostCount`), from the stack's `Alarms`. [test: the alarms and
+  topic]
+- Its access-log bucket is logs, not data: the backup plan, which names
+  the stack's table by ARN, leaves it out. [test: the backup plan and
+  vault]
+{{- end }}
+
+## The task and the service in the stack
+
+- The image is `ContainerImage.fromAsset` of the repository, for
+  `linux/arm64`: synth only stages the build context, which `.dockerignore`
+  narrows; `cdk deploy` builds it with Docker on the deployer's machine.
+  Never build an image in `make check`, which has no Docker. [review]
+- The `Dockerfile` pins the Node major (`node:24-alpine`), builds with
+  `npm ci` and esbuild, and runs the bundle alone as the `node` user. [review]
+- `arm64` (Graviton): cheaper per vCPU-hour and lower energy. [review]
+{{- if $operations }}
+- CPU and memory set for the work, the app's the same in every tier: a
+  container beside it where the tier runs one, such as the collector, adds
+  its own share to the task, with a hard memory limit so it never takes the
+  app's. A read-only root file system; a stop timeout that lets requests in
+  flight finish. [review]
+{{- else }}
+- CPU and memory set for the work; a read-only root file system; a stop
+  timeout that lets requests in flight finish. [review]
+{{- end }}
+- The task role is granted only what the code calls; the execution role
+  only what CDK grants it to pull the image and write logs. No AWS managed
+  policies. [nag: AwsSolutions-IAM4]
+- No wildcard permissions: CDK grants, such as
+  `table.grant(taskDefinition.taskRole, 'dynamodb:GetItem')`, never a
+  hand-written `*`; the execution role's
+  `ecr:GetAuthorizationToken` takes only `*`, and is the one acknowledged
+  `AwsSolutions-IAM5[Resource::*]`. [nag: AwsSolutions-IAM5; test: no
+  wildcard action]
+- No secrets in environment variables: CDK Nag flags every plain variable;
+  pass a secret as an ECS `secret` from Secrets Manager. A variable that is
+  plainly no secret (a table's name) is acknowledged. [nag: AwsSolutions-ECS2]
+- The cluster has Container Insights. [nag: AwsSolutions-ECS4]
+- The service keeps at least two tasks in two zones, deploys with the
+  circuit breaker and rollback, and scales between bounds the issue's load
+  sets. [review]
+{{- if $operations }}
+- A deployment also rolls back on its alarms (`enableDeploymentAlarms` with
+  `AlarmBehavior.ROLLBACK_ON_ALARM`): the share of 5xx over a few percent
+  for minutes, never a single 5xx, and unhealthy targets by the minute,
+  named in `DEPLOYMENT_ALARMS` by their names, never by a reference to the
+  alarm, whose metric names the service, so the two would depend on each
+  other. `cdk.json`'s `removeDefaultDeploymentAlarm` only governs a service
+  that names none. [review]
+- The service has alarms on CPU and memory and on running fewer tasks than
+  its minimum (Container Insights' `RunningTaskCount`). [test: the alarms
+  and topic]
+- Tracing follows the tier: in production the task runs the AWS Distro for
+  OpenTelemetry collector (its image pinned by tag, not essential, its own
+  log group), the app container starts after it and sends its spans to
+  `OTEL_EXPORTER_OTLP_ENDPOINT`, and the task role may write to X-Ray;
+  `infra/standard.ts` acknowledges X-Ray's `*`. In development none of it.
+  [test: tracing]
+{{- end }}
+- The VPC logs rejected traffic to a log group with a retention, and reaches
+{{- if $operations }}
+  DynamoDB through a gateway endpoint. It has a NAT gateway in each zone in
+  production, so a zone's failure leaves the other's tasks their way to
+  ECR, CloudWatch and X-Ray, and one in development. [nag: AwsSolutions-VPC7;
+  review]
+{{- else }}
+  DynamoDB through a gateway endpoint. [nag: AwsSolutions-VPC7; review]
+{{- end }}
+
+## The CDK app
+
+- `infra/main.ts`, `infra/standard.ts` and `infra/standard.test.ts` belong
+  to the Standard; the
+  Framework's stacks are in `infra/stacks.ts`, which `defineStacks` returns.
+  [review]
+- Stacks are environment-agnostic: no `env` from `CDK_DEFAULT_ACCOUNT`, no
+  `fromLookup`, so synth needs no account. [review]
+{{- if $operations }}
+- `defineStacks(app, tier)` builds the stacks for the tier the deploy names,
+  with the tier's `TIER_RULES` and what `infra/operations.ts` promises; no
+  other context value or environment variable is read at synth. [test: the
+  Standard's per-tier checks]
+{{- end }}
+- Every stack carries the Standard's tags (`thopus:project`,
+  `thopus:system`, `thopus:container`). [test: tags every stack]
+- Every stateful resource says its removal policy. [test]
+- A development stack deletes a bucket that holds objects only through
+  `infra/standard.ts`'s `BucketEmptier`: `emptyOnDelete(bucket)` empties it
+  when the stack goes, with its own role, log group and alarms to the
+  stack's alarm topic, and does nothing in production. Never CDK's
+  `autoDeleteObjects`: the function it generates carries the AWS managed
+  `AWSLambdaBasicExecutionRole`, which CDK Nag doesn't see. [test: attaches
+  no AWS managed policy to a role]
+- A CDK Nag finding is fixed in the resource. An acknowledgement
+  (`Validations.of(construct).acknowledge({ id, reason })`), on the construct
+  the finding's path names or an ancestor of it, names one finding
+  on one construct, with a reason specific to this system. [review]
+- `cdk.json`'s feature flags are the ones `cdk init` recommends for the
+  pinned CDK; a task never turns one off. [review]
+
+## Tests
+
+- No test calls AWS, opens a socket or needs credentials. [review]
+- Stacks are tested with `Template.fromStack` from `aws-cdk-lib/assertions`:
+  `hasResourceProperties`, `resourceCountIs`, `Match`. Assert what the
+  issue needs (a route, a grant, a setting), not the whole template. [review]
+- Code that calls AWS is tested through its interface with a fake that
+  records commands and answers from memory. [review]
+- Requests are tested by calling `answer` with a request, or the server's
+  listener with an in-memory stream and a recorded response, and checking
+  the status code and body; no test starts the server. [review]
+{{- else if eq .Framework "aws-static-site-ts" -}}
+# AWS static site digest
+
+Distilled from Vite's guide, the Amazon CloudFront developer guide (origin
+access control, viewer HTTPS, standard logging, response headers), the
+Amazon S3 user guide's security best practices and versioning pages, the
+AWS WAF developer guide, the CDK developer guide and its assertions module,
+and CDK Nag's rule list (see `SOURCES.md`). `[lint: x]` = enforced by
+`make check`: an ESLint rule or the compiler; `[nag: x]` = a CDK Nag rule that
+fails `cdk synth`; `[test]` = an assertion in `infra/standard.test.ts` or a
+stack's own test; `[review]` = check it yourself. `docs/well-architected.md`
+says why each rule matters.
+
+## The page
+
+- `index.html` is the entry Vite builds; `src/main.ts` finds the page's
+  elements and wires their events to pure functions in `src/`, which never
+  touch the DOM. [review]
+- The page runs in the browser: no Node global or module in `src/`.
+  [lint: no-restricted-globals, no-restricted-imports]
+- Write what a visitor typed or a request returned as text
+  (`textContent`), never as HTML (`innerHTML`, `insertAdjacentHTML`). [review]
+- Visitors see the page, never the console: an error they must know of is
+  shown on the page. [lint: no-console]
+- Nothing secret in `src/`, `index.html` or `public/`: everything the site
+  holds is public. [review]
+
+## The build
+
+- Vite builds the site at synth, through the asset's local bundling
+  (`vite build` into the asset's folder); never Docker, which CI and agents
+  lack. `npm run build` writes the same into `dist/`, and `npm run dev`
+  serves it with hot reload. [review]
+- What the page imports from `src/` is bundled and minified under hashed
+  names; `public/` is copied as it is, so a file there is referenced by its
+  path from the root (`/favicon.svg`). [review]
+- A deploy copies the build into the bucket (`BucketDeployment`) beside
+  earlier builds' files, so a browser holding an earlier `index.html` still
+  finds its hashed assets, and clears CloudFront's cache (`/*`). Nothing
+  else writes to the bucket. [review]
+
+## The S3 buckets
+
+- The site's bucket is private: public access blocked, no website hosting,
+  read only by the distribution. [nag: AwsSolutions-S2, AwsSolutions-S5]
+- Requests without TLS are refused. [nag: AwsSolutions-S10]
+- Encrypted at rest with S3-managed keys. [test: encrypts every bucket]
+- Its access is logged to the `Logs` bucket (`s3/`). [nag: AwsSolutions-S1]
+- In production versioned, kept when the stack goes (`RemovalPolicy.RETAIN`),
+  and each earlier version expires after `versionsKeptDays`: 35 days, or
+  `retentionDays` when longer. In development unversioned, `DESTROY`, its
+  files deleted with the stack. Build it with the tier's `TIER_RULES`.
+  [test: the removal policies, the versions of data buckets]
+- The `Logs` bucket holds only logs: each expires after the tier's log
+  retention, and the bucket, `RETAIN` in both tiers, empties itself.
+  CloudFront writes its logs with ACLs, so its objects are the writer's
+  (`ObjectOwnership.OBJECT_WRITER`). [review]
+- Never change a bucket's logical id: the deploy makes a new, empty bucket
+  and keeps the old one outside the stack. [review]
+
+## CloudFront
+
+- The distribution reads the bucket through origin access control
+  (`S3BucketOrigin.withOriginAccessControl`). [nag: AwsSolutions-CFR7]
+- HTTP is redirected to HTTPS, and every answer carries AWS's managed
+  `SECURITY_HEADERS` policy (HSTS, no sniffing, no framing, a strict
+  referrer policy). [review]
+- With the `DomainName` and `CertificateArn` parameters, the site answers on
+  that domain with that ACM certificate (in us-east-1), by SNI, TLS 1.2 or
+  later; without them, on CloudFront's own domain. The rule
+  `DomainNeedsCertificate` refuses a domain without a certificate.
+  [nag: AwsSolutions-CFR4, acknowledged for CloudFront's own domain]
+- Standard logs go to the `Logs` bucket (`cloudfront/`).
+  [nag: AwsSolutions-CFR3]
+- `index.html` is the default root object; HTTP/2 and HTTP/3; the
+  cheapest price class (`PRICE_CLASS_100`). [review]
+- No geographic restriction: the site is for anyone.
+  [nag: AwsSolutions-CFR1, acknowledged]
+
+## The firewall
+
+- In production, an AWS WAF web ACL (scope `CLOUDFRONT`, made in us-east-1)
+  in front of the distribution: AWS's managed rule groups for addresses
+  with a bad reputation, common attacks and known bad inputs, and a limit of
+  2,000 requests in five minutes per address. In development none.
+  [nag: AwsSolutions-CFR2, acknowledged in development]
+- A rule that blocks visitors the site wants is changed in the stack, with
+  the reason, never switched off in the console. [review]
+
+## The copying function
+
+- `BucketDeployment` makes the function that copies the site; it runs only
+  on a deploy. Its own role is allowed to write only its log group,
+  `DeployLogs`, kept for the tier's log retention, never AWS's managed
+  `AWSLambdaBasicExecutionRole`. [nag: AwsSolutions-IAM4; test: log groups
+  keep logs for a set time]
+- Its wildcard permissions, granted by `BucketDeployment`, are acknowledged
+  one by one with the reason; never add another. [nag: AwsSolutions-IAM5;
+  test: no wildcard action]
+- X-Ray traces it in production. [review]
+{{- if $operations }}
+
+## Alarms
+
+- The stack's `Alarms` builds every alarm with `cdk-monitoring-constructs`,
+  to the stack's one encrypted topic, with a dashboard: the distribution's
+  5xx error rate and the copying function's errors, throttles and p99
+  duration. A new resource gets its alarms from `alarms.monitoring`.
+  [test: the alarms and topic]
+- What each alarm means and what to do first is in
+  `docs/runbook-resources.md`, the Unit's; a new alarm adds its row
+  there in the same change. [review]
+{{- end }}
+
+## The CDK app
+
+- `infra/main.ts`, `infra/standard.ts` and `infra/standard.test.ts` belong
+  to the Standard; the
+  Framework's stack is in `infra/stacks.ts`, which `defineStacks` returns.
+  [review]
+- No account in `env`, no `fromLookup`, so synth needs no account. The
+  stack's region is us-east-1, because CloudFront takes its firewall and
+  certificate only there. [review]
+- Every stack carries the Standard's tags (`thopus:project`,
+  `thopus:system`, `thopus:container`). [test: tags every stack]
+- Every stateful resource says its removal policy. [test]
+- A development stack deletes a bucket that holds objects only through
+  `infra/standard.ts`'s `BucketEmptier`: `emptyOnDelete(bucket)` empties it
+  when the stack goes, with its own role, log group and alarms to the
+  stack's alarm topic, and does nothing in production. Never CDK's
+  `autoDeleteObjects`: the function it generates carries the AWS managed
+  `AWSLambdaBasicExecutionRole`, which CDK Nag doesn't see. [test: attaches
+  no AWS managed policy to a role]
+- A CDK Nag finding is fixed in the resource. An acknowledgement
+  (`Validations.of(construct).acknowledge({ id, reason })`), on the construct
+  the finding's path names or an ancestor of it, names one finding
+  on one construct, with a reason specific to this system. [review]
+- `cdk.json`'s feature flags are the ones `cdk init` recommends for the
+  pinned CDK; a task never turns one off. [review]
+
+## Tests
+
+- No test calls AWS, opens a socket or needs credentials. [review]
+- The page's logic is tested with plain vitest in Node, through the pure
+  modules `src/main.ts` wires; a test that needs the DOM brings its own
+  environment. [review]
+- The stack is tested with `Template.fromStack` from
+  `aws-cdk-lib/assertions`: `hasResourceProperties`, `resourceCountIs`,
+  `Match`. Assert what the issue needs (a header, a rule, a setting), not
+  the whole template. Synthesizing it builds the site with Vite. [review]
+{{- else -}}
+# AWS {{ if eq .Framework "aws-ec2-ts" }}EC2{{ else }}serverless{{ end }} digest
+
+Distilled from {{ if eq .Framework "aws-ec2-ts" }}the EC2 Auto Scaling user guide, the Application Load
+Balancer guide, the Amazon VPC guide (endpoints, flow logs){{ else }}the Lambda developer guide's best practices and {{ if $go }}Go{{ else if $py }}Python{{ else }}Node.js{{ end }}
+handler pages, {{ if $queue }}Using Lambda with Amazon SQS, the SQS developer guide{{ else if $schedule }}its asynchronous invocation page, the EventBridge Scheduler user guide{{ else if $event }}its asynchronous invocation page, the EventBridge user guide's rules and event patterns{{ else }}API Gateway's HTTP API docs{{ end }}{{ end }}, DynamoDB's developer guide, the
+{{ if $py }}boto3{{ else }}AWS SDK for {{ if $go }}Go v2{{ else }}JavaScript v3{{ end }}{{ end }} guide, the CDK developer guide and its assertions
+module, and CDK Nag's rule list (see `SOURCES.md`). `[lint: x]` = enforced by
+`make check`: {{ if $go }}a golangci-lint linter, an ESLint rule{{ else if $py }}a ruff rule, mypy, an ESLint rule{{ else }}an ESLint rule{{ end }} or the compiler; `[nag: x]` = a CDK Nag rule that
+fails `cdk synth`; `[test]` = an assertion in `infra/standard.test.ts` or a
+stack's own test; `[review]` = check it yourself. `docs/well-architected.md`
+says why each rule matters.
+
+{{ if eq .Framework "aws-ec2-ts" }}## The server
+
+- `src/main.ts` is the entry point the instances run (`node server.mjs`
+  under systemd): it reads the environment, creates the SDK clients and the
+  store, and starts the server from `src/server.ts`. [review]
+- Create SDK clients and read configuration once, at start-up; every
+  request reuses them and their connections. Never create a client per
+  request. [review]
+- Read `process.env` only in `src/main.ts`, once, and fail at start-up with a
+  message naming the variable when one is missing: systemd restarts the
+  server, and the load balancer's health check keeps traffic off it. [review]
+- `src/server.ts` adapts HTTP to `answer` and nothing else: it reads the body
+  up to a limit (413 past it), takes the request id from the load balancer's
+  `X-Amzn-Trace-Id`, and writes one log entry per request. The work is in
+  functions that take what they need (a store, a log), so tests call them
+  without a server. [review]
+- `GET /health` answers 200 without touching DynamoDB: it says the process
+  serves, and a DynamoDB outage must not take every instance out of the
+  target group at once. [review]
+- The server's keep-alive outlasts the load balancer's 60-second idle
+  timeout (`keepAliveTimeout` 65 s, `headersTimeout` above it), or a request
+  racing a close gets a 502. [test]
+- On `SIGTERM` (an instance being replaced or scaled in) stop accepting
+  connections, finish the requests in flight, then let the process end.
+  Never `process.exit()`. [lint: no-restricted-properties]
+- Await every promise, or void it on purpose with a comment: a rejected
+  promise nobody awaits ends the process.
+  [lint: @typescript-eslint/no-floating-promises]
+- Don't keep request data in module-scope variables: the next request on the
+  same instance would see it, and other instances would not. [review]
+
+{{ else }}## The handler
+
+{{ if $go -}}
+- `src/main.go`'s `main` builds what every invocation shares, then calls
+  `lambda.Start` with a function that takes the context and an
+  `*events.APIGatewayV2HTTPRequest` and returns an
+  `events.APIGatewayV2HTTPResponse`: a status code, headers and a string
+  body. API Gateway's HTTP API sends payload format 2.0. [review]
+- Load the SDK's configuration (`config.LoadDefaultConfig`) and create
+  clients in `main`, once per execution environment; warm invocations reuse
+  them and their connections. Never create a client inside the handler.
+  [review]
+- Read the environment only in `main`, once, and fail at start-up with a
+  message naming the variable when one is missing: log it and `os.Exit(1)`,
+  the one place an exit is right. [review]
+- Keep `main` to wiring; the work is in functions that take what they need
+  (a context, a store, a logger), so tests call them without Lambda. [review]
+- Pass the invocation's `ctx` to every SDK call: it carries the function's
+  deadline, so a slow call is cancelled before Lambda kills the environment.
+  [review]
+- No goroutine outlives the handler: work left running after it returns is
+  frozen with the environment and may never finish. [review]
+- Never `panic`, `log.Fatal` or `os.Exit` once `lambda.Start` runs: return
+  an error response instead. [review]
+- Don't keep request data in package-level variables: the next invocation in
+  the same environment would see it. [review]
+{{- else if $py -}}
+- `app/handler.py` defines `handler(event, context)`, which takes an HTTP
+  API event (payload format 2.0, a dict) and returns a dict: a status code,
+  headers and a string body. [review]
+- Create boto3 clients and resources and read configuration at module scope,
+  once per execution environment; warm invocations reuse them and their
+  connections. Never create one inside the handler. [review]
+- Read `os.environ` only in `app/handler.py`, once, and fail at start-up
+  with a message naming the variable when one is missing. [review]
+- Keep the handler to wiring; the work is in functions that take what they
+  need (a store, a log), so tests call them without Lambda. [review]
+- Never `sys.exit()` or `os._exit()`: they end the execution environment
+  mid-invocation. Raise, or return an error response. [review]
+- Don't keep request data in module-scope variables: the next invocation in
+  the same environment would see it. [review]
+{{- else -}}
+{{ if $queue -}}
+- `src/handler.ts` exports `handler`, which takes an `SQSEvent`, a batch of
+  up to 10 messages, and returns an `SQSBatchResponse`: the ids of the
+  messages that failed, which SQS delivers again. [review]
+{{- else if $schedule -}}
+- `src/handler.ts` exports `handler`, which takes the schedule's event,
+  `{"scheduledTime": ..., "attemptNumber": ...}`, and returns nothing: a
+  run that throws is retried by Lambda and then sent to the dead-letter
+  queue. [review]
+{{- else if $event -}}
+- `src/handler.ts` exports `handler`, which takes the EventBridge event the
+  rule matched (its `id`, `source`, `detail-type` `ItemSubmitted` and the
+  item in its `detail`) and returns nothing: an event that throws is
+  retried by Lambda and then sent to the dead-letter queue. [review]
+{{- else -}}
+- `src/handler.ts` exports `handler`, which takes an `APIGatewayProxyEventV2`
+  and returns a result: a status code, headers and a string body. API
+  Gateway's HTTP API sends payload format 2.0. [review]
+{{- end }}
+- Create SDK clients and read configuration at module scope, once per
+  execution environment; warm invocations reuse them and their connections.
+  Never create a client inside the handler. [review]
+- Read `process.env` only in `src/handler.ts`, once, and fail at start-up
+  with a message naming the variable when one is missing. [review]
+- Keep the handler to wiring; the work is in functions that take what they
+  need (a store, a log), so tests call them without Lambda. [review]
+- Await every promise before returning: work left running after the handler
+  returns is frozen with the environment and may never finish.
+  [lint: @typescript-eslint/no-floating-promises]
+- Never `process.exit()`: it kills the execution environment mid-invocation.
+  [lint: no-restricted-properties]
+- Don't keep {{ if $queue }}message{{ else if $schedule }}run{{ else if $event }}event{{ else }}request{{ end }} data in module-scope variables: the next invocation in
+  the same environment would see it. [review]
+{{- end }}
+
+{{ end }}{{ if $schedule }}## Runs
+
+- Validate every event at the boundary: its `scheduledTime` and
+  `attemptNumber`, narrowed from `unknown` with runtime checks. The schedule
+  fills them in, but anyone allowed to invoke the function can send
+  anything. [review]
+- The job's work goes in `runJob` in `src/job.ts`. The handler runs it
+  through `checkingFirst`, which refuses an event that names no run before
+  anything is recorded, and Powertools' Idempotency; never bypass them.
+  [review]
+- A run that fails throws: Lambda retries it twice within the hour, then
+  sends it to the dead-letter queue. [review]
+- Never catch a failure and carry on: a run the handler returns as done is
+  not retried, and its work is lost. [review]
+- A run is delivered at least once, by the schedule's retries or Lambda's:
+  the run is idempotent (Powertools' Idempotency, keyed by its
+  `scheduledTime`). [review]
+- When the job runs is `SCHEDULE` in `infra/job_stack.ts`, a cron or rate
+  expression with its time zone. [review]
+{{ else if $event }}## Events
+
+- Validate every event at the boundary: its `id`, `source` and
+  `detail-type`, and the item its `detail` carries, narrowed from `unknown`
+  with runtime checks. The rule matches the source and detail type, but a
+  producer can put any `detail`, and anyone allowed to invoke the function
+  can send anything. [review]
+- The consumer's work goes in `consume` in `src/consume.ts`. The handler
+  runs it through `checkingFirst`, which refuses an event that carries no
+  item before anything is recorded, and Powertools' Idempotency; never
+  bypass them. [review]
+- An event that fails throws: Lambda retries it twice within the hour, then
+  sends it to the dead-letter queue. [review]
+- Never catch a failure and carry on: an event the handler returns as done
+  is not retried, and its work is lost. [review]
+- An event is delivered at least once and in no set order, by the rule's
+  retries or Lambda's: the work per event is idempotent (Powertools'
+  Idempotency, keyed by its `id`) and never depends on another event coming
+  first. [review]
+- Which events the rule sends is `eventPatternFor` in
+  `infra/event_stack.ts`: the Unit's name as `source`, `ItemSubmitted`
+  as `detail-type`, on the default event bus. [review]
+- Never log an event's `detail`: it may hold user data. Log its `id` and
+  what failed. [review]
+{{ else if $queue }}## Messages
+
+- Validate every message at the boundary: its body and the attributes the
+  code reads, narrowed from `unknown` with runtime checks. The queue holds
+  whatever a producer sent. [review]
+- A message that fails throws, inside the work Powertools' batch processing
+  runs per message: the batch reports it in `batchItemFailures`, SQS
+  delivers it alone again, and after the queue's last delivery it waits in
+  the dead-letter queue. [test: every SQS source reports batch item
+  failures]
+- Never catch a failure and carry on: a message the handler returns as
+  done is deleted, and lost. [review]
+- A message is delivered at least once and in no set order: the work per
+  message is idempotent (Powertools' Idempotency, keyed by its `messageId`)
+  and never depends on another message coming first. [review]
+- Never log a message's body: it may hold user data. Log its `messageId`
+  and what failed. [review]
+{{ else }}## Requests and responses
+
+- Validate every input at the boundary: path parameters, query strings,
+  headers and the body, {{ if $go }}decoded into typed values and checked{{ else if $py }}narrowed from `object` with `isinstance` checks{{ else }}narrowed from `unknown` with runtime checks{{ end }}. {{ if eq .Framework "aws-ec2-ts" }}The load balancer passes on{{ else }}API
+  Gateway delivers{{ end }} whatever the client sent. [review]
+{{ if eq .Framework "aws-ec2-ts" }}{{ else }}- A body can arrive base64-encoded (`{{ if $go }}IsBase64Encoded{{ else }}isBase64Encoded{{ end }}`); decode it before
+  parsing. [review]
+{{ end }}- Answer expected failures with their status: 400 for bad input, 403, 404,
+  409 for a conflict, 413 for too large, and 500 only for a bug or an
+  outage. The body is JSON with a `message` a client can act on. [review]
+- Never return a stack trace, an SDK error's text or an internal name to a
+  client; log it instead, with the request id. [review]
+- Set `content-type` on every response. [review]
+{{ end }}
+## Logs
+
+{{ if $go -}}
+- Log structured JSON, one entry per line, through the `*slog.Logger` the
+  code is given (`slog.NewJSONHandler` on stderr, made in `main`); never
+  `fmt.Print` or the `log` package. [review]
+{{- if $operations }}
+- There is no Powertools for Go: the logs are `slog`'s, and the function
+  sends no metrics of its own; the alarms read what Lambda, API Gateway and
+  DynamoDB report. [review]
+{{- end }}
+{{- else if and $operations (or $lambda $queue $schedule $event) -}}
+- Log structured JSON, one entry per line, through Powertools' Logger,
+  which `{{ if $py }}app/handler.py{{ else }}src/handler.ts{{ end }}` makes and hands to the code as its `Log`; never
+  `{{ if $py }}print{{ else }}console{{ end }}`. [lint: {{ if $py }}T201{{ else }}no-console{{ end }}]
+- Count what matters with Powertools' Metrics, written into the logs in
+  the embedded metric format: no API call, no permission. [review]
+{{- else if $py -}}
+- Log structured JSON, one entry per line, through the `Log` the code is
+  given; never `print`. [lint: T201]
+{{- else -}}
+- Log structured JSON, one entry per line, through the `Log` the code is
+  given; never `console`. [lint: no-console]
+{{- end }}
+- Each entry has a `level`, a `message` and the {{ if $queue }}message id{{ else if $schedule }}scheduled time{{ else if $event }}event id{{ else }}request id{{ end }}; errors say what
+  failed and with which input, never a secret, a token or user data. [review]
+{{ if eq .Framework "aws-ec2-ts" }}- The server writes to standard output; systemd appends it to
+  `/var/log/server/server.log`, and the CloudWatch agent ships that file to
+{{- if $operations }}
+  the log group the stack creates, one stream per instance, kept for the
+  tier's time: a year in production, a month in development. [test: log
+  retention]
+{{- else }}
+  the log group the stack creates, with a retention, one stream per
+  instance. [test: log groups keep logs for a set time]
+{{- end }}
+- The load balancer writes access logs to an S3 bucket, and the VPC's
+  rejected traffic goes to a flow log. [nag: AwsSolutions-ELB2,
+  AwsSolutions-VPC7]
+{{ else }}- The function's log group is created by the stack, with a retention.
+  [nag: none; test: log groups keep logs for a set time]
+- The function logs in JSON format (`loggingFormat: LoggingFormat.JSON`), so
+  Lambda's own entries are structured too. [review]
+{{ end }}
+## DynamoDB
+
+- Model the table for its access patterns: every read on a {{ if $queue }}message's{{ else if $schedule }}run's{{ else if $event }}event's{{ else }}request{{ end }} path is
+  a `GetItem` or a `Query` on a key or an index, never a `Scan`. [review]
+{{ if $go -}}
+- Read and write items as `map[string]types.AttributeValue`, by hand or
+  with `feature/dynamodb/attributevalue`; validate what a read returns
+  before using it, since another writer may have stored something else.
+  [review]
+{{- else if $py -}}
+- Use boto3's `Table` resource so items are plain dicts; numbers come back
+  as `Decimal`. Validate what a read returns before using it, since another
+  writer may have stored something else. [review]
+{{- else -}}
+- Use the document client (`@aws-sdk/lib-dynamodb`) so items are plain
+  objects; validate what a read returns before using it, since another
+  writer may have stored something else. [review]
+{{- end }}
+- Writes are idempotent: a `PutItem` of the whole item, or a conditional
+  write (`ConditionExpression`) that refuses a second apply. Never a blind
+  `ADD` on a retried request. [review]
+{{- if and $operations $go }}
+- Idempotency is by hand, as above: there is no Powertools for Go, and no
+  idempotency table. `PUT /items/{id}` replaces the whole item, so a retry
+  writes the same item again. [review]
+{{- else if and $operations $lambda }}
+- A route that changes data runs through Powertools' Idempotency, keyed by
+  the request's `Idempotency-Key` header, as `PUT /items/{id}` does in
+  {{ if $py }}`app/once.py`{{ else }}`src/once.ts`{{ end }}: a retry with the same key gets the first answer back. [review]
+{{- else if $queue }}
+- Each message runs through Powertools' Idempotency, keyed by its
+  `messageId`: a message delivered again writes nothing twice. [review]
+{{- else if $schedule }}
+- Each run runs through Powertools' Idempotency, keyed by its
+  `scheduledTime`: a run delivered again writes nothing twice. [review]
+{{- else if $event }}
+- Each event runs through Powertools' Idempotency, keyed by its `id`: an
+  event delivered again writes nothing twice. [review]
+{{- end }}
+- Tables are on demand (`PAY_PER_REQUEST`) unless the issue states a steady
+  load. [review]
+{{- if and $operations (or $lambda $queue $schedule $event (eq .Framework "aws-ec2-ts")) }}
+- In production, point-in-time recovery on, the table kept when the stack
+  goes (`RemovalPolicy.RETAIN`) with deletion protection, and backed up by
+  the stack's plan, which names it by ARN in `Backups`' `tables`, never by
+  a tag the development stack's tables carry too (Powertools' `Idempotency`
+  table, whose records expire, is left out); in development none of
+  it, `DESTROY`. Build it with the
+  tier's `TIER_RULES`, as the stack's {{ if eq .Framework "aws-ec2-ts" }}table is{{ else }}tables are{{ end }}. [test: the removal
+  policies, deletion protection, point-in-time recovery, the backup plan and
+  vault]
+{{- else }}
+- Point-in-time recovery on. [nag: AwsSolutions-DDB3]
+{{- end }}
+- Encrypted at rest with a KMS key (`TableEncryption.AWS_MANAGED` or
+  customer-managed). [test: encrypts every table]
+{{- if and $operations (or $lambda $queue $schedule $event (eq .Framework "aws-ec2-ts")) }}
+- Every table has its alarms: read and write throttles and system errors,
+  from the stack's `Alarms`. [test: the alarms and topic]
+{{- else }}
+- The table outlives the stack: `RemovalPolicy.RETAIN` and deletion
+  protection. [test: says what happens to stateful resources; review]
+{{- end }}
+{{- template "rds" . }}
+
+{{ if $go -}}
+## The AWS SDK for Go v2
+
+- Import only the service modules you use
+  (`github.com/aws/aws-sdk-go-v2/service/dynamodb`), never a whole SDK; they
+  are compiled into the one binary. [review]
+- `src/go.sum` pins every module; `make check` fails when `go mod tidy`
+  would change `src/go.mod` or `src/go.sum`. [lint: tidy-check]
+- A client's region and credentials come from the Lambda environment through
+  `config.LoadDefaultConfig`; never pass keys or set a region in code.
+  [review]
+- Wrap each service in one type that depends on an interface of only the
+  client methods it calls (`GetItem`, `PutItem`); tests fake that interface.
+  [review]
+- The SDK retries throttling and transient errors itself; don't add a retry
+  loop around it. Catch what you can answer (a failed condition is a 409,
+  found with `errors.As`), wrap the rest with `%w` and let it reach the
+  handler's 500. [review]
+{{- else if $py -}}
+## boto3
+
+- boto3 is a `dependency` pinned exactly in `pyproject.toml`, and the stack
+  bundles the version `uv.lock` pins into the function, not the runtime's
+  copy. Its type stubs (`types-boto3[<service>]`) are dev dependencies at
+  the same version; add the extra for each service you call. [review]
+- A client's region and credentials come from the Lambda environment; never
+  pass keys or set a region in code. [review]
+- Wrap each service in one module behind a `Protocol` the rest of the code
+  depends on, typed with the stubs' `TypedDict`s under `TYPE_CHECKING`;
+  tests pass a fake. [review]
+- boto3 retries throttling and transient errors itself; don't add a retry
+  loop around it. Catch what you can answer (a failed condition,
+  `ConditionalCheckFailedException`, is a 409), let the rest reach the
+  handler's 500. [review]
+{{- else -}}
+## The AWS SDK v3
+
+- Import only the clients you use (`@aws-sdk/client-dynamodb`), never a
+  whole SDK; esbuild bundles them into the {{ if eq .Framework "aws-ec2-ts" }}server{{ else }}function{{ end }}. [review]
+- Pin every `@aws-sdk/*` package to the same exact version. [review]
+- A client's region and credentials come from the {{ if eq .Framework "aws-ec2-ts" }}instance (its role, through IMDSv2, and `AWS_REGION`){{ else }}Lambda environment{{ end }}; never
+  pass keys or set a region in code. [review]
+- Wrap each service in one module behind an interface the rest of the code
+  depends on; tests fake that interface. [review]
+- The SDK retries throttling and transient errors itself; don't add a retry
+  loop around it. {{ if eq .Framework "aws-schedule-ts" }}Catch only what the run can finish without (an item
+  already there); throw the rest, and Lambda runs the run again.{{ else if eq .Framework "aws-event-ts" }}Catch only what the event can finish without (an item
+  already there); throw the rest, and Lambda runs the event again.{{ else }}Catch what you can answer (a failed condition is a 409),
+  let the rest reach {{ if eq .Framework "aws-ec2-ts" }}`answer`'s{{ else }}the handler's{{ end }} 500.{{ end }} [review]
+{{- end }}
+
+{{ if eq .Framework "aws-ec2-ts" }}## The network and the load balancer
+
+- The VPC has isolated subnets in two zones and no NAT gateway or internet
+  gateway: the instances reach S3 (their code, the operating system's
+{{- if $operations }}
+  packages), DynamoDB, CloudWatch Logs and CloudFormation (`cfn-signal`)
+  through VPC endpoints, and nothing else. A new AWS service the code calls
+  needs its endpoint. [test; review]
+{{- else }}
+  packages), DynamoDB and CloudWatch Logs through VPC endpoints, and nothing
+  else. A new AWS service the code calls needs its endpoint. [test; review]
+{{- end }}
+- The VPC's CIDR is written out (`VPC_CIDR`), so security group rules name
+  it and CDK Nag can read them. [nag: AwsSolutions-EC23]
+{{- if $operations }}
+- Flow logs record rejected traffic to a log group kept for the tier's
+  time. [nag: AwsSolutions-VPC7; test: log retention]
+{{- else }}
+- Flow logs record rejected traffic to a log group with a retention.
+  [nag: AwsSolutions-VPC7]
+{{- end }}
+{{- if $operations }}
+- The load balancer is internal and serves HTTPS only, even inside the VPC:
+  one listener on 443 with the certificate the `CertificateArn` parameter
+  names (the deployer's ACM certificate, so synth needs no account) and the
+  recommended TLS policy, no listener on plain HTTP. Its security group is
+  open only to the VPC on 443, and the instances' only to the load balancer
+  on the server's port. Making it internet-facing is an issue's decision:
+  it then needs an authorizer in front of the routes. [nag:
+  AwsSolutions-EC23; test]
+{{- else }}
+- The load balancer is internal, its security group open only to the VPC on
+  its listener's port, and the instances' only to the load balancer on the
+  server's port. Making it internet-facing is an issue's decision: it then
+  needs HTTPS with a certificate and an authorizer in front of the routes.
+  [nag: AwsSolutions-EC23; review]
+{{- end }}
+- It drops invalid header fields and writes access logs to an S3 bucket
+{{- if $operations }}
+  (SSE-S3, TLS only, public access blocked) that the log delivery service
+  may write to. They are logs, not data: they expire after the tier's log
+  retention, and the bucket is kept in either tier, since CloudFormation
+  can't delete one that holds objects. [nag: AwsSolutions-ELB2,
+  AwsSolutions-S10; test]
+{{- else }}
+  (SSE-S3, TLS only, public access blocked, kept 90 days) that the log
+  delivery service may write to. [nag: AwsSolutions-ELB2, AwsSolutions-S10;
+  test]
+{{- end }}
+- The target group checks `GET /health` and gives a stopping instance 30
+  seconds to finish its requests. [test]
+{{- if $operations }}
+- Alarms on its own 5xx (`HTTPCode_ELB_5XX_Count`), the instances' 5xx
+  (`HTTPCode_Target_5XX_Count`), their p99 latency (`TargetResponseTime`)
+  and unhealthy targets (`UnHealthyHostCount`), from the stack's `Alarms`.
+  [test: the alarms and topic]
+{{- end }}
+
+## EC2 instances and the Auto Scaling group
+
+- A launch template, never a launch configuration: Amazon Linux 2023 on
+  `arm64` (Graviton: cheaper and lower energy), resolved at deploy time from
+  the public SSM parameter, so synth needs no lookup. [review]
+- Instances hold no data: what the service keeps is in the table, and an
+  instance's disk holds only the system, the server's code and logs not yet
+{{- if $operations }}
+  shipped. The root volume is deleted with its instance and never backed
+  up, and the backup plan names the stack's tables by ARN, never by a tag
+  the instances and their volumes carry too. A feature that needs to keep a
+  file keeps it in S3 or DynamoDB, never on the instance. [test: the
+  instances; review]
+{{- else }}
+  shipped. The root volume is deleted with its instance. A feature that
+  needs to keep a file keeps it in S3 or DynamoDB, never on the instance.
+  [test: the instances; review]
+{{- end }}
+- IMDSv2 required, the root volume gp3 and encrypted, detailed monitoring
+  on. [nag: AwsSolutions-EC26, AwsSolutions-EC28; test]
+- The instances' own role, granted only what the server calls and the
+  `s3:GetObject` of its own code; no AWS managed policy, no SSH key, no
+  inbound rule but the load balancer's. [nag: AwsSolutions-IAM4,
+  AwsSolutions-IAM5; test]
+- The server ships as an S3 asset: `infra/server_asset.ts` bundles
+  `src/main.ts` with the installed esbuild into one `server.mjs` during
+{{- if $operations }}
+  synth; never Docker. The user data installs Node.js, the CloudWatch agent
+  and `cfn-signal` from the Amazon Linux repositories, downloads it, and
+  runs it under systemd as its own user. A change to the boot is a change
+  to `INSTALL_COMMAND` or `bootCommands` and its test. [review]
+{{- else }}
+  synth; never Docker. The user data downloads it, installs Node.js and the
+  CloudWatch agent from the Amazon Linux repositories, and runs it under
+  systemd as its own user. A change to the boot is a change to
+  `bootCommands` and its test. [review]
+{{- end }}
+- At least two instances in two zones, a maximum set, a cooldown, a
+  target-tracking scaling policy, and the load balancer's health check
+  replacing an instance that fails it. [nag: AwsSolutions-AS1,
+  AwsSolutions-AS2; test]
+{{- if $operations }}
+- A rolling update replaces one instance at a time, starting the new one
+  first so two stay in service, and waits for its resource signal: the boot
+  script ends by waiting for the server to answer `/health`, and its exit
+  trap runs `cfn-signal` with its exit status. A step that fails, or a
+  server that doesn't answer within five minutes, signals a failure, and a
+  missing signal times out (`SIGNAL_TIMEOUT`); either fails the update, and
+  CloudFormation rolls back to the instances it had. The group's creation
+  waits for its first two signals the same way. Keep the health wait the
+  boot's last command. [test]
+{{- else }}
+- A rolling update replaces one instance at a time and keeps one in
+  service. It sends no resource signals (that would need a CloudFormation
+  endpoint), so it waits a fixed time per instance and doesn't see whether
+  the new one is healthy: a release that can't start replaces every
+  instance. Test the boot before a release. [test; review]
+{{- end }}
+{{- if $operations }}
+- The group sends its scaling events (launches, terminations and their
+  failures) to the stack's alarm topic; its key lets Auto Scaling's
+  service-linked role publish. [nag: AwsSolutions-AS3; test]
+- The group has alarms on its CPU and on fewer instances in service than
+  its minimum (`GroupInServiceInstances`, from the group metrics it
+  publishes). [test: the alarms and topic]
+{{- end }}
+- systemd restarts the server whenever it stops, and logrotate keeps its
+  log file small on the disk; a change to the boot keeps both. [test]
+- No secrets in the user data or the unit's environment: they are visible
+  to anyone who can describe the launch template. Read them from Secrets
+  Manager at start-up. [review]
+
+{{ else }}{{ if $schedule }}## The schedule and its dead-letter queue
+
+- Every schedule is in a schedule group of its stack, never the default
+  one: the Scheduler's metrics are per group. [test: every schedule's
+  group]
+- Every schedule's target has a retry policy (`retryAttempts`,
+  `maxEventAge`) and a dead-letter queue; the function, invoked
+  asynchronously, has its own retries and `DeadLetterConfig` naming the
+  same queue. [test: every schedule is retried and dead-lettered]
+- Every schedule group alarms on `InvocationDroppedCount` and
+  `InvocationsFailedToBeSentToDeadLetterCount`, and every dead-letter queue
+  on its first message, from the stack's `Alarms`. [test: the alarms and
+  topic, the dead-letter queues]
+- The schedule has a role of its own, which only `scheduler.amazonaws.com`
+  may assume for this account and group, allowed only
+  `lambda:InvokeFunction` on the one function's ARN and `sqs:SendMessage`
+  on the dead-letter queue; the target takes it `withoutPolicyUpdates()`.
+  [review]
+- The dead-letter queue is encrypted (`QueueEncryption.SQS_MANAGED` or a
+  KMS key), refuses requests without TLS (`enforceSSL: true`) and keeps a
+  message 14 days, the longest SQS keeps one. [nag: AwsSolutions-SQS2,
+  AwsSolutions-SQS4; test: encrypts every queue]
+- The dead-letter queue holds the runs that failed, which are data: kept
+  with the stack in production, like the tables. [review]
+
+{{ else if $event }}## The rule and its dead-letter queue
+
+- The rule is on the default event bus, where its `Ref` is its name, the
+  `RuleName` its metrics carry; on a custom bus it would be `bus|rule`, and
+  its alarms would watch nothing. [review]
+- Every rule's Lambda target has a retry policy (`retryAttempts`,
+  `maxEventAge`) and a dead-letter queue; the function, invoked
+  asynchronously, has its own retries and `DeadLetterConfig` naming the
+  same queue. [test: every rule's Lambda target is retried and
+  dead-lettered]
+- Every rule alarms on `FailedInvocations` and
+  `InvocationsFailedToBeSentToDlq`, and every dead-letter queue on its
+  first message, from the stack's `Alarms`. [test: the alarms and topic,
+  the dead-letter queues]
+- The target invokes the function through its resource policy, which CDK
+  scopes to the rule (`SourceArn`); the queue's policy lets only that rule
+  send to the dead-letter queue. Never a wider principal. [review]
+- The dead-letter queue is encrypted (`QueueEncryption.SQS_MANAGED` or a
+  KMS key), refuses requests without TLS (`enforceSSL: true`) and keeps a
+  message 14 days, the longest SQS keeps one. [nag: AwsSolutions-SQS2,
+  AwsSolutions-SQS4; test: encrypts every queue]
+- The dead-letter queue holds the events that failed, which are data: kept
+  with the stack in production, like the tables. [review]
+
+{{ else if $queue }}## The queue and its event source
+
+- Every queue has a dead-letter queue, after a set number of deliveries
+  (`deadLetterQueue: { queue, maxReceiveCount }`), kept 14 days, the
+  longest SQS keeps a message. [nag: AwsSolutions-SQS3]
+- Every dead-letter queue alarms on its first message: from the stack's
+  `Alarms`, `monitorSqsQueueWithDlq` with `addDeadLetterQueueMaxSizeAlarm`.
+  [test: the dead-letter queues]
+- Queues are encrypted (`QueueEncryption.SQS_MANAGED` or a KMS key) and
+  refuse requests without TLS (`enforceSSL: true`). [nag: AwsSolutions-SQS2,
+  AwsSolutions-SQS4; test: encrypts every queue]
+- The event source reports batch item failures
+  (`reportBatchItemFailures: true`), and the handler answers them through
+  Powertools' batch processing. [test: every SQS source reports batch item
+  failures]
+- The queue's visibility timeout is at least six times the function's
+  timeout plus the batching window, so a message is not delivered again
+  while a batch holds it.
+  [review]
+- The event source has a maximum concurrency, so a flood of messages
+  can't take the account's concurrency from its other functions. [review]
+- A queue holds messages not yet consumed, which are data: kept with the
+  stack in production, like the tables. [review]
+
+{{ else }}## API Gateway HTTP API
+
+- Every route is authorized: IAM (`HttpIamAuthorizer`), a JWT authorizer or a
+  Lambda authorizer. [nag: AwsSolutions-APIG4]
+- The stage writes access logs to a log group with a retention.
+  [nag: AwsSolutions-APIG1; test]
+- The stage is throttled (`throttle: { rateLimit, burstLimit }`), so a burst
+  can't run up the bill or starve other functions. [review]
+- Routes name their method and path (`GET /items/{id}`); no `ANY /{proxy+}`
+  that hands routing to the function. [review]
+
+{{ end }}## Lambda configuration in the stack
+
+{{ if $go -}}
+- A `Function` whose code is `Code.fromAsset` of `src/`, built by the
+  installed Go through local bundling (`go build` with `GOOS=linux`,
+  `GOARCH=arm64`, `CGO_ENABLED=0`, `-tags lambda.norpc`, `-trimpath`) into
+  one `bootstrap` binary; never Docker, which CI and agents lack. [review]
+- The `provided.al2023` runtime, handler `bootstrap`; `go1.x` is retired.
+  [nag: AwsSolutions-L1]
+{{- else if $py -}}
+- A `Function` whose code is `Code.fromAsset` with local bundling: uv
+  installs the packages `uv.lock` pins, without the dev group, as wheels for
+  arm64 Linux, next to `app/`, from uv's cache or PyPI. Never Docker, which
+  CI and agents lack: the local bundler returns true or throws. [review]
+- The newest Python runtime. [nag: AwsSolutions-L1]
+{{- else -}}
+- `NodejsFunction`, bundled by the installed esbuild
+  (`forceDockerBundling: false`); never Docker, which CI and agents lack.
+  [review]
+- The newest Node.js runtime. [nag: AwsSolutions-L1]
+{{- end }}
+- `arm64` (Graviton): cheaper per millisecond and lower energy. [review]
+- Memory and timeout set for the work, the timeout {{ if $queue }}at most a sixth of the queue's
+  visibility timeout{{ else if $schedule }}longer than a run takes, which
+  its p99 duration alarm watches{{ else if $event }}longer than an event takes, which
+  its p99 duration alarm watches{{ else }}under API Gateway's 30
+  seconds{{ end }}. [review]
+- Its own role, granted only what the code calls; no AWS managed policies.
+  [nag: AwsSolutions-IAM4]
+- No wildcard permissions: grants (`table.grant(fn, 'dynamodb:GetItem')`),
+  never a hand-written `*`. [nag: AwsSolutions-IAM5; test: no wildcard action]
+- No secrets in environment variables: they are visible in the console and
+  the template. Read them from Secrets Manager at start-up. [review]
+
+## Lambda durable functions
+
+- Use one for work that runs longer than a function may (15 minutes), waits
+  (for a callback, a person or a time) without paying for the wait, or must
+  pick up after a failure where it stopped: a workflow of steps. Not for
+  work that fits one invocation; that is a plain function. [review]
+- It is built with `durableConfig` (`executionTimeout`, and
+  `retentionPeriod`, how long a finished run's history stays), from its
+  first deploy: turning durability on for a deployed function replaces it.
+  [review]
+- Its own role, as every function's, and `grantDurableExecution(fn)` from
+  `infra/standard.ts`, which lets it checkpoint and read its own executions
+  (`<function ARN>:*`) and nothing else. Never CDK's default role, which
+  carries the AWS managed `AWSLambdaBasicDurableExecutionRolePolicy` on
+  every resource. [test: attaches no AWS managed policy to a role; nag:
+  AwsSolutions-IAM5]
+- It needs no dead-letter queue: Lambda checkpoints each step and replays
+  and retries the run itself, and a run that fails for good keeps its
+  history for `retentionPeriod` and fails the Errors alarm. The Standard
+  acknowledges `Serverless-LambdaDLQ` and CDK's note on durability.
+  [review]
+- Replay: Lambda runs the handler again from the start after every wait or
+  failure, and hands back each finished step's result instead of running
+  it. So everything nondeterministic is in a step: the time, a random value
+  or id, a call to AWS or any other service, a read of anything that can
+  change. Code between steps only decides, from the steps' results. Each
+  step's name is the same on every run, never built from a time, a random
+  value or a counter that can change, and steps run in the same order.
+  [review]
+- A step may run more than once (a failure after it did its work, before
+  its checkpoint): what it writes is idempotent. [review]
+- A step's result is checkpointed, and Lambda fails the run with a
+  `CheckpointError` above 256 KB. Keep each result within
+  `DURABLE_STEP_RESULT_BUDGET_BYTES` (200 KB, `infra/standard.ts`); a
+  result that can grow (a list, a document, a page of results) is stored
+  elsewhere (S3, a table) and the step returns where. A test gives each such
+  step its largest input and checks its serialized result is within the
+  budget. [test: the step's own; review]
+- The SDK suspends a run by an error of its own, which passes through
+  untouched: never caught by a broad `catch` or `except`, never logged as a
+  failure. Whether a run failed is the execution's status in Lambda (its
+  durable execution's `Status`), never inferred from the type of the error
+  the handler saw: a list of terminal error types grows with every SDK
+  feature. Code that must mark a run failed reads that status. [review]
+- It alarms like every function (errors, throttles, duration); its
+  duration is per invocation, not per run, which `executionTimeout` bounds.
+  [test: the alarms]
+
+{{ end }}## The CDK app
+
+- `infra/main.ts`, `infra/standard.ts` and `infra/standard.test.ts` belong
+  to the Standard; the
+  Framework's stacks are in `infra/stacks.ts`, which `defineStacks` returns.
+  [review]
+- Stacks are environment-agnostic: no `env` from `CDK_DEFAULT_ACCOUNT`, no
+  `fromLookup`, so synth needs no account. [review]
+{{- if and $operations (eq .Framework "aws-ec2-ts") }}
+- `defineStacks(app, tier)` builds the stacks for the tier the deploy names,
+  with the tier's `TIER_RULES` and what `infra/operations.ts` promises; no
+  other context value or environment variable is read at synth. [test: the
+  Standard's per-tier checks]
+{{- end }}
+- Every stack carries the Standard's tags (`thopus:project`,
+  `thopus:system`, `thopus:container`). [test: tags every stack]
+- Every stateful resource says its removal policy. [test]
+- A development stack deletes a bucket that holds objects only through
+  `infra/standard.ts`'s `BucketEmptier`: `emptyOnDelete(bucket)` empties it
+  when the stack goes, with its own role, log group and alarms to the
+  stack's alarm topic, and does nothing in production. Never CDK's
+  `autoDeleteObjects`: the function it generates carries the AWS managed
+  `AWSLambdaBasicExecutionRole`, which CDK Nag doesn't see. [test: attaches
+  no AWS managed policy to a role]
+- A CDK Nag finding is fixed in the resource. An acknowledgement
+  (`Validations.of(construct).acknowledge({ id, reason })`), on the construct
+  the finding's path names or an ancestor of it, names one finding
+  on one construct, with a reason specific to this system. [review]
+- `cdk.json`'s feature flags are the ones `cdk init` recommends for the
+  pinned CDK; a task never turns one off. [review]
+
+## Tests
+
+- No test calls AWS, opens a socket {{ if eq .Framework "aws-ec2-ts" }}other than on loopback {{ else }}{{ end }}or needs credentials. [review]
+- Stacks are tested with `Template.fromStack` from `aws-cdk-lib/assertions`:
+  `hasResourceProperties`, `resourceCountIs`, `Match`. Assert what the
+  issue needs ({{ if $queue }}a queue setting{{ else if $schedule }}a schedule setting{{ else if $event }}a rule setting{{ else }}a route{{ end }}, a grant, a setting), not the whole template. [review]
+{{ if $go -}}
+- Code that calls AWS is tested through its interface with a fake that
+  records the calls and answers from memory. [review]
+- Handlers are tested with `go test` by building an
+  `events.APIGatewayV2HTTPRequest` and checking the status code and body.
+  The stacks' tests build the function with Go, as synth does. [review]
+{{- else if $py -}}
+- Code that calls AWS is tested with pytest through its `Protocol`, with a
+  fake that records calls and answers from memory; never `moto` or a
+  patched boto3. [review]
+- Handlers are tested by building an HTTP API event dict and checking the
+  status code and body. [review]
+{{- else -}}
+- Code that calls AWS is tested through its interface with a fake that
+  records commands and answers from memory. [review]
+{{ if eq .Framework "aws-ec2-ts" }}- Request handling is tested by calling `answer` with a request and checking
+  the status code and body; `src/server.ts` over HTTP on a loopback port the
+  system picks. [review]{{ else if $queue }}- The work per message is tested with a fake store; the batch by building
+  an `SQSEvent` and checking its `batchItemFailures`. [review]{{ else if $schedule }}- `runJob` is tested with an event and a fake store, checking what it
+  stored or that it threw; `checkingFirst` and `reporting` with fake work.
+  [review]{{ else if $event }}- `consume` is tested with an EventBridge event and a fake store,
+  checking what it stored or that it threw; `checkingFirst` and `reporting`
+  with fake work. [review]{{ else }}- Handlers are tested by building an `APIGatewayProxyEventV2` and checking
+  the status code and body. [review]{{ end }}
+{{- end }}
+{{- end }}

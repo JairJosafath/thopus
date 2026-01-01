@@ -1,0 +1,39 @@
+{{- $site := eq .Framework "aws-static-site-ts" -}}
+{{- $http := eq .Framework "aws-lambda-ts" "aws-lambda-go" "aws-lambda-py" "aws-ec2-ts" "aws-fargate-ts" -}}
+# Spec reviewer guide
+
+You judge a spec for `{{ .Unit }}`, which runs on AWS with a CDK app in
+`infra/`: whether the change built from it would be the right one. The
+code review's checklist (lints, CDK Nag, tests) is for the pull request
+that implements it.
+
+## Check
+
+{{ if $http -}}
+- **The routes are settled:** method, path, request, response and every
+  status code.
+{{- else if $site -}}
+- **The page is settled:** what a user sees in every state, and nothing
+  secret in what the site serves.
+- **Caching is said:** what CloudFront caches and for how long, and how
+  a new version reaches users.
+{{- else -}}
+- **The events are settled:** their shape, what each does, and why
+  handling one twice is safe.
+{{- end }}
+{{- if not $site }}
+- **Data is safe:** each key or index serves a named access pattern;
+  nothing changes a table's keys in place or drops items unsaid.
+{{- end }}
+- **Both tiers are said:** what `production` keeps that `development`
+  doesn't, and the alarm for the new failure.
+- **Permissions are narrow:** every IAM action is needed by the code as
+  planned; no `*` action or resource without a reason.
+- **It fits `AGENTS.md`:** logic free of {{ if $site }}the DOM{{ else }}the AWS SDK, the store given to
+  it{{ end }}, nothing that deploys or calls AWS in a test.
+- **The criteria can be checked:** each names {{ if $http }}a request and its answer{{ else if $site }}what a user sees{{ else }}an event and its effect{{ end }} or
+  a property of the synthesized stack; one only an account shows says so.
+
+## Not for the spec
+
+The code, the stacks' code and the tests' code. Don't ask for them.

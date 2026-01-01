@@ -1,0 +1,43 @@
+{{- $site := eq .Framework "aws-static-site-ts" -}}
+{{- $http := eq .Framework "aws-lambda-ts" "aws-lambda-go" "aws-lambda-py" "aws-ec2-ts" "aws-fargate-ts" -}}
+# Spec writer guide
+
+`{{ .Unit }}` runs on AWS, with its infrastructure as a CDK app in
+`infra/`. Its spec settles the code and the stacks together, before
+anyone writes either.
+
+## What the Approach settles
+
+{{ if $http -}}
+- **The routes:** each method and path, its request and response, and
+  every status code it answers and why.
+{{- else if $site -}}
+- **The page:** what a user does and sees, while loading, on error and
+  when empty; nothing secret reaches what the site serves.
+{{- else -}}
+- **The events:** the shape of each event or message it takes, what it
+  stores or emits, and why handling one twice is safe.
+{{- end }}
+{{- if not $site }}
+- **Data:** each DynamoDB attribute, key or index it adds, the access
+  pattern each serves, and what happens to existing items. A table's keys
+  don't change in place.{{ if has .Connectors "rds" }} Each RDS table or column it adds or
+  changes, and how the change reaches a database that has data.{{ end }}
+{{- end }}
+- **Infrastructure:** each resource it adds or changes in `infra/`, for
+  both tiers: what `production` keeps that `development` doesn't (backups,
+  retention, deletion protection), and the alarm that says it is broken.
+- **Permissions:** each IAM action and resource the code needs, granted
+  with the narrowest CDK `grant` method, and nothing wider. A CDK Nag
+  finding to acknowledge says why.
+- **Modules:** the module that owns the logic, kept free of {{ if $site }}the DOM so
+  plain tests reach it{{ else }}the AWS SDK so
+  plain tests reach it, and the store it is given{{ end }}.
+- **Tests:** the code test each criterion gets, and the
+  `Template.fromStack` assertion for each infrastructure criterion.
+
+## Acceptance criteria
+
+Each names {{ if $http }}a request and its answer{{ else if $site }}what a user does and sees{{ else }}an event and what is stored or logged{{ end }}, or a property of the
+synthesized stack. A criterion only an account can show says so, so the
+verifier leaves it open.
