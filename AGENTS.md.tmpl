@@ -1,0 +1,523 @@
+{{- $go := eq .Framework "aws-lambda-go" -}}
+{{- $py := eq .Framework "aws-lambda-py" -}}
+{{- /* The Frameworks built for a tier from infra/operations.ts: the three
+     Lambda Frameworks, aws-fargate-ts, aws-ec2-ts, aws-queue-ts,
+     aws-schedule-ts and aws-event-ts. */ -}}
+{{- /* Whether the Framework, at the version the Unit was scaffolded
+     from, has infra/operations.ts: a version from before its step of
+     plans/aws-production.md has no tiers, alarms, backups or Powertools
+     (#1249). */ -}}
+{{- $operations := has .FrameworkFiles "infra/operations.ts" -}}
+{{- $tiered := and $operations (eq .Framework "aws-lambda-ts" "aws-lambda-py" "aws-lambda-go" "aws-fargate-ts" "aws-ec2-ts" "aws-queue-ts" "aws-schedule-ts" "aws-event-ts") -}}
+{{- $queue := eq .Framework "aws-queue-ts" -}}
+{{- $schedule := eq .Framework "aws-schedule-ts" -}}
+{{- $event := eq .Framework "aws-event-ts" -}}
+{{- $site := eq .Framework "aws-static-site-ts" -}}
+{{- $ops := or $tiered (and $site $operations) -}}
+# Agent guide
+
+This repository is {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}, the `{{ .Unit }}` {{ if eq .Framework "aws-ec2-ts" }}service of {{ .Problem }}: an HTTP
+server in TypeScript on EC2 instances in an Auto Scaling group behind an
+internal Application Load Balancer{{ else if eq .Framework "aws-fargate-ts" }}service of {{ .Problem }}: an HTTP
+service in TypeScript on Node, run as a container on Amazon ECS on Fargate
+behind an Application Load Balancer{{ else if $queue }}worker of {{ .Problem }}: an SQS
+queue with a dead-letter queue, consumed in batches by an AWS Lambda
+function in TypeScript{{ else if $schedule }}job of {{ .Problem }}: an EventBridge
+Scheduler schedule that invokes an AWS Lambda function in TypeScript, with
+a dead-letter queue for the runs that keep failing{{ else if $event }}worker of {{ .Problem }}: an EventBridge
+rule on the default event bus that invokes an AWS Lambda function in
+TypeScript, with a dead-letter queue for the events that keep failing{{ else if $site }}static site of {{ .Problem }}: a page in
+TypeScript, built by Vite, served from a private S3 bucket through a
+CloudFront distribution{{ else }}function of {{ .Problem }}: an AWS
+Lambda function in {{ if $go }}Go, on the AWS SDK for Go v2,{{ else if $py }}Python, on boto3,{{ else }}TypeScript{{ end }} behind an API Gateway HTTP API{{ end }}{{ if not $site }}, keeping its data
+in DynamoDB{{ end }}, with its infrastructure as a CDK app in `infra/`, scaffolded by
+thopus with the `{{ .Standard }}` Standard. Build it to the rules below. What
+it is for, and what it must never do, is in the issue you were given
+and the system's needs: follow those.
+
+## The one rule
+
+{{ if $go -}}
+`make check` must pass before every commit. It installs the exact packages in
+`package-lock.json` and the modules in `src/go.sum`, then checks that
+`go mod tidy` changes nothing, runs Prettier and gofumpt (check), ESLint with
+`eslint.config.mjs` on the CDK app (typescript-eslint strict, no warnings
+allowed), `go vet`, golangci-lint with `.golangci.yml`, `tsc` with the strict
+`tsconfig.json`, the function's Go tests (`go test -race`), the stacks'
+vitest `Template.fromStack` assertions, `cdk synth` with CDK Nag's AWS Solutions and Serverless
+{{- else if $py -}}
+`make check` must pass before every commit. It installs the exact packages in
+`package-lock.json` and `uv.lock` (and fails when `uv.lock` is stale), then
+runs Prettier and `ruff format` (check), ESLint with `eslint.config.mjs`
+(typescript-eslint strict) and ruff with `ruff.toml` (every rule), no findings
+allowed, `tsc` with the strict `tsconfig.json` and mypy `--strict` with
+`mypy.ini`, the function's pytest tests and the stacks' vitest
+`Template.fromStack` assertions, `cdk synth` with CDK Nag's AWS Solutions and Serverless
+{{- else -}}
+`make check` must pass before every commit. It installs the exact packages in
+`package-lock.json`, then runs Prettier (check), ESLint with `eslint.config.mjs`
+(typescript-eslint strict, no warnings allowed), `tsc` with the strict
+`tsconfig.json`, the vitest tests (the code's and the stacks'
+`Template.fromStack` assertions), `cdk synth`{{ if $site }}, which builds the site with Vite,{{ end }} with CDK Nag's AWS Solutions and Serverless
+{{- end }}
+checks, which fail on any finding not acknowledged with a reason, and
+`cfn-lint` on the templates synth wrote. CI runs the same command, and nothing
+reaches `main` without it passing and a review. Never commit red.
+
+`make check` also runs the extra test sets `test-sets.txt` declares, one a
+line, each the arguments the test runner takes after its own{{ if $go }} (`go test
+-race -count=1` in `src/`: a build tag, `-run`, packages){{ else if $py }} (`pytest`: a
+marker, a path){{ else }} (`vitest run`: a project, a path){{ end }}. The file is the
+Unit's: a test that runs only under a build tag or a selection gets a
+line there, never a Makefile change. A test that needs root (iptables, a uid
+switch, a raw socket) skips when it isn't root, fails when it isn't and
+`THOPUS_TEST_ROOT=1` is set, and gets a line that starts with `root`:
+`make check` leaves those lines out, and CI's job `check (root)` runs them as
+root (`make test-root`, through `sudo` when the job isn't root), so they run
+in CI, not only on a reviewer's machine.
+
+Nothing here deploys. No command, test or script calls AWS, bootstraps an
+account or needs credentials: `cdk synth` writes CloudFormation into
+`cdk.out/`, offline{{ if $py }}, but for the wheels it bundles into the function, which uv
+takes from its cache or, when the cache lacks one, PyPI{{ end }}.{{ if eq .Framework "aws-fargate-ts" }} No check builds the image either: synth only stages
+its build context, and `cdk deploy` builds it, with Docker, on the deployer's
+machine.{{ end }}{{ if $site }} Vite builds the site at synth, into an asset there, offline
+too; `npm run dev` serves it on your machine.{{ end }}
+
+{{ if $go -}}
+## Tools
+
+`make check` runs with these versions. CI, agents and the devcontainer run in
+the factory's Go toolchain image (`thopus/go:1.27`), which has every one; on a
+machine of your own, install these and no others. `.golangci.yml`,
+`src/go.mod`, `package.json`, the README and the devcontainer name the same
+versions.
+
+| Tool          | Version | For                                                                                |
+| ------------- | ------- | ---------------------------------------------------------------------------------- |
+| Go            | 1.27.5  | the function; `src/go.mod` says `go 1.27.0`, so an older Go refuses the module     |
+| golangci-lint | 2.14.0  | `make lint` and `make fmt`; it must be built with Go 1.27 or newer                 |
+| Node          | 24.21.0 | the CDK app, ESLint, Prettier and vitest; `package.json` asks for Node 24 or later |
+| uv            | 0.12.21 | `cfn-lint`, which the `Makefile` runs through uv                                   |
+
+Set `GOTOOLCHAIN=local`, as the image does, so a Go that is too old fails
+instead of downloading another.
+
+{{ end -}}
+{{ if .Domains -}}
+## The domains
+
+This system is about {{ range $i, $d := .Domains }}{{ if $i }}, {{ end }}{{ $d }}{{ end }}. Before you plan a
+change, read each domain's guide and the topic files it names for the part
+you touch:
+
+{{ range .Domains }}- `docs/agents/domain/{{ . }}/README.md`
+{{ end }}
+Follow their practices, and where they list a choice, make theirs unless the
+issue says otherwise. Like `AGENTS.md`, they belong to the factory and never
+change here.
+
+{{ end -}}
+## Workflow
+
+1. Read the issue, its acceptance criteria, and your role guide:
+   the file in `docs/agents/` named after your role.
+2. Read the code you are about to change and match it.
+3. Write a failing test first: one per acceptance criterion, or one that shows the bug.
+4. Make the smallest change that meets every criterion. One concern per commit.
+5. `make check`, then commit with a Conventional Commit message
+   (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`).
+6. Under thopus's operator, your task prompt lists the protected files and says
+   how one changes; it wins over this file. Either way, `AGENTS.md`, `docs/agents/`,
+   `.thopus.yaml`, `.claude/`, `CLAUDE.md` and `.mcp.json` never change: they configure
+   the agents that check a change. Other protected files change only through a
+   Standard change (see your role guide). `.devcontainer/`, `.thopus.yaml` and `{{ .CI.Dir }}` belong to the platform.
+   `Makefile`, `eslint.config.mjs`, {{ if $go }}`.golangci.yml`, {{ else if $py }}`ruff.toml`, `mypy.ini`, {{ end }}`.prettierrc.json`, `.prettierignore`,
+   `.editorconfig`, `AGENTS.md`, `docs/style/`, `docs/agents/`, `.claude/agents/`,
+   `docs/well-architected.md`, {{ if $ops }}`docs/runbook.md`, {{ end }}`infra/main.ts`, `infra/standard.ts`,
+   `infra/standard.test.ts`, `infra/dist.ts` and `infra/dist.test.ts` belong to the Standard and change with
+   its release. A person changes `CLAUDE.md`, `.mcp.json` and the rest of `.claude/`; no Standard ships them. `tsconfig.json`, `vitest.config.mts` and `cdk.json` decide
+   what the checks check and which CDK behaviour the app gets: don't loosen them.
+{{- if $ops }}
+   `infra/operations.ts` is the factory's: it renders the file from the
+   Unit's `spec.operations`. Change it only to what that block says,
+   when an issue changes the block, and never delete it; the stacks read it.
+{{- end }}
+{{- if $py }}
+   ruff and mypy read their own files first, so a `[tool.ruff]` or
+   `[tool.mypy]` table in `pyproject.toml` changes nothing.
+{{- end }}
+7. **A file the change makes stale.** A protected file the change makes
+   wrong ({{ if has .FrameworkFiles "infra/operations.ts" }}a step in `docs/runbook.md`, {{ end }}a rule in a digest) never blocks a
+   normal pull request: the implementer makes the edit in the same work, in a
+   commit of its own that touches only protected files, and ends the summary
+   with a `Standard change:` line, and the factory moves that edit to a
+   Standard change of its own. Without thopus's operator nothing moves it:
+   it stays in the pull request as that last commit, and the reviewer judges
+   it as a Standard change. A reviewer who finds a protected file the
+   change makes stale, without that line, names it as a follow-up. A file the
+   Unit owns that the change makes wrong ({{ if has .FrameworkFiles "infra/operations.ts" }}`docs/runbook-resources.md`,
+   {{ end }}`README.md`, `CHANGELOG.md`) is updated in the same pull request, and
+   is blocking when it isn't.
+
+## Lints
+
+- Fix every finding; don't silence it. An `eslint-disable-next-line <rule> -- <why>`
+  {{- if $go }} or a `//nolint:<linter> // <why>`{{ else if $py }} in `infra/`,
+  or a `# noqa: <code>` with the reason after it,{{ end }}
+  is a last resort for a false positive: one rule, one reason. Never
+  `@ts-ignore`; never a file-wide disable.{{ if $py }} A `# type: ignore[<code>]`
+  names its error and says why.{{ end }}
+- Fix every CDK Nag finding in the stack. An acknowledgement
+  (`Validations.of(construct).acknowledge({ id, reason })`) is a last resort:
+  on the construct the finding's path names, for the one finding (`AwsSolutions-IAM5[Resource::...]`,
+  never a whole rule on a stack), with a reason a reviewer can check.
+- `make fmt` formats; never hand-format.
+{{- if $go }}
+- The function is its own Go module in `src/`, apart from `node_modules/`.
+  Run Go commands there (`cd src && go test ./...`) or through `make`: from
+  the repository root, `go` fails with "cannot find main module".
+  Add a module with `go get` in `src/`, then `go mod tidy`, and commit
+  `src/go.mod` and `src/go.sum`. `go build` compiles the function into one
+  `bootstrap` binary, so nothing else ships. Prefer Go's standard library and
+  the AWS SDK for Go v2's service modules (`github.com/aws/aws-sdk-go-v2/service/*`);
+  then few, maintained, well-known modules with a licence that fits. The CDK
+  app's packages are `devDependencies` in `package.json`: add one with
+  `npm install --save-dev --save-exact` and commit `package-lock.json`.
+{{- else if $py }}
+- The function's packages are Python: add them with `uv add '<package>==<version>'`
+  (`uv add --dev` for tools and type stubs), and commit `pyproject.toml` with
+  `uv.lock`. The stack bundles what `uv.lock` pins, without the dev group,
+  into the function, boto3 included, not the runtime's copy. Prefer the
+  standard library and boto3; then few, maintained, well-known packages with
+  a licence that fits, with wheels for arm64 Linux: the bundle installs
+  wheels only. The CDK app's packages are npm `devDependencies`: add them with
+  `npm install --save-exact --save-dev` and commit `package-lock.json`.
+{{- else if $site }}
+- Add packages with `npm install --save-exact` (`--save-dev` for tools), and
+  commit `package-lock.json`. Vite bundles what the page imports into the
+  site, so `node_modules` never ships; what the page imports is a
+  `dependency`, tools and the CDK are `devDependencies`. Prefer the
+  browser's own APIs; then few, small, maintained, well-known packages with
+  a licence that fits. A new install script needs an `allowScripts` entry in
+  `package.json`: allow it only when the package can't work without it.
+{{- else }}
+- Add packages with `npm install --save-exact` (`--save-dev` for tools), and
+  commit `package-lock.json`. esbuild bundles what the {{ if eq .Framework "aws-ec2-ts" }}server{{ else if eq .Framework "aws-fargate-ts" }}service{{ else }}function{{ end }} imports into
+  one file, the SDK included, {{ if eq .Framework "aws-fargate-ts" }}in the image's build, {{ end }}so `node_modules` never ships; what it
+  imports at run time is a `dependency`, tools and the CDK are
+  `devDependencies`. Prefer Node's own modules and the AWS SDK v3's modular
+  clients (`@aws-sdk/client-*`, `@aws-sdk/lib-dynamodb`); then few, maintained,
+  well-known packages with a licence that fits. A new install script needs an
+  `allowScripts` entry in `package.json`: allow it only when the package can't
+  work without it.
+{{- end }}
+
+## Review rules (lint can't check these)
+
+{{ if $site -}}
+1. **The page is plain TypeScript:** `index.html` holds the markup, and
+   `src/main.ts` only finds its elements and wires their events to pure
+   functions. A missing element fails at load, with its selector, not later.
+2. **Accessibility:** semantic elements (`button`, `a`, `label`, headings in
+   order), every input labelled, images with `alt`, everything usable by
+   keyboard with visible focus, status messages in an `aria-live` region
+   (WCAG 2.2 AA).
+3. **Errors users see** are on the page and say what happened and what to do;
+   never only in the console. A failed request leaves the page usable.
+4. **Never a secret in the site:** everything Vite builds, and everything in
+   `public/`, is public. Untrusted input (the URL, a form, a fetched answer)
+   is written as text (`textContent`), never as HTML (`innerHTML`) or into a
+   `javascript:` URL.
+5. **Input:** empty, huge, malformed and non-ASCII input never breaks the
+   page.
+6. **The site's files:** what the page loads is imported from `src/`, which
+   Vite bundles under hashed names, or is in `public/`, copied as it is and
+   referenced by its path. A deploy replaces every file in the bucket: nothing
+   is put there any other way.
+7. **Types:** no `any` (narrow `unknown` at the boundary, checked at runtime when
+   the input is untrusted); no non-null assertion without a disable comment
+   saying why; no `as` to silence the compiler; exhaustive switches over unions.
+8. **Pure modules:** logic lives in modules that don't touch the DOM, tested
+   with plain vitest in Node; `src/main.ts` only wires them to the page. A
+   test that needs the DOM brings its own environment.
+9. **Tests:** next to the code (`foo.test.ts`), `it.each` tables, names that say
+   what is expected; no real timers, network or shared state between tests.
+   No test calls AWS: the stack is checked with `Template.fromStack`
+   assertions.
+{{- else -}}
+{{ if $go -}}
+1. **Cold start:** the SDK's configuration and clients are created once, in
+   `main` in `src/main.go` before `lambda.Start`, and reused by every
+   invocation; nothing heavy runs in `init`. The binary imports only the
+   service modules it uses.
+{{- else if eq .Framework "aws-ec2-ts" -}}
+1. **Start-up and shutdown:** SDK clients and configuration are created
+   once, in `src/main.ts`, and reused by every request; a missing setting
+   stops the server at start-up, not at the first request. On `SIGTERM` the
+   server finishes the requests in flight and exits. The bundle imports only
+   the clients it uses.
+{{- else if eq .Framework "aws-fargate-ts" -}}
+1. **Start and stop:** SDK clients and configuration are created once, in
+   `src/main.ts`, and reused by every request; nothing heavy runs per
+   request that could run once. On `SIGTERM` the server stops taking
+   requests and finishes those in flight. The bundle imports only the
+   clients it uses.
+{{- else if $py -}}
+1. **Cold start:** boto3 clients, resources and configuration are created
+   once, at module scope in `app/handler.py`, and reused by every invocation;
+   nothing heavy runs at import beyond that.
+{{- else -}}
+1. **Cold start:** SDK clients and configuration are created once, at module
+   scope in `src/handler.ts`, and reused by every invocation; nothing heavy
+   runs at import beyond that. The bundle imports only the clients it uses.
+{{- end }}
+{{ if $queue -}}
+2. **The boundary:** every message is validated before use (its body, its
+   attributes), with unknown input narrowed from `unknown`, whoever sent it.
+   A message that fails throws, so the batch reports it alone and SQS
+   delivers it again; one no retry can fix throws too, and waits in the
+   dead-letter queue for a person. Never swallow a failure: a message the
+   handler drops is lost.
+{{- else if $schedule -}}
+2. **The boundary:** every event is validated before use (its scheduled
+   time, its attempt number), with unknown input narrowed from `unknown`,
+   whoever invoked the function. A run that fails throws, so Lambda retries
+   it and then sends it to the dead-letter queue; one no retry can fix
+   throws too, and waits there for a person. Never swallow a failure: a run
+   the handler drops is lost.
+{{- else if $event -}}
+2. **The boundary:** every event is validated before use (its id, source
+   and detail type, the item its `detail` carries), with unknown input
+   narrowed from `unknown`, whoever put it on the bus. An event that fails
+   throws, so Lambda retries it and then sends it to the dead-letter queue;
+   one no retry can fix throws too, and waits there for a person. Never
+   swallow a failure: an event the handler drops is lost.
+{{- else -}}
+2. **The boundary:** every request is validated before use (path, query,
+   body, headers), with {{ if $py }}untrusted input narrowed from `object` with `isinstance`{{ else }}unknown input narrowed from `unknown`{{ end }}. Errors are
+   answered with the right HTTP status (400 for bad input, 404, 409, 500 for
+   a bug) and a JSON message a client can act on, never a stack trace or the
+   SDK's error text.
+{{- end }}
+3. **Idempotency:** {{ if $schedule }}a run delivered again{{ else if $event }}an event delivered again{{ else }}a retried request or event{{ end }} changes nothing twice. Writes
+   are puts of a whole item, conditional writes, or keyed by an idempotency
+   key; never a blind increment.{{ if $schedule }} The job's work goes in `runJob` in `src/job.ts`,
+   which the handler runs through `checkingFirst` and Powertools' Idempotency,
+   keyed by the scheduled time, so a run delivered twice runs once; never
+   bypass them.{{ else if $event }} The consumer's work goes in `consume` in
+   `src/consume.ts`, which the handler runs through `checkingFirst` and
+   Powertools' Idempotency, keyed by the event's `id`, so an event delivered
+   twice is stored once; never bypass them.{{ end }}
+{{ if eq .Framework "aws-ec2-ts" }}4. **Limits are set:** the server caps what it reads (body size) and keeps
+   idle connections open longer than the load balancer's 60 seconds; the
+   instance type, the Auto Scaling group's minimum and maximum and its scaling
+   policy are set in the stack. A request is answered within the load
+   balancer's idle timeout; SDK calls stay within it.{{ else if eq .Framework "aws-fargate-ts" }}4. **Limits are set:** the task's CPU and memory and the service's scaling
+   bounds are set in the stack for the work; every request body has a
+   limit; keep-alive outlasts the load balancer's idle timeout, and the
+   container's stop timeout leaves the requests in flight time to finish.{{ else if $queue }}4. **Limits are set:** the function's timeout and memory, the batch size,
+   the event source's maximum concurrency, and the queue's visibility
+   timeout (six times the function's, plus the batching window) and redrive count are set in the
+   stack; SDK calls stay within the timeout.{{ else if $schedule }}4. **Limits are set:** the function's timeout and memory, the schedule's
+   expression and retry policy, and Lambda's retries and maximum event age
+   are set in the stack; a run finishes within the timeout, and SDK calls
+   stay within it.{{ else if $event }}4. **Limits are set:** the function's timeout and memory, the rule's
+   pattern and its target's retry policy, and Lambda's retries and maximum
+   event age are set in the stack; an event is consumed within the timeout,
+   and SDK calls stay within it.{{ else }}4. **Limits are set:** every function has its timeout and memory set in the
+   stack, the timeout below API Gateway's 30 seconds and above what the work
+   needs; SDK calls stay within it. The stage is throttled.{{ end }}
+5. **Logs:** structured JSON, one entry per line, through the {{ if $go }}`*slog.Logger`{{ else }}`Log`{{ end }} the
+   code is given; an entry names the {{ if $queue }}message id{{ else if $schedule }}scheduled time{{ else if $event }}event id{{ else }}request id{{ end }} and what failed. Never
+   log a secret, a token or {{ if $queue }}a message{{ else if or $schedule $event }}an event{{ else }}a request{{ end }} body with user data.
+6. **Least privilege:** permissions come from CDK grants
+   ({{ if eq .Framework "aws-fargate-ts" }}`table.grant(taskDefinition.taskRole, 'dynamodb:GetItem')`{{ else }}`table.grant(fn, 'dynamodb:GetItem')`{{ end }}, `grantReadData`), narrowed to the
+   calls the code makes; never an IAM statement with `*` or `service:*`
+   actions, never an AWS managed policy on a role.
+{{- if $go }}
+7. **Errors and context:** every error is handled or returned, wrapped with
+   `%w` and what was being done; the invocation's `ctx`, which carries
+   Lambda's deadline, goes to every SDK call. No `panic`, `log.Fatal` or
+   `os.Exit` past start-up in `main`; no goroutine left running when the
+   handler returns. In the CDK app: no `any`, no `as` to silence the
+   compiler, exhaustive switches over unions.
+8. **Pure code:** the rules live in files that import neither the AWS SDK
+   nor `aws-lambda-go`, tested with plain `go test`; one type wraps each AWS
+   service behind an interface of the client methods it calls, which tests
+   fake; `src/main.go` only wires them.
+9. **Tests:** next to the code (`foo_test.go`), table-driven, names that say
+   what is expected; no real timers, network or shared state between tests.
+   No test calls AWS: SDK clients are faked behind their interface, and
+   stacks are checked with `Template.fromStack` assertions.
+{{- else if $py }}
+7. **Types:** no `Any` (narrow `object` at the boundary, checked at runtime
+   when the input is untrusted); no `cast` to silence mypy outside tests'
+   fakes; `TypedDict` for the event and response shapes; `match` over a
+   closed set ends in `assert_never`. TypeScript in `infra/` follows
+   `docs/style/typescript.md`: no `any`, no `as` to silence the compiler.
+8. **Pure modules:** logic lives in modules that don't import boto3, tested
+   with plain pytest; one module wraps each AWS service behind a `Protocol`
+   the tests fake; `app/handler.py` only wires them.
+9. **Tests:** pytest functions in `tests/test_*.py`, `@pytest.mark.parametrize`
+   tables with `ids`, names that say what is expected; no real timers,
+   network or shared state between tests. No test calls AWS: boto3 is faked
+   behind its `Protocol`, and stacks are checked with `Template.fromStack`
+   assertions.
+{{- else }}
+7. **Types:** no `any` (narrow `unknown` at the boundary, checked at runtime when
+   the input is untrusted); no non-null assertion without a disable comment
+   saying why; no `as` to silence the compiler; exhaustive switches over unions.
+8. **Pure modules:** logic lives in modules that import neither the AWS SDK
+   {{ if eq .Framework "aws-ec2-ts" }}nor `node:http`, tested with plain vitest; one module wraps each AWS
+   service behind an interface the tests fake; `src/server.ts` adapts HTTP to
+   them and `src/main.ts` only wires them.{{ else if eq .Framework "aws-fargate-ts" }}nor Node's HTTP server, tested with plain vitest; one module wraps each
+   AWS service behind an interface the tests fake; `src/main.ts` only
+   wires them.{{ else }}nor the `aws-lambda` types, tested with plain vitest; one module wraps each
+   AWS service behind an interface the tests fake; `src/handler.ts` only
+   wires them.{{ end }}
+9. **Tests:** next to the code (`foo.test.ts`), `it.each` tables, names that say
+   what is expected; no real timers, network or shared state between tests{{ if eq .Framework "aws-fargate-ts" }};
+   no test starts the server{{ end }}.
+   No test calls AWS: SDK clients are stubbed behind their interface, and
+   stacks are checked with `Template.fromStack` assertions.
+{{- end }}
+{{- end }}
+10. **Performance:** when the issue or the system's needs state a budget, a test
+    or benchmark measures it on realistic input and the pull request gives the
+    numbers.
+11. **The stack:** data is encrypted at rest, every log group has a retention,
+    every stateful resource an explicit removal policy (`RETAIN` for data), and
+    every stack the Standard's tags; `infra/standard.test.ts` checks these. No
+    secret in {{ if $site }}the site or the template.{{ else }}an environment variable or the template: secrets are read from
+    Secrets Manager or Parameter Store at run time{{ if eq .Framework "aws-fargate-ts" }}, or passed as ECS `secrets`{{ end }}.{{ end }} Nothing in the app needs
+    an AWS account to synthesize: no lookups, no `env` from the environment.
+{{- if and $site $operations }}
+    The stack is built for a tier, `production` or `development`, which a
+    deploy names (`-c tier=production`) and `infra/standard.ts`'s
+    `TIER_RULES` defines, and keeps what `infra/operations.ts` promises: in
+    production the site's bucket kept and versioned, its earlier versions
+    expiring after a set time, and a web application firewall; the
+    distribution and the function that copies the site with their alarms on
+    the stack's topic; the `EntryPoint` and `AlarmTopicArn` outputs.
+    `infra/standard.test.ts` checks both tiers. Nothing at synth reads a
+    context value but `tier`, or an environment variable. A change to what
+    the stack keeps or alarms on updates `docs/runbook-resources.md` in the
+    same change, as any file of the Unit; one to how it keeps the
+    site's files that `docs/runbook.md` doesn't cover updates that too, as a
+    Standard change.
+{{- end }}
+{{- if $tiered }}
+    The stacks are built for a tier, `production` or `development`, which a
+    deploy names (`-c tier=production`) and `infra/standard.ts`'s
+    `TIER_RULES` defines, and keep what `infra/operations.ts` promises: data
+    kept, protected and backed up in production; every {{ if eq .Framework "aws-fargate-ts" }}load balancer,
+    target group, service and table{{ else if eq .Framework "aws-ec2-ts" }}load balancer,
+    target group, Auto Scaling group and table{{ else }}function, table and
+    {{ if or $queue $schedule $event }}dead-letter queue{{ else }}API{{ end }}{{ end }} with its alarms on the stack's topic; every stack with its
+    `EntryPoint` and `AlarmTopicArn` outputs. `infra/standard.test.ts` checks
+    both tiers. Nothing at synth reads a context value but `tier`, or an
+    environment variable. A change to what the stacks keep or alarm on
+    updates `docs/runbook-resources.md` in the same change, as any file of
+    the Unit; one to how they keep data that `docs/runbook.md` doesn't
+    cover updates that too, as a Standard change.
+{{- end }}
+12. **Releases:** user-visible changes get a `CHANGELOG.md` entry under
+    "Unreleased"; the version in `{{ if $py }}pyproject.toml{{ else }}package.json{{ end }}` changes only in a release issue.
+{{- if $go }}
+13. **Names:** Go's: `mixedCaps`,
+    initialisms in one case (`ID`, `HTTPURL`), files `snake_case.go`. The CDK
+    app's TypeScript: `lowerCamelCase` values, `UpperCamelCase` types,
+    `CONSTANT_CASE` module constants, files `snake_case.ts`.
+{{- else if $py }}
+13. **Names:** Python: `snake_case` functions and values, `PascalCase`
+    classes, `UPPER_CASE` module constants, files `snake_case.py`; the event's
+    own keys keep AWS's spelling (`routeKey`). The CDK app's TypeScript:
+    `lowerCamelCase` values, `UpperCamelCase` types, files `snake_case.ts`.
+{{- else }}
+13. **Names:** `lowerCamelCase` values, `UpperCamelCase` types, `CONSTANT_CASE`
+    module constants, acronyms as words (`HttpUrl`); files `snake_case.ts`.
+{{- end }}
+14. **No dead code:** no commented-out code, speculative options or "for later"
+    features; no TODO without an issue number.
+15. **Host names and what tools fetch:** a host name that decides access (an
+    allowlist, a deny list, a check before a request or a redirect) is
+    lowercased and loses one trailing dot, is accepted only as plain ASCII
+    LDH (letters, digits and hyphens, in labels of 1 to 63 characters), and
+    is compared only in that form. Anything else is refused, never mapped
+    into a match: a soft hyphen (U+00AD), an ideographic full stop (U+3002)
+    or fullwidth letters slip past a check on the raw string, and the HTTP client
+    turns them into the real host when it dials. IP literals and punycode
+    (`xn--` labels) are refused unless the code says why. The repository's
+    own tools (a dev tool, a script, a `Makefile` target, a build step)
+    fetch only over `https`, only from hosts named in the code, and follow
+    no redirect, unless the code checks what it fetched against a digest it
+    already holds.
+{{- $entry := "handler" }}{{ if $site }}{{ $entry = "page" }}{{ else if eq .Framework "aws-ec2-ts" }}{{ $entry = "server" }}{{ else if eq .Framework "aws-fargate-ts" }}{{ $entry = "service" }}{{ end }}
+
+**A package that isn't the {{ $entry }}** (a library the {{ $entry }} imports, a
+test fixture, a dev tool under `src/`) passes the same `make check`, but not
+every rule above is about it.
+{{- if $site }} Rules 4, 5, 7, 8, 9, 12, 13, 14 and 15 hold for all
+code, and rule 10 where the issue gives it a budget. Rules 1, 2, 3 and 6 are
+about the page, and rule 11 about the stack: they hold only where the package
+touches them.
+{{- else }} Rules 7, 8, 9, 12, 13, 14 and 15 hold for all code.
+Rule 2 holds for every input it reads that it didn't make (a file, a flag, a
+network answer, another process's output), rule 5 where it logs, and rule 10
+where the issue gives it a budget. Rules 1, 3, 4, 6 and 11 are about the
+{{ $entry }} and the stack: they hold only where the package creates SDK
+clients, writes data, calls AWS or changes the stack.
+{{- end }} The pull request says
+which rules don't apply and why, and its stack sections say "No change to the
+stack"; the reviewer judges the package by the rest.
+
+## Style guides
+
+Offline digests (read the one for what you are touching):
+
+{{ if $go -}}
+- `docs/style/go.md`: Effective Go, Go Code Review Comments and Google's Go
+  style, each rule marked [lint] or [review]
+{{ else if $py -}}
+- `docs/style/python.md`: PEP 8, PEP 257, the Google Python Style Guide,
+  typing and pytest practice, each rule marked [lint] or [review]
+{{ end -}}
+- `docs/style/typescript.md`: Google's TypeScript style, the handbook's do's and
+  don'ts and typescript-eslint, each rule marked [lint] or [review]
+{{ if eq .Framework "aws-ec2-ts" }}- `docs/style/aws.md`: the HTTP server, EC2 instances in an Auto Scaling
+  group, the Application Load Balancer, the VPC, DynamoDB, the AWS SDK v3,
+  the CDK and CDK Nag, and tests
+- `docs/well-architected.md`: the AWS Well-Architected Framework, pillar{{ else if eq .Framework "aws-fargate-ts" }}- `docs/style/aws.md`: the server, the load balancer, the task and service,
+  DynamoDB, the AWS SDK v3, the CDK and CDK Nag, and tests
+- `docs/well-architected.md`: the AWS Well-Architected Framework and Amazon
+  ECS's best practices, pillar{{ else if $site }}- `docs/style/aws.md`: the page, the S3 bucket, the CloudFront distribution
+  and its firewall, the CDK and CDK Nag, and tests
+- `docs/well-architected.md`: the AWS Well-Architected Framework, pillar{{ else }}- `docs/style/aws.md`: Lambda handlers, {{ if $queue }}SQS queues and batches{{ else if $schedule }}EventBridge Scheduler schedules{{ else if $event }}EventBridge rules{{ else }}API Gateway HTTP APIs{{ end }}, DynamoDB, the
+  {{ if $go }}AWS SDK for Go v2{{ else if $py }}boto3{{ else }}AWS SDK v3{{ end }}, the CDK and CDK Nag, and tests
+- `docs/well-architected.md`: the AWS Well-Architected Framework and its
+  Serverless Applications Lens, pillar{{ end }} by pillar, with the CDK Nag rules that
+  enforce each
+{{ if $tiered -}}
+- `docs/runbook.md`: restoring the data and rolling a deployment back;
+  `docs/runbook-resources.md`, the Unit's: what the stacks keep, what
+  each alarm means and the steps particular to them
+{{ else if and $site $operations -}}
+- `docs/runbook.md`: restoring the site's files and rolling a deployment
+  back; `docs/runbook-resources.md`, the Unit's: what the stack keeps
+  and what each alarm means
+{{ end -}}
+- `docs/style/principles.md`: cross-language principles, with sources
+- `docs/style/SOURCES.md`: every source URL, with the date it was read
+
+Online (canonical): {{ if $go }}https://go.dev/doc/effective_go · {{ else if $py }}https://peps.python.org/pep-0008/ · https://docs.astral.sh/ruff/rules/ ·
+https://boto3.amazonaws.com/v1/documentation/api/latest/guide/ · {{ end }}https://google.github.io/styleguide/tsguide.html ·
+https://typescript-eslint.io/rules/ · {{ if eq .Framework "aws-ec2-ts" }}https://docs.aws.amazon.com/autoscaling/ec2/userguide/ ·
+https://docs.aws.amazon.com/elasticloadbalancing/latest/application/ ·
+https://docs.aws.amazon.com/wellarchitected/latest/framework/ ·{{ else if eq .Framework "aws-fargate-ts" }}https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html ·
+https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html ·{{ else if $site }}https://vite.dev/guide/ ·
+https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/ ·
+https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html ·
+https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html ·{{ else }}https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html ·
+https://docs.aws.amazon.com/wellarchitected/latest/serverless-applications-lens/ ·{{ end }}
+https://github.com/cdklabs/cdk-nag/blob/main/RULES.md

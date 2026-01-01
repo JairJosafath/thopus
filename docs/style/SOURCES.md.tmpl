@@ -1,0 +1,433 @@
+{{- /* The Lambda Frameworks, built for a tier from infra/operations.ts. */ -}}
+{{- $lambda := eq .Framework "aws-lambda-ts" "aws-lambda-py" "aws-lambda-go" -}}
+{{- /* Whether the Framework, at the version the Unit was scaffolded
+     from, has infra/operations.ts: a version from before its step of
+     plans/aws-production.md has no tiers, alarms, backups or Powertools
+     (#1249). */ -}}
+{{- $operations := has .FrameworkFiles "infra/operations.ts" -}}
+{{ if eq .Framework "aws-fargate-ts" -}}
+# Sources
+
+Every source read to write `docs/style/` and `docs/well-architected.md`. This
+Standard was copied from ts-standard v1.5.0: its TypeScript rules
+(`typescript.md`, the ESLint config, Prettier) and `principles.md` are
+ts-standard's, and a test in thopus keeps them equal. The TypeScript
+sources were read on 2026-10-02 for ts-standard. Of the AWS sources, the
+Well-Architected Framework, Amazon ECS's best practices index and its
+connection draining page, and the Application Load Balancer's access log
+page were read on 2026-10-13, and CDK Nag's rules from the installed package; the other AWS pages are the references the digests follow, not
+fetched again for them: check one before relying on a detail it alone gives.
+The cross-language sources were read on 2026-09-30 for another
+Standard, whose `principles.md` ts-standard adapts; they were not read again.
+Version or date as shown on the page; "live" when the page shows none.
+
+## TypeScript
+
+| Source                                                                                                                     | Version / date                                                             |
+| -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Google TypeScript Style Guide — https://google.github.io/styleguide/tsguide.html                                           | live                                                                       |
+| TypeScript handbook, Do's and Don'ts — https://www.typescriptlang.org/docs/handbook/declaration-files/do-s-and-don-ts.html | live                                                                       |
+| typescript-eslint shared configs — https://typescript-eslint.io/users/configs/                                             | live; `strict-type-checked` is not semver-stable, so the version is pinned |
+
+## AWS
+
+| Source                                                                                                                                             | Version / date                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| AWS Well-Architected Framework — https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html                                         | November 6, 2024                     |
+| Amazon ECS, best practices — https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-best-practices.html                                   | live                                 |
+| Amazon ECS, load balancer connection draining — https://docs.aws.amazon.com/AmazonECS/latest/developerguide/load-balancer-connection-draining.html | live                                 |
+| Amazon ECS, task and container security — https://docs.aws.amazon.com/AmazonECS/latest/developerguide/security-tasks-containers.html               | live                                 |
+| Amazon ECS, network security — https://docs.aws.amazon.com/AmazonECS/latest/developerguide/security-network.html                                   | live                                 |
+| Application Load Balancer, access logs — https://docs.aws.amazon.com/elasticloadbalancing/latest/application/enable-access-logging.html            | live                                 |
+| Application Load Balancer, HTTPS listeners — https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-https-listener.html        | live                                 |
+| DynamoDB, best practices — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/best-practices.html                                    | live                                 |
+| AWS SDK for JavaScript v3, developer guide — https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/                                    | live                                 |
+| AWS CDK v2 developer guide, best practices — https://docs.aws.amazon.com/cdk/v2/guide/best-practices.html                                          | live                                 |
+| AWS CDK assertions module — https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.assertions-readme.html                                         | aws-cdk-lib 2.273.0                  |
+| CDK Nag README and RULES.md (AwsSolutions and Serverless packs) — https://github.com/cdklabs/cdk-nag/blob/main/RULES.md                            | cdk-nag 3.0.2, read from the package |
+| cfn-lint — https://github.com/aws-cloudformation/cfn-lint                                                                                          | 1.57.2 (PyPI, 2026-10-13)            |
+
+## Tools
+
+The versions pinned in the Framework's `package.json` and `package-lock.json`:
+TypeScript 6.0.3 (typescript-eslint 8.71.0 supports `<6.1.0`, so not 7.x),
+ESLint 10.11.0, @eslint/js 10.0.1, typescript-eslint 8.71.0, Prettier 3.9.9,
+vitest 5.0.3, esbuild 0.28.2, @types/node 24.19.1, aws-cdk-lib 2.273.0,
+constructs 10.8.1, aws-cdk (the CLI) 2.1145.0, cdk-nag 3.0.2, tsx 4.23.15,
+@aws-sdk/client-dynamodb 3.1150.0, @aws-sdk/lib-dynamodb 3.1150.0. The
+`Dockerfile` builds on `node:24-alpine`. The `Makefile` runs cfn-lint 1.57.2 with uv. The
+CDK Nag rules these docs name were read from cdk-nag 3.0.2's `RULES.md`, and
+`cdk.json`'s feature flags are the ones `cdk init` of aws-cdk 2.1145.0 writes.
+{{- if $operations }}
+The operations add cdk-monitoring-constructs 10.3.2 (the alarms and the
+dashboard); OpenTelemetry JS's `api` 1.9.1, `sdk-trace-node` 2.12.0,
+`resources` 2.12.0, `exporter-trace-otlp-http` 0.223.0 and
+`instrumentation-http` 0.223.0 (releases v2.12.0 and experimental/v0.223.0,
+2026-10-06); and the AWS Distro for OpenTelemetry collector v0.50.0
+(2026-08-31), whose image has arm64 and holds `/etc/ecs/ecs-xray.yaml`.
+
+## Operations (read 2026-10-16)
+
+Read for the tiers, the backups, the alarms, the deployment alarms, the
+tracing, the NAT gateways and `docs/runbook.md`. The pricing pages were read
+for what costs more, not for figures: the digests give none.
+
+| Source                                                                                                                                                                                                                                                                             | Version / date                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Reliability pillar, REL09 Back up data — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/back-up-data.html                                                                                                                                                   | live                           |
+| Reliability pillar, REL13 Plan for disaster recovery — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/plan-for-disaster-recovery-dr.html                                                                                                                    | live                           |
+| Reliability pillar, REL06 Monitor workload resources — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/monitor-workload-resources.html                                                                                                                       | live                           |
+| Operational excellence pillar, OPS08 workload observability (BP04 alerts, BP05 dashboards) — https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/ops_workload_observability_create_alerts.html                                                        | live                           |
+| AWS Backup, advanced DynamoDB backup — https://docs.aws.amazon.com/aws-backup/latest/devguide/advanced-ddb-backup.html                                                                                                                                                             | live                           |
+| AWS Backup, restoring a DynamoDB table — https://docs.aws.amazon.com/aws-backup/latest/devguide/restoring-dynamodb.html                                                                                                                                                            | live                           |
+| AWS Backup, vault lock — https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html                                                                                                                                                                                    | live                           |
+| DynamoDB, point-in-time recovery — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html                                                                                                                                                    | live                           |
+| DynamoDB, restoring a table to a point in time — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html                                                                                                                                | live                           |
+| Amazon ECS, deployment failure detection with CloudWatch alarms — https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-alarm-failure.html                                                                                                                        | live                           |
+| Amazon ECS, the deployment circuit breaker — https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html                                                                                                                                           | live                           |
+| Container Insights, Amazon ECS metrics — https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Container-Insights-metrics-ECS.html                                                                                                                                        | live                           |
+| Application Load Balancer, CloudWatch metrics — https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html                                                                                                                          | live                           |
+| CloudWatch, metric math (the 5xx share, a division by zero dropping the point) — https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/using-metric-math.html                                                                                                             | live                           |
+| AWS Backup, `BackupSelection` (`Conditions`, `NotResources`) — https://docs.aws.amazon.com/aws-backup/latest/devguide/API_BackupSelection.html                                                                                                                                     | live                           |
+| AWS Backup, assigning resources with the CLI — https://docs.aws.amazon.com/aws-backup/latest/devguide/assigning-resources-json.html                                                                                                                                                | live                           |
+| Amazon VPC, NAT gateway basics — https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html                                                                                                                                                                          | live                           |
+| AWS Distro for OpenTelemetry, the collector on Amazon ECS — https://aws-otel.github.io/docs/setup/ecs                                                                                                                                                                              | live                           |
+| aws-otel-collector, `config/ecs/ecs-xray.yaml` and the image's `Dockerfile` — https://github.com/aws-observability/aws-otel-collector/tree/v0.50.0                                                                                                                                 | v0.50.0                        |
+| AWS X-Ray accepts W3C trace IDs (ADOT collector 0.34.0 or later) — https://aws.amazon.com/about-aws/whats-new/2023/10/aws-x-ray-w3c-format-trace-ids-distributed-tracing                                                                                                           | October 27, 2023               |
+| OpenTelemetry JS — https://github.com/open-telemetry/opentelemetry-js/releases                                                                                                                                                                                                     | v2.12.0, experimental/v0.223.0 |
+| cdk-monitoring-constructs README — https://github.com/cdklabs/cdk-monitoring-constructs/blob/v10.3.2/README.md                                                                                                                                                                     | 10.3.2                         |
+| cfn-lint rules, I3011 and I3013 — https://github.com/aws-cloudformation/cfn-lint/blob/main/docs/rules.md                                                                                                                                                                           | 1.57.2                         |
+| Pricing: DynamoDB, AWS Backup, CloudWatch, X-Ray, NAT gateways — https://aws.amazon.com/dynamodb/pricing/on-demand/, https://aws.amazon.com/backup/pricing/, https://aws.amazon.com/cloudwatch/pricing/, https://aws.amazon.com/xray/pricing/, https://aws.amazon.com/vpc/pricing/ | live                           |
+{{- end }}
+
+## Cross-language (read 2026-09-30)
+
+| Source                                                                                                             | Version / date |
+| ------------------------------------------------------------------------------------------------------------------ | -------------- |
+| LLVM Coding Standards — https://llvm.org/docs/CodingStandards.html                                                 | live           |
+| Chromium style guide index — https://chromium.googlesource.com/chromium/src/+/HEAD/styleguide/styleguide.md        | HEAD           |
+| Google style guides index — https://google.github.io/styleguide/                                                   | live           |
+| Mozilla C++ coding style — https://firefox-source-docs.mozilla.org/code-quality/coding-style/coding_style_cpp.html | live           |
+| Linux kernel coding style — https://docs.kernel.org/process/coding-style.html                                      | live           |
+| C++ Core Guidelines — https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines                                 | Jun 14, 2026   |
+| Rust API Guidelines, naming — https://rust-lang.github.io/api-guidelines/naming.html                               | live           |
+| GNU Coding Standards — https://www.gnu.org/prep/standards/standards.html                                           | April 27, 2026 |
+{{- else -}}
+# Sources
+
+Every source read to write `docs/style/` and `docs/well-architected.md`. This
+Standard was copied from ts-standard v1.5.0: its TypeScript rules
+(`typescript.md`, the ESLint config, Prettier) and `principles.md` are
+ts-standard's, and a test in thopus keeps them equal. The TypeScript
+sources were read on 2026-10-02 for ts-standard. Of the AWS sources, the
+{{ if eq .Framework "aws-ec2-ts" }}Well-Architected Framework was read on 2026-10-13, and the Application Load
+Balancer's access log page on 2026-10-13 for the aws-ec2-ts Framework,{{ else if eq .Framework "aws-static-site-ts" }}Well-Architected Framework was read on 2026-10-13, its pillars' pages on
+backups, recovery and alarms on 2026-10-16 for aws-lambda-ts,{{ else }}Well-Architected Framework, its Serverless Applications Lens and Lambda's best
+practices were read on 2026-10-13,{{ end }} and CDK Nag's rules from the installed
+package; the other AWS pages are the references the digests follow, not
+fetched again for them: check one before relying on a detail it alone gives.
+The cross-language sources were read on 2026-09-30 for another
+Standard, whose `principles.md` ts-standard adapts; they were not read again.
+{{- if eq .Framework "aws-lambda-py" }}
+The function's Python rules (`python.md`'s general sections, `ruff.toml`,
+`mypy.ini`) are python-standard v1.18.0's, and a test in thopus keeps them
+equal; its Python sources were read on 2026-10-07 for python-standard and not
+read again. Lambda's Python pages and the boto3 guide are references the
+digests follow, not fetched again for them.
+{{- end }}
+Version or date as shown on the page; "live" when the page shows none.
+{{- if eq .Framework "aws-static-site-ts" }}
+
+For the static site, the CloudFront, S3, AWS WAF and Vite pages below are
+the references the digests follow, not fetched for them: check one before
+relying on a detail it alone gives.
+{{- end }}
+{{- if eq .Framework "aws-lambda-go" }}
+
+For the Go function, `go.md` and `.golangci.yml` are go-standard's, copied
+from go-standard v1.12.0, and a test in thopus keeps them equal; its Go
+sources were read on 2026-10-02 for go-standard and are listed in its own
+`SOURCES.md`. The Go pages of the AWS docs below are the references the
+digests follow, not fetched for them: check one before relying on a detail
+it alone gives.
+{{- end }}
+
+## TypeScript
+
+| Source                                                                                                                     | Version / date                                                             |
+| -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Google TypeScript Style Guide — https://google.github.io/styleguide/tsguide.html                                           | live                                                                       |
+| TypeScript handbook, Do's and Don'ts — https://www.typescriptlang.org/docs/handbook/declaration-files/do-s-and-don-ts.html | live                                                                       |
+| typescript-eslint shared configs — https://typescript-eslint.io/users/configs/                                             | live; `strict-type-checked` is not semver-stable, so the version is pinned |
+
+{{ if eq .Framework "aws-lambda-py" -}}
+## Python
+
+| Source                                                                                                | Version / date                                           |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| PEP 8, Style Guide for Python Code — https://peps.python.org/pep-0008/                                | Active; created 05-Jul-2001, post-history to 01-Aug-2013 |
+| PEP 257, Docstring Conventions — https://peps.python.org/pep-0257/                                    | created 29-May-2001, post-history 13-Jun-2001            |
+| Google Python Style Guide — https://google.github.io/styleguide/pyguide.html                          | live                                                     |
+| Typing best practices — https://typing.python.org/en/latest/reference/best_practices.html             | live (the page shows no version)                         |
+| mypy, common issues and solutions — https://mypy.readthedocs.io/en/stable/common_issues.html          | mypy 2.4.0 (stable)                                      |
+| pytest, good integration practices — https://docs.pytest.org/en/stable/explanation/goodpractices.html | live (stable; no version on the page)                    |
+| Lambda, Python handler — https://docs.aws.amazon.com/lambda/latest/dg/python-handler.html             | live                                                     |
+| Lambda, Python deployment packages — https://docs.aws.amazon.com/lambda/latest/dg/python-package.html | live                                                     |
+| boto3 developer guide — https://boto3.amazonaws.com/v1/documentation/api/latest/guide/index.html      | boto3 1.43.112                                           |
+| types-boto3 — https://youtype.github.io/types_boto3_docs/                                             | 1.43.112                                                 |
+
+{{ end -}}
+## AWS
+
+{{ if eq .Framework "aws-ec2-ts" }}| Source                                                                                                                                                 | Version / date                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| AWS Well-Architected Framework — https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html                                             | November 6, 2024                     |
+| Application Load Balancer, access logs — https://docs.aws.amazon.com/elasticloadbalancing/latest/application/enable-access-logging.html                | live, read 2026-10-13                |
+| Application Load Balancer guide — https://docs.aws.amazon.com/elasticloadbalancing/latest/application/                                                 | live                                 |
+| EC2 Auto Scaling user guide — https://docs.aws.amazon.com/autoscaling/ec2/userguide/                                                                   | live                                 |
+| EC2, instance metadata service v2 — https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html                     | live                                 |
+| Amazon Linux 2023 user guide — https://docs.aws.amazon.com/linux/al2023/ug/                                                                            | live                                 |
+| Amazon VPC, gateway and interface endpoints — https://docs.aws.amazon.com/vpc/latest/privatelink/                                                      | live                                 |
+| CloudWatch agent, logs configuration — https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Agent-Configuration-File-Details.html | live                                 |
+| DynamoDB, best practices — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/best-practices.html                                        | live                                 |
+| AWS SDK for JavaScript v3, developer guide — https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/                                        | live                                 |
+| AWS CDK v2 developer guide, best practices — https://docs.aws.amazon.com/cdk/v2/guide/best-practices.html                                              | live                                 |
+| AWS CDK assertions module — https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.assertions-readme.html                                             | aws-cdk-lib 2.273.0                  |
+| CDK Nag README and RULES.md (AwsSolutions and Serverless packs) — https://github.com/cdklabs/cdk-nag/blob/main/RULES.md                                | cdk-nag 3.0.2, read from the package |
+| cfn-lint — https://github.com/aws-cloudformation/cfn-lint                                                                                              | 1.57.2 (PyPI, 2026-10-13)            |{{ else if eq .Framework "aws-queue-ts" }}| Source                                                                                                                      | Version / date                       |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| AWS Well-Architected Framework — https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html                  | November 6, 2024                     |
+| Serverless Applications Lens — https://docs.aws.amazon.com/wellarchitected/latest/serverless-applications-lens/welcome.html | July 14, 2022                        |
+| Lambda, best practices — https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html                                   | live                                 |
+| Lambda, Node.js handler and its best practices — https://docs.aws.amazon.com/lambda/latest/dg/nodejs-handler.html           | live                                 |
+| Lambda, JSON log format — https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs-logformat.html             | live                                 |
+| Lambda, using Lambda with Amazon SQS — https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html                           | live                                 |
+| Lambda, configuring an SQS event source — https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html          | live; read 2026-10-16                |
+| DynamoDB, best practices — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/best-practices.html             | live                                 |
+| AWS SDK for JavaScript v3, developer guide — https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/             | live                                 |
+| AWS CDK v2 developer guide, best practices — https://docs.aws.amazon.com/cdk/v2/guide/best-practices.html                   | live                                 |
+| AWS CDK assertions module — https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.assertions-readme.html                  | aws-cdk-lib 2.273.0                  |
+| CDK Nag README and RULES.md (AwsSolutions and Serverless packs) — https://github.com/cdklabs/cdk-nag/blob/main/RULES.md     | cdk-nag 3.0.2, read from the package |
+| cfn-lint — https://github.com/aws-cloudformation/cfn-lint                                                                   | 1.57.2 (PyPI, 2026-10-13)            |{{ else if eq .Framework "aws-static-site-ts" }}| Source                                                                                                                                                                                       | Version / date                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| AWS Well-Architected Framework — https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html                                                                                   | November 6, 2024                     |
+| Reliability pillar, REL09 Back up data — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/back-up-data.html                                                             | live, read 2026-10-16                |
+| Reliability pillar, REL13 Plan for disaster recovery — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/plan-for-disaster-recovery-dr.html                              | live, read 2026-10-16                |
+| Reliability pillar, REL06 Monitor workload resources — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/monitor-workload-resources.html                                 | live, read 2026-10-16                |
+| Operational excellence pillar, OPS08 workload observability — https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/ops_workload_observability_create_alerts.html | live, read 2026-10-16                |
+| CloudFront, restricting access to an S3 origin — https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html                            | live                                 |
+| CloudFront, protocols and ciphers for viewers — https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/secure-connections-supported-viewer-protocols-ciphers.html                | live                                 |
+| CloudFront, standard logging — https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/AccessLogs.html                                                                            | live                                 |
+| CloudFront, managed response headers policies — https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-response-headers-policies.html                              | live                                 |
+| Amazon S3, security best practices — https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html                                                                      | live                                 |
+| Amazon S3, versioning — https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html                                                                                                | live                                 |
+| AWS WAF, AWS managed rule groups — https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-list.html                                                                   | live                                 |
+| Vite, building for production — https://vite.dev/guide/build                                                                                                                                 | Vite 8.3.3                           |
+| AWS CDK v2 developer guide, best practices — https://docs.aws.amazon.com/cdk/v2/guide/best-practices.html                                                                                    | live                                 |
+| AWS CDK assertions module — https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.assertions-readme.html                                                                                   | aws-cdk-lib 2.273.0                  |
+| CDK Nag README and RULES.md (AwsSolutions and Serverless packs) — https://github.com/cdklabs/cdk-nag/blob/main/RULES.md                                                                      | cdk-nag 3.0.2, read from the package |
+| cdk-monitoring-constructs README — https://github.com/cdklabs/cdk-monitoring-constructs/blob/v10.3.2/README.md                                                                               | 10.3.2                               |
+| cfn-lint — https://github.com/aws-cloudformation/cfn-lint                                                                                                                                    | 1.57.2 (PyPI, 2026-10-13)            |{{ else }}| Source                                                                                                                                                           | Version / date                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| AWS Well-Architected Framework — https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html                                                       | November 6, 2024                     |
+| Serverless Applications Lens — https://docs.aws.amazon.com/wellarchitected/latest/serverless-applications-lens/welcome.html                                      | July 14, 2022                        |
+| Lambda, best practices — https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html                                                                        | live                                 |
+{{ if ne .Framework "aws-lambda-py" -}}
+| Lambda, Node.js handler and its best practices — https://docs.aws.amazon.com/lambda/latest/dg/nodejs-handler.html                                                | live                                 |
+{{ end -}}
+| Lambda, JSON log format — https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs-logformat.html                                                  | live                                 |
+| API Gateway, HTTP API Lambda integrations (payload 2.0) — https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html | live                                 |
+| API Gateway, HTTP API access control and logging — https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-access-control.html                     | live                                 |
+| DynamoDB, best practices — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/best-practices.html                                                  | live                                 |
+{{ if ne .Framework "aws-lambda-py" -}}
+| AWS SDK for JavaScript v3, developer guide — https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/                                                  | live                                 |
+{{ end -}}
+| AWS CDK v2 developer guide, best practices — https://docs.aws.amazon.com/cdk/v2/guide/best-practices.html                                                        | live                                 |
+| AWS CDK assertions module — https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.assertions-readme.html                                                       | aws-cdk-lib 2.273.0                  |
+| CDK Nag README and RULES.md (AwsSolutions and Serverless packs) — https://github.com/cdklabs/cdk-nag/blob/main/RULES.md                                          | cdk-nag 3.0.2, read from the package |
+| cfn-lint — https://github.com/aws-cloudformation/cfn-lint                                                                                                        | 1.57.2 (PyPI, 2026-10-13)            |{{ end }}
+
+{{ if eq .Framework "aws-lambda-go" -}}
+## Go on AWS
+
+| Source                                                                                                                | Version / date |
+| --------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Building Lambda functions with Go — https://docs.aws.amazon.com/lambda/latest/dg/lambda-golang.html                   | live           |
+| Lambda Go handler — https://docs.aws.amazon.com/lambda/latest/dg/golang-handler.html                                  | live           |
+| Deploy Go Lambda functions with .zip file archives — https://docs.aws.amazon.com/lambda/latest/dg/golang-package.html | live           |
+| AWS SDK for Go v2, developer guide — https://docs.aws.amazon.com/sdk-for-go/v2/developer-guide/                       | live           |
+| aws-lambda-go — https://github.com/aws/aws-lambda-go                                                                  | v1.55.1        |
+
+{{ end -}}
+{{ if eq .Framework "aws-lambda-go" -}}
+## Tools
+
+The versions pinned in the Framework's `package.json` and `package-lock.json`:
+TypeScript 6.0.3 (typescript-eslint 8.71.0 supports `<6.1.0`, so not 7.x),
+ESLint 10.11.0, @eslint/js 10.0.1, typescript-eslint 8.71.0, Prettier 3.9.9,
+vitest 5.0.3, @types/node 24.19.1, aws-cdk-lib 2.273.0, constructs 10.8.1,
+aws-cdk (the CLI) 2.1145.0, cdk-nag 3.0.2, tsx 4.23.15{{ if $operations }}, and for the alarms
+cdk-monitoring-constructs 10.3.2{{ end }}. In `src/go.mod` and `src/go.sum`: Go 1.27,
+github.com/aws/aws-lambda-go 1.55.1, github.com/aws/aws-sdk-go-v2 1.47.3, its
+`config` 1.33.9 and `service/dynamodb` 1.70.3. golangci-lint is the toolchain image's
+(**v2.14.0**). The `Makefile` runs cfn-lint 1.57.2 with uv 0.12.21. The CDK Nag rules these
+docs name were read from cdk-nag 3.0.2's `RULES.md`, and `cdk.json`'s feature
+flags are the ones `cdk init` of aws-cdk 2.1145.0 writes.
+{{- else if eq .Framework "aws-static-site-ts" -}}
+## Tools
+
+The versions pinned in the Framework's `package.json` and `package-lock.json`:
+TypeScript 6.0.3 (typescript-eslint 8.71.0 supports `<6.1.0`, so not 7.x),
+ESLint 10.11.0, @eslint/js 10.0.1, typescript-eslint 8.71.0, Prettier 3.9.9,
+vitest 5.0.3, Vite 8.3.3, @types/node 24.19.1, aws-cdk-lib 2.273.0,
+constructs 10.8.1, aws-cdk (the CLI) 2.1145.0, cdk-nag 3.0.2,
+cdk-monitoring-constructs 10.3.2, tsx 4.23.15. The `Makefile` runs cfn-lint
+1.57.2 with uv. The CDK Nag rules these docs name were read from cdk-nag
+3.0.2's `RULES.md`, and `cdk.json`'s feature flags are the ones `cdk init` of
+aws-cdk 2.1145.0 writes.
+{{- else if eq .Framework "aws-lambda-py" -}}
+## Tools
+
+The versions pinned in the Framework's `pyproject.toml` and `uv.lock`:
+{{ if $operations }}aws-lambda-powertools 3.36.0 (Powertools' Logger, Metrics and Idempotency),
+{{ end }}boto3 1.43.112, ruff 0.16.10, mypy 2.4.0, pytest 9.1.1, types-boto3 1.43.112.
+In its `package.json` and `package-lock.json`: TypeScript 6.0.3, ESLint
+10.11.0, @eslint/js 10.0.1, typescript-eslint 8.71.0, Prettier 3.9.9, vitest
+5.0.3, @types/node 24.19.1, aws-cdk-lib 2.273.0, constructs 10.8.1, aws-cdk
+(the CLI) 2.1145.0, cdk-nag 3.0.2, tsx 4.23.15{{ if $operations }}, and for the alarms
+cdk-monitoring-constructs 10.3.2{{ end }}. The `Makefile` runs cfn-lint 1.57.2 with
+uv, and the stack bundles the function with uv for Python 3.14 on arm64. The
+CDK Nag rules these docs name were read from cdk-nag 3.0.2's `RULES.md`, and
+`cdk.json`'s feature flags are the ones `cdk init` of aws-cdk 2.1145.0 writes.
+{{- else -}}
+## Tools
+
+The versions pinned in the Framework's `package.json` and `package-lock.json`:
+TypeScript 6.0.3 (typescript-eslint 8.71.0 supports `<6.1.0`, so not 7.x),
+ESLint 10.11.0, @eslint/js 10.0.1, typescript-eslint 8.71.0, Prettier 3.9.9,
+vitest 5.0.3, esbuild 0.28.2, @types/node 24.19.1, aws-cdk-lib 2.273.0,
+constructs 10.8.1, aws-cdk (the CLI) 2.1145.0, cdk-nag 3.0.2, tsx 4.23.15,
+@aws-sdk/client-dynamodb 3.1150.0, @aws-sdk/lib-dynamodb 3.1150.0{{ if eq .Framework "aws-ec2-ts" }}.{{ else }},
+@types/aws-lambda 8.10.164.{{ end }} The `Makefile` runs cfn-lint 1.57.2 with uv. The
+CDK Nag rules these docs name were read from cdk-nag 3.0.2's `RULES.md`, and
+`cdk.json`'s feature flags are the ones `cdk init` of aws-cdk 2.1145.0 writes.
+{{- if and $operations (eq .Framework "aws-lambda-ts" "aws-queue-ts" "aws-schedule-ts" "aws-event-ts") }} The
+operations (the alarms, Powertools) add cdk-monitoring-constructs 10.3.2 and
+@aws-lambda-powertools/{{ if eq .Framework "aws-queue-ts" }}batch, {{ end }}logger, metrics and idempotency 2.36.0.
+{{- else if and $operations (eq .Framework "aws-ec2-ts") }} The
+operations (the alarms) add cdk-monitoring-constructs 10.3.2.
+{{- end }}
+{{- end }}
+{{- if and $operations (or $lambda (eq .Framework "aws-queue-ts" "aws-schedule-ts" "aws-event-ts")) }}
+
+## Operations (read 2026-10-16)
+
+Read for the tiers, the backups, the alarms and `docs/runbook.md`. The
+pricing pages were read for what costs more, not for figures: the digests
+give none.
+
+| Source                                                                                                                                                                                                                          | Version / date |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Reliability pillar, REL09 Back up data — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/back-up-data.html                                                                                                | live           |
+| Reliability pillar, REL13 Plan for disaster recovery — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/plan-for-disaster-recovery-dr.html                                                                 | live           |
+| Reliability pillar, REL06 Monitor workload resources — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/monitor-workload-resources.html                                                                    | live           |
+| Operational excellence pillar, OPS08 workload observability (BP04 alerts, BP05 dashboards) — https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/ops_workload_observability_create_alerts.html     | live           |
+| Serverless Applications Lens, structured logging — https://docs.aws.amazon.com/wellarchitected/latest/serverless-applications-lens/opex-logging.html                                                                            | July 14, 2022  |
+| AWS Backup, advanced DynamoDB backup — https://docs.aws.amazon.com/aws-backup/latest/devguide/advanced-ddb-backup.html                                                                                                          | live           |
+| AWS Backup, restoring a DynamoDB table — https://docs.aws.amazon.com/aws-backup/latest/devguide/restoring-dynamodb.html                                                                                                         | live           |
+| AWS Backup, vault lock — https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html                                                                                                                                 | live           |
+| DynamoDB, point-in-time recovery — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html                                                                                                 | live           |
+| DynamoDB, restoring a table to a point in time — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html                                                                             | live           |
+| cdk-monitoring-constructs README — https://github.com/cdklabs/cdk-monitoring-constructs/blob/v10.3.2/README.md                                                                                                                  | 10.3.2         |
+{{- if eq .Framework "aws-lambda-ts" "aws-queue-ts" "aws-schedule-ts" }}
+| Powertools for AWS Lambda (TypeScript), Idempotency — https://docs.aws.amazon.com/powertools/typescript/latest/features/idempotency/                                                                                            | 2.36.0         |
+{{- else if eq .Framework "aws-lambda-py" }}
+| Powertools for AWS Lambda (Python), Logger — https://docs.aws.amazon.com/powertools/python/latest/core/logger/                                                                                                                  | 3.36.0         |
+| Powertools for AWS Lambda (Python), Metrics — https://docs.aws.amazon.com/powertools/python/latest/core/metrics/                                                                                                                | 3.36.0         |
+| Powertools for AWS Lambda (Python), Idempotency — https://docs.aws.amazon.com/powertools/python/latest/utilities/idempotency/                                                                                                   | 3.36.0         |
+{{- end }}
+| cfn-lint rules, I3011 and I3013 — https://github.com/aws-cloudformation/cfn-lint/blob/main/docs/rules.md                                                                                                                        | 1.57.2         |
+| Pricing: DynamoDB, AWS Backup, CloudWatch, X-Ray — https://aws.amazon.com/dynamodb/pricing/on-demand/, https://aws.amazon.com/backup/pricing/, https://aws.amazon.com/cloudwatch/pricing/, https://aws.amazon.com/xray/pricing/ | live           |
+{{- if eq .Framework "aws-queue-ts" }}
+
+## Queues (read 2026-10-16)
+
+Read for the queue, its dead-letter queue, the event source and `docs/runbook.md`'s redrive.
+
+| Source                                                                                                                                                   | Version / date |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Lambda, handling errors for an SQS event source (partial batch responses) — https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html | live           |
+| Lambda, maximum concurrency for SQS event sources — https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html                               | live           |
+| SQS, dead-letter queues — https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html                         | live           |
+| SQS, StartMessageMoveTask (redrive) — https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_StartMessageMoveTask.html                | live           |
+| SQS, server-side encryption — https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-server-side-encryption.html                 | live           |
+| Powertools for AWS Lambda (TypeScript), Batch Processing — https://docs.aws.amazon.com/powertools/typescript/latest/features/batch/                      | 2.36.0         |
+{{- else if eq .Framework "aws-schedule-ts" }}
+
+## Schedules (read 2026-10-16)
+
+Read for the schedule, its retries, its role, its dead-letter queue, the function's asynchronous retries and `docs/runbook.md`'s re-runs.
+
+| Source                                                                                                                                           | Version / date |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| EventBridge Scheduler, retry policy and dead-letter queue — https://docs.aws.amazon.com/scheduler/latest/UserGuide/configuring-schedule-dlq.html | live           |
+| EventBridge Scheduler, context attributes — https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-schedule-context-attributes.html     | live           |
+| EventBridge Scheduler, execution role — https://docs.aws.amazon.com/scheduler/latest/UserGuide/setting-up.html#setting-up-execution-role         | live           |
+| EventBridge Scheduler, CloudWatch metrics — https://docs.aws.amazon.com/scheduler/latest/UserGuide/monitoring-cloudwatch.html                    | live           |
+| Lambda, asynchronous invocation (retries, dead-letter queues) — https://docs.aws.amazon.com/lambda/latest/dg/invocation-async.html               | live           |
+| Pricing: EventBridge Scheduler — https://aws.amazon.com/eventbridge/pricing/                                                                     | live           |
+{{- else if eq .Framework "aws-event-ts" }}
+
+## Events (read 2026-10-16)
+
+Read for the rule, its pattern, its target's retries and dead-letter queue, the function's asynchronous retries and `docs/runbook.md`'s re-runs.
+
+| Source                                                                                                                                             | Version / date |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| EventBridge, rules — https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-rules.html                                                        | live           |
+| EventBridge, event patterns — https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-patterns.html                                      | live           |
+| EventBridge, event structure — https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-events-structure.html                                   | live           |
+| EventBridge, retry policy and dead-letter queues for targets — https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-rule-dlq.html           | live           |
+| EventBridge, CloudWatch metrics — https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-monitoring.html                                      | live           |
+| CloudFormation, AWS::Events::Rule (its Ref) — https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-events-rule.html | live           |
+| Lambda, asynchronous invocation (retries, dead-letter queues) — https://docs.aws.amazon.com/lambda/latest/dg/invocation-async.html                 | live           |
+| Pricing: EventBridge — https://aws.amazon.com/eventbridge/pricing/                                                                                 | live           |
+{{- end }}
+{{- else if and $operations (eq .Framework "aws-ec2-ts") }}
+
+## Operations (read 2026-10-16)
+
+Read for the tiers, the backups, the alarms, the rolling update's signals
+and `docs/runbook.md`. The pricing pages were read for what costs more, not
+for figures: the digests give none.
+
+| Source                                                                                                                                                                                                                                       | Version / date |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Reliability pillar, REL09 Back up data — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/back-up-data.html                                                                                                             | live           |
+| Reliability pillar, REL13 Plan for disaster recovery — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/plan-for-disaster-recovery-dr.html                                                                              | live           |
+| Reliability pillar, REL06 Monitor workload resources — https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/monitor-workload-resources.html                                                                                 | live           |
+| Operational excellence pillar, OPS08 workload observability (BP04 alerts, BP05 dashboards) — https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/ops_workload_observability_create_alerts.html                  | live           |
+| AWS Backup, restoring a DynamoDB table — https://docs.aws.amazon.com/aws-backup/latest/devguide/restoring-dynamodb.html                                                                                                                      | live           |
+| AWS Backup, vault lock — https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html                                                                                                                                              | live           |
+| DynamoDB, point-in-time recovery — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html                                                                                                              | live           |
+| CloudFormation, cfn-signal — https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/cfn-signal.html                                                                                                                          | live           |
+| CloudFormation, UpdatePolicy (AutoScalingRollingUpdate) — https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-updatepolicy.html                                                                             | live           |
+| EC2 Auto Scaling, SNS notifications and the key policy of an encrypted topic — https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-sns-notifications.html                                                                 | live           |
+| cdk-monitoring-constructs README — https://github.com/cdklabs/cdk-monitoring-constructs/blob/v10.3.2/README.md                                                                                                                               | 10.3.2         |
+| cfn-lint rules, I3011 and I3013 — https://github.com/aws-cloudformation/cfn-lint/blob/main/docs/rules.md                                                                                                                                     | 1.57.2         |
+| Pricing: DynamoDB, AWS Backup, CloudWatch, PrivateLink — https://aws.amazon.com/dynamodb/pricing/on-demand/, https://aws.amazon.com/backup/pricing/, https://aws.amazon.com/cloudwatch/pricing/, https://aws.amazon.com/privatelink/pricing/ | live           |
+{{- end }}
+
+## Cross-language (read 2026-09-30)
+
+| Source                                                                                                             | Version / date |
+| ------------------------------------------------------------------------------------------------------------------ | -------------- |
+| LLVM Coding Standards — https://llvm.org/docs/CodingStandards.html                                                 | live           |
+| Chromium style guide index — https://chromium.googlesource.com/chromium/src/+/HEAD/styleguide/styleguide.md        | HEAD           |
+| Google style guides index — https://google.github.io/styleguide/                                                   | live           |
+| Mozilla C++ coding style — https://firefox-source-docs.mozilla.org/code-quality/coding-style/coding_style_cpp.html | live           |
+| Linux kernel coding style — https://docs.kernel.org/process/coding-style.html                                      | live           |
+| C++ Core Guidelines — https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines                                 | Jun 14, 2026   |
+| Rust API Guidelines, naming — https://rust-lang.github.io/api-guidelines/naming.html                               | live           |
+| GNU Coding Standards — https://www.gnu.org/prep/standards/standards.html                                           | April 27, 2026 |
+{{- end }}

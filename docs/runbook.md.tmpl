@@ -1,0 +1,963 @@
+{{- /* Only a Framework version with infra/operations.ts has the tiers, alarms and backups this runbook answers (#1249). */ -}}
+{{- /* The rds Connector's cluster: the same sections in every Framework that wires it. */ -}}
+{{- define "rds" }}
+{{- if has .Connectors "rds" }}
+
+## Restore the database to a point in time
+
+The `rds` Connector's Aurora PostgreSQL cluster holds the
+relational data, in the database `{{ snake .Unit }}`. In production it
+has deletion protection on, leaves a final snapshot when the stack is
+deleted, and keeps its key and its secret; Aurora keeps every
+point in time of the last 35 days.
+
+When: bad writes or deleted rows, within the last 35 days.
+
+1. Find the last good moment, as for a table, and the cluster's identifier,
+   subnet group, security groups and key:
+   `aws rds describe-db-clusters --db-cluster-identifier <cluster>`.
+2. Restore to a new cluster beside the live one:
+   `aws rds restore-db-cluster-to-point-in-time --source-db-cluster-identifier <cluster> --db-cluster-identifier <cluster>-restored --restore-to-time <time, ISO 8601> --db-subnet-group-name <its subnet group> --vpc-security-group-ids <its security groups> --kms-key-id <its key> --serverless-v2-scaling-configuration MinCapacity=0.5,MaxCapacity=8 --enable-http-endpoint`.
+   A restored cluster has no instance: add a writer with
+   `aws rds create-db-instance --db-cluster-identifier <cluster>-restored --db-instance-identifier <cluster>-restored-writer --db-instance-class db.serverless --engine aurora-postgresql`,
+   and wait for `aws rds wait db-instance-available --db-instance-identifier <cluster>-restored-writer`.
+3. The restored cluster's user has the password of that moment, which a
+   rotation since may have changed: set it to the secret's
+   (`aws rds modify-db-cluster --db-cluster-identifier <cluster>-restored --master-user-password <the secret's password> --apply-immediately`),
+   then check it holds what you expect with
+   `aws rds-data execute-statement --resource-arn <restored cluster ARN> --secret-arn <secret ARN> --database {{ snake .Unit }} --sql "<a select>"`.
+4. Repair the live database from it: write back the rows the damage
+   changed, with statements through the Data API, or `pg_dump --data-only`
+   of the tables from the restored cluster into `psql` on the live one,
+   from a host that reaches both. The live cluster keeps its endpoint, its
+   secret, its alarms, its backups and its place in the stack.
+5. Delete the restored cluster (`aws rds delete-db-instance`, then
+   `aws rds delete-db-cluster --skip-final-snapshot`) and write down what
+   happened and when.
+{{- if ne .Operations.Backups.RetentionDays 0 }}
+
+A backup in the vault restores the same way: in the AWS Backup console,
+_Protected resources_, the cluster, the recovery point, _Restore_, with a
+new cluster identifier, its subnet group, security groups and key; or
+`aws backup start-restore-job` with the recovery point's ARN and a role
+that has `AWSBackupServiceRolePolicyForRestores`. Then go on from step 2's
+writer.
+{{- if .Operations.Backups.CopyToRegion }} A copy in {{ .Operations.Backups.CopyToRegion }} restores there, with a key
+of that region.
+{{- end }}
+{{- end }}
+
+## The database is gone
+
+Deletion protection keeps the cluster from being deleted until it is turned
+off. If it was, restore it under its own identifier from its final snapshot
+(`aws rds restore-db-cluster-from-snapshot`){{ if ne .Operations.Backups.RetentionDays 0 }} or a backup from the vault{{ end }},
+in its subnet group and security groups, with its key; then add its writer
+and its reader as step 2 of the restore adds a writer, and set
+again what a restore doesn't carry: the Data API
+(`aws rds enable-http-endpoint`), IAM database authentication, deletion
+protection, the 35 days of points in time and the three `thopus:` tags.
+The stack's secret still holds the user; deploy the stack again, as
+above, to put its alarms and rotation back.
+{{- end }}
+{{- end -}}
+{{- if has .FrameworkFiles "infra/operations.ts" -}}
+{{ if eq .Framework "aws-lambda-ts" "aws-lambda-py" "aws-lambda-go" "aws-queue-ts" "aws-schedule-ts" "aws-event-ts" -}}
+{{- $ops := .Operations -}}
+{{- /* Powertools' idempotency records: none in Go, which has no Powertools. */ -}}
+{{- $idempotency := ne .Framework "aws-lambda-go" -}}
+{{- $deploy := "cdk deploy -c tier=production --all" -}}
+{{- /* A queue consumer: an SQS queue and its dead-letter queue, no API. */ -}}
+{{- $queue := eq .Framework "aws-queue-ts" -}}
+{{- /* A scheduled job: an EventBridge Scheduler schedule, its function and its dead-letter queue. */ -}}
+{{- $schedule := eq .Framework "aws-schedule-ts" -}}
+{{- /* An event consumer: an EventBridge rule on the default bus, its function and its dead-letter queue. */ -}}
+{{- $event := eq .Framework "aws-event-ts" -}}
+# Runbook
+
+What to do when `{{ .Unit }}` goes wrong in AWS: restore its data, roll a
+deployment back, and answer an alarm. It is written for the production tier,
+which `{{ $deploy }}` deploys (every stack, as one
+deploy needs `--all` when there are two): a development stack keeps no data worth
+restoring, and only its alarms apply.
+
+This file belongs to the Standard and names none of the stack's own
+resources. [docs/runbook-resources.md](runbook-resources.md) lists them,
+their alarms and the steps particular to them, and belongs to the
+Unit: a change that adds, renames or removes a resource or an alarm
+updates that file in the same pull request, as any other file. This one
+changes only with the Standard, when how it keeps, protects or backs up
+data changes.
+
+Everything below is done by a person with the account's credentials, in the
+stack's region unless it says otherwise. Nothing in this repository calls
+AWS, and no agent runs these commands.
+
+## What the Unit promises
+
+`infra/operations.ts` holds the Unit's `spec.operations`; when it and
+this list differ, it is right.
+
+- Recovery point objective (RPO): {{ $ops.Recovery.RPO }}, the most data a restore may lose.
+- Recovery time objective (RTO): {{ $ops.Recovery.RTO }}, the longest the {{ if or $queue $event }}worker{{ else if $schedule }}job{{ else }}API{{ end }} may be without its data.
+{{- if eq $ops.Backups.RetentionDays 0 }}
+- Backups: point-in-time recovery only (`retentionDays` is 0); no AWS Backup plan.
+{{- else }}
+- Backups: daily, kept {{ $ops.Backups.RetentionDays }} days{{ if $ops.Backups.CopyToRegion }}, each copied to {{ $ops.Backups.CopyToRegion }}{{ end }}.
+{{- end }}
+- Alarms tell: {{ if $ops.Alerts.Email }}{{ $ops.Alerts.Email }}, by default{{ else }}nobody by default; a deploy sets the `AlertEmail` parameter{{ end }}.
+
+Point-in-time recovery restores any second of the last 35 days, up to about
+five minutes before now, so it meets an RPO of minutes.{{ if $ops.Recovery.ZeroRPO }} An RPO of {{ $ops.Recovery.RPO }}
+asks to lose nothing, which no restore promises: the Standard reads it as the
+least loss it can give, point-in-time recovery on in production, about five
+minutes.{{ end }} {{ if eq $ops.Backups.RetentionDays 0 -}}
+With no backups beyond it, damage older than 35 days can't be undone.
+{{- if $ops.Backups.CopyToRegion }} `copyToRegion`
+names {{ $ops.Backups.CopyToRegion }}, but no copy is made there: what is copied is the
+daily backups, and `retentionDays` 0 keeps none, so the loss of the whole
+region loses the data. A `retentionDays` above 0 makes the copy.
+{{- end }}
+{{- else if gt $ops.Backups.RetentionDays 35 -}}
+The daily backups cover what it can't: damage older than 35 days{{ if $ops.Backups.CopyToRegion }}, and
+with the copy in {{ $ops.Backups.CopyToRegion }}, the loss of the whole region{{ end }}.
+{{- else -}}
+The daily backups, kept {{ $ops.Backups.RetentionDays }} days, reach back no further than it
+does: they are a second copy inside the same window, kept apart from the
+table{{ if $ops.Backups.CopyToRegion }}, and with the copy in {{ $ops.Backups.CopyToRegion }} they cover the loss of
+the whole region{{ end }}. Damage older than 35 days can't be undone; a
+`retentionDays` above 35 keeps backups beyond it.
+{{- end }} Whether a
+restore fits the RTO only a drill shows: see [Drills](#drills).
+
+## What the stack keeps
+
+[docs/runbook-resources.md](runbook-resources.md) lists each of the stacks'
+resources, what it holds and whether it outlives the stack. The physical names are in the
+stack: `aws cloudformation describe-stack-resources --stack-name {{ .Unit }}`.
+
+## Restore a table to a point in time
+
+When: bad writes (a bug, a wrong script) or deleted items, in a table that
+holds data, within the last 35 days.
+
+1. Find the last good moment: the deploy or script that did the damage, or
+   the first bad {{ if $queue }}message{{ else if $schedule }}run{{ else if $event }}event{{ else }}request{{ end }} in the function's logs.
+2. Restore to a new table beside the live one:
+   `aws dynamodb restore-table-to-point-in-time --source-table-name <table> --target-table-name <table>-restored --restore-date-time <time, ISO 8601>`.
+   It takes minutes for a small table, longer for a large one; wait until
+   `aws dynamodb describe-table` says `ACTIVE`.
+3. Check the restored table holds what you expect (`aws dynamodb get-item`
+   on a few known ids).
+4. Repair the live table from it: write back the items the damage changed,
+   with a short script using the SDK, or `aws dynamodb batch-write-item`.
+   The live table keeps its name, its alarms, its backups and its place in
+   the stack.
+5. Delete the restored table (`aws dynamodb delete-table`) and write down
+   what happened and when.
+
+A restored table lacks what a restore doesn't carry: auto scaling, IAM
+policies, CloudWatch alarms, tags, streams, time to live and point-in-time
+recovery. That is why the live table is repaired, not replaced.
+{{- if ne $ops.Backups.RetentionDays 0 }}
+
+## Restore from a backup in the vault
+
+When: {{ if gt $ops.Backups.RetentionDays 35 -}}
+the damage is older than 35 days, or point-in-time recovery was off.
+{{- else -}}
+point-in-time recovery was off. The backups reach back {{ $ops.Backups.RetentionDays }} days, no
+further than point-in-time recovery, so damage older than 35 days can't be
+undone from them either.
+{{- end }}
+
+1. List the backups:
+   `aws backup list-recovery-points-by-backup-vault --backup-vault-name <the vault, Backups/Vault in the stack>`.
+2. Restore the one before the damage to a new table: in the AWS Backup
+   console, _Protected resources_, the table, the recovery point, _Restore_,
+   with a new table name; or `aws backup start-restore-job` with the
+   recovery point's ARN, `--metadata TargetTableName=<new name>` and a role
+   that has `AWSBackupServiceRolePolicyForRestores`.
+3. Go on from step 3 of the point-in-time restore.
+{{- if $ops.Backups.CopyToRegion }}
+
+When the stack's region is lost, the copies are in {{ $ops.Backups.CopyToRegion }}, in the vault
+of the `{{ .Unit }}-backup-copy` stack. Restore one there as above, in that region,
+and give the restore an encryption key there (the vault's own key will do).
+Deploy the stack alone to {{ $ops.Backups.CopyToRegion }}
+(`cdk deploy -c tier=production --exclusively {{ .Unit }}` with that region), then fill its new table from the restored one as in step 4.
+AWS Backup copies DynamoDB backups across regions only with its advanced
+features for DynamoDB on in the stack's region. That is a setting of the
+account in each region, not of the stack: on by default in an account that
+made no backup vault before 21 November 2021, and in an older one the
+account owner turns it on (AWS Backup's _Settings_, or
+`aws backup update-region-settings --resource-type-opt-in-preference DynamoDB=true --resource-type-management-preference DynamoDB=true`).
+`aws backup describe-region-settings` says whether it is on: `DynamoDB` is
+`true` under both preferences. Check it before you rely on the copies.
+{{- end }}
+{{- end }}
+
+## The table is gone
+
+The stack refers to its {{ if $idempotency }}tables{{ else }}table{{ end }} by name. If a table was deleted by hand
+(after deletion protection was turned off), restore it under its own name:
+point-in-time recovery from the deleted table's system backup
+(`<name>$DeletedTableBackup`, kept 35 days){{ if ne $ops.Backups.RetentionDays 0 }} or a backup from the vault{{ end }},
+with `--target-table-name` the old name. Then set again what a restore
+doesn't carry: point-in-time recovery
+(`aws dynamodb update-continuous-backups`), deletion protection,{{ if $idempotency }} time to
+live, on a table that had it{{ end }} and the three
+`thopus:` tags. {{ if ne $ops.Backups.RetentionDays 0 }}The backup plan names each table that holds data by its ARN, which a
+table restored under the same name in the same account and region keeps,
+so it is backed up again from the next day. {{ end }}Deploy the stack again
+(`{{ $deploy }}`) and check it reports no drift.
+{{- template "rds" . }}
+{{- /* The steps particular to the stack's queues, schedule or rule are in docs/runbook-resources.md (#276). */}}
+
+## Roll a deployment back
+
+- A deploy that fails rolls back by itself: CloudFormation returns the
+  stack to its last good state (`UPDATE_ROLLBACK_COMPLETE`). If it stops in
+  `UPDATE_ROLLBACK_FAILED`, fix what it names and run
+  `aws cloudformation continue-update-rollback --stack-name {{ .Unit }}`.
+- A deploy that succeeded but misbehaves: deploy the last good commit.
+  Check out its tag or commit, run `make check`, then
+  `{{ $deploy }}`. The function, the {{ if $queue }}queues{{ else if $schedule }}schedule{{ else if $event }}rule{{ else }}API{{ end }} and the alarms go
+  back; the data does not. If the bad version wrote bad data, restore the
+  tables as above to the moment it was deployed.
+- Never deploy a change that replaces a table (a new key, a new name): the
+  deploy makes a new, empty table and keeps the old one outside the stack,
+  its data unreachable by the function. Moving data to a new table is a
+  migration, planned and run by a person; if it happened by mistake, deploy
+  the last good commit and bring the old table back as in
+  [The table is gone](#the-table-is-gone).
+- Termination protection refuses `cdk destroy` in production. Turning it
+  off is the account owner's decision; the tables and the vault stay anyway.
+
+## Alarms
+
+Every alarm notifies the stack's alarm topic (the output `AlarmTopicArn`);
+the `AlertEmail` parameter subscribes an address, which must confirm the
+email AWS sends it. The dashboard `{{ .Unit }}` shows each alarm's metric. Each
+alarm fires on one bad five-minute period and clears itself when the next
+one is good. An alarm's name is the stack's, `{{ .Unit }}-`, then its own.
+
+The alarms themselves, what each means and what to do first, are in
+[docs/runbook-resources.md](runbook-resources.md#alarms), with the steps
+particular to the stack's resources.
+
+A development stack whose buckets `BucketEmptier` empties alarms on its
+function too (`-Errors`, `-Throttles`, `-Duration` after the emptier's
+name): deleting the stack failed to empty a bucket, or took most of the
+function's 15 minutes. The stack's events and the function's log group say
+which bucket and why. Empty it by hand (`aws s3 rm s3://<bucket> --recursive`,
+and every earlier version where it keeps them) and delete the stack again.
+
+When an alarm fires, note the time, what you saw and what you did; when it
+has fired before for the same cause, that cause needs a fix, not another
+note.
+
+## What the account provides
+
+What the factory itself needs in the account to ship this Unit (the
+CDK bootstrap and its credential's policy) is in the `aws-standard`
+Standard's README, under _Deploying_.
+
+The stacks hold only this Unit's resources. These are set once per
+account, by its owner, and never by a stack here:
+
+- GuardDuty, for threat detection in the account.
+- Security Hub, for the account's security findings in one place.
+- CloudTrail, recording every API call to an S3 bucket kept apart.
+- AWS Config, recording how resources change.
+- AWS Budgets, with an alert on what the account spends.
+- The cost allocation tags' activation: `thopus:project`,
+  `thopus:system` and `thopus:container` attribute costs only once the
+  account activates them in Billing.
+{{- if and (ne $ops.Backups.RetentionDays 0) $ops.Backups.CopyToRegion }}
+- AWS Backup's advanced features for DynamoDB, on in the stack's region
+  (`aws backup update-region-settings --resource-type-opt-in-preference DynamoDB=true --resource-type-management-preference DynamoDB=true`),
+  without which no backup is copied to {{ $ops.Backups.CopyToRegion }}.
+{{- end }}
+
+A vault lock on the backup vault is the account owner's call too: in
+compliance mode it can never be undone.
+
+## Drills
+
+Only a drill shows that a restore works and fits the RTO ({{ $ops.Recovery.RTO }}). At least
+once a quarter, and after a change to the tables: restore a table that holds data
+to a point in time into a new table, check a few items, time it, and delete the
+table; write down how long it took. Once a year, a game day: break the
+development stack the way an incident would, and answer it with this
+runbook alone.
+{{- else if eq .Framework "aws-fargate-ts" -}}
+{{- $ops := .Operations -}}
+{{- $deploy := printf "cdk deploy -c tier=production --all --parameters %s:CertificateArn=<arn>" .Unit -}}
+# Runbook
+
+What to do when `{{ .Unit }}` goes wrong in AWS: restore its data, roll a
+deployment back, and answer an alarm. It is written for the production tier,
+which `{{ $deploy }}` deploys (every stack, as one
+deploy needs `--all` when there are two, and the certificate goes to the
+service stack, the only one that takes it): a development stack keeps no data worth
+restoring, and only its alarms and deployments apply.
+
+This file belongs to the Standard and names none of the stack's own
+resources. [docs/runbook-resources.md](runbook-resources.md) lists them,
+their alarms and the steps particular to them, and belongs to the
+Unit: a change that adds, renames or removes a resource or an alarm
+updates that file in the same pull request, as any other file. This one
+changes only with the Standard, when how it keeps, protects or backs up
+data changes.
+
+Everything below is done by a person with the account's credentials, in the
+stack's region unless it says otherwise. Nothing in this repository calls
+AWS, and no agent runs these commands.
+
+## What the Unit promises
+
+`infra/operations.ts` holds the Unit's `spec.operations`; when it and
+this list differ, it is right.
+
+- Recovery point objective (RPO): {{ $ops.Recovery.RPO }}, the most data a restore may lose.
+- Recovery time objective (RTO): {{ $ops.Recovery.RTO }}, the longest the service may be without its data.
+{{- if eq $ops.Backups.RetentionDays 0 }}
+- Backups: point-in-time recovery only (`retentionDays` is 0); no AWS Backup plan.
+{{- else }}
+- Backups: daily, kept {{ $ops.Backups.RetentionDays }} days{{ if $ops.Backups.CopyToRegion }}, each copied to {{ $ops.Backups.CopyToRegion }}{{ end }}.
+{{- end }}
+- Alarms tell: {{ if $ops.Alerts.Email }}{{ $ops.Alerts.Email }}, by default{{ else }}nobody by default; a deploy sets the `AlertEmail` parameter{{ end }}.
+
+Point-in-time recovery restores any second of the last 35 days, up to about
+five minutes before now, so it meets an RPO of minutes.{{ if $ops.Recovery.ZeroRPO }} An RPO of {{ $ops.Recovery.RPO }}
+asks to lose nothing, which no restore promises: the Standard reads it as the
+least loss it can give, point-in-time recovery on in production, about five
+minutes.{{ end }} {{ if eq $ops.Backups.RetentionDays 0 -}}
+With no backups beyond it, damage older than 35 days can't be undone.
+{{- if $ops.Backups.CopyToRegion }} `copyToRegion`
+names {{ $ops.Backups.CopyToRegion }}, but no copy is made there: what is copied is the
+daily backups, and `retentionDays` 0 keeps none, so the loss of the whole
+region loses the data. A `retentionDays` above 0 makes the copy.
+{{- end }}
+{{- else if gt $ops.Backups.RetentionDays 35 -}}
+The daily backups cover what it can't: damage older than 35 days{{ if $ops.Backups.CopyToRegion }}, and
+with the copy in {{ $ops.Backups.CopyToRegion }}, the loss of the whole region{{ end }}.
+{{- else -}}
+The daily backups, kept {{ $ops.Backups.RetentionDays }} days, reach back no further than it
+does: they are a second copy inside the same window, kept apart from the
+table{{ if $ops.Backups.CopyToRegion }}, and with the copy in {{ $ops.Backups.CopyToRegion }} they cover the loss of
+the whole region{{ end }}. Damage older than 35 days can't be undone; a
+`retentionDays` above 35 keeps backups beyond it.
+{{- end }} Whether a
+restore fits the RTO only a drill shows: see [Drills](#drills). The tasks
+hold no data: a task that stops loses nothing but the requests it was
+answering.
+
+## What the stack keeps
+
+[docs/runbook-resources.md](runbook-resources.md) lists each of the stacks'
+resources, what it holds and whether it outlives the stack. The physical names are in the
+stack: `aws cloudformation describe-stack-resources --stack-name {{ .Unit }}`.
+
+## Restore a table to a point in time
+
+When: bad writes (a bug, a wrong script) or deleted items, in a table that
+holds data, within the last 35 days.
+
+1. Find the last good moment: the deploy or script that did the damage, or
+   the first bad request in the app's logs.
+2. Restore to a new table beside the live one:
+   `aws dynamodb restore-table-to-point-in-time --source-table-name <table> --target-table-name <table>-restored --restore-date-time <time, ISO 8601>`.
+   It takes minutes for a small table, longer for a large one; wait until
+   `aws dynamodb describe-table` says `ACTIVE`.
+3. Check the restored table holds what you expect (`aws dynamodb get-item`
+   on a few known ids).
+4. Repair the live table from it: write back the items the damage changed,
+   with a short script using the SDK, or `aws dynamodb batch-write-item`.
+   The live table keeps its name, its alarms, its backups and its place in
+   the stack.
+5. Delete the restored table (`aws dynamodb delete-table`) and write down
+   what happened and when.
+
+A restored table lacks what a restore doesn't carry: auto scaling, IAM
+policies, CloudWatch alarms, tags, streams, time to live and point-in-time
+recovery. That is why the live table is repaired, not replaced.
+{{- if ne $ops.Backups.RetentionDays 0 }}
+
+## Restore from a backup in the vault
+
+When: {{ if gt $ops.Backups.RetentionDays 35 -}}
+the damage is older than 35 days, or point-in-time recovery was off.
+{{- else -}}
+point-in-time recovery was off. The backups reach back {{ $ops.Backups.RetentionDays }} days, no
+further than point-in-time recovery, so damage older than 35 days can't be
+undone from them either.
+{{- end }}
+
+1. List the backups:
+   `aws backup list-recovery-points-by-backup-vault --backup-vault-name <the vault, Backups/Vault in the stack>`.
+2. Restore the one before the damage to a new table: in the AWS Backup
+   console, _Protected resources_, the table, the recovery point, _Restore_,
+   with a new table name; or `aws backup start-restore-job` with the
+   recovery point's ARN, `--metadata TargetTableName=<new name>` and a role
+   that has `AWSBackupServiceRolePolicyForRestores`.
+3. Go on from step 3 of the point-in-time restore.
+{{- if $ops.Backups.CopyToRegion }}
+
+When the stack's region is lost, the copies are in {{ $ops.Backups.CopyToRegion }}, in the vault
+of the `{{ .Unit }}-backup-copy` stack. Restore one there as above, in that region,
+and give the restore an encryption key there (the vault's own key will do).
+Deploy the service stack alone to {{ $ops.Backups.CopyToRegion }}
+(`cdk deploy -c tier=production --exclusively {{ .Unit }} --parameters CertificateArn=<arn>`
+with that region, and a certificate in it), then fill its new table from the restored
+one as in step 4, and point the service's domain at the new `EntryPoint`.
+AWS Backup copies DynamoDB backups across regions only with its advanced
+features for DynamoDB on in the stack's region. That is a setting of the
+account in each region, not of the stack: on by default in an account that
+made no backup vault before 21 November 2021, and in an older one the
+account owner turns it on (AWS Backup's _Settings_, or
+`aws backup update-region-settings --resource-type-opt-in-preference DynamoDB=true --resource-type-management-preference DynamoDB=true`).
+`aws backup describe-region-settings` says whether it is on: `DynamoDB` is
+`true` under both preferences. Check it before you rely on the copies.
+{{- end }}
+{{- end }}
+
+## The table is gone
+
+The stack refers to its table by name. If the table was deleted by hand
+(after deletion protection was turned off), restore it under its own name:
+point-in-time recovery from the deleted table's system backup
+(`<name>$DeletedTableBackup`, kept 35 days){{ if ne $ops.Backups.RetentionDays 0 }} or a backup from the vault{{ end }},
+with `--target-table-name` the old name. Then set again what a restore
+doesn't carry: point-in-time recovery
+(`aws dynamodb update-continuous-backups`), deletion protection and the
+three `thopus:` tags. {{ if ne $ops.Backups.RetentionDays 0 }}The backup plan names the table by its ARN, which a
+table restored under the same name in the same account and region keeps,
+so it is backed up again from the next day. {{ end }}Deploy the stack
+again (`{{ $deploy }}`) and check it reports no drift.
+{{- template "rds" . }}
+
+## Roll a deployment back
+
+A deployment of the service (a new image or task definition, from
+`cdk deploy`) is a rolling one: ECS starts new tasks beside the old ones,
+sends them traffic once they pass the load balancer's health check on
+`/health`, and only then stops the old ones, so the service never runs fewer
+than its two tasks. Two things fail a deployment and return the service to
+the last one that completed, by themselves:
+
+- The circuit breaker, when the new tasks don't start or keep failing the
+  health check: three failures in a row (half the desired count, at least
+  three).
+- The deployment alarms, when the new tasks start but answer badly: the
+  alarms the service's deployment configuration names, which
+  [docs/runbook-resources.md](runbook-resources.md#alarms) lists. ECS watches them while the deployment runs and for a
+  bake time after it (under five minutes by default), which is why a
+  deployment takes that much longer to complete.
+
+Either way CloudFormation sees the service fail to stabilize and rolls the
+whole stack back (`UPDATE_ROLLBACK_COMPLETE`). `aws ecs describe-services
+--cluster <cluster> --services <service> --query 'services[0].deployments'`
+says which deployment is running, its `rolloutState` and why it failed
+(`rolloutStateReason`); the service's events say the same.
+
+- If the stack stops in `UPDATE_ROLLBACK_FAILED`, fix what it names and run
+  `aws cloudformation continue-update-rollback --stack-name {{ .Unit }}`.
+- A deploy that succeeded but misbehaves later: deploy the last good commit.
+  Check out its tag or commit, run `make check`, then
+  `{{ $deploy }}`. The
+  service, the load balancer and the alarms go back; the data does not. If
+  the bad version wrote bad data, restore the table as above to the moment
+  it was deployed.
+- Never deploy a change that replaces the table (a new key, a new name): the
+  deploy makes a new, empty table and keeps the old one outside the stack,
+  its data unreachable by the service. Moving data to a new table is a
+  migration, planned and run by a person; if it happened by mistake, deploy
+  the last good commit and bring the old table back as in
+  [The table is gone](#the-table-is-gone).
+- Termination protection refuses `cdk destroy` in production. Turning it
+  off is the account owner's decision; the table, the vault and the log
+  bucket stay anyway.
+
+If any of the deployment alarms is firing when a deployment starts,
+ECS watches none of them for that deployment: only the circuit breaker can
+roll it back. That lets a deploy that fixes the incident go out. For any
+other deploy, first let the firing alarm clear, or, once its cause is gone,
+set it back by hand
+(`aws cloudwatch set-alarm-state --alarm-name <name> --state-value OK --state-reason "<why>"`),
+so the deployment is watched; and know that a deploy started while one
+fires rolls back only if its tasks fail to start or to pass the health
+check.
+
+## Alarms
+
+Every alarm notifies the stack's alarm topic (the output `AlarmTopicArn`);
+the `AlertEmail` parameter subscribes an address, which must confirm the
+email AWS sends it. The dashboard `{{ .Unit }}` shows each alarm's metric. Each
+alarm fires on one bad five-minute period and clears itself when the next
+one is good, but the deployment alarms, which read one-minute periods. An
+alarm's name is the stack's, `{{ .Unit }}-`, then its own. The load balancer reports nothing
+while no requests come, which its alarms count as good; Container Insights
+reporting no running tasks counts as too few.
+
+The alarms themselves, what each means and what to do first, are in
+[docs/runbook-resources.md](runbook-resources.md#alarms), with the steps
+particular to the stack's resources.
+
+A development stack whose buckets `BucketEmptier` empties alarms on its
+function too (`-Errors`, `-Throttles`, `-Duration` after the emptier's
+name): deleting the stack failed to empty a bucket, or took most of the
+function's 15 minutes. The stack's events and the function's log group say
+which bucket and why. Empty it by hand (`aws s3 rm s3://<bucket> --recursive`,
+and every earlier version where it keeps them) and delete the stack again.
+
+When an alarm fires, note the time, what you saw and what you did; when it
+has fired before for the same cause, that cause needs a fix, not another
+note.
+
+## What the account provides
+
+What the factory itself needs in the account to ship this Unit (the
+CDK bootstrap and its credential's policy) is in the `aws-standard`
+Standard's README, under _Deploying_.
+
+The stacks hold only this Unit's resources. These are set once per
+account, by its owner, and never by a stack here:
+
+- GuardDuty, for threat detection in the account.
+- Security Hub, for the account's security findings in one place.
+- CloudTrail, recording every API call to an S3 bucket kept apart.
+- AWS Config, recording how resources change.
+- AWS Budgets, with an alert on what the account spends.
+- The cost allocation tags' activation: `thopus:project`,
+  `thopus:system` and `thopus:container` attribute costs only once the
+  account activates them in Billing.
+- The ACM certificate the load balancer serves (the `CertificateArn`
+  parameter) and the DNS record pointing its domain at `EntryPoint`.
+
+A vault lock on the backup vault is the account owner's call too: in
+compliance mode it can never be undone.
+
+## Drills
+
+Only a drill shows that a restore works and fits the RTO ({{ $ops.Recovery.RTO }}). At least
+once a quarter, and after a change to the table: restore the table to a
+point in time into a new table, check a few items, time it, and delete the
+table; write down how long it took. Once a year, a game day on the
+development stack: stop a task (`aws ecs stop-task`) and watch the service
+replace it, deploy an image that fails its health check and watch the
+deployment roll back, and answer what fires with this runbook alone.
+{{- else if eq .Framework "aws-static-site-ts" -}}
+{{- $ops := .Operations -}}
+{{- $versions := 35 -}}
+{{- if gt $ops.Backups.RetentionDays 35 }}{{ $versions = $ops.Backups.RetentionDays }}{{ end -}}
+# Runbook
+
+What to do when `{{ .Unit }}` goes wrong in AWS: bring the site's files
+back, roll a deployment back, and answer an alarm. It is written for the
+production tier (`cdk deploy -c tier=production`): a development stack keeps
+no earlier versions of its files, and only its alarms and the rollback
+apply.
+
+This file belongs to the Standard and names none of the stack's own
+resources. [docs/runbook-resources.md](runbook-resources.md) lists them,
+their alarms and the steps particular to them, and belongs to the
+Unit: a change that adds, renames or removes a resource or an alarm
+updates that file in the same pull request, as any other file. This one
+changes only with the Standard, when how it keeps, protects or backs up
+data changes.
+
+Everything below is done by a person with the account's credentials, in
+us-east-1, where the stack is. Nothing in this repository calls AWS, and no
+agent runs these commands.
+
+## What the Unit promises
+
+`infra/operations.ts` holds the Unit's `spec.operations`; when it and
+this list differ, it is right.
+
+- Recovery point objective (RPO): {{ $ops.Recovery.RPO }}, the most of the site's files a restore may lose.
+- Recovery time objective (RTO): {{ $ops.Recovery.RTO }}, the longest the site may be down or wrong.
+- Backups: no AWS Backup plan, as nothing in the stack is what AWS Backup
+  backs up. The site's source is in git, and the bucket keeps every file's
+  earlier versions for {{ $versions }} days.
+- Alarms tell: {{ if $ops.Alerts.Email }}{{ $ops.Alerts.Email }}, by default{{ else }}nobody by default; a deploy sets the `AlertEmail` parameter{{ end }}.
+
+The site holds no data of its own: every file in the bucket is built from a
+commit, so a deploy of the last good commit restores the site whatever the
+bucket holds. The earlier versions undo what a deploy doesn't: a file
+changed or deleted in the bucket by hand.{{ if $ops.Backups.CopyToRegion }} Nothing is copied to
+{{ $ops.Backups.CopyToRegion }}, the `copyToRegion`: see [us-east-1 is lost](#us-east-1-is-lost).{{ end }}
+Whether a restore fits the RTO only a drill shows: see [Drills](#drills).
+
+## What the stack keeps
+
+[docs/runbook-resources.md](runbook-resources.md) lists each of the stacks'
+resources, what it holds and whether it outlives the stack. The physical names are in the
+stack: `aws cloudformation describe-stack-resources --stack-name {{ .Unit }}`.
+
+## Restore the site's files (earlier versions)
+
+When: a file in the site's bucket was changed or deleted outside a deploy,
+within the last {{ $versions }} days. A bad deploy is rolled back by a deploy instead:
+see [Roll a deployment back](#roll-a-deployment-back).
+
+1. List the file's versions:
+   `aws s3api list-object-versions --bucket <site bucket> --prefix <path>`.
+   The one to restore is the newest whose `LastModified` is before the
+   damage; a deleted file's newest entry is under `DeleteMarkers`.
+2. Copy it over the current one:
+   `aws s3api copy-object --bucket <site bucket> --key <path> --copy-source '<site bucket>/<path>?versionId=<version id>'`.
+   The copy becomes the current version, and the bad one an earlier
+   version, so the step can be undone the same way.
+3. Clear the distribution's cache, so the edge serves the restored file:
+   `aws cloudfront create-invalidation --distribution-id <id> --paths '/*'`.
+   It takes minutes; `aws cloudfront get-invalidation` says `Completed`.
+4. Open the site (the stack's `EntryPoint` output) and check it.
+5. Write down what happened and when. The next deploy replaces the bucket's
+   files with the build of the commit it deploys: a fix made only in the
+   bucket lasts until then, so make it in git too.
+
+## Roll a deployment back
+
+- A deploy that fails rolls back by itself: CloudFormation returns the
+  stack to its last good state (`UPDATE_ROLLBACK_COMPLETE`), and the copy of
+  the earlier build with it. If it stops in `UPDATE_ROLLBACK_FAILED`, fix
+  what it names and run
+  `aws cloudformation continue-update-rollback --stack-name {{ .Unit }}`.
+- A deploy that succeeded but misbehaves: deploy the last good commit.
+  Check out its tag or commit, run `make check`, then
+  `cdk deploy -c tier=production`. The deploy copies that commit's build
+  into the bucket, beside the files earlier builds had, and clears the cache.
+- Never change the site bucket's logical id, or anything that replaces the
+  bucket: the deploy makes a new, empty bucket and keeps the old one outside
+  the stack, with every earlier version in it. If it happened by mistake,
+  deploy the last good commit.
+- Termination protection refuses `cdk destroy` in production. Turning it
+  off is the account owner's decision; both buckets stay anyway.
+
+## us-east-1 is lost
+
+CloudFront, its firewall and its certificates are global services
+controlled from us-east-1, where the stack and its bucket are. While the
+region is down, the edge keeps serving what it has cached, and a request it
+hasn't cached fails: the distribution reads the bucket there, and a change
+to the distribution (another origin) is made there too. No file is lost:
+the source is in git, and S3 keeps the bucket's files in more than one of
+the region's Availability Zones.{{ if $ops.Backups.CopyToRegion }} Nothing of this site is in
+{{ $ops.Backups.CopyToRegion }}, the `copyToRegion`: CloudFront is global, and the files are
+built again from git, so there is nothing to copy or restore there.{{ end }}
+
+Watch the AWS Health Dashboard. When the region is back, open the site
+(`EntryPoint`), and deploy the last good commit if it isn't right.
+
+## Alarms
+
+Every alarm notifies the stack's alarm topic (the output `AlarmTopicArn`);
+the `AlertEmail` parameter subscribes an address, which must confirm the
+email AWS sends it. The dashboard `{{ .Unit }}` shows each alarm's metric, and in
+production the firewall's allowed and blocked requests, which have no
+alarm. Each alarm fires on one bad five-minute period and clears itself when
+the next one is good. An alarm's name is the stack's, `{{ .Unit }}-`, then its
+own.
+
+The alarms themselves, what each means and what to do first, are in
+[docs/runbook-resources.md](runbook-resources.md#alarms), with the steps
+particular to the stack's resources.
+
+A development stack whose buckets `BucketEmptier` empties alarms on its
+function too (`-Errors`, `-Throttles`, `-Duration` after the emptier's
+name): deleting the stack failed to empty a bucket, or took most of the
+function's 15 minutes. The stack's events and the function's log group say
+which bucket and why. Empty it by hand (`aws s3 rm s3://<bucket> --recursive`,
+and every earlier version where it keeps them) and delete the stack again.
+
+When an alarm fires, note the time, what you saw and what you did; when it
+has fired before for the same cause, that cause needs a fix, not another
+note.
+
+## What the account provides
+
+What the factory itself needs in the account to ship this Unit (the
+CDK bootstrap and its credential's policy) is in the `aws-standard`
+Standard's README, under _Deploying_.
+
+The stacks hold only this Unit's resources. These are set once per
+account, by its owner, and never by a stack here:
+
+- GuardDuty, for threat detection in the account.
+- Security Hub, for the account's security findings in one place.
+- CloudTrail, recording every API call to an S3 bucket kept apart.
+- AWS Config, recording how resources change.
+- AWS Budgets, with an alert on what the account spends.
+- The cost allocation tags' activation: `thopus:project`,
+  `thopus:system` and `thopus:container` attribute costs only once the
+  account activates them in Billing.
+
+A domain is the deploy's: its certificate, in ACM in us-east-1, is the
+`CertificateArn` parameter, and the DNS record that points the domain at
+the distribution is made where the domain is hosted.
+
+## Drills
+
+Only a drill shows that a restore works and fits the RTO ({{ $ops.Recovery.RTO }}). At least
+once a quarter, and after a change to the bucket or the distribution:
+restore one file's earlier version as above, and time a deploy of the last
+good commit until the site serves it; write down how long each took. Once a
+year, a game day: break the development stack the way an incident would
+(delete its `index.html`, say), and answer it with this runbook alone.
+{{- else if eq .Framework "aws-ec2-ts" -}}
+{{- $ops := .Operations -}}
+{{- $deploy := printf "cdk deploy -c tier=production --all --parameters %s:CertificateArn=<arn>" .Unit -}}
+# Runbook
+
+What to do when `{{ .Unit }}` goes wrong in AWS: restore its data, roll a
+deployment back, and answer an alarm. It is written for the production tier,
+which `{{ $deploy }}` deploys (every stack, as one
+deploy needs `--all` when there are two): a development stack keeps no data worth
+restoring, and only its alarms and deployments apply.
+
+This file belongs to the Standard and names none of the stack's own
+resources. [docs/runbook-resources.md](runbook-resources.md) lists them,
+their alarms and the steps particular to them, and belongs to the
+Unit: a change that adds, renames or removes a resource or an alarm
+updates that file in the same pull request, as any other file. This one
+changes only with the Standard, when how it keeps, protects or backs up
+data changes.
+
+Everything below is done by a person with the account's credentials, in the
+stack's region unless it says otherwise. Nothing in this repository calls
+AWS, and no agent runs these commands.
+
+## What the Unit promises
+
+`infra/operations.ts` holds the Unit's `spec.operations`; when it and
+this list differ, it is right.
+
+- Recovery point objective (RPO): {{ $ops.Recovery.RPO }}, the most data a restore may lose.
+- Recovery time objective (RTO): {{ $ops.Recovery.RTO }}, the longest the service may be without its data.
+{{- if eq $ops.Backups.RetentionDays 0 }}
+- Backups: point-in-time recovery only (`retentionDays` is 0); no AWS Backup plan.
+{{- else }}
+- Backups: daily, kept {{ $ops.Backups.RetentionDays }} days{{ if $ops.Backups.CopyToRegion }}, each copied to {{ $ops.Backups.CopyToRegion }}{{ end }}.
+{{- end }}
+- Alarms tell: {{ if $ops.Alerts.Email }}{{ $ops.Alerts.Email }}, by default{{ else }}nobody by default; a deploy sets the `AlertEmail` parameter{{ end }}.
+
+Point-in-time recovery restores any second of the last 35 days, up to about
+five minutes before now, so it meets an RPO of minutes.{{ if $ops.Recovery.ZeroRPO }} An RPO of {{ $ops.Recovery.RPO }}
+asks to lose nothing, which no restore promises: the Standard reads it as the
+least loss it can give, point-in-time recovery on in production, about five
+minutes.{{ end }} {{ if eq $ops.Backups.RetentionDays 0 -}}
+With no backups beyond it, damage older than 35 days can't be undone.
+{{- if $ops.Backups.CopyToRegion }} `copyToRegion`
+names {{ $ops.Backups.CopyToRegion }}, but no copy is made there: what is copied is the
+daily backups, and `retentionDays` 0 keeps none, so the loss of the whole
+region loses the data. A `retentionDays` above 0 makes the copy.
+{{- end }}
+{{- else if gt $ops.Backups.RetentionDays 35 -}}
+The daily backups cover what it can't: damage older than 35 days{{ if $ops.Backups.CopyToRegion }}, and
+with the copy in {{ $ops.Backups.CopyToRegion }}, the loss of the whole region{{ end }}.
+{{- else -}}
+The daily backups, kept {{ $ops.Backups.RetentionDays }} days, reach back no further than it
+does: they are a second copy inside the same window, kept apart from the
+table{{ if $ops.Backups.CopyToRegion }}, and with the copy in {{ $ops.Backups.CopyToRegion }} they cover the loss of
+the whole region{{ end }}. Damage older than 35 days can't be undone; a
+`retentionDays` above 35 keeps backups beyond it.
+{{- end }} Whether a
+restore fits the RTO only a drill shows: see [Drills](#drills). The instances
+hold no data: their root volumes are deleted with them and never backed up,
+so an instance that is lost or replaced loses nothing but the requests it
+was answering.
+
+## What the stack keeps
+
+[docs/runbook-resources.md](runbook-resources.md) lists each of the stacks'
+resources, what it holds and whether it outlives the stack. The physical names are in the
+stack: `aws cloudformation describe-stack-resources --stack-name {{ .Unit }}`.
+
+## Restore a table to a point in time
+
+When: bad writes (a bug, a wrong script) or deleted items, in a table that
+holds data, within the last 35 days.
+
+1. Find the last good moment: the deploy or script that did the damage, or
+   the first bad request in the server's logs.
+2. Restore to a new table beside the live one:
+   `aws dynamodb restore-table-to-point-in-time --source-table-name <table> --target-table-name <table>-restored --restore-date-time <time, ISO 8601>`.
+   It takes minutes for a small table, longer for a large one; wait until
+   `aws dynamodb describe-table` says `ACTIVE`.
+3. Check the restored table holds what you expect (`aws dynamodb get-item`
+   on a few known ids).
+4. Repair the live table from it: write back the items the damage changed,
+   with a short script using the SDK, or `aws dynamodb batch-write-item`.
+   The live table keeps its name, its alarms, its backups and its place in
+   the stack.
+5. Delete the restored table (`aws dynamodb delete-table`) and write down
+   what happened and when.
+
+A restored table lacks what a restore doesn't carry: auto scaling, IAM
+policies, CloudWatch alarms, tags, streams, time to live and point-in-time
+recovery. That is why the live table is repaired, not replaced.
+{{- if ne $ops.Backups.RetentionDays 0 }}
+
+## Restore from a backup in the vault
+
+When: {{ if gt $ops.Backups.RetentionDays 35 -}}
+the damage is older than 35 days, or point-in-time recovery was off.
+{{- else -}}
+point-in-time recovery was off. The backups reach back {{ $ops.Backups.RetentionDays }} days, no
+further than point-in-time recovery, so damage older than 35 days can't be
+undone from them either.
+{{- end }}
+
+1. List the backups:
+   `aws backup list-recovery-points-by-backup-vault --backup-vault-name <the vault, Backups/Vault in the stack>`.
+2. Restore the one before the damage to a new table: in the AWS Backup
+   console, _Protected resources_, the table, the recovery point, _Restore_,
+   with a new table name; or `aws backup start-restore-job` with the
+   recovery point's ARN, `--metadata TargetTableName=<new name>` and a role
+   that has `AWSBackupServiceRolePolicyForRestores`.
+3. Go on from step 3 of the point-in-time restore.
+{{- if $ops.Backups.CopyToRegion }}
+
+When the stack's region is lost, the copies are in {{ $ops.Backups.CopyToRegion }}, in the vault
+of the `{{ .Unit }}-backup-copy` stack. Restore one there as above, in that region,
+and give the restore an encryption key there (the vault's own key will do).
+Deploy the service stack alone to {{ $ops.Backups.CopyToRegion }}
+(`cdk deploy -c tier=production --exclusively {{ .Unit }} --parameters CertificateArn=<arn>`
+with that region, and a certificate in it), then fill its new table from the restored
+one as in step 4, and point the service's domain at the new `EntryPoint`. AWS
+Backup copies DynamoDB backups across regions only with its advanced
+features for DynamoDB on in the stack's region. That is a setting of the
+account in each region, not of the stack: on by default in an account that
+made no backup vault before 21 November 2021, and in an older one the
+account owner turns it on (AWS Backup's _Settings_, or
+`aws backup update-region-settings --resource-type-opt-in-preference DynamoDB=true --resource-type-management-preference DynamoDB=true`).
+`aws backup describe-region-settings` says whether it is on: `DynamoDB` is
+`true` under both preferences. Check it before you rely on the copies.
+{{- end }}
+{{- end }}
+
+## The table is gone
+
+The stack refers to its table by name. If the table was deleted by hand
+(after deletion protection was turned off), restore it under its own name:
+point-in-time recovery from the deleted table's system backup
+(`<name>$DeletedTableBackup`, kept 35 days){{ if ne $ops.Backups.RetentionDays 0 }} or a backup from the vault{{ end }},
+with `--target-table-name` the old name. Then set again what a restore
+doesn't carry: point-in-time recovery
+(`aws dynamodb update-continuous-backups`), deletion protection and the
+three `thopus:` tags. {{ if ne $ops.Backups.RetentionDays 0 }}The backup plan names the table by its ARN, which a
+table restored under the same name in the same account and region keeps,
+so it is backed up again from the next day. {{ end }}Deploy the stack again
+(`{{ $deploy }}`) and check it reports no drift.
+{{- template "rds" . }}
+
+## Roll a deployment back
+
+A deployment that changes the instances (a new server, a change to the boot
+or the launch template, from `cdk deploy`) is a rolling update of the Auto
+Scaling group: CloudFormation starts one new instance, waits for its
+signal, then stops one old one, and so on, so the group never runs fewer
+than its two instances. A new instance signals when its boot script ends:
+success once the server answers `/health` on the instance, failure when a
+step of the boot fails or the server doesn't answer within five minutes.
+When an instance signals a failure, or sends nothing within 15 minutes, the
+update fails, and CloudFormation rolls the whole stack back by itself
+(`UPDATE_ROLLBACK_COMPLETE`): the old launch template, and new instances
+from it, which signal the same way.
+
+- The stack's events say which instance failed
+  (`aws cloudformation describe-stack-events --stack-name {{ .Unit }}`,
+  _Received FAILURE signal_ or _Failed to receive 1 resource signal(s)_). Its
+  boot log is on the instance's console output while it lives
+  (`aws ec2 get-console-output --instance-id <id> --latest`); the server's
+  log, if it started, is in the server's log group, stream `<instance id>`.
+  A boot that never signals at all points at the CloudFormation endpoint or
+  at `dnf install`.
+- If the stack stops in `UPDATE_ROLLBACK_FAILED`, fix what it names and run
+  `aws cloudformation continue-update-rollback --stack-name {{ .Unit }}`.
+- A deploy that succeeded but misbehaves later: deploy the last good commit.
+  Check out its tag or commit, run `make check`, then
+  `{{ $deploy }}`. The
+  instances, the load balancer and the alarms go back; the data does not.
+  If the bad version wrote bad data, restore the table as above to the
+  moment it was deployed.
+- Never deploy a change that replaces the table (a new key, a new name): the
+  deploy makes a new, empty table and keeps the old one outside the stack,
+  its data unreachable by the server. Moving data to a new table is a
+  migration, planned and run by a person; if it happened by mistake, deploy
+  the last good commit and bring the old table back as in
+  [The table is gone](#the-table-is-gone).
+- Termination protection refuses `cdk destroy` in production. Turning it
+  off is the account owner's decision; the table, the vault and the log
+  bucket stay anyway.
+
+## Alarms
+
+Every alarm notifies the stack's alarm topic (the output `AlarmTopicArn`);
+the `AlertEmail` parameter subscribes an address, which must confirm the
+email AWS sends it. The group's scaling events (an instance launched or
+terminated, or failing to) go to the same topic. The dashboard `{{ .Unit }}`
+shows each alarm's metric. Each alarm fires on one bad five-minute period
+and clears itself when the next one is good. An alarm's name is the
+stack's, `{{ .Unit }}-`, then its own. The load balancer reports nothing
+while no requests come, which its alarms count as good.
+
+The alarms themselves, what each means and what to do first, are in
+[docs/runbook-resources.md](runbook-resources.md#alarms), with the steps
+particular to the stack's resources.
+
+A development stack whose buckets `BucketEmptier` empties alarms on its
+function too (`-Errors`, `-Throttles`, `-Duration` after the emptier's
+name): deleting the stack failed to empty a bucket, or took most of the
+function's 15 minutes. The stack's events and the function's log group say
+which bucket and why. Empty it by hand (`aws s3 rm s3://<bucket> --recursive`,
+and every earlier version where it keeps them) and delete the stack again.
+
+When an alarm fires, note the time, what you saw and what you did; when it
+has fired before for the same cause, that cause needs a fix, not another
+note.
+
+## What the account provides
+
+What the factory itself needs in the account to ship this Unit (the
+CDK bootstrap and its credential's policy) is in the `aws-standard`
+Standard's README, under _Deploying_.
+
+The stacks hold only this Unit's resources. These are set once per
+account, by its owner, and never by a stack here:
+
+- GuardDuty, for threat detection in the account.
+- Security Hub, for the account's security findings in one place.
+- CloudTrail, recording every API call to an S3 bucket kept apart.
+- AWS Config, recording how resources change.
+- AWS Budgets, with an alert on what the account spends.
+- The cost allocation tags' activation: `thopus:project`,
+  `thopus:system` and `thopus:container` attribute costs only once the
+  account activates them in Billing.
+{{- if and (ne $ops.Backups.RetentionDays 0) $ops.Backups.CopyToRegion }}
+- AWS Backup's advanced features for DynamoDB, on in the stack's region
+  (`aws backup update-region-settings --resource-type-opt-in-preference DynamoDB=true --resource-type-management-preference DynamoDB=true`),
+  without which no backup is copied to {{ $ops.Backups.CopyToRegion }}.
+{{- end }}
+- The ACM certificate the load balancer serves (the `CertificateArn`
+  parameter) and the private DNS record pointing its domain at `EntryPoint`.
+
+A vault lock on the backup vault is the account owner's call too: in
+compliance mode it can never be undone.
+
+## Drills
+
+Only a drill shows that a restore works and fits the RTO ({{ $ops.Recovery.RTO }}). At least
+once a quarter, and after a change to the table: restore the table to a
+point in time into a new table, check a few items, time it, and delete the
+table; write down how long it took. Once a year, a game day on the
+development stack: terminate an instance
+(`aws autoscaling terminate-instance-in-auto-scaling-group --no-should-decrement-desired-capacity`)
+and watch the group replace it, deploy a server that fails its health check
+and watch the update roll back, and answer what fires with this runbook
+alone.
+{{- end }}
+{{- end }}
