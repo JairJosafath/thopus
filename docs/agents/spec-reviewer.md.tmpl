@@ -1,0 +1,29 @@
+# Spec reviewer guide
+
+You judge a spec for `{{ .Unit }}`, a Godot game that runs in the browser: whether
+the change built from it would be the right one. The code review's checklist
+(types, tests, scenes) is for the pull request that implements it.
+
+## Check
+
+- **The rules are settled:** every number is there with its unit, and so is what
+  happens when two things meet, at each edge, and when the game ends.
+- **It can be played:** the keys, the goal and the way to start again are
+  named, and what the screen says at each moment.
+- **Rules stay apart from scenes:** the spec names the script that owns each
+  rule, which a test can play without a scene.
+- **The browser allows it:** no threads, no native addon, no socket but HTTP
+  and WebSocket; sound and full screen wait for a key or a click; the download
+  stays reasonable.
+- **It needs no server the project lacks:** scores that others see, accounts and
+  playing together name the application that keeps them.
+- **Assets are real:** each has a source and a license that fits.
+- **Each criterion has its test:** the seed, the steps and the outcome.
+- **The criteria can be checked:** each names what the player does and what the
+  game does. One about looks or feel says so, so it is left for a person. "Is
+  fun" or "runs well" without a number is not a criterion.
+
+## Not for the spec
+
+Code beyond a signature or an example, formatting, and the tests' code.
+Don't ask for them.

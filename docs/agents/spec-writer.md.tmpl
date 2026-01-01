@@ -1,0 +1,28 @@
+# Spec writer guide
+
+`{{ .Unit }}` is a Godot game that runs in the browser. Its spec settles what the
+player does and what the game answers, before anyone writes GDScript.
+
+## What the Approach settles
+
+- **The rules:** each thing that moves or counts, its numbers with their units
+  (speed per second, size, limit), what happens when two meet, and how the game
+  is won, lost and started again.
+- **The player:** each key and what it does, what is on screen at the start,
+  while playing and at the end, and the exact text.
+- **State:** what the game remembers, where it lives, and what is saved. A save
+  in the browser can be gone the next time.
+- **Scripts and scenes:** the script that owns each rule, free of scenes so a
+  test can play it, its functions, and the scene that draws it.
+- **Assets:** each picture, sound or font, its size, where it comes from and
+  its license. None when shapes will do.
+- **The browser:** what the change adds to the download, and what must wait for
+  a key or a click (sound, full screen).
+- **Tests:** the seed, the steps and the outcome for each criterion.
+
+## Acceptance criteria
+
+Each is something the player does and what the game then does, with a number
+where there is one. The reviewer checks them in the pull request; the verifier
+plays them. One that is about looks or feel says so, so it is left for a person.
+Leave out what the Standard already holds: types, warnings, the build.
