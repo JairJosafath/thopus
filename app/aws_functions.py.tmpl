@@ -1,0 +1,160 @@
+{{- if and .AWSFunctions (ne .Type "cli") -}}
+"""Calls to the functions on AWS this program uses, signed as this program.
+
+The functions take only signed requests (AWS Signature Version 4). No key is
+stored for that: the cluster gives the pod a short-lived token that says which
+ServiceAccount it runs as, AWS's Security Token Service trades it for
+credentials of the role the function's stack made for this caller, and they
+expire within the hour. The role may call that one function and do nothing else.
+
+Each function's address, role and region come from the environment, which the
+Deployment fills in at each release:
+
+    orders = AWSFunction.from_env("orders-api")
+    answer = orders.request("GET", "/items/42")
+"""
+
+import os
+import threading
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any, Self
+
+import botocore.session
+from botocore import UNSIGNED
+from botocore.auth import SigV4Auth
+from botocore.awsrequest import AWSRequest
+from botocore.config import Config
+from botocore.credentials import ReadOnlyCredentials
+from botocore.exceptions import BotoCoreError, ClientError
+from botocore.httpsession import URLLib3Session
+from botocore.utils import get_environ_proxies
+
+# Credentials this close to their end are renewed before they are used.
+RENEW_BEFORE = timedelta(minutes=5)
+
+
+class AWSFunctionError(Exception):
+    """The function could not be called: what is missing, or who refused."""
+
+
+@dataclass(frozen=True)
+class Answer:
+    """What a function answered, whatever its status."""
+
+    status: int
+    body: bytes
+
+
+@dataclass
+class AWSFunction:
+    """One function on AWS, called as the role made for this program.
+
+    Safe to share between threads; make one and keep it, so its credentials
+    are reused until they are about to expire.
+    """
+
+    name: str
+    url: str
+    role_arn: str
+    region: str
+    token_file: Path
+    _lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
+    _credentials: ReadOnlyCredentials | None = field(default=None, init=False, repr=False)
+    _expires: datetime = field(default=datetime.min.replace(tzinfo=UTC), init=False, repr=False)
+
+    @classmethod
+    def from_env(cls, name: str, env: Mapping[str, str] = os.environ) -> Self:
+        """Read where the function `name` is, and as which role to call it.
+
+        Args:
+            name: The function's name in thopus, such as `orders-api`.
+            env: The variables to read, the process's own unless given.
+
+        Returns:
+            The function, not called yet.
+
+        Raises:
+            AWSFunctionError: A variable is unset or empty.
+        """
+        prefix = "AWS_FUNCTION_" + name.upper().replace("-", "_")
+        names = [f"{prefix}_{part}" for part in ("URL", "ROLE_ARN", "REGION")]
+        # Where the pod's token for AWS is; the kubelet writes a new one before it expires.
+        names.append("AWS_FUNCTION_TOKEN_FILE")
+        missing = [variable for variable in names if not env.get(variable)]
+        if missing:
+            message = (
+                f"{name} is not connected: {', '.join(missing)} not set. thopus fills them in when "
+                "this program is deployed; its condition AWSFunctionsConnected says what is missing"
+            )
+            raise AWSFunctionError(message)
+        url, role_arn, region, token_file = (env[variable] for variable in names)
+        return cls(name, url.rstrip("/"), role_arn, region, Path(token_file))
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        body: bytes = b"",
+        headers: Mapping[str, str] | None = None,
+        timeout_seconds: int = 15,
+    ) -> Answer:
+        """Send one signed request and return the answer. Nothing is sent twice.
+
+        Args:
+            method: The HTTP method.
+            path: The path and query, from `/`, percent-encoded.
+            body: The request's body.
+            headers: Headers to send beside the signature's.
+            timeout_seconds: How long to wait to connect, and for each read.
+
+        Returns:
+            The answer, an error status included.
+
+        Raises:
+            AWSFunctionError: AWS refused the login, or no answer came.
+        """
+        request = AWSRequest(method, self.url + path, dict(headers or {}), body)
+        SigV4Auth(self._login(), "execute-api", self.region).add_auth(request)
+        try:
+            session = URLLib3Session(timeout=timeout_seconds, proxies=get_environ_proxies(self.url))
+            answer = session.send(request.prepare())
+        except BotoCoreError as err:
+            message = f"{self.name} did not answer: {err}"
+            raise AWSFunctionError(message) from err
+        return Answer(answer.status_code, answer.content)
+
+    def _login(self) -> ReadOnlyCredentials:
+        """Return the role's credentials, new ones when they are about to expire."""
+        with self._lock:
+            if self._credentials is None or datetime.now(UTC) >= self._expires - RENEW_BEFORE:
+                self._credentials, self._expires = self._assume_role()
+            return self._credentials
+
+    def _assume_role(self) -> tuple[ReadOnlyCredentials, datetime]:
+        """Trade the pod's token for the role's credentials. The token is the only proof."""
+        try:
+            token = self.token_file.read_text().strip()
+            # Its methods are made from AWS's own description at run time.
+            sts: Any = botocore.session.Session().create_client(
+                "sts",
+                region_name=self.region,
+                config=Config(signature_version=UNSIGNED, connect_timeout=5, read_timeout=10),
+            )
+            given = sts.assume_role_with_web_identity(
+                RoleArn=self.role_arn, RoleSessionName="thopus", WebIdentityToken=token
+            )["Credentials"]
+        except (OSError, BotoCoreError, ClientError) as err:
+            message = (
+                f"no login for {self.name} as {self.role_arn}: {err}. The AWS account must know "
+                "this cluster's token issuer as an IAM OIDC identity provider"
+            )
+            raise AWSFunctionError(message) from err
+        credentials = ReadOnlyCredentials(
+            given["AccessKeyId"], given["SecretAccessKey"], given["SessionToken"]
+        )
+        return credentials, given["Expiration"]
+{{ end -}}
