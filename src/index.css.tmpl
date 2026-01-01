@@ -1,0 +1,28 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color-scheme: light dark;
+}
+{{- if eq .Type "extension" }}
+
+/* The browser sizes the popup to its content. */
+body {
+  min-width: 20rem;
+}
+{{- end }}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+input {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+}

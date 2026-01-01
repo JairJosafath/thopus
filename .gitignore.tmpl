@@ -1,0 +1,10 @@
+node_modules/
+{{- if eq .Type "extension" }}
+# The unpacked extension (npm run build)
+/out/
+# The release's archive of it (make dist)
+/dist/
+{{- else }}
+# The built site (npm run build, make dist)
+/dist/
+{{- end }}
