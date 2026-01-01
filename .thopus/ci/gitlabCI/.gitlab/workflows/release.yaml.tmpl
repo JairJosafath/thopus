@@ -1,0 +1,185 @@
+{{- /*
+  GitLab CI's release, as the Gitea one does it: when the tagged Unit's
+  release builds an image (an operator's, or an aws-fargate-ts service's), the
+  build-image job builds it and pushes it to the project's own container
+  registry, as no operator does without a cluster; for any other it says so and
+  does nothing. The release job runs after it, so make dist can name the image
+  by digest. GitLab CI expands each $VARIABLE itself when the job runs.
+*/ -}}
+# Builds the release files with `make dist` when a version tag (v1.2.3) is
+# pushed, uploads every file in dist/ but dotfiles to the project's generic
+# package registry under release/<tag>, and links each from the GitLab
+# release of that tag, creating the release when it is missing. Running it
+# again replaces the files. .gitlab-ci.yml, which thopus writes, takes this
+# file in.
+#
+# In a repository Units share (#270), a tag <folder>/v1.2.3 releases the Unit
+# in that folder: make dist runs there with VERSION v1.2.3 and the Standard's
+# Makefile, the folder's own or, in a repository without one, the root's; the
+# files of <folder>/dist/ go on the release of <folder>/v1.2.3 (#666).
+#
+# One workflow serves every Unit of the repository, whichever came first
+# (#753): a release builds an image when the .thopus.yaml of the Unit it
+# releases says `image: true`, which thopus writes for an operator and for an
+# aws-fargate-ts service. The build-image job does nothing for any other.
+#
+# Such a release builds its image first: BuildKit, in a builder of its own on
+# a Docker-in-Docker service, builds the Unit's Dockerfile, at the root or in
+# its folder, for linux/amd64 and linux/arm64 with an SBOM and provenance,
+# labelled with the project, and pushes it to the project's container registry
+# as $CI_REGISTRY_IMAGE:<tag>, or $CI_REGISTRY_IMAGE/<folder>:v1.2.3 for a
+# folder. Nothing emulates the other platform: the Dockerfile RUNs only in
+# stages FROM --platform=$BUILDPLATFORM.
+# make dist gets that image by the digest just pushed: an operator's release
+# files name it, and a Fargate service's leave it to the deployer, which
+# copies it to the cloud.
+
+build-image:
+  # The job runs on a runner the project has that runs privileged Docker
+  # services, as BuildKit needs: GitLab.com's shared runners do.
+  image: docker:27.5.1
+  services:
+    - docker:27.5.1-dind
+  variables:
+    DOCKER_TLS_CERTDIR: /certs
+  timeout: 60 minutes
+  rules:
+    - if: $CI_COMMIT_TAG =~ /(^|\/)v/
+  script:
+    # The builder is the job's own and goes with it; the SBOM scanner is
+    # pinned by digest. The digest is the index's: the one the release files
+    # name, handed to the release job in image.env.
+    - |
+      dir=. image=$CI_REGISTRY_IMAGE version=$CI_COMMIT_TAG
+      case $CI_COMMIT_TAG in */*) dir=${CI_COMMIT_TAG%/*} image=$CI_REGISTRY_IMAGE/${CI_COMMIT_TAG%/*} version=${CI_COMMIT_TAG##*/} ;; esac
+      # The Unit's own .thopus.yaml says whether its release builds an image.
+      test -f "$dir/.thopus.yaml" || { echo "No .thopus.yaml in $dir: it says whether the release builds an image." >&2; exit 1; }
+      if ! grep -qx 'image: true' "$dir/.thopus.yaml"; then
+        echo "The release of $CI_COMMIT_TAG builds no image: nothing pushed."
+        echo "IMAGE=false" > image.env
+        exit 0
+      fi
+      test -f "$dir/Dockerfile" || { echo "No Dockerfile in $dir: a release that builds an image needs one." >&2; exit 1; }
+      printf '%s' "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+      # The Docker-in-Docker service is reached over TLS, and buildx takes its
+      # certificates from a context, not from the environment (#369).
+      docker context create builder
+      builder=$(docker buildx create --driver docker-container builder)
+      trap 'docker buildx rm "$builder"' EXIT
+      docker buildx build \
+        --builder "$builder" \
+        --platform linux/amd64,linux/arm64 \
+        --attest type=sbom,generator=docker/buildkit-syft-scanner:1.9.0@sha256:e930c2697be77cb7271d316ecfa78768b5eac73de3b16018ed38eb0ea0b5a7cb \
+        --attest type=provenance,mode=min \
+        --label "org.opencontainers.image.source=$CI_PROJECT_URL" \
+        --annotation "index:org.opencontainers.image.source=$CI_PROJECT_URL" \
+        --tag "$image:$version" \
+        --metadata-file metadata.json \
+        --push \
+        "$dir"
+      digest=$(sed -n 's/.*"containerimage.digest": *"\([^"]*\)".*/\1/p' metadata.json)
+      echo "Pushed $image:$version, index $digest"
+      echo "IMAGE=true" > image.env
+      echo "DIGEST=$digest" >> image.env
+  artifacts:
+    reports:
+      dotenv: image.env
+
+release:
+  # The job runs in the factory's Go toolchain image (with Node, and uv for a
+  # Python project), the one the Gitea release's go-release runner has.
+  # THOPUS_CI_IMAGE_GO, a CI/CD variable of the project or its group, names
+  # another; without one, the job runs in the toolchain image of the factory
+  # release this file was rendered with, pinned to its tag (#263). A variable
+  # set in GitLab outranks the one this file sets.
+  image: $THOPUS_CI_IMAGE_GO
+  variables:
+    THOPUS_CI_IMAGE_GO: {{ .CIImages.Go }}
+  timeout: 60 minutes
+  rules:
+    - if: $CI_COMMIT_TAG =~ /(^|\/)v/
+  needs: [build-image]
+  script:
+    # make dist installs what the repository depends on, and some of it is
+    # the owner's own: where its packages are, as the Standards' check says
+    # (THOPUS_NPM_SCOPE, THOPUS_NPM_REGISTRY, THOPUS_NPM_TOKEN, THOPUS_PYPI_INDEX
+    # and THOPUS_PYPI_TOKEN, CI/CD variables; empty ones mean GitLab's own).
+    # The job's token goes to GitLab alone.
+    - |
+      umask 077
+      scope=@$(printf '%s' "${CI_PROJECT_ROOT_NAMESPACE}" | tr '[:upper:]' '[:lower:]')
+      registry=${CI_API_V4_URL}/packages/npm/
+      token=${THOPUS_NPM_TOKEN:-$CI_JOB_TOKEN}
+      if [ -n "${THOPUS_NPM_REGISTRY:-}" ]; then
+        registry=${THOPUS_NPM_REGISTRY%/}/
+        token=${THOPUS_NPM_TOKEN:-}
+      fi
+      printf 'machine %s\nlogin gitlab-ci-token\npassword %s\n' "$CI_SERVER_HOST" "$CI_JOB_TOKEN" > "$HOME/.netrc"
+      if [ -n "${THOPUS_PYPI_INDEX:-}" ] && [ -n "${THOPUS_PYPI_TOKEN:-}" ]; then
+        index=${THOPUS_PYPI_INDEX#*://}
+        index=${index%%/*}
+        printf 'machine %s\nlogin __token__\npassword %s\n' "${index%%:*}" "$THOPUS_PYPI_TOKEN" >> "$HOME/.netrc"
+      fi
+      printf '%s:registry=%s\n' "${THOPUS_NPM_SCOPE:-$scope}" "$registry" > "$HOME/.npmrc"
+      if [ -n "$token" ]; then
+        printf '//%s:_authToken=%s\n' "${registry#*://}" "$token" >> "$HOME/.npmrc"
+      fi
+      export GOPRIVATE="$CI_SERVER_HOST/$CI_PROJECT_NAMESPACE"
+    # uv's cache and the Python it installs, for a Python project, go in the
+    # checkout and go with the job.
+    - |
+      export UV_CACHE_DIR="$PWD/.uv/cache" UV_PYTHON_INSTALL_DIR="$PWD/.uv/python"
+      # A tag <folder>/v1.2.3 releases the Unit in that folder.
+      dir=. version=$CI_COMMIT_TAG image=$CI_REGISTRY_IMAGE
+      case $CI_COMMIT_TAG in */*) dir=${CI_COMMIT_TAG%/*} version=${CI_COMMIT_TAG##*/} image=$CI_REGISTRY_IMAGE/${CI_COMMIT_TAG%/*} ;; esac
+      set -- dist VERSION="$version"
+      if [ "${IMAGE:-}" != false ]; then
+        # The image as the build-image job pushed it, by digest. The digest is
+        # checked: without it the release files would name an image that is not
+        # there (#1581).
+        printf '%s\n' "${DIGEST:-}" | grep -Eq '^sha256:[0-9a-f]{64}$' ||
+          { echo "The build-image job gave no digest (got '${DIGEST:-}'); the release files need one." >&2; exit 1; }
+        set -- "$@" IMG="$image@$DIGEST"
+      fi
+      if [ "$dir" != . ]; then
+        # The Standard's Makefile is in the Unit's folder, or, in a
+        # repository thopus v0.33.2 or before scaffolded, at the root.
+        makefile=$PWD/$dir/Makefile
+        [ -f "$makefile" ] || makefile=$PWD/Makefile
+        set -- -C "$dir" -f "$makefile" "$@"
+      fi
+      make "$@"
+    # Each file goes to the generic package registry, and the release links
+    # it; a link of the same name from an earlier run is replaced. A package's
+    # version holds no slash, so a folder's tag is written there as thopus
+    # writes one elsewhere: orders/v1.2.3 is orders_2fv1.2.3, and _ is __.
+    - |
+      # A dotfile, such as the .gitignore that keeps dist/ out of git, is not
+      # a release file.
+      dist=dist
+      case $CI_COMMIT_TAG in */*) dist=${CI_COMMIT_TAG%/*}/dist ;; esac
+      files=$(find "$dist" -maxdepth 1 -type f ! -name '.*' | sort)
+      test -n "$files" || { echo "make dist wrote no files into $dist/" >&2; exit 1; }
+      api="$CI_API_V4_URL/projects/$CI_PROJECT_ID"
+      auth="JOB-TOKEN: $CI_JOB_TOKEN"
+      release="$api/releases/$(jq -rn --arg t "$CI_COMMIT_TAG" '$t | @uri')"
+      version=$(printf '%s' "$CI_COMMIT_TAG" | sed 's/_/__/g; s|/|_2f|g')
+      if ! curl -sf -H "$auth" "$release" > /dev/null; then
+        curl -sS --fail-with-body -X POST -H "$auth" -H "Content-Type: application/json" \
+          -d "{\"tag_name\": \"$CI_COMMIT_TAG\", \"name\": \"$CI_COMMIT_TAG\"}" "$api/releases" > /dev/null
+        echo "Created release $CI_COMMIT_TAG"
+      fi
+      links=$(curl -sS --fail-with-body -H "$auth" "$release/assets/links?per_page=100")
+      for file in $files; do
+        name=$(basename "$file")
+        package="$api/packages/generic/release/$version/$name"
+        curl -sS --fail-with-body -H "$auth" --upload-file "$file" "$package" > /dev/null
+        old=$(printf '%s' "$links" | jq -r --arg n "$name" '.[] | select(.name == $n) | .id')
+        if [ -n "$old" ]; then
+          curl -sS --fail-with-body -X DELETE -H "$auth" "$release/assets/links/$old" > /dev/null
+        fi
+        curl -sS --fail-with-body -X POST -H "$auth" -H "Content-Type: application/json" \
+          -d "{\"name\": \"$name\", \"url\": \"$package\", \"link_type\": \"package\"}" \
+          "$release/assets/links" > /dev/null
+        echo "Attached $name to release $CI_COMMIT_TAG"
+      done
