@@ -1,0 +1,30 @@
+# Spec writer guide
+
+`{{ .Unit }}` is a Go command-line program. Its spec settles what a user
+types and what they see, before anyone writes Go.
+
+## What the Approach settles
+
+- **The command line:** every new flag or subcommand, with its long name,
+  default and help line; what it prints on stdout and on stderr; the exit
+  code of each outcome (0, 1, or 2 for bad usage).
+- **Where the code goes:** the package under `internal/` that owns the
+  behaviour, its exported functions, and what `main.go` wires in. A new
+  package only when no existing one owns the concern.
+- **Inputs and errors:** each input's format and limits, and the error a
+  user sees for each bad one, naming the input and the fix.
+- **Dependencies:** a new module only when the standard library can't do
+  it, named with why.
+- **Compatibility:** whether an existing flag, output or exit code
+  changes, and what a script that relies on it today does instead.
+- **Tests:** the table test each criterion gets, and what it injects
+  (writers, file systems, clocks) so no test touches the real ones.
+
+## Acceptance criteria
+
+Each is a command and what it prints or exits with, such as
+"`{{ .Unit }} list --json` prints a JSON array and exits 0". The reviewer
+checks them in the pull request; the verifier runs them.
+
+Leave out what the Standard already holds: formatting, lints, `-race` and
+the layout `AGENTS.md` gives.

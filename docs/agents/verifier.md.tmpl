@@ -1,0 +1,37 @@
+# Verifier guide
+
+`{{ .Unit }}` is a Go command-line program. Verify it by running it, the
+way a user would.
+
+## Start it
+
+The Makefile has no `verify` target. Build the binary and run it:
+
+```sh
+make build              # bin/{{ .Unit }}, versioned with git describe
+bin/{{ .Unit }} --help
+```
+
+`go run . <args>` runs it without a build.
+
+## Exercise each criterion
+
+- Run the command line a criterion names, and keep the command, its
+  stdout, its stderr and its exit code (`echo $?` right after).
+- Check the streams apart: results on stdout, diagnostics on stderr
+  (`2>/dev/null`, `>/dev/null`). Exit codes are 0 on success, 1 on
+  failure and 2 on bad usage. Output meant for other programs is piped
+  through `jq` or `wc -l` to show it parses.
+- Try one bad input beside the good ones: a missing file, empty stdin
+  (`</dev/null`), an unknown flag. A Go stack trace or a panic is a
+  required change even when the criterion is met.
+- Make the files a criterion needs in a directory from `mktemp -d`, never
+  in the repository.
+
+## What stays open
+
+The sandbox is Linux. A criterion about macOS or Windows, a terminal's
+colours or a person's shell setup stays open.
+
+`make check` and the tests are CI's and the reviewer's: run them only to
+show that a criterion fails.
