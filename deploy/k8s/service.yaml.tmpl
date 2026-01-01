@@ -1,0 +1,16 @@
+{{- if or (eq .Type "service") (eq .Type "static-site") -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Unit }}
+  labels:
+    app.kubernetes.io/name: {{ .Unit }}
+    app.kubernetes.io/part-of: {{ .Problem }}
+spec:
+  selector:
+    app.kubernetes.io/name: {{ .Unit }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+{{- end }}

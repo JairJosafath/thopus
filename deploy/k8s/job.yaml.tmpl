@@ -1,0 +1,98 @@
+{{- /* A job runs the image to completion, once per release: no port, no
+probes, restartPolicy Never. Argo CD deletes and recreates the Job on each sync
+instead of patching it (a Job's template is immutable, so Replace=true alone,
+a kubectl replace, fails the second release with "field is immutable"; Force=true
+makes it kubectl replace --force, #1628), so a release with a new image runs it
+again; the annotation is inert outside Argo CD. No
+ttlSecondsAfterFinished: the argoCD target syncs with selfHeal, which would
+recreate a Job the TTL deleted and run it again every TTL (#1587); the
+finished Job and its pod stay, with their logs, until the next release
+replaces them. Like the Deployment, it loads a ConfigMap per Connector
+through envFrom and, with postgres, PGPASSWORD from the Secret. */ -}}
+{{- if eq .Type "job" -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Unit }}
+  labels:
+    app.kubernetes.io/name: {{ .Unit }}
+    app.kubernetes.io/part-of: {{ .Problem }}
+  annotations:
+    # A Job's template is immutable: Argo CD deletes and recreates the Job
+    # (Force=true; Replace=true alone is an update, which fails) instead of
+    # patching it, so each release runs it again. Inert outside Argo CD.
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Unit }}
+        app.kubernetes.io/part-of: {{ .Problem }}
+    spec:
+      restartPolicy: Never
+{{- if .AWSFunctions }}
+      # Who the functions on AWS know the pod as (aws-functions.yaml).
+      serviceAccountName: {{ .Unit }}
+      automountServiceAccountToken: false
+{{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          # Built from the Dockerfile; override it in kustomization.yaml.
+          image: {{ .Unit }}:dev
+{{- if or .Connectors .AWSFunctions }}
+          envFrom:
+{{- end }}
+{{- if .AWSFunctions }}
+            # Where the functions on AWS are, and the role to call each as.
+            - configMapRef:
+                name: {{ .Unit }}-aws-functions
+{{- end }}
+{{- if .Connectors }}
+            # Connection settings, one ConfigMap per Connector.
+{{- range .Connectors }}
+            - configMapRef:
+                name: {{ $.Unit }}-{{ . }}
+{{- end }}
+{{- end }}
+{{- if or .AWSFunctions (has .Connectors "postgres") }}
+          env:
+{{- end }}
+{{- if .AWSFunctions }}
+            # The pod's own token, which AWS trades for a login that expires.
+            - name: AWS_FUNCTION_TOKEN_FILE
+              value: /var/run/secrets/aws/token
+{{- end }}
+{{- if has .Connectors "postgres" }}
+            # The database password, from the Secret the postgres Connector reads.
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Unit }}-postgres
+                  key: password
+{{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+{{- if .AWSFunctions }}
+          volumeMounts:
+            - name: aws-token
+              mountPath: /var/run/secrets/aws
+              readOnly: true
+      volumes:
+        # The pod's token for AWS, and for nothing else: the cluster renews it
+        # each hour.
+        - name: aws-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token
+{{- end }}
+{{- end }}

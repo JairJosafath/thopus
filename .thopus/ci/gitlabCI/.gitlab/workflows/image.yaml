@@ -1,0 +1,54 @@
+# Builds the image when a version tag (v1.2.3) is pushed, and pushes it to the
+# project's own container registry as $CI_REGISTRY_IMAGE:<tag>, where GitLab
+# gives the job a token for it: without a cluster no operator pushes it, and
+# GitLab as a cluster's host (#299) may move the push. BuildKit, in a builder
+# of its own on a Docker-in-Docker service, builds the Dockerfile at the root
+# for linux/amd64 and linux/arm64 with an SBOM and provenance. The image is
+# labelled with the project it comes from. Nothing emulates the other
+# platform: the Dockerfile RUNs only in stages FROM --platform=$BUILDPLATFORM.
+# Without a Dockerfile it pushes nothing. Running it again pushes the tag
+# again. .gitlab-ci.yml, which thopus writes, takes this file in.
+# In a repository Units share (#270), a tag <folder>/v1.2.3 releases the Unit
+# in that folder: it builds that folder's Dockerfile and pushes
+# $CI_REGISTRY_IMAGE/<folder>:v1.2.3.
+build-image:
+  # The job runs on a runner the project has that runs privileged Docker
+  # services, as BuildKit needs: GitLab.com's shared runners do.
+  image: docker:27.5.1
+  services:
+    - docker:27.5.1-dind
+  variables:
+    DOCKER_TLS_CERTDIR: /certs
+  timeout: 60 minutes
+  rules:
+    - if: $CI_COMMIT_TAG =~ /(^|\/)v/
+  script:
+    # The builder is the job's own and goes with it; the SBOM scanner is
+    # pinned by digest. The service is reached over TLS, which the image puts
+    # into the job's environment, and buildx takes TLS only from a context:
+    # the job makes one of that environment (#369).
+    - |
+      dir=. image=$CI_REGISTRY_IMAGE version=$CI_COMMIT_TAG
+      case $CI_COMMIT_TAG in */*) dir=${CI_COMMIT_TAG%/*} image=$CI_REGISTRY_IMAGE/${CI_COMMIT_TAG%/*} version=${CI_COMMIT_TAG##*/} ;; esac
+      if [ ! -f "$dir/Dockerfile" ]; then
+        echo "No Dockerfile in $dir: no image to build, nothing pushed."
+        exit 0
+      fi
+      printf '%s' "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+      context=thopus-$CI_JOB_ID
+      docker context create "$context" > /dev/null
+      trap 'docker context rm -f "$context" > /dev/null' EXIT
+      builder=$(docker buildx create --driver docker-container "$context")
+      trap 'docker buildx rm "$builder"; docker context rm -f "$context" > /dev/null' EXIT
+      docker buildx build \
+        --builder "$builder" \
+        --platform linux/amd64,linux/arm64 \
+        --attest type=sbom,generator=docker/buildkit-syft-scanner:1.9.0@sha256:e930c2697be77cb7271d316ecfa78768b5eac73de3b16018ed38eb0ea0b5a7cb \
+        --attest type=provenance,mode=min \
+        --label "org.opencontainers.image.source=$CI_PROJECT_URL" \
+        --annotation "index:org.opencontainers.image.source=$CI_PROJECT_URL" \
+        --tag "$image:$version" \
+        --metadata-file metadata.json \
+        --push \
+        "$dir"
+      echo "Pushed $image:$version, index $(sed -n 's/.*"containerimage.digest": *"\([^"]*\)".*/\1/p' metadata.json)"
