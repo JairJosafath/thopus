@@ -1,0 +1,24 @@
+{{- if eq .Deployment "k8s-manifests" -}}
+# How the image serves the game: nginx's whole server, included by its
+# nginx.conf.
+server {
+    listen 8000;
+    root /usr/share/nginx/html;
+
+    # The Dockerfile compressed the large files; send those.
+    gzip_static on;
+
+    # A new version keeps the file names, so a browser asks each time whether
+    # its copy is still current.
+    location / {
+        add_header Cache-Control no-cache;
+    }
+
+    # What Kubernetes asks to know that the pod serves.
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+}
+{{- end }}
