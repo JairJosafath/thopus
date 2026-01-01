@@ -1,0 +1,92 @@
+{{- $api := eq .Framework "python-fastapi" -}}
+# Verifier guide
+
+`{{ .Unit }}` is {{ if $api }}an HTTP API on FastAPI{{ else if eq .Type "worker" }}a long-running worker{{ else if eq .Type "job" }}a job that runs once{{ else }}a command-line program{{ end }}, in Python with uv. The Makefile has
+no `verify` target: start it as below.
+
+## Start it
+
+{{ if $api -}}
+```sh
+uv sync --frozen
+AUTH_DISABLED=true uv run uvicorn app.main:app --port 8000 &
+curl -s http://localhost:8000/healthz      # {"status": "ok"} once it is up
+```
+
+`AUTH_DISABLED=true` opens every route, as the devcontainer does; a
+criterion about auth is checked with it unset, where the app refuses to
+start without `OIDC_ISSUER`, or through the tests that sign their own
+tokens (`uv run pytest -k <name> -v`). The API's schema is at
+`/openapi.json`.
+
+## Exercise each criterion
+
+- Send the request a criterion names with `curl -s -i`, and keep the
+  command and the status line, headers and body it printed.
+- Try one bad request beside the good ones: a missing field, a wrong
+  type, an unknown id. A 500 is a required change.
+- A criterion that needs the database runs only when `DATABASE_URL` names
+  one; otherwise it stays open.
+- Stop the server before you reply.
+{{- else if eq .Type "worker" -}}
+```sh
+uv sync --frozen
+timeout -s INT 25 uv run python -m app; echo "exit $?"
+```
+
+## Exercise each criterion
+
+- Run it long enough for the rounds a criterion needs (a round every 10
+  seconds by default), and keep the log lines on stderr that show it.
+- SIGINT must let the round finish and exit 0; check the exit code.
+- A failing round must be logged and retried, never crash the worker:
+  give it what makes a round fail (a bad setting, a missing input) and
+  check that it logs the traceback and keeps going.
+- A setting a criterion names is an environment variable on the command
+  line: `NAME=value timeout -s INT 25 uv run python -m app`.
+{{- else if eq .Type "job" -}}
+```sh
+uv sync --frozen
+uv run python -m app; echo "exit $?"
+```
+
+## Exercise each criterion
+
+- Run it as its image does, and keep the log lines on stderr and the exit
+  code: 0 when done, 1 when the work raised.
+- Run it twice: a run may be redone, so the second must be safe. Show
+  what the second run did, from its log or from what it wrote.
+- A run ends on its own: one still going after the time the issue or
+  the spec allows is a required change.
+- Make it fail once on purpose (a bad setting, a missing input): it must
+  log the traceback and exit 1, not hang.
+- A setting a criterion names is an environment variable on the command
+  line: `NAME=value uv run python -m app`.
+{{- else -}}
+```sh
+uv sync --frozen
+uv run {{ .Unit }} --help
+```
+
+## Exercise each criterion
+
+- Run the command line a criterion names, and keep the command, its
+  stdout, its stderr and its exit code (`echo $?` right after).
+- Try one bad input beside the good ones: a missing file, an unknown
+  option. A traceback is a required change.
+- Input a criterion reads from stdin is piped in, as a script would:
+  `printf '...' | uv run {{ .Unit }} <options>`.
+- `--help` and `--version` exit 0, and the help lists every option a
+  criterion names.
+- Make the files it needs in a directory from `mktemp -d`, never in the
+  repository.
+{{- end }}
+
+## What stays open
+
+What only the deployment shows: the image{{ if eq .Deployment "k8s-manifests" }}, Kubernetes{{ if eq .Type "worker" }} (a pod's grace period){{ else if eq .Type "job" }} (a Job's retries){{ end }}{{ end }}
+and services the sandbox can't reach. Leave it open unless a test
+environment this run leased can run it.
+
+`make check` and the tests are CI's and the reviewer's: run them only to
+show that a criterion fails.

@@ -1,0 +1,44 @@
+{{- $api := eq .Framework "python-fastapi" -}}
+# Spec reviewer guide
+
+You judge a spec for `{{ .Unit }}`, {{ if $api }}an HTTP API on FastAPI{{ else if eq .Type "worker" }}a long-running worker{{ else if eq .Type "job" }}a job that runs once{{ else }}a command-line program{{ end }}: whether the change
+built from it would be the right one. The code review's checklist (ruff,
+mypy, tests) is for the pull request that implements it.
+
+## Check
+
+{{ if $api -}}
+- **The routes are settled:** method, path, request and response models
+  and every status code. A field "to be decided" is a choice left open.
+- **Auth holds:** new routes are on the protected `api` router; an open
+  one says why.
+- **Data is safe:** a table or column change says how it reaches a
+  database that has data, and what happens to existing rows; a changed
+  response says who parses it.
+{{- else if eq .Type "cli" -}}
+- **The command line is settled:** every option, output and exit code is
+  named, with its long name and help line.
+- **Compatibility is said:** a changed output or exit code names who
+  relies on it.
+{{- else -}}
+- **The work is settled:** what {{ if eq .Type "worker" }}a round{{ else }}a run{{ end }} reads and writes, and why
+  repeating it is safe.
+- **Failure is planned:** what is logged, and {{ if eq .Type "worker" }}how the next round retries{{ else }}the exit code{{ end }}.
+- **Stopping is planned:** {{ if eq .Type "worker" }}a round finishes soon after SIGTERM, within
+  the grace period{{ else }}a run ends on its own, within a time the spec
+  states{{ end }}.
+{{- end }}
+- **Settings and secrets are named:** each environment variable or
+  option with its default, and nothing secret printed or logged.
+- **Each criterion has its test:** the pytest case that will hold it,
+  with what it fakes.
+- **It fits `AGENTS.md`:** logic in typed modules under `app/`,
+  dependencies injected, packages argued for.
+- **The criteria can be run:** each names {{ if $api }}a request and its answer{{ else }}how it is run and what it shows{{ end }},
+  so the verifier can run it. "Works well" or "is fast" without a number
+  is not a criterion.
+
+## Not for the spec
+
+Code beyond a signature or an example, formatting, and the tests' code.
+Don't ask for them.
