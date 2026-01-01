@@ -1,0 +1,167 @@
+# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
+
+The `{{ .Unit }}` service of {{ .Problem }}, in project {{ .Project }}: an HTTP
+server in TypeScript on EC2 instances in an Auto Scaling group, behind an
+internal Application Load Balancer, keeping items in a DynamoDB table, with
+its infrastructure as a CDK app. Scaffolded by thopus.
+
+## The API
+
+The load balancer is internal: it answers only from inside the service's
+VPC, over HTTPS on port 443, with the ACM certificate a deploy names in the
+stack's `CertificateArn` parameter; there is no plain HTTP.
+
+| Route             | Body                                | Answers                                    |
+| ----------------- | ----------------------------------- | ------------------------------------------ |
+| `PUT /items/{id}` | `{ "name": "Lamp", "quantity": 3 }` | 200 and the item; 400 for a bad id or body |
+| `GET /items/{id}` |                                     | 200 and the item; 404 when there is none   |
+| `GET /health`     |                                     | 200 while the server is up                 |
+
+An id is 1 to 64 letters, digits, `-` or `_`. A name is 1 to 200 characters;
+a quantity a whole number, 0 or more. A body is at most 64 KiB (413 past it).
+Every error is JSON with a `message`. A `PUT` replaces the whole item, so
+repeating it is harmless.
+
+## Signing in
+
+Every route but `GET /health` wants an access token of the stack's Cognito
+user pool, sent as `Authorization: Bearer <token>`; without one, or with one
+of another pool or app client, the answer is 401. The stack outputs
+`UserPoolId`, `UserPoolClientId` and `Issuer`, and gives the server the first
+two as `USER_POOL_ID` and `USER_POOL_CLIENT_ID`. Nobody signs themselves up:
+create a user, set their password, then sign in for a token.
+
+```sh
+POOL=<UserPoolId> CLIENT=<UserPoolClientId>
+aws cognito-idp admin-create-user --user-pool-id "$POOL" \
+  --username ada@example.com --message-action SUPPRESS
+aws cognito-idp admin-set-user-password --user-pool-id "$POOL" \
+  --username ada@example.com --password '<a password>' --permanent
+TOKEN=$(aws cognito-idp initiate-auth --client-id "$CLIENT" \
+  --auth-flow USER_PASSWORD_AUTH \
+  --auth-parameters 'USERNAME=ada@example.com,PASSWORD=<a password>' \
+  --query AuthenticationResult.AccessToken --output text)
+curl -H "Authorization: Bearer $TOKEN" https://<the certificate's domain>/items/lamp
+```
+
+A password is at least 12 characters, with a lower and an upper case letter,
+a digit and a symbol. An access token lasts an hour. A user may add an
+authenticator app (`associate-software-token`); set the pool's `mfa` to
+`Mfa.REQUIRED` in `infra/user_pool.ts` to make every user use one.
+
+## Develop
+
+Open the repository in its devcontainer, which has Node 24 and the Go toolchain.
+
+```sh
+npm ci           # install the exact packages in package-lock.json
+npm test         # unit tests and the stacks' assertions, with vitest
+npm run synth    # write the CloudFormation templates into cdk.out/
+{{- if .Standard }}
+make check       # what CI runs: format, lint, type check, test, synth, cfn-lint
+make help        # every target
+{{- end }}
+```
+
+`TABLE_NAME=items USER_POOL_ID=<pool> USER_POOL_CLIENT_ID=<client> npm start`
+runs the server on port 8080 (`PORT` changes it); it needs AWS credentials
+for a real table and the pool's keys.
+
+Nothing here deploys or needs an AWS account: synth runs offline, bundles the
+server with the installed esbuild, and needs neither Docker nor credentials.
+
+## Tiers and operations
+
+The stacks are built for a tier, `production` or `development`, which is the
+place they run, not the code: `make synth` writes both, into
+`cdk.out/production/` and `cdk.out/development/`, and a deploy picks one
+(`cdk deploy -c tier=production --all`; without `-c tier` it is `development`).
+The production stack is `{{ .Unit }}`, the development one
+`{{ .Unit }}-development`, so a deploy that names no tier never changes
+production.
+Production keeps the table when the stack goes, protects it and the stack
+from deletion, recovers it to any second of the last 35 days, backs it up
+daily with AWS Backup and keeps logs a year; development throws its data
+away with the stack and keeps logs a month. Both tiers alarm and have a
+dashboard; neither traces. The instances hold no data, so their disks are
+never backed up.
+
+What the app promises whatever the tier, the backups' retention and copy
+region, the recovery objectives and who the alarms tell, is in
+`infra/operations.ts`, which thopus renders from the Unit's
+`spec.operations`: change the block, and the file follows it. A deploy sets
+two parameters per environment: `CertificateArn`, the load balancer's
+certificate, which it needs, and `AlertEmail`, who the alarms tell. The
+service stack outputs `EntryPoint`, the load balancer's DNS name, and
+`AlarmTopicArn`, the topic its alarms and the group's scaling events
+notify.
+
+Deploying is for its owner, with their own credentials, after
+`cdk bootstrap` of the account:
+`cdk deploy -c tier=production --all --parameters {{ .Unit }}:CertificateArn=<arn>`.
+`--all` deploys the stack that holds the copy vault too when
+`copyToRegion` is set, and the parameter names the service stack, the only
+one that takes it.
+
+## How it runs
+
+Each instance runs Amazon Linux 2023 on Graviton (`t4g.small`). At its first
+boot it installs Node.js 22, the CloudWatch agent and `cfn-signal` from the
+Amazon Linux repositories, downloads the bundled server (`server.mjs`) from
+the CDK asset bucket, and runs the server under systemd as its own user; the
+agent ships the server's log to CloudWatch Logs. Once the server answers
+`GET /health`, the instance signals CloudFormation that it is ready. The
+instances sit in isolated subnets in two zones with no route to the
+internet: they reach S3, DynamoDB, CloudWatch Logs, CloudFormation and
+Cognito (the user pool's signing keys) through VPC endpoints. The group keeps two to four instances, scales on
+CPU, and replaces one that fails the load balancer's `GET /health` check.
+On a change it replaces them one at a time, starting each new one before
+stopping an old one and waiting for its signal: when a new instance fails
+to come up healthy, the update stops and CloudFormation rolls back.
+
+## Layout
+
+- `src/main.ts` is the entry point the instances run: it reads `TABLE_NAME`
+  and `PORT`, creates the DynamoDB client once and starts the server; on
+  `SIGTERM` it finishes the requests in flight.
+- `src/server.ts` reads each HTTP request and hands it to `answer` in
+  `src/api.ts`, which routes it, checks its input and answers with a status
+  code; `src/items.ts` holds the rules, free of AWS; `src/item_store.ts`
+  keeps items in DynamoDB behind the `ItemStore` interface tests fake.
+- `infra/stacks.ts` defines the stacks for a tier; `infra/service_stack.ts`
+  is the main one: the table, the VPC and its endpoints, the instances' role,
+  launch template and Auto Scaling group, the load balancer with its access
+  log bucket, the alarms (`infra/alarms.ts`) and, in production, the backups
+  (`infra/backups.ts`). `infra/server_asset.ts` bundles the server for it.
+  The stack is named after the package. `infra/operations.ts` holds what the
+  Unit promises.
+- `infra/connectors.ts` lists the data stores the Unit's connectorRefs
+  connect it to, which thopus renders from their Connectors; the stack
+  connects each to the instances, alarms on it and backs it up.
+{{- if has .Connectors "dynamodb" }} The
+  `dynamodb` Connector's table is made by `infra/connector_dynamodb.ts`, and
+  the server is handed its name in `DYNAMODB_TABLE_NAME`; the starter's
+  `src/main.ts` doesn't read it yet. New data goes in that table: the `Items`
+  table (`TABLE_NAME`) is the starter's example.
+{{- end }}
+{{- if has .Connectors "rds" }} The
+  `rds` Connector's Aurora PostgreSQL cluster is made by
+  `infra/connector_rds.ts` in this stack's VPC, and the server is handed
+  `RDS_CLUSTER_ARN`, `RDS_SECRET_ARN`, `RDS_DATABASE`, `RDS_HOST` and
+  `RDS_PORT`. Query it through the Data API
+  (`@aws-sdk/client-rds-data`'s
+  `ExecuteStatementCommand({ resourceArn, secretArn, database, sql })`), or
+  with a PostgreSQL driver such as `pg` at `RDS_HOST`:`RDS_PORT`, with the
+  user name and password of the secret `RDS_SECRET_ARN` names (fetched with
+  `@aws-sdk/client-secrets-manager`). The cluster's security group lets this
+  stack's instances in. The IAM database user is a migration this
+  repository runs.
+{{- end }}
+{{- if .Standard }}
+- `infra/main.ts` is the CDK app `cdk synth` runs (`cdk.json`), and
+  `infra/standard.ts` says what each tier means, tags every stack and adds
+  CDK Nag's checks. `docs/runbook.md` says how to restore the data, roll a
+  deployment back, and what to do when an alarm fires.
+
+Read `AGENTS.md` before changing anything: it is the rulebook, for people and agents.
+{{- end }}
