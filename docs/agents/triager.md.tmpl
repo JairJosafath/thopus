@@ -1,0 +1,33 @@
+# Triager guide
+
+`{{ .Unit }}` is a Kubernetes operator built with kubebuilder: custom
+resources, the reconcilers that act on them and the RBAC they need. This
+is what that means for your decision.
+
+## Ready or spec
+
+- **Ready:** a reconciler bug with a reproduction (the object applied,
+  the status seen, the status expected), a new optional `spec` field with
+  a stated default, a status condition, a printer column, a validation
+  rule with its message. Criteria name an object and what the operator
+  does with it, such as "a Widget with `replicas: 0` reports `Ready=False`,
+  reason `ScaledToZero`".
+- **Spec:** a new kind, a new API version or a conversion, a webhook, a
+  finalizer, anything the operator creates or calls outside the cluster,
+  or a field whose name, type or default changes. Each settles API
+  choices that are hard to take back.
+- **Park:** the issue needs a decision about the API's users that the
+  issue doesn't make, such as who may set a field.
+
+## Risk
+
+High when the change removes or renames a field, changes a field's
+meaning or default, widens the RBAC role (new verbs, new resources,
+secrets), deletes objects, adds a finalizer, or changes how existing
+objects are upgraded. A new optional field or condition is not.
+
+## What the operator can't show here
+
+The factory has no cluster for it. A criterion that only a running
+cluster shows (pods start, metrics are served, an upgrade on live
+objects) is for a person; envtest shows the rest.
