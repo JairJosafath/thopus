@@ -1056,6 +1056,54 @@ says why each rule matters.
 - No secrets in environment variables: they are visible in the console and
   the template. Read them from Secrets Manager at start-up. [review]
 
+## Lambda durable functions
+
+- Use one for work that runs longer than a function may (15 minutes), waits
+  (for a callback, a person or a time) without paying for the wait, or must
+  pick up after a failure where it stopped: a workflow of steps. Not for
+  work that fits one invocation; that is a plain function. [review]
+- It is built with `durableConfig` (`executionTimeout`, and
+  `retentionPeriod`, how long a finished run's history stays), from its
+  first deploy: turning durability on for a deployed function replaces it.
+  [review]
+- Its own role, as every function's, and `grantDurableExecution(fn)` from
+  `infra/standard.ts`, which lets it checkpoint and read its own executions
+  (`<function ARN>:*`) and nothing else. Never CDK's default role, which
+  carries the AWS managed `AWSLambdaBasicDurableExecutionRolePolicy` on
+  every resource. [test: attaches no AWS managed policy to a role; nag:
+  AwsSolutions-IAM5]
+- It needs no dead-letter queue: Lambda checkpoints each step and replays
+  and retries the run itself, and a run that fails for good keeps its
+  history for `retentionPeriod` and fails the Errors alarm. The Standard
+  acknowledges `Serverless-LambdaDLQ` and CDK's note on durability.
+  [review]
+- Replay: Lambda runs the handler again from the start after every wait or
+  failure, and hands back each finished step's result instead of running
+  it. So everything nondeterministic is in a step: the time, a random value
+  or id, a call to AWS or any other service, a read of anything that can
+  change. Code between steps only decides, from the steps' results. Each
+  step's name is the same on every run, never built from a time, a random
+  value or a counter that can change, and steps run in the same order.
+  [review]
+- A step may run more than once (a failure after it did its work, before
+  its checkpoint): what it writes is idempotent. [review]
+- A step's result is checkpointed, and Lambda fails the run with a
+  `CheckpointError` above 256 KB. Keep each result within
+  `DURABLE_STEP_RESULT_BUDGET_BYTES` (200 KB, `infra/standard.ts`); a
+  result that can grow (a list, a document, a page of results) is stored
+  elsewhere (S3, a table) and the step returns where. A test gives each such
+  step its largest input and checks its serialized result is within the
+  budget. [test: the step's own; review]
+- The SDK suspends a run by an error of its own, which passes through
+  untouched: never caught by a broad `catch` or `except`, never logged as a
+  failure. Whether a run failed is the execution's status in Lambda (its
+  durable execution's `Status`), never inferred from the type of the error
+  the handler saw: a list of terminal error types grows with every SDK
+  feature. Code that must mark a run failed reads that status. [review]
+- It alarms like every function (errors, throttles, duration); its
+  duration is per invocation, not per run, which `executionTimeout` bounds.
+  [test: the alarms]
+
 {{ end }}## The CDK app
 
 - `infra/main.ts`, `infra/standard.ts` and `infra/standard.test.ts` belong

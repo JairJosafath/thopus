@@ -630,3 +630,51 @@ func TestAWSStandardEmptiesDevelopmentBuckets283(t *testing.T) {
 		})
 	}
 }
+
+// TestAWSStandardKnowsDurableFunctions275 checks every AWS Framework's render
+// has the Standard's grant for a durable function's own executions, its
+// acknowledgements of the dead-letter queue and CDK's note, and the stack
+// test, and that the AWS and Well-Architected digests of every Lambda
+// Framework say when to use one and what replay requires, and no other
+// Framework's does (#275). infra/standard.test.ts tests the grant in every
+// AWS combo of make test-templates.
+func TestAWSStandardKnowsDurableFunctions275(t *testing.T) {
+	everywhere := map[string][]string{
+		"infra/standard.ts": {
+			"export function grantDurableExecution(fn: LambdaFunction): Policy",
+			"'lambda:CheckpointDurableExecution', 'lambda:GetDurableExecutionState'",
+			"export const DURABLE_STEP_RESULT_BUDGET_BYTES = 200 * 1024;",
+			"if (read('DurableConfig') !== undefined) {", "acknowledgeInfo(",
+		},
+		"infra/standard.test.ts": {
+			"describe('a durable function (#275)'", "AWSLambdaBasicDurableExecutionRolePolicy",
+		},
+	}
+	lambdaOnly := map[string][]string{
+		"docs/style/aws.md": {
+			"## Lambda durable functions", "`grantDurableExecution(fn)`",
+			"everything nondeterministic is in a step", "`DURABLE_STEP_RESULT_BUDGET_BYTES`",
+			"never inferred from the type of the error",
+		},
+		"docs/well-architected.md": {"Lambda durable functions, for work longer than 15 minutes"},
+		"docs/agents/reviewer.md":  {"`grantDurableExecution`", "read from its execution's status"},
+	}
+	for _, f := range awsFrameworks {
+		t.Run(f.Name, func(t *testing.T) {
+			r := renderAWS(t, f.Side, f.Name)
+			lambda := !slices.Contains([]string{"aws-fargate-ts", "aws-ec2-ts", "aws-static-site-ts"}, f.Name)
+			check := func(says map[string][]string, want bool) {
+				for path, phrases := range says {
+					doc := strings.Join(strings.Fields(string(r.Files[path].Data)), " ")
+					for _, w := range phrases {
+						if strings.Contains(doc, w) != want {
+							t.Errorf("%s has %q: %t, want %t", path, w, !want, want)
+						}
+					}
+				}
+			}
+			check(everywhere, true)
+			check(lambdaOnly, lambda)
+		})
+	}
+}

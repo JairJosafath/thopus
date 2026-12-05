@@ -258,7 +258,13 @@ asks, such as a review on the pull request.
   suspension errors and a step's errors pass through untouched (never caught
   by a broad `catch` or `except`), each step's name is the same on every
   run (never built from a time, a random value or a counter that can
-  change), and a step's result stays under 256 KB.
+  change), everything nondeterministic (the time, random values, every call
+  out) is in a step, and a step's result stays within
+  `DURABLE_STEP_RESULT_BUDGET_BYTES` (200 KB, under Lambda's 256 KB), with
+  a test for each step whose result can grow. A run's failure is read from
+  its execution's status, never from a list of error types. The function
+  has its own role and `grantDurableExecution`, and was durable from its
+  first deploy: adding `durableConfig` to a deployed function replaces it.
 {{- end }}
 
 ## Security code, adversarially

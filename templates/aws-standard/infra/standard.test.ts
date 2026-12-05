@@ -9,10 +9,12 @@ import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations
 import { Annotations, Match, Template } from 'aws-cdk-lib/assertions';
 import { BackupPlan, BackupPlanRule, BackupResource } from 'aws-cdk-lib/aws-backup';
 import { SubnetType, Vpc } from 'aws-cdk-lib/aws-ec2';
+import { Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { Key } from 'aws-cdk-lib/aws-kms';
 import { Code, Function as LambdaFunction, Runtime, Tracing } from 'aws-cdk-lib/aws-lambda';
 import type { FunctionProps } from 'aws-cdk-lib/aws-lambda';
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
+import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import {
   AuroraPostgresEngineVersion,
   CfnDBCluster,
@@ -37,6 +39,8 @@ import { defineStacks } from './stacks';
 import {
   applyStandard,
   BucketEmptier,
+  DURABLE_STEP_RESULT_BUDGET_BYTES,
+  grantDurableExecution,
   stackNameFor,
   STANDARD_TAGS,
   TIER_RULES,
@@ -1684,5 +1688,103 @@ describe('a bucket emptied on delete (#283)', () => {
         finding.startsWith('AwsSolutions-IAM4'),
       ),
     ).toEqual([]);
+  });
+});
+
+/**
+ * A durable function of `stack`, as a Framework builds one: its own role,
+ * allowed to write its own log group, and, when `granted`, the Standard's
+ * grant on its own executions. Without `ownRole` it has CDK's default role.
+ */
+function durableFunction(stack: Stack, { ownRole = true, granted = true } = {}): LambdaFunction {
+  const logGroup = new LogGroup(stack, 'DurableLogs', { removalPolicy: RemovalPolicy.DESTROY });
+  const role = ownRole
+    ? new Role(stack, 'DurableRole', { assumedBy: new ServicePrincipal('lambda.amazonaws.com') })
+    : undefined;
+  if (role !== undefined) {
+    logGroup.grantWrite(role);
+  }
+  const fn = probeFunction(stack, 'Durable', {
+    // The latest Node.js, which AwsSolutions-L1 asks of every function.
+    runtime: Runtime.NODEJS_24_X,
+    logGroup,
+    ...(role !== undefined && { role }),
+    durableConfig: { executionTimeout: Duration.hours(1), retentionPeriod: Duration.days(14) },
+  });
+  if (granted) {
+    grantDurableExecution(fn);
+  }
+  return fn;
+}
+
+// A Lambda durable function runs into no rule of the Standard when it has
+// its own role and the Standard's grant on its own executions (#275).
+describe('a durable function (#275)', () => {
+  it('with its own role and the Standard’s grant leaves no CDK Nag finding', () => {
+    for (const tier of TIERS) {
+      for (const pack of ['AwsSolutions', 'Serverless'] as const) {
+        if (pack === 'Serverless' && operations === undefined) {
+          continue;
+        }
+        const findings = nagFindings(pack, tier, (stack) => {
+          durableFunction(stack);
+        }).filter(
+          (finding) =>
+            finding.includes('/Durable') &&
+            // Tracing is the tier's, and the Framework's to turn on.
+            !finding.startsWith('Serverless-LambdaTracing'),
+        );
+        expect(findings, `${tier} ${pack}`).toEqual([]);
+      }
+    }
+  });
+
+  it('is granted checkpoints on its own executions only, and carries no AWS managed policy', () => {
+    const template = probeTemplate('development', (stack) => {
+      durableFunction(stack);
+    });
+    expect(managedPolicyFaults(template)).toEqual([]);
+    const [fnId] = only(resourcesOf(template, 'AWS::Lambda::Function'), 'functions');
+    const durable = statementsIn(template.toJSON()).filter((statement) =>
+      JSON.stringify(statement).includes('DurableExecution'),
+    );
+    expect(durable).toEqual([
+      expect.objectContaining({
+        Effect: 'Allow',
+        Action: ['lambda:CheckpointDurableExecution', 'lambda:GetDurableExecutionState'],
+        Resource: { 'Fn::Join': ['', [{ 'Fn::GetAtt': [fnId, 'Arn'] }, ':*']] },
+      }),
+    ]);
+  });
+
+  it('with CDK’s default role fails the managed policy rule', () => {
+    const template = probeTemplate('development', (stack) => {
+      durableFunction(stack, { ownRole: false, granted: false });
+    });
+    expect(managedPolicyFaults(template)).toEqual([
+      expect.stringMatching(
+        / carries :iam::aws:policy\/service-role\/AWSLambdaBasicDurableExecutionRolePolicy$/,
+      ),
+    ]);
+  });
+
+  it('leaves no info from CDK on the stack, which make synth would print', () => {
+    const probe = new App({ context: { ...cdkContext(), tier: 'development' } });
+    const stack = new Stack(probe, 'probe');
+    durableFunction(stack);
+    const before = Annotations.fromStack(stack).findInfo('*', Match.stringLikeRegexp('durab'));
+    expect(before.length).toBeGreaterThan(0);
+    applyStandard(probe, 'development');
+    expect(Annotations.fromStack(stack).findInfo('*', Match.stringLikeRegexp('durab'))).toEqual([]);
+  });
+
+  it('is granted only when it is durable', () => {
+    const probe = new App({ context: cdkContext() });
+    const stack = new Stack(probe, 'probe');
+    expect(() => grantDurableExecution(probeFunction(stack, 'Plain'))).toThrow(/no durableConfig/);
+  });
+
+  it('keeps a step’s result within a budget under the 256 KB Lambda checkpoints', () => {
+    expect(DURABLE_STEP_RESULT_BUDGET_BYTES).toBeLessThan(256 * 1024);
   });
 });

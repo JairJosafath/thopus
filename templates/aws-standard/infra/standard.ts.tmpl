@@ -3,6 +3,7 @@
 // CDK Nag's AWS Solutions and Serverless checks, so an unacknowledged finding
 // fails `cdk synth`. Changing this file is the Standard's job, not a task's.
 import {
+  Annotations,
   CfnResource,
   CustomResource,
   Duration,
@@ -15,8 +16,14 @@ import type { App } from 'aws-cdk-lib';
 import { ComparisonOperator, TreatMissingData } from 'aws-cdk-lib/aws-cloudwatch';
 import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
 import { CfnTable } from 'aws-cdk-lib/aws-dynamodb';
-import { CfnPolicy, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
-import { Code, Function as LambdaFunction, Runtime, Tracing } from 'aws-cdk-lib/aws-lambda';
+import { CfnPolicy, Policy, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
+import {
+  CfnFunction,
+  Code,
+  Function as LambdaFunction,
+  Runtime,
+  Tracing,
+} from 'aws-cdk-lib/aws-lambda';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { CfnDBCluster } from 'aws-cdk-lib/aws-rds';
 import type { Bucket } from 'aws-cdk-lib/aws-s3';
@@ -311,7 +318,13 @@ function acknowledgeServerless(stack: Stack, tier: Tier): void {
   for (const [id, { construct, type, read }] of declared) {
     if (type === 'AWS::Lambda::Function') {
       const callers = synchronousCallersOf(id, declared);
-      if (callers !== undefined) {
+      if (read('DurableConfig') !== undefined) {
+        Validations.of(construct).acknowledge({
+          id: 'Serverless-LambdaDLQ',
+          reason:
+            'A durable function checkpoints each step and Lambda replays and retries the execution itself; a run that fails for good keeps its history for the retention period and fails the function’s Errors alarm, so a dead-letter queue would hold a second copy of nothing.',
+        });
+      } else if (callers !== undefined) {
         Validations.of(construct).acknowledge({
           id: 'Serverless-LambdaDLQ',
           reason: `Only ${callers.join(' and ')} calls the function: a dead-letter queue holds only failed asynchronous invocations.`,
@@ -384,6 +397,12 @@ export function applyStandard(app: App, tier: Tier): void {
       Tags.of(stack).add(key, value);
     }
     stack.terminationProtection = TIER_RULES[tier].keepData;
+    // CDK tells, on every durable function, that adding durableConfig to a
+    // deployed function replaces it; the review checks that (#275).
+    Annotations.of(stack).acknowledgeInfo(
+      DURABLE_CONFIG_INFO,
+      'A durable function is durable from its first deploy: turning durability on for a deployed function replaces it, which the reviewer guide checks.',
+    );
     if (!TIER_RULES[tier].pointInTimeRecovery) {
       for (const table of stack.node.findAll().filter((node) => node instanceof CfnTable)) {
         Validations.of(table).acknowledge({
@@ -423,6 +442,52 @@ export function applyStandard(app: App, tier: Tier): void {
     new AwsSolutionsChecks(app),
     ...(serverless ? [new ServerlessChecks(app)] : []),
   );
+}
+
+/** The info CDK adds to every durable function, which the Standard acknowledges. */
+const DURABLE_CONFIG_INFO = 'aws-lambda:Function.DurableConfig';
+
+/**
+ * The most a durable function's step may return, in bytes: Lambda fails the
+ * execution with a CheckpointError on a step result over 256 KB, and the
+ * budget leaves room for the SDK's own envelope. A step whose result may grow
+ * (a list, a document, a page of results) stores the rest elsewhere (S3, a
+ * table) and returns where; a test holds each such step to the budget.
+ */
+export const DURABLE_STEP_RESULT_BUDGET_BYTES = 200 * 1024;
+
+/**
+ * Lets the durable function `fn` checkpoint and read its own executions, and
+ * nothing else's (#275): `lambda:CheckpointDurableExecution` and
+ * `lambda:GetDurableExecutionState` on its ARN's executions,
+ * `<arn>:*`, which Lambda's docs name as the least privilege. CDK gives a
+ * durable function's default role the AWS managed
+ * AWSLambdaBasicDurableExecutionRolePolicy, on every resource, which the
+ * Standard forbids: give the function its own role, as every function has,
+ * and call this. The grant is a policy of its own beside the role's, so the
+ * function, which waits for its role's policy, doesn't wait for one that
+ * names it.
+ */
+export function grantDurableExecution(fn: LambdaFunction): Policy {
+  const cfn = fn.node.defaultChild as CfnFunction;
+  if (cfn.durableConfig === undefined) {
+    throw new Error(`${fn.node.path} has no durableConfig: only a durable function checkpoints.`);
+  }
+  const policy = new Policy(fn, 'DurableExecution', {
+    statements: [
+      new PolicyStatement({
+        actions: ['lambda:CheckpointDurableExecution', 'lambda:GetDurableExecutionState'],
+        resources: [`${fn.functionArn}:*`],
+      }),
+    ],
+  });
+  fn.role?.attachInlinePolicy(policy);
+  const id = Stack.of(fn).resolve(cfn.logicalId) as string;
+  Validations.of(policy).acknowledge({
+    id: `AwsSolutions-IAM5[Resource::<${id}.Arn>:*]`,
+    reason: `${fn.node.path} checkpoints and reads its own durable executions, whose ARNs are its own ARN and a qualifier, and no other function's.`,
+  });
+  return policy;
 }
 
 /**
