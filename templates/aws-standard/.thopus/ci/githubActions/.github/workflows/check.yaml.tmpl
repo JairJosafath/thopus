@@ -154,3 +154,18 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: make check
 {{- end }}
+  # The test sets test-sets.txt marks root, which need root (iptables, a uid
+  # switch, a raw socket): make check leaves them out. This job runs them as
+  # root, through sudo when the image's user isn't root, with
+  # THOPUS_TEST_ROOT=1, so a test that needs root fails rather than skips;
+  # without a root line it passes at once. An image whose user is neither
+  # root nor allowed sudo fails the job, saying so (#303).
+  root:
+    name: check (root)
+{{- if $beforeRelease }}
+    if: startsWith(github.ref, 'refs/heads/release-check/')
+{{- end }}
+{{- template "job" . }}
+{{- template "packages" false }}
+      - name: make test-root
+        run: make test-root

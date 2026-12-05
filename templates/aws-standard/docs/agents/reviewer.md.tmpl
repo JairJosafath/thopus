@@ -249,6 +249,15 @@ asks, such as a review on the pull request.
   its base pinned by digest, run as a non-root user, no secret in a layer
   or a build argument. An SDK client: timeouts and retries set, pagination
   followed to the end, throttling told apart from other errors.
+- **Tests only a root run covers:** the lines of `test-sets.txt` that start
+  with `root` run in CI's job `check (root)` alone, as root; `make check`,
+  in CI and on your machine as a user, skips them. For a change to code
+  such tests cover, that job's result is the evidence: it must have run
+  them (its log names each test set) and passed. A test that needs root
+  skips without it and fails when `THOPUS_TEST_ROOT=1` says it has it; a
+  test that passes as a user because it checks nothing there is a finding.
+  A test that runs only under a build tag or a selection has its line in
+  `test-sets.txt`, or `make check` never runs it.
 - **The Standard's tag rule** checks the resources the stacks declare; a
   resource CDK makes on its own (a custom resource's provider function, its
   role) may escape it. Check the synthesized template (`cdk.out/`) for a
@@ -258,7 +267,13 @@ asks, such as a review on the pull request.
   suspension errors and a step's errors pass through untouched (never caught
   by a broad `catch` or `except`), each step's name is the same on every
   run (never built from a time, a random value or a counter that can
-  change), and a step's result stays under 256 KB.
+  change), everything nondeterministic (the time, random values, every call
+  out) is in a step, and a step's result stays within
+  `DURABLE_STEP_RESULT_BUDGET_BYTES` (200 KB, under Lambda's 256 KB), with
+  a test for each step whose result can grow. A run's failure is read from
+  its execution's status, never from a list of error types. The function
+  has its own role and `grantDurableExecution`, and was durable from its
+  first deploy: adding `durableConfig` to a deployed function replaces it.
 {{- end }}
 
 ## Security code, adversarially

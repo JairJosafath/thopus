@@ -495,6 +495,28 @@ byte for byte.
   checks what they fetched. The reviewer guide's *Security code,
   adversarially* gives the Unicode forms to try and points at the domain's
   common mistakes.
+- **Development buckets** (since v1.37.0, #283): `infra/standard.ts`'s
+  `BucketEmptier` is the one way a development stack deletes a bucket that
+  holds objects: `emptyOnDelete(bucket)` sets its removal policy to destroy
+  and empties it when the stack goes, through the Standard's own function
+  (its own role, log group and alarms to the stack's alarm topic); in
+  production it does nothing. `infra/standard.test.ts` fails a role that
+  carries an AWS managed policy, generated or not, but AWS Backup's, so
+  CDK's `autoDeleteObjects` fails it.
+- **Lambda durable functions** (since v1.38.0, #275):
+  `grantDurableExecution(fn)` gives a durable function with its own role
+  its own executions and no AWS managed policy; the Standard acknowledges
+  the dead-letter queue such a function doesn't need and CDK's info on
+  durability; `DURABLE_STEP_RESULT_BUDGET_BYTES` is a step result's budget.
+  The Lambda Frameworks' digests say when to use one and what replay
+  requires.
+- **Test sets and root tests** (since v1.39.0, part of #303): `make check`
+  runs the extra test sets `test-sets.txt` declares, a file the Standard
+  writes and the Container owns: it is not in `protectedPaths`, and a
+  Standard update merges three-way with the Container's lines. A line
+  that starts with `root` runs only in `make test-root`, as root, which each
+  CI system's job `check (root)` runs, through `sudo -n -E` when the job
+  isn't root. The reviewer guide says the root tests run only there.
 - **Role subagents** (since v1.26.0, #259): `.claude/agents/` holds the Claude
   Code subagents the role guides name: the reviewer's three read-only lenses
   (`review-correctness`, `review-security`, `review-style`) and the

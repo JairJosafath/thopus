@@ -144,3 +144,16 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: make check
 {{- end }}
+  # The test sets test-sets.txt marks root, which need root (iptables, a uid
+  # switch, a raw socket): make check leaves them out. This job runs them as root, through sudo when the runner isn't
+  # root, with THOPUS_TEST_ROOT=1, so a test that needs root fails rather
+  # than skips; without a root line it passes at once. A runner that gives
+  # no root fails the job, saying so (#303).
+  root:
+{{- if $beforeRelease }}
+    if: startsWith(gitea.ref, 'refs/heads/release-check/')
+{{- end }}
+{{- template "job" . }}
+{{- template "registries" false }}
+      - name: make test-root
+        run: make test-root
