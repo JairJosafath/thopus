@@ -73,7 +73,7 @@ func TestBuildSandboxPlacement(t *testing.T) {
 	away := &corev1.Affinity{PodAntiAffinity: &corev1.PodAntiAffinity{
 		RequiredDuringSchedulingIgnoredDuringExecution: []corev1.PodAffinityTerm{{
 			TopologyKey:   "kubernetes.io/hostname",
-			LabelSelector: &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": "gitea"}},
+			LabelSelector: &metav1.LabelSelector{MatchLabels: map[string]string{"app.kubernetes.io/name": "git-host"}},
 		}},
 	}}
 	spot := []corev1.Toleration{{Key: "spot", Operator: corev1.TolerationOpEqual, Value: "true",
