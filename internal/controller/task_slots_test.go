@@ -17,6 +17,8 @@ limitations under the License.
 package controller
 
 import (
+	"slices"
+
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	corev1 "k8s.io/api/core/v1"
@@ -122,6 +124,14 @@ var _ = Describe("Agent slots", func() {
 			n.Status.Conditions = []corev1.NodeCondition{{Type: corev1.NodeReady, Status: status,
 				LastHeartbeatTime: metav1.Now(), LastTransitionTime: metav1.Now()}}
 			Expect(k8sClient.Status().Update(ctx, n)).To(Succeed())
+			if ready {
+				// The API server taints a new node not-ready; the node lifecycle
+				// controller, which envtest lacks, lifts it once the node is Ready.
+				n.Spec.Taints = slices.DeleteFunc(n.Spec.Taints, func(t corev1.Taint) bool {
+					return t.Key == corev1.TaintNodeNotReady
+				})
+				Expect(k8sClient.Update(ctx, n)).To(Succeed())
+			}
 			return n
 		}
 		a := node("a", true)

@@ -160,10 +160,11 @@ export function slotSettingsFromArgs(args = []) {
   const max = maxSandboxesFromArgs(args)
   const perNode = countFlag(args, 'agent-sandboxes-per-node')
   if (max === undefined && perNode === undefined) return undefined
-  let placement = {}
+  let placement
   try {
     placement = JSON.parse(flagFromArgs(args, 'sandbox-placement') || '{}') ?? {}
   } catch {
+    // The operator refuses to start on one it can't parse; count as if none.
     placement = {}
   }
   return { max: max ?? DEFAULT_MAX_SANDBOXES, perNode: perNode ?? 0, placement }

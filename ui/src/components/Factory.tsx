@@ -89,7 +89,11 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
           <Stat
             label="Agent slots"
             value={
-              maxSlots === undefined ? '–' : health?.agents.unlimited ? `${running.length}` : `${running.length}/${maxSlots}`
+              maxSlots === undefined
+                ? '–'
+                : health?.agents.unlimited
+                  ? `${running.length}`
+                  : `${running.length}/${maxSlots}`
             }
             sub={slotQueue(data.tasks).length ? `${slotQueue(data.tasks).length} waiting` : undefined}
             subTone="waiting"
