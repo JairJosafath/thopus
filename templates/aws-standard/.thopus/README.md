@@ -510,6 +510,13 @@ byte for byte.
   durability; `DURABLE_STEP_RESULT_BUDGET_BYTES` is a step result's budget.
   The Lambda Frameworks' digests say when to use one and what replay
   requires.
+- **Test sets and root tests** (since v1.39.0, part of #303): `make check`
+  runs the extra test sets `test-sets.txt` declares, a file the Standard
+  writes and the Container owns: it is not in `protectedPaths`, and a
+  Standard update merges three-way with the Container's lines. A line
+  that starts with `root` runs only in `make test-root`, as root, which each
+  CI system's job `check (root)` runs, through `sudo -n -E` when the job
+  isn't root. The reviewer guide says the root tests run only there.
 - **Role subagents** (since v1.26.0, #259): `.claude/agents/` holds the Claude
   Code subagents the role guides name: the reviewer's three read-only lenses
   (`review-correctness`, `review-security`, `review-style`) and the

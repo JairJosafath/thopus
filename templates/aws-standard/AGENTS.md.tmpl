@@ -64,6 +64,18 @@ checks, which fail on any finding not acknowledged with a reason, and
 `cfn-lint` on the templates synth wrote. CI runs the same command, and nothing
 reaches `main` without it passing and a review. Never commit red.
 
+`make check` also runs the extra test sets `test-sets.txt` declares, one a
+line, each the arguments the test runner takes after its own{{ if $go }} (`go test
+-race -count=1` in `src/`: a build tag, `-run`, packages){{ else if $py }} (`pytest`: a
+marker, a path){{ else }} (`vitest run`: a project, a path){{ end }}. The file is the
+Container's: a test that runs only under a build tag or a selection gets a
+line there, never a Makefile change. A test that needs root (iptables, a uid
+switch, a raw socket) skips when it isn't root, fails when it isn't and
+`THOPUS_TEST_ROOT=1` is set, and gets a line that starts with `root`:
+`make check` leaves those lines out, and CI's job `check (root)` runs them as
+root (`make test-root`, through `sudo` when the job isn't root), so they run
+in CI, not only on a reviewer's machine.
+
 Nothing here deploys. No command, test or script calls AWS, bootstraps an
 account or needs credentials: `cdk synth` writes CloudFormation into
 `cdk.out/`, offline{{ if $py }}, but for the wheels it bundles into the function, which uv

@@ -666,7 +666,7 @@ of the first one's (#274); a stack test builds two and compares them.
   `infra/user_pool.ts`, #1479). n/a for the queue, schedule and event consumers (no users) and the
   static site (public by design).
 
-### aws-standard (v1.38.0)
+### aws-standard (v1.39.0)
 
 The AWS rulebook: AGENTS.md, the style and Well-Architected digests, a
 runbook, `infra/standard.ts` with CDK Nag. Since v1.18.0 the check workflow
@@ -775,6 +775,17 @@ Well-Architected digests of the Lambda Frameworks, and the reviewer guide,
 say when to use one, what replay requires, and that a run's failure is its
 execution's status, never a list of error types
 (`TestAWSStandardKnowsDurableFunctions275`, #275).
+
+Since v1.39.0 `make check` also runs the extra test sets a Container
+declares in `test-sets.txt`, its own file (one a line: the arguments `go
+test`, pytest or `vitest run` takes after its own, such as a build tag), so
+a build-tagged test runs in CI without a Standard change. A line that starts
+with `root` runs only in `make test-root`, as root (through `sudo -n -E`
+when the job isn't root), with `THOPUS_TEST_ROOT=1`, in a CI job of its own,
+`check (root)`, on GitHub, Gitea and GitLab alike; without a root line that
+job passes at once. `AGENTS.md` says how to declare both, and the reviewer
+guide that the root job alone covers the root tests
+(`TestAWSStandardRunsDeclaredAndRootTestSets303`, part of #303).
 
 - CI: its `make check` in every AWS combo of `make test-templates`.
 - Tests: `Makefile.tmpl`, target `test` (vitest; pytest or `go test` by
