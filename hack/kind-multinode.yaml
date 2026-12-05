@@ -1,0 +1,37 @@
+# Kind cluster of one control-plane and two workers, for Verify Release's
+# multi-node check (#125): the stand-in loop with the sandboxes, their CI jobs
+# and reviewers spread over the workers, the chart's Gitea alone on the
+# control-plane (hack/multinode.sh pin-gitea), and the images pulled from the
+# registry by each node, not copied in by kind load. Kind keeps the
+# control-plane's NoSchedule taint when a cluster has workers, so nothing else
+# runs there. The test environment's one-node cluster is hack/kind.yaml; this
+# repeats its etcd and lease settings, for the same reason: the nodes share
+# the runner's disk.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+kubeadmConfigPatches:
+  - |
+    kind: ClusterConfiguration
+    etcd:
+      local:
+        extraArgs:
+          - name: unsafe-no-fsync
+            value: "true"
+    controllerManager:
+      extraArgs:
+        - name: enable-hostpath-provisioner
+          value: "true"
+        - name: leader-elect-lease-duration
+          value: 60s
+        - name: leader-elect-renew-deadline
+          value: 40s
+    scheduler:
+      extraArgs:
+        - name: leader-elect-lease-duration
+          value: 60s
+        - name: leader-elect-renew-deadline
+          value: 40s
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker
