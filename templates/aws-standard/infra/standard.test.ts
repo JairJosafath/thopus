@@ -236,10 +236,16 @@ const BACKUP_POLICIES =
 function managedPolicyFaults(template: Template): string[] {
   const faults: string[] = [];
   for (const [id, role] of resourcesOf(template, 'AWS::IAM::Role')) {
-    const principals = JSON.stringify(role.Properties?.['AssumeRolePolicyDocument'] ?? {});
+    // Every principal the role trusts, each compared whole.
+    const principals = statementsIn(role.Properties?.['AssumeRolePolicyDocument']).flatMap(
+      (statement) => {
+        const principal = statement['Principal'];
+        return isRecord(principal) ? Object.values(principal).flat() : [principal];
+      },
+    );
     const onlyBackup =
-      principals.includes('backup.amazonaws.com') &&
-      !/"Service":"(?!backup\.amazonaws\.com")/.test(principals);
+      principals.length > 0 &&
+      principals.every((principal) => principal === 'backup.amazonaws.com');
     for (const arn of [role.Properties?.['ManagedPolicyArns'] ?? []].flat()) {
       // CDK writes an AWS managed policy's ARN as a join over the partition.
       const json = JSON.stringify(arn);
