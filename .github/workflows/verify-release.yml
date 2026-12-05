@@ -9,7 +9,14 @@ name: Verify Release
 # highest published release below this one, hack/previous-release.sh: a tag
 # whose release failed is skipped) the same way and then `helm upgrade`s it to
 # this one, as an install that already runs a release would. The first release
-# has no previous one: the upgrade is skipped and says so.
+# has no previous one: the upgrade is skipped and says so. "multinode" is
+# install on a Kind cluster of one control-plane and two workers
+# (hack/kind-multinode.yaml, #125): the chart's Gitea alone on the
+# control-plane, so no sandbox or CI job runs on its node; no image is
+# loaded with kind load, so each node pulls what its pods run from GHCR
+# through the pull secret; and a node drained under the stand-in Brief's
+# first running Task, which must say its run was interrupted and then go on
+# to the app's release (hack/multinode.sh).
 #
 # Both follow the same steps: Agent Sandbox, the ghcr pull secret made from
 # GITHUB_TOKEN (packages: read reads the private packages Release pushed), the
@@ -94,7 +101,8 @@ jobs:
             prev=$FROM_INPUT skipped=
             [ "$prev" != "$TAG" ] || echo "::notice::from is $TAG itself: the upgrade check upgrades $TAG to $TAG"
           fi
-          checks=$(jq -cn --arg tag "$TAG" '[{check: "install", from: $tag, name: "Install the release on Kind"}]')
+          checks=$(jq -cn --arg tag "$TAG" '[{check: "install", from: $tag, name: "Install the release on Kind"},
+            {check: "multinode", from: $tag, name: "Install the release on three Kind nodes"}]')
           if [ -z "$prev" ]; then
             echo "::notice::$TAG is the first release: there is no published one before it to upgrade from, so the upgrade check is skipped"
             echo "No release before $TAG: the upgrade check is skipped." >>"$GITHUB_STEP_SUMMARY"
@@ -118,7 +126,8 @@ jobs:
     # On self-hosted runners (make gh-runner) only runner 1 of a device carries
     # thopus-kind, so a device makes one Kind cluster at a time.
     runs-on: ${{ vars.RUNS_ON == 'self-hosted' && fromJSON('["self-hosted", "thopus-kind"]') || vars.RUNS_ON || 'ubuntu-latest' }}
-    timeout-minutes: 60
+    # multinode pulls every image per node and drains a node under a Task.
+    timeout-minutes: ${{ matrix.check == 'multinode' && 90 || 60 }}
     strategy:
       fail-fast: false
       # A self-hosted runner (make gh-runner) shares the device's Docker and
@@ -130,6 +139,7 @@ jobs:
     # Docker with the Kind pool.
     env:
       CHECK: ${{ matrix.check }}
+      NODES: ${{ matrix.check == 'multinode' && ' of one control-plane and two workers' || '' }}
       KIND_CLUSTER_NAME: release-${{ matrix.check }}
       KUBECTL: kubectl --context kind-release-${{ matrix.check }}
       AGENT_SANDBOX: https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.4/sandbox.yaml
@@ -250,7 +260,10 @@ jobs:
       - name: Create kind cluster
         run: |
           kind delete cluster --name "$KIND_CLUSTER_NAME"
-          kind create cluster --name "$KIND_CLUSTER_NAME" --wait 120s
+          config=()
+          if [ "$CHECK" = multinode ]; then config=(--config guide/hack/kind-multinode.yaml); fi
+          kind create cluster --name "$KIND_CLUSTER_NAME" "${config[@]}" --wait 120s
+          $KUBECTL get nodes -o wide
 
       - name: Install Agent Sandbox
         run: |
@@ -289,7 +302,11 @@ jobs:
           for version in $(printf '%s\n' "$FROM_VERSION" "$VERSION" | sort -u); do
             images+=("$REGISTRY/agent-base:$version" "$REGISTRY/agent-go:$version")
           done
-          guide/hack/load-images.sh "$KIND_CLUSTER_NAME" "${images[@]}"
+          # multinode loads nothing: each node pulls from GHCR, as a real
+          # cluster's do (#125).
+          if [ "$CHECK" != multinode ]; then
+            guide/hack/load-images.sh "$KIND_CLUSTER_NAME" "${images[@]}"
+          fi
           df -h /
 
       - name: Install the chart
@@ -311,8 +328,23 @@ jobs:
               resources:
                 requests: {cpu: 100m, memory: 128Mi}
           EOF
-          helm install thopus "oci://$REGISTRY/charts/thopus" --version "$FROM_VERSION" \
-            --kube-context "kind-$KIND_CLUSTER_NAME" -n thopus-system --wait --timeout 15m -f "$VALUES"
+          install() {
+            helm install thopus "oci://$REGISTRY/charts/thopus" --version "$FROM_VERSION" \
+              --kube-context "kind-$KIND_CLUSTER_NAME" -n thopus-system --wait --timeout 15m -f "$VALUES"
+          }
+          if [ "$CHECK" != multinode ]; then
+            install
+            exit 0
+          fi
+          # Gitea's volume stays on the node its pod first lands on (Kind's
+          # StorageClass is node-local), so the workers are cordoned until
+          # hack/multinode.sh has put the pod on the control-plane.
+          $KUBECTL cordon -l '!node-role.kubernetes.io/control-plane'
+          install &
+          helm_pid=$!
+          KUBECTL="$KUBECTL" guide/hack/multinode.sh pin-gitea || { kill "$helm_pid" 2>/dev/null; exit 1; }
+          wait "$helm_pid"
+          $KUBECTL get pods -A -o wide
 
       - name: Wait for the seed, the runners, the manager and the UI
         run: |
@@ -331,16 +363,22 @@ jobs:
           done
           echo "templates: $(api orgs/templates/repos | jq -r '[.[].name] | sort | join(" ")')"
           api orgs/webshop >/dev/null
-          # A release before the image runner's has two.
-          want="base go"
-          if $KUBECTL -n gitea get deployment gitea-runner-image >/dev/null 2>&1; then want="base go image"; fi
+          # The shared runners, and webshop's pool, which the instance's list
+          # holds too, a label with a runner per waiting pod (#466): the
+          # guide's hack/check-runners.sh tells them apart. A release before
+          # the image runner's has two shared runners; the pool's labels are
+          # its GitProvider's, none for a release without pools.
+          shared="base go"
+          if $KUBECTL -n gitea get deployment gitea-runner-image >/dev/null 2>&1; then shared="base go image"; fi
+          pool=$($KUBECTL -n webshop get gitprovider gitea -o json 2>/dev/null |
+            jq -r '[.spec.ci.giteaActions.runners[]?.label] | join(" ")' || true)
           for i in $(seq 1 60); do
-            runners=$(api admin/actions/runners | jq -r '[.runners[] | select(.status != "offline") | .labels[].name] | sort | join(" ")')
-            [ "$runners" = "$want" ] && break
+            api "admin/actions/runners?limit=50" >"$RUNNER_TEMP/runners.json" 2>/dev/null || true
+            api "orgs/webshop/actions/runners?limit=50" >"$RUNNER_TEMP/pool.json" 2>/dev/null || true
+            guide/hack/check-runners.sh "$shared" "$pool" "$RUNNER_TEMP/runners.json" "$RUNNER_TEMP/pool.json" >/dev/null && break
             sleep 5
           done
-          echo "runners: $runners (want $want)"
-          [ "$runners" = "$want" ]
+          guide/hack/check-runners.sh "$shared" "$pool" "$RUNNER_TEMP/runners.json" "$RUNNER_TEMP/pool.json"
 
       - name: Scaffold orders-api
         run: |
@@ -422,6 +460,18 @@ jobs:
             { $KUBECTL -n webshop get crew orders-cli -o yaml | tail -30; exit 1; }
           $KUBECTL -n webshop get crew orders-cli -o wide
 
+      # multinode (#125): while the Brief below runs, hack/multinode.sh waits
+      # for the first Task's sandbox to run, drains its node, waits for the
+      # Task to say the run was interrupted, and uncordons the node (the
+      # run's checkpoint volume is on it: Kind's StorageClass is node-local).
+      # It runs in the background; "Multi-node: the drain" checks its result.
+      - name: "Multi-node: drain the node under a running Task"
+        if: matrix.check == 'multinode' && env.GUIDE == 'run'
+        run: |
+          mkdir -p "$EVIDENCE"
+          SLEEP=2 nohup bash -c 'guide/hack/multinode.sh drain-under-task "$1"; echo $? >"$1.exit"' _ \
+            "$EVIDENCE/drain.txt" >"$EVIDENCE/drain.log" 2>&1 &
+
       # docs/getting-started.md, "Without a token", command for command, from
       # the guide's clone: the chart's Agent stand-in plans
       # config/samples/brief/stand-in.yaml from the catalog, its Container
@@ -436,7 +486,7 @@ jobs:
       # the Crew's first Task. Both say so. From v0.24.0 on the stand-in
       # releases, so a Crew without tagReleases fails the step (#1240).
       - name: "Getting started: a Brief without a token"
-        if: matrix.check == 'install' && env.GUIDE == 'run'
+        if: matrix.check != 'upgrade' && env.GUIDE == 'run'
         working-directory: guide
         run: |
           report() { echo "$*" | tee -a "$RUNNER_TEMP/brief.md"; }
@@ -533,6 +583,26 @@ jobs:
           fi
           report "Brief stand-in-demo released $container $tag on Gitea, with $(wc -l <<<"$files") files" \
             "($(paste -sd ' ' <<<"$files"))."
+
+      # The drain above ended: its node was drained under a running Task, the
+      # Task said so, and the Brief went on to the app's release. No sandbox
+      # or CI pod is on Gitea's node; the evidence lists the images each node
+      # pulled.
+      - name: "Multi-node: the drain"
+        if: matrix.check == 'multinode' && env.GUIDE == 'run'
+        run: |
+          for i in $(seq 1 180); do [ -f "$EVIDENCE/drain.txt.exit" ] && break; sleep 5; done
+          cat "$EVIDENCE/drain.txt" "$EVIDENCE/drain.log" || true
+          $KUBECTL get nodes -o wide
+          guide/hack/multinode.sh placement | tee "$EVIDENCE/placement.txt"
+          for node in $(kind get nodes --name "$KIND_CLUSTER_NAME"); do
+            echo "== $node"
+            docker exec "$node" crictl images 2>/dev/null | grep -E "$REGISTRY/" || true
+          done | tee "$EVIDENCE/node-images.txt"
+          if [ "$(cat "$EVIDENCE/drain.txt.exit" 2>/dev/null)" != 0 ]; then
+            echo "::error::$(tail -1 "$EVIDENCE/drain.txt" 2>/dev/null || echo "The drain under a Task did not finish")"
+            exit 1
+          fi
 
       # What an install has before it upgrades: every c4 object with its phase
       # and Ready condition, Gitea's repositories with their head commits, and
@@ -695,7 +765,7 @@ jobs:
             $KUBECTL -n webshop get crew orders-cli -o yaml >crew-orders-cli.yaml 2>&1 || true
             cp "$RUNNER_TEMP/first-app.diff" first-app.diff 2>/dev/null || true
           fi
-          if [ "$CHECK" = install ] && [ "$GUIDE" = run ]; then
+          if [ "$CHECK" != upgrade ] && [ "$GUIDE" = run ]; then
             $KUBECTL -n webshop get briefs,containers,crews,tasks -o wide >brief.txt 2>&1 || true
             $KUBECTL -n webshop get brief stand-in-demo -o yaml >brief-stand-in-demo.yaml 2>&1 || true
             $KUBECTL -n webshop get crew stand-in-demo -o yaml >crew-stand-in-demo.yaml 2>&1 || true
@@ -738,7 +808,7 @@ jobs:
             else
               echo "## Release $TAG: ${{ job.status }}"
               echo
-              echo "Chart \`oci://$REGISTRY/charts/thopus\` $VERSION on Kind. $(cat pressure.txt)"
+              echo "Chart \`oci://$REGISTRY/charts/thopus\` $VERSION on Kind$NODES. $(cat pressure.txt)"
             fi
             echo
             echo "### Gitea repositories"; echo '```'; cat gitea-repos.txt; echo '```'
@@ -756,7 +826,7 @@ jobs:
             else
               echo "Skipped: $GUIDE_SKIPPED."
             fi
-            if [ "$CHECK" = install ] && [ "$GUIDE" = run ]; then
+            if [ "$CHECK" != upgrade ] && [ "$GUIDE" = run ]; then
               echo "### A Brief without a token"
               echo
               cat "$RUNNER_TEMP/brief.md" 2>/dev/null || echo "The check did not get as far as the Brief's release."
@@ -785,7 +855,7 @@ jobs:
             if [ "$CHECK" = upgrade ]; then
               echo "*Verify Release* installed the published chart $FROM_VERSION on Kind, upgraded it to $VERSION and it failed: $RUN_URL"
             else
-              echo "*Verify Release* installed the published chart $VERSION on Kind and it failed: $RUN_URL"
+              echo "*Verify Release* installed the published chart $VERSION on Kind$NODES and it failed: $RUN_URL"
             fi
             echo
             echo "The evidence (kubectl get output, Gitea's repositories, the pods' logs) is the run's artifact \`release-$TAG-$CHECK\`."
