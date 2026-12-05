@@ -666,7 +666,7 @@ of the first one's (#274); a stack test builds two and compares them.
   `infra/user_pool.ts`, #1479). n/a for the queue, schedule and event consumers (no users) and the
   static site (public by design).
 
-### aws-standard (v1.36.0)
+### aws-standard (v1.39.0)
 
 The AWS rulebook: AGENTS.md, the style and Well-Architected digests, a
 runbook, `infra/standard.ts` with CDK Nag. Since v1.18.0 the check workflow
@@ -752,6 +752,40 @@ Since v1.36.0 a GitHub job reads the project's other repositories, a Go module
 of a sibling private repository among them, with the repository's own Actions
 secret `THOPUS_READ_TOKEN`, which the operator keeps where the GitProvider has
 a GitHub App (#418).
+
+Since v1.37.0 a development stack deletes a bucket that holds objects with
+`infra/standard.ts`'s `BucketEmptier`: `emptyOnDelete(bucket)` makes the
+bucket go with the stack and has a custom resource empty it first, through
+the Standard's own function, with its own least-privilege role, a log group
+kept for the tier's time and alarms on its errors, throttles and duration to
+the stack's alarm topic; in production it does nothing. CDK's
+`autoDeleteObjects` is not the way: `infra/standard.test.ts` now finds an AWS
+managed policy on any role, generated ones that CDK Nag doesn't see
+included, but AWS Backup's (`TestAWSStandardEmptiesDevelopmentBuckets283`,
+#283).
+
+Since v1.38.0 the Standard knows Lambda durable functions:
+`grantDurableExecution(fn)` in `infra/standard.ts` lets a durable function
+with its own role checkpoint and read its own executions (`<function
+ARN>:*`) and nothing else, acknowledged; `applyStandard` acknowledges
+`Serverless-LambdaDLQ` on a durable function and CDK's info on durability,
+which `make synth` printed; `DURABLE_STEP_RESULT_BUDGET_BYTES` (200 KB) is
+the budget for a step's result under Lambda's 256 KB. The AWS and
+Well-Architected digests of the Lambda Frameworks, and the reviewer guide,
+say when to use one, what replay requires, and that a run's failure is its
+execution's status, never a list of error types
+(`TestAWSStandardKnowsDurableFunctions275`, #275).
+
+Since v1.39.0 `make check` also runs the extra test sets a Container
+declares in `test-sets.txt`, its own file (one a line: the arguments `go
+test`, pytest or `vitest run` takes after its own, such as a build tag), so
+a build-tagged test runs in CI without a Standard change. A line that starts
+with `root` runs only in `make test-root`, as root (through `sudo -n -E`
+when the job isn't root), with `THOPUS_TEST_ROOT=1`, in a CI job of its own,
+`check (root)`, on GitHub, Gitea and GitLab alike; without a root line that
+job passes at once. `AGENTS.md` says how to declare both, and the reviewer
+guide that the root job alone covers the root tests
+(`TestAWSStandardRunsDeclaredAndRootTestSets303`, part of #303).
 
 - CI: its `make check` in every AWS combo of `make test-templates`.
 - Tests: `Makefile.tmpl`, target `test` (vitest; pytest or `go test` by

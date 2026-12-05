@@ -135,7 +135,7 @@ live state; this is the short of it.
 | #52 history and secrets | scanned clean, gitleaks on every pull request (#69); the repository is public since 2026-11-10 |
 | #51 signing, SBOM, scanning | Dependabot is in (#71), with the Kubernetes libraries and the Go and Node versions left to us; CodeQL scans the Go code and the UI; open: image and chart signatures, SBOM, provenance, Scorecard |
 | #50 a release from this repository | v0.32.0 is bumped on main and not tagged: the tag push is the owner's step 5 |
-| #57 GitHub as a Git host | planned ([github-host.md](github-host.md)), nine steps filed as #74 to #82; steps 1 (#74) and 3 (#76) are built |
+| #57 GitHub as a Git host | built, as of 2026-12-05 ([github-host.md](github-host.md)): all nine steps (#74 to #82, and #418) are merged, the last the guide ([docs/github.md](../github.md)) and `make test-github`; open: the run against a real organization (#362), the owner's step 7 |
 | #62 a Crew's approval rules | done ([approval-rules.md](done/approval-rules.md); #93, #105): the rules, the wait and the merge; a waiting change's thread in chat; the triager's `risk/high` label; the reviewer raises a change to a person, never lowers; merged Tasks split by who approved |
 | #60 bring a repository you already have | done ([adopt-existing.md](done/adopt-existing.md); #95, #96, #97, #98, #99): an adopting Container needs nothing from the catalog, a Crew works on it once main requires the repository's own checks, `thopus-session adopt` proposes the model, the Crew's first issue there writes `AGENTS.md`, and [docs/adopt.md](../adopt.md) walks it; a Standard arrives as a pull request a person merges |
 | #61 Slack, Linear and Jira | built, as of 2026-12-04 ([requests-and-chat.md](done/requests-and-chat.md)): all thirteen steps are merged, the last (#164) the guide's pages ([Slack](../chat-slack.md), [Linear](../requests-linear.md), [Jira](../requests-jira.md)) and the chart's three addresses; open: the checks against a real workspace and site (#227, #254, #368, #370) |
@@ -179,6 +179,15 @@ session can reach: a setting, an account, a tag. Each is one step.
    repository is private, so the likeliest cause is the account's Actions
    minutes or spending limit (*Settings → Billing and plans*) after a day
    of long *Tests* runs. Nothing merged while checks couldn't run.
+
+7. **A test organization on GitHub and an App on it** (#57, #362): an
+   organization of its own on GitHub Team (its private repositories need
+   rulesets), holding no repository, with the agents' App made and
+   installed as [docs/github.md](../github.md) says, and a classic token
+   of an owner with `repo`, `workflow`, `delete_repo` and `admin:org_hook`.
+   With them a person runs `make test-github` and the guide's first app to
+   a merged pull request ([testenv.md](../dev/testenv.md#a-real-github-organization)),
+   and #57 closes. No session can hold the organization or its credentials.
 
 ## Done when
 

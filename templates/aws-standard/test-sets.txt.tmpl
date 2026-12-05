@@ -1,0 +1,22 @@
+{{- $go := eq .Framework "aws-lambda-go" -}}
+{{- $py := eq .Framework "aws-lambda-py" -}}
+# Extra test sets make check runs, one a line: the arguments the test runner
+# takes after its own{{ if $go }} (`go test -race -count=1`, in src/, on ./... when the
+# line names no ./ package){{ else if $py }} (`pytest --strict-markers --strict-config`){{ else }} (`vitest run`){{ end }}. This file is the Container's; the
+# Standard's Makefile reads it. `#` starts a comment.
+#
+# A line that starts with `root` runs only as root, in make test-root, which
+# CI's job "check (root)" runs; THOPUS_TEST_ROOT=1 is set there, so a test
+# that needs root fails instead of skipping. `root` alone runs every test as
+# root. For example:
+#
+{{- if $go }}
+#   -tags v1_0_1
+#   root -run TestEgress ./proxy/...
+{{- else if $py }}
+#   -m integration
+#   root -m needs_root
+{{- else }}
+#   --project integration
+#   root src/egress.test.ts
+{{- end }}

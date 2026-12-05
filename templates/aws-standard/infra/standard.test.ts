@@ -9,10 +9,12 @@ import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations
 import { Annotations, Match, Template } from 'aws-cdk-lib/assertions';
 import { BackupPlan, BackupPlanRule, BackupResource } from 'aws-cdk-lib/aws-backup';
 import { SubnetType, Vpc } from 'aws-cdk-lib/aws-ec2';
+import { Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { Key } from 'aws-cdk-lib/aws-kms';
 import { Code, Function as LambdaFunction, Runtime, Tracing } from 'aws-cdk-lib/aws-lambda';
 import type { FunctionProps } from 'aws-cdk-lib/aws-lambda';
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
+import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import {
   AuroraPostgresEngineVersion,
   CfnDBCluster,
@@ -22,6 +24,7 @@ import {
   DatabaseClusterEngine,
 } from 'aws-cdk-lib/aws-rds';
 import type { DatabaseClusterProps } from 'aws-cdk-lib/aws-rds';
+import { BlockPublicAccess, Bucket, BucketEncryption } from 'aws-cdk-lib/aws-s3';
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { EmailSubscription, LambdaSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
@@ -33,7 +36,17 @@ import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { defineStacks } from './stacks';
-import { applyStandard, stackNameFor, STANDARD_TAGS, TIER_RULES, TIERS, tierOf } from './standard';
+import {
+  applyStandard,
+  BucketEmptier,
+  DURABLE_STEP_RESULT_BUDGET_BYTES,
+  grantDurableExecution,
+  stackNameFor,
+  STANDARD_TAGS,
+  TIER_RULES,
+  TIERS,
+  tierOf,
+} from './standard';
 import type { Operations, Tier, TierRules } from './standard';
 
 /** A resource in a synthesized template, as far as these rules read it. */
@@ -210,6 +223,43 @@ function isKeyDefault(statement: Record<string, unknown>): boolean {
   return (
     statement['Action'] === 'kms:*' && JSON.stringify(statement['Principal']).endsWith(':root"]]}}')
   );
+}
+
+// The managed policies AWS Backup's own role may carry: AWS keeps them
+// current with what Backup needs for each resource type (infra/backups.ts).
+const BACKUP_POLICIES =
+  /:iam::aws:policy\/service-role\/AWSBackupServiceRolePolicyFor(Backup|Restores)$/;
+
+/**
+ * Every AWS managed policy a role of `template` carries, as `<role> carries
+ * <policy>`, but AWS Backup's on a role only AWS Backup assumes. It reads the
+ * template, so it sees a role CDK generates from L1 resources, such as
+ * `autoDeleteObjects`' or a custom resource provider's, which CDK Nag's
+ * AwsSolutions-IAM4 doesn't (#283).
+ */
+function managedPolicyFaults(template: Template): string[] {
+  const faults: string[] = [];
+  for (const [id, role] of resourcesOf(template, 'AWS::IAM::Role')) {
+    // Every principal the role trusts, each compared whole.
+    const principals = statementsIn(role.Properties?.['AssumeRolePolicyDocument']).flatMap(
+      (statement) => {
+        const principal = statement['Principal'];
+        return isRecord(principal) ? Object.values(principal).flat() : [principal];
+      },
+    );
+    const onlyBackup =
+      principals.length > 0 &&
+      principals.every((principal) => principal === 'backup.amazonaws.com');
+    for (const arn of [role.Properties?.['ManagedPolicyArns'] ?? []].flat()) {
+      // CDK writes an AWS managed policy's ARN as a join over the partition.
+      const json = JSON.stringify(arn);
+      const name = json.replace(/^.*?(:iam::aws:policy\/[^"]+)".*$/, '$1');
+      if (json.includes(':iam::aws:policy/') && !(onlyBackup && BACKUP_POLICIES.test(name))) {
+        faults.push(`${id} carries ${name}`);
+      }
+    }
+  }
+  return faults;
 }
 
 /** The one item of `items`, failing the test with `what` when there are more or none. */
@@ -676,6 +726,12 @@ describe.each(TIERS)('the Standard, in %s', (tier) => {
           }
         }
       }
+    }
+  });
+
+  it('attaches no AWS managed policy to a role, generated ones included, but AWS Backup’s (#283)', () => {
+    for (const [name, template] of app(tier).templates) {
+      expect(managedPolicyFaults(template), name).toEqual([]);
     }
   });
 
@@ -1519,5 +1575,222 @@ describe.runIf(operations !== undefined)('the Serverless rules', () => {
     expect(nagFindings('Serverless', 'development', untraced)).not.toContain(
       'Serverless-LambdaTracing probe/Untraced/Resource',
     );
+  });
+});
+
+/**
+ * A stack's alarm topic and a bucket that holds objects, which `empty`
+ * empties on delete, the Standard's way or CDK's.
+ */
+function bucketStack(stack: Stack, empty: (bucket: Bucket, topic: Topic) => void): void {
+  const topic = new Topic(stack, 'Alarms');
+  const bucket = new Bucket(stack, 'Uploads', {
+    encryption: BucketEncryption.S3_MANAGED,
+    blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+    enforceSSL: true,
+  });
+  empty(bucket, topic);
+}
+
+const theStandardsWay =
+  (tier: Tier) =>
+  (bucket: Bucket, topic: Topic): void => {
+    new BucketEmptier(Stack.of(bucket), 'Emptier', { tier, alarmTopic: topic }).emptyOnDelete(
+      bucket,
+    );
+  };
+
+/** The template of a probe stack `define` builds; `nagFindings` checks it with CDK Nag. */
+function probeTemplate(tier: Tier, define: (stack: Stack) => void): Template {
+  const probe = new App({ context: { ...cdkContext(), tier } });
+  const stack = new Stack(probe, 'probe');
+  define(stack);
+  return Template.fromStack(stack);
+}
+
+// A development stack deletes its buckets with it, emptied by the Standard's
+// BucketEmptier: CDK's autoDeleteObjects generates a function from L1
+// resources, whose role carries an AWS managed policy CDK Nag doesn't see
+// and which has no log group or alarms of its own (#283).
+describe('a bucket emptied on delete (#283)', () => {
+  const development = (stack: Stack): void => {
+    bucketStack(stack, theStandardsWay('development'));
+  };
+
+  it('in development by the BucketEmptier, leaves no CDK Nag finding on the emptier', () => {
+    for (const pack of ['AwsSolutions', 'Serverless'] as const) {
+      if (pack === 'Serverless' && operations === undefined) {
+        continue;
+      }
+      const findings = nagFindings(pack, 'development', development);
+      expect(findings.filter((finding) => finding.includes('/Emptier/'))).toEqual([]);
+    }
+  });
+
+  it('in development by the BucketEmptier, keeps the rules every function and role keeps', () => {
+    const template = probeTemplate('development', development);
+    expect(managedPolicyFaults(template)).toEqual([]);
+    const [bucketId, bucket] = only(resourcesOf(template, 'AWS::S3::Bucket'), 'buckets');
+    expect([bucket.DeletionPolicy, bucket.UpdateReplacePolicy]).toEqual(['Delete', 'Delete']);
+    const [fnId, fn] = only(resourcesOf(template, 'AWS::Lambda::Function'), 'functions');
+    expect(fn.Properties?.['LoggingConfig']).toHaveProperty('LogGroup');
+    const [, group] = only(resourcesOf(template, 'AWS::Logs::LogGroup'), 'log groups');
+    expect(group.Properties?.['RetentionInDays']).toBe(TIER_RULES.development.logRetention);
+    const [topicId] = only(resourcesOf(template, 'AWS::SNS::Topic'), 'topics');
+    const alarms = resourcesOf(template, 'AWS::CloudWatch::Alarm');
+    for (const metric of ALARMED_METRICS['AWS::Lambda::Function'] ?? []) {
+      const watching = alarms.filter(([, alarm]) => {
+        const json = JSON.stringify(alarm.Properties);
+        return json.includes(`"MetricName":"${metric}"`) && refersTo(json, fnId, fn);
+      });
+      expect(watching.length, metric).toBe(1);
+      expect(watching[0]?.[1].Properties?.['AlarmActions'], metric).toEqual([{ Ref: topicId }]);
+    }
+    const [, emptied] = only(resourcesOf(template, 'Custom::EmptiedBucket'), 'emptied buckets');
+    expect(emptied.Properties).toMatchObject({
+      ServiceToken: { 'Fn::GetAtt': [fnId, 'Arn'] },
+      BucketName: { Ref: bucketId },
+    });
+    // Only listing the bucket and deleting its objects; the Deny is enforceSSL's.
+    const actions = statementsIn(template.toJSON())
+      .filter((statement) => statement['Effect'] === 'Allow')
+      .filter((statement) => JSON.stringify(statement).includes('s3:'))
+      .flatMap((statement) => [statement['Action']].flat());
+    expect(actions.sort((a, b) => String(a).localeCompare(String(b)))).toEqual([
+      's3:DeleteObject',
+      's3:DeleteObjectVersion',
+      's3:ListBucket',
+      's3:ListBucketVersions',
+    ]);
+  });
+
+  it('in production does nothing: the bucket is data, kept with its objects', () => {
+    const template = probeTemplate('production', (stack) => {
+      bucketStack(stack, theStandardsWay('production'));
+    });
+    expect(resourcesOf(template, 'AWS::Lambda::Function')).toEqual([]);
+    expect(resourcesOf(template, 'Custom::EmptiedBucket')).toEqual([]);
+    const [, bucket] = only(resourcesOf(template, 'AWS::S3::Bucket'), 'buckets');
+    expect(bucket.DeletionPolicy).toBe('Retain');
+  });
+
+  it("by CDK's autoDeleteObjects fails the managed policy rule, which CDK Nag doesn't see", () => {
+    const cdks = (stack: Stack): void => {
+      new Bucket(stack, 'AutoDeleted', {
+        encryption: BucketEncryption.S3_MANAGED,
+        blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+        enforceSSL: true,
+        removalPolicy: RemovalPolicy.DESTROY,
+        autoDeleteObjects: true,
+      });
+    };
+    expect(managedPolicyFaults(probeTemplate('development', cdks))).toEqual([
+      expect.stringMatching(
+        /^CustomS3AutoDeleteObjects\w+Role\w* carries :iam::aws:policy\/service-role\/AWSLambdaBasicExecutionRole$/,
+      ),
+    ]);
+    expect(
+      nagFindings('AwsSolutions', 'development', cdks).filter((finding) =>
+        finding.startsWith('AwsSolutions-IAM4'),
+      ),
+    ).toEqual([]);
+  });
+});
+
+/**
+ * A durable function of `stack`, as a Framework builds one: its own role,
+ * allowed to write its own log group, and, when `granted`, the Standard's
+ * grant on its own executions. Without `ownRole` it has CDK's default role.
+ */
+function durableFunction(stack: Stack, { ownRole = true, granted = true } = {}): LambdaFunction {
+  const logGroup = new LogGroup(stack, 'DurableLogs', { removalPolicy: RemovalPolicy.DESTROY });
+  const role = ownRole
+    ? new Role(stack, 'DurableRole', { assumedBy: new ServicePrincipal('lambda.amazonaws.com') })
+    : undefined;
+  if (role !== undefined) {
+    logGroup.grantWrite(role);
+  }
+  const fn = probeFunction(stack, 'Durable', {
+    // The latest Node.js, which AwsSolutions-L1 asks of every function.
+    runtime: Runtime.NODEJS_24_X,
+    logGroup,
+    ...(role !== undefined && { role }),
+    durableConfig: { executionTimeout: Duration.hours(1), retentionPeriod: Duration.days(14) },
+  });
+  if (granted) {
+    grantDurableExecution(fn);
+  }
+  return fn;
+}
+
+// A Lambda durable function runs into no rule of the Standard when it has
+// its own role and the Standard's grant on its own executions (#275).
+describe('a durable function (#275)', () => {
+  it('with its own role and the Standard’s grant leaves no CDK Nag finding', () => {
+    for (const tier of TIERS) {
+      for (const pack of ['AwsSolutions', 'Serverless'] as const) {
+        if (pack === 'Serverless' && operations === undefined) {
+          continue;
+        }
+        const findings = nagFindings(pack, tier, (stack) => {
+          durableFunction(stack);
+        }).filter(
+          (finding) =>
+            finding.includes('/Durable') &&
+            // Tracing is the tier's, and the Framework's to turn on.
+            !finding.startsWith('Serverless-LambdaTracing'),
+        );
+        expect(findings, `${tier} ${pack}`).toEqual([]);
+      }
+    }
+  });
+
+  it('is granted checkpoints on its own executions only, and carries no AWS managed policy', () => {
+    const template = probeTemplate('development', (stack) => {
+      durableFunction(stack);
+    });
+    expect(managedPolicyFaults(template)).toEqual([]);
+    const [fnId] = only(resourcesOf(template, 'AWS::Lambda::Function'), 'functions');
+    const durable = statementsIn(template.toJSON()).filter((statement) =>
+      JSON.stringify(statement).includes('DurableExecution'),
+    );
+    expect(durable).toEqual([
+      expect.objectContaining({
+        Effect: 'Allow',
+        Action: ['lambda:CheckpointDurableExecution', 'lambda:GetDurableExecutionState'],
+        Resource: { 'Fn::Join': ['', [{ 'Fn::GetAtt': [fnId, 'Arn'] }, ':*']] },
+      }),
+    ]);
+  });
+
+  it('with CDK’s default role fails the managed policy rule', () => {
+    const template = probeTemplate('development', (stack) => {
+      durableFunction(stack, { ownRole: false, granted: false });
+    });
+    expect(managedPolicyFaults(template)).toEqual([
+      expect.stringMatching(
+        / carries :iam::aws:policy\/service-role\/AWSLambdaBasicDurableExecutionRolePolicy$/,
+      ),
+    ]);
+  });
+
+  it('leaves no info from CDK on the stack, which make synth would print', () => {
+    const probe = new App({ context: { ...cdkContext(), tier: 'development' } });
+    const stack = new Stack(probe, 'probe');
+    durableFunction(stack);
+    const before = Annotations.fromStack(stack).findInfo('*', Match.stringLikeRegexp('durab'));
+    expect(before.length).toBeGreaterThan(0);
+    applyStandard(probe, 'development');
+    expect(Annotations.fromStack(stack).findInfo('*', Match.stringLikeRegexp('durab'))).toEqual([]);
+  });
+
+  it('is granted only when it is durable', () => {
+    const probe = new App({ context: cdkContext() });
+    const stack = new Stack(probe, 'probe');
+    expect(() => grantDurableExecution(probeFunction(stack, 'Plain'))).toThrow(/no durableConfig/);
+  });
+
+  it('keeps a step’s result within a budget under the 256 KB Lambda checkpoints', () => {
+    expect(DURABLE_STEP_RESULT_BUDGET_BYTES).toBeLessThan(256 * 1024);
   });
 });

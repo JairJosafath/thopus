@@ -2,14 +2,35 @@
 // synthesized for, what that tier means, the tags that say whose it is, and
 // CDK Nag's AWS Solutions and Serverless checks, so an unacknowledged finding
 // fails `cdk synth`. Changing this file is the Standard's job, not a task's.
-import { CfnResource, Stack, Tags, Validations } from 'aws-cdk-lib';
+import {
+  Annotations,
+  CfnResource,
+  CustomResource,
+  Duration,
+  RemovalPolicy,
+  Stack,
+  Tags,
+  Validations,
+} from 'aws-cdk-lib';
 import type { App } from 'aws-cdk-lib';
+import { ComparisonOperator, TreatMissingData } from 'aws-cdk-lib/aws-cloudwatch';
+import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
 import { CfnTable } from 'aws-cdk-lib/aws-dynamodb';
-import { CfnPolicy } from 'aws-cdk-lib/aws-iam';
-import { RetentionDays } from 'aws-cdk-lib/aws-logs';
+import { CfnPolicy, Policy, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
+import {
+  CfnFunction,
+  Code,
+  Function as LambdaFunction,
+  Runtime,
+  Tracing,
+} from 'aws-cdk-lib/aws-lambda';
+import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { CfnDBCluster } from 'aws-cdk-lib/aws-rds';
+import type { Bucket } from 'aws-cdk-lib/aws-s3';
 import { CfnSecret } from 'aws-cdk-lib/aws-secretsmanager';
+import type { ITopic } from 'aws-cdk-lib/aws-sns';
 import { AwsSolutionsChecks, ServerlessChecks } from 'cdk-nag';
+import { Construct } from 'constructs';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
@@ -297,7 +318,13 @@ function acknowledgeServerless(stack: Stack, tier: Tier): void {
   for (const [id, { construct, type, read }] of declared) {
     if (type === 'AWS::Lambda::Function') {
       const callers = synchronousCallersOf(id, declared);
-      if (callers !== undefined) {
+      if (read('DurableConfig') !== undefined) {
+        Validations.of(construct).acknowledge({
+          id: 'Serverless-LambdaDLQ',
+          reason:
+            'A durable function checkpoints each step and Lambda replays and retries the execution itself; a run that fails for good keeps its history for the retention period and fails the function’s Errors alarm, so a dead-letter queue would hold a second copy of nothing.',
+        });
+      } else if (callers !== undefined) {
         Validations.of(construct).acknowledge({
           id: 'Serverless-LambdaDLQ',
           reason: `Only ${callers.join(' and ')} calls the function: a dead-letter queue holds only failed asynchronous invocations.`,
@@ -370,6 +397,12 @@ export function applyStandard(app: App, tier: Tier): void {
       Tags.of(stack).add(key, value);
     }
     stack.terminationProtection = TIER_RULES[tier].keepData;
+    // CDK tells, on every durable function, that adding durableConfig to a
+    // deployed function replaces it; the review checks that (#275).
+    Annotations.of(stack).acknowledgeInfo(
+      DURABLE_CONFIG_INFO,
+      'A durable function is durable from its first deploy: turning durability on for a deployed function replaces it, which the reviewer guide checks.',
+    );
     if (!TIER_RULES[tier].pointInTimeRecovery) {
       for (const table of stack.node.findAll().filter((node) => node instanceof CfnTable)) {
         Validations.of(table).acknowledge({
@@ -409,4 +442,236 @@ export function applyStandard(app: App, tier: Tier): void {
     new AwsSolutionsChecks(app),
     ...(serverless ? [new ServerlessChecks(app)] : []),
   );
+}
+
+/** The info CDK adds to every durable function, which the Standard acknowledges. */
+const DURABLE_CONFIG_INFO = 'aws-lambda:Function.DurableConfig';
+
+/**
+ * The most a durable function's step may return, in bytes: Lambda fails the
+ * execution with a CheckpointError on a step result over 256 KB, and the
+ * budget leaves room for the SDK's own envelope. A step whose result may grow
+ * (a list, a document, a page of results) stores the rest elsewhere (S3, a
+ * table) and returns where; a test holds each such step to the budget.
+ */
+export const DURABLE_STEP_RESULT_BUDGET_BYTES = 200 * 1024;
+
+/**
+ * Lets the durable function `fn` checkpoint and read its own executions, and
+ * nothing else's (#275): `lambda:CheckpointDurableExecution` and
+ * `lambda:GetDurableExecutionState` on its ARN's executions,
+ * `<arn>:*`, which Lambda's docs name as the least privilege. CDK gives a
+ * durable function's default role the AWS managed
+ * AWSLambdaBasicDurableExecutionRolePolicy, on every resource, which the
+ * Standard forbids: give the function its own role, as every function has,
+ * and call this. The grant is a policy of its own beside the role's, so the
+ * function, which waits for its role's policy, doesn't wait for one that
+ * names it.
+ */
+export function grantDurableExecution(fn: LambdaFunction): Policy {
+  const cfn = fn.node.defaultChild as CfnFunction;
+  if (cfn.durableConfig === undefined) {
+    throw new Error(`${fn.node.path} has no durableConfig: only a durable function checkpoints.`);
+  }
+  const policy = new Policy(fn, 'DurableExecution', {
+    statements: [
+      new PolicyStatement({
+        actions: ['lambda:CheckpointDurableExecution', 'lambda:GetDurableExecutionState'],
+        resources: [`${fn.functionArn}:*`],
+      }),
+    ],
+  });
+  fn.role?.attachInlinePolicy(policy);
+  const id = Stack.of(fn).resolve(cfn.logicalId) as string;
+  Validations.of(policy).acknowledge({
+    id: `AwsSolutions-IAM5[Resource::<${id}.Arn>:*]`,
+    reason: `${fn.node.path} checkpoints and reads its own durable executions, whose ARNs are its own ARN and a qualifier, and no other function's.`,
+  });
+  return policy;
+}
+
+/**
+ * The function that empties a bucket when CloudFormation deletes it: every
+ * version and delete marker, a thousand at a time, then it answers
+ * CloudFormation itself. It empties only on Delete, and a bucket that is
+ * gone already is empty. The SDK is the runtime's own, so nothing is bundled.
+ */
+const EMPTIER_CODE = `const { S3Client, ListObjectVersionsCommand, DeleteObjectsCommand } = require('@aws-sdk/client-s3');
+const s3 = new S3Client({});
+async function empty(Bucket) {
+  let KeyMarker, VersionIdMarker, more = true;
+  while (more) {
+    let page;
+    try {
+      page = await s3.send(new ListObjectVersionsCommand({ Bucket, KeyMarker, VersionIdMarker }));
+    } catch (error) {
+      if (error.name === 'NoSuchBucket') return;
+      throw error;
+    }
+    const Objects = [...(page.Versions ?? []), ...(page.DeleteMarkers ?? [])].map(({ Key, VersionId }) => ({ Key, VersionId }));
+    if (Objects.length > 0) {
+      const done = await s3.send(new DeleteObjectsCommand({ Bucket, Delete: { Objects, Quiet: true } }));
+      if ((done.Errors ?? []).length > 0) throw new Error('S3 kept ' + done.Errors.length + ' objects: ' + JSON.stringify(done.Errors[0]));
+    }
+    ({ NextKeyMarker: KeyMarker, NextVersionIdMarker: VersionIdMarker } = page);
+    more = page.IsTruncated === true;
+  }
+}
+exports.handler = async (event, context) => {
+  const bucket = event.ResourceProperties.BucketName;
+  let Status = 'SUCCESS', Reason = '';
+  try {
+    if (event.RequestType === 'Delete') await empty(bucket);
+  } catch (error) {
+    console.error(error);
+    Status = 'FAILED';
+    Reason = String(error).slice(0, 500) + ' (log group ' + context.logGroupName + ')';
+  }
+  const { StackId, RequestId, LogicalResourceId } = event;
+  const body = JSON.stringify({ Status, Reason, PhysicalResourceId: bucket, StackId, RequestId, LogicalResourceId });
+  await fetch(event.ResponseURL, { method: 'PUT', headers: { 'content-type': '' }, body });
+};
+`;
+
+/** The emptier's function, its role and its log group. */
+interface Emptier {
+  readonly fn: LambdaFunction;
+  readonly role: Role;
+  readonly logGroup: LogGroup;
+}
+
+/** What a `BucketEmptier` needs from its stack. */
+export interface BucketEmptierProps {
+  /** The tier the stack is for: only a tier that keeps no data empties a bucket. */
+  readonly tier: Tier;
+  /** The topic the stack's alarms notify, which the emptier's own alarms notify too. */
+  readonly alarmTopic: ITopic;
+}
+
+/**
+ * The Standard's one way to delete a bucket that holds objects with its
+ * stack, in a tier that keeps no data (#283). `emptyOnDelete(bucket)` sets the
+ * bucket's removal policy to destroy and has a custom resource empty it when
+ * CloudFormation deletes it. In a tier that keeps data it does nothing: the
+ * bucket is data, kept with its objects.
+ *
+ * CDK's `autoDeleteObjects` does the same with a function CDK generates from
+ * L1 resources, whose role carries the AWS managed
+ * AWSLambdaBasicExecutionRole and which has no log group or alarms of its
+ * own: the Standard's tests fail it. This function is the Standard's: its
+ * own role, allowed only to list and delete the objects of the buckets it
+ * empties and to write its own log group, the tier's log retention, and
+ * alarms on its errors, throttles and duration to the stack's alarm topic.
+ * One emptier serves every bucket of its stack.
+ */
+export class BucketEmptier extends Construct {
+  private readonly tier: Tier;
+  private readonly alarmTopic: ITopic;
+  private emptier: Emptier | undefined;
+
+  constructor(scope: Construct, id: string, props: BucketEmptierProps) {
+    super(scope, id);
+    this.tier = props.tier;
+    this.alarmTopic = props.alarmTopic;
+  }
+
+  /**
+   * The function that empties the buckets, or undefined in a tier that keeps
+   * data or before the first `emptyOnDelete`.
+   */
+  get function(): LambdaFunction | undefined {
+    return this.emptier?.fn;
+  }
+
+  /**
+   * Deletes `bucket` with the stack, emptied first, where the tier keeps no
+   * data; leaves it as it is where the tier keeps data.
+   */
+  emptyOnDelete(bucket: Bucket): void {
+    if (TIER_RULES[this.tier].keepData) {
+      return;
+    }
+    bucket.applyRemovalPolicy(RemovalPolicy.DESTROY);
+    const { fn, role, logGroup } = this.emptierFunction();
+    role.addToPrincipalPolicy(
+      new PolicyStatement({
+        actions: ['s3:ListBucket', 's3:ListBucketVersions'],
+        resources: [bucket.bucketArn],
+      }),
+    );
+    role.addToPrincipalPolicy(
+      new PolicyStatement({
+        actions: ['s3:DeleteObject', 's3:DeleteObjectVersion'],
+        resources: [bucket.arnForObjects('*')],
+      }),
+    );
+    const stack = Stack.of(this);
+    const bucketId = stack.resolve((bucket.node.defaultChild as CfnResource).logicalId) as string;
+    Validations.of(role).acknowledge({
+      id: `AwsSolutions-IAM5[Resource::<${bucketId}.Arn>/*]`,
+      reason: `The emptier deletes every object of ${bucket.node.path} when the ${this.tier} stack is deleted, and only of that bucket.`,
+    });
+    const emptied = new CustomResource(this, `Empties${bucket.node.id}`, {
+      serviceToken: fn.functionArn,
+      resourceType: 'Custom::EmptiedBucket',
+      properties: { BucketName: bucket.bucketName },
+    });
+    // Deleted before the bucket, which it names, and before the grants and
+    // the log group the emptying needs.
+    emptied.node.addDependency(role, logGroup);
+  }
+
+  /** The emptier's function and role, made on first use. */
+  private emptierFunction(): Emptier {
+    if (this.emptier !== undefined) {
+      return this.emptier;
+    }
+    const rules = TIER_RULES[this.tier];
+    const logGroup = new LogGroup(this, 'Logs', {
+      retention: rules.logRetention,
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+    // Its own role: the default would carry AWSLambdaBasicExecutionRole,
+    // which may write to every log group.
+    const role = new Role(this, 'Role', {
+      assumedBy: new ServicePrincipal('lambda.amazonaws.com'),
+      description: `Empties the buckets of ${Stack.of(this).stackName} when the stack is deleted.`,
+    });
+    logGroup.grantWrite(role);
+    const fn = new LambdaFunction(this, 'Function', {
+      description: 'Empties a bucket when CloudFormation deletes it.',
+      runtime: Runtime.NODEJS_24_X,
+      handler: 'index.handler',
+      code: Code.fromInline(EMPTIER_CODE),
+      role,
+      logGroup,
+      memorySize: 256,
+      timeout: Duration.minutes(15),
+      tracing: rules.tracing ? Tracing.ACTIVE : Tracing.DISABLED,
+    });
+    const action = new SnsAction(this.alarmTopic);
+    for (const [id, metric, threshold] of [
+      ['Errors', fn.metricErrors({ period: Duration.minutes(5) }), 0],
+      ['Throttles', fn.metricThrottles({ period: Duration.minutes(5) }), 0],
+      // A deletion that runs this long nears the function's timeout.
+      [
+        'Duration',
+        fn.metricDuration({ period: Duration.minutes(5), statistic: 'p99' }),
+        Duration.minutes(12).toMilliseconds(),
+      ],
+    ] as const) {
+      metric
+        .createAlarm(this, `${id}Alarm`, {
+          alarmName: `${Stack.of(this).stackName}-${this.node.id}-${id}`,
+          alarmDescription: `The bucket emptier of ${Stack.of(this).stackName}: ${id}. docs/runbook.md, Alarms, says what to do.`,
+          threshold,
+          evaluationPeriods: 1,
+          comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
+          treatMissingData: TreatMissingData.NOT_BREACHING,
+        })
+        .addAlarmAction(action);
+    }
+    this.emptier = { fn, role, logGroup };
+    return this.emptier;
+  }
 }
