@@ -666,7 +666,7 @@ of the first one's (#274); a stack test builds two and compares them.
   `infra/user_pool.ts`, #1479). n/a for the queue, schedule and event consumers (no users) and the
   static site (public by design).
 
-### aws-standard (v1.36.0)
+### aws-standard (v1.37.0)
 
 The AWS rulebook: AGENTS.md, the style and Well-Architected digests, a
 runbook, `infra/standard.ts` with CDK Nag. Since v1.18.0 the check workflow
@@ -752,6 +752,17 @@ Since v1.36.0 a GitHub job reads the project's other repositories, a Go module
 of a sibling private repository among them, with the repository's own Actions
 secret `THOPUS_READ_TOKEN`, which the operator keeps where the GitProvider has
 a GitHub App (#418).
+
+Since v1.37.0 a development stack deletes a bucket that holds objects with
+`infra/standard.ts`'s `BucketEmptier`: `emptyOnDelete(bucket)` makes the
+bucket go with the stack and has a custom resource empty it first, through
+the Standard's own function, with its own least-privilege role, a log group
+kept for the tier's time and alarms on its errors, throttles and duration to
+the stack's alarm topic; in production it does nothing. CDK's
+`autoDeleteObjects` is not the way: `infra/standard.test.ts` now finds an AWS
+managed policy on any role, generated ones that CDK Nag doesn't see
+included, but AWS Backup's (`TestAWSStandardEmptiesDevelopmentBuckets283`,
+#283).
 
 - CI: its `make check` in every AWS combo of `make test-templates`.
 - Tests: `Makefile.tmpl`, target `test` (vitest; pytest or `go test` by

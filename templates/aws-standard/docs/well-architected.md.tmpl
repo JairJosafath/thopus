@@ -571,6 +571,12 @@ the stack adds its NAT gateways:
 | NAT gateways                                                         | one per zone, two                   | one             |
 | Alarms, their topic, a dashboard, deployments that roll back on them | on                                  | on              |
 
+CloudFormation can't delete a bucket that holds objects. A development
+stack deletes one with `infra/standard.ts`'s `BucketEmptier`, which empties
+it first, and never with CDK's `autoDeleteObjects`, whose generated
+function's role carries an AWS managed policy (`infra/standard.test.ts`
+finds it on any role, generated or not).
+
 What the Container promises in either tier is `infra/operations.ts`, which
 the factory renders from its `spec.operations`; a change to the block is
 written into the file, never the other way.
@@ -896,6 +902,12 @@ stack. `infra/standard.ts` (`TIER_RULES`) says what each tier means:
 There is no tracing in either tier: the server sends no traces, and X-Ray
 would need a daemon on every instance and a way out to it.
 
+CloudFormation can't delete a bucket that holds objects. A development
+stack deletes one with `infra/standard.ts`'s `BucketEmptier`, which empties
+it first, and never with CDK's `autoDeleteObjects`, whose generated
+function's role carries an AWS managed policy (`infra/standard.test.ts`
+finds it on any role, generated or not).
+
 What the Container promises in either tier is `infra/operations.ts`, which
 the factory renders from its `spec.operations`; a change to the block is
 written into the file, never the other way.
@@ -1191,6 +1203,12 @@ stack. `infra/standard.ts` (`TIER_RULES`) says what each tier means:
 | X-Ray tracing                                   | on                                  | off             |
 | Log retention                                   | one year                            | one month       |
 | Alarms, their topic and a dashboard             | on                                  | on              |
+
+CloudFormation can't delete a bucket that holds objects. A development
+stack deletes one with `infra/standard.ts`'s `BucketEmptier`, which empties
+it first, and never with CDK's `autoDeleteObjects`, whose generated
+function's role carries an AWS managed policy (`infra/standard.test.ts`
+finds it on any role, generated or not).
 
 What the Container promises in either tier is `infra/operations.ts`, which
 the factory renders from its `spec.operations`; a change to the block is
@@ -1646,6 +1664,12 @@ says what each tier means:
 No tier has an AWS Backup plan: nothing in the stack is what AWS Backup
 backs up. The site's source is in git, and the bucket's versions keep its
 files' history in production.
+
+CloudFormation can't delete a bucket that holds objects. A development
+stack deletes one with `infra/standard.ts`'s `BucketEmptier`, which empties
+it first, and never with CDK's `autoDeleteObjects`, whose generated
+function's role carries an AWS managed policy (`infra/standard.test.ts`
+finds it on any role, generated or not).
 
 What the Container promises in either tier is `infra/operations.ts`, which
 the factory renders from its `spec.operations`; a change to the block is

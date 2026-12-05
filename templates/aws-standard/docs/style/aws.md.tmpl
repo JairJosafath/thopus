@@ -278,6 +278,13 @@ says why each rule matters.
 - Every stack carries the Standard's tags (`thopus:project`,
   `thopus:system`, `thopus:container`). [test: tags every stack]
 - Every stateful resource says its removal policy. [test]
+- A development stack deletes a bucket that holds objects only through
+  `infra/standard.ts`'s `BucketEmptier`: `emptyOnDelete(bucket)` empties it
+  when the stack goes, with its own role, log group and alarms to the
+  stack's alarm topic, and does nothing in production. Never CDK's
+  `autoDeleteObjects`: the function it generates carries the AWS managed
+  `AWSLambdaBasicExecutionRole`, which CDK Nag doesn't see. [test: attaches
+  no AWS managed policy to a role]
 - A CDK Nag finding is fixed in the resource. An acknowledgement
   (`Validations.of(construct).acknowledge({ id, reason })`), on the construct
   the finding's path names or an ancestor of it, names one finding
@@ -422,6 +429,13 @@ says why each rule matters.
 - Every stack carries the Standard's tags (`thopus:project`,
   `thopus:system`, `thopus:container`). [test: tags every stack]
 - Every stateful resource says its removal policy. [test]
+- A development stack deletes a bucket that holds objects only through
+  `infra/standard.ts`'s `BucketEmptier`: `emptyOnDelete(bucket)` empties it
+  when the stack goes, with its own role, log group and alarms to the
+  stack's alarm topic, and does nothing in production. Never CDK's
+  `autoDeleteObjects`: the function it generates carries the AWS managed
+  `AWSLambdaBasicExecutionRole`, which CDK Nag doesn't see. [test: attaches
+  no AWS managed policy to a role]
 - A CDK Nag finding is fixed in the resource. An acknowledgement
   (`Validations.of(construct).acknowledge({ id, reason })`), on the construct
   the finding's path names or an ancestor of it, names one finding
@@ -1059,6 +1073,13 @@ says why each rule matters.
 - Every stack carries the Standard's tags (`thopus:project`,
   `thopus:system`, `thopus:container`). [test: tags every stack]
 - Every stateful resource says its removal policy. [test]
+- A development stack deletes a bucket that holds objects only through
+  `infra/standard.ts`'s `BucketEmptier`: `emptyOnDelete(bucket)` empties it
+  when the stack goes, with its own role, log group and alarms to the
+  stack's alarm topic, and does nothing in production. Never CDK's
+  `autoDeleteObjects`: the function it generates carries the AWS managed
+  `AWSLambdaBasicExecutionRole`, which CDK Nag doesn't see. [test: attaches
+  no AWS managed policy to a role]
 - A CDK Nag finding is fixed in the resource. An acknowledgement
   (`Validations.of(construct).acknowledge({ id, reason })`), on the construct
   the finding's path names or an ancestor of it, names one finding

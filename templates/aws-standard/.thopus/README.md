@@ -495,6 +495,14 @@ byte for byte.
   checks what they fetched. The reviewer guide's *Security code,
   adversarially* gives the Unicode forms to try and points at the domain's
   common mistakes.
+- **Development buckets** (since v1.37.0, #283): `infra/standard.ts`'s
+  `BucketEmptier` is the one way a development stack deletes a bucket that
+  holds objects: `emptyOnDelete(bucket)` sets its removal policy to destroy
+  and empties it when the stack goes, through the Standard's own function
+  (its own role, log group and alarms to the stack's alarm topic); in
+  production it does nothing. `infra/standard.test.ts` fails a role that
+  carries an AWS managed policy, generated or not, but AWS Backup's, so
+  CDK's `autoDeleteObjects` fails it.
 - **Role subagents** (since v1.26.0, #259): `.claude/agents/` holds the Claude
   Code subagents the role guides name: the reviewer's three read-only lenses
   (`review-correctness`, `review-security`, `review-style`) and the

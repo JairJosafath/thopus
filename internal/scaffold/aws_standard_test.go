@@ -591,3 +591,42 @@ func TestAWSStandardRulesOnHostsAndFetches320(t *testing.T) {
 		})
 	}
 }
+
+// TestAWSStandardEmptiesDevelopmentBuckets283 checks every AWS Framework's
+// render has the Standard's one way to delete a bucket that holds objects
+// with a development stack, the stack test that finds an AWS managed policy
+// on any role, a generated one included, and the guides that name both
+// (#283). The construct's behaviour is tested by infra/standard.test.ts in
+// every AWS combo of make test-templates.
+func TestAWSStandardEmptiesDevelopmentBuckets283(t *testing.T) {
+	says := map[string][]string{
+		"infra/standard.ts": {
+			"export class BucketEmptier extends Construct", "emptyOnDelete(bucket: Bucket): void",
+			"if (TIER_RULES[this.tier].keepData) {", "resourceType: 'Custom::EmptiedBucket'",
+		},
+		"infra/standard.test.ts": {
+			"function managedPolicyFaults(template: Template): string[]",
+			"attaches no AWS managed policy to a role, generated ones included",
+			"describe('a bucket emptied on delete (#283)'", "autoDeleteObjects: true",
+		},
+		"docs/style/aws.md": {
+			"`BucketEmptier`", "Never CDK's `autoDeleteObjects`",
+			"[test: attaches no AWS managed policy to a role]",
+		},
+		"docs/well-architected.md": {"`BucketEmptier`", "`autoDeleteObjects`"},
+		"docs/runbook.md":          {"`BucketEmptier`", "`aws s3 rm s3://<bucket> --recursive`"},
+	}
+	for _, f := range awsFrameworks {
+		t.Run(f.Name, func(t *testing.T) {
+			r := renderAWS(t, f.Side, f.Name)
+			for path, want := range says {
+				doc := strings.Join(strings.Fields(string(r.Files[path].Data)), " ")
+				for _, w := range want {
+					if !strings.Contains(doc, w) {
+						t.Errorf("%s lacks %q", path, w)
+					}
+				}
+			}
+		})
+	}
+}
