@@ -1529,6 +1529,19 @@ fails._
   quarter apart, and a game day once a year; only an account shows that a
   restore works and how long it takes, so the RTO is a promise until a drill
   measures it. `docs/runbook.md` says how.
+- Lambda durable functions, for work longer than 15 minutes, work that
+  waits without paying for the wait, or a workflow that must pick up where
+  it failed (REL05-BP03, REL11-BP01): Lambda checkpoints each step and
+  replays the handler from the start, handing back finished steps' results.
+  That holds only when everything nondeterministic (the time, random values,
+  every call out) is in a step, step names are the same on every run, a
+  step's writes are idempotent, and a step's result stays within the
+  Standard's 200 KB budget under Lambda's 256 KB. A run's failure is its
+  execution's status in Lambda, never a guess from an error type.
+  `docs/style/aws.md` has the rules; `grantDurableExecution` in
+  `infra/standard.ts` gives the function its own executions and no AWS
+  managed policy, and the Standard acknowledges the dead-letter queue the
+  function doesn't need.
 
 ## Performance efficiency
 

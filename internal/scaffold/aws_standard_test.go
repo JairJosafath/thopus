@@ -17,12 +17,15 @@ limitations under the License.
 package scaffold
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v3"
 
 	"github.com/JairJosafath/thopus/internal/model"
 )
@@ -628,5 +631,163 @@ func TestAWSStandardEmptiesDevelopmentBuckets283(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestAWSStandardKnowsDurableFunctions275 checks every AWS Framework's render
+// has the Standard's grant for a durable function's own executions, its
+// acknowledgements of the dead-letter queue and CDK's note, and the stack
+// test, and that the AWS and Well-Architected digests of every Lambda
+// Framework say when to use one and what replay requires, and no other
+// Framework's does (#275). infra/standard.test.ts tests the grant in every
+// AWS combo of make test-templates.
+func TestAWSStandardKnowsDurableFunctions275(t *testing.T) {
+	everywhere := map[string][]string{
+		"infra/standard.ts": {
+			"export function grantDurableExecution(fn: LambdaFunction): Policy",
+			"'lambda:CheckpointDurableExecution', 'lambda:GetDurableExecutionState'",
+			"export const DURABLE_STEP_RESULT_BUDGET_BYTES = 200 * 1024;",
+			"if (read('DurableConfig') !== undefined) {", "acknowledgeInfo(",
+		},
+		"infra/standard.test.ts": {
+			"describe('a durable function (#275)'", "AWSLambdaBasicDurableExecutionRolePolicy",
+		},
+	}
+	lambdaOnly := map[string][]string{
+		"docs/style/aws.md": {
+			"## Lambda durable functions", "`grantDurableExecution(fn)`",
+			"everything nondeterministic is in a step", "`DURABLE_STEP_RESULT_BUDGET_BYTES`",
+			"never inferred from the type of the error",
+		},
+		"docs/well-architected.md": {"Lambda durable functions, for work longer than 15 minutes"},
+		"docs/agents/reviewer.md":  {"`grantDurableExecution`", "read from its execution's status"},
+	}
+	for _, f := range awsFrameworks {
+		t.Run(f.Name, func(t *testing.T) {
+			r := renderAWS(t, f.Side, f.Name)
+			lambda := !slices.Contains([]string{"aws-fargate-ts", "aws-ec2-ts", "aws-static-site-ts"}, f.Name)
+			check := func(says map[string][]string, want bool) {
+				for path, phrases := range says {
+					doc := strings.Join(strings.Fields(string(r.Files[path].Data)), " ")
+					for _, w := range phrases {
+						if strings.Contains(doc, w) != want {
+							t.Errorf("%s has %q: %t, want %t", path, w, !want, want)
+						}
+					}
+				}
+			}
+			check(everywhere, true)
+			check(lambdaOnly, lambda)
+		})
+	}
+}
+
+// TestAWSStandardRunsDeclaredAndRootTestSets303 checks every AWS Framework's
+// render on every CI system and both check modes: make check runs the test
+// sets the Container's test-sets.txt declares (and check-light doesn't), a
+// job named for the check runs make test-root as root, only on the branches
+// that run the tests, and the guides say which tests only that job covers
+// (#303). The Makefile's behaviour was run by hand on a rendered
+// aws-lambda-go: a build-tagged set, a root set with THOPUS_TEST_ROOT=1, a
+// glob left unexpanded and a failing set stopping make.
+func TestAWSStandardRunsDeclaredAndRootTestSets303(t *testing.T) {
+	workflows := map[string]string{
+		model.CIGiteaActions:  ".gitea/workflows/check.yaml",
+		model.CIGitHubActions: ".github/workflows/check.yaml",
+		model.CIGitLabCI:      ".gitlab/workflows/check.yaml",
+	}
+	for _, f := range awsFrameworks {
+		for ciName, workflow := range workflows {
+			for _, checks := range []string{"", "BeforeRelease"} {
+				t.Run(f.Name+"/"+ciName+"/"+checks, func(t *testing.T) {
+					in, layers := loadCombo(t, f.Side, []side{
+						{model.SideFramework, f.Name},
+						{model.SideStandard, "aws-standard"},
+					}, checks)
+					ci, err := model.CIByName(ciName)
+					if err != nil {
+						t.Fatal(err)
+					}
+					in.CI = ci
+					r, err := Build(in, layers, Options{})
+					if err != nil {
+						t.Fatal(err)
+					}
+					makefile := string(r.Files["Makefile"].Data)
+					for _, want := range []string{
+						"test test-sets synth", "test-root: ##", "THOPUS_TEST_ROOT=1", "TEST_SETS := test-sets.txt", "@set -ef;",
+						"sudo -n -E $(MAKE) --no-print-directory test-root", "marks no test set root: nothing runs as root",
+					} {
+						if !strings.Contains(makefile, want) {
+							t.Errorf("Makefile lacks %q", want)
+						}
+					}
+					for line := range strings.SplitSeq(makefile, "\n") {
+						if strings.HasPrefix(line, "check-light:") && strings.Contains(line, "test-sets") {
+							t.Errorf("check-light runs the test sets: %s", line)
+						}
+					}
+					if _, ok := r.Files["test-sets.txt"]; !ok {
+						t.Error("no test-sets.txt, the Container's file the Makefile reads")
+					}
+					var wf struct {
+						Jobs map[string]struct {
+							Name  string                 `yaml:"name"`
+							If    string                 `yaml:"if"`
+							Steps []struct{ Run string } `yaml:"steps"`
+						} `yaml:"jobs"`
+					}
+					data := r.Files[workflow].Data
+					jobRun := ""
+					if ciName == model.CIGitLabCI {
+						var gl map[string]struct {
+							Script []string            `yaml:"script"`
+							Rules  []map[string]string `yaml:"rules"`
+						}
+						if err := yaml.Unmarshal(data, &gl); err != nil {
+							t.Fatal(err)
+						}
+						job := gl["check (root)"]
+						jobRun = strings.Join(job.Script, "\n")
+						rules := fmt.Sprint(job.Rules)
+						if (checks == "BeforeRelease") != strings.Contains(rules, "release-check") {
+							t.Errorf("check (root) runs on %s with checks %q", rules, checks)
+						}
+					} else {
+						if err := yaml.Unmarshal(data, &wf); err != nil {
+							t.Fatal(err)
+						}
+						job, ok := wf.Jobs["root"]
+						if !ok {
+							t.Fatalf("%s has no job root: %v", workflow, wf.Jobs)
+						}
+						for _, s := range job.Steps {
+							jobRun += s.Run + "\n"
+						}
+						if (checks == "BeforeRelease") != strings.Contains(job.If, "release-check/") {
+							t.Errorf("job root's if is %q with checks %q", job.If, checks)
+						}
+						if ciName == model.CIGitHubActions && job.Name != "check (root)" {
+							t.Errorf("job root is named %q, want check (root)", job.Name)
+						}
+					}
+					if !strings.Contains(jobRun, "make test-root") {
+						t.Errorf("%s's root job doesn't run make test-root:\n%s", workflow, jobRun)
+					}
+					says := map[string][]string{
+						"AGENTS.md":               {"`test-sets.txt`", "`THOPUS_TEST_ROOT=1`", "`check (root)`", "never a Makefile change"},
+						"docs/agents/reviewer.md": {"**Tests only a root run covers:**", "`check (root)` alone, as root"},
+					}
+					for path, phrases := range says {
+						doc := strings.Join(strings.Fields(string(r.Files[path].Data)), " ")
+						for _, w := range phrases {
+							if !strings.Contains(doc, w) {
+								t.Errorf("%s lacks %q", path, w)
+							}
+						}
+					}
+				})
+			}
+		}
 	}
 }
