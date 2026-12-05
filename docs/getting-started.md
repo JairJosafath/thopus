@@ -1796,6 +1796,9 @@ missed Git event only makes a wait longer; an alert sender that retries
 
 ## Next
 
+- Your GitHub organization instead of the release's Gitea:
+  [github.md](github.md) makes the agents' GitHub App and the GitProvider,
+  and builds this page's first app there.
 - A repository you already have: [adopt.md](adopt.md) puts a Crew on it as
   it is, with its own check command and CI.
 - The project's Chat on Slack instead of Matrix: [chat-slack.md](chat-slack.md)
