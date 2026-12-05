@@ -23,6 +23,8 @@ limitations under the License.
 //
 //	GET    /repos/{owner}/{repo}                 a repository, 404 without it
 //	POST   /orgs/{org}/repos                     make one in an organization; 404 for an owner that is none, 422 when it exists
+//	GET    /orgs/{org}/repos                     an organization's repositories, one page
+//	DELETE /repos/{owner}/{repo}                 delete a repository, 204
 //	GET    /user                                 the account the token is of
 //	POST   /user/repos                           make one of the token's user
 //	GET    /repos/{owner}/{repo}/branches/{b}    a branch and its commit, 404 without it
@@ -312,6 +314,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.serveUser(w, userPath.FindStringSubmatch(r.URL.Path)[1])
 	case r.Method == http.MethodPost && r.URL.Path == "/api/v3/user/repos":
 		s.createRepo(w, r, s.acting)
+	case r.Method == http.MethodGet && orgRepos.MatchString(r.URL.Path):
+		s.listOrgRepos(w, orgRepos.FindStringSubmatch(r.URL.Path)[1])
 	case r.Method == http.MethodPost && orgRepos.MatchString(r.URL.Path):
 		org := orgRepos.FindStringSubmatch(r.URL.Path)[1]
 		if !s.orgs[org] {
@@ -566,6 +570,39 @@ func (s *Server) createRepo(w http.ResponseWriter, r *http.Request, owner string
 	reply(w, http.StatusCreated, s.repoJSON(owner, body.Name))
 }
 
+// listOrgRepos lists an organization's repositories by name, as
+// GET /orgs/{org}/repos does (#82: make test-github finds what a subtest
+// left with it). One page holds them all.
+func (s *Server) listOrgRepos(w http.ResponseWriter, org string) {
+	if !s.orgs[org] {
+		reply(w, http.StatusNotFound, message("Not Found"))
+		return
+	}
+	type listed struct {
+		Name     string `json:"name"`
+		FullName string `json:"full_name"`
+	}
+	repos := []listed{}
+	for _, kept := range s.repos {
+		if kept.owner == org {
+			repos = append(repos, listed{Name: kept.name, FullName: org + "/" + kept.name})
+		}
+	}
+	slices.SortFunc(repos, func(a, b listed) int { return strings.Compare(a.Name, b.Name) })
+	reply(w, http.StatusOK, repos)
+}
+
+// deleteRepo deletes a repository and everything it holds, as
+// DELETE /repos/{owner}/{repo} does: 204, and the name is free again (#82).
+func (s *Server) deleteRepo(w http.ResponseWriter, owner, name string) {
+	if err := os.RemoveAll(s.dir(owner, name)); err != nil {
+		reply(w, http.StatusInternalServerError, message(err.Error()))
+		return
+	}
+	delete(s.repos, owner+"/"+name)
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // empty says whether a repository has no commit on any ref.
 func (s *Server) empty(owner, name string) bool {
 	out, err := s.gitIn(owner, name, "for-each-ref", "--count=1")
@@ -601,6 +638,8 @@ func (s *Server) repo(w http.ResponseWriter, r *http.Request, owner, name, rest 
 	switch {
 	case rest == "" && r.Method == http.MethodGet:
 		reply(w, http.StatusOK, s.repoJSON(owner, name))
+	case rest == "" && r.Method == http.MethodDelete:
+		s.deleteRepo(w, owner, name)
 	case r.Method == http.MethodGet && branchPath.MatchString(rest):
 		s.getBranch(w, owner, name, branchPath.FindStringSubmatch(rest)[1])
 	case r.Method == http.MethodGet && commitPath.MatchString(rest):

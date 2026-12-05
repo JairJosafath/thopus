@@ -21,6 +21,7 @@ Test a rule at the lowest tier that can see it ([design](../design.md#test-tiers
 | 1. Table tests | `make test`, no API server | `internal/model` decisions, `internal/scaffold` rendering of every template, the Agent Sandbox and pod specs and the fence's NetworkPolicy (`sandbox_fence_unit_test.go`), the generated RBAC role naming only CRD plurals and subresources they have (`rbac_unit_test.go`) |
 | 2. Offline YAML | `make validate-yaml`, in `make check` | samples, e2e fixtures, kustomize builds, the chart, rendered manifests, against the CRDs: valid YAML passes their create-time CEL rules |
 | 3. Local Gitea | `make test-gitea`, `make seed-local` | the Gitea API's real behaviour, the seed, template tags |
+| 3b. A real GitHub organization | `make test-github`, only a person with a test organization | the GitHub API's real behaviour: the six contract suites the fake GitHub passes in `make test` |
 | 4. envtest | `make test` | reconcilers, status, ownerReferences, the admission policy, every CEL rule's failing case (create-time and on `oldSelf`), the reaction to faked Sandbox and pod status, the generated RBAC, for the calls the specs make: the reconcilers run as the operator's ServiceAccount bound to `config/rbac/role.yaml`, so a call no spec makes is not checked |
 | 5. Kind | `make e2e`, factory-ops, only when a human asks | the whole loop on stand-in agents: four specs on the `hello-html` app in `test/e2e/testdata/apps` |
 
@@ -64,6 +65,7 @@ make session             # Run the test Session pod; make session-kill kills its
 make gitea-local seed-local  # A Gitea of this checkout's own, seeded like Kind's (no kubectl)
 make test-gitea          # the Gitea adapter against a local Gitea (make gitea-local), or THOPUS_GITEA_URL if set
 make test-gitea-kind     # the Gitea adapter against the seeded Gitea of the Kind cluster
+make test-github         # the six contract suites against a real GitHub organization (a person's; THOPUS_GITHUB_ORG and THOPUS_GITHUB_TOKEN)
 make toolchain-base runner-base agent-sandbox agent-image-base  # Minimal toolchain (with uv), CI runner (label base), Agent Sandbox, agent image
 make argocd              # Argo CD core (config/argocd), where the webshop's Containers deploy to
 make e2e-apps            # The e2e fixture project apps: one hello-world Container (test/e2e/testdata/apps)
@@ -367,6 +369,53 @@ main, with node and uv set up in its job, so the tests that install the
 packages they publish run there in full; run it yourself while you change
 `internal/adapters/gitea` or the seed. Without `npm` or `uv` on PATH only the
 install subtests skip, and say so; the publish still runs (#1702).
+
+## A real GitHub organization
+
+The GitHub adapter passes the six contract suites (GitHost, Issues, CI,
+AgentAccess, Registry and Events) against the fake GitHub
+(`internal/adapters/github/githubtest`) in `make test`. `make test-github`
+runs the same suites against GitHub itself (#82), so what the fake encodes is
+checked against GitHub's own answers. A person runs it with an organization
+of their own; agents never hold a GitHub credential, and no pull request
+waits for it.
+
+```bash
+export THOPUS_GITHUB_ORG=your-test-org      # holds no repository; make one for this
+export THOPUS_GITHUB_TOKEN=...              # classic: repo, workflow, delete_repo, admin:org_hook
+make test-github
+```
+
+GitHub makes no organization through its API, so every subtest runs in the
+one organization: it must hold no repository when a subtest starts, and each
+subtest deletes every repository of the organization when it ends, and every
+webhook it made. Never point it at an organization that holds real work. The
+organization needs GitHub Team or Enterprise, since the suites fence a
+private repository's `main` with a ruleset. A run cut short leaves its
+repositories; the next run names them and stops, and you delete them.
+
+What each suite needs beyond the token, and skips, saying why, without:
+
+| Variable | For |
+| --- | --- |
+| `THOPUS_GITHUB_URL` | a GitHub Enterprise Server's address; github.com without it |
+| `THOPUS_GITHUB_APP_ID`, `THOPUS_GITHUB_APP_KEY_FILE` (`THOPUS_GITHUB_APP_INSTALLATION_ID` optional) | AgentAccess: the agents' App installed on the organization on all repositories, made as [docs/github.md](../github.md#1-the-agents-github-app) makes it, its private key's PEM file |
+| `THOPUS_GITHUB_OUTSIDE_LOGIN`, `THOPUS_GITHUB_OUTSIDE_TOKEN` | GitHost's account subtests: an account outside the organization and its token (`repo`), which accepts the invitations |
+| `THOPUS_GITHUB_HOOK_BASES`, `THOPUS_GITHUB_HOOK_PORT` | Events' delivery subtests: two public base URLs, space-separated, with different hosts, that both forward to the local port where the suite listens (two tunnels to one port); without them only "ensures one hook" runs, its URLs on example.com and example.org |
+
+Always skipped on a real organization: CI's two runner subtests (a project's
+own runners are optional on GitHub), and GitHost's "reads a level it does not
+know as administration", which needs a custom repository role, GitHub
+Enterprise Cloud's alone; the fake covers it. A check is a commit status
+there, which any token sets, where the fake reports a check run, which only
+an App may. The job with no log is one queued for a runner label nobody has.
+
+`TestOrgHarness82` runs the harness itself against the fake GitHub in
+`make test`: the Issues, Registry, AgentAccess and Events suites through the
+same environment variables, the organization emptied after each subtest. A
+difference the real run finds is fixed in the fake, with a contract subtest
+that would have caught it. The first run, with its output as evidence, is
+[#362](https://github.com/JairJosafath/thopus/issues/362).
 
 ## Deployment Workflow
 

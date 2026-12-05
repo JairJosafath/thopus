@@ -120,6 +120,19 @@ test-gitea: ## Run the Gitea adapter's integration tests: against THOPUS_GITEA_U
 	fi && \
 	go test -count=1 -v ./internal/adapters/gitea/ -run Integration
 
+# The six contract suites against a real GitHub organization (#82,
+# docs/dev/testenv.md "A real GitHub organization"): a person runs it with a
+# test organization of their own, as test-gitea needs a Gitea. Agents never
+# hold a GitHub credential, and no pull request waits for it. Each subtest
+# makes its repositories in THOPUS_GITHUB_ORG and deletes them.
+.PHONY: test-github
+test-github: ## Run the six contract suites against the GitHub organization THOPUS_GITHUB_ORG with THOPUS_GITHUB_TOKEN (a person's test organization; agents never run it).
+	@if [ -z "$$THOPUS_GITHUB_ORG" ] || [ -z "$$THOPUS_GITHUB_TOKEN" ]; then \
+		echo "make test-github needs THOPUS_GITHUB_ORG, a test organization that holds no repository, and THOPUS_GITHUB_TOKEN (docs/dev/testenv.md)" >&2; \
+		exit 1; \
+	fi
+	go test -count=1 -v -timeout 60m ./internal/adapters/github/ -run 'ContractIntegration$$'
+
 .PHONY: test-gitea-kind
 test-gitea-kind: ## Run the Gitea adapter's integration tests against the seeded Gitea of the Kind cluster.
 	@$(TESTENV_KUBECTL) -n gitea port-forward svc/gitea $(GITEA_PORT):3000 >/dev/null 2>&1 & pf=$$!; \
