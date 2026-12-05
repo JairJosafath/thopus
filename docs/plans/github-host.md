@@ -104,7 +104,63 @@ Each step is its own issue, names #57 and lands with `make check`.
 | 7. Registry (done) | #80 | #74 | the Registry contract passes for images and npm; Go modules resolve from the repository; PyPI is in `Cannot` |
 | 8. `provider: github` (done) | #81 | #74 to #80 | the CRD takes it, `cmd/main.go` wires it, envtest scaffolds a Container, runs a Task to a merge and adopts a repository on the fake; the GitProvider's `AgentAccess` condition comes from `ports.AgentAccessState` and no Task starts without it; an agent's credential is minted again before it expires; the GitProvider's hook names its Containers' and Briefs' repositories (`ports.EventHook.Repositories`), for an owner that is a user's account; no production controller file is in `TestHostNeutral`'s allowlist |
 | 8b. What step 8 left | #418 | #81 | the organization's `THOPUS_CI_*` variables are set from the GitProvider and its own registries reach a job (`ports.OwnerActions`); a Framework's Go module path is the repository's own where the host serves modules from repositories, and `DecideModule` takes such a module as published; a run and a job get a credential that reads the project's other repositories; a running sandbox gets a re-minted token; the controllers' test files leave `TestHostNeutral`'s allowlist |
-| 9. The guide, and a run on the real thing | #82 | #81, #418 | "Use the factory on your GitHub organization" in the guide, the App's permissions listed with why; a human runs `make test-github` and the first-app Crew on a test organization, with the output as evidence |
+| 9. The guide, and a run on the real thing (built; the run is #362) | #82 | #81, #418 | "Use the factory on your GitHub organization" in the guide, the App's permissions listed with why; a human runs `make test-github` and the first-app Crew on a test organization, with the output as evidence |
+
+## What step 9 found
+
+Step 9 (#82) built what a person needs to run the real thing, and left the
+run itself to [#362](https://github.com/JairJosafath/thopus/issues/362),
+which a person does by hand: no agent holds a GitHub credential.
+
+- **`make test-github`** (`hack/testenv.mk`) runs the six contract suites
+  of the fake (`github_org_integration_test.go`, the tests named
+  `*ContractIntegration`) against the organization `THOPUS_GITHUB_ORG`
+  names, with the operator's `THOPUS_GITHUB_TOKEN`. Without the
+  organization every one of them skips, as the Gitea adapter's do without
+  `THOPUS_GITEA_URL`, so `make test` and CI never reach GitHub.
+- **One organization stands in for each fresh owner.** GitHub makes no
+  organization through its API, where the contract's `New` wants an owner
+  that holds nothing. So a subtest fails at its start if the organization
+  holds any repository, naming them, and deletes every repository of the
+  organization when it ends; the Events suite does the same with the
+  organization's webhooks. Deleting only what a subtest made would let a
+  person's own repository meet the suites' fixed names. The guide and
+  `testenv.md` say: an organization of its own, never one with real work.
+- **What GitHub can't give a test, the run asks the person for, or skips
+  saying why:** a check is a commit status (a check run is an App's alone);
+  a job with no log is one queued on a runner label nobody has, which
+  needs the token's `workflow` scope to push; the account subtests take an
+  account outside the organization and its token
+  (`THOPUS_GITHUB_OUTSIDE_*`), since GitHub makes no account; the unknown
+  access level needs a custom repository role, GitHub Enterprise Cloud's
+  alone, and stays the fake's; the delivery subtests need two public
+  addresses forwarding to a local port (`THOPUS_GITHUB_HOOK_*`); the
+  agents' App comes from `THOPUS_GITHUB_APP_*`.
+- **The harness is tested too.** `TestOrgHarness82` runs the Issues,
+  Registry, AgentAccess and Events suites through the same variables
+  against the fake GitHub, the Events listener included, and finds the
+  organization empty after. That needed two calls of the fake:
+  `GET /orgs/{org}/repos` and `DELETE /repos/{owner}/{repo}`. GitHost and
+  CI need a release's upload host and a workflow that runs, which the fake
+  doesn't serve; they run on a real organization alone.
+- **The guide** is [docs/github.md](../github.md): the agents' App from
+  one link, GitHub's registration by URL parameters with the three
+  permissions filled in (the manifest flow needs a form posted to GitHub
+  and a code traded back, more than a link a person checks), each
+  permission with what the factory does with it and those it never has,
+  the operator's token's scopes with why, the Secret, the GitProvider and
+  its conditions, then the first app with one field changed:
+  `config/samples/first-app-github`, an overlay of `first-app` whose
+  Container names GitProvider `github`, built and checked by
+  `make validate-yaml`. What differs from Gitea is said once: GitHub's
+  runners, GHCR and GitHub's npm registry, and polling for a cluster
+  GitHub can't reach.
+- **An organization on GitHub Team or Enterprise.** The repositories are
+  private and fenced by rulesets, which GitHub gives private repositories
+  on those plans only (documented, not yet seen: #362).
+- **Left to #362:** the run, its output in `docs/screenshots/`, and every
+  difference it finds fixed in the fake with a contract subtest that would
+  have caught it. #57 closes once that run is done.
 
 ## What step 8 found
 

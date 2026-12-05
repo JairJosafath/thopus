@@ -24,6 +24,14 @@ done
 "$KUSTOMIZE" build config/samples/webshop-github >"$OUT/kustomize-webshop-github.yaml"
 # The webshop with orders-api also published on GitLab (#1804).
 "$KUSTOMIZE" build config/samples/webshop-gitlab >"$OUT/kustomize-webshop-gitlab.yaml"
+# The first app on a GitHub organization (docs/github.md, #82): orders-cli
+# on GitProvider github, the rest as config/samples/first-app.
+"$KUSTOMIZE" build config/samples/first-app-github >"$OUT/kustomize-first-app-github.yaml"
+ref=$(grep -A1 '^  gitProviderRef:$' "$OUT/kustomize-first-app-github.yaml" | sed -n 's/^    name: //p')
+if [ "$ref" != github ]; then
+	echo "config/samples/first-app-github doesn't put Container orders-cli on GitProvider github" >&2
+	exit 1
+fi
 
 # The webshop sample's orders-api repository, as the operator scaffolds it.
 rm -rf "$OUT/orders-api"

@@ -36,14 +36,14 @@ current. [README.md](../README.md#the-loop) draws the loop,
 | Availability | install the release | Oz: all plans. Warp Factories: closed early access, on request |
 | Where agents run | in sandboxes on your Kubernetes cluster ([Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox)): each run is a pod, which the scheduler places on any node with room | in Warp's cloud environments; the workflow steps on GitHub's runners |
 | Where the model key lives | in a Secret only a proxy reads; it never enters a sandbox | a `WARP_API_KEY` secret in the repository; Warp reports zero-data-retention options and bring-your-own hosting for Factories |
-| Git host | the Gitea the chart installs. **GitHub: not yet (#57)** | GitHub |
+| Git host | GitHub: an organization on github.com or a GitHub Enterprise Server, CI on GitHub Actions ([github.md](github.md)); or the Gitea the chart installs, or GitLab. **The run against a real GitHub organization is still to come (#362)** | GitHub |
 | Loop: triage, spec, implement, review | yes, each an Agent a Crew names | yes, each a label-triggered job |
 | Loop: verify | a verifier Agent runs the change against each acceptance criterion before the merge | listed as a stage of Warp Factories |
 | Loop: ship | releases, and deploys through GitHub, CloudFormation, Argo CD or Flux, with your approval | not described in the public workflows |
 | Loop: monitor | a failed or degraded deploy files a bug, and so does an alert from Alertmanager, Sentry or any tool that posts JSON, counted on its issue when it fires again and folded past a daily limit ([alerts.md](alerts.md)) | listed as a stage of Warp Factories |
 | Who merges | the factory, once CI, the reviewer and the verifier pass; a person approves specs and deploys, and the changes a Crew's `approval` rules hold for one: by path, label and size, with documentation on CI alone if you say so. The triager labels an issue `risk/high` for those rules, and the reviewer can hold a change for you that no rule names, never let one past a rule | a person merges each pull request in the documented workflow; setup asks where people enter, such as high-risk changes |
 | New software | describe a C4-style model or a Brief in plain words; the operator scaffolds each repository from pinned templates, with CI, a devcontainer and agent guides | starts from a repository that exists |
-| Existing software | `spec.adopt` takes over a repository as it is, with no template: its own check command and CI, `thopus-session adopt` to propose the model, and a page that walks it ([adopt.md](adopt.md)). **On the factory's own Git host only, until GitHub is one (#57)** | built for it, on GitHub in place |
+| Existing software | `spec.adopt` takes over a repository as it is, with no template: its own check command and CI, `thopus-session adopt` to propose the model, and a page that walks it ([adopt.md](adopt.md)), on GitHub in place or on the factory's own Git host | built for it, on GitHub in place |
 | Keeping repositories to a standard | Standards: a version bump arrives in every Container as a pull request the operator opens and merges | skills shared across repositories |
 | Agent harness | Claude Code and OpenAI's Codex CLI, picked per Agent on one image, and a scripted stand-in for demos and tests; a Benchmark compares two on the same goals. **Codex is experimental until a real run is recorded; OpenCode and the Gemini CLI: not yet** | Warp Agent, Claude Code, Codex |
 | Models | Claude's and OpenAI's, and a model you host (Ollama, vLLM, LiteLLM) as an upstream of the model proxy; no key enters a sandbox whatever the vendor, and a cost is worked out from tokens where you give a model a price | any, per Warp, open-weight ones included |
@@ -61,17 +61,13 @@ current. [README.md](../README.md#the-loop) draws the loop,
 Each has an issue under #46, and the order is in
 [plans/open-source-launch.md](plans/open-source-launch.md):
 
-1. It works only against the Gitea it installs, so a team must move its work
-   to try it (#57).
-2. Beyond Claude Code it runs only Codex, and that one experimental until a
+1. Beyond Claude Code it runs only Codex, and that one experimental until a
    real run is recorded; OpenCode and the Gemini CLI wait for theirs (#58).
-3. A repository you already have must move to the factory's Git host to
-   be adopted (#57 again), and the one-command first run is a local demo,
-   not yet your own code.
-4. Requests and chat reach it from fewer places: Slack, Linear and Jira are
+2. The one-command first run is a local demo, not yet your own code.
+3. Requests and chat reach it from fewer places: Slack, Linear and Jira are
    in (#61), Teams is not, and none of the three is yet checked against the
    real service (#227, #254, #368).
-5. It publishes no numbers about itself (#66). Warp runs its open-source repository with its own factory in
+4. It publishes no numbers about itself (#66). Warp runs its open-source repository with its own factory in
    public and quotes the share of pull requests merged with no person.
 
 ## Where thopus leads

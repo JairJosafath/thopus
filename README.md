@@ -95,7 +95,8 @@ install on a cluster of your own, real agents with a Claude token, a model
 and a Crew of your own, releases and deploys. Have a repository already?
 [docs/adopt.md](docs/adopt.md) puts a Crew on it as it is, checked by your
 own command and CI, with every change waiting for your approval until you
-say otherwise. Apps already watched by Alertmanager or Sentry?
+say otherwise. Code on GitHub? [docs/github.md](docs/github.md) puts the
+factory on your organization. Apps already watched by Alertmanager or Sentry?
 [docs/alerts.md](docs/alerts.md) turns their alerts into bugs for the
 loop.
 
