@@ -131,15 +131,82 @@ export function matchesSelector(labels = {}, selector) {
   return parseSelector(selector).every(([key, value]) => labels[key] === value)
 }
 
-/** Reads --max-agent-sandboxes from a container's arguments. */
-export function maxSandboxesFromArgs(args = []) {
+/** Reads flag `name` from a container's arguments: the last one given, as Go's flag package takes it. */
+function flagFromArgs(args = [], name) {
+  let value
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]
-    const inline = /^--?max-agent-sandboxes=(\d+)$/.exec(arg)
-    if (inline) return Number(inline[1])
-    if (/^--?max-agent-sandboxes$/.test(arg) && /^\d+$/.test(args[i + 1] ?? '')) return Number(args[i + 1])
+    if (arg.startsWith(`--${name}=`) || arg.startsWith(`-${name}=`)) value = arg.slice(arg.indexOf('=') + 1)
+    else if ((arg === `--${name}` || arg === `-${name}`) && i + 1 < args.length) value = args[i + 1]
   }
-  return undefined
+  return value
+}
+
+function countFlag(args, name) {
+  const value = flagFromArgs(args, name)
+  return value !== undefined && /^\d+$/.test(value) ? Number(value) : undefined
+}
+
+/** Reads --max-agent-sandboxes from a container's arguments. */
+export function maxSandboxesFromArgs(args = []) {
+  return countFlag(args, 'max-agent-sandboxes')
+}
+
+/**
+ * The operator's agent slot settings from its arguments, or undefined when they name none (#123):
+ * --max-agent-sandboxes, --agent-sandboxes-per-node and --sandbox-placement.
+ */
+export function slotSettingsFromArgs(args = []) {
+  const max = maxSandboxesFromArgs(args)
+  const perNode = countFlag(args, 'agent-sandboxes-per-node')
+  if (max === undefined && perNode === undefined) return undefined
+  let placement = {}
+  try {
+    placement = JSON.parse(flagFromArgs(args, 'sandbox-placement') || '{}') ?? {}
+  } catch {
+    placement = {}
+  }
+  return { max: max ?? DEFAULT_MAX_SANDBOXES, perNode: perNode ?? 0, placement }
+}
+
+function tolerates(toleration, taint) {
+  if (toleration.effect && toleration.effect !== taint.effect) return false
+  if (toleration.operator === 'Exists') return !toleration.key || toleration.key === taint.key
+  return toleration.key === taint.key && (toleration.value ?? '') === (taint.value ?? '')
+}
+
+/**
+ * Whether an agent sandbox of this placement may run on node, as the operator counts its slots
+ * (SandboxPlacement.fits): ready, not cordoned, with the nodeSelector's labels, tolerating its
+ * NoSchedule and NoExecute taints.
+ */
+export function sandboxFits(node, placement = {}) {
+  if (node.spec?.unschedulable) return false
+  if (!(node.status?.conditions ?? []).some((c) => c.type === 'Ready' && c.status === 'True')) return false
+  const labels = node.metadata?.labels ?? {}
+  if (!Object.entries(placement.nodeSelector ?? {}).every(([k, v]) => labels[k] === v)) return false
+  return (node.spec?.taints ?? [])
+    .filter((t) => t.effect !== 'PreferNoSchedule')
+    .every((taint) => (placement.tolerations ?? []).some((t) => tolerates(t, taint)))
+}
+
+/**
+ * The agent slots for the health answer (#123), as the operator's TaskReconciler.agentSlots counts
+ * them: maxSandboxes, and unlimited when neither flag limits them; with --agent-sandboxes-per-node,
+ * perNode and the nodes a sandbox may run on, which make maxSandboxes (no node is no slot).
+ */
+export function slotsOf(settings, nodes = []) {
+  if (settings === undefined) return { maxSandboxes: DEFAULT_MAX_SANDBOXES }
+  if (!settings.perNode) {
+    return settings.max > 0 ? { maxSandboxes: settings.max } : { maxSandboxes: 0, unlimited: true }
+  }
+  const fit = nodes.filter((n) => sandboxFits(n, settings.placement)).length
+  const slots = settings.perNode * fit
+  return {
+    maxSandboxes: settings.max > 0 ? Math.min(slots, settings.max) : slots,
+    perNode: settings.perNode,
+    slotNodes: fit,
+  }
 }
 
 function sum(values) {
@@ -241,14 +308,14 @@ export function summarizeHealth({
   nodes ??= []
   const live = (pod) => pod.status?.phase !== 'Succeeded' && pod.status?.phase !== 'Failed'
 
-  let maxSandboxes
+  let slotSettings
   const summarized = components.map((component) => {
     const matching = pods.filter(
       (p) => p.metadata?.namespace === component.namespace && matchesSelector(p.metadata?.labels, component.selector),
     )
     if (component.key === 'operator') {
       for (const pod of matching) {
-        for (const c of pod.spec?.containers ?? []) maxSandboxes ??= maxSandboxesFromArgs(c.args)
+        for (const c of pod.spec?.containers ?? []) slotSettings ??= slotSettingsFromArgs(c.args)
       }
     }
     const podSummaries = matching.filter(live).map((p) => summarizePod(p, metricsFor(p), now))
@@ -301,7 +368,7 @@ export function summarizeHealth({
     nodes: nodeSummaries,
     components: summarized,
     agents: {
-      maxSandboxes: maxSandboxes ?? DEFAULT_MAX_SANDBOXES,
+      ...slotsOf(slotSettings, nodes),
       sandboxes,
     },
     errors,

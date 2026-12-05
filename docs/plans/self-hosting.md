@@ -121,8 +121,8 @@ Done when:
   - But [testenv.md](../dev/testenv.md) lists "the fence enforced by a CNI"
     as untested, and Kind runs kindnet.
 - **Sizes:**
-  - The chart runs `--max-agent-sandboxes=4` and a 3Gi in-memory workspace
-    per sandbox.
+  - The chart gives each node two agent slots, workspaces on disk; the
+    quickstart runs four at most, each workspace in memory up to 3Gi (#123).
   - Gitea 1.27.3 runs on SQLite with a 1Gi volume.
   - An Agent run times out after 45 minutes by default (at most 240).
   - One `make check` takes about 14 minutes on one test part
@@ -466,7 +466,7 @@ passes.
       section 1 says, with:
       - `gitea.projects` set to `[factory]`;
       - `gitea.persistence.size=20Gi`;
-      - the manager's `--max-agent-sandboxes=1`.
+      - `agentSandboxes.perNode=0` and `agentSandboxes.max=1`.
    3. Make the agents' token as section 2 says, with `make claude-secret`
       from `.dev/secrets/claude-token`.
 

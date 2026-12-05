@@ -732,6 +732,30 @@ func TestNoFreeSlot(t *testing.T) {
 	}
 }
 
+// TestAgentSlots: with slots per node the install's capacity follows its
+// nodes, capped by the max when set (#123).
+func TestAgentSlots(t *testing.T) {
+	for _, tt := range []struct {
+		name                 string
+		maxSandboxes, per, n int
+		want                 int
+	}{
+		{"the max alone", 4, 0, 3, 4},
+		{"no limit at all", 0, 0, 3, 0},
+		{"per node", 0, 2, 3, 6},
+		{"a node added adds slots", 0, 2, 4, 8},
+		{"capped by the max", 5, 2, 3, 5},
+		{"under the max", 10, 2, 3, 6},
+		{"no node is no slot", 0, 2, 0, 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := AgentSlots(tt.maxSandboxes, tt.per, tt.n); got != tt.want {
+				t.Errorf("AgentSlots(%d, %d, %d) = %d, want %d", tt.maxSandboxes, tt.per, tt.n, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestCheckFailures(t *testing.T) {
 	stamp := func(lines ...string) string {
 		for i, l := range lines {

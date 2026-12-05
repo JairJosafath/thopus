@@ -95,7 +95,7 @@ func (r *TaskReconciler) scoreFacts(ctx context.Context, task *c4v1beta1.Task,
 	if status.AgentBackAt != nil {
 		facts.AgentBackIn = status.AgentBackAt.Sub(r.now())
 	}
-	if r.MaxSandboxes > 0 {
+	if r.slotsLimited() {
 		noSlot, err := r.noFreeSlot(ctx, task)
 		if err != nil {
 			return facts, err

@@ -2435,6 +2435,20 @@ func HasSlotTurn(task string, now time.Time, waiting []SlotWaiter, free int) boo
 	return false
 }
 
+// AgentSlots is how many agent sandboxes may run at once (#123): perNode for
+// each of nodes when perNode is above zero, capped by maxSandboxes when that
+// is above zero too; with no perNode, maxSandboxes alone.
+func AgentSlots(maxSandboxes, perNode, nodes int) int {
+	if perNode <= 0 {
+		return maxSandboxes
+	}
+	slots := perNode * max(nodes, 0)
+	if maxSandboxes > 0 {
+		slots = min(slots, maxSandboxes)
+	}
+	return slots
+}
+
 // NoFreeSlot reports whether task must wait for an agent slot: the running
 // sandboxes take all maxSandboxes, or Tasks that have waited longer take the
 // ones left (see HasSlotTurn).

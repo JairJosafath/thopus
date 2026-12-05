@@ -101,7 +101,8 @@ func main() {
 	var sessionStaleAfter time.Duration
 	var externalRecheck time.Duration
 	var scaffoldSettle time.Duration
-	var maxAgentSandboxes int
+	var maxAgentSandboxes, sandboxesPerNode int
+	var sandboxPlacement string
 	var leaseDuration time.Duration
 	var workspaceMemory string
 	var checkpointStorageClass string
@@ -154,7 +155,16 @@ func main() {
 	}
 	flag.IntVar(&maxAgentSandboxes, "max-agent-sandboxes", 1,
 		"How many agent sandboxes may run at once, across all projects; 0 means no limit. "+
-			"Each runs an agent and its checks, which is heavy on a small cluster.")
+			"Each runs an agent and its checks, which is heavy on a small cluster. With "+
+			"--agent-sandboxes-per-node, it caps their sum.")
+	flag.IntVar(&sandboxesPerNode, "agent-sandboxes-per-node", 0,
+		"When above 0, how many agent sandboxes may run at once on each node they may run on (ready, not "+
+			"cordoned, matching --sandbox-placement's nodeSelector and tolerating its taints), so adding "+
+			"nodes adds agents (#123). 0: --max-agent-sandboxes alone.")
+	flag.StringVar(&sandboxPlacement, "sandbox-placement", "",
+		"Where agent sandboxes run unless their Agent says: a JSON object of nodeSelector, tolerations, "+
+			"affinity and runtimeClassName, as a pod spec spells them, such as "+
+			`{"nodeSelector":{"pool":"agents"}}. Each field an Agent sets replaces the install's.`)
 	flag.StringVar(&workspaceMemory, "sandbox-workspace-memory", "",
 		"When set, such as 3Gi, each agent sandbox's workspace is in memory, up to this size, instead of "+
 			"on the node's disk; it counts against the Agent's memory limit. On a small cluster, checks "+
@@ -322,6 +332,16 @@ func main() {
 			os.Exit(1)
 		}
 		goCache.Size, goCache.AccessMode = size, mode
+	}
+	placement, err := controller.ParseSandboxPlacement(sandboxPlacement)
+	if err != nil {
+		setupLog.Error(err, "Invalid --sandbox-placement", "value", sandboxPlacement)
+		os.Exit(1)
+	}
+	if maxAgentSandboxes < 0 || sandboxesPerNode < 0 {
+		setupLog.Error(nil, "Invalid agent slots: --max-agent-sandboxes and --agent-sandboxes-per-node are 0 or more",
+			"max", maxAgentSandboxes, "perNode", sandboxesPerNode)
+		os.Exit(1)
 	}
 	if workspaceMemory != "" {
 		q, err := resource.ParseQuantity(workspaceMemory)
@@ -589,6 +609,8 @@ func main() {
 		APIReader:         mgr.GetAPIReader(),
 		Git:               gitClient{},
 		MaxSandboxes:      maxAgentSandboxes,
+		SandboxesPerNode:  sandboxesPerNode,
+		SandboxPlacement:  placement,
 		WorkspaceMemory:   workspaceQuantity,
 		CheckpointClass:   checkpointStorageClass,
 		SandboxGoCache:    goCache.Enabled(),

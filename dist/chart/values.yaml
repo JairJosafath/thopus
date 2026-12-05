@@ -45,14 +45,13 @@ manager:
   ##     qwen3-coder: {input: 0, output: 0}
   modelPrices: {}
 
-  ## Arguments (go run ./cmd --help lists them). These are the Kind test
-  ## rig's, one node's (#123): four agent sandboxes at once, each workspace
-  ## in memory up to 3Gi. The Go build caches are goCache's, below (#120).
+  ## Arguments (go run ./cmd --help lists them), after the ones the chart's
+  ## values decide, so a flag given here wins. How many agents work at once
+  ## and where is agentSandboxes', below (#123); the Go build caches are
+  ## goCache's (#120).
   ##
   args:
     - --leader-elect
-    - --sandbox-workspace-memory=3Gi
-    - --max-agent-sandboxes=4
 
   ## Health probes.
   ## The manager serves the liveness (/healthz) and readiness (/readyz) endpoints on this port.
@@ -360,6 +359,40 @@ checkpointStorageClass: ""
 ## a claim of the node's local-path class does. A class that retains its
 ## volumes keeps a deleted project's caches: use one that deletes them.
 ##
+## Agent sandboxes (#123): how many work at once and on which nodes.
+## - perNode: the agent slots each node gives, so the install's capacity
+##   follows the cluster: a node added adds slots, a node lost, cordoned or not
+##   ready takes its own away (the operator's --agent-sandboxes-per-node). A
+##   node counts when a sandbox may run on it: placement's nodeSelector
+##   matches it and placement's tolerations tolerate its NoSchedule and
+##   NoExecute taints. Size it by your nodes and your Agents' resources
+##   requests. 0 turns it off.
+## - max: a cap on the sum, across all projects (--max-agent-sandboxes); 0 is
+##   none. With perNode 0 and max 0 every Task gets a sandbox at once, and the
+##   scheduler alone decides where they wait.
+## - workspaceMemory: puts each sandbox's workspace in memory up to this size,
+##   such as 3Gi, counted against its memory limit (--sandbox-workspace-memory).
+##   For a cluster whose etcd shares the node's disk with the agents, as a
+##   Kind cluster's does; empty (the default) is the node's disk.
+## - placement: where every Agent's sandboxes run (--sandbox-placement):
+##   nodeSelector, tolerations, affinity and runtimeClassName, as a pod spec
+##   spells them, such as a node pool of their own, spot nodes or a sandboxed
+##   runtime class, away from the nodes Gitea runs on. An Agent's own
+##   spec.nodeSelector, tolerations, affinity or runtimeClassName replaces the
+##   field here.
+## The one-node Kind cluster of hack/quickstart.sh runs perNode 0, max 4 and
+## workspaceMemory 3Gi, and the test rig (config/manager) the same.
+##
+agentSandboxes:
+  perNode: 2
+  max: 0
+  workspaceMemory: ""
+  placement:
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+    runtimeClassName: ""
+
 goCache:
   storageClass: ""
   size: 10Gi

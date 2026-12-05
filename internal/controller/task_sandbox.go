@@ -98,6 +98,9 @@ type sandboxRun struct {
 	resumed bool
 	// workspaceMemory, when set, puts the workspace in memory, up to this size.
 	workspaceMemory *resource.Quantity
+	// placement is the install's sandbox placement (--sandbox-placement); the
+	// Agent's own fields replace it one by one (#123).
+	placement SandboxPlacement
 	// checkpointClass is the checkpoint volume's StorageClass: empty is the
 	// cluster's default, NoCheckpointClass no volume.
 	checkpointClass string
@@ -370,6 +373,7 @@ func buildSandbox(run sandboxRun, scheme *runtime.Scheme, now time.Time) (*unstr
 		}},
 		Volumes: volumes,
 	}
+	run.placement.forAgent(agent).apply(&pod)
 	podMap, err := runtime.DefaultUnstructuredConverter.ToUnstructured(&pod)
 	if err != nil {
 		return nil, err
