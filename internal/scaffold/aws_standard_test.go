@@ -691,13 +691,8 @@ func TestAWSStandardKnowsDurableFunctions275(t *testing.T) {
 // aws-lambda-go: a build-tagged set, a root set with THOPUS_TEST_ROOT=1, a
 // glob left unexpanded and a failing set stopping make.
 func TestAWSStandardRunsDeclaredAndRootTestSets303(t *testing.T) {
-	workflows := map[string]string{
-		model.CIGiteaActions:  ".gitea/workflows/check.yaml",
-		model.CIGitHubActions: ".github/workflows/check.yaml",
-		model.CIGitLabCI:      ".gitlab/workflows/check.yaml",
-	}
 	for _, f := range awsFrameworks {
-		for ciName, workflow := range workflows {
+		for _, ciName := range model.CINames() {
 			for _, checks := range []string{"", "BeforeRelease"} {
 				t.Run(f.Name+"/"+ciName+"/"+checks, func(t *testing.T) {
 					in, layers := loadCombo(t, f.Side, []side{
@@ -709,6 +704,7 @@ func TestAWSStandardRunsDeclaredAndRootTestSets303(t *testing.T) {
 						t.Fatal(err)
 					}
 					in.CI = ci
+					workflow := ci.Dir() + "workflows/check.yaml"
 					r, err := Build(in, layers, Options{})
 					if err != nil {
 						t.Fatal(err)
