@@ -1,26 +1,51 @@
-// The factory's health: its components, each node's usage, and the history
-// charts of the last hour, as the Factory area's dashboard grid
-// (docs/plans/done/ui-shell.md, step 2): a card per part of the factory, each
-// node's usage, the last hour's charts of the nodes together and of the
-// fullest of them side by side, and the agent slots beside them.
+// The Factory area's dashboard (#492, after Figma's 08 Cluster and the UX
+// review's R-041): a header whose chip says the worst thing the health says,
+// the last hour as Metric cards (CPU, memory, the agent slots and the API
+// server), each chart drawn from /factory/health's own series, then each
+// node's usage, a card per part of the factory with its health, and the
+// agent slots with who waits for one.
 
 import type { ReactNode } from 'react'
-import type { ComponentHealth, FactoryHealth, FullestNode, NodeHealth, PodHealth } from '../../k8s/health'
+import type { ComponentHealth, FactoryHealth, FullestNode, HealthSample, NodeHealth, PodHealth } from '../../k8s/health'
 import { plural } from '../../model/describe'
 import { API_STALL_MS } from '../../model/attention'
-import { formatBytes, formatCpu, formatDuration, percent } from '../../model/format'
+import { formatBytes, formatCpu, formatDuration } from '../../model/format'
+import {
+  asPercent,
+  conditionLabel,
+  drawable,
+  healthHeadline,
+  hourPath,
+  HOUR_MS,
+  nodesUsage,
+  rangeText,
+  shareOf,
+  usageTone,
+  WARN_SHARE,
+} from '../../model/factoryHealth'
 import type { Trouble } from '../../k8s/sources'
 import { ReadTroubles } from '../Status'
 import './health.css'
 import { When } from '../bits'
-import { Badge } from '../ui/kit'
+import { Badge, MetricCard, type BadgeTone, type DeltaTone } from '../ui/kit'
+import { badgeTone } from '../ui/kitClasses'
 
-const COMPONENT_TONE: Record<ComponentHealth['state'], string> = {
-  ok: 'ok',
-  degraded: 'waiting',
-  down: 'error',
-  absent: 'unknown',
-  unknown: 'unknown',
+const COMPONENT_BADGE: Record<ComponentHealth['state'], [string, BadgeTone]> = {
+  ok: ['Ready', 'ok'],
+  degraded: ['Degraded', 'waiting'],
+  down: ['Down', 'error'],
+  absent: ['Not installed', 'neutral'],
+  unknown: ['Unknown', 'neutral'],
+}
+
+/** The agent slots in use and the queue for them, from the Tasks. */
+export interface SlotUse {
+  /** The Tasks have loaded. */
+  loaded: boolean
+  running: number
+  queued: number
+  /** How long the longest waiter has waited. */
+  oldestWaitMs?: number
 }
 
 export function HealthDashboard({
@@ -28,6 +53,7 @@ export function HealthDashboard({
   loaded,
   troubles = [],
   now,
+  slotUse,
   slots,
 }: {
   health?: FactoryHealth
@@ -35,169 +61,70 @@ export function HealthDashboard({
   /** The health check that failed; what it read before still shows. */
   troubles?: Trouble[]
   now: number
-  /** The agent slots' panel, beside the charts. */
+  slotUse: SlotUse
+  /** The agent slots' panel: who holds one and who waits. */
   slots: ReactNode
 }) {
   const reading = !loaded || !health
+  const headline = healthHeadline(health, loaded)
   return (
-    <div className="dash">
-      <section className="panel dash-parts" aria-labelledby="dash-parts">
-        <div className="dash-head">
-          <h2 className="panel-title small-title" id="dash-parts">
-            Health
-          </h2>
-          {health ? (
-            <span className="panel-note">
-              Checked <When at={health.generatedAt} />
-            </span>
-          ) : null}
-        </div>
-        <ReadTroubles troubles={troubles} />
-        {troubles.length && !health ? null : reading ? (
-          <p className="panel-note">Reading the factory’s health…</p>
-        ) : (
-          <ul className="components">
-            {health.components.map((c) => (
-              <ComponentRow key={c.key} component={c} />
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="panel dash-node" aria-labelledby="dash-node">
-        <h2 className="panel-title small-title" id="dash-node">
-          Nodes
-        </h2>
-        {reading ? (
-          <p className="panel-note">{troubles.length ? 'Not read.' : 'Reading the nodes’ usage…'}</p>
-        ) : (
-          <>
-            {health.nodes.map((node) => (
-              <NodeUsage key={node.name} node={node} metrics={health.metrics} />
-            ))}
-            {!health.metrics ? (
-              <p className="panel-note">
-                No CPU or memory figures: metrics-server is not installed (
-                <span className="mono">make metrics-server</span>
-                ).
-              </p>
-            ) : null}
-          </>
-        )}
-      </section>
-      <section className="panel dash-charts" aria-labelledby="dash-charts">
-        <h2 className="panel-title small-title" id="dash-charts">
-          Last hour
-        </h2>
-        {reading ? (
-          <p className="panel-note">{troubles.length ? 'Not read.' : 'Reading the last hour…'}</p>
-        ) : (
-          <HistoryCharts health={health} now={now} />
-        )}
-      </section>
-      <div className="dash-slots">{slots}</div>
-    </div>
-  )
-}
-
-function Meter({ label, used, total, text }: { label: string; used?: number; total: number; text: string }) {
-  const pct = percent(used, total)
-  const tone = pct === undefined ? 'unknown' : pct > 85 ? 'error' : pct > 70 ? 'waiting' : 'ok'
-  return (
-    <div className="meter">
-      <div className="meter-head">
-        <span>{label}</span>
-        <span className="muted">{text}</span>
-      </div>
-      <div
-        className={`meter-track tone-${tone}`}
-        role="meter"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct ?? 0}
-      >
-        <span className="meter-fill" style={{ width: `${pct ?? 0}%` }} />
-      </div>
-    </div>
-  )
-}
-
-function NodeUsage({ node, metrics }: { node: NodeHealth; metrics: boolean }) {
-  return (
-    <div className="node-usage">
-      <div className="node-usage-name">
-        <span className="mono">{node.name}</span>
-        {node.ready ? null : <Badge tone="error">Not ready</Badge>}
-        {node.pressure.map((p) => (
-          <Badge tone="error" key={p}>
-            {p}
-          </Badge>
-        ))}
-      </div>
-      {metrics ? (
-        <>
-          <Meter
-            label="CPU"
-            used={node.cpuMilli}
-            total={node.cpuAllocatableMilli}
-            text={`${formatCpu(node.cpuMilli)} of ${formatCpu(node.cpuAllocatableMilli)}`}
-          />
-          <Meter
-            label="Memory"
-            used={node.memoryBytes}
-            total={node.memoryAllocatableBytes}
-            text={`${formatBytes(node.memoryBytes)} of ${formatBytes(node.memoryAllocatableBytes)}`}
-          />
-        </>
-      ) : null}
-    </div>
-  )
-}
-
-function ComponentRow({ component }: { component: ComponentHealth }) {
-  const cpu = sumOf(component.pods, 'cpuMilli')
-  const memory = sumOf(component.pods, 'memoryBytes')
-  const restarts = component.pods.reduce((n, p) => n + p.restarts, 0)
-  const recent = component.pods.find((p) => p.restartedRecently)?.lastRestart
-  const waiting = component.pods.find((p) => p.waiting)?.waiting
-  return (
-    <li className={`component tone-${COMPONENT_TONE[component.state]}`} title={component.role}>
-      <span className="tone-dot" aria-hidden="true" />
-      <div className="component-main">
-        <div className="component-name">
-          {component.name}
-          {waiting ? <Badge tone="error">{waiting}</Badge> : null}
-        </div>
-        {component.state === 'absent' ? <div className="component-sub muted">not installed</div> : null}
-        {component.pods.length ? (
-          <div className="component-sub muted">
-            {component.pods.filter((p) => p.ready).length}/{component.pods.length} ready
-            {restarts ? ` · ${plural(restarts, 'restart')}` : ''}
-            {recent ? (
+    <>
+      <header className="area-head dash-head">
+        <div>
+          <h1 className="dash-title">What runs the factory</h1>
+          <p className="dash-sub">
+            {health ? (
               <>
-                {' '}
-                · last <When at={recent.at} />
+                {plural(health.nodes.length, 'node')} · sampled every 15 s · checked <When at={health.generatedAt} />
               </>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-      {cpu !== undefined || memory !== undefined ? (
-        <div className="component-usage">
-          <span>{formatCpu(cpu)}</span>
-          <span>{formatBytes(memory)}</span>
+            ) : (
+              'Whether each part of the factory is healthy, the nodes’ usage over the last hour, and the agent slots.'
+            )}
+          </p>
         </div>
-      ) : null}
-    </li>
+        <Badge tone={badgeTone(headline.tone)}>{headline.text}</Badge>
+      </header>
+      <ReadTroubles troubles={troubles} />
+      <div className="dash">
+        <div className="dash-metrics" role="group" aria-label="The last hour">
+          <UsageCard what="CPU" health={health} reading={reading} now={now} />
+          <UsageCard what="Memory" health={health} reading={reading} now={now} />
+          <SlotsCard health={health} use={slotUse} />
+          <ApiCard health={health} reading={reading} now={now} />
+        </div>
+
+        <section className="panel dash-nodes" aria-labelledby="dash-nodes">
+          <h2 className="dash-panel-title" id="dash-nodes">
+            Nodes
+          </h2>
+          {reading ? (
+            <p className="panel-note">{troubles.length ? 'Not read.' : 'Reading the nodes’ usage…'}</p>
+          ) : (
+            <NodesTable health={health} />
+          )}
+        </section>
+
+        <section className="panel dash-parts" aria-labelledby="dash-parts">
+          <h2 className="dash-panel-title" id="dash-parts">
+            Components
+          </h2>
+          {troubles.length && !health ? null : reading ? (
+            <p className="panel-note">Reading the factory’s health…</p>
+          ) : (
+            <ul className="components">
+              {health.components.map((c) => (
+                <ComponentCard key={c.key} component={c} />
+              ))}
+            </ul>
+          )}
+        </section>
+        <div className="dash-slots">{slots}</div>
+      </div>
+    </>
   )
 }
 
-function sumOf(pods: PodHealth[], field: 'cpuMilli' | 'memoryBytes'): number | undefined {
-  const values = pods.map((p) => p[field]).filter((v): v is number => v !== undefined)
-  return values.length ? values.reduce((a, b) => a + b, 0) : undefined
-}
-
-const HOUR_MS = 60 * 60_000
+/* The last hour as Metric cards. */
 
 interface Series {
   label: string
@@ -205,83 +132,79 @@ interface Series {
   values: { t: number; v: number | undefined }[]
 }
 
-/** A small line chart of the last hour. Points without a value break the line. */
-function Sparkline({
-  title,
+const CHART_W = 300
+const CHART_H = 44
+
+/**
+ * A chart of the last hour in a Metric card: the series from the health's own
+ * samples, a dashed line at a threshold, marks such as the API's stalls, and
+ * a legend when it draws more than one line. Without two points of the first
+ * series it says so in words instead: a flat line would say what nobody
+ * measured.
+ */
+function HourChart({
+  label,
   series,
   max,
   now,
-  summary,
+  threshold,
   marks = [],
+  empty,
 }: {
-  title: string
+  label: string
   series: Series[]
   max: number
   now: number
-  summary: string
-  marks?: { t: number; className: string }[]
+  threshold?: number
+  marks?: number[]
+  /** What the empty state says. */
+  empty: string
 }) {
-  const width = 300
-  const height = 44
-  const x = (t: number) => ((t - (now - HOUR_MS)) / HOUR_MS) * width
-  const y = (v: number) => height - 2 - (Math.min(v, max) / max) * (height - 4)
-  const paths = series.map((s) => {
-    let d = ''
-    let open = false
-    for (const { t, v } of s.values) {
-      if (v === undefined) {
-        open = false
-        continue
-      }
-      d += `${open ? 'L' : 'M'}${x(t).toFixed(1)},${y(v).toFixed(1)}`
-      open = true
-    }
-    return { ...s, d }
-  })
+  if (!series.length || !drawable(series[0].values)) {
+    return <p className="hour-chart-empty">{empty}</p>
+  }
+  const x = (t: number) => ((t - (now - HOUR_MS)) / HOUR_MS) * CHART_W
+  const ty = threshold === undefined ? undefined : CHART_H - 2 - (Math.min(threshold, max) / max) * (CHART_H - 4)
+  const drawn = series.filter((s) => drawable(s.values))
   return (
-    <figure className="spark">
-      <figcaption className="meter-head">
-        <span>{title}</span>
-        <span className="muted">{summary}</span>
-      </figcaption>
-      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={`${title}: ${summary}`}>
-        <line className="spark-base" x1="0" x2={width} y1={height - 1} y2={height - 1} />
-        {paths.map((p) => (p.d ? <path key={p.label} className={`spark-line ${p.className}`} d={p.d} /> : null))}
-        {marks.map((m, i) => (
-          <line key={i} className={`spark-mark ${m.className}`} x1={x(m.t)} x2={x(m.t)} y1="0" y2={height} />
+    <div className="hour-chart">
+      <svg viewBox={`0 0 ${CHART_W} ${CHART_H}`} preserveAspectRatio="none" role="img" aria-label={label}>
+        <line className="hour-chart-base" x1="0" x2={CHART_W} y1={CHART_H - 0.5} y2={CHART_H - 0.5} />
+        {ty !== undefined ? <line className="hour-chart-threshold" x1="0" x2={CHART_W} y1={ty} y2={ty} /> : null}
+        {marks.map((t, i) => (
+          <line key={i} className="hour-chart-mark" x1={x(t)} x2={x(t)} y1="0" y2={CHART_H} />
+        ))}
+        {drawn.map((s) => (
+          <path
+            key={s.label}
+            className={`hour-chart-line ${s.className}`}
+            d={hourPath(s.values, now, CHART_W, CHART_H, max)}
+          />
         ))}
       </svg>
-      {series.length > 1 ? (
-        <div className="spark-legend">
-          {series.map((s) => (
+      {drawn.length > 1 ? (
+        <div className="hour-chart-legend">
+          {drawn.map((s) => (
             <span key={s.label} className={s.className}>
-              <span className="spark-key" aria-hidden="true" />
+              <span className="hour-chart-key" aria-hidden="true" />
               {s.label}
             </span>
           ))}
         </div>
       ) : null}
-    </figure>
+    </div>
   )
 }
 
-/** Used over allocatable, 1 being full; nothing when either is missing or there is nothing to allocate. */
-function shareOf(used: number | undefined, allocatable: number | undefined): number | undefined {
-  return used === undefined || !allocatable ? undefined : used / allocatable
-}
-
-/** A share as the summary says it. Not cut at 100: usage can pass what a node allocates. */
-const asPercent = (share: number) => `${Math.round(share * 100)}%`
-
 /**
- * The fullest node's line of one chart, and its highest point of the hour for
- * the summary (#141): one full node among idle ones is a small part of the
- * nodes' sum. Nothing when the line would lie on the nodes' own at every
- * point, as it does on one node: the chart then draws one line. The two lie
- * on each other within half a percent, less than a pixel of the chart and
- * more than the rounding of the share the server sends. Of equal peaks the
- * hour's is the first by name, whenever each was reached: the rule of a tie
- * within one sample (health.mjs).
+ * The fullest node's line of one chart, and its highest point of the hour
+ * (#141): one full node among idle ones is a small part of the nodes' sum.
+ * Nothing when the line would lie on the nodes' own at every point, as it
+ * does on one node: the chart then draws one line. The two lie on each other
+ * within half a percent, less than a pixel of the chart and more than the
+ * rounding of the share the server sends. Of equal peaks the hour's is the
+ * first by name, whenever each was reached: the rule of a tie within one
+ * sample (health.mjs).
  */
 function fullestOf(
   points: { t: number; share: number | undefined; fullest: FullestNode | undefined }[],
@@ -306,90 +229,383 @@ function fullestOf(
   }
 }
 
-/**
- * The last hour of the API server's response time, CPU and memory. The CPU and
- * memory are the cluster's: every node's usage added up, over what those nodes
- * could allocate together (#122). Each point is drawn as the share it was when
- * it was sampled, against the sample's own allocatable (#141): a node that
- * joined or left since moves no earlier point. A sample that carries no
- * allocatable (no node had figures, or an older server took it) has no point,
- * and the line breaks there: drawn against the nodes of now it would say what
- * nobody measured. A second line is the fullest node's share of itself, where
- * it differs from the nodes'. Each node as it is now is in the panel above.
- */
-function HistoryCharts({ health, now }: { health: FactoryHealth; now: number }) {
-  const history = health.history ?? []
-  if (history.length < 2) {
-    return <p className="panel-note">The last hour fills in here: the UI samples the factory every 15 seconds.</p>
-  }
-  const points = history.map((s) => ({
+const EMPTY_HISTORY = 'No samples yet: the last hour fills in as the UI samples the factory every 15 seconds.'
+
+function points(health: FactoryHealth) {
+  return (health.history ?? []).map((s: HealthSample) => ({
     ...s,
     t: Date.parse(s.at),
     cpuShare: shareOf(s.cpuMilli, s.cpuAllocatableMilli),
     memoryShare: shareOf(s.memoryBytes, s.memoryAllocatableBytes),
   }))
-  const latest = points[points.length - 1]
-  const worstApi = Math.max(...points.map((p) => p.apiMs))
-  const stalls = points.filter((p) => p.apiFailed || p.apiMs >= API_STALL_MS)
-  const cpuFullest = fullestOf(points.map((p) => ({ t: p.t, share: p.cpuShare, fullest: p.cpuFullest })))
-  const memoryFullest = fullestOf(points.map((p) => ({ t: p.t, share: p.memoryShare, fullest: p.memoryFullest })))
-  /** "now 8.5 cores of 16.0 cores · peak worker-b 94%": the latest sample, and the fullest any node was within the hour. */
-  const summary = (used: string, allocatable: string | undefined, fullest: typeof cpuFullest) =>
-    `now ${used}` +
-    (allocatable ? ` of ${allocatable}` : '') +
-    (fullest ? ` · peak ${fullest.peak.node} ${asPercent(fullest.peak.share)}` : '')
-  return (
-    <div className="history">
-      <Sparkline
-        title="API server response"
-        summary={`now ${formatDuration(latest.apiMs, { fine: true })} · worst ${formatDuration(worstApi, { fine: true })}`}
-        max={Math.max(1000, worstApi)}
-        now={now}
-        series={[{ label: 'API', className: 'spark-api', values: points.map((p) => ({ t: p.t, v: p.apiMs })) }]}
-        marks={stalls.map((p) => ({ t: p.t, className: 'spark-stall' }))}
+}
+
+/** The delta's words for a share: a triangle when it passes the warning, so the tone is not all that says it. */
+function shareDelta(share: number, node?: string): { text: string; tone: DeltaTone } {
+  const tone = usageTone(share)
+  const warn = tone === 'waiting' || tone === 'error'
+  return {
+    text: `${warn ? '▲ ' : ''}${node ? `fullest ${asPercent(share)} · ${node}` : `${asPercent(share)} used`}`,
+    tone: tone === 'error' ? 'error' : tone === 'waiting' ? 'waiting' : 'neutral',
+  }
+}
+
+/**
+ * CPU or memory: the nodes' usage now, over what they allocate together; the
+ * last hour of it, each point against the sample's own allocatable (#141), so
+ * a node that joined or left since moves no earlier point, and a sample
+ * without figures breaks the line. A second line is the fullest node's share
+ * of itself, where it differs; CPU also draws CI's and the agents'.
+ */
+function UsageCard({
+  what,
+  health,
+  reading,
+  now,
+}: {
+  what: 'CPU' | 'Memory'
+  health?: FactoryHealth
+  reading: boolean
+  now: number
+}) {
+  if (reading || !health) {
+    return <MetricCard label={what} value="–" detail="Reading the nodes’ usage…" />
+  }
+  const cpu = what === 'CPU'
+  const format = cpu ? formatCpu : formatBytes
+  if (!health.metrics) {
+    return (
+      <MetricCard
+        label={what}
+        value="–"
+        chart={
+          <p className="hour-chart-empty">
+            No {cpu ? 'CPU' : 'memory'} figures: metrics-server is not installed (
+            <span className="mono">make metrics-server</span>).
+          </p>
+        }
       />
-      {health.metrics && points.some((p) => p.cpuShare !== undefined) ? (
-        <Sparkline
-          title="CPU"
-          summary={summary(
-            formatCpu(latest.cpuMilli),
-            latest.cpuAllocatableMilli ? formatCpu(latest.cpuAllocatableMilli) : undefined,
-            cpuFullest,
-          )}
-          max={1}
-          now={now}
-          series={[
-            { label: 'nodes', className: 'spark-node', values: points.map((p) => ({ t: p.t, v: p.cpuShare })) },
-            ...(cpuFullest ? [cpuFullest.series] : []),
-            {
-              label: 'CI',
-              className: 'spark-ci',
-              values: points.map((p) => ({ t: p.t, v: shareOf(p.ciCpuMilli, p.cpuAllocatableMilli) })),
-            },
-            {
-              label: 'agents',
-              className: 'spark-agents',
-              values: points.map((p) => ({ t: p.t, v: shareOf(p.agentCpuMilli ?? 0, p.cpuAllocatableMilli) })),
-            },
-          ]}
-        />
-      ) : null}
-      {health.metrics && points.some((p) => p.memoryShare !== undefined) ? (
-        <Sparkline
-          title="Memory"
-          summary={summary(
-            formatBytes(latest.memoryBytes),
-            latest.memoryAllocatableBytes ? formatBytes(latest.memoryAllocatableBytes) : undefined,
-            memoryFullest,
-          )}
-          max={1}
-          now={now}
-          series={[
-            { label: 'nodes', className: 'spark-node', values: points.map((p) => ({ t: p.t, v: p.memoryShare })) },
-            ...(memoryFullest ? [memoryFullest.series] : []),
-          ]}
-        />
-      ) : null}
-    </div>
+    )
+  }
+  const pts = points(health)
+  const shares = pts.map((p) => ({ t: p.t, v: cpu ? p.cpuShare : p.memoryShare }))
+  const fullest = fullestOf(
+    pts.map((p) => ({
+      t: p.t,
+      share: cpu ? p.cpuShare : p.memoryShare,
+      fullest: cpu ? p.cpuFullest : p.memoryFullest,
+    })),
   )
+  // Now is the latest sample with figures, the chart's last point; before the
+  // first, the nodes as they are.
+  const latest = pts.at(-1)
+  const sampled =
+    latest && (cpu ? latest.cpuShare : latest.memoryShare) !== undefined
+      ? {
+          used: cpu ? latest.cpuMilli : latest.memoryBytes,
+          allocatable: cpu ? latest.cpuAllocatableMilli : latest.memoryAllocatableBytes,
+          fullest: fullest ? (cpu ? latest.cpuFullest : latest.memoryFullest) : undefined,
+        }
+      : undefined
+  const usage = nodesUsage(health.nodes)
+  const {
+    used,
+    allocatable,
+    fullest: fullestNow,
+  } = sampled ?? {
+    used: cpu ? usage.cpuMilli : usage.memoryBytes,
+    allocatable: cpu ? usage.cpuAllocatableMilli : usage.memoryAllocatableBytes,
+    fullest: cpu ? usage.cpuFullest : usage.memoryFullest,
+  }
+  const share = shareOf(used, allocatable)
+  const series: Series[] = [
+    { label: 'nodes', className: 'spark-node', values: shares },
+    ...(fullest ? [fullest.series] : []),
+    ...(cpu
+      ? [
+          {
+            label: 'CI',
+            className: 'spark-ci',
+            values: pts.map((p) => ({ t: p.t, v: shareOf(p.ciCpuMilli, p.cpuAllocatableMilli) })),
+          },
+          {
+            label: 'agents',
+            className: 'spark-agents',
+            values: pts.map((p) => ({ t: p.t, v: shareOf(p.agentCpuMilli ?? 0, p.cpuAllocatableMilli) })),
+          },
+        ]
+      : []),
+  ]
+  const delta = fullestNow
+    ? shareDelta(fullestNow.share, fullestNow.node)
+    : share !== undefined && usageTone(share) !== 'progress'
+      ? shareDelta(share)
+      : undefined
+  return (
+    <MetricCard
+      label={what}
+      value={share === undefined ? '–' : asPercent(share)}
+      delta={delta}
+      chart={
+        <HourChart
+          label={`${what} over the last hour, as a share of what the nodes can allocate`}
+          series={series}
+          max={1}
+          now={now}
+          threshold={WARN_SHARE}
+          empty={
+            pts.length < 2 ? EMPTY_HISTORY : 'No figures in the last hour: no sample said what the nodes can allocate.'
+          }
+        />
+      }
+      range={rangeText(
+        shares.map((s) => s.v),
+        asPercent,
+      )}
+      compare={`warn at ${asPercent(WARN_SHARE)}`}
+      detail={
+        share === undefined
+          ? 'of what the nodes can allocate'
+          : `now ${format(used)}` +
+            (allocatable ? ` of ${format(allocatable)}` : '') +
+            (fullest ? ` · peak ${fullest.peak.node} ${asPercent(fullest.peak.share)}` : '')
+      }
+    />
+  )
+}
+
+/** The agent slots: how many are held of the most there may be, and the queue. The server samples no history of them. */
+function SlotsCard({ health, use }: { health?: FactoryHealth; use: SlotUse }) {
+  const agents = health?.agents
+  const value =
+    !agents || !use.loaded ? '–' : agents.unlimited ? `${use.running}` : `${use.running} / ${agents.maxSandboxes}`
+  return (
+    <MetricCard
+      label="Agent slots"
+      value={value}
+      delta={
+        use.queued
+          ? {
+              text: `${use.queued} queued${use.oldestWaitMs !== undefined ? ` · ${formatDuration(use.oldestWaitMs)}` : ''}`,
+              tone: 'waiting',
+            }
+          : undefined
+      }
+      compare={agents && !agents.unlimited ? `of ${plural(agents.maxSandboxes, 'slot')}` : undefined}
+      detail={
+        !agents || !use.loaded
+          ? 'Reading the slots…'
+          : agents.unlimited
+            ? 'running; no limit is set'
+            : use.queued && use.oldestWaitMs !== undefined
+              ? `the longest waiter has waited ${formatDuration(use.oldestWaitMs)}`
+              : 'nothing waits for a slot'
+      }
+    />
+  )
+}
+
+/** The API server's response time over the last hour, its stalls marked. */
+function ApiCard({ health, reading, now }: { health?: FactoryHealth; reading: boolean; now: number }) {
+  if (reading || !health) return <MetricCard label="API server" value="–" detail="Reading the last hour…" />
+  const pts = points(health)
+  const latest = pts.at(-1)
+  const fine = (ms: number) => formatDuration(ms, { fine: true })
+  if (!latest) {
+    return (
+      <MetricCard
+        label="API server"
+        value="–"
+        chart={<p className="hour-chart-empty">{EMPTY_HISTORY}</p>}
+        detail="how long it takes to list the nodes"
+      />
+    )
+  }
+  const worst = Math.max(...pts.map((p) => p.apiMs))
+  const stalls = pts.filter((p) => p.apiFailed || p.apiMs >= API_STALL_MS)
+  return (
+    <MetricCard
+      label="API server"
+      value={latest.apiFailed ? 'No answer' : fine(latest.apiMs)}
+      delta={
+        stalls.length
+          ? { text: `▲ ${plural(stalls.length, 'stall')} · worst ${fine(worst)}`, tone: 'error' }
+          : { text: `worst ${fine(worst)}`, tone: 'neutral' }
+      }
+      chart={
+        <HourChart
+          label="The API server's response time over the last hour; stalls marked"
+          series={[{ label: 'API', className: 'spark-api', values: pts.map((p) => ({ t: p.t, v: p.apiMs })) }]}
+          max={Math.max(1000, worst)}
+          now={now}
+          threshold={worst >= API_STALL_MS ? API_STALL_MS : undefined}
+          marks={stalls.map((p) => p.t)}
+          empty={EMPTY_HISTORY}
+        />
+      }
+      range={rangeText(
+        pts.map((p) => p.apiMs),
+        fine,
+      )}
+      compare={`stall at ${fine(API_STALL_MS)}`}
+      detail="how long it takes to list the nodes"
+    />
+  )
+}
+
+/* Each node's usage. */
+
+function NodesTable({ health }: { health: FactoryHealth }) {
+  return (
+    <>
+      <table className="nodes-table">
+        <thead>
+          <tr>
+            <th scope="col">Node</th>
+            <th scope="col">Status</th>
+            <th scope="col">CPU</th>
+            <th scope="col">Memory</th>
+          </tr>
+        </thead>
+        <tbody>
+          {health.nodes.map((node) => (
+            <NodeRow key={node.name} node={node} metrics={health.metrics} />
+          ))}
+        </tbody>
+      </table>
+      {!health.metrics ? (
+        <p className="panel-note">
+          No CPU or memory figures: metrics-server is not installed (<span className="mono">make metrics-server</span>
+          ).
+        </p>
+      ) : null}
+    </>
+  )
+}
+
+function NodeRow({ node, metrics }: { node: NodeHealth; metrics: boolean }) {
+  return (
+    <tr>
+      <th scope="row" className="node-cell">
+        <span className="node-name">{node.name}</span>
+        <span className="node-size">
+          {formatCpu(node.cpuAllocatableMilli)} · {formatBytes(node.memoryAllocatableBytes)}
+        </span>
+      </th>
+      <td data-label="Status">
+        <span className="node-status">
+          {!node.ready ? <Badge tone="error">Not ready</Badge> : null}
+          {node.pressure.map((p) => (
+            <Badge tone="waiting" key={p}>
+              {conditionLabel(p)}
+            </Badge>
+          ))}
+          {node.ready && !node.pressure.length ? <Badge tone="ok">Ready</Badge> : null}
+        </span>
+      </td>
+      <td data-label="CPU">
+        {metrics ? (
+          <Meter
+            label={`CPU of ${node.name}`}
+            used={node.cpuMilli}
+            total={node.cpuAllocatableMilli}
+            format={formatCpu}
+          />
+        ) : (
+          <span className="muted">–</span>
+        )}
+      </td>
+      <td data-label="Memory">
+        {metrics ? (
+          <Meter
+            label={`Memory of ${node.name}`}
+            used={node.memoryBytes}
+            total={node.memoryAllocatableBytes}
+            format={formatBytes}
+          />
+        ) : (
+          <span className="muted">–</span>
+        )}
+      </td>
+    </tr>
+  )
+}
+
+/** A bar of used over allocatable, a tick at the warning (R-041), and the share. */
+function Meter({
+  label,
+  used,
+  total,
+  format,
+}: {
+  label: string
+  used?: number
+  total: number
+  format: (n: number | undefined) => string
+}) {
+  const share = shareOf(used, total)
+  const tone = usageTone(share)
+  const pct = share === undefined ? 0 : Math.round(Math.min(share, 1) * 100)
+  return (
+    <span className={`meter tone-${tone}`} title={`${format(used)} of ${format(total)}`}>
+      <span
+        className="meter-track"
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        aria-valuetext={share === undefined ? 'no figure' : `${asPercent(share)}, ${format(used)} of ${format(total)}`}
+      >
+        <span className="meter-fill" style={{ width: `${pct}%` }} />
+        <span className="meter-tick" style={{ left: `${WARN_SHARE * 100}%` }} aria-hidden="true" />
+      </span>
+      <span className="meter-value">{share === undefined ? '–' : asPercent(share)}</span>
+    </span>
+  )
+}
+
+/* A card per part of the factory. */
+
+function ComponentCard({ component }: { component: ComponentHealth }) {
+  const cpu = sumOf(component.pods, 'cpuMilli')
+  const memory = sumOf(component.pods, 'memoryBytes')
+  const restarts = component.pods.reduce((n, p) => n + p.restarts, 0)
+  const recent = component.pods.find((p) => p.restartedRecently)?.lastRestart
+  const waiting = component.pods.find((p) => p.waiting)?.waiting
+  const [label, tone] = COMPONENT_BADGE[component.state]
+  return (
+    <li className={`component component-${tone}`}>
+      <div className="component-head">
+        <span className="component-name">{component.name}</span>
+        <Badge tone={tone}>{label}</Badge>
+        {waiting ? <Badge tone="error">{waiting}</Badge> : null}
+      </div>
+      <div className="component-role">{component.role}</div>
+      {component.pods.length ? (
+        <div className="component-sub">
+          <span>
+            {component.pods.filter((p) => p.ready).length}/{component.pods.length} ready
+            {restarts ? ` · ${plural(restarts, 'restart')}` : ''}
+            {recent ? (
+              <>
+                {' '}
+                · last <When at={recent.at} />
+              </>
+            ) : null}
+          </span>
+          {cpu !== undefined || memory !== undefined ? (
+            <span className="component-usage">
+              {formatCpu(cpu)} · {formatBytes(memory)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
+function sumOf(pods: PodHealth[], field: 'cpuMilli' | 'memoryBytes'): number | undefined {
+  const values = pods.map((p) => p[field]).filter((v): v is number => v !== undefined)
+  return values.length ? values.reduce((a, b) => a + b, 0) : undefined
 }

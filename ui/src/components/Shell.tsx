@@ -29,6 +29,7 @@ import { Account } from './Account'
 import { ChatPanel } from './ChatPanel'
 import { HealthDashboard } from './factory/Health'
 import { SlotsPanel } from './factory/Slots'
+import { runningTasks, slotQueue } from '../model/factory'
 import {
   BoardIcon,
   ProblemIcon,
@@ -834,21 +835,24 @@ export function FactoryArea({
   onSelectTask: (key: string) => void
 }) {
   const now = useNow()
+  const queue = slotQueue(data.tasks)
+  const oldest = queue.reduce<number | undefined>((most, t) => {
+    const since = Date.parse(t.status?.slotWaitSince ?? '')
+    return Number.isNaN(since) ? most : Math.max(most ?? 0, now - since)
+  }, undefined)
   return (
     <div className="shell-page">
-      <header className="area-head">
-        <div>
-          <h1 className="area-title">Factory</h1>
-          <p className="area-caption">
-            Whether each part of the factory is healthy, the nodes’ usage over the last hour, and the agent slots.
-          </p>
-        </div>
-      </header>
       <HealthDashboard
         health={health}
         loaded={healthLoaded}
         troubles={healthTroubles}
         now={now}
+        slotUse={{
+          loaded: readOf(connection, RESOURCES.tasks),
+          running: runningTasks(data.tasks).length,
+          queued: queue.length,
+          oldestWaitMs: oldest,
+        }}
         slots={
           <SlotsPanel
             tasks={data.tasks}

@@ -570,3 +570,63 @@ Built after Figma's `04 Work board` (15:1075), `Board card` (7:114) and
    *Built* as a separate time from *Tagged*, the *Monitor* panel and the
    *Release schedule* panel.
 8. **Work's top-bar action is the shell's** (R-033, #486): nothing here.
+
+## Wave 4 (#492): the Factory dashboard
+
+Built after Figma's `08 Cluster` (18:2062) and the UX review's R-041
+(*Verified*: a worst-state header chip, thresholds, each sparkline its own
+series). Code: `ui/src/components/factory/Health.tsx` and `health.css`, the
+slots panel in `factory/Slots.tsx`, the rules in `ui/src/model/factoryHealth.ts`
+(table test `factoryHealth.test.ts`; the cards' empty state in
+`factory/Health.test.ts`). Work's head, board and Releases (#490) are untouched.
+
+### What is there
+
+- **The head**: "What runs the factory" in Title/L, then the nodes, the
+  sample rate and when it was checked in Body/S; at the right a `Badge` with
+  the worst thing the health says (`healthHeadline`): "1 failing · gitea
+  down" (error), "2 warnings · node-a memory pressure" (waiting), else "All
+  parts healthy". A failing node or part outranks the warnings.
+- **The last hour as Metric cards**: CPU, Memory, Agent slots and API server.
+  CPU and Memory: the share now, the fullest node as the delta where there is
+  more than one, the hour's own series from `/factory/health` (the nodes, the
+  fullest node dashed, CI's and the agents' CPU) with the 85% warning as a
+  dotted line, the range, and "now x of y · peak node n%". The API server: the
+  latest response, its stalls as the delta and as red marks, a dotted line at
+  the stall threshold when the hour reached it.
+- **A chart without data is an empty state, not a flat line**: under two
+  points with a value, a dashed box says why (no samples yet, no figures in
+  the samples, or metrics-server not installed).
+- **Nodes** as Figma's table: the name in Mono with what it can allocate, the
+  status (Ready, Not ready, each pressure condition), CPU and memory as bars
+  with a tick at 85% and the share. On a phone each node is a card.
+- **Components**: a card per part with its health as a `Badge` (Ready,
+  Degraded, Down, Not installed, Unknown), what it does, its pods ready,
+  restarts and usage; a degraded or down part in its tone's border.
+- **Agent slots**: who holds one and who waits, longest waiter first, as
+  bordered lists.
+
+### Decisions, and why
+
+1. **Thresholds are R-041's**: 85% is a warning, 95% failing (`usageTone`), on
+   the bars, the deltas and the header chip. The old bars turned amber at 70%.
+2. **A delta past the warning starts with ▲**, so the tone is not all that
+   says it (R-010).
+3. **The fourth card is the API server, not Figma's Model proxy**: the health
+   holds no proxy requests or errors; it does hold the API server's response
+   time, which the dashboard already drew.
+4. **The Agent slots card has no chart**: the server samples no history of
+   slots, so it draws none rather than a placeholder; the queue's count and
+   its longest wait are the delta.
+5. **Left out, as the health doesn't hold them**: the nodes' *Agent
+   sandboxes* and *Pods* columns (a pod's node is not in `/factory/health`),
+   and "no Prometheus needed" in the head.
+6. **"Now" is the latest sample**, the chart's last point, as before (#141);
+   before the first sample, the nodes as they are.
+7. **The kit's `MetricCard` gained an optional `chart`** drawn in the
+   sparkline's place, and its delta a `waiting` tone, each with a table row in
+   `kit.test.ts`: the kit's sparkline spaces points evenly and scales to the
+   series' own range, while these charts need time, gaps and a fixed 0–100%.
+8. **Components keep their cards**, not Figma's one-line chips: the issue
+   asks for a card per part with its health, and the pods, restarts and usage
+   were already there.

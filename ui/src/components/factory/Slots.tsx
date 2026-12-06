@@ -7,6 +7,7 @@ import { currentStage, runningTasks, slotQueue, stageLabel, taskKey, type Stage 
 import { formatBytes, formatDuration } from '../../model/format'
 import type { Trouble } from '../../k8s/sources'
 import { PanelState } from '../PanelState'
+import './health.css'
 
 export function SlotsPanel({
   tasks,
@@ -33,11 +34,11 @@ export function SlotsPanel({
     ),
   )
   return (
-    <div className="panel">
-      <h2 className="panel-title small-title">Agent slots</h2>
-      <p className="panel-caption">{slotsCaption(health?.agents)}</p>
+    <div className="panel slots-panel">
+      <h2 className="dash-panel-title">Agent slots</h2>
+      <p className="slots-caption">{slotsCaption(health?.agents)}</p>
       <PanelState small loaded={loaded} troubles={troubles} loading="Loading the Tasks…" empty={!tasks.length}>
-        <h3 className="section-title">Running</h3>
+        <h3 className="slots-head type-overline">Running</h3>
         {running.length ? (
           <ul className="slot-list">
             {running.map((t) => {
@@ -47,9 +48,8 @@ export function SlotsPanel({
                   <button type="button" className="link-button" onClick={() => onSelectTask(taskKey(t))}>
                     {t.metadata.name}
                   </button>
-                  <span className="muted">
-                    {' '}
-                    · {stageLabel(currentStage(t) as Stage).toLowerCase()}
+                  <span className="slot-meta">
+                    {stageLabel(currentStage(t) as Stage).toLowerCase()}
                     {pod
                       ? ` · ${pod.phase}${pod.memoryBytes !== undefined ? `, ${formatBytes(pod.memoryBytes)}` : ''}`
                       : ''}
@@ -61,7 +61,7 @@ export function SlotsPanel({
         ) : (
           <p className="panel-note">No sandbox is running.</p>
         )}
-        <h3 className="section-title">Waiting</h3>
+        <h3 className="slots-head type-overline">Waiting</h3>
         {queue.length ? (
           <ol className="slot-list">
             {queue.map((t) => (
@@ -69,7 +69,9 @@ export function SlotsPanel({
                 <button type="button" className="link-button" onClick={() => onSelectTask(taskKey(t))}>
                   {t.metadata.name}
                 </button>
-                <span className="muted"> · {formatDuration(now - Date.parse(t.status?.slotWaitSince ?? ''))}</span>
+                <span className="slot-meta">
+                  waits {formatDuration(now - Date.parse(t.status?.slotWaitSince ?? ''))}
+                </span>
               </li>
             ))}
           </ol>

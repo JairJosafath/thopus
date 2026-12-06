@@ -263,6 +263,10 @@
   color: var(--status-ok-fg);
 }
 
+.metric-card-delta-waiting {
+  color: var(--status-waiting-fg);
+}
+
 .metric-card-delta-error {
   color: var(--status-error-fg);
 }

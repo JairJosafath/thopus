@@ -203,7 +203,7 @@ export function Sparkline({ values, label, className }: { values: number[]; labe
   )
 }
 
-export type DeltaTone = 'ok' | 'error' | 'neutral'
+export type DeltaTone = 'ok' | 'waiting' | 'error' | 'neutral'
 
 export interface MetricCardProps {
   label: string
@@ -212,6 +212,8 @@ export interface MetricCardProps {
   delta?: { text: string; tone: DeltaTone }
   /** The series behind the sparkline, oldest first. */
   series?: number[]
+  /** A chart drawn in the sparkline's place, such as one over time with its gaps and a threshold; wins over series. */
+  chart?: ReactNode
   /** Said under the sparkline on the left, such as "min 79% · max 88%". */
   range?: string
   /** Said under the sparkline on the right, such as "vs prior 30 days". */
@@ -221,7 +223,7 @@ export interface MetricCardProps {
   className?: string
 }
 
-export function MetricCard({ label, value, delta, series, range, compare, detail, className }: MetricCardProps) {
+export function MetricCard({ label, value, delta, series, chart, range, compare, detail, className }: MetricCardProps) {
   return (
     <section className={cx('metric-card', className)} aria-label={label}>
       <div className="metric-card-top">
@@ -229,7 +231,7 @@ export function MetricCard({ label, value, delta, series, range, compare, detail
         {delta ? <span className={`metric-card-delta metric-card-delta-${delta.tone}`}>{delta.text}</span> : null}
       </div>
       <div className="metric-card-value">{value}</div>
-      {series && series.length > 1 ? <Sparkline values={series} label={`${label} over time`} /> : null}
+      {chart ?? (series && series.length > 1 ? <Sparkline values={series} label={`${label} over time`} /> : null)}
       {range || compare ? (
         <div className="metric-card-scale">
           <span>{range}</span>

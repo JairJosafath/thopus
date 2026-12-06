@@ -388,7 +388,7 @@ describe('Story', () => {
 })
 
 describe('Factory', () => {
-  it('lays out the health cards, the nodes, the last hour and the agent slots as a dashboard', async () => {
+  it('lays out the last hour, the nodes, the components and the agent slots as a dashboard (#492)', async () => {
     const { host } = await render(
       createElement(FactoryArea, {
         data: demoFactory(NOW),
@@ -401,10 +401,16 @@ describe('Factory', () => {
     )
     const dash = host.querySelector('.dash')!
     expect([...dash.children].map((c) => c.className)).toEqual([
+      'dash-metrics',
+      'panel dash-nodes',
       'panel dash-parts',
-      'panel dash-node',
-      'panel dash-charts',
       'dash-slots',
+    ])
+    expect([...dash.querySelectorAll('.dash-metrics .metric-card-label')].map((l) => l.textContent)).toEqual([
+      'CPU',
+      'Memory',
+      'Agent slots',
+      'API server',
     ])
     expect(dash.querySelectorAll('.dash-parts .component').length).toBe(demoHealth(NOW).components.length)
     expect(dash.querySelector('.dash-slots')!.textContent).toContain('Agent slots')
@@ -422,21 +428,29 @@ describe('Factory', () => {
         onSelectTask: () => {},
       }),
     )
-  /** The last hour's charts by title, each with its summary and legend as text and its lines' paths by class. */
+  /**
+   * The last hour's Metric cards that draw a chart, by label, each with its
+   * words (value, delta, range, legend and summary) as text and its lines'
+   * paths by class. A card whose chart is the empty state is left out.
+   */
   const chartsOf = (host: HTMLElement) =>
     Object.fromEntries(
-      [...host.querySelectorAll('.dash-charts .spark')].map((chart) => [
-        chart.querySelector('figcaption span:first-child')!.textContent,
-        {
-          text: chart.textContent,
-          lines: Object.fromEntries(
-            [...chart.querySelectorAll('path.spark-line')].map((path) => [
-              path.getAttribute('class')!.replace('spark-line ', ''),
-              path.getAttribute('d'),
-            ]),
-          ),
-        },
-      ]),
+      [...host.querySelectorAll('.dash-metrics .metric-card')]
+        .flatMap((card) =>
+          card.querySelector('.hour-chart') ? [[card.querySelector('.metric-card-label')!.textContent, card]] : [],
+        )
+        .map(([label, chart]) => [
+          label as string,
+          {
+            text: (chart as Element).textContent,
+            lines: Object.fromEntries(
+              [...(chart as Element).querySelectorAll('path.hour-chart-line')].map((path) => [
+                path.getAttribute('class')!.replace('hour-chart-line ', ''),
+                path.getAttribute('d'),
+              ]),
+            ),
+          },
+        ]),
     )
   const worker = (name: string, cpuAllocatableMilli: number, memoryAllocatableBytes: number) => ({
     name,
@@ -469,8 +483,8 @@ describe('Factory', () => {
     expect(charts.CPU.text).toContain('of 16.0 cores')
     expect(charts.CPU.text).toContain('nodes')
     expect(charts.Memory.text).toContain('of 32.0 GiB')
-    expect(host.querySelector('#dash-node')!.textContent).toBe('Nodes')
-    expect(host.querySelectorAll('.dash-node .node-usage').length).toBe(2)
+    expect(host.querySelector('#dash-nodes')!.textContent).toBe('Nodes')
+    expect(host.querySelectorAll('.dash-nodes tbody tr').length).toBe(2)
   })
 
   // A point is the share it was when it was sampled: 7 of one node's 8 cores is
@@ -636,9 +650,10 @@ describe('Factory', () => {
     expect(CPU.text).not.toContain('peak')
   })
 
-  // Nothing to divide by: a chart of shares is left out when no sample of the
-  // hour carries what its nodes could allocate, so no NaN reaches the page
-  // (#122), and no point is drawn against the nodes of now instead (#141).
+  // Nothing to divide by: a chart of shares draws its empty state, not a line,
+  // when no sample of the hour carries what its nodes could allocate, so no
+  // NaN reaches the page (#122), and no point is drawn against the nodes of
+  // now instead (#141, #492).
   it.each([
     [
       'no node had figures',
@@ -660,13 +675,21 @@ describe('Factory', () => {
         }))
       },
     ],
-  ])('hides the last hour of CPU and memory when %s, and renders no NaN (#122, #141)', async (_, change) => {
-    const health = demoHealth(NOW)
-    change(health)
-    const { host } = await renderHealth(health)
-    expect(Object.keys(chartsOf(host))).toEqual(['API server response'])
-    expect(host.innerHTML).not.toContain('NaN')
-  })
+  ])(
+    'says there is no last hour of CPU and memory when %s, and renders no NaN (#122, #141, #492)',
+    async (_, change) => {
+      const health = demoHealth(NOW)
+      change(health)
+      const { host } = await renderHealth(health)
+      expect(Object.keys(chartsOf(host))).toEqual(['API server'])
+      for (const label of ['CPU', 'Memory']) {
+        const card = host.querySelector(`.dash-metrics .metric-card[aria-label="${label}"]`)!
+        expect(card.querySelector('.hour-chart-empty')).not.toBeNull()
+        expect(card.querySelector('path')).toBeNull()
+      }
+      expect(host.innerHTML).not.toContain('NaN')
+    },
+  )
 
   it('breaks the line at a sample that carries no allocatable, and draws the rest (#141)', async () => {
     const full = { cpuMilli: 4000, cpuAllocatableMilli: 8000, memoryBytes: 8 * GiB, memoryAllocatableBytes: 16 * GiB }
