@@ -1,0 +1,110 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package chart
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/JairJosafath/thopus/internal/model"
+)
+
+// TestStandInBriefReleasesOnTheMerge holds the guide's stand-in Brief to a
+// release that follows the merge of its issue (#477). The stand-in files its
+// issue without release: now, so under a cadence that cuts, the Brief's
+// default of every Day at 18:00 UTC, v0.1.0 waited for 18:00 and Verify
+// Release's hour-long wait for the release run could never end.
+func TestStandInBriefReleasesOnTheMerge(t *testing.T) {
+	root := filepath.Join("..", "..")
+	sample := filepath.Join("config", "samples", "brief", "stand-in.yaml")
+	var brief struct {
+		Kind string `yaml:"kind"`
+		Spec struct {
+			ReleaseCadence *struct {
+				Every   string `yaml:"every"`
+				At      string `yaml:"at"`
+				Weekday string `yaml:"weekday"`
+			} `yaml:"releaseCadence"`
+		} `yaml:"spec"`
+	}
+	if err := yaml.Unmarshal([]byte(readFile(t, root, sample)), &brief); err != nil {
+		t.Fatalf("%s: %v", sample, err)
+	}
+	c := brief.Spec.ReleaseCadence
+	if c == nil {
+		t.Fatalf("%s has no spec.releaseCadence: the Brief's default cuts once a day at %s, "+
+			"so v0.1.0 waits for the cut, not the merge (#477)", sample, model.DefaultCutAt)
+	}
+	if cadence := (model.ReleaseCadence{Every: c.Every, At: c.At, Weekday: c.Weekday}); cadence.Cuts() {
+		t.Errorf("%s releases every %s, a cadence that cuts: v0.1.0 waits for the cut, not the merge; "+
+			"want every: %s (#477)", sample, c.Every, model.CadenceRelease)
+	}
+}
+
+// TestVerifyReleaseKeepsTheChartsGitProvider holds Verify Release's "Scaffold
+// orders-api" to the chart's GitProvider gitea (#477): config/samples has a
+// GitProvider gitea of its own, the dev Kind's, whose CI pool is on
+// thopus/gitea-runner-*:dev that no node of the check pulls. Applied over the
+// chart's, it put webshop's pool on those images and no check of the Brief's
+// app ever ended. The step drops it with hack/drop-kind.sh, from the guide's
+// clone, as the release's checkout has no such script.
+func TestVerifyReleaseKeepsTheChartsGitProvider(t *testing.T) {
+	root := filepath.Join("..", "..")
+	samples := readFile(t, root, "config", "samples", "webshop", "factory.yaml")
+	if !strings.Contains(samples, "kind: GitProvider") || !strings.Contains(samples, "gitea-runner-go:dev") {
+		t.Skip("config/samples has no GitProvider of the dev Kind's runner images to keep off the chart's")
+	}
+	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
+	step := verifyReleaseStep(t, workflow, "Scaffold orders-api")
+	drop := "$KUBECTL kustomize config/samples | guide/hack/drop-kind.sh GitProvider gitea | $KUBECTL apply -f -"
+	if !strings.Contains(step.Run, drop) {
+		t.Errorf("step %q doesn't apply config/samples without its GitProvider gitea (%q); "+
+			"the sample's dev runner images replace the chart's (#477)", "Scaffold orders-api", drop)
+	}
+	if !strings.Contains(step.Run, "set -o pipefail") {
+		t.Errorf("step %q pipes the sample through hack/drop-kind.sh without pipefail: a failed build applies nothing "+
+			"and passes", "Scaffold orders-api")
+	}
+	// Only where the chart made no GitProvider gitea does the whole sample go on.
+	if strings.Contains(step.Run, "$KUBECTL apply -k config/samples") &&
+		!strings.Contains(step.Run, "if $KUBECTL -n webshop get gitprovider gitea") {
+		t.Errorf("step %q applies all of config/samples over the chart's GitProvider gitea (#477)", "Scaffold orders-api")
+	}
+}
+
+// TestVerifyReleaseBriefFailsFastWhenStuck holds the Brief step to failing in
+// minutes when its Task can't go on, not at the job's hour (#477): it polls
+// hack/stuck-pods.sh, from the guide's clone, while it waits for the release
+// run, and prints the Tasks' and the pods' state when it gives up.
+func TestVerifyReleaseBriefFailsFastWhenStuck(t *testing.T) {
+	root := filepath.Join("..", "..")
+	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
+	step := verifyReleaseStep(t, workflow, verifyBriefStep)
+	for _, want := range []string{
+		"hack/stuck-pods.sh",
+		"poll_check=watch_release until_field crew/stand-in-demo '{.status.lastRelease.run}'",
+		"{ stuck_report; exit 1; }",
+		"$KUBECTL -n webshop get pods -o wide",
+	} {
+		if !strings.Contains(step.Run, want) {
+			t.Errorf("step %q doesn't have %q: a stuck Task would sit out the job's hour (#477)", verifyBriefStep, want)
+		}
+	}
+}

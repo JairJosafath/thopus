@@ -46,7 +46,7 @@ func TestVerifyReleaseFollowsTheGuidesBrief(t *testing.T) {
 	root := filepath.Join("..", "..")
 	commands := guideCommands(t, readFile(t, root, "docs", "getting-started", "quickstart.md"), guideBriefSection)
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
-	step := workflowStep(t, workflow, "verify-release", verifyBriefStep)
+	step := verifyReleaseStep(t, workflow, verifyBriefStep)
 	if step.WorkingDirectory != "guide" {
 		t.Errorf("step %q runs in %q; want guide, the guide's clone, where its paths hold",
 			verifyBriefStep, step.WorkingDirectory)
@@ -203,7 +203,7 @@ func TestStandInReleasesOnTheChartsCatalog(t *testing.T) {
 func TestVerifyReleaseMakesNoSharedPullSecret(t *testing.T) {
 	root := filepath.Join("..", "..")
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
-	install := workflowStep(t, workflow, "verify-release", "Install the chart")
+	install := verifyReleaseStep(t, workflow, "Install the chart")
 	_, values, ok := strings.Cut(install.Run, "<<'EOF'\n")
 	if ok {
 		values, _, ok = strings.Cut(values, "\nEOF")
@@ -336,9 +336,10 @@ type workflowStepYAML struct {
 	Run              string `yaml:"run"`
 }
 
-// workflowStep is the step named name of the workflow's job.
-func workflowStep(t *testing.T, workflow, job, name string) workflowStepYAML {
+// verifyReleaseStep is the step named name of Verify Release's job.
+func verifyReleaseStep(t *testing.T, workflow, name string) workflowStepYAML {
 	t.Helper()
+	const job = "verify-release"
 	for _, s := range workflowSteps(t, workflow, job) {
 		if s.Name == name {
 			return s
@@ -385,7 +386,7 @@ func readFile(t *testing.T, root string, path ...string) string {
 func TestVerifyReleaseFailsAStandInThatStoppedReleasing(t *testing.T) {
 	root := filepath.Join("..", "..")
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
-	step := workflowStep(t, workflow, "verify-release", verifyBriefStep)
+	step := verifyReleaseStep(t, workflow, verifyBriefStep)
 	dir := t.TempDir()
 	script := filepath.Join(dir, "step.sh")
 	if err := os.WriteFile(script, []byte(step.Run), 0o600); err != nil {
