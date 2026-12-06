@@ -41,7 +41,7 @@ func TestTaskProgressTransitions(t *testing.T) {
 		{name: "an opened pull request waits for the commit's checks", got: OpenedPR(mid, "def"),
 			want: TaskProgress{Phase: TaskChecking, Round: 2, ReviewAttempts: 1, ReviewAgains: 1, Reruns: 1, Feedback: "earlier",
 				Commit: "def", ResumedRound: 2}},
-		{name: "a pushed plan waits for the Brief's verdict on its commit",
+		{name: "a pushed plan waits for the Problem's verdict on its commit",
 			got:  PlanPushed(TaskProgress{Phase: TaskImplementing, Round: 2, Reruns: 1, Feedback: "refused"}, "def"),
 			want: TaskProgress{Phase: TaskChecking, Round: 2, Reruns: 1, Feedback: "refused", Commit: "def"}},
 		{name: "the next round starts afresh with the feedback", got: NextRound(mid, "test the empty image"),

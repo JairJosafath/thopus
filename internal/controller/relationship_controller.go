@@ -31,13 +31,13 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 )
 
 // RelationshipReconciler makes a Relationship a child of its source element,
-// checks both ends exist, and reports whether a Container to DataStore link was
+// checks both ends exist, and reports whether a Unit to DataStore link was
 // applied at scaffold time.
 type RelationshipReconciler struct {
 	client.Client
@@ -50,7 +50,7 @@ type RelationshipReconciler struct {
 
 // Reconcile adopts the Relationship and updates its conditions.
 func (r *RelationshipReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	var rel c4v1beta1.Relationship
+	var rel factoryv1beta1.Relationship
 	if err := r.Get(ctx, req.NamespacedName, &rel); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
@@ -76,19 +76,19 @@ func (r *RelationshipReconciler) Reconcile(ctx context.Context, req ctrl.Request
 
 	status := rel.Status.DeepCopy()
 	if len(missing) > 0 {
-		setCondition(&status.Conditions, rel.Generation, c4v1beta1.ConditionReferencesResolved,
-			metav1.ConditionFalse, c4v1beta1.ReasonNotFound, notFoundMessage(missing))
+		setCondition(&status.Conditions, rel.Generation, factoryv1beta1.ConditionReferencesResolved,
+			metav1.ConditionFalse, factoryv1beta1.ReasonNotFound, notFoundMessage(missing))
 	} else {
-		setCondition(&status.Conditions, rel.Generation, c4v1beta1.ConditionReferencesResolved,
-			metav1.ConditionTrue, c4v1beta1.ReasonResolved, "")
+		setCondition(&status.Conditions, rel.Generation, factoryv1beta1.ConditionReferencesResolved,
+			metav1.ConditionTrue, factoryv1beta1.ReasonResolved, "")
 	}
 
 	if toModel(rel).ChangesScaffold() {
-		container, _ := source.(*c4v1beta1.Container)
-		dataStore, _ := target.(*c4v1beta1.DataStore)
-		setApplied(status, &rel, container, dataStore)
+		unit, _ := source.(*factoryv1beta1.Unit)
+		dataStore, _ := target.(*factoryv1beta1.DataStore)
+		setApplied(status, &rel, unit, dataStore)
 	} else {
-		meta.RemoveStatusCondition(&status.Conditions, c4v1beta1.ConditionApplied)
+		meta.RemoveStatusCondition(&status.Conditions, factoryv1beta1.ConditionApplied)
 	}
 
 	if equality.Semantic.DeepEqual(&rel.Status, status) {
@@ -99,15 +99,15 @@ func (r *RelationshipReconciler) Reconcile(ctx context.Context, req ctrl.Request
 	return ctrl.Result{}, r.Status().Patch(ctx, &rel, client.MergeFrom(orig))
 }
 
-// setApplied reports whether the source Container's scaffold included this link.
+// setApplied reports whether the source Unit's scaffold included this link.
 // dataStore is nil when the target is gone.
-func setApplied(status *c4v1beta1.RelationshipStatus, rel *c4v1beta1.Relationship,
-	container *c4v1beta1.Container, dataStore *c4v1beta1.DataStore) {
+func setApplied(status *factoryv1beta1.RelationshipStatus, rel *factoryv1beta1.Relationship,
+	unit *factoryv1beta1.Unit, dataStore *factoryv1beta1.DataStore) {
 	facts := model.ScaffoldedRelationship{Name: rel.Name, DataStore: rel.Spec.Target.Name}
-	if container != nil {
-		facts.ContainerReady = container.Status.Phase == c4v1beta1.ContainerReady
-		facts.AppliedNames = container.Status.AppliedRelationships
-		for _, a := range container.Status.AppliedConnectors {
+	if unit != nil {
+		facts.UnitReady = unit.Status.Phase == factoryv1beta1.UnitReady
+		facts.AppliedNames = unit.Status.AppliedRelationships
+		for _, a := range unit.Status.AppliedConnectors {
 			facts.AppliedRecords = append(facts.AppliedRecords,
 				model.AppliedRelationship{Name: a.Relationship, DataStore: a.DataStore, Connector: a.Connector})
 		}
@@ -117,31 +117,31 @@ func setApplied(status *c4v1beta1.RelationshipStatus, rel *c4v1beta1.Relationshi
 	}
 	switch model.RelationshipApplied(facts) {
 	case model.AppliedWaiting:
-		setCondition(&status.Conditions, rel.Generation, c4v1beta1.ConditionApplied, metav1.ConditionUnknown,
-			c4v1beta1.ReasonWaiting, "the Connector is applied when the Container is scaffolded")
+		setCondition(&status.Conditions, rel.Generation, factoryv1beta1.ConditionApplied, metav1.ConditionUnknown,
+			factoryv1beta1.ReasonWaiting, "the Connector is applied when the Unit is scaffolded")
 	case model.AppliedAtScaffold:
-		setCondition(&status.Conditions, rel.Generation, c4v1beta1.ConditionApplied, metav1.ConditionTrue,
-			c4v1beta1.ReasonAppliedAtScaffold, "the Connector was part of the scaffold")
+		setCondition(&status.Conditions, rel.Generation, factoryv1beta1.ConditionApplied, metav1.ConditionTrue,
+			factoryv1beta1.ReasonAppliedAtScaffold, "the Connector was part of the scaffold")
 	case model.AddedAfterScaffold:
-		setCondition(&status.Conditions, rel.Generation, c4v1beta1.ConditionApplied, metav1.ConditionFalse,
-			c4v1beta1.ReasonAddedAfterScaffold,
+		setCondition(&status.Conditions, rel.Generation, factoryv1beta1.ConditionApplied, metav1.ConditionFalse,
+			factoryv1beta1.ReasonAddedAfterScaffold,
 			fmt.Sprintf("%s was scaffolded before this Relationship existed; scaffolding happens once",
-				container.Name))
+				unit.Name))
 	}
 }
 
 // getElement returns the story element a ref points to, or nil if it doesn't exist.
-func (r *RelationshipReconciler) getElement(ctx context.Context, namespace string, ref c4v1beta1.ElementRef) (client.Object, error) {
+func (r *RelationshipReconciler) getElement(ctx context.Context, namespace string, ref factoryv1beta1.ElementRef) (client.Object, error) {
 	var obj client.Object
 	switch ref.Kind {
-	case c4v1beta1.ElementPerson:
-		obj = &c4v1beta1.Person{}
-	case c4v1beta1.ElementSoftwareSystem:
-		obj = &c4v1beta1.SoftwareSystem{}
-	case c4v1beta1.ElementContainer:
-		obj = &c4v1beta1.Container{}
-	case c4v1beta1.ElementDataStore:
-		obj = &c4v1beta1.DataStore{}
+	case factoryv1beta1.ElementPerson:
+		obj = &factoryv1beta1.Person{}
+	case factoryv1beta1.ElementSoftwareSystem:
+		obj = &factoryv1beta1.SoftwareSystem{}
+	case factoryv1beta1.ElementUnit:
+		obj = &factoryv1beta1.Unit{}
+	case factoryv1beta1.ElementDataStore:
+		obj = &factoryv1beta1.DataStore{}
 	default:
 		return nil, fmt.Errorf("unknown element kind %q", ref.Kind)
 	}
@@ -156,16 +156,16 @@ func (r *RelationshipReconciler) getElement(ctx context.Context, namespace strin
 }
 
 // toModel converts a Relationship into the plain value the business rules use.
-func toModel(rel c4v1beta1.Relationship) model.Relationship {
+func toModel(rel factoryv1beta1.Relationship) model.Relationship {
 	return modelfacts.Relationship(rel)
 }
 
 // SetupWithManager sets up the controller with the Manager. Any element appearing,
-// disappearing or (for Containers) finishing its scaffold affects the links to it.
+// disappearing or (for Units) finishing its scaffold affects the links to it.
 func (r *RelationshipReconciler) SetupWithManager(mgr ctrl.Manager) error {
-	toRelationships := func(kind c4v1beta1.ElementKind) handler.EventHandler {
+	toRelationships := func(kind factoryv1beta1.ElementKind) handler.EventHandler {
 		return handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
-			var rels c4v1beta1.RelationshipList
+			var rels factoryv1beta1.RelationshipList
 			if err := mgr.GetClient().List(ctx, &rels, client.InNamespace(obj.GetNamespace()),
 				client.MatchingFields{indexElement: elementKey(kind, obj.GetName())}); err != nil {
 				return nil
@@ -178,11 +178,11 @@ func (r *RelationshipReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		})
 	}
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.Relationship{}).
-		Watches(&c4v1beta1.Person{}, toRelationships(c4v1beta1.ElementPerson), createOrDelete()).
-		Watches(&c4v1beta1.SoftwareSystem{}, toRelationships(c4v1beta1.ElementSoftwareSystem), createOrDelete()).
-		Watches(&c4v1beta1.DataStore{}, toRelationships(c4v1beta1.ElementDataStore), createOrDelete()).
-		Watches(&c4v1beta1.Container{}, toRelationships(c4v1beta1.ElementContainer)).
+		For(&factoryv1beta1.Relationship{}).
+		Watches(&factoryv1beta1.Person{}, toRelationships(factoryv1beta1.ElementPerson), createOrDelete()).
+		Watches(&factoryv1beta1.SoftwareSystem{}, toRelationships(factoryv1beta1.ElementSoftwareSystem), createOrDelete()).
+		Watches(&factoryv1beta1.DataStore{}, toRelationships(factoryv1beta1.ElementDataStore), createOrDelete()).
+		Watches(&factoryv1beta1.Unit{}, toRelationships(factoryv1beta1.ElementUnit)).
 		Named("relationship").
 		Complete(r)
 }

@@ -101,7 +101,7 @@ func TestClassifyFailsOnAnUnknownPath(t *testing.T) {
 
 // data is what a template receives, enough for these files.
 var data = map[string]any{
-	"Project": "webshop", "SoftwareSystem": "shop", "Container": "backup-op",
+	"Project": "webshop", "SoftwareSystem": "shop", "Unit": "backup-op",
 	"DisplayName": "Backup Operator", "Description": "Backs up the shop's databases nightly.",
 	"Standard": "go-operator-standard", "Compute": "", "GoModule": "thopus.local/webshop/backup-op",
 	"License": map[string]any{"ID": ""},
@@ -283,7 +283,7 @@ func TestAddComputePatch(t *testing.T) {
 	if got, want := render(t, p, src, data), "resources:\n- manager.yaml\n"; got != want {
 		t.Errorf("without a Compute: %q, want %q", got, want)
 	}
-	withCompute := map[string]any{"Project": "webshop", "Container": "backup-op", "Compute": "small"}
+	withCompute := map[string]any{"Project": "webshop", "Unit": "backup-op", "Compute": "small"}
 	want := "resources:\n- manager.yaml\npatches:\n- path: compute.yaml\n"
 	if got := render(t, p, src, withCompute); got != want {
 		t.Errorf("with a Compute: %q, want %q", got, want)
@@ -379,7 +379,7 @@ func TestReadme(t *testing.T) {
 		"by digest on the Git host's\ncontainer registry", "kubectl apply -f install.yaml",
 	})
 
-	// Without a display name or description it names the Container; without
+	// Without a display name or description it names the Unit; without
 	// a Standard there is no Makefile, so it names no make target.
 	out := render(t, readme+".tmpl", src, with("DisplayName", "", "Description", "", "Standard", ""))
 	checkReadme(t, "README without a Standard", out, "1.27.1", []string{
@@ -394,7 +394,7 @@ func TestFrameworkFilesWritesTheFactorysReadme(t *testing.T) {
 	dir := t.TempDir()
 	for p, s := range map[string]string{
 		"go.mod": "module " + placeholderRepo + "\n\ngo 1.25.3\n",
-		"README.md": "# " + placeholderContainer +
+		"README.md": "# " + placeholderUnit +
 			"\n// TODO(user): Add simple overview of use/purpose\n",
 		"config/manager/kustomization.yaml": "resources:\n- manager.yaml\n",
 		".gitignore":                        "bin/\n",

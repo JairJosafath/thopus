@@ -41,12 +41,12 @@ var ChatPurposes = []ChatPurpose{ChatUpdates, ChatGeneral, ChatTriage, ChatSpecs
 // chatTopics are each room's topic: what it holds and what a person says
 // there.
 var chatTopics = map[ChatPurpose]string{
-	ChatUpdates: "Merges, releases, deploys and Brief rounds, batched. Read only.",
-	ChatGeneral: "Ask the factory: status, brief <idea>, prompt <brief>: <text>, pause <brief>, resume <brief>, help.",
+	ChatUpdates: "Merges, releases, deploys and Problem rounds, batched. Read only.",
+	ChatGeneral: "Ask the factory: status, problem <idea>, prompt <problem>: <text>, pause <problem>, resume <problem>, help.",
 	ChatTriage:  "Each triage decision; a parked issue's question as a thread, where your answer goes to the issue.",
 	ChatSpecs:   "A thread per spec waiting for approval: approve, or changes: <text>.",
 	ChatReviews: "A thread per deploy waiting for a person (approve <version>), and each review's verdict.",
-	ChatAlerts:  "Failed deploys and Tasks, a red base, an unhealthy factory part; retry on a failed Container.",
+	ChatAlerts:  "Failed deploys and Tasks, a red base, an unhealthy factory part; retry on a failed Unit.",
 }
 
 // ChatTopic is the topic of the room for purpose p.
@@ -258,7 +258,7 @@ const (
 	ChatEventMerged     ChatEventKind = "Merged"
 	ChatEventReleased   ChatEventKind = "Released"
 	ChatEventDeployed   ChatEventKind = "Deployed"
-	ChatEventBriefRound ChatEventKind = "BriefRound"
+	ChatEventProblemRound ChatEventKind = "ProblemRound"
 	// general
 	ChatEventAnswer ChatEventKind = "Answer"
 	// triage
@@ -275,7 +275,7 @@ const (
 	// alerts
 	ChatEventDeployFailed    ChatEventKind = "DeployFailed"
 	ChatEventTaskFailed      ChatEventKind = "TaskFailed"
-	ChatEventContainerFailed ChatEventKind = "ContainerFailed"
+	ChatEventUnitFailed ChatEventKind = "UnitFailed"
 	ChatEventBaseRed         ChatEventKind = "BaseRed"
 	ChatEventUnhealthy       ChatEventKind = "Unhealthy"
 )
@@ -297,7 +297,7 @@ var chatRoutes = map[ChatEventKind]ChatRoute{
 	ChatEventMerged:          {Room: ChatUpdates, Digest: true},
 	ChatEventReleased:        {Room: ChatUpdates, Digest: true},
 	ChatEventDeployed:        {Room: ChatUpdates, Digest: true},
-	ChatEventBriefRound:      {Room: ChatUpdates, Digest: true},
+	ChatEventProblemRound:      {Room: ChatUpdates, Digest: true},
 	ChatEventAnswer:          {Room: ChatGeneral},
 	ChatEventTriaged:         {Room: ChatTriage},
 	ChatEventTriageQuestion:  {Room: ChatTriage, Thread: true},
@@ -307,7 +307,7 @@ var chatRoutes = map[ChatEventKind]ChatRoute{
 	ChatEventChangeWaiting:   {Room: ChatReviews, Thread: true},
 	ChatEventDeployFailed:    {Room: ChatAlerts},
 	ChatEventTaskFailed:      {Room: ChatAlerts},
-	ChatEventContainerFailed: {Room: ChatAlerts, Thread: true},
+	ChatEventUnitFailed: {Room: ChatAlerts, Thread: true},
 	ChatEventBaseRed:         {Room: ChatAlerts},
 	ChatEventUnhealthy:       {Room: ChatAlerts},
 }

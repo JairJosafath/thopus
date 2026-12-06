@@ -28,7 +28,7 @@ func TestImprovementsDue(t *testing.T) {
 	criteria := []string{"Has a test", "Says why"}
 	t0 := time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC)
 	score := (func(task, config string, hours int, first, second string) ScoreRecord {
-		return ScoreRecord{Task: task, Container: "api", Config: config, Completed: t0.Add(time.Duration(hours) * time.Hour),
+		return ScoreRecord{Task: task, Unit: "api", Config: config, Completed: t0.Add(time.Duration(hours) * time.Hour),
 			Verdicts: []ScoreCriterion{{Verdict: first, Reason: task + " why"}, {Verdict: second}}}
 	})
 	scores := []ScoreRecord{
@@ -60,8 +60,8 @@ func TestImprovementsDue(t *testing.T) {
 // The issue says what fails, why, what to change, and carries its marker.
 func TestImprovementIssue(t *testing.T) {
 	imp := Improvement{Criterion: "Has a test", Config: "claude-code · sonnet", Window: 3, Failures: []ScoreFailure{
-		{Task: "api-4", Container: "api", PullURL: "http://git/api/pulls/3", Reason: "No test."},
-		{Task: "api-5", Container: "api"},
+		{Task: "api-4", Unit: "api", PullURL: "http://git/api/pulls/3", Reason: "No test."},
+		{Task: "api-5", Unit: "api"},
 	}}
 	title, body := ImprovementIssue("tests", imp)
 	if title != `Scorer tests: "Has a test" keeps failing (claude-code · sonnet)` {

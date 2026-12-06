@@ -43,7 +43,7 @@ func TestFactoryMetrics(t *testing.T) {
 	zero, two := 0, 2
 	cost := func(milli int64) *int64 { return &milli }
 
-	merged := TaskMetricFacts{Namespace: "webshop", Container: "orders-api", Kind: "Implement", Phase: TaskMerged, Round: 2, PullRequest: 1,
+	merged := TaskMetricFacts{Namespace: "webshop", Unit: "orders-api", Kind: "Implement", Phase: TaskMerged, Round: 2, PullRequest: 1,
 		PersonCommits: &zero, CostMilliUSD: 1500,
 		History: []TaskMetricStep{{At: at(0), Phase: TaskPending}, {At: at(1), Phase: TaskImplementing},
 			{At: at(11), Phase: TaskChecking}, {At: at(31), Phase: TaskReviewing}, {At: at(36), Phase: TaskMerged}},
@@ -52,19 +52,19 @@ func TestFactoryMetrics(t *testing.T) {
 				CostMilliUSD: cost(1000), Input: 100, Output: 20, CacheRead: 5000, CacheWrite: 300},
 			{Agent: "reviewer", Harness: "claude-code", Model: "claude-opus-5-5", Role: RoleReviewer, CostMilliUSD: cost(500), Input: 50},
 		}}
-	byPerson := TaskMetricFacts{Namespace: "webshop", Container: "orders-api", Kind: "Implement", Phase: TaskMerged, Round: 1, PullRequest: 2,
+	byPerson := TaskMetricFacts{Namespace: "webshop", Unit: "orders-api", Kind: "Implement", Phase: TaskMerged, Round: 1, PullRequest: 2,
 		PersonCommits: &two, CostMilliUSD: 250,
 		History: []TaskMetricStep{{At: at(0), Phase: TaskImplementing}, {At: at(120), Phase: TaskMerged}}}
-	unread := TaskMetricFacts{Namespace: "webshop", Container: "storefront", Kind: "Implement", Phase: TaskMerged, Round: 1, PullRequest: 3}
-	failed := TaskMetricFacts{Namespace: "webshop", Container: "storefront", Kind: "Implement", Phase: TaskFailed, Round: 5,
+	unread := TaskMetricFacts{Namespace: "webshop", Unit: "storefront", Kind: "Implement", Phase: TaskMerged, Round: 1, PullRequest: 3}
+	failed := TaskMetricFacts{Namespace: "webshop", Unit: "storefront", Kind: "Implement", Phase: TaskFailed, Round: 5,
 		History: []TaskMetricStep{{At: at(0), Phase: TaskImplementing}, {At: at(600), Phase: TaskFailed}},
 		Runs:    []TaskMetricRun{{Role: RoleImplementer, Input: 7}}}
-	running := TaskMetricFacts{Namespace: "webshop", Container: "storefront", Kind: "Implement", Phase: TaskReviewing, Round: 1,
+	running := TaskMetricFacts{Namespace: "webshop", Unit: "storefront", Kind: "Implement", Phase: TaskReviewing, Round: 1,
 		History: []TaskMetricStep{{At: at(0), Phase: TaskImplementing}, {At: at(4), Phase: TaskReviewing}}}
-	waiting := TaskMetricFacts{Namespace: "webshop", Container: "storefront", Kind: "Spec", Phase: TaskAwaitingApproval}
+	waiting := TaskMetricFacts{Namespace: "webshop", Unit: "storefront", Kind: "Spec", Phase: TaskAwaitingApproval}
 	benchmark := TaskMetricFacts{Namespace: "lab", Kind: "Implement", Benchmark: true, Phase: "Approved", Round: 1,
 		History: []TaskMetricStep{{At: at(0), Phase: TaskImplementing}, {At: at(30), Phase: "Approved"}}}
-	fresh := TaskMetricFacts{Namespace: "lab", Container: "cli", Kind: "Triage"}
+	fresh := TaskMetricFacts{Namespace: "lab", Unit: "cli", Kind: "Triage"}
 
 	got := FactoryMetrics([]TaskMetricFacts{merged, byPerson, unread, failed, running, waiting, benchmark, fresh})
 
@@ -99,7 +99,7 @@ func TestFactoryMetrics(t *testing.T) {
 				{Values: []string{"webshop", "orders-api", "Implement", CodePerson, ApprovedReviewer}, Value: 1},
 				{Values: []string{"webshop", "storefront", "Implement", CodeUnknown, ApprovedReviewer}, Value: 1},
 			}},
-		{name: "cost in dollars, summed per Container", family: MetricTasksCostUSD,
+		{name: "cost in dollars, summed per Unit", family: MetricTasksCostUSD,
 			want: []MetricSample{{Values: []string{"webshop", "orders-api", "Implement"}, Value: 1.75}}},
 		{name: "runs by Agent, harness, model and role; a run with none recorded says none", family: MetricAgentRuns,
 			want: []MetricSample{
@@ -227,7 +227,7 @@ func TestFactoryMetrics(t *testing.T) {
 // Crew holds changes for a person sees the share it could hand over.
 func TestFactoryMetricsApproved(t *testing.T) {
 	merged := func(kind string, mutate func(*TaskMetricFacts)) TaskMetricFacts {
-		f := TaskMetricFacts{Namespace: "webshop", Container: "orders-api", Kind: kind, Phase: TaskMerged, PullRequest: 3}
+		f := TaskMetricFacts{Namespace: "webshop", Unit: "orders-api", Kind: kind, Phase: TaskMerged, PullRequest: 3}
 		if mutate != nil {
 			mutate(&f)
 		}
@@ -244,7 +244,7 @@ func TestFactoryMetricsApproved(t *testing.T) {
 		merged("Triage", func(f *TaskMetricFacts) { f.PullRequest = 0 }),
 		merged("Plan", func(f *TaskMetricFacts) { f.PullRequest = 0 }),
 		merged("", nil),
-		{Namespace: "webshop", Container: "orders-api", Kind: "Implement", Phase: TaskFailed, ApprovedByPerson: true},
+		{Namespace: "webshop", Unit: "orders-api", Kind: "Implement", Phase: TaskFailed, ApprovedByPerson: true},
 		// #72: a Task that ended done with no change merged nothing.
 		merged("Implement", func(f *TaskMetricFacts) { f.NoChange = true }),
 	}), MetricTasksMerged)

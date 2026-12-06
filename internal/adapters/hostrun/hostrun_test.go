@@ -36,7 +36,7 @@ import (
 )
 
 const (
-	container = "orders-api"
+	unit = "orders-api"
 	session   = "laptop-1"
 	// issues is how many issues each world's repository has: the
 	// contracts' Tasks are of issues 3 to 9.
@@ -105,7 +105,7 @@ func (w *world) readyWith(n int) {
 	w.t.Helper()
 	ctx := context.Background()
 	var err error
-	if w.repo, err = w.host.EnsureRepository(ctx, container, "hostrun's tests"); err != nil {
+	if w.repo, err = w.host.EnsureRepository(ctx, unit, "hostrun's tests"); err != nil {
 		w.t.Fatal(err)
 	}
 	if _, err := w.host.PushInitialCommit(ctx, w.repo, scaffold.Tree{"README.md": scaffold.File{Data: []byte("hi\n")}},
@@ -121,7 +121,7 @@ func (w *world) readyWith(n int) {
 			w.t.Fatal(err)
 		}
 	}
-	w.rt = hostrun.New(w.host, container, w.rules, w.clock)
+	w.rt = hostrun.New(w.host, unit, w.rules, w.clock)
 }
 
 // fakeWorld is a world on the ports' fake host.
@@ -174,7 +174,7 @@ func (w *world) post(issue int, body string) {
 func issueOf(t *testing.T, task string) int {
 	t.Helper()
 	var n int
-	rest := strings.TrimPrefix(task, container+"-")
+	rest := strings.TrimPrefix(task, unit+"-")
 	if _, err := fmt.Sscanf(rest, "%d", &n); err != nil {
 		t.Fatalf("task %s: %v", task, err)
 	}
@@ -226,7 +226,7 @@ func taskStoreEnv(newWorld func(*testing.T) *world) contract.TaskStoreEnv {
 	return contract.TaskStoreEnv{
 		New: func(t *testing.T) (ports.TaskStore, string, string) {
 			w = newWorld(t)
-			return w.rt.Store(), container, "web"
+			return w.rt.Store(), unit, "web"
 		},
 		Finish: func(t *testing.T, _, task string, failed bool) {
 			rec, err := w.rt.Store().Progress(context.Background(), task)
@@ -249,8 +249,8 @@ func workersEnv(newWorld func(*testing.T) *world) contract.WorkersEnv {
 	return contract.WorkersEnv{
 		New: func(t *testing.T) (ports.Workers, string, int) {
 			w = newWorld(t)
-			task := model.IssueTaskName(container, 3, 1)
-			if err := w.rt.Store().Start(context.Background(), container,
+			task := model.IssueTaskName(unit, 3, 1)
+			if err := w.rt.Store().Start(context.Background(), unit,
 				model.IssueStart{Issue: 3, Task: task, Attempt: 1}); err != nil {
 				t.Fatal(err)
 			}
@@ -281,8 +281,8 @@ func TestWorkersContractGitHub(t *testing.T) { contract.Workers(t, workersEnv(gi
 // crewTick runs one Crew tick with the lead runtime.
 func (w *world) crewTick(parallel int) engine.CrewResult {
 	w.t.Helper()
-	res, err := engine.CrewTick(context.Background(), w.rt, w.host, engine.CrewInput{Container: container,
-		Repo: w.repo, Labels: labels(), Facts: model.CrewFacts{ContainerReady: true, Parallel: parallel}})
+	res, err := engine.CrewTick(context.Background(), w.rt, w.host, engine.CrewInput{Unit: unit,
+		Repo: w.repo, Labels: labels(), Facts: model.CrewFacts{UnitReady: true, Parallel: parallel}})
 	if err != nil {
 		w.t.Fatalf("CrewTick: %v", err)
 	}
@@ -293,11 +293,11 @@ func (w *world) crewTick(parallel int) engine.CrewResult {
 // Task, one first progress.
 func TestRacingStartsStartOnce335(t *testing.T) {
 	w := fakeWorld(t)
-	start := model.IssueStart{Issue: 1, Task: model.IssueTaskName(container, 1, 1), Attempt: 1}
+	start := model.IssueStart{Issue: 1, Task: model.IssueTaskName(unit, 1, 1), Attempt: 1}
 	var wg sync.WaitGroup
 	errs := make([]error, 2)
 	for i := range errs {
-		wg.Go(func() { errs[i] = w.rt.Store().Start(context.Background(), container, start) })
+		wg.Go(func() { errs[i] = w.rt.Store().Start(context.Background(), unit, start) })
 	}
 	wg.Wait()
 	for _, err := range errs {
@@ -305,7 +305,7 @@ func TestRacingStartsStartOnce335(t *testing.T) {
 			t.Errorf("a racing start: %v", err)
 		}
 	}
-	tasks, err := w.rt.Store().Tasks(context.Background(), container)
+	tasks, err := w.rt.Store().Tasks(context.Background(), unit)
 	if err != nil || len(tasks) != 1 || tasks[0].Name != start.Task {
 		t.Fatalf("Tasks = %+v, %v; want the one", tasks, err)
 	}
@@ -321,7 +321,7 @@ func TestRacingStartsStartOnce335(t *testing.T) {
 func TestStartLeftHalfwayGetsItsOffer335(t *testing.T) {
 	w := fakeWorld(t)
 	ctx := context.Background()
-	task := model.IssueTaskName(container, 1, 1)
+	task := model.IssueTaskName(unit, 1, 1)
 	base, err := w.host.BranchCommit(ctx, w.repo, ports.DefaultBranch)
 	if err != nil {
 		t.Fatal(err)
@@ -347,8 +347,8 @@ func TestStartLeftHalfwayGetsItsOffer335(t *testing.T) {
 func (w *world) taskTick(task string) engine.TaskResult {
 	w.t.Helper()
 	res, err := engine.TaskTick(context.Background(), w.rt, w.host, engine.TaskInput{Task: task,
-		Container: container, Repo: w.repo, Issue: issueOf(w.t, task), Title: "Issue", Implementer: "implementer",
-		Reviewer: "reviewer", ContainerReady: true, Protected: true, Lease: w.rules.Lease, Now: w.clock()})
+		Unit: unit, Repo: w.repo, Issue: issueOf(w.t, task), Title: "Issue", Implementer: "implementer",
+		Reviewer: "reviewer", UnitReady: true, Protected: true, Lease: w.rules.Lease, Now: w.clock()})
 	if err != nil {
 		w.t.Fatalf("TaskTick: %v", err)
 	}
@@ -368,7 +368,7 @@ func TestOneTaskEndToEnd335(t *testing.T) {
 		t.Fatalf("the Crew tick started %+v, want issue 1", res.Step.Start)
 	}
 	task := res.Step.Start[0].Task
-	issue := w.host.(*fake.Git).Issue("acme", container, 1)
+	issue := w.host.(*fake.Git).Issue("acme", unit, 1)
 	if !strings.Contains(strings.Join(issue.Labels, " "), model.LabelInProgress) {
 		t.Fatalf("issue 1 labels %v, want %s", issue.Labels, model.LabelInProgress)
 	}
@@ -429,7 +429,7 @@ func TestOneTaskEndToEnd335(t *testing.T) {
 	}
 
 	// A lead that went away and came back reads the same Task off the host.
-	fresh := hostrun.New(w.host, container, w.rules, w.clock)
+	fresh := hostrun.New(w.host, unit, w.rules, w.clock)
 	rec, err := fresh.Store().Progress(ctx, task)
 	if err != nil || rec.Progress.Phase != model.TaskReviewing || rec.Progress.Round != 2 || rec.PullRequest != pull {
 		t.Fatalf("a fresh lead reads %+v, %v; want Reviewing, round 2, pull request %d", rec, err, pull)
@@ -440,11 +440,11 @@ func TestOneTaskEndToEnd335(t *testing.T) {
 		t.Fatal(err)
 	}
 	want(w.taskTick(task), model.ActionMerge, model.TaskMerged)
-	issue = w.host.(*fake.Git).Issue("acme", container, 1)
+	issue = w.host.(*fake.Git).Issue("acme", unit, 1)
 	if issue.State != "closed" || strings.Contains(strings.Join(issue.Labels, " "), model.LabelInProgress) {
 		t.Errorf("issue 1 = %s %v, want closed, not in progress", issue.State, issue.Labels)
 	}
-	if tasks, _ := w.rt.Store().Tasks(ctx, container); len(tasks) != 0 {
+	if tasks, _ := w.rt.Store().Tasks(ctx, unit); len(tasks) != 0 {
 		t.Errorf("Tasks = %+v, want none at work", tasks)
 	}
 	// The Crew picks up the next issue.

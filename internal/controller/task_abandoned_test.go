@@ -22,7 +22,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -49,15 +49,15 @@ func startTry(ns, name string, issue int, sha string) {
 
 // failTry plays a try whose only round fails its checks, and returns its Task
 // once Failed, its pull request open.
-func failTry(ns, name string, issue int) *c4v1beta1.Task {
+func failTry(ns, name string, issue int) *factoryv1beta1.Task {
 	GinkgoHelper()
 	sha := "sha-" + name
 	startTry(ns, name, issue, sha)
 	gitFake.SetChecks(ns, "orders-api", sha, "failure")
-	var task *c4v1beta1.Task
+	var task *factoryv1beta1.Task
 	Eventually(func(g Gomega) {
 		task = getTask(g, ns, name)
-		g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+		g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 	}).Should(Succeed())
 	return task
 }
@@ -71,7 +71,7 @@ func waitingTry(ns, name string, issue int, pr ports.PullRequest) {
 	mustCreate(task)
 	Eventually(func(g Gomega) {
 		t := getTask(g, ns, name)
-		g.Expect(t.Status.Phase).To(Equal(c4v1beta1.TaskPending))
+		g.Expect(t.Status.Phase).To(Equal(factoryv1beta1.TaskPending))
 		t.Status.PullRequest, t.Status.PullRequestURL = int32(pr.Number), pr.URL
 		g.Expect(k8sClient.Status().Update(ctx, t)).To(Succeed())
 	}).Should(Succeed())
@@ -86,7 +86,7 @@ func pullState(ns string, number int32) string {
 var _ = Describe("Failed Task's pull request", func() {
 	It("stays open while a later try may continue it, and closes once its issue is closed", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 1))
 		n := gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		task := failTry(ns, "orders-api-1", n)
@@ -109,7 +109,7 @@ var _ = Describe("Failed Task's pull request", func() {
 
 	It("closes when a newer try at its issue has its own, pointing at it", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 1))
 		n := gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		old := failTry(ns, "orders-api-1", n).Status.PullRequest
@@ -132,7 +132,7 @@ var _ = Describe("Failed Task's pull request", func() {
 
 	It("stays open when a newer try continues it (#607), its issue closed or not", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 1))
 		n := gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		pr := failTry(ns, "orders-api-1", n).Status.PullRequest
@@ -151,7 +151,7 @@ var _ = Describe("Failed Task's pull request", func() {
 
 	It("closes at once for a Task without an issue", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 1))
 		pr := failTry(ns, "add-crop", 0).Status.PullRequest
 		Eventually(func(g Gomega) {

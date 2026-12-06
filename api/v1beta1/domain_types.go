@@ -23,7 +23,7 @@ import (
 
 // DomainSpec is a catalog entry for what a system is about, such as a webshop:
 // its practices, common mistakes and controversies, as Markdown an agent reads.
-// It has no supportedTypes: every Container of a system that names it gets it.
+// It has no supportedTypes: every Unit of a system that names it gets it.
 type DomainSpec struct {
 	// displayName is a human-friendly name, such as "Webshop".
 	// +kubebuilder:validation:MaxLength=100
@@ -48,7 +48,7 @@ type DomainSpec struct {
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
 // Domain is a catalog entry: what a SoftwareSystem is about, such as a webshop.
-// A system names its Domains in spec.domainRefs, and each of its Containers is
+// A system names its Domains in spec.domainRefs, and each of its Units is
 // scaffolded with them under docs/agents/domain/<name>/. It is owned by the Project.
 type Domain struct {
 	metav1.TypeMeta `json:",inline"`

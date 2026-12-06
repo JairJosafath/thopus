@@ -33,7 +33,7 @@ import (
 
 const (
 	owner     = "acme"
-	container = "orders-api"
+	unit = "orders-api"
 	// criteria is a body agents may take: it has acceptance criteria.
 	criteria = "## Goal\n\nDo it.\n\n## Acceptance criteria\n\n- [ ] It works\n"
 )
@@ -42,13 +42,13 @@ const (
 var crewLabels = []ports.Label{{Name: model.LabelReady}, {Name: model.LabelNeedsHuman},
 	{Name: model.LabelNeedsSpec}}
 
-// crewHost is a fake host with the Container's repository, and a runtime on
+// crewHost is a fake host with the Unit's repository, and a runtime on
 // a fresh fake store.
 func crewHost(t *testing.T) (*fake.Git, ports.Repository, *fake.Runtime) {
 	t.Helper()
 	g := fake.New().For(ports.Config{URL: "http://host.test", Owner: owner,
 		Credentials: ports.Credentials{Username: "operator", Token: "operator-token"}})
-	repo, err := g.EnsureRepository(context.Background(), container, "the engine's tests")
+	repo, err := g.EnsureRepository(context.Background(), unit, "the engine's tests")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,8 +70,8 @@ func tick(t *testing.T, rt ports.Runtime, host ports.Issues, repo ports.Reposito
 }
 
 func crewInput(repo ports.Repository, parallel int) engine.CrewInput {
-	return engine.CrewInput{Container: container, Repo: repo, Labels: crewLabels,
-		Facts: model.CrewFacts{ContainerReady: true, Parallel: parallel}}
+	return engine.CrewInput{Unit: unit, Repo: repo, Labels: crewLabels,
+		Facts: model.CrewFacts{UnitReady: true, Parallel: parallel}}
 }
 
 func started(rt *fake.Runtime) []int {
@@ -86,12 +86,12 @@ func started(rt *fake.Runtime) []int {
 // #332: a ready issue with acceptance criteria starts a Task in the store.
 func TestCrewTickStarts332(t *testing.T) {
 	g, repo, rt := crewHost(t)
-	n := g.AddIssue(owner, container, "Add orders", criteria, []string{model.LabelReady})
+	n := g.AddIssue(owner, unit, "Add orders", criteria, []string{model.LabelReady})
 	res := tick(t, rt, g, repo, 1)
 	if len(res.Step.Start) != 1 || res.Step.Start[0].Issue != n {
 		t.Fatalf("Start = %+v, want issue #%d", res.Step.Start, n)
 	}
-	tasks, _ := rt.TaskStore.Tasks(context.Background(), container)
+	tasks, _ := rt.TaskStore.Tasks(context.Background(), unit)
 	if len(tasks) != 1 || tasks[0].Name != res.Step.Start[0].Task || tasks[0].Issue != n {
 		t.Errorf("the store holds %+v, want the Task started for #%d", tasks, n)
 	}
@@ -106,7 +106,7 @@ func TestCrewTickParallel332(t *testing.T) {
 	g, repo, rt := crewHost(t)
 	issues := make([]int, 0, 3)
 	for _, title := range []string{"one", "two", "three"} {
-		issues = append(issues, g.AddIssue(owner, container, title, criteria, []string{model.LabelReady}))
+		issues = append(issues, g.AddIssue(owner, unit, title, criteria, []string{model.LabelReady}))
 	}
 	res := tick(t, rt, g, repo, 2)
 	if got := started(rt); !slices.Equal(got, issues[:2]) {
@@ -121,11 +121,11 @@ func TestCrewTickParallel332(t *testing.T) {
 		t.Errorf("a second tick started %+v, want nothing while two Tasks work", res.Step.Start)
 	}
 	// One ends: its place goes to the third.
-	tasks, _ := rt.TaskStore.Tasks(context.Background(), container)
+	tasks, _ := rt.TaskStore.Tasks(context.Background(), unit)
 	done := tasks[0]
 	done.Final = true
-	rt.TaskStore.Set(container, done)
-	if err := g.CloseIssueByHand(owner, container, done.Issue); err != nil {
+	rt.TaskStore.Set(unit, done)
+	if err := g.CloseIssueByHand(owner, unit, done.Issue); err != nil {
 		t.Fatal(err)
 	}
 	tick(t, rt, g, repo, 2)
@@ -137,8 +137,8 @@ func TestCrewTickParallel332(t *testing.T) {
 // #332: an issue whose dependency is open waits, and starts nothing.
 func TestCrewTickBlocked332(t *testing.T) {
 	g, repo, rt := crewHost(t)
-	blocker := g.AddIssue(owner, container, "First", "", nil)
-	n := g.AddIssue(owner, container, "Then", criteria, []string{model.LabelReady})
+	blocker := g.AddIssue(owner, unit, "First", "", nil)
+	n := g.AddIssue(owner, unit, "Then", criteria, []string{model.LabelReady})
 	if err := g.AddIssueDependency(context.Background(), repo, n, repo, blocker); err != nil {
 		t.Fatal(err)
 	}
@@ -152,12 +152,12 @@ func TestCrewTickBlocked332(t *testing.T) {
 // status/needs-human with the reason, out of status/ready.
 func TestCrewTickHandsBack332(t *testing.T) {
 	g, repo, rt := crewHost(t)
-	n := g.AddIssue(owner, container, "Vague", "Make it better.", []string{model.LabelReady})
+	n := g.AddIssue(owner, unit, "Vague", "Make it better.", []string{model.LabelReady})
 	res := tick(t, rt, g, repo, 1)
 	if len(res.Step.Start) != 0 || len(res.HandBack) != 0 {
 		t.Fatalf("Start = %+v, HandBack = %+v, want no start and no failure", res.Step.Start, res.HandBack)
 	}
-	issue := g.Issue(owner, container, n)
+	issue := g.Issue(owner, unit, n)
 	if !slices.Contains(issue.Labels, model.LabelNeedsHuman) || slices.Contains(issue.Labels, model.LabelReady) {
 		t.Errorf("labels = %v, want %s and not %s", issue.Labels, model.LabelNeedsHuman, model.LabelReady)
 	}
@@ -166,7 +166,7 @@ func TestCrewTickHandsBack332(t *testing.T) {
 	}
 	// Handed back, it is no longer read: a second tick writes nothing more.
 	tick(t, rt, g, repo, 1)
-	if got := g.Issue(owner, container, n).Comments; len(got) != 1 {
+	if got := g.Issue(owner, unit, n).Comments; len(got) != 1 {
 		t.Errorf("comments after a second tick = %q, want the one", got)
 	}
 }
@@ -175,7 +175,7 @@ func TestCrewTickHandsBack332(t *testing.T) {
 // still labels the issue ready, as a Task started a moment ago finds it.
 func TestCrewTickRepeats332(t *testing.T) {
 	g, repo, rt := crewHost(t)
-	g.AddIssue(owner, container, "Add orders", criteria, []string{model.LabelReady})
+	g.AddIssue(owner, unit, "Add orders", criteria, []string{model.LabelReady})
 	tick(t, rt, g, repo, 3)
 	res := tick(t, rt, g, repo, 3)
 	if len(res.Step.Start) != 0 || len(rt.TaskStore.Starts()) != 1 {
@@ -186,19 +186,19 @@ func TestCrewTickRepeats332(t *testing.T) {
 	}
 }
 
-// #332: while the Container isn't Ready nothing is read, the host may be
+// #332: while the Unit isn't Ready nothing is read, the host may be
 // nil, and Before doesn't run; the store's Tasks are still counted.
-func TestCrewTickContainerNotReady332(t *testing.T) {
+func TestCrewTickUnitNotReady332(t *testing.T) {
 	rt := fake.NewRuntime()
-	rt.TaskStore.Set(container, model.CrewTask{Name: container + "-1", Issue: 1})
+	rt.TaskStore.Set(unit, model.CrewTask{Name: unit + "-1", Issue: 1})
 	in := crewInput(ports.Repository{}, 1)
-	in.Facts.ContainerReady = false
-	in.Before = func(context.Context, *model.CrewFacts) { t.Error("Before ran while the Container isn't Ready") }
+	in.Facts.UnitReady = false
+	in.Before = func(context.Context, *model.CrewFacts) { t.Error("Before ran while the Unit isn't Ready") }
 	res, err := engine.CrewTick(context.Background(), rt, nil, in)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Step.Phase != model.CrewWaiting || !slices.Equal(res.Step.Active, []string{container + "-1"}) {
+	if res.Step.Phase != model.CrewWaiting || !slices.Equal(res.Step.Active, []string{unit + "-1"}) {
 		t.Errorf("step = %+v, want Waiting with the store's Task active", res.Step)
 	}
 }
@@ -224,9 +224,9 @@ func TestCrewTickBefore332(t *testing.T) {
 // nothing; a store that fails to start is the store's error.
 func TestCrewTickErrors332(t *testing.T) {
 	g, repo, rt := crewHost(t)
-	g.AddIssue(owner, container, "Add orders", criteria, []string{model.LabelReady})
+	g.AddIssue(owner, unit, "Add orders", criteria, []string{model.LabelReady})
 	down := errors.New("host down")
-	g.FailListIssues(owner, container, down)
+	g.FailListIssues(owner, unit, down)
 	_, err := engine.CrewTick(context.Background(), rt, g, crewInput(repo, 1))
 	if hostErr, ok := errors.AsType[*engine.HostError](err); !ok || !errors.Is(hostErr, down) {
 		t.Errorf("err = %v, want a HostError of %v", err, down)
@@ -235,7 +235,7 @@ func TestCrewTickErrors332(t *testing.T) {
 		t.Errorf("started %+v while the host was down", got)
 	}
 
-	g.FailListIssues(owner, container, nil)
+	g.FailListIssues(owner, unit, nil)
 	full := errors.New("store full")
 	rt.TaskStore.FailStart(full)
 	_, err = engine.CrewTick(context.Background(), rt, g, crewInput(repo, 1))
@@ -280,12 +280,12 @@ func TestImports(t *testing.T) {
 // for a Crew without a triager, and is refused for one with.
 func TestTriageTickNeedsATriageStore337(t *testing.T) {
 	rt := fake.NewRuntime()
-	if step, err := engine.TriageTick(context.Background(), rt, nil, engine.TriageInput{Container: container}); err != nil ||
+	if step, err := engine.TriageTick(context.Background(), rt, nil, engine.TriageInput{Unit: unit}); err != nil ||
 		step.Start != nil || step.Active != "" {
 		t.Errorf("TriageTick without a triager = %+v, %v; want nothing", step, err)
 	}
-	if _, err := engine.TriageTick(context.Background(), rt, nil, engine.TriageInput{Container: container,
-		Triager: "triager", ContainerReady: true}); err == nil {
+	if _, err := engine.TriageTick(context.Background(), rt, nil, engine.TriageInput{Unit: unit,
+		Triager: "triager", UnitReady: true}); err == nil {
 		t.Error("TriageTick with a triager on a store that keeps no Triage Tasks: no error")
 	}
 }

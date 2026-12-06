@@ -258,7 +258,7 @@ func assertApplied(t *testing.T, app *unstructured.Unstructured, s ports.Shipmen
 		"spec.destination.server":           "https://kubernetes.default.svc",
 		"spec.destination.namespace":        "webshop-apps",
 		"metadata.labels." + LabelNamespace: "webshop",
-		"metadata.labels." + LabelContainer: "orders-api",
+		"metadata.labels." + LabelUnit: "orders-api",
 	}
 	for path, w := range want {
 		fields := strings.Split(path, ".")
@@ -485,8 +485,8 @@ func missing(t *testing.T, c client.Client, d *Deployer, tt ports.Target, s port
 }
 
 // refusals are the adapter's answers of #1669, on the Application Ship
-// wrote for s at tt: a Container whose name joins to the same is refused by
-// Ship, with nothing written, and by State, both naming s's Container; a
+// wrote for s at tt: a Unit whose name joins to the same is refused by
+// Ship, with nothing written, and by State, both naming s's Unit; a
 // name over 63 characters is refused before anything is written. Each is a
 // model.DeployNameError, which the operator reports NameRejected (#1677).
 func refusals(t *testing.T, c client.Client, d *Deployer, tt ports.Target, s ports.Shipment) {
@@ -496,9 +496,9 @@ func refusals(t *testing.T, c client.Client, d *Deployer, tt ports.Target, s por
 	// Application is there (#1669).
 	colliding := shipment("v2.0.0")
 	colliding.App = "webshop-orders/api"
-	const other = "Application webshop-orders-api in namespace argocd belongs to Container webshop/orders-api"
+	const other = "Application webshop-orders-api in namespace argocd belongs to Unit webshop/orders-api"
 
-	t.Run("Ship refuses an Application labeled for another Container (#1669)", func(t *testing.T) {
+	t.Run("Ship refuses an Application labeled for another Unit (#1669)", func(t *testing.T) {
 		before := getApplication(t, c)
 		err := d.Ship(ctx, tt, colliding)
 		if err == nil || !strings.Contains(err.Error(), other) {
@@ -515,7 +515,7 @@ func refusals(t *testing.T, c client.Client, d *Deployer, tt ports.Target, s por
 		assertApplied(t, after, s)
 	})
 
-	t.Run("State refuses an Application labeled for another Container (#1669)", func(t *testing.T) {
+	t.Run("State refuses an Application labeled for another Unit (#1669)", func(t *testing.T) {
 		st, err := d.State(ctx, tt, colliding.App, "")
 		if err == nil || !strings.Contains(err.Error(), other) || st != (ports.DeployState{}) {
 			t.Errorf("State() = %+v, %v; want the zero state and an error with %q", st, err, other)

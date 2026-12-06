@@ -29,7 +29,7 @@ import (
 // nothing twice, and a deleted Task leaves the sums. They are gauges for
 // that reason, not counters.
 const (
-	// MetricTasks counts Tasks by project, Container, kind and phase.
+	// MetricTasks counts Tasks by project, Unit, kind and phase.
 	MetricTasks = "thopus_tasks"
 	// MetricTasksMerged counts merged Tasks by who wrote the change's code.
 	MetricTasksMerged = "thopus_tasks_merged"
@@ -90,7 +90,7 @@ const metricLabelKind = "kind"
 const metricLabelNamespace = "namespace"
 
 // MetricNone stands for a label value the Task doesn't have: a run from
-// before its Agent was recorded, a Task of no Container.
+// before its Agent was recorded, a Task of no Unit.
 const MetricNone = "none"
 
 // Histogram buckets. Seconds run from a minute to a week: a triage takes
@@ -103,7 +103,7 @@ var (
 // TaskMetricFacts is what the metrics read of one Task.
 type TaskMetricFacts struct {
 	Namespace string
-	Container string
+	Unit string
 	Kind      string
 	// Benchmark is true for a Benchmark's Task.
 	Benchmark bool
@@ -190,7 +190,7 @@ func taskFinal(phase string) bool {
 
 // FactoryMetrics turns the Tasks into the factory's metric families, in a
 // fixed order. Label values are bounded by what a cluster holds (projects,
-// Containers, Agents, models): no Task name and no issue number is a label.
+// Units, Agents, models): no Task name and no issue number is a label.
 func FactoryMetrics(tasks []TaskMetricFacts) []MetricFamily {
 	gauges := map[string]map[string]float64{}
 	add := func(name string, v float64, values ...string) {
@@ -224,14 +224,14 @@ func FactoryMetrics(tasks []TaskMetricFacts) []MetricFamily {
 		if t.Benchmark {
 			kind = KindBenchmark
 		}
-		container := orNone(t.Container)
+		unit := orNone(t.Unit)
 		phase := t.Phase
 		if phase == "" {
 			phase = TaskPending
 		}
-		add(MetricTasks, 1, t.Namespace, container, kind, phase)
+		add(MetricTasks, 1, t.Namespace, unit, kind, phase)
 		if t.CostMilliUSD != 0 {
-			add(MetricTasksCostUSD, float64(t.CostMilliUSD)/1000, t.Namespace, container, kind)
+			add(MetricTasksCostUSD, float64(t.CostMilliUSD)/1000, t.Namespace, unit, kind)
 		}
 		if MergedChange(t) {
 			code := CodeUnknown
@@ -241,7 +241,7 @@ func FactoryMetrics(tasks []TaskMetricFacts) []MetricFamily {
 					code = CodePerson
 				}
 			}
-			add(MetricTasksMerged, 1, t.Namespace, container, kind, code, mergedApproval(t))
+			add(MetricTasksMerged, 1, t.Namespace, unit, kind, code, mergedApproval(t))
 		}
 
 		// Each step lasts until the next one; the last step is where the Task
@@ -282,11 +282,11 @@ func FactoryMetrics(tasks []TaskMetricFacts) []MetricFamily {
 		}
 	}
 
-	task := []string{metricLabelNamespace, "container", metricLabelKind}
+	task := []string{metricLabelNamespace, "unit", metricLabelKind}
 	run := []string{metricLabelNamespace, "agent", "harness", "model", "role"}
 	families := []MetricFamily{
 		{Name: MetricTasks, Labels: append(slices.Clone(task), "phase"),
-			Help: "Tasks that exist, by project, Container, kind and phase."},
+			Help: "Tasks that exist, by project, Unit, kind and phase."},
 		{Name: MetricTasksMerged, Labels: append(slices.Clone(task), "code", "approved"),
 			Help: "Merged Tasks that exist, by who wrote the change's code (factory: no person's commit, person or " +
 				"unknown) and who approved it (person, reviewer or none)."},

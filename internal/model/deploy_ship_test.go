@@ -24,7 +24,7 @@ import (
 // readyFacts are an entry at a ready, compatible github target that needs no
 // approval, with v1.1.0 the newest release and v1.0.0 running.
 func readyFacts() DeployFacts {
-	return DeployFacts{Container: "orders-cli", Target: "staging", Newest: "v1.1.0", TargetFound: true,
+	return DeployFacts{Unit: "orders-cli", Target: "staging", Newest: "v1.1.0", TargetFound: true,
 		TargetChecked: true, TargetReady: true, Tool: "GitHub", Approval: DeployApprovalNone,
 		Run: &DeployRun{Version: "v1.0.0", Phase: DeployPhaseDeployed, Health: DeployHealthHealthy,
 			URL: "https://example.com/v1.0.0"}}
@@ -66,11 +66,11 @@ func TestNextDeploy(t *testing.T) {
 			change: func(f *DeployFacts) { f.TargetReady, f.TargetMessage = false, "Secret x is missing" },
 			phase:  DeployPhaseWaiting, reason: DeployTargetNotReady, cause: DeployTargetNotReady,
 			message: "DeployTarget staging is not ready: Secret x is missing"},
-		// Before readiness: a Container that can't ship there never can.
-		{name: "an incompatible Container", change: func(f *DeployFacts) {
+		// Before readiness: a Unit that can't ship there never can.
+		{name: "an incompatible Unit", change: func(f *DeployFacts) {
 			f.Lacks, f.TargetReady = []string{"a Deployment that writes deploy/k8s/"}, false
 		}, phase: DeployPhaseWaiting, reason: DeployIncompatible, cause: DeployIncompatible,
-			message: "Container orders-cli can't ship to DeployTarget staging: it lacks a Deployment"},
+			message: "Unit orders-cli can't ship to DeployTarget staging: it lacks a Deployment"},
 		{name: "a state that can't be read keeps the last phase",
 			change: func(f *DeployFacts) {
 				f.Run, f.StateFailure = nil, "timeout"
@@ -79,14 +79,14 @@ func TestNextDeploy(t *testing.T) {
 			},
 			phase: DeployPhaseDeploying, reason: DeployTargetNotReady, cause: DeployTargetNotReady,
 			message: "GitHub could not say what runs at DeployTarget staging: timeout", version: "v1.0.0"},
-		{name: "a name the tool can't take is Failed, not a wait, naming the other Container (#1677, #1669)",
+		{name: "a name the tool can't take is Failed, not a wait, naming the other Unit (#1677, #1669)",
 			change: func(f *DeployFacts) {
-				f.Run, f.Rejected = nil, "Application a-b-c in namespace argocd belongs to Container a/b-c, whose "+
+				f.Run, f.Rejected = nil, "Application a-b-c in namespace argocd belongs to Unit a/b-c, whose "+
 					"name joins to the same: rename one of them"
 			},
 			phase: DeployPhaseFailed, reason: DeployNameRejected, cause: DeployFailed,
 			message: "GitHub can't take orders-cli as named, so v1.1.0 doesn't ship to staging: Application a-b-c in " +
-				"namespace argocd belongs to Container a/b-c, whose name joins to the same: rename one of them"},
+				"namespace argocd belongs to Unit a/b-c, whose name joins to the same: rename one of them"},
 		{name: "a name no longer rejected ships again on the next poll (#1677)",
 			change: func(f *DeployFacts) {
 				f.Prev = &DeployReport{Target: "staging", WantedVersion: "v1.1.0", Phase: DeployPhaseFailed,

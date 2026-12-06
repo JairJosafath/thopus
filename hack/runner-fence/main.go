@@ -70,7 +70,7 @@ const (
 	giteaPort = 3000
 	// imageLabel is the runner label of rootless BuildKit, whose user
 	// namespaces the runtime's default seccomp and AppArmor profiles refuse:
-	// its job container, jobContainer, alone may run Unconfined
+	// its job container, jobUnit, alone may run Unconfined
 	// (docs/plans/done/images.md, decision 2).
 	imageLabel   = "image"
 	jobContainer = "runner"

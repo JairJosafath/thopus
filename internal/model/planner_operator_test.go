@@ -41,7 +41,7 @@ spec:
   description: Backs up the cluster's labelled volumes every night
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: backup-operator
 spec:
@@ -131,7 +131,7 @@ func TestOperatorIdeaPlansAnOperatorOnGoKubebuilder(t *testing.T) {
 		t.Fatalf("the operator plan is refused: %v", got)
 	}
 
-	// The same Container as a job or a service is refused: go-kubebuilder
+	// The same Unit as a job or a service is refused: go-kubebuilder
 	// builds operators only.
 	for _, kind := range []string{TypeJob, TypeService} {
 		files[PlanModelFile] = strings.Replace(operatorPlan, "type: operator", "type: "+kind, 1)

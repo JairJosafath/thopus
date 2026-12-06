@@ -24,20 +24,20 @@ import (
 // ScorerSelect is which finished Tasks a Scorer judges.
 type ScorerSelect struct {
 	// kinds are the Task kinds it judges; empty means Implement. A Plan Task
-	// has no Container to judge, and a Score Task is never judged.
+	// has no Unit to judge, and a Score Task is never judged.
 	// +listType=set
 	// +kubebuilder:validation:MaxItems=3
 	// +kubebuilder:validation:XValidation:rule="self.all(k, k in ['Implement', 'Spec', 'Triage'])",message="a Scorer judges Implement, Spec and Triage Tasks"
 	// +optional
 	Kinds []TaskKind `json:"kinds,omitempty"`
 
-	// containers names the Containers whose Tasks it judges; empty means every
-	// Container of the namespace.
+	// containers names the Units whose Tasks it judges; empty means every
+	// Unit of the namespace.
 	// +listType=set
 	// +kubebuilder:validation:MaxItems=50
 	// +kubebuilder:validation:items:MaxLength=63
 	// +optional
-	Containers []string `json:"containers,omitempty"`
+	Units []string `json:"units,omitempty"`
 
 	// phases are the outcomes it judges; empty means Merged.
 	// +listType=set
@@ -101,7 +101,7 @@ type ScorerSpec struct {
 	// improve, when set, has a criterion that keeps failing for one
 	// configuration file an issue that proposes the fix: status/proposed,
 	// kind/improvement, in the repository of the newest failing Task's
-	// Container, and no other while it is open. Triage and the loop decide;
+	// Unit, and no other while it is open. Triage and the loop decide;
 	// nothing changes until a change merges. Unset: it files nothing.
 	// +optional
 	Improve *ScorerImprove `json:"improve,omitempty"`

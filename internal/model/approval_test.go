@@ -205,7 +205,7 @@ func TestApprovalSteps(t *testing.T) {
 	person := ApprovalNeed{Require: ApprovalPerson, Rule: 1, Why: "approval rule 1 (paths db/) asks for a person for db/x"}
 	none := ApprovalNeed{Require: ApprovalNone, Rule: 2, Why: "approval rule 2 (labels kind/docs) asks for no review"}
 	change := func(f TaskFacts) TaskFacts {
-		f.Protected, f.ContainerReady, f.Container = true, true, "orders-api"
+		f.Protected, f.UnitReady, f.Unit = true, true, "orders-api"
 		if f.MaxRounds == 0 {
 			f.MaxRounds = 3
 		}

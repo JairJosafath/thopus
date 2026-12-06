@@ -34,7 +34,7 @@ func renderLambda(t *testing.T, connectors ...string) Result {
 	return renderAWS(t, model.TypeFunction, "aws-lambda-ts", connectors...)
 }
 
-// renderAWS renders the Framework, as a Container of type typ, with
+// renderAWS renders the Framework, as a Unit of type typ, with
 // aws-standard and connectors.
 func renderAWS(t *testing.T, typ, framework string, connectors ...string) Result {
 	t.Helper()
@@ -119,7 +119,7 @@ func TestRDSConnectorConnectsToAWSLambdaTS(t *testing.T) {
 	if strings.Contains(connectors, "connector_dynamodb") {
 		t.Errorf("infra/connectors.ts imports the dynamodb Connector it doesn't have:\n%s", connectors)
 	}
-	// The cluster follows the tier: the database is the Container's, the
+	// The cluster follows the tier: the database is the Unit's, the
 	// Data API and IAM authentication are on, and what the tier keeps is
 	// protected and snapshotted.
 	cluster := string(result.Files["infra/connector_rds.ts"].Data)
@@ -338,7 +338,7 @@ func TestRDSConnectorFailsAFrameworkThatDoesNotWireIt(t *testing.T) {
 
 // TestDynamoDBConnectorFailsAFrameworkThatDoesNotWireIt: a function Framework
 // without infra/connectors.ts never calls the Connector's file, so rendering
-// it fails the Container with a TemplateError naming the Connector and the
+// it fails the Unit with a TemplateError naming the Connector and the
 // Framework, through the fail template function (#1739, decision 3 of
 // docs/plans/done/aws-data-stores.md).
 func TestDynamoDBConnectorFailsAFrameworkThatDoesNotWireIt(t *testing.T) {

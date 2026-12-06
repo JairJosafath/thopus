@@ -23,7 +23,7 @@ import (
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -31,29 +31,29 @@ import (
 // The credential that reads a project's repositories (#418): on a host
 // whose agent token reaches one repository, such as a GitHub App's
 // installation token, a run and a CI job read the project's other
-// repositories, a Go module or a related Container's, with a second token
+// repositories, a Go module or a related Unit's, with a second token
 // that reads them all and writes none (ports.ReadAccess).
 
 // readSecretKeyRepositories is the key of a read credential's Secret that
-// names the repositories it reads, sorted and comma-separated: a Container
+// names the repositories it reads, sorted and comma-separated: a Unit
 // added since makes it minted again.
 const readSecretKeyRepositories = "repositories"
 
 // agentReadSecret is the name of the Secret with the credential that reads
-// Container's project's repositories for its runs.
-func agentReadSecret(container string) string {
-	return container + "-agent-read"
+// Unit's project's repositories for its runs.
+func agentReadSecret(unit string) string {
+	return unit + "-agent-read"
 }
 
-// projectRepositories are the repositories of the namespace's Containers on
+// projectRepositories are the repositories of the namespace's Units on
 // GitProvider provider that exist, those with a repository URL, by name.
 func projectRepositories(ctx context.Context, c client.Reader, ns, provider string) ([]string, error) {
-	var containers c4v1beta1.ContainerList
-	if err := c.List(ctx, &containers, client.InNamespace(ns)); err != nil {
+	var units factoryv1beta1.UnitList
+	if err := c.List(ctx, &units, client.InNamespace(ns)); err != nil {
 		return nil, err
 	}
 	var names []string
-	for _, ct := range containers.Items {
+	for _, ct := range units.Items {
 		if ct.Spec.GitProviderRef.Name == provider && ct.Status.RepositoryURL != "" {
 			names = append(names, ct.Name)
 		}
@@ -63,18 +63,18 @@ func projectRepositories(ctx context.Context, c client.Reader, ns, provider stri
 }
 
 // ensureReadGit returns the Secret with the credential that reads the
-// repositories of the Container's project on its GitProvider, its own among
+// repositories of the Unit's project on its GitProvider, its own among
 // them, made the first time, again when a repository was added, and again
 // near its end (model.TokenExpiring), as the agent's own is. A provider that
 // is no ports.ReadAccess, or a project without a repository yet, has none:
 // "".
-func (r *TaskReconciler) ensureReadGit(ctx context.Context, container *c4v1beta1.Container,
+func (r *TaskReconciler) ensureReadGit(ctx context.Context, unit *factoryv1beta1.Unit,
 	provider ports.GitHost) (string, error) {
 	reader, ok := provider.(ports.ReadAccess)
 	if !ok {
 		return "", nil
 	}
-	names, err := projectRepositories(ctx, r.Client, container.Namespace, container.Spec.GitProviderRef.Name)
+	names, err := projectRepositories(ctx, r.Client, unit.Namespace, unit.Spec.GitProviderRef.Name)
 	if err != nil || len(names) == 0 {
 		return "", err
 	}
@@ -84,10 +84,10 @@ func (r *TaskReconciler) ensureReadGit(ctx context.Context, container *c4v1beta1
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	return ensureAgentSecret(ctx, r.Client, r.APIReader, container, agentReadSecret(container.Name),
-		map[string]string{c4v1beta1.LabelProject: container.Namespace, c4v1beta1.LabelContainer: container.Name},
+	return ensureAgentSecret(ctx, r.Client, r.APIReader, unit, agentReadSecret(unit.Name),
+		map[string]string{factoryv1beta1.LabelProject: unit.Namespace, factoryv1beta1.LabelUnit: unit.Name},
 		map[string]string{readSecretKeyRepositories: strings.Join(names, ",")}, r.now(),
 		func() (ports.Credentials, error) {
-			return reader.EnsureReadAccess(gitCtx, repos, model.AgentUsername(container.Namespace, container.Name))
+			return reader.EnsureReadAccess(gitCtx, repos, model.AgentUsername(unit.Namespace, unit.Name))
 		})
 }

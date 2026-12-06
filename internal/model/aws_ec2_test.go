@@ -32,7 +32,7 @@ spec:
   description: Keeps notes
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: notes-api
 spec:

@@ -19,10 +19,10 @@ package model
 import "strings"
 
 // GitHubDeployFacts are what the github member read of a target's repository
-// for one entry of a Container's spec.deploy (docs/plans/github-deploy-state.md,
+// for one entry of a Unit's spec.deploy (docs/plans/github-deploy-state.md,
 // Decisions 1 and 2).
 type GitHubDeployFacts struct {
-	// App is the Container's namespace/name, whose markers name it; Version
+	// App is the Unit's namespace/name, whose markers name it; Version
 	// is the version the entry wants, its pin, else the newest release.
 	App, Version string
 	// TagPrefix is the target's, before every tag of the repository.
@@ -205,18 +205,18 @@ func GitHubHostsOf(url string) GitHubHosts {
 		Registry: "containers." + strings.TrimPrefix(url, "https://")}
 }
 
-// ImageRepository is the repository a Container's image goes to at a github
+// ImageRepository is the repository a Unit's image goes to at a github
 // or gitlab target's registry: home/<container>, lower-cased as registries
 // want it, or home alone when the target's tagPrefix is "", which gives the
-// repository to one Container. home is a github target's owner/name
+// repository to one Unit. home is a github target's owner/name
 // (docs/plans/done/github-deploy.md, Decision 5) or a gitlab project's
 // container_registry_image_prefix without its host
 // (docs/plans/done/gitlab-deploy.md, Decision 5).
-func ImageRepository(home, container, tagPrefix string) string {
+func ImageRepository(home, unit, tagPrefix string) string {
 	if tagPrefix == "" {
 		return strings.ToLower(home)
 	}
-	return strings.ToLower(home + "/" + container)
+	return strings.ToLower(home + "/" + unit)
 }
 
 // GitHubImageNotes are a release's notes with a line naming its image,
@@ -238,13 +238,13 @@ func GitHubImageNotes(notes, image string) string {
 const NothingToPublish = "nothing to publish: no release files, no source, no image"
 
 // ReleaseShipmentFacts are what a github or gitlab target could ship of a
-// release of a Container (docs/plans/done/github-deploy.md, Decisions 1 and 2;
+// release of a Unit (docs/plans/done/github-deploy.md, Decisions 1 and 2;
 // docs/plans/done/gitlab-deploy.md, Decision 3).
 type ReleaseShipmentFacts struct {
-	// Type, Deployment and Framework are the Container's type, Deployment
+	// Type, Deployment and Framework are the Unit's type, Deployment
 	// and Framework.
 	Type, Deployment, Framework string
-	// ScaffoldedFrom is the Container's status.scaffoldedFrom, name@ref per
+	// ScaffoldedFrom is the Unit's status.scaffoldedFrom, name@ref per
 	// template, which says whether its release builds an image (#1797).
 	ScaffoldedFrom []string
 	// Files are the names of the release's files on the Git host.
@@ -274,9 +274,9 @@ type ReleaseShipmentPlan struct {
 // ReleaseShipment decides what a github or gitlab target ships of a release:
 // the source when the target publishes it; the release's files, its image
 // archive left out, as the image goes to a registry; and the image when the
-// Container's Deployment builds one, it is published and the target takes
+// Unit's Deployment builds one, it is published and the target takes
 // it. With none of the three, problem is NothingToPublish. Both members share
-// the rule, so a Container ships the same things to either
+// the rule, so a Unit ships the same things to either
 // (docs/plans/done/gitlab-deploy.md, Decision 3).
 func ReleaseShipment(f ReleaseShipmentFacts) (plan ReleaseShipmentPlan, problem string) {
 	plan.Source = f.Source

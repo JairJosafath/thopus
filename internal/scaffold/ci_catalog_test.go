@@ -34,7 +34,7 @@ import (
 
 // TestEveryComboBuildsOnEveryCISystem300 covers #300: every combination of
 // templates/ builds on every CI system the factory knows, so no catalog
-// entry, and none `thopus init` writes, ends a Container in
+// entry, and none `thopus init` writes, ends a Unit in
 // UnsupportedCIError. Before #300 hello-html, k8s-manifests, gitea-release
 // and factory-self kept Gitea Actions' files alone. Every template that
 // keeps CI files keeps them for every system, and a repository gets no file
@@ -94,7 +94,7 @@ type releaseWorkflow struct {
 	Jobs        map[string]struct {
 		Name      string            `yaml:"name"`
 		RunsOn    string            `yaml:"runs-on"`
-		Container string            `yaml:"container"`
+		Unit string            `yaml:"unit"`
 		Needs     string            `yaml:"needs"`
 		Env       map[string]string `yaml:"env"`
 		Steps     []workflowStep    `yaml:"steps"`
@@ -298,12 +298,12 @@ func checkGitHubJob(t *testing.T, path string, w releaseWorkflow, id, image stri
 		t.Errorf("job %s runs on %q, want the organization's runners, else GitHub's", id, job.RunsOn)
 	}
 	if image == "" {
-		if job.Container != "" {
-			t.Errorf("job %s runs in %q, want the runner itself, whose Docker builds the image", id, job.Container)
+		if job.Unit != "" {
+			t.Errorf("job %s runs in %q, want the runner itself, whose Docker builds the image", id, job.Unit)
 		}
-	} else if m := containerFallback.FindStringSubmatch(job.Container); m == nil || m[2] != image {
+	} else if m := unitFallback.FindStringSubmatch(job.Unit); m == nil || m[2] != image {
 		t.Errorf("job %s runs in %q, want the toolchain image an Actions variable names, else %s",
-			id, job.Container, image)
+			id, job.Unit, image)
 	}
 	if len(job.Steps) == 0 || !pinnedAction.MatchString(job.Steps[0].Uses) ||
 		!strings.HasPrefix(job.Steps[0].Uses, "actions/checkout@") {

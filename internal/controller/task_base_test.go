@@ -43,7 +43,7 @@ var _ = Describe("Task before round 1", func() {
 			To(BeTrue(), "no round starts")
 	}
 	start := func(ns, state string) {
-		readyContainer(ns)
+		readyUnit(ns)
 		setMain(ns, state)
 		mustCreate(newAgent(ns, 3), newTask(ns, "orders-api-1", "Add orders"))
 	}

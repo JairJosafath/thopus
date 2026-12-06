@@ -29,7 +29,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -42,7 +42,7 @@ import (
 // issueStateOpen is the state of an open issue on every Git host.
 const issueStateOpen = "open"
 
-// alertHost is the Git host a Container's alerts are filed on, and its
+// alertHost is the Git host a Unit's alerts are filed on, and its
 // repository there.
 type alertHost struct {
 	issues ports.Issues
@@ -50,15 +50,15 @@ type alertHost struct {
 }
 
 // alertPass is one drain of an AlertSource: the source, its settings and
-// clock, and the Containers of its namespace.
+// clock, and the Units of its namespace.
 type alertPass struct {
 	r          *AlertSourceReconciler
-	src        *c4v1beta1.AlertSource
+	src        *factoryv1beta1.AlertSource
 	settings   model.AlertSettings
 	now        time.Time
 	routes     []model.AlertRoute
 	places     []model.AlertPlace
-	containers map[string]*c4v1beta1.Container
+	units map[string]*factoryv1beta1.Unit
 	hosts      map[string]alertHost
 }
 
@@ -68,7 +68,7 @@ type alertPass struct {
 func (r *AlertSourceReconciler) drain(ctx context.Context, key types.NamespacedName) (time.Duration, error) {
 	unlock := r.Receiver.lock(key)
 	defer unlock()
-	var src c4v1beta1.AlertSource
+	var src factoryv1beta1.AlertSource
 	if err := r.APIReader.Get(ctx, key, &src); err != nil {
 		if apierrors.IsNotFound(err) {
 			r.Receiver.forget(key)
@@ -117,24 +117,24 @@ func (r *AlertSourceReconciler) drain(ctx context.Context, key types.NamespacedN
 }
 
 // newAlertPass reads what a drain of src needs: its settings and the
-// Containers of its namespace, with the namespaces their argoCD
+// Units of its namespace, with the namespaces their argoCD
 // DeployTargets put them in.
-func (r *AlertSourceReconciler) newAlertPass(ctx context.Context, src *c4v1beta1.AlertSource) (*alertPass, error) {
-	p := &alertPass{r: r, src: src, now: r.now(), containers: map[string]*c4v1beta1.Container{},
+func (r *AlertSourceReconciler) newAlertPass(ctx context.Context, src *factoryv1beta1.AlertSource) (*alertPass, error) {
+	p := &alertPass{r: r, src: src, now: r.now(), units: map[string]*factoryv1beta1.Unit{},
 		hosts:    map[string]alertHost{},
 		settings: model.AlertSettings{DailyLimit: int(src.Spec.DailyLimit)}}
 	if src.Spec.CommentInterval != nil {
 		p.settings.CommentInterval = src.Spec.CommentInterval.Duration
 	}
 	for _, route := range src.Spec.Routes {
-		p.routes = append(p.routes, model.AlertRoute{Container: route.Container, Namespace: route.Namespace,
+		p.routes = append(p.routes, model.AlertRoute{Unit: route.Unit, Namespace: route.Namespace,
 			Project: route.Project})
 	}
-	var containers c4v1beta1.ContainerList
-	if err := r.List(ctx, &containers, client.InNamespace(src.Namespace)); err != nil {
-		return nil, fmt.Errorf("listing the Containers of namespace %s: %w", src.Namespace, err)
+	var units factoryv1beta1.UnitList
+	if err := r.List(ctx, &units, client.InNamespace(src.Namespace)); err != nil {
+		return nil, fmt.Errorf("listing the Units of namespace %s: %w", src.Namespace, err)
 	}
-	var targets c4v1beta1.DeployTargetList
+	var targets factoryv1beta1.DeployTargetList
 	if err := r.List(ctx, &targets, client.InNamespace(src.Namespace)); err != nil {
 		return nil, fmt.Errorf("listing the DeployTargets of namespace %s: %w", src.Namespace, err)
 	}
@@ -144,13 +144,13 @@ func (r *AlertSourceReconciler) newAlertPass(ctx context.Context, src *c4v1beta1
 			destinations[t.Name] = t.Spec.ArgoCD.Destination.Namespace
 		}
 	}
-	for i := range containers.Items {
-		c := &containers.Items[i]
+	for i := range units.Items {
+		c := &units.Items[i]
 		if !c.DeletionTimestamp.IsZero() {
 			continue
 		}
-		p.containers[c.Name] = c
-		place := model.AlertPlace{Container: c.Name}
+		p.units[c.Name] = c
+		place := model.AlertPlace{Unit: c.Name}
 		for _, d := range c.Spec.Deploy {
 			if ns, ok := destinations[d.Target]; ok && !slices.Contains(place.Namespaces, ns) {
 				place.Namespaces = append(place.Namespaces, ns)
@@ -162,17 +162,17 @@ func (r *AlertSourceReconciler) newAlertPass(ctx context.Context, src *c4v1beta1
 }
 
 // host is the Git host container's alerts are filed on.
-func (p *alertPass) host(ctx context.Context, container string) (alertHost, error) {
-	if h, ok := p.hosts[container]; ok {
+func (p *alertPass) host(ctx context.Context, unit string) (alertHost, error) {
+	if h, ok := p.hosts[unit]; ok {
 		return h, nil
 	}
-	c := p.containers[container]
+	c := p.units[unit]
 	provider, err := providerFor(ctx, p.r.Client, p.r.APIReader, p.r.Git, c.Namespace, c.Spec.GitProviderRef.Name)
 	if err != nil {
-		return alertHost{}, fmt.Errorf("reaching the Git host of Container %s: %w", container, err)
+		return alertHost{}, fmt.Errorf("reaching the Git host of Unit %s: %w", unit, err)
 	}
 	h := alertHost{issues: provider, repo: provider.Repository(c.Name)}
-	p.hosts[container] = h
+	p.hosts[unit] = h
 	return h, nil
 }
 
@@ -180,75 +180,75 @@ func (p *alertPass) host(ctx context.Context, container string) (alertHost, erro
 // error leaves in status only what was said before it, the old day settled:
 // the caller writes that, and the alert stays in the inbox for the next
 // pass.
-func (p *alertPass) take(ctx context.Context, status *c4v1beta1.AlertSourceStatus, a model.Alert,
+func (p *alertPass) take(ctx context.Context, status *factoryv1beta1.AlertSourceStatus, a model.Alert,
 	at time.Time) error {
 	log := logf.FromContext(ctx)
 	records := alertRecordsOf(status.Alerts)
 	var rec *model.AlertRecord
 	if i := slices.IndexFunc(records, func(r model.AlertRecord) bool { return r.Key == a.Key }); i >= 0 &&
-		p.containers[records[i].Container] != nil {
+		p.units[records[i].Unit] != nil {
 		rec = &records[i]
 	}
-	container, why := "", ""
+	unit, why := "", ""
 	if rec != nil {
-		container = rec.Container
+		unit = rec.Unit
 	} else {
-		container, why = model.AlertContainer(a, p.routes, p.places)
+		unit, why = model.AlertUnit(a, p.routes, p.places)
 	}
-	if container == "" {
+	if unit == "" {
 		u := status.Unmatched
 		if u == nil {
-			u = &c4v1beta1.AlertSourceUnmatched{}
+			u = &factoryv1beta1.AlertSourceUnmatched{}
 		}
-		status.Unmatched = &c4v1beta1.AlertSourceUnmatched{Count: u.Count + 1, LastTime: alertTime(p.now),
+		status.Unmatched = &factoryv1beta1.AlertSourceUnmatched{Count: u.Count + 1, LastTime: alertTime(p.now),
 			Message: why}
-		log.V(1).Info("An alert matched no Container", "key", a.Key, "why", why)
+		log.V(1).Info("An alert matched no Unit", "key", a.Key, "why", why)
 		return nil
 	}
-	host, err := p.host(ctx, container)
+	host, err := p.host(ctx, unit)
 	if err != nil {
 		return err
 	}
 	// The old day is settled before the first step of a new one, which
 	// starts the day's count afresh (decision 10).
-	if err := p.settleDay(ctx, status, container); err != nil {
+	if err := p.settleDay(ctx, status, unit); err != nil {
 		return err
 	}
-	day, _ := alertDayOf(status.Containers, container)
+	day, _ := alertDayOf(status.Units, unit)
 	facts := model.AlertFacts{Record: rec, Day: day, Full: model.AlertRecordsFull(records, p.now)}
 	if rec != nil && rec.Issue != 0 && !rec.Folded {
 		issue, err := host.issues.GetIssue(ctx, host.repo, rec.Issue)
 		switch {
 		case errors.Is(err, ports.ErrIssueNotFound):
 		case err != nil:
-			return fmt.Errorf("reading issue %d of Container %s: %w", rec.Issue, container, err)
+			return fmt.Errorf("reading issue %d of Unit %s: %w", rec.Issue, unit, err)
 		default:
 			facts.IssueOpen, facts.ClosedAt = issue.State == issueStateOpen, issue.ClosedAt
 		}
 	}
-	d := model.AlertStep(a, container, facts, p.settings, p.now)
+	d := model.AlertStep(a, unit, facts, p.settings, p.now)
 	switch d.Action {
 	case model.AlertFile:
-		number, isNew, err := p.file(ctx, host, a, container, at)
+		number, isNew, err := p.file(ctx, host, a, unit, at)
 		if err != nil {
-			return fmt.Errorf("filing an alert's issue for Container %s: %w", container, err)
+			return fmt.Errorf("filing an alert's issue for Unit %s: %w", unit, err)
 		}
 		d = d.Filed(number)
 		if isNew {
-			log.Info("Filed an alert's issue", "container", container, "issue", number, "key", a.Key)
+			log.Info("Filed an alert's issue", "unit", unit, "issue", number, "key", a.Key)
 		} else {
-			log.Info("Found an alert's open issue by its marker", "container", container, "issue", number,
+			log.Info("Found an alert's open issue by its marker", "unit", unit, "issue", number,
 				"key", a.Key)
 		}
 	case model.AlertResolve:
 		if err := host.issues.CommentIssue(ctx, host.repo, d.Issue, model.AlertResolvedComment(a, d, p.now)); err != nil {
-			return fmt.Errorf("saying on issue %d of Container %s that its alert resolved: %w", d.Issue, container,
+			return fmt.Errorf("saying on issue %d of Unit %s that its alert resolved: %w", d.Issue, unit,
 				err)
 		}
 	case model.AlertIgnore:
 		return nil
 	}
-	putAlertDay(status, container, d.Day)
+	putAlertDay(status, unit, d.Day)
 	if d.Action != model.AlertOverflow {
 		status.Alerts = alertsOf(model.PutAlertRecord(records, d.Record))
 	}
@@ -259,7 +259,7 @@ func (p *alertPass) take(ctx context.Context, status *c4v1beta1.AlertSourceStatu
 // files it; isNew says it was filed now. The marker covers a status write
 // lost after filing, and an alert whose record made room while its issue
 // stayed open (decision 8).
-func (p *alertPass) file(ctx context.Context, host alertHost, a model.Alert, container string, at time.Time) (
+func (p *alertPass) file(ctx context.Context, host alertHost, a model.Alert, unit string, at time.Time) (
 	number int, isNew bool, err error) {
 	open, err := host.issues.ListIssues(ctx, host.repo, model.LabelMonitor)
 	if err != nil {
@@ -273,13 +273,13 @@ func (p *alertPass) file(ctx context.Context, host alertHost, a model.Alert, con
 	if err := host.issues.EnsureLabels(ctx, host.repo, monitorIssueLabels()); err != nil {
 		return 0, false, err
 	}
-	c := p.containers[container]
+	c := p.units[unit]
 	var deployed []model.AlertDeployed
 	for _, d := range c.Status.Deploys {
 		deployed = append(deployed, model.AlertDeployed{Target: d.Target, Version: d.Version, Health: d.Health})
 	}
 	title, body := model.AlertIssue(a, model.AlertIssueFacts{Source: p.src.Name, Type: string(p.src.Spec.Type),
-		Container: container, Deployed: deployed, At: at})
+		Unit: unit, Deployed: deployed, At: at})
 	issue, err := host.issues.CreateIssue(ctx, host.repo, title, body, model.AlertIssueLabels(), 0)
 	if err != nil {
 		return 0, false, err
@@ -288,8 +288,8 @@ func (p *alertPass) file(ctx context.Context, host alertHost, a model.Alert, con
 }
 
 // settleDay makes the "and N more" container's day is owed now, if any.
-func (p *alertPass) settleDay(ctx context.Context, status *c4v1beta1.AlertSourceStatus, container string) error {
-	day, ok := alertDayOf(status.Containers, container)
+func (p *alertPass) settleDay(ctx context.Context, status *factoryv1beta1.AlertSourceStatus, unit string) error {
+	day, ok := alertDayOf(status.Units, unit)
 	if !ok {
 		return nil
 	}
@@ -297,24 +297,24 @@ func (p *alertPass) settleDay(ctx context.Context, status *c4v1beta1.AlertSource
 	if report == nil {
 		return nil
 	}
-	host, err := p.host(ctx, container)
+	host, err := p.host(ctx, unit)
 	if err != nil {
 		return err
 	}
 	if err := host.issues.CommentIssue(ctx, host.repo, report.Issue,
 		model.AlertFoldComment(*report, p.src.Name, p.settings)); err != nil {
-		return fmt.Errorf("saying the alerts folded on %s on issue %d of Container %s: %w", report.Date,
-			report.Issue, container, err)
+		return fmt.Errorf("saying the alerts folded on %s on issue %d of Unit %s: %w", report.Date,
+			report.Issue, unit, err)
 	}
-	putAlertDay(status, container, report.Day)
+	putAlertDay(status, unit, report.Day)
 	return nil
 }
 
-// owed makes the comments the alerts' open issues and the Containers' days
+// owed makes the comments the alerts' open issues and the Units' days
 // are owed now (model.AlertRecordOwed, model.AlertDayOwed), and returns how
 // long until the next one is due. A failed comment is tried on the next
 // pass; the others are made.
-func (p *alertPass) owed(ctx context.Context, status *c4v1beta1.AlertSourceStatus) (time.Duration, error) {
+func (p *alertPass) owed(ctx context.Context, status *factoryv1beta1.AlertSourceStatus) (time.Duration, error) {
 	var wait time.Duration
 	soonest := func(w time.Duration) {
 		if w > 0 && (wait == 0 || w < wait) {
@@ -324,7 +324,7 @@ func (p *alertPass) owed(ctx context.Context, status *c4v1beta1.AlertSourceStatu
 	var errs []error
 	records := alertRecordsOf(status.Alerts)
 	for i, rec := range records {
-		if p.containers[rec.Container] == nil {
+		if p.units[rec.Unit] == nil {
 			continue
 		}
 		// Taken as open first: the Git host is asked only once a comment
@@ -334,14 +334,14 @@ func (p *alertPass) owed(ctx context.Context, status *c4v1beta1.AlertSourceStatu
 		if report == nil {
 			continue
 		}
-		host, err := p.host(ctx, rec.Container)
+		host, err := p.host(ctx, rec.Unit)
 		if err != nil {
 			errs = append(errs, err)
 			continue
 		}
 		issue, err := host.issues.GetIssue(ctx, host.repo, rec.Issue)
 		if err != nil && !errors.Is(err, ports.ErrIssueNotFound) {
-			errs = append(errs, fmt.Errorf("reading issue %d of Container %s: %w", rec.Issue, rec.Container, err))
+			errs = append(errs, fmt.Errorf("reading issue %d of Unit %s: %w", rec.Issue, rec.Unit, err))
 			continue
 		}
 		if err != nil || issue.State != issueStateOpen {
@@ -351,8 +351,8 @@ func (p *alertPass) owed(ctx context.Context, status *c4v1beta1.AlertSourceStatu
 			continue
 		}
 		if err := host.issues.CommentIssue(ctx, host.repo, rec.Issue, model.AlertReportComment(*report, p.now)); err != nil {
-			errs = append(errs, fmt.Errorf("counting an alert's repeats on issue %d of Container %s: %w", rec.Issue,
-				rec.Container, err))
+			errs = append(errs, fmt.Errorf("counting an alert's repeats on issue %d of Unit %s: %w", rec.Issue,
+				rec.Unit, err))
 			continue
 		}
 		records[i] = report.Record
@@ -360,30 +360,30 @@ func (p *alertPass) owed(ctx context.Context, status *c4v1beta1.AlertSourceStatu
 	if len(records) > 0 {
 		status.Alerts = alertsOf(records)
 	}
-	for _, entry := range slices.Clone(status.Containers) {
-		if p.containers[entry.Name] == nil {
+	for _, entry := range slices.Clone(status.Units) {
+		if p.units[entry.Name] == nil {
 			continue
 		}
 		if err := p.settleDay(ctx, status, entry.Name); err != nil {
 			errs = append(errs, err)
 			continue
 		}
-		day, _ := alertDayOf(status.Containers, entry.Name)
+		day, _ := alertDayOf(status.Units, entry.Name)
 		_, w := model.AlertDayOwed(day, p.settings, p.now)
 		soonest(w)
 	}
 	return wait, errors.Join(errs...)
 }
 
-// forgetGone drops the records and the days of Containers that are gone, and
+// forgetGone drops the records and the days of Units that are gone, and
 // the days before today that are owed nothing.
-func (p *alertPass) forgetGone(status *c4v1beta1.AlertSourceStatus) {
+func (p *alertPass) forgetGone(status *factoryv1beta1.AlertSourceStatus) {
 	today := p.now.UTC().Format(time.DateOnly)
-	status.Alerts = slices.DeleteFunc(status.Alerts, func(a c4v1beta1.AlertSourceAlert) bool {
-		return p.containers[a.Container] == nil
+	status.Alerts = slices.DeleteFunc(status.Alerts, func(a factoryv1beta1.AlertSourceAlert) bool {
+		return p.units[a.Unit] == nil
 	})
-	status.Containers = slices.DeleteFunc(status.Containers, func(c c4v1beta1.AlertSourceContainerDay) bool {
-		if p.containers[c.Name] == nil {
+	status.Units = slices.DeleteFunc(status.Units, func(c factoryv1beta1.AlertSourceUnitDay) bool {
+		if p.units[c.Name] == nil {
 			return true
 		}
 		report, _ := model.AlertDayOwed(alertDayFrom(c), p.settings, p.now)
@@ -392,13 +392,13 @@ func (p *alertPass) forgetGone(status *c4v1beta1.AlertSourceStatus) {
 	if len(status.Alerts) == 0 {
 		status.Alerts = nil
 	}
-	if len(status.Containers) == 0 {
-		status.Containers = nil
+	if len(status.Units) == 0 {
+		status.Units = nil
 	}
 }
 
 // addAlertCounts adds what an inbox counted of its deliveries to status.
-func addAlertCounts(status *c4v1beta1.AlertSourceStatus, counts alertCounts) {
+func addAlertCounts(status *factoryv1beta1.AlertSourceStatus, counts alertCounts) {
 	if counts.Deliveries > 0 {
 		status.Deliveries += counts.Deliveries
 		status.LastDeliveryTime = alertTime(counts.LastDelivery)
@@ -406,9 +406,9 @@ func addAlertCounts(status *c4v1beta1.AlertSourceStatus, counts alertCounts) {
 	if counts.Unread > 0 {
 		u := status.Unread
 		if u == nil {
-			u = &c4v1beta1.AlertSourceUnread{}
+			u = &factoryv1beta1.AlertSourceUnread{}
 		}
-		status.Unread = &c4v1beta1.AlertSourceUnread{Count: u.Count + counts.Unread,
+		status.Unread = &factoryv1beta1.AlertSourceUnread{Count: u.Count + counts.Unread,
 			LastTime: alertTime(counts.LastUnreadAt)}
 	}
 }
@@ -430,10 +430,10 @@ func timeOf(t *metav1.Time) time.Time {
 }
 
 // alertRecordsOf are status's alerts as the model reads them.
-func alertRecordsOf(alerts []c4v1beta1.AlertSourceAlert) []model.AlertRecord {
+func alertRecordsOf(alerts []factoryv1beta1.AlertSourceAlert) []model.AlertRecord {
 	out := make([]model.AlertRecord, 0, len(alerts))
 	for _, a := range alerts {
-		out = append(out, model.AlertRecord{Key: a.Key, Container: a.Container, Name: a.Name, Issue: int(a.Issue),
+		out = append(out, model.AlertRecord{Key: a.Key, Unit: a.Unit, Name: a.Name, Issue: int(a.Issue),
 			Folded: a.Folded, Resolved: a.Resolved, FiledAt: timeOf(a.FiledAt), LastSeen: timeOf(a.LastSeen),
 			Count: int(a.Count), Reported: int(a.Reported), ReportedAt: timeOf(a.ReportedAt),
 			SaidResolved: a.SaidResolved})
@@ -442,10 +442,10 @@ func alertRecordsOf(alerts []c4v1beta1.AlertSourceAlert) []model.AlertRecord {
 }
 
 // alertsOf are records as status holds them.
-func alertsOf(records []model.AlertRecord) []c4v1beta1.AlertSourceAlert {
-	out := make([]c4v1beta1.AlertSourceAlert, 0, len(records))
+func alertsOf(records []model.AlertRecord) []factoryv1beta1.AlertSourceAlert {
+	out := make([]factoryv1beta1.AlertSourceAlert, 0, len(records))
 	for _, r := range records {
-		out = append(out, c4v1beta1.AlertSourceAlert{Key: r.Key, Container: r.Container, Name: r.Name,
+		out = append(out, factoryv1beta1.AlertSourceAlert{Key: r.Key, Unit: r.Unit, Name: r.Name,
 			Issue: int32(r.Issue), Folded: r.Folded, Resolved: r.Resolved, FiledAt: alertTime(r.FiledAt),
 			LastSeen: alertTime(r.LastSeen), Count: int64(r.Count), Reported: int64(r.Reported),
 			ReportedAt: alertTime(r.ReportedAt), SaidResolved: r.SaidResolved})
@@ -453,15 +453,15 @@ func alertsOf(records []model.AlertRecord) []c4v1beta1.AlertSourceAlert {
 	return out
 }
 
-func alertDayFrom(c c4v1beta1.AlertSourceContainerDay) model.AlertDay {
+func alertDayFrom(c factoryv1beta1.AlertSourceUnitDay) model.AlertDay {
 	return model.AlertDay{Date: c.Date, Filed: int(c.Filed), LastIssue: int(c.LastIssue), Folded: int(c.Folded),
 		Unrecorded: int(c.Unrecorded), FoldReported: int(c.FoldReported), FoldReportedAt: timeOf(c.FoldReportedAt)}
 }
 
 // alertDayOf is container's day as status holds it; false when it holds none.
-func alertDayOf(days []c4v1beta1.AlertSourceContainerDay, container string) (model.AlertDay, bool) {
+func alertDayOf(days []factoryv1beta1.AlertSourceUnitDay, unit string) (model.AlertDay, bool) {
 	for _, c := range days {
-		if c.Name == container {
+		if c.Name == unit {
 			return alertDayFrom(c), true
 		}
 	}
@@ -469,15 +469,15 @@ func alertDayOf(days []c4v1beta1.AlertSourceContainerDay, container string) (mod
 }
 
 // putAlertDay puts day as container's day in status.
-func putAlertDay(status *c4v1beta1.AlertSourceStatus, container string, day model.AlertDay) {
-	entry := c4v1beta1.AlertSourceContainerDay{Name: container, Date: day.Date, Filed: int32(day.Filed),
+func putAlertDay(status *factoryv1beta1.AlertSourceStatus, unit string, day model.AlertDay) {
+	entry := factoryv1beta1.AlertSourceUnitDay{Name: unit, Date: day.Date, Filed: int32(day.Filed),
 		LastIssue: int32(day.LastIssue), Folded: int64(day.Folded), Unrecorded: int64(day.Unrecorded),
 		FoldReported: int64(day.FoldReported), FoldReportedAt: alertTime(day.FoldReportedAt)}
-	if i := slices.IndexFunc(status.Containers, func(c c4v1beta1.AlertSourceContainerDay) bool {
-		return c.Name == container
+	if i := slices.IndexFunc(status.Units, func(c factoryv1beta1.AlertSourceUnitDay) bool {
+		return c.Name == unit
 	}); i >= 0 {
-		status.Containers[i] = entry
+		status.Units[i] = entry
 		return
 	}
-	status.Containers = append(status.Containers, entry)
+	status.Units = append(status.Units, entry)
 }

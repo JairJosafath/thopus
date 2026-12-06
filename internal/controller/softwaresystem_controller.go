@@ -26,11 +26,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// SoftwareSystemReconciler rolls up the state of a system's Containers. The
+// SoftwareSystemReconciler rolls up the state of a system's Units. The
 // Project reconciler adopts the SoftwareSystem itself.
 type SoftwareSystemReconciler struct {
 	client.Client
@@ -41,36 +41,36 @@ type SoftwareSystemReconciler struct {
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=softwaresystems/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=softwaresystems/finalizers,verbs=update
 
-// Reconcile counts the system's Containers, DataStores and active Sessions.
+// Reconcile counts the system's Units, DataStores and active Sessions.
 func (r *SoftwareSystemReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	var system c4v1beta1.SoftwareSystem
+	var system factoryv1beta1.SoftwareSystem
 	if err := r.Get(ctx, req.NamespacedName, &system); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 
 	inSystem := client.MatchingFields{indexSoftwareSystem: system.Name}
-	var containers c4v1beta1.ContainerList
-	if err := r.List(ctx, &containers, client.InNamespace(system.Namespace), inSystem); err != nil {
+	var units factoryv1beta1.UnitList
+	if err := r.List(ctx, &units, client.InNamespace(system.Namespace), inSystem); err != nil {
 		return ctrl.Result{}, err
 	}
-	var dataStores c4v1beta1.DataStoreList
+	var dataStores factoryv1beta1.DataStoreList
 	if err := r.List(ctx, &dataStores, client.InNamespace(system.Namespace), inSystem); err != nil {
 		return ctrl.Result{}, err
 	}
 
 	ready, sessions := 0, 0
-	for _, c := range containers.Items {
-		if c.Status.Phase == c4v1beta1.ContainerReady {
+	for _, c := range units.Items {
+		if c.Status.Phase == factoryv1beta1.UnitReady {
 			ready++
 		}
 		sessions += int(c.Status.ActiveSessions)
 	}
 	status := system.Status.DeepCopy()
-	status.Containers = int32(len(containers.Items))
-	status.ReadyContainers = int32(ready)
+	status.Units = int32(len(units.Items))
+	status.ReadyUnits = int32(ready)
 	status.DataStores = int32(len(dataStores.Items))
 	status.ActiveSessions = int32(sessions)
-	status.Summary = model.Summary(ready, len(containers.Items), sessions)
+	status.Summary = model.Summary(ready, len(units.Items), sessions)
 
 	if equality.Semantic.DeepEqual(&system.Status, status) {
 		return ctrl.Result{}, nil
@@ -85,17 +85,17 @@ func (r *SoftwareSystemReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	toSystem := handler.EnqueueRequestsFromMapFunc(func(_ context.Context, obj client.Object) []reconcile.Request {
 		var name string
 		switch o := obj.(type) {
-		case *c4v1beta1.Container:
+		case *factoryv1beta1.Unit:
 			name = o.Spec.SoftwareSystemRef.Name
-		case *c4v1beta1.DataStore:
+		case *factoryv1beta1.DataStore:
 			name = o.Spec.SoftwareSystemRef.Name
 		}
 		return []reconcile.Request{requestFor(obj.GetNamespace(), name)}
 	})
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.SoftwareSystem{}).
-		Watches(&c4v1beta1.Container{}, toSystem).
-		Watches(&c4v1beta1.DataStore{}, toSystem).
+		For(&factoryv1beta1.SoftwareSystem{}).
+		Watches(&factoryv1beta1.Unit{}, toSystem).
+		Watches(&factoryv1beta1.DataStore{}, toSystem).
 		Named("softwaresystem").
 		Complete(r)
 }

@@ -64,7 +64,7 @@ func run(ctx context.Context, workdir string) agentrunner.Result {
 	if err != nil {
 		return agentrunner.Result{Role: os.Getenv(agentrunner.EnvRole), Error: "thopus-agent: " + err.Error()}
 	}
-	slog.Info("Starting job", "role", job.Role, "container", job.Container, "brief", job.Brief, "branch", job.Branch,
+	slog.Info("Starting job", "role", job.Role, "unit", job.Unit, "problem", job.Problem, "branch", job.Branch,
 		"round", job.Round)
 	if err := os.MkdirAll(workdir, 0o750); err != nil {
 		return agentrunner.Result{Role: job.Role, Error: err.Error()}

@@ -58,8 +58,8 @@ func TestChatPageURL(t *testing.T) {
 		"https://thopus.example.com/?kind=Task&name=api-4&ns=shop" {
 		t.Errorf("page = %q", got)
 	}
-	if got := ChatPageURL("http://localhost:8080", "a&b", "Container", "x y"); got !=
-		"http://localhost:8080/?kind=Container&name=x+y&ns=a%26b" {
+	if got := ChatPageURL("http://localhost:8080", "a&b", "Unit", "x y"); got !=
+		"http://localhost:8080/?kind=Unit&name=x+y&ns=a%26b" {
 		t.Errorf("an escaped page = %q", got)
 	}
 	for _, args := range [][4]string{{"", "shop", "Task", "api-4"}, {"https://t", "shop", "Task", ""},
@@ -70,7 +70,7 @@ func TestChatPageURL(t *testing.T) {
 	}
 }
 
-// A Task's and a Container's posts link to their pages in the UI, after the
+// A Task's and a Unit's posts link to their pages in the UI, after the
 // Git host's links; without the UI's address they link as before.
 func TestChatNewsLinksToTheUI(t *testing.T) {
 	page := "https://thopus.example.com/?kind=Task&name=api-6&ns=shop"
@@ -93,17 +93,17 @@ func TestChatNewsLinksToTheUI(t *testing.T) {
 		t.Errorf("a post links to the UI without its address:\n%s", text)
 	}
 
-	cpage := "https://thopus.example.com/?kind=Container&name=api&ns=shop"
-	c := ChatContainerView{Name: "api", Phase: "Failed", RepositoryURL: "http://git/shop/api", PageURL: cpage,
+	cpage := "https://thopus.example.com/?kind=Unit&name=api&ns=shop"
+	c := ChatUnitView{Name: "api", Phase: "Failed", RepositoryURL: "http://git/shop/api", PageURL: cpage,
 		Deploys: []ChatDeployState{{Target: "prod", WantedVersion: "v1.2.0", Phase: "Failed", Message: "no image",
 			URL: "https://api.example.com"}}}
-	byEvent := newsByEvent(ChatContainerNews(c))
-	if text := byEvent[ChatEventContainerFailed].Post.Text(); !strings.HasSuffix(text,
-		"Repository: http://git/shop/api\nContainer in thopus: "+cpage) {
+	byEvent := newsByEvent(ChatUnitNews(c))
+	if text := byEvent[ChatEventUnitFailed].Post.Text(); !strings.HasSuffix(text,
+		"Repository: http://git/shop/api\nUnit in thopus: "+cpage) {
 		t.Errorf("a failed scaffold's thread:\n%s", text)
 	}
 	if text := byEvent[ChatEventDeployFailed].Post.Text(); !strings.HasSuffix(text,
-		"prod: https://api.example.com\nContainer in thopus: "+cpage) {
+		"prod: https://api.example.com\nUnit in thopus: "+cpage) {
 		t.Errorf("a failed deploy's post:\n%s", text)
 	}
 }

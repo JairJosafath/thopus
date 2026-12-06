@@ -39,7 +39,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/engine"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -60,10 +60,10 @@ const ConditionReady = "Ready"
 // at once.
 const crewWorkers = 4
 
-// defaultCrewPoll is how often a Crew reads its Container's issues.
+// defaultCrewPoll is how often a Crew reads its Unit's issues.
 const defaultCrewPoll = time.Minute
 
-// CrewReconciler picks up a Container's ready issues and starts a Task for each,
+// CrewReconciler picks up a Unit's ready issues and starts a Task for each,
 // up to the Crew's parallel limit, lowest number first, once their dependencies
 // are closed.
 type CrewReconciler struct {
@@ -112,7 +112,7 @@ type CrewReconciler struct {
 	// failure or success reported, so each gets one Event.
 	publishSaid sync.Map
 	// targetSaid is, by Crew UID, the target of the last Crew held because
-	// its release target differs from its Brief's, so each gets one Event.
+	// its release target differs from its Problem's, so each gets one Event.
 	targetSaid sync.Map
 	// publishSources is, by Crew UID, the last release's source read from
 	// the Git host (sourceRead), so each poll of its publish doesn't download the
@@ -147,14 +147,14 @@ type CrewReconciler struct {
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get
 
-// Reconcile reads the Crew's Container and its ready issues, hands unclear ones
+// Reconcile reads the Crew's Unit and its ready issues, hands unclear ones
 // back to a person, and starts a Task for the next one.
 func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
 	// Read live: a reconcile queued before the last status write would see the
 	// cached Crew without it, and a release whose milestone that write closed
 	// would turn back into "No open release is done".
-	var crew c4v1beta1.Crew
+	var crew factoryv1beta1.Crew
 	if err := r.APIReader.Get(ctx, req.NamespacedName, &crew); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
@@ -162,19 +162,19 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return ctrl.Result{}, nil
 	}
 
-	var container c4v1beta1.Container
-	err := r.Get(ctx, client.ObjectKey{Namespace: crew.Namespace, Name: crew.Spec.ContainerRef.Name}, &container)
+	var unit factoryv1beta1.Unit
+	err := r.Get(ctx, client.ObjectKey{Namespace: crew.Namespace, Name: crew.Spec.UnitRef.Name}, &unit)
 	if apierrors.IsNotFound(err) {
 		status := r.observe(ctx, &crew)
-		r.wait(&crew, status, "ContainerNotFound", "Container "+crew.Spec.ContainerRef.Name+" not found")
+		r.wait(&crew, status, "UnitNotFound", "Unit "+crew.Spec.UnitRef.Name+" not found")
 		return ctrl.Result{}, r.writeStatus(ctx, &crew, status)
 	}
 	if err != nil {
 		return ctrl.Result{}, err
 	}
 	labels := projectLabels(crew.Namespace)
-	labels[c4v1beta1.LabelContainer] = container.Name
-	if err := adopt(ctx, r.Client, r.Scheme, &container, &crew, labels); err != nil {
+	labels[factoryv1beta1.LabelUnit] = unit.Name
+	if err := adopt(ctx, r.Client, r.Scheme, &unit, &crew, labels); err != nil {
 		return ctrl.Result{}, err
 	}
 	// Adopting reads the Crew back, newer than the cache: the status starts
@@ -196,17 +196,17 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 
 	facts := model.CrewFacts{Paused: crew.Spec.Paused, Parallel: int(crew.Spec.Parallel),
-		ContainerReady: container.Status.Phase == c4v1beta1.ContainerReady, Routes: crewRoutes(&crew.Spec),
-		Cadence: cadence.Cuts(), Unprotected: cmp.Or(unprotected(&container), standardNotOnMain(&container))}
+		UnitReady: unit.Status.Phase == factoryv1beta1.UnitReady, Routes: crewRoutes(&crew.Spec),
+		Cadence: cadence.Cuts(), Unprotected: cmp.Or(unprotected(&unit), standardNotOnMain(&unit))}
 	// Read live: a Task created a moment ago must count, or the Crew starts two.
-	var tasks c4v1beta1.TaskList
+	var tasks factoryv1beta1.TaskList
 	if err := r.APIReader.List(ctx, &tasks, client.InNamespace(crew.Namespace)); err != nil {
 		return ctrl.Result{}, err
 	}
-	var containerTasks []c4v1beta1.Task
+	var unitTasks []factoryv1beta1.Task
 	for _, t := range tasks.Items {
-		if t.Spec.ContainerRef.Name == container.Name {
-			containerTasks = append(containerTasks, t)
+		if t.Spec.UnitRef.Name == unit.Name {
+			unitTasks = append(unitTasks, t)
 		}
 	}
 	// A Triage Task is no try at its issue, takes no place from parallel and
@@ -214,12 +214,12 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	// engine's triage tick reads them from the store (#337).
 	// On a repository whose main isn't protected yet no agent runs, the
 	// triager included: it pushes nothing, but its clone's token could (#95).
-	triage := engine.TriageInput{Container: container.Name, Paused: crew.Spec.Paused,
-		ContainerReady: facts.ContainerReady && facts.Unprotected == ""}
+	triage := engine.TriageInput{Unit: unit.Name, Paused: crew.Spec.Paused,
+		UnitReady: facts.UnitReady && facts.Unprotected == ""}
 	if crew.Spec.Triager != nil {
 		triage.Triager = crew.Spec.Triager.Name
 	}
-	_, containerTasks = triageTasks(containerTasks)
+	_, unitTasks = triageTasks(unitTasks)
 
 	var provider interface {
 		ports.GitHost
@@ -233,19 +233,19 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	// none.
 	var untilSchedule time.Duration
 	hostDown := func(err error) (ctrl.Result, error) {
-		log.Error(err, "Failed to read the ready issues", "container", container.Name)
+		log.Error(err, "Failed to read the ready issues", "unit", unit.Name)
 		r.wait(&crew, status, "GitHostUnavailable", "Could not read the issues: "+err.Error())
 		setCrewPaused(&crew, status, tasks.Items)
 		return ctrl.Result{RequeueAfter: r.poll()}, r.writeStatus(ctx, &crew, status)
 	}
-	if facts.ContainerReady {
-		provider, err = providerFor(ctx, r.Client, r.APIReader, r.Git, crew.Namespace, container.Spec.GitProviderRef.Name)
+	if facts.UnitReady {
+		provider, err = providerFor(ctx, r.Client, r.APIReader, r.Git, crew.Namespace, unit.Spec.GitProviderRef.Name)
 		if err != nil {
 			r.wait(&crew, status, "GitProviderUnavailable", err.Error())
 			setCrewPaused(&crew, status, tasks.Items)
 			return ctrl.Result{RequeueAfter: r.poll()}, r.writeStatus(ctx, &crew, status)
 		}
-		host, repo = provider, provider.Repository(container.Name)
+		host, repo = provider, provider.Repository(unit.Name)
 	}
 	triage.Repo = repo
 
@@ -253,14 +253,14 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	// the Tasks, the ready issues, the decision, the hand-backs and the
 	// starts. Releases, schedules and onboarding stay here.
 	rt := crewRuntime{store: &crewTaskStore{reader: r.APIReader, writer: r.Client, crew: &crew,
-		container: &container}}
+		unit: &unit}}
 	res, err := engine.CrewTick(ctx, rt, host, engine.CrewInput{
-		Container: container.Name, Repo: repo, Facts: facts, Labels: crewIssueLabels(cadence),
+		Unit: unit.Name, Repo: repo, Facts: facts, Labels: crewIssueLabels(cadence),
 		Specs: crew.Spec.SpecWriter != nil,
 		Before: func(ctx context.Context, facts *model.CrewFacts) {
 			// Before the Crew picks issues: a prepare issue filed now keeps its
 			// release the current one, so the next release's work waits for it.
-			filed, preparing := r.release(ctx, &crew, &container, status, provider, repo, containerTasks)
+			filed, preparing := r.release(ctx, &crew, &unit, status, provider, repo, unitTasks)
 			if filed != nil {
 				facts.Issues = append(facts.Issues, *filed)
 			}
@@ -270,7 +270,7 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 			untilSchedule = r.schedule(ctx, &crew, status, provider, repo)
 			// A repository adopted with no Standard gets its guide for agents
 			// first (#98); the next poll reads the issue among the ready ones.
-			r.onboard(ctx, &crew, status, &container, provider, repo)
+			r.onboard(ctx, &crew, status, &unit, provider, repo)
 		},
 	})
 	for _, f := range res.HandBack {
@@ -295,9 +295,9 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return ctrl.Result{}, err
 	}
 
-	status.Phase = c4v1beta1.CrewPhase(step.Phase)
+	status.Phase = factoryv1beta1.CrewPhase(step.Phase)
 	status.Ready, status.Waiting = int32s(step.Ready), int32s(step.Waiting)
-	if facts.ContainerReady {
+	if facts.UnitReady {
 		now := metav1.NewTime(r.now())
 		status.LastPolled = &now
 	}
@@ -309,10 +309,10 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		apimeta.RemoveStatusCondition(&status.Conditions, ConditionModulePublished)
 	}
 	poll := r.poll()
-	if facts.ContainerReady {
+	if facts.UnitReady {
 		// The poll of the ready issues waits for the host (#1222); a Crew
-		// waiting for its Container is woken by the Container's watch.
-		poll = hostRecheck(withHostEvents(ctx, r.Client, crew.Namespace, container.Spec.GitProviderRef.Name), poll)
+		// waiting for its Unit is woken by the Unit's watch.
+		poll = hostRecheck(withHostEvents(ctx, r.Client, crew.Namespace, unit.Spec.GitProviderRef.Name), poll)
 	}
 	after := r.cutPoll(cadence, status, poll)
 	if untilSchedule > 0 && untilSchedule < after {
@@ -325,7 +325,7 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 // cutPoll is poll, or less when the Crew's next cut comes sooner, so a cut is
 // on time whatever the host's events stretch the poll to. Off a cadence, it
 // clears what the status says of cuts.
-func (r *CrewReconciler) cutPoll(cadence model.ReleaseCadence, status *c4v1beta1.CrewStatus,
+func (r *CrewReconciler) cutPoll(cadence model.ReleaseCadence, status *factoryv1beta1.CrewStatus,
 	poll time.Duration) time.Duration {
 	if !cadence.Cuts() {
 		status.NextCut, status.LastCut, status.CutRelease = nil, nil, ""
@@ -343,7 +343,7 @@ func (r *CrewReconciler) cutPoll(cadence model.ReleaseCadence, status *c4v1beta1
 // route gave it, else the Crew's own: a Spec Task, written by the Crew's spec
 // writer, for an issue that needs a spec; and, with a verifier, a build the
 // verifier runs once the reviewer approved it.
-func crewIssueTask(crew *c4v1beta1.Crew, container *c4v1beta1.Container, s model.IssueStart) *c4v1beta1.Task {
+func crewIssueTask(crew *factoryv1beta1.Crew, unit *factoryv1beta1.Unit, s model.IssueStart) *factoryv1beta1.Task {
 	implementer, reviewer := crew.Spec.Implementer.Name, crew.Spec.Reviewer.Name
 	if s.Implementer != "" {
 		implementer = s.Implementer
@@ -351,28 +351,28 @@ func crewIssueTask(crew *c4v1beta1.Crew, container *c4v1beta1.Container, s model
 	if s.Reviewer != "" {
 		reviewer = s.Reviewer
 	}
-	var kind c4v1beta1.TaskKind
+	var kind factoryv1beta1.TaskKind
 	if s.Spec && crew.Spec.SpecWriter != nil {
-		kind, implementer = c4v1beta1.TaskKindSpec, crew.Spec.SpecWriter.Name
+		kind, implementer = factoryv1beta1.TaskKindSpec, crew.Spec.SpecWriter.Name
 	}
 	// A spec and a Standard change are not verified; a route's verifier
 	// verifies its issues even when the Crew has none.
-	var verifier *c4v1beta1.LocalRef
+	var verifier *factoryv1beta1.LocalRef
 	switch {
 	case s.Spec || len(s.AllowedPaths) > 0:
 	case s.Verifier != "":
-		verifier = &c4v1beta1.LocalRef{Name: s.Verifier}
+		verifier = &factoryv1beta1.LocalRef{Name: s.Verifier}
 	case crew.Spec.Verifier != nil:
-		verifier = &c4v1beta1.LocalRef{Name: crew.Spec.Verifier.Name}
+		verifier = &factoryv1beta1.LocalRef{Name: crew.Spec.Verifier.Name}
 	}
-	return &c4v1beta1.Task{
+	return &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: crew.Namespace, Name: s.Task, Labels: map[string]string{
 			LabelCrew: crew.Name, LabelIssue: strconv.Itoa(s.Issue)}},
-		Spec: c4v1beta1.TaskSpec{
+		Spec: factoryv1beta1.TaskSpec{
 			Kind:         kind,
-			ContainerRef: c4v1beta1.LocalRef{Name: container.Name},
-			AgentRef:     c4v1beta1.LocalRef{Name: implementer},
-			ReviewerRef:  &c4v1beta1.LocalRef{Name: reviewer},
+			UnitRef: factoryv1beta1.LocalRef{Name: unit.Name},
+			AgentRef:     factoryv1beta1.LocalRef{Name: implementer},
+			ReviewerRef:  &factoryv1beta1.LocalRef{Name: reviewer},
 			VerifierRef:  verifier,
 			Issue:        int32(s.Issue),
 			// Set only for a Standard change, from the Task that filed it.
@@ -386,14 +386,14 @@ func crewIssueTask(crew *c4v1beta1.Crew, container *c4v1beta1.Container, s model
 // publishes its Go module, files its bumps and publishes it, as the Crew's
 // switches say. It returns the prepare issue filed now, if any, and the
 // release whose prepare issue waits for the Tasks at work, if any.
-func (r *CrewReconciler) release(ctx context.Context, crew *c4v1beta1.Crew, container *c4v1beta1.Container,
-	status *c4v1beta1.CrewStatus, provider interface {
+func (r *CrewReconciler) release(ctx context.Context, crew *factoryv1beta1.Crew, unit *factoryv1beta1.Unit,
+	status *factoryv1beta1.CrewStatus, provider interface {
 		ports.GitHost
 		ports.Issues
 		ports.CI
 		ports.Registry
 	}, repo ports.Repository,
-	tasks []c4v1beta1.Task) (*model.Issue, string) {
+	tasks []factoryv1beta1.Task) (*model.Issue, string) {
 	if crew.Spec.TagReleases {
 		r.rerunRelease(ctx, crew, status, provider, repo)
 		r.watchReleaseRun(ctx, crew, status, provider, repo)
@@ -401,12 +401,12 @@ func (r *CrewReconciler) release(ctx context.Context, crew *c4v1beta1.Crew, cont
 	var filed *model.Issue
 	var preparing string
 	if crew.Spec.TagReleases || crew.Spec.PrepareReleases {
-		filed, preparing = r.tagRelease(ctx, crew, container, status, provider, repo, tasks)
+		filed, preparing = r.tagRelease(ctx, crew, unit, status, provider, repo, tasks)
 	}
 	if crew.Spec.TagReleases {
 		r.noteOverdueRun(ctx, crew, status)
 	}
-	r.publishRelease(ctx, crew, container, status, provider, repo, tasks)
+	r.publishRelease(ctx, crew, unit, status, provider, repo, tasks)
 	if crew.Spec.TagReleases {
 		// After publishing, so the module reads a source tag put out this poll,
 		// and a release published this poll files its bumps.
@@ -421,10 +421,10 @@ func (r *CrewReconciler) release(ctx context.Context, crew *c4v1beta1.Crew, cont
 // AgentNotFound, or is external in a spot it may not fill,
 // ExternalNotAllowed: no Crew's rule can read an Agent
 // (docs/plans/external-agents.md, decision 5).
-func (r *CrewReconciler) waitsOnAgents(ctx context.Context, crew *c4v1beta1.Crew,
-	status *c4v1beta1.CrewStatus) (bool, error) {
+func (r *CrewReconciler) waitsOnAgents(ctx context.Context, crew *factoryv1beta1.Crew,
+	status *factoryv1beta1.CrewStatus) (bool, error) {
 	for _, name := range crewAgentNames(&crew.Spec) {
-		var agent c4v1beta1.Agent
+		var agent factoryv1beta1.Agent
 		err := r.Get(ctx, client.ObjectKey{Namespace: crew.Namespace, Name: name}, &agent)
 		if apierrors.IsNotFound(err) {
 			r.wait(crew, status, "AgentNotFound", "Agent "+name+" not found")
@@ -453,7 +453,7 @@ const ConditionOutsideAgents = "OutsideAgents"
 
 // setOutsideAgents sets the Crew's OutsideAgents condition from the spots
 // its external Agents fill, each once.
-func setOutsideAgents(crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus, outside []model.NamedSpot) {
+func setOutsideAgents(crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus, outside []model.NamedSpot) {
 	var spots []model.NamedSpot
 	for _, s := range outside {
 		if !slices.Contains(spots, s) {
@@ -471,9 +471,9 @@ func setOutsideAgents(crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus, outsid
 // crewAgentNames names every Agent a Crew may start a Task with: its own two,
 // its triager, its spec writer, its verifier and those its routes name, each
 // once.
-func crewAgentNames(spec *c4v1beta1.CrewSpec) []string {
+func crewAgentNames(spec *factoryv1beta1.CrewSpec) []string {
 	names := make([]string, 0, 5+3*len(spec.Routes))
-	add := func(ref *c4v1beta1.LocalRef) {
+	add := func(ref *factoryv1beta1.LocalRef) {
 		if ref != nil && !slices.Contains(names, ref.Name) {
 			names = append(names, ref.Name)
 		}
@@ -492,7 +492,7 @@ func crewAgentNames(spec *c4v1beta1.CrewSpec) []string {
 }
 
 // crewRoutes are a Crew's routes as the model reads them.
-func crewRoutes(spec *c4v1beta1.CrewSpec) []model.AgentRoute {
+func crewRoutes(spec *factoryv1beta1.CrewSpec) []model.AgentRoute {
 	out := make([]model.AgentRoute, 0, len(spec.Routes))
 	for _, route := range spec.Routes {
 		r := model.AgentRoute{Label: route.Label}
@@ -513,14 +513,14 @@ func crewRoutes(spec *c4v1beta1.CrewSpec) []model.AgentRoute {
 // crewTask is what a Crew reads of a Task: its issue, whether it ended or waits on
 // a Standard change or a person's approval, whether it writes a spec, and the
 // Standard change it filed, which alone grants an allowance.
-func crewTask(t *c4v1beta1.Task) model.CrewTask {
+func crewTask(t *factoryv1beta1.Task) model.CrewTask {
 	out := model.CrewTask{Name: t.Name, Issue: int(t.Spec.Issue), Final: isFinal(t.Status.Phase),
-		Failed: t.Status.Phase == c4v1beta1.TaskFailed, NoCI: failedNoCI(&t.Status),
+		Failed: t.Status.Phase == factoryv1beta1.TaskFailed, NoCI: failedNoCI(&t.Status),
 		Unseen: failedUnseen(&t.Status),
 		// A spec waiting for a person runs no agent: like a Task waiting on a
 		// Standard change, it takes no place from parallel; nor does a Task
 		// ready to merge that waits for its Crew's cut release to be tagged.
-		Blocked: t.Status.Phase == c4v1beta1.TaskBlocked || t.Status.Phase == c4v1beta1.TaskAwaitingApproval ||
+		Blocked: t.Status.Phase == factoryv1beta1.TaskBlocked || t.Status.Phase == factoryv1beta1.TaskAwaitingApproval ||
 			waitsForRelease(t),
 		Spec: isSpec(t)}
 	if change := t.Status.StandardChange; change != nil {
@@ -534,7 +534,7 @@ func crewTask(t *c4v1beta1.Task) model.CrewTask {
 // work, or started, to the Crew's step and active Tasks. A failure to read
 // the host is an *engine.HostError.
 func triageTick(ctx context.Context, rt ports.Runtime, host ports.Issues, in engine.TriageInput,
-	status *c4v1beta1.CrewStatus, step *model.CrewStep) error {
+	status *factoryv1beta1.CrewStatus, step *model.CrewStep) error {
 	triaging, err := engine.TriageTick(ctx, rt, host, in)
 	if err != nil {
 		return err
@@ -549,14 +549,14 @@ func triageTick(ctx context.Context, rt ports.Runtime, host ports.Issues, in eng
 	return nil
 }
 
-func (r *CrewReconciler) wait(crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus, reason, message string) {
-	status.Phase = c4v1beta1.CrewWaiting
+func (r *CrewReconciler) wait(crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus, reason, message string) {
+	status.Phase = factoryv1beta1.CrewWaiting
 	setCondition(&status.Conditions, crew.Generation, ConditionReady, metav1.ConditionFalse, reason, message)
 }
 
 // observe starts the status this reconcile writes from the Crew as read:
 // its generation observed, its release target checked.
-func (r *CrewReconciler) observe(ctx context.Context, crew *c4v1beta1.Crew) *c4v1beta1.CrewStatus {
+func (r *CrewReconciler) observe(ctx context.Context, crew *factoryv1beta1.Crew) *factoryv1beta1.CrewStatus {
 	status := crew.Status.DeepCopy()
 	status.ObservedGeneration = crew.Generation
 	r.releaseTarget(ctx, crew, status)
@@ -564,7 +564,7 @@ func (r *CrewReconciler) observe(ctx context.Context, crew *c4v1beta1.Crew) *c4v
 }
 
 // crewReady is a step's Ready condition: True with the step's phase as its
-// reason, and False while the Crew waits for its Container to be Ready, or
+// reason, and False while the Crew waits for its Unit to be Ready, or
 // for what the step says instead (model.ReasonNotProtected).
 func crewReady(step model.CrewStep) (metav1.ConditionStatus, string) {
 	switch {
@@ -573,10 +573,10 @@ func crewReady(step model.CrewStep) (metav1.ConditionStatus, string) {
 	case step.Reason != "":
 		return metav1.ConditionFalse, step.Reason
 	}
-	return metav1.ConditionFalse, "ContainerNotReady"
+	return metav1.ConditionFalse, "UnitNotReady"
 }
 
-func (r *CrewReconciler) writeStatus(ctx context.Context, crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus) error {
+func (r *CrewReconciler) writeStatus(ctx context.Context, crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus) error {
 	if equality.Semantic.DeepEqual(&crew.Status, status) {
 		return nil
 	}
@@ -611,13 +611,13 @@ func int32s(in []int) []int32 {
 }
 
 // SetupWithManager sets up the controller with the Manager. A Task ending, the
-// Container becoming Ready, or an Agent coming or going wakes the Container's
+// Unit becoming Ready, or an Agent coming or going wakes the Unit's
 // Crews at once; otherwise they poll the Git host.
 func (r *CrewReconciler) SetupWithManager(mgr ctrl.Manager) error {
-	crewsOf := func(ctx context.Context, ns, container string) []reconcile.Request {
-		var crews c4v1beta1.CrewList
+	crewsOf := func(ctx context.Context, ns, unit string) []reconcile.Request {
+		var crews factoryv1beta1.CrewList
 		if err := mgr.GetClient().List(ctx, &crews, client.InNamespace(ns),
-			client.MatchingFields{indexContainer: container}); err != nil {
+			client.MatchingFields{indexUnit: unit}); err != nil {
 			return nil
 		}
 		reqs := make([]reconcile.Request, 0, len(crews.Items))
@@ -627,25 +627,25 @@ func (r *CrewReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return reqs
 	}
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.Crew{}).
-		Watches(&c4v1beta1.Container{}, handler.EnqueueRequestsFromMapFunc(
+		For(&factoryv1beta1.Crew{}).
+		Watches(&factoryv1beta1.Unit{}, handler.EnqueueRequestsFromMapFunc(
 			func(ctx context.Context, obj client.Object) []reconcile.Request {
 				return crewsOf(ctx, obj.GetNamespace(), obj.GetName())
-			}), containerPhaseOrStandardRecorded()).
-		Watches(&c4v1beta1.Task{}, handler.EnqueueRequestsFromMapFunc(
+			}), unitPhaseOrStandardRecorded()).
+		Watches(&factoryv1beta1.Task{}, handler.EnqueueRequestsFromMapFunc(
 			func(ctx context.Context, obj client.Object) []reconcile.Request {
-				task, ok := obj.(*c4v1beta1.Task)
+				task, ok := obj.(*factoryv1beta1.Task)
 				if !ok {
 					return nil
 				}
-				return crewsOf(ctx, task.Namespace, task.Spec.ContainerRef.Name)
+				return crewsOf(ctx, task.Namespace, task.Spec.UnitRef.Name)
 			}), taskPhaseOrPausedChanges()).
 		// A Crew read before its Agents were in the cache waits on AgentNotFound
 		// with no requeue; their creation wakes it, and a change to an Agent's
 		// external roles wakes one waiting on ExternalNotAllowed.
-		Watches(&c4v1beta1.Agent{}, handler.EnqueueRequestsFromMapFunc(
+		Watches(&factoryv1beta1.Agent{}, handler.EnqueueRequestsFromMapFunc(
 			func(ctx context.Context, obj client.Object) []reconcile.Request {
-				var crews c4v1beta1.CrewList
+				var crews factoryv1beta1.CrewList
 				if err := mgr.GetClient().List(ctx, &crews, client.InNamespace(obj.GetNamespace())); err != nil {
 					return nil
 				}
@@ -659,7 +659,7 @@ func (r *CrewReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			}), agentCreateDeleteOrExternal()).
 		// A Crew uploading a release file can take minutes; the others go on.
 		WithOptions(controller.Options{MaxConcurrentReconciles: crewWorkers}).
-		// A delivery of the Git host reconciles the Crews of the Container whose repository a delivery names at once
+		// A delivery of the Git host reconciles the Crews of the Unit whose repository a delivery names at once
 		// (docs/plans/done/git-events.md, decision 7).
 		WatchesRawSource(r.GitEvents.Source(gitEventCrewRequests(mgr.GetClient()))).
 		Named("crew").
@@ -670,21 +670,21 @@ func (r *CrewReconciler) SetupWithManager(mgr ctrl.Manager) error {
 // running, or, when it pauses their runs too, to those whose agent still runs
 // (step 12 of docs/plans/done/self-hosting.md); False once the Crew is resumed. A
 // Crew never paused has none.
-func setCrewPaused(crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus, all []c4v1beta1.Task) {
+func setCrewPaused(crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus, all []factoryv1beta1.Task) {
 	if !crew.Spec.Paused {
-		if apimeta.FindStatusCondition(status.Conditions, c4v1beta1.ConditionPaused) != nil {
-			setCondition(&status.Conditions, crew.Generation, c4v1beta1.ConditionPaused, metav1.ConditionFalse,
-				reasonBriefResumed, "Not paused")
+		if apimeta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionPaused) != nil {
+			setCondition(&status.Conditions, crew.Generation, factoryv1beta1.ConditionPaused, metav1.ConditionFalse,
+				reasonProblemResumed, "Not paused")
 		}
 		return
 	}
-	var tasks []*c4v1beta1.Task
+	var tasks []*factoryv1beta1.Task
 	for i := range all {
 		if all[i].Labels[LabelCrew] == crew.Name {
 			tasks = append(tasks, &all[i])
 		}
 	}
-	slices.SortFunc(tasks, func(a, b *c4v1beta1.Task) int { return strings.Compare(a.Name, b.Name) })
-	setCondition(&status.Conditions, crew.Generation, c4v1beta1.ConditionPaused, metav1.ConditionTrue,
-		reasonBriefPaused, pausedConditionMessage(tasks, crew.Spec.PauseRuns))
+	slices.SortFunc(tasks, func(a, b *factoryv1beta1.Task) int { return strings.Compare(a.Name, b.Name) })
+	setCondition(&status.Conditions, crew.Generation, factoryv1beta1.ConditionPaused, metav1.ConditionTrue,
+		reasonProblemPaused, pausedConditionMessage(tasks, crew.Spec.PauseRuns))
 }

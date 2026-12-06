@@ -55,7 +55,7 @@ func TestAdopt(t *testing.T) {
 		t.Fatalf("adopt exited %d: %s", code, stderr.String())
 	}
 	for _, want := range []string{
-		"kind: Container\nmetadata:\n  name: invoices\n  namespace: billing\n",
+		"kind: Unit\nmetadata:\n  name: invoices\n  namespace: billing\n",
 		"  softwareSystemRef:\n    name: billing\n", "  type: service\n", "    name: git\n  adopt: true\n",
 		"  checkCommand: cargo test\n", "  checkContexts:\n  - \"ci / test*\"\n",
 		"kind: Crew\n", "  approval:\n  - require: Person\n",

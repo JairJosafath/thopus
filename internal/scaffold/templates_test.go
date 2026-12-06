@@ -44,7 +44,7 @@ const templatesDir = "../../templates"
 type side struct{ Side, Name string }
 
 // templateCombos renders every template in templates/ in at least one
-// realistic combination of layers, the way a Container picks them.
+// realistic combination of layers, the way a Unit picks them.
 var templateCombos = []struct {
 	name   string
 	typ    string
@@ -432,7 +432,7 @@ func TestK8sManifestsFollowsTheFramework(t *testing.T) {
 
 // TestFastAPIConnectsOnlyWithPostgres checks that python-fastapi writes
 // app/db.py, a /readyz that runs SELECT 1, its tests and psycopg's pool only
-// when the Container has the postgres Connector (#1472).
+// when the Unit has the postgres Connector (#1472).
 func TestFastAPIConnectsOnlyWithPostgres(t *testing.T) {
 	files := map[string][]string{
 		"app/db.py":          {"ConnectionPool(", `"SELECT 1"`, "PGPASSWORD"},
@@ -864,7 +864,7 @@ func TestGiteaReleaseNamesTheImageAsTheOperatorPushesIt(t *testing.T) {
 
 // TestK8sManifestsWritesItsREADME checks that k8s-manifests writes
 // deploy/k8s/README.md (#1470): how to build the image, set it, preview and
-// apply the manifests, for the Container, with the files the other layers
+// apply the manifests, for the Unit, with the files the other layers
 // wrote and the Framework's port and probes.
 func TestK8sManifestsWritesItsREADME(t *testing.T) {
 	cases := map[string]struct {
@@ -1355,14 +1355,14 @@ func assertContains(t *testing.T, name, got string, want []string) {
 	}
 }
 
-// renderCombo builds a Container of type typ from the templates in
+// renderCombo builds a Unit of type typ from the templates in
 // templates/, with the choices the layers make.
 func renderCombo(t *testing.T, typ string, sides []side) ([]Layer, Result) {
 	t.Helper()
 	return renderComboChecks(t, typ, sides, "")
 }
 
-// renderComboChecks is renderCombo with the Container's effective checks.
+// renderComboChecks is renderCombo with the Unit's effective checks.
 func renderComboChecks(t *testing.T, typ string, sides []side, checks string) ([]Layer, Result) {
 	t.Helper()
 	in, layers := loadCombo(t, typ, sides, checks)
@@ -1377,19 +1377,19 @@ func renderComboChecks(t *testing.T, typ string, sides []side, checks string) ([
 }
 
 // loadCombo reads the templates of sides from templates/ and returns them
-// with the input of a Container of type typ on Gitea Actions.
+// with the input of a Unit of type typ on Gitea Actions.
 func loadCombo(t *testing.T, typ string, sides []side, checks string) (Input, []Layer) {
 	t.Helper()
 	in := Input{
 		Project:        "webshop",
 		SoftwareSystem: "shop",
-		Container:      "sample-app",
+		Unit:      "sample-app",
 		DisplayName:    "Sample App",
 		Description:    "Shows what a template renders.",
 		Type:           typ,
 		Checks:         checks,
 		// The operator always renders the resolved block: the defaults when
-		// the Container has none.
+		// the Unit has none.
 		Operations: model.ResolveOperations(model.OperationsChoices{}),
 		CI:         giteaActions(t),
 		NpmScope:   "@thopus",
@@ -1673,7 +1673,7 @@ func domainName(folder string) string { return strings.TrimSuffix(folder, domain
 // topic list names every other file, and in each topic file the four
 // headings Practices, Common mistakes, Controversies and Sources. The
 // template's own .thopus/ notes are not rendered and are left out. Built
-// as the Domain of a Container, every file lands under
+// as the Domain of a Unit, every file lands under
 // docs/agents/domain/<name>/ (#1759).
 func TestDomainTemplatesHaveTheShape(t *testing.T) {
 	entries, err := os.ReadDir(templatesDir)

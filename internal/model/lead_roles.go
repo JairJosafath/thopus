@@ -41,8 +41,8 @@ var taskName = regexp.MustCompile(`^(\d+)-(spec|triage)(?:-(\d+))?$`)
 // TaskNameKind is what the name of a Task on container says it is:
 // TaskNameSpec for a Spec Task (SpecTaskName), TaskNameTriage for a Triage
 // Task (TriageTaskName), "" for any other.
-func TaskNameKind(container, name string) string {
-	rest, ok := strings.CutPrefix(name, container+"-")
+func TaskNameKind(unit, name string) string {
+	rest, ok := strings.CutPrefix(name, unit+"-")
 	if !ok {
 		return ""
 	}

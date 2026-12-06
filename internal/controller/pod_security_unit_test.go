@@ -27,7 +27,7 @@ import (
 	psaapi "k8s.io/pod-security-admission/api"
 	psapolicy "k8s.io/pod-security-admission/policy"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // podSecurityRefusals is what Pod Security admission at level refuses in spec,
@@ -54,15 +54,15 @@ func podSecurityRefusals(t *testing.T, level psaapi.Level, spec *corev1.PodSpec)
 func plainSandboxPodSpec(t *testing.T, goCache bool) *corev1.PodSpec {
 	t.Helper()
 	scheme := runtime.NewScheme()
-	if err := c4v1beta1.AddToScheme(scheme); err != nil {
+	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
 	}
-	agent := &c4v1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")}
+	agent := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")}
 	agent.Spec.Image = "thopus/agent-go:dev"
 	sandbox, err := buildSandbox(sandboxRun{
-		task:      &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-		status:    &c4v1beta1.TaskStatus{Round: 1},
-		container: &c4v1beta1.Container{ObjectMeta: objectMeta("apps", "image-shrink")},
+		task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+		status:    &factoryv1beta1.TaskStatus{Round: 1},
+		unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
 		agent:     agent,
 		name:      "add-crop-r1-implement", role: "implement",
 		goCache: goCache,
@@ -85,7 +85,7 @@ func plainSandboxPodSpec(t *testing.T, goCache bool) *corev1.PodSpec {
 func TestProjectPodsPassPodSecurityBaseline(t *testing.T) {
 	runner := func(label string, goCache, fresh bool) *corev1.PodSpec {
 		return &buildRunnerPod(runnerPodInput{namespace: "shop", provider: "forge", tokenSecret: ciRunnerTokenSecret("forge"),
-			runner:  c4v1beta1.CIRunnerSpec{Label: label, Image: "thopus/runner-go:dev", GoCache: !fresh, FreshGoCache: fresh},
+			runner:  factoryv1beta1.CIRunnerSpec{Label: label, Image: "thopus/runner-go:dev", GoCache: !fresh, FreshGoCache: fresh},
 			goCache: goCache}).Spec
 	}
 	for name, spec := range map[string]*corev1.PodSpec{

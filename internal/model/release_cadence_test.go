@@ -353,7 +353,7 @@ func TestCutMarker(t *testing.T) {
 	if marker != "<!-- thopus-crew: orders-api/cut 2026-11-06T18:00:30Z -->" {
 		t.Errorf("CutMarker() = %q", marker)
 	}
-	description := AddMarker("The work Brief shop's round 3 filed.", marker)
+	description := AddMarker("The work Problem shop's round 3 filed.", marker)
 	if got, ok := CutMarkTime(description); !ok || !got.Equal(cut) {
 		t.Errorf("CutMarkTime(%q) = %v, %v; want %v", description, got, ok, cut)
 	}
@@ -430,15 +430,15 @@ func TestParsePlanReleaseNow(t *testing.T) {
 	if plan, err := ParsePlan(answers); err != nil || len(plan.Answers) != 1 || !plan.Answers[0].Now {
 		t.Errorf("now: true: answers %+v, err %v; want one now", plan.Answers, err)
 	}
-	waiting := []Suggestion{{Container: "todo", Number: 5, Criteria: true}, {Container: "todo", Number: 6}}
+	waiting := []Suggestion{{Unit: "todo", Number: 5, Criteria: true}, {Unit: "todo", Number: 6}}
 	for _, tc := range []struct {
 		answer SuggestionAnswer
 		want   string
 	}{
-		{SuggestionAnswer{Container: "todo", Issue: 5, Answer: AnswerTake, Why: "today", Now: true}, ""},
-		{SuggestionAnswer{Container: "todo", Issue: 6, Answer: AnswerSkip, Why: "later", Now: true},
+		{SuggestionAnswer{Unit: "todo", Issue: 5, Answer: AnswerTake, Why: "today", Now: true}, ""},
+		{SuggestionAnswer{Unit: "todo", Issue: 6, Answer: AnswerSkip, Why: "later", Now: true},
 			"skips todo#6 as now"},
-		{SuggestionAnswer{Container: "todo", Issue: 7, Answer: AnswerMissing, Why: "gone", Now: true},
+		{SuggestionAnswer{Unit: "todo", Issue: 7, Answer: AnswerMissing, Why: "gone", Now: true},
 			"answers todo#7 missing as now"},
 	} {
 		got := CheckAnswers([]SuggestionAnswer{tc.answer}, waiting)

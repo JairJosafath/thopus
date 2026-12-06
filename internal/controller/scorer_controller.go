@@ -33,7 +33,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/taskfacts"
@@ -68,7 +68,7 @@ type ScorerReconciler struct {
 
 // Reconcile makes the Scorer's due Score Tasks and writes what it judged.
 func (r *ScorerReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	var scorer c4v1beta1.Scorer
+	var scorer factoryv1beta1.Scorer
 	if err := r.Get(ctx, req.NamespacedName, &scorer); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
@@ -76,14 +76,14 @@ func (r *ScorerReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return ctrl.Result{}, nil
 	}
 	now := r.now()
-	var tasks c4v1beta1.TaskList
+	var tasks factoryv1beta1.TaskList
 	if err := r.List(ctx, &tasks, client.InNamespace(scorer.Namespace)); err != nil {
 		return ctrl.Result{}, err
 	}
-	scores := map[string]*c4v1beta1.Task{}
+	scores := map[string]*factoryv1beta1.Task{}
 	for i := range tasks.Items {
 		t := &tasks.Items[i]
-		if t.Spec.Kind == c4v1beta1.TaskScore && t.Spec.Score != nil && t.Spec.Score.ScorerRef.Name == scorer.Name {
+		if t.Spec.Kind == factoryv1beta1.TaskScore && t.Spec.Score != nil && t.Spec.Score.ScorerRef.Name == scorer.Name {
 			scores[t.Name] = t
 		}
 	}
@@ -107,7 +107,7 @@ func (r *ScorerReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if err := r.improve(ctx, &scorer, tasks.Items, scores); err != nil {
 		return ctrl.Result{}, err
 	}
-	condition := metav1.Condition{Type: c4v1beta1.ConditionScorerReady, Status: metav1.ConditionTrue,
+	condition := metav1.Condition{Type: factoryv1beta1.ConditionScorerReady, Status: metav1.ConditionTrue,
 		Reason: model.ScorerReady, Message: "Judging the Tasks it selects", ObservedGeneration: scorer.Generation}
 	if reason != "" {
 		condition.Status, condition.Reason, condition.Message = metav1.ConditionFalse, reason, message
@@ -131,13 +131,13 @@ func (r *ScorerReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 // startScores makes a Score Task for each Task the Scorer judges that has
 // none yet, oldest finished first, until its cap or budget; it says why it
 // stopped, as the Ready condition's reason and message, or "".
-func (r *ScorerReconciler) startScores(ctx context.Context, scorer *c4v1beta1.Scorer, status *c4v1beta1.ScorerStatus,
-	tasks []c4v1beta1.Task, scores map[string]*c4v1beta1.Task) (string, string, error) {
+func (r *ScorerReconciler) startScores(ctx context.Context, scorer *factoryv1beta1.Scorer, status *factoryv1beta1.ScorerStatus,
+	tasks []factoryv1beta1.Task, scores map[string]*factoryv1beta1.Task) (string, string, error) {
 	percent := 100
 	if p := scorer.Spec.SamplePercent; p != nil {
 		percent = int(*p)
 	}
-	var judge c4v1beta1.Agent
+	var judge factoryv1beta1.Agent
 	err := r.Get(ctx, client.ObjectKey{Namespace: scorer.Namespace, Name: scorer.Spec.JudgeRef.Name}, &judge)
 	if apierrors.IsNotFound(err) {
 		return model.ScorerJudgeNotFound, "Agent " + scorer.Spec.JudgeRef.Name + " not found", nil
@@ -145,7 +145,7 @@ func (r *ScorerReconciler) startScores(ctx context.Context, scorer *c4v1beta1.Sc
 	if err != nil {
 		return "", "", err
 	}
-	sel := model.ScorerSelection{Containers: scorer.Spec.Select.Containers}
+	sel := model.ScorerSelection{Units: scorer.Spec.Select.Units}
 	for _, k := range scorer.Spec.Select.Kinds {
 		sel.Kinds = append(sel.Kinds, string(k))
 	}
@@ -156,10 +156,10 @@ func (r *ScorerReconciler) startScores(ctx context.Context, scorer *c4v1beta1.Sc
 	if err != nil {
 		return "", "", err
 	}
-	var due []*c4v1beta1.Task
+	var due []*factoryv1beta1.Task
 	for i := range tasks {
 		t := &tasks[i]
-		if t.Spec.ContainerRef.Name == "" || !t.DeletionTimestamp.IsZero() || taskfacts.EndedWithNoChange(t) {
+		if t.Spec.UnitRef.Name == "" || !t.DeletionTimestamp.IsZero() || taskfacts.EndedWithNoChange(t) {
 			// A Task that changed nothing has no change to judge (#72).
 			continue
 		}
@@ -168,7 +168,7 @@ func (r *ScorerReconciler) startScores(ctx context.Context, scorer *c4v1beta1.Sc
 			completed = t.Status.CompletedAt.Time
 		}
 		benchmarked := t.Spec.Benchmark != nil && benchmarks[t.Spec.Benchmark.BenchmarkRef.Name]
-		judged := model.ScoredTask{Name: t.Name, Kind: string(t.Spec.Kind), Container: t.Spec.ContainerRef.Name,
+		judged := model.ScoredTask{Name: t.Name, Kind: string(t.Spec.Kind), Unit: t.Spec.UnitRef.Name,
 			Phase: string(t.Status.Phase), Completed: completed, Benchmarked: benchmarked}
 		if !model.ScorerSelects(sel, scorer.CreationTimestamp.Time, judged) ||
 			!benchmarked && !model.ScoreSampled(string(scorer.UID), t.Name, percent) {
@@ -179,7 +179,7 @@ func (r *ScorerReconciler) startScores(ctx context.Context, scorer *c4v1beta1.Sc
 		}
 		due = append(due, t)
 	}
-	slices.SortFunc(due, func(a, b *c4v1beta1.Task) int {
+	slices.SortFunc(due, func(a, b *factoryv1beta1.Task) int {
 		return a.Status.CompletedAt.Compare(b.Status.CompletedAt.Time)
 	})
 	for _, t := range due {
@@ -204,8 +204,8 @@ func (r *ScorerReconciler) startScores(ctx context.Context, scorer *c4v1beta1.Sc
 
 // benchmarksNaming are the Benchmarks of the Scorer's namespace that name it:
 // it judges every finished Task of theirs.
-func (r *ScorerReconciler) benchmarksNaming(ctx context.Context, scorer *c4v1beta1.Scorer) (map[string]bool, error) {
-	var benchmarks c4v1beta1.BenchmarkList
+func (r *ScorerReconciler) benchmarksNaming(ctx context.Context, scorer *factoryv1beta1.Scorer) (map[string]bool, error) {
+	var benchmarks factoryv1beta1.BenchmarkList
 	if err := r.List(ctx, &benchmarks, client.InNamespace(scorer.Namespace)); err != nil {
 		return nil, err
 	}
@@ -223,20 +223,20 @@ func (r *ScorerReconciler) benchmarksNaming(ctx context.Context, scorer *c4v1bet
 // makeScoreTask makes the Score Task in which the Scorer judges t, owned by
 // the Scorer. One made already, by a pass that lost its status write, is no
 // error.
-func (r *ScorerReconciler) makeScoreTask(ctx context.Context, scorer *c4v1beta1.Scorer, t *c4v1beta1.Task) error {
+func (r *ScorerReconciler) makeScoreTask(ctx context.Context, scorer *factoryv1beta1.Scorer, t *factoryv1beta1.Task) error {
 	name := model.ScoreTaskName(scorer.Name, t.Name)
 	labels := projectLabels(scorer.Namespace)
 	labels[LabelScorer] = scorer.Name
-	labels[c4v1beta1.LabelContainer] = t.Spec.ContainerRef.Name
-	score := &c4v1beta1.Task{
+	labels[factoryv1beta1.LabelUnit] = t.Spec.UnitRef.Name
+	score := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: scorer.Namespace, Name: name, Labels: labels},
-		Spec: c4v1beta1.TaskSpec{
-			Kind:         c4v1beta1.TaskScore,
-			ContainerRef: t.Spec.ContainerRef,
+		Spec: factoryv1beta1.TaskSpec{
+			Kind:         factoryv1beta1.TaskScore,
+			UnitRef: t.Spec.UnitRef,
 			AgentRef:     scorer.Spec.JudgeRef,
 			Goal:         model.ScoreGoal(scoreEvidence(t)),
-			Score: &c4v1beta1.TaskScoreSpec{ScorerRef: c4v1beta1.LocalRef{Name: scorer.Name},
-				ScorerGeneration: scorer.Generation, TaskRef: c4v1beta1.LocalRef{Name: t.Name},
+			Score: &factoryv1beta1.TaskScoreSpec{ScorerRef: factoryv1beta1.LocalRef{Name: scorer.Name},
+				ScorerGeneration: scorer.Generation, TaskRef: factoryv1beta1.LocalRef{Name: t.Name},
 				Criteria: scorer.Spec.Criteria, Config: implementerConfig(t)},
 		},
 	}
@@ -252,14 +252,14 @@ func (r *ScorerReconciler) makeScoreTask(ctx context.Context, scorer *c4v1beta1.
 
 // improve files an issue for each criterion of the current generation that
 // failed often enough for one configuration (spec.improve), unless one is
-// open: in the repository of the newest failing Task's Container.
-func (r *ScorerReconciler) improve(ctx context.Context, scorer *c4v1beta1.Scorer, tasks []c4v1beta1.Task,
-	scores map[string]*c4v1beta1.Task) error {
+// open: in the repository of the newest failing Task's Unit.
+func (r *ScorerReconciler) improve(ctx context.Context, scorer *factoryv1beta1.Scorer, tasks []factoryv1beta1.Task,
+	scores map[string]*factoryv1beta1.Task) error {
 	imp := scorer.Spec.Improve
 	if imp == nil {
 		return nil
 	}
-	judged := map[string]*c4v1beta1.Task{}
+	judged := map[string]*factoryv1beta1.Task{}
 	for i := range tasks {
 		judged[tasks[i].Name] = &tasks[i]
 	}
@@ -274,7 +274,7 @@ func (r *ScorerReconciler) improve(ctx context.Context, scorer *c4v1beta1.Scorer
 		if c.Harness != "" {
 			config = model.ConfigKey(c.Harness, c.Model)
 		}
-		rec := model.ScoreRecord{Task: t.Spec.Score.TaskRef.Name, Container: t.Spec.ContainerRef.Name, Config: config,
+		rec := model.ScoreRecord{Task: t.Spec.Score.TaskRef.Name, Unit: t.Spec.UnitRef.Name, Config: config,
 			Completed: t.Status.CompletedAt.Time}
 		if j := judged[rec.Task]; j != nil {
 			rec.PullURL = j.Status.PullRequestURL
@@ -293,22 +293,22 @@ func (r *ScorerReconciler) improve(ctx context.Context, scorer *c4v1beta1.Scorer
 	return nil
 }
 
-// fileImprovement files due's issue in its newest failure's Container's
+// fileImprovement files due's issue in its newest failure's Unit's
 // repository, unless one is open there.
-func (r *ScorerReconciler) fileImprovement(ctx context.Context, scorer *c4v1beta1.Scorer, due model.Improvement) error {
-	var container c4v1beta1.Container
-	err := r.Get(ctx, client.ObjectKey{Namespace: scorer.Namespace, Name: due.Failures[0].Container}, &container)
+func (r *ScorerReconciler) fileImprovement(ctx context.Context, scorer *factoryv1beta1.Scorer, due model.Improvement) error {
+	var unit factoryv1beta1.Unit
+	err := r.Get(ctx, client.ObjectKey{Namespace: scorer.Namespace, Name: due.Failures[0].Unit}, &unit)
 	if apierrors.IsNotFound(err) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, scorer.Namespace, container.Spec.GitProviderRef.Name)
+	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, scorer.Namespace, unit.Spec.GitProviderRef.Name)
 	if err != nil {
 		return err
 	}
-	repo := git.provider.Repository(container.Name)
+	repo := git.provider.Repository(unit.Name)
 	gitCtx, cancel := context.WithTimeout(ctx, defaultGitTimeout)
 	defer cancel()
 	l := model.ImprovementLabel()
@@ -332,15 +332,15 @@ func (r *ScorerReconciler) fileImprovement(ctx context.Context, scorer *c4v1beta
 	if err != nil {
 		return err
 	}
-	logf.FromContext(ctx).Info("Filed improvement issue", "issue", issue.Number, "repository", container.Name,
+	logf.FromContext(ctx).Info("Filed improvement issue", "issue", issue.Number, "repository", unit.Name,
 		"criterion", due.Criterion, "config", due.Config)
 	return nil
 }
 
 // scoreEvidence is what a judge is told of t.
-func scoreEvidence(t *c4v1beta1.Task) model.ScoreEvidence {
+func scoreEvidence(t *factoryv1beta1.Task) model.ScoreEvidence {
 	s := t.Status
-	e := model.ScoreEvidence{Task: t.Name, Kind: string(t.Spec.Kind), Container: t.Spec.ContainerRef.Name,
+	e := model.ScoreEvidence{Task: t.Name, Kind: string(t.Spec.Kind), Unit: t.Spec.UnitRef.Name,
 		Phase: string(s.Phase), Issue: int(t.Spec.Issue), IssueTitle: s.IssueTitle, Rounds: int(s.Round),
 		PullRequest: int(s.PullRequest), Commit: s.MergeCommit, Branch: s.Branch, Summary: s.Summary}
 	if s.Checks != nil {
@@ -349,7 +349,7 @@ func scoreEvidence(t *c4v1beta1.Task) model.ScoreEvidence {
 	if s.Review != nil {
 		e.ReviewVerdict, e.ReviewSummary = s.Review.Verdict, s.Review.Summary
 	}
-	if s.Phase == c4v1beta1.TaskFailed {
+	if s.Phase == factoryv1beta1.TaskFailed {
 		e.FailedReason = conditionMessageOf(s.Conditions, ConditionSucceeded)
 	}
 	if s.PersonCommits != nil {
@@ -371,18 +371,18 @@ func conditionMessageOf(conds []metav1.Condition, typ string) string {
 }
 
 // implementerConfig is the configuration t's newest implement run recorded.
-func implementerConfig(t *c4v1beta1.Task) c4v1beta1.TaskRunConfig {
+func implementerConfig(t *factoryv1beta1.Task) factoryv1beta1.TaskRunConfig {
 	for _, run := range slices.Backward(t.Status.Runs) {
 		if run.Role == model.RoleImplementer && run.Harness != "" {
-			return c4v1beta1.TaskRunConfig{Agent: run.Agent, Harness: run.Harness, Model: run.Model}
+			return factoryv1beta1.TaskRunConfig{Agent: run.Agent, Harness: run.Harness, Model: run.Model}
 		}
 	}
-	return c4v1beta1.TaskRunConfig{}
+	return factoryv1beta1.TaskRunConfig{}
 }
 
 // tallyScores counts the verdicts of the Scorer's finished Score Tasks of its
 // current generation.
-func tallyScores(status *c4v1beta1.ScorerStatus, scorer *c4v1beta1.Scorer, scores map[string]*c4v1beta1.Task) {
+func tallyScores(status *factoryv1beta1.ScorerStatus, scorer *factoryv1beta1.Scorer, scores map[string]*factoryv1beta1.Task) {
 	var verdicts [][]model.ScoreCriterion
 	for _, t := range scores {
 		if t.Spec.Score.ScorerGeneration != scorer.Generation || len(t.Status.Score.Criteria) == 0 ||
@@ -398,7 +398,7 @@ func tallyScores(status *c4v1beta1.ScorerStatus, scorer *c4v1beta1.Scorer, score
 	status.Scored = int32(len(verdicts))
 	status.Criteria = nil
 	for _, c := range model.TallyScores(scorer.Spec.Criteria, verdicts) {
-		status.Criteria = append(status.Criteria, c4v1beta1.ScorerCriterionCount{Criterion: c.Criterion,
+		status.Criteria = append(status.Criteria, factoryv1beta1.ScorerCriterionCount{Criterion: c.Criterion,
 			Pass: int32(c.Pass), Fail: int32(c.Fail), Unclear: int32(c.Unclear)})
 	}
 }
@@ -414,7 +414,7 @@ func (r *ScorerReconciler) now() time.Time {
 // its namespace changes: one that finished, or one of its Score Tasks.
 func (r *ScorerReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	toScorers := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
-		var scorers c4v1beta1.ScorerList
+		var scorers factoryv1beta1.ScorerList
 		if err := mgr.GetClient().List(ctx, &scorers, client.InNamespace(obj.GetNamespace())); err != nil {
 			return nil
 		}
@@ -425,8 +425,8 @@ func (r *ScorerReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return reqs
 	})
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.Scorer{}).
-		Watches(&c4v1beta1.Task{}, toScorers).
+		For(&factoryv1beta1.Scorer{}).
+		Watches(&factoryv1beta1.Task{}, toScorers).
 		Named("scorer").
 		Complete(r)
 }

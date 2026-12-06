@@ -280,13 +280,13 @@ func same(a, b Tree, p string) bool {
 	return inA == inB && (!inA || fa.Executable == fb.Executable && bytes.Equal(fa.Data, fb.Data))
 }
 
-// UpdateMessage is the message of the commit that updates in's Container from
+// UpdateMessage is the message of the commit that updates in's Unit from
 // the Standard name at version from to version to.
 func UpdateMessage(in Input, name string, from, to model.StandardVersion, u Update) string {
 	from, to = from.Normal(), to.Normal()
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s\n\n", model.StandardUpdateTitle(name, from, to))
-	fmt.Fprintf(&b, "Brings the files of %s from %s to %s for Container %s.\n", name, from.Ref, to.Ref, in.Container)
+	fmt.Fprintf(&b, "Brings the files of %s from %s to %s for Unit %s.\n", name, from.Ref, to.Ref, in.Unit)
 	if from.Checks != to.Checks {
 		fmt.Fprintf(&b, "CI runs the full check %s.\n", checksWhen(to.Checks))
 	}
@@ -296,7 +296,7 @@ func UpdateMessage(in Input, name string, from, to model.StandardVersion, u Upda
 	if len(u.LeftOut) > 0 {
 		fmt.Fprintf(&b, "Left out, changed in the repository since %s: %s.\n", from.Ref, joinAnd(u.LeftOut))
 	}
-	fmt.Fprintf(&b, "\n%s: %s/%s\n", trailerContainer, in.Project, in.Container)
+	fmt.Fprintf(&b, "\n%s: %s/%s\n", trailerUnit, in.Project, in.Unit)
 	b.WriteString(UpdateTrailers(name, from, to))
 	return b.String()
 }
@@ -318,29 +318,29 @@ func UpdateTrailers(name string, from, to model.StandardVersion) string {
 }
 
 // AdoptionMessage is the message of the commit that brings the files of the
-// Standard name at version v into the repository in's Container adopted
+// Standard name at version v into the repository in's Unit adopted
 // without them (#97).
 func AdoptionMessage(in Input, name string, v model.StandardVersion) string {
 	v = v.Normal()
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s\n\n", model.StandardAdoptionTitle(name, v))
-	fmt.Fprintf(&b, "Writes the files of %s at %s that the repository of Container %s didn't hold as the Standard "+
-		"renders them.\nCI runs the full check %s.\n", name, v.Ref, in.Container, checksWhen(v.Checks))
-	fmt.Fprintf(&b, "\n%s: %s/%s\n", trailerContainer, in.Project, in.Container)
+	fmt.Fprintf(&b, "Writes the files of %s at %s that the repository of Unit %s didn't hold as the Standard "+
+		"renders them.\nCI runs the full check %s.\n", name, v.Ref, in.Unit, checksWhen(v.Checks))
+	fmt.Fprintf(&b, "\n%s: %s/%s\n", trailerUnit, in.Project, in.Unit)
 	fmt.Fprintf(&b, "%s: %s@%s\n", trailerAdoption, name, v.Ref)
 	return b.String()
 }
 
-// TakeMessage is the message of the commit that takes, for in's Container, the
+// TakeMessage is the message of the commit that takes, for in's Unit, the
 // Standard name's version at ref of the files its updates left out.
 func TakeMessage(in Input, name, ref string, t Take) string {
 	var b strings.Builder
 	paths := t.Paths()
 	fmt.Fprintf(&b, "%s\n\n", model.StandardTakeTitle(name, ref, paths))
-	fmt.Fprintf(&b, "Takes the version of %s at %s of %s for Container %s, as a person answered: merged with "+
+	fmt.Fprintf(&b, "Takes the version of %s at %s of %s for Unit %s, as a person answered: merged with "+
 		"the repository's changes, the Standard's lines kept where both changed the same ones.\n",
-		name, ref, joinAnd(paths), in.Container)
-	fmt.Fprintf(&b, "\n%s: %s/%s\n", trailerContainer, in.Project, in.Container)
+		name, ref, joinAnd(paths), in.Unit)
+	fmt.Fprintf(&b, "\n%s: %s/%s\n", trailerUnit, in.Project, in.Unit)
 	fmt.Fprintf(&b, "%s: %s@%s\n", trailerTake, name, ref)
 	return b.String()
 }
@@ -370,10 +370,10 @@ const trailerOperations = "Operations-Update"
 func OperationsMessage(in Input, from model.Operations) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s\n\n", model.OperationsUpdateTitle())
-	fmt.Fprintf(&b, "The factory rendered %s again from the spec.operations of Container %s; no other file "+
-		"changes.\nFrom: %s.\nTo: %s.\n", model.OperationsFile, in.Container, model.OperationsSummary(from),
+	fmt.Fprintf(&b, "The factory rendered %s again from the spec.operations of Unit %s; no other file "+
+		"changes.\nFrom: %s.\nTo: %s.\n", model.OperationsFile, in.Unit, model.OperationsSummary(from),
 		model.OperationsSummary(in.Operations))
-	fmt.Fprintf(&b, "\n%s: %s/%s\n", trailerContainer, in.Project, in.Container)
+	fmt.Fprintf(&b, "\n%s: %s/%s\n", trailerUnit, in.Project, in.Unit)
 	fmt.Fprintf(&b, "%s: %s\n", trailerOperations, strings.TrimPrefix(model.OperationsUpdateBranch(in.Operations),
 		"operations-update/"))
 	return b.String()

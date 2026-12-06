@@ -24,7 +24,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
 )
@@ -32,7 +32,7 @@ import (
 // defaultCI is the CI system of a GitProvider of the default kind, the one
 // the suite's GitProvider forge is.
 func defaultCI() model.CI {
-	ci, err := model.HostCI(string(c4v1beta1.GitProviderDefault))
+	ci, err := model.HostCI(string(factoryv1beta1.GitProviderDefault))
 	if err != nil {
 		panic(err)
 	}
@@ -52,44 +52,44 @@ func createFactory(ns string) {
 // python-fastapi at frameworkRef.
 func createFactoryAt(ns, frameworkRef string) {
 	GinkgoHelper()
-	service, worker, job := c4v1beta1.ContainerTypeService, c4v1beta1.ContainerTypeWorker, c4v1beta1.ContainerTypeJob
-	operator := c4v1beta1.ContainerTypeOperator
+	service, worker, job := factoryv1beta1.UnitTypeService, factoryv1beta1.UnitTypeWorker, factoryv1beta1.UnitTypeJob
+	operator := factoryv1beta1.UnitTypeOperator
 	mustCreate(
 		&corev1.Secret{
 			ObjectMeta: objectMeta(ns, "forge-credentials"),
 			StringData: map[string]string{"username": "c4admin", "token": rand.Text()},
 		},
-		&c4v1beta1.GitProvider{
+		&factoryv1beta1.GitProvider{
 			ObjectMeta: objectMeta(ns, "forge"),
-			Spec: c4v1beta1.GitProviderSpec{
+			Spec: factoryv1beta1.GitProviderSpec{
 				URL:                  "http://forge.forge.svc.cluster.local:3000",
 				Owner:                ns,
-				CredentialsSecretRef: c4v1beta1.LocalRef{Name: "forge-credentials"},
+				CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "forge-credentials"},
 			},
 		},
-		&c4v1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
+		&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
 			Spec: newFrameworkSpec(templatesURL+"python-fastapi", frameworkRef, service)},
-		&c4v1beta1.Framework{ObjectMeta: objectMeta(ns, "go-kubebuilder"),
+		&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "go-kubebuilder"),
 			Spec: newFrameworkSpec(templatesURL+"go-kubebuilder", "v1.0.0", operator)},
-		&c4v1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
+		&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
 			Spec: newCatalogSpec(templatesURL+"small", "v1.2.0", service, worker, job, operator)},
-		&c4v1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
+		&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
 			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.12.0", service, worker, job)},
-		&c4v1beta1.Connector{ObjectMeta: objectMeta(ns, "postgres"),
-			Spec: c4v1beta1.ConnectorSpec{CatalogEntrySpec: newCatalogSpec(templatesURL+"postgres", "v1.4.0", service, worker)}},
+		&factoryv1beta1.Connector{ObjectMeta: objectMeta(ns, "postgres"),
+			Spec: factoryv1beta1.ConnectorSpec{CatalogEntrySpec: newCatalogSpec(templatesURL+"postgres", "v1.4.0", service, worker)}},
 	)
 }
 
-var _ = Describe("Container catalog choices", func() {
+var _ = Describe("Unit catalog choices", func() {
 	It("stays Pending until every reference exists, naming the missing ones", func() {
 		ns := newProjectNamespace()
-		container := newContainer(ns, "orders-api", "webshop-core", c4v1beta1.ContainerTypeService)
-		mustCreate(newSystem(ns, "webshop-core"), container)
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		mustCreate(newSystem(ns, "webshop-core"), unit)
 
 		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-			g.Expect(container.Status.Phase).To(Equal(c4v1beta1.ContainerPending))
-			cond := condition(container.Status.Conditions, c4v1beta1.ConditionReferencesResolved)
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitPending))
+			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Message).To(Equal(
 				"GitProvider forge, Framework python-fastapi, Compute small, Deployment k8s-manifests not found"))
@@ -97,10 +97,10 @@ var _ = Describe("Container catalog choices", func() {
 
 		createFactory(ns)
 		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-			g.Expect(condition(container.Status.Conditions, c4v1beta1.ConditionReferencesResolved)).
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+			g.Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)).
 				To(HaveField("Status", metav1.ConditionTrue))
-			g.Expect(condition(container.Status.Conditions, c4v1beta1.ConditionChoicesValid)).
+			g.Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionChoicesValid)).
 				To(HaveField("Status", metav1.ConditionTrue))
 		}).Should(Succeed())
 	})
@@ -108,31 +108,31 @@ var _ = Describe("Container catalog choices", func() {
 	It("fails a static-site that uses python-fastapi, with a clear message", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		container := newContainer(ns, "storefront", "webshop-core", c4v1beta1.ContainerTypeStaticSite)
-		container.Spec.ComputeRef, container.Spec.DeploymentRef = nil, nil
-		mustCreate(newSystem(ns, "webshop-core"), container)
+		unit := newUnit(ns, "storefront", "webshop-core", factoryv1beta1.UnitTypeStaticSite)
+		unit.Spec.ComputeRef, unit.Spec.DeploymentRef = nil, nil
+		mustCreate(newSystem(ns, "webshop-core"), unit)
 
 		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "storefront"), container)).To(Succeed())
-			g.Expect(container.Status.Phase).To(Equal(c4v1beta1.ContainerFailed))
-			cond := condition(container.Status.Conditions, c4v1beta1.ConditionChoicesValid)
+			g.Expect(k8sClient.Get(ctx, key(ns, "storefront"), unit)).To(Succeed())
+			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitFailed))
+			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionChoicesValid)
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
-			g.Expect(cond.Reason).To(Equal(c4v1beta1.ReasonUnsupportedType))
+			g.Expect(cond.Reason).To(Equal(factoryv1beta1.ReasonUnsupportedType))
 			g.Expect(cond.Message).To(Equal("python-fastapi does not support static-site"))
 		}).Should(Succeed())
 	})
 
-	It("fails a Container on a Framework that deploys itself when it names a Compute or Deployment", func() {
+	It("fails a Unit on a Framework that deploys itself when it names a Compute or Deployment", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		fargate := &c4v1beta1.Framework{ObjectMeta: objectMeta(ns, "aws-fargate-ts"),
-			Spec: newFrameworkSpec(templatesURL+"aws-fargate-ts", "v1.0.0", c4v1beta1.ContainerTypeService)}
+		fargate := &factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "aws-fargate-ts"),
+			Spec: newFrameworkSpec(templatesURL+"aws-fargate-ts", "v1.0.0", factoryv1beta1.UnitTypeService)}
 		fargate.Spec.DeploysItself = true
-		onFargate := func(name string) *c4v1beta1.Container {
-			container := newContainer(ns, name, "webshop-core", c4v1beta1.ContainerTypeService)
-			container.Spec.FrameworkRef.Name = "aws-fargate-ts"
-			return container
+		onFargate := func(name string) *factoryv1beta1.Unit {
+			unit := newUnit(ns, name, "webshop-core", factoryv1beta1.UnitTypeService)
+			unit.Spec.FrameworkRef.Name = "aws-fargate-ts"
+			return unit
 		}
 		deployed, own := onFargate("orders-api"), onFargate("orders-ecs")
 		own.Spec.ComputeRef, own.Spec.DeploymentRef = nil, nil
@@ -140,18 +140,18 @@ var _ = Describe("Container catalog choices", func() {
 
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), deployed)).To(Succeed())
-			g.Expect(deployed.Status.Phase).To(Equal(c4v1beta1.ContainerFailed))
-			cond := condition(deployed.Status.Conditions, c4v1beta1.ConditionChoicesValid)
+			g.Expect(deployed.Status.Phase).To(Equal(factoryv1beta1.UnitFailed))
+			cond := condition(deployed.Status.Conditions, factoryv1beta1.ConditionChoicesValid)
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
-			g.Expect(cond.Reason).To(Equal(c4v1beta1.ReasonDeploysItself))
+			g.Expect(cond.Reason).To(Equal(factoryv1beta1.ReasonDeploysItself))
 			g.Expect(cond.Message).To(Equal("aws-fargate-ts deploys itself: its template's app (on AWS, its CDK app) " +
-				"is the Container's deployment, so it takes no Compute and no Deployment " +
+				"is the Unit's deployment, so it takes no Compute and no Deployment " +
 				"but " + model.DeploymentHostRelease + ", which ships its cloud assembly; " +
 				"remove computeRef small and deploymentRef k8s-manifests"))
 
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-ecs"), own)).To(Succeed())
-			g.Expect(condition(own.Status.Conditions, c4v1beta1.ConditionChoicesValid)).
+			g.Expect(condition(own.Status.Conditions, factoryv1beta1.ConditionChoicesValid)).
 				To(HaveField("Status", metav1.ConditionTrue))
 		}).Should(Succeed())
 	})
@@ -160,27 +160,27 @@ var _ = Describe("Container catalog choices", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		mustCreate(newSystem(ns, "webshop-core"))
-		operator := func(name, framework string) *c4v1beta1.Container {
-			container := newContainer(ns, name, "webshop-core", c4v1beta1.ContainerTypeOperator)
-			container.Spec.FrameworkRef.Name = framework
-			container.Spec.DeploymentRef = nil
-			return container
+		operator := func(name, framework string) *factoryv1beta1.Unit {
+			unit := newUnit(ns, name, "webshop-core", factoryv1beta1.UnitTypeOperator)
+			unit.Spec.FrameworkRef.Name = framework
+			unit.Spec.DeploymentRef = nil
+			return unit
 		}
 		accepted, rejected := operator("orders-operator", "go-kubebuilder"), operator("orders-sync", "python-fastapi")
 		mustCreate(accepted, rejected)
 
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-operator"), accepted)).To(Succeed())
-			g.Expect(condition(accepted.Status.Conditions, c4v1beta1.ConditionChoicesValid)).
+			g.Expect(condition(accepted.Status.Conditions, factoryv1beta1.ConditionChoicesValid)).
 				To(HaveField("Status", metav1.ConditionTrue))
 		}).Should(Succeed())
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-sync"), rejected)).To(Succeed())
-			g.Expect(rejected.Status.Phase).To(Equal(c4v1beta1.ContainerFailed))
-			cond := condition(rejected.Status.Conditions, c4v1beta1.ConditionChoicesValid)
+			g.Expect(rejected.Status.Phase).To(Equal(factoryv1beta1.UnitFailed))
+			cond := condition(rejected.Status.Conditions, factoryv1beta1.ConditionChoicesValid)
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
-			g.Expect(cond.Reason).To(Equal(c4v1beta1.ReasonUnsupportedType))
+			g.Expect(cond.Reason).To(Equal(factoryv1beta1.ReasonUnsupportedType))
 			g.Expect(cond.Message).To(Equal("python-fastapi does not support operator"))
 		}).Should(Succeed())
 	})
@@ -188,20 +188,20 @@ var _ = Describe("Container catalog choices", func() {
 	It("checks Connectors reached through Relationships too", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		container := newContainer(ns, "nightly-export", "webshop-core", c4v1beta1.ContainerTypeJob)
-		container.Spec.FrameworkRef.Name = "python-fastapi"
-		container.Spec.DeploymentRef = nil
+		unit := newUnit(ns, "nightly-export", "webshop-core", factoryv1beta1.UnitTypeJob)
+		unit.Spec.FrameworkRef.Name = "python-fastapi"
+		unit.Spec.DeploymentRef = nil
 		mustCreate(
 			newSystem(ns, "webshop-core"),
 			newOrdersDB(ns),
 			newRelationship(ns, "export-reads-orders",
-				element(c4v1beta1.ElementContainer, "nightly-export"),
-				element(c4v1beta1.ElementDataStore, "orders-db")),
-			container,
+				element(factoryv1beta1.ElementUnit, "nightly-export"),
+				element(factoryv1beta1.ElementDataStore, "orders-db")),
+			unit,
 		)
 		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "nightly-export"), container)).To(Succeed())
-			cond := condition(container.Status.Conditions, c4v1beta1.ConditionChoicesValid)
+			g.Expect(k8sClient.Get(ctx, key(ns, "nightly-export"), unit)).To(Succeed())
+			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionChoicesValid)
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Message).To(Equal("python-fastapi and postgres do not support job"))
 		}).Should(Succeed())
@@ -210,18 +210,18 @@ var _ = Describe("Container catalog choices", func() {
 	It("recovers when the spec is fixed", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		container := newContainer(ns, "storefront", "webshop-core", c4v1beta1.ContainerTypeStaticSite)
-		mustCreate(newSystem(ns, "webshop-core"), container)
+		unit := newUnit(ns, "storefront", "webshop-core", factoryv1beta1.UnitTypeStaticSite)
+		mustCreate(newSystem(ns, "webshop-core"), unit)
 		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "storefront"), container)).To(Succeed())
-			g.Expect(container.Status.Phase).To(Equal(c4v1beta1.ContainerFailed))
+			g.Expect(k8sClient.Get(ctx, key(ns, "storefront"), unit)).To(Succeed())
+			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitFailed))
 		}).Should(Succeed())
 
-		Expect(patch(container, func() { container.Spec.Type = c4v1beta1.ContainerTypeService })).To(Succeed())
+		Expect(patch(unit, func() { unit.Spec.Type = factoryv1beta1.UnitTypeService })).To(Succeed())
 		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "storefront"), container)).To(Succeed())
-			g.Expect(container.Status.Phase).NotTo(Equal(c4v1beta1.ContainerFailed))
-			g.Expect(condition(container.Status.Conditions, c4v1beta1.ConditionChoicesValid)).
+			g.Expect(k8sClient.Get(ctx, key(ns, "storefront"), unit)).To(Succeed())
+			g.Expect(unit.Status.Phase).NotTo(Equal(factoryv1beta1.UnitFailed))
+			g.Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionChoicesValid)).
 				To(HaveField("Status", metav1.ConditionTrue))
 		}).Should(Succeed())
 	})
@@ -229,17 +229,17 @@ var _ = Describe("Container catalog choices", func() {
 	It("waits for a DataStore named by a Relationship", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		container := newContainer(ns, "orders-api", "webshop-core", c4v1beta1.ContainerTypeService)
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		mustCreate(
 			newSystem(ns, "webshop-core"),
 			newRelationship(ns, "orders-api-to-orders-db",
-				element(c4v1beta1.ElementContainer, "orders-api"),
-				element(c4v1beta1.ElementDataStore, "orders-db")),
-			container,
+				element(factoryv1beta1.ElementUnit, "orders-api"),
+				element(factoryv1beta1.ElementDataStore, "orders-db")),
+			unit,
 		)
 		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-			cond := condition(container.Status.Conditions, c4v1beta1.ConditionReferencesResolved)
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Message).To(Equal("DataStore orders-db not found"))
 		}).Should(Succeed())

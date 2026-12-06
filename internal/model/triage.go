@@ -290,7 +290,7 @@ type ProposedIssue struct {
 	Milestone string
 }
 
-// TriageTask is a Triage Task on a Crew's Container: its issue, and whether
+// TriageTask is a Triage Task on a Crew's Unit: its issue, and whether
 // it ended and failed, and whether a person answered its parked issue's
 // question from chat (PlanChatAnswer), which sends the issue back to be
 // triaged again.
@@ -307,10 +307,10 @@ type TriageFacts struct {
 	// On means the Crew names a triager.
 	On             bool
 	Paused         bool
-	ContainerReady bool
+	UnitReady bool
 	// Proposed are the open issues labelled status/proposed.
 	Proposed []ProposedIssue
-	// Tasks are the Container's Triage Tasks.
+	// Tasks are the Unit's Triage Tasks.
 	Tasks []TriageTask
 }
 
@@ -332,12 +332,12 @@ type TriageStart struct {
 }
 
 // NextTriage decides a Crew's triage: with a triager, not paused and its
-// Container Ready, and no Triage Task at work, it starts one for the lowest
+// Unit Ready, and no Triage Task at work, it starts one for the lowest
 // proposed issue outside the Later milestone that no Triage Task decided (a
 // park a person answered from chat decided nothing), and whose triage has
 // not failed MaxIssueAttempts times. One triage runs at a time, and none
 // takes a place from the Crew's parallel.
-func NextTriage(container string, f TriageFacts) TriageStep {
+func NextTriage(unit string, f TriageFacts) TriageStep {
 	var step TriageStep
 	tries, decided := map[int]int{}, map[int]bool{}
 	failed := map[int]int{}
@@ -355,7 +355,7 @@ func NextTriage(container string, f TriageFacts) TriageStep {
 			decided[t.Issue] = true
 		}
 	}
-	if !f.On || f.Paused || !f.ContainerReady || step.Active != "" {
+	if !f.On || f.Paused || !f.UnitReady || step.Active != "" {
 		return step
 	}
 	issues := slices.Clone(f.Proposed)
@@ -367,7 +367,7 @@ func NextTriage(container string, f TriageFacts) TriageStep {
 		}
 		attempt := tries[issue.Number] + 1
 		step.Start = &TriageStart{Issue: issue.Number, Attempt: attempt,
-			Task: TriageTaskName(container, issue.Number, attempt)}
+			Task: TriageTaskName(unit, issue.Number, attempt)}
 		return step
 	}
 	return step
@@ -375,8 +375,8 @@ func NextTriage(container string, f TriageFacts) TriageStep {
 
 // TriageTaskName names the Triage Task of an issue: <container>-<issue>-triage,
 // with the attempt from the second one on.
-func TriageTaskName(container string, issue, attempt int) string {
-	name := container + "-" + strconv.Itoa(issue) + "-triage"
+func TriageTaskName(unit string, issue, attempt int) string {
+	name := unit + "-" + strconv.Itoa(issue) + "-triage"
 	if attempt > 1 {
 		name += "-" + strconv.Itoa(attempt)
 	}

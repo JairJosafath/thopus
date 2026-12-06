@@ -23,7 +23,7 @@ import (
 
 // RelationshipSpec defines the desired state of Relationship.
 // +kubebuilder:validation:XValidation:rule="!(self.source.kind == self.target.kind && self.source.name == self.target.name)",message="a Relationship cannot point to itself"
-// +kubebuilder:validation:XValidation:rule="!has(self.bundles) || !self.bundles || (self.source.kind == 'Container' && self.target.kind == 'Container')",message="only a Container to Container link can bundle"
+// +kubebuilder:validation:XValidation:rule="!has(self.bundles) || !self.bundles || (self.source.kind == 'Unit' && self.target.kind == 'Unit')",message="only a Unit to Unit link can bundle"
 type RelationshipSpec struct {
 	// source is the element the link starts from, and its owner. It can't change.
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="source is immutable"
@@ -41,17 +41,17 @@ type RelationshipSpec struct {
 	// +optional
 	Description string `json:"description,omitempty"`
 
-	// bundles says the source Container ships a pinned release of the target
-	// Container, as an extension ships its server. Each release the target's Crew
-	// tags files a bump issue in the source's repository. Only a Container to
-	// Container link can bundle; it can change, as it touches no scaffold.
+	// bundles says the source Unit ships a pinned release of the target
+	// Unit, as an extension ships its server. Each release the target's Crew
+	// tags files a bump issue in the source's repository. Only a Unit to
+	// Unit link can bundle; it can change, as it touches no scaffold.
 	// +optional
 	Bundles bool `json:"bundles,omitempty"`
 }
 
 // RelationshipStatus defines the observed state of Relationship.
 type RelationshipStatus struct {
-	// conditions: ReferencesResolved, and Applied for a Container to DataStore link.
+	// conditions: ReferencesResolved, and Applied for a Unit to DataStore link.
 	// +listType=map
 	// +listMapKey=type
 	// +optional
@@ -69,7 +69,7 @@ type RelationshipStatus struct {
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
 // Relationship is a directed link between two elements, owned by its source.
-// Only a Container to DataStore link changes a scaffold; the rest tell the story.
+// Only a Unit to DataStore link changes a scaffold; the rest tell the story.
 type Relationship struct {
 	metav1.TypeMeta `json:",inline"`
 

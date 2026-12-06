@@ -101,7 +101,7 @@ func planSpecTags() []string {
 			walk(f.Type)
 		}
 	}
-	for _, spec := range []any{planText{}, planSystemSpec{}, planContainerSpec{}, planDataStoreSpec{},
+	for _, spec := range []any{planText{}, planSystemSpec{}, planUnitSpec{}, planDataStoreSpec{},
 		planRelationshipSpec{}} {
 		walk(reflect.TypeOf(spec))
 	}
@@ -285,7 +285,7 @@ func TestPlannerGuideSaysWhenASystemIsExternal(t *testing.T) {
 }
 
 // #1622: the guide tells the planner to prefer a Bundle of catalog.yaml, and
-// its example plan has a Container on one and one on the sides.
+// its example plan has a Unit on one and one on the sides.
 func TestPlannerGuidePrefersABundle(t *testing.T) {
 	for _, want := range []string{"**Use only the listed catalog, and prefer a Bundle.**",
 		"Its `bundles` list the namespace's", "`bundleRef` and none of `frameworkRef`",
@@ -300,7 +300,7 @@ func TestPlannerGuidePrefersABundle(t *testing.T) {
 	}
 	var onBundle, onSides bool
 	for _, o := range plan.Objects {
-		if o.Kind != KindContainer {
+		if o.Kind != KindUnit {
 			continue
 		}
 		switch {
@@ -311,6 +311,6 @@ func TestPlannerGuidePrefersABundle(t *testing.T) {
 		}
 	}
 	if !onBundle || !onSides {
-		t.Errorf("the example plan's Containers: on a Bundle %v, on the sides %v; want both", onBundle, onSides)
+		t.Errorf("the example plan's Units: on a Bundle %v, on the sides %v; want both", onBundle, onSides)
 	}
 }

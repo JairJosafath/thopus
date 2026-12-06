@@ -32,7 +32,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // startAPIServer runs envtest with the CRDs and returns a client, or skips when
@@ -54,7 +54,7 @@ func startAPIServer(t *testing.T) client.Client {
 
 	scheme := runtime.NewScheme()
 	_ = clientgoscheme.AddToScheme(scheme)
-	_ = c4v1beta1.AddToScheme(scheme)
+	_ = factoryv1beta1.AddToScheme(scheme)
 	c, err := client.New(cfg, client.Options{Scheme: scheme})
 	if err != nil {
 		t.Fatal(err)
@@ -77,9 +77,9 @@ func (w testWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func sessions(t *testing.T, c client.Client) []c4v1beta1.Session {
+func sessions(t *testing.T, c client.Client) []factoryv1beta1.Session {
 	t.Helper()
-	var list c4v1beta1.SessionList
+	var list factoryv1beta1.SessionList
 	if err := c.List(context.Background(), &list, client.InNamespace("webshop")); err != nil {
 		t.Fatal(err)
 	}
@@ -104,22 +104,22 @@ func TestRunRegistersHeartbeatsAndDeletes(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		done <- Run(ctx, c, Options{
-			Namespace: "webshop", Container: "orders-api", Actor: c4v1beta1.ActorAgent,
+			Namespace: "webshop", Unit: "orders-api", Actor: factoryv1beta1.ActorAgent,
 			Summary: "Adding order validation", Heartbeat: 200 * time.Millisecond,
 			Log: testLogger(t),
 		})
 	}()
 
-	var first c4v1beta1.Session
+	var first factoryv1beta1.Session
 	waitFor(t, "an Active Session", func() bool {
 		items := sessions(t, c)
-		if len(items) == 1 && items[0].Status.Phase == c4v1beta1.SessionActive {
+		if len(items) == 1 && items[0].Status.Phase == factoryv1beta1.SessionActive {
 			first = items[0]
 			return true
 		}
 		return false
 	})
-	if first.Spec.ContainerRef.Name != "orders-api" || first.Spec.Actor != c4v1beta1.ActorAgent ||
+	if first.Spec.UnitRef.Name != "orders-api" || first.Spec.Actor != factoryv1beta1.ActorAgent ||
 		first.Spec.Summary != "Adding order validation" {
 		t.Errorf("spec = %+v", first.Spec)
 	}
@@ -145,7 +145,7 @@ func TestRunRegistersAgainWhenDeleted(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		if err := Run(ctx, c, Options{Namespace: "webshop", Container: "orders-api",
+		if err := Run(ctx, c, Options{Namespace: "webshop", Unit: "orders-api",
 			Heartbeat: 100 * time.Millisecond, Log: testLogger(t)}); err != nil {
 			t.Errorf("Run() = %v", err)
 		}
@@ -162,12 +162,12 @@ func TestRunRegistersAgainWhenDeleted(t *testing.T) {
 		}
 		return false
 	})
-	if err := c.Delete(ctx, &c4v1beta1.Session{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "webshop"}}); err != nil {
+	if err := c.Delete(ctx, &factoryv1beta1.Session{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "webshop"}}); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, "a new Session", func() bool {
 		items := sessions(t, c)
-		return len(items) == 1 && items[0].Name != name && items[0].Spec.Actor == c4v1beta1.ActorHuman
+		return len(items) == 1 && items[0].Name != name && items[0].Spec.Actor == factoryv1beta1.ActorHuman
 	})
 }
 
@@ -190,7 +190,7 @@ func TestFindIdentity(t *testing.T) {
 	if err := opts.FromIdentity(found); err != nil {
 		t.Fatal(err)
 	}
-	if opts.Namespace != "webshop" || opts.Container != "orders-api" {
+	if opts.Namespace != "webshop" || opts.Unit != "orders-api" {
 		t.Errorf("options = %+v", opts)
 	}
 	if _, err := FindIdentity(t.TempDir()); err == nil {

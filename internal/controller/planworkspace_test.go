@@ -23,18 +23,18 @@ import (
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// planBriefs records main's brief.md of a Brief's workspace when the Brief
+// planProblems records main's problem.md of a Problem's workspace when the Problem
 // reconciler makes a Plan Task: what its planner clones, before any later
 // reconcile writes the workspace again.
-var planBriefs = &planWorkspaces{briefs: map[client.ObjectKey]string{}}
+var planProblems = &planWorkspaces{problems: map[client.ObjectKey]string{}}
 
 type planWorkspaces struct {
 	mu     sync.Mutex
-	briefs map[client.ObjectKey]string
+	problems map[client.ObjectKey]string
 	// refused are the namespaces whose Plan Task creates fail, as an API
 	// server that refuses them would.
 	refused map[string]bool
@@ -60,12 +60,12 @@ func (p *planWorkspaces) refuses(ns string) bool {
 	return p.refused[ns]
 }
 
-// briefAt returns main's brief.md when Plan Task key was made.
-func (p *planWorkspaces) briefAt(key client.ObjectKey) (string, bool) {
+// problemAt returns main's problem.md when Plan Task key was made.
+func (p *planWorkspaces) problemAt(key client.ObjectKey) (string, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	brief, ok := p.briefs[key]
-	return brief, ok
+	problem, ok := p.problems[key]
+	return problem, ok
 }
 
 // wrap is c with its Plan Task creates recorded.
@@ -79,18 +79,18 @@ type planRecordingClient struct {
 }
 
 func (c planRecordingClient) Create(ctx context.Context, obj client.Object, opts ...client.CreateOption) error {
-	task, ok := obj.(*c4v1beta1.Task)
-	if !ok || task.Spec.Kind != c4v1beta1.TaskPlan || task.Spec.BriefRef == nil {
+	task, ok := obj.(*factoryv1beta1.Task)
+	if !ok || task.Spec.Kind != factoryv1beta1.TaskPlan || task.Spec.ProblemRef == nil {
 		return c.Client.Create(ctx, obj, opts...)
 	}
 	if c.plans.refuses(task.Namespace) {
 		return errPlanCreateFault
 	}
-	brief := string(gitFake.Repo(task.Namespace, model.BriefRepository(task.Spec.BriefRef.Name)).Files[model.BriefFile].Data)
+	problem := string(gitFake.Repo(task.Namespace, model.ProblemRepository(task.Spec.ProblemRef.Name)).Files[model.ProblemFile].Data)
 	err := c.Client.Create(ctx, obj, opts...)
 	if err == nil {
 		c.plans.mu.Lock()
-		c.plans.briefs[client.ObjectKeyFromObject(task)] = brief
+		c.plans.problems[client.ObjectKeyFromObject(task)] = problem
 		c.plans.mu.Unlock()
 	}
 	return err

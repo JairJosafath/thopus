@@ -62,7 +62,7 @@ type BundleSpec struct {
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
 // Bundle is a catalog entry with no template of its own: a Framework, Standard,
-// Compute and Deployment picked together, which a Container names instead of
+// Compute and Deployment picked together, which a Unit names instead of
 // the four. It has no reconciler and no status; what it supports is the
 // intersection of its entries' supportedTypes, computed where it is read.
 // It is owned by the Project.

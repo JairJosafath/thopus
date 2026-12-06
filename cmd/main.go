@@ -51,7 +51,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/conversion"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/features"
 	"github.com/JairJosafath/thopus/internal/adapters/argocd"
 	"github.com/JairJosafath/thopus/internal/adapters/awsenv"
@@ -83,7 +83,7 @@ func init() {
 
 	// The webhook certificate's CA is patched into the CRDs.
 	utilruntime.Must(apiextensionsv1.AddToScheme(scheme))
-	utilruntime.Must(c4v1beta1.AddToScheme(scheme))
+	utilruntime.Must(factoryv1beta1.AddToScheme(scheme))
 	// +kubebuilder:scaffold:scheme
 }
 
@@ -203,7 +203,7 @@ func main() {
 			"The client default of 15s ends the manager whenever the API server stalls for 10s, which a "+
 			"busy single-node cluster does while agents and CI run.")
 	flag.DurationVar(&scaffoldSettle, "scaffold-settle", model.DefaultScaffoldSettle,
-		"How long a new Container waits after its creation before it is scaffolded, so the Relationships "+
+		"How long a new Unit waits after its creation before it is scaffolded, so the Relationships "+
 			"applied with it are there; 0 scaffolds at once (#43).")
 	flag.DurationVar(&externalRecheck, "external-recheck", 30*time.Second,
 		"How often a Task whose run is outside the cluster reads its issue's markers when no delivery of the "+
@@ -240,9 +240,9 @@ func main() {
 		"Slack's Web API, which a Chat with host: slack makes its channels at and thopus-chat reads them from, "+
 			"such as GovSlack's.")
 	flag.StringVar(&linearAPIURL, "linear-api-url", linear.APIURL,
-		"Linear's GraphQL address, which a Brief's request source on Linear is read and answered at.")
+		"Linear's GraphQL address, which a Problem's request source on Linear is read and answered at.")
 	flag.StringVar(&jiraAPIURL, "jira-api-url", jira.APIURL,
-		"Atlassian's API gateway, which a Brief's request source on Jira Cloud is read and answered at, "+
+		"Atlassian's API gateway, which a Problem's request source on Jira Cloud is read and answered at, "+
 			"with the site's cloud ID: <url>/ex/jira/<cloudID>.")
 	flag.StringVar(&gitEventsURL, "git-events-url", "",
 		"The base address the Git host delivers events to, such as http://thopus-git-events.<namespace>.svc:8082: "+
@@ -491,8 +491,8 @@ func main() {
 		setupLog.Error(err, "Failed to set up field indexes")
 		os.Exit(1)
 	}
-	// The receiver of the Git host's deliveries, nil when off; the Container,
-	// Crew, Task, Brief and GitProvider controllers each read its Events
+	// The receiver of the Git host's deliveries, nil when off; the Unit,
+	// Crew, Task, Problem and GitProvider controllers each read its Events
 	// (docs/plans/done/git-events.md, decisions 5 to 8).
 	var gitEvents *controller.GitEventsReceiver
 	if gitEventsAddr != "0" && gitEventsAddr != "" {
@@ -566,7 +566,7 @@ func main() {
 		model.TestEnvMemberLocal:      localenv.New(mgr.GetClient(), testEnvToolsImage),
 		model.TestEnvMemberAWS:        awsenv.New(nil, testEnvToolsURL).WithRunnerURL(testEnvRunnerURL),
 		model.TestEnvMemberDeviceFarm: awsenv.NewDeviceFarm(nil)}
-	if err := (&controller.ContainerReconciler{
+	if err := (&controller.UnitReconciler{
 		Client:          mgr.GetClient(),
 		Scheme:          mgr.GetScheme(),
 		APIReader:       mgr.GetAPIReader(),
@@ -574,11 +574,11 @@ func main() {
 		ScaffoldOptions: scaffoldOptions,
 		CIImages:        ciImages,
 		ScaffoldSettle:  func() time.Duration { return scaffoldSettle },
-		Recorder:        mgr.GetEventRecorder("container"),
+		Recorder:        mgr.GetEventRecorder("unit"),
 		GitEvents:       gitEvents,
 		Deployers:       deployers,
 	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "container")
+		setupLog.Error(err, "Failed to create controller", "controller", "unit")
 		os.Exit(1)
 	}
 	if err := (&controller.DataStoreReconciler{
@@ -641,23 +641,23 @@ func main() {
 		setupLog.Error(err, "Failed to create controller", "controller", "crew")
 		os.Exit(1)
 	}
-	// A Brief reads requests from its releases repositories' GitHub issues
+	// A Problem reads requests from its releases repositories' GitHub issues
 	// and from its request sources on Linear and Jira Cloud.
 	trackers := ports.IssueTrackers{model.TrackerGitHub: github.Client{},
 		model.TrackerLinear: linear.Client{APIURL: linearAPIURL}, model.TrackerJira: jira.Client{Address: jiraAPIURL}}
-	if err := (&controller.BriefReconciler{
+	if err := (&controller.ProblemReconciler{
 		Client:          mgr.GetClient(),
 		Scheme:          mgr.GetScheme(),
 		APIReader:       mgr.GetAPIReader(),
 		Git:             gitClient{},
 		Issues:          trackers,
-		Recorder:        mgr.GetEventRecorder("brief"),
+		Recorder:        mgr.GetEventRecorder("problem"),
 		GitEvents:       gitEvents,
 		SharedSecrets:   sharedSecrets,
 		SourceNamespace: podNamespace,
 		ModelProxyURL:   modelProxyURL,
 	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "brief")
+		setupLog.Error(err, "Failed to create controller", "controller", "problem")
 		os.Exit(1)
 	}
 	if err := (&controller.DeployTargetReconciler{
@@ -813,10 +813,10 @@ type gitClient struct {
 }
 
 func (c gitClient) Provider(cfg ports.Config) (ports.Provider, error) {
-	switch c4v1beta1.GitProviderKind(cfg.Kind) {
-	case c4v1beta1.GitProviderGitLab:
+	switch factoryv1beta1.GitProviderKind(cfg.Kind) {
+	case factoryv1beta1.GitProviderGitLab:
 		return c.gitlab.Provider(cfg)
-	case c4v1beta1.GitProviderGitHub:
+	case factoryv1beta1.GitProviderGitHub:
 		return c.github.Provider(cfg)
 	}
 	return c.hosts.Provider(cfg)

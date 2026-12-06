@@ -39,7 +39,7 @@ nothing and talks to no cluster.
 Usage:
   thopus-session adopt --project <namespace> --git-provider <name> [flags] > model.yaml
 
-It prints the model as YAML: a SoftwareSystem, the Container that adopts the
+It prints the model as YAML: a SoftwareSystem, the Unit that adopts the
 repository with the check command and the CI checks it found, and a Crew that
 holds every change for a person. On standard error it says what to do next,
 what it could not tell, and the .thopus.yaml to commit to the repository's
@@ -55,7 +55,7 @@ type adoptFlags struct {
 	writeIdentity                           bool
 }
 
-// kubeName is a name the API server takes for a Container: a DNS label.
+// kubeName is a name the API server takes for a Unit: a DNS label.
 var kubeName = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`)
 
 // adoptMain runs thopus-session adopt with args, and returns its exit code.
@@ -67,7 +67,7 @@ func adoptMain(args []string, stdout, stderr io.Writer) int {
 	set.StringVar(&f.project, "project", "", "The project's namespace (required)")
 	set.StringVar(&f.gitProvider, "git-provider", "",
 		"The project's GitProvider, as kubectl -n <project> get gitproviders names it (required)")
-	set.StringVar(&f.name, "name", "", "The Container's name, which is the repository's (default: the clone's folder)")
+	set.StringVar(&f.name, "name", "", "The Unit's name, which is the repository's (default: the clone's folder)")
 	set.StringVar(&f.system, "system", "", "The SoftwareSystem it belongs to (default: the project's name)")
 	set.BoolVar(&f.writeIdentity, "write-identity", false,
 		"Write .thopus.yaml into the clone, for you to commit and push to main")
@@ -125,7 +125,7 @@ func adopt(f adoptFlags, stdout, stderr io.Writer) error {
 	}
 	finding := model.DetectRepository(paths, read)
 	manifests, identity := model.AdoptionProposal(model.AdoptionInput{Project: f.project, System: f.system,
-		Container: f.name, GitProvider: f.gitProvider}, finding)
+		Unit: f.name, GitProvider: f.gitProvider}, finding)
 	if _, err := io.WriteString(stdout, manifests); err != nil {
 		return err
 	}

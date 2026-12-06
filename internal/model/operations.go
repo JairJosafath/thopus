@@ -23,7 +23,7 @@ import (
 	"unicode/utf8"
 )
 
-// A Container's spec.operations is what the app promises whatever tier runs
+// A Unit's spec.operations is what the app promises whatever tier runs
 // it (plans/aws-production.md, decision 1). The factory fills in what the
 // block leaves out here, never by CRD defaulting, so a client reads back only
 // what it set and a stored object keeps its shape on an upgrade. The tier is
@@ -46,7 +46,7 @@ const (
 	MaxEmailLength        = 254
 )
 
-// OperationsChoices is a Container's spec.operations as written: a nil
+// OperationsChoices is a Unit's spec.operations as written: a nil
 // RetentionDays, or an empty string, is a field left out.
 type OperationsChoices struct {
 	RetentionDays *int32
@@ -56,7 +56,7 @@ type OperationsChoices struct {
 	Email         string
 }
 
-// Operations is a Container's operations block with the defaults filled in:
+// Operations is a Unit's operations block with the defaults filled in:
 // what the templates render infra/operations.ts from.
 type Operations struct {
 	Backups  OperationsBackups

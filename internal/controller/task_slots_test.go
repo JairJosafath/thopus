@@ -39,7 +39,7 @@ func agentSandbox(ns, name string, phase corev1.PodPhase) {
 	sandbox.SetName(name)
 	sandbox.SetLabels(labels)
 	Expect(unstructured.SetNestedMap(sandbox.Object, map[string]any{"spec": map[string]any{
-		"containers": []any{map[string]any{"name": "agent", "image": "agent"}}}},
+		"units": []any{map[string]any{"name": "agent", "image": "agent"}}}},
 		"spec", "podTemplate")).To(Succeed())
 	Expect(k8sClient.Create(ctx, sandbox)).To(Succeed())
 	if phase == "" {

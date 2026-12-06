@@ -68,9 +68,9 @@ func TestRenderIdentityFlags264(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if id.Project != c.project || id.SoftwareSystem != c.system || id.Container != "checker" {
+			if id.Project != c.project || id.SoftwareSystem != c.system || id.Unit != "checker" {
 				t.Errorf("identity = %q/%q/%q, want %q/%q/checker",
-					id.Project, id.SoftwareSystem, id.Container, c.project, c.system)
+					id.Project, id.SoftwareSystem, id.Unit, c.project, c.system)
 			}
 		})
 	}
@@ -181,7 +181,7 @@ func TestRenderRefusesBadNames273(t *testing.T) {
 			if err := os.MkdirAll(layer, 0o755); err != nil {
 				t.Fatal(err)
 			}
-			tmpl := []byte("{{ .Project }}/{{ .SoftwareSystem }}/{{ .Container }}\n")
+			tmpl := []byte("{{ .Project }}/{{ .SoftwareSystem }}/{{ .Unit }}\n")
 			if err := os.WriteFile(filepath.Join(layer, "names.txt.tmpl"), tmpl, 0o644); err != nil {
 				t.Fatal(err)
 			}

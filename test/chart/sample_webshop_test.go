@@ -30,19 +30,19 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// webshopGaps are the webshop's Containers whose type an entry of the
+// webshopGaps are the webshop's Units whose type an entry of the
 // sample's catalog doesn't support yet (the operator's UnsupportedType), each
-// with the issue that closes the gap. Once it lands, the Container's choices
+// with the issue that closes the gap. Once it lands, the Unit's choices
 // fit and the test says to remove its line. None is left: payments-worker's
 // was #1468, python-cli's worker on Kubernetes.
 var webshopGaps = map[string]string{}
 
 // TestWebshopSampleIsTheReferenceApp holds config/samples/webshop to the
-// reference application of docs/plans/done/fresh-start.md (#1428): four Containers
-// and a DataStore, each Container's choices in the sample's catalog, and a
-// Brief whose stand-in plan lists them all and changes none of them. The
-// stand-in plans from the catalog alone, so it adds its own Container, named
-// after the Brief, too.
+// reference application of docs/plans/done/fresh-start.md (#1428): four Units
+// and a DataStore, each Unit's choices in the sample's catalog, and a
+// Problem whose stand-in plan lists them all and changes none of them. The
+// stand-in plans from the catalog alone, so it adds its own Unit, named
+// after the Problem, too.
 func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	dir := filepath.Join("..", "..", "config", "samples", "webshop")
 	read := func(name string) []byte {
@@ -63,7 +63,7 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 		objects[i].APIVersion = "" // the namespace's objects, not a plan's
 	}
 	catalog := webshopCatalog(t, read("factory.yaml"))
-	var brief struct {
+	var problem struct {
 		Metadata struct {
 			Name string `yaml:"name"`
 		} `yaml:"metadata"`
@@ -71,15 +71,15 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 			Idea string `yaml:"idea"`
 		} `yaml:"spec"`
 	}
-	if err := yaml.Unmarshal(read("brief.yaml"), &brief); err != nil || brief.Spec.Idea == "" {
-		t.Fatalf("brief.yaml: want a Brief with an idea, got %+v (%v)", brief, err)
+	if err := yaml.Unmarshal(read("problem.yaml"), &problem); err != nil || problem.Spec.Idea == "" {
+		t.Fatalf("problem.yaml: want a Problem with an idea, got %+v (%v)", problem, err)
 	}
 
-	wantContainers := []string{"catalog-api", "orders-api", "payments-worker", "storefront"}
+	wantUnits := []string{"catalog-api", "orders-api", "payments-worker", "storefront"}
 	wantDataStores := []string{"shop-db"}
-	c, d := webshopNames(objects, model.KindContainer), webshopNames(objects, model.KindDataStore)
-	if !slices.Equal(c, wantContainers) || !slices.Equal(d, wantDataStores) {
-		t.Fatalf("story.yaml has Containers %v and DataStores %v, want %v and %v", c, d, wantContainers, wantDataStores)
+	c, d := webshopNames(objects, model.KindUnit), webshopNames(objects, model.KindDataStore)
+	if !slices.Equal(c, wantUnits) || !slices.Equal(d, wantDataStores) {
+		t.Fatalf("story.yaml has Units %v and DataStores %v, want %v and %v", c, d, wantUnits, wantDataStores)
 	}
 
 	// Every SoftwareSystem's domainRefs names a Domain of factory.yaml (#1759);
@@ -97,24 +97,24 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	}
 
 	for _, o := range objects {
-		if o.Kind != model.KindContainer {
+		if o.Kind != model.KindUnit {
 			continue
 		}
 		err := webshopChoices(o, objects, catalog)
 		gap, isGap := webshopGaps[o.Name]
 		switch {
 		case isGap && err == nil:
-			t.Errorf("Container %s's choices fit now: remove its line from webshopGaps (%s)", o.Name, gap)
+			t.Errorf("Unit %s's choices fit now: remove its line from webshopGaps (%s)", o.Name, gap)
 		case isGap && !isChoiceError(err):
-			t.Errorf("Container %s: %v, want only the unsupported type of webshopGaps (%s)", o.Name, err, gap)
+			t.Errorf("Unit %s: %v, want only the unsupported type of webshopGaps (%s)", o.Name, err, gap)
 		case !isGap && err != nil:
-			t.Errorf("Container %s: %v", o.Name, err)
+			t.Errorf("Unit %s: %v", o.Name, err)
 		}
 	}
 
-	ws := model.BriefWorkspace{Brief: brief.Metadata.Name, Idea: brief.Spec.Idea, Namespace: "webshop",
+	ws := model.ProblemWorkspace{Problem: problem.Metadata.Name, Idea: problem.Spec.Idea, Namespace: "webshop",
 		GitProvider: "gitea", Objects: objects, Catalog: catalog}
-	workspace, err := model.BriefWorkspaceFiles(ws)
+	workspace, err := model.ProblemWorkspaceFiles(ws)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,10 +133,10 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	if _, changed := model.PlanDiff(plan, current); len(changed) > 0 {
 		t.Errorf("the plan changes %v, want the model kept", changed)
 	}
-	want := append(slices.Clone(wantContainers), brief.Metadata.Name)
+	want := append(slices.Clone(wantUnits), problem.Metadata.Name)
 	slices.Sort(want)
-	if c := webshopNames(plan.Objects, model.KindContainer); !slices.Equal(c, want) {
-		t.Errorf("the stand-in's plan lists Containers %v, want %v", c, want)
+	if c := webshopNames(plan.Objects, model.KindUnit); !slices.Equal(c, want) {
+		t.Errorf("the stand-in's plan lists Units %v, want %v", c, want)
 	}
 	if d := webshopNames(plan.Objects, model.KindDataStore); !slices.Equal(d, wantDataStores) {
 		t.Errorf("the stand-in's plan lists DataStores %v, want %v", d, wantDataStores)
@@ -144,9 +144,9 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 }
 
 // withoutDeploy is the sample's documents without their spec.deploy. Where a
-// Container's releases ship is the person's to say, not a plan's, so the
+// Unit's releases ship is the person's to say, not a plan's, so the
 // planner's reader refuses the field; the sample names its kind-cluster
-// DeployTarget on every k8s-manifests Container (#1589), and the stand-in
+// DeployTarget on every k8s-manifests Unit (#1589), and the stand-in
 // plans from the rest.
 func withoutDeploy(t *testing.T, data []byte) []byte {
 	t.Helper()
@@ -221,7 +221,7 @@ func webshopCatalog(t *testing.T, data []byte) []model.CatalogEntry {
 	}
 }
 
-// webshopChoices checks Container c's choices as the operator does: each in
+// webshopChoices checks Unit c's choices as the operator does: each in
 // the catalog and supporting c's type, the Connectors of the DataStores it
 // links to included, its Standard fitting its Framework, and no Compute or
 // Deployment on a Framework that deploys itself.
@@ -236,7 +236,7 @@ func webshopChoices(c model.PlanObject, objects []model.PlanObject, catalog []mo
 	refs := [][2]string{{model.SideFramework, c.Framework}, {model.SideStandard, c.Standard},
 		{model.SideCompute, c.Compute}, {model.SideDeployment, c.Deployment}}
 	for _, r := range objects {
-		if r.Kind == model.KindRelationship && r.Source == (model.Ref{Kind: model.KindContainer, Name: c.Name}) &&
+		if r.Kind == model.KindRelationship && r.Source == (model.Ref{Kind: model.KindUnit, Name: c.Name}) &&
 			r.Target.Kind == model.KindDataStore {
 			for _, d := range objects {
 				if d.Kind == model.KindDataStore && d.Name == r.Target.Name {
@@ -270,7 +270,7 @@ func webshopChoices(c model.PlanObject, objects []model.PlanObject, catalog []mo
 }
 
 // isChoiceError says err is the operator's UnsupportedType: an entry that
-// doesn't support the Container's type.
+// doesn't support the Unit's type.
 func isChoiceError(err error) bool {
 	_, ok := errors.AsType[*model.ChoiceError](err)
 	return ok

@@ -27,7 +27,7 @@ import (
 // The catalog the seed applies says readsOperations: true on every Framework
 // whose template renders infra/operations.ts, and on no other: without it
 // the operator reports OperationsApplied=False, NotReadByFramework, on every
-// Container on it with the block, and the planner refuses the block (#1703).
+// Unit on it with the block, and the planner refuses the block (#1703).
 func TestSeedCatalogSaysWhichFrameworksReadOperations(t *testing.T) {
 	helm := helmBinary(t)
 	var frameworks, reading int

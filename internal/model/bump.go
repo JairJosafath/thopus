@@ -23,34 +23,34 @@ import (
 	"time"
 )
 
-// LabelBump marks an issue the operator filed to move a Container to a new
-// release of a Container it bundles.
+// LabelBump marks an issue the operator filed to move a Unit to a new
+// release of a Unit it bundles.
 const LabelBump = "kind/bump"
 
 // BumpLabel is the label the operator keeps for bump issues.
 func BumpLabel() IssueLabel {
-	return IssueLabel{LabelBump, "#0e8a16", "Moves to a new release of a Container this one bundles; filed by the operator", false}
+	return IssueLabel{LabelBump, "#0e8a16", "Moves to a new release of a Unit this one bundles; filed by the operator", false}
 }
 
-// Bundler is a Container that bundles the released one, through a Relationship
+// Bundler is a Unit that bundles the released one, through a Relationship
 // with bundles set.
 type Bundler struct {
-	Container    string
+	Unit    string
 	Relationship string
 	Description  string
 	// Created is when the Relationship was created.
 	Created time.Time
-	// Ready says the Container has its repository.
+	// Ready says the Unit has its repository.
 	Ready bool
 }
 
-// BundlersToBump returns, by Container name, the bundlers that still need a bump
+// BundlersToBump returns, by Unit name, the bundlers that still need a bump
 // issue for a release tagged at released: Ready, linked by then, and not in
-// filed. A Container linked twice is bumped once, through its first link by name.
+// filed. A Unit linked twice is bumped once, through its first link by name.
 func BundlersToBump(released time.Time, bundlers []Bundler, filed []string) []Bundler {
 	sorted := slices.Clone(bundlers)
 	slices.SortFunc(sorted, func(a, b Bundler) int {
-		if c := strings.Compare(a.Container, b.Container); c != 0 {
+		if c := strings.Compare(a.Unit, b.Unit); c != 0 {
 			return c
 		}
 		return strings.Compare(a.Relationship, b.Relationship)
@@ -58,8 +58,8 @@ func BundlersToBump(released time.Time, bundlers []Bundler, filed []string) []Bu
 	var out []Bundler
 	for _, b := range sorted {
 		switch {
-		case !b.Ready, b.Created.After(released), slices.Contains(filed, b.Container):
-		case len(out) > 0 && out[len(out)-1].Container == b.Container:
+		case !b.Ready, b.Created.After(released), slices.Contains(filed, b.Unit):
+		case len(out) > 0 && out[len(out)-1].Unit == b.Unit:
 		default:
 			out = append(out, b)
 		}
@@ -89,9 +89,9 @@ func ReleaseTakingWork(milestones []ReleaseMilestone) int64 {
 	return first.ID
 }
 
-// Bump is a release to bring to a Container that bundles the released one.
+// Bump is a release to bring to a Unit that bundles the released one.
 type Bump struct {
-	// Bundled is the released Container; Tag and Commit its release, TagURL where
+	// Bundled is the released Unit; Tag and Commit its release, TagURL where
 	// the tag can be seen.
 	Bundled string
 	Tag     string
@@ -100,7 +100,7 @@ type Bump struct {
 	Bundler Bundler
 }
 
-// BumpMarker is the line that ties a bump issue to its Container and release.
+// BumpMarker is the line that ties a bump issue to its Unit and release.
 func BumpMarker(bundled, tag string) string {
 	return "<!-- thopus:bump " + bundled + " " + tag + " -->"
 }
@@ -122,15 +122,15 @@ func BumpIssue(b Bump) (title, body string) {
 	title = fmt.Sprintf("Bump %s to %s", b.Bundled, b.Tag)
 	var s strings.Builder
 	fmt.Fprintf(&s, "%s released %s at `%s`: %s\n\n", b.Bundled, b.Tag, b.Commit, b.TagURL)
-	fmt.Fprintf(&s, "%s bundles %s (Relationship `%s`", b.Bundler.Container, b.Bundled, b.Bundler.Relationship)
+	fmt.Fprintf(&s, "%s bundles %s (Relationship `%s`", b.Bundler.Unit, b.Bundled, b.Bundler.Relationship)
 	if b.Bundler.Description != "" {
 		fmt.Fprintf(&s, ": %s", b.Bundler.Description)
 	}
 	s.WriteString("), so it ships a pinned release of it.\n\n")
-	fmt.Fprintf(&s, "## Goal\n\n%s ships %s %s.\n\n", b.Bundler.Container, b.Bundled, b.Tag)
+	fmt.Fprintf(&s, "## Goal\n\n%s ships %s %s.\n\n", b.Bundler.Unit, b.Bundled, b.Tag)
 	s.WriteString("## Acceptance criteria\n\n")
 	fmt.Fprintf(&s, "- [ ] Every place this repository pins a release of %s names %s\n", b.Bundled, b.Tag)
-	fmt.Fprintf(&s, "- [ ] What %s's changes up to %s ask of the Containers that use it is done here, or filed as an issue\n",
+	fmt.Fprintf(&s, "- [ ] What %s's changes up to %s ask of the Units that use it is done here, or filed as an issue\n",
 		b.Bundled, b.Tag)
 	s.WriteString("- [ ] `make check` passes\n\n")
 	// A person wrote the description: no comment of theirs may pass for a marker.

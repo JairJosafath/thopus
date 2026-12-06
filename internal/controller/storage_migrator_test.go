@@ -30,7 +30,7 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // #1616: the migrator rewrites what etcd holds at an older version once the
@@ -40,7 +40,7 @@ import (
 // the storage there.
 var _ = Describe("Storage migrator", func() {
 	const crdName = "people.factory.thopus.io"
-	hub := c4v1beta1.GroupVersion.Version
+	hub := factoryv1beta1.GroupVersion.Version
 	const next = "v1"
 
 	getCRD := func() *apiextensionsv1.CustomResourceDefinition {
@@ -94,8 +94,8 @@ var _ = Describe("Storage migrator", func() {
 		const people = 3
 		stored := map[string]string{}
 		for i := range people {
-			p := &c4v1beta1.Person{ObjectMeta: metav1.ObjectMeta{GenerateName: "reader-", Namespace: ns},
-				Spec: c4v1beta1.PersonSpec{DisplayName: "Reader"}}
+			p := &factoryv1beta1.Person{ObjectMeta: metav1.ObjectMeta{GenerateName: "reader-", Namespace: ns},
+				Spec: factoryv1beta1.PersonSpec{DisplayName: "Reader"}}
 			Expect(k8sClient.Create(ctx, p)).To(Succeed(), i)
 			stored[p.Name] = p.ResourceVersion
 		}
@@ -115,7 +115,7 @@ var _ = Describe("Storage migrator", func() {
 
 		By("rewriting every object, kept and readable at the next version")
 		var list unstructured.UnstructuredList
-		list.SetAPIVersion(c4v1beta1.GroupVersion.Group + "/" + next)
+		list.SetAPIVersion(factoryv1beta1.GroupVersion.Group + "/" + next)
 		list.SetKind("PersonList")
 		Expect(operator.List(ctx, &list, client.InNamespace(ns))).To(Succeed())
 		Expect(list.Items).To(HaveLen(people))

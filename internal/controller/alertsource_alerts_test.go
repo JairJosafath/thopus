@@ -34,7 +34,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
 )
@@ -58,16 +58,16 @@ func alertDay(days int) time.Time {
 
 // alertStatusFaults fail an AlertSource's status writes, as a lost write.
 var alertStatusFaults = &alertFaults{left: map[client.ObjectKey]int{},
-	when: map[client.ObjectKey]func(*c4v1beta1.AlertSource) bool{}}
+	when: map[client.ObjectKey]func(*factoryv1beta1.AlertSource) bool{}}
 
 type alertFaults struct {
 	mu   sync.Mutex
 	left map[client.ObjectKey]int
-	when map[client.ObjectKey]func(*c4v1beta1.AlertSource) bool
+	when map[client.ObjectKey]func(*factoryv1beta1.AlertSource) bool
 }
 
 // failNext fails the next n status writes of key that when says yes to.
-func (f *alertFaults) failNext(key client.ObjectKey, n int, when func(*c4v1beta1.AlertSource) bool) {
+func (f *alertFaults) failNext(key client.ObjectKey, n int, when func(*factoryv1beta1.AlertSource) bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.left[key], f.when[key] = n, when
@@ -99,7 +99,7 @@ type alertFaultyStatus struct {
 
 func (s alertFaultyStatus) Patch(ctx context.Context, obj client.Object, patch client.Patch,
 	opts ...client.SubResourcePatchOption) error {
-	if src, ok := obj.(*c4v1beta1.AlertSource); ok {
+	if src, ok := obj.(*factoryv1beta1.AlertSource); ok {
 		s.faults.mu.Lock()
 		key := client.ObjectKeyFromObject(src)
 		take := s.faults.left[key] > 0 && s.faults.when[key](src)
@@ -117,18 +117,18 @@ func (s alertFaultyStatus) Patch(ctx context.Context, obj client.Object, patch c
 // alertsSource creates the generic AlertSource alerts in ns, checked by a
 // token, with edit applied to its spec, and waits for it to be Receiving. It
 // returns the token.
-func alertsSource(ns string, edit func(*c4v1beta1.AlertSourceSpec)) string {
+func alertsSource(ns string, edit func(*factoryv1beta1.AlertSourceSpec)) string {
 	GinkgoHelper()
 	token := rand.Text()
 	mustCreate(&corev1.Secret{ObjectMeta: objectMeta(ns, "alerts-webhook"),
 		Data: map[string][]byte{model.AlertSecretKeyToken: []byte(token)}})
 	src := newAlertSource(ns)
-	src.Spec.Type = c4v1beta1.AlertSourceGeneric
+	src.Spec.Type = factoryv1beta1.AlertSourceGeneric
 	if edit != nil {
 		edit(&src.Spec)
 	}
 	mustCreate(src)
-	alertSourceReady(src, c4v1beta1.ReasonAlertSourceReceiving)
+	alertSourceReady(src, factoryv1beta1.ReasonAlertSourceReceiving)
 	return token
 }
 
@@ -152,14 +152,14 @@ func postAlertTo(h http.Handler, ns, token string, alert map[string]any) int {
 func fire(ns, token, title string) {
 	GinkgoHelper()
 	Expect(postAlertTo(gitEvents.Handler(), ns, token,
-		map[string]any{"title": title, "container": "orders-api"})).To(Equal(http.StatusAccepted))
+		map[string]any{"title": title, "unit": "orders-api"})).To(Equal(http.StatusAccepted))
 }
 
 // alertStatus waits for the status of the AlertSource alerts of ns to pass
 // check, and returns it.
-func alertStatus(ns string, check func(Gomega, c4v1beta1.AlertSourceStatus)) c4v1beta1.AlertSourceStatus {
+func alertStatus(ns string, check func(Gomega, factoryv1beta1.AlertSourceStatus)) factoryv1beta1.AlertSourceStatus {
 	GinkgoHelper()
-	var src c4v1beta1.AlertSource
+	var src factoryv1beta1.AlertSource
 	Eventually(func(g Gomega) {
 		g.Expect(k8sClient.Get(ctx, key(ns, "alerts"), &src)).To(Succeed())
 		check(g, src.Status)
@@ -168,7 +168,7 @@ func alertStatus(ns string, check func(Gomega, c4v1beta1.AlertSourceStatus)) c4v
 }
 
 // alertRecord is status's record of the alert titled title, nil when none.
-func alertRecord(status c4v1beta1.AlertSourceStatus, title string) *c4v1beta1.AlertSourceAlert {
+func alertRecord(status factoryv1beta1.AlertSourceStatus, title string) *factoryv1beta1.AlertSourceAlert {
 	for i := range status.Alerts {
 		if status.Alerts[i].Name == title {
 			return &status.Alerts[i]
@@ -192,11 +192,11 @@ var _ = Describe("An AlertSource's deliveries", func() {
 	It("files one issue for a signed delivery, and a second comments once the interval passed", func() {
 		ns := newProjectNamespace()
 		alertClockAt(alertDay(0))
-		readyContainer(ns)
+		readyUnit(ns)
 		token := alertsSource(ns, nil)
 
 		fire(ns, token, "Disk full")
-		status := alertStatus(ns, func(g Gomega, s c4v1beta1.AlertSourceStatus) {
+		status := alertStatus(ns, func(g Gomega, s factoryv1beta1.AlertSourceStatus) {
 			g.Expect(s.Deliveries).To(Equal(int64(1)))
 			rec := alertRecord(s, "Disk full")
 			g.Expect(rec).NotTo(BeNil())
@@ -213,7 +213,7 @@ var _ = Describe("An AlertSource's deliveries", func() {
 
 		By("counting the second delivery, and saying nothing before the interval")
 		fire(ns, token, "Disk full")
-		alertStatus(ns, func(g Gomega, s c4v1beta1.AlertSourceStatus) {
+		alertStatus(ns, func(g Gomega, s factoryv1beta1.AlertSourceStatus) {
 			g.Expect(s.Deliveries).To(Equal(int64(2)))
 			g.Expect(alertRecord(s, "Disk full").Count).To(Equal(int64(2)))
 		})
@@ -226,7 +226,7 @@ var _ = Describe("An AlertSource's deliveries", func() {
 		Eventually(func() []string {
 			return gitFake.Issue(ns, "orders-api", int(rec.Issue)).Comments
 		}).Should(ConsistOf(ContainSubstring("It fired once more since")))
-		alertStatus(ns, func(g Gomega, s c4v1beta1.AlertSourceStatus) {
+		alertStatus(ns, func(g Gomega, s factoryv1beta1.AlertSourceStatus) {
 			g.Expect(alertRecord(s, "Disk full").Reported).To(Equal(int64(2)))
 		})
 		Expect(alertIssues(ns)).To(HaveLen(1))
@@ -234,17 +234,17 @@ var _ = Describe("An AlertSource's deliveries", func() {
 
 	It("refuses an unsigned delivery and writes nothing", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		token := alertsSource(ns, nil)
 		before := testutil.ToFloat64(alertDeliveries.WithLabelValues(alertUnauthorized))
 		h := gitEvents.Handler()
-		alert := map[string]any{"title": "Disk full", "container": "orders-api"}
+		alert := map[string]any{"title": "Disk full", "unit": "orders-api"}
 		Expect(postAlertTo(h, ns, "", alert)).To(Equal(http.StatusUnauthorized))
 		Expect(postAlertTo(h, ns, rand.Text(), alert)).To(Equal(http.StatusUnauthorized))
 		Expect(testutil.ToFloat64(alertDeliveries.WithLabelValues(alertUnauthorized)) - before).To(Equal(2.0))
 		Expect(postAlertTo(h, ns, token, map[string]any{"summary": "no title"})).To(Equal(http.StatusBadRequest))
 		Consistently(func(g Gomega) {
-			var src c4v1beta1.AlertSource
+			var src factoryv1beta1.AlertSource
 			g.Expect(k8sClient.Get(ctx, key(ns, "alerts"), &src)).To(Succeed())
 			g.Expect(src.Status.Deliveries).To(BeZero())
 			g.Expect(src.Status.Alerts).To(BeEmpty())
@@ -252,13 +252,13 @@ var _ = Describe("An AlertSource's deliveries", func() {
 		Expect(alertIssues(ns)).To(BeEmpty())
 	})
 
-	It("counts an alert that names no known Container on status.unmatched and files nothing", func() {
+	It("counts an alert that names no known Unit on status.unmatched and files nothing", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		token := alertsSource(ns, nil)
 		Expect(postAlertTo(gitEvents.Handler(), ns, token,
-			map[string]any{"title": "Disk full", "container": "billing"})).To(Equal(http.StatusAccepted))
-		status := alertStatus(ns, func(g Gomega, s c4v1beta1.AlertSourceStatus) {
+			map[string]any{"title": "Disk full", "unit": "billing"})).To(Equal(http.StatusAccepted))
+		status := alertStatus(ns, func(g Gomega, s factoryv1beta1.AlertSourceStatus) {
 			g.Expect(s.Unmatched).NotTo(BeNil())
 			g.Expect(s.Unmatched.Count).To(Equal(int64(1)))
 		})
@@ -272,11 +272,11 @@ var _ = Describe("An AlertSource's deliveries", func() {
 	It("folds the alerts past the daily limit, and says yesterday's fold before today's first alert steps", func() {
 		ns := newProjectNamespace()
 		alertClockAt(alertDay(0))
-		readyContainer(ns)
-		token := alertsSource(ns, func(s *c4v1beta1.AlertSourceSpec) { s.DailyLimit = 1 })
+		readyUnit(ns)
+		token := alertsSource(ns, func(s *factoryv1beta1.AlertSourceSpec) { s.DailyLimit = 1 })
 
 		fire(ns, token, "Disk full")
-		status := alertStatus(ns, func(g Gomega, s c4v1beta1.AlertSourceStatus) {
+		status := alertStatus(ns, func(g Gomega, s factoryv1beta1.AlertSourceStatus) {
 			g.Expect(alertRecord(s, "Disk full")).NotTo(BeNil())
 		})
 		first := int(alertRecord(status, "Disk full").Issue)
@@ -284,21 +284,21 @@ var _ = Describe("An AlertSource's deliveries", func() {
 		By("folding the second alert of the day, said at once on the day's last issue")
 		fire(ns, token, "Queue backed up")
 		Eventually(func() []string { return gitFake.Issue(ns, "orders-api", first).Comments }).
-			Should(ConsistOf(ContainSubstring("And 1 more alert fired for this Container on " +
+			Should(ConsistOf(ContainSubstring("And 1 more alert fired for this Unit on " +
 				alertDay(0).Format(time.DateOnly))))
-		status = alertStatus(ns, func(g Gomega, s c4v1beta1.AlertSourceStatus) {
+		status = alertStatus(ns, func(g Gomega, s factoryv1beta1.AlertSourceStatus) {
 			rec := alertRecord(s, "Queue backed up")
 			g.Expect(rec).NotTo(BeNil())
 			g.Expect(rec.Folded).To(BeTrue())
 		})
-		Expect(status.Containers).To(HaveLen(1))
-		Expect(status.Containers[0].Folded).To(Equal(int64(1)))
+		Expect(status.Units).To(HaveLen(1))
+		Expect(status.Units[0].Folded).To(Equal(int64(1)))
 
 		By("counting a third on the day, unsaid within the interval")
 		fire(ns, token, "Latency high")
-		alertStatus(ns, func(g Gomega, s c4v1beta1.AlertSourceStatus) {
-			g.Expect(s.Containers).To(HaveLen(1))
-			g.Expect(s.Containers[0].Folded).To(Equal(int64(2)))
+		alertStatus(ns, func(g Gomega, s factoryv1beta1.AlertSourceStatus) {
+			g.Expect(s.Units).To(HaveLen(1))
+			g.Expect(s.Units[0].Folded).To(Equal(int64(2)))
 		})
 		Consistently(func() []string { return gitFake.Issue(ns, "orders-api", first).Comments }, 2*time.Second).
 			Should(HaveLen(1))
@@ -308,31 +308,31 @@ var _ = Describe("An AlertSource's deliveries", func() {
 		alertClockAt(alertDay(1))
 		fire(ns, token, "Cache cold")
 		Eventually(func() []string { return gitFake.Issue(ns, "orders-api", first).Comments }).
-			Should(ContainElement(ContainSubstring("And 2 more alerts fired for this Container on " +
+			Should(ContainElement(ContainSubstring("And 2 more alerts fired for this Unit on " +
 				alertDay(0).Format(time.DateOnly))))
-		status = alertStatus(ns, func(g Gomega, s c4v1beta1.AlertSourceStatus) {
+		status = alertStatus(ns, func(g Gomega, s factoryv1beta1.AlertSourceStatus) {
 			rec := alertRecord(s, "Cache cold")
 			g.Expect(rec).NotTo(BeNil())
 			g.Expect(rec.Issue).NotTo(BeZero())
 			g.Expect(rec.Folded).To(BeFalse())
 		})
-		Expect(status.Containers).To(HaveLen(1))
-		Expect(status.Containers[0].Date).To(Equal(alertDay(1).Format(time.DateOnly)))
-		Expect(status.Containers[0].Filed).To(Equal(int32(1)))
-		Expect(status.Containers[0].Folded).To(BeZero())
+		Expect(status.Units).To(HaveLen(1))
+		Expect(status.Units[0].Date).To(Equal(alertDay(1).Format(time.DateOnly)))
+		Expect(status.Units[0].Filed).To(Equal(int32(1)))
+		Expect(status.Units[0].Folded).To(BeZero())
 		Expect(alertIssues(ns)).To(HaveLen(2))
 	})
 
 	It("files no second issue across a lost status write", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		token := alertsSource(ns, nil)
-		recorded := func(src *c4v1beta1.AlertSource) bool { return len(src.Status.Alerts) > 0 }
+		recorded := func(src *factoryv1beta1.AlertSource) bool { return len(src.Status.Alerts) > 0 }
 		alertStatusFaults.failNext(key(ns, "alerts"), 1, recorded)
 		DeferCleanup(alertStatusFaults.failNext, key(ns, "alerts"), 0, recorded)
 
 		fire(ns, token, "Disk full")
-		status := alertStatus(ns, func(g Gomega, s c4v1beta1.AlertSourceStatus) {
+		status := alertStatus(ns, func(g Gomega, s factoryv1beta1.AlertSourceStatus) {
 			g.Expect(alertRecord(s, "Disk full")).NotTo(BeNil())
 		})
 		Expect(alertStatusFaults.pending(key(ns, "alerts"))).To(BeZero())
@@ -345,17 +345,17 @@ var _ = Describe("An AlertSource's deliveries", func() {
 
 	It("files no second issue for an alert whose record made room while its issue is open", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		token := alertsSource(ns, nil)
 		fire(ns, token, "Disk full")
-		status := alertStatus(ns, func(g Gomega, s c4v1beta1.AlertSourceStatus) {
+		status := alertStatus(ns, func(g Gomega, s factoryv1beta1.AlertSourceStatus) {
 			g.Expect(alertRecord(s, "Disk full")).NotTo(BeNil())
 		})
 		number := alertRecord(status, "Disk full").Issue
 
 		By("dropping its record, as one that made room for others")
 		Eventually(func() error {
-			var src c4v1beta1.AlertSource
+			var src factoryv1beta1.AlertSource
 			if err := k8sClient.Get(ctx, key(ns, "alerts"), &src); err != nil {
 				return err
 			}
@@ -366,7 +366,7 @@ var _ = Describe("An AlertSource's deliveries", func() {
 		}).Should(Succeed())
 
 		fire(ns, token, "Disk full")
-		alertStatus(ns, func(g Gomega, s c4v1beta1.AlertSourceStatus) {
+		alertStatus(ns, func(g Gomega, s factoryv1beta1.AlertSourceStatus) {
 			rec := alertRecord(s, "Disk full")
 			g.Expect(rec).NotTo(BeNil())
 			g.Expect(rec.Issue).To(Equal(number))
@@ -376,7 +376,7 @@ var _ = Describe("An AlertSource's deliveries", func() {
 
 	It("drains on SIGTERM: files what the Git host takes once it answers, and drops what is left", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		token := alertsSource(ns, nil)
 		dropped := func() float64 { return testutil.ToFloat64(alertDeliveries.WithLabelValues(alertDropped)) }
 		down := errors.New("the Git host is down")
@@ -393,7 +393,7 @@ var _ = Describe("An AlertSource's deliveries", func() {
 			receiver.Drainer = &AlertSourceReconciler{Client: k8sClient, Scheme: k8sClient.Scheme(),
 				APIReader: k8sClient, Git: fakeGitClient{gitFake}, Receiver: receiver, Now: alertNow}
 			Expect(postAlertTo(receiver.Handler(), ns, token,
-				map[string]any{"title": alert, "container": "orders-api"})).To(Equal(http.StatusAccepted))
+				map[string]any{"title": alert, "unit": "orders-api"})).To(Equal(http.StatusAccepted))
 			runCtx, stop := context.WithCancel(context.Background())
 			done := make(chan error, 1)
 			go func() { done <- receiver.Start(runCtx) }()
@@ -403,7 +403,7 @@ var _ = Describe("An AlertSource's deliveries", func() {
 			stop()
 			Eventually(receiver.isClosed).Should(BeTrue())
 			Expect(postAlertTo(receiver.Handler(), ns, token,
-				map[string]any{"title": "Too late", "container": "orders-api"})).
+				map[string]any{"title": "Too late", "unit": "orders-api"})).
 				To(Equal(http.StatusServiceUnavailable))
 			if whileRunning != nil {
 				whileRunning()

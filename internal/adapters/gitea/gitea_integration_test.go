@@ -89,7 +89,7 @@ func TestGiteaIntegration(t *testing.T) {
 			t.Fatalf("History(new) = %v, %v", commits, err)
 		}
 		hash, err := p.PushInitialCommit(ctx, repo, scaffold.Tree{"README.md": {Data: []byte("hi")}},
-			"Scaffold\n\nthopus-Container: webshop/"+name+"\n", testAuthor)
+			"Scaffold\n\nthopus-Unit: webshop/"+name+"\n", testAuthor)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -715,7 +715,7 @@ func TestGiteaMilestonesIntegration(t *testing.T) {
 	if _, err := p.EnsureMilestone(ctx, repo, "Later", "Not part of any release"); err != nil {
 		t.Fatal(err)
 	}
-	const marker = "<!-- c4-brief: cel-lens/1 -->"
+	const marker = "<!-- c4-problem: cel-lens/1 -->"
 	// Noon, so the day is the same in the server's time zone.
 	y, m, d := time.Now().UTC().AddDate(0, 0, 7).Date()
 	due := time.Date(y, m, d, 12, 0, 0, 0, time.UTC)

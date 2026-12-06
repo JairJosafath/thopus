@@ -25,12 +25,12 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
-func agent(name string, harness c4v1beta1.AgentHarness, edit func(*c4v1beta1.AgentSpec)) c4v1beta1.Agent {
-	a := c4v1beta1.Agent{ObjectMeta: metav1.ObjectMeta{Name: name},
-		Spec: c4v1beta1.AgentSpec{Image: "thopus/agent-base:dev", Harness: harness}}
+func agent(name string, harness factoryv1beta1.AgentHarness, edit func(*factoryv1beta1.AgentSpec)) factoryv1beta1.Agent {
+	a := factoryv1beta1.Agent{ObjectMeta: metav1.ObjectMeta{Name: name},
+		Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-base:dev", Harness: harness}}
 	if edit != nil {
 		edit(&a.Spec)
 	}
@@ -40,24 +40,24 @@ func agent(name string, harness c4v1beta1.AgentHarness, edit func(*c4v1beta1.Age
 func TestCheck(t *testing.T) {
 	for _, c := range []struct {
 		name  string
-		agent c4v1beta1.Agent
+		agent factoryv1beta1.Agent
 		want  string // empty: passes
 	}{
-		{"stand-in", agent("ok", c4v1beta1.HarnessStandIn, nil), ""},
-		{"claude-code", agent("claude", c4v1beta1.HarnessClaudeCode, nil),
+		{"stand-in", agent("ok", factoryv1beta1.HarnessStandIn, nil), ""},
+		{"claude-code", agent("claude", factoryv1beta1.HarnessClaudeCode, nil),
 			`agent claude: harness is "claude-code", not "stand-in"`},
 		{"harness left to the default", agent("unset", "", nil), `agent unset: harness is "", not "stand-in"`},
-		{"credentials Secret", agent("keyed", c4v1beta1.HarnessStandIn, func(s *c4v1beta1.AgentSpec) {
-			s.CredentialsSecretRef = &c4v1beta1.LocalRef{Name: "claude-credentials"}
+		{"credentials Secret", agent("keyed", factoryv1beta1.HarnessStandIn, func(s *factoryv1beta1.AgentSpec) {
+			s.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: "claude-credentials"}
 		}), "agent keyed: references the credentials Secret claude-credentials"},
-		{"Secret in env", agent("env", c4v1beta1.HarnessStandIn, func(s *c4v1beta1.AgentSpec) {
+		{"Secret in env", agent("env", factoryv1beta1.HarnessStandIn, func(s *factoryv1beta1.AgentSpec) {
 			s.Env = []corev1.EnvVar{{Name: "CLAUDE_CODE_OAUTH_TOKEN", ValueFrom: &corev1.EnvVarSource{
 				SecretKeyRef: &corev1.SecretKeySelector{
 					LocalObjectReference: corev1.LocalObjectReference{Name: "claude"}, Key: "token"}}}}
 		}), "agent env: env CLAUDE_CODE_OAUTH_TOKEN references the Secret claude"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			err := Check([]c4v1beta1.Agent{c.agent})
+			err := Check([]factoryv1beta1.Agent{c.agent})
 			switch {
 			case c.want == "" && err != nil:
 				t.Fatalf("Check: %v", err)

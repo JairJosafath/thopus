@@ -35,16 +35,16 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // AlertSourceReconciler reports in the condition Ready whether each
 // AlertSource takes deliveries, and files what its Receiver's inbox holds
 // (docs/plans/done/alerts.md, decisions 1, 2 and 8 to 11): for each alert its
-// Container, the facts, model.AlertStep, the call to the Git host, then one
+// Unit, the facts, model.AlertStep, the call to the Git host, then one
 // status write, and only then is the alert dropped from the inbox. It makes
-// the comments its alerts' issues and their Containers' days are owed, and
+// the comments its alerts' issues and their Units' days are owed, and
 // comes back when the next one is due.
 type AlertSourceReconciler struct {
 	client.Client
@@ -53,7 +53,7 @@ type AlertSourceReconciler struct {
 	// Secrets, so it reads the Secret on each poll. It reads the source
 	// live before a drain too, so a status write starts from its latest.
 	APIReader client.Reader
-	// Git builds the Provider of a Container's GitProvider, where its
+	// Git builds the Provider of a Unit's GitProvider, where its
 	// alerts are filed.
 	Git GitClient
 	// Receiver holds the inboxes; nil when the operator's listener is off,
@@ -101,7 +101,7 @@ func (r *AlertSourceReconciler) now() time.Time {
 // reads the Secret again every PollInterval, and comes back sooner when a
 // comment is due sooner.
 func (r *AlertSourceReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	var src c4v1beta1.AlertSource
+	var src factoryv1beta1.AlertSource
 	if err := r.Get(ctx, req.NamespacedName, &src); err != nil {
 		if apierrors.IsNotFound(err) && r.Receiver != nil {
 			r.Receiver.forget(req.NamespacedName)
@@ -116,18 +116,18 @@ func (r *AlertSourceReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 	err := r.APIReader.Get(ctx, client.ObjectKey{Namespace: src.Namespace, Name: name}, &secret)
 	switch {
 	case apierrors.IsNotFound(err):
-		r.setReady(ctx, &src, status, metav1.ConditionFalse, c4v1beta1.ReasonAlertSourceSecretMissing,
+		r.setReady(ctx, &src, status, metav1.ConditionFalse, factoryv1beta1.ReasonAlertSourceSecretMissing,
 			fmt.Sprintf("Secret %s is missing: until it is there, every delivery is refused", name))
 	case err != nil:
 		return ctrl.Result{}, fmt.Errorf("reading Secret %s: %w", name, err)
 	default:
 		if why := model.AlertSecretMissing(string(src.Spec.Type), name, secret.Data); why != "" {
-			r.setReady(ctx, &src, status, metav1.ConditionFalse, c4v1beta1.ReasonAlertSourceSecretMissing, why)
+			r.setReady(ctx, &src, status, metav1.ConditionFalse, factoryv1beta1.ReasonAlertSourceSecretMissing, why)
 		} else if r.Receiver == nil {
-			r.setReady(ctx, &src, status, metav1.ConditionFalse, c4v1beta1.ReasonAlertSourceReceiverOff,
+			r.setReady(ctx, &src, status, metav1.ConditionFalse, factoryv1beta1.ReasonAlertSourceReceiverOff,
 				"The operator's alert receiver is off: it listens with --git-events-bind-address")
 		} else {
-			r.setReady(ctx, &src, status, metav1.ConditionTrue, c4v1beta1.ReasonAlertSourceReceiving,
+			r.setReady(ctx, &src, status, metav1.ConditionTrue, factoryv1beta1.ReasonAlertSourceReceiving,
 				"The operator takes this source's deliveries at "+r.deliveryURL(&src))
 		}
 	}
@@ -154,7 +154,7 @@ func (r *AlertSourceReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 
 // deliveryURL is where src's sender delivers, status.url: under
 // --alerts-url when that is set, else under --git-events-url (#240).
-func (r *AlertSourceReconciler) deliveryURL(src *c4v1beta1.AlertSource) string {
+func (r *AlertSourceReconciler) deliveryURL(src *factoryv1beta1.AlertSource) string {
 	base := r.EventsURL
 	if r.AlertsURL != "" {
 		base = r.AlertsURL
@@ -172,20 +172,20 @@ func (r *AlertSourceReconciler) retry(err error) (ctrl.Result, error) {
 }
 
 // setReady sets the Ready condition, and logs when its reason changes.
-func (r *AlertSourceReconciler) setReady(ctx context.Context, src *c4v1beta1.AlertSource,
-	status *c4v1beta1.AlertSourceStatus, cond metav1.ConditionStatus, reason, message string) {
-	if cur := apimeta.FindStatusCondition(status.Conditions, c4v1beta1.ConditionAlertSourceReady); cur == nil ||
+func (r *AlertSourceReconciler) setReady(ctx context.Context, src *factoryv1beta1.AlertSource,
+	status *factoryv1beta1.AlertSourceStatus, cond metav1.ConditionStatus, reason, message string) {
+	if cur := apimeta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionAlertSourceReady); cur == nil ||
 		cur.Reason != reason {
 		logf.FromContext(ctx).Info("Set the AlertSource's Ready condition", "reason", reason, "message", message)
 	}
-	setCondition(&status.Conditions, src.Generation, c4v1beta1.ConditionAlertSourceReady, cond, reason, message)
+	setCondition(&status.Conditions, src.Generation, factoryv1beta1.ConditionAlertSourceReady, cond, reason, message)
 }
 
 // writeStatus patches src's status to status when it changed, under an
 // optimistic lock: status holds counts, and a write from a stale read would
 // lose some. A conflict is errAlertSourceStale.
-func (r *AlertSourceReconciler) writeStatus(ctx context.Context, src *c4v1beta1.AlertSource,
-	status *c4v1beta1.AlertSourceStatus) error {
+func (r *AlertSourceReconciler) writeStatus(ctx context.Context, src *factoryv1beta1.AlertSource,
+	status *factoryv1beta1.AlertSourceStatus) error {
 	if equality.Semantic.DeepEqual(&src.Status, status) {
 		return nil
 	}
@@ -222,7 +222,7 @@ func (r *AlertSourceReconciler) DrainAlerts(ctx context.Context, key types.Names
 // every PollInterval.
 func (r *AlertSourceReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	b := ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.AlertSource{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		For(&factoryv1beta1.AlertSource{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
 		Named("alertsource")
 	if r.Receiver != nil {
 		b = b.WatchesRawSource(r.Receiver.Source())

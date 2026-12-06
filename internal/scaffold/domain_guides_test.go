@@ -31,7 +31,7 @@ var guidedStandards = []string{"go-standard", "go-operator-standard", "ts-standa
 // Each Standard's AGENTS.md says which Domains the system is about and to
 // read their guides before planning a change, and its reviewer guide says to
 // check the change against each domain's common mistakes, only when the
-// Container's system names Domains (docs/plans/done/domains.md, decision 4);
+// Unit's system names Domains (docs/plans/done/domains.md, decision 4);
 // without them both render as before, to the byte (#1758).
 func TestStandardsPointAtTheDomains(t *testing.T) {
 	const section = "## The domains\n"

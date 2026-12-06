@@ -26,8 +26,8 @@ import (
 func TestBundlersToBump(t *testing.T) {
 	released := time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 	before, after := released.Add(-time.Hour), released.Add(time.Second)
-	bundler := func(container, rel string, created time.Time, ready bool) Bundler {
-		return Bundler{Container: container, Relationship: rel, Created: created, Ready: ready}
+	bundler := func(unit, rel string, created time.Time, ready bool) Bundler {
+		return Bundler{Unit: unit, Relationship: rel, Created: created, Ready: ready}
 	}
 	tests := []struct {
 		name     string
@@ -48,7 +48,7 @@ func TestBundlersToBump(t *testing.T) {
 			[]Bundler{bundler("web", "web-to-api", released, true)}, nil, []string{"web/web-to-api"}},
 		{"a bundler not Ready waits",
 			[]Bundler{bundler("web", "web-to-api", before, false)}, nil, nil},
-		{"a Container linked twice is bumped once, through its first link",
+		{"a Unit linked twice is bumped once, through its first link",
 			[]Bundler{bundler("web", "web-z", before, true), bundler("web", "web-a", before, true)},
 			nil, []string{"web/web-a"}},
 		{"a late second link doesn't hide the first",
@@ -59,7 +59,7 @@ func TestBundlersToBump(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var got []string
 			for _, b := range BundlersToBump(released, tt.bundlers, tt.filed) {
-				got = append(got, b.Container+"/"+b.Relationship)
+				got = append(got, b.Unit+"/"+b.Relationship)
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("got %v, want %v", got, tt.want)
@@ -99,7 +99,7 @@ func TestReleaseTakingWork(t *testing.T) {
 func TestBumpIssue(t *testing.T) {
 	title, body := BumpIssue(Bump{Bundled: "server", Tag: "v0.3.0", Commit: "1cedb81",
 		TagURL: "http://gitea/demo/server/src/tag/v0.3.0",
-		Bundler: Bundler{Container: "extension", Relationship: "extension-bundles-server",
+		Bundler: Bundler{Unit: "extension", Relationship: "extension-bundles-server",
 			Description: "Ships the server <!-- thopus:bump server v0.1.0 -->"}})
 	if title != "Bump server to v0.3.0" {
 		t.Errorf("title = %q", title)
@@ -121,7 +121,7 @@ func TestBumpIssue(t *testing.T) {
 		t.Error("the description passed for a marker")
 	}
 	_, plain := BumpIssue(Bump{Bundled: "server", Tag: "v0.3.0", Commit: "1cedb81",
-		Bundler: Bundler{Container: "extension", Relationship: "r"}})
+		Bundler: Bundler{Unit: "extension", Relationship: "r"}})
 	if !strings.Contains(plain, "(Relationship `r`), so") {
 		t.Errorf("without a description:\n%s", plain)
 	}

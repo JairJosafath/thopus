@@ -82,15 +82,15 @@ func TestDataStoresUsedBy(t *testing.T) {
 	}{
 		{
 			name: "one datastore",
-			rels: []Relationship{rel("orders-api-to-orders-db", KindContainer, "orders-api", KindDataStore, "orders-db")},
+			rels: []Relationship{rel("orders-api-to-orders-db", KindUnit, "orders-api", KindDataStore, "orders-db")},
 			want: DataStoreUse{Connectors: []string{"postgres"}, Relationships: []AppliedRelationship{{"orders-api-to-orders-db", "orders-db", "postgres"}}},
 		},
 		{
 			name: "same connector through two datastores applies once",
 			rels: []Relationship{
-				rel("b", KindContainer, "orders-api", KindDataStore, "audit-db"),
-				rel("a", KindContainer, "orders-api", KindDataStore, "orders-db"),
-				rel("c", KindContainer, "orders-api", KindDataStore, "cache"),
+				rel("b", KindUnit, "orders-api", KindDataStore, "audit-db"),
+				rel("a", KindUnit, "orders-api", KindDataStore, "orders-db"),
+				rel("c", KindUnit, "orders-api", KindDataStore, "cache"),
 			},
 			want: DataStoreUse{Connectors: []string{"postgres", "redis"}, Relationships: []AppliedRelationship{
 				{"a", "orders-db", "postgres"}, {"b", "audit-db", "postgres"}, {"c", "cache", "redis"},
@@ -100,14 +100,14 @@ func TestDataStoresUsedBy(t *testing.T) {
 			name: "story-only links and other containers are ignored",
 			rels: []Relationship{
 				rel("p", KindPerson, "customer", KindSoftwareSystem, "webshop-core"),
-				rel("cc", KindContainer, "orders-api", KindContainer, "web"),
-				rel("other", KindContainer, "web", KindDataStore, "orders-db"),
+				rel("cc", KindUnit, "orders-api", KindUnit, "web"),
+				rel("other", KindUnit, "web", KindDataStore, "orders-db"),
 			},
 			want: DataStoreUse{},
 		},
 		{
 			name: "missing datastore is reported",
-			rels: []Relationship{rel("x", KindContainer, "orders-api", KindDataStore, "ghost")},
+			rels: []Relationship{rel("x", KindUnit, "orders-api", KindDataStore, "ghost")},
 			want: DataStoreUse{MissingDataStores: []string{"ghost"}},
 		},
 	}
@@ -200,7 +200,7 @@ func TestAppliedRelationship(t *testing.T) {
 func TestRelationshipApplied(t *testing.T) {
 	const rel = "api-to-db"
 	ready := func(r ScaffoldedRelationship) ScaffoldedRelationship {
-		r.Name, r.ContainerReady = rel, true
+		r.Name, r.UnitReady = rel, true
 		return r
 	}
 	recorded := []AppliedRelationship{{Name: rel, DataStore: "orders-db", Connector: "postgres"}}
@@ -209,7 +209,7 @@ func TestRelationshipApplied(t *testing.T) {
 		in   ScaffoldedRelationship
 		want Applied
 	}{
-		{"the Container isn't scaffolded yet", ScaffoldedRelationship{Name: rel, AppliedNames: []string{rel}}, AppliedWaiting},
+		{"the Unit isn't scaffolded yet", ScaffoldedRelationship{Name: rel, AppliedNames: []string{rel}}, AppliedWaiting},
 		{"recorded with its target", ready(ScaffoldedRelationship{AppliedNames: []string{rel},
 			AppliedRecords: recorded, DataStore: "orders-db", Connector: "postgres"}), AppliedAtScaffold},
 		{"added after the scaffold", ready(ScaffoldedRelationship{AppliedNames: []string{"other"},
@@ -237,7 +237,7 @@ func TestRelationshipApplied(t *testing.T) {
 }
 
 func TestScaffoldHistory(t *testing.T) {
-	const container = "shop/orders-api"
+	const unit = "shop/orders-api"
 	tests := []struct {
 		name       string
 		commits    int
@@ -246,20 +246,20 @@ func TestScaffoldHistory(t *testing.T) {
 		want       ExistingHistory
 	}{
 		{"a new repository is scaffolded", 0, "", false, HistoryEmpty},
-		{"our own initial commit is recovered", 1, container, false, HistoryRecover},
+		{"our own initial commit is recovered", 1, unit, false, HistoryRecover},
 		{"one commit we didn't make is foreign", 1, "", false, HistoryForeign},
-		{"another Container's initial commit is foreign", 1, "shop/billing-api", false, HistoryForeign},
-		{"a second commit after ours is foreign", 2, container, false, HistoryForeign},
+		{"another Unit's initial commit is foreign", 1, "shop/billing-api", false, HistoryForeign},
+		{"a second commit after ours is foreign", 2, unit, false, HistoryForeign},
 		{"two commits we didn't make are foreign", 2, "", false, HistoryForeign},
 		// #1888: spec.adopt takes over whatever history there is.
 		{"an adopted repository with commits is adopted", 2, "", true, HistoryAdopt},
 		{"an adopted repository with one foreign commit is adopted", 1, "", true, HistoryAdopt},
-		{"an adopted repository holding our own initial commit is adopted, not recovered", 1, container, true, HistoryAdopt},
+		{"an adopted repository holding our own initial commit is adopted, not recovered", 1, unit, true, HistoryAdopt},
 		{"an adopted repository with no commits has nothing to adopt", 0, "", true, HistoryNothingToAdopt},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := ScaffoldHistory(tt.commits, tt.initialFor, container, tt.adopt); got != tt.want {
+			if got := ScaffoldHistory(tt.commits, tt.initialFor, unit, tt.adopt); got != tt.want {
 				t.Errorf("ScaffoldHistory(%d, %q, adopt=%t) = %v, want %v", tt.commits, tt.initialFor, tt.adopt, got, tt.want)
 			}
 		})
@@ -267,11 +267,11 @@ func TestScaffoldHistory(t *testing.T) {
 }
 
 // thopus scaffold and thopus status read a repository whose first commit is
-// the Container's scaffold as scaffolded however many commits followed it:
+// the Unit's scaffold as scaffolded however many commits followed it:
 // a Task's merged pull request or a thopus update made them refuse it as
 // "has commits thopus didn't make".
 func TestScaffoldedHistoryAfterAMerge(t *testing.T) {
-	const container = "shop/orders-api"
+	const unit = "shop/orders-api"
 	tests := []struct {
 		name        string
 		commits     int
@@ -280,17 +280,17 @@ func TestScaffoldedHistoryAfterAMerge(t *testing.T) {
 		want        ExistingHistory
 	}{
 		{"a new repository is scaffolded", 0, "", false, HistoryEmpty},
-		{"our scaffold alone is scaffolded", 1, container, false, HistoryRecover},
-		{"our scaffold and a merge after it are scaffolded", 2, container, false, HistoryRecover},
-		{"our scaffold and many commits after it are scaffolded", 1000, container, false, HistoryRecover},
+		{"our scaffold alone is scaffolded", 1, unit, false, HistoryRecover},
+		{"our scaffold and a merge after it are scaffolded", 2, unit, false, HistoryRecover},
+		{"our scaffold and many commits after it are scaffolded", 1000, unit, false, HistoryRecover},
 		{"a history holding no scaffold is foreign", 3, "", false, HistoryForeign},
-		{"another Container's scaffold is foreign", 2, "shop/billing-api", false, HistoryForeign},
-		{"an adopted repository holding our scaffold is adopted", 2, container, true, HistoryAdopt},
+		{"another Unit's scaffold is foreign", 2, "shop/billing-api", false, HistoryForeign},
+		{"an adopted repository holding our scaffold is adopted", 2, unit, true, HistoryAdopt},
 		{"an adopted repository with no commits has nothing to adopt", 0, "", true, HistoryNothingToAdopt},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := ScaffoldedHistory(tt.commits, tt.scaffoldFor, container, tt.adopt); got != tt.want {
+			if got := ScaffoldedHistory(tt.commits, tt.scaffoldFor, unit, tt.adopt); got != tt.want {
 				t.Errorf("ScaffoldedHistory(%d, %q, adopt=%t) = %v, want %v", tt.commits, tt.scaffoldFor, tt.adopt,
 					got, tt.want)
 			}
@@ -310,7 +310,7 @@ func TestCheckStandard(t *testing.T) {
 		{"listed framework", "go-cli", &standard, ""},
 		{"unlisted framework", "python-fastapi", &standard, "strict-standard does not support python-fastapi"},
 		{"#97: no framework, as an adoption may name none", "", &standard,
-			"strict-standard supports only the Frameworks it lists, and the Container names no frameworkRef"},
+			"strict-standard supports only the Frameworks it lists, and the Unit names no frameworkRef"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

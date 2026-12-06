@@ -33,12 +33,12 @@ type ProjectSpec struct {
 	// +optional
 	Description string `json:"description,omitempty"`
 
-	// license is the SPDX id of the license the project's Containers are
+	// license is the SPDX id of the license the project's Units are
 	// scaffolded with: the operator writes its text as each repository's
-	// LICENSE. A Container's own spec.license overrides it. It is read at
-	// scaffold only: changing it later rewrites nothing, and a Container
+	// LICENSE. A Unit's own spec.license overrides it. It is read at
+	// scaffold only: changing it later rewrites nothing, and a Unit
 	// already scaffolded gets its license by a commit. No default: with none
-	// set, a Container is scaffolded without a LICENSE.
+	// set, a Unit is scaffolded without a LICENSE.
 	// +optional
 	License License `json:"license,omitempty"`
 }
@@ -49,15 +49,15 @@ type ProjectStatus struct {
 	// +optional
 	SoftwareSystems int32 `json:"softwareSystems"`
 
-	// containers is the number of Containers in the project.
+	// containers is the number of Units in the project.
 	// +optional
-	Containers int32 `json:"containers"`
+	Units int32 `json:"units"`
 
-	// readyContainers is the number of Containers in phase Ready.
+	// readyUnits is the number of Units in phase Ready.
 	// +optional
-	ReadyContainers int32 `json:"readyContainers"`
+	ReadyUnits int32 `json:"readyUnits"`
 
-	// activeSessions is the number of Active Sessions across all Containers.
+	// activeSessions is the number of Active Sessions across all Units.
 	// +optional
 	ActiveSessions int32 `json:"activeSessions"`
 
@@ -95,8 +95,8 @@ type FactoryVersions struct {
 // +kubebuilder:resource:scope=Namespaced,categories=thopus
 // +kubebuilder:storageversion
 // +kubebuilder:printcolumn:name="Systems",type=integer,JSONPath=".status.softwareSystems"
-// +kubebuilder:printcolumn:name="Containers",type=integer,JSONPath=".status.containers"
-// +kubebuilder:printcolumn:name="Ready",type=integer,JSONPath=".status.readyContainers"
+// +kubebuilder:printcolumn:name="Units",type=integer,JSONPath=".status.containers"
+// +kubebuilder:printcolumn:name="Ready",type=integer,JSONPath=".status.readyUnits"
 // +kubebuilder:printcolumn:name="Sessions",type=integer,JSONPath=".status.activeSessions"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 

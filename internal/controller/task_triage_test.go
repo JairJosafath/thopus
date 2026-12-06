@@ -25,7 +25,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -33,25 +33,25 @@ import (
 )
 
 // newTriageTask is a triage of issue 4 of orders-api.
-func newTriageTask(ns, name string) *c4v1beta1.Task {
-	return &c4v1beta1.Task{ObjectMeta: objectMeta(ns, name), Spec: c4v1beta1.TaskSpec{
-		Kind:         c4v1beta1.TaskTriage,
-		ContainerRef: c4v1beta1.LocalRef{Name: "orders-api"},
-		AgentRef:     c4v1beta1.LocalRef{Name: "triager"},
+func newTriageTask(ns, name string) *factoryv1beta1.Task {
+	return &factoryv1beta1.Task{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.TaskSpec{
+		Kind:         factoryv1beta1.TaskTriage,
+		UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"},
+		AgentRef:     factoryv1beta1.LocalRef{Name: "triager"},
 		Issue:        4,
 	}}
 }
 
 // triagingCrew makes orders-api Ready, its Crew's Agents and the triager, and
 // returns the Crew, with the triager named, for the test to create.
-func triagingCrew(ns string) *c4v1beta1.Crew {
+func triagingCrew(ns string) *factoryv1beta1.Crew {
 	GinkgoHelper()
-	readyContainer(ns)
+	readyUnit(ns)
 	crewAgents(ns, 2)
-	mustCreate(&c4v1beta1.Agent{ObjectMeta: objectMeta(ns, "triager"),
-		Spec: c4v1beta1.AgentSpec{Image: "thopus/agent-go:dev", Model: "claude-haiku-5-5"}})
+	mustCreate(&factoryv1beta1.Agent{ObjectMeta: objectMeta(ns, "triager"),
+		Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-go:dev", Model: "claude-haiku-5-5"}})
 	crew := newCrew(ns)
-	crew.Spec.Triager = &c4v1beta1.LocalRef{Name: "triager"}
+	crew.Spec.Triager = &factoryv1beta1.LocalRef{Name: "triager"}
 	return crew
 }
 
@@ -71,7 +71,7 @@ var _ = Describe("Triage Task", func() {
 		Expect(k8sClient.Create(ctx, noIssue)).To(MatchError(ContainSubstring("a Triage Task needs an issue")))
 
 		reviewed := newTriageTask(ns, "reviewed")
-		reviewed.Spec.ReviewerRef = &c4v1beta1.LocalRef{Name: "reviewer"}
+		reviewed.Spec.ReviewerRef = &factoryv1beta1.LocalRef{Name: "reviewer"}
 		Expect(k8sClient.Create(ctx, reviewed)).To(MatchError(ContainSubstring(
 			"a Triage Task has no reviewerRef and no allowedProtectedPaths")))
 
@@ -101,9 +101,9 @@ var _ = Describe("Crew triage", func() {
 		Eventually(func(g Gomega) { sandboxExists(g, ns, name+"-r1-triage") }).Should(Succeed())
 		return n, name
 	}
-	triaged := func(g Gomega, name, decision string) *c4v1beta1.Task {
+	triaged := func(g Gomega, name, decision string) *factoryv1beta1.Task {
 		task := getTask(g, ns, name)
-		g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+		g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 		g.Expect(task.Status.Triage).NotTo(BeNil())
 		g.Expect(task.Status.Triage.Decision).To(Equal(decision))
 		g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).To(And(
@@ -116,20 +116,20 @@ var _ = Describe("Crew triage", func() {
 	readyOrTaken := BeElementOf([]string{model.LabelReady}, []string{model.LabelInProgress})
 
 	It("starts no Triage Task for a Crew without a triager", func() {
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		n := gitFake.AddIssue(ns, "orders-api", "Someday", "Maybe.", []string{model.LabelProposed})
 		mustCreate(newCrew(ns))
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
 			g.Expect(crew.Status.LastPolled).NotTo(BeNil())
-			g.Expect(crew.Status.Phase).To(Equal(c4v1beta1.CrewIdle))
+			g.Expect(crew.Status.Phase).To(Equal(factoryv1beta1.CrewIdle))
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
-			var tasks c4v1beta1.TaskList
+			var tasks factoryv1beta1.TaskList
 			g.Expect(k8sClient.List(ctx, &tasks)).To(Succeed())
 			for _, t := range tasks.Items {
-				g.Expect(t.Namespace == ns && t.Spec.Kind == c4v1beta1.TaskTriage).To(BeFalse())
+				g.Expect(t.Namespace == ns && t.Spec.Kind == factoryv1beta1.TaskTriage).To(BeFalse())
 			}
 			g.Expect(gitFake.Issue(ns, "orders-api", n).Labels).To(Equal([]string{model.LabelProposed}))
 		}, "3s").Should(Succeed())
@@ -148,11 +148,11 @@ var _ = Describe("Crew triage", func() {
 		firstTask := fmt.Sprintf("orders-api-%d-triage", first)
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, firstTask)
-			g.Expect(task.Spec.Kind).To(Equal(c4v1beta1.TaskTriage))
+			g.Expect(task.Spec.Kind).To(Equal(factoryv1beta1.TaskTriage))
 			g.Expect(task.Spec.AgentRef.Name).To(Equal("triager"))
 			g.Expect(task.Spec.ReviewerRef).To(BeNil())
 			g.Expect(task.Labels).To(HaveKeyWithValue(LabelCrew, "orders-api"))
-			g.Expect(getTask(g, ns, fmt.Sprintf("orders-api-%d", ready)).Spec.Kind).To(Equal(c4v1beta1.TaskImplement))
+			g.Expect(getTask(g, ns, fmt.Sprintf("orders-api-%d", ready)).Spec.Kind).To(Equal(factoryv1beta1.TaskImplement))
 			env := sandboxEnv(g, ns, firstTask+"-r1-triage")
 			g.Expect(env).To(ContainElements(
 				map[string]any{"name": "THOPUS_ROLE", "value": "triage"},
@@ -167,7 +167,7 @@ var _ = Describe("Crew triage", func() {
 				ContainSubstring(fmt.Sprintf("Task %s triages issue #%d", firstTask, first))))
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
-			err := k8sClient.Get(ctx, key(ns, fmt.Sprintf("orders-api-%d-triage", second)), &c4v1beta1.Task{})
+			err := k8sClient.Get(ctx, key(ns, fmt.Sprintf("orders-api-%d-triage", second)), &factoryv1beta1.Task{})
 			g.Expect(apierrors.IsNotFound(err)).To(BeTrue(), "one triage at a time")
 			g.Expect(gitFake.Issue(ns, "orders-api", first).Labels).To(Equal([]string{model.LabelProposed}),
 				"the issue stays proposed while it is triaged")
@@ -181,9 +181,9 @@ var _ = Describe("Crew triage", func() {
 			sandboxExists(g, ns, fmt.Sprintf("orders-api-%d-triage-r1-triage", second))
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
-			err := k8sClient.Get(ctx, key(ns, fmt.Sprintf("orders-api-%d-triage", later)), &c4v1beta1.Task{})
+			err := k8sClient.Get(ctx, key(ns, fmt.Sprintf("orders-api-%d-triage", later)), &factoryv1beta1.Task{})
 			g.Expect(apierrors.IsNotFound(err)).To(BeTrue(), "reviewers' follow-ups stay a person's call")
-			err = k8sClient.Get(ctx, key(ns, firstTask+"-2"), &c4v1beta1.Task{})
+			err = k8sClient.Get(ctx, key(ns, firstTask+"-2"), &factoryv1beta1.Task{})
 			g.Expect(apierrors.IsNotFound(err)).To(BeTrue(), "a decided issue is not triaged again")
 		}, "2s").Should(Succeed())
 	})
@@ -205,7 +205,7 @@ var _ = Describe("Crew triage", func() {
 
 		By("picking the issue up as ready: the triage was no try at it")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, fmt.Sprintf("orders-api-%d", n)).Spec.Kind).To(Equal(c4v1beta1.TaskImplement))
+			g.Expect(getTask(g, ns, fmt.Sprintf("orders-api-%d", n)).Spec.Kind).To(Equal(factoryv1beta1.TaskImplement))
 		}).Should(Succeed())
 	})
 
@@ -239,8 +239,8 @@ var _ = Describe("Crew triage", func() {
 	// issue's change for a person.
 	It("labels an issue the triager calls high-risk, and the Crew's rule for the label holds its change", func() {
 		crew := triagingCrew(ns)
-		crew.Spec.Approval = []c4v1beta1.ApprovalRule{{Labels: []string{model.LabelRiskHigh},
-			Require: c4v1beta1.ApprovalPerson}}
+		crew.Spec.Approval = []factoryv1beta1.ApprovalRule{{Labels: []string{model.LabelRiskHigh},
+			Require: factoryv1beta1.ApprovalPerson}}
 		mustCreate(crew)
 		n := gitFake.AddIssue(ns, "orders-api", "Drop the legacy column", clearIssue, []string{model.LabelProposed})
 		name := fmt.Sprintf("orders-api-%d-triage", n)
@@ -267,13 +267,13 @@ var _ = Describe("Crew triage", func() {
 		finishSandbox(ns, task+"-r1-implement", task,
 			&agentrunner.Result{Role: "implement", Commit: head, Summary: "Dropped the column."}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, task).Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(getTask(g, ns, task).Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 		}).Should(Succeed())
 		gitFake.SetChecks(ns, "orders-api", head, "success")
 		Eventually(func(g Gomega) {
 			approval := getTask(g, ns, task).Status.Approval
 			g.Expect(approval).NotTo(BeNil())
-			g.Expect(approval.Require).To(Equal(c4v1beta1.ApprovalPerson))
+			g.Expect(approval.Require).To(Equal(factoryv1beta1.ApprovalPerson))
 			g.Expect(approval.Reason).To(Equal("approval rule 1 (labels risk/high) asks for a person"))
 		}).Should(Succeed())
 	})
@@ -323,7 +323,7 @@ var _ = Describe("Crew triage", func() {
 		Eventually(func(g Gomega) { triaged(g, name, model.TriagePark) }).Should(Succeed())
 		ada := "ada-" + ns + "@example.com"
 		grant(ada, roleTaskWord)
-		task := &c4v1beta1.Task{}
+		task := &factoryv1beta1.Task{}
 		Expect(k8sClient.Get(ctx, key(ns, name), task)).To(Succeed())
 		Expect(patchAs(asUser(ada), task, chatWord(task, model.ChatAnnotationAnswer, "Under 200 ms at p95.", ada))).
 			To(Succeed())
@@ -363,7 +363,7 @@ var _ = Describe("Crew triage", func() {
 			Error: "the triager gave no JSON decision"}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 			g.Expect(task.Status.Triage).To(BeNil())
 			g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).To(HaveField("Message",
 				"The triage failed: the triager gave no JSON decision"))
@@ -379,7 +379,7 @@ var _ = Describe("Crew triage", func() {
 		finishSandbox(ns, name+"-2-r1-triage", name+"-2", triageResult(model.Triage{Decision: model.TriageReady,
 			Reason: "Clear."}), "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, name+"-2").Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(getTask(g, ns, name+"-2").Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 			issue := gitFake.Issue(ns, "orders-api", n)
 			g.Expect(issue.Labels).To(Equal([]string{model.LabelProposed}))
 			g.Expect(issue.Body).To(Equal("Something."))

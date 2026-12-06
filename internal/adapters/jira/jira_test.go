@@ -832,7 +832,7 @@ func TestCannotClose(t *testing.T) {
 
 // TestClosedItemStaysClosed covers #157 (decision 17): Jira is not asked to
 // close an item that is closed, or to reopen one to close it again, since
-// closed is what the Brief asked for. CloseIssue returns no error, the item
+// closed is what the Problem asked for. CloseIssue returns no error, the item
 // keeps its resolution, and no transition is made.
 func TestClosedItemStaysClosed(t *testing.T) {
 	ctx := context.Background()
@@ -877,7 +877,7 @@ func TestBadReasonCallsNothing(t *testing.T) {
 }
 
 // TestTrackerFromASource covers #161: the operator builds the adapter from a
-// Brief's source, the Secret's two keys and its own gateway address, and
+// Problem's source, the Secret's two keys and its own gateway address, and
 // the source's close settings reach the close.
 func TestTrackerFromASource(t *testing.T) {
 	s := newSite(t)

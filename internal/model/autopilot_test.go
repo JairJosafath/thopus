@@ -40,7 +40,7 @@ func TestAutopilotMode(t *testing.T) {
 }
 
 // Each row of the heal-window table, inside its window and past it.
-func TestBriefAttentionHealWindows(t *testing.T) {
+func TestProblemAttentionHealWindows(t *testing.T) {
 	type want struct {
 		healing bool
 		actsAt  time.Time // when healing
@@ -82,7 +82,7 @@ func TestBriefAttentionHealWindows(t *testing.T) {
 				"Approve the pull request on the Git host"}}},
 		{"paused by a person, however long (step 12 of the self-hosting plan)",
 			AttentionFacts{Tasks: []WatchedTask{{Name: "cli-1", Stage: StageImplement, Since: t0, Reason: "Paused",
-				Message: "Paused by the factory (Brief cel-lens paused its runs); no agent runs until the pause ends"}}},
+				Message: "Paused by the factory (Problem cel-lens paused its runs); no agent runs until the pause ends"}}},
 			hours(24 * 7), want{healing: true}},
 		{"waiting for a slot, past 4h",
 			AttentionFacts{Tasks: []WatchedTask{{Name: "cli-1", Stage: StageSlot, Since: t0, Reason: "WaitingForSlot"}}},
@@ -113,10 +113,10 @@ func TestBriefAttentionHealWindows(t *testing.T) {
 				Reason:  ReasonWaitingForEnvironment,
 				Message: EnvironmentWaitMessage(EnvPending, []string{"browser"}, "the pod is not scheduled")}}},
 			hours(4), want{needs: []string{"waited 4h for a test environment", "limits.maxLeases"}}},
-		{"a Container asking for a test environment the project lacks, at once (test-environments T2)",
-			AttentionFacts{Containers: []WatchedContainer{{Name: "ext", Phase: "Ready", Since: t0,
+		{"a Unit asking for a test environment the project lacks, at once (test-environments T2)",
+			AttentionFacts{Units: []WatchedUnit{{Name: "ext", Phase: "Ready", Since: t0,
 				Environments: MissingEnvironmentsMessage([]string{"browser"}), EnvironmentsSince: t0}}},
-			hours(0.1), want{needs: []string{"Container `ext` asks for test environments the project lacks",
+			hours(0.1), want{needs: []string{"Unit `ext` asks for test environments the project lacks",
 				"no TestEnvironment browser", "take them off its Standard or Framework"}}},
 		{"blocked on a Standard change in review",
 			AttentionFacts{Tasks: []WatchedTask{{Name: "core-8", Stage: StageBlocked, Since: t0,
@@ -183,27 +183,27 @@ func TestBriefAttentionHealWindows(t *testing.T) {
 				Message: "Could not read the issues: timeout"}}},
 			hours(1), want{needs: []string{"Crew `cli` has not been ready for 1h: Could not read the issues: timeout.",
 				"Check the GitProvider"}}},
-		{"Crew waiting for its Container, inside 1h",
-			AttentionFacts{Crews: []WatchedCrew{{Name: "cli", Reason: "ContainerNotReady", Since: t0}}},
+		{"Crew waiting for its Unit, inside 1h",
+			AttentionFacts{Crews: []WatchedCrew{{Name: "cli", Reason: "UnitNotReady", Since: t0}}},
 			hours(0.9), want{healing: true, actsAt: hours(1)}},
-		{"Crew waiting for its Container, past 1h",
-			AttentionFacts{Crews: []WatchedCrew{{Name: "cli", Reason: "ContainerNotReady", Since: t0}}},
-			hours(2), want{needs: []string{"See its Container"}}},
+		{"Crew waiting for its Unit, past 1h",
+			AttentionFacts{Crews: []WatchedCrew{{Name: "cli", Reason: "UnitNotReady", Since: t0}}},
+			hours(2), want{needs: []string{"See its Unit"}}},
 		{"Crew whose Agent is missing, at once",
 			AttentionFacts{Crews: []WatchedCrew{{Name: "cel-lens-cli", Reason: "AgentNotFound", Since: t0,
 				Message: "Agent implementer not found"}}},
 			t0, want{needs: []string{"Crew `cel-lens-cli` can't start: Agent implementer not found.", "Create it"}}},
-		{"Container failed, at once",
-			AttentionFacts{Containers: []WatchedContainer{{Name: "cli", Phase: "Failed", Since: t0,
+		{"Unit failed, at once",
+			AttentionFacts{Units: []WatchedUnit{{Name: "cli", Phase: "Failed", Since: t0,
 				Message: "Layer conflict on Makefile"}}},
-			t0, want{needs: []string{"Container `cli` failed: Layer conflict on Makefile.", "delete it and plan it again"}}},
+			t0, want{needs: []string{"Unit `cli` failed: Layer conflict on Makefile.", "delete it and plan it again"}}},
 		{"failed issue, at once",
-			AttentionFacts{Failed: []FailedIssue{{Container: "cli", Number: 1, Kind: FailedTask}}},
+			AttentionFacts{Failed: []FailedIssue{{Unit: "cli", Number: 1, Kind: FailedTask}}},
 			t0, want{}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			a := BriefAttention(tc.facts, tc.now)
+			a := ProblemAttention(tc.facts, tc.now)
 			switch {
 			case tc.want.healing:
 				if len(a.Healing) != 1 || len(a.NeedsYou) != 0 || !a.Healing[0].ActsAt.Equal(tc.want.actsAt) {
@@ -236,8 +236,8 @@ func TestBriefAttentionHealWindows(t *testing.T) {
 }
 
 // A by-hand issue is the person's: under Needs you, never due.
-func TestBriefAttentionByHand(t *testing.T) {
-	a := BriefAttention(AttentionFacts{Failed: []FailedIssue{{Container: "web", Number: 3, Title: "Screenshot",
+func TestProblemAttentionByHand(t *testing.T) {
+	a := ProblemAttention(AttentionFacts{Failed: []FailedIssue{{Unit: "web", Number: 3, Title: "Screenshot",
 		Kind: FailedByHand, Reason: "Needs a screenshot of the store page."}}}, t0)
 	if len(a.Due) != 0 || len(a.NeedsYou) != 1 || a.NeedsYou[0].Name != "web#3" ||
 		!strings.Contains(a.NeedsYou[0].Question, "needs a person: Needs a screenshot of the store page.") {
@@ -245,20 +245,20 @@ func TestBriefAttentionByHand(t *testing.T) {
 	}
 }
 
-func TestBriefAttentionIgnores(t *testing.T) {
-	a := BriefAttention(AttentionFacts{Containers: []WatchedContainer{{Name: "cli", Phase: "Ready"}}}, t0)
+func TestProblemAttentionIgnores(t *testing.T) {
+	a := ProblemAttention(AttentionFacts{Units: []WatchedUnit{{Name: "cli", Phase: "Ready"}}}, t0)
 	if len(a.Healing)+len(a.NeedsYou)+len(a.Due) != 0 {
-		t.Errorf("a ready Container: %+v", a)
+		t.Errorf("a ready Unit: %+v", a)
 	}
 }
 
 // A failed issue a round answered is due again only when its tries grow or
 // its wait lapses (decision 7).
-func TestBriefAttentionAnswered(t *testing.T) {
-	issue := FailedIssue{Container: "cli", Number: 1, Title: "The CLI", Kind: FailedTask, Tries: 1,
+func TestProblemAttentionAnswered(t *testing.T) {
+	issue := FailedIssue{Unit: "cli", Number: 1, Title: "The CLI", Kind: FailedTask, Tries: 1,
 		Reason: "Task `cli-1` failed"}
 	tended := func(answer string, tries int, r *Recommendation) []TendedIssue {
-		return []TendedIssue{{Container: "cli", Issue: 1, Answer: answer, Why: "The engine has no release yet.",
+		return []TendedIssue{{Unit: "cli", Issue: 1, Answer: answer, Why: "The engine has no release yet.",
 			Recommend: r, Tries: tries, At: t0, Round: 3}}
 	}
 	tests := []struct {
@@ -270,7 +270,7 @@ func TestBriefAttentionAnswered(t *testing.T) {
 		needs   []string
 	}{
 		{"unanswered", AttentionFacts{}, t0, true, false, nil},
-		{"another issue answered", AttentionFacts{Tended: []TendedIssue{{Container: "cli", Issue: 2, Answer: AnswerWait,
+		{"another issue answered", AttentionFacts{Tended: []TendedIssue{{Unit: "cli", Issue: 2, Answer: AnswerWait,
 			At: t0}}}, t0, true, false, nil},
 		{"waiting", AttentionFacts{Tended: tended(AnswerWait, 1, nil)}, hours(23), false, true, nil},
 		{"wait lapses on a merge or a release", AttentionFacts{Tended: tended(AnswerWait, 1, nil), Changed: hours(2)},
@@ -291,7 +291,7 @@ func TestBriefAttentionAnswered(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.facts.Failed = []FailedIssue{issue}
-			a := BriefAttention(tc.facts, tc.now)
+			a := ProblemAttention(tc.facts, tc.now)
 			if (len(a.Due) == 1) != tc.due || (len(a.Healing) == 1) != tc.healing || (len(a.NeedsYou) > 0) != (tc.needs != nil) {
 				t.Fatalf("attention = %+v; want due %v, healing %v, needs you %v", a, tc.due, tc.healing, tc.needs)
 			}
@@ -308,13 +308,13 @@ func TestBriefAttentionAnswered(t *testing.T) {
 	}
 }
 
-func TestBriefAttentionNeedsYouOrderAndLimit(t *testing.T) {
-	containers := make([]WatchedContainer, 0, MaxNeedsYou+5)
+func TestProblemAttentionNeedsYouOrderAndLimit(t *testing.T) {
+	units := make([]WatchedUnit, 0, MaxNeedsYou+5)
 	for i := range MaxNeedsYou + 5 {
-		containers = append(containers, WatchedContainer{Name: "c", Phase: "Failed",
+		units = append(units, WatchedUnit{Name: "c", Phase: "Failed",
 			Since: hours(float64(MaxNeedsYou + 5 - i))})
 	}
-	a := BriefAttention(AttentionFacts{Containers: containers}, hours(100))
+	a := ProblemAttention(AttentionFacts{Units: units}, hours(100))
 	if len(a.NeedsYou) != MaxNeedsYou || !a.NeedsYou[0].Since.Equal(hours(1)) {
 		t.Errorf("%d entries, the first since %v; want %d, oldest first", len(a.NeedsYou), a.NeedsYou[0].Since, MaxNeedsYou)
 	}
@@ -353,8 +353,8 @@ func TestStartsTend(t *testing.T) {
 // An issue is answered once per failure: once a round answered it, it is not
 // due, so no second round starts, until its tries grow or its wait lapses.
 func TestTendAnsweredOnce(t *testing.T) {
-	failed := []FailedIssue{{Container: "cli", Number: 1, Kind: FailedTask, Tries: 1}}
-	due := BriefAttention(AttentionFacts{Failed: failed}, t0).Due
+	failed := []FailedIssue{{Unit: "cli", Number: 1, Kind: FailedTask, Tries: 1}}
+	due := ProblemAttention(AttentionFacts{Failed: failed}, t0).Due
 	facts := TendFacts{Mode: AutopilotOn, Round: 2, RoundOver: true, Due: len(due)}
 	if !StartsTend(facts, t0) {
 		t.Fatal("a due failed issue starts no round")
@@ -375,7 +375,7 @@ func TestTendAnsweredOnce(t *testing.T) {
 	} {
 		f := []FailedIssue{failed[0]}
 		f[0].Tries = tc.tries
-		facts.Due = len(BriefAttention(AttentionFacts{Failed: f, Tended: tended, Changed: tc.changed}, tc.now).Due)
+		facts.Due = len(ProblemAttention(AttentionFacts{Failed: f, Tended: tended, Changed: tc.changed}, tc.now).Due)
 		facts.LastTend = t0
 		if got := StartsTend(facts, tc.now); got != tc.want {
 			t.Errorf("%s: StartsTend = %v, want %v", tc.name, got, tc.want)
@@ -384,12 +384,12 @@ func TestTendAnsweredOnce(t *testing.T) {
 }
 
 func TestTendAnswers(t *testing.T) {
-	due := []FailedIssue{{Container: "cli", Number: 1}, {Container: "cli", Number: 2}, {Container: "cli", Number: 3}}
+	due := []FailedIssue{{Unit: "cli", Number: 1}, {Unit: "cli", Number: 2}, {Unit: "cli", Number: 3}}
 	answers := []FailedAnswer{
 		fa("cli", 1, AnswerRetry, "The checker is merged.", "Import it."),
 		fa("cli", 2, AnswerWait, "No release yet.", ""),
 	}
-	unanswered := FailedAnswer{Container: "cli", Issue: 3, Answer: AnswerAsk, Why: "The tending round didn't decide it."}
+	unanswered := FailedAnswer{Unit: "cli", Issue: 3, Answer: AnswerAsk, Why: "The tending round didn't decide it."}
 
 	got := TendAnswers(AutopilotOn, answers, due, true)
 	if want := append(answers[:2:2], unanswered); !reflect.DeepEqual(got, want) {
@@ -397,8 +397,8 @@ func TestTendAnswers(t *testing.T) {
 	}
 
 	got = TendAnswers(AutopilotAsk, answers, due, true)
-	asked := FailedAnswer{Container: "cli", Issue: 1, Answer: AnswerAsk,
-		Why:       "Should the Brief try it again? Autopilot is Ask, so it waits for your answer.",
+	asked := FailedAnswer{Unit: "cli", Issue: 1, Answer: AnswerAsk,
+		Why:       "Should the Problem try it again? Autopilot is Ask, so it waits for your answer.",
 		Recommend: &Recommendation{Answer: AnswerRetry, Why: "The checker is merged.", Clarify: "Import it."}}
 	if want := []FailedAnswer{asked, answers[1], unanswered}; !reflect.DeepEqual(got, want) {
 		t.Errorf("ask:\n%+v\nwant\n%+v", got, want)
@@ -415,39 +415,39 @@ func TestTendAnswers(t *testing.T) {
 }
 
 func TestTended(t *testing.T) {
-	failed := []FailedIssue{{Container: "web", Number: 2, Tries: 2}, {Container: "cli", Number: 1, Tries: 1}}
+	failed := []FailedIssue{{Unit: "web", Number: 2, Tries: 2}, {Unit: "cli", Number: 1, Tries: 1}}
 	earlier := []TendedIssue{
-		{Container: "cli", Issue: 1, Answer: AnswerAsk, At: hours(-5), Round: 1},
-		{Container: "web", Issue: 2, Answer: AnswerWait, At: hours(-5), Round: 1},
-		{Container: "web", Issue: 9, Answer: AnswerWait, At: hours(-5), Round: 1}, // no longer failed
+		{Unit: "cli", Issue: 1, Answer: AnswerAsk, At: hours(-5), Round: 1},
+		{Unit: "web", Issue: 2, Answer: AnswerWait, At: hours(-5), Round: 1},
+		{Unit: "web", Issue: 9, Answer: AnswerWait, At: hours(-5), Round: 1}, // no longer failed
 	}
 	got := Tended(earlier, []FailedAnswer{fa("cli", 1, AnswerWait, "No release yet.", ""),
 		fa("cli", 7, AnswerClose, "Gone.", "")}, failed, 2, t0)
 	want := []TendedIssue{
-		{Container: "cli", Issue: 1, Answer: AnswerWait, Why: "No release yet.", Tries: 1, At: t0, Round: 2},
-		{Container: "web", Issue: 2, Answer: AnswerWait, At: hours(-5), Round: 1},
+		{Unit: "cli", Issue: 1, Answer: AnswerWait, Why: "No release yet.", Tries: 1, At: t0, Round: 2},
+		{Unit: "web", Issue: 2, Answer: AnswerWait, At: hours(-5), Round: 1},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Tended =\n%+v\nwant\n%+v", got, want)
 	}
 }
 
-func TestBriefWorkspaceTending(t *testing.T) {
-	failed := []FailedIssue{{Container: "cli", Number: 1, Title: "The CLI", Kind: FailedTask, Tries: 1, Body: "Add a CLI.\n"},
-		{Container: "cli", Number: 2, Title: "Docs", Kind: FailedPerson}}
+func TestProblemWorkspaceTending(t *testing.T) {
+	failed := []FailedIssue{{Unit: "cli", Number: 1, Title: "The CLI", Kind: FailedTask, Tries: 1, Body: "Add a CLI.\n"},
+		{Unit: "cli", Number: 2, Title: "Docs", Kind: FailedPerson}}
 	tended := []TendedIssue{
-		{Container: "cli", Issue: 1, Answer: AnswerAsk, Why: "It needs a paid API key.", Round: 3, At: t0,
+		{Unit: "cli", Issue: 1, Answer: AnswerAsk, Why: "It needs a paid API key.", Round: 3, At: t0,
 			Recommend: &Recommendation{Answer: AnswerRetry, Why: "The key is there.", Clarify: "Use it."}},
-		{Container: "cli", Issue: 2, Answer: AnswerWait, Why: "No release\nyet.", Round: 3, At: t0},
+		{Unit: "cli", Issue: 2, Answer: AnswerWait, Why: "No release\nyet.", Round: 3, At: t0},
 	}
-	files, err := BriefWorkspaceFiles(BriefWorkspace{Brief: "todo", Idea: "A todo list", GitProvider: "gitea",
+	files, err := ProblemWorkspaceFiles(ProblemWorkspace{Problem: "todo", Idea: "A todo list", GitProvider: "gitea",
 		Failed: failed, Tended: tended, Tending: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(files[BriefFile], "No new prompt: decide the failed issues in `model/failed.yaml`") ||
-		strings.Contains(files[BriefFile], "Answer one only when") {
-		t.Errorf("brief.md of a tending round:\n%s", files[BriefFile])
+	if !strings.Contains(files[ProblemFile], "No new prompt: decide the failed issues in `model/failed.yaml`") ||
+		strings.Contains(files[ProblemFile], "Answer one only when") {
+		t.Errorf("problem.md of a tending round:\n%s", files[ProblemFile])
 	}
 	if !strings.Contains(files[WorkspaceFailedFile], "  asked: It needs a paid API key.\n  recommend:\n"+
 		"    answer: retry\n    why: The key is there.\n    clarify: Use it.\n") ||
@@ -461,16 +461,16 @@ func TestBriefWorkspaceTending(t *testing.T) {
 		t.Errorf("%s =\n%s\nwant\n%s", WorkspaceTendedFile, files[WorkspaceTendedFile], want)
 	}
 
-	files, err = BriefWorkspaceFiles(BriefWorkspace{Brief: "todo", Idea: "A todo list", GitProvider: "gitea"})
+	files, err = ProblemWorkspaceFiles(ProblemWorkspace{Problem: "todo", Idea: "A todo list", GitProvider: "gitea"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if files[WorkspaceTendedFile] != "[]\n" || strings.Contains(files[BriefFile], "Tending round") {
-		t.Errorf("with none: %s = %q, brief.md:\n%s", WorkspaceTendedFile, files[WorkspaceTendedFile], files[BriefFile])
+	if files[WorkspaceTendedFile] != "[]\n" || strings.Contains(files[ProblemFile], "Tending round") {
+		t.Errorf("with none: %s = %q, problem.md:\n%s", WorkspaceTendedFile, files[WorkspaceTendedFile], files[ProblemFile])
 	}
 	for _, f := range []string{WorkspaceFailedFile, WorkspaceTendedFile} {
 		if _, ok := files[f]; !ok {
-			t.Errorf("BriefWorkspaceFiles lacks %s", f)
+			t.Errorf("ProblemWorkspaceFiles lacks %s", f)
 		}
 	}
 }
@@ -499,7 +499,7 @@ func TestParseTendPlan(t *testing.T) {
 		PlanSummaryFile:         "Split the API's flags issue in two.\n",
 		"plan/issues/01-api.md": readyIssue,
 		"plan/issues/.gitkeep":  "",
-		"brief.md":              "not part of the plan",
+		"problem.md":              "not part of the plan",
 	}
 	plan, err := ParseTendPlan(files)
 	if err != nil {
@@ -520,17 +520,17 @@ func TestParseTendPlan(t *testing.T) {
 			t.Errorf("with %s: err = %v, want it refused", extra, err)
 		}
 	}
-	plan.Issues[0].Container = "web"
+	plan.Issues[0].Unit = "web"
 	if refusals := CheckTendPlan(plan, happyCurrent()); len(refusals) == 0 {
-		t.Error("an issue for a Container the namespace lacks passed")
+		t.Error("an issue for a Unit the namespace lacks passed")
 	}
 }
 
 func TestTendSummaryAndCounts(t *testing.T) {
 	answers := []FailedAnswer{
-		{Container: "cli", Issue: 1, Answer: AnswerRetry, Why: "The engine is merged now"},
-		{Container: "cli", Issue: 2, Answer: AnswerWait, Why: "The engine has no release yet."},
-		{Container: "cli", Issue: 3, Answer: AnswerAsk, Why: "It needs a paid API."},
+		{Unit: "cli", Issue: 1, Answer: AnswerRetry, Why: "The engine is merged now"},
+		{Unit: "cli", Issue: 2, Answer: AnswerWait, Why: "The engine has no release yet."},
+		{Unit: "cli", Issue: 3, Answer: AnswerAsk, Why: "It needs a paid API."},
 	}
 	want := "Tried cli#1 again: The engine is merged now. Waits on cli#2: The engine has no release yet. " +
 		"Asks you about cli#3: It needs a paid API."
@@ -553,9 +553,9 @@ func TestTendSummaryAndCounts(t *testing.T) {
 // Needs you (#872).
 func TestTendSummaryInAsk(t *testing.T) {
 	planned := []FailedAnswer{
-		{Container: "ext", Issue: 299, Answer: AnswerRetry, Why: "Fetch the engine from Gitea as CI does."},
-		{Container: "ext", Issue: 353, Answer: AnswerClose, Why: "It is filed again, split."},
-		{Container: "ext", Issue: 4, Answer: AnswerAsk, Why: "Store pictures need the person."},
+		{Unit: "ext", Issue: 299, Answer: AnswerRetry, Why: "Fetch the engine from Gitea as CI does."},
+		{Unit: "ext", Issue: 353, Answer: AnswerClose, Why: "It is filed again, split."},
+		{Unit: "ext", Issue: 4, Answer: AnswerAsk, Why: "Store pictures need the person."},
 	}
 	answers := TendAnswers(AutopilotAsk, planned, nil, true)
 	got := TendSummary(AutopilotAsk, "The fix goes back to its Crew. #353 is closed.", answers)
@@ -569,7 +569,7 @@ func TestTendSummaryInAsk(t *testing.T) {
 		t.Errorf("counts = %d retried, %d closed, %d asked", r, c, a)
 	}
 	// With nothing proposed, the planner's summary.md stands.
-	waits := []FailedAnswer{{Container: "ext", Issue: 4, Answer: AnswerWait, Why: "The engine has no release."}}
+	waits := []FailedAnswer{{Unit: "ext", Issue: 4, Answer: AnswerWait, Why: "The engine has no release."}}
 	if got := TendSummary(AutopilotAsk, "Waits for the engine.", waits); got != "Waits for the engine." {
 		t.Errorf("summary without a proposal = %q", got)
 	}
@@ -587,7 +587,7 @@ func TestNeedsYouMessage(t *testing.T) {
 	if got := NeedsYouMessage(listed[:1], 1); got != "Crew `x` can't start. Create it." {
 		t.Errorf("message = %q", got)
 	}
-	a := BriefAttention(AttentionFacts{Containers: []WatchedContainer{{Name: "a", Phase: "Failed"}}}, t0)
+	a := ProblemAttention(AttentionFacts{Units: []WatchedUnit{{Name: "a", Phase: "Failed"}}}, t0)
 	if a.Waiting != 1 {
 		t.Errorf("waiting = %d, want 1", a.Waiting)
 	}

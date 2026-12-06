@@ -23,15 +23,15 @@ import (
 )
 
 // dynamodbDataStore is the DataStore on the dynamodb Connector and the
-// Relationship to it that the planner adds to an AWS Container that keeps
+// Relationship to it that the planner adds to an AWS Unit that keeps
 // data (plans/aws-data-stores.md, step 5, #1743).
-func dynamodbDataStore(system, container string) string {
-	return dataStoreOn("dynamodb", system, container)
+func dynamodbDataStore(system, unit string) string {
+	return dataStoreOn("dynamodb", system, unit)
 }
 
 // dataStoreOn is a DataStore on connector and the Relationship from container
 // to it.
-func dataStoreOn(connector, system, container string) string {
+func dataStoreOn(connector, system, unit string) string {
 	return fmt.Sprintf(`---
 apiVersion: factory.thopus.io/v1beta1
 kind: DataStore
@@ -47,22 +47,22 @@ kind: Relationship
 metadata:
   name: %[2]s-keeps-data
 spec:
-  source: {kind: Container, name: %[2]s}
+  source: {kind: Unit, name: %[2]s}
   target: {kind: DataStore, name: %[2]s-table}
   description: Keeps its items
-`, system, container, connector)
+`, system, unit, connector)
 }
 
 // Step 5 of plans/aws-data-stores.md (#1743): once every AWS Framework with a
 // Lambda or a task wires the dynamodb Connector, the planner plans a DataStore
-// on it for an AWS Container that keeps data, and still none for a static site.
-func TestPlannerGuidePlansADynamoDBDataStoreForAnAWSContainer(t *testing.T) {
+// on it for an AWS Unit that keeps data, and still none for a static site.
+func TestPlannerGuidePlansADynamoDBDataStoreForAnAWSUnit(t *testing.T) {
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
-		"An AWS Container that keeps data (orders, notes, anything it reads back later) gets one DataStore on the `dynamodb` Connector and a Relationship from the Container to it",
-		"Plan one per Container: two DataStores on `dynamodb` for one Container are one table",
+		"An AWS Unit that keeps data (orders, notes, anything it reads back later) gets one DataStore on the `dynamodb` Connector and a Relationship from the Unit to it",
+		"Plan one per Unit: two DataStores on `dynamodb` for one Unit are one table",
 		"The `dynamodb` Connector goes only on the `aws-*` Frameworks (`aws-lambda-ts`, `aws-lambda-py`, `aws-lambda-go`, `aws-fargate-ts`, `aws-ec2-ts`, `aws-queue-ts`, `aws-event-ts` and `aws-schedule-ts`)",
-		"a Framework that doesn't wire it fails the Container",
+		"a Framework that doesn't wire it fails the Unit",
 		"plan no DataStore for a `static-site` on `aws-static-site-ts`",
 	} {
 		if !strings.Contains(guide, rule) {
@@ -71,15 +71,15 @@ func TestPlannerGuidePlansADynamoDBDataStoreForAnAWSContainer(t *testing.T) {
 	}
 	for _, stale := range []string{"plan no DataStore for it", "and no DataStore", "the table are in its CDK app"} {
 		if strings.Contains(guide, stale) {
-			t.Errorf("PLANNER.md still says %q, which told the planner to plan no DataStore for an AWS Container", stale)
+			t.Errorf("PLANNER.md still says %q, which told the planner to plan no DataStore for an AWS Unit", stale)
 		}
 	}
 }
 
 // awsDataStorePlans are a plan per AWS Framework with a Lambda or a task, by
-// Framework, and its system and Container.
+// Framework, and its system and Unit.
 var awsDataStorePlans = map[string]struct {
-	plan, namespace, container string
+	plan, namespace, unit string
 }{
 	"aws-lambda-ts":   {functionPlan, "notes", "notes-api"},
 	"aws-lambda-go":   {strings.Replace(functionPlan, "aws-lambda-ts", "aws-lambda-go", 1), "notes", "notes-api"},
@@ -91,15 +91,15 @@ var awsDataStorePlans = map[string]struct {
 	"aws-schedule-ts": {schedulePlan, "shop", "nightly-report"},
 }
 
-// checkDataStorePlan returns the plan check's refusals of model, a Brief
+// checkDataStorePlan returns the plan check's refusals of model, a Problem
 // plan in namespace, against the chart's catalog.
 func checkDataStorePlan(t *testing.T, namespace, model string) []Refusal {
 	t.Helper()
 	current := CurrentModel{Namespace: namespace, Catalog: chartCatalog(t), GitProvider: "gitea"}
 	plan, err := ParsePlan(map[string]string{
 		PlanModelFile:   model,
-		PlanChoicesFile: "- the Container keeps its data in a DataStore\n",
-		PlanSummaryFile: "Planned a Container with a data store.\n",
+		PlanChoicesFile: "- the Unit keeps its data in a DataStore\n",
+		PlanSummaryFile: "Planned a Unit with a data store.\n",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -107,14 +107,14 @@ func checkDataStorePlan(t *testing.T, namespace, model string) []Refusal {
 	return CheckPlan(plan, current)
 }
 
-// A Brief plan with an AWS Container and a dynamodb DataStore validates on
+// A Problem plan with an AWS Unit and a dynamodb DataStore validates on
 // every AWS Framework the Connector supports, and not on aws-static-site-ts,
 // whose type the Connector doesn't support (#1743).
 func TestAWSPlansWithADynamoDBDataStoreValidate(t *testing.T) {
 
 	for name, tc := range awsDataStorePlans {
 		t.Run(name, func(t *testing.T) {
-			model := tc.plan + dynamodbDataStore(tc.namespace, tc.container)
+			model := tc.plan + dynamodbDataStore(tc.namespace, tc.unit)
 			if got := checkDataStorePlan(t, tc.namespace, model); got != nil {
 				t.Errorf("the %s plan with a dynamodb DataStore is refused: %v", name, got)
 			}
@@ -134,15 +134,15 @@ func TestAWSPlansWithADynamoDBDataStoreValidate(t *testing.T) {
 
 // Step 7 of plans/aws-rds.md (#1927): relational data goes on rds on the
 // aws-* Frameworks and on postgres in the cluster, one DataStore on the one
-// the Container's Framework takes.
+// the Unit's Framework takes.
 func TestPlannerGuidePlansARelationalDataStoreOnTheOneItsFrameworkTakes(t *testing.T) {
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"goes on `rds` instead of `dynamodb` on the `aws-*` Frameworks and on `postgres` in the cluster",
-		"a Container that keeps relational data gets one DataStore on the one its Framework takes, never both",
+		"a Unit that keeps relational data gets one DataStore on the one its Framework takes, never both",
 		"`RDS_CLUSTER_ARN`, `RDS_SECRET_ARN` and `RDS_DATABASE`",
-		"two DataStores on `rds` for one Container are one cluster",
-		"`postgres` on an `aws-*` Framework fails the Container",
+		"two DataStores on `rds` for one Unit are one cluster",
+		"`postgres` on an `aws-*` Framework fails the Unit",
 	} {
 		if !strings.Contains(guide, rule) {
 			t.Errorf("PLANNER.md doesn't say %q", rule)
@@ -150,13 +150,13 @@ func TestPlannerGuidePlansARelationalDataStoreOnTheOneItsFrameworkTakes(t *testi
 	}
 }
 
-// A Brief plan with a relational DataStore validates on rds for every AWS
+// A Problem plan with a relational DataStore validates on rds for every AWS
 // Framework with a Lambda or a task, and on postgres in the cluster; rds on a
 // cluster Framework is refused, since nothing there wires it (#1927).
 func TestPlansWithARelationalDataStoreValidate(t *testing.T) {
 	for name, tc := range awsDataStorePlans {
 		t.Run(name, func(t *testing.T) {
-			model := tc.plan + dataStoreOn("rds", tc.namespace, tc.container)
+			model := tc.plan + dataStoreOn("rds", tc.namespace, tc.unit)
 			if got := checkDataStorePlan(t, tc.namespace, model); got != nil {
 				t.Errorf("the %s plan with an rds DataStore is refused: %v", name, got)
 			}

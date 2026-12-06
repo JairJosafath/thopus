@@ -54,7 +54,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/conversion"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/features"
 	"github.com/JairJosafath/thopus/internal/adapters/argocd"
 	githubdeploy "github.com/JairJosafath/thopus/internal/adapters/github"
@@ -96,10 +96,10 @@ const testUIAccount = "thopus-ui"
 const testScaffoldTimeout = 3 * time.Second
 
 // scaffoldSettle is the scaffold's settle window in tests (#43): none, so a
-// Container scaffolds at once, unless a spec sets one for its duration.
+// Unit scaffolds at once, unless a spec sets one for its duration.
 var scaffoldSettle atomic.Int64
 
-// testBotDeleteTimeout is how long a deleted Brief tries to delete its bot in tests.
+// testBotDeleteTimeout is how long a deleted Problem tries to delete its bot in tests.
 const testBotDeleteTimeout = 5 * time.Second
 
 var (
@@ -107,7 +107,7 @@ var (
 	gitFake *fake.Git
 	// githubFake is the GitHub every Crew publishes its releases to.
 	githubFake *fakeGitHub
-	// trackerFakes are the fake trackers a Brief reads requests from, one
+	// trackerFakes are the fake trackers a Problem reads requests from, one
 	// per spec's releases repository (#154).
 	trackerFakes *fakeTrackers
 	// gitlabFake is the GitLab a gitlab DeployTarget ships to: a target's
@@ -342,7 +342,7 @@ var _ = BeforeSuite(func() {
 	// convertible and installs every CRD at strategy None; a kind served at
 	// more than one version would have its conversion pointed at the
 	// manager's webhook server (#1615).
-	err = c4v1beta1.AddToScheme(scheme.Scheme)
+	err = factoryv1beta1.AddToScheme(scheme.Scheme)
 	Expect(err).NotTo(HaveOccurred())
 	// The webhook certificate patches the CRDs (#1614).
 	err = apiextensionsv1.AddToScheme(scheme.Scheme)
@@ -525,8 +525,8 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			Git:              fakeGitClient{gitFake}, GoCache: GoCacheClaims{StorageClass: testGoCacheClass}, RunnerRecordKept: testRunnerRecordKept,
 			RunnerBackoff: testRunnerBackoff},
 		&SoftwareSystemReconciler{Client: c, Scheme: s},
-		&ContainerReconciler{Client: crewListFaults.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake}, ChecksRecheck: time.Second, SecretRecheck: time.Second,
-			ScaffoldOptions: sessionFeature, ScaffoldTimeout: testScaffoldTimeout, Recorder: mgr.GetEventRecorder("container"),
+		&UnitReconciler{Client: crewListFaults.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake}, ChecksRecheck: time.Second, SecretRecheck: time.Second,
+			ScaffoldOptions: sessionFeature, ScaffoldTimeout: testScaffoldTimeout, Recorder: mgr.GetEventRecorder("unit"),
 			ScaffoldSettle: func() time.Duration { return time.Duration(scaffoldSettle.Load()) },
 			Deployers:      deployers, DeployMembers: testDeployMember,
 			DeployPoll: time.Second, GitEvents: gitEvents, OutsideAccessTimeout: testBotDeleteTimeout},
@@ -540,12 +540,12 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			TestEnvironments: ports.TestEnvironmentProviders{model.TestEnvMemberLocal: envFake,
 				model.TestEnvMemberAWS: envAWSFake, model.TestEnvMemberDeviceFarm: envDeviceFarmFake},
 			EnvironmentRecheck: time.Second, ExternalRecheck: time.Second},
-		&BriefReconciler{Client: planBriefs.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake},
-			Recorder: mgr.GetEventRecorder("brief"), NeedsInputRecheck: time.Second, SuggestionsRecheck: time.Second, PlanCheckTimeout: 3 * time.Second,
+		&ProblemReconciler{Client: planProblems.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake},
+			Recorder: mgr.GetEventRecorder("problem"), NeedsInputRecheck: time.Second, SuggestionsRecheck: time.Second, PlanCheckTimeout: 3 * time.Second,
 			BotDeleteTimeout: testBotDeleteTimeout, SharedSecrets: []string{sharedToken}, SourceNamespace: operatorNamespace,
 			ModelProxyURL: testModelProxyURL,
 			Issues: ports.IssueTrackers{model.TrackerGitHub: trackerFakes, model.TrackerLinear: trackerFakes,
-				model.TrackerJira: trackerFakes}, Now: briefNow, GitEvents: gitEvents},
+				model.TrackerJira: trackerFakes}, Now: problemNow, GitEvents: gitEvents},
 		&CrewReconciler{Client: c, Scheme: s, APIReader: secretReader{mgr.GetAPIReader()}, Git: fakeGitClient{gitFake}, PollInterval: time.Second,
 			Recorder: mgr.GetEventRecorder("crew"), Publish: githubFake, Now: crewNow,
 			GoProxy:   goProxyFake.server.URL,
@@ -687,7 +687,7 @@ const (
 // provider, such as a unit test's at github.example, stays on the in-memory
 // fake.
 func onGitHubHostFake(cfg ports.Config) bool {
-	return cfg.Kind == string(c4v1beta1.GitProviderGitHub) && githubHostFake != nil && cfg.URL == githubHostFake.URL()
+	return cfg.Kind == string(factoryv1beta1.GitProviderGitHub) && githubHostFake != nil && cfg.URL == githubHostFake.URL()
 }
 
 // fakeGitClient is the GitClient of the fake Git host: each GitProvider sees
@@ -695,7 +695,7 @@ func onGitHubHostFake(cfg ports.Config) bool {
 type fakeGitClient struct{ *fake.Git }
 
 func (c fakeGitClient) Provider(cfg ports.Config) (ports.Provider, error) {
-	if cfg.Kind == string(c4v1beta1.GitProviderGitLab) {
+	if cfg.Kind == string(factoryv1beta1.GitProviderGitLab) {
 		return gitlab.Client{}.Provider(cfg)
 	}
 	if onGitHubHostFake(cfg) {

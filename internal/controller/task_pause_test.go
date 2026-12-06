@@ -27,7 +27,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 )
@@ -38,7 +38,7 @@ func pauseAsked(g Gomega, ns, name string) (string, bool) {
 	annotations, _, err := unstructured.NestedStringMap(sandboxExists(g, ns, name).Object,
 		"spec", "podTemplate", "metadata", "annotations")
 	g.Expect(err).NotTo(HaveOccurred())
-	reason, ok := annotations[c4v1beta1.AnnotationPause]
+	reason, ok := annotations[factoryv1beta1.AnnotationPause]
 	return reason, ok
 }
 
@@ -74,8 +74,8 @@ func deletePod(ns, name string) {
 }
 
 // taskPaused expects the Task's Paused condition to have status and reason.
-func taskPaused(g Gomega, task *c4v1beta1.Task, status metav1.ConditionStatus, reason string) {
-	cond := condition(task.Status.Conditions, c4v1beta1.ConditionPaused)
+func taskPaused(g Gomega, task *factoryv1beta1.Task, status metav1.ConditionStatus, reason string) {
+	cond := condition(task.Status.Conditions, factoryv1beta1.ConditionPaused)
 	g.Expect(cond).NotTo(BeNil(), "the Task's Paused condition")
 	g.Expect(cond.Status).To(Equal(status))
 	g.Expect(cond.Reason).To(Equal(reason))
@@ -85,9 +85,9 @@ func taskPaused(g Gomega, task *c4v1beta1.Task, status metav1.ConditionStatus, r
 func crewPausedMessage(ns, name, message string) {
 	GinkgoHelper()
 	Eventually(func(g Gomega) {
-		var crew c4v1beta1.Crew
+		var crew factoryv1beta1.Crew
 		g.Expect(k8sClient.Get(ctx, key(ns, name), &crew)).To(Succeed())
-		cond := condition(crew.Status.Conditions, c4v1beta1.ConditionPaused)
+		cond := condition(crew.Status.Conditions, factoryv1beta1.ConditionPaused)
 		g.Expect(cond).NotTo(BeNil())
 		g.Expect(cond.Status).To(Equal(metav1.ConditionTrue))
 		g.Expect(cond.Message).To(Equal(message))
@@ -97,23 +97,23 @@ func crewPausedMessage(ns, name, message string) {
 // Step 12 of docs/plans/done/self-hosting.md (#1995): running Tasks pause at a
 // tool boundary.
 var _ = Describe("Paused runs", func() {
-	It("need paused, on a Crew and on a Brief", func() {
+	It("need paused, on a Crew and on a Problem", func() {
 		ns := newProjectNamespace()
 		crew := newCrew(ns)
 		crew.Spec.PauseRuns = true
 		Expect(k8sClient.Create(ctx, crew)).To(MatchError(ContainSubstring("pauseRuns needs paused")))
-		brief := newBrief(ns, "cel-lens")
-		brief.Spec.PauseRuns = true
-		Expect(k8sClient.Create(ctx, brief)).To(MatchError(ContainSubstring("pauseRuns needs paused")))
+		problem := newProblem(ns, "cel-lens")
+		problem.Spec.PauseRuns = true
+		Expect(k8sClient.Create(ctx, problem)).To(MatchError(ContainSubstring("pauseRuns needs paused")))
 
 		By("taking paused away and leaving pauseRuns")
-		crew, brief = newCrew(ns), newBrief(ns, "cel-lens")
+		crew, problem = newCrew(ns), newProblem(ns, "cel-lens")
 		crew.Spec.Paused, crew.Spec.PauseRuns = true, true
-		brief.Spec.Paused, brief.Spec.PauseRuns = true, true
-		mustCreate(crew, brief)
+		problem.Spec.Paused, problem.Spec.PauseRuns = true, true
+		mustCreate(crew, problem)
 		Expect(patch(crew, func() { crew.Spec.Paused = false })).
 			To(MatchError(ContainSubstring("pauseRuns needs paused")))
-		Expect(patch(brief, func() { brief.Spec.Paused = false })).
+		Expect(patch(problem, func() { problem.Spec.Paused = false })).
 			To(MatchError(ContainSubstring("pauseRuns needs paused")))
 		crew = getCrew(Default, ns)
 		Expect(patch(crew, func() { crew.Spec.Paused, crew.Spec.PauseRuns = false, false })).To(Succeed())
@@ -122,7 +122,7 @@ var _ = Describe("Paused runs", func() {
 	It("asks a Crew's running Task to pause, suspends the run that paused with no round or rerun spent, "+
 		"and resumes it when pauseRuns is unset", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 3)
 		crew := newCrew(ns)
 		task := newTask(ns, "add-crop", "Add crop")
@@ -159,7 +159,7 @@ var _ = Describe("Paused runs", func() {
 			g.Expect(mode).To(Equal(operatingModeSuspended))
 			g.Expect(sandbox.GetAnnotations()).To(HaveKeyWithValue(annotationPausedRun, reason))
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(task.Status.Round).To(Equal(int32(1)))
 			g.Expect(task.Status.Reruns).To(BeZero())
 			g.Expect(task.Status.Resumes).To(BeZero())
@@ -205,7 +205,7 @@ var _ = Describe("Paused runs", func() {
 	// #1995: a pause costs no rerun, even when it costs the checkpoint.
 	It("reruns a paused run whose sandbox expired before the suspend with no rerun spent", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 3)
 		crew := newCrew(ns)
 		task := newTask(ns, "add-crop", "Add crop")
@@ -253,38 +253,38 @@ var _ = Describe("Paused runs", func() {
 		}, "20s").Should(Succeed())
 	})
 
-	It("passes a Brief's pauseRuns on to the Crews it paused and pauses its planner Task's run", func() {
+	It("passes a Problem's pauseRuns on to the Crews it paused and pauses its planner Task's run", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		briefAgents(ns, 3)
-		mustCreate(newBrief(ns, "cel-lens"))
+		problemAgents(ns, 3)
+		mustCreate(newProblem(ns, "cel-lens"))
 		const planner, name = "cel-lens-plan-1", "cel-lens-plan-1-r1-plan"
 		runningPod(ns, name, planner)
 
-		By("a Crew of the Brief's, and one paused by hand, which keeps its own runs")
-		crewOf := func(name string, paused bool) *c4v1beta1.Crew {
+		By("a Crew of the Problem's, and one paused by hand, which keeps its own runs")
+		crewOf := func(name string, paused bool) *factoryv1beta1.Crew {
 			om := objectMeta(ns, name)
-			om.Labels = map[string]string{c4v1beta1.LabelBrief: "cel-lens"}
-			return &c4v1beta1.Crew{ObjectMeta: om, Spec: c4v1beta1.CrewSpec{
-				ContainerRef: c4v1beta1.LocalRef{Name: name},
-				Implementer:  c4v1beta1.LocalRef{Name: "implementer"}, Reviewer: c4v1beta1.LocalRef{Name: "reviewer"},
+			om.Labels = map[string]string{factoryv1beta1.LabelProblem: "cel-lens"}
+			return &factoryv1beta1.Crew{ObjectMeta: om, Spec: factoryv1beta1.CrewSpec{
+				UnitRef: factoryv1beta1.LocalRef{Name: name},
+				Implementer:  factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
 				Paused: paused}}
 		}
 		mustCreate(crewOf("linter", false), crewOf("by-hand", true))
 
-		By("pausing the Brief and its runs")
-		const reason = "Brief cel-lens paused its runs"
-		brief := getBrief(Default, ns)
-		Expect(patch(brief, func() { brief.Spec.Paused, brief.Spec.PauseRuns = true, true })).To(Succeed())
-		getCrew := func(g Gomega, name string) *c4v1beta1.Crew {
-			crew := &c4v1beta1.Crew{}
+		By("pausing the Problem and its runs")
+		const reason = "Problem cel-lens paused its runs"
+		problem := getProblem(Default, ns)
+		Expect(patch(problem, func() { problem.Spec.Paused, problem.Spec.PauseRuns = true, true })).To(Succeed())
+		getCrew := func(g Gomega, name string) *factoryv1beta1.Crew {
+			crew := &factoryv1beta1.Crew{}
 			g.Expect(k8sClient.Get(ctx, key(ns, name), crew)).To(Succeed())
 			return crew
 		}
 		Eventually(func(g Gomega) {
 			linter := getCrew(g, "linter")
 			g.Expect(linter.Spec.Paused).To(BeTrue())
-			g.Expect(linter.Spec.PauseRuns).To(BeTrue(), "the Brief passes pauseRuns on")
+			g.Expect(linter.Spec.PauseRuns).To(BeTrue(), "the Problem passes pauseRuns on")
 			got, _ := pauseAsked(g, ns, name)
 			g.Expect(got).To(Equal(reason), "the planner's run is asked to pause")
 			taskPaused(g, getTask(g, ns, planner), metav1.ConditionFalse, reasonPausing)
@@ -298,7 +298,7 @@ var _ = Describe("Paused runs", func() {
 		Eventually(func(g Gomega) {
 			g.Expect(sandboxMode(g, ns, name)).To(Equal(operatingModeSuspended))
 			task := getTask(g, ns, planner)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(task.Status.Round).To(Equal(int32(1)))
 			g.Expect(task.Status.Reruns).To(BeZero())
 			g.Expect(task.Status.Resumes).To(BeZero())
@@ -312,8 +312,8 @@ var _ = Describe("Paused runs", func() {
 		}, "2s").Should(Succeed())
 
 		By("unsetting pauseRuns: its Crews' runs and its planner's resume, the Crews stay paused")
-		brief = getBrief(Default, ns)
-		Expect(patch(brief, func() { brief.Spec.PauseRuns = false })).To(Succeed())
+		problem = getProblem(Default, ns)
+		Expect(patch(problem, func() { problem.Spec.PauseRuns = false })).To(Succeed())
 		Eventually(func(g Gomega) {
 			linter := getCrew(g, "linter")
 			g.Expect(linter.Spec.Paused).To(BeTrue())

@@ -72,7 +72,7 @@ const (
 // certificate and the migrator stay, so the next version brings none of them.
 var WebhookCRDs = []string{
 	"agents.factory.thopus.io", "alertsources.factory.thopus.io", "benchmarks.factory.thopus.io",
-	"briefs.factory.thopus.io", "bundles.factory.thopus.io", "chats.factory.thopus.io", "computes.factory.thopus.io",
+	"problems.factory.thopus.io", "bundles.factory.thopus.io", "chats.factory.thopus.io", "computes.factory.thopus.io",
 	"connectors.factory.thopus.io", "containers.factory.thopus.io", "crews.factory.thopus.io",
 	"datastores.factory.thopus.io", "deployments.factory.thopus.io", "deploytargets.factory.thopus.io",
 	"domains.factory.thopus.io", "frameworks.factory.thopus.io", "gitproviders.factory.thopus.io",
@@ -82,7 +82,7 @@ var WebhookCRDs = []string{
 }
 
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;create;update
-// +kubebuilder:rbac:groups=apiextensions.k8s.io,resources=customresourcedefinitions,verbs=get;patch,resourceNames=agents.factory.thopus.io;alertsources.factory.thopus.io;benchmarks.factory.thopus.io;briefs.factory.thopus.io;bundles.factory.thopus.io;chats.factory.thopus.io;computes.factory.thopus.io;connectors.factory.thopus.io;containers.factory.thopus.io;crews.factory.thopus.io;datastores.factory.thopus.io;deployments.factory.thopus.io;deploytargets.factory.thopus.io;domains.factory.thopus.io;frameworks.factory.thopus.io;gitproviders.factory.thopus.io;people.factory.thopus.io;projects.factory.thopus.io;relationships.factory.thopus.io;scorers.factory.thopus.io;sessions.factory.thopus.io;softwaresystems.factory.thopus.io;standards.factory.thopus.io;tasks.factory.thopus.io;testenvironments.factory.thopus.io
+// +kubebuilder:rbac:groups=apiextensions.k8s.io,resources=customresourcedefinitions,verbs=get;patch,resourceNames=agents.factory.thopus.io;alertsources.factory.thopus.io;benchmarks.factory.thopus.io;problems.factory.thopus.io;bundles.factory.thopus.io;chats.factory.thopus.io;computes.factory.thopus.io;connectors.factory.thopus.io;containers.factory.thopus.io;crews.factory.thopus.io;datastores.factory.thopus.io;deployments.factory.thopus.io;deploytargets.factory.thopus.io;domains.factory.thopus.io;frameworks.factory.thopus.io;gitproviders.factory.thopus.io;people.factory.thopus.io;projects.factory.thopus.io;relationships.factory.thopus.io;scorers.factory.thopus.io;sessions.factory.thopus.io;softwaresystems.factory.thopus.io;standards.factory.thopus.io;tasks.factory.thopus.io;testenvironments.factory.thopus.io
 
 // WebhookCert keeps the webhook server's certificate: it reads the Secret
 // Namespace/Secret or issues a CA and a serving certificate for

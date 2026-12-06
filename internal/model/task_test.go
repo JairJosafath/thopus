@@ -36,34 +36,34 @@ func TestNextTaskStep(t *testing.T) {
 		// feedback and message must contain these.
 		feedback, message string
 	}{
-		{name: "waits for the Container", facts: TaskFacts{Phase: TaskPending, Protected: true, Round: 1, MaxRounds: 3},
-			want: ActionWait, message: "Waiting for Container photo-editor to be Ready"},
-		{name: "waits behind an earlier Task", facts: TaskFacts{Phase: TaskPending, Protected: true, ContainerReady: true,
+		{name: "waits for the Unit", facts: TaskFacts{Phase: TaskPending, Protected: true, Round: 1, MaxRounds: 3},
+			want: ActionWait, message: "Waiting for Unit photo-editor to be Ready"},
+		{name: "waits behind an earlier Task", facts: TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true,
 			BlockedBy: "add-crop", Round: 1, MaxRounds: 3}, want: ActionWait, message: "Waiting for Task add-crop"},
 		{name: "waits while main is red (#1892)", facts: TaskFacts{Phase: TaskPending, Protected: true,
-			ContainerReady: true, Base: "failure", BaseURL: "https://ci/1", Round: 1, MaxRounds: 3},
+			UnitReady: true, Base: "failure", BaseURL: "https://ci/1", Round: 1, MaxRounds: 3},
 			want: ActionWait, message: "Main's checks failed (https://ci/1): round 1 starts only on a green base"},
 		{name: "waits while main's checks run (#1892)", facts: TaskFacts{Phase: TaskPending, Protected: true,
-			ContainerReady: true, Base: "pending", Round: 1, MaxRounds: 3},
+			UnitReady: true, Base: "pending", Round: 1, MaxRounds: 3},
 			want: ActionWait, message: "Waiting for main's checks to end before round 1"},
 		{name: "starts on a green main (#1892)", facts: TaskFacts{Phase: TaskPending, Protected: true,
-			ContainerReady: true, Base: "success", Round: 1, MaxRounds: 3}, want: ActionStartImplement},
+			UnitReady: true, Base: "success", Round: 1, MaxRounds: 3}, want: ActionStartImplement},
 		{name: "waits behind an earlier Task before reading main", facts: TaskFacts{Phase: TaskPending, Protected: true,
-			ContainerReady: true, BlockedBy: "add-crop", Base: "failure", Round: 1, MaxRounds: 3},
+			UnitReady: true, BlockedBy: "add-crop", Base: "failure", Round: 1, MaxRounds: 3},
 			want: ActionWait, message: "Waiting for Task add-crop"},
-		{name: "starts when the Container is Ready", facts: TaskFacts{Phase: TaskPending, Protected: true, ContainerReady: true,
+		{name: "starts when the Unit is Ready", facts: TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true,
 			Round: 1, MaxRounds: 3}, want: ActionStartImplement},
-		{name: "a new Task starts pending", facts: TaskFacts{Protected: true, ContainerReady: true, MaxRounds: 3},
+		{name: "a new Task starts pending", facts: TaskFacts{Protected: true, UnitReady: true, MaxRounds: 3},
 			want: ActionStartImplement},
-		{name: "fails on a Container without protection", facts: TaskFacts{Phase: TaskPending, ContainerReady: true,
-			Container: "photo-editor", MaxRounds: 3}, want: ActionFail, message: "photo-editor has no Standard"},
-		{name: "waits for an adopted Container's main to be protected (#95)", facts: TaskFacts{Phase: TaskPending,
-			ContainerReady: true, Container: "photo-editor", MaxRounds: 3,
+		{name: "fails on a Unit without protection", facts: TaskFacts{Phase: TaskPending, UnitReady: true,
+			Unit: "photo-editor", MaxRounds: 3}, want: ActionFail, message: "photo-editor has no Standard"},
+		{name: "waits for an adopted Unit's main to be protected (#95)", facts: TaskFacts{Phase: TaskPending,
+			UnitReady: true, Unit: "photo-editor", MaxRounds: 3,
 			Unprotected: "main's head reports no check matching check*"}, want: ActionWait,
-			message: "Waiting for the main of Container photo-editor to be protected; agents work only on " +
+			message: "Waiting for the main of Unit photo-editor to be protected; agents work only on " +
 				"protected repositories: main's head reports no check matching check*"},
-		{name: "starts on an adopted Container whose main is protected (#95)", facts: TaskFacts{Phase: TaskPending,
-			ContainerReady: true, Container: "photo-editor", MaxRounds: 3, Protected: true},
+		{name: "starts on an adopted Unit whose main is protected (#95)", facts: TaskFacts{Phase: TaskPending,
+			UnitReady: true, Unit: "photo-editor", MaxRounds: 3, Protected: true},
 			want: ActionStartImplement},
 
 		{name: "restarts a lost implement sandbox", facts: TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3},
@@ -175,7 +175,7 @@ func TestNextTaskStep(t *testing.T) {
 			Phase: TaskChecking, Round: 1, MaxRounds: 3, Checks: "failure", MergeWhenChecksPass: true,
 			ApprovalEnded: true}, want: ActionRetry},
 
-		{name: "waits for a free agent slot to start", facts: TaskFacts{Phase: TaskPending, Protected: true, ContainerReady: true,
+		{name: "waits for a free agent slot to start", facts: TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true,
 			Round: 1, MaxRounds: 3, NoFreeSlot: true}, want: ActionWait, message: "Waiting for a free agent slot"},
 		{name: "waits for a free slot to review", facts: TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3,
 			Checks: "success", NoFreeSlot: true}, want: ActionWait, message: "free agent slot"},
@@ -214,8 +214,8 @@ func TestNextTaskStep(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if tt.facts.Container == "" {
-				tt.facts.Container = "photo-editor"
+			if tt.facts.Unit == "" {
+				tt.facts.Unit = "photo-editor"
 			}
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want {
@@ -239,7 +239,7 @@ func TestNextTaskStep(t *testing.T) {
 // ReasonBlocked, which waits on a blocker.
 func TestNextTaskStepIssueUnseen(t *testing.T) {
 	note := "the issue text for cel-lens-core-106 isn't available to me."
-	got := NextTaskStep(TaskFacts{Phase: TaskImplementing, Container: "photo-editor", Round: 1, MaxRounds: 3,
+	got := NextTaskStep(TaskFacts{Phase: TaskImplementing, Unit: "photo-editor", Round: 1, MaxRounds: 3,
 		Run: RunState{Started: true, Done: true, Result: &RunResult{Blocked: note}}})
 	if got.Action != ActionFail || got.Reason != ReasonIssueUnseen || !strings.Contains(got.Message, note) {
 		t.Errorf("NextTaskStep() = %+v, want it failed %s with the note", got, ReasonIssueUnseen)
@@ -251,7 +251,7 @@ func TestNextTaskStepIssueUnseen(t *testing.T) {
 // raised cap resumes it. The cap is read before the slot and agent gates, so a
 // Task at it holds no place in the slot queue.
 func TestNextTaskStepOverBudget(t *testing.T) {
-	pending := TaskFacts{Phase: TaskPending, Protected: true, ContainerReady: true, Round: 1, MaxRounds: 3}
+	pending := TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true, Round: 1, MaxRounds: 3}
 	reviewing := TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3, Checks: "success"}
 	with := func(f TaskFacts, cost, budget int64) TaskFacts {
 		f.CostMilliUSD, f.BudgetMilliUSD = cost, budget
@@ -277,10 +277,10 @@ func TestNextTaskStepOverBudget(t *testing.T) {
 		{name: "a raised cap resumes it", facts: with(pending, 1000, 2000), want: ActionStartImplement},
 		{name: "a raised cap resumes the review", facts: with(reviewing, 2000, 3000), want: ActionStartReview},
 		{name: "the cap beats a full house", facts: with(TaskFacts{Phase: TaskPending, Protected: true,
-			ContainerReady: true, Round: 1, MaxRounds: 3, NoFreeSlot: true}, 1000, 1000), want: ActionWait,
+			UnitReady: true, Round: 1, MaxRounds: 3, NoFreeSlot: true}, 1000, 1000), want: ActionWait,
 			reason: ReasonOverBudget},
 		{name: "the cap beats an unavailable agent", facts: with(TaskFacts{Phase: TaskPending, Protected: true,
-			ContainerReady: true, Round: 1, MaxRounds: 3, AgentBackIn: time.Minute}, 1000, 1000), want: ActionWait,
+			UnitReady: true, Round: 1, MaxRounds: 3, AgentBackIn: time.Minute}, 1000, 1000), want: ActionWait,
 			reason: ReasonOverBudget},
 		{name: "a running round is not stopped", facts: with(TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3,
 			Run: RunState{Started: true}}, 1000, 1000), want: ActionWait, reason: ""},
@@ -290,7 +290,7 @@ func TestNextTaskStepOverBudget(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			tt.facts.Container = "photo-editor"
+			tt.facts.Unit = "photo-editor"
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || got.Reason != tt.reason || !strings.Contains(got.Message, tt.message) {
 				t.Fatalf("NextTaskStep() = %+v, want %s reason %q with %q", got, tt.want, tt.reason, tt.message)
@@ -305,12 +305,12 @@ func TestNextTaskStepOverBudget(t *testing.T) {
 // A Task on a red main waits under its own reason and looks at main again,
 // which sends no event when it turns green (#1892).
 func TestNextTaskStepBaseRed(t *testing.T) {
-	step := NextTaskStep(TaskFacts{Phase: TaskPending, Protected: true, ContainerReady: true, Base: "error",
+	step := NextTaskStep(TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true, Base: "error",
 		Round: 1, MaxRounds: 3})
 	if step.Action != ActionWait || step.Reason != ReasonBaseRed || !step.Recheck {
 		t.Errorf("NextTaskStep on a red main = %+v, want a rechecked wait with reason %s", step, ReasonBaseRed)
 	}
-	if pending := NextTaskStep(TaskFacts{Phase: TaskPending, Protected: true, ContainerReady: true, Base: "pending",
+	if pending := NextTaskStep(TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true, Base: "pending",
 		Round: 1, MaxRounds: 3}); pending.Reason != "" || !pending.Recheck {
 		t.Errorf("NextTaskStep on a pending main = %+v, want a rechecked plain wait", pending)
 	}
@@ -496,8 +496,8 @@ func TestCheckFailsOnBaseNotes(t *testing.T) {
 	}
 }
 
-// A Plan Task's steps (docs/plans/done/brief.md, step 5): no Container to wait
-// for, and the Brief's verdict in place of CI and a review.
+// A Plan Task's steps (docs/plans/done/problem.md, step 5): no Unit to wait
+// for, and the Problem's verdict in place of CI and a review.
 func TestNextTaskStepPlan(t *testing.T) {
 	done := func(r RunResult) RunState { return RunState{Started: true, Done: true, Result: &r} }
 	const sha = "0123456789abcdef"
@@ -507,16 +507,16 @@ func TestNextTaskStepPlan(t *testing.T) {
 		want              TaskAction
 		feedback, message string
 	}{
-		{name: "starts without a Container", facts: TaskFacts{}, want: ActionStartImplement, message: "Starting round 1"},
+		{name: "starts without a Unit", facts: TaskFacts{}, want: ActionStartImplement, message: "Starting round 1"},
 		{name: "waits for a slot", facts: TaskFacts{Phase: TaskPending, NoFreeSlot: true},
 			want: ActionWait, message: "Waiting for a free agent slot"},
 		{name: "waits for its agent", facts: TaskFacts{Phase: TaskPending, AgentBackIn: time.Minute},
 			want: ActionWait, message: "The agent is unavailable"},
 		{name: "waits for the planner", facts: TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3,
 			Run: RunState{Started: true}}, want: ActionWait},
-		{name: "a pushed plan waits for the Brief", facts: TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3,
+		{name: "a pushed plan waits for the Problem", facts: TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3,
 			Run: done(RunResult{Commit: sha, Summary: "Planned it."})},
-			want: ActionAwaitPlanCheck, message: "The planner pushed 0123456; waiting for the Brief to check the plan"},
+			want: ActionAwaitPlanCheck, message: "The planner pushed 0123456; waiting for the Problem to check the plan"},
 		{name: "a proposal means nothing to a plan", facts: TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3,
 			Run: done(RunResult{Commit: sha, Proposal: &Proposal{Paths: []string{"Makefile"}}, Empty: true})},
 			want: ActionAwaitPlanCheck},
@@ -530,15 +530,15 @@ func TestNextTaskStepPlan(t *testing.T) {
 		{name: "an unavailable planner waits", facts: TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3,
 			Run: done(RunResult{Unavailable: true, Error: "usage limit"})}, want: ActionAgentUnavailable},
 		{name: "waits for the verdict", facts: TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3,
-			InPhase: 2 * QueuedChecksLimit}, want: ActionWait, message: "Waiting for the Brief to check the plan"},
+			InPhase: 2 * QueuedChecksLimit}, want: ActionWait, message: "Waiting for the Problem to check the plan"},
 		{name: "an accepted plan merges", facts: TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3,
-			PlanChecked: true}, want: ActionPlanAccepted, message: "The Brief accepted the plan"},
+			PlanChecked: true}, want: ActionPlanAccepted, message: "The Problem accepted the plan"},
 		{name: "a refused plan is a failed round", facts: TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3,
-			PlanChecked: true, PlanRefusals: "Container/web: type is missing"},
-			want: ActionRetry, feedback: "The Brief refused the plan:\nContainer/web: type is missing",
+			PlanChecked: true, PlanRefusals: "Unit/web: type is missing"},
+			want: ActionRetry, feedback: "The Problem refused the plan:\nUnit/web: type is missing",
 			message: "starting round 2"},
 		{name: "a refusal in the last round fails", facts: TaskFacts{Phase: TaskChecking, Round: 3, MaxRounds: 3,
-			PlanChecked: true, PlanRefusals: "Container/web: type is missing"},
+			PlanChecked: true, PlanRefusals: "Unit/web: type is missing"},
 			want: ActionFail, message: "Failed after 3 rounds"},
 		{name: "merged is final", facts: TaskFacts{Phase: TaskMerged}, want: ActionNone},
 		{name: "failed is final", facts: TaskFacts{Phase: TaskFailed}, want: ActionNone},
@@ -566,12 +566,12 @@ func TestNextTaskStepQueuesOnlyForSlots(t *testing.T) {
 		facts TaskFacts
 		want  bool
 	}{
-		{"would start", TaskFacts{Phase: TaskPending, Protected: true, ContainerReady: true, NoFreeSlot: true}, true},
+		{"would start", TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true, NoFreeSlot: true}, true},
 		{"would review", TaskFacts{Phase: TaskChecking, Round: 1, Checks: "success", NoFreeSlot: true}, true},
-		{"blocked by another Task", TaskFacts{Phase: TaskPending, Protected: true, ContainerReady: true,
+		{"blocked by another Task", TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true,
 			BlockedBy: "add-crop", NoFreeSlot: true}, false},
 		{"waiting for checks", TaskFacts{Phase: TaskChecking, Round: 1, NoFreeSlot: true}, false},
-		{"free slot", TaskFacts{Phase: TaskPending, Protected: true, ContainerReady: true}, false},
+		{"free slot", TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true}, false},
 	}
 	for _, tt := range tests {
 		if got := NextTaskStep(tt.facts).SlotWait; got != tt.want {
@@ -986,7 +986,7 @@ func TestNextTaskStepResumesFromACheckpoint(t *testing.T) {
 }
 
 // Step 12 of docs/plans/done/self-hosting.md: a pause of the runs (a Crew's or
-// Brief's spec.pauseRuns) asks a working agent to pause, suspends the run that
+// Problem's spec.pauseRuns) asks a working agent to pause, suspends the run that
 // paused with no round, rerun or resume spent, holds every start and resume,
 // and resumes the paused run in place once it ends.
 func TestNextTaskStepPausesRuns(t *testing.T) {
@@ -1052,7 +1052,7 @@ func TestNextTaskStepPausesRuns(t *testing.T) {
 		{"a paused resume still waits at the cost cap", TaskFacts{Phase: TaskImplementing, Round: 1,
 			MaxRounds: 3, BudgetMilliUSD: 1000, CostMilliUSD: 1000, Run: suspended}, ActionWait, PauseNone,
 			"at its Crew's cap of $1.00"},
-		{"no round starts while paused", TaskFacts{Phase: TaskPending, Protected: true, ContainerReady: true,
+		{"no round starts while paused", TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true,
 			Base: checkSuccess, Pause: pause}, ActionWait, PausePaused, "Paused by the factory"},
 		{"nor a review", TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3, Checks: checkSuccess,
 			Pause: pause}, ActionWait, PausePaused, "Paused by the factory"},
@@ -1078,7 +1078,7 @@ func TestNextTaskStepPausesRuns(t *testing.T) {
 // The pause annotation goes only on the sandbox of a run that can save a
 // checkpoint, while the factory pauses the runs.
 func TestPauseRequest(t *testing.T) {
-	const pause = "Brief cel-lens paused its runs"
+	const pause = "Problem cel-lens paused its runs"
 	for _, tt := range []struct {
 		name  string
 		facts TaskFacts
@@ -2290,7 +2290,7 @@ func TestInheritedChecks(t *testing.T) {
 // left to review or merge (#929).
 func TestNextTaskStepEmptiedStandardChange(t *testing.T) {
 	done := func(r RunResult) RunState { return RunState{Started: true, Done: true, Result: &r} }
-	facts := TaskFacts{Phase: TaskImplementing, Container: "engine", Round: 2, MaxRounds: 3,
+	facts := TaskFacts{Phase: TaskImplementing, Unit: "engine", Round: 2, MaxRounds: 3,
 		AllowedPaths: []string{".gitea/workflows/check.yaml"},
 		Feedback:     "The reviewer asked for changes:\nA Standard change may not skip a CI job.",
 		Run:          done(RunResult{Empty: true})}

@@ -27,14 +27,14 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// containerFallback is a GitHub job's container: the toolchain image an
+// unitFallback is a GitHub job's container: the toolchain image an
 // Actions variable names, else the pinned one after ||.
-var containerFallback = regexp.MustCompile(`^\$\{\{ vars\.(THOPUS_CI_IMAGE_[A-Z]+) \|\| '([^']*)' \}\}$`)
+var unitFallback = regexp.MustCompile(`^\$\{\{ vars\.(THOPUS_CI_IMAGE_[A-Z]+) \|\| '([^']*)' \}\}$`)
 
 // imageJobs is what a GitHub workflow says of each job's image.
 type imageJobs struct {
 	Jobs map[string]struct {
-		Container string `yaml:"container"`
+		Unit string `yaml:"unit"`
 		Steps     []struct {
 			Name string `yaml:"name"`
 			If   string `yaml:"if"`
@@ -88,10 +88,10 @@ func TestGitHubCheckFallsBackToAPinnedImage263(t *testing.T) {
 						t.Fatal("the check has no job")
 					}
 					for id, job := range w.Jobs {
-						m := containerFallback.FindStringSubmatch(job.Container)
+						m := unitFallback.FindStringSubmatch(job.Unit)
 						if m == nil {
 							t.Errorf("job %s runs in %q, want ${{ vars.THOPUS_CI_IMAGE_<TOOLCHAIN> || '<pinned image>' }}",
-								id, job.Container)
+								id, job.Unit)
 							continue
 						}
 						variable, fallback := m[1], m[2]

@@ -57,7 +57,7 @@ func BundleChoices(b Bundle) []BundleChoice {
 	return out
 }
 
-// BundleSupportedTypes is what a bundle supports: the Container types every one
+// BundleSupportedTypes is what a bundle supports: the Unit types every one
 // of its entries lists, in the order the first entry lists them. Entries that
 // share no type, or no entries at all, give none.
 func BundleSupportedTypes(entries []CatalogEntry) []string {
@@ -78,7 +78,7 @@ func BundleSupportedTypes(entries []CatalogEntry) []string {
 
 // BundleEntries expands a bundle to the catalog entries it names, in the
 // order their layers are rendered: the same expansion the operator makes
-// before it checks a Container's choices. The first missing entry is named,
+// before it checks a Unit's choices. The first missing entry is named,
 // as "Framework go-service", and ends the expansion.
 func BundleEntries(b Bundle, catalog []CatalogEntry) (entries []CatalogEntry, missing string) {
 	for _, c := range BundleChoices(b) {
@@ -91,11 +91,11 @@ func BundleEntries(b Bundle, catalog []CatalogEntry) (entries []CatalogEntry, mi
 	return entries, ""
 }
 
-// CheckBundle checks a bundle's entries for a Container type as the operator
+// CheckBundle checks a bundle's entries for a Unit type as the operator
 // does (CheckChoices, CheckStandard and CheckDeploysItself), with the error
 // naming the bundle (InBundle).
-func CheckBundle(b Bundle, containerType string, entries []CatalogEntry) error {
-	err := CheckChoices(containerType, entries)
+func CheckBundle(b Bundle, unitType string, entries []CatalogEntry) error {
+	err := CheckChoices(unitType, entries)
 	if err == nil {
 		var standard *CatalogEntry
 		if i := slices.IndexFunc(entries, func(e CatalogEntry) bool { return e.Side == SideStandard }); i >= 0 {
@@ -104,12 +104,12 @@ func CheckBundle(b Bundle, containerType string, entries []CatalogEntry) error {
 		err = CheckStandard(b.Framework, standard)
 	}
 	if err == nil && len(entries) > 0 {
-		err = CheckDeploysItself(entries[0], containerType, b.Compute, b.Deployment)
+		err = CheckDeploysItself(entries[0], unitType, b.Compute, b.Deployment)
 	}
 	return InBundle(b.Name, err)
 }
 
-// InBundle names the bundle a Container's choices came from at the start of a
+// InBundle names the bundle a Unit's choices came from at the start of a
 // choice check's error, as "bundle web-service: ...", so the message says the
 // fix is to the Bundle. The error stays what it was underneath; without a
 // bundle, or without an error, it is returned as is.
@@ -121,7 +121,7 @@ func InBundle(bundle string, err error) error {
 }
 
 // BundleChanges lists the sides now names differently from scaffolded, the
-// expansion a Container scaffolded from, in side order, each as
+// expansion a Unit scaffolded from, in side order, each as
 // "standard: python-standard, now python-standard-2" with "none" for a side a
 // bundle doesn't name. A changed Bundle is reported, never applied
 // (docs/plans/done/catalog-bundles.md, decision 6).

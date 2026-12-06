@@ -28,7 +28,7 @@ import (
 )
 
 // A reviewer's suggestion is a follow-up a reviewer filed (FollowUpIssue) that
-// still waits, proposed, for someone to take or skip it. For a Brief's apps the
+// still waits, proposed, for someone to take or skip it. For a Problem's apps the
 // person answers it in a prompt, and the operator does the rest (#375).
 
 // Answers to a suggestion.
@@ -44,7 +44,7 @@ const (
 // MaxAnswerWhy bytes.
 const MaxUnanswered = 20
 
-// MaxSuggestions is how many waiting suggestions a Brief lists in its status,
+// MaxSuggestions is how many waiting suggestions a Problem lists in its status,
 // MaxWorkspaceSuggestions how many its workspace lists, and
 // MaxSuggestionAnswers how many a plan answers (#1019).
 const (
@@ -70,9 +70,9 @@ func IsSuggestion(labels []string, body string) bool {
 	return slices.Contains(labels, LabelProposed) && suggestedBy.MatchString(body)
 }
 
-// Suggestion is a reviewer's suggestion waiting in a Container's repository.
+// Suggestion is a reviewer's suggestion waiting in a Unit's repository.
 type Suggestion struct {
-	Container string
+	Unit string
 	// Repository is the repository's name on the Git host, as a prompt
 	// writes it.
 	Repository string
@@ -86,7 +86,7 @@ type Suggestion struct {
 
 // SuggestionAnswer is a plan's answer to one suggestion.
 type SuggestionAnswer struct {
-	Container string `yaml:"container"`
+	Unit string `yaml:"unit"`
 	Issue     int    `yaml:"issue"`
 	Answer    string `yaml:"answer"`
 	// Why says, in plain words, which prompt asked for it and how.
@@ -135,8 +135,8 @@ func CheckAnswers(answers []SuggestionAnswer, waiting []Suggestion) []Refusal {
 	}
 	seen := map[string]bool{}
 	for _, a := range answers {
-		subject := fmt.Sprintf("%s#%d", a.Container, a.Issue)
-		i := slices.IndexFunc(waiting, func(s Suggestion) bool { return s.Container == a.Container && s.Number == a.Issue })
+		subject := fmt.Sprintf("%s#%d", a.Unit, a.Issue)
+		i := slices.IndexFunc(waiting, func(s Suggestion) bool { return s.Unit == a.Unit && s.Number == a.Issue })
 		switch {
 		case seen[subject]:
 			refuse("answers %s twice; answer each suggestion once", subject)
@@ -226,38 +226,38 @@ func FoundIssue(exists, open bool, labels []string, body string) string {
 func UnansweredLine(a SuggestionAnswer, found string) string {
 	if found == FoundWaiting {
 		return Clip(fmt.Sprintf("A prompt named %s#%d, which waits for an answer again since the plan was "+
-			"checked: answer it in a new prompt.", a.Container, a.Issue), MaxAnswerWhy)
+			"checked: answer it in a new prompt.", a.Unit, a.Issue), MaxAnswerWhy)
 	}
-	return Clip(fmt.Sprintf("A prompt named %s#%d, which no longer waits for an answer: it %s.", a.Container,
+	return Clip(fmt.Sprintf("A prompt named %s#%d, which no longer waits for an answer: it %s.", a.Unit,
 		a.Issue, found), MaxAnswerWhy)
 }
 
-// waitsElsewhere names the Containers where suggestion number waits, for a
-// refusal of an answer that named another Container.
+// waitsElsewhere names the Units where suggestion number waits, for a
+// refusal of an answer that named another Unit.
 func waitsElsewhere(waiting []Suggestion, number int) string {
 	var at []string
 	for _, s := range waiting {
-		if s.Number == number && !slices.Contains(at, s.Container) {
-			at = append(at, s.Container)
+		if s.Number == number && !slices.Contains(at, s.Unit) {
+			at = append(at, s.Unit)
 		}
 	}
 	if len(at) == 0 {
 		return ""
 	}
 	slices.Sort(at)
-	return fmt.Sprintf(" (#%d waits in Container %s: a suggestion is its Container and number)", number,
+	return fmt.Sprintf(" (#%d waits in Unit %s: a suggestion is its Unit and number)", number,
 		strings.Join(at, ", "))
 }
 
 // SuggestionComment is what the operator writes on a suggestion it answers
-// for Brief brief in round: the answer, the planner's why and the round's
+// for Problem problem in round: the answer, the planner's why and the round's
 // prompts, quoted.
-func SuggestionComment(a SuggestionAnswer, brief string, round int, prompts []string) string {
+func SuggestionComment(a SuggestionAnswer, problem string, round int, prompts []string) string {
 	var b strings.Builder
 	if a.Answer == AnswerTake {
-		fmt.Fprintf(&b, "Taken for Brief `%s` in round %d: the Crew picks it up as %s.", brief, round, LabelReady)
+		fmt.Fprintf(&b, "Taken for Problem `%s` in round %d: the Crew picks it up as %s.", problem, round, LabelReady)
 	} else {
-		fmt.Fprintf(&b, "Closed for Brief `%s` in round %d: not taken.", brief, round)
+		fmt.Fprintf(&b, "Closed for Problem `%s` in round %d: not taken.", problem, round)
 	}
 	fmt.Fprintf(&b, "\n\nThe planner: %s", oneParagraph(a.Why))
 	if len(prompts) > 0 {
@@ -270,7 +270,7 @@ func SuggestionComment(a SuggestionAnswer, brief string, round int, prompts []st
 }
 
 type suggestionOut struct {
-	Container  string `yaml:"container"`
+	Unit  string `yaml:"unit"`
 	Repository string `yaml:"repository"`
 	Issue      int    `yaml:"issue"`
 	Title      string `yaml:"title"`
@@ -279,11 +279,11 @@ type suggestionOut struct {
 }
 
 // workspaceSuggestions renders model/suggestions.yaml: the first
-// MaxWorkspaceSuggestions waiting suggestions, by Container and number.
+// MaxWorkspaceSuggestions waiting suggestions, by Unit and number.
 func workspaceSuggestions(suggestions []Suggestion) []suggestionOut {
 	sorted := slices.Clone(suggestions)
 	slices.SortFunc(sorted, func(a, b Suggestion) int {
-		if c := strings.Compare(a.Container, b.Container); c != 0 {
+		if c := strings.Compare(a.Unit, b.Unit); c != 0 {
 			return c
 		}
 		return a.Number - b.Number
@@ -291,7 +291,7 @@ func workspaceSuggestions(suggestions []Suggestion) []suggestionOut {
 	sorted = sorted[:min(len(sorted), MaxWorkspaceSuggestions)]
 	out := make([]suggestionOut, 0, len(sorted))
 	for _, s := range sorted {
-		out = append(out, suggestionOut{s.Container, s.Repository, s.Number, oneParagraph(s.Title), s.URL,
+		out = append(out, suggestionOut{s.Unit, s.Repository, s.Number, oneParagraph(s.Title), s.URL,
 			s.Criteria})
 	}
 	return out

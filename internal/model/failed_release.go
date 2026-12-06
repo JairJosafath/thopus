@@ -49,7 +49,7 @@ type ReleaseMerge struct {
 
 // NewFailedRelease is release step number's milestone: titles are the
 // milestone's closed issues by number, prepared its prepare issues, and tasks
-// the Container's Tasks.
+// the Unit's Tasks.
 func NewFailedRelease(milestone string, number int, titles map[int]string, prepared []int,
 	tasks []IssueTask) *FailedRelease {
 	out := &FailedRelease{Milestone: milestone}

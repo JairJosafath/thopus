@@ -24,7 +24,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -40,14 +40,14 @@ import (
 // approvalApplies reports whether a Crew's approval rules are for the Task:
 // an Implement Task that is no Standard change, whose gated merge needs a
 // review run that still lasts, and no Benchmark's, which never merges.
-func approvalApplies(task *c4v1beta1.Task) bool {
+func approvalApplies(task *factoryv1beta1.Task) bool {
 	kind := task.Spec.Kind
-	return (kind == "" || kind == c4v1beta1.TaskImplement) && len(task.Spec.AllowedProtectedPaths) == 0 &&
+	return (kind == "" || kind == factoryv1beta1.TaskImplement) && len(task.Spec.AllowedProtectedPaths) == 0 &&
 		task.Spec.Benchmark == nil
 }
 
 // approvalRules are a Crew's approval rules as the model reads them.
-func approvalRules(crew *c4v1beta1.Crew) []model.ApprovalRule {
+func approvalRules(crew *factoryv1beta1.Crew) []model.ApprovalRule {
 	rules := make([]model.ApprovalRule, 0, len(crew.Spec.Approval))
 	for _, r := range crew.Spec.Approval {
 		rules = append(rules, model.ApprovalRule{Paths: r.Paths, Labels: r.Labels,
@@ -63,22 +63,22 @@ func approvalRules(crew *c4v1beta1.Crew) []model.ApprovalRule {
 // of other rules; a branch that only took main in keeps its answer. A Crew
 // without rules, or gone, asks nothing: status.approval goes, and a Task
 // that waited for a person merges on its agents' approval.
-func (r *TaskReconciler) ruleFacts(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, rules []model.ApprovalRule, facts *model.TaskFacts) error {
+func (r *TaskReconciler) ruleFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, rules []model.ApprovalRule, facts *model.TaskFacts) error {
 	if !approvalApplies(task) || status.PullRequest == 0 {
 		return nil
 	}
-	waiting := status.Phase == c4v1beta1.TaskAwaitingApproval
+	waiting := status.Phase == factoryv1beta1.TaskAwaitingApproval
 	if len(rules) == 0 {
 		status.Approval = nil
 	} else {
-		passed := status.Phase == c4v1beta1.TaskChecking && facts.Checks == ports.CheckSuccess &&
+		passed := status.Phase == factoryv1beta1.TaskChecking && facts.Checks == ports.CheckSuccess &&
 			!status.MergeWhenChecksPass
-		judged := status.Phase == c4v1beta1.TaskReviewing || status.Phase == c4v1beta1.TaskVerifying
+		judged := status.Phase == factoryv1beta1.TaskReviewing || status.Phase == factoryv1beta1.TaskVerifying
 		key := model.ApprovalRulesKey(rules)
 		asked := status.Approval != nil && status.Approval.Commit == status.Commit && status.Approval.Rules == key
 		if (passed || judged || waiting) && !asked {
-			if err := r.askRules(ctx, task, status, container, rules, key); err != nil {
+			if err := r.askRules(ctx, task, status, unit, rules, key); err != nil {
 				return err
 			}
 		}
@@ -90,17 +90,17 @@ func (r *TaskReconciler) ruleFacts(ctx context.Context, task *c4v1beta1.Task, st
 	if !waiting {
 		return nil
 	}
-	if err := r.waitingPull(ctx, task, status, container, facts); err != nil {
+	if err := r.waitingPull(ctx, task, status, unit, facts); err != nil {
 		return err
 	}
-	if a := status.Approval; a != nil && a.Require == c4v1beta1.ApprovalPerson {
+	if a := status.Approval; a != nil && a.Require == factoryv1beta1.ApprovalPerson {
 		a.ApprovedBy, a.ApprovedInChat = facts.WaitingPull.People.ApprovedBy, facts.WaitingPull.People.ApprovedInChat
 	}
 	return nil
 }
 
 // approvalNeed is a Task's recorded answer as the model reads it.
-func approvalNeed(a *c4v1beta1.TaskApproval) model.ApprovalNeed {
+func approvalNeed(a *factoryv1beta1.TaskApproval) model.ApprovalNeed {
 	return model.ApprovalNeed{Require: string(a.Require), Rule: int(a.Rule), Why: a.Reason, Raised: a.RaisedByReviewer}
 }
 
@@ -109,9 +109,9 @@ func approvalNeed(a *c4v1beta1.TaskApproval) model.ApprovalNeed {
 // then needs a person, for the reviewer's reason. It is recorded when the
 // review ends, so it holds through a verification, and it is the answer for
 // this head only: the next round's reviewer says it again, or doesn't.
-func raiseForReviewer(ctx context.Context, status *c4v1beta1.TaskStatus, run model.RunState) {
+func raiseForReviewer(ctx context.Context, status *factoryv1beta1.TaskStatus, run model.RunState) {
 	a := status.Approval
-	if a == nil || a.Commit != status.Commit || status.Phase != c4v1beta1.TaskReviewing || !run.Done ||
+	if a == nil || a.Commit != status.Commit || status.Phase != factoryv1beta1.TaskReviewing || !run.Done ||
 		run.Result == nil || run.Result.Verdict != model.VerdictApprove {
 		return
 	}
@@ -119,7 +119,7 @@ func raiseForReviewer(ctx context.Context, status *c4v1beta1.TaskStatus, run mod
 	if !raised {
 		return
 	}
-	a.Require, a.Rule, a.Reason, a.RaisedByReviewer = c4v1beta1.ApprovalPerson, 0, model.Clip(need.Why, 1024), true
+	a.Require, a.Rule, a.Reason, a.RaisedByReviewer = factoryv1beta1.ApprovalPerson, 0, model.Clip(need.Why, 1024), true
 	logf.FromContext(ctx).Info("The reviewer raised the change to a person's approval", "why", need.Why,
 		"commit", status.Commit)
 }
@@ -128,9 +128,9 @@ func raiseForReviewer(ctx context.Context, status *c4v1beta1.TaskStatus, run mod
 // labels, and records in status.approval what rules ask of them. What the
 // head's reviewer raised (raiseForReviewer) stays while the rules leave the
 // change to the reviewer.
-func (r *TaskReconciler) askRules(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, rules []model.ApprovalRule, key string) error {
-	provider, repo, err := r.gitRepo(ctx, container)
+func (r *TaskReconciler) askRules(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, rules []model.ApprovalRule, key string) error {
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		return err
 	}
@@ -164,7 +164,7 @@ func (r *TaskReconciler) askRules(ctx context.Context, task *c4v1beta1.Task, sta
 	}
 	need := model.ApprovalFor(rules, change)
 	before := status.Approval
-	status.Approval = &c4v1beta1.TaskApproval{Require: c4v1beta1.ApprovalRequirement(need.Require),
+	status.Approval = &factoryv1beta1.TaskApproval{Require: factoryv1beta1.ApprovalRequirement(need.Require),
 		Rule: int32(need.Rule), Reason: model.Clip(need.Why, 1024), Commit: status.Commit, Rules: key}
 	if before != nil && before.RaisedByReviewer && before.Commit == status.Commit &&
 		need.Require == model.ApprovalReviewer {
@@ -186,24 +186,24 @@ func (r *TaskReconciler) askRules(ctx context.Context, task *c4v1beta1.Task, sta
 // reviewer's, or after it the verifier's (the reviewer's went on the pull
 // request as the verification began). What the review left for the merge
 // stays in status.review.
-func (r *TaskReconciler) approveForPerson(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, agents taskAgents) {
+func (r *TaskReconciler) approveForPerson(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, agents taskAgents) {
 	switch {
 	case isSpec(task):
 		status.Review = r.reviewFrom(ctx, task, status)
-		r.approve(ctx, task, status, container, agents.reviewer)
-	case status.Phase == c4v1beta1.TaskVerifying:
-		r.postVerification(ctx, task, status, container, agents.verifier, ports.ReviewApprove)
+		r.approve(ctx, task, status, unit, agents.reviewer)
+	case status.Phase == factoryv1beta1.TaskVerifying:
+		r.postVerification(ctx, task, status, unit, agents.verifier, ports.ReviewApprove)
 	default:
 		status.Review = r.reviewFindings(ctx, task, status)
-		r.approve(ctx, task, status, container, agents.reviewer)
+		r.approve(ctx, task, status, unit, agents.reviewer)
 	}
 }
 
 // awaitingPerson says in the status that the Task's pull request waits for a
 // person, its approving run ended: a person's approval of an earlier head no
 // longer counts, and the Task looks again, as the Git host does not call back.
-func (r *TaskReconciler) awaitingPerson(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) awaitingPerson(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	step model.TaskStep) ctrl.Result {
 	log := logf.FromContext(ctx)
 	if isSpec(task) {
@@ -226,7 +226,7 @@ func (r *TaskReconciler) awaitingPerson(ctx context.Context, task *c4v1beta1.Tas
 }
 
 // changeWaitMessage is the status of a change waiting for a person.
-func changeWaitMessage(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) string {
+func changeWaitMessage(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) string {
 	why := ""
 	if status.Approval != nil {
 		why = status.Approval.Reason

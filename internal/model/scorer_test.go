@@ -26,7 +26,7 @@ import (
 func TestScorerSelects(t *testing.T) {
 	made := time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC)
 	after, before := made.Add(time.Hour), made.Add(-time.Hour)
-	merged := ScoredTask{Name: "api-4", Kind: "Implement", Container: "api", Phase: TaskMerged, Completed: after}
+	merged := ScoredTask{Name: "api-4", Kind: "Implement", Unit: "api", Phase: TaskMerged, Completed: after}
 	tests := []struct {
 		name string
 		sel  ScorerSelection
@@ -34,9 +34,9 @@ func TestScorerSelects(t *testing.T) {
 		want bool
 	}{
 		{"a merged Implement Task by default", ScorerSelection{}, merged, true},
-		{"and one with no kind, which is Implement", ScorerSelection{}, ScoredTask{Container: "api",
+		{"and one with no kind, which is Implement", ScorerSelection{}, ScoredTask{Unit: "api",
 			Phase: TaskMerged, Completed: after}, true},
-		{"not one finished before the Scorer", ScorerSelection{}, ScoredTask{Kind: "Implement", Container: "api",
+		{"not one finished before the Scorer", ScorerSelection{}, ScoredTask{Kind: "Implement", Unit: "api",
 			Phase: TaskMerged, Completed: before}, false},
 		{"not one still going", ScorerSelection{}, ScoredTask{Kind: "Implement", Phase: TaskMerged}, false},
 		{"not a failed one by default", ScorerSelection{}, ScoredTask{Kind: "Implement", Phase: TaskFailed,
@@ -49,9 +49,9 @@ func TestScorerSelects(t *testing.T) {
 			Phase: TaskMerged, Completed: after}, true},
 		{"never a Score Task", ScorerSelection{Kinds: []string{"Score"}}, ScoredTask{Kind: "Score",
 			Phase: TaskMerged, Completed: after}, false},
-		{"only the Containers named", ScorerSelection{Containers: []string{"web"}}, merged, false},
-		{"a Benchmark's Task whatever the selection, Approved too", ScorerSelection{Containers: []string{"web"}},
-			ScoredTask{Kind: "Implement", Container: "api", Phase: TaskApproved, Completed: after, Benchmarked: true},
+		{"only the Units named", ScorerSelection{Units: []string{"web"}}, merged, false},
+		{"a Benchmark's Task whatever the selection, Approved too", ScorerSelection{Units: []string{"web"}},
+			ScoredTask{Kind: "Implement", Unit: "api", Phase: TaskApproved, Completed: after, Benchmarked: true},
 			true},
 		{"but not one finished before the Scorer", ScorerSelection{}, ScoredTask{Kind: "Implement",
 			Phase: TaskApproved, Completed: before, Benchmarked: true}, false},
@@ -106,11 +106,11 @@ func TestScoreTaskName(t *testing.T) {
 // The evidence says what the Task did and where the change is.
 func TestScoreGoal(t *testing.T) {
 	two := 2
-	goal := ScoreGoal(ScoreEvidence{Task: "api-4", Container: "api", Phase: TaskMerged, Issue: 4,
+	goal := ScoreGoal(ScoreEvidence{Task: "api-4", Unit: "api", Phase: TaskMerged, Issue: 4,
 		IssueTitle: "Export orders", Rounds: 2, PullRequest: 9, Commit: "abc123", Summary: "Added /export.",
 		Checks: "success", ReviewVerdict: "approve", ReviewSummary: "Tested.", PersonCommits: &two})
 	for _, want := range []string{
-		"Task api-4 (Implement) on Container api ended Merged after 2 round(s).",
+		"Task api-4 (Implement) on Unit api ended Merged after 2 round(s).",
 		"Its issue: #4 Export orders",
 		"merged as commit abc123 on the default branch (pull request #9): read it with git show abc123.",
 		"The implementer's summary: Added /export.",
@@ -121,13 +121,13 @@ func TestScoreGoal(t *testing.T) {
 			t.Errorf("goal lacks %q:\n%s", want, goal)
 		}
 	}
-	approved := ScoreGoal(ScoreEvidence{Task: "b-fast-g1-r1", Container: "api", Phase: TaskApproved,
+	approved := ScoreGoal(ScoreEvidence{Task: "b-fast-g1-r1", Unit: "api", Phase: TaskApproved,
 		Branch: "task/b-fast-g1-r1", Head: "def456", Base: "abc123", PullRequest: 11})
 	if !strings.Contains(approved, "its change is commit def456 on branch task/b-fast-g1-r1 (pull request #11), "+
 		"from abc123: read it with git diff abc123 def456.") {
 		t.Errorf("a Benchmark's Task's goal:\n%s", approved)
 	}
-	failed := ScoreGoal(ScoreEvidence{Task: "api-5", Kind: "Implement", Container: "api", Phase: TaskFailed,
+	failed := ScoreGoal(ScoreEvidence{Task: "api-5", Kind: "Implement", Unit: "api", Phase: TaskFailed,
 		Branch: "task/api-5", PullRequest: 10, FailedReason: "Out of rounds"})
 	if !strings.Contains(failed, "merged nothing; its last commit was on branch task/api-5") ||
 		!strings.Contains(failed, "Why it failed: Out of rounds") || strings.Contains(failed, "reviewer") {

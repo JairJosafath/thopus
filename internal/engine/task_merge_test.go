@@ -101,14 +101,14 @@ func TestTaskTickKeepsTheJudgingRunUntilTheMerge336(t *testing.T) {
 		}
 		rt := mergingRuntime{store: w.rt.TaskStore, workers: workers, merges: true}
 		pr, _ := w.approved(rt)
-		w.g.FallBehind(owner, container, pr)
+		w.g.FallBehind(owner, unit, pr)
 		res := w.tickOn(rt)
 		w.want(res, model.ActionUpdateBranch, model.TaskChecking)
 		if !res.Record.Progress.MergeWhenChecksPass || w.reviewEnded() == keeps {
 			t.Fatalf("keeps %v: progress %+v, review ended %v; want the merge waiting for the checks, the review "+
 				"kept only where the Workers keep it", keeps, res.Record.Progress, w.reviewEnded())
 		}
-		if comments := w.g.PullComments(owner, container, pr); len(comments) != 1 ||
+		if comments := w.g.PullComments(owner, unit, pr); len(comments) != 1 ||
 			!strings.Contains(comments[0], "merging main into the branch") {
 			t.Errorf("keeps %v: pull request comments %q, want the update's", keeps, comments)
 		}
@@ -132,13 +132,13 @@ func TestTaskTickWaitsForAnUpdatedBranchsChecksFromTheUpdate336(t *testing.T) {
 	w := newTaskWorld(t)
 	rt := mergingRuntime{store: w.rt.TaskStore, workers: w.rt.Work, merges: true}
 	pr, _ := w.approved(rt)
-	w.g.FallBehind(owner, container, pr)
+	w.g.FallBehind(owner, unit, pr)
 	w.in.Now = w.in.Now.Add(time.Hour)
 	res := w.tickOn(rt)
 	w.want(res, model.ActionUpdateBranch, model.TaskChecking)
 	// Main moves again before the updated branch's checks are read.
 	w.checksPass(res.Record.Progress.Commit)
-	w.g.FallBehind(owner, container, pr)
+	w.g.FallBehind(owner, unit, pr)
 	w.in.Now = w.in.Now.Add(time.Hour)
 	res = w.tickOn(rt)
 	w.want(res, model.ActionUpdateBranch, model.TaskChecking)
@@ -159,12 +159,12 @@ func TestTaskTickUpdatesTheBranchInTheRuntimesWords336(t *testing.T) {
 		said = append(said, step.Action)
 		return nil
 	}
-	w.g.FallBehind(owner, container, pr)
+	w.g.FallBehind(owner, unit, pr)
 	w.want(w.tickOn(rt), model.ActionUpdateBranch, model.TaskChecking)
 	if len(said) != 1 || said[0] != model.ActionUpdateBranch {
 		t.Errorf("the runtime said %v, want the update", said)
 	}
-	if comments := w.g.PullComments(owner, container, pr); len(comments) != 0 {
+	if comments := w.g.PullComments(owner, unit, pr); len(comments) != 0 {
 		t.Errorf("pull request comments %q, want none of the engine's", comments)
 	}
 }
@@ -243,7 +243,7 @@ func TestTaskTickMergesThroughTheRuntimesMerger336(t *testing.T) {
 			t.Errorf("%s: squashed %v, review ended at Merged %v, after %v; want Merged told of the squash "+
 				"before the review's run ended", tc.name, m.squashed, m.endedAtMerged, w.reviewEnded())
 		}
-		if issue := w.g.Issue(owner, container, w.in.Issue); issue.State == "closed" {
+		if issue := w.g.Issue(owner, unit, w.in.Issue); issue.State == "closed" {
 			t.Errorf("%s: the engine closed the issue; the Merger files and closes it", tc.name)
 		}
 	}
@@ -327,7 +327,7 @@ func (w *taskWorld) checked() (int, string) {
 func TestTaskTickTakesMainInBeforeTheReview303(t *testing.T) {
 	w := newTaskWorld(t)
 	pr, commit := w.checked()
-	w.g.FallBehind(owner, container, pr)
+	w.g.FallBehind(owner, unit, pr)
 	res := w.tick()
 	w.want(res, model.ActionUpdateBranch, model.TaskChecking)
 	p := res.Record.Progress
@@ -353,7 +353,7 @@ func TestTaskTickTakesMainInBeforeTheReview303(t *testing.T) {
 func TestTaskTickSendsAConflictBeforeTheReviewToTheImplementer303(t *testing.T) {
 	w := newTaskWorld(t)
 	pr, _ := w.checked()
-	w.g.Conflict(owner, container, pr, true)
+	w.g.Conflict(owner, unit, pr, true)
 	res := w.tick()
 	w.want(res, model.ActionResolveConflicts, model.TaskImplementing)
 	p := res.Record.Progress
@@ -369,7 +369,7 @@ func TestTaskTickSendsAConflictBeforeTheReviewToTheImplementer303(t *testing.T) 
 		offers[len(offers)-1].Round != 1 {
 		t.Errorf("offers %+v, want round 1 offered to the implementer again", offers)
 	}
-	if comments := w.g.PullComments(owner, container, pr); len(comments) != 1 ||
+	if comments := w.g.PullComments(owner, unit, pr); len(comments) != 1 ||
 		!strings.Contains(comments[0], "before the review, which costs no round") {
 		t.Errorf("pull request comments %q, want the conflict's", comments)
 	}

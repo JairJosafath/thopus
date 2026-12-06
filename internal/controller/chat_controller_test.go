@@ -27,16 +27,16 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/adapters/matrix/matrixtest"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
 )
 
 // newChat is a Chat on chatFake whose bot's token is in Secret secret.
-func newChat(ns, name, secret string, people ...c4v1beta1.ChatPerson) *c4v1beta1.Chat {
-	return &c4v1beta1.Chat{ObjectMeta: objectMeta(ns, name), Spec: c4v1beta1.ChatSpec{
-		Homeserver: chatFake.URL(), CredentialsSecretRef: c4v1beta1.LocalRef{Name: secret}, People: people}}
+func newChat(ns, name, secret string, people ...factoryv1beta1.ChatPerson) *factoryv1beta1.Chat {
+	return &factoryv1beta1.Chat{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.ChatSpec{
+		Homeserver: chatFake.URL(), CredentialsSecretRef: factoryv1beta1.LocalRef{Name: secret}, People: people}}
 }
 
 // chatBot makes a bot on chatFake and its Secret matrix-bot in ns, and
@@ -50,12 +50,12 @@ func chatBot(ns string) string {
 }
 
 // chatReady waits for chat's Ready to have status and reason, and returns it.
-func chatReady(chat *c4v1beta1.Chat, status metav1.ConditionStatus, reason string) *metav1.Condition {
+func chatReady(chat *factoryv1beta1.Chat, status metav1.ConditionStatus, reason string) *metav1.Condition {
 	GinkgoHelper()
 	var cond *metav1.Condition
 	Eventually(func(g Gomega) {
 		g.Expect(k8sClient.Get(ctx, key(chat.Namespace, chat.Name), chat)).To(Succeed())
-		cond = condition(chat.Status.Conditions, c4v1beta1.ConditionChatReady)
+		cond = condition(chat.Status.Conditions, factoryv1beta1.ConditionChatReady)
 		g.Expect(cond).NotTo(BeNil())
 		g.Expect(cond.Reason).To(Equal(reason), cond.Message)
 		g.Expect(cond.Status).To(Equal(status))
@@ -65,7 +65,7 @@ func chatReady(chat *c4v1beta1.Chat, status metav1.ConditionStatus, reason strin
 }
 
 // chatRoomIDs are the Space's and the rooms' IDs in chat's status.
-func chatRoomIDs(chat *c4v1beta1.Chat) []string {
+func chatRoomIDs(chat *factoryv1beta1.Chat) []string {
 	ids := make([]string, 0, 1+len(chat.Status.Rooms))
 	ids = append(ids, chat.Status.Space.ID)
 	for _, r := range chat.Status.Rooms {
@@ -83,7 +83,7 @@ var _ = Describe("Chat", func() {
 		adaUser, bobUser := "ada-"+ns+"@example.com", "bob-"+ns+"@example.com"
 		grant(adaUser, roleChatPeople)
 		grant(bobUser, roleChatPeople)
-		chat := newChat(ns, "chat", "matrix-bot", c4v1beta1.ChatPerson{MatrixID: ada, User: adaUser,
+		chat := newChat(ns, "chat", "matrix-bot", factoryv1beta1.ChatPerson{MatrixID: ada, User: adaUser,
 			Groups: []string{"shop-team"}})
 		chat.Spec.Rooms.General = "lobby"
 		Expect(asUser(adaUser, "shop-team").Create(ctx, chat)).To(Succeed())
@@ -109,7 +109,7 @@ var _ = Describe("Chat", func() {
 		children := make([]string, 0, len(model.ChatPurposes))
 		for i, purpose := range model.ChatPurposes {
 			status := chat.Status.Rooms[i]
-			Expect(status.Purpose).To(Equal(c4v1beta1.ChatPurpose(purpose)))
+			Expect(status.Purpose).To(Equal(factoryv1beta1.ChatPurpose(purpose)))
 			Expect(status.Alias).To(Equal(prefix + "-" + string(purpose) + ":" + matrixtest.ServerName))
 			room, ok := chatFake.Room(status.ID)
 			Expect(ok).To(BeTrue())
@@ -134,12 +134,12 @@ var _ = Describe("Chat", func() {
 		ids := chatRoomIDs(chat)
 		bob, _ := chatFake.NewUser("bob-" + ns)
 		Expect(patchAs(asUser(bobUser), chat, func() {
-			chat.Spec.People = append(chat.Spec.People, c4v1beta1.ChatPerson{MatrixID: bob, User: bobUser})
+			chat.Spec.People = append(chat.Spec.People, factoryv1beta1.ChatPerson{MatrixID: bob, User: bobUser})
 		})).To(Succeed())
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "chat"), chat)).To(Succeed())
 			g.Expect(chat.Status.Invited).To(ConsistOf(ada, bob))
-			g.Expect(condition(chat.Status.Conditions, c4v1beta1.ConditionChatReady).ObservedGeneration).
+			g.Expect(condition(chat.Status.Conditions, factoryv1beta1.ConditionChatReady).ObservedGeneration).
 				To(Equal(chat.Generation))
 		}).Should(Succeed())
 		for _, id := range ids {
@@ -242,32 +242,32 @@ var _ = Describe("Chat", func() {
 	})
 
 	DescribeTable("refuses a Chat its CEL rules don't allow",
-		func(mutate func(*c4v1beta1.Chat), message string) {
+		func(mutate func(*factoryv1beta1.Chat), message string) {
 			ns := newProjectNamespace()
 			chat := newChat(ns, "chat", "matrix-bot",
-				c4v1beta1.ChatPerson{MatrixID: "@ada:example.org", User: "ada@example.com"})
+				factoryv1beta1.ChatPerson{MatrixID: "@ada:example.org", User: "ada@example.com"})
 			mutate(chat)
 			Expect(k8sClient.Create(ctx, chat)).To(MatchError(ContainSubstring(message)))
 		},
-		Entry("a homeserver that isn't http or https", func(c *c4v1beta1.Chat) { c.Spec.Homeserver = "ftp://matrix.example" },
+		Entry("a homeserver that isn't http or https", func(c *factoryv1beta1.Chat) { c.Spec.Homeserver = "ftp://matrix.example" },
 			"homeserver must be an http or https address"),
-		Entry("a homeserver with a query", func(c *c4v1beta1.Chat) { c.Spec.Homeserver = "https://matrix.example/?a=b" },
+		Entry("a homeserver with a query", func(c *factoryv1beta1.Chat) { c.Spec.Homeserver = "https://matrix.example/?a=b" },
 			"homeserver must be an http or https address"),
-		Entry("a matrixID that isn't one", func(c *c4v1beta1.Chat) { c.Spec.People[0].MatrixID = "ada" },
+		Entry("a matrixID that isn't one", func(c *factoryv1beta1.Chat) { c.Spec.People[0].MatrixID = "ada" },
 			"matrixID must be a Matrix user ID"),
-		Entry("a person twice", func(c *c4v1beta1.Chat) { c.Spec.People = append(c.Spec.People, c.Spec.People[0]) },
+		Entry("a person twice", func(c *factoryv1beta1.Chat) { c.Spec.People = append(c.Spec.People, c.Spec.People[0]) },
 			"Duplicate value"),
-		Entry("a system: user", func(c *c4v1beta1.Chat) { c.Spec.People[0].User = "system:admin" },
+		Entry("a system: user", func(c *factoryv1beta1.Chat) { c.Spec.People[0].User = "system:admin" },
 			"user must be a person's name, not a system: identity"),
-		Entry("a system: group", func(c *c4v1beta1.Chat) { c.Spec.People[0].Groups = []string{"team", "system:masters"} },
+		Entry("a system: group", func(c *factoryv1beta1.Chat) { c.Spec.People[0].Groups = []string{"team", "system:masters"} },
 			"groups must be people's groups, not system: groups"),
-		Entry("two rooms of one name", func(c *c4v1beta1.Chat) { c.Spec.Rooms.General = "alerts" },
+		Entry("two rooms of one name", func(c *factoryv1beta1.Chat) { c.Spec.Rooms.General = "alerts" },
 			"each room needs a name of its own"),
-		Entry("a digest over a day", func(c *c4v1beta1.Chat) { c.Spec.DigestMinutes = 1441 },
+		Entry("a digest over a day", func(c *factoryv1beta1.Chat) { c.Spec.DigestMinutes = 1441 },
 			"spec.digestMinutes"),
-		Entry("an alias prefix Matrix can't hold", func(c *c4v1beta1.Chat) { c.Spec.AliasPrefix = "Shop:x" },
+		Entry("an alias prefix Matrix can't hold", func(c *factoryv1beta1.Chat) { c.Spec.AliasPrefix = "Shop:x" },
 			"spec.aliasPrefix"),
-		Entry("no Secret", func(c *c4v1beta1.Chat) { c.Spec.CredentialsSecretRef.Name = "" },
+		Entry("no Secret", func(c *factoryv1beta1.Chat) { c.Spec.CredentialsSecretRef.Name = "" },
 			"spec.credentialsSecretRef.name"),
 	)
 
@@ -291,13 +291,13 @@ var _ = Describe("Chat", func() {
 		matrix := newChat(ns, "matrix", "matrix-bot")
 		mustCreate(matrix)
 		Expect(k8sClient.Get(ctx, key(ns, "matrix"), matrix)).To(Succeed())
-		Expect(matrix.Spec.Host).To(Equal(c4v1beta1.ChatHostMatrix))
-		Expect(patch(matrix, func() { matrix.Spec.Host, matrix.Spec.Homeserver = c4v1beta1.ChatHostSlack, "" })).
+		Expect(matrix.Spec.Host).To(Equal(factoryv1beta1.ChatHostMatrix))
+		Expect(patch(matrix, func() { matrix.Spec.Host, matrix.Spec.Homeserver = factoryv1beta1.ChatHostSlack, "" })).
 			To(MatchError(ContainSubstring("host is immutable")))
 
 		slack := newSlackChat(ns, "slack")
 		mustCreate(slack)
-		Expect(patch(slack, func() { slack.Spec.Host = c4v1beta1.ChatHostMatrix })).
+		Expect(patch(slack, func() { slack.Spec.Host = factoryv1beta1.ChatHostMatrix })).
 			To(MatchError(ContainSubstring("host is immutable")))
 		Expect(k8sClient.Get(ctx, key(ns, "slack"), slack)).To(Succeed())
 		Expect(patch(slack, func() { slack.Spec.Host = "" })).
@@ -307,44 +307,44 @@ var _ = Describe("Chat", func() {
 	})
 
 	DescribeTable("refuses a Slack Chat its CEL rules don't allow (#158)",
-		func(mutate func(*c4v1beta1.Chat), message string) {
+		func(mutate func(*factoryv1beta1.Chat), message string) {
 			ns := newProjectNamespace()
 			chat := newSlackChat(ns, "chat")
-			chat.Spec.Slack = &c4v1beta1.ChatSlack{People: []c4v1beta1.ChatSlackPerson{
+			chat.Spec.Slack = &factoryv1beta1.ChatSlack{People: []factoryv1beta1.ChatSlackPerson{
 				{SlackID: "U012AB3CD", User: "ada@example.com"}}}
 			mutate(chat)
 			Expect(k8sClient.Create(ctx, chat)).To(MatchError(ContainSubstring(message)))
 		},
-		Entry("slack on a Chat that names no host", func(c *c4v1beta1.Chat) { c.Spec.Host = "" },
+		Entry("slack on a Chat that names no host", func(c *factoryv1beta1.Chat) { c.Spec.Host = "" },
 			"slack is only for a Chat with host: slack"),
-		Entry("slack on a Matrix Chat", func(c *c4v1beta1.Chat) {
-			c.Spec.Host, c.Spec.Homeserver = c4v1beta1.ChatHostMatrix, chatFake.URL()
+		Entry("slack on a Matrix Chat", func(c *factoryv1beta1.Chat) {
+			c.Spec.Host, c.Spec.Homeserver = factoryv1beta1.ChatHostMatrix, chatFake.URL()
 		}, "slack is only for a Chat with host: slack"),
-		Entry("a host the factory doesn't know", func(c *c4v1beta1.Chat) { c.Spec.Host = "teams" },
+		Entry("a host the factory doesn't know", func(c *factoryv1beta1.Chat) { c.Spec.Host = "teams" },
 			"spec.host: Unsupported value"),
-		Entry("a homeserver", func(c *c4v1beta1.Chat) { c.Spec.Homeserver = "https://matrix.example" },
+		Entry("a homeserver", func(c *factoryv1beta1.Chat) { c.Spec.Homeserver = "https://matrix.example" },
 			"a Chat with host: slack names no homeserver"),
-		Entry("a space", func(c *c4v1beta1.Chat) { c.Spec.Space = "Shop" },
+		Entry("a space", func(c *factoryv1beta1.Chat) { c.Spec.Space = "Shop" },
 			"a Chat with host: slack names no space"),
-		Entry("Matrix people", func(c *c4v1beta1.Chat) {
-			c.Spec.People = []c4v1beta1.ChatPerson{{MatrixID: "@ada:example.org", User: "ada@example.com"}}
+		Entry("Matrix people", func(c *factoryv1beta1.Chat) {
+			c.Spec.People = []factoryv1beta1.ChatPerson{{MatrixID: "@ada:example.org", User: "ada@example.com"}}
 		}, "a Chat with host: slack lists its people under slack.people"),
-		Entry("a renamed room", func(c *c4v1beta1.Chat) { c.Spec.Rooms.General = "lobby" },
+		Entry("a renamed room", func(c *factoryv1beta1.Chat) { c.Spec.Rooms.General = "lobby" },
 			"a Chat with host: slack keeps each room's name its purpose"),
-		Entry("an alias prefix with a dot", func(c *c4v1beta1.Chat) { c.Spec.AliasPrefix = "acme.shop" },
+		Entry("an alias prefix with a dot", func(c *factoryv1beta1.Chat) { c.Spec.AliasPrefix = "acme.shop" },
 			"a Chat with host: slack needs an aliasPrefix Slack takes in a channel name"),
-		Entry("an alias prefix of 71 characters", func(c *c4v1beta1.Chat) { c.Spec.AliasPrefix = strings.Repeat("a", 71) },
+		Entry("an alias prefix of 71 characters", func(c *factoryv1beta1.Chat) { c.Spec.AliasPrefix = strings.Repeat("a", 71) },
 			"a Chat with host: slack needs an aliasPrefix Slack takes in a channel name"),
-		Entry("a slackID that isn't a member ID", func(c *c4v1beta1.Chat) { c.Spec.Slack.People[0].SlackID = "ada" },
+		Entry("a slackID that isn't a member ID", func(c *factoryv1beta1.Chat) { c.Spec.Slack.People[0].SlackID = "ada" },
 			"slackID must be a Slack member ID"),
-		Entry("a bot's ID", func(c *c4v1beta1.Chat) { c.Spec.Slack.People[0].SlackID = "B012AB3CD" },
+		Entry("a bot's ID", func(c *factoryv1beta1.Chat) { c.Spec.Slack.People[0].SlackID = "B012AB3CD" },
 			"slackID must be a Slack member ID"),
-		Entry("a Slack person twice", func(c *c4v1beta1.Chat) {
+		Entry("a Slack person twice", func(c *factoryv1beta1.Chat) {
 			c.Spec.Slack.People = append(c.Spec.Slack.People, c.Spec.Slack.People[0])
 		}, "Duplicate value"),
-		Entry("a system: user", func(c *c4v1beta1.Chat) { c.Spec.Slack.People[0].User = "system:admin" },
+		Entry("a system: user", func(c *factoryv1beta1.Chat) { c.Spec.Slack.People[0].User = "system:admin" },
 			"user must be a person's name, not a system: identity"),
-		Entry("a system: group", func(c *c4v1beta1.Chat) {
+		Entry("a system: group", func(c *factoryv1beta1.Chat) {
 			c.Spec.Slack.People[0].Groups = []string{"team", "system:masters"}
 		}, "groups must be people's groups, not system: groups"),
 	)
@@ -353,7 +353,7 @@ var _ = Describe("Chat", func() {
 		ns := newProjectNamespace()
 		chat := newSlackChat(ns, "chat")
 		chat.Spec.Rooms.General, chat.Spec.AliasPrefix = "general", "acme-shop-"+strings.Repeat("a", 60)
-		chat.Spec.Slack = &c4v1beta1.ChatSlack{}
+		chat.Spec.Slack = &factoryv1beta1.ChatSlack{}
 		mustCreate(chat)
 	})
 
@@ -363,7 +363,7 @@ var _ = Describe("Chat", func() {
 		adaUser, bobUser := "ada-"+ns+"@example.com", "bob-"+ns+"@example.com"
 		grant(adaUser, roleChatPeople)
 		grant(bobUser, roleChatPeople)
-		chat, bot, _ := slackFakeChat(ns, c4v1beta1.ChatSlackPerson{SlackID: ada, User: adaUser})
+		chat, bot, _ := slackFakeChat(ns, factoryv1beta1.ChatSlackPerson{SlackID: ada, User: adaUser})
 		Expect(asUser(adaUser).Create(ctx, chat)).To(Succeed())
 
 		cond := chatReady(chat, metav1.ConditionTrue, model.ChatReady)
@@ -378,7 +378,7 @@ var _ = Describe("Chat", func() {
 		for i, purpose := range model.ChatPurposes {
 			status := chat.Status.Rooms[i]
 			name := "thopus-" + ns + "-" + string(purpose)
-			Expect(status.Purpose).To(Equal(c4v1beta1.ChatPurpose(purpose)))
+			Expect(status.Purpose).To(Equal(factoryv1beta1.ChatPurpose(purpose)))
 			Expect(status.Alias).To(Equal(name))
 			channel, ok := chatSlackFake.Room(status.ID)
 			Expect(ok).To(BeTrue())
@@ -392,12 +392,12 @@ var _ = Describe("Chat", func() {
 		made := chatSlackFake.Rooms()
 		bob, _ := chatSlackFake.NewUser("bob-" + ns)
 		Expect(patchAs(asUser(bobUser), chat, func() {
-			chat.Spec.Slack.People = append(chat.Spec.Slack.People, c4v1beta1.ChatSlackPerson{SlackID: bob, User: bobUser})
+			chat.Spec.Slack.People = append(chat.Spec.Slack.People, factoryv1beta1.ChatSlackPerson{SlackID: bob, User: bobUser})
 		})).To(Succeed())
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "chat"), chat)).To(Succeed())
 			g.Expect(chat.Status.Invited).To(ConsistOf(ada, bob))
-			g.Expect(condition(chat.Status.Conditions, c4v1beta1.ConditionChatReady).ObservedGeneration).
+			g.Expect(condition(chat.Status.Conditions, factoryv1beta1.ConditionChatReady).ObservedGeneration).
 				To(Equal(chat.Generation))
 		}).Should(Succeed())
 		for _, id := range ids {
@@ -449,7 +449,7 @@ var _ = Describe("Chat", func() {
 		carol, _ := chatFake.NewUser("carol-" + ns)
 		// ghost has no account on the homeserver yet: it answers 404 M_NOT_FOUND.
 		ghost := "@ghost-" + ns + ":" + matrixtest.ServerName
-		people := []c4v1beta1.ChatPerson{{MatrixID: ada, User: "ada-" + ns + "@example.com"},
+		people := []factoryv1beta1.ChatPerson{{MatrixID: ada, User: "ada-" + ns + "@example.com"},
 			{MatrixID: ghost, User: "ghost-" + ns + "@example.com"}, {MatrixID: carol, User: "carol-" + ns + "@example.com"}}
 		chat := newChat(ns, "chat", "matrix-bot", people[0])
 		createByItsPeople(chat, people[0].User,
@@ -491,7 +491,7 @@ var _ = Describe("Chat", func() {
 		carol, _ := chatSlackFake.NewUser("carol-" + ns)
 		// ghost is deactivated: Slack answers user_not_found.
 		chatSlackFake.Deactivate(ghost)
-		people := []c4v1beta1.ChatSlackPerson{{SlackID: ada, User: "ada-" + ns + "@example.com"},
+		people := []factoryv1beta1.ChatSlackPerson{{SlackID: ada, User: "ada-" + ns + "@example.com"},
 			{SlackID: ghost, User: "ghost-" + ns + "@example.com"}, {SlackID: carol, User: "carol-" + ns + "@example.com"}}
 		chat, bot, _ := slackFakeChat(ns, people[0])
 		createByItsPeople(chat, people[0].User,
@@ -534,7 +534,7 @@ var _ = Describe("Chat", func() {
 			// Every room bans banned, those the operator makes too: an invite
 			// is 403 M_FORBIDDEN and the room's state says ban.
 			chatFake.Ban(banned)
-			people := []c4v1beta1.ChatPerson{{MatrixID: ada, User: "ada-" + ns + "@example.com"},
+			people := []factoryv1beta1.ChatPerson{{MatrixID: ada, User: "ada-" + ns + "@example.com"},
 				{MatrixID: banned, User: "banned-" + ns + "@example.com"},
 				{MatrixID: carol, User: "carol-" + ns + "@example.com"}}
 			chat := newChat(ns, "chat", "matrix-bot", people[0])
@@ -564,18 +564,18 @@ var _ = Describe("Chat", func() {
 		ns := newProjectNamespace()
 		ada, _ := chatSlackFake.NewUser("ada-" + ns)
 		bob, _ := chatSlackFake.NewUser("bob-" + ns)
-		adaPerson := c4v1beta1.ChatSlackPerson{SlackID: ada, User: "ada-" + ns + "@example.com"}
-		bobPerson := c4v1beta1.ChatSlackPerson{SlackID: bob, User: "bob-" + ns + "@example.com"}
+		adaPerson := factoryv1beta1.ChatSlackPerson{SlackID: ada, User: "ada-" + ns + "@example.com"}
+		bobPerson := factoryv1beta1.ChatSlackPerson{SlackID: bob, User: "bob-" + ns + "@example.com"}
 		chat, bot, _ := slackFakeChat(ns, adaPerson)
 		createByItsPeople(chat, adaPerson.User, nil, 1)
 		chatReady(chat, metav1.ConditionTrue, model.ChatReady)
 		Expect(chat.Status.Rooms).To(HaveLen(6))
-		byPurpose := map[c4v1beta1.ChatPurpose]string{}
+		byPurpose := map[factoryv1beta1.ChatPurpose]string{}
 		for _, room := range chat.Status.Rooms {
 			byPurpose[room.Purpose] = room.ID
 		}
-		alerts, general := byPurpose[c4v1beta1.ChatPurpose(model.ChatAlerts)],
-			byPurpose[c4v1beta1.ChatPurpose(model.ChatGeneral)]
+		alerts, general := byPurpose[factoryv1beta1.ChatPurpose(model.ChatAlerts)],
+			byPurpose[factoryv1beta1.ChatPurpose(model.ChatGeneral)]
 
 		By("adding bob, a single-channel guest Slack refuses in alerts")
 		chatSlackFake.RefuseIn(alerts, bob, "ura_max_channels")
@@ -586,7 +586,7 @@ var _ = Describe("Chat", func() {
 		cond := chatInvited(chat, metav1.ConditionFalse, model.ChatInviteRefused)
 		Expect(cond.Message).To(ContainSubstring(bob + " (ura_max_channels)"))
 		Expect(chat.Status.Invited).To(ConsistOf(ada))
-		Expect(chat.Status.Refused).To(ConsistOf(c4v1beta1.ChatRefusedPerson{ID: bob, Code: "ura_max_channels",
+		Expect(chat.Status.Refused).To(ConsistOf(factoryv1beta1.ChatRefusedPerson{ID: bob, Code: "ura_max_channels",
 			Rooms: []string{alerts}}))
 		chatReady(chat, metav1.ConditionTrue, model.ChatReady)
 		for _, room := range chat.Status.Rooms {
@@ -621,7 +621,7 @@ var _ = Describe("Chat", func() {
 // that person, first, then adds each further person as themselves
 // (config/policy/chat_people_policy.yaml): add(i) appends person i and
 // returns their user. n counts the people.
-func createByItsPeople(chat *c4v1beta1.Chat, first string, add func(i int) string, n int) {
+func createByItsPeople(chat *factoryv1beta1.Chat, first string, add func(i int) string, n int) {
 	GinkgoHelper()
 	grant(first, roleChatPeople)
 	Expect(asUser(first).Create(ctx, chat)).To(Succeed())
@@ -635,12 +635,12 @@ func createByItsPeople(chat *c4v1beta1.Chat, first string, add func(i int) strin
 
 // chatInvited waits for chat's Invited to have status and reason, at the
 // Chat's generation, and returns it (#251).
-func chatInvited(chat *c4v1beta1.Chat, status metav1.ConditionStatus, reason string) *metav1.Condition {
+func chatInvited(chat *factoryv1beta1.Chat, status metav1.ConditionStatus, reason string) *metav1.Condition {
 	GinkgoHelper()
 	var cond *metav1.Condition
 	Eventually(func(g Gomega) {
 		g.Expect(k8sClient.Get(ctx, key(chat.Namespace, chat.Name), chat)).To(Succeed())
-		cond = condition(chat.Status.Conditions, c4v1beta1.ConditionChatInvited)
+		cond = condition(chat.Status.Conditions, factoryv1beta1.ConditionChatInvited)
 		g.Expect(cond).NotTo(BeNil())
 		g.Expect(cond.Reason).To(Equal(reason), cond.Message)
 		g.Expect(cond.Status).To(Equal(status))
@@ -651,7 +651,7 @@ func chatInvited(chat *c4v1beta1.Chat, status metav1.ConditionStatus, reason str
 
 // newSlackChat is a Chat with host: slack whose bot's tokens are in Secret
 // slack-bot.
-func newSlackChat(ns, name string) *c4v1beta1.Chat {
-	return &c4v1beta1.Chat{ObjectMeta: objectMeta(ns, name), Spec: c4v1beta1.ChatSpec{
-		Host: c4v1beta1.ChatHostSlack, CredentialsSecretRef: c4v1beta1.LocalRef{Name: "slack-bot"}}}
+func newSlackChat(ns, name string) *factoryv1beta1.Chat {
+	return &factoryv1beta1.Chat{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.ChatSpec{
+		Host: factoryv1beta1.ChatHostSlack, CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "slack-bot"}}}
 }

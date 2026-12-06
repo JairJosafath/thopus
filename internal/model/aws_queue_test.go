@@ -33,7 +33,7 @@ spec:
   description: Sells lamps
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: stock-updates
 spec:

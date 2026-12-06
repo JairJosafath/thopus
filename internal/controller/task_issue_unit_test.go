@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
@@ -40,10 +40,10 @@ func TestCloseIssueAfterALateAnswer(t *testing.T) {
 	git.AnswerLate()
 
 	r := &TaskReconciler{GitTimeout: 50 * time.Millisecond}
-	task := &c4v1beta1.Task{ObjectMeta: objectMeta("tools", "vscode-extension-19"),
-		Spec: c4v1beta1.TaskSpec{Issue: int32(n)}}
-	status := &c4v1beta1.TaskStatus{Round: 3, PullRequestURL: "http://forge/tools/vscode-extension/pulls/35"}
-	reviewer := &c4v1beta1.Agent{ObjectMeta: objectMeta("tools", "claude-reviewer")}
+	task := &factoryv1beta1.Task{ObjectMeta: objectMeta("tools", "vscode-extension-19"),
+		Spec: factoryv1beta1.TaskSpec{Issue: int32(n)}}
+	status := &factoryv1beta1.TaskStatus{Round: 3, PullRequestURL: "http://forge/tools/vscode-extension/pulls/35"}
+	reviewer := &factoryv1beta1.Agent{ObjectMeta: objectMeta("tools", "claude-reviewer")}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 
@@ -70,8 +70,8 @@ func TestCloseIssueFilesByHandOnce(t *testing.T) {
 	repo := ports.Repository{Owner: "tools", Name: "cel-lens"}
 	n := git.AddIssue(repo.Owner, repo.Name, "README shows the hover", "", []string{model.LabelInProgress})
 	r := &TaskReconciler{GitTimeout: time.Second}
-	task := &c4v1beta1.Task{ObjectMeta: objectMeta("tools", "cel-lens-1"), Spec: c4v1beta1.TaskSpec{Issue: int32(n)}}
-	reviewer := &c4v1beta1.Agent{ObjectMeta: objectMeta("tools", "reviewer")}
+	task := &factoryv1beta1.Task{ObjectMeta: objectMeta("tools", "cel-lens-1"), Spec: factoryv1beta1.TaskSpec{Issue: int32(n)}}
+	reviewer := &factoryv1beta1.Agent{ObjectMeta: objectMeta("tools", "reviewer")}
 	open := []model.OpenCriterion{{Criterion: "The README has a screenshot of the hover", Why: "No desktop editor."}}
 	byHand := func() []ports.Issue {
 		issues, err := provider.ListIssues(context.Background(), repo, model.LabelByHand)
@@ -81,7 +81,7 @@ func TestCloseIssueFilesByHandOnce(t *testing.T) {
 		return issues
 	}
 
-	status := &c4v1beta1.TaskStatus{Round: 1, IssueTitle: "README shows the hover",
+	status := &factoryv1beta1.TaskStatus{Round: 1, IssueTitle: "README shows the hover",
 		PullRequestURL: "http://forge/tools/cel-lens/pulls/2"}
 	r.closeIssue(context.Background(), provider, repo, task, status, reviewer, agentName(reviewer), nil, open)
 	filed := byHand()
@@ -93,7 +93,7 @@ func TestCloseIssueFilesByHandOnce(t *testing.T) {
 		name   string
 		byHand string
 	}{{"with status.byHand", status.ByHand}, {"with status.byHand lost", ""}} {
-		again := &c4v1beta1.TaskStatus{Round: 1, IssueTitle: status.IssueTitle, PullRequestURL: status.PullRequestURL,
+		again := &factoryv1beta1.TaskStatus{Round: 1, IssueTitle: status.IssueTitle, PullRequestURL: status.PullRequestURL,
 			ByHand: rerun.byHand}
 		r.closeIssue(context.Background(), provider, repo, task, again, reviewer, agentName(reviewer), nil, open)
 		if got := byHand(); len(got) != 1 {
@@ -118,9 +118,9 @@ func TestCloseIssueFilesHolesReady302(t *testing.T) {
 	repo := ports.Repository{Owner: "tools", Name: "customs"}
 	n := git.AddIssue(repo.Owner, repo.Name, "Check dependencies", "", []string{model.LabelInProgress})
 	r := &TaskReconciler{GitTimeout: time.Second}
-	task := &c4v1beta1.Task{ObjectMeta: objectMeta("tools", "customs-1"), Spec: c4v1beta1.TaskSpec{Issue: int32(n)}}
-	reviewer := &c4v1beta1.Agent{ObjectMeta: objectMeta("tools", "reviewer")}
-	status := &c4v1beta1.TaskStatus{Round: 3, PullRequest: 21, PullRequestURL: "http://git.example/tools/customs/pulls/21"}
+	task := &factoryv1beta1.Task{ObjectMeta: objectMeta("tools", "customs-1"), Spec: factoryv1beta1.TaskSpec{Issue: int32(n)}}
+	reviewer := &factoryv1beta1.Agent{ObjectMeta: objectMeta("tools", "reviewer")}
+	status := &factoryv1beta1.TaskStatus{Round: 3, PullRequest: 21, PullRequestURL: "http://git.example/tools/customs/pulls/21"}
 
 	filed := r.closeIssue(context.Background(), git, repo, task, status, reviewer, agentName(reviewer),
 		[]model.FollowUp{

@@ -24,7 +24,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/taskfacts"
 )
@@ -56,7 +56,7 @@ func (m FactoryMetrics) Collect(ch chan<- prometheus.Metric) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	var tasks c4v1beta1.TaskList
+	var tasks factoryv1beta1.TaskList
 	if err := m.Reader.List(ctx, &tasks); err != nil {
 		logf.Log.WithName("factory-metrics").Error(err, "Listing the Tasks failed; the scrape has no factory metrics")
 		return

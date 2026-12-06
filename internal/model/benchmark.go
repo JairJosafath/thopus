@@ -145,7 +145,7 @@ const (
 	BenchmarkRunning           = "Running"
 	BenchmarkFinished          = "Finished"
 	BenchmarkOverBudget        = "OverBudget"
-	BenchmarkContainerNotFound = "ContainerNotFound"
+	BenchmarkUnitNotFound = "UnitNotFound"
 	BenchmarkIssueUnreadable   = "IssueUnreadable"
 )
 

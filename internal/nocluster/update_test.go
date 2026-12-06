@@ -129,7 +129,7 @@ func TestUpdatePlansWhatTheOperatorPlans295(t *testing.T) {
 	w.git.CommitToMain(owner, "orders-api", scaffold.Tree{"ruff.toml": mine})
 
 	w.bump(t, "v9.9.9")
-	if err := nocluster.Update(ctx, w.env, w.m, nocluster.UpdateOptions{Container: "orders-api"}); err != nil {
+	if err := nocluster.Update(ctx, w.env, w.m, nocluster.UpdateOptions{Unit: "orders-api"}); err != nil {
 		t.Fatal(err)
 	}
 	to := model.StandardVersion{Ref: "v9.9.9", Checks: from.Checks}
@@ -205,7 +205,7 @@ func TestUpdatePlansWhatTheOperatorPlans295(t *testing.T) {
 	}
 }
 
-// resolved is the Container name of m, resolved with token as the
+// resolved is the Unit name of m, resolved with token as the
 // GitProvider's credential.
 func resolved(t *testing.T, m *nocluster.Model, name, token string) modelfacts.Resolved {
 	t.Helper()
@@ -214,7 +214,7 @@ func resolved(t *testing.T, m *nocluster.Model, name, token string) modelfacts.R
 	for _, gp := range objs.GitProviders {
 		objs.Secrets[gp.Spec.CredentialsSecretRef.Name] = ports.Credentials{Token: token}
 	}
-	c := modelfacts.Find(m.Containers, name)
+	c := modelfacts.Find(m.Units, name)
 	res, missing := modelfacts.Resolve(c, modelfacts.Find(m.Systems, c.Spec.SoftwareSystemRef.Name), objs)
 	if len(missing) > 0 {
 		t.Fatalf("missing %v", missing)
@@ -262,7 +262,7 @@ func TestUpdateReadsTheRefBack295(t *testing.T) {
 	}
 
 	w.bump(t, "v9.9.10")
-	if err := nocluster.Update(ctx, w.env, w.m, nocluster.UpdateOptions{Container: "orders-api"}); err != nil {
+	if err := nocluster.Update(ctx, w.env, w.m, nocluster.UpdateOptions{Unit: "orders-api"}); err != nil {
 		t.Fatal(err)
 	}
 	pulls := w.git.PullRequests(owner, "orders-api")
@@ -270,7 +270,7 @@ func TestUpdateReadsTheRefBack295(t *testing.T) {
 		t.Fatalf("#295 %d pull requests, want the second update's", len(pulls))
 	}
 	title, _ := w.git.PullText(owner, "orders-api", pulls[1].Number)
-	checks := modelfacts.Find(w.m.Containers, "orders-api").Spec.Checks
+	checks := modelfacts.Find(w.m.Units, "orders-api").Spec.Checks
 	from := model.StandardVersion{Ref: "v9.9.9", Checks: string(checks)}
 	to := model.StandardVersion{Ref: "v9.9.10", Checks: string(checks)}
 	if title != model.StandardUpdateTitle("python-standard", from, to) {
@@ -293,7 +293,7 @@ func TestUpdateWithoutARef295(t *testing.T) {
 	w.git.SeedRepoFiles(owner, "orders-api", "Import orders-api\n", w.repo("catalog-api").Files)
 	scaffoldedAt := modelfacts.Find(w.m.Objects.Standards, "python-standard").Spec.Template.Ref
 	w.bump(t, "v9.9.9")
-	if err := nocluster.Update(ctx, w.env, w.m, nocluster.UpdateOptions{Container: "orders-api"}); err != nil {
+	if err := nocluster.Update(ctx, w.env, w.m, nocluster.UpdateOptions{Unit: "orders-api"}); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(w.out.String(), "orders-api: AddedAfterScaffold: ") ||
@@ -303,7 +303,7 @@ func TestUpdateWithoutARef295(t *testing.T) {
 	if err := nocluster.Update(ctx, w.env, w.m, nocluster.UpdateOptions{From: "v1.11.0"}); err == nil {
 		t.Error("#295 -from without -container was taken")
 	}
-	if err := nocluster.Update(ctx, w.env, w.m, nocluster.UpdateOptions{Container: "orders-api",
+	if err := nocluster.Update(ctx, w.env, w.m, nocluster.UpdateOptions{Unit: "orders-api",
 		From: scaffoldedAt}); err != nil {
 		t.Fatal(err)
 	}

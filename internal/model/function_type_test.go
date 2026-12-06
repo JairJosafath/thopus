@@ -32,7 +32,7 @@ spec:
   description: Keeps notes
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: notes-api
 spec:
@@ -48,8 +48,8 @@ spec:
 // layers support it in the chart, the dynamodb (#1117) and rds (#1923) Connectors among them,
 // and gitea-release, which ships its assembly (#1607).
 func TestFunctionTypeIsSupportedByTheAWSLayersOnly(t *testing.T) {
-	if !slices.Contains(containerTypes, TypeFunction) {
-		t.Errorf("containerTypes = %v, want it to hold %q", containerTypes, TypeFunction)
+	if !slices.Contains(unitTypes, TypeFunction) {
+		t.Errorf("unitTypes = %v, want it to hold %q", unitTypes, TypeFunction)
 	}
 	var got []string
 	for _, e := range chartCatalog(t) {

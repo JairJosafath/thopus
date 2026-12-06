@@ -53,7 +53,7 @@ func TestFieldRows333(t *testing.T) {
 
 // #333: what each runtime says of a Crew and its Agents.
 func TestNotHonoured333(t *testing.T) {
-	crew := CrewSetup{Name: "orders", Fields: []string{"containerRef", "implementer", "reviewer", "schedules",
+	crew := CrewSetup{Name: "orders", Fields: []string{"unitRef", "implementer", "reviewer", "schedules",
 		"verifier", "parallel", "taskBudgetUSD", "approval"},
 		Agents: []AgentSetup{
 			{Name: "implementer", Harness: HarnessClaudeCode, Fields: []string{"image", "harness", "model",

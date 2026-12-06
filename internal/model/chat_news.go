@@ -409,38 +409,38 @@ func chatTriageNews(t ChatTaskView) ChatNews {
 		Links: links}}
 }
 
-// ChatContainerView is a Container as thopus-chat reads it.
-type ChatContainerView struct {
+// ChatUnitView is a Unit as thopus-chat reads it.
+type ChatUnitView struct {
 	Name          string
 	Phase         string
 	Message       string
 	RepositoryURL string
 	NewestRelease string
 	Deploys       []ChatDeployState
-	// PageURL is the Container's page in the UI (ChatPageURL), "" for none.
+	// PageURL is the Unit's page in the UI (ChatPageURL), "" for none.
 	PageURL string
 }
 
-// ChatDeployState is one of a Container's status.deploys.
+// ChatDeployState is one of a Unit's status.deploys.
 type ChatDeployState struct {
 	Target, Version, WantedVersion, Phase, Reason, Message, URL string
 }
 
-// ChatContainerNews is what thopus-chat says of Container c: a failed
+// ChatUnitNews is what thopus-chat says of Unit c: a failed
 // scaffold opens a thread in alerts, where retry scaffolds it again, done
 // once it is Ready; a deploy waiting for a person opens one in reviews,
 // done once the version runs; a failed deploy is a post in alerts; a
 // release and a deploy are in the updates digest. Each links to the
-// Container's page in the UI, when it has one.
-func ChatContainerNews(c ChatContainerView) []ChatNews {
+// Unit's page in the UI, when it has one.
+func ChatUnitNews(c ChatUnitView) []ChatNews {
 	var links []ChatLink
 	if c.RepositoryURL != "" {
 		links = append(links, ChatLink{Text: "Repository", URL: c.RepositoryURL})
 	}
-	links = append(links, chatPageLink("Container", c.PageURL)...)
-	failed := ChatNews{Key: ChatItemKey(ChatEventContainerFailed, c.Name), Event: ChatEventContainerFailed,
+	links = append(links, chatPageLink("Unit", c.PageURL)...)
+	failed := ChatNews{Key: ChatItemKey(ChatEventUnitFailed, c.Name), Event: ChatEventUnitFailed,
 		Open: c.Phase == chatPhaseFailed, Done: c.Phase == "Ready",
-		Item: ChatItem{Event: ChatEventContainerFailed, Name: c.Name}}
+		Item: ChatItem{Event: ChatEventUnitFailed, Name: c.Name}}
 	status := "Phase " + orUnknown(c.Phase) + "."
 	switch c.Phase {
 	case chatPhaseFailed:
@@ -448,14 +448,14 @@ func ChatContainerNews(c ChatContainerView) []ChatNews {
 	case "Ready":
 		status = "Scaffolded: Ready."
 	}
-	failed.Post = ChatPost{Title: "Container " + c.Name + " failed to scaffold", Status: status,
+	failed.Post = ChatPost{Title: "Unit " + c.Name + " failed to scaffold", Status: status,
 		Body: []string{c.Message}, Links: links}
 	if !failed.Open {
 		failed.Post.Body = nil
 	}
 	news := []ChatNews{failed}
 	if c.NewestRelease != "" {
-		line := fmt.Sprintf("Container %s released %s", c.Name, c.NewestRelease)
+		line := fmt.Sprintf("Unit %s released %s", c.Name, c.NewestRelease)
 		news = append(news, ChatNews{Key: ChatItemKey(ChatEventReleased, c.Name, c.NewestRelease),
 			Event: ChatEventReleased, Line: line, Post: ChatPost{Title: line, Links: links}})
 	}
@@ -465,14 +465,14 @@ func ChatContainerNews(c ChatContainerView) []ChatNews {
 	return news
 }
 
-// chatDeployNews is what thopus-chat says of one of Container name's deploys,
-// with links to the deploy's address and the Container's page in the UI.
+// chatDeployNews is what thopus-chat says of one of Unit name's deploys,
+// with links to the deploy's address and the Unit's page in the UI.
 func chatDeployNews(name, pageURL string, d ChatDeployState) []ChatNews {
 	var links []ChatLink
 	if d.URL != "" {
 		links = append(links, ChatLink{Text: d.Target, URL: d.URL})
 	}
-	links = append(links, chatPageLink("Container", pageURL)...)
+	links = append(links, chatPageLink("Unit", pageURL)...)
 	var news []ChatNews
 	if d.WantedVersion != "" {
 		n := ChatNews{Key: ChatItemKey(ChatEventDeployWaiting, name, d.Target, d.WantedVersion),
@@ -504,28 +504,28 @@ func chatDeployNews(name, pageURL string, d ChatDeployState) []ChatNews {
 	return news
 }
 
-// ChatBriefRound is a Brief's round as thopus-chat reads it.
-type ChatBriefRound struct {
+// ChatProblemRound is a Problem's round as thopus-chat reads it.
+type ChatProblemRound struct {
 	Name  string
 	Round int
 	Phase string
 }
 
-// ChatBriefNews is the updates digest's line for a Brief's round.
-func ChatBriefNews(b ChatBriefRound) []ChatNews {
+// ChatProblemNews is the updates digest's line for a Problem's round.
+func ChatProblemNews(b ChatProblemRound) []ChatNews {
 	if b.Round < 1 {
 		return nil
 	}
-	line := fmt.Sprintf("Brief %s is in round %d (%s)", b.Name, b.Round, orUnknown(b.Phase))
-	return []ChatNews{{Key: ChatItemKey(ChatEventBriefRound, b.Name, fmt.Sprint(b.Round)), Event: ChatEventBriefRound,
+	line := fmt.Sprintf("Problem %s is in round %d (%s)", b.Name, b.Round, orUnknown(b.Phase))
+	return []ChatNews{{Key: ChatItemKey(ChatEventProblemRound, b.Name, fmt.Sprint(b.Round)), Event: ChatEventProblemRound,
 		Line: line, Post: ChatPost{Title: line}}}
 }
 
 // ChatStatusCounts is what status answers with: the namespace's work.
 type ChatStatusCounts struct {
 	Tasks, TasksWaiting, TasksFailed int
-	Containers, ContainersReady      int
-	Briefs                           int
+	Units, UnitsReady      int
+	Problems                           int
 }
 
 // ChatStatus is the answer to status.
@@ -533,6 +533,6 @@ func ChatStatus(c ChatStatusCounts) ChatPost {
 	return ChatPost{Title: "Status", Body: []string{fmt.Sprintf(
 		"%d %s at work, %d waiting for a person, %d failed\n%d of %d %s Ready\n%d %s",
 		c.Tasks, plural(c.Tasks, "Task", "Tasks"), c.TasksWaiting, c.TasksFailed,
-		c.ContainersReady, c.Containers, plural(c.Containers, "Container", "Containers"),
-		c.Briefs, plural(c.Briefs, "Brief", "Briefs"))}}
+		c.UnitsReady, c.Units, plural(c.Units, "Unit", "Units"),
+		c.Problems, plural(c.Problems, "Problem", "Problems"))}}
 }

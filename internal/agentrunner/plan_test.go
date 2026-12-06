@@ -30,11 +30,11 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// planEnv is a plan job's environment: no goal, no Container.
+// planEnv is a plan job's environment: no goal, no Unit.
 func planEnv(overrides map[string]string) func(string) string {
 	base := map[string]string{
-		EnvRole: RolePlan, EnvBranch: "", EnvGoal: "", EnvContainer: "", EnvBrief: "cel-lens",
-		EnvRepoURL: "http://gitea/apps/brief-cel-lens.git", EnvTask: "cel-lens-1",
+		EnvRole: RolePlan, EnvBranch: "", EnvGoal: "", EnvUnit: "", EnvProblem: "cel-lens",
+		EnvRepoURL: "http://gitea/apps/problem-cel-lens.git", EnvTask: "cel-lens-1",
 	}
 	maps.Copy(base, overrides)
 	return env(base)
@@ -45,8 +45,8 @@ func TestJobFromEnvPlan(t *testing.T) {
 	if err != nil {
 		t.Fatalf("JobFromEnv() error = %v", err)
 	}
-	if job.Role != RolePlan || job.Brief != "cel-lens" || job.Branch != "plan/3" || job.Round != 3 {
-		t.Errorf("job = role %q, brief %q, branch %q, round %d", job.Role, job.Brief, job.Branch, job.Round)
+	if job.Role != RolePlan || job.Problem != "cel-lens" || job.Branch != "plan/3" || job.Round != 3 {
+		t.Errorf("job = role %q, problem %q, branch %q, round %d", job.Role, job.Problem, job.Branch, job.Round)
 	}
 	if job, err = JobFromEnv(planEnv(map[string]string{EnvBranch: "plan/1"})); err != nil || job.Branch != "plan/1" {
 		t.Errorf("JobFromEnv(branch plan/1) = %q, %v", job.Branch, err)
@@ -57,7 +57,7 @@ func TestJobFromEnvPlan(t *testing.T) {
 		env  map[string]string
 		want string
 	}{
-		{"no brief", map[string]string{EnvBrief: ""}, "missing THOPUS_BRIEF"},
+		{"no problem", map[string]string{EnvProblem: ""}, "missing THOPUS_PROBLEM"},
 		{"another branch", map[string]string{EnvBranch: "task/add-crop"}, "a plan of round 1 goes to plan/1"},
 		{"another round's branch", map[string]string{EnvBranch: "plan/2"}, "goes to plan/1"},
 	}
@@ -70,16 +70,16 @@ func TestJobFromEnvPlan(t *testing.T) {
 	}
 }
 
-// briefRepo is a brief repository as the operator keeps it on main, with an
+// problemRepo is a problem repository as the operator keeps it on main, with an
 // earlier round's plan merged.
-func briefRepo(t *testing.T) string {
+func problemRepo(t *testing.T) string {
 	t.Helper()
 	return bareRepo(t, map[string]string{
-		model.BriefFile:               "# cel-lens\n\nA tool that explains CEL rules.\n",
-		model.PlannerGuide:            "Plan the brief.\n",
+		model.ProblemFile:               "# cel-lens\n\nA tool that explains CEL rules.\n",
+		model.PlannerGuide:            "Plan the problem.\n",
 		model.WorkspaceModelFile:      "---\napiVersion: factory.thopus.io/v1beta1\nkind: Project\nmetadata:\n  name: apps\n",
 		model.WorkspaceCatalogFile:    "frameworks: []\n",
-		model.WorkspaceContainersFile: "- name: cli\n  repository: http://gitea/apps/cli\n  openIssues: []\n",
+		model.WorkspaceUnitsFile: "- name: cli\n  repository: http://gitea/apps/cli\n  openIssues: []\n",
 		"plan/choices.md":             "- Round 1 chose a CLI.\n",
 		"plan/issues/01-cli.md":       "---\ntitle: Round 1's issue\n---\nOld.\n",
 	})
@@ -132,12 +132,12 @@ func planFiles(t *testing.T, url, branch string) map[string]string {
 }
 
 func TestRunPlanPushesOnlyThePlan(t *testing.T) {
-	url := briefRepo(t)
+	url := problemRepo(t)
 	agent := &recordingAgent{next: filesAgent{summary: "One CLI and one issue.", files: map[string]string{
 		model.PlanChoicesFile:   "- A CLI, since the idea is a tool.\n",
 		model.PlanModelFile:     "apiVersion: factory.thopus.io/v1beta1\nkind: Project\nmetadata:\n  name: apps\n",
 		"plan/issues/01-cli.md": "---\ntitle: Explain a rule\n---\nBody.\n",
-		model.BriefFile:         "The planner may not rewrite the brief.\n",
+		model.ProblemFile:         "The planner may not rewrite the problem.\n",
 		"notes.md":              "Nor add files outside plan/.\n",
 	}}}
 
@@ -149,8 +149,8 @@ func TestRunPlanPushesOnlyThePlan(t *testing.T) {
 		t.Errorf("plan/2 head = %q, want the result's commit %q", got, result.Commit)
 	}
 	files := planFiles(t, url, "plan/2")
-	if files[model.BriefFile] != "# cel-lens\n\nA tool that explains CEL rules.\n" {
-		t.Errorf("brief.md = %q, want main's", files[model.BriefFile])
+	if files[model.ProblemFile] != "# cel-lens\n\nA tool that explains CEL rules.\n" {
+		t.Errorf("problem.md = %q, want main's", files[model.ProblemFile])
 	}
 	if _, ok := files["notes.md"]; ok {
 		t.Error("notes.md, outside plan/, was pushed")
@@ -159,7 +159,7 @@ func TestRunPlanPushesOnlyThePlan(t *testing.T) {
 		files[model.PlanChoicesFile] != "- A CLI, since the idea is a tool.\n" {
 		t.Errorf("plan = %v, want this round's", files)
 	}
-	for _, want := range []string{"Plan the brief.", "A tool that explains CEL rules.", "brief \"cel-lens\"", "plan/2"} {
+	for _, want := range []string{"Plan the problem.", "A tool that explains CEL rules.", "problem \"cel-lens\"", "plan/2"} {
 		if !strings.Contains(agent.prompt, want) {
 			t.Errorf("prompt lacks %q:\n%s", want, agent.prompt)
 		}
@@ -179,8 +179,8 @@ func TestRunPlanPushesOnlyThePlan(t *testing.T) {
 }
 
 func TestRunPlanStandIn(t *testing.T) {
-	workspace, err := model.BriefWorkspaceFiles(model.BriefWorkspace{
-		Brief: "notes", Idea: "Notes for a team.", GitProvider: "gitea",
+	workspace, err := model.ProblemWorkspaceFiles(model.ProblemWorkspace{
+		Problem: "notes", Idea: "Notes for a team.", GitProvider: "gitea",
 		Catalog: []model.CatalogEntry{{Side: model.SideFramework, Name: "go-cli", SupportedTypes: []string{model.TypeCLI}}},
 	})
 	if err != nil {
@@ -198,8 +198,8 @@ func TestRunPlanStandIn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the stand-in's plan doesn't parse: %v", err)
 	}
-	if len(plan.Objects) != 2 || len(plan.Issues) != 1 || plan.Issues[0].Container != "notes" {
-		t.Errorf("stand-in plan = %+v, want a SoftwareSystem and Container notes, with one issue", plan)
+	if len(plan.Objects) != 2 || len(plan.Issues) != 1 || plan.Issues[0].Unit != "notes" {
+		t.Errorf("stand-in plan = %+v, want a SoftwareSystem and Unit notes, with one issue", plan)
 	}
 	if _, ok := files["plan/issues/01-cli.md"]; ok {
 		t.Error("the earlier round's issue is still in the plan")
@@ -209,21 +209,21 @@ func TestRunPlanStandIn(t *testing.T) {
 func TestRunPlanFailures(t *testing.T) {
 	ctx := context.Background()
 	t.Run("no plan", func(t *testing.T) {
-		url := briefRepo(t)
+		url := problemRepo(t)
 		result := Run(ctx, planJob(t, url, 1), filesAgent{files: map[string]string{"notes.md": "x"}}, t.TempDir())
 		if !strings.Contains(result.Error, "the planner wrote no plan") || branchHead(t, url, "plan/1") != "" {
 			t.Errorf("Run() = %+v, want no plan and no branch", result)
 		}
 	})
 	t.Run("no guide", func(t *testing.T) {
-		url := bareRepo(t, map[string]string{model.BriefFile: "An idea.\n"})
+		url := bareRepo(t, map[string]string{model.ProblemFile: "An idea.\n"})
 		result := Run(ctx, planJob(t, url, 1), FakeAgent{Role: RolePlan, Round: 1}, t.TempDir())
 		if !strings.Contains(result.Error, "no PLANNER.md on main") {
 			t.Errorf("Run() = %+v", result)
 		}
 	})
 	t.Run("agent fails", func(t *testing.T) {
-		url := briefRepo(t)
+		url := problemRepo(t)
 		result := Run(ctx, planJob(t, url, 1), failingAgent{err: errors.New("claude ended with an error")}, t.TempDir())
 		if !strings.Contains(result.Error, "claude ended with an error") || result.Commit != "" {
 			t.Errorf("Run() = %+v", result)
@@ -232,8 +232,8 @@ func TestRunPlanFailures(t *testing.T) {
 }
 
 func TestPlanPrompt(t *testing.T) {
-	job := Job{Role: RolePlan, Brief: "cel-lens", Project: "apps", Branch: "plan/3", Round: 3, MaxRounds: 3,
-		Feedback: "Container/cli: catalog entry go-cli does not exist"}
+	job := Job{Role: RolePlan, Problem: "cel-lens", Project: "apps", Branch: "plan/3", Round: 3, MaxRounds: 3,
+		Feedback: "Unit/cli: catalog entry go-cli does not exist"}
 	prompt := PlanPrompt(job, "The guide.", "The idea.")
 	for _, want := range []string{"The guide.", "The idea.", "round 3", "go-cli does not exist", "last round",
 		model.PlanNeedsInputFile, "plan/3"} {
@@ -245,8 +245,8 @@ func TestPlanPrompt(t *testing.T) {
 
 // A tending round's planner writes only its answers, the summary and new issues.
 func TestPlanPromptTending(t *testing.T) {
-	job := Job{Role: RolePlan, Brief: "cel-lens", Project: "apps", Branch: "plan/4", Round: 1}
-	prompt := PlanPrompt(job, "The guide.", "# Brief\n\n"+model.TendingHeading+"\n\nNo new prompt.\n")
+	job := Job{Role: RolePlan, Problem: "cel-lens", Project: "apps", Branch: "plan/4", Round: 1}
+	prompt := PlanPrompt(job, "The guide.", "# Problem\n\n"+model.TendingHeading+"\n\nNo new prompt.\n")
 	for _, want := range []string{"tending round", model.WorkspaceFailedFile, model.PlanFailedFile,
 		model.PlanSummaryFile, "plan/4"} {
 		if !strings.Contains(prompt, want) {

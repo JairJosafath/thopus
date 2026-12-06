@@ -38,7 +38,7 @@ const ToolchainRegistry = "ghcr.io/jairjosafath/thopus"
 // Standard updates, render with when the operator was given none. A
 // repository keeps the images its Standard's files were rendered with, which
 // status.standard.ciImages records, until a Standard update moves them: a
-// change of the Standard's ref or of the Container's checks, never a release
+// change of the Standard's ref or of the Unit's checks, never a release
 // alone.
 const ToolchainRelease = "0.32.0"
 
@@ -75,7 +75,7 @@ func (c CIImages) OrDefault() CIImages {
 }
 
 // LegacyCIImages are the images a repository's Standard files are read as
-// rendered with when the Container's status records none: a Container
+// rendered with when the Unit's status records none: a Unit
 // scaffolded or adopted before the operator recorded them (#284), when every
 // render fell back to the #263 default images. Unlike DefaultCIImages, which
 // moves with every release, they are fixed. A repository rendered by

@@ -26,7 +26,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// Tasks is a TaskStore in memory: the Tasks of each Container, in the order
+// Tasks is a TaskStore in memory: the Tasks of each Unit, in the order
 // they started. A test moves a Task on with Set.
 type Tasks struct {
 	mu    sync.Mutex
@@ -47,14 +47,14 @@ func NewTasks() *Tasks {
 }
 
 // Tasks are container's Tasks, the oldest first.
-func (s *Tasks) Tasks(_ context.Context, container string) ([]model.CrewTask, error) {
+func (s *Tasks) Tasks(_ context.Context, unit string) ([]model.CrewTask, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return slices.Clone(s.tasks[container]), nil
+	return slices.Clone(s.tasks[unit]), nil
 }
 
 // Start records a Task for s's issue, unless one of its name is there.
-func (s *Tasks) Start(_ context.Context, container string, start model.IssueStart) error {
+func (s *Tasks) Start(_ context.Context, unit string, start model.IssueStart) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.starts = append(s.starts, start)
@@ -66,7 +66,7 @@ func (s *Tasks) Start(_ context.Context, container string, start model.IssueStar
 			return nil
 		}
 	}
-	s.tasks[container] = append(s.tasks[container], model.CrewTask{Name: start.Task, Issue: start.Issue,
+	s.tasks[unit] = append(s.tasks[unit], model.CrewTask{Name: start.Task, Issue: start.Issue,
 		Spec: start.Spec})
 	s.records[start.Task] = ports.TaskRecord{Progress: model.TaskProgress{Phase: model.TaskPending}}
 	return nil
@@ -109,25 +109,25 @@ func (s *Tasks) Starts() []model.IssueStart {
 }
 
 // Set replaces the Task named t.Name on container, or adds it.
-func (s *Tasks) Set(container string, t model.CrewTask) {
+func (s *Tasks) Set(unit string, t model.CrewTask) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	tasks := s.tasks[container]
+	tasks := s.tasks[unit]
 	if i := slices.IndexFunc(tasks, func(c model.CrewTask) bool { return c.Name == t.Name }); i >= 0 {
 		tasks[i] = t
 		return
 	}
-	s.tasks[container] = append(tasks, t)
+	s.tasks[unit] = append(tasks, t)
 }
 
 // Get is the Task named name on container.
-func (s *Tasks) Get(container, name string) (model.CrewTask, error) {
+func (s *Tasks) Get(unit, name string) (model.CrewTask, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if i := slices.IndexFunc(s.tasks[container], func(c model.CrewTask) bool { return c.Name == name }); i >= 0 {
-		return s.tasks[container][i], nil
+	if i := slices.IndexFunc(s.tasks[unit], func(c model.CrewTask) bool { return c.Name == name }); i >= 0 {
+		return s.tasks[unit][i], nil
 	}
-	return model.CrewTask{}, fmt.Errorf("no Task %s on %s", name, container)
+	return model.CrewTask{}, fmt.Errorf("no Task %s on %s", name, unit)
 }
 
 // FailStart makes Start fail with err from now on; nil lets it succeed.

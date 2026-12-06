@@ -15,12 +15,12 @@ limitations under the License.
 */
 
 // Command render renders template layers from templates/ into a folder, the way
-// the operator scaffolds a Container, so a template author can run the result:
+// the operator scaffolds a Unit, so a template author can run the result:
 //
 //	go run ./hack/render -out /tmp/app -type cli \
 //	  Framework=go-cli Standard=go-standard Deployment=gitea-release
 //
-// The Container's spec.operations is the factory's defaults unless the
+// The Unit's spec.operations is the factory's defaults unless the
 // -retention-days, -copy-to-region, -rpo, -rto or -alert-email flags set a
 // field, as an AWS Framework renders it into infra/operations.ts.
 package main
@@ -83,7 +83,7 @@ func (e badName) Error() string { return string(e) }
 // never be given: the CRDs hold these names to model.CheckDNSLabel's rule.
 func checkNames(in scaffold.Input) error {
 	for _, f := range []struct{ flag, value string }{
-		{"project", in.Project}, {"system", in.SoftwareSystem}, {"container", in.Container},
+		{"project", in.Project}, {"system", in.SoftwareSystem}, {"unit", in.Unit},
 	} {
 		if reason := model.CheckDNSLabel(f.value); reason != "" {
 			return badName(fmt.Sprintf("-%s: %s", f.flag, reason))
@@ -102,11 +102,11 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 	var in scaffold.Input
 	flags.StringVar(&in.Project, "project", "webshop", "Project name, written to .thopus.yaml")
 	flags.StringVar(&in.SoftwareSystem, "system", "shop", "Software System name, written to .thopus.yaml")
-	flags.StringVar(&in.Container, "container", "sample-app", "Container name")
-	flags.StringVar(&in.DisplayName, "display-name", "Sample App", "Container display name")
-	flags.StringVar(&in.Type, "type", "cli", "Container type")
+	flags.StringVar(&in.Unit, "unit", "sample-app", "Unit name")
+	flags.StringVar(&in.DisplayName, "display-name", "Sample App", "Unit display name")
+	flags.StringVar(&in.Type, "type", "cli", "Unit type")
 	flags.StringVar(&in.Checks, "checks", "", "when CI runs the full check: EveryChange (the default) or BeforeRelease")
-	flags.StringVar(&in.NpmScope, "npm-scope", "@thopus", "the npm scope the Container's package is named under")
+	flags.StringVar(&in.NpmScope, "npm-scope", "@thopus", "the npm scope the Unit's package is named under")
 	ci := flags.String("ci", model.CIGiteaActions, "the CI system the repository runs")
 	// The toolchain images a GitHub check falls back to when its Actions
 	// variable is empty (#263): the release's own unless a flag names another.
@@ -115,7 +115,7 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 		"the toolchain image a GitHub check on the go toolchain runs in without THOPUS_CI_IMAGE_GO; pinned")
 	flags.StringVar(&in.CIImages.Base, "ci-image-base", images.Base,
 		"the toolchain image a GitHub check on the base toolchain runs in without THOPUS_CI_IMAGE_BASE; pinned")
-	// The Container's spec.operations, each left out when empty (-retention-days -1).
+	// The Unit's spec.operations, each left out when empty (-retention-days -1).
 	var ops model.OperationsChoices
 	retention := flags.Int("retention-days", -1, "spec.operations.backups.retentionDays; -1 leaves it out")
 	flags.StringVar(&ops.CopyToRegion, "copy-to-region", "", "spec.operations.backups.copyToRegion")

@@ -196,7 +196,7 @@ func TestReadFilesEmptyRepository(t *testing.T) {
 func TestReadFilesDirectory(t *testing.T) {
 	ctx := context.Background()
 	dir, _ := scaffolded(t, scaffold.Tree{
-		"brief.md":                {Data: []byte("# brief\n")},
+		"problem.md":                {Data: []byte("# problem\n")},
 		"plan/plan.yaml":          {Data: []byte("choices: []\n")},
 		"plan/model.yaml":         {Data: []byte("kind: Project\n")},
 		"plan/issues/orders.yaml": {Data: []byte("- title: x\n")},
@@ -207,15 +207,15 @@ func TestReadFilesDirectory(t *testing.T) {
 
 	files, _, err := p.ReadFiles(ctx, ports.Repository{CloneURL: dir}, ports.DefaultBranch, []string{
 		"plan/",     // every file below, at any depth
-		"brief.md",  // a file beside it
+		"problem.md",  // a file beside it
 		"missing/",  // a directory that isn't there
-		"brief.md/", // a file, not a directory
+		"problem.md/", // a file, not a directory
 	})
 	if err != nil {
 		t.Fatalf("ReadFiles() error = %v", err)
 	}
 	want := scaffold.Tree{
-		"brief.md":                {Data: []byte("# brief\n")},
+		"problem.md":                {Data: []byte("# problem\n")},
 		"plan/plan.yaml":          {Data: []byte("choices: []\n")},
 		"plan/model.yaml":         {Data: []byte("kind: Project\n")},
 		"plan/issues/orders.yaml": {Data: []byte("- title: x\n")},
@@ -423,8 +423,8 @@ func TestPushDefaultBranch(t *testing.T) {
 		t.Fatalf("PushDefaultBranch() of no change error = %v, want ErrEmptyChange", err)
 	}
 
-	update := scaffold.Tree{"brief.md": {Data: []byte("# Brief\n")}}
-	sha, err := p.PushDefaultBranch(ctx, repo, base, update, nil, "Write the brief", updateAuthor)
+	update := scaffold.Tree{"problem.md": {Data: []byte("# Problem\n")}}
+	sha, err := p.PushDefaultBranch(ctx, repo, base, update, nil, "Write the problem", updateAuthor)
 	if err != nil {
 		t.Fatalf("PushDefaultBranch() error = %v", err)
 	}
@@ -432,12 +432,12 @@ func TestPushDefaultBranch(t *testing.T) {
 	if main.Hash.String() != sha || len(main.ParentHashes) != 1 || main.ParentHashes[0].String() != base {
 		t.Fatalf("main is at %s (parents %v), want %s on %s", main.Hash, main.ParentHashes, sha, base)
 	}
-	if string(files["brief.md"].Data) != "# Brief\n" || string(files["AGENTS.md"].Data) != "# agents v1\n" {
+	if string(files["problem.md"].Data) != "# Problem\n" || string(files["AGENTS.md"].Data) != "# agents v1\n" {
 		t.Errorf("main files = %+v", files)
 	}
 
 	// main moved past base: no force, so the push fails and main stays.
-	again := scaffold.Tree{"brief.md": {Data: []byte("# Brief v2\n")}}
+	again := scaffold.Tree{"problem.md": {Data: []byte("# Problem v2\n")}}
 	if _, err := p.PushDefaultBranch(ctx, repo, base, again, nil, "Stale", updateAuthor); err == nil {
 		t.Fatal("PushDefaultBranch() on a stale base succeeded")
 	}

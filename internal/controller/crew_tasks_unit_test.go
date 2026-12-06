@@ -23,40 +23,40 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/ports/contract"
 )
 
 // #332: the operator's TaskStore, Task objects read live, keeps the
 // contract internal/engine relies on, as the fake does. A Triage Task on
-// the Container is not among its Tasks: the Crew reads them apart.
+// the Unit is not among its Tasks: the Crew reads them apart.
 func TestCrewTaskStoreContract(t *testing.T) {
-	scheme := briefScheme(t)
+	scheme := problemScheme(t)
 	var c client.Client
 	contract.TaskStore(t, contract.TaskStoreEnv{
 		New: func(t *testing.T) (ports.TaskStore, string, string) {
-			crew := &c4v1beta1.Crew{ObjectMeta: objectMeta("apps", "orders-crew"), Spec: c4v1beta1.CrewSpec{
-				ContainerRef: c4v1beta1.LocalRef{Name: "orders-api"},
-				Implementer:  c4v1beta1.LocalRef{Name: "implementer"},
-				Reviewer:     c4v1beta1.LocalRef{Name: "reviewer"},
-				SpecWriter:   &c4v1beta1.LocalRef{Name: "spec-writer"}}}
-			container := &c4v1beta1.Container{ObjectMeta: objectMeta("apps", "orders-api")}
-			triage := &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "orders-api-triage-1"), Spec: c4v1beta1.TaskSpec{
-				Kind: c4v1beta1.TaskTriage, ContainerRef: c4v1beta1.LocalRef{Name: "orders-api"},
-				AgentRef: c4v1beta1.LocalRef{Name: "triager"}, Issue: 1}}
-			c = fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&c4v1beta1.Task{}).
-				WithObjects(crew, container, triage).Build()
-			return &crewTaskStore{reader: c, writer: c, crew: crew, container: container}, "orders-api", "web"
+			crew := &factoryv1beta1.Crew{ObjectMeta: objectMeta("apps", "orders-crew"), Spec: factoryv1beta1.CrewSpec{
+				UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"},
+				Implementer:  factoryv1beta1.LocalRef{Name: "implementer"},
+				Reviewer:     factoryv1beta1.LocalRef{Name: "reviewer"},
+				SpecWriter:   &factoryv1beta1.LocalRef{Name: "spec-writer"}}}
+			unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api")}
+			triage := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "orders-api-triage-1"), Spec: factoryv1beta1.TaskSpec{
+				Kind: factoryv1beta1.TaskTriage, UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"},
+				AgentRef: factoryv1beta1.LocalRef{Name: "triager"}, Issue: 1}}
+			c = fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&factoryv1beta1.Task{}).
+				WithObjects(crew, unit, triage).Build()
+			return &crewTaskStore{reader: c, writer: c, crew: crew, unit: unit}, "orders-api", "web"
 		},
 		Finish: func(t *testing.T, _, task string, failed bool) {
-			var got c4v1beta1.Task
+			var got factoryv1beta1.Task
 			if err := c.Get(context.Background(), client.ObjectKey{Namespace: "apps", Name: task}, &got); err != nil {
 				t.Fatal(err)
 			}
-			got.Status.Phase = c4v1beta1.TaskMerged
+			got.Status.Phase = factoryv1beta1.TaskMerged
 			if failed {
-				got.Status.Phase = c4v1beta1.TaskFailed
+				got.Status.Phase = factoryv1beta1.TaskFailed
 			}
 			if err := c.Status().Update(context.Background(), &got); err != nil {
 				t.Fatal(err)

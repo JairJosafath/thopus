@@ -25,7 +25,7 @@ import (
 	"strings"
 	"unicode"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
@@ -157,7 +157,7 @@ func CredentialHost(ctx context.Context, getenv func(string) string, run Runner,
 // CheckHosts refuses, before any request and before git credential fill is
 // asked for any of them, a GitProvider whose url the credential may not
 // go to (Bound.Check).
-func CheckHosts(b Bound, providers []c4v1beta1.GitProvider) error {
+func CheckHosts(b Bound, providers []factoryv1beta1.GitProvider) error {
 	for _, gp := range providers {
 		if err := b.Check(modelfacts.URL(&gp)); err != nil {
 			return fmt.Errorf("GitProvider %s: %w", gp.Name, err)

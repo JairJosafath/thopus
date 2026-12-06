@@ -36,7 +36,7 @@ func TestChatRouteFor(t *testing.T) {
 		{ChatEventMerged, ChatRoute{Room: ChatUpdates, Digest: true}},
 		{ChatEventReleased, ChatRoute{Room: ChatUpdates, Digest: true}},
 		{ChatEventDeployed, ChatRoute{Room: ChatUpdates, Digest: true}},
-		{ChatEventBriefRound, ChatRoute{Room: ChatUpdates, Digest: true}},
+		{ChatEventProblemRound, ChatRoute{Room: ChatUpdates, Digest: true}},
 		{ChatEventAnswer, ChatRoute{Room: ChatGeneral}},
 		{ChatEventTriaged, ChatRoute{Room: ChatTriage}},
 		{ChatEventTriageQuestion, ChatRoute{Room: ChatTriage, Thread: true}},
@@ -46,7 +46,7 @@ func TestChatRouteFor(t *testing.T) {
 		{ChatEventChangeWaiting, ChatRoute{Room: ChatReviews, Thread: true}},
 		{ChatEventDeployFailed, ChatRoute{Room: ChatAlerts}},
 		{ChatEventTaskFailed, ChatRoute{Room: ChatAlerts}},
-		{ChatEventContainerFailed, ChatRoute{Room: ChatAlerts, Thread: true}},
+		{ChatEventUnitFailed, ChatRoute{Room: ChatAlerts, Thread: true}},
 		{ChatEventBaseRed, ChatRoute{Room: ChatAlerts}},
 		{ChatEventUnhealthy, ChatRoute{Room: ChatAlerts}},
 	}
@@ -308,10 +308,10 @@ func TestChatPostMrkdwn(t *testing.T) {
 func TestChatPostText(t *testing.T) {
 	post := ChatPost{Title: "Deploy waiting", Status: "api v1.2.0 to production",
 		Body:  []string{"<b>not markup</b>"},
-		Links: []ChatLink{{"Open in the UI", "https://ui.example/?kind=Container"}, {"bad", "javascript:x"}},
+		Links: []ChatLink{{"Open in the UI", "https://ui.example/?kind=Unit"}, {"bad", "javascript:x"}},
 		Code:  []string{"kubectl get containers"}}
 	want := "Deploy waiting\napi v1.2.0 to production\n\n<b>not markup</b>\n\n" +
-		"Open in the UI: https://ui.example/?kind=Container\n\nkubectl get containers"
+		"Open in the UI: https://ui.example/?kind=Unit\n\nkubectl get containers"
 	if got := post.Text(); got != want {
 		t.Errorf("Text() =\n%s\nwant\n%s", got, want)
 	}
@@ -332,22 +332,22 @@ func TestParseChatCommand(t *testing.T) {
 		{ChatGeneral, false, "status", ChatCommand{Kind: ChatCommandStatus}, nil},
 		{ChatGeneral, false, "  Status  ", ChatCommand{Kind: ChatCommandStatus}, nil},
 		{ChatGeneral, false, "help", ChatCommand{Kind: ChatCommandHelp}, nil},
-		{ChatGeneral, false, "brief a shop for plants, with delivery",
-			ChatCommand{Kind: ChatCommandBrief, Text: "a shop for plants, with delivery"}, nil},
-		{ChatGeneral, false, "brief: a shop", ChatCommand{Kind: ChatCommandBrief, Text: "a shop"}, nil},
+		{ChatGeneral, false, "problem a shop for plants, with delivery",
+			ChatCommand{Kind: ChatCommandProblem, Text: "a shop for plants, with delivery"}, nil},
+		{ChatGeneral, false, "problem: a shop", ChatCommand{Kind: ChatCommandProblem, Text: "a shop"}, nil},
 		{ChatGeneral, false, "prompt shop: add a dark mode",
-			ChatCommand{Kind: ChatCommandPrompt, Brief: "shop", Text: "add a dark mode"}, nil},
-		{ChatGeneral, false, "prompt shop: keep: the colons", ChatCommand{Kind: ChatCommandPrompt, Brief: "shop",
+			ChatCommand{Kind: ChatCommandPrompt, Problem: "shop", Text: "add a dark mode"}, nil},
+		{ChatGeneral, false, "prompt shop: keep: the colons", ChatCommand{Kind: ChatCommandPrompt, Problem: "shop",
 			Text: "keep: the colons"}, nil},
-		{ChatGeneral, false, "pause shop", ChatCommand{Kind: ChatCommandPause, Brief: "shop"}, nil},
-		{ChatGeneral, true, "resume web.shop-2", ChatCommand{Kind: ChatCommandResume, Brief: "web.shop-2"}, nil},
+		{ChatGeneral, false, "pause shop", ChatCommand{Kind: ChatCommandPause, Problem: "shop"}, nil},
+		{ChatGeneral, true, "resume web.shop-2", ChatCommand{Kind: ChatCommandResume, Problem: "web.shop-2"}, nil},
 		// A reply's quoted fallback is no part of the command.
 		{ChatGeneral, false, "> <@ada:example.org> how is it going?\n> second line\n\nstatus",
 			ChatCommand{Kind: ChatCommandStatus}, nil},
 		{ChatGeneral, false, "status please", ChatCommand{}, ErrChatInvalidCommand},
 		{ChatGeneral, false, "help me", ChatCommand{}, ErrChatUnknownCommand},
-		{ChatGeneral, false, "brief", ChatCommand{}, ErrChatInvalidCommand},
-		{ChatGeneral, false, "brief " + strings.Repeat("x", 4001), ChatCommand{}, ErrChatInvalidCommand},
+		{ChatGeneral, false, "problem", ChatCommand{}, ErrChatInvalidCommand},
+		{ChatGeneral, false, "problem " + strings.Repeat("x", 4001), ChatCommand{}, ErrChatInvalidCommand},
 		{ChatGeneral, false, "prompt shop add a dark mode", ChatCommand{}, ErrChatInvalidCommand},
 		{ChatGeneral, false, "prompt shop:", ChatCommand{}, ErrChatInvalidCommand},
 		{ChatGeneral, false, "prompt ../secrets: x", ChatCommand{}, ErrChatInvalidCommand},
@@ -450,34 +450,34 @@ func TestChatCommandRequest(t *testing.T) {
 		body   string
 		what   string
 	}{
-		{name: "brief", cmd: ChatCommand{Kind: ChatCommandBrief, Text: "a shop <for> \"plants\""},
-			method: "POST", res: "briefs", ctype: ChatJSON, what: "create a Brief",
-			body: `{"apiVersion":"factory.thopus.io/v1beta1","kind":"Brief","metadata":{"generateName":"brief-"},` +
+		{name: "problem", cmd: ChatCommand{Kind: ChatCommandProblem, Text: "a shop <for> \"plants\""},
+			method: "POST", res: "problems", ctype: ChatJSON, what: "create a Problem",
+			body: `{"apiVersion":"factory.thopus.io/v1beta1","kind":"Problem","metadata":{"generateName":"problem-"},` +
 				`"spec":{"idea":"a shop <for> \"plants\""}}`},
-		{name: "prompt to a Brief with prompts", cmd: ChatCommand{Kind: ChatCommandPrompt, Brief: "shop", Text: "dark"},
-			c:      ChatContext{Brief: ChatBriefView{ResourceVersion: "7", Prompts: []string{"one"}}},
-			method: "PATCH", res: "briefs", obj: "shop", ctype: ChatJSONPatch, what: "add a prompt to a Brief",
+		{name: "prompt to a Problem with prompts", cmd: ChatCommand{Kind: ChatCommandPrompt, Problem: "shop", Text: "dark"},
+			c:      ChatContext{Problem: ChatProblemView{ResourceVersion: "7", Prompts: []string{"one"}}},
+			method: "PATCH", res: "problems", obj: "shop", ctype: ChatJSONPatch, what: "add a prompt to a Problem",
 			body: `[{"op":"add","path":"/spec/prompts/-","value":"dark"}]`},
-		{name: "prompt to a Brief without", cmd: ChatCommand{Kind: ChatCommandPrompt, Brief: "shop", Text: "dark"},
-			c:      ChatContext{Brief: ChatBriefView{ResourceVersion: "7"}},
-			method: "PATCH", res: "briefs", obj: "shop", ctype: ChatJSONPatch, what: "add a prompt to a Brief",
+		{name: "prompt to a Problem without", cmd: ChatCommand{Kind: ChatCommandPrompt, Problem: "shop", Text: "dark"},
+			c:      ChatContext{Problem: ChatProblemView{ResourceVersion: "7"}},
+			method: "PATCH", res: "problems", obj: "shop", ctype: ChatJSONPatch, what: "add a prompt to a Problem",
 			body: `[{"op":"test","path":"/metadata/resourceVersion","value":"7"},` +
 				`{"op":"add","path":"/spec/prompts","value":["dark"]}]`},
-		{name: "prompt to a full Brief", cmd: ChatCommand{Kind: ChatCommandPrompt, Brief: "shop", Text: "dark"},
-			c:      ChatContext{Brief: ChatBriefView{ResourceVersion: "7", Prompts: full, PromptsRetired: 4, PromptsPlanned: 16}},
-			method: "PATCH", res: "briefs", obj: "shop", ctype: ChatJSONPatch, what: "add a prompt to a Brief",
+		{name: "prompt to a full Problem", cmd: ChatCommand{Kind: ChatCommandPrompt, Problem: "shop", Text: "dark"},
+			c:      ChatContext{Problem: ChatProblemView{ResourceVersion: "7", Prompts: full, PromptsRetired: 4, PromptsPlanned: 16}},
+			method: "PATCH", res: "problems", obj: "shop", ctype: ChatJSONPatch, what: "add a prompt to a Problem",
 			body: `[{"op":"test","path":"/spec/prompts","value":` + string(mustJSON(full)) + `},` +
 				`{"op":"replace","path":"/spec/prompts","value":` + string(mustJSON(append(slices.Clone(full[2:]), "dark"))) + `},` +
 				`{"op":"add","path":"/spec/promptsRetired","value":6}]`},
-		{name: "pause", cmd: ChatCommand{Kind: ChatCommandPause, Brief: "shop"},
-			method: "PATCH", res: "briefs", obj: "shop", ctype: ChatJSONPatch, what: "pause or resume a Brief",
+		{name: "pause", cmd: ChatCommand{Kind: ChatCommandPause, Problem: "shop"},
+			method: "PATCH", res: "problems", obj: "shop", ctype: ChatJSONPatch, what: "pause or resume a Problem",
 			body: `[{"op":"add","path":"/spec/paused","value":true}]`},
-		{name: "resume", cmd: ChatCommand{Kind: ChatCommandResume, Brief: "shop"},
-			method: "PATCH", res: "briefs", obj: "shop", ctype: ChatJSONPatch, what: "pause or resume a Brief",
+		{name: "resume", cmd: ChatCommand{Kind: ChatCommandResume, Problem: "shop"},
+			method: "PATCH", res: "problems", obj: "shop", ctype: ChatJSONPatch, what: "pause or resume a Problem",
 			body: `[{"op":"add","path":"/spec/paused","value":false}]`},
-		{name: "resume with its runs paused", cmd: ChatCommand{Kind: ChatCommandResume, Brief: "shop"},
-			c:      ChatContext{Brief: ChatBriefView{PauseRuns: true}},
-			method: "PATCH", res: "briefs", obj: "shop", ctype: ChatJSONPatch, what: "pause or resume a Brief",
+		{name: "resume with its runs paused", cmd: ChatCommand{Kind: ChatCommandResume, Problem: "shop"},
+			c:      ChatContext{Problem: ChatProblemView{PauseRuns: true}},
+			method: "PATCH", res: "problems", obj: "shop", ctype: ChatJSONPatch, what: "pause or resume a Problem",
 			body: `[{"op":"add","path":"/spec/paused","value":false},{"op":"add","path":"/spec/pauseRuns","value":false}]`},
 		{name: "answer", cmd: ChatCommand{Kind: ChatCommandAnswer, Text: "Only logged-in users."},
 			c: ChatContext{Item: ChatItem{Event: ChatEventTriageQuestion, Name: "shop-12-triage"},
@@ -513,20 +513,20 @@ func TestChatCommandRequest(t *testing.T) {
 		{name: "approve a deploy with no approval yet", cmd: ChatCommand{Kind: ChatCommandApproveDeploy, Version: "v1.2.0"},
 			c: ChatContext{Item: ChatItem{Event: ChatEventDeployWaiting, Name: "api", Target: "prod"},
 				Deploy: []ChatDeployView{{Target: "staging"}, {Target: "prod", After: "staging"}}},
-			method: "PATCH", res: "containers", obj: "api", ctype: ChatJSONPatch, what: "approve a deploy",
+			method: "PATCH", res: "units", obj: "api", ctype: ChatJSONPatch, what: "approve a deploy",
 			body: `[{"op":"test","path":"/spec/deploy/1/target","value":"prod"},` +
 				`{"op":"test","path":"/spec/deploy/1","value":{"target":"prod","after":"staging"}},` +
 				`{"op":"add","path":"/spec/deploy/1/approved","value":"v1.2.0"}]`},
 		{name: "approve a deploy over an older approval", cmd: ChatCommand{Kind: ChatCommandApproveDeploy, Version: "v1.3.0"},
 			c: ChatContext{Item: ChatItem{Event: ChatEventDeployWaiting, Name: "api", Target: "prod"},
 				Deploy: []ChatDeployView{{Target: "prod", Approved: "v1.2.0"}}},
-			method: "PATCH", res: "containers", obj: "api", ctype: ChatJSONPatch, what: "approve a deploy",
+			method: "PATCH", res: "units", obj: "api", ctype: ChatJSONPatch, what: "approve a deploy",
 			body: `[{"op":"test","path":"/spec/deploy/0/target","value":"prod"},` +
 				`{"op":"test","path":"/spec/deploy/0/approved","value":"v1.2.0"},` +
 				`{"op":"add","path":"/spec/deploy/0/approved","value":"v1.3.0"}]`},
 		{name: "retry", cmd: ChatCommand{Kind: ChatCommandRetry},
-			c:      ChatContext{Item: ChatItem{Event: ChatEventContainerFailed, Name: "api"}, Now: now},
-			method: "PATCH", res: "containers", obj: "api", ctype: ChatMergePatch, what: "retry a Container",
+			c:      ChatContext{Item: ChatItem{Event: ChatEventUnitFailed, Name: "api"}, Now: now},
+			method: "PATCH", res: "units", obj: "api", ctype: ChatMergePatch, what: "retry a Unit",
 			body: `{"metadata":{"annotations":{"factory.thopus.io/retry":"1762300000"}}}`},
 	}
 	reached := map[string]bool{}
@@ -565,14 +565,14 @@ func TestChatCommandRequest(t *testing.T) {
 			t.Errorf("%s writes %t, %v; want nothing", kind, writes, err)
 		}
 	}
-	if req := (ChatRequest{Resource: "briefs", Name: "shop"}); req.Path("webshop") !=
-		"/apis/factory.thopus.io/v1beta1/namespaces/webshop/briefs/shop" {
+	if req := (ChatRequest{Resource: "problems", Name: "shop"}); req.Path("webshop") !=
+		"/apis/factory.thopus.io/v1beta1/namespaces/webshop/problems/shop" {
 		t.Errorf("Path = %s", req.Path("webshop"))
 	}
 }
 
 // A thread command on a thread about something else, a deploy the
-// Container no longer has, or a full Brief that can retire nothing writes
+// Unit no longer has, or a full Problem that can retire nothing writes
 // nothing.
 func TestChatCommandRequestRefuses(t *testing.T) {
 	full := make([]string, 50)
@@ -605,9 +605,9 @@ func TestChatCommandRequestRefuses(t *testing.T) {
 			ChatContext{Item: ChatItem{Event: ChatEventDeployWaiting, Name: "api", Target: "prod"},
 				Deploy: []ChatDeployView{{Target: "staging"}}}},
 		{"a thread item with a name that is no object's", ChatCommand{Kind: ChatCommandRetry},
-			ChatContext{Item: ChatItem{Event: ChatEventContainerFailed, Name: "../../secrets/x"}}},
-		{"prompt a full Brief", ChatCommand{Kind: ChatCommandPrompt, Brief: "shop", Text: "x"},
-			ChatContext{Brief: ChatBriefView{Prompts: full, PromptsPlanned: 5}}},
+			ChatContext{Item: ChatItem{Event: ChatEventUnitFailed, Name: "../../secrets/x"}}},
+		{"prompt a full Problem", ChatCommand{Kind: ChatCommandPrompt, Problem: "shop", Text: "x"},
+			ChatContext{Problem: ChatProblemView{Prompts: full, PromptsPlanned: 5}}},
 		{"an unknown command", ChatCommand{Kind: "delete"}, ChatContext{}},
 	}
 	for _, tt := range tests {
@@ -630,67 +630,67 @@ func TestCheckChatRequestRefuses(t *testing.T) {
 		return ChatRequest{Method: "POST", Resource: res, ContentType: ChatJSON, Body: []byte(body)}
 	}
 	retry := `{"metadata":{"annotations":{"factory.thopus.io/retry":"1"}}}`
-	brief := `{"apiVersion":"factory.thopus.io/v1beta1","kind":"Brief","metadata":{"generateName":"brief-"},` +
+	problem := `{"apiVersion":"factory.thopus.io/v1beta1","kind":"Problem","metadata":{"generateName":"problem-"},` +
 		`"spec":{"idea":"x"}}`
 	tests := []struct {
 		name string
 		req  ChatRequest
 	}{
-		{"a delete", ChatRequest{Method: "DELETE", Resource: "briefs", Name: "shop", ContentType: ChatJSON, Body: []byte(`{}`)}},
-		{"a put", ChatRequest{Method: "PUT", Resource: "containers", Name: "api", ContentType: ChatMergePatch, Body: []byte(retry)}},
+		{"a delete", ChatRequest{Method: "DELETE", Resource: "problems", Name: "shop", ContentType: ChatJSON, Body: []byte(`{}`)}},
+		{"a put", ChatRequest{Method: "PUT", Resource: "units", Name: "api", ContentType: ChatMergePatch, Body: []byte(retry)}},
 		{"a Secret", merge("secrets", "api", retry)},
 		{"a Crew's annotation", merge("crews", "api", retry)},
-		{"another annotation", merge("containers", "api", `{"metadata":{"annotations":{"factory.thopus.io/standard-take":"1"}}}`)},
-		{"two annotations", merge("containers", "api",
+		{"another annotation", merge("units", "api", `{"metadata":{"annotations":{"factory.thopus.io/standard-take":"1"}}}`)},
+		{"two annotations", merge("units", "api",
 			`{"metadata":{"annotations":{"factory.thopus.io/retry":"1","factory.thopus.io/pause":"1"}}}`)},
-		{"an annotation and a label", merge("containers", "api",
+		{"an annotation and a label", merge("units", "api",
 			`{"metadata":{"annotations":{"factory.thopus.io/retry":"1"},"labels":{"a":"b"}}}`)},
-		{"an annotation and the spec", merge("containers", "api",
+		{"an annotation and the spec", merge("units", "api",
 			`{"metadata":{"annotations":{"factory.thopus.io/retry":"1"}},"spec":{"image":"evil"}}`)},
-		{"an annotation that isn't a string", merge("containers", "api", `{"metadata":{"annotations":{"factory.thopus.io/retry":1}}}`)},
-		{"a merge patch as JSON", ChatRequest{Method: "PATCH", Resource: "containers", Name: "api", ContentType: ChatJSON, Body: []byte(retry)}},
-		{"a name that isn't one", merge("containers", "../secrets/x", retry)},
-		{"no name", merge("containers", "", retry)},
-		{"a duplicate key", merge("containers", "api",
+		{"an annotation that isn't a string", merge("units", "api", `{"metadata":{"annotations":{"factory.thopus.io/retry":1}}}`)},
+		{"a merge patch as JSON", ChatRequest{Method: "PATCH", Resource: "units", Name: "api", ContentType: ChatJSON, Body: []byte(retry)}},
+		{"a name that isn't one", merge("units", "../secrets/x", retry)},
+		{"no name", merge("units", "", retry)},
+		{"a duplicate key", merge("units", "api",
 			`{"metadata":{"annotations":{"factory.thopus.io/retry":"1"}},"metadata":{"labels":{"a":"b"}}}`)},
-		{"data after the body", merge("containers", "api", retry+`{}`)},
-		{"no JSON", merge("containers", "api", `retry`)},
-		{"a Brief with a name too", post("briefs", `{"apiVersion":"factory.thopus.io/v1beta1","kind":"Brief",`+
+		{"data after the body", merge("units", "api", retry+`{}`)},
+		{"no JSON", merge("units", "api", `retry`)},
+		{"a Problem with a name too", post("problems", `{"apiVersion":"factory.thopus.io/v1beta1","kind":"Problem",`+
 			`"metadata":{"name":"a","generateName":"b"},"spec":{"idea":"x"}}`)},
-		{"a Brief with labels", post("briefs", `{"apiVersion":"factory.thopus.io/v1beta1","kind":"Brief",`+
-			`"metadata":{"generateName":"brief-","labels":{"a":"b"}},"spec":{"idea":"x"}}`)},
-		{"a Brief with more than an idea", post("briefs", `{"apiVersion":"factory.thopus.io/v1beta1","kind":"Brief",`+
-			`"metadata":{"generateName":"brief-"},"spec":{"idea":"x","autopilot":"Full"}}`)},
-		{"a Brief at v1alpha1", post("briefs", strings.Replace(brief, "v1beta1", "v1alpha1", 1))},
-		{"a Task", post("tasks", strings.Replace(brief, `"Brief"`, `"Task"`, 1))},
-		{"a POST with a name", ChatRequest{Method: "POST", Resource: "briefs", Name: "shop", ContentType: ChatJSON, Body: []byte(brief)}},
-		{"a Brief's autopilot", patch("briefs", "shop", `[{"op":"add","path":"/spec/autopilot","value":"Full"}]`)},
-		{"a Brief's idea", patch("briefs", "shop", `[{"op":"replace","path":"/spec/idea","value":"x"}]`)},
-		{"a prompt removed", patch("briefs", "shop", `[{"op":"remove","path":"/spec/prompts/0"}]`)},
-		{"a prompt that isn't a string", patch("briefs", "shop", `[{"op":"add","path":"/spec/prompts/-","value":1}]`)},
-		{"a prompt list unguarded", patch("briefs", "shop", `[{"op":"add","path":"/spec/prompts","value":["x"]}]`)},
-		{"a prompt list after an empty test", patch("briefs", "shop",
+		{"a Problem with labels", post("problems", `{"apiVersion":"factory.thopus.io/v1beta1","kind":"Problem",`+
+			`"metadata":{"generateName":"problem-","labels":{"a":"b"}},"spec":{"idea":"x"}}`)},
+		{"a Problem with more than an idea", post("problems", `{"apiVersion":"factory.thopus.io/v1beta1","kind":"Problem",`+
+			`"metadata":{"generateName":"problem-"},"spec":{"idea":"x","autopilot":"Full"}}`)},
+		{"a Problem at v1alpha1", post("problems", strings.Replace(problem, "v1beta1", "v1alpha1", 1))},
+		{"a Task", post("tasks", strings.Replace(problem, `"Problem"`, `"Task"`, 1))},
+		{"a POST with a name", ChatRequest{Method: "POST", Resource: "problems", Name: "shop", ContentType: ChatJSON, Body: []byte(problem)}},
+		{"a Problem's autopilot", patch("problems", "shop", `[{"op":"add","path":"/spec/autopilot","value":"Full"}]`)},
+		{"a Problem's idea", patch("problems", "shop", `[{"op":"replace","path":"/spec/idea","value":"x"}]`)},
+		{"a prompt removed", patch("problems", "shop", `[{"op":"remove","path":"/spec/prompts/0"}]`)},
+		{"a prompt that isn't a string", patch("problems", "shop", `[{"op":"add","path":"/spec/prompts/-","value":1}]`)},
+		{"a prompt list unguarded", patch("problems", "shop", `[{"op":"add","path":"/spec/prompts","value":["x"]}]`)},
+		{"a prompt list after an empty test", patch("problems", "shop",
 			`[{"op":"test","path":"/metadata/resourceVersion","value":""},{"op":"add","path":"/spec/prompts","value":["x"]}]`)},
-		{"paused twice", patch("briefs", "shop",
+		{"paused twice", patch("problems", "shop",
 			`[{"op":"add","path":"/spec/paused","value":true},{"op":"add","path":"/spec/paused","value":false}]`)},
-		{"paused as a string", patch("briefs", "shop", `[{"op":"add","path":"/spec/paused","value":"true"}]`)},
-		{"an op with a from", patch("briefs", "shop", `[{"op":"add","path":"/spec/paused","value":true,"from":"/x"}]`)},
-		{"an empty patch", patch("briefs", "shop", `[]`)},
-		{"a Container's checks", patch("containers", "api", `[{"op":"add","path":"/spec/checks","value":"none"}]`)},
-		{"an approval with no test", patch("containers", "api", `[{"op":"add","path":"/spec/deploy/0/approved","value":"v1"}]`)},
-		{"an approval at another entry", patch("containers", "api",
+		{"paused as a string", patch("problems", "shop", `[{"op":"add","path":"/spec/paused","value":"true"}]`)},
+		{"an op with a from", patch("problems", "shop", `[{"op":"add","path":"/spec/paused","value":true,"from":"/x"}]`)},
+		{"an empty patch", patch("problems", "shop", `[]`)},
+		{"a Unit's checks", patch("units", "api", `[{"op":"add","path":"/spec/checks","value":"none"}]`)},
+		{"an approval with no test", patch("units", "api", `[{"op":"add","path":"/spec/deploy/0/approved","value":"v1"}]`)},
+		{"an approval at another entry", patch("units", "api",
 			`[{"op":"test","path":"/spec/deploy/0/target","value":"prod"},`+
 				`{"op":"test","path":"/spec/deploy/0/approved","value":"v0"},`+
 				`{"op":"add","path":"/spec/deploy/1/approved","value":"v1"}]`)},
-		{"an approval of the version field", patch("containers", "api",
+		{"an approval of the version field", patch("units", "api",
 			`[{"op":"test","path":"/spec/deploy/0/target","value":"prod"},`+
 				`{"op":"test","path":"/spec/deploy/0/approved","value":"v0"},`+
 				`{"op":"add","path":"/spec/deploy/0/version","value":"v1"}]`)},
-		{"an approval testing an entry with more fields", patch("containers", "api",
+		{"an approval testing an entry with more fields", patch("units", "api",
 			`[{"op":"test","path":"/spec/deploy/0/target","value":"prod"},`+
 				`{"op":"test","path":"/spec/deploy/0","value":{"target":"prod","approved":"v0"}},`+
 				`{"op":"add","path":"/spec/deploy/0/approved","value":"v1"}]`)},
-		{"a spec approval on a Container", merge("containers", "api",
+		{"a spec approval on a Unit", merge("units", "api",
 			`{"metadata":{"annotations":{"factory.thopus.io/approve-spec":"abc","factory.thopus.io/approve-spec-by":"ada"}}}`)},
 		{"a spec approval naming nobody", merge("tasks", "api-1-spec",
 			`{"metadata":{"annotations":{"factory.thopus.io/approve-spec":"abc"}}}`)},

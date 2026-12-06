@@ -27,7 +27,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 )
@@ -35,7 +35,7 @@ import (
 // MergePlan is model/model.yaml's text story with a checked plan's objects
 // merged in, object by object (docs/plans/no-cluster.md, decision 2):
 //   - a document the plan leaves alone stays as it is written, byte for byte;
-//   - an object the plan changes gets modelfacts.CopyStoryText, as the Brief
+//   - an object the plan changes gets modelfacts.CopyStoryText, as the Problem
 //     round's patch, and only the spec fields that changed are written into
 //     its document, which keeps every other field (adopt, license,
 //     checkCommand, deploy, operations) and its comments;
@@ -269,7 +269,7 @@ func newDocument(ns string, o model.PlanObject) ([]byte, error) {
 	}
 	str := func(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Tag: tagStr, Value: v} }
 	doc := &yaml.Node{Kind: yaml.MappingNode, Tag: tagMap, Content: []*yaml.Node{
-		str("apiVersion"), str(c4v1beta1.GroupVersion.String()), str("kind"), str(o.Kind),
+		str("apiVersion"), str(factoryv1beta1.GroupVersion.String()), str("kind"), str(o.Kind),
 		str("metadata"), {Kind: yaml.MappingNode, Tag: tagMap, Content: []*yaml.Node{str("name"), str(o.Name)}},
 	}}
 	if len(spec.Content) > 0 && prune(spec.Content[0]) {
@@ -338,8 +338,8 @@ func modelObject(m *Model, ref model.Ref) (modelfacts.APIObject, error) {
 		obj = found(modelfacts.Find(m.People, ref.Name))
 	case model.KindSoftwareSystem:
 		obj = found(modelfacts.Find(m.Systems, ref.Name))
-	case model.KindContainer:
-		obj = found(modelfacts.Find(m.Containers, ref.Name))
+	case model.KindUnit:
+		obj = found(modelfacts.Find(m.Units, ref.Name))
 	case model.KindDataStore:
 		obj = found(modelfacts.Find(m.Objects.DataStores, ref.Name))
 	case model.KindRelationship:

@@ -23,7 +23,7 @@ import (
 	"slices"
 	"strings"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -32,10 +32,10 @@ import (
 
 // UpdateOptions are thopus update's flags.
 type UpdateOptions struct {
-	// Container is the one Container to update; "" updates each.
-	Container string
+	// Unit is the one Unit to update; "" updates each.
+	Unit string
 	// From is the ref the Standard's files are at, in place of the one the
-	// history names; it needs Container.
+	// history names; it needs Unit.
 	From string
 }
 
@@ -44,7 +44,7 @@ type UpdateOptions struct {
 // scaffold are both older takes -from.
 const historyLimit = 1000
 
-// Update brings each Container's Standard files to its Standard's ref in
+// Update brings each Unit's Standard files to its Standard's ref in
 // model/setup.yaml, as the operator's Standard update does
 // (docs/plans/no-cluster.md, step 7; #295): the same renders and plan
 // (scaffold.RenderStandardUpdate), the same branch, commit and title, and a
@@ -54,22 +54,22 @@ const historyLimit = 1000
 // tracked, as a cluster's status tracks them: each update plans them from
 // the ref the history names.
 func Update(ctx context.Context, env Env, m *Model, opts UpdateOptions) error {
-	if opts.From != "" && opts.Container == "" {
-		return errors.New("-from names the ref of one Container's Standard files: pass -container too")
+	if opts.From != "" && opts.Unit == "" {
+		return errors.New("-from names the ref of one Unit's Standard files: pass -container too")
 	}
-	if opts.Container != "" && modelfacts.Find(m.Containers, opts.Container) == nil {
-		return fmt.Errorf("%s has no Container %s", ModelFile, opts.Container)
+	if opts.Unit != "" && modelfacts.Find(m.Units, opts.Unit) == nil {
+		return fmt.Errorf("%s has no Unit %s", ModelFile, opts.Unit)
 	}
 	settings, err := m.Settings.Scaffold()
 	if err != nil {
 		return err
 	}
-	cs, err := containers(ctx, env, m)
+	cs, err := units(ctx, env, m)
 	if err != nil {
 		return err
 	}
 	for _, c := range cs {
-		if opts.Container != "" && c.obj.Name != opts.Container {
+		if opts.Unit != "" && c.obj.Name != opts.Unit {
 			continue
 		}
 		if err := updateOne(ctx, env, m, c, settings, opts.From); err != nil {
@@ -79,20 +79,20 @@ func Update(ctx context.Context, env Env, m *Model, opts UpdateOptions) error {
 	return nil
 }
 
-// standardUpdate is one Container's Standard update as thopus update works it.
+// standardUpdate is one Unit's Standard update as thopus update works it.
 type standardUpdate struct {
 	env      Env
 	m        *Model
-	c        container
+	c        unit
 	settings modelfacts.Settings
 	repo     ports.Repository
-	standard *c4v1beta1.Standard
+	standard *factoryv1beta1.Standard
 	// info is the scaffold's commit as it reads, zero when the history
 	// holds none.
 	info scaffold.CommitInfo
 }
 
-func updateOne(ctx context.Context, env Env, m *Model, c container, settings modelfacts.Settings, from string) error {
+func updateOne(ctx context.Context, env Env, m *Model, c unit, settings modelfacts.Settings, from string) error {
 	name := c.view.Choices().Standard
 	say := func(format string, args ...any) error {
 		_, err := fmt.Fprintf(env.Out, "%s: "+format+"\n", append([]any{c.obj.Name}, args...)...)
@@ -121,7 +121,7 @@ func updateOne(ctx context.Context, env Env, m *Model, c container, settings mod
 	}
 	if !found {
 		return say("%s: the Standard %s was not part of the scaffold, and no commit of the newest %d names an "+
-			"update of it; pass -from with the ref its files are at", c4v1beta1.ReasonAddedAfterScaffold, name,
+			"update of it; pass -from with the ref its files are at", factoryv1beta1.ReasonAddedAfterScaffold, name,
 			historyLimit)
 	}
 	to := model.StandardVersion{Ref: standard.Spec.Template.Ref,
@@ -162,12 +162,12 @@ func (u *standardUpdate) open(ctx context.Context, from, to model.StandardVersio
 	plan := renders.Plan(current, nil)
 	if len(plan.ChecksLeftOut) > 0 {
 		return say("%s: CI can't change to run the full check %s: %s changed in the repository since %s and "+
-			"doesn't merge with the change; nothing opened", c4v1beta1.ReasonChecksLeftOut, checksWhen(to.Checks),
+			"doesn't merge with the change; nothing opened", factoryv1beta1.ReasonChecksLeftOut, checksWhen(to.Checks),
 			strings.Join(plan.ChecksLeftOut, ", "), from)
 	}
 	if plan.NoLightCheck {
 		return say("%s: CI can't change to run the full check only before a release: the %s the update leaves "+
-			"has no check-light target; nothing opened", c4v1beta1.ReasonNoLightCheck, model.LightCheckFile)
+			"has no check-light target; nothing opened", factoryv1beta1.ReasonNoLightCheck, model.LightCheckFile)
 	}
 	if plan.Empty() {
 		return say("main already holds the Standard %s at %s; nothing to open", name, to)
@@ -200,7 +200,7 @@ func (u *standardUpdate) open(ctx context.Context, from, to model.StandardVersio
 }
 
 // input is what the Standard renders with, as the operator's update renders
-// it from the Container's status: the Connectors, Domains and license the
+// it from the Unit's status: the Connectors, Domains and license the
 // scaffold recorded, to's checks, the settings' CI images, the operations
 // block as the model holds it, and the paths the Framework renders at the
 // ref the scaffold pinned.
@@ -240,7 +240,7 @@ func (u *standardUpdate) input(ctx context.Context, from, to model.StandardVersi
 }
 
 // fetch fetches a template at ref, with the credential on its host only.
-func (u *standardUpdate) fetch(ctx context.Context, tmpl c4v1beta1.TemplateSource, ref string) (scaffold.Tree,
+func (u *standardUpdate) fetch(ctx context.Context, tmpl factoryv1beta1.TemplateSource, ref string) (scaffold.Tree,
 	error) {
 	var creds *ports.Credentials
 	if ports.SameHost(modelfacts.URL(u.c.res.Provider), tmpl.URL) {

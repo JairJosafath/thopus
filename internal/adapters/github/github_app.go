@@ -64,7 +64,7 @@ type appToken struct {
 // kept until five minutes before it expires. The token reaches no other
 // repository of the installation (#1792), with the permissions the
 // installation has: the plan names only the deploy member's (Contents), and
-// a Brief's requests need Issues too, so the App's installation says which.
+// a Problem's requests need Issues too, so the App's installation says which.
 // It returns "" when the Secret holds neither whole. A mint GitHub refuses,
 // or a private key that is no RSA key, is a ReleaseError of
 // ReasonUnauthorized with GitHub's message.

@@ -25,7 +25,7 @@ import (
 )
 
 // TokenUsage is what agent sessions used, in tokens: of a call, a run, a Task,
-// a Brief round or a Brief. LargestSession is the prompt of the biggest turn
+// a Problem round or a Problem. LargestSession is the prompt of the biggest turn
 // of any one session in it: how full a session got.
 type TokenUsage struct {
 	Input          int64 `json:"input,omitempty"`

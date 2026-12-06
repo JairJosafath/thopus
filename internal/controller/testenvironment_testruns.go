@@ -30,7 +30,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
@@ -52,7 +52,7 @@ import (
 // with runs going, looks again.
 const testRunRecheck = 15 * time.Second
 
-// testRunGit is where a lease's branch is: the holder's Container's Git
+// testRunGit is where a lease's branch is: the holder's Unit's Git
 // host and repository.
 type testRunGit struct {
 	host interface {
@@ -65,8 +65,8 @@ type testRunGit struct {
 // tendTestRuns answers the requests on the branches of env's live leases,
 // moves the runs started on, and forgets the runs of leases gone once their
 // outcome is on the pull request. It reports whether to look again soon.
-func (r *TestEnvironmentReconciler) tendTestRuns(ctx context.Context, env *c4v1beta1.TestEnvironment,
-	status *c4v1beta1.TestEnvironmentStatus, environment ports.Environment, runner ports.TestRuns,
+func (r *TestEnvironmentReconciler) tendTestRuns(ctx context.Context, env *factoryv1beta1.TestEnvironment,
+	status *factoryv1beta1.TestEnvironmentStatus, environment ports.Environment, runner ports.TestRuns,
 	live []ports.Lease) bool {
 	log := logf.FromContext(ctx)
 	soon := false
@@ -95,13 +95,13 @@ func (r *TestEnvironmentReconciler) tendTestRuns(ctx context.Context, env *c4v1b
 
 // tendLease answers the request on lease l's branch, or moves on the run it
 // started for it.
-func (r *TestEnvironmentReconciler) tendLease(ctx context.Context, env *c4v1beta1.TestEnvironment,
-	status *c4v1beta1.TestEnvironmentStatus, environment ports.Environment, runner ports.TestRuns, l ports.Lease) error {
-	var task c4v1beta1.Task
+func (r *TestEnvironmentReconciler) tendLease(ctx context.Context, env *factoryv1beta1.TestEnvironment,
+	status *factoryv1beta1.TestEnvironmentStatus, environment ports.Environment, runner ports.TestRuns, l ports.Lease) error {
+	var task factoryv1beta1.Task
 	if err := r.Get(ctx, client.ObjectKey{Namespace: env.Namespace, Name: l.Holder}, &task); err != nil {
 		return client.IgnoreNotFound(err)
 	}
-	git, err := r.testRunGit(ctx, env.Namespace, task.Spec.ContainerRef.Name)
+	git, err := r.testRunGit(ctx, env.Namespace, task.Spec.UnitRef.Name)
 	if err != nil {
 		return err
 	}
@@ -110,7 +110,7 @@ func (r *TestEnvironmentReconciler) tendLease(ctx context.Context, env *c4v1beta
 	if err != nil || head == "" {
 		return err
 	}
-	i := slices.IndexFunc(status.TestRuns, func(t c4v1beta1.TestEnvironmentTestRun) bool {
+	i := slices.IndexFunc(status.TestRuns, func(t factoryv1beta1.TestEnvironmentTestRun) bool {
 		return t.Lease == l.ID && (t.Request == head || t.Answer == head)
 	})
 	switch {
@@ -125,8 +125,8 @@ func (r *TestEnvironmentReconciler) tendLease(ctx context.Context, env *c4v1beta
 	if err != nil || request == nil {
 		return err
 	}
-	t := c4v1beta1.TestEnvironmentTestRun{ID: model.TestRunID(l.ID, head), Lease: l.ID, Holder: l.Holder,
-		Container: task.Spec.ContainerRef.Name, Request: head, Commit: request.Commit, Type: request.Type,
+	t := factoryv1beta1.TestEnvironmentTestRun{ID: model.TestRunID(l.ID, head), Lease: l.ID, Holder: l.Holder,
+		Unit: task.Spec.UnitRef.Name, Request: head, Commit: request.Commit, Type: request.Type,
 		Since: &metav1.Time{Time: r.now()}}
 	token, err := r.leaseTokenOf(ctx, &task, l.ID)
 	if err != nil {
@@ -176,8 +176,8 @@ func (r *TestEnvironmentReconciler) readRequest(ctx context.Context, git testRun
 
 // startTestRun has the provider start t, or move on its uploads, and
 // answers it once it is done.
-func (r *TestEnvironmentReconciler) startTestRun(ctx context.Context, env *c4v1beta1.TestEnvironment,
-	environment ports.Environment, runner ports.TestRuns, git testRunGit, t *c4v1beta1.TestEnvironmentTestRun,
+func (r *TestEnvironmentReconciler) startTestRun(ctx context.Context, env *factoryv1beta1.TestEnvironment,
+	environment ports.Environment, runner ports.TestRuns, git testRunGit, t *factoryv1beta1.TestEnvironmentTestRun,
 	l ports.Lease, app, tests []byte, request *model.TestRunRequest) error {
 	left := model.LeaseDeadline(int(env.Spec.Limits.MaxLeaseMinutes)) - r.now().Sub(l.Started)
 	run, err := runner.StartTestRun(ctx, environment, ports.TestRunRequest{ID: t.ID, Lease: l.ID, Type: request.Type,
@@ -191,8 +191,8 @@ func (r *TestEnvironmentReconciler) startTestRun(ctx context.Context, env *c4v1b
 
 // moveTestRun moves t on: its uploads, while the provider has no run yet,
 // then the run, until it is done and answered.
-func (r *TestEnvironmentReconciler) moveTestRun(ctx context.Context, env *c4v1beta1.TestEnvironment,
-	environment ports.Environment, runner ports.TestRuns, git testRunGit, t *c4v1beta1.TestEnvironmentTestRun) error {
+func (r *TestEnvironmentReconciler) moveTestRun(ctx context.Context, env *factoryv1beta1.TestEnvironment,
+	environment ports.Environment, runner ports.TestRuns, git testRunGit, t *factoryv1beta1.TestEnvironmentTestRun) error {
 	run, err := runner.GetTestRun(ctx, environment, t.ID)
 	if errors.Is(err, ports.ErrTestRunNotFound) {
 		files, request, err := r.readRequest(ctx, git, model.TestRunBranch(t.Lease), t.Request)
@@ -224,8 +224,8 @@ func (r *TestEnvironmentReconciler) leaseOf(ctx context.Context, environment por
 
 // followed records what the provider says of t's run, and answers it once
 // it is done.
-func (r *TestEnvironmentReconciler) followed(ctx context.Context, env *c4v1beta1.TestEnvironment,
-	environment ports.Environment, runner ports.TestRuns, git testRunGit, t *c4v1beta1.TestEnvironmentTestRun,
+func (r *TestEnvironmentReconciler) followed(ctx context.Context, env *factoryv1beta1.TestEnvironment,
+	environment ports.Environment, runner ports.TestRuns, git testRunGit, t *factoryv1beta1.TestEnvironmentTestRun,
 	run ports.TestRun) error {
 	t.URL, t.CostMilliUSD = run.URL, run.CostMilliUSD
 	if run.State != model.TestRunDone {
@@ -247,8 +247,8 @@ func (r *TestEnvironmentReconciler) followed(ctx context.Context, env *c4v1beta1
 // answer pushes t's report and artifacts to its lease's branch, where the
 // run reads them, unless the run asked again since, and readies its comment
 // on the pull request; a rejected request's report says why.
-func (r *TestEnvironmentReconciler) answer(ctx context.Context, env *c4v1beta1.TestEnvironment, git testRunGit,
-	t *c4v1beta1.TestEnvironmentTestRun, report model.TestRunReport, artifacts []ports.TestRunArtifact) error {
+func (r *TestEnvironmentReconciler) answer(ctx context.Context, env *factoryv1beta1.TestEnvironment, git testRunGit,
+	t *factoryv1beta1.TestEnvironmentTestRun, report model.TestRunReport, artifacts []ports.TestRunArtifact) error {
 	report.Environment, report.Commit, report.Type = env.Name, t.Commit, t.Type
 	if report.Run == "" && report.Result != model.TestRunRefused {
 		report.Run = t.ID
@@ -298,8 +298,8 @@ func (r *TestEnvironmentReconciler) answer(ctx context.Context, env *c4v1beta1.T
 
 // commentTestRun posts t's outcome on its holder's pull request once it has
 // one; a holder that ended without one, or is gone, gets none.
-func (r *TestEnvironmentReconciler) commentTestRun(ctx context.Context, ns string, t *c4v1beta1.TestEnvironmentTestRun) error {
-	var task c4v1beta1.Task
+func (r *TestEnvironmentReconciler) commentTestRun(ctx context.Context, ns string, t *factoryv1beta1.TestEnvironmentTestRun) error {
+	var task factoryv1beta1.Task
 	err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: t.Holder}, &task)
 	switch {
 	case apierrors.IsNotFound(err):
@@ -313,7 +313,7 @@ func (r *TestEnvironmentReconciler) commentTestRun(ctx context.Context, ns strin
 	case task.Status.PullRequest == 0:
 		return nil // the comment waits for the pull request
 	}
-	git, err := r.testRunGit(ctx, ns, t.Container)
+	git, err := r.testRunGit(ctx, ns, t.Unit)
 	if err != nil {
 		return err
 	}
@@ -332,14 +332,14 @@ const maxTestRuns = 32
 // forgetTestRuns drops the runs of leases no longer live once their
 // outcome is commented, deleting each such lease's branch, and keeps the
 // newest maxTestRuns.
-func (r *TestEnvironmentReconciler) forgetTestRuns(ctx context.Context, ns string, status *c4v1beta1.TestEnvironmentStatus,
+func (r *TestEnvironmentReconciler) forgetTestRuns(ctx context.Context, ns string, status *factoryv1beta1.TestEnvironmentStatus,
 	live []ports.Lease) {
 	isLive := func(id string) bool { return slices.ContainsFunc(live, func(l ports.Lease) bool { return l.ID == id }) }
-	gone := map[string]string{} // lease → Container
-	var kept []c4v1beta1.TestEnvironmentTestRun
+	gone := map[string]string{} // lease → Unit
+	var kept []factoryv1beta1.TestEnvironmentTestRun
 	for _, t := range status.TestRuns {
 		if !isLive(t.Lease) && t.Comment == "" {
-			gone[t.Lease] = t.Container
+			gone[t.Lease] = t.Unit
 			continue
 		}
 		kept = append(kept, t)
@@ -347,8 +347,8 @@ func (r *TestEnvironmentReconciler) forgetTestRuns(ctx context.Context, ns strin
 	for _, t := range kept {
 		delete(gone, t.Lease) // a run of it still waits for its comment
 	}
-	for lease, container := range gone {
-		git, err := r.testRunGit(ctx, ns, container)
+	for lease, unit := range gone {
+		git, err := r.testRunGit(ctx, ns, unit)
 		if err == nil {
 			err = git.host.DeleteBranch(ctx, git.repo, model.TestRunBranch(lease))
 		}
@@ -357,7 +357,7 @@ func (r *TestEnvironmentReconciler) forgetTestRuns(ctx context.Context, ns strin
 		}
 	}
 	if len(kept) > maxTestRuns {
-		slices.SortStableFunc(kept, func(a, b c4v1beta1.TestEnvironmentTestRun) int {
+		slices.SortStableFunc(kept, func(a, b factoryv1beta1.TestEnvironmentTestRun) int {
 			return b.Since.Compare(a.Since.Time)
 		})
 		kept = kept[:maxTestRuns]
@@ -365,13 +365,13 @@ func (r *TestEnvironmentReconciler) forgetTestRuns(ctx context.Context, ns strin
 	status.TestRuns = kept
 }
 
-// testRunGit is Container container's Git host and repository.
-func (r *TestEnvironmentReconciler) testRunGit(ctx context.Context, ns, container string) (testRunGit, error) {
+// testRunGit is Unit container's Git host and repository.
+func (r *TestEnvironmentReconciler) testRunGit(ctx context.Context, ns, unit string) (testRunGit, error) {
 	if r.Git == nil {
 		return testRunGit{}, errors.New("the operator has no Git client for test runs")
 	}
-	var c c4v1beta1.Container
-	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: container}, &c); err != nil {
+	var c factoryv1beta1.Unit
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: unit}, &c); err != nil {
 		return testRunGit{}, err
 	}
 	host, err := providerFor(ctx, r.Client, r.reader(), r.Git, ns, c.Spec.GitProviderRef.Name)
@@ -383,7 +383,7 @@ func (r *TestEnvironmentReconciler) testRunGit(ctx context.Context, ns, containe
 
 // leaseTokenOf is lease id's token in task's token Secret, "" when it has
 // none: only the Task reconciler makes tokens.
-func (r *TestEnvironmentReconciler) leaseTokenOf(ctx context.Context, task *c4v1beta1.Task, id string) (string, error) {
+func (r *TestEnvironmentReconciler) leaseTokenOf(ctx context.Context, task *factoryv1beta1.Task, id string) (string, error) {
 	var secret corev1.Secret
 	err := r.reader().Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: envTokenSecret(task)}, &secret)
 	if apierrors.IsNotFound(err) {

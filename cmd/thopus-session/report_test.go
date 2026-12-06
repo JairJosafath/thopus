@@ -34,7 +34,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/taskfacts"
 )
@@ -70,13 +70,13 @@ func writeReportBefore(t *testing.T, dir, name, from, to string) {
 // fixtureTasks decodes the fixture's tasks.json into the typed TaskList, as
 // the command's client does a cluster's answer. A field the API's types don't
 // have fails it: the fixture is Tasks as the API serves them.
-func fixtureTasks(t *testing.T) *c4v1beta1.TaskList {
+func fixtureTasks(t *testing.T) *factoryv1beta1.TaskList {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(reportFixture, "tasks.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var list c4v1beta1.TaskList
+	var list factoryv1beta1.TaskList
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&list); err != nil {
@@ -92,10 +92,10 @@ type cluster struct {
 	opened int
 }
 
-func newCluster(t *testing.T, tasks *c4v1beta1.TaskList, objects ...client.Object) *cluster {
+func newCluster(t *testing.T, tasks *factoryv1beta1.TaskList, objects ...client.Object) *cluster {
 	t.Helper()
 	scheme := runtime.NewScheme()
-	if err := c4v1beta1.AddToScheme(scheme); err != nil {
+	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
 	}
 	return &cluster{reader: fake.NewClientBuilder().WithScheme(scheme).WithLists(tasks).WithObjects(objects...).Build()}
@@ -106,10 +106,10 @@ func (c *cluster) open() (client.Reader, error) {
 	return c.reader, nil
 }
 
-// container is a Container whose repository is at url.
-func container(namespace, name, url string) *c4v1beta1.Container {
-	return &c4v1beta1.Container{ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: name},
-		Status: c4v1beta1.ContainerStatus{RepositoryURL: url}}
+// container is a Unit whose repository is at url.
+func unit(namespace, name, url string) *factoryv1beta1.Unit {
+	return &factoryv1beta1.Unit{ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: name},
+		Status: factoryv1beta1.UnitStatus{RepositoryURL: url}}
 }
 
 // written reads the report the command wrote into dir under name.
@@ -160,10 +160,10 @@ func TestReportOfTheFixture(t *testing.T) {
 	}
 }
 
-// #66, decision 15: each merged Task carries its Container's repository, so
-// a reader has the pull request's address; a Container that is gone, or has
+// #66, decision 15: each merged Task carries its Unit's repository, so
+// a reader has the pull request's address; a Unit that is gone, or has
 // no repository yet, leaves it out, and the numbers are the same either way.
-func TestReportAddsEachContainersRepository(t *testing.T) {
+func TestReportAddsEachUnitsRepository(t *testing.T) {
 	tasks := fixtureTasks(t)
 	var want model.Report
 	raw, err := os.ReadFile(filepath.Join(reportFixture, "report.json"))
@@ -173,29 +173,29 @@ func TestReportAddsEachContainersRepository(t *testing.T) {
 	if err := json.Unmarshal(raw, &want); err != nil {
 		t.Fatal(err)
 	}
-	// Every Container of a merged Task but the first has a repository.
+	// Every Unit of a merged Task but the first has a repository.
 	gone := want.MergedTasks[0]
-	var containers []client.Object
-	seen := map[client.ObjectKey]bool{{Namespace: gone.Namespace, Name: gone.Container}: true}
+	var units []client.Object
+	seen := map[client.ObjectKey]bool{{Namespace: gone.Namespace, Name: gone.Unit}: true}
 	for _, m := range want.MergedTasks {
-		key := client.ObjectKey{Namespace: m.Namespace, Name: m.Container}
+		key := client.ObjectKey{Namespace: m.Namespace, Name: m.Unit}
 		if !seen[key] {
 			seen[key] = true
-			containers = append(containers, container(m.Namespace, m.Container,
-				"https://git.example.com/"+m.Namespace+"/"+m.Container))
+			units = append(units, unit(m.Namespace, m.Unit,
+				"https://git.example.com/"+m.Namespace+"/"+m.Unit))
 		}
 	}
-	if len(containers) == 0 {
-		t.Fatal("the fixture's merged Tasks are of one Container; this test needs two")
+	if len(units) == 0 {
+		t.Fatal("the fixture's merged Tasks are of one Unit; this test needs two")
 	}
-	// A Container of the same name in another namespace is another's.
-	containers = append(containers, container("elsewhere", gone.Container, "https://git.example.com/elsewhere/x"),
-		container(gone.Namespace, "no-repository-yet", ""))
+	// A Unit of the same name in another namespace is another's.
+	units = append(units, unit("elsewhere", gone.Unit, "https://git.example.com/elsewhere/x"),
+		unit(gone.Namespace, "no-repository-yet", ""))
 
 	dir := t.TempDir()
 	writeReportBefore(t, dir, "earlier", reportFixtureEarlier, reportFixtureFrom)
 	f := reportFlags{name: "report", dir: dir, from: reportFixtureFrom, to: reportFixtureTo}
-	cluster := newCluster(t, tasks, containers...)
+	cluster := newCluster(t, tasks, units...)
 	if err := report(context.Background(), f, cluster.open, time.Now(), &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
 	}
@@ -208,12 +208,12 @@ func TestReportAddsEachContainersRepository(t *testing.T) {
 		t.Fatalf("%d merged Tasks, want %d", len(got.MergedTasks), len(want.MergedTasks))
 	}
 	for i, m := range got.MergedTasks {
-		repository := "https://git.example.com/" + m.Namespace + "/" + m.Container
-		if m.Namespace == gone.Namespace && m.Container == gone.Container {
+		repository := "https://git.example.com/" + m.Namespace + "/" + m.Unit
+		if m.Namespace == gone.Namespace && m.Unit == gone.Unit {
 			repository = ""
 		}
 		if m.Repository != repository {
-			t.Errorf("%s/%s of Container %s: repository %q, want %q", m.Namespace, m.Task, m.Container, m.Repository, repository)
+			t.Errorf("%s/%s of Unit %s: repository %q, want %q", m.Namespace, m.Task, m.Unit, m.Repository, repository)
 		}
 		got.MergedTasks[i].Repository = ""
 	}
@@ -404,13 +404,13 @@ func TestReportSplitsAtANamedPoint(t *testing.T) {
 // project only.
 func TestReportDefaultsAndNamespace(t *testing.T) {
 	now := time.Date(2026, 11, 13, 9, 0, 0, 500, time.UTC)
-	merged := func(namespace, name string, at time.Time) c4v1beta1.Task {
+	merged := func(namespace, name string, at time.Time) factoryv1beta1.Task {
 		done := metav1.NewTime(at)
-		return c4v1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: name},
-			Spec:   c4v1beta1.TaskSpec{ContainerRef: c4v1beta1.LocalRef{Name: "api"}},
-			Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskMerged, PullRequest: 7, CompletedAt: &done}}
+		return factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: name},
+			Spec:   factoryv1beta1.TaskSpec{UnitRef: factoryv1beta1.LocalRef{Name: "api"}},
+			Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskMerged, PullRequest: 7, CompletedAt: &done}}
 	}
-	tasks := &c4v1beta1.TaskList{Items: []c4v1beta1.Task{
+	tasks := &factoryv1beta1.TaskList{Items: []factoryv1beta1.Task{
 		merged("shop", "old", now.Add(-400*24*time.Hour)), merged("shop", "new", now.Truncate(time.Second)),
 		merged("docs", "other", now.Add(-time.Hour)), merged("shop", "tomorrow", now.Add(24*time.Hour)),
 	}}
@@ -423,7 +423,7 @@ func TestReportDefaultsAndNamespace(t *testing.T) {
 	} {
 		dir := t.TempDir()
 		f := reportFlags{name: "v0.5.0", dir: dir, namespace: c.namespace}
-		cluster := newCluster(t, tasks, container("shop", "api", "https://git.example.com/shop/api"))
+		cluster := newCluster(t, tasks, unit("shop", "api", "https://git.example.com/shop/api"))
 		if err := report(context.Background(), f, cluster.open, now, &bytes.Buffer{}); err != nil {
 			t.Fatal(err)
 		}
@@ -567,15 +567,15 @@ func TestReportMain(t *testing.T) {
 // was not read, and a Score with no verdicts yet. The metric facts are
 // taskfacts.Metric's (#142), whose own table holds them (internal/taskfacts).
 func TestReportTask(t *testing.T) {
-	task := func(change func(*c4v1beta1.Task)) model.ReportTask {
-		task := &c4v1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "checkout-1"},
-			Spec:   c4v1beta1.TaskSpec{ContainerRef: c4v1beta1.LocalRef{Name: "api"}},
-			Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskMerged, PullRequest: 7, Round: 2}}
+	task := func(change func(*factoryv1beta1.Task)) model.ReportTask {
+		task := &factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "checkout-1"},
+			Spec:   factoryv1beta1.TaskSpec{UnitRef: factoryv1beta1.LocalRef{Name: "api"}},
+			Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskMerged, PullRequest: 7, Round: 2}}
 		change(task)
 		return reportTask(task, "https://git.example.com/shop/api")
 	}
-	plain := task(func(*c4v1beta1.Task) {})
-	if plain.Kind != "Implement" || plain.Namespace != "shop" || plain.Container != "api" || plain.Name != "checkout-1" ||
+	plain := task(func(*factoryv1beta1.Task) {})
+	if plain.Kind != "Implement" || plain.Namespace != "shop" || plain.Unit != "api" || plain.Name != "checkout-1" ||
 		plain.PullRequest != 7 || plain.Round != 2 || plain.Repository != "https://git.example.com/shop/api" ||
 		plain.NoChange || plain.Unreviewed || plain.ApprovedByPerson || plain.Size != nil || plain.Score != nil ||
 		plain.PersonCommits != nil || !plain.Completed.IsZero() {
@@ -586,22 +586,22 @@ func TestReportTask(t *testing.T) {
 		return []metav1.Condition{{Type: taskfacts.ConditionSucceeded, Status: metav1.ConditionTrue, Reason: reason}}
 	}
 	for name, c := range map[string]struct {
-		change func(*c4v1beta1.Task)
+		change func(*factoryv1beta1.Task)
 		holds  func(model.ReportTask) bool
 	}{
-		"nothing to do: no change": {func(t *c4v1beta1.Task) { t.Status.Conditions = succeeded(model.ReasonNothingToDo) },
+		"nothing to do: no change": {func(t *factoryv1beta1.Task) { t.Status.Conditions = succeeded(model.ReasonNothingToDo) },
 			func(r model.ReportTask) bool { return r.NoChange }},
-		"merged for another reason: a change": {func(t *c4v1beta1.Task) { t.Status.Conditions = succeeded("Merged") },
+		"merged for another reason: a change": {func(t *factoryv1beta1.Task) { t.Status.Conditions = succeeded("Merged") },
 			func(r model.ReportTask) bool { return !r.NoChange }},
-		"when it finished": {func(t *c4v1beta1.Task) { t.Status.CompletedAt = &at },
+		"when it finished": {func(t *factoryv1beta1.Task) { t.Status.CompletedAt = &at },
 			func(r model.ReportTask) bool { return r.Completed.Equal(at.Time) }},
-		"a size of files only was read": {func(t *c4v1beta1.Task) {
-			t.Status.PullRequestSize = c4v1beta1.TaskPullRequestSize{Files: 1}
+		"a size of files only was read": {func(t *factoryv1beta1.Task) {
+			t.Status.PullRequestSize = factoryv1beta1.TaskPullRequestSize{Files: 1}
 		}, func(r model.ReportTask) bool { return r.Size != nil && *r.Size == model.ReportSize{} }},
-		"a Score with no verdicts yet": {func(t *c4v1beta1.Task) {
-			t.Spec.Kind = c4v1beta1.TaskScore
-			t.Spec.Score = &c4v1beta1.TaskScoreSpec{ScorerRef: c4v1beta1.LocalRef{Name: "quality"}, ScorerGeneration: 3,
-				Criteria: []string{"reads plainly"}, Config: c4v1beta1.TaskRunConfig{Harness: "claude-code"}}
+		"a Score with no verdicts yet": {func(t *factoryv1beta1.Task) {
+			t.Spec.Kind = factoryv1beta1.TaskScore
+			t.Spec.Score = &factoryv1beta1.TaskScoreSpec{ScorerRef: factoryv1beta1.LocalRef{Name: "quality"}, ScorerGeneration: 3,
+				Criteria: []string{"reads plainly"}, Config: factoryv1beta1.TaskRunConfig{Harness: "claude-code"}}
 		}, func(r model.ReportTask) bool {
 			return r.Kind == "Score" && r.Score != nil && r.Score.Scorer == "quality" && r.Score.Generation == 3 &&
 				r.Score.Harness == "claude-code" && len(r.Score.Verdicts) == 0
@@ -630,7 +630,7 @@ func TestReportReadsATaskAsTheSeriesDo(t *testing.T) {
 		if got, want := reportTask(task, "").TaskMetricFacts, taskfacts.Metric(task); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: the report reads its metric facts as\n%+v, and the series as\n%+v", task.Name, got, want)
 		}
-		if task.Status.Phase != c4v1beta1.TaskMerged {
+		if task.Status.Phase != factoryv1beta1.TaskMerged {
 			continue
 		}
 		done := apimeta.FindStatusCondition(task.Status.Conditions, taskfacts.ConditionSucceeded)
@@ -642,11 +642,11 @@ func TestReportReadsATaskAsTheSeriesDo(t *testing.T) {
 		reasons[done.Reason]++
 		want := "Merged"
 		switch {
-		case task.Spec.Kind == c4v1beta1.TaskScore:
+		case task.Spec.Kind == factoryv1beta1.TaskScore:
 			want = "Scored"
-		case task.Spec.Kind == c4v1beta1.TaskPlan:
+		case task.Spec.Kind == factoryv1beta1.TaskPlan:
 			want = "PlanAccepted"
-		case task.Spec.Kind == c4v1beta1.TaskTriage:
+		case task.Spec.Kind == factoryv1beta1.TaskTriage:
 			want = "Triaged"
 		case task.Status.StandardChange != nil:
 			want = model.ReasonDoneByStandardChange

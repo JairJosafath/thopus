@@ -71,7 +71,7 @@ var gitToken = rand.Text()
 func env(overrides map[string]string) func(string) string {
 	base := map[string]string{
 		EnvRole: RoleImplement, EnvRepoURL: "http://gitea/apps/photo-editor.git", EnvBranch: "task/add-crop",
-		EnvGoal: "Add crop", EnvContainer: "photo-editor", EnvProject: "apps", EnvGitUsername: "bot",
+		EnvGoal: "Add crop", EnvUnit: "photo-editor", EnvProject: "apps", EnvGitUsername: "bot",
 		EnvGitToken: gitToken, EnvTask: "add-crop",
 	}
 	maps.Copy(base, overrides)
@@ -199,7 +199,7 @@ func TestPromptsNeverLeaveAnEnvironmentsCriterionOpen(t *testing.T) {
 // #92: the triager is told when an issue is high-risk, and its word is kept
 // as "high" or nothing.
 func TestTriageRisk(t *testing.T) {
-	prompt := TriagePrompt(Job{Container: "orders-api", Project: "webshop", Issue: 4, Goal: "Drop the column."},
+	prompt := TriagePrompt(Job{Unit: "orders-api", Project: "webshop", Issue: 4, Goal: "Drop the column."},
 		Workspace{})
 	for _, want := range []string{`say "risk": "high" when a mistake`, "migrates or deletes data", "handles money",
 		`"risk": "high" or ""`} {
@@ -223,7 +223,7 @@ func TestTriageRisk(t *testing.T) {
 // #92: the reviewer is told when a change it approves is high-risk, and only
 // an approval carries its reason.
 func TestReviewRisk(t *testing.T) {
-	prompt := ReviewPrompt(Job{Container: "orders-api", Project: "webshop", Issue: 4, Goal: "Drop the column.",
+	prompt := ReviewPrompt(Job{Unit: "orders-api", Project: "webshop", Issue: 4, Goal: "Drop the column.",
 		Base: "main", Branch: "task/orders-api-4"}, Workspace{})
 	for _, want := range []string{`say "risk": "high"`, `in "riskReason" one sentence`,
 		"It replaces no change you require", `"risk": "high" or "", "riskReason": "..."`} {
@@ -624,7 +624,7 @@ func TestRunImplementFailures(t *testing.T) {
 	t.Run("protected path", func(t *testing.T) {
 		url := bareRepo(t, map[string]string{".gitea/workflows/check.yaml": "on: push\n"})
 		job := testJob(t, url, RoleImplement, 1)
-		// The operator sends the platform's paths for the Container's CI system.
+		// The operator sends the platform's paths for the Unit's CI system.
 		job.ProtectedPaths = []string{".thopus.yaml", ".devcontainer/", ".gitea/"}
 		got := Run(ctx, job, editAgent{path: ".gitea/workflows/check.yaml"}, t.TempDir())
 		if !strings.Contains(got.Error, ".gitea/workflows/check.yaml, which the platform and the Standard protect") {
@@ -1727,7 +1727,7 @@ func TestRunImplementResumed(t *testing.T) {
 }
 
 func TestStandardChangePrompts(t *testing.T) {
-	issue := Job{Container: "c", Project: "p", Issue: 4, Goal: "Issue #4", Branch: "task/x", Base: "main",
+	issue := Job{Unit: "c", Project: "p", Issue: 4, Goal: "Issue #4", Branch: "task/x", Base: "main",
 		ProtectedPaths: []string{"AGENTS.md", "Makefile"}, CheckCommand: []string{"make", "check"}}
 	goal := issue
 	goal.Issue = 0

@@ -27,7 +27,7 @@ import (
 	"strings"
 	"time"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -60,7 +60,7 @@ type Env struct {
 	Project fs.FS
 	// Runtime is the lead runtime of container on host, its markers counted
 	// by rules: cmd/thopus's hostrun.New. nil runs no lead command.
-	Runtime func(host LeadHost, container string, rules model.ClaimRules) ports.Runtime
+	Runtime func(host LeadHost, unit string, rules model.ClaimRules) ports.Runtime
 	// Clone clones repo's branch into dir, under the project repository, for
 	// a claimed Task's work; nil clones nothing.
 	Clone func(ctx context.Context, repo ports.Repository, branch, dir string) error
@@ -70,25 +70,25 @@ type Env struct {
 	Operator string
 }
 
-// container is one Container of the model, resolved and on its host.
-type container struct {
-	obj *c4v1beta1.Container
-	// view is the Container as the scaffold reads its choices: its
+// container is one Unit of the model, resolved and on its host.
+type unit struct {
+	obj *factoryv1beta1.Unit
+	// view is the Unit as the scaffold reads its choices: its
 	// status.bundle the resolved Bundle, as the reconciler's withBundle.
-	view *c4v1beta1.Container
+	view *factoryv1beta1.Unit
 	res  modelfacts.Resolved
 	host ports.GitHost
 	// templates fetches its templates, with the credential on its host only.
 	templates modelfacts.TemplateFetcher
 }
 
-// containers resolves each Container of m, sorted by name, and reaches its
+// containers resolves each Unit of m, sorted by name, and reaches its
 // host with the credential env reads for it. Before any request, and
 // before git credential fill is asked for any, a GitProvider the
 // credential may not go to fails the command (CheckHosts), as does a
-// Container that misses an object or whose choices the business rules
+// Unit that misses an object or whose choices the business rules
 // refuse, naming what.
-func containers(ctx context.Context, env Env, m *Model) ([]container, error) {
+func units(ctx context.Context, env Env, m *Model) ([]unit, error) {
 	bound, err := env.CredentialHost(ctx)
 	if err != nil {
 		return nil, err
@@ -106,9 +106,9 @@ func containers(ctx context.Context, env Env, m *Model) ([]container, error) {
 		}
 		objs.Secrets[gp.Spec.CredentialsSecretRef.Name] = creds
 	}
-	sorted := slices.Clone(m.Containers)
-	slices.SortFunc(sorted, func(a, b c4v1beta1.Container) int { return strings.Compare(a.Name, b.Name) })
-	out := make([]container, 0, len(sorted))
+	sorted := slices.Clone(m.Units)
+	slices.SortFunc(sorted, func(a, b factoryv1beta1.Unit) int { return strings.Compare(a.Name, b.Name) })
+	out := make([]unit, 0, len(sorted))
 	for i := range sorted {
 		c := &sorted[i]
 		system := modelfacts.Find(m.Systems, c.Spec.SoftwareSystemRef.Name)
@@ -129,15 +129,15 @@ func containers(ctx context.Context, env Env, m *Model) ([]container, error) {
 		}
 		view := c.DeepCopy()
 		view.Status.Bundle = res.Bundle.DeepCopy()
-		out = append(out, container{obj: c, view: view, res: res, host: host, templates: templates})
+		out = append(out, unit{obj: c, view: view, res: res, host: host, templates: templates})
 	}
 	return out, nil
 }
 
-// Scaffold renders each Container not yet scaffolded as the operator does,
+// Scaffold renders each Unit not yet scaffolded as the operator does,
 // from the same functions on the same objects, and pushes its first commit
 // with the operator's trailers into a new repository; then it protects main
-// as the operator does. A Container already scaffolded gets nothing pushed,
+// as the operator does. A Unit already scaffolded gets nothing pushed,
 // only its rule put again; one whose repository holds commits thopus did not
 // make, or that adopts its repository, is the cluster's to take over and
 // fails the command.
@@ -146,7 +146,7 @@ func Scaffold(ctx context.Context, env Env, m *Model) error {
 	if err != nil {
 		return err
 	}
-	cs, err := containers(ctx, env, m)
+	cs, err := units(ctx, env, m)
 	if err != nil {
 		return err
 	}
@@ -158,15 +158,15 @@ func Scaffold(ctx context.Context, env Env, m *Model) error {
 	return nil
 }
 
-// mainHistory is main's history as thopus reads a Container's scaffold
+// mainHistory is main's history as thopus reads a Unit's scaffold
 // from it, with no status to record it: up to historyLimit commits.
 type mainHistory struct {
 	// messages are the commit messages, oldest first.
 	messages []string
-	// info is the trailers of the Container's scaffold commit, zero when the
+	// info is the trailers of the Unit's scaffold commit, zero when the
 	// history holds none.
 	info scaffold.CommitInfo
-	// history is what the history says of the Container: HistoryRecover
+	// history is what the history says of the Unit: HistoryRecover
 	// once its scaffold commit is there, however many commits followed it.
 	history model.ExistingHistory
 }
@@ -174,9 +174,9 @@ type mainHistory struct {
 // readMain reads c's repository's main: a repository not made yet reads
 // as an empty one. The scaffold commit is found by its trailers in up to
 // historyLimit commits (scaffold.ScaffoldCommit), as thopus update finds
-// it; a Task's merge or an update after it leaves the Container
+// it; a Task's merge or an update after it leaves the Unit
 // scaffolded (model.ScaffoldedHistory).
-func readMain(ctx context.Context, c container, repo ports.Repository) (mainHistory, error) {
+func readMain(ctx context.Context, c unit, repo ports.Repository) (mainHistory, error) {
 	commits, err := c.host.History(ctx, repo, historyLimit)
 	if errors.Is(err, ports.ErrRepositoryNotFound) {
 		commits, err = nil, nil
@@ -193,13 +193,13 @@ func readMain(ctx context.Context, c container, repo ports.Repository) (mainHist
 	info, found := scaffold.ScaffoldCommit(h.messages, self)
 	scaffoldFor := ""
 	if found {
-		h.info, scaffoldFor = info, info.Container
+		h.info, scaffoldFor = info, info.Unit
 	}
 	h.history = model.ScaffoldedHistory(len(commits), scaffoldFor, self, c.obj.Spec.Adopt)
 	return h, nil
 }
 
-func scaffoldOne(ctx context.Context, env Env, m *Model, c container, settings modelfacts.Settings) error {
+func scaffoldOne(ctx context.Context, env Env, m *Model, c unit, settings modelfacts.Settings) error {
 	repo, err := c.host.EnsureRepository(ctx, c.obj.Name, modelfacts.RepoDescription(c.obj))
 	if err != nil {
 		return err
@@ -248,12 +248,12 @@ func scaffoldOne(ctx context.Context, env Env, m *Model, c container, settings m
 	return err
 }
 
-// Protect puts on each Container's main the rule the operator puts
+// Protect puts on each Unit's main the rule the operator puts
 // (modelfacts.Protection) and keeps the release tags to the protecting
-// account. A Container without a Standard has no checks to require, so its
+// account. A Unit without a Standard has no checks to require, so its
 // main is left as it is.
 func Protect(ctx context.Context, env Env, m *Model) error {
-	cs, err := containers(ctx, env, m)
+	cs, err := units(ctx, env, m)
 	if err != nil {
 		return err
 	}
@@ -265,8 +265,8 @@ func Protect(ctx context.Context, env Env, m *Model) error {
 	return nil
 }
 
-func protect(ctx context.Context, env Env, m *Model, c container, repo ports.Repository) error {
-	var standard *c4v1beta1.Standard
+func protect(ctx context.Context, env Env, m *Model, c unit, repo ports.Repository) error {
+	var standard *factoryv1beta1.Standard
 	if name := c.view.Choices().Standard; name != "" {
 		standard = modelfacts.Find(m.Objects.Standards, name)
 	}
@@ -307,7 +307,7 @@ func protect(ctx context.Context, env Env, m *Model, c container, repo ports.Rep
 // rulesMergeRule is rule with what merge: rules adds (#298): one approval,
 // by the reviewing account, and the merging account let merge. It refuses
 // what model.RulesMergeRefusal does, the protecting account known.
-func rulesMergeRule(ctx context.Context, m *Model, c container, rule ports.BranchRule) (ports.BranchRule, error) {
+func rulesMergeRule(ctx context.Context, m *Model, c unit, rule ports.BranchRule) (ports.BranchRule, error) {
 	login, err := c.host.Login(ctx)
 	if err != nil {
 		return rule, err
@@ -322,7 +322,7 @@ func rulesMergeRule(ctx context.Context, m *Model, c container, rule ports.Branc
 	return rule, nil
 }
 
-// Status prints, for each Container, whether it is scaffolded and each of
+// Status prints, for each Unit, whether it is scaffolded and each of
 // its Relationships to a DataStore as the operator's Applied condition
 // reads it (AppliedAtScaffold, or AddedAfterScaffold for one added after
 // the scaffold); then each Crew's fields the lead runtime does not honour,
@@ -330,7 +330,7 @@ func rulesMergeRule(ctx context.Context, m *Model, c container, rule ports.Branc
 // drifted from what thopus agents writes (agentDrift); then the losses of
 // the loss table that apply.
 func Status(ctx context.Context, env Env, m *Model) error {
-	cs, err := containers(ctx, env, m)
+	cs, err := units(ctx, env, m)
 	if err != nil {
 		return err
 	}
@@ -354,20 +354,20 @@ func Status(ctx context.Context, env Env, m *Model) error {
 
 // crewNotes prints, for each Crew, every field it or its Agents set that a
 // runtime with caps does not honour, with its reason word, and each
-// Container no Crew works. Nothing is dropped silently
+// Unit no Crew works. Nothing is dropped silently
 // (docs/plans/lead-runtime.md, decision 6).
 func crewNotes(out io.Writer, m *Model, caps model.Capabilities) error {
 	crews := slices.Clone(m.Crews)
-	slices.SortFunc(crews, func(a, b c4v1beta1.Crew) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(crews, func(a, b factoryv1beta1.Crew) int { return strings.Compare(a.Name, b.Name) })
 	worked := map[string]bool{}
 	for _, c := range crews {
-		worked[c.Spec.ContainerRef.Name] = true
+		worked[c.Spec.UnitRef.Name] = true
 		notes := model.NotHonoured(CrewSetup(m, &c), caps)
 		says := "what this runtime does not honour of it and its Agents:"
 		if len(notes) == 0 {
 			says = "this runtime honours all of it and its Agents"
 		}
-		if _, err := fmt.Fprintf(out, "Crew %s works %s; %s\n", c.Name, c.Spec.ContainerRef.Name,
+		if _, err := fmt.Fprintf(out, "Crew %s works %s; %s\n", c.Name, c.Spec.UnitRef.Name,
 			says); err != nil {
 			return err
 		}
@@ -377,8 +377,8 @@ func crewNotes(out io.Writer, m *Model, caps model.Capabilities) error {
 			}
 		}
 	}
-	names := make([]string, 0, len(m.Containers))
-	for _, c := range m.Containers {
+	names := make([]string, 0, len(m.Units))
+	for _, c := range m.Units {
 		if !worked[c.Name] {
 			names = append(names, c.Name)
 		}
@@ -395,7 +395,7 @@ func crewNotes(out io.Writer, m *Model, caps model.Capabilities) error {
 // CrewSetup is c as a runtime reads it: the spec fields its document wrote,
 // and each Agent it names, once, with the fields its document wrote and its
 // harness.
-func CrewSetup(m *Model, c *c4v1beta1.Crew) model.CrewSetup {
+func CrewSetup(m *Model, c *factoryv1beta1.Crew) model.CrewSetup {
 	setup := model.CrewSetup{Name: c.Name, Fields: m.Written["Crew "+c.Name]}
 	seen := map[string]bool{}
 	for _, ref := range CrewAgentRefs(&c.Spec) {
@@ -410,7 +410,7 @@ func CrewSetup(m *Model, c *c4v1beta1.Crew) model.CrewSetup {
 	return setup
 }
 
-func status(ctx context.Context, env Env, m *Model, c container, connectorOf map[string]string) error {
+func status(ctx context.Context, env Env, m *Model, c unit, connectorOf map[string]string) error {
 	repo := c.host.Repository(c.obj.Name)
 	h, err := readMain(ctx, c, repo)
 	if errors.Is(err, ports.ErrGitCredentialRefused) {
@@ -446,14 +446,14 @@ func status(ctx context.Context, env Env, m *Model, c container, connectorOf map
 		if !r.ChangesScaffold() || r.Source.Name != c.obj.Name {
 			continue
 		}
-		facts := model.ScaffoldedRelationship{Name: rel.Name, ContainerReady: scaffolded, AppliedNames: names,
+		facts := model.ScaffoldedRelationship{Name: rel.Name, UnitReady: scaffolded, AppliedNames: names,
 			AppliedRecords: info.Relationships, DataStore: r.Target.Name, Connector: connectorOf[r.Target.Name]}
-		reason, says := c4v1beta1.ReasonWaiting, "the Connector is applied when the Container is scaffolded"
+		reason, says := factoryv1beta1.ReasonWaiting, "the Connector is applied when the Unit is scaffolded"
 		switch model.RelationshipApplied(facts) {
 		case model.AppliedAtScaffold:
-			reason, says = c4v1beta1.ReasonAppliedAtScaffold, "the Connector was part of the scaffold"
+			reason, says = factoryv1beta1.ReasonAppliedAtScaffold, "the Connector was part of the scaffold"
 		case model.AddedAfterScaffold:
-			reason, says = c4v1beta1.ReasonAddedAfterScaffold, fmt.Sprintf(
+			reason, says = factoryv1beta1.ReasonAddedAfterScaffold, fmt.Sprintf(
 				"%s was scaffolded before this Relationship existed; scaffolding happens once", c.obj.Name)
 		}
 		if _, err := fmt.Fprintf(env.Out, "  Relationship %s: %s: %s\n", rel.Name, reason, says); err != nil {
@@ -474,10 +474,10 @@ func withoutUserinfo(raw string) string {
 	return u.String()
 }
 
-// losses prints the losses that apply to each host the Containers are on.
+// losses prints the losses that apply to each host the Units are on.
 // The sessions hold the credential thopus reads, the one that protects main:
 // no setting names another account's yet.
-func losses(ctx context.Context, env Env, m *Model, cs []container) error {
+func losses(ctx context.Context, env Env, m *Model, cs []unit) error {
 	var hosts []string
 	for _, c := range cs {
 		provider := string(c.res.Provider.Spec.Provider)

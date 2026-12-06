@@ -26,7 +26,7 @@ import (
 	"strings"
 	"time"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/engine"
 	"github.com/JairJosafath/thopus/internal/method"
 	"github.com/JairJosafath/thopus/internal/model"
@@ -40,7 +40,7 @@ import (
 // from the host, so a lead or a session that goes away loses nothing. There
 // is no merge: a person merges (#292).
 
-// LeadHost is what the lead runtime reaches on a Container's host: its
+// LeadHost is what the lead runtime reaches on a Unit's host: its
 // repository, issues and their stamped comments, and its CI.
 type LeadHost interface {
 	ports.GitHost
@@ -56,7 +56,7 @@ const WorkDir = "work"
 // Offer is an open offer a lead hands to a subagent.
 type Offer struct {
 	Task      string `json:"task"`
-	Container string `json:"container"`
+	Unit string `json:"unit"`
 	Issue     int    `json:"issue"`
 	Round     int    `json:"round"`
 	Role      string `json:"role"`
@@ -83,10 +83,10 @@ type NextResult struct {
 	Tasks  []TaskLine `json:"tasks"`
 }
 
-// lead is the lead runtime of one Crew's Container.
+// lead is the lead runtime of one Crew's Unit.
 type lead struct {
-	crew      *c4v1beta1.Crew
-	container container
+	crew      *factoryv1beta1.Crew
+	unit unit
 	host      LeadHost
 	repo      ports.Repository
 	rt        ports.Runtime
@@ -103,18 +103,18 @@ func leads(ctx context.Context, env Env, m *Model) ([]lead, error) {
 	if len(m.Crews) == 0 {
 		return nil, fmt.Errorf("%s holds no Crew: the lead hands out a Crew's work, so add one first", SetupFile)
 	}
-	cs, err := containers(ctx, env, m)
+	cs, err := units(ctx, env, m)
 	if err != nil {
 		return nil, err
 	}
 	crews := slices.Clone(m.Crews)
-	slices.SortFunc(crews, func(a, b c4v1beta1.Crew) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(crews, func(a, b factoryv1beta1.Crew) int { return strings.Compare(a.Name, b.Name) })
 	out := make([]lead, 0, len(crews))
 	for i := range crews {
 		c := &crews[i]
-		j := slices.IndexFunc(cs, func(x container) bool { return x.obj.Name == c.Spec.ContainerRef.Name })
+		j := slices.IndexFunc(cs, func(x unit) bool { return x.obj.Name == c.Spec.UnitRef.Name })
 		if j < 0 {
-			return nil, fmt.Errorf("the Crew %s: no Container %s", c.Name, c.Spec.ContainerRef.Name)
+			return nil, fmt.Errorf("the Crew %s: no Unit %s", c.Name, c.Spec.UnitRef.Name)
 		}
 		host, ok := cs[j].host.(LeadHost)
 		if !ok {
@@ -129,25 +129,25 @@ func leads(ctx context.Context, env Env, m *Model) ([]lead, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, lead{crew: c, container: cs[j], host: host, repo: host.Repository(cs[j].obj.Name),
+		out = append(out, lead{crew: c, unit: cs[j], host: host, repo: host.Repository(cs[j].obj.Name),
 			rt: env.Runtime(host, cs[j].obj.Name, rules), rules: rules, login: login})
 	}
 	return out, nil
 }
 
-// leadOf is the lead of the Crew whose Container task is a Task of.
+// leadOf is the lead of the Crew whose Unit task is a Task of.
 func leadOf(ls []lead, task string) (lead, int, error) {
 	for _, l := range ls {
-		rest, ok := strings.CutPrefix(task, l.container.obj.Name+"-")
+		rest, ok := strings.CutPrefix(task, l.unit.obj.Name+"-")
 		issue, _, _ := strings.Cut(rest, "-")
 		if n, err := strconv.Atoi(issue); ok && err == nil && n > 0 {
 			return l, n, nil
 		}
 	}
-	return lead{}, 0, fmt.Errorf("%s is no Task of a Container a Crew works", task)
+	return lead{}, 0, fmt.Errorf("%s is no Task of a Unit a Crew works", task)
 }
 
-// crewLabels are the labels the lead keeps in a Container's repository.
+// crewLabels are the labels the lead keeps in a Unit's repository.
 func crewLabels() []ports.Label {
 	labels := append(model.StatusLabels(), model.UrgentLabel())
 	out := make([]ports.Label, 0, len(labels))
@@ -177,17 +177,17 @@ func Next(ctx context.Context, env Env, m *Model) (NextResult, error) {
 }
 
 func (l lead) next(ctx context.Context, env Env, m *Model, res *NextResult) error {
-	name := l.container.obj.Name
+	name := l.unit.obj.Name
 	commits, err := l.host.History(ctx, l.repo, 1)
 	if err != nil && !errors.Is(err, ports.ErrRepositoryNotFound) {
 		return err
 	}
 	ready := len(commits) > 0
-	var standard *c4v1beta1.Standard
-	if s := l.container.view.Choices().Standard; s != "" {
+	var standard *factoryv1beta1.Standard
+	if s := l.unit.view.Choices().Standard; s != "" {
 		standard = modelfacts.Find(m.Objects.Standards, s)
 	}
-	rule, protected, err := modelfacts.Protection(l.container.view, l.container.res.Provider, standard)
+	rule, protected, err := modelfacts.Protection(l.unit.view, l.unit.res.Provider, standard)
 	if err != nil {
 		return err
 	}
@@ -207,25 +207,25 @@ func (l lead) next(ctx context.Context, env Env, m *Model, res *NextResult) erro
 	}
 	unprotected := ""
 	if !protected {
-		unprotected = "its Container has no Standard, so main has no checks to protect it"
+		unprotected = "its Unit has no Standard, so main has no checks to protect it"
 	}
-	if _, err := engine.CrewTick(ctx, l.rt, l.host, engine.CrewInput{Container: name, Repo: l.repo,
+	if _, err := engine.CrewTick(ctx, l.rt, l.host, engine.CrewInput{Unit: name, Repo: l.repo,
 		Labels: crewLabels(), Specs: l.crew.Spec.SpecWriter != nil,
 		Facts: model.CrewFacts{Paused: l.crew.Spec.Paused, Parallel: int(l.crew.Spec.Parallel),
-			ContainerReady: ready, Unprotected: unprotected, Routes: routes}}); err != nil {
+			UnitReady: ready, Unprotected: unprotected, Routes: routes}}); err != nil {
 		return err
 	}
 	// The triage tick (#337): one Triage Task at a time, beside parallel. A
 	// Crew with no triager reads no proposed issue's markers.
 	if l.crew.Spec.Triager != nil {
-		if _, err := engine.TriageTick(ctx, l.rt, l.host, engine.TriageInput{Container: name, Repo: l.repo,
+		if _, err := engine.TriageTick(ctx, l.rt, l.host, engine.TriageInput{Unit: name, Repo: l.repo,
 			Triager: l.crew.Spec.Triager.Name, Paused: l.crew.Spec.Paused,
-			ContainerReady: ready && protected}); err != nil {
+			UnitReady: ready && protected}); err != nil {
 			return err
 		}
 	}
-	provider := string(l.container.res.Provider.Spec.Provider)
-	base := engine.TaskInput{Container: name, Repo: l.repo, ContainerReady: ready, Protected: protected,
+	provider := string(l.unit.res.Provider.Spec.Provider)
+	base := engine.TaskInput{Unit: name, Repo: l.repo, UnitReady: ready, Protected: protected,
 		CheckContexts: rule.StatusContexts, Lease: l.rules.Lease, Now: env.Now(), Ours: l.rules.Ours,
 		OrderText: func(o model.WorkOrder) string { return method.WorkOrder(o, name, provider) }}
 	tasks, err := l.rt.Store().Tasks(ctx, name)
@@ -309,19 +309,19 @@ func (l lead) tick(ctx context.Context, in engine.TaskInput, res *NextResult) er
 	}
 	agent := run.Markers.Offer.Attrs["agent"]
 	_, text, _ := strings.Cut(run.Markers.Offer.Comment.Body, "\n")
-	res.Offers = append(res.Offers, Offer{Task: in.Task, Container: in.Container, Issue: in.Issue, Round: p.Round,
+	res.Offers = append(res.Offers, Offer{Task: in.Task, Unit: in.Unit, Issue: in.Issue, Round: p.Round,
 		Role: role, Subagent: method.SubagentName(agent), WorkOrder: strings.TrimSpace(text)})
 	return nil
 }
 
-// triageTasks are the Triage Tasks of the Container, from a store that
+// triageTasks are the Triage Tasks of the Unit, from a store that
 // keeps them.
-func (l lead) triageTasks(ctx context.Context, container string) ([]model.TriageTask, error) {
+func (l lead) triageTasks(ctx context.Context, unit string) ([]model.TriageTask, error) {
 	store, ok := l.rt.Store().(ports.TriageStore)
 	if !ok {
 		return nil, nil
 	}
-	return store.TriageTasks(ctx, container)
+	return store.TriageTasks(ctx, unit)
 }
 
 // failedTriages counts the Triage Tasks of issue that failed.
@@ -344,7 +344,7 @@ func maxRounds(m *Model, agent string) int {
 }
 
 // refName is the name ref names; "" for none.
-func refName(ref *c4v1beta1.LocalRef) string {
+func refName(ref *factoryv1beta1.LocalRef) string {
 	if ref == nil {
 		return ""
 	}
@@ -354,8 +354,8 @@ func refName(ref *c4v1beta1.LocalRef) string {
 // workBranch is the branch a session's clone of task's work takes: the
 // Task's own, but main for a Triage Task, which has none and pushes
 // nothing (#337).
-func workBranch(container, task string) string {
-	if model.TaskNameKind(container, task) == model.TaskNameTriage {
+func workBranch(unit, task string) string {
+	if model.TaskNameKind(unit, task) == model.TaskNameTriage {
 		return ports.DefaultBranch
 	}
 	return model.TaskBranch(task)
@@ -424,7 +424,7 @@ func heldStep(ctx context.Context, env Env, m *Model, task, session string, clai
 	if err != nil {
 		return ClaimResult{}, err
 	}
-	res := ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Branch: workBranch(t.container, task)}
+	res := ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Branch: workBranch(t.unit, task)}
 	rules, why := t.rulesOf(env, task, comments)
 	if why != "" {
 		res.Says = why
@@ -498,13 +498,13 @@ func Done(ctx context.Context, env Env, m *Model, task, session, commit, verdict
 	}
 	return holderPost(ctx, env, m, task, session, stepDone, func(t target, _ model.ClaimRules) (string, error) {
 		if t.outside && t.role == model.RoleImplementer {
-			head, err := t.host.BranchCommit(ctx, t.repo, workBranch(t.container, task))
+			head, err := t.host.BranchCommit(ctx, t.repo, workBranch(t.unit, task))
 			if err != nil {
-				return "", fmt.Errorf("reading the head of %s: %w", workBranch(t.container, task), err)
+				return "", fmt.Errorf("reading the head of %s: %w", workBranch(t.unit, task), err)
 			}
 			if commit != "" && !model.NamesHead(commit, head) {
 				return "", fmt.Errorf("commit %s is not the head of %s, %s: push it first, or name the head",
-					commit, workBranch(t.container, task), head)
+					commit, workBranch(t.unit, task), head)
 			}
 			commit = head
 		}
@@ -563,7 +563,7 @@ func holderPost(ctx context.Context, env Env, m *Model, task, session, step stri
 	if err != nil {
 		return ClaimResult{}, err
 	}
-	res := ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Branch: workBranch(t.container, task)}
+	res := ClaimResult{Task: task, Step: string(model.ClaimNotOffered), Branch: workBranch(t.unit, task)}
 	rules, why := t.rulesOf(env, task, comments)
 	if why != "" {
 		res.Says = why

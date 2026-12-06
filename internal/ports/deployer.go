@@ -87,9 +87,9 @@ type Target struct {
 // Shipment is one version of an app, as CI built it.
 type Shipment struct {
 	// App names the app uniquely at any target, namespace/name of its
-	// Container; DisplayName is the name a person reads.
+	// Unit; DisplayName is the name a person reads.
 	App, DisplayName string
-	// Type, Deployment and Framework are the Container's type, Deployment
+	// Type, Deployment and Framework are the Unit's type, Deployment
 	// and Framework, which with ScaffoldedFrom, its status.scaffoldedFrom
 	// (name@ref per template), say whether a release builds an image.
 	Type, Deployment, Framework string
@@ -212,7 +212,7 @@ func (e *Error) Unwrap() []error {
 const (
 	// ReasonUnauthorized: the token is refused (401), or not allowed (403 without
 	// rate limiting). The request intake port (intake.go) shares this value for
-	// its own calls: a Brief's Requests condition shows it too, so changing it
+	// its own calls: a Problem's Requests condition shows it too, so changing it
 	// changes both.
 	ReasonUnauthorized = "Unauthorized"
 	// ReasonRepositoryNotFound: no such repository, or one the token can't see (404).
@@ -277,7 +277,7 @@ type TargetAsset struct {
 	Uploaded bool
 }
 
-// ReleaseTarget is a repository a Container's releases are published to, with
+// ReleaseTarget is a repository a Unit's releases are published to, with
 // their source: release calls, and the Git Data calls of a SourceTarget.
 type ReleaseTarget interface {
 	SourceTarget

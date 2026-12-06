@@ -19,15 +19,15 @@ package controller
 import (
 	"testing"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 )
 
 // The runner has no cluster access and mirrors the API's pause annotation:
 // the operator sets one name and thopus-agent reads it (self-hosting step 12).
 func TestPauseAnnotationMatchesTheAPI(t *testing.T) {
-	if agentrunner.PauseAnnotation != c4v1beta1.AnnotationPause {
-		t.Errorf("agentrunner.PauseAnnotation = %q, want c4v1beta1.AnnotationPause, %q",
-			agentrunner.PauseAnnotation, c4v1beta1.AnnotationPause)
+	if agentrunner.PauseAnnotation != factoryv1beta1.AnnotationPause {
+		t.Errorf("agentrunner.PauseAnnotation = %q, want factoryv1beta1.AnnotationPause, %q",
+			agentrunner.PauseAnnotation, factoryv1beta1.AnnotationPause)
 	}
 }

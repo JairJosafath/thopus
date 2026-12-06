@@ -34,7 +34,7 @@ package taskfacts
 import (
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -50,26 +50,26 @@ const ConditionSucceeded = "Succeeded"
 // condition's reason says so; every Task that ends done has the condition.
 // No release, no count of merged changes and no judge takes such a Task for
 // a change.
-func EndedWithNoChange(task *c4v1beta1.Task) bool {
+func EndedWithNoChange(task *factoryv1beta1.Task) bool {
 	done := apimeta.FindStatusCondition(task.Status.Conditions, ConditionSucceeded)
-	return task.Status.Phase == c4v1beta1.TaskMerged && done != nil && done.Reason == model.ReasonNothingToDo
+	return task.Status.Phase == factoryv1beta1.TaskMerged && done != nil && done.Reason == model.ReasonNothingToDo
 }
 
 // EndedByStandardChange reports whether the Task ended done because its
 // Standard change merged and left its issue nothing to do (#204): Merged,
 // with the Succeeded condition's reason DoneByStandardChange. Its own pull
 // request, if it opened one in an earlier round, was closed, not merged.
-func EndedByStandardChange(task *c4v1beta1.Task) bool {
+func EndedByStandardChange(task *factoryv1beta1.Task) bool {
 	done := apimeta.FindStatusCondition(task.Status.Conditions, ConditionSucceeded)
-	return task.Status.Phase == c4v1beta1.TaskMerged && done != nil && done.Reason == model.ReasonDoneByStandardChange
+	return task.Status.Phase == factoryv1beta1.TaskMerged && done != nil && done.Reason == model.ReasonDoneByStandardChange
 }
 
 // Metric is what the factory's numbers read of task.
-func Metric(task *c4v1beta1.Task) model.TaskMetricFacts {
+func Metric(task *factoryv1beta1.Task) model.TaskMetricFacts {
 	status := &task.Status
 	f := model.TaskMetricFacts{
 		Namespace:    task.Namespace,
-		Container:    task.Spec.ContainerRef.Name,
+		Unit:    task.Spec.UnitRef.Name,
 		Kind:         string(task.Spec.Kind),
 		Benchmark:    task.Spec.Benchmark != nil,
 		Phase:        string(status.Phase),
@@ -84,7 +84,7 @@ func Metric(task *c4v1beta1.Task) model.TaskMetricFacts {
 	}
 	f.DoneByStandardChange = EndedByStandardChange(task)
 	if f.Kind == "" {
-		f.Kind = string(c4v1beta1.TaskImplement)
+		f.Kind = string(factoryv1beta1.TaskImplement)
 	}
 	if n := status.PersonCommits; n != nil {
 		commits := int(*n)
@@ -95,7 +95,7 @@ func Metric(task *c4v1beta1.Task) model.TaskMetricFacts {
 	// for no review and none was made.
 	spec, approval := status.Spec, status.Approval
 	f.ApprovedByPerson = spec != nil && spec.ApprovedBy != "" || approval != nil && approval.ApprovedBy != ""
-	f.Unreviewed = approval != nil && approval.Require == c4v1beta1.ApprovalNone && status.Review == nil
+	f.Unreviewed = approval != nil && approval.Require == factoryv1beta1.ApprovalNone && status.Review == nil
 	f.NoChange = EndedWithNoChange(task)
 	for _, step := range status.History {
 		f.History = append(f.History, model.TaskMetricStep{At: step.At.Time, Phase: string(step.Phase), Reason: step.Reason})

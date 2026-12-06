@@ -39,7 +39,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/controller-runtime/pkg/source"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -191,7 +191,7 @@ func (g *GitEventsReceiver) serve(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	var gp c4v1beta1.GitProvider
+	var gp factoryv1beta1.GitProvider
 	if err := g.Client.Get(ctx, key, &gp); err != nil {
 		if apierrors.IsNotFound(err) {
 			http.Error(w, "no such GitProvider", http.StatusNotFound)
@@ -241,7 +241,7 @@ func (g *GitEventsReceiver) serve(w http.ResponseWriter, req *http.Request) {
 // deliverySecret is the value of gp's delivery Secret, read live; a missing
 // one or one with no value is an error, since nothing can be verified
 // against it.
-func (g *GitEventsReceiver) deliverySecret(ctx context.Context, gp *c4v1beta1.GitProvider) ([]byte, error) {
+func (g *GitEventsReceiver) deliverySecret(ctx context.Context, gp *factoryv1beta1.GitProvider) ([]byte, error) {
 	var secret corev1.Secret
 	name := model.GitEventsSecretName(gp.Name)
 	if err := g.APIReader.Get(ctx, client.ObjectKey{Namespace: gp.Namespace, Name: name}, &secret); err != nil {
@@ -324,7 +324,7 @@ func (g *GitEventsReceiver) forgetDeliveries(key types.NamespacedName) {
 // providerEvents is gp's adapter as ports.Events, nil when the adapter has
 // none.
 func providerEvents(ctx context.Context, apiReader client.Reader, git GitClient,
-	gp *c4v1beta1.GitProvider) (ports.Events, error) {
+	gp *factoryv1beta1.GitProvider) (ports.Events, error) {
 	p, err := providerOf(ctx, apiReader, git, gp)
 	if err != nil {
 		return nil, err
@@ -335,7 +335,7 @@ func providerEvents(ctx context.Context, apiReader client.Reader, git GitClient,
 
 // providerOf is gp's Provider with the credentials of its Secret, read live.
 func providerOf(ctx context.Context, apiReader client.Reader, git GitClient,
-	gp *c4v1beta1.GitProvider) (ports.Provider, error) {
+	gp *factoryv1beta1.GitProvider) (ports.Provider, error) {
 	creds, secret, found, err := readProviderSecret(ctx, apiReader, gp)
 	if err != nil {
 		return nil, fmt.Errorf("could not read Secret %s: %w", gp.Spec.CredentialsSecretRef.Name, err)
@@ -349,53 +349,53 @@ func providerOf(ctx context.Context, apiReader client.Reader, git GitClient,
 }
 
 // The mapping of an Event to the objects it concerns (decision 7): the
-// Container whose repository it names, on this GitProvider, with its Crews
-// and Tasks; or the Brief whose repository it names, with its Plan Tasks.
+// Unit whose repository it names, on this GitProvider, with its Crews
+// and Tasks; or the Problem whose repository it names, with its Plan Tasks.
 
-// gitEventContainer is the Container whose repository e names, when it is on
+// gitEventUnit is the Unit whose repository e names, when it is on
 // e's GitProvider.
-func gitEventContainer(ctx context.Context, c client.Reader, e GitEvent) (*c4v1beta1.Container, bool) {
-	var container c4v1beta1.Container
-	if err := c.Get(ctx, client.ObjectKey{Namespace: e.Namespace, Name: e.Repository}, &container); err != nil {
+func gitEventUnit(ctx context.Context, c client.Reader, e GitEvent) (*factoryv1beta1.Unit, bool) {
+	var unit factoryv1beta1.Unit
+	if err := c.Get(ctx, client.ObjectKey{Namespace: e.Namespace, Name: e.Repository}, &unit); err != nil {
 		return nil, false
 	}
-	return &container, container.Spec.GitProviderRef.Name == e.Provider
+	return &unit, unit.Spec.GitProviderRef.Name == e.Provider
 }
 
-// gitEventBrief is the Brief whose repository e names, when it is on e's
+// gitEventProblem is the Problem whose repository e names, when it is on e's
 // GitProvider.
-func gitEventBrief(ctx context.Context, c client.Reader, e GitEvent) (*c4v1beta1.Brief, bool) {
-	name, ok := strings.CutPrefix(e.Repository, model.BriefRepository(""))
+func gitEventProblem(ctx context.Context, c client.Reader, e GitEvent) (*factoryv1beta1.Problem, bool) {
+	name, ok := strings.CutPrefix(e.Repository, model.ProblemRepository(""))
 	if !ok || name == "" {
 		return nil, false
 	}
-	var brief c4v1beta1.Brief
-	if err := c.Get(ctx, client.ObjectKey{Namespace: e.Namespace, Name: name}, &brief); err != nil {
+	var problem factoryv1beta1.Problem
+	if err := c.Get(ctx, client.ObjectKey{Namespace: e.Namespace, Name: name}, &problem); err != nil {
 		return nil, false
 	}
-	return &brief, brief.Spec.GitProviderRef.Name == e.Provider
+	return &problem, problem.Spec.GitProviderRef.Name == e.Provider
 }
 
-// gitEventContainerRequest enqueues the Container e concerns.
-func gitEventContainerRequest(c client.Reader) func(context.Context, GitEvent) []reconcile.Request {
+// gitEventUnitRequest enqueues the Unit e concerns.
+func gitEventUnitRequest(c client.Reader) func(context.Context, GitEvent) []reconcile.Request {
 	return func(ctx context.Context, e GitEvent) []reconcile.Request {
-		if container, ok := gitEventContainer(ctx, c, e); ok {
-			return []reconcile.Request{requestFor(container.Namespace, container.Name)}
+		if unit, ok := gitEventUnit(ctx, c, e); ok {
+			return []reconcile.Request{requestFor(unit.Namespace, unit.Name)}
 		}
 		return nil
 	}
 }
 
-// gitEventCrewRequests enqueues the Crews of the Container e concerns.
+// gitEventCrewRequests enqueues the Crews of the Unit e concerns.
 func gitEventCrewRequests(c client.Reader) func(context.Context, GitEvent) []reconcile.Request {
 	return func(ctx context.Context, e GitEvent) []reconcile.Request {
-		container, ok := gitEventContainer(ctx, c, e)
+		unit, ok := gitEventUnit(ctx, c, e)
 		if !ok {
 			return nil
 		}
-		var crews c4v1beta1.CrewList
+		var crews factoryv1beta1.CrewList
 		if err := c.List(ctx, &crews, client.InNamespace(e.Namespace),
-			client.MatchingFields{indexContainer: container.Name}); err != nil {
+			client.MatchingFields{indexUnit: unit.Name}); err != nil {
 			return nil
 		}
 		reqs := make([]reconcile.Request, 0, len(crews.Items))
@@ -406,24 +406,24 @@ func gitEventCrewRequests(c client.Reader) func(context.Context, GitEvent) []rec
 	}
 }
 
-// gitEventBriefRequest enqueues the Brief e concerns.
-func gitEventBriefRequest(c client.Reader) func(context.Context, GitEvent) []reconcile.Request {
+// gitEventProblemRequest enqueues the Problem e concerns.
+func gitEventProblemRequest(c client.Reader) func(context.Context, GitEvent) []reconcile.Request {
 	return func(ctx context.Context, e GitEvent) []reconcile.Request {
-		if brief, ok := gitEventBrief(ctx, c, e); ok {
-			return []reconcile.Request{requestFor(brief.Namespace, brief.Name)}
+		if problem, ok := gitEventProblem(ctx, c, e); ok {
+			return []reconcile.Request{requestFor(problem.Namespace, problem.Name)}
 		}
 		return nil
 	}
 }
 
-// gitEventTaskRequests enqueues the Tasks of the Container or Brief e
+// gitEventTaskRequests enqueues the Tasks of the Unit or Problem e
 // concerns whose issue, Standard-change issue or pull request is e.Number, or
 // whose branch is e.Branch; every unfinished one when e names neither.
 func gitEventTaskRequests(c client.Reader) func(context.Context, GitEvent) []reconcile.Request {
 	return func(ctx context.Context, e GitEvent) []reconcile.Request {
-		_, isContainer := gitEventContainer(ctx, c, e)
-		_, isBrief := gitEventBrief(ctx, c, e)
-		if !isContainer && !isBrief {
+		_, isUnit := gitEventUnit(ctx, c, e)
+		_, isProblem := gitEventProblem(ctx, c, e)
+		if !isUnit && !isProblem {
 			return nil
 		}
 		var keys []string
@@ -440,7 +440,7 @@ func gitEventTaskRequests(c client.Reader) func(context.Context, GitEvent) []rec
 		seen := map[string]bool{}
 		var reqs []reconcile.Request
 		for _, k := range keys {
-			var tasks c4v1beta1.TaskList
+			var tasks factoryv1beta1.TaskList
 			if err := c.List(ctx, &tasks, client.InNamespace(e.Namespace),
 				client.MatchingFields{indexTaskRepository: k}); err != nil {
 				return nil
@@ -457,14 +457,14 @@ func gitEventTaskRequests(c client.Reader) func(context.Context, GitEvent) []rec
 	}
 }
 
-// taskRepository is the repository a Task works in: its Container's, or its
-// Brief's for a Plan Task; "" when it names neither.
-func taskRepository(t *c4v1beta1.Task) string {
-	if t.Spec.ContainerRef.Name != "" {
-		return t.Spec.ContainerRef.Name
+// taskRepository is the repository a Task works in: its Unit's, or its
+// Problem's for a Plan Task; "" when it names neither.
+func taskRepository(t *factoryv1beta1.Task) string {
+	if t.Spec.UnitRef.Name != "" {
+		return t.Spec.UnitRef.Name
 	}
-	if t.Spec.BriefRef != nil && t.Spec.BriefRef.Name != "" {
-		return model.BriefRepository(t.Spec.BriefRef.Name)
+	if t.Spec.ProblemRef != nil && t.Spec.ProblemRef.Name != "" {
+		return model.ProblemRepository(t.Spec.ProblemRef.Name)
 	}
 	return ""
 }
@@ -479,7 +479,7 @@ func taskRepositoryBranch(repo, branch string) string { return repo + "@" + bran
 // taskRepositoryKeys are a Task's keys in indexTaskRepository: its repository,
 // its issue, Standard-change issue and pull request as <repository>#<number>,
 // and its branches as <repository>@<branch>.
-func taskRepositoryKeys(t *c4v1beta1.Task) []string {
+func taskRepositoryKeys(t *factoryv1beta1.Task) []string {
 	repo := taskRepository(t)
 	if repo == "" {
 		return nil

@@ -29,11 +29,11 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// SessionReconciler makes a Session a child of its Container and marks it Stale
+// SessionReconciler makes a Session a child of its Unit and marks it Stale
 // when heartbeats stop. The client writes the rest of the status.
 type SessionReconciler struct {
 	client.Client
@@ -52,28 +52,28 @@ type SessionReconciler struct {
 func (r *SessionReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
 
-	var session c4v1beta1.Session
+	var session factoryv1beta1.Session
 	if err := r.Get(ctx, req.NamespacedName, &session); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 
-	var container c4v1beta1.Container
-	err := r.Get(ctx, types.NamespacedName{Namespace: session.Namespace, Name: session.Spec.ContainerRef.Name}, &container)
+	var unit factoryv1beta1.Unit
+	err := r.Get(ctx, types.NamespacedName{Namespace: session.Namespace, Name: session.Spec.UnitRef.Name}, &unit)
 	switch {
 	case apierrors.IsNotFound(err):
-		// The Container watch brings the Session back when it appears.
+		// The Unit watch brings the Session back when it appears.
 	case err != nil:
 		return ctrl.Result{}, err
 	default:
 		labels := projectLabels(session.Namespace)
-		labels[c4v1beta1.LabelSoftwareSystem] = container.Spec.SoftwareSystemRef.Name
-		labels[c4v1beta1.LabelContainer] = container.Name
-		if err := adopt(ctx, r.Client, r.Scheme, &container, &session, labels); err != nil {
+		labels[factoryv1beta1.LabelSoftwareSystem] = unit.Spec.SoftwareSystemRef.Name
+		labels[factoryv1beta1.LabelUnit] = unit.Name
+		if err := adopt(ctx, r.Client, r.Scheme, &unit, &session, labels); err != nil {
 			return ctrl.Result{}, err
 		}
 	}
 
-	if session.Status.Phase == c4v1beta1.SessionStale {
+	if session.Status.Phase == factoryv1beta1.SessionStale {
 		return ctrl.Result{}, nil
 	}
 	var last time.Time
@@ -87,14 +87,14 @@ func (r *SessionReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 
 	// Optimistic lock: a heartbeat that lands meanwhile wins, and we look again.
 	orig := session.DeepCopy()
-	session.Status.Phase = c4v1beta1.SessionStale
+	session.Status.Phase = factoryv1beta1.SessionStale
 	if err := r.Status().Patch(ctx, &session, client.MergeFromWithOptions(orig, client.MergeFromWithOptimisticLock{})); err != nil {
 		if apierrors.IsConflict(err) {
 			return ctrl.Result{RequeueAfter: time.Second}, nil
 		}
 		return ctrl.Result{}, err
 	}
-	log.Info("Marked Session Stale", "session", session.Name, "container", session.Spec.ContainerRef.Name,
+	log.Info("Marked Session Stale", "session", session.Name, "unit", session.Spec.UnitRef.Name,
 		"lastHeartbeat", last)
 	return ctrl.Result{}, nil
 }
@@ -115,11 +115,11 @@ func (r *SessionReconciler) staleAfter() time.Duration {
 
 // SetupWithManager sets up the controller with the Manager.
 func (r *SessionReconciler) SetupWithManager(mgr ctrl.Manager) error {
-	// A Container appearing lets its waiting Sessions be adopted.
+	// A Unit appearing lets its waiting Sessions be adopted.
 	toSessions := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
-		var sessions c4v1beta1.SessionList
+		var sessions factoryv1beta1.SessionList
 		if err := mgr.GetClient().List(ctx, &sessions, client.InNamespace(obj.GetNamespace()),
-			client.MatchingFields{indexContainer: obj.GetName()}); err != nil {
+			client.MatchingFields{indexUnit: obj.GetName()}); err != nil {
 			return nil
 		}
 		reqs := make([]reconcile.Request, 0, len(sessions.Items))
@@ -129,8 +129,8 @@ func (r *SessionReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return reqs
 	})
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.Session{}).
-		Watches(&c4v1beta1.Container{}, toSessions, createOrDelete()).
+		For(&factoryv1beta1.Session{}).
+		Watches(&factoryv1beta1.Unit{}, toSessions, createOrDelete()).
 		Named("session").
 		Complete(r)
 }

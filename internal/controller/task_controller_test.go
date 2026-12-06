@@ -33,7 +33,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -41,39 +41,39 @@ import (
 )
 
 // newAgent returns the Agent "claude" with the given number of rounds.
-func newAgent(ns string, rounds int32) *c4v1beta1.Agent {
-	return &c4v1beta1.Agent{ObjectMeta: objectMeta(ns, "claude"),
-		Spec: c4v1beta1.AgentSpec{Image: "thopus/agent-go:dev", MaxRounds: rounds}}
+func newAgent(ns string, rounds int32) *factoryv1beta1.Agent {
+	return &factoryv1beta1.Agent{ObjectMeta: objectMeta(ns, "claude"),
+		Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-go:dev", MaxRounds: rounds}}
 }
 
-// newTask returns a Task on the Container orders-api.
-func newTask(ns, name, goal string) *c4v1beta1.Task {
-	return &c4v1beta1.Task{ObjectMeta: objectMeta(ns, name), Spec: c4v1beta1.TaskSpec{
-		ContainerRef: c4v1beta1.LocalRef{Name: "orders-api"},
-		AgentRef:     c4v1beta1.LocalRef{Name: "claude"},
+// newTask returns a Task on the Unit orders-api.
+func newTask(ns, name, goal string) *factoryv1beta1.Task {
+	return &factoryv1beta1.Task{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.TaskSpec{
+		UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"},
+		AgentRef:     factoryv1beta1.LocalRef{Name: "claude"},
 		Goal:         goal,
 	}}
 }
 
-// readyContainer creates the factory, a Standard and the Container orders-api with
-// it, and waits until the Container is Ready.
-func readyContainer(ns string) {
+// readyUnit creates the factory, a Standard and the Unit orders-api with
+// it, and waits until the Unit is Ready.
+func readyUnit(ns string) {
 	const name = "orders-api"
 	GinkgoHelper()
 	createFactory(ns)
-	container := newContainer(ns, name, "webshop-core", c4v1beta1.ContainerTypeService)
-	container.Spec.StandardRef = &c4v1beta1.LocalRef{Name: "python-strict"}
+	unit := newUnit(ns, name, "webshop-core", factoryv1beta1.UnitTypeService)
+	unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
 	standard := newStandard(ns, "python-strict", "python-fastapi")
 	standard.Spec.ProtectedPaths = []string{"Makefile", "ruff.toml"}
-	mustCreate(newSystem(ns, "webshop-core"), standard, container)
+	mustCreate(newSystem(ns, "webshop-core"), standard, unit)
 	Eventually(func(g Gomega) {
-		g.Expect(k8sClient.Get(ctx, key(ns, name), container)).To(Succeed())
-		g.Expect(container.Status.Phase).To(Equal(c4v1beta1.ContainerReady))
+		g.Expect(k8sClient.Get(ctx, key(ns, name), unit)).To(Succeed())
+		g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
 	}).Should(Succeed())
 }
 
-func getTask(g Gomega, ns, name string) *c4v1beta1.Task {
-	task := &c4v1beta1.Task{}
+func getTask(g Gomega, ns, name string) *factoryv1beta1.Task {
+	task := &factoryv1beta1.Task{}
 	g.Expect(k8sClient.Get(ctx, key(ns, name), task)).To(Succeed())
 	return task
 }
@@ -137,7 +137,7 @@ func finishSandbox(ns, name, task string, result *agentrunner.Result, reason str
 var _ = Describe("Task", func() {
 	It("runs rounds of implement, check and review until it merges", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop\n\nWith an aspect lock."))
 
 		By("starting the implementer in a sandbox without cluster credentials")
@@ -145,16 +145,16 @@ var _ = Describe("Task", func() {
 		Eventually(func(g Gomega) {
 			sandbox = sandboxExists(g, ns, "add-crop-r1-implement")
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(task.Status.Branch).To(Equal("task/add-crop"))
-			g.Expect(task.OwnerReferences).To(ContainElement(HaveField("Kind", "Container")))
+			g.Expect(task.OwnerReferences).To(ContainElement(HaveField("Kind", "Unit")))
 		}).Should(Succeed())
 		spec, _, _ := unstructured.NestedMap(sandbox.Object, "spec", "podTemplate", "spec")
 		Expect(spec["automountServiceAccountToken"]).To(BeFalse())
 		Expect(spec["restartPolicy"]).To(Equal("Never"))
-		containers, _, _ := unstructured.NestedSlice(sandbox.Object, "spec", "podTemplate", "spec", "containers")
-		Expect(containers).To(HaveLen(1))
-		env := containers[0].(map[string]any)["env"]
+		units, _, _ := unstructured.NestedSlice(sandbox.Object, "spec", "podTemplate", "spec", "containers")
+		Expect(units).To(HaveLen(1))
+		env := units[0].(map[string]any)["env"]
 		Expect(env).To(ContainElements(
 			map[string]any{"name": "THOPUS_ROUND", "value": "1"},
 			map[string]any{"name": "THOPUS_MAX_ROUNDS", "value": "3"},
@@ -184,7 +184,7 @@ var _ = Describe("Task", func() {
 			&agentrunner.Result{Role: "implement", Commit: "sha-r1", Summary: "Added crop."}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(task.Status.PullRequest).To(Equal(int32(1)))
 			g.Expect(task.Status.Commit).To(Equal("sha-r1"))
 			g.Expect(task.Status.Summary).To(Equal("Added crop."))
@@ -195,7 +195,7 @@ var _ = Describe("Task", func() {
 		gitFake.SetChecks(ns, "orders-api", "sha-r1", "success")
 		Eventually(func(g Gomega) {
 			sandboxExists(g, ns, "add-crop-r1-review-a1")
-			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(c4v1beta1.TaskReviewing))
+			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(factoryv1beta1.TaskReviewing))
 		}).Should(Succeed())
 
 		By("sending it back when the reviewer asks for changes")
@@ -204,7 +204,7 @@ var _ = Describe("Task", func() {
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
 			g.Expect(task.Status.Round).To(Equal(int32(2)))
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(task.Status.Feedback).To(ContainSubstring("Test an empty image."))
 			g.Expect(task.Status.Review).To(HaveField("Verdict", "changes"))
 			sandboxExists(g, ns, "add-crop-r2-implement")
@@ -227,8 +227,8 @@ var _ = Describe("Task", func() {
 		gitFake.SetChecks(ns, "orders-api", "sha-r2", "success")
 		Eventually(func(g Gomega) {
 			review := sandboxExists(g, ns, "add-crop-r2-review-a1")
-			containers, _, _ := unstructured.NestedSlice(review.Object, "spec", "podTemplate", "spec", "containers")
-			g.Expect(containers[0].(map[string]any)["env"]).To(ContainElement(
+			units, _, _ := unstructured.NestedSlice(review.Object, "spec", "podTemplate", "spec", "containers")
+			g.Expect(units[0].(map[string]any)["env"]).To(ContainElement(
 				And(HaveKeyWithValue("name", "THOPUS_FEEDBACK"), HaveKeyWithValue("value", ContainSubstring("Test an empty image.")))),
 				"the reviewer checks the last round's feedback was addressed")
 		}).Should(Succeed())
@@ -236,7 +236,7 @@ var _ = Describe("Task", func() {
 			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "Complete and tested."}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(task.Status.CompletedAt).NotTo(BeNil())
 			g.Expect(task.Status.Review).To(HaveField("Verdict", "approve"))
 			g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).NotTo(BeNil(), "%+v", task.Status.Conditions)
@@ -247,7 +247,7 @@ var _ = Describe("Task", func() {
 
 		By("keeping the merged pull request's size and its one person commit (measure-and-improve, decisions 3 and 4)")
 		merged := getTask(Default, ns, "add-crop")
-		Expect(merged.Status.PullRequestSize).To(Equal(c4v1beta1.TaskPullRequestSize{Additions: 120, Deletions: 30,
+		Expect(merged.Status.PullRequestSize).To(Equal(factoryv1beta1.TaskPullRequestSize{Additions: 120, Deletions: 30,
 			Files: 4}))
 		Expect(merged.Status.PersonCommits).To(Equal(new(int32(1))),
 			"Ada's commit is a person's; the agent's and main's merge are not")
@@ -255,10 +255,10 @@ var _ = Describe("Task", func() {
 		By("serving the merged Task on the manager's metrics, as one a person wrote code for (#59)")
 		Eventually(func(g Gomega) {
 			g.Expect(factoryMetricValue(g, managerClient, model.MetricTasksMerged, map[string]string{
-				"namespace": ns, "container": "orders-api", "kind": "Implement", "code": model.CodePerson,
+				"namespace": ns, "unit": "orders-api", "kind": "Implement", "code": model.CodePerson,
 				"approved": model.ApprovedReviewer})).To(Equal(1.0))
 			g.Expect(factoryMetricValue(g, managerClient, model.MetricTasks, map[string]string{
-				"namespace": ns, "container": "orders-api", "kind": "Implement", "phase": "Merged"})).To(Equal(1.0))
+				"namespace": ns, "unit": "orders-api", "kind": "Implement", "phase": "Merged"})).To(Equal(1.0))
 			g.Expect(factoryMetricValue(g, managerClient, model.MetricAgentRuns, map[string]string{
 				"namespace": ns, "agent": "claude", "harness": "claude-code", "model": model.MetricNone, "role": "review"})).
 				To(Equal(2.0), "round 1's review and round 2's")
@@ -269,11 +269,11 @@ var _ = Describe("Task", func() {
 		// operator reads it once, at the first reconcile that finds none kept,
 		// which the status update starts.
 		gitFake.SetPullSize(ns, "orders-api", 1, 121, 30, 4)
-		merged.Status.PullRequestSize, merged.Status.PersonCommits = c4v1beta1.TaskPullRequestSize{}, nil
+		merged.Status.PullRequestSize, merged.Status.PersonCommits = factoryv1beta1.TaskPullRequestSize{}, nil
 		Expect(k8sClient.Status().Update(ctx, merged)).To(Succeed())
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.PullRequestSize).To(Equal(c4v1beta1.TaskPullRequestSize{Additions: 121, Deletions: 30,
+			g.Expect(task.Status.PullRequestSize).To(Equal(factoryv1beta1.TaskPullRequestSize{Additions: 121, Deletions: 30,
 				Files: 4}))
 			g.Expect(task.Status.PersonCommits).To(Equal(new(int32(1))))
 		}).Should(Succeed())
@@ -294,7 +294,7 @@ var _ = Describe("Task", func() {
 	// returns the head it merged and the commit on main. moved, when set, is
 	// the tree the head holds: not main's, as if main moved during the merge.
 	mergedWithEdit := func(ns, moved string) (head string, merge ports.Commit) {
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		head, err := gitFake.PushBranch(ctx, ports.Repository{Owner: ns, Name: "orders-api"}, gitFake.MainHead(ns, "orders-api").Hash,
@@ -310,7 +310,7 @@ var _ = Describe("Task", func() {
 		finishSandbox(ns, "add-crop-r1-review-a1", "add-crop",
 			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "Good."}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 		}).Should(Succeed())
 		return head, gitFake.MainHead(ns, "orders-api")
 	}
@@ -343,7 +343,7 @@ var _ = Describe("Task", func() {
 
 	It("stops at its Crew's cost cap and goes on when the cap is raised (#1893)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 3)
 		crew := newCrew(ns)
 		crew.Spec.TaskBudgetUSD = 1
@@ -355,7 +355,7 @@ var _ = Describe("Task", func() {
 		finishSandbox(ns, "add-crop-r1-implement", "add-crop",
 			&agentrunner.Result{Role: "implement", Commit: "sha-r1", CostMilliUSD: new(int64(1000))}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 		}).Should(Succeed())
 
 		By("starting no review once the runs' cost reached the cap")
@@ -374,7 +374,7 @@ var _ = Describe("Task", func() {
 
 		By("starting the review once the cap is raised")
 		Eventually(func(g Gomega) {
-			var c c4v1beta1.Crew
+			var c factoryv1beta1.Crew
 			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(crew), &c)).To(Succeed())
 			c.Spec.TaskBudgetUSD = 2
 			g.Expect(k8sClient.Update(ctx, &c)).To(Succeed())
@@ -384,7 +384,7 @@ var _ = Describe("Task", func() {
 
 	It("reviews under its Crew's cost cap (#1893)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 3)
 		crew := newCrew(ns)
 		crew.Spec.TaskBudgetUSD = 1
@@ -396,7 +396,7 @@ var _ = Describe("Task", func() {
 		finishSandbox(ns, "add-crop-r1-implement", "add-crop",
 			&agentrunner.Result{Role: "implement", Commit: "sha-r1", CostMilliUSD: new(int64(999))}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 		}).Should(Succeed())
 		gitFake.SetChecks(ns, "orders-api", "sha-r1", "success")
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-review-a1") }).Should(Succeed())
@@ -404,14 +404,14 @@ var _ = Describe("Task", func() {
 
 	It("has no cost cap when its Crew's taskBudgetUSD is 0, which omitempty leaves unset (#1893)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 3)
 		crew := newCrew(ns)
 		crew.Spec.TaskBudgetUSD = 0
 		task := newTask(ns, "add-crop", "Add crop")
 		task.Labels = map[string]string{LabelCrew: crew.Name}
 		mustCreate(crew, task)
-		var stored c4v1beta1.Crew
+		var stored factoryv1beta1.Crew
 		Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(crew), &stored)).To(Succeed())
 		Expect(stored.Spec.TaskBudgetUSD).To(BeZero())
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
@@ -419,7 +419,7 @@ var _ = Describe("Task", func() {
 		finishSandbox(ns, "add-crop-r1-implement", "add-crop",
 			&agentrunner.Result{Role: "implement", Commit: "sha-r1", CostMilliUSD: new(int64(250_000))}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 		}).Should(Succeed())
 
 		By("starting the review however much the runs cost")
@@ -433,7 +433,7 @@ var _ = Describe("Task", func() {
 
 	It("works out a run's cost from its tokens when its agent reported none and its model has a price (#58)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		agent := newAgent(ns, 3)
 		agent.Spec.Model = testPricedModel
 		mustCreate(agent, newTask(ns, "add-crop", "Add crop"))
@@ -445,7 +445,7 @@ var _ = Describe("Task", func() {
 				Tokens: &model.TokenUsage{Input: 1_000_000, Output: 100_000}}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(task.Status.CostMilliUSD).To(Equal(int64(2000)))
 			g.Expect(task.Status.RunsWithoutCost).To(BeZero())
 			g.Expect(task.Status.Runs).To(HaveLen(1))
@@ -471,7 +471,7 @@ var _ = Describe("Task", func() {
 
 	It("adds up what its runs cost and used, and counts the runs whose agent didn't say", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		gitFake.PushBranchHead(ns, "orders-api", "task/add-crop", "sha-r1")
@@ -480,15 +480,15 @@ var _ = Describe("Task", func() {
 				Tokens: &model.TokenUsage{Input: 10, Output: 2000, CacheRead: 90000, CacheWrite: 30000, LargestSession: 140000}}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(task.Status.CostMilliUSD).To(Equal(int64(312)))
 			g.Expect(task.Status.RunsWithoutCost).To(BeZero())
-			g.Expect(task.Status.Tokens).To(Equal(&c4v1beta1.TokenUsage{Input: 10, Output: 2000, CacheRead: 90000,
+			g.Expect(task.Status.Tokens).To(Equal(&factoryv1beta1.TokenUsage{Input: 10, Output: 2000, CacheRead: 90000,
 				CacheWrite: 30000, LargestSession: 140000}))
 		}).Should(Succeed())
 
 		By("changing the Agent's model while the checks run: the next runs are on it, the ended one keeps its own")
-		var agent c4v1beta1.Agent
+		var agent factoryv1beta1.Agent
 		Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: "claude"}, &agent)).To(Succeed())
 		// A merge patch, not an Update of the read: the operator writes the
 		// Agent too, and a stale resourceVersion would conflict (thopus#27).
@@ -500,7 +500,7 @@ var _ = Describe("Task", func() {
 		// the patch started the review on the Agent without a model, and the
 		// spec then failed on main (#70): wait for the operator to see it.
 		Eventually(func(g Gomega) {
-			var seen c4v1beta1.Agent
+			var seen factoryv1beta1.Agent
 			g.Expect(managerClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: "claude"}, &seen)).To(Succeed())
 			g.Expect(seen.Spec.Model).To(Equal("claude-sonnet-5-5"))
 		}).Should(Succeed())
@@ -515,7 +515,7 @@ var _ = Describe("Task", func() {
 			g.Expect(task.Status.Round).To(Equal(int32(2)))
 			g.Expect(task.Status.CostMilliUSD).To(Equal(int64(312)))
 			g.Expect(task.Status.RunsWithoutCost).To(Equal(int32(1)))
-			g.Expect(task.Status.Tokens).To(Equal(&c4v1beta1.TokenUsage{Input: 10, Output: 2000, CacheRead: 90000,
+			g.Expect(task.Status.Tokens).To(Equal(&factoryv1beta1.TokenUsage{Input: 10, Output: 2000, CacheRead: 90000,
 				CacheWrite: 30000, LargestSession: 140000, RunsWithout: 1}))
 		}).Should(Succeed())
 
@@ -529,7 +529,7 @@ var _ = Describe("Task", func() {
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
 			g.Expect(task.Status.CostMilliUSD).To(Equal(int64(412)))
-			g.Expect(task.Status.Tokens).To(Equal(&c4v1beta1.TokenUsage{Input: 15, Output: 3000, CacheRead: 130000,
+			g.Expect(task.Status.Tokens).To(Equal(&factoryv1beta1.TokenUsage{Input: 15, Output: 3000, CacheRead: 130000,
 				CacheWrite: 38000, LargestSession: 140000, RunsWithout: 1, SessionHandoffs: 2}))
 		}).Should(Succeed())
 		Eventually(func(g Gomega) {
@@ -553,15 +553,15 @@ var _ = Describe("Task", func() {
 			runs[i].EndedAt = metav1.Time{}
 		}
 		const sonnet = "claude-sonnet-5-5"
-		Expect(runs).To(Equal([]c4v1beta1.TaskAgentRun{
+		Expect(runs).To(Equal([]factoryv1beta1.TaskAgentRun{
 			{Round: 1, Role: "implement", Sandbox: "add-crop-r1-implement", Agent: "claude", Harness: "claude-code",
 				CostMilliUSD: new(int64(312)),
-				Tokens:       &c4v1beta1.TokenUsage{Input: 10, Output: 2000, CacheRead: 90000, CacheWrite: 30000, LargestSession: 140000}},
+				Tokens:       &factoryv1beta1.TokenUsage{Input: 10, Output: 2000, CacheRead: 90000, CacheWrite: 30000, LargestSession: 140000}},
 			{Round: 1, Role: "review", Sandbox: "add-crop-r1-review-a1", Agent: "claude", Harness: "claude-code",
-				Model: sonnet, Tokens: &c4v1beta1.TokenUsage{RunsWithout: 1}},
+				Model: sonnet, Tokens: &factoryv1beta1.TokenUsage{RunsWithout: 1}},
 			{Round: 2, Role: "implement", Sandbox: "add-crop-r2-implement", Agent: "claude", Harness: "claude-code",
 				Model: sonnet, CostMilliUSD: new(int64(100)),
-				Tokens: &c4v1beta1.TokenUsage{Input: 5, Output: 1000, CacheRead: 40000, CacheWrite: 8000,
+				Tokens: &factoryv1beta1.TokenUsage{Input: 5, Output: 1000, CacheRead: 40000, CacheWrite: 8000,
 					LargestSession: 60000, SessionHandoffs: 2},
 				SessionHandoffs: []int64{134000, 141200}},
 		}))
@@ -569,7 +569,7 @@ var _ = Describe("Task", func() {
 
 	It("sends failed checks back to the implementer", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 2), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		gitFake.PushBranchHead(ns, "orders-api", "task/add-crop", "sha-r1")
@@ -586,7 +586,7 @@ var _ = Describe("Task", func() {
 
 	It("goes on to CI when the check fails on main in the workspace too, saying so", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 2), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		gitFake.PushBranchHead(ns, "orders-api", "task/add-crop", "sha-r1")
@@ -594,9 +594,9 @@ var _ = Describe("Task", func() {
 			CheckFailsOnBase: "download engine\ncurl: (22) 404 Not Found\n"}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(task.Status.Round).To(Equal(int32(1)), "no round is spent")
-			g.Expect(task.Status.History).To(ContainElement(And(HaveField("Phase", c4v1beta1.TaskChecking),
+			g.Expect(task.Status.History).To(ContainElement(And(HaveField("Phase", factoryv1beta1.TaskChecking),
 				HaveField("Round", int32(1)), HaveField("Message", ContainSubstring(
 					"`make check` fails on main in the agent's workspace too, so CI decides")))),
 				"the round's history keeps the step's message after the checks' wait replaces it")
@@ -625,19 +625,19 @@ var _ = Describe("Task", func() {
 	// often the status write after them fails.
 	It("says the check fails on main once when the status write after opening the pull request fails", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 2), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		taskKey := client.ObjectKey{Namespace: ns, Name: "add-crop"}
-		taskStatusFaults.failNext(taskKey, 2, func(t *c4v1beta1.Task) bool {
-			return t.Status.Phase == c4v1beta1.TaskChecking
+		taskStatusFaults.failNext(taskKey, 2, func(t *factoryv1beta1.Task) bool {
+			return t.Status.Phase == factoryv1beta1.TaskChecking
 		})
 		gitFake.PushBranchHead(ns, "orders-api", "task/add-crop", "sha-r1")
 		finishSandbox(ns, "add-crop-r1-implement", "add-crop", &agentrunner.Result{Role: "implement", Commit: "sha-r1",
 			CheckFailsOnBase: "download engine\ncurl: (22) 404 Not Found\n"}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(task.Status.PullRequest).NotTo(BeZero())
 		}).Should(Succeed())
 		Expect(taskStatusFaults.pending(taskKey)).To(BeZero())
@@ -671,7 +671,7 @@ var _ = Describe("Task", func() {
 	// write that records it fails: the retry finds the run, not a new review.
 	It("keeps a review's verdict when the status write after it fails", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		gitFake.PushBranchHead(ns, "orders-api", "task/add-crop", "sha-r1")
@@ -679,7 +679,7 @@ var _ = Describe("Task", func() {
 		gitFake.SetChecks(ns, "orders-api", "sha-r1", "success")
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-review-a1") }).Should(Succeed())
 		taskKey := client.ObjectKey{Namespace: ns, Name: "add-crop"}
-		taskStatusFaults.failNext(taskKey, 2, func(t *c4v1beta1.Task) bool { return t.Status.Round == 2 })
+		taskStatusFaults.failNext(taskKey, 2, func(t *factoryv1beta1.Task) bool { return t.Status.Round == 2 })
 		finishSandbox(ns, "add-crop-r1-review-a1", "add-crop", &agentrunner.Result{Role: "review", Verdict: "changes",
 			Summary: "Test an empty image.", CostMilliUSD: new(int64(40))}, "")
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r2-implement") }).Should(Succeed())
@@ -698,7 +698,7 @@ var _ = Describe("Task", func() {
 
 	It("fails a Task whose checks ran the runner out of room, costing no round", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 2), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		gitFake.PushBranchHead(ns, "orders-api", "task/add-crop", "sha-r1")
@@ -708,7 +708,7 @@ var _ = Describe("Task", func() {
 		gitFake.SetChecks(ns, "orders-api", "sha-r1", "failure")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 			g.Expect(task.Status.Round).To(Equal(int32(1)))
 			g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).To(
 				HaveField("Reason", model.ReasonRunnerOutOfSpace))
@@ -718,24 +718,24 @@ var _ = Describe("Task", func() {
 
 	It("fails after the last round, saying why", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		finishSandbox(ns, "add-crop-r1-implement", "add-crop", nil, "OOMKilled")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 			cond := condition(task.Status.Conditions, ConditionSucceeded)
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Message).To(ContainSubstring("ended without a result: OOMKilled"))
 			g.Expect(task.Status.RunsWithoutCost).To(Equal(int32(1)), "a run without a result reported no cost")
-			g.Expect(task.Status.Tokens).To(Equal(&c4v1beta1.TokenUsage{RunsWithout: 1}), "nor tokens")
+			g.Expect(task.Status.Tokens).To(Equal(&factoryv1beta1.TokenUsage{RunsWithout: 1}), "nor tokens")
 		}).Should(Succeed())
 	})
 
 	It("fails when its pull request is closed without merging", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 2), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		gitFake.PushBranchHead(ns, "orders-api", "task/add-crop", "sha-r1")
@@ -748,42 +748,42 @@ var _ = Describe("Task", func() {
 			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "Fine."}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 			g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).
 				To(HaveField("Reason", "PullRequestClosed"))
 		}).Should(Succeed())
 		Expect(gitFake.Reviews(ns, "orders-api", 1)).To(BeEmpty(), "no approval on a closed pull request")
 	})
 
-	It("refuses a Container whose default branch isn't protected", func() {
+	It("refuses a Unit whose default branch isn't protected", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		container := newContainer(ns, "orders-api", "webshop-core", c4v1beta1.ContainerTypeService)
-		mustCreate(newSystem(ns, "webshop-core"), container, newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		mustCreate(newSystem(ns, "webshop-core"), unit, newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 			g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).
 				To(HaveField("Message", ContainSubstring("has no Standard")))
 		}).Should(Succeed())
 		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "add-crop-r1-implement"), newSandbox()))).To(BeTrue())
 	})
 
-	It("waits for its Container, and for earlier Tasks on it", func() {
+	It("waits for its Unit, and for earlier Tasks on it", func() {
 		ns := newProjectNamespace()
 		mustCreate(newAgent(ns, 1),
 			newTask(ns, "first", "First change"))
 		Eventually(func(g Gomega) {
 			g.Expect(condition(getTask(g, ns, "first").Status.Conditions, ConditionProgressing)).
-				To(HaveField("Message", "Container orders-api not found"))
+				To(HaveField("Message", "Unit orders-api not found"))
 		}).Should(Succeed())
 
-		readyContainer(ns)
+		readyUnit(ns)
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "first-r1-implement") }).Should(Succeed())
 		mustCreate(newTask(ns, "second", "Second change"))
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "second")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskPending))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskPending))
 			g.Expect(condition(task.Status.Conditions, ConditionProgressing)).
 				To(HaveField("Message", ContainSubstring("Waiting for Task first")))
 		}).Should(Succeed())
@@ -791,16 +791,16 @@ var _ = Describe("Task", func() {
 		finishSandbox(ns, "first-r1-implement", "first", &agentrunner.Result{Role: "implement",
 			Error: "the agent made no changes"}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "first").Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(getTask(g, ns, "first").Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 			sandboxExists(g, ns, "second-r1-implement")
 		}).Should(Succeed())
 	})
 
 	It("waits for the Agent's credentials", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		agent := newAgent(ns, 1)
-		agent.Spec.CredentialsSecretRef = &c4v1beta1.LocalRef{Name: "claude-credentials"}
+		agent.Spec.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: "claude-credentials"}
 		mustCreate(agent, newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) {
 			cond := condition(getTask(g, ns, "add-crop").Status.Conditions, ConditionProgressing)
@@ -828,9 +828,9 @@ var _ = Describe("Task", func() {
 			Expect(apierrors.IsNotFound(err)).To(BeTrue())
 		}
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		agent := newAgent(ns, 1)
-		agent.Spec.CredentialsSecretRef = &c4v1beta1.LocalRef{Name: sharedToken}
+		agent.Spec.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: sharedToken}
 		agent.Spec.Upstream = "local"
 		mustCreate(agent, newTask(ns, "add-crop", "Add crop"))
 		waitsFor := func(message string) {
@@ -845,13 +845,13 @@ var _ = Describe("Task", func() {
 
 		By("asking for the label while the namespace hasn't opted in")
 		waitsFor("Agent claude is on the factory's shared Secret " + sharedToken + ": label namespace " + ns + " " +
-			c4v1beta1.LabelSharedSecrets + "=true, so its agents reach the factory's model proxy")
+			factoryv1beta1.LabelSharedSecrets + "=true, so its agents reach the factory's model proxy")
 
 		By("naming the operator's namespace once it has, while the source is missing")
 		namespace := &corev1.Namespace{}
 		Expect(k8sClient.Get(ctx, key("", ns), namespace)).To(Succeed())
 		Expect(patch(namespace, func() {
-			namespace.Labels = map[string]string{c4v1beta1.LabelSharedSecrets: "true"}
+			namespace.Labels = map[string]string{factoryv1beta1.LabelSharedSecrets: "true"}
 		})).To(Succeed())
 		waitsFor("Secret " + sharedToken + " of Agent claude not found in namespace " + operatorNamespace)
 
@@ -896,13 +896,13 @@ var _ = Describe("Agent", func() {
 	It("names a model proxy upstream only for a harness that calls one, by a name the proxy can have (#58)", func() {
 		ns := newProjectNamespace()
 		agent := newAgent(ns, 3)
-		agent.Spec.Harness = c4v1beta1.HarnessCodex
+		agent.Spec.Harness = factoryv1beta1.HarnessCodex
 		agent.Spec.Upstream = "local"
 		mustCreate(agent)
 
 		standIn := newAgent(ns, 3)
 		standIn.Name = "stand-in"
-		standIn.Spec.Harness = c4v1beta1.HarnessStandIn
+		standIn.Spec.Harness = factoryv1beta1.HarnessStandIn
 		standIn.Spec.Upstream = "local"
 		Expect(k8sClient.Create(ctx, standIn)).To(MatchError(ContainSubstring(
 			"upstream names the model proxy's upstream a harness calls; the stand-in and an external Agent call none")))
@@ -967,7 +967,7 @@ func sandboxPodSpec(g Gomega, sandbox *unstructured.Unstructured) corev1.PodSpec
 var _ = Describe("Task with an interrupted run", func() {
 	It("resumes it in place up to MaxResumes times, then reruns it up to MaxReruns times, then spends the round", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
 		killed := &agentrunner.Result{Role: "implement", Error: "claude failed: signal: killed", Interrupted: true}
 		first := model.SandboxName("add-crop", 1, 0, model.RoleImplementer, 1, 0)
@@ -1011,7 +1011,7 @@ var _ = Describe("Task with an interrupted run", func() {
 
 	It("gives the sandbox a checkpoint volume, and resumes an interrupted run with the current Agent and its remaining time", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
 		const name = "add-crop-r1-implement"
 		var sandbox *unstructured.Unstructured
@@ -1068,7 +1068,7 @@ var _ = Describe("Task with an interrupted run", func() {
 
 		By("resuming it with the Agent's new image once the pod is gone")
 		Eventually(func(g Gomega) {
-			var agent c4v1beta1.Agent
+			var agent factoryv1beta1.Agent
 			g.Expect(k8sClient.Get(ctx, key(ns, "claude"), &agent)).To(Succeed())
 			agent.Spec.Image = "thopus/agent-go:new"
 			g.Expect(k8sClient.Update(ctx, &agent)).To(Succeed())
@@ -1078,12 +1078,12 @@ var _ = Describe("Task with an interrupted run", func() {
 		// wake the Task before its cache has the new Agent; the run resumed
 		// then with the image the Agent had.
 		Eventually(func(g Gomega) {
-			var cached c4v1beta1.Agent
+			var cached factoryv1beta1.Agent
 			g.Expect(managerClient.Get(ctx, key(ns, "claude"), &cached)).To(Succeed())
 			g.Expect(cached.Spec.Image).To(Equal("thopus/agent-go:new"))
 		}).Should(Succeed())
 		Expect(k8sClient.Delete(ctx, running, client.GracePeriodSeconds(0))).To(Succeed())
-		var agent c4v1beta1.Agent
+		var agent factoryv1beta1.Agent
 		Expect(k8sClient.Get(ctx, key(ns, "claude"), &agent)).To(Succeed())
 		remaining := int64((runTimeout(&agent) - 9*time.Minute).Seconds())
 		Eventually(func(g Gomega) {
@@ -1111,13 +1111,13 @@ var _ = Describe("Task with an interrupted run", func() {
 		finishSandbox(ns, name, "add-crop", &agentrunner.Result{Role: "implement", Commit: "sha-r1",
 			Summary: "Added crop."}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 		}, "20s").Should(Succeed())
 	})
 
 	It("resumes in place a round whose Git host stayed unreachable, without counting a rerun", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }, "20s").Should(Succeed())
 		// The Git host restarting through every retry of the clone, as thopus-agent reports it.
@@ -1138,7 +1138,7 @@ var _ = Describe("Task with an interrupted run", func() {
 
 	It("resumes a round whose pod was deleted and replaced under the same sandbox", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 
@@ -1185,7 +1185,7 @@ var _ = Describe("Task with an interrupted run", func() {
 
 	It("reruns a review lost in a cluster outage, but spends one that ran out its time", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		gitFake.PushBranchHead(ns, "orders-api", "task/add-crop", "sha-r1")
@@ -1218,7 +1218,7 @@ var _ = Describe("Task with an interrupted run", func() {
 var _ = Describe("Task with an unavailable agent", func() {
 	It("keeps its round and tries the same step again later", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		back := time.Now().Add(3 * time.Second).UTC()
@@ -1226,7 +1226,7 @@ var _ = Describe("Task with an unavailable agent", func() {
 			Error: "claude ended with an error: usage limit reached", Unavailable: true, RetryAt: &back}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(task.Status.Round).To(Equal(int32(1)), "a usage limit costs no round")
 			g.Expect(task.Status.AgentBackAt).NotTo(BeNil())
 			g.Expect(condition(task.Status.Conditions, ConditionProgressing)).To(HaveField("Reason", "AgentUnavailable"))
@@ -1246,7 +1246,7 @@ var _ = Describe("Task with an unavailable agent", func() {
 	It("suspends a run that saved its checkpoint until RetryAt, then resumes it in place with the current "+
 		"Agent, no round spent (#1996)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
 		const name = "add-crop-r1-implement"
 		runningPod(ns, name, "add-crop")
@@ -1263,7 +1263,7 @@ var _ = Describe("Task with an unavailable agent", func() {
 			_, hasShutdown, _ := unstructured.NestedString(sandbox.Object, "spec", "shutdownTime")
 			g.Expect(hasShutdown).To(BeFalse(), "the wait may last past the sandbox's shutdown time")
 			task := getTask(g, ns, "add-crop")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(task.Status.Round).To(Equal(int32(1)), "a usage limit costs no round")
 			g.Expect(task.Status.Resumes).To(BeZero(), "a wait for the agent is no interruption")
 			g.Expect(task.Status.Reruns).To(BeZero())
@@ -1287,7 +1287,7 @@ var _ = Describe("Task with an unavailable agent", func() {
 			g.Expect(sandboxMode(g, ns, name)).To(Equal(operatingModeSuspended))
 		}, "2s").Should(Succeed())
 		Eventually(func(g Gomega) {
-			var agent c4v1beta1.Agent
+			var agent factoryv1beta1.Agent
 			g.Expect(k8sClient.Get(ctx, key(ns, "claude"), &agent)).To(Succeed())
 			agent.Spec.Image = "thopus/agent-go:new"
 			g.Expect(k8sClient.Update(ctx, &agent)).To(Succeed())
@@ -1314,7 +1314,7 @@ var _ = Describe("Task with an unavailable agent", func() {
 
 	It("handles one in a Sandbox without the checkpoint volume as before (#1996)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		const name = "add-crop-r1-implement"
 		By("a Sandbox made before checkpoints, with no checkpoint claim")
 		old := newSandbox()
@@ -1359,9 +1359,9 @@ var _ = Describe("Task with an unavailable agent", func() {
 })
 
 var _ = Describe("Agent tokens after an upgrade", func() {
-	It("revokes the bot's old token once no sandbox of the Container uses it, and not before", func() {
+	It("revokes the bot's old token once no sandbox of the Unit uses it, and not before", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		user := ns + "-orders-api-agent"
 
 		By("an operator before the upgrade made a token with fewer scopes, which a running sandbox holds")
@@ -1370,7 +1370,7 @@ var _ = Describe("Agent tokens after an upgrade", func() {
 		running := newSandbox()
 		running.SetNamespace(ns)
 		running.SetName("fix-login-r1-implement")
-		running.SetLabels(map[string]string{c4v1beta1.LabelContainer: "orders-api", LabelAgentSandbox: agentSandboxValue})
+		running.SetLabels(map[string]string{factoryv1beta1.LabelUnit: "orders-api", LabelAgentSandbox: agentSandboxValue})
 		Expect(unstructured.SetNestedSlice(running.Object, []any{map[string]any{"name": "agent", "image": "agent"}},
 			"spec", "podTemplate", "spec", "containers")).To(Succeed())
 		Expect(k8sClient.Create(ctx, running)).To(Succeed())
@@ -1388,7 +1388,7 @@ var _ = Describe("Agent tokens after an upgrade", func() {
 		finishSandbox(ns, "add-crop-r1-implement", "add-crop",
 			&agentrunner.Result{Role: "implement", Commit: "sha-r1", Summary: "Added crop."}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(getTask(g, ns, "add-crop").Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 		}).Should(Succeed())
 		Expect(gitFake.Revocations(user)).To(BeZero(), "a running agent never loses its token")
 		Expect(k8sClient.Get(ctx, key(ns, "orders-api-agent-git"), &secret)).To(Succeed())

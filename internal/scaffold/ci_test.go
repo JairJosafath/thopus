@@ -185,7 +185,7 @@ func TestRenderLayerCI(t *testing.T) {
 	gitea := giteaActions(t)
 	files := tree(
 		"Makefile", "check:",
-		ciDir+"giteaActions/.gitea/workflows/check.yaml.tmpl", "name: {{ .CI.Name }} for {{ .Container }}",
+		ciDir+"giteaActions/.gitea/workflows/check.yaml.tmpl", "name: {{ .CI.Name }} for {{ .Unit }}",
 		ciDir+"otherCI/.other-ci.yml", "check:",
 		metaDir+"README.md", "about",
 	)
@@ -247,7 +247,7 @@ func TestRenderLayerCI(t *testing.T) {
 // standardsWithCI are the Standards that keep CI files for every CI system
 // the factory knows (#78). factory-self joined them with v1.1.0 (#300): the
 // factory's own home on GitHub still adopts its repository and names the
-// checks of its own workflows (spec.checkContexts), but a Container that
+// checks of its own workflows (spec.checkContexts), but a Unit that
 // picks the catalog entry on GitHub no longer ends in UnsupportedCIError.
 var standardsWithCI = []string{"aws-standard", "factory-self", "go-operator-standard", "go-standard",
 	"hello-standard", "python-standard", "ts-standard"}

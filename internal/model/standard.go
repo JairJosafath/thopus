@@ -263,7 +263,7 @@ func StandardChangeIssue(issue int, task string, p Proposal) (title, body string
 	return title, body
 }
 
-// StandardVersion is what a Container's Standard files render from: the
+// StandardVersion is what a Unit's Standard files render from: the
 // Standard's template ref and when CI runs the full check. Checks is
 // ChecksEveryChange or ChecksBeforeRelease; empty reads as ChecksEveryChange.
 type StandardVersion struct {
@@ -287,7 +287,7 @@ func (v StandardVersion) String() string {
 	return v.Ref
 }
 
-// StandardUpdateBranch is the branch that updates a Container to version to of
+// StandardUpdateBranch is the branch that updates a Unit to version to of
 // the Standard name: "standard-update/<name>-<ref>", where every character of
 // ref outside [A-Za-z0-9._-] becomes "-", followed by "-before-release" when
 // the checks are BeforeRelease.
@@ -377,7 +377,7 @@ const (
 // changes.
 func StandardUpdateBody(name string, from, to StandardVersion, paths, merged []string, leftOut LeftOut) string {
 	return standardUpdateBody("The operator", "The operator merges this pull request itself once CI passes. "+
-		"Close it to drop the update until the Standard's ref or the Container's checks change again.\n",
+		"Close it to drop the update until the Standard's ref or the Unit's checks change again.\n",
 		name, from, to, paths, merged, leftOut)
 }
 
@@ -431,7 +431,7 @@ func writeLeftOut(b *strings.Builder, to string, leftOut LeftOut) {
 		b.WriteString(" Once this pull request merges, bring in by hand what you want of them: the next update " +
 			"plans them again from this one's ref.\n\n")
 	} else {
-		b.WriteString(" Once this pull request merges, a person settles them all on the Container:\n\n")
+		b.WriteString(" Once this pull request merges, a person settles them all on the Unit:\n\n")
 		fmt.Fprintf(b, "- take the Standard's version: `%s`\n- or keep the repository's: `%s`\n\n", leftOut.Take,
 			leftOut.Keep)
 	}
@@ -704,7 +704,7 @@ func ScaffoldedRef(scaffoldedFrom []string, name string) string {
 	return ""
 }
 
-// When a Container's CI runs its full check (its spec.checks).
+// When a Unit's CI runs its full check (its spec.checks).
 const (
 	// ChecksEveryChange runs the full check on every pull request and push to main.
 	ChecksEveryChange = "EveryChange"
@@ -713,9 +713,9 @@ const (
 	ChecksBeforeRelease = "BeforeRelease"
 )
 
-// EffectiveChecks is what a Container's templates render: BeforeRelease only
-// when the Container asks for it and its Standard can do it, else EveryChange.
-// asked is the Container's spec.checks, where empty reads as EveryChange.
+// EffectiveChecks is what a Unit's templates render: BeforeRelease only
+// when the Unit asks for it and its Standard can do it, else EveryChange.
+// asked is the Unit's spec.checks, where empty reads as EveryChange.
 func EffectiveChecks(asked string, standardCan bool) string {
 	if asked == ChecksBeforeRelease && standardCan {
 		return ChecksBeforeRelease

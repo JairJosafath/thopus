@@ -25,11 +25,11 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// The AWS Frameworks render the Container's spec.operations into
+// The AWS Frameworks render the Unit's spec.operations into
 // infra/operations.ts, and aws-standard its runbook from it
 // (plans/aws-production.md, decisions 1 and 3).
 
-// renderOperations renders framework with aws-standard for a Container whose
+// renderOperations renders framework with aws-standard for a Unit whose
 // spec.operations is c.
 func renderOperations(t *testing.T, typ, framework string, c model.OperationsChoices) Result {
 	t.Helper()
@@ -149,7 +149,7 @@ func TestAWSFrameworksWithoutOperationsRenderNoBlock(t *testing.T) {
 }
 
 // runbookSays is what each Framework with operations has its runbook say for
-// a Container whose block sets every field but retentionDays (35, the
+// a Unit whose block sets every field but retentionDays (35, the
 // default): the block's values and the steps its kind of data shares;
 // awsOperationsFrameworks adds the lines only its own branch has.
 var runbookSays = map[string][]string{
@@ -518,7 +518,7 @@ func TestAWSStandardWritesNoEC2SignalRulesForAFrameworkWithoutOperations(t *test
 }
 
 // runbookResources is the file that lists an AWS stack's own resources, its
-// alarms and the steps particular to them: the Container's, beside the
+// alarms and the steps particular to them: the Unit's, beside the
 // Standard's docs/runbook.md (#276).
 const runbookResources = "docs/runbook-resources.md"
 
@@ -549,7 +549,7 @@ func TestAWSStandardRunbookNamesNoScaffoldResource276(t *testing.T) {
 		t.Errorf("aws-standard's protectedPaths %v leave out docs/runbook.md", protected)
 	}
 	if touched := model.ProtectedTouched([]string{runbookResources}, protected); len(touched) > 0 {
-		t.Errorf("aws-standard's protectedPaths %v protect %s, the Container's", protected, runbookResources)
+		t.Errorf("aws-standard's protectedPaths %v protect %s, the Unit's", protected, runbookResources)
 	}
 	week := int32(7)
 	for _, f := range awsOperationsFrameworks {

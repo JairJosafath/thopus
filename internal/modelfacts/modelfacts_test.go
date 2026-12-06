@@ -37,7 +37,7 @@ import (
 	utilyaml "k8s.io/apimachinery/pkg/util/yaml"
 	"sigs.k8s.io/yaml"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -47,8 +47,8 @@ import (
 // sample is the webshop sample (config/samples/webshop) as a caller reads it.
 type sample struct {
 	objs       modelfacts.Objects
-	containers []c4v1beta1.Container
-	systems    []c4v1beta1.SoftwareSystem
+	units []factoryv1beta1.Unit
+	systems    []factoryv1beta1.SoftwareSystem
 }
 
 func readSample(t *testing.T, token string) sample {
@@ -80,45 +80,45 @@ func readSample(t *testing.T, token string) sample {
 			}
 			switch head.Kind {
 			case "Project":
-				s.objs.Project = &c4v1beta1.Project{}
+				s.objs.Project = &factoryv1beta1.Project{}
 				into(s.objs.Project)
 			case "GitProvider":
-				s.objs.GitProviders = append(s.objs.GitProviders, c4v1beta1.GitProvider{})
+				s.objs.GitProviders = append(s.objs.GitProviders, factoryv1beta1.GitProvider{})
 				into(&s.objs.GitProviders[len(s.objs.GitProviders)-1])
 			case "Bundle":
-				s.objs.Bundles = append(s.objs.Bundles, c4v1beta1.Bundle{})
+				s.objs.Bundles = append(s.objs.Bundles, factoryv1beta1.Bundle{})
 				into(&s.objs.Bundles[len(s.objs.Bundles)-1])
 			case "Framework":
-				s.objs.Frameworks = append(s.objs.Frameworks, c4v1beta1.Framework{})
+				s.objs.Frameworks = append(s.objs.Frameworks, factoryv1beta1.Framework{})
 				into(&s.objs.Frameworks[len(s.objs.Frameworks)-1])
 			case "Standard":
-				s.objs.Standards = append(s.objs.Standards, c4v1beta1.Standard{})
+				s.objs.Standards = append(s.objs.Standards, factoryv1beta1.Standard{})
 				into(&s.objs.Standards[len(s.objs.Standards)-1])
 			case "Compute":
-				s.objs.Computes = append(s.objs.Computes, c4v1beta1.Compute{})
+				s.objs.Computes = append(s.objs.Computes, factoryv1beta1.Compute{})
 				into(&s.objs.Computes[len(s.objs.Computes)-1])
 			case "Deployment":
-				s.objs.Deployments = append(s.objs.Deployments, c4v1beta1.Deployment{})
+				s.objs.Deployments = append(s.objs.Deployments, factoryv1beta1.Deployment{})
 				into(&s.objs.Deployments[len(s.objs.Deployments)-1])
 			case "Connector":
-				s.objs.Connectors = append(s.objs.Connectors, c4v1beta1.Connector{})
+				s.objs.Connectors = append(s.objs.Connectors, factoryv1beta1.Connector{})
 				into(&s.objs.Connectors[len(s.objs.Connectors)-1])
 			case "Domain":
-				s.objs.Domains = append(s.objs.Domains, c4v1beta1.Domain{})
+				s.objs.Domains = append(s.objs.Domains, factoryv1beta1.Domain{})
 				into(&s.objs.Domains[len(s.objs.Domains)-1])
 			case "DataStore":
-				s.objs.DataStores = append(s.objs.DataStores, c4v1beta1.DataStore{})
+				s.objs.DataStores = append(s.objs.DataStores, factoryv1beta1.DataStore{})
 				into(&s.objs.DataStores[len(s.objs.DataStores)-1])
 			case "Relationship":
-				s.objs.Relationships = append(s.objs.Relationships, c4v1beta1.Relationship{})
+				s.objs.Relationships = append(s.objs.Relationships, factoryv1beta1.Relationship{})
 				into(&s.objs.Relationships[len(s.objs.Relationships)-1])
-			case "Container":
-				s.containers = append(s.containers, c4v1beta1.Container{})
-				into(&s.containers[len(s.containers)-1])
+			case "Unit":
+				s.units = append(s.units, factoryv1beta1.Unit{})
+				into(&s.units[len(s.units)-1])
 				// The sample's kustomization sets the namespace, the Project's name.
-				s.containers[len(s.containers)-1].Namespace = "webshop"
+				s.units[len(s.units)-1].Namespace = "webshop"
 			case "SoftwareSystem":
-				s.systems = append(s.systems, c4v1beta1.SoftwareSystem{})
+				s.systems = append(s.systems, factoryv1beta1.SoftwareSystem{})
 				into(&s.systems[len(s.systems)-1])
 			}
 		}
@@ -160,14 +160,14 @@ func find[T any, PT interface {
 func TestWebshopOrdersAPITree(t *testing.T) {
 	token := rand.Text()
 	s := readSample(t, token)
-	container := find(t, s.containers, "orders-api")
-	system := find(t, s.systems, container.Spec.SoftwareSystemRef.Name)
+	unit := find(t, s.units, "orders-api")
+	system := find(t, s.systems, unit.Spec.SoftwareSystemRef.Name)
 
-	res, missing := modelfacts.Resolve(container, system, s.objs)
+	res, missing := modelfacts.Resolve(unit, system, s.objs)
 	if len(missing) > 0 {
 		t.Fatalf("missing %v", missing)
 	}
-	if err := modelfacts.Check(container, res); err != nil {
+	if err := modelfacts.Check(unit, res); err != nil {
 		t.Fatalf("the sample's choices are refused: %v", err)
 	}
 	fetcher := &templatesDir{t: t}
@@ -184,8 +184,8 @@ func TestWebshopOrdersAPITree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	license := modelfacts.License(container, s.objs.Project, time.Date(2026, 11, 14, 0, 0, 0, 0, time.UTC))
-	render, err := modelfacts.Build(container, res, layers, ci, ports.Repository{}, license, modelfacts.Settings{})
+	license := modelfacts.License(unit, s.objs.Project, time.Date(2026, 11, 14, 0, 0, 0, 0, time.UTC))
+	render, err := modelfacts.Build(unit, res, layers, ci, ports.Repository{}, license, modelfacts.Settings{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestWebshopOrdersAPITree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if id.Project != "webshop" || id.Container != "orders-api" || !slices.Equal(id.ScaffoldedFrom, want) {
+	if id.Project != "webshop" || id.Unit != "orders-api" || !slices.Equal(id.ScaffoldedFrom, want) {
 		t.Errorf("identity %+v", id)
 	}
 	if render.Input.NpmScope != ports.DefaultNpmScope || !slices.Equal(render.Input.Connectors, []string{"postgres"}) ||
@@ -211,7 +211,7 @@ func TestWebshopOrdersAPITree(t *testing.T) {
 		t.Errorf("rendered with %+v", render.Input)
 	}
 	info, err := scaffold.ParseCommitMessage(render.Message)
-	if err != nil || info.Container != "webshop/orders-api" || !slices.Equal(info.ScaffoldedFrom, want) ||
+	if err != nil || info.Unit != "webshop/orders-api" || !slices.Equal(info.ScaffoldedFrom, want) ||
 		len(info.Relationships) != 1 || info.Relationships[0].Name != "orders-api-to-shop-db" {
 		t.Errorf("commit message reads %+v:\n%s", info, render.Message)
 	}
@@ -223,14 +223,14 @@ func TestWebshopOrdersAPITree(t *testing.T) {
 // #268: the rule the webshop sample's orders-api's main is protected with.
 func TestWebshopOrdersAPIRule(t *testing.T) {
 	s := readSample(t, rand.Text())
-	container := find(t, s.containers, "orders-api")
-	provider := find(t, s.objs.GitProviders, container.Spec.GitProviderRef.Name)
+	unit := find(t, s.units, "orders-api")
+	provider := find(t, s.objs.GitProviders, unit.Spec.GitProviderRef.Name)
 	ci, err := modelfacts.CI(provider)
 	if err != nil {
 		t.Fatal(err)
 	}
 	standard := find(t, s.objs.Standards, "python-standard")
-	rule, protect, err := modelfacts.Protection(container, provider, standard)
+	rule, protect, err := modelfacts.Protection(unit, provider, standard)
 	if err != nil || !protect {
 		t.Fatalf("protect = %v, %v", protect, err)
 	}
@@ -260,9 +260,9 @@ func TestResolveNamesWhatIsMissing(t *testing.T) {
 	s.objs.Secrets = nil
 	s.objs.Connectors = nil
 	s.objs.Domains = nil
-	container := find(t, s.containers, "orders-api")
-	system := find(t, s.systems, container.Spec.SoftwareSystemRef.Name)
-	_, missing := modelfacts.Resolve(container, system, s.objs)
+	unit := find(t, s.units, "orders-api")
+	system := find(t, s.systems, unit.Spec.SoftwareSystemRef.Name)
+	_, missing := modelfacts.Resolve(unit, system, s.objs)
 	want := []string{"Secret " + s.objs.GitProviders[0].Spec.CredentialsSecretRef.Name, "Connector postgres",
 		"Domain webshop"}
 	if !slices.Equal(missing, want) {
@@ -301,28 +301,28 @@ func copyObjects(objs modelfacts.Objects) modelfacts.Objects {
 	return out
 }
 
-// #314: the Container reconciler lists the catalog kinds with
+// #314: the Unit reconciler lists the catalog kinds with
 // client.UnsafeDisableDeepCopy, so the objects it hands modelfacts are the
 // cache's own. Everything the reconciler does with them before a scaffold
 // and through it (resolve, check, layers, CI, build, the checks, the
 // Provider's config and the rule), done for each of the webshop sample's
-// Containers, leaves every object as it was read.
+// Units, leaves every object as it was read.
 func TestScaffoldWritesNoListedObject314(t *testing.T) {
 	s := readSample(t, rand.Text())
 	before := copyObjects(s.objs)
 	now := time.Date(2026, 11, 14, 0, 0, 0, 0, time.UTC)
-	for i := range s.containers {
-		container := &s.containers[i]
-		t.Run(container.Name, func(t *testing.T) {
-			system := find(t, s.systems, container.Spec.SoftwareSystemRef.Name)
-			res, missing := modelfacts.Resolve(container, system, s.objs)
+	for i := range s.units {
+		unit := &s.units[i]
+		t.Run(unit.Name, func(t *testing.T) {
+			system := find(t, s.systems, unit.Spec.SoftwareSystemRef.Name)
+			res, missing := modelfacts.Resolve(unit, system, s.objs)
 			if len(missing) > 0 {
 				t.Fatalf("missing %v", missing)
 			}
-			if err := modelfacts.Check(container, res); err != nil {
+			if err := modelfacts.Check(unit, res); err != nil {
 				t.Fatal(err)
 			}
-			view := container.DeepCopy()
+			view := unit.DeepCopy()
 			view.Status.Bundle = res.Bundle.DeepCopy()
 			layers, err := modelfacts.FetchLayers(context.Background(), &templatesDir{t: t}, res)
 			if err != nil {
@@ -333,13 +333,13 @@ func TestScaffoldWritesNoListedObject314(t *testing.T) {
 				t.Fatal(err)
 			}
 			if _, err := modelfacts.Build(view, res, layers, ci, ports.Repository{NpmScope: modelfacts.Packages(res.Provider).NpmScope},
-				modelfacts.License(container, s.objs.Project, now), modelfacts.Settings{}); err != nil {
+				modelfacts.License(unit, s.objs.Project, now), modelfacts.Settings{}); err != nil {
 				t.Fatal(err)
 			}
-			_ = res.Checks(container)
+			_ = res.Checks(unit)
 			_ = modelfacts.FrameworkEntry(res.Entries)
 			_ = modelfacts.Config(res.Provider, res.Credentials)
-			var standard *c4v1beta1.Standard
+			var standard *factoryv1beta1.Standard
 			if res.Choices.Standard != "" {
 				standard = find(t, s.objs.Standards, res.Choices.Standard)
 			}
@@ -355,13 +355,13 @@ func TestScaffoldWritesNoListedObject314(t *testing.T) {
 	}
 }
 
-// #268: a Container without a Standard has no checks to require, so its
+// #268: a Unit without a Standard has no checks to require, so its
 // main is not protected.
 func TestNoStandardNoRule(t *testing.T) {
 	s := readSample(t, rand.Text())
-	container := find(t, s.containers, "orders-api").DeepCopy()
-	container.Spec.StandardRef = nil
-	if _, protect, err := modelfacts.Protection(container, &s.objs.GitProviders[0], nil); err != nil || protect {
+	unit := find(t, s.units, "orders-api").DeepCopy()
+	unit.Spec.StandardRef = nil
+	if _, protect, err := modelfacts.Protection(unit, &s.objs.GitProviders[0], nil); err != nil || protect {
 		t.Errorf("protect = %v, %v", protect, err)
 	}
 }

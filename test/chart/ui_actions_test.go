@@ -77,14 +77,14 @@ type uiRender struct {
 // write rules and bindings exactly (design.md, UI actions).
 func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 	helm := helmBinary(t)
-	briefWriter := []rbacv1.PolicyRule{{
-		APIGroups: []string{c4Group}, Resources: []string{"briefs"}, Verbs: []string{"create", "patch"},
+	problemWriter := []rbacv1.PolicyRule{{
+		APIGroups: []string{c4Group}, Resources: []string{"problems"}, Verbs: []string{"create", "patch"},
 	}}
 	actions := []rbacv1.PolicyRule{
-		{APIGroups: []string{c4Group}, Resources: []string{"briefs", "tasks"}, Verbs: []string{"create"}},
+		{APIGroups: []string{c4Group}, Resources: []string{"problems", "tasks"}, Verbs: []string{"create"}},
 		{
 			APIGroups: []string{c4Group},
-			Resources: []string{"briefs", "crews", "containers", "standards"},
+			Resources: []string{"problems", "crews", "units", "standards"},
 			Verbs:     []string{"patch"},
 		},
 	}
@@ -102,16 +102,16 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 		{
 			name: "actions off",
 			want: uiRender{
-				writes: map[string][]rbacv1.PolicyRule{uiName + "-brief-writer": briefWriter},
-				bound:  append([]string{uiName + "-brief-writer"}, reads...),
+				writes: map[string][]rbacv1.PolicyRule{uiName + "-problem-writer": problemWriter},
+				bound:  append([]string{uiName + "-problem-writer"}, reads...),
 			},
 		},
 		{
 			name: "actions off behind an Ingress",
 			sets: []string{uiIngress},
 			want: uiRender{
-				writes: map[string][]rbacv1.PolicyRule{uiName + "-brief-writer": briefWriter},
-				bound:  append([]string{uiName + "-brief-writer"}, reads...),
+				writes: map[string][]rbacv1.PolicyRule{uiName + "-problem-writer": problemWriter},
+				bound:  append([]string{uiName + "-problem-writer"}, reads...),
 			},
 		},
 		{
@@ -157,8 +157,8 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 			name: "ui.auth.oidc with actions off",
 			sets: append([]string{uiIngress}, uiAuthOIDC...),
 			want: uiRender{
-				writes: map[string][]rbacv1.PolicyRule{uiName + "-brief-writer": briefWriter},
-				bound:  append([]string{uiName + "-brief-writer"}, reads...),
+				writes: map[string][]rbacv1.PolicyRule{uiName + "-problem-writer": problemWriter},
+				bound:  append([]string{uiName + "-problem-writer"}, reads...),
 			},
 		},
 	}

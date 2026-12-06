@@ -24,7 +24,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// A Standard's update, as the operator's Container reconciler and thopus
+// A Standard's update, as the operator's Unit reconciler and thopus
 // update both plan it (#295): the Standard rendered at the version the
 // repository's files are at and at the one they go to, then PlanUpdate
 // against main. One function for both, so the two can't drift.
@@ -43,7 +43,7 @@ func (e *StandardRenderError) Error() string {
 func (e *StandardRenderError) Unwrap() error { return e.Err }
 
 // RenderStandard renders the Standard name's files, its template's files at
-// v.Ref, for in's Container with v's checks and the CI images images.
+// v.Ref, for in's Unit with v's checks and the CI images images.
 func RenderStandard(in Input, name string, v model.StandardVersion, images model.CIImages, files Tree) (Tree,
 	error) {
 	in.Checks, in.CIImages = v.Checks, images
@@ -68,7 +68,7 @@ type StandardRenders struct {
 	ChecksPaths []string
 }
 
-// RenderStandardUpdate renders the Standard name for in's Container at from,
+// RenderStandardUpdate renders the Standard name for in's Unit at from,
 // from its template's files oldFiles and with fromImages, the CI images
 // main's files were rendered with (#284), and at to, from nextFiles and with
 // in.CIImages, the ones the update brings.

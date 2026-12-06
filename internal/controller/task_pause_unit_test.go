@@ -30,7 +30,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 )
@@ -39,15 +39,15 @@ import (
 // annotations at agentrunner.PodInfoDir, one file, through the downward API.
 func TestBuildSandboxMountsItsAnnotations(t *testing.T) {
 	scheme := runtime.NewScheme()
-	if err := c4v1beta1.AddToScheme(scheme); err != nil {
+	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
 	}
 	for _, class := range []string{"", NoCheckpointClass} {
 		sandbox, err := buildSandbox(sandboxRun{
-			task:      &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-			status:    &c4v1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-			container: &c4v1beta1.Container{ObjectMeta: objectMeta("apps", "image-shrink")},
-			agent:     &c4v1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+			task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+			status:    &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+			unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+			agent:     &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
 			name:      "add-crop-r1-implement", role: model.RoleImplementer, checkpointClass: class,
 		}, scheme, time.Now())
 		if err != nil {
@@ -112,8 +112,8 @@ func TestPausedRunSuspendsAndResumes(t *testing.T) {
 	if run.Result == nil || !run.Result.Paused || run.Result.PauseReason != reason {
 		t.Fatalf("runState() = %+v, want the paused result", run)
 	}
-	task := &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")}
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskImplementing, Round: 1, Resumes: 2, Reruns: 1,
+	task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")}
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing, Round: 1, Resumes: 2, Reruns: 1,
 		Sandbox: name, SandboxPod: "pod-1"}
 	step := model.NextTaskStep(model.TaskFacts{Phase: model.TaskImplementing, Round: 1, MaxRounds: 3, Resumes: 2,
 		Reruns: 1, Pause: reason, Run: run})
@@ -143,7 +143,7 @@ func TestPausedRunSuspendsAndResumes(t *testing.T) {
 
 // suspendSandbox and resumeSandbox mark and unmark a paused run's sandbox.
 func TestSuspendSandboxMarksAPausedRun(t *testing.T) {
-	const name, reason = "add-crop-r1-implement", "Brief cel-lens paused its runs"
+	const name, reason = "add-crop-r1-implement", "Problem cel-lens paused its runs"
 	sandbox, pod := pausedSandbox(t, name, reason)
 	c := fake.NewClientBuilder().WithScheme(checkpointScheme(t)).WithObjects(sandbox, pod).Build()
 	now := time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC)
@@ -214,10 +214,10 @@ func TestSuspendSandboxMarksAPausedRun(t *testing.T) {
 func TestAskPauseChangesOnlyTheAnnotation(t *testing.T) {
 	scheme := checkpointScheme(t)
 	built, err := buildSandbox(sandboxRun{
-		task:      &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-		status:    &c4v1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-		container: &c4v1beta1.Container{ObjectMeta: objectMeta("apps", "image-shrink")},
-		agent:     &c4v1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+		task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+		status:    &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+		unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+		agent:     &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
 		name:      "add-crop-r1-implement", role: model.RoleImplementer,
 	}, scheme, time.Now())
 	if err != nil {
@@ -241,8 +241,8 @@ func TestAskPauseChangesOnlyTheAnnotation(t *testing.T) {
 	}
 	paused := get()
 	annotations, _, _ := unstructured.NestedStringMap(paused.Object, "spec", "podTemplate", "metadata", "annotations")
-	if annotations[c4v1beta1.AnnotationPause] != reason {
-		t.Errorf("pod template annotations %v, want %s=%q", annotations, c4v1beta1.AnnotationPause, reason)
+	if annotations[factoryv1beta1.AnnotationPause] != reason {
+		t.Errorf("pod template annotations %v, want %s=%q", annotations, factoryv1beta1.AnnotationPause, reason)
 	}
 	unstructured.RemoveNestedField(paused.Object, "spec", "podTemplate", "metadata", "annotations")
 	if !reflect.DeepEqual(paused.Object["spec"], before.Object["spec"]) {
@@ -253,8 +253,8 @@ func TestAskPauseChangesOnlyTheAnnotation(t *testing.T) {
 		t.Fatal(err)
 	}
 	annotations, _, _ = unstructured.NestedStringMap(get().Object, "spec", "podTemplate", "metadata", "annotations")
-	if _, ok := annotations[c4v1beta1.AnnotationPause]; ok {
-		t.Errorf("pod template annotations %v after the pause ended, want no %s", annotations, c4v1beta1.AnnotationPause)
+	if _, ok := annotations[factoryv1beta1.AnnotationPause]; ok {
+		t.Errorf("pod template annotations %v after the pause ended, want no %s", annotations, factoryv1beta1.AnnotationPause)
 	}
 	if labels, _, _ := unstructured.NestedStringMap(get().Object, "spec", "podTemplate", "metadata", "labels"); labels[LabelTask] != "add-crop" {
 		t.Errorf("pod template labels %v, want the Task's kept", labels)
@@ -283,19 +283,19 @@ func TestHoldSandboxDropsTheShutdownTime(t *testing.T) {
 	}
 }
 
-// The Paused condition a Crew or Brief sets counts the Tasks not final, and,
+// The Paused condition a Crew or Problem sets counts the Tasks not final, and,
 // when it pauses their runs too, only those whose Paused condition isn't True.
 func TestPausedConditionMessage(t *testing.T) {
-	task := func(name string, phase c4v1beta1.TaskPhase, stopped bool) *c4v1beta1.Task {
-		t := &c4v1beta1.Task{ObjectMeta: objectMeta("apps", name)}
+	task := func(name string, phase factoryv1beta1.TaskPhase, stopped bool) *factoryv1beta1.Task {
+		t := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", name)}
 		t.Status.Phase = phase
 		if stopped {
-			t.Status.Conditions = []metav1.Condition{{Type: c4v1beta1.ConditionPaused, Status: metav1.ConditionTrue}}
+			t.Status.Conditions = []metav1.Condition{{Type: factoryv1beta1.ConditionPaused, Status: metav1.ConditionTrue}}
 		}
 		return t
 	}
-	tasks := []*c4v1beta1.Task{task("a", c4v1beta1.TaskImplementing, true), task("b", c4v1beta1.TaskReviewing, false),
-		task("c", c4v1beta1.TaskMerged, false), task("d", c4v1beta1.TaskChecking, false)}
+	tasks := []*factoryv1beta1.Task{task("a", factoryv1beta1.TaskImplementing, true), task("b", factoryv1beta1.TaskReviewing, false),
+		task("c", factoryv1beta1.TaskMerged, false), task("d", factoryv1beta1.TaskChecking, false)}
 	if got, want := pausedConditionMessage(tasks, false), "Paused; 3 Tasks still running: a, b, d"; got != want {
 		t.Errorf("drain: %q, want %q", got, want)
 	}
@@ -304,48 +304,48 @@ func TestPausedConditionMessage(t *testing.T) {
 	}
 }
 
-// #1995: a Brief that pauses its runs counts as still stopping only the
+// #1995: a Problem that pauses its runs counts as still stopping only the
 // Tasks its pause stops: those of a Crew paused by hand without pauseRuns,
-// which the Brief leaves as it is, run to their end and never stop.
-func TestBriefPausedCountsOnlyTheRunsItStops(t *testing.T) {
-	brief := &c4v1beta1.Brief{ObjectMeta: objectMeta("apps", "shop"),
-		Spec: c4v1beta1.BriefSpec{Paused: true, PauseRuns: true}}
-	crew := func(name string, byBrief bool) *c4v1beta1.Crew {
-		c := &c4v1beta1.Crew{ObjectMeta: objectMeta("apps", name)}
-		c.Labels = map[string]string{c4v1beta1.LabelBrief: "shop"}
+// which the Problem leaves as it is, run to their end and never stop.
+func TestProblemPausedCountsOnlyTheRunsItStops(t *testing.T) {
+	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "shop"),
+		Spec: factoryv1beta1.ProblemSpec{Paused: true, PauseRuns: true}}
+	crew := func(name string, byProblem bool) *factoryv1beta1.Crew {
+		c := &factoryv1beta1.Crew{ObjectMeta: objectMeta("apps", name)}
+		c.Labels = map[string]string{factoryv1beta1.LabelProblem: "shop"}
 		c.Spec.Paused = true
-		if byBrief {
+		if byProblem {
 			markPaused(c, true)
 		}
 		return c
 	}
-	task := func(name, crew string, plan bool) *c4v1beta1.Task {
-		t := &c4v1beta1.Task{ObjectMeta: objectMeta("apps", name)}
+	task := func(name, crew string, plan bool) *factoryv1beta1.Task {
+		t := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", name)}
 		t.Labels = map[string]string{LabelCrew: crew}
 		if plan {
-			t.Labels = map[string]string{c4v1beta1.LabelBrief: "shop"}
-			t.Spec.Kind = c4v1beta1.TaskPlan
+			t.Labels = map[string]string{factoryv1beta1.LabelProblem: "shop"}
+			t.Spec.Kind = factoryv1beta1.TaskPlan
 		}
-		t.Status.Phase = c4v1beta1.TaskImplementing
+		t.Status.Phase = factoryv1beta1.TaskImplementing
 		return t
 	}
 	marked, byHand := crew("cart", true), crew("orders", false)
-	c := fake.NewClientBuilder().WithScheme(checkpointScheme(t)).WithObjects(brief, marked, byHand,
+	c := fake.NewClientBuilder().WithScheme(checkpointScheme(t)).WithObjects(problem, marked, byHand,
 		task("add-cart", "cart", false), task("add-orders", "orders", false), task("plan-1", "", true)).Build()
-	r := &BriefReconciler{Client: c}
-	if err := r.setPausedCondition(context.Background(), brief, []c4v1beta1.Crew{*marked, *byHand}); err != nil {
+	r := &ProblemReconciler{Client: c}
+	if err := r.setPausedCondition(context.Background(), problem, []factoryv1beta1.Crew{*marked, *byHand}); err != nil {
 		t.Fatal(err)
 	}
-	cond := findCondition(brief.Status.Conditions, c4v1beta1.ConditionPaused)
+	cond := findCondition(problem.Status.Conditions, factoryv1beta1.ConditionPaused)
 	if want := "Paused, runs too; 2 Tasks still stopping: add-cart, plan-1"; cond == nil || cond.Message != want {
 		t.Errorf("Paused condition = %+v, want %q", cond, want)
 	}
-	// A Brief that only drains counts every Task still running.
-	brief.Spec.PauseRuns = false
-	if err := r.setPausedCondition(context.Background(), brief, []c4v1beta1.Crew{*marked, *byHand}); err != nil {
+	// A Problem that only drains counts every Task still running.
+	problem.Spec.PauseRuns = false
+	if err := r.setPausedCondition(context.Background(), problem, []factoryv1beta1.Crew{*marked, *byHand}); err != nil {
 		t.Fatal(err)
 	}
-	cond = findCondition(brief.Status.Conditions, c4v1beta1.ConditionPaused)
+	cond = findCondition(problem.Status.Conditions, factoryv1beta1.ConditionPaused)
 	if want := "Paused; 3 Tasks still running: add-cart, add-orders, plan-1"; cond == nil || cond.Message != want {
 		t.Errorf("Paused condition = %+v, want %q", cond, want)
 	}

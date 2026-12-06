@@ -28,16 +28,16 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// thopus plan turns an idea into a model and filed issues with no Brief and
+// thopus plan turns an idea into a model and filed issues with no Problem and
 // no Crew (docs/plans/no-cluster.md, step 5; #293). A round's files are
-// under plan/, in the Brief's plan format: the session that plays the
-// designer writes them, and thopus plan checks them with the Brief's own
+// under plan/, in the Problem's plan format: the session that plays the
+// designer writes them, and thopus plan checks them with the Problem's own
 // rules (model.ParsePlan, model.CheckPlan) before it writes anything.
 
 // PlanFiledFile is thopus plan's record of a round: its number and the
@@ -69,10 +69,10 @@ type PlanOptions struct {
 
 // Plan works the round in the project repository's plan/. With no
 // plan/model.yaml it starts a round: it writes the story of model/model.yaml
-// there, as a Brief's planner gets it. With one, it reads the round, checks
-// it as a Brief's round is checked, against CurrentModel, then merges the
+// there, as a Problem's planner gets it. With one, it reads the round, checks
+// it as a Problem's round is checked, against CurrentModel, then merges the
 // plan's objects into model/model.yaml and files its issues in FilingOrder
-// into each Container's repository that has its first commit. A refused
+// into each Unit's repository that has its first commit. A refused
 // plan writes and files nothing and prints each refusal. A second run files
 // nothing twice. With opts.New it starts the next round, once every issue
 // of this one is filed.
@@ -115,27 +115,27 @@ func Plan(ctx context.Context, env Env, files ProjectFiles, opts PlanOptions) er
 	return applyRound(ctx, env, m, files, record)
 }
 
-// CurrentModel is what thopus plan checks a plan against, with no Brief and
+// CurrentModel is what thopus plan checks a plan against, with no Problem and
 // no Crew: the Project's name as the namespace; the story objects, catalog
-// and Bundles of the two model files; the one GitProvider new Containers
+// and Bundles of the two model files; the one GitProvider new Units
 // go on (planGitProvider); a new prompt, since the person's idea is always
-// new; a designer, and every Container among CrewDesigners, since a session
-// can always play the designer; no BriefContainers, so an existing
-// Container's checks stay the person's edit; and every Container among
+// new; a designer, and every Unit among CrewDesigners, since a session
+// can always play the designer; no ProblemUnits, so an existing
+// Unit's checks stay the person's edit; and every Unit among
 // Released, since the tool knows of no release, so nothing checks that a
-// Container another one uses has a tag.
+// Unit another one uses has a tag.
 func CurrentModel(m *Model) (model.CurrentModel, error) {
-	story := modelfacts.Story{People: m.People, Systems: m.Systems, Containers: m.Containers,
+	story := modelfacts.Story{People: m.People, Systems: m.Systems, Units: m.Units,
 		DataStores: m.Objects.DataStores, Relationships: m.Objects.Relationships}
 	if m.Objects.Project != nil {
-		story.Projects = []c4v1beta1.Project{*m.Objects.Project}
+		story.Projects = []factoryv1beta1.Project{*m.Objects.Project}
 	}
 	gp, err := planGitProvider(m)
 	if err != nil {
 		return model.CurrentModel{}, err
 	}
-	names := make([]string, 0, len(m.Containers))
-	for _, c := range m.Containers {
+	names := make([]string, 0, len(m.Units))
+	for _, c := range m.Units {
 		names = append(names, c.Name)
 	}
 	slices.Sort(names)
@@ -144,9 +144,9 @@ func CurrentModel(m *Model) (model.CurrentModel, error) {
 		NewPrompt: true, Designer: true, CrewDesigners: names, Released: slices.Clone(names)}, nil
 }
 
-// planGitProvider is the GitProvider a plan's new Containers name: the
-// setup file's one, or, when it holds several, the one every Container
-// names. Several that the Containers split between are refused.
+// planGitProvider is the GitProvider a plan's new Units name: the
+// setup file's one, or, when it holds several, the one every Unit
+// names. Several that the Units split between are refused.
 func planGitProvider(m *Model) (string, error) {
 	gps := m.Objects.GitProviders
 	switch len(gps) {
@@ -156,7 +156,7 @@ func planGitProvider(m *Model) (string, error) {
 		return gps[0].Name, nil
 	}
 	var used []string
-	for _, c := range m.Containers {
+	for _, c := range m.Units {
 		if name := c.Spec.GitProviderRef.Name; !slices.Contains(used, name) {
 			used = append(used, name)
 		}
@@ -168,8 +168,8 @@ func planGitProvider(m *Model) (string, error) {
 	for _, gp := range gps {
 		names = append(names, gp.Name)
 	}
-	return "", fmt.Errorf("%s holds GitProviders %s, and the Containers don't all name one: thopus plan puts a "+
-		"plan's new Containers on one, so keep one GitProvider", SetupFile, strings.Join(names, ", "))
+	return "", fmt.Errorf("%s holds GitProviders %s, and the Units don't all name one: thopus plan puts a "+
+		"plan's new Units on one, so keep one GitProvider", SetupFile, strings.Join(names, ", "))
 }
 
 // startRound writes plan/model.yaml from the model and the round's record.
@@ -424,7 +424,7 @@ type planRecord struct {
 type filedIssue struct {
 	// N is its number in the round, the nn of its file.
 	N         int    `yaml:"nn"`
-	Container string `yaml:"container"`
+	Unit string `yaml:"unit"`
 	// Repository is owner/name.
 	Repository string `yaml:"repository"`
 	Number     int    `yaml:"number"`
@@ -482,14 +482,14 @@ func writePlanRecord(files ProjectFiles, r planRecord) error {
 	return nil
 }
 
-// IssueHost is what thopus plan reaches on a Container's host: its
+// IssueHost is what thopus plan reaches on a Unit's host: its
 // repository and its issues.
 type IssueHost interface {
 	ports.GitHost
 	ports.Issues
 }
 
-// planRepo is one Container's repository, as fileRound reads it once.
+// planRepo is one Unit's repository, as fileRound reads it once.
 type planRepo struct {
 	host IssueHost
 	repo ports.Repository
@@ -500,7 +500,7 @@ type planRepo struct {
 }
 
 // fileRound files the plan's issues, blockers first, into the repositories
-// of their Containers that have a first commit, and records each in
+// of their Units that have a first commit, and records each in
 // plan/filed.yaml as it goes. An issue whose blocker isn't filed waits with
 // it; one filed before but not recorded is found by its marker.
 func fileRound(ctx context.Context, env Env, m *Model, files ProjectFiles, plan model.Plan,
@@ -513,7 +513,7 @@ func fileRound(ctx context.Context, env Env, m *Model, files ProjectFiles, plan 
 	if !slices.ContainsFunc(order, func(i model.PlanIssue) bool { return record.filed(i.N) == nil }) {
 		return printFiled(env.Out, order, *record)
 	}
-	cs, err := containers(ctx, env, m)
+	cs, err := units(ctx, env, m)
 	if err != nil {
 		return err
 	}
@@ -527,9 +527,9 @@ func fileRound(ctx context.Context, env Env, m *Model, files ProjectFiles, plan 
 			}
 			continue
 		}
-		r, err := repoFor(ctx, cs, repos, plan, issue.Container)
+		r, err := repoFor(ctx, cs, repos, plan, issue.Unit)
 		if err != nil {
-			return fmt.Errorf("container %s: %w", issue.Container, err)
+			return fmt.Errorf("container %s: %w", issue.Unit, err)
 		}
 		waits := r.waits
 		buildsOn := buildsOnFiled(plan.Issues, issue.N, *record)
@@ -538,7 +538,7 @@ func fileRound(ctx context.Context, env Env, m *Model, files ProjectFiles, plan 
 		}
 		if waits != "" {
 			waiting++
-			if _, err := fmt.Fprintf(env.Out, "issue %d (%s): waits: %s\n", issue.N, issue.Container,
+			if _, err := fmt.Fprintf(env.Out, "issue %d (%s): waits: %s\n", issue.N, issue.Unit,
 				waits); err != nil {
 				return err
 			}
@@ -546,7 +546,7 @@ func fileRound(ctx context.Context, env Env, m *Model, files ProjectFiles, plan 
 		}
 		filed, err := fileIssue(ctx, r, m.Project, record.Round, issue, buildsOn)
 		if err != nil {
-			return fmt.Errorf("filing issue %d of %s: %w", issue.N, issue.Container, err)
+			return fmt.Errorf("filing issue %d of %s: %w", issue.N, issue.Unit, err)
 		}
 		record.Issues = append(record.Issues, filed)
 		if err := writePlanRecord(files, *record); err != nil {
@@ -605,16 +605,16 @@ func buildsOnFiled(issues []model.PlanIssue, n int, record planRecord) []model.B
 	return out
 }
 
-// repoFor is the repository of Container name, read once: whether it has its
+// repoFor is the repository of Unit name, read once: whether it has its
 // first commit, and once it has, its labels made and its open issues read.
-func repoFor(ctx context.Context, cs []container, repos map[string]*planRepo, plan model.Plan,
+func repoFor(ctx context.Context, cs []unit, repos map[string]*planRepo, plan model.Plan,
 	name string) (*planRepo, error) {
 	if r := repos[name]; r != nil {
 		return r, nil
 	}
-	i := slices.IndexFunc(cs, func(c container) bool { return c.obj.Name == name })
+	i := slices.IndexFunc(cs, func(c unit) bool { return c.obj.Name == name })
 	if i < 0 {
-		return nil, fmt.Errorf("%s holds no Container %s", ModelFile, name)
+		return nil, fmt.Errorf("%s holds no Unit %s", ModelFile, name)
 	}
 	host, ok := cs[i].host.(IssueHost)
 	if !ok {
@@ -645,17 +645,17 @@ func repoFor(ctx context.Context, cs []container, repos map[string]*planRepo, pl
 
 // fileIssue files one of the round's issues, or finds it by its marker
 // when an earlier run filed it and stopped before recording it, then makes
-// it depend on what it builds on and labels it ready, as the Brief does.
+// it depend on what it builds on and labels it ready, as the Problem does.
 func fileIssue(ctx context.Context, r *planRepo, project string, round int, issue model.PlanIssue,
 	buildsOn []model.BuildsOn) (filedIssue, error) {
-	body := model.BriefIssueBodyFor(issue, project, round, buildsOn, nil, nil)
+	body := model.ProblemIssueBodyFor(issue, project, round, buildsOn, nil, nil)
 	var filed ports.Issue
 	if i := slices.IndexFunc(r.open, func(o ports.Issue) bool {
 		return model.HasIssueMarker(o.Body, project, round, issue.N)
 	}); i >= 0 {
 		filed = r.open[i]
 	} else {
-		labels := model.BriefIssueLabels(issue.Labels)
+		labels := model.ProblemIssueLabels(issue.Labels)
 		if len(buildsOn) > 0 {
 			labels = slices.DeleteFunc(labels, func(l string) bool { return l == model.LabelReady })
 		}
@@ -678,6 +678,6 @@ func fileIssue(ctx context.Context, r *planRepo, project string, round int, issu
 			}
 		}
 	}
-	return filedIssue{N: issue.N, Container: issue.Container, Repository: r.repo.Owner + "/" + r.repo.Name,
+	return filedIssue{N: issue.N, Unit: issue.Unit, Repository: r.repo.Owner + "/" + r.repo.Name,
 		Number: filed.Number, Title: filed.Title, URL: filed.URL}, nil
 }

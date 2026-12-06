@@ -23,12 +23,12 @@ import (
 
 // C4Element is one element of the story.
 type C4Element struct {
-	// Kind is Person, SoftwareSystem, Container or DataStore.
+	// Kind is Person, SoftwareSystem, Unit or DataStore.
 	Kind        string
 	Name        string
 	DisplayName string
 	Description string
-	// Type is a Container's type.
+	// Type is a Unit's type.
 	Type string
 }
 
@@ -39,13 +39,13 @@ func (e C4Element) title() string {
 	return e.Name
 }
 
-// C4Link is a Relationship of the Container an agent works on.
+// C4Link is a Relationship of the Unit an agent works on.
 type C4Link struct {
-	// Outgoing means the Container is the Relationship's source.
+	// Outgoing means the Unit is the Relationship's source.
 	Outgoing    bool
 	Other       C4Element
 	Description string
-	// RepositoryURL is the other end's repository, for a Container.
+	// RepositoryURL is the other end's repository, for a Unit.
 	RepositoryURL string
 }
 
@@ -55,7 +55,7 @@ type C4Context struct {
 	Needs     []string
 	KPIs      []string
 	Users     []C4Element
-	Container C4Element
+	Unit C4Element
 	Links     []C4Link
 }
 
@@ -82,9 +82,9 @@ func (c C4Context) Text() string {
 		}
 		b.WriteString("\n")
 	}
-	fmt.Fprintf(&b, "Application: %s (%s)", c.Container.title(), c.Container.Type)
-	if c.Container.Description != "" {
-		fmt.Fprintf(&b, " — %s", c.Container.Description)
+	fmt.Fprintf(&b, "Application: %s (%s)", c.Unit.title(), c.Unit.Type)
+	if c.Unit.Description != "" {
+		fmt.Fprintf(&b, " — %s", c.Unit.Description)
 	}
 	if len(c.Links) > 0 {
 		b.WriteString("\nRelationships:")
@@ -111,12 +111,12 @@ func (c C4Context) Text() string {
 	return b.String()
 }
 
-// RelatedRepositories are the repositories of the Containers the Container has
-// Relationships with, by Container name: agents may read them.
+// RelatedRepositories are the repositories of the Units the Unit has
+// Relationships with, by Unit name: agents may read them.
 func (c C4Context) RelatedRepositories() map[string]string {
 	repos := map[string]string{}
 	for _, link := range c.Links {
-		if link.Other.Kind == "Container" && link.RepositoryURL != "" {
+		if link.Other.Kind == "Unit" && link.RepositoryURL != "" {
 			repos[link.Other.Name] = link.RepositoryURL
 		}
 	}

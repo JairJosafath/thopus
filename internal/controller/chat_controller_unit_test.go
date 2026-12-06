@@ -36,7 +36,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/adapters/matrix"
 	"github.com/JairJosafath/thopus/internal/adapters/matrix/matrixtest"
 	"github.com/JairJosafath/thopus/internal/adapters/slack"
@@ -64,14 +64,14 @@ func (r *secretReads) Get(ctx context.Context, k client.ObjectKey, obj client.Ob
 // and an address is HostNotSupported: no Secret is read, no host built, and
 // it is not polled, since spec.host never changes.
 func TestChatOnAHostWithoutAnAdapter(t *testing.T) {
-	scheme := briefScheme(t)
-	chat := &c4v1beta1.Chat{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "chat", Generation: 1},
-		Spec: c4v1beta1.ChatSpec{Host: c4v1beta1.ChatHostSlack, CredentialsSecretRef: c4v1beta1.LocalRef{Name: "slack-bot"}}}
+	scheme := problemScheme(t)
+	chat := &factoryv1beta1.Chat{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "chat", Generation: 1},
+		Spec: factoryv1beta1.ChatSpec{Host: factoryv1beta1.ChatHostSlack, CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "slack-bot"}}}
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "slack-bot"},
 		Data: map[string][]byte{model.ChatSlackBotTokenKey: []byte(rand.Text()),
 			model.ChatSlackAppTokenKey: []byte(rand.Text())}}
 	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(chat, secret).
-		WithStatusSubresource(&c4v1beta1.Chat{}).Build()
+		WithStatusSubresource(&factoryv1beta1.Chat{}).Build()
 	reads := &secretReads{Reader: cl}
 	built := 0
 	r := &ChatReconciler{Client: cl, Scheme: scheme, APIReader: reads,
@@ -92,11 +92,11 @@ func TestChatOnAHostWithoutAnAdapter(t *testing.T) {
 	if reads.secrets != 0 || built != 0 {
 		t.Errorf("read %d Secrets and built %d hosts, want none", reads.secrets, built)
 	}
-	var got c4v1beta1.Chat
+	var got factoryv1beta1.Chat
 	if err := cl.Get(context.Background(), client.ObjectKeyFromObject(chat), &got); err != nil {
 		t.Fatal(err)
 	}
-	cond := apimeta.FindStatusCondition(got.Status.Conditions, c4v1beta1.ConditionChatReady)
+	cond := apimeta.FindStatusCondition(got.Status.Conditions, factoryv1beta1.ConditionChatReady)
 	if cond == nil || cond.Status != metav1.ConditionFalse || cond.Reason != model.ChatHostNotSupported ||
 		!strings.HasPrefix(cond.Message, "Chat chat is on slack, a chat host this operator runs no adapter for") {
 		t.Errorf("Ready = %+v, want False, HostNotSupported, naming slack", cond)
@@ -168,16 +168,16 @@ func newSlackWorkspaceChat(t *testing.T, others ...string) *slackWorkspaceChat {
 	ws := slacktest.New(t)
 	_, botToken, appToken := ws.NewApp("thopus")
 	x := &slackWorkspaceChat{ws: ws, ada: ws.NewUser("ada")}
-	people := make([]c4v1beta1.ChatSlackPerson, 0, 1+len(others))
-	people = append(people, c4v1beta1.ChatSlackPerson{SlackID: x.ada, User: "ada"})
+	people := make([]factoryv1beta1.ChatSlackPerson, 0, 1+len(others))
+	people = append(people, factoryv1beta1.ChatSlackPerson{SlackID: x.ada, User: "ada"})
 	for _, name := range others {
 		id := ws.NewUser(name)
 		x.others = append(x.others, id)
-		people = append(people, c4v1beta1.ChatSlackPerson{SlackID: id, User: name})
+		people = append(people, factoryv1beta1.ChatSlackPerson{SlackID: id, User: name})
 	}
-	chat := &c4v1beta1.Chat{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "chat", Generation: 1},
-		Spec: c4v1beta1.ChatSpec{Host: c4v1beta1.ChatHostSlack, CredentialsSecretRef: c4v1beta1.LocalRef{Name: "slack-bot"},
-			Slack: &c4v1beta1.ChatSlack{People: people}}}
+	chat := &factoryv1beta1.Chat{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "chat", Generation: 1},
+		Spec: factoryv1beta1.ChatSpec{Host: factoryv1beta1.ChatHostSlack, CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "slack-bot"},
+			Slack: &factoryv1beta1.ChatSlack{People: people}}}
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "slack-bot"},
 		Data: map[string][]byte{model.ChatSlackBotTokenKey: []byte(botToken),
 			model.ChatSlackAppTokenKey: []byte(appToken)}}
@@ -187,12 +187,12 @@ func newSlackWorkspaceChat(t *testing.T, others ...string) *slackWorkspaceChat {
 
 // newChatReconcile is chat and secret on a fake client, reconciled with
 // host's adapter, built by hosts, at address.
-func newChatReconcile(t *testing.T, chat *c4v1beta1.Chat, secret *corev1.Secret, host, address string,
+func newChatReconcile(t *testing.T, chat *factoryv1beta1.Chat, secret *corev1.Secret, host, address string,
 	hosts func(*http.Client) ports.ChatHosts) chatReconcile {
 	t.Helper()
-	scheme := briefScheme(t)
+	scheme := problemScheme(t)
 	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(chat, secret).
-		WithStatusSubresource(&c4v1beta1.Chat{}).Build()
+		WithStatusSubresource(&factoryv1beta1.Chat{}).Build()
 	calls := &failCalls{}
 	r := &ChatReconciler{Client: cl, Scheme: scheme, APIReader: cl, Addresses: map[string]string{host: address},
 		ChatHosts: map[string]ports.ChatHosts{host: hosts(&http.Client{Transport: calls})}}
@@ -201,12 +201,12 @@ func newChatReconcile(t *testing.T, chat *c4v1beta1.Chat, secret *corev1.Secret,
 }
 
 // reconcile reconciles the Chat once and returns it, Ready or not.
-func (x *chatReconcile) reconcile(t *testing.T) *c4v1beta1.Chat {
+func (x *chatReconcile) reconcile(t *testing.T) *factoryv1beta1.Chat {
 	t.Helper()
 	if _, err := x.r.Reconcile(t.Context(), x.req); err != nil {
 		t.Fatal(err)
 	}
-	var got c4v1beta1.Chat
+	var got factoryv1beta1.Chat
 	if err := x.cl.Get(t.Context(), x.req.NamespacedName, &got); err != nil {
 		t.Fatal(err)
 	}
@@ -214,10 +214,10 @@ func (x *chatReconcile) reconcile(t *testing.T) *c4v1beta1.Chat {
 }
 
 // ready reconciles the Chat once and fails t unless it is Ready.
-func (x *chatReconcile) ready(t *testing.T) *c4v1beta1.Chat {
+func (x *chatReconcile) ready(t *testing.T) *factoryv1beta1.Chat {
 	t.Helper()
 	chat := x.reconcile(t)
-	if c := apimeta.FindStatusCondition(chat.Status.Conditions, c4v1beta1.ConditionChatReady); c == nil ||
+	if c := apimeta.FindStatusCondition(chat.Status.Conditions, factoryv1beta1.ConditionChatReady); c == nil ||
 		c.Status != metav1.ConditionTrue {
 		t.Fatalf("Ready = %+v, want True", c)
 	}
@@ -225,10 +225,10 @@ func (x *chatReconcile) ready(t *testing.T) *c4v1beta1.Chat {
 }
 
 // notReady reconciles the Chat once and fails t if it is Ready.
-func (x *chatReconcile) notReady(t *testing.T, why string) *c4v1beta1.Chat {
+func (x *chatReconcile) notReady(t *testing.T, why string) *factoryv1beta1.Chat {
 	t.Helper()
 	chat := x.reconcile(t)
-	if c := apimeta.FindStatusCondition(chat.Status.Conditions, c4v1beta1.ConditionChatReady); c == nil ||
+	if c := apimeta.FindStatusCondition(chat.Status.Conditions, factoryv1beta1.ConditionChatReady); c == nil ||
 		c.Status == metav1.ConditionTrue {
 		t.Fatalf("Ready = %+v after %s, want not True", c, why)
 	}
@@ -236,9 +236,9 @@ func (x *chatReconcile) notReady(t *testing.T, why string) *c4v1beta1.Chat {
 }
 
 // roomID is the ID status holds for purpose's room, or "".
-func roomID(chat *c4v1beta1.Chat, purpose model.ChatPurpose) string {
+func roomID(chat *factoryv1beta1.Chat, purpose model.ChatPurpose) string {
 	for _, room := range chat.Status.Rooms {
-		if room.Purpose == c4v1beta1.ChatPurpose(purpose) {
+		if room.Purpose == factoryv1beta1.ChatPurpose(purpose) {
 			return room.ID
 		}
 	}
@@ -246,10 +246,10 @@ func roomID(chat *c4v1beta1.Chat, purpose model.ChatPurpose) string {
 }
 
 // channel is the Chat's channel of purpose, as Slack shows it.
-func (x *slackWorkspaceChat) channel(t *testing.T, chat *c4v1beta1.Chat, purpose model.ChatPurpose) slacktest.ChannelState {
+func (x *slackWorkspaceChat) channel(t *testing.T, chat *factoryv1beta1.Chat, purpose model.ChatPurpose) slacktest.ChannelState {
 	t.Helper()
 	for _, room := range chat.Status.Rooms {
-		if room.Purpose == c4v1beta1.ChatPurpose(purpose) {
+		if room.Purpose == factoryv1beta1.ChatPurpose(purpose) {
 			ch, ok := x.ws.Channel(room.ID)
 			if !ok {
 				t.Fatalf("no channel %s for %s", room.ID, purpose)
@@ -388,10 +388,10 @@ func newMatrixHomeserverChat(t *testing.T) *matrixHomeserverChat {
 	x := &matrixHomeserverChat{hs: hs}
 	x.ada, _ = hs.NewUser("ada")
 	x.bob, _ = hs.NewUser("bob")
-	people := []c4v1beta1.ChatPerson{{MatrixID: x.ada, User: "ada"}, {MatrixID: x.bob, User: "bob"}}
-	chat := &c4v1beta1.Chat{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "chat", Generation: 1},
-		Spec: c4v1beta1.ChatSpec{Host: c4v1beta1.ChatHostMatrix, Homeserver: hs.URL(), People: people,
-			CredentialsSecretRef: c4v1beta1.LocalRef{Name: "matrix-bot"}}}
+	people := []factoryv1beta1.ChatPerson{{MatrixID: x.ada, User: "ada"}, {MatrixID: x.bob, User: "bob"}}
+	chat := &factoryv1beta1.Chat{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "chat", Generation: 1},
+		Spec: factoryv1beta1.ChatSpec{Host: factoryv1beta1.ChatHostMatrix, Homeserver: hs.URL(), People: people,
+			CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "matrix-bot"}}}
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "matrix-bot"},
 		Data: map[string][]byte{model.ChatTokenKey: []byte(token)}}
 	x.chatReconcile = newChatReconcile(t, chat, secret, model.ChatMatrix, hs.URL(), matrix.Hosts)
@@ -466,18 +466,18 @@ func TestMatrixChatInvitesToARoomMadeAgain(t *testing.T) {
 func TestSlackChatRemadeChannelWithARefusedPerson(t *testing.T) {
 	x := newSlackWorkspaceChat(t, "bob")
 	bob, ghost := x.others[0], "U0GHOST00"
-	var chat c4v1beta1.Chat
+	var chat factoryv1beta1.Chat
 	if err := x.cl.Get(t.Context(), x.req.NamespacedName, &chat); err != nil {
 		t.Fatal(err)
 	}
 	chat.Spec.Slack.People = slices.Insert(chat.Spec.Slack.People, 1,
-		c4v1beta1.ChatSlackPerson{SlackID: ghost, User: "ghost"})
+		factoryv1beta1.ChatSlackPerson{SlackID: ghost, User: "ghost"})
 	if err := x.cl.Update(t.Context(), &chat); err != nil {
 		t.Fatal(err)
 	}
-	wantRefused := func(chat *c4v1beta1.Chat) {
+	wantRefused := func(chat *factoryv1beta1.Chat) {
 		t.Helper()
-		c := apimeta.FindStatusCondition(chat.Status.Conditions, c4v1beta1.ConditionChatInvited)
+		c := apimeta.FindStatusCondition(chat.Status.Conditions, factoryv1beta1.ConditionChatInvited)
 		if c == nil || c.Status != metav1.ConditionFalse || c.Reason != model.ChatInviteRefused ||
 			!strings.Contains(c.Message, ghost+" (user_not_found)") {
 			t.Errorf("Invited = %+v, want False, InviteRefused, naming %s and user_not_found", c, ghost)
@@ -585,11 +585,11 @@ func (x *slackWorkspaceChat) refusing() *refusals {
 // addPerson adds the person id to the Chat's spec.slack.people.
 func (x *slackWorkspaceChat) addPerson(t *testing.T, id, user string) {
 	t.Helper()
-	var chat c4v1beta1.Chat
+	var chat factoryv1beta1.Chat
 	if err := x.cl.Get(t.Context(), x.req.NamespacedName, &chat); err != nil {
 		t.Fatal(err)
 	}
-	chat.Spec.Slack.People = append(chat.Spec.Slack.People, c4v1beta1.ChatSlackPerson{SlackID: id, User: user})
+	chat.Spec.Slack.People = append(chat.Spec.Slack.People, factoryv1beta1.ChatSlackPerson{SlackID: id, User: user})
 	if err := x.cl.Update(t.Context(), &chat); err != nil {
 		t.Fatal(err)
 	}
@@ -620,12 +620,12 @@ func TestSlackChatRefusedInOneChannel(t *testing.T) {
 		t.Errorf("RequeueAfter = %s with a refusal standing, want the check interval, 10m", res.RequeueAfter)
 	}
 	chat := x.ready(t)
-	want := []c4v1beta1.ChatRefusedPerson{{ID: bob, Code: "ura_max_channels", Rooms: []string{alerts}}}
+	want := []factoryv1beta1.ChatRefusedPerson{{ID: bob, Code: "ura_max_channels", Rooms: []string{alerts}}}
 	if !reflect.DeepEqual(chat.Status.Refused, want) || !slices.Equal(chat.Status.Invited, []string{x.ada}) {
 		t.Errorf("status.refused = %+v, invited = %v; want %+v and ada alone", chat.Status.Refused,
 			chat.Status.Invited, want)
 	}
-	if c := apimeta.FindStatusCondition(chat.Status.Conditions, c4v1beta1.ConditionChatInvited); c == nil ||
+	if c := apimeta.FindStatusCondition(chat.Status.Conditions, factoryv1beta1.ConditionChatInvited); c == nil ||
 		c.Status != metav1.ConditionFalse || !strings.Contains(c.Message, bob+" (ura_max_channels)") {
 		t.Errorf("Invited = %+v, want False naming %s and ura_max_channels", c, bob)
 	}
@@ -688,7 +688,7 @@ func TestSlackChatRemadeChannelRefusingAnInvitedPerson(t *testing.T) {
 
 	chat := x.ready(t)
 	made := x.channel(t, chat, model.ChatAlerts)
-	want := []c4v1beta1.ChatRefusedPerson{{ID: bob, Code: "user_not_found", Rooms: []string{made.ID}}}
+	want := []factoryv1beta1.ChatRefusedPerson{{ID: bob, Code: "user_not_found", Rooms: []string{made.ID}}}
 	if made.ID == alerts || !slices.Contains(made.Members, x.ada) {
 		t.Errorf("alerts = %s with %v, want a new channel with ada", made.ID, made.Members)
 	}
@@ -720,19 +720,19 @@ func TestSlackChatRemadeChannelRefusingAnInvitedPerson(t *testing.T) {
 func TestChatInvitedNotCheckedAfterAFailedPass(t *testing.T) {
 	x := newSlackWorkspaceChat(t)
 	chat := x.ready(t)
-	if c := apimeta.FindStatusCondition(chat.Status.Conditions, c4v1beta1.ConditionChatInvited); c == nil ||
+	if c := apimeta.FindStatusCondition(chat.Status.Conditions, factoryv1beta1.ConditionChatInvited); c == nil ||
 		c.Status != metav1.ConditionTrue {
 		t.Fatalf("Invited = %+v, want True", c)
 	}
 	x.calls.fail("/auth.test", 0)
 	chat = x.notReady(t, "auth.test failed")
-	c := apimeta.FindStatusCondition(chat.Status.Conditions, c4v1beta1.ConditionChatInvited)
+	c := apimeta.FindStatusCondition(chat.Status.Conditions, factoryv1beta1.ConditionChatInvited)
 	if c == nil || c.Status != metav1.ConditionUnknown || c.Reason != model.ChatInviteNotChecked ||
 		c.Message != model.ChatInviteNotCheckedMessage(model.ChatUnreachable) || c.ObservedGeneration != chat.Generation {
 		t.Errorf("Invited = %+v, want Unknown, NotChecked, naming Unreachable, at generation %d", c, chat.Generation)
 	}
 	chat = x.ready(t)
-	if c := apimeta.FindStatusCondition(chat.Status.Conditions, c4v1beta1.ConditionChatInvited); c == nil ||
+	if c := apimeta.FindStatusCondition(chat.Status.Conditions, factoryv1beta1.ConditionChatInvited); c == nil ||
 		c.Status != metav1.ConditionTrue {
 		t.Errorf("Invited = %+v after a pass that reached the invites, want True", c)
 	}

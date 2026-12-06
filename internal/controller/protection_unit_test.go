@@ -24,7 +24,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	portsfake "github.com/JairJosafath/thopus/internal/ports/fake"
@@ -37,25 +37,25 @@ func TestProtectRepositoryPutsModelfactsRule(t *testing.T) {
 	const ns = "apps"
 	// Any host the factory knows a CI system of; the rule is built the same
 	// way on each (TestHostNeutral keeps this file free of one host's name).
-	provider := &c4v1beta1.GitProvider{ObjectMeta: objectMeta(ns, "forge"),
-		Spec: c4v1beta1.GitProviderSpec{Provider: c4v1beta1.GitProviderKind("github"), URL: "https://forge.example"}}
-	strict := &c4v1beta1.Standard{ObjectMeta: objectMeta(ns, "strict"),
-		Spec: c4v1beta1.StandardSpec{ProtectedPaths: []string{"AGENTS.md", "ruff.toml", "docs/agents/"}}}
-	plain := &c4v1beta1.Standard{ObjectMeta: objectMeta(ns, "plain")}
-	withStandard := func(name string, adopt bool) *c4v1beta1.Container {
-		container := newContainer(ns, "orders-api", "webshop-core", c4v1beta1.ContainerTypeService)
-		container.Spec.GitProviderRef.Name = provider.Name
+	provider := &factoryv1beta1.GitProvider{ObjectMeta: objectMeta(ns, "forge"),
+		Spec: factoryv1beta1.GitProviderSpec{Provider: factoryv1beta1.GitProviderKind("github"), URL: "https://forge.example"}}
+	strict := &factoryv1beta1.Standard{ObjectMeta: objectMeta(ns, "strict"),
+		Spec: factoryv1beta1.StandardSpec{ProtectedPaths: []string{"AGENTS.md", "ruff.toml", "docs/agents/"}}}
+	plain := &factoryv1beta1.Standard{ObjectMeta: objectMeta(ns, "plain")}
+	withStandard := func(name string, adopt bool) *factoryv1beta1.Unit {
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		unit.Spec.GitProviderRef.Name = provider.Name
 		if name != "" {
-			container.Spec.StandardRef = &c4v1beta1.LocalRef{Name: name}
+			unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: name}
 		}
-		container.Spec.Adopt = adopt
-		return container
+		unit.Spec.Adopt = adopt
+		return unit
 	}
 
 	for _, tc := range []struct {
 		name      string
-		container *c4v1beta1.Container
-		standard  *c4v1beta1.Standard
+		unit *factoryv1beta1.Unit
+		standard  *factoryv1beta1.Standard
 	}{
 		{"a Standard with protected paths", withStandard(strict.Name, false), strict},
 		{"a Standard with none", withStandard(plain.Name, false), plain},
@@ -63,15 +63,15 @@ func TestProtectRepositoryPutsModelfactsRule(t *testing.T) {
 		{"no Standard", withStandard("", false), nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			objs := []client.Object{provider, strict, plain, tc.container}
-			c := fake.NewClientBuilder().WithScheme(briefScheme(t)).WithObjects(objs...).Build()
+			objs := []client.Object{provider, strict, plain, tc.unit}
+			c := fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(objs...).Build()
 			git := portsfake.New()
-			repo := git.Repository(tc.container.Name)
+			repo := git.Repository(tc.unit.Name)
 
-			if err := protectRepository(context.Background(), c, git, repo, tc.container); err != nil {
+			if err := protectRepository(context.Background(), c, git, repo, tc.unit); err != nil {
 				t.Fatal(err)
 			}
-			want, protect, err := modelfacts.Protection(tc.container, provider, tc.standard)
+			want, protect, err := modelfacts.Protection(tc.unit, provider, tc.standard)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -21,7 +21,7 @@ import (
 	"testing"
 )
 
-// #337: a Task's name says its kind on its Container.
+// #337: a Task's name says its kind on its Unit.
 func TestTaskNameKind337(t *testing.T) {
 	for name, want := range map[string]string{
 		SpecTaskName("orders-api", 4, 1):   TaskNameSpec,
@@ -55,7 +55,7 @@ func TestHostTriageTask337(t *testing.T) {
 		}
 	}
 	// So NextTriage triages the issue again, and gives the next try a name of its own.
-	step := NextTriage("orders-api", TriageFacts{On: true, ContainerReady: true,
+	step := NextTriage("orders-api", TriageFacts{On: true, UnitReady: true,
 		Proposed: []ProposedIssue{{Number: 4}}, Tasks: []TriageTask{HostTriageTask("orders-api-4-triage", 4, TaskMerged)}})
 	if step.Start == nil || step.Start.Task != "orders-api-4-triage-2" {
 		t.Errorf("NextTriage = %+v, want try 2", step)

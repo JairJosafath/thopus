@@ -1,0 +1,681 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package controller
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
+	logf "sigs.k8s.io/controller-runtime/pkg/log"
+
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/ports"
+	"github.com/JairJosafath/thopus/internal/scaffold"
+)
+
+// The Problem's Events (docs/plans/done/problem.md, step 5).
+const (
+	eventPlanned     = "Planned"
+	eventNeedsInput  = "NeedsInput"
+	eventPlanRefused = "PlanRefused"
+	eventApplyFailed = "ApplyFailed"
+)
+
+// planPushRecheck is how often a Problem looks again for a plan its Task says
+// was pushed and the problem repository doesn't show yet.
+const planPushRecheck = 5 * time.Second
+
+// errStaleProblem says the Problem changed since this reconcile read it: its
+// copy, status included, must not be written.
+var errStaleProblem = errors.New("the Problem changed since it was read")
+
+// staleProblemRetry is how soon a reconcile that found its Problem stale runs again.
+const staleProblemRetry = time.Second
+
+// planTaskName names the Plan Task of a Problem's round.
+func planTaskName(problem string, round int32) string { return fmt.Sprintf("%s-plan-%d", problem, round) }
+
+// roundOver reports whether the Problem's round is in its history: it applied,
+// failed or asked for input.
+func roundOver(status *factoryv1beta1.ProblemStatus) bool {
+	n := len(status.History)
+	return n > 0 && status.History[n-1].Round == status.Round
+}
+
+// operatorWaits reports whether the operator's own NeedsInput holds: it waits
+// for the person to make an Agent, the GitProvider, its Secret or a catalog entry.
+func operatorWaits(status *factoryv1beta1.ProblemStatus) bool {
+	cond := meta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionNeedsInput)
+	return cond != nil && cond.Status == metav1.ConditionTrue && cond.Reason == factoryv1beta1.ReasonNotFound
+}
+
+// roundFacts gathers what the Problem's next round and its phase depend on.
+func roundFacts(problem *factoryv1beta1.Problem, task *factoryv1beta1.Task) model.ProblemRoundFacts {
+	status := &problem.Status
+	facts := model.ProblemRoundFacts{
+		Prompts:            len(problemPrompts(problem)),
+		Round:              int(status.Round),
+		RoundPrompts:       int(status.RoundPrompts),
+		NewRequests:        model.NewRequests(modelRequests(status.Requests), heldRequests(status)),
+		RoundOver:          roundOver(status),
+		OperatorNeedsInput: operatorWaits(status),
+		Paused:             problem.Spec.Paused,
+	}
+	if cond := meta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionPlanned); cond != nil {
+		facts.Outcome = cond.Reason
+	}
+	if task != nil {
+		facts.TaskPhase = string(task.Status.Phase)
+	}
+	return facts
+}
+
+// reconcileRound takes the next step of the Problem's rounds: start one, check
+// its plan, apply it, or record how it ended.
+func (r *ProblemReconciler) reconcileRound(ctx context.Context, problem, orig *factoryv1beta1.Problem) (ctrl.Result, error) {
+	task, err := r.roundTask(ctx, problem)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	facts := roundFacts(problem, task)
+	if model.StartsRound(facts) {
+		return ctrl.Result{}, r.startRound(ctx, problem, orig, false)
+	}
+	if facts.RoundOver {
+		return ctrl.Result{}, nil
+	}
+	if task == nil {
+		if problem.Spec.Paused {
+			// A paused Problem starts no planner; its round's Task waits for
+			// the resume, the first round's included.
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, r.ensureRoundTask(ctx, problem)
+	}
+	// A Plan Task that hasn't started waits for its Agent: say so on the Problem,
+	// such as the token Secret made after the round began.
+	if task.Status.Phase == "" || task.Status.Phase == factoryv1beta1.TaskPending {
+		if err := r.needAgents(ctx, problem, "planner"); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
+	var result ctrl.Result
+	switch task.Status.Phase {
+	case factoryv1beta1.TaskChecking:
+		return r.checkPlan(ctx, problem, task)
+	case factoryv1beta1.TaskMerged:
+		if problem.Spec.Paused && tending(&problem.Status) {
+			// A paused Problem tends no failed issue: its tending round's
+			// answers wait for the resume.
+			return ctrl.Result{}, nil
+		}
+		if result, err = r.applyRound(ctx, problem, orig, task); err != nil {
+			return result, err
+		}
+	case factoryv1beta1.TaskFailed:
+		r.failRound(ctx, problem, task)
+	}
+	if !roundOver(&problem.Status) {
+		return result, nil
+	}
+	// The round just ended: the workspace shows it before anyone reads it, and
+	// a prompt appended during the round starts the next one.
+	if _, err := r.prepareWorkspace(ctx, problem); err != nil {
+		return ctrl.Result{}, err
+	}
+	if model.StartsRound(roundFacts(problem, task)) {
+		return ctrl.Result{}, r.startRound(ctx, problem, orig, false)
+	}
+	return result, nil
+}
+
+// roundTask returns the Plan Task of the Problem's round, or nil when the round
+// has none (yet). A Task of that name the Problem doesn't own is in the way.
+func (r *ProblemReconciler) roundTask(ctx context.Context, problem *factoryv1beta1.Problem) (*factoryv1beta1.Task, error) {
+	if problem.Status.Round == 0 {
+		return nil, nil
+	}
+	name := planTaskName(problem.Name, problem.Status.Round)
+	var task factoryv1beta1.Task
+	err := r.Get(ctx, client.ObjectKey{Namespace: problem.Namespace, Name: name}, &task)
+	if apierrors.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !metav1.IsControlledBy(&task, problem) {
+		return nil, errNeedsInput{fmt.Sprintf("Task %s has the name of the Problem's Plan Task: delete or rename it, "+
+			"so the Problem can plan round %d", name, problem.Status.Round)}
+	}
+	return &task, nil
+}
+
+// needAgents returns errNeedsInput naming the first of the roles' Agents that
+// is missing, or whose credentials Secret is: the person makes that Secret
+// (the Agents' token), and an Agent without it can't start.
+func (r *ProblemReconciler) needAgents(ctx context.Context, problem *factoryv1beta1.Problem, roles ...string) error {
+	agents := map[string]factoryv1beta1.LocalRef{
+		"planner": problem.Spec.Agents.Planner, "implementer": problem.Spec.Agents.Implementer,
+		"reviewer": problem.Spec.Agents.Reviewer,
+	}
+	for _, role := range roles {
+		name := agents[role].Name
+		var agent factoryv1beta1.Agent
+		err := r.Get(ctx, client.ObjectKey{Namespace: problem.Namespace, Name: name}, &agent)
+		if apierrors.IsNotFound(err) {
+			return errNeedsInput{fmt.Sprintf("Agent %s is missing: make it in namespace %s, or name another in "+
+				"spec.agents.%s, so the Problem has its %s", name, problem.Namespace, role, role)}
+		}
+		if err != nil {
+			return err
+		}
+		if agent.Spec.CredentialsSecretRef == nil {
+			continue
+		}
+		secret := agent.Spec.CredentialsSecretRef.Name
+		if onSharedToken(&agent, r.SharedSecrets, r.ModelProxyURL) {
+			// The model proxy reads it in the operator's namespace; the
+			// project's needs only the label that lets its sandboxes in.
+			if err := r.missingAgentSecret(ctx, problem.Namespace, secret, name, role); err != nil {
+				return err
+			}
+			continue
+		}
+		err = r.APIReader.Get(ctx, client.ObjectKey{Namespace: problem.Namespace, Name: secret}, &corev1.Secret{})
+		if apierrors.IsNotFound(err) {
+			return r.missingAgentSecret(ctx, problem.Namespace, secret, name, role)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// missingAgentSecret returns errNeedsInput saying where to give Agent name's
+// token Secret, when the project namespace lacks it: in the project namespace,
+// or, when the operator shares a Secret of that name, once in its own
+// namespace for every project, naming the label the project namespace needs
+// when it hasn't opted in. When the source is there, it says the copy is on
+// its way; with the model proxy, the source alone is enough, and it returns
+// nil: the sandbox holds no token, and the label lets it reach the proxy.
+func (r *ProblemReconciler) missingAgentSecret(ctx context.Context, namespace, secret, name, role string) error {
+	if r.SourceNamespace == "" || !slices.Contains(r.SharedSecrets, secret) {
+		return errNeedsInput{fmt.Sprintf("Secret %s of Agent %s is missing: make it in namespace %s with the "+
+			"Agents' token, so the Problem's %s can start", secret, name, namespace, role)}
+	}
+	proxied := r.ModelProxyURL != ""
+	var ns corev1.Namespace
+	if err := r.APIReader.Get(ctx, client.ObjectKey{Name: namespace}, &ns); err != nil {
+		return err
+	}
+	if ns.Labels[factoryv1beta1.LabelSharedSecrets] != sharedSecretsOptIn {
+		if proxied {
+			return errNeedsInput{fmt.Sprintf("Agent %s is on the factory's shared Secret %s: label namespace %s "+
+				"%s=%s, so its agents reach the factory's model proxy", name, secret, namespace,
+				factoryv1beta1.LabelSharedSecrets, sharedSecretsOptIn)}
+		}
+		return errNeedsInput{fmt.Sprintf("Secret %s of Agent %s is missing: label namespace %s %s=%s, so the "+
+			"factory shares it from namespace %s, or make it in %s for this project only",
+			secret, name, namespace, factoryv1beta1.LabelSharedSecrets, sharedSecretsOptIn, r.SourceNamespace, namespace)}
+	}
+	err := r.APIReader.Get(ctx, client.ObjectKey{Namespace: r.SourceNamespace, Name: secret}, &corev1.Secret{})
+	if err == nil {
+		if proxied {
+			return nil
+		}
+		// The Project reconciler copies it in, Project or not; a source that
+		// is there is a copy on its way.
+		return errNeedsInput{fmt.Sprintf("Secret %s of Agent %s is not in namespace %s yet: the factory is "+
+			"copying it from namespace %s, so the Problem's %s can start", secret, name, namespace, r.SourceNamespace, role)}
+	}
+	if !apierrors.IsNotFound(err) {
+		return err
+	}
+	if proxied {
+		return errNeedsInput{fmt.Sprintf("Secret %s of Agent %s is missing: make it in namespace %s with the "+
+			"Agents' token, which the factory's model proxy uses for every project", secret, name, r.SourceNamespace)}
+	}
+	return errNeedsInput{fmt.Sprintf("Secret %s of Agent %s is missing: make it in namespace %s, which the "+
+		"factory shares with every project, or in %s for this project only", secret, name, r.SourceNamespace, namespace)}
+}
+
+// startRound starts the Problem's next round, which takes every prompt it has
+// now, or a tending round, which has none: it records the round, then makes
+// its Plan Task. The record is written first, guarded by the Problem's
+// resourceVersion, so a reconcile on a stale copy can't start the same round
+// twice.
+func (r *ProblemReconciler) startRound(ctx context.Context, problem, orig *factoryv1beta1.Problem, tend bool) error {
+	if err := r.needAgents(ctx, problem, "planner"); err != nil {
+		return err
+	}
+	catalog, err := installedCatalog(ctx, r.Client, problem.Namespace)
+	if err != nil {
+		return err
+	}
+	if !model.HasFramework(catalog) {
+		return errNeedsInput{fmt.Sprintf("No Framework is installed in namespace %s: install the catalog, "+
+			"so the planner has something to build Units with", problem.Namespace)}
+	}
+	status := &problem.Status
+	taken := model.RoundPrompts(problemPrompts(problem), int(status.PromptsPlanned))
+	status.Round++
+	status.RoundPrompts = int32(len(problemPrompts(problem)))
+	status.RoundRequests = nil
+	if tend {
+		status.TendRound, status.LastTendTime = status.Round, &metav1.Time{Time: r.now()}
+	} else {
+		status.RoundRequests = takeRequests(status)
+	}
+	// A new round answers the planner's question, if it had one.
+	setCondition(&status.Conditions, problem.Generation, factoryv1beta1.ConditionNeedsInput,
+		metav1.ConditionFalse, factoryv1beta1.ReasonResolved, "The Problem has what it needs")
+	if err := r.patchStatusLocked(ctx, problem, orig); err != nil {
+		return err
+	}
+	*orig = *problem.DeepCopy()
+	logf.FromContext(ctx).Info("Started Problem round", "round", status.Round, "newPrompts", len(taken),
+		"requests", len(status.RoundRequests), "tending", tend)
+	if tend || len(status.Requests) > 0 {
+		// The workspace this reconcile wrote was the one between rounds: a
+		// tending round's planner must read that it tends (#871), and the
+		// workspace may list other requests than the round took, let through
+		// or closed since: the planner reads the round's.
+		if _, err := r.prepareWorkspace(ctx, problem); err != nil {
+			return err
+		}
+	}
+	return r.ensureRoundTask(ctx, problem)
+}
+
+// ensureRoundTask makes the Plan Task of the Problem's round, owned by the Problem
+// so it goes with it.
+func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factoryv1beta1.Problem) error {
+	round := problem.Status.Round
+	task := &factoryv1beta1.Task{
+		ObjectMeta: metav1.ObjectMeta{Namespace: problem.Namespace, Name: planTaskName(problem.Name, round),
+			Labels: map[string]string{
+				factoryv1beta1.LabelProject:    problem.Namespace,
+				factoryv1beta1.LabelProblem:      problem.Name,
+				factoryv1beta1.LabelProblemRound: strconv.Itoa(int(round)),
+			}},
+		Spec: factoryv1beta1.TaskSpec{
+			Kind:     factoryv1beta1.TaskPlan,
+			ProblemRef: &factoryv1beta1.LocalRef{Name: problem.Name},
+			AgentRef: problem.Spec.Agents.Planner,
+		},
+	}
+	if tending(&problem.Status) {
+		task.Labels[factoryv1beta1.LabelProblemRoundKind] = factoryv1beta1.ProblemRoundKindTend
+	}
+	if err := controllerutil.SetControllerReference(problem, task, r.Scheme); err != nil {
+		return err
+	}
+	if err := r.Create(ctx, task); err != nil {
+		return client.IgnoreAlreadyExists(err)
+	}
+	logf.FromContext(ctx).Info("Created Plan Task", "task", task.Name, "round", round)
+	return nil
+}
+
+// readPlan reads plan/ of the round's branch. ok is false while the branch is
+// not at commit yet.
+func (r *ProblemReconciler) readPlan(ctx context.Context, problem *factoryv1beta1.Problem, commit string) (
+	tree scaffold.Tree, ok bool, err error) {
+	provider, err := r.problemGit(ctx, problem)
+	if err != nil {
+		return nil, false, err
+	}
+	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
+	defer cancel()
+	repo := provider.Repository(model.ProblemRepository(problem.Name))
+	tree, sha, err := provider.ReadFiles(gitCtx, repo, model.PlanBranch(int(problem.Status.Round)),
+		[]string{model.PlanDir + "/"})
+	if err != nil {
+		return nil, false, err
+	}
+	return tree, sha == commit, nil
+}
+
+// planFiles are a plan's files by path, as ParsePlan reads them.
+func planFiles(tree scaffold.Tree) map[string]string {
+	files := make(map[string]string, len(tree))
+	for p, f := range tree {
+		files[p] = string(f.Data)
+	}
+	return files
+}
+
+// currentModel is what the Problem's plans are checked against. Crews have no
+// designer yet, so a design idea needs acceptance criteria too.
+func (r *ProblemReconciler) currentModel(ctx context.Context, problem *factoryv1beta1.Problem) (model.CurrentModel, error) {
+	current := model.CurrentModel{Namespace: problem.Namespace, GitProvider: problem.Spec.GitProviderRef.Name,
+		NewPrompt: newPrompt(&problem.Status), SpecParallel: problem.Spec.Parallel}
+	var err error
+	if current.Objects, err = storyObjects(ctx, r.Client, problem.Namespace); err != nil {
+		return current, err
+	}
+	if current.Catalog, err = installedCatalog(ctx, r.Client, problem.Namespace); err != nil {
+		return current, err
+	}
+	if current.Bundles, err = installedBundles(ctx, r.Client, problem.Namespace); err != nil {
+		return current, err
+	}
+	var crews factoryv1beta1.CrewList
+	if err := r.List(ctx, &crews, client.InNamespace(problem.Namespace)); err != nil {
+		return current, err
+	}
+	for _, crew := range crews.Items {
+		if crew.Status.LastRelease != nil && !slices.Contains(current.Released, crew.Spec.UnitRef.Name) {
+			current.Released = append(current.Released, crew.Spec.UnitRef.Name)
+		}
+	}
+	var units factoryv1beta1.UnitList
+	if err := r.List(ctx, &units, client.InNamespace(problem.Namespace),
+		client.MatchingLabels{factoryv1beta1.LabelProblem: problem.Name}); err != nil {
+		return current, err
+	}
+	for _, c := range units.Items {
+		current.ProblemUnits = append(current.ProblemUnits, c.Name)
+	}
+	return current, nil
+}
+
+// newPrompt reports whether the round takes a new prompt, or the idea no
+// round planned yet; a tending round takes neither.
+func newPrompt(status *factoryv1beta1.ProblemStatus) bool {
+	if tending(status) {
+		return false
+	}
+	outcomes := make([]string, 0, len(status.History))
+	for _, h := range status.History {
+		outcomes = append(outcomes, h.Outcome)
+	}
+	return status.RoundPrompts > status.PromptsPlanned || !model.IdeaPlanned(outcomes, int(status.PromptsPlanned))
+}
+
+// checkPlan checks the plan the round's Task pushed and writes the verdict on
+// the Task: a plan that doesn't parse or that CheckPlan refuses is refused
+// with the reasons; one that asks for input is accepted unchecked.
+func (r *ProblemReconciler) checkPlan(ctx context.Context, problem *factoryv1beta1.Problem, task *factoryv1beta1.Task) (
+	ctrl.Result, error) {
+	commit := task.Status.Commit
+	if commit == "" || task.Annotations[factoryv1beta1.AnnotationPlanChecked] == commit {
+		return ctrl.Result{}, nil
+	}
+	tree, ok, err := r.readPlan(ctx, problem, commit)
+	if _, needsInput := needsInputSentence(err); needsInput {
+		return ctrl.Result{}, err
+	}
+	if err != nil || !ok {
+		return r.awaitPlan(ctx, problem, task, err)
+	}
+	var refusals string
+	if tending(&problem.Status) {
+		refusals, err = r.checkTendPlan(ctx, problem, tree)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		return r.verdict(ctx, problem, task, commit, refusals)
+	}
+	plan, err := model.ParsePlan(planFiles(tree))
+	switch {
+	case err != nil:
+		refusals = err.Error()
+	case plan.NeedsInput == "":
+		current, err := r.currentModel(ctx, problem)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		failed, err := r.failedToCheck(ctx, problem, plan.FailedAnswers)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		suggestions, err := r.suggestionsToCheck(ctx, problem, plan.Answers)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		took, open := roundRequests(&problem.Status)
+		refusals = model.RefusalText(slices.Concat(model.CheckPlan(plan, current),
+			model.CheckAnswers(plan.Answers, suggestions),
+			model.CheckFailedAnswers(plan.FailedAnswers, failed),
+			model.CheckRequestAnswers(plan.Requests, took, open, plan.Issues)))
+	}
+	return r.verdict(ctx, problem, task, commit, refusals)
+}
+
+// checkTendPlan checks a tending round's plan: only answers to the failed
+// issues and new issues, which CheckFailedAnswers and CheckTendPlan check.
+func (r *ProblemReconciler) checkTendPlan(ctx context.Context, problem *factoryv1beta1.Problem, tree scaffold.Tree) (
+	string, error) {
+	plan, err := model.ParseTendPlan(planFiles(tree))
+	if err != nil {
+		return err.Error(), nil
+	}
+	current, err := r.currentModel(ctx, problem)
+	if err != nil {
+		return "", err
+	}
+	failed, err := r.failedToCheck(ctx, problem, plan.FailedAnswers)
+	if err != nil {
+		return "", err
+	}
+	return model.RefusalText(append(model.CheckTendPlan(plan, current),
+		model.CheckFailedAnswers(plan.FailedAnswers, failed)...)), nil
+}
+
+// verdict writes the Problem's verdict on the plan at commit on its Task, and
+// says a refusal in an Event.
+func (r *ProblemReconciler) verdict(ctx context.Context, problem *factoryv1beta1.Problem, task *factoryv1beta1.Task, commit,
+	refusals string) (ctrl.Result, error) {
+	if err := r.writeVerdict(ctx, task, commit, refusals); err != nil {
+		return ctrl.Result{}, err
+	}
+	log := logf.FromContext(ctx)
+	if refusals != "" {
+		log.Info("Refused Problem plan", "round", problem.Status.Round, "commit", commit, "reasons", firstLine(refusals))
+		r.event(problem, corev1.EventTypeWarning, eventPlanRefused, "CheckPlan",
+			fmt.Sprintf("Refused the plan of round %d (try %d):\n%s", problem.Status.Round, task.Status.Round, refusals))
+		return ctrl.Result{}, nil
+	}
+	log.Info("Accepted Problem plan", "round", problem.Status.Round, "commit", commit)
+	return ctrl.Result{}, nil
+}
+
+// awaitPlan waits for the plan the Task reports to show on plan/<round>, as
+// a read of the branch can lag its push. A plan that isn't there once the Task
+// has been Checking for PlanCheckTimeout is refused, so the planner pushes it
+// again, or the Task fails after its tries, instead of waiting forever. A Git
+// host down that long costs the planner a try.
+func (r *ProblemReconciler) awaitPlan(ctx context.Context, problem *factoryv1beta1.Problem, task *factoryv1beta1.Task,
+	readErr error) (ctrl.Result, error) {
+	log := logf.FromContext(ctx)
+	commit, branch := task.Status.Commit, model.PlanBranch(int(problem.Status.Round))
+	var waited time.Duration
+	if task.Status.PhaseChangedAt != nil {
+		waited = time.Since(task.Status.PhaseChangedAt.Time)
+	}
+	if left := r.planCheckTimeout() - waited; left > 0 {
+		if readErr != nil {
+			log.Info("Could not read the plan", "branch", branch, "error", readErr.Error())
+		} else {
+			log.V(1).Info("Waiting for the plan on the problem repository", "branch", branch, "commit", commit)
+		}
+		return ctrl.Result{RequeueAfter: min(planPushRecheck, left+time.Second)}, nil
+	}
+	refusal := fmt.Sprintf("The plan isn't on %s at %s; push it again", branch, commit)
+	if err := r.writeVerdict(ctx, task, commit, refusal); err != nil {
+		return ctrl.Result{}, err
+	}
+	log.Info("Refused Problem plan", "round", problem.Status.Round, "commit", commit, "reasons", refusal)
+	r.event(problem, corev1.EventTypeWarning, eventPlanRefused, "CheckPlan",
+		fmt.Sprintf("Refused the plan of round %d (try %d): %s", problem.Status.Round, task.Status.Round, refusal))
+	return ctrl.Result{}, nil
+}
+
+// writeVerdict records the Problem's verdict on commit as the Task's
+// annotations; no refusals accepts it.
+func (r *ProblemReconciler) writeVerdict(ctx context.Context, task *factoryv1beta1.Task, commit, refusals string) error {
+	orig := task.DeepCopy()
+	if task.Annotations == nil {
+		task.Annotations = map[string]string{}
+	}
+	task.Annotations[factoryv1beta1.AnnotationPlanChecked] = commit
+	if refusals == "" {
+		delete(task.Annotations, factoryv1beta1.AnnotationPlanRefusals)
+	} else {
+		task.Annotations[factoryv1beta1.AnnotationPlanRefusals] = refusals
+	}
+	return r.Patch(ctx, task, client.MergeFrom(orig))
+}
+
+// failRound records a round whose Plan Task failed: the planner ran out of
+// tries, or couldn't run.
+func (r *ProblemReconciler) failRound(ctx context.Context, problem *factoryv1beta1.Problem, task *factoryv1beta1.Task) {
+	message := "the Plan Task failed"
+	if cond := meta.FindStatusCondition(task.Status.Conditions, ConditionSucceeded); cond != nil && cond.Message != "" {
+		message = cond.Message
+	}
+	r.endRoundFailed(ctx, problem, task, message)
+}
+
+// endRoundFailed records a round that failed, and why. A tending round that
+// failed leaves the Planned condition, the last prompt round's, as it is and
+// says why in a Warning Event; the next waits TendInterval.
+func (r *ProblemReconciler) endRoundFailed(ctx context.Context, problem *factoryv1beta1.Problem, task *factoryv1beta1.Task,
+	message string) {
+	status := &problem.Status
+	if tending(status) {
+		if !roundOver(status) {
+			r.event(problem, corev1.EventTypeWarning, eventTended, "Tend",
+				fmt.Sprintf("Tending round %d failed: %s", status.Round, message))
+		}
+		recordRound(status, task, factoryv1beta1.ProblemRound{Outcome: model.ReasonRoundFailed, Summary: task.Status.Summary})
+		logf.FromContext(ctx).Info("Tending round failed", "round", status.Round, "message", firstLine(message))
+		return
+	}
+	recordRound(status, task, factoryv1beta1.ProblemRound{Outcome: model.ReasonRoundFailed, Summary: task.Status.Summary})
+	releaseRequests(status)
+	setCondition(&status.Conditions, problem.Generation, factoryv1beta1.ConditionPlanned, metav1.ConditionFalse,
+		model.ReasonRoundFailed, model.Clip(fmt.Sprintf("Round %d failed: %s", status.Round, message), 32768))
+	logf.FromContext(ctx).Info("Problem round failed", "round", status.Round, "message", firstLine(message))
+}
+
+// plannerNeedsInput records a round whose planner asked the person for input.
+func (r *ProblemReconciler) plannerNeedsInput(ctx context.Context, problem *factoryv1beta1.Problem, task *factoryv1beta1.Task,
+	plan model.Plan) {
+	status := &problem.Status
+	sentence := model.Clip(plan.NeedsInput, 1000)
+	recordRound(status, task, factoryv1beta1.ProblemRound{Outcome: model.ReasonPlannerNeedsInput,
+		Summary: model.RoundSummary(plan),
+		Choices: plan.Choices, NeedsInput: sentence})
+	releaseRequests(status)
+	setCondition(&status.Conditions, problem.Generation, factoryv1beta1.ConditionNeedsInput, metav1.ConditionTrue,
+		model.ReasonPlannerNeedsInput, sentence)
+	setCondition(&status.Conditions, problem.Generation, factoryv1beta1.ConditionPlanned, metav1.ConditionFalse,
+		model.ReasonPlannerNeedsInput, fmt.Sprintf("Round %d asks for input; add a prompt that answers it", status.Round))
+	logf.FromContext(ctx).Info("Planner needs input for Problem", "round", status.Round, "reason", sentence)
+}
+
+// recordRound adds the running round to the history as entry says it ended,
+// with what its Plan Task cost and used, once; the newest 20 are kept.
+func recordRound(status *factoryv1beta1.ProblemStatus, task *factoryv1beta1.Task, entry factoryv1beta1.ProblemRound) {
+	if roundOver(status) {
+		return
+	}
+	entry.CostMilliUSD, entry.RunsWithoutCost = task.Status.CostMilliUSD, task.Status.RunsWithoutCost
+	status.CostMilliUSD += entry.CostMilliUSD
+	status.RunsWithoutCost += entry.RunsWithoutCost
+	if task.Status.Tokens != nil {
+		entry.Tokens = task.Status.Tokens.DeepCopy()
+		status.Tokens = addTokens(status.Tokens, model.TokenUsage(*entry.Tokens))
+	}
+	entry.Round = status.Round
+	entry.Summary = model.ClipSentences(entry.Summary, 1000)
+	entry.Choices = model.ClipList(entry.Choices, 50, 500)
+	entry.Unanswered = model.ClipList(entry.Unanswered, model.MaxUnanswered, model.MaxAnswerWhy)
+	status.History = model.KeepNewest(append(status.History, entry), 20)
+}
+
+// operatorNeedsInput sets the operator's own NeedsInput.
+func operatorNeedsInput(problem *factoryv1beta1.Problem, sentence string) {
+	setCondition(&problem.Status.Conditions, problem.Generation, factoryv1beta1.ConditionNeedsInput,
+		metav1.ConditionTrue, factoryv1beta1.ReasonNotFound, sentence)
+}
+
+// clearOperatorNeedsInput ends the operator's own NeedsInput. The planner's
+// question stays open, or comes back if the operator's wait showed over it,
+// until a new round answers it.
+func clearOperatorNeedsInput(problem *factoryv1beta1.Problem) {
+	status := &problem.Status
+	cond := meta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionNeedsInput)
+	if cond != nil && cond.Reason == model.ReasonPlannerNeedsInput {
+		return
+	}
+	if n := len(status.History); roundOver(status) && status.History[n-1].Outcome == model.ReasonPlannerNeedsInput {
+		setCondition(&status.Conditions, problem.Generation, factoryv1beta1.ConditionNeedsInput,
+			metav1.ConditionTrue, model.ReasonPlannerNeedsInput, status.History[n-1].NeedsInput)
+		return
+	}
+	setCondition(&status.Conditions, problem.Generation, factoryv1beta1.ConditionNeedsInput,
+		metav1.ConditionFalse, factoryv1beta1.ReasonResolved, "The Problem has what it needs")
+}
+
+// setPhase derives the Problem's phase from its round, and says when it starts
+// waiting for the person.
+func (r *ProblemReconciler) setPhase(ctx context.Context, problem *factoryv1beta1.Problem) {
+	task, _ := r.roundTask(ctx, problem) // a Task in the way already set NeedsInput
+	phase := factoryv1beta1.ProblemPhase(model.ProblemPhaseOf(roundFacts(problem, task)))
+	if phase == problem.Status.Phase {
+		return
+	}
+	problem.Status.Phase = phase
+	logf.FromContext(ctx).Info("Changed Problem phase", "phase", phase, "round", problem.Status.Round)
+	if phase == factoryv1beta1.ProblemNeedsInput {
+		message := ""
+		if cond := meta.FindStatusCondition(problem.Status.Conditions, factoryv1beta1.ConditionNeedsInput); cond != nil {
+			message = cond.Message
+		}
+		r.event(problem, corev1.EventTypeWarning, eventNeedsInput, "WaitForInput", message)
+	}
+}
+
+// event emits one of the Problem's Events; a reconciler without a recorder emits none.
+func (r *ProblemReconciler) event(problem *factoryv1beta1.Problem, eventType, reason, action, note string) {
+	if r.Recorder != nil {
+		// An Event's note holds at most 1kB.
+		r.Recorder.Eventf(problem, nil, eventType, reason, action, "%s", model.Clip(note, 1000))
+	}
+}
+
+// problemAuthor signs the operator's commits on a problem repository.
+func problemAuthor() ports.Signature {
+	return ports.Signature{Name: scaffold.AuthorName, Email: scaffold.AuthorEmail, When: time.Now()}
+}

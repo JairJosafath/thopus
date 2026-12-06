@@ -45,7 +45,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/taskfacts"
@@ -82,7 +82,7 @@ type Bot struct {
 	uses map[types.NamespacedName]hostKey
 }
 
-// The conditions of Tasks and Containers thopus-chat reads, as the operator
+// The conditions of Tasks and Units thopus-chat reads, as the operator
 // names them.
 const (
 	conditionProgressing = "Progressing"
@@ -95,7 +95,7 @@ const (
 // room's, is retried with the queue's backoff; what was done before it is
 // kept.
 func (b *Bot) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	var chat c4v1beta1.Chat
+	var chat factoryv1beta1.Chat
 	if err := b.Client.Get(ctx, req.NamespacedName, &chat); err != nil {
 		if apierrors.IsNotFound(err) {
 			b.release(req.NamespacedName)
@@ -136,13 +136,13 @@ func (b *Bot) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, err
 
 // chatReady reports whether the operator made chat's rooms: Ready, with the
 // homeserver and each room's ID in status.
-func chatReady(chat *c4v1beta1.Chat) bool {
-	return apimeta.IsStatusConditionTrue(chat.Status.Conditions, c4v1beta1.ConditionChatReady) &&
+func chatReady(chat *factoryv1beta1.Chat) bool {
+	return apimeta.IsStatusConditionTrue(chat.Status.Conditions, factoryv1beta1.ConditionChatReady) &&
 		chat.Status.Homeserver != "" && len(chat.Status.Rooms) == len(model.ChatPurposes)
 }
 
 // rooms maps each of chat's purposes to its room's ID.
-func rooms(chat *c4v1beta1.Chat) map[model.ChatPurpose]string {
+func rooms(chat *factoryv1beta1.Chat) map[model.ChatPurpose]string {
 	out := map[model.ChatPurpose]string{}
 	for _, r := range chat.Status.Rooms {
 		out[model.ChatPurpose(r.Purpose)] = r.ID
@@ -172,7 +172,7 @@ type hostKey struct {
 // system is the row of the host chat's spec.host names and thopus-chat's
 // adapter for it; false when the factory knows no such host or thopus-chat
 // has no adapter for it.
-func (b *Bot) system(chat *c4v1beta1.Chat) (model.ChatSystem, ports.ChatHosts, bool) {
+func (b *Bot) system(chat *factoryv1beta1.Chat) (model.ChatSystem, ports.ChatHosts, bool) {
 	system, err := model.ChatSystemByName(model.ChatHostName(string(chat.Spec.Host)))
 	if err != nil {
 		return model.ChatSystem{}, nil, false
@@ -183,7 +183,7 @@ func (b *Bot) system(chat *c4v1beta1.Chat) (model.ChatSystem, ports.ChatHosts, b
 
 // host is the ChatHost of chat's host, system, as its bot, built by hosts
 // once per host, address and tokens.
-func (b *Bot) host(ctx context.Context, chat *c4v1beta1.Chat, system model.ChatSystem,
+func (b *Bot) host(ctx context.Context, chat *factoryv1beta1.Chat, system model.ChatSystem,
 	hosts ports.ChatHosts) (chatHost, error) {
 	var secret corev1.Secret
 	name := chat.Spec.CredentialsSecretRef.Name
@@ -268,7 +268,7 @@ func (b *Bot) interval() time.Duration {
 // post posts the namespace's news (model.ChatNextPost): threads started,
 // edited and marked done, plain posts, and the updates digest when it is
 // due. A failed post is skipped for this pass and the rest go on.
-func (b *Bot) post(ctx context.Context, chat *c4v1beta1.Chat, host chatHost, st *state) error {
+func (b *Bot) post(ctx context.Context, chat *factoryv1beta1.Chat, host chatHost, st *state) error {
 	news, err := b.news(ctx, chat.Namespace)
 	if err != nil {
 		return err
@@ -357,20 +357,20 @@ func (b *Bot) follow(ctx context.Context, host chatHost, room string, prev *mode
 	return changed, nil
 }
 
-// news is everything thopus-chat says of namespace's Tasks, Containers and
-// Briefs, in a stable order.
+// news is everything thopus-chat says of namespace's Tasks, Units and
+// Problems, in a stable order.
 func (b *Bot) news(ctx context.Context, namespace string) ([]model.ChatNews, error) {
 	var (
-		tasks      c4v1beta1.TaskList
-		containers c4v1beta1.ContainerList
-		briefs     c4v1beta1.BriefList
+		tasks      factoryv1beta1.TaskList
+		units factoryv1beta1.UnitList
+		problems     factoryv1beta1.ProblemList
 	)
-	for _, list := range []client.ObjectList{&tasks, &containers, &briefs} {
+	for _, list := range []client.ObjectList{&tasks, &units, &problems} {
 		if err := b.Client.List(ctx, list, client.InNamespace(namespace)); err != nil {
 			return nil, err
 		}
 	}
-	slices.SortFunc(tasks.Items, func(a, b c4v1beta1.Task) int {
+	slices.SortFunc(tasks.Items, func(a, b factoryv1beta1.Task) int {
 		if c := a.CreationTimestamp.Compare(b.CreationTimestamp.Time); c != 0 {
 			return c
 		}
@@ -382,13 +382,13 @@ func (b *Bot) news(ctx context.Context, namespace string) ([]model.ChatNews, err
 		v.PageURL = model.ChatPageURL(b.UIURL, namespace, "Task", v.Name)
 		news = append(news, model.ChatTaskNews(v)...)
 	}
-	for i := range containers.Items {
-		v := containerView(&containers.Items[i])
-		v.PageURL = model.ChatPageURL(b.UIURL, namespace, "Container", v.Name)
-		news = append(news, model.ChatContainerNews(v)...)
+	for i := range units.Items {
+		v := unitView(&units.Items[i])
+		v.PageURL = model.ChatPageURL(b.UIURL, namespace, "Unit", v.Name)
+		news = append(news, model.ChatUnitNews(v)...)
 	}
-	for _, br := range briefs.Items {
-		news = append(news, model.ChatBriefNews(model.ChatBriefRound{Name: br.Name, Round: int(br.Status.Round),
+	for _, br := range problems.Items {
+		news = append(news, model.ChatProblemNews(model.ChatProblemRound{Name: br.Name, Round: int(br.Status.Round),
 			Phase: string(br.Status.Phase)})...)
 	}
 	return news, nil
@@ -413,7 +413,7 @@ func conditionMessage(conds []metav1.Condition, typ string) string {
 }
 
 // taskView is t as model.ChatTaskNews reads it.
-func taskView(t *c4v1beta1.Task) model.ChatTaskView {
+func taskView(t *factoryv1beta1.Task) model.ChatTaskView {
 	s := t.Status
 	v := model.ChatTaskView{Name: t.Name, Kind: string(t.Spec.Kind), Phase: string(s.Phase), Round: int(s.Round),
 		Issue: int(t.Spec.Issue), IssueTitle: s.IssueTitle, IssueURL: s.IssueURL, PullRequest: int(s.PullRequest),
@@ -423,13 +423,13 @@ func taskView(t *c4v1beta1.Task) model.ChatTaskView {
 	if s.StandardChange != nil {
 		v.StandardChange = int(s.StandardChange.Issue)
 	}
-	if s.Phase == c4v1beta1.TaskFailed {
+	if s.Phase == factoryv1beta1.TaskFailed {
 		v.Message = conditionMessage(s.Conditions, conditionSucceeded)
 	}
 	if s.Spec != nil {
 		v.SpecApproval, v.ApprovedBy, v.ApprovedInChat = string(s.Spec.Approval), s.Spec.ApprovedBy, s.Spec.ApprovedInChat
 	}
-	if a := s.Approval; a != nil && a.Require == c4v1beta1.ApprovalPerson {
+	if a := s.Approval; a != nil && a.Require == factoryv1beta1.ApprovalPerson {
 		// A change its Crew's approval rules hold for a person (#92).
 		v.ApprovalReason, v.ApprovedBy, v.ApprovedInChat = a.Reason, a.ApprovedBy, a.ApprovedInChat
 	}
@@ -443,9 +443,9 @@ func taskView(t *c4v1beta1.Task) model.ChatTaskView {
 	return v
 }
 
-// containerView is c as model.ChatContainerNews reads it.
-func containerView(c *c4v1beta1.Container) model.ChatContainerView {
-	v := model.ChatContainerView{Name: c.Name, Phase: string(c.Status.Phase), RepositoryURL: c.Status.RepositoryURL,
+// unitView is c as model.ChatUnitNews reads it.
+func unitView(c *factoryv1beta1.Unit) model.ChatUnitView {
+	v := model.ChatUnitView{Name: c.Name, Phase: string(c.Status.Phase), RepositoryURL: c.Status.RepositoryURL,
 		NewestRelease: c.Status.NewestRelease, Message: conditionMessage(c.Status.Conditions, conditionReady)}
 	for _, d := range c.Status.Deploys {
 		v.Deploys = append(v.Deploys, model.ChatDeployState{Target: d.Target, Version: d.Version,
@@ -455,10 +455,10 @@ func containerView(c *c4v1beta1.Container) model.ChatContainerView {
 }
 
 // SetupWithManager runs the Bot on each Chat, again whenever a Task,
-// Container or Brief in its namespace changes, and every Interval.
+// Unit or Problem in its namespace changes, and every Interval.
 func (b *Bot) SetupWithManager(mgr ctrl.Manager) error {
 	toChats := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
-		var chats c4v1beta1.ChatList
+		var chats factoryv1beta1.ChatList
 		if err := mgr.GetClient().List(ctx, &chats, client.InNamespace(obj.GetNamespace())); err != nil {
 			return nil
 		}
@@ -469,10 +469,10 @@ func (b *Bot) SetupWithManager(mgr ctrl.Manager) error {
 		return reqs
 	})
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.Chat{}).
-		Watches(&c4v1beta1.Task{}, toChats).
-		Watches(&c4v1beta1.Container{}, toChats).
-		Watches(&c4v1beta1.Brief{}, toChats).
+		For(&factoryv1beta1.Chat{}).
+		Watches(&factoryv1beta1.Task{}, toChats).
+		Watches(&factoryv1beta1.Unit{}, toChats).
+		Watches(&factoryv1beta1.Problem{}, toChats).
 		Named("thopus-chat").
 		Complete(b)
 }

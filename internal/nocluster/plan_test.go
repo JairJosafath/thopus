@@ -84,7 +84,7 @@ func (p *project) addObjects(t *testing.T, docs ...string) {
 }
 
 // issue writes plan/issues/<nn>-<container>.md, after the issues named.
-func (p *project) issue(n int, container, title string, after ...int) {
+func (p *project) issue(n int, unit, title string, after ...int) {
 	front := fmt.Sprintf("---\ntitle: %s\nlabels: [kind/feature]\n", title)
 	if len(after) > 0 {
 		nums := make([]string, 0, len(after))
@@ -93,14 +93,14 @@ func (p *project) issue(n int, container, title string, after ...int) {
 		}
 		front += "after: [" + strings.Join(nums, ", ") + "]\n"
 	}
-	p.write(fmt.Sprintf("plan/issues/%02d-%s.md", n, container), front+"---\n"+title+
+	p.write(fmt.Sprintf("plan/issues/%02d-%s.md", n, unit), front+"---\n"+title+
 		".\n\n## Acceptance criteria\n\n- [ ] "+title+" works.\n")
 }
 
-// adminContainer is a new Container a plan makes, on the storefront's
+// adminUnit is a new Unit a plan makes, on the storefront's
 // choices; PROVIDER is the webshop's GitProvider (adminOn).
-const adminContainer = `apiVersion: factory.thopus.io/v1beta1
-kind: Container
+const adminUnit = `apiVersion: factory.thopus.io/v1beta1
+kind: Unit
 metadata:
   name: admin
 spec:
@@ -122,9 +122,9 @@ spec:
   checks: BeforeRelease
 `
 
-// adminOn is adminContainer on the world's GitProvider.
+// adminOn is adminUnit on the world's GitProvider.
 func adminOn(w *world) string {
-	return strings.ReplaceAll(adminContainer, "PROVIDER", w.provider().Name)
+	return strings.ReplaceAll(adminUnit, "PROVIDER", w.provider().Name)
 }
 
 // withPlanlessFields is the webshop story with the storefront carrying
@@ -132,7 +132,7 @@ func adminOn(w *world) string {
 func withPlanlessFields(t *testing.T) string {
 	t.Helper()
 	story := readWebshop(t).story
-	// checkCommand is for a Container that adopts its repository and has no
+	// checkCommand is for a Unit that adopts its repository and has no
 	// Standard, so the storefront drops its Standard.
 	for old, is := range map[string]string{
 		"  type: static-site\n":                   "  type: static-site\n  adopt: true\n  license: MIT\n  checkCommand: make verify\n",
@@ -146,10 +146,10 @@ func withPlanlessFields(t *testing.T) string {
 	return story
 }
 
-// #293: with no Brief and no Crew, CurrentModel has the Project's name as
+// #293: with no Problem and no Crew, CurrentModel has the Project's name as
 // its namespace, the model files' story, catalog, Bundles and GitProvider,
-// a new prompt, a designer for every Container, no Container the Brief made
-// and every Container released.
+// a new prompt, a designer for every Unit, no Unit the Problem made
+// and every Unit released.
 func TestCurrentModel293(t *testing.T) {
 	m := decode(t, readWebshop(t), "")
 	current, err := nocluster.CurrentModel(m)
@@ -158,18 +158,18 @@ func TestCurrentModel293(t *testing.T) {
 	}
 	all := []string{"catalog-api", "orders-api", "payments-worker", "storefront"}
 	if current.Namespace != "webshop" || current.GitProvider != m.Objects.GitProviders[0].Name || !current.NewPrompt ||
-		!current.Designer || current.SpecParallel != 0 || current.BriefContainers != nil {
+		!current.Designer || current.SpecParallel != 0 || current.ProblemUnits != nil {
 		t.Errorf("current model is %+v", current)
 	}
 	if !slices.Equal(current.CrewDesigners, all) || !slices.Equal(current.Released, all) {
-		t.Errorf("designers %v and released %v, want every Container", current.CrewDesigners, current.Released)
+		t.Errorf("designers %v and released %v, want every Unit", current.CrewDesigners, current.Released)
 	}
 	kinds := map[string]int{}
 	for _, o := range current.Objects {
 		kinds[o.Kind]++
 	}
 	want := map[string]int{model.KindProject: 1, model.KindPerson: 1, model.KindSoftwareSystem: 2,
-		model.KindContainer: 4, model.KindDataStore: 1, model.KindRelationship: 10}
+		model.KindUnit: 4, model.KindDataStore: 1, model.KindRelationship: 10}
 	if !maps.Equal(kinds, want) {
 		t.Errorf("objects by kind %v, want %v", kinds, want)
 	}
@@ -178,7 +178,7 @@ func TestCurrentModel293(t *testing.T) {
 	}
 }
 
-// #293: a model whose Container carries adopt, license, checkCommand and
+// #293: a model whose Unit carries adopt, license, checkCommand and
 // deploy still plans: thopus plan starts a round from it, and the copy it
 // writes, applied as it is, is no change and no refusal.
 func TestModelWithPlanlessFieldsStillPlans293(t *testing.T) {
@@ -283,8 +283,8 @@ func TestAppliedPlanKeepsWhatAPlanCantWrite293(t *testing.T) {
 		t.Fatalf("%v:\n%s", err, w.out)
 	}
 	out := w.out.String()
-	for _, want := range []string{"model/model.yaml: written; created Container/admin; changed the story text " +
-		"of Container/storefront", "plan/releases.yaml: admin ship releases. Nothing acts on it",
+	for _, want := range []string{"model/model.yaml: written; created Unit/admin; changed the story text " +
+		"of Unit/storefront", "plan/releases.yaml: admin ship releases. Nothing acts on it",
 		"the round files no issues"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("thopus plan does not say %q:\n%s", want, out)
@@ -301,7 +301,7 @@ func TestAppliedPlanKeepsWhatAPlanCantWrite293(t *testing.T) {
 	// A created object is the fields it sets, in the API type's order.
 	if want := `---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: admin
 spec:
@@ -322,10 +322,10 @@ spec:
     name: k8s-manifests
   checks: BeforeRelease
 `; !strings.HasSuffix(written, strings.ReplaceAll(want, "PROVIDER", w.provider().Name)) {
-		t.Errorf("the new Container's document is not\n%s\nmodel/model.yaml:\n%s", want, written)
+		t.Errorf("the new Unit's document is not\n%s\nmodel/model.yaml:\n%s", want, written)
 	}
 	// Every document the plan left alone is as it was written.
-	start := strings.Index(story, "---\napiVersion: factory.thopus.io/v1beta1\nkind: Container\nmetadata:\n  name: catalog-api")
+	start := strings.Index(story, "---\napiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: catalog-api")
 	if start < 0 || !strings.Contains(written, story[start:]) {
 		t.Error("the documents after the storefront's changed")
 	}
@@ -333,12 +333,12 @@ spec:
 	if err != nil {
 		t.Fatal(err)
 	}
-	admin := m.Containers[len(m.Containers)-1]
+	admin := m.Units[len(m.Units)-1]
 	if admin.Name != "admin" || string(admin.Spec.Checks) != model.ChecksBeforeRelease ||
 		admin.Spec.FrameworkRef.Name != "react-vite" || admin.Spec.Adopt {
-		t.Errorf("the new Container reads back as %+v", admin.Spec)
+		t.Errorf("the new Unit reads back as %+v", admin.Spec)
 	}
-	front := m.Containers[0]
+	front := m.Units[0]
 	if front.Name != "storefront" || !front.Spec.Adopt || front.Spec.License != "MIT" ||
 		front.Spec.CheckCommand != "make verify" || len(front.Spec.Deploy) != 1 {
 		t.Errorf("the storefront reads back as %+v", front.Spec)
@@ -356,7 +356,7 @@ spec:
 
 // #293: an applied plan files its issues in FilingOrder, blockers first and
 // each one after what it builds on, into the repositories that have their
-// first commit; an issue of a Container not yet scaffolded waits. Filing
+// first commit; an issue of a Unit not yet scaffolded waits. Filing
 // twice files once, even when the record lost an issue filed before.
 func TestPlanFilesInFilingOrder293(t *testing.T) {
 	w := newWorld(t)
@@ -547,7 +547,7 @@ spec:
     kind: Person
     name: clerk
   target:
-    kind: Container
+    kind: Unit
     name: admin
   description: Looks up orders
 `)
@@ -578,8 +578,8 @@ spec:
 	}
 }
 
-// #293: a plan's new Containers go on the setup file's one GitProvider, or
-// on the one every Container names; several the Containers split between
+// #293: a plan's new Units go on the setup file's one GitProvider, or
+// on the one every Unit names; several the Units split between
 // are refused.
 func TestPlanGitProvider293(t *testing.T) {
 	m := decode(t, readWebshop(t), "")
@@ -588,11 +588,11 @@ func TestPlanGitProvider293(t *testing.T) {
 	second.Name = "forge"
 	m.Objects.GitProviders = append(m.Objects.GitProviders, *second)
 	if current, err := nocluster.CurrentModel(m); err != nil || current.GitProvider != first {
-		t.Errorf("with every Container on %s, the GitProvider is %q, %v", first, current.GitProvider, err)
+		t.Errorf("with every Unit on %s, the GitProvider is %q, %v", first, current.GitProvider, err)
 	}
-	m.Containers[0].Spec.GitProviderRef.Name = "forge"
+	m.Units[0].Spec.GitProviderRef.Name = "forge"
 	if _, err := nocluster.CurrentModel(m); err == nil ||
 		!strings.Contains(err.Error(), "GitProviders "+first+", forge") {
-		t.Errorf("with the Containers split, CurrentModel returned %v", err)
+		t.Errorf("with the Units split, CurrentModel returned %v", err)
 	}
 }

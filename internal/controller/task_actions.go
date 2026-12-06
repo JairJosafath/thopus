@@ -34,7 +34,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -43,10 +43,10 @@ import (
 // taskAgents are the Agents of a Task's roles; one Agent may play several.
 // verifier is nil for a Task without one.
 type taskAgents struct {
-	implementer, reviewer, verifier *c4v1beta1.Agent
+	implementer, reviewer, verifier *factoryv1beta1.Agent
 }
 
-func (a taskAgents) forRole(role string) *c4v1beta1.Agent {
+func (a taskAgents) forRole(role string) *factoryv1beta1.Agent {
 	switch role {
 	case model.RoleReviewer:
 		return a.reviewer
@@ -71,18 +71,18 @@ func startRole(action model.TaskAction) string {
 // reviewer's or verifier's request for changes as a review, as that Agent's
 // account; any other reason as a comment. It returns the current review
 // run's verdict, which the status keeps once the run ends (nil for none).
-func (r *TaskReconciler) sayNotAccepted(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, agents taskAgents, step model.TaskStep) *c4v1beta1.TaskReview {
+func (r *TaskReconciler) sayNotAccepted(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, agents taskAgents, step model.TaskStep) *factoryv1beta1.TaskReview {
 	review := r.reviewFrom(ctx, task, status)
 	verification := status.Verification
 	switch {
-	case review != nil && review.Verdict == model.VerdictChanges && status.Phase == c4v1beta1.TaskReviewing:
-		r.review(ctx, task, status, container, agents.reviewer, ports.ReviewRequestChanges, review.Summary)
+	case review != nil && review.Verdict == model.VerdictChanges && status.Phase == factoryv1beta1.TaskReviewing:
+		r.review(ctx, task, status, unit, agents.reviewer, ports.ReviewRequestChanges, review.Summary)
 	case verification != nil && verification.Verdict == model.VerdictChanges &&
-		status.Phase == c4v1beta1.TaskVerifying:
-		r.postVerification(ctx, task, status, container, agents.verifier, ports.ReviewRequestChanges)
+		status.Phase == factoryv1beta1.TaskVerifying:
+		r.postVerification(ctx, task, status, unit, agents.verifier, ports.ReviewRequestChanges)
 	default:
-		r.comment(ctx, task, status, container, fmt.Sprintf("Round %d was not accepted.\n\n%s", status.Round, step.Feedback))
+		r.comment(ctx, task, status, unit, fmt.Sprintf("Round %d was not accepted.\n\n%s", status.Round, step.Feedback))
 	}
 	return review
 }
@@ -90,10 +90,10 @@ func (r *TaskReconciler) sayNotAccepted(ctx context.Context, task *c4v1beta1.Tas
 // sayConflicts says on the pull request that an approved change goes back to
 // resolve its conflicts with main, and returns the review the status keeps
 // once the review's run ends.
-func (r *TaskReconciler) sayConflicts(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, step model.TaskStep) *c4v1beta1.TaskReview {
+func (r *TaskReconciler) sayConflicts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, step model.TaskStep) *factoryv1beta1.TaskReview {
 	review := r.reviewFrom(ctx, task, status)
-	r.comment(ctx, task, status, container, step.Message+".")
+	r.comment(ctx, task, status, unit, step.Message+".")
 	return review
 }
 
@@ -101,7 +101,7 @@ func (r *TaskReconciler) sayConflicts(ctx context.Context, task *c4v1beta1.Task,
 // moved the Task on (engine.TurnEnd): the Progressing reason each such step
 // writes, once its progress is in the status. The reconciler's own steps
 // and the engine's (taskTurn.ended) say it alike.
-func (r *TaskReconciler) turnEnded(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) turnEnded(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	step model.TaskStep) {
 	log := logf.FromContext(ctx)
 	reason := ""
@@ -140,7 +140,7 @@ const reasonAgentUnavailable = "AgentUnavailable"
 // agent is unavailable, and when it is tried again (status.agentBackAt), and
 // is when to look again then, after the engine's tick ended the run
 // (taskTurn.ended, #336).
-func (r *TaskReconciler) waitForAgent(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) waitForAgent(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	step model.TaskStep) ctrl.Result {
 	back := r.now()
 	if status.AgentBackAt != nil {
@@ -153,9 +153,9 @@ func (r *TaskReconciler) waitForAgent(ctx context.Context, task *c4v1beta1.Task,
 }
 
 // wait records what the Task waits for, and when to look again.
-func (r *TaskReconciler) wait(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, step model.TaskStep) ctrl.Result {
-	if status.Phase == c4v1beta1.TaskBlocked {
-		// The Task also wakes when one on its Container changes phase, as the
+func (r *TaskReconciler) wait(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, step model.TaskStep) ctrl.Result {
+	if status.Phase == factoryv1beta1.TaskBlocked {
+		// The Task also wakes when one on its Unit changes phase, as the
 		// change's Task does when it ends.
 		r.progress(task, status, metav1.ConditionTrue, "WaitingForStandardChange", step.Message)
 		return ctrl.Result{RequeueAfter: hostRecheck(ctx, r.standardChangeRecheck())}
@@ -173,7 +173,7 @@ func (r *TaskReconciler) wait(ctx context.Context, task *c4v1beta1.Task, status 
 		reason = step.Reason
 	}
 	r.progress(task, status, metav1.ConditionTrue, reason, step.Message)
-	if status.Phase == c4v1beta1.TaskChecking || step.Recheck {
+	if status.Phase == factoryv1beta1.TaskChecking || step.Recheck {
 		return ctrl.Result{RequeueAfter: hostRecheck(ctx, r.checksRecheck())}
 	}
 	if status.AgentBackAt != nil && step.Reason == "" && !step.SlotWait {
@@ -194,22 +194,22 @@ const agentBackRecheck = time.Second
 // (its description stays the first round's), and a check that fails on main
 // in the agent's workspace too is noted, with its Event, after the engine's
 // tick opened it (taskTurn.opened, #336).
-func (r *TaskReconciler) pullOpened(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, res *model.RunResult, reopened bool) {
+func (r *TaskReconciler) pullOpened(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, res *model.RunResult, reopened bool) {
 	if isSpec(task) {
-		r.labelSpecReview(ctx, task, container)
+		r.labelSpecReview(ctx, task, unit)
 	}
 	if res == nil {
 		return
 	}
 	if reopened && len(res.Extra) > 0 {
 		// A later round's pull request is the first one, whose description stays.
-		r.comment(ctx, task, status, container, fmt.Sprintf("Round %d: %s", status.Round,
+		r.comment(ctx, task, status, unit, fmt.Sprintf("Round %d: %s", status.Round,
 			extrasNote(task, res.Extra)))
 	}
 	if failed := res.CheckFailsOnBase; failed != "" {
-		r.comment(ctx, task, status, container, model.CheckFailsOnBaseComment(int(status.Round), failed,
-			recordedChecks(&container.Status)))
+		r.comment(ctx, task, status, unit, model.CheckFailsOnBaseComment(int(status.Round), failed,
+			recordedChecks(&unit.Status)))
 		if r.Recorder != nil {
 			r.Recorder.Eventf(task, nil, corev1.EventTypeNormal, eventCheckFailsOnBase, "Check", "%s",
 				model.CheckFailsOnBaseEvent(int(status.Round), failed))
@@ -217,7 +217,7 @@ func (r *TaskReconciler) pullOpened(ctx context.Context, task *c4v1beta1.Task, s
 	}
 }
 
-// runInput is what a run of a Container's Task gets from its Git host, read
+// runInput is what a run of a Unit's Task gets from its Git host, read
 // before each run, a resumed one too: the fence and the goal as they are now.
 type runInput struct {
 	provider interface {
@@ -238,18 +238,18 @@ type runInput struct {
 	labels []string
 }
 
-// runInputs makes sure the Agent's credentials and the Container's agent Git
+// runInputs makes sure the Agent's credentials and the Unit's agent Git
 // access exist, and reads the run's fence and goal. A nil input ends the
 // step: the credentials are missing (look again after result's wait), the
 // Standard of an adopted repository isn't on its main yet (the same), or
 // the Task's issue was closed, which ends the Task.
-func (r *TaskReconciler) runInputs(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, agents taskAgents, role string) (*runInput, ctrl.Result, error) {
+func (r *TaskReconciler) runInputs(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, agents taskAgents, role string) (*runInput, ctrl.Result, error) {
 	// #97: no run starts while the Standard's files wait in a pull request,
 	// a triage's, a judge's or a later round's either, and main doesn't get the
 	// Standard's rule, under which the person could no longer merge it.
-	if why := standardNotOnMain(container); why != "" {
-		return nil, r.wait(ctx, task, status, model.WaitForProtection(container.Name, why)), nil
+	if why := standardNotOnMain(unit); why != "" {
+		return nil, r.wait(ctx, task, status, model.WaitForProtection(unit.Name, why)), nil
 	}
 	agent := agents.forRole(role)
 	if found, err := r.agentCredentials(ctx, task, status, agent); err != nil {
@@ -257,7 +257,7 @@ func (r *TaskReconciler) runInputs(ctx context.Context, task *c4v1beta1.Task, st
 	} else if !found {
 		return nil, ctrl.Result{RequeueAfter: r.secretRecheck()}, nil
 	}
-	provider, repo, err := r.gitRepo(ctx, container)
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		return nil, ctrl.Result{}, err
 	}
@@ -266,25 +266,25 @@ func (r *TaskReconciler) runInputs(ctx context.Context, task *c4v1beta1.Task, st
 	// token never reaches a sandbox. The GitProvider's AgentAccess says so too.
 	if available, reason, message := ports.AgentAccessState(provider); !available {
 		r.progress(task, status, metav1.ConditionFalse, reason, fmt.Sprintf("GitProvider %s gives agents no "+
-			"credential, so no run starts: %s", container.Spec.GitProviderRef.Name, message))
+			"credential, so no run starts: %s", unit.Spec.GitProviderRef.Name, message))
 		return nil, ctrl.Result{RequeueAfter: r.secretRecheck()}, nil
 	}
 	// Bring the Git host's rules up to date before an agent gets access: older
 	// repositories were protected with fewer of them.
 	protectCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	if err := protectRepository(protectCtx, r.Client, provider, repo, container); err != nil {
+	if err := protectRepository(protectCtx, r.Client, provider, repo, unit); err != nil {
 		return nil, ctrl.Result{}, err
 	}
-	protected, err := protectedPaths(ctx, r.Client, container)
+	protected, err := protectedPaths(ctx, r.Client, unit)
 	if err != nil {
 		return nil, ctrl.Result{}, err
 	}
-	gitSecret, err := r.ensureAgentGit(ctx, container, provider, repo)
+	gitSecret, err := r.ensureAgentGit(ctx, unit, provider, repo)
 	if err != nil {
 		return nil, ctrl.Result{}, err
 	}
-	readSecret, err := r.ensureReadGit(ctx, container, provider)
+	readSecret, err := r.ensureReadGit(ctx, unit, provider)
 	if err != nil {
 		return nil, ctrl.Result{}, err
 	}
@@ -308,24 +308,24 @@ func (r *TaskReconciler) runInputs(ctx context.Context, task *c4v1beta1.Task, st
 }
 
 // sandboxRunOf is what the Sandbox named name for a run of role on the
-// Container is made from.
-func (r *TaskReconciler) sandboxRunOf(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, agents taskAgents, role, name string, in *runInput,
+// Unit is made from.
+func (r *TaskReconciler) sandboxRunOf(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, agents taskAgents, role, name string, in *runInput,
 	envs []runEnvironment) (sandboxRun, error) {
 	agent := agents.forRole(role)
-	story := c4Context(ctx, r.Client, container)
-	npmSecret, pypiSecret, err := r.packagesSecrets(ctx, container)
+	story := c4Context(ctx, r.Client, unit)
+	npmSecret, pypiSecret, err := r.packagesSecrets(ctx, unit)
 	if err != nil {
 		return sandboxRun{}, err
 	}
 	repo := in.repo
 	return sandboxRun{
-		task: task, status: status, container: container, agent: agent, name: name, role: role,
+		task: task, status: status, unit: unit, agent: agent, name: name, role: role,
 		repoURL: repo.CloneURL, gitSecret: in.gitSecret, readSecret: in.readSecret, context: story.Text(), goal: in.goal,
 		maxRounds: agents.implementer.Spec.MaxRounds, related: story.RelatedRepositories(),
 		protectedPaths: in.protected, allowedPaths: task.Spec.AllowedProtectedPaths, resumed: resumedRun(status),
 		workspaceMemory: r.WorkspaceMemory, checkpointClass: r.CheckpointClass, placement: r.SandboxPlacement,
-		goCache: r.SandboxGoCache, goProxy: repo.GoProxy, goPrivate: repo.GoPrivate, checkCommand: container.Spec.CheckCommand,
+		goCache: r.SandboxGoCache, goProxy: repo.GoProxy, goPrivate: repo.GoPrivate, checkCommand: unit.Spec.CheckCommand,
 		npmScope: repo.NpmScope, npmRegistry: repo.NpmRegistry, pypiIndex: repo.PyPIIndex,
 		npmSecret: npmSecret, pypiSecret: pypiSecret,
 		pullSecrets: r.SharedPullSecrets, modelProxyURL: r.sandboxModelProxy(agent),
@@ -337,7 +337,7 @@ func (r *TaskReconciler) sandboxRunOf(ctx context.Context, task *c4v1beta1.Task,
 // commit at its checks, with no implementer run: they pass, so the next step
 // starts the review (model.StartsAtReview). The review's first sandbox posts
 // the comments a first run does, so a failed status write here posts none.
-func (r *TaskReconciler) startAtReview(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) startAtReview(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	commit string) {
 	setProgress(status, model.InheritedChecks(progressOf(status), commit))
 	r.progress(task, status, metav1.ConditionTrue, "Checking", model.StartAtReviewMessage(commit, status.Continues))
@@ -347,11 +347,11 @@ func (r *TaskReconciler) startAtReview(ctx context.Context, task *c4v1beta1.Task
 
 // firstReviewAtStart reports whether role's run is the first of a try that
 // started at review (startAtReview): its round 1 never implemented.
-func firstReviewAtStart(status *c4v1beta1.TaskStatus, role string) bool {
+func firstReviewAtStart(status *factoryv1beta1.TaskStatus, role string) bool {
 	return role == model.RoleReviewer && status.Continues != "" && status.Round == 1 &&
 		status.ReviewAttempts == 0 && status.ReviewAgains == 0 && status.Reruns == 0 &&
-		!slices.ContainsFunc(status.History, func(h c4v1beta1.TaskTransition) bool {
-			return h.Phase == c4v1beta1.TaskImplementing
+		!slices.ContainsFunc(status.History, func(h factoryv1beta1.TaskTransition) bool {
+			return h.Phase == factoryv1beta1.TaskImplementing
 		})
 }
 
@@ -361,8 +361,8 @@ func firstReviewAtStart(status *c4v1beta1.TaskStatus, role string) bool {
 // namespace, where the model proxy reads it, and its own namespace opted in
 // to the shared Secrets: the proxy admits only those, so a sandbox of another
 // would start and time out.
-func (r *TaskReconciler) agentCredentials(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	agent *c4v1beta1.Agent) (bool, error) {
+func (r *TaskReconciler) agentCredentials(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	agent *factoryv1beta1.Agent) (bool, error) {
 	ref := agent.Spec.CredentialsSecretRef
 	if ref == nil {
 		return true, nil
@@ -374,11 +374,11 @@ func (r *TaskReconciler) agentCredentials(ctx context.Context, task *c4v1beta1.T
 		if err := r.APIReader.Get(ctx, client.ObjectKey{Name: task.Namespace}, &ns); err != nil {
 			return false, err
 		}
-		if ns.Labels[c4v1beta1.LabelSharedSecrets] != sharedSecretsOptIn {
+		if ns.Labels[factoryv1beta1.LabelSharedSecrets] != sharedSecretsOptIn {
 			r.progress(task, status, metav1.ConditionFalse, "CredentialsNotFound",
 				fmt.Sprintf("Agent %s is on the factory's shared Secret %s: label namespace %s %s=%s, so its "+
 					"agents reach the factory's model proxy", agent.Name, ref.Name, task.Namespace,
-					c4v1beta1.LabelSharedSecrets, sharedSecretsOptIn))
+					factoryv1beta1.LabelSharedSecrets, sharedSecretsOptIn))
 			return false, nil
 		}
 	}
@@ -395,26 +395,26 @@ func (r *TaskReconciler) agentCredentials(ctx context.Context, task *c4v1beta1.T
 	return err == nil, err
 }
 
-// ensureAgentGit returns the Secret with the Container's agent Git credentials,
+// ensureAgentGit returns the Secret with the Unit's agent Git credentials,
 // creating the bot user and the Secret the first time. The Secret is owned by the
-// Container, so it goes when the Container goes.
-func (r *TaskReconciler) ensureAgentGit(ctx context.Context, container *c4v1beta1.Container,
+// Unit, so it goes when the Unit goes.
+func (r *TaskReconciler) ensureAgentGit(ctx context.Context, unit *factoryv1beta1.Unit,
 	provider ports.AgentAccess, repo ports.Repository) (string, error) {
-	r.revokeOldAgentTokens(ctx, container.Namespace, container.Name, "")
+	r.revokeOldAgentTokens(ctx, unit.Namespace, unit.Name, "")
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	// The scopes are kept with the token, so a token made with fewer is made again.
-	return ensureAgentSecret(ctx, r.Client, r.APIReader, container, agentGitSecret(container.Name),
-		map[string]string{c4v1beta1.LabelProject: container.Namespace, c4v1beta1.LabelContainer: container.Name},
+	return ensureAgentSecret(ctx, r.Client, r.APIReader, unit, agentGitSecret(unit.Name),
+		map[string]string{factoryv1beta1.LabelProject: unit.Namespace, factoryv1beta1.LabelUnit: unit.Name},
 		map[string]string{"scopes": ports.AgentTokenScopes}, r.now(),
 		func() (ports.Credentials, error) {
-			return provider.EnsureAgentAccess(gitCtx, repo, model.AgentUsername(container.Namespace, container.Name))
+			return provider.EnsureAgentAccess(gitCtx, repo, model.AgentUsername(unit.Namespace, unit.Name))
 		})
 }
 
-// agentGitSecret is the name of the Secret with Container's agent Git credentials.
-func agentGitSecret(container string) string {
-	return container + "-agent-git"
+// agentGitSecret is the name of the Secret with Unit's agent Git credentials.
+func agentGitSecret(unit string) string {
+	return unit + "-agent-git"
 }
 
 // annotationOldTokensBefore, on an agent Git Secret, is when its token was made
@@ -422,15 +422,15 @@ func agentGitSecret(container string) string {
 // still be live in sandboxes started before it.
 const annotationOldTokensBefore = "factory.thopus.io/old-tokens-before" //nolint:gosec // an annotation's name
 
-// revokeOldAgentTokens revokes the bot tokens of Container name made before
-// its Secret's annotationOldTokensBefore, once no sandbox of the Container may
+// revokeOldAgentTokens revokes the bot tokens of Unit name made before
+// its Secret's annotationOldTokensBefore, once no sandbox of the Unit may
 // still hold one, and drops the annotation. ending is a sandbox being deleted,
 // which no longer counts. It is best effort: a failure is logged, and the next
 // run's start or end tries again.
 func (r *TaskReconciler) revokeOldAgentTokens(ctx context.Context, namespace, name, ending string) {
 	log := logf.FromContext(ctx)
 	if err := r.revokeOldAgentTokensOnce(ctx, namespace, name, ending); err != nil {
-		log.Error(err, "Revoking old agent tokens failed; trying again at the next run", "container", name)
+		log.Error(err, "Revoking old agent tokens failed; trying again at the next run", "unit", name)
 	}
 }
 
@@ -455,7 +455,7 @@ func (r *TaskReconciler) revokeOldAgentTokensOnce(ctx context.Context, namespace
 	sandboxes.SetGroupVersionKind(SandboxGVK.GroupVersion().WithKind("SandboxList"))
 	// Read live: the cache may not have the sandbox started a moment ago.
 	if err := r.APIReader.List(ctx, sandboxes, client.InNamespace(namespace),
-		client.MatchingLabels{c4v1beta1.LabelContainer: name, LabelAgentSandbox: agentSandboxValue}); err != nil {
+		client.MatchingLabels{factoryv1beta1.LabelUnit: name, LabelAgentSandbox: agentSandboxValue}); err != nil {
 		return err
 	}
 	var started []time.Time
@@ -467,11 +467,11 @@ func (r *TaskReconciler) revokeOldAgentTokensOnce(ctx context.Context, namespace
 	if !model.OldTokensUnused(since, started) {
 		return nil
 	}
-	var container c4v1beta1.Container
-	if err := r.Get(ctx, client.ObjectKey{Namespace: namespace, Name: name}, &container); err != nil {
+	var unit factoryv1beta1.Unit
+	if err := r.Get(ctx, client.ObjectKey{Namespace: namespace, Name: name}, &unit); err != nil {
 		return client.IgnoreNotFound(err)
 	}
-	provider, _, err := r.gitRepo(ctx, &container)
+	provider, _, err := r.gitRepo(ctx, &unit)
 	if err != nil {
 		return err
 	}
@@ -498,13 +498,13 @@ func (r *TaskReconciler) revokeOldAgentTokensOnce(ctx context.Context, namespace
 // and the Task merges on a later reconcile, once the tag is made. A Standard
 // change merges as usual: its gated merge needs a review run that still
 // lasts. It returns what the Task waits for, empty when it doesn't.
-func (r *TaskReconciler) waitForRelease(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) waitForRelease(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	provider ports.Issues, repo ports.Repository) (string, error) {
 	name := task.Labels[LabelCrew]
 	if name == "" || task.Spec.Issue == 0 || len(task.Spec.AllowedProtectedPaths) > 0 {
 		return "", nil
 	}
-	var crew c4v1beta1.Crew
+	var crew factoryv1beta1.Crew
 	if err := r.Get(ctx, types.NamespacedName{Namespace: task.Namespace, Name: name}, &crew); err != nil {
 		return "", client.IgnoreNotFound(err)
 	}
@@ -533,7 +533,7 @@ func (r *TaskReconciler) waitForRelease(ctx context.Context, task *c4v1beta1.Tas
 
 // waitsForRelease reports whether a Task waits at its merge for its Crew's
 // cut release to be tagged (waitForRelease).
-func waitsForRelease(t *c4v1beta1.Task) bool {
+func waitsForRelease(t *factoryv1beta1.Task) bool {
 	cond := apimeta.FindStatusCondition(t.Status.Conditions, ConditionProgressing)
 	return !isFinal(t.Status.Phase) && cond != nil && cond.Reason == model.ReasonWaitingForRelease
 }
@@ -541,7 +541,7 @@ func waitsForRelease(t *c4v1beta1.Task) bool {
 // mergeCommit reads the commit the pull request's merge made on the default
 // branch; empty when it can't be read yet, for the Task to read again once Merged.
 func (r *TaskReconciler) mergeCommit(ctx context.Context, provider ports.GitHost,
-	repo ports.Repository, status *c4v1beta1.TaskStatus) string {
+	repo ports.Repository, status *factoryv1beta1.TaskStatus) string {
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	pr, err := provider.GetPullRequest(gitCtx, repo, int(status.PullRequest))
@@ -557,7 +557,7 @@ func (r *TaskReconciler) mergeCommit(ctx context.Context, provider ports.GitHost
 // 4), once. A read that fails leaves them unset, for the merged Task to read
 // again.
 func (r *TaskReconciler) recordPull(ctx context.Context, provider ports.GitHost, repo ports.Repository,
-	status *c4v1beta1.TaskStatus) {
+	status *factoryv1beta1.TaskStatus) {
 	if status.PullRequest == 0 || status.PersonCommits != nil {
 		return
 	}
@@ -581,7 +581,7 @@ func (r *TaskReconciler) recordPull(ctx context.Context, provider ports.GitHost,
 	}
 	person := int32(model.PersonCommits(read))
 	status.PersonCommits = &person
-	status.PullRequestSize = c4v1beta1.TaskPullRequestSize{Additions: int32(pr.Additions),
+	status.PullRequestSize = factoryv1beta1.TaskPullRequestSize{Additions: int32(pr.Additions),
 		Deletions: int32(pr.Deletions), Files: int32(pr.ChangedFiles)}
 }
 
@@ -590,57 +590,57 @@ func (r *TaskReconciler) recordPull(ctx context.Context, provider ports.GitHost,
 // through gatedMerge, which may refuse it or wait for CI. A merge that skips
 // main's push run (#2060) returns what carryChecks needs.
 func (r *TaskReconciler) mergeReviewed(ctx context.Context, provider ports.GitHost,
-	repo ports.Repository, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, agents taskAgents, behind bool) (refusal string, skip *pushSkip, err error) {
+	repo ports.Repository, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, agents taskAgents, behind bool) (refusal string, skip *pushSkip, err error) {
 	if len(task.Spec.AllowedProtectedPaths) > 0 {
-		refusal, err = r.gatedMerge(ctx, provider, repo, task, status, container, agents.reviewer)
+		refusal, err = r.gatedMerge(ctx, provider, repo, task, status, unit, agents.reviewer)
 		return refusal, nil, err
 	}
 	switch {
-	case status.Phase == c4v1beta1.TaskAwaitingApproval:
+	case status.Phase == factoryv1beta1.TaskAwaitingApproval:
 		// The agents' approvals went on the pull request as it began to wait
 		// for a person's, a spec's or a change's.
 	case verifies(task):
 		// The reviewer's approval went on the pull request as the verification
 		// began; the verifier's goes with the merge.
-		r.postVerification(ctx, task, status, container, agents.verifier, ports.ReviewApprove)
+		r.postVerification(ctx, task, status, unit, agents.verifier, ports.ReviewApprove)
 	default:
-		r.approve(ctx, task, status, container, agents.reviewer)
+		r.approve(ctx, task, status, unit, agents.reviewer)
 	}
-	skip = r.planSkip(ctx, provider, repo, status, container, behind)
+	skip = r.planSkip(ctx, provider, repo, status, unit, behind)
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	err = provider.MergePullRequest(gitCtx, repo, int(status.PullRequest), status.Commit,
-		model.SquashTitle(pullTitle(task, status), skip != nil), mergeMessage(task, status, container))
+		model.SquashTitle(pullTitle(task, status), skip != nil), mergeMessage(task, status, unit))
 	return "", skip, err
 }
 
 // approve posts the reviewer's approval of the round's commit.
-func (r *TaskReconciler) approve(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, reviewer *c4v1beta1.Agent) {
+func (r *TaskReconciler) approve(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, reviewer *factoryv1beta1.Agent) {
 	if status.Review != nil {
-		r.review(ctx, task, status, container, reviewer, ports.ReviewApprove, status.Review.Summary)
+		r.review(ctx, task, status, unit, reviewer, ports.ReviewApprove, status.Review.Summary)
 	}
 }
 
 // reviewFrom reads the verdict of the current review sandbox, if any.
-func (r *TaskReconciler) reviewFrom(ctx context.Context, task *c4v1beta1.Task,
-	status *c4v1beta1.TaskStatus) *c4v1beta1.TaskReview {
+func (r *TaskReconciler) reviewFrom(ctx context.Context, task *factoryv1beta1.Task,
+	status *factoryv1beta1.TaskStatus) *factoryv1beta1.TaskReview {
 	run := r.reviewRun(ctx, task, status)
 	if run == nil {
 		return status.Review
 	}
-	return &c4v1beta1.TaskReview{Verdict: run.Verdict, Summary: run.Summary}
+	return &factoryv1beta1.TaskReview{Verdict: run.Verdict, Summary: run.Summary}
 }
 
 // reviewRun reads the current review sandbox's result, if it gave a verdict:
 // in review, or while the approved change's branch, with main merged in, is
 // checked again. The verifier's sandbox, which a verified change keeps then,
 // is not a review's.
-func (r *TaskReconciler) reviewRun(ctx context.Context, task *c4v1beta1.Task,
-	status *c4v1beta1.TaskStatus) *model.RunResult {
-	reviewing := status.Phase == c4v1beta1.TaskReviewing ||
-		status.Phase == c4v1beta1.TaskChecking && status.MergeWhenChecksPass
+func (r *TaskReconciler) reviewRun(ctx context.Context, task *factoryv1beta1.Task,
+	status *factoryv1beta1.TaskStatus) *model.RunResult {
+	reviewing := status.Phase == factoryv1beta1.TaskReviewing ||
+		status.Phase == factoryv1beta1.TaskChecking && status.MergeWhenChecksPass
 	if !reviewing || status.Sandbox == "" || model.SandboxRole(status.Sandbox) == model.RoleVerifier {
 		return nil
 	}
@@ -655,7 +655,7 @@ func (r *TaskReconciler) reviewRun(ctx context.Context, task *c4v1beta1.Task,
 // its sandbox goes, and the note that its sessions handed off is posted, once
 // writeStatus wrote that status. When the write fails, the next pass finds the
 // run and its result again instead of starting the role's run anew (#922).
-func (r *TaskReconciler) endRun(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) error {
+func (r *TaskReconciler) endRun(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) error {
 	ended, err := r.recordRun(ctx, task, status)
 	if err != nil {
 		return err
@@ -665,7 +665,7 @@ func (r *TaskReconciler) endRun(ctx context.Context, task *c4v1beta1.Task, statu
 
 // afterStatusWrite drops, suspends or resumes the ended run's sandbox once
 // writeStatus wrote the status that records it, or now outside a Reconcile.
-func (r *TaskReconciler) afterStatusWrite(ctx context.Context, task *c4v1beta1.Task, ended endedRun) error {
+func (r *TaskReconciler) afterStatusWrite(ctx context.Context, task *factoryv1beta1.Task, ended endedRun) error {
 	if pending, ok := ctx.Value(endedRunsKey{}).(*[]endedRun); ok {
 		if ended.sandbox != "" {
 			*pending = append(*pending, ended)
@@ -685,7 +685,7 @@ func withEndedRuns(ctx context.Context) context.Context {
 }
 
 // dropEndedRuns drops the runs endRun ended since the last status write.
-func (r *TaskReconciler) dropEndedRuns(ctx context.Context, task *c4v1beta1.Task) error {
+func (r *TaskReconciler) dropEndedRuns(ctx context.Context, task *factoryv1beta1.Task) error {
 	pending, ok := ctx.Value(endedRunsKey{}).(*[]endedRun)
 	if !ok {
 		return nil
@@ -713,15 +713,15 @@ type endedRun struct {
 	// resume, when set, resumes the suspended sandbox with it.
 	resume *sandboxResume
 	// leases are the test environments the run held, returned with it.
-	leases []c4v1beta1.TaskEnvironmentLease
+	leases []factoryv1beta1.TaskEnvironmentLease
 }
 
 // recordRun adds what the current run cost to the Task's, records the run,
 // unless its suspend did (suspendCurrent), and takes its sandbox out of
 // status; dropRun then deletes it. An empty sandbox means no run was
 // current.
-func (r *TaskReconciler) recordRun(ctx context.Context, task *c4v1beta1.Task,
-	status *c4v1beta1.TaskStatus) (endedRun, error) {
+func (r *TaskReconciler) recordRun(ctx context.Context, task *factoryv1beta1.Task,
+	status *factoryv1beta1.TaskStatus) (endedRun, error) {
 	if status.Sandbox == "" {
 		return endedRun{}, nil
 	}
@@ -743,7 +743,7 @@ func (r *TaskReconciler) recordRun(ctx context.Context, task *c4v1beta1.Task,
 // countRun adds what the current sandbox's run cost to the Task's, worked
 // out from its tokens when its agent reported none and its model has a
 // price (model.RunState.Priced), and records the run.
-func (r *TaskReconciler) countRun(status *c4v1beta1.TaskStatus, run model.RunState) {
+func (r *TaskReconciler) countRun(status *factoryv1beta1.TaskStatus, run model.RunState) {
 	run = run.Priced(r.Prices)
 	milliUSD, withoutCost := run.Cost()
 	status.CostMilliUSD += milliUSD
@@ -756,7 +756,7 @@ func (r *TaskReconciler) countRun(status *c4v1beta1.TaskStatus, run model.RunSta
 
 // dropRun deletes the sandbox of a run recordRun ended, or suspends or
 // resumes it, and posts when the ended pod's sessions handed off.
-func (r *TaskReconciler) dropRun(ctx context.Context, task *c4v1beta1.Task, ended endedRun) error {
+func (r *TaskReconciler) dropRun(ctx context.Context, task *factoryv1beta1.Task, ended endedRun) error {
 	r.returnLeases(ctx, task, ended.leases)
 	switch {
 	case ended.sandbox == "":
@@ -775,8 +775,8 @@ func (r *TaskReconciler) dropRun(ctx context.Context, task *c4v1beta1.Task, ende
 			!apierrors.IsNotFound(err) {
 			return err
 		}
-		if container := task.Spec.ContainerRef.Name; container != "" {
-			r.revokeOldAgentTokens(ctx, task.Namespace, container, ended.sandbox)
+		if unit := task.Spec.UnitRef.Name; unit != "" {
+			r.revokeOldAgentTokens(ctx, task.Namespace, unit, ended.sandbox)
 		}
 	}
 	if res := ended.result; res != nil && len(res.SessionHandoffs) > 0 && r.Recorder != nil {
@@ -787,8 +787,8 @@ func (r *TaskReconciler) dropRun(ctx context.Context, task *c4v1beta1.Task, ende
 }
 
 // runRecord is rec as Task status keeps it.
-func runRecord(rec model.RunRecord) c4v1beta1.TaskAgentRun {
-	out := c4v1beta1.TaskAgentRun{Round: int32(rec.Round), Role: rec.Role, Sandbox: rec.Sandbox,
+func runRecord(rec model.RunRecord) factoryv1beta1.TaskAgentRun {
+	out := factoryv1beta1.TaskAgentRun{Round: int32(rec.Round), Role: rec.Role, Sandbox: rec.Sandbox,
 		Agent: rec.Config.Agent, Harness: rec.Config.Harness, Model: rec.Config.Model,
 		EndedAt: metav1.NewTime(rec.EndedAt), SessionHandoffs: rec.SessionHandoffs,
 		Tokens: addTokens(nil, rec.Tokens)}
@@ -800,7 +800,7 @@ func runRecord(rec model.RunRecord) c4v1beta1.TaskAgentRun {
 }
 
 // addTokens adds add to tokens, which stays nil while nothing is counted.
-func addTokens(tokens *c4v1beta1.TokenUsage, add model.TokenUsage) *c4v1beta1.TokenUsage {
+func addTokens(tokens *factoryv1beta1.TokenUsage, add model.TokenUsage) *factoryv1beta1.TokenUsage {
 	if add == (model.TokenUsage{}) {
 		return tokens
 	}
@@ -809,12 +809,12 @@ func addTokens(tokens *c4v1beta1.TokenUsage, add model.TokenUsage) *c4v1beta1.To
 		sum = model.TokenUsage(*tokens)
 	}
 	sum.Add(add)
-	out := c4v1beta1.TokenUsage(sum)
+	out := factoryv1beta1.TokenUsage(sum)
 	return &out
 }
 
 // progressOf copies the part of status that the model's transitions change.
-func progressOf(status *c4v1beta1.TaskStatus) model.TaskProgress {
+func progressOf(status *factoryv1beta1.TaskStatus) model.TaskProgress {
 	p := model.TaskProgress{Phase: string(status.Phase), Round: int(status.Round),
 		ReviewAttempts: int(status.ReviewAttempts), ReviewAgains: int(status.ReviewAgains), Reruns: int(status.Reruns),
 		Resumes:  int(status.Resumes),
@@ -831,15 +831,15 @@ func progressOf(status *c4v1beta1.TaskStatus) model.TaskProgress {
 }
 
 // failedChecks reports whether the Task's recorded checks failed on its commit.
-func failedChecks(status *c4v1beta1.TaskStatus) bool {
+func failedChecks(status *factoryv1beta1.TaskStatus) bool {
 	checks := status.Checks
 	return checks != nil && checks.Commit == status.Commit &&
 		(checks.State == ports.CheckFailure || checks.State == ports.CheckError)
 }
 
 // setProgress copies a transition's result back into status.
-func setProgress(status *c4v1beta1.TaskStatus, p model.TaskProgress) {
-	status.Phase, status.Round = c4v1beta1.TaskPhase(p.Phase), int32(p.Round)
+func setProgress(status *factoryv1beta1.TaskStatus, p model.TaskProgress) {
+	status.Phase, status.Round = factoryv1beta1.TaskPhase(p.Phase), int32(p.Round)
 	status.ReviewAttempts, status.ReviewAgains = int32(p.ReviewAttempts), int32(p.ReviewAgains)
 	status.Reruns, status.Restarts = int32(p.Reruns), int32(p.Restarts)
 	status.Resumes = int32(p.Resumes)
@@ -860,15 +860,15 @@ func setProgress(status *c4v1beta1.TaskStatus, p model.TaskProgress) {
 
 // end finishes the Task as the model decided; only a merge, or a
 // Benchmark's approval, succeeds.
-func (r *TaskReconciler) end(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, e model.TaskEnd) {
+func (r *TaskReconciler) end(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, e model.TaskEnd) {
 	succeeded := metav1.ConditionFalse
 	if e.Phase == model.TaskMerged || e.Phase == model.TaskApproved {
 		succeeded = metav1.ConditionTrue
 	}
-	r.finish(task, status, c4v1beta1.TaskPhase(e.Phase), succeeded, e.Reason, e.Message)
+	r.finish(task, status, factoryv1beta1.TaskPhase(e.Phase), succeeded, e.Reason, e.Message)
 }
 
-func (r *TaskReconciler) finish(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, phase c4v1beta1.TaskPhase,
+func (r *TaskReconciler) finish(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, phase factoryv1beta1.TaskPhase,
 	succeeded metav1.ConditionStatus, reason, message string) {
 	now := metav1.NewTime(r.now())
 	status.Phase, status.CompletedAt = phase, &now
@@ -879,7 +879,7 @@ func (r *TaskReconciler) finish(task *c4v1beta1.Task, status *c4v1beta1.TaskStat
 // failed hands a failed Task's issue back to a person, saying why, and says
 // in the log that it failed. fail and the engine's failure
 // (taskTurn.carried, #336) say it alike.
-func (r *TaskReconciler) failed(ctx context.Context, task *c4v1beta1.Task, container *c4v1beta1.Container,
+func (r *TaskReconciler) failed(ctx context.Context, task *factoryv1beta1.Task, unit *factoryv1beta1.Unit,
 	reason, message string) {
 	why := message
 	switch reason {
@@ -900,18 +900,18 @@ func (r *TaskReconciler) failed(ctx context.Context, task *c4v1beta1.Task, conta
 		why += fmt.Sprintf("\n\nThe factory gives the agent the issue's text, so the first such try on an issue "+
 			"doesn't count towards the limit; after %d, each one counts.", model.MaxFreeUnseen)
 	}
-	r.handBack(ctx, task, container, why)
+	r.handBack(ctx, task, unit, why)
 	logf.FromContext(ctx).Info("Failed Task", "reason", reason, "message", message)
 }
 
 // comment adds a note to the Task's pull request, if it has one. The pull request
 // is a report; failing to comment doesn't stop the Task.
-func (r *TaskReconciler) comment(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, body string) {
+func (r *TaskReconciler) comment(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, body string) {
 	if status.PullRequest == 0 {
 		return
 	}
-	provider, repo, err := r.gitRepo(ctx, container)
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err == nil {
 		gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 		err = provider.CommentPullRequest(gitCtx, repo, int(status.PullRequest), body)
@@ -922,7 +922,7 @@ func (r *TaskReconciler) comment(ctx context.Context, task *c4v1beta1.Task, stat
 	}
 }
 
-func pullTitle(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) string {
+func pullTitle(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) string {
 	if b := task.Spec.Benchmark; b != nil {
 		return model.BenchmarkPullTitle(b.BenchmarkRef.Name, b.Variant, int(b.Goal), int(b.Repetition),
 			firstLine(task.Spec.Goal))
@@ -947,7 +947,7 @@ func ensureBranchAt(ctx context.Context, provider ports.GitHost, repo ports.Repo
 
 // pullBody is a pull request's description; extra are the unprotected files a
 // Standard change changes besides its allowed ones, named for the reviewer.
-func pullBody(task *c4v1beta1.Task, agents taskAgents, round int32, summary string, extra []string) string {
+func pullBody(task *factoryv1beta1.Task, agents taskAgents, round int32, summary string, extra []string) string {
 	var b strings.Builder
 	switch {
 	case isSpec(task):
@@ -986,44 +986,44 @@ func firstLine(s string) string {
 
 // mergeMessage credits the agent's bot user as co-author: the squash commit is
 // authored by the operator's Git user, who only merged.
-func mergeMessage(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, container *c4v1beta1.Container) string {
-	bot := model.AgentUsername(container.Namespace, container.Name)
+func mergeMessage(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, unit *factoryv1beta1.Unit) string {
+	bot := model.AgentUsername(unit.Namespace, unit.Name)
 	return fmt.Sprintf("Task %s, round %d.\n\nCo-authored-by: %s <%s>",
 		task.Name, status.Round, bot, model.AgentEmail(bot))
 }
 
-// agentGitRepo is the Container's repository as its agent bot sees it. The
+// agentGitRepo is the Unit's repository as its agent bot sees it. The
 // implementer's pull requests are opened as the bot: they are its work, and the
 // Git host refuses a review of one's own pull request, so the operator's user
 // could not review them otherwise.
-func (r *TaskReconciler) agentGitRepo(ctx context.Context, container *c4v1beta1.Container) (ports.GitHost,
+func (r *TaskReconciler) agentGitRepo(ctx context.Context, unit *factoryv1beta1.Unit) (ports.GitHost,
 	ports.Repository, error) {
-	var gp c4v1beta1.GitProvider
-	if err := r.Get(ctx, client.ObjectKey{Namespace: container.Namespace, Name: container.Spec.GitProviderRef.Name},
+	var gp factoryv1beta1.GitProvider
+	if err := r.Get(ctx, client.ObjectKey{Namespace: unit.Namespace, Name: unit.Spec.GitProviderRef.Name},
 		&gp); err != nil {
-		return nil, ports.Repository{}, fmt.Errorf("GitProvider %s: %w", container.Spec.GitProviderRef.Name, err)
+		return nil, ports.Repository{}, fmt.Errorf("GitProvider %s: %w", unit.Spec.GitProviderRef.Name, err)
 	}
 	var secret corev1.Secret
-	if err := r.APIReader.Get(ctx, client.ObjectKey{Namespace: container.Namespace, Name: agentGitSecret(container.Name)},
+	if err := r.APIReader.Get(ctx, client.ObjectKey{Namespace: unit.Namespace, Name: agentGitSecret(unit.Name)},
 		&secret); err != nil {
-		return nil, ports.Repository{}, fmt.Errorf("agent Git access of %s: %w", container.Name, err)
+		return nil, ports.Repository{}, fmt.Errorf("agent Git access of %s: %w", unit.Name, err)
 	}
 	provider, err := r.Git.Provider(modelfacts.Config(&gp,
 		ports.Credentials{Username: string(secret.Data["username"]), Token: string(secret.Data["token"])}))
 	if err != nil {
 		return nil, ports.Repository{}, err
 	}
-	return provider, provider.Repository(container.Name), nil
+	return provider, provider.Repository(unit.Name), nil
 }
 
 // packagesSecrets names the Secrets of the npm registry and PyPI index of a
-// Container's GitProvider, "" for one without.
-func (r *TaskReconciler) packagesSecrets(ctx context.Context, container *c4v1beta1.Container) (npm, pypi string,
+// Unit's GitProvider, "" for one without.
+func (r *TaskReconciler) packagesSecrets(ctx context.Context, unit *factoryv1beta1.Unit) (npm, pypi string,
 	err error) {
-	var gp c4v1beta1.GitProvider
-	if err := r.Get(ctx, client.ObjectKey{Namespace: container.Namespace, Name: container.Spec.GitProviderRef.Name},
+	var gp factoryv1beta1.GitProvider
+	if err := r.Get(ctx, client.ObjectKey{Namespace: unit.Namespace, Name: unit.Spec.GitProviderRef.Name},
 		&gp); err != nil {
-		return "", "", fmt.Errorf("GitProvider %s: %w", container.Spec.GitProviderRef.Name, err)
+		return "", "", fmt.Errorf("GitProvider %s: %w", unit.Spec.GitProviderRef.Name, err)
 	}
 	npm, pypi = packagesSecrets(&gp)
 	return npm, pypi, nil
@@ -1031,7 +1031,7 @@ func (r *TaskReconciler) packagesSecrets(ctx context.Context, container *c4v1bet
 
 // extrasNote names the unprotected files a Standard change changes besides its
 // allowed ones.
-func extrasNote(task *c4v1beta1.Task, extra []string) string {
+func extrasNote(task *factoryv1beta1.Task, extra []string) string {
 	return fmt.Sprintf("This Standard change may change %s. It also changes %s, which no Standard protects, "+
 		"so the repository's checks pass with it.", codeList(task.Spec.AllowedProtectedPaths), codeList(extra))
 }

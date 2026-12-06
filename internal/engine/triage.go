@@ -27,24 +27,24 @@ import (
 )
 
 // TriageInput is what a Crew's triage tick is told rather than reads: the
-// Container and its repository, the Crew's triager and its state.
+// Unit and its repository, the Crew's triager and its state.
 type TriageInput struct {
-	Container string
+	Unit string
 	Repo      ports.Repository
 	// Triager is the Agent the Crew names to triage; empty for none, when
 	// the tick only reads the Triage Tasks at work.
 	Triager string
 	Paused  bool
-	// ContainerReady means the repository is scaffolded and its main
+	// UnitReady means the repository is scaffolded and its main
 	// protected: no agent runs on any other, the triager included.
-	ContainerReady bool
+	UnitReady bool
 }
 
 // TriageTick moves a Crew's triage one step (docs/design.md, "Triage"):
-// it reads the Container's Triage Tasks from the runtime's store, which
-// must keep them (ports.TriageStore), and, with a triager on a Container
+// it reads the Unit's Triage Tasks from the runtime's store, which
+// must keep them (ports.TriageStore), and, with a triager on a Unit
 // that is Ready, the open issues labelled status/proposed; decides with model.NextTriage
-// and starts the Triage Task it picks. host may be nil while the Container
+// and starts the Triage Task it picks. host may be nil while the Unit
 // isn't Ready. A failure to read the host is a *HostError.
 func TriageTick(ctx context.Context, rt ports.Runtime, host ports.Issues, in TriageInput) (model.TriageStep, error) {
 	store, ok := rt.Store().(ports.TriageStore)
@@ -54,13 +54,13 @@ func TriageTick(ctx context.Context, rt ports.Runtime, host ports.Issues, in Tri
 		}
 		return model.TriageStep{}, errors.New("the runtime's store keeps no Triage Tasks")
 	}
-	tasks, err := store.TriageTasks(ctx, in.Container)
+	tasks, err := store.TriageTasks(ctx, in.Unit)
 	if err != nil {
 		return model.TriageStep{}, err
 	}
-	facts := model.TriageFacts{On: in.Triager != "", Paused: in.Paused, ContainerReady: in.ContainerReady,
+	facts := model.TriageFacts{On: in.Triager != "", Paused: in.Paused, UnitReady: in.UnitReady,
 		Tasks: tasks}
-	if facts.On && facts.ContainerReady {
+	if facts.On && facts.UnitReady {
 		hostCtx, cancel := context.WithTimeout(ctx, HostTimeout)
 		facts.Proposed, err = ProposedIssues(hostCtx, host, in.Repo)
 		cancel()
@@ -68,9 +68,9 @@ func TriageTick(ctx context.Context, rt ports.Runtime, host ports.Issues, in Tri
 			return model.TriageStep{}, &HostError{Err: err}
 		}
 	}
-	step := model.NextTriage(in.Container, facts)
+	step := model.NextTriage(in.Unit, facts)
 	if step.Start != nil {
-		if err := store.StartTriage(ctx, in.Container, *step.Start, in.Triager); err != nil {
+		if err := store.StartTriage(ctx, in.Unit, *step.Start, in.Triager); err != nil {
 			return step, fmt.Errorf("start Triage Task %s for issue #%d: %w", step.Start.Task, step.Start.Issue, err)
 		}
 	}

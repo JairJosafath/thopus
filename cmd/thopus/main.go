@@ -16,7 +16,7 @@ limitations under the License.
 
 // Command thopus is thopus with no cluster (docs/plans/no-cluster.md): it
 // writes a project repository's model files, plans them from an idea,
-// scaffolds each Container's repository as the operator does, protects its
+// scaffolds each Unit's repository as the operator does, protects its
 // main and says what holds and what a cluster would add. It wires the host adapters onto
 // internal/nocluster, as cmd/main.go does for the operator, and links no
 // Kubernetes client.
@@ -90,25 +90,25 @@ protected paths, thopus protect lets mergeAccount merge once reviewAccount
 approved, a reviewer's approving done approves on the host, and thopus merge
 runs anywhere, as mergeAccount.
 
-thopus plan turns an idea into the model and filed issues, with the Brief's
-plan format and checks and no Brief. With no plan/model.yaml it starts a
+thopus plan turns an idea into the model and filed issues, with the Problem's
+plan format and checks and no Problem. With no plan/model.yaml it starts a
 round: it writes the story of model/model.yaml there. A session playing the
 designer writes the round in plan/ (choices.md, issues/<nn>-<container>.md,
 summary.md), and thopus plan again checks it: a refused plan prints each
 reason and writes nothing; an accepted one is merged into model/model.yaml,
 keeping what a plan can't write, and its issues are filed blockers first into
-each Container's repository that has its first commit. plan/filed.yaml
+each Unit's repository that has its first commit. plan/filed.yaml
 records them, so a second run files none twice. plan/releases.yaml and
 plan/parallel.yaml are printed, and nothing acts on them. thopus plan -new
 starts the next round once every issue of this one is filed.
 
-thopus update brings each Container's Standard files to its Standard's ref
+thopus update brings each Unit's Standard files to its Standard's ref
 in model/setup.yaml, as the operator's update does, and opens the pull
 request a person merges on the host's pages: thopus merge merges Tasks only.
 The ref the files are at is read from main's history (the scaffold's
 Scaffolded-From trailer, then each update's Standard-Update); -from names it
-for one Container whose history doesn't. thopus export prints the model files
-as one stream for kubectl apply, with adopt: true on every Container whose
+for one Unit whose history doesn't. thopus export prints the model files
+as one stream for kubectl apply, with adopt: true on every Unit whose
 repository has commits and every Crew holding each change for a person.
 thopus import reads what kubectl get -o yaml prints of a project's namespace
 (-f, else standard input) and writes model/model.yaml and model/setup.yaml;
@@ -180,8 +180,8 @@ func run(ctx context.Context, args []string, d deps) int {
 	ref := flags.String("ref", releaseTag(), "init: the thopus release whose catalog the model pins")
 	harnessName := flags.String("harness", "", "agents: the tool that plays the lead, claude-code (the default) or codex")
 	newRound := flags.Bool("new", false, "plan: start the next round once every issue of the one in plan/ is filed")
-	containerName := flags.String("container", "", "update: the one Container to update")
-	from := flags.String("from", "", "update: the ref the Container's Standard files are at, if its history doesn't say")
+	unitName := flags.String("unit", "", "update: the one Unit to update")
+	from := flags.String("from", "", "update: the ref the Unit's Standard files are at, if its history doesn't say")
 	importFile := flags.String("f", "-", "import: the file kubectl get -o yaml wrote; - for standard input")
 	force := flags.Bool("force", false, "import: replace model/model.yaml and model/setup.yaml")
 	var lead doneIn
@@ -235,7 +235,7 @@ func run(ctx context.Context, args []string, d deps) int {
 		case "protect":
 			err = nocluster.Protect(ctx, env, m)
 		case "update":
-			err = nocluster.Update(ctx, env, m, nocluster.UpdateOptions{Container: *containerName, From: *from})
+			err = nocluster.Update(ctx, env, m, nocluster.UpdateOptions{Unit: *unitName, From: *from})
 		default:
 			env.Project = os.DirFS(*dir)
 			err = nocluster.Status(ctx, env, m)

@@ -26,7 +26,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/engine"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -45,7 +45,7 @@ import (
 // through the same Workers (engine.InPlace; ports.Suspender, ports.Resumer,
 // ports.Pauser). It opens the round's pull request, runs failed checks
 // again and fails the Task through the operator's host (taskHost, the
-// pull request as the Container's agent bot), and ends a turn whose agent is
+// pull request as the Unit's agent bot), and ends a turn whose agent is
 // unavailable, keeping when it is back in the record (hostStep); what these
 // say is the reconciler's, before the run ends (ending), after the tick
 // (carried) and after the status write (afterWrite). It updates an approved
@@ -72,9 +72,9 @@ import (
 // tick's calls.
 type taskTurn struct {
 	r         *TaskReconciler
-	task      *c4v1beta1.Task
-	status    *c4v1beta1.TaskStatus
-	container *c4v1beta1.Container
+	task      *factoryv1beta1.Task
+	status    *factoryv1beta1.TaskStatus
+	unit *factoryv1beta1.Unit
 	agents    taskAgents
 	workers   *sandboxWorkers
 	// outside runs the implementer's turns on the Git host when its Agent is
@@ -122,10 +122,10 @@ type taskTurn struct {
 	in            *runInput
 	envs          []runEnvironment
 	firstIssueRun bool
-	// brief and briefRound are a Plan Task's Brief and the round it plans,
+	// problem and problemRound are a Plan Task's Problem and the round it plans,
 	// and planReady says prepareKind readied its run (task_kinds.go).
-	brief      *c4v1beta1.Brief
-	briefRound int
+	problem      *factoryv1beta1.Problem
+	problemRound int
 	planReady  bool
 }
 
@@ -137,9 +137,9 @@ var (
 
 // newTaskTurn is the reconcile of task on the tick, on status as the
 // reconcile leaves it.
-func (r *TaskReconciler) newTaskTurn(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, agents taskAgents) *taskTurn {
-	t := &taskTurn{r: r, task: task, status: status, container: container, agents: agents}
+func (r *TaskReconciler) newTaskTurn(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, agents taskAgents) *taskTurn {
+	t := &taskTurn{r: r, task: task, status: status, unit: unit, agents: agents}
 	t.workers = r.workers(task, status, t.build)
 	t.workers.prepare = t.prepare
 	t.workers.resume = t.readyResume
@@ -166,7 +166,7 @@ func (t *taskTurn) Capabilities() ports.Capabilities { return operatorCapabiliti
 // Merger) and files a Standard change (the Proposer); the host is resolved
 // when a step needs it (host).
 func (t *taskTurn) input(ctx context.Context) engine.TaskInput {
-	in := engine.TaskInput{Task: t.task.Name, Container: t.container.Name, Issue: int(t.task.Spec.Issue),
+	in := engine.TaskInput{Task: t.task.Name, Unit: t.unit.Name, Issue: int(t.task.Spec.Issue),
 		Title: t.status.IssueTitle, Goal: t.task.Spec.Goal, Spec: isSpec(t.task),
 		Implementer: t.agents.implementer.Name, Reviewer: t.agents.reviewer.Name,
 		MaxRounds: int(t.agents.implementer.Spec.MaxRounds), Now: t.r.now(), Log: logf.FromContext(ctx),
@@ -186,7 +186,7 @@ func (t *taskTurn) readFacts(ctx context.Context, facts model.TaskFacts) (model.
 		t.facts = read
 		return read, err
 	}
-	read, err := t.r.facts(ctx, t.task, t.status, t.container, t.agents.implementer, facts.Run)
+	read, err := t.r.facts(ctx, t.task, t.status, t.unit, t.agents.implementer, facts.Run)
 	t.facts = read
 	return read, err
 }
@@ -263,14 +263,14 @@ func (t *taskTurn) decided(ctx context.Context, _ model.TaskFacts, step model.Ta
 // (step is the tick's result), where the step decided was a wait: the engine's wait does nothing, and the reason and the
 // requeue are the operator's status vocabulary (Waiting, WaitingForSlot,
 // BaseRed, OverBudget, Paused, WaitingForStandardChange, an agent due back;
-// a Plan Task's WaitingForBrief, which the Brief's verdict wakes).
+// a Plan Task's WaitingForProblem, which the Problem's verdict wakes).
 func (t *taskTurn) waited(ctx context.Context, step model.TaskStep) {
 	if t.step.Action != model.ActionWait || step.Action != model.ActionWait {
 		return
 	}
-	if t.task.Spec.Kind == c4v1beta1.TaskPlan && t.status.Phase == c4v1beta1.TaskChecking {
-		// The Brief's verdict is an annotation on the Task, which wakes it.
-		t.r.progress(t.task, t.status, metav1.ConditionTrue, "WaitingForBrief", step.Message)
+	if t.task.Spec.Kind == factoryv1beta1.TaskPlan && t.status.Phase == factoryv1beta1.TaskChecking {
+		// The Problem's verdict is an annotation on the Task, which wakes it.
+		t.r.progress(t.task, t.status, metav1.ConditionTrue, "WaitingForProblem", step.Message)
 		return
 	}
 	t.result = t.r.wait(ctx, t.task, t.status, step)
@@ -290,32 +290,32 @@ func (t *taskTurn) ending(ctx context.Context, _ model.TaskFacts, step model.Tas
 	if t.isKind() {
 		return t.kindEnding(ctx, step)
 	}
-	r, task, status, container := t.r, t.task, t.status, t.container
+	r, task, status, unit := t.r, t.task, t.status, t.unit
 	if step.Unreviewed {
 		status.Review, status.Verification = nil, nil
 	}
 	switch step.Action {
 	case model.ActionVerify:
-		r.approveForVerify(ctx, task, status, container, t.agents)
+		r.approveForVerify(ctx, task, status, unit, t.agents)
 	case model.ActionRetry:
-		if review := r.sayNotAccepted(ctx, task, status, container, t.agents, step); review != nil {
+		if review := r.sayNotAccepted(ctx, task, status, unit, t.agents, step); review != nil {
 			status.Review = review
 		}
 	case model.ActionResolveConflicts:
-		status.Review = r.sayConflicts(ctx, task, status, container, step)
+		status.Review = r.sayConflicts(ctx, task, status, unit, step)
 	case model.ActionReviewAgain:
-		r.comment(ctx, task, status, container, step.Message+".")
+		r.comment(ctx, task, status, unit, step.Message+".")
 	case model.ActionUpdateBranch:
 		// The judging run is kept for the merge; its verdict goes into the
 		// status as the branch takes in main.
 		status.Review = r.reviewFrom(ctx, task, status)
-		r.comment(ctx, task, status, container, step.Message+".")
+		r.comment(ctx, task, status, unit, step.Message+".")
 	case model.ActionAwaitApproval:
-		r.approveForPerson(ctx, task, status, container, t.agents)
+		r.approveForPerson(ctx, task, status, unit, t.agents)
 	case model.ActionResume:
-		r.sayResumed(ctx, task, status, container)
+		r.sayResumed(ctx, task, status, unit)
 	case model.ActionDoneByStandardChange, model.ActionNothingToDo:
-		provider, repo, err := r.gitRepo(ctx, container)
+		provider, repo, err := r.gitRepo(ctx, unit)
 		if err != nil {
 			return err
 		}
@@ -333,9 +333,9 @@ func (t *taskTurn) ending(ctx context.Context, _ model.TaskFacts, step model.Tas
 			}
 			status.Feedback = step.Feedback
 		}
-		r.comment(ctx, task, status, container, "The Task failed. "+step.Message)
+		r.comment(ctx, task, status, unit, "The Task failed. "+step.Message)
 		// Only a Blocked Task has a proposal to drop, and no run to end.
-		r.dropProposal(ctx, task, status, container)
+		r.dropProposal(ctx, task, status, unit)
 		t.failed = &step
 	}
 	return nil
@@ -392,10 +392,10 @@ func (t *taskTurn) carried(ctx context.Context, step model.TaskStep) {
 // whether it did.
 func (t *taskTurn) handBack(ctx context.Context) bool {
 	f := t.failed
-	if f == nil || t.status.Phase != c4v1beta1.TaskFailed {
+	if f == nil || t.status.Phase != factoryv1beta1.TaskFailed {
 		return false
 	}
-	t.r.failed(ctx, t.task, t.container, cmp.Or(f.Reason, model.ReasonFailed), f.Message)
+	t.r.failed(ctx, t.task, t.unit, cmp.Or(f.Reason, model.ReasonFailed), f.Message)
 	return true
 }
 
@@ -404,11 +404,11 @@ func (t *taskTurn) handBack(ctx context.Context) bool {
 // a spec's pull request is labelled for its review and a later round's notes
 // go on it (pullOpened).
 func (t *taskTurn) opened(ctx context.Context) {
-	r, task, status, container := t.r, t.task, t.status, t.container
+	r, task, status, unit := t.r, t.task, t.status, t.unit
 	r.progress(task, status, metav1.ConditionTrue, "Checking", t.step.Message+"; waiting for checks")
 	t.result = ctrl.Result{RequeueAfter: hostRecheck(ctx, r.checksRecheck())}
 	res, reopened := t.facts.Run.Result, t.reopened
-	t.notes = func(ctx context.Context) { r.pullOpened(ctx, task, status, container, res, reopened) }
+	t.notes = func(ctx context.Context) { r.pullOpened(ctx, task, status, unit, res, reopened) }
 }
 
 // afterWrite says what the step says once the status that records it is
@@ -458,7 +458,7 @@ func (t *taskTurn) keptInPlace(step model.TaskStep) {
 	}
 }
 
-// readyResume readies a suspended run's resume: the Agent's credentials and the Container's agent Git
+// readyResume readies a suspended run's resume: the Agent's credentials and the Unit's agent Git
 // access, the Standard on main and the issue open (runInputs), and the test
 // environments the run needs leased again under its Sandbox's name. Not
 // ready, the status says why and result when to look again. A Plan, Triage
@@ -468,12 +468,12 @@ func (t *taskTurn) readyResume(ctx context.Context, order ports.WorkOrder, name 
 		return t.prepareKind(ctx, order.Role, false)
 	}
 	r, task, status, role := t.r, t.task, t.status, order.Role
-	in, result, err := r.runInputs(ctx, task, status, t.container, t.agents, role)
+	in, result, err := r.runInputs(ctx, task, status, t.unit, t.agents, role)
 	if in == nil {
 		t.result = result
 		return false, err
 	}
-	envs, wait, err := r.leaseEnvironments(ctx, task, status, t.container, role, name, in.labels)
+	envs, wait, err := r.leaseEnvironments(ctx, task, status, t.unit, role, name, in.labels)
 	if err != nil {
 		return false, err
 	}
@@ -486,7 +486,7 @@ func (t *taskTurn) readyResume(ctx context.Context, order ports.WorkOrder, name 
 }
 
 // prepare readies a run before its Sandbox, as the reconciler always has: the
-// Agent's credentials and the Container's agent Git access, the Standard on
+// Agent's credentials and the Unit's agent Git access, the Standard on
 // main and the issue open (runInputs); an issue's first run continues an
 // earlier try's open pull request, or starts at its review when its commit
 // is green and unreviewed; the test environments the run needs are leased,
@@ -499,7 +499,7 @@ func (t *taskTurn) prepare(ctx context.Context, order ports.WorkOrder, name stri
 		return t.prepareKind(ctx, order.Role, true)
 	}
 	r, task, status, role := t.r, t.task, t.status, order.Role
-	in, result, err := r.runInputs(ctx, task, status, t.container, t.agents, role)
+	in, result, err := r.runInputs(ctx, task, status, t.unit, t.agents, role)
 	if in == nil {
 		t.result = result
 		return false, err
@@ -519,7 +519,7 @@ func (t *taskTurn) prepare(ctx context.Context, order ports.WorkOrder, name stri
 	}
 	// The run's environments are leased before its sandbox, under the name
 	// the sandbox will have: a run waiting for one starts nothing.
-	envs, wait, err := r.leaseEnvironments(ctx, task, status, t.container, role, name, in.labels)
+	envs, wait, err := r.leaseEnvironments(ctx, task, status, t.unit, role, name, in.labels)
 	if err != nil {
 		return false, err
 	}
@@ -549,7 +549,7 @@ func (t *taskTurn) build(ctx context.Context, order ports.WorkOrder, name string
 	if t.in == nil {
 		return sandboxRun{}, fmt.Errorf("the turn of sandbox %s was offered before it was readied", name)
 	}
-	return t.r.sandboxRunOf(ctx, t.task, t.status, t.container, t.agents, order.Role, name, t.in, t.envs)
+	return t.r.sandboxRunOf(ctx, t.task, t.status, t.unit, t.agents, order.Role, name, t.in, t.envs)
 }
 
 // started says in the status that the tick offered a turn (step is the tick's
@@ -576,7 +576,7 @@ func (t *taskTurn) started(ctx context.Context, step model.TaskStep) {
 		if status.Continues != "" {
 			r.noteContinued(gitCtx, t.in.provider, t.in.repo, task, status)
 		}
-		r.announce(gitCtx, t.in.provider, t.in.repo, task, t.container, t.agents)
+		r.announce(gitCtx, t.in.provider, t.in.repo, task, t.unit, t.agents)
 	}
 	r.progress(task, status, metav1.ConditionTrue, "Running",
 		fmt.Sprintf("%s in sandbox %s", t.step.Message, status.Sandbox))
@@ -588,8 +588,8 @@ func (t *taskTurn) started(ctx context.Context, step model.TaskStep) {
 // phase changed, so the record's PhaseSince is read and never written.
 type statusStore struct {
 	r      *TaskReconciler
-	task   *c4v1beta1.Task
-	status *c4v1beta1.TaskStatus
+	task   *factoryv1beta1.Task
+	status *factoryv1beta1.TaskStatus
 }
 
 var _ ports.TaskStore = (*statusStore)(nil)
@@ -597,7 +597,7 @@ var _ ports.TaskStore = (*statusStore)(nil)
 // errOneTask is a statusStore's refusal of what a Crew's store does.
 var errOneTask = errors.New("the store of one Task's reconcile keeps that Task alone; a Crew's store lists and starts Tasks")
 
-// Tasks is refused: the Crew's store (crewTaskStore) lists a Container's Tasks.
+// Tasks is refused: the Crew's store (crewTaskStore) lists a Unit's Tasks.
 func (s *statusStore) Tasks(context.Context, string) ([]model.CrewTask, error) {
 	return nil, errOneTask
 }
@@ -634,7 +634,7 @@ func (s *statusStore) SaveProgress(_ context.Context, task string, r ports.TaskR
 }
 
 // recordOf is the TaskRecord a Task's status holds.
-func recordOf(status *c4v1beta1.TaskStatus) ports.TaskRecord {
+func recordOf(status *factoryv1beta1.TaskStatus) ports.TaskRecord {
 	rec := ports.TaskRecord{Progress: progressOf(status), PullRequest: int(status.PullRequest),
 		PullRequestURL: status.PullRequestURL, Summary: status.Summary}
 	if status.AgentBackAt != nil {
@@ -650,7 +650,7 @@ func recordOf(status *c4v1beta1.TaskStatus) ports.TaskRecord {
 }
 
 // setRecord copies r into a Task's status, but when its phase changed.
-func setRecord(status *c4v1beta1.TaskStatus, r ports.TaskRecord) {
+func setRecord(status *factoryv1beta1.TaskStatus, r ports.TaskRecord) {
 	setProgress(status, r.Progress)
 	status.PullRequest, status.PullRequestURL = int32(r.PullRequest), r.PullRequestURL
 	status.Summary = r.Summary

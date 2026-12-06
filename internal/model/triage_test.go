@@ -220,7 +220,7 @@ func TestTriageFailedComment(t *testing.T) {
 
 func TestNextTriage(t *testing.T) {
 	on := func(proposed []ProposedIssue, tasks ...TriageTask) TriageFacts {
-		return TriageFacts{On: true, ContainerReady: true, Proposed: proposed, Tasks: tasks}
+		return TriageFacts{On: true, UnitReady: true, Proposed: proposed, Tasks: tasks}
 	}
 	issues := []ProposedIssue{{Number: 9}, {Number: 4}, {Number: 2, Milestone: FollowUpMilestone}}
 	tests := []struct {
@@ -230,9 +230,9 @@ func TestNextTriage(t *testing.T) {
 	}{
 		{"the lowest proposed issue outside Later", on(issues),
 			TriageStep{Start: &TriageStart{Issue: 4, Task: "api-4-triage", Attempt: 1}}},
-		{"a Crew without a triager starts none", TriageFacts{ContainerReady: true, Proposed: issues}, TriageStep{}},
-		{"nor a paused Crew", TriageFacts{On: true, Paused: true, ContainerReady: true, Proposed: issues}, TriageStep{}},
-		{"nor one whose Container isn't Ready", TriageFacts{On: true, Proposed: issues}, TriageStep{}},
+		{"a Crew without a triager starts none", TriageFacts{UnitReady: true, Proposed: issues}, TriageStep{}},
+		{"nor a paused Crew", TriageFacts{On: true, Paused: true, UnitReady: true, Proposed: issues}, TriageStep{}},
+		{"nor one whose Unit isn't Ready", TriageFacts{On: true, Proposed: issues}, TriageStep{}},
 		{"one at a time", on(issues, TriageTask{Name: "api-9-triage", Issue: 9}),
 			TriageStep{Active: "api-9-triage", ActiveIssue: 9}},
 		{"an issue a Triage Task decided is not triaged again", on(issues,
@@ -251,7 +251,7 @@ func TestNextTriage(t *testing.T) {
 			TriageStep{Start: &TriageStart{Issue: 9, Task: "api-9-triage", Attempt: 1}}},
 		{"reviewers' follow-ups in Later only", on([]ProposedIssue{{Number: 2, Milestone: FollowUpMilestone}}),
 			TriageStep{}},
-		{"a Crew without a triager still reports the one at work", TriageFacts{ContainerReady: true,
+		{"a Crew without a triager still reports the one at work", TriageFacts{UnitReady: true,
 			Tasks: []TriageTask{{Name: "api-9-triage", Issue: 9}}}, TriageStep{Active: "api-9-triage", ActiveIssue: 9}},
 	}
 	for _, tt := range tests {

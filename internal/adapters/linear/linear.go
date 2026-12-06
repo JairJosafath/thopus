@@ -18,7 +18,7 @@ limitations under the License.
 // Linear's GraphQL API: the open items of one team that carry one label are
 // the requests (docs/plans/done/requests-and-chat.md, decisions 13, 14 and 17 to
 // 20). Linear has no teams to ask about members of, so it is no
-// ports.TeamMembers. A Brief's spec.requestSources entry builds one through
+// ports.TeamMembers. A Problem's spec.requestSources entry builds one through
 // Client.Tracker (step 10).
 package linear
 

@@ -61,13 +61,13 @@ func TestParseAlertmanager(t *testing.T) {
 			"The budget is 1%.",
 		StartsAt: time.Date(2026, 11, 12, 8, 14, 30, 123000000, time.UTC),
 		Labels: map[string]string{"alertname": "HighErrorRate", "severity": "critical", "namespace": "shop-prod",
-			"service": "orders-api", "thopus_container": "orders-api"},
+			"service": "orders-api", "thopus_unit": "orders-api"},
 		Annotations: map[string]string{"summary": "More than 5% of requests fail",
 			"description": "orders-api answered 7.4% of its requests with a 5xx over the last 10 minutes. " +
 				"The budget is 1%.",
 			"runbook_url": "https://runbooks.example.com/high-error-rate"},
 		URL:       "http://prometheus.monitoring.svc:9090/graph?g0.expr=rate%28http_requests_total%5B10m%5D%29&g0.tab=1",
-		Container: "orders-api", Namespace: "shop-prod",
+		Unit: "orders-api", Namespace: "shop-prod",
 	}, {
 		Key:      alerts[1].Key,
 		Name:     "HighErrorRate",
@@ -104,17 +104,17 @@ func TestParseAlertmanager(t *testing.T) {
 	}
 }
 
-func TestParseAlertmanagerContainerLabel(t *testing.T) {
+func TestParseAlertmanagerUnitLabel(t *testing.T) {
 	alerts := mustAlerts(t, AlertTypeAlertmanager, "", alertFixture(t, "alertmanager-firing.json"),
-		AlertLabels{Container: "service"})
-	if alerts[0].Container != "orders-api" || alerts[1].Container != "storefront" {
-		t.Errorf("containers %q and %q, want the service label's", alerts[0].Container, alerts[1].Container)
+		AlertLabels{Unit: "service"})
+	if alerts[0].Unit != "orders-api" || alerts[1].Unit != "storefront" {
+		t.Errorf("containers %q and %q, want the service label's", alerts[0].Unit, alerts[1].Unit)
 	}
 }
 
 // TestParseAlertsNamespaceLabel is #64's review: the label that names an
 // alert's namespace is the AlertSource's to say, as the one that names its
-// Container is. A Prometheus that relabels has it as exported_namespace.
+// Unit is. A Prometheus that relabels has it as exported_namespace.
 func TestParseAlertsNamespaceLabel(t *testing.T) {
 	names := AlertLabels{Namespace: "exported_namespace"}
 	for _, tc := range []struct {
@@ -236,7 +236,7 @@ func TestParseAlertmanagerHugeAndMissing(t *testing.T) {
 	}
 	t.Run("huge fields are cut", func(t *testing.T) {
 		body := alertmanagerBody(
-			`{"labels":{"alertname":"` + huge + `","thopus_container":"` + huge + `","namespace":"` + huge + `"},
+			`{"labels":{"alertname":"` + huge + `","thopus_unit":"` + huge + `","namespace":"` + huge + `"},
 			  "annotations":{"summary":"` + huge + `","description":"` + huge + `"},"generatorURL":"http://p/` + huge + `"}`,
 		)
 		alerts, _, err := ParseAlertmanager(body, AlertLabels{})
@@ -249,7 +249,7 @@ func TestParseAlertmanagerHugeAndMissing(t *testing.T) {
 			limit int
 		}{
 			"name": {a.Name, maxAlertName}, "summary": {a.Summary, maxAlertSummary},
-			"description": {a.Description, maxAlertDescription}, "container": {a.Container, maxAlertHint},
+			"description": {a.Description, maxAlertDescription}, "unit": {a.Unit, maxAlertHint},
 			"namespace": {a.Namespace, maxAlertHint}, "a label": {a.Labels["alertname"], maxAlertPairValue},
 			"an annotation": {a.Annotations["description"], maxAlertPairValue},
 		} {
@@ -260,7 +260,7 @@ func TestParseAlertmanagerHugeAndMissing(t *testing.T) {
 		if a.URL != "http://am:9093" {
 			t.Errorf("URL %q: a link too long to show gives way to the next", a.URL)
 		}
-		if _, body := AlertIssue(a, AlertIssueFacts{Source: "prom", Container: "orders-api"}); len(body) > 8<<10 {
+		if _, body := AlertIssue(a, AlertIssueFacts{Source: "prom", Unit: "orders-api"}); len(body) > 8<<10 {
 			t.Errorf("the issue of an alert of megabytes is %d bytes", len(body))
 		}
 	})
@@ -404,13 +404,13 @@ func TestParseSentry(t *testing.T) {
 		Summary:  "?(checkout)",
 		StartsAt: time.Date(2026, 11, 12, 8, 58, 37, 391000000, time.UTC),
 		Labels: map[string]string{"browser": "Chrome 131.0.0", "environment": "production", "level": "error",
-			"thopus_container": "orders-web", "url": "https://shop.example.com/checkout"},
+			"thopus_unit": "orders-web", "url": "https://shop.example.com/checkout"},
 		Annotations: map[string]string{"rule": "Send a notification for new issues", "level": "error",
 			"platform": "javascript", "release": "orders-web@1.4.2", "environment": "production",
 			"event": "e4874d664c3540c1a32eab185f12c5ab"},
 		URL: "https://sentry.io/organizations/test-org/issues/1117540176/events/" +
 			"e4874d664c3540c1a32eab185f12c5ab/",
-		Container: "orders-web",
+		Unit: "orders-web",
 		Project:   "orders-web",
 	}
 	if !reflect.DeepEqual(alerts[0], want) {
@@ -471,16 +471,16 @@ func TestParseSentryShapes(t *testing.T) {
 		}
 	})
 
-	t.Run("tags as objects, and a tag that names the Container", func(t *testing.T) {
+	t.Run("tags as objects, and a tag that names the Unit", func(t *testing.T) {
 		a, err := ParseSentry(SentryResourceIssueAlert, sentryAlertBody(`"issue_id":"1",
 			"tags":[{"key":"app","value":"orders-web"},["level","error"],["odd"],7,{"value":"keyless"}],
-			"timestamp":1794473917.391,"message":"boom"`), AlertLabels{Container: "app"})
+			"timestamp":1794473917.391,"message":"boom"`), AlertLabels{Unit: "app"})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if a[0].Container != "orders-web" || !reflect.DeepEqual(a[0].Labels,
+		if a[0].Unit != "orders-web" || !reflect.DeepEqual(a[0].Labels,
 			map[string]string{"app": "orders-web", "level": "error"}) {
-			t.Errorf("container %q, labels %v", a[0].Container, a[0].Labels)
+			t.Errorf("container %q, labels %v", a[0].Unit, a[0].Labels)
 		}
 		if !a[0].StartsAt.Equal(time.Unix(1794473917, 0)) || a[0].Description != "boom" {
 			t.Errorf("since %v, description %q: the timestamp stands in for datetime", a[0].StartsAt, a[0].Description)
@@ -488,7 +488,7 @@ func TestParseSentryShapes(t *testing.T) {
 	})
 
 	// #186: a Sentry alert names no namespace, whatever its tags say: its
-	// project leads to its Container. Alertmanager and generic alerts read the
+	// project leads to its Unit. Alertmanager and generic alerts read the
 	// namespace label; Sentry must not.
 	t.Run("a Sentry alert names no namespace (#186)", func(t *testing.T) {
 		for name, tc := range map[string]struct {
@@ -560,7 +560,7 @@ func TestParseGenericAlert(t *testing.T) {
 		Labels:      map[string]string{"severity": "page", "region": "eu-west-1"},
 		Annotations: map[string]string{"attempts": "3"},
 		URL:         "https://probes.example.com/checks/checkout",
-		Container:   "storefront",
+		Unit:   "storefront",
 		Namespace:   "shop-prod",
 	}
 	if !reflect.DeepEqual(alerts[0], want) {
@@ -585,10 +585,10 @@ func TestParseGenericAlert(t *testing.T) {
 		a.Key == alerts[0].Key || a.Resolved {
 		t.Errorf("keys %q and %q: without a key the title is the key, and no status is firing", a.Key, b.Key)
 	}
-	labelled := one(`{"title":"T","labels":{"thopus_container":"orders-api","namespace":"shop-prod"}}`)
-	if labelled.Container != "orders-api" || labelled.Namespace != "shop-prod" {
+	labelled := one(`{"title":"T","labels":{"thopus_unit":"orders-api","namespace":"shop-prod"}}`)
+	if labelled.Unit != "orders-api" || labelled.Namespace != "shop-prod" {
 		t.Errorf("container %q, namespace %q: the labels name them when the fields don't",
-			labelled.Container, labelled.Namespace)
+			labelled.Unit, labelled.Namespace)
 	}
 
 	for name, body := range map[string]string{

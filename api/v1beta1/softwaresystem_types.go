@@ -21,15 +21,15 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
-// SystemLocation says whether the factory builds a SoftwareSystem's Containers.
+// SystemLocation says whether the factory builds a SoftwareSystem's Units.
 // +kubebuilder:validation:Enum=Internal;External
 type SystemLocation string
 
 const (
-	// SystemInternal is a system the factory builds: its Containers are scaffolded.
+	// SystemInternal is a system the factory builds: its Units are scaffolded.
 	SystemInternal SystemLocation = "Internal"
 	// SystemExternal is a system the story only names, such as a payment provider.
-	// It has no Containers or DataStores of its own.
+	// It has no Units or DataStores of its own.
 	SystemExternal SystemLocation = "External"
 )
 
@@ -37,7 +37,7 @@ const (
 // +kubebuilder:validation:XValidation:rule="!has(self.domainRefs) || size(self.domainRefs) == 0 || !has(self.location) || self.location != 'External'",message="an External system names no domainRefs: the factory builds nothing there"
 type SoftwareSystemSpec struct {
 	// location is Internal for a system the factory builds, External for one
-	// the story only names. An External system's Containers and DataStores
+	// the story only names. An External system's Units and DataStores
 	// never resolve.
 	// +kubebuilder:default=Internal
 	// +optional
@@ -66,7 +66,7 @@ type SoftwareSystemSpec struct {
 	KPIs []string `json:"kpis,omitempty"`
 
 	// domainRefs name the Domains the system is about, such as webshop. Each
-	// of its Containers is scaffolded with them under docs/agents/domain/.
+	// of its Units is scaffolded with them under docs/agents/domain/.
 	// +kubebuilder:validation:MaxItems=5
 	// +kubebuilder:validation:items:MinLength=1
 	// +kubebuilder:validation:items:MaxLength=253
@@ -75,21 +75,21 @@ type SoftwareSystemSpec struct {
 	DomainRefs []string `json:"domainRefs,omitempty"`
 }
 
-// SoftwareSystemStatus rolls up the state of the system's Containers.
+// SoftwareSystemStatus rolls up the state of the system's Units.
 type SoftwareSystemStatus struct {
-	// containers is the number of Containers in the system.
+	// containers is the number of Units in the system.
 	// +optional
-	Containers int32 `json:"containers"`
+	Units int32 `json:"units"`
 
-	// readyContainers is the number of Containers in phase Ready.
+	// readyUnits is the number of Units in phase Ready.
 	// +optional
-	ReadyContainers int32 `json:"readyContainers"`
+	ReadyUnits int32 `json:"readyUnits"`
 
 	// dataStores is the number of DataStores in the system.
 	// +optional
 	DataStores int32 `json:"dataStores"`
 
-	// activeSessions is the number of Active Sessions across the system's Containers.
+	// activeSessions is the number of Active Sessions across the system's Units.
 	// +optional
 	ActiveSessions int32 `json:"activeSessions"`
 
@@ -111,13 +111,13 @@ type SoftwareSystemStatus struct {
 // +kubebuilder:printcolumn:name="Display Name",type=string,JSONPath=".spec.displayName"
 // +kubebuilder:printcolumn:name="Location",type=string,JSONPath=".spec.location"
 // +kubebuilder:printcolumn:name="Domains",type=string,JSONPath=".spec.domainRefs",priority=1
-// +kubebuilder:printcolumn:name="Containers",type=integer,JSONPath=".status.containers"
-// +kubebuilder:printcolumn:name="Ready",type=integer,JSONPath=".status.readyContainers"
+// +kubebuilder:printcolumn:name="Units",type=integer,JSONPath=".status.containers"
+// +kubebuilder:printcolumn:name="Ready",type=integer,JSONPath=".status.readyUnits"
 // +kubebuilder:printcolumn:name="Sessions",type=integer,JSONPath=".status.activeSessions"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
 // SoftwareSystem is a system that delivers value, with its needs and KPIs.
-// It is owned by the Project and owns its Containers and DataStores.
+// It is owned by the Project and owns its Units and DataStores.
 type SoftwareSystem struct {
 	metav1.TypeMeta `json:",inline"`
 

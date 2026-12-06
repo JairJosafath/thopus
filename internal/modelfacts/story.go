@@ -23,13 +23,13 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
 // A plan's objects there and back (docs/plans/no-cluster.md, decision 4;
-// #293): the Brief reconciler and thopus plan read a project's story objects
+// #293): the Problem reconciler and thopus plan read a project's story objects
 // as model.PlanObjects with StoryObjects, and turn a plan's object into the
 // API's with StoryObject and CopyStoryText, so a plan applied without a
 // cluster changes what the operator's round would.
@@ -44,18 +44,18 @@ type APIObject interface {
 // Story is a project's story objects, the kinds a plan writes, as the
 // caller read them.
 type Story struct {
-	Projects      []c4v1beta1.Project
-	People        []c4v1beta1.Person
-	Systems       []c4v1beta1.SoftwareSystem
-	Containers    []c4v1beta1.Container
-	DataStores    []c4v1beta1.DataStore
-	Relationships []c4v1beta1.Relationship
+	Projects      []factoryv1beta1.Project
+	People        []factoryv1beta1.Person
+	Systems       []factoryv1beta1.SoftwareSystem
+	Units    []factoryv1beta1.Unit
+	DataStores    []factoryv1beta1.DataStore
+	Relationships []factoryv1beta1.Relationship
 }
 
 // StoryObjects are the story's objects as a plan's objects, kind by kind in
 // the order the story lists them.
 func StoryObjects(s Story) []model.PlanObject {
-	out := make([]model.PlanObject, 0, len(s.Projects)+len(s.People)+len(s.Systems)+len(s.Containers)+
+	out := make([]model.PlanObject, 0, len(s.Projects)+len(s.People)+len(s.Systems)+len(s.Units)+
 		len(s.DataStores)+len(s.Relationships))
 	for _, o := range s.Projects {
 		out = append(out, model.PlanObject{Kind: model.KindProject, Name: o.Name,
@@ -70,10 +70,10 @@ func StoryObjects(s Story) []model.PlanObject {
 			DisplayName: o.Spec.DisplayName, Description: o.Spec.Description, Needs: o.Spec.Needs, KPIs: o.Spec.KPIs,
 			Location: string(o.Spec.Location), Domains: o.Spec.DomainRefs})
 	}
-	for i := range s.Containers {
-		o := &s.Containers[i]
+	for i := range s.Units {
+		o := &s.Units[i]
 		spec, picked := o.Spec, o.Choices()
-		out = append(out, model.PlanObject{Kind: model.KindContainer, Name: o.Name,
+		out = append(out, model.PlanObject{Kind: model.KindUnit, Name: o.Name,
 			DisplayName: spec.DisplayName, Description: spec.Description, SoftwareSystem: spec.SoftwareSystemRef.Name,
 			Type: string(spec.Type), GitProvider: spec.GitProviderRef.Name, Bundle: picked.Bundle,
 			Framework: picked.Framework, Standard: picked.Standard, Compute: picked.Compute, Deployment: picked.Deployment,
@@ -99,90 +99,90 @@ func StoryObject(ns string, o model.PlanObject) (APIObject, error) {
 	objMeta := metav1.ObjectMeta{Namespace: ns, Name: o.Name}
 	switch o.Kind {
 	case model.KindProject:
-		return &c4v1beta1.Project{ObjectMeta: objMeta,
-			Spec: c4v1beta1.ProjectSpec{DisplayName: o.DisplayName, Description: o.Description}}, nil
+		return &factoryv1beta1.Project{ObjectMeta: objMeta,
+			Spec: factoryv1beta1.ProjectSpec{DisplayName: o.DisplayName, Description: o.Description}}, nil
 	case model.KindPerson:
-		return &c4v1beta1.Person{ObjectMeta: objMeta,
-			Spec: c4v1beta1.PersonSpec{DisplayName: o.DisplayName, Description: o.Description}}, nil
+		return &factoryv1beta1.Person{ObjectMeta: objMeta,
+			Spec: factoryv1beta1.PersonSpec{DisplayName: o.DisplayName, Description: o.Description}}, nil
 	case model.KindSoftwareSystem:
-		return &c4v1beta1.SoftwareSystem{ObjectMeta: objMeta, Spec: c4v1beta1.SoftwareSystemSpec{
+		return &factoryv1beta1.SoftwareSystem{ObjectMeta: objMeta, Spec: factoryv1beta1.SoftwareSystemSpec{
 			DisplayName: o.DisplayName, Description: o.Description, Needs: o.Needs, KPIs: o.KPIs,
-			Location: c4v1beta1.SystemLocation(o.Location), DomainRefs: o.Domains}}, nil
-	case model.KindContainer:
-		return &c4v1beta1.Container{ObjectMeta: objMeta, Spec: c4v1beta1.ContainerSpec{
-			SoftwareSystemRef: c4v1beta1.LocalRef{Name: o.SoftwareSystem},
+			Location: factoryv1beta1.SystemLocation(o.Location), DomainRefs: o.Domains}}, nil
+	case model.KindUnit:
+		return &factoryv1beta1.Unit{ObjectMeta: objMeta, Spec: factoryv1beta1.UnitSpec{
+			SoftwareSystemRef: factoryv1beta1.LocalRef{Name: o.SoftwareSystem},
 			DisplayName:       o.DisplayName, Description: o.Description,
-			Type:           c4v1beta1.ContainerType(o.Type),
-			GitProviderRef: c4v1beta1.LocalRef{Name: o.GitProvider},
+			Type:           factoryv1beta1.UnitType(o.Type),
+			GitProviderRef: factoryv1beta1.LocalRef{Name: o.GitProvider},
 			BundleRef:      optionalLocalRef(o.Bundle),
-			FrameworkRef:   c4v1beta1.LocalRef{Name: o.Framework},
+			FrameworkRef:   factoryv1beta1.LocalRef{Name: o.Framework},
 			StandardRef:    optionalLocalRef(o.Standard),
 			ComputeRef:     optionalLocalRef(o.Compute),
 			DeploymentRef:  optionalLocalRef(o.Deployment),
-			Checks:         c4v1beta1.ChecksMode(o.Checks),
+			Checks:         factoryv1beta1.ChecksMode(o.Checks),
 			Operations:     OperationsSpec(o.Operations),
 		}}, nil
 	case model.KindDataStore:
-		return &c4v1beta1.DataStore{ObjectMeta: objMeta, Spec: c4v1beta1.DataStoreSpec{
-			SoftwareSystemRef: c4v1beta1.LocalRef{Name: o.SoftwareSystem},
+		return &factoryv1beta1.DataStore{ObjectMeta: objMeta, Spec: factoryv1beta1.DataStoreSpec{
+			SoftwareSystemRef: factoryv1beta1.LocalRef{Name: o.SoftwareSystem},
 			DisplayName:       o.DisplayName, Description: o.Description,
-			ConnectorRef: c4v1beta1.LocalRef{Name: o.Connector},
+			ConnectorRef: factoryv1beta1.LocalRef{Name: o.Connector},
 		}}, nil
 	case model.KindRelationship:
-		return &c4v1beta1.Relationship{ObjectMeta: objMeta, Spec: c4v1beta1.RelationshipSpec{
-			Source:      c4v1beta1.ElementRef{Kind: c4v1beta1.ElementKind(o.Source.Kind), Name: o.Source.Name},
-			Target:      c4v1beta1.ElementRef{Kind: c4v1beta1.ElementKind(o.Target.Kind), Name: o.Target.Name},
+		return &factoryv1beta1.Relationship{ObjectMeta: objMeta, Spec: factoryv1beta1.RelationshipSpec{
+			Source:      factoryv1beta1.ElementRef{Kind: factoryv1beta1.ElementKind(o.Source.Kind), Name: o.Source.Name},
+			Target:      factoryv1beta1.ElementRef{Kind: factoryv1beta1.ElementKind(o.Target.Kind), Name: o.Target.Name},
 			Description: o.Description, Bundles: o.Bundles,
 		}}, nil
 	}
 	return nil, fmt.Errorf("a plan doesn't write %s", o.Kind)
 }
 
-func optionalLocalRef(name string) *c4v1beta1.LocalRef {
+func optionalLocalRef(name string) *factoryv1beta1.LocalRef {
 	if name == "" {
 		return nil
 	}
-	return &c4v1beta1.LocalRef{Name: name}
+	return &factoryv1beta1.LocalRef{Name: name}
 }
 
 // CopyStoryText copies the story text a plan may change, displayName,
 // description, needs and kpis, from src to dst, of the same kind, and a
-// Container's checks when the plan sets it. A SoftwareSystem keeps its
+// Unit's checks when the plan sets it. A SoftwareSystem keeps its
 // location: the round that created it set it, and turning a built system
 // External is a person's edit, not a later plan's (#1150). It keeps its
 // domainRefs too: its Domains are picked when it is made (#1760). Every other
-// field of dst, such as a Container's adopt, license, checkCommand and
+// field of dst, such as a Unit's adopt, license, checkCommand and
 // deploy, stays as it is.
 func CopyStoryText(dst, src APIObject) {
 	switch d := dst.(type) {
-	case *c4v1beta1.Project:
-		s, _ := src.(*c4v1beta1.Project)
+	case *factoryv1beta1.Project:
+		s, _ := src.(*factoryv1beta1.Project)
 		d.Spec.DisplayName, d.Spec.Description = s.Spec.DisplayName, s.Spec.Description
-	case *c4v1beta1.Person:
-		s, _ := src.(*c4v1beta1.Person)
+	case *factoryv1beta1.Person:
+		s, _ := src.(*factoryv1beta1.Person)
 		d.Spec.DisplayName, d.Spec.Description = s.Spec.DisplayName, s.Spec.Description
-	case *c4v1beta1.SoftwareSystem:
-		s, _ := src.(*c4v1beta1.SoftwareSystem)
+	case *factoryv1beta1.SoftwareSystem:
+		s, _ := src.(*factoryv1beta1.SoftwareSystem)
 		d.Spec.DisplayName, d.Spec.Description = s.Spec.DisplayName, s.Spec.Description
 		d.Spec.Needs, d.Spec.KPIs = s.Spec.Needs, s.Spec.KPIs
-	case *c4v1beta1.Container:
-		s, _ := src.(*c4v1beta1.Container)
+	case *factoryv1beta1.Unit:
+		s, _ := src.(*factoryv1beta1.Unit)
 		d.Spec.DisplayName, d.Spec.Description = s.Spec.DisplayName, s.Spec.Description
 		if s.Spec.Checks != "" {
 			d.Spec.Checks = s.Spec.Checks
 		}
-	case *c4v1beta1.DataStore:
-		s, _ := src.(*c4v1beta1.DataStore)
+	case *factoryv1beta1.DataStore:
+		s, _ := src.(*factoryv1beta1.DataStore)
 		d.Spec.DisplayName, d.Spec.Description = s.Spec.DisplayName, s.Spec.Description
-	case *c4v1beta1.Relationship:
-		s, _ := src.(*c4v1beta1.Relationship)
+	case *factoryv1beta1.Relationship:
+		s, _ := src.(*factoryv1beta1.Relationship)
 		d.Spec.Description = s.Spec.Description
 	}
 }
 
-// PlannedOperations is an existing Container's block as a plan's object
+// PlannedOperations is an existing Unit's block as a plan's object
 // carries it, nil when spec has none, so a plan applied again matches it.
-func PlannedOperations(spec *c4v1beta1.OperationsSpec) *model.OperationsChoices {
+func PlannedOperations(spec *factoryv1beta1.OperationsSpec) *model.OperationsChoices {
 	if spec == nil {
 		return nil
 	}
@@ -192,19 +192,19 @@ func PlannedOperations(spec *c4v1beta1.OperationsSpec) *model.OperationsChoices 
 
 // OperationsSpec is a plan's block as spec.operations writes it: only the
 // fields the plan set, so the factory's defaults stay its own; nil is nil.
-func OperationsSpec(c *model.OperationsChoices) *c4v1beta1.OperationsSpec {
+func OperationsSpec(c *model.OperationsChoices) *factoryv1beta1.OperationsSpec {
 	if c == nil {
 		return nil
 	}
-	spec := &c4v1beta1.OperationsSpec{}
+	spec := &factoryv1beta1.OperationsSpec{}
 	if c.RetentionDays != nil || c.CopyToRegion != "" {
-		spec.Backups = &c4v1beta1.OperationsBackups{RetentionDays: c.RetentionDays, CopyToRegion: c.CopyToRegion}
+		spec.Backups = &factoryv1beta1.OperationsBackups{RetentionDays: c.RetentionDays, CopyToRegion: c.CopyToRegion}
 	}
 	if c.RPO != "" || c.RTO != "" {
-		spec.Recovery = &c4v1beta1.OperationsRecovery{RPO: c.RPO, RTO: c.RTO}
+		spec.Recovery = &factoryv1beta1.OperationsRecovery{RPO: c.RPO, RTO: c.RTO}
 	}
 	if c.Email != "" {
-		spec.Alerts = &c4v1beta1.OperationsAlerts{Email: c.Email}
+		spec.Alerts = &factoryv1beta1.OperationsAlerts{Email: c.Email}
 	}
 	return spec
 }
@@ -235,8 +235,8 @@ func Catalog(objs Objects) []model.CatalogEntry {
 }
 
 // Bundles are the Bundles as the entry names each picks, the way the
-// operator expands a Container's bundleRef.
-func Bundles(bundles []c4v1beta1.Bundle) []model.Bundle {
+// operator expands a Unit's bundleRef.
+func Bundles(bundles []factoryv1beta1.Bundle) []model.Bundle {
 	out := make([]model.Bundle, 0, len(bundles))
 	for _, b := range bundles {
 		out = append(out, model.Bundle{Name: b.Name, Description: b.Spec.Description, Framework: b.Spec.FrameworkRef.Name,
@@ -265,7 +265,7 @@ func IssueLabels() []ports.Label {
 func PlanIssueLabels(issues []model.PlanIssue) []ports.Label {
 	labels := IssueLabels()
 	for _, issue := range issues {
-		for _, name := range model.BriefIssueLabels(issue.Labels) {
+		for _, name := range model.ProblemIssueLabels(issue.Labels) {
 			switch {
 			case slices.ContainsFunc(labels, func(l ports.Label) bool { return l.Name == name }):
 			case name == model.LabelByHand:

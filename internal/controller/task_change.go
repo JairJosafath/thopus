@@ -19,7 +19,7 @@ package controller
 import (
 	"context"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/engine"
 	"github.com/JairJosafath/thopus/internal/model"
 )
@@ -38,7 +38,7 @@ import (
 // proposal fails the Task, in ending's words; a Task whose issue a person
 // closed during the round ends, IssueClosed, with nothing more said.
 func (t *taskTurn) Propose(ctx context.Context, facts model.TaskFacts, _ model.TaskStep) (engine.Proposed, error) {
-	filed, err := t.r.fileProposal(ctx, t.task, t.status, t.container, facts.Run)
+	filed, err := t.r.fileProposal(ctx, t.task, t.status, t.unit, facts.Run)
 	switch {
 	case err != nil:
 		return engine.Proposed{}, err
@@ -65,7 +65,7 @@ func (t *taskTurn) changeCarried(ctx context.Context, step model.TaskStep) {
 	r, task, status := t.r, t.task, t.status
 	switch step.Action {
 	case model.ActionPropose:
-		if status.Phase == c4v1beta1.TaskBlocked {
+		if status.Phase == factoryv1beta1.TaskBlocked {
 			r.proposed(ctx, task, status, step)
 		}
 	case model.ActionResume:

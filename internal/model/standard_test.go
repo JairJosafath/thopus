@@ -298,7 +298,7 @@ func TestStandardUpdateNames(t *testing.T) {
 func TestStandardUpdateBody(t *testing.T) {
 	paths := []string{"AGENTS.md", "docs/agents/implementer.md"}
 	closing := "The operator merges this pull request itself once CI passes. " +
-		"Close it to drop the update until the Standard's ref or the Container's checks change again."
+		"Close it to drop the update until the Standard's ref or the Unit's checks change again."
 	for _, tt := range []struct {
 		name    string
 		merged  []string
@@ -620,7 +620,7 @@ func TestEffectiveChecks(t *testing.T) {
 		{ChecksEveryChange, true, ChecksEveryChange},
 		{ChecksBeforeRelease, false, ChecksEveryChange},
 		{ChecksBeforeRelease, true, ChecksBeforeRelease},
-		// A Container read before the field had a default asks for nothing.
+		// A Unit read before the field had a default asks for nothing.
 		{"", true, ChecksEveryChange},
 	}
 	for _, tt := range tests {

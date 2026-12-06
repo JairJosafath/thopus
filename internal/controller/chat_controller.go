@@ -36,7 +36,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -78,7 +78,7 @@ type ChatReconciler struct {
 // host the operator runs no adapter for is HostNotSupported, and nothing
 // more.
 func (r *ChatReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	var chat c4v1beta1.Chat
+	var chat factoryv1beta1.Chat
 	if err := r.Get(ctx, req.NamespacedName, &chat); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
@@ -108,7 +108,7 @@ func (r *ChatReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	system, err := model.ChatSystemByName(check.Host)
 	hosts, ok := r.ChatHosts[system.Name]
 	if err != nil || !ok {
-		if cond := apimeta.FindStatusCondition(status.Conditions, c4v1beta1.ConditionChatReady); cond == nil ||
+		if cond := apimeta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionChatReady); cond == nil ||
 			cond.Reason != model.ChatHostNotSupported {
 			logf.FromContext(ctx).Info("Left the Chat alone: the operator runs no adapter for its chat host",
 				"host", check.Host)
@@ -161,13 +161,13 @@ func (r *ChatReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		} else if errors.Is(err, ports.ErrChatCredentialRefused) {
 			reason = model.ChatCredentialRefused
 		}
-		if cond := apimeta.FindStatusCondition(status.Conditions, c4v1beta1.ConditionChatReady); cond == nil ||
+		if cond := apimeta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionChatReady); cond == nil ||
 			cond.Reason != reason {
 			logf.FromContext(ctx).Info("Could not make the chat rooms", "reason", reason, "error", err.Error())
 		}
 		return notReady(reason)
 	}
-	if cond := apimeta.FindStatusCondition(status.Conditions, c4v1beta1.ConditionChatReady); cond == nil ||
+	if cond := apimeta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionChatReady); cond == nil ||
 		cond.Status != metav1.ConditionTrue {
 		logf.FromContext(ctx).Info("Made the chat rooms", "space", check.Space, "people", check.People)
 	}
@@ -186,20 +186,20 @@ func (r *ChatReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 // notInvited turns an Invited condition already there to Unknown when a
 // pass ends not Ready, before it reached the invites, so an old True or
 // False is not read as current (#251). A Chat never invited gets none.
-func notInvited(status *c4v1beta1.ChatStatus, generation int64, readyReason string) {
-	if apimeta.FindStatusCondition(status.Conditions, c4v1beta1.ConditionChatInvited) == nil {
+func notInvited(status *factoryv1beta1.ChatStatus, generation int64, readyReason string) {
+	if apimeta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionChatInvited) == nil {
 		return
 	}
-	setCondition(&status.Conditions, generation, c4v1beta1.ConditionChatInvited, metav1.ConditionUnknown,
+	setCondition(&status.Conditions, generation, factoryv1beta1.ConditionChatInvited, metav1.ConditionUnknown,
 		model.ChatInviteNotChecked, model.ChatInviteNotCheckedMessage(readyReason))
 }
 
 // setInvited sets the Invited condition from check.Refused, and logs the
 // people refused when they change (#251).
-func (r *ChatReconciler) setInvited(ctx context.Context, status *c4v1beta1.ChatStatus, generation int64,
+func (r *ChatReconciler) setInvited(ctx context.Context, status *factoryv1beta1.ChatStatus, generation int64,
 	check model.ChatCheck) {
 	reason, message := model.ChatInvitedReason(check.Refused), model.ChatInvitedMessage(check)
-	if cond := apimeta.FindStatusCondition(status.Conditions, c4v1beta1.ConditionChatInvited); len(check.Refused) > 0 &&
+	if cond := apimeta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionChatInvited); len(check.Refused) > 0 &&
 		(cond == nil || cond.Message != message) {
 		people := make([]string, 0, len(check.Refused))
 		for _, refused := range check.Refused {
@@ -211,13 +211,13 @@ func (r *ChatReconciler) setInvited(ctx context.Context, status *c4v1beta1.ChatS
 	if reason != model.ChatInvited {
 		value = metav1.ConditionFalse
 	}
-	setCondition(&status.Conditions, generation, c4v1beta1.ConditionChatInvited, value, reason, message)
+	setCondition(&status.Conditions, generation, factoryv1beta1.ConditionChatInvited, value, reason, message)
 }
 
 // olderChat is the name of another Chat in chat's namespace made before it
 // (by name when made in the same second), or "".
-func (r *ChatReconciler) olderChat(ctx context.Context, chat *c4v1beta1.Chat) (string, error) {
-	var chats c4v1beta1.ChatList
+func (r *ChatReconciler) olderChat(ctx context.Context, chat *factoryv1beta1.Chat) (string, error) {
+	var chats factoryv1beta1.ChatList
 	if err := r.List(ctx, &chats, client.InNamespace(chat.Namespace)); err != nil {
 		return "", err
 	}
@@ -258,8 +258,8 @@ type chatRoomMade struct {
 // invited on the next. While status.invited and status.refused are empty,
 // as before the first pass that invites, every person is invited to every
 // room anyway, so a new room's ID is recorded at once.
-func (r *ChatReconciler) ensureRooms(ctx context.Context, chat *c4v1beta1.Chat, host ports.ChatHost,
-	system model.ChatSystem, status *c4v1beta1.ChatStatus, check *model.ChatCheck) error {
+func (r *ChatReconciler) ensureRooms(ctx context.Context, chat *factoryv1beta1.Chat, host ports.ChatHost,
+	system model.ChatSystem, status *factoryv1beta1.ChatStatus, check *model.ChatCheck) error {
 	bot, err := host.WhoAmI(ctx)
 	if err != nil {
 		return err
@@ -286,7 +286,7 @@ func (r *ChatReconciler) ensureRooms(ctx context.Context, chat *c4v1beta1.Chat, 
 		if err != nil {
 			return err
 		}
-		keep(space, recorded, func() { status.Space = &c4v1beta1.ChatRoomRef{ID: space.ID, Alias: space.Alias} })
+		keep(space, recorded, func() { status.Space = &factoryv1beta1.ChatRoomRef{ID: space.ID, Alias: space.Alias} })
 		parent = space.ID
 	}
 	for _, purpose := range model.ChatPurposes {
@@ -299,7 +299,7 @@ func (r *ChatReconciler) ensureRooms(ctx context.Context, chat *c4v1beta1.Chat, 
 		if err != nil {
 			return err
 		}
-		entry := c4v1beta1.ChatRoomStatus{Purpose: c4v1beta1.ChatPurpose(purpose), ID: room.ID, Alias: room.Alias}
+		entry := factoryv1beta1.ChatRoomStatus{Purpose: factoryv1beta1.ChatPurpose(purpose), ID: room.ID, Alias: room.Alias}
 		keep(room, spec.ID, func() {
 			if i := chatRoomIndex(status.Rooms, purpose); i >= 0 {
 				status.Rooms[i] = entry
@@ -315,7 +315,7 @@ func (r *ChatReconciler) ensureRooms(ctx context.Context, chat *c4v1beta1.Chat, 
 		if room.new {
 			return true
 		}
-		if i := slices.IndexFunc(status.Refused, func(p c4v1beta1.ChatRefusedPerson) bool { return p.ID == id }); i >= 0 {
+		if i := slices.IndexFunc(status.Refused, func(p factoryv1beta1.ChatRefusedPerson) bool { return p.ID == id }); i >= 0 {
 			return slices.Contains(status.Refused[i].Rooms, room.id)
 		}
 		return !slices.Contains(status.Invited, id)
@@ -325,7 +325,7 @@ func (r *ChatReconciler) ensureRooms(ctx context.Context, chat *c4v1beta1.Chat, 
 	// recorded as it would be without them. The rooms they were refused are
 	// kept in status.refused, and the next pass asks them to those alone
 	// (#251).
-	refused := map[string]*c4v1beta1.ChatRefusedPerson{}
+	refused := map[string]*factoryv1beta1.ChatRefusedPerson{}
 	for _, room := range made {
 		for _, id := range people {
 			if !due(room, id) {
@@ -335,7 +335,7 @@ func (r *ChatReconciler) ensureRooms(ctx context.Context, chat *c4v1beta1.Chat, 
 			if refusal, ok := errors.AsType[*ports.ChatInviteRefusedError](err); ok {
 				p := refused[id]
 				if p == nil {
-					p = &c4v1beta1.ChatRefusedPerson{ID: id, Code: refusal.Code}
+					p = &factoryv1beta1.ChatRefusedPerson{ID: id, Code: refusal.Code}
 					refused[id] = p
 				}
 				p.Rooms = append(p.Rooms, room.id)
@@ -360,24 +360,24 @@ func (r *ChatReconciler) ensureRooms(ctx context.Context, chat *c4v1beta1.Chat, 
 		}
 	}
 	slices.Sort(invited)
-	slices.SortFunc(status.Refused, func(a, b c4v1beta1.ChatRefusedPerson) int { return strings.Compare(a.ID, b.ID) })
+	slices.SortFunc(status.Refused, func(a, b factoryv1beta1.ChatRefusedPerson) int { return strings.Compare(a.ID, b.ID) })
 	status.Invited = invited
 	check.People = len(invited)
 	return nil
 }
 
 // chatRoomIndex is the index of purpose's room in rooms, or -1.
-func chatRoomIndex(rooms []c4v1beta1.ChatRoomStatus, purpose model.ChatPurpose) int {
-	return slices.IndexFunc(rooms, func(s c4v1beta1.ChatRoomStatus) bool {
-		return s.Purpose == c4v1beta1.ChatPurpose(purpose)
+func chatRoomIndex(rooms []factoryv1beta1.ChatRoomStatus, purpose model.ChatPurpose) int {
+	return slices.IndexFunc(rooms, func(s factoryv1beta1.ChatRoomStatus) bool {
+		return s.Purpose == factoryv1beta1.ChatPurpose(purpose)
 	})
 }
 
 // ensureSpace makes or finds the Chat's Space, named for the Chat's space,
 // else its Project, by recorded, the ID status holds for it.
-func (r *ChatReconciler) ensureSpace(ctx context.Context, chat *c4v1beta1.Chat, host ports.ChatHost, prefix string,
+func (r *ChatReconciler) ensureSpace(ctx context.Context, chat *factoryv1beta1.Chat, host ports.ChatHost, prefix string,
 	recorded string, check *model.ChatCheck) (ports.ChatRoom, error) {
-	var project c4v1beta1.Project
+	var project factoryv1beta1.Project
 	if err := r.Get(ctx, client.ObjectKey{Namespace: chat.Namespace, Name: chat.Namespace}, &project); err != nil &&
 		!apierrors.IsNotFound(err) {
 		return ports.ChatRoom{}, err
@@ -399,7 +399,7 @@ func (r *ChatReconciler) ensureSpace(ctx context.Context, chat *c4v1beta1.Chat, 
 // chatPeopleIDs are the IDs on the host of the people chat lists in the
 // field its host's row names: spec.slack.people's member IDs on Slack,
 // spec.people's Matrix IDs on Matrix.
-func chatPeopleIDs(chat *c4v1beta1.Chat, system model.ChatSystem) []string {
+func chatPeopleIDs(chat *factoryv1beta1.Chat, system model.ChatSystem) []string {
 	var ids []string
 	if system.Name == model.ChatSlack {
 		if chat.Spec.Slack != nil {
@@ -416,7 +416,7 @@ func chatPeopleIDs(chat *c4v1beta1.Chat, system model.ChatSystem) []string {
 }
 
 // chatRoomName is the room's display name: the Chat's, else its purpose.
-func chatRoomName(rooms c4v1beta1.ChatRooms, purpose model.ChatPurpose) string {
+func chatRoomName(rooms factoryv1beta1.ChatRooms, purpose model.ChatPurpose) string {
 	name := map[model.ChatPurpose]string{model.ChatUpdates: rooms.Updates, model.ChatGeneral: rooms.General,
 		model.ChatTriage: rooms.Triage, model.ChatSpecs: rooms.Specs, model.ChatReviews: rooms.Reviews,
 		model.ChatAlerts: rooms.Alerts}[purpose]
@@ -427,17 +427,17 @@ func chatRoomName(rooms c4v1beta1.ChatRooms, purpose model.ChatPurpose) string {
 }
 
 // setReady sets the Ready condition to reason.
-func (r *ChatReconciler) setReady(status *c4v1beta1.ChatStatus, generation int64, reason string, check model.ChatCheck) {
+func (r *ChatReconciler) setReady(status *factoryv1beta1.ChatStatus, generation int64, reason string, check model.ChatCheck) {
 	value := metav1.ConditionFalse
 	if reason == model.ChatReady {
 		value = metav1.ConditionTrue
 	}
-	setCondition(&status.Conditions, generation, c4v1beta1.ConditionChatReady, value, reason,
+	setCondition(&status.Conditions, generation, factoryv1beta1.ConditionChatReady, value, reason,
 		model.ChatReadyMessage(reason, check))
 }
 
 // writeStatus patches chat's status to status when it changed.
-func (r *ChatReconciler) writeStatus(ctx context.Context, chat *c4v1beta1.Chat, status *c4v1beta1.ChatStatus) error {
+func (r *ChatReconciler) writeStatus(ctx context.Context, chat *factoryv1beta1.Chat, status *factoryv1beta1.ChatStatus) error {
 	if equality.Semantic.DeepEqual(&chat.Status, status) {
 		return nil
 	}
@@ -467,7 +467,7 @@ func (r *ChatReconciler) checkInterval() time.Duration {
 // starts no reconcile; a spec change does, and so does each poll.
 func (r *ChatReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.Chat{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		For(&factoryv1beta1.Chat{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
 		Named("chat").
 		Complete(r)
 }

@@ -31,7 +31,7 @@ import (
 )
 
 func project() method.Project {
-	return method.Project{Name: "shop", Host: "github", Crews: []method.Crew{{Name: "orders", Container: "orders-api",
+	return method.Project{Name: "shop", Host: "github", Crews: []method.Crew{{Name: "orders", Unit: "orders-api",
 		Agents: []method.Agent{
 			{Name: "implementer", Role: model.RoleImplementer, Model: "claude-sonnet-5-5", Description: "Builds."},
 			{Name: "reviewer", Role: model.RoleReviewer, Model: "claude-opus-5-5"},
@@ -144,7 +144,7 @@ func TestRender266(t *testing.T) {
 // can't have both roles' tools.
 func TestRenderRefusesAnAgentInTwoRoles266(t *testing.T) {
 	p := project()
-	p.Crews = append(p.Crews, method.Crew{Name: "web", Container: "storefront", Agents: []method.Agent{
+	p.Crews = append(p.Crews, method.Crew{Name: "web", Unit: "storefront", Agents: []method.Agent{
 		{Name: "reviewer", Role: model.RoleImplementer}, {Name: "implementer", Role: model.RoleReviewer}}})
 	if _, err := (claudecode.Harness{}).Render(p); err == nil || !strings.Contains(err.Error(), "both roles' tools") {
 		t.Errorf("err = %v, want the two roles refused", err)

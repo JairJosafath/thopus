@@ -25,7 +25,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 func TestParseSandboxPlacement(t *testing.T) {
@@ -62,7 +62,7 @@ func TestParseSandboxPlacement(t *testing.T) {
 // install's unless the Agent says, field by field (#123).
 func TestBuildSandboxPlacement(t *testing.T) {
 	scheme := runtime.NewScheme()
-	if err := c4v1beta1.AddToScheme(scheme); err != nil {
+	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
 	}
 	install := SandboxPlacement{
@@ -81,28 +81,28 @@ func TestBuildSandboxPlacement(t *testing.T) {
 	for _, tt := range []struct {
 		name    string
 		install SandboxPlacement
-		agent   c4v1beta1.AgentSpec
+		agent   factoryv1beta1.AgentSpec
 		want    corev1.PodSpec
 	}{
 		{name: "anywhere by default"},
 		{name: "the install's", install: install, want: corev1.PodSpec{NodeSelector: install.NodeSelector,
 			Tolerations: install.Tolerations, RuntimeClassName: new("gvisor")}},
-		{name: "the Agent's alone", agent: c4v1beta1.AgentSpec{NodeSelector: map[string]string{"pool": "spot"},
+		{name: "the Agent's alone", agent: factoryv1beta1.AgentSpec{NodeSelector: map[string]string{"pool": "spot"},
 			Tolerations: spot, Affinity: away, RuntimeClassName: "kata"},
 			want: corev1.PodSpec{NodeSelector: map[string]string{"pool": "spot"}, Tolerations: spot, Affinity: away,
 				RuntimeClassName: new("kata")}},
 		{name: "the Agent's fields replace the install's one by one", install: install,
-			agent: c4v1beta1.AgentSpec{Tolerations: spot, Affinity: away},
+			agent: factoryv1beta1.AgentSpec{Tolerations: spot, Affinity: away},
 			want: corev1.PodSpec{NodeSelector: install.NodeSelector, Tolerations: spot, Affinity: away,
 				RuntimeClassName: new("gvisor")}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			agent := &c4v1beta1.Agent{ObjectMeta: objectMeta("apps", "claude"), Spec: tt.agent}
+			agent := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude"), Spec: tt.agent}
 			agent.Spec.Image = "thopus/agent-go:dev"
 			run := sandboxRun{
-				task:      &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-				status:    &c4v1beta1.TaskStatus{Round: 1},
-				container: &c4v1beta1.Container{ObjectMeta: objectMeta("apps", "image-shrink")},
+				task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status:    &factoryv1beta1.TaskStatus{Round: 1},
+				unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
 				agent:     agent,
 				name:      "add-crop-r1-implement", role: "implement",
 				placement: tt.install,

@@ -51,7 +51,7 @@ var roleGuides = map[string]string{
 type Workspace struct {
 	// Guide is the role guide from the base branch; empty when the Standard has none.
 	Guide string
-	// Related are the related Containers' repositories, cloned read-only.
+	// Related are the related Units' repositories, cloned read-only.
 	Related []RelatedRepo
 	// Conflicts are the files merging the base into the branch left in conflict.
 	Conflicts []string
@@ -65,7 +65,7 @@ type Workspace struct {
 // maxListedImages caps the images a review prompt lists.
 const maxListedImages = 50
 
-// RelatedRepo is a related Container's repository: where it was cloned, or why
+// RelatedRepo is a related Unit's repository: where it was cloned, or why
 // it could not be.
 type RelatedRepo struct {
 	Name  string
@@ -76,8 +76,8 @@ type RelatedRepo struct {
 // ImplementPrompt is what the implementing agent is asked to do.
 func ImplementPrompt(job Job, ws Workspace) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "You are the implementer on %q, one application (a C4 Container) of project %q.\n",
-		job.Container, job.Project)
+	fmt.Fprintf(&b, "You are the implementer on %q, one application (a C4 Unit) of project %q.\n",
+		job.Unit, job.Project)
 	writeContext(&b, job)
 	if job.Issue > 0 {
 		fmt.Fprintf(&b, "\nYour task is issue #%d of this repository. %s\n%s\n", job.Issue, model.IssueIntro, model.IssueBlock(job.Goal))
@@ -164,7 +164,7 @@ A Standard change weakens no check: it removes or skips no target, test, lint
 rule or CI job, not even for some changes. If the issue can't be met without
 that, don't put %[1]s back as on %[3]s: stop on purpose as said below, naming
 the rule and what the issue's author can do instead (for CI that runs the full
-check less often: the Container's checks setting, BeforeRelease). A round that
+check less often: the Unit's checks setting, BeforeRelease). A round that
 leaves %[1]s as on %[3]s ends the Task: it has nothing to merge.
 This holds even if your role guide or AGENTS.md says to stop or to leave such files alone.
 `, strings.Join(job.AllowedPaths, ", "), check, job.Base)
@@ -217,8 +217,8 @@ do the part that is not.
 // ReviewPrompt is what the reviewing agent is asked to do.
 func ReviewPrompt(job Job, ws Workspace) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "You are a strict senior reviewer for %q, one application (a C4 Container) of project %q.\n",
-		job.Container, job.Project)
+	fmt.Fprintf(&b, "You are a strict senior reviewer for %q, one application (a C4 Unit) of project %q.\n",
+		job.Unit, job.Project)
 	writeContext(&b, job)
 	if job.Issue > 0 {
 		fmt.Fprintf(&b, "\nThe change under review implements issue #%d of this repository. %s\n%s\n", job.Issue,
@@ -297,7 +297,7 @@ four checks, decide. Require changes unless all four hold:
 - it does no more than its issue asks.
 If the issue can't be met without breaking one of these four, say so in the
 summary: which rule, and what the issue's author can do instead (for CI that
-runs the full check less often: the Container's checks setting, BeforeRelease),
+runs the full check less often: the Unit's checks setting, BeforeRelease),
 and ask the implementer to stop on purpose with a %[5]q line saying both,
 not to undo the change. Never approve a change that leaves %[1]s as on %[3]s:
 it has nothing to merge.
@@ -383,8 +383,8 @@ func takesNothing(job Job) bool {
 // next, from the issue and the repository, and change nothing.
 func TriagePrompt(job Job, ws Workspace) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "You triage the issues of %q, one application (a C4 Container) of project %q: you decide "+
-		"what a newly filed issue needs next, and the factory acts on your decision.\n", job.Container, job.Project)
+	fmt.Fprintf(&b, "You triage the issues of %q, one application (a C4 Unit) of project %q: you decide "+
+		"what a newly filed issue needs next, and the factory acts on your decision.\n", job.Unit, job.Project)
 	writeContext(&b, job)
 	fmt.Fprintf(&b, "\nThis is issue #%d of this repository. %s\n%s\n", job.Issue, model.IssueIntro, model.IssueBlock(job.Goal))
 	writeGuide(&b, ws, RoleTriage)
@@ -433,9 +433,9 @@ const scoreIntro = "The text between the markers is what the factory recorded of
 // nothing. The criteria are the Scorer's, a person's; the evidence is data.
 func ScorePrompt(job Job, ws Workspace) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "You judge a finished change to %q, one application (a C4 Container) of project %q, "+
+	fmt.Fprintf(&b, "You judge a finished change to %q, one application (a C4 Unit) of project %q, "+
 		"against criteria a person set, so they can tell how well the factory works. Your verdicts change "+
-		"nothing about the change: judge it as it is.\n", job.Container, job.Project)
+		"nothing about the change: judge it as it is.\n", job.Unit, job.Project)
 	writeContext(&b, job)
 	fmt.Fprintf(&b, "\n%s\n%s\n", scoreIntro, model.IssueBlock(job.Goal))
 	writeRelated(&b, ws)
@@ -458,26 +458,26 @@ End your reply with one line of JSON and nothing after it:
 	return b.String()
 }
 
-// PlanPrompt is what the planner is asked to do: guide is PLANNER.md and brief
-// brief.md, both as on the brief repository's base branch.
-func PlanPrompt(job Job, guide, brief string) string {
+// PlanPrompt is what the planner is asked to do: guide is PLANNER.md and problem
+// problem.md, both as on the problem repository's base branch.
+func PlanPrompt(job Job, guide, problem string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "You are the planner of brief %q in project %q. You turn a person's idea, and their "+
+	fmt.Fprintf(&b, "You are the planner of problem %q in project %q. You turn a person's idea, and their "+
 		"follow-up prompts, into a C4 model, a Crew's first issues for each application, and the choices "+
-		"you made, said in plain words.\n", job.Brief, job.Project)
-	fmt.Fprintf(&b, "\nThis repository is the brief's workspace: %s holds the idea and the prompts, model/ "+
+		"you made, said in plain words.\n", job.Problem, job.Project)
+	fmt.Fprintf(&b, "\nThis repository is the problem's workspace: %s holds the idea and the prompts, model/ "+
 		"what the project holds now and the catalog it can use. Read them, and change nothing outside %s/.\n",
-		model.BriefFile, model.PlanDir)
+		model.ProblemFile, model.PlanDir)
 	fmt.Fprintf(&b, "\nYour guide (%s):\n%s\n", model.PlannerGuide, strings.TrimSpace(guide))
-	fmt.Fprintf(&b, "\nThe brief (%s):\n%s\n", model.BriefFile, strings.TrimSpace(brief))
+	fmt.Fprintf(&b, "\nThe problem (%s):\n%s\n", model.ProblemFile, strings.TrimSpace(problem))
 	if job.Feedback != "" {
 		fmt.Fprintf(&b, "\nThis is round %d. The previous plan was refused. Address every one of these reasons:\n%s\n",
 			job.Round, job.Feedback)
 	}
 	if job.MaxRounds > 0 && job.Round >= job.MaxRounds {
-		b.WriteString("\nThis is the last round: a plan refused now ends the brief's round with nothing applied.\n")
+		b.WriteString("\nThis is the last round: a plan refused now ends the problem's round with nothing applied.\n")
 	}
-	if model.IsTendingBrief(brief) {
+	if model.IsTendingProblem(problem) {
 		fmt.Fprintf(&b, `
 This is a tending round: there is no new prompt. Decide the failed issues in
 %[1]s as the guide says, writing only %[2]s, %[3]s and, to split an issue you
@@ -622,7 +622,7 @@ func writeRelated(b *strings.Builder, ws Workspace) {
 }
 
 // protectedList is what the agent must not change: the paths the operator
-// sent, the platform's for the Container's CI system and the Standard's, and
+// sent, the platform's for the Unit's CI system and the Standard's, and
 // the operator's own, which are the same on every CI system.
 func protectedList(job Job) []string {
 	return model.AgentProtectedPaths(model.CI{}, job.ProtectedPaths)

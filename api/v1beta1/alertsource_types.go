@@ -35,7 +35,7 @@ const (
 
 // AlertSourceSpec names one sender of alerts and how its alerts are read
 // (docs/plans/done/alerts.md, decision 1). The label rule below is #187.
-// +kubebuilder:validation:XValidation:rule="(has(self.containerLabel) ? self.containerLabel : 'thopus_container') != (has(self.namespaceLabel) ? self.namespaceLabel : 'namespace')",message="containerLabel and namespaceLabel must differ, their defaults thopus_container and namespace included: one label can't name both an alert's Container and its namespace"
+// +kubebuilder:validation:XValidation:rule="(has(self.unitLabel) ? self.unitLabel : 'thopus_unit') != (has(self.namespaceLabel) ? self.namespaceLabel : 'namespace')",message="unitLabel and namespaceLabel must differ, their defaults thopus_unit and namespace included: one label can't name both an alert's Unit and its namespace"
 type AlertSourceSpec struct {
 	// type is the sender: alertmanager, sentry or generic. Immutable, since
 	// the type decides what makes two deliveries the same alert.
@@ -50,14 +50,14 @@ type AlertSourceSpec struct {
 	// +required
 	SecretRef LocalRef `json:"secretRef"`
 
-	// containerLabel is the label, tag or field of an alert that names its
-	// Container.
+	// unitLabel is the label, tag or field of an alert that names its
+	// Unit.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=100
 	// +kubebuilder:validation:Pattern=`^[^\p{Z}\p{C}]+$`
-	// +kubebuilder:default=thopus_container
+	// +kubebuilder:default=thopus_unit
 	// +optional
-	ContainerLabel string `json:"containerLabel,omitempty"`
+	UnitLabel string `json:"unitLabel,omitempty"`
 
 	// namespaceLabel is the label of an Alertmanager alert, or of a generic
 	// body that has no namespace field, that names the namespace its app
@@ -71,7 +71,7 @@ type AlertSourceSpec struct {
 	// +optional
 	NamespaceLabel string `json:"namespaceLabel,omitempty"`
 
-	// routes say where alerts go that name no Container: the first whose
+	// routes say where alerts go that name no Unit: the first whose
 	// namespace or project is the alert's.
 	// +listType=atomic
 	// +kubebuilder:validation:MaxItems=32
@@ -87,7 +87,7 @@ type AlertSourceSpec struct {
 	// +optional
 	CommentInterval *metav1.Duration `json:"commentInterval,omitempty"`
 
-	// dailyLimit is how many issues the source files for one Container in
+	// dailyLimit is how many issues the source files for one Unit in
 	// one UTC day; past it, the day's alerts fold into "and N more".
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=100
@@ -97,16 +97,16 @@ type AlertSourceSpec struct {
 }
 
 // AlertSourceRoute sends the alerts of one namespace, or of one project of
-// the sender, that name no Container to a Container.
+// the sender, that name no Unit to a Unit.
 // +kubebuilder:validation:XValidation:rule="has(self.__namespace__) != has(self.project)",message="a route has exactly one of namespace and project"
 type AlertSourceRoute struct {
-	// container is the Container of the AlertSource's namespace the alerts
+	// container is the Unit of the AlertSource's namespace the alerts
 	// go to.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=253
 	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$`
 	// +required
-	Container string `json:"container"`
+	Unit string `json:"unit"`
 
 	// namespace is the namespace an alert's app runs in, as the label
 	// namespaceLabel names carries it.
@@ -162,7 +162,7 @@ type AlertSourceStatus struct {
 	// +optional
 	LastDeliveryTime *metav1.Time `json:"lastDeliveryTime,omitempty"`
 
-	// unmatched counts the alerts that named no known Container, and says
+	// unmatched counts the alerts that named no known Unit, and says
 	// why the last one didn't.
 	// +optional
 	Unmatched *AlertSourceUnmatched `json:"unmatched,omitempty"`
@@ -179,14 +179,14 @@ type AlertSourceStatus struct {
 	// +optional
 	Alerts []AlertSourceAlert `json:"alerts,omitempty"`
 
-	// containers hold each Container's day: what it filed and folded.
+	// containers hold each Unit's day: what it filed and folded.
 	// +listType=map
 	// +listMapKey=name
 	// +optional
-	Containers []AlertSourceContainerDay `json:"containers,omitempty"`
+	Units []AlertSourceUnitDay `json:"units,omitempty"`
 }
 
-// AlertSourceUnmatched counts the alerts that named no known Container.
+// AlertSourceUnmatched counts the alerts that named no known Unit.
 type AlertSourceUnmatched struct {
 	// count is how many.
 	// +optional
@@ -196,7 +196,7 @@ type AlertSourceUnmatched struct {
 	// +optional
 	LastTime *metav1.Time `json:"lastTime,omitempty"`
 
-	// message says why the last one found no Container.
+	// message says why the last one found no Unit.
 	// +kubebuilder:validation:MaxLength=1024
 	// +optional
 	Message string `json:"message,omitempty"`
@@ -222,10 +222,10 @@ type AlertSourceAlert struct {
 	// +required
 	Key string `json:"key"`
 
-	// container is the Container the alert belongs to.
+	// container is the Unit the alert belongs to.
 	// +kubebuilder:validation:MaxLength=253
 	// +optional
-	Container string `json:"container,omitempty"`
+	Unit string `json:"unit,omitempty"`
 
 	// name is the alert's, for people who read status.
 	// +kubebuilder:validation:MaxLength=120
@@ -270,10 +270,10 @@ type AlertSourceAlert struct {
 	SaidResolved bool `json:"saidResolved,omitempty"`
 }
 
-// AlertSourceContainerDay is what the source keeps of one Container's UTC
+// AlertSourceUnitDay is what the source keeps of one Unit's UTC
 // day: model.AlertDay field for field.
-type AlertSourceContainerDay struct {
-	// name is the Container's.
+type AlertSourceUnitDay struct {
+	// name is the Unit's.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=253
 	// +required
@@ -324,9 +324,9 @@ type AlertSourceContainerDay struct {
 
 // AlertSource names one sender of alerts, as a GitProvider names one Git
 // host: an Alertmanager, a Sentry or any tool that posts JSON. Its firing
-// alerts become bugs in the repositories of the Containers they concern
+// alerts become bugs in the repositories of the Units they concern
 // (docs/plans/done/alerts.md). It belongs to the namespace, with no parent, and
-// any number of Containers share it.
+// any number of Units share it.
 type AlertSource struct {
 	metav1.TypeMeta `json:",inline"`
 

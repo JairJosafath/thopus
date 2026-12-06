@@ -40,7 +40,7 @@ const (
 	GitProviderDefault = GitProviderGitea
 )
 
-// GitProviderSpec defines where Container repositories are created.
+// GitProviderSpec defines where Unit repositories are created.
 // +kubebuilder:validation:XValidation:rule="has(self.url) || (has(self.provider) && self.provider == 'github')",message="url is required: only a github provider has a default, https://github.com"
 // +kubebuilder:validation:XValidation:rule="!has(self.ci) || !has(self.ci.githubActions) || (has(self.provider) && self.provider == 'github')",message="ci.githubActions is for a github provider"
 type GitProviderSpec struct {
@@ -58,7 +58,7 @@ type GitProviderSpec struct {
 	// +optional
 	URL string `json:"url,omitempty"`
 
-	// owner is the organization that holds Container repositories: on
+	// owner is the organization that holds Unit repositories: on
 	// GitLab, a group (group/subgroup) or the token's user; on GitHub, an
 	// organization or the token's user.
 	// +kubebuilder:validation:MinLength=1
@@ -321,7 +321,7 @@ const (
 // mints the agents' credentials, as ports.AgentAccessState reads its
 // adapter: True with reason Available, else False with the adapter's
 // reason, such as NeedsGitHubApp for a GitHub provider whose Secret holds a
-// token alone. No Task of a Container on a provider without it starts.
+// token alone. No Task of a Unit on a provider without it starts.
 const ConditionGitProviderAgentAccess = "AgentAccess"
 
 // ConditionGitProviderCapabilities on a GitProvider names the optional

@@ -29,7 +29,7 @@ import (
 	"testing"
 	"time"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/nocluster"
@@ -150,12 +150,12 @@ func newWorld(t *testing.T) *world {
 	return w
 }
 
-func (w *world) provider() *c4v1beta1.GitProvider { return &w.m.Objects.GitProviders[0] }
+func (w *world) provider() *factoryv1beta1.GitProvider { return &w.m.Objects.GitProviders[0] }
 
 func (w *world) repo(name string) fake.Repo { return w.git.Repo(w.provider().Spec.Owner, name) }
 
 // #268, the golden check: thopus scaffold pushes, for each of the webshop
-// sample's Containers, the tree and commit message the Container
+// sample's Units, the tree and commit message the Unit
 // reconciler's functions render for the same objects and the same pinned
 // templates, as one first commit with the operator's trailers, and puts the
 // operator's rule on main.
@@ -164,7 +164,7 @@ func TestScaffoldIsTheReconcilers268(t *testing.T) {
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range w.m.Containers {
+	for _, c := range w.m.Units {
 		t.Run(c.Name, func(t *testing.T) {
 			got := w.repo(c.Name)
 			want := render(t, w.m, c.Name, w.token, w.now)
@@ -178,11 +178,11 @@ func TestScaffoldIsTheReconcilers268(t *testing.T) {
 				t.Errorf("message %q, want the reconciler's %q", got.Commits[0].Message, want.Message)
 			}
 			info, err := scaffold.ParseCommitMessage(got.Commits[0].Message)
-			if err != nil || info.Container != "webshop/"+c.Name || len(info.ScaffoldedFrom) == 0 {
+			if err != nil || info.Unit != "webshop/"+c.Name || len(info.ScaffoldedFrom) == 0 {
 				t.Errorf("the commit's trailers read %+v, %v", info, err)
 			}
 
-			var standard *c4v1beta1.Standard
+			var standard *factoryv1beta1.Standard
 			if c.Spec.StandardRef != nil {
 				standard = modelfacts.Find(w.m.Objects.Standards, c.Spec.StandardRef.Name)
 			}
@@ -208,8 +208,8 @@ func TestSecondScaffoldPushesNothing268(t *testing.T) {
 		t.Fatal(err)
 	}
 	pushes := w.git.PushCount()
-	if pushes != len(w.m.Containers) {
-		t.Fatalf("%d pushes for %d Containers", pushes, len(w.m.Containers))
+	if pushes != len(w.m.Units) {
+		t.Fatalf("%d pushes for %d Units", pushes, len(w.m.Units))
 	}
 	w.out.Reset()
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
@@ -223,8 +223,8 @@ func TestSecondScaffoldPushesNothing268(t *testing.T) {
 	}
 }
 
-// Once a pull request has merged into a Container's repository, its newest
-// commit is no longer the scaffold: thopus scaffold refused the Container
+// Once a pull request has merged into a Unit's repository, its newest
+// commit is no longer the scaffold: thopus scaffold refused the Unit
 // and thopus status called it "has commits thopus didn't make". The first
 // commit is the scaffold however many followed: a second scaffold pushes
 // nothing and puts the rule back on main, and status says scaffolded.
@@ -279,7 +279,7 @@ func TestScaffoldAfterAMerge(t *testing.T) {
 	}
 	if out := w.out.String(); !strings.Contains(out, "orders-api: scaffolded at ") ||
 		strings.Contains(out, "orders-api: "+repo.WebURL+" has commits thopus didn't make") ||
-		!strings.Contains(out, "  Relationship orders-api-to-shop-db: "+c4v1beta1.ReasonAppliedAtScaffold+": ") {
+		!strings.Contains(out, "  Relationship orders-api-to-shop-db: "+factoryv1beta1.ReasonAppliedAtScaffold+": ") {
 		t.Errorf("status after a merge says:\n%s", out)
 	}
 }
@@ -298,10 +298,10 @@ func TestStatus268(t *testing.T) {
 	store := w.m.Objects.DataStores[0].DeepCopy()
 	store.Name = "audit-db"
 	w.m.Objects.DataStores = append(w.m.Objects.DataStores, *store)
-	rel := c4v1beta1.Relationship{}
+	rel := factoryv1beta1.Relationship{}
 	rel.Name, rel.Namespace = "orders-api-to-audit-db", "webshop"
-	rel.Spec.Source = c4v1beta1.ElementRef{Kind: c4v1beta1.ElementContainer, Name: "orders-api"}
-	rel.Spec.Target = c4v1beta1.ElementRef{Kind: c4v1beta1.ElementDataStore, Name: "audit-db"}
+	rel.Spec.Source = factoryv1beta1.ElementRef{Kind: factoryv1beta1.ElementUnit, Name: "orders-api"}
+	rel.Spec.Target = factoryv1beta1.ElementRef{Kind: factoryv1beta1.ElementDataStore, Name: "audit-db"}
 	w.m.Objects.Relationships = append(w.m.Objects.Relationships, rel)
 
 	w.out.Reset()
@@ -311,8 +311,8 @@ func TestStatus268(t *testing.T) {
 	out := w.out.String()
 	for _, line := range []string{
 		"orders-api: scaffolded at ",
-		"  Relationship orders-api-to-audit-db: " + c4v1beta1.ReasonAddedAfterScaffold + ": ",
-		"  Relationship orders-api-to-shop-db: " + c4v1beta1.ReasonAppliedAtScaffold + ": ",
+		"  Relationship orders-api-to-audit-db: " + factoryv1beta1.ReasonAddedAfterScaffold + ": ",
+		"  Relationship orders-api-to-shop-db: " + factoryv1beta1.ReasonAppliedAtScaffold + ": ",
 		" as shop-owner:\n",
 	} {
 		if !strings.Contains(out, line) {
@@ -336,16 +336,16 @@ func TestStatus268(t *testing.T) {
 
 // #319: a host that refuses the credential is one plain line naming the
 // repository's web URL, not the adapter's error, and status goes on to the
-// next Container. (A GitProvider url with userinfo is refused before any
+// next Unit. (A GitProvider url with userinfo is refused before any
 // host is asked; withoutUserinfo's own test covers the line's URL.)
 func TestStatusSaysTheHostRefusedTheCredential319(t *testing.T) {
 	w := newWorld(t)
 	w.git.RefuseCredential(w.token)
 	if err := nocluster.Status(context.Background(), w.env, w.m); err != nil {
-		t.Fatalf("Status() error = %v, want a line for each Container", err)
+		t.Fatalf("Status() error = %v, want a line for each Unit", err)
 	}
 	out := w.out.String()
-	for _, c := range w.m.Containers {
+	for _, c := range w.m.Units {
 		if want := c.Name + ": the host refused the credential for http://"; !strings.Contains(out, want) {
 			t.Errorf("status does not say %q:\n%s", want, out)
 		}
@@ -438,7 +438,7 @@ func TestInit268(t *testing.T) {
 		t.Errorf("model: settings %+v, %d Frameworks, %d Standards, %d Domains, %d Bundles", m.Settings,
 			len(m.Objects.Frameworks), len(m.Objects.Standards), len(m.Objects.Domains), len(m.Objects.Bundles))
 	}
-	templates := make([]c4v1beta1.TemplateSource, 0, len(m.Objects.Frameworks)+len(m.Objects.Domains))
+	templates := make([]factoryv1beta1.TemplateSource, 0, len(m.Objects.Frameworks)+len(m.Objects.Domains))
 	for _, f := range m.Objects.Frameworks {
 		templates = append(templates, f.Spec.Template)
 	}
@@ -546,7 +546,7 @@ func TestInitWritesNoEntryWithoutTheHostsCI269(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		written := map[string]c4v1beta1.TemplateSource{}
+		written := map[string]factoryv1beta1.TemplateSource{}
 		for _, f := range m.Objects.Frameworks {
 			written["Framework/"+f.Name] = f.Spec.Template
 		}
@@ -577,7 +577,7 @@ func TestInitWritesNoEntryWithoutTheHostsCI269(t *testing.T) {
 		for _, b := range m.Objects.Bundles {
 			for _, ref := range []struct {
 				kind string
-				ref  *c4v1beta1.LocalRef
+				ref  *factoryv1beta1.LocalRef
 			}{{"Framework", &b.Spec.FrameworkRef}, {"Standard", b.Spec.StandardRef},
 				{"Compute", b.Spec.ComputeRef}, {"Deployment", b.Spec.DeploymentRef}} {
 				if ref.ref != nil {

@@ -33,7 +33,7 @@ spec:
   description: Tells people about the bakery
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: bakery-site
 spec:

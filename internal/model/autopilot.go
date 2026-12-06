@@ -24,13 +24,13 @@ import (
 	"time"
 )
 
-// A Brief looks after its own handed-back work (plans/done/brief-autopilot.md):
+// A Problem looks after its own handed-back work (plans/done/problem-autopilot.md):
 // each reconcile it classifies what it made as healing, left alone until a
 // time, or due. A due failed issue is the planner's to decide in a tending
 // round; anything else due is a fact for the person, listed under Needs you
-// with what the Brief would do.
+// with what the Problem would do.
 
-// The autopilot modes of a Brief (decision 1).
+// The autopilot modes of a Problem (decision 1).
 const (
 	// AutopilotOff tends nothing: nothing happens without a prompt.
 	AutopilotOff = "Off"
@@ -40,11 +40,11 @@ const (
 	AutopilotOn = "On"
 )
 
-// DefaultAutopilot is the mode of a Brief whose spec sets none: it tends, and
-// asks before it applies anything (plans/done/brief-autopilot.md, decision 1).
+// DefaultAutopilot is the mode of a Problem whose spec sets none: it tends, and
+// asks before it applies anything (plans/done/problem-autopilot.md, decision 1).
 const DefaultAutopilot = AutopilotAsk
 
-// AutopilotMode is a Brief's mode: mode, or DefaultAutopilot when unset.
+// AutopilotMode is a Problem's mode: mode, or DefaultAutopilot when unset.
 func AutopilotMode(mode string) string {
 	if mode == "" {
 		return DefaultAutopilot
@@ -58,7 +58,7 @@ const TendInterval = time.Hour
 // WaitLapse is how long a wait answer holds when nothing changes.
 const WaitLapse = 24 * time.Hour
 
-// MaxNeedsYou is how many Needs you entries a Brief lists.
+// MaxNeedsYou is how many Needs you entries a Problem lists.
 const MaxNeedsYou = 50
 
 // The stages of a Task that is not final, as the UI shows them (STAGES).
@@ -98,7 +98,7 @@ const (
 	// StandardChangeGrace is how long past the end of its Standard change's
 	// Task a Task stays blocked on it.
 	StandardChangeGrace = time.Hour
-	// CrewWindow is how long a Crew waits for its Git host or Container.
+	// CrewWindow is how long a Crew waits for its Git host or Unit.
 	CrewWindow = time.Hour
 )
 
@@ -107,20 +107,20 @@ const (
 	AttentionIssue     = "Issue"
 	AttentionTask      = "Task"
 	AttentionCrew      = "Crew"
-	AttentionContainer = "Container"
+	AttentionUnit = "Unit"
 )
 
-// The reasons BriefAttention reads.
+// The reasons ProblemAttention reads.
 const (
 	reasonWaitingForSlot           = "WaitingForSlot"
 	reasonWaitingForStandardChange = "WaitingForStandardChange"
-	containerFailed                = "Failed"
+	unitFailed                = "Failed"
 )
 
-// WatchedTask is a Task on one of the Brief's Containers that is not final.
+// WatchedTask is a Task on one of the Problem's Units that is not final.
 type WatchedTask struct {
 	Name      string
-	Container string
+	Unit string
 	// Stage is where the Task is (Stage*), and Since when it got there.
 	Stage string
 	Since time.Time
@@ -139,7 +139,7 @@ type WatchedTask struct {
 	StandardChangeEnded time.Time
 }
 
-// WatchedCrew is one of the Brief's Crews that is not Ready.
+// WatchedCrew is one of the Problem's Crews that is not Ready.
 type WatchedCrew struct {
 	Name string
 	// Reason and Message are its Ready condition's, and Since when it turned False.
@@ -148,8 +148,8 @@ type WatchedCrew struct {
 	Since   time.Time
 }
 
-// WatchedContainer is one of the Brief's Containers.
-type WatchedContainer struct {
+// WatchedUnit is one of the Problem's Units.
+type WatchedUnit struct {
 	Name    string
 	Phase   string
 	Message string
@@ -161,11 +161,11 @@ type WatchedContainer struct {
 	EnvironmentsSince time.Time
 }
 
-// TendedIssue is a failed issue a round answered, as the Brief remembers it
+// TendedIssue is a failed issue a round answered, as the Problem remembers it
 // (status.tended): the answer, with the tries the issue had then, so it is
 // due again only when that grows or a wait lapses (decision 7).
 type TendedIssue struct {
-	Container string
+	Unit string
 	Issue     int
 	Answer    string
 	Why       string
@@ -176,19 +176,19 @@ type TendedIssue struct {
 	Round int
 }
 
-// AttentionFacts is what BriefAttention classifies.
+// AttentionFacts is what ProblemAttention classifies.
 type AttentionFacts struct {
 	Failed     []FailedIssue
 	Tended     []TendedIssue
 	Tasks      []WatchedTask
 	Crews      []WatchedCrew
-	Containers []WatchedContainer
+	Units []WatchedUnit
 	// Changed is when something last changed that a wait waits for: a Task on
-	// one of the Brief's Containers merged, or one of its apps made a release.
+	// one of the Problem's Units merged, or one of its apps made a release.
 	Changed time.Time
 }
 
-// Healing is an item left alone: why, and when the Brief acts if it hasn't
+// Healing is an item left alone: why, and when the Problem acts if it hasn't
 // healed. A zero ActsAt means it acts only when the item changes.
 type Healing struct {
 	Kind   string
@@ -198,7 +198,7 @@ type Healing struct {
 }
 
 // NeedsYou is an item only the person can decide: the question in one
-// sentence, what the Brief would do and why, and since when.
+// sentence, what the Problem would do and why, and since when.
 type NeedsYou struct {
 	Kind      string
 	Name      string
@@ -208,7 +208,7 @@ type NeedsYou struct {
 	Since     time.Time
 }
 
-// Attention is a Brief's watched items, classified.
+// Attention is a Problem's watched items, classified.
 type Attention struct {
 	Healing  []Healing
 	NeedsYou []NeedsYou
@@ -218,33 +218,33 @@ type Attention struct {
 	Waiting int
 }
 
-// BriefAttention classifies a Brief's watched items at now (decisions 3, 4,
+// ProblemAttention classifies a Problem's watched items at now (decisions 3, 4,
 // 7 and 11). A by-hand failed issue is the person's, under Needs you. Any
 // other failed issue is due unless a round answered it and it hasn't
 // changed since: it waits (healing until the wait lapses), it asks (Needs you),
-// or it came back with no new try (Needs you). A Task, Crew or Container
+// or it came back with no new try (Needs you). A Task, Crew or Unit
 // heals inside its window and is listed under Needs you past it.
-func BriefAttention(f AttentionFacts, now time.Time) Attention {
+func ProblemAttention(f AttentionFacts, now time.Time) Attention {
 	var a Attention
 	for _, issue := range f.Failed {
 		if issue.Kind == FailedByHand {
 			// A person's by design (decision 11): never tended.
-			a.NeedsYou = append(a.NeedsYou, NeedsYou{AttentionIssue, fmt.Sprintf("%s#%d", issue.Container, issue.Number),
-				fmt.Sprintf("Issue %s#%d %q needs a person: %s", issue.Container, issue.Number,
+			a.NeedsYou = append(a.NeedsYou, NeedsYou{AttentionIssue, fmt.Sprintf("%s#%d", issue.Unit, issue.Number),
+				fmt.Sprintf("Issue %s#%d %q needs a person: %s", issue.Unit, issue.Number,
 					oneParagraph(issue.Title), sentence(issue.Reason, "see the issue")),
 				"Do it by hand and close it, or say in a prompt to drop it.", "Agents can't do what it asks.",
 				time.Time{}})
 			continue
 		}
 		i := slices.IndexFunc(f.Tended, func(t TendedIssue) bool {
-			return t.Container == issue.Container && t.Issue == issue.Number
+			return t.Unit == issue.Unit && t.Issue == issue.Number
 		})
 		if i < 0 || issue.Tries > f.Tended[i].Tries {
 			a.Due = append(a.Due, issue)
 			continue
 		}
 		t := f.Tended[i]
-		name := fmt.Sprintf("%s#%d", issue.Container, issue.Number)
+		name := fmt.Sprintf("%s#%d", issue.Unit, issue.Number)
 		switch t.Answer {
 		case AnswerWait:
 			if WaitLapsed(t, f.Changed, now) {
@@ -270,18 +270,18 @@ func BriefAttention(f AttentionFacts, now time.Time) Attention {
 		h, entry := crewAttention(c, now)
 		a.add(h, entry)
 	}
-	for _, c := range f.Containers {
+	for _, c := range f.Units {
 		switch {
-		case c.Phase == containerFailed:
-			a.NeedsYou = append(a.NeedsYou, NeedsYou{AttentionContainer, c.Name,
-				fmt.Sprintf("Container `%s` failed: %s", c.Name, sentence(c.Message, "see the Container")),
+		case c.Phase == unitFailed:
+			a.NeedsYou = append(a.NeedsYou, NeedsYou{AttentionUnit, c.Name,
+				fmt.Sprintf("Unit `%s` failed: %s", c.Name, sentence(c.Message, "see the Unit")),
 				"Fix what it says, or delete it and plan it again in a prompt.",
-				"A failed Container doesn't heal by itself.", c.Since})
+				"A failed Unit doesn't heal by itself.", c.Since})
 		case c.Environments != "":
 			// docs/plans/done/test-environments.md, T2: only a person adds one.
-			a.NeedsYou = append(a.NeedsYou, NeedsYou{AttentionContainer, c.Name,
-				fmt.Sprintf("Container `%s` asks for test environments the project lacks: %s", c.Name,
-					sentence(c.Environments, "see the Container")),
+			a.NeedsYou = append(a.NeedsYou, NeedsYou{AttentionUnit, c.Name,
+				fmt.Sprintf("Unit `%s` asks for test environments the project lacks: %s", c.Name,
+					sentence(c.Environments, "see the Unit")),
 				"Add the TestEnvironments to the project, or take them off its Standard or Framework.",
 				"Its runs go on without them, so what needs them stays open.", c.EnvironmentsSince})
 		}
@@ -457,11 +457,11 @@ func crewAttention(c WatchedCrew, now time.Time) (*Healing, *NeedsYou) {
 	}
 	acts := c.Since.Add(CrewWindow)
 	if now.Before(acts) {
-		return &Healing{AttentionCrew, c.Name, "Its Git host or Container may come back.", acts}, nil
+		return &Healing{AttentionCrew, c.Name, "Its Git host or Unit may come back.", acts}, nil
 	}
 	recommend := "Check the GitProvider, its Secret and the Git host."
-	if c.Reason == "ContainerNotReady" || c.Reason == ReasonNotProtected {
-		recommend = "See its Container."
+	if c.Reason == "UnitNotReady" || c.Reason == ReasonNotProtected {
+		recommend = "See its Unit."
 	}
 	return nil, &NeedsYou{AttentionCrew, c.Name,
 		fmt.Sprintf("Crew `%s` has not been ready for %s: %s", c.Name, formatHours(now.Sub(c.Since)),
@@ -485,11 +485,11 @@ type TendFacts struct {
 	LastTend time.Time
 	// Due is how many failed issues are due and unanswered (Attention.Due).
 	Due int
-	// Paused says the Brief's spec.paused is set: it tends nothing.
+	// Paused says the Problem's spec.paused is set: it tends nothing.
 	Paused bool
 }
 
-// StartsTend reports whether the Brief starts a tending round at now: its
+// StartsTend reports whether the Problem starts a tending round at now: its
 // autopilot is Ask or On, it isn't paused, the last round is over, no prompt waits, at least
 // one failed issue is due and unanswered, and the last tending round started
 // at least TendInterval ago.
@@ -504,7 +504,7 @@ func StartsTend(f TendFacts, now time.Time) bool {
 	return f.LastTend.IsZero() || !now.Before(f.LastTend.Add(TendInterval))
 }
 
-// TendAnswers are the answers a round leaves for the Brief to apply. A prompt
+// TendAnswers are the answers a round leaves for the Problem to apply. A prompt
 // round's are the person's, applied as they are. A tending round's, in Ask,
 // keep each retry and close as an ask recommending it, and every due issue it
 // didn't answer counts as an ask recommending nothing, so it isn't raised
@@ -518,8 +518,8 @@ func TendAnswers(mode string, answers []FailedAnswer, due []FailedIssue, tending
 			if a.Answer == AnswerRetry {
 				action = "try it again"
 			}
-			a = FailedAnswer{Container: a.Container, Issue: a.Issue, Answer: AnswerAsk,
-				Why:       "Should the Brief " + action + "? Autopilot is Ask, so it waits for your answer.",
+			a = FailedAnswer{Unit: a.Unit, Issue: a.Issue, Answer: AnswerAsk,
+				Why:       "Should the Problem " + action + "? Autopilot is Ask, so it waits for your answer.",
 				Recommend: &Recommendation{Answer: a.Answer, Why: a.Why, Clarify: a.Clarify}}
 		}
 		out = append(out, a)
@@ -528,35 +528,35 @@ func TendAnswers(mode string, answers []FailedAnswer, due []FailedIssue, tending
 		return out
 	}
 	for _, f := range due {
-		if !slices.ContainsFunc(answers, func(a FailedAnswer) bool { return a.Container == f.Container && a.Issue == f.Number }) {
-			out = append(out, FailedAnswer{Container: f.Container, Issue: f.Number, Answer: AnswerAsk,
+		if !slices.ContainsFunc(answers, func(a FailedAnswer) bool { return a.Unit == f.Unit && a.Issue == f.Number }) {
+			out = append(out, FailedAnswer{Unit: f.Unit, Issue: f.Number, Answer: AnswerAsk,
 				Why: "The tending round didn't decide it."})
 		}
 	}
 	return out
 }
 
-// Tended is the Brief's memory of answered issues after a round answered
+// Tended is the Problem's memory of answered issues after a round answered
 // answers at at: each answer replaces the issue's earlier one, with the tries
 // the issue has now; an issue no longer failed is forgotten.
 func Tended(earlier []TendedIssue, answers []FailedAnswer, failed []FailedIssue, round int, at time.Time) []TendedIssue {
 	var out []TendedIssue
 	for _, t := range earlier {
-		if slices.ContainsFunc(failed, func(f FailedIssue) bool { return f.Container == t.Container && f.Number == t.Issue }) &&
-			!slices.ContainsFunc(answers, func(a FailedAnswer) bool { return a.Container == t.Container && a.Issue == t.Issue }) {
+		if slices.ContainsFunc(failed, func(f FailedIssue) bool { return f.Unit == t.Unit && f.Number == t.Issue }) &&
+			!slices.ContainsFunc(answers, func(a FailedAnswer) bool { return a.Unit == t.Unit && a.Issue == t.Issue }) {
 			out = append(out, t)
 		}
 	}
 	for _, a := range answers {
-		i := slices.IndexFunc(failed, func(f FailedIssue) bool { return f.Container == a.Container && f.Number == a.Issue })
+		i := slices.IndexFunc(failed, func(f FailedIssue) bool { return f.Unit == a.Unit && f.Number == a.Issue })
 		if i < 0 {
 			continue
 		}
-		out = append(out, TendedIssue{Container: a.Container, Issue: a.Issue, Answer: a.Answer, Why: a.Why,
+		out = append(out, TendedIssue{Unit: a.Unit, Issue: a.Issue, Answer: a.Answer, Why: a.Why,
 			Recommend: a.Recommend, Tries: failed[i].Tries, At: at, Round: round})
 	}
 	slices.SortFunc(out, func(a, b TendedIssue) int {
-		if c := strings.Compare(a.Container, b.Container); c != 0 {
+		if c := strings.Compare(a.Unit, b.Unit); c != 0 {
 			return c
 		}
 		return a.Issue - b.Issue
@@ -564,12 +564,12 @@ func Tended(earlier []TendedIssue, answers []FailedAnswer, failed []FailedIssue,
 	return out[:min(len(out), MaxFailedIssues)]
 }
 
-// TendingHeading heads the section of a tending round's brief.md.
+// TendingHeading heads the section of a tending round's problem.md.
 const TendingHeading = "## Tending round"
 
-// IsTendingBrief reports whether brief.md is a tending round's.
-func IsTendingBrief(brief string) bool {
-	return slices.Contains(strings.Split(brief, "\n"), TendingHeading)
+// IsTendingProblem reports whether problem.md is a tending round's.
+func IsTendingProblem(problem string) bool {
+	return slices.Contains(strings.Split(problem, "\n"), TendingHeading)
 }
 
 // ReasonTended is the outcome of a tending round that applied.
@@ -612,11 +612,11 @@ func CheckTendPlan(plan Plan, current CurrentModel) []Refusal {
 	return CheckPlan(plan, current)
 }
 
-// TendSummary is what a Brief's history says a tending round did, given
+// TendSummary is what a Problem's history says a tending round did, given
 // the answers TendAnswers left: the planner's summary.md, or else one
 // sentence per answer. In Ask, a round that proposes a retry or a close says
 // it in sentences of its own, since the planner's summary.md reads as if the
-// Brief acted while the proposal waits for the person (#872).
+// Problem acted while the proposal waits for the person (#872).
 func TendSummary(mode, summary string, answers []FailedAnswer) string {
 	proposes := AutopilotMode(mode) == AutopilotAsk && slices.ContainsFunc(answers, proposal)
 	if s := strings.Join(strings.Fields(summary), " "); s != "" && !proposes {
@@ -631,7 +631,7 @@ func TendSummary(mode, summary string, answers []FailedAnswer) string {
 		lines = append(lines, "Autopilot is Ask, so each proposal waits for your answer.")
 	}
 	for _, a := range answers {
-		name := fmt.Sprintf("%s#%d", a.Container, a.Issue)
+		name := fmt.Sprintf("%s#%d", a.Unit, a.Issue)
 		why := a.Why
 		var what string
 		switch {

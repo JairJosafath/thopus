@@ -56,7 +56,7 @@ func TestParsePlanAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []SuggestionAnswer{{Container: "todo", Issue: 5, Answer: AnswerTake, Why: "The prompt takes input safety."}}
+	want := []SuggestionAnswer{{Unit: "todo", Issue: 5, Answer: AnswerTake, Why: "The prompt takes input safety."}}
 	if !reflect.DeepEqual(plan.Answers, want) {
 		t.Errorf("answers = %+v, want %+v", plan.Answers, want)
 	}
@@ -77,8 +77,8 @@ func TestParsePlanAnswers(t *testing.T) {
 
 func TestCheckAnswers(t *testing.T) {
 	waiting := []Suggestion{
-		{Container: "todo", Number: 5, Title: "Reject control characters", Criteria: true},
-		{Container: "todo", Number: 6, Title: "Think about caching"},
+		{Unit: "todo", Number: 5, Title: "Reject control characters", Criteria: true},
+		{Unit: "todo", Number: 6, Title: "Think about caching"},
 	}
 	tests := []struct {
 		name    string
@@ -90,10 +90,10 @@ func TestCheckAnswers(t *testing.T) {
 			{"todo", 6, AnswerSkip, "The prompt skips the rest.", false, false}}, nil},
 		{"none", nil, nil},
 		{"not waiting", []SuggestionAnswer{{"todo", 7, AnswerSkip, "why", false, false}}, []string{"todo#7, which is not a waiting"}},
-		{"another Container's number", []SuggestionAnswer{{"web", 5, AnswerSkip, "why", false, false}},
+		{"another Unit's number", []SuggestionAnswer{{"web", 5, AnswerSkip, "why", false, false}},
 			[]string{"web#5, which is not a waiting suggestion; answer only those model/suggestions.yaml lists " +
-				"(#5 waits in Container todo: a suggestion is its Container and number)"}},
-		{"a number that waits nowhere names no Container", []SuggestionAnswer{{"web", 7, AnswerSkip, "why", false, false}},
+				"(#5 waits in Unit todo: a suggestion is its Unit and number)"}},
+		{"a number that waits nowhere names no Unit", []SuggestionAnswer{{"web", 7, AnswerSkip, "why", false, false}},
 			[]string{"lists"}},
 		{"too many", manyAnswers(MaxSuggestionAnswers + 1), []string{"answers 101 suggestions; answer at most 100"}},
 		{"twice", []SuggestionAnswer{{"todo", 5, AnswerSkip, "why", false, false}, {"todo", 5, AnswerTake, "why", false, false}},
@@ -143,25 +143,25 @@ func manyAnswers(n int) []SuggestionAnswer {
 func TestSuggestionComment(t *testing.T) {
 	prompts := []string{"Take the reviewer's suggestions about input safety,\nskip the rest."}
 	take := SuggestionComment(SuggestionAnswer{"todo", 5, AnswerTake, "The prompt takes input safety.", false, false}, "todo", 2, prompts)
-	for _, want := range []string{"Taken for Brief `todo` in round 2", LabelReady, "The planner: The prompt takes input safety.",
+	for _, want := range []string{"Taken for Problem `todo` in round 2", LabelReady, "The planner: The prompt takes input safety.",
 		"> Take the reviewer's suggestions about input safety, skip the rest."} {
 		if !strings.Contains(take, want) {
 			t.Errorf("take comment %q lacks %q", take, want)
 		}
 	}
 	skip := SuggestionComment(SuggestionAnswer{"todo", 6, AnswerSkip, "Skipped: the rest.", false, false}, "todo", 2, prompts)
-	if !strings.HasPrefix(skip, "Closed for Brief `todo` in round 2: not taken.") || strings.Contains(skip, LabelReady) {
+	if !strings.HasPrefix(skip, "Closed for Problem `todo` in round 2: not taken.") || strings.Contains(skip, LabelReady) {
 		t.Errorf("skip comment = %q", skip)
 	}
 }
 
 func TestWorkspaceSuggestions(t *testing.T) {
-	ws := BriefWorkspace{Brief: "todo", Idea: "A todo list", GitProvider: "gitea", Suggestions: []Suggestion{
-		{Container: "web", Repository: "web", Number: 2, Title: "Add\nalt text", URL: "http://gitea/apps/web/issues/2",
+	ws := ProblemWorkspace{Problem: "todo", Idea: "A todo list", GitProvider: "gitea", Suggestions: []Suggestion{
+		{Unit: "web", Repository: "web", Number: 2, Title: "Add\nalt text", URL: "http://gitea/apps/web/issues/2",
 			Criteria: true},
-		{Container: "api", Repository: "api", Number: 9, Title: "Rate limit", URL: "http://gitea/apps/api/issues/9"},
+		{Unit: "api", Repository: "api", Number: 9, Title: "Rate limit", URL: "http://gitea/apps/api/issues/9"},
 	}}
-	files, err := BriefWorkspaceFiles(ws)
+	files, err := ProblemWorkspaceFiles(ws)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,21 +172,21 @@ func TestWorkspaceSuggestions(t *testing.T) {
 	if got := files[WorkspaceSuggestionsFile]; got != want {
 		t.Errorf("%s =\n%s\nwant\n%s", WorkspaceSuggestionsFile, got, want)
 	}
-	if !strings.Contains(files[BriefFile], "## Reviewer suggestions\n\n2 wait") {
-		t.Errorf("brief.md doesn't say suggestions wait:\n%s", files[BriefFile])
+	if !strings.Contains(files[ProblemFile], "## Reviewer suggestions\n\n2 wait") {
+		t.Errorf("problem.md doesn't say suggestions wait:\n%s", files[ProblemFile])
 	}
 
-	files, err = BriefWorkspaceFiles(BriefWorkspace{Brief: "todo", Idea: "A todo list", GitProvider: "gitea"})
+	files, err = ProblemWorkspaceFiles(ProblemWorkspace{Problem: "todo", Idea: "A todo list", GitProvider: "gitea"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if files[WorkspaceSuggestionsFile] != "[]\n" || strings.Contains(files[BriefFile], "Reviewer suggestions") {
-		t.Errorf("with none: %s = %q, brief.md:\n%s", WorkspaceSuggestionsFile, files[WorkspaceSuggestionsFile], files[BriefFile])
+	if files[WorkspaceSuggestionsFile] != "[]\n" || strings.Contains(files[ProblemFile], "Reviewer suggestions") {
+		t.Errorf("with none: %s = %q, problem.md:\n%s", WorkspaceSuggestionsFile, files[WorkspaceSuggestionsFile], files[ProblemFile])
 	}
 }
 
 // TestWorkspaceSuggestionsPastTheStatus takes the cel-lens case (#1019): 62
-// suggestions wait across two Containers, more than the status lists, and the
+// suggestions wait across two Units, more than the status lists, and the
 // workspace lists every one, telling the same number in each apart.
 func TestWorkspaceSuggestionsPastTheStatus(t *testing.T) {
 	tests := []struct {
@@ -194,7 +194,7 @@ func TestWorkspaceSuggestionsPastTheStatus(t *testing.T) {
 		engine    int // suggestions waiting in each
 		extension int
 		listed    int
-		unlisted  string // what brief.md says past MaxWorkspaceSuggestions
+		unlisted  string // what problem.md says past MaxWorkspaceSuggestions
 	}{
 		{"cel-lens: 62", 30, 32, 62, ""},
 		{"past the workspace's bound", 300, 210, MaxWorkspaceSuggestions, "10 more wait unlisted"},
@@ -202,17 +202,17 @@ func TestWorkspaceSuggestionsPastTheStatus(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var waiting []Suggestion
-			add := func(container string, n int) {
+			add := func(unit string, n int) {
 				for i := range n {
 					number := 340 + i
-					waiting = append(waiting, Suggestion{Container: container, Repository: container, Number: number,
+					waiting = append(waiting, Suggestion{Unit: unit, Repository: unit, Number: number,
 						Title: fmt.Sprintf("Suggestion %d", number),
-						URL:   fmt.Sprintf("http://gitea/apps/%s/issues/%d", container, number), Criteria: true})
+						URL:   fmt.Sprintf("http://gitea/apps/%s/issues/%d", unit, number), Criteria: true})
 				}
 			}
 			add("cel-lens-vscode", tc.extension)
 			add("cel-lens", tc.engine)
-			files, err := BriefWorkspaceFiles(BriefWorkspace{Brief: "cel-lens", Idea: "CEL", GitProvider: "gitea",
+			files, err := ProblemWorkspaceFiles(ProblemWorkspace{Problem: "cel-lens", Idea: "CEL", GitProvider: "gitea",
 				Suggestions: waiting})
 			if err != nil {
 				t.Fatal(err)
@@ -231,16 +231,16 @@ func TestWorkspaceSuggestionsPastTheStatus(t *testing.T) {
 					t.Errorf("%s lacks %q", WorkspaceSuggestionsFile, want)
 				}
 			}
-			brief := files[BriefFile]
+			problem := files[ProblemFile]
 			for _, want := range []string{fmt.Sprintf("%d wait for the person's answer", tc.engine+tc.extension),
-				"the same number in two Containers is two suggestions", "`repository` or `url`"} {
-				if !strings.Contains(brief, want) {
-					t.Errorf("brief.md lacks %q:\n%s", want, brief)
+				"the same number in two Units is two suggestions", "`repository` or `url`"} {
+				if !strings.Contains(problem, want) {
+					t.Errorf("problem.md lacks %q:\n%s", want, problem)
 				}
 			}
-			if tc.unlisted == "" && strings.Contains(brief, "unlisted") ||
-				tc.unlisted != "" && !strings.Contains(brief, tc.unlisted) {
-				t.Errorf("brief.md, want unlisted %q:\n%s", tc.unlisted, brief)
+			if tc.unlisted == "" && strings.Contains(problem, "unlisted") ||
+				tc.unlisted != "" && !strings.Contains(problem, tc.unlisted) {
+				t.Errorf("problem.md, want unlisted %q:\n%s", tc.unlisted, problem)
 			}
 		})
 	}
@@ -248,7 +248,7 @@ func TestWorkspaceSuggestionsPastTheStatus(t *testing.T) {
 
 func TestUnansweredLine(t *testing.T) {
 	suggestion := "Do this.\n\nSuggested by reviewer-1 while reviewing PR #3 for #2 (Task `todo-2`)."
-	a := SuggestionAnswer{Container: "cel-lens-vscode", Issue: 385, Answer: AnswerMissing}
+	a := SuggestionAnswer{Unit: "cel-lens-vscode", Issue: 385, Answer: AnswerMissing}
 	tests := []struct {
 		name         string
 		exists, open bool

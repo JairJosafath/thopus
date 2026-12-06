@@ -40,7 +40,7 @@ func TestNextPublishStep(t *testing.T) {
 	// ready is a release whose runs succeeded, with its Secret, read from both
 	// sides unless f says otherwise.
 	ready := func(f PublishFacts) PublishFacts {
-		f.Configured, f.Namespace, f.Container, f.Tag = true, "cel-lens", "extension", "v0.2.0"
+		f.Configured, f.Namespace, f.Unit, f.Tag = true, "cel-lens", "extension", "v0.2.0"
 		f.App, f.Latest = "CEL Lens for VS Code", true
 		f.Repository, f.Secret, f.SecretFound, f.Runs = "JairJosafath/cel-lens", "cel-lens-github", true, RunSucceeded
 		return f
@@ -120,12 +120,12 @@ func TestNextPublishStep(t *testing.T) {
 				"write releases to JairJosafath/cel-lens. Check that JairJosafath/cel-lens is where releases should " +
 				"go (set by the Crew's spec.publishReleases) and that the token is for JairJosafath/cel-lens with " +
 				"Contents read and write: HTTP 418"},
-		{name: "a refused token names the Brief that sets the target",
+		{name: "a refused token names the Problem that sets the target",
 			facts: readyBut(func(f *PublishFacts) {
-				f.Brief, f.Failure = "cel-lens", &PublishFailure{Reason: PublishUnauthorized}
+				f.Problem, f.Failure = "cel-lens", &PublishFailure{Reason: PublishUnauthorized}
 			}),
 			want:    PublishStep{Action: PublishFail, Reason: PublishUnauthorized},
-			message: "(set by Brief cel-lens's spec.releases)"},
+			message: "(set by Problem cel-lens's spec.releases)"},
 		{name: "a repository the token can't see fails",
 			facts:   failure(PublishRepositoryNotFound),
 			want:    PublishStep{Action: PublishFail, Reason: PublishRepositoryNotFound},
@@ -160,11 +160,11 @@ func TestNextPublishStep(t *testing.T) {
 			want: PublishStep{Action: PublishFail, Reason: PublishRepositoryRenamed},
 			message: "JairJosafath/cel-lens was renamed to JairJosafath/private-cel-lens; point the Crew's " +
 				"spec.publishReleases at JairJosafath/private-cel-lens, or at another repository"},
-		{name: "a renamed repository names the Brief that sets the target",
-			facts: ready(PublishFacts{Brief: "cel-lens", HostRelease: gitea,
+		{name: "a renamed repository names the Problem that sets the target",
+			facts: ready(PublishFacts{Problem: "cel-lens", HostRelease: gitea,
 				Remote: &PublishTarget{Repository: "JairJosafath/private-cel-lens", ID: 7}}),
 			want:    PublishStep{Action: PublishFail, Reason: PublishRepositoryRenamed},
-			message: "point Brief cel-lens's spec.releases at JairJosafath/private-cel-lens"},
+			message: "point Problem cel-lens's spec.releases at JairJosafath/private-cel-lens"},
 		{name: "GitHub's case of the name is the same repository",
 			facts: ready(PublishFacts{HostRelease: gitea, Remote: &PublishTarget{Repository: "jairjosafath/CEL-lens", ID: 7}}),
 			want:  PublishStep{Action: PublishReadGitHub}},
@@ -207,7 +207,7 @@ func TestNextPublishStep(t *testing.T) {
 			facts: read(PublishFacts{GitHub: onGitHub(TargetRelease{ID: 4, TagName: "v0.1.0",
 				Body: "<!-- thopus: cel-lens/extension v0.1.0 -->"})}),
 			want: PublishStep{Action: PublishCreateDraft, Tag: "v0.2.0", Name: name, Body: "- Lens the CEL (#3)\n\n" + marker + "\n"}},
-		{name: "another Container's marked release of the tag is taken",
+		{name: "another Unit's marked release of the tag is taken",
 			facts: read(PublishFacts{GitHub: onGitHub(TargetRelease{ID: 4, TagName: "v0.2.0",
 				Body: "<!-- thopus: cel-lens/cli v0.2.0 -->"})}),
 			want: PublishStep{Action: PublishFail, Reason: PublishTagTaken}},
@@ -288,7 +288,7 @@ func TestReleaseName(t *testing.T) {
 	}
 }
 
-// Two Containers of one name shipping one version to one GitLab project
+// Two Units of one name shipping one version to one GitLab project
 // (#1873) get their own package versions: the tag, in GitLab's version
 // alphabet.
 func TestGitLabPackageVersion(t *testing.T) {
@@ -327,7 +327,7 @@ func TestNextPublishStepRuns(t *testing.T) {
 			failed, replaced := false, false
 			var actions []PublishAction
 			for range 20 {
-				f := PublishFacts{Configured: true, Namespace: "ns", Container: "app", Tag: "v1.0.0",
+				f := PublishFacts{Configured: true, Namespace: "ns", Unit: "app", Tag: "v1.0.0",
 					Repository: "o/r", Secret: "s", SecretFound: true, Runs: RunSucceeded}
 				for {
 					step := NextPublishStep(f)

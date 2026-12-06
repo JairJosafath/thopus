@@ -27,16 +27,16 @@ import (
 // The shards split the suite by top-level container, evenly, each container
 // in exactly one shard, and skip what the preview would not run (#1283).
 func TestShardFocus(t *testing.T) {
-	spec := func(container, line int, state types.SpecState) SpecReport {
+	spec := func(unit, line int, state types.SpecState) SpecReport {
 		return SpecReport{
 			LeafNodeType:                types.NodeTypeIt,
 			State:                       state,
 			LeafNodeLocation:            types.CodeLocation{FileName: "/x/a_test.go", LineNumber: line},
-			ContainerHierarchyLocations: []types.CodeLocation{{FileName: "/x/a_test.go", LineNumber: container}},
+			ContainerHierarchyLocations: []types.CodeLocation{{FileName: "/x/a_test.go", LineNumber: unit}},
 		}
 	}
 	var preview Report
-	// Containers at lines 10, 20, 30 and 40 with 4, 3, 2 and 1 specs.
+	// Units at lines 10, 20, 30 and 40 with 4, 3, 2 and 1 specs.
 	for c, n := range map[int]int{10: 4, 20: 3, 30: 2, 40: 1} {
 		for j := range n {
 			preview.SpecReports = append(preview.SpecReports, spec(c, c+j+1, types.SpecStatePassed))

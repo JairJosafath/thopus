@@ -207,7 +207,7 @@ func normalEnvironments(names []string) []string {
 // EnvPending and EnvFailed. A wait costs no try and no round (T2, T3, T10).
 const ReasonWaitingForEnvironment = "WaitingForEnvironment"
 
-// Why a run waits for a test environment, and the Container condition's
+// Why a run waits for a test environment, and the Unit condition's
 // reasons.
 const (
 	// EnvNotInProject: the issue asks for one the project lacks.
@@ -220,7 +220,7 @@ const (
 	EnvPending = "Pending"
 	// EnvFailed: its lease failed; the run takes another.
 	EnvFailed = "Failed"
-	// EnvPresent is the Container condition's reason when the project has
+	// EnvPresent is the Unit condition's reason when the project has
 	// every environment its Standard and Framework ask for.
 	EnvPresent = "Present"
 )
@@ -318,7 +318,7 @@ func EnvironmentWaitMessage(why string, names []string, detail string) string {
 	return why + ": " + what
 }
 
-// MissingEnvironmentsMessage is the Container's TestEnvironments condition
+// MissingEnvironmentsMessage is the Unit's TestEnvironments condition
 // message for the environments its Standard and Framework ask for that the
 // project lacks.
 func MissingEnvironmentsMessage(names []string) string {

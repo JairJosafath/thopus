@@ -172,7 +172,7 @@ func TestPublishChecks(t *testing.T) {
 	}
 	got := PublishProblemsMessage(PublishChecks([]CheckedFile{secret("b.txt", 1), secret("a.txt", 7)}), 0)
 	want := "a.txt line 7: a private key; b.txt line 1: a private key; " +
-		"no license: set spec.license on the Project or the Container before it is scaffolded, " +
+		"no license: set spec.license on the Project or the Unit before it is scaffolded, " +
 		"or commit a non-empty LICENSE, LICENSE.md, LICENSE.txt or COPYING at the root, the only way once scaffolded; " +
 		"no README: add a non-empty README.md or README at the root"
 	if got != want {

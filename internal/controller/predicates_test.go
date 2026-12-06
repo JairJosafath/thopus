@@ -22,38 +22,38 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/event"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // #97: the Task and the Crew that wait for an adopted repository's Standard
 // are woken when it is recorded, which changes no phase.
 func TestPhaseOrStandardRecorded(t *testing.T) {
-	ready := func(mutate func(*c4v1beta1.ContainerStatus)) *c4v1beta1.Container {
-		c := &c4v1beta1.Container{ObjectMeta: objectMeta("apps", "orders-api"),
-			Status: c4v1beta1.ContainerStatus{Phase: c4v1beta1.ContainerReady}}
+	ready := func(mutate func(*factoryv1beta1.UnitStatus)) *factoryv1beta1.Unit {
+		c := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api"),
+			Status: factoryv1beta1.UnitStatus{Phase: factoryv1beta1.UnitReady}}
 		if mutate != nil {
 			mutate(&c.Status)
 		}
 		return c
 	}
-	at := func(ref string) func(*c4v1beta1.ContainerStatus) {
-		return func(s *c4v1beta1.ContainerStatus) {
-			s.Standard = &c4v1beta1.ContainerStandardStatus{Name: "python-strict", Ref: ref}
+	at := func(ref string) func(*factoryv1beta1.UnitStatus) {
+		return func(s *factoryv1beta1.UnitStatus) {
+			s.Standard = &factoryv1beta1.UnitStandardStatus{Name: "python-strict", Ref: ref}
 		}
 	}
 	tests := []struct {
 		name     string
-		old, new *c4v1beta1.Container
+		old, new *factoryv1beta1.Unit
 		want     bool
 	}{
 		{"#97: the Standard recorded", ready(nil), ready(at("v1.0.0")), true},
-		{"the phase changed", ready(func(s *c4v1beta1.ContainerStatus) { s.Phase = c4v1beta1.ContainerPending }),
+		{"the phase changed", ready(func(s *factoryv1beta1.UnitStatus) { s.Phase = factoryv1beta1.UnitPending }),
 			ready(nil), true},
 		{"nothing of the two changed", ready(nil), ready(nil), false},
-		{"the adoption's pull request opened", ready(nil), ready(func(s *c4v1beta1.ContainerStatus) {
-			s.StandardAdoption = &c4v1beta1.StandardAdoptionStatus{Name: "python-strict", PullRequest: 1}
-			setCondition(&s.Conditions, 1, c4v1beta1.ConditionStandardUpdated, metav1.ConditionFalse,
-				c4v1beta1.ReasonPullRequestOpen, "Pull request 1")
+		{"the adoption's pull request opened", ready(nil), ready(func(s *factoryv1beta1.UnitStatus) {
+			s.StandardAdoption = &factoryv1beta1.StandardAdoptionStatus{Name: "python-strict", PullRequest: 1}
+			setCondition(&s.Conditions, 1, factoryv1beta1.ConditionStandardUpdated, metav1.ConditionFalse,
+				factoryv1beta1.ReasonPullRequestOpen, "Pull request 1")
 		}), false},
 		{"the recorded Standard moved to a new ref", ready(at("v1.0.0")), ready(at("v1.1.0")), false},
 		{"the Standard gone from status", ready(at("v1.0.0")), ready(nil), false},
@@ -68,6 +68,6 @@ func TestPhaseOrStandardRecorded(t *testing.T) {
 	}
 	p := phaseOrStandardRecorded()
 	if c := ready(nil); !p.Create(event.CreateEvent{Object: c}) || !p.Delete(event.DeleteEvent{Object: c}) {
-		t.Error("a Container's creation or deletion does not pass")
+		t.Error("a Unit's creation or deletion does not pass")
 	}
 }
