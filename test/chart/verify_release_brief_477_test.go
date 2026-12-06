@@ -108,3 +108,32 @@ func TestVerifyReleaseBriefFailsFastWhenStuck(t *testing.T) {
 		}
 	}
 }
+
+// TestVerifyReleaseSavesGiteaJobLogs holds Verify Release's evidence to the
+// Gitea side of a failed check (#477): v0.32.0's Brief stopped on main's
+// checks of its app, and the evidence had the pods' logs but not the check's,
+// so why it failed was unknown. "Collect the evidence" runs
+// hack/gitea-job-logs.sh, from the guide's clone, with the admin credential:
+// each project repository's default branch with its statuses, and the
+// failed jobs' logs, bounded.
+func TestVerifyReleaseSavesGiteaJobLogs(t *testing.T) {
+	root := filepath.Join("..", "..")
+	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
+	step := verifyReleaseStep(t, workflow, "Collect the evidence")
+	for _, want := range []string{
+		`GITEA_USER=$user GITEA_PASS=$pass "$GITHUB_WORKSPACE/guide/hack/gitea-job-logs.sh"`,
+		`"http://localhost:$GITEA_PORT" gitea-jobs $owners`,
+		"grep -vx templates",
+	} {
+		if !strings.Contains(step.Run, want) {
+			t.Errorf("step %q doesn't have %q: a failed check in a project repository leaves no log (#477)",
+				"Collect the evidence", want)
+		}
+	}
+	script := readFile(t, root, "hack", "gitea-job-logs.sh")
+	for _, want := range []string{"LOG_LINES=${LOG_LINES:-400}", "MAX_JOBS=${MAX_JOBS:-30}"} {
+		if !strings.Contains(script, want) {
+			t.Errorf("hack/gitea-job-logs.sh doesn't bound its evidence with %q (#477)", want)
+		}
+	}
+}

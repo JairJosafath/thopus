@@ -839,6 +839,17 @@ jobs:
           pass=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.password}' 2>/dev/null | base64 -d || true)
           curl -fsS -u "$user:$pass" "http://localhost:$GITEA_PORT/api/v1/repos/search?limit=50" 2>/dev/null |
             jq -r '.data[].full_name' | sort >gitea-repos.txt || echo "(Gitea did not answer)" >gitea-repos.txt
+          # Each project repository's default branch with its statuses, and
+          # the log of each failed or cancelled Gitea Actions job, so a check
+          # that failed there shows why (#477). Bounded: the last 400 lines
+          # of the newest 30 jobs. From the guide's clone: a release's own
+          # checkout may not have the script.
+          owners=$(grep / gitea-repos.txt | cut -d/ -f1 | sort -u | grep -vx templates || true)
+          if [ -n "$owners" ] && [ -x "$GITHUB_WORKSPACE/guide/hack/gitea-job-logs.sh" ]; then
+            # shellcheck disable=SC2086 # one owner per word
+            GITEA_USER=$user GITEA_PASS=$pass "$GITHUB_WORKSPACE/guide/hack/gitea-job-logs.sh" \
+              "http://localhost:$GITEA_PORT" gitea-jobs $owners || true
+          fi
           if [ "${{ job.status }}" != success ]; then
             mkdir -p logs
             $KUBECTL get pods -A --no-headers -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name 2>/dev/null |
@@ -874,6 +885,12 @@ jobs:
             fi
             echo
             echo "### Gitea repositories"; echo '```'; cat gitea-repos.txt; echo '```'
+            if [ -s gitea-jobs/statuses.txt ]; then
+              echo "### Gitea checks"
+              echo
+              echo "Each default branch's statuses; the failed jobs' logs are in the artifact's \`gitea-jobs/\`."
+              echo '```'; cat gitea-jobs/statuses.txt gitea-jobs/jobs.txt 2>/dev/null; echo '```'
+            fi
             echo "### webshop"; echo '```'; cat webshop.txt; echo '```'
             echo "### Getting started"
             echo
