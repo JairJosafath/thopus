@@ -125,12 +125,10 @@ var _ = Describe("Unit adoption of a repository thopus scaffolded without a clus
 		Expect(err).NotTo(HaveOccurred())
 		unit.Spec.DisplayName = "Orders API"
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
+		unit.Spec.ConnectorRefs = []string{"postgres"}
 		story := modelFile(
 			&factoryv1beta1.Project{ObjectMeta: objectMeta(ns, ns), Spec: factoryv1beta1.ProjectSpec{DisplayName: "Test story"}},
-			newSystem(ns, "webshop-core"), newOrdersDB(ns),
-			newRelationship(ns, "orders-api-to-orders-db", element(factoryv1beta1.ElementUnit, "orders-api"),
-				element(factoryv1beta1.ElementDataStore, "orders-db")),
-			unit)
+			newHandProblem(ns, "webshop-core"), unit)
 		setup := modelFile(
 			&factoryv1beta1.GitProvider{ObjectMeta: objectMeta(ns, unit.Spec.GitProviderRef.Name),
 				Spec: factoryv1beta1.GitProviderSpec{URL: host.Scheme + "://" + host.Host, Owner: ns,

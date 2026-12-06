@@ -25,9 +25,9 @@ import (
 )
 
 var _ = Describe("Unit", func() {
-	It("becomes a child of its SoftwareSystem, with ancestor labels", func() {
+	It("becomes a child of its Problem, with ancestor labels", func() {
 		ns := newProjectNamespace()
-		system := newSystem(ns, "webshop-core")
+		system := newHandProblem(ns, "webshop-core")
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		mustCreate(system, unit)
 
@@ -35,16 +35,16 @@ var _ = Describe("Unit", func() {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 			g.Expect(controlledBy(unit, system)).To(BeTrue())
 			g.Expect(unit.Labels).To(HaveKeyWithValue(factoryv1beta1.LabelProject, ns))
-			g.Expect(unit.Labels).To(HaveKeyWithValue(factoryv1beta1.LabelSoftwareSystem, "webshop-core"))
+			g.Expect(unit.Labels).To(HaveKeyWithValue(factoryv1beta1.LabelProblem, "webshop-core"))
 		}).Should(Succeed())
 
-		// ownerReferences carry blockOwnerDeletion, so deleting the system cascades
+		// ownerReferences carry blockOwnerDeletion, so deleting the Problem cascades
 		// through the garbage collector, which envtest lacks and Go tests trust.
 		ref := metav1.GetControllerOf(unit)
 		Expect(ref.BlockOwnerDeletion).To(HaveValue(BeTrue()))
 	})
 
-	It("waits for a missing SoftwareSystem, then is adopted when it appears", func() {
+	It("waits for a missing Problem, then is adopted when it appears", func() {
 		ns := newProjectNamespace()
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		mustCreate(unit)
@@ -55,10 +55,10 @@ var _ = Describe("Unit", func() {
 			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
-			g.Expect(cond.Message).To(Equal("SoftwareSystem webshop-core not found"))
+			g.Expect(cond.Message).To(Equal("Problem webshop-core not found"))
 		}).Should(Succeed())
 
-		system := newSystem(ns, "webshop-core")
+		system := newHandProblem(ns, "webshop-core")
 		mustCreate(system)
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
@@ -66,13 +66,13 @@ var _ = Describe("Unit", func() {
 		}).Should(Succeed())
 	})
 
-	It("keeps its SoftwareSystem for life", func() {
+	It("keeps its Problem for life", func() {
 		ns := newProjectNamespace()
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		mustCreate(unit)
 
-		Expect(patch(unit, func() { unit.Spec.SoftwareSystemRef.Name = "another-system" })).
-			To(MatchError(ContainSubstring("softwareSystemRef is immutable")))
+		Expect(patch(unit, func() { unit.Spec.ProblemRef.Name = "another-problem" })).
+			To(MatchError(ContainSubstring("problemRef is immutable")))
 	})
 
 	It("accepts the operator type", func() {
@@ -101,23 +101,54 @@ var _ = Describe("Unit", func() {
 	})
 })
 
-var _ = Describe("SoftwareSystem", func() {
-	It("rolls up its Units and DataStores", func() {
+var _ = Describe("Unit's place and uses", func() {
+	It("sits at its repository's root, in a repository named after it", func() {
 		ns := newProjectNamespace()
-		mustCreate(
-			newSystem(ns, "webshop-core"),
-			newSystem(ns, "back-office"),
-			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService),
-			newUnit(ns, "storefront", "webshop-core", factoryv1beta1.UnitTypeStaticSite),
-			newUnit(ns, "reports", "back-office", factoryv1beta1.UnitTypeJob),
-			newOrdersDB(ns),
-		)
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		unit.Spec.Place = &factoryv1beta1.UnitPlace{Path: "services/orders"}
+		Expect(k8sClient.Create(ctx, unit)).To(MatchError(ContainSubstring("path must be empty")))
+		unit.Spec.Place = &factoryv1beta1.UnitPlace{Repository: "shop"}
+		Expect(k8sClient.Create(ctx, unit)).To(MatchError(ContainSubstring("place.repository is the Unit's name")))
+		unit.Spec.Place = &factoryv1beta1.UnitPlace{Repository: "orders-api"}
+		Expect(k8sClient.Create(ctx, unit)).To(Succeed())
+		Expect(unit.Repository()).To(Equal("orders-api"))
+		Expect(patch(unit, func() { unit.Spec.Place = nil })).To(MatchError(ContainSubstring("place is immutable")))
+	})
+
+	It("uses other Units, never itself", func() {
+		ns := newProjectNamespace()
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		unit.Spec.Uses = []factoryv1beta1.UnitUse{{Unit: "orders-api"}}
+		Expect(k8sClient.Create(ctx, unit)).To(MatchError(ContainSubstring("a Unit can't use itself")))
+		unit.Spec.Uses = []factoryv1beta1.UnitUse{{Unit: "payments", Bundles: true}}
+		Expect(k8sClient.Create(ctx, unit)).To(Succeed())
+	})
+})
+
+var _ = Describe("Problem written by hand", func() {
+	It("has no planner and no repository, and owns its Units", func() {
+		ns := newProjectNamespace()
+		problem := newHandProblem(ns, "webshop-core")
+		mustCreate(problem, newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService))
 		Eventually(func(g Gomega) {
-			var system factoryv1beta1.SoftwareSystem
-			g.Expect(k8sClient.Get(ctx, key(ns, "webshop-core"), &system)).To(Succeed())
-			g.Expect(system.Status.Units).To(BeEquivalentTo(2))
-			g.Expect(system.Status.DataStores).To(BeEquivalentTo(1))
-			g.Expect(system.Status.Summary).To(Equal("0 of 2 containers Ready, 0 active sessions"))
+			g.Expect(k8sClient.Get(ctx, key(ns, "webshop-core"), problem)).To(Succeed())
+			g.Expect(problem.Status.Phase).To(Equal(factoryv1beta1.ProblemHandWritten))
+			g.Expect(problem.Status.RepositoryURL).To(BeEmpty())
+			g.Expect(problem.Finalizers).To(BeEmpty())
+			var unit factoryv1beta1.Unit
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+			g.Expect(controlledBy(&unit, problem)).To(BeTrue())
 		}).Should(Succeed())
+	})
+
+	It("takes no prompt and can't gain an idea", func() {
+		ns := newProjectNamespace()
+		problem := newHandProblem(ns, "webshop-core")
+		problem.Spec.Prompts = []string{"add a cart"}
+		Expect(k8sClient.Create(ctx, problem)).To(MatchError(ContainSubstring("need an idea")))
+		problem.Spec.Prompts = nil
+		mustCreate(problem)
+		Expect(patch(problem, func() { problem.Spec.Idea = "a webshop" })).
+			To(MatchError(ContainSubstring("idea is set at creation or never")))
 	})
 })

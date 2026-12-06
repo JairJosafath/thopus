@@ -25,18 +25,11 @@ import (
 // fargatePlan is a planner's plan for a container service on AWS: a service
 // on aws-fargate-ts with aws-standard, and no Compute or Deployment.
 const fargatePlan = `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: shop
-spec:
-  description: Sells lamps
----
-apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata:
   name: orders-api
 spec:
-  softwareSystemRef: {name: shop}
+  problemRef: {name: shop}
   description: Stores and returns orders over HTTPS, on ECS on Fargate
   type: service
   gitProviderRef: {name: gitea}
@@ -85,7 +78,7 @@ func TestPlannerGuideStatesTheAWSServiceCue(t *testing.T) {
 }
 
 func TestServicePlansOnAWSFargateTS(t *testing.T) {
-	current := CurrentModel{Namespace: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- orders-api runs on ECS on Fargate, so it is a service on aws-fargate-ts\n",
 		PlanSummaryFile: "Planned an orders API on Fargate.\n",
@@ -173,7 +166,7 @@ func TestAWSFrameworksDeployThemselves(t *testing.T) {
 }
 
 func TestPlanRefusesADeploymentForAWSFargateTS(t *testing.T) {
-	current := CurrentModel{Namespace: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	for name, refs := range map[string]string{
 		"a Compute":    "  computeRef: {name: small}\n",
 		"a Deployment": "  deploymentRef: {name: k8s-manifests}\n",

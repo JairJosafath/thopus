@@ -264,7 +264,7 @@ var _ = Describe("Problem releases", func() {
 		})).To(Succeed())
 		plan := linterPlan(ns, 1)
 		plan[model.PlanSuggestionsFile] = scaffold.File{Data: []byte(fmt.Sprintf(
-			"- {container: linter, issue: %d, answer: take, why: The prompt takes it.}\n", safety))}
+			"- {unit: linter, issue: %d, answer: take, why: The prompt takes it.}\n", safety))}
 		planRound(ns, 2, 1, plan)
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
@@ -338,8 +338,8 @@ var _ = Describe("Problem releases", func() {
 		})).To(Succeed())
 		plan := bugLinterPlan(ns, 1)
 		plan[model.PlanSuggestionsFile] = scaffold.File{Data: []byte(fmt.Sprintf(
-			"- {container: linter, issue: %d, answer: take, why: The prompt takes it.}\n"+
-				"- {container: linter, issue: %d, answer: take, fix: true, why: It adds a test.}\n", safety, flaky))}
+			"- {unit: linter, issue: %d, answer: take, why: The prompt takes it.}\n"+
+				"- {unit: linter, issue: %d, answer: take, fix: true, why: It adds a test.}\n", safety, flaky))}
 		planRound(ns, 3, 1, plan)
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
@@ -385,7 +385,7 @@ var _ = Describe("Problem releases", func() {
 		By("filing the tending round's new fix in v0.1.1 and its feature in v0.2.0")
 		awaitTendRound(ns, 2)
 		plan := tendPlan(fmt.Sprintf(
-			"- {container: linter, issue: %d, answer: close, why: The fix below replaces it.}\n", n))
+			"- {unit: linter, issue: %d, answer: close, why: The fix below replaces it.}\n", n))
 		plan["plan/issues/01-linter.md"] = scaffold.File{
 			Data: []byte(strings.Replace(linterIssue(2), "kind/feature", model.LabelBug, 1))}
 		plan["plan/issues/02-linter.md"] = scaffold.File{Data: []byte(linterIssue(3))}
@@ -422,7 +422,7 @@ var _ = Describe("Problem releases", func() {
 		gitFake.AddMilestone(ns, "linter", "v0.9.0", model.ReleaseMilestoneDescription("cel-lens", 2),
 			time.Now().Add(model.ReleaseMilestoneDue))
 		plan := tendPlan(fmt.Sprintf(
-			"- {container: linter, issue: %d, answer: close, why: The fix below replaces it.}\n", n))
+			"- {unit: linter, issue: %d, answer: close, why: The fix below replaces it.}\n", n))
 		plan["plan/issues/01-linter.md"] = scaffold.File{
 			Data: []byte(strings.Replace(linterIssue(2), "kind/feature", model.LabelBug, 1))}
 		plan["plan/issues/02-linter.md"] = scaffold.File{Data: []byte(linterIssue(3))}

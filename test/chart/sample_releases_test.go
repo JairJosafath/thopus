@@ -146,7 +146,7 @@ func TestSampleCrewsThatTagReleasesGetAReleaseRun(t *testing.T) {
 func renderSample(t *testing.T, root string, ctr sampleObject, ci model.CI) scaffold.Tree {
 	t.Helper()
 	in := scaffold.Input{
-		Project: "webshop", SoftwareSystem: "shop",
+		Project: "webshop", Problem: "shop",
 		Unit: ctr.Metadata.Name, DisplayName: ctr.Metadata.Name, Type: ctr.Spec.Type,
 		Checks: ctr.Spec.Checks, CI: ci,
 		Operations: model.ResolveOperations(model.OperationsChoices{}),

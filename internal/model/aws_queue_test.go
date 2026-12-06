@@ -26,18 +26,11 @@ import (
 // aws-queue-ts with aws-standard, and no Compute or Deployment
 // (plans/aws-production.md, step 8).
 const queuePlan = `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: shop
-spec:
-  description: Sells lamps
----
-apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata:
   name: stock-updates
 spec:
-  softwareSystemRef: {name: shop}
+  problemRef: {name: shop}
   description: Consumes stock changes from an SQS queue and keeps the stock levels
   type: worker
   gitProviderRef: {name: gitea}
@@ -87,7 +80,7 @@ func TestPlannerGuideStatesTheAWSQueueCue(t *testing.T) {
 }
 
 func TestWorkerPlansOnAWSQueueTS(t *testing.T) {
-	current := CurrentModel{Namespace: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- stock-updates consumes an SQS queue, so it is a worker on aws-queue-ts\n",
 		PlanSummaryFile: "Planned a stock consumer on SQS.\n",

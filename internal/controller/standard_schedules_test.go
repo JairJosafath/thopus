@@ -41,7 +41,7 @@ var _ = Describe("Standard schedules (#72)", func() {
 		standard.Spec.Schedules = []factoryv1beta1.CrewSchedule{weeklySchedule()}
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
-		mustCreate(newSystem(ns, "webshop-core"), standard, unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), standard, unit)
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
@@ -99,7 +99,7 @@ var _ = Describe("Standard schedules (#72)", func() {
 		standard := newStandard(ns, "python-strict", "python-fastapi")
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
-		mustCreate(newSystem(ns, "webshop-core"), standard, unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), standard, unit)
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))

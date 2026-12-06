@@ -46,7 +46,7 @@ func markdownDomain(name string) scaffold.Tree {
 // webshopOnDomains creates the webshop story on a system naming domains.
 func webshopOnDomains(ns string, domains ...string) {
 	GinkgoHelper()
-	system := newSystem(ns, "webshop-core")
+	system := newHandProblem(ns, "webshop-core")
 	system.Spec.DomainRefs = domains
 	createWebshopOn(ns, system, nil)
 }
@@ -81,7 +81,7 @@ var _ = Describe("Unit domains", func() {
 		}).Should(Succeed())
 
 		By("naming a Domain added after the scaffold: scaffolding happens once")
-		var system factoryv1beta1.SoftwareSystem
+		var system factoryv1beta1.Problem
 		Expect(k8sClient.Get(ctx, key(ns, "webshop-core"), &system)).To(Succeed())
 		orig := system.DeepCopy()
 		system.Spec.DomainRefs = []string{"webshop", "billing"}
@@ -111,7 +111,7 @@ var _ = Describe("Unit domains", func() {
 		Expect(gitFake.MainFiles(ns, "orders-api")).To(HaveKey("docs/agents/domain/billing/README.md"))
 
 		By("dropping billing from the system: the scaffold's files stay, the condition says so")
-		var system factoryv1beta1.SoftwareSystem
+		var system factoryv1beta1.Problem
 		Expect(k8sClient.Get(ctx, key(ns, "webshop-core"), &system)).To(Succeed())
 		orig := system.DeepCopy()
 		system.Spec.DomainRefs = []string{"webshop"}
@@ -158,7 +158,7 @@ var _ = Describe("Unit domains", func() {
 		}, "1s").Should(Succeed(), "the Ready report passes set no DomainsApplied: nothing scaffolded, nothing named")
 
 		By("naming a Domain later: the condition appears, False")
-		var system factoryv1beta1.SoftwareSystem
+		var system factoryv1beta1.Problem
 		Expect(k8sClient.Get(ctx, key(ns, "webshop-core"), &system)).To(Succeed())
 		orig := system.DeepCopy()
 		system.Spec.DomainRefs = []string{"billing"}

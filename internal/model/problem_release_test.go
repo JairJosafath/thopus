@@ -34,14 +34,14 @@ func TestParsePlanReleases(t *testing.T) {
 	}{
 		{name: "no file releases nothing"},
 		{name: "an empty file releases nothing", file: new("\n")},
-		{name: "an empty list releases nothing", file: new("containers: []\n")},
-		{name: "sorted, each once", file: new("containers: [web, api, web]\n"), want: []string{"api", "web"}},
-		{name: "a block list", file: new("containers:\n  - sprout\n"), want: []string{"sprout"}},
-		{name: "an unknown key is refused", file: new("containers: [web]\npublish: true\n"),
+		{name: "an empty list releases nothing", file: new("units: []\n")},
+		{name: "sorted, each once", file: new("units: [web, api, web]\n"), want: []string{"api", "web"}},
+		{name: "a block list", file: new("units:\n  - sprout\n"), want: []string{"sprout"}},
+		{name: "an unknown key is refused", file: new("units: [web]\npublish: true\n"),
 			error: "field publish not found"},
 		{name: "a misspelt key is refused", file: new("container: [web]\n"), error: "field container not found"},
-		{name: "not a list is refused", file: new("containers: web\n"), error: "cannot unmarshal"},
-		{name: "not YAML is refused", file: new("containers: [web\n"), error: "containers: [name, ...]"},
+		{name: "not a list is refused", file: new("units: web\n"), error: "cannot unmarshal"},
+		{name: "not YAML is refused", file: new("units: [web\n"), error: "units: [name, ...]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			files := happyFiles()
@@ -82,7 +82,7 @@ func TestCheckPlanReleases(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			files := happyFiles()
 			if tc.releases != nil {
-				files[PlanReleasesFile] = "containers: [" + strings.Join(tc.releases, ", ") + "]\n"
+				files[PlanReleasesFile] = "units: [" + strings.Join(tc.releases, ", ") + "]\n"
 			}
 			plan, err := ParsePlan(files)
 			if err != nil {
@@ -126,7 +126,7 @@ func TestPlannerGuideExampleReleasesItsIssuesUnit(t *testing.T) {
 		}
 	}
 	wrong := maps.Clone(files)
-	wrong[PlanReleasesFile] = "containers: [orders-db]\n"
+	wrong[PlanReleasesFile] = "units: [orders-db]\n"
 	if reason := checkGuideExample(wrong); !strings.Contains(reason, PlanReleasesFile) {
 		t.Fatalf("releasing a DataStore passes the check: %q", reason)
 	}

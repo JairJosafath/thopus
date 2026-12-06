@@ -63,12 +63,12 @@ func TestStoryObjectsReadBackStoryObject293(t *testing.T) {
 		{Kind: model.KindPerson, Name: "buyer", DisplayName: "Buyer"},
 		{Kind: model.KindSoftwareSystem, Name: "core", Description: "The shop.", Needs: []string{"buy"},
 			KPIs: []string{"orders a day"}, Location: model.LocationInternal, Domains: []string{"commerce"}},
-		{Kind: model.KindUnit, Name: "web", SoftwareSystem: "core", Type: model.TypeStaticSite,
+		{Kind: model.KindUnit, Name: "web", Problem: "core", Type: model.TypeStaticSite,
 			GitProvider: "forge", Framework: "astro", Standard: "ts", Checks: model.ChecksBeforeRelease,
 			Operations: &model.OperationsChoices{RPO: "15m"}},
-		{Kind: model.KindUnit, Name: "api", SoftwareSystem: "core", Type: model.TypeService,
+		{Kind: model.KindUnit, Name: "api", Problem: "core", Type: model.TypeService,
 			GitProvider: "forge", Bundle: "go-service"},
-		{Kind: model.KindDataStore, Name: "db", SoftwareSystem: "core", Connector: "postgres"},
+		{Kind: model.KindDataStore, Name: "db", Problem: "core", Connector: "postgres"},
 		{Kind: model.KindRelationship, Name: "web-to-api", Description: "calls",
 			Source: model.Ref{Kind: model.KindUnit, Name: "web"},
 			Target: model.Ref{Kind: model.KindUnit, Name: "api"}, Bundles: true},
@@ -87,7 +87,7 @@ func TestStoryObjectsReadBackStoryObject293(t *testing.T) {
 			story.Projects = append(story.Projects, *v)
 		case *factoryv1beta1.Person:
 			story.People = append(story.People, *v)
-		case *factoryv1beta1.SoftwareSystem:
+		case *factoryv1beta1.Problem:
 			story.Systems = append(story.Systems, *v)
 		case *factoryv1beta1.Unit:
 			story.Units = append(story.Units, *v)
@@ -132,7 +132,7 @@ func TestCopyStoryTextKeepsWhatAPlanCantWrite293(t *testing.T) {
 		t.Errorf("checks are %q", existing.Spec.Checks)
 	}
 
-	system := &factoryv1beta1.SoftwareSystem{Spec: factoryv1beta1.SoftwareSystemSpec{Location: "External",
+	system := &factoryv1beta1.Problem{Spec: factoryv1beta1.ProblemSpec{Location: "External",
 		DomainRefs: []string{"commerce"}}}
 	src, err := modelfacts.StoryObject("shop", model.PlanObject{Kind: model.KindSoftwareSystem, Name: "core",
 		Needs: []string{"buy"}, Location: model.LocationInternal})

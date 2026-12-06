@@ -51,7 +51,7 @@ Flags:
 
 // adoptFlags are what a person says of the repository they bring.
 type adoptFlags struct {
-	dir, project, system, name, gitProvider string
+	dir, project, problem, name, gitProvider string
 	writeIdentity                           bool
 }
 
@@ -68,7 +68,7 @@ func adoptMain(args []string, stdout, stderr io.Writer) int {
 	set.StringVar(&f.gitProvider, "git-provider", "",
 		"The project's GitProvider, as kubectl -n <project> get gitproviders names it (required)")
 	set.StringVar(&f.name, "name", "", "The Unit's name, which is the repository's (default: the clone's folder)")
-	set.StringVar(&f.system, "system", "", "The SoftwareSystem it belongs to (default: the project's name)")
+	set.StringVar(&f.problem, "problem", "", "The Problem it is part of (default: the project's name)")
 	set.BoolVar(&f.writeIdentity, "write-identity", false,
 		"Write .thopus.yaml into the clone, for you to commit and push to main")
 	set.Usage = func() {
@@ -98,11 +98,11 @@ func adopt(f adoptFlags, stdout, stderr io.Writer) error {
 	if f.name == "" {
 		f.name = strings.ToLower(filepath.Base(dir))
 	}
-	if f.system == "" {
-		f.system = f.project
+	if f.problem == "" {
+		f.problem = f.project
 	}
 	for _, named := range []struct{ flag, value string }{{"--project", f.project},
-		{"--git-provider", f.gitProvider}, {"--name", f.name}, {"--system", f.system}} {
+		{"--git-provider", f.gitProvider}, {"--name", f.name}, {"--problem", f.problem}} {
 		switch {
 		case named.value == "":
 			return fmt.Errorf("%s is required", named.flag)
@@ -124,7 +124,7 @@ func adopt(f adoptFlags, stdout, stderr io.Writer) error {
 		read[p] = string(data)
 	}
 	finding := model.DetectRepository(paths, read)
-	manifests, identity := model.AdoptionProposal(model.AdoptionInput{Project: f.project, System: f.system,
+	manifests, identity := model.AdoptionProposal(model.AdoptionInput{Project: f.project, Problem: f.problem,
 		Unit: f.name, GitProvider: f.gitProvider}, finding)
 	if _, err := io.WriteString(stdout, manifests); err != nil {
 		return err

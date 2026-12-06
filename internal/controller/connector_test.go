@@ -40,22 +40,11 @@ func newWiredConnector(ns, name string, wiredBy ...string) *factoryv1beta1.Conne
 	}
 }
 
-// linkToStore creates a DataStore on the Connector and the Relationship from
-// orders-api to it; it runs before the Unit exists, so the scaffold
-// sees the Connector (a Relationship added later is AddedAfterScaffold).
-func linkToStore(ns, connector string) {
-	mustCreate(
-		&factoryv1beta1.DataStore{
-			ObjectMeta: objectMeta(ns, "orders-db"),
-			Spec: factoryv1beta1.DataStoreSpec{
-				SoftwareSystemRef: factoryv1beta1.LocalRef{Name: "webshop-core"},
-				ConnectorRef:      factoryv1beta1.LocalRef{Name: connector},
-			},
-		},
-		newRelationship(ns, "orders-api-to-orders-db",
-			element(factoryv1beta1.ElementUnit, "orders-api"),
-			element(factoryv1beta1.ElementDataStore, "orders-db")),
-	)
+// linkToStore makes orders-api name the Connector. It runs before the
+// Unit exists, so the scaffold sees the Connector (one added later is
+// AddedAfterScaffold).
+func linkToStore(unit *factoryv1beta1.Unit, connector string) {
+	unit.Spec.ConnectorRefs = append(unit.Spec.ConnectorRefs, connector)
 }
 
 // The plan's decision 7 (docs/plans/done/aws-rds.md, #1920): a Connector that lists
@@ -65,8 +54,8 @@ var _ = Describe("Unit Connector wiring", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
-		mustCreate(newSystem(ns, "webshop-core"), newWiredConnector(ns, "dynamodb", "aws-lambda-ts", "aws-lambda-go"))
-		linkToStore(ns, "dynamodb")
+		mustCreate(newHandProblem(ns, "webshop-core"), newWiredConnector(ns, "dynamodb", "aws-lambda-ts", "aws-lambda-go"))
+		linkToStore(unit, "dynamodb")
 		mustCreate(unit)
 
 		Eventually(func(g Gomega) {
@@ -84,8 +73,8 @@ var _ = Describe("Unit Connector wiring", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
-		mustCreate(newSystem(ns, "webshop-core"), newWiredConnector(ns, "dynamodb", "aws-lambda-ts", "python-fastapi"))
-		linkToStore(ns, "dynamodb")
+		mustCreate(newHandProblem(ns, "webshop-core"), newWiredConnector(ns, "dynamodb", "aws-lambda-ts", "python-fastapi"))
+		linkToStore(unit, "dynamodb")
 		mustCreate(unit)
 
 		Eventually(func(g Gomega) {
@@ -100,8 +89,8 @@ var _ = Describe("Unit Connector wiring", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
-		mustCreate(newSystem(ns, "webshop-core"), newWiredConnector(ns, "redis"))
-		linkToStore(ns, "redis")
+		mustCreate(newHandProblem(ns, "webshop-core"), newWiredConnector(ns, "redis"))
+		linkToStore(unit, "redis")
 		mustCreate(unit)
 
 		Eventually(func(g Gomega) {

@@ -38,12 +38,12 @@ func tree(kv ...string) Tree {
 }
 
 var ordersAPI = Input{
-	Project:        "webshop",
-	SoftwareSystem: "webshop-core",
-	Unit:           "orders-api",
-	DisplayName:    "Orders API",
-	Type:           "service",
-	Connectors:     []string{"postgres"},
+	Project:     "webshop",
+	Problem:     "webshop-core",
+	Unit:        "orders-api",
+	DisplayName: "Orders API",
+	Type:        "service",
+	Connectors:  []string{"postgres"},
 }
 
 func webshopLayers() []Layer {
@@ -368,7 +368,7 @@ func TestIdentityRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Identity{
-		Project: "webshop", SoftwareSystem: "webshop-core", Unit: "orders-api", Type: "service",
+		Project: "webshop", Problem: "webshop-core", Unit: "orders-api", Type: "service",
 		ScaffoldedFrom: []string{"python-fastapi@v1.2.0", "small@v1.0.0", "k8s-manifests@v1.0.0", "postgres@v1.1.0"},
 	}
 	if !reflect.DeepEqual(id, want) {
@@ -400,14 +400,14 @@ func TestCommitMessageRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	if info.Unit != "webshop/orders-api" || !slices.Equal(info.ScaffoldedFrom, from) ||
-		!slices.Equal(info.Relationships, rels) {
+		!slices.Equal(info.Connectors, rels) {
 		t.Errorf("info = %+v", info)
 	}
 
 	// A commit made before targets were recorded names only the Relationship.
 	old := strings.Replace(CommitMessage(ordersAPI, from, rels), " DataStore/orders-db Connector/postgres", "", 1)
 	info, err = ParseCommitMessage(old)
-	if err != nil || !slices.Equal(info.Relationships, []model.AppliedRelationship{{Name: "orders-api-to-orders-db"}}) {
+	if err != nil || !slices.Equal(info.Connectors, []model.AppliedRelationship{{Name: "orders-api-to-orders-db"}}) {
 		t.Errorf("info from a name-only commit = %+v, %v", info, err)
 	}
 	if info.Checks != "" {

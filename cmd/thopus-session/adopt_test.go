@@ -65,7 +65,7 @@ func TestAdopt(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		"Read 4 files of ", "     project: billing\n     softwareSystem: billing\n     container: invoices\n",
+		"Read 4 files of ", "     project: billing\n     problem: billing\n     unit: invoices\n",
 		"kubectl apply -f model.yaml", "kubectl -n billing get container invoices",
 		"each job's runs-on must be a label of\n   the project's CI runners, which GitProvider git lists in its spec.ci.",
 	} {
@@ -82,7 +82,7 @@ func TestAdoptWritesTheIdentityWhenAsked(t *testing.T) {
 	dir := clone(t, "orders", map[string]string{"go.mod": "module example.com/orders\n", "main.go": "package main\n",
 		"Makefile": "check:\n\tgo test ./...\n"})
 	var stdout, stderr bytes.Buffer
-	args := []string{"--dir", dir, "--project", "shop", "--system", "shop-core", "--name", "orders-cli",
+	args := []string{"--dir", dir, "--project", "shop", "--problem", "shop-core", "--name", "orders-cli",
 		"--git-provider", "git", "--write-identity"}
 	if code := adoptMain(args, &stdout, &stderr); code != 0 {
 		t.Fatalf("adopt exited %d: %s", code, stderr.String())
@@ -91,7 +91,7 @@ func TestAdoptWritesTheIdentityWhenAsked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "project: shop\nsoftwareSystem: shop-core\ncontainer: orders-cli\ntype: cli\nscaffoldedFrom: []\n"
+	want := "project: shop\nproblem: shop-core\nunit: orders-cli\ntype: cli\nscaffoldedFrom: []\n"
 	if string(identity) != want {
 		t.Errorf(".thopus.yaml = %q, want %q", identity, want)
 	}

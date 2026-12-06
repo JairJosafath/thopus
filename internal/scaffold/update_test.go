@@ -271,7 +271,7 @@ func TestRenderLayerRefusesOperatorPaths(t *testing.T) {
 }
 
 func TestUpdateMessage(t *testing.T) {
-	in := Input{Project: "tools", SoftwareSystem: "tools", Unit: "cel-language-server"}
+	in := Input{Project: "tools", Problem: "tools", Unit: "cel-language-server"}
 	u := Update{Files: tree("AGENTS.md", "x")}
 	want := "Update the Standard go-standard to v1.1.1\n\n" +
 		"Brings the files of go-standard from v1.0.0 to v1.1.1 for Unit cel-language-server.\n\n" +
@@ -305,7 +305,7 @@ func TestUpdateMessage(t *testing.T) {
 
 // #97: the commit that brings a Standard into an adopted repository.
 func TestAdoptionMessage(t *testing.T) {
-	in := Input{Project: "tools", SoftwareSystem: "tools", Unit: "cel-language-server"}
+	in := Input{Project: "tools", Problem: "tools", Unit: "cel-language-server"}
 	want := "Bring in the Standard go-standard at v1.1.1\n\n" +
 		"Writes the files of go-standard at v1.1.1 that the repository of Unit cel-language-server didn't " +
 		"hold as the Standard renders them.\n" +
@@ -328,7 +328,7 @@ func TestAdoptionMessage(t *testing.T) {
 }
 
 func TestUpdateMessageBetweenChecksModes(t *testing.T) {
-	in := Input{Project: "tools", SoftwareSystem: "tools", Unit: "cel-language-server"}
+	in := Input{Project: "tools", Problem: "tools", Unit: "cel-language-server"}
 	u := Update{Files: tree(".gitea/workflows/check.yaml", "x")}
 	want := "Update the Standard go-standard to v1.1.1, with the full check before release\n\n" +
 		"Brings the files of go-standard from v1.0.0 to v1.1.1 for Unit cel-language-server.\n" +
@@ -429,7 +429,7 @@ func TestPlanTake(t *testing.T) {
 }
 
 func TestTakeMessage(t *testing.T) {
-	in := Input{Project: "tools", SoftwareSystem: "tools", Unit: "cel-lens-core"}
+	in := Input{Project: "tools", Problem: "tools", Unit: "cel-lens-core"}
 	take := Take{Taken: []model.TakenFile{{Path: ".gitea/workflows/check.yaml"}}}
 	want := "Bring .gitea/workflows/check.yaml up to date with go-standard v1.1.6\n\n" +
 		"Takes the version of go-standard at v1.1.6 of .gitea/workflows/check.yaml for Unit cel-lens-core, " +

@@ -182,7 +182,7 @@ var _ = Describe("Git events", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
-		mustCreate(newSystem(ns, "webshop-core"), unit, newCrew(ns))
+		mustCreate(newHandProblem(ns, "webshop-core"), unit, newCrew(ns))
 		issue := newTask(ns, "issue-7", "")
 		issue.Spec.Issue = 7
 		other := newTask(ns, "issue-8", "")

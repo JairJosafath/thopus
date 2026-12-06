@@ -281,7 +281,7 @@ var _ = Describe("Container images", func() {
 		// A service without a Deployment: no catalog choice of its builds an image.
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.DeploymentRef = nil
-		mustCreate(newSystem(ns, "webshop-core"), unit, newCrew(ns))
+		mustCreate(newHandProblem(ns, "webshop-core"), unit, newCrew(ns))
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
@@ -318,7 +318,7 @@ var _ = Describe("Container images", func() {
 		unit.Spec.FrameworkRef.Name = model.FrameworkAWSFargate
 		unit.Spec.ComputeRef = nil
 		unit.Spec.DeploymentRef = &factoryv1beta1.LocalRef{Name: model.DeploymentHostRelease}
-		mustCreate(newSystem(ns, "webshop-core"), fargate, hostRelease, unit, newCrew(ns))
+		mustCreate(newHandProblem(ns, "webshop-core"), fargate, hostRelease, unit, newCrew(ns))
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))

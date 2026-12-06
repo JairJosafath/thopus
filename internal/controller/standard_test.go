@@ -49,7 +49,7 @@ var _ = Describe("Unit Standard", func() {
 		createFactory(ns)
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "strict"}
-		mustCreate(newSystem(ns, "webshop-core"), newStandard(ns, "strict", "go-cli"), unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), newStandard(ns, "strict", "go-cli"), unit)
 
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
@@ -67,7 +67,7 @@ var _ = Describe("Unit Standard", func() {
 		createFactory(ns)
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
-		mustCreate(newSystem(ns, "webshop-core"), unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
 
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
@@ -88,7 +88,7 @@ var _ = Describe("Unit Standard", func() {
 		createFactory(ns)
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
-		mustCreate(newSystem(ns, "webshop-core"), newStandard(ns, "python-strict", "python-fastapi"), unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), newStandard(ns, "python-strict", "python-fastapi"), unit)
 
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
@@ -106,7 +106,7 @@ var _ = Describe("Unit Standard", func() {
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
 		plain := newUnit(ns, "orders-worker", "webshop-core", factoryv1beta1.UnitTypeService)
-		mustCreate(newSystem(ns, "webshop-core"), newStandard(ns, "python-strict", "python-fastapi"), unit, plain)
+		mustCreate(newHandProblem(ns, "webshop-core"), newStandard(ns, "python-strict", "python-fastapi"), unit, plain)
 
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())

@@ -109,7 +109,7 @@ func githubOrdersAPI(ns string, provider *factoryv1beta1.GitProvider) {
 			Spec: newCatalogSpec(templatesURL+"small", "v1.2.0", service)},
 		&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
 			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.12.0", service)},
-		newSystem(ns, "webshop-core"), unit)
+		newHandProblem(ns, "webshop-core"), unit)
 }
 
 // gitProviderCondition is the GitProvider github's condition kind, once set.
@@ -239,7 +239,7 @@ var _ = Describe("A GitProvider of provider github (#81)", func() {
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
 		story := modelFile(
 			&factoryv1beta1.Project{ObjectMeta: objectMeta(ns, ns), Spec: factoryv1beta1.ProjectSpec{DisplayName: "Test story"}},
-			newSystem(ns, "webshop-core"), unit)
+			newHandProblem(ns, "webshop-core"), unit)
 		setup := modelFile(provider,
 			&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
 				Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.7.0", service)},

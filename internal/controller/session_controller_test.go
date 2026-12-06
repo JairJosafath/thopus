@@ -33,7 +33,7 @@ var _ = Describe("Session", func() {
 		ns := newProjectNamespace()
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		session := newSession(ns, "orders-api-k7f3q", "orders-api")
-		mustCreate(newSystem(ns, "webshop-core"), unit, session)
+		mustCreate(newHandProblem(ns, "webshop-core"), unit, session)
 
 		By("the client reporting in")
 		// The client keeps reporting in until the Unit counts it, as
@@ -48,7 +48,7 @@ var _ = Describe("Session", func() {
 			g.Expect(k8sClient.Get(ctx, key(ns, session.Name), session)).To(Succeed())
 			g.Expect(controlledBy(session, unit)).To(BeTrue())
 			g.Expect(session.Labels).To(HaveKeyWithValue(factoryv1beta1.LabelUnit, "orders-api"))
-			g.Expect(session.Labels).To(HaveKeyWithValue(factoryv1beta1.LabelSoftwareSystem, "webshop-core"))
+			g.Expect(session.Labels).To(HaveKeyWithValue(factoryv1beta1.LabelProblem, "webshop-core"))
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 			g.Expect(unit.Status.ActiveSessions).To(BeEquivalentTo(1))
 		}).Should(Succeed())

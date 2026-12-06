@@ -119,7 +119,7 @@ var _ = Describe("Problem release cadence", func() {
 		}).Should(Succeed())
 		plan = linterPlan(ns, 0)
 		plan[model.PlanSuggestionsFile] = scaffold.File{Data: []byte(fmt.Sprintf(
-			"- {container: linter, issue: %d, answer: take, fix: true, now: true, why: The prompt ships it today.}\n",
+			"- {unit: linter, issue: %d, answer: take, fix: true, now: true, why: The prompt ships it today.}\n",
 			flaky))}
 		planRoundOf(ns, 2, "Take the test of the empty rule, and ship it today.", plan)
 		taken := gitFake.Issue(ns, "linter", flaky)
@@ -140,7 +140,7 @@ var _ = Describe("Problem release cadence", func() {
 		problem.Spec.Prompts = []string{"Add a web front end."}
 		mustCreate(problem)
 		plan := releasingLinterPlan(ns, 1)
-		plan[model.PlanModelFile] = scaffold.File{Data: []byte(projectDoc(ns) + linterDocs + engineUnit("web", "Web"))}
+		plan[model.PlanModelFile] = scaffold.File{Data: []byte(linterDocs + engineUnit("web", "Web"))}
 		plan["plan/issues/02-web.md"] = scaffold.File{Data: []byte(strings.Replace(linterIssue(2), "Lint rule 2",
 			"Show the lint", 1))}
 		planRoundOf(ns, 1, "", plan)

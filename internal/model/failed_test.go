@@ -103,8 +103,8 @@ func TestFailedReason(t *testing.T) {
 
 func TestParsePlanFailedAnswers(t *testing.T) {
 	files := map[string]string{PlanModelFile: happyModel, PlanChoicesFile: "- one\n",
-		PlanFailedFile: "- container: cli\n  issue: 1\n  answer: retry\n  why: The engine's checker is merged.\n" +
-			"  clarify: |\n    Import the checker.\n- container: cli\n  issue: 2\n  answer: close\n  why: Split.\n"}
+		PlanFailedFile: "- unit: cli\n  issue: 1\n  answer: retry\n  why: The engine's checker is merged.\n" +
+			"  clarify: |\n    Import the checker.\n- unit: cli\n  issue: 2\n  answer: close\n  why: Split.\n"}
 	plan, err := ParsePlan(files)
 	if err != nil {
 		t.Fatal(err)
@@ -117,7 +117,7 @@ func TestParsePlanFailedAnswers(t *testing.T) {
 		t.Errorf("answers = %+v, want %+v", plan.FailedAnswers, want)
 	}
 
-	files[PlanFailedFile] = "- container: cli\n  number: 1\n"
+	files[PlanFailedFile] = "- unit: cli\n  number: 1\n"
 	if _, err := ParsePlan(files); err == nil || !strings.Contains(err.Error(), PlanFailedFile) {
 		t.Errorf("an unknown field: err = %v, want one naming %s", err, PlanFailedFile)
 	}
@@ -318,7 +318,7 @@ func TestFailedComment(t *testing.T) {
 
 // The guide's plan/failed.yaml example parses and is accepted.
 func TestPlannerGuideFailedExample(t *testing.T) {
-	start := strings.Index(plannerGuideText, "- container: cel-lens-cli")
+	start := strings.Index(plannerGuideText, "- unit: cel-lens-cli")
 	end := strings.Index(plannerGuideText[start:], "```")
 	if start < 0 || end < 0 {
 		t.Fatal("PLANNER.md lacks the plan/failed.yaml example")
@@ -344,9 +344,9 @@ func TestWorkspaceFailed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "- container: cli\n  issue: 1\n  title: The CLI\n  kind: failed\n  reason: 'Task `cli-1` failed: no changes'\n" +
+	want := "- unit: cli\n  issue: 1\n  title: The CLI\n  kind: failed\n  reason: 'Task `cli-1` failed: no changes'\n" +
 		"  tries: 1\n  body: Add a CLI.\n" +
-		"- container: web\n  issue: 2\n  title: Add alt text\n  kind: person\n" +
+		"- unit: web\n  issue: 2\n  title: Add alt text\n  kind: person\n" +
 		"  reason: Handed back by a person; see the issue.\n  tries: 0\n  body: |-\n    Add a CLI.\n\n" +
 		"    ## Acceptance criteria\n\n    - [ ] `lens check` prints the result\n"
 	if got != want {
@@ -418,7 +418,7 @@ func TestFailedMessage(t *testing.T) {
 func TestPlanTextCutByAComment(t *testing.T) {
 	const full = "Its only change, #136, already shipped in v0.2.0."
 	ask := func(why string) string {
-		return "- container: engine\n  issue: 158\n  answer: ask   # or wait\n  why: It needs you.\n" +
+		return "- unit: engine\n  issue: 158\n  answer: ask   # or wait\n  why: It needs you.\n" +
 			"  recommend:\n    answer: close\n    why: " + why + "\n"
 	}
 	tests := []struct {
@@ -434,7 +434,7 @@ func TestPlanTextCutByAComment(t *testing.T) {
 			`line 7: why: reads only "Its only change,", since YAML takes "#136, already shipped in v0.2.0."`},
 		{"wrapped, whole", ask("Its only change, PR 136,\n      already shipped in v0.2.0."),
 			"Its only change, PR 136, already shipped in v0.2.0.", ""},
-		{"a cut clarify", "- container: engine\n  issue: 158\n  answer: retry\n  why: The prompt says so.\n" +
+		{"a cut clarify", "- unit: engine\n  issue: 158\n  answer: retry\n  why: The prompt says so.\n" +
 			"  clarify: Use the checker, #2 merged it.\n", "", `line 5: clarify: reads only "Use the checker,"`},
 	}
 	for _, tc := range tests {
@@ -454,7 +454,7 @@ func TestPlanTextCutByAComment(t *testing.T) {
 			}
 		})
 	}
-	if _, err := parseAnswers("- {container: a, issue: 1, answer: take, why: x}\n- container: a\n  issue: 2\n" +
+	if _, err := parseAnswers("- {unit: a, issue: 1, answer: take, why: x}\n- unit: a\n  issue: 2\n" +
 		"  why: Done in\n    #4 already.\n  answer: skip\n"); err == nil || !strings.Contains(err.Error(), "line 4: why: reads only \"Done in\"") {
 		t.Errorf("suggestions: err = %v, want the cut why refused", err)
 	}

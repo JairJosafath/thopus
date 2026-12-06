@@ -101,7 +101,7 @@ var _ = Describe("Unit naming a Bundle", func() {
 	It("waits for a missing Bundle, naming it", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		mustCreate(newSystem(ns, "webshop-core"), newBundledUnit(ns, "orders-api", "web-service"))
+		mustCreate(newHandProblem(ns, "webshop-core"), newBundledUnit(ns, "orders-api", "web-service"))
 
 		Eventually(func(g Gomega) {
 			var unit factoryv1beta1.Unit
@@ -121,7 +121,7 @@ var _ = Describe("Unit naming a Bundle", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		bundle := newBundle(ns, "web-service", "python-fastapi", "medium", "k8s-manifests")
-		mustCreate(newSystem(ns, "webshop-core"), bundle,
+		mustCreate(newHandProblem(ns, "webshop-core"), bundle,
 			newUnit(ns, "twin", "webshop-core", factoryv1beta1.UnitTypeService),
 			newBundledUnit(ns, "bundled", "web-service"))
 
@@ -167,7 +167,7 @@ var _ = Describe("Unit naming a Bundle", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		bundle := newBundle(ns, "web-service", "python-fastapi", "small", "k8s-manifests")
-		mustCreate(newSystem(ns, "webshop-core"), bundle,
+		mustCreate(newHandProblem(ns, "webshop-core"), bundle,
 			newUnit(ns, "twin", "webshop-core", factoryv1beta1.UnitTypeService),
 			newBundledUnit(ns, "bundled", "web-service"))
 		bundled := eventuallyUnit(ns, "bundled", factoryv1beta1.UnitReady)
@@ -209,14 +209,14 @@ var _ = Describe("Unit naming a Bundle", func() {
 
 	It("recovers the expansion the earlier attempt pushed when the Bundle changed since (#1621)", func() {
 		ns := newProjectNamespace()
-		in := scaffold.Input{Project: ns, SoftwareSystem: "webshop-core", Unit: "orders-api", Bundle: "web-service",
+		in := scaffold.Input{Project: ns, Problem: "webshop-core", Unit: "orders-api", Bundle: "web-service",
 			Framework: "python-fastapi", Standard: "python-standard", Compute: "small", Deployment: "k8s-manifests"}
 		from := []string{"python-fastapi@v1.7.0", "python-standard@v1.0.0", "small@v1.2.0", "k8s-manifests@v1.12.0"}
 		gitFake.SeedRepo(ns, "orders-api", scaffold.CommitMessage(in, from, nil))
 		pushes := gitFake.PushCount()
 		createFactory(ns)
 		// The Bundle no longer names the Standard the push used.
-		mustCreate(newSystem(ns, "webshop-core"), newStandard(ns, "python-standard", "python-fastapi"),
+		mustCreate(newHandProblem(ns, "webshop-core"), newStandard(ns, "python-standard", "python-fastapi"),
 			newBundle(ns, "web-service", "python-fastapi", "small", "k8s-manifests"),
 			newBundledUnit(ns, "orders-api", "web-service"))
 
@@ -242,7 +242,7 @@ var _ = Describe("Unit naming a Bundle", func() {
 	It("fails a Bundle whose entries don't fit the Unit, naming the bundle", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		mustCreate(newSystem(ns, "webshop-core"), newBundle(ns, "operator-kit", "go-kubebuilder", "small", ""),
+		mustCreate(newHandProblem(ns, "webshop-core"), newBundle(ns, "operator-kit", "go-kubebuilder", "small", ""),
 			newBundledUnit(ns, "orders-api", "operator-kit"))
 
 		unit := eventuallyUnit(ns, "orders-api", factoryv1beta1.UnitFailed)

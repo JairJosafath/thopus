@@ -176,7 +176,7 @@ func TestAdoptionProposal(t *testing.T) {
 	dir := filepath.Join("..", "..", "config", "samples", "adopt", "proposed")
 	for _, name := range slices.Sorted(maps.Keys(adoptRepos)) {
 		t.Run(name, func(t *testing.T) {
-			manifests, identity := AdoptionProposal(AdoptionInput{Project: "billing", System: "billing-core",
+			manifests, identity := AdoptionProposal(AdoptionInput{Project: "billing", Problem: "billing-core",
 				Unit: name, GitProvider: "git"}, adoptRepos[name].detect())
 			file := filepath.Join(dir, name+".yaml")
 			if os.Getenv("THOPUS_UPDATE_PROPOSALS") != "" {
@@ -191,7 +191,7 @@ func TestAdoptionProposal(t *testing.T) {
 			if manifests != string(want) {
 				t.Errorf("AdoptionProposal() differs from %s; THOPUS_UPDATE_PROPOSALS=1 writes it:\n%s", file, manifests)
 			}
-			if !strings.HasPrefix(identity, "project: billing\nsoftwareSystem: billing-core\ncontainer: "+name+"\ntype: ") ||
+			if !strings.HasPrefix(identity, "project: billing\nproblem: billing-core\nunit: "+name+"\ntype: ") ||
 				!strings.HasSuffix(identity, "\nscaffoldedFrom: []\n") {
 				t.Errorf("identity = %q, want the project, the system, the Unit and its type", identity)
 			}

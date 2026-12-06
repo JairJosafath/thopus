@@ -65,7 +65,7 @@ func readyUnit(ns string) {
 	unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
 	standard := newStandard(ns, "python-strict", "python-fastapi")
 	standard.Spec.ProtectedPaths = []string{"Makefile", "ruff.toml"}
-	mustCreate(newSystem(ns, "webshop-core"), standard, unit)
+	mustCreate(newHandProblem(ns, "webshop-core"), standard, unit)
 	Eventually(func(g Gomega) {
 		g.Expect(k8sClient.Get(ctx, key(ns, name), unit)).To(Succeed())
 		g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
@@ -759,7 +759,7 @@ var _ = Describe("Task", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
-		mustCreate(newSystem(ns, "webshop-core"), unit, newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))
+		mustCreate(newHandProblem(ns, "webshop-core"), unit, newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "add-crop")
 			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskFailed))

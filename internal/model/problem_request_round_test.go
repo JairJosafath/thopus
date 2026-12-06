@@ -242,8 +242,7 @@ func TestProblemWorkspaceRequestsFromASource(t *testing.T) {
 // what it has no Unit or no room for; CheckRequestAnswers takes its plan.
 func TestStandInPlanRequests(t *testing.T) {
 	catalog := []CatalogEntry{{Side: SideFramework, Name: "go-cli", SupportedTypes: []string{TypeCLI}}}
-	system := PlanObject{Kind: KindSoftwareSystem, Name: "tools"}
-	lend := PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "tools", Type: TypeCLI,
+	lend := PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeCLI,
 		GitProvider: "gitea", Framework: "go-cli"}
 	request := func(n int, title, body string) Request {
 		return Request{Repository: "acme/lend", Number: n, Author: "ada", Title: title, Body: body}
@@ -260,7 +259,7 @@ func TestStandInPlanRequests(t *testing.T) {
 	}{
 		{
 			name: "a request and a prompt, for the Problem's Unit",
-			ws: ProblemWorkspace{IdeaPlanned: true, Objects: []PlanObject{system, lend}, PromptsPlanned: 0,
+			ws: ProblemWorkspace{IdeaPlanned: true, Objects: []PlanObject{lend}, PromptsPlanned: 0,
 				Prompts:  []string{"Add a calendar."},
 				Requests: []Request{request(12, "Dark theme", "Please add\na dark theme.")}},
 			issues:  []string{"lend: Stand-in: Add a calendar.", "lend: Stand-in: Dark theme"},
@@ -268,18 +267,18 @@ func TestStandInPlanRequests(t *testing.T) {
 		},
 		{
 			name:    "a request with the idea, for its new Unit",
-			ws:      ProblemWorkspace{Objects: []PlanObject{system}, Requests: []Request{request(3, "Dark theme", "")}},
+			ws:      ProblemWorkspace{Requests: []Request{request(3, "Dark theme", "")}},
 			issues:  []string{"lend: Stand-in: start lend", "lend: Stand-in: Dark theme"},
 			answers: []string{"acme/lend#3 take [2]"},
 		},
 		{
 			name:    "no Unit to file it for",
-			ws:      ProblemWorkspace{IdeaPlanned: true, Objects: []PlanObject{system}, Requests: []Request{request(3, "Dark theme", "")}},
+			ws:      ProblemWorkspace{IdeaPlanned: true, Requests: []Request{request(3, "Dark theme", "")}},
 			answers: []string{"acme/lend#3 skip []"},
 		},
 		{
 			name: "more than a round has room for",
-			ws:   ProblemWorkspace{IdeaPlanned: true, Objects: []PlanObject{system, lend}, Requests: many},
+			ws:   ProblemWorkspace{IdeaPlanned: true, Objects: []PlanObject{lend}, Requests: many},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

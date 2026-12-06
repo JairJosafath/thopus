@@ -74,7 +74,7 @@ func createOperationsUnit(ns string, ops *factoryv1beta1.OperationsSpec) {
 	unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 	unit.Spec.FrameworkRef = factoryv1beta1.LocalRef{Name: opsFramework}
 	unit.Spec.Operations = ops
-	mustCreate(newOperationsFramework(ns, true), newSystem(ns, "webshop-core"), unit)
+	mustCreate(newOperationsFramework(ns, true), newHandProblem(ns, "webshop-core"), unit)
 	eventuallyOperationsApplied(ns, metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
 }
 
@@ -202,7 +202,7 @@ var _ = Describe("Unit operations", func() {
 		mustCreate(
 			&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "go-cli"),
 				Spec: newFrameworkSpec(templatesURL+"go-cli", "v1.2.0", factoryv1beta1.UnitTypeCLI)},
-			newSystem(ns, "webshop-core"), unit)
+			newHandProblem(ns, "webshop-core"), unit)
 
 		unit = eventuallyOperationsApplied(ns, metav1.ConditionFalse, factoryv1beta1.ReasonNotReadByFramework)
 		Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
@@ -222,7 +222,7 @@ var _ = Describe("Unit operations", func() {
 				Backups: &factoryv1beta1.OperationsBackups{RetentionDays: new(int32(0))},
 				Alerts:  &factoryv1beta1.OperationsAlerts{Email: "ops@example.com"},
 			}
-			mustCreate(newOperationsFramework(ns, false), newSystem(ns, "webshop-core"), unit)
+			mustCreate(newOperationsFramework(ns, false), newHandProblem(ns, "webshop-core"), unit)
 
 			unit = eventuallyOperationsApplied(ns, metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
 			Expect(unit.Spec.Operations).To(Equal(&factoryv1beta1.OperationsSpec{

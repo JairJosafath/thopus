@@ -46,7 +46,7 @@ var _ = Describe("Unit adoption with the repository's own check", func() {
 			"Cargo.toml":               {Data: []byte("[package]\nname = \"orders-api\"\n")},
 			".github/workflows/ci.yml": {Data: []byte("name: ci\n")},
 		})
-		mustCreate(newSystem(ns, "webshop-core"), createBareAdoption(ns, mutate))
+		mustCreate(newHandProblem(ns, "webshop-core"), createBareAdoption(ns, mutate))
 		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 	}
 	// protected waits for the Unit's Protected condition to be status,

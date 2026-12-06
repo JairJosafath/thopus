@@ -21,18 +21,11 @@ import "testing"
 // pythonJobPlan is a planner's plan for a job on Kubernetes: python-cli with
 // python-standard, run by k8s-manifests' Job on small.
 const pythonJobPlan = `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: shop
-spec:
-  description: Sells lamps
----
-apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata:
   name: nightly-report
 spec:
-  softwareSystemRef: {name: shop}
+  problemRef: {name: shop}
   description: Sums the day's sales once and exits
   type: job
   gitProviderRef: {name: gitea}
@@ -45,7 +38,7 @@ spec:
 // #1595: k8s-manifests renders a Job, and python-cli is the Framework that
 // runs one; the chart's catalog takes a python-cli job with python-standard.
 func TestJobPlansOnPythonCLIOnKubernetes(t *testing.T) {
-	current := CurrentModel{Namespace: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	plan, err := ParsePlan(map[string]string{
 		PlanModelFile:   pythonJobPlan,
 		PlanChoicesFile: "- nightly-report runs once a night on Kubernetes, so it is a job on python-cli\n",

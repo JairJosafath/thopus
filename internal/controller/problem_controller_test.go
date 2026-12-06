@@ -175,7 +175,7 @@ var _ = Describe("Problem", func() {
 
 		It("won't share a Unit's repository", func() {
 			createFactory(ns)
-			mustCreate(newSystem(ns, "webshop-core"),
+			mustCreate(newHandProblem(ns, "webshop-core"),
 				newUnit(ns, repo, "webshop-core", factoryv1beta1.UnitTypeService), newProblem(ns, "cel-lens"))
 			problem := &factoryv1beta1.Problem{}
 			Eventually(func(g Gomega) {
@@ -390,7 +390,7 @@ var _ = Describe("Problem", func() {
 		It("let the oldest go when promptsRetired counts them", func() {
 			problem := newProblem(ns, "retired", "one", "two", "three")
 			mustCreate(problem)
-			planned(problem, 3)
+			promptsPlannedTo(problem, 3)
 			Expect(patch(problem, func() {
 				problem.Spec.Prompts, problem.Spec.PromptsRetired = []string{"three", "four"}, 2
 			})).To(Succeed())
@@ -402,7 +402,7 @@ var _ = Describe("Problem", func() {
 		It("refuse a retirement promptsRetired doesn't count right", func() {
 			problem := newProblem(ns, "miscounted", "one", "two", "three")
 			mustCreate(problem)
-			planned(problem, 3)
+			promptsPlannedTo(problem, 3)
 			for _, change := range []func(){
 				func() { problem.Spec.Prompts, problem.Spec.PromptsRetired = []string{"three"}, 1 },
 				func() { problem.Spec.Prompts, problem.Spec.PromptsRetired = []string{"two", "three"}, 2 },
@@ -418,7 +418,7 @@ var _ = Describe("Problem", func() {
 		It("refuse a promptsRetired that goes down", func() {
 			problem := newProblem(ns, "unretired", "one", "two")
 			mustCreate(problem)
-			planned(problem, 2)
+			promptsPlannedTo(problem, 2)
 			Expect(patch(problem, func() { problem.Spec.Prompts, problem.Spec.PromptsRetired = []string{"two"}, 1 })).
 				To(Succeed())
 			Expect(patch(problem, func() { problem.Spec.Prompts, problem.Spec.PromptsRetired = []string{"one", "two"}, 0 })).
@@ -432,7 +432,7 @@ var _ = Describe("Problem", func() {
 			Expect(patch(problem, func() { problem.Spec.Prompts, problem.Spec.PromptsRetired = []string{"two", "three"}, 1 })).
 				To(MatchError(ContainSubstring(unplanned)), "no round planned any")
 			Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(problem), problem)).To(Succeed())
-			planned(problem, 1)
+			promptsPlannedTo(problem, 1)
 			Expect(patch(problem, func() { problem.Spec.Prompts, problem.Spec.PromptsRetired = []string{"three"}, 2 })).
 				To(MatchError(ContainSubstring(unplanned)), "the second prompt is unplanned")
 			Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(problem), problem)).To(Succeed())
@@ -452,7 +452,7 @@ var _ = Describe("Problem", func() {
 
 // planned records in problem's status that rounds planned n of its prompts, as
 // an applied round does.
-func planned(problem *factoryv1beta1.Problem, n int32) {
+func promptsPlannedTo(problem *factoryv1beta1.Problem, n int32) {
 	GinkgoHelper()
 	orig := problem.DeepCopy()
 	problem.Status.PromptsPlanned = n

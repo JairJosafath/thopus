@@ -503,7 +503,7 @@ var _ = Describe("Unit adoption with a Standard the repository doesn't hold", fu
 		"no pull request until the Unit names one of them (#97)", func() {
 		ns := newProjectNamespace()
 		gitFake.SeedRepoFiles(ns, "orders-api", "Import orders-api\n", ownRepository(ns))
-		mustCreate(newStandard(ns, "python-strict", "python-fastapi"), newSystem(ns, "webshop-core"),
+		mustCreate(newStandard(ns, "python-strict", "python-fastapi"), newHandProblem(ns, "webshop-core"),
 			createBareAdoption(ns, nil))
 		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		// unfit holds that the Standard is refused with message, the Unit

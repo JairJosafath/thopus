@@ -126,7 +126,7 @@ var _ = Describe("Problem failed issues", func() {
 				HaveSuffix("Say in a prompt whether to try again.")))
 			g.Expect(problemEventNotes(g, ns, eventIssueFailed)).To(ConsistOf(ContainSubstring(fmt.Sprintf("Issue linter#%d", n))))
 			failed := string(gitFake.MainFiles(ns, problemRepo)[model.WorkspaceFailedFile].Data)
-			g.Expect(failed).To(And(ContainSubstring("container: linter"), ContainSubstring("kind: failed"),
+			g.Expect(failed).To(And(ContainSubstring("unit: linter"), ContainSubstring("kind: failed"),
 				ContainSubstring("Rule 1 is linted.")))
 			g.Expect(failed).NotTo(ContainSubstring("orders-api"))
 		}).Should(Succeed())
@@ -182,7 +182,7 @@ var _ = Describe("Problem failed issues", func() {
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"I added the screenshot."} })).To(Succeed())
 		planRound(ns, 2, 1, failedPlan(ns,
-			fmt.Sprintf("- {container: linter, issue: %d, answer: retry, why: Try it again.}\n", n)))
+			fmt.Sprintf("- {unit: linter, issue: %d, answer: retry, why: Try it again.}\n", n)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
 				ContainSubstring(fmt.Sprintf("retries linter#%d", n)), ContainSubstring("needs a person, not agents"))))
@@ -191,7 +191,7 @@ var _ = Describe("Problem failed issues", func() {
 
 		By("closing it when a plan closes it")
 		planRound(ns, 2, 2, failedPlan(ns,
-			fmt.Sprintf("- {container: linter, issue: %d, answer: close, why: The prompt says the screenshot is in.}\n", n)))
+			fmt.Sprintf("- {unit: linter, issue: %d, answer: close, why: The prompt says the screenshot is in.}\n", n)))
 		Eventually(func(g Gomega) {
 			issue := gitFake.Issue(ns, "linter", n)
 			g.Expect(issue.State).To(Equal("closed"))
@@ -240,7 +240,7 @@ var _ = Describe("Problem failed issues", func() {
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Drop rules 1 and 2 and their Makefile changes."} })).
 			To(Succeed())
 		closeAnswer := func(n int) string {
-			return fmt.Sprintf("- {container: linter, issue: %d, answer: close, why: The prompt drops it.}\n", n)
+			return fmt.Sprintf("- {unit: linter, issue: %d, answer: close, why: The prompt drops it.}\n", n)
 		}
 		planRound(ns, 2, 1, failedPlan(ns, closeAnswer(first)+closeAnswer(firstChange)+closeAnswer(secondChange)+
 			closeAnswer(second)))
@@ -321,7 +321,7 @@ var _ = Describe("Problem failed issues", func() {
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Try the Makefile change again."} })).To(Succeed())
 		planRound(ns, 2, 1, failedPlan(ns,
-			fmt.Sprintf("- {container: linter, issue: %d, answer: retry, why: Try it again.}\n", n)))
+			fmt.Sprintf("- {unit: linter, issue: %d, answer: retry, why: Try it again.}\n", n)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
 				ContainSubstring(fmt.Sprintf("retries linter#%d", n)),
@@ -332,7 +332,7 @@ var _ = Describe("Problem failed issues", func() {
 		By("deleting its proposal when a plan closes it")
 		gitFake.PushBranchHead(ns, "linter", proposal.Branch, "sha-proposal")
 		planRound(ns, 2, 2, failedPlan(ns,
-			fmt.Sprintf("- {container: linter, issue: %d, answer: close, why: The prompt drops it.}\n", n)))
+			fmt.Sprintf("- {unit: linter, issue: %d, answer: close, why: The prompt drops it.}\n", n)))
 		Eventually(func(g Gomega) {
 			g.Expect(gitFake.Issue(ns, "linter", n).State).To(Equal("closed"))
 		}).Should(Succeed())
@@ -365,7 +365,7 @@ var _ = Describe("Problem failed issues", func() {
 		gitFake.BlockOnClose(ns, "linter", n, fmt.Sprintf("#%d", other))
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Drop the Makefile change."} })).To(Succeed())
-		closeAnswer := fmt.Sprintf("- {container: linter, issue: %d, answer: close, why: The prompt drops it.}\n", n)
+		closeAnswer := fmt.Sprintf("- {unit: linter, issue: %d, answer: close, why: The prompt drops it.}\n", n)
 		planRound(ns, 2, 1, failedPlan(ns, closeAnswer))
 		// The host refused the close; the round's next pass read the blocker.
 		refused := fmt.Sprintf("could not close linter#%d (waits on #%d), which stays handed back", n, other)
@@ -452,7 +452,7 @@ var _ = Describe("Problem failed issues", func() {
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Tidy up the release."} })).To(Succeed())
 		planRound(ns, 2, 1, failedPlan(ns, fmt.Sprintf(
-			"- {container: linter, issue: %d, answer: close, why: Its only change shipped in v0.2.0.}\n", step)))
+			"- {unit: linter, issue: %d, answer: close, why: Its only change shipped in v0.2.0.}\n", step)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
 				ContainSubstring(fmt.Sprintf("closes linter#%d, the release step of v0.3.0, but #%d merged", step,
@@ -463,7 +463,7 @@ var _ = Describe("Problem failed issues", func() {
 		By("closing it once a person tagged the release: nothing is left to prepare")
 		gitFake.SetTag(ns, "linter", "v0.3.0", "c-by-hand")
 		planRound(ns, 2, 2, failedPlan(ns, fmt.Sprintf(
-			"- {container: linter, issue: %d, answer: close, why: A person released v0.3.0.}\n", step)))
+			"- {unit: linter, issue: %d, answer: close, why: A person released v0.3.0.}\n", step)))
 		Eventually(func(g Gomega) {
 			g.Expect(gitFake.Issue(ns, "linter", step).State).To(Equal("closed"))
 		}).Should(Succeed())
@@ -501,7 +501,7 @@ var _ = Describe("Problem failed issues", func() {
 		prompt := "The engine's checker is merged now: try rule 2 again, and drop rule 1."
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{prompt} })).To(Succeed())
 		planRound(ns, 2, 1, failedPlan(ns,
-			fmt.Sprintf("- {container: linter, issue: %d, answer: retry, why: Try it all again.}\n", tired)))
+			fmt.Sprintf("- {unit: linter, issue: %d, answer: retry, why: Try it all again.}\n", tired)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
 				ContainSubstring(model.PlanFailedFile), ContainSubstring(fmt.Sprintf("retries linter#%d", tired)),
@@ -511,13 +511,13 @@ var _ = Describe("Problem failed issues", func() {
 
 		By("retrying one with its clarification and closing the other, both with the prompt quoted")
 		planRound(ns, 2, 2, failedPlan(ns, fmt.Sprintf(`
-- container: linter
+- unit: linter
   issue: %d
   answer: retry
   why: The prompt says the engine's checker is merged now.
   clarify: |
     The engine's checker is merged; import it.
-- container: linter
+- unit: linter
   issue: %d
   answer: close
   why: The prompt drops rule 1.
@@ -585,11 +585,11 @@ var _ = Describe("Problem failed issues", func() {
 			problem.Spec.Prompts = []string{"Hold rule 1 until the engine lands; what about rule 2?"}
 		})).To(Succeed())
 		planRound(ns, 2, 1, failedPlan(ns, fmt.Sprintf(`
-- container: linter
+- unit: linter
   issue: %d
   answer: wait
   why: The prompt holds rule 1 until the engine lands.
-- container: linter
+- unit: linter
   issue: %d
   answer: ask
   why: The prompt asks what to do about rule 2.

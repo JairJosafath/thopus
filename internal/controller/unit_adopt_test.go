@@ -103,7 +103,7 @@ func failedAdoption(ns, reason string) *metav1.Condition {
 // said of a scaffold.
 func bareIdentity(ns string) scaffold.File {
 	GinkgoHelper()
-	data, err := scaffold.Identity{Project: ns, SoftwareSystem: "webshop-core", Unit: "orders-api",
+	data, err := scaffold.Identity{Project: ns, Problem: "webshop-core", Unit: "orders-api",
 		Type: string(factoryv1beta1.UnitTypeService)}.Marshal()
 	Expect(err).NotTo(HaveOccurred())
 	return scaffold.File{Data: data}
@@ -140,7 +140,7 @@ var _ = Describe("Unit adoption without the catalog", func() {
 	It("adopts a repository on its identity alone, naming no Framework, Standard, Compute or Deployment", func() {
 		ns := newProjectNamespace()
 		gitFake.SeedRepoFiles(ns, "orders-api", "Import orders-api\n", rustService(ns))
-		mustCreate(newSystem(ns, "webshop-core"), createBareAdoption(ns, nil))
+		mustCreate(newHandProblem(ns, "webshop-core"), createBareAdoption(ns, nil))
 
 		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionChoicesValid)).To(
@@ -154,13 +154,11 @@ var _ = Describe("Unit adoption without the catalog", func() {
 		Expect(unit.Status.RepositoryURL).NotTo(BeEmpty())
 	})
 
-	It("adopts with a Relationship to a DataStore, whose Connector it wires nothing of", func() {
+	It("adopts naming a Connector, of which it wires nothing", func() {
 		ns := newProjectNamespace()
 		gitFake.SeedRepoFiles(ns, "orders-api", "Import orders-api\n", rustService(ns))
-		mustCreate(newSystem(ns, "webshop-core"), newOrdersDB(ns),
-			newRelationship(ns, "orders-api-to-orders-db", element(factoryv1beta1.ElementUnit, "orders-api"),
-				element(factoryv1beta1.ElementDataStore, "orders-db")),
-			createBareAdoption(ns, nil))
+		mustCreate(newHandProblem(ns, "webshop-core"),
+			createBareAdoption(ns, func(c *factoryv1beta1.Unit) { c.Spec.ConnectorRefs = []string{"postgres"} }))
 
 		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		Expect(unit.Status.AppliedConnectors).To(BeEmpty(), "the factory rendered no Connector into it")
@@ -172,7 +170,7 @@ var _ = Describe("Unit adoption without the catalog", func() {
 	// history; then a retry.
 	It("fails NothingToAdopt while the repository is empty, and adopts it once its history is pushed", func() {
 		ns := newProjectNamespace()
-		mustCreate(newSystem(ns, "webshop-core"), createBareAdoption(ns, nil))
+		mustCreate(newHandProblem(ns, "webshop-core"), createBareAdoption(ns, nil))
 
 		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
 		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)).To(And(
@@ -194,7 +192,7 @@ var _ = Describe("Unit adoption without the catalog", func() {
 		ns := newProjectNamespace()
 		gitFake.SeedRepoFiles(ns, "orders-api", "Import orders-api\n", scaffold.Tree{
 			scaffold.IdentityPath: bareIdentity(ns), "app.py": {Data: []byte("print('orders')\n")}})
-		mustCreate(newSystem(ns, "webshop-core"), createBareAdoption(ns, func(c *factoryv1beta1.Unit) {
+		mustCreate(newHandProblem(ns, "webshop-core"), createBareAdoption(ns, func(c *factoryv1beta1.Unit) {
 			c.Spec.FrameworkRef = factoryv1beta1.LocalRef{Name: "python-fastapi"}
 		}))
 
@@ -208,7 +206,7 @@ var _ = Describe("Unit adoption without the catalog", func() {
 		files := rustService(ns)
 		delete(files, scaffold.IdentityPath)
 		gitFake.SeedRepoFiles(ns, "orders-api", "Import orders-api\n", files)
-		mustCreate(newSystem(ns, "webshop-core"), createBareAdoption(ns, nil))
+		mustCreate(newHandProblem(ns, "webshop-core"), createBareAdoption(ns, nil))
 		Expect(failedAdoption(ns, factoryv1beta1.ReasonIdentityMismatch).Message).To(ContainSubstring(scaffold.IdentityPath))
 	})
 
@@ -223,7 +221,7 @@ var _ = Describe("Unit adoption without the catalog", func() {
 		ns := newProjectNamespace()
 		gitFake.SeedRepoFiles(ns, "orders-api", "Import orders-api\n", rustService(ns))
 		days := int32(7)
-		mustCreate(newSystem(ns, "webshop-core"), createBareAdoption(ns, func(c *factoryv1beta1.Unit) {
+		mustCreate(newHandProblem(ns, "webshop-core"), createBareAdoption(ns, func(c *factoryv1beta1.Unit) {
 			c.Spec.Operations = &factoryv1beta1.OperationsSpec{Backups: &factoryv1beta1.OperationsBackups{RetentionDays: &days}}
 		}))
 		unit := eventuallyOperationsApplied(ns, metav1.ConditionFalse, factoryv1beta1.ReasonNotReadByFramework)

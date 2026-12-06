@@ -147,11 +147,11 @@ func newCIUpdate(t *testing.T, templates ciTemplates, recorded *factoryv1beta1.C
 		unit: &factoryv1beta1.Unit{
 			ObjectMeta: objectMeta("webshop", "orders-api"),
 			Spec: factoryv1beta1.UnitSpec{
-				SoftwareSystemRef: factoryv1beta1.LocalRef{Name: "webshop-core"},
-				Type:              factoryv1beta1.UnitTypeService,
-				FrameworkRef:      factoryv1beta1.LocalRef{Name: "go-cli"},
-				StandardRef:       &factoryv1beta1.LocalRef{Name: "go-standard"},
-				GitProviderRef:    factoryv1beta1.LocalRef{Name: "github"},
+				ProblemRef:     factoryv1beta1.LocalRef{Name: "webshop-core"},
+				Type:           factoryv1beta1.UnitTypeService,
+				FrameworkRef:   factoryv1beta1.LocalRef{Name: "go-cli"},
+				StandardRef:    &factoryv1beta1.LocalRef{Name: "go-standard"},
+				GitProviderRef: factoryv1beta1.LocalRef{Name: "github"},
 			},
 		},
 		status: &factoryv1beta1.UnitStatus{Standard: &factoryv1beta1.UnitStandardStatus{Name: "go-standard", Ref: "R1",
@@ -426,7 +426,7 @@ func TestRecoveredScaffoldRecordsItsCommitsCIImages287(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			c := newCIUpdate(t, templates, nil)
 			c.status = &factoryv1beta1.UnitStatus{}
-			in := scaffold.Input{Project: "webshop", SoftwareSystem: "webshop-core", Unit: "orders-api",
+			in := scaffold.Input{Project: "webshop", Problem: "webshop-core", Unit: "orders-api",
 				Standard: "go-standard", Checks: model.ChecksEveryChange, CIImages: tc.rendered}
 			msg := scaffold.CommitMessage(in, []string{"go-cli@R1", "go-standard@R1"}, nil)
 			if !tc.trailers {
@@ -447,7 +447,7 @@ func TestRecoveredScaffoldRecordsItsCommitsCIImages287(t *testing.T) {
 					WithStatusSubresource(c.unit).Build()}
 			if _, err := r.ready(ctx, c.unit, c.status, "go-standard",
 				model.ScaffoldedRef(info.ScaffoldedFrom, "go-standard"), info.ScaffoldedFrom, info.Domains,
-				info.Relationships, info.Checks, info.RenderedCIImages(), false, "recovered"); err != nil {
+				info.Connectors, info.Checks, info.RenderedCIImages(), false, "recovered"); err != nil {
 				t.Fatal(err)
 			}
 			if got := recordedCIImages(c.status.Standard.CIImages); got != tc.rendered {

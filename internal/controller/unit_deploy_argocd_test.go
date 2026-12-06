@@ -135,7 +135,7 @@ func readyCrewUnit(ns, name string, change func(*factoryv1beta1.Unit)) {
 	if change != nil {
 		change(unit)
 	}
-	mustCreate(newSystem(ns, "webshop-core"), unit, newCrewOf(ns, name))
+	mustCreate(newHandProblem(ns, "webshop-core"), unit, newCrewOf(ns, name))
 	Eventually(func(g Gomega) {
 		g.Expect(k8sClient.Get(ctx, key(ns, name), unit)).To(Succeed())
 		g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))

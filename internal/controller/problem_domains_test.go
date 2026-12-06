@@ -73,7 +73,7 @@ var _ = Describe("Problem rounds with Domains", func() {
 				HaveField("Status", metav1.ConditionTrue), HaveField("Reason", model.ReasonApplied)))
 			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
-		system := &factoryv1beta1.SoftwareSystem{}
+		system := &factoryv1beta1.Problem{}
 		Expect(k8sClient.Get(ctx, key(ns, "cel-lens"), system)).To(Succeed())
 		Expect(system.Spec.DomainRefs).To(Equal([]string{"webshop"}))
 		problem = getProblem(Default, ns)

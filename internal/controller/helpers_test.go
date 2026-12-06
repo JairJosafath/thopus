@@ -86,51 +86,27 @@ func objectMeta(ns, name string) metav1.ObjectMeta {
 	return metav1.ObjectMeta{Namespace: ns, Name: name}
 }
 
-func newSystem(ns, name string) *factoryv1beta1.SoftwareSystem {
-	return &factoryv1beta1.SoftwareSystem{
+// newHandProblem is a Problem written by hand, with no idea: the home of
+// hand-written Units.
+func newHandProblem(ns, name string) *factoryv1beta1.Problem {
+	return &factoryv1beta1.Problem{
 		ObjectMeta: objectMeta(ns, name),
-		Spec:       factoryv1beta1.SoftwareSystemSpec{DisplayName: name},
+		Spec:       factoryv1beta1.ProblemSpec{DisplayName: name},
 	}
 }
 
-func newPerson(ns, name string) *factoryv1beta1.Person {
-	return &factoryv1beta1.Person{ObjectMeta: objectMeta(ns, name)}
-}
-
-func newUnit(ns, name, system string, typ factoryv1beta1.UnitType) *factoryv1beta1.Unit {
+func newUnit(ns, name, problem string, typ factoryv1beta1.UnitType) *factoryv1beta1.Unit {
 	return &factoryv1beta1.Unit{
 		ObjectMeta: objectMeta(ns, name),
 		Spec: factoryv1beta1.UnitSpec{
-			SoftwareSystemRef: factoryv1beta1.LocalRef{Name: system},
-			Type:              typ,
-			GitProviderRef:    factoryv1beta1.LocalRef{Name: "forge"},
-			FrameworkRef:      factoryv1beta1.LocalRef{Name: "python-fastapi"},
-			ComputeRef:        &factoryv1beta1.LocalRef{Name: "small"},
-			DeploymentRef:     &factoryv1beta1.LocalRef{Name: "k8s-manifests"},
+			ProblemRef:     factoryv1beta1.LocalRef{Name: problem},
+			Type:           typ,
+			GitProviderRef: factoryv1beta1.LocalRef{Name: "forge"},
+			FrameworkRef:   factoryv1beta1.LocalRef{Name: "python-fastapi"},
+			ComputeRef:     &factoryv1beta1.LocalRef{Name: "small"},
+			DeploymentRef:  &factoryv1beta1.LocalRef{Name: "k8s-manifests"},
 		},
 	}
-}
-
-// newOrdersDB returns the sample story's orders-db: a Postgres DataStore in webshop-core.
-func newOrdersDB(ns string) *factoryv1beta1.DataStore {
-	return &factoryv1beta1.DataStore{
-		ObjectMeta: objectMeta(ns, "orders-db"),
-		Spec: factoryv1beta1.DataStoreSpec{
-			SoftwareSystemRef: factoryv1beta1.LocalRef{Name: "webshop-core"},
-			ConnectorRef:      factoryv1beta1.LocalRef{Name: "postgres"},
-		},
-	}
-}
-
-func newRelationship(ns, name string, source, target factoryv1beta1.ElementRef) *factoryv1beta1.Relationship {
-	return &factoryv1beta1.Relationship{
-		ObjectMeta: objectMeta(ns, name),
-		Spec:       factoryv1beta1.RelationshipSpec{Source: source, Target: target},
-	}
-}
-
-func element(kind factoryv1beta1.ElementKind, name string) factoryv1beta1.ElementRef {
-	return factoryv1beta1.ElementRef{Kind: kind, Name: name}
 }
 
 func newSession(ns, name, unit string) *factoryv1beta1.Session {

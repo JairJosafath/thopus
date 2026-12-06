@@ -26,18 +26,11 @@ import (
 // aws-static-site-ts with aws-standard, and no Compute or Deployment
 // (plans/aws-production.md, step 9).
 const staticSitePlan = `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: bakery
-spec:
-  description: Tells people about the bakery
----
-apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata:
   name: bakery-site
 spec:
-  softwareSystemRef: {name: bakery}
+  problemRef: {name: bakery}
   description: The bakery's website, on S3 behind CloudFront
   type: static-site
   gitProviderRef: {name: gitea}
@@ -82,7 +75,7 @@ func TestPlannerGuideStatesTheStaticSiteOnAWSCue(t *testing.T) {
 }
 
 func TestStaticSitePlansOnAWSStaticSiteTS(t *testing.T) {
-	current := CurrentModel{Namespace: "bakery", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "bakery", Problem: "bakery", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- bakery-site is a website on CloudFront, so it is a static-site on aws-static-site-ts\n",
 		PlanSummaryFile: "Planned the bakery's website on AWS.\n",

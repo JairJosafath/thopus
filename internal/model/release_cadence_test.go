@@ -425,7 +425,7 @@ func TestParsePlanReleaseNow(t *testing.T) {
 	}
 
 	answers := map[string]string{PlanModelFile: happyModel, PlanChoicesFile: "- one\n",
-		PlanSuggestionsFile: "- container: todo\n  issue: 5\n  answer: take\n  why: The prompt ships it today.\n" +
+		PlanSuggestionsFile: "- unit: todo\n  issue: 5\n  answer: take\n  why: The prompt ships it today.\n" +
 			"  fix: true\n  now: true\n"}
 	if plan, err := ParsePlan(answers); err != nil || len(plan.Answers) != 1 || !plan.Answers[0].Now {
 		t.Errorf("now: true: answers %+v, err %v; want one now", plan.Answers, err)

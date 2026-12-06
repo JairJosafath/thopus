@@ -52,10 +52,9 @@ func TestStandInPlan(t *testing.T) {
 	// the stand-in picks from withDeployment, so it takes c-ship over the sides.
 	bundles := []Bundle{{Name: "c-ship", Framework: "c-tool", Standard: "c-standard", Deployment: "z-ship"},
 		{Name: "a-web", Framework: "b-web"}}
-	system := PlanObject{Kind: KindSoftwareSystem, Name: "tools"}
-	lend := PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "tools", Type: TypeCLI,
+	lend := PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeCLI,
 		GitProvider: "gitea", Framework: "go-cli"}
-	other := PlanObject{Kind: KindUnit, Name: "api", SoftwareSystem: "tools", Type: TypeCLI,
+	other := PlanObject{Kind: KindUnit, Name: "api", Problem: "lend", Type: TypeCLI,
 		GitProvider: "gitea", Framework: "go-cli"}
 
 	cases := []struct {
@@ -65,8 +64,7 @@ func TestStandInPlan(t *testing.T) {
 		// one it adds, with its refs, when it adds one.
 		created []string
 		unit    PlanObject
-		// domains are the Domains the created SoftwareSystem names, when it
-		// creates one.
+		// domains are the Domains plan/domains.yaml names, when it picks some.
 		domains []string
 		// issues are Unit: title.
 		issues []string
@@ -76,29 +74,27 @@ func TestStandInPlan(t *testing.T) {
 	}{
 		{
 			name:    "idea, on the first Framework and type a Deployment ships, released (#1083)",
-			ws:      ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: withDeployment, Objects: []PlanObject{system}},
+			ws:      ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: withDeployment},
 			created: []string{"Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "tools", Type: TypeWorker,
+			unit: PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeWorker,
 				GitProvider: "gitea", Framework: "c-tool", Standard: "c-standard", Deployment: "z-ship"},
 			issues:   []string{"lend: Stand-in: start lend"},
 			releases: []string{"lend"},
 		},
 		{
-			name: "idea, on the first Bundle that supports the type, released (#1622)",
-			ws: ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: withDeployment, Bundles: bundles,
-				Objects: []PlanObject{system}},
+			name:    "idea, on the first Bundle that supports the type, released (#1622)",
+			ws:      ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: withDeployment, Bundles: bundles},
 			created: []string{"Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "tools", Type: TypeWorker,
+			unit: PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeWorker,
 				GitProvider: "gitea", Bundle: "c-ship"},
 			issues:   []string{"lend: Stand-in: start lend"},
 			releases: []string{"lend"},
 		},
 		{
-			name: "idea, on the sides when no Bundle supports the type (#1622)",
-			ws: ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: withDeployment, Bundles: bundles[1:],
-				Objects: []PlanObject{system}},
+			name:    "idea, on the sides when no Bundle supports the type (#1622)",
+			ws:      ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: withDeployment, Bundles: bundles[1:]},
 			created: []string{"Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "tools", Type: TypeWorker,
+			unit: PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeWorker,
 				GitProvider: "gitea", Framework: "c-tool", Standard: "c-standard", Deployment: "z-ship"},
 			issues:   []string{"lend: Stand-in: start lend"},
 			releases: []string{"lend"},
@@ -106,56 +102,39 @@ func TestStandInPlan(t *testing.T) {
 		{
 			name: "prompts, the Unit released already: nothing released again",
 			ws: ProblemWorkspace{Idea: "Neighbours lend tools.", IdeaPlanned: true, Catalog: withDeployment,
-				Objects: []PlanObject{system, lend}, Prompts: []string{"Add a calendar."}},
+				Objects: []PlanObject{lend}, Prompts: []string{"Add a calendar."}},
 			issues: []string{"lend: Stand-in: Add a calendar."},
 		},
 		{
-			name:    "idea, in the first SoftwareSystem, with the first Standard that fits",
-			ws:      ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: withStandard, Objects: []PlanObject{system}},
+			name:    "idea, with the first Standard that fits",
+			ws:      ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: withStandard},
 			created: []string{"Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "tools", Type: TypeCLI,
+			unit: PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeCLI,
 				GitProvider: "gitea", Framework: "hello", Standard: "hello-standard"},
 			issues: []string{"lend: Stand-in: start lend"},
 		},
 		{
-			name: "idea, in the first Internal SoftwareSystem, not an External one before it (#1428)",
-			ws: ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: noStandard, Objects: []PlanObject{
-				{Kind: KindSoftwareSystem, Name: "payments", Location: LocationExternal}, system}},
-			created: []string{"Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "tools", Type: TypeCLI,
-				GitProvider: "gitea", Framework: "go-cli"},
-			issues: []string{"lend: Stand-in: start lend"},
-		},
-		{
-			name:    "idea, in a new SoftwareSystem, only an External one there",
-			ws:      ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: noStandard, Objects: []PlanObject{{Kind: KindSoftwareSystem, Name: "payments", Location: LocationExternal}}},
-			created: []string{"SoftwareSystem/lend", "Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "lend", Type: TypeCLI,
-				GitProvider: "gitea", Framework: "go-cli"},
-			issues: []string{"lend: Stand-in: start lend"},
-		},
-		{
-			name:    "idea, in a new SoftwareSystem, without a Standard",
+			name:    "idea, without a Standard",
 			ws:      ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: noStandard},
-			created: []string{"SoftwareSystem/lend", "Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "lend", Type: TypeCLI,
+			created: []string{"Unit/lend"},
+			unit: PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeCLI,
 				GitProvider: "gitea", Framework: "go-cli"},
 			issues: []string{"lend: Stand-in: start lend"},
 		},
 		{
-			name:    "idea, in a new SoftwareSystem about the installed Domains the idea names (#1760)",
+			name:    "idea, about the installed Domains the idea names (#1760)",
 			ws:      ProblemWorkspace{Idea: "A Webshop for plants, no payments-provider yet.", Catalog: withDomains},
-			created: []string{"SoftwareSystem/lend", "Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "lend", Type: TypeCLI,
+			created: []string{"Unit/lend"},
+			unit: PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeCLI,
 				GitProvider: "gitea", Framework: "go-cli"},
 			domains: []string{"payments", "webshop"},
 			issues:  []string{"lend: Stand-in: start lend"},
 		},
 		{
-			name:    "idea, in a new SoftwareSystem, no installed Domain a word of the idea (#1760)",
+			name:    "idea, no installed Domain a word of the idea (#1760)",
 			ws:      ProblemWorkspace{Idea: "A webshopping site.", Catalog: withDomains},
-			created: []string{"SoftwareSystem/lend", "Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "lend", Type: TypeCLI,
+			created: []string{"Unit/lend"},
+			unit: PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeCLI,
 				GitProvider: "gitea", Framework: "go-cli"},
 			issues: []string{"lend: Stand-in: start lend"},
 		},
@@ -163,40 +142,41 @@ func TestStandInPlan(t *testing.T) {
 			// The Namespace section names the namespace; it is not the idea.
 			name:    "idea with no prompts, the namespace named like a Domain: no Domain (#1760)",
 			ws:      ProblemWorkspace{Idea: "Neighbours lend tools.", Namespace: "webshop", Catalog: withDomains},
-			created: []string{"SoftwareSystem/lend", "Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "lend", Type: TypeCLI,
+			created: []string{"Unit/lend"},
+			unit: PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeCLI,
 				GitProvider: "gitea", Framework: "go-cli"},
 			issues: []string{"lend: Stand-in: start lend"},
 		},
 		{
-			name:    "idea naming a Domain, in an existing SoftwareSystem: its Domains stay (#1760)",
-			ws:      ProblemWorkspace{Idea: "A webshop for plants.", Catalog: withDomains, Objects: []PlanObject{system}},
+			name: "idea naming a Domain, in an existing Problem: its Domains stay (#1760)",
+			ws: ProblemWorkspace{Idea: "A webshop for plants.", Catalog: withDomains,
+				Domains: []string{"payments"}},
 			created: []string{"Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "tools", Type: TypeCLI,
+			unit: PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeCLI,
 				GitProvider: "gitea", Framework: "go-cli"},
 			issues: []string{"lend: Stand-in: start lend"},
 		},
 		{
 			name:    "idea, the Problem's name taken by a Unit",
-			ws:      ProblemWorkspace{Idea: "Again.", Catalog: noStandard, Objects: []PlanObject{system, lend}},
+			ws:      ProblemWorkspace{Idea: "Again.", Catalog: noStandard, Objects: []PlanObject{lend}},
 			created: []string{"Unit/lend-2"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend-2", SoftwareSystem: "tools", Type: TypeCLI,
+			unit: PlanObject{Kind: KindUnit, Name: "lend-2", Problem: "lend", Type: TypeCLI,
 				GitProvider: "gitea", Framework: "go-cli"},
 			issues: []string{"lend-2: Stand-in: start lend"},
 		},
 		{
 			name: "idea and prompts in one round",
-			ws: ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: noStandard, Objects: []PlanObject{system},
+			ws: ProblemWorkspace{Idea: "Neighbours lend tools.", Catalog: noStandard,
 				Prompts: []string{"Add a calendar."}},
 			created: []string{"Unit/lend"},
-			unit: PlanObject{Kind: KindUnit, Name: "lend", SoftwareSystem: "tools", Type: TypeCLI,
+			unit: PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeCLI,
 				GitProvider: "gitea", Framework: "go-cli"},
 			issues: []string{"lend: Stand-in: start lend", "lend: Stand-in: Add a calendar."},
 		},
 		{
 			name: "a prompt naming AGENTS.md, titled without it",
 			ws: ProblemWorkspace{Idea: "Neighbours lend tools.", IdeaPlanned: true, Catalog: noStandard,
-				Objects: []PlanObject{system, lend}, Prompts: []string{
+				Objects: []PlanObject{lend}, Prompts: []string{
 					"Add a note to `AGENTS.md` and docs/agents/reviewer.md: run make check as CI does.",
 				}},
 			issues: []string{"lend: Stand-in: Add a note to a protected file and a protected file: run make check as CI does."},
@@ -204,7 +184,7 @@ func TestStandInPlan(t *testing.T) {
 		{
 			name: "a prompt with criteria of its own naming AGENTS.md",
 			ws: ProblemWorkspace{Idea: "Neighbours lend tools.", IdeaPlanned: true, Catalog: noStandard,
-				Objects: []PlanObject{system, lend}, Prompts: []string{
+				Objects: []PlanObject{lend}, Prompts: []string{
 					"Tell the agents about CI.\n\n## Acceptance criteria\n\n- [ ] AGENTS.md says to run make check",
 				}},
 			issues: []string{"lend: Stand-in: Tell the agents about CI. ## Acceptance criteria - [ ] a protected file says to…"},
@@ -212,7 +192,7 @@ func TestStandInPlan(t *testing.T) {
 		{
 			name: "prompts, for the Problem's Unit",
 			ws: ProblemWorkspace{Idea: "Neighbours lend tools.", IdeaPlanned: true, Catalog: noStandard,
-				Objects: []PlanObject{system, other, lend}, PromptsPlanned: 1, Prompts: []string{
+				Objects: []PlanObject{other, lend}, PromptsPlanned: 1, Prompts: []string{
 					"Add a calendar.", "Support ValidatingAdmissionPolicy files first.",
 					"A long prompt that goes on and on about what the people who lend their tools want next, " +
 						"so its title is cut short",
@@ -225,13 +205,13 @@ func TestStandInPlan(t *testing.T) {
 		{
 			name: "prompts, for the first Unit when none is the Problem's",
 			ws: ProblemWorkspace{Idea: "Neighbours lend tools.", IdeaPlanned: true, Catalog: noStandard,
-				Objects: []PlanObject{system, other}, Prompts: []string{"Add a calendar."}},
+				Objects: []PlanObject{other}, Prompts: []string{"Add a calendar."}},
 			issues: []string{"api: Stand-in: Add a calendar."},
 		},
 		{
 			name: "prompts, and no Unit to file them for",
 			ws: ProblemWorkspace{Idea: "Neighbours lend tools.", IdeaPlanned: true, Catalog: noStandard,
-				Objects: []PlanObject{system}, Prompts: []string{"Add a calendar."}},
+				Prompts: []string{"Add a calendar."}},
 		},
 		{
 			name:       "no Framework in the catalog",
@@ -260,8 +240,8 @@ func TestStandInPlan(t *testing.T) {
 				}
 				return
 			}
-			current := CurrentModel{Objects: tc.ws.Objects, Catalog: tc.ws.Catalog, Bundles: tc.ws.Bundles,
-				GitProvider: tc.ws.GitProvider}
+			current := CurrentModel{Problem: "lend", Objects: tc.ws.Objects, Catalog: tc.ws.Catalog,
+				Bundles: tc.ws.Bundles, GitProvider: tc.ws.GitProvider, Domains: tc.ws.Domains}
 			if refusals := CheckPlan(plan, current); len(refusals) > 0 {
 				t.Fatalf("CheckPlan refuses the stand-in's plan: %v\n%s", refusals, files[PlanModelFile])
 			}
@@ -278,15 +258,13 @@ func TestStandInPlan(t *testing.T) {
 						t.Errorf("container\n got %+v\nwant %+v", o, tc.unit)
 					}
 				}
-				if o.Kind == KindSoftwareSystem {
-					if !slices.Equal(o.Domains, tc.domains) {
-						t.Errorf("system %s domains %q, want %q", o.Name, o.Domains, tc.domains)
-					}
-					for _, d := range tc.domains {
-						if !strings.Contains(plan.Summary, d) {
-							t.Errorf("summary %q doesn't name the Domain %s", plan.Summary, d)
-						}
-					}
+			}
+			if !slices.Equal(plan.Domains, tc.domains) {
+				t.Errorf("domains %q, want %q", plan.Domains, tc.domains)
+			}
+			for _, d := range tc.domains {
+				if !strings.Contains(plan.Summary, d) {
+					t.Errorf("summary %q doesn't name the Domain %s", plan.Summary, d)
 				}
 			}
 			if !slices.Equal(gotCreated, tc.created) {
@@ -314,8 +292,7 @@ func TestStandInPlan(t *testing.T) {
 func TestStandInPlanProblemNamedProblem(t *testing.T) {
 	catalog := []CatalogEntry{{Side: SideFramework, Name: "go-cli", SupportedTypes: []string{TypeCLI}}}
 	objects := []PlanObject{
-		{Kind: KindSoftwareSystem, Name: "tools"},
-		{Kind: KindUnit, Name: "api", SoftwareSystem: "tools", Type: TypeCLI, GitProvider: "gitea", Framework: "go-cli"},
+		{Kind: KindUnit, Name: "api", Problem: "lend", Type: TypeCLI, GitProvider: "gitea", Framework: "go-cli"},
 	}
 	round := func(ws ProblemWorkspace) Plan {
 		t.Helper()

@@ -1381,13 +1381,13 @@ func renderComboChecks(t *testing.T, typ string, sides []side, checks string) ([
 func loadCombo(t *testing.T, typ string, sides []side, checks string) (Input, []Layer) {
 	t.Helper()
 	in := Input{
-		Project:        "webshop",
-		SoftwareSystem: "shop",
-		Unit:           "sample-app",
-		DisplayName:    "Sample App",
-		Description:    "Shows what a template renders.",
-		Type:           typ,
-		Checks:         checks,
+		Project:     "webshop",
+		Problem:     "shop",
+		Unit:        "sample-app",
+		DisplayName: "Sample App",
+		Description: "Shows what a template renders.",
+		Type:        typ,
+		Checks:      checks,
 		// The operator always renders the resolved block: the defaults when
 		// the Unit has none.
 		Operations: model.ResolveOperations(model.OperationsChoices{}),

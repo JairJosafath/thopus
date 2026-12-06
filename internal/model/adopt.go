@@ -327,15 +327,15 @@ func runsOnPullRequest(on *yaml.Node) bool {
 
 // AdoptionInput is what a person says of the repository they bring.
 type AdoptionInput struct {
-	// Project is the project's namespace, System its SoftwareSystem and
-	// Unit the Unit's name, which is the repository's.
-	Project, System, Unit string
+	// Project is the project's namespace, Problem the Problem the Unit is
+	// part of and Unit the Unit's name, which is the repository's.
+	Project, Problem, Unit string
 	// GitProvider names the project's GitProvider.
 	GitProvider string
 }
 
 // AdoptionProposal writes what DetectRepository found as the model a person
-// applies: manifests, the SoftwareSystem, the Unit adopting the
+// applies: manifests, a hand-written Problem, the Unit adopting the
 // repository and its Crew, as YAML; and identity, the .thopus.yaml to commit
 // to the repository's main first, which is how its owner says the project
 // may work there. The finding's notes are comments at the top.
@@ -354,7 +354,7 @@ func AdoptionProposal(in AdoptionInput, f RepoFinding) (manifests, identity stri
 		fmt.Fprintf(&b, "# Look at this: %s\n", note)
 	}
 	fmt.Fprintf(&b, `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: %[1]s
   namespace: %[2]s
@@ -367,14 +367,14 @@ metadata:
   name: %[3]s
   namespace: %[2]s
 spec:
-  softwareSystemRef:
+  problemRef:
     name: %[1]s
   displayName: %[3]s
   type: %[4]s
   gitProviderRef:
     name: %[5]s
   adopt: true
-`, in.System, in.Project, in.Unit, typ, in.GitProvider)
+`, in.Problem, in.Project, in.Unit, typ, in.GitProvider)
 	if f.CheckCommand != "" {
 		fmt.Fprintf(&b, "  checkCommand: %s\n", f.CheckCommand)
 	}
@@ -402,7 +402,7 @@ spec:
   approval:
   - require: Person
 `, in.Unit, in.Project)
-	identity = fmt.Sprintf("project: %s\nsoftwareSystem: %s\ncontainer: %s\ntype: %s\nscaffoldedFrom: []\n",
-		in.Project, in.System, in.Unit, typ)
+	identity = fmt.Sprintf("project: %s\nproblem: %s\nunit: %s\ntype: %s\nscaffoldedFrom: []\n",
+		in.Project, in.Problem, in.Unit, typ)
 	return b.String(), identity
 }

@@ -19,6 +19,7 @@ package model
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -158,10 +159,18 @@ func TestApplyOrder(t *testing.T) {
 	for _, o := range ApplyOrder(plan.Objects) {
 		got = append(got, o.Ref().String())
 	}
-	want := []string{"Project/shop", "SoftwareSystem/shop", "DataStore/db", "Relationship/api-to-db",
-		"Unit/api", "Unit/web"}
+	want := []string{"Unit/api", "Unit/web"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("ApplyOrder = %q, want %q", got, want)
+	}
+	// A Unit comes after the Units it uses, whatever the plan's order.
+	slices.Reverse(plan.Objects)
+	got = got[:0]
+	for _, o := range ApplyOrder(plan.Objects) {
+		got = append(got, o.Ref().String())
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ApplyOrder of the plan reversed = %q, want %q", got, want)
 	}
 }
 
@@ -199,9 +208,15 @@ func TestMissingCatalog(t *testing.T) {
 		t.Errorf("MissingCatalog with the whole catalog = %q, want none", got)
 	}
 	current.Catalog = current.Catalog[:2] // the Frameworks only
-	want := []string{"Standard web-standard", "Connector postgres"}
+	want := []string{"Standard web-standard"}
 	if got := MissingCatalog(plan, current); !reflect.DeepEqual(got, want) {
 		t.Errorf("MissingCatalog = %q, want %q (an existing Unit's refs aren't asked for)", got, want)
+	}
+	grown := plan
+	grown.Objects = slices.Clone(plan.Objects)
+	grown.Objects[0].Connectors = []string{"postgres", "redis"}
+	if got, want := MissingCatalog(grown, current), []string{"Connector redis", "Standard web-standard"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("MissingCatalog with a Connector added = %q, want %q", got, want)
 	}
 	if !HasFramework(current.Catalog) || HasFramework(current.Catalog[2:]) {
 		t.Error("HasFramework is wrong")
@@ -217,7 +232,7 @@ func TestMissingCatalog(t *testing.T) {
 		t.Errorf("MissingCatalog on a Bundle = %q, want %q (the Bundle's Standard is needed)", got, want)
 	}
 	current.Bundles = nil
-	if got, want := MissingCatalog(plan, current), []string{"Bundle react-web", "Connector postgres"}; !reflect.DeepEqual(got, want) {
+	if got, want := MissingCatalog(plan, current), []string{"Bundle react-web"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("MissingCatalog without the Bundle = %q, want %q", got, want)
 	}
 }

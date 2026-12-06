@@ -105,7 +105,7 @@ func TestOperationsProblems(t *testing.T) {
 // lengths and range to the Unit CRD's markers, so the plan check refuses
 // what the API server would (#1210).
 func TestOperationsPatternsMatchTheCRD(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "config", "crd", "bases", "factory.thopus.io_containers.yaml"))
+	data, err := os.ReadFile(filepath.Join("..", "..", "config", "crd", "bases", "factory.thopus.io_units.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}

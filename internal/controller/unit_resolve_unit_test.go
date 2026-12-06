@@ -18,42 +18,43 @@ package controller
 
 import (
 	"context"
+	"strings"
 	"testing"
 
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
-// #1992: a Relationship created just before its Unit may not be in the
-// cache yet when the Unit first resolves. The scaffold happens once, so
-// resolve reads Relationships from the API server and sees it.
-func TestResolveSeesARelationshipTheCacheDoesNotHoldYet(t *testing.T) {
+// #1992, for the Domains a round picks: a round records them on its Problem
+// just before it makes its Units, and a Unit's first reconcile may come
+// before the cache holds them. The scaffold happens once, so a Unit not yet
+// scaffolded reads its Problem from the API server and sees them.
+func TestUnitReadsTheDomainsTheCacheDoesNotHoldYet(t *testing.T) {
 	scheme := problemScheme(t)
-	system := newSystem("apps", "webshop-core")
-	unit := newUnit("apps", "orders-api", system.Name, factoryv1beta1.UnitTypeService)
-	store := newOrdersDB("apps")
-	rel := newRelationship("apps", "orders-api-to-orders-db",
-		element(factoryv1beta1.ElementUnit, "orders-api"), element(factoryv1beta1.ElementDataStore, "orders-db"))
-	other := newRelationship("apps", "billing-to-orders-db",
-		element(factoryv1beta1.ElementUnit, "billing"), element(factoryv1beta1.ElementDataStore, "orders-db"))
-	cached := fake.NewClientBuilder().WithScheme(scheme).WithObjects(system, unit, store).
-		WithIndex(&factoryv1beta1.Relationship{}, indexSource, func(o client.Object) []string {
-			source := o.(*factoryv1beta1.Relationship).Spec.Source
-			return []string{elementKey(source.Kind, source.Name)}
-		}).Build()
-	apiServer := fake.NewClientBuilder().WithScheme(scheme).WithObjects(system, unit, store, rel, other).Build()
+	stale := newHandProblem("apps", "webshop-core")
+	fresh := stale.DeepCopy()
+	fresh.Status.Domains = []string{"webshop"}
+	unit := newUnit("apps", "orders-api", stale.Name, factoryv1beta1.UnitTypeService)
+	session := func(o client.Object) []string { return []string{o.(*factoryv1beta1.Session).Spec.UnitRef.Name} }
+	cached := fake.NewClientBuilder().WithScheme(scheme).WithObjects(stale, unit).
+		WithStatusSubresource(&factoryv1beta1.Unit{}).
+		WithIndex(&factoryv1beta1.Session{}, indexUnit, session).Build()
+	apiServer := fake.NewClientBuilder().WithScheme(scheme).WithObjects(fresh, unit).Build()
 	r := &UnitReconciler{Client: cached, Scheme: scheme, APIReader: apiServer}
 
-	res, _, err := r.resolve(context.Background(), unit, system)
-	if err != nil {
+	if _, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: client.ObjectKeyFromObject(unit)}); err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Use.Relationships) != 1 || res.Use.Relationships[0].Name != rel.Name {
-		t.Fatalf("resolve used %v, want only %s: a Relationship the cache lacks is missed", res.Use.Relationships, rel.Name)
+	var got factoryv1beta1.Unit
+	if err := cached.Get(context.Background(), client.ObjectKeyFromObject(unit), &got); err != nil {
+		t.Fatal(err)
 	}
-	if len(res.Use.Connectors) != 1 || res.Use.Connectors[0] != "postgres" {
-		t.Errorf("connectors are %v, want [postgres]", res.Use.Connectors)
+	cond := condition(got.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)
+	if cond == nil || !strings.Contains(cond.Message, "Domain webshop") {
+		t.Errorf("ReferencesResolved is %v, want it to wait for Domain webshop: the Problem's Domains the cache "+
+			"lacks are missed", cond)
 	}
 }

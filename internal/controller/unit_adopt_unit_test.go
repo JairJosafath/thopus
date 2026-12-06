@@ -33,10 +33,10 @@ import (
 // status computed from the first read would patch the newer one away.
 func TestAdoptingAUnitKeepsAStatusWrittenSinceTheRead(t *testing.T) {
 	scheme := problemScheme(t)
-	system := newSystem("apps", "shop")
-	system.Spec.Location = factoryv1beta1.SystemExternal // the reconcile writes Pending and stops
+	system := newHandProblem("apps", "shop")
+	// The reconcile finds no GitProvider: it writes Pending and stops.
 	unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api"),
-		Spec: factoryv1beta1.UnitSpec{SoftwareSystemRef: factoryv1beta1.LocalRef{Name: system.Name}}}
+		Spec: factoryv1beta1.UnitSpec{ProblemRef: factoryv1beta1.LocalRef{Name: system.Name}}}
 	const url = "http://forge/apps/orders-api.git"
 	written := false
 	c := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&factoryv1beta1.Unit{}).
@@ -59,7 +59,7 @@ func TestAdoptingAUnitKeepsAStatusWrittenSinceTheRead(t *testing.T) {
 			}
 			return c.Patch(ctx, obj, patch, opts...)
 		}}).Build()
-	r := &UnitReconciler{Client: c, Scheme: scheme}
+	r := &UnitReconciler{Client: c, Scheme: scheme, APIReader: c}
 	ctx := context.Background()
 
 	if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(unit)}); err != nil {

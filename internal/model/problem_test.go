@@ -28,59 +28,29 @@ import (
 )
 
 const happyModel = `apiVersion: factory.thopus.io/v1beta1
-kind: Project
-metadata:
-  name: shop
-spec:
-  displayName: Shop
----
-apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: shop
-spec:
-  description: Sells things
-  needs: [orders]
-  kpis: [orders per day]
----
-apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata:
   name: api
 spec:
-  softwareSystemRef: {name: shop}
+  problemRef: {name: shop}
   type: service
   gitProviderRef: {name: gitea}
   frameworkRef: {name: go-service}
+  connectorRefs: [postgres]
 ---
 apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata:
   name: web
 spec:
-  softwareSystemRef: {name: shop}
+  problemRef: {name: shop}
   displayName: Web
   type: static-site
   gitProviderRef: {name: gitea}
   frameworkRef: {name: react-site}
   standardRef: {name: web-standard}
----
-apiVersion: factory.thopus.io/v1beta1
-kind: DataStore
-metadata:
-  name: db
-spec:
-  softwareSystemRef: {name: shop}
-  connectorRef: {name: postgres}
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: api-to-db
-spec:
-  source: {kind: Unit, name: api}
-  target: {kind: DataStore, name: db}
-  description: Keeps orders
+  uses:
+    - unit: api
 `
 
 const readyIssue = `---
@@ -98,26 +68,24 @@ A page lists the orders.
 
 func happyFiles() map[string]string {
 	return map[string]string{
-		PlanModelFile:             happyModel,
-		"plan/issues/01-web.md":   readyIssue,
-		"plan/issues/02-api.md":   strings.Replace(readyIssue, "Show the orders", "Serve the orders", 1),
-		PlanChoicesFile:           "- A static site for the shop\n- Postgres keeps orders\n",
-		PlanSummaryFile:           "\nPlanned the shop: a web site and an API.\n",
-		"problem.md":              "not part of the plan",
-		"plan/issues/.gitkeep":    "",
-		"model/containers/api.md": "not part of the plan",
+		PlanModelFile:           happyModel,
+		"plan/issues/01-web.md": readyIssue,
+		"plan/issues/02-api.md": strings.Replace(readyIssue, "Show the orders", "Serve the orders", 1),
+		PlanChoicesFile:         "- A static site for the shop\n- Postgres keeps orders\n",
+		PlanSummaryFile:         "\nPlanned the shop: a web site and an API.\n",
+		"problem.md":            "not part of the plan",
+		"plan/issues/.gitkeep":  "",
+		"model/units/api.md":    "not part of the plan",
 	}
 }
 
 func happyCurrent() CurrentModel {
 	return CurrentModel{
 		Namespace: "shop",
+		Problem:   "shop",
 		Objects: []PlanObject{
-			{Kind: KindProject, Name: "shop", DisplayName: "Shop"},
-			{Kind: KindSoftwareSystem, Name: "shop", Description: "Sells things", Needs: []string{"orders"},
-				KPIs: []string{"orders per day"}},
-			{Kind: KindUnit, Name: "api", SoftwareSystem: "shop", Type: TypeService, GitProvider: "gitea",
-				Framework: "go-service"},
+			{Kind: KindUnit, Name: "api", Problem: "shop", Type: TypeService, GitProvider: "gitea",
+				Framework: "go-service", Connectors: []string{"postgres"}},
 		},
 		Catalog: []CatalogEntry{
 			{Side: SideFramework, Name: "go-service", SupportedTypes: []string{TypeService}, ReadsOperations: true},
@@ -148,22 +116,18 @@ func TestParsePlan(t *testing.T) {
 	for _, o := range plan.Objects {
 		refs = append(refs, o.Ref().String())
 	}
-	wantRefs := []string{"Project/shop", "SoftwareSystem/shop", "Unit/api", "Unit/web", "DataStore/db",
-		"Relationship/api-to-db"}
+	wantRefs := []string{"Unit/api", "Unit/web"}
 	if !reflect.DeepEqual(refs, wantRefs) {
 		t.Errorf("objects %v, want %v", refs, wantRefs)
 	}
-	web := plan.Objects[3]
+	web := plan.Objects[1]
 	if web.Type != TypeStaticSite || web.Framework != "react-site" || web.Standard != "web-standard" ||
-		web.SoftwareSystem != "shop" || web.GitProvider != "gitea" || web.DisplayName != "Web" {
+		web.Problem != "shop" || web.GitProvider != "gitea" || web.DisplayName != "Web" ||
+		!reflect.DeepEqual(web.Uses, []PlanUse{{Unit: "api"}}) {
 		t.Errorf("web = %+v", web)
 	}
-	if s := plan.Objects[1]; !reflect.DeepEqual(s.KPIs, []string{"orders per day"}) || s.Description != "Sells things" ||
-		s.Location != LocationInternal {
-		t.Errorf("system = %+v", s)
-	}
-	if r := plan.Objects[5]; r.Source != (Ref{KindUnit, "api"}) || r.Target != (Ref{KindDataStore, "db"}) {
-		t.Errorf("relationship = %+v", r)
+	if api := plan.Objects[0]; !reflect.DeepEqual(api.Connectors, []string{"postgres"}) {
+		t.Errorf("api = %+v", api)
 	}
 	if len(plan.Issues) != 2 || plan.Issues[0].Unit != "web" || plan.Issues[0].N != 1 ||
 		plan.Issues[0].Title != "Show the orders" || !reflect.DeepEqual(plan.Issues[0].Labels, []string{"kind/feature"}) ||
@@ -181,31 +145,20 @@ func TestParsePlan(t *testing.T) {
 	}
 }
 
-// TestParsePlanLocation: a plan's SoftwareSystem carries its location, and
-// one the planner leaves out is Internal (#1150).
-func TestParsePlanLocation(t *testing.T) {
-	system := func(location string) string {
-		return "apiVersion: factory.thopus.io/v1beta1\nkind: SoftwareSystem\nmetadata:\n  name: payments\nspec:\n" +
-			"  description: Takes the money\n" + location
+// TestParsePlanDomainsFile: plan/domains.yaml names the Problem's Domains (#1760).
+func TestParsePlanDomainsFile(t *testing.T) {
+	files := happyFiles()
+	files[PlanDomainsFile] = "domains: [webshop]\n"
+	plan, err := ParsePlan(files)
+	if err != nil {
+		t.Fatal(err)
 	}
-	tests := []struct {
-		name, spec, want string
-	}{
-		{"left out", "", LocationInternal},
-		{"Internal", "  location: Internal\n", LocationInternal},
-		{"External", "  location: External\n", LocationExternal},
-		{"another word, for the check to refuse", "  location: Outside\n", "Outside"},
+	if !reflect.DeepEqual(plan.Domains, []string{"webshop"}) {
+		t.Errorf("domains %v, want [webshop]", plan.Domains)
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			objects, err := parsePlanModel(system(tt.spec))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got := objects[0].Location; got != tt.want {
-				t.Errorf("location %q, want %q", got, tt.want)
-			}
-		})
+	files[PlanDomainsFile] = "webshop\n"
+	if _, err := ParsePlan(files); err == nil || !strings.HasPrefix(err.Error(), PlanDomainsFile) {
+		t.Errorf("err = %v, want one naming %s", err, PlanDomainsFile)
 	}
 }
 
@@ -226,7 +179,7 @@ func TestRoundSummary(t *testing.T) {
 			strings.TrimSpace(strings.Repeat("Planned the shop. ", 55))},
 		{"without summary.md, what the plan holds", Plan{Objects: plan.Objects, Issues: plan.Issues},
 			"The model has 2 Units; the round files 2 issues."},
-		{"one of each", Plan{Objects: plan.Objects[2:3], Issues: plan.Issues[:1]},
+		{"one of each", Plan{Objects: plan.Objects[:1], Issues: plan.Issues[:1]},
 			"The model has one Unit; the round files one issue."},
 		{"a question is not a plan", Plan{Summary: "Planned the shop.", NeedsInput: "Which payment provider?"},
 			"Asked for input before planning."},
@@ -257,9 +210,9 @@ func TestParsePlanErrors(t *testing.T) {
 	}{
 		{"no model", map[string]string{PlanChoicesFile: "x"}, PlanModelFile},
 		{"model isn't YAML", map[string]string{PlanModelFile: "kind: [Unit"}, PlanModelFile},
-		{"a document without a name", map[string]string{PlanModelFile: "kind: Person\n"}, PlanModelFile},
+		{"a document without a name", map[string]string{PlanModelFile: "kind: Unit\n"}, PlanModelFile},
 		{"a field the kind doesn't have", map[string]string{
-			PlanModelFile: "apiVersion: factory.thopus.io/v1beta1\nkind: Person\nmetadata: {name: ann}\nspec: {type: service}\n"},
+			PlanModelFile: "apiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata: {name: ann}\nspec: {needs: [x]}\n"},
 			PlanModelFile},
 		{"an empty needs-input", map[string]string{PlanNeedsInputFile: " \n", PlanModelFile: ""}, PlanNeedsInputFile},
 		{"an issue file badly named", map[string]string{PlanModelFile: "", "plan/issues/web.md": readyIssue},
@@ -299,24 +252,18 @@ func TestCheckPlan(t *testing.T) {
 		t.Fatalf("no %s in the plan", ref)
 		return nil
 	}
-	// webUsesAPI makes web's issue use api's module, with the Relationship it
-	// needs and api released this round.
+	// webUsesAPI makes web's issue use api's module, web using api as it does
+	// and api released this round.
 	webUsesAPI := func(p *Plan) {
-		p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindRelationship, Name: "web-to-api",
-			Source: Ref{KindUnit, "web"}, Target: Ref{KindUnit, "api"}, Description: "Reads orders"})
 		p.Releases = []string{"api"}
 		p.Issues[0].Uses = []string{"api"}
-	}
-	payments := func(location string) PlanObject {
-		return PlanObject{APIVersion: PlanAPIVersion, Kind: KindSoftwareSystem, Name: "payments",
-			Description: "Takes the money", Location: location}
 	}
 	// onBundle puts the existing Unit api on a Bundle, in the plan and
 	// the namespace alike, so no "can't change" refusal joins the one under test.
 	onBundle := func(p *Plan, c *CurrentModel, bundle string) {
 		api := object(p, "Unit/api")
 		api.Framework, api.Bundle = "", bundle
-		c.Objects[2].Framework, c.Objects[2].Bundle = "", bundle
+		c.Objects[0].Framework, c.Objects[0].Bundle = "", bundle
 	}
 	tests := []struct {
 		name    string
@@ -339,23 +286,19 @@ func TestCheckPlan(t *testing.T) {
 			webUsesAPI(p)
 			p.Issues[0].Uses = []string{"core"}
 		}, "plan/issues/01-web.md", `uses: names "core", which is not a Unit of plan/model.yaml`},
-		{"uses: a DataStore", func(p *Plan, _ *CurrentModel) {
-			webUsesAPI(p)
-			p.Issues[0].Uses = []string{"db"}
-		}, "plan/issues/01-web.md", `uses: names "db", which is not a Unit`},
 		{"uses: a Unit twice", func(p *Plan, _ *CurrentModel) {
 			webUsesAPI(p)
 			p.Issues[0].Uses = []string{"api", "api"}
 		}, "plan/issues/01-web.md", `uses: names "api" twice`},
-		{"uses: with no Relationship to it", func(p *Plan, _ *CurrentModel) {
+		{"uses: a Unit its Unit's spec.uses doesn't name", func(p *Plan, _ *CurrentModel) {
 			webUsesAPI(p)
-			p.Objects = p.Objects[:len(p.Objects)-1]
-		}, "plan/issues/01-web.md", `no Relationship goes from Unit web to it`},
-		{"uses: with the Relationship the other way", func(p *Plan, _ *CurrentModel) {
+			object(p, "Unit/web").Uses = nil
+		}, "plan/issues/01-web.md", `but Unit web's spec.uses doesn't`},
+		{"uses: a Unit that uses the issue's Unit, not the other way", func(p *Plan, _ *CurrentModel) {
 			webUsesAPI(p)
-			rel := &p.Objects[len(p.Objects)-1]
-			rel.Source, rel.Target = rel.Target, rel.Source
-		}, "plan/issues/01-web.md", `no Relationship goes from Unit web to it`},
+			object(p, "Unit/web").Uses = nil
+			object(p, "Unit/api").Uses = []PlanUse{{Unit: "web"}}
+		}, "plan/issues/01-web.md", `but Unit web's spec.uses doesn't`},
 		{"uses: an app with no release made or planned", func(p *Plan, _ *CurrentModel) {
 			webUsesAPI(p)
 			p.Releases = nil
@@ -372,14 +315,47 @@ func TestCheckPlan(t *testing.T) {
 		{"story text of what exists may change", func(p *Plan, _ *CurrentModel) {
 			api := object(p, "Unit/api")
 			api.DisplayName, api.Description = "API", "Serves orders"
-			object(p, "SoftwareSystem/shop").Needs = []string{"orders", "refunds"}
 		}, "", ""},
+		{"an existing Unit gains a Connector and a use", func(p *Plan, c *CurrentModel) {
+			c.Catalog = append(c.Catalog, CatalogEntry{Side: SideConnector, Name: "redis", SupportedTypes: []string{TypeService}})
+			api := object(p, "Unit/api")
+			api.Connectors = []string{"postgres", "redis"}
+			api.Uses = []PlanUse{{Unit: "web"}}
+		}, "", ""},
+		{"an existing Unit drops a Connector", func(p *Plan, _ *CurrentModel) {
+			object(p, "Unit/api").Connectors = nil
+		}, "Unit/api", `connectorRefs drops "postgres"; a plan takes nothing away`},
+		{"an existing Unit drops a use", func(p *Plan, c *CurrentModel) {
+			c.Objects[0].Uses = []PlanUse{{Unit: "web"}}
+		}, "Unit/api", `uses drops "web"; a plan takes nothing away`},
+		{"an existing use starts to bundle", func(p *Plan, c *CurrentModel) {
+			c.Objects[0].Uses = []PlanUse{{Unit: "web"}}
+			object(p, "Unit/api").Uses = []PlanUse{{Unit: "web", Bundles: true}}
+		}, "Unit/api", `whether it bundles "web" can't change`},
+		{"a use of itself", func(p *Plan, _ *CurrentModel) {
+			object(p, "Unit/web").Uses = []PlanUse{{Unit: "web"}}
+		}, "Unit/web", "uses names itself"},
+		{"a use of a Unit not in the plan", func(p *Plan, _ *CurrentModel) {
+			object(p, "Unit/web").Uses = []PlanUse{{Unit: "cart"}}
+		}, "Unit/web", `uses names "cart", which is not a Unit of plan/model.yaml`},
+		{"a use named twice", func(p *Plan, _ *CurrentModel) {
+			object(p, "Unit/web").Uses = []PlanUse{{Unit: "api"}, {Unit: "api"}}
+		}, "Unit/web", `uses names "api" twice`},
+		{"a Unit of another Problem", func(p *Plan, _ *CurrentModel) {
+			object(p, "Unit/web").Problem = "blog"
+		}, "Unit/web", `problemRef names "blog"; the plan's Units are Problem shop's`},
+		{"a new Unit taking another Problem's Unit's name", func(_ *Plan, c *CurrentModel) {
+			c.OtherUnits = []string{"web"}
+		}, "Unit/web", "is the name of a Unit of another Problem in the namespace"},
+		{"a Project", func(p *Plan, _ *CurrentModel) {
+			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindProject, Name: "shop"})
+		}, "Project/shop", "a plan writes only Unit objects"},
 		{"a Secret", func(p *Plan, _ *CurrentModel) {
 			p.Objects = append(p.Objects, PlanObject{APIVersion: "v1", Kind: "Secret", Name: "token"})
 		}, "Secret/token", "is the person's to make"},
 		{"a GitProvider", func(p *Plan, _ *CurrentModel) {
 			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: "GitProvider", Name: "github"})
-		}, "GitProvider/github", "a plan writes only Project, Person"},
+		}, "GitProvider/github", "a plan writes only Unit objects"},
 		{"an Agent", func(p *Plan, _ *CurrentModel) {
 			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: "Agent", Name: "cheap"})
 		}, "Agent/cheap", "is the person's to make"},
@@ -392,14 +368,16 @@ func TestCheckPlan(t *testing.T) {
 			object(p, "Unit/web").APIVersion = "factory.thopus.io/v1alpha1"
 		}, "Unit/web", PlanAPIVersion},
 		{"a name that isn't a DNS label", func(p *Plan, _ *CurrentModel) {
-			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindPerson, Name: "Ann_B"})
-		}, "Person/Ann_B", "not a DNS label"},
+			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindUnit, Name: "Ann_B"})
+		}, "Unit/Ann_B", "not a DNS label"},
 		{"an object twice", func(p *Plan, _ *CurrentModel) {
-			p.Objects = append(p.Objects, *object(p, "DataStore/db"))
-		}, "DataStore/db", "twice"},
+			p.Objects = append(p.Objects, *object(p, "Unit/web"))
+		}, "Unit/web", "twice"},
 		{"more than 20 objects", func(p *Plan, _ *CurrentModel) {
-			for i := range 18 {
-				p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindPerson, Name: fmt.Sprintf("p%d", i)})
+			web := *object(p, "Unit/web")
+			for i := range 20 {
+				web.Name = fmt.Sprintf("p%d", i)
+				p.Objects = append(p.Objects, web)
 			}
 		}, PlanModelFile, "creates or changes 20+ objects"},
 		{"more than 10 issues", func(p *Plan, _ *CurrentModel) {
@@ -425,17 +403,17 @@ func TestCheckPlan(t *testing.T) {
 			web.Type, web.Bundle, web.Framework, web.Standard = TypeFunction, "lambda-on-k8s", "", ""
 		}, "Unit/web", "bundleRef: bundle lambda-on-k8s: aws-lambda deploys itself"},
 		{"an existing Unit on a Bundle, the plan naming only the Bundle", func(p *Plan, c *CurrentModel) {
-			c.Objects = append(c.Objects, PlanObject{Kind: KindUnit, Name: "mailer", SoftwareSystem: "shop",
+			c.Objects = append(c.Objects, PlanObject{Kind: KindUnit, Name: "mailer", Problem: "shop",
 				Type: TypeService, GitProvider: "gitea", Bundle: "go-k8s", Framework: "go-service",
 				Standard: "go-standard", Deployment: "k8s"})
-			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindUnit, Name: "mailer", SoftwareSystem: "shop",
+			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindUnit, Name: "mailer", Problem: "shop",
 				Type: TypeService, GitProvider: "gitea", Bundle: "go-k8s"})
 		}, "", ""},
 		{"an existing Unit on a Bundle, the plan naming its sides instead", func(p *Plan, c *CurrentModel) {
-			c.Objects = append(c.Objects, PlanObject{Kind: KindUnit, Name: "mailer", SoftwareSystem: "shop",
+			c.Objects = append(c.Objects, PlanObject{Kind: KindUnit, Name: "mailer", Problem: "shop",
 				Type: TypeService, GitProvider: "gitea", Bundle: "go-k8s", Framework: "go-service",
 				Standard: "go-standard", Deployment: "k8s"})
-			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindUnit, Name: "mailer", SoftwareSystem: "shop",
+			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindUnit, Name: "mailer", Problem: "shop",
 				Type: TypeService, GitProvider: "gitea", Framework: "go-service", Standard: "go-standard", Deployment: "k8s"})
 		}, "Unit/mailer", `bundleRef can't change (from "go-k8s" to "")`},
 		{"a Bundle beside a side", func(p *Plan, _ *CurrentModel) {
@@ -473,37 +451,36 @@ func TestCheckPlan(t *testing.T) {
 			object(p, "Unit/web").Deployment = "helm"
 		}, "Unit/web", "installed: none"},
 		{"a Connector not installed", func(p *Plan, _ *CurrentModel) {
-			object(p, "DataStore/db").Connector = "mysql"
-		}, "DataStore/db", `connectorRef names "mysql"`},
+			object(p, "Unit/web").Connectors = []string{"mysql"}
+		}, "Unit/web", `connectorRefs names "mysql"`},
 		{"a Connector that doesn't support the Unit", func(p *Plan, _ *CurrentModel) {
-			rel := object(p, "Relationship/api-to-db")
-			rel.Name, rel.Source = "web-to-db", Ref{KindUnit, "web"}
-		}, "Relationship/web-to-db", "Connector postgres does not support static-site, the type of Unit web"},
+			object(p, "Unit/web").Connectors = []string{"postgres"}
+		}, "Unit/web", "connectorRefs names postgres, which does not support static-site"},
 		// #1958: the operator's NotWired check, mirrored. A Connector with no
 		// wiredBy takes any Framework (the happy path's postgres).
 		{"a Connector not wired by the Unit's Framework", func(p *Plan, c *CurrentModel) {
 			c.Catalog = append(c.Catalog, CatalogEntry{Side: SideFramework, Name: "python-fastapi", SupportedTypes: []string{TypeService}},
 				CatalogEntry{Side: SideConnector, Name: "dynamodb", SupportedTypes: []string{TypeService}, WiredBy: []string{"aws-lambda-ts"}})
-			object(p, "Unit/api").Framework, c.Objects[2].Framework = "python-fastapi", "python-fastapi"
-			object(p, "DataStore/db").Connector = "dynamodb"
-		}, "Relationship/api-to-db", "DataStore db's Connector dynamodb is not wired by python-fastapi, only by aws-lambda-ts, the Framework of Unit api"},
+			object(p, "Unit/api").Framework, c.Objects[0].Framework = "python-fastapi", "python-fastapi"
+			object(p, "Unit/api").Connectors = []string{"postgres", "dynamodb"}
+		}, "Unit/api", "connectorRefs: Connector dynamodb is not wired by python-fastapi, only by aws-lambda-ts, the Unit's Framework"},
 		{"a Connector wired by the Unit's Framework", func(p *Plan, c *CurrentModel) {
 			c.Catalog = append(c.Catalog,
 				CatalogEntry{Side: SideConnector, Name: "dynamodb", SupportedTypes: []string{TypeService}, WiredBy: []string{"aws-lambda-ts", "go-service"}})
-			object(p, "DataStore/db").Connector = "dynamodb"
+			object(p, "Unit/api").Connectors = []string{"postgres", "dynamodb"}
 		}, "", ""},
 		{"a Connector wired by the Framework of the Unit's Bundle", func(p *Plan, c *CurrentModel) {
 			c.Catalog = append(c.Catalog,
 				CatalogEntry{Side: SideConnector, Name: "dynamodb", SupportedTypes: []string{TypeService}, WiredBy: []string{"go-service"}})
 			onBundle(p, c, "go-k8s")
-			object(p, "DataStore/db").Connector = "dynamodb"
+			object(p, "Unit/api").Connectors = []string{"postgres", "dynamodb"}
 		}, "", ""},
 		{"a Connector not wired by the Framework of the Unit's Bundle", func(p *Plan, c *CurrentModel) {
 			c.Catalog = append(c.Catalog,
 				CatalogEntry{Side: SideConnector, Name: "dynamodb", SupportedTypes: []string{TypeService}, WiredBy: []string{"aws-lambda-ts"}})
 			onBundle(p, c, "go-k8s")
-			object(p, "DataStore/db").Connector = "dynamodb"
-		}, "Relationship/api-to-db", "Connector dynamodb is not wired by go-service, only by aws-lambda-ts"},
+			object(p, "Unit/api").Connectors = []string{"postgres", "dynamodb"}
+		}, "Unit/api", "Connector dynamodb is not wired by go-service, only by aws-lambda-ts"},
 		{"a Unit without a type", func(p *Plan, _ *CurrentModel) {
 			object(p, "Unit/web").Type = ""
 		}, "Unit/web", `type "" is not a Unit type; one of static-site, service`},
@@ -515,32 +492,9 @@ func TestCheckPlan(t *testing.T) {
 			c.Name = "problem-notes"
 			p.Objects = append(p.Objects, c)
 		}, "Unit/problem-notes", "a Unit may not be named problem-*: that name is a Problem's repository"},
-		{"a Relationship to itself", func(p *Plan, _ *CurrentModel) {
-			object(p, "Relationship/api-to-db").Target = Ref{KindUnit, "api"}
-		}, "Relationship/api-to-db", "points to itself"},
-		{"a Relationship that bundles a DataStore", func(p *Plan, _ *CurrentModel) {
-			object(p, "Relationship/api-to-db").Bundles = true
-		}, "Relationship/api-to-db", "only a Unit to Unit link can bundle"},
 		{"another GitProvider than the Problem's", func(p *Plan, _ *CurrentModel) {
 			object(p, "Unit/web").GitProvider = "github"
 		}, "Unit/web", `gitProviderRef names "github"; a Problem's Units use its GitProvider, "gitea"`},
-		{"a Unit of a system not in the plan", func(p *Plan, _ *CurrentModel) {
-			object(p, "Unit/web").SoftwareSystem = "blog"
-		}, "Unit/web", `softwareSystemRef names "blog"`},
-		{"a Relationship to nothing", func(p *Plan, _ *CurrentModel) {
-			object(p, "Relationship/api-to-db").Target = Ref{KindDataStore, "cache"}
-		}, "Relationship/api-to-db", "target names DataStore/cache"},
-		{"a second Project", func(p *Plan, _ *CurrentModel) {
-			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindProject, Name: "blog"})
-		}, "Project/blog", "has Project shop already"},
-		{"a Project not named after its namespace", func(p *Plan, c *CurrentModel) {
-			c.Objects = nil
-			c.Namespace = "orders"
-		}, "Project/shop", "a Project is named after its namespace; name it orders"},
-		{"two Projects in an empty namespace", func(p *Plan, c *CurrentModel) {
-			c.Objects = nil
-			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindProject, Name: "blog"})
-		}, "Project/blog", "more than one Project"},
 		{"a Unit's type changes", func(p *Plan, c *CurrentModel) {
 			c.Catalog[0].SupportedTypes = append(c.Catalog[0].SupportedTypes, TypeJob)
 			object(p, "Unit/api").Type = TypeJob
@@ -551,78 +505,21 @@ func TestCheckPlan(t *testing.T) {
 		{"a Standard is added to a Unit", func(p *Plan, _ *CurrentModel) {
 			object(p, "Unit/api").Standard = "go-standard"
 		}, "Unit/api", `standardRef can't change (from "" to "go-standard")`},
-		{"an existing DataStore's Connector changes", func(p *Plan, c *CurrentModel) {
-			c.Objects = append(c.Objects, PlanObject{Kind: KindDataStore, Name: "db", SoftwareSystem: "shop", Connector: "redis"})
-		}, "DataStore/db", `connectorRef can't change (from "redis" to "postgres")`},
-		{"an existing Relationship's target changes", func(p *Plan, c *CurrentModel) {
-			c.Objects = append(c.Objects, PlanObject{Kind: KindRelationship, Name: "api-to-db",
-				Source: Ref{KindUnit, "api"}, Target: Ref{KindSoftwareSystem, "shop"}})
-		}, "Relationship/api-to-db", `target can't change (from "SoftwareSystem/shop" to "DataStore/db")`},
-		{"a Project's displayName over 100 characters", func(p *Plan, _ *CurrentModel) {
-			object(p, "Project/shop").DisplayName = strings.Repeat("x", 101)
-		}, "Project/shop", "spec.displayName is 101 characters; it may be at most 100"},
-		{"a Person's description over 1000 characters", func(p *Plan, _ *CurrentModel) {
-			p.Objects = append(p.Objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindPerson, Name: "ann",
-				Description: strings.Repeat("x", 1001)})
-		}, "Person/ann", "spec.description is 1001 characters; it may be at most 1000"},
 		{"a description of 1000 characters, some of them two bytes", func(p *Plan, _ *CurrentModel) {
-			object(p, "SoftwareSystem/shop").Description = strings.Repeat("é", 1000)
+			object(p, "Unit/web").Description = strings.Repeat("é", 1000)
 		}, "", ""},
-		{"a SoftwareSystem's displayName over 100 characters", func(p *Plan, _ *CurrentModel) {
-			object(p, "SoftwareSystem/shop").DisplayName = strings.Repeat("x", 101)
-		}, "SoftwareSystem/shop", "spec.displayName is 101 characters"},
-		{"a SoftwareSystem's description over 1000 characters", func(p *Plan, _ *CurrentModel) {
-			object(p, "SoftwareSystem/shop").Description = strings.Repeat("x", 1001)
-		}, "SoftwareSystem/shop", "spec.description is 1001 characters"},
-		{"a SoftwareSystem with more than 20 needs", func(p *Plan, _ *CurrentModel) {
-			object(p, "SoftwareSystem/shop").Needs = make([]string, 21)
-		}, "SoftwareSystem/shop", "spec.needs has 21 items; it may have at most 20"},
-		{"a SoftwareSystem with more than 20 kpis", func(p *Plan, _ *CurrentModel) {
-			object(p, "SoftwareSystem/shop").KPIs = make([]string, 21)
-		}, "SoftwareSystem/shop", "spec.kpis has 21 items; it may have at most 20"},
-		{"#1150: a new External SoftwareSystem", func(p *Plan, _ *CurrentModel) {
-			p.Objects = append(p.Objects, payments(LocationExternal))
-		}, "", ""},
-		{"#1150: a SoftwareSystem location that is neither", func(p *Plan, _ *CurrentModel) {
-			object(p, "SoftwareSystem/shop").Location = "Outside"
-		}, "SoftwareSystem/shop", `location "Outside" is not a SoftwareSystem location: write Internal or External`},
-		{"#1150: a new Unit in a new External system", func(p *Plan, _ *CurrentModel) {
-			p.Objects = append(p.Objects, payments(LocationExternal))
-			object(p, "Unit/web").SoftwareSystem = "payments"
-		}, "Unit/web", `softwareSystemRef names "payments", which is External`},
-		{"#1150: a new DataStore in a new External system", func(p *Plan, _ *CurrentModel) {
-			p.Objects = append(p.Objects, payments(LocationExternal))
-			object(p, "DataStore/db").SoftwareSystem = "payments"
-		}, "DataStore/db", `softwareSystemRef names "payments", which is External: the factory builds nothing`},
-		{"#1150: a new Unit in an External system the plan calls Internal", func(p *Plan, c *CurrentModel) {
-			p.Objects = append(p.Objects, payments(LocationInternal))
-			c.Objects = append(c.Objects, payments(LocationExternal))
-			c.Objects[len(c.Objects)-1].APIVersion = ""
-			object(p, "Unit/web").SoftwareSystem = "payments"
-		}, "Unit/web", `softwareSystemRef names "payments", which is External`},
-		{"#1150: a later round calling an External system Internal", func(p *Plan, c *CurrentModel) {
-			p.Objects = append(p.Objects, payments(LocationInternal))
-			c.Objects = append(c.Objects, payments(LocationExternal))
-			c.Objects[len(c.Objects)-1].APIVersion = ""
-		}, "", ""},
+		{"more than 10 Connectors", func(p *Plan, _ *CurrentModel) {
+			object(p, "Unit/api").Connectors = append(make([]string, 10), "postgres")
+		}, "Unit/api", "spec.connectorRefs has 11 items; it may have at most 10"},
 		{"a new Unit's displayName over 100 characters", func(p *Plan, _ *CurrentModel) {
 			object(p, "Unit/web").DisplayName = strings.Repeat("x", 101)
 		}, "Unit/web", "spec.displayName is 101 characters"},
 		{"an existing Unit's description over 1000 characters", func(p *Plan, _ *CurrentModel) {
 			object(p, "Unit/api").Description = strings.Repeat("x", 1001)
 		}, "Unit/api", "spec.description is 1001 characters"},
-		{"a DataStore's displayName over 100 characters", func(p *Plan, _ *CurrentModel) {
-			object(p, "DataStore/db").DisplayName = strings.Repeat("x", 101)
-		}, "DataStore/db", "spec.displayName is 101 characters"},
-		{"a DataStore's description over 1000 characters", func(p *Plan, _ *CurrentModel) {
-			object(p, "DataStore/db").Description = strings.Repeat("x", 1001)
-		}, "DataStore/db", "spec.description is 1001 characters"},
-		{"a Relationship's description over 200 characters", func(p *Plan, _ *CurrentModel) {
-			object(p, "Relationship/api-to-db").Description = strings.Repeat("x", 201)
-		}, "Relationship/api-to-db", "spec.description is 201 characters; it may be at most 200"},
 		{"a deletion", func(p *Plan, _ *CurrentModel) {
 			p.Objects = slicesDelete(p.Objects, "Unit/api")
-			p.Objects = slicesDelete(p.Objects, "Relationship/api-to-db")
+			object(p, "Unit/web").Uses = nil
 			p.Issues = p.Issues[:1]
 		}, "Unit/api", "a plan deletes nothing"},
 		{"an issue for an unknown Unit", func(p *Plan, _ *CurrentModel) {
@@ -848,7 +745,7 @@ func TestPlanDiff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	plan.Objects[2].Description = "Serves orders" // Unit/api
+	plan.Objects[0].Description = "Serves orders" // Unit/api
 	created, changed := PlanDiff(plan, happyCurrent())
 	refs := func(objects []PlanObject) (out []string) {
 		for _, o := range objects {
@@ -856,7 +753,7 @@ func TestPlanDiff(t *testing.T) {
 		}
 		return out
 	}
-	if want := []string{"Unit/web", "DataStore/db", "Relationship/api-to-db"}; !reflect.DeepEqual(refs(created), want) {
+	if want := []string{"Unit/web"}; !reflect.DeepEqual(refs(created), want) {
 		t.Errorf("created %v, want %v", refs(created), want)
 	}
 	if want := []string{"Unit/api"}; !reflect.DeepEqual(refs(changed), want) {
@@ -1037,8 +934,7 @@ func TestIssueMarker(t *testing.T) {
 // TestSpecLimitsMatchTheCRDs holds the plan check's limits to the CRDs' own,
 // both ways, so a marker changed in api/v1beta1 can't drift from them (#382).
 func TestSpecLimitsMatchTheCRDs(t *testing.T) {
-	plural := map[string]string{KindProject: "projects", KindPerson: "people", KindSoftwareSystem: "softwaresystems",
-		KindUnit: "units", KindDataStore: "datastores", KindRelationship: "relationships"}
+	plural := map[string]string{KindUnit: "units"}
 	for _, kind := range planKinds {
 		t.Run(kind, func(t *testing.T) {
 			data, err := os.ReadFile(filepath.Join("..", "..", "config", "crd", "bases", "factory.thopus.io_"+plural[kind]+".yaml"))

@@ -102,7 +102,7 @@ func render(t *testing.T, m *nocluster.Model, name, token string, now time.Time)
 		objs.Secrets[gp.Spec.CredentialsSecretRef.Name] = ports.Credentials{Token: token}
 	}
 	unit := modelfacts.Find(m.Units, name)
-	system := modelfacts.Find(m.Systems, unit.Spec.SoftwareSystemRef.Name)
+	system := modelfacts.Find(m.Systems, unit.Spec.ProblemRef.Name)
 	res, missing := modelfacts.Resolve(unit, system, objs)
 	if len(missing) > 0 {
 		t.Fatalf("missing %v", missing)

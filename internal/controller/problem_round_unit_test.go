@@ -662,10 +662,10 @@ func TestCreatedNamesAnObjectAnEarlierReconcileMade(t *testing.T) {
 		WithInterceptorFuncs(interceptor.Funcs{
 			Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, obj client.Object,
 				opts ...client.GetOption) error {
-				return apierrors.NewNotFound(factoryv1beta1.GroupVersion.WithResource("persons").GroupResource(), key.Name)
+				return apierrors.NewNotFound(factoryv1beta1.GroupVersion.WithResource("units").GroupResource(), key.Name)
 			},
 			Create: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.CreateOption) error {
-				return apierrors.NewAlreadyExists(factoryv1beta1.GroupVersion.WithResource("persons").GroupResource(),
+				return apierrors.NewAlreadyExists(factoryv1beta1.GroupVersion.WithResource("units").GroupResource(),
 					obj.GetName())
 			},
 		}).Build()
@@ -673,7 +673,7 @@ func TestCreatedNamesAnObjectAnEarlierReconcileMade(t *testing.T) {
 	ctx := context.Background()
 	run := &roundApply{problem: problem, orig: problem.DeepCopy(), round: "1"}
 
-	isNew, err := r.applyObject(ctx, run, model.PlanObject{Kind: model.KindPerson, Name: "rule-author"})
+	isNew, err := r.applyObject(ctx, run, model.PlanObject{Kind: model.KindUnit, Name: "rule-author", Type: "cli"})
 	if err != nil || !isNew {
 		t.Fatalf("applyObject = %v, %v; want new and no error", isNew, err)
 	}
@@ -681,7 +681,7 @@ func TestCreatedNamesAnObjectAnEarlierReconcileMade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := factoryv1beta1.ProblemObject{Kind: model.KindPerson, Name: "rule-author"}
+	want := factoryv1beta1.ProblemObject{Kind: model.KindUnit, Name: "rule-author"}
 	if !slices.Contains(created, want) {
 		t.Errorf("Status.Created = %v, want %v in it", created, want)
 	}

@@ -94,7 +94,7 @@ func TestCheckPlanChecks(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			plan := withChecks(t, tc.unit, tc.checks)
 			current := happyCurrent()
-			current.Objects[2].Checks = tc.before
+			current.Objects[0].Checks = tc.before
 			current.NewPrompt = tc.newPrompt
 			if !tc.notMine {
 				current.ProblemUnits = []string{"api"}
@@ -179,7 +179,7 @@ func TestAppliedRoundSummaryKeepsTheNotes(t *testing.T) {
 // of it keeps a Unit's setting.
 func TestProblemWorkspaceShowsChecks(t *testing.T) {
 	current := happyCurrent()
-	current.Objects[2].Checks = ChecksBeforeRelease
+	current.Objects[0].Checks = ChecksBeforeRelease
 	catalog := current.Catalog
 	catalog[3].ChecksBeforeRelease = true // go-standard
 	ws := ProblemWorkspace{Problem: "shop", Idea: "A shop.", Namespace: "shop", GitProvider: "gitea",

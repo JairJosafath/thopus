@@ -454,9 +454,9 @@ func TestProblemWorkspaceTending(t *testing.T) {
 		strings.Count(files[WorkspaceFailedFile], "asked:") != 1 {
 		t.Errorf("%s:\n%s", WorkspaceFailedFile, files[WorkspaceFailedFile])
 	}
-	want := "- container: cli\n  issue: 1\n  round: 3\n  answer: ask\n  why: It needs a paid API key.\n" +
+	want := "- unit: cli\n  issue: 1\n  round: 3\n  answer: ask\n  why: It needs a paid API key.\n" +
 		"  recommend:\n    answer: retry\n    why: The key is there.\n    clarify: Use it.\n  at: \"2026-10-07T12:00:00Z\"\n" +
-		"- container: cli\n  issue: 2\n  round: 3\n  answer: wait\n  why: No release yet.\n  at: \"2026-10-07T12:00:00Z\"\n"
+		"- unit: cli\n  issue: 2\n  round: 3\n  answer: wait\n  why: No release yet.\n  at: \"2026-10-07T12:00:00Z\"\n"
 	if files[WorkspaceTendedFile] != want {
 		t.Errorf("%s =\n%s\nwant\n%s", WorkspaceTendedFile, files[WorkspaceTendedFile], want)
 	}
@@ -495,7 +495,7 @@ func TestFailedAnswerRetriesAndApplies(t *testing.T) {
 
 func TestParseTendPlan(t *testing.T) {
 	files := map[string]string{
-		PlanFailedFile:          "- {container: api, issue: 3, answer: close, why: Split in two.}\n",
+		PlanFailedFile:          "- {unit: api, issue: 3, answer: close, why: Split in two.}\n",
 		PlanSummaryFile:         "Split the API's flags issue in two.\n",
 		"plan/issues/01-api.md": readyIssue,
 		"plan/issues/.gitkeep":  "",

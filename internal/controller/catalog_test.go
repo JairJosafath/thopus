@@ -84,7 +84,7 @@ var _ = Describe("Unit catalog choices", func() {
 	It("stays Pending until every reference exists, naming the missing ones", func() {
 		ns := newProjectNamespace()
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
-		mustCreate(newSystem(ns, "webshop-core"), unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
 
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
@@ -110,7 +110,7 @@ var _ = Describe("Unit catalog choices", func() {
 		createFactory(ns)
 		unit := newUnit(ns, "storefront", "webshop-core", factoryv1beta1.UnitTypeStaticSite)
 		unit.Spec.ComputeRef, unit.Spec.DeploymentRef = nil, nil
-		mustCreate(newSystem(ns, "webshop-core"), unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
 
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "storefront"), unit)).To(Succeed())
@@ -136,7 +136,7 @@ var _ = Describe("Unit catalog choices", func() {
 		}
 		deployed, own := onFargate("orders-api"), onFargate("orders-ecs")
 		own.Spec.ComputeRef, own.Spec.DeploymentRef = nil, nil
-		mustCreate(newSystem(ns, "webshop-core"), fargate, deployed, own)
+		mustCreate(newHandProblem(ns, "webshop-core"), fargate, deployed, own)
 
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), deployed)).To(Succeed())
@@ -159,7 +159,7 @@ var _ = Describe("Unit catalog choices", func() {
 	It("accepts an operator on go-kubebuilder and rejects it on a Framework without operator", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		mustCreate(newSystem(ns, "webshop-core"))
+		mustCreate(newHandProblem(ns, "webshop-core"))
 		operator := func(name, framework string) *factoryv1beta1.Unit {
 			unit := newUnit(ns, name, "webshop-core", factoryv1beta1.UnitTypeOperator)
 			unit.Spec.FrameworkRef.Name = framework
@@ -185,20 +185,14 @@ var _ = Describe("Unit catalog choices", func() {
 		}).Should(Succeed())
 	})
 
-	It("checks Connectors reached through Relationships too", func() {
+	It("checks the Connectors it names too", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		unit := newUnit(ns, "nightly-export", "webshop-core", factoryv1beta1.UnitTypeJob)
 		unit.Spec.FrameworkRef.Name = "python-fastapi"
 		unit.Spec.DeploymentRef = nil
-		mustCreate(
-			newSystem(ns, "webshop-core"),
-			newOrdersDB(ns),
-			newRelationship(ns, "export-reads-orders",
-				element(factoryv1beta1.ElementUnit, "nightly-export"),
-				element(factoryv1beta1.ElementDataStore, "orders-db")),
-			unit,
-		)
+		unit.Spec.ConnectorRefs = []string{"postgres"}
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "nightly-export"), unit)).To(Succeed())
 			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionChoicesValid)
@@ -211,7 +205,7 @@ var _ = Describe("Unit catalog choices", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		unit := newUnit(ns, "storefront", "webshop-core", factoryv1beta1.UnitTypeStaticSite)
-		mustCreate(newSystem(ns, "webshop-core"), unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "storefront"), unit)).To(Succeed())
 			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitFailed))
@@ -226,22 +220,17 @@ var _ = Describe("Unit catalog choices", func() {
 		}).Should(Succeed())
 	})
 
-	It("waits for a DataStore named by a Relationship", func() {
+	It("waits for a Connector it names", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
-		mustCreate(
-			newSystem(ns, "webshop-core"),
-			newRelationship(ns, "orders-api-to-orders-db",
-				element(factoryv1beta1.ElementUnit, "orders-api"),
-				element(factoryv1beta1.ElementDataStore, "orders-db")),
-			unit,
-		)
+		unit.Spec.ConnectorRefs = []string{"mongo"}
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)
 			g.Expect(cond).NotTo(BeNil())
-			g.Expect(cond.Message).To(Equal("DataStore orders-db not found"))
+			g.Expect(cond.Message).To(Equal("Connector mongo not found"))
 		}).Should(Succeed())
 	})
 })

@@ -85,7 +85,7 @@ func TestStandardRendersPlan295(t *testing.T) {
 // as a cluster keeps it in status: the scaffold's ref, then each update's,
 // from its commit, a squash list or a pull request's description.
 func TestStandardAt295(t *testing.T) {
-	in := Input{Project: "shop", SoftwareSystem: "core", Unit: "orders-api", Standard: "python-standard"}
+	in := Input{Project: "shop", Problem: "core", Unit: "orders-api", Standard: "python-standard"}
 	scaffoldCommit := CommitMessage(in, []string{"python-fastapi@v1.6.0", "python-standard@v1.0.0"}, nil)
 	update := func(from, to model.StandardVersion) string {
 		return UpdateMessage(in, "python-standard", from, to, Update{})
@@ -132,9 +132,9 @@ func TestStandardAt295(t *testing.T) {
 // history a merge has moved on, where the newest commit is a Task's merge
 // or an update's: they read only the newest and refused the Unit.
 func TestScaffoldCommitAfterAMerge(t *testing.T) {
-	in := Input{Project: "shop", SoftwareSystem: "core", Unit: "orders-api", Standard: "python-standard"}
+	in := Input{Project: "shop", Problem: "core", Unit: "orders-api", Standard: "python-standard"}
 	scaffoldCommit := CommitMessage(in, []string{"python-fastapi@v1.6.0", "python-standard@v1.0.0"}, nil)
-	other := CommitMessage(Input{Project: "shop", SoftwareSystem: "core", Unit: "billing-api"},
+	other := CommitMessage(Input{Project: "shop", Problem: "core", Unit: "billing-api"},
 		[]string{"python-fastapi@v1.6.0"}, nil)
 	update := UpdateMessage(in, "python-standard", model.StandardVersion{Ref: "v1.0.0"},
 		model.StandardVersion{Ref: "v1.1.0"}, Update{})

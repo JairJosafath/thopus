@@ -28,13 +28,11 @@ import (
 	. "github.com/onsi/gomega"
 	"go.yaml.in/yaml/v3"
 	corev1 "k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
-	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -53,46 +51,33 @@ func createWebshop(ns string) {
 // createWebshopWith is createWebshop with orders-api changed by mutate first.
 func createWebshopWith(ns string, mutate func(*factoryv1beta1.Unit)) {
 	GinkgoHelper()
-	createWebshopOn(ns, newSystem(ns, "webshop-core"), mutate)
+	createWebshopOn(ns, newHandProblem(ns, "webshop-core"), mutate)
 }
 
 // createWebshopOn is createWebshopWith on the given webshop-core system, for a
 // story whose system names Domains.
-func createWebshopOn(ns string, system *factoryv1beta1.SoftwareSystem, mutate func(*factoryv1beta1.Unit)) {
+func createWebshopOn(ns string, system *factoryv1beta1.Problem, mutate func(*factoryv1beta1.Unit)) {
 	GinkgoHelper()
 	createFactory(ns)
 	unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 	unit.Spec.DisplayName = "Orders API"
+	unit.Spec.ConnectorRefs = []string{"postgres"}
 	if mutate != nil {
 		mutate(unit)
 	}
-	mustCreate(
-		system,
-		newOrdersDB(ns),
-		newRelationship(ns, "orders-api-to-orders-db",
-			element(factoryv1beta1.ElementUnit, "orders-api"),
-			element(factoryv1beta1.ElementDataStore, "orders-db")),
-		unit,
-	)
+	mustCreate(system, unit)
 }
 
-// ordersDBApplied and ordersDBConnector are what the sample's orders-db link adds.
-var (
-	ordersDBApplied = model.AppliedRelationship{
-		Name: "orders-api-to-orders-db", DataStore: "orders-db", Connector: "postgres",
-	}
-	ordersDBConnector = factoryv1beta1.AppliedConnector{
-		Relationship: "orders-api-to-orders-db", DataStore: "orders-db", Connector: "postgres",
-	}
-)
+// ordersDBConnector is the Connector the sample's orders-api names.
+const ordersDBConnector = "postgres"
 
-// eventuallyApplied waits for a Relationship's Applied condition.
+// eventuallyApplied waits for a Unit's Applied condition.
 func eventuallyApplied(ns, name string, status metav1.ConditionStatus, reason string) {
 	GinkgoHelper()
 	Eventually(func(g Gomega) {
-		var rel factoryv1beta1.Relationship
-		g.Expect(k8sClient.Get(ctx, key(ns, name), &rel)).To(Succeed())
-		cond := condition(rel.Status.Conditions, factoryv1beta1.ConditionApplied)
+		var unit factoryv1beta1.Unit
+		g.Expect(k8sClient.Get(ctx, key(ns, name), &unit)).To(Succeed())
+		cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionApplied)
 		g.Expect(cond).NotTo(BeNil())
 		g.Expect(cond.Status).To(Equal(status))
 		g.Expect(cond.Reason).To(Equal(reason))
@@ -233,7 +218,7 @@ var _ = Describe("Unit scaffolding", func() {
 		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		Expect(unit.Status.RepositoryURL).To(Equal("http://forge.forge.svc.cluster.local:3000/" + ns + "/orders-api"))
 		Expect(unit.Status.ScaffoldedFrom).To(Equal(ordersAPIScaffoldedFrom))
-		Expect(unit.Status.AppliedRelationships).To(ConsistOf("orders-api-to-orders-db"))
+		Expect(unit.Status.AppliedConnectors).To(ConsistOf(ordersDBConnector))
 		for _, t := range []string{factoryv1beta1.ConditionReferencesResolved, factoryv1beta1.ConditionChoicesValid,
 			factoryv1beta1.ConditionRepositoryCreated, factoryv1beta1.ConditionScaffolded} {
 			Expect(condition(unit.Status.Conditions, t)).To(HaveField("Status", metav1.ConditionTrue), t)
@@ -271,13 +256,8 @@ var _ = Describe("Unit scaffolding", func() {
 		Expect(identity.Project).To(Equal(ns))
 		Expect(identity.Unit).To(Equal("orders-api"))
 
-		By("the Relationship reporting it was applied")
-		Eventually(func(g Gomega) {
-			var rel factoryv1beta1.Relationship
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api-to-orders-db"), &rel)).To(Succeed())
-			g.Expect(condition(rel.Status.Conditions, factoryv1beta1.ConditionApplied)).
-				To(HaveField("Status", metav1.ConditionTrue))
-		}).Should(Succeed())
+		By("reporting its Connector applied")
+		eventuallyApplied(ns, "orders-api", metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
 
 		By("a repeat reconcile changing nothing")
 		pushes := gitFake.PushCount()
@@ -339,96 +319,47 @@ var _ = Describe("Unit scaffolding", func() {
 		}
 	})
 
-	It("rolls the Ready Unit up into its SoftwareSystem and Project", func() {
-		ns := newProjectNamespace()
-		createWebshop(ns)
-		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
-		Eventually(func(g Gomega) {
-			var system factoryv1beta1.SoftwareSystem
-			g.Expect(k8sClient.Get(ctx, key(ns, "webshop-core"), &system)).To(Succeed())
-			g.Expect(system.Status.Summary).To(Equal("1 of 1 container Ready, 0 active sessions"))
-			var project factoryv1beta1.Project
-			g.Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
-			g.Expect(project.Status.ReadyUnits).To(BeEquivalentTo(1))
-		}).Should(Succeed())
-	})
-
-	It("marks a Relationship added after scaffolding as not applied", func() {
+	It("marks a Connector added after scaffolding as not applied", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		mustCreate(
-			newSystem(ns, "webshop-core"),
-			newOrdersDB(ns),
+			newHandProblem(ns, "webshop-core"),
 			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService),
 		)
 		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		Expect(unit.Status.ScaffoldedFrom).NotTo(ContainElement("postgres@v1.4.0"))
+		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionApplied)).To(BeNil(), "it names none")
 
-		mustCreate(newRelationship(ns, "orders-api-to-orders-db",
-			element(factoryv1beta1.ElementUnit, "orders-api"),
-			element(factoryv1beta1.ElementDataStore, "orders-db")))
-		Eventually(func(g Gomega) {
-			var rel factoryv1beta1.Relationship
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api-to-orders-db"), &rel)).To(Succeed())
-			cond := condition(rel.Status.Conditions, factoryv1beta1.ConditionApplied)
-			g.Expect(cond).NotTo(BeNil())
-			g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
-			g.Expect(cond.Reason).To(Equal(factoryv1beta1.ReasonAddedAfterScaffold))
-		}).Should(Succeed())
+		Expect(patch(unit, func() { unit.Spec.ConnectorRefs = []string{"postgres"} })).To(Succeed())
+		eventuallyApplied(ns, "orders-api", metav1.ConditionFalse, factoryv1beta1.ReasonAddedAfterScaffold)
 		Expect(gitFake.Repo(ns, "orders-api").Commits).To(HaveLen(1), "no second scaffold")
 	})
 
 	It("recognises its own commit from an earlier attempt", func() {
 		ns := newProjectNamespace()
-		in := scaffold.Input{Project: ns, SoftwareSystem: "webshop-core", Unit: "orders-api"}
+		in := scaffold.Input{Project: ns, Problem: "webshop-core", Unit: "orders-api"}
 		gitFake.SeedRepo(ns, "orders-api",
-			scaffold.CommitMessage(in, ordersAPIScaffoldedFrom, []model.AppliedRelationship{ordersDBApplied}))
+			scaffold.CommitMessage(in, ordersAPIScaffoldedFrom, []string{ordersDBConnector}))
 		pushes := gitFake.PushCount()
 		createWebshop(ns)
 
 		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		Expect(unit.Status.ScaffoldedFrom).To(Equal(ordersAPIScaffoldedFrom))
-		Expect(unit.Status.AppliedRelationships).To(ConsistOf("orders-api-to-orders-db"))
 		Expect(unit.Status.AppliedConnectors).To(ConsistOf(ordersDBConnector))
 		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded).Message).
 			To(ContainSubstring("earlier attempt"))
 		Expect(gitFake.PushCount()).To(Equal(pushes))
 	})
 
-	It("reads a commit from before targets were recorded as applied by name", func() {
-		ns := newProjectNamespace()
-		in := scaffold.Input{Project: ns, SoftwareSystem: "webshop-core", Unit: "orders-api"}
-		gitFake.SeedRepo(ns, "orders-api", scaffold.CommitMessage(in, ordersAPIScaffoldedFrom,
-			[]model.AppliedRelationship{{Name: "orders-api-to-orders-db"}}))
-		createWebshop(ns)
-
-		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
-		Expect(unit.Status.AppliedRelationships).To(ConsistOf("orders-api-to-orders-db"))
-		Expect(unit.Status.AppliedConnectors).To(BeEmpty())
-		eventuallyApplied(ns, "orders-api-to-orders-db", metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
-	})
-
-	It("doesn't count a Relationship recreated under the same name with a new target as applied", func() {
+	It("counts a Connector its scaffold didn't apply as added after, whatever the Unit names now", func() {
 		ns := newProjectNamespace()
 		createWebshop(ns)
 		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		Expect(unit.Status.AppliedConnectors).To(ConsistOf(ordersDBConnector))
-		eventuallyApplied(ns, "orders-api-to-orders-db", metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
+		eventuallyApplied(ns, "orders-api", metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
 
-		rel := &factoryv1beta1.Relationship{}
-		Expect(k8sClient.Get(ctx, key(ns, "orders-api-to-orders-db"), rel)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, rel)).To(Succeed())
-		Eventually(func() bool {
-			return apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api-to-orders-db"), rel))
-		}).Should(BeTrue())
-		cache := newOrdersDB(ns)
-		cache.Name = "cache-db"
-		cache.Spec.ConnectorRef.Name = "redis"
-		mustCreate(cache, newRelationship(ns, "orders-api-to-orders-db",
-			element(factoryv1beta1.ElementUnit, "orders-api"),
-			element(factoryv1beta1.ElementDataStore, "cache-db")))
-
-		eventuallyApplied(ns, "orders-api-to-orders-db", metav1.ConditionFalse, factoryv1beta1.ReasonAddedAfterScaffold)
+		Expect(patch(unit, func() { unit.Spec.ConnectorRefs = []string{"postgres", "redis"} })).To(Succeed())
+		eventuallyApplied(ns, "orders-api", metav1.ConditionFalse, factoryv1beta1.ReasonAddedAfterScaffold)
 		Expect(gitFake.Repo(ns, "orders-api").Commits).To(HaveLen(1), "no second scaffold")
 	})
 
@@ -449,21 +380,14 @@ var _ = Describe("Unit scaffolding", func() {
 		Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
 		Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitFailed))
 
-		By("not trying again when a DataStore, Relationship or catalog entry changes only status or metadata")
-		var db factoryv1beta1.DataStore
-		Expect(k8sClient.Get(ctx, key(ns, "orders-db"), &db)).To(Succeed())
-		Expect(patch(&db, func() { metav1.SetMetaDataLabel(&db.ObjectMeta, "example.com/touched", "yes") })).To(Succeed())
-		orig := db.DeepCopy()
-		db.Status.Conditions = append(db.Status.Conditions, metav1.Condition{
-			Type: "Touched", Status: metav1.ConditionTrue, Reason: "Test", LastTransitionTime: metav1.Now(),
-		})
-		Expect(k8sClient.Status().Patch(ctx, &db, client.MergeFrom(orig))).To(Succeed())
+		By("not trying again when its Problem or a catalog entry changes only status or metadata")
+		var problem factoryv1beta1.Problem
+		Expect(k8sClient.Get(ctx, key(ns, "webshop-core"), &problem)).To(Succeed())
+		Expect(patch(&problem, func() { metav1.SetMetaDataLabel(&problem.ObjectMeta, "example.com/touched", "yes") })).
+			To(Succeed())
 		var framework factoryv1beta1.Framework
 		Expect(k8sClient.Get(ctx, key(ns, "python-fastapi"), &framework)).To(Succeed())
 		Expect(patch(&framework, func() { metav1.SetMetaDataLabel(&framework.ObjectMeta, "example.com/touched", "yes") })).To(Succeed())
-		var rel factoryv1beta1.Relationship
-		Expect(k8sClient.Get(ctx, key(ns, "orders-api-to-orders-db"), &rel)).To(Succeed())
-		Expect(patch(&rel, func() { metav1.SetMetaDataLabel(&rel.ObjectMeta, "example.com/touched", "yes") })).To(Succeed())
 		Consistently(func() int { return gitFake.HistoryCount(ns, "orders-api") }, "2s").Should(Equal(reads))
 	})
 
@@ -597,7 +521,7 @@ var _ = Describe("Unit scaffolding", func() {
 
 		// Envtest has no garbage collector, so the Unit outlives its system,
 		// as it would after `kubectl delete --cascade=orphan`.
-		Expect(k8sClient.Delete(ctx, newSystem(ns, "webshop-core"))).To(Succeed())
+		Expect(k8sClient.Delete(ctx, newHandProblem(ns, "webshop-core"))).To(Succeed())
 		var unit factoryv1beta1.Unit
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
@@ -607,7 +531,7 @@ var _ = Describe("Unit scaffolding", func() {
 		Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
 
 		By("not scaffolding again when it comes back")
-		mustCreate(newSystem(ns, "webshop-core"))
+		mustCreate(newHandProblem(ns, "webshop-core"))
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
 			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)
@@ -615,63 +539,6 @@ var _ = Describe("Unit scaffolding", func() {
 		}).Should(Succeed())
 		Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
 		Expect(gitFake.HistoryCount(ns, "orders-api")).To(Equal(reads))
-	})
-
-	It("builds nothing for an External system, and scaffolds once it turns Internal", func() {
-		ns := newProjectNamespace()
-		system := newSystem(ns, "webshop-core")
-		system.Spec.Location = factoryv1beta1.SystemExternal
-		createFactory(ns)
-		mustCreate(system, newOrdersDB(ns),
-			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService))
-
-		var unit factoryv1beta1.Unit
-		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
-			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)
-			g.Expect(cond).To(HaveField("Reason", factoryv1beta1.ReasonExternalSystem))
-			g.Expect(cond.Message).To(ContainSubstring("SoftwareSystem webshop-core is External"))
-		}).Should(Succeed())
-		Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitPending))
-		var db factoryv1beta1.DataStore
-		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-db"), &db)).To(Succeed())
-			cond := condition(db.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)
-			g.Expect(cond).To(HaveField("Reason", factoryv1beta1.ReasonExternalSystem))
-		}).Should(Succeed())
-		Consistently(func() int { return gitFake.HistoryCount(ns, "orders-api") }, "1s").Should(BeZero())
-
-		By("scaffolding once the system turns Internal")
-		Expect(k8sClient.Get(ctx, key(ns, "webshop-core"), system)).To(Succeed())
-		Expect(patch(system, func() { system.Spec.Location = factoryv1beta1.SystemInternal })).To(Succeed())
-		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
-		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-db"), &db)).To(Succeed())
-			cond := condition(db.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)
-			g.Expect(cond).To(HaveField("Status", metav1.ConditionTrue))
-		}).Should(Succeed())
-
-		By("staying Ready when it turns External again")
-		reads := gitFake.HistoryCount(ns, "orders-api")
-		Expect(k8sClient.Get(ctx, key(ns, "webshop-core"), system)).To(Succeed())
-		Expect(patch(system, func() { system.Spec.Location = factoryv1beta1.SystemExternal })).To(Succeed())
-		Consistently(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
-			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
-		}, "1s").Should(Succeed())
-		Expect(gitFake.HistoryCount(ns, "orders-api")).To(Equal(reads))
-	})
-
-	It("defaults a SoftwareSystem's location to Internal", func() {
-		ns := newProjectNamespace()
-		system := newSystem(ns, "webshop-core")
-		mustCreate(system)
-		Expect(k8sClient.Get(ctx, key(ns, "webshop-core"), system)).To(Succeed())
-		Expect(system.Spec.Location).To(Equal(factoryv1beta1.SystemInternal))
-
-		bad := newSystem(ns, "stripe")
-		bad.Spec.Location = "Elsewhere"
-		Expect(k8sClient.Create(ctx, bad)).To(MatchError(ContainSubstring("spec.location")))
 	})
 
 	It("records a Git host that runs out of time, and tries again", func() {
@@ -718,7 +585,7 @@ var _ = Describe("Unit scaffolding", func() {
 			Spec: newCatalogSpec(templatesURL+"scoped-compute", "v1.0.0", factoryv1beta1.UnitTypeService)})
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.ComputeRef = &factoryv1beta1.LocalRef{Name: "scoped"}
-		mustCreate(newSystem(ns, "webshop-core"), unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
 
 		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		Expect(gitFake.MainFiles(ns, "orders-api")).To(HaveKeyWithValue("package.json",
@@ -755,7 +622,7 @@ var _ = Describe("Unit scaffolding", func() {
 			Spec: newCatalogSpec(templatesURL+"clashing-compute", "v1.0.0", factoryv1beta1.UnitTypeService)})
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.ComputeRef = &factoryv1beta1.LocalRef{Name: "clashing"}
-		mustCreate(newSystem(ns, "webshop-core"), unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
 
 		unit = eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
 		cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)
@@ -774,7 +641,7 @@ var _ = Describe("Unit scaffolding", func() {
 			Spec: newCatalogSpec(templatesURL+"gitlab-compute", "v1.0.0", factoryv1beta1.UnitTypeService)})
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.ComputeRef = &factoryv1beta1.LocalRef{Name: "gitlab-only"}
-		mustCreate(newSystem(ns, "webshop-core"), unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
 
 		unit = eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
 		cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)
@@ -789,7 +656,7 @@ var _ = Describe("Unit scaffolding", func() {
 		var framework factoryv1beta1.Framework
 		Expect(k8sClient.Get(ctx, key(ns, "python-fastapi"), &framework)).To(Succeed())
 		Expect(patch(&framework, func() { framework.Spec.Template.Ref = "main" })).To(Succeed())
-		mustCreate(newSystem(ns, "webshop-core"),
+		mustCreate(newHandProblem(ns, "webshop-core"),
 			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService))
 
 		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
@@ -803,7 +670,7 @@ var _ = Describe("Unit scaffolding", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		Expect(k8sClient.Delete(ctx, &corev1.Secret{ObjectMeta: objectMeta(ns, "forge-credentials")})).To(Succeed())
-		mustCreate(newSystem(ns, "webshop-core"),
+		mustCreate(newHandProblem(ns, "webshop-core"),
 			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService))
 		Eventually(func(g Gomega) {
 			var unit factoryv1beta1.Unit

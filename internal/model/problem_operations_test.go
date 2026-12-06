@@ -131,7 +131,7 @@ func TestCheckPlanOperations(t *testing.T) {
 				t.Fatal(err)
 			}
 			current := happyCurrent()
-			current.Objects[2].Operations = tc.before
+			current.Objects[0].Operations = tc.before
 			refusals := CheckPlan(plan, current)
 			if len(refusals) != len(tc.refused) {
 				t.Fatalf("refusals = %v, want %d saying %q", refusals, len(tc.refused), tc.refused)

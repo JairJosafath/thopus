@@ -44,7 +44,7 @@ var (
 // releases the core.
 func usesPlan(ns string) scaffold.Tree {
 	return scaffold.Tree{
-		model.PlanModelFile: {Data: []byte(projectDoc(ns) + `---
+		model.PlanModelFile: {Data: []byte(`---
 apiVersion: factory.thopus.io/v1beta1
 kind: SoftwareSystem
 metadata:

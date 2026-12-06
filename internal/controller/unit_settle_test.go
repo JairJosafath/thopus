@@ -38,14 +38,14 @@ import (
 const settleSpecWindow = 6 * time.Second
 
 var _ = Describe("Unit scaffold settle window", func() {
-	It("scaffolds the Connector of a Relationship created just after the Unit (#43)", func() {
+	It("scaffolds a Connector the Unit names in an edit just after its creation (#43)", func() {
 		scaffoldSettle.Store(int64(settleSpecWindow))
 		DeferCleanup(func() { scaffoldSettle.Store(0) })
 		ns := newProjectNamespace()
 		createFactory(ns)
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.DisplayName = "Orders API"
-		mustCreate(newSystem(ns, "webshop-core"), newOrdersDB(ns))
+		mustCreate(newHandProblem(ns, "webshop-core"))
 		created := time.Now()
 		mustCreate(unit)
 
@@ -60,20 +60,18 @@ var _ = Describe("Unit scaffold settle window", func() {
 		}).Should(Succeed())
 		Expect(gitFake.Repo(ns, "orders-api").Commits).To(BeEmpty(), "nothing is scaffolded inside the window")
 
-		By("creating its Relationship to the DataStore a second later, as kubectl apply does")
+		By("naming its Connector a second later, as a quick edit does")
 		time.Sleep(time.Until(created.Add(time.Second)))
 		Expect(time.Since(created)).To(BeNumerically("<", settleSpecWindow-2*time.Second),
-			"the Relationship is created well inside the window")
-		mustCreate(newRelationship(ns, "orders-api-to-orders-db",
-			element(factoryv1beta1.ElementUnit, "orders-api"),
-			element(factoryv1beta1.ElementDataStore, "orders-db")))
+			"the edit is made well inside the window")
+		Expect(patch(unit, func() { unit.Spec.ConnectorRefs = []string{"postgres"} })).To(Succeed())
 
 		unit = eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		Expect(unit.Status.ScaffoldedFrom).To(Equal(ordersAPIScaffoldedFrom),
-			"the Connector the Relationship names is scaffolded")
+			"the Connector the edit names is scaffolded")
 		Expect(unit.CreationTimestamp.Add(settleSpecWindow)).To(BeTemporally("<=",
 			condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded).LastTransitionTime.Add(time.Second)),
 			"not before the window closed")
-		Expect(unit.Status.AppliedRelationships).To(ContainElement("orders-api-to-orders-db"))
+		Expect(unit.Status.AppliedConnectors).To(ContainElement("postgres"))
 	})
 })

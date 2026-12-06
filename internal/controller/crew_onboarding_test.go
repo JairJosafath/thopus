@@ -46,7 +46,7 @@ var _ = Describe("Crew onboarding", func() {
 		tree := scaffold.Tree{scaffold.IdentityPath: bareIdentity(ns), "Cargo.toml": {Data: []byte("[package]\n")}}
 		maps.Copy(tree, files)
 		gitFake.SeedRepoFiles(ns, "orders-api", "Import orders-api\n", tree)
-		mustCreate(newSystem(ns, "webshop-core"), createBareAdoption(ns, nil))
+		mustCreate(newHandProblem(ns, "webshop-core"), createBareAdoption(ns, nil))
 		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 	}
 	// protect has main report its check, and waits for the Unit to say

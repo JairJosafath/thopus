@@ -43,8 +43,7 @@ var _ = Describe("Project", func() {
 
 	It("adopts the kinds it owns directly", func() {
 		ns := newProjectNamespace()
-		person := newPerson(ns, "customer")
-		system := newSystem(ns, "webshop-core")
+		system := newHandProblem(ns, "webshop-core")
 		provider := &factoryv1beta1.GitProvider{
 			ObjectMeta: objectMeta(ns, "forge"),
 			Spec: factoryv1beta1.GitProviderSpec{
@@ -62,11 +61,11 @@ var _ = Describe("Project", func() {
 		domain := newDomain(ns, "webshop")
 		bundle := &factoryv1beta1.Bundle{ObjectMeta: objectMeta(ns, "python-service"),
 			Spec: factoryv1beta1.BundleSpec{FrameworkRef: factoryv1beta1.LocalRef{Name: "python-fastapi"}}}
-		mustCreate(person, system, provider, framework, compute, deployment, connector, domain, bundle)
+		mustCreate(system, provider, framework, compute, deployment, connector, domain, bundle)
 
 		var project factoryv1beta1.Project
 		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
-		for _, obj := range []client.Object{person, system, provider, framework, compute, deployment, connector, domain, bundle} {
+		for _, obj := range []client.Object{system, provider, framework, compute, deployment, connector, domain, bundle} {
 			Eventually(func(g Gomega) {
 				g.Expect(k8sClient.Get(ctx, key(ns, obj.GetName()), obj)).To(Succeed())
 				g.Expect(controlledBy(obj, &project)).To(BeTrue(), "%T %s should be owned by the Project", obj, obj.GetName())
@@ -146,24 +145,6 @@ var _ = Describe("Project", func() {
 		Expect(may(ns, "", "secrets", "get")).To(BeFalse())
 		Expect(may(ns, "", "pods", "delete")).To(BeFalse())
 		Expect(may("default", "", "pods", "list")).To(BeFalse(), "only in project namespaces")
-	})
-
-	It("rolls up containers and sessions", func() {
-		ns := newProjectNamespace()
-		mustCreate(
-			newSystem(ns, "webshop-core"),
-			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService),
-			newUnit(ns, "storefront", "webshop-core", factoryv1beta1.UnitTypeStaticSite),
-		)
-		Eventually(func(g Gomega) {
-			var project factoryv1beta1.Project
-			g.Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
-			g.Expect(project.Status.SoftwareSystems).To(BeEquivalentTo(1))
-			g.Expect(project.Status.Units).To(BeEquivalentTo(2))
-			g.Expect(project.Status.Summary).To(Equal("0 of 2 containers Ready, 0 active sessions"))
-			g.Expect(condition(project.Status.Conditions, ConditionNameMatchesNamespace)).
-				To(HaveField("Status", metav1.ConditionTrue))
-		}).Should(Succeed())
 	})
 
 	It("reports the operator's and the chart's versions", func() {

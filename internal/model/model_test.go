@@ -69,55 +69,23 @@ func TestCheckChoices(t *testing.T) {
 	}
 }
 
-func TestDataStoresUsedBy(t *testing.T) {
-	rel := func(name, sk, sn, tk, tn string) Relationship {
-		return Relationship{Name: name, Source: Ref{sk, sn}, Target: Ref{tk, tn}}
-	}
-	connectorOf := map[string]string{"orders-db": "postgres", "audit-db": "postgres", "cache": "redis"}
-
-	tests := []struct {
-		name string
-		rels []Relationship
-		want DataStoreUse
+func TestConnectorsAddedAfterScaffold(t *testing.T) {
+	for _, tt := range []struct {
+		name       string
+		scaffolded bool
+		named      []string
+		applied    []string
+		want       []string
 	}{
-		{
-			name: "one datastore",
-			rels: []Relationship{rel("orders-api-to-orders-db", KindUnit, "orders-api", KindDataStore, "orders-db")},
-			want: DataStoreUse{Connectors: []string{"postgres"}, Relationships: []AppliedRelationship{{"orders-api-to-orders-db", "orders-db", "postgres"}}},
-		},
-		{
-			name: "same connector through two datastores applies once",
-			rels: []Relationship{
-				rel("b", KindUnit, "orders-api", KindDataStore, "audit-db"),
-				rel("a", KindUnit, "orders-api", KindDataStore, "orders-db"),
-				rel("c", KindUnit, "orders-api", KindDataStore, "cache"),
-			},
-			want: DataStoreUse{Connectors: []string{"postgres", "redis"}, Relationships: []AppliedRelationship{
-				{"a", "orders-db", "postgres"}, {"b", "audit-db", "postgres"}, {"c", "cache", "redis"},
-			}},
-		},
-		{
-			name: "story-only links and other containers are ignored",
-			rels: []Relationship{
-				rel("p", KindPerson, "customer", KindSoftwareSystem, "webshop-core"),
-				rel("cc", KindUnit, "orders-api", KindUnit, "web"),
-				rel("other", KindUnit, "web", KindDataStore, "orders-db"),
-			},
-			want: DataStoreUse{},
-		},
-		{
-			name: "missing datastore is reported",
-			rels: []Relationship{rel("x", KindUnit, "orders-api", KindDataStore, "ghost")},
-			want: DataStoreUse{MissingDataStores: []string{"ghost"}},
-		},
-	}
-	for _, tt := range tests {
+		{name: "not scaffolded yet", named: []string{"postgres"}},
+		{name: "every one applied", scaffolded: true, named: []string{"postgres"}, applied: []string{"postgres"}},
+		{name: "one added after, sorted and once", scaffolded: true, named: []string{"redis", "postgres", "kafka", "redis"},
+			applied: []string{"postgres"}, want: []string{"kafka", "redis"}},
+		{name: "one taken away since is no concern", scaffolded: true, applied: []string{"postgres"}},
+	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got := DataStoresUsedBy("orders-api", tt.rels, connectorOf)
-			if !slices.Equal(got.Connectors, tt.want.Connectors) ||
-				!slices.Equal(got.Relationships, tt.want.Relationships) ||
-				!slices.Equal(got.MissingDataStores, tt.want.MissingDataStores) {
-				t.Errorf("DataStoresUsedBy() = %+v, want %+v", got, tt.want)
+			if got := ConnectorsAddedAfterScaffold(tt.scaffolded, tt.named, tt.applied); !slices.Equal(got, tt.want) {
+				t.Errorf("ConnectorsAddedAfterScaffold() = %v, want %v", got, tt.want)
 			}
 		})
 	}
@@ -128,9 +96,9 @@ func TestSummary(t *testing.T) {
 		ready, total, sessions int
 		want                   string
 	}{
-		{3, 4, 2, "3 of 4 containers Ready, 2 active sessions"},
-		{1, 1, 1, "1 of 1 container Ready, 1 active session"},
-		{0, 0, 0, "0 of 0 containers Ready, 0 active sessions"},
+		{3, 4, 2, "3 of 4 units Ready, 2 active sessions"},
+		{1, 1, 1, "1 of 1 unit Ready, 1 active session"},
+		{0, 0, 0, "0 of 0 units Ready, 0 active sessions"},
 	}
 	for _, tt := range tests {
 		if got := Summary(tt.ready, tt.total, tt.sessions); got != tt.want {
@@ -158,79 +126,6 @@ func TestSessionFreshness(t *testing.T) {
 			stale, remaining := SessionFreshness(tt.heartbeat, created, tt.now, DefaultStaleAfter)
 			if stale != tt.wantStale || remaining != tt.wantRemaining {
 				t.Errorf("SessionFreshness() = (%v, %v), want (%v, %v)", stale, remaining, tt.wantStale, tt.wantRemaining)
-			}
-		})
-	}
-}
-
-func TestAppliedRelationship(t *testing.T) {
-	applied := AppliedRelationship{Name: "orders-api-to-orders-db", DataStore: "orders-db", Connector: "postgres"}
-	nameOnly := AppliedRelationship{Name: "orders-api-to-orders-db"}
-
-	for _, a := range []AppliedRelationship{applied, nameOnly} {
-		if got := ParseAppliedRelationship(a.String()); got != a {
-			t.Errorf("ParseAppliedRelationship(%q) = %+v, want %+v", a.String(), got, a)
-		}
-	}
-	if got := applied.String(); got != "orders-api-to-orders-db DataStore/orders-db Connector/postgres" {
-		t.Errorf("String() = %q", got)
-	}
-
-	tests := []struct {
-		name                 string
-		record               AppliedRelationship
-		dataStore, connector string
-		want                 bool
-	}{
-		{"same target", applied, "orders-db", "postgres", true},
-		{"recreated with another DataStore", applied, "cache-db", "redis", false},
-		{"DataStore recreated with another Connector", applied, "orders-db", "redis", false},
-		{"DataStore gone", applied, "orders-db", "", true},
-		{"name-only record", nameOnly, "cache-db", "redis", true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.record.StillApplied(tt.dataStore, tt.connector); got != tt.want {
-				t.Errorf("StillApplied(%q, %q) = %v, want %v", tt.dataStore, tt.connector, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestRelationshipApplied(t *testing.T) {
-	const rel = "api-to-db"
-	ready := func(r ScaffoldedRelationship) ScaffoldedRelationship {
-		r.Name, r.UnitReady = rel, true
-		return r
-	}
-	recorded := []AppliedRelationship{{Name: rel, DataStore: "orders-db", Connector: "postgres"}}
-	tests := []struct {
-		name string
-		in   ScaffoldedRelationship
-		want Applied
-	}{
-		{"the Unit isn't scaffolded yet", ScaffoldedRelationship{Name: rel, AppliedNames: []string{rel}}, AppliedWaiting},
-		{"recorded with its target", ready(ScaffoldedRelationship{AppliedNames: []string{rel},
-			AppliedRecords: recorded, DataStore: "orders-db", Connector: "postgres"}), AppliedAtScaffold},
-		{"added after the scaffold", ready(ScaffoldedRelationship{AppliedNames: []string{"other"},
-			DataStore: "orders-db", Connector: "postgres"}), AddedAfterScaffold},
-		{"nothing applied at all", ready(ScaffoldedRelationship{DataStore: "orders-db"}), AddedAfterScaffold},
-		{"a name-only record matches any target", ready(ScaffoldedRelationship{AppliedNames: []string{rel},
-			DataStore: "users-db", Connector: "mongo"}), AppliedAtScaffold},
-		{"recreated with another DataStore", ready(ScaffoldedRelationship{AppliedNames: []string{rel},
-			AppliedRecords: recorded, DataStore: "users-db", Connector: "postgres"}), AddedAfterScaffold},
-		{"its DataStore now uses another Connector", ready(ScaffoldedRelationship{AppliedNames: []string{rel},
-			AppliedRecords: recorded, DataStore: "orders-db", Connector: "mongo"}), AddedAfterScaffold},
-		{"the DataStore is gone", ready(ScaffoldedRelationship{AppliedNames: []string{rel},
-			AppliedRecords: recorded, DataStore: "orders-db"}), AppliedAtScaffold},
-		{"another Relationship's record doesn't count", ready(ScaffoldedRelationship{AppliedNames: []string{rel},
-			AppliedRecords: []AppliedRelationship{{Name: "other", DataStore: "users-db", Connector: "mongo"}},
-			DataStore:      "orders-db", Connector: "postgres"}), AppliedAtScaffold},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := RelationshipApplied(tt.in); got != tt.want {
-				t.Errorf("RelationshipApplied() = %v, want %v", got, tt.want)
 			}
 		})
 	}

@@ -62,13 +62,15 @@ func bundlerUnit(ns, name string) {
 	}).Should(Succeed())
 }
 
-// bundles links source to orders-api, bundling it when bundling is true.
-func bundles(ns, source string, bundling bool) *factoryv1beta1.Relationship {
-	rel := newRelationship(ns, source+"-to-orders-api", element(factoryv1beta1.ElementUnit, source),
-		element(factoryv1beta1.ElementUnit, "orders-api"))
-	rel.Spec.Bundles = bundling
-	rel.Spec.Description = "Ships the orders API"
-	return rel
+// bundles makes the Unit source use orders-api, bundling it when bundling
+// is true.
+func bundles(ns, source string, bundling bool) {
+	GinkgoHelper()
+	var unit factoryv1beta1.Unit
+	Expect(k8sClient.Get(ctx, key(ns, source), &unit)).To(Succeed())
+	Expect(patch(&unit, func() {
+		unit.Spec.Uses = []factoryv1beta1.UnitUse{{Unit: "orders-api", Bundles: bundling}}
+	})).To(Succeed())
 }
 
 // bumpIssues are the open issues of name labelled kind/bump.
@@ -98,7 +100,10 @@ var _ = Describe("Crew release bumps", func() {
 		gitFake.SetIssueRelease(ns, "web", n, "v0.5.0", releaseDue)
 		broken := newUnit(ns, "broken", "webshop-core", factoryv1beta1.UnitTypeService)
 		broken.Spec.FrameworkRef = factoryv1beta1.LocalRef{Name: "missing"}
-		mustCreate(broken, bundles(ns, "web", true), bundles(ns, "client", false), bundles(ns, "broken", true))
+		broken.Spec.Uses = []factoryv1beta1.UnitUse{{Unit: "orders-api", Bundles: true}}
+		mustCreate(broken)
+		bundles(ns, "web", true)
+		bundles(ns, "client", false)
 		mergedIssue(ns)
 		releaseRun(ns, "completed", "success")
 		crew := newCrew(ns)
@@ -133,10 +138,10 @@ var _ = Describe("Crew release bumps", func() {
 		bundlerUnit(ns, "web")
 		// The status write that recorded it was lost.
 		_, body := model.BumpIssue(model.Bump{Bundled: "orders-api", Tag: "v0.1.0", Commit: "5a-merge",
-			Bundler: model.Bundler{Unit: "web", Relationship: "web-to-orders-api"}})
+			Bundler: model.Bundler{Unit: "web"}})
 		filed := gitFake.AddIssue(ns, "web", "Bump orders-api to v0.1.0", body,
 			[]string{model.LabelBump, model.LabelReady})
-		mustCreate(bundles(ns, "web", true))
+		bundles(ns, "web", true)
 		mergedIssue(ns)
 		releaseRun(ns, "completed", "success")
 		crew := newCrew(ns)
@@ -164,7 +169,7 @@ var _ = Describe("Crew release bumps", func() {
 		Expect(gitFake.CloseIssueByHand(ns, "web", prepare)).To(Succeed())
 		n := gitFake.AddIssue(ns, "web", "Later work", clearIssue, nil)
 		gitFake.SetIssueRelease(ns, "web", n, "v0.6.0", releaseDue.AddDate(0, 0, 7))
-		mustCreate(bundles(ns, "web", true))
+		bundles(ns, "web", true)
 		mergedIssue(ns)
 		releaseRun(ns, "completed", "success")
 		crew := newCrew(ns)
@@ -193,7 +198,7 @@ var _ = Describe("Crew release bumps", func() {
 		}).Should(Succeed())
 		// Creation times are in seconds; the link must be created a second later.
 		time.Sleep(1100 * time.Millisecond)
-		mustCreate(bundles(ns, "web", true))
+		bundles(ns, "web", true)
 
 		Consistently(func(g Gomega) {
 			g.Expect(bumpIssues(ns, "web")).To(BeEmpty())
@@ -206,7 +211,7 @@ var _ = Describe("Crew release bumps", func() {
 		readyUnit(ns)
 		crewAgents(ns, 1)
 		bundlerUnit(ns, "web")
-		mustCreate(bundles(ns, "web", true))
+		bundles(ns, "web", true)
 		mergedIssue(ns)
 		releaseRun(ns, "queued", "")
 		crew := newCrew(ns)
@@ -249,7 +254,7 @@ var _ = Describe("Crew release bumps", func() {
 		readyUnit(ns)
 		crewAgents(ns, 1)
 		bundlerUnit(ns, "web")
-		mustCreate(bundles(ns, "web", true))
+		bundles(ns, "web", true)
 		mergedIssue(ns)
 		crew := newCrew(ns)
 		crew.Spec.TagReleases = true
@@ -284,7 +289,7 @@ var _ = Describe("Crew release bumps", func() {
 		// The bundler and its link come before the Crew tags the release.
 		files := publishingCrew(ns, repository, func(*factoryv1beta1.Crew) {
 			bundlerUnit(ns, "web")
-			mustCreate(bundles(ns, "web", true))
+			bundles(ns, "web", true)
 		})
 
 		// The runs succeeded, but without its Secret the release isn't published.
@@ -308,11 +313,4 @@ var _ = Describe("Crew release bumps", func() {
 		}, 2*time.Second).Should(Succeed())
 	})
 
-	It("refuses bundles on a link that isn't Unit to Unit", func() {
-		ns := newProjectNamespace()
-		rel := newRelationship(ns, "orders-api-to-db", element(factoryv1beta1.ElementUnit, "orders-api"),
-			element(factoryv1beta1.ElementDataStore, "orders-db"))
-		rel.Spec.Bundles = true
-		Expect(k8sClient.Create(ctx, rel)).To(MatchError(ContainSubstring("only a Unit to Unit link can bundle")))
-	})
 })

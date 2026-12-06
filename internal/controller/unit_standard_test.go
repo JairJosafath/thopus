@@ -125,12 +125,9 @@ func createOnStandard(ns string, refs map[string]scaffold.Tree, checksBeforeRele
 	unit.Labels = labels
 	unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: updatedStandard}
 	unit.Spec.Checks = checks
+	unit.Spec.ConnectorRefs = []string{"postgres"}
 	mustCreate(
-		newSystem(ns, "webshop-core"),
-		newOrdersDB(ns),
-		newRelationship(ns, "orders-api-to-orders-db",
-			element(factoryv1beta1.ElementUnit, "orders-api"),
-			element(factoryv1beta1.ElementDataStore, "orders-db")),
+		newHandProblem(ns, "webshop-core"),
 		&factoryv1beta1.Standard{
 			ObjectMeta: objectMeta(ns, updatedStandard),
 			Spec: factoryv1beta1.StandardSpec{
@@ -799,7 +796,7 @@ var _ = Describe("Unit Standard update", func() {
 	It("leaves a Standard added after the scaffold alone", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		mustCreate(newSystem(ns, "webshop-core"),
+		mustCreate(newHandProblem(ns, "webshop-core"),
 			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService),
 			&factoryv1beta1.Standard{
 				ObjectMeta: objectMeta(ns, updatedStandard),

@@ -47,7 +47,8 @@ func problemAgents(ns string, rounds int32) {
 	}
 }
 
-// projectDoc is the namespace's Project as a plan holds it, unchanged.
+// projectDoc is a Project as a plan might write one: a plan writes Units
+// only, so it is refused.
 func projectDoc(ns string) string {
 	return fmt.Sprintf(`apiVersion: factory.thopus.io/v1beta1
 kind: Project
@@ -58,54 +59,22 @@ spec:
 `, ns)
 }
 
-// linterDocs are the objects of the cel-lens plan: the Person rule-author, its
-// system, the Unit linter, the DataStore rules-db and the Relationship
-// between them. A real planner's model starts with a Person, which the
-// operator's role must let it create (#371).
+// linterDocs are the Units of the cel-lens plan: the Unit linter, on the
+// Connector postgres.
 const linterDocs = `---
-apiVersion: factory.thopus.io/v1beta1
-kind: Person
-metadata:
-  name: rule-author
-spec:
-  displayName: Rule author
----
-apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: cel-lens
-spec:
-  displayName: CEL lens
----
 apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata:
   name: linter
 spec:
-  softwareSystemRef: {name: cel-lens}
+  problemRef: {name: cel-lens}
   displayName: Linter
   type: service
   gitProviderRef: {name: forge}
   frameworkRef: {name: python-fastapi}
   computeRef: {name: small}
   deploymentRef: {name: k8s-manifests}
----
-apiVersion: factory.thopus.io/v1beta1
-kind: DataStore
-metadata:
-  name: rules-db
-spec:
-  softwareSystemRef: {name: cel-lens}
-  connectorRef: {name: postgres}
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: linter-to-rules-db
-spec:
-  source: {kind: Unit, name: linter}
-  target: {kind: DataStore, name: rules-db}
-  description: Keeps the rules
+  connectorRefs: [postgres]
 `
 
 // linterIssue is issue n of the plan, for the linter.
@@ -127,7 +96,7 @@ Rule %d is linted.
 // linterPlan is the plan that makes the linter with issues issues.
 func linterPlan(ns string, issues int) scaffold.Tree {
 	files := scaffold.Tree{
-		model.PlanModelFile:   {Data: []byte(projectDoc(ns) + linterDocs)},
+		model.PlanModelFile:   {Data: []byte(linterDocs)},
 		model.PlanChoicesFile: {Data: []byte("- A service lints the rules\n- Postgres keeps them\n")},
 		model.PlanSummaryFile: {Data: []byte("Planned cel-lens, a linter for CEL rules:\none Unit and its first issues.\n")},
 	}
@@ -140,7 +109,7 @@ func linterPlan(ns string, issues int) scaffold.Tree {
 // quietPlan is a plan that changes nothing, with one choice.
 func quietPlan(ns string) scaffold.Tree {
 	return scaffold.Tree{
-		model.PlanModelFile:   {Data: []byte(projectDoc(ns))},
+		model.PlanModelFile:   {Data: []byte("")},
 		model.PlanChoicesFile: {Data: []byte("- Nothing to change\n")},
 	}
 }
@@ -320,15 +289,12 @@ var _ = Describe("Problem rounds", func() {
 		Expect(main).To(HaveKey("plan/issues/02-linter.md"))
 		Expect(string(main[model.PlanChoicesFile].Data)).To(ContainSubstring("Postgres keeps them"))
 
-		By("scaffolding the linter with its DataStore's Connector, the Relationship being there first")
+		By("scaffolding the linter with its Connector")
 		unit := &factoryv1beta1.Unit{}
 		Expect(k8sClient.Get(ctx, key(ns, "linter"), unit)).To(Succeed())
-		Expect(unit.Status.AppliedConnectors).To(ConsistOf(factoryv1beta1.AppliedConnector{
-			Relationship: "linter-to-rules-db", DataStore: "rules-db", Connector: "postgres"}))
-		rel := &factoryv1beta1.Relationship{}
-		Expect(k8sClient.Get(ctx, key(ns, "linter-to-rules-db"), rel)).To(Succeed())
-		Expect(condition(rel.Status.Conditions, factoryv1beta1.ConditionApplied)).
-			NotTo(HaveField("Reason", factoryv1beta1.ReasonAddedAfterScaffold))
+		Expect(unit.Status.AppliedConnectors).To(ConsistOf("postgres"))
+		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionApplied)).
+			To(HaveField("Reason", factoryv1beta1.ReasonAppliedAtScaffold))
 
 		By("giving the Crew the Problem's Agents, three Tasks at a time by default")
 		crew := &factoryv1beta1.Crew{}
@@ -339,18 +305,16 @@ var _ = Describe("Problem rounds", func() {
 		Expect(crew.Spec.Parallel).To(Equal(model.ProblemParallelDefault))
 		Expect(crew.Spec.TagReleases || crew.Spec.PrepareReleases).To(BeFalse())
 
-		By("labelling what it made with the Problem and the round, owned by none of it (B16)")
-		person := &factoryv1beta1.Person{}
-		Expect(k8sClient.Get(ctx, key(ns, "rule-author"), person)).To(Succeed())
-		system := &factoryv1beta1.SoftwareSystem{}
-		Expect(k8sClient.Get(ctx, key(ns, "cel-lens"), system)).To(Succeed())
-		store := &factoryv1beta1.DataStore{}
-		Expect(k8sClient.Get(ctx, key(ns, "rules-db"), store)).To(Succeed())
-		for _, obj := range []client.Object{person, system, unit, store, rel, crew} {
+		By("labelling what it made with the Problem and the round; the Problem owns its Unit, the Unit its Crew")
+		for _, obj := range []client.Object{unit, crew} {
 			Expect(obj.GetLabels()).To(And(HaveKeyWithValue(factoryv1beta1.LabelProblem, "cel-lens"),
 				HaveKeyWithValue(factoryv1beta1.LabelProblemRound, "1")), obj.GetName())
-			Expect(ownedByProblem(obj)).To(BeFalse(), obj.GetName())
 		}
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "linter"), unit)).To(Succeed())
+			g.Expect(ownedByProblem(unit)).To(BeTrue())
+		}).Should(Succeed())
+		Expect(ownedByProblem(crew)).To(BeFalse())
 		project := &factoryv1beta1.Project{}
 		Expect(k8sClient.Get(ctx, key(ns, ns), project)).To(Succeed())
 		Expect(project.Labels).NotTo(HaveKey(factoryv1beta1.LabelProblem), "an object it didn't make")
@@ -422,14 +386,8 @@ var _ = Describe("Problem rounds", func() {
 		bad := linterPlan(ns, 1)
 		bad[model.PlanChoicesFile] = scaffold.File{Data: []byte("\n")}
 		bad["plan/issues/01-linter.md"] = scaffold.File{Data: []byte("---\ntitle: Lint\n---\nJust lint.\n")}
-		bad[model.PlanModelFile] = scaffold.File{Data: []byte(projectDoc(ns) + fmt.Sprintf(`---
-apiVersion: factory.thopus.io/v1beta1
-kind: Person
-metadata:
-  name: rule-author
-spec:
-  description: %s
-`, strings.Repeat("x", 1001)) + linterDocs[strings.Index(linterDocs, "---\napiVersion: factory.thopus.io/v1beta1\nkind: SoftwareSystem"):])}
+		bad[model.PlanModelFile] = scaffold.File{Data: []byte(strings.Replace(linterDocs, "displayName: Linter",
+			"description: "+strings.Repeat("x", 1001), 1))}
 
 		By("refusing the first try, whose planner doesn't say what it cost")
 		planRoundCosting(ns, 1, 1, bad, nil)
@@ -439,7 +397,7 @@ spec:
 			g.Expect(task.Status.Round).To(Equal(int32(2)))
 			g.Expect(task.Status.Feedback).To(And(ContainSubstring("plan/choices.md: is empty"),
 				ContainSubstring("MissingAcceptanceCriteria"),
-				ContainSubstring("Person/rule-author: spec.description is 1001 characters; it may be at most 1000")))
+				ContainSubstring("Unit/linter: spec.description is 1001 characters; it may be at most 1000")))
 		}).Should(Succeed())
 		Eventually(func(g Gomega) { g.Expect(problemEvents(g, ns)).To(ContainElement("PlanRefused")) }).Should(Succeed())
 		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "linter"), &factoryv1beta1.Unit{}))).
@@ -476,7 +434,7 @@ spec:
 			"a failed round planned nothing, the idea neither")
 	})
 
-	It("refuses a Project not named after the namespace before the admission policy would", func() {
+	It("refuses a Project in a plan: a plan writes Units only", func() {
 		createFactory(ns)
 		problemAgents(ns, 2)
 		mustCreate(newProblem(ns, "cel-lens"))
@@ -485,12 +443,11 @@ spec:
 
 		planRound(ns, 1, 1, bad)
 		Expect(string(gitFake.MainFiles(ns, problemRepo)[model.ProblemFile].Data)).
-			To(ContainSubstring("a Project the plan makes is named `"+ns+"`"), "problem.md names the namespace")
+			To(ContainSubstring("The Problem's namespace is `"+ns+"`"), "problem.md names the namespace")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "cel-lens-plan-1")
 			g.Expect(task.Status.Round).To(Equal(int32(2)))
-			g.Expect(task.Status.Feedback).To(ContainSubstring(
-				"Project/other: a Project is named after its namespace; name it " + ns))
+			g.Expect(task.Status.Feedback).To(ContainSubstring("Project/other: a plan writes only Unit objects"))
 		}).Should(Succeed())
 		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "other"), &factoryv1beta1.Project{}))).
 			To(BeTrue(), "a refused plan applies nothing")
@@ -679,7 +636,7 @@ spec:
 				HaveField("Message", HavePrefix("Agent late-implementer is missing"))))
 		}).Should(Succeed())
 		Expect(getTask(Default, ns, "cel-lens-plan-1").Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.SoftwareSystem{}))).
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.Problem{}))).
 			To(BeTrue(), "nothing is applied")
 
 		By("naming a catalog entry the plan needs that went since it was checked")
@@ -690,7 +647,7 @@ spec:
 			g.Expect(condition(getProblem(g, ns).Status.Conditions, factoryv1beta1.ConditionNeedsInput)).
 				To(HaveField("Message", HavePrefix("The plan of round 1 needs Connector postgres, missing")))
 		}).Should(Succeed())
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.SoftwareSystem{}))).
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.Problem{}))).
 			To(BeTrue(), "nothing is applied")
 
 		By("resuming the round once it is there")
@@ -783,7 +740,7 @@ spec:
 					ContainSubstring("Unit/linter: type can't change")))))
 			g.Expect(b.Status.History).To(ConsistOf(HaveField("Outcome", model.ReasonRoundFailed)))
 		}).Should(Succeed())
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.SoftwareSystem{}))).
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.Problem{}))).
 			To(BeTrue(), "nothing is applied")
 	})
 
@@ -810,7 +767,7 @@ spec:
 			g.Expect(problemEventNotes(g, ns, "ApplyFailed")).To(ContainElement(
 				ContainSubstring("at Person/rule-author")))
 		}).Should(Succeed())
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.SoftwareSystem{}))).
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.Problem{}))).
 			To(BeTrue(), "the objects after the Person wait for it")
 		Consistently(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, "ApplyFailed")).To(HaveLen(1), "one Event while the message holds")

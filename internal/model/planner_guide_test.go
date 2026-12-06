@@ -50,6 +50,7 @@ func guideExampleFiles(t *testing.T, guide string) map[string]string {
 func guideExampleCurrent() CurrentModel {
 	return CurrentModel{
 		Namespace: "shop",
+		Problem:   "shop",
 		NewPrompt: true,
 		Catalog: []CatalogEntry{
 			{Side: SideFramework, Name: "react-site", SupportedTypes: []string{TypeStaticSite}},
@@ -101,8 +102,7 @@ func planSpecTags() []string {
 			walk(f.Type)
 		}
 	}
-	for _, spec := range []any{planText{}, planSystemSpec{}, planUnitSpec{}, planDataStoreSpec{},
-		planRelationshipSpec{}} {
+	for _, spec := range []any{planText{}, planUnitSpec{}} {
 		walk(reflect.TypeOf(spec))
 	}
 	return tags
@@ -266,21 +266,15 @@ func TestPlannerGuideLeavesReleasingToTheFactory(t *testing.T) {
 	}
 }
 
-// TestPlannerGuideSaysWhenASystemIsExternal: the guide tells the planner to
-// mark a system someone else runs External, and shows one (#1150).
-func TestPlannerGuideSaysWhenASystemIsExternal(t *testing.T) {
-	for _, want := range []string{"**A system someone else runs is External.**", "location: External",
-		"a later round keeps it"} {
-		if !strings.Contains(plannerGuideText, want) {
+// TestPlannerGuideSaysAnOutsideSystemIsNoUnit: the guide tells the planner
+// that a system someone else runs is no Unit, which the factory never builds
+// (#1150), and how a round names the Problem's Domains (#1760).
+func TestPlannerGuideSaysAnOutsideSystemIsNoUnit(t *testing.T) {
+	for _, want := range []string{"is no Unit: the factory builds nothing for it",
+		"write `plan/domains.yaml`", "A Problem's Domains are picked once"} {
+		if !strings.Contains(strings.Join(strings.Fields(plannerGuideText), " "), want) {
 			t.Errorf("PLANNER.md doesn't say %q", want)
 		}
-	}
-	plan, err := ParsePlan(guideExampleFiles(t, plannerGuideText))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if o, ok := findObject(plan.Objects, Ref{KindSoftwareSystem, "payments"}); !ok || o.Location != LocationExternal {
-		t.Errorf("the example plan has no External system: %+v", o)
 	}
 }
 

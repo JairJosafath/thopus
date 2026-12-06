@@ -138,7 +138,7 @@ var _ = Describe("Problem autopilot", func() {
 
 		By("applying the planner's retry with its clarification")
 		planRound(ns, 2, 1, tendPlan(fmt.Sprintf(`
-- container: linter
+- unit: linter
   issue: %d
   answer: retry
   why: The checker it needs is merged now.
@@ -185,7 +185,7 @@ var _ = Describe("Problem autopilot", func() {
 			why := "The checker it needs is merged now, #2 on the engine, and the engine released it as v0.3.0 " +
 				"an hour after this issue's last try stopped, so the import that failed then resolves now; " +
 				"nothing else in its acceptance criteria changed, and no other Task touches the linter's files."
-			plan := tendPlan(fmt.Sprintf("- {container: linter, issue: %d, answer: retry, why: %q}\n", n, why))
+			plan := tendPlan(fmt.Sprintf("- {unit: linter, issue: %d, answer: retry, why: %q}\n", n, why))
 			// #872: the planner's summary says the issue goes back, as if the
 			// Problem acted; in Ask the history says it proposes and waits.
 			plan[model.PlanSummaryFile] = scaffold.File{Data: []byte("The linter goes back to its Crew.\n")}
@@ -224,7 +224,7 @@ var _ = Describe("Problem autopilot", func() {
 			problem := getProblem(Default, ns)
 			Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Do what you suggest."} })).To(Succeed())
 			planRound(ns, 3, 1, failedPlan(ns,
-				fmt.Sprintf("- {container: linter, issue: %d, answer: retry, why: The prompt says do what you suggest.}\n", n)))
+				fmt.Sprintf("- {unit: linter, issue: %d, answer: retry, why: The prompt says do what you suggest.}\n", n)))
 			Eventually(func(g Gomega) {
 				b := getProblem(g, ns)
 				g.Expect(b.Status.PromptsPlanned).To(Equal(int32(1)))
@@ -317,7 +317,7 @@ var _ = Describe("Problem autopilot", func() {
 		n := failedLinterIssue(ns, 1)
 		awaitTendRound(ns, 2)
 		planRound(ns, 2, 1, tendPlan(fmt.Sprintf(
-			"- {container: linter, issue: %d, answer: wait, why: The engine has no release yet.}\n", n)))
+			"- {unit: linter, issue: %d, answer: wait, why: The engine has no release yet.}\n", n)))
 		name := fmt.Sprintf("linter#%d", n)
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
@@ -377,7 +377,7 @@ var _ = Describe("Problem autopilot", func() {
 
 		By("refusing a retry of the exhausted issue")
 		planRound(ns, 2, 1, tendPlan(fmt.Sprintf(
-			"- {container: linter, issue: %d, answer: retry, why: Try it all again.}\n", tired)))
+			"- {unit: linter, issue: %d, answer: retry, why: Try it all again.}\n", tired)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
 				ContainSubstring(fmt.Sprintf("retries linter#%d", tired)), ContainSubstring("agents tried 3 times"))))
@@ -386,7 +386,7 @@ var _ = Describe("Problem autopilot", func() {
 		By("refusing a plan that changes the story")
 		story := linterPlan(ns, 0)
 		story[model.PlanFailedFile] = scaffold.File{Data: []byte(fmt.Sprintf(
-			"- {container: linter, issue: %d, answer: close, why: Split it.}\n", tired))}
+			"- {unit: linter, issue: %d, answer: close, why: Split it.}\n", tired))}
 		commit := planRound(ns, 2, 2, story)
 		// The Events of one Problem's refusals are a series: the Task holds each.
 		Eventually(func(g Gomega) {
@@ -399,7 +399,7 @@ var _ = Describe("Problem autopilot", func() {
 		By("closing it and filing it again, split")
 		planRound(ns, 2, 3, scaffold.Tree{
 			model.PlanFailedFile: {Data: []byte(fmt.Sprintf(
-				"- {container: linter, issue: %d, answer: close, why: Agents tried it three times; split it in two.}\n",
+				"- {unit: linter, issue: %d, answer: close, why: Agents tried it three times; split it in two.}\n",
 				tired))},
 			model.PlanSummaryFile:      {Data: []byte("Split rule 1 in two.\n")},
 			"plan/issues/01-linter.md": {Data: []byte(linterIssue(11))},

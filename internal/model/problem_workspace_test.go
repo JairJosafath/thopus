@@ -80,7 +80,7 @@ func TestProblemWorkspaceProblem(t *testing.T) {
 			ws: ProblemWorkspace{Problem: "cel-lens", Idea: "  A linter for CEL rules.\n", Namespace: "lint",
 				GitProvider: "gitea"},
 			want: []string{"# Problem cel-lens\n", "## Idea (**new**)\n\nA linter for CEL rules.\n",
-				"a Project the plan makes is named `lint`", "`gitProviderRef: {name: gitea}`"},
+				"The Problem's namespace is `lint`", "`gitProviderRef: {name: gitea}`"},
 			not: []string{"## Prompts"},
 		},
 		{
@@ -172,7 +172,7 @@ spec:
   description: |
     Runs jobs.
     Two lines: and a colon.
-  softwareSystemRef: {name: shop}
+  problemRef: {name: shop}
   type: worker
   gitProviderRef: {name: gitea}
   frameworkRef: {name: go-service}
@@ -186,25 +186,14 @@ metadata:
   name: mailer
 spec:
   description: Sends the mail.
-  softwareSystemRef: {name: shop}
+  problemRef: {name: shop}
   type: worker
   gitProviderRef: {name: gitea}
   bundleRef: {name: go-worker}
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Person
-metadata:
-  name: ann
-spec:
-  displayName: Ann
----
-apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: payments
-spec:
-  description: Takes the money.
-  location: External
+  connectorRefs: [postgres]
+  uses:
+    - unit: api
+      bundles: true
 `)
 	if err != nil {
 		t.Fatal(err)
@@ -223,12 +212,6 @@ spec:
 	if err != nil {
 		t.Fatalf("model.yaml doesn't parse as a plan: %v\n%s", err, got)
 	}
-	// #1150: the planner sees each system's location, the default included.
-	for _, want := range []string{"location: External", "location: Internal"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("model.yaml doesn't say %q:\n%s", want, got)
-		}
-	}
 	if len(parsed) != len(objects) {
 		t.Fatalf("parsed %d objects, want %d", len(parsed), len(objects))
 	}
@@ -245,11 +228,8 @@ spec:
 			t.Errorf("%s round-trips as\n%+v\nwant\n%+v", o.Ref(), p, o)
 		}
 	}
-	if first := parsed[0]; first.Kind != KindProject {
-		t.Errorf("model.yaml starts with %s, want the Project", first.Ref())
-	}
-	if last := parsed[len(parsed)-1]; last.Kind != KindRelationship {
-		t.Errorf("model.yaml ends with %s, want a Relationship", last.Ref())
+	if first, last := parsed[0], parsed[len(parsed)-1]; first.Name != "api" || last.Name != "worker" {
+		t.Errorf("model.yaml runs from %s to %s, want the Units by name", first.Ref(), last.Ref())
 	}
 }
 
@@ -396,13 +376,13 @@ func TestProblemWorkspaceUnits(t *testing.T) {
 // PLANNER.md says what #278 asks of the planner.
 func TestPlannerGuide(t *testing.T) {
 	for _, s := range []string{
-		"Plan the story kinds only",
+		"Plan Units only.",
 		"Use only the listed catalog",
 		"Write ready issues",
 		"## Acceptance criteria",
 		"Explain each choice in `choices.md`, in plain words",
 		"Write `needs-input.md` only for what costs money or touches access",
-		"Name the Domains a new Internal system is about", // #1760
+		"Name the Domains the Problem is about.", // #1760
 	} {
 		if !strings.Contains(plannerGuideText, s) {
 			t.Errorf("PLANNER.md lacks %q", s)

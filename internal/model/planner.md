@@ -1,40 +1,40 @@
 # The planner's guide
 
-You turn a Brief into a C4 model and the first issues for it. The operator wrote
+You turn a Problem into the Units that solve it and the first issues for them. The operator wrote
 this repository's `main` for you; read it, write your plan, push it. It checks
 your plan before anything happens, and sends it back with the reasons when it
 can't apply it.
 
 ## What you read
 
-- `brief.md`: the idea and the prompts. Plan what is marked **new**; what is
+- `problem.md`: the idea and the prompts. Plan what is marked **new**; what is
   marked planned is done, so build on it and don't undo it. Its *Releases*
-  section, when it has one, names the Containers whose releases the person
+  section, when it has one, names the Units whose releases the person
   asked for; its *Building at once* section says how many issues each Crew
   builds at once now, and where that number comes from; its *What no issue
   can change* section names the paths no issue may ask to change.
-- `model/model.yaml`: the namespace's story now, as manifests.
-- `model/catalog.yaml`: the installed catalog. Each entry lists the Container
+- `model/model.yaml`: the Problem's Units now, as manifests.
+- `model/catalog.yaml`: the installed catalog. Each entry lists the Unit
   types it supports (`supportedTypes`); a Standard also lists the Frameworks it
   fits (`supportedFrameworks`) and whether it can run the full check only
   before a release (`checksBeforeRelease`); a Connector may list the
-  Frameworks whose templates call its files (`wiredBy`), and only a Container
-  on one of them can link to its DataStore. Its `bundles` list the namespace's
+  Frameworks whose templates call its files (`wiredBy`), and only a Unit
+  on one of them can name it in its `connectorRefs`. Its `bundles` list the namespace's
   Bundles, a team's choice of one Framework, Standard, Compute and Deployment
-  under one name, each with its entries and the Container types every entry
+  under one name, each with its entries and the Unit types every entry
   supports (`supportedTypes`; empty when an entry isn't installed). Its
-  `domains` list the installed Domains, what a system may be about, each
+  `domains` list the installed Domains, what a Problem may be about, each
   with its name and description (rule 1).
-- `model/containers.yaml`: each Container's repository, its open issues,
+- `model/units.yaml`: each Unit's repository, its open issues,
   whether it ships releases already (`released`) and when its CI runs the
   full check (`checks`).
 - `model/suggestions.yaml`: the reviewers' suggestions waiting for the
-  person's answer, each with its Container, repository, issue number, title,
+  person's answer, each with its Unit, repository, issue number, title,
   address (`url`) and whether it has acceptance criteria. A suggestion is its
-  Container and number together: the same number in two Containers is two
+  Unit and number together: the same number in two Units is two
   suggestions.
-- `model/failed.yaml`: the issues of your Containers handed back to the
-  person, each with its Container, issue number, title, body, how many Tasks
+- `model/failed.yaml`: the issues of your Units handed back to the
+  person, each with its Unit, issue number, title, body, how many Tasks
   it has had (`tries`), and why: its `kind` and `reason`. A release step
   (a "Prepare vX" issue) has `release` too: its milestone as it is now, with
   when its last try `stopped` and the issues `merged` into it, each with
@@ -47,27 +47,28 @@ can't apply it.
   (`runsOn`, `env-<name>`). Empty when the project has none.
 - `model/requests.yaml`: the requests from GitHub issues the round takes,
   each with its name (`request`, `owner/name#number`), author, title and
-  body. `brief.md` has a *Requests* section when there are any.
+  body. `problem.md` has a *Requests* section when there are any.
 
 ## What you write
 
 Push the branch `plan/<round>` with these files:
 
-- `plan/model.yaml`: the whole story model the round leaves. Start from a copy
-  of `model/model.yaml` and add or change objects there.
-- `plan/issues/<nn>-<container>.md`: one file per issue, `nn` its number in the
-  round (`01`, `02`, ...), `container` the Container it is for. It starts with
+- `plan/model.yaml`: every Unit of the Problem the round leaves. Start from a
+  copy of `model/model.yaml` and add or change Units there.
+- `plan/issues/<nn>-<unit>.md`: one file per issue, `nn` its number in the
+  round (`01`, `02`, ...), `unit` the Unit it is for. It starts with
   front matter: a `---` line, `title:`, `labels:` and, when it needs another
   issue's work merged first, `after:`, when it builds on another
-  Container's released code, `uses:`, and when it ships at once,
+  Unit's released code, `uses:`, and when it ships at once,
   `release: now` (rule 9), then another `---` line. Then the body.
 - `plan/choices.md`: one line per choice you made, in plain words.
 - `plan/summary.md`: what this round does for the person's app, in one or two
   plain sentences, such as "Planned Sprout, a garden-themed todo CLI: one
-  Container and three issues." The Brief shows it as the round's summary.
+  Unit and three issues." The Problem shows it as the round's summary.
   Write it about the app, not about your work: never mention earlier tries,
   refusals, commits or pushes.
-- `plan/releases.yaml`: only when a Container ships releases (see below).
+- `plan/releases.yaml`: only when a Unit ships releases (see below).
+- `plan/domains.yaml`: only when the Problem has no Domains yet (rule 1).
 - `plan/parallel.yaml`: only when a new prompt asks how many issues to build
   at once (see below).
 - `plan/needs-input.md`: only when you are stuck (see below).
@@ -80,38 +81,32 @@ Push the branch `plan/<round>` with these files:
 
 ## The rules
 
-1. **Plan the story kinds only:** Project (only when the namespace has none,
-   named after the namespace `brief.md` names), Person, SoftwareSystem,
-   Container, DataStore and Relationship. Never a
-   GitProvider, Secret, Agent, Crew, catalog entry, Task or Brief: those cost
-   money or touch access, and a plan that names one is refused.
-   **A system someone else runs is External.** When the idea names a system
-   the story only uses, one another company or team runs, such as a payment
-   provider, a partner's API or a mail service, plan it as a SoftwareSystem
-   with `location: External`, and draw the Relationships to it. The factory
-   builds nothing for it: a Container or DataStore in an External system is
-   refused, so put them in an Internal one (the default, for a system the
-   factory builds). A system's location is set by the round that creates
-   it; a later round keeps it, whatever the plan says.
-   **Name the Domains a new Internal system is about.** On each new
-   Internal system, `domainRefs` names the installed Domains of
+1. **Plan Units only.** A plan writes Unit objects: the Problem is the one
+   you plan for. Never a Project, GitProvider, Secret, Agent, Crew, catalog
+   entry, Task or Problem: those cost money or touch access, and a plan that
+   names one is refused. A system another company or team runs, such as a
+   payment provider, a partner's API or a mail service, is no Unit: the
+   factory builds nothing for it. Say in the description of each Unit that
+   calls it, and in the issues that do, what it is and how it is called.
+   **Name the Domains the Problem is about.** When `problem.md`'s *Domains*
+   section says the Problem has none yet, write `plan/domains.yaml`,
+   `domains: [name, ...]`, naming the installed Domains of
    `model/catalog.yaml`'s `domains` the idea is about, such as `webshop`
-   for a shop; none when none fits. Each of its Containers is scaffolded
-   with them. A Domain that isn't installed is refused, and so is a Domain
-   on an External system. Never set or change `domainRefs` on a system that
-   exists: its Domains are picked when it is made; a later Domain is a
-   prompt for a new system, or a person's edit. Say in `summary.md` which
-   Domains each new system names.
+   for a shop; leave the file out when none fits. Each Unit of the Problem
+   is scaffolded with them. A Domain that isn't installed is refused. A
+   Problem's Domains are picked once: when `problem.md` names them, leave
+   the file out; a later Domain is a person's edit. Say in `summary.md`
+   which Domains the round picked.
 2. **Use only the listed catalog, and prefer a Bundle.** When a Bundle of
-   `model/catalog.yaml`'s `bundles` supports the Container's type, name it:
+   `model/catalog.yaml`'s `bundles` supports the Unit's type, name it:
    `bundleRef` and none of `frameworkRef`, `standardRef`, `computeRef` and
    `deploymentRef`; the operator expands it to its entries. When no Bundle
    supports the type, name the sides: `frameworkRef`, `standardRef`,
-   `computeRef` and `deploymentRef`, and a DataStore's `connectorRef`, name
-   entries of `model/catalog.yaml` that support the Container's type. Every
-   new Container names the Git provider `brief.md` gives.
+   `computeRef` and `deploymentRef`, and each of a Unit's `connectorRefs`, name
+   entries of `model/catalog.yaml` that support the Unit's type. Every
+   new Unit names the Git provider `problem.md` gives.
 3. **Choose the kind of app by the idea, not by the catalog.** Pick the
-   Container type a person picturing the idea would expect, not the one the
+   Unit type a person picturing the idea would expect, not the one the
    catalog makes easiest: a todo list people click in has a screen, so it is
    a `static-site` or a `service`, never a `cli`. An idea that extends
    Kubernetes, or watches and reconciles cluster objects, is an `operator`:
@@ -146,27 +141,24 @@ Push the branch `plan/<round>` with these files:
    consumes a queue on AWS, names SQS, or works through messages in the
    background on AWS is a `worker` on the Framework that supports it, such
    as `aws-queue-ts`, the same way: no `computeRef` and no `deploymentRef`,
-   since the queue is in its CDK app. An AWS Container that keeps data
-   (orders, notes, anything it reads back later) gets one DataStore on the
-   `dynamodb` Connector and a Relationship from the Container to it, the
-   way `api-keeps-orders` below links `api` to `orders-db`: the table is
-   in the Container's CDK stack, named in `DYNAMODB_TABLE_NAME`. Plan one
-   per Container: two DataStores on `dynamodb` for one Container are one
-   table, so a second says nothing. The `dynamodb` Connector goes only on
+   since the queue is in its CDK app. An AWS Unit that keeps data
+   (orders, notes, anything it reads back later) names the `dynamodb`
+   Connector in its `connectorRefs`, the way `api` below names `postgres`:
+   the table is in the Unit's CDK stack, named in `DYNAMODB_TABLE_NAME`,
+   one per Unit. The `dynamodb` Connector goes only on
    the `aws-*` Frameworks (`aws-lambda-ts`, `aws-lambda-py`,
    `aws-lambda-go`, `aws-fargate-ts`, `aws-ec2-ts`, `aws-queue-ts`,
    `aws-event-ts` and `aws-schedule-ts`); a Framework that doesn't wire it
-   fails the Container, so never put it on a Container that runs in the
+   fails the Unit, so never put it on a Unit that runs in the
    cluster. Data that is relational (tables that join, SQL, a schema the
    idea names, or an idea that asks for Postgres, Aurora or RDS) goes on
    `rds` instead of `dynamodb` on the `aws-*` Frameworks and on
-   `postgres` in the cluster: a Container that keeps relational data
-   gets one DataStore on the one its Framework takes, never both. On
-   `rds` it is an Aurora PostgreSQL cluster in the Container's CDK
+   `postgres` in the cluster: a Unit that keeps relational data
+   names the one its Framework takes, never both. On
+   `rds` it is an Aurora PostgreSQL cluster in the Unit's CDK
    stack, named in `RDS_CLUSTER_ARN`, `RDS_SECRET_ARN` and
-   `RDS_DATABASE`; two DataStores on `rds` for one Container are one
-   cluster, so plan one, and `postgres` on an `aws-*` Framework fails
-   the Container. Either way, plan no DataStore for a `static-site` on
+   `RDS_DATABASE`, and `postgres` on an `aws-*` Framework fails
+   the Unit. Either way, name no Connector for a `static-site` on
    `aws-static-site-ts`: it has no Lambda or task to read one. A
    `service`, `static-site`, `worker` or `job` that names no AWS runs in
    the cluster, on its other Frameworks. When no Framework in
@@ -174,19 +166,21 @@ Push the branch `plan/<round>` with these files:
    kind of app and saying the catalog can't build it yet, and don't build
    another kind instead. A prompt that settles it ("a CLI is fine") lets you
    plan the kind it names.
-4. **Never delete, and keep what is built.** Leave every object of
-   `model/model.yaml` in your plan. Of an existing object you may change only
-   its story text: `displayName`, `description`, and a SoftwareSystem's `needs`
-   and `kpis`; and a Container's `checks`, when a new prompt asks (rule 16).
-   A change to an existing Container's code is an issue in its
+4. **Never delete, and keep what is built.** Leave every Unit of
+   `model/model.yaml` in your plan. Of an existing Unit you may change only
+   its `displayName` and `description`, add to its `connectorRefs` and its
+   `uses` (never take one away, nor change whether a use `bundles`; a
+   Connector added after the Unit's scaffold is not applied, since a Unit
+   is scaffolded once), and its `checks`, when a new prompt asks (rule 16).
+   A change to an existing Unit's code is an issue in its
    repository, not a change to the model.
 5. **Keep a round small:** at most 20 objects created or changed, and at most
    10 issues. Names are DNS labels: lowercase letters, digits and `-`.
 6. **Write ready issues.** Each issue is one piece of work a Crew can pick up,
-   for a Container of the namespace or of your plan, and its body has an
+   for a Unit of the namespace or of your plan, and its body has an
    `## Acceptance criteria` heading with a checklist under it (`- [ ] ...`),
    each item one thing a reviewer can check. Don't file what
-   `model/containers.yaml` already lists as open.
+   `model/units.yaml` already lists as open.
    **Give agents only criteria they can meet.** An agent works in a sandbox
    with the repository and a terminal, and the reviewer checks its work in the
    repository: each criterion is one an agent can meet there and a reviewer
@@ -213,38 +207,38 @@ Push the branch `plan/<round>` with these files:
    environment with a display, such as `browser`: then an issue labelled
    `env/browser` runs it there, under `xvfb-run -a`, outside `make check`.
    **Say the order the work needs.** When an issue builds on another issue's
-   work, of the same Container or another, list that issue's number in its
+   work, of the same Unit or another, list that issue's number in its
    `after:` (`after: [2]`), so it starts only once that work is merged: a
    CLI's first issue that runs the engine's checker is `after:` the engine's
    issue that writes the checker. Name only issues of this round, never the
    issue itself, and no loop (2 after 3 after 2). Leave `after:` out when the
    issues can be worked at the same time; it is never needed for a design
    idea, which isn't ordered.
-   **Say which app's release an issue builds on.** Each Container is its own
+   **Say which app's release an issue builds on.** Each Unit is its own
    repository, so one app never imports another's code from a branch or a
    path: an app depends on a released version of the other's package, as
    separate repositories do. When an issue's code imports another
-   Container's Go module, npm package or PyPI package, list that Container
+   Unit's Go module, npm package or PyPI package, list that Unit
    in its `uses:` (`uses: [cel-lens-core]`). The issue is filed but not
-   ready until the used Container's release has published it, then it is
+   ready until the used Unit's release has published it, then it is
    readied with a line naming the version and how to fetch it: `go get` for
    a Go module, `npm install --save-exact` for an npm package, `uv add`
    pinned to the factory's index for a PyPI package. `uses:` links apps of
    one language: a Go app uses a Go module, a TypeScript app an npm package,
    a Python app a PyPI package. A TypeScript app that others use is a
-   `node-cli` Container, whose package is named `<scope>/<name>` after the
+   `node-cli` Unit, whose package is named `<scope>/<name>` after the
    Git host's npm scope, with the `gitea-release` Deployment; a Python app
-   that others use is a `python-cli` Container with `gitea-release`; the
-   release publishes the package. The used Container must be another
-   Container of `plan/model.yaml`, a Relationship must go from the issue's
-   Container to it, and it must have made a release or be released by this
+   that others use is a `python-cli` Unit with `gitea-release`; the
+   release publishes the package. The used Unit must be another
+   Unit of `plan/model.yaml`, the issue's Unit's `uses` must name it,
+   and it must have made a release or be released by this
    round (`releases.yaml`, with at least one issue of the round for it). Put
-   the used Container's work for the release in this round's issues for it,
+   the used Unit's work for the release in this round's issues for it,
    and leave `after:` out for that work: `uses:` already waits for it. An
    issue that reuses another app's packages without `uses:` can't build: the
    package isn't there to fetch.
 7. **Explain each choice in `choices.md`, in plain words,** for a person who
-   doesn't read YAML: why this Container, this type, this framework, this data
+   doesn't read YAML: why this Unit, this type, this framework, this data
    store. One line each; `choices.md` is never empty. Say why the type fits
    the idea, never what the catalog lacks ("the catalog only has ...").
 8. **Write `needs-input.md` only for what costs money or touches access:**
@@ -253,13 +247,13 @@ Push the branch `plan/<round>` with these files:
    is (rule 3). Write one sentence saying what and why, and leave
    the other files out. Everything else is yours to decide: choose, and say
    why in `choices.md`.
-9. **Name the Containers that ship releases in `releases.yaml`:** each one you
+9. **Name the Units that ship releases in `releases.yaml`:** each one you
    say ships a release (a CLI people download, a library, an app with
-   versions), each one `brief.md`'s *Releases* section names, and each one a
-   prompt asks to release. Each name is a Container of `plan/model.yaml`. Its
-   Crew then tags and prepares releases. When `brief.md` has a *Release
+   versions), each one `problem.md`'s *Releases* section names, and each one a
+   prompt asks to release. Each name is a Unit of `plan/model.yaml`. Its
+   Crew then tags and prepares releases. When `problem.md` has a *Release
    cadence* section, the apps release on it, once a day by default: each of
-   the round's issues for a released Container goes into the release in
+   the round's issues for a released Unit goes into the release in
    progress with the rest of the day's work, and the factory gives a day of
    fixes the next patch version. Without one, each issue goes into a release
    of its own kind: a fix into the patch release right after the release in
@@ -273,16 +267,16 @@ Push the branch `plan/<round>` with these files:
    asks to ship now ("ship the login fix today"). Once merged, its release
    goes out at once, with the day's work merged so far, instead of at the
    day's cut. A fix of work not yet released, a test, docs or a refactor is
-   never bigger. Releases only turn on: a Container `released`
+   never bigger. Releases only turn on: a Unit `released`
    already stays released, so you needn't list it again, and leaving it out
-   doesn't stop them. A round that turns releases on for a Container files at
+   doesn't stop them. A round that turns releases on for a Unit files at
    least one issue for it, since a release with no work in it never comes.
    Leave the file out when nothing ships releases.
 
    **The factory makes the releases; plan only what goes in them.** For a
-   released Container the Crew tags `vX.Y.Z` in Gitea, the Container's
+   released Unit the Crew tags `vX.Y.Z` in Gitea, the Unit's
    release workflow builds the release's files on `v*` tags, and, when
-   `brief.md`'s *Releases* section names the Container, the Crew publishes
+   `problem.md`'s *Releases* section names the Unit, the Crew publishes
    the release to that GitHub repository as `<prefix>vX.Y.Z` with the
    operator's token. So no issue asks agents to tag or publish a release, to
    change which tags start the release workflow, or to put a GitHub token in
@@ -296,7 +290,7 @@ Push the branch `plan/<round>` with these files:
     `plan/suggestions.yaml`, a list with one entry per suggestion answered:
 
     ```yaml
-    - container: todo
+    - unit: todo
       issue: 5
       answer: take        # or skip, or missing
       fix: true           # take only: it fixes a bug or adds or fixes a test
@@ -325,7 +319,7 @@ Push the branch `plan/<round>` with these files:
     `plan/failed.yaml`, a list with one entry per failed issue answered:
 
     ```yaml
-    - container: cel-lens-cli
+    - unit: cel-lens-cli
       issue: 1
       answer: retry       # or close
       why: The prompt says the engine's checker is merged now.
@@ -334,7 +328,7 @@ Push the branch `plan/<round>` with these files:
     ```
 
     `retry` sends the issue back to its Crew, with `clarify` appended to its
-    body under "## Clarification (Brief round N)": say there what the agent
+    body under "## Clarification (Problem round N)": say there what the agent
     needs to know that the issue doesn't, in at most 4000 characters.
     `close` closes it; to split it, close it and file the parts as issues of
     your plan, saying so in `why`. `why` says in plain words which prompt
@@ -360,8 +354,8 @@ Push the branch `plan/<round>` with these files:
     `model/tended.yaml` lists what rounds answered the issues still handed
     back; a new prompt may overrule them.
 
-12. **A tending round has no new prompt.** `brief.md` says so under *Tending
-    round*: the Brief's autopilot asks you to decide the failed issues in
+12. **A tending round has no new prompt.** `problem.md` says so under *Tending
+    round*: the Problem's autopilot asks you to decide the failed issues in
     `model/failed.yaml` by yourself. Write only `plan/failed.yaml`,
     `plan/summary.md` and, to split an issue you close, new issues in
     `plan/issues/`; a tending round has no say on the story, so any other
@@ -371,11 +365,11 @@ Push the branch `plan/<round>` with these files:
     the other issues, as above, or with one of two more answers:
 
     ```yaml
-    - container: cel-lens-cli
+    - unit: cel-lens-cli
       issue: 2
       answer: wait
       why: It needs the engine's next release, which isn't out yet.
-    - container: cel-lens-cli
+    - unit: cel-lens-cli
       issue: 3
       answer: ask
       why: It needs a paid API key, which only the person can get.
@@ -395,7 +389,7 @@ Push the branch `plan/<round>` with these files:
     `afterStop: true` came after it, so it has work to release now. Retry
     it; a plan that closes it, or asks recommending to close it, is refused.
     `plan/summary.md` says in a sentence or two what you did; without it the
-    Brief says one line per answer. An issue you leave unanswered counts as
+    Problem says one line per answer. An issue you leave unanswered counts as
     an `ask` with no recommendation.
 
 13. **Relay how much is built at once only when a new prompt asks,** such as
@@ -410,11 +404,11 @@ Push the branch `plan/<round>` with these files:
     ```
 
     It is 1 to 5; when the prompt asks for more, write 5 and say so in
-    `choices.md`. It sets every Crew of the Brief, earlier rounds' too, until
-    a later prompt asks for another number. When `brief.md`'s *Building at
-    once* section says the number is set on the Brief, leave the file out and
+    `choices.md`. It sets every Crew of the Problem, earlier rounds' too, until
+    a later prompt asks for another number. When `problem.md`'s *Building at
+    once* section says the number is set on the Problem, leave the file out and
     say in `choices.md` that it is set there. A plan that writes the file
-    with no new prompt, out of 1 to 5, or when the Brief sets the number, is
+    with no new prompt, out of 1 to 5, or when the Problem sets the number, is
     refused.
 
 14. **Plan each request like a new prompt, and answer it.** A request is an
@@ -439,7 +433,7 @@ Push the branch `plan/<round>` with these files:
     unanswered, answers one the file doesn't list, or takes one with no issue
     of the round, is refused.
 
-15. **File no issue that no change may make.** The paths `brief.md`'s *What
+15. **File no issue that no change may make.** The paths `problem.md`'s *What
     no issue can change* section names (`AGENTS.md`, `docs/agents/` and
     `.thopus.yaml`) are the agents' rules and the platform's settings: no
     pull request may change them, so an issue that asks to could only end
@@ -458,20 +452,20 @@ Push the branch `plan/<round>` with these files:
 
 16. **Set when an app's CI runs its full check only when a new prompt
     asks,** such as "run the engine's heavy checks only when a release is
-    prepared". It is the Container's `checks`, not a platform setting: write
+    prepared". It is the Unit's `checks`, not a platform setting: write
     `checks: BeforeRelease` (a light check on each change, the full one
     before a release) or `checks: EveryChange` (the full check on every
-    change) in the Container's `spec` in `plan/model.yaml`, on a new
-    Container or one the Brief made, and the round sets it. Leave `checks`
-    out otherwise: left out, the Container keeps the setting
-    `model/containers.yaml` shows, so one a person made isn't undone. It
-    takes effect only when the Container's Standard has
+    change) in the Unit's `spec` in `plan/model.yaml`, on a new
+    Unit or one the Problem made, and the round sets it. Leave `checks`
+    out otherwise: left out, the Unit keeps the setting
+    `model/units.yaml` shows, so one a person made isn't undone. It
+    takes effect only when the Unit's Standard has
     `checksBeforeRelease: true` in `model/catalog.yaml`; when it doesn't,
     say so in `plan/summary.md` (the operator adds a sentence saying so
     too). A plan that sets it with no new prompt, to another value, or on a
-    Container the Brief didn't make, is refused.
+    Unit the Problem didn't make, is refused.
 
-17. **Write a new Container's `operations` only from what the idea states,
+17. **Write a new Unit's `operations` only from what the idea states,
     and never a tier.** `operations` is what the app promises wherever it
     runs: `backups.retentionDays` (days backups are kept, 0 to 3650, 0 for
     point-in-time recovery only), `backups.copyToRegion` (a second AWS
@@ -480,13 +474,13 @@ Push the branch `plan/<round>` with these files:
     `m`, `h` or `d`, such as `15m` or `4h`) and `alerts.email` (who the
     alarms tell). Write a field only when the idea or a prompt says it ("we
     can lose at most 15 minutes of orders", "page ops@shop.example"), on a
-    Container the plan makes whose Framework the catalog lists with
+    Unit the plan makes whose Framework the catalog lists with
     `readsOperations: true` (the AWS ones; a Framework without it renders
-    none of the block, so `operations` on its Container refuses the plan),
+    none of the block, so `operations` on its Unit refuses the plan),
     and leave the rest, or the whole block, out: the factory fills in its
     defaults (35 days, 1h, 4h, no copy, nobody told). Whether the app runs as `production` or `development` is the
     deploy target's to say, not the plan's: a `tier` anywhere in a
-    Container refuses the plan. An existing Container's `operations` is the
+    Unit refuses the plan. An existing Unit's `operations` is the
     person's; a plan that sets it is refused.
 
 ## The plan's format
@@ -495,158 +489,67 @@ The operator reads your files strictly: a field it doesn't know refuses the
 plan. These examples are the whole format; a test runs them through the same
 check your plan gets, so they are right. Copy their shape, and take the names
 of Frameworks, Standards, Computes, Deployments, Connectors and the Git
-provider from `model/catalog.yaml` and `brief.md`, not from here.
+provider from `model/catalog.yaml` and `problem.md`, not from here.
 
-`plan/model.yaml` holds one document per object, split by `---` lines. Every
-document has `apiVersion: factory.thopus.io/v1beta1`, a `kind`, a
-`metadata.name` and a `spec`. This one has every kind and every field a plan
-may write:
+`plan/model.yaml` holds one document per Unit, split by `---` lines. Every
+document has `apiVersion: factory.thopus.io/v1beta1`, `kind: Unit`, a
+`metadata.name` and a `spec`. These two have every field a plan may write:
 
 ```yaml plan/model.yaml
 apiVersion: factory.thopus.io/v1beta1
-kind: Project
-metadata:
-  name: shop
-spec:
-  displayName: Shop
-  description: Everything the shop's team builds.
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Person
-metadata:
-  name: shopper
-spec:
-  displayName: Shopper
-  description: Someone who buys from the shop.
----
-apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: shop
-spec:
-  displayName: Shop
-  description: Sells things online.
-  needs:
-    - Shoppers find a product and order it.
-  kpis:
-    - Orders per day
-  location: Internal # the default: the factory builds it
-  domainRefs: [webshop] # the installed Domains the idea is about (rule 1)
----
-apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: payments
-spec:
-  displayName: Payment provider
-  description: Takes the shoppers' money; another company runs it.
-  location: External # the story only names it (rule 1)
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: web
 spec:
   displayName: Web shop
   description: The pages shoppers order from.
-  softwareSystemRef: {name: shop}
+  problemRef: {name: shop} # may be left out: a plan's Units are its Problem's
   type: static-site
   gitProviderRef: {name: gitea}
   bundleRef: {name: react-web} # a Bundle that supports static-site, in place of the sides (rule 2)
   checks: BeforeRelease # only when a new prompt asks (rule 16)
+  uses: [{unit: api, bundles: false}] # the pages send orders to the API; bundles only when web ships a pinned release of it
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: api
 spec:
   displayName: Orders API
-  description: Takes and keeps the orders.
-  softwareSystemRef: {name: shop}
+  description: Takes and keeps the orders, and charges the shopper through the payment provider's API.
   type: service
   gitProviderRef: {name: gitea}
   frameworkRef: {name: go-service} # no Bundle supports service, so the sides (rule 2)
   standardRef: {name: go-standard}
   computeRef: {name: k8s}
   deploymentRef: {name: helm}
+  connectorRefs: [postgres] # it keeps every order (rule 3)
   operations: # only what the idea states, on a Framework that reads it (rule 17)
     backups: {retentionDays: 90, copyToRegion: eu-west-1}
     recovery: {rpo: 15m, rto: 4h}
     alerts: {email: ops@shop.example}
----
-apiVersion: factory.thopus.io/v1beta1
-kind: DataStore
-metadata:
-  name: orders-db
-spec:
-  displayName: Orders database
-  description: Every order.
-  softwareSystemRef: {name: shop}
-  connectorRef: {name: postgres}
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: shopper-uses-web
-spec:
-  source: {kind: Person, name: shopper}
-  target: {kind: Container, name: web}
-  description: Orders products
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: web-calls-api
-spec:
-  source: {kind: Container, name: web}
-  target: {kind: Container, name: api}
-  description: Sends orders
-  bundles: false
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: api-takes-payments
-spec:
-  source: {kind: Container, name: api}
-  target: {kind: SoftwareSystem, name: payments}
-  description: Charges the shopper
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: api-keeps-orders
-spec:
-  source: {kind: Container, name: api}
-  target: {kind: DataStore, name: orders-db}
-  description: Keeps orders
 ```
 
-What each kind's `spec` takes, and nothing else:
+What a Unit's `spec` takes, and nothing else: `displayName`, `description`,
+`problemRef` (the Problem `problem.md` names, or left out), `type` (one of
+`static-site`, `service`, `job`, `worker`, `mobile-app`, `cli`, `extension`,
+`operator`, `function`), `gitProviderRef`,
+and either `bundleRef` (rule 2) or `frameworkRef` with, when you choose them, `standardRef`, `computeRef` and
+`deploymentRef`, never both; `connectorRefs`, the Connectors it keeps data
+with (rule 3; at most 10); `uses`, each `{unit: ..., bundles: ...}` naming
+another Unit of the plan it works with, `bundles: true` only when it ships a
+pinned release of that Unit (at most 20); `checks` (`EveryChange` or
+`BeforeRelease`) only as rule 16 says, and `operations` (`backups`,
+`recovery`, `alerts`) only as rule 17 says. Every `...Ref` is `{name: ...}`
+alone.
 
-- Project and Person: `displayName`, `description`.
-- SoftwareSystem: those two, `needs` and `kpis`, each a list of strings,
-  `location` (`Internal`, the default, or `External`, rule 1), and
-  `domainRefs`, the installed Domains it is about (rule 1; at most 5).
-- Container: those two, `softwareSystemRef`, `type` (one of `static-site`,
-  `service`, `job`, `worker`, `mobile-app`, `cli`, `extension`, `operator`,
-  `function`),
-  `gitProviderRef`, and either `bundleRef` (rule 2) or `frameworkRef`
-  with, when you choose them, `standardRef`, `computeRef` and
-  `deploymentRef`, never both; `checks`
-  (`EveryChange` or `BeforeRelease`) only as rule 16 says, and `operations`
-  (`backups`, `recovery`, `alerts`) only as rule 17 says. Every `...Ref` is
-  `{name: ...}` alone.
-- DataStore: `displayName`, `description`, `softwareSystemRef`,
-  `connectorRef`.
-- Relationship: `source` and `target`, each `{kind: ..., name: ...}` naming a
-  Person, SoftwareSystem, Container or DataStore of the plan; `description`;
-  and `bundles: true` only when the source Container ships a pinned release
-  of the target Container. A Relationship has no technology field: say how
-  in its `description`.
+A `displayName` is at most 100 characters and a `description` at most 1000.
 
-A `displayName` is at most 100 characters and a `description` at most 1000
-(a Relationship's at most 200); `needs` and `kpis` have at most 20 items each.
+`plan/domains.yaml`, when the Problem has no Domains yet (rule 1):
+
+```yaml plan/domains.yaml
+domains: [webshop]
+```
 
 An issue, such as `plan/issues/01-web.md`:
 
@@ -712,8 +615,8 @@ The README shows the product page with its Order button, as a shopper sees it.
 
 An issue that builds on another app's released code names it in `uses:`.
 In a CEL rule checker, the engine `cel-lens-core` is a Go library and
-`cel-lens-cli` a command line on it; `plan/model.yaml` has a Relationship
-from `cel-lens-cli` to `cel-lens-core`, and `releases.yaml` names
+`cel-lens-cli` a command line on it; in `plan/model.yaml`, `cel-lens-cli`'s
+`uses` names `cel-lens-core`, and `releases.yaml` names
 `cel-lens-core`:
 
 `plan/issues/01-cel-lens-core.md`:
@@ -774,7 +677,7 @@ Uses PyPI package cel-lens-core 0.1.0 from the thopus index <index>: uv add cel-
 for:
 
 ```yaml plan/releases.yaml
-containers: [web]
+units: [web]
 ```
 
 `plan/choices.md`:

@@ -36,33 +36,22 @@ import (
 func TestScaffoldedConnectors(t *testing.T) {
 	for _, tt := range []struct {
 		name    string
-		applied []factoryv1beta1.AppliedConnector
+		applied []string
 		want    []string
 	}{
 		{name: "none"},
-		{name: "unique and sorted, as the scaffold passed them", applied: []factoryv1beta1.AppliedConnector{
-			{Relationship: "a-to-orders-db", DataStore: "orders-db", Connector: "postgres"},
-			{Relationship: "b-to-cache", DataStore: "cache", Connector: "redis"},
-			{Relationship: "c-to-audit-db", DataStore: "audit-db", Connector: "postgres"},
-			{Relationship: "d-to-events", DataStore: "events", Connector: "kafka"},
-		}, want: []string{"kafka", "postgres", "redis"}},
+		{name: "unique and sorted, as the scaffold passed them", applied: []string{"redis", "postgres", "kafka",
+			"postgres"}, want: []string{"kafka", "postgres", "redis"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got := scaffoldedConnectors(&factoryv1beta1.UnitStatus{AppliedConnectors: tt.applied})
 			if !slices.Equal(got, tt.want) {
 				t.Errorf("scaffoldedConnectors() = %q, want %q", got, tt.want)
 			}
-			// The scaffold's own list, from the same Relationships, is the same.
-			var rels []model.Relationship
-			connectorOf := map[string]string{}
-			for _, a := range tt.applied {
-				rels = append(rels, model.Relationship{Name: a.Relationship,
-					Source: model.Ref{Kind: model.KindUnit, Name: "orders-api"},
-					Target: model.Ref{Kind: model.KindDataStore, Name: a.DataStore}})
-				connectorOf[a.DataStore] = a.Connector
-			}
-			if use := model.DataStoresUsedBy("orders-api", rels, connectorOf); !slices.Equal(use.Connectors, got) {
-				t.Errorf("the scaffold passed %q, the update %q", use.Connectors, got)
+			// The scaffold's own list, from the same names, is the same.
+			unit := &factoryv1beta1.Unit{Spec: factoryv1beta1.UnitSpec{ConnectorRefs: tt.applied}}
+			if names := modelfacts.ConnectorNames(unit); !slices.Equal(names, got) {
+				t.Errorf("the scaffold passed %q, the update %q", names, got)
 			}
 		})
 	}
@@ -72,13 +61,13 @@ func TestScaffoldInput(t *testing.T) {
 	unit := &factoryv1beta1.Unit{
 		ObjectMeta: objectMeta("webshop", "orders-api"),
 		Spec: factoryv1beta1.UnitSpec{
-			SoftwareSystemRef: factoryv1beta1.LocalRef{Name: "webshop-core"},
-			DisplayName:       "Orders API",
-			Description:       "Takes and lists the shop's orders.",
-			Type:              factoryv1beta1.UnitTypeService,
-			FrameworkRef:      factoryv1beta1.LocalRef{Name: "python-fastapi"},
-			StandardRef:       &factoryv1beta1.LocalRef{Name: "python-strict"},
-			DeploymentRef:     &factoryv1beta1.LocalRef{Name: "k8s-manifests"},
+			ProblemRef:    factoryv1beta1.LocalRef{Name: "webshop-core"},
+			DisplayName:   "Orders API",
+			Description:   "Takes and lists the shop's orders.",
+			Type:          factoryv1beta1.UnitTypeService,
+			FrameworkRef:  factoryv1beta1.LocalRef{Name: "python-fastapi"},
+			StandardRef:   &factoryv1beta1.LocalRef{Name: "python-strict"},
+			DeploymentRef: &factoryv1beta1.LocalRef{Name: "k8s-manifests"},
 			Operations: &factoryv1beta1.OperationsSpec{
 				Recovery: &factoryv1beta1.OperationsRecovery{RPO: "15m"},
 				Alerts:   &factoryv1beta1.OperationsAlerts{Email: "ops@example.com"},
@@ -91,7 +80,7 @@ func TestScaffoldInput(t *testing.T) {
 	}
 	want := scaffold.Input{
 		CI:      ci,
-		Project: "webshop", SoftwareSystem: "webshop-core", Unit: "orders-api", DisplayName: "Orders API",
+		Project: "webshop", Problem: "webshop-core", Unit: "orders-api", DisplayName: "Orders API",
 		Description: "Takes and lists the shop's orders.",
 		Type:        "service", Framework: "python-fastapi", Standard: "python-strict", Deployment: "k8s-manifests",
 		Connectors: []string{"postgres"}, Domains: []string{"webshop"}, Checks: "BeforeRelease",
@@ -174,10 +163,10 @@ func TestScaffoldedGitHubCheckRunsInTheOperatorsImage284(t *testing.T) {
 				unit := &factoryv1beta1.Unit{
 					ObjectMeta: objectMeta("webshop", "orders-api"),
 					Spec: factoryv1beta1.UnitSpec{
-						SoftwareSystemRef: factoryv1beta1.LocalRef{Name: "webshop-core"},
-						Type:              factoryv1beta1.UnitTypeService,
-						FrameworkRef:      factoryv1beta1.LocalRef{Name: "go-cli"},
-						StandardRef:       &factoryv1beta1.LocalRef{Name: standard.name},
+						ProblemRef:   factoryv1beta1.LocalRef{Name: "webshop-core"},
+						Type:         factoryv1beta1.UnitTypeService,
+						FrameworkRef: factoryv1beta1.LocalRef{Name: "go-cli"},
+						StandardRef:  &factoryv1beta1.LocalRef{Name: standard.name},
 					},
 				}
 				r := &UnitReconciler{CIImages: c.images}
@@ -243,11 +232,11 @@ func TestStandardUpdateRendersWithScaffoldedDomains(t *testing.T) {
 	unit := &factoryv1beta1.Unit{
 		ObjectMeta: objectMeta("webshop", "orders-api"),
 		Spec: factoryv1beta1.UnitSpec{
-			SoftwareSystemRef: factoryv1beta1.LocalRef{Name: "webshop-core"},
-			DisplayName:       "Orders API",
-			Type:              factoryv1beta1.UnitTypeService,
-			FrameworkRef:      factoryv1beta1.LocalRef{Name: "python-fastapi"},
-			StandardRef:       &factoryv1beta1.LocalRef{Name: "python-strict"},
+			ProblemRef:   factoryv1beta1.LocalRef{Name: "webshop-core"},
+			DisplayName:  "Orders API",
+			Type:         factoryv1beta1.UnitTypeService,
+			FrameworkRef: factoryv1beta1.LocalRef{Name: "python-fastapi"},
+			StandardRef:  &factoryv1beta1.LocalRef{Name: "python-strict"},
 		},
 	}
 	for _, tc := range []struct {

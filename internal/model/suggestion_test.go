@@ -51,7 +51,7 @@ func TestIsSuggestion(t *testing.T) {
 
 func TestParsePlanAnswers(t *testing.T) {
 	files := map[string]string{PlanModelFile: happyModel, PlanChoicesFile: "- one\n",
-		PlanSuggestionsFile: "- container: todo\n  issue: 5\n  answer: take\n  why: The prompt takes input safety.\n"}
+		PlanSuggestionsFile: "- unit: todo\n  issue: 5\n  answer: take\n  why: The prompt takes input safety.\n"}
 	plan, err := ParsePlan(files)
 	if err != nil {
 		t.Fatal(err)
@@ -61,11 +61,11 @@ func TestParsePlanAnswers(t *testing.T) {
 		t.Errorf("answers = %+v, want %+v", plan.Answers, want)
 	}
 
-	files[PlanSuggestionsFile] = "- container: todo\n  issue: 5\n  answer: take\n  why: It adds a test.\n  fix: true\n"
+	files[PlanSuggestionsFile] = "- unit: todo\n  issue: 5\n  answer: take\n  why: It adds a test.\n  fix: true\n"
 	if plan, err := ParsePlan(files); err != nil || len(plan.Answers) != 1 || !plan.Answers[0].Fix {
 		t.Errorf("fix: true: answers %+v, err %v; want one fix", plan.Answers, err)
 	}
-	files[PlanSuggestionsFile] = "- container: todo\n  number: 5\n"
+	files[PlanSuggestionsFile] = "- unit: todo\n  number: 5\n"
 	if _, err := ParsePlan(files); err == nil || !strings.Contains(err.Error(), PlanSuggestionsFile) {
 		t.Errorf("an unknown field: err = %v, want one naming %s", err, PlanSuggestionsFile)
 	}
@@ -165,9 +165,9 @@ func TestWorkspaceSuggestions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "- container: api\n  repository: api\n  issue: 9\n  title: Rate limit\n" +
+	want := "- unit: api\n  repository: api\n  issue: 9\n  title: Rate limit\n" +
 		"  url: http://gitea/apps/api/issues/9\n  criteria: false\n" +
-		"- container: web\n  repository: web\n  issue: 2\n  title: Add alt text\n" +
+		"- unit: web\n  repository: web\n  issue: 2\n  title: Add alt text\n" +
 		"  url: http://gitea/apps/web/issues/2\n  criteria: true\n"
 	if got := files[WorkspaceSuggestionsFile]; got != want {
 		t.Errorf("%s =\n%s\nwant\n%s", WorkspaceSuggestionsFile, got, want)
@@ -218,13 +218,13 @@ func TestWorkspaceSuggestionsPastTheStatus(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := files[WorkspaceSuggestionsFile]
-			if n := strings.Count(got, "- container: "); n != tc.listed {
+			if n := strings.Count(got, "- unit: "); n != tc.listed {
 				t.Errorf("%s lists %d, want %d", WorkspaceSuggestionsFile, n, tc.listed)
 			}
 			for _, want := range []string{
-				"- container: cel-lens\n  repository: cel-lens\n  issue: 364\n  title: Suggestion 364\n" +
+				"- unit: cel-lens\n  repository: cel-lens\n  issue: 364\n  title: Suggestion 364\n" +
 					"  url: http://gitea/apps/cel-lens/issues/364\n",
-				"- container: cel-lens-vscode\n  repository: cel-lens-vscode\n  issue: 364\n",
+				"- unit: cel-lens-vscode\n  repository: cel-lens-vscode\n  issue: 364\n",
 				"url: http://gitea/apps/cel-lens-vscode/issues/371\n",
 			} {
 				if !strings.Contains(got, want) {

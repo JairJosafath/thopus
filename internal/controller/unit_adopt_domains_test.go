@@ -55,7 +55,7 @@ func scaffoldedWithDomain(ns string) scaffold.Tree {
 	source := newProjectNamespace()
 	addDomainTemplate(source, "webshop", markdownDomain("webshop"))
 	mustCreate(domainsStandard(source))
-	system := newSystem(source, "webshop-core")
+	system := newHandProblem(source, "webshop-core")
 	system.Spec.DomainRefs = []string{"webshop"}
 	createWebshopOn(source, system, onDomainsStandard)
 	from := eventuallyOrdersAPI(source, factoryv1beta1.UnitReady).Status.ScaffoldedFrom
@@ -80,7 +80,7 @@ func scaffoldedWithDomain(ns string) scaffold.Tree {
 func adoptOnDomains(ns string, domains ...string) {
 	GinkgoHelper()
 	addDomainTemplate(ns, "webshop", markdownDomain("webshop"))
-	system := newSystem(ns, "webshop-core")
+	system := newHandProblem(ns, "webshop-core")
 	system.Spec.DomainRefs = domains
 	mustCreate(domainsStandard(ns))
 	createWebshopOn(ns, system, func(c *factoryv1beta1.Unit) {

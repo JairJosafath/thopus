@@ -239,7 +239,7 @@ var _ = Describe("Unit Standard update of the checks", func() {
 	It("says CI runs the full check on every change when the Standard came after the scaffold", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		mustCreate(newSystem(ns, "webshop-core"),
+		mustCreate(newHandProblem(ns, "webshop-core"),
 			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService),
 			&factoryv1beta1.Standard{
 				ObjectMeta: objectMeta(ns, updatedStandard),

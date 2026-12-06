@@ -48,7 +48,7 @@ import (
 type sample struct {
 	objs    modelfacts.Objects
 	units   []factoryv1beta1.Unit
-	systems []factoryv1beta1.SoftwareSystem
+	systems []factoryv1beta1.Problem
 }
 
 func readSample(t *testing.T, token string) sample {
@@ -118,7 +118,7 @@ func readSample(t *testing.T, token string) sample {
 				// The sample's kustomization sets the namespace, the Project's name.
 				s.units[len(s.units)-1].Namespace = "webshop"
 			case "SoftwareSystem":
-				s.systems = append(s.systems, factoryv1beta1.SoftwareSystem{})
+				s.systems = append(s.systems, factoryv1beta1.Problem{})
 				into(&s.systems[len(s.systems)-1])
 			}
 		}
@@ -161,7 +161,7 @@ func TestWebshopOrdersAPITree(t *testing.T) {
 	token := rand.Text()
 	s := readSample(t, token)
 	unit := find(t, s.units, "orders-api")
-	system := find(t, s.systems, unit.Spec.SoftwareSystemRef.Name)
+	system := find(t, s.systems, unit.Spec.ProblemRef.Name)
 
 	res, missing := modelfacts.Resolve(unit, system, s.objs)
 	if len(missing) > 0 {
@@ -212,7 +212,7 @@ func TestWebshopOrdersAPITree(t *testing.T) {
 	}
 	info, err := scaffold.ParseCommitMessage(render.Message)
 	if err != nil || info.Unit != "webshop/orders-api" || !slices.Equal(info.ScaffoldedFrom, want) ||
-		len(info.Relationships) != 1 || info.Relationships[0].Name != "orders-api-to-shop-db" {
+		len(info.Connectors) != 1 || info.Connectors[0].Name != "orders-api-to-shop-db" {
 		t.Errorf("commit message reads %+v:\n%s", info, render.Message)
 	}
 	if _, ok := render.Result.Files["AGENTS.md"]; !ok {
@@ -261,7 +261,7 @@ func TestResolveNamesWhatIsMissing(t *testing.T) {
 	s.objs.Connectors = nil
 	s.objs.Domains = nil
 	unit := find(t, s.units, "orders-api")
-	system := find(t, s.systems, unit.Spec.SoftwareSystemRef.Name)
+	system := find(t, s.systems, unit.Spec.ProblemRef.Name)
 	_, missing := modelfacts.Resolve(unit, system, s.objs)
 	want := []string{"Secret " + s.objs.GitProviders[0].Spec.CredentialsSecretRef.Name, "Connector postgres",
 		"Domain webshop"}
@@ -314,7 +314,7 @@ func TestScaffoldWritesNoListedObject314(t *testing.T) {
 	for i := range s.units {
 		unit := &s.units[i]
 		t.Run(unit.Name, func(t *testing.T) {
-			system := find(t, s.systems, unit.Spec.SoftwareSystemRef.Name)
+			system := find(t, s.systems, unit.Spec.ProblemRef.Name)
 			res, missing := modelfacts.Resolve(unit, system, s.objs)
 			if len(missing) > 0 {
 				t.Fatalf("missing %v", missing)

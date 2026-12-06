@@ -49,7 +49,7 @@ var _ = Describe("Unit checks", func() {
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "strict"}
 		unit.Spec.Checks = factoryv1beta1.ChecksBeforeRelease
 		standard := newStandard(ns, "strict", "python-fastapi")
-		mustCreate(newSystem(ns, "webshop-core"), standard, unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), standard, unit)
 
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
@@ -75,7 +75,7 @@ var _ = Describe("Unit checks", func() {
 		ns := newProjectNamespace()
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "strict"}
-		mustCreate(newSystem(ns, "webshop-core"), newStandard(ns, "strict", "python-fastapi"), unit)
+		mustCreate(newHandProblem(ns, "webshop-core"), newStandard(ns, "strict", "python-fastapi"), unit)
 
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())

@@ -124,7 +124,7 @@ var _ = Describe("Problem suggestions", func() {
 		prompt := "Take the reviewer's suggestions about input safety, skip the rest."
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{prompt} })).To(Succeed())
 		planRound(ns, 2, 1, suggestionsPlan(ns,
-			fmt.Sprintf("- {container: linter, issue: %d, answer: take, why: Take all.}\n", caching)))
+			fmt.Sprintf("- {unit: linter, issue: %d, answer: take, why: Take all.}\n", caching)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(
 				ContainSubstring("no acceptance criteria")))
@@ -132,11 +132,11 @@ var _ = Describe("Problem suggestions", func() {
 
 		By("taking the one the prompt takes out of Later, ready for the Crew, and closing the rest with the prompt quoted")
 		planRound(ns, 2, 2, suggestionsPlan(ns, fmt.Sprintf(`
-- container: linter
+- unit: linter
   issue: %d
   answer: take
   why: The prompt takes the input-safety suggestions.
-- container: linter
+- unit: linter
   issue: %d
   answer: skip
   why: The prompt skips the rest.
@@ -188,7 +188,7 @@ var _ = Describe("Problem suggestions", func() {
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Skip the caching idea."} })).To(Succeed())
 		planRound(ns, 2, 1, suggestionsPlan(ns,
-			fmt.Sprintf("- {container: linter, issue: %d, answer: skip, why: The prompt skips it.}\n", caching)))
+			fmt.Sprintf("- {unit: linter, issue: %d, answer: skip, why: The prompt skips it.}\n", caching)))
 		Eventually(func(g Gomega) {
 			cond := meta.FindStatusCondition(getProblem(g, ns).Status.Conditions, factoryv1beta1.ConditionPlanned)
 			g.Expect(cond).NotTo(BeNil())
@@ -252,7 +252,7 @@ var _ = Describe("Problem suggestions a prompt names that don't wait", func() {
 		missing := func(numbers ...int) string {
 			var b strings.Builder
 			for _, n := range numbers {
-				fmt.Fprintf(&b, "- {container: linter, issue: %d, answer: missing, why: The prompt names it.}\n", n)
+				fmt.Fprintf(&b, "- {unit: linter, issue: %d, answer: missing, why: The prompt names it.}\n", n)
 			}
 			return b.String()
 		}
@@ -324,10 +324,10 @@ var _ = Describe("Problem suggestions past the status's list", func() {
 			g.Expect(b.Status.Suggestions).NotTo(ContainElement(And(HaveField("Unit", "linter-vscode"),
 				HaveField("Number", int32(385)))))
 			listed := string(gitFake.MainFiles(ns, problemRepo)[model.WorkspaceSuggestionsFile].Data)
-			g.Expect(strings.Count(listed, "- container: ")).To(Equal(62))
-			g.Expect(listed).To(ContainSubstring("- container: linter-vscode\n  repository: linter-vscode\n" +
+			g.Expect(strings.Count(listed, "- unit: ")).To(Equal(62))
+			g.Expect(listed).To(ContainSubstring("- unit: linter-vscode\n  repository: linter-vscode\n" +
 				"  issue: 385\n  title: Suggestion 385\n  url: " + gitFake.Issue(ns, "linter-vscode", 385).URL))
-			g.Expect(listed).To(ContainSubstring("- container: linter\n  repository: linter\n  issue: 364\n"))
+			g.Expect(listed).To(ContainSubstring("- unit: linter\n  repository: linter\n  issue: 364\n"))
 		}).Should(Succeed())
 
 		By("refusing an answer to a number that waits in the other Unit, naming where it waits")
@@ -337,7 +337,7 @@ var _ = Describe("Problem suggestions past the status's list", func() {
 		answers := func(unit string, numbers ...int) string {
 			var b strings.Builder
 			for _, n := range numbers {
-				fmt.Fprintf(&b, "- {container: %s, issue: %d, answer: take, why: The prompt takes it.}\n", unit, n)
+				fmt.Fprintf(&b, "- {unit: %s, issue: %d, answer: take, why: The prompt takes it.}\n", unit, n)
 			}
 			return b.String()
 		}

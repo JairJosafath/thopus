@@ -119,7 +119,7 @@ func TestWorkspaceFailedRelease(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "- container: engine\n  issue: 158\n  title: Prepare v0.3.0\n  kind: failed\n" +
+	want := "- unit: engine\n  issue: 158\n  title: Prepare v0.3.0\n  kind: failed\n" +
 		"  reason: 'Task `engine-158` failed: its only change shipped'\n  tries: 1\n  body: \"\"\n" +
 		"  release:\n    milestone: v0.3.0\n    stopped: \"2026-10-08T15:36:00Z\"\n    merged:\n" +
 		"        - issue: 136\n          title: Lint rules\n          mergedAt: \"2026-10-08T09:00:00Z\"\n" +
