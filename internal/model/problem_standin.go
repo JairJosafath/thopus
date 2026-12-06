@@ -37,24 +37,27 @@ var (
 	problemDomains     = regexp.MustCompile(`(?m)^` + DomainsLine + ` `)
 )
 
-// StandInPlan is the stand-in planner's plan for the workspace the operator
-// wrote (ProblemWorkspaceFiles), by path. It plans from the catalog alone: a
-// round that plans the idea adds one Unit named after the Problem, on the
-// catalog's first Framework and type a Deployment ships and a Standard fits,
-// with both, else on its first Framework and that Framework's first type, with
-// the first Standard that fits both (on the first Bundle that supports that
-// type instead, when there is one, #1622), in the first Internal
-// Problem, and files one issue for it; a Unit with a Deployment is released
-// (plan/releases.yaml), so its Crew prepares, tags and ships a release once
-// the issue is merged; each new prompt is one issue for the Problem's Unit, else the model's first, and so is each
-// request of model/requests.yaml, taken in plan/requests.yaml (a request it
-// has no room or no Unit for is skipped). It changes nothing
-// that exists, so CheckPlan takes it; with no Framework to plan the idea on,
-// it asks for one. It runs the whole loop without a model, for tests and
-// demos (plans/done/problem.md, step 8).
 // StandInTendSummary is the stand-in planner's summary of a tending round.
 const StandInTendSummary = "The stand-in planner decides no failed issue: each waits for the person."
 
+// StandInPlan is the stand-in planner's plan for the workspace the operator
+// wrote (ProblemWorkspaceFiles), by path. It plans from the catalog alone: a
+// round that plans the idea starts lean (#502), with one Unit named after the
+// Problem, on the catalog's first Framework and type a Deployment ships and a
+// Standard fits, with both, else on its first Framework and that Framework's
+// first type, with the first Standard that fits both (on the first Bundle
+// that supports that type instead, when there is one, #1622). It adds a Unit
+// more only for a part of the idea that needs a deployable of its own
+// (standInParts: a screen, work with an outside system) and that the catalog
+// can build as another type, and files one issue for each Unit; a Unit with a
+// Deployment is released (plan/releases.yaml), so its Crew prepares, tags and
+// ships a release once the issue is merged. Each new prompt is one issue for
+// the Problem's Unit, else the model's first, and so is each request of
+// model/requests.yaml, taken in plan/requests.yaml (a request it has no room
+// or no Unit for is skipped). It changes nothing that exists, so CheckPlan
+// takes it; with no Framework to plan the idea on, it asks for one. It runs the
+// whole loop without a model, for tests and demos (plans/done/problem.md,
+// step 8).
 func StandInPlan(workspace map[string]string) (map[string]string, error) {
 	problem := workspace[ProblemFile]
 	m, provider := problemHeading.FindStringSubmatch(problem), problemGitProvider.FindStringSubmatch(problem)
@@ -79,7 +82,7 @@ func StandInPlan(workspace map[string]string) (map[string]string, error) {
 
 	files := map[string]string{}
 	var choices []string
-	var issues [][2]string // title after "Stand-in: ", and the goal
+	var issues []standInIssue
 	// The Problem's Unit is named after the Problem, without the prefix of
 	// the Problem's own repository.
 	base := strings.TrimPrefix(name, ProblemRepository(""))
@@ -101,29 +104,69 @@ func StandInPlan(workspace map[string]string) (map[string]string, error) {
 				"is a word of the idea.", count(len(domains), "Domain")+" "+strings.Join(domains, ", ")))
 		}
 		unit = standInName(objects, base)
-		added := PlanObject{APIVersion: PlanAPIVersion, Kind: KindUnit, Name: unit,
-			Problem: name, Type: kind, GitProvider: provider[1], Framework: framework, Standard: standard,
-			Deployment: deployment}
-		bundle, onBundle := standInBundle(catalog, kind)
-		if onBundle {
-			// #1622: a Bundle that supports the type comes before the sides, as
-			// the guide tells the planner (rule 2).
-			added.Bundle, added.Framework, added.Standard, added.Deployment = bundle.Name, "", "", ""
-			deployment = bundle.Deployment
+		var started []string
+		var released [][2]string // the Unit, and the Deployment that ships it
+		problemName := name
+		add := func(unitName, kind, framework, standard, deployment string) {
+			added := PlanObject{APIVersion: PlanAPIVersion, Kind: KindUnit, Name: unitName,
+				Problem: problemName, Type: kind, GitProvider: provider[1], Framework: framework, Standard: standard,
+				Deployment: deployment}
+			bundle, onBundle := standInBundle(catalog, kind)
+			if onBundle {
+				// #1622: a Bundle that supports the type comes before the sides, as
+				// the guide tells the planner (rule 2).
+				added.Bundle, added.Framework, added.Standard, added.Deployment = bundle.Name, "", "", ""
+				deployment = bundle.Deployment
+			}
+			objects = append(objects, added)
+			with := ""
+			if standard != "" {
+				with = " with the Standard " + standard
+			}
+			choices = append(choices, standInUnitChoice(unitName, kind, framework+with, deployment, bundle.Name))
+			if deployment != "" {
+				released = append(released, [2]string{unitName, deployment})
+			}
+			started = append(started, unitName)
+			issues = append(issues, standInIssue{unit: unitName, title: "start " + problemName,
+				goal: fmt.Sprintf("Start %s as Problem %s's idea says.", unitName, problemName)})
 		}
-		objects = append(objects, added)
-		with := ""
-		if standard != "" {
-			with = " with the Standard " + standard
+		add(unit, kind, framework, standard, deployment)
+		// #502: the setup starts lean. A part the idea names that needs a
+		// deployable of its own gets a Unit; anything else is the first Unit's.
+		for _, part := range standInParts(ideaText) {
+			if part.kind == kind {
+				choices = append(choices, fmt.Sprintf("The stand-in planner keeps %s in %s: %s is a %s already.",
+					part.what, unit, unit, kind))
+				continue
+			}
+			framework, standard, deployment := standInCatalogFor(catalog, part.kind)
+			if framework == "" {
+				choices = append(choices, fmt.Sprintf("The stand-in planner keeps %s in %s: "+
+					"the catalog has no Framework for a %s.", part.what, unit, part.kind))
+				continue
+			}
+			name := standInName(objects, base+"-"+part.suffix)
+			choices = append(choices, fmt.Sprintf("The stand-in planner gives %s a Unit of its own, %s: "+
+				"the idea names %q.", part.what, name, part.word))
+			add(name, part.kind, framework, standard, deployment)
 		}
-		choices = append(choices, standInUnitChoice(unit, kind, framework+with, deployment, bundle.Name))
-		if deployment != "" {
+		if len(started) > 1 {
+			choices = append(choices, fmt.Sprintf("The stand-in planner starts the Problem with %d Units, %s.",
+				len(started), strings.Join(started, ", ")))
+		} else {
+			choices = append(choices, fmt.Sprintf("The stand-in planner starts the Problem lean, with one Unit, %s.", unit))
+		}
+		var releases []string
+		for _, r := range released {
+			releases = append(releases, r[0])
 			choices = append(choices,
 				fmt.Sprintf("The stand-in planner releases %s: once its issue is merged, its Crew prepares and tags "+
-					"the release, and %s ships it.", unit, deployment))
-			files[PlanReleasesFile] = fmt.Sprintf("units: [%s]\n", unit)
+					"the release, and %s ships it.", r[0], r[1]))
 		}
-		issues = append(issues, [2]string{"start " + name, fmt.Sprintf("Start %s as Problem %s's idea says.", unit, name)})
+		if len(releases) > 0 {
+			files[PlanReleasesFile] = fmt.Sprintf("units: [%s]\n", strings.Join(releases, ", "))
+		}
 	}
 	switch {
 	case len(prompts) == 0:
@@ -131,7 +174,7 @@ func StandInPlan(workspace map[string]string) (map[string]string, error) {
 		choices = append(choices, "The stand-in planner files no issue: the namespace has no Unit to file it for.")
 	default:
 		for _, p := range prompts {
-			issues = append(issues, [2]string{shortTitle(p), oneParagraph(p)})
+			issues = append(issues, standInIssue{unit: unit, title: shortTitle(p), goal: oneParagraph(p)})
 		}
 		choices = append(choices, fmt.Sprintf("The stand-in planner files each new prompt as an issue for %s.", unit))
 	}
@@ -151,9 +194,9 @@ func StandInPlan(workspace map[string]string) (map[string]string, error) {
 		choices = append(choices, "The stand-in planner files each request it can as an issue.")
 	}
 	for n, issue := range issues {
-		files[fmt.Sprintf("%s%02d-%s.md", planIssuesDir, n+1, unit)] = fmt.Sprintf(
+		files[fmt.Sprintf("%s%02d-%s.md", planIssuesDir, n+1, issue.unit)] = fmt.Sprintf(
 			"---\ntitle: %q\nlabels: []\n---\n## Goal\n\n%s\n\n## Acceptance criteria\n\n- [ ] A change for it is merged to main\n",
-			"Stand-in: "+issue[0], issue[1])
+			"Stand-in: "+issue.title, issue.goal)
 	}
 	if len(choices) == 0 {
 		choices = append(choices, "The stand-in planner keeps the model as it is.")
@@ -218,7 +261,7 @@ func standInDomains(catalog catalogOut, idea string) []string {
 
 // standInRequests answers each request of model/requests.yaml: an issue for
 // container, appended to issues, while the round has room for one, else a skip.
-func standInRequests(file, unit string, issues *[][2]string) ([]RequestAnswer, error) {
+func standInRequests(file, unit string, issues *[]standInIssue) ([]RequestAnswer, error) {
 	var requests []requestOut
 	if err := yaml.Unmarshal([]byte(file), &requests); err != nil {
 		return nil, fmt.Errorf("%s: %w", WorkspaceRequestsFile, err)
@@ -237,7 +280,7 @@ func standInRequests(file, unit string, issues *[][2]string) ([]RequestAnswer, e
 			if goal == "" {
 				goal = oneParagraph(req.Title)
 			}
-			*issues = append(*issues, [2]string{shortTitle(req.Title), goal})
+			*issues = append(*issues, standInIssue{unit: unit, title: shortTitle(req.Title), goal: goal})
 			answers = append(answers, RequestAnswer{Request: req.Request, Answer: AnswerTake, Issues: []int{len(*issues)}})
 		}
 	}
@@ -357,4 +400,86 @@ func shortTitle(s string) string {
 		return strings.TrimRight(cut, " ,.;:") + "…"
 	}
 	return s
+}
+
+// standInIssue is an issue the stand-in files: its Unit, its title after
+// "Stand-in: ", and its goal.
+type standInIssue struct {
+	unit, title, goal string
+}
+
+// standInPart is a part of an idea that needs a deployable of its own: what it
+// is, the Unit type that builds it, the suffix of its Unit's name, and the word
+// of the idea that named it.
+type standInPart struct {
+	what, kind, suffix string
+	words              []string
+	word               string
+}
+
+// standInPartWords are the parts the stand-in looks for in an idea, in the
+// order it adds their Units (#502): a screen people use, and work in the
+// background against a system another company runs. An idea that names
+// neither is one Unit; the first-app sample's is.
+var standInPartWords = []standInPart{
+	{what: "the screen people use", kind: TypeStaticSite, suffix: "web",
+		words: []string{"browse", "browses", "storefront", "website", "web", "page", "pages", "screen", "screens"}},
+	{what: "the work with the outside system", kind: TypeWorker, suffix: "worker",
+		words: []string{"external", "provider", "webhook", "webhooks", "queue"}},
+}
+
+// standInParts are the parts of standInPartWords whose words the idea uses
+// (lowercased, split on anything but letters and digits), each with the first
+// word that named it. The stand-in reads nothing else to size a setup: it
+// starts lean, as PLANNER.md's "Start lean" asks (#502).
+func standInParts(idea string) []standInPart {
+	words := strings.FieldsFunc(strings.ToLower(idea), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+	var out []standInPart
+	for _, part := range standInPartWords {
+		for _, w := range words {
+			if slices.Contains(part.words, w) {
+				part.word = w
+				out = append(out, part)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// standInCatalogFor picks a Framework for kind that doesn't deploy itself (the
+// idea named no cloud): the first a Standard fits and a Deployment ships kind
+// with, else the first a Standard fits, else the first. A Deployment comes
+// only with a Standard, as in standInCatalog. None when no such Framework
+// supports kind.
+func standInCatalogFor(catalog catalogOut, kind string) (framework, standard, deployment string) {
+	var ship string
+	for _, d := range catalog.Deployments {
+		if slices.Contains(d.SupportedTypes, kind) {
+			ship = d.Name
+			break
+		}
+	}
+	best := -1
+	for _, f := range catalog.Frameworks {
+		if f.DeploysItself || !slices.Contains(f.SupportedTypes, kind) {
+			continue
+		}
+		s, rank := standInStandard(catalog, f.Name, kind), 0
+		if s != "" {
+			rank = 1
+			if ship != "" {
+				rank = 2
+			}
+		}
+		if rank > best {
+			best, framework, standard, deployment = rank, f.Name, s, ""
+			if rank == 2 {
+				deployment = ship
+			}
+		}
+	}
+	return framework, standard, deployment
 }
