@@ -499,6 +499,45 @@ describe('the shell', () => {
     assert.equal(await currentLabel(), 'Work')
   })
 
+  it('searches the open project with ⌘K, widens with Tab, keeps the focus inside and gives it back (#494)', async () => {
+    await page.goto(`${base}/?area=story`)
+    await heading('Problems and their units').waitFor({ timeout: 10000 })
+    const opener = page.getByRole('button', { name: /^Search or jump / }).first()
+    await opener.focus()
+    await page.keyboard.press('Control+k')
+    const dialog = page.getByRole('dialog', { name: 'Search or jump' })
+    await dialog.waitFor({ timeout: 5000 })
+    const input = dialog.getByRole('combobox')
+    assert.equal(await input.evaluate((el) => el === globalThis.document.activeElement), true)
+    const groups = () => dialog.locator('.palette-group-label').allTextContents()
+    assert.deepEqual((await groups()).slice(0, 2), ['Areas', 'Projects'])
+    assert.ok((await groups()).includes('Actions'), 'New problem is among the Actions in a project')
+    // Scoped to the project: its scope chip names it, and Tab widens it to all.
+    const scope = dialog.locator('.palette-scope')
+    const title = await scope.textContent()
+    assert.notEqual(title, 'All projects')
+    await page.keyboard.press('Tab')
+    assert.equal(await scope.textContent(), 'All projects')
+    assert.equal(await input.evaluate((el) => el === globalThis.document.activeElement), true)
+    // Shift+Tab cycles within the palette and never leaves it.
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Shift+Tab')
+      assert.equal(await dialog.evaluate((el) => el.contains(globalThis.document.activeElement)), true)
+    }
+    await input.focus()
+    await input.fill('zzzz-nothing')
+    await dialog.getByText('No matches for “zzzz-nothing” in all projects').waitFor({ timeout: 5000 })
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached', timeout: 5000 })
+    assert.equal(await opener.evaluate((el) => el === globalThis.document.activeElement), true)
+    // Enter opens what it found: an area, here.
+    await page.keyboard.press('Control+k')
+    await page.keyboard.type('work')
+    await page.keyboard.press('Enter')
+    await heading('Tasks').waitFor({ timeout: 10000 })
+    assert.equal(areaOf(), 'work')
+  })
+
   it('opens the sidebar on a phone from the menu, goes to an area and closes it, and searches from the top bar', async () => {
     const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
     await phone.clock.setFixedTime(NOW)
