@@ -303,6 +303,56 @@ Built after Figma's `Sidebar` (9:287), `Sidebar rail`, `Top bar` (9:428),
 10. **The object's name is Title/L in Inter**, not mono, as Figma's object
     pages; the top bar keeps it in mono beside its kind on a full page.
 
+## Wave 3 (#494): Search or jump
+
+The palette after Figma's *11 Command palette* (38:3473) and its states
+(*11b*, 45:5576), with the UX review's R-042 and R-043, both *Verified*.
+Code: `ui/src/components/ui/CommandPalette.tsx`, its rules in `ui.css`,
+the entries in `ui/src/model/search.ts`.
+
+### Decisions, and why
+
+1. **Four groups: Areas, Projects, Objects, Actions.** Figma draws three; the
+   app also finds projects, so they keep a group of their own between Areas
+   and Objects. A group with nothing found is left out. The listbox holds
+   its options in `role="group"`s labelled by the group's heading.
+2. **A row is an icon, a title, a description and a status**, as Figma's:
+   an object's name, then its kind, display name and namespace, then its
+   phase as its page's badge says it (`lifecycleOf`). An object that has not
+   reported a phase, or a kind without phases, has no badge.
+3. **The query is marked in the title and the description** (R-043), where
+   a word of it appears as written; letters matched only in order are not
+   marked, since marking scattered letters reads as noise.
+4. **In a project's area it searches that project** (Figma's scope chip,
+   *webshop*); Tab, or the chip, widens it to all projects and back, and
+   the empty state offers *Search all projects (Tab)* (R-043). Areas and
+   projects always show. Across projects (Needs you, Work, Factory) there is
+   no scope and Tab moves the focus as in any dialog.
+5. **Actions are only what the page can do here.** *New problem* (Figma
+   names it after the kind's old name; #508 named the kind Problem) in a project's areas, opening
+   the same form as the top bar. With the UI server's actions on, each write
+   a page offers for an item that waits on a person: *Approve the deploy*,
+   *Retry the scaffold*, *Answer the Standard's files left out*, *Re-run the
+   release*. Picking one opens that object's page, where the button asks for
+   its confirmation: the palette never writes.
+6. **No ⌘↵ *approve selected*.** R-042 removes the bare-letter shortcuts
+   (the app never had them) and proposes ⌘↵ for the selected object's
+   primary action. A direct write from the palette would skip the page's
+   confirmation, which the issue keeps, so Enter opens the page instead and
+   the footer shows ↑↓, ↵, esc, Tab (when scoped) and *open anywhere ⌘K*.
+7. **Loading shows three skeleton rows** under what is found and a line
+   saying objects come in as the watch catches up (Figma's *Loading*), while
+   the factory's lists (or the open project's) have neither loaded nor
+   failed. Areas show at once.
+8. **The selected row's description is Text/Secondary**, not Muted: muted
+   text on the selected fill is 4.3:1 in Light, under AA. The list itself
+   scrolls, so axe's scrollable-region rule sees its options.
+9. **On a phone the title sits over its description** and the foot's key
+   hints are hidden: a phone has no keyboard to use them with.
+10. **Figma's Area descriptions** (*Board filtered to "pay" · 3 Tasks*)
+    are left out: the areas don't filter by a query. An area keeps its
+    *about* line.
+
 ## Steps after wave 1
 
 Each wave's issue says what it builds; this plan keeps the order and the
