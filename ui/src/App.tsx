@@ -366,6 +366,17 @@ export default function App() {
             troubles={[...factory.connection.troubles, ...(factory.connection.unread ?? [])]}
             setUrl={setUrl}
             writer={UNIT_WRITER}
+            tasks={factoryData.tasks}
+            crews={factoryData.crews}
+            // Needs you reads no project's story, so New problem goes to Problems, whose form it opens.
+            onNewProblem={
+              namespace && factoryData.projects.some((p) => p.metadata.namespace === namespace)
+                ? () => {
+                    setUrl({ area: 'problems' })
+                    openNewProblem()
+                  }
+                : undefined
+            }
           />
         ),
         loop: noProjects ? (
