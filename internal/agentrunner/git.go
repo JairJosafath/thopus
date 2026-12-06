@@ -338,10 +338,10 @@ func cloneRelated(ctx context.Context, job Job, root string) []RelatedRepo {
 }
 
 // cloneReadOnly clones url into dir, shallow and without a remote.
-func cloneReadOnly(ctx context.Context, job Job, url, dir string) error {
+func cloneReadOnly(ctx context.Context, job Job, cloneURL, dir string) error {
 	r := &repo{dir: dir, secret: job.Token}
 	err := retryTransient(ctx, networkRetryDelays, func() error {
-		_, err := r.git(ctx, "", "clone", "--quiet", "--depth", "1", "--no-tags", url, dir)
+		_, err := r.git(ctx, "", "clone", "--quiet", "--depth", "1", "--no-tags", cloneURL, dir)
 		return err
 	})
 	if err == nil {
@@ -361,7 +361,13 @@ func cloneSlice(ctx context.Context, job Job, dir string) *ContextSlice {
 	if err := cloneReadOnly(ctx, job, job.ContextRepository, dir); err != nil {
 		return &ContextSlice{File: file, Error: shorten(err.Error(), 200)}
 	}
-	data, err := os.ReadFile(file)
+	// Read within the clone: the path can't climb out of it.
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return &ContextSlice{File: file, Error: shorten(err.Error(), 200)}
+	}
+	defer func() { _ = root.Close() }()
+	data, err := root.ReadFile(filepath.FromSlash(job.ContextPath))
 	if err != nil {
 		return &ContextSlice{File: file, Error: shorten(err.Error(), 200)}
 	}

@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -704,9 +705,7 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	if err != nil {
 		return err
 	}
-	for p, f := range plan {
-		writes[p] = f
-	}
+	maps.Copy(writes, plan)
 	for p := range onMain {
 		if _, ok := plan[p]; !ok && strings.HasPrefix(p, model.PlanDir+"/") {
 			removes = append(removes, p)
