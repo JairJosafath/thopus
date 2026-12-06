@@ -1,17 +1,17 @@
 // @vitest-environment happy-dom
 
-// Pause runs and Resume on a Brief's page and a Crew's page (#1995): each
+// Pause runs and Resume on a Problem's page and a Crew's page (#1995): each
 // button patches spec.pauseRuns, pausing with spec.paused as the CRD needs, and
-// shows its state from spec.pauseRuns. A Resume of a Brief or Crew whose runs
+// shows its state from spec.pauseRuns. A Resume of a Problem or Crew whose runs
 // are paused unsets pauseRuns too, so the API takes it.
 
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { LiveBriefWriter } from '../k8s/briefs'
+import { LiveProblemWriter } from '../k8s/problems'
 import { LiveCrewWriter } from '../k8s/crews'
-import type { Brief, Crew } from '../k8s/types'
-import { BriefPage } from './objects/BriefPage'
+import type { Problem, Crew } from '../k8s/types'
+import { ProblemPage } from './objects/ProblemPage'
 import { CrewPauseButton, CrewPauseRunsButton } from './objects/CrewActions'
 
 declare global {
@@ -45,25 +45,25 @@ async function click(node: ReturnType<typeof createElement>, label: string, fetc
   return { url, ops: JSON.parse(init.body as string) as unknown }
 }
 
-const brief = (spec: Partial<Brief['spec']> = {}): Brief => ({
+const problem = (spec: Partial<Problem['spec']> = {}): Problem => ({
   metadata: { name: 'lens', namespace: 'webshop' },
   spec: { idea: 'A CEL lens', ...spec },
 })
 
-// The buttons were on the Brief's card; the card now opens the page that has them (docs/plans/done/ui-shell.md).
-function briefCard(b: Brief, fetchImpl: ReturnType<typeof vi.fn>) {
-  return createElement(BriefPage, {
-    brief: b,
+// The buttons were on the Problem's card; the card now opens the page that has them (docs/plans/done/ui-shell.md).
+function problemCard(b: Problem, fetchImpl: ReturnType<typeof vi.fn>) {
+  return createElement(ProblemPage, {
+    problem: b,
     agents: [],
-    writer: new LiveBriefWriter('k8s', fetchImpl as unknown as typeof fetch),
+    writer: new LiveProblemWriter('k8s', fetchImpl as unknown as typeof fetch),
   })
 }
 
-describe("a Brief card's Pause runs and Resume", () => {
+describe("a Problem card's Pause runs and Resume", () => {
   it('Pause runs patches pauseRuns with paused', async () => {
     const fetchImpl = vi.fn(async () => ok())
-    const { url, ops } = await click(briefCard(brief(), fetchImpl), 'Pause runs', fetchImpl)
-    expect(url).toBe('k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/briefs/lens')
+    const { url, ops } = await click(problemCard(problem(), fetchImpl), 'Pause runs', fetchImpl)
+    expect(url).toBe('k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/problems/lens')
     expect(ops).toEqual([
       { op: 'add', path: '/spec/paused', value: true },
       { op: 'add', path: '/spec/pauseRuns', value: true },
@@ -73,32 +73,32 @@ describe("a Brief card's Pause runs and Resume", () => {
   it('Resume runs, shown while spec.pauseRuns is set, unsets only pauseRuns', async () => {
     const fetchImpl = vi.fn(async () => ok())
     const { ops } = await click(
-      briefCard(brief({ paused: true, pauseRuns: true }), fetchImpl),
+      problemCard(problem({ paused: true, pauseRuns: true }), fetchImpl),
       'Resume runs',
       fetchImpl,
     )
     expect(ops).toEqual([{ op: 'add', path: '/spec/pauseRuns', value: false }])
   })
 
-  it('Resume of a Brief whose runs are paused unsets pauseRuns too', async () => {
+  it('Resume of a Problem whose runs are paused unsets pauseRuns too', async () => {
     const fetchImpl = vi.fn(async () => ok())
-    const { ops } = await click(briefCard(brief({ paused: true, pauseRuns: true }), fetchImpl), 'Resume', fetchImpl)
+    const { ops } = await click(problemCard(problem({ paused: true, pauseRuns: true }), fetchImpl), 'Resume', fetchImpl)
     expect(ops).toEqual([
       { op: 'add', path: '/spec/paused', value: false },
       { op: 'add', path: '/spec/pauseRuns', value: false },
     ])
   })
 
-  it('Resume of a Brief only drained patches paused alone, as before', async () => {
+  it('Resume of a Problem only drained patches paused alone, as before', async () => {
     const fetchImpl = vi.fn(async () => ok())
-    const { ops } = await click(briefCard(brief({ paused: true }), fetchImpl), 'Resume', fetchImpl)
+    const { ops } = await click(problemCard(problem({ paused: true }), fetchImpl), 'Resume', fetchImpl)
     expect(ops).toEqual([{ op: 'add', path: '/spec/paused', value: false }])
   })
 })
 
 const crew = (spec: Partial<Crew['spec']> = {}): Crew => ({
   metadata: { name: 'orders-api', namespace: 'webshop' },
-  spec: { containerRef: { name: 'orders-api' }, implementer: { name: 'i' }, reviewer: { name: 'r' }, ...spec },
+  spec: { unitRef: { name: 'orders-api' }, implementer: { name: 'i' }, reviewer: { name: 'r' }, ...spec },
 })
 
 function crewButtons(c: Crew, fetchImpl: ReturnType<typeof vi.fn>) {

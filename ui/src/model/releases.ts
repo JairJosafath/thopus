@@ -9,7 +9,7 @@ export interface CrewReleaseRow {
   key: string
   namespace: string
   crew: string
-  container: string
+  unit: string
   release: CrewRelease
 }
 
@@ -21,7 +21,7 @@ export function crewReleases(crews: Crew[]): CrewReleaseRow[] {
       key: `${c.metadata.namespace ?? ''}/${c.metadata.name}`,
       namespace: c.metadata.namespace ?? '',
       crew: c.metadata.name,
-      container: c.spec.containerRef.name,
+      unit: c.spec.unitRef.name,
       release: c.status!.lastRelease!,
     }))
     .sort((a, b) => compareText(b.release.time, a.release.time) || compareText(a.key, b.key))

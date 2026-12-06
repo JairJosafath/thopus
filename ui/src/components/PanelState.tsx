@@ -4,14 +4,14 @@
 // shows under it.
 
 import type { ReactNode } from 'react'
-import type { Problem } from '../k8s/sources'
-import { ReadProblems } from './Status'
+import type { Trouble } from '../k8s/sources'
+import { ReadTroubles } from './Status'
 
 export interface PanelStateProps {
   /** Every list the panel shows has loaded at least once. */
   loaded: boolean
   /** The failed reads of the kinds the panel shows. */
-  problems?: Problem[]
+  troubles?: Trouble[]
   /** Loaded, with nothing to show. */
   empty?: boolean
   /** While loading, such as "Loading the Crews…". */
@@ -23,11 +23,11 @@ export interface PanelStateProps {
   children?: ReactNode
 }
 
-export function PanelState({ loaded, problems = [], empty, loading, emptyText, small, children }: PanelStateProps) {
+export function PanelState({ loaded, troubles = [], empty, loading, emptyText, small, children }: PanelStateProps) {
   const placeholder = small ? 'placeholder small' : 'placeholder'
-  const failed = problems.length > 0
+  const failed = troubles.length > 0
   // A failed read never loads, and an empty list read with a failure may not be empty.
-  if (failed && (!loaded || empty)) return <ReadProblems problems={problems} />
+  if (failed && (!loaded || empty)) return <ReadTroubles troubles={troubles} />
   if (!loaded)
     return (
       <div className={placeholder} role="status">
@@ -37,7 +37,7 @@ export function PanelState({ loaded, problems = [], empty, loading, emptyText, s
   if (empty && emptyText) return <div className={placeholder}>{emptyText}</div>
   return (
     <>
-      <ReadProblems problems={problems} />
+      <ReadTroubles troubles={troubles} />
       {children}
     </>
   )

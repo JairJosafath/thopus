@@ -11,20 +11,14 @@ export function pageHref(ns: string, kind: string, name: string): string | undef
   return hasPage(kind) ? hrefFor({ ns, kind, name }) : undefined
 }
 
-/** The project's story: its system context, or one system's containers. */
-export function storyHref(project: string, system?: string): string {
-  return hrefFor({
-    ...NO_OBJECT,
-    area: 'story',
-    project,
-    view: system ? 'containers' : 'context',
-    system,
-  })
+/** The project's story: its Problems and their Units. */
+export function storyHref(project: string): string {
+  return hrefFor({ ...NO_OBJECT, area: 'story', project })
 }
 
-/** The project's Briefs. */
-export function briefsHref(project: string): string {
-  return hrefFor({ ...NO_OBJECT, area: 'briefs', project, view: 'context', system: undefined })
+/** The project's Problems. */
+export function problemsHref(project: string): string {
+  return hrefFor({ ...NO_OBJECT, area: 'problems', project })
 }
 
 /** The breadcrumb's first step: the namespace's Project page. */

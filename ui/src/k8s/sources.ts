@@ -7,23 +7,19 @@ import {
   resourcePath,
   type Agent,
   type Benchmark,
-  type Brief,
+  type Problem,
   type Bundle,
   type Chat,
   type Domain,
   type CatalogEntry,
   type Connector,
-  type Container,
+  type Unit,
   type Crew,
-  type DataStore,
   type DeployTarget,
   type GitProvider,
   type K8sObject,
-  type Person,
   type Project,
-  type Relationship,
   type Session,
-  type SoftwareSystem,
   type Standard,
   type Task,
   type TestEnvironment,
@@ -35,11 +31,9 @@ import { ApiError, ResourceWatcher, type WatchState } from './watch'
 export interface StoryData {
   namespace: string
   project?: Project
-  people: Person[]
-  systems: SoftwareSystem[]
-  containers: Container[]
-  dataStores: DataStore[]
-  relationships: Relationship[]
+  /** What people want solved; each owns its Units. */
+  problems: Problem[]
+  units: Unit[]
   sessions: Session[]
   /** Catalog entries, used only for display names. Optional: may stay empty. */
   frameworks: CatalogEntry[]
@@ -48,27 +42,25 @@ export interface StoryData {
   standards: Standard[]
   computes: CatalogEntry[]
   deployments: CatalogEntry[]
-  /** The entries teams picked together; a Container names one instead of the four. Optional: may stay empty. */
+  /** The entries teams picked together; a Unit names one instead of the four. Optional: may stay empty. */
   bundles: Bundle[]
-  /** What the systems are about, rendered into their Containers at the scaffold. Optional: may stay empty. */
+  /** What the Problems are about, rendered into their Units at the scaffold. Optional: may stay empty. */
   domains: Domain[]
   gitProviders: GitProvider[]
-  /** Where Containers ship to, for their pages and the Container's deploys. Optional: may stay empty. */
+  /** Where Units ship to, for their pages and the Unit's deploys. Optional: may stay empty. */
   deployTargets: DeployTarget[]
-  /** Who works on each Container's issues, with their Agents and Tasks. Optional: may stay empty. */
+  /** Who works on each Unit's issues, with their Agents and Tasks. Optional: may stay empty. */
   crews: Crew[]
   agents: Agent[]
   tasks: Task[]
-  /** App ideas and what the factory planned from them. Optional: may stay empty. */
-  briefs: Brief[]
   /** Comparisons of Agent variants on the same goals, for their pages. Optional: may stay empty. */
   benchmarks: Benchmark[]
   /** The tools the agents' runs and CI lease, for the Project page and theirs. Optional: may stay empty. */
   testEnvironments: TestEnvironment[]
 }
 
-export interface Problem {
-  /** What could not be read, in plain words, such as "containers". */
+export interface Trouble {
+  /** What could not be read, in plain words, such as "units". */
   what: string
   message: string
   code?: number
@@ -85,12 +77,12 @@ export interface Connection {
   settled?: boolean
   /** The plurals of the lists that have neither loaded nor failed yet; unset where that is every list until `loaded`. */
   waiting?: string[]
-  problems: Problem[]
+  troubles: Trouble[]
   /**
    * Optional reads that failed. They raise no banner; the panel that shows
    * the kind says it could not read it, so the failure is never hidden.
    */
-  unread?: Problem[]
+  unread?: Trouble[]
   /** When the data last changed, in ms since the epoch; unset until it does, and for demo data. */
   updatedAt?: number
   /**
@@ -105,13 +97,13 @@ function distinct(values: string[]): string[] {
   return [...new Set(values)]
 }
 
-/** Two sources shown as one: the less connected phase, and both sets of problems. */
+/** Two sources shown as one: the less connected phase, and both sets of troubles. */
 export function mergeConnections(a: Connection, b: Connection): Connection {
   const order: Connection['phase'][] = ['demo', 'live', 'reconnecting', 'connecting']
   return {
     phase: order[Math.max(order.indexOf(a.phase), order.indexOf(b.phase))],
     loaded: a.loaded && b.loaded,
-    problems: [...a.problems, ...b.problems],
+    troubles: [...a.troubles, ...b.troubles],
     unread: [...(a.unread ?? []), ...(b.unread ?? [])],
     waiting: a.waiting && b.waiting ? [...a.waiting, ...b.waiting] : undefined,
     updatedAt: Math.max(a.updatedAt ?? 0, b.updatedAt ?? 0) || undefined,
@@ -134,11 +126,8 @@ export interface Source<T> {
 export function emptyStory(namespace: string): StoryData {
   return {
     namespace,
-    people: [],
-    systems: [],
-    containers: [],
-    dataStores: [],
-    relationships: [],
+    problems: [],
+    units: [],
     sessions: [],
     frameworks: [],
     connectors: [],
@@ -152,7 +141,6 @@ export function emptyStory(namespace: string): StoryData {
     crews: [],
     agents: [],
     tasks: [],
-    briefs: [],
     benchmarks: [],
     testEnvironments: [],
   }
@@ -163,11 +151,11 @@ export function combineConnection(
   states: { what: string; state: WatchState<unknown>; optional?: boolean; resource?: string }[],
 ): Connection {
   const required = states.filter((s) => !s.optional)
-  const problems: Problem[] = []
-  const unread: Problem[] = []
+  const troubles: Trouble[] = []
+  const unread: Trouble[] = []
   for (const { what, state, optional, resource } of states) {
     if (!state.error) continue
-    const problem = {
+    const trouble = {
       what,
       message: state.error.message,
       code: state.error instanceof ApiError ? state.error.code : undefined,
@@ -175,8 +163,8 @@ export function combineConnection(
     }
     // Optional kinds (the catalog, Agents, Crews) only add details, so a
     // failure there raises no banner: the panel that shows the kind says it.
-    if (optional) unread.push(problem)
-    else problems.push(problem)
+    if (optional) unread.push(trouble)
+    else troubles.push(trouble)
   }
   const loaded = required.every((s) => s.state.loaded)
   let phase: Connection['phase'] = 'live'
@@ -185,11 +173,11 @@ export function combineConnection(
   const settled = states.every((s) => s.state.loaded || Boolean(s.state.error))
   const waiting = states.filter((s) => !s.state.loaded && !s.state.error && s.resource).map((s) => s.resource!)
   const warnings = distinct(states.map((s) => s.state.warning ?? '').filter(Boolean))
-  return { phase, loaded, settled, problems, unread, waiting, warnings }
+  return { phase, loaded, settled, troubles, unread, waiting, warnings }
 }
 
 /** The failed optional read of this kind, by its plural, if it failed. */
-export function unreadOf(connection: Connection, resource: string): Problem | undefined {
+export function unreadOf(connection: Connection, resource: string): Trouble | undefined {
   return connection.unread?.find((p) => p.resource === resource)
 }
 
@@ -203,8 +191,8 @@ export function readOf(connection: Connection, ...resources: string[]): boolean 
 }
 
 /** The failed reads, required or optional, of these kinds by their plurals: what a panel showing them says. */
-export function problemsOf(connection: Connection, ...resources: string[]): Problem[] {
-  return [...connection.problems, ...(connection.unread ?? [])].filter(
+export function troublesOf(connection: Connection, ...resources: string[]): Trouble[] {
+  return [...connection.troubles, ...(connection.unread ?? [])].filter(
     (p) => p.resource !== undefined && resources.includes(p.resource),
   )
 }
@@ -220,7 +208,7 @@ abstract class WatchingSource<T> implements Source<T> {
 
   protected constructor(watched: Watched[], initial: T) {
     this.watched = watched
-    this.snapshot = { data: initial, connection: { phase: 'connecting', loaded: false, problems: [] } }
+    this.snapshot = { data: initial, connection: { phase: 'connecting', loaded: false, troubles: [] } }
   }
 
   protected abstract build(): T
@@ -260,7 +248,7 @@ abstract class WatchingSource<T> implements Source<T> {
       })),
     )
     // Only news from a live connection counts as an update; a retry is none.
-    const live = connection.phase === 'live' && !connection.problems.length
+    const live = connection.phase === 'live' && !connection.troubles.length
     this.snapshot = {
       data: this.build(),
       connection: { ...connection, updatedAt: live ? Date.now() : this.snapshot.connection.updatedAt },
@@ -305,19 +293,8 @@ export class LiveStorySource extends WatchingSource<StoryData> {
     super(
       [
         { what: 'the project', watcher: watcher(api, RESOURCES.projects, namespace), resource: RESOURCES.projects },
-        { what: 'people', watcher: watcher(api, RESOURCES.people, namespace), resource: RESOURCES.people },
-        {
-          what: 'software systems',
-          watcher: watcher(api, RESOURCES.softwareSystems, namespace),
-          resource: RESOURCES.softwareSystems,
-        },
-        { what: 'containers', watcher: watcher(api, RESOURCES.containers, namespace), resource: RESOURCES.containers },
-        { what: 'data stores', watcher: watcher(api, RESOURCES.dataStores, namespace), resource: RESOURCES.dataStores },
-        {
-          what: 'relationships',
-          watcher: watcher(api, RESOURCES.relationships, namespace),
-          resource: RESOURCES.relationships,
-        },
+        { what: 'problems', watcher: watcher(api, RESOURCES.problems, namespace), resource: RESOURCES.problems },
+        { what: 'units', watcher: watcher(api, RESOURCES.units, namespace), resource: RESOURCES.units },
         { what: 'sessions', watcher: watcher(api, RESOURCES.sessions, namespace), resource: RESOURCES.sessions },
         {
           what: 'frameworks',
@@ -339,13 +316,6 @@ export class LiveStorySource extends WatchingSource<StoryData> {
           resource: RESOURCES.agents,
         },
         { what: 'tasks', watcher: watcher(api, RESOURCES.tasks, namespace), optional: true, resource: RESOURCES.tasks },
-        // Optional, so a cluster without the Brief kind still shows its story.
-        {
-          what: 'briefs',
-          watcher: watcher(api, RESOURCES.briefs, namespace),
-          optional: true,
-          resource: RESOURCES.briefs,
-        },
         // Only their pages read them; a refused read shows there.
         ...(
           [
@@ -377,27 +347,23 @@ export class LiveStorySource extends WatchingSource<StoryData> {
       namespace: this.namespace,
       // One Project per namespace, named after it.
       project: projects.find((p) => p.metadata.name === this.namespace) ?? projects[0],
-      people: this.items<Person>(1),
-      systems: this.items<SoftwareSystem>(2),
-      containers: this.items<Container>(3),
-      dataStores: this.items<DataStore>(4),
-      relationships: this.items<Relationship>(5),
-      sessions: this.items<Session>(6),
-      frameworks: this.items<CatalogEntry>(7),
-      connectors: this.items<Connector>(8),
-      crews: this.items<Crew>(9),
-      agents: this.items<Agent>(10),
-      tasks: this.items<Task>(11),
-      briefs: this.items<Brief>(12),
-      standards: this.items<Standard>(13),
-      computes: this.items<CatalogEntry>(14),
-      deployments: this.items<CatalogEntry>(15),
-      gitProviders: this.items<GitProvider>(16),
-      deployTargets: this.items<DeployTarget>(17),
-      bundles: this.items<Bundle>(18),
-      domains: this.items<Domain>(19),
-      benchmarks: this.items<Benchmark>(20),
-      testEnvironments: this.items<TestEnvironment>(21),
+      problems: this.items<Problem>(1),
+      units: this.items<Unit>(2),
+      sessions: this.items<Session>(3),
+      frameworks: this.items<CatalogEntry>(4),
+      connectors: this.items<Connector>(5),
+      crews: this.items<Crew>(6),
+      agents: this.items<Agent>(7),
+      tasks: this.items<Task>(8),
+      standards: this.items<Standard>(9),
+      computes: this.items<CatalogEntry>(10),
+      deployments: this.items<CatalogEntry>(11),
+      gitProviders: this.items<GitProvider>(12),
+      deployTargets: this.items<DeployTarget>(13),
+      bundles: this.items<Bundle>(14),
+      domains: this.items<Domain>(15),
+      benchmarks: this.items<Benchmark>(16),
+      testEnvironments: this.items<TestEnvironment>(17),
     }
   }
 }
@@ -418,20 +384,20 @@ export interface FactoryData {
   projects: Project[]
   tasks: Task[]
   agents: Agent[]
-  containers: Container[]
+  units: Unit[]
   sessions: Session[]
   crews: Crew[]
-  /** To name the Brief that watches an item on the Needs a look list. */
-  briefs: Brief[]
+  /** To name the Problem that watches an item on the Needs a look list. */
+  problems: Problem[]
   /** Each project's Chat, for About and Settings. Optional: may stay empty. */
   chats: Chat[]
 }
 
 export function emptyFactory(): FactoryData {
-  return { projects: [], tasks: [], agents: [], containers: [], sessions: [], crews: [], briefs: [], chats: [] }
+  return { projects: [], tasks: [], agents: [], units: [], sessions: [], crews: [], problems: [], chats: [] }
 }
 
-/** Watches the work of the factory in every namespace: Tasks, Agents, Containers, Sessions, Crews, Briefs and Chats. */
+/** Watches the work of the factory in every namespace: Tasks, Agents, Units, Sessions, Crews, Problems and Chats. */
 export class LiveFactorySource extends WatchingSource<FactoryData> {
   constructor(api: Api) {
     super(
@@ -439,11 +405,11 @@ export class LiveFactorySource extends WatchingSource<FactoryData> {
         { what: 'projects', watcher: watcher(api, RESOURCES.projects), resource: RESOURCES.projects },
         { what: 'tasks', watcher: watcher(api, RESOURCES.tasks), resource: RESOURCES.tasks },
         { what: 'agents', watcher: watcher(api, RESOURCES.agents), optional: true, resource: RESOURCES.agents },
-        { what: 'containers', watcher: watcher(api, RESOURCES.containers), resource: RESOURCES.containers },
+        { what: 'units', watcher: watcher(api, RESOURCES.units), resource: RESOURCES.units },
         { what: 'sessions', watcher: watcher(api, RESOURCES.sessions), resource: RESOURCES.sessions },
         // Optional, so a cluster without the Crew kind still shows its Tasks.
         { what: 'crews', watcher: watcher(api, RESOURCES.crews), optional: true, resource: RESOURCES.crews },
-        { what: 'briefs', watcher: watcher(api, RESOURCES.briefs), optional: true, resource: RESOURCES.briefs },
+        { what: 'problems', watcher: watcher(api, RESOURCES.problems), optional: true, resource: RESOURCES.problems },
         // Optional, so a cluster without the Chat kind, or a UI not let read it, shows the rest.
         { what: 'chats', watcher: watcher(api, RESOURCES.chats), optional: true, resource: RESOURCES.chats },
       ],
@@ -456,10 +422,10 @@ export class LiveFactorySource extends WatchingSource<FactoryData> {
       projects: this.items<Project>(0),
       tasks: this.items<Task>(1),
       agents: this.items<Agent>(2),
-      containers: this.items<Container>(3),
+      units: this.items<Unit>(3),
       sessions: this.items<Session>(4),
       crews: this.items<Crew>(5),
-      briefs: this.items<Brief>(6),
+      problems: this.items<Problem>(6),
       chats: this.items<Chat>(7),
     }
   }

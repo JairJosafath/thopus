@@ -18,12 +18,12 @@
 //
 // Read-only but for the action table's writes: GET reaches the API only under
 // /apis/factory.thopus.io/. With actions off (UI_ACTIONS unset) the only writes
-// are creating a Brief in a namespace that holds a Project, and a JSON patch
-// on a Brief that appends a prompt at /spec/prompts/- (to a full list, the
+// are creating a Problem in a namespace that holds a Project, and a JSON patch
+// on a Problem that appends a prompt at /spec/prompts/- (to a full list, the
 // server retires the planned prompts past the newest ten in the same patch)
 // or adds a boolean at /spec/paused, /spec/pauseRuns or both. With UI_ACTIONS=service-account (over port-forward) the table
-// also takes design.md's UI actions: a Brief's and a Crew's settings, a
-// release re-run, a Container's scaffold retry, its answer to the Standard's
+// also takes design.md's UI actions: a Problem's and a Crew's settings, a
+// release re-run, a Unit's scaffold retry, its answer to the Standard's
 // files left out (take or keep), a Task from a goal and a Standard's ref.
 // With UI_ACTIONS=oidc every write needs a person signed in, and is made as them: Impersonate-User and Impersonate-Group, names the
 // server takes from their ID token. Reads stay the UI's own.
@@ -53,7 +53,7 @@ const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount'
 /** Only factory.thopus.io API group is reachable: the UI needs nothing else. */
 const ALLOWED_PREFIX = '/apis/factory.thopus.io/'
 
-/** The JSON patch paths the UI may write: append a prompt, and pause or resume a Brief or its running Tasks. */
+/** The JSON patch paths the UI may write: append a prompt, and pause or resume a Problem or its running Tasks. */
 const PROMPT_PATH = '/spec/prompts/-'
 const PAUSED_PATH = '/spec/paused'
 const PAUSE_RUNS_PATH = '/spec/pauseRuns'
@@ -436,7 +436,7 @@ const MAX_INT32 = 2147483647
  * moved. N is one digit (the CRD keeps at most ten sources), so no leading zero,
  * `-`, escape or sign passes, and every path is compared whole as a string,
  * never parsed.
- * Returns the patch, or undefined. Whether the test matches the stored Brief
+ * Returns the patch, or undefined. Whether the test matches the stored Problem
  * is writeSourceAnswer's, which has read it.
  */
 function answersSourceRequest(body) {
@@ -478,7 +478,7 @@ const SOURCE_NAME = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/
 
 /**
  * Forwards a patch checked by answersSourceRequest once the test's entry is the
- * one the Brief holds at that place now, compared with the stored Brief, never
+ * one the Problem holds at that place now, compared with the stored Problem, never
  * with what the request says about itself. Another entry there, or an entry
  * changed since the page read it, is refused as a Conflict saying so and
  * nothing is written.
@@ -492,13 +492,13 @@ const SOURCE_NAME = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/
  * free text of the entry goes upstream, so the encoders agree, and a change
  * landing between the read and the write is refused by the API server. A list
  * the entry does not have yet cannot be tested, as JSON Patch has no test of
- * an absent value: an answer that adds one tests the Brief's
+ * an absent value: an answer that adds one tests the Problem's
  * metadata.generation as read instead (#272), so two first answers to the
  * same list landing together conflict there, and the second is refused rather
  * than replacing the first. The generation moves on every write of the spec
  * and on no write of the status, so the operator's status writes in between
  * trip nothing; a test of the resourceVersion would fail on each of them.
- * A Brief without a generation fails closed.
+ * A Problem without a generation fails closed.
  */
 async function writeSourceAnswer(args) {
   const { res, upstream, apiPath, namespace, name, body } = args
@@ -512,7 +512,7 @@ async function writeSourceAnswer(args) {
       res,
       409,
       'Conflict',
-      `Brief ${namespace}/${name}'s request source ${JSON.stringify(body[0].value.name)} is not as this page showed it, ` +
+      `Problem ${namespace}/${name}'s request source ${JSON.stringify(body[0].value.name)} is not as this page showed it, ` +
         'so nothing was saved: check it as it is now and answer again',
     )
   }
@@ -539,7 +539,7 @@ function refuseSourceAnswer(res, namespace, name) {
     res,
     403,
     'Forbidden',
-    `Brief ${namespace}/${name} holds a request source this server cannot test safely, so nothing was saved`,
+    `Problem ${namespace}/${name} holds a request source this server cannot test safely, so nothing was saved`,
   )
 }
 
@@ -552,10 +552,10 @@ function refuseSourceAnswer(res, namespace, name) {
  * In the cluster RBAC refuses the rest too.
  *
  * With actions off (`actions: false`) only the entries marked `always`, the
- * Brief writes the UI has always made, and the Brief's settings narrowed to
+ * Problem writes the UI has always made, and the Problem's settings narrowed to
  * spec.paused and spec.pauseRuns.
  */
-const BRIEF_SETTINGS = {
+const PROBLEM_SETTINGS = {
   '/spec/paused': 'boolean',
   '/spec/pauseRuns': 'boolean',
   '/spec/autopilot': 'string',
@@ -633,45 +633,45 @@ function writeTested(kind) {
 
 const ACTIONS = [
   {
-    what: 'create a Brief',
+    what: 'create a Problem',
     always: true,
     method: 'POST',
-    path: resourcePath('briefs'),
+    path: resourcePath('problems'),
     type: JSON_MEDIA,
-    check: createsObject('Brief'),
-    write: createBrief,
+    check: createsObject('Problem'),
+    write: createProblem,
   },
   {
-    what: `add a prompt (a string) to a Brief at ${PROMPT_PATH}`,
+    what: `add a prompt (a string) to a Problem at ${PROMPT_PATH}`,
     always: true,
     method: 'PATCH',
-    path: resourcePath('briefs', true),
+    path: resourcePath('problems', true),
     type: JSON_PATCH,
     check: (body) =>
       Array.isArray(body) && body.length === 1 && addsFields({ [PROMPT_PATH]: 'string' })(body) ? body[0] : undefined,
     write: addPrompt,
   },
   {
-    what: `pause or resume a Brief or its running Tasks (a boolean at ${PAUSED_PATH}, ${PAUSE_RUNS_PATH} or both)`,
+    what: `pause or resume a Problem or its running Tasks (a boolean at ${PAUSED_PATH}, ${PAUSE_RUNS_PATH} or both)`,
     always: true,
     offOnly: true,
     method: 'PATCH',
-    path: resourcePath('briefs', true),
+    path: resourcePath('problems', true),
     type: JSON_PATCH,
     check: addsFields({ [PAUSED_PATH]: 'boolean', [PAUSE_RUNS_PATH]: 'boolean' }),
   },
   {
-    what: `set a Brief's ${Object.keys(BRIEF_SETTINGS).join(', ')} (${RELEASES_PATH} after a test of ${RV_PATH})`,
+    what: `set a Problem's ${Object.keys(PROBLEM_SETTINGS).join(', ')} (${RELEASES_PATH} after a test of ${RV_PATH})`,
     method: 'PATCH',
-    path: resourcePath('briefs', true),
+    path: resourcePath('problems', true),
     type: JSON_PATCH,
-    check: testsVersion(addsFields(BRIEF_SETTINGS), [RELEASES_PATH]),
-    write: writeTested('Brief'),
+    check: testsVersion(addsFields(PROBLEM_SETTINGS), [RELEASES_PATH]),
+    write: writeTested('Problem'),
   },
   {
-    what: "answer an item of a Brief's request source (a test of the whole entry at /spec/requestSources/N, then an add or remove of that entry's accepted, declined or both, each an add of 1 to 200 different numbers)",
+    what: "answer an item of a Problem's request source (a test of the whole entry at /spec/requestSources/N, then an add or remove of that entry's accepted, declined or both, each an add of 1 to 200 different numbers)",
     method: 'PATCH',
-    path: resourcePath('briefs', true),
+    path: resourcePath('problems', true),
     type: JSON_PATCH,
     check: answersSourceRequest,
     write: writeSourceAnswer,
@@ -720,46 +720,46 @@ const ACTIONS = [
     write: addSchedule,
   },
   {
-    what: 'set annotation factory.thopus.io/retry on a Container',
+    what: 'set annotation factory.thopus.io/retry on a Unit',
     method: 'PATCH',
-    path: resourcePath('containers', true),
+    path: resourcePath('units', true),
     type: MERGE_PATCH,
     check: setsAnnotation('factory.thopus.io/retry'),
   },
   {
-    what: 'set annotation factory.thopus.io/standard-take on a Container',
+    what: 'set annotation factory.thopus.io/standard-take on a Unit',
     method: 'PATCH',
-    path: resourcePath('containers', true),
+    path: resourcePath('units', true),
     type: MERGE_PATCH,
     check: setsAnnotation('factory.thopus.io/standard-take'),
   },
   {
-    what: 'set annotation factory.thopus.io/standard-keep on a Container',
+    what: 'set annotation factory.thopus.io/standard-keep on a Unit',
     method: 'PATCH',
-    path: resourcePath('containers', true),
+    path: resourcePath('units', true),
     type: MERGE_PATCH,
     check: setsAnnotation('factory.thopus.io/standard-keep'),
   },
   {
-    what: "set a Container's /spec/checks",
+    what: "set a Unit's /spec/checks",
     method: 'PATCH',
-    path: resourcePath('containers', true),
+    path: resourcePath('units', true),
     type: JSON_PATCH,
     check: addsFields({ '/spec/checks': 'string' }),
   },
   {
-    what: "approve a version at one of a Container's /spec/deploy entries (a test of /spec/deploy/N/target, optionally a test of /spec/deploy/N/approved, then an add at /spec/deploy/N/approved)",
+    what: "approve a version at one of a Unit's /spec/deploy entries (a test of /spec/deploy/N/target, optionally a test of /spec/deploy/N/approved, then an add at /spec/deploy/N/approved)",
     method: 'PATCH',
-    path: resourcePath('containers', true),
+    path: resourcePath('units', true),
     type: JSON_PATCH,
     check: approvesDeploy,
   },
   {
-    what: 'create a Task of kind Implement with containerRef, agentRef, reviewerRef and goal',
+    what: 'create a Task of kind Implement with unitRef, agentRef, reviewerRef and goal',
     method: 'POST',
     path: resourcePath('tasks'),
     type: JSON_MEDIA,
-    check: createsObject('Task', ['kind', 'containerRef', 'agentRef', 'reviewerRef', 'goal'], { kind: 'Implement' }),
+    check: createsObject('Task', ['kind', 'unitRef', 'agentRef', 'reviewerRef', 'goal'], { kind: 'Implement' }),
   },
   {
     what: "set a Standard's /spec/template/ref",
@@ -826,18 +826,23 @@ async function actionWrite(req, res, apiPath, upstream, log, table, mode, oidc) 
   return sendStatus(res, 403, 'Forbidden', `The thopus UI writes here only: ${here}`)
 }
 
-/** Creates a Brief, once the namespace is known to hold a Project. */
-async function createBrief({ res, upstream, log, apiPath, namespace, body, as }) {
+/** Creates a Problem, once the namespace is known to hold a Project. */
+async function createProblem({ res, upstream, log, apiPath, namespace, body, as }) {
   const projects = await requestJson(upstream, `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/projects`)
   if (projects.status !== 200) return send(res, projects.status, `${JSON.stringify(projects.body)}\n`, JSON_TYPE)
   if (!projects.body?.items?.length) {
-    return sendStatus(res, 403, 'Forbidden', `Namespace ${namespace} holds no Project, so the UI makes no Brief there`)
+    return sendStatus(
+      res,
+      403,
+      'Forbidden',
+      `Namespace ${namespace} holds no Project, so the UI makes no Problem there`,
+    )
   }
-  log(`Creating a Brief in ${namespace}${by(as)}`)
+  log(`Creating a Problem in ${namespace}${by(as)}`)
   return forwardWrite(res, upstream, 'POST', apiPath, JSON_MEDIA, body, as)
 }
 
-/** Most prompts a Brief lists at once (spec.prompts' CEL rule). */
+/** Most prompts a Problem lists at once (spec.prompts' CEL rule). */
 const MAX_PROMPTS = 50
 
 /** How many of the prompts rounds planned a full list keeps (model.KeptPlannedPrompts). */
@@ -845,7 +850,7 @@ const KEPT_PLANNED_PROMPTS = 10
 
 /**
  * Appends a prompt. A JSON patch can't append to a list that isn't there, and
- * a Brief without prompts has none: then the patch adds the list (addFirst).
+ * a Problem without prompts has none: then the patch adds the list (addFirst).
  * To a full list, the append retires the planned prompts past the newest ten
  * in the same write (retiringAppend); the operator never writes the spec.
  */
@@ -853,16 +858,16 @@ async function addPrompt(args) {
   const { res, upstream, log, apiPath, namespace, name, body: op, as } = args
   const current = await requestJson(upstream, apiPath)
   if (current.status !== 200) return send(res, current.status, `${JSON.stringify(current.body)}\n`, JSON_TYPE)
-  log(`Adding a prompt to Brief ${namespace}/${name}${by(as)}`)
+  log(`Adding a prompt to Problem ${namespace}/${name}${by(as)}`)
   if (!Array.isArray(current.body?.spec?.prompts)) {
-    return addFirst(args, { kind: 'Brief', item: 'prompt', list: '/spec/prompts', current: current.body })
+    return addFirst(args, { kind: 'Problem', item: 'prompt', list: '/spec/prompts', current: current.body })
   }
   const ops = retiringAppend(current.body, op.value) ?? [op]
   return forwardWrite(res, upstream, 'PATCH', apiPath, JSON_PATCH, ops, as)
 }
 
 /**
- * Appends a schedule to a Crew. As for a Brief's first prompt, a JSON patch
+ * Appends a schedule to a Crew. As for a Problem's first prompt, a JSON patch
  * can't append to a list that isn't there: for a Crew with no schedules the
  * patch adds the list (addFirst). A name the Crew already uses, a ninth
  * schedule and a cron of the wrong shape are the API server's to refuse.
@@ -910,18 +915,18 @@ async function addFirst({ res, upstream, apiPath, namespace, name, body: op, as 
 }
 
 /**
- * The patch that appends prompt to a Brief whose list is full, dropping the
+ * The patch that appends prompt to a Problem whose list is full, dropping the
  * oldest planned prompts past the newest ten and counting them in
  * spec.promptsRetired (model.PromptsToRetire), or undefined when the list
  * has room or none can go. It is guarded by the prompts just read, not the
  * resourceVersion the operator's status writes move, so a prompt appended
  * meanwhile is never lost.
  */
-function retiringAppend(brief, prompt) {
-  const prompts = brief?.spec?.prompts ?? []
+function retiringAppend(problem, prompt) {
+  const prompts = problem?.spec?.prompts ?? []
   if (prompts.length < MAX_PROMPTS) return undefined
-  const retired = brief.spec.promptsRetired ?? 0
-  const planned = brief.status?.promptsPlanned ?? 0
+  const retired = problem.spec.promptsRetired ?? 0
+  const planned = problem.status?.promptsPlanned ?? 0
   const n = Math.max(Math.min(planned - retired - KEPT_PLANNED_PROMPTS, prompts.length), 0)
   if (n === 0) return undefined
   return [
@@ -1184,7 +1189,7 @@ export function createApiHandler({
       return true
     }
     if (req.method !== 'GET') {
-      const only = actions ? 'the writes GET /ui/session lists' : 'Briefs'
+      const only = actions ? 'the writes GET /ui/session lists' : 'Problems'
       sendStatus(res, 405, 'MethodNotAllowed', `Only GET is allowed here: the thopus UI writes nothing but ${only}`, {
         allow: 'GET',
       })

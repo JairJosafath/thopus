@@ -1,14 +1,14 @@
-// What a Crew's page says of the schedules its Container's Standard proposes
+// What a Crew's page says of the schedules its Unit's Standard proposes
 // (design.md, "Schedules"; docs/plans/done/crew-schedules.md, step 6): which the
 // Crew is offered, which names it already uses, and where its schedule of a
 // name differs from the proposal. And what the Standard's own page says of
-// them (#144): each proposal beside the Crews of its Containers that have a
+// them (#144): each proposal beside the Crews of its Units that have a
 // schedule of its name. The only link between the two is the name,
 // so this says "in use", never where a schedule came from: one of a
 // proposal's name may be the proposal taken, one a person wrote, or one taken
 // from another Standard.
 
-import type { Container, Crew, CrewSchedule, Standard } from '../k8s/types'
+import type { Unit, Crew, CrewSchedule, Standard } from '../k8s/types'
 import { choicesOf } from './choices'
 import { compareText } from './order'
 
@@ -34,7 +34,7 @@ export interface ProposalInUse {
 
 /** A Standard's proposals as one Crew's page shows them, each list by name. */
 export interface ScheduleProposals {
-  /** The Standard of the Crew's Container, by name; undefined when it has none or the Container isn't found. */
+  /** The Standard of the Crew's Unit, by name; undefined when it has none or the Unit isn't found. */
   standard?: string
   /** The proposals whose name is none of the Crew's schedules: a person may take one. */
   offered: CrewSchedule[]
@@ -72,17 +72,17 @@ export function scheduleDifferences(schedule: CrewSchedule, proposal: CrewSchedu
 }
 
 /**
- * The proposals of the Standard of `crew`'s Container, in `crew`'s namespace:
+ * The proposals of the Standard of `crew`'s Unit, in `crew`'s namespace:
  * offered when the Crew has no schedule of the name, in use when it has one.
  * Both lists are by name in code-point order (compareText), the same for
  * every reader. Nothing here is a rule the page enforces: the CRD decides
  * whether a taken schedule is accepted.
  */
-export function scheduleProposals(crew: Crew, containers: Container[], standards: Standard[]): ScheduleProposals {
+export function scheduleProposals(crew: Crew, units: Unit[], standards: Standard[]): ScheduleProposals {
   const namespace = crew.metadata.namespace ?? ''
   const inNamespace = (o: { metadata: { namespace?: string } }) => (o.metadata.namespace ?? '') === namespace
-  const container = containers.find((c) => inNamespace(c) && c.metadata.name === crew.spec.containerRef.name)
-  const name = container ? choicesOf(container).standard : undefined
+  const unit = units.find((c) => inNamespace(c) && c.metadata.name === crew.spec.unitRef.name)
+  const name = unit ? choicesOf(unit).standard : undefined
   const standard = name ? standards.find((s) => inNamespace(s) && s.metadata.name === name) : undefined
   const out: ScheduleProposals = { standard: name, offered: [], inUse: [] }
   for (const proposal of proposalsOf(standard)) {
@@ -114,22 +114,20 @@ export interface ProposalUse {
 
 /**
  * What a Standard's page says of its proposals: each, by name, with the Crews
- * that have a schedule of that name, by name. Only the Crews of its Containers
- * count: those in `standard`'s namespace whose Container chose it (its
+ * that have a schedule of that name, by name. Only the Crews of its Units
+ * count: those in `standard`'s namespace whose Unit chose it (its
  * `standardRef`, or what its Bundle expanded to), which are the Crews whose
- * pages offer these proposals. A Crew of another Standard's Container that
+ * pages offer these proposals. A Crew of another Standard's Unit that
  * has a schedule of the same name is not listed.
  */
-export function proposalUse(standard: Standard, containers: Container[], crews: Crew[]): ProposalUse[] {
+export function proposalUse(standard: Standard, units: Unit[], crews: Crew[]): ProposalUse[] {
   const namespace = standard.metadata.namespace ?? ''
   const inNamespace = (o: { metadata: { namespace?: string } }) => (o.metadata.namespace ?? '') === namespace
   const chose = new Set(
-    containers
-      .filter((c) => inNamespace(c) && choicesOf(c).standard === standard.metadata.name)
-      .map((c) => c.metadata.name),
+    units.filter((c) => inNamespace(c) && choicesOf(c).standard === standard.metadata.name).map((c) => c.metadata.name),
   )
   const own = crews
-    .filter((c) => inNamespace(c) && chose.has(c.spec.containerRef.name))
+    .filter((c) => inNamespace(c) && chose.has(c.spec.unitRef.name))
     .sort((a, b) => compareText(a.metadata.name, b.metadata.name))
   return proposalsOf(standard).map((proposal) => ({
     proposal,

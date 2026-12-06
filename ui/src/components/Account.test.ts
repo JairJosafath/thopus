@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { UiSession } from '../k8s/session'
 import { SessionContext } from '../lib/hooks'
 import { Account } from './Account'
-import { FormError } from './briefs/PromptForm'
+import { FormError } from './problems/PromptForm'
 
 const OIDC: UiSession = { actions: true, mode: 'oidc', user: null, login: '/ui/login', logout: '/ui/logout' }
 const SIGNED_IN: UiSession = { ...OIDC, user: { name: 'ada@example.com', groups: ['factory-admins'] } }
@@ -51,7 +51,7 @@ describe('a refused write', () => {
   })
 
   it('has no link for any other refusal, or when the server signs nobody in', () => {
-    const forbidden = { message: 'briefs is forbidden', signIn: false }
+    const forbidden = { message: 'problems is forbidden', signIn: false }
     expect(render(OIDC, createElement(FormError, { error: forbidden }))).not.toContain('Sign in<')
     expect(render(undefined, createElement(FormError, { error: unauthorized }))).not.toContain('Sign in<')
   })

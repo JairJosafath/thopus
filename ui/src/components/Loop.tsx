@@ -9,7 +9,7 @@
 // chip per stage, then the selected stage's items.
 
 import { useContext, useState, type MouseEvent } from 'react'
-import type { Problem } from '../k8s/sources'
+import type { Trouble } from '../k8s/sources'
 import { hrefFor, UrlContext, type UrlState } from '../lib/hooks'
 import { plural } from '../model/describe'
 import { hasPage } from '../model/lifecycle'
@@ -18,14 +18,14 @@ import { ExternalLinkIcon, HumanIcon, WarningIcon } from './icons'
 import { PanelState } from './PanelState'
 import './loop.css'
 
-/** Leaves an object page and any system the URL had selected. */
-const PLACE_ONLY = { ns: undefined, kind: undefined, name: undefined, system: undefined }
+/** Leaves an object page. */
+const PLACE_ONLY = { ns: undefined, kind: undefined, name: undefined }
 
 export function LoopArea({
   data,
   title,
   loaded,
-  problems,
+  troubles,
   setUrl,
 }: {
   data: LoopInput
@@ -33,7 +33,7 @@ export function LoopArea({
   title: string
   loaded: boolean
   /** The failed reads behind the stages: any of them may hide an item. */
-  problems: Problem[]
+  troubles: Trouble[]
   setUrl: (next: Partial<UrlState>) => void
 }) {
   const stages = loopStages(data)
@@ -54,7 +54,7 @@ export function LoopArea({
           </p>
         </div>
       </header>
-      <PanelState loaded={loaded} problems={problems} loading="Loading the loop…">
+      <PanelState loaded={loaded} troubles={troubles} loading="Loading the loop…">
         <div className="loop-layout">
           <section className="panel loop-ring-panel" aria-label="The loop">
             <Ring stages={stages} selected={selected} onSelect={select} />
@@ -135,8 +135,8 @@ function Ring({
         const bottom = label.y > CY + R - 1
         const ly = top ? p.y - NODE - 8 : bottom ? p.y + NODE + 16 : label.y + 4
         const lx = top || bottom ? p.x : label.x
-        const problem = s.key === 'monitor' && s.count > 0
-        const state = s.count === 0 ? 'idle' : problem ? 'problem' : s.person ? 'person' : 'busy'
+        const trouble = s.key === 'monitor' && s.count > 0
+        const state = s.count === 0 ? 'idle' : trouble ? 'trouble' : s.person ? 'person' : 'busy'
         const on = s.key === selected
         return (
           <a
@@ -197,7 +197,7 @@ function Stage({ stage, setUrl }: { stage: LoopStage; setUrl: (next: Partial<Url
           </span>
         ) : null}
         <span className="loop-stage-count">
-          {monitor ? plural(stage.count, 'problem') : stage.count}
+          {monitor ? plural(stage.count, 'failing deploy') : stage.count}
           {monitor ? `, ${stage.healthy ?? 0} healthy` : ''}
         </span>
       </h2>
@@ -209,7 +209,7 @@ function Stage({ stage, setUrl }: { stage: LoopStage; setUrl: (next: Partial<Url
           ))}
         </ul>
       ) : (
-        <p className="loop-none">{monitor && stage.healthy ? 'No problems.' : 'Nothing here.'}</p>
+        <p className="loop-none">{monitor && stage.healthy ? 'Nothing failing.' : 'Nothing here.'}</p>
       )}
     </section>
   )
@@ -219,7 +219,7 @@ function Item({ item, setUrl }: { item: LoopItem; setUrl: (next: Partial<UrlStat
   const open = { ...PLACE_ONLY, ns: item.page.ns, kind: item.page.kind, name: item.page.name }
   const linked = hasPage(item.page.kind)
   return (
-    <li className={`loop-item${item.problem ? ' loop-item-problem' : ''}`}>
+    <li className={`loop-item${item.trouble ? ' loop-item-trouble' : ''}`}>
       <div className="loop-item-head">
         <span className="loop-item-kind">{item.kind}</span>{' '}
         {linked ? (
@@ -239,7 +239,7 @@ function Item({ item, setUrl }: { item: LoopItem; setUrl: (next: Partial<UrlStat
         )}
       </div>
       <p className="loop-item-title">
-        {item.problem ? <WarningIcon size={13} /> : null} {item.title}
+        {item.trouble ? <WarningIcon size={13} /> : null} {item.title}
       </p>
       {item.detail ? <p className="loop-item-detail">{item.detail}</p> : null}
       {item.links.length > 0 ? (

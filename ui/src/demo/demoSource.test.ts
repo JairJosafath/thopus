@@ -2,22 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { DemoStorySource } from './demoSource'
 import { DEMO_NAMESPACE } from './fixture'
 
-describe('DemoStorySource as a BriefWriter', () => {
-  it('adds a new Brief as Pending and tells its listeners', async () => {
+describe('DemoStorySource as a ProblemWriter', () => {
+  it('adds a new Problem as Pending and tells its listeners', async () => {
     const source = new DemoStorySource()
     let changes = 0
     source.subscribe(() => changes++)
     await source.create(DEMO_NAMESPACE, 'plant-care', 'Remind me to water the plants')
-    const brief = source.getSnapshot().data.briefs.find((b) => b.metadata.name === 'plant-care')
-    expect(brief).toMatchObject({ spec: { idea: 'Remind me to water the plants' }, status: { phase: 'Pending' } })
+    const problem = source.getSnapshot().data.problems.find((b) => b.metadata.name === 'plant-care')
+    expect(problem).toMatchObject({ spec: { idea: 'Remind me to water the plants' }, status: { phase: 'Pending' } })
     expect(changes).toBe(1)
   })
 
   it('keeps the chosen autopilot and parallel, and refuses a parallel the CRD would', async () => {
     const source = new DemoStorySource()
     await source.create(DEMO_NAMESPACE, 'two-at-once', 'Two at once', { autopilot: 'On', parallel: 2 })
-    const brief = source.getSnapshot().data.briefs.find((b) => b.metadata.name === 'two-at-once')
-    expect(brief?.spec).toEqual({ idea: 'Two at once', autopilot: 'On', parallel: 2 })
+    const problem = source.getSnapshot().data.problems.find((b) => b.metadata.name === 'two-at-once')
+    expect(problem?.spec).toEqual({ idea: 'Two at once', autopilot: 'On', parallel: 2 })
     await expect(source.create(DEMO_NAMESPACE, 'six', 'Six', { parallel: 6 })).rejects.toThrow('spec.parallel')
     await expect(source.create(DEMO_NAMESPACE, 'zero', 'Zero', { parallel: 0 })).rejects.toThrow('spec.parallel')
   })
@@ -29,20 +29,20 @@ describe('DemoStorySource as a BriefWriter', () => {
     await expect(source.create(DEMO_NAMESPACE, 'empty', '')).rejects.toThrow('spec.idea')
   })
 
-  it('appends a prompt to a Brief', async () => {
+  it('appends a prompt to a Problem', async () => {
     const source = new DemoStorySource()
     await source.addPrompt(DEMO_NAMESPACE, 'returns', 'Only unopened items')
-    const brief = source.getSnapshot().data.briefs.find((b) => b.metadata.name === 'returns')
-    expect(brief?.spec.prompts).toEqual(['Only unopened items'])
+    const problem = source.getSnapshot().data.problems.find((b) => b.metadata.name === 'returns')
+    expect(problem?.spec.prompts).toEqual(['Only unopened items'])
     await expect(source.addPrompt(DEMO_NAMESPACE, 'nope', 'x')).rejects.toThrow('not found')
     await expect(source.addPrompt(DEMO_NAMESPACE, 'returns', 'x'.repeat(2001))).rejects.toThrow(
       'spec.prompts[1]: Too long',
     )
   })
 
-  it('pauses and resumes a Brief, saying what still runs', async () => {
+  it('pauses and resumes a Problem, saying what still runs', async () => {
     const source = new DemoStorySource()
-    const returns = () => source.getSnapshot().data.briefs.find((b) => b.metadata.name === 'returns')
+    const returns = () => source.getSnapshot().data.problems.find((b) => b.metadata.name === 'returns')
     await source.setPaused(DEMO_NAMESPACE, 'returns', true)
     expect(returns()?.spec.paused).toBe(true)
     expect(returns()?.status?.conditions?.find((c) => c.type === 'Paused')).toMatchObject({
@@ -55,9 +55,9 @@ describe('DemoStorySource as a BriefWriter', () => {
     await expect(source.setPaused(DEMO_NAMESPACE, 'nope', true)).rejects.toThrow('not found')
   })
 
-  it("pauses a Brief's runs with paused, and a resume unsets both (#1995)", async () => {
+  it("pauses a Problem's runs with paused, and a resume unsets both (#1995)", async () => {
     const source = new DemoStorySource()
-    const spec = () => source.getSnapshot().data.briefs.find((b) => b.metadata.name === 'returns')?.spec
+    const spec = () => source.getSnapshot().data.problems.find((b) => b.metadata.name === 'returns')?.spec
     await source.setPauseRuns(DEMO_NAMESPACE, 'returns', true)
     expect(spec()).toMatchObject({ paused: true, pauseRuns: true })
     await source.setPauseRuns(DEMO_NAMESPACE, 'returns', false)
@@ -70,7 +70,7 @@ describe('DemoStorySource as a BriefWriter', () => {
 
 describe('DemoStorySource answering a request source item (#163)', () => {
   const feedback = (source: DemoStorySource) =>
-    source.getSnapshot().data.briefs.find((b) => b.metadata.name === 'product-feedback')!
+    source.getSnapshot().data.problems.find((b) => b.metadata.name === 'product-feedback')!
 
   it('sets the entry’s accepted and declined and leaves spec.releases and the rest of the entry alone', async () => {
     const source = new DemoStorySource()

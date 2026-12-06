@@ -241,14 +241,14 @@ echo "==> Milestone 6: UI"
 kubectl -n thopus-ui port-forward svc/thopus-ui 8088:8080 >/dev/null 2>&1 &
 sleep 3
 ui="http://localhost:8088/?project=webshop"
-containers="view=containers&system=webshop-core"
+story="area=story"
 # The watches never go idle, so give the page a moment to list and draw.
 web m6-ui-context "$ui" --width 1440 --height 900 --full --delay 2500 --scale 2
-web m6-ui-containers "$ui&$containers" --width 1440 --height 900 --full --delay 2500 --scale 2
-web m6-ui-containers-dark "$ui&$containers" --width 1440 --height 900 --full --delay 2500 --scale 2 --dark
+web m6-ui-units "$ui&$story" --width 1440 --height 900 --full --delay 2500 --scale 2
+web m6-ui-units-dark "$ui&$story" --width 1440 --height 900 --full --delay 2500 --scale 2 --dark
 # Demo mode shows the states the live sample doesn't: Pending, Scaffolding,
 # Failed, several Sessions, a Connector added after scaffolding.
-web m6-ui-demo-containers "http://localhost:8088/?demo=1&$containers" --width 1440 --height 900 --full --delay 1500 --scale 2
+web m6-ui-demo-units "http://localhost:8088/?demo=1&$story" --width 1440 --height 900 --full --delay 1500 --scale 2
 web m6-ui-phone "$ui" --width 390 --height 844 --full --delay 2500 --scale 2
 shot m6-ui-readonly "The UI is read-only" m6_readonly
 

@@ -232,7 +232,7 @@ describe('Tabs', () => {
 
   it('keeps the tab in the address as tab=, without a history entry', async () => {
     const setUrl = vi.fn()
-    const url: UrlState = { demo: true, view: 'context', area: 'work', tab: 'crews' }
+    const url: UrlState = { demo: true, area: 'work', tab: 'crews' }
     await render(
       createElement(
         UrlContext.Provider,
@@ -247,7 +247,7 @@ describe('Tabs', () => {
   })
 
   it('opens the first tab for a tab= it does not have', async () => {
-    const url: UrlState = { demo: false, view: 'context', tab: 'nowhere' }
+    const url: UrlState = { demo: false, tab: 'nowhere' }
     await render(
       createElement(
         UrlContext.Provider,
@@ -260,7 +260,7 @@ describe('Tabs', () => {
 
   it("keeps an object page's tab as otab=, beside the area's tab=", async () => {
     const setUrl = vi.fn()
-    const url: UrlState = { demo: false, view: 'context', area: 'work', tab: 'crews', otab: 'time' }
+    const url: UrlState = { demo: false, area: 'work', tab: 'crews', otab: 'time' }
     await render(
       createElement(
         UrlContext.Provider,

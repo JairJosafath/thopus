@@ -84,7 +84,7 @@ describe('the shell with refused reads', () => {
         .count(),
       0,
     )
-    assert.equal(await page.locator('.banner-problem').count(), 0)
+    assert.equal(await page.locator('.banner-trouble').count(), 0)
     await shot('ui-states-work-refused.png')
   })
 
@@ -95,7 +95,7 @@ describe('the shell with refused reads', () => {
     const said = await needs.getByRole('alert').textContent()
     for (const what of ['tasks', 'sessions', 'crews']) assert.match(said, new RegExp(`Could not read ${what}\\.`))
     assert.equal(await needs.getByText('Nothing waits on you.').count(), 0)
-    assert.equal(await page.locator('.banner-problem').count(), 0)
+    assert.equal(await page.locator('.banner-trouble').count(), 0)
   })
 
   it('says it in Agent slots, and still shows the health beside it', async () => {
@@ -105,13 +105,13 @@ describe('the shell with refused reads', () => {
     assert.equal(await panel('Agent slots').getByText('No sandbox is running.').count(), 0)
   })
 
-  it('says it beside the diagram in Story, which still draws', async () => {
+  it('says it beside the list in Story, which still shows', async () => {
     await page.goto(`${base}/?area=story`)
     await page.getByRole('region', { name: 'Who is working right now' }).getByRole('alert').waitFor({ timeout: 10000 })
     const working = await page.getByRole('region', { name: 'Who is working right now' }).textContent()
     for (const what of ['sessions', 'crews', 'tasks']) assert.match(working, new RegExp(`Could not read ${what}\\.`))
-    await page.locator('.node').first().waitFor({ timeout: 5000 })
-    assert.equal(await page.locator('.banner-problem').count(), 0)
+    await page.locator('[data-unit]').first().waitFor({ timeout: 5000 })
+    assert.equal(await page.locator('.banner-trouble').count(), 0)
     await shot('ui-states-story-refused.png')
   })
 
