@@ -143,7 +143,7 @@ func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 
 	// Close each finished Task's pull request and delete its branch, once
 	// every Scorer the Benchmark names judged it.
-	if err := r.cleanUp(ctx, &bench, status, git, repo, list.Items, scores); err != nil {
+	if err := r.cleanUp(ctx, status, git, repo, list.Items, scores); err != nil {
 		return ctrl.Result{}, err
 	}
 
@@ -325,7 +325,7 @@ func (s benchScores) judged(task string) bool {
 
 // cleanUp closes the pull request of each finished Task the Scorers judged and
 // deletes its branch, once, and records it in status.cleaned.
-func (r *BenchmarkReconciler) cleanUp(ctx context.Context, bench *factoryv1beta1.Benchmark,
+func (r *BenchmarkReconciler) cleanUp(ctx context.Context,
 	status *factoryv1beta1.BenchmarkStatus, git gitAccess, repo ports.Repository, tasks []factoryv1beta1.Task,
 	scores benchScores) error {
 	for i := range tasks {

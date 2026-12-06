@@ -192,11 +192,14 @@ const LabelUnitPrefix = "unit/"
 // repository; its Crew takes only those.
 func UnitLabel(name string) string { return LabelUnitPrefix + name }
 
+// unitLabelColor is the colour of the unit/<name> labels.
+const unitLabelColor = "#bfd4f2"
+
 // UnitIssueLabel is the label of the Unit named name's issues in a shared
 // repository, for the Git host. It is not exclusive: an issue may be two
 // Units' work.
 func UnitIssueLabel(name string) IssueLabel {
-	return IssueLabel{UnitLabel(name), "#0e8a16", "An issue of Unit " + name +
+	return IssueLabel{UnitLabel(name), unitLabelColor, "An issue of Unit " + name +
 		", which shares this repository: its Crew takes only these", false}
 }
 
