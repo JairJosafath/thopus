@@ -19,6 +19,7 @@ package controller
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -30,6 +31,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
+	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
 // adoptsBare reports whether the Unit adopts its repository with no
@@ -93,6 +95,21 @@ func protection(ctx context.Context, c client.Reader,
 		}
 		standard = s.Spec.ProtectedPaths
 	}
+	if unit.Path() != "" {
+		// #270: each Unit's .thopus.yaml in its folder is the operator's, as
+		// the root's is. The repository has one rule, so it names them all.
+		var units factoryv1beta1.UnitList
+		if err := c.List(ctx, &units, client.InNamespace(unit.Namespace)); err != nil {
+			return model.CI{}, ports.BranchRule{}, fmt.Errorf("listing the Units of repository %s: %w",
+				unit.Repository(), err)
+		}
+		standard = slices.Clone(standard)
+		for i := range units.Items {
+			if u := &units.Items[i]; u.Repository() == unit.Repository() && u.Path() != "" {
+				standard = append(standard, scaffold.UnitIdentityPath(u.Path()))
+			}
+		}
+	}
 	return ci, modelfacts.Rule(ci, standard), nil
 }
 
@@ -112,17 +129,18 @@ func protectRepository(ctx context.Context, c client.Reader, provider ports.GitH
 	if err != nil {
 		return err
 	}
-	return protectWith(ctx, provider, repo, rule)
+	return protectWith(ctx, provider, repo, rule, model.UnitReleaseTags(unit.Path()))
 }
 
-// protectWith puts rule on the default branch. Release tags stay the
-// operator's.
-func protectWith(ctx context.Context, provider ports.GitHost, repo ports.Repository, rule ports.BranchRule) error {
+// protectWith puts rule on the default branch. Release tags, those matching
+// tags, stay the operator's.
+func protectWith(ctx context.Context, provider ports.GitHost, repo ports.Repository, rule ports.BranchRule,
+	tags string) error {
 	if err := provider.ProtectBranch(ctx, repo, ports.DefaultBranch, rule); err != nil {
 		return fmt.Errorf("protecting %s: %w", ports.DefaultBranch, err)
 	}
-	if err := provider.ProtectTags(ctx, repo, model.ReleaseTags); err != nil {
-		return fmt.Errorf("protecting tags %s: %w", model.ReleaseTags, err)
+	if err := provider.ProtectTags(ctx, repo, tags); err != nil {
+		return fmt.Errorf("protecting tags %s: %w", tags, err)
 	}
 	return nil
 }
@@ -158,7 +176,7 @@ func protectAdopted(ctx context.Context, c client.Reader, provider ports.GitHost
 			model.ReasonNoMatchingCheck, message)
 		return nil
 	}
-	if err := protectWith(ctx, provider, repo, rule); err != nil {
+	if err := protectWith(ctx, provider, repo, rule, model.ReleaseTags); err != nil {
 		return err
 	}
 	logf.FromContext(ctx).Info("Protected an adopted repository's default branch", "contexts", rule.StatusContexts,

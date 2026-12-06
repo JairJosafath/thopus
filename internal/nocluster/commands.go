@@ -149,12 +149,31 @@ func Scaffold(ctx context.Context, env Env, m *Model) error {
 	if err != nil {
 		return err
 	}
+	// #270: units that share a repository each have a folder and one stack.
+	// With no creation times, the name that sorts first takes it first.
+	placed := make([]model.PlacedUnit, 0, len(cs))
+	for _, c := range cs {
+		placed = append(placed, placedUnit(c))
+	}
+	for _, c := range cs {
+		if reason, message := model.PlaceConflict(placedUnit(c), placed); reason != "" {
+			return fmt.Errorf("unit %s: %s: %s", c.obj.Name, reason, message)
+		}
+	}
 	for _, c := range cs {
 		if err := scaffoldOne(ctx, env, m, c, settings); err != nil {
 			return fmt.Errorf("unit %s: %w", c.obj.Name, err)
 		}
 	}
 	return nil
+}
+
+// placedUnit is c as model.PlaceConflict reads it.
+func placedUnit(c unit) model.PlacedUnit {
+	choices := c.view.Choices()
+	return model.PlacedUnit{Name: c.obj.Name, Repository: c.obj.Repository(), Path: c.obj.Path(),
+		Problem: c.obj.Spec.ProblemRef.Name, GitProvider: c.obj.Spec.GitProviderRef.Name,
+		Standard: choices.Standard, Deployment: choices.Deployment}
 }
 
 // mainHistory is main's history as thopus reads a Unit's scaffold
@@ -199,9 +218,12 @@ func readMain(ctx context.Context, c unit, repo ports.Repository) (mainHistory, 
 }
 
 func scaffoldOne(ctx context.Context, env Env, m *Model, c unit, settings modelfacts.Settings) error {
-	repo, err := c.host.EnsureRepository(ctx, c.obj.Name, modelfacts.RepoDescription(c.obj))
+	repo, err := c.host.EnsureRepository(ctx, c.obj.Repository(), modelfacts.RepoDescription(c.obj))
 	if err != nil {
 		return err
+	}
+	if c.obj.Path() != "" {
+		return scaffoldInFolder(ctx, env, m, c, settings, repo)
 	}
 	h, err := readMain(ctx, c, repo)
 	if err != nil {
@@ -289,12 +311,13 @@ func protect(ctx context.Context, env Env, m *Model, c unit, repo ports.Reposito
 		}
 		return fmt.Errorf("protecting %s: %w", ports.DefaultBranch, err)
 	}
-	if err := c.host.ProtectTags(ctx, repo, model.ReleaseTags); err != nil {
-		return fmt.Errorf("protecting tags %s: %w", model.ReleaseTags, err)
+	tags := model.UnitReleaseTags(c.obj.Path())
+	if err := c.host.ProtectTags(ctx, repo, tags); err != nil {
+		return fmt.Errorf("protecting tags %s: %w", tags, err)
 	}
 	_, err = fmt.Fprintf(env.Out, "%s: %s takes changes through pull requests that pass %s and leave %d paths "+
 		"alone; tags %s are the protecting account's\n", c.obj.Name, ports.DefaultBranch,
-		strings.Join(rule.StatusContexts, ", "), len(rule.ProtectedPaths), model.ReleaseTags)
+		strings.Join(rule.StatusContexts, ", "), len(rule.ProtectedPaths), tags)
 	if err == nil && rules {
 		_, err = fmt.Fprintf(env.Out, "%s: %s merges once %s approved; each needs write access to %s, or the "+
 			"host leaves it out of the rule\n", c.obj.Name, m.Settings.MergeAccount, m.Settings.ReviewAccount,
@@ -506,4 +529,87 @@ func losses(ctx context.Context, env Env, m *Model, cs []unit) error {
 		}
 	}
 	return nil
+}
+
+// scaffoldInFolder scaffolds a Unit whose place is a folder of a shared
+// repository, as the operator does: the first Unit's scaffold is the
+// repository's first commit, each later one's a pull request it merges at
+// once; a Unit whose .thopus.yaml main has in its folder is scaffolded
+// already.
+func scaffoldInFolder(ctx context.Context, env Env, m *Model, c unit, settings modelfacts.Settings,
+	repo ports.Repository) error {
+	commits, err := c.host.History(ctx, repo, 1)
+	if errors.Is(err, ports.ErrRepositoryNotFound) {
+		commits, err = nil, nil
+	}
+	if err != nil {
+		return err
+	}
+	units := []scaffold.RepositoryUnit{{Name: c.obj.Name, Path: c.obj.Path()}}
+	first := len(commits) == 0
+	var base string
+	if !first {
+		own := scaffold.UnitIdentityPath(c.obj.Path())
+		var onMain scaffold.Tree
+		onMain, base, err = c.host.ReadFiles(ctx, repo, ports.DefaultBranch, []string{scaffold.IdentityPath, own})
+		if err != nil {
+			return err
+		}
+		if _, ok := onMain[own]; ok {
+			if err := protect(ctx, env, m, c, repo); err != nil {
+				return err
+			}
+			_, err := fmt.Fprintf(env.Out, "%s: scaffolded already in %s/ of %s; pushed nothing\n", c.obj.Name,
+				c.obj.Path(), repo.WebURL)
+			return err
+		}
+		root, err := scaffold.SharedRoot(onMain, c.obj.Namespace, c.obj.Spec.ProblemRef.Name)
+		if err != nil {
+			return fmt.Errorf("NotShared: %s: %w; a Unit in a folder joins only a repository thopus made for the "+
+				"Units of its Problem in folders", repo.WebURL, err)
+		}
+		units = append(units, root.Units...)
+	}
+	layers, err := modelfacts.FetchLayers(ctx, c.templates, c.res)
+	if err != nil {
+		return err
+	}
+	ci, err := modelfacts.CI(c.res.Provider)
+	if err != nil {
+		return err
+	}
+	license := modelfacts.License(c.obj, m.Objects.Project, env.Now())
+	render, err := modelfacts.BuildInFolder(c.view, c.res, layers, ci, repo, license, settings, units, first)
+	if err != nil {
+		return err
+	}
+	files := render.Result.Files
+	author := ports.Signature{Name: scaffold.AuthorName, Email: scaffold.AuthorEmail, When: env.Now()}
+	how := "pushed the initial commit"
+	if first {
+		if _, err := c.host.PushInitialCommit(ctx, repo, files, render.Message, author); err != nil {
+			return err
+		}
+	} else {
+		branch := scaffold.ScaffoldBranch(c.obj.Name)
+		head, err := c.host.PushBranch(ctx, repo, base, branch, files, nil, render.Message, author)
+		if err != nil {
+			return fmt.Errorf("pushing %s: %w", branch, err)
+		}
+		title, body := scaffold.ScaffoldPullRequest(render.Input)
+		pr, err := c.host.OpenPullRequest(ctx, repo, branch, ports.DefaultBranch, title, body)
+		if err != nil {
+			return err
+		}
+		if err := c.host.ForceMergePullRequest(ctx, repo, pr.Number, head, title, render.Message); err != nil {
+			return fmt.Errorf("merging scaffold pull request #%d: %w", pr.Number, err)
+		}
+		how = fmt.Sprintf("merged scaffold pull request #%d", pr.Number)
+	}
+	if err := protect(ctx, env, m, c, repo); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(env.Out, "%s: %s with %d files into %s/ of %s, from %s\n", c.obj.Name, how, len(files),
+		c.obj.Path(), repo.WebURL, strings.Join(render.Result.ScaffoldedFrom, ", "))
+	return err
 }
