@@ -493,7 +493,7 @@ ui:
   actions:
     enabled: false
 
-  ## Sign-in for the actions behind an Ingress (docs/getting-started.md, UI
+  ## Sign-in for the actions behind an Ingress (docs/getting-started/operations.md, UI
   ## actions behind an Ingress). With oidc set and actions enabled, a person
   ## signs in at the issuer (authorization code with PKCE) and every write is
   ## made as them: the UI impersonates usernamePrefix + the usernameClaim (an
@@ -695,7 +695,7 @@ gitea:
   ## to HTTPS on 443 at public addresses only.
   ## Something must serve it: gitea.ingress below, gitea.service's type, or
   ## your own proxy. Nodes pull a Container's image by this host only when a
-  ## DeployTarget's argoCD.imageRegistry names it (docs/getting-started.md,
+  ## DeployTarget's argoCD.imageRegistry names it (docs/getting-started/operations.md,
   ## "Gitea outside the cluster"). Empty, the default: Gitea has only its
   ## in-cluster URL, http://gitea.<namespace>.svc.cluster.local:3000.
   ##
@@ -753,7 +753,7 @@ gitea:
   ## (node-local) the volume, and so Gitea, can never leave its node; with a
   ## network StorageClass (a cloud's block storage, Longhorn, Ceph) a drained
   ## or lost node's Gitea starts again on another node once the volume
-  ## detaches (docs/getting-started.md, "When a node goes away").
+  ## detaches (docs/getting-started/operations.md, "When a node goes away").
   ##
   persistence:
     ## Empty: the cluster's default StorageClass.

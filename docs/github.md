@@ -149,7 +149,7 @@ Its conditions say what it has:
 
 ## 5. The first app
 
-The model and the Crew of [getting started](getting-started.md#3-the-model-and-the-crew)
+The model and the Crew of [getting started](getting-started/first-app.md#3-the-model-and-the-crew)
 are unchanged but for one field: Container `orders-cli` names GitProvider
 `github`. [config/samples/first-app-github/](../config/samples/first-app-github/)
 is the first app with that patch:
@@ -165,7 +165,7 @@ module whose path is `github.com/YOUR-ORG/orders-cli`, the Standard's
 `Makefile` and guides, `.github/workflows/` with the check and the release
 run, and `main` fenced by the ruleset `thopus: main (rule …)`, which only
 the operator's account bypasses. File the first issue with the same title,
-body and label as [getting started's](getting-started.md#4-the-first-issue),
+body and label as [getting started's](getting-started/first-app.md#4-the-first-issue),
 here with `gh` as any member of the organization:
 
 ```bash
@@ -185,7 +185,7 @@ EOF
 )"
 ```
 
-Then [watch it build](getting-started.md#5-watch-it-build) as on Gitea: the
+Then [watch it build](getting-started/first-app.md#5-watch-it-build) as on Gitea: the
 implementer's branch and the pull request the operator opens appear on
 GitHub, the `check` job runs on GitHub's runners, and the operator merges
 once it passes and the reviewer approves.

@@ -3,7 +3,9 @@
 # with no relay session (#523). The guide at a tag installs that tag's release
 # (#370), so the tag's commit must name its version in two places:
 # dist/chart/Chart.yaml's version, and docs/getting-started.md's VERSION and
-# the release its prose names, and hack/quickstart.sh's default VERSION (#53),
+# the release its prose names, and the VERSION of every page of the guide
+# under docs/getting-started/ that sets one (the upgrade's, #53), and
+# hack/quickstart.sh's default VERSION (#53),
 # and internal/model/ci_images.go's ToolchainRelease, the release whose
 # toolchain images a scaffolded GitHub check falls back to (#284).
 # This bumps them in a pull request of their own,
@@ -36,6 +38,9 @@ ROOT=${ROOT:-$(dirname "$HACK")}
 REMOTE=${REMOTE:-origin}
 CHART=dist/chart/Chart.yaml
 GUIDE=docs/getting-started.md
+# The guide's other pages (#53): each that sets VERSION names the release too;
+# a tree from before the guide was cut into pages has none.
+GUIDE_PAGES=docs/getting-started
 # The quickstart installs the release it shipped with (#53); a tree from
 # before it has none, and is checked and bumped without it.
 QUICKSTART=hack/quickstart.sh
@@ -52,6 +57,11 @@ usage() {
   exit 2
 }
 semver() { [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; }
+# guide_pages DIR: the guide's pages under DIR that set VERSION, one a line.
+guide_pages() {
+  [ -d "$1/$GUIDE_PAGES" ] || return 0
+  (cd "$1" && grep -l '^VERSION=' "$GUIDE_PAGES"/*.md 2>/dev/null) || true
+}
 chart_version() { sed -n 's/^version: *//p' "$1/$CHART"; }
 
 # check DIR VERSION: every place under DIR that names the release names VERSION.
@@ -67,6 +77,14 @@ check() {
     echo "$GUIDE sets VERSION=${got:-nothing}, not $want" >&2
     bad=1
   fi
+  local page
+  for page in $(guide_pages "$dir"); do
+    got=$(sed -n 's/^VERSION=//p' "$dir/$page" | sort -u | tr '\n' ' ')
+    if [ "$got" != "$want " ]; then
+      echo "$page sets VERSION=${got% }, not $want" >&2
+      bad=1
+    fi
+  done
   got=$(sed -n 's/.*The commands use the release `\([^`]*\)`.*/\1/p' "$dir/$GUIDE")
   if [ "$got" != "$want" ]; then
     echo "$GUIDE says its commands use the release ${got:-nothing}, not $want" >&2
@@ -89,7 +107,7 @@ check() {
   return $bad
 }
 
-# bump DIR VERSION: names VERSION in DIR's chart, guide, quickstart and
+# bump DIR VERSION: names VERSION in DIR's chart, guide and its pages, quickstart and
 # ToolchainRelease, and makes DIR's CRDs the baseline the next release keeps.
 bump() {
   local dir=$1 to=$2
@@ -105,6 +123,10 @@ bump() {
   sed -i "s/^version: .*/version: $to/" "$dir/$CHART"
   sed -i -e "s/^VERSION=.*/VERSION=$to/" \
     -e "s/The commands use the release \`[^\`]*\`/The commands use the release \`$to\`/" "$dir/$GUIDE"
+  local page
+  for page in $(guide_pages "$dir"); do
+    sed -i "s/^VERSION=.*/VERSION=$to/" "$dir/$page"
+  done
   if [ -f "$dir/$QUICKSTART" ]; then
     sed -i "s/^VERSION=\${THOPUS_VERSION:-.*}$/VERSION=\${THOPUS_VERSION:-$to}/" "$dir/$QUICKSTART"
   fi
@@ -168,6 +190,7 @@ paths=("$CHART" "$GUIDE" "$BASELINE")
 [ ! -f "$WT/$DROPPED" ] || paths+=("$DROPPED")
 [ ! -f "$WT/$QUICKSTART" ] || paths+=("$QUICKSTART")
 [ ! -f "$WT/$TOOLCHAIN" ] || paths+=("$TOOLCHAIN")
+[ ! -d "$WT/$GUIDE_PAGES" ] || paths+=("$GUIDE_PAGES")
 git -C "$WT" add -A -- "${paths[@]}"
 git -C "$WT" commit --quiet -m "chore: release $tag" -- "${paths[@]}"
 git -C "$WT" push --quiet "$REMOTE" "HEAD:refs/heads/$branch"
