@@ -296,18 +296,19 @@ A Jira source's token calls Atlassian's gateway at
 `<requests.jira.apiURL>/ex/jira/<cloudID>`, never the site, and only over
 https.
 
-### Private images
+### Images from a registry of your own
 
-The chart and the images on GHCR are private until the owner makes them
-public. Until then, pulling them takes a GitHub token that has `read:packages`
-(`gh auth refresh -s read:packages`, then `gh auth token`). Helm pulls the
-chart, so log it in first, whichever way the images come:
+The chart and its images on GHCR are public: `helm` and the cluster pull them
+with no login and no pull secret. To pull them from a registry of your own
+instead, a mirror that needs credentials, log `helm` in to it if the chart is
+there too, point each image's `repository` value at it (`manager.image`,
+`ui.image`, `ciImages.*`, `gitea.seed.image`, `runners.*.image`,
+`agents.image`, `testEnvironments.*`: every `ghcr.io/jairjosafath/thopus/...`
+in `values.yaml`), and give the pods its credentials in one of two ways:
 
 ```bash
-gh auth token | helm registry login ghcr.io -u "$(gh api user -q .login)" --password-stdin
+helm registry login registry.example.com -u USER --password-stdin
 ```
-
-The images come in one of two ways:
 
 - **A pull secret.** Make a `kubernetes.io/dockerconfigjson` Secret in the
   release's namespace and in Gitea's, and name it in `global.imagePullSecrets`
@@ -317,12 +318,12 @@ The images come in one of two ways:
   ```bash
   for ns in thopus-system gitea; do
     kubectl create namespace $ns --dry-run=client -o yaml | kubectl apply -f -
-    kubectl -n $ns create secret docker-registry ghcr --docker-server=ghcr.io \
-      --docker-username=USER --docker-password="$(gh auth token)"
+    kubectl -n $ns create secret docker-registry mirror --docker-server=registry.example.com \
+      --docker-username=USER --docker-password=PASSWORD
   done
   helm install ... --set gitea.createNamespace=false \
-    --set 'global.imagePullSecrets[0].name=ghcr' \
-    --set 'manager.imagePullSecrets[0].name=ghcr'
+    --set 'global.imagePullSecrets[0].name=mirror' \
+    --set 'manager.imagePullSecrets[0].name=mirror'
   ```
 
   The Secret has to exist before Gitea's pods, so you make namespace `gitea`
@@ -333,9 +334,9 @@ The images come in one of two ways:
   project's CI runner pool, so a project namespace needs no Secret or
   ServiceAccount patch of its own.
 
-- **Kind: load them.** `docker login ghcr.io`, `docker pull` each image at the
-  release's version and `kind load docker-image` it into the cluster; no pull
-  secret.
+- **Kind: load them.** `docker login` to the registry, `docker pull` each
+  image at the release's version and `kind load docker-image` it into the
+  cluster; no pull secret.
 
 A `vX.Y.Z` tag publishes the chart and its images: the *Release* workflow
 (`.github/workflows/release.yml`) pushes the chart to
@@ -434,8 +435,9 @@ spec:
             subjectRegExp: '^https://github\.com/JairJosafath/thopus/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$'
 ```
 
-While the images are private the controller pulls their signatures with the
-same credentials as the pods: give it the `ghcr` pull secret (Kyverno's
+The signatures on GHCR are public, so the controller needs no credentials for
+them. From a registry of your own that needs a login, it pulls them with the
+same credentials as the pods: give it the pull secret (Kyverno's
 `verifyImages[].imageRegistryCredentials.secrets`, the policy-controller's
 `authorities[].source[].signaturePullSecrets`). A release from before signing began (#51)
 has no signature, and the policy refuses it: upgrade first.

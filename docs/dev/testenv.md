@@ -596,8 +596,7 @@ after vX.Y.Z"), never the date (#1983). No version is deprecated today:
 every kind is served at `v1beta1` alone, `v1alpha1` dropped before thopus's
 first release (#1963).
 
-No agent can pull a release (the GHCR packages are private and no device's
-gh token has `read:packages`), so a workflow does. Once *Release* has
+No agent touches a cluster, so a workflow installs a release. Once *Release* has
 published `vX.Y.Z`, *Verify Release* (`.github/workflows/verify-release.yml`)
 checks it twice, each on a Kind cluster of its own, building nothing.
 *Release* dispatches it on main, with `from` empty, for every minor it
