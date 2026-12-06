@@ -192,7 +192,14 @@ describe('Needs you', () => {
     await quiet?.close()
   })
 
-  const item = (kind, name) => page.getByRole('listitem', { name: `${kind} ${name}` })
+  const item = (kind, name) => page.locator(`[role="option"][data-need="${kind} ${name}"]`)
+  /** Selects an item in the queue and returns the review pane, which shows it. */
+  const select = async (kind, name) => {
+    await item(kind, name).click()
+    const pane = page.getByRole('region', { name: `Review ${kind} ${name}`, exact: true })
+    await pane.waitFor({ timeout: 5000 })
+    return pane
+  }
 
   it('opens on Needs you and lists one item of each kind, by project', async () => {
     await page.goto(`${flagged.base}/`)
@@ -219,19 +226,19 @@ describe('Needs you', () => {
     ]
     assert.equal(await page.locator('.need').count(), want.length)
     for (const [kind, name, reason, message] of want) {
-      const li = item(kind, name)
-      assert.equal(await li.locator('.need-reason').textContent(), reason, `${kind} ${name}'s reason`)
+      // The row says the reason; the pane says it with the message, and where it is done.
+      assert.equal(await item(kind, name).locator('.need-reason').textContent(), reason, `${kind} ${name}'s reason`)
+      assert.equal(await item(kind, name).getByRole('link').count(), 0, `${kind} ${name}'s row has no links`)
+      const pane = await select(kind, name)
+      assert.equal(await pane.locator('.need-why .need-reason').textContent(), reason)
       assert.match(
-        await li.locator('.need-why').textContent(),
+        await pane.locator('.need-why').first().textContent(),
         new RegExp(message.replace(/[.*+?^${}()|[\]\\#]/g, '\\$&')),
       )
-      assert.ok((await li.getByRole('link').count()) > 0, `${kind} ${name} links somewhere`)
+      assert.ok((await pane.getByRole('link').count()) > 0, `${kind} ${name} links somewhere`)
     }
     for (const name of ['healthy', 'tickets', 'orders-13']) {
-      assert.equal(
-        await page.getByRole('listitem', { name: new RegExp(` ${name}$`) }).count(),
-        name === 'tickets' ? 1 : 0,
-      )
+      assert.equal(await page.locator(`[role="option"][data-need$=" ${name}"]`).count(), name === 'tickets' ? 1 : 0)
     }
     if (process.env.THOPUS_UI_SHOTS) {
       await page.waitForTimeout(300)
@@ -240,7 +247,8 @@ describe('Needs you', () => {
   })
 
   it('links out to where an item is done', async () => {
-    const href = (kind, name, label) => item(kind, name).getByRole('link', { name: label }).getAttribute('href')
+    const href = async (kind, name, label) =>
+      (await select(kind, name)).getByRole('link', { name: label }).getAttribute('href')
     assert.equal(await href('Unit', 'orders', /update pull request/), `${GIT}/orders/pulls/3`)
     assert.equal(await href('Task', 'orders-12', /Standard change/), `${GIT}/orders/issues/20`)
     assert.equal(await href('Task', 'tickets-4', /pull request/), `${GIT}/tickets/pulls/6`)
@@ -249,27 +257,27 @@ describe('Needs you', () => {
   })
 
   it('shows a copyable kubectl line where no page can do it', async () => {
-    const li = item('Unit', 'storefront')
+    const li = await select('Unit', 'storefront')
     const line = 'kubectl -n shop annotate unit storefront factory.thopus.io/retry=$(date +%s) --overwrite'
     assert.equal(await li.locator('.need-command code').textContent(), line)
     await li.getByRole('button', { name: 'Copy' }).click()
     await li.getByRole('button', { name: 'Copied' }).waitFor({ timeout: 5000 })
     assert.equal(await page.evaluate(() => globalThis.navigator.clipboard.readText()), line)
     assert.equal(
-      await item('Crew', 'orders').locator('.need-command code').textContent(),
+      await (await select('Crew', 'orders')).locator('.need-command code').textContent(),
       'kubectl -n shop annotate crew orders factory.thopus.io/rerun-release=$(date +%s) --overwrite',
     )
   })
 
   it('opens the place in the UI where an item is seen', async () => {
-    await item('Task', 'tickets-4').getByRole('link', { name: 'Open the Task' }).click()
+    await (await select('Task', 'tickets-4')).getByRole('link', { name: 'Open the Task' }).click()
     const task = page.getByRole('region', { name: 'Task tickets-4', exact: true })
     await task.waitFor({ timeout: 10000 })
     const params = new URL(page.url()).searchParams
     assert.deepEqual([params.get('ns'), params.get('kind'), params.get('name')], ['zoo', 'Task', 'tickets-4'])
     assert.equal(await task.locator('[aria-current="step"]').textContent(), 'Failed')
     await page.goBack()
-    await item('Crew', 'orders').getByRole('link', { name: 'Open the Crew' }).click()
+    await (await select('Crew', 'orders')).getByRole('link', { name: 'Open the Crew' }).click()
     const crew = page.getByRole('region', { name: 'Crew orders', exact: true })
     await crew.waitFor({ timeout: 10000 })
     // The page gives the same next step: re-run the failed release run.
@@ -278,18 +286,86 @@ describe('Needs you', () => {
       /^kubectl -n shop annotate crews\.factory\.thopus\.io orders factory\.thopus\.io\/rerun-release=/,
     )
     await page.goBack()
-    await item('Problem', 'checkout').getByRole('link', { name: 'Open the Problem' }).click()
+    await (await select('Problem', 'checkout')).getByRole('link', { name: 'Open the Problem' }).click()
     await page.getByRole('heading', { name: 'checkout' }).first().waitFor({ timeout: 10000 })
     const problem = new URL(page.url()).searchParams
     assert.deepEqual([problem.get('ns'), problem.get('kind'), problem.get('name')], ['shop', 'Problem', 'checkout'])
   })
 
-  it('opens on Story when nothing waits on a person', async () => {
+  it('moves the selection with the keys, says it to a screen reader, and opens the page on Enter', async () => {
+    await page.goto(`${flagged.base}/`)
+    await page.locator('.need').first().waitFor({ timeout: 10000 })
+    // Waits until the row named is the one selected: a key's move is drawn after the key.
+    const isSelected = (need) =>
+      page.locator(`[role="option"][aria-selected="true"][data-need="${need}"]`).waitFor({ timeout: 5000 })
+    const said = () => page.locator('.needs [role="status"][aria-live="polite"]').textContent()
+    // Every list read: the items come in as their lists do.
+    await page.waitForFunction(() => globalThis.document.querySelectorAll('[role="option"]').length === 8)
+    const order = await page.getByRole('option').evaluateAll((os) => os.map((o) => o.getAttribute('data-need')))
+    await isSelected(order[0])
+    assert.match(await said(), new RegExp(`^Selected ${order[0]}: `))
+    await page.locator(`[role="option"][data-need="${order[0]}"]`).focus()
+    await page.keyboard.press('ArrowDown')
+    await isSelected(order[1])
+    await page.keyboard.press('j')
+    await isSelected(order[2])
+    await page.keyboard.press('k')
+    await isSelected(order[1])
+    // Focus follows, so the next key moves on from here.
+    assert.equal(await page.evaluate(() => globalThis.document.activeElement?.getAttribute('data-need')), order[1])
+    assert.match(await said(), new RegExp(`^Selected ${order[1]}: `))
+    await page.getByRole('region', { name: `Review ${order[1]}`, exact: true }).waitFor({ timeout: 5000 })
+    await page.keyboard.press('Enter')
+    await page.getByRole('region', { name: order[1], exact: true }).waitFor({ timeout: 10000 })
+    const params = new URL(page.url()).searchParams
+    assert.equal(`${params.get('kind')} ${params.get('name')}`, order[1])
+  })
+
+  it('opens the object page from a row on a phone, where the pane has no room', async () => {
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    const small = await phone.newPage()
+    await small.clock.setFixedTime(NOW)
+    small.on('pageerror', (err) => errors.push(err.message))
+    try {
+      await small.goto(`${flagged.base}/?area=needs`)
+      await small.locator('.need').first().waitFor({ timeout: 10000 })
+      assert.equal(await small.locator('.needs-pane').isVisible(), false)
+      await small.locator('[role="option"][data-need="Task tickets-4"]').click()
+      await small.getByRole('region', { name: 'Task tickets-4', exact: true }).waitFor({ timeout: 10000 })
+      const params = new URL(small.url()).searchParams
+      assert.deepEqual([params.get('ns'), params.get('kind'), params.get('name')], ['zoo', 'Task', 'tickets-4'])
+    } finally {
+      await phone.close()
+    }
+  })
+
+  it('opens on Story when nothing waits on a person, and Needs you says all clear', async () => {
     await page.goto(`${quiet.base}/`)
     await page.getByRole('heading', { name: 'Problems and their units' }).waitFor({ timeout: 10000 })
     assert.equal(new URL(page.url()).searchParams.get('area'), 'story')
     await page.goto(`${quiet.base}/?area=needs`)
-    await page.getByText('Nothing waits on you.').waitFor({ timeout: 10000 })
+    await page.getByRole('heading', { name: 'Nothing waits on you' }).waitFor({ timeout: 10000 })
+    assert.equal(
+      await page
+        .locator('.needs-clear-text')
+        .textContent()
+        .then((t) => t.startsWith('Nothing runs right now.')),
+      true,
+    )
+    assert.equal(await page.getByRole('option').count(), 0)
+    if (process.env.THOPUS_UI_SHOTS) {
+      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-needs-you-all-clear.png') })
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-needs-you-all-clear-dark.png') })
+      await page.emulateMedia({ colorScheme: 'light' })
+    }
+    await page.getByRole('link', { name: 'Open Work' }).click()
+    await page.waitForURL(/area=work/, { timeout: 10000 })
+    // New problem opens the form in the project's Problems area.
+    await page.goto(`${quiet.base}/?area=needs`)
+    await page.getByRole('button', { name: 'New problem' }).click()
+    await page.getByRole('dialog', { name: 'Describe an app' }).waitFor({ timeout: 10000 })
+    assert.equal(new URL(page.url()).searchParams.get('area'), 'problems')
   })
 
   it('raises no page error', () => {

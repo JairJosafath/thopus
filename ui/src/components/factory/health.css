@@ -1,27 +1,55 @@
-/* The Factory area's dashboard of Health.tsx: a card per component, each
-   node's usage, the last hour's sparklines and the agent slots. */
+/* The Factory area's dashboard of Health.tsx (#492, after Figma's 08 Cluster):
+   the header and its worst-state chip, the last hour as Metric cards, the
+   nodes' table, a card per component and the agent slots. */
+
+.dash-head {
+  align-items: flex-start;
+}
+
+.dash-title {
+  margin: 0;
+  font: var(--type-title-l);
+  letter-spacing: var(--type-title-l-tracking);
+}
+
+.dash-sub {
+  margin: var(--space-4) 0 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
 
 .dash {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   grid-template-areas:
-    'parts parts node'
-    'charts charts slots';
+    'metrics metrics'
+    'nodes nodes'
+    'parts slots';
   align-items: start;
-  gap: 16px;
+  gap: var(--space-16);
+}
+
+.dash-metrics {
+  display: grid;
+  grid-area: metrics;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-16);
+}
+
+/* The cards keep their parts at the top, whatever the row's height. */
+.dash-metrics > .metric-card {
+  align-content: start;
+}
+
+.dash-nodes {
+  grid-area: nodes;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .dash-parts {
   grid-area: parts;
-}
-
-.dash-node {
-  grid-area: node;
-  align-self: stretch;
-}
-
-.dash-charts {
-  grid-area: charts;
 }
 
 .dash-slots {
@@ -30,174 +58,88 @@
   min-width: 0;
 }
 
-.dash-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
-
-.dash-head .panel-note {
+.dash-panel-title {
   margin: 0;
+  font: var(--type-title-s);
+  letter-spacing: var(--type-title-s-tracking);
 }
 
-.dash-charts .spark svg {
-  height: 64px;
+.dash-nodes > .dash-panel-title {
+  padding: var(--space-16) var(--space-16) var(--space-12);
+}
+
+.dash-nodes > .panel-note {
+  padding: 0 var(--space-16) var(--space-16);
 }
 
 @media (max-width: 1180px) {
   .dash {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas:
-      'parts parts'
-      'node slots'
-      'charts charts';
-  }
-}
-
-@media (max-width: 767px) {
-  .dash {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
+      'metrics'
+      'nodes'
       'parts'
-      'node'
-      'slots'
-      'charts';
+      'slots';
   }
 }
 
-.node-usage {
-  display: grid;
-  gap: 8px;
-  margin-top: 10px;
-}
+/* A chart of the last hour inside a Metric card, or its empty state. */
 
-.node-usage-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.meter-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12.5px;
-}
-
-.meter-track {
-  height: 8px;
-  margin-top: 4px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--bg-sunken);
-}
-
-.meter-fill {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--tone);
-}
-
-/* A card per component. */
-.components {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
-  gap: 8px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.component {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: baseline;
-  min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
-  background: var(--bg-surface);
-}
-
-.component .tone-dot {
-  background: var(--tone);
-  transform: translateY(-1px);
-}
-
-.component-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
-  font-weight: 550;
-}
-
-.component-sub {
-  font-size: 12px;
-}
-
-.component-usage {
-  display: grid;
-  justify-items: end;
-  font-size: 12px;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-/* The last hour's charts side by side, as many as the width holds. */
-.history {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 12px 20px;
-  margin-top: 10px;
-}
-
-.spark {
-  margin: 0;
-}
-
-.spark svg {
+.hour-chart svg {
   display: block;
   width: 100%;
-  height: 44px;
-  margin-top: 4px;
+  height: 40px;
   overflow: visible;
 }
 
-.spark-base {
+.hour-chart-base {
   stroke: var(--border-default);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
 
-.spark-line {
+/* The threshold, dotted as Figma's baseline (R-010, R-041). */
+.hour-chart-threshold {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.hour-chart-line {
   fill: none;
   stroke: var(--spark);
   stroke-width: 1.5;
   stroke-linejoin: round;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 
-.spark-mark {
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-}
-
-.spark-stall {
+.hour-chart-mark {
   stroke: var(--status-error-fg);
+  stroke-width: 2;
   opacity: 0.55;
+  vector-effect: non-scaling-stroke;
 }
 
-.spark-api,
+/* Said in words where a line would be: as tall as a chart, so cards line up. */
+.hour-chart-empty {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-sm);
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
 .spark-node {
+  --spark: var(--accent-fg);
+}
+
+.spark-api {
   --spark: var(--text-secondary);
 }
 
@@ -207,45 +149,290 @@
   --spark: var(--status-waiting-fg);
 }
 
-.spark-line.spark-fullest {
+.hour-chart-line.spark-fullest {
   stroke-dasharray: 4 2;
 }
 
 .spark-ci {
-  --spark: var(--status-progress-fg);
+  --spark: var(--status-ok-fg);
 }
 
 .spark-agents {
   --spark: var(--actor-agent-fg);
 }
 
-/* The summary names a node: it wraps on a narrow chart, kept to the right. */
-.spark .meter-head > .muted {
-  text-align: right;
-}
-
-.spark-legend {
+.hour-chart-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 12px;
-  margin-top: 4px;
-  font-size: 11.5px;
+  gap: 2px var(--space-12);
+  margin-top: var(--space-6);
+  font: var(--type-caption);
   color: var(--text-muted);
 }
 
-.spark-legend > span {
+.hour-chart-legend > span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-4);
 }
 
-.spark-key {
+.hour-chart-key {
   width: 10px;
   height: 2px;
   background: var(--spark);
 }
 
 /* The same dash as its line: 4 on, 2 off. */
-.spark-fullest > .spark-key {
+.spark-fullest > .hour-chart-key {
   background: repeating-linear-gradient(to right, var(--spark) 0 4px, transparent 4px 6px);
+}
+
+/* The nodes' table: Overline heads on bg/sunken, a row per node. */
+
+.nodes-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.nodes-table th,
+.nodes-table td {
+  padding: var(--space-12) var(--space-16);
+  border-top: 1px solid var(--border-default);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.nodes-table thead th {
+  padding-block: var(--space-8);
+  background: var(--bg-sunken);
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.nodes-table thead th:nth-child(3),
+.nodes-table thead th:nth-child(4) {
+  width: 28%;
+}
+
+.node-cell {
+  font-weight: inherit;
+}
+
+.node-name {
+  display: block;
+  font: var(--type-mono-s-strong);
+  color: var(--text-primary);
+}
+
+.node-size {
+  display: block;
+  font: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+.node-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4ch;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.meter.tone-progress {
+  --tone: var(--accent-fg);
+}
+
+.meter-track {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--bg-sunken);
+}
+
+.meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+}
+
+/* The warning's place on the bar (R-041). */
+.meter-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--text-secondary);
+}
+
+.meter-value {
+  font: var(--type-mono-s);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text-secondary);
+}
+
+/* On a phone each node is a card: the name, then a labelled line per cell. */
+@media (max-width: 767px) {
+  .nodes-table thead {
+    display: none;
+  }
+
+  .nodes-table,
+  .nodes-table tbody,
+  .nodes-table tr,
+  .nodes-table th,
+  .nodes-table td {
+    display: block;
+  }
+
+  .nodes-table tr {
+    padding: var(--space-12) var(--space-16);
+    border-top: 1px solid var(--border-default);
+  }
+
+  .nodes-table th,
+  .nodes-table td {
+    padding: var(--space-4) 0;
+    border: 0;
+  }
+
+  .nodes-table td {
+    display: grid;
+    grid-template-columns: 7ch minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-8);
+  }
+
+  .nodes-table td::before {
+    content: attr(data-label);
+    font: var(--type-caption);
+    color: var(--text-muted);
+  }
+}
+
+/* A card per component: its name and health, what it does, its pods. */
+
+.components {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-8);
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.component {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.component-waiting {
+  border-color: var(--status-waiting-fg);
+}
+
+.component-error {
+  border-color: var(--status-error-fg);
+}
+
+.component-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.component-name {
+  margin-right: auto;
+  font: var(--type-mono-s-strong);
+  color: var(--text-primary);
+}
+
+.component-role {
+  font: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+.component-sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-8);
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
+.component-usage {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The agent slots: who holds one, and who waits, longest waiter first. */
+
+.slots-caption {
+  margin: var(--space-4) 0 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.slots-head {
+  margin: var(--space-16) 0 var(--space-6);
+  color: var(--text-muted);
+}
+
+.slot-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  counter-reset: slot;
+}
+
+.slot-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  font: var(--type-body-s);
+}
+
+.slot-list > li + li {
+  border-top: 1px solid var(--border-default);
+}
+
+.slot-list .link-button {
+  font: var(--type-mono-s-strong);
+}
+
+ol.slot-list > li::before {
+  counter-increment: slot;
+  content: counter(slot);
+  min-width: 2ch;
+  font: var(--type-mono-s);
+  color: var(--text-muted);
+}
+
+ol.slot-list .link-button {
+  margin-right: auto;
+}
+
+.slot-meta {
+  font: var(--type-caption);
+  color: var(--text-secondary);
 }

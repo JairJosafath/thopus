@@ -249,6 +249,17 @@ describe('Metric card and sparkline', () => {
       { label: 'Cost', value: '$4', delta: { text: '▼ worse', tone: 'error' }, series: [4] },
       { delta: 'metric-card-delta metric-card-delta-error', spark: false, scale: false, detail: false },
     ],
+    [
+      "a warning, and a chart of its own in the sparkline's place (#492)",
+      {
+        label: 'Memory',
+        value: '88%',
+        delta: { text: '▲ fullest 88% · node-a', tone: 'waiting' },
+        series: [1, 2, 3],
+        chart: createElement('div', { className: 'own-chart' }),
+      },
+      { delta: 'metric-card-delta metric-card-delta-waiting', spark: false, scale: false, detail: false },
+    ],
   ]
 
   it.each(cards)('%s', async (_, props, want) => {
@@ -261,6 +272,7 @@ describe('Metric card and sparkline', () => {
     expect(Boolean(card.querySelector('.sparkline'))).toBe(want.spark)
     expect(Boolean(card.querySelector('.metric-card-scale'))).toBe(want.scale)
     expect(Boolean(card.querySelector('.metric-card-detail'))).toBe(want.detail)
+    expect(Boolean(card.querySelector('.own-chart'))).toBe(Boolean(props.chart))
   })
 })
 
@@ -295,5 +307,14 @@ describe('Stage tile', () => {
     expect(b.querySelector('.stage-tile-detail')).toBeNull()
     await act(async () => (b as HTMLButtonElement).click())
     expect(onSelect).toHaveBeenCalledOnce()
+  })
+
+  it('draws an icon before the step, and none without one', async () => {
+    const el = await render(
+      createElement(StageTile, { step: 'Spec review', count: 1, icon: createElement('svg', { className: 'glyph' }) }),
+    )
+    const step = el.querySelector('.stage-tile-step')!
+    expect(step.firstElementChild?.getAttribute('class')).toBe('glyph')
+    expect(step.textContent).toBe('Spec review')
   })
 })

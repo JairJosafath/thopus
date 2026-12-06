@@ -441,6 +441,8 @@ describe('describeUsage', () => {
         round: 2,
         summary: undefined,
         outcome: 'Asked you',
+        ending: 'PlannerNeedsInput',
+        question: undefined,
         usage: {
           cost: undefined,
           tokens: 'tokens not reported by the agent',
@@ -454,6 +456,8 @@ describe('describeUsage', () => {
         round: 1,
         summary: 'Planned the shop',
         outcome: 'Applied',
+        ending: 'Applied',
+        question: undefined,
         usage: expect.objectContaining({
           line: '$0.31 · 500k tokens, 486k of them cache reads · largest run 150k',
           pastLimit: false,

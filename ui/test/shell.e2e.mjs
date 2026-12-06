@@ -194,8 +194,9 @@ describe('the shell', () => {
     assert.equal(await header.locator('[aria-current="step"]').textContent(), 'Planned')
     await header.getByRole('button', { name: /^(Pause|Resume) problem webshop$/ }).waitFor({ timeout: 5000 })
     await page.getByRole('heading', { name: 'Rounds' }).first().waitFor({ timeout: 5000 })
-    // Its sections are tabs: the timeline is its activity, what it made is related to it.
-    await header.getByRole('tab', { name: 'Activity' }).click()
+    // Its sections are tabs: the timeline is its Rounds (#489, the UX review's R-027;
+    // otab= stays activity), what it made is related to it.
+    await header.getByRole('tab', { name: 'Rounds' }).click()
     await header.getByText(/^Round 1 applied$/).waitFor({ timeout: 5000 })
     assert.equal(new URL(page.url()).searchParams.get('otab'), 'activity')
     await header.getByRole('tab', { name: /^Related/ }).click()
@@ -204,8 +205,11 @@ describe('the shell', () => {
       await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-object-problem.png'), fullPage: true })
     }
 
-    // It made a Unit and a Crew both named storefront.
-    await header.locator('a[href*="kind=Unit"]', { hasText: /^storefront$/ }).click()
+    // It made a Unit and a Crew both named storefront; Overview's side column lists them too, hidden here.
+    await header
+      .getByRole('tabpanel')
+      .locator('a[href*="kind=Unit"]', { hasText: /^storefront$/ })
+      .click()
     const unit = page.getByRole('region', { name: 'Unit storefront', exact: true })
     await unit.waitFor({ timeout: 10000 })
     params = new URL(page.url()).searchParams
@@ -304,6 +308,34 @@ describe('the shell', () => {
 
     await page.goBack()
     await crew.waitFor({ timeout: 10000 })
+  })
+
+  it('names the board’s off-screen stages at its edge, and scrolls to them by the cue or the keyboard (#490)', async () => {
+    await page.goto(`${base}/?area=work`)
+    const board = page.getByRole('region', { name: 'Tasks by stage' })
+    await board.locator('a.task-card').first().waitFor({ timeout: 10000 })
+    // At 1440px the nine stages don't fit: the cue names the hidden ones with their counts.
+    const after = page.getByRole('button', { name: /^More stages on the right: / })
+    assert.match(await after.textContent(), /Done \d+/)
+    assert.equal(await page.getByRole('button', { name: /^More stages on the left: / }).count(), 0)
+    const scrolled = () => board.evaluate((el) => el.scrollLeft)
+    /** Waits until the board's scroll position passes `test`. */
+    const scrolledTo = async (test) => {
+      for (let i = 0; i < 50 && !test(await scrolled()); i++) await page.waitForTimeout(100)
+      assert.ok(test(await scrolled()), `the board scrolled to ${await scrolled()}`)
+    }
+    assert.equal(await scrolled(), 0)
+    // The keyboard scrolls the board once it has the focus.
+    await board.focus()
+    // The arrows move it sideways; enough of them scroll the first stage out of view.
+    for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowRight')
+    await scrolledTo((x) => x > 0)
+    await page.getByRole('button', { name: /^More stages on the left: / }).waitFor({ timeout: 5000 })
+    for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowLeft')
+    await scrolledTo((x) => x === 0)
+    // The cue scrolls to the nearest hidden stage.
+    await after.click()
+    await scrolledTo((x) => x > 0)
   })
 
   it('opens a Task page from a board card in Work, and lists the releases', async () => {
@@ -469,6 +501,45 @@ describe('the shell', () => {
     )
     // In the drawer over Work, which stays current.
     assert.equal(await currentLabel(), 'Work')
+  })
+
+  it('searches the open project with ⌘K, widens with Tab, keeps the focus inside and gives it back (#494)', async () => {
+    await page.goto(`${base}/?area=story`)
+    await heading('Problems and their units').waitFor({ timeout: 10000 })
+    const opener = page.getByRole('button', { name: /^Search or jump / }).first()
+    await opener.focus()
+    await page.keyboard.press('Control+k')
+    const dialog = page.getByRole('dialog', { name: 'Search or jump' })
+    await dialog.waitFor({ timeout: 5000 })
+    const input = dialog.getByRole('combobox')
+    assert.equal(await input.evaluate((el) => el === globalThis.document.activeElement), true)
+    const groups = () => dialog.locator('.palette-group-label').allTextContents()
+    assert.deepEqual((await groups()).slice(0, 2), ['Areas', 'Projects'])
+    assert.ok((await groups()).includes('Actions'), 'New problem is among the Actions in a project')
+    // Scoped to the project: its scope chip names it, and Tab widens it to all.
+    const scope = dialog.locator('.palette-scope')
+    const title = await scope.textContent()
+    assert.notEqual(title, 'All projects')
+    await page.keyboard.press('Tab')
+    assert.equal(await scope.textContent(), 'All projects')
+    assert.equal(await input.evaluate((el) => el === globalThis.document.activeElement), true)
+    // Shift+Tab cycles within the palette and never leaves it.
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Shift+Tab')
+      assert.equal(await dialog.evaluate((el) => el.contains(globalThis.document.activeElement)), true)
+    }
+    await input.focus()
+    await input.fill('zzzz-nothing')
+    await dialog.getByText('No matches for “zzzz-nothing” in all projects').waitFor({ timeout: 5000 })
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached', timeout: 5000 })
+    assert.equal(await opener.evaluate((el) => el === globalThis.document.activeElement), true)
+    // Enter opens what it found: an area, here.
+    await page.keyboard.press('Control+k')
+    await page.keyboard.type('work')
+    await page.keyboard.press('Enter')
+    await heading('Tasks').waitFor({ timeout: 10000 })
+    assert.equal(areaOf(), 'work')
   })
 
   it('opens the sidebar on a phone from the menu, goes to an area and closes it, and searches from the top bar', async () => {

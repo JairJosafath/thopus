@@ -1,37 +1,152 @@
-// Search or jump (docs/plans/done/ui-shell.md): ⌘K or Ctrl+K anywhere, or / when
-// not typing, opens a box that finds an area, a project or any object the page
-// watches (model/search.ts). The arrow keys move through what it found, Enter
-// goes there and Esc closes it.
+// Search or jump (docs/plans/done/ui-shell.md; restyled after the Figma file's
+// "11 Command palette" in docs/plans/ui-overhaul.md): ⌘K or Ctrl+K anywhere, or /
+// when not typing, opens a box that finds an area, a project, any object the
+// page watches and what the page can do here (model/search.ts), in groups:
+// Areas, Projects, Objects, Actions. The arrow keys move through what it found,
+// Enter goes there or opens the action's form or page, and Esc closes it. In a
+// project's area it searches that project's objects; Tab widens it to all
+// projects and back. It never writes: an action opens the page or form that
+// asks for the confirmation.
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { matchPalette, type PaletteItem } from '../../model/search'
-import { SearchIcon } from '../icons'
+import type { Area } from '../../model/areas'
+import { groupPalette, matchPalette, matchRanges, type PaletteItem } from '../../model/search'
+import {
+  AgentIcon,
+  BoardIcon,
+  CheckIcon,
+  CodeIcon,
+  CpuIcon,
+  DashboardIcon,
+  FileTextIcon,
+  InboxIcon,
+  InfoIcon,
+  LoopIcon,
+  PlusIcon,
+  ProblemIcon,
+  RepoIcon,
+  RocketIcon,
+  SearchIcon,
+  ServerIcon,
+  ShieldCheckIcon,
+  StoryIcon,
+  TerminalIcon,
+  type IconProps,
+} from '../icons'
 import { useLayer } from './layer'
 import './ui.css'
-import { Kbd } from './kit'
+import { Badge, Kbd } from './kit'
 
 export interface CommandPaletteProps {
   open: boolean
   onClose: () => void
   items: PaletteItem[]
   onPick: (item: PaletteItem) => void
+  /** The project the page shows: objects and actions of other projects wait for Tab. */
+  scope?: { namespace: string; title: string }
+  /** Objects are still on their way: skeleton rows stand in for them. */
+  loading?: boolean
+  /** The shortcut that opens it, for the footer: ⌘K or Ctrl K. */
+  shortcut?: string
 }
 
-export function CommandPalette({ open, onClose, items, onPick }: CommandPaletteProps) {
+export function CommandPalette({ open, ...props }: CommandPaletteProps) {
   if (!open) return null
-  return <PaletteBox onClose={onClose} items={items} onPick={onPick} />
+  return <PaletteBox {...props} />
 }
 
-/** The open palette; mounted fresh each time, so it opens empty. */
-function PaletteBox({ onClose, items, onPick }: Omit<CommandPaletteProps, 'open'>) {
+type Icon = (props: IconProps) => ReactNode
+
+const AREA_ICONS: Record<Area, Icon> = {
+  needs: InboxIcon,
+  loop: LoopIcon,
+  problems: ProblemIcon,
+  story: StoryIcon,
+  work: BoardIcon,
+  factory: ServerIcon,
+  about: InfoIcon,
+}
+
+const KIND_ICONS: Record<string, Icon> = {
+  Problem: ProblemIcon,
+  Unit: RepoIcon,
+  Crew: AgentIcon,
+  Agent: AgentIcon,
+  Task: BoardIcon,
+  Session: TerminalIcon,
+  Standard: FileTextIcon,
+  Compute: CpuIcon,
+  Deployment: RocketIcon,
+  DeployTarget: RocketIcon,
+  TestEnvironment: ShieldCheckIcon,
+}
+
+function iconOf(item: PaletteItem): Icon {
+  if (item.type === 'area') return AREA_ICONS[item.target.area as Area] ?? InfoIcon
+  if (item.type === 'project') return DashboardIcon
+  if (item.type === 'action') return item.command ? PlusIcon : CheckIcon
+  return KIND_ICONS[item.kind ?? ''] ?? CodeIcon
+}
+
+/** The row's title: an object's name, else its label. */
+function titleOf(item: PaletteItem): string {
+  return item.type === 'object' && item.kind ? item.label.slice(item.kind.length + 1) : item.label
+}
+
+/** The row's description: an object's kind, display name and namespace; else its hint. */
+function metaOf(item: PaletteItem): string {
+  if (item.type !== 'object') return item.hint
+  return [item.kind, item.extra, item.hint].filter(Boolean).join(' · ')
+}
+
+/** The text with the query's words marked. */
+function Marked({ text, query }: { text: string; query: string }) {
+  const ranges = matchRanges(text, query)
+  if (!ranges.length) return <>{text}</>
+  const parts: ReactNode[] = []
+  let at = 0
+  for (const [start, end] of ranges) {
+    if (start > at) parts.push(text.slice(at, start))
+    parts.push(
+      <mark key={start} className="palette-mark">
+        {text.slice(start, end)}
+      </mark>,
+    )
+    at = end
+  }
+  if (at < text.length) parts.push(text.slice(at))
+  return <>{parts}</>
+}
+
+/** The open palette; mounted fresh each time, so it opens empty and scoped. */
+function PaletteBox({ onClose, items, onPick, scope, loading, shortcut = '⌘K' }: Omit<CommandPaletteProps, 'open'>) {
   const id = useId()
   const ref = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
+  const [wide, setWide] = useState(false)
   useLayer(true, ref, onClose, { initialFocus: input })
-  const found = useMemo(() => matchPalette(query, items), [query, items])
+  const scoped = scope && !wide ? scope : undefined
+  const groups = useMemo(() => {
+    const shown = scoped
+      ? items.filter((i) => (i.type !== 'object' && i.type !== 'action') || i.namespace === scoped.namespace)
+      : items
+    // The Actions are matched apart, so a long list of objects never pushes them out.
+    const found = [
+      ...matchPalette(
+        query,
+        shown.filter((i) => i.type !== 'action'),
+      ),
+      ...matchPalette(
+        query,
+        shown.filter((i) => i.type === 'action'),
+      ),
+    ]
+    return groupPalette(found)
+  }, [items, query, scoped])
+  const found = useMemo(() => groups.flatMap((g) => g.items), [groups])
   const current = Math.min(active, Math.max(found.length - 1, 0))
 
   useEffect(() => {
@@ -44,7 +159,18 @@ function PaletteBox({ onClose, items, onPick }: Omit<CommandPaletteProps, 'open'
     onPick(item)
   }
 
+  function widen() {
+    setWide((w) => !w)
+    setActive(0)
+    input.current?.focus()
+  }
+
   function onKeyDown(e: KeyboardEvent) {
+    if (e.key === 'Tab' && !e.shiftKey && scope) {
+      e.preventDefault()
+      widen()
+      return
+    }
     if (!found.length) return
     if (e.key === 'ArrowDown') setActive((current + 1) % found.length)
     else if (e.key === 'ArrowUp') setActive((current - 1 + found.length) % found.length)
@@ -55,6 +181,8 @@ function PaletteBox({ onClose, items, onPick }: Omit<CommandPaletteProps, 'open'
     e.preventDefault()
   }
 
+  let index = 0
+  const where = scoped ? scoped.title : 'all projects'
   return createPortal(
     <div
       className="overlay overlay-top"
@@ -74,8 +202,8 @@ function PaletteBox({ onClose, items, onPick }: Omit<CommandPaletteProps, 'open'
             aria-controls={`${id}-list`}
             aria-autocomplete="list"
             aria-activedescendant={found.length ? `${id}-opt-${current}` : undefined}
-            aria-label="Search areas, projects and objects"
-            placeholder="Search areas, projects and objects…"
+            aria-label={`Search areas, projects, objects and actions in ${where}`}
+            placeholder="Search areas, projects, objects and actions…"
             spellCheck={false}
             autoComplete="off"
             value={query}
@@ -85,40 +213,111 @@ function PaletteBox({ onClose, items, onPick }: Omit<CommandPaletteProps, 'open'
             }}
             onKeyDown={onKeyDown}
           />
-          <Kbd>Esc</Kbd>
-        </div>
-        <ul className="palette-list" id={`${id}-list`} role="listbox" aria-label="Results">
-          {found.map((item, i) => (
-            <li
-              key={item.key}
-              id={`${id}-opt-${i}`}
-              role="option"
-              aria-selected={i === current}
-              className="palette-option"
-              onMouseMove={() => i !== current && setActive(i)}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => pick(item)}
+          {scope ? (
+            <button
+              type="button"
+              className="palette-scope"
+              onClick={widen}
+              aria-label={
+                scoped
+                  ? `Searching ${scoped.title}; search all projects (Tab)`
+                  : `Searching all projects; search only ${scope.title} (Tab)`
+              }
             >
-              <span className={`palette-type palette-type-${item.type}`}>
-                {item.type === 'object' ? item.kind : item.type === 'area' ? 'Area' : 'Project'}
-              </span>
-              <span className="palette-label">
-                {item.type === 'object' ? item.label.slice((item.kind?.length ?? -1) + 1) : item.label}
-                {item.extra && item.type === 'object' ? <span className="palette-extra"> · {item.extra}</span> : null}
-              </span>
-              <span className="palette-hint">{item.hint}</span>
-            </li>
-          ))}
-        </ul>
-        {found.length ? null : (
-          <p className="palette-empty" role="status">
-            Nothing matches “{query}”.
-          </p>
-        )}
-        <p className="palette-foot" aria-hidden="true">
-          <Kbd>↑</Kbd>
-          <Kbd>↓</Kbd> to move · <Kbd>Enter</Kbd> to open
-        </p>
+              {scoped ? scoped.title : 'All projects'}
+            </button>
+          ) : null}
+          <Kbd className="palette-esc">esc</Kbd>
+        </div>
+        <div className="palette-results">
+          <div className="palette-list" id={`${id}-list`} role="listbox" aria-label="Results">
+            {groups.map((g) => (
+              <div key={g.type} role="group" aria-labelledby={`${id}-group-${g.type}`} className="palette-group">
+                <div className="palette-group-label" id={`${id}-group-${g.type}`} role="presentation">
+                  {g.label}
+                </div>
+                {g.items.map((item) => {
+                  const i = index++
+                  const Icon = iconOf(item)
+                  return (
+                    <div
+                      key={item.key}
+                      id={`${id}-opt-${i}`}
+                      role="option"
+                      aria-selected={i === current}
+                      className={`palette-option palette-option-${item.type}`}
+                      onMouseMove={() => i !== current && setActive(i)}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => pick(item)}
+                    >
+                      <span className="palette-icon" aria-hidden="true">
+                        <Icon size={16} />
+                      </span>
+                      <span className="palette-label">
+                        <Marked text={titleOf(item)} query={query} />
+                      </span>
+                      <span className="palette-meta">
+                        <Marked text={metaOf(item)} query={query} />
+                      </span>
+                      {item.status ? (
+                        <Badge tone={item.status.tone} className="palette-badge">
+                          {item.status.label}
+                        </Badge>
+                      ) : null}
+                    </div>
+                  )
+                })}
+              </div>
+            ))}
+          </div>
+          {loading ? (
+            <div className="palette-loading" role="status">
+              <div className="palette-skeleton" aria-hidden="true">
+                {[0, 1, 2].map((n) => (
+                  <div key={n} className="palette-skeleton-row">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                ))}
+              </div>
+              <p className="palette-note">
+                Searching objects… Areas show at once; objects come in as the watch catches up.
+              </p>
+            </div>
+          ) : null}
+          {found.length || loading ? null : (
+            <div className="palette-empty" role="status">
+              <p>
+                No matches for “{query}” in {where}
+              </p>
+              {scoped ? (
+                <button type="button" className="palette-widen" onClick={widen}>
+                  Search all projects <Kbd hidden>Tab</Kbd>
+                </button>
+              ) : null}
+            </div>
+          )}
+        </div>
+        <div className="palette-foot" aria-hidden="true">
+          <span className="palette-hint">
+            <Kbd>↑↓</Kbd> move
+          </span>
+          <span className="palette-hint">
+            <Kbd>↵</Kbd> open
+          </span>
+          <span className="palette-hint">
+            <Kbd>esc</Kbd> close
+          </span>
+          {scope ? (
+            <span className="palette-hint">
+              <Kbd>Tab</Kbd> {scoped ? 'all projects' : scope.title}
+            </span>
+          ) : null}
+          <span className="palette-hint palette-anywhere">
+            open anywhere <Kbd>{shortcut}</Kbd>
+          </span>
+        </div>
       </div>
     </div>,
     document.body,

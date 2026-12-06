@@ -12,7 +12,7 @@ import { emptyFactory, type Connection } from '../k8s/sources'
 import type { Chat } from '../k8s/types'
 import type { UrlState } from '../lib/hooks'
 import { PREF_KEYS, resetPrefsForTest } from '../lib/prefs'
-import { paletteItems } from '../model/search'
+import { paletteActions, paletteItems } from '../model/search'
 import { Shell, type ShellProps } from './Shell'
 
 declare global {
@@ -260,6 +260,106 @@ describe('Search or jump', () => {
     await key('Escape', {}, input)
     expect(document.querySelector('input[role="combobox"]')).toBeNull()
     expect(p.setUrl).not.toHaveBeenCalled()
+  })
+
+  const type = async (text: string) => {
+    const input = document.querySelector<HTMLInputElement>('input[role="combobox"]')!
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      setter.call(input, text)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    return input
+  }
+  const groupLabels = () => [...document.querySelectorAll('.palette-group-label')].map((g) => g.textContent)
+  const optionTexts = () => [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent)
+  const twoProjects = (area: 'story' | 'work', more: Partial<ShellProps> = {}) =>
+    props(
+      { area },
+      {
+        paletteItems: [
+          ...paletteItems({
+            projects: [project] as never,
+            factory: {
+              ...emptyFactory(),
+              tasks: [
+                { metadata: { name: 'orders-api-21', namespace: 'webshop' }, status: { phase: 'Implementing' } },
+                { metadata: { name: 'lens-api-3', namespace: 'lens' } },
+              ],
+            } as never,
+            area,
+          }),
+          ...paletteActions({ newProblem: { namespace: 'webshop' }, needs: [], acts: false }),
+        ],
+        ...more,
+      },
+    )
+
+  it('shows what it finds in groups, the query marked and an object’s status (#494)', async () => {
+    await render(twoProjects('work'))
+    await key('k', { ctrlKey: true }, document.body)
+    expect(groupLabels()).toEqual(['Areas', 'Projects', 'Objects', 'Actions'])
+    await type('api')
+    expect(groupLabels()).toEqual(['Objects'])
+    const row = document.querySelector('[role="option"]')!
+    expect(row.querySelector('.palette-label')!.textContent).toBe('lens-api-3')
+    expect([...document.querySelectorAll('.palette-mark')].map((m) => m.textContent)).toContain('api')
+    const orders = [...document.querySelectorAll('[role="option"]')].find((o) => o.textContent?.includes('orders'))!
+    expect(orders.querySelector('.palette-meta')!.textContent).toBe('Task · webshop')
+    expect(orders.querySelector('.badge')).not.toBeNull()
+    // The listbox holds its options in labelled groups.
+    const group = document.querySelector('[role="listbox"] [role="group"]')!
+    expect(document.getElementById(group.getAttribute('aria-labelledby')!)!.textContent).toBe('Objects')
+  })
+
+  it('searches the open project in its areas, and Tab widens it to all projects and back (#494)', async () => {
+    await render(twoProjects('story'))
+    await key('k', { ctrlKey: true }, document.body)
+    expect(document.querySelector('.palette-scope')!.textContent).toBe('Webshop')
+    const input = await type('lens')
+    expect(optionTexts()).toEqual([])
+    const empty = document.querySelector('.palette-empty')!
+    expect(empty.textContent).toContain('No matches for “lens” in Webshop')
+    expect(empty.querySelector('button')!.textContent).toContain('Search all projects')
+    await key('Tab', {}, input)
+    expect(document.querySelector('.palette-scope')!.textContent).toBe('All projects')
+    expect(optionTexts()[0]).toContain('lens-api-3')
+    expect(document.activeElement).toBe(input)
+    await key('Tab', {}, input)
+    expect(document.querySelector('.palette-scope')!.textContent).toBe('Webshop')
+  })
+
+  it('has no scope across projects, and says so when nothing matches (#494)', async () => {
+    await render(twoProjects('work'))
+    await key('k', { ctrlKey: true }, document.body)
+    expect(document.querySelector('.palette-scope')).toBeNull()
+    await type('zzzz')
+    expect(document.querySelector('.palette-empty')!.textContent).toBe('No matches for “zzzz” in all projects')
+  })
+
+  it('shows skeleton rows while the objects load, the areas at once (#494)', async () => {
+    await render(twoProjects('work', { paletteLoading: true }))
+    await key('k', { ctrlKey: true }, document.body)
+    await type('zzzz')
+    expect(document.querySelectorAll('.palette-skeleton-row')).toHaveLength(3)
+    expect(document.querySelector('.palette-loading')!.textContent).toContain('Searching objects')
+    expect(document.querySelector('.palette-empty')).toBeNull()
+  })
+
+  it('opens an action’s form without going anywhere, and gives the focus back on closing (#494)', async () => {
+    const onPaletteCommand = vi.fn()
+    const p = twoProjects('story', { onPaletteCommand })
+    await render(p)
+    const opener = button('Settings') ?? document.querySelector<HTMLButtonElement>('button')!
+    opener.focus()
+    await key('k', { ctrlKey: true }, opener)
+    const input = await type('new prob')
+    expect(optionTexts()[0]).toContain('New problem')
+    await key('Enter', {}, input)
+    expect(onPaletteCommand).toHaveBeenCalledWith('new-problem')
+    expect(p.setUrl).not.toHaveBeenCalled()
+    expect(document.querySelector('input[role="combobox"]')).toBeNull()
+    expect(document.activeElement).toBe(opener)
   })
 
   it('opens on / outside a field, and not while typing in one', async () => {

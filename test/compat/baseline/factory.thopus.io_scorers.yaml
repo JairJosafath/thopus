@@ -85,7 +85,7 @@ spec:
                   improve, when set, has a criterion that keeps failing for one
                   configuration file an issue that proposes the fix: status/proposed,
                   kind/improvement, in the repository of the newest failing Task's
-                  Container, and no other while it is open. Triage and the loop decide;
+                  Unit, and no other while it is open. Triage and the loop decide;
                   nothing changes until a change merges. Unset: it files nothing.
                 properties:
                   failures:
@@ -145,24 +145,14 @@ spec:
                   select says which finished Tasks it judges; empty means every merged
                   Implement Task of the namespace.
                 properties:
-                  containers:
-                    description: |-
-                      containers names the Containers whose Tasks it judges; empty means every
-                      Container of the namespace.
-                    items:
-                      maxLength: 63
-                      type: string
-                    maxItems: 50
-                    type: array
-                    x-kubernetes-list-type: set
                   kinds:
                     description: |-
                       kinds are the Task kinds it judges; empty means Implement. A Plan Task
-                      has no Container to judge, and a Score Task is never judged.
+                      has no Unit to judge, and a Score Task is never judged.
                     items:
                       description: |-
-                        TaskKind is what a Task does: implement a goal in a Container's repository,
-                        plan a round of a Brief, triage an issue, write an issue's spec, or judge
+                        TaskKind is what a Task does: implement a goal in a Unit's repository,
+                        plan a round of a Problem, triage an issue, write an issue's spec, or judge
                         another Task's finished change for a Scorer.
                       enum:
                       - Implement
@@ -199,6 +189,16 @@ spec:
                     x-kubernetes-validations:
                     - message: a Scorer judges Merged and Failed Tasks
                       rule: self.all(p, p in ['Merged', 'Failed'])
+                  units:
+                    description: |-
+                      units names the Units whose Tasks it judges; empty means every
+                      Unit of the namespace.
+                    items:
+                      maxLength: 63
+                      type: string
+                    maxItems: 50
+                    type: array
+                    x-kubernetes-list-type: set
                 type: object
             required:
             - criteria

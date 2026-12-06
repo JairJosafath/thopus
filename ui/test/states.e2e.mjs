@@ -91,9 +91,12 @@ describe('the shell with refused reads', () => {
   it('says it in Needs you, which a refused kind may hide items from', async () => {
     await page.goto(`${base}/?area=needs`)
     const needs = page.getByRole('region', { name: 'Needs you' })
-    await needs.getByRole('alert').waitFor({ timeout: 10000 })
-    const said = await needs.getByRole('alert').textContent()
-    for (const what of ['tasks', 'sessions', 'crews']) assert.match(said, new RegExp(`Could not read ${what}\\.`))
+    // The refused reads land one by one: wait for each in the alert, not for its first.
+    for (const what of ['tasks', 'sessions', 'crews'])
+      await needs
+        .getByRole('alert')
+        .filter({ hasText: `Could not read ${what}.` })
+        .waitFor({ timeout: 10000 })
     assert.equal(await needs.getByText('Nothing waits on you.').count(), 0)
     assert.equal(await page.locator('.banner-trouble').count(), 0)
   })
@@ -101,7 +104,7 @@ describe('the shell with refused reads', () => {
   it('says it in Agent slots, and still shows the health beside it', async () => {
     await page.goto(`${base}/?area=factory`)
     await panel('Agent slots').getByRole('alert').getByText('Could not read tasks.').waitFor({ timeout: 10000 })
-    await panel('Health').waitFor({ timeout: 5000 })
+    await panel('Components').waitFor({ timeout: 5000 })
     assert.equal(await panel('Agent slots').getByText('No sandbox is running.').count(), 0)
   })
 

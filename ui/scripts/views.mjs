@@ -14,7 +14,8 @@
 //   --only <prefix>   only the pictures whose name starts with this
 //
 // Views: each area and each Task's page; each one also with every <details>
-// opened, and the areas in the dark theme.
+// opened, and the areas (and Work's tabs) in the dark theme.
+// Work's tabs past the board are views of their own.
 // Live, the factory's last-hour history is masked: it shows measured times.
 // Needs Chromium once: npx playwright install chromium-headless-shell.
 
@@ -70,9 +71,12 @@ function closeUi() {
 
 const tasks = factory.tasks.map((t) => `${t.metadata.namespace}/${t.metadata.name}`)
 /** name -> query string, without demo=1. */
-const AREAS = ['needs', 'problems', 'story', 'work', 'factory', 'about']
+const AREAS = ['needs', 'loop', 'problems', 'story', 'work', 'factory', 'about']
+/** Work's tabs past its first, the board, which its area view shows. */
+const WORK_TABS = ['crews', 'releases', 'time']
 const views = [
   ...AREAS.map((a) => [a, `area=${a}`]),
+  ...WORK_TABS.map((t) => [`work-${t}`, `area=work&tab=${t}`]),
   ...tasks.map((t) => {
     const [ns, name] = t.split('/')
     return [`task-${ns}-${name}`, `ns=${ns}&kind=Task&name=${name}`]
@@ -105,7 +109,7 @@ try {
         written.push(file)
       }
       await mkdir(out, { recursive: true })
-      for (const [name, query] of dark ? views.slice(0, AREAS.length) : views) {
+      for (const [name, query] of dark ? views.slice(0, AREAS.length + WORK_TABS.length) : views) {
         const q = [mode === 'demo' ? 'demo=1' : '', query].filter(Boolean).join('&')
         const base = await freshUi()
         await page.goto(`${base}/${q ? `?${q}` : ''}`, { waitUntil: 'load' })

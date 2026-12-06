@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 // The areas' layouts (docs/plans/done/ui-shell.md, step 2): Work's Needs a look
-// strip and its tabs, the Loop's ring that selects a stage, Needs you's filter
+// strip and its tabs, the Loop's stage rail that selects a stage, Needs you's filter
 // chips and folding groups, the Story's side panel that folds, and the Factory
 // area's dashboard. Each remembers what it should, where it should: the tab or
 // stage in the address, a fold in this browser.
@@ -87,11 +87,11 @@ describe('Work', () => {
 
   it('keeps the headline numbers above a one-line Needs a look strip, then its four tabs', async () => {
     const { host } = await render(work())
-    expect(host.querySelector('.stats')?.textContent).toContain('Active tasks')
+    expect(host.querySelector('.work-metrics')?.textContent).toContain('Active tasks')
     const strip = host.querySelector<HTMLElement>('[aria-label="Needs a look"]')!
     const toggle = strip.querySelector('button')!
     expect(toggle.textContent).toMatch(/^Needs a look\d+.+ and \d+ moreShow all$/)
-    expect(host.querySelector('.stats')!.compareDocumentPosition(strip)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(host.querySelector('.work-metrics')!.compareDocumentPosition(strip)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(tabNames().map((t) => t?.replace(/\d+/, ''))).toEqual(['[Board]', 'Crews', 'Releases', 'Time & tokens'])
   })
 
@@ -118,32 +118,91 @@ describe('Work', () => {
 })
 
 describe('Loop', () => {
-  const loop = () =>
-    createElement(LoopArea, { data: demoStory(NOW), title: 'Webshop', loaded: true, troubles: [], setUrl: () => {} })
-  const current = () => [...document.querySelectorAll('.loop-node[aria-current="true"]')]
+  const loop = (setUrl: (next: Partial<UrlState>) => void = () => {}) =>
+    createElement(LoopArea, { data: demoStory(NOW), title: 'Webshop', loaded: true, troubles: [], setUrl })
+  const tiles = () => [...document.querySelectorAll<HTMLButtonElement>('.loop-rail button.stage-tile')]
+  const tile = (name: string) => tiles().find((t) => t.querySelector('.stage-tile-step')!.textContent === name)!
+  const pressed = () =>
+    tiles()
+      .filter((t) => t.getAttribute('aria-pressed') === 'true')
+      .map((t) => t.querySelector('.stage-tile-step')!.textContent)
 
-  it('opens on the first review point with items, its node marked and its items beside the ring', async () => {
+  it('draws the ten stages as tiles in Plan, Build and Ship, with the way back as a caption', async () => {
     const { host } = await render(loop())
-    expect(current().map((n) => n.getAttribute('aria-label'))).toEqual(['4. Reviewing the spec: 1'])
+    const phases = [...host.querySelectorAll('.loop-phase')].map((p) => [
+      p.getAttribute('aria-label'),
+      [...p.querySelectorAll('.stage-tile-step')].map((s) => s.textContent),
+    ])
+    expect(phases).toEqual([
+      ['Plan', ['Idea', 'Triage', 'Spec', 'Spec review']],
+      ['Build', ['Implement', 'Code review', 'Verify']],
+      ['Ship', ['Product review', 'Ship', 'Monitor']],
+    ])
+    expect(host.querySelector('.loop-return')!.textContent).toContain('A bug found at Monitor goes back in at Idea')
+    expect(host.querySelector('.area-caption')!.textContent).toMatch(/· \d+ in flight · \d+ waits? on you$/)
+  })
+
+  it("draws the rail's states: a person's stage dashed with an icon, a failing one Alert, the selected one Selected", async () => {
+    await render(loop())
+    for (const name of ['Spec review', 'Product review']) {
+      const t = tile(name)
+      expect(t.classList).toContain('stage-tile-person')
+      expect(t.classList).toContain('loop-tile-person')
+      expect(t.querySelector('.stage-tile-step svg')).not.toBeNull()
+    }
+    // The demo's Monitor has a failing deploy.
+    expect(tile('Monitor').classList).toContain('stage-tile-alert')
+    expect(tile('Monitor').querySelector('.stage-tile-detail')!.textContent).toMatch(/^failing · \d+ healthy$/)
+    expect(tile('Implement').classList).toContain('stage-tile-default')
+    expect(tile('Implement').querySelector('svg')).toBeNull()
+    expect(tiles().filter((t) => t.classList.contains('stage-tile-selected'))).toHaveLength(1)
+    expect(tile('Spec review').classList).toContain('stage-tile-selected')
+  })
+
+  it('opens on the first review point with items, its tile pressed and its items in the card', async () => {
+    const { host } = await render(loop())
+    expect(pressed()).toEqual(['Spec review'])
     expect(host.querySelector('#loop-stage')!.getAttribute('aria-label')).toBe('4. Reviewing the spec')
     expect(byText('.loop-chips .chip', /^4\. Spec review/).getAttribute('aria-pressed')).toBe('true')
     // One stage at a time: no list of every stage to scroll through.
     expect(host.querySelectorAll('.loop-stage')).toHaveLength(1)
   })
 
-  it('selects a stage from its node, in the address without a history entry', async () => {
+  it('selects a stage from its tile, in the address without a history entry', async () => {
     const { setUrl } = await render(loop())
-    const node = document.querySelector<HTMLElement>('.loop-node[aria-label^="10. Monitor"]')!
-    await act(async () => node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))
+    await act(async () => tile('Monitor').click())
     expect(setUrl).toHaveBeenCalledWith({ tab: 'monitor' }, true)
   })
 
   it('shows the stage the address names, and selects one from its chip', async () => {
     const { host, setUrl } = await render(loop(), { area: 'loop', tab: 'ship' })
-    expect(current().map((n) => n.getAttribute('aria-label'))).toEqual(['9. Ship: 1'])
+    expect(pressed()).toEqual(['Ship'])
     expect(host.querySelector('#loop-stage')!.textContent).toContain('Ship')
     await act(async () => byText<HTMLButtonElement>('.loop-chips .chip', /^1\. Idea/).click())
     expect(setUrl).toHaveBeenCalledWith({ tab: 'idea' }, true)
+  })
+
+  it("gives each item at a person's stage a Review button that opens its page over Needs you", async () => {
+    const open = vi.fn()
+    const { host } = await render(loop(open))
+    const items = [...host.querySelectorAll('#loop-stage .loop-item')]
+    expect(items.length).toBeGreaterThan(0)
+    for (const li of items) expect(li.querySelector('.loop-item-side .badge')!.textContent).toBe('Spec review')
+    const review = items[0].querySelector<HTMLAnchorElement>('a.button')!
+    expect(review.textContent).toBe('Review')
+    await act(async () => review.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ area: 'needs', kind: 'Task' }))
+    // The title still opens the item's page over the Loop.
+    const title = items[0].querySelector<HTMLAnchorElement>('.loop-item-title a')!
+    await act(async () => title.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))
+    expect(open).toHaveBeenLastCalledWith(expect.not.objectContaining({ area: 'needs' }))
+    expect(open).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'Task' }))
+  })
+
+  it("gives an agent's stage no Review button", async () => {
+    const { host } = await render(loop(), { area: 'loop', tab: 'implement' })
+    expect(host.querySelectorAll('#loop-stage .loop-item').length).toBeGreaterThan(0)
+    expect(host.querySelector('#loop-stage .loop-item-side')).toBeNull()
   })
 })
 
@@ -160,7 +219,7 @@ describe('Needs you', () => {
       setUrl: () => {},
       writer,
     })
-  const shown = () => [...document.querySelectorAll('.need')].map((n) => n.getAttribute('aria-label'))
+  const shown = () => [...document.querySelectorAll('.need')].map((n) => n.getAttribute('data-need'))
 
   it('has a chip per kind with its count, after All', async () => {
     await render(area())
@@ -214,6 +273,80 @@ describe('Needs you', () => {
       vi.restoreAllMocks()
     }
   })
+  // #487: the queue selects an item and the review pane beside it shows it.
+  const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+  const selectedName = () => document.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-need')
+  const pane = () => document.querySelector<HTMLElement>('.needs-pane')!
+
+  it('selects the first item, shows it in a labelled pane and says so to a screen reader', async () => {
+    await render(area())
+    expect(selectedName()).toBe(`${items[0].kind} ${items[0].name}`)
+    expect(pane().getAttribute('aria-label')).toBe(`Review ${items[0].kind} ${items[0].name}`)
+    expect(pane().textContent).toContain(items[0].reason)
+    expect(document.querySelector('[role="status"][aria-live="polite"]')!.textContent).toBe(
+      `Selected ${items[0].kind} ${items[0].name}: ${items[0].title}`,
+    )
+    // One tab stop in the queue: the selected row.
+    expect(options().filter((o) => o.tabIndex === 0)).toHaveLength(1)
+  })
+
+  it('selects a row on click, and shows its reason and command in the pane, not the row', async () => {
+    await render(area())
+    const withCommand = items.findIndex((i) => i.command)
+    expect(withCommand).toBeGreaterThan(-1)
+    await act(async () => options()[withCommand].click())
+    expect(selectedName()).toBe(`${items[withCommand].kind} ${items[withCommand].name}`)
+    expect(pane().querySelector('.need-command code')!.textContent).toBe(items[withCommand].command)
+    expect(document.querySelector('.need .need-command, .need button')).toBeNull()
+  })
+
+  it('moves with the arrows and j/k, and opens the item’s page on Enter', async () => {
+    const setUrl = vi.fn()
+    await render(createElement(NeedsArea, { ...area().props, setUrl }))
+    const key = (k: string) =>
+      act(async () => {
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
+      })
+    options()[0].focus()
+    await key('ArrowDown')
+    expect(selectedName()).toBe(`${items[1].kind} ${items[1].name}`)
+    await key('j')
+    expect(selectedName()).toBe(`${items[2].kind} ${items[2].name}`)
+    await key('k')
+    await key('ArrowUp')
+    await key('ArrowUp')
+    expect(selectedName()).toBe(`${items[0].kind} ${items[0].name}`)
+    await key('End')
+    expect(selectedName()).toBe(`${items.at(-1)!.kind} ${items.at(-1)!.name}`)
+    options().at(-1)!.focus()
+    await key('Enter')
+    const last = items.at(-1)!
+    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining('page' in last.place.to ? last.place.to.page : {}))
+  })
+
+  it('says all clear when nothing waits: how much runs, Open Work and New problem', async () => {
+    const onNewProblem = vi.fn()
+    const setUrl = vi.fn()
+    const factory = demoFactory(NOW)
+    await render(
+      createElement(NeedsArea, {
+        ...area().props,
+        items: [],
+        setUrl,
+        tasks: factory.tasks,
+        crews: factory.crews,
+        onNewProblem,
+      }),
+    )
+    const clear = document.querySelector<HTMLElement>('.needs-clear')!
+    expect(clear.querySelector('h2')!.textContent).toBe('Nothing waits on you')
+    expect(clear.textContent).toMatch(/running|Nothing runs right now/)
+    expect(document.querySelector('.needs-pane')).toBeNull()
+    await act(async () => byText<HTMLAnchorElement>('.needs-clear a', /Open Work/).click())
+    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'work' }))
+    await act(async () => byText<HTMLButtonElement>('.needs-clear button', /New problem/).click())
+    expect(onNewProblem).toHaveBeenCalled()
+  })
 })
 
 function order(kind: string) {
@@ -255,7 +388,7 @@ describe('Story', () => {
 })
 
 describe('Factory', () => {
-  it('lays out the health cards, the nodes, the last hour and the agent slots as a dashboard', async () => {
+  it('lays out the last hour, the nodes, the components and the agent slots as a dashboard (#492)', async () => {
     const { host } = await render(
       createElement(FactoryArea, {
         data: demoFactory(NOW),
@@ -268,10 +401,16 @@ describe('Factory', () => {
     )
     const dash = host.querySelector('.dash')!
     expect([...dash.children].map((c) => c.className)).toEqual([
+      'dash-metrics',
+      'panel dash-nodes',
       'panel dash-parts',
-      'panel dash-node',
-      'panel dash-charts',
       'dash-slots',
+    ])
+    expect([...dash.querySelectorAll('.dash-metrics .metric-card-label')].map((l) => l.textContent)).toEqual([
+      'CPU',
+      'Memory',
+      'Agent slots',
+      'API server',
     ])
     expect(dash.querySelectorAll('.dash-parts .component').length).toBe(demoHealth(NOW).components.length)
     expect(dash.querySelector('.dash-slots')!.textContent).toContain('Agent slots')
@@ -289,21 +428,29 @@ describe('Factory', () => {
         onSelectTask: () => {},
       }),
     )
-  /** The last hour's charts by title, each with its summary and legend as text and its lines' paths by class. */
+  /**
+   * The last hour's Metric cards that draw a chart, by label, each with its
+   * words (value, delta, range, legend and summary) as text and its lines'
+   * paths by class. A card whose chart is the empty state is left out.
+   */
   const chartsOf = (host: HTMLElement) =>
     Object.fromEntries(
-      [...host.querySelectorAll('.dash-charts .spark')].map((chart) => [
-        chart.querySelector('figcaption span:first-child')!.textContent,
-        {
-          text: chart.textContent,
-          lines: Object.fromEntries(
-            [...chart.querySelectorAll('path.spark-line')].map((path) => [
-              path.getAttribute('class')!.replace('spark-line ', ''),
-              path.getAttribute('d'),
-            ]),
-          ),
-        },
-      ]),
+      [...host.querySelectorAll('.dash-metrics .metric-card')]
+        .flatMap((card) =>
+          card.querySelector('.hour-chart') ? [[card.querySelector('.metric-card-label')!.textContent, card]] : [],
+        )
+        .map(([label, chart]) => [
+          label as string,
+          {
+            text: (chart as Element).textContent,
+            lines: Object.fromEntries(
+              [...(chart as Element).querySelectorAll('path.hour-chart-line')].map((path) => [
+                path.getAttribute('class')!.replace('hour-chart-line ', ''),
+                path.getAttribute('d'),
+              ]),
+            ),
+          },
+        ]),
     )
   const worker = (name: string, cpuAllocatableMilli: number, memoryAllocatableBytes: number) => ({
     name,
@@ -336,8 +483,8 @@ describe('Factory', () => {
     expect(charts.CPU.text).toContain('of 16.0 cores')
     expect(charts.CPU.text).toContain('nodes')
     expect(charts.Memory.text).toContain('of 32.0 GiB')
-    expect(host.querySelector('#dash-node')!.textContent).toBe('Nodes')
-    expect(host.querySelectorAll('.dash-node .node-usage').length).toBe(2)
+    expect(host.querySelector('#dash-nodes')!.textContent).toBe('Nodes')
+    expect(host.querySelectorAll('.dash-nodes tbody tr').length).toBe(2)
   })
 
   // A point is the share it was when it was sampled: 7 of one node's 8 cores is
@@ -503,9 +650,10 @@ describe('Factory', () => {
     expect(CPU.text).not.toContain('peak')
   })
 
-  // Nothing to divide by: a chart of shares is left out when no sample of the
-  // hour carries what its nodes could allocate, so no NaN reaches the page
-  // (#122), and no point is drawn against the nodes of now instead (#141).
+  // Nothing to divide by: a chart of shares draws its empty state, not a line,
+  // when no sample of the hour carries what its nodes could allocate, so no
+  // NaN reaches the page (#122), and no point is drawn against the nodes of
+  // now instead (#141, #492).
   it.each([
     [
       'no node had figures',
@@ -527,13 +675,21 @@ describe('Factory', () => {
         }))
       },
     ],
-  ])('hides the last hour of CPU and memory when %s, and renders no NaN (#122, #141)', async (_, change) => {
-    const health = demoHealth(NOW)
-    change(health)
-    const { host } = await renderHealth(health)
-    expect(Object.keys(chartsOf(host))).toEqual(['API server response'])
-    expect(host.innerHTML).not.toContain('NaN')
-  })
+  ])(
+    'says there is no last hour of CPU and memory when %s, and renders no NaN (#122, #141, #492)',
+    async (_, change) => {
+      const health = demoHealth(NOW)
+      change(health)
+      const { host } = await renderHealth(health)
+      expect(Object.keys(chartsOf(host))).toEqual(['API server'])
+      for (const label of ['CPU', 'Memory']) {
+        const card = host.querySelector(`.dash-metrics .metric-card[aria-label="${label}"]`)!
+        expect(card.querySelector('.hour-chart-empty')).not.toBeNull()
+        expect(card.querySelector('path')).toBeNull()
+      }
+      expect(host.innerHTML).not.toContain('NaN')
+    },
+  )
 
   it('breaks the line at a sample that carries no allocatable, and draws the rest (#141)', async () => {
     const full = { cpuMilli: 4000, cpuAllocatableMilli: 8000, memoryBytes: 8 * GiB, memoryAllocatableBytes: 16 * GiB }

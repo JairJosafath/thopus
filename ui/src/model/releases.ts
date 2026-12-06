@@ -1,6 +1,8 @@
 // The releases the Crews tagged: each Crew's last one, as its status has it.
 
-import type { Crew, CrewRelease } from '../k8s/types'
+import type { Crew, CrewRelease, Unit } from '../k8s/types'
+import { deploysOf, healthTone, type DeployRow } from './deploys'
+import type { Tone } from './describe'
 import { REPO_URL } from './versions'
 import { compareText } from './order'
 
@@ -25,6 +27,81 @@ export function crewReleases(crews: Crew[]): CrewReleaseRow[] {
       release: c.status!.lastRelease!,
     }))
     .sort((a, b) => compareText(b.release.time, a.release.time) || compareText(a.key, b.key))
+}
+
+/**
+ * The deploy targets Work's Releases grid has a column for (#490, after Figma's
+ * 07 Releases): each target the rows' Units ship to, in the order of their
+ * spec.deploy, first seen first.
+ */
+export function releaseTargets(rows: CrewReleaseRow[], units: Unit[]): string[] {
+  const targets: string[] = []
+  for (const row of rows)
+    for (const d of deploysOf(unitOf(row, units) ?? NO_UNIT)) if (!targets.includes(d.target)) targets.push(d.target)
+  return targets
+}
+
+const NO_UNIT = { metadata: { name: '' }, spec: {} } as Unit
+
+/** The Unit a release row's Crew works, in its namespace. */
+export function unitOf(row: CrewReleaseRow, units: Unit[]): Unit | undefined {
+  return units.find((u) => u.metadata.name === row.unit && (u.metadata.namespace ?? '') === row.namespace)
+}
+
+/** One cell of the grid: what runs at a target, in a tone and words, or why nothing does. */
+export interface DeployCell {
+  /** A badge's tone and words; none for a cell that only says why nothing runs there. */
+  tone?: Tone
+  label: string
+  /** What runs there and what comes next, such as "runs v0.1.0 · v0.2.0 next". */
+  detail?: string
+  /** The version waits for a person to approve it. */
+  awaiting?: string
+  issue?: { number: number; url?: string }
+}
+
+/**
+ * What runs at `target` for the row's Unit. Absence is said in words (R-039 of
+ * the UX review): "Not a target" for a Unit that doesn't ship there, "Not yet"
+ * or "Waits for <target>" for one that hasn't yet.
+ */
+export function deployCell(row: CrewReleaseRow, units: Unit[], target: string): DeployCell {
+  const unit = unitOf(row, units)
+  const deploy: DeployRow | undefined = unit ? deploysOf(unit).find((d) => d.target === target) : undefined
+  if (!deploy) return { label: 'Not a target' }
+  const s = deploy.status
+  if (!s) return { label: deploy.after ? `Waits for ${deploy.after}` : 'Not yet' }
+  const runs = s.version ? `runs ${s.version}` : 'runs nothing yet'
+  const next = s.wantedVersion && s.wantedVersion !== s.version ? ` · ${s.wantedVersion} next` : ''
+  const cell: DeployCell = { label: '', detail: runs + next }
+  if (s.issue) cell.issue = { number: s.issue.number, url: s.issue.url }
+  switch (s.phase) {
+    case 'Deployed':
+      return { ...cell, tone: healthTone(s.health), label: s.health && s.health !== 'Unknown' ? s.health : 'Deployed' }
+    case 'Deploying':
+      return { ...cell, tone: 'progress', label: 'Deploying' }
+    case 'Failed':
+      return { ...cell, tone: 'error', label: 'Failed' }
+    default:
+      if (deploy.awaiting) return { ...cell, tone: 'waiting', label: 'Waits for approval', awaiting: deploy.awaiting }
+      return { ...cell, tone: 'waiting', label: deploy.after ? `Waits for ${deploy.after}` : 'Waiting' }
+  }
+}
+
+/** How a release's CI runs went, as a badge. */
+export const RELEASE_RUN_TONE: Record<NonNullable<CrewRelease['run']>, Tone> = {
+  Waiting: 'unknown',
+  Running: 'progress',
+  Succeeded: 'ok',
+  Failed: 'error',
+}
+
+/** How publishing a release went, as a badge. */
+export const PUBLISH_TONE: Record<NonNullable<CrewRelease['publish']>['state'], Tone> = {
+  Pending: 'unknown',
+  Publishing: 'progress',
+  Published: 'ok',
+  Failed: 'error',
 }
 
 /** How the CI runs a release's tag started went, in words. */

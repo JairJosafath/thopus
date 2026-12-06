@@ -43,6 +43,9 @@ describe('accessibility of the UI', () => {
     const obj = (kind, name) => [`${kind} ${name}`, `ns=${ns}&kind=${kind}&name=${name}`, 'region']
     pages = [
       ['Needs you', 'area=needs', 'heading'],
+      // The stage rail (#488): a person's stage selected, then a failing one.
+      ['Loop', 'area=loop', 'heading'],
+      ['Loop', 'area=loop&tab=monitor', 'heading'],
       ['Problems', 'area=problems', 'heading'],
       ['Problems and their units', 'area=story', 'heading'],
       ['Tasks', 'area=work', 'heading'],
@@ -99,6 +102,34 @@ describe('accessibility of the UI', () => {
       assert.equal(found.length, 0, `axe found violations in the ${theme} theme:\n${found.join('\n\n')}`)
     })
   }
+
+  it('has no WCAG 2.1 AA violation in the open Search or jump, in either theme (#494)', async () => {
+    const found = []
+    for (const theme of ['light', 'dark']) {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+        reducedMotion: 'reduce',
+        colorScheme: theme,
+      })
+      const page = await context.newPage()
+      await page.clock.setFixedTime(NOW)
+      try {
+        await page.goto(`${base}/?area=story`)
+        await page
+          .getByRole('heading', { name: 'Problems and their units', exact: true })
+          .first()
+          .waitFor({ timeout: 10000 })
+        await page.keyboard.press('Control+k')
+        await page.getByRole('dialog', { name: 'Search or jump' }).waitFor({ timeout: 5000 })
+        await page.keyboard.type('a')
+        const { violations } = await new AxeBuilder({ page }).include('.palette').withTags(WCAG).analyze()
+        if (violations.length) found.push(`${theme}:\n${describeViolations(violations)}`)
+      } finally {
+        await context.close()
+      }
+    }
+    assert.equal(found.length, 0, `axe found violations in Search or jump:\n${found.join('\n\n')}`)
+  })
 
   it('shows where the focus is on everything the keyboard reaches', async () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })

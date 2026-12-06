@@ -40,23 +40,6 @@
   background: var(--stage, var(--status-neutral-fg));
 }
 
-/* Work: the Needs a look strip, then the tabs, the width of the page. */
-.work {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  min-width: 0;
-  padding: 0 var(--gutter);
-}
-
-.work-tabs {
-  min-width: 0;
-}
-
-.work-tabs > .tabs-ui-panel {
-  padding-top: 14px;
-}
-
 .tab-count {
   margin-left: 6px;
 }
@@ -87,174 +70,6 @@
   margin-top: 8px;
   padding: 16px;
   font-size: 13px;
-}
-
-.board {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(150px, 1fr));
-  align-items: start;
-  gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.board-col {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 8px;
-  border-radius: 12px;
-  background: var(--bg-sunken);
-}
-
-.board-head {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 2px 4px 4px;
-  font-size: 12px;
-  font-weight: 650;
-  color: var(--text-secondary);
-}
-
-.board-count {
-  margin-left: auto;
-  font-weight: 500;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.task-card {
-  display: grid;
-  gap: 5px;
-  width: 100%;
-  padding: 9px 10px 10px;
-  border: 1px solid var(--border-default);
-  border-left: 3px solid var(--stage, var(--border-default));
-  border-radius: 9px;
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-xs);
-  font: inherit;
-  text-align: left;
-  color: var(--text-primary);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.task-card:hover {
-  border-color: var(--border-strong);
-  border-left-color: var(--stage, var(--border-strong));
-}
-
-.task-card.is-failed {
-  border-left-color: var(--status-error-fg);
-}
-
-.task-card-name {
-  font-size: 13px;
-  font-weight: 620;
-  overflow-wrap: anywhere;
-}
-
-.task-card-sub,
-.task-card-time {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
-/* The issue a Task works on, on one line. */
-
-.task-card-issue {
-  overflow: hidden;
-  font-size: 12px;
-  color: var(--text-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Crews: one card each; a paused or not-Ready one is marked by its edge and a note. */
-
-.crews {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 10px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.crew-card {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  padding: 10px 12px 11px;
-  border: 1px solid var(--border-default);
-  border-left: 3px solid var(--tone, var(--border-default));
-  border-radius: 9px;
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-xs);
-}
-
-.crew-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.crew-title {
-  margin-right: auto;
-  font-size: 13.5px;
-  font-weight: 620;
-  overflow-wrap: anywhere;
-}
-
-.crew-sub,
-.crew-time {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
-.crew-note {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  margin-top: 4px;
-  padding: 5px 8px;
-  border-radius: 6px;
-  background: var(--tone-bg);
-  color: var(--tone);
-  font-size: 12.5px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.crew-facts {
-  grid-template-columns: 84px minmax(0, 1fr);
-  gap: 6px 10px;
-  margin-top: 8px;
-  font-size: 12.5px;
-}
-
-.crew-active {
-  font-weight: 550;
-  overflow-wrap: anywhere;
-}
-
-.task-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-}
-
-.task-round {
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
 }
 
 .mini-timeline {
@@ -318,99 +133,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.attention {
-  padding: 4px 14px;
-  border: 1px solid color-mix(in srgb, var(--status-waiting-fg) 35%, var(--border-default));
-  border-radius: 12px;
-  background: var(--bg-surface);
-}
-
-.attention-error {
-  border-color: color-mix(in srgb, var(--status-error-fg) 35%, var(--border-default));
-}
-
-.attention-bar {
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.attention-toggle {
-  min-height: 36px;
-}
-
-.attention-icon {
-  flex: none;
-  color: var(--status-waiting-fg);
-}
-
-.attention-error .attention-icon {
-  color: var(--status-error-fg);
-}
-
-.attention-label {
-  flex: none;
-  font-weight: 650;
-}
-
-/* The first item, cut short to keep the strip one line. */
-.attention-first {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.attention-more {
-  flex: none;
-  color: var(--accent-fg);
-  font-size: 13px;
-  font-weight: 550;
-}
-
-.attention .fold-button[aria-expanded='false'] .fold-chevron {
-  transform: none;
-}
-
-.attention .fold-button[aria-expanded='true'] .fold-chevron {
-  transform: rotate(180deg);
-}
-
-.attention-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-  gap: 8px 24px;
-  margin: 4px 0 10px;
-  padding: 0;
-  list-style: none;
-}
-
-.attention-list[hidden] {
-  display: none;
-}
-
-.attention-item {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr);
-  gap: 10px;
-  align-items: baseline;
-  font-size: 13.5px;
-}
-
-.attention-item .tone-dot {
-  background: var(--tone);
-  transform: translateY(-1px);
-}
-
-.attention-detail {
-  margin-top: 2px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
 .link-button {
   padding: 0;
   border: 0;
@@ -440,27 +162,577 @@
   overflow-wrap: anywhere;
 }
 
-.slot-list {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding-left: 18px;
-  font-size: 13px;
-}
-
-ul.slot-list {
-  padding-left: 0;
-  list-style: none;
-}
-
-@media (max-width: 640px) {
-  .board {
-    grid-template-columns: repeat(6, minmax(140px, 1fr));
-  }
-}
-
 @keyframes blink {
   50% {
     opacity: 0.25;
+  }
+}
+
+/* Work (#490, after Figma's 04 Work board and 07 Releases). */
+
+/* The head: the area's name and the factory's health, then the headline numbers as Metric cards. */
+.work-head {
+  padding: var(--space-24) var(--gutter) var(--space-16);
+}
+
+.work-eyebrow {
+  color: var(--text-muted);
+}
+
+.work-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  margin: var(--space-4) 0;
+  font: var(--type-title-l);
+  letter-spacing: var(--type-title-l-tracking);
+}
+
+.work-desc {
+  max-width: 72ch;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.work-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-12);
+  padding: 0 var(--gutter) var(--space-16);
+}
+
+/* Work: the Needs a look strip, then the tabs, the width of the page. */
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+  min-width: 0;
+  padding: 0 var(--gutter);
+}
+
+.work-tabs {
+  min-width: 0;
+}
+
+.work-tabs > .tabs-ui-panel {
+  padding-top: var(--space-16);
+}
+
+/* Needs a look: one line on a surface, in the tone of its worst item. */
+.attention {
+  padding: var(--space-4) var(--space-16);
+  border: 1px solid color-mix(in srgb, var(--status-waiting-fg) 35%, var(--border-default));
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.attention-error {
+  border-color: color-mix(in srgb, var(--status-error-fg) 35%, var(--border-default));
+}
+
+.attention-bar {
+  font: var(--type-body-s);
+}
+
+.attention-toggle {
+  min-height: 36px;
+  gap: var(--space-8);
+}
+
+.attention-icon {
+  flex: none;
+  color: var(--status-waiting-fg);
+}
+
+.attention-error .attention-icon {
+  color: var(--status-error-fg);
+}
+
+.attention-label {
+  flex: none;
+  font: var(--type-body-s-strong);
+  color: var(--text-primary);
+}
+
+/* The first item, cut short to keep the strip one line. */
+.attention-first {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attention-more {
+  flex: none;
+  font: var(--type-caption);
+  color: var(--accent-fg);
+}
+
+.attention .fold-button[aria-expanded='false'] .fold-chevron {
+  transform: none;
+}
+
+.attention .fold-button[aria-expanded='true'] .fold-chevron {
+  transform: rotate(180deg);
+}
+
+.attention-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-8) var(--space-24);
+  margin: var(--space-4) 0 var(--space-12);
+  padding: 0;
+  list-style: none;
+}
+
+.attention-list[hidden] {
+  display: none;
+}
+
+.attention-item {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: baseline;
+  font: var(--type-body-s);
+}
+
+.attention-item .tone-dot {
+  background: var(--tone);
+  transform: translateY(-1px);
+}
+
+.attention-detail {
+  margin-top: var(--space-2);
+  font: var(--type-caption);
+  font-weight: 400;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The board: one row of 280px columns that scrolls sideways. */
+.board-summary {
+  flex: none;
+  margin-top: var(--space-4);
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
+.board-frame {
+  position: relative;
+}
+
+.board-scroll {
+  overflow-x: auto;
+  padding-bottom: var(--space-4);
+  border-radius: var(--radius-lg);
+  scroll-snap-type: x proximity;
+}
+
+.board-scroll:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.board {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-12);
+  width: max-content;
+  min-width: 100%;
+}
+
+.board-col {
+  display: flex;
+  flex: 0 0 280px;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+  min-height: 160px;
+  padding: var(--space-8);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-canvas);
+  scroll-snap-align: start;
+}
+
+/* A stage that waits on a person: dashed in the human tone, as Figma's Review spec. */
+.board-col-person {
+  border: 1px dashed var(--actor-human-fg);
+  background: color-mix(in srgb, var(--actor-human-bg) 60%, var(--bg-canvas));
+}
+
+.board-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 26px;
+  padding: 0 var(--space-4);
+  font: var(--type-body-s-strong);
+  color: var(--text-primary);
+}
+
+.board-head-icon {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.board-count {
+  font: var(--type-caption);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.board-you {
+  margin-left: auto;
+  font: var(--type-caption);
+  color: var(--actor-human-fg);
+}
+
+/* Columns off-screen: a fade at that edge and a cue naming them, which scrolls to them. */
+.board-fade {
+  position: absolute;
+  top: 0;
+  bottom: var(--space-4);
+  width: 120px;
+  pointer-events: none;
+}
+
+.board-fade-after {
+  right: 0;
+  background: linear-gradient(to right, transparent, var(--bg-surface));
+}
+
+.board-fade-before {
+  left: 0;
+  background: linear-gradient(to left, transparent, var(--bg-surface));
+}
+
+/* The cues sit in their own row above the board, so they never cover a column. */
+.board-cues {
+  display: flex;
+  gap: var(--space-8);
+  justify-content: space-between;
+  min-height: 28px;
+  margin-bottom: var(--space-8);
+}
+
+.board-view {
+  position: relative;
+}
+
+.board-more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+  min-height: 28px;
+  padding: var(--space-4) var(--space-12);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  font: var(--type-caption);
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.board-more:hover {
+  background: var(--bg-hover);
+}
+
+.board-more:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* The right-hand cue keeps to the right when there is no left-hand one. */
+.board-more-after {
+  margin-left: auto;
+}
+
+.board-more-back {
+  flex: none;
+  transform: rotate(180deg);
+}
+
+/* Figma's Board card: the name in Mono/S, the issue in Body/S Strong, one status and one meta line. */
+.task-card {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+  padding: var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.task-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
+.task-card:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* A Task that waits on a person, or failed, is drawn in its tone, as Figma's Needs you and Failed cards. */
+.task-card.is-person,
+.task-card.is-failed {
+  border-color: var(--tone);
+}
+
+.task-card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.task-card-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--type-mono-s);
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-card-actor {
+  display: inline-flex;
+  flex: none;
+}
+
+.task-card-actor.actor-agent {
+  color: var(--actor-agent-fg);
+}
+
+.task-card-actor.actor-human {
+  color: var(--actor-human-fg);
+}
+
+.task-card-issue {
+  display: -webkit-box;
+  overflow: hidden;
+  font: var(--type-body-s-strong);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.task-card-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+/* The meta line and the project are cut short with an ellipsis (R-034 of the UX review); the whole is the title. */
+.task-card-detail,
+.task-card-sub {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--type-caption);
+  font-weight: 400;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Crews: one card each; a paused or not-Ready one is drawn in its tone, with a note. */
+.crews {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-12);
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crew-card {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.crew-card.tone-error,
+.crew-card.tone-waiting {
+  border-color: var(--tone);
+}
+
+.crew-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.crew-title {
+  margin-right: auto;
+  font: var(--type-title-s);
+  letter-spacing: var(--type-title-s-tracking);
+  overflow-wrap: anywhere;
+}
+
+.crew-sub,
+.crew-time {
+  font: var(--type-caption);
+  font-weight: 400;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.crew-note {
+  display: flex;
+  gap: var(--space-6);
+  align-items: baseline;
+  margin-top: var(--space-4);
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--tone-bg);
+  color: var(--tone);
+  font: var(--type-body-s);
+  overflow-wrap: anywhere;
+}
+
+.crew-facts {
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: var(--space-6) var(--space-12);
+  margin-top: var(--space-8);
+  font: var(--type-body-s);
+}
+
+.crew-active {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Releases: a row per release, a column per deploy target. */
+.releases-scroll {
+  margin-top: var(--space-12);
+  overflow-x: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+}
+
+.releases-scroll:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.releases-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body-s);
+}
+
+.releases-table th,
+.releases-table td {
+  padding: var(--space-12) var(--space-16);
+  border-top: 1px solid var(--border-default);
+  text-align: left;
+  vertical-align: top;
+}
+
+.releases-table thead th {
+  border-top: 0;
+  background: var(--bg-sunken);
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.releases-table tbody th {
+  font-weight: 400;
+}
+
+.releases-table tbody tr.tone-error > th {
+  box-shadow: inset 3px 0 0 var(--status-error-fg);
+}
+
+.release-name {
+  display: block;
+  font: var(--type-body-s-strong);
+  white-space: nowrap;
+}
+
+.release-name a {
+  color: var(--text-primary);
+}
+
+.release-tag {
+  font: var(--type-mono-s);
+  color: var(--accent-fg);
+}
+
+.release-sub {
+  display: block;
+  margin-top: var(--space-4);
+  font: var(--type-caption);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* On a phone the grid falls to one column: each release a card, each cell a labelled line. */
+@media (max-width: 640px) {
+  .board-col {
+    flex-basis: 240px;
+  }
+
+  .releases-scroll {
+    border: 0;
+  }
+
+  .releases-table thead {
+    display: none;
+  }
+
+  .releases-table,
+  .releases-table tbody,
+  .releases-table tr,
+  .releases-table th,
+  .releases-table td {
+    display: block;
+  }
+
+  .releases-table tr {
+    margin-bottom: var(--space-12);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+  }
+
+  .releases-table th,
+  .releases-table td {
+    padding: var(--space-8) var(--space-12);
+  }
+
+  .releases-table tbody tr > :first-child {
+    border-top: 0;
+  }
+
+  .releases-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--space-4);
+    font: var(--type-overline);
+    letter-spacing: var(--type-overline-tracking);
+    text-transform: uppercase;
+    color: var(--text-muted);
   }
 }

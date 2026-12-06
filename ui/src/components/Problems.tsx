@@ -5,13 +5,13 @@
 // it with a prompt and a button to pause or resume it. These are the UI's three
 // writes when actions are off; the CRD decides what is accepted.
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { ProblemWriter } from '../k8s/problems'
 import type { Trouble } from '../k8s/sources'
 import type { Agent, Problem } from '../k8s/types'
 import { describeProblem, pauseAction, pauseRunsAction, sortProblems, type ProblemView } from '../model/problem'
 import { When } from './bits'
-import { ExternalLinkIcon, PlusIcon } from './icons'
+import { ChevronDownIcon, ExternalLinkIcon, LoaderIcon, PauseIcon, PlusIcon } from './icons'
 import { PanelState } from './PanelState'
 import { plannerLimit } from './objects/rows'
 import { ProblemDetails } from './problems/ProblemDetails'
@@ -22,7 +22,9 @@ import { RequestButtons } from './problems/RequestButtons'
 import { failedAnswers } from '../model/answers'
 import { pageHref as objectHref } from './objects/links'
 import './problems.css'
-import { Badge, Button } from './ui/kit'
+import { ActorChip, Badge, Button } from './ui/kit'
+import { buttonClass } from './ui/kitClasses'
+import { Menu } from './ui/Menu'
 
 export function Problems({
   problems,
@@ -167,8 +169,10 @@ function waitsFor(view: ProblemView): { text: string; tone: 'waiting' | 'error' 
 }
 
 /**
- * What a Problem's card and page show below its head: notes, what needs you, its
- * details and the prompt box. With `answering` (the Problem's page) each item
+ * The Problem page's main column below its head: why the last round failed,
+ * what needs the person (the planner's question first, as a callout with the
+ * prompt field to answer it), what the planner made of it, and, while
+ * nothing is asked, the prompt field to steer it. With `answering` each item
  * that waits for the person has its one-click answers.
  */
 export function ProblemBody({
@@ -176,37 +180,174 @@ export function ProblemBody({
   namespace,
   writer,
   answering = false,
+  rounds,
 }: {
   view: ProblemView
   namespace: string
   writer: ProblemWriter
   answering?: boolean
+  /** Its rounds, drawn after what needs you. */
+  rounds?: ReactNode
 }) {
   const answers: AnswerContext | undefined = answering
     ? { namespace, name: view.name, writer, prompts: view.prompts, written: view.promptsWritten }
     : undefined
+  // A hand-written Problem has no planner to steer: the API server refuses its prompts.
+  const prompt = view.handWritten ? null : (
+    <PromptForm
+      namespace={namespace}
+      name={view.name}
+      writer={writer}
+      needsInput={Boolean(view.needsInput)}
+      round={view.round}
+      paused={view.paused}
+    />
+  )
   return (
     <>
-      {view.pausedNote ? (
-        <div className="problem-note problem-note-waiting problem-paused" role="status">
-          {view.pausedNote}
-        </div>
-      ) : null}
-
-      {view.needsYou.length ? <NeedsYouBox view={view} namespace={namespace} answers={answers} /> : null}
       {view.failure ? (
         <div className="problem-note problem-note-error">
           <strong>The last round failed.</strong> {view.failure}
         </div>
       ) : null}
 
-      <ProblemDetails view={view} answers={answers} />
+      {view.needsYou.length ? (
+        <NeedsYouBox view={view} namespace={namespace} answers={answers} composer={view.needsInput ? prompt : null} />
+      ) : null}
 
-      {/* A hand-written Problem has no planner to steer: the API server refuses its prompts. */}
-      {view.handWritten ? null : (
-        <PromptForm namespace={namespace} name={view.name} writer={writer} needsInput={Boolean(view.needsInput)} />
-      )}
+      {rounds}
+
+      {hasDetails(view) ? (
+        <section className="panel problem-card-panel problem" aria-label="What the planner made of it">
+          <header className="problem-panel-head">
+            <h2 className="problem-panel-title">What the planner made of it</h2>
+          </header>
+          <ProblemDetails view={view} answers={answers} />
+        </section>
+      ) : null}
+
+      {prompt && !view.needsInput ? (
+        <section className="panel problem-card-panel problem-steer" aria-label="Steer it">
+          <header className="problem-panel-head">
+            <h2 className="problem-panel-title">Steer it</h2>
+            <span className="problem-panel-hint">a prompt for its planner</span>
+          </header>
+          {prompt}
+        </section>
+      ) : null}
     </>
+  )
+}
+
+/** Whether ProblemDetails has anything to show. */
+function hasDetails(view: ProblemView): boolean {
+  const r = view.requests
+  return Boolean(
+    view.tended.length ||
+    view.choices.length ||
+    view.issues.length ||
+    view.failedWaiting ||
+    view.suggestionsWaiting ||
+    view.apps.length ||
+    r.taking ||
+    r.list.length ||
+    r.failure,
+  )
+}
+
+/**
+ * The Problem page's Pause control while it runs (the UX review's R-006):
+ * one Pause menu whose two items say what each stops, pausing the Problem
+ * (spec.paused: running Tasks finish) or it and its runs (spec.pauseRuns too).
+ * A paused Problem shows its banner instead, with Resume.
+ */
+export function PauseMenu({
+  namespace,
+  view,
+  writer,
+  onError,
+}: {
+  namespace: string
+  view: ProblemView
+  writer: ProblemWriter
+  onError: (error: WriteError | undefined) => void
+}) {
+  const [sending, setSending] = useState(false)
+  const pause = pauseAction(view)
+  const runs = pauseRunsAction(view.pauseRuns, 'problem')
+
+  async function run(write: () => Promise<void>) {
+    setSending(true)
+    onError(undefined)
+    try {
+      await write()
+    } catch (err) {
+      onError(writeError(err))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <Menu
+      className="problem-pause"
+      buttonClassName={buttonClass({ variant: 'secondary', size: 's', className: 'problem-pause-button' })}
+      button={
+        <>
+          {sending ? <LoaderIcon className="button-spinner" /> : <PauseIcon size={14} />}
+          {sending ? 'Pausing…' : pause.label}
+          <ChevronDownIcon size={14} />
+        </>
+      }
+      buttonLabel={`${pause.label} problem ${view.name}`}
+      label={`Pause problem ${view.name}`}
+      align="end"
+      items={[
+        {
+          id: 'pause',
+          label: pause.label,
+          hint: 'No new rounds or Tasks; running Tasks finish.',
+          onSelect: () => void run(() => writer.setPaused(namespace, view.name, pause.paused, view.pauseRuns)),
+        },
+        {
+          id: 'pause-runs',
+          label: runs.label,
+          hint: 'Also stops its running Tasks at their next tool call, each saved to resume where it stopped.',
+          onSelect: () => void run(() => writer.setPauseRuns(namespace, view.name, runs.pauseRuns)),
+        },
+      ]}
+    />
+  )
+}
+
+/**
+ * A paused Problem's banner under its head (Figma's 10b): what still runs, in
+ * the Paused condition's words, and Resume; with Pause runs or Resume runs
+ * beside it, so its runs can be stopped or let go while it stays paused.
+ */
+export function PausedBanner({
+  namespace,
+  view,
+  writer,
+  onError,
+}: {
+  namespace: string
+  view: ProblemView
+  writer: ProblemWriter
+  onError: (error: WriteError | undefined) => void
+}) {
+  return (
+    <div className="problem-banner problem-paused" role="status">
+      <PauseIcon size={16} className="problem-banner-icon" />
+      <p className="problem-banner-text">
+        {view.pausedNote ?? 'Paused: it starts no new round or Task.'}
+        {view.pauseRuns ? ' Its running Tasks are paused too.' : ''}
+      </p>
+      <div className="problem-banner-actions">
+        <PauseRunsButton namespace={namespace} view={view} writer={writer} onError={onError} />
+        <PauseButton namespace={namespace} view={view} writer={writer} onError={onError} />
+      </div>
+    </div>
   )
 }
 
@@ -300,91 +441,132 @@ export function PauseRunsButton({
   )
 }
 
-/** What only the person can decide: what the Problem waits for, then each item with what it would do and why. */
-function NeedsYouBox({ view, namespace, answers }: { view: ProblemView; namespace: string; answers?: AnswerContext }) {
-  const prompted = view.needsYou.some((n) => !n.request && !n.unit)
+/**
+ * What only the person can decide, as a callout: the planner's question
+ * first, with the prompt field to answer it (`composer`), then each other item
+ * with what it would do and why.
+ */
+function NeedsYouBox({
+  view,
+  namespace,
+  answers,
+  composer,
+}: {
+  view: ProblemView
+  namespace: string
+  answers?: AnswerContext
+  composer: ReactNode
+}) {
+  const asks = Boolean(view.needsInput)
+  // The planner's question leads the callout; the list holds the rest.
+  const items = asks ? view.needsYou.filter((n) => n.kind !== 'Input') : view.needsYou
+  const prompted = items.some((n) => !n.request && !n.unit)
+  const hint = [
+    prompted
+      ? answers && items.some((n) => n.issue)
+        ? 'Answer with a button, which adds a prompt saying so, or in a prompt of your own, such as "do what you suggest".'
+        : 'Answer in a prompt, such as "do what you suggest" or "close the CLI issue instead".'
+      : '',
+    items.some((n) => n.unit) ? 'A Unit is settled on its page, which says what to do.' : '',
+    items.some((n) => n.request)
+      ? 'A request from GitHub or a tracker is answered by accepting or declining it, not by a prompt: its words reach the planner only once you said yes.'
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const input = view.needsYou.find((n) => n.kind === 'Input')
   return (
-    <div className="problem-note problem-note-waiting problem-needs-you">
-      <strong>Needs you ({view.needsYouWaiting})</strong>
-      <ul className="problem-list problem-issues">
-        {view.needsYou.map((n) => (
-          <li key={`${n.kind}|${n.label}`}>
-            {/* The operator's question names the item already. */}
-            <span>{n.question}</span>
-            {n.url ? (
-              <>
-                {' '}
-                <a href={n.url} target="_blank" rel="noreferrer" title={n.label}>
-                  open <ExternalLinkIcon size={11} />
-                </a>
-              </>
-            ) : null}
-            {n.unit ? (
-              <>
-                {' '}
-                <a href={objectHref(namespace, 'Unit', n.unit)} title={n.label}>
-                  open the Unit
-                </a>
-              </>
-            ) : null}
-            {n.since ? (
-              <span className="section-hint" title={n.since}>
-                {' '}
-                · <When at={n.since} />
-              </span>
-            ) : null}
-            {n.recommend ? (
-              <div className="field-hint">
-                It would: {n.recommend}
-                {n.why ? ` — ${n.why}` : ''}
-              </div>
-            ) : null}
-            {answers && n.issue ? (
-              <AnswerButtons
-                context={answers}
-                label={n.label}
-                answers={failedAnswers(n.issue)}
-                recommended={n.recommended}
-              />
-            ) : null}
-            {answers && n.request ? (
-              <RequestButtons
-                namespace={answers.namespace}
-                name={answers.name}
-                writer={answers.writer}
-                releases={view.releases}
-                requestSources={view.requestSources}
-                resourceVersion={view.resourceVersion}
-                request={n.request}
-                label={n.label}
-                settled={
-                  'source' in n.request
-                    ? view.requests.settledSources[n.request.source]
-                    : view.requests.settled[n.request.repository.toLowerCase()]
-                }
-              />
-            ) : null}
-          </li>
-        ))}
-      </ul>
+    <section className="problem-callout problem-needs-you" aria-label={asks ? 'The planner asks' : 'Needs you'}>
+      <header className="problem-callout-head">
+        {asks ? (
+          <>
+            <ActorChip actor="agent" name="planner" />
+            <span className="problem-callout-over">
+              The planner asks{view.round ? ` · round ${view.round}` : ''}
+              {input?.since ? (
+                <>
+                  {' · '}
+                  <When at={input.since} />
+                </>
+              ) : null}
+            </span>
+          </>
+        ) : (
+          <span className="problem-callout-over">Needs you · {view.needsYouWaiting}</span>
+        )}
+      </header>
+      {asks ? <p className="problem-callout-question">{view.needsInput}</p> : null}
+      {composer}
+      {items.length ? (
+        <>
+          {asks ? <h3 className="problem-callout-sub">Also waiting for you</h3> : null}
+          <ul className="problem-list problem-issues problem-callout-items">
+            {items.map((n) => (
+              <li key={`${n.kind}|${n.label}`}>
+                {/* The operator's question names the item already. */}
+                <span>{n.question}</span>
+                {n.url ? (
+                  <>
+                    {' '}
+                    <a href={n.url} target="_blank" rel="noreferrer" title={n.label}>
+                      open <ExternalLinkIcon size={11} />
+                    </a>
+                  </>
+                ) : null}
+                {n.unit ? (
+                  <>
+                    {' '}
+                    <a href={objectHref(namespace, 'Unit', n.unit)} title={n.label}>
+                      open the Unit
+                    </a>
+                  </>
+                ) : null}
+                {n.since ? (
+                  <span className="section-hint" title={n.since}>
+                    {' '}
+                    · <When at={n.since} />
+                  </span>
+                ) : null}
+                {n.recommend ? (
+                  <div className="field-hint">
+                    It would: {n.recommend}
+                    {n.why ? ` — ${n.why}` : ''}
+                  </div>
+                ) : null}
+                {answers && n.issue ? (
+                  <AnswerButtons
+                    context={answers}
+                    label={n.label}
+                    answers={failedAnswers(n.issue)}
+                    recommended={n.recommended}
+                  />
+                ) : null}
+                {answers && n.request ? (
+                  <RequestButtons
+                    namespace={answers.namespace}
+                    name={answers.name}
+                    writer={answers.writer}
+                    releases={view.releases}
+                    requestSources={view.requestSources}
+                    resourceVersion={view.resourceVersion}
+                    request={n.request}
+                    label={n.label}
+                    settled={
+                      'source' in n.request
+                        ? view.requests.settledSources[n.request.source]
+                        : view.requests.settled[n.request.repository.toLowerCase()]
+                    }
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {view.needsYouWaiting > view.needsYou.length ? (
         <p className="field-hint">{view.needsYouWaiting - view.needsYou.length} more wait than are listed here.</p>
       ) : null}
-      <p className="field-hint">
-        {[
-          prompted
-            ? answers && view.needsYou.some((n) => n.issue)
-              ? 'Answer with a button, which adds a prompt saying so, or in a prompt of your own, such as "do what you suggest".'
-              : 'Answer in a prompt, such as "do what you suggest" or "close the CLI issue instead".'
-            : '',
-          view.needsYou.some((n) => n.unit) ? 'A Unit is settled on its page, which says what to do.' : '',
-          view.needsYou.some((n) => n.request)
-            ? 'A request from GitHub or a tracker is answered by accepting or declining it, not by a prompt: its words reach the planner only once you said yes.'
-            : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      </p>
-    </div>
+      {hint ? <p className="field-hint">{hint}</p> : null}
+    </section>
   )
 }
