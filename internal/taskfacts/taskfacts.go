@@ -69,7 +69,7 @@ func Metric(task *factoryv1beta1.Task) model.TaskMetricFacts {
 	status := &task.Status
 	f := model.TaskMetricFacts{
 		Namespace:    task.Namespace,
-		Unit:    task.Spec.UnitRef.Name,
+		Unit:         task.Spec.UnitRef.Name,
 		Kind:         string(task.Spec.Kind),
 		Benchmark:    task.Spec.Benchmark != nil,
 		Phase:        string(status.Phase),

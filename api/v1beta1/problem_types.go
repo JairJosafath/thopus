@@ -21,20 +21,60 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
-// ProblemSpec is an app idea in plain words, the follow-up prompts that steer
-// it, and the Agents that plan and build it.
+// ProblemSpec is what a Problem's Units are for. With an idea it is planned:
+// an app idea in plain words, the follow-up prompts that steer it, and the
+// Agents that plan and build it. Without one it is written by hand, with its
+// Units, and has no planner and no repository.
+// +kubebuilder:validation:XValidation:rule="has(self.idea) == has(oldSelf.idea)",message="idea is set at creation or never: a Problem is planned or written by hand for good"
+// +kubebuilder:validation:XValidation:rule="has(self.idea) || !(has(self.prompts) || has(self.releases) || has(self.requestSources))",message="prompts, releases and requestSources need an idea: a Problem written by hand has no planner"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.prompts) || size(oldSelf.prompts) == 0 || has(self.prompts)",message="prompts are append-only: an earlier prompt can't change or go"
 // +kubebuilder:validation:XValidation:rule="(has(self.promptsRetired) ? self.promptsRetired : 0) >= (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)",message="promptsRetired only grows"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.prompts) ? (has(self.promptsRetired) ? self.promptsRetired : 0) <= (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0) : (((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) < 0 || (((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) <= size(oldSelf.prompts) && (has(self.prompts) ? size(self.prompts) : 0) >= size(oldSelf.prompts) - ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) && oldSelf.prompts.all(i, p, i < ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0)) || self.prompts[i - ((has(self.promptsRetired) ? self.promptsRetired : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0))] == p)))",message="prompts are append-only: only the oldest can go, each counted in promptsRetired, and an earlier prompt can't change"
 // +kubebuilder:validation:XValidation:rule="!has(self.pauseRuns) || !self.pauseRuns || (has(self.paused) && self.paused)",message="pauseRuns needs paused: a Problem pauses its running Tasks only while its work is paused"
 type ProblemSpec struct {
-	// idea says in plain words what the app is for and who uses it. It can't
-	// change; steer with prompts.
+	// idea says in plain words what the app is for and who uses it. With one,
+	// a planner plans the Problem's Units in rounds, in the repository
+	// problem-<name>; without one the Problem and its Units are written by
+	// hand. It can't change; steer with prompts.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=4000
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="idea is immutable; add a prompt"
-	// +required
-	Idea string `json:"idea"`
+	// +optional
+	Idea string `json:"idea,omitempty"`
+
+	// displayName is a human-friendly name, such as "Webshop".
+	// +kubebuilder:validation:MaxLength=100
+	// +optional
+	DisplayName string `json:"displayName,omitempty"`
+
+	// description says what the Problem is, for a person reading the list.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Description string `json:"description,omitempty"`
+
+	// domainRefs name the Domains the Problem is about, such as webshop. Each
+	// of its Units is scaffolded with them under docs/agents/domain/.
+	// +kubebuilder:validation:MaxItems=5
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=253
+	// +listType=set
+	// +optional
+	DomainRefs []string `json:"domainRefs,omitempty"`
+
+	// layout is how the planner lays the Problem's Units out in
+	// repositories: monorepo or multirepo. Unset is the Project's, else
+	// monorepo. Every Unit sits at a repository's root for now.
+	// +optional
+	Layout Layout `json:"layout,omitempty"`
+
+	// preferences are how the person likes this solution built, in plain
+	// sentences, for the planner to follow. Unset are the Project's.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=300
+	// +listType=atomic
+	// +optional
+	Preferences []string `json:"preferences,omitempty"`
 
 	// prompts are follow-ups in plain words, oldest first. A prompt is only
 	// ever appended: an earlier one can't change. At most 50 are listed: the
@@ -73,10 +113,10 @@ type ProblemSpec struct {
 	// releases on for its Unit and sets the publishReleases of the Crew
 	// the Problem made for it; removing it leaves that Crew as it is.
 	// +listType=map
-	// +listMapKey=container
+	// +listMapKey=unit
 	// +kubebuilder:validation:MaxItems=10
 	// +kubebuilder:validation:XValidation:rule="self.all(a, !has(a.requests) || !has(a.requests.mode) || a.requests.mode == 'Off' || self.exists_one(b, has(b.requests) && has(b.requests.mode) && b.requests.mode != 'Off' && b.github.repository.lowerAscii() == a.github.repository.lowerAscii()))",message="at most one releases entry per GitHub repository may take requests: an issue is read once"
-	// +kubebuilder:validation:XValidation:rule="self.all(a, !has(a.source) || self.all(b, b.container == a.container || !has(b.source) || b.github.repository.lowerAscii() != a.github.repository.lowerAscii() || !(a.source.path == '.' || b.source.path == '.' || a.source.path == b.source.path || a.source.path.startsWith(b.source.path + '/') || b.source.path.startsWith(a.source.path + '/'))))",message="two releases entries of one GitHub repository need source folders apart, neither inside the other"
+	// +kubebuilder:validation:XValidation:rule="self.all(a, !has(a.source) || self.all(b, b.unit == a.unit || !has(b.source) || b.github.repository.lowerAscii() != a.github.repository.lowerAscii() || !(a.source.path == '.' || b.source.path == '.' || a.source.path == b.source.path || a.source.path.startsWith(b.source.path + '/') || b.source.path.startsWith(a.source.path + '/'))))",message="two releases entries of one GitHub repository need source folders apart, neither inside the other"
 	// +optional
 	Releases []ProblemRelease `json:"releases,omitempty"`
 
@@ -141,10 +181,10 @@ type ProblemSpec struct {
 // ProblemRelease is where a Unit's releases are published: the fields of a
 // Crew's publishReleases, for the Crew the Problem made for the Unit.
 type ProblemRelease struct {
-	// container names the Unit, a DNS label.
+	// unit names the Unit, a DNS label.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=63
-	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')",message="container must be a DNS label: lowercase letters, digits and '-'"
+	// +kubebuilder:validation:XValidation:rule="self.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')",message="unit must be a DNS label: lowercase letters, digits and '-'"
 	// +required
 	Unit string `json:"unit"`
 
@@ -471,7 +511,7 @@ type ProblemIssue struct {
 // ProblemSuggestion is a reviewer's suggestion waiting in the repository of a
 // Unit the Problem made, for the person to answer in a prompt.
 type ProblemSuggestion struct {
-	// container is the Unit whose repository has the suggestion.
+	// unit is the Unit whose repository has the suggestion.
 	// +kubebuilder:validation:MaxLength=253
 	// +required
 	Unit string `json:"unit"`
@@ -499,7 +539,7 @@ type ProblemSuggestion struct {
 // ProblemFailedIssue is an issue handed back to a person (status/needs-human) in
 // the repository of a Unit the Problem made, and why.
 type ProblemFailedIssue struct {
-	// container is the Unit whose repository has the issue.
+	// unit is the Unit whose repository has the issue.
 	// +kubebuilder:validation:MaxLength=253
 	// +required
 	Unit string `json:"unit"`
@@ -550,7 +590,7 @@ type ProblemHealing struct {
 	// +required
 	Kind string `json:"kind"`
 
-	// name of the item; container#number for an issue, owner/name#number for
+	// name of the item; unit#number for an issue, owner/name#number for
 	// a request, or source:key for a request source's item.
 	// +kubebuilder:validation:MaxLength=320
 	// +required
@@ -578,7 +618,7 @@ type ProblemNeedsYou struct {
 	// +required
 	Kind string `json:"kind"`
 
-	// name of the item; container#number for an issue, owner/name#number for
+	// name of the item; unit#number for an issue, owner/name#number for
 	// a request, or source:key for a request source's item.
 	// +kubebuilder:validation:MaxLength=320
 	// +required
@@ -662,7 +702,7 @@ type ProblemRequest struct {
 	// +optional
 	Round int32 `json:"round,omitempty"`
 
-	// issues are the issues it became, container#number.
+	// issues are the issues it became, unit#number.
 	// +listType=atomic
 	// +kubebuilder:validation:MaxItems=20
 	// +kubebuilder:validation:items:MaxLength=320
@@ -714,7 +754,7 @@ type ProblemRecommendation struct {
 // ProblemTendedIssue is a failed issue a round answered, as the Problem remembers
 // it: it is not raised again until its tries grow or a wait lapses.
 type ProblemTendedIssue struct {
-	// container is the Unit whose repository has the issue.
+	// unit is the Unit whose repository has the issue.
 	// +kubebuilder:validation:MaxLength=253
 	// +required
 	Unit string `json:"unit"`
@@ -803,7 +843,7 @@ type ProblemRequestShipped struct {
 // ProblemApp is a Unit the Problem made, or one spec.releases names, and how
 // its releases go: copied from the Crew, which holds every fact.
 type ProblemApp struct {
-	// container names the Unit.
+	// unit names the Unit.
 	// +kubebuilder:validation:MaxLength=253
 	// +required
 	Unit string `json:"unit"`
@@ -970,6 +1010,13 @@ type ProblemStatus struct {
 	// phase is Pending, Planning, Applying, Planned, NeedsInput or Failed.
 	// +optional
 	Phase ProblemPhase `json:"phase,omitempty"`
+
+	// domains are the installed Domains a round picked for the Problem
+	// while spec.domainRefs named none (plan/domains.yaml, #1760). They are
+	// picked once; spec.domainRefs, when set, wins over them.
+	// +listType=set
+	// +optional
+	Domains []string `json:"domains,omitempty"`
 
 	// autopilot is the mode the Problem runs in, set every reconcile:
 	// spec.autopilot, or the operator's default, Ask, when that is unset.
@@ -1184,6 +1231,7 @@ type ProblemStatus struct {
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced,categories=thopus
 // +kubebuilder:storageversion
+// +kubebuilder:printcolumn:name="Display Name",type=string,JSONPath=".spec.displayName"
 // +kubebuilder:printcolumn:name="Phase",type=string,JSONPath=".status.phase"
 // +kubebuilder:printcolumn:name="Round",type=integer,JSONPath=".status.round"
 // +kubebuilder:printcolumn:name="Suggestions",type=integer,JSONPath=".status.suggestionsWaiting"
@@ -1197,10 +1245,12 @@ type ProblemStatus struct {
 // spec as it was and pass.
 // +kubebuilder:validation:XValidation:rule="(has(self.spec.promptsRetired) ? self.spec.promptsRetired : 0) <= (has(oldSelf.spec.promptsRetired) ? oldSelf.spec.promptsRetired : 0) || (has(self.spec.promptsRetired) ? self.spec.promptsRetired : 0) <= (has(self.status) && has(self.status.promptsPlanned) ? self.status.promptsPlanned : 0)",message="promptsRetired can't pass status.promptsPlanned: retire only prompts a round has planned"
 
-// Problem is an app idea in plain words and its follow-up prompts. A planner
-// Agent turns each round (the idea, then each batch of new prompts) into the
-// model, a Crew per new Unit and the first issues, and says in plain
-// words what it chose. Deleting a Problem keeps what it made.
+// Problem is what a set of Units is for. Written with an idea in plain words
+// and its follow-up prompts, a planner Agent turns each round (the idea, then
+// each batch of new prompts) into Units, a Crew per new Unit and the first
+// issues, and says in plain words what it chose. Written without one, it is
+// the hand-written home of hand-written Units. It owns its Units: deleting
+// it deletes them, and keeps their repositories and its own.
 type Problem struct {
 	metav1.TypeMeta `json:",inline"`
 

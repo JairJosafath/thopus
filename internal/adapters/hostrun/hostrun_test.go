@@ -36,8 +36,8 @@ import (
 )
 
 const (
-	unit = "orders-api"
-	session   = "laptop-1"
+	unit    = "orders-api"
+	session = "laptop-1"
 	// issues is how many issues each world's repository has: the
 	// contracts' Tasks are of issues 3 to 9.
 	issues = 10

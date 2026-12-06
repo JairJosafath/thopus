@@ -787,10 +787,10 @@ func TestNoAgentWorksUntilTheStandardIsOnMain(t *testing.T) {
 	}
 	const open = "Pull request http://git.example/apps/orders-api/pulls/1 brings the files"
 	tests := []struct {
-		name      string
-		unit *factoryv1beta1.Unit
-		onMain    bool
-		why       string
+		name   string
+		unit   *factoryv1beta1.Unit
+		onMain bool
+		why    string
 	}{
 		{name: "adopted, the Standard's pull request open",
 			unit: adopting(func(c *factoryv1beta1.Unit) {
@@ -806,8 +806,8 @@ func TestNoAgentWorksUntilTheStandardIsOnMain(t *testing.T) {
 			}),
 			onMain: true},
 		{name: "adopted, not Ready yet: the Task waits for that",
-			unit: adopting(func(c *factoryv1beta1.Unit) { c.Status.Phase = factoryv1beta1.UnitPending }),
-			onMain:    true},
+			unit:   adopting(func(c *factoryv1beta1.Unit) { c.Status.Phase = factoryv1beta1.UnitPending }),
+			onMain: true},
 		{name: "scaffolded with the Standard",
 			unit: adopting(func(c *factoryv1beta1.Unit) { c.Spec.Adopt = false }), onMain: true},
 		{name: "adopted with no Standard",

@@ -48,10 +48,10 @@ import (
 // The names `kubebuilder init` runs with; replacements turns them into
 // template fields.
 const (
-	placeholderProject   = "placeholder-project"
-	placeholderUnit = "placeholder-container"
-	placeholderDomain    = placeholderProject + ".thopus.local"
-	placeholderRepo      = "thopus.local/" + placeholderProject + "/" + placeholderUnit
+	placeholderProject = "placeholder-project"
+	placeholderUnit    = "placeholder-container"
+	placeholderDomain  = placeholderProject + ".thopus.local"
+	placeholderRepo    = "thopus.local/" + placeholderProject + "/" + placeholderUnit
 )
 
 // initArgs are the arguments of `kubebuilder init`.

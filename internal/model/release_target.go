@@ -62,8 +62,8 @@ func ReleaseTarget(entry, mark string, marked bool, crew string) TargetAction {
 type TargetDiffers struct {
 	Problem, Crew         string
 	ProblemRepo, CrewRepo string
-	SameRepository      bool
-	PublishesNowhere    bool
+	SameRepository        bool
+	PublishesNowhere      bool
 }
 
 // crewTarget says where the held Crew's spec.publishReleases points.

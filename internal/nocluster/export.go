@@ -35,11 +35,11 @@ import (
 
 // The kinds and keys export and import name.
 const (
-	kindUnit = "Unit"
-	kindCrew      = "Crew"
-	keyMetadata   = "metadata"
-	keySpec       = "spec"
-	keyName       = "name"
+	kindUnit    = "Unit"
+	kindCrew    = "Crew"
+	keyMetadata = "metadata"
+	keySpec     = "spec"
+	keyName     = "name"
 )
 
 // personApproval is the approval of a Crew that holds every change for a

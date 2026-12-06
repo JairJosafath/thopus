@@ -55,7 +55,7 @@ func TestResolveLicense(t *testing.T) {
 	now := time.Date(2026, 10, 24, 0, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
 		name                     string
-		unit, project       string
+		unit, project            string
 		displayName, projectName string
 		want                     License
 	}{

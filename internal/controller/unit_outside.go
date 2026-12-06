@@ -120,7 +120,9 @@ func (r *UnitReconciler) wantedOutside(ctx context.Context,
 
 // ours reports whether the operator gave a's access, or is giving it: an
 // account it refused was given nothing.
-func ours(a factoryv1beta1.UnitOutsideAccount) bool { return a.State != factoryv1beta1.OutsideAccessRefused }
+func ours(a factoryv1beta1.UnitOutsideAccount) bool {
+	return a.State != factoryv1beta1.OutsideAccessRefused
+}
 
 // outsideAccess brings status.outsideAccounts and the accounts' access on
 // the host up to what the Unit's Crews name. Each change is written to

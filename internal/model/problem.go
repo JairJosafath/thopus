@@ -32,11 +32,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// The story kinds a plan may write besides the element kinds (plans/done/problem.md, B6).
-const (
-	KindProject      = "Project"
-	KindRelationship = "Relationship"
-)
+// KindProject is the Project's kind, the namespace's home.
+const KindProject = "Project"
 
 // PlanAPIVersion is the apiVersion the planner writes on every object in a
 // plan: the storage version (docs/plans/done/api-versions.md, decision 5).
@@ -67,6 +64,7 @@ const (
 	PlanSummaryFile    = "plan/summary.md"
 	PlanReleasesFile   = "plan/releases.yaml"
 	PlanParallelFile   = "plan/parallel.yaml"
+	PlanDomainsFile    = "plan/domains.yaml"
 	planIssuesDir      = "plan/issues/"
 )
 
@@ -76,18 +74,18 @@ const PlanDir = "plan"
 
 // The files the operator keeps on the problem repository's main for the planner (B4).
 const (
-	ProblemFile    = "problem.md"
+	ProblemFile  = "problem.md"
 	PlannerGuide = "PLANNER.md"
 )
 
 // PlanBranch is the branch a round's plan is pushed to (B5).
 func PlanBranch(round int) string { return "plan/" + strconv.Itoa(round) }
 
-// planKinds are the kinds a plan may write (B6).
-var planKinds = []string{KindProject, KindPerson, KindSoftwareSystem, KindUnit, KindDataStore, KindRelationship}
+// planKinds are the kinds a plan may write (B6): Units only. The Problem is
+// the object the plan is for, and the rest is the person's.
+var planKinds = []string{KindUnit}
 
-// PlanObject is one story object, from a plan or from the namespace. Fields a
-// kind doesn't have stay empty.
+// PlanObject is one Unit, from a plan or from the namespace.
 type PlanObject struct {
 	// APIVersion is set for a plan's objects; the namespace's leave it empty.
 	APIVersion string
@@ -96,19 +94,10 @@ type PlanObject struct {
 
 	DisplayName string
 	Description string
-	// Needs, KPIs and Location are a SoftwareSystem's. A plan's Location is
-	// LocationInternal when model.yaml leaves it out; a round sets it only on
-	// a system it creates, and later rounds keep the one it has.
-	Needs    []string
-	KPIs     []string
-	Location string
-	// Domains are a SoftwareSystem's domainRefs: the installed Domains it is
-	// about, picked by the round that creates it and never changed by a later
-	// one (#1760).
-	Domains []string
 
-	// SoftwareSystem is a Unit's or DataStore's.
-	SoftwareSystem string
+	// Problem is the Problem the Unit is part of. A plan may leave it out:
+	// its Units are the Problem's.
+	Problem string
 	// Type, GitProvider, Bundle, Framework, Standard, Compute and Deployment
 	// are a Unit's. A plan's Unit names a Bundle or its sides, never
 	// both; the namespace's carries both the Bundle and what it expanded to.
@@ -125,26 +114,37 @@ type PlanObject struct {
 	// Operations is a Unit's spec.operations: nil when model.yaml leaves
 	// it out, which leaves the defaults to the factory.
 	Operations *OperationsChoices
-	// Connector is a DataStore's.
-	Connector string
+	// Connectors are the Unit's spec.connectorRefs: the Connectors it is
+	// scaffolded with. A round may add one; one added after the scaffold is
+	// not applied.
+	Connectors []string
+	// Uses are the Unit's spec.uses: the other Units it works with. A round
+	// may add one, never take one away or change whether it bundles.
+	Uses []PlanUse
+}
 
-	// Source, Target and Bundles are a Relationship's.
-	Source  Ref
-	Target  Ref
-	Bundles bool
+// PlanUse is one entry of a Unit's spec.uses.
+type PlanUse struct {
+	Unit    string `yaml:"unit"`
+	Bundles bool   `yaml:"bundles,omitempty"`
+}
+
+// UsesUnit reports whether the Unit uses the Unit called name.
+func (o PlanObject) UsesUnit(name string) bool {
+	return slices.ContainsFunc(o.Uses, func(u PlanUse) bool { return u.Unit == name })
 }
 
 // Ref returns the object's kind and name.
 func (o PlanObject) Ref() Ref { return Ref{o.Kind, o.Name} }
 
-// PlanIssue is one issue a plan files, from plan/issues/<nn>-<container>.md.
+// PlanIssue is one issue a plan files, from plan/issues/<nn>-<unit>.md.
 type PlanIssue struct {
-	File      string
-	N         int
-	Unit string
-	Title     string
-	Labels    []string
-	Body      string
+	File   string
+	N      int
+	Unit   string
+	Title  string
+	Labels []string
+	Body   string
 	// After are the round numbers (N) of the plan's issues whose work this one
 	// needs merged first, from any Unit of the round.
 	After []int
@@ -181,8 +181,11 @@ type Plan struct {
 	Releases []string
 	// Parallel is parallel.yaml's say on how many issues the Problem's Crews
 	// build at once, relayed from a new prompt; nil when the file is absent
-	// (plans/done/problem-parallel.md, decision 4).
+	// (plans/done/brief-parallel.md, decision 4).
 	Parallel *PlanParallel
+	// Domains are domains.yaml's: the installed Domains the Problem is
+	// about, which a round may set only while the Problem has none (#1760).
+	Domains []string
 }
 
 // PlanParallel is plan/parallel.yaml: the number a new prompt asked for, and
@@ -260,6 +263,11 @@ func parsePlan(files map[string]string, needModel bool) (Plan, error) {
 		return Plan{}, fmt.Errorf("%s: %w", PlanReleasesFile, err)
 	}
 	plan.Releases = releases
+	domains, err := parsePlanDomains(files[PlanDomainsFile])
+	if err != nil {
+		return Plan{}, fmt.Errorf("%s: %w", PlanDomainsFile, err)
+	}
+	plan.Domains = domains
 	if s, ok := files[PlanParallelFile]; ok {
 		parallel, err := parsePlanParallel(s)
 		if err != nil {
@@ -362,6 +370,23 @@ func parsePlanParallel(s string) (PlanParallel, error) {
 	return PlanParallel{N: *parallel.Parallel, Why: why}, nil
 }
 
+// parsePlanDomains reads domains.yaml, `domains: [name, ...]`, strictly. An
+// absent or empty file sets no Domains.
+func parsePlanDomains(s string) ([]string, error) {
+	if strings.TrimSpace(s) == "" {
+		return nil, nil
+	}
+	var file struct {
+		Domains []string `yaml:"domains"`
+	}
+	dec := yaml.NewDecoder(strings.NewReader(s))
+	dec.KnownFields(true)
+	if err := dec.Decode(&file); err != nil {
+		return nil, fmt.Errorf("write `domains: [name, ...]`: %w", err)
+	}
+	return file.Domains, nil
+}
+
 type planManifest struct {
 	APIVersion string `yaml:"apiVersion"`
 	Kind       string `yaml:"kind"`
@@ -380,31 +405,20 @@ type planLocalRef struct {
 	Name string `yaml:"name"`
 }
 
-type planElementRef struct {
-	Kind string `yaml:"kind"`
-	Name string `yaml:"name"`
-}
-
-type planSystemSpec struct {
-	planText   `yaml:",inline"`
-	Needs      []string `yaml:"needs"`
-	KPIs       []string `yaml:"kpis"`
-	Location   string   `yaml:"location"`
-	DomainRefs []string `yaml:"domainRefs"`
-}
-
 type planUnitSpec struct {
-	planText          `yaml:",inline"`
-	SoftwareSystemRef planLocalRef    `yaml:"softwareSystemRef"`
-	Type              string          `yaml:"type"`
-	GitProviderRef    planLocalRef    `yaml:"gitProviderRef"`
-	BundleRef         *planLocalRef   `yaml:"bundleRef"`
-	FrameworkRef      planLocalRef    `yaml:"frameworkRef"`
-	StandardRef       *planLocalRef   `yaml:"standardRef"`
-	ComputeRef        *planLocalRef   `yaml:"computeRef"`
-	DeploymentRef     *planLocalRef   `yaml:"deploymentRef"`
-	Checks            string          `yaml:"checks"`
-	Operations        *planOperations `yaml:"operations"`
+	planText       `yaml:",inline"`
+	ProblemRef     *planLocalRef   `yaml:"problemRef"`
+	Type           string          `yaml:"type"`
+	GitProviderRef planLocalRef    `yaml:"gitProviderRef"`
+	BundleRef      *planLocalRef   `yaml:"bundleRef"`
+	FrameworkRef   planLocalRef    `yaml:"frameworkRef"`
+	StandardRef    *planLocalRef   `yaml:"standardRef"`
+	ComputeRef     *planLocalRef   `yaml:"computeRef"`
+	DeploymentRef  *planLocalRef   `yaml:"deploymentRef"`
+	Checks         string          `yaml:"checks"`
+	Operations     *planOperations `yaml:"operations"`
+	ConnectorRefs  []string        `yaml:"connectorRefs"`
+	Uses           []PlanUse       `yaml:"uses"`
 }
 
 type planOperations struct {
@@ -461,19 +475,6 @@ func hasTier(spec *yaml.Node) bool {
 	return value(spec, "tier") != nil || value(value(spec, "operations"), "tier") != nil
 }
 
-type planDataStoreSpec struct {
-	planText          `yaml:",inline"`
-	SoftwareSystemRef planLocalRef `yaml:"softwareSystemRef"`
-	ConnectorRef      planLocalRef `yaml:"connectorRef"`
-}
-
-type planRelationshipSpec struct {
-	Source      planElementRef `yaml:"source"`
-	Target      planElementRef `yaml:"target"`
-	Description string         `yaml:"description"`
-	Bundles     bool           `yaml:"bundles"`
-}
-
 func (r *planLocalRef) name() string {
 	if r == nil {
 		return ""
@@ -522,49 +523,22 @@ func decodePlanSpec(node *yaml.Node, o *PlanObject) error {
 		dec.KnownFields(true)
 		return dec.Decode(into)
 	}
-	switch o.Kind {
-	case KindProject, KindPerson:
-		var spec planText
-		if err := strict(&spec); err != nil {
-			return err
-		}
-		o.DisplayName, o.Description = spec.DisplayName, spec.Description
-	case KindSoftwareSystem:
-		var spec planSystemSpec
-		if err := strict(&spec); err != nil {
-			return err
-		}
-		o.DisplayName, o.Description, o.Needs, o.KPIs = spec.DisplayName, spec.Description, spec.Needs, spec.KPIs
-		o.Location, o.Domains = cmp.Or(spec.Location, LocationInternal), spec.DomainRefs
-	case KindUnit:
-		if hasTier(node) {
-			return errPlanTier
-		}
-		var spec planUnitSpec
-		if err := strict(&spec); err != nil {
-			return err
-		}
-		o.DisplayName, o.Description = spec.DisplayName, spec.Description
-		o.SoftwareSystem, o.Type, o.GitProvider = spec.SoftwareSystemRef.Name, spec.Type, spec.GitProviderRef.Name
-		o.Bundle, o.Framework, o.Standard = spec.BundleRef.name(), spec.FrameworkRef.Name, spec.StandardRef.name()
-		o.Compute, o.Deployment = spec.ComputeRef.name(), spec.DeploymentRef.name()
-		o.Checks, o.Operations = spec.Checks, spec.Operations.choices()
-	case KindDataStore:
-		var spec planDataStoreSpec
-		if err := strict(&spec); err != nil {
-			return err
-		}
-		o.DisplayName, o.Description = spec.DisplayName, spec.Description
-		o.SoftwareSystem, o.Connector = spec.SoftwareSystemRef.Name, spec.ConnectorRef.Name
-	case KindRelationship:
-		var spec planRelationshipSpec
-		if err := strict(&spec); err != nil {
-			return err
-		}
-		o.Description, o.Bundles = spec.Description, spec.Bundles
-		o.Source = Ref{spec.Source.Kind, spec.Source.Name}
-		o.Target = Ref{spec.Target.Kind, spec.Target.Name}
+	if o.Kind != KindUnit {
+		return nil
 	}
+	if hasTier(node) {
+		return errPlanTier
+	}
+	var spec planUnitSpec
+	if err := strict(&spec); err != nil {
+		return err
+	}
+	o.DisplayName, o.Description = spec.DisplayName, spec.Description
+	o.Problem, o.Type, o.GitProvider = spec.ProblemRef.name(), spec.Type, spec.GitProviderRef.Name
+	o.Bundle, o.Framework, o.Standard = spec.BundleRef.name(), spec.FrameworkRef.Name, spec.StandardRef.name()
+	o.Compute, o.Deployment = spec.ComputeRef.name(), spec.DeploymentRef.name()
+	o.Checks, o.Operations = spec.Checks, spec.Operations.choices()
+	o.Connectors, o.Uses = spec.ConnectorRefs, spec.Uses
 	return nil
 }
 
@@ -573,7 +547,7 @@ func decodePlanSpec(node *yaml.Node, o *PlanObject) error {
 func parsePlanIssue(path, s string) (PlanIssue, error) {
 	m := issueFile.FindStringSubmatch(path)
 	if m == nil {
-		return PlanIssue{}, errors.New("an issue file is named plan/issues/<nn>-<container>.md, such as 01-web.md")
+		return PlanIssue{}, errors.New("an issue file is named plan/issues/<nn>-<unit>.md, such as 01-web.md")
 	}
 	// The number lands in a Problem's status as an int32: a larger one would wrap.
 	n, err := strconv.ParseInt(m[1], 10, 32)
@@ -635,10 +609,18 @@ func parsePlanIssue(path, s string) (PlanIssue, error) {
 // CurrentModel is what a plan is checked against: the namespace now, the
 // installed catalog and the Problem.
 type CurrentModel struct {
-	// Namespace is the Problem's; a Project the plan makes is named after it.
+	// Namespace is the Problem's.
 	Namespace string
-	// Objects are the namespace's story objects.
+	// Problem is the Problem's name: every Unit of the plan is its.
+	Problem string
+	// Objects are the Problem's Units.
 	Objects []PlanObject
+	// OtherUnits are the names of the namespace's Units of other Problems,
+	// which a new Unit may not take.
+	OtherUnits []string
+	// Domains are the Problem's Domains, from its spec or an earlier round;
+	// a round sets them only while there are none.
+	Domains []string
 	// Catalog is every installed catalog entry.
 	Catalog []CatalogEntry
 	// Bundles are the namespace's Bundles.
@@ -715,7 +697,8 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 		seen[o.Ref()] = true
 		if !slices.Contains(planKinds, o.Kind) || !slices.Contains(planAPIVersions, o.APIVersion) {
 			refuse(subject, "a plan writes only %s objects of %s; "+
-				"anything else (a GitProvider, Secret, Agent, Crew, catalog entry, Task or Problem) is the person's to make",
+				"anything else (a Project, GitProvider, Secret, Agent, Crew, catalog entry, Task or Problem) is the "+
+				"person's to make",
 				joinAnd(planKinds), PlanAPIVersion)
 			continue
 		}
@@ -723,14 +706,16 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 			refuse(subject, "%s", reason)
 		}
 		checkSpecLimits(o, refuse)
-		if l := SystemLocation(o); o.Kind == KindSoftwareSystem && l != LocationInternal && l != LocationExternal {
-			refuse(subject, "location %q is not a SoftwareSystem location: write Internal or External", l)
+		if o.Problem != "" && o.Problem != current.Problem {
+			refuse(subject, "problemRef names %q; the plan's Units are Problem %s's, so leave problemRef out "+
+				"or name it", o.Problem, current.Problem)
 		}
+		checkUnitUses(plan, o, refuse)
 	}
 	for _, o := range current.Objects {
 		if !seen[o.Ref()] {
-			refuse(o.Ref().String(), "is in the namespace but not in %s; a plan deletes nothing, so keep it there unchanged",
-				PlanModelFile)
+			refuse(o.Ref().String(), "is a Unit of the Problem but not in %s; a plan deletes nothing, so keep it "+
+				"there unchanged", PlanModelFile)
 		}
 	}
 	for _, o := range changed {
@@ -738,12 +723,13 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 		for _, field := range lockedFields(o) {
 			was := lockedField(before, field[0])
 			if was != field[1] {
-				refuse(o.Ref().String(), "%s can't change (from %q to %q): a plan changes only the displayName, "+
-					"description, needs and kpis of what exists, and a Unit's checks; to change it, file an "+
+				refuse(o.Ref().String(), "%s can't change (from %q to %q): a plan changes only a Unit's displayName, "+
+					"description and checks, and adds to its connectorRefs and uses; to change it, file an "+
 					"issue in its repository",
 					field[0], was, field[1])
 			}
 		}
+		checkGrown(current, before, o, refuse)
 	}
 	for _, o := range created {
 		checkCreated(plan, current, o, refuse)
@@ -765,6 +751,73 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 	checkOperations(plan, current, refuse)
 	checkDomains(plan, current, refuse)
 	return out
+}
+
+// checkGrown checks what a plan adds to an existing Unit: connectorRefs and
+// uses only grow, a use keeps whether it bundles, and each Connector added
+// is one the Unit could take.
+func checkGrown(current CurrentModel, before, o PlanObject, refuse func(string, string, ...any)) {
+	subject := o.Ref().String()
+	for _, name := range before.Connectors {
+		if !slices.Contains(o.Connectors, name) {
+			refuse(subject, "connectorRefs drops %q; a plan takes nothing away, so keep it", name)
+		}
+	}
+	for _, use := range before.Uses {
+		i := slices.IndexFunc(o.Uses, func(u PlanUse) bool { return u.Unit == use.Unit })
+		switch {
+		case i < 0:
+			refuse(subject, "uses drops %q; a plan takes nothing away, so keep it", use.Unit)
+		case o.Uses[i].Bundles != use.Bundles:
+			refuse(subject, "uses: whether it bundles %q can't change; file an issue in its repository", use.Unit)
+		}
+	}
+	for _, name := range o.Connectors {
+		if !slices.Contains(before.Connectors, name) {
+			checkConnector(current, o, name, refuse)
+		}
+	}
+}
+
+// checkConnector checks a Connector a plan's Unit names: installed,
+// supporting the Unit's type and wired to its Framework, as the operator
+// checks it, so the round fails with the message the Unit would show.
+func checkConnector(current CurrentModel, o PlanObject, name string, refuse func(string, string, ...any)) {
+	subject := o.Ref().String()
+	entry, reason := catalogEntry(current.Catalog, SideConnector, name, o.Type)
+	if reason != "" {
+		refuse(subject, "connectorRefs %s", reason)
+		return
+	}
+	// #1958: the operator's NotWired check. An empty Framework is refused
+	// on the Unit itself.
+	framework := planFramework(o, current.Bundles)
+	if framework == "" {
+		return
+	}
+	if err := CheckWiring(framework, []CatalogEntry{entry}); err != nil {
+		refuse(subject, "connectorRefs: Connector %v, the Unit's Framework", err)
+	}
+}
+
+// checkUnitUses checks a plan's Unit's uses: each names another Unit of the
+// plan, once.
+func checkUnitUses(plan Plan, o PlanObject, refuse func(string, string, ...any)) {
+	subject := o.Ref().String()
+	seen := map[string]bool{}
+	for _, use := range o.Uses {
+		switch {
+		case seen[use.Unit]:
+			refuse(subject, "uses names %q twice; name each Unit once", use.Unit)
+		case use.Unit == o.Name:
+			refuse(subject, "uses names itself; a Unit uses other Units")
+		default:
+			if _, ok := findObject(plan.Objects, Ref{KindUnit, use.Unit}); !ok {
+				refuse(subject, "uses names %q, which is not a Unit of %s", use.Unit, PlanModelFile)
+			}
+		}
+		seen[use.Unit] = true
+	}
 }
 
 // checkParallel checks parallel.yaml (plans/done/problem-parallel.md, decisions 4
@@ -789,51 +842,16 @@ func checkParallel(plan Plan, current CurrentModel, refuse func(string, string, 
 	}
 }
 
-func checkCreated(plan Plan, current CurrentModel, o PlanObject, refuse func(string, string, ...any)) {
-	subject := o.Ref().String()
-	needSystem := func() {
-		ref := Ref{KindSoftwareSystem, o.SoftwareSystem}
-		system, ok := findObject(plan.Objects, ref)
-		if !ok {
-			refuse(subject, "softwareSystemRef names %q, which is not a SoftwareSystem of the plan", o.SoftwareSystem)
-			return
-		}
-		// An existing system keeps its location, whatever the plan says.
-		if before, ok := findObject(current.Objects, ref); ok {
-			system = before
-		}
-		if SystemLocation(system) == LocationExternal {
-			refuse(subject, "softwareSystemRef names %q, which is External: the factory builds nothing for a "+
-				"system the story only names, so put the %s in an Internal system", o.SoftwareSystem, o.Kind)
-		}
+func checkCreated(_ Plan, current CurrentModel, o PlanObject, refuse func(string, string, ...any)) {
+	if o.Kind != KindUnit {
+		return
 	}
-	switch o.Kind {
-	case KindProject:
-		if o.Name != current.Namespace {
-			refuse(subject, "a Project is named after its namespace; name it %s", current.Namespace)
-		}
-		for _, p := range current.Objects {
-			if p.Kind == KindProject {
-				refuse(subject, "the namespace has Project %s already; a plan makes a Project only when there is none", p.Name)
-				return
-			}
-		}
-		for _, p := range plan.Objects {
-			if p.Kind == KindProject && p.Name != o.Name {
-				refuse(subject, "the plan makes more than one Project; a namespace has one")
-				return
-			}
-		}
-	case KindUnit:
-		needSystem()
-		checkCreatedUnit(current, o, refuse)
-	case KindDataStore:
-		needSystem()
-		if _, reason := catalogEntry(current.Catalog, SideConnector, o.Connector, ""); reason != "" {
-			refuse(subject, "connectorRef %s", reason)
-		}
-	case KindRelationship:
-		checkCreatedRelationship(plan, current, o, refuse)
+	if slices.Contains(current.OtherUnits, o.Name) {
+		refuse(o.Ref().String(), "is the name of a Unit of another Problem in the namespace; pick another name")
+	}
+	checkCreatedUnit(current, o, refuse)
+	for _, name := range o.Connectors {
+		checkConnector(current, o, name, refuse)
 	}
 }
 
@@ -852,18 +870,21 @@ type specLimit struct {
 func specLimits(kind string) []specLimit {
 	displayName := specLimit{fieldDisplayName, 100, false, func(o PlanObject) any { return o.DisplayName }}
 	description := specLimit{fieldDescription, 1000, false, func(o PlanObject) any { return o.Description }}
-	switch kind {
-	case KindProject, KindPerson, KindUnit, KindDataStore:
-		return []specLimit{displayName, description}
-	case KindSoftwareSystem:
-		return []specLimit{displayName, description,
-			{"needs", 20, true, func(o PlanObject) any { return o.Needs }},
-			{"kpis", 20, true, func(o PlanObject) any { return o.KPIs }},
-			{"domainRefs", 5, true, func(o PlanObject) any { return o.Domains }}}
-	case KindRelationship:
-		return []specLimit{{"description", 200, false, func(o PlanObject) any { return o.Description }}}
+	if kind != KindUnit {
+		return nil
 	}
-	return nil
+	return []specLimit{displayName, description,
+		{"connectorRefs", 10, true, func(o PlanObject) any { return o.Connectors }},
+		{"uses", 20, true, func(o PlanObject) any { return useNames(o.Uses) }}}
+}
+
+// useNames are the Units of uses.
+func useNames(uses []PlanUse) []string {
+	out := make([]string, len(uses))
+	for i, u := range uses {
+		out[i] = u.Unit
+	}
+	return out
 }
 
 func checkSpecLimits(o PlanObject, refuse func(string, string, ...any)) {
@@ -982,56 +1003,7 @@ func planFramework(o PlanObject, bundles []Bundle) string {
 	return b.Framework
 }
 
-func checkCreatedRelationship(plan Plan, current CurrentModel, o PlanObject, refuse func(string, string, ...any)) {
-	subject := o.Ref().String()
-	for _, end := range []struct {
-		field string
-		ref   Ref
-	}{{"source", o.Source}, {"target", o.Target}} {
-		if _, ok := findObject(plan.Objects, end.ref); !ok || !slices.Contains(elementKinds, end.ref.Kind) {
-			refuse(subject, "%s names %s, which is not a Person, SoftwareSystem, Unit or DataStore of the plan",
-				end.field, end.ref)
-		}
-	}
-	if o.Source == o.Target {
-		refuse(subject, "points to itself; a Relationship links two elements")
-	}
-	if o.Bundles && (o.Source.Kind != KindUnit || o.Target.Kind != KindUnit) {
-		refuse(subject, "bundles is set, but only a Unit to Unit link can bundle")
-	}
-	source, _ := findObject(plan.Objects, o.Source)
-	target, _ := findObject(plan.Objects, o.Target)
-	if source.Kind == KindUnit && target.Kind == KindDataStore {
-		for _, entry := range current.Catalog {
-			if entry.Side != SideConnector || entry.Name != target.Connector {
-				continue
-			}
-			if !entry.Supports(source.Type) {
-				refuse(subject, "DataStore %s's Connector %s does not support %s, the type of Unit %s",
-					target.Name, entry.Name, source.Type, source.Name)
-			}
-			// #1958: the operator's NotWired check, so the round fails with
-			// the message the Unit would show. An empty Framework is
-			// refused on the Unit itself.
-			framework := planFramework(source, current.Bundles)
-			if framework == "" {
-				continue
-			}
-			if err := CheckWiring(framework, []CatalogEntry{entry}); err != nil {
-				refuse(subject, "DataStore %s's Connector %v, the Framework of Unit %s",
-					target.Name, err, source.Name)
-			}
-		}
-	}
-}
-
-// SystemLocation is a SoftwareSystem's location, LocationInternal when it
-// has none, as the API defaults it.
-func SystemLocation(o PlanObject) string { return cmp.Or(o.Location, LocationInternal) }
-
 var unitTypes = []string{TypeStaticSite, TypeService, TypeJob, TypeWorker, TypeMobileApp, TypeCLI, TypeExtension, TypeOperator, TypeFunction}
-
-var elementKinds = []string{KindPerson, KindSoftwareSystem, KindUnit, KindDataStore}
 
 func checkPlanIssue(plan Plan, current CurrentModel, issue PlanIssue, refuse func(string, string, ...any)) {
 	checkNeverPaths(issue, refuse)
@@ -1104,7 +1076,7 @@ func checkAfter(plan Plan, issue PlanIssue, refuse func(string, string, ...any))
 		blockers := issuesNumbered(plan.Issues, n)
 		switch {
 		case len(blockers) == 0:
-			refuse(issue.File, "after: names %d, which is no issue of the plan; name the nn of a plan/issues/<nn>-<container>.md", n)
+			refuse(issue.File, "after: names %d, which is no issue of the plan; name the nn of a plan/issues/<nn>-<unit>.md", n)
 		case len(blockers) > 1:
 			refuse(issue.File, "after: names %d, which %d issues share; give each issue its own number", n, len(blockers))
 		case slices.Contains(blockers[0].Labels, LabelDesign):
@@ -1119,7 +1091,7 @@ func checkAfter(plan Plan, issue PlanIssue, refuse func(string, string, ...any))
 
 // checkUses refuses a uses: on a design idea, and one that names the issue's
 // own Unit, a Unit twice, one not in the plan, one the issue's
-// Unit has no Relationship to, or one with neither a release made nor
+// Unit's spec.uses doesn't name, or one with neither a release made nor
 // one the round makes: released in releases.yaml, with an issue of the round
 // to release, since a release with no work is never made (R7).
 func checkUses(plan Plan, current CurrentModel, issue PlanIssue, refuse func(string, string, ...any)) {
@@ -1146,9 +1118,9 @@ func checkUses(plan Plan, current CurrentModel, issue PlanIssue, refuse func(str
 			refuse(issue.File, "uses: names %q, which is not a Unit of %s", name, PlanModelFile)
 			continue
 		}
-		if !hasRelationship(plan.Objects, Ref{KindUnit, issue.Unit}, Ref{KindUnit, name}) {
-			refuse(issue.File, "uses: names %q, but no Relationship goes from Unit %s to it; "+
-				"add one to %s that says what %s uses it for", name, issue.Unit, PlanModelFile, issue.Unit)
+		if own, _ := findObject(plan.Objects, Ref{KindUnit, issue.Unit}); !own.UsesUnit(name) {
+			refuse(issue.File, "uses: names %q, but Unit %s's spec.uses doesn't; add it there in %s",
+				name, issue.Unit, PlanModelFile)
 			continue
 		}
 		if slices.Contains(current.Released, name) {
@@ -1163,13 +1135,6 @@ func checkUses(plan Plan, current CurrentModel, issue PlanIssue, refuse func(str
 				"a release with no work is never made, so file its work in this round", name)
 		}
 	}
-}
-
-// hasRelationship reports whether a Relationship goes from source to target.
-func hasRelationship(objects []PlanObject, source, target Ref) bool {
-	return slices.ContainsFunc(objects, func(o PlanObject) bool {
-		return o.Kind == KindRelationship && o.Source == source && o.Target == target
-	})
 }
 
 // checkOrderCycle refuses a plan whose after: lines make a cycle, once per
@@ -1310,23 +1275,17 @@ func findObject(objects []PlanObject, ref Ref) (PlanObject, bool) {
 // A Unit on a Bundle locks the Bundle, not the sides it expanded to:
 // the namespace's carries both, a plan's only the Bundle (#1622).
 func lockedFields(o PlanObject) [][2]string {
-	switch o.Kind {
-	case KindUnit:
-		fields := make([][2]string, 0, 8)
-		fields = append(fields, [2]string{"softwareSystemRef", o.SoftwareSystem}, [2]string{"type", o.Type},
-			[2]string{"gitProviderRef", o.GitProvider}, [2]string{"bundleRef", o.Bundle})
-		if o.Bundle != "" {
-			return fields
-		}
-		return append(fields, [2]string{"frameworkRef", o.Framework}, [2]string{"standardRef", o.Standard},
-			[2]string{"computeRef", o.Compute}, [2]string{"deploymentRef", o.Deployment})
-	case KindDataStore:
-		return [][2]string{{"softwareSystemRef", o.SoftwareSystem}, {"connectorRef", o.Connector}}
-	case KindRelationship:
-		return [][2]string{{"source", o.Source.String()}, {"target", o.Target.String()},
-			{"bundles", strconv.FormatBool(o.Bundles)}}
+	if o.Kind != KindUnit {
+		return nil
 	}
-	return nil
+	fields := make([][2]string, 0, 8)
+	fields = append(fields, [2]string{"type", o.Type},
+		[2]string{"gitProviderRef", o.GitProvider}, [2]string{"bundleRef", o.Bundle})
+	if o.Bundle != "" {
+		return fields
+	}
+	return append(fields, [2]string{"frameworkRef", o.Framework}, [2]string{"standardRef", o.Standard},
+		[2]string{"computeRef", o.Compute}, [2]string{"deploymentRef", o.Deployment})
 }
 
 func lockedField(o PlanObject, name string) string {
@@ -1340,7 +1299,7 @@ func lockedField(o PlanObject, name string) string {
 
 func sameObject(a, b PlanObject) bool {
 	return a.DisplayName == b.DisplayName && a.Description == b.Description &&
-		slices.Equal(a.Needs, b.Needs) && slices.Equal(a.KPIs, b.KPIs) &&
+		slices.Equal(sortedDomains(a.Connectors), sortedDomains(b.Connectors)) && slices.Equal(a.Uses, b.Uses) &&
 		slices.Equal(lockedFields(a), lockedFields(b))
 }
 

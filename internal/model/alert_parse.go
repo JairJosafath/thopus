@@ -154,7 +154,7 @@ func ParseAlertmanager(body []byte, labels AlertLabels) (alerts []Alert, more in
 			Description: alertBlock(firstNonEmpty(in.Annotations["description"], in.Annotations["message"]), maxAlertDescription),
 			StartsAt:    alertTime(in.StartsAt),
 			URL:         firstAlertURL(in.GeneratorURL, d.ExternalURL),
-			Unit:   alertLine(in.Labels[labels.Unit], maxAlertHint),
+			Unit:        alertLine(in.Labels[labels.Unit], maxAlertHint),
 			Namespace:   alertLine(in.Labels[labels.Namespace], maxAlertHint),
 		}
 		if a.Resolved {
@@ -281,13 +281,13 @@ func sentryIssueAlert(d sentryDelivery, unitLabel string) Alert {
 		}
 	}
 	a := Alert{
-		Key:       sentryKey(string(e.IssueID), project, string(e.Title)),
-		Name:      alertLine(string(e.Title), maxAlertName),
-		Summary:   alertLine(string(e.Culprit), maxAlertSummary),
-		StartsAt:  alertTime(string(e.Datetime)),
-		URL:       firstAlertURL(string(e.WebURL), string(e.IssueURL), string(e.URL)),
-		Unit: alertLine(tags[unitLabel], maxAlertHint),
-		Project:   alertLine(project, maxAlertHint),
+		Key:      sentryKey(string(e.IssueID), project, string(e.Title)),
+		Name:     alertLine(string(e.Title), maxAlertName),
+		Summary:  alertLine(string(e.Culprit), maxAlertSummary),
+		StartsAt: alertTime(string(e.Datetime)),
+		URL:      firstAlertURL(string(e.WebURL), string(e.IssueURL), string(e.URL)),
+		Unit:     alertLine(tags[unitLabel], maxAlertHint),
+		Project:  alertLine(project, maxAlertHint),
 	}
 	if message := alertBlock(string(e.Message), maxAlertDescription); message != a.Name {
 		a.Description = message
@@ -377,7 +377,7 @@ type genericAlert struct {
 	Title       jsonText            `json:"title"`
 	Summary     jsonText            `json:"summary"`
 	Description jsonText            `json:"description"`
-	Unit   jsonText            `json:"unit"`
+	Unit        jsonText            `json:"unit"`
 	Namespace   jsonText            `json:"namespace"`
 	StartsAt    jsonText            `json:"startsAt"`
 	EndsAt      jsonText            `json:"endsAt"`
@@ -417,7 +417,7 @@ func ParseGenericAlert(body []byte, names AlertLabels) ([]Alert, error) {
 		Description: alertBlock(string(in.Description), maxAlertDescription),
 		StartsAt:    alertTime(string(in.StartsAt)),
 		URL:         alertURL(string(in.URL)),
-		Unit:   alertLine(firstNonEmpty(string(in.Unit), labels[names.Unit]), maxAlertHint),
+		Unit:        alertLine(firstNonEmpty(string(in.Unit), labels[names.Unit]), maxAlertHint),
 		Namespace:   alertLine(firstNonEmpty(string(in.Namespace), labels[names.Namespace]), maxAlertHint),
 	}
 	if a.Resolved {

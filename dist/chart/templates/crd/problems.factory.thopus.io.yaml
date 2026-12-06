@@ -1,22 +1,30 @@
----
+{{- if .Values.crd.enabled }}
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
+    {{- if .Values.crd.keep }}
+    "helm.sh/resource-policy": keep
+    {{- end }}
     controller-gen.kubebuilder.io/version: v0.22.0
-  name: briefs.factory.thopus.io
+  name: problems.factory.thopus.io
 spec:
+  conversion:
+    strategy: None
   group: factory.thopus.io
   names:
     categories:
     - thopus
-    kind: Brief
-    listKind: BriefList
-    plural: briefs
-    singular: brief
+    kind: Problem
+    listKind: ProblemList
+    plural: problems
+    singular: problem
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
+    - jsonPath: .spec.displayName
+      name: Display Name
+      type: string
     - jsonPath: .status.phase
       name: Phase
       type: string
@@ -42,10 +50,12 @@ spec:
     schema:
       openAPIV3Schema:
         description: |-
-          Brief is an app idea in plain words and its follow-up prompts. A planner
-          Agent turns each round (the idea, then each batch of new prompts) into the
-          model, a Crew per new Container and the first issues, and says in plain
-          words what it chose. Deleting a Brief keeps what it made.
+          Problem is what a set of Units is for. Written with an idea in plain words
+          and its follow-up prompts, a planner Agent turns each round (the idea, then
+          each batch of new prompts) into Units, a Crew per new Unit and the first
+          issues, and says in plain words what it chose. Written without one, it is
+          the hand-written home of hand-written Units. It owns its Units: deleting
+          it deletes them, and keeps their repositories and its own.
         properties:
           apiVersion:
             description: |-
@@ -69,7 +79,7 @@ spec:
             properties:
               agents:
                 default: {}
-                description: agents names the Agents the Brief works with.
+                description: agents names the Agents the Problem works with.
                 properties:
                   designer:
                     default:
@@ -128,8 +138,8 @@ spec:
                 type: object
               autopilot:
                 description: |-
-                  autopilot says whether the Brief tends its failed issues by itself, in
-                  tending rounds with no new prompt (docs/plans/done/brief-autopilot.md):
+                  autopilot says whether the Problem tends its failed issues by itself, in
+                  tending rounds with no new prompt (docs/plans/done/problem-autopilot.md):
                   Off tends nothing; Ask decides them and lists each answer under
                   status.needsYou for a prompt to confirm; On applies them. Unset is the
                   operator's default, Ask.
@@ -138,12 +148,32 @@ spec:
                 - Ask
                 - "On"
                 type: string
+              description:
+                description: description says what the Problem is, for a person reading
+                  the list.
+                maxLength: 1000
+                type: string
+              displayName:
+                description: displayName is a human-friendly name, such as "Webshop".
+                maxLength: 100
+                type: string
+              domainRefs:
+                description: |-
+                  domainRefs name the Domains the Problem is about, such as webshop. Each
+                  of its Units is scaffolded with them under docs/agents/domain/.
+                items:
+                  maxLength: 253
+                  minLength: 1
+                  type: string
+                maxItems: 5
+                type: array
+                x-kubernetes-list-type: set
               gitProviderRef:
                 default:
                   name: gitea
                 description: |-
-                  gitProviderRef names the GitProvider that hosts the Brief's repository
-                  and the repositories of the Containers it plans.
+                  gitProviderRef names the GitProvider that hosts the Problem's repository
+                  and the repositories of the Units it plans.
                 properties:
                   name:
                     description: name of the referenced object.
@@ -155,19 +185,30 @@ spec:
                 type: object
               idea:
                 description: |-
-                  idea says in plain words what the app is for and who uses it. It can't
-                  change; steer with prompts.
+                  idea says in plain words what the app is for and who uses it. With one,
+                  a planner plans the Problem's Units in rounds, in the repository
+                  problem-<name>; without one the Problem and its Units are written by
+                  hand. It can't change; steer with prompts.
                 maxLength: 4000
                 minLength: 1
                 type: string
                 x-kubernetes-validations:
                 - message: idea is immutable; add a prompt
                   rule: self == oldSelf
+              layout:
+                description: |-
+                  layout is how the planner lays the Problem's Units out in
+                  repositories: monorepo or multirepo. Unset is the Project's, else
+                  monorepo. Every Unit sits at a repository's root for now.
+                enum:
+                - monorepo
+                - multirepo
+                type: string
               parallel:
                 description: |-
-                  parallel is how many issues each Crew the Brief made works on at once,
+                  parallel is how many issues each Crew the Problem made works on at once,
                   set on those Crews every reconcile, earlier rounds' included
-                  (docs/plans/done/brief-parallel.md). Unset is the operator's default, 3.
+                  (docs/plans/done/problem-parallel.md). Unset is the operator's default, 3.
                 format: int32
                 maximum: 5
                 minimum: 1
@@ -175,19 +216,30 @@ spec:
               pauseRuns:
                 description: |-
                   pauseRuns, with paused, also pauses running Tasks at their next tool
-                  boundary (docs/plans/done/self-hosting.md, step 12): the Brief sets pauseRuns
+                  boundary (docs/plans/done/self-hosting.md, step 12): the Problem sets pauseRuns
                   on the Crews it paused, as it does paused, and pauses its planner Task's
                   run. Unset, each paused run resumes where it stopped.
                 type: boolean
               paused:
                 description: |-
-                  paused stops the Brief's work in one step (docs/plans/done/upgrade-in-place.md):
-                  while true, the Brief pauses every Crew it made, marking each with
-                  factory.thopus.io/paused-by: brief, starts no new round (a new prompt waits)
+                  paused stops the Problem's work in one step (docs/plans/done/upgrade-in-place.md):
+                  while true, the Problem pauses every Crew it made, marking each with
+                  factory.thopus.io/paused-by: problem, starts no new round (a new prompt waits)
                   and tends no failed issue; a planner Task already started runs to its
                   end. Set back to false, it unpauses only the Crews it marked, so a Crew
                   paused by hand stays paused. The Paused condition says what still runs.
                 type: boolean
+              preferences:
+                description: |-
+                  preferences are how the person likes this solution built, in plain
+                  sentences, for the planner to follow. Unset are the Project's.
+                items:
+                  maxLength: 300
+                  minLength: 1
+                  type: string
+                maxItems: 20
+                type: array
+                x-kubernetes-list-type: atomic
               prompts:
                 description: |-
                   prompts are follow-ups in plain words, oldest first. A prompt is only
@@ -203,8 +255,8 @@ spec:
                 type: array
                 x-kubernetes-list-type: atomic
                 x-kubernetes-validations:
-                - message: 'a Brief lists at most 50 prompts: in the write that appends,
-                    drop the oldest prompts rounds have planned (status.promptsPlanned
+                - message: 'a Problem lists at most 50 prompts: in the write that
+                    appends, drop the oldest prompts rounds have planned (status.promptsPlanned
                     counts them) and raise promptsRetired by as many'
                   rule: size(self) <= 50
               promptsRetired:
@@ -221,7 +273,7 @@ spec:
                   every: Day
                 description: |-
                   releaseCadence is how often the apps' releases go out
-                  (docs/plans/done/release-cadence.md): the Brief writes it onto every Crew it
+                  (docs/plans/done/release-cadence.md): the Problem writes it onto every Crew it
                   made, every reconcile (a Crew it didn't make keeps its own), and under
                   Day or Week its rounds file every issue and taken suggestion of a
                   released app into the release in progress, so a day's work is one
@@ -279,24 +331,15 @@ spec:
                   rule: '!has(self.weekday) || self.every == ''Week'''
               releases:
                 description: |-
-                  releases name the Containers whose releases the person asks for, and the
+                  releases name the Units whose releases the person asks for, and the
                   GitHub repository each one's releases are published to. An entry turns
-                  releases on for its Container and sets the publishReleases of the Crew
-                  the Brief made for it; removing it leaves that Crew as it is.
+                  releases on for its Unit and sets the publishReleases of the Crew
+                  the Problem made for it; removing it leaves that Crew as it is.
                 items:
                   description: |-
-                    BriefRelease is where a Container's releases are published: the fields of a
-                    Crew's publishReleases, for the Crew the Brief made for the Container.
+                    ProblemRelease is where a Unit's releases are published: the fields of a
+                    Crew's publishReleases, for the Crew the Problem made for the Unit.
                   properties:
-                    container:
-                      description: container names the Container, a DNS label.
-                      maxLength: 63
-                      minLength: 1
-                      type: string
-                      x-kubernetes-validations:
-                      - message: 'container must be a DNS label: lowercase letters,
-                          digits and ''-'''
-                        rule: self.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')
                     github:
                       description: github is the GitHub repository the releases go
                         to.
@@ -339,8 +382,8 @@ spec:
                       type: boolean
                     requests:
                       description: |-
-                        requests says whether the Brief takes requests from the repository's
-                        GitHub issues, and whose (docs/plans/done/brief-requests.md). Unset takes
+                        requests says whether the Problem takes requests from the repository's
+                        GitHub issues, and whose (docs/plans/done/problem-requests.md). Unset takes
                         none.
                       properties:
                         accepted:
@@ -365,7 +408,7 @@ spec:
                           x-kubernetes-list-type: set
                         declined:
                           description: |-
-                            declined are the numbers of the issues a person turned down; the Brief
+                            declined are the numbers of the issues a person turned down; the Problem
                             says so on each and closes it.
                           items:
                             format: int32
@@ -445,18 +488,27 @@ spec:
                     tagPrefix:
                       description: |-
                         tagPrefix goes before the Crew's tag on the target, such as "cli-" when
-                        two Containers publish to one repository: cli-v0.2.0.
+                        two Units publish to one repository: cli-v0.2.0.
                       maxLength: 40
                       pattern: ^[A-Za-z0-9._/-]*$
                       type: string
+                    unit:
+                      description: unit names the Unit, a DNS label.
+                      maxLength: 63
+                      minLength: 1
+                      type: string
+                      x-kubernetes-validations:
+                      - message: 'unit must be a DNS label: lowercase letters, digits
+                          and ''-'''
+                        rule: self.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')
                   required:
-                  - container
                   - github
+                  - unit
                   type: object
                 maxItems: 10
                 type: array
                 x-kubernetes-list-map-keys:
-                - container
+                - unit
                 x-kubernetes-list-type: map
                 x-kubernetes-validations:
                 - message: 'at most one releases entry per GitHub repository may take
@@ -467,20 +519,20 @@ spec:
                     == a.github.repository.lowerAscii()))
                 - message: two releases entries of one GitHub repository need source
                     folders apart, neither inside the other
-                  rule: self.all(a, !has(a.source) || self.all(b, b.container == a.container
+                  rule: self.all(a, !has(a.source) || self.all(b, b.unit == a.unit
                     || !has(b.source) || b.github.repository.lowerAscii() != a.github.repository.lowerAscii()
                     || !(a.source.path == '.' || b.source.path == '.' || a.source.path
                     == b.source.path || a.source.path.startsWith(b.source.path + '/')
                     || b.source.path.startsWith(a.source.path + '/'))))
               requestSources:
                 description: |-
-                  requestSources are trackers the Brief takes requests from, besides the
+                  requestSources are trackers the Problem takes requests from, besides the
                   GitHub issues of a releases repository (docs/plans/done/requests-and-chat.md,
                   decisions 12 to 15): a Linear team or a Jira project, where an open item
                   with the entry's label is a request. Nothing reads them yet (step 10).
                 items:
                   description: |-
-                    BriefRequestSource is a tracker a Brief takes requests from: exactly one of
+                    ProblemRequestSource is a tracker a Problem takes requests from: exactly one of
                     a Linear team and a Jira project, and a label. An open item of the team or
                     project that carries the label is a request: the label is the door, so no
                     authors or teams are offered (decision 13). The item becomes input to a
@@ -499,7 +551,7 @@ spec:
                       x-kubernetes-list-type: set
                     credentialsSecretRef:
                       description: |-
-                        credentialsSecretRef names a Secret in the Brief's namespace that only
+                        credentialsSecretRef names a Secret in the Problem's namespace that only
                         the operator reads: for Linear the key token, an API key; for Jira the
                         keys email and token, an Atlassian account's address and an API token
                         with the scopes read:jira-work, write:jira-work and read:jira-user.
@@ -514,7 +566,7 @@ spec:
                       type: object
                     declined:
                       description: |-
-                        declined are the numbers of the items a person turned down; the Brief
+                        declined are the numbers of the items a person turned down; the Problem
                         says so on each and closes it.
                       items:
                         format: int32
@@ -530,7 +582,7 @@ spec:
                       properties:
                         close:
                           description: |-
-                            close says how the Brief closes an item, when the site's workflow or
+                            close says how the Problem closes an item, when the site's workflow or
                             resolutions differ from Jira's defaults.
                           properties:
                             completed:
@@ -687,10 +739,15 @@ spec:
                     && (b.jira.site.lowerAscii() == a.jira.site.lowerAscii() || b.jira.cloudID.lowerAscii()
                     == a.jira.cloudID.lowerAscii()) && b.jira.project.lowerAscii()
                     == a.jira.project.lowerAscii()))
-            required:
-            - idea
             type: object
             x-kubernetes-validations:
+            - message: 'idea is set at creation or never: a Problem is planned or
+                written by hand for good'
+              rule: has(self.idea) == has(oldSelf.idea)
+            - message: 'prompts, releases and requestSources need an idea: a Problem
+                written by hand has no planner'
+              rule: has(self.idea) || !(has(self.prompts) || has(self.releases) ||
+                has(self.requestSources))
             - message: 'prompts are append-only: an earlier prompt can''t change or
                 go'
               rule: '!has(oldSelf.prompts) || size(oldSelf.prompts) == 0 || has(self.prompts)'
@@ -712,30 +769,26 @@ spec:
                 || self.prompts[i - ((has(self.promptsRetired) ? self.promptsRetired
                 : 0) - (has(oldSelf.promptsRetired) ? oldSelf.promptsRetired : 0))]
                 == p)))'
-            - message: 'pauseRuns needs paused: a Brief pauses its running Tasks only
-                while its work is paused'
+            - message: 'pauseRuns needs paused: a Problem pauses its running Tasks
+                only while its work is paused'
               rule: '!has(self.pauseRuns) || !self.pauseRuns || (has(self.paused)
                 && self.paused)'
           status:
-            description: status defines the observed state of Brief
+            description: status defines the observed state of Problem
             properties:
               apps:
                 description: |-
-                  apps has a line per Container the Brief made, then one per spec.releases
-                  entry naming no Container it made: whether its releases are on, where
+                  apps has a line per Unit the Problem made, then one per spec.releases
+                  entry naming no Unit it made: whether its releases are on, where
                   they are published, the latest one, and a sentence on how they go.
                 items:
                   description: |-
-                    BriefApp is a Container the Brief made, or one spec.releases names, and how
+                    ProblemApp is a Unit the Problem made, or one spec.releases names, and how
                     its releases go: copied from the Crew, which holds every fact.
                   properties:
-                    container:
-                      description: container names the Container.
-                      maxLength: 253
-                      type: string
                     crew:
-                      description: crew names the Container's Crew; empty while it
-                        has none.
+                      description: crew names the Unit's Crew; empty while it has
+                        none.
                       maxLength: 253
                       type: string
                     lastRelease:
@@ -839,45 +892,49 @@ spec:
                       - "On"
                       - "Off"
                       type: string
+                    unit:
+                      description: unit names the Unit.
+                      maxLength: 253
+                      type: string
                   required:
-                  - container
                   - releases
+                  - unit
                   type: object
                 maxItems: 100
                 type: array
                 x-kubernetes-list-type: atomic
               attention:
                 description: |-
-                  attention lists what the Brief made that it leaves alone for now, as
+                  attention lists what the Problem made that it leaves alone for now, as
                   it may heal by itself, and when it acts if it hasn't; at most 100.
                   Empty while autopilot is Off.
                 items:
                   description: |-
-                    BriefHealing is an item the Brief watches and leaves alone for now, as it
-                    may heal by itself, and when the Brief acts if it hasn't.
+                    ProblemHealing is an item the Problem watches and leaves alone for now, as it
+                    may heal by itself, and when the Problem acts if it hasn't.
                   properties:
                     actsAt:
                       description: |-
-                        actsAt is when the Brief acts if it hasn't healed; unset when it acts
+                        actsAt is when the Problem acts if it hasn't healed; unset when it acts
                         only once the item changes.
                       format: date-time
                       type: string
                     kind:
                       description: |-
-                        kind of the item: Issue, Task, Crew, Container or Request. A Request
+                        kind of the item: Issue, Task, Crew, Unit or Request. A Request
                         is answered in spec.releases[].requests or spec.requestSources, and a
-                        Container whose Standard files an update left out on the Container,
+                        Unit whose Standard files an update left out on the Unit,
                         not by a prompt.
                       enum:
                       - Issue
                       - Task
                       - Crew
-                      - Container
+                      - Unit
                       - Request
                       type: string
                     name:
                       description: |-
-                        name of the item; container#number for an issue, owner/name#number for
+                        name of the item; unit#number for an issue, owner/name#number for
                         a request, or source:key for a request source's item.
                       maxLength: 320
                       type: string
@@ -894,7 +951,7 @@ spec:
                 x-kubernetes-list-type: atomic
               autopilot:
                 description: |-
-                  autopilot is the mode the Brief runs in, set every reconcile:
+                  autopilot is the mode the Problem runs in, set every reconcile:
                   spec.autopilot, or the operator's default, Ask, when that is unset.
                 enum:
                 - "Off"
@@ -913,7 +970,7 @@ spec:
               conditions:
                 description: |-
                   conditions: Planned says whether the last round's plan is applied, and
-                  why not. NeedsInput, while True, says in one sentence what the Brief
+                  why not. NeedsInput, while True, says in one sentence what the Problem
                   waits for from the person. NeedsYou, while True, says the first of
                   needsYou and how many more. Requests says whether the issues of the
                   repositories that take requests can be read.
@@ -977,17 +1034,18 @@ spec:
                 x-kubernetes-list-type: map
               costMilliUSD:
                 description: |-
-                  costMilliUSD is what the Brief's planning cost over all rounds, in
+                  costMilliUSD is what the Problem's planning cost over all rounds, in
                   thousandths of a US dollar.
                 format: int64
                 type: integer
               created:
-                description: created lists the objects the Brief made, over all rounds.
+                description: created lists the objects the Problem made, over all
+                  rounds.
                 items:
-                  description: BriefObject names an object a Brief created.
+                  description: ProblemObject names an object a Problem created.
                   properties:
                     kind:
-                      description: kind of the object, such as Container or Crew.
+                      description: kind of the object, such as Unit or Crew.
                       maxLength: 63
                       type: string
                     name:
@@ -1004,18 +1062,13 @@ spec:
               failed:
                 description: |-
                   failed are the issues handed back to a person in the repositories of
-                  the Containers the Brief made, by Container and number; at most 50. A
+                  the Units the Problem made, by Unit and number; at most 50. A
                   prompt says whether to try them again.
                 items:
                   description: |-
-                    BriefFailedIssue is an issue handed back to a person (status/needs-human) in
-                    the repository of a Container the Brief made, and why.
+                    ProblemFailedIssue is an issue handed back to a person (status/needs-human) in
+                    the repository of a Unit the Problem made, and why.
                   properties:
-                    container:
-                      description: container is the Container whose repository has
-                        the issue.
-                      maxLength: 253
-                      type: string
                     kind:
                       description: |-
                         kind says why it was handed back: unclear (no acceptance criteria),
@@ -1052,13 +1105,17 @@ spec:
                       format: int32
                       minimum: 0
                       type: integer
+                    unit:
+                      description: unit is the Unit whose repository has the issue.
+                      maxLength: 253
+                      type: string
                     url:
                       description: url is the issue's address.
                       type: string
                   required:
-                  - container
                   - kind
                   - number
+                  - unit
                   type: object
                 maxItems: 50
                 type: array
@@ -1073,7 +1130,7 @@ spec:
                 description: history has an entry per round, oldest first; the newest
                   20 are kept.
                 items:
-                  description: 'BriefRound is one round of planning: the idea, or
+                  description: 'ProblemRound is one round of planning: the idea, or
                     a batch of new prompts.'
                   properties:
                     choices:
@@ -1182,9 +1239,9 @@ spec:
                 type: array
                 x-kubernetes-list-type: atomic
               issues:
-                description: issues lists the issues the Brief filed, over all rounds.
+                description: issues lists the issues the Problem filed, over all rounds.
                 items:
-                  description: BriefIssue is an issue a Brief filed.
+                  description: ProblemIssue is an issue a Problem filed.
                   properties:
                     "n":
                       description: n is the issue's number in its round's plan, as
@@ -1197,11 +1254,11 @@ spec:
                       minimum: 1
                       type: integer
                     repository:
-                      description: repository is the Container's repository, owner/name.
+                      description: repository is the Unit's repository, owner/name.
                       maxLength: 140
                       type: string
                     round:
-                      description: round is the Brief round that filed the issue.
+                      description: round is the Problem round that filed the issue.
                       format: int32
                       type: integer
                     title:
@@ -1225,29 +1282,29 @@ spec:
               needsYou:
                 description: |-
                   needsYou lists what only the person can decide, oldest first, each
-                  with what the Brief would do; at most 50. A prompt answers it. Empty
+                  with what the Problem would do; at most 50. A prompt answers it. Empty
                   while autopilot is Off.
                 items:
                   description: |-
-                    BriefNeedsYou is an item only the person can decide: the question, what the
-                    Brief would do and why. A prompt answers it.
+                    ProblemNeedsYou is an item only the person can decide: the question, what the
+                    Problem would do and why. A prompt answers it.
                   properties:
                     kind:
                       description: |-
-                        kind of the item: Issue, Task, Crew, Container or Request. A Request
+                        kind of the item: Issue, Task, Crew, Unit or Request. A Request
                         is answered in spec.releases[].requests or spec.requestSources, and a
-                        Container whose Standard files an update left out on the Container,
+                        Unit whose Standard files an update left out on the Unit,
                         not by a prompt.
                       enum:
                       - Issue
                       - Task
                       - Crew
-                      - Container
+                      - Unit
                       - Request
                       type: string
                     name:
                       description: |-
-                        name of the item; container#number for an issue, owner/name#number for
+                        name of the item; unit#number for an issue, owner/name#number for
                         a request, or source:key for a request source's item.
                       maxLength: 320
                       type: string
@@ -1256,7 +1313,7 @@ spec:
                       maxLength: 1000
                       type: string
                     recommend:
-                      description: recommend is what the Brief would do.
+                      description: recommend is what the Problem would do.
                       maxLength: 1000
                       type: string
                     since:
@@ -1264,7 +1321,7 @@ spec:
                       format: date-time
                       type: string
                     why:
-                      description: why the Brief would do it.
+                      description: why the Problem would do it.
                       maxLength: 1000
                       type: string
                   required:
@@ -1288,10 +1345,10 @@ spec:
                 type: integer
               parallel:
                 description: |-
-                  parallel is how many issues each Crew the Brief made works on at once,
+                  parallel is how many issues each Crew the Problem made works on at once,
                   as a prompt asked: the planner relays it in plan/parallel.yaml and the
                   round that applies it records it here. spec.parallel wins over it
-                  (docs/plans/done/brief-parallel.md).
+                  (docs/plans/done/problem-parallel.md).
                 format: int32
                 maximum: 5
                 minimum: 1
@@ -1319,7 +1376,7 @@ spec:
                 type: integer
               repositoryURL:
                 description: |-
-                  repositoryURL is the Brief's own repository, where every round's plan
+                  repositoryURL is the Problem's own repository, where every round's plan
                   is kept.
                 type: string
               requestSourcesSettled:
@@ -1329,7 +1386,7 @@ spec:
                   requestsSettled are for a releases repository.
                 items:
                   description: |-
-                    BriefRequestSourceSettled are the answered numbers of one request source
+                    ProblemRequestSourceSettled are the answered numbers of one request source
                     that do nothing more.
                   properties:
                     numbers:
@@ -1362,7 +1419,7 @@ spec:
                   tracker.
                 items:
                   description: |-
-                    BriefRequest is a GitHub issue of a releases repository, or an item of a
+                    ProblemRequest is a GitHub issue of a releases repository, or an item of a
                     spec.requestSources entry, taken as a request: its text as it was when let
                     through, and how far it got. A GitHub issue names its repository; an item
                     names its source and its key, and no repository.
@@ -1380,7 +1437,7 @@ spec:
                       maxLength: 4000
                       type: string
                     issues:
-                      description: issues are the issues it became, container#number.
+                      description: issues are the issues it became, unit#number.
                       items:
                         maxLength: 320
                         type: string
@@ -1414,16 +1471,16 @@ spec:
                     shipped:
                       description: |-
                         shipped is where it went out, once Released: the published releases
-                        that hold its issues, and the pages of those done in a Container that
+                        that hold its issues, and the pages of those done in a Unit that
                         publishes nowhere.
                       items:
-                        description: BriefRequestShipped is where a request's issues
+                        description: ProblemRequestShipped is where a request's issues
                           went out.
                         properties:
                           tag:
                             description: |-
                               tag is the published release's version; empty for an issue done in a
-                              Container that publishes nowhere.
+                              Unit that publishes nowhere.
                             maxLength: 100
                             type: string
                           url:
@@ -1436,7 +1493,7 @@ spec:
                       type: array
                       x-kubernetes-list-type: atomic
                     since:
-                      description: since is when the Brief first saw it.
+                      description: since is when the Problem first saw it.
                       format: date-time
                       type: string
                     source:
@@ -1491,7 +1548,7 @@ spec:
                   answers a request.
                 items:
                   description: |-
-                    BriefRequestsSettled are the answered numbers of one repository that do
+                    ProblemRequestsSettled are the answered numbers of one repository that do
                     nothing more.
                   properties:
                     numbers:
@@ -1555,19 +1612,14 @@ spec:
               suggestions:
                 description: |-
                   suggestions are the reviewers' suggestions waiting in the repositories
-                  of the Containers the Brief made, oldest first; at most 50. A prompt
+                  of the Units the Problem made, oldest first; at most 50. A prompt
                   answers them: the operator takes the ones it says to take, ready for
                   the Crew, and closes the ones it says to skip.
                 items:
                   description: |-
-                    BriefSuggestion is a reviewer's suggestion waiting in the repository of a
-                    Container the Brief made, for the person to answer in a prompt.
+                    ProblemSuggestion is a reviewer's suggestion waiting in the repository of a
+                    Unit the Problem made, for the person to answer in a prompt.
                   properties:
-                    container:
-                      description: container is the Container whose repository has
-                        the suggestion.
-                      maxLength: 253
-                      type: string
                     criteria:
                       description: |-
                         criteria says the suggestion has acceptance criteria, so a prompt can
@@ -1582,12 +1634,16 @@ spec:
                       description: title of the suggestion.
                       maxLength: 255
                       type: string
+                    unit:
+                      description: unit is the Unit whose repository has the suggestion.
+                      maxLength: 253
+                      type: string
                     url:
                       description: url is the suggestion's address.
                       type: string
                   required:
-                  - container
                   - number
+                  - unit
                   type: object
                 maxItems: 50
                 type: array
@@ -1606,12 +1662,12 @@ spec:
                 type: integer
               tended:
                 description: |-
-                  tended are the failed issues rounds answered and the Brief remembers,
+                  tended are the failed issues rounds answered and the Problem remembers,
                   so it raises one again only when its tries grow or a wait lapses; at
                   most 50.
                 items:
                   description: |-
-                    BriefTendedIssue is a failed issue a round answered, as the Brief remembers
+                    ProblemTendedIssue is a failed issue a round answered, as the Problem remembers
                     it: it is not raised again until its tries grow or a wait lapses.
                   properties:
                     answer:
@@ -1625,11 +1681,6 @@ spec:
                     at:
                       description: at is when it was answered.
                       format: date-time
-                      type: string
-                    container:
-                      description: container is the Container whose repository has
-                        the issue.
-                      maxLength: 253
                       type: string
                     number:
                       description: number of the issue in its repository.
@@ -1669,6 +1720,10 @@ spec:
                       format: int32
                       minimum: 0
                       type: integer
+                    unit:
+                      description: unit is the Unit whose repository has the issue.
+                      maxLength: 253
+                      type: string
                     why:
                       description: why the round answered so.
                       maxLength: 1000
@@ -1676,9 +1731,9 @@ spec:
                   required:
                   - answer
                   - at
-                  - container
                   - number
                   - round
+                  - unit
                   type: object
                 maxItems: 50
                 type: array
@@ -1740,3 +1795,4 @@ spec:
     storage: true
     subresources:
       status: {}
+{{- end }}

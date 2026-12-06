@@ -47,11 +47,11 @@ type Host interface {
 
 // Runtime is the lead runtime for one Unit's repository.
 type Runtime struct {
-	host      Host
-	unit string
-	repo      ports.Repository
-	rules     model.ClaimRules
-	now       func() time.Time
+	host  Host
+	unit  string
+	repo  ports.Repository
+	rules model.ClaimRules
+	now   func() time.Time
 }
 
 var (

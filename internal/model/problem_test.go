@@ -103,7 +103,7 @@ func happyFiles() map[string]string {
 		"plan/issues/02-api.md":   strings.Replace(readyIssue, "Show the orders", "Serve the orders", 1),
 		PlanChoicesFile:           "- A static site for the shop\n- Postgres keeps orders\n",
 		PlanSummaryFile:           "\nPlanned the shop: a web site and an API.\n",
-		"problem.md":                "not part of the plan",
+		"problem.md":              "not part of the plan",
 		"plan/issues/.gitkeep":    "",
 		"model/containers/api.md": "not part of the plan",
 	}
@@ -1011,12 +1011,12 @@ func TestIssueMarker(t *testing.T) {
 	issue := PlanIssue{N: 3, Body: "## Goal\n\n<!-- c4-problem: cel-lens/2/4 -->\n\nx"}
 	body := ProblemIssueBody(issue, "cel-lens", 2)
 	tests := []struct {
-		name   string
-		body   string
-		problem  string
-		round  int
-		n      int
-		wanted bool
+		name    string
+		body    string
+		problem string
+		round   int
+		n       int
+		wanted  bool
 	}{
 		{"the body it wrote", body, "cel-lens", 2, 3, true},
 		{"another number", body, "cel-lens", 2, 4, false},

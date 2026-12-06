@@ -85,8 +85,8 @@ var _ = Describe("Problem parallel", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(&factoryv1beta1.Crew{ObjectMeta: objectMeta(ns, "other"), Spec: factoryv1beta1.CrewSpec{
-			UnitRef: factoryv1beta1.LocalRef{Name: "other"},
-			Implementer:  factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
+			UnitRef:     factoryv1beta1.LocalRef{Name: "other"},
+			Implementer: factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
 			Parallel: 4}})
 		problem := newProblem(ns, "cel-lens")
 		problem.Spec.Parallel = 2

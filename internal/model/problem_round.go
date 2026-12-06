@@ -130,18 +130,39 @@ func ProblemIssueLabels(labels []string) []string {
 	return out
 }
 
-// applyOrder is the order a plan is applied in (B8): Relationships before the
-// Units they start from, so each Connector is in the Unit's
-// scaffold, not added after it.
-var applyOrder = []string{KindProject, KindPerson, KindSoftwareSystem, KindDataStore, KindRelationship, KindUnit}
-
-// ApplyOrder returns the plan's objects in the order they are applied, keeping
-// the plan's order within a kind.
+// ApplyOrder returns the plan's objects in the order they are applied (B8):
+// a Unit after the Units it uses, so each one's uses are there when it is
+// made; otherwise in the plan's order.
 func ApplyOrder(objects []PlanObject) []PlanObject {
-	out := slices.Clone(objects)
-	slices.SortStableFunc(out, func(a, b PlanObject) int {
-		return slices.Index(applyOrder, a.Kind) - slices.Index(applyOrder, b.Kind)
-	})
+	var out []PlanObject
+	placed := map[string]bool{}
+	for len(out) < len(objects) {
+		progress := false
+		for _, o := range objects {
+			if placed[o.Name] {
+				continue
+			}
+			ready := true
+			for _, u := range o.Uses {
+				if !placed[u.Unit] && slices.ContainsFunc(objects, func(x PlanObject) bool { return x.Name == u.Unit }) {
+					ready = false
+				}
+			}
+			if ready {
+				out = append(out, o)
+				placed[o.Name] = true
+				progress = true
+			}
+		}
+		if !progress {
+			for _, o := range objects {
+				if !placed[o.Name] {
+					out = append(out, o)
+					placed[o.Name] = true
+				}
+			}
+		}
+	}
 	return out
 }
 
@@ -192,8 +213,19 @@ func MissingCatalog(plan Plan, current CurrentModel) []string {
 			out = append(out, missing)
 		}
 	}
+	for _, d := range plan.Domains { // #1760
+		if len(current.Domains) == 0 {
+			need(SideDomain, d)
+		}
+	}
 	for _, o := range plan.Objects {
-		if _, exists := findObject(current.Objects, o.Ref()); exists {
+		before, exists := findObject(current.Objects, o.Ref())
+		for _, c := range o.Connectors {
+			if !slices.Contains(before.Connectors, c) {
+				need(SideConnector, c)
+			}
+		}
+		if exists {
 			continue
 		}
 		switch o.Kind {
@@ -216,12 +248,6 @@ func MissingCatalog(plan Plan, current CurrentModel) []string {
 			need(SideStandard, o.Standard)
 			need(SideCompute, o.Compute)
 			need(SideDeployment, o.Deployment)
-		case KindDataStore:
-			need(SideConnector, o.Connector)
-		case KindSoftwareSystem:
-			for _, d := range o.Domains { // #1760
-				need(SideDomain, d)
-			}
 		}
 	}
 	return out

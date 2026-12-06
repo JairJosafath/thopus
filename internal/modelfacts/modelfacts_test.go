@@ -46,9 +46,9 @@ import (
 
 // sample is the webshop sample (config/samples/webshop) as a caller reads it.
 type sample struct {
-	objs       modelfacts.Objects
-	units []factoryv1beta1.Unit
-	systems    []factoryv1beta1.SoftwareSystem
+	objs    modelfacts.Objects
+	units   []factoryv1beta1.Unit
+	systems []factoryv1beta1.SoftwareSystem
 }
 
 func readSample(t *testing.T, token string) sample {

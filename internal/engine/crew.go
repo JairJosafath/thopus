@@ -30,7 +30,7 @@ import (
 // and its repository, and the Crew's own facts.
 type CrewInput struct {
 	Unit string
-	Repo      ports.Repository
+	Repo ports.Repository
 	// Facts are the Crew's own: Paused, Parallel, UnitReady,
 	// Unprotected, Cadence and Routes. Their Tasks and Issues are the
 	// tick's to read.

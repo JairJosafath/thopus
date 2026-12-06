@@ -38,7 +38,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
-	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // ConditionNameMatchesNamespace is False when a Project isn't named after its
@@ -202,8 +201,7 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 // kinds have no parent field: the Project is found by namespace.
 func (r *ProjectReconciler) adoptChildren(ctx context.Context, project *factoryv1beta1.Project) error {
 	lists := []client.ObjectList{
-		&factoryv1beta1.PersonList{},
-		&factoryv1beta1.SoftwareSystemList{},
+		&factoryv1beta1.ProblemList{},
 		&factoryv1beta1.GitProviderList{},
 		&factoryv1beta1.FrameworkList{},
 		&factoryv1beta1.StandardList{},
@@ -232,31 +230,7 @@ func (r *ProjectReconciler) adoptChildren(ctx context.Context, project *factoryv
 	return nil
 }
 
-func (r *ProjectReconciler) rollUp(ctx context.Context, project *factoryv1beta1.Project, status *factoryv1beta1.ProjectStatus) error {
-	var systems factoryv1beta1.SoftwareSystemList
-	if err := r.List(ctx, &systems, client.InNamespace(project.Namespace)); err != nil {
-		return err
-	}
-	var units factoryv1beta1.UnitList
-	if err := r.List(ctx, &units, client.InNamespace(project.Namespace)); err != nil {
-		return err
-	}
-	var sessions factoryv1beta1.SessionList
-	if err := r.List(ctx, &sessions, client.InNamespace(project.Namespace)); err != nil {
-		return err
-	}
-	ready := 0
-	for _, c := range units.Items {
-		if c.Status.Phase == factoryv1beta1.UnitReady {
-			ready++
-		}
-	}
-	active := countActive(sessions.Items)
-	status.SoftwareSystems = int32(len(systems.Items))
-	status.Units = int32(len(units.Items))
-	status.ReadyUnits = int32(ready)
-	status.ActiveSessions = int32(active)
-	status.Summary = model.Summary(ready, len(units.Items), active)
+func (r *ProjectReconciler) rollUp(_ context.Context, _ *factoryv1beta1.Project, status *factoryv1beta1.ProjectStatus) error {
 	status.Factory = &factoryv1beta1.FactoryVersions{OperatorVersion: r.OperatorVersion, ChartVersion: r.ChartVersion}
 	return nil
 }
@@ -300,8 +274,8 @@ func metaItems(list client.ObjectList) ([]client.Object, error) {
 
 // SetupWithManager sets up the controller with the Manager. Anything in the
 // namespace can change the adoption or the roll-up, so it all maps to the Project
-// named after the namespace. Only what adoption and the roll-up read passes:
-// creations and deletions, and a Unit or Session changing phase. A
+// named after the namespace. Only what adoption reads passes: creations and
+// deletions. A
 // Namespace maps to the Project named after it when its shared-secrets label
 // changes, or when it is made with it: the reconcile shares into an opted-in
 // namespace that has no Project yet.
@@ -316,8 +290,7 @@ func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Owns(&rbacv1.RoleBinding{}).
 		Owns(&networkingv1.NetworkPolicy{}).
 		Owns(&corev1.Pod{}).
-		Watches(&factoryv1beta1.Person{}, toProject, createOrDelete()).
-		Watches(&factoryv1beta1.SoftwareSystem{}, toProject, createOrDelete()).
+		Watches(&factoryv1beta1.Problem{}, toProject, createOrDelete()).
 		Watches(&factoryv1beta1.GitProvider{}, toProject, specChanged()).
 		Watches(&factoryv1beta1.Framework{}, toProject, createOrDelete()).
 		Watches(&factoryv1beta1.Compute{}, toProject, createOrDelete()).
@@ -329,8 +302,6 @@ func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&factoryv1beta1.Agent{}, toProject, createOrDelete()).
 		// A local TestEnvironment's ci block keeps a CI runner pool.
 		Watches(&factoryv1beta1.TestEnvironment{}, toProject, specChanged()).
-		Watches(&factoryv1beta1.Unit{}, toProject, unitPhaseChanges()).
-		Watches(&factoryv1beta1.Session{}, toProject, sessionPhaseChanges()).
 		WatchesMetadata(&corev1.Namespace{}, handler.EnqueueRequestsFromMapFunc(
 			func(_ context.Context, obj client.Object) []reconcile.Request {
 				return []reconcile.Request{requestFor(obj.GetName(), obj.GetName())}

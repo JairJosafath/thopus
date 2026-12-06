@@ -185,9 +185,9 @@ type publishPass struct {
 	r    *CrewReconciler
 	crew *factoryv1beta1.Crew
 	// container is the Unit whose release goes out.
-	unit *factoryv1beta1.Unit
-	log       logr.Logger
-	provider  interface {
+	unit     *factoryv1beta1.Unit
+	log      logr.Logger
+	provider interface {
 		ports.GitHost
 		ports.Issues
 	}

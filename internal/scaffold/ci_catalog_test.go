@@ -92,12 +92,12 @@ type releaseWorkflow struct {
 	} `yaml:"on"`
 	Permissions map[string]string `yaml:"permissions"`
 	Jobs        map[string]struct {
-		Name      string            `yaml:"name"`
-		RunsOn    string            `yaml:"runs-on"`
-		Unit string            `yaml:"unit"`
-		Needs     string            `yaml:"needs"`
-		Env       map[string]string `yaml:"env"`
-		Steps     []workflowStep    `yaml:"steps"`
+		Name   string            `yaml:"name"`
+		RunsOn string            `yaml:"runs-on"`
+		Unit   string            `yaml:"unit"`
+		Needs  string            `yaml:"needs"`
+		Env    map[string]string `yaml:"env"`
+		Steps  []workflowStep    `yaml:"steps"`
 	} `yaml:"jobs"`
 }
 

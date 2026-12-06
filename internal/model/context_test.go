@@ -23,11 +23,11 @@ import (
 
 func TestC4ContextText(t *testing.T) {
 	c := C4Context{
-		System:    C4Element{Name: "tools", DisplayName: "Tools", Description: "CEL support in Kubernetes YAML."},
-		Needs:     []string{"Works offline"},
-		KPIs:      []string{"Errors caught before apply"},
-		Users:     []C4Element{{Name: "policy-author", DisplayName: "Policy author", Description: "Writes policies."}},
-		Unit: C4Element{Name: "cel-language-server", DisplayName: "CEL language server", Type: "cli", Description: "Checks CEL."},
+		System: C4Element{Name: "tools", DisplayName: "Tools", Description: "CEL support in Kubernetes YAML."},
+		Needs:  []string{"Works offline"},
+		KPIs:   []string{"Errors caught before apply"},
+		Users:  []C4Element{{Name: "policy-author", DisplayName: "Policy author", Description: "Writes policies."}},
+		Unit:   C4Element{Name: "cel-language-server", DisplayName: "CEL language server", Type: "cli", Description: "Checks CEL."},
 		Links: []C4Link{
 			{Other: C4Element{Kind: "Unit", Name: "vscode-extension", DisplayName: "Tools for VS Code",
 				Type: "extension"}, Description: "Starts it with --stdio", RepositoryURL: "http://gitea/tools/vscode-extension"},

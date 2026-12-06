@@ -213,7 +213,7 @@ func (u *standardUpdate) input(ctx context.Context, from, to model.StandardVersi
 	if err != nil {
 		return scaffold.Input{}, err
 	}
-	in := modelfacts.ScaffoldInput(u.c.view, ci, connectorsOf(u.info.Relationships), sortedUnique(u.info.Domains),
+	in := modelfacts.ScaffoldInput(u.c.view, ci, sortedUnique(u.info.Connectors), sortedUnique(u.info.Domains),
 		to.Checks, u.settings.CIImages.OrDefault(), modelfacts.Operations(u.c.obj), u.repo, license)
 	framework := u.c.view.Choices().Framework
 	ref := model.ScaffoldedRef(u.info.ScaffoldedFrom, framework)
@@ -271,18 +271,6 @@ func (u *standardUpdate) license(ctx context.Context) (scaffold.License, error) 
 	license := modelfacts.License(u.c.obj, u.m.Objects.Project, u.env.Now())
 	license.ID = id.License
 	return license, nil
-}
-
-// connectorsOf are the unique Connectors of the Relationships a scaffold
-// applied, sorted, as the operator's status records them.
-func connectorsOf(applied []model.AppliedRelationship) []string {
-	names := make([]string, 0, len(applied))
-	for _, a := range applied {
-		if a.DataStore != "" {
-			names = append(names, a.Connector)
-		}
-	}
-	return sortedUnique(names)
 }
 
 // sortedUnique is names sorted, each once.

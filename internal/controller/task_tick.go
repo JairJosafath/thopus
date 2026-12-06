@@ -71,12 +71,12 @@ import (
 // ports.Runtime the tick runs on, and what the reconcile keeps between the
 // tick's calls.
 type taskTurn struct {
-	r         *TaskReconciler
-	task      *factoryv1beta1.Task
-	status    *factoryv1beta1.TaskStatus
-	unit *factoryv1beta1.Unit
-	agents    taskAgents
-	workers   *sandboxWorkers
+	r       *TaskReconciler
+	task    *factoryv1beta1.Task
+	status  *factoryv1beta1.TaskStatus
+	unit    *factoryv1beta1.Unit
+	agents  taskAgents
+	workers *sandboxWorkers
 	// outside runs the implementer's turns on the Git host when its Agent is
 	// external (#308; goOutside); nil runs every turn in a Sandbox.
 	outside *outsideWorkers
@@ -126,7 +126,7 @@ type taskTurn struct {
 	// and planReady says prepareKind readied its run (task_kinds.go).
 	problem      *factoryv1beta1.Problem
 	problemRound int
-	planReady  bool
+	planReady    bool
 }
 
 var (

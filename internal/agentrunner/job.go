@@ -67,7 +67,7 @@ const (
 	EnvGoal        = "THOPUS_GOAL"
 	EnvFeedback    = "THOPUS_FEEDBACK"
 	EnvProject     = "THOPUS_PROJECT"
-	EnvUnit   = "THOPUS_UNIT"
+	EnvUnit        = "THOPUS_UNIT"
 	EnvTask        = "THOPUS_TASK"
 	EnvRound       = "THOPUS_ROUND"
 	EnvMaxRounds   = "THOPUS_MAX_ROUNDS"
@@ -175,11 +175,11 @@ type Job struct {
 	Goal     string
 	Feedback string
 	// Context says what the application is for: its system, description and needs.
-	Context   string
-	Project   string
-	Unit string
-	Task      string
-	Round     int
+	Context string
+	Project string
+	Unit    string
+	Task    string
+	Round   int
 	// MaxRounds is the last round the Task gets; 0 when unknown.
 	MaxRounds int
 	Username  string
@@ -278,24 +278,24 @@ func parseCriteria(criteria string) ([]string, error) {
 // JobFromEnv reads a Job from environment variables.
 func JobFromEnv(getenv func(string) string) (Job, error) {
 	job := Job{
-		Role:      getenv(EnvRole),
-		RepoURL:   getenv(EnvRepoURL),
-		Branch:    getenv(EnvBranch),
-		Base:      getenv(EnvBase),
-		Goal:      getenv(EnvGoal),
-		Feedback:  getenv(EnvFeedback),
-		Context:   getenv(EnvContext),
-		Project:   getenv(EnvProject),
-		Unit: getenv(EnvUnit),
-		Task:      getenv(EnvTask),
-		Username:  getenv(EnvGitUsername),
-		Token:     getenv(EnvGitToken),
+		Role:     getenv(EnvRole),
+		RepoURL:  getenv(EnvRepoURL),
+		Branch:   getenv(EnvBranch),
+		Base:     getenv(EnvBase),
+		Goal:     getenv(EnvGoal),
+		Feedback: getenv(EnvFeedback),
+		Context:  getenv(EnvContext),
+		Project:  getenv(EnvProject),
+		Unit:     getenv(EnvUnit),
+		Task:     getenv(EnvTask),
+		Username: getenv(EnvGitUsername),
+		Token:    getenv(EnvGitToken),
 
 		CredentialsDir: getenv(EnvGitCredentialsDir),
 		ReadDir:        getenv(EnvGitReadDir),
 		Harness:        getenv(EnvHarness),
 		Model:          getenv(EnvModel),
-		Problem:          getenv(EnvProblem),
+		Problem:        getenv(EnvProblem),
 		GoRegistry:     getenv(EnvGoRegistry),
 		NpmScope:       getenv(EnvNpmScope),
 		NpmRegistry:    getenv(EnvNpmRegistry),

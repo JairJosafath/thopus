@@ -48,10 +48,10 @@ const PlanFiledFile = "plan/filed.yaml"
 // planRoundFiles are the files of a round that thopus plan -new removes,
 // besides plan/issues/: those model.ParsePlan reads with no cluster.
 var planRoundFiles = []string{model.PlanModelFile, model.PlanChoicesFile, model.PlanSummaryFile,
-	model.PlanNeedsInputFile, model.PlanReleasesFile, model.PlanParallelFile}
+	model.PlanNeedsInputFile, model.PlanReleasesFile, model.PlanParallelFile, model.PlanDomainsFile}
 
 // planModelHeader is plan/model.yaml's first line when thopus plan writes it.
-const planModelHeader = "# The project's story now, from model/model.yaml. Change it here; thopus plan merges it back.\n"
+const planModelHeader = "# The Problem's Units now, from model/model.yaml. Change them here; thopus plan merges them back.\n"
 
 // ProjectFiles is the project repository as a command reads and writes it:
 // paths are slash-separated, from its root.
@@ -125,10 +125,18 @@ func Plan(ctx context.Context, env Env, files ProjectFiles, opts PlanOptions) er
 // Released, since the tool knows of no release, so nothing checks that a
 // Unit another one uses has a tag.
 func CurrentModel(m *Model) (model.CurrentModel, error) {
-	story := modelfacts.Story{People: m.People, Systems: m.Systems, Units: m.Units,
-		DataStores: m.Objects.DataStores, Relationships: m.Objects.Relationships}
-	if m.Objects.Project != nil {
-		story.Projects = []factoryv1beta1.Project{*m.Objects.Project}
+	problem, err := planProblem(m)
+	if err != nil {
+		return model.CurrentModel{}, err
+	}
+	var own []factoryv1beta1.Unit
+	var others []string
+	for _, u := range m.Units {
+		if u.Spec.ProblemRef.Name == problem.Name {
+			own = append(own, u)
+		} else {
+			others = append(others, u.Name)
+		}
 	}
 	gp, err := planGitProvider(m)
 	if err != nil {
@@ -139,9 +147,24 @@ func CurrentModel(m *Model) (model.CurrentModel, error) {
 		names = append(names, c.Name)
 	}
 	slices.Sort(names)
-	return model.CurrentModel{Namespace: m.Project, Objects: modelfacts.StoryObjects(story),
+	return model.CurrentModel{Namespace: m.Project, Problem: problem.Name,
+		Objects:    modelfacts.StoryObjects(modelfacts.Story{Units: own}),
+		OtherUnits: others, Domains: modelfacts.DomainNames(problem),
 		Catalog: modelfacts.Catalog(m.Objects), Bundles: modelfacts.Bundles(m.Objects.Bundles), GitProvider: gp,
 		NewPrompt: true, Designer: true, CrewDesigners: names, Released: slices.Clone(names)}, nil
+}
+
+// planProblem is the Problem thopus plan plans: model/model.yaml's one
+// Problem. A model with none or several is refused.
+func planProblem(m *Model) (*factoryv1beta1.Problem, error) {
+	switch len(m.Problems) {
+	case 1:
+		return &m.Problems[0], nil
+	case 0:
+		return nil, fmt.Errorf("%s holds no Problem: thopus plan plans the Units of one, so add it", ModelFile)
+	}
+	return nil, fmt.Errorf("%s holds %d Problems: thopus plan plans the Units of one, so keep one", ModelFile,
+		len(m.Problems))
 }
 
 // planGitProvider is the GitProvider a plan's new Units name: the
@@ -189,7 +212,7 @@ func startRound(out io.Writer, m *Model, files ProjectFiles, round int) error {
 	if err := writePlanRecord(files, planRecord{Round: round}); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "round %d: wrote %s from %s. Write the round in %s/ (%s, %s/issues/<nn>-<container>.md, "+
+	_, err = fmt.Fprintf(out, "round %d: wrote %s from %s. Write the round in %s/ (%s, %s/issues/<nn>-<unit>.md, "+
 		"and %s, %s or %s where the round needs them), then run thopus plan again to check it, write %s and "+
 		"file its issues.\n", round, model.PlanModelFile, ModelFile, model.PlanDir, model.PlanChoicesFile,
 		model.PlanDir, model.PlanSummaryFile, model.PlanReleasesFile, model.PlanParallelFile, ModelFile)
@@ -264,7 +287,7 @@ func applyRound(ctx context.Context, env Env, m *Model, files ProjectFiles, reco
 func writeModel(out io.Writer, m *Model, files ProjectFiles, plan model.Plan,
 	current model.CurrentModel) (*Model, error) {
 	created, changed := model.PlanDiff(plan, current)
-	if len(created) == 0 && len(changed) == 0 {
+	if len(created) == 0 && len(changed) == 0 && (len(plan.Domains) == 0 || len(current.Domains) > 0) {
 		_, err := fmt.Fprintf(out, "%s: unchanged, it holds the plan\n", ModelFile)
 		return m, err
 	}
@@ -272,7 +295,7 @@ func writeModel(out io.Writer, m *Model, files ProjectFiles, plan model.Plan,
 	if err != nil {
 		return nil, err
 	}
-	merged, err := MergePlan(story, m, created, changed)
+	merged, err := MergePlan(story, m, current, plan.Domains, created, changed)
 	if err != nil {
 		return nil, err
 	}
@@ -423,7 +446,7 @@ type planRecord struct {
 // filedIssue is one of the round's issues, filed.
 type filedIssue struct {
 	// N is its number in the round, the nn of its file.
-	N         int    `yaml:"nn"`
+	N    int    `yaml:"nn"`
 	Unit string `yaml:"unit"`
 	// Repository is owner/name.
 	Repository string `yaml:"repository"`

@@ -100,7 +100,7 @@ type AlertSourceSpec struct {
 // the sender, that name no Unit to a Unit.
 // +kubebuilder:validation:XValidation:rule="has(self.__namespace__) != has(self.project)",message="a route has exactly one of namespace and project"
 type AlertSourceRoute struct {
-	// container is the Unit of the AlertSource's namespace the alerts
+	// unit is the Unit of the AlertSource's namespace the alerts
 	// go to.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=253
@@ -179,7 +179,7 @@ type AlertSourceStatus struct {
 	// +optional
 	Alerts []AlertSourceAlert `json:"alerts,omitempty"`
 
-	// containers hold each Unit's day: what it filed and folded.
+	// units hold each Unit's day: what it filed and folded.
 	// +listType=map
 	// +listMapKey=name
 	// +optional
@@ -222,7 +222,7 @@ type AlertSourceAlert struct {
 	// +required
 	Key string `json:"key"`
 
-	// container is the Unit the alert belongs to.
+	// unit is the Unit the alert belongs to.
 	// +kubebuilder:validation:MaxLength=253
 	// +optional
 	Unit string `json:"unit,omitempty"`

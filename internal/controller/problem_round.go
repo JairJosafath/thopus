@@ -35,6 +35,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -59,7 +60,9 @@ var errStaleProblem = errors.New("the Problem changed since it was read")
 const staleProblemRetry = time.Second
 
 // planTaskName names the Plan Task of a Problem's round.
-func planTaskName(problem string, round int32) string { return fmt.Sprintf("%s-plan-%d", problem, round) }
+func planTaskName(problem string, round int32) string {
+	return fmt.Sprintf("%s-plan-%d", problem, round)
+}
 
 // roundOver reports whether the Problem's round is in its history: it applied,
 // failed or asked for input.
@@ -322,14 +325,14 @@ func (r *ProblemReconciler) ensureRoundTask(ctx context.Context, problem *factor
 	task := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: problem.Namespace, Name: planTaskName(problem.Name, round),
 			Labels: map[string]string{
-				factoryv1beta1.LabelProject:    problem.Namespace,
+				factoryv1beta1.LabelProject:      problem.Namespace,
 				factoryv1beta1.LabelProblem:      problem.Name,
 				factoryv1beta1.LabelProblemRound: strconv.Itoa(int(round)),
 			}},
 		Spec: factoryv1beta1.TaskSpec{
-			Kind:     factoryv1beta1.TaskPlan,
+			Kind:       factoryv1beta1.TaskPlan,
 			ProblemRef: &factoryv1beta1.LocalRef{Name: problem.Name},
-			AgentRef: problem.Spec.Agents.Planner,
+			AgentRef:   problem.Spec.Agents.Planner,
 		},
 	}
 	if tending(&problem.Status) {
@@ -376,10 +379,11 @@ func planFiles(tree scaffold.Tree) map[string]string {
 // currentModel is what the Problem's plans are checked against. Crews have no
 // designer yet, so a design idea needs acceptance criteria too.
 func (r *ProblemReconciler) currentModel(ctx context.Context, problem *factoryv1beta1.Problem) (model.CurrentModel, error) {
-	current := model.CurrentModel{Namespace: problem.Namespace, GitProvider: problem.Spec.GitProviderRef.Name,
-		NewPrompt: newPrompt(&problem.Status), SpecParallel: problem.Spec.Parallel}
+	current := model.CurrentModel{Namespace: problem.Namespace, Problem: problem.Name,
+		GitProvider: problem.Spec.GitProviderRef.Name, NewPrompt: newPrompt(&problem.Status),
+		SpecParallel: problem.Spec.Parallel, Domains: modelfacts.DomainNames(problem)}
 	var err error
-	if current.Objects, err = storyObjects(ctx, r.Client, problem.Namespace); err != nil {
+	if current.Objects, current.OtherUnits, err = problemUnits(ctx, r.Client, problem); err != nil {
 		return current, err
 	}
 	if current.Catalog, err = installedCatalog(ctx, r.Client, problem.Namespace); err != nil {

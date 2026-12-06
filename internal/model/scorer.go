@@ -60,9 +60,9 @@ const (
 // ScorerSelection is which finished Tasks a Scorer judges; empty lists mean
 // Implement Tasks, of every Unit, that merged.
 type ScorerSelection struct {
-	Kinds      []string
-	Units []string
-	Phases     []string
+	Kinds  []string
+	Units  []string
+	Phases []string
 }
 
 // ScoredTask is a Task as a Scorer selects it.
@@ -129,10 +129,10 @@ func ScoreTaskName(scorer, task string) string {
 // change itself, which it reads in the repository.
 type ScoreEvidence struct {
 	Task, Kind, Unit, Phase string
-	Issue                        int
-	IssueTitle                   string
-	Rounds                       int
-	PullRequest                  int
+	Issue                   int
+	IssueTitle              string
+	Rounds                  int
+	PullRequest             int
 	// Commit is the merge commit on the default branch; empty for a Task
 	// that didn't merge. Head and Base are an unmerged change's last commit
 	// and where it branched from, when known.

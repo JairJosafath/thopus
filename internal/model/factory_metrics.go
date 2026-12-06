@@ -103,7 +103,7 @@ var (
 // TaskMetricFacts is what the metrics read of one Task.
 type TaskMetricFacts struct {
 	Namespace string
-	Unit string
+	Unit      string
 	Kind      string
 	// Benchmark is true for a Benchmark's Task.
 	Benchmark bool

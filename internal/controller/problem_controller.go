@@ -116,9 +116,9 @@ func (r *ProblemReconciler) now() time.Time {
 const (
 	defaultProblemGitTimeout        = 2 * time.Minute
 	defaultProblemNeedsInputRecheck = time.Minute
-	defaultPlanCheckTimeout       = 10 * time.Minute
-	defaultBotDeleteTimeout       = 10 * time.Minute
-	defaultSuggestionsRecheck     = 10 * time.Minute
+	defaultPlanCheckTimeout         = 10 * time.Minute
+	defaultBotDeleteTimeout         = 10 * time.Minute
+	defaultSuggestionsRecheck       = 10 * time.Minute
 )
 
 func (r *ProblemReconciler) suggestionsRecheck() time.Duration {

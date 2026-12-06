@@ -417,7 +417,7 @@ func TestRouteAgents(t *testing.T) {
 func TestIssueTaskName(t *testing.T) {
 	long := strings.Repeat("c", 60)
 	tests := []struct {
-		unit      string
+		unit           string
 		issue, attempt int
 		want           string
 	}{

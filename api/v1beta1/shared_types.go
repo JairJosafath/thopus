@@ -26,31 +26,6 @@ type LocalRef struct {
 	Name string `json:"name"`
 }
 
-// ElementKind is a kind of story element that a Relationship can connect.
-// +kubebuilder:validation:Enum=Person;SoftwareSystem;Unit;DataStore
-type ElementKind string
-
-// Story element kinds.
-const (
-	ElementPerson         ElementKind = "Person"
-	ElementSoftwareSystem ElementKind = "SoftwareSystem"
-	ElementUnit      ElementKind = "Unit"
-	ElementDataStore      ElementKind = "DataStore"
-)
-
-// ElementRef names a story element in the same namespace.
-type ElementRef struct {
-	// kind of the element.
-	// +required
-	Kind ElementKind `json:"kind"`
-
-	// name of the element.
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:MaxLength=253
-	// +required
-	Name string `json:"name"`
-}
-
 // License is the SPDX id of a license the operator holds the text of, the
 // set a Project's or a Unit's spec.license may name. The scaffold writes
 // that text as the repository's LICENSE (docs/design.md, "Write LICENSE");
@@ -175,7 +150,7 @@ const (
 	ConditionRepositoryCreated = "RepositoryCreated"
 	// ConditionScaffolded is True when the initial commit is pushed.
 	ConditionScaffolded = "Scaffolded"
-	// ConditionApplied is True when a Relationship's Connector was part of the scaffold.
+	// ConditionApplied is True when every Connector a Unit names was part of its scaffold.
 	ConditionApplied = "Applied"
 	// ConditionStandardUpdated is True when a Unit's Standard files are at
 	// its Standard's ref; False with reason FilesBehind while some an update
@@ -285,9 +260,6 @@ const (
 	ReasonUpdateClosed         = "UpdateClosed"
 	ReasonUpdateRefused        = "UpdateRefused"
 	ReasonFilesBehind          = "FilesBehind"
-	// ReasonExternalSystem: the Unit or DataStore names an External
-	// SoftwareSystem, which the factory never builds.
-	ReasonExternalSystem = "ExternalSystem"
 	// ReasonChecksLeftOut: an update that changes the Unit's checks would
 	// leave out a file the change of checks writes, changed in the repository
 	// since, so it isn't opened and the checks stay as they are.
@@ -333,10 +305,9 @@ const (
 
 // Labels the operator sets so a resource can be found by its ancestors.
 const (
-	LabelProject        = "factory.thopus.io/project"
-	LabelSoftwareSystem = "factory.thopus.io/software-system"
-	LabelUnit      = "factory.thopus.io/unit"
-	// LabelProblem names the Problem an object came from.
+	LabelProject = "factory.thopus.io/project"
+	LabelUnit    = "factory.thopus.io/unit"
+	// LabelProblem names the Problem an object belongs to or came from.
 	LabelProblem = "factory.thopus.io/problem"
 	// LabelProblemRound is the Problem round an object came from, or a Plan Task plans.
 	LabelProblemRound = "factory.thopus.io/problem-round"
@@ -400,7 +371,7 @@ const ConditionReleaseTarget = "ReleaseTarget"
 // held Crew.
 const (
 	ReasonReleaseTargetSetByProblem = "SetByProblem"
-	ReasonReleaseTargetDiffers    = "DiffersFromProblem"
+	ReasonReleaseTargetDiffers      = "DiffersFromProblem"
 	ReasonTargetDiffersFromProblem  = "TargetDiffersFromProblem"
 )
 

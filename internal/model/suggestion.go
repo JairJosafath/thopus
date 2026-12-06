@@ -86,9 +86,9 @@ type Suggestion struct {
 
 // SuggestionAnswer is a plan's answer to one suggestion.
 type SuggestionAnswer struct {
-	Unit string `yaml:"unit"`
-	Issue     int    `yaml:"issue"`
-	Answer    string `yaml:"answer"`
+	Unit   string `yaml:"unit"`
+	Issue  int    `yaml:"issue"`
+	Answer string `yaml:"answer"`
 	// Why says, in plain words, which prompt asked for it and how.
 	Why string `yaml:"why"`
 	// Fix says a taken suggestion fixes a bug or adds or fixes a test, so it
@@ -270,7 +270,7 @@ func SuggestionComment(a SuggestionAnswer, problem string, round int, prompts []
 }
 
 type suggestionOut struct {
-	Unit  string `yaml:"unit"`
+	Unit       string `yaml:"unit"`
 	Repository string `yaml:"repository"`
 	Issue      int    `yaml:"issue"`
 	Title      string `yaml:"title"`

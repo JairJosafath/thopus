@@ -37,10 +37,10 @@ func TestCrewTaskStoreContract(t *testing.T) {
 	contract.TaskStore(t, contract.TaskStoreEnv{
 		New: func(t *testing.T) (ports.TaskStore, string, string) {
 			crew := &factoryv1beta1.Crew{ObjectMeta: objectMeta("apps", "orders-crew"), Spec: factoryv1beta1.CrewSpec{
-				UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"},
-				Implementer:  factoryv1beta1.LocalRef{Name: "implementer"},
-				Reviewer:     factoryv1beta1.LocalRef{Name: "reviewer"},
-				SpecWriter:   &factoryv1beta1.LocalRef{Name: "spec-writer"}}}
+				UnitRef:     factoryv1beta1.LocalRef{Name: "orders-api"},
+				Implementer: factoryv1beta1.LocalRef{Name: "implementer"},
+				Reviewer:    factoryv1beta1.LocalRef{Name: "reviewer"},
+				SpecWriter:  &factoryv1beta1.LocalRef{Name: "spec-writer"}}}
 			unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api")}
 			triage := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "orders-api-triage-1"), Spec: factoryv1beta1.TaskSpec{
 				Kind: factoryv1beta1.TaskTriage, UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"},

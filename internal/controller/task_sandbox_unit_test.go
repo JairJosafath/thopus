@@ -55,11 +55,11 @@ func TestBuildSandboxWorkspace(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			run := sandboxRun{
-				task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-				status:    &factoryv1beta1.TaskStatus{Round: 1},
-				unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-				agent:     &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
-				name:      "add-crop-r1-implement", role: "implement",
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1},
+				unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+				agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+				name:   "add-crop-r1-implement", role: "implement",
 				workspaceMemory: tt.memory,
 			}
 			sandbox, err := buildSandbox(run, scheme, time.Now())
@@ -99,11 +99,11 @@ func TestBuildSandboxGoCache(t *testing.T) {
 			agent.Spec.Image = "thopus/agent-go:dev"
 			agent.Spec.Env = []corev1.EnvVar{{Name: "GOCACHE", Value: "/agent/own"}}
 			run := sandboxRun{
-				task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-				status:    &factoryv1beta1.TaskStatus{Round: 1},
-				unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-				agent:     agent,
-				name:      "add-crop-r1-implement", role: "implement",
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1},
+				unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+				agent:  agent,
+				name:   "add-crop-r1-implement", role: "implement",
 				goCache: tt.cache,
 			}
 			sandbox, err := buildSandbox(run, scheme, time.Now())
@@ -481,11 +481,11 @@ func TestBuildSandboxStandardChangeEnv(t *testing.T) {
 			task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")}
 			task.Spec.Issue, task.Spec.AllowedProtectedPaths = 2, tt.allowed
 			run := sandboxRun{
-				task:      task,
-				status:    &factoryv1beta1.TaskStatus{Round: 1},
-				unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-				agent:     &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
-				name:      "add-crop-r1-" + tt.role, role: tt.role,
+				task:   task,
+				status: &factoryv1beta1.TaskStatus{Round: 1},
+				unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+				agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+				name:   "add-crop-r1-" + tt.role, role: tt.role,
 				allowedPaths: task.Spec.AllowedProtectedPaths, resumed: tt.resumed,
 			}
 			sandbox, err := buildSandbox(run, scheme, time.Now())
@@ -569,11 +569,11 @@ func TestBuildSandboxImplementEnv(t *testing.T) {
 		t.Fatal(err)
 	}
 	sandbox, err := buildSandbox(sandboxRun{
-		task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-		status:    &factoryv1beta1.TaskStatus{Round: 2, Branch: "task/add-crop"},
-		unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-		agent:     &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
-		name:      "add-crop-r2-implement", role: model.RoleImplementer, gitSecret: "image-shrink-agent-git",
+		task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+		status: &factoryv1beta1.TaskStatus{Round: 2, Branch: "task/add-crop"},
+		unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+		agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+		name:   "add-crop-r2-implement", role: model.RoleImplementer, gitSecret: "image-shrink-agent-git",
 	}, scheme, time.Now())
 	if err != nil {
 		t.Fatal(err)
@@ -630,10 +630,10 @@ func TestBuildSandboxGoProxy(t *testing.T) {
 			agent := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")}
 			agent.Spec.Env = tt.own
 			sandbox, err := buildSandbox(sandboxRun{
-				task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-				status:    &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-				unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-				agent:     agent, name: "add-crop-r1-implement", role: model.RoleImplementer,
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+				unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+				agent:  agent, name: "add-crop-r1-implement", role: model.RoleImplementer,
 				repoURL: repo.CloneURL, gitSecret: "image-shrink-agent-git", goProxy: repo.GoProxy,
 			}, scheme, time.Now())
 			if err != nil {
@@ -683,11 +683,11 @@ func TestBuildSandboxGoModules(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			sandbox, err := buildSandbox(sandboxRun{
-				task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-				status:    &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-				unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-				agent:     &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
-				name:      "add-crop-r1-implement", role: model.RoleImplementer,
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+				unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+				agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+				name:   "add-crop-r1-implement", role: model.RoleImplementer,
 				repoURL: "https://github.com/apps/image-shrink.git", gitSecret: "image-shrink-agent-git",
 				goProxy: tt.goProxy, goPrivate: tt.goPrivate,
 			}, scheme, time.Now())
@@ -751,11 +751,11 @@ func TestBuildSandboxPackages(t *testing.T) {
 			repo := provider.Repository("image-shrink")
 			for _, role := range []string{model.RoleImplementer, model.RoleReviewer} {
 				sandbox, err := buildSandbox(sandboxRun{
-					task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-					status:    &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-					unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-					agent:     &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
-					name:      "add-crop-r1-" + role, role: role,
+					task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+					status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+					unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+					agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+					name:   "add-crop-r1-" + role, role: role,
 					repoURL: repo.CloneURL, gitSecret: "image-shrink-agent-git",
 					npmScope: repo.NpmScope, npmRegistry: repo.NpmRegistry, pypiIndex: repo.PyPIIndex,
 					npmSecret: tt.npmSecret, pypiSecret: tt.pySecret,
@@ -883,11 +883,11 @@ func TestBuildSandboxSharedPullSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 	implement := sandboxRun{
-		task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-		status:    &factoryv1beta1.TaskStatus{Round: 1},
-		unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-		agent:     &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
-		name:      "add-crop-r1-implement", role: model.RoleImplementer,
+		task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+		status: &factoryv1beta1.TaskStatus{Round: 1},
+		unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+		agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+		name:   "add-crop-r1-implement", role: model.RoleImplementer,
 	}
 	plan := sandboxRun{
 		task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "plan-shop")},
@@ -954,10 +954,10 @@ func TestBuildSandboxModelProxy(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			sandbox, err := buildSandbox(sandboxRun{
-				task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-				status:    &factoryv1beta1.TaskStatus{Round: 1},
-				unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-				agent:     tt.agent, name: "add-crop-r1-implement", role: model.RoleImplementer,
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1},
+				unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+				agent:  tt.agent, name: "add-crop-r1-implement", role: model.RoleImplementer,
 				gitSecret: "image-shrink-agent-git", modelProxyURL: tt.r.sandboxModelProxy(tt.agent),
 			}, scheme, time.Now())
 			if err != nil {
@@ -1016,11 +1016,11 @@ func TestBuildSandboxTestEnvironments(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := sandboxRun{
-		task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-		status:    &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-		unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-		agent:     &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
-		name:      "add-crop-r1-implement", role: model.RoleImplementer, gitSecret: "image-shrink-agent-git",
+		task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+		status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+		unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+		agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+		name:   "add-crop-r1-implement", role: model.RoleImplementer, gitSecret: "image-shrink-agent-git",
 	}
 	envOf := func(t *testing.T, run sandboxRun) []corev1.EnvVar {
 		t.Helper()

@@ -55,11 +55,11 @@ const WorkDir = "work"
 
 // Offer is an open offer a lead hands to a subagent.
 type Offer struct {
-	Task      string `json:"task"`
-	Unit string `json:"unit"`
-	Issue     int    `json:"issue"`
-	Round     int    `json:"round"`
-	Role      string `json:"role"`
+	Task  string `json:"task"`
+	Unit  string `json:"unit"`
+	Issue int    `json:"issue"`
+	Round int    `json:"round"`
+	Role  string `json:"role"`
 	// Subagent is the subagent the lead starts with WorkOrder.
 	Subagent string `json:"subagent"`
 	// WorkOrder is the offer's text, word for word: the issue in it is
@@ -85,13 +85,13 @@ type NextResult struct {
 
 // lead is the lead runtime of one Crew's Unit.
 type lead struct {
-	crew      *factoryv1beta1.Crew
-	unit unit
-	host      LeadHost
-	repo      ports.Repository
-	rt        ports.Runtime
-	rules     model.ClaimRules
-	login     string
+	crew  *factoryv1beta1.Crew
+	unit  unit
+	host  LeadHost
+	repo  ports.Repository
+	rt    ports.Runtime
+	rules model.ClaimRules
+	login string
 }
 
 // leads resolves each Crew of m, sorted by name, on its host, with the

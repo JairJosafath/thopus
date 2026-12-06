@@ -153,7 +153,7 @@ type IssueChange struct {
 
 // CrewFacts is everything a Crew's next step depends on.
 type CrewFacts struct {
-	Paused         bool
+	Paused    bool
 	UnitReady bool
 	// Unprotected says why the default branch of a Unit that adopts
 	// its repository with no Standard isn't protected yet (#95); empty for

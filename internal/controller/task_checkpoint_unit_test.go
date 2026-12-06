@@ -45,11 +45,11 @@ func TestBuildSandboxHasTheCheckpointVolume(t *testing.T) {
 		t.Fatal(err)
 	}
 	sandbox, err := buildSandbox(sandboxRun{
-		task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-		status:    &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-		unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-		agent:     &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
-		name:      "add-crop-r1-implement", role: model.RoleImplementer,
+		task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+		status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+		unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+		agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+		name:   "add-crop-r1-implement", role: model.RoleImplementer,
 	}, scheme, time.Now())
 	if err != nil {
 		t.Fatal(err)
@@ -104,11 +104,11 @@ func TestBuildSandboxCheckpointClass(t *testing.T) {
 	} {
 		t.Run("class "+tt.class, func(t *testing.T) {
 			sandbox, err := buildSandbox(sandboxRun{
-				task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-				status:    &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-				unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-				agent:     &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
-				name:      "add-crop-r1-implement", role: model.RoleImplementer, checkpointClass: tt.class,
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+				unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+				agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+				name:   "add-crop-r1-implement", role: model.RoleImplementer, checkpointClass: tt.class,
 			}, scheme, time.Now())
 			if err != nil {
 				t.Fatal(err)

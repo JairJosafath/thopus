@@ -360,10 +360,10 @@ func (r *TaskReconciler) queueForSlot(status *factoryv1beta1.TaskStatus, step mo
 func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	unit *factoryv1beta1.Unit, agent *factoryv1beta1.Agent, run model.RunState) (model.TaskFacts, error) {
 	facts := model.TaskFacts{
-		Phase:          string(status.Phase),
+		Phase:     string(status.Phase),
 		Unit:      unit.Name,
-		Round:          int(status.Round),
-		MaxRounds:      int(agent.Spec.MaxRounds),
+		Round:     int(status.Round),
+		MaxRounds: int(agent.Spec.MaxRounds),
 		UnitReady: unit.Status.Phase == factoryv1beta1.UnitReady,
 		// #97: a Standard an adopted repository hasn't merged yet brings main no
 		// checks: the Task waits for it, as for an adopted repository's own.

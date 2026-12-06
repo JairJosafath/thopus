@@ -173,7 +173,7 @@ type Report struct {
 // request is in, and when it merged, RFC 3339 in UTC.
 type ReportMerged struct {
 	Namespace string `json:"namespace"`
-	Unit string `json:"unit"`
+	Unit      string `json:"unit"`
 	// Repository is the web address of the Unit's repository, so a
 	// reader has the pull request's address and not only its number. It is
 	// absent when the Unit's wasn't read (a Unit deleted since).

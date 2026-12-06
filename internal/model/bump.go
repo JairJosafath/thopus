@@ -32,13 +32,11 @@ func BumpLabel() IssueLabel {
 	return IssueLabel{LabelBump, "#0e8a16", "Moves to a new release of a Unit this one bundles; filed by the operator", false}
 }
 
-// Bundler is a Unit that bundles the released one, through a Relationship
+// Bundler is a Unit that bundles the released one: its spec.uses names it
 // with bundles set.
 type Bundler struct {
-	Unit    string
-	Relationship string
-	Description  string
-	// Created is when the Relationship was created.
+	Unit string
+	// Created is when the bundling Unit was created.
 	Created time.Time
 	// Ready says the Unit has its repository.
 	Ready bool
@@ -46,15 +44,10 @@ type Bundler struct {
 
 // BundlersToBump returns, by Unit name, the bundlers that still need a bump
 // issue for a release tagged at released: Ready, linked by then, and not in
-// filed. A Unit linked twice is bumped once, through its first link by name.
+// filed. A Unit is bumped once.
 func BundlersToBump(released time.Time, bundlers []Bundler, filed []string) []Bundler {
 	sorted := slices.Clone(bundlers)
-	slices.SortFunc(sorted, func(a, b Bundler) int {
-		if c := strings.Compare(a.Unit, b.Unit); c != 0 {
-			return c
-		}
-		return strings.Compare(a.Relationship, b.Relationship)
-	})
+	slices.SortFunc(sorted, func(a, b Bundler) int { return strings.Compare(a.Unit, b.Unit) })
 	var out []Bundler
 	for _, b := range sorted {
 		switch {
@@ -122,11 +115,8 @@ func BumpIssue(b Bump) (title, body string) {
 	title = fmt.Sprintf("Bump %s to %s", b.Bundled, b.Tag)
 	var s strings.Builder
 	fmt.Fprintf(&s, "%s released %s at `%s`: %s\n\n", b.Bundled, b.Tag, b.Commit, b.TagURL)
-	fmt.Fprintf(&s, "%s bundles %s (Relationship `%s`", b.Bundler.Unit, b.Bundled, b.Bundler.Relationship)
-	if b.Bundler.Description != "" {
-		fmt.Fprintf(&s, ": %s", b.Bundler.Description)
-	}
-	s.WriteString("), so it ships a pinned release of it.\n\n")
+	fmt.Fprintf(&s, "%s bundles %s (its spec.uses says so), so it ships a pinned release of it.\n\n",
+		b.Bundler.Unit, b.Bundled)
 	fmt.Fprintf(&s, "## Goal\n\n%s ships %s %s.\n\n", b.Bundler.Unit, b.Bundled, b.Tag)
 	s.WriteString("## Acceptance criteria\n\n")
 	fmt.Fprintf(&s, "- [ ] Every place this repository pins a release of %s names %s\n", b.Bundled, b.Tag)

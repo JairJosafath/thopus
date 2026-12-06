@@ -104,22 +104,22 @@ const (
 
 // The kinds of a watched item.
 const (
-	AttentionIssue     = "Issue"
-	AttentionTask      = "Task"
-	AttentionCrew      = "Crew"
-	AttentionUnit = "Unit"
+	AttentionIssue = "Issue"
+	AttentionTask  = "Task"
+	AttentionCrew  = "Crew"
+	AttentionUnit  = "Unit"
 )
 
 // The reasons ProblemAttention reads.
 const (
 	reasonWaitingForSlot           = "WaitingForSlot"
 	reasonWaitingForStandardChange = "WaitingForStandardChange"
-	unitFailed                = "Failed"
+	unitFailed                     = "Failed"
 )
 
 // WatchedTask is a Task on one of the Problem's Units that is not final.
 type WatchedTask struct {
-	Name      string
+	Name string
 	Unit string
 	// Stage is where the Task is (Stage*), and Since when it got there.
 	Stage string
@@ -165,7 +165,7 @@ type WatchedUnit struct {
 // (status.tended): the answer, with the tries the issue had then, so it is
 // due again only when that grows or a wait lapses (decision 7).
 type TendedIssue struct {
-	Unit string
+	Unit      string
 	Issue     int
 	Answer    string
 	Why       string
@@ -178,11 +178,11 @@ type TendedIssue struct {
 
 // AttentionFacts is what ProblemAttention classifies.
 type AttentionFacts struct {
-	Failed     []FailedIssue
-	Tended     []TendedIssue
-	Tasks      []WatchedTask
-	Crews      []WatchedCrew
-	Units []WatchedUnit
+	Failed []FailedIssue
+	Tended []TendedIssue
+	Tasks  []WatchedTask
+	Crews  []WatchedCrew
+	Units  []WatchedUnit
 	// Changed is when something last changed that a wait waits for: a Task on
 	// one of the Problem's Units merged, or one of its apps made a release.
 	Changed time.Time

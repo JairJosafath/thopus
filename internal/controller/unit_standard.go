@@ -52,9 +52,9 @@ const eventStandardFilesBehind = "StandardFilesBehind"
 
 // standardUpdate is one pass over a Unit's Standard update.
 type standardUpdate struct {
-	r         *UnitReconciler
-	unit *factoryv1beta1.Unit
-	status    *factoryv1beta1.UnitStatus
+	r      *UnitReconciler
+	unit   *factoryv1beta1.Unit
+	status *factoryv1beta1.UnitStatus
 	// git reaches the Unit's Git host; it is built on first use.
 	git *gitAccess
 	// frameworkPaths are framework's paths at its scaffolded ref, read on
@@ -1160,13 +1160,9 @@ func (u *standardUpdate) condition(s metav1.ConditionStatus, reason, message str
 }
 
 // scaffoldedConnectors are the Connectors the scaffold applied, as the scaffold
-// passed them to the templates: unique and sorted. A Unit scaffolded
-// before appliedConnectors was kept has none.
+// passed them to the templates: unique and sorted.
 func scaffoldedConnectors(status *factoryv1beta1.UnitStatus) []string {
-	names := make([]string, 0, len(status.AppliedConnectors))
-	for _, a := range status.AppliedConnectors {
-		names = append(names, a.Connector)
-	}
+	names := slices.Clone(status.AppliedConnectors)
 	slices.Sort(names)
 	return slices.Compact(names)
 }

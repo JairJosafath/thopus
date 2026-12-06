@@ -51,17 +51,15 @@ type TemplateFetcher interface {
 // nothing in this package writes to them, nor to what Resolved points at.
 type Objects struct {
 	// Project is the project's Project, nil when it has none.
-	Project       *factoryv1beta1.Project
-	GitProviders  []factoryv1beta1.GitProvider
-	Bundles       []factoryv1beta1.Bundle
-	Frameworks    []factoryv1beta1.Framework
-	Standards     []factoryv1beta1.Standard
-	Computes      []factoryv1beta1.Compute
-	Deployments   []factoryv1beta1.Deployment
-	Connectors    []factoryv1beta1.Connector
-	Domains       []factoryv1beta1.Domain
-	DataStores    []factoryv1beta1.DataStore
-	Relationships []factoryv1beta1.Relationship
+	Project      *factoryv1beta1.Project
+	GitProviders []factoryv1beta1.GitProvider
+	Bundles      []factoryv1beta1.Bundle
+	Frameworks   []factoryv1beta1.Framework
+	Standards    []factoryv1beta1.Standard
+	Computes     []factoryv1beta1.Compute
+	Deployments  []factoryv1beta1.Deployment
+	Connectors   []factoryv1beta1.Connector
+	Domains      []factoryv1beta1.Domain
 	// Secrets are the credentials in each Secret the caller read, by the
 	// Secret's name. A GitProvider whose Secret is not here waits for it.
 	Secrets map[string]ports.Credentials
@@ -76,13 +74,14 @@ type Resolved struct {
 	// Entries are the catalog entries in layer order: Framework, Standard,
 	// Compute, Deployment, each Connector, then each Domain.
 	Entries []model.CatalogEntry
-	// Domains are the names of the system's Domains, sorted and unique: the
+	// Domains are the names of the Problem's Domains, sorted and unique: the
 	// Domain layers at the end of Entries.
 	Domains []string
 	// Standard is the Standard's entry, or nil when the Unit picks none.
 	Standard *model.CatalogEntry
-	// Use is what the Unit picks up through its Relationships to DataStores.
-	Use model.DataStoreUse
+	// Connectors are the Connectors the Unit names in spec.connectorRefs,
+	// sorted and unique: the Connector layers of Entries.
+	Connectors []string
 	// Choices are the entries the Unit picked, by name: its spec's refs,
 	// or its Bundle's.
 	Choices factoryv1beta1.UnitChoices
@@ -107,7 +106,7 @@ func Find[T any, PT interface {
 // Resolve works out what the Unit's scaffold needs from objs. missing
 // names the objects that don't exist yet, such as "Framework python-fastapi",
 // in the order the scaffold reads them.
-func Resolve(unit *factoryv1beta1.Unit, system *factoryv1beta1.SoftwareSystem, objs Objects) (Resolved, []string) {
+func Resolve(unit *factoryv1beta1.Unit, problem *factoryv1beta1.Problem, objs Objects) (Resolved, []string) {
 	var res Resolved
 	var missing []string
 	spec := unit.Spec
@@ -153,23 +152,9 @@ func Resolve(unit *factoryv1beta1.Unit, system *factoryv1beta1.SoftwareSystem, o
 		}
 	}
 
-	// Connectors come through Relationships from this Unit to DataStores.
-	connectorOf := make(map[string]string, len(objs.DataStores))
-	for _, s := range objs.DataStores {
-		connectorOf[s.Name] = s.Spec.ConnectorRef.Name
-	}
-	rels := make([]model.Relationship, 0, len(objs.Relationships))
-	for _, rel := range objs.Relationships {
-		source := rel.Spec.Source
-		if rel.DeletionTimestamp.IsZero() && source.Kind == factoryv1beta1.ElementUnit && source.Name == unit.Name {
-			rels = append(rels, Relationship(rel))
-		}
-	}
-	res.Use = model.DataStoresUsedBy(unit.Name, rels, connectorOf)
-	for _, name := range res.Use.MissingDataStores {
-		missing = append(missing, "DataStore "+name)
-	}
-	for _, name := range res.Use.Connectors {
+	// Connectors are the ones the Unit names.
+	res.Connectors = ConnectorNames(unit)
+	for _, name := range res.Connectors {
 		connector := Find(objs.Connectors, name)
 		if connector == nil {
 			missing = append(missing, "Connector "+name)
@@ -177,8 +162,8 @@ func Resolve(unit *factoryv1beta1.Unit, system *factoryv1beta1.SoftwareSystem, o
 		}
 		res.Entries = append(res.Entries, CatalogEntry(model.SideConnector, connector))
 	}
-	// The system's Domains render last, sorted by name (docs/plans/done/domains.md).
-	for _, name := range DomainNames(system) {
+	// The Problem's Domains render last, sorted by name (docs/plans/done/domains.md).
+	for _, name := range DomainNames(problem) {
 		domain := Find(objs.Domains, name)
 		if domain == nil {
 			missing = append(missing, "Domain "+name)
@@ -238,20 +223,25 @@ func (r Resolved) Checks(unit *factoryv1beta1.Unit) string {
 	return model.EffectiveChecks(string(unit.Spec.Checks), r.Standard != nil && r.Standard.ChecksBeforeRelease)
 }
 
-// DomainNames are the Domains a system names, sorted and unique.
-func DomainNames(system *factoryv1beta1.SoftwareSystem) []string {
-	names := slices.Clone(system.Spec.DomainRefs)
+// DomainNames are a Problem's Domains, sorted and unique: its
+// spec.domainRefs, else the ones a round picked; none for a nil Problem.
+func DomainNames(problem *factoryv1beta1.Problem) []string {
+	if problem == nil {
+		return nil
+	}
+	names := slices.Clone(problem.Spec.DomainRefs)
+	if len(names) == 0 {
+		names = slices.Clone(problem.Status.Domains)
+	}
 	slices.Sort(names)
 	return slices.Compact(names)
 }
 
-// Relationship is a Relationship as the business rules read it.
-func Relationship(rel factoryv1beta1.Relationship) model.Relationship {
-	return model.Relationship{
-		Name:   rel.Name,
-		Source: model.Ref{Kind: string(rel.Spec.Source.Kind), Name: rel.Spec.Source.Name},
-		Target: model.Ref{Kind: string(rel.Spec.Target.Kind), Name: rel.Spec.Target.Name},
-	}
+// ConnectorNames are the Connectors a Unit names, sorted and unique.
+func ConnectorNames(unit *factoryv1beta1.Unit) []string {
+	names := slices.Clone(unit.Spec.ConnectorRefs)
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 // CatalogEntry converts any of the six catalog kinds into a model.CatalogEntry.
@@ -348,7 +338,7 @@ type Settings struct {
 	Options scaffold.Options
 }
 
-// Build renders the Unit's first commit from its layers: container is
+// Build renders the Unit's first commit from its layers: unit is
 // the Unit as the scaffold reads its choices (its status.bundle the
 // resolved one), ci its repository's CI system, repo its repository, whose
 // npm scope its npm package is named under and whose Go module prefix its
@@ -356,14 +346,14 @@ type Settings struct {
 // carries (License).
 func Build(unit *factoryv1beta1.Unit, res Resolved, layers []scaffold.Layer, ci model.CI, repo ports.Repository,
 	license scaffold.License, settings Settings) (Render, error) {
-	in := ScaffoldInput(unit, ci, res.Use.Connectors, res.Domains, res.Checks(unit),
+	in := ScaffoldInput(unit, ci, res.Connectors, res.Domains, res.Checks(unit),
 		settings.CIImages.OrDefault(), Operations(unit), repo, license)
 	result, err := scaffold.Build(in, layers, settings.Options)
 	if err != nil {
 		return Render{}, err
 	}
 	return Render{Input: in, Result: result,
-		Message: scaffold.CommitMessage(in, result.ScaffoldedFrom, res.Use.Relationships)}, nil
+		Message: scaffold.CommitMessage(in, result.ScaffoldedFrom, res.Connectors)}, nil
 }
 
 // ScaffoldInput is what every template of the Unit renders with. ci is
@@ -390,26 +380,27 @@ func ScaffoldInput(unit *factoryv1beta1.Unit, ci model.CI, connectors, domains [
 	}
 	choices := unit.Choices()
 	return scaffold.Input{
-		CI:             ci,
-		Project:        unit.Namespace,
-		SoftwareSystem: unit.Spec.SoftwareSystemRef.Name,
-		Unit:      unit.Name,
-		DisplayName:    unit.Spec.DisplayName,
-		Description:    unit.Spec.Description,
-		Type:           string(unit.Spec.Type),
-		Framework:      choices.Framework,
-		Standard:       choices.Standard,
-		Compute:        choices.Compute,
-		Deployment:     choices.Deployment,
-		Bundle:         choices.Bundle,
-		Connectors:     connectors,
-		Domains:        domains,
-		Checks:         checks,
-		Operations:     ops,
-		NpmScope:       npmScope,
-		GoModule:       model.GoModulePath(repo.GoPrivate, unit.Namespace, unit.Name, name),
-		License:        license,
-		CIImages:       images,
+		CI:          ci,
+		Project:     unit.Namespace,
+		Problem:     unit.Spec.ProblemRef.Name,
+		Path:        unit.Path(),
+		Unit:        unit.Name,
+		DisplayName: unit.Spec.DisplayName,
+		Description: unit.Spec.Description,
+		Type:        string(unit.Spec.Type),
+		Framework:   choices.Framework,
+		Standard:    choices.Standard,
+		Compute:     choices.Compute,
+		Deployment:  choices.Deployment,
+		Bundle:      choices.Bundle,
+		Connectors:  connectors,
+		Domains:     domains,
+		Checks:      checks,
+		Operations:  ops,
+		NpmScope:    npmScope,
+		GoModule:    model.GoModulePath(repo.GoPrivate, unit.Namespace, unit.Name, name),
+		License:     license,
+		CIImages:    images,
 	}
 }
 
@@ -501,7 +492,7 @@ func RepoDescription(unit *factoryv1beta1.Unit) string {
 	if unit.Spec.DisplayName != "" {
 		return unit.Spec.DisplayName
 	}
-	return fmt.Sprintf("The %s %s of %s", unit.Name, unit.Spec.Type, unit.Spec.SoftwareSystemRef.Name)
+	return fmt.Sprintf("The %s %s of %s", unit.Name, unit.Spec.Type, unit.Spec.ProblemRef.Name)
 }
 
 // Rule is the rule a Unit's main is protected with: ci's check contexts

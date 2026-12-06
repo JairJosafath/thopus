@@ -67,7 +67,7 @@ func TestGitReadsAPlanBranch(t *testing.T) {
 	ctx := context.Background()
 	repo, _ := p.EnsureRepository(ctx, "problem-cel-lens", "")
 	if _, err := p.PushInitialCommit(ctx, repo, scaffold.Tree{
-		"problem.md":       {Data: []byte("idea\n")},
+		"problem.md":     {Data: []byte("idea\n")},
 		"plan/plan.yaml": {Data: []byte("round 1\n")},
 		"plan/old.md":    {Data: []byte("gone in round 2\n")},
 	}, "Workspace", ports.Signature{}); err != nil {
@@ -83,7 +83,7 @@ func TestGitReadsAPlanBranch(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := scaffold.Tree{
-		"problem.md":               {Data: []byte("idea\n")},
+		"problem.md":             {Data: []byte("idea\n")},
 		"plan/plan.yaml":         {Data: []byte("round 2\n")},
 		"plan/issues/orders.yml": {Data: []byte("- title: x\n")},
 	}

@@ -27,8 +27,8 @@ import (
 
 // Field indexes the reconcilers use to find related objects in the cache.
 const (
-	// indexSoftwareSystem indexes Units and DataStores by their SoftwareSystem.
-	indexSoftwareSystem = ".spec.softwareSystemRef.name"
+	// indexProblem indexes Units by their Problem.
+	indexProblem = ".spec.problemRef.name"
 	// indexUnit indexes Sessions by their Unit.
 	indexUnit = ".spec.unitRef.name"
 	// indexTaskUnit indexes Tasks by their Unit.
@@ -39,30 +39,21 @@ const (
 	// their branches as <repository>@<branch>, for the host's deliveries
 	// (docs/plans/done/git-events.md, decision 7).
 	indexTaskRepository = ".taskRepository"
-	// indexElement indexes Relationships by both ends, as "Kind/name".
-	indexElement = ".spec.elements"
-	// indexSource indexes Relationships by their source, as "Kind/name".
-	indexSource = ".spec.source"
+	// indexUses indexes Units by the Units they use.
+	indexUses = ".spec.uses.unit"
 )
-
-// elementKey is how Relationship ends appear in the indexes.
-func elementKey(kind factoryv1beta1.ElementKind, name string) string {
-	return string(kind) + "/" + name
-}
 
 // SetupIndexes registers the field indexes. Call it once, before the reconcilers.
 func SetupIndexes(ctx context.Context, mgr manager.Manager) error {
 	indexer := mgr.GetFieldIndexer()
-	if err := indexer.IndexField(ctx, &factoryv1beta1.Unit{}, indexSoftwareSystem,
+	if err := indexer.IndexField(ctx, &factoryv1beta1.Unit{}, indexProblem,
 		func(o client.Object) []string {
-			return []string{o.(*factoryv1beta1.Unit).Spec.SoftwareSystemRef.Name}
+			return []string{o.(*factoryv1beta1.Unit).Spec.ProblemRef.Name}
 		}); err != nil {
 		return err
 	}
-	if err := indexer.IndexField(ctx, &factoryv1beta1.DataStore{}, indexSoftwareSystem,
-		func(o client.Object) []string {
-			return []string{o.(*factoryv1beta1.DataStore).Spec.SoftwareSystemRef.Name}
-		}); err != nil {
+	if err := indexer.IndexField(ctx, &factoryv1beta1.Unit{}, indexUses,
+		func(o client.Object) []string { return usedUnits(o.(*factoryv1beta1.Unit)) }); err != nil {
 		return err
 	}
 	if err := indexer.IndexField(ctx, &factoryv1beta1.Session{}, indexUnit,
@@ -91,19 +82,14 @@ func SetupIndexes(ctx context.Context, mgr manager.Manager) error {
 		func(o client.Object) []string { return taskRepositoryKeys(o.(*factoryv1beta1.Task)) }); err != nil {
 		return err
 	}
-	if err := indexer.IndexField(ctx, &factoryv1beta1.Relationship{}, indexSource,
-		func(o client.Object) []string {
-			rel := o.(*factoryv1beta1.Relationship)
-			return []string{elementKey(rel.Spec.Source.Kind, rel.Spec.Source.Name)}
-		}); err != nil {
-		return err
+	return nil
+}
+
+// usedUnits are the names of the Units unit uses.
+func usedUnits(unit *factoryv1beta1.Unit) []string {
+	out := make([]string, 0, len(unit.Spec.Uses))
+	for _, u := range unit.Spec.Uses {
+		out = append(out, u.Unit)
 	}
-	return indexer.IndexField(ctx, &factoryv1beta1.Relationship{}, indexElement,
-		func(o client.Object) []string {
-			rel := o.(*factoryv1beta1.Relationship)
-			return []string{
-				elementKey(rel.Spec.Source.Kind, rel.Spec.Source.Name),
-				elementKey(rel.Spec.Target.Kind, rel.Spec.Target.Name),
-			}
-		})
+	return out
 }

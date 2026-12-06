@@ -677,8 +677,8 @@ var _ = Describe("Problem releases", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(&factoryv1beta1.Crew{ObjectMeta: objectMeta(ns, "linter"), Spec: factoryv1beta1.CrewSpec{
-			UnitRef: factoryv1beta1.LocalRef{Name: "linter"},
-			Implementer:  factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
+			UnitRef:     factoryv1beta1.LocalRef{Name: "linter"},
+			Implementer: factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
 			Parallel: 2}})
 		orig := linterCrew(Default, ns)
 		problem := newProblem(ns, "cel-lens")

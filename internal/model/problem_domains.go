@@ -20,12 +20,11 @@ import (
 	"slices"
 )
 
-// A Problem's planner picks a new system's Domains (docs/plans/done/domains.md,
-// decision 9, #1760): a SoftwareSystem's domainRefs name the installed
-// Domains the idea is about, from model/catalog.yaml's `domains`. The round
-// that creates the system sets them, and every Unit of the system is
-// scaffolded with them; a later round changes nothing, so a later Domain is a
-// prompt for a new system, or a person's edit.
+// A Problem's planner picks its Domains (docs/plans/done/domains.md, decision
+// 9, #1760): plan/domains.yaml names the installed Domains the idea is
+// about, from model/catalog.yaml's `domains`. A round sets them only while
+// the Problem has none, from its spec or an earlier round, and every Unit of
+// the Problem is scaffolded with them; a later Domain is a person's edit.
 
 // installedDomains are the names of the catalog's Domains.
 func installedDomains(catalog []CatalogEntry) []string {
@@ -46,41 +45,33 @@ func sortedDomains(domains []string) []string {
 	return out
 }
 
-// checkDomains checks the plan's SoftwareSystems' domainRefs: a created system
-// names installed Domains, each once, and none when it is External (the CRD
-// refuses that too); an existing system keeps the Domains it has.
+// checkDomains checks plan/domains.yaml: installed Domains, each once, and
+// only while the Problem has none.
 func checkDomains(plan Plan, current CurrentModel, refuse func(string, string, ...any)) {
+	if len(plan.Domains) == 0 {
+		return
+	}
+	if len(current.Domains) > 0 {
+		if !slices.Equal(sortedDomains(current.Domains), sortedDomains(plan.Domains)) {
+			refuse(PlanDomainsFile, "names %v, but the Problem is about %v already: its Domains are picked once; "+
+				"a later Domain is a person's edit, so leave the file out", plan.Domains, current.Domains)
+		}
+		return
+	}
 	installed := installedDomains(current.Catalog)
-	for _, o := range plan.Objects {
-		if o.Kind != KindSoftwareSystem {
+	if n := len(plan.Domains); n > 5 {
+		refuse(PlanDomainsFile, "names %d Domains; a Problem is about at most 5", n)
+	}
+	seen := map[string]bool{}
+	for _, name := range plan.Domains {
+		if seen[name] {
+			refuse(PlanDomainsFile, "names %q twice; name each Domain once", name)
 			continue
 		}
-		subject := o.Ref().String()
-		if before, exists := findObject(current.Objects, o.Ref()); exists {
-			if was, is := sortedDomains(before.Domains), sortedDomains(o.Domains); !slices.Equal(was, is) {
-				refuse(subject, "domainRefs can't change (from %v to %v): a system's Domains are picked when it "+
-					"is made; a later Domain is a prompt for a new system, or a person's edit", was, is)
-			}
-			continue
-		}
-		if len(o.Domains) == 0 {
-			continue
-		}
-		if SystemLocation(o) == LocationExternal {
-			refuse(subject, "an External system names no domainRefs: the factory builds nothing there")
-			continue
-		}
-		seen := map[string]bool{}
-		for _, name := range o.Domains {
-			if seen[name] {
-				refuse(subject, "domainRefs names %q twice; name each Domain once", name)
-				continue
-			}
-			seen[name] = true
-			if !slices.Contains(installed, name) {
-				refuse(subject, "domainRefs names %q, which is not an installed Domain of %s; name only its "+
-					"`domains`, or none", name, WorkspaceCatalogFile)
-			}
+		seen[name] = true
+		if !slices.Contains(installed, name) {
+			refuse(PlanDomainsFile, "names %q, which is not an installed Domain of %s; name only its "+
+				"`domains`, or none", name, WorkspaceCatalogFile)
 		}
 	}
 }

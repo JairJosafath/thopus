@@ -441,7 +441,7 @@ type CrewRelease struct {
 	// bumps are the bump issues filed for this release, one per Unit that
 	// bundles this one.
 	// +listType=map
-	// +listMapKey=container
+	// +listMapKey=unit
 	// +optional
 	Bumps []CrewReleaseBump `json:"bumps,omitempty"`
 
@@ -584,7 +584,7 @@ type CrewReleaseSource struct {
 // CrewReleaseBump is a bump issue filed in a Unit that bundles the released
 // one.
 type CrewReleaseBump struct {
-	// container is the Unit that bundles the release.
+	// unit is the Unit that bundles the release.
 	// +required
 	Unit string `json:"unit"`
 

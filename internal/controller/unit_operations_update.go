@@ -46,9 +46,9 @@ import (
 
 // operationsUpdate is one pass over a Unit's operations update.
 type operationsUpdate struct {
-	r         *UnitReconciler
-	unit *factoryv1beta1.Unit
-	status    *factoryv1beta1.UnitStatus
+	r      *UnitReconciler
+	unit   *factoryv1beta1.Unit
+	status *factoryv1beta1.UnitStatus
 	// git reaches the Unit's Git host; it is built on first use.
 	git *gitAccess
 	// failed says the pass ended on a Git error, which the next recheck retries.

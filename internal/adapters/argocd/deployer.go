@@ -58,7 +58,7 @@ const Finalizer = "resources-finalizer.argocd.argoproj.io"
 // Application can't own: it lives in another namespace.
 const (
 	LabelNamespace = "factory.thopus.io/namespace"
-	LabelUnit = "factory.thopus.io/unit"
+	LabelUnit      = "factory.thopus.io/unit"
 )
 
 // Argo CD's kinds, read and written as unstructured objects: the adapter

@@ -34,8 +34,8 @@ var unitFallback = regexp.MustCompile(`^\$\{\{ vars\.(THOPUS_CI_IMAGE_[A-Z]+) \|
 // imageJobs is what a GitHub workflow says of each job's image.
 type imageJobs struct {
 	Jobs map[string]struct {
-		Unit string `yaml:"unit"`
-		Steps     []struct {
+		Unit  string `yaml:"unit"`
+		Steps []struct {
 			Name string `yaml:"name"`
 			If   string `yaml:"if"`
 		} `yaml:"steps"`

@@ -48,8 +48,8 @@ type Options struct {
 	// Namespace is the project, which is also its namespace.
 	Namespace string
 	// Unit is the Unit being worked on.
-	Unit string
-	Actor     factoryv1beta1.Actor
+	Unit  string
+	Actor factoryv1beta1.Actor
 	// Summary is a one-line description of the work.
 	Summary   string
 	Heartbeat time.Duration
@@ -167,8 +167,8 @@ func register(ctx context.Context, c client.Client, opts Options, log *slog.Logg
 		ObjectMeta: metav1.ObjectMeta{GenerateName: opts.Unit + "-", Namespace: opts.Namespace},
 		Spec: factoryv1beta1.SessionSpec{
 			UnitRef: factoryv1beta1.LocalRef{Name: opts.Unit},
-			Actor:        opts.Actor,
-			Summary:      opts.Summary,
+			Actor:   opts.Actor,
+			Summary: opts.Summary,
 		},
 	}
 	if err := c.Create(ctx, session); err != nil {

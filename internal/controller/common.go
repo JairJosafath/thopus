@@ -18,7 +18,9 @@ package controller
 
 import (
 	"context"
+	"fmt"
 	"maps"
+	"strings"
 
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -86,4 +88,10 @@ func projectLabels(namespace string) map[string]string {
 // requestFor returns a reconcile request for a named object in a namespace.
 func requestFor(namespace, name string) reconcile.Request {
 	return reconcile.Request{NamespacedName: types.NamespacedName{Namespace: namespace, Name: name}}
+}
+
+// notFoundMessage names what a reference resolved to nothing, such as
+// "Framework python-fastapi, Connector postgres not found".
+func notFoundMessage(missing []string) string {
+	return fmt.Sprintf("%s not found", strings.Join(missing, ", "))
 }

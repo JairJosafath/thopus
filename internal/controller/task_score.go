@@ -80,7 +80,7 @@ func (r *TaskReconciler) scoreFacts(ctx context.Context, task *factoryv1beta1.Ta
 	status *factoryv1beta1.TaskStatus, run model.RunState) (model.TaskFacts, error) {
 	facts := model.TaskFacts{
 		Phase:     string(status.Phase),
-		Unit: task.Spec.UnitRef.Name,
+		Unit:      task.Spec.UnitRef.Name,
 		Round:     int(status.Round),
 		MaxRounds: 1,
 		Reruns:    int(status.Reruns),

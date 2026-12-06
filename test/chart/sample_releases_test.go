@@ -51,8 +51,8 @@ type sampleObject struct {
 		DeploymentRef *sampleRef `yaml:"deploymentRef"`
 		Checks        string     `yaml:"checks"`
 		// A Crew's.
-		UnitRef *sampleRef `yaml:"unitRef"`
-		TagReleases  bool       `yaml:"tagReleases"`
+		UnitRef     *sampleRef `yaml:"unitRef"`
+		TagReleases bool       `yaml:"tagReleases"`
 	} `yaml:"spec"`
 }
 

@@ -409,7 +409,7 @@ func PodRunTime(started, ended time.Time) time.Duration {
 // TaskFacts is everything the next step of a Task depends on.
 type TaskFacts struct {
 	Phase     string
-	Unit string
+	Unit      string
 	Round     int
 	MaxRounds int
 	// UnitReady means the repository is scaffolded.

@@ -34,12 +34,12 @@ import (
 // what they resolve to (modelfacts.Resolve). missing names the ones that
 // don't exist yet, such as "Framework python-fastapi".
 func (r *UnitReconciler) resolve(ctx context.Context, unit *factoryv1beta1.Unit,
-	system *factoryv1beta1.SoftwareSystem) (modelfacts.Resolved, []string, error) {
+	problem *factoryv1beta1.Problem) (modelfacts.Resolved, []string, error) {
 	objs, err := r.scaffoldObjects(ctx, unit)
 	if err != nil {
 		return modelfacts.Resolved{}, nil, err
 	}
-	res, missing := modelfacts.Resolve(unit, system, objs)
+	res, missing := modelfacts.Resolve(unit, problem, objs)
 	return res, missing, nil
 }
 
@@ -58,8 +58,6 @@ func (r *UnitReconciler) scaffoldObjects(ctx context.Context,
 		deployments factoryv1beta1.DeploymentList
 		connectors  factoryv1beta1.ConnectorList
 		domains     factoryv1beta1.DomainList
-		stores      factoryv1beta1.DataStoreList
-		rels        factoryv1beta1.RelationshipList
 	)
 	// The lists are read-only, so they share the cache's objects rather
 	// than deep-copy every object of nine kinds on each reconcile (#314):
@@ -67,21 +65,14 @@ func (r *UnitReconciler) scaffoldObjects(ctx context.Context,
 	// (TestScaffoldWritesNoListedObject314), and the Resolved this returns
 	// points into them only for reading.
 	for _, list := range []client.ObjectList{&providers, &bundles, &frameworks, &standards, &computes,
-		&deployments, &connectors, &domains, &stores} {
+		&deployments, &connectors, &domains} {
 		if err := r.List(ctx, list, in, client.UnsafeDisableDeepCopy); err != nil {
 			return objs, err
 		}
 	}
-	// Relationships are read from the API server, not the cache: the
-	// Relationship informer may not yet hold one created just before the
-	// Unit, and a scaffold missing it is never redone (#1992). A missing
-	// DataStore or Connector only delays the scaffold, so those stay cached.
-	if err := r.APIReader.List(ctx, &rels, in); err != nil {
-		return objs, err
-	}
 	objs = modelfacts.Objects{GitProviders: providers.Items, Bundles: bundles.Items, Frameworks: frameworks.Items,
 		Standards: standards.Items, Computes: computes.Items, Deployments: deployments.Items,
-		Connectors: connectors.Items, Domains: domains.Items, DataStores: stores.Items, Relationships: rels.Items}
+		Connectors: connectors.Items, Domains: domains.Items}
 	if provider := modelfacts.Find(objs.GitProviders, unit.Spec.GitProviderRef.Name); provider != nil {
 		creds, ok, err := r.credentials(ctx, provider)
 		if err != nil {

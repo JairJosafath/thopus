@@ -104,9 +104,9 @@ var ChatAnnotations = []string{ChatAnnotationApproveSpec, ChatAnnotationSpecChan
 
 // The resources a command writes.
 const (
-	chatProblems     = "problems"
-	chatUnits = "units"
-	chatTasks      = "tasks"
+	chatProblems = "problems"
+	chatUnits    = "units"
+	chatTasks    = "tasks"
 )
 
 // ChatAPIVersion is the version every request's object is at.
@@ -153,9 +153,9 @@ type ChatContext struct {
 	Item ChatItem
 	// By is the Kubernetes user the person acts as: the chat annotations name
 	// them in their companion (ChatAnnotationBy).
-	By     string
-	Problem  ChatProblemView
-	Deploy []ChatDeployView
+	By      string
+	Problem ChatProblemView
+	Deploy  []ChatDeployView
 	// Now stamps a retry.
 	Now time.Time
 }

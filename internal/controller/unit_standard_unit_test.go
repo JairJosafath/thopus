@@ -263,9 +263,9 @@ func TestStandardUpdateRendersWithScaffoldedDomains(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			u := &standardUpdate{
-				r:         &UnitReconciler{},
-				unit: unit,
-				status:    &factoryv1beta1.UnitStatus{ScaffoldedDomains: tc.scaffolded},
+				r:      &UnitReconciler{},
+				unit:   unit,
+				status: &factoryv1beta1.UnitStatus{ScaffoldedDomains: tc.scaffolded},
 				// The repository's license and Framework files were read; the
 				// render needs no Git.
 				licenseRead: true, frameworkRead: true,

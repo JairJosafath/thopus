@@ -414,9 +414,9 @@ func TestHasAnyReleaseMilestoneMarker(t *testing.T) {
 		ReleaseMilestoneDescription("b", 3):                          true,
 		ReleaseMilestoneDescription("other", 3):                      false,
 		PatchMilestoneDescription("b", 3):                            false,
-		"<!-- c4-problem: b/x -->":                                     false,
+		"<!-- c4-problem: b/x -->":                                   false,
 		"Made by hand":                                               false,
-		"text <!-- c4-problem: b/3 --> inline":                         false,
+		"text <!-- c4-problem: b/3 --> inline":                       false,
 		"by hand\n  " + ReleaseMilestoneMarker("b", 12) + "  \nmore": true,
 	} {
 		if got := HasAnyReleaseMilestoneMarker(description, "b"); got != want {

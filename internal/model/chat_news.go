@@ -524,8 +524,8 @@ func ChatProblemNews(b ChatProblemRound) []ChatNews {
 // ChatStatusCounts is what status answers with: the namespace's work.
 type ChatStatusCounts struct {
 	Tasks, TasksWaiting, TasksFailed int
-	Units, UnitsReady      int
-	Problems                           int
+	Units, UnitsReady                int
+	Problems                         int
 }
 
 // ChatStatus is the answer to status.

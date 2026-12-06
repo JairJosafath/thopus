@@ -37,9 +37,9 @@ import (
 func TestAdoptingATaskKeepsAStatusWrittenSinceTheRead(t *testing.T) {
 	scheme := problemScheme(t)
 	task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "merged-one"), Spec: factoryv1beta1.TaskSpec{
-		UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"},
-		AgentRef:     factoryv1beta1.LocalRef{Name: "implementer"}, // missing: a step would write AgentNotFound
-		Goal:         "Add crop",
+		UnitRef:  factoryv1beta1.LocalRef{Name: "orders-api"},
+		AgentRef: factoryv1beta1.LocalRef{Name: "implementer"}, // missing: a step would write AgentNotFound
+		Goal:     "Add crop",
 	}}
 	unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api")}
 	merged := false

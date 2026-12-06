@@ -33,7 +33,7 @@ import (
 var planProblems = &planWorkspaces{problems: map[client.ObjectKey]string{}}
 
 type planWorkspaces struct {
-	mu     sync.Mutex
+	mu       sync.Mutex
 	problems map[client.ObjectKey]string
 	// refused are the namespaces whose Plan Task creates fail, as an API
 	// server that refuses them would.

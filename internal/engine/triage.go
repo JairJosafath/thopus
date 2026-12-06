@@ -30,7 +30,7 @@ import (
 // Unit and its repository, the Crew's triager and its state.
 type TriageInput struct {
 	Unit string
-	Repo      ports.Repository
+	Repo ports.Repository
 	// Triager is the Agent the Crew names to triage; empty for none, when
 	// the tick only reads the Triage Tasks at work.
 	Triager string

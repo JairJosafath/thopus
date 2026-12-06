@@ -66,7 +66,7 @@ func (r *SessionReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		return ctrl.Result{}, err
 	default:
 		labels := projectLabels(session.Namespace)
-		labels[factoryv1beta1.LabelSoftwareSystem] = unit.Spec.SoftwareSystemRef.Name
+		labels[factoryv1beta1.LabelProblem] = unit.Spec.ProblemRef.Name
 		labels[factoryv1beta1.LabelUnit] = unit.Name
 		if err := adopt(ctx, r.Client, r.Scheme, &unit, &session, labels); err != nil {
 			return ctrl.Result{}, err

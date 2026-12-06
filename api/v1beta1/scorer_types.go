@@ -31,7 +31,7 @@ type ScorerSelect struct {
 	// +optional
 	Kinds []TaskKind `json:"kinds,omitempty"`
 
-	// containers names the Units whose Tasks it judges; empty means every
+	// units names the Units whose Tasks it judges; empty means every
 	// Unit of the namespace.
 	// +listType=set
 	// +kubebuilder:validation:MaxItems=50

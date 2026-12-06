@@ -340,15 +340,15 @@ func TestProblemWorkspaceUnits(t *testing.T) {
 		many[i] = WorkspaceIssue{Number: len(many) - i, Title: fmt.Sprintf("issue %d", len(many)-i)}
 	}
 	for _, tc := range []struct {
-		name       string
+		name  string
 		units []WorkspaceUnit
-		want       []string
-		not        []string
+		want  []string
+		not   []string
 	}{
 		{
-			name:       "none",
+			name:  "none",
 			units: nil,
-			want:       []string{"[]\n"},
+			want:  []string{"[]\n"},
 		},
 		{
 			name: "sorted by name, issues by number",
@@ -361,20 +361,20 @@ func TestProblemWorkspaceUnits(t *testing.T) {
 				"    - '#2 Login page'\n    - '#7 Style'\n"},
 		},
 		{
-			name:       "a released Unit says so",
+			name:  "a released Unit says so",
 			units: []WorkspaceUnit{{Name: "sprout", Repository: "r", Released: true}, {Name: "api", Repository: "r"}},
-			want:       []string{"- name: api\n  repository: r\n  released: false\n", "- name: sprout\n  repository: r\n  released: true\n"},
+			want:  []string{"- name: api\n  repository: r\n  released: false\n", "- name: sprout\n  repository: r\n  released: true\n"},
 		},
 		{
-			name:       "unread issues say so",
+			name:  "unread issues say so",
 			units: []WorkspaceUnit{{Name: "api", Repository: "r", IssuesUnread: true}},
-			want:       []string{"issuesUnread: true"},
+			want:  []string{"issuesUnread: true"},
 		},
 		{
-			name:       "past the cap, issues are counted",
+			name:  "past the cap, issues are counted",
 			units: []WorkspaceUnit{{Name: "api", Repository: "r", Issues: many}},
-			want:       []string{"'#1 issue 1'", fmt.Sprintf("'#%d issue %d'", MaxWorkspaceIssues, MaxWorkspaceIssues), "moreIssues: 2"},
-			not:        []string{fmt.Sprintf("'#%d issue", MaxWorkspaceIssues+1)},
+			want:  []string{"'#1 issue 1'", fmt.Sprintf("'#%d issue %d'", MaxWorkspaceIssues, MaxWorkspaceIssues), "moreIssues: 2"},
+			not:   []string{fmt.Sprintf("'#%d issue", MaxWorkspaceIssues+1)},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

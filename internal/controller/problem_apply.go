@@ -43,7 +43,7 @@ import (
 // roundApply is one reconcile's work on applying a round.
 type roundApply struct {
 	problem, orig *factoryv1beta1.Problem
-	round       string
+	round         string
 	// made are the objects this reconcile created, which the cache may not
 	// show yet.
 	made []factoryv1beta1.ProblemObject
@@ -149,19 +149,18 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	run := &roundApply{problem: problem, orig: orig, round: strconv.Itoa(int(problem.Status.Round)),
 		catalog: current.Catalog, bundles: current.Bundles, answers: plan.Requests,
 		requests: roundTook(&problem.Status)}
+	if len(plan.Domains) > 0 && len(current.Domains) == 0 {
+		// The Units scaffold with their Problem's Domains (#1760): the
+		// status records them before the round makes any Unit.
+		problem.Status.Domains = slices.Clone(plan.Domains)
+		return ctrl.Result{RequeueAfter: time.Second}, nil
+	}
 	var created []string
-	newRelationships := false
 	for _, o := range model.ApplyOrder(plan.Objects) {
-		if o.Kind == model.KindUnit && newRelationships {
-			// A Unit is scaffolded with the Relationships its controller
-			// sees; the cache it shares with this one must show them first.
-			return ctrl.Result{RequeueAfter: time.Second}, nil
-		}
 		isNew, err := r.applyObject(ctx, run, o)
 		if err != nil {
 			return ctrl.Result{}, r.applyFailed(ctx, problem, "at "+o.Ref().String(), err)
 		}
-		newRelationships = newRelationships || (isNew && o.Kind == model.KindRelationship)
 		if o.Kind == model.KindUnit && (isNew || r.madeByRound(ctx, run, o.Name)) {
 			created = append(created, o.Name)
 		}
@@ -315,12 +314,13 @@ func failedWhy(c *factoryv1beta1.Unit) string {
 	return ""
 }
 
-// applyObject creates a plan's object the namespace doesn't have, labelled
-// with the Problem and the round and with no ownerReference to the Problem (B8),
-// or brings an existing one's story text up to date. It reports whether it
+// applyObject creates a plan's Unit the namespace doesn't have, labelled
+// with the Problem and the round (B8): its controller makes the Problem its
+// owner. Or it brings an existing one's text, checks, connectorRefs and uses
+// up to date. It reports whether it
 // is new: created now, or so recently the cache doesn't show it.
 func (r *ProblemReconciler) applyObject(ctx context.Context, run *roundApply, o model.PlanObject) (bool, error) {
-	desired, err := modelfacts.StoryObject(run.problem.Namespace, o)
+	desired, err := modelfacts.StoryObject(run.problem.Namespace, run.problem.Name, o)
 	if err != nil {
 		return false, err
 	}
@@ -379,10 +379,10 @@ func (r *ProblemReconciler) ensureCrew(ctx context.Context, run *roundApply, c *
 			factoryv1beta1.LabelProblem: problem.Name, factoryv1beta1.LabelProblemRound: run.round,
 		}},
 		Spec: factoryv1beta1.CrewSpec{
-			UnitRef: factoryv1beta1.LocalRef{Name: c.Name},
-			Implementer:  problem.Spec.Agents.Implementer,
-			Reviewer:     problem.Spec.Agents.Reviewer,
-			Parallel:     problemParallel(problem),
+			UnitRef:     factoryv1beta1.LocalRef{Name: c.Name},
+			Implementer: problem.Spec.Agents.Implementer,
+			Reviewer:    problem.Spec.Agents.Reviewer,
+			Parallel:    problemParallel(problem),
 			// Written every reconcile too (syncParallel), as parallel is.
 			ReleaseCadence: problemCadence(problem),
 		},
@@ -745,7 +745,7 @@ func (r *ProblemReconciler) roundApplied(ctx context.Context, run *roundApply, t
 	return nil
 }
 
-// createdObjects lists every story object and Crew labelled with the Problem,
+// createdObjects lists every Unit and Crew labelled with the Problem's round,
 // with what this reconcile made and the cache may not show yet; at most the
 // 500 the status holds.
 func (r *ProblemReconciler) createdObjects(ctx context.Context, run *roundApply) ([]factoryv1beta1.ProblemObject, error) {
@@ -755,10 +755,7 @@ func (r *ProblemReconciler) createdObjects(ctx context.Context, run *roundApply)
 		kind string
 		list client.ObjectList
 	}{
-		{model.KindProject, &factoryv1beta1.ProjectList{}}, {model.KindPerson, &factoryv1beta1.PersonList{}},
-		{model.KindSoftwareSystem, &factoryv1beta1.SoftwareSystemList{}}, {model.KindDataStore, &factoryv1beta1.DataStoreList{}},
-		{model.KindRelationship, &factoryv1beta1.RelationshipList{}}, {model.KindUnit, &factoryv1beta1.UnitList{}},
-		{"Crew", &factoryv1beta1.CrewList{}},
+		{model.KindUnit, &factoryv1beta1.UnitList{}}, {"Crew", &factoryv1beta1.CrewList{}},
 	}
 	out := slices.Clone(run.problem.Status.Created)
 	add := func(o factoryv1beta1.ProblemObject) {

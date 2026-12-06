@@ -34,11 +34,11 @@ const (
 	// Every room.
 	ChatCommandHelp ChatCommandKind = "help"
 	// general.
-	ChatCommandStatus ChatCommandKind = "status"
-	ChatCommandProblem  ChatCommandKind = "problem"
-	ChatCommandPrompt ChatCommandKind = "prompt"
-	ChatCommandPause  ChatCommandKind = "pause"
-	ChatCommandResume ChatCommandKind = "resume"
+	ChatCommandStatus  ChatCommandKind = "status"
+	ChatCommandProblem ChatCommandKind = "problem"
+	ChatCommandPrompt  ChatCommandKind = "prompt"
+	ChatCommandPause   ChatCommandKind = "pause"
+	ChatCommandResume  ChatCommandKind = "resume"
 	// A triage thread: a person's answer to a parked issue's question.
 	ChatCommandAnswer ChatCommandKind = "answer"
 	// A specs thread.

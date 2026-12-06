@@ -137,9 +137,9 @@ func (r *UnitReconciler) deploy(ctx context.Context, unit *factoryv1beta1.Unit,
 
 // deployPass is one pass over a Unit's deploys.
 type deployPass struct {
-	r         *UnitReconciler
+	r    *UnitReconciler
 	unit *factoryv1beta1.Unit
-	log       logr.Logger
+	log  logr.Logger
 	// image is the newest release's, status.image.
 	image *factoryv1beta1.UnitImageStatus
 	// provider and repo reach the Unit's repository, once a ship needs it.

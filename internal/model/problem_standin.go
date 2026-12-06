@@ -34,6 +34,7 @@ var (
 	problemHeading     = regexp.MustCompile(`(?m)^# Problem (\S+)$`)
 	problemGitProvider = regexp.MustCompile("`gitProviderRef: \\{name: (\\S+)\\}`")
 	problemNewPrompt   = regexp.MustCompile(`(?m)^\d+\. \(\*\*new\*\*\) (.+)$`)
+	problemDomains     = regexp.MustCompile(`(?m)^` + DomainsLine + ` `)
 )
 
 // StandInPlan is the stand-in planner's plan for the workspace the operator
@@ -83,37 +84,25 @@ func StandInPlan(workspace map[string]string) (map[string]string, error) {
 	// the Problem's own repository.
 	base := strings.TrimPrefix(name, ProblemRepository(""))
 	unit := standInUnit(objects, base)
-	// system and domains are the SoftwareSystem the round makes, if any, and
-	// the Domains it is about (#1760).
-	system, domains := "", []string(nil)
+	// domains are the Domains the round picks, if any (#1760).
+	var domains []string
 	if ideaNew {
 		framework, kind, standard, deployment := standInCatalog(catalog)
 		if framework == "" {
 			return map[string]string{PlanNeedsInputFile: "The catalog has no Framework with a Unit type, " +
 				"so the stand-in planner can't add a Unit: install one.\n"}, nil
 		}
-		// The first Internal system: the factory builds nothing in an
-		// External one (#1428).
-		for _, o := range objects {
-			if o.Kind == KindSoftwareSystem && SystemLocation(o) == LocationInternal {
-				system = o.Name
-				break
-			}
+		if !problemDomains.MatchString(problem) {
+			domains = standInDomains(catalog, ideaText)
 		}
-		if system == "" {
-			system, domains = name, standInDomains(catalog, ideaText)
-			objects = append(objects, PlanObject{APIVersion: PlanAPIVersion, Kind: KindSoftwareSystem, Name: system,
-				Description: "What Problem " + name + " describes.", Domains: domains})
-			choice := fmt.Sprintf("The stand-in planner makes SoftwareSystem %s: the namespace has no Internal one.", system)
-			if len(domains) > 0 {
-				choice += fmt.Sprintf(" It is about the %s: each is a word of the idea.", count(len(domains), "Domain")+" "+
-					strings.Join(domains, ", "))
-			}
-			choices = append(choices, choice)
+		if len(domains) > 0 {
+			files[PlanDomainsFile] = fmt.Sprintf("domains: [%s]\n", strings.Join(domains, ", "))
+			choices = append(choices, fmt.Sprintf("The stand-in planner says the Problem is about the %s: each "+
+				"is a word of the idea.", count(len(domains), "Domain")+" "+strings.Join(domains, ", ")))
 		}
 		unit = standInName(objects, base)
 		added := PlanObject{APIVersion: PlanAPIVersion, Kind: KindUnit, Name: unit,
-			SoftwareSystem: system, Type: kind, GitProvider: provider[1], Framework: framework, Standard: standard,
+			Problem: name, Type: kind, GitProvider: provider[1], Framework: framework, Standard: standard,
 			Deployment: deployment}
 		bundle, onBundle := standInBundle(catalog, kind)
 		if onBundle {
@@ -132,7 +121,7 @@ func StandInPlan(workspace map[string]string) (map[string]string, error) {
 			choices = append(choices,
 				fmt.Sprintf("The stand-in planner releases %s: once its issue is merged, its Crew prepares and tags "+
 					"the release, and %s ships it.", unit, deployment))
-			files[PlanReleasesFile] = fmt.Sprintf("containers: [%s]\n", unit)
+			files[PlanReleasesFile] = fmt.Sprintf("units: [%s]\n", unit)
 		}
 		issues = append(issues, [2]string{"start " + name, fmt.Sprintf("Start %s as Problem %s's idea says.", unit, name)})
 	}
@@ -179,7 +168,7 @@ func StandInPlan(workspace map[string]string) (map[string]string, error) {
 	files[PlanChoicesFile] = "- " + strings.Join(choices, "\n- ") + "\n"
 	summary := fmt.Sprintf("The stand-in planner files %s.", count(len(issues), "issue"))
 	if len(domains) > 0 {
-		summary += fmt.Sprintf(" SoftwareSystem %s is about the %s.", system, count(len(domains), "Domain")+" "+
+		summary += fmt.Sprintf(" Problem %s is about the %s.", name, count(len(domains), "Domain")+" "+
 			strings.Join(domains, ", "))
 	}
 	files[PlanSummaryFile] = summary + "\n"

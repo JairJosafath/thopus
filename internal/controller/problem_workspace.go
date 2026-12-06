@@ -291,7 +291,7 @@ func (r *ProblemReconciler) gatherWorkspace(ctx context.Context, problem *factor
 	}
 	roundRuns := status.Round > 0 && !roundOver(status)
 	ws := model.ProblemWorkspace{
-		Problem:               problem.Name,
+		Problem:             problem.Name,
 		Idea:                problem.Spec.Idea,
 		Prompts:             model.WorkspacePrompts(problemPrompts(problem), int(status.RoundPrompts), roundRuns),
 		PromptsPlanned:      int(status.PromptsPlanned),
@@ -313,7 +313,7 @@ func (r *ProblemReconciler) gatherWorkspace(ctx context.Context, problem *factor
 			Repository: entry.GitHub.Repository, TagPrefix: entry.TagPrefix})
 	}
 	var err error
-	if ws.Objects, err = storyObjects(ctx, r.Client, problem.Namespace); err != nil {
+	if ws.Objects, _, err = problemUnits(ctx, r.Client, problem); err != nil {
 		return ws, err
 	}
 	if ws.Catalog, err = installedCatalog(ctx, r.Client, problem.Namespace); err != nil {
@@ -449,37 +449,24 @@ func (r *ProblemReconciler) openIssues(ctx context.Context, providers map[string
 	return provider.ListIssues(gitCtx, provider.Repository(c.Name), "")
 }
 
-// storyObjects reads the namespace's story kinds, the ones a plan may write,
-// as modelfacts reads them for thopus plan too (#293).
-func storyObjects(ctx context.Context, c client.Reader, ns string) ([]model.PlanObject, error) {
-	in := client.InNamespace(ns)
-	var projects factoryv1beta1.ProjectList
-	if err := c.List(ctx, &projects, in); err != nil {
-		return nil, err
-	}
-	var persons factoryv1beta1.PersonList
-	if err := c.List(ctx, &persons, in); err != nil {
-		return nil, err
-	}
-	var systems factoryv1beta1.SoftwareSystemList
-	if err := c.List(ctx, &systems, in); err != nil {
-		return nil, err
-	}
+// problemUnits are the Problem's Units as a plan's objects, and the names of
+// the namespace's Units of other Problems.
+func problemUnits(ctx context.Context, c client.Reader, problem *factoryv1beta1.Problem) (
+	[]model.PlanObject, []string, error) {
 	var units factoryv1beta1.UnitList
-	if err := c.List(ctx, &units, in); err != nil {
-		return nil, err
+	if err := c.List(ctx, &units, client.InNamespace(problem.Namespace)); err != nil {
+		return nil, nil, err
 	}
-	var stores factoryv1beta1.DataStoreList
-	if err := c.List(ctx, &stores, in); err != nil {
-		return nil, err
+	var own []factoryv1beta1.Unit
+	var others []string
+	for _, u := range units.Items {
+		if u.Spec.ProblemRef.Name == problem.Name {
+			own = append(own, u)
+		} else {
+			others = append(others, u.Name)
+		}
 	}
-	var relationships factoryv1beta1.RelationshipList
-	if err := c.List(ctx, &relationships, in); err != nil {
-		return nil, err
-	}
-	return modelfacts.StoryObjects(modelfacts.Story{Projects: projects.Items, People: persons.Items,
-		Systems: systems.Items, Units: units.Items, DataStores: stores.Items,
-		Relationships: relationships.Items}), nil
+	return modelfacts.StoryObjects(modelfacts.Story{Units: own}), others, nil
 }
 
 func refName(ref *factoryv1beta1.LocalRef) string {

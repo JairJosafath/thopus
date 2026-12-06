@@ -57,10 +57,10 @@ var reportFixturePeriod = ReportPeriod{Name: "report", From: reportTo.Add(-30 * 
 type fixtureTask struct {
 	Metadata struct{ Name, Namespace string }
 	Spec     struct {
-		Kind         string
-		UnitRef struct{ Name string }
-		Benchmark    *struct{}
-		Score        *struct {
+		Kind      string
+		UnitRef   struct{ Name string }
+		Benchmark *struct{}
+		Score     *struct {
 			ScorerRef        struct{ Name string }
 			ScorerGeneration int64
 			Criteria         []string

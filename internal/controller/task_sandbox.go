@@ -73,7 +73,7 @@ type sandboxRun struct {
 	status *factoryv1beta1.TaskStatus
 	// container is the Unit an implement or review run works on; nil for
 	// a plan run.
-	unit *factoryv1beta1.Unit
+	unit      *factoryv1beta1.Unit
 	agent     *factoryv1beta1.Agent
 	name      string
 	role      string
@@ -292,9 +292,9 @@ func buildSandbox(run sandboxRun, scheme *runtime.Scheme, now time.Time) (*unstr
 	deadline := int64(timeout.Seconds())
 	no := false
 	labels := map[string]string{
-		LabelTask:              task.Name,
+		LabelTask:                   task.Name,
 		factoryv1beta1.LabelProject: task.Namespace,
-		LabelAgentSandbox:      "true",
+		LabelAgentSandbox:           "true",
 	}
 	if run.problem != "" {
 		labels[factoryv1beta1.LabelProblem] = run.problem

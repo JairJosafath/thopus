@@ -132,8 +132,8 @@ var _ = Describe("Problem release cadence", func() {
 		problemAgents(ns, 3)
 		mine := factoryv1beta1.ReleaseCadence{Every: model.CadenceWeek, At: "09:30"}
 		mustCreate(&factoryv1beta1.Crew{ObjectMeta: objectMeta(ns, "linter"), Spec: factoryv1beta1.CrewSpec{
-			UnitRef: factoryv1beta1.LocalRef{Name: "linter"},
-			Implementer:  factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
+			UnitRef:     factoryv1beta1.LocalRef{Name: "linter"},
+			Implementer: factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
 			TagReleases: true, ReleaseCadence: &mine}})
 		orig := linterCrew(Default, ns)
 		problem := dailyProblem(ns)

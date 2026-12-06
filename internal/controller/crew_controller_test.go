@@ -45,9 +45,9 @@ func newCrew(ns string) *factoryv1beta1.Crew {
 // newCrewOf is a Crew named for Unit name, on it.
 func newCrewOf(ns, name string) *factoryv1beta1.Crew {
 	return &factoryv1beta1.Crew{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.CrewSpec{
-		UnitRef: factoryv1beta1.LocalRef{Name: name},
-		Implementer:  factoryv1beta1.LocalRef{Name: "claude"},
-		Reviewer:     factoryv1beta1.LocalRef{Name: "reviewer"},
+		UnitRef:     factoryv1beta1.LocalRef{Name: name},
+		Implementer: factoryv1beta1.LocalRef{Name: "claude"},
+		Reviewer:    factoryv1beta1.LocalRef{Name: "reviewer"},
 	}}
 }
 
@@ -637,7 +637,7 @@ var _ = Describe("Crew", func() {
 			"apiVersion": factoryv1beta1.GroupVersion.String(), "kind": "Crew",
 			"metadata": map[string]any{"name": "orders-api", "namespace": ns},
 			"spec": map[string]any{
-				"unitRef":  map[string]any{"name": "orders-api"},
+				"unitRef":       map[string]any{"name": "orders-api"},
 				"implementer":   map[string]any{"name": "claude"},
 				"reviewer":      map[string]any{"name": "reviewer"},
 				"taskBudgetUSD": int64(0),

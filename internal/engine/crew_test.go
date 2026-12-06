@@ -32,8 +32,8 @@ import (
 )
 
 const (
-	owner     = "acme"
-	unit = "orders-api"
+	owner = "acme"
+	unit  = "orders-api"
 	// criteria is a body agents may take: it has acceptance criteria.
 	criteria = "## Goal\n\nDo it.\n\n## Acceptance criteria\n\n- [ ] It works\n"
 )

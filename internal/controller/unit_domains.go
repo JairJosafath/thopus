@@ -42,12 +42,12 @@ func scaffoldedDomains(status *factoryv1beta1.UnitStatus) []string {
 }
 
 // reportDomainsApplied sets DomainsApplied on a Ready Unit: True when its
-// system names the Domains it was scaffolded with, False with
+// Problem names the Domains it was scaffolded with, False with
 // AddedAfterScaffold when they differ (a Domain is written once, at the
-// scaffold), absent when the system names none and none was scaffolded.
+// scaffold), absent when the Problem names none and none was scaffolded.
 func reportDomainsApplied(unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus,
-	system *factoryv1beta1.SoftwareSystem) {
-	have, wanted := scaffoldedDomains(status), modelfacts.DomainNames(system)
+	problem *factoryv1beta1.Problem) {
+	have, wanted := scaffoldedDomains(status), modelfacts.DomainNames(problem)
 	if len(have) == 0 && len(wanted) == 0 {
 		meta.RemoveStatusCondition(&status.Conditions, factoryv1beta1.ConditionDomainsApplied)
 		return
@@ -68,4 +68,31 @@ func reportDomainsApplied(unit *factoryv1beta1.Unit, status *factoryv1beta1.Unit
 	setCondition(&status.Conditions, unit.Generation, factoryv1beta1.ConditionDomainsApplied,
 		metav1.ConditionFalse, factoryv1beta1.ReasonAddedAfterScaffold,
 		fmt.Sprintf("Domains %s; scaffolding happens once", strings.Join(parts, "; ")))
+}
+
+// reportConnectorsApplied sets Applied on a Unit that names Connectors:
+// Unknown until it is scaffolded, then True when its scaffold applied each,
+// False with AddedAfterScaffold naming the ones it didn't (a Connector is
+// applied once, at the scaffold). It is absent when the Unit names none.
+func reportConnectorsApplied(unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus) {
+	named := modelfacts.ConnectorNames(unit)
+	if len(named) == 0 {
+		meta.RemoveStatusCondition(&status.Conditions, factoryv1beta1.ConditionApplied)
+		return
+	}
+	scaffolded := status.Phase == factoryv1beta1.UnitReady
+	if !scaffolded {
+		setCondition(&status.Conditions, unit.Generation, factoryv1beta1.ConditionApplied, metav1.ConditionUnknown,
+			factoryv1beta1.ReasonWaiting, "the Connectors are applied when the Unit is scaffolded")
+		return
+	}
+	added := model.ConnectorsAddedAfterScaffold(scaffolded, named, status.AppliedConnectors)
+	if len(added) == 0 {
+		setCondition(&status.Conditions, unit.Generation, factoryv1beta1.ConditionApplied, metav1.ConditionTrue,
+			factoryv1beta1.ReasonAppliedAtScaffold, "the Connectors were part of the scaffold")
+		return
+	}
+	setCondition(&status.Conditions, unit.Generation, factoryv1beta1.ConditionApplied, metav1.ConditionFalse,
+		factoryv1beta1.ReasonAddedAfterScaffold,
+		fmt.Sprintf("Connectors added after the scaffold: %s; scaffolding happens once", strings.Join(added, ", ")))
 }

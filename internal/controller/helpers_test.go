@@ -138,8 +138,8 @@ func newSession(ns, name, unit string) *factoryv1beta1.Session {
 		ObjectMeta: objectMeta(ns, name),
 		Spec: factoryv1beta1.SessionSpec{
 			UnitRef: factoryv1beta1.LocalRef{Name: unit},
-			Actor:        factoryv1beta1.ActorAgent,
-			Summary:      "Adding order validation",
+			Actor:   factoryv1beta1.ActorAgent,
+			Summary: "Adding order validation",
 		},
 	}
 }

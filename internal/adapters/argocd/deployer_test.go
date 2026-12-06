@@ -258,7 +258,7 @@ func assertApplied(t *testing.T, app *unstructured.Unstructured, s ports.Shipmen
 		"spec.destination.server":           "https://kubernetes.default.svc",
 		"spec.destination.namespace":        "webshop-apps",
 		"metadata.labels." + LabelNamespace: "webshop",
-		"metadata.labels." + LabelUnit: "orders-api",
+		"metadata.labels." + LabelUnit:      "orders-api",
 	}
 	for path, w := range want {
 		fields := strings.Split(path, ".")

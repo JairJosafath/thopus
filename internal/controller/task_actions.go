@@ -313,7 +313,7 @@ func (r *TaskReconciler) sandboxRunOf(ctx context.Context, task *factoryv1beta1.
 	unit *factoryv1beta1.Unit, agents taskAgents, role, name string, in *runInput,
 	envs []runEnvironment) (sandboxRun, error) {
 	agent := agents.forRole(role)
-	story := c4Context(ctx, r.Client, unit)
+	story := unitContext(ctx, r.Client, unit)
 	npmSecret, pypiSecret, err := r.packagesSecrets(ctx, unit)
 	if err != nil {
 		return sandboxRun{}, err

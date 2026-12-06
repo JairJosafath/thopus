@@ -266,8 +266,8 @@ var _ = Describe("Paused runs", func() {
 			om := objectMeta(ns, name)
 			om.Labels = map[string]string{factoryv1beta1.LabelProblem: "cel-lens"}
 			return &factoryv1beta1.Crew{ObjectMeta: om, Spec: factoryv1beta1.CrewSpec{
-				UnitRef: factoryv1beta1.LocalRef{Name: name},
-				Implementer:  factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
+				UnitRef:     factoryv1beta1.LocalRef{Name: name},
+				Implementer: factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
 				Paused: paused}}
 		}
 		mustCreate(crewOf("linter", false), crewOf("by-hand", true))

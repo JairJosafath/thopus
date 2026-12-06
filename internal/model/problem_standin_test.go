@@ -63,8 +63,8 @@ func TestStandInPlan(t *testing.T) {
 		ws   ProblemWorkspace
 		// created are the objects the plan adds, as Kind/name; container is the
 		// one it adds, with its refs, when it adds one.
-		created   []string
-		unit PlanObject
+		created []string
+		unit    PlanObject
 		// domains are the Domains the created SoftwareSystem names, when it
 		// creates one.
 		domains []string

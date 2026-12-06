@@ -44,10 +44,10 @@ const OperatorVar = "THOPUS_OPERATOR"
 
 // target is where a session's markers on a Task go, and how they count.
 type target struct {
-	host      LeadHost
-	repo      ports.Repository
-	unit string
-	issue     int
+	host  LeadHost
+	repo  ports.Repository
+	unit  string
+	issue int
 	// login is the credential's account, which posts the markers.
 	login string
 	// rules are the lead runtime's; an outside client reads its rules from

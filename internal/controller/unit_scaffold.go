@@ -152,7 +152,7 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 			standard = b.Standard
 		}
 		return r.ready(ctx, unit, status, standard, model.ScaffoldedRef(info.ScaffoldedFrom, standard),
-			info.ScaffoldedFrom, info.Domains, info.Relationships, info.Checks, info.RenderedCIImages(),
+			info.ScaffoldedFrom, info.Domains, info.Connectors, info.Checks, info.RenderedCIImages(),
 			modelfacts.FrameworkEntry(res.Entries).ReadsOperations,
 			"Found the initial commit from an earlier attempt")
 	case model.HistoryForeign:
@@ -212,7 +212,7 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 	log.Info("Scaffolded repository", "url", repo.WebURL, "files", len(result.Files),
 		"scaffoldedFrom", result.ScaffoldedFrom)
 	return r.ready(ctx, unit, status, res.Choices.Standard, model.ScaffoldedRef(result.ScaffoldedFrom, res.Choices.Standard),
-		result.ScaffoldedFrom, render.Input.Domains, res.Use.Relationships, render.Input.Checks, r.ciImages(),
+		result.ScaffoldedFrom, render.Input.Domains, res.Connectors, render.Input.Checks, r.ciImages(),
 		modelfacts.FrameworkEntry(res.Entries).ReadsOperations,
 		fmt.Sprintf("Pushed the initial commit with %d files", len(result.Files)))
 }
@@ -386,7 +386,7 @@ func (r *UnitReconciler) adoptionDomains(ctx context.Context, ns string, scaffol
 // applied.
 func (r *UnitReconciler) ready(ctx context.Context, unit *factoryv1beta1.Unit,
 	status *factoryv1beta1.UnitStatus, standard, standardRef string, from, domains []string,
-	relationships []model.AppliedRelationship, checks string, images model.CIImages, readsOperations bool,
+	connectors []string, checks string, images model.CIImages, readsOperations bool,
 	message string) (ctrl.Result, error) {
 	status.Phase = factoryv1beta1.UnitReady
 	status.ScaffoldedFrom = from
@@ -395,7 +395,7 @@ func (r *UnitReconciler) ready(ctx context.Context, unit *factoryv1beta1.Unit,
 		status.Standard = &factoryv1beta1.UnitStandardStatus{Name: standard, Ref: standardRef,
 			Checks: factoryv1beta1.ChecksMode(checks), CIImages: ciImagesRecord(images)}
 	}
-	status.AppliedRelationships, status.AppliedConnectors = appliedStatus(relationships)
+	status.AppliedConnectors = slices.Clone(connectors)
 	// The commit an earlier attempt pushed doesn't say its operations, so a
 	// recovered scaffold records the block as it is now.
 	status.Operations = nil
@@ -538,20 +538,4 @@ func withBundle(unit *factoryv1beta1.Unit, bundle *factoryv1beta1.UnitBundleStat
 	view := unit.DeepCopy()
 	view.Status.Bundle = bundle.DeepCopy()
 	return view
-}
-
-// appliedStatus splits what was applied into the Relationship names and, for
-// the ones whose targets are known, what each added.
-func appliedStatus(relationships []model.AppliedRelationship) ([]string, []factoryv1beta1.AppliedConnector) {
-	names := make([]string, 0, len(relationships))
-	var connectors []factoryv1beta1.AppliedConnector
-	for _, a := range relationships {
-		names = append(names, a.Name)
-		if a.DataStore != "" {
-			connectors = append(connectors, factoryv1beta1.AppliedConnector{
-				Relationship: a.Name, DataStore: a.DataStore, Connector: a.Connector,
-			})
-		}
-	}
-	return names, connectors
 }

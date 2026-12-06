@@ -361,9 +361,9 @@ func (b *Bot) follow(ctx context.Context, host chatHost, room string, prev *mode
 // Problems, in a stable order.
 func (b *Bot) news(ctx context.Context, namespace string) ([]model.ChatNews, error) {
 	var (
-		tasks      factoryv1beta1.TaskList
-		units factoryv1beta1.UnitList
-		problems     factoryv1beta1.ProblemList
+		tasks    factoryv1beta1.TaskList
+		units    factoryv1beta1.UnitList
+		problems factoryv1beta1.ProblemList
 	)
 	for _, list := range []client.ObjectList{&tasks, &units, &problems} {
 		if err := b.Client.List(ctx, list, client.InNamespace(namespace)); err != nil {

@@ -81,7 +81,6 @@ rules:
   - agents.factory.thopus.io
   - alertsources.factory.thopus.io
   - benchmarks.factory.thopus.io
-  - briefs.factory.thopus.io
   - bundles.factory.thopus.io
   - chats.factory.thopus.io
   - computes.factory.thopus.io
@@ -95,6 +94,7 @@ rules:
   - frameworks.factory.thopus.io
   - gitproviders.factory.thopus.io
   - people.factory.thopus.io
+  - problems.factory.thopus.io
   - projects.factory.thopus.io
   - relationships.factory.thopus.io
   - scorers.factory.thopus.io
@@ -114,7 +114,6 @@ rules:
   - agents.factory.thopus.io
   - alertsources.factory.thopus.io
   - benchmarks.factory.thopus.io
-  - briefs.factory.thopus.io
   - bundles.factory.thopus.io
   - chats.factory.thopus.io
   - computes.factory.thopus.io
@@ -128,6 +127,7 @@ rules:
   - frameworks.factory.thopus.io
   - gitproviders.factory.thopus.io
   - people.factory.thopus.io
+  - problems.factory.thopus.io
   - projects.factory.thopus.io
   - relationships.factory.thopus.io
   - scorers.factory.thopus.io
@@ -200,18 +200,15 @@ rules:
   resources:
   - alertsources/status
   - benchmarks/status
-  - briefs/status
   - chats/status
   - containers/status
   - crews/status
-  - datastores/status
   - deploytargets/status
   - gitproviders/status
+  - problems/status
   - projects/status
-  - relationships/status
   - scorers/status
   - sessions/status
-  - softwaresystems/status
   - tasks/status
   - testenvironments/status
   verbs:
@@ -221,15 +218,12 @@ rules:
 - apiGroups:
   - factory.thopus.io
   resources:
-  - briefs
   - containers
   - crews
-  - datastores
   - deploytargets
+  - problems
   - projects
-  - relationships
   - sessions
-  - softwaresystems
   - tasks
   - testenvironments
   verbs:
@@ -243,16 +237,13 @@ rules:
 - apiGroups:
   - factory.thopus.io
   resources:
-  - briefs/finalizers
   - containers/finalizers
   - crews/finalizers
-  - datastores/finalizers
   - deploytargets/finalizers
   - gitproviders/finalizers
+  - problems/finalizers
   - projects/finalizers
-  - relationships/finalizers
   - sessions/finalizers
-  - softwaresystems/finalizers
   - tasks/finalizers
   - testenvironments/finalizers
   verbs:
@@ -260,7 +251,10 @@ rules:
 - apiGroups:
   - factory.thopus.io
   resources:
+  - datastores
   - people
+  - relationships
+  - softwaresystems
   verbs:
   - create
   - get

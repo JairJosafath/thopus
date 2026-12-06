@@ -499,7 +499,7 @@ func TestParseTendPlan(t *testing.T) {
 		PlanSummaryFile:         "Split the API's flags issue in two.\n",
 		"plan/issues/01-api.md": readyIssue,
 		"plan/issues/.gitkeep":  "",
-		"problem.md":              "not part of the plan",
+		"problem.md":            "not part of the plan",
 	}
 	plan, err := ParseTendPlan(files)
 	if err != nil {

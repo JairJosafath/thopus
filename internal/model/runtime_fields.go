@@ -112,7 +112,7 @@ const (
 // honoured by every runtime, else the reason a runtime without the
 // capability gives.
 var CrewFields = map[string]string{
-	"unitRef":    "",
+	"unitRef":         "",
 	fieldDisplayName:  "",
 	fieldDescription:  "",
 	"implementer":     "",

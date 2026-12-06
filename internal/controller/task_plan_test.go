@@ -32,9 +32,9 @@ import (
 // newPlanTask is a planning round of the Problem cel-lens.
 func newPlanTask(ns, name string) *factoryv1beta1.Task {
 	return &factoryv1beta1.Task{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.TaskSpec{
-		Kind:     factoryv1beta1.TaskPlan,
+		Kind:       factoryv1beta1.TaskPlan,
 		ProblemRef: &factoryv1beta1.LocalRef{Name: "cel-lens"},
-		AgentRef: factoryv1beta1.LocalRef{Name: "planner"},
+		AgentRef:   factoryv1beta1.LocalRef{Name: "planner"},
 	}}
 }
 

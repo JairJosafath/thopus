@@ -142,11 +142,11 @@ func CompareVariants(variants []VariantRate) string {
 
 // The reasons of a Benchmark's Done condition.
 const (
-	BenchmarkRunning           = "Running"
-	BenchmarkFinished          = "Finished"
-	BenchmarkOverBudget        = "OverBudget"
-	BenchmarkUnitNotFound = "UnitNotFound"
-	BenchmarkIssueUnreadable   = "IssueUnreadable"
+	BenchmarkRunning         = "Running"
+	BenchmarkFinished        = "Finished"
+	BenchmarkOverBudget      = "OverBudget"
+	BenchmarkUnitNotFound    = "UnitNotFound"
+	BenchmarkIssueUnreadable = "IssueUnreadable"
 )
 
 // BenchmarkPullTitle is the pull request title of a Benchmark's Task: says it

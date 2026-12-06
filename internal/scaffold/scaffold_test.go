@@ -40,7 +40,7 @@ func tree(kv ...string) Tree {
 var ordersAPI = Input{
 	Project:        "webshop",
 	SoftwareSystem: "webshop-core",
-	Unit:      "orders-api",
+	Unit:           "orders-api",
 	DisplayName:    "Orders API",
 	Type:           "service",
 	Connectors:     []string{"postgres"},

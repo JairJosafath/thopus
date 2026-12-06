@@ -66,7 +66,7 @@ func TestParseAlertmanager(t *testing.T) {
 			"description": "orders-api answered 7.4% of its requests with a 5xx over the last 10 minutes. " +
 				"The budget is 1%.",
 			"runbook_url": "https://runbooks.example.com/high-error-rate"},
-		URL:       "http://prometheus.monitoring.svc:9090/graph?g0.expr=rate%28http_requests_total%5B10m%5D%29&g0.tab=1",
+		URL:  "http://prometheus.monitoring.svc:9090/graph?g0.expr=rate%28http_requests_total%5B10m%5D%29&g0.tab=1",
 		Unit: "orders-api", Namespace: "shop-prod",
 	}, {
 		Key:      alerts[1].Key,
@@ -410,8 +410,8 @@ func TestParseSentry(t *testing.T) {
 			"event": "e4874d664c3540c1a32eab185f12c5ab"},
 		URL: "https://sentry.io/organizations/test-org/issues/1117540176/events/" +
 			"e4874d664c3540c1a32eab185f12c5ab/",
-		Unit: "orders-web",
-		Project:   "orders-web",
+		Unit:    "orders-web",
+		Project: "orders-web",
 	}
 	if !reflect.DeepEqual(alerts[0], want) {
 		t.Errorf("alert:\n got %+v\nwant %+v", alerts[0], want)
@@ -560,7 +560,7 @@ func TestParseGenericAlert(t *testing.T) {
 		Labels:      map[string]string{"severity": "page", "region": "eu-west-1"},
 		Annotations: map[string]string{"attempts": "3"},
 		URL:         "https://probes.example.com/checks/checkout",
-		Unit:   "storefront",
+		Unit:        "storefront",
 		Namespace:   "shop-prod",
 	}
 	if !reflect.DeepEqual(alerts[0], want) {

@@ -536,13 +536,6 @@ func main() {
 		setupLog.Error(err, "Failed to create controller", "controller", "project")
 		os.Exit(1)
 	}
-	if err := (&controller.SoftwareSystemReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
-	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "softwaresystem")
-		os.Exit(1)
-	}
 	scaffoldOptions, err := features.ScaffoldOptions(sessionFeature, sessionBinaryURL)
 	if err != nil {
 		setupLog.Error(err, "Failed to load the Session feature")
@@ -579,20 +572,6 @@ func main() {
 		Deployers:       deployers,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "unit")
-		os.Exit(1)
-	}
-	if err := (&controller.DataStoreReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
-	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "datastore")
-		os.Exit(1)
-	}
-	if err := (&controller.RelationshipReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
-	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "relationship")
 		os.Exit(1)
 	}
 	if err := (&controller.SessionReconciler{

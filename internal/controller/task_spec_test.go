@@ -35,11 +35,11 @@ import (
 // newSpecTask is the spec of issue 4 of orders-api.
 func newSpecTask(ns, name string) *factoryv1beta1.Task {
 	return &factoryv1beta1.Task{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.TaskSpec{
-		Kind:         factoryv1beta1.TaskKindSpec,
-		UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"},
-		AgentRef:     factoryv1beta1.LocalRef{Name: "writer"},
-		ReviewerRef:  &factoryv1beta1.LocalRef{Name: "reviewer"},
-		Issue:        4,
+		Kind:        factoryv1beta1.TaskKindSpec,
+		UnitRef:     factoryv1beta1.LocalRef{Name: "orders-api"},
+		AgentRef:    factoryv1beta1.LocalRef{Name: "writer"},
+		ReviewerRef: &factoryv1beta1.LocalRef{Name: "reviewer"},
+		Issue:       4,
 	}}
 }
 

@@ -239,10 +239,10 @@ func (b *Bot) send(ctx context.Context, namespace string, person model.ChatPerso
 // status counts namespace's work for the status command.
 func (b *Bot) status(ctx context.Context, namespace string) (model.ChatStatusCounts, error) {
 	var (
-		c          model.ChatStatusCounts
-		tasks      factoryv1beta1.TaskList
-		units factoryv1beta1.UnitList
-		problems     factoryv1beta1.ProblemList
+		c        model.ChatStatusCounts
+		tasks    factoryv1beta1.TaskList
+		units    factoryv1beta1.UnitList
+		problems factoryv1beta1.ProblemList
 	)
 	for _, list := range []client.ObjectList{&tasks, &units, &problems} {
 		if err := b.Client.List(ctx, list, client.InNamespace(namespace)); err != nil {

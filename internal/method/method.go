@@ -40,7 +40,7 @@ type Project struct {
 // Crew is one Crew as the lead hands out its work.
 type Crew struct {
 	Name, Unit string
-	Parallel        int
+	Parallel   int
 	// Agents are the Agents the Crew names for the roles this runtime
 	// plays, each once.
 	Agents []Agent

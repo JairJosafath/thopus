@@ -75,6 +75,20 @@ func specChanged() builder.WatchesOption {
 	return builder.WithPredicates(predicate.GenerationChangedPredicate{})
 }
 
+// problemDomainsChanged passes a Problem's spec changes and a round
+// recording its Domains (status.domains): its Units scaffold with them and
+// report them.
+func problemDomainsChanged() builder.WatchesOption {
+	return builder.WithPredicates(predicate.Funcs{
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			oldProblem, ok1 := e.ObjectOld.(*factoryv1beta1.Problem)
+			newProblem, ok2 := e.ObjectNew.(*factoryv1beta1.Problem)
+			return !ok1 || !ok2 || oldProblem.Generation != newProblem.Generation ||
+				!slices.Equal(oldProblem.Status.Domains, newProblem.Status.Domains)
+		},
+	})
+}
+
 // unitPhaseChanges passes a Unit's creation, deletion and phase
 // changes: all the Project roll-up reads from it.
 func unitPhaseChanges() builder.WatchesOption {

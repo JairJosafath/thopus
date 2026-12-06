@@ -47,7 +47,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// UnitReconciler makes a Unit a child of its SoftwareSystem, checks its
+// UnitReconciler makes a Unit a child of its Problem, checks its
 // catalog choices, scaffolds its repository once and counts its active Sessions.
 type UnitReconciler struct {
 	client.Client
@@ -222,8 +222,16 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return status
 	}
 
-	var system factoryv1beta1.SoftwareSystem
-	err = r.Get(ctx, types.NamespacedName{Namespace: unit.Namespace, Name: unit.Spec.SoftwareSystemRef.Name}, &system)
+	var problem factoryv1beta1.Problem
+	key := types.NamespacedName{Namespace: unit.Namespace, Name: unit.Spec.ProblemRef.Name}
+	if unit.Status.Phase == factoryv1beta1.UnitReady {
+		err = r.Get(ctx, key, &problem)
+	} else {
+		// A scaffold is never redone, so it reads the Problem's Domains
+		// from the API server: a round writes them just before it makes
+		// its Units, and the cache may not show them yet.
+		err = r.APIReader.Get(ctx, key, &problem)
+	}
 	switch {
 	case apierrors.IsNotFound(err):
 		status := observe()
@@ -234,14 +242,14 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		}
 		setCondition(&status.Conditions, unit.Generation, factoryv1beta1.ConditionReferencesResolved,
 			metav1.ConditionFalse, factoryv1beta1.ReasonNotFound,
-			notFoundMessage([]string{"SoftwareSystem " + unit.Spec.SoftwareSystemRef.Name}))
+			notFoundMessage([]string{"Problem " + unit.Spec.ProblemRef.Name}))
 		return ctrl.Result{}, r.writeStatus(ctx, &unit, status)
 	case err != nil:
 		return ctrl.Result{}, err
 	}
 	labels := projectLabels(unit.Namespace)
-	labels[factoryv1beta1.LabelSoftwareSystem] = system.Name
-	if err := adopt(ctx, r.Client, r.Scheme, &system, &unit, labels); err != nil {
+	labels[factoryv1beta1.LabelProblem] = problem.Name
+	if err := adopt(ctx, r.Client, r.Scheme, &problem, &unit, labels); err != nil {
 		return ctrl.Result{}, err
 	}
 	status := observe()
@@ -261,7 +269,8 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 			result = sooner(result, r.dropStandardAdoption(ctx, &unit, status, live))
 		}
 		r.reportBundleCurrent(ctx, &unit, status)
-		reportDomainsApplied(&unit, status, &system)
+		reportDomainsApplied(&unit, status, &problem)
+		reportConnectorsApplied(&unit, status)
 		r.reportTestEnvironments(ctx, &unit, status)
 		failed := r.updateOperations(ctx, &unit, status, live)
 		// A failed Crew list leaves status.image and status.deploys as they
@@ -296,17 +305,9 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return result, r.removeAnswers(ctx, &unit)
 	}
 	r.reportChecksApplied(ctx, &unit, status)
+	reportConnectorsApplied(&unit, status)
 
-	// The factory builds nothing for an External system. A Unit scaffolded
-	// before its system turned External passed the Ready branch above.
-	if system.Spec.Location == factoryv1beta1.SystemExternal {
-		status.Phase = factoryv1beta1.UnitPending
-		setCondition(&status.Conditions, unit.Generation, factoryv1beta1.ConditionReferencesResolved,
-			metav1.ConditionFalse, factoryv1beta1.ReasonExternalSystem, externalMessage(system.Name))
-		return ctrl.Result{}, r.writeStatus(ctx, &unit, status)
-	}
-
-	res, missing, err := r.resolve(ctx, &unit, &system)
+	res, missing, err := r.resolve(ctx, &unit, &problem)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -405,10 +406,10 @@ func (r *UnitReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}
 		return []reconcile.Request{requestFor(session.Namespace, session.Spec.UnitRef.Name)}
 	})
-	systemUnits := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
+	problemUnits := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
 		var units factoryv1beta1.UnitList
 		if err := mgr.GetClient().List(ctx, &units, client.InNamespace(obj.GetNamespace()),
-			client.MatchingFields{indexSoftwareSystem: obj.GetName()}); err != nil {
+			client.MatchingFields{indexProblem: obj.GetName()}); err != nil {
 			return nil
 		}
 		reqs := make([]reconcile.Request, 0, len(units.Items))
@@ -417,7 +418,7 @@ func (r *UnitReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}
 		return reqs
 	})
-	// A catalog entry, GitProvider or DataStore appearing or changing its spec can
+	// A catalog entry or GitProvider appearing or changing its spec can
 	// unblock any Unit in the namespace that isn't scaffolded yet.
 	waitingUnits := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
 		var units factoryv1beta1.UnitList
@@ -464,13 +465,6 @@ func (r *UnitReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}
 		return reqs
 	})
-	sourceUnit := handler.EnqueueRequestsFromMapFunc(func(_ context.Context, obj client.Object) []reconcile.Request {
-		rel, ok := obj.(*factoryv1beta1.Relationship)
-		if !ok || rel.Spec.Source.Kind != factoryv1beta1.ElementUnit {
-			return nil
-		}
-		return []reconcile.Request{requestFor(rel.Namespace, rel.Spec.Source.Name)}
-	})
 	// A Crew's release whose runs succeeded ships, and a DeployTarget turning
 	// ready lets its Units ship there.
 	crewUnit := handler.EnqueueRequestsFromMapFunc(func(_ context.Context, obj client.Object) []reconcile.Request {
@@ -507,8 +501,8 @@ func (r *UnitReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			agentCreateDeleteOrExternal()).
 		Watches(&factoryv1beta1.DeployTarget{}, targetUnits, deployTargetReadyChanges()).
 		Watches(&factoryv1beta1.Session{}, toUnit, sessionPhaseChanges()).
-		Watches(&factoryv1beta1.SoftwareSystem{}, systemUnits, specChanged()).
-		Watches(&factoryv1beta1.Relationship{}, sourceUnit, specChanged()).
+		// Its Problem's Domains are read at the scaffold and reported after.
+		Watches(&factoryv1beta1.Problem{}, problemUnits, problemDomainsChanged()).
 		Watches(&factoryv1beta1.GitProvider{}, waitingUnits, specChanged()).
 		Watches(&factoryv1beta1.Framework{}, waitingUnits, specChanged()).
 		Watches(&factoryv1beta1.Standard{}, standardUnits, specChanged()).
@@ -517,7 +511,6 @@ func (r *UnitReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&factoryv1beta1.Connector{}, waitingUnits, specChanged()).
 		Watches(&factoryv1beta1.Domain{}, waitingUnits, specChanged()).
 		Watches(&factoryv1beta1.Bundle{}, bundleUnits, specChanged()).
-		Watches(&factoryv1beta1.DataStore{}, waitingUnits, specChanged()).
 		Watches(&factoryv1beta1.TestEnvironment{}, handler.EnqueueRequestsFromMapFunc(namespaceUnits(mgr.GetClient())),
 			createOrDelete()).
 		// A delivery of the Git host reconciles the Unit whose repository a delivery names at once

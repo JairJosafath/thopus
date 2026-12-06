@@ -53,9 +53,9 @@ func TestProtectRepositoryPutsModelfactsRule(t *testing.T) {
 	}
 
 	for _, tc := range []struct {
-		name      string
-		unit *factoryv1beta1.Unit
-		standard  *factoryv1beta1.Standard
+		name     string
+		unit     *factoryv1beta1.Unit
+		standard *factoryv1beta1.Standard
 	}{
 		{"a Standard with protected paths", withStandard(strict.Name, false), strict},
 		{"a Standard with none", withStandard(plain.Name, false), plain},

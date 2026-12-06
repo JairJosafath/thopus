@@ -369,12 +369,12 @@ func crewIssueTask(crew *factoryv1beta1.Crew, unit *factoryv1beta1.Unit, s model
 		ObjectMeta: metav1.ObjectMeta{Namespace: crew.Namespace, Name: s.Task, Labels: map[string]string{
 			LabelCrew: crew.Name, LabelIssue: strconv.Itoa(s.Issue)}},
 		Spec: factoryv1beta1.TaskSpec{
-			Kind:         kind,
-			UnitRef: factoryv1beta1.LocalRef{Name: unit.Name},
-			AgentRef:     factoryv1beta1.LocalRef{Name: implementer},
-			ReviewerRef:  &factoryv1beta1.LocalRef{Name: reviewer},
-			VerifierRef:  verifier,
-			Issue:        int32(s.Issue),
+			Kind:        kind,
+			UnitRef:     factoryv1beta1.LocalRef{Name: unit.Name},
+			AgentRef:    factoryv1beta1.LocalRef{Name: implementer},
+			ReviewerRef: &factoryv1beta1.LocalRef{Name: reviewer},
+			VerifierRef: verifier,
+			Issue:       int32(s.Issue),
 			// Set only for a Standard change, from the Task that filed it.
 			AllowedProtectedPaths: s.AllowedPaths,
 		},

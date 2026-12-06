@@ -196,7 +196,7 @@ func TestReadFilesEmptyRepository(t *testing.T) {
 func TestReadFilesDirectory(t *testing.T) {
 	ctx := context.Background()
 	dir, _ := scaffolded(t, scaffold.Tree{
-		"problem.md":                {Data: []byte("# problem\n")},
+		"problem.md":              {Data: []byte("# problem\n")},
 		"plan/plan.yaml":          {Data: []byte("choices: []\n")},
 		"plan/model.yaml":         {Data: []byte("kind: Project\n")},
 		"plan/issues/orders.yaml": {Data: []byte("- title: x\n")},
@@ -206,16 +206,16 @@ func TestReadFilesDirectory(t *testing.T) {
 	p := localGit{}
 
 	files, _, err := p.ReadFiles(ctx, ports.Repository{CloneURL: dir}, ports.DefaultBranch, []string{
-		"plan/",     // every file below, at any depth
+		"plan/",       // every file below, at any depth
 		"problem.md",  // a file beside it
-		"missing/",  // a directory that isn't there
+		"missing/",    // a directory that isn't there
 		"problem.md/", // a file, not a directory
 	})
 	if err != nil {
 		t.Fatalf("ReadFiles() error = %v", err)
 	}
 	want := scaffold.Tree{
-		"problem.md":                {Data: []byte("# problem\n")},
+		"problem.md":              {Data: []byte("# problem\n")},
 		"plan/plan.yaml":          {Data: []byte("choices: []\n")},
 		"plan/model.yaml":         {Data: []byte("kind: Project\n")},
 		"plan/issues/orders.yaml": {Data: []byte("- title: x\n")},

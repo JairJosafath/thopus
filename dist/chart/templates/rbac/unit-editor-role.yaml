@@ -14,18 +14,24 @@ metadata:
     app.kubernetes.io/name: {{ include "thopus.name" . }}
     helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
     app.kubernetes.io/instance: {{ .Release.Name }}
-  name: {{ include "thopus.resourceName" (dict "suffix" "softwaresystem-admin-role" "context" $) }}
+  name: {{ include "thopus.resourceName" (dict "suffix" "unit-editor-role" "context" $) }}
 rules:
 - apiGroups:
   - factory.thopus.io
   resources:
-  - softwaresystems
+  - units
   verbs:
-  - '*'
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
 - apiGroups:
   - factory.thopus.io
   resources:
-  - softwaresystems/status
+  - units/status
   verbs:
   - get
 {{- end }}

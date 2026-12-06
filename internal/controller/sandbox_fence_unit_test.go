@@ -67,9 +67,9 @@ func TestBuildSandboxPodHasNoClusterAccess(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			sandbox, err := buildSandbox(sandboxRun{
-				task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-				status:    &factoryv1beta1.TaskStatus{Round: 1},
-				unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1},
+				unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
 				agent: &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude"),
 					Spec: factoryv1beta1.AgentSpec{TimeoutMinutes: tt.minutes}},
 				name: "add-crop-r1-implement", role: model.RoleImplementer,

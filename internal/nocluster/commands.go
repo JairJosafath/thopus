@@ -111,21 +111,20 @@ func units(ctx context.Context, env Env, m *Model) ([]unit, error) {
 	out := make([]unit, 0, len(sorted))
 	for i := range sorted {
 		c := &sorted[i]
-		system := modelfacts.Find(m.Systems, c.Spec.SoftwareSystemRef.Name)
-		if system == nil {
-			return nil, fmt.Errorf("container %s: SoftwareSystem %s is not in %s", c.Name,
-				c.Spec.SoftwareSystemRef.Name, ModelFile)
+		problem := modelfacts.Find(m.Problems, c.Spec.ProblemRef.Name)
+		if problem == nil {
+			return nil, fmt.Errorf("unit %s: Problem %s is not in %s", c.Name, c.Spec.ProblemRef.Name, ModelFile)
 		}
-		res, missing := modelfacts.Resolve(c, system, objs)
+		res, missing := modelfacts.Resolve(c, problem, objs)
 		if len(missing) > 0 {
-			return nil, fmt.Errorf("container %s: the model has no %s", c.Name, strings.Join(missing, ", "))
+			return nil, fmt.Errorf("unit %s: the model has no %s", c.Name, strings.Join(missing, ", "))
 		}
 		if err := modelfacts.Check(c, res); err != nil {
-			return nil, fmt.Errorf("container %s: %w", c.Name, err)
+			return nil, fmt.Errorf("unit %s: %w", c.Name, err)
 		}
 		host, err := env.Hosts.GitHost(modelfacts.Config(res.Provider, res.Credentials))
 		if err != nil {
-			return nil, fmt.Errorf("container %s: GitProvider %s: %w", c.Name, res.Provider.Name, err)
+			return nil, fmt.Errorf("unit %s: GitProvider %s: %w", c.Name, res.Provider.Name, err)
 		}
 		view := c.DeepCopy()
 		view.Status.Bundle = res.Bundle.DeepCopy()
@@ -152,7 +151,7 @@ func Scaffold(ctx context.Context, env Env, m *Model) error {
 	}
 	for _, c := range cs {
 		if err := scaffoldOne(ctx, env, m, c, settings); err != nil {
-			return fmt.Errorf("container %s: %w", c.obj.Name, err)
+			return fmt.Errorf("unit %s: %w", c.obj.Name, err)
 		}
 	}
 	return nil
@@ -259,7 +258,7 @@ func Protect(ctx context.Context, env Env, m *Model) error {
 	}
 	for _, c := range cs {
 		if err := protect(ctx, env, m, c, c.host.Repository(c.obj.Name)); err != nil {
-			return fmt.Errorf("container %s: %w", c.obj.Name, err)
+			return fmt.Errorf("unit %s: %w", c.obj.Name, err)
 		}
 	}
 	return nil
@@ -323,9 +322,9 @@ func rulesMergeRule(ctx context.Context, m *Model, c unit, rule ports.BranchRule
 }
 
 // Status prints, for each Unit, whether it is scaffolded and each of
-// its Relationships to a DataStore as the operator's Applied condition
-// reads it (AppliedAtScaffold, or AddedAfterScaffold for one added after
-// the scaffold); then each Crew's fields the lead runtime does not honour,
+// its Connectors as the operator's Applied condition reads it
+// (AppliedAtScaffold, or AddedAfterScaffold for one added after the
+// scaffold); then each Crew's fields the lead runtime does not honour,
 // with their reason words (crewNotes); then each of the lead's files that
 // drifted from what thopus agents writes (agentDrift); then the losses of
 // the loss table that apply.
@@ -334,13 +333,9 @@ func Status(ctx context.Context, env Env, m *Model) error {
 	if err != nil {
 		return err
 	}
-	connectorOf := map[string]string{}
-	for _, s := range m.Objects.DataStores {
-		connectorOf[s.Name] = s.Spec.ConnectorRef.Name
-	}
 	for _, c := range cs {
-		if err := status(ctx, env, m, c, connectorOf); err != nil {
-			return fmt.Errorf("container %s: %w", c.obj.Name, err)
+		if err := status(ctx, env, c); err != nil {
+			return fmt.Errorf("unit %s: %w", c.obj.Name, err)
 		}
 	}
 	if err := crewNotes(env.Out, m, model.LeadCapabilities()); err != nil {
@@ -410,7 +405,7 @@ func CrewSetup(m *Model, c *factoryv1beta1.Crew) model.CrewSetup {
 	return setup
 }
 
-func status(ctx context.Context, env Env, m *Model, c unit, connectorOf map[string]string) error {
+func status(ctx context.Context, env Env, c unit) error {
 	repo := c.host.Repository(c.obj.Name)
 	h, err := readMain(ctx, c, repo)
 	if errors.Is(err, ports.ErrGitCredentialRefused) {
@@ -437,26 +432,16 @@ func status(ctx context.Context, env Env, m *Model, c unit, connectorOf map[stri
 	if err != nil {
 		return err
 	}
-	names := make([]string, 0, len(info.Relationships))
-	for _, a := range info.Relationships {
-		names = append(names, a.Name)
-	}
-	for _, rel := range m.Objects.Relationships {
-		r := modelfacts.Relationship(rel)
-		if !r.ChangesScaffold() || r.Source.Name != c.obj.Name {
-			continue
-		}
-		facts := model.ScaffoldedRelationship{Name: rel.Name, UnitReady: scaffolded, AppliedNames: names,
-			AppliedRecords: info.Relationships, DataStore: r.Target.Name, Connector: connectorOf[r.Target.Name]}
+	for _, name := range modelfacts.ConnectorNames(c.obj) {
 		reason, says := factoryv1beta1.ReasonWaiting, "the Connector is applied when the Unit is scaffolded"
-		switch model.RelationshipApplied(facts) {
-		case model.AppliedAtScaffold:
+		switch {
+		case scaffolded && slices.Contains(info.Connectors, name):
 			reason, says = factoryv1beta1.ReasonAppliedAtScaffold, "the Connector was part of the scaffold"
-		case model.AddedAfterScaffold:
+		case scaffolded:
 			reason, says = factoryv1beta1.ReasonAddedAfterScaffold, fmt.Sprintf(
-				"%s was scaffolded before this Relationship existed; scaffolding happens once", c.obj.Name)
+				"%s was scaffolded without it; scaffolding happens once", c.obj.Name)
 		}
-		if _, err := fmt.Fprintf(env.Out, "  Relationship %s: %s: %s\n", rel.Name, reason, says); err != nil {
+		if _, err := fmt.Fprintf(env.Out, "  Connector %s: %s: %s\n", name, reason, says); err != nil {
 			return err
 		}
 	}

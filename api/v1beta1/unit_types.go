@@ -28,10 +28,40 @@ import (
 // +kubebuilder:validation:XValidation:rule="(has(self.adopt) && self.adopt) == (has(oldSelf.adopt) && oldSelf.adopt)",message="adopt is immutable"
 // +kubebuilder:validation:XValidation:rule="!(has(self.checkCommand) || has(self.checkContexts)) || (has(self.adopt) && self.adopt && !has(self.standardRef) && !has(self.bundleRef))",message="checkCommand and checkContexts are for a Unit that adopts its repository with no Standard: a Standard brings its own check"
 type UnitSpec struct {
-	// softwareSystemRef names the SoftwareSystem this Unit belongs to. It can't change.
-	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="softwareSystemRef is immutable"
+	// problemRef names the Problem this Unit is part of, which owns it. It
+	// can't change.
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="problemRef is immutable"
 	// +required
-	SoftwareSystemRef LocalRef `json:"softwareSystemRef"`
+	ProblemRef LocalRef `json:"problemRef"`
+
+	// place is where the Unit's code lives: a Git repository and a folder in
+	// it. Left out, the repository is named after the Unit and the code sits
+	// at its root. It can't change.
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="place is immutable"
+	// +optional
+	Place *UnitPlace `json:"place,omitempty"`
+
+	// connectorRefs name the Connectors the Unit is scaffolded with, such as
+	// postgres: each one's template is a layer of the scaffold. One added
+	// after the scaffold is not applied: the condition Applied says so,
+	// with the reason AddedAfterScaffold.
+	// +kubebuilder:validation:MaxItems=10
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=253
+	// +listType=set
+	// +optional
+	ConnectorRefs []string `json:"connectorRefs,omitempty"`
+
+	// uses are the other Units of the same Problem this one works with. An
+	// agent working on this Unit may read their repositories, and the
+	// planner's issues name them. One that bundles ships a pinned release
+	// of the other Unit, as an extension ships its server: each release the
+	// other Unit's Crew tags files a bump issue in this Unit's repository.
+	// +kubebuilder:validation:MaxItems=20
+	// +listType=map
+	// +listMapKey=unit
+	// +optional
+	Uses []UnitUse `json:"uses,omitempty"`
 
 	// displayName is a human-friendly name, such as "Orders API".
 	// +kubebuilder:validation:MaxLength=100
@@ -154,6 +184,37 @@ type UnitSpec struct {
 	// +listMapKey=target
 	// +optional
 	Deploy []UnitDeploy `json:"deploy,omitempty"`
+}
+
+// UnitPlace is where a Unit's code lives.
+// +kubebuilder:validation:XValidation:rule="!has(self.path) || self.path == ”",message="path must be empty: every Unit sits at its repository's root until units can share a repository"
+type UnitPlace struct {
+	// repository is the Git repository's name. Empty, it is the Unit's name.
+	// +kubebuilder:validation:MaxLength=100
+	// +kubebuilder:validation:Pattern=`^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$`
+	// +optional
+	Repository string `json:"repository,omitempty"`
+
+	// path is the folder of the repository the Unit's code is in; empty is
+	// the repository's root, the only place a Unit can have for now.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Path string `json:"path,omitempty"`
+}
+
+// UnitUse is another Unit a Unit works with.
+type UnitUse struct {
+	// unit names the other Unit, in the same namespace and Problem.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Unit string `json:"unit"`
+
+	// bundles says this Unit ships a pinned release of the other one, as an
+	// extension ships its server: each release the other Unit's Crew tags
+	// files a bump issue in this Unit's repository.
+	// +optional
+	Bundles bool `json:"bundles,omitempty"`
 }
 
 // UnitDeploy is one place a Unit's releases ship to.
@@ -385,21 +446,6 @@ const (
 	UnitReady       UnitPhase = "Ready"
 	UnitFailed      UnitPhase = "Failed"
 )
-
-// AppliedConnector is what one Relationship added to a scaffold.
-type AppliedConnector struct {
-	// relationship is the Relationship's name.
-	// +required
-	Relationship string `json:"relationship"`
-
-	// dataStore is the DataStore the Relationship pointed at.
-	// +required
-	DataStore string `json:"dataStore"`
-
-	// connector is the DataStore's Connector that was applied.
-	// +required
-	Connector string `json:"connector"`
-}
 
 // UnitStandardStatus says which ref of its Standard the Unit's
 // Standard files are at, and the update in flight.
@@ -766,18 +812,12 @@ type UnitStatus struct {
 	// +optional
 	ScaffoldedDomains []string `json:"scaffoldedDomains,omitempty"`
 
-	// appliedRelationships lists the Relationships whose Connectors were part of the scaffold.
+	// appliedConnectors are the Connectors that went into the scaffold, from
+	// spec.connectorRefs as it was then. The condition Applied compares
+	// spec.connectorRefs with them.
 	// +listType=set
 	// +optional
-	AppliedRelationships []string `json:"appliedRelationships,omitempty"`
-
-	// appliedConnectors records, for each applied Relationship, the DataStore it
-	// pointed at and the Connector that went into the scaffold. A Unit
-	// scaffolded before this was kept has only appliedRelationships.
-	// +listType=map
-	// +listMapKey=relationship
-	// +optional
-	AppliedConnectors []AppliedConnector `json:"appliedConnectors,omitempty"`
+	AppliedConnectors []string `json:"appliedConnectors,omitempty"`
 
 	// checks is the latest CI result on the default branch. Only Units with a
 	// Standard have checks.
@@ -865,15 +905,17 @@ type UnitStatus struct {
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced,categories=thopus
 // +kubebuilder:storageversion
+// +kubebuilder:printcolumn:name="Problem",type=string,JSONPath=".spec.problemRef.name"
 // +kubebuilder:printcolumn:name="Type",type=string,JSONPath=".spec.type"
 // +kubebuilder:printcolumn:name="Phase",type=string,JSONPath=".status.phase"
 // +kubebuilder:printcolumn:name="Checks",type=string,JSONPath=".status.checks.state"
 // +kubebuilder:printcolumn:name="Sessions",type=integer,JSONPath=".status.activeSessions"
 // +kubebuilder:printcolumn:name="Repository",type=string,JSONPath=".status.repositoryURL",priority=1
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
+// +kubebuilder:validation:XValidation:rule="!has(self.spec.uses) || self.spec.uses.all(u, u.unit != self.metadata.name)",message="a Unit can't use itself"
 
-// Unit is an application with its own repository. It is owned by its
-// SoftwareSystem and scaffolded exactly once.
+// Unit is one piece of work agents build: an application with its own
+// repository. It is owned by its Problem and scaffolded exactly once.
 type Unit struct {
 	metav1.TypeMeta `json:",inline"`
 
@@ -933,6 +975,24 @@ func (c *Unit) Choices() UnitChoices {
 		out.Framework, out.Standard, out.Compute, out.Deployment = b.Framework, b.Standard, b.Compute, b.Deployment
 	}
 	return out
+}
+
+// Repository is the name of the Git repository the Unit's code lives in:
+// spec.place.repository, else the Unit's own name.
+func (c *Unit) Repository() string {
+	if c.Spec.Place != nil && c.Spec.Place.Repository != "" {
+		return c.Spec.Place.Repository
+	}
+	return c.Name
+}
+
+// Path is the folder of the repository the Unit's code is in, "" for its
+// root.
+func (c *Unit) Path() string {
+	if c.Spec.Place == nil {
+		return ""
+	}
+	return c.Spec.Place.Path
 }
 
 func refName(ref *LocalRef) string {

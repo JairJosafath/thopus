@@ -61,7 +61,7 @@ func TestParsePlanChecks(t *testing.T) {
 func TestCheckPlanChecks(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
-		unit string
+		unit      string
 		checks    string // "" leaves checks out
 		before    string // api's spec.checks in the namespace
 		notMine   bool   // the Problem didn't make api
@@ -120,12 +120,12 @@ func TestCheckPlanChecks(t *testing.T) {
 func TestChecksNotes(t *testing.T) {
 	catalog := happyCurrent().Catalog // web-standard can't run the full check only before a release
 	for _, tc := range []struct {
-		name      string
-		unit string
-		checks    string
-		can       bool // web-standard has checksBeforeRelease
-		bundle    bool // web names the Bundle react-web (react-site, web-standard) instead of the sides
-		want      string
+		name   string
+		unit   string
+		checks string
+		can    bool // web-standard has checksBeforeRelease
+		bundle bool // web names the Bundle react-web (react-site, web-standard) instead of the sides
+		want   string
 	}{
 		{name: "left out"},
 		{name: "EveryChange", unit: "web", checks: "EveryChange"},

@@ -305,8 +305,8 @@ type TriageTask struct {
 // TriageFacts is everything a Crew's triage depends on.
 type TriageFacts struct {
 	// On means the Crew names a triager.
-	On             bool
-	Paused         bool
+	On        bool
+	Paused    bool
 	UnitReady bool
 	// Proposed are the open issues labelled status/proposed.
 	Proposed []ProposedIssue

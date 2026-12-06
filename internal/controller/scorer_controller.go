@@ -231,10 +231,10 @@ func (r *ScorerReconciler) makeScoreTask(ctx context.Context, scorer *factoryv1b
 	score := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: scorer.Namespace, Name: name, Labels: labels},
 		Spec: factoryv1beta1.TaskSpec{
-			Kind:         factoryv1beta1.TaskScore,
-			UnitRef: t.Spec.UnitRef,
-			AgentRef:     scorer.Spec.JudgeRef,
-			Goal:         model.ScoreGoal(scoreEvidence(t)),
+			Kind:     factoryv1beta1.TaskScore,
+			UnitRef:  t.Spec.UnitRef,
+			AgentRef: scorer.Spec.JudgeRef,
+			Goal:     model.ScoreGoal(scoreEvidence(t)),
 			Score: &factoryv1beta1.TaskScoreSpec{ScorerRef: factoryv1beta1.LocalRef{Name: scorer.Name},
 				ScorerGeneration: scorer.Generation, TaskRef: factoryv1beta1.LocalRef{Name: t.Name},
 				Criteria: scorer.Spec.Criteria, Config: implementerConfig(t)},

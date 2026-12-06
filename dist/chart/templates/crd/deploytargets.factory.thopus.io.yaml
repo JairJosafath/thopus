@@ -45,7 +45,7 @@ spec:
     schema:
       openAPIV3Schema:
         description: |-
-          DeployTarget is a place Containers run, with the credential the operator
+          DeployTarget is a place Units run, with the credential the operator
           ships to it with, its tier and whether a person approves each version.
         properties:
           apiVersion:
@@ -79,9 +79,9 @@ spec:
                 type: string
               argoCD:
                 description: |-
-                  argoCD ships each release of a Container with the k8s-manifests
+                  argoCD ships each release of a Unit with the k8s-manifests
                   Deployment as one Argo CD Application, in the cluster the operator runs
-                  in or, with a kubeconfig in the Secret, another one: the Container's
+                  in or, with a kubeconfig in the Secret, another one: the Unit's
                   repository at the release tag, its deploy/k8s path and the release's
                   image; Argo CD rolls it out.
                 properties:
@@ -167,7 +167,7 @@ spec:
                   rule: '!has(self.imageRepositoryLayout) || has(self.imageRegistry)'
               cloudFormation:
                 description: |-
-                  cloudFormation ships each release of an AWS Container, the CDK
+                  cloudFormation ships each release of an AWS Unit, the CDK
                   assembly its release carries, as CloudFormation stacks in an AWS
                   account and region, through the roles of the account's CDK bootstrap
                   (docs/plans/done/aws-deploy.md).
@@ -248,9 +248,9 @@ spec:
                       path:
                         description: |-
                           path is the folder, such as orders-cli; "." is the whole repository.
-                          Unset, it is the Container's name, so any number of Containers share
+                          Unset, it is the Unit's name, so any number of Units share
                           the target. The folder is the app's: each release replaces what it
-                          holds, so two Containers shipping to the target need folders apart,
+                          holds, so two Units shipping to the target need folders apart,
                           neither inside the other.
                         maxLength: 100
                         minLength: 1
@@ -277,9 +277,9 @@ spec:
                   tagPrefix:
                     description: |-
                       tagPrefix goes before the version in each release's tag. Unset, it is
-                      the Container's name and "-" (orders-cli-v0.1.0), so any number of
-                      Containers share the target; set, it is used as it is for every
-                      Container shipping there, "" giving bare tags (v0.1.0) on a
+                      the Unit's name and "-" (orders-cli-v0.1.0), so any number of
+                      Units share the target; set, it is used as it is for every
+                      Unit shipping there, "" giving bare tags (v0.1.0) on a
                       repository of one app.
                     maxLength: 40
                     pattern: ^[A-Za-z0-9._/-]*$
@@ -335,9 +335,9 @@ spec:
                       path:
                         description: |-
                           path is the folder, such as orders-cli; "." is the whole repository.
-                          Unset, it is the Container's name, so any number of Containers share
+                          Unset, it is the Unit's name, so any number of Units share
                           the target. The folder is the app's: each release replaces what it
-                          holds, so two Containers shipping to the target need folders apart,
+                          holds, so two Units shipping to the target need folders apart,
                           neither inside the other.
                         maxLength: 100
                         minLength: 1
@@ -364,9 +364,9 @@ spec:
                   tagPrefix:
                     description: |-
                       tagPrefix goes before the version in each release's tag. Unset, it is
-                      the Container's name and "-" (orders-cli-v0.1.0), so any number of
-                      Containers share the target; set, it is used as it is for every
-                      Container shipping there, "" giving bare tags (v0.1.0) on a project of
+                      the Unit's name and "-" (orders-cli-v0.1.0), so any number of
+                      Units share the target; set, it is used as it is for every
+                      Unit shipping there, "" giving bare tags (v0.1.0) on a project of
                       one app.
                     maxLength: 40
                     pattern: ^[A-Za-z0-9._/-]*$

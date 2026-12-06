@@ -78,29 +78,22 @@ func (r *CrewReconciler) fileBumps(ctx context.Context, crew *factoryv1beta1.Cre
 	}
 }
 
-// bundlers are the Units that bundle the named one, through a Relationship
-// that says bundles.
+// bundlers are the Units that bundle the named one: their spec.uses names
+// it with bundles set.
 func (r *CrewReconciler) bundlers(ctx context.Context, ns, name string) ([]model.Bundler, error) {
-	var rels factoryv1beta1.RelationshipList
-	if err := r.List(ctx, &rels, client.InNamespace(ns),
-		client.MatchingFields{indexElement: elementKey(factoryv1beta1.ElementUnit, name)}); err != nil {
+	var users factoryv1beta1.UnitList
+	if err := r.List(ctx, &users, client.InNamespace(ns), client.MatchingFields{indexUses: name}); err != nil {
 		return nil, err
 	}
 	var out []model.Bundler
-	for _, rel := range rels.Items {
-		if !rel.Spec.Bundles || rel.Spec.Source.Kind != factoryv1beta1.ElementUnit ||
-			rel.Spec.Target.Kind != factoryv1beta1.ElementUnit || rel.Spec.Target.Name != name {
+	for _, u := range users.Items {
+		if !slices.ContainsFunc(u.Spec.Uses, func(use factoryv1beta1.UnitUse) bool {
+			return use.Unit == name && use.Bundles
+		}) {
 			continue
 		}
-		b := model.Bundler{Unit: rel.Spec.Source.Name, Relationship: rel.Name,
-			Description: rel.Spec.Description, Created: rel.CreationTimestamp.Time}
-		var source factoryv1beta1.Unit
-		err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: b.Unit}, &source)
-		if client.IgnoreNotFound(err) != nil {
-			return nil, err
-		}
-		b.Ready = err == nil && source.Status.Phase == factoryv1beta1.UnitReady
-		out = append(out, b)
+		out = append(out, model.Bundler{Unit: u.Name, Created: u.CreationTimestamp.Time,
+			Ready: u.Status.Phase == factoryv1beta1.UnitReady})
 	}
 	return out, nil
 }

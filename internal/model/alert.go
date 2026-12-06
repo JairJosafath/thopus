@@ -243,7 +243,7 @@ type AlertRoute struct {
 // AlertPlace is one Unit of the AlertSource's namespace and the
 // namespaces its deploy targets put it in.
 type AlertPlace struct {
-	Unit  string
+	Unit       string
 	Namespaces []string
 }
 

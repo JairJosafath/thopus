@@ -21,103 +21,76 @@ import (
 	"strings"
 )
 
-// C4Element is one element of the story.
-type C4Element struct {
-	// Kind is Person, SoftwareSystem, Unit or DataStore.
-	Kind        string
+// ContextUnit is a Unit as an agent is told about it.
+type ContextUnit struct {
 	Name        string
 	DisplayName string
 	Description string
-	// Type is a Unit's type.
+	// Type is the Unit's type.
 	Type string
 }
 
-func (e C4Element) title() string {
+func (e ContextUnit) title() string {
 	if e.DisplayName != "" {
 		return e.DisplayName
 	}
 	return e.Name
 }
 
-// C4Link is a Relationship of the Unit an agent works on.
-type C4Link struct {
-	// Outgoing means the Unit is the Relationship's source.
-	Outgoing    bool
-	Other       C4Element
-	Description string
-	// RepositoryURL is the other end's repository, for a Unit.
+// ContextUse is a Unit the Unit an agent works on uses.
+type ContextUse struct {
+	Unit ContextUnit
+	// Bundles says the Unit ships a pinned release of it.
+	Bundles bool
+	// RepositoryURL is the used Unit's repository, which the agent may read.
 	RepositoryURL string
 }
 
-// C4Context is what an agent is told about the place of its work in the story.
-type C4Context struct {
-	System    C4Element
-	Needs     []string
-	KPIs      []string
-	Users     []C4Element
-	Unit C4Element
-	Links     []C4Link
+// UnitContext is what an agent is told about the Unit it works on: the
+// Unit, and the Units it uses with their repositories. It reads nothing of
+// the Unit's Problem: what an agent needs of that reaches it as files.
+type UnitContext struct {
+	Unit ContextUnit
+	Uses []ContextUse
 }
 
 // Text is the context as agents read it.
-func (c C4Context) Text() string {
+func (c UnitContext) Text() string {
 	var b strings.Builder
-	if c.System.Name != "" {
-		fmt.Fprintf(&b, "System: %s", c.System.title())
-		if c.System.Description != "" {
-			fmt.Fprintf(&b, " — %s", c.System.Description)
-		}
-		b.WriteString("\n")
-	}
-	for _, need := range c.Needs {
-		fmt.Fprintf(&b, "Need: %s\n", need)
-	}
-	for _, kpi := range c.KPIs {
-		fmt.Fprintf(&b, "KPI: %s\n", kpi)
-	}
-	for _, user := range c.Users {
-		fmt.Fprintf(&b, "Used by: %s", user.title())
-		if user.Description != "" {
-			fmt.Fprintf(&b, " — %s", user.Description)
-		}
-		b.WriteString("\n")
-	}
 	fmt.Fprintf(&b, "Application: %s (%s)", c.Unit.title(), c.Unit.Type)
 	if c.Unit.Description != "" {
 		fmt.Fprintf(&b, " — %s", c.Unit.Description)
 	}
-	if len(c.Links) > 0 {
-		b.WriteString("\nRelationships:")
+	if len(c.Uses) > 0 {
+		b.WriteString("\nUses:")
 	}
-	for _, link := range c.Links {
-		other := fmt.Sprintf("%s (%s %s", link.Other.title(), link.Other.Kind, link.Other.Name)
-		if link.Other.Type != "" {
-			other += ", " + link.Other.Type
+	for _, use := range c.Uses {
+		fmt.Fprintf(&b, "\n- %s (Unit %s", use.Unit.title(), use.Unit.Name)
+		if use.Unit.Type != "" {
+			fmt.Fprintf(&b, ", %s", use.Unit.Type)
 		}
-		other += ")"
-		if link.Outgoing {
-			fmt.Fprintf(&b, "\n- This application uses %s", other)
-		} else {
-			fmt.Fprintf(&b, "\n- %s uses this application", other)
+		b.WriteString(")")
+		if use.Unit.Description != "" {
+			fmt.Fprintf(&b, ": %s", strings.TrimSuffix(use.Unit.Description, "."))
 		}
-		if link.Description != "" {
-			fmt.Fprintf(&b, ": %s", strings.TrimSuffix(link.Description, "."))
+		if use.Bundles {
+			b.WriteString("; this application ships a pinned release of it")
 		}
 		b.WriteString(".")
-		if link.RepositoryURL != "" {
-			fmt.Fprintf(&b, " Repository: %s", link.RepositoryURL)
+		if use.RepositoryURL != "" {
+			fmt.Fprintf(&b, " Repository: %s", use.RepositoryURL)
 		}
 	}
 	return b.String()
 }
 
-// RelatedRepositories are the repositories of the Units the Unit has
-// Relationships with, by Unit name: agents may read them.
-func (c C4Context) RelatedRepositories() map[string]string {
+// RelatedRepositories are the repositories of the Units the Unit uses, by
+// Unit name: agents may read them.
+func (c UnitContext) RelatedRepositories() map[string]string {
 	repos := map[string]string{}
-	for _, link := range c.Links {
-		if link.Other.Kind == "Unit" && link.RepositoryURL != "" {
-			repos[link.Other.Name] = link.RepositoryURL
+	for _, use := range c.Uses {
+		if use.RepositoryURL != "" {
+			repos[use.Unit.Name] = use.RepositoryURL
 		}
 	}
 	return repos

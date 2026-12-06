@@ -82,11 +82,11 @@ func IsFailedIssue(labels []string) bool { return slices.Contains(labels, LabelN
 
 // FailedIssue is a failed issue waiting in a Unit's repository.
 type FailedIssue struct {
-	Unit string
-	Number    int
-	Title     string
-	URL       string
-	Body      string
+	Unit   string
+	Number int
+	Title  string
+	URL    string
+	Body   string
 	// Kind and Reason say why it was handed back (FailedReason).
 	Kind   string
 	Reason string
@@ -213,9 +213,9 @@ func quoted(names []string) string {
 
 // FailedAnswer is a plan's answer to one failed issue.
 type FailedAnswer struct {
-	Unit string `yaml:"unit"`
-	Issue     int    `yaml:"issue"`
-	Answer    string `yaml:"answer"`
+	Unit   string `yaml:"unit"`
+	Issue  int    `yaml:"issue"`
+	Answer string `yaml:"answer"`
 	// Why says, in plain words, which prompt asked for it and how.
 	Why string `yaml:"why"`
 	// Clarify is appended to a retried issue's body; retry only, optional.
@@ -517,13 +517,13 @@ func checkAnswer(answer, clarify string, f FailedIssue, subject string) []string
 }
 
 type failedOut struct {
-	Unit string `yaml:"unit"`
-	Issue     int    `yaml:"issue"`
-	Title     string `yaml:"title"`
-	Kind      string `yaml:"kind"`
-	Reason    string `yaml:"reason"`
-	Tries     int    `yaml:"tries"`
-	Body      string `yaml:"body"`
+	Unit   string `yaml:"unit"`
+	Issue  int    `yaml:"issue"`
+	Title  string `yaml:"title"`
+	Kind   string `yaml:"kind"`
+	Reason string `yaml:"reason"`
+	Tries  int    `yaml:"tries"`
+	Body   string `yaml:"body"`
 	// Asked and Recommend are an ask's question and what the Problem would do,
 	// so a prompt saying "do what you suggest" is enough.
 	Asked     string          `yaml:"asked,omitempty"`
@@ -562,7 +562,7 @@ func workspaceFailed(failed []FailedIssue, tended []TendedIssue) []failedOut {
 }
 
 type tendedOut struct {
-	Unit string          `yaml:"unit"`
+	Unit      string          `yaml:"unit"`
 	Issue     int             `yaml:"issue"`
 	Round     int             `yaml:"round"`
 	Answer    string          `yaml:"answer"`

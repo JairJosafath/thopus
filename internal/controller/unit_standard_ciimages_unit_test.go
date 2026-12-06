@@ -128,7 +128,7 @@ func ciStandardTemplates(t *testing.T, edits map[string][2]string) ciTemplates {
 // repository's main on host, run by an operator given images.
 type ciUpdate struct {
 	t         *testing.T
-	unit *factoryv1beta1.Unit
+	unit      *factoryv1beta1.Unit
 	status    *factoryv1beta1.UnitStatus
 	standard  *factoryv1beta1.Standard
 	templates ciTemplates
@@ -183,9 +183,9 @@ func (c *ciUpdate) scaffolded(images model.CIImages) scaffold.Tree {
 func (c *ciUpdate) pass(images model.CIImages) *standardUpdate {
 	c.host.pushed, c.host.removes = nil, nil
 	return &standardUpdate{
-		r:         &UnitReconciler{Git: c.templates, CIImages: images},
-		unit: c.unit,
-		status:    c.status,
+		r:      &UnitReconciler{Git: c.templates, CIImages: images},
+		unit:   c.unit,
+		status: c.status,
 		git: &gitAccess{gitProvider: &factoryv1beta1.GitProvider{Spec: factoryv1beta1.GitProviderSpec{URL: "http://git"}},
 			provider: c.host, ci: c.github},
 		licenseRead: true, frameworkRead: true,

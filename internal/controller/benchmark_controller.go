@@ -247,12 +247,12 @@ func (r *BenchmarkReconciler) makeTask(ctx context.Context, bench *factoryv1beta
 	task := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: bench.Namespace, Name: name, Labels: labels},
 		Spec: factoryv1beta1.TaskSpec{
-			Kind:         factoryv1beta1.TaskImplement,
-			UnitRef: bench.Spec.UnitRef,
-			AgentRef:     variant.ImplementerRef,
-			ReviewerRef:  variant.ReviewerRef,
-			VerifierRef:  variant.VerifierRef,
-			Goal:         status.Goals[run.Goal],
+			Kind:        factoryv1beta1.TaskImplement,
+			UnitRef:     bench.Spec.UnitRef,
+			AgentRef:    variant.ImplementerRef,
+			ReviewerRef: variant.ReviewerRef,
+			VerifierRef: variant.VerifierRef,
+			Goal:        status.Goals[run.Goal],
 			Benchmark: &factoryv1beta1.TaskBenchmarkSpec{BenchmarkRef: factoryv1beta1.LocalRef{Name: bench.Name},
 				Variant: run.Variant, Goal: int32(run.Goal), Repetition: int32(run.Repetition),
 				Base: bench.Spec.Base},

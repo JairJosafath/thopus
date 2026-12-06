@@ -115,9 +115,9 @@ func problemService(ns string) {
 // serviceTask makes a Task on orders-api for the Problem's implementer.
 func serviceTask(ns, name string) *factoryv1beta1.Task {
 	task := &factoryv1beta1.Task{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.TaskSpec{
-		UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"},
-		AgentRef:     factoryv1beta1.LocalRef{Name: "implementer"},
-		Goal:         "Add crop",
+		UnitRef:  factoryv1beta1.LocalRef{Name: "orders-api"},
+		AgentRef: factoryv1beta1.LocalRef{Name: "implementer"},
+		Goal:     "Add crop",
 	}}
 	mustCreate(task)
 	return task

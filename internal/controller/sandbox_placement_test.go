@@ -100,11 +100,11 @@ func TestBuildSandboxPlacement(t *testing.T) {
 			agent := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude"), Spec: tt.agent}
 			agent.Spec.Image = "thopus/agent-go:dev"
 			run := sandboxRun{
-				task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-				status:    &factoryv1beta1.TaskStatus{Round: 1},
-				unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-				agent:     agent,
-				name:      "add-crop-r1-implement", role: "implement",
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1},
+				unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+				agent:  agent,
+				name:   "add-crop-r1-implement", role: "implement",
 				placement: tt.install,
 			}
 			sandbox, err := buildSandbox(run, scheme, time.Now())

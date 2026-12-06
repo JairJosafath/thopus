@@ -103,11 +103,11 @@ func TestCheckPlanRefusesOperationsOnAFrameworkThatDoesNotReadThem(t *testing.T)
 func TestCheckPlanOperations(t *testing.T) {
 	email := &OperationsChoices{Email: "a@b.io"}
 	for _, tc := range []struct {
-		name      string
-		unit string
-		block     string
-		before    *OperationsChoices // api's spec.operations in the namespace
-		refused   []string
+		name    string
+		unit    string
+		block   string
+		before  *OperationsChoices // api's spec.operations in the namespace
+		refused []string
 	}{
 		{name: "left out"},
 		{name: "a new Unit's", unit: "web",

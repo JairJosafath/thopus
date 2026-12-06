@@ -364,7 +364,7 @@ type TestEnvironmentTestRun struct {
 	Lease string `json:"lease"`
 	// +optional
 	Holder string `json:"holder,omitempty"`
-	// container is the Unit on whose repository the lease's branch
+	// unit is the Unit on whose repository the lease's branch
 	// is.
 	// +optional
 	Unit string `json:"unit,omitempty"`

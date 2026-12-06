@@ -43,7 +43,7 @@ type lagWorld struct {
 	t       *testing.T
 	tracker *fake.IssueTracker
 	port    ports.IssueTracker
-	problem   *factoryv1beta1.Problem
+	problem *factoryv1beta1.Problem
 	secret  *corev1.Secret
 }
 

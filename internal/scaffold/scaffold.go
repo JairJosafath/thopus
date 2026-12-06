@@ -91,10 +91,16 @@ func ReadTree(fsys fs.FS) (Tree, error) {
 
 // Input is the data every template receives.
 type Input struct {
-	Project        string
-	SoftwareSystem string
-	Unit      string
-	DisplayName    string
+	// Project is the namespace's Project.
+	Project string
+	// Problem is the Problem the Unit is part of.
+	Problem string
+	// Unit is the Unit's name.
+	Unit string
+	// Path is the folder of the repository the Unit's code is in, "" for
+	// its root: every Unit sits at a repository's root for now.
+	Path        string
+	DisplayName string
 	// Description is the Unit's spec.description: what the application
 	// does, for a README to say. Empty when the Unit gives none.
 	Description string
@@ -111,7 +117,7 @@ type Input struct {
 	Bundle string
 	// Connectors are the unique Connector names, sorted.
 	Connectors []string
-	// Domains are the names of the Domains the Unit's system is about,
+	// Domains are the names of the Domains the Unit's Problem is about,
 	// sorted; their Markdown lands under docs/agents/domain/<name>/, so a
 	// Standard's agent guide can point the implementer at it.
 	Domains []string
@@ -312,8 +318,8 @@ func Build(in Input, layers []Layer, opts Options) (Result, error) {
 
 	identity, err := Identity{
 		Project:        in.Project,
-		SoftwareSystem: in.SoftwareSystem,
-		Unit:      in.Unit,
+		Problem:        in.Problem,
+		Unit:           in.Unit,
 		Type:           in.Type,
 		ScaffoldedFrom: result.ScaffoldedFrom,
 		Checks:         scaffoldedChecks(in),

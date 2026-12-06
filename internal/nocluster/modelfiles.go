@@ -64,7 +64,7 @@ import (
 
 // The model files, under a project repository's root (decision 2).
 const (
-	// ModelFile is the story: the Project and the kinds a plan writes.
+	// ModelFile is the model: the Project, its Problems and their Units.
 	ModelFile = "model/model.yaml"
 	// SetupFile is what a person makes and no plan writes: the GitProvider,
 	// the catalog entries, the Bundles, and the Crews and their Agents.
@@ -76,7 +76,7 @@ const (
 // storyKinds are the kinds model/model.yaml holds; setupKinds those
 // model/setup.yaml holds.
 var (
-	storyKinds = []string{"Project", "Person", "SoftwareSystem", "Unit", "DataStore", "Relationship"}
+	storyKinds = []string{"Project", "Problem", "Unit"}
 	setupKinds = []string{"GitProvider", "Framework", "Standard", "Compute", "Deployment", "Connector", "Domain",
 		"Bundle", "Agent", "Crew"}
 )
@@ -87,10 +87,9 @@ type Model struct {
 	Project string
 	// Objects are what a Unit's scaffold reads; Objects.Secrets is
 	// empty: the commands fill it with the credential they read.
-	Objects    modelfacts.Objects
-	People     []factoryv1beta1.Person
-	Systems    []factoryv1beta1.SoftwareSystem
-	Units []factoryv1beta1.Unit
+	Objects  modelfacts.Objects
+	Problems []factoryv1beta1.Problem
+	Units    []factoryv1beta1.Unit
 	// Crews and Agents are model/setup.yaml's (docs/plans/lead-runtime.md,
 	// decision 6). Written holds, by "Crew <name>" and "Agent <name>", the
 	// spec fields each document wrote, before defaulting: what a runtime
@@ -234,16 +233,10 @@ func decodeDoc(m *Model, doc []byte, kinds []string) error {
 		}
 		m.Objects.Project = &factoryv1beta1.Project{}
 		return strict(defaulted, m.Objects.Project)
-	case "Person":
-		return add(&m.People, defaulted)
-	case "SoftwareSystem":
-		return add(&m.Systems, defaulted)
+	case "Problem":
+		return add(&m.Problems, defaulted)
 	case "Unit":
 		return add(&m.Units, defaulted)
-	case "DataStore":
-		return add(&m.Objects.DataStores, defaulted)
-	case "Relationship":
-		return add(&m.Objects.Relationships, defaulted)
 	case "GitProvider":
 		return add(&m.Objects.GitProviders, defaulted)
 	case "Framework":
@@ -372,20 +365,11 @@ func setNamespaces(m *Model) error {
 	}
 	o := &m.Objects
 	set("Project", &o.Project.ObjectMeta)
-	for i := range m.People {
-		set("Person", &m.People[i].ObjectMeta)
-	}
-	for i := range m.Systems {
-		set("SoftwareSystem", &m.Systems[i].ObjectMeta)
+	for i := range m.Problems {
+		set("Problem", &m.Problems[i].ObjectMeta)
 	}
 	for i := range m.Units {
 		set("Unit", &m.Units[i].ObjectMeta)
-	}
-	for i := range o.DataStores {
-		set("DataStore", &o.DataStores[i].ObjectMeta)
-	}
-	for i := range o.Relationships {
-		set("Relationship", &o.Relationships[i].ObjectMeta)
 	}
 	for i := range o.GitProviders {
 		set("GitProvider", &o.GitProviders[i].ObjectMeta)

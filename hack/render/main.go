@@ -72,18 +72,18 @@ var (
 	errFlags = errors.New("bad flags")
 )
 
-// badName is a -project, -system or -container that is not a DNS label: the
+// badName is a -project, -problem or -unit that is not a DNS label: the
 // templates splice these names raw into YAML, go.mod and TypeScript, so one
 // the CRDs would refuse renders files that don't parse (#273).
 type badName string
 
 func (e badName) Error() string { return string(e) }
 
-// checkNames refuses a -project, -system or -container the operator could
+// checkNames refuses a -project, -problem or -unit the operator could
 // never be given: the CRDs hold these names to model.CheckDNSLabel's rule.
 func checkNames(in scaffold.Input) error {
 	for _, f := range []struct{ flag, value string }{
-		{"project", in.Project}, {"system", in.SoftwareSystem}, {"unit", in.Unit},
+		{"project", in.Project}, {"problem", in.Problem}, {"unit", in.Unit},
 	} {
 		if reason := model.CheckDNSLabel(f.value); reason != "" {
 			return badName(fmt.Sprintf("-%s: %s", f.flag, reason))
@@ -101,7 +101,7 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 	root := flags.String("templates", "templates", "folder with the template repositories")
 	var in scaffold.Input
 	flags.StringVar(&in.Project, "project", "webshop", "Project name, written to .thopus.yaml")
-	flags.StringVar(&in.SoftwareSystem, "system", "shop", "Software System name, written to .thopus.yaml")
+	flags.StringVar(&in.Problem, "problem", "shop", "Problem name, written to .thopus.yaml")
 	flags.StringVar(&in.Unit, "unit", "sample-app", "Unit name")
 	flags.StringVar(&in.DisplayName, "display-name", "Sample App", "Unit display name")
 	flags.StringVar(&in.Type, "type", "cli", "Unit type")

@@ -1383,7 +1383,7 @@ func loadCombo(t *testing.T, typ string, sides []side, checks string) (Input, []
 	in := Input{
 		Project:        "webshop",
 		SoftwareSystem: "shop",
-		Unit:      "sample-app",
+		Unit:           "sample-app",
 		DisplayName:    "Sample App",
 		Description:    "Shows what a template renders.",
 		Type:           typ,

@@ -38,11 +38,11 @@ func TestAlertUnit(t *testing.T) {
 		{Unit: "docs", Namespace: "shop-staging"},
 	}
 	for _, tc := range []struct {
-		name      string
-		alert     Alert
-		routes    []AlertRoute
-		unit string
-		why       string
+		name   string
+		alert  Alert
+		routes []AlertRoute
+		unit   string
+		why    string
 	}{
 		{"the alert names its Unit", Alert{Unit: "docs", Namespace: "shop-prod", Project: "frontend"},
 			routes, "docs", ""},

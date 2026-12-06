@@ -75,13 +75,13 @@ func TestJobFromEnvPlan(t *testing.T) {
 func problemRepo(t *testing.T) string {
 	t.Helper()
 	return bareRepo(t, map[string]string{
-		model.ProblemFile:               "# cel-lens\n\nA tool that explains CEL rules.\n",
-		model.PlannerGuide:            "Plan the problem.\n",
-		model.WorkspaceModelFile:      "---\napiVersion: factory.thopus.io/v1beta1\nkind: Project\nmetadata:\n  name: apps\n",
-		model.WorkspaceCatalogFile:    "frameworks: []\n",
-		model.WorkspaceUnitsFile: "- name: cli\n  repository: http://gitea/apps/cli\n  openIssues: []\n",
-		"plan/choices.md":             "- Round 1 chose a CLI.\n",
-		"plan/issues/01-cli.md":       "---\ntitle: Round 1's issue\n---\nOld.\n",
+		model.ProblemFile:          "# cel-lens\n\nA tool that explains CEL rules.\n",
+		model.PlannerGuide:         "Plan the problem.\n",
+		model.WorkspaceModelFile:   "---\napiVersion: factory.thopus.io/v1beta1\nkind: Project\nmetadata:\n  name: apps\n",
+		model.WorkspaceCatalogFile: "frameworks: []\n",
+		model.WorkspaceUnitsFile:   "- name: cli\n  repository: http://gitea/apps/cli\n  openIssues: []\n",
+		"plan/choices.md":          "- Round 1 chose a CLI.\n",
+		"plan/issues/01-cli.md":    "---\ntitle: Round 1's issue\n---\nOld.\n",
 	})
 }
 
@@ -137,7 +137,7 @@ func TestRunPlanPushesOnlyThePlan(t *testing.T) {
 		model.PlanChoicesFile:   "- A CLI, since the idea is a tool.\n",
 		model.PlanModelFile:     "apiVersion: factory.thopus.io/v1beta1\nkind: Project\nmetadata:\n  name: apps\n",
 		"plan/issues/01-cli.md": "---\ntitle: Explain a rule\n---\nBody.\n",
-		model.ProblemFile:         "The planner may not rewrite the problem.\n",
+		model.ProblemFile:       "The planner may not rewrite the problem.\n",
 		"notes.md":              "Nor add files outside plan/.\n",
 	}}}
 

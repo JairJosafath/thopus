@@ -29,9 +29,9 @@ import (
 // The files the operator keeps on the main branch of a Problem's repository for
 // the planner to read (plans/done/problem.md, B4).
 const (
-	WorkspaceModelFile      = "model/model.yaml"
-	WorkspaceCatalogFile    = "model/catalog.yaml"
-	WorkspaceUnitsFile = "model/units.yaml"
+	WorkspaceModelFile   = "model/model.yaml"
+	WorkspaceCatalogFile = "model/catalog.yaml"
+	WorkspaceUnitsFile   = "model/units.yaml"
 )
 
 // WorkspaceFiles are every file ProblemWorkspaceFiles writes, so the operator can
@@ -55,7 +55,7 @@ func ProblemRepository(problem string) string { return "problem-" + problem }
 // namespace's story, the installed catalog and the Units' repositories.
 type ProblemWorkspace struct {
 	Problem string
-	Idea  string
+	Idea    string
 	// Prompts are every prompt written, oldest first, the retired ones empty
 	// (PlacedPrompts).
 	Prompts []string
@@ -65,11 +65,14 @@ type ProblemWorkspace struct {
 	// IdeaPlanned says an earlier round planned the idea; when it hasn't, the
 	// round plans the idea too.
 	IdeaPlanned bool
-	// Namespace is the Problem's, which a new Project is named after.
+	// Namespace is the Problem's.
 	Namespace string
+	// Domains are the Problem's Domains, from its spec or an earlier round;
+	// none lets the round pick them (#1760).
+	Domains []string
 	// GitProvider is the Problem's, which every new Unit names.
 	GitProvider string
-	// Objects are the namespace's story objects.
+	// Objects are the Problem's Units.
 	Objects []PlanObject
 	// Catalog is every installed catalog entry.
 	Catalog []CatalogEntry
@@ -172,11 +175,11 @@ func ProblemWorkspaceFiles(ws ProblemWorkspace) (map[string]string, error) {
 		return nil, fmt.Errorf("%s: %w", WorkspaceEnvironmentsFile, err)
 	}
 	return map[string]string{
-		ProblemFile:                 renderProblem(ws),
+		ProblemFile:               renderProblem(ws),
 		PlannerGuide:              plannerGuideText,
 		WorkspaceModelFile:        story,
 		WorkspaceCatalogFile:      catalog,
-		WorkspaceUnitsFile:   units,
+		WorkspaceUnitsFile:        units,
 		WorkspaceSuggestionsFile:  suggestions,
 		WorkspaceFailedFile:       failed,
 		WorkspaceTendedFile:       tended,
@@ -184,6 +187,9 @@ func ProblemWorkspaceFiles(ws ProblemWorkspace) (map[string]string, error) {
 		WorkspaceEnvironmentsFile: environments,
 	}, nil
 }
+
+// DomainsLine starts problem.md's line naming the Problem's Domains.
+const DomainsLine = "The Problem is about the Domains"
 
 // renderProblem writes the idea and every prompt, marking what the round plans.
 func renderProblem(ws ProblemWorkspace) string {
@@ -224,8 +230,14 @@ func renderProblem(ws ProblemWorkspace) string {
 	if len(ws.Requests) > 0 {
 		writeRequests(&b, ws.Requests)
 	}
-	fmt.Fprintf(&b, "\n## Namespace\n\nThe Problem's namespace is `%s`; a Project the plan makes is named `%s`.\n",
-		ws.Namespace, ws.Namespace)
+	fmt.Fprintf(&b, "\n## Namespace\n\nThe Problem's namespace is `%s`.\n", ws.Namespace)
+	if len(ws.Domains) > 0 {
+		fmt.Fprintf(&b, "\n## Domains\n\n%s %s.\nThey are picked: leave `%s` out.\n", DomainsLine,
+			strings.Join(ws.Domains, ", "), PlanDomainsFile)
+	} else {
+		fmt.Fprintf(&b, "\n## Domains\n\nThe Problem has no Domains yet: name in `%s` the installed ones of `%s` "+
+			"the idea is about, as `domains: [name, ...]`, or leave the file out.\n", PlanDomainsFile, WorkspaceCatalogFile)
+	}
 	if len(ws.Suggestions) > 0 {
 		fmt.Fprintf(&b, "\n## Reviewer suggestions\n\n%d wait for the person's answer, listed in `%s`. "+
 			"Answer one only when a **new** prompt speaks to it.\n", len(ws.Suggestions), WorkspaceSuggestionsFile)
@@ -339,8 +351,8 @@ func oneParagraph(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-// kindOrder is the order model.yaml lists the story kinds in.
-var kindOrder = []string{KindProject, KindPerson, KindSoftwareSystem, KindDataStore, KindUnit, KindRelationship}
+// kindOrder is the order model.yaml lists the kinds in.
+var kindOrder = []string{KindUnit}
 
 type manifestOut struct {
 	APIVersion string `yaml:"apiVersion"`
@@ -360,42 +372,18 @@ type refOut struct {
 	Name string `yaml:"name"`
 }
 
-type elementRefOut struct {
-	Kind string `yaml:"kind"`
-	Name string `yaml:"name"`
-}
-
-type systemOut struct {
-	textOut    `yaml:",inline"`
-	Needs      []string `yaml:"needs,omitempty"`
-	KPIs       []string `yaml:"kpis,omitempty"`
-	Location   string   `yaml:"location"`
-	DomainRefs []string `yaml:"domainRefs,omitempty"`
-}
-
 type unitOut struct {
-	textOut           `yaml:",inline"`
-	SoftwareSystemRef refOut  `yaml:"softwareSystemRef"`
-	Type              string  `yaml:"type"`
-	GitProviderRef    refOut  `yaml:"gitProviderRef"`
-	BundleRef         *refOut `yaml:"bundleRef,omitempty"`
-	FrameworkRef      *refOut `yaml:"frameworkRef,omitempty"`
-	StandardRef       *refOut `yaml:"standardRef,omitempty"`
-	ComputeRef        *refOut `yaml:"computeRef,omitempty"`
-	DeploymentRef     *refOut `yaml:"deploymentRef,omitempty"`
-}
-
-type dataStoreOut struct {
-	textOut           `yaml:",inline"`
-	SoftwareSystemRef refOut `yaml:"softwareSystemRef"`
-	ConnectorRef      refOut `yaml:"connectorRef"`
-}
-
-type relationshipOut struct {
-	Source      elementRefOut `yaml:"source"`
-	Target      elementRefOut `yaml:"target"`
-	Description string        `yaml:"description,omitempty"`
-	Bundles     bool          `yaml:"bundles,omitempty"`
+	textOut        `yaml:",inline"`
+	ProblemRef     refOut    `yaml:"problemRef"`
+	Type           string    `yaml:"type"`
+	GitProviderRef refOut    `yaml:"gitProviderRef"`
+	BundleRef      *refOut   `yaml:"bundleRef,omitempty"`
+	FrameworkRef   *refOut   `yaml:"frameworkRef,omitempty"`
+	StandardRef    *refOut   `yaml:"standardRef,omitempty"`
+	ComputeRef     *refOut   `yaml:"computeRef,omitempty"`
+	DeploymentRef  *refOut   `yaml:"deploymentRef,omitempty"`
+	ConnectorRefs  []string  `yaml:"connectorRefs,omitempty"`
+	Uses           []PlanUse `yaml:"uses,omitempty"`
 }
 
 func optionalRef(name string) *refOut {
@@ -406,9 +394,9 @@ func optionalRef(name string) *refOut {
 }
 
 // WorkspaceModelHeader is the first line of RenderWorkspaceModel's file.
-const WorkspaceModelHeader = "# The namespace's story now. Copy it to plan/model.yaml and change it there.\n"
+const WorkspaceModelHeader = "# The Problem's Units now. Copy them to plan/model.yaml and change them there.\n"
 
-// RenderWorkspaceModel writes the namespace's story objects as manifests, in
+// RenderWorkspaceModel writes the Problem's Units as manifests, in
 // plan/model.yaml's format, so the planner starts its plan from a copy; thopus
 // plan writes it as plan/model.yaml itself (#293). A Unit's checks and
 // operations are left out, so a copy leaves them alone; units.yaml says
@@ -429,21 +417,15 @@ func RenderWorkspaceModel(objects []PlanObject) (string, error) {
 		m.Metadata.Name = o.Name
 		text := textOut{o.DisplayName, o.Description}
 		switch o.Kind {
-		case KindSoftwareSystem:
-			m.Spec = systemOut{text, o.Needs, o.KPIs, SystemLocation(o), o.Domains}
 		case KindUnit:
-			spec := unitOut{textOut: text, SoftwareSystemRef: refOut{o.SoftwareSystem}, Type: o.Type,
-				GitProviderRef: refOut{o.GitProvider}, BundleRef: optionalRef(o.Bundle)}
+			spec := unitOut{textOut: text, ProblemRef: refOut{o.Problem}, Type: o.Type,
+				GitProviderRef: refOut{o.GitProvider}, BundleRef: optionalRef(o.Bundle),
+				ConnectorRefs: o.Connectors, Uses: o.Uses}
 			if o.Bundle == "" {
 				spec.FrameworkRef, spec.StandardRef = &refOut{o.Framework}, optionalRef(o.Standard)
 				spec.ComputeRef, spec.DeploymentRef = optionalRef(o.Compute), optionalRef(o.Deployment)
 			}
 			m.Spec = spec
-		case KindDataStore:
-			m.Spec = dataStoreOut{text, refOut{o.SoftwareSystem}, refOut{o.Connector}}
-		case KindRelationship:
-			m.Spec = relationshipOut{elementRefOut{o.Source.Kind, o.Source.Name},
-				elementRefOut{o.Target.Kind, o.Target.Name}, o.Description, o.Bundles}
 		default:
 			m.Spec = text
 		}
@@ -463,8 +445,8 @@ type catalogOut struct {
 	Computes    []catalogEntryOut `yaml:"computes"`
 	Deployments []catalogEntryOut `yaml:"deployments"`
 	Connectors  []catalogEntryOut `yaml:"connectors"`
-	// Domains are the installed Domains, what a system may be about; a new
-	// Internal system names the ones the idea is about (#1760).
+	// Domains are the installed Domains, what a Problem may be about; a
+	// round names the ones the idea is about in plan/domains.yaml (#1760).
 	Domains []domainOut `yaml:"domains"`
 	// Bundles are the namespace's Bundles, each with the entries it names and
 	// the types they all support.

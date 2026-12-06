@@ -49,9 +49,9 @@ func newAgent(ns string, rounds int32) *factoryv1beta1.Agent {
 // newTask returns a Task on the Unit orders-api.
 func newTask(ns, name, goal string) *factoryv1beta1.Task {
 	return &factoryv1beta1.Task{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.TaskSpec{
-		UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"},
-		AgentRef:     factoryv1beta1.LocalRef{Name: "claude"},
-		Goal:         goal,
+		UnitRef:  factoryv1beta1.LocalRef{Name: "orders-api"},
+		AgentRef: factoryv1beta1.LocalRef{Name: "claude"},
+		Goal:     goal,
 	}}
 }
 

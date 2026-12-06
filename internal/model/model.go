@@ -228,20 +228,8 @@ func CheckDeploysItself(framework CatalogEntry, typ, compute, deployment string)
 // worker and job since #1773).
 var releasedByCloudAssembly = []string{TypeFunction, TypeService, TypeStaticSite, TypeWorker, TypeJob}
 
-// Element kinds a Relationship can connect, mirroring the API.
-const (
-	KindPerson         = "Person"
-	KindSoftwareSystem = "SoftwareSystem"
-	KindUnit      = "Unit"
-	KindDataStore      = "DataStore"
-)
-
-// SoftwareSystem locations, mirroring the API: an Internal system is one the
-// factory builds, an External one the story only names.
-const (
-	LocationInternal = "Internal"
-	LocationExternal = "External"
-)
+// KindUnit is the Unit's kind.
+const KindUnit = "Unit"
 
 // Ref names a story element.
 type Ref struct {
@@ -251,117 +239,21 @@ type Ref struct {
 
 func (r Ref) String() string { return r.Kind + "/" + r.Name }
 
-// Relationship is a directed link between two elements.
-type Relationship struct {
-	Name   string
-	Source Ref
-	Target Ref
-}
-
-// ChangesScaffold reports whether the link adds anything to a scaffold. In v1 only
-// a Unit to DataStore link does: it applies the DataStore's Connector.
-func (r Relationship) ChangesScaffold() bool {
-	return r.Source.Kind == KindUnit && r.Target.Kind == KindDataStore
-}
-
-// AppliedRelationship is a Relationship whose Connector went into a scaffold: the
-// DataStore it pointed at and the Connector that DataStore used. A record from
-// before targets were kept has only a Name.
-type AppliedRelationship struct {
-	Name      string
-	DataStore string
-	Connector string
-}
-
-// String returns the form kept in a commit trailer, such as
-// "orders-api-to-orders-db DataStore/orders-db Connector/postgres".
-func (a AppliedRelationship) String() string {
-	if a.DataStore == "" {
-		return a.Name
+// ConnectorsAddedAfterScaffold are the Connectors a scaffolded Unit names
+// that its scaffold didn't apply, sorted: scaffolding happens once, so they
+// never are. A Unit not scaffolded yet has none.
+func ConnectorsAddedAfterScaffold(scaffolded bool, named, applied []string) []string {
+	if !scaffolded {
+		return nil
 	}
-	return fmt.Sprintf("%s %s/%s Connector/%s", a.Name, KindDataStore, a.DataStore, a.Connector)
-}
-
-// ParseAppliedRelationship reads the String form, and the older name-only form.
-func ParseAppliedRelationship(s string) AppliedRelationship {
-	fields := strings.Fields(s)
-	if len(fields) == 0 {
-		return AppliedRelationship{}
-	}
-	a := AppliedRelationship{Name: fields[0]}
-	for _, f := range fields[1:] {
-		kind, name, _ := strings.Cut(f, "/")
-		switch kind {
-		case KindDataStore:
-			a.DataStore = name
-		case "Connector":
-			a.Connector = name
+	var out []string
+	for _, name := range named {
+		if !slices.Contains(applied, name) && !slices.Contains(out, name) {
+			out = append(out, name)
 		}
 	}
-	return a
-}
-
-// StillApplied reports whether a Relationship that now points at dataStore, whose
-// Connector is connector, is the one recorded as applied: one recreated under the
-// same name with another target is not. A name-only record can't tell, so it
-// matches. An empty connector means the DataStore is gone; it isn't compared.
-func (a AppliedRelationship) StillApplied(dataStore, connector string) bool {
-	if a.DataStore == "" {
-		return true
-	}
-	return a.DataStore == dataStore && (connector == "" || a.Connector == connector)
-}
-
-// Applied is whether a Relationship's Connector went into its source Unit's
-// scaffold.
-type Applied int
-
-const (
-	// AppliedWaiting means the Unit isn't scaffolded yet.
-	AppliedWaiting Applied = iota
-	// AppliedAtScaffold means the scaffold included the Connector.
-	AppliedAtScaffold
-	// AddedAfterScaffold means the Unit was scaffolded without it: the link
-	// came later, or was recreated under the same name with another target.
-	// Scaffolding happens once.
-	AddedAfterScaffold
-)
-
-// ScaffoldedRelationship is what a Relationship's Applied condition depends on.
-type ScaffoldedRelationship struct {
-	// Name is the Relationship's name.
-	Name string
-	// UnitReady is whether the source Unit exists and is scaffolded.
-	UnitReady bool
-	// AppliedNames are the Relationships the Unit recorded as applied.
-	AppliedNames []string
-	// AppliedRecords are the Unit's records with targets; a Unit
-	// scaffolded before targets were recorded has none.
-	AppliedRecords []AppliedRelationship
-	// DataStore is the Relationship's current target.
-	DataStore string
-	// Connector is that DataStore's Connector, empty when the DataStore is gone.
-	Connector string
-}
-
-// RelationshipApplied decides a Relationship's Applied condition.
-func RelationshipApplied(r ScaffoldedRelationship) Applied {
-	if !r.UnitReady {
-		return AppliedWaiting
-	}
-	if !slices.Contains(r.AppliedNames, r.Name) {
-		return AddedAfterScaffold
-	}
-	record := AppliedRelationship{Name: r.Name}
-	for _, a := range r.AppliedRecords {
-		if a.Name == r.Name {
-			record = a
-		}
-	}
-	if !record.StillApplied(r.DataStore, r.Connector) {
-		return AddedAfterScaffold
-	}
-	return AppliedAtScaffold
+	slices.Sort(out)
+	return out
 }
 
 // ExistingHistory is what a scaffold does with a repository that already has
@@ -423,43 +315,6 @@ func ScaffoldedHistory(commits int, scaffoldFor, unit string, adopt bool) Existi
 		return HistoryRecover
 	}
 	return ScaffoldHistory(commits, "", unit, adopt)
-}
-
-// DataStoreUse is what a Unit picks up from its Relationships to DataStores.
-type DataStoreUse struct {
-	// Connectors are the unique Connector names, sorted. A Connector reached through
-	// two DataStores is applied once.
-	Connectors []string
-	// Relationships are the Relationships that were applied, sorted by name.
-	Relationships []AppliedRelationship
-	// MissingDataStores are DataStores named by a Relationship that don't exist.
-	MissingDataStores []string
-}
-
-// DataStoresUsedBy works out which Connectors a Unit picks up. connectorOf maps
-// a DataStore name to its Connector name, for the DataStores that exist.
-func DataStoresUsedBy(unit string, rels []Relationship, connectorOf map[string]string) DataStoreUse {
-	var use DataStoreUse
-	for _, rel := range rels {
-		if !rel.ChangesScaffold() || rel.Source.Name != unit {
-			continue
-		}
-		connector, ok := connectorOf[rel.Target.Name]
-		if !ok {
-			use.MissingDataStores = append(use.MissingDataStores, rel.Target.Name)
-			continue
-		}
-		use.Relationships = append(use.Relationships,
-			AppliedRelationship{Name: rel.Name, DataStore: rel.Target.Name, Connector: connector})
-		if !slices.Contains(use.Connectors, connector) {
-			use.Connectors = append(use.Connectors, connector)
-		}
-	}
-	slices.Sort(use.Connectors)
-	slices.SortFunc(use.Relationships, func(a, b AppliedRelationship) int { return strings.Compare(a.Name, b.Name) })
-	slices.Sort(use.MissingDataStores)
-	use.MissingDataStores = slices.Compact(use.MissingDataStores)
-	return use
 }
 
 // Summary is the one-line roll-up shown on a SoftwareSystem and a Project, such as

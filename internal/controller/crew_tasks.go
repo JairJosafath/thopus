@@ -57,10 +57,10 @@ func (crewRuntime) Capabilities() ports.Capabilities { return operatorCapabiliti
 type crewTaskStore struct {
 	// reader reads the Tasks without the cache: a Task created a moment ago
 	// must count, or the Crew starts two.
-	reader    client.Reader
-	writer    client.Client
-	crew      *factoryv1beta1.Crew
-	unit *factoryv1beta1.Unit
+	reader client.Reader
+	writer client.Client
+	crew   *factoryv1beta1.Crew
+	unit   *factoryv1beta1.Unit
 }
 
 var (
@@ -128,10 +128,10 @@ func (s *crewTaskStore) StartTriage(ctx context.Context, unit string, start mode
 		ObjectMeta: metav1.ObjectMeta{Namespace: s.crew.Namespace, Name: start.Task, Labels: map[string]string{
 			LabelCrew: s.crew.Name, LabelIssue: strconv.Itoa(start.Issue)}},
 		Spec: factoryv1beta1.TaskSpec{
-			Kind:         factoryv1beta1.TaskTriage,
-			UnitRef: factoryv1beta1.LocalRef{Name: unit},
-			AgentRef:     factoryv1beta1.LocalRef{Name: triager},
-			Issue:        int32(start.Issue),
+			Kind:     factoryv1beta1.TaskTriage,
+			UnitRef:  factoryv1beta1.LocalRef{Name: unit},
+			AgentRef: factoryv1beta1.LocalRef{Name: triager},
+			Issue:    int32(start.Issue),
 		},
 	}
 	if err := s.writer.Create(ctx, task); err != nil && !apierrors.IsAlreadyExists(err) {

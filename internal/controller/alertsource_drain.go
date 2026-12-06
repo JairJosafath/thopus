@@ -52,14 +52,14 @@ type alertHost struct {
 // alertPass is one drain of an AlertSource: the source, its settings and
 // clock, and the Units of its namespace.
 type alertPass struct {
-	r          *AlertSourceReconciler
-	src        *factoryv1beta1.AlertSource
-	settings   model.AlertSettings
-	now        time.Time
-	routes     []model.AlertRoute
-	places     []model.AlertPlace
-	units map[string]*factoryv1beta1.Unit
-	hosts      map[string]alertHost
+	r        *AlertSourceReconciler
+	src      *factoryv1beta1.AlertSource
+	settings model.AlertSettings
+	now      time.Time
+	routes   []model.AlertRoute
+	places   []model.AlertPlace
+	units    map[string]*factoryv1beta1.Unit
+	hosts    map[string]alertHost
 }
 
 // drain files what key's inbox holds, an alert at a time with a status write

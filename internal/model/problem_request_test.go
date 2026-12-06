@@ -222,7 +222,7 @@ func TestHasRequestComment(t *testing.T) {
 	tests := []struct {
 		name     string
 		comments []string
-		problem    string
+		problem  string
 		stage    string
 		want     bool
 	}{

@@ -79,8 +79,8 @@ var _ = Describe("Problem paused", func() {
 			om := objectMeta(ns, name)
 			om.Labels = labels
 			return &factoryv1beta1.Crew{ObjectMeta: om, Spec: factoryv1beta1.CrewSpec{
-				UnitRef: factoryv1beta1.LocalRef{Name: name},
-				Implementer:  factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
+				UnitRef:     factoryv1beta1.LocalRef{Name: name},
+				Implementer: factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
 				Paused: paused}}
 		}
 		mustCreate(crewOf("by-hand", map[string]string{factoryv1beta1.LabelProblem: "cel-lens"}, true))

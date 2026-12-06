@@ -39,9 +39,9 @@ type TaskHost interface {
 // Unit's repository, its issue and its Agents, and the Unit's
 // state.
 type TaskInput struct {
-	Task      string
+	Task string
 	Unit string
-	Repo      ports.Repository
+	Repo ports.Repository
 	// Issue is the Task's issue, Title its title and Goal its title and
 	// body, as model.IssueGoal reads them.
 	Issue int
@@ -100,9 +100,9 @@ type TaskInput struct {
 	MaxRounds int
 	// UnitReady means the repository is scaffolded; Protected that its
 	// main is protected; CheckContexts are the checks main requires.
-	UnitReady bool
-	Protected      bool
-	CheckContexts  []string
+	UnitReady     bool
+	Protected     bool
+	CheckContexts []string
 	// Lease is how long a claim of an offered turn holds (model.ClaimRules).
 	Lease time.Duration
 	Now   time.Time

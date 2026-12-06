@@ -38,11 +38,11 @@ func TestSandboxRecordsItsRunsConfiguration(t *testing.T) {
 	opus := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "implementer"),
 		Spec: factoryv1beta1.AgentSpec{Model: "claude-opus-5-5"}}
 	built, err := buildSandbox(sandboxRun{
-		task:      &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-		status:    &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-		unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
-		agent:     opus,
-		name:      name, role: model.RoleImplementer,
+		task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+		status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+		unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+		agent:  opus,
+		name:   name, role: model.RoleImplementer,
 	}, scheme, time.Now())
 	if err != nil {
 		t.Fatal(err)

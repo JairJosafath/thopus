@@ -34,7 +34,7 @@ const gitea = "gitea"
 // Gitea today, each with its count (#1172). It may only shrink: a change that
 // removes hits lowers its entry, and one that drops a file to none removes it.
 var giteaAllowlist = map[string]int{
-	"api/v1beta1/problem_types.go":                        1,
+	"api/v1beta1/problem_types.go":                      1,
 	"api/v1beta1/deploytarget_types.go":                 1,
 	"api/v1beta1/framework_types.go":                    1,
 	"api/v1beta1/gitprovider_types.go":                  19, // #81: the runner pool by its member, moved out of the controllers; #418: GitProviderDefault and RunnerPoolCI, for the controllers' tests
@@ -70,16 +70,16 @@ var giteaAllowlist = map[string]int{
 	"internal/model/aws_schedule_test.go":               2,
 	"internal/model/aws_service_test.go":                26,
 	"internal/model/aws_static_site_test.go":            2,
-	"internal/model/problem_behind_test.go":               2,
-	"internal/model/problem_checks_test.go":               1,
-	"internal/model/problem_parallel_test.go":             1,
-	"internal/model/problem_request_round_test.go":        3,
-	"internal/model/problem_request_test.go":              14,
-	"internal/model/problem_standin.go":                   1,
-	"internal/model/problem_standin_test.go":              19,
-	"internal/model/problem_test.go":                      11,
-	"internal/model/problem_workspace.go":                 3,
-	"internal/model/problem_workspace_test.go":            13,
+	"internal/model/problem_behind_test.go":             2,
+	"internal/model/problem_checks_test.go":             1,
+	"internal/model/problem_parallel_test.go":           1,
+	"internal/model/problem_request_round_test.go":      3,
+	"internal/model/problem_request_test.go":            14,
+	"internal/model/problem_standin.go":                 1,
+	"internal/model/problem_standin_test.go":            19,
+	"internal/model/problem_test.go":                    11,
+	"internal/model/problem_workspace.go":               3,
+	"internal/model/problem_workspace_test.go":          13,
 	"internal/model/bump_test.go":                       2,
 	"internal/model/bundle_test.go":                     2,
 	"internal/model/byhand_test.go":                     3,
@@ -150,9 +150,9 @@ var giteaAllowlist = map[string]int{
 	"test/chart/sample_releases_test.go":                6,
 	"test/chart/sample_webshop_test.go":                 1,
 	"test/chart/verify_release_guide_test.go":           7,
-	"test/chart/verify_release_problem_477_test.go":       20, // #477: the chart's GitProvider gitea, its runner images and the Gitea jobs' logs
+	"test/chart/verify_release_problem_477_test.go":     20, // #477: the chart's GitProvider gitea, its runner images and the Gitea jobs' logs
 	"test/e2e/agents_test.go":                           8,
-	"test/e2e/problem_test.go":                            4,
+	"test/e2e/problem_test.go":                          4,
 	"test/e2e/e2e_suite_test.go":                        10,
 	"test/e2e/helpers_test.go":                          14,
 	"test/e2e/standin/standin_test.go":                  1,
