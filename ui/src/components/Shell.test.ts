@@ -61,6 +61,7 @@ function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellPro
     banners: null,
     areas: {
       needs: createElement('h1', null, 'Needs you'),
+      overview: createElement('h1', null, 'Overview'),
       loop: createElement('h1', null, 'Loop'),
       problems: createElement('h1', null, 'Problems'),
       story: createElement('h1', null, 'Story'),
@@ -104,7 +105,7 @@ describe('the sidebar', () => {
     const html = await render(props({ area: 'work' }))
     const nav = html.querySelector('nav[aria-label="Areas"]')!
     const links = [...nav.querySelectorAll('a')].map((a) => a.textContent)
-    expect(links).toEqual(['Needs you, 3 waiting', 'Loop', 'Problems', 'Story', 'Work', 'Factory', 'About'])
+    expect(links).toEqual(['Needs you, 3 waiting', 'Overview', 'Loop', 'Problems', 'Story', 'Work', 'Factory', 'About'])
     expect([...nav.querySelectorAll('.nav-group-label')].map((g) => g.textContent)).toEqual(['Build', 'Operate'])
     expect(nav.querySelector('[aria-current="page"]')!.textContent).toBe('Work')
     expect(button('Settings')).toBeDefined()
@@ -250,7 +251,7 @@ describe('Search or jump', () => {
     const selected = () => document.querySelector('[role="option"][aria-selected="true"]')!.textContent
     expect(selected()).toContain('Needs you')
     await key('ArrowDown', {}, input)
-    expect(selected()).toContain('Loop')
+    expect(selected()).toContain('Overview')
     await key('ArrowUp', {}, input)
     await key('ArrowUp', {}, input)
     expect(selected()).toContain('orders-api-21')

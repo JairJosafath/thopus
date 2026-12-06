@@ -1,5 +1,5 @@
-// The page: the shell's seven areas (Needs you, Loop, Problems, Story, Work, Factory
-// and About) and the object pages, in a drawer over the area or full width, with
+// The page: the shell's eight areas (Needs you, Overview, Loop, Problems, Story,
+// Work, Factory and About) and the object pages, in a drawer over the area or full width, with
 // the sources each one watches. Only what is on screen watches the cluster: the
 // area, the object open over it, and the work of every project, which the
 // sidebar's Needs you count and Search or jump read.
@@ -13,6 +13,7 @@ import { FactoryPage } from './components/Factory'
 import { PlusIcon } from './components/icons'
 import { LoopArea } from './components/Loop'
 import { NeedsArea } from './components/Needs'
+import { OverviewArea } from './components/Overview'
 import { FactoryArea, Shell } from './components/Shell'
 import { pageHref } from './components/objects/links'
 import { ObjectPage } from './components/objects/ObjectPage'
@@ -55,6 +56,7 @@ import { factoryVersions } from './model/versions'
 import { hasPage } from './model/lifecycle'
 import { activeCrewTasks } from './model/crews'
 import { needs } from './model/needs'
+import { projectNeeds } from './model/overview'
 import { chatOf } from './model/chat'
 import { problemGroups, unitCards, workingNow } from './model/units'
 import { compareText } from './model/order'
@@ -100,6 +102,8 @@ const WORKING_KINDS = [RESOURCES.units, RESOURCES.sessions, RESOURCES.crews, RES
 
 /** The kinds the Loop area's stages read. */
 const LOOP_KINDS = [RESOURCES.problems, RESOURCES.tasks, RESOURCES.units, RESOURCES.crews]
+/** The kinds the Overview reads: the loop's, and the Agents it counts. */
+const OVERVIEW_KINDS = [...LOOP_KINDS, RESOURCES.agents]
 
 export default function App() {
   const [url, setUrl] = useUrlState()
@@ -129,13 +133,16 @@ export default function App() {
     [sortedProjects],
   )
   // Without an area, the shell opens on Needs you while it loads, then stays
-  // there if anything waits on a person, else goes to Story (the effect below).
+  // there if anything waits on a person, else goes to the project's Overview
+  // (the effect below; docs/plans/ui-overhaul.md, wave 5).
   const area = url.area ?? 'needs'
   const objectPage = Boolean(url.kind && url.name)
   // An object's full page takes the area's place; in the drawer, the area stays behind it.
   const objectFull = objectPage && Boolean(url.full)
-  // Story, Problems and Loop show one project; Needs you, Work and Factory every one.
+  // Overview, Story, Problems and Loop show one project; Needs you, Work and Factory every one.
   const factoryView = !objectFull && (area === 'work' || area === 'factory')
+  // The Overview also reads the factory's health, for the agent slots.
+  const overviewView = !objectFull && area === 'overview'
   const needsView = !objectFull && area === 'needs'
   const storyView = Boolean(objectKind) || (!objectFull && inNamespace(area))
 
@@ -151,10 +158,10 @@ export default function App() {
     return demoModule ? new demoModule.DemoFactorySource() : NO_FACTORY
   }, [demo, demoModule])
   const healthSource = useMemo<Source<FactoryHealth | undefined>>(() => {
-    if (!factoryView) return NO_HEALTH
+    if (!factoryView && !overviewView) return NO_HEALTH
     if (!demo) return new HealthSource()
     return demoModule ? new demoModule.DemoHealthSource() : NO_HEALTH
-  }, [demo, demoModule, factoryView])
+  }, [demo, demoModule, factoryView, overviewView])
   const { session, onSignOut, refresh: refreshSession } = useSession(demo)
   const factory = useSource(factorySource)
   const health = useSource(healthSource)
@@ -165,12 +172,12 @@ export default function App() {
   const factoryData = useMemo(() => withPublicLinks(factory.data, gitLinks), [factory.data, gitLinks])
   const needItems = useMemo(() => needs(factoryData), [factoryData])
   // Every list, Problems and Crews included, so a late one can't hide its items;
-  // a factory that can't be read goes to Story rather than waiting on it.
+  // a factory that can't be read goes to the Overview rather than waiting on it.
   const factoryRead = factory.connection.settled ?? factory.connection.loaded
   const factoryBroken = factory.connection.troubles.length > 0 || Boolean(demoTrouble)
   // An object's link without an area picks one too, for behind its drawer.
   const pickArea = !url.area && ((factory.connection.loaded && factoryRead) || factoryBroken)
-  const firstArea = needItems.length > 0 ? 'needs' : 'story'
+  const firstArea = needItems.length > 0 ? 'needs' : 'overview'
   useEffect(() => {
     // Once, so the area doesn't change under the person as items come and go.
     if (pickArea) setUrl({ area: firstArea }, true)
@@ -391,6 +398,29 @@ export default function App() {
                 : undefined
             }
           />
+        ),
+        overview: noProjects ? (
+          <EmptyProjects />
+        ) : (
+          (projectsFailed ??
+          (namespace ? (
+            <OverviewArea
+              title={project ? titleOf(project) : namespace}
+              namespace={namespace}
+              data={data}
+              needs={projectNeeds(needItems, namespace)}
+              needsLoaded={needsCount !== undefined}
+              allTasks={factoryData.tasks}
+              health={health.data}
+              loaded={readOf(story.connection, ...OVERVIEW_KINDS)}
+              troubles={troublesOf(story.connection, ...OVERVIEW_KINDS)}
+              setUrl={setUrl}
+            />
+          ) : (
+            <div className="placeholder" role="status">
+              Loading the projects…
+            </div>
+          )))
         ),
         loop: noProjects ? (
           <EmptyProjects />

@@ -80,7 +80,7 @@ export function LoopArea({
       </header>
       <PanelState loaded={loaded} troubles={troubles} loading="Loading the loop…">
         <section className="panel loop-rail" aria-label="The loop">
-          <Rail stages={stages} selected={selected} onSelect={select} />
+          <LoopRail stages={stages} selected={selected} onSelect={select} />
           <p className="loop-return">
             <LoopIcon size={14} />
             <span>
@@ -110,8 +110,11 @@ export function LoopArea({
   )
 }
 
-/** The ten stages as Stage tiles, in their phases, a chevron between two phases. */
-function Rail({
+/**
+ * The ten stages as Stage tiles, in their phases, a chevron between two phases.
+ * The Loop selects a stage with it; a project's Overview opens the Loop on one.
+ */
+export function LoopRail({
   stages,
   selected,
   onSelect,

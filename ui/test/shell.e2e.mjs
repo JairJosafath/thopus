@@ -21,6 +21,7 @@ const NOW = Date.parse('2026-06-01T12:00:00Z')
 /** Each area's link text, its `area=`, and a heading only that area shows. */
 const AREAS = [
   ['Needs you', 'needs', 'Needs you'],
+  ['Overview', 'overview', 'Waiting on you'],
   ['Problems', 'problems', 'Problems'],
   ['Story', 'story', 'Problems and their units'],
   ['Work', 'work', 'Tasks'],
@@ -364,6 +365,35 @@ describe('the shell', () => {
     assert.equal(await task.locator('[aria-current="step"]').textContent({ timeout: 10000 }), 'Implementing')
     await page.goBack()
     await heading('Tasks').waitFor({ timeout: 10000 })
+  })
+
+  it('shows the project at a glance in Overview, and opens the Loop on a stage and an item over Needs you (#495)', async () => {
+    await page.goto(`${base}/?area=overview`)
+    await heading('Waiting on you').waitFor({ timeout: 10000 })
+    const waits = page.locator('.overview-wait')
+    await waits.first().waitFor({ timeout: 10000 })
+    assert.ok((await waits.count()) <= 4, 'at most four items in the strip')
+    assert.equal(await page.locator('.overview .metric-card').count(), 4)
+    const loop = page.getByRole('region', { name: 'The loop, now' })
+    assert.equal(await loop.locator('.stage-tile').count(), 10)
+    await page.getByRole('meter', { name: 'Agent slots busy, across the factory' }).waitFor({ timeout: 10000 })
+    await page.locator('.overview-run').first().waitFor({ timeout: 10000 })
+    if (process.env.THOPUS_UI_SHOTS) {
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-overview.png'), fullPage: true })
+    }
+    // A tile opens the Loop on its stage.
+    await loop.locator('button.stage-tile', { hasText: 'Implement' }).click()
+    await heading('Loop').waitFor({ timeout: 10000 })
+    assert.deepEqual([areaOf(), new URL(page.url()).searchParams.get('tab')], ['loop', 'implement'])
+    // An item opens its page over Needs you.
+    await page.goBack()
+    await heading('Waiting on you').waitFor({ timeout: 10000 })
+    await page.locator('.overview-wait a').first().click()
+    await page.waitForURL(/[?&]kind=/, { timeout: 10000 })
+    const params = new URL(page.url()).searchParams
+    assert.equal(params.get('area'), 'needs')
+    assert.ok(params.get('kind') && params.get('name'), 'an object page is open')
   })
 
   it('tells the story in one line, and opens a page from the list of Problems and their units', async () => {
