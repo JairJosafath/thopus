@@ -98,7 +98,7 @@ func TestDeployerContract(t *testing.T) {
 }
 
 // A token without the api scope can't make a release: Check refuses the
-// credential, naming the scope (docs/plans/gitlab-deploy.md, Decision 2).
+// credential, naming the scope (docs/plans/done/gitlab-deploy.md, Decision 2).
 func TestCheckScopes(t *testing.T) {
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
@@ -388,7 +388,7 @@ func shipAll(t *testing.T, d *Deployer, tg ports.Target, p *gitlabtest.Project, 
 
 // A target with a source folder publishes each release's source first, as
 // one commit on the default branch under the folder and a source tag at it,
-// and the release is of that commit (#1805, docs/plans/gitlab-deploy.md
+// and the release is of that commit (#1805, docs/plans/done/gitlab-deploy.md
 // Decision 4). The next release's commit updates and deletes, and State
 // reports the folder at its tag.
 func TestShipSource(t *testing.T) {

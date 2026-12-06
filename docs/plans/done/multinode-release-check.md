@@ -1,5 +1,10 @@
 # A release check on more than one node (#125)
 
+**Status (2026-12-06): built.** Steps 1 to 4 are merged:
+`hack/kind-multinode.yaml`, `hack/multinode.sh` and its shell test, and
+Verify Release's `multinode` check; #125 is closed. Its run on a release,
+and the checks of #120, #121 and #124 on real storage, are a person's, #363.
+
 ## Goal
 
 One of a release's checks runs the stand-in loop on a cluster of one

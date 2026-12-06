@@ -31,7 +31,7 @@ import (
 )
 
 // A run killed with no warning (a power loss, wsl --shutdown) has no SIGTERM
-// to save it on (docs/plans/self-hosting.md, step 14, #1997). So between tool
+// to save it on (docs/plans/done/self-hosting.md, step 14, #1997). So between tool
 // calls, pause-guard also has thopus-agent save a hard checkpoint when the last
 // one is CheckpointEvery old, and the session goes on. The next pod resumes
 // from it as from any hard checkpoint: a fresh session with the note.

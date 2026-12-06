@@ -1,9 +1,14 @@
 # Plan: publish a Container on GitLab
 
 GitHub issue #1606 (`source/dev`, priority/4), from decision 7 of
-[github-deploy.md](done/github-deploy.md) (#1070), which left room for GitLab
+[github-deploy.md](github-deploy.md) (#1070), which left room for GitLab
 and built none of it. Agent: otter-1606 (the plan, the design change and the
 steps).
+
+**Status (2026-12-06): done.** Steps 1 to 5 are built: the GitLab Deployer
+(`internal/adapters/gitlab/deployer.go`), the `gitlab` member, the source
+and the image on GitLab, and the UI. A real GitLab is not tested before
+release.
 
 ## Goal
 

@@ -35,7 +35,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// Step 14 of docs/plans/self-hosting.md (#1997): between tool calls,
+// Step 14 of docs/plans/done/self-hosting.md (#1997): between tool calls,
 // pause-guard has thopus-agent save a hard checkpoint when the last is
 // CheckpointEvery old, and the session goes on.
 

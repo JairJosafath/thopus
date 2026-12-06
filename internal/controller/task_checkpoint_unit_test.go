@@ -36,7 +36,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// Step 11 of docs/plans/self-hosting.md: every sandbox has the checkpoint
+// Step 11 of docs/plans/done/self-hosting.md: every sandbox has the checkpoint
 // volume, mounted where thopus-agent saves the run, and gives thopus-agent a minute to
 // save it when told to stop.
 func TestBuildSandboxHasTheCheckpointVolume(t *testing.T) {

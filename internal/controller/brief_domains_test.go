@@ -26,7 +26,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// #1760 (docs/plans/domains.md, decision 9): the planner picks a new system's
+// #1760 (docs/plans/done/domains.md, decision 9): the planner picks a new system's
 // Domains from the catalog's installed ones.
 var _ = Describe("Brief rounds with Domains", func() {
 	It("lists the installed Domains in catalog.yaml, and the stand-in planner names the one the idea says", func() {

@@ -58,7 +58,7 @@ func linkToStore(ns, connector string) {
 	)
 }
 
-// The plan's decision 7 (docs/plans/aws-rds.md, #1920): a Connector that lists
+// The plan's decision 7 (docs/plans/done/aws-rds.md, #1920): a Connector that lists
 // the Frameworks wiring it is refused for a Container on any other Framework.
 var _ = Describe("Container Connector wiring", func() {
 	It("fails a Container whose Framework is not among the Connector's wiredBy", func() {

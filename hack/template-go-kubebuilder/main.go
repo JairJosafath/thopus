@@ -268,7 +268,7 @@ const dockerfile = "Dockerfile"
 // The builder stage's FROM, as kubebuilder writes it and as the release
 // builds it: the image runner builds linux/amd64 and linux/arm64 with no
 // emulation, so a stage that RUNs must be FROM --platform=$BUILDPLATFORM
-// (docs/plans/images.md, decision 3); kubebuilder's go build already takes
+// (docs/plans/done/images.md, decision 3); kubebuilder's go build already takes
 // TARGETOS and TARGETARCH.
 const (
 	builderFrom      = "FROM ${BASE_IMAGE} AS builder\n"
@@ -307,7 +307,7 @@ func goVersion(gomod []byte) (string, error) {
 
 // releaseNote says what go-operator-standard's `make dist` writes and that a
 // release names the manager image in install.yaml by digest, where the
-// factory pushes it (docs/plans/images.md, decision 6).
+// factory pushes it (docs/plans/done/images.md, decision 6).
 const releaseNote = `## Release
 
 ` + "`make dist VERSION=<tag> IMG=<image>`" + ` writes the release files into ` + "`dist/`" + `: the

@@ -108,7 +108,7 @@ func writeCheckpoint(t *testing.T, dir string, cp checkpoint) {
 	}
 }
 
-// Step 11 of docs/plans/self-hosting.md: SIGTERM mid-session ends the session
+// Step 11 of docs/plans/done/self-hosting.md: SIGTERM mid-session ends the session
 // as before, then leaves a hard checkpoint of the run, and pushes nothing.
 func TestSIGTERMMidSessionLeavesAHardCheckpoint(t *testing.T) {
 	url, checkpoints, log, result := interruptedRun(t)

@@ -1669,7 +1669,7 @@ const domainSuffix = "-domain"
 func domainName(folder string) string { return strings.TrimSuffix(folder, domainSuffix) }
 
 // TestDomainTemplatesHaveTheShape checks every Domain template in templates/
-// against docs/plans/domains.md, decision 7: Markdown only, a README.md whose
+// against docs/plans/done/domains.md, decision 7: Markdown only, a README.md whose
 // topic list names every other file, and in each topic file the four
 // headings Practices, Common mistakes, Controversies and Sources. The
 // template's own .thopus/ notes are not rendered and are left out. Built

@@ -11,6 +11,19 @@ The owner's words for it:
 
 This file holds everything a session needs.
 
+**Status (2026-12-06): superseded, moved to done.** Steps 1 to 7 and 11 to
+14 are built (the adoption of an existing repository, the fence in
+`internal/model/fence.go`, the `factory-self` Standard, issue text as
+untrusted data, the green base, the cost cap, the hooks, the checkpoint and
+the pause), and the cut-over retired the relay on 2026-10-28. The goal's
+shape is not how the project runs since it went public on 2026-11-10
+([open-source-launch.md](../open-source-launch.md)): its repository is the
+public GitHub one, where its issues are filed, its pull requests merge and
+*Release* builds, not a private mirror of a Gitea
+([GOVERNANCE.md](../../../GOVERNANCE.md) says who works them). The scripts
+under [self-hosting/](self-hosting/) are kept with the plan as it ran;
+nothing calls them.
+
 ## How this plan runs without the owner
 
 As in [fresh-start.md](fresh-start.md), there is no orchestrator agent. The
@@ -90,7 +103,7 @@ Done when:
 ## Where we stand (main 658111d)
 
 - **No Container adopts a repository.**
-  - [design.md](../design.md) gives each Container a new repository, with
+  - [design.md](../../design.md) gives each Container a new repository, with
     "no adopted repositories" in its rules table and "existing repositories"
     under "Out of scope".
   - `model.ScaffoldHistory` (`internal/model/model.go`) accepts only an empty
@@ -118,7 +131,7 @@ Done when:
   - Sandbox egress denies the private ranges: `model.PrivateRanges`, and
     `fenceEgress` in `internal/controller/ci_runner_pod.go`. The policy
     `c4-agent-sandbox` selects pods labelled `factory.thopus.io/agent-sandbox=true`.
-  - But [testenv.md](../dev/testenv.md) lists "the fence enforced by a CNI"
+  - But [testenv.md](../../dev/testenv.md) lists "the fence enforced by a CNI"
     as untested, and Kind runs kindnet.
 - **Sizes:**
   - The chart gives each node two agent slots, workspaces on disk; the
@@ -126,7 +139,7 @@ Done when:
   - Gitea 1.27.3 runs on SQLite with a 1Gi volume.
   - An Agent run times out after 45 minutes by default (at most 240).
   - One `make check` takes about 14 minutes on one test part
-    ([devices.md](../dev/devices.md)).
+    ([devices.md](../../dev/devices.md)).
   - The device has 13.4 GiB and 4 GiB of swap. A Kind cluster with Gitea
     idles at 1.1–1.2 GiB, and `make check` peaks at 2–3 GiB.
 - **A refused login spends no round.** The run ends, the Task waits 15
@@ -173,7 +186,7 @@ Done when:
      Container is `Ready` on its identity and the Standard arrives as one
      pull request a person merges (design.md, "A Standard is something an
      adopted repository grows into", under
-     [Scaffolding a Container](../design.md#scaffolding-a-container)).
+     [Scaffolding a Container](../../design.md#scaffolding-a-container)).
    - Monorepos stay out of scope.
 
 5. **The factory gets its own Standard, `factory-self`** (step 3).
@@ -243,7 +256,7 @@ Done when:
 ## Steps
 
 Step 0 files steps 1 to 10 with these titles. Each issue body is its section
-below, plus `Plan: docs/plans/self-hosting.md` and `Refs #<parent>`.
+below, plus `Plan: docs/plans/done/self-hosting.md` and `Refs #<parent>`.
 
 | Step | Title | Who | Labels | Depends on |
 | --- | --- | --- | --- | --- |
@@ -268,7 +281,7 @@ The one command starts it. Every command is bare.
    must print nothing; otherwise stop and say what it printed.
 2. **File the parent.** Run `hack/lib/github.sh create "Plan: self-hosting,
    the factory builds itself" FILE kind/chore source/dev priority/2`. FILE
-   is the Goal section above, plus `Plan: docs/plans/self-hosting.md`. Write
+   is the Goal section above, plus `Plan: docs/plans/done/self-hosting.md`. Write
    the number to `.dev/self-hosting-parent`.
 3. **File steps 1 to 10** with `hack/lib/github.sh create`, as the table
    says.
@@ -312,7 +325,7 @@ holds, the Container is `Ready` whether or not main has the Standard's files;
 the operator opens one pull request with the files that differ, and
 `StandardFilesDiffer` is a reason of `StandardUpdated` on a Ready Container,
 for a protected file that still differs after a person merges it. What main
-does is in [design.md](../design.md#scaffolding-a-container), "A Standard is
+does is in [design.md](../../design.md#scaffolding-a-container), "A Standard is
 something an adopted repository grows into".
 
 When the identity holds, it runs `protectRepository`, then `ready()`; the
@@ -365,7 +378,7 @@ catalog and wherever the seed lists Standards:
 **Done when:**
 - `make validate-yaml` and the template tests pass with it;
 - the seed pushes and tags it;
-- [templates.md](../templates.md) has its row.
+- [templates.md](../../templates.md) has its row.
 
 ### Step 4: issue text reaches the agent as untrusted data (relay)
 
@@ -448,7 +461,7 @@ passes.
        in the factory-self Standard's protectedPaths are the owner's: if the
        Task needs one changed, say so and stop."*
    - **`GOVERNANCE.md`:** one line at the top: *"Since <date> the factory
-     develops itself (docs/plans/self-hosting.md). The relay, its triage and
+     develops itself (docs/plans/done/self-hosting.md). The relay, its triage and
      its maintainer are retired, and what this file says about them is
      history."*
    - **`.thopus.yaml`**, as step 1 documents it, for project `factory`,
@@ -462,7 +475,7 @@ passes.
    `make up` brings one back later.
 6. **Build the cluster and install the release.**
    1. Run `make cluster KIND_CLUSTER=thopus-self`.
-   2. Install release N as [getting-started.md](../getting-started.md)
+   2. Install release N as [getting-started.md](../../getting-started.md)
       section 1 says, with:
       - `gitea.projects` set to `[factory]`;
       - `gitea.persistence.size=20Gi`;
@@ -589,7 +602,7 @@ check the device, start, leave it. Run it from a plain shell in the main
 checkout, on main, on the device that runs the relay:
 
 ```bash
-cd ~/thopus && git pull --ff-only origin main && docs/plans/self-hosting/start.sh
+cd ~/thopus && git pull --ff-only origin main && docs/plans/done/self-hosting/start.sh
 ```
 
 First it checks what the plan uses and can't make itself, and starts nothing

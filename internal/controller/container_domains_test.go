@@ -51,7 +51,7 @@ func webshopOnDomains(ns string, domains ...string) {
 	createWebshopOn(ns, system, nil)
 }
 
-// Step 2 of docs/plans/domains.md (#1757): the Domain layer renders last,
+// Step 2 of docs/plans/done/domains.md (#1757): the Domain layer renders last,
 // under docs/agents/domain/<name>/, Markdown only, a README required, and a
 // Ready Container reports whether its system still names what it was
 // scaffolded with.
