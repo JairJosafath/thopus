@@ -300,6 +300,7 @@ func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&factoryv1beta1.Agent{}, toProject, createOrDelete()).
 		// A local TestEnvironment's ci block keeps a CI runner pool.
 		Watches(&factoryv1beta1.TestEnvironment{}, toProject, specChanged()).
+		Watches(&factoryv1beta1.Unit{}, toProject, unitPhaseChanges()).
 		WatchesMetadata(&corev1.Namespace{}, handler.EnqueueRequestsFromMapFunc(
 			func(_ context.Context, obj client.Object) []reconcile.Request {
 				return []reconcile.Request{requestFor(obj.GetName(), obj.GetName())}
