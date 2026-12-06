@@ -334,6 +334,12 @@ button.stage-tile {
   color: var(--text-secondary);
 }
 
+.stage-tile-step > svg {
+  flex: none;
+  margin-right: var(--space-4);
+  vertical-align: -2px;
+}
+
 .stage-tile-count {
   font: var(--type-title-m);
   letter-spacing: var(--type-title-m-tracking);

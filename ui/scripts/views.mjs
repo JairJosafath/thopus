@@ -70,7 +70,7 @@ function closeUi() {
 
 const tasks = factory.tasks.map((t) => `${t.metadata.namespace}/${t.metadata.name}`)
 /** name -> query string, without demo=1. */
-const AREAS = ['needs', 'problems', 'story', 'work', 'factory', 'about']
+const AREAS = ['needs', 'loop', 'problems', 'story', 'work', 'factory', 'about']
 const views = [
   ...AREAS.map((a) => [a, `area=${a}`]),
   ...tasks.map((t) => {

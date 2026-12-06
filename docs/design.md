@@ -1670,8 +1670,9 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   across projects, in groups per project that fold and with chips by kind),
   *Loop* (one project's development cycle in ten stages, from an idea or a
   bug to a monitored release, with the two reviews that wait on a person
-  drawn apart; `ui/src/model/loop.ts`, from the resources alone; the ring
-  beside the stage a node selects, opening on the first review with items),
+  drawn apart; `ui/src/model/loop.ts`, from the resources alone; a rail of
+  stage tiles in three phases, Plan, Build and Ship, above the stage a tile
+  selects, opening on the first review with items),
   *Problems* (a card per Problem that opens its page), *Story* (a plain list
   of the Problems and their Units, until the Problem page shows them), *Work* (the
   headline numbers, a one-line *Needs a look*, then tabs: the board of Tasks
