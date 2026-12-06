@@ -223,11 +223,13 @@ kubectl apply -n webshop -f config/samples/webshop/story.yaml
 kubectl apply -n webshop -f config/samples/webshop/brief.yaml
 ```
 
-Two parts of the webshop wait on the factory: `payments-worker` fails with
-reason `UnsupportedType` until a Framework runs a worker on Kubernetes
-(c4factory #1468), and no
-DeployTarget ships to a cluster yet, so the manifests stay in the
-repositories (c4factory #1072).
+`payments-worker` runs on `python-cli` as a `worker`, which `k8s-manifests`
+deploys with no Service. Each Container's `spec.deploy` names DeployTarget
+`kind-cluster`, the Argo CD in the factory's own cluster
+([deploytarget-argocd.yaml](../config/samples/webshop/deploytarget-argocd.yaml)):
+apply it, with Argo CD installed, and each release ships there; [Deploy to a
+cluster with Argo CD](#deploy-to-a-cluster-with-argo-cd) says what it needs.
+Until it exists nothing ships, and the manifests stay in the repositories.
 
 For an app of your own, write only the idea, and the planner writes the model
 too; on `0.28.1`, whose tag has no `brief.yaml`, take this way. For a project

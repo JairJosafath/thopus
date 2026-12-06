@@ -213,7 +213,7 @@ export interface Container extends K8sObject {
     operations?: Operations
     /** The DeployTargets each release ships to, in order (docs/plans/done/deploy.md). */
     deploy?: ContainerDeploy[]
-    /** The license it is scaffolded with, over the Project's; read at the scaffold only (docs/plans/license.md). */
+    /** The license it is scaffolded with, over the Project's; read at the scaffold only (docs/plans/done/license.md). */
     license?: License
   }
   status?: {
@@ -382,7 +382,7 @@ export interface DeployTarget extends K8sObject {
      * source committed through the Commits API and the release made of that
      * commit; the files go to the project's generic package registry and the
      * image to its container registry. No latest: GitLab's latest release is
-     * the newest (docs/plans/gitlab-deploy.md, decision 1).
+     * the newest (docs/plans/done/gitlab-deploy.md, decision 1).
      */
     gitlab?: {
       url?: string
@@ -636,7 +636,7 @@ export interface Bundle extends K8sObject {
 /**
  * A Domain: what a system is about, a template of Markdown rendered into each
  * of the system's Containers once, at their scaffold, under
- * docs/agents/domain/<name>/ (docs/plans/domains.md). It supports every
+ * docs/agents/domain/<name>/ (docs/plans/done/domains.md). It supports every
  * Container type, so it has no supportedTypes, and it has no status.
  */
 export interface Domain extends K8sObject {

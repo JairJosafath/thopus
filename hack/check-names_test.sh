@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for hack/check-names.sh, the rename's ratchet (#395, step 1 of
-# docs/plans/rename-thopus.md): the repository passes against
+# docs/plans/done/rename-thopus.md): the repository passes against
 # hack/names-allowlist.txt; in a throwaway repository a theos outside the
 # list fails with its path and line, one inside passes; the match is the
 # word in any case (theos, Theos, THEOS_X, theos-agent, theos.factory.io,
@@ -22,7 +22,7 @@ out=$("$CHECK" "$ROOT" 2>&1)
 check "the repository says theos only inside hack/names-allowlist.txt (#395)" "$?" 0
 [ -z "$out" ] || echo "$out" | head -20
 check "the list keeps the history (decision 3)" \
-  "$(grep -cxE 'docs/plans/done/|docs/design-history.md|docs/screenshots/|docs/results|docs/plans/rename-thopus.md|docs/plans/open-and-hosted.md' "$ROOT/hack/names-allowlist.txt")" 6
+  "$(grep -cxE 'docs/plans/done/|docs/design-history.md|docs/screenshots/|docs/results|docs/plans/open-and-hosted.md' "$ROOT/hack/names-allowlist.txt")" 5
 check "make names runs it" "$(grep -c '^	@hack/check-names.sh$' "$ROOT/Makefile")" 1
 check "make check has it as a step of its own (hack/check.sh)" "$(grep -c '^! asked names || scan names$' "$ROOT/hack/check.sh")" 1
 check "any file selects it (hack/check-cache.sh)" "$(grep -c '^    names) printf .%s\\n. \. ;;$' "$ROOT/hack/check-cache.sh")" 1

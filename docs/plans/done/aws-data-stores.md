@@ -2,6 +2,11 @@
 
 Parent issue: #1393, a follow-up of #1117. Written 2026-10-22.
 
+**Status (2026-12-06): done.** Steps 1 to 5 are built: every AWS Framework
+with a Lambda or a task renders `infra/connectors.ts` and connects a
+`dynamodb` DataStore, and the planner plans one
+(`internal/model/planner.md`).
+
 ## Goal
 
 A Container on any AWS Framework with a Lambda or a task reaches a DynamoDB

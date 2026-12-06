@@ -165,7 +165,7 @@ spec:
                   cloudFormation ships each release of an AWS Container, the CDK
                   assembly its release carries, as CloudFormation stacks in an AWS
                   account and region, through the roles of the account's CDK bootstrap
-                  (docs/plans/aws-deploy.md).
+                  (docs/plans/done/aws-deploy.md).
                 properties:
                   account:
                     description: |-
@@ -307,7 +307,7 @@ spec:
                 description: |-
                   gitlab ships each release as a GitLab release of a project, on
                   gitlab.com or a self-hosted GitLab: its tag, notes and files, the files
-                  in the project's generic package registry (docs/plans/gitlab-deploy.md).
+                  in the project's generic package registry (docs/plans/done/gitlab-deploy.md).
                 properties:
                   project:
                     description: |-

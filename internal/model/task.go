@@ -364,7 +364,7 @@ func AfterInterruption(run RunState, resumes, reruns int) Interruption {
 // the operator deletes no pods. Once the pod is gone the bound is over: a run
 // whose resume waits, for the end of a pause, its agent or a raised cost
 // cap, waits as long as that takes (steps 12 and 13 of
-// docs/plans/self-hosting.md).
+// docs/plans/done/self-hosting.md).
 const MaxSuspendWait = 10 * time.Minute
 
 // settleSuspended is a suspended run that can no longer resume, because its
@@ -1314,7 +1314,7 @@ type TaskStep struct {
 }
 
 // PauseState is where a Task is in a pause of its runs (its Crew's or Brief's
-// spec.pauseRuns, step 12 of docs/plans/self-hosting.md).
+// spec.pauseRuns, step 12 of docs/plans/done/self-hosting.md).
 type PauseState string
 
 // Pause states: no pause; the pause is asked and the Task's agent still runs
@@ -2074,7 +2074,7 @@ func blockedStep(f TaskFacts) TaskStep {
 // agentUnavailable keeps the round and waits for the agent's service to be
 // back. A run that saved its checkpoint in a sandbox that still has it
 // waits suspended, and resumes in place; any other run ends, and its step
-// runs again (step 13 of docs/plans/self-hosting.md).
+// runs again (step 13 of docs/plans/done/self-hosting.md).
 func agentUnavailable(f TaskFacts) TaskStep {
 	if f.Run.Checkpoint && f.Run.Result.Checkpoint {
 		return TaskStep{Action: ActionSuspendForAgent, RetryAt: f.Run.Result.RetryAt, Message: fmt.Sprintf(

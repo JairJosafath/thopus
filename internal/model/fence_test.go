@@ -106,7 +106,7 @@ func TestWithoutNeverPaths(t *testing.T) {
 }
 
 // TestFactorySelfProtectedPathsAreTheFence pins the chart catalog's factory-self
-// Standard to the fence of docs/plans/self-hosting.md, decision 5: its
+// Standard to the fence of docs/plans/done/self-hosting.md, decision 5: its
 // protectedPaths are the table's rows, in the table's order (#1890).
 func TestFactorySelfProtectedPathsAreTheFence(t *testing.T) {
 	data, err := os.ReadFile(chartValues)

@@ -3,7 +3,7 @@
 Connects a Container on an AWS Framework to an Aurora Serverless v2
 PostgreSQL cluster. A Container gets it through a Relationship to a DataStore
 backed by this Connector, so the cluster is the model's, not the Framework's
-([docs/plans/aws-rds.md](../../../docs/plans/aws-rds.md)).
+([docs/plans/done/aws-rds.md](../../../docs/plans/aws-rds.md)).
 
 - **Supports:** `function`, `service`, `worker`, `job`
 - **Writes:** `infra/connector_rds.ts` and its test. `connectRDS` makes one

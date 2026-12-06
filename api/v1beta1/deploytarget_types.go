@@ -55,7 +55,7 @@ type DeployTargetSpec struct {
 
 	// gitlab ships each release as a GitLab release of a project, on
 	// gitlab.com or a self-hosted GitLab: its tag, notes and files, the files
-	// in the project's generic package registry (docs/plans/gitlab-deploy.md).
+	// in the project's generic package registry (docs/plans/done/gitlab-deploy.md).
 	// +optional
 	GitLab *DeployTargetGitLab `json:"gitlab,omitempty"`
 
@@ -70,7 +70,7 @@ type DeployTargetSpec struct {
 	// cloudFormation ships each release of an AWS Container, the CDK
 	// assembly its release carries, as CloudFormation stacks in an AWS
 	// account and region, through the roles of the account's CDK bootstrap
-	// (docs/plans/aws-deploy.md).
+	// (docs/plans/done/aws-deploy.md).
 	// +optional
 	CloudFormation *DeployTargetCloudFormation `json:"cloudFormation,omitempty"`
 
@@ -181,7 +181,7 @@ type DeployTargetSource struct {
 }
 
 // DeployTargetGitLab is a GitLab project whose releases are the deploys
-// (docs/plans/gitlab-deploy.md, decision 1).
+// (docs/plans/done/gitlab-deploy.md, decision 1).
 type DeployTargetGitLab struct {
 	// url is a self-hosted GitLab's address, https://host[:port], with a
 	// path when the instance runs under a relative URL root

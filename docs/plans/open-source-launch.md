@@ -145,7 +145,7 @@ live state; this is the short of it.
 | #73 scaffolded Node packages' license | done (#84) |
 | #54 macOS for `./dev` | done: `./dev setup --lite` sets up on macOS with Homebrew, and `.github/workflows/macos.yml` runs it, `make test-hack` and the business rules' Go tests on GitHub's hosted Mac every week and on a change to `./dev`; a person's run on a real Mac is #366 |
 | #64 alerts file bugs | done ([alerts.md](done/alerts.md)): `AlertSource` takes Alertmanager, Sentry and any tool that posts JSON, and files a bug the loop works ([docs/alerts.md](../alerts.md)) |
-| The rename to thopus (#394) | done: all eight steps of [rename-thopus.md](rename-thopus.md), the owner's move of the running factory (#402) the last; both issues are closed |
+| The rename to thopus (#394) | done: all eight steps of [rename-thopus.md](done/rename-thopus.md), the owner's move of the running factory (#402) the last; both issues are closed |
 
 ## For the owner
 

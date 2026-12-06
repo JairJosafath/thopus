@@ -22,7 +22,7 @@ import (
 	"testing"
 )
 
-// TestArgoCDDeployState covers docs/plans/k8s-deploy.md's decision 3 (#1586):
+// TestArgoCDDeployState covers docs/plans/done/k8s-deploy.md's decision 3 (#1586):
 // the Application's sync, operation and health decide, the wanted version
 // plays no part.
 func TestArgoCDDeployState(t *testing.T) {

@@ -26,7 +26,7 @@ import (
 )
 
 // A CDK cloud assembly as a release carries it, flat: each file named
-// <tier>.<name> (docs/plans/aws-deploy.md, decision 2). The cloudFormation
+// <tier>.<name> (docs/plans/done/aws-deploy.md, decision 2). The cloudFormation
 // member reads it to ship each stack with a change set (decision 7).
 
 // Tags the cloudFormation member sets on each stack it ships, beside the
@@ -359,7 +359,7 @@ func (e CDKEnv) TemplateURL(bucket, key string) string {
 
 // CDKImageURIParameter is the parameter of a stack that runs the release's
 // image, aws-fargate-ts's: the factory gives it the image's copy in the
-// bootstrap's ECR repository, by digest (docs/plans/aws-deploy.md,
+// bootstrap's ECR repository, by digest (docs/plans/done/aws-deploy.md,
 // decision 8).
 const CDKImageURIParameter = "ImageUri"
 
@@ -655,7 +655,7 @@ func cloudFormationStackRun(s CloudFormationStackFacts) DeployRun {
 
 // CloudFormationDeployState is what the cloudFormation member reports for an
 // app's stacks, in the assembly's order, when wanted is the version the
-// factory wants (docs/plans/aws-deploy.md, decision 7). A stack's version
+// factory wants (docs/plans/done/aws-deploy.md, decision 7). A stack's version
 // is the one its newest event's token carries, else its version tag, so a
 // rolled-back update reports the version that failed; but a stable stack
 // (complete, or rolled back to what ran before) whose version tag is wanted
