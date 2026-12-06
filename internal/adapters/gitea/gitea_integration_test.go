@@ -236,6 +236,16 @@ func TestGiteaChecksIntegration(t *testing.T) {
 		t.Errorf("branch protections = %+v, want one rule on main: no pushes, checks check*", rules)
 	}
 
+	// #477: Gitea names the commit as its tree; CommitTree reads the tree Git
+	// does, which a squash merge and its head share.
+	want, err := git.CommitTree(ctx, repo.CloneURL, &creds, hash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tree, err := p.CommitTree(ctx, repo, hash); err != nil || tree != want || tree == hash {
+		t.Errorf("CommitTree() = %q, %v; want Git's tree %s", tree, err, want)
+	}
+
 	if got, err := p.CombinedStatus(ctx, repo, "main"); err != nil || got.Commit != hash || got.State != "" {
 		t.Fatalf("CombinedStatus() before any check = %+v, %v", got, err)
 	}

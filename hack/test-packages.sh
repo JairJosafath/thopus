@@ -111,6 +111,7 @@ declare -A readers=(
   [hack/seed]="test/chart"
   [hack/drop-kind.sh]="test/chart"
   [hack/stuck-pods.sh]="test/chart"
+  [hack/gitea-job-logs.sh]="test/chart"
   [hack/boilerplate.go.txt]="hack/template-go-kubebuilder internal/scaffold"
   [hack/toolchain-go/Dockerfile]="cmd internal/scaffold"
   [Makefile]="internal/scaffold"
