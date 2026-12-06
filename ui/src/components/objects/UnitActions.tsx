@@ -16,6 +16,7 @@ import { FormError } from '../problems/PromptForm'
 import { LeftOutFiles } from '../bits'
 import { ExternalLinkIcon } from '../icons'
 import { pageHref } from './links'
+import { Button } from '../ui/kit'
 
 export function UnitActions({ unit, crew, writer }: { unit: Unit; crew: Crew | undefined; writer: UnitWriter }) {
   const session = useContext(SessionContext)
@@ -82,9 +83,9 @@ function RetryScaffold({ unit, writer }: { unit: Unit; writer: UnitWriter }) {
       <p className="panel-text">
         Once its cause is fixed, the factory scaffolds it again. It scaffolds only an empty repository.
       </p>
-      <button type="button" className="button button-secondary" onClick={open} disabled={sending}>
+      <Button variant="secondary" onClick={open} disabled={sending}>
         Retry the scaffold…
-      </button>
+      </Button>
       {sent ? (
         <p className="form-done" role="status">
           Asked the factory to retry; the phase above follows it.
@@ -107,12 +108,12 @@ function RetryScaffold({ unit, writer }: { unit: Unit; writer: UnitWriter }) {
           </p>
         ) : null}
         <div className="form-row dialog-buttons">
-          <button type="button" className="button button-secondary" onClick={() => dialog.current?.close()}>
+          <Button variant="secondary" onClick={() => dialog.current?.close()}>
             Cancel
-          </button>
-          <button type="button" className="button" onClick={retry} disabled={sending}>
+          </Button>
+          <Button onClick={retry} disabled={sending}>
             {sending ? 'Retrying…' : 'It is empty: retry'}
-          </button>
+          </Button>
         </div>
       </dialog>
     </div>
@@ -175,12 +176,12 @@ function StandardFilesBehind({ unit, writer }: { unit: Unit; writer: UnitWriter 
         file again.
       </p>
       <div className="form-row">
-        <button type="button" className="button" onClick={() => answer('take')} disabled={!!sending}>
+        <Button onClick={() => answer('take')} disabled={!!sending}>
           {sending === 'take' ? 'Asking…' : 'Take the Standard’s version'}
-        </button>
-        <button type="button" className="button button-secondary" onClick={() => answer('keep')} disabled={!!sending}>
+        </Button>
+        <Button variant="secondary" onClick={() => answer('keep')} disabled={!!sending}>
           {sending === 'keep' ? 'Asking…' : 'Keep ours'}
-        </button>
+        </Button>
       </div>
       {sent ? (
         <p className="form-done" role="status">
@@ -249,9 +250,9 @@ function TaskFromGoal({ unit, crew, writer }: { unit: Unit; crew: Crew | undefin
         onChange={(e) => setGoal(e.target.value)}
         disabled={sending}
       />
-      <button type="submit" className="button" disabled={sending}>
+      <Button type="submit" disabled={sending}>
         {sending ? 'Starting…' : 'Start the Task'}
-      </button>
+      </Button>
       {started ? (
         <p className="form-done" role="status">
           Started Task <a href={pageHref(ns, 'Task', started)}>{started}</a>.

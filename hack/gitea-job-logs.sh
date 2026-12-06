@@ -33,8 +33,12 @@ LOG_LINES=${LOG_LINES:-400}
 MAX_JOBS=${MAX_JOBS:-30}
 mkdir -p "$out" || exit 2
 
-# api PATH: GET /api/v1/PATH with the admin credential.
-api() { curl -fsS --max-time 30 -u "${GITEA_USER:-}:${GITEA_PASS:-}" "$url/api/v1/$1" 2>/dev/null; }
+# api PATH: GET /api/v1/PATH with the admin credential, given to curl as a
+# config on stdin, so it is in no process's arguments.
+api() {
+	printf 'user = "%s:%s"\n' "${GITEA_USER:-}" "${GITEA_PASS:-}" |
+		curl -fsS --max-time 30 -K - "$url/api/v1/$1" 2>/dev/null
+}
 enc() { jq -rn --arg s "$1" '$s|@uri'; }
 
 : >"$out/statuses.txt"

@@ -7,9 +7,10 @@ import type { Trouble } from '../k8s/sources'
 import type { ActiveCrewTask } from '../model/crews'
 import type { UnitCard } from '../model/units'
 import { AgentName, PhaseBadge, SessionRow } from './bits'
-import { AgentIcon, PanelRightIcon } from './icons'
+import { PanelRightIcon } from './icons'
 import { PanelState } from './PanelState'
 import './panels.css'
+import { ActorAvatar, Button } from './ui/kit'
 
 /** The Story's list and, beside it, its side panel, which folds away. */
 export function StoryWorkspace({ open, stage, side }: { open: boolean; stage: ReactNode; side: ReactNode }) {
@@ -26,16 +27,17 @@ export function StoryWorkspace({ open, stage, side }: { open: boolean; stage: Re
 /** Shows or folds the Story's side panel. */
 export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: (open: boolean) => void }) {
   return (
-    <button
-      type="button"
-      className="button button-secondary button-small panel-toggle"
+    <Button
+      variant="secondary"
+      size="s"
+      className="panel-toggle"
       aria-expanded={open}
       aria-controls="story-panel"
       onClick={() => onToggle(!open)}
     >
       <PanelRightIcon size={15} />
       {open ? 'Hide the panel' : 'Show the panel'}
-    </button>
+    </Button>
   )
 }
 
@@ -81,9 +83,7 @@ export function SessionsPanel({
             <ul className="sessions">
               {tasks.map((t) => (
                 <li key={t.key} className="session session-compact">
-                  <span className="session-avatar session-avatar-agent">
-                    <AgentIcon size={14} title="Agent" />
-                  </span>
+                  <ActorAvatar actor="agent" size={26} className="session-avatar" />
                   <span className="session-body">
                     <span className="session-summary">
                       {t.issue ? `#${t.issue}` : t.name}
@@ -114,7 +114,7 @@ export function SessionsPanel({
               <div key={c.name} className="session-group">
                 <div className="session-group-head">
                   <span className="session-group-title">{c.title}</span>
-                  <PhaseBadge phase={c.phase} size="sm" />
+                  <PhaseBadge phase={c.phase} />
                 </div>
                 <ul className="sessions">
                   {c.sessions.map((s) => (

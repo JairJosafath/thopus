@@ -11,6 +11,7 @@ import type { ProblemPrompt } from '../../model/problem'
 import { SignInLink } from '../Account'
 import { FormError } from './PromptForm'
 import { writeError, type WriteError } from './errors'
+import { Button } from '../ui/kit'
 
 /** What every answer on one Problem shares: where it writes and the prompts it has. */
 export interface AnswerContext {
@@ -78,17 +79,17 @@ export function AnswerButtons({
   return (
     <div className="problem-answers">
       {answers.map((a) => (
-        <button
+        <Button
           key={a.kind}
-          type="button"
-          className={`button button-small${a.kind === recommended ? '' : ' button-secondary'}`}
+          size="s"
+          variant={a.kind === recommended ? 'primary' : 'secondary'}
           title={`${a.explanation}: adds the prompt "${a.prompt}"`}
           aria-label={`${a.label} ${label}${a.kind === recommended ? ', as it would' : ''}`}
           disabled={sending !== undefined}
           onClick={() => answer(a)}
         >
           {sending === a ? 'Answering…' : a.label}
-        </button>
+        </Button>
       ))}
       {error ? <FormError error={error} /> : null}
     </div>

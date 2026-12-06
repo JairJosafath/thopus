@@ -7,11 +7,11 @@
   align-items: center;
   gap: 7px;
   padding: 4px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: 999px;
   font-size: 12.5px;
   font-weight: 500;
-  color: var(--text-2);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -19,17 +19,17 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--unknown);
+  background: var(--status-neutral-fg);
 }
 
 .status-live .status-dot {
-  background: var(--ok);
-  box-shadow: 0 0 0 0 var(--ok);
+  background: var(--status-ok-fg);
+  box-shadow: 0 0 0 0 var(--status-ok-fg);
   animation: live 2.4s ease-out infinite;
 }
 
 .status-reconnecting .status-dot {
-  background: var(--waiting);
+  background: var(--status-waiting-fg);
 }
 
 .status-demo {
@@ -44,7 +44,7 @@
 
 @keyframes live {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-ok-fg) 55%, transparent);
   }
   70%,
   100% {
@@ -57,12 +57,12 @@
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .account-name strong {
-  color: var(--text);
+  color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -73,12 +73,12 @@
 }
 
 .account-trouble {
-  color: var(--error);
+  color: var(--status-error-fg);
   font-size: 12.5px;
 }
 
 .account-signin {
-  color: var(--link);
+  color: var(--accent-fg);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -101,13 +101,13 @@
 }
 
 .banner-trouble {
-  color: var(--text);
-  background: var(--error-bg);
-  border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
+  color: var(--text-primary);
+  background: var(--status-error-bg);
+  border: 1px solid color-mix(in srgb, var(--status-error-fg) 30%, transparent);
 }
 
 .banner-trouble > svg {
-  color: var(--error);
+  color: var(--status-error-fg);
   flex: none;
   margin-top: 2px;
 }
@@ -117,13 +117,13 @@
 }
 
 .banner-warning {
-  color: var(--text);
-  background: color-mix(in srgb, var(--warn) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--status-waiting-fg) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status-waiting-fg) 35%, transparent);
 }
 
 .banner-warning > svg {
-  color: var(--warn);
+  color: var(--status-waiting-fg);
   flex: none;
   margin-top: 2px;
 }
@@ -151,7 +151,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .hero-title {
@@ -165,7 +165,7 @@
 .hero-desc {
   max-width: 64ch;
   font-size: 15px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .stats {
@@ -177,15 +177,15 @@
 .stat {
   min-width: 108px;
   padding: 10px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
   border-radius: 12px;
   box-shadow: var(--shadow-xs);
 }
 
 .stat dt {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .stat dd {
@@ -202,7 +202,7 @@
 .stat-sub {
   font-size: 12px;
   font-weight: 550;
-  color: var(--ok);
+  color: var(--status-ok-fg);
   letter-spacing: 0;
 }
 
@@ -213,7 +213,7 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding: 0 var(--gutter);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-default);
 }
 
 /* The Story's bar over its list: the panel's toggle, at the end. */
@@ -248,8 +248,8 @@
 .stage {
   min-width: 0;
   padding: 20px 20px 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
   border-radius: 16px;
   box-shadow: var(--shadow-xs);
 }
@@ -265,7 +265,7 @@
   margin: 6px 0 16px;
   font-size: 13.5px;
   line-height: 1.5;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 /* The Story's list: each Problem with its Units (ProblemList.tsx). */
@@ -283,7 +283,7 @@
 
 .problem-group + .problem-group {
   padding-top: 16px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-default);
 }
 
 .problem-group-head,
@@ -305,7 +305,7 @@
   margin: 4px 0 0;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .unit-rows {
@@ -315,7 +315,7 @@
 
 .unit-row {
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: 10px;
 }
 
@@ -333,7 +333,7 @@
 }
 
 .unit-row-facts dt {
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .unit-row-facts dd {
@@ -347,7 +347,7 @@
   padding: 24px;
   border: 1px dashed var(--border-strong);
   border-radius: 12px;
-  color: var(--text-3);
+  color: var(--text-muted);
   font-size: 14px;
   text-align: center;
 }
@@ -390,7 +390,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--warn);
+  color: var(--status-waiting-fg);
 }
 
 .versions-skew svg {
@@ -412,7 +412,7 @@
 }
 
 .empty p {
-  color: var(--text-2);
+  color: var(--text-secondary);
   font-size: 15px;
   line-height: 1.55;
 }
