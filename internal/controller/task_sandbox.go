@@ -89,6 +89,9 @@ type sandboxRun struct {
 	maxRounds int32
 	// related are the related Units' repositories, by Unit name.
 	related map[string]string
+	// contextRepo and contextPath are where the Unit's slice of its
+	// Problem's open context is, from its status.context; empty for none.
+	contextRepo, contextPath string
 	// protectedPaths are the paths the agent must not change.
 	protectedPaths []string
 	// allowedPaths are the protected paths a Standard change lets this Task
@@ -228,6 +231,10 @@ func buildSandbox(run sandboxRun, scheme *runtime.Scheme, now time.Time) (*unstr
 	}
 	if related := relatedEnv(run.related); related != "" {
 		env = append(env, corev1.EnvVar{Name: agentrunner.EnvRelated, Value: related})
+	}
+	if run.contextRepo != "" {
+		env = append(env, corev1.EnvVar{Name: agentrunner.EnvContextRepository, Value: run.contextRepo},
+			corev1.EnvVar{Name: agentrunner.EnvContextPath, Value: run.contextPath})
 	}
 	// The reviewer gets the feedback too, to check it was addressed.
 	if run.status.Feedback != "" {

@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -327,19 +328,42 @@ func cloneRelated(ctx context.Context, job Job, root string) []RelatedRepo {
 	related := make([]RelatedRepo, 0, len(names))
 	for _, name := range sortedCopy(names) {
 		dir := filepath.Join(root, name)
-		r := &repo{dir: dir, secret: job.Token}
-		err := retryTransient(ctx, networkRetryDelays, func() error {
-			_, err := r.git(ctx, "", "clone", "--quiet", "--depth", "1", "--no-tags", job.Related[name], dir)
-			return err
-		})
-		if err == nil {
-			_, err = r.git(ctx, dir, "remote", "remove", "origin")
-		}
-		if err != nil {
+		if err := cloneReadOnly(ctx, job, job.Related[name], dir); err != nil {
 			related = append(related, RelatedRepo{Name: name, Error: shorten(err.Error(), 200)})
 			continue
 		}
 		related = append(related, RelatedRepo{Name: name, Dir: dir})
 	}
 	return related
+}
+
+// cloneReadOnly clones url into dir, shallow and without a remote.
+func cloneReadOnly(ctx context.Context, job Job, url, dir string) error {
+	r := &repo{dir: dir, secret: job.Token}
+	err := retryTransient(ctx, networkRetryDelays, func() error {
+		_, err := r.git(ctx, "", "clone", "--quiet", "--depth", "1", "--no-tags", url, dir)
+		return err
+	})
+	if err == nil {
+		_, err = r.git(ctx, dir, "remote", "remove", "origin")
+	}
+	return err
+}
+
+// cloneSlice clones the repository of the Unit's slice of its Problem's
+// open context into dir and reads the slice; nil when the job has none. A
+// slice that can't be read is reported, not fatal: the context informs.
+func cloneSlice(ctx context.Context, job Job, dir string) *ContextSlice {
+	if job.ContextRepository == "" {
+		return nil
+	}
+	file := filepath.Join(dir, filepath.FromSlash(job.ContextPath))
+	if err := cloneReadOnly(ctx, job, job.ContextRepository, dir); err != nil {
+		return &ContextSlice{File: file, Error: shorten(err.Error(), 200)}
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return &ContextSlice{File: file, Error: shorten(err.Error(), 200)}
+	}
+	return &ContextSlice{File: file, Text: string(data)}
 }

@@ -591,6 +591,28 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              context:
+                description: |-
+                  context is where the Unit's slice of its Problem's open context is:
+                  the context files that name the Unit, and what they link to one step
+                  away. The Problem writes it each round; a Unit no context file names
+                  has none. A Task reads only this of the context, and its agents read
+                  the file (docs/plans/ontology.md, "The open context").
+                properties:
+                  path:
+                    description: path is the slice's path in it, on main.
+                    maxLength: 255
+                    minLength: 1
+                    type: string
+                  repository:
+                    description: 'repository is the Git repository''s name: the Problem''s.'
+                    maxLength: 100
+                    minLength: 1
+                    type: string
+                required:
+                - path
+                - repository
+                type: object
               deploys:
                 description: deploys is what runs at each of spec.deploy's targets,
                   in its order.
