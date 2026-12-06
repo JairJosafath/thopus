@@ -7,7 +7,7 @@ the function with Go and synthesizes the CloudFormation offline.
 
 - **Supports:** `function`
 - **Layout:** the function is its own Go module in `src/` (`src/go.mod`,
-  module `thopus.local/<project>/<container>`), apart from `node_modules/`,
+  module `thopus.local/<project>/<unit>`), apart from `node_modules/`,
   whose stray `.go` files (aws-cdk's `cdk init` templates, flatted's Go port)
   would otherwise be part of it and break `go mod tidy`. `src/main.go` loads
   the AWS configuration and creates the DynamoDB client once, in `main`,

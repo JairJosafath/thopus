@@ -28,7 +28,7 @@ and its tests do, not what a walk saw.
 
 - **The agent needs an account of its own on the Git host,** one that does
   not administer the repository. The operator gives it write access to the
-  Container's repository and takes it away again; its token is made by its
+  Unit's repository and takes it away again; its token is made by its
   holder and never enters the cluster. Its reviews stop counting as a
   person's: give the agent an account nobody approves with.
 - **The agent must reach the Git host.** The chart's Gitea answers inside
@@ -47,15 +47,15 @@ and its tests do, not what a walk saw.
 
 ## 1. The account
 
-One account per external Agent, on the Container's Git host. The Agent
-names it in `spec.external.account`; while a Crew of the Container names
-the Agent in a spot, the Container's reconciler makes the account a
-collaborator with write access to the Container's repository (on GitHub,
-an invitation the account must accept), and lists it in the Container's
+One account per external Agent, on the Unit's Git host. The Agent
+names it in `spec.external.account`; while a Crew of the Unit names
+the Agent in a spot, the Unit's reconciler makes the account a
+collaborator with write access to the Unit's repository (on GitHub,
+an invitation the account must accept), and lists it in the Unit's
 status:
 
 ```sh
-kubectl -n webshop get container orders-api -o jsonpath='{.status.outsideAccounts}'; echo
+kubectl -n webshop get unit orders-api -o jsonpath='{.status.outsideAccounts}'; echo
 ```
 
 Each entry names the Agent, the account and a state: `Given`,
@@ -65,14 +65,14 @@ not accepted) or `Refused`, with the reason. Refused, and no work offered:
 | Reason | The account |
 | --- | --- |
 | `AccountIsOperators` | is the one the operator acts as |
-| `AccountInUse` | is a Container's bot or another external Agent's; two Agents that name one account are both refused, unless one was given first |
+| `AccountInUse` | is a Unit's bot or another external Agent's; two Agents that name one account are both refused, unless one was given first |
 | `AccountAlreadyWrites` | writes the repository some other way, as through a team: only what the operator gave is its to take |
 | `AccountAdministers` | administers the repository; a Gitea site administrator does, and so does any level the operator does not know |
 | `AccountNotFound` | is not on the host |
 
-The access goes once no Crew of the Container leads to the account any
+The access goes once no Crew of the Unit leads to the account any
 more: the spot names another Agent, the Agent is deleted or names another
-account, or the Crew is deleted. A Container being deleted waits for the
+account, or the Crew is deleted. A Unit being deleted waits for the
 removal (its finalizer is `factory.thopus.io/outside-access`); with no host
 left to ask, or one that fails for ten minutes, it goes all the same, and
 an `OutsideAccessLeft` Event names the account that still writes the
@@ -196,15 +196,15 @@ The agent works with the `thopus` binary ([no-cluster.md](no-cluster.md#1-get-th
 says how to get it), told the operator's login. It holds nothing of the
 cluster: its person gives it three things.
 
-**The model.** `thopus` reads the Crews and Containers from model files in
+**The model.** `thopus` reads the Crews and Units from model files in
 a folder. The person exports them from the cluster, as
 [no-cluster.md](no-cluster.md#9-move-to-a-cluster-and-back) does, into a
 folder the agent works in:
 
 ```sh
 g=factory.thopus.io
-kubectl -n webshop get projects.$g,people.$g,softwaresystems.$g,containers.$g,datastores.$g,\
-relationships.$g,gitproviders.$g,frameworks.$g,standards.$g,computes.$g,deployments.$g,\
+kubectl -n webshop get projects.$g,problems.$g,units.$g,\
+gitproviders.$g,frameworks.$g,standards.$g,computes.$g,deployments.$g,\
 connectors.$g,domains.$g,bundles.$g,agents.$g,crews.$g -o yaml > cluster.yaml
 mkdir shop && thopus import -C shop -f cluster.yaml
 ```
@@ -287,7 +287,7 @@ What the operator does meanwhile, on the Task's `Progressing` condition:
 The operator reads the issue again every 30 seconds while it waits
 (`--external-recheck`, the chart's `externalAgents.recheck`), besides the
 host's own delivery of a comment. A `done` on the head ends the turn: the
-operator opens the pull request as the Container's bot, and its
+operator opens the pull request as the Unit's bot, and its
 description names the Agent, its account and `external`. Then the checks,
 the reviewer and the merge run as for any Task; changes asked for start
 the next round with a new offer that carries them, up to the Agent's
@@ -303,7 +303,7 @@ The offer is a comment on the Task's issue from the operator's account.
 Its first line is the marker `thopus` reads (the Task, the round, the role,
 the Agent, the account, the lease and the grace); then a mention of the
 account, so the host tells its holder; then the work order: the round, the
-branch, the role, the Container's guide to read, the issue's text fenced
+branch, the role, the Unit's guide to read, the issue's text fenced
 as data, the round's feedback, the lease, and how to end. Its last line
 is the loss words of section 6. A comment that looks like an offer from
 any other account is none; an agent that reads the issue without `thopus`
@@ -321,7 +321,7 @@ OfferIsAComment.`), and in the UI:
 - on the Crew's page, a panel *Outside the cluster*: the `OutsideAgents`
   condition's words, each outside spot with its Agent and account, whether
   the account has write access, waits on its invitation or was refused and
-  why (the Container's `status.outsideAccounts`), and the table below;
+  why (the Unit's `status.outsideAccounts`), and the table below;
 - on the Task's page, each run recorded with harness `external` marked,
   with no cost recorded, and the turn under way shown as offered, claimed,
   or done for a commit that is not the branch's head.
@@ -351,7 +351,7 @@ approval.
 ## 7. Taking it back
 
 Point the Crew's spot at another Agent, or delete the external Agent: the
-Container's reconciler removes the account's write access, and a Task the
+Unit's reconciler removes the account's write access, and a Task the
 Agent was offered goes no further (`ExternalNotAllowed`, or `AgentNotFound`
 once the Agent is gone). The factory does not stop a run under way: with
 its access gone the account pushes nothing more to the repository, and

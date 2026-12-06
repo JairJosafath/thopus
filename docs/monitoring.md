@@ -47,7 +47,7 @@ day", as the chart's alerts do, never `rate()`.
 `Spec`, `Plan`, `Score`), or `Benchmark` for a Benchmark's Tasks, which never
 merge and would bend every rate if they counted as work. A label a Task
 doesn't have reads `none`. No Task name and no issue number is a label, so
-the number of series grows with Containers and Agents, not with work done.
+the number of series grows with Units and Agents, not with work done.
 
 The number most people ask for first, the share of merged changes with no
 code by a person:

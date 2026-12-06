@@ -54,8 +54,8 @@ issue and pull request templates, and the `make check` contract CI runs.
   job that runs `make check` on a push to a `release-check/**` branch,
   whatever the push changes (status context `check / full (push)`). With
   `EveryChange`, the default, it renders as before.
-- **Releases:** `make build` writes `bin/<container>`; `make dist` cross-compiles
-  `dist/<container>_<os>_<arch>[.exe]` for Linux, macOS and Windows on amd64 and
+- **Releases:** `make build` writes `bin/<unit>`; `make dist` cross-compiles
+  `dist/<unit>_<os>_<arch>[.exe]` for Linux, macOS and Windows on amd64 and
   arm64, with `CGO_ENABLED=0`, `-trimpath`, `-X main.version=$(VERSION)` and a
   `SHA256SUMS`. `VERSION` defaults to `git describe --tags --always --dirty`;
   gitea-release passes the tag.

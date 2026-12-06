@@ -1,22 +1,22 @@
 # Requests from Linear
 
-A Brief can take requests from a Linear team: an open item of the team that
+A Problem can take requests from a Linear team: an open item of the team that
 carries a label you choose is a request. The factory plans it, files the
 issues it becomes in the Git host, where agents, CI and review meet, and
 answers on the Linear item at each stage. This page says how to make the
 account and its key, what the factory writes on your items and who can put
 text before the planner. The decisions behind it are in
-[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); a Brief's
+[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); a Problem's
 requests from GitHub issues are in
-[getting started](getting-started/briefs.md#take-requests-from-its-github-issues).
+[getting started](getting-started/problems.md#take-requests-from-its-github-issues).
 
 ## What the factory does on Linear
 
 - **It reads** the team's open items that carry the label, every ten minutes
-  and at once when the Brief's source changes. Open is Linear's own word for
+  and at once when the Problem's source changes. Open is Linear's own word for
   it: an item whose state's type is not `completed`, `canceled` or
   `duplicate`, so an item in triage or the backlog counts.
-- **In `Ask`** (the default), each new item waits under the Brief's *Needs
+- **In `Ask`** (the default), each new item waits under the Problem's *Needs
   you* as `<source>:<key>` (`product:ENG-412`), with its title and its
   creator's display name and nothing of its description, until a person
   accepts or declines it.
@@ -37,7 +37,7 @@ Each comment ends with a hidden-looking marker line, `<!-- … -->`, by which
 the factory finds what it already said. Linear shows it as text. Whether
 Linear keeps it in the body it gives back has not been checked against a
 real workspace ([#227](https://github.com/JairJosafath/thopus/issues/227)):
-a workspace that strips it would see the Brief answer twice.
+a workspace that strips it would see the Problem answer twice.
 
 ## 1. The account and its key
 
@@ -57,7 +57,7 @@ checks the adapter against a real workspace.
 
 ## 2. The Secret
 
-In the Brief's namespace, a Secret with the key `token`, made by you; the
+In the Problem's namespace, a Secret with the key `token`, made by you; the
 chart renders none. Only the operator reads it, never an agent, CI or
 `thopus-chat`.
 
@@ -68,7 +68,7 @@ printf 'token=%s\n' "$LINEAR_KEY" |
 unset LINEAR_KEY
 ```
 
-## 3. The Brief's source
+## 3. The Problem's source
 
 ```yaml
 spec:
@@ -81,19 +81,19 @@ spec:
     declined: [415]
 ```
 
-`team` is the team's key, the letters before an item's number. A Brief takes
+`team` is the team's key, the letters before an item's number. A Problem takes
 at most ten sources, and one team in one source only, so an item is read
 once. The whole example, with a Jira source beside it, is
 [config/samples/problem/request-sources.yaml](../config/samples/problem/request-sources.yaml).
 
-With UI actions on, the Brief's page answers a waiting request with
+With UI actions on, the Problem's page answers a waiting request with
 *Accept* and *Decline*; with kubectl, add the number to `accepted` or
 `declined`. Each list holds at most 200 numbers and the operator never
 changes them; once an item is closed and done with, its number is listed in
 `status.requestSourcesSettled` under the source, and can be dropped.
 
 ```bash
-kubectl -n cel-lens get brief cel-lens -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
+kubectl -n cel-lens get problem cel-lens -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
 ```
 
 ## Who reaches the planner
@@ -122,16 +122,16 @@ says nothing more on it.
 
 ## When requests can't be read
 
-The Brief's `Requests` condition says why, naming the source as
+The Problem's `Requests` condition says why, naming the source as
 `request source <name>`. Releases still publish meanwhile.
 
 ```bash
-kubectl -n cel-lens get brief cel-lens -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
+kubectl -n cel-lens get problem cel-lens -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
 ```
 
 | Reason | What to do |
 | --- | --- |
-| `SecretMissing`, `SecretUnreadable` | Make the Secret with the key `token`, in the Brief's namespace. |
+| `SecretMissing`, `SecretUnreadable` | Make the Secret with the key `token`, in the Problem's namespace. |
 | `Unauthorized` | Linear refused the key: make a new one. |
 | `TokenLacksIssues` | The key may not read or write what the source needs: give it read and write, and the team. |
 | `TrackerNotFound` | No team of that key, or the key can't see it. |

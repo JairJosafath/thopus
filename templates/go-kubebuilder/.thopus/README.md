@@ -17,16 +17,16 @@ A Kubernetes operator in Go 1.26: what `kubebuilder init --plugins go/v4` (kubeb
   Standard's (go-operator-standard writes its own), and `.devcontainer/`,
   `.github/` and `.custom-gcl.yml` are dropped.
 - **Module:** the repository's own path where the Git host serves Go
-  modules from repositories, such as `github.com/<owner>/<container>` on
-  GitHub, and `thopus.local/<project>/<container>` on a host with a Go
+  modules from repositories, such as `github.com/<owner>/<unit>` on
+  GitHub, and `thopus.local/<project>/<unit>` on a host with a Go
   package registry (`{{ .GoModule }}`, since v1.5.0), so the Project's other
   Units can import the operator's `api/` package. Rename it with
   `go mod edit -module` once the code has another home.
 - **Names:** the domain is `<project>.thopus.local`, one per Project, so two
   operators' API groups stay apart; `PROJECT`'s `projectName`, the `config/` name
-  prefix and namespace (`<container>-system`) and the e2e suite's names come from
+  prefix and namespace (`<unit>-system`) and the e2e suite's names come from
   the Unit's name; the leader election ID is
-  `<container>.<project>.thopus.local`. The license header,
+  `<unit>.<project>.thopus.local`. The license header,
   `hack/boilerplate.go.txt`, says `Copyright YEAR.`; the generated Go files say
   `Copyright 2026.`
 - **License:** under the copyright line, the header says what the
@@ -59,8 +59,8 @@ A Kubernetes operator in Go 1.26: what `kubebuilder init --plugins go/v4` (kubeb
   `README.md` in place of kubebuilder's, naming `go.mod`'s Go version. It replaces everything here except
   `.thopus/`. To change a file, change the tool, or bump `KUBEBUILDER_VERSION`
   in thopus's `Makefile`, and review the diff.
-- **Every `.go` file is a `.tmpl`**, even without template expressions: C4
-  Factory is a Go module too, and a plain `.go` file here would join it and
+- **Every `.go` file is a `.tmpl`**, even without template expressions: thopus
+  is a Go module too, and a plain `.go` file here would join it and
   break its build. Other files are `.tmpl` only when they name the Project or
   Unit.
 

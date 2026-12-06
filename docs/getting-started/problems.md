@@ -1,17 +1,17 @@
-# Briefs: describe the app in plain words
+# Problems: describe the app in plain words
 
-A Brief is the short way to an app: after [1. Install the
+A Problem with an idea is the short way to an app: after [1. Install the
 factory](../getting-started.md#1-install-the-factory) and [2. The agents'
 token](../getting-started.md#2-the-agents-token), you write what the app
-should do, and a planner Agent writes the model, a Crew per Container and
+should do, and a planner Agent writes its Units, a Crew per Unit and
 their first issues. This page builds the webshop that way, then releases a
-Brief's apps and takes requests from GitHub, Linear or Jira.
+Problem's apps and takes requests from GitHub, Linear or Jira.
 
 ## The short path: describe the app
 
 From the release after `0.3.0`, [steps 1 and 2](../getting-started.md) are all you do by hand: install
 the factory, make the token Secret, and describe the app in plain words. A
-planner Agent writes the model, a Crew per Container and the first issues, and
+planner Agent writes the Units, a Crew per Unit and the first issues, and
 says what it chose; [steps 3 to 5](first-app.md) show the same loop written by hand.
 
 The example is the webshop, the application the factory is judged by, from
@@ -20,20 +20,28 @@ the release after `0.28.1`.
 says in a customer's words what the shop does: browse, order, pay through an
 external payment provider and reorder.
 [story.yaml](../../config/samples/webshop/story.yaml) next to it is the model it
-is built from: a `storefront` web app (`react-vite`), the `catalog-api` and
-`orders-api` services (`python-fastapi`), a `payments-worker`, the `shop-db`
-Postgres DataStore, and the payment provider as an External system. Each
-Container has `k8s-manifests`, so its repository holds a Dockerfile and its
-Kubernetes manifests. Apply the model, then the Brief; the planner keeps the
-model, makes a Crew per Container and files their first issues:
+is built from: a hand-written Problem, `webshop-core`, about the `webshop`
+Domain, and its four Units: a `storefront` web app (`react-vite`) that uses
+the `catalog-api` and `orders-api` services (`python-fastapi`), and a
+`payments-worker` that uses `orders-api`. Both services name the `postgres`
+Connector in `connectorRefs`, so each is scaffolded to keep its data in
+Postgres. Each Unit has `k8s-manifests`, so its repository holds a
+Dockerfile and its Kubernetes manifests. Apply the model, then the Problem
+`webshop`; its planner keeps the model, makes a Crew per Unit and files
+their first issues:
 
 ```bash
 kubectl apply -n webshop -f config/samples/webshop/story.yaml
 kubectl apply -n webshop -f config/samples/webshop/problem.yaml
 ```
 
+A Problem without an idea, such as `webshop-core`, is written by hand: its
+phase is `HandWritten`, it has no planner and no repository, and it groups
+its Units. A Problem owns its Units, so deleting one deletes its Units and
+their Crews; the repositories stay.
+
 `payments-worker` runs on `python-cli` as a `worker`, which `k8s-manifests`
-deploys with no Service. Each Container's `spec.deploy` names DeployTarget
+deploys with no Service. Each Unit's `spec.deploy` names DeployTarget
 `kind-cluster`, the Argo CD in the factory's own cluster
 ([deploytarget-argocd.yaml](../../config/samples/webshop/deploytarget-argocd.yaml)):
 apply it, with Argo CD installed, and each release ships there; [Deploy to a
@@ -41,7 +49,7 @@ cluster with Argo CD](deploys.md#deploy-to-a-cluster-with-argo-cd) says what it 
 Until it exists nothing ships, and the manifests stay in the repositories.
 
 For an app of your own, write only the idea, and the planner writes the model
-too; on `0.28.1`, whose tag has no `brief.yaml`, take this way. For a project
+too. For a project
 of its own, say `cel-lens`, set
 `gitea.projects={webshop,cel-lens}` where [step 1](../getting-started.md#1-install-the-factory) says `webshop`. The seed
 makes Project `cel-lens`, so the UI offers the project.
@@ -65,8 +73,8 @@ machine's that runs the port-forward, not a container's, so a devcontainer
 outside the cluster needs the chart's `sessionBinaryURL` set to an address it
 reaches, or it starts without becoming a Session.
 
-Open *Briefs* in the top bar, pick project `cel-lens`, write the idea in the
-box under *Describe an app*, and create the Brief. Or, the same without the UI,
+Open *Problems* in the top bar, pick project `cel-lens`, write the idea in the
+box under *Describe an app*, and create the Problem. Or, the same without the UI,
 [config/samples/problem/cel-lens.yaml](../../config/samples/problem/cel-lens.yaml)
 holds the idea from c4factory #240:
 
@@ -74,28 +82,28 @@ holds the idea from c4factory #240:
 kubectl apply -f config/samples/problem/cel-lens.yaml
 ```
 
-The Brief's phase goes `Planning` (the planner works in the Brief's own Gitea
-repository, `webshop/brief-webshop` for the webshop), `Applying`, then
+The Problem's phase goes `Planning` (the planner works in the Problem's own Gitea
+repository, `webshop/problem-webshop` for the webshop), `Applying`, then
 `Planned`, in 10 to 30 minutes. Its card in the UI, and its status, list what
-it chose, the objects it created and the issues it filed; each Container's
+it chose, the objects it created and the issues it filed; each Unit's
 Crew then picks up its issues as in [step 5](first-app.md#5-watch-it-build). The commands here and below name
-the webshop's Brief; for cel-lens's, write `-n cel-lens` and `cel-lens`:
+the webshop's Problem; for cel-lens's, write `-n cel-lens` and `cel-lens`:
 
 ```bash
-kubectl -n webshop wait brief/webshop --for=jsonpath='{.status.phase}'=Planned --timeout=45m
-kubectl -n webshop get brief webshop -o jsonpath='{range .status.choices[*]}- {@}{"\n"}{end}'
+kubectl -n webshop wait problem/webshop --for=jsonpath='{.status.phase}'=Planned --timeout=45m
+kubectl -n webshop get problem webshop -o jsonpath='{range .status.choices[*]}- {@}{"\n"}{end}'
 kubectl -n webshop get thopus
 ```
 
 Steer it with a follow-up in the card's prompt field, such as "Show the
 delivery cost before checkout.". A follow-up never scaffolds a
-Container again: it adds new Containers, and turns a change to an existing
+Unit again: it adds new Units, and turns a change to an existing
 one into an issue in its repository. When the planner can't go on without
 you, such as an Agent it needs is missing, the phase is `NeedsInput` and the
 card says what in one sentence.
 
 While the Crew builds, its reviewer may suggest more work. The card lists the
-suggestions waiting under *Reviewer suggestions* (`kubectl get brief` shows
+suggestions waiting under *Reviewer suggestions* (`kubectl get problem` shows
 how many), and nothing is built from one until you say so: answer them in a
 prompt, such as "Take the reviewer's suggestions about input safety, skip the
 rest." or "Yes to linter #5, no to the others.". The factory readies the ones
@@ -103,39 +111,39 @@ you take for the Crew and closes the others with your words quoted.
 
 When an issue fails, its agents having given up on it or the Crew having
 refused it, the card lists it under *Failed issues*, above the suggestions,
-with why in a sentence, and marks it in the issue list (`kubectl get brief`
+with why in a sentence, and marks it in the issue list (`kubectl get problem`
 shows how many under `Failed`). Say in a prompt whether to try it again, such
 as "Try the CLI issue again now that the engine's checker is merged.": the
 factory adds what you said to the issue and readies it for the Crew. One the
 agents already tried three times is filed again, reworded or split, in place
 of being tried as it is.
 
-You don't have to answer each one yourself. The Brief's autopilot, `Ask`
+You don't have to answer each one yourself. The Problem's autopilot, `Ask`
 unless you set it, looks after what it handed back: what heals by itself (a
 usage limit, an agent slot, a Standard change in review) it leaves alone for
 a while, and for a failed issue it runs a tending round, a planner round with
 no new prompt, that decides to retry it, close or split it, or wait. In `Ask`
 it applies none of that: each answer goes under *Needs you* on the card
-(`kubectl get brief` shows how many) with what the Brief would do and why,
+(`kubectl get problem` shows how many) with what the Problem would do and why,
 and a prompt such as "Do what you suggest." or "Close the CLI issue instead."
 answers them. *Needs you* also holds what only you can decide, such as a Crew
-whose Agent is missing. Set `On` to have the Brief apply its answers itself,
+whose Agent is missing. Set `On` to have the Problem apply its answers itself,
 or `Off` for nothing without a prompt, in the create form or with:
 
 ```bash
-kubectl -n webshop patch brief webshop --type merge -p '{"spec":{"autopilot":"On"}}'
+kubectl -n webshop patch problem webshop --type merge -p '{"spec":{"autopilot":"On"}}'
 ```
 
 Either way the Crew's three tries hold, and each tending round is in the
-Brief's history, so a prompt can overrule it.
+Problem's history, so a prompt can overrule it.
 
-## Release a Brief's app
+## Release a Problem's app
 
-A Brief's app is released when its plan says so: the planner names the
-Containers that ship releases in `plan/releases.yaml`, and the Crew the Brief
+A Problem's app is released when its plan says so: the planner names the
+Units that ship releases in `plan/releases.yaml`, and the Crew the Problem
 made for each then tags and prepares releases (`tagReleases` and
-`prepareReleases`), once a day by default (*How often a Brief's apps release*,
-below). With `every: Release`, each round files that Container's issues in a release
+`prepareReleases`), once a day by default (*How often a Problem's apps release*,
+below). With `every: Release`, each round files that Unit's issues in a release
 milestone of its own, the next minor version (`v0.1.0`, then `v0.2.0`, ...),
 due a week later, so once the round's issues are merged the Crew prepares the
 release (version files and a changelog), tags it and its release run makes the
@@ -148,18 +156,18 @@ issues wait for a release to be prepared": it starts no new ready issue but an
 urgent one or a Standard change a Blocked Task waits on until the release is
 prepared, then picks them up again.
 
-1. **Ask for it.** If the Brief's choices don't say a Container ships
+1. **Ask for it.** If the Problem's choices don't say a Unit ships
    releases, add a prompt, such as "Release the CLI.". The next round turns
    releases on and files at least one issue for it: a release with no merged
    work is never made.
 2. **Say where they go**, for releases on GitHub as well. Make the token and
    the Secret as in steps 1 and 2 of [Publish releases to GitHub](deploys.md#publish-releases-to-github), in the
-   Brief's namespace, then name the Container in the Brief's `spec.releases`:
+   Problem's namespace, then name the Unit in the Problem's `spec.releases`:
 
    ```yaml
    spec:
      releases:
-     - container: linter                    # the Container, as the plan names it
+     - unit: linter                         # the Unit, as the plan names it
        github:
          repository: your-name/cel-lens     # owner/name on github.com
          tokenSecretRef: {name: cel-lens-github}
@@ -169,46 +177,46 @@ prepared, then picks them up again.
    ```
 
    ```bash
-   kubectl -n cel-lens patch brief cel-lens --type merge -p \
-     '{"spec":{"releases":[{"container":"linter","github":{"repository":"your-name/cel-lens","tokenSecretRef":{"name":"cel-lens-github"}}}]}}'
+   kubectl -n cel-lens patch problem cel-lens --type merge -p \
+     '{"spec":{"releases":[{"unit":"linter","github":{"repository":"your-name/cel-lens","tokenSecretRef":{"name":"cel-lens-github"}}}]}}'
    ```
 
-   An entry turns releases on for its Container by itself, and sets the
-   `publishReleases` of the Crew the Brief made for it at once, without
+   An entry turns releases on for its Unit by itself, and sets the
+   `publishReleases` of the Crew the Problem made for it at once, without
    waiting for a round; the next round's planner sees it too and names the
-   Container if the plan hasn't made it yet. Up to 10 entries, one per
-   Container. With UI actions on, the Brief's page sets them too (*Settings →
+   Unit if the plan hasn't made it yet. Up to 10 entries, one per
+   Unit. With UI actions on, the Problem's page sets them too (*Settings →
    Releases published to GitHub*); the Secret is always yours to make.
 
-Releases only turn on: a later plan that leaves a Container out, or an entry
+Releases only turn on: a later plan that leaves a Unit out, or an entry
 removed from `spec.releases`, changes nothing on its Crew, and what is on
-GitHub stays. To stop releasing, edit the Crew. A Crew the Brief didn't make,
-such as one you made for a Container of your own, is never changed: its
+GitHub stays. To stop releasing, edit the Crew. A Crew the Problem didn't make,
+such as one you made for a Unit of your own, is never changed: its
 releases are yours.
 
-The Brief shows each app's releases in `status.apps`: whether they are on,
+The Problem shows each app's releases in `status.apps`: whether they are on,
 where they are published, the latest tag with links to its Gitea and GitHub
 releases, and a sentence on how they go, such as how to turn them on.
-`kubectl get brief` prints the latest tags:
+`kubectl get problem` prints the latest tags:
 
 ```bash
-kubectl -n cel-lens get brief cel-lens
-kubectl -n cel-lens get brief cel-lens -o jsonpath='{range .status.apps[*]}{.container}: {.message}{"\n"}{end}'
+kubectl -n cel-lens get problem cel-lens
+kubectl -n cel-lens get problem cel-lens -o jsonpath='{range .status.apps[*]}{.unit}: {.message}{"\n"}{end}'
 ```
 
 Why a release run or a publish failed is as in [Publish releases to GitHub](deploys.md#publish-releases-to-github),
-on the Crew named after the Container.
+on the Crew named after the Unit.
 
-### How often a Brief's apps release
+### How often a Problem's apps release
 
-A Brief's apps release once a day by default, at 18:00 UTC: every round,
+A Problem's apps release once a day by default, at 18:00 UTC: every round,
 fixes and features alike, files a released app's issues in the release in
 progress, and at the cut the Crew ships what is merged by then and moves the
 rest to the next release. A day of fixes alone goes out as the next patch
 (`v0.14.1` after `v0.14.0`). Agents keep starting and merging Tasks all day;
 only while the cut release's prepare issue runs does a Task ready to merge
 wait (`WaitingForRelease`), so the changelog holds all the tag carries.
-Choose your own in `spec.releaseCadence`, which the Brief writes onto the
+Choose your own in `spec.releaseCadence`, which the Problem writes onto the
 Crews it made:
 
 ```yaml
@@ -222,18 +230,18 @@ spec:
 
 `every: Release` keeps a release per round, as before this setting: fixes in
 the patch release right after the release in progress, other work in the
-next minor. A Brief made before it reads `every: Day`, so set `Release` to
+next minor. A Problem made before it reads `every: Day`, so set `Release` to
 keep that. Something that can't wait, such as a fix of a crash users hit in
 the latest release, ships at once: ask for it in a prompt ("ship the login
 fix today") and the planner marks it, or add the `release/now` label to the
 issue in Gitea yourself; once merged, its release goes out with the day's
-work so far. The Brief's app line and `status.apps[].nextRelease` say what
+work so far. The Problem's app line and `status.apps[].nextRelease` say what
 the next release holds and when it goes out; a time zone the operator can't
 load stops the Crews (`Ready=False`, `InvalidTimeZone`).
 
 ### Take requests from its GitHub issues
 
-A Brief can take requests from the issues of a repository its app publishes
+A Problem can take requests from the issues of a repository its app publishes
 to: an open issue by a person you name becomes input to planning, like a
 prompt. It is off unless you turn it on, per entry of `spec.releases`, and an
 issue by anyone else is left alone: no comment, no label, and its text never
@@ -251,7 +259,7 @@ reaches an agent.
    ```yaml
    spec:
      releases:
-     - container: linter
+     - unit: linter
        github:
          repository: your-name/cel-lens
          tokenSecretRef: {name: cel-lens-github}
@@ -261,41 +269,41 @@ reaches an agent.
          teams: [your-org/maintainers]   # optional: org/slug
    ```
 
-   With UI actions on, the Brief's page sets the same in *Settings*: *Requests
+   With UI actions on, the Problem's page sets the same in *Settings*: *Requests
    of linter* on an entry, or the requests fields when publishing an app.
    `authors` or `teams` must name someone unless `mode` is `Off`, and only
    one entry per repository may take requests.
 
-In `Ask`, each new request waits under the Brief's *Needs you* until you
+In `Ask`, each new request waits under the Problem's *Needs you* until you
 accept or decline it: the *Accept* and *Decline* buttons on its page, or its
 issue number added to `requests.accepted` or `requests.declined` with kubectl.
 `On` lets every request through when first seen. A request declined before a
-round takes it gets a comment saying it isn't taken and is closed. The Brief reads the issues every
+round takes it gets a comment saying it isn't taken and is closed. The Problem reads the issues every
 ten minutes and at once when the entry changes. A request let through starts
-a round, like a new prompt; the round takes it or skips it, and the Brief says
+a round, like a new prompt; the round takes it or skips it, and the Problem says
 on the issue what it became (the issues and their release) or why it was
 skipped, and closes a skipped one. The comment when its release ships is step
 5 of [the plan](../plans/done/brief-requests.md).
 
 `requests.accepted` and `requests.declined` hold at most 200 numbers each,
 and the operator never changes them. Once an issue is closed and done with,
-its number does nothing more: the Brief lists those numbers per repository in
+its number does nothing more: the Problem lists those numbers per repository in
 `status.requestsSettled`, and *Accept* and *Decline* drop them from both
 lists with each answer. With kubectl, remove them yourself when a list nears
 200; the API server refuses the 201st. A dropped number whose issue is
 reopened is a new request, asked again in `Ask`:
 
 ```sh
-kubectl get brief app -o jsonpath='{.status.requestsSettled}'
+kubectl get problem app -o jsonpath='{.status.requestsSettled}'
 ```
 
-The Brief's page lists the open requests with how far each got
+The Problem's page lists the open requests with how far each got
 (`status.requests`), and the condition `Requests` says whether the issues can
 be read:
 
 ```bash
-kubectl -n cel-lens get brief cel-lens -o jsonpath='{range .status.requests[*]}{.repository}#{.number} {.stage}: {.title}{"\n"}{end}'
-kubectl -n cel-lens get brief cel-lens -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
+kubectl -n cel-lens get problem cel-lens -o jsonpath='{range .status.requests[*]}{.repository}#{.number} {.stage}: {.title}{"\n"}{end}'
+kubectl -n cel-lens get problem cel-lens -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
 ```
 
 | Reason | What to do |
@@ -312,7 +320,7 @@ Releases still publish while requests can't be read.
 
 ### Take requests from Linear or Jira
 
-A Brief can also take requests from a Linear team or a Jira Cloud project,
+A Problem can also take requests from a Linear team or a Jira Cloud project,
 in `spec.requestSources`: an open item that carries a label you choose is a
 request, `Ask` by default, and the factory answers on the item and closes
 it. Each page says how to make the account and its token, the scopes it
