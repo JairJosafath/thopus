@@ -356,6 +356,78 @@ Built after Figma's 03 Run detail (14:779) and its Timeline event (9:285).
 8. **The Task page's own CSS is `objects/task.css`**, not `objects.css`, so
    the Problem page's wave (#489) and this one don't edit one file.
 
+## Wave 3 (#487): Needs you as a queue, a review pane and all clear
+
+Built after Figma's 01 Inbox (11:2), its *Inbox item* (7:198), 01c and 01d
+(the pane for other kinds), 12 Inbox — all clear (35:2992) and the UX Review's
+findings on them. Code: `ui/src/components/Needs.tsx`, `needs.css`, and the
+presentation helpers in `ui/src/model/needlook.ts`; `model/needs.ts`, which
+makes the items, is unchanged.
+
+### What is there to build on
+
+- **The queue**: a group per project (Body/M Strong title, its count in
+  Caption, still folding), each a bordered list on bg/surface, radius lg, of
+  Inbox item rows: 12/16 in, a 32px kind icon on its tone's background
+  (radius md), the kind in Overline, the name in Body/M Strong and what waits,
+  then the reason in Mono/S and since when, and the chip (a `Badge`) at the
+  end. Selected is bg/selected with a 2px accent/fg bar (R-012); hover is
+  bg/hover; focus is an inset ring.
+- **The queue is a listbox per project**: rows are `option`s with
+  `aria-selected`, one tab stop (the selected row), the keys on the queue.
+  Each group is its own listbox so the fold button stays outside it.
+- **The pane**: a sticky card on bg/surface, 20px in: the chip and *Open the
+  <Kind>* on top, the name and what waits in Title/M, kind, namespace and
+  since in Body/S, then *Why* and *Where it is done* under Overline labels.
+- **All clear**: a card with a 56px check on status/ok-bg, *Nothing waits on
+  you* in Title/M, what runs, and *Open Work* (Secondary) and *New problem*
+  (Primary).
+
+### Decisions, and why
+
+1. **The chips and the kind icon are read from what the item says waits**
+   (`needLook`): *Failed* or *Degraded* (error), *Approval*, *Blocked*,
+   *Question* for a Problem, else *Waiting*. Figma's kinds (Spec review,
+   Question, Deploy approval, Failed) are Task and deploy waits the items
+   don't all name; R-015's point, a chip that says the kind of wait rather
+   than "Needs you", holds.
+2. **The kind chips stay as the filter; Figma's tabs (Waiting on you,
+   Running, Blocked, Failed, Done) are left out.** Needs you lists only what
+   waits; Running and Done are Work's, and Blocked and Failed are already
+   chips on the rows.
+3. **Rows hold no buttons** (the issue): Figma's row buttons (*Approve
+   spec*, *Retry*, *Answer*) live in the pane, and only where the UI can do
+   them: the Standard's take and keep with actions on. The rest stay a link
+   or a `kubectl` line, as before; the UI adds no new write here.
+4. **No approve, retry, request-changes form or undo toast** (R-004, R-014,
+   R-054's per-kind hints): the items carry no spec, acceptance criteria or
+   retry the UI can send; those are the Task page's (#491). The hint row says
+   only the keys that work: J K move, ↵ open.
+5. **Figma's Goal, Acceptance criteria and Touches are left out of the
+   pane**: status doesn't hold them for an item. The pane says why in the
+   condition's words.
+6. **Below 1024px the pane is not drawn and a row opens the object page**:
+   the issue asks this of a phone; between 768 and 1024px the pane would be
+   too narrow beside the queue to read. Every item's place is an object page
+   (Problem, Unit, Task and Crew all have one), and the Unit page has the
+   Standard's take and keep.
+7. **Selection is announced by a polite live region** ("Selected Task
+   tickets-4: failed") as well as by `aria-selected`, since a listbox per
+   project crosses listboxes when the keys move between groups. A row's
+   accessible name is its text (WCAG 2.5.3); tests tell rows apart by
+   `data-need`.
+8. **In a row, the reason and the meta are text/secondary on the selected
+   fill**: the amber reason and text/muted fall under 4.5:1 on bg/selected in
+   Light (axe). The pane keeps the amber reason on bg/surface.
+9. **Recently cleared is left out of all clear**: it needs history the
+   resources don't keep. All clear says what runs instead: the Tasks holding
+   an agent slot and the Crews in phase Working.
+10. **New problem in all clear goes to the project's Problems and opens the
+    form there**: Needs you reads no project's story, and the form needs the
+    project's Problems to suggest a name nobody holds.
+11. **The design's top-bar and all-clear action is the app's *New
+    problem*** (#508 made the Problem the kind an idea becomes).
+
 ## Wave 3, Loop (#488): the phase rail
 
 Built after Figma's 09 Loop (33:2556) and the UX Review's findings on it,
@@ -477,3 +549,77 @@ the entries in `ui/src/model/search.ts`.
 Each wave's issue says what it builds; this plan keeps the order and the
 rules above. A wave that adds a part more than one area uses puts it in
 `kit.tsx` with a table test and a row in the kit table here.
+
+## Wave 3 (#490): Work's board and Releases
+
+Built after Figma's `04 Work board` (15:1075), `Board card` (7:114) and
+`07 Releases` (17:1876), with the UX review's findings on them.
+
+### What is there to build on
+
+- **The head** (`Factory.tsx`): the Overline, "The factory" in Title/L with its
+  health badge, a Body/S line, then the four headline numbers as `MetricCard`s
+  in `.work-metrics`, one row that wraps. No sparklines or deltas: the Tasks
+  give no series per period; "n waiting" on Agent slots is the card's delta,
+  neutral.
+- **The board** (`factory/TaskBoard.tsx`, its pure parts in `factory/board.ts`
+  with a table test): one row of 280px columns (240px on a phone) in a region
+  that scrolls sideways, *Tasks by stage*, which takes the focus so the arrows
+  scroll it. Each column has Figma's head (a 16px icon, the stage in Body/S
+  Strong, the count in Caption); a stage that waits on a person (*Awaiting
+  approval*) is dashed in the human tone with "you", as Figma's *Review spec*.
+- **Board card**: the Task's name in Mono/S muted with who acts now (an agent's
+  bot, a person's user glyph) at the right, its issue or goal in Body/S Strong
+  on at most two lines, one status `Badge` (`cardStatus`) and one meta line
+  (`cardMeta`: the round, CI and the review's verdict, how long), the project,
+  and the mini timeline. A Task waiting on a person, or failed, is drawn in
+  its tone's border.
+- **The cue for off-screen stages**: when columns sit more than half out of
+  view (`overflowOf`), a fade at that edge and a button above the board name
+  each hidden stage with its count ("Verifying 1 · Done 8"); it scrolls the
+  nearest one into view. One on each side when scrolled to the middle.
+- **Releases** (`factory/Releases.tsx`, the cells in `model/releases.ts` with
+  a table test): a table on bg/surface, Overline heads on bg/sunken. A row per
+  Crew's last release: the Unit and the tag, the Crew; when it was tagged and
+  at which commit; the CI runs and, when any release publishes, publishing, as
+  badges with their links; then a column per deploy target the Units ship to
+  (`releaseTargets`), each cell what runs there (`deployCell`): the health or
+  phase as a badge, the version it runs and the next, and the bug the monitor
+  filed. On a phone the table falls to one card per release, each cell a
+  labelled line.
+- **Needs a look, Crews and Time & tokens** take the tokens: the type scale,
+  spacing and radii; Crew cards drop their coloured left edge for a border in
+  their tone.
+- `scripts/views.mjs` also shoots Work's other tabs (`work-crews`,
+  `work-releases`, `work-time`), in both themes.
+
+### Decisions, and why
+
+1. **The columns stay the app's nine stages**, not Figma's Spec, Review spec,
+   Implement, Review code, Verify and Ship: those are the Loop's names for a
+   Task's life before #508; the board shows `COLUMNS` from `model/factory.ts`,
+   which the resources' phases fill.
+2. **The cue sits in its own row above the board**, not over its bottom right
+   as Figma draws *More stages*: the Done column makes the board tall, which
+   would push a bottom cue out of view, and over the top it would cover a
+   column's head. The fade stays at the edge, as Figma and R-019 draw it.
+3. **Partly visible counts as shown** when more than half the column is in
+   view: its head and cards can be read.
+4. **One status per card.** CI and the verdict moved from pills into the meta
+   line as words; the badge says the one thing to know (Running, CI failed,
+   Needs you, Agent back 12:38, Merged...). The meta line and the project are
+   cut short with an ellipsis, the whole in their title (R-034).
+5. **Releases' columns are deploy targets, by name**, not Figma's fixed dev,
+   staging and production: targets are the user's, in each Unit's
+   `spec.deploy`. Absence is said in words (R-039): *Not a target*, *Not yet*,
+   *Waits for staging*.
+6. **No action on Releases.** Figma's *Approve deploy* and *Run now* are
+   writes; a version waiting for a person links to its Unit's page, where the
+   approval is. R-035 (one approval dialog) and R-040 (Run now's confirm) are
+   for the waves that build those writes.
+7. **Left out, as the resources don't hold them**: Figma's per-card cost, the
+   board's Crew, Agent and *Waiting on me* filters (filters, not data, but no
+   issue asks for them yet), the app tabs over Releases, the release notes,
+   *Built* as a separate time from *Tagged*, the *Monitor* panel and the
+   *Release schedule* panel.
+8. **Work's top-bar action is the shell's** (R-033, #486): nothing here.

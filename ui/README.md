@@ -41,10 +41,11 @@ panel) is remembered in this browser.
 
 The page opens on _Needs you_ when it has items, else on _Story_:
 
-- **Needs you**, across all projects, in a group per project that folds
-  (remembered in this browser), with a chip per kind (Problem, Unit, Task,
-  Crew) and its count to show only those, the items two abreast on a wide
-  screen: what waits on a
+- **Needs you**, across all projects, as a queue and a review pane
+  ([docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md), wave 3). The
+  queue is grouped per project (each group folds, remembered in this browser),
+  with a chip per kind (Problem, Unit, Task, Crew) and its count to show only
+  those: what waits on a
   person, read only from status ([src/model/needs.ts](src/model/needs.ts)): a
   Problem needing input or a decision, a Unit that failed to scaffold or
   whose Standard update pull request waits, one whose Standard waits to come
@@ -53,9 +54,15 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   person's approval, failed or runs degraded (with the `kubectl patch` line
   that approves the version waiting), a Task blocked or failed (until a
   newer Task or a round answers it), a Crew that left a release to a person or
-  whose release run failed. Each item says why in the condition's own words,
-  since when, and where it is done: the object's page, a link out, or a
-  `kubectl` line to copy.
+  whose release run failed. A row says what waits, its reason and since when;
+  the pane beside it (a region named _Review_ and the item) says why in the
+  condition's own words, since when, and where it is done: the object's page,
+  a link out, a `kubectl` line to copy, or the answers the UI sends with
+  actions on. Rows hold no buttons. ↑/↓ or j/k move the selection, which a
+  screen reader hears, and Enter opens the object page; below 1024px, a phone
+  included, a row opens the object page instead. With nothing waiting it says
+  _Nothing waits on you_, how many Tasks run and Crews work, and offers _Open
+  Work_ and _New problem_.
 - **Loop** of one project: its software-development cycle drawn from the
   resources alone ([src/model/loop.ts](src/model/loop.ts)), read only. A rail
   of ten stage tiles in three phases, _Plan_, _Build_ and _Ship_
@@ -107,8 +114,10 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   that can't pick up issues, which opens to the whole list; then tabs: _Board_
   (the Tasks by stage, each with its timeline), _Crews_ (each with its Agents
   and their models, the Task it works on and its ready and waiting issues),
-  _Releases_, and _Time & tokens_ (where the time goes across Tasks, and what
-  they used). Each Task and Crew opens its page.
+  _Releases_ (each Crew's last release with its runs, then a column per deploy
+  target its Unit ships to, saying what runs there), and _Time & tokens_
+  (where the time goes across Tasks, and what they used). Each Task and Crew
+  opens its page.
 - **Factory**, a dashboard: a card for each part of the factory, healthy or
   not, with restarts, CPU and memory; each node's usage; the last hour (API
   server response, and the CPU and memory of all nodes together and of the
@@ -466,8 +475,8 @@ node scripts/screenshot.mjs http://localhost:3000/webshop/orders-api gitea-repo.
 Screenshots every view of the built UI in demo mode and live, against the
 end-to-end test's fake API (`test/fakeApi.mjs`) serving the demo fixture, at a
 fixed clock, so two runs of the same UI give the same pictures: the
-areas and each Task's page; each also with every `<details>`
-open, and the areas in the dark theme. A change that should
+areas, Work's tabs past the board, and each Task's page; each also with every
+`<details>` open, and the areas and Work's tabs in the dark theme. A change that should
 look the same compares its after with its before:
 
 ```
