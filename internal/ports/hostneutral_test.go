@@ -150,7 +150,7 @@ var giteaAllowlist = map[string]int{
 	"test/chart/sample_releases_test.go":                6,
 	"test/chart/sample_webshop_test.go":                 1,
 	"test/chart/verify_release_guide_test.go":           7,
-	"test/chart/verify_release_brief_477_test.go":       9, // #477: the chart's GitProvider gitea and its runner images
+	"test/chart/verify_release_brief_477_test.go":       20, // #477: the chart's GitProvider gitea, its runner images and the Gitea jobs' logs
 	"test/e2e/agents_test.go":                           8,
 	"test/e2e/brief_test.go":                            4,
 	"test/e2e/e2e_suite_test.go":                        10,

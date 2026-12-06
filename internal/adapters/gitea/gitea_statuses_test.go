@@ -40,7 +40,32 @@ func statusHost(t *testing.T) (ports.GitHost, *[]map[string]string) {
 			_, _ = io.WriteString(w, `{"state":"success","sha":"abc","total_count":1,"statuses":[{"status":"success",
 "context":"check / check (pull_request)","target_url":"http://gitea/runs/1","description":"Successful"}]}`)
 		case "GET /api/v1/repos/apps/orders/git/commits/def":
-			_, _ = io.WriteString(w, `{"sha":"def","commit":{"tree":{"sha":"tree1"}}}`)
+			// Gitea 1.27 names the commit itself as its tree (#477).
+			_, _ = io.WriteString(w, `{"sha":"def","commit":{"tree":{"sha":"def"}}}`)
+		case "GET /api/v1/repos/apps/orders/git/trees/def":
+			// Gitea 1.27 names the commit as the tree's sha; its entries are
+			// git ls-tree's of a commit whose tree is 6fb61c4 (#477).
+			_, _ = io.WriteString(w, `{"sha":"def","truncated":false,"page":1,"total_count":5,"tree":[`+
+				`{"path":"README.md","mode":"100644","type":"blob","sha":"ce013625030ba8dba906f756967f9e9ca394464a"},`+
+				`{"path":"docs-b","mode":"100644","type":"blob","sha":"587be6b4c3f93f93c489c0111bba5596147a26cb"},`+
+				`{"path":"docs","mode":"040000","type":"tree","sha":"1916a083dfa163cf6c9c0a417959bb15bfd9f0f3"},`+
+				`{"path":"link","mode":"120000","type":"blob","sha":"42061c01a1c70097d1e4579f29a5adf40abdec95"},`+
+				`{"path":"run.sh","mode":"100755","type":"blob","sha":"1a2485251c33a70432394c93fb89330ef214bfc9"}]}`)
+		case "GET /api/v1/repos/apps/orders/git/trees/paged":
+			// The same tree in pages of two, in no order.
+			pages := map[string]string{
+				"1": `{"path":"run.sh","mode":"100755","type":"blob","sha":"1a2485251c33a70432394c93fb89330ef214bfc9"},` +
+					`{"path":"docs","mode":"040000","type":"tree","sha":"1916a083dfa163cf6c9c0a417959bb15bfd9f0f3"}`,
+				"2": `{"path":"link","mode":"120000","type":"blob","sha":"42061c01a1c70097d1e4579f29a5adf40abdec95"},` +
+					`{"path":"README.md","mode":"100644","type":"blob","sha":"ce013625030ba8dba906f756967f9e9ca394464a"}`,
+				"3": `{"path":"docs-b","mode":"100644","type":"blob","sha":"587be6b4c3f93f93c489c0111bba5596147a26cb"}`,
+			}
+			_, _ = io.WriteString(w, `{"sha":"paged","truncated":true,"total_count":5,"tree":[`+
+				pages[r.URL.Query().Get("page")]+`]}`)
+		case "GET /api/v1/repos/apps/orders/git/trees/empty":
+			_, _ = io.WriteString(w, `{"sha":"empty","truncated":false,"total_count":0,"tree":[]}`)
+		case "GET /api/v1/repos/apps/orders/git/trees/bad":
+			_, _ = io.WriteString(w, `{"sha":"bad","total_count":1,"tree":[{"path":"a","mode":"100644","type":"blob","sha":"bad"}]}`)
 		case "POST /api/v1/repos/apps/orders/statuses/def":
 			var body map[string]string
 			_ = json.NewDecoder(r.Body).Decode(&body)
@@ -71,12 +96,21 @@ func TestCommitStatusesAndTree(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("CommitStatuses() = %v, %v, want %v", got, err, want)
 	}
-	tree, err := p.CommitTree(ctx, repo, "def")
-	if err != nil || tree != "tree1" {
-		t.Errorf("CommitTree() = %q, %v", tree, err)
+	// #477: the tree's id is Git's, not the commit's, which Gitea names as
+	// its tree; a squash merge and its head then read as the same tree.
+	for sha, want := range map[string]string{
+		"def":   "6fb61c47c2f42fdcbd8ccd9cef00dd078d1ad3e0",
+		"paged": "6fb61c47c2f42fdcbd8ccd9cef00dd078d1ad3e0",
+		"empty": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+	} {
+		if tree, err := p.CommitTree(ctx, repo, sha); err != nil || tree != want {
+			t.Errorf("CommitTree(%s) = %q, %v; want %s", sha, tree, err, want)
+		}
 	}
-	if _, err := p.CommitTree(ctx, repo, "missing"); err == nil {
-		t.Error("CommitTree() of an unknown commit succeeded")
+	for _, sha := range []string{"missing", "bad"} {
+		if tree, err := p.CommitTree(ctx, repo, sha); err == nil {
+			t.Errorf("CommitTree(%s) = %q, want an error", sha, tree)
+		}
 	}
 	if err := p.SetCommitStatus(ctx, repo, "def", want[0]); err != nil {
 		t.Fatalf("SetCommitStatus() error = %v", err)
