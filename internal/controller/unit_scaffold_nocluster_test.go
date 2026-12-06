@@ -178,21 +178,28 @@ var _ = Describe("thopus scaffold beside the Unit reconciler", func() {
 			eventuallyUnit(ns, c.Name, factoryv1beta1.UnitReady)
 		}
 
+		// #270: the sample's Python Units share webshop-core: its first
+		// commit is one Unit's, and each later Unit's a merged pull request.
+		repositories := map[string]int{}
 		for _, c := range m.Units {
-			By("comparing " + c.Name)
-			op, tool := gitFake.Repo(ns, c.Name), cli.Repo(ns, c.Name)
-			Expect(tool.Commits).To(HaveLen(1), "thopus scaffold pushes one first commit")
-			Expect(op.Commits).NotTo(BeEmpty())
-			Expect(tool.Commits[0].Message).To(Equal(op.Commits[0].Message),
-				"%s's first commit message differs", c.Name)
-			Expect(op.Commits).To(HaveLen(1), "the operator pushed after its first commit to %s", c.Name)
-			Expect(tool.Files).To(Equal(op.Files), "%s's tree differs", c.Name)
+			repositories[c.Repository()]++
+		}
+		for name, units := range repositories {
+			By("comparing " + name)
+			op, tool := gitFake.Repo(ns, name), cli.Repo(ns, name)
+			Expect(tool.Commits).To(HaveLen(units), "thopus scaffold makes one commit for each Unit of %s", name)
+			Expect(op.Commits).To(HaveLen(units), "the operator makes one commit for each Unit of %s", name)
+			for i := range tool.Commits {
+				Expect(tool.Commits[i].Message).To(Equal(op.Commits[i].Message),
+					"%s's commit %d's message differs", name, i)
+			}
+			Expect(tool.Files).To(Equal(op.Files), "%s's tree differs", name)
 			Eventually(func(g Gomega) {
-				opRule, opTags := gitFake.BranchRule(ns, c.Name)
-				toolRule, toolTags := cli.BranchRule(ns, c.Name)
-				g.Expect(toolRule).To(Equal(opRule), "%s's rule on main differs", c.Name)
-				g.Expect(toolTags).To(Equal(opTags), "%s's protected tags differ", c.Name)
-				g.Expect(cli.ProtectedBranches(ns, c.Name)).To(Equal(gitFake.ProtectedBranches(ns, c.Name)))
+				opRule, opTags := gitFake.BranchRule(ns, name)
+				toolRule, toolTags := cli.BranchRule(ns, name)
+				g.Expect(toolRule).To(Equal(opRule), "%s's rule on main differs", name)
+				g.Expect(toolTags).To(ConsistOf(opTags), "%s's protected tags differ", name)
+				g.Expect(cli.ProtectedBranches(ns, name)).To(Equal(gitFake.ProtectedBranches(ns, name)))
 			}).Should(Succeed())
 		}
 	})

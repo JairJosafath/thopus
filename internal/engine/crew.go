@@ -41,6 +41,10 @@ type CrewInput struct {
 	// Specs means the Crew has a spec writer: the issues that need a spec
 	// are read beside the ready ones.
 	Specs bool
+	// Shared means the Unit shares its repository with other Units (#270):
+	// the Crew takes only the issues labelled unit/<Unit>
+	// (model.ForUnit), and keeps that label in the repository.
+	Shared bool
 	// Before runs once the issues are read, before the decision, with the
 	// facts the decision takes: what the runtime adds to them, as the
 	// operator's releases add the prepare issue they file. nil adds
@@ -104,7 +108,12 @@ func CrewTick(ctx context.Context, rt ports.Runtime, host ports.Issues, in CrewI
 // readIssues reads what a Crew picks from: the ready issues, with a spec
 // writer those that need a spec, and the releases of its Tasks' issues.
 func readIssues(ctx context.Context, host ports.Issues, in CrewInput, facts *model.CrewFacts) error {
-	if err := host.EnsureLabels(ctx, in.Repo, in.Labels); err != nil {
+	labels := in.Labels
+	if in.Shared {
+		l := model.UnitIssueLabel(in.Unit)
+		labels = append(slices.Clone(labels), ports.Label{Name: l.Name, Color: l.Color, Description: l.Description})
+	}
+	if err := host.EnsureLabels(ctx, in.Repo, labels); err != nil {
 		return err
 	}
 	var err error
@@ -121,6 +130,11 @@ func readIssues(ctx context.Context, host ports.Issues, in CrewInput, facts *mod
 		}
 		facts.Issues = append(facts.Issues, spec...)
 	}
+	// #270: in a repository Units share, another Unit's issues aren't this
+	// Crew's to take, nor to hand back.
+	facts.Issues = slices.DeleteFunc(facts.Issues, func(i model.Issue) bool {
+		return !model.ForUnit(in.Unit, in.Shared, i.Labels)
+	})
 	return taskReleases(ctx, host, in.Repo, facts.Tasks, facts.Issues)
 }
 

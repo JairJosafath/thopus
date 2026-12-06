@@ -129,7 +129,7 @@ func leads(ctx context.Context, env Env, m *Model) ([]lead, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, lead{crew: c, unit: cs[j], host: host, repo: host.Repository(cs[j].obj.Name),
+		out = append(out, lead{crew: c, unit: cs[j], host: host, repo: host.Repository(cs[j].obj.Repository()),
 			rt: env.Runtime(host, cs[j].obj.Name, rules), rules: rules, login: login})
 	}
 	return out, nil
@@ -187,7 +187,8 @@ func (l lead) next(ctx context.Context, env Env, m *Model, res *NextResult) erro
 	if s := l.unit.view.Choices().Standard; s != "" {
 		standard = modelfacts.Find(m.Objects.Standards, s)
 	}
-	rule, protected, err := modelfacts.Protection(l.unit.view, l.unit.res.Provider, standard)
+	rule, protected, err := modelfacts.Protection(l.unit.view, l.unit.res.Provider, standard,
+		modelfacts.SharedIdentityPaths(l.unit.obj, m.Units)...)
 	if err != nil {
 		return err
 	}
@@ -210,7 +211,7 @@ func (l lead) next(ctx context.Context, env Env, m *Model, res *NextResult) erro
 		unprotected = "its Unit has no Standard, so main has no checks to protect it"
 	}
 	if _, err := engine.CrewTick(ctx, l.rt, l.host, engine.CrewInput{Unit: name, Repo: l.repo,
-		Labels: crewLabels(), Specs: l.crew.Spec.SpecWriter != nil,
+		Labels: crewLabels(), Specs: l.crew.Spec.SpecWriter != nil, Shared: l.unit.obj.Path() != "",
 		Facts: model.CrewFacts{Paused: l.crew.Spec.Paused, Parallel: int(l.crew.Spec.Parallel),
 			UnitReady: ready, Unprotected: unprotected, Routes: routes}}); err != nil {
 		return err

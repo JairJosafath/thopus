@@ -115,6 +115,20 @@ func (r *UnitReconciler) updateStandard(ctx context.Context, unit *factoryv1beta
 		status.Standard = &factoryv1beta1.UnitStandardStatus{Name: name, Ref: ref}
 	}
 
+	// #270: a shared repository's Standard files are at its root, one copy
+	// for every Unit: the Unit that took it first keeps them up to date.
+	keeper, err := r.repositoryKeeper(ctx, unit)
+	if err != nil {
+		logf.FromContext(ctx).Info("Could not read the Units of the repository", "error", err.Error())
+		return false
+	}
+	if keeper != unit.Name {
+		r.condition(unit, status, factoryv1beta1.ConditionStandardUpdated, metav1.ConditionTrue,
+			factoryv1beta1.ReasonSharedRepository, fmt.Sprintf("Repository %s is shared: its Standard's files "+
+				"are at its root, which Unit %s's Standard updates keep", unit.Repository(), keeper))
+		return false
+	}
+
 	var standard factoryv1beta1.Standard
 	found, err := r.lookup(ctx, unit.Namespace, name, &standard)
 	if err != nil {

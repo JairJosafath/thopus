@@ -342,18 +342,24 @@ spec:
                 description: |-
                   place is where the Unit's code lives: a Git repository and a folder in
                   it. Left out, the repository is named after the Unit and the code sits
-                  at its root. It can't change.
+                  at its root. Units that share a repository each have a folder of their
+                  own, none inside another's, and name the same Problem, GitProvider,
+                  Standard and Deployment: the operator fails a later one that doesn't,
+                  PlaceOverlaps or StackDiffers. It can't change.
                 properties:
                   path:
                     description: |-
-                      path is the folder of the repository the Unit's code is in; empty is
-                      the repository's root, the only place a Unit can have for now.
+                      path is the folder of the repository the Unit's code is in, such as
+                      services/orders; empty is the repository's root, which a Unit then
+                      has to itself. Each part is lower case letters, digits and dashes.
+                      The Unit's releases are tagged <path>/vX.Y.Z, a root Unit's vX.Y.Z.
                     maxLength: 200
+                    pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(/[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)?$
                     type: string
                   repository:
                     description: |-
                       repository is the Git repository's name. Empty, it is the Unit's
-                      name, the only one it can have until units can share a repository.
+                      name. Units with a path may share one.
                     maxLength: 100
                     pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$
                     type: string
@@ -361,9 +367,6 @@ spec:
                 x-kubernetes-validations:
                 - message: place is immutable
                   rule: self == oldSelf
-                - message: 'path must be empty: every Unit sits at its repository''s
-                    root until units can share a repository'
-                  rule: '!has(self.path) || size(self.path) == 0'
               problemRef:
                 description: |-
                   problemRef names the Problem this Unit is part of, which owns it. It
@@ -733,6 +736,12 @@ spec:
                 - state
                 - tag
                 type: object
+              keepsRepositoryRoot:
+                description: |-
+                  keepsRepositoryRoot is true for the Unit whose scaffold made its shared
+                  repository: its Standard updates keep the Standard's files at the
+                  root, which every Unit of the repository shares (#270).
+                type: boolean
               newestRelease:
                 description: |-
                   newestRelease is the newest release of the Unit's Crews whose runs
@@ -1407,10 +1416,13 @@ spec:
         x-kubernetes-validations:
         - message: a Unit can't use itself
           rule: '!has(self.spec.uses) || self.spec.uses.all(u, u.unit != self.metadata.name)'
-        - message: 'place.repository is the Unit''s name: every Unit has a repository
-            of its own until units can share one'
-          rule: '!has(self.spec.place) || !has(self.spec.place.repository) || self.spec.place.repository
-            == '''' || self.spec.place.repository == self.metadata.name'
+        - message: 'place.repository can''t start with problem-: that is where a Problem''s
+            planner works'
+          rule: '!has(self.spec.place) || !has(self.spec.place.repository) || !self.spec.place.repository.startsWith(''problem-'')'
+        - message: 'a Unit that adopts its repository sits at its root: adopt takes
+            over a whole repository'
+          rule: '!has(self.spec.place) || !has(self.spec.place.path) || self.spec.place.path
+            == '''' || !(has(self.spec.adopt) && self.spec.adopt)'
     served: true
     storage: true
     subresources:

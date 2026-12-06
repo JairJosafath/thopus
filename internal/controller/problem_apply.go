@@ -507,6 +507,7 @@ func (r *ProblemReconciler) fileIssue(ctx context.Context, run *roundApply, repo
 		if err != nil {
 			return err
 		}
+		provider = forUnit(provider, c)
 		repo := provider.Repository(c.Repository())
 		labels := problemIssueLabels(model.IssuesFor(issues, c.Name))
 		if run.released[c.Name] && problemModelCadence(run.problem).Cuts() {

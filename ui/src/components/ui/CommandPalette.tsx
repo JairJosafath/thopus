@@ -60,6 +60,7 @@ type Icon = (props: IconProps) => ReactNode
 
 const AREA_ICONS: Record<Area, Icon> = {
   needs: InboxIcon,
+  overview: DashboardIcon,
   loop: LoopIcon,
   problems: ProblemIcon,
   story: StoryIcon,

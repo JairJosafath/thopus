@@ -25,6 +25,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -162,6 +163,9 @@ func TestParseEvent299(t *testing.T) {
 			ports.Event{Repository: "shop", Branch: "task/c"}},
 		{"Push Hook", `{"object_kind":"push","ref":"refs/heads/main","project":{"path_with_namespace":"acme/shop"}}`,
 			ports.Event{Repository: "shop", Branch: "main"}},
+		{"Push Hook", `{"object_kind":"push","ref":"refs/heads/main","project":{"path_with_namespace":"acme/shop"},` +
+			`"commits":[{"added":["orders/a.py"],"modified":["catalog/b.py"],"removed":[]},{"modified":["orders/a.py"]}]}`,
+			ports.Event{Repository: "shop", Branch: "main", Paths: []string{"catalog/b.py", "orders/a.py"}}},
 		{"Tag Push Hook", `{"object_kind":"tag_push","ref":"refs/tags/v1","project":{"path_with_namespace":"acme/shop"}}`,
 			ports.Event{Repository: "shop"}},
 		{"Release Hook", `{"object_kind":"release","project":{"path_with_namespace":"acme/shop"}}`,
@@ -169,7 +173,7 @@ func TestParseEvent299(t *testing.T) {
 	} {
 		header := signedHeader(c.kind, "1700000000", c.body)
 		c.want.Kind = c.kind
-		if got, err := h.ParseEvent(header, []byte(c.body), []byte(secret)); err != nil || got != c.want {
+		if got, err := h.ParseEvent(header, []byte(c.body), []byte(secret)); err != nil || !reflect.DeepEqual(got, c.want) {
 			t.Errorf("ParseEvent(%s %s) = %+v, %v; want %+v", c.kind, c.body, got, err, c.want)
 		}
 	}

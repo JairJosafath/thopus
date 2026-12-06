@@ -547,6 +547,7 @@ spec:
   computeRef: {name: k8s}
   deploymentRef: {name: helm}
   connectorRefs: [postgres] # it keeps every order (rule 3)
+  place: {repository: shop, path: api} # only for a new Unit: Units of one stack may share a repository, each in its folder
   operations: # only what the idea states, on a Framework that reads it (rule 17)
     backups: {retentionDays: 90, copyToRegion: eu-west-1}
     recovery: {rpo: 15m, rto: 4h}
@@ -563,8 +564,11 @@ with (rule 3; at most 10); `uses`, each `{unit: ..., bundles: ...}` naming
 another Unit of the plan it works with, `bundles: true` only when it ships a
 pinned release of that Unit (at most 20); `checks` (`EveryChange` or
 `BeforeRelease`) only as rule 16 says, and `operations` (`backups`,
-`recovery`, `alerts`) only as rule 17 says. Every `...Ref` is `{name: ...}`
-alone.
+`recovery`, `alerts`) only as rule 17 says; `place`, `{repository: ...,
+path: ...}`, only for a new Unit and never changed after: Units that name the
+same Standard and Deployment may share a repository, each in a folder of
+its own that holds no other's, and a Unit left without one gets a repository
+named after it. Every `...Ref` is `{name: ...}` alone.
 
 A `displayName` is at most 100 characters and a `description` at most 1000.
 

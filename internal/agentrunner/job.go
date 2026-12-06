@@ -90,6 +90,10 @@ const (
 	// EnvProtectedPaths lists the paths the agent must not change, the
 	// platform's and the Standard's, comma-separated.
 	EnvProtectedPaths = "THOPUS_PROTECTED_PATHS"
+	// EnvUnitPath is the folder of the Unit's code in a repository Units
+	// share, "" at its root: the agent may change only files under it, besides
+	// a Standard change's allowed paths (#270).
+	EnvUnitPath = "THOPUS_UNIT_PATH"
 	// EnvAllowedPaths lists the protected paths an approved Standard change lets
 	// this Task change, comma-separated.
 	EnvAllowedPaths = "THOPUS_ALLOWED_PATHS"
@@ -205,6 +209,10 @@ type Job struct {
 	ProtectedPaths []string
 	// AllowedPaths gate the Task: when set, it may change only these paths.
 	AllowedPaths []string
+	// UnitPath is the folder of the Unit's code in a repository Units
+	// share, "" at its root: the agent may change files only under it,
+	// besides AllowedPaths (#270).
+	UnitPath string
 	// Resumed is true when the Task resumes after its Standard change merged.
 	Resumed bool
 	// Issue is the issue the goal comes from; 0 for a written goal.
@@ -325,6 +333,7 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 	}
 	job.ProtectedPaths = splitList(getenv(EnvProtectedPaths))
 	job.AllowedPaths = splitList(getenv(EnvAllowedPaths))
+	job.UnitPath = strings.Trim(getenv(EnvUnitPath), "/")
 	if resumed := getenv(EnvResumed); resumed != "" {
 		var err error
 		if job.Resumed, err = strconv.ParseBool(resumed); err != nil {

@@ -171,6 +171,7 @@ func (p *alertPass) host(ctx context.Context, unit string) (alertHost, error) {
 	if err != nil {
 		return alertHost{}, fmt.Errorf("reaching the Git host of Unit %s: %w", unit, err)
 	}
+	provider = forUnit(provider, c)
 	h := alertHost{issues: provider, repo: provider.Repository(c.Repository())}
 	p.hosts[unit] = h
 	return h, nil

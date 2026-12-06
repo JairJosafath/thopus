@@ -27,14 +27,19 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// Identity is the content of .thopus.yaml: which Unit a repository is.
-// The Session client reads it to register Sessions on the right Unit.
+// Identity is the content of .thopus.yaml: which Unit a repository, or a
+// folder of a shared one, is. The Session client reads the nearest one to
+// register Sessions on the right Unit. At a shared repository's root it
+// names no Unit but every Unit of the repository, in Units.
 type Identity struct {
-	Project        string   `yaml:"project"`
-	Problem        string   `yaml:"problem"`
-	Unit           string   `yaml:"unit"`
-	Type           string   `yaml:"type"`
-	ScaffoldedFrom []string `yaml:"scaffoldedFrom"`
+	Project string `yaml:"project"`
+	Problem string `yaml:"problem"`
+	Unit    string `yaml:"unit,omitempty"`
+	// Units are the Units of a shared repository, each with its folder;
+	// only the root's .thopus.yaml of a shared repository has them.
+	Units          []RepositoryUnit `yaml:"units,omitempty"`
+	Type           string           `yaml:"type,omitempty"`
+	ScaffoldedFrom []string         `yaml:"scaffoldedFrom"`
 	// Checks is when CI ran the full check as the Standard's files were
 	// scaffolded: EveryChange or BeforeRelease. Only a Unit with a Standard
 	// has it.
@@ -42,6 +47,10 @@ type Identity struct {
 	// License is the SPDX id of the LICENSE the operator wrote, when a
 	// license was set as the repository was scaffolded.
 	License string `yaml:"license,omitempty"`
+	// Connectors are the Connectors a Unit in a folder of a shared
+	// repository was scaffolded with, which a scaffold recovered from main
+	// records: its pull request's commit is no longer the newest.
+	Connectors []string `yaml:"connectors,omitempty"`
 }
 
 const identityHeader = "# Written once by thopus when this repository was scaffolded.\n" +
@@ -62,8 +71,8 @@ func ParseIdentity(data []byte) (Identity, error) {
 	if err := yaml.Unmarshal(data, &id); err != nil {
 		return Identity{}, fmt.Errorf("parse %s: %w", IdentityPath, err)
 	}
-	if id.Project == "" || id.Unit == "" {
-		return Identity{}, fmt.Errorf("parse %s: project and unit are required", IdentityPath)
+	if id.Project == "" || (id.Unit == "") == (len(id.Units) == 0) {
+		return Identity{}, fmt.Errorf("parse %s: project and either unit or units are required", IdentityPath)
 	}
 	return id, nil
 }

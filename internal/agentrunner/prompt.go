@@ -128,6 +128,11 @@ How to work:
 	} else {
 		b.WriteString("  Do not push.\n")
 	}
+	if job.UnitPath != "" {
+		fmt.Fprintf(&b, "- This repository holds several Units, each in its own folder. Yours, %s, is in %s/:\n"+
+			"  change files only there. The root and the other folders are theirs and the Standard's.\n",
+			job.Unit, job.UnitPath)
+	}
 	check := strings.Join(job.CheckCommand, " ")
 	gated := len(job.AllowedPaths) > 0
 	switch {

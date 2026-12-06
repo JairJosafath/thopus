@@ -35,7 +35,7 @@ once ([Why Kubernetes](#why-kubernetes)).
 | --- | --- |
 | Scope | One Project per namespace; no references across namespaces, reuse is by copying. |
 | Model | A Problem and its Units. A Unit names the Connectors and the other Units it uses; nothing else is modelled. |
-| Unit | An application at the root of its own repository: a new one, or an existing one it adopts with `spec.adopt`; units don't share a repository yet. |
+| Unit | An application in a repository: at the root of its own, a new one or an existing one it adopts with `spec.adopt`, or in a folder of a repository it shares with Units of its Problem that have the same stack (#270). |
 | Unit type | `static-site`, `service`, `job`, `worker`, `mobile-app`, `cli`, `extension`, `operator`, `function`. The operator never branches on a type; a test keeps it so. |
 | Catalog | Framework, Standard, Compute, Deployment, Connector and Domain entries per namespace, each a template repository at a pinned tag or commit, never a branch. A Bundle names one Framework, Standard, Compute and Deployment as a team's choice; a Unit or the planner names it instead of the four, the operator expands it until the scaffold and pins it there, and `status.bundle` says what it expanded to ([plans/done/catalog-bundles.md](plans/done/catalog-bundles.md), #1092). |
 | Scaffolding | Once, at creation. Afterwards only the Standard's files and the AWS operations block follow, through pull requests the operator opens and merges. |
@@ -102,7 +102,7 @@ follows the tree. `metadata.name` is the stable id; `displayName` and
 | --- | --- | --- | --- |
 | Project | nothing | none; name equals the namespace | The whole story, one per namespace |
 | Problem | nothing | none | What to solve: an idea in plain words and its prompts, which a planner Agent turns into Units, or, with no idea, a hand-written group of Units |
-| Unit | Problem | `spec.problemRef` | An application at the root of its own repository, with the Connectors and the other Units it uses |
+| Unit | Problem | `spec.problemRef` | An application at the root of its own repository or in a folder of a shared one, with the Connectors and the other Units it uses |
 | Session | Unit | `spec.unitRef` | An agent or human at work in a devcontainer |
 | Task | Unit | `spec.unitRef` | A goal for a Unit, implemented, checked, reviewed and merged by agents |
 | Crew | Unit | `spec.unitRef` | The Agents that work a Unit's ready issues, and its releases |
@@ -170,11 +170,75 @@ Unit's `status.standard` still read `name@ref`, and the UI's catalog
 pages show the path when it is set.
 
 **A Unit's place.** `spec.place` says where a Unit's code lives:
-`repository`, which defaults to the Unit's name, and `path`, which must be
-empty. CEL holds `place.repository` to the Unit's name for now: every Unit
-sits at the root of a repository of its own, as before units could share
-one (#270). Both are immutable. Every repository name the operator uses goes
-through the one place that reads them (`Unit.Repository()`).
+`repository`, which defaults to the Unit's name, and `path`, a folder of it
+(lower case parts joined by `/`), empty for the root. Both are immutable;
+CEL keeps a repository from being named `problem-*`, a planner's, and an
+adopting Unit at its repository's root. Every repository name the operator
+uses goes through the one place that reads them (`Unit.Repository()`).
+
+**Units that share a repository** (#270; the ontology plan's step 2,
+#500). Units of one Problem may share a repository, each in a folder of its
+own, when they name the same GitProvider, Standard and Deployment: **one
+stack per repository**. The Unit that took the repository first keeps it,
+a scaffolded Unit before one that is not, then by creation time and name; a
+later Unit whose folder is, holds or is inside another's fails
+`Scaffolded=False`, reason `PlaceOverlaps`, and one whose stack or Problem
+differs fails `StackDiffers`, each message naming both Units. A Unit at a
+repository's root has it to itself.
+
+- **The root is one layer.** The Standard renders once at the root, from the
+  first Unit, with the Domains, the dev container and the license, beside
+  two operator files: the root's `.thopus.yaml`, which names no Unit but
+  every Unit with its folder (`units: [{name, path}]`), and a `GNUmakefile`,
+  which GNU make reads before the Standard's `Makefile` and which runs each
+  of its targets in each Unit's folder (`make -C <path> -f <root>/Makefile
+  <target>`), so the Standard's one CI check, and an agent's `make check`,
+  check every Unit; `UNITS=<names>` picks some. Each Unit's Framework,
+  Compute, Deployment and Connectors render under its folder, with the
+  Unit's own `.thopus.yaml` there, which the Session client finds first
+  from inside the folder; a layer's CI workflows land at the root, where CI
+  reads them, named `<unit>-<file>`.
+- **Scaffold once, per Unit.** The first Unit's scaffold is the
+  repository's first commit, root and folder. Each later Unit's is a pull
+  request from `thopus/scaffold-<unit>` that brings its folder and the
+  root's two operator files naming it, which the operator opens and merges
+  at once as its own account, past the checks its rule holds others to: a
+  scaffold lands unchecked, as a first commit does, and CI checks `main`
+  after it. A Unit whose `.thopus.yaml` `main` already holds in its folder
+  is recognised as scaffolded; a Unit in a folder of a repository whose
+  root is not a shared one of its Problem fails `NotShared`.
+- **The root's Standard files are one Unit's to update:** the one whose
+  scaffold made the repository (`status.keepsRepositoryRoot`), or, once it
+  is gone, the scaffolded Unit that took the repository first. The others
+  show `StandardUpdated=True`, reason `SharedRepository`, naming it. A
+  Unit's operations file is in its folder, on a branch named after it too.
+- **The rule and the tags.** The repository has one branch rule, which
+  names every Unit's `.thopus.yaml`; each Unit's release tags,
+  `<path>/v*`, are the operator's to push.
+- **Later Units wait their turn.** A Unit whose repository an earlier Unit
+  took and has not scaffolded yet waits, `Scaffolded=False`, reason
+  `WaitingForRepository`, naming it, so the first makes the repository and
+  the others join it in order.
+- **Work in a shared repository.** The operator sees the repository as
+  each Unit does: the issues it files for a Unit carry the label
+  `unit/<name>`, which it keeps in the repository, and a Unit's Crew,
+  Tasks and planner read only the issues that carry theirs; a Unit's
+  milestones and tags are `<path>/<name>` on the host, `<path>/v1.2.0` for
+  its release v1.2.0, and read as `v1.2.0`, so the release rules are the
+  same as at a root. The fence is the Unit's folder: an agent may change
+  files only under it (`THOPUS_UNIT_PATH`), besides a Standard change's
+  allowed paths, and a change outside is refused as `Out of scope`; its
+  sandbox sets `UNITS=<name>`, so `make check` checks its folder. A Git
+  event of the repository reaches the Units whose folders the paths of a
+  push touch, all of them for a path at the root or a delivery that lists
+  none; each host's push delivery lists them. A Deployment's CI workflow
+  is the root's, as the Deployment is the repository's: k8s-manifests'
+  one image workflow builds the folder a `<path>/v*` tag names (v1.14.0).
+- **The planner** may give a new Unit a `place` in `plan/model.yaml`; a
+  round never changes an existing Unit's.
+
+`thopus scaffold` does the same without a cluster; with no creation times,
+the Unit whose name sorts first takes a repository first.
 
 **Connectors and uses.** A Unit names the Connectors it uses in
 `spec.connectorRefs` (a set, at most 10) and the other Units it uses in
@@ -1685,9 +1749,11 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   the area's one action, such as *New problem*, which opens its form in a
   modal; and a theme (System, Light or Dark) and density kept in the browser
   only.
-- **Seven areas,** each a summary that fits a wide screen, in two or three
+- **Eight areas,** each a summary that fits a wide screen, in two or three
   columns, and one column on a phone: *Needs you* (what waits on a person,
   across projects, in groups per project that fold and with chips by kind),
+  *Overview* (one project at a glance: what in it waits on you, its headline
+  numbers, the loop now and its runs; below),
   *Loop* (one project's development cycle in ten stages, from an idea or a
   bug to a monitored release, with the two reviews that wait on a person
   drawn apart; `ui/src/model/loop.ts`, from the resources alone; a rail of
@@ -1698,8 +1764,24 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   headline numbers, a one-line *Needs a look*, then tabs: the board of Tasks
   by stage, Crews, releases, time and tokens), *Factory* (a dashboard of the
   health, the last hour and the agent slots) and *About*. It opens on *Needs
-  you* when it has items, else *Story*. An area's tab or the Loop's stage is
+  you* when it has items, else on the project's *Overview*. An area's tab or the Loop's stage is
   `tab=` in the address; a fold is kept in the browser only.
+- ***Overview*** (#495, after the Figma file's *02 Dashboard*) is an area of
+  one project, beside *Needs you* in the sidebar, not the head of *Work*.
+  Work is across projects and answers what the factory is doing; the
+  dashboard answers how one project is doing, and its loop is one
+  project's, so it sits with the project's areas. It replaces *Story* as the
+  page a quiet factory opens on, since Story gives way to the Problem page
+  ([plans/ontology.md](plans/ontology.md), *The UI*, step 7) and a person
+  coming back wants the project's state before its parts. Top to bottom:
+  what in the project waits on you, the oldest four as a strip, each opening
+  its page over *Needs you* (`ui/src/model/overview.ts`); Work's headline
+  numbers for the project's Tasks; the Loop's stages in their three phases,
+  a stage opening the Loop on it; the agent slots, which every project
+  shares, as a meter with the project's Tasks waiting for one; and the
+  project's runs, the Tasks holding a slot or waiting for one. It reads the
+  stages and numbers now, not over a period: the resources keep no history
+  to compare with.
 - **Object pages** open in a drawer over the area they came from (full width
   with `full=1`); the address keeps `ns`, `kind` and `name`, so a link opens
   one. They share one header (`ui/src/components/ObjectHeader.tsx`):
@@ -2519,8 +2601,9 @@ The Kind environment, the `config/samples/webshop/` story and the e2e fixture
 
 ## Out of scope and open points
 
-- **Out of scope:** monorepos (an existing repository of one application
-  may be adopted with `spec.adopt`); Component and Code
+- **Out of scope:** adopting a monorepo (an existing repository of one
+  application may be adopted with `spec.adopt`; Units share only a
+  repository thopus scaffolded for them, above); Component and Code
   levels; provisioning data stores (a Connector only scaffolds: the files
   it writes may run the store, as postgres's StatefulSet, dynamodb's table or rds's cluster,
   but the operator creates none); monitoring the apps itself, beyond what a

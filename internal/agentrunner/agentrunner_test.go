@@ -2099,6 +2099,38 @@ func TestTestsGitRunsNoAutoMaintenance(t *testing.T) {
 	}
 }
 
+// #270: an agent working a Unit in a folder of a shared repository may
+// change files only there; a change outside is refused and nothing is
+// pushed, while one inside goes out as before.
+func TestRunImplementKeepsToTheUnitsFolder270(t *testing.T) {
+	ctx := context.Background()
+	t.Run("a file outside the folder", func(t *testing.T) {
+		url := standardRepo(t)
+		job := standardJob(t, url)
+		job.UnitPath = "orders"
+		agent := filesAgent{files: map[string]string{"orders/app.py": "x\n", "catalog/app.py": "y\n"}, summary: "Done."}
+		got := Run(ctx, job, agent, t.TempDir())
+		if !model.IsScopeRefusal(got.Error) || !strings.Contains(got.Error, "catalog/app.py, outside orders/") {
+			t.Errorf("Error = %q", got.Error)
+		}
+		if branchHead(t, url, "task/add-crop") != "" {
+			t.Error("a refused change was pushed")
+		}
+	})
+	t.Run("files inside the folder", func(t *testing.T) {
+		url := standardRepo(t)
+		job := standardJob(t, url)
+		job.UnitPath = "orders"
+		agent := filesAgent{files: map[string]string{"orders/app.py": "x\n"}, summary: "Done."}
+		if got := Run(ctx, job, agent, t.TempDir()); got.Error != "" || got.Commit == "" {
+			t.Fatalf("Run() = %+v", got)
+		}
+		if fileIn(t, cloneTask(t, url), "orders/app.py") != "x\n" {
+			t.Error("the change is missing from the task branch")
+		}
+	})
+}
+
 // A context kind thopus never saw reaches the agent as the planner wrote
 // it: the runner clones the Unit's slice and the prompt holds it (#501).
 func TestRunGivesTheAgentItsUnitsSliceOfTheContext(t *testing.T) {

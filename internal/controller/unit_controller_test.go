@@ -102,16 +102,15 @@ var _ = Describe("Unit", func() {
 })
 
 var _ = Describe("Unit's place and uses", func() {
-	It("sits at its repository's root, in a repository named after it", func() {
+	It("sits in a repository named after it, or in a folder of a shared one (#270)", func() {
 		ns := newProjectNamespace()
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
-		unit.Spec.Place = &factoryv1beta1.UnitPlace{Path: "services/orders"}
-		Expect(k8sClient.Create(ctx, unit)).To(MatchError(ContainSubstring("path must be empty")))
-		unit.Spec.Place = &factoryv1beta1.UnitPlace{Repository: "shop"}
-		Expect(k8sClient.Create(ctx, unit)).To(MatchError(ContainSubstring("place.repository is the Unit's name")))
-		unit.Spec.Place = &factoryv1beta1.UnitPlace{Repository: "orders-api"}
-		Expect(k8sClient.Create(ctx, unit)).To(Succeed())
 		Expect(unit.Repository()).To(Equal("orders-api"))
+		Expect(unit.Path()).To(BeEmpty())
+		unit.Spec.Place = &factoryv1beta1.UnitPlace{Repository: "shop", Path: "services/orders"}
+		Expect(k8sClient.Create(ctx, unit)).To(Succeed())
+		Expect(unit.Repository()).To(Equal("shop"))
+		Expect(unit.Path()).To(Equal("services/orders"))
 		Expect(patch(unit, func() { unit.Spec.Place = nil })).To(MatchError(ContainSubstring("place is immutable")))
 	})
 

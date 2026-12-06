@@ -357,6 +357,11 @@ a job, a Job instead of the Deployment).
   service and pushes the image to the project's own container registry as
   `$CI_REGISTRY_IMAGE:<tag>`, as no operator does without a cluster
   (`TestGitLabContainersTakeInEveryWorkflow296`).
+  Since v1.14.0 (#270), in a repository Units share, the one workflow, at
+  the root, also builds on a `<folder>/v*` tag: the Dockerfile of that
+  folder, into `<repository>-<folder>-<tag>.oci.tar` (GitLab:
+  `$CI_REGISTRY_IMAGE/<folder>:<tag>`), so each Unit's release ships its
+  own image (`TestK8sManifestsBuildsTheTaggedFolder270`).
 - Deploy: the manifests, with the image `<unit>:dev`; the `argoCD`
   DeployTarget ships them at each release (#1072), and the README says how
   to ship them yourself.
