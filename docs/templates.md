@@ -37,7 +37,7 @@ Every template's version after the rename to thopus (#400) keeps its inputs
 under `.thopus/` and names thopus where it named the old name:
 `.thopus.yaml`, Go module paths under `thopus.local/`, the npm scope `@thopus`,
 uv's index `thopus`, the AWS tags `thopus:project`, `thopus:system` and
-`thopus:container`, and the toolchain image `thopus/go:1.26`. An operator from
+`thopus:container` (which now carry the Problem's and the Unit's names), and the toolchain image `thopus/go:1.26`. An operator from
 then on reads only `.thopus/`, so it renders only those versions; each
 template's minor version went up for it.
 
@@ -175,10 +175,10 @@ A TypeScript command-line program for Node 22, bundled by esbuild and packed by
 - README: `README.md.tmpl`: use, install the tarball, develop, `make dist`,
   layout.
 - Deploy: gitea-release in "node cli" attaches
-  `dist/<scope sans @>-<container>-<version>.tgz` (`thopus-<container>-<version>.tgz`
+  `dist/<scope sans @>-<unit>-<version>.tgz` (`thopus-<unit>-<version>.tgz`
   by default, how `npm pack` names a scoped package) to the tag's release, and
   the Crew publishes the tarball to the owner's npm registry (#1229). Since
-  v1.1.0 `package.json` names the package `<scope>/<container>`, the scope
+  v1.1.0 `package.json` names the package `<scope>/<unit>`, the scope
   from the GitProvider's `spec.packages` (`@thopus` by default), set at
   scaffold time and never again (#1231); since v1.1.1 the README names the
   scoped tarball, as ts-standard's `make dist` help does since v1.6.1 (#1695).
@@ -197,7 +197,7 @@ without its port, which `uv` matches on, and its login is `__token__` when
 `THOPUS_PYPI_TOKEN` is set (#1696). Since v1.6.0 it supports a `job` with
 python-cli, and `AGENTS.md` has a job's rules: run once, exit non-zero on
 failure, safe to redo (#1595).
-Since v1.7.0 `AGENTS.md` tells the implementer which Domains the system is
+Since v1.7.0 `AGENTS.md` tells the implementer which Domains the Problem is
 about and to read `docs/agents/domain/<name>/README.md` and its topic files
 before planning a change, and the reviewer guide to check the change against
 each domain's common mistakes; without Domains both read as before (#1758).
@@ -237,7 +237,7 @@ own registries and the workflow's token, so `npm ci` fetches factory
 packages; `AGENTS.md` says how one is added (#1231). Since v1.6.2 `~/.netrc`
 names the index's host without its port, which `uv` matches on, and its
 login is `__token__` when `THOPUS_PYPI_TOKEN` is set (#1696).
-Since v1.7.0 `AGENTS.md` tells the implementer which Domains the system is
+Since v1.7.0 `AGENTS.md` tells the implementer which Domains the Problem is
 about and to read `docs/agents/domain/<name>/README.md` and its topic files
 before planning a change, and the reviewer guide to check the change against
 each domain's common mistakes; without Domains both read as before (#1758).
@@ -267,7 +267,7 @@ a GitHub App (#418).
 ### postgres (v1.4.0)
 
 A Connector: on Kubernetes (`deploy/k8s/connector-postgres.yaml`) a
-single-replica Postgres StatefulSet and headless Service `<container>-postgres`
+single-replica Postgres StatefulSet and headless Service `<unit>-postgres`
 and a ConfigMap with `DATABASE_URL`; a Postgres in the devcontainer.
 
 - CI: `make test-templates`, combo "fastapi service with postgres": the
@@ -289,7 +289,7 @@ and a ConfigMap with `DATABASE_URL`; a Postgres in the devcontainer.
 - Deploy: `postgres:17.11-alpine` by digest, user 70, a 1Gi volume per
   replica, `pg_isready` as the readiness and liveness probe. A human run of
   Kind would show the pod Ready; no agent runs one.
-- Auth: the password comes from Secret `<container>-postgres` (key
+- Auth: the password comes from Secret `<unit>-postgres` (key
   `password`), which the user makes: Postgres reads it as
   `POSTGRES_PASSWORD`, the app (k8s-manifests' Deployment) as `PGPASSWORD`.
 - Logging: n/a: no code.
@@ -317,11 +317,11 @@ a job, a Job instead of the Deployment).
   `.dockerignore`, port and probes per Framework, no Service for a worker);
   `make validate-yaml` builds the orders-api, storefront and payments-worker
   renders. With the `postgres` Connector, the Deployment sets `PGPASSWORD`
-  from Secret `<container>-postgres` (`TestPostgresRunsOnKubernetes`), and
+  from Secret `<unit>-postgres` (`TestPostgresRunsOnKubernetes`), and
   for python-fastapi (since v1.7.0, #1528) its readiness probe asks
   `/readyz`, which runs `SELECT 1`: a pod whose database is down leaves the
   Service, and liveness stays on `/healthz`. For python-fastapi (since
-  v1.8.0, #1540) `auth.yaml` writes ConfigMap `<container>-auth` with
+  v1.8.0, #1540) `auth.yaml` writes ConfigMap `<unit>-auth` with
   placeholder `OIDC_ISSUER` and `OIDC_AUDIENCE`, which the Deployment loads
   through `envFrom`, so the app starts; the README says to set both. For a
   job (since v1.9.0, #1587) `job.yaml` is a `batch/v1` Job, `restartPolicy:
@@ -345,26 +345,26 @@ a job, a Job instead of the Deployment).
   Dockerfiles `RUN` only in stages on `$BUILDPLATFORM`
   (`TestDockerfilesRunOnlyOnTheBuildPlatform`,
   `TestK8sManifestsBuildsItsImageOnRelease`). Since v1.10.0 (#300) a
-  Container on GitHub Actions gets `.github/workflows/image.yaml`: the same
+  Unit on GitHub Actions gets `.github/workflows/image.yaml`: the same
   build with `docker buildx` in a builder of the job's own on the runner's
   Docker, the image labelled `org.opencontainers.image.source` with the
   repository (how GitHub links a package to it), and the archive attached to
   the tag's GitHub release through the API; the README names the host's
   folder (`TestCatalogEntriesShipGitHubActions300`). What it renders for
-  Gitea Actions is unchanged. Since v1.11.0 (#296) a Container on GitLab CI
+  Gitea Actions is unchanged. Since v1.11.0 (#296) a Unit on GitLab CI
   gets `.gitlab/workflows/image.yaml`, which `.gitlab-ci.yml` takes in: the
   job `build-image`, on a `v*` tag, builds the same way on a Docker-in-Docker
   service and pushes the image to the project's own container registry as
   `$CI_REGISTRY_IMAGE:<tag>`, as no operator does without a cluster
   (`TestGitLabContainersTakeInEveryWorkflow296`).
-- Deploy: the manifests, with the image `<container>:dev`; the `argoCD`
+- Deploy: the manifests, with the image `<unit>:dev`; the `argoCD`
   DeployTarget ships them at each release (#1072), and the README says how
   to ship them yourself.
 - Logging, Auth: n/a: it packages the app's.
 
 ### gitea-release (v1.13.0)
 
-A Deployment for cli, extension and operator Containers, and for the AWS
+A Deployment for cli, extension and operator Units, and for the AWS
 Frameworks' function, service, static-site, worker and job ones:
 `.gitea/workflows/release.yaml` runs `make dist VERSION=<tag>` on a `v*` tag
 and attaches `dist/` to the tag's release. For an operator an `image` job
@@ -397,7 +397,7 @@ Since v1.9.0 the release job runs on `go-release`, not `go`: a pool
 label whose pods start from the toolchain image's warm Go cache on an
 emptyDir of their own and share it with no other job, so the signed release
 files link nothing a pull request's job left in the project's cache (#1141).
-Since v1.10.0 (#300) a Container on GitHub Actions gets
+Since v1.10.0 (#300) a Unit on GitHub Actions gets
 `.github/workflows/release.yaml`, which keeps the catalog entry's name: the
 `release` job runs in the Go toolchain image (`THOPUS_CI_IMAGE_GO`, else the
 pinned one, #263) with the Standards' step that says where the owner's
@@ -410,7 +410,7 @@ first: 401, 403 and 404 name the digest just built, since the registry
 answers alike for an image that is not there and one the job's token may
 not read. `RELEASING.md` names the host's folder, release page and runners.
 What it renders for Gitea Actions is unchanged.
-Since v1.11.0 (#296) a Container on GitLab CI gets
+Since v1.11.0 (#296) a Unit on GitLab CI gets
 `.gitlab/workflows/release.yaml`: the `release` job runs `make dist` in the
 Go toolchain image with the same packages step, uploads each file of `dist/`
 to the project's generic package registry under `release/<tag>` and links it
@@ -456,7 +456,7 @@ agents that build and review one, in plain prose and with no stack. A
 catalog and search, cart, checkout and orders, stock, payments, pricing and
 money, and accounts and personal data; every topic file has the four
 headings *Practices*, *Common mistakes*, *Controversies* (the choice this
-domain makes and why) and *Sources*. Built as the Domain of a Container
+domain makes and why) and *Sources*. Built as the Domain of a Unit
 (`domainRefs: [webshop]` on the webshop's `webshop-core`), every file lands
 under `docs/agents/domain/webshop/`, and the Standard's `AGENTS.md` and
 `docs/agents/reviewer.md` point the implementer and the reviewer at it
@@ -464,13 +464,13 @@ under `docs/agents/domain/webshop/`, and the Standard's `AGENTS.md` and
 Domain is Markdown the agents read, so most promises don't apply.
 
 - CI: rendered in the python-fastapi combination of `templateCombos`
-  (`TestEveryTemplateRenders`), whose Container names the Domain; the
+  (`TestEveryTemplateRenders`), whose Unit names the Domain; the
   shell combo of the same name in `hack/test-templates.sh` renders it too
   (`hack/render` takes `Domain=webshop-domain`) and runs that repository's
   `make check` to green.
 - Tests: `TestDomainTemplatesHaveTheShape` checks the shape of every
   `*-domain` folder (Markdown only, the README names every topic file, the
-  four headings) and builds it as a Container's Domain.
+  four headings) and builds it as a Unit's Domain.
 - README: the template's own `README.md`, the file an agent reads first.
 - Lint, Deploy, Logging, Auth: n/a: prose, with no code, service or user.
 
@@ -480,12 +480,12 @@ Domain is Markdown the agents read, so most promises don't apply.
 
 A Go command-line program. Since v1.2.0 its module path is `{{ .GoModule }}`:
 the repository's own on a host that serves Go modules from repositories,
-such as GitHub, else `thopus.local/<project>/<container>` (#418).
+such as GitHub, else `thopus.local/<project>/<unit>` (#418).
 
 - CI: `make test-templates`, combo "go cli": its `make check`, then
   `make dist VERSION=v0.1.0`, checking the six binaries and `SHA256SUMS` in
   `dist/`. `.github/workflows/verify-release.yml`'s "Getting started" step
-  also releases a go-cli Container on Kind for each minor release.
+  also releases a go-cli Unit on Kind for each minor release.
 - Tests: `main_test.go.tmpl` (the whole program through `run()`), run by
   go-standard's `make test`.
 - Lint: go-standard's golangci-lint, gofumpt, goimports and `go vet`.
@@ -507,7 +507,7 @@ as go-cli's are (#418).
   with `kubebuilder create api`, which that script runs.
 - Lint: go-operator-standard's golangci-lint.
 - README: the factory's own, written by `hack/template-go-kubebuilder`
-  (#1477): the Container's display name and description, `kubebuilder create
+  (#1477): the Unit's display name and description, `kubebuilder create
   api` first, `make check`, `make install run`, `make dist` and what
   gitea-release attaches; the Go version is `go.mod`'s.
 - Deploy: gitea-release builds the image (the builder stage runs on
@@ -531,12 +531,12 @@ A VS Code extension in TypeScript, with a stand-in `vscode` module so its tests
 run in Node.
 
 - CI: `make test-templates`, combo "vscode extension": its `make check`, then
-  `make dist` at its version, checking `dist/<container>-<version>.vsix`.
+  `make dist` at its version, checking `dist/<unit>-<version>.vsix`.
 - Tests: `src/greeting.test.ts` and `src/extension.test.ts`; `package-check`
   runs `vsce package`.
 - Lint: ts-standard's.
 - README: `README.md.tmpl`: install the `.vsix`, develop, `make dist`.
-- Deploy: gitea-release attaches `dist/<container>-<version>.vsix`.
+- Deploy: gitea-release attaches `dist/<unit>-<version>.vsix`.
 - Logging: a `LogOutputChannel` named after the extension (`src/extension.ts.tmpl`);
   the command logs at `info` when it runs and at `error` when it fails.
 - Auth: n/a: it runs in the user's editor.
@@ -545,7 +545,7 @@ run in Node.
 
 The Go rulebook, and its kubebuilder variant (protected generated paths,
 envtest).
-Since v1.4.0 `AGENTS.md` tells the implementer which Domains the system is
+Since v1.4.0 `AGENTS.md` tells the implementer which Domains the Problem is
 about and to read `docs/agents/domain/<name>/README.md` and its topic files
 before planning a change, and the reviewer guide to check the change against
 each domain's common mistakes; without Domains both read as before (#1758).
@@ -600,13 +600,13 @@ which the operator keeps where the GitProvider has a GitHub App (#418).
 
 ### factory-self (v1.3.0)
 
-The Standard of the factory's own repository, adopted by Container
+The Standard of the factory's own repository, adopted by Unit
 `thopus` ([self-hosting.md](plans/done/self-hosting.md), decision 5). Its only
 file for Gitea Actions is a plain `.gitea/workflows/check.yaml`, the same
 bytes in the repository; its `protectedPaths` are the fence agents may not
 change. Since v1.1.0 (#300) it keeps `.github/workflows/check.yaml` for
 GitHub Actions too, the same `make check` in the Go toolchain image, so a
-Container that picks it on GitHub does not end in `UnsupportedCIError`; the
+Unit that picks it on GitHub does not end in `UnsupportedCIError`; the
 factory's own home on GitHub still adopts its repository and names its own
 workflows' checks. Since v1.2.0 (#296) it keeps `.gitlab/workflows/check.yaml`
 for GitLab CI as well.
@@ -677,7 +677,7 @@ host without its port, as ts-standard v1.6.2's does (#1696). Since v1.19.0
 `dist/` (`infra/dist.ts`, tested by `infra/dist.test.ts` on a synth) for
 gitea-release to attach (#1607); v1.19.1's runbook passes Prettier
 (#1610).
-Since v1.20.0 `AGENTS.md` tells the implementer which Domains the system is
+Since v1.20.0 `AGENTS.md` tells the implementer which Domains the Problem is
 about and to read `docs/agents/domain/<name>/README.md` and its topic files
 before planning a change, and the reviewer guide to check the change against
 each domain's common mistakes; without Domains both read as before (#1758).
@@ -695,7 +695,7 @@ release that carries the `attrDbClusterArn` selection, the key-of-the-stack
 encryption rule and the secret acknowledgement, which landed after v1.21.0
 was tagged, and its `infra/standard.test.ts` passes a rendered copy's `tsc`
 under `exactOptionalPropertyTypes`: the probe cluster's overrides allow
-`undefined` and its props are cast as `DatabaseClusterProps` (#1987). Since v1.22.0 a Container
+`undefined` and its props are cast as `DatabaseClusterProps` (#1987). Since v1.22.0 a Unit
 with the `rds` Connector has its runbook restore the cluster to a point in
 time and when it is gone, its AWS digest an _Aurora PostgreSQL_ section,
 and its implementer guide the data rule (`RDS_*`, the Data API or a
@@ -718,13 +718,13 @@ resources: what the stacks keep, their alarms and the steps particular to
 them (the dead-letter queues, the schedule, the rule, the traces, the
 network, what production costs) are in `docs/runbook-resources.md`, which
 the Standard writes but doesn't protect, so a real stack's first change,
-which replaces the scaffold's `Items` table, edits the Container's file and
+which replaces the scaffold's `Items` table, edits the Unit's file and
 no Standard file. The guides say a change to what the stacks keep or alarm
 on updates that file in the same pull request
 (`TestAWSStandardRunbookNamesNoScaffoldResource276`, #276). Since v1.33.0
 `AGENTS.md` and both role guides say one rule, word for word, on a file a
 change makes stale: a protected one goes to a Standard change, in a commit
-of its own, and never blocks a normal pull request; one the Container owns
+of its own, and never blocks a normal pull request; one the Unit owns
 is updated in the same pull request. The reviewer guide says which checks
 count as CI (the Standard's `check`, others only when the repository names
 them), how to diff a stacked or older-based branch, to revert the code and
@@ -776,7 +776,7 @@ say when to use one, what replay requires, and that a run's failure is its
 execution's status, never a list of error types
 (`TestAWSStandardKnowsDurableFunctions275`, #275).
 
-Since v1.39.0 `make check` also runs the extra test sets a Container
+Since v1.39.0 `make check` also runs the extra test sets a Unit
 declares in `test-sets.txt`, its own file (one a line: the arguments `go
 test`, pytest or `vitest run` takes after its own, such as a build tag), so
 a build-tagged test runs in CI without a Standard change. A line that starts
@@ -805,12 +805,12 @@ guide that the root job alone covers the root tests
 ### dynamodb (v1.5.0)
 
 A Connector: a CDK construct (`infra/connector_dynamodb.ts`) making one
-on-demand, encrypted table for a function Container. Since v1.1.0
+on-demand, encrypted table for a function Unit. Since v1.1.0
 `connectDynamoDB` takes a `DataStoreUser` (anything `IGrantable` with an
 `addEnvironment`: a Lambda `Function`, a task role with its container, an
 instance role with its unit's environment) in place of a Lambda, and its
 file refuses a Framework that renders no `infra/connectors.ts` with
-`{{ fail }}`, so the Container fails with a `TemplateError` naming the
+`{{ fail }}`, so the Unit fails with a `TemplateError` naming the
 Framework and the Connector instead of getting a file nothing calls (#1739,
 [docs/plans/done/aws-data-stores.md](plans/done/aws-data-stores.md)). Since v1.2.0 it
 supports `service` too, for aws-fargate-ts (the task role and the App
@@ -844,7 +844,7 @@ privilege without dropping the Connector (#274).
   production. aws-lambda-ts, aws-lambda-py and aws-lambda-go wire it in
   (#1393, #1740), aws-fargate-ts and aws-ec2-ts (#1742), and aws-queue-ts,
   aws-event-ts and aws-schedule-ts (#1741); the other AWS Frameworks fail
-  the Container until their step of the plan.
+  the Unit until their step of the plan.
 - Auth: `table.grant(fn, ...)` grants the item calls on that table only, and
   only those each function is given.
 - README, Logging: n/a: it writes no README and has no runtime code.
@@ -853,8 +853,8 @@ privilege without dropping the Connector (#274).
 
 A Connector: a CDK construct (`infra/connector_rds.ts`) making one Aurora
 Serverless v2 PostgreSQL 16 cluster for a function, service, worker or job
-Container (`worker` and `job` since #1925, `service` since #1926), with a
-database named after the Container, its own customer managed key, a
+Unit (`worker` and `job` since #1925, `service` since #1926), with a
+database named after the Unit, its own customer managed key, a
 generated secret in Secrets Manager, the Data API and IAM database
 authentication on (#1923, [docs/plans/done/aws-rds.md](plans/done/aws-rds.md)).
 `connectRDS` takes a `DataStoreUser` as `connectDynamoDB` does, with an
@@ -866,7 +866,7 @@ rotates the secret every 30 days, is deletion-protected and snapshotted on
 removal; development scales 0 to 1 ACU, pauses, keeps 1 day and goes with
 the stack. Its file refuses a Framework that renders no
 `infra/connectors.ts` with `{{ fail }}`, and the catalog's `wiredBy` refuses
-a Container on a Framework that doesn't wire it (`NotWired`).
+a Unit on a Framework that doesn't wire it (`NotWired`).
 
 - CI: `make test-templates`, combos "aws lambda function with rds", "aws
   lambda function with dynamodb and rds" and their "in go" and "aws python"
@@ -905,7 +905,7 @@ a Container on a Framework that doesn't wire it (`NotWired`).
 
 ### hello, hello-standard, hello-html, hello-html-standard
 
-The end-to-end suite's fixtures (`test/e2e`): the smallest Container, page and
+The end-to-end suite's fixtures (`test/e2e`): the smallest Unit, page and
 Standards, kept tiny on purpose so a stand-in agent's Task is fast. Every
 promise but a README is n/a for them; `hello-standard`'s `make check` runs
 `hello.sh` and expects `hello, world`. They ship nothing a user builds on.
@@ -922,7 +922,7 @@ gitea-release v1.11.0, go-standard and go-operator-standard v1.9.0,
 hello-html v1.3.0, hello-standard v1.4.0, k8s-manifests v1.11.0,
 python-standard v1.12.0 and ts-standard v1.12.0
 (`TestCatalogPinsCarryTheirGitLabCI296`). GitLab reads one file,
-`.gitlab-ci.yml`, which two templates of one Container can't both write, so
+`.gitlab-ci.yml`, which two templates of one Unit can't both write, so
 each keeps its workflow under `.gitlab/workflows/` and the scaffold writes
 `.gitlab-ci.yml` itself (`model.CI.Entry`): a pipeline per merge request and
 per push to a branch with none open or of a tag, taking in

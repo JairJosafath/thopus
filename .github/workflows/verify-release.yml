@@ -622,7 +622,7 @@ jobs:
           $KUBECTL -n webshop wait crew/stand-in-demo --for=jsonpath='{.status.lastRelease.run}'=Succeeded --timeout=60m ||
             { $KUBECTL -n webshop get crew stand-in-demo -o yaml | tail -60; $KUBECTL -n webshop get tasks -o wide; exit 1; }
           $KUBECTL -n webshop get problem stand-in-demo
-          $KUBECTL -n webshop get problem stand-in-demo -o jsonpath='{range .status.apps[*]}{.container}: {.message}{"\n"}{end}'
+          $KUBECTL -n webshop get problem stand-in-demo -o jsonpath='{range .status.apps[*]}{.unit}: {.message}{"\n"}{end}'
           # The guide says the release run put the binaries and SHA256SUMS on
           # the tag's Gitea release.
           tag=$(get crew/stand-in-demo '{.status.lastRelease.tag}')
@@ -819,7 +819,7 @@ jobs:
           $KUBECTL get deployments,statefulsets,jobs -A >workloads.txt 2>&1 || true
           $KUBECTL get events -A --sort-by=.lastTimestamp >events.txt 2>&1 || true
           $KUBECTL top node >top.txt 2>&1 || true
-          $KUBECTL -n webshop get projects,gitproviders,softwaresystems,containers,datastores,relationships -o wide >webshop.txt 2>&1 || true
+          $KUBECTL -n webshop get projects,gitproviders,problems,units -o wide >webshop.txt 2>&1 || true
           $KUBECTL -n webshop get container orders-api -o yaml >orders-api.yaml 2>&1 || true
           if [ "$GUIDE" = run ]; then
             $KUBECTL -n webshop get agents,crews -o wide >first-app.txt 2>&1 || true

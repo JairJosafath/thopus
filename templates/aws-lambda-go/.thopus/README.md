@@ -7,7 +7,7 @@ the function with Go and synthesizes the CloudFormation offline.
 
 - **Supports:** `function`
 - **Layout:** the function is its own Go module in `src/` (`src/go.mod`,
-  module `thopus.local/<project>/<container>`), apart from `node_modules/`,
+  module `thopus.local/<project>/<unit>`), apart from `node_modules/`,
   whose stray `.go` files (aws-cdk's `cdk init` templates, flatted's Go port)
   would otherwise be part of it and break `go mod tidy`. `src/main.go` loads
   the AWS configuration and creates the DynamoDB client once, in `main`,
@@ -80,7 +80,7 @@ the function with Go and synthesizes the CloudFormation offline.
   `connectorRefs` name that this Framework knows (`dynamodb`, whose
   `infra/connector_dynamodb.ts` makes the table, and since v1.5.0 `rds`,
   whose `infra/connector_rds.ts` makes an Aurora Serverless v2 PostgreSQL
-  cluster), and none otherwise. A `DataStore` is a `Table` or a
+  cluster), and none otherwise. A `ConnectorStore` is a `Table` or a
   `DatabaseCluster`. The stack calls each entry with the function and the
   tier's `TIER_RULES`, so the Connector makes its store, grants the function
   its calls and hands it the store's name or ARNs; the stack alarms on a

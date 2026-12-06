@@ -26,7 +26,7 @@ import (
 func TestTreeSub(t *testing.T) {
 	repo := tree(
 		"CLAUDE.md", "# church-ops",
-		"model/system.yaml", "kind: SoftwareSystem",
+		"model/system.yaml", "kind: Problem",
 		"domains/ops/README.md", "# Ops",
 		"domains/ops/glossary/terms.md", "# Terms",
 		"domains/opsx/README.md", "# Not ops",

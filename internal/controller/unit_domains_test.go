@@ -222,7 +222,7 @@ var _ = Describe("Unit domains", func() {
 		// Domain beside them. Only the subtree is the Domain.
 		gitFake.AddTemplate(domain.Spec.Template.URL, domain.Spec.Template.Ref, scaffold.Tree{
 			"CLAUDE.md":              {Data: []byte("# church-ops\n")},
-			"model/system.yaml":      {Data: []byte("kind: SoftwareSystem\n")},
+			"model/system.yaml":      {Data: []byte("kind: Problem\n")},
 			"domains/ops/README.md":  {Data: []byte("# Ops\n")},
 			"domains/ops/members.md": {Data: []byte("# Members\n")},
 		})

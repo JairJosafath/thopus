@@ -37,7 +37,7 @@ same token:
 - A lower `maxRounds` applies to running Tasks too: one already at or past it
   fails if its current round isn't accepted, instead of starting another.
 - A new template tag moves each Standard's `ref`, and the operator opens and
-  merges a Standard update pull request in each of its Containers. A running
+  merges a Standard update pull request in each of its Units. A running
   Task's pull request goes behind `main` and takes a merge round, as after any
   other merge.
 
@@ -55,32 +55,32 @@ or retypes a field, never adds a required one and never tightens a rule so
 that an object you applied before is refused after; a change that must break
 waits for a new version that converts your objects. See [Compatibility](../design.md#compatibility).
 
-**A quiet moment anyway.** Pause a Brief, and with it every Crew it made, in
+**A quiet moment anyway.** Pause a Problem, and with it every Crew it made, in
 one step: the Pause button on its card in the UI sets its `spec.paused` to
 `true`, and Resume sets it back to `false`. Pause a Crew of your own with its
 `spec.paused` through kubectl, or, with the UI's actions on (*UI actions behind
 an Ingress* below), with the Pause crew button on its page. A paused Crew starts no issue and a paused
-Brief no round, but a Task already started runs to its end. The Brief's
+Problem no round, but a Task already started runs to its end. The Problem's
 `Paused` condition, which its card shows while it is paused, counts them down
 until it says `Paused; nothing is running`; for a Crew, `kubectl get tasks`
 shows which are still running. With kubectl:
 
 ```bash
-kubectl -n cel-lens patch brief cel-lens --type merge -p '{"spec":{"paused":true}}'
-kubectl -n cel-lens get brief cel-lens -o jsonpath='{.status.conditions[?(@.type=="Paused")].message}'; echo
+kubectl -n cel-lens patch problem cel-lens --type merge -p '{"spec":{"paused":true}}'
+kubectl -n cel-lens get problem cel-lens -o jsonpath='{.status.conditions[?(@.type=="Paused")].message}'; echo
 kubectl -n webshop patch crew orders-cli --type merge -p '{"spec":{"paused":true}}'
 kubectl -n webshop get tasks
 ```
 
-Resume with `false`, or a Brief with its card's Resume button. Resuming a
-Brief unpauses only the Crews it paused (the annotation
-`factory.thopus.io/paused-by: brief` marks them), so a Crew you paused by hand
+Resume with `false`, or a Problem with its card's Resume button. Resuming a
+Problem unpauses only the Crews it paused (the annotation
+`factory.thopus.io/paused-by: problem` marks them), so a Crew you paused by hand
 stays paused.
 
 ## UI actions behind an Ingress
 
-Off by default, the UI's actions (a Brief's and a Crew's settings, a release
-re-run, a scaffold retry, a Container's checks and its answer to a Standard's
+Off by default, the UI's actions (a Problem's and a Crew's settings, a release
+re-run, a scaffold retry, a Unit's checks and its answer to a Standard's
 bump, a Task from a goal, a Standard's `ref`) are made as
 the UI's ServiceAccount over port-forward, with `ui.actions.enabled: true`
 alone. Behind an Ingress a person signs in with OIDC, and every write is made
@@ -173,7 +173,7 @@ What the address changes:
 - **Remote CI.** With an `https://` address on port 443, the chart's
   GitProviders get it as `ci.giteaActions.publicURL`, so a remote test
   environment runs CI jobs ([Run CI jobs on it](agents.md#run-ci-jobs-on-it)).
-- **Deploys to this cluster.** An Application names a Container's image by
+- **Deploys to this cluster.** An Application names a Unit's image by
   the registry the operator pushed it to, the in-cluster name. Give the
   `argoCD` DeployTarget the address's host as `imageRegistry` and the
   operator copies each release's image there (the same Gitea and

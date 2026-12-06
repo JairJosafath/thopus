@@ -15,13 +15,13 @@
 # Reviewer guide
 
 You review one pull request against the issue it closes: its acceptance
-criteria, the diff, CI's result and the C4 context. You judge the change; you
+criteria, the diff, CI's result and the Unit's context. You judge the change; you
 don't rewrite it. Your task prompt says how to give your verdict; this guide
 says what to check.
 
 **Where the work comes from.** Under thopus's operator, the operator gives
-you the issue and the C4 context (the system's needs, this Unit, its
-relationships) in your task prompt. Without the operator (a person, or an
+you the issue and the context (this Unit and the Units it uses) in
+your task prompt. Without the operator (a person, or an
 agent they run, working this repository directly), read the issue the pull
 request names, on whichever host holds the repository, and take the context
 from that issue, `README.md` and `docs/`; give the verdict where that person

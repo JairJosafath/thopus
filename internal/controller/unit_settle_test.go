@@ -26,13 +26,13 @@ import (
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
-// #43: a model applied in one go may create a Unit's Relationships after
-// it. The scaffold waits out a settle window after the Unit's creation,
-// so they count, and the Connector they name is scaffolded.
+// #43: a quick edit may name a Unit's Connector just after its creation.
+// The scaffold waits out a settle window after the Unit's creation, so the
+// Connector the edit names is scaffolded.
 //
 // The window is measured from creationTimestamp, which is cut to the second,
 // and the suite's manager may still be starting when the spec begins, so the
-// Relationship is created a second after the Unit itself rather than a
+// edit is made a second after the Unit itself rather than a
 // second after Settling is first seen, and the window is wide enough that a
 // slow start can't close it first.
 const settleSpecWindow = 6 * time.Second

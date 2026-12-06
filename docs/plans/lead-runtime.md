@@ -66,7 +66,7 @@ Code is cited as it is on main at 633ffc0.
 
    The runtime is not a field in the manifests. It is whatever reads them:
    the operator reads the API server, the `thopus` binary reads `model/`. So
-   a model moves between runtimes unchanged, and a Container repository
+   a model moves between runtimes unchanged, and a Unit repository
    still holds nothing that says which runtime made it.
 2. **One engine, `internal/engine`, which imports `internal/model` and
    `internal/ports` only.** A tick does three things:
@@ -89,7 +89,7 @@ Code is cited as it is on main at 633ffc0.
    bundles them with what it can do.**
 
    ```go
-   // TaskStore keeps a Container's Tasks and their progress.
+   // TaskStore keeps a Unit's Tasks and their progress.
    type TaskStore interface {
        Tasks(ctx context.Context, container string) ([]model.CrewTask, error)
        Start(ctx context.Context, container string, s model.IssueStart) error // idempotent
@@ -192,7 +192,7 @@ Code is cited as it is on main at 633ffc0.
 
      Each file is marked as generated, and `thopus status` reports one that
      drifted.
-   - These files go in the project repository. A Container repository's
+   - These files go in the project repository. A Unit repository's
      `CLAUDE.md`, `.claude/` and `.mcp.json` are its Standard's protected
      paths, and thopus doesn't touch them there.
    - Three levels, for the other harnesses later (step 14):
@@ -208,8 +208,8 @@ Code is cited as it is on main at 633ffc0.
      thopus_next  ──► engine: Crew tick, then a Task tick for each Task
                  ◄── open offers, up to parallel, each naming its subagent
      spawns thopus-<implementer> with the work order, in the background for parallel
-       subagent: thopus_claim  (claim marker; thopus makes work/<task>, a worktree of the Container)
-                 works, runs the Container's own checks (its AGENTS.md), pushes
+       subagent: thopus_claim  (claim marker; thopus makes work/<task>, a worktree of the Unit)
+                 works, runs the Unit's own checks (its AGENTS.md), pushes
                  thopus_done   (done marker: the commit and a summary)
      thopus_next  ──► engine: run done ⇒ OpenPR (thopus opens it) ⇒ StartReview ⇒ offer
      spawns thopus-<reviewer>  ──► thopus_done with its verdict
@@ -229,7 +229,7 @@ Code is cited as it is on main at 633ffc0.
      secret, or else from `git credential fill`. thopus never stores it.
    - The binary comes from the release (#318), or from `go install` at a
      tag in the environment's setup script.
-   - The project repository and every Container repository must be added
+   - The project repository and every Unit repository must be added
      to the session.
    - The work order says to push after each green check: work that isn't
      pushed dies with the container. A session that dies runs out its
@@ -251,7 +251,7 @@ Code is cited as it is on main at 633ffc0.
       path and the largest piece.
 
     Every envtest spec passes unchanged at each step. Releases, schedules,
-    deploys and Briefs stay in the reconcilers until a second runtime needs
+    deploys and Problems stay in the reconcilers until a second runtime needs
     them: abstract what two runtimes use, not everything.
     - So the Task tick's `Facts` and `Ending` stay the operator's for good
       (step 12, slice 10): `Facts` is how a runtime hands the engine what
@@ -309,7 +309,7 @@ what it needs. "Tier" is AGENTS.md's.
   waits on `GitHostUnavailable` while any other error is the store's.
 - `CrewInput.Before` runs between the read and the decision, with the facts
   the decision takes. The operator's releases, schedules and onboarding run
-  there, as they ran there before. It doesn't run while the Container isn't
+  there, as they ran there before. It doesn't run while the Unit isn't
   Ready, and the host may then be nil.
 - `TaskStore` has `Tasks` and `Start` alone; `Progress` and `SaveProgress`
   come with #334, the first step that calls them. `Tasks` leaves out Triage
@@ -382,9 +382,9 @@ left open:
 - `thopus init` writes the Agents `implementer` and `reviewer` from the
   chart's values (description, model, maxRounds) at its agent image, the
   tag the chart's, else Chart.yaml's appVersion, else the release's
-  version. It can't write the Crew: a new model has no Container, and a
+  version. It can't write the Crew: a new model has no Unit, and a
   Crew must name one. It writes the Crew as a comment to uncomment, and
-  `thopus status` says, of each Container no Crew works, to add one.
+  `thopus status` says, of each Unit no Crew works, to add one.
 - The sample is `config/samples/webshop/crew.yaml`, kept out of the
   webshop's kustomization: on a cluster the chart makes the Agents.
 
@@ -456,7 +456,7 @@ Choices the plan left open:
   `Offer` posts nothing while the turn is offered and not answered or
   ended. `End` posts `ended` only for a turn still open: a done one needs
   none, the next offer starting afresh.
-- A Runtime is one Container's; a Task's issue is read from its name
+- A Runtime is one Unit's; a Task's issue is read from its name
   (`model.IssueTaskName`).
 - Not here yet: `lease`, `grace` and `claimants` in `model/settings.yaml`,
   and `cmd/thopus`'s wiring. Both come with `thopus mcp` (#294), the first
@@ -515,7 +515,7 @@ Choices the plan left open:
   with git, which asks its own credential helper: thopus hands git no
   credential. `work/` holds a `.gitignore` of `*`, so no clone lands in
   the project's commits. A plain clone, not a worktree: the project
-  repository is not the Container's.
+  repository is not the Unit's.
 - `heartbeat` renews under half the lease left and says how long the
   claim holds; `release` and `done` post only for the session that holds
   the claim. `done` takes a verdict of `approve` or `changes` alone.
@@ -649,7 +649,7 @@ What the later slices of #336 must do:
 
 **Step 12 as built (slice 2: the turn's offer on the tick)** (`internal/controller/task_tick.go`,
 `internal/engine/task.go`, `ports.Preparer`). `TaskReconciler.Reconcile` now
-reads the Task, its Container and Agents, calls `engine.TaskTick` and writes
+reads the Task, its Unit and Agents, calls `engine.TaskTick` and writes
 the status. The tick reads the record from the status, the run through the
 Task's Workers, decides with `model.NextTaskStep`, and offers a turn (the
 start of an implement, review or verify run) through the Workers. Every
@@ -928,8 +928,8 @@ turn whose agent is unavailable, its record keeping when the agent is back.
 where the engine acts on the run the reconciler would. Every Task envtest
 spec passes unchanged. Choices the plan left open:
 - **The operator's host is `taskHost`**: the operator's own account on the
-  Container's Git host (`gitRepo`), but for `OpenPullRequest`, which goes as
-  the Container's agent bot (`agentGitRepo`), as `openPR` did: the
+  Unit's Git host (`gitRepo`), but for `OpenPullRequest`, which goes as
+  the Unit's agent bot (`agentGitRepo`), as `openPR` did: the
   implementer's pull request is its work, and the host refuses a review of
   one's own pull request, so the operator could not review it otherwise.
   Every other call the engine makes for these steps (the CI runs at the
@@ -1354,17 +1354,17 @@ the plan left open:
   `prepare`, `readyResume` and `build` hand a Plan, Triage or Score Task's
   run to `prepareKind` and `buildKind`, which do what `startPlan`,
   `planSandbox`, `startTriage` and `startScore` did (a planner's Agent
-  credentials and the Brief bot's Secret, its Sandbox on the brief
-  repository with the Brief round's branch; a triager's and a judge's
+  credentials and the Problem bot's Secret, its Sandbox on the brief
+  repository with the Problem round's branch; a triager's and a judge's
   `runInputs`, a triager's listed test environments). Its `readFacts` and
   `ending` hand them to `kindFacts` (`planFacts`, `triageFacts` and
   `scoreFacts`, which now take the run the tick read through the Workers)
   and `kindEnding`. `tickKind` runs the tick and says after it what the
   step did, as `Reconcile` does for a build: `waited` (a Plan Task in
-  Checking says `WaitingForBrief` and looks again at nothing: the Brief's
+  Checking says `WaitingForBrief` and looks again at nothing: the Problem's
   verdict wakes it), `started`, `ended`, `keptInPlace` and `kindCarried`
   (`WaitingForBrief` for a pushed plan, the logs). The pre-tick steps stay
-  each reconciler's: a Plan Task's missing Brief or round label, a Triage
+  each reconciler's: a Plan Task's missing Problem or round label, a Triage
   Task's adoption and its answer from chat.
 - **The engine learned a Plan and a Score Task.** `TaskInput.Plan` and
   `TaskInput.Score` mark them, as `Triage` does: `RunRole` is the planner's
@@ -1376,9 +1376,9 @@ the plan left open:
   `PlanAccepted` (the Task ended Merged, `PlanAccepted`) and `Scored` (the
   Task ended Merged, `Scored`, saying how the judged change did,
   `model.ScoredMessage` on `TaskInput.Judged` and `ScoreCriteria`), none of
-  which reaches the host; before, each waited `NotBuilt`. Whether the Brief
+  which reaches the host; before, each waited `NotBuilt`. Whether the Problem
   accepted a plan is the runtime's fact (`TaskFacts.PlanChecked`, which only
-  `TaskInput.Facts` gives): the lead runtime has no Brief, so its Plan
+  `TaskInput.Facts` gives): the lead runtime has no Problem, so its Plan
   Tasks, if it had any, would wait for one.
 - **What a run decided is the runtime's to keep, through `TaskInput.Outcome`,**
   an optional hook the engine calls before the run ends and the Task with
@@ -1397,7 +1397,7 @@ the plan left open:
   `Ending`; its behaviour is unchanged, and
   [no-cluster.md](../no-cluster.md) is unchanged. A judge run's failure
   keeps every criterion Unclear with why; a Plan Task's keeps the feedback
-  for its Brief; neither has a pull request or hands an issue back.
+  for its Problem; neither has a pull request or hands an issue back.
 - **The triager's decision is applied by the engine's `triaged`**, which
   the lead runtime already ran, on the operator's host (`taskHost`), in
   place of `applyDecision`: the same `PlanTriage`, the same labels
@@ -1436,7 +1436,7 @@ the plan left open:
   `TestTaskTurnSaysWhatAKindsStepSays336` and
   `TestTaskTurnReadiesAPlanRunAsItsReconcilerDid336` on the operator's
   turn. Tier 4: every Task envtest spec, unchanged, among them "Plan Task
-  run", "Crew triage", "Scorer", the Brief's and "Paused runs", now runs
+  run", "Crew triage", "Scorer", the Problem's and "Paused runs", now runs
   the Plan, Triage and Score Tasks on the tick.
 - Verified on 4b63a1a: the unit tests (`go test ./internal/... ./cmd/thopus`
   with the envtest suite run on its own), lint (0 issues), the full envtest
@@ -1452,12 +1452,12 @@ the plan left open:
 What remains of #336 after this slice:
 - **`TaskInput.Facts`**: the engine still takes the operator's facts whole
   (`TaskReconciler.facts`, `planFacts`, `triageFacts`, `scoreFacts`): the
-  Crew's pause, budget and approval rules, a Brief's pause and verdict on a
+  Crew's pause, budget and approval rules, a Problem's pause and verdict on a
   plan, the agent slots (its Sandboxes and other Tasks, `slotHolders`), the
   runner pod's fate, the base's and the round's checks with the host's
   deliveries, the pull request's mergeability, a spec's state, an earlier
   try, the Standard change's outcome. Each needs a port for what only the
-  operator reads (its Crews, Briefs, Agents and other Tasks) before the
+  operator reads (its Crews, Problems, Agents and other Tasks) before the
   engine can read it itself.
 - **`TaskInput.Ending`**: the operator still says a turn's end, a failure,
   a branch's update, a Task's own end, a resume and a pull request put up
@@ -1488,7 +1488,7 @@ closes it. Choices the plan left open:
     that runtime can see. The operator's (`TaskReconciler.facts`,
     `planFacts`, `triageFacts`, `scoreFacts`) is its reading of its
     cluster and the Crew: the Crew's pause, budget and approval rules, a
-    Brief's pause and verdict on a plan, the agent slots (`slotHolders`),
+    Problem's pause and verdict on a plan, the agent slots (`slotHolders`),
     the runner pods' fate, the base's and the round's checks with the
     host's deliveries, the pull request's mergeability, a spec's state, an
     earlier try, the Standard change's outcome. It stays the operator's.
@@ -1504,7 +1504,7 @@ closes it. Choices the plan left open:
   - The operator's `Workers`: `sandboxWorkers` (`task_workers.go`, slice
     1), with `ports.Preparer`, `Suspender`, `Resumer`, `Pauser` and
     `Keeper` asked for by interface (slices 2, 4 and 6).
-  - `TaskReconciler.Reconcile` reads the Task, its Container and Agents,
+  - `TaskReconciler.Reconcile` reads the Task, its Unit and Agents,
     calls `engine.TaskTick` and writes the status; a Plan, Triage or Score
     Task's reconcile does the same through `tickKind`. Before the tick it
     only adopts the Task and tends one that ended (its leases, an abandoned
@@ -1556,7 +1556,7 @@ roles are built; none is left `RoleNotBuilt`. Choices the plan left open:
   optional part of a `TaskStore` asked for by interface: its Triage Tasks
   and a start. The operator's Crew reconciler calls it where `r.triage` was,
   its store listing the Triage Tasks live; the proposed issues are read in
-  the tick, with a triager on a Container that is Ready and protected (a
+  the tick, with a triager on a Unit that is Ready and protected (a
   Crew on an unprotected one no longer reads them, which decided nothing).
   A decision's writes to the issue are `engine.ApplyTriageActions`, which
   the operator's Task reconciler calls too; the rest of its triage stays
@@ -1654,7 +1654,7 @@ says so and stops (AGENTS.md):
   engine running in the operator. Its step 4 (#308) is the first to end a
   run for its claim; a Sandbox it keeps marked `ended-run` past its tick
   is left out of `slotHolders` there.
-- `merge: rules` (no-cluster step 11, #298), GitLab (#296), Containers in
+- `merge: rules` (no-cluster step 11, #298), GitLab (#296), Units in
   one repository (#270).
 
 ## Done when

@@ -84,8 +84,8 @@ def test_root_names_container_and_system() -> None:
     response = client.get("/", headers=bearer(token()))
     assert response.status_code == 200
     assert response.json() == {
-        "container": "{{ .Unit }}",
-        "softwareSystem": "{{ .Problem }}",
+        "unit": "{{ .Unit }}",
+        "problem": "{{ .Problem }}",
     }
 
 

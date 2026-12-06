@@ -24,7 +24,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// An AWS data store is a DataStore on a Connector: the dynamodb Connector
+// An AWS data store is a ConnectorStore on a Connector: the dynamodb Connector
 // writes the table, its grants and its backups into the Framework's CDK
 // stack, through the Framework's infra/connectors.ts (#1117).
 
@@ -174,7 +174,7 @@ func TestRDSConnectorConnectsToAWSLambdaPyAndGo(t *testing.T) {
 			connectors := string(result.Files["infra/connectors.ts"].Data)
 			for _, want := range []string{
 				"import { connectRDS } from './connector_rds';",
-				"export type DataStore = Table | DatabaseCluster;",
+				"export type ConnectorStore = Table | DatabaseCluster;",
 				"= [['RDS', connectRDS]];",
 			} {
 				if !strings.Contains(connectors, want) {
@@ -244,7 +244,7 @@ func TestRDSConnectorConnectsToAWSServices(t *testing.T) {
 			connectors := string(result.Files["infra/connectors.ts"].Data)
 			for _, want := range []string{
 				"import { connectRDS } from './connector_rds';",
-				"export type DataStore = Table | DatabaseCluster;",
+				"export type ConnectorStore = Table | DatabaseCluster;",
 				"= [['RDS', connectRDS]];",
 			} {
 				if !strings.Contains(connectors, want) {
@@ -403,7 +403,7 @@ func TestDynamoDBConnectorConnectsToOtherAWSLambdas(t *testing.T) {
 				}
 			}
 			if readme := string(with.Files["README.md"].Data); !strings.Contains(readme, "DYNAMODB_TABLE_NAME") {
-				t.Error("README.md doesn't say new data goes in the DataStore's table")
+				t.Error("README.md doesn't say new data goes in the Connector's table")
 			}
 
 			without := renderAWS(t, model.TypeFunction, framework)
@@ -470,7 +470,7 @@ func TestDynamoDBConnectorConnectsToAWSWorkersAndJobs(t *testing.T) {
 				}
 			}
 			if readme := string(with.Files["README.md"].Data); !strings.Contains(readme, "DYNAMODB_TABLE_NAME") {
-				t.Error("README.md doesn't say new data goes in the DataStore's table")
+				t.Error("README.md doesn't say new data goes in the Connector's table")
 			}
 
 			without := renderAWS(t, tc.typ, tc.framework)
@@ -505,7 +505,7 @@ func TestRDSConnectorConnectsToAWSWorkersAndJobs(t *testing.T) {
 			connectors := string(with.Files["infra/connectors.ts"].Data)
 			for _, want := range []string{
 				"import { connectRDS } from './connector_rds';",
-				"export type DataStore = Table | DatabaseCluster;",
+				"export type ConnectorStore = Table | DatabaseCluster;",
 				"= [['RDS', connectRDS]];",
 			} {
 				if !strings.Contains(connectors, want) {

@@ -4,16 +4,16 @@ This guide takes a Kubernetes cluster from nothing to an app the factory
 builds. This page installs the factory from the published release and gives
 its agents a token; the [pages](#the-guides-pages) below go on from there:
 [your first app](getting-started/first-app.md), a small Go command-line
-program described as a C4 model, which a Crew of Claude Code Agents turns
-from a Gitea issue into a merged pull request, or the same from a
-[Brief](getting-started/briefs.md), plain words about the app: its example
-is the webshop, the application the factory is judged by, whose planner
-Agent makes a Crew for each of its four Containers and files their first
-issues. Nothing is built from this repository; every image and the chart
+program described as a Problem and one Unit, which a Crew of Claude Code
+Agents turns from a Gitea issue into a merged pull request, or the same from
+a [Problem with an idea](getting-started/problems.md), plain words about the
+app: its example is the webshop, the application the factory is judged by,
+whose planner Agent makes a Crew for each of its four Units and files their
+first issues. Nothing is built from this repository; every image and the chart
 come from GHCR.
 
 In a hurry? [hack/quickstart.sh](../hack/quickstart.sh) does section 1 and
-the [quickstart](getting-started/quickstart.md)'s Brief without a token in
+the [quickstart](getting-started/quickstart.md)'s Problem without a token in
 one command, on a Kind cluster of its own, and `--down` removes it again.
 The rest of this guide says what it did and goes on from there.
 
@@ -54,7 +54,7 @@ git clone https://github.com/JairJosafath/thopus && cd thopus && git checkout "v
 
 One install is one trust domain: run it on a cluster you own, for people you
 would hand the Claude token to, and never on a shared or production cluster.
-Anyone who can create a Project or a Brief in the cluster, the UI's users
+Anyone who can create a Project or a Problem in the cluster, the UI's users
 included, can have the factory run code: in an agent's sandbox, and in a CI
 job, on a runner pod of the project's own. The sandbox holds no Claude token:
 the model proxy in the release namespace adds it to the agent's requests, so
@@ -207,7 +207,7 @@ copies.
 | this page | the install (section 1) and the agents' token (section 2), which every other page starts from |
 | [Quickstart](getting-started/quickstart.md) | the whole loop on the stand-in Agent, with no token: what `hack/quickstart.sh` runs |
 | [Your first app](getting-started/first-app.md) | a model and a Crew by hand (sections 3 to 5), how much the factory merges on its own, work on a timer, and the full check in CI |
-| [Briefs](getting-started/briefs.md) | an app from plain words, the webshop as the example, a Brief's releases, and requests from GitHub, Linear or Jira |
+| [Problems](getting-started/problems.md) | an app from plain words, the webshop as the example, a Problem's releases, and requests from GitHub, Linear or Jira |
 | [Agents](getting-started/agents.md) | Codex instead of Claude Code, a model you host, and a browser, a GPU machine, a Mac or real phones for tests |
 | [Releases and deploys](getting-started/deploys.md) | releases on GitHub, shipping each release to GitHub or Argo CD, and what an app promises about its operations |
 | [Operations](getting-started/operations.md) | upgrades, the UI's actions behind an Ingress, Gitea outside the cluster, and what one node's loss costs |
@@ -229,7 +229,7 @@ Chat has no page of its own here: a project's Chat on Matrix is the chart's
   or Jira: [requests-linear.md](requests-linear.md),
   [requests-jira.md](requests-jira.md).
 - Alerts from the Alertmanager or Sentry that watch your apps:
-  [alerts.md](alerts.md) files them as bugs in the Containers' repositories.
+  [alerts.md](alerts.md) files them as bugs in the Units' repositories.
 - Your own project: add it to `gitea.projects` and `helm upgrade` with the
   same values ([Upgrading](getting-started/operations.md#upgrading)).
 - [docs/design.md](design.md) explains the model, the catalog, Crews and

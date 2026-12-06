@@ -6,6 +6,9 @@ output. [`hack/evidence.sh`](../hack/evidence.sh) takes them again.
 
 This is a record of runs on the test rig, a Kind cluster of one node. An
 install is a Kubernetes cluster of your own: [design.md](design.md#why-kubernetes).
+The runs used the model of their time: its kinds (SoftwareSystem, Container,
+DataStore, Relationship, Person) are gone, replaced by Problems and Units
+(#499), and the record keeps the words of then.
 
 | # | Milestone | Done when | Result |
 | --- | --- | --- | --- |
