@@ -194,8 +194,9 @@ describe('the shell', () => {
     assert.equal(await header.locator('[aria-current="step"]').textContent(), 'Planned')
     await header.getByRole('button', { name: /^(Pause|Resume) problem webshop$/ }).waitFor({ timeout: 5000 })
     await page.getByRole('heading', { name: 'Rounds' }).first().waitFor({ timeout: 5000 })
-    // Its sections are tabs: the timeline is its activity, what it made is related to it.
-    await header.getByRole('tab', { name: 'Activity' }).click()
+    // Its sections are tabs: the timeline is its Rounds (#489, the UX review's R-027;
+    // otab= stays activity), what it made is related to it.
+    await header.getByRole('tab', { name: 'Rounds' }).click()
     await header.getByText(/^Round 1 applied$/).waitFor({ timeout: 5000 })
     assert.equal(new URL(page.url()).searchParams.get('otab'), 'activity')
     await header.getByRole('tab', { name: /^Related/ }).click()
@@ -204,8 +205,11 @@ describe('the shell', () => {
       await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-object-problem.png'), fullPage: true })
     }
 
-    // It made a Unit and a Crew both named storefront.
-    await header.locator('a[href*="kind=Unit"]', { hasText: /^storefront$/ }).click()
+    // It made a Unit and a Crew both named storefront; Overview's side column lists them too, hidden here.
+    await header
+      .getByRole('tabpanel')
+      .locator('a[href*="kind=Unit"]', { hasText: /^storefront$/ })
+      .click()
     const unit = page.getByRole('region', { name: 'Unit storefront', exact: true })
     await unit.waitFor({ timeout: 10000 })
     params = new URL(page.url()).searchParams

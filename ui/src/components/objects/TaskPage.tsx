@@ -87,7 +87,7 @@ export function TaskPage({ task, agents, tasks = [] }: { task: Task; agents: Age
         phase={status?.phase}
         conditions={status?.conditions ?? []}
         meta={
-          <>
+          <span className="task-meta">
             <ActorChip actor="agent" name={roles.implementer.title} />
             <span>
               Round {status?.round ?? 0}
@@ -98,7 +98,7 @@ export function TaskPage({ task, agents, tasks = [] }: { task: Task; agents: Age
                 Started <When at={task.metadata.creationTimestamp} />
               </span>
             ) : null}
-          </>
+          </span>
         }
         childrenTitle="Agent runs"
         children={[]}

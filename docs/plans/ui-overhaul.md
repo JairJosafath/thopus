@@ -320,7 +320,8 @@ Built after Figma's 03 Run detail (14:779) and its Timeline event (9:285).
   criteria left open, and the verification when the Task names a verifier)
   and Evidence (branch, pull request with its size, follow-ups). Under 820px
   of page width, in the drawer or on a phone, they fall under the timeline.
-- **The header's facts line** (`ObjectHeader`'s new `meta`): the implementer
+- **The header's facts line** (in `ObjectHeader`'s `meta`, which #489 added
+  too; the Task's own `.task-meta` lays it out): the implementer
   as an `ActorChip`, the round of maxRounds, and when the Task started.
 - `ObjectHeader` takes `childrenTab={null}` for a page that draws its
   children itself, and `tabCounts`; both are additive, every other page keeps
@@ -543,6 +544,77 @@ the entries in `ui/src/model/search.ts`.
 10. **Figma's Area descriptions** (*Board filtered to "pay" · 3 Tasks*)
     are left out: the areas don't filter by a query. An area keeps its
     *about* line.
+
+## Wave 3 (#489): Problems, the new-problem form and the Problem page
+
+Built after the Screens page's frames 05 and 10 (and 05b and 10b, their
+refused and paused states), which use the working name for a Problem. The
+issue predates #508 and names that old kind and its files; main calls it
+Problem, so this wave restyles `Problems.tsx`, `problems/`, `problems.css`
+and `objects/ProblemPage.tsx`, with main's fields and writes. The writes are
+the ones there were: create, add a prompt, pause or resume, pause or resume
+runs, and the settings and one-click answers.
+
+### What is there to build on
+
+- **`ObjectHeader` takes four optional props**, none changing a page that
+  doesn't pass them: `meta` (a Mono/S line of facts under the name),
+  `headActions` (controls at the head's right, under it in a narrow page),
+  `banner` (under the head) and `tabLabels` (a kind's own name for a tab;
+  `otab=` keeps the id). `.object-main` is now an inline-size container, so
+  parts lay out by the page's width, which the drawer narrows.
+- **`Modal` has a `wide` size** (960px) for a form with an aside.
+- **The composer** (`.composer`, `.composer-input`, `.composer-foot`,
+  `.composer-hint` in `problems.css`) is Figma's Composer: a field with its
+  button in its foot, the helper under it; `problems/keys.ts`'s `isSendKey`
+  is ⌘↵ or Ctrl+↵.
+- **Timeline events** (`.events`, `.event-<tone>`) draw a Problem's rounds:
+  a 24px mark in its tone (agent, ok, waiting, error) on a rail.
+- **`.select-chip`** is Figma's selector: a native select with its chevron.
+
+### Decisions, and why
+
+1. **New problem stays a modal**, now wide: the shell opens it from every
+   project area's top bar, and the Problems grid already lists the
+   Problems, so Figma's *Recent* list is left out. Its *Try* chips are
+   left out too: they are made-up ideas, not anything the resources hold.
+2. **Figma's Standard selector is left out**: a Problem names no Standard;
+   its planner picks Standards for its Units. The autopilot selector stays,
+   with a visible label and its chevron (R-032), and parallel is a field.
+3. ***How it will run* has four step cards**, the person's dashed with their
+   icon, as the Loop draws the stages that wait on a person: Plan, You steer,
+   Build and review, You decide. They say what a Problem does, not Figma's
+   spec-approval wording, which is not how a Problem runs.
+4. **The submit is *Create problem***, Primary with the arrow-up, off until
+   the idea and a name have text (R-031); a refusal shows the API server's
+   message as is under the composer (05b).
+5. **One Pause menu** while the Problem runs (R-006, verified): *Pause*
+   (running Tasks finish) and *Pause runs* (stops them at their next tool
+   call), each with its hint. **Paused, a banner** (10b) with the `Paused`
+   condition's words, *Resume*, and *Pause runs* or *Resume runs*; the menu
+   goes, so there is one Resume. This takes the Problem's actions out of
+   *What you do now*, unlike wave 2's decision 8: Figma puts Pause at the
+   head, and these are buttons, not forms.
+6. **The planner's question is a callout** with the prompt field in it;
+   *Answer* is Primary, off until there is text, with "Starts round N ·
+   ⌘↵ sends" under it (R-026). While nothing is asked, a *Steer it* card
+   holds the same field with a Secondary *Add*. A paused Problem's helper
+   says its next round takes the prompt once it is resumed.
+7. **The tabs are Overview, Conditions, Rounds, Related** (R-027): Activity
+   is named Rounds for a Problem; Status was Conditions already.
+8. **Overview is two columns at 960px of page**, the side one 300 to 380px:
+   at 1440 the full page, not the drawer, which stays one column. Main: the
+   callout, the rounds, what the planner made of it, Steer it, the idea and
+   the settings. Side: what it made (each Unit with its phase badge), its
+   prompts (*next round* as a Progress badge) and *Repository & cost*.
+9. **Rounds show no time**: `status.history` keeps none per round. Figma's
+   *Thinking* and *Ran a command* events are agent activity the Problem does
+   not hold; each round is one event, marked by how it ended. Figma's
+   *$0.10 of $5.00 / day* is left out too: a Problem has no budget; the
+   planner Agent is named and linked instead of a model.
+10. **R-024 is not this wave's**: the Steps are the shared `ObjectHeader`'s,
+    and *Needs your input* stays a phase of a Problem, as `model/lifecycle.ts`
+    has it.
 
 ## Steps after wave 1
 

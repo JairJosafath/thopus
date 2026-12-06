@@ -250,9 +250,10 @@ span.task-event-step {
   color: var(--text-secondary);
 }
 
-/* The header's line of facts on a Task (ObjectHeader's meta): who implements,
-   the round and when it started, split by a dot, as Figma's run header. */
-.object-meta {
+/* The header's line of facts on a Task, inside ObjectHeader's meta line:
+   who implements, the round and when it started, split by a dot, as Figma's
+   run header. Its own class, so the Problem page's meta keeps its look. */
+.task-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -262,7 +263,7 @@ span.task-event-step {
   color: var(--text-secondary);
 }
 
-.object-meta > * + *::before {
+.task-meta > * + *::before {
   margin-right: var(--space-12);
   color: var(--text-muted);
   content: '·';

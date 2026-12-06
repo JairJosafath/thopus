@@ -17,7 +17,8 @@ export interface ModalProps {
   children: ReactNode
   /** What takes the focus on opening; else the first control. */
   initialFocus?: RefObject<HTMLElement | null>
-  size?: 'narrow' | 'regular'
+  /** wide: a form with an aside, such as New problem's How it will run. */
+  size?: 'narrow' | 'regular' | 'wide'
   className?: string
 }
 

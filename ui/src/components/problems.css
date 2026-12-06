@@ -3,17 +3,19 @@
 .problems-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 14px;
+  gap: var(--space-16);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .problems-grid .panel {
-  padding: 14px 16px 16px;
+  padding: var(--space-16);
 }
 
-/* A Problem's card: a few lines, the whole card a link to its page. */
+/* A Problem's card (#489): bg/surface on border/default, radius lg, the name
+   in Mono/S Strong over its idea in Body/S, what it waits for in its tone, the
+   facts in Caption. The whole card is a link to its page. */
 .problem-card {
   display: grid;
   min-width: 0;
@@ -22,36 +24,41 @@
 .problem-card-link {
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: var(--space-8);
   min-width: 0;
   color: var(--text-primary);
   text-decoration: none;
-  border-top: 3px solid var(--tone, var(--border-default));
+  border-radius: var(--radius-lg);
   transition:
     border-color 0.15s ease,
+    background-color 0.15s ease,
     box-shadow 0.15s ease;
 }
 
 .problem-card-link:hover {
   border-color: var(--border-strong);
-  border-top-color: var(--tone, var(--border-strong));
   box-shadow: var(--shadow-sm);
+}
+
+.problem-card-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .problem-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-8);
   min-width: 0;
 }
 
 .problem-card-name {
   min-width: 0;
   overflow: hidden;
-  color: var(--accent-fg);
-  font-size: 14px;
-  font-weight: 650;
+  font: var(--type-mono-s-strong);
+  font-size: 13px;
+  color: var(--text-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -72,26 +79,24 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  font-size: 13.5px;
-  line-height: 1.45;
-}
-
-.problem-card-round {
-  font-size: 12.5px;
+  font: var(--type-body-s);
   color: var(--text-secondary);
 }
 
+.problem-card-round {
+  color: var(--text-muted);
+}
+
 .problem-card-round strong {
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .problem-card-waits {
   overflow: hidden;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12.5px;
-  font-weight: 550;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-sm);
+  font: var(--type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -107,7 +112,8 @@
 }
 
 .problem-card-meta {
-  font-size: 12px;
+  font: var(--type-caption);
+  font-weight: 400;
   color: var(--text-muted);
 }
 
@@ -120,7 +126,7 @@
 .problem-new {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
   border-style: dashed;
   border-color: var(--border-strong);
 }
@@ -453,12 +459,6 @@ a.problem-app-published {
   text-decoration: underline;
 }
 
-.problem-prompt-form {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-default);
-}
-
 .problem-answers {
   display: flex;
   flex-wrap: wrap;
@@ -524,4 +524,523 @@ a.problem-app-published {
   font-size: 12.5px;
   color: var(--accent-fg);
   cursor: pointer;
+}
+
+/* The Problem page (#489), after Figma's frame 10, the Problem page: a main column and,
+   on a wide page, a 380px side one; one column in the drawer and on a phone. */
+
+.problem-page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+  align-items: start;
+}
+
+@container (min-width: 960px) {
+  .problem-page-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    gap: var(--space-20);
+  }
+}
+
+.problem-page-main,
+.problem-aside {
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+/* A card of the page: Title/S with a Caption hint at its right. */
+.problem-card-panel {
+  padding: var(--space-16) var(--space-16) var(--space-16);
+  border-radius: var(--radius-lg);
+}
+
+.problem-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-12);
+  margin-bottom: var(--space-12);
+}
+
+.problem-panel-title {
+  font: var(--type-title-s);
+  letter-spacing: var(--type-title-s-tracking);
+  color: var(--text-primary);
+}
+
+.problem-panel-hint {
+  font: var(--type-caption);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.problem-panel-empty {
+  font: var(--type-body-s);
+  color: var(--text-muted);
+}
+
+/* The paused banner under the head (Figma's 10b): status/waiting-bg. */
+.problem-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--status-waiting-fg);
+  border-radius: var(--radius-md);
+  background: var(--status-waiting-bg);
+  color: var(--text-primary);
+}
+
+.problem-banner-icon {
+  flex: none;
+  color: var(--status-waiting-fg);
+}
+
+.problem-banner-text {
+  flex: 1 1 16em;
+  font: var(--type-body-s);
+}
+
+.problem-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+/* The planner's question, and what else needs the person: Figma's callout,
+   status/waiting-bg on its fg at a third, radius lg. */
+.problem-callout {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border: 1px solid color-mix(in srgb, var(--status-waiting-fg) 45%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--status-waiting-bg);
+  color: var(--text-primary);
+}
+
+.problem-callout-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.problem-callout-over {
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+  color: var(--status-waiting-fg);
+}
+
+.problem-callout-question {
+  font: var(--type-body-m-strong);
+  color: var(--text-primary);
+}
+
+.problem-callout-sub {
+  font: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+.problem-callout .field-hint {
+  color: var(--text-secondary);
+}
+
+.problem-callout-items > li + li {
+  margin-top: var(--space-6);
+}
+
+/* Figma's Composer: a field with its send button in its foot, the helper under it. */
+.problem-prompt-form {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.composer {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12) var(--space-8);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.composer:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+.composer-input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-4) 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: var(--type-body-m);
+  resize: vertical;
+  outline: none;
+}
+
+.composer-input::placeholder {
+  color: var(--text-muted);
+}
+
+.composer-input:disabled {
+  opacity: 0.7;
+}
+
+.composer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.composer-hint {
+  font: var(--type-caption);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+/* Rounds as Figma's Timeline events: a 24px mark in its tone on a rail. */
+.events {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-12);
+  padding-bottom: var(--space-16);
+}
+
+.event:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  bottom: 4px;
+  left: 11.5px;
+  width: 1px;
+  background: var(--border-default);
+}
+
+.event-mark {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: var(--radius-full);
+  color: var(--tone-fg);
+  background: var(--tone-bg);
+}
+
+.event-agent {
+  --tone-fg: var(--actor-agent-fg);
+  --tone-bg: var(--actor-agent-bg);
+}
+
+.event-ok {
+  --tone-fg: var(--text-secondary);
+  --tone-bg: var(--bg-sunken);
+}
+
+.event-waiting {
+  --tone-fg: var(--status-waiting-fg);
+  --tone-bg: var(--status-waiting-bg);
+}
+
+.event-error {
+  --tone-fg: var(--status-error-fg);
+  --tone-bg: var(--status-error-bg);
+}
+
+.event-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.event-title {
+  font: var(--type-caption);
+  color: var(--tone-fg);
+}
+
+.event-ok .event-title {
+  color: var(--text-secondary);
+}
+
+.event-text {
+  font: var(--type-body-m);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.event-note {
+  font: var(--type-caption);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* The side column: what it made, its prompts, its repository and cost. */
+.problem-made {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.problem-made-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 24px;
+}
+
+.problem-made-kind {
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.problem-made-name {
+  overflow: hidden;
+  font: var(--type-mono-s);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.problem-made-name {
+  color: var(--text-primary);
+}
+
+a.problem-made-name:hover {
+  color: var(--accent-fg);
+}
+
+.problem-aside .problem-prompts {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.problem-aside .problem-prompts li {
+  padding: 0;
+}
+
+.problem-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+}
+
+.problem-aside .problem-prompts li::before {
+  content: none;
+}
+
+.problem-prompt-text {
+  flex: 1 1 12em;
+  font: var(--type-body-s);
+  color: var(--text-primary);
+}
+
+.problem-prompt-note {
+  font: var(--type-caption);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.problem-facts {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.problem-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-12);
+}
+
+.problem-facts dt {
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.problem-facts dd {
+  margin: 0;
+  min-width: 0;
+  font: var(--type-mono-s);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.problem-facts a {
+  color: var(--text-primary);
+}
+
+.problem-facts a:hover {
+  color: var(--accent-fg);
+}
+
+.problem-panel-head + .section-title,
+.problem-panel-head + section > .section-title:first-child {
+  margin-top: 0;
+}
+
+/* The New problem form (#489), after Figma's frame 05, the new-problem form: the fields, and
+   How it will run beside them on a wide modal, under them on a narrow one. */
+.problem-new-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-20);
+}
+
+@media (min-width: 900px) {
+  .problem-new-bare .problem-new-layout {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+}
+
+.problem-new-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.problem-new-fields .field-hint {
+  margin-bottom: var(--space-4);
+}
+
+.problem-new .composer-foot .button {
+  margin-top: 0;
+}
+
+.composer-spacer {
+  flex: 1;
+}
+
+.problem-new-foot {
+  justify-content: flex-start;
+}
+
+/* A select drawn as Figma's selector chip, with its chevron (R-032). */
+.select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.select-chip {
+  max-width: 100%;
+  height: 28px;
+  padding: 0 var(--space-24) 0 var(--space-8);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: var(--type-body-s-strong);
+  appearance: none;
+  cursor: pointer;
+}
+
+.select-chip:hover {
+  border-color: var(--border-strong);
+}
+
+.select-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.select-chevron {
+  position: absolute;
+  right: var(--space-8);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.how-it-runs {
+  display: grid;
+  align-content: start;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.how-it-runs-title {
+  font: var(--type-title-s);
+  letter-spacing: var(--type-title-s-tracking);
+}
+
+.how-it-runs-steps {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run-step {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-12);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+
+.run-step-person {
+  border: 1px dashed var(--actor-human-fg);
+  background: transparent;
+}
+
+.run-step-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  font: var(--type-body-s-strong);
+  color: var(--text-primary);
+}
+
+.run-step-head svg {
+  flex: none;
+  color: var(--actor-agent-fg);
+}
+
+.run-step-person .run-step-head svg {
+  color: var(--actor-human-fg);
+}
+
+.run-step-text {
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.composer-label {
+  font: var(--type-caption);
+  color: var(--text-secondary);
 }

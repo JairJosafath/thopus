@@ -135,6 +135,10 @@ export interface ProblemRoundView {
   unanswered?: string[]
   /** How the round ended, in a word or two, when it says. */
   outcome?: string
+  /** How it ended, as status.history has it: the page draws each with its own mark. */
+  ending?: NonNullable<NonNullable<Problem['status']>['history']>[number]['outcome']
+  /** The planner's question, when the round asked for input. */
+  question?: string
   usage?: UsageView
 }
 
@@ -247,6 +251,8 @@ export function describeProblem(problem: Problem, plannerLimit?: number): Proble
         summary: h.summary?.trim() || undefined,
         unanswered: h.unanswered?.length ? h.unanswered : undefined,
         outcome: h.outcome ? ROUND_OUTCOMES[h.outcome] : undefined,
+        ending: h.outcome,
+        question: h.needsInput?.trim() || undefined,
         usage: describeUsage(h.costMilliUSD, h.runsWithoutCost, h.tokens, plannerLimit),
       }))
       .reverse(),
