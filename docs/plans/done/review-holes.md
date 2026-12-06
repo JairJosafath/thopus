@@ -1,5 +1,8 @@
 # Last-round holes (#302)
 
+**Status (2026-12-06): done.** Built by pull request #426 (#302): all five
+steps, with `internal/model/holes_test.go`.
+
 ## Goal
 
 The review loop's only exit after `maxRounds` was `status/needs-human`. A

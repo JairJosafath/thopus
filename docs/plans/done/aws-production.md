@@ -8,6 +8,12 @@ demo-grade, think in backup and recovery and the serious side of running
 software in the cloud, and do each of those only as far as the user
 configures it.
 
+**Status (2026-12-06): done.** Steps 1 to 12 are built:
+`Container.spec.operations`, the tiers in every AWS Framework,
+`ServerlessChecks` beside `AwsSolutions`, the four new Frameworks, and a
+changed block reaching the repository through the operator's pull request
+(`OperationsApplied`, #1119).
+
 ## Goal
 
 A Container on an AWS Framework comes out of the factory ready to run in
@@ -25,7 +31,7 @@ the block from an idea.
 
 ## Where we stand
 
-What [plans/done/aws.md](done/aws.md) built is a strict foundation: every stack
+What [plans/done/aws.md](aws.md) built is a strict foundation: every stack
 synthesizes under CDK Nag's `AwsSolutions` pack, and a finding fails `make
 check`. That is stricter than any outside source the research in #1067
 found. But the Well-Architected digest names the serious topics and then
@@ -114,8 +120,8 @@ alarms and runbooks) were written down and left to the reader.
    condition says `ChangedAfterScaffold`: a Task changes the file like any
    other code. A field a client sets today is
    never removed or reinterpreted (the promise of
-   [plans/done/before-clients-return.md](done/before-clients-return.md), now
-   [Compatibility](../design.md#compatibility)). `rpo` and
+   [plans/done/before-clients-return.md](before-clients-return.md), now
+   [Compatibility](../../design.md#compatibility)). `rpo` and
    `rto` are stated objectives for the production tier: they are written
    into the runbook and the README, the planner derives them from the idea,
    and the Standard's test checks the two things it can see (point-in-time
@@ -248,7 +254,7 @@ What each existing Framework gets, as #1067's *Done when* asks:
 
 Each step is a GitHub issue that names #1067, lands on its own with `make
 check`, and leaves main working. A template step bumps the four places
-[plans/done/aws.md](done/aws.md) names (the tag, `templates/versions.txt`, the chart's
+[plans/done/aws.md](aws.md) names (the tag, `templates/versions.txt`, the chart's
 `catalog.entries`, the tests and samples) and shows a scaffolded copy's
 `make check` output in its pull request.
 
@@ -269,7 +275,7 @@ check`, and leaves main working. A template step bumps the four places
 
 Steps 3 to 6 each bump `aws-standard`; two in flight at once meet in a merge
 of the Standard's version, and the second to merge takes the next minor, as
-[plans/done/aws.md](done/aws.md) did.
+[plans/done/aws.md](aws.md) did.
 
 ### Step 3, as built
 

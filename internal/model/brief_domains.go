@@ -20,7 +20,7 @@ import (
 	"slices"
 )
 
-// A Brief's planner picks a new system's Domains (docs/plans/domains.md,
+// A Brief's planner picks a new system's Domains (docs/plans/done/domains.md,
 // decision 9, #1760): a SoftwareSystem's domainRefs name the installed
 // Domains the idea is about, from model/catalog.yaml's `domains`. The round
 // that creates the system sets them, and every Container of the system is

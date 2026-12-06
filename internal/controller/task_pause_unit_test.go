@@ -35,7 +35,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// Step 12 of docs/plans/self-hosting.md: every sandbox pod sees its own
+// Step 12 of docs/plans/done/self-hosting.md: every sandbox pod sees its own
 // annotations at agentrunner.PodInfoDir, one file, through the downward API.
 func TestBuildSandboxMountsItsAnnotations(t *testing.T) {
 	scheme := runtime.NewScheme()

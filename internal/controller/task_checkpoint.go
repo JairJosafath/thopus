@@ -79,13 +79,13 @@ const annotationSuspendedAt = "factory.thopus.io/suspended-at"
 // annotationPausedRun on a suspended Sandbox says its run paused at the
 // factory's ask, rather than being interrupted; its value is the pause's
 // reason. Such a run resumes once the pause ends, counting no resume, and
-// waits however long that takes (step 12 of docs/plans/self-hosting.md).
+// waits however long that takes (step 12 of docs/plans/done/self-hosting.md).
 const annotationPausedRun = "factory.thopus.io/paused-run"
 
 // annotationAgentBack on a suspended Sandbox says its run waits for its
 // agent's service, which was unavailable; its value is when the agent is
 // due back, in RFC 3339 (the Task's status.agentBackAt). Such a run resumes
-// then, counting no resume (step 13 of docs/plans/self-hosting.md).
+// then, counting no resume (step 13 of docs/plans/done/self-hosting.md).
 const annotationAgentBack = "factory.thopus.io/agent-back-at"
 
 // annotationRunAgent, annotationRunHarness and annotationRunModel on a

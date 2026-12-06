@@ -342,7 +342,7 @@ func BriefPausedMessage(running []string) string {
 
 // RunsPausedMessage is the message of the Paused condition of a Crew or Brief
 // whose runs paused too (spec.pauseRuns, step 12 of
-// docs/plans/self-hosting.md): the Tasks whose agent still runs, toward its
+// docs/plans/done/self-hosting.md): the Tasks whose agent still runs, toward its
 // next tool boundary or its end, by name, until none does.
 func RunsPausedMessage(stopping []string) string {
 	switch len(stopping) {

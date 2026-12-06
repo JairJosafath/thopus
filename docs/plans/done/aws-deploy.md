@@ -1,11 +1,16 @@
 # Plan: deploy AWS apps to an AWS account
 
 GitHub issue #1071, filed by the owner (`source/dev`, priority/4). Agent:
-otter-1071. It builds on the deploy model of [deploy.md](done/deploy.md)
+otter-1071. It builds on the deploy model of [deploy.md](deploy.md)
 (#1068), the tiers, outputs and parameters of
 [aws-production.md](aws-production.md) (#1067) and the release images of
 [images.md](images.md) (#1069), and is the sibling of
 [k8s-deploy.md](k8s-deploy.md) (#1072).
+
+**Status (2026-12-06): done.** Steps 1 to 5 are built:
+`internal/adapters/cloudformation`, the `cloudFormation` member of a
+DeployTarget, and `aws-fargate-ts`'s prebuilt image (`ImageUri`). What only
+an AWS account shows stays a person's check after a first deploy, as below.
 
 ## Goal
 

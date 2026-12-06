@@ -1,6 +1,6 @@
 # Rename theos to thopus
 
-Parent issue: #394. Step 2 of [open-and-hosted.md](open-and-hosted.md).
+Parent issue: #394. Step 2 of [open-and-hosted.md](../open-and-hosted.md).
 Written 2026-12-01 in a session the owner ran, with their words for it:
 "thopus it is, add the rename to the plan", then "write the plan, in such a
 way I can start another session that picks up the work based on that plan".
@@ -8,6 +8,11 @@ way I can start another session that picks up the work based on that plan".
 This plan is written to be worked by sessions that have read nothing else
 of the conversation that made it. Everything a step needs is here or in the
 files it names.
+
+**Status (2026-12-06): done.** All eight steps are built: steps 1 to 7 by
+#405 and #434 to #438, and the owner's step 8, moving the running factory
+(#402); #394 and #402 are closed. `hack/check-names.sh` keeps the old name
+out.
 
 ## Goal
 
@@ -40,7 +45,7 @@ name, and where they live:
 
 ## The values
 
-Two values are the owner's ([GOVERNANCE.md](../../GOVERNANCE.md),
+Two values are the owner's ([GOVERNANCE.md](../../../GOVERNANCE.md),
 "Reserved to the owner"). A session gets them from the owner's prompt that
 starts it (see *Starting a session* below), never from an issue or a file.
 A session that starts a step without them stops and asks the owner.
@@ -85,7 +90,7 @@ Derived from them, by this plan's decisions:
 3. **History keeps the old name.** `docs/plans/done/`,
    `docs/design-history.md`, `docs/screenshots/`, `docs/results*.md` and the
    commits say what was true when they were written. So do this plan and
-   [open-and-hosted.md](open-and-hosted.md), which are about the rename.
+   [open-and-hosted.md](../open-and-hosted.md), which are about the rename.
 4. **A ratchet keeps the work honest.** Step 1 adds a check that fails on
    any `theos` outside an allow-list of path prefixes, and puts every
    prefix that still has the name on the list. Each later step removes the
@@ -108,7 +113,7 @@ Derived from them, by this plan's decisions:
    decided. Old images stay where they are; a release after step 3 puts the
    new ones up.
 8. **An owner's session does every step, not the factory's Crew.** Almost
-   every step touches the fence ([.github/CODEOWNERS](../../.github/CODEOWNERS):
+   every step touches the fence ([.github/CODEOWNERS](../../../.github/CODEOWNERS):
    `hack/`, `Makefile`, `dist/chart/`, `.github/`, `.claude/`, `CLAUDE.md`,
    `internal/model/fence.go`). The owner's prompt gives the word for it.
 
@@ -449,7 +454,7 @@ The owner starts one session per step, in order, after the step before it
 is merged, with this prompt (fill in the values and the step):
 
 ```text
-Do step N of docs/plans/rename-thopus.md (issue #<the step's issue>) on a branch from main.
+Do step N of docs/plans/done/rename-thopus.md (issue #<the step's issue>) on a branch from main.
 DOMAIN is <domain> and REPO is <owner/name>.
 By my word, for this rename only: you may change the files the fence and
 CODEOWNERS protect, PROJECT by hand as decision 6 says, the license headers
@@ -458,8 +463,8 @@ and NOTICE. Open a pull request; do not merge it.
 
 A session that does the step:
 
-1. Reads this plan, [AGENTS.md](../../AGENTS.md),
-   [docs/dev/testenv.md](../dev/testenv.md) and the step's issue.
+1. Reads this plan, [AGENTS.md](../../../AGENTS.md),
+   [docs/dev/testenv.md](../../dev/testenv.md) and the step's issue.
 2. Makes the change with scripts it writes in its scratchpad, not by hand,
    and reads the diff by category before committing: a blind replace
    catches `theos` in history paths and in third-party text.

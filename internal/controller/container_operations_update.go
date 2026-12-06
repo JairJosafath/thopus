@@ -42,7 +42,7 @@ import (
 // infra/operations.ts, opens a pull request with it, and merges it as admin
 // once CI passes. Every outcome is the condition OperationsApplied and
 // status.operationsUpdate, and a Git error is retried at the next recheck.
-// See docs/plans/aws-production.md, step 12.
+// See docs/plans/done/aws-production.md, step 12.
 
 // operationsUpdate is one pass over a Container's operations update.
 type operationsUpdate struct {

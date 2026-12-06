@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The rename's ratchet (#395, step 1 of docs/plans/rename-thopus.md): fails on
+# The rename's ratchet (#395, step 1 of docs/plans/done/rename-thopus.md): fails on
 # the old name, theos, anywhere outside the allow-list hack/names-allowlist.txt,
 # in a file's text or in its path. The list holds path prefixes: the history
 # that keeps the old name for good (decision 3 of the plan) and, until the
@@ -110,7 +110,7 @@ awk -F'\t' -v plist="$(printf '%s\n' "${prefixes[@]}")" -v listf="$LIST" '
       f = order[k]
       print first[f] (more[f] ? "  (and " more[f] " more)" : "")
     }
-    if (nf) printf "check-names: %d files say theos outside %s; rename it thopus (docs/plans/rename-thopus.md), or for history add the path to the list\n", nf, listf
+    if (nf) printf "check-names: %d files say theos outside %s; rename it thopus (docs/plans/done/rename-thopus.md), or for history add the path to the list\n", nf, listf
     for (i = 1; i <= np; i++) if (!used[i]) {
       printf "%s: %s names no file that says theos; remove the line, the list only shrinks\n", listf, pre[i]
       stale++

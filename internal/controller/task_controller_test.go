@@ -936,7 +936,7 @@ var _ = Describe("Agent", func() {
 // playSuspension plays Agent Sandbox for a run the operator resumes in place:
 // once the operator suspends the sandbox, its pod goes; then the operator
 // resumes it, and the Task forgets the old pod (step 11 of
-// docs/plans/self-hosting.md).
+// docs/plans/done/self-hosting.md).
 func playSuspension(ns, name string) {
 	GinkgoHelper()
 	Eventually(func(g Gomega) {
@@ -1242,7 +1242,7 @@ var _ = Describe("Task with an unavailable agent", func() {
 		}, "20s").Should(Succeed())
 	})
 
-	// Step 13 of docs/plans/self-hosting.md (#1996).
+	// Step 13 of docs/plans/done/self-hosting.md (#1996).
 	It("suspends a run that saved its checkpoint until RetryAt, then resumes it in place with the current "+
 		"Agent, no round spent (#1996)", func() {
 		ns := newProjectNamespace()

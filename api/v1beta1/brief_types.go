@@ -119,7 +119,7 @@ type BriefSpec struct {
 	Paused bool `json:"paused,omitempty"`
 
 	// pauseRuns, with paused, also pauses running Tasks at their next tool
-	// boundary (docs/plans/self-hosting.md, step 12): the Brief sets pauseRuns
+	// boundary (docs/plans/done/self-hosting.md, step 12): the Brief sets pauseRuns
 	// on the Crews it paused, as it does paused, and pauses its planner Task's
 	// run. Unset, each paused run resumes where it stopped.
 	// +optional
