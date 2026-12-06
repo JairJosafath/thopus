@@ -37,6 +37,7 @@ PROJECT=${THOPUS_PROJECT:-webshop}
 UI_PORT=${THOPUS_UI_PORT:-8080}
 REGISTRY=${THOPUS_REGISTRY:-ghcr.io/jairjosafath/thopus}
 KUBECONFIG_FILE=$THOPUS_HOME/kubeconfig
+KIND_TUNING="agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi"
 BIN=$THOPUS_HOME/bin
 PID_FILE=$THOPUS_HOME/ui-forward.pid
 
@@ -240,7 +241,10 @@ up() {
     fi
   done
 
-  sets="gitea.createNamespace=false,gitea.projects={$PROJECT}"
+  # One Kind node whose etcd shares the disk with the agents: four sandboxes
+  # at most, each workspace in memory (#123). The chart's defaults are a real
+  # cluster's: slots per node, workspaces on disk.
+  sets="gitea.createNamespace=false,gitea.projects={$PROJECT},$KIND_TUNING"
   if [ -n "${GHCR_USER:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
     say "The pull secret for the private packages, as $GHCR_USER"
     for ns in thopus-system gitea; do

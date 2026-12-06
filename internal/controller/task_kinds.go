@@ -211,7 +211,7 @@ func (t *taskTurn) buildKind(ctx context.Context, role, name string) (sandboxRun
 		task: task, status: run, agent: agent, name: name, role: model.RolePlanner,
 		repoURL: repo.CloneURL, gitSecret: briefGitSecret(t.brief.Name), goal: task.Spec.Goal,
 		maxRounds: agent.Spec.MaxRounds, brief: t.brief.Name, briefRound: t.briefRound,
-		workspaceMemory: r.WorkspaceMemory, checkpointClass: r.CheckpointClass,
+		workspaceMemory: r.WorkspaceMemory, checkpointClass: r.CheckpointClass, placement: r.SandboxPlacement,
 		pullSecrets: r.SharedPullSecrets, modelProxyURL: r.sandboxModelProxy(agent),
 	}, nil
 }

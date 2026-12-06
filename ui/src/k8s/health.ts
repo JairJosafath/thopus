@@ -74,6 +74,17 @@ export interface HealthSample {
   agentCpuMilli?: number
 }
 
+/** The agent slots (#123); perNode and slotNodes when the operator gives each node slots. */
+export interface AgentSlots {
+  /** How many agent sandboxes run at once; 0 with unlimited when nothing limits them. */
+  maxSandboxes: number
+  unlimited?: boolean
+  /** The operator's --agent-sandboxes-per-node, and the nodes a sandbox may run on. */
+  perNode?: number
+  slotNodes?: number
+  sandboxes: (PodHealth & { task: string })[]
+}
+
 export interface FactoryHealth {
   generatedAt: string
   state: 'ok' | 'degraded' | 'down' | 'unknown'
@@ -81,7 +92,7 @@ export interface FactoryHealth {
   metrics: boolean
   nodes: NodeHealth[]
   components: ComponentHealth[]
-  agents: { maxSandboxes: number; sandboxes: (PodHealth & { task: string })[] }
+  agents: AgentSlots
   errors: string[]
   /** The last hour, oldest first; absent from older servers. */
   history?: HealthSample[]

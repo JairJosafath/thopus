@@ -12,6 +12,9 @@ import {
   createHealthHandler,
   DEFAULT_COMPONENTS,
   maxSandboxesFromArgs,
+  sandboxFits,
+  slotSettingsFromArgs,
+  slotsOf,
   parseQuantity,
   sampleOf,
   summarizeHealth,
@@ -95,6 +98,46 @@ describe('maxSandboxesFromArgs', () => {
     assert.equal(maxSandboxesFromArgs(['-max-agent-sandboxes=4']), 4)
   })
   it('says nothing when the flag is missing', () => assert.equal(maxSandboxesFromArgs(['--leader-elect']), undefined))
+  it('takes the last one, as the operator does', () =>
+    assert.equal(maxSandboxesFromArgs(['--max-agent-sandboxes=0', '--max-agent-sandboxes=4']), 4))
+})
+
+describe('agent slots from the nodes (#123)', () => {
+  const ready = (name, extra = {}) => ({
+    metadata: { name, labels: extra.labels ?? {} },
+    spec: { taints: extra.taints, unschedulable: extra.unschedulable },
+    status: { conditions: [{ type: 'Ready', status: extra.ready === false ? 'False' : 'True' }] },
+  })
+  const settings = slotSettingsFromArgs([
+    '--max-agent-sandboxes=0',
+    '--agent-sandboxes-per-node=2',
+    '--sandbox-placement={"nodeSelector":{"pool":"agents"},"tolerations":[{"key":"spot","operator":"Exists","effect":"NoSchedule"}]}',
+  ])
+  const nodes = [
+    ready('a', { labels: { pool: 'agents' } }),
+    ready('b', { labels: { pool: 'agents' }, taints: [{ key: 'spot', value: 'yes', effect: 'NoSchedule' }] }),
+    ready('c', { labels: { pool: 'agents' }, taints: [{ key: 'gpu', effect: 'NoExecute' }] }),
+    ready('d', { labels: { pool: 'agents' }, taints: [{ key: 'gpu', effect: 'PreferNoSchedule' }] }),
+    ready('e', { labels: { pool: 'agents' }, unschedulable: true }),
+    ready('f', { labels: { pool: 'agents' }, ready: false }),
+    ready('gitea', { labels: { pool: 'git' } }),
+  ]
+  it('counts the nodes a sandbox may run on', () => {
+    assert.deepEqual(
+      nodes.filter((n) => sandboxFits(n, settings.placement)).map((n) => n.metadata.name),
+      ['a', 'b', 'd'],
+    )
+    assert.deepEqual(slotsOf(settings, nodes), { maxSandboxes: 6, perNode: 2, slotNodes: 3 })
+  })
+  it('caps them with --max-agent-sandboxes', () =>
+    assert.equal(slotsOf({ ...settings, max: 4 }, nodes).maxSandboxes, 4))
+  it('gives no slot without a node', () =>
+    assert.deepEqual(slotsOf(settings, []), { maxSandboxes: 0, perNode: 2, slotNodes: 0 }))
+  it('is unlimited when neither flag limits', () =>
+    assert.deepEqual(slotsOf(slotSettingsFromArgs(['--max-agent-sandboxes=0']), nodes), {
+      maxSandboxes: 0,
+      unlimited: true,
+    }))
 })
 
 describe('summarizePod', () => {

@@ -551,7 +551,9 @@ lives in the catalog's templates.
    list as the API server's response time. Answers are cached for 5 seconds.
 2. It matches pods to the factory's components by namespace and labels
    (`DEFAULT_COMPONENTS`, overridable with `FACTORY_COMPONENTS`), finds the agent
-   sandboxes by their label, and reads the operator's `--max-agent-sandboxes`.
+   sandboxes by their label, and reads the operator's `--max-agent-sandboxes`,
+   `--agent-sandboxes-per-node` and `--sandbox-placement`, counting the agent
+   slots over the nodes as the Task controller does (#123).
 3. It returns states, restarts, usage and the last hour of samples, never a pod
    spec. A sample holds the cluster's CPU and memory, every node's added up.
 4. The browser combines that with the Tasks, Agents, Containers, Sessions,

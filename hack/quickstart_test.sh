@@ -95,7 +95,7 @@ check "and turns its leader election off, as the guide does" \
 check "it makes the release's and Gitea's namespaces" \
   "$(grep -c "^kubectl $kubeconfig create namespace \(thopus-system\|gitea\) --dry-run=client -o yaml$" "$T/log")" 2
 check "it installs the chart's own version from GHCR, with the project" \
-  "$(grep -c "^helm $kubeconfig upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version $chart_version -n thopus-system --wait --timeout 15m --set gitea.createNamespace=false,gitea.projects={webshop}$" "$T/log")" 1
+  "$(grep -c "^helm $kubeconfig upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version $chart_version -n thopus-system --wait --timeout 15m --set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi$" "$T/log")" 1
 check "it waits for the Brief's plan" \
   "$(grep -c "^kubectl $kubeconfig -n webshop wait brief/stand-in-demo --for=jsonpath={.status.phase}=Planned --timeout=15m$" "$T/log")" 1
 check "it forwards the UI" "$(grep -c "^kubectl $kubeconfig -n thopus-system port-forward svc/thopus-ui 8080:8080$" "$T/log")" 1
@@ -122,7 +122,7 @@ forwarded 8080
 check "with GHCR_USER it logs helm in" "$(grep -c "^helm $kubeconfig registry login ghcr.io -u ada --password-stdin$" "$T/log")" 1
 check "makes the pull secret in both namespaces" "$(grep -c 'create secret docker-registry ghcr .*--docker-username=ada' "$T/log")" 2
 check "and names it in the release" \
-  "$(grep -c -- '--set gitea.createNamespace=false,gitea.projects={webshop},global.imagePullSecrets\[0\].name=ghcr,manager.imagePullSecrets\[0\].name=ghcr$' "$T/log")" 1
+  "$(grep -c -- '--set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi,global.imagePullSecrets\[0\].name=ghcr,manager.imagePullSecrets\[0\].name=ghcr$' "$T/log")" 1
 check "the token is in no output" "$(grep -c t0ken "$T/out")" 0
 check "the login comes before it asks for the chart" \
   "$(grep -v '^docker info$' "$T/log" | sed -n 1,2p | cut -d' ' -f4-5 | tr '\n' ' ')" "registry login show chart "
@@ -141,7 +141,7 @@ rm -f "$T/nochart"
 env THOPUS_PROJECT=shop THOPUS_UI_PORT=9090 THOPUS_VERSION=9.9.9 PATH="$T/fakes:$PATH" THOPUS_HOME="$T/home" "$QUICK" >"$T/out" 2>&1
 forwarded 9090
 check "THOPUS_PROJECT, THOPUS_VERSION and THOPUS_UI_PORT are used" \
-  "$(grep -c -- '--version 9.9.9 .*gitea.projects={shop}$\|-n shop wait brief\|port-forward svc/thopus-ui 9090:8080$' "$T/log")" 3
+  "$(grep -c -- '--version 9.9.9 .*gitea.projects={shop},agentSandboxes[^ ]*$\|-n shop wait brief\|port-forward svc/thopus-ui 9090:8080$' "$T/log")" 3
 
 quick --down
 check "--down removes the cluster" "$(cat "$T/log")" "kind delete cluster --name thopus-quickstart"

@@ -1,0 +1,59 @@
+# #123: agent slots per node, and placement for an Agent's sandboxes
+# go test (unit), envtest (focused), chart, UI health; 2026-12-06
+
+$ go test ./internal/model -run "TestAgentSlots|TestNoFreeSlot" -v
+--- PASS: TestNoFreeSlot (0.00s)
+--- PASS: TestAgentSlots (0.00s)
+PASS
+ok  	github.com/JairJosafath/thopus/internal/model	0.012s
+
+$ go test ./internal/controller -run "TestParseSandboxPlacement|TestBuildSandboxPlacement|TestSandboxPlacementFits" -v
+--- PASS: TestParseSandboxPlacement (0.00s)
+    --- PASS: TestParseSandboxPlacement/empty_is_none (0.00s)
+    --- PASS: TestParseSandboxPlacement/spaces_are_none (0.00s)
+    --- PASS: TestParseSandboxPlacement/every_field (0.00s)
+    --- PASS: TestParseSandboxPlacement/a_typo_is_refused (0.00s)
+    --- PASS: TestParseSandboxPlacement/not_JSON (0.00s)
+    --- PASS: TestParseSandboxPlacement/two_objects (0.00s)
+--- PASS: TestBuildSandboxPlacement (0.00s)
+    --- PASS: TestBuildSandboxPlacement/anywhere_by_default (0.00s)
+    --- PASS: TestBuildSandboxPlacement/the_install's (0.00s)
+    --- PASS: TestBuildSandboxPlacement/the_Agent's_alone (0.00s)
+    --- PASS: TestBuildSandboxPlacement/the_Agent's_fields_replace_the_install's_one_by_one (0.00s)
+--- PASS: TestSandboxPlacementFits (0.00s)
+    --- PASS: TestSandboxPlacementFits/a_plain_node (0.00s)
+    --- PASS: TestSandboxPlacementFits/a_cordoned_one (0.00s)
+    --- PASS: TestSandboxPlacementFits/one_not_ready (0.00s)
+    --- PASS: TestSandboxPlacementFits/one_with_no_Ready_condition (0.00s)
+    --- PASS: TestSandboxPlacementFits/the_control_plane's_taint (0.00s)
+    --- PASS: TestSandboxPlacementFits/a_PreferNoSchedule_taint (0.00s)
+    --- PASS: TestSandboxPlacementFits/the_selector's_labels (0.00s)
+    --- PASS: TestSandboxPlacementFits/not_the_selector's_labels (0.00s)
+    --- PASS: TestSandboxPlacementFits/a_tolerated_taint (0.00s)
+    --- PASS: TestSandboxPlacementFits/a_taint_not_tolerated (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/controller	0.036s
+
+$ go test ./internal/controller -run TestControllers -args -ginkgo.focus="Agent slots|refuses a bad Agent|RBAC" -ginkgo.v
+ok  	github.com/JairJosafath/thopus/internal/controller	8.458s
+
+$ HELM=... go test ./test/chart -run TestChartAgentSandboxes -v
+--- PASS: TestChartAgentSandboxes (0.50s)
+ok  	github.com/JairJosafath/thopus/test/chart	0.527s
+
+$ node --test ui/test/health.test.mjs (agent slots)
+    # Subtest: takes the last one, as the operator does
+    ok 3 - takes the last one, as the operator does
+# Subtest: agent slots from the nodes (\#123)
+    # Subtest: counts the nodes a sandbox may run on
+    ok 1 - counts the nodes a sandbox may run on
+    # Subtest: caps them with --max-agent-sandboxes
+    ok 2 - caps them with --max-agent-sandboxes
+    # Subtest: gives no slot without a node
+    ok 3 - gives no slot without a node
+    # Subtest: is unlimited when neither flag limits
+    ok 4 - is unlimited when neither flag limits
+ok 3 - agent slots from the nodes (\#123)
+    # Subtest: reads the agent slots from the operator and lists the sandboxes
+    ok 2 - reads the agent slots from the operator and lists the sandboxes
+# pass 54
+# fail 0

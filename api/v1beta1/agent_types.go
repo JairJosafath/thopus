@@ -27,6 +27,7 @@ import (
 // +kubebuilder:validation:XValidation:rule="has(self.external) == (has(self.harness) && self.harness == 'external')",message="set external exactly when harness is external"
 // +kubebuilder:validation:XValidation:rule="has(self.image) || (has(self.harness) && self.harness == 'external')",message="image is required unless harness is external"
 // +kubebuilder:validation:XValidation:rule="!has(self.harness) || self.harness != 'external' || (!has(self.image) && !has(self.model) && !has(self.credentialsSecretRef) && !has(self.env) && (!has(self.resources) || (!has(self.resources.limits) && !has(self.resources.requests) && !has(self.resources.claims))))",message="an external Agent has no image, model, credentialsSecretRef, resources or env: the factory runs nothing for it"
+// +kubebuilder:validation:XValidation:rule="!has(self.harness) || self.harness != 'external' || (!has(self.nodeSelector) && !has(self.tolerations) && !has(self.affinity) && !has(self.runtimeClassName))",message="an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName: the factory runs no sandbox for it"
 // +kubebuilder:validation:XValidation:rule="!has(self.upstream) || !has(self.harness) || (self.harness != 'stand-in' && self.harness != 'external')",message="upstream names the model proxy's upstream a harness calls; the stand-in and an external Agent call none"
 // +kubebuilder:validation:XValidation:rule="(has(self.harness) && self.harness == 'external') == (has(oldSelf.harness) && oldSelf.harness == 'external')",message="harness can't change to or from external; create a new Agent"
 type AgentSpec struct {
@@ -108,6 +109,32 @@ type AgentSpec struct {
 	// resources for the sandbox's container.
 	// +optional
 	Resources corev1.ResourceRequirements `json:"resources,omitempty"`
+
+	// nodeSelector puts the Agent's sandboxes on nodes with these labels, such
+	// as a node pool of its own. It replaces the install's (the operator's
+	// --sandbox-placement) when set (#123).
+	// +kubebuilder:validation:MaxProperties=16
+	// +optional
+	NodeSelector map[string]string `json:"nodeSelector,omitempty"`
+
+	// tolerations let the Agent's sandboxes run on tainted nodes, such as spot
+	// nodes or a pool kept for agents. They replace the install's when set.
+	// +kubebuilder:validation:MaxItems=16
+	// +listType=atomic
+	// +optional
+	Tolerations []corev1.Toleration `json:"tolerations,omitempty"`
+
+	// affinity is the sandbox pod's affinity, such as keeping it off the nodes
+	// the Git host runs on. It replaces the install's when set.
+	// +optional
+	Affinity *corev1.Affinity `json:"affinity,omitempty"`
+
+	// runtimeClassName is the RuntimeClass the Agent's sandboxes run under,
+	// such as a sandboxed runtime like gVisor or Kata; unset, the install's,
+	// and without one the cluster's default.
+	// +kubebuilder:validation:MaxLength=253
+	// +optional
+	RuntimeClassName string `json:"runtimeClassName,omitempty"`
 
 	// env adds plain settings to the sandbox, such as THOPUS_AGENT_FAKE=1 for the stand-in agent.
 	// +listType=map

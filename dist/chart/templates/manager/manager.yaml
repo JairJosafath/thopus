@@ -91,6 +91,26 @@ spec:
         - --webhook-service={{ include "thopus.resourceName" (dict "suffix" "webhook-service" "context" $) }}
         - --webhook-cert-secret={{ .Release.Name }}-webhook-cert
         {{- end }}
+        {{- with .Values.agentSandboxes }}
+        # How many agents work at once and where (#123); manager.args below
+        # come after, so a flag given there wins.
+        - --max-agent-sandboxes={{ .max | default 0 | int }}
+        - --agent-sandboxes-per-node={{ .perNode | default 0 | int }}
+        {{- with .workspaceMemory }}
+        - --sandbox-workspace-memory={{ . }}
+        {{- end }}
+        {{- $placement := dict }}
+        {{- with .placement }}
+        {{- range $field := list "nodeSelector" "tolerations" "affinity" "runtimeClassName" }}
+        {{- with get $.Values.agentSandboxes.placement $field }}
+        {{- $_ := set $placement $field . }}
+        {{- end }}
+        {{- end }}
+        {{- end }}
+        {{- if $placement }}
+        - {{ printf "--sandbox-placement=%s" (toJson $placement) | quote }}
+        {{- end }}
+        {{- end }}
         {{- range .Values.manager.args }}
         - {{ tpl . $ }}
         {{- end }}

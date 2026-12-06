@@ -114,7 +114,7 @@ func (r *TaskReconciler) planFacts(ctx context.Context, task *c4v1beta1.Task, st
 	if status.AgentBackAt != nil {
 		facts.AgentBackIn = status.AgentBackAt.Sub(r.now())
 	}
-	if r.MaxSandboxes > 0 {
+	if r.slotsLimited() {
 		noSlot, err := r.noFreeSlot(ctx, task)
 		if err != nil {
 			return facts, err

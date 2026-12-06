@@ -123,6 +123,12 @@ type TaskReconciler struct {
 	// MaxSandboxes caps the agent sandboxes running at once, across all projects;
 	// zero means no cap. Agents and their checks are heavy.
 	MaxSandboxes int
+	// SandboxesPerNode, when above zero, gives each node a sandbox may run on
+	// (SandboxPlacement.fits) this many agent slots, so the install's capacity
+	// follows its nodes (#123); MaxSandboxes, when set too, caps the sum.
+	SandboxesPerNode int
+	// SandboxPlacement is where agent sandboxes run unless their Agent says.
+	SandboxPlacement SandboxPlacement
 	// WorkspaceMemory, when set, gives each sandbox a workspace in memory of up to
 	// this size instead of on the node's disk.
 	WorkspaceMemory *resource.Quantity
@@ -180,6 +186,7 @@ const eventCheckFailsOnBase = "CheckFailsOnBase"
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=agents;softwaresystems;briefs,verbs=get;list;watch
 // +kubebuilder:rbac:groups=agents.x-k8s.io,resources=sandboxes,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups="",resources=pods,verbs=get;list;watch
+// +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;create;update;patch
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 
@@ -388,7 +395,7 @@ func (r *TaskReconciler) facts(ctx context.Context, task *c4v1beta1.Task, status
 	if status.AgentBackAt != nil {
 		facts.AgentBackIn = status.AgentBackAt.Sub(r.now())
 	}
-	if r.MaxSandboxes > 0 {
+	if r.slotsLimited() {
 		noSlot, err := r.noFreeSlot(ctx, task)
 		if err != nil {
 			return facts, err
@@ -580,7 +587,39 @@ func (r *TaskReconciler) noFreeSlot(ctx context.Context, task *c4v1beta1.Task) (
 			waiting = append(waiting, model.SlotWaiter{Name: t.Namespace + "/" + t.Name, Since: t.Status.SlotWaitSince.Time})
 		}
 	}
-	return model.NoFreeSlot(task.Namespace+"/"+task.Name, r.now(), waiting, r.MaxSandboxes, len(held)), nil
+	slots, err := r.agentSlots(ctx)
+	if err != nil {
+		return false, err
+	}
+	return model.NoFreeSlot(task.Namespace+"/"+task.Name, r.now(), waiting, slots, len(held)), nil
+}
+
+// slotsLimited reports whether agent sandboxes wait for a slot at all: the
+// operator has --max-agent-sandboxes or --agent-sandboxes-per-node.
+func (r *TaskReconciler) slotsLimited() bool {
+	return r.MaxSandboxes > 0 || r.SandboxesPerNode > 0
+}
+
+// agentSlots is how many agent sandboxes may run at once (#123): with
+// SandboxesPerNode, that many for each node the install's sandboxes may run on
+// (SandboxPlacement.fits), so a node added adds slots and a node lost or
+// cordoned takes its own away; MaxSandboxes, when set, caps it. No node to run
+// on is no slot.
+func (r *TaskReconciler) agentSlots(ctx context.Context) (int, error) {
+	if r.SandboxesPerNode <= 0 {
+		return r.MaxSandboxes, nil
+	}
+	var nodes corev1.NodeList
+	if err := r.List(ctx, &nodes); err != nil {
+		return 0, err
+	}
+	fit := 0
+	for i := range nodes.Items {
+		if r.SandboxPlacement.fits(&nodes.Items[i]) {
+			fit++
+		}
+	}
+	return model.AgentSlots(r.MaxSandboxes, r.SandboxesPerNode, fit), nil
 }
 
 // slotHolders lists the agent sandboxes, as namespace/name, that hold a slot:
