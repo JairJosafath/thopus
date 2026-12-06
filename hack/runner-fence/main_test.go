@@ -61,7 +61,7 @@ spec:
       labels: {app.kubernetes.io/name: gitea-runner-go, app.kubernetes.io/component: ci-runner}
     spec:
       automountServiceAccountToken: false
-      initUnits:
+      initContainers:
         - name: register
           command: [c4-runner-register]
           env:
@@ -84,7 +84,7 @@ spec:
       labels: {app.kubernetes.io/name: gitea-runner-image, app.kubernetes.io/component: ci-runner}
     spec:
       automountServiceAccountToken: false
-      initUnits:
+      initContainers:
         - name: register
           command: [c4-runner-register]
           env:

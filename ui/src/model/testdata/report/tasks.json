@@ -2086,7 +2086,7 @@
       },
       "spec": {
         "kind": "Plan",
-        "briefRef": {
+        "problemRef": {
           "name": "webshop"
         },
         "agentRef": {

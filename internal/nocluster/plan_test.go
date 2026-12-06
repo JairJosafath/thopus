@@ -277,7 +277,7 @@ func TestAppliedPlanKeepsWhatAPlanCantWrite293(t *testing.T) {
 	}
 	p.write(model.PlanModelFile, strings.Replace(plan, old, "  description: The shop in the browser.\n", 1))
 	p.addObjects(t, adminOn(w))
-	p.write(model.PlanReleasesFile, "containers: [admin]\n")
+	p.write(model.PlanReleasesFile, "units: [admin]\n")
 
 	if err := p.plan(w, nocluster.PlanOptions{}); err != nil {
 		t.Fatalf("%v:\n%s", err, w.out)
@@ -305,7 +305,7 @@ kind: Unit
 metadata:
   name: admin
 spec:
-  softwareSystemRef:
+  problemRef:
     name: webshop-core
   displayName: Admin
   description: The shop's back office.
@@ -508,7 +508,9 @@ func TestPlanCreatesEveryKind293(t *testing.T) {
 	w := newWorld(t)
 	p := newProject(readWebshop(t).story, readWebshop(t).setup)
 	p.startRound(t, w)
-	p.addObjects(t, adminOn(w)+"  connectorRefs: [postgres]\n  uses:\n  - unit: orders-api\n")
+	// The sample's one Connector, postgres, serves no static site, so admin
+	// names none.
+	p.addObjects(t, adminOn(w)+"  uses:\n  - unit: orders-api\n")
 	if err := p.plan(w, nocluster.PlanOptions{}); err != nil {
 		t.Fatalf("%v:\n%s", err, w.out)
 	}
@@ -532,7 +534,7 @@ func TestPlanCreatesEveryKind293(t *testing.T) {
 		t.Errorf("model/model.yaml lacks %v and %v", created, changed)
 	}
 	admin := modelfacts.Find(m.Units, "admin")
-	if admin == nil || !slices.Equal(admin.Spec.ConnectorRefs, []string{"postgres"}) ||
+	if admin == nil ||
 		len(admin.Spec.Uses) != 1 || admin.Spec.Uses[0].Unit != "orders-api" {
 		t.Errorf("admin reads back as %+v", admin)
 	}

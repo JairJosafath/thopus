@@ -36,7 +36,7 @@ var _ = Describe("A Go Framework on GitHub (#418)", func() {
 		unit.Spec.ComputeRef, unit.Spec.DeploymentRef = nil, nil
 		mustCreate(provider,
 			&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "go-cli"),
-				Spec: newFrameworkSpec(templatesURL+"go-cli", "v1.2.0", factoryv1beta1.UnitTypeCLI)},
+				Spec: newFrameworkSpec(templatesURL+"go-cli", "v1.3.0", factoryv1beta1.UnitTypeCLI)},
 			newHandProblem(ns, "webshop-core"), unit)
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-cli"), unit)).To(Succeed())

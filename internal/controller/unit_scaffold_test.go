@@ -38,7 +38,7 @@ import (
 )
 
 var ordersAPIScaffoldedFrom = []string{
-	"python-fastapi@v1.7.0", "small@v1.2.0", "k8s-manifests@v1.12.0", "postgres@v1.4.0",
+	"python-fastapi@v1.8.0", "small@v1.3.0", "k8s-manifests@v1.13.0", "postgres@v1.5.0",
 }
 
 // createWebshop creates the sample story in ns: webshop-core with orders-api
@@ -327,7 +327,7 @@ var _ = Describe("Unit scaffolding", func() {
 			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService),
 		)
 		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
-		Expect(unit.Status.ScaffoldedFrom).NotTo(ContainElement("postgres@v1.4.0"))
+		Expect(unit.Status.ScaffoldedFrom).NotTo(ContainElement("postgres@v1.5.0"))
 		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionApplied)).To(BeNil(), "it names none")
 
 		Expect(patch(unit, func() { unit.Spec.ConnectorRefs = []string{"postgres"} })).To(Succeed())

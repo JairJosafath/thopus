@@ -44,8 +44,8 @@ import (
 // namespace. The admission policy normally stops that; this is the fallback.
 const ConditionNameMatchesNamespace = "NameMatchesNamespace"
 
-// ProjectReconciler adopts the kinds a Project owns directly (Person,
-// SoftwareSystem, GitProvider, the catalog entries and Agents), gives the namespace the
+// ProjectReconciler adopts the kinds a Project owns directly (a
+// Problem, GitProvider, the catalog entries and Agents), gives the namespace the
 // Session client's ServiceAccount, shares the operator's Secrets into it when it
 // opts in, and rolls up status.
 type ProjectReconciler struct {

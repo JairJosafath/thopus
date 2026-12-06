@@ -19,10 +19,10 @@ package model
 import "time"
 
 // DefaultScaffoldSettle is how long a new Unit waits before its scaffold
-// (#43): a model applied in one go creates a Unit's Relationships after
-// it (kubectl apply -f goes file by file, kustomize doesn't order custom
-// resources), and the scaffold reads the Connectors from the Relationships
-// there are then, once. The operator's --scaffold-settle sets it.
+// (#43): a model applied in one go may create the Problem, Connectors or
+// Domains a Unit reads after it (kubectl apply -f goes file by file,
+// kustomize doesn't order custom resources), and a quick edit may name a
+// Connector just after it; the scaffold reads them as they are then, once. The operator's --scaffold-settle sets it.
 const DefaultScaffoldSettle = 10 * time.Second
 
 // SettleLeft is how much longer a Unit created at created waits, at now,

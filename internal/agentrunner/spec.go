@@ -74,7 +74,7 @@ func specScope(job Job, changed []string) string {
 // issue's spec in job.SpecPath, and change nothing else.
 func SpecPrompt(job Job, ws Workspace) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "You write specs for %q, one application (a C4 Unit) of project %q: the plan that "+
+	fmt.Fprintf(&b, "You write specs for %q, one application (a Unit) of project %q: the plan that "+
 		"settles how an issue is built, before anyone builds it.\n", job.Unit, job.Project)
 	writeContext(&b, job)
 	fmt.Fprintf(&b, "\nYour task is the spec of issue #%d of this repository. %s\n%s\n", job.Issue, model.IssueIntro,
@@ -127,7 +127,7 @@ ten lines.
 // judge the spec in job.SpecPath as the plan the issue is built from.
 func SpecReviewPrompt(job Job, ws Workspace) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "You are a strict senior reviewer for %q, one application (a C4 Unit) of project %q. "+
+	fmt.Fprintf(&b, "You are a strict senior reviewer for %q, one application (a Unit) of project %q. "+
 		"You review a spec: the plan an issue will be built from.\n", job.Unit, job.Project)
 	writeContext(&b, job)
 	fmt.Fprintf(&b, "\nThe spec under review is for issue #%d of this repository. %s\n%s\n", job.Issue, model.IssueIntro,

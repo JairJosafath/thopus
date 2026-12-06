@@ -56,7 +56,7 @@ func TestAdopt(t *testing.T) {
 	}
 	for _, want := range []string{
 		"kind: Unit\nmetadata:\n  name: invoices\n  namespace: billing\n",
-		"  softwareSystemRef:\n    name: billing\n", "  type: service\n", "    name: git\n  adopt: true\n",
+		"  problemRef:\n    name: billing\n", "  type: service\n", "    name: git\n  adopt: true\n",
 		"  checkCommand: cargo test\n", "  checkContexts:\n  - \"ci / test*\"\n",
 		"kind: Crew\n", "  approval:\n  - require: Person\n",
 	} {
@@ -66,7 +66,7 @@ func TestAdopt(t *testing.T) {
 	}
 	for _, want := range []string{
 		"Read 4 files of ", "     project: billing\n     problem: billing\n     unit: invoices\n",
-		"kubectl apply -f model.yaml", "kubectl -n billing get container invoices",
+		"kubectl apply -f model.yaml", "kubectl -n billing get unit invoices",
 		"each job's runs-on must be a label of\n   the project's CI runners, which GitProvider git lists in its spec.ci.",
 	} {
 		if !strings.Contains(stderr.String(), want) {

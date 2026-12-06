@@ -267,13 +267,13 @@ func TestImportRefuses295(t *testing.T) {
 		}
 		return data
 	}
-	system := map[string]any{"apiVersion": "factory.thopus.io/v1beta1", "kind": "SoftwareSystem",
+	system := map[string]any{"apiVersion": "factory.thopus.io/v1beta1", "kind": "Problem",
 		"metadata": map[string]any{"name": "core", "namespace": "shop"}, "spec": map[string]any{"displayName": "Core"}}
 	for name, data := range map[string][]byte{
 		"two namespaces": list(project("shop"), project("other")),
 		"no Project":     list(system),
 		"an unknown field": list(project("shop"), map[string]any{"apiVersion": "factory.thopus.io/v1beta1",
-			"kind": "SoftwareSystem", "metadata": map[string]any{"name": "core", "namespace": "shop"},
+			"kind": "Problem", "metadata": map[string]any{"name": "core", "namespace": "shop"},
 			"spec": map[string]any{"displayName": "Core", "colour": "red"}}),
 	} {
 		if _, err := nocluster.Import(data, nil); err == nil {
@@ -281,7 +281,7 @@ func TestImportRefuses295(t *testing.T) {
 		}
 	}
 	if got, err := nocluster.Import(list(project("shop"), system), nil); err != nil ||
-		!bytes.Contains(got.Story, []byte("kind: SoftwareSystem")) {
+		!bytes.Contains(got.Story, []byte("kind: Problem")) {
 		t.Errorf("#295 a plain project: %v", err)
 	}
 }

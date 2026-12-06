@@ -102,12 +102,12 @@ m3_choices() {
 # --- Milestone 4: scaffolding ------------------------------------------------
 
 m4_container() {
-    run kubectl -n webshop get containers -o wide
+    run kubectl -n webshop get units -o wide
     echo
-    p "kubectl -n webshop get container orders-api -o jsonpath='<conditions, scaffoldedFrom, appliedRelationships>'"
-    kubectl -n webshop get container orders-api -o jsonpath="$conditions"
-    kubectl -n webshop get container orders-api \
-        -o jsonpath='scaffoldedFrom: {.status.scaffoldedFrom}{"\n"}appliedRelationships: {.status.appliedRelationships}{"\n"}'
+    p "kubectl -n webshop get unit orders-api -o jsonpath='<conditions, scaffoldedFrom, appliedConnectors>'"
+    kubectl -n webshop get unit orders-api -o jsonpath="$conditions"
+    kubectl -n webshop get unit orders-api \
+        -o jsonpath='scaffoldedFrom: {.status.scaffoldedFrom}{"\n"}appliedConnectors: {.status.appliedConnectors}{"\n"}'
 }
 
 m4_works() {
@@ -198,20 +198,20 @@ kind: Project
 metadata: {name: evidence-catalog}
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata: {name: webshop-core}
 ---
 apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata: {name: storefront}
 spec:
-  softwareSystemRef: {name: webshop-core}
+  problemRef: {name: webshop-core}
   displayName: Storefront
   type: static-site
   gitProviderRef: {name: gitea}
   frameworkRef: {name: python-fastapi}
 EOF
-kubectl -n evidence-catalog wait container/storefront --for=jsonpath='{.status.phase}'=Failed --timeout=60s >/dev/null
+kubectl -n evidence-catalog wait unit/storefront --for=jsonpath='{.status.phase}'=Failed --timeout=60s >/dev/null
 shot m3-choices "A static-site that uses python-fastapi" m3_choices
 kubectl delete namespace evidence-catalog --wait=false >/dev/null
 
@@ -247,7 +247,7 @@ web m6-ui-context "$ui" --width 1440 --height 900 --full --delay 2500 --scale 2
 web m6-ui-containers "$ui&$containers" --width 1440 --height 900 --full --delay 2500 --scale 2
 web m6-ui-containers-dark "$ui&$containers" --width 1440 --height 900 --full --delay 2500 --scale 2 --dark
 # Demo mode shows the states the live sample doesn't: Pending, Scaffolding,
-# Failed, several Sessions, a Relationship added after scaffolding.
+# Failed, several Sessions, a Connector added after scaffolding.
 web m6-ui-demo-containers "http://localhost:8088/?demo=1&$containers" --width 1440 --height 900 --full --delay 1500 --scale 2
 web m6-ui-phone "$ui" --width 390 --height 844 --full --delay 2500 --scale 2
 shot m6-ui-readonly "The UI is read-only" m6_readonly

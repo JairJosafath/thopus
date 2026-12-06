@@ -45,7 +45,7 @@ kind: Unit
 metadata:
   name: linter-vscode
 spec:
-  softwareSystemRef: {name: cel-lens}
+  problemRef: {name: cel-lens}
   displayName: Editor extension
   type: service
   gitProviderRef: {name: forge}

@@ -144,8 +144,7 @@ func Init(ctx context.Context, fetcher modelfacts.TemplateFetcher, opts InitOpti
 	}
 
 	files := map[string][]byte{}
-	if files[ModelFile], err = documents("The story: the Project, and the SoftwareSystems, Units, DataStores, "+
-		"Relationships and People a plan writes.", story); err != nil {
+	if files[ModelFile], err = documents("The model: the Project, its Problems and their Units, the kind a plan writes.", story); err != nil {
 		return nil, err
 	}
 	if files[SetupFile], err = documents("What a person makes and no plan writes: the GitProvider, the catalog "+

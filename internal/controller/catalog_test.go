@@ -45,7 +45,7 @@ const templatesURL = fake.TemplatesURL
 // exercises every layer, with the supported types from the design.
 func createFactory(ns string) {
 	GinkgoHelper()
-	createFactoryAt(ns, "v1.7.0")
+	createFactoryAt(ns, "v1.8.0")
 }
 
 // createFactoryAt creates the factory createFactory does, with the Framework
@@ -72,11 +72,11 @@ func createFactoryAt(ns, frameworkRef string) {
 		&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "go-kubebuilder"),
 			Spec: newFrameworkSpec(templatesURL+"go-kubebuilder", "v1.0.0", operator)},
 		&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
-			Spec: newCatalogSpec(templatesURL+"small", "v1.2.0", service, worker, job, operator)},
+			Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service, worker, job, operator)},
 		&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.12.0", service, worker, job)},
+			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.13.0", service, worker, job)},
 		&factoryv1beta1.Connector{ObjectMeta: objectMeta(ns, "postgres"),
-			Spec: factoryv1beta1.ConnectorSpec{CatalogEntrySpec: newCatalogSpec(templatesURL+"postgres", "v1.4.0", service, worker)}},
+			Spec: factoryv1beta1.ConnectorSpec{CatalogEntrySpec: newCatalogSpec(templatesURL+"postgres", "v1.5.0", service, worker)}},
 	)
 }
 

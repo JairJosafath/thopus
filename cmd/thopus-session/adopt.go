@@ -39,7 +39,7 @@ nothing and talks to no cluster.
 Usage:
   thopus-session adopt --project <namespace> --git-provider <name> [flags] > model.yaml
 
-It prints the model as YAML: a SoftwareSystem, the Unit that adopts the
+It prints the model as YAML: a hand-written Problem, the Unit that adopts the
 repository with the check command and the CI checks it found, and a Crew that
 holds every change for a person. On standard error it says what to do next,
 what it could not tell, and the .thopus.yaml to commit to the repository's

@@ -14,9 +14,9 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package model holds the business rules of the C4 story as plain functions over
-// plain values: which catalog choices fit a Unit, which Connectors a Unit
-// picks up through its Relationships, and how status rolls up.
+// Package model holds the business rules of Problems and their Units as plain
+// functions over plain values: which catalog choices fit a Unit, which
+// Connectors a Unit's scaffold applied, and how status rolls up.
 //
 // It must not import Kubernetes, controller-runtime, net/http or the api package;
 // see docs/architecture.md. Controllers convert resources into these values.
@@ -109,8 +109,8 @@ func (e *ChoiceError) Error() string {
 	return fmt.Sprintf("%s %s not support %s", joinAnd(names), verb, e.Type)
 }
 
-// CheckChoices returns a *ChoiceError when any entry, including Connectors reached
-// through Relationships, doesn't support the Unit type.
+// CheckChoices returns a *ChoiceError when any entry, including the Connectors
+// the Unit names, doesn't support the Unit type.
 func CheckChoices(unitType string, entries []CatalogEntry) error {
 	var unsupported []CatalogEntry
 	for _, entry := range entries {
@@ -317,7 +317,7 @@ func ScaffoldedHistory(commits int, scaffoldFor, unit string, adopt bool) Existi
 	return ScaffoldHistory(commits, "", unit, adopt)
 }
 
-// Summary is the one-line roll-up shown on a SoftwareSystem and a Project, such as
+// Summary is the one-line roll-up of a set of Units, such as
 // "3 of 4 units Ready, 2 active sessions".
 func Summary(ready, total, sessions int) string {
 	return fmt.Sprintf("%d of %d %s Ready, %d active %s",

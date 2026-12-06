@@ -181,7 +181,7 @@ func TestRenderRefusesBadNames273(t *testing.T) {
 			if err := os.MkdirAll(layer, 0o755); err != nil {
 				t.Fatal(err)
 			}
-			tmpl := []byte("{{ .Project }}/{{ .SoftwareSystem }}/{{ .Unit }}\n")
+			tmpl := []byte("{{ .Project }}/{{ .Problem }}/{{ .Unit }}\n")
 			if err := os.WriteFile(filepath.Join(layer, "names.txt.tmpl"), tmpl, 0o644); err != nil {
 				t.Fatal(err)
 			}

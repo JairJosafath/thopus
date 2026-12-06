@@ -150,7 +150,7 @@ spec:
     ref: v1.5.0
 ---
 # What the webshop is about: carts, stock and payments, their common mistakes
-# and the choices to make. A SoftwareSystem names it in spec.domainRefs.
+# and the choices to make. A Problem names it in spec.domainRefs.
 apiVersion: factory.thopus.io/v1beta1
 kind: Domain
 metadata:

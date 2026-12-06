@@ -89,7 +89,7 @@ func (u *alertDrainUnit) clockAt(at time.Time) {
 func (u *alertDrainUnit) fire(title string) {
 	u.t.Helper()
 	if got := postAlert(u.r.Receiver.Handler(), model.AlertsURL("", "shop", "alerts"), u.token,
-		`{"title":"`+title+`","container":"orders-api"}`); got != http.StatusAccepted {
+		`{"title":"`+title+`","unit":"orders-api"}`); got != http.StatusAccepted {
 		u.t.Fatalf("delivering %q: status = %d, want 202", title, got)
 	}
 }

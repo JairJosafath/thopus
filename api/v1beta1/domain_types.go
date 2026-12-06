@@ -47,7 +47,7 @@ type DomainSpec struct {
 // +kubebuilder:printcolumn:name="Ref",type=string,JSONPath=".spec.template.ref"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
-// Domain is a catalog entry: what a SoftwareSystem is about, such as a webshop.
+// Domain is a catalog entry: what a Problem is about, such as a webshop.
 // A system names its Domains in spec.domainRefs, and each of its Units is
 // scaffolded with them under docs/agents/domain/<name>/. It is owned by the Project.
 type Domain struct {

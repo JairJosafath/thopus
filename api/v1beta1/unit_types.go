@@ -187,7 +187,7 @@ type UnitSpec struct {
 }
 
 // UnitPlace is where a Unit's code lives.
-// +kubebuilder:validation:XValidation:rule="!has(self.path) || self.path == ”",message="path must be empty: every Unit sits at its repository's root until units can share a repository"
+// +kubebuilder:validation:XValidation:rule="!has(self.path) || size(self.path) == 0",message="path must be empty: every Unit sits at its repository's root until units can share a repository"
 type UnitPlace struct {
 	// repository is the Git repository's name. Empty, it is the Unit's
 	// name, the only one it can have until units can share a repository.

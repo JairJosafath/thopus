@@ -456,7 +456,7 @@ var _ = Describe("Unit Standard update", func() {
 
 		By("moving the Framework to a version with infra/operations.ts, which the Unit doesn't have")
 		url := templatesURL + "python-fastapi"
-		newer, err := gitFake.FetchTemplate(ctx, url, "v1.7.0", "", nil)
+		newer, err := gitFake.FetchTemplate(ctx, url, "v1.8.0", "", nil)
 		Expect(err).NotTo(HaveOccurred())
 		newer = maps.Clone(newer)
 		newer["infra/operations.ts"] = scaffold.File{Data: []byte("export const operations = {};\n")}
@@ -506,7 +506,7 @@ var _ = Describe("Unit Standard update", func() {
 
 		By("putting the Framework back")
 		mustCreate(&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
-			Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.7.0", factoryv1beta1.UnitTypeService)})
+			Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.8.0", factoryv1beta1.UnitTypeService)})
 		Eventually(func() error {
 			return managerClient.Get(ctx, key(ns, "python-fastapi"), &factoryv1beta1.Framework{})
 		}).Should(Succeed())
@@ -520,7 +520,7 @@ var _ = Describe("Unit Standard update", func() {
 		ns := newProjectNamespace()
 		url := templatesURL + "python-fastapi"
 		const ref = "v1.6.0-1443"
-		files, err := gitFake.FetchTemplate(ctx, url, "v1.7.0", "", nil)
+		files, err := gitFake.FetchTemplate(ctx, url, "v1.8.0", "", nil)
 		Expect(err).NotTo(HaveOccurred())
 		gitFake.AddTemplate(url, ref, files)
 		createFactoryAt(ns, ref)

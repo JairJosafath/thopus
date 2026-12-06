@@ -126,7 +126,7 @@ func TestAlertReceiverAnswers(t *testing.T) {
 func TestAlertReceiverAnswersABadBodyWithAFixedMessage(t *testing.T) {
 	a, token, _ := alertUnitSource(t)
 	req := httptest.NewRequest(http.MethodPost, model.AlertsURL("", "shop", "alerts"),
-		strings.NewReader(`{"summary":"no title","container":"orders-api"}`))
+		strings.NewReader(`{"summary":"no title","unit":"orders-api"}`))
 	req.Header.Set("Authorization", "Bearer "+token)
 	w := httptest.NewRecorder()
 	a.Handler().ServeHTTP(w, req)

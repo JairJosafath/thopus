@@ -652,7 +652,7 @@ var _ = Describe("Problem rounds", func() {
 
 		By("resuming the round once it is there")
 		mustCreate(&factoryv1beta1.Connector{ObjectMeta: objectMeta(ns, "postgres"),
-			Spec: factoryv1beta1.ConnectorSpec{CatalogEntrySpec: newCatalogSpec(templatesURL+"postgres", "v1.4.0", factoryv1beta1.UnitTypeService)}})
+			Spec: factoryv1beta1.ConnectorSpec{CatalogEntrySpec: newCatalogSpec(templatesURL+"postgres", "v1.5.0", factoryv1beta1.UnitTypeService)}})
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
@@ -679,7 +679,7 @@ kind: Unit
 metadata:
   name: checker
 spec:
-  softwareSystemRef: {name: cel-lens}
+  problemRef: {name: cel-lens}
   type: service
   gitProviderRef: {name: forge}
   frameworkRef: {name: broken}

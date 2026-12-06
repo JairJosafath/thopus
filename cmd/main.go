@@ -203,8 +203,8 @@ func main() {
 			"The client default of 15s ends the manager whenever the API server stalls for 10s, which a "+
 			"busy single-node cluster does while agents and CI run.")
 	flag.DurationVar(&scaffoldSettle, "scaffold-settle", model.DefaultScaffoldSettle,
-		"How long a new Unit waits after its creation before it is scaffolded, so the Relationships "+
-			"applied with it are there; 0 scaffolds at once (#43).")
+		"How long a new Unit waits after its creation before it is scaffolded, so what is "+
+			"applied with it is there; 0 scaffolds at once (#43).")
 	flag.DurationVar(&externalRecheck, "external-recheck", 30*time.Second,
 		"How often a Task whose run is outside the cluster reads its issue's markers when no delivery of the "+
 			"Git host wakes it (docs/plans/external-agents.md, decision 10).")

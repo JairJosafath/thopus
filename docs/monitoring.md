@@ -32,9 +32,9 @@ day", as the chart's alerts do, never `rate()`.
 
 | Series | Labels | What it is |
 | --- | --- | --- |
-| `thopus_tasks` | `namespace`, `container`, `kind`, `phase` | Tasks, by where they are |
-| `thopus_tasks_merged` | `namespace`, `container`, `kind`, `code`, `approved` | merged Tasks (a Task whose own pull request merged, or that ended `DoneByStandardChange` with its Standard change's record; a Plan, a Triage or a Score Task has no pull request and is none, as is one that ended `NothingToDo`) by who wrote the code: `factory` (no commit by a person), `person` or `unknown` (the Git host wasn't read, or the Task ended `DoneByStandardChange`: its own pull request closed unmerged); and by who approved the change: `person` (a spec at its review point, or a change the Crew's `approval` rules held), `reviewer` (the reviewer Agent, and the verifier where there is one) or `none` (the rules asked for no review, or a kind that has none) |
-| `thopus_tasks_cost_usd` | `namespace`, `container`, `kind` | what the Tasks' agent runs cost, as the agents reported it |
+| `thopus_tasks` | `namespace`, `unit`, `kind`, `phase` | Tasks, by where they are |
+| `thopus_tasks_merged` | `namespace`, `unit`, `kind`, `code`, `approved` | merged Tasks (a Task whose own pull request merged, or that ended `DoneByStandardChange` with its Standard change's record; a Plan, a Triage or a Score Task has no pull request and is none, as is one that ended `NothingToDo`) by who wrote the code: `factory` (no commit by a person), `person` or `unknown` (the Git host wasn't read, or the Task ended `DoneByStandardChange`: its own pull request closed unmerged); and by who approved the change: `person` (a spec at its review point, or a change the Crew's `approval` rules held), `reviewer` (the reviewer Agent, and the verifier where there is one) or `none` (the rules asked for no review, or a kind that has none) |
+| `thopus_tasks_cost_usd` | `namespace`, `unit`, `kind` | what the Tasks' agent runs cost, as the agents reported it |
 | `thopus_task_seconds` (histogram) | `namespace`, `kind`, `outcome` | a finished Task's time from its first step to its last |
 | `thopus_task_phase_seconds` (histogram) | `namespace`, `kind`, `phase` | each stay in a phase that ended |
 | `thopus_task_rounds` (histogram) | `namespace`, `kind`, `outcome` | implement rounds a finished Task took |

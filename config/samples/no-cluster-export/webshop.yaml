@@ -19,6 +19,13 @@ spec:
   # sample's choice, not the factory's: it never picks one.
   license: MIT
 ---
+# What the shop is made of: the reference application
+# (docs/plans/done/fresh-start.md), a Problem written by hand with its Units.
+# The storefront, a web app, reads the catalog from catalog-api and orders
+# through orders-api; both keep their data in Postgres, a schema each.
+# orders-api starts each payment at the payment provider, a system another
+# company runs, and payments-worker confirms them there and marks the orders
+# paid.
 apiVersion: factory.thopus.io/v1beta1
 kind: Problem
 metadata:
@@ -56,10 +63,10 @@ spec:
   # (deploytarget-argocd.yaml); status.deploys[] says how far it got.
   deploy:
     - target: kind-cluster
-  adopt: true
   uses:
-  - unit: catalog-api
-  - unit: orders-api
+    - unit: catalog-api
+    - unit: orders-api
+  adopt: true
 ---
 apiVersion: factory.thopus.io/v1beta1
 kind: Unit
@@ -86,8 +93,8 @@ spec:
   # (deploytarget-argocd.yaml); status.deploys[] says how far it got.
   deploy:
     - target: kind-cluster
-  adopt: true
   connectorRefs: [postgres]
+  adopt: true
 ---
 apiVersion: factory.thopus.io/v1beta1
 kind: Unit
@@ -114,10 +121,10 @@ spec:
   # (deploytarget-argocd.yaml); status.deploys[] says how far it got.
   deploy:
     - target: kind-cluster
-  adopt: true
   connectorRefs: [postgres]
   uses:
-  - unit: catalog-api
+    - unit: catalog-api
+  adopt: true
 ---
 # A worker on Kubernetes: python-cli's worker, a loop that stops cleanly on
 # SIGTERM, in the image k8s-manifests builds, with no Service.
@@ -147,7 +154,7 @@ spec:
   deploy:
     - target: kind-cluster
   uses:
-  - unit: orders-api
+    - unit: orders-api
 ---
 # Where repositories go, and the catalog Units pick from. Templates are
 # pinned to tags pushed by the seed job (templates/versions.txt).

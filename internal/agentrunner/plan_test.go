@@ -198,8 +198,8 @@ func TestRunPlanStandIn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the stand-in's plan doesn't parse: %v", err)
 	}
-	if len(plan.Objects) != 2 || len(plan.Issues) != 1 || plan.Issues[0].Unit != "notes" {
-		t.Errorf("stand-in plan = %+v, want a SoftwareSystem and Unit notes, with one issue", plan)
+	if len(plan.Objects) != 1 || len(plan.Issues) != 1 || plan.Issues[0].Unit != "notes" {
+		t.Errorf("stand-in plan = %+v, want Unit notes, with one issue", plan)
 	}
 	if _, ok := files["plan/issues/01-cli.md"]; ok {
 		t.Error("the earlier round's issue is still in the plan")

@@ -482,7 +482,7 @@ type catalogEntryOut struct {
 	// Unit names no Compute and no Deployment but gitea-release.
 	DeploysItself bool `yaml:"deploysItself,omitempty"`
 	// WiredBy lists the Frameworks whose templates call a Connector's files;
-	// a Unit on another Framework can't link to its DataStore. Empty
+	// a Unit on another Framework can't name it. Empty
 	// when the Connector takes any Framework.
 	WiredBy []string `yaml:"wiredBy,omitempty"`
 	// ReadsOperations says a Framework renders infra/operations.ts from a

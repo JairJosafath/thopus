@@ -44,7 +44,7 @@ func readyCLIUnit(ns string) {
 	crew.Name, crew.Spec.UnitRef.Name = "orders-cli", "orders-cli"
 	mustCreate(
 		&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "go-cli"),
-			Spec: newFrameworkSpec(templatesURL+"go-cli", "v1.2.0", factoryv1beta1.UnitTypeCLI)},
+			Spec: newFrameworkSpec(templatesURL+"go-cli", "v1.3.0", factoryv1beta1.UnitTypeCLI)},
 		&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, model.DeploymentHostRelease),
 			Spec: newCatalogSpec(templatesURL+model.DeploymentHostRelease, "v1.0.0", factoryv1beta1.UnitTypeCLI)},
 		newHandProblem(ns, "webshop-core"), unit, crew)

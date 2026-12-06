@@ -73,15 +73,15 @@ func TestFactoryMetricsServesTheTasksNumbers(t *testing.T) {
 	want := `
 # HELP thopus_tasks Tasks that exist, by project, Unit, kind and phase.
 # TYPE thopus_tasks gauge
-thopus_tasks{container="none",kind="Benchmark",namespace="lab",phase="Approved"} 1
-thopus_tasks{container="orders-api",kind="Implement",namespace="webshop",phase="Failed"} 1
-thopus_tasks{container="orders-api",kind="Implement",namespace="webshop",phase="Merged"} 1
+thopus_tasks{kind="Benchmark",namespace="lab",phase="Approved",unit="none"} 1
+thopus_tasks{kind="Implement",namespace="webshop",phase="Failed",unit="orders-api"} 1
+thopus_tasks{kind="Implement",namespace="webshop",phase="Merged",unit="orders-api"} 1
 # HELP thopus_tasks_merged Merged Tasks that exist, by who wrote the change's code (factory: no person's commit, person or unknown) and who approved it (person, reviewer or none).
 # TYPE thopus_tasks_merged gauge
-thopus_tasks_merged{approved="person",code="factory",container="orders-api",kind="Implement",namespace="webshop"} 1
+thopus_tasks_merged{approved="person",code="factory",kind="Implement",namespace="webshop",unit="orders-api"} 1
 # HELP thopus_tasks_cost_usd What the agent runs of the Tasks that exist cost, in US dollars, as the agents reported it.
 # TYPE thopus_tasks_cost_usd gauge
-thopus_tasks_cost_usd{container="orders-api",kind="Implement",namespace="webshop"} 1.25
+thopus_tasks_cost_usd{kind="Implement",namespace="webshop",unit="orders-api"} 1.25
 # HELP thopus_agent_runs Ended agent runs on the Tasks that exist (the newest 64 of each), by Agent, harness, model and role.
 # TYPE thopus_agent_runs gauge
 thopus_agent_runs{agent="implementer",harness="claude-code",model="claude-sonnet-5-5",namespace="webshop",role="implement"} 1

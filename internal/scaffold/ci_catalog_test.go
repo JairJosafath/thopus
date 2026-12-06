@@ -92,12 +92,12 @@ type releaseWorkflow struct {
 	} `yaml:"on"`
 	Permissions map[string]string `yaml:"permissions"`
 	Jobs        map[string]struct {
-		Name   string            `yaml:"name"`
-		RunsOn string            `yaml:"runs-on"`
-		Unit   string            `yaml:"unit"`
-		Needs  string            `yaml:"needs"`
-		Env    map[string]string `yaml:"env"`
-		Steps  []workflowStep    `yaml:"steps"`
+		Name      string            `yaml:"name"`
+		RunsOn    string            `yaml:"runs-on"`
+		Container string            `yaml:"container"`
+		Needs     string            `yaml:"needs"`
+		Env       map[string]string `yaml:"env"`
+		Steps     []workflowStep    `yaml:"steps"`
 	} `yaml:"jobs"`
 }
 
@@ -298,12 +298,12 @@ func checkGitHubJob(t *testing.T, path string, w releaseWorkflow, id, image stri
 		t.Errorf("job %s runs on %q, want the organization's runners, else GitHub's", id, job.RunsOn)
 	}
 	if image == "" {
-		if job.Unit != "" {
-			t.Errorf("job %s runs in %q, want the runner itself, whose Docker builds the image", id, job.Unit)
+		if job.Container != "" {
+			t.Errorf("job %s runs in %q, want the runner itself, whose Docker builds the image", id, job.Container)
 		}
-	} else if m := unitFallback.FindStringSubmatch(job.Unit); m == nil || m[2] != image {
+	} else if m := containerFallback.FindStringSubmatch(job.Container); m == nil || m[2] != image {
 		t.Errorf("job %s runs in %q, want the toolchain image an Actions variable names, else %s",
-			id, job.Unit, image)
+			id, job.Container, image)
 	}
 	if len(job.Steps) == 0 || !pinnedAction.MatchString(job.Steps[0].Uses) ||
 		!strings.HasPrefix(job.Steps[0].Uses, "actions/checkout@") {

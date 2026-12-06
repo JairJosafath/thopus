@@ -22,7 +22,7 @@ import (
 )
 
 // BundleSpec names the catalog entries a team picked together. It names
-// entries only: never a Connector (those come through Relationships), a
+// entries only: never a Connector (a Unit names those in spec.connectorRefs), a
 // DeployTarget or a credential.
 type BundleSpec struct {
 	// displayName is a human-friendly name.

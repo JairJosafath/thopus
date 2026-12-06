@@ -211,7 +211,7 @@ const (
 	ReasonCreated              = "Created"
 	ReasonScaffolding          = "Scaffolding"
 	// ReasonSettling: a new Unit waits out the scaffold's settle window,
-	// so the Relationships applied with it are there when it scaffolds (#43).
+	// so what is applied with it is there when it scaffolds (#43).
 	ReasonSettling       = "Settling"
 	ReasonScaffolded     = "Scaffolded"
 	ReasonFailed         = "Failed"

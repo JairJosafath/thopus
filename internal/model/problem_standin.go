@@ -44,7 +44,7 @@ var (
 // with both, else on its first Framework and that Framework's first type, with
 // the first Standard that fits both (on the first Bundle that supports that
 // type instead, when there is one, #1622), in the first Internal
-// SoftwareSystem, and files one issue for it; a Unit with a Deployment is released
+// Problem, and files one issue for it; a Unit with a Deployment is released
 // (plan/releases.yaml), so its Crew prepares, tags and ships a release once
 // the issue is merged; each new prompt is one issue for the Problem's Unit, else the model's first, and so is each
 // request of model/requests.yaml, taken in plan/requests.yaml (a request it

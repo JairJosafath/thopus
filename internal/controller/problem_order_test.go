@@ -38,7 +38,7 @@ kind: Unit
 metadata:
   name: %s
 spec:
-  softwareSystemRef: {name: cel-lens}
+  problemRef: {name: cel-lens}
   displayName: %s
   type: service
   gitProviderRef: {name: forge}

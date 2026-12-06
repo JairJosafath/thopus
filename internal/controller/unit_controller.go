@@ -69,7 +69,7 @@ type UnitReconciler struct {
 	ScaffoldTimeout time.Duration
 	// ScaffoldSettle is how long a new Unit waits after its creation
 	// before it is scaffolded, so a model applied in one go has its
-	// Relationships there (#43); nil or zero waits not at all.
+	// Problem, Connectors and Domains there (#43); nil or zero waits not at all.
 	ScaffoldSettle func() time.Duration
 	// ChecksRecheck is how often a Ready Unit reads its checks; zero means a minute.
 	ChecksRecheck time.Duration
@@ -348,13 +348,13 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	setCondition(&status.Conditions, unit.Generation, factoryv1beta1.ConditionChoicesValid,
 		metav1.ConditionTrue, factoryv1beta1.ReasonValid, "")
 
-	// #43: the Relationships applied with the Unit may come after it,
+	// #43: what is applied with the Unit may come after it,
 	// and the scaffold reads its Connectors from them once. Resolving again
 	// after the window counts every one created by then.
 	if left := r.settleLeft(&unit); left > 0 {
 		status.Phase = factoryv1beta1.UnitPending
 		r.condition(&unit, status, factoryv1beta1.ConditionScaffolded, metav1.ConditionFalse, factoryv1beta1.ReasonSettling,
-			fmt.Sprintf("Waiting %s after the Unit's creation for the Relationships applied with it",
+			fmt.Sprintf("Waiting %s after the Unit's creation for what is applied with it",
 				left.Round(time.Second)))
 		return ctrl.Result{RequeueAfter: left}, r.writeStatus(ctx, &unit, status)
 	}

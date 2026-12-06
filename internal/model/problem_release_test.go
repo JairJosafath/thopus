@@ -76,8 +76,8 @@ func TestCheckPlanReleases(t *testing.T) {
 		{name: "a Unit the plan creates", releases: []string{"web"}},
 		{name: "a Unit that exists", releases: []string{"api"}},
 		{name: "a name that isn't in the model", releases: []string{"api", "sprout"}, refused: []string{"sprout"}},
-		{name: "a DataStore is not a Unit", releases: []string{"db"}, refused: []string{"db"}},
-		{name: "the SoftwareSystem is not a Unit", releases: []string{"shop"}, refused: []string{"shop"}},
+		{name: "a Connector is not a Unit", releases: []string{"postgres"}, refused: []string{"postgres"}},
+		{name: "the Problem is not a Unit", releases: []string{"shop"}, refused: []string{"shop"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			files := happyFiles()
@@ -128,7 +128,7 @@ func TestPlannerGuideExampleReleasesItsIssuesUnit(t *testing.T) {
 	wrong := maps.Clone(files)
 	wrong[PlanReleasesFile] = "units: [orders-db]\n"
 	if reason := checkGuideExample(wrong); !strings.Contains(reason, PlanReleasesFile) {
-		t.Fatalf("releasing a DataStore passes the check: %q", reason)
+		t.Fatalf("releasing a name that is no Unit passes the check: %q", reason)
 	}
 }
 

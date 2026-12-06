@@ -279,7 +279,7 @@ func TestScaffoldAfterAMerge(t *testing.T) {
 	}
 	if out := w.out.String(); !strings.Contains(out, "orders-api: scaffolded at ") ||
 		strings.Contains(out, "orders-api: "+repo.WebURL+" has commits thopus didn't make") ||
-		!strings.Contains(out, "  Relationship orders-api-to-shop-db: "+factoryv1beta1.ReasonAppliedAtScaffold+": ") {
+		!strings.Contains(out, "  Connector postgres: "+factoryv1beta1.ReasonAppliedAtScaffold+": ") {
 		t.Errorf("status after a merge says:\n%s", out)
 	}
 }
@@ -295,6 +295,9 @@ func TestStatus268(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A Connector orders-api names once it was scaffolded.
+	redis := w.m.Objects.Connectors[0].DeepCopy()
+	redis.Name = "redis"
+	w.m.Objects.Connectors = append(w.m.Objects.Connectors, *redis)
 	ordersAPI := modelfacts.Find(w.m.Units, "orders-api")
 	ordersAPI.Spec.ConnectorRefs = append(ordersAPI.Spec.ConnectorRefs, "redis")
 

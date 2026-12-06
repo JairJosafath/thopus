@@ -368,7 +368,7 @@ spec:
                   rule: self == oldSelf
                 - message: 'path must be empty: every Unit sits at its repository''s
                     root until units can share a repository'
-                  rule: '!has(self.path) || self.path == ”'
+                  rule: '!has(self.path) || size(self.path) == 0'
               problemRef:
                 description: |-
                   problemRef names the Problem this Unit is part of, which owns it. It
