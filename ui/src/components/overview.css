@@ -1,0 +1,275 @@
+/* The Overview area (Overview.tsx), after Figma's 02 Dashboard: the strip of
+   what waits on you first and full width (R-009), the headline Metric cards,
+   the loop now as the Loop's rail with shorter tiles, the agent slots as a
+   meter (R-017) and the project's runs as rows (R-016). */
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-20);
+}
+
+.overview .area-head {
+  margin-bottom: 0;
+}
+
+/* Work's Metric cards row, inside the page's own gutter. */
+.overview .work-metrics {
+  padding: 0;
+}
+
+.overview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
+}
+
+.overview-head h2 {
+  margin: 0;
+}
+
+.overview-sub {
+  color: var(--text-secondary);
+}
+
+.overview-more {
+  margin-left: auto;
+}
+
+/* Waiting on you: amber while anything waits, as Figma's strip; else a plain card. */
+.overview-waiting {
+  padding: var(--space-16);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+}
+
+.overview-waiting-some {
+  border-color: var(--status-waiting-fg);
+}
+
+.overview-waits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-wait {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-8) var(--space-12);
+  background: var(--bg-sunken);
+  border-radius: var(--radius-md);
+}
+
+.overview-wait-icon {
+  display: grid;
+  flex: none;
+  color: var(--tone);
+}
+
+.overview-wait-title {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--type-body-s-strong);
+  color: var(--text-primary);
+  text-decoration: none;
+  /* Two lines, then an ellipsis; the whole in its title. */
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.overview-wait-title:hover {
+  text-decoration: underline;
+}
+
+.overview-wait-age {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.overview-wait-rest {
+  align-self: center;
+  color: var(--text-secondary);
+}
+
+.overview-clear {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.overview-clear svg {
+  color: var(--status-ok-fg);
+}
+
+/* The loop: the Loop's rail laid out as Figma's 02 draws it, a column per
+   phase with its stages stacked as short rows, so all ten show at once and a
+   failing Monitor is never off to the right (R-008). */
+.overview-loop {
+  padding: var(--space-16);
+}
+
+.overview-loop .loop-phases {
+  overflow-x: visible;
+  mask-image: none;
+}
+
+.overview-loop .loop-phase-wrap {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.overview-loop .loop-tiles {
+  flex-direction: column;
+}
+
+.overview-loop .loop-tile {
+  display: flex;
+  flex: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-8);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-8) var(--space-12);
+}
+
+.overview-loop .stage-tile-step {
+  font: var(--type-body-s-strong);
+}
+
+.overview-loop .stage-tile-count {
+  font: var(--type-body-s-strong);
+}
+
+.overview-loop .stage-tile-detail {
+  font: var(--type-mono-s);
+}
+
+/* Agent slots: a strip with its meter, status/progress on status/neutral. */
+.overview-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+  padding: var(--space-12) var(--space-16);
+}
+
+.overview-slots h2 {
+  margin: 0;
+}
+
+.overview-meter,
+.overview-meter-none {
+  flex: 1 1 160px;
+  height: 6px;
+  overflow: hidden;
+  background: var(--status-neutral-bg);
+  border-radius: var(--radius-full);
+}
+
+.overview-meter span {
+  display: block;
+  height: 100%;
+  background: var(--status-progress-fg);
+  border-radius: inherit;
+}
+
+.overview-meter-full span {
+  background: var(--status-waiting-fg);
+}
+
+.overview-slots-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--accent-fg);
+}
+
+/* Runs: a row each, the title filling (R-016). */
+.overview-runs {
+  padding: var(--space-16);
+}
+
+.overview-run-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-run {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 12rem) minmax(0, 1fr) auto 4.5rem;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-8) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.overview-run:first-child {
+  border-top: 0;
+}
+
+.overview-run-icon {
+  display: grid;
+  color: var(--text-secondary);
+}
+
+.overview-run-name,
+.overview-run-time {
+  overflow: hidden;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.overview-run-time {
+  text-align: right;
+}
+
+.overview-run-title {
+  overflow: hidden;
+  font: var(--type-body-s-strong);
+  color: var(--text-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-decoration: none;
+}
+
+.overview-run-title:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+  .overview-run {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+  }
+
+  .overview-run-name {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+
+  .overview-run-icon {
+    grid-row: 1 / 3;
+  }
+
+  .overview-run-time {
+    display: none;
+  }
+}

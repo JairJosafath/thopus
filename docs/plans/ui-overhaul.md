@@ -755,3 +755,77 @@ slots panel in `factory/Slots.tsx`, the rules in `ui/src/model/factoryHealth.ts`
 8. **Components keep their cards**, not Figma's one-line chips: the issue
    asks for a card per part with its health, and the pods, restarts and usage
    were already there.
+
+## Wave 5 (#495): the Dashboard as the project's Overview
+
+Built after Figma's `02 Dashboard` (13:384) and `02b Dashboard — Light`
+(18:2360), with the UX review's findings on them, all *Verified*: R-007,
+R-008, R-009, R-010, R-016, R-017, R-018 and R-046. Code:
+`ui/src/components/Overview.tsx` and `overview.css`, the pure parts in
+`ui/src/model/overview.ts` (table test `overview.test.ts`), the component
+test in `components/areas.test.ts`, the e2e path in `test/shell.e2e.mjs`,
+and the axe page in `test/a11y.e2e.mjs`.
+
+### What is there
+
+- **An area, `area=overview`**, of one project, second in the sidebar under
+  *Needs you* (Figma's *Dashboard* item, R-011), with Figma's dashboard icon.
+  The page opens on it when nothing waits on a person, and switching
+  project from an area of every project goes there.
+- **The head**: "How <project> is doing" in Title/L, then the namespace, its
+  Crews and Agents.
+- **Waiting on you** (R-009), first and full width: the project's items from
+  `needs.ts`, the oldest four, each in its Needs you look (`needItem.tsx`,
+  shared with Needs you's queue) and its age; *and n more in Needs you*; *Open
+  Needs you*. An item opens its page over Needs you, where the review pane
+  and *What you do now* are. Amber-bordered while anything waits.
+- **The headline numbers**: Work's own Metric cards (`HeadlineMetrics`, now
+  exported from `Factory.tsx` and used by Work's head too), for the project's
+  Tasks.
+- **The loop, now** (R-008): the Loop's `LoopRail`, exported from `Loop.tsx`,
+  with `overview.css` laying each phase out as a column of short stage rows, as
+  Figma's 02 draws them, so all ten show at a glance and a failing Monitor is
+  never scrolled off. The tiles keep their states (person dashed, alert red).
+  A stage opens the Loop on it (`tab=`).
+- **Agent slots** (R-017): a meter of the slots busy across the factory,
+  status/progress on status/neutral (amber when full), then how many of the
+  project's Tasks wait for one and the longest wait, linking to Factory.
+- **Runs** (R-016): the project's Tasks holding a slot, longest in their stage
+  first, then those waiting for one; each row its name in Mono/S, what it works
+  on filling the row (the whole in its title), the board's status badge
+  (`cardStatus`) and how long it has been in its stage. No dot, no actor column.
+- On a phone everything is one column: the Metric cards stack, the phases
+  stack, and a run's name sits over its title.
+
+### Decisions, and why
+
+1. **An Overview area, not Work's head.** Work is every project's and answers
+   what the factory is doing; Figma's dashboard is one project's ("webshop ·
+   3 crews"), and its loop is the Loop's, which is one project's. So it sits
+   with the project's areas. It is named *Overview*, as the issue's option
+   says, not Figma's *Dashboard*: the Factory area is a dashboard too.
+2. **It replaces Story as where a quiet factory opens.** The ontology plan
+   ([ontology.md](ontology.md), *The UI* and step 7) removes the Story area
+   for the Problem page, so Story can't stay the landing; and a person coming
+   back wants the project's state before its parts. Needs you still comes first
+   when anything waits.
+3. **"Now", not 7, 30 or 90 days.** The resources keep no history per
+   period, so Figma's range tabs, deltas against the prior period, sparklines
+   and min/max are left out (R-010 asked for honest series; with none, there
+   is no chart).
+4. **Work's four numbers, not Figma's Autonomy, PR cycle time, Cost per PR and
+   Runs.** The Tasks don't say whether a person pushed code (Autonomy), and
+   a Task's cost is in Work's *Time & tokens*, not per pull request. Active,
+   slots, merged and lead time are what `factoryStats` reads, and reusing the
+   cards keeps one definition of each.
+5. **The slots are the factory's.** Every project shares them, so the meter
+   says the factory's busy slots and the line says this project's waiters;
+   the Metric card counts the project's running Tasks against the limit.
+6. **A stage opens the Loop on it**, not Work filtered to it, as Figma's
+   caption says: Work has no filter by stage, and the Loop's stage card lists
+   the stage's items, Tasks or not.
+7. **Live runs is *Runs***: the page is not a live stream, and the Task keeps
+   no tokens or cost per run as Figma's rows draw them.
+8. **The stage rows are the Loop's StageTile**, restyled by `overview.css`,
+   not Figma's separate Stage node: R-048 aligned their states, and one
+   component keeps the Loop and the Overview from drifting (R-008).

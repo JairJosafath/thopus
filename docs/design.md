@@ -1665,9 +1665,11 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   the area's one action, such as *New problem*, which opens its form in a
   modal; and a theme (System, Light or Dark) and density kept in the browser
   only.
-- **Seven areas,** each a summary that fits a wide screen, in two or three
+- **Eight areas,** each a summary that fits a wide screen, in two or three
   columns, and one column on a phone: *Needs you* (what waits on a person,
   across projects, in groups per project that fold and with chips by kind),
+  *Overview* (one project at a glance: what in it waits on you, its headline
+  numbers, the loop now and its runs; below),
   *Loop* (one project's development cycle in ten stages, from an idea or a
   bug to a monitored release, with the two reviews that wait on a person
   drawn apart; `ui/src/model/loop.ts`, from the resources alone; a rail of
@@ -1678,8 +1680,24 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   headline numbers, a one-line *Needs a look*, then tabs: the board of Tasks
   by stage, Crews, releases, time and tokens), *Factory* (a dashboard of the
   health, the last hour and the agent slots) and *About*. It opens on *Needs
-  you* when it has items, else *Story*. An area's tab or the Loop's stage is
+  you* when it has items, else on the project's *Overview*. An area's tab or the Loop's stage is
   `tab=` in the address; a fold is kept in the browser only.
+- ***Overview*** (#495, after the Figma file's *02 Dashboard*) is an area of
+  one project, beside *Needs you* in the sidebar, not the head of *Work*.
+  Work is across projects and answers what the factory is doing; the
+  dashboard answers how one project is doing, and its loop is one
+  project's, so it sits with the project's areas. It replaces *Story* as the
+  page a quiet factory opens on, since Story gives way to the Problem page
+  ([plans/ontology.md](plans/ontology.md), *The UI*, step 7) and a person
+  coming back wants the project's state before its parts. Top to bottom:
+  what in the project waits on you, the oldest four as a strip, each opening
+  its page over *Needs you* (`ui/src/model/overview.ts`); Work's headline
+  numbers for the project's Tasks; the Loop's stages in their three phases,
+  a stage opening the Loop on it; the agent slots, which every project
+  shares, as a meter with the project's Tasks waiting for one; and the
+  project's runs, the Tasks holding a slot or waiting for one. It reads the
+  stages and numbers now, not over a period: the resources keep no history
+  to compare with.
 - **Object pages** open in a drawer over the area they came from (full width
   with `full=1`); the address keeps `ns`, `kind` and `name`, so a link opens
   one. They share one header (`ui/src/components/ObjectHeader.tsx`):

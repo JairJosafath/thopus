@@ -32,6 +32,7 @@ import { SlotsPanel } from './factory/Slots'
 import { runningTasks, slotQueue } from '../model/factory'
 import {
   BoardIcon,
+  DashboardIcon,
   ProblemIcon,
   ChevronDownIcon,
   CrossIcon,
@@ -79,7 +80,7 @@ export interface ShellProps {
   /** The trouble and warning banners. */
   banners: ReactNode
   /** What each area but About shows. */
-  areas: Record<'needs' | 'loop' | 'problems' | 'story' | 'work' | 'factory', ReactNode>
+  areas: Record<'needs' | 'overview' | 'loop' | 'problems' | 'story' | 'work' | 'factory', ReactNode>
   /** The object page the URL names, for kinds that have one. */
   objectPage?: ReactNode
   /** The area's one primary action, such as New problem, in the top bar. */
@@ -109,6 +110,7 @@ const NO_OBJECT: Partial<UrlState> = { ns: undefined, kind: undefined, name: und
 
 const AREA_ICONS: Record<Area, (props: { size?: number }) => ReactNode> = {
   needs: InboxIcon,
+  overview: DashboardIcon,
   loop: LoopIcon,
   problems: ProblemIcon,
   story: StoryIcon,
@@ -167,7 +169,7 @@ export function Shell({
     if (!next.kind || next.full) window.scrollTo(0, 0)
   }
   const closeObject = () => setUrl(NO_OBJECT)
-  const pickProject = (ns: string) => go({ ...AREA_ONLY, project: ns, area: inNamespace(area) ? area : 'story' })
+  const pickProject = (ns: string) => go({ ...AREA_ONLY, project: ns, area: inNamespace(area) ? area : 'overview' })
 
   const body = fullPage ? (
     (objectPage ?? <ObjectPlaceholder {...object!} />)

@@ -17,7 +17,7 @@ and namespace, and what the page can do there, in groups: Areas, Projects,
 Objects and Actions; in a project's area it searches that project, and Tab
 widens it to all; an action opens its form or the page that confirms it,
 never writing itself) and the areas in groups: _Needs you_, with a count of what
-waits; _Build_: Loop, Problems, Story, Work; _Operate_: Factory; and at the
+waits, and _Overview_; _Build_: Loop, Problems, Story, Work; _Operate_: Factory; and at the
 bottom About, Settings and the version running. Its button at the foot folds
 it to a rail of icons, remembered in this browser; below 768px it is a drawer
 behind the top bar's menu button, and _Search or jump_ moves to the top bar.
@@ -39,7 +39,9 @@ the drawer. An area's tab, and the stage the Loop shows, are the address's
 object page's tab is `otab=`. What folds (a Needs you group, the Story's side
 panel) is remembered in this browser.
 
-The page opens on _Needs you_ when it has items, else on _Story_:
+The page opens on _Needs you_ when it has items, else on the project's
+_Overview_ ([docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md), wave 5,
+#495):
 
 - **Needs you**, across all projects, as a queue and a review pane
   ([docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md), wave 3). The
@@ -63,6 +65,22 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   included, a row opens the object page instead. With nothing waiting it says
   _Nothing waits on you_, how many Tasks run and Crews work, and offers _Open
   Work_ and _New problem_.
+- **Overview** of one project, after Figma's 02 Dashboard: _How <project> is
+  doing_, then, first and full width, _Waiting on you_: what in the project
+  waits on a person, the oldest four as a strip (each with its look from Needs
+  you and its age, opening its page over _Needs you_), the rest counted, and
+  _Open Needs you_; with nothing waiting it says so. Then Work's headline
+  numbers as Metric cards for the project's Tasks (its _Agent slots_ card
+  counts the project's running Tasks against the factory's limit); _The loop,
+  now_, the Loop's rail with each phase a column of short stage rows, a stage
+  opening the Loop on it; _Agent slots_, a meter of the slots busy across the
+  factory (every project shares them) with the project's Tasks waiting for
+  one and the longest wait, linking to Factory; and _Runs_, the project's
+  Tasks holding a slot (the one longest in its stage first) or waiting for
+  one, each a row with its name, what it works on, its status and how long,
+  opening its page ([src/model/overview.ts](src/model/overview.ts)). Read
+  only, and as things are now: no 7, 30 or 90 days, as the resources keep no
+  history.
 - **Loop** of one project: its software-development cycle drawn from the
   resources alone ([src/model/loop.ts](src/model/loop.ts)), read only. A rail
   of ten stage tiles in three phases, _Plan_, _Build_ and _Ship_

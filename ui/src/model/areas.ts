@@ -2,9 +2,9 @@
 // order in the navigation, their names, what each one is about, and the
 // sidebar's group they sit in (docs/plans/done/ui-shell.md).
 
-export type Area = 'needs' | 'loop' | 'problems' | 'story' | 'work' | 'factory' | 'about'
+export type Area = 'needs' | 'overview' | 'loop' | 'problems' | 'story' | 'work' | 'factory' | 'about'
 
-/** The sidebar's groups: Needs you on its own, Build, Operate, and About at the bottom. */
+/** The sidebar's groups: Needs you and Overview, Build, Operate, and About at the bottom. */
 export type AreaGroup = 'needs' | 'build' | 'operate' | 'bottom'
 
 export const GROUP_LABELS: Record<AreaGroup, string | undefined> = {
@@ -16,6 +16,12 @@ export const GROUP_LABELS: Record<AreaGroup, string | undefined> = {
 
 export const AREAS: { key: Area; label: string; about: string; group: AreaGroup }[] = [
   { key: 'needs', label: 'Needs you', about: 'What waits on a person, across projects', group: 'needs' },
+  {
+    key: 'overview',
+    label: 'Overview',
+    about: 'How one project is doing: what waits on you, its numbers, the loop now and what runs',
+    group: 'needs',
+  },
   {
     key: 'loop',
     label: 'Loop',
@@ -34,7 +40,7 @@ export const AREAS: { key: Area; label: string; about: string; group: AreaGroup 
   { key: 'about', label: 'About', about: 'Versions, docs and release notes', group: 'bottom' },
 ]
 
-/** The label of the group an area sits in, for the breadcrumb; none for Needs you and About. */
+/** The label of the group an area sits in, for the breadcrumb; none for Needs you, Overview and About. */
 export function groupLabel(area: Area): string | undefined {
   return GROUP_LABELS[AREAS.find((a) => a.key === area)!.group]
 }
@@ -49,7 +55,7 @@ export function areaLabel(area: Area): string {
 
 /** Whether the area shows one project's namespace; the others show every namespace, or none. */
 export function inNamespace(area: Area): boolean {
-  return area === 'loop' || area === 'problems' || area === 'story'
+  return area === 'overview' || area === 'loop' || area === 'problems' || area === 'story'
 }
 
 /**

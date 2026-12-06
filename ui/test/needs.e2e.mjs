@@ -339,10 +339,11 @@ describe('Needs you', () => {
     }
   })
 
-  it('opens on Story when nothing waits on a person, and Needs you says all clear', async () => {
+  it("opens on the project's Overview when nothing waits on a person, and Needs you says all clear (#495)", async () => {
     await page.goto(`${quiet.base}/`)
-    await page.getByRole('heading', { name: 'Problems and their units' }).waitFor({ timeout: 10000 })
-    assert.equal(new URL(page.url()).searchParams.get('area'), 'story')
+    await page.getByRole('heading', { name: 'How The shop is doing' }).waitFor({ timeout: 10000 })
+    assert.equal(new URL(page.url()).searchParams.get('area'), 'overview')
+    await page.getByText('Nothing in this project waits on you.').waitFor({ timeout: 10000 })
     await page.goto(`${quiet.base}/?area=needs`)
     await page.getByRole('heading', { name: 'Nothing waits on you' }).waitFor({ timeout: 10000 })
     assert.equal(

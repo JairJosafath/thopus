@@ -20,6 +20,8 @@ import { needs } from '../model/needs'
 import { FactoryPage } from './Factory'
 import { LoopArea } from './Loop'
 import { NeedsArea } from './Needs'
+import { OverviewArea } from './Overview'
+import { projectNeeds } from '../model/overview'
 import { PanelToggle, StoryWorkspace } from './Panels'
 import { FactoryArea } from './Shell'
 
@@ -114,6 +116,70 @@ describe('Work', () => {
     expect(host.querySelector('[role="tabpanel"]')!.textContent).toContain('Crews')
     await act(async () => byText<HTMLButtonElement>('[role="tab"]', 'Time & tokens').click())
     expect(setUrl).toHaveBeenCalledWith({ tab: 'time' }, true)
+  })
+})
+
+describe('Overview', () => {
+  const overview = (setUrl: (next: Partial<UrlState>) => void = () => {}, waiting = true) => {
+    const story = demoStory(NOW)
+    const factory = demoFactory(NOW)
+    return createElement(OverviewArea, {
+      title: 'Webshop',
+      namespace: story.namespace,
+      data: story,
+      needs: waiting ? projectNeeds(needs(factory), story.namespace) : [],
+      needsLoaded: true,
+      allTasks: factory.tasks,
+      health: demoHealth(NOW),
+      loaded: true,
+      troubles: [],
+      setUrl,
+    })
+  }
+
+  it('puts what waits on you first, then the numbers, the loop, the slots and the runs (R-009)', async () => {
+    const { host } = await render(overview())
+    expect(host.querySelector('h1')!.textContent).toBe('How Webshop is doing')
+    const order = ['.overview-waiting', '.work-metrics', '.overview-loop', '.overview-slots', '.overview-runs'].map(
+      (s) => host.querySelector(s)!,
+    )
+    for (let i = 1; i < order.length; i++)
+      expect(order[i - 1].compareDocumentPosition(order[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(host.querySelectorAll('.overview-loop .stage-tile')).toHaveLength(10)
+    expect(host.querySelector('.work-metrics')!.textContent).toContain("this project's running")
+  })
+
+  it('shows at most four items, each opening its page over Needs you', async () => {
+    const setUrl = vi.fn()
+    const { host } = await render(overview(setUrl))
+    const rows = host.querySelectorAll('.overview-wait')
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.length).toBeLessThanOrEqual(4)
+    await act(async () => rows[0].querySelector('a')!.click())
+    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'needs' }))
+  })
+
+  it('says nothing waits when nothing does', async () => {
+    const { host } = await render(overview(undefined, false))
+    expect(host.querySelector('.overview-waiting')!.textContent).toContain('Nothing in this project waits on you.')
+    expect(host.querySelector('.overview-wait')).toBeNull()
+  })
+
+  it('opens the Loop on the stage a tile names', async () => {
+    const setUrl = vi.fn()
+    const { host } = await render(overview(setUrl))
+    const tile = [...host.querySelectorAll<HTMLButtonElement>('.overview-loop button.stage-tile')].find(
+      (t) => t.querySelector('.stage-tile-step')!.textContent === 'Implement',
+    )!
+    await act(async () => tile.click())
+    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'loop', tab: 'implement' }))
+  })
+
+  it('meters the factory’s slots and lists the project’s runs (R-016, R-017)', async () => {
+    const { host } = await render(overview())
+    expect(host.querySelector('[role="meter"]')).not.toBeNull()
+    expect(host.querySelector('.overview-slots')!.textContent).toMatch(/\d+ of \d+ busy/)
+    expect(host.querySelectorAll('.overview-run').length).toBeGreaterThan(0)
   })
 })
 

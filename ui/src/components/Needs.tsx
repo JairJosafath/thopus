@@ -26,26 +26,16 @@ import type { Trouble } from '../k8s/sources'
 import type { Crew, Project, Task } from '../k8s/types'
 import { hrefFor, SessionContext, type UrlState } from '../lib/hooks'
 import { STORED_KEYS, useStoredSet } from '../lib/prefs'
-import { needLook, runningLine, type NeedGlyph, type NeedTone } from '../model/needlook'
-import { byProject, kindCounts, type Need, type NeedKind, type Place } from '../model/needs'
+import { runningLine } from '../model/needlook'
+import { byProject, kindCounts, type Need, type NeedKind } from '../model/needs'
 import { SignInLink } from './Account'
 import { LeftOutFiles, When } from './bits'
 import { writeError, type WriteError } from './problems/errors'
 import { FormError } from './problems/PromptForm'
-import {
-  AlertIcon,
-  BoardIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  ClockIcon,
-  ExternalLinkIcon,
-  EyeIcon,
-  MessageIcon,
-  PauseIcon,
-  PlusIcon,
-} from './icons'
+import { BoardIcon, CheckIcon, ChevronDownIcon, ExternalLinkIcon, PlusIcon } from './icons'
 import { PanelState } from './PanelState'
 import './needs.css'
+import { lookOf, placeUrl } from './needItem'
 import { Badge, Button, ButtonLink, Kbd } from './ui/kit'
 
 /** Leaves an object page. */
@@ -434,21 +424,6 @@ function AllClear({
   )
 }
 
-const GLYPHS: Record<NeedGlyph, (p: { size?: number }) => ReactNode> = {
-  alert: AlertIcon,
-  eye: EyeIcon,
-  pause: PauseIcon,
-  message: MessageIcon,
-  clock: ClockIcon,
-}
-
-/** The look of an item with its glyph drawn. */
-function lookOf(item: Need): { tone: NeedTone; chip: string; icon: ReactNode } {
-  const { tone, chip, glyph } = needLook(item)
-  const Glyph = GLYPHS[glyph]
-  return { tone, chip, icon: <Glyph size={16} /> }
-}
-
 /**
  * The Standard's files left out, each with what the Standard changed in it,
  * then the take and keep buttons, with actions on
@@ -520,15 +495,6 @@ function Answers({
       {error ? <FormError error={error} /> : null}
     </>
   )
-}
-
-/** The place as URL state; a place that names no project keeps the one in view. */
-function placeUrl(p: Place): Partial<UrlState> {
-  if ('page' in p) return { ...p.page }
-  return {
-    area: p.area,
-    ...(p.project ? { project: p.project } : {}),
-  }
 }
 
 /** A command to run, with a button that copies it. */
