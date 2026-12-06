@@ -380,9 +380,20 @@ jobs:
           done
           guide/hack/check-runners.sh "$shared" "$pool" "$RUNNER_TEMP/runners.json" "$RUNNER_TEMP/pool.json"
 
+      # The chart made GitProvider gitea, its CI pool on the release's runner
+      # images. config/samples' GitProvider gitea is the dev Kind's, on
+      # thopus/gitea-runner-*:dev that no node here can pull: applied over the
+      # chart's, it left webshop's pool on images that never pulled, so no
+      # check of the Brief's app ever ended (#477). The sample goes on without
+      # it, unless the chart made none.
       - name: Scaffold orders-api
         run: |
-          $KUBECTL apply -k config/samples
+          set -o pipefail
+          if $KUBECTL -n webshop get gitprovider gitea >/dev/null 2>&1; then
+            $KUBECTL kustomize config/samples | guide/hack/drop-kind.sh GitProvider gitea | $KUBECTL apply -f -
+          else
+            $KUBECTL apply -k config/samples
+          fi
           for i in $(seq 1 60); do
             phase=$($KUBECTL -n webshop get container orders-api -o jsonpath='{.status.phase}')
             [ "$phase" = Ready ] || [ "$phase" = Failed ] && break
@@ -508,6 +519,7 @@ jobs:
               for stop; do
                 [ "$value" = "$stop" ] && { echo "::error::$object is $value"; return 1; }
               done
+              if [ -n "${poll_check:-}" ] && ! $poll_check; then return 1; fi
               sleep 10
             done
             echo "::error::$object's $field is ${value:-unset}, not $want, after $minutes minutes"
@@ -555,8 +567,58 @@ jobs:
               "$TAG's stand-in releases nothing, so the check stops there."
             exit 0
           fi
-          until_field crew/stand-in-demo '{.status.lastRelease.run}' 60 Succeeded Failed ||
-            { $KUBECTL -n webshop get crew stand-in-demo -o yaml | tail -60; $KUBECTL -n webshop get tasks -o wide; exit 1; }
+          # The release follows the merge: the sample's Brief releases every
+          # release, not at a daily cut that would hold v0.1.0 to 18:00 UTC
+          # (#477).
+          every=$(get "crew/$crew" '{.spec.releaseCadence.every}')
+          if [ -n "$every" ] && [ "$every" != Release ]; then
+            echo "::error::Crew $crew releases every $every, so v0.1.0 waits for its cut, not the merge; config/samples/brief/stand-in.yaml sets releaseCadence every: Release (#477)"
+            get "crew/$crew" '{.spec.releaseCadence}'; echo
+            exit 1
+          fi
+          # stuck_report: the Crew's, the Tasks' and the pods' state, and
+          # each stuck pod described.
+          stuck_report() {
+            $KUBECTL -n webshop get crew stand-in-demo -o yaml | tail -60
+            $KUBECTL -n webshop get tasks -o wide
+            for t in $($KUBECTL -n webshop get tasks -o name); do
+              echo "$t's status:"
+              $KUBECTL -n webshop get "$t" -o jsonpath='{.status}' | jq . || true
+            done
+            $KUBECTL -n webshop get pods -o wide
+            for p in $(cut -d' ' -f1 "$RUNNER_TEMP/stuck.txt" 2>/dev/null | sort -u); do
+              $KUBECTL -n webshop describe pod "$p" | tail -30 || true
+            done
+          }
+          # watch_release, each poll of the wait below: a Task stuck fails
+          # the step in minutes, not at the job's hour (#477). A CI runner or
+          # sandbox pod that can't go on (hack/stuck-pods.sh) for 18 polls,
+          # three minutes, fails it, and so do 20 minutes with no change to
+          # the Tasks and the Crew.
+          stuck_polls=0 same_since=$SECONDS last_state=
+          watch_release() {
+            local pods="$RUNNER_TEMP/pods.json" state
+            if $KUBECTL -n webshop get pods -o json >"$pods" 2>/dev/null &&
+              ! hack/stuck-pods.sh "$pods" >"$RUNNER_TEMP/stuck.txt"; then
+              stuck_polls=$((stuck_polls + 1))
+              if [ "$stuck_polls" -ge 18 ]; then
+                echo "::error::Pods of webshop can't go on, so the Brief's Task can't (#477): $(head -1 "$RUNNER_TEMP/stuck.txt")"
+                cat "$RUNNER_TEMP/stuck.txt"
+                return 1
+              fi
+            fi
+            state=$($KUBECTL -n webshop get tasks -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase} {.status.round} {range .status.conditions[*]}{.reason}:{.message};{end}{"\n"}{end}' 2>/dev/null || true)
+            state+=$(get crew/stand-in-demo '{.status.phase} {range .status.conditions[*]}{.reason}:{.message};{end} {.status.lastRelease}' 2>/dev/null || true)
+            if [ "$state" != "$last_state" ]; then
+              last_state=$state same_since=$SECONDS
+            elif [ $((SECONDS - same_since)) -ge 1200 ]; then
+              echo "::error::The Brief's Tasks and Crew stand-in-demo haven't changed in 20 minutes (#477):"
+              echo "$state"
+              return 1
+            fi
+          }
+          poll_check=watch_release until_field crew/stand-in-demo '{.status.lastRelease.run}' 60 Succeeded Failed ||
+            { stuck_report; exit 1; }
           $KUBECTL -n webshop wait crew/stand-in-demo --for=jsonpath='{.status.lastRelease.run}'=Succeeded --timeout=60m ||
             { $KUBECTL -n webshop get crew stand-in-demo -o yaml | tail -60; $KUBECTL -n webshop get tasks -o wide; exit 1; }
           $KUBECTL -n webshop get brief stand-in-demo
