@@ -1,4 +1,7 @@
-// The "Describe an app" form that creates a Problem, in the New problem modal.
+// The "Describe an app" form that creates a Problem, in the New problem modal,
+// after Figma's frame 05, the new-problem form: the idea in a composer with the autopilot and
+// the button that creates it, the name suggested from the idea, parallel,
+// and beside them how a Problem will run.
 
 import { useId, useState, type FormEvent } from 'react'
 import { nameFromIdea, type ProblemWriter } from '../../k8s/problems'
@@ -6,7 +9,9 @@ import type { ProblemAutopilot } from '../../k8s/types'
 import { AUTOPILOT_MODES, DEFAULT_AUTOPILOT_HINT } from '../../model/problem'
 import { writeError, type WriteError } from './errors'
 import { FormError } from './PromptForm'
-import { Button } from '../ui/kit'
+import { isSendKey } from './keys'
+import { AgentIcon, ArrowUpIcon, ChevronDownIcon, HumanIcon } from '../icons'
+import { Button, Kbd } from '../ui/kit'
 
 /**
  * The "Describe an app" form: an idea and a name for it, prefilled from the idea.
@@ -62,83 +67,163 @@ export function NewProblem({
   return (
     <form className={bare ? 'problem-new problem-new-bare' : 'panel problem-new'} onSubmit={submit}>
       {bare ? null : <h3 className="panel-title small-title">Describe an app</h3>}
-      <label className="field" htmlFor={`${id}-idea`}>
-        <span className="field-label">What is it for, and who uses it?</span>
-      </label>
-      <textarea
-        id={`${id}-idea`}
-        className="input"
-        rows={4}
-        placeholder="A place where neighbours lend each other tools, with a calendar for who has what."
-        value={idea}
-        onChange={(e) => {
-          setIdea(e.target.value)
-          setCreated(undefined)
-        }}
-        disabled={sending}
-        data-autofocus={bare || undefined}
-      />
-      <label className="field" htmlFor={`${id}-name`}>
-        <span className="field-label">Name</span>
-        <span className="field-hint">
-          Its repository is <span className="mono">problem-{name || '…'}</span>
-        </span>
-      </label>
-      <input
-        id={`${id}-name`}
-        className="input mono"
-        value={name}
-        placeholder="from the idea"
-        spellCheck={false}
-        autoComplete="off"
-        onChange={(e) => setTypedName(e.target.value)}
-        disabled={sending}
-      />
-      <label className="field" htmlFor={`${id}-autopilot`}>
-        <span className="field-label">Autopilot</span>
-        <span className="field-hint">
-          {autopilot ? AUTOPILOT_MODES[autopilot].explanation : DEFAULT_AUTOPILOT_HINT}
-        </span>
-      </label>
-      <select
-        id={`${id}-autopilot`}
-        className="input"
-        value={autopilot}
-        onChange={(e) => setAutopilot(e.target.value as ProblemAutopilot | '')}
-        disabled={sending}
-      >
-        <option value="">The factory’s default</option>
-        {(Object.keys(AUTOPILOT_MODES) as ProblemAutopilot[]).map((mode) => (
-          <option key={mode} value={mode}>
-            {AUTOPILOT_MODES[mode].label}
-          </option>
-        ))}
-      </select>
-      <label className="field" htmlFor={`${id}-parallel`}>
-        <span className="field-label">Parallel</span>
-        <span className="field-hint">How many issues each of its crews works on at once.</span>
-      </label>
-      <input
-        id={`${id}-parallel`}
-        className="input"
-        inputMode="numeric"
-        value={parallel}
-        placeholder="the factory’s default"
-        onChange={(e) => setParallel(e.target.value)}
-        disabled={sending}
-      />
-      <div className="form-row">
-        <Button type="submit" disabled={sending || !idea.trim() || !name}>
-          {sending ? 'Creating…' : 'Create problem'}
-        </Button>
-        {created && !error ? (
-          <span className="form-done" role="status">
-            Created <span className="mono">{created}</span>
-          </span>
-        ) : null}
+      <div className="problem-new-layout">
+        <div className="problem-new-fields">
+          <label className="field" htmlFor={`${id}-idea`}>
+            <span className="field-label">What is it for, and who uses it?</span>
+          </label>
+          {/* Figma's Composer: the idea, the autopilot under it, and the button that creates it. */}
+          <div className="composer">
+            <textarea
+              id={`${id}-idea`}
+              className="composer-input"
+              rows={4}
+              placeholder="A place where neighbours lend each other tools, with a calendar for who has what."
+              value={idea}
+              onChange={(e) => {
+                setIdea(e.target.value)
+                setCreated(undefined)
+              }}
+              onKeyDown={(e) => {
+                if (isSendKey(e)) {
+                  e.preventDefault()
+                  e.currentTarget.form?.requestSubmit()
+                }
+              }}
+              disabled={sending}
+              data-autofocus={bare || undefined}
+            />
+            <div className="composer-foot problem-new-foot">
+              <label className="composer-label" htmlFor={`${id}-autopilot`}>
+                Autopilot
+              </label>
+              <span className="select-wrap">
+                <select
+                  id={`${id}-autopilot`}
+                  className="select-chip"
+                  value={autopilot}
+                  aria-describedby={`${id}-autopilot-hint`}
+                  onChange={(e) => setAutopilot(e.target.value as ProblemAutopilot | '')}
+                  disabled={sending}
+                >
+                  <option value="">The factory’s default</option>
+                  {(Object.keys(AUTOPILOT_MODES) as ProblemAutopilot[]).map((mode) => (
+                    <option key={mode} value={mode}>
+                      {AUTOPILOT_MODES[mode].label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDownIcon size={14} className="select-chevron" />
+              </span>
+              <span className="composer-spacer" />
+              <Kbd hidden>⌘↵</Kbd>
+              <Button
+                type="submit"
+                size="s"
+                icon={<ArrowUpIcon size={14} />}
+                loading={sending}
+                disabled={!idea.trim() || !name}
+              >
+                {sending ? 'Creating…' : 'Create problem'}
+              </Button>
+            </div>
+          </div>
+          <p className="composer-hint" id={`${id}-autopilot-hint`}>
+            Autopilot: {autopilot ? AUTOPILOT_MODES[autopilot].explanation : DEFAULT_AUTOPILOT_HINT}
+          </p>
+          {error ? <FormError error={error} /> : null}
+          {created && !error ? (
+            <p className="form-done" role="status">
+              Created <span className="mono">{created}</span>
+            </p>
+          ) : null}
+
+          <label className="field" htmlFor={`${id}-name`}>
+            <span className="field-label">Name</span>
+          </label>
+          <input
+            id={`${id}-name`}
+            className="input mono"
+            value={name}
+            placeholder="from the idea"
+            spellCheck={false}
+            autoComplete="off"
+            aria-describedby={`${id}-name-hint`}
+            onChange={(e) => setTypedName(e.target.value)}
+            disabled={sending}
+          />
+          <p className="field-hint" id={`${id}-name-hint`}>
+            Suggested from the idea · names the Problem and its repository,{' '}
+            <span className="mono">problem-{name || '…'}</span>
+          </p>
+          <label className="field" htmlFor={`${id}-parallel`}>
+            <span className="field-label">Parallel</span>
+          </label>
+          <input
+            id={`${id}-parallel`}
+            className="input"
+            inputMode="numeric"
+            value={parallel}
+            placeholder="the factory’s default"
+            aria-describedby={`${id}-parallel-hint`}
+            onChange={(e) => setParallel(e.target.value)}
+            disabled={sending}
+          />
+          <p className="field-hint" id={`${id}-parallel-hint`}>
+            How many issues each of its crews works on at once.
+          </p>
+        </div>
+        <HowItRuns />
       </div>
-      {error ? <FormError error={error} /> : null}
     </form>
+  )
+}
+
+/**
+ * Figma's "How it will run": the stages a Problem goes through, as step
+ * cards. The person's are drawn with their icon and a dashed border, as the
+ * Loop draws the stages that wait on a person.
+ */
+const STAGES: { title: string; text: string; person?: boolean }[] = [
+  {
+    title: 'Plan',
+    text: 'Its planner agent turns the idea into units, crews and issues, a round at a time.',
+  },
+  {
+    title: 'You steer',
+    text: 'When the planner asks, or you want a change, a prompt answers it; each prompt starts a round.',
+    person: true,
+  },
+  {
+    title: 'Build and review',
+    text: 'Each unit’s crew works its issues: an agent implements, a reviewer agent checks the pull request.',
+  },
+  {
+    title: 'You decide',
+    text: 'Failed issues and reviewers’ suggestions wait for you, unless autopilot settles them; releases follow its settings.',
+    person: true,
+  },
+]
+
+function HowItRuns() {
+  return (
+    <aside className="how-it-runs" aria-label="How it will run">
+      <h3 className="how-it-runs-title">How it will run</h3>
+      <ol className="how-it-runs-steps">
+        {STAGES.map((s, i) => (
+          <li key={s.title} className={s.person ? 'run-step run-step-person' : 'run-step'}>
+            <span className="run-step-head">
+              {s.person ? <HumanIcon size={14} /> : <AgentIcon size={14} />}
+              <span className="run-step-title">
+                <span className="visually-hidden">{i + 1}.</span>
+                {s.title}
+              </span>
+            </span>
+            <span className="run-step-text">{s.text}</span>
+          </li>
+        ))}
+      </ol>
+    </aside>
   )
 }
 

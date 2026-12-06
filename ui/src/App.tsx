@@ -480,6 +480,7 @@ export default function App() {
               onClose={() => setProblemOpen(false)}
               title="Describe an app"
               description="A planner agent turns it into units, crews and issues, round by round."
+              size="wide"
             >
               <NewProblem
                 key={namespace}

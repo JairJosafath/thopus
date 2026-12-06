@@ -84,6 +84,14 @@ export interface ObjectHeaderProps {
   sections?: Partial<Record<ObjectTab, ReactNode>>
   /** The tab the children go in: Related, or Activity for a Task's agent runs. */
   childrenTab?: ObjectTab
+  /** A line of facts under the name, such as a Problem's round, cost and autopilot (Mono/S). */
+  meta?: ReactNode
+  /** Controls at the head's right, beside the name, such as a Problem's Pause menu. */
+  headActions?: ReactNode
+  /** A banner under the head, such as a paused Problem's, with its Resume. */
+  banner?: ReactNode
+  /** A kind's own name for a tab, such as a Problem's Rounds for Activity; otab= keeps the id. */
+  tabLabels?: Partial<Record<ObjectTab, string>>
 }
 
 /**
@@ -113,6 +121,10 @@ export function ObjectHeader(props: ObjectHeaderProps) {
     next,
     sections = {},
     childrenTab = 'related',
+    meta,
+    headActions,
+    banner,
+    tabLabels = {},
   } = props
   const life = lifecycleOf(kind, phase)
   const stepper = hasPhases(kind)
@@ -200,7 +212,7 @@ export function ObjectHeader(props: ObjectHeaderProps) {
     .filter((t) => own[t].length || sections[t])
     .map((t) => ({
       id: t,
-      label: tabLabel(t, Boolean(sections.status)),
+      label: tabLabels[t] ?? tabLabel(t, Boolean(sections.status)),
       count: t === childrenTab ? children.length : undefined,
       panel: (
         <div className="object-tab">
@@ -227,7 +239,7 @@ export function ObjectHeader(props: ObjectHeaderProps) {
             </li>
           </ol>
         </nav>
-        <div className="object-head">
+        <div className={headActions ? 'object-head object-head-with-actions' : 'object-head'}>
           <div className="eyebrow object-kind">
             {kind} · {namespace}
           </div>
@@ -240,7 +252,10 @@ export function ObjectHeader(props: ObjectHeaderProps) {
             ) : null}
           </div>
           {title && title !== name ? <p className="object-title">{title}</p> : null}
+          {meta ? <p className="object-meta">{meta}</p> : null}
+          {headActions ? <div className="object-head-actions">{headActions}</div> : null}
         </div>
+        {banner}
 
         {stepper ? <Stepper path={life.path} exits={life.exits} /> : null}
         <p className="object-moves">{life.moves}</p>
