@@ -33,7 +33,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// newProblem makes a Problem whose autopilot is Off, so a handed-back issue starts
+// newProblem makes a multirepo Problem whose autopilot is Off, so a handed-back issue starts
 // no tending round in the specs of other things; problem_tend_test.go covers
 // Ask, On and none set.
 func newProblem(ns, name string, prompts ...string) *factoryv1beta1.Problem {
@@ -46,7 +46,11 @@ func newProblem(ns, name string, prompts ...string) *factoryv1beta1.Problem {
 			// (docs/plans/done/release-cadence.md, step 5).
 			ReleaseCadence: &factoryv1beta1.ReleaseCadence{Every: model.CadenceRelease},
 			// The suite's GitProvider; the default is tested on its own.
-			GitProviderRef: factoryv1beta1.LocalRef{Name: "forge"}},
+			GitProviderRef: factoryv1beta1.LocalRef{Name: "forge"},
+			// A repository per Unit, as the specs written before layouts
+			// (#504) expect; problem_preferences_test.go covers monorepo,
+			// the default.
+			Layout: factoryv1beta1.LayoutMultirepo},
 	}
 }
 
