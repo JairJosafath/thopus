@@ -219,7 +219,8 @@ describe('the shell', () => {
       await unit.locator('.command-line code').textContent(),
       `kubectl -n ${namespace} annotate units.factory.thopus.io storefront factory.thopus.io/retry=$(date +%s) --overwrite`,
     )
-    await unit.getByRole('link', { name: 'Made by Problem webshop' }).waitFor({ timeout: 5000 })
+    // Its breadcrumb names the Problem it belongs to (spec.problemRef), which made it.
+    await unit.getByRole('link', { name: 'Problem webshop', exact: true }).waitFor({ timeout: 5000 })
     if (process.env.THOPUS_UI_SHOTS) {
       await page.waitForTimeout(300)
       await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-object-unit.png'), fullPage: true })
@@ -409,7 +410,8 @@ describe('the shell', () => {
     const project = page.getByRole('region', { name: `Project ${namespace}`, exact: true })
     await project.waitFor({ timeout: 10000 })
     await project.getByRole('tab', { name: /^Related/ }).click()
-    await project.getByRole('link', { name: 'webshop', exact: true }).waitFor({ timeout: 5000 })
+    // Its Problems are its children; a Domain of the same name is in its catalog.
+    await project.locator('a[href*="kind=Problem&name=webshop"]', { hasText: /^webshop$/ }).waitFor({ timeout: 5000 })
   })
 
   it('shows a GitProvider’s Secret by name, and never reads a Secret', async () => {

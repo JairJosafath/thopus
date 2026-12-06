@@ -286,7 +286,7 @@ describe('Needs you', () => {
 
   it('opens on Story when nothing waits on a person', async () => {
     await page.goto(`${quiet.base}/`)
-    await page.getByRole('heading', { name: 'System context: the big picture' }).waitFor({ timeout: 10000 })
+    await page.getByRole('heading', { name: 'Problems and their units' }).waitFor({ timeout: 10000 })
     assert.equal(new URL(page.url()).searchParams.get('area'), 'story')
     await page.goto(`${quiet.base}/?area=needs`)
     await page.getByText('Nothing waits on you.').waitFor({ timeout: 10000 })
