@@ -184,11 +184,20 @@ func (r *ProblemReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 	orig := problem.DeepCopy()
 	problem.Status.ObservedGeneration = problem.Generation
+	if !planned(&problem) {
+		// A Problem written by hand has no planner, no repository and no
+		// bot: it is its Units' home and owner, and nothing more.
+		problem.Status.Phase = factoryv1beta1.ProblemHandWritten
+		return ctrl.Result{}, r.writeStatus(ctx, &problem, orig)
+	}
 	problem.Status.Autopilot = model.AutopilotMode(problem.Spec.Autopilot)
 
 	result, err := r.reconcileProblem(ctx, &problem, orig)
 	return r.finishReconcile(ctx, &problem, orig, result, err)
 }
+
+// planned reports whether the Problem has an idea, and so a planner.
+func planned(problem *factoryv1beta1.Problem) bool { return problem.Spec.Idea != "" }
 
 // finishReconcile records the outcome of a reconcile in the Problem's status:
 // the operator's NeedsInput, and the phase. A Problem found stale is left as

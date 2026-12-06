@@ -188,12 +188,13 @@ func (r *GitProviderReconciler) hookRepositories(ctx context.Context, gp *factor
 	}
 	var repos []string
 	for _, c := range units.Items {
-		if c.Spec.GitProviderRef.Name == gp.Name {
-			repos = append(repos, c.Name)
+		if c.Spec.GitProviderRef.Name == gp.Name && !slices.Contains(repos, c.Repository()) {
+			repos = append(repos, c.Repository())
 		}
 	}
 	for _, b := range problems.Items {
-		if b.Spec.GitProviderRef.Name == gp.Name {
+		// A Problem written by hand has no repository.
+		if planned(&b) && b.Spec.GitProviderRef.Name == gp.Name {
 			repos = append(repos, model.ProblemRepository(b.Name))
 		}
 	}

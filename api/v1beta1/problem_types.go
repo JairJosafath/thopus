@@ -423,11 +423,14 @@ type ProblemAgents struct {
 }
 
 // ProblemPhase says what a Problem is doing.
-// +kubebuilder:validation:Enum=Pending;Planning;Applying;Planned;NeedsInput;Failed
+// +kubebuilder:validation:Enum=Pending;Planning;Applying;Planned;NeedsInput;Failed;HandWritten
 type ProblemPhase string
 
 // Problem phases.
 const (
+	// ProblemHandWritten means the Problem has no idea: it and its Units are
+	// written by hand, and no planner runs.
+	ProblemHandWritten ProblemPhase = "HandWritten"
 	// ProblemPending means no round has started yet.
 	ProblemPending ProblemPhase = "Pending"
 	// ProblemPlanning means the planner works on a round.

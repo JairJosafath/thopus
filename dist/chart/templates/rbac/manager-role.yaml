@@ -91,24 +91,20 @@ rules:
   - chats.factory.thopus.io
   - computes.factory.thopus.io
   - connectors.factory.thopus.io
-  - containers.factory.thopus.io
   - crews.factory.thopus.io
-  - datastores.factory.thopus.io
   - deployments.factory.thopus.io
   - deploytargets.factory.thopus.io
   - domains.factory.thopus.io
   - frameworks.factory.thopus.io
   - gitproviders.factory.thopus.io
-  - people.factory.thopus.io
   - problems.factory.thopus.io
   - projects.factory.thopus.io
-  - relationships.factory.thopus.io
   - scorers.factory.thopus.io
   - sessions.factory.thopus.io
-  - softwaresystems.factory.thopus.io
   - standards.factory.thopus.io
   - tasks.factory.thopus.io
   - testenvironments.factory.thopus.io
+  - units.factory.thopus.io
   resources:
   - customresourcedefinitions
   verbs:
@@ -124,24 +120,20 @@ rules:
   - chats.factory.thopus.io
   - computes.factory.thopus.io
   - connectors.factory.thopus.io
-  - containers.factory.thopus.io
   - crews.factory.thopus.io
-  - datastores.factory.thopus.io
   - deployments.factory.thopus.io
   - deploytargets.factory.thopus.io
   - domains.factory.thopus.io
   - frameworks.factory.thopus.io
   - gitproviders.factory.thopus.io
-  - people.factory.thopus.io
   - problems.factory.thopus.io
   - projects.factory.thopus.io
-  - relationships.factory.thopus.io
   - scorers.factory.thopus.io
   - sessions.factory.thopus.io
-  - softwaresystems.factory.thopus.io
   - standards.factory.thopus.io
   - tasks.factory.thopus.io
   - testenvironments.factory.thopus.io
+  - units.factory.thopus.io
   resources:
   - customresourcedefinitions/status
   verbs:
@@ -207,7 +199,6 @@ rules:
   - alertsources/status
   - benchmarks/status
   - chats/status
-  - containers/status
   - crews/status
   - deploytargets/status
   - gitproviders/status
@@ -217,6 +208,7 @@ rules:
   - sessions/status
   - tasks/status
   - testenvironments/status
+  - units/status
   verbs:
   - get
   - patch
@@ -224,7 +216,6 @@ rules:
 - apiGroups:
   - factory.thopus.io
   resources:
-  - containers
   - crews
   - deploytargets
   - problems
@@ -232,6 +223,7 @@ rules:
   - sessions
   - tasks
   - testenvironments
+  - units
   verbs:
   - create
   - delete
@@ -243,7 +235,6 @@ rules:
 - apiGroups:
   - factory.thopus.io
   resources:
-  - containers/finalizers
   - crews/finalizers
   - deploytargets/finalizers
   - gitproviders/finalizers
@@ -252,22 +243,9 @@ rules:
   - sessions/finalizers
   - tasks/finalizers
   - testenvironments/finalizers
+  - units/finalizers
   verbs:
   - update
-- apiGroups:
-  - factory.thopus.io
-  resources:
-  - datastores
-  - people
-  - relationships
-  - softwaresystems
-  verbs:
-  - create
-  - get
-  - list
-  - patch
-  - update
-  - watch
 - apiGroups:
   - metrics.k8s.io
   resources:

@@ -1371,6 +1371,7 @@ spec:
                 - Planned
                 - NeedsInput
                 - Failed
+                - HandWritten
                 type: string
               promptsPlanned:
                 description: |-
