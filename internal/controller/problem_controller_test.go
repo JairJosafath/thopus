@@ -112,9 +112,8 @@ var _ = Describe("Problem", func() {
 			Expect(file(model.ProblemFile)).To(ContainSubstring("## Idea (**new**)\n\nA linter for CEL rules in CRDs.\n"))
 			Expect(file(model.PlannerGuide)).To(ContainSubstring("Plan Units only."))
 			Expect(file(model.WorkspaceModelFile)).To(And(
-				ContainSubstring("kind: Project\nmetadata:\n    name: "+ns),
-				ContainSubstring("kind: Unit\nmetadata:\n    name: orders-api"),
-				ContainSubstring("standardRef:\n        name: python-strict")))
+				ContainSubstring("The Problem's Units now"),
+				Not(ContainSubstring("orders-api"))), "orders-api is another Problem's: units.yaml lists it")
 			Expect(file(model.WorkspaceCatalogFile)).To(And(
 				ContainSubstring("- name: python-fastapi"), ContainSubstring("- name: python-strict")))
 			Expect(file(model.WorkspaceUnitsFile)).To(And(
