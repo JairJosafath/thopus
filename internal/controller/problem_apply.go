@@ -127,6 +127,9 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	if err != nil {
 		return ctrl.Result{}, err
 	}
+	if current.Context, err = r.mainContext(ctx, problem); err != nil {
+		return ctrl.Result{}, err
+	}
 	if missing := model.MissingCatalog(plan, current); len(missing) > 0 {
 		return ctrl.Result{}, errNeedsInput{fmt.Sprintf("The plan of round %d needs %s, missing in namespace %s: "+
 			"install it, so the Problem can apply the round", problem.Status.Round, strings.Join(missing, ", "), problem.Namespace)}
@@ -671,8 +674,10 @@ func (r *ProblemReconciler) recordIssue(ctx context.Context, run *roundApply, re
 }
 
 // mergePlan puts the round's plan on the problem repository's main, in place of
-// the earlier round's: one commit by the operator, pushed without force. A
-// plan main already holds is merged.
+// the earlier round's, with the open context the round writes and every
+// Unit's slice of it: one commit by the operator, pushed without force. A
+// plan main already holds is merged. Then each of the Problem's Units names
+// its slice in its status.
 func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1beta1.Problem, commit string) error {
 	provider, err := r.problemGit(ctx, problem)
 	if err != nil {
@@ -690,27 +695,35 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 		return fmt.Errorf("branch %s is at %s, not the accepted plan %s", model.PlanBranch(int(problem.Status.Round)),
 			sha, commit)
 	}
-	onMain, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, dir)
+	onMain, head, err := provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
+		[]string{model.PlanDir + "/", model.ContextDir + "/", model.SlicesDir + "/"})
 	if err != nil {
 		return err
 	}
-	var removes []string
+	writes, removes, unitSlices, err := contextChanges(problem.Name, plan, onMain)
+	if err != nil {
+		return err
+	}
+	for p, f := range plan {
+		writes[p] = f
+	}
 	for p := range onMain {
-		if _, ok := plan[p]; !ok {
+		if _, ok := plan[p]; !ok && strings.HasPrefix(p, model.PlanDir+"/") {
 			removes = append(removes, p)
 		}
 	}
 	slices.Sort(removes)
 	message := fmt.Sprintf("Plan round %d of Problem %s\n", problem.Status.Round, problem.Name)
-	_, err = provider.PushDefaultBranch(gitCtx, repo, head, plan, removes, message, problemAuthor())
-	if errors.Is(err, ports.ErrEmptyChange) {
-		return nil
-	}
-	if err != nil {
+	_, err = provider.PushDefaultBranch(gitCtx, repo, head, writes, removes, message, problemAuthor())
+	switch {
+	case errors.Is(err, ports.ErrEmptyChange):
+	case err != nil:
 		return err
+	default:
+		logf.FromContext(ctx).Info("Merged Problem plan", "round", problem.Status.Round, "commit", commit,
+			"slices", len(unitSlices))
 	}
-	logf.FromContext(ctx).Info("Merged Problem plan", "round", problem.Status.Round, "commit", commit)
-	return nil
+	return r.recordContexts(ctx, problem, unitSlices)
 }
 
 // roundApplied records an applied round: its history entry, the choices, the

@@ -1574,6 +1574,26 @@ owns its Units: deleting it deletes them.
   phase ("Unit x (Failed: UnpinnedRef, Framework y: ...)"), so a fix
   to the Unit (a pinned ref, a Markdown domain, a layer moved) lets the
   round go on without a retry.
+- **The open context: a fixed core and an open rest.** What the Problem
+  knows that thopus doesn't act on lives in its repository's `context/`, one
+  Markdown file per thing, with front matter `kind` (any one word: thopus
+  knows none), `name` (the file's), `links` (`{to, as}`, to a context file
+  or a Unit) and `units` (the Units whose agents need it)
+  ([plans/ontology.md](plans/ontology.md), [plans/open-context.md](plans/open-context.md)).
+  The planner writes what a round adds or rewrites in `plan/context/`;
+  the operator checks its form only (the front matter parses, links and
+  `units` name a context file or a Unit of the Problem, no file is named
+  like a Unit) and refuses the plan otherwise. Applying the round, the same
+  commit that merges the plan writes those files to `context/` and each
+  Unit's slice to `slices/<unit>.md`: the files that name it and what they
+  link to one step away, verbatim. The Problem records the slice in the
+  Unit's `status.context` (`{repository, path}`) and clears it when no file
+  names the Unit. **A work kind never reads a Problem or a context file**
+  (a test walks their reconcilers' calls): a Task reads only its Unit's
+  `status.context`, adds that repository to its agents' read credential,
+  and the runner clones it read-only and quotes the slice in every role's
+  prompt. A round adds or rewrites context and removes none; removal comes
+  with reshape.
 - **One app uses another's release, never its branch.** An issue's `uses:`
   names a related Unit; it turns ready once that app's release has
   settled and published something other apps install, a Go module, an npm

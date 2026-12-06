@@ -48,6 +48,9 @@ can't apply it.
 - `model/requests.yaml`: the requests from GitHub issues the round takes,
   each with its name (`request`, `owner/name#number`), author, title and
   body. `problem.md` has a *Requests* section when there are any.
+- `context/`: the Problem's context, what earlier rounds learned that the
+  Units' agents should know, one Markdown file per thing (rule 18). Empty
+  before the first round that writes some.
 
 ## What you write
 
@@ -78,6 +81,8 @@ Push the branch `plan/<round>` with these files:
   tending round (see below).
 - `plan/requests.yaml`: when `model/requests.yaml` lists requests (see
   below).
+- `plan/context/<name>.md`: only the context files the round adds or
+  rewrites (rule 18).
 
 ## The rules
 
@@ -483,6 +488,24 @@ Push the branch `plan/<round>` with these files:
     Unit refuses the plan. An existing Unit's `operations` is the
     person's; a plan that sets it is refused.
 
+18. **Write what the agents should know as context.** What a Unit's agents
+    need to know and its issues don't say, such as a concept of the problem,
+    who uses it, an outside system, a decision you made and why, or a lesson
+    from a failed issue, goes in `plan/context/<name>.md`, one file per thing.
+    It starts with front matter: `kind:` any one word that fits (`Concept`,
+    `Actor`, `ExternalSystem`, `Decision`, `Lesson`, or your own; thopus
+    reads none of them), `name:` the file's name, `links:` a list of
+    `{to: <name>, as: <word>}` naming another context file or a Unit,
+    and `units:` the Units whose agents need it. Then the text. Each
+    Unit's agents get the files that name it in `units`, and what those
+    link to, so name the Units that need a thing and no more. The operator
+    checks only the form: a link or a unit that names nothing, or a context
+    file named like a Unit, refuses the plan. Write only what is new or
+    changed: `context/` keeps the rest, and a file you write replaces the one
+    of the same name. Read `context/` first: it is what earlier rounds
+    learned. Write context only when it helps; a small idea needs little or
+    none.
+
 ## The plan's format
 
 The operator reads your files strictly: a field it doesn't know refuses the
@@ -678,6 +701,20 @@ for:
 
 ```yaml plan/releases.yaml
 units: [web]
+```
+
+A context file, such as `plan/context/checkout.md`:
+
+```markdown plan/context/checkout.md
+---
+kind: Concept
+name: checkout
+links:
+  - {to: api, as: kept-by}
+units: [web, api]
+---
+A shopper checks out once with every item in the basket; the order is paid
+before it is kept, never after.
 ```
 
 `plan/choices.md`:

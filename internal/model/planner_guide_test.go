@@ -308,3 +308,16 @@ func TestPlannerGuidePrefersABundle(t *testing.T) {
 		t.Errorf("the example plan's Units: on a Bundle %v, on the sides %v; want both", onBundle, onSides)
 	}
 }
+
+// The guide's example writes context the plan check takes (#501).
+func TestPlannerGuideShowsContext(t *testing.T) {
+	plan, err := ParsePlan(guideExampleFiles(t, plannerGuideText))
+	if err != nil || len(plan.Context) == 0 {
+		t.Fatalf("PLANNER.md's example plan has no context: %v", err)
+	}
+	for _, want := range []string{"plan/context/<name>.md", "`context/`", "reads none of them"} {
+		if !strings.Contains(plannerGuideText, want) {
+			t.Errorf("PLANNER.md lacks %q", want)
+		}
+	}
+}
