@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 // The areas' layouts (docs/plans/done/ui-shell.md, step 2): Work's Needs a look
-// strip and its tabs, the Loop's ring that selects a stage, Needs you's filter
+// strip and its tabs, the Loop's stage rail that selects a stage, Needs you's filter
 // chips and folding groups, the Story's side panel that folds, and the Factory
 // area's dashboard. Each remembers what it should, where it should: the tab or
 // stage in the address, a fold in this browser.
@@ -118,32 +118,91 @@ describe('Work', () => {
 })
 
 describe('Loop', () => {
-  const loop = () =>
-    createElement(LoopArea, { data: demoStory(NOW), title: 'Webshop', loaded: true, troubles: [], setUrl: () => {} })
-  const current = () => [...document.querySelectorAll('.loop-node[aria-current="true"]')]
+  const loop = (setUrl: (next: Partial<UrlState>) => void = () => {}) =>
+    createElement(LoopArea, { data: demoStory(NOW), title: 'Webshop', loaded: true, troubles: [], setUrl })
+  const tiles = () => [...document.querySelectorAll<HTMLButtonElement>('.loop-rail button.stage-tile')]
+  const tile = (name: string) => tiles().find((t) => t.querySelector('.stage-tile-step')!.textContent === name)!
+  const pressed = () =>
+    tiles()
+      .filter((t) => t.getAttribute('aria-pressed') === 'true')
+      .map((t) => t.querySelector('.stage-tile-step')!.textContent)
 
-  it('opens on the first review point with items, its node marked and its items beside the ring', async () => {
+  it('draws the ten stages as tiles in Plan, Build and Ship, with the way back as a caption', async () => {
     const { host } = await render(loop())
-    expect(current().map((n) => n.getAttribute('aria-label'))).toEqual(['4. Reviewing the spec: 1'])
+    const phases = [...host.querySelectorAll('.loop-phase')].map((p) => [
+      p.getAttribute('aria-label'),
+      [...p.querySelectorAll('.stage-tile-step')].map((s) => s.textContent),
+    ])
+    expect(phases).toEqual([
+      ['Plan', ['Idea', 'Triage', 'Spec', 'Spec review']],
+      ['Build', ['Implement', 'Code review', 'Verify']],
+      ['Ship', ['Product review', 'Ship', 'Monitor']],
+    ])
+    expect(host.querySelector('.loop-return')!.textContent).toContain('A bug found at Monitor goes back in at Idea')
+    expect(host.querySelector('.area-caption')!.textContent).toMatch(/· \d+ in flight · \d+ waits? on you$/)
+  })
+
+  it("draws the rail's states: a person's stage dashed with an icon, a failing one Alert, the selected one Selected", async () => {
+    await render(loop())
+    for (const name of ['Spec review', 'Product review']) {
+      const t = tile(name)
+      expect(t.classList).toContain('stage-tile-person')
+      expect(t.classList).toContain('loop-tile-person')
+      expect(t.querySelector('.stage-tile-step svg')).not.toBeNull()
+    }
+    // The demo's Monitor has a failing deploy.
+    expect(tile('Monitor').classList).toContain('stage-tile-alert')
+    expect(tile('Monitor').querySelector('.stage-tile-detail')!.textContent).toMatch(/^failing · \d+ healthy$/)
+    expect(tile('Implement').classList).toContain('stage-tile-default')
+    expect(tile('Implement').querySelector('svg')).toBeNull()
+    expect(tiles().filter((t) => t.classList.contains('stage-tile-selected'))).toHaveLength(1)
+    expect(tile('Spec review').classList).toContain('stage-tile-selected')
+  })
+
+  it('opens on the first review point with items, its tile pressed and its items in the card', async () => {
+    const { host } = await render(loop())
+    expect(pressed()).toEqual(['Spec review'])
     expect(host.querySelector('#loop-stage')!.getAttribute('aria-label')).toBe('4. Reviewing the spec')
     expect(byText('.loop-chips .chip', /^4\. Spec review/).getAttribute('aria-pressed')).toBe('true')
     // One stage at a time: no list of every stage to scroll through.
     expect(host.querySelectorAll('.loop-stage')).toHaveLength(1)
   })
 
-  it('selects a stage from its node, in the address without a history entry', async () => {
+  it('selects a stage from its tile, in the address without a history entry', async () => {
     const { setUrl } = await render(loop())
-    const node = document.querySelector<HTMLElement>('.loop-node[aria-label^="10. Monitor"]')!
-    await act(async () => node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))
+    await act(async () => tile('Monitor').click())
     expect(setUrl).toHaveBeenCalledWith({ tab: 'monitor' }, true)
   })
 
   it('shows the stage the address names, and selects one from its chip', async () => {
     const { host, setUrl } = await render(loop(), { area: 'loop', tab: 'ship' })
-    expect(current().map((n) => n.getAttribute('aria-label'))).toEqual(['9. Ship: 1'])
+    expect(pressed()).toEqual(['Ship'])
     expect(host.querySelector('#loop-stage')!.textContent).toContain('Ship')
     await act(async () => byText<HTMLButtonElement>('.loop-chips .chip', /^1\. Idea/).click())
     expect(setUrl).toHaveBeenCalledWith({ tab: 'idea' }, true)
+  })
+
+  it("gives each item at a person's stage a Review button that opens its page over Needs you", async () => {
+    const open = vi.fn()
+    const { host } = await render(loop(open))
+    const items = [...host.querySelectorAll('#loop-stage .loop-item')]
+    expect(items.length).toBeGreaterThan(0)
+    for (const li of items) expect(li.querySelector('.loop-item-side .badge')!.textContent).toBe('Spec review')
+    const review = items[0].querySelector<HTMLAnchorElement>('a.button')!
+    expect(review.textContent).toBe('Review')
+    await act(async () => review.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ area: 'needs', kind: 'Task' }))
+    // The title still opens the item's page over the Loop.
+    const title = items[0].querySelector<HTMLAnchorElement>('.loop-item-title a')!
+    await act(async () => title.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))
+    expect(open).toHaveBeenLastCalledWith(expect.not.objectContaining({ area: 'needs' }))
+    expect(open).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'Task' }))
+  })
+
+  it("gives an agent's stage no Review button", async () => {
+    const { host } = await render(loop(), { area: 'loop', tab: 'implement' })
+    expect(host.querySelectorAll('#loop-stage .loop-item').length).toBeGreaterThan(0)
+    expect(host.querySelector('#loop-stage .loop-item-side')).toBeNull()
   })
 })
 

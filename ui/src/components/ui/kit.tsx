@@ -256,6 +256,8 @@ export interface StageTileProps {
   selected?: boolean
   /** Choosing it; without, the tile is not interactive. */
   onSelect?: () => void
+  /** A glyph before the step, such as a person's icon on a stage that waits on one. */
+  icon?: ReactNode
   className?: string
 }
 
@@ -266,12 +268,16 @@ export function StageTile({
   tone = 'default',
   selected = false,
   onSelect,
+  icon,
   className,
 }: StageTileProps) {
   const classes = cx('stage-tile', `stage-tile-${tone}`, selected && 'stage-tile-selected', className)
   const body = (
     <>
-      <span className="stage-tile-step">{step}</span>
+      <span className="stage-tile-step">
+        {icon}
+        {step}
+      </span>
       <span className="stage-tile-count">{count}</span>
       {detail ? <span className="stage-tile-detail">{detail}</span> : null}
     </>

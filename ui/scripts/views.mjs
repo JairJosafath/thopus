@@ -71,7 +71,7 @@ function closeUi() {
 
 const tasks = factory.tasks.map((t) => `${t.metadata.namespace}/${t.metadata.name}`)
 /** name -> query string, without demo=1. */
-const AREAS = ['needs', 'problems', 'story', 'work', 'factory', 'about']
+const AREAS = ['needs', 'loop', 'problems', 'story', 'work', 'factory', 'about']
 /** Work's tabs past its first, the board, which its area view shows. */
 const WORK_TABS = ['crews', 'releases', 'time']
 const views = [
