@@ -4,7 +4,11 @@ Step 3 of [open-and-hosted.md](open-and-hosted.md). Written 2026-12-06 from
 a design discussion the owner ran in an orchestration session; what the
 owner decided is marked **(owner)**, what this plan chose for them is marked
 **(call)** with its reason, so either can be changed before a step is
-filed. No issue is filed yet; each step gets its issue when it is taken up.
+filed. Epic #498 holds the steps (#499 to #505).
+
+**Status (2026-12-06):** step 1 is built (#508): Unit and Problem replace
+the C4 kinds on main. Steps 2 (#512) and 3 (#511) are in review; the API
+break waits for the owner's refresh of `test/compat/baseline` (#499).
 
 ## Why
 
