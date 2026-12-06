@@ -51,12 +51,12 @@ export function versionsKeptDays(operations: Operations): number {
 export interface SiteStackProps extends StackProps {
   /** Where it runs, which decides what it keeps, guards and traces. */
   readonly tier: Tier;
-  /** What the Container promises whatever the tier: `OPERATIONS`. */
+  /** What the Unit promises whatever the tier: `OPERATIONS`. */
   readonly operations: Operations;
 }
 
 /**
- * The Container's one stack: the site, built by Vite at synth, in a private
+ * The Unit's one stack: the site, built by Vite at synth, in a private
  * S3 bucket that only a CloudFront distribution reads, through origin access
  * control. The distribution logs every request, answers HTTPS only, and, on
  * a domain the deploy names, with TLS 1.2 or later; in production a web

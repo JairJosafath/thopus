@@ -395,7 +395,7 @@ func TestEnsureAgentAccess(t *testing.T) {
 }
 
 // An operator upgrade that changes the scopes makes a new token beside the one
-// the operator made before, which a running sandbox of the Container may still
+// the operator made before, which a running sandbox of the Unit may still
 // use (#519).
 func TestEnsureAgentAccessKeepsTokensOfOtherScopes(t *testing.T) {
 	g, p := newAgentGitea(t)

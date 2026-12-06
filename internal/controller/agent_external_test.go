@@ -27,7 +27,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -54,10 +54,10 @@ func envtestAdmin() string {
 
 // externalAgentNamed is an external Agent that works as account laptop and
 // may fill roles, registered by envtest's admin as its own delegate.
-func externalAgentNamed(ns, name string, roles ...c4v1beta1.ExternalRole) *c4v1beta1.Agent {
-	return &c4v1beta1.Agent{ObjectMeta: objectMeta(ns, name), Spec: c4v1beta1.AgentSpec{
-		Harness: c4v1beta1.HarnessExternal,
-		External: &c4v1beta1.AgentExternal{Account: "laptop", Roles: roles,
+func externalAgentNamed(ns, name string, roles ...factoryv1beta1.ExternalRole) *factoryv1beta1.Agent {
+	return &factoryv1beta1.Agent{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.AgentSpec{
+		Harness: factoryv1beta1.HarnessExternal,
+		External: &factoryv1beta1.AgentExternal{Account: "laptop", Roles: roles,
 			DelegateOf: envtestAdmin()},
 	}}
 }
@@ -68,7 +68,7 @@ var _ = Describe("An external Agent's rules", func() {
 	BeforeEach(func() { ns = newProjectNamespace() })
 
 	It("is taken with an account, roles and nothing of a sandbox, and gets the lease's defaults", func() {
-		agent := externalAgentNamed(ns, "laptop", c4v1beta1.ExternalImplementer, c4v1beta1.ExternalSpecWriter)
+		agent := externalAgentNamed(ns, "laptop", factoryv1beta1.ExternalImplementer, factoryv1beta1.ExternalSpecWriter)
 		mustCreate(agent)
 		Expect(k8sClient.Get(ctx, key(ns, "laptop"), agent)).To(Succeed())
 		Expect(agent.Spec.External.LeaseMinutes).To(Equal(int32(60)))
@@ -77,99 +77,99 @@ var _ = Describe("An external Agent's rules", func() {
 	})
 
 	DescribeTable("refuses a bad Agent",
-		func(mutate func(*c4v1beta1.Agent), message string) {
-			agent := externalAgentNamed(ns, "bad", c4v1beta1.ExternalImplementer)
+		func(mutate func(*factoryv1beta1.Agent), message string) {
+			agent := externalAgentNamed(ns, "bad", factoryv1beta1.ExternalImplementer)
 			mutate(agent)
 			Expect(k8sClient.Create(ctx, agent)).To(MatchError(ContainSubstring(message)))
 		},
-		Entry("a role outside the enum", func(a *c4v1beta1.Agent) {
-			a.Spec.External.Roles = []c4v1beta1.ExternalRole{"reviewer"}
+		Entry("a role outside the enum", func(a *factoryv1beta1.Agent) {
+			a.Spec.External.Roles = []factoryv1beta1.ExternalRole{"reviewer"}
 		}, `Unsupported value: "reviewer"`),
-		Entry("an empty roles", func(a *c4v1beta1.Agent) {
-			a.Spec.External.Roles = []c4v1beta1.ExternalRole{}
+		Entry("an empty roles", func(a *factoryv1beta1.Agent) {
+			a.Spec.External.Roles = []factoryv1beta1.ExternalRole{}
 		}, "spec.external.roles"),
-		Entry("external without the harness", func(a *c4v1beta1.Agent) {
-			a.Spec.Harness = c4v1beta1.HarnessClaudeCode
+		Entry("external without the harness", func(a *factoryv1beta1.Agent) {
+			a.Spec.Harness = factoryv1beta1.HarnessClaudeCode
 			a.Spec.Image = "thopus/agent-go:dev"
 		}, "set external exactly when harness is external"),
-		Entry("the harness without external", func(a *c4v1beta1.Agent) {
+		Entry("the harness without external", func(a *factoryv1beta1.Agent) {
 			a.Spec.External = nil
 		}, "set external exactly when harness is external"),
-		Entry("an image beside it", func(a *c4v1beta1.Agent) {
+		Entry("an image beside it", func(a *factoryv1beta1.Agent) {
 			a.Spec.Image = "thopus/agent-go:dev"
 		}, "an external Agent has no image, model, credentialsSecretRef, resources or env"),
-		Entry("a model beside it", func(a *c4v1beta1.Agent) {
+		Entry("a model beside it", func(a *factoryv1beta1.Agent) {
 			a.Spec.Model = "claude-sonnet-5-5"
 		}, "an external Agent has no image, model, credentialsSecretRef, resources or env"),
-		Entry("a credentialsSecretRef beside it", func(a *c4v1beta1.Agent) {
-			a.Spec.CredentialsSecretRef = &c4v1beta1.LocalRef{Name: "claude-credentials"}
+		Entry("a credentialsSecretRef beside it", func(a *factoryv1beta1.Agent) {
+			a.Spec.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: "claude-credentials"}
 		}, "an external Agent has no image, model, credentialsSecretRef, resources or env"),
-		Entry("resources beside it", func(a *c4v1beta1.Agent) {
+		Entry("resources beside it", func(a *factoryv1beta1.Agent) {
 			a.Spec.Resources = corev1.ResourceRequirements{Limits: corev1.ResourceList{
 				corev1.ResourceMemory: resource.MustParse("1Gi")}}
 		}, "an external Agent has no image, model, credentialsSecretRef, resources or env"),
-		Entry("resource requests beside it", func(a *c4v1beta1.Agent) {
+		Entry("resource requests beside it", func(a *factoryv1beta1.Agent) {
 			a.Spec.Resources = corev1.ResourceRequirements{Requests: corev1.ResourceList{
 				corev1.ResourceCPU: resource.MustParse("1")}}
 		}, "an external Agent has no image, model, credentialsSecretRef, resources or env"),
-		Entry("env beside it", func(a *c4v1beta1.Agent) {
+		Entry("env beside it", func(a *factoryv1beta1.Agent) {
 			a.Spec.Env = []corev1.EnvVar{{Name: "THOPUS_AGENT_FAKE", Value: "1"}}
 		}, "an external Agent has no image, model, credentialsSecretRef, resources or env"),
-		Entry("a nodeSelector beside it (#123)", func(a *c4v1beta1.Agent) {
+		Entry("a nodeSelector beside it (#123)", func(a *factoryv1beta1.Agent) {
 			a.Spec.NodeSelector = map[string]string{"pool": "agents"}
 		}, "an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName"),
-		Entry("tolerations beside it (#123)", func(a *c4v1beta1.Agent) {
+		Entry("tolerations beside it (#123)", func(a *factoryv1beta1.Agent) {
 			a.Spec.Tolerations = []corev1.Toleration{{Key: "spot", Operator: corev1.TolerationOpExists}}
 		}, "an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName"),
-		Entry("an affinity beside it (#123)", func(a *c4v1beta1.Agent) {
+		Entry("an affinity beside it (#123)", func(a *factoryv1beta1.Agent) {
 			a.Spec.Affinity = &corev1.Affinity{}
 		}, "an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName"),
-		Entry("a runtimeClassName beside it (#123)", func(a *c4v1beta1.Agent) {
+		Entry("a runtimeClassName beside it (#123)", func(a *factoryv1beta1.Agent) {
 			a.Spec.RuntimeClassName = "gvisor"
 		}, "an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName"),
-		Entry("a sandbox Agent without an image", func(a *c4v1beta1.Agent) {
-			a.Spec.Harness = c4v1beta1.HarnessClaudeCode
+		Entry("a sandbox Agent without an image", func(a *factoryv1beta1.Agent) {
+			a.Spec.Harness = factoryv1beta1.HarnessClaudeCode
 			a.Spec.External = nil
 		}, "image is required unless harness is external"),
-		Entry("a lease under its bound", func(a *c4v1beta1.Agent) {
+		Entry("a lease under its bound", func(a *factoryv1beta1.Agent) {
 			a.Spec.External.LeaseMinutes = 9
 		}, "spec.external.leaseMinutes"),
-		Entry("a lease over its bound", func(a *c4v1beta1.Agent) {
+		Entry("a lease over its bound", func(a *factoryv1beta1.Agent) {
 			a.Spec.External.LeaseMinutes = 1441
 		}, "spec.external.leaseMinutes"),
-		Entry("a grace under its bound", func(a *c4v1beta1.Agent) {
+		Entry("a grace under its bound", func(a *factoryv1beta1.Agent) {
 			a.Spec.External.GraceMinutes = -1
 		}, "spec.external.graceMinutes"),
-		Entry("a grace over its bound", func(a *c4v1beta1.Agent) {
+		Entry("a grace over its bound", func(a *factoryv1beta1.Agent) {
 			a.Spec.External.GraceMinutes = 61
 		}, "spec.external.graceMinutes"),
-		Entry("an account that is no login", func(a *c4v1beta1.Agent) {
+		Entry("an account that is no login", func(a *factoryv1beta1.Agent) {
 			a.Spec.External.Account = "jane doe"
 		}, "spec.external.account"),
 	)
 
 	It("keeps its harness on either side of external", func() {
-		outside := externalAgentNamed(ns, "laptop", c4v1beta1.ExternalImplementer)
+		outside := externalAgentNamed(ns, "laptop", factoryv1beta1.ExternalImplementer)
 		inside := newAgent(ns, 2)
 		mustCreate(outside, inside)
 		Expect(patch(outside, func() {
-			outside.Spec.Harness = c4v1beta1.HarnessClaudeCode
+			outside.Spec.Harness = factoryv1beta1.HarnessClaudeCode
 			outside.Spec.External = nil
 			outside.Spec.Image = "thopus/agent-go:dev"
 		})).To(MatchError(ContainSubstring("harness can't change to or from external")))
 		Expect(patch(inside, func() {
-			inside.Spec.Harness = c4v1beta1.HarnessExternal
+			inside.Spec.Harness = factoryv1beta1.HarnessExternal
 			inside.Spec.Image = ""
-			inside.Spec.External = &c4v1beta1.AgentExternal{Account: "laptop",
-				Roles: []c4v1beta1.ExternalRole{c4v1beta1.ExternalImplementer}, DelegateOf: envtestAdmin()}
+			inside.Spec.External = &factoryv1beta1.AgentExternal{Account: "laptop",
+				Roles: []factoryv1beta1.ExternalRole{factoryv1beta1.ExternalImplementer}, DelegateOf: envtestAdmin()}
 		})).To(MatchError(ContainSubstring("harness can't change to or from external")))
 
 		By("changing between the harnesses the factory runs, and an external Agent's roles")
 		Expect(k8sClient.Get(ctx, key(ns, inside.Name), inside)).To(Succeed())
 		Expect(k8sClient.Get(ctx, key(ns, outside.Name), outside)).To(Succeed())
-		Expect(patch(inside, func() { inside.Spec.Harness = c4v1beta1.HarnessStandIn })).To(Succeed())
+		Expect(patch(inside, func() { inside.Spec.Harness = factoryv1beta1.HarnessStandIn })).To(Succeed())
 		Expect(patch(outside, func() {
-			outside.Spec.External.Roles = []c4v1beta1.ExternalRole{c4v1beta1.ExternalTriager}
+			outside.Spec.External.Roles = []factoryv1beta1.ExternalRole{factoryv1beta1.ExternalTriager}
 		})).To(Succeed())
 	})
 })
@@ -180,23 +180,23 @@ var _ = Describe("An external Agent's rules", func() {
 var _ = Describe("Where an external Agent may stand", func() {
 	It("stops a Crew whose reviewer is external, and starts no Task", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
-		mustCreate(newAgent(ns, 2), externalAgentNamed(ns, "reviewer", c4v1beta1.ExternalImplementer))
+		readyUnit(ns)
+		mustCreate(newAgent(ns, 2), externalAgentNamed(ns, "reviewer", factoryv1beta1.ExternalImplementer))
 		gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		mustCreate(newCrew(ns))
 
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
-			g.Expect(crew.Status.Phase).To(Equal(c4v1beta1.CrewWaiting))
+			g.Expect(crew.Status.Phase).To(Equal(factoryv1beta1.CrewWaiting))
 			cond := condition(crew.Status.Conditions, ConditionReady)
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Reason).To(Equal(model.ReasonExternalNotAllowed))
 			g.Expect(cond.Message).To(Equal("Agent reviewer is external, and a reviewer always runs in the cluster"))
 		}).Should(Succeed())
-		Consistently(func() []c4v1beta1.Task {
-			var tasks c4v1beta1.TaskList
+		Consistently(func() []factoryv1beta1.Task {
+			var tasks factoryv1beta1.TaskList
 			Expect(k8sClient.List(ctx, &tasks)).To(Succeed())
-			var mine []c4v1beta1.Task
+			var mine []factoryv1beta1.Task
 			for _, t := range tasks.Items {
 				if t.Namespace == ns {
 					mine = append(mine, t)
@@ -208,9 +208,9 @@ var _ = Describe("Where an external Agent may stand", func() {
 
 	It("stops a Crew whose external implementer does not list the role", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
-		mustCreate(externalAgentNamed(ns, "claude", c4v1beta1.ExternalTriager), &c4v1beta1.Agent{
-			ObjectMeta: objectMeta(ns, "reviewer"), Spec: c4v1beta1.AgentSpec{Image: "thopus/agent-go:dev"}})
+		readyUnit(ns)
+		mustCreate(externalAgentNamed(ns, "claude", factoryv1beta1.ExternalTriager), &factoryv1beta1.Agent{
+			ObjectMeta: objectMeta(ns, "reviewer"), Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-go:dev"}})
 		mustCreate(newCrew(ns))
 		Eventually(func(g Gomega) {
 			cond := condition(getCrew(g, ns).Status.Conditions, ConditionReady)
@@ -220,21 +220,21 @@ var _ = Describe("Where an external Agent may stand", func() {
 		}).Should(Succeed())
 
 		By("going on once the Agent lists it")
-		agent := &c4v1beta1.Agent{}
+		agent := &factoryv1beta1.Agent{}
 		Expect(k8sClient.Get(ctx, key(ns, "claude"), agent)).To(Succeed())
 		Expect(patch(agent, func() {
-			agent.Spec.External.Roles = append(agent.Spec.External.Roles, c4v1beta1.ExternalImplementer)
+			agent.Spec.External.Roles = append(agent.Spec.External.Roles, factoryv1beta1.ExternalImplementer)
 		})).To(Succeed())
 		Eventually(func(g Gomega) {
-			g.Expect(getCrew(g, ns).Status.Phase).To(Equal(c4v1beta1.CrewIdle))
+			g.Expect(getCrew(g, ns).Status.Phase).To(Equal(factoryv1beta1.CrewIdle))
 		}).Should(Succeed())
 	})
 
 	DescribeTable("stops a hand-made Task and runs nothing",
-		func(build func(ns string) *c4v1beta1.Task, reason, message string) {
+		func(build func(ns string) *factoryv1beta1.Task, reason, message string) {
 			ns := newProjectNamespace()
-			readyContainer(ns)
-			mustCreate(externalAgentNamed(ns, "laptop", c4v1beta1.ExternalImplementer),
+			readyUnit(ns)
+			mustCreate(externalAgentNamed(ns, "laptop", factoryv1beta1.ExternalImplementer),
 				newAgent(ns, 2))
 			task := build(ns)
 			mustCreate(task)
@@ -247,44 +247,44 @@ var _ = Describe("Where an external Agent may stand", func() {
 			Consistently(func() bool {
 				return apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, task.Name+"-r1-implement"), newSandbox()))
 			}, 2*time.Second).Should(BeTrue())
-			Expect(getTask(Default, ns, task.Name).Status.Phase).To(Equal(c4v1beta1.TaskPending))
+			Expect(getTask(Default, ns, task.Name).Status.Phase).To(Equal(factoryv1beta1.TaskPending))
 		},
-		Entry("its reviewer external", func(ns string) *c4v1beta1.Task {
+		Entry("its reviewer external", func(ns string) *factoryv1beta1.Task {
 			task := newTask(ns, "reviewed-outside", "")
 			task.Spec.Issue = 2
-			task.Spec.ReviewerRef = &c4v1beta1.LocalRef{Name: "laptop"}
+			task.Spec.ReviewerRef = &factoryv1beta1.LocalRef{Name: "laptop"}
 			return task
 		}, model.ReasonExternalNotAllowed, "Agent laptop is external, and a reviewer always runs in the cluster"),
-		Entry("its external implementer with no reviewer, reviewing its own work", func(ns string) *c4v1beta1.Task {
+		Entry("its external implementer with no reviewer, reviewing its own work", func(ns string) *factoryv1beta1.Task {
 			task := newTask(ns, "self-reviewed", "")
 			task.Spec.Issue = 2
-			task.Spec.AgentRef = c4v1beta1.LocalRef{Name: "laptop"}
+			task.Spec.AgentRef = factoryv1beta1.LocalRef{Name: "laptop"}
 			return task
 		}, model.ReasonExternalNotAllowed, "Agent laptop is external, and a reviewer always runs in the cluster"),
-		Entry("its external implementer on a goal", func(ns string) *c4v1beta1.Task {
+		Entry("its external implementer on a goal", func(ns string) *factoryv1beta1.Task {
 			task := newTask(ns, "goal", "Validate orders.")
-			task.Spec.AgentRef = c4v1beta1.LocalRef{Name: "laptop"}
-			task.Spec.ReviewerRef = &c4v1beta1.LocalRef{Name: "claude"}
+			task.Spec.AgentRef = factoryv1beta1.LocalRef{Name: "laptop"}
+			task.Spec.ReviewerRef = &factoryv1beta1.LocalRef{Name: "claude"}
 			return task
 		}, model.ReasonExternalNotAllowed, "needs a Task with an issue"),
-		Entry("#308 its external implementer on an issue, which no Crew of its Container names",
-			func(ns string) *c4v1beta1.Task {
+		Entry("#308 its external implementer on an issue, which no Crew of its Unit names",
+			func(ns string) *factoryv1beta1.Task {
 				task := newTask(ns, "outside", "")
 				task.Spec.Issue = 2
-				task.Spec.AgentRef = c4v1beta1.LocalRef{Name: "laptop"}
-				task.Spec.ReviewerRef = &c4v1beta1.LocalRef{Name: "claude"}
+				task.Spec.AgentRef = factoryv1beta1.LocalRef{Name: "laptop"}
+				task.Spec.ReviewerRef = &factoryv1beta1.LocalRef{Name: "claude"}
 				return task
-			}, model.ReasonExternalNotAllowed, "no Crew of Container orders-api names it as its implementer"),
+			}, model.ReasonExternalNotAllowed, "no Crew of Unit orders-api names it as its implementer"),
 	)
 
 	It("stops a Triage Task whose external triager does not list the role", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
-		mustCreate(externalAgentNamed(ns, "laptop", c4v1beta1.ExternalImplementer))
+		readyUnit(ns)
+		mustCreate(externalAgentNamed(ns, "laptop", factoryv1beta1.ExternalImplementer))
 		task := newTask(ns, "triage", "")
-		task.Spec.Kind = c4v1beta1.TaskTriage
+		task.Spec.Kind = factoryv1beta1.TaskTriage
 		task.Spec.Issue = 2
-		task.Spec.AgentRef = c4v1beta1.LocalRef{Name: "laptop"}
+		task.Spec.AgentRef = factoryv1beta1.LocalRef{Name: "laptop"}
 		mustCreate(task)
 		Eventually(func(g Gomega) {
 			cond := condition(getTask(g, ns, "triage").Status.Conditions, ConditionProgressing)

@@ -1,13 +1,13 @@
-// A Container's operations (spec.operations): backups, recovery and alarms.
+// A Unit's operations (spec.operations): backups, recovery and alarms.
 // What the page shows is what the operator resolved: status.operations, the
 // block infra/operations.ts was last rendered with, every field filled in;
 // before the scaffold records it, the spec as written, with nothing filled in.
 // The defaults are the operator's (model.ResolveOperations), and this keeps
 // no copy of them (#1210). OperationsApplied when False (a changed block whose
 // pull request hasn't merged, or can't be made) comes along. Pure, and read
-// only from the Container.
+// only from the Unit.
 
-import type { Condition, Container, Operations } from '../k8s/types'
+import type { Condition, Unit, Operations } from '../k8s/types'
 import { findCondition } from '../k8s/types'
 
 export interface OperationRow {
@@ -15,7 +15,7 @@ export interface OperationRow {
   label: string
   /** The words for the value; 'default' when the spec leaves it out and the operator hasn't resolved it yet. */
   value: string
-  /** True when the Container leaves the field out, so its value is the operator's default. */
+  /** True when the Unit leaves the field out, so its value is the operator's default. */
   isDefault: boolean
 }
 
@@ -33,11 +33,11 @@ export function describeRetention(days: number): string {
   return days === 1 ? '1 day' : `${days} days`
 }
 
-/** What the Container page shows of its operations. */
-export function operationsOf(container: Container): OperationsView {
-  const spec = container.spec.operations
-  const status = container.status?.operations
-  const applied = findCondition(container.status?.conditions, 'OperationsApplied')
+/** What the Unit page shows of its operations. */
+export function operationsOf(unit: Unit): OperationsView {
+  const spec = unit.spec.operations
+  const status = unit.status?.operations
+  const applied = findCondition(unit.status?.conditions, 'OperationsApplied')
   const notApplied = applied?.status === 'False' ? applied : undefined
   // A field the spec leaves out takes the operator's default; status.operations holds it once
   // resolved. While a changed block waits to be applied, status.operations is the old block, so

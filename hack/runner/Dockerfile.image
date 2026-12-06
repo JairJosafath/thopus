@@ -1,5 +1,5 @@
 # The image runner: the Gitea runner on rootless BuildKit, labelled image, for
-# release runs that build a Container's image (docs/plans/done/images.md, decision 2).
+# release runs that build a Unit's image (docs/plans/done/images.md, decision 2).
 # A job runs buildctl-daemonless.sh, which starts buildkitd for that job only
 # (c4-buildkitd), with its state under the job's RUNNER_TEMP: no layer, cache
 # or process outlives the job. No Docker, no privileged container, no added

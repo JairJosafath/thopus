@@ -23,7 +23,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -51,7 +51,7 @@ var _ = Describe("CI runner pool of a test environment", func() {
 		android.Name = "android"
 		android.Spec.Local.Image = "ghcr.io/jairjosafath/thopus/env-android:0.31.0"
 		android.Spec.Local.Devices = map[corev1.ResourceName]resource.Quantity{"devices.kubevirt.io/kvm": resource.MustParse("1")}
-		android.Spec.CI = &c4v1beta1.TestEnvironmentCI{Size: 1}
+		android.Spec.CI = &factoryv1beta1.TestEnvironmentCI{Size: 1}
 		mustCreate(android)
 		label := model.EnvRunnerLabel("android")
 		Eventually(func() []corev1.Pod { return labelPods(ns, label) }).Should(HaveLen(1))
@@ -65,20 +65,20 @@ var _ = Describe("CI runner pool of a test environment", func() {
 		By("keeping none at a size of 0")
 		Expect(patch(android, func() { android.Spec.CI.Size = 0 })).To(Succeed())
 		Eventually(func() []corev1.Pod { return labelPods(ns, label) }).Should(BeEmpty())
-		var project c4v1beta1.Project
+		var project factoryv1beta1.Project
 		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
 		Expect(condition(project.Status.Conditions, ConditionCIRunners)).To(HaveField("Status", metav1.ConditionTrue))
 	})
 
 	It("says LabelClash when the ci block names the environment's label too", func() {
 		ns := newProjectNamespace()
-		newCIProvider(ns, c4v1beta1.CIRunnerSpec{Label: model.EnvRunnerLabel("browser"),
+		newCIProvider(ns, factoryv1beta1.CIRunnerSpec{Label: model.EnvRunnerLabel("browser"),
 			Image: "thopus/ci-runner-base:dev", Size: 1})
 		env := newBrowserEnvironment(ns)
-		env.Spec.CI = &c4v1beta1.TestEnvironmentCI{Size: 1}
+		env.Spec.CI = &factoryv1beta1.TestEnvironmentCI{Size: 1}
 		mustCreate(env)
 		Eventually(func(g Gomega) {
-			var project c4v1beta1.Project
+			var project factoryv1beta1.Project
 			g.Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
 			cond := condition(project.Status.Conditions, ConditionCIRunners)
 			g.Expect(cond).NotTo(BeNil())

@@ -6,7 +6,7 @@
 
 import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { FactoryHealth } from '../k8s/health'
-import { problemsOf, readOf, type Connection, type FactoryData, type Problem } from '../k8s/sources'
+import { troublesOf, readOf, type Connection, type FactoryData, type Trouble } from '../k8s/sources'
 import { RESOURCES, type Chat } from '../k8s/types'
 import { hrefFor, useActs, useNow, type SetUrl, type UrlState } from '../lib/hooks'
 import {
@@ -31,7 +31,7 @@ import { HealthDashboard } from './factory/Health'
 import { SlotsPanel } from './factory/Slots'
 import {
   BoardIcon,
-  BriefIcon,
+  ProblemIcon,
   ChevronDownIcon,
   CrossIcon,
   ExpandIcon,
@@ -67,7 +67,7 @@ export interface ShellProps {
   area: Area
   setUrl: SetUrl
   connection: Connection
-  /** The project's namespace the Loop, Briefs and Story areas show. */
+  /** The project's namespace the Loop, Problems and Story areas show. */
   namespace?: string
   versions: Versions
   onSignOut: () => Promise<void>
@@ -75,20 +75,20 @@ export interface ShellProps {
   projects: { namespace: string; title: string }[]
   /** How many things wait on a person, once known: the count beside Needs you. */
   needsCount?: number
-  /** The problem and warning banners. */
+  /** The trouble and warning banners. */
   banners: ReactNode
   /** What each area but About shows. */
-  areas: Record<'needs' | 'loop' | 'briefs' | 'story' | 'work' | 'factory', ReactNode>
+  areas: Record<'needs' | 'loop' | 'problems' | 'story' | 'work' | 'factory', ReactNode>
   /** The object page the URL names, for kinds that have one. */
   objectPage?: ReactNode
-  /** The area's one primary action, such as New brief, in the top bar. */
+  /** The area's one primary action, such as New problem, in the top bar. */
   primaryAction?: ReactNode
   /** What Search or jump finds. */
   paletteItems: PaletteItem[]
   /** The project's Chat, on About and in Settings; unset when its namespace has none. */
   chat?: Chat
   /** The failed read of the Chats, if it failed. */
-  chatProblems?: Problem[]
+  chatTroubles?: Trouble[]
 }
 
 /** Leaves an object page and the area's tab: the area alone. */
@@ -105,7 +105,7 @@ const NO_OBJECT: Partial<UrlState> = { ns: undefined, kind: undefined, name: und
 const AREA_ICONS: Record<Area, (props: { size?: number }) => ReactNode> = {
   needs: InboxIcon,
   loop: LoopIcon,
-  briefs: BriefIcon,
+  problems: ProblemIcon,
   story: StoryIcon,
   work: BoardIcon,
   factory: PulseIcon,
@@ -136,7 +136,7 @@ export function Shell({
   primaryAction,
   paletteItems,
   chat,
-  chatProblems,
+  chatTroubles,
 }: ShellProps) {
   const prefs = usePrefs()
   const phone = useMediaQuery(PHONE)
@@ -160,13 +160,12 @@ export function Shell({
     if (!next.kind || next.full) window.scrollTo(0, 0)
   }
   const closeObject = () => setUrl(NO_OBJECT)
-  const pickProject = (ns: string) =>
-    go({ ...AREA_ONLY, project: ns, area: inNamespace(area) ? area : 'story', view: 'context', system: undefined })
+  const pickProject = (ns: string) => go({ ...AREA_ONLY, project: ns, area: inNamespace(area) ? area : 'story' })
 
   const body = fullPage ? (
     (objectPage ?? <ObjectPlaceholder {...object!} />)
   ) : area === 'about' ? (
-    <AboutArea versions={versions} chat={chat} chatProblems={chatProblems} />
+    <AboutArea versions={versions} chat={chat} chatTroubles={chatTroubles} />
   ) : (
     areas[area]
   )
@@ -331,7 +330,7 @@ export function Shell({
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         chat={chat}
-        chatProblems={chatProblems}
+        chatTroubles={chatTroubles}
       />
       <CommandPalette
         open={paletteOpen}
@@ -648,12 +647,12 @@ export function SettingsModal({
   open,
   onClose,
   chat,
-  chatProblems,
+  chatTroubles,
 }: {
   open: boolean
   onClose: () => void
   chat?: Chat
-  chatProblems?: Problem[]
+  chatTroubles?: Trouble[]
 }) {
   const prefs = usePrefs()
   return (
@@ -693,13 +692,13 @@ export function SettingsModal({
         ]}
         onChange={(v) => setPref('sidebar', v)}
       />
-      <ChatPanel chat={chat} problems={chatProblems} />
+      <ChatPanel chat={chat} troubles={chatTroubles} />
     </Modal>
   )
 }
 
 /** The versions running, what the page can change, where to read about them, and the project's Chat. */
-function AboutArea({ versions, chat, chatProblems }: { versions: Versions; chat?: Chat; chatProblems?: Problem[] }) {
+function AboutArea({ versions, chat, chatTroubles }: { versions: Versions; chat?: Chat; chatTroubles?: Trouble[] }) {
   const acts = useActs()
   const links = aboutLinks(versions)
   return (
@@ -709,8 +708,8 @@ function AboutArea({ versions, chat, chatProblems }: { versions: Versions; chat?
         <p className="panel-text about-text">
           This page reads the thopus resources in the cluster and updates as they change.{' '}
           {acts === 'none'
-            ? 'It can change only three things: create a Brief from an app idea, add a prompt to a Brief, and pause or resume a Brief.'
-            : "With actions on, it also changes Brief and Crew settings, retries a Container, reruns a release, starts a Task and moves a Standard's template ref."}{' '}
+            ? 'It can change only three things: create a Problem from an app idea, add a prompt to a Problem, and pause or resume a Problem.'
+            : "With actions on, it also changes Problem and Crew settings, retries a Unit, reruns a release, starts a Task and moves a Standard's template ref."}{' '}
           The cluster decides what it accepts.
         </p>
         <dl className="facts about-versions">
@@ -734,7 +733,7 @@ function AboutArea({ versions, chat, chatProblems }: { versions: Versions; chat?
             <ExternalLink href={links.repo}>The repository</ExternalLink>
           </li>
         </ul>
-        <ChatPanel chat={chat} problems={chatProblems} />
+        <ChatPanel chat={chat} troubles={chatTroubles} />
       </section>
     </div>
   )
@@ -770,14 +769,14 @@ export function FactoryArea({
   connection,
   health,
   healthLoaded,
-  healthProblems,
+  healthTroubles,
   onSelectTask,
 }: {
   data: FactoryData
   connection: Connection
   health?: FactoryHealth
   healthLoaded: boolean
-  healthProblems: Problem[]
+  healthTroubles: Trouble[]
   onSelectTask: (key: string) => void
 }) {
   const now = useNow()
@@ -794,13 +793,13 @@ export function FactoryArea({
       <HealthDashboard
         health={health}
         loaded={healthLoaded}
-        problems={healthProblems}
+        troubles={healthTroubles}
         now={now}
         slots={
           <SlotsPanel
             tasks={data.tasks}
             loaded={readOf(connection, RESOURCES.tasks)}
-            problems={problemsOf(connection, RESOURCES.tasks)}
+            troubles={troublesOf(connection, RESOURCES.tasks)}
             health={health}
             now={now}
             onSelectTask={onSelectTask}

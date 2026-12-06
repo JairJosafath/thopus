@@ -48,24 +48,24 @@ func DeployApproval(tier, approval string) string {
 	return DeployApprovalNone
 }
 
-// DeployContainer is what a Container brings that a member may need of it.
-type DeployContainer struct {
-	// Deployment is the Container's Deployment catalog entry, "" when none.
+// DeployUnit is what a Unit brings that a member may need of it.
+type DeployUnit struct {
+	// Deployment is the Unit's Deployment catalog entry, "" when none.
 	Deployment string
-	// DeploysItself says the Container's Framework deploys itself.
+	// DeploysItself says the Unit's Framework deploys itself.
 	DeploysItself bool
 }
 
-// DeployNeed is one thing a member needs a Container to have.
+// DeployNeed is one thing a member needs a Unit to have.
 type DeployNeed struct {
 	// What names it in a message, such as "a Deployment that writes deploy/k8s/".
 	What string
 	// Met says c has it.
-	Met func(c DeployContainer) bool
+	Met func(c DeployUnit) bool
 }
 
 // DeployMember is what a DeployTarget's member means to the factory: the keys
-// its Secret holds and what it needs a Container to have. Each member is one
+// its Secret holds and what it needs a Unit to have. Each member is one
 // row in deployMembers, added with its adapter.
 type DeployMember struct {
 	// Name is the member's field name in DeployTarget.spec, such as github.
@@ -80,13 +80,13 @@ type DeployMember struct {
 	OrHolds string
 	// Holds says what the Secret holds, for a message.
 	Holds string
-	// Needs are what a Container must have to be shipped there; none for a
+	// Needs are what a Unit must have to be shipped there; none for a
 	// member that ships the release alone.
 	Needs []DeployNeed
 }
 
 // DeployMemberGitHub ships each release as a GitHub release: its tag, notes
-// and files. A Container needs nothing beyond its releases.
+// and files. A Unit needs nothing beyond its releases.
 const DeployMemberGitHub = "github"
 
 // Settings of a github target, as its adapter reads them.
@@ -137,7 +137,7 @@ const (
 
 // DeployMemberCloudFormation ships each release's CDK assembly as
 // CloudFormation stacks in an AWS account and region (docs/plans/done/aws-deploy.md).
-// A Container needs a Framework that deploys itself, whose synth is the
+// A Unit needs a Framework that deploys itself, whose synth is the
 // assembly, and the gitea-release Deployment, whose release carries it.
 const DeployMemberCloudFormation = "cloudFormation"
 
@@ -150,15 +150,15 @@ const (
 	CloudFormationSettingAccount = "account"
 )
 
-// ReleaseTagPrefix is the prefix a Container's tags carry at a github or
+// ReleaseTagPrefix is the prefix a Unit's tags carry at a github or
 // gitlab target: the target's tagPrefix as it is when set ("" giving bare
-// tags), else the Container's name and "-", so any number of Containers share
+// tags), else the Unit's name and "-", so any number of Units share
 // a target with no setting (docs/plans/github-deploy-state.md, decision 3).
-func ReleaseTagPrefix(set *string, container string) string {
+func ReleaseTagPrefix(set *string, unit string) string {
 	if set != nil {
 		return *set
 	}
-	return container + "-"
+	return unit + "-"
 }
 
 // GitHubTakesLatest says whether a github target's releases become the
@@ -177,10 +177,10 @@ var deployMembers = map[string]DeployMember{
 	// writes the Applications (docs/plans/done/k8s-deploy.md, decision 2).
 	DeployMemberArgoCD: {Name: DeployMemberArgoCD, Tool: "Argo CD",
 		Needs: []DeployNeed{{What: "a Deployment that writes " + ArgoCDManifestsPath + "/",
-			Met: func(c DeployContainer) bool { return c.Deployment == DeploymentK8sManifests }}}},
+			Met: func(c DeployUnit) bool { return c.Deployment == DeploymentK8sManifests }}}},
 	// Any GitLab access token works: a project access token with the
 	// Maintainer role is the narrowest (docs/plans/done/gitlab-deploy.md,
-	// Decision 2). A GitLab release needs nothing of a Container but its
+	// Decision 2). A GitLab release needs nothing of a Unit but its
 	// releases.
 	DeployMemberGitLab: {Name: DeployMemberGitLab, Tool: "GitLab", SecretKeys: []string{GitLabSecretToken},
 		Holds: "a project access token with the Maintainer role and the api scope, which covers the " +
@@ -190,9 +190,9 @@ var deployMembers = map[string]DeployMember{
 		SecretKeys: []string{"accessKeyId", "secretAccessKey"},
 		Holds:      "the access key of an identity that may assume the account's CDK bootstrap roles",
 		Needs: []DeployNeed{
-			{What: "a Framework that deploys itself", Met: func(c DeployContainer) bool { return c.DeploysItself }},
+			{What: "a Framework that deploys itself", Met: func(c DeployUnit) bool { return c.DeploysItself }},
 			{What: "the " + DeploymentGiteaRelease + " Deployment, whose release carries the CDK assembly",
-				Met: func(c DeployContainer) bool { return c.Deployment == DeploymentGiteaRelease }}}},
+				Met: func(c DeployUnit) bool { return c.Deployment == DeploymentGiteaRelease }}}},
 }
 
 // DeployMemberByName returns the member name names.
@@ -216,7 +216,7 @@ func DeployMemberNames() []string {
 
 // Lacks returns what c lacks of what m needs, in the table's order; none
 // when c can be shipped there.
-func (m DeployMember) Lacks(c DeployContainer) []string {
+func (m DeployMember) Lacks(c DeployUnit) []string {
 	var out []string
 	for _, n := range m.Needs {
 		if !n.Met(c) {

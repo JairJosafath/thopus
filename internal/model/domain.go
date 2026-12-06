@@ -21,11 +21,11 @@ import (
 	"strings"
 )
 
-// DomainDir is where a Container's Domains land: every path a Domain's
+// DomainDir is where a Unit's Domains land: every path a Domain's
 // template renders is prefixed with DomainDir + "<domain-name>/".
 const DomainDir = "docs/agents/domain/"
 
-// DomainsDiff compares the Domains a Container was scaffolded with against the
+// DomainsDiff compares the Domains a Unit was scaffolded with against the
 // ones its system names now: added are in wanted and not in have, removed in
 // have and not in wanted, both sorted and unique.
 func DomainsDiff(have, wanted []string) (added, removed []string) {

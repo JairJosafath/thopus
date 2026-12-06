@@ -1,4 +1,4 @@
-{{ if not (has .FrameworkFiles "infra/connectors.ts") }}{{ fail (printf "the %s Framework doesn't wire the rds Connector: it renders no infra/connectors.ts, so a Container on it can't take a DataStore on rds" .Framework) }}{{ end -}}
+{{ if not (has .FrameworkFiles "infra/connectors.ts") }}{{ fail (printf "the %s Framework doesn't wire the rds Connector: it renders no infra/connectors.ts, so a Unit on it can't name the rds Connector" .Framework) }}{{ end -}}
 import { Duration, RemovalPolicy, Stack, Token, Validations } from 'aws-cdk-lib';
 import {
   FlowLogDestination,
@@ -41,8 +41,8 @@ export const RDS_HOST = 'RDS_HOST';
 /** The environment variable that hands a user in the cluster's VPC the writer's port. */
 export const RDS_PORT = 'RDS_PORT';
 
-/** The database, named after the Container in snake case, as the postgres Connector's is. */
-export const RDS_DATABASE_NAME = '{{ snake .Container }}';
+/** The database, named after the Unit in snake case, as the postgres Connector's is. */
+export const RDS_DATABASE_NAME = '{{ snake .Unit }}';
 
 /** Aurora Serverless v2 capacity, in ACUs; the repository's to raise. */
 export interface Capacity {
@@ -86,8 +86,8 @@ export type DataStoreUser = IGrantable & {
 };
 
 /**
- * The DataStore on the `rds` Connector: one Aurora Serverless v2 PostgreSQL
- * cluster per Container, a database named `RDS_DATABASE_NAME`, encrypted with
+ * The data store the `rds` Connector makes: one Aurora Serverless v2 PostgreSQL
+ * cluster per Unit, a database named `RDS_DATABASE_NAME`, encrypted with
  * its own key, its credentials a generated secret in Secrets Manager. Where
  * the tier keeps data it has a reader that scales with the writer, deletion
  * protection and a final snapshot on removal, and its key and secret outlive
@@ -169,7 +169,7 @@ export function connectRDS(
   user.addEnvironment(RDS_SECRET_ARN, secret.secretArn);
   user.addEnvironment(RDS_DATABASE, RDS_DATABASE_NAME);
   if (user.network) {
-    cluster.connections.allowDefaultPortFrom(user.network.connections, 'The Container');
+    cluster.connections.allowDefaultPortFrom(user.network.connections, 'The Unit');
     user.addEnvironment(RDS_HOST, cluster.clusterEndpoint.hostname);
     user.addEnvironment(RDS_PORT, Token.asString(cluster.clusterEndpoint.port));
   }

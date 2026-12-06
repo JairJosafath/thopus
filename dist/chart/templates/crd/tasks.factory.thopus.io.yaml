@@ -22,8 +22,8 @@ spec:
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
-    - jsonPath: .spec.containerRef.name
-      name: Container
+    - jsonPath: .spec.unitRef.name
+      name: Unit
       type: string
     - jsonPath: .spec.issue
       name: Issue
@@ -52,8 +52,8 @@ spec:
       name: Kind
       priority: 1
       type: string
-    - jsonPath: .spec.briefRef.name
-      name: Brief
+    - jsonPath: .spec.problemRef.name
+      name: Problem
       priority: 1
       type: string
     - jsonPath: .status.triage.decision
@@ -67,11 +67,11 @@ spec:
     schema:
       openAPIV3Schema:
         description: |-
-          Task is a goal for a Container. The operator runs an Agent in a sandbox to
+          Task is a goal for a Unit. The operator runs an Agent in a sandbox to
           implement it on a branch, opens a pull request, waits for CI, runs the Agent
           again as reviewer, and merges when both pass; with a verifier, that Agent
           first builds, starts and checks the approved change. It is owned by its
-          Container. A Plan Task is a planning round of a Brief, owned by the Brief. A Triage Task
+          Unit. A Plan Task is a planning round of a Problem, owned by the Problem. A Triage Task
           runs a triager on one proposed issue and applies what it decided. A Spec
           Task writes an issue's spec in a pull request that a person approves.
         properties:
@@ -93,7 +93,7 @@ spec:
           metadata:
             type: object
           spec:
-            description: spec defines the goal, the Container and the Agent
+            description: spec defines the goal, the Unit and the Agent
             properties:
               agentRef:
                 description: |-
@@ -175,38 +175,6 @@ spec:
                 x-kubernetes-validations:
                 - message: benchmark is immutable
                   rule: self == oldSelf
-              briefRef:
-                description: |-
-                  briefRef names the Brief a Plan Task plans a round of, in place of
-                  containerRef. It can't change.
-                properties:
-                  name:
-                    description: name of the referenced object.
-                    maxLength: 253
-                    minLength: 1
-                    type: string
-                required:
-                - name
-                type: object
-                x-kubernetes-validations:
-                - message: briefRef is immutable
-                  rule: self == oldSelf
-              containerRef:
-                description: |-
-                  containerRef names the Container to work on; every Task but a Plan Task
-                  has one. It can't change.
-                properties:
-                  name:
-                    description: name of the referenced object.
-                    maxLength: 253
-                    minLength: 1
-                    type: string
-                required:
-                - name
-                type: object
-                x-kubernetes-validations:
-                - message: containerRef is immutable
-                  rule: self == oldSelf
               goal:
                 description: goal says what the change must achieve, in plain words.
                   It can't change.
@@ -218,7 +186,7 @@ spec:
                   rule: self == oldSelf
               issue:
                 description: |-
-                  issue is the number of an issue in the Container's repository whose title
+                  issue is the number of an issue in the Unit's repository whose title
                   and body are the goal. The operator reads it before each run, labels it with
                   the Task's progress, and closes it when the Task merges. It can't change.
                 format: int32
@@ -230,8 +198,8 @@ spec:
               kind:
                 default: Implement
                 description: |-
-                  kind is Implement (the default): implement the goal in the Container's
-                  repository; Plan: plan a round of the Brief named by briefRef; Triage:
+                  kind is Implement (the default): implement the goal in the Unit's
+                  repository; Plan: plan a round of the Problem named by problemRef; Triage:
                   decide what the issue needs next, which the operator then applies to the
                   issue; Spec: write the issue's spec, docs/specs/<issue>.md, which
                   merges after its review point and gives the issue its acceptance
@@ -244,6 +212,22 @@ spec:
                 - Spec
                 - Score
                 type: string
+              problemRef:
+                description: |-
+                  problemRef names the Problem a Plan Task plans a round of, in place of
+                  unitRef. It can't change.
+                properties:
+                  name:
+                    description: name of the referenced object.
+                    maxLength: 253
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+                x-kubernetes-validations:
+                - message: problemRef is immutable
+                  rule: self == oldSelf
               reviewerRef:
                 description: |-
                   reviewerRef names the Agent that reviews each round, so the review can use
@@ -327,6 +311,22 @@ spec:
                 x-kubernetes-validations:
                 - message: score is immutable
                   rule: self == oldSelf
+              unitRef:
+                description: |-
+                  unitRef names the Unit to work on; every Task but a Plan Task
+                  has one. It can't change.
+                properties:
+                  name:
+                    description: name of the referenced object.
+                    maxLength: 253
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+                x-kubernetes-validations:
+                - message: unitRef is immutable
+                  rule: self == oldSelf
               verifierRef:
                 description: |-
                   verifierRef names the Agent that verifies the change once the reviewer
@@ -354,12 +354,12 @@ spec:
             - message: set exactly one of goal and issue; a Plan Task has no issue
               rule: 'has(self.kind) && self.kind == ''Plan'' ? !has(self.issue) :
                 has(self.goal) != has(self.issue)'
-            - message: set exactly one of containerRef and briefRef
-              rule: has(self.containerRef) != has(self.briefRef)
-            - message: briefRef needs kind Plan
-              rule: '!has(self.briefRef) || (has(self.kind) && self.kind == ''Plan'')'
-            - message: a Plan Task needs a briefRef
-              rule: '!has(self.kind) || self.kind != ''Plan'' || has(self.briefRef)'
+            - message: set exactly one of unitRef and problemRef
+              rule: has(self.unitRef) != has(self.problemRef)
+            - message: problemRef needs kind Plan
+              rule: '!has(self.problemRef) || (has(self.kind) && self.kind == ''Plan'')'
+            - message: a Plan Task needs a problemRef
+              rule: '!has(self.kind) || self.kind != ''Plan'' || has(self.problemRef)'
             - message: a Plan Task has no reviewerRef
               rule: '!has(self.kind) || self.kind != ''Plan'' || !has(self.reviewerRef)'
             - message: a Triage Task needs an issue
@@ -370,9 +370,9 @@ spec:
             - message: a Spec Task needs an issue and has no allowedProtectedPaths
               rule: '!has(self.kind) || self.kind != ''Spec'' || (has(self.issue)
                 && !has(self.allowedProtectedPaths))'
-            - message: containerRef and briefRef are immutable; create a new Task
-              rule: has(self.containerRef) == has(oldSelf.containerRef) && has(self.briefRef)
-                == has(oldSelf.briefRef)
+            - message: unitRef and problemRef are immutable; create a new Task
+              rule: has(self.unitRef) == has(oldSelf.unitRef) && has(self.problemRef)
+                == has(oldSelf.problemRef)
             - message: kind is immutable; create a new Task
               rule: '(has(self.kind) ? self.kind : ''Implement'') == (has(oldSelf.kind)
                 ? oldSelf.kind : ''Implement'')'
@@ -393,10 +393,10 @@ spec:
               rule: has(self.allowedProtectedPaths) == has(oldSelf.allowedProtectedPaths)
             - message: a Score Task needs score, and only a Score Task has one
               rule: (has(self.kind) && self.kind == 'Score') == has(self.score)
-            - message: a Score Task has a goal and a containerRef, and no reviewerRef,
+            - message: a Score Task has a goal and a unitRef, and no reviewerRef,
                 verifierRef or allowedProtectedPaths
               rule: '!has(self.kind) || self.kind != ''Score'' || (has(self.goal)
-                && has(self.containerRef) && !has(self.reviewerRef) && !has(self.verifierRef)
+                && has(self.unitRef) && !has(self.reviewerRef) && !has(self.verifierRef)
                 && !has(self.allowedProtectedPaths))'
             - message: score is immutable
               rule: has(self.score) == has(oldSelf.score)

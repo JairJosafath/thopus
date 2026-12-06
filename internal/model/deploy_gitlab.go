@@ -123,10 +123,10 @@ func gitLabTagTaken(format string, args ...any) PublishStep {
 }
 
 // GitLabDeployFacts are what the gitlab member read of a target's project for
-// one entry of a Container's spec.deploy (docs/plans/done/gitlab-deploy.md,
+// one entry of a Unit's spec.deploy (docs/plans/done/gitlab-deploy.md,
 // Decision 3).
 type GitLabDeployFacts struct {
-	// App is the Container's namespace/name, whose markers name it; Version
+	// App is the Unit's namespace/name, whose markers name it; Version
 	// is the version the entry wants, "" for the newest release.
 	App, Version string
 	// TagPrefix is the target's, before every tag of the project.

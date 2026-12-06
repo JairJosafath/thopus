@@ -23,13 +23,13 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
 // newMacEnvironment is an aws TestEnvironment ios in ns on an EC2 Mac.
-func newMacEnvironment(ns string) *c4v1beta1.TestEnvironment {
+func newMacEnvironment(ns string) *factoryv1beta1.TestEnvironment {
 	env := newGPUEnvironment(ns)
 	env.Name = "ios"
 	env.Spec.Description = "macOS with Xcode and the iOS Simulator"
@@ -45,7 +45,7 @@ var _ = Describe("TestEnvironment on an EC2 Mac", func() {
 	It("takes a Mac instance type, keeps its hosts 24 hours by default, and gives the provider the setting", func() {
 		ns := newProjectNamespace()
 		env := newMacEnvironment(ns)
-		env.Spec.AWS.Mac = &c4v1beta1.TestEnvironmentMac{}
+		env.Spec.AWS.Mac = &factoryv1beta1.TestEnvironmentMac{}
 		mustCreate(env)
 		Expect(k8sClient.Get(ctx, key(ns, env.Name), env)).To(Succeed())
 		Expect(env.Spec.AWS.Mac.KeepHostHours).To(Equal(int32(24)))
@@ -59,7 +59,7 @@ var _ = Describe("TestEnvironment on an EC2 Mac", func() {
 	// would be billed 24 hours each: CEL refuses a Mac's ci (steps 8, 9).
 	It("refuses ci on an EC2 Mac", func() {
 		env := newMacEnvironment(newProjectNamespace())
-		env.Spec.CI = &c4v1beta1.TestEnvironmentCI{}
+		env.Spec.CI = &factoryv1beta1.TestEnvironmentCI{}
 		Expect(k8sClient.Create(ctx, env)).To(MatchError(ContainSubstring("an EC2 Mac runs no CI jobs")))
 	})
 })

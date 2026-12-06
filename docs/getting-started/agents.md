@@ -108,7 +108,7 @@ command made, such as the pictures, back into the sandbox, where the agent
 commits them. An issue that needs an environment the project lacks waits,
 `WaitingForEnvironment`, at no cost, until you add one. A Standard or a
 Framework can list environments in `spec.testEnvironments` for all its
-Containers' runs; one the project lacks shows on the Container as
+Units' runs; one the project lacks shows on the Unit as
 `TestEnvironments` False.
 
 CI can run the same checks on it. Give the TestEnvironment a pool and have

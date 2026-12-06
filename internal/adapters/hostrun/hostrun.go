@@ -45,13 +45,13 @@ type Host interface {
 	ports.IssueComments
 }
 
-// Runtime is the lead runtime for one Container's repository.
+// Runtime is the lead runtime for one Unit's repository.
 type Runtime struct {
-	host      Host
-	container string
-	repo      ports.Repository
-	rules     model.ClaimRules
-	now       func() time.Time
+	host  Host
+	unit  string
+	repo  ports.Repository
+	rules model.ClaimRules
+	now   func() time.Time
 }
 
 var (
@@ -63,11 +63,11 @@ var (
 // rules (model.DefaultClaimRules of the credential's login, unless the
 // settings say otherwise). now is the engine's clock, which only decides
 // when an ended is due; nil is time.Now.
-func New(host Host, container string, rules model.ClaimRules, now func() time.Time) *Runtime {
+func New(host Host, unit string, rules model.ClaimRules, now func() time.Time) *Runtime {
 	if now == nil {
 		now = time.Now
 	}
-	return &Runtime{host: host, container: container, repo: host.Repository(container), rules: rules, now: now}
+	return &Runtime{host: host, unit: unit, repo: host.Repository(unit), rules: rules, now: now}
 }
 
 // Store keeps the Tasks on the Task's branch and its issue's markers.
@@ -79,14 +79,14 @@ func (r *Runtime) Workers() ports.Workers { return workers{r} }
 // Capabilities are the lead runtime's (decision 6).
 func (r *Runtime) Capabilities() ports.Capabilities { return model.LeadCapabilities() }
 
-// issueOf is the issue of task, a Task of the Container
+// issueOf is the issue of task, a Task of the Unit
 // (model.IssueTaskName): <container>-<issue>, or -<issue>-<attempt>.
 func (r *Runtime) issueOf(task string) (int, error) {
-	rest, ok := strings.CutPrefix(task, r.container+"-")
+	rest, ok := strings.CutPrefix(task, r.unit+"-")
 	issue, _, _ := strings.Cut(rest, "-")
 	n, err := strconv.Atoi(issue)
 	if !ok || err != nil || n < 1 {
-		return 0, fmt.Errorf("%s is no Task of an issue of %s", task, r.container)
+		return 0, fmt.Errorf("%s is no Task of an issue of %s", task, r.unit)
 	}
 	return n, nil
 }
@@ -116,10 +116,10 @@ type store struct{ r *Runtime }
 // Tasks are the Tasks at work: the issues labelled status/in-progress, each
 // named by its last progress marker. A Task that ended is not listed: its
 // issue is closed, or handed back to a person.
-func (s store) Tasks(ctx context.Context, container string) ([]model.CrewTask, error) {
+func (s store) Tasks(ctx context.Context, unit string) ([]model.CrewTask, error) {
 	r := s.r
-	if container != r.container {
-		return nil, nil // a Container's lead runtime keeps none of another's Tasks
+	if unit != r.unit {
+		return nil, nil // a Unit's lead runtime keeps none of another's Tasks
 	}
 	issues, err := r.host.ListIssues(ctx, r.repo, model.LabelInProgress)
 	if err != nil {
@@ -131,7 +131,7 @@ func (s store) Tasks(ctx context.Context, container string) ([]model.CrewTask, e
 		if err != nil {
 			return nil, err
 		}
-		task := model.CrewTask{Name: model.IssueTaskName(r.container, i.Number, 1), Issue: i.Number}
+		task := model.CrewTask{Name: model.IssueTaskName(r.unit, i.Number, 1), Issue: i.Number}
 		if p, ok := r.lastAtWork(comments); ok {
 			task.Name, task.Spec = p.task, p.record.Spec
 		}
@@ -161,9 +161,9 @@ func (r *Runtime) lastAtWork(comments []model.HostComment) (progressMarker, bool
 // pushes nothing, so it has no branch, and leaves its issue's status label
 // as it is while it works. One whose issue a person took out of
 // status/proposed meanwhile is not read.
-func (s store) TriageTasks(ctx context.Context, container string) ([]model.TriageTask, error) {
+func (s store) TriageTasks(ctx context.Context, unit string) ([]model.TriageTask, error) {
 	r := s.r
-	if container != r.container {
+	if unit != r.unit {
 		return nil, nil
 	}
 	issues, err := r.host.ListIssues(ctx, r.repo, model.LabelProposed)
@@ -198,10 +198,10 @@ func (s store) TriageTasks(ctx context.Context, container string) ([]model.Triag
 // issue, unless it has one: no branch, and no label, as the issue stays
 // status/proposed until the decision is applied. The offer is the Task
 // tick's first step.
-func (s store) StartTriage(ctx context.Context, container string, start model.TriageStart, _ string) error {
+func (s store) StartTriage(ctx context.Context, unit string, start model.TriageStart, _ string) error {
 	r := s.r
-	if container != r.container {
-		return fmt.Errorf("the lead runtime of %s starts no Tasks on %s", r.container, container)
+	if unit != r.unit {
+		return fmt.Errorf("the lead runtime of %s starts no Tasks on %s", r.unit, unit)
 	}
 	comments, err := r.comments(ctx, start.Issue)
 	if err != nil {
@@ -219,10 +219,10 @@ func (s store) StartTriage(ctx context.Context, container string, start model.Tr
 // one creation of a branch through; a branch there already is this
 // Task's, from a start that stopped halfway or a lead that raced this one,
 // and the start goes on from it. The offer is the Task tick's first step.
-func (s store) Start(ctx context.Context, container string, start model.IssueStart) error {
+func (s store) Start(ctx context.Context, unit string, start model.IssueStart) error {
 	r := s.r
-	if container != r.container {
-		return fmt.Errorf("the lead runtime of %s starts no Tasks on %s", r.container, container)
+	if unit != r.unit {
+		return fmt.Errorf("the lead runtime of %s starts no Tasks on %s", r.unit, unit)
 	}
 	branch := model.TaskBranch(start.Task)
 	base, err := r.host.BranchCommit(ctx, r.repo, ports.DefaultBranch)

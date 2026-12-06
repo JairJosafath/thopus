@@ -20,7 +20,7 @@ import "time"
 
 // An operator upgrade that changes an agent bot's token scopes makes a new
 // token beside the old one, so a sandbox already running keeps the token it
-// started with (#519). The old one is revoked once no sandbox of the Container
+// started with (#519). The old one is revoked once no sandbox of the Unit
 // may still hold it.
 
 // OldTokensUnused reports whether no sandbox may still hold a token made

@@ -493,98 +493,98 @@
   "mergedTasks": [
     {
       "namespace": "docs",
-      "container": "site",
+      "unit": "site",
       "task": "docs-19",
       "pullRequest": 19,
       "completed": "2026-10-11T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "checkout-18",
       "pullRequest": 18,
       "completed": "2026-10-16T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "spec-16",
       "pullRequest": 16,
       "completed": "2026-10-24T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "search-15",
       "pullRequest": 15,
       "completed": "2026-10-26T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "adopted-25",
       "pullRequest": 25,
       "completed": "2026-10-27T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "pricing-24",
       "pullRequest": 24,
       "completed": "2026-10-29T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "pricing-23",
       "pullRequest": 23,
       "completed": "2026-10-30T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "legacy-14",
       "pullRequest": 14,
       "completed": "2026-10-31T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "hotfix-22",
       "pullRequest": 22,
       "completed": "2026-11-01T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "payments-13",
       "pullRequest": 13,
       "completed": "2026-11-02T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "checkout-12",
       "pullRequest": 12,
       "completed": "2026-11-03T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "checkout-11",
       "pullRequest": 11,
       "completed": "2026-11-04T12:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "std-53",
       "standardChange": 253,
       "completed": "2026-11-04T18:00:00Z"
     },
     {
       "namespace": "shop",
-      "container": "api",
+      "unit": "api",
       "task": "catalog-17",
       "pullRequest": 17,
       "completed": "2026-11-05T12:00:00Z"

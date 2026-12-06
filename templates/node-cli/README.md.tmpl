@@ -1,21 +1,21 @@
-# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}
+# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
 
-The `{{ .Container }}` command-line program of {{ .SoftwareSystem }}, in project {{ .Project }}:
+The `{{ .Unit }}` command-line program of {{ .Problem }}, in project {{ .Project }}:
 a command in TypeScript for Node 22 or later, scaffolded by thopus.
 
 ## Use it
 
 ```sh
-{{ .Container }} --name Ada   # Hello, Ada!
-{{ .Container }} --version
-{{ .Container }} --help
+{{ .Unit }} --name Ada   # Hello, Ada!
+{{ .Unit }} --version
+{{ .Unit }} --help
 ```
 
-A release is one file, `{{ trimPrefix "@" .NpmScope }}-{{ .Container }}-<version>.tgz`
+A release is one file, `{{ trimPrefix "@" .NpmScope }}-{{ .Unit }}-<version>.tgz`
 (`npm pack` names a scoped package `<scope>-<name>-<version>.tgz`), with the
 whole program bundled inside. Install it with
-`npm install --global ./{{ trimPrefix "@" .NpmScope }}-{{ .Container }}-<version>.tgz`,
-which puts `{{ .Container }}` on your `PATH`.
+`npm install --global ./{{ trimPrefix "@" .NpmScope }}-{{ .Unit }}-<version>.tgz`,
+which puts `{{ .Unit }}` on your `PATH`.
 
 ## Develop
 

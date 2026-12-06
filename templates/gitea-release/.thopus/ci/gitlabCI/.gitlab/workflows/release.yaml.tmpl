@@ -1,10 +1,10 @@
 {{- /*
-  GitLab CI's release, as the Gitea one does it: for a Container whose
+  GitLab CI's release, as the Gitea one does it: for a Unit whose
   release builds an image (an operator, or an aws-fargate-ts service), the
   build-image job builds it and pushes it to the project's own container registry,
   as no operator does without a cluster. An operator's release job runs after
   it, so make dist names the image by digest there; a Fargate stack takes it
-  as a deploy parameter instead. Any other Container releases files only.
+  as a deploy parameter instead. Any other Unit releases files only.
   GitLab CI expands each $VARIABLE itself when the job runs.
 */ -}}
 {{- $image := buildsImage .Deployment .Framework .Type -}}

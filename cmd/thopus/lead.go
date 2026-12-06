@@ -39,11 +39,11 @@ import (
 // decision 8): the same work on the command line and as MCP tools over
 // stdio. There is no merge tool: a person merges (#292).
 
-// leadEnv adds the lead runtime to env: hostrun on each Container's host,
+// leadEnv adds the lead runtime to env: hostrun on each Unit's host,
 // and the clone of a claimed Task's branch under the project repository.
 func leadEnv(env nocluster.Env, d deps, dir string) nocluster.Env {
-	env.Runtime = func(host nocluster.LeadHost, container string, rules model.ClaimRules) ports.Runtime {
-		return hostrun.New(host, container, rules, d.now)
+	env.Runtime = func(host nocluster.LeadHost, unit string, rules model.ClaimRules) ports.Runtime {
+		return hostrun.New(host, unit, rules, d.now)
 	}
 	env.Clone = func(ctx context.Context, repo ports.Repository, branch, work string) error {
 		if !filepath.IsLocal(filepath.FromSlash(work)) {
@@ -200,7 +200,7 @@ func mcpServer(env nocluster.Env, dir string) *mcp.Server {
 	mcp.AddTool(s, &mcp.Tool{Name: ToolNames[4], Description: "Ends your turn: an implementer's or a spec " +
 		"writer's pushed commit and summary, a reviewer's or a verifier's verdict (approve or changes) and why, " +
 		"or a triager's summary ending with its decision as JSON."}, t.done)
-	mcp.AddTool(s, &mcp.Tool{Name: ToolNames[5], Description: "What thopus status prints: each Container, what " +
+	mcp.AddTool(s, &mcp.Tool{Name: ToolNames[5], Description: "What thopus status prints: each Unit, what " +
 		"this runtime does not honour, the lead's files and the losses."}, t.status)
 	return s
 }

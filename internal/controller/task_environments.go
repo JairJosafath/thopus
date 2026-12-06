@@ -34,7 +34,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -76,34 +76,34 @@ func (r *TaskReconciler) environmentRecheck() time.Duration {
 // envTokenSecret is the Secret, owned by the Task, that holds the token of
 // each lease its runs took, by lease ID: a sandbox reads its own lease's
 // key alone, so one run can't use another's environment (T5).
-func envTokenSecret(task *c4v1beta1.Task) string {
+func envTokenSecret(task *factoryv1beta1.Task) string {
 	return task.Name + "-test-environments"
 }
 
 // leaseEnvironments takes the leases a run of role, in sandbox, needs: those
 // its issue's env/<name> labels ask for, which it waits for when the
-// project lacks one, and those its Container's Standard and Framework list,
+// project lacks one, and those its Unit's Standard and Framework list,
 // which it goes on without. It returns the Ready leases, or why the run
 // waits: one isn't in the project, every lease of one is taken, one spent its
 // day's budget or its provider refuses its credential, or one is
 // starting or failed. The leases are recorded in status.environments as
 // they are taken, so a run never takes one twice and the Task returns each;
 // a run that took one this pass waits for that status to be written (record).
-func (r *TaskReconciler) leaseEnvironments(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, role, sandbox string, labels []string) ([]runEnvironment, *environmentWait, error) {
+func (r *TaskReconciler) leaseEnvironments(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, role, sandbox string, labels []string) ([]runEnvironment, *environmentWait, error) {
 	if !model.LeasesEnvironments(role, isSpec(task)) {
 		return nil, nil, nil
 	}
 	required := model.EnvironmentsLabelled(labels)
-	asked, err := askedEnvironments(ctx, r.Client, container)
+	asked, err := askedEnvironments(ctx, r.Client, unit)
 	if err != nil || len(required)+len(asked) == 0 {
 		return nil, nil, err
 	}
-	var list c4v1beta1.TestEnvironmentList
+	var list factoryv1beta1.TestEnvironmentList
 	if err := r.List(ctx, &list, client.InNamespace(task.Namespace)); err != nil {
 		return nil, nil, err
 	}
-	byName := map[string]*c4v1beta1.TestEnvironment{}
+	byName := map[string]*factoryv1beta1.TestEnvironment{}
 	names := make([]string, 0, len(list.Items))
 	for i := range list.Items {
 		byName[list.Items[i].Name] = &list.Items[i]
@@ -143,8 +143,8 @@ func (r *TaskReconciler) leaseEnvironments(ctx context.Context, task *c4v1beta1.
 
 // leaseEnvironment takes, or reads back, the lease of env for sandbox. A
 // wait it returns says why the run can't go on yet.
-func (r *TaskReconciler) leaseEnvironment(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	env *c4v1beta1.TestEnvironment, sandbox string) (ports.Lease, string, error) {
+func (r *TaskReconciler) leaseEnvironment(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	env *factoryv1beta1.TestEnvironment, sandbox string) (ports.Lease, string, error) {
 	member := testEnvMember(env)
 	provider, err := r.TestEnvironments.For(member)
 	if err != nil {
@@ -155,7 +155,7 @@ func (r *TaskReconciler) leaseEnvironment(ctx context.Context, task *c4v1beta1.T
 		return ports.Lease{}, "", err
 	}
 	id := model.LeaseID(env.Name, sandbox)
-	held := slices.ContainsFunc(status.Environments, func(l c4v1beta1.TaskEnvironmentLease) bool {
+	held := slices.ContainsFunc(status.Environments, func(l factoryv1beta1.TaskEnvironmentLease) bool {
 		return l.Lease == id
 	})
 	refused := func(detail string) (ports.Lease, string, error) {
@@ -165,7 +165,7 @@ func (r *TaskReconciler) leaseEnvironment(ctx context.Context, task *c4v1beta1.T
 		// A remote member whose credential its provider refuses takes no
 		// call; its CredentialsValid says why (T9).
 		if cond := apimeta.FindStatusCondition(env.Status.Conditions,
-			c4v1beta1.ConditionTestEnvironmentCredentialsValid); model.TestEnvRemote(member) && cond != nil &&
+			factoryv1beta1.ConditionTestEnvironmentCredentialsValid); model.TestEnvRemote(member) && cond != nil &&
 			cond.Status == metav1.ConditionFalse && cond.Reason != model.TestEnvUnreachable {
 			return refused(cond.Message)
 		}
@@ -208,7 +208,7 @@ func (r *TaskReconciler) leaseEnvironment(ctx context.Context, task *c4v1beta1.T
 	}
 	if !held {
 		now := metav1.NewTime(r.now())
-		status.Environments = append(status.Environments, c4v1beta1.TaskEnvironmentLease{Name: env.Name,
+		status.Environments = append(status.Environments, factoryv1beta1.TaskEnvironmentLease{Name: env.Name,
 			Lease: id, Sandbox: sandbox, Since: &now})
 		if !slices.Contains(status.LeasedEnvironments, env.Name) {
 			status.LeasedEnvironments = append(status.LeasedEnvironments, env.Name)
@@ -224,7 +224,7 @@ func (r *TaskReconciler) leaseEnvironment(ctx context.Context, task *c4v1beta1.T
 		if err := provider.Return(ctx, environment, id); err != nil {
 			return ports.Lease{}, "", err
 		}
-		status.Environments = slices.DeleteFunc(status.Environments, func(l c4v1beta1.TaskEnvironmentLease) bool {
+		status.Environments = slices.DeleteFunc(status.Environments, func(l factoryv1beta1.TaskEnvironmentLease) bool {
 			return l.Lease == id
 		})
 		return ports.Lease{}, model.EnvironmentWaitMessage(model.EnvFailed, []string{env.Name}, lease.Message), nil
@@ -235,7 +235,7 @@ func (r *TaskReconciler) leaseEnvironment(ctx context.Context, task *c4v1beta1.T
 // leaseToken is lease id's token in the Task's token Secret, made the first
 // time it is asked for. The operator caches no Secrets: it reads live and
 // patches what it adds.
-func (r *TaskReconciler) leaseToken(ctx context.Context, task *c4v1beta1.Task, id string) (string, error) {
+func (r *TaskReconciler) leaseToken(ctx context.Context, task *factoryv1beta1.Task, id string) (string, error) {
 	var secret corev1.Secret
 	key := client.ObjectKey{Namespace: task.Namespace, Name: envTokenSecret(task)}
 	err := r.APIReader.Get(ctx, key, &secret)
@@ -262,9 +262,9 @@ func (r *TaskReconciler) leaseToken(ctx context.Context, task *c4v1beta1.Task, i
 
 // takeLeases takes the leases sandbox holds out of status, for dropRun to
 // return once the status that forgets them is written.
-func takeLeases(status *c4v1beta1.TaskStatus, sandbox string) []c4v1beta1.TaskEnvironmentLease {
-	var taken []c4v1beta1.TaskEnvironmentLease
-	status.Environments = slices.DeleteFunc(status.Environments, func(l c4v1beta1.TaskEnvironmentLease) bool {
+func takeLeases(status *factoryv1beta1.TaskStatus, sandbox string) []factoryv1beta1.TaskEnvironmentLease {
+	var taken []factoryv1beta1.TaskEnvironmentLease
+	status.Environments = slices.DeleteFunc(status.Environments, func(l factoryv1beta1.TaskEnvironmentLease) bool {
 		if l.Sandbox == sandbox {
 			taken = append(taken, l)
 			return true
@@ -280,10 +280,10 @@ func takeLeases(status *c4v1beta1.TaskStatus, sandbox string) []c4v1beta1.TaskEn
 // returnLeases returns leases to their environments. One that can't be is
 // left to the TestEnvironment reconciler, which returns a lease its holder
 // no longer lists.
-func (r *TaskReconciler) returnLeases(ctx context.Context, task *c4v1beta1.Task, leases []c4v1beta1.TaskEnvironmentLease) {
+func (r *TaskReconciler) returnLeases(ctx context.Context, task *factoryv1beta1.Task, leases []factoryv1beta1.TaskEnvironmentLease) {
 	log := logf.FromContext(ctx)
 	for _, l := range leases {
-		var env c4v1beta1.TestEnvironment
+		var env factoryv1beta1.TestEnvironment
 		err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: l.Name}, &env)
 		if apierrors.IsNotFound(err) {
 			continue // its leases went with it
@@ -323,7 +323,7 @@ func listedEnvironments(ctx context.Context, c client.Client, ns string) ([]runE
 // returnFinalLeases returns what a Task that ended still lists: a lease
 // taken for a run that never started, or one a failed return left. A final
 // Task holds no test environment.
-func (r *TaskReconciler) returnFinalLeases(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) {
+func (r *TaskReconciler) returnFinalLeases(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) {
 	if len(status.Environments) == 0 {
 		return
 	}
@@ -333,20 +333,20 @@ func (r *TaskReconciler) returnFinalLeases(ctx context.Context, task *c4v1beta1.
 
 // askedEnvironments are the test environments container's Standard and
 // Framework list; one that is gone asks for none.
-func askedEnvironments(ctx context.Context, c client.Client, container *c4v1beta1.Container) ([]string, error) {
-	choices := container.Choices()
+func askedEnvironments(ctx context.Context, c client.Client, unit *factoryv1beta1.Unit) ([]string, error) {
+	choices := unit.Choices()
 	var asked []string
 	if choices.Standard != "" {
-		var standard c4v1beta1.Standard
-		err := c.Get(ctx, client.ObjectKey{Namespace: container.Namespace, Name: choices.Standard}, &standard)
+		var standard factoryv1beta1.Standard
+		err := c.Get(ctx, client.ObjectKey{Namespace: unit.Namespace, Name: choices.Standard}, &standard)
 		if client.IgnoreNotFound(err) != nil {
 			return nil, err
 		}
 		asked = append(asked, standard.Spec.TestEnvironments...)
 	}
 	if choices.Framework != "" {
-		var framework c4v1beta1.Framework
-		err := c.Get(ctx, client.ObjectKey{Namespace: container.Namespace, Name: choices.Framework}, &framework)
+		var framework factoryv1beta1.Framework
+		err := c.Get(ctx, client.ObjectKey{Namespace: unit.Namespace, Name: choices.Framework}, &framework)
 		if client.IgnoreNotFound(err) != nil {
 			return nil, err
 		}
@@ -384,7 +384,7 @@ func environmentEnv(envs []runEnvironment) []corev1.EnvVar {
 // waitForEnvironment records that the run waits for its environments, and
 // when to look again. A run that waits only for its new leases to be recorded
 // goes on in the pass the written status brings, its progress as it was.
-func (r *TaskReconciler) waitForEnvironment(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) waitForEnvironment(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	wait *environmentWait) ctrl.Result {
 	if wait.record {
 		return ctrl.Result{}

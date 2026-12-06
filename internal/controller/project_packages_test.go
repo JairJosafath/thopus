@@ -22,7 +22,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 var _ = Describe("Package registry Actions", func() {
@@ -35,13 +35,13 @@ var _ = Describe("Package registry Actions", func() {
 				StringData: map[string]string{"token": "npm-publish", "readToken": "npm-read"}},
 			&corev1.Secret{ObjectMeta: objectMeta(ns, "acme-pypi"), StringData: map[string]string{"token": "pypi-publish"}},
 		)
-		provider := &c4v1beta1.GitProvider{ObjectMeta: objectMeta(ns, "forge"), Spec: c4v1beta1.GitProviderSpec{
+		provider := &factoryv1beta1.GitProvider{ObjectMeta: objectMeta(ns, "forge"), Spec: factoryv1beta1.GitProviderSpec{
 			URL: "http://forge.forge.svc.cluster.local:3000", Owner: ns,
-			CredentialsSecretRef: c4v1beta1.LocalRef{Name: "forge-credentials"},
-			Packages: &c4v1beta1.PackagesSpec{
-				NPM: &c4v1beta1.NpmPackagesSpec{Scope: "@acme", Registry: "https://npm.example.com/registry/",
-					CredentialsSecretRef: &c4v1beta1.LocalRef{Name: "acme-npm"}},
-				PyPI: &c4v1beta1.PyPIPackagesSpec{CredentialsSecretRef: &c4v1beta1.LocalRef{Name: "acme-pypi"}},
+			CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "forge-credentials"},
+			Packages: &factoryv1beta1.PackagesSpec{
+				NPM: &factoryv1beta1.NpmPackagesSpec{Scope: "@acme", Registry: "https://npm.example.com/registry/",
+					CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-npm"}},
+				PyPI: &factoryv1beta1.PyPIPackagesSpec{CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-pypi"}},
 			},
 		}}
 		mustCreate(provider)

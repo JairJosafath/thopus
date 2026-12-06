@@ -28,7 +28,7 @@ from app.main import app
 client = TestClient(app)
 
 ISSUER = "https://issuer.example.test"
-AUDIENCE = "{{ .Container }}"
+AUDIENCE = "{{ .Unit }}"
 
 # The issuer's signing keys, made for these tests.
 RSA_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -84,8 +84,8 @@ def test_root_names_container_and_system() -> None:
     response = client.get("/", headers=bearer(token()))
     assert response.status_code == 200
     assert response.json() == {
-        "container": "{{ .Container }}",
-        "softwareSystem": "{{ .SoftwareSystem }}",
+        "unit": "{{ .Unit }}",
+        "problem": "{{ .Problem }}",
     }
 
 

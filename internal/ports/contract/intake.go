@@ -106,7 +106,7 @@ const (
 	requestDarkMode = "Dark mode"
 	requestExport   = "Export to CSV"
 	requestWhy      = "The night shift reads it in the dark."
-	// The markers of two of a Brief's answers, and an answer with the first.
+	// The markers of two of a Problem's answers, and an answer with the first.
 	markerPlanned  = "<!-- contract:request stage=planned -->"
 	markerReleased = "<!-- contract:request stage=released -->"
 	answerPlanned  = "Planned as: dark mode\n\n" + markerPlanned
@@ -115,7 +115,7 @@ const (
 	whenDown    = " of a tracker that doesn't answer"
 )
 
-// IssueTracker states what a Brief relies on of every IssueTracker: the
+// IssueTracker states what a Problem relies on of every IssueTracker: the
 // list is the open issues, oldest first, each with its number, a key of its
 // own for people to read, its text, author, page and when it was filed, with
 // no closed issue and no pull request; a list asked with the ETag of the
@@ -213,7 +213,7 @@ func wantListed(t *testing.T, list ports.IssueList, numbers ...int) {
 	}
 }
 
-// wantReason fails t unless err is a failure with reason, as a Brief reads
+// wantReason fails t unless err is a failure with reason, as a Problem reads
 // it.
 func wantReason(t *testing.T, call string, err error, reason string) {
 	t.Helper()
@@ -228,7 +228,7 @@ type trackerCall struct {
 	err  error
 }
 
-// answers reads and answers issue number through tracker, as a Brief does
+// answers reads and answers issue number through tracker, as a Problem does
 // a request it declines, and returns each call's error. The list is asked
 // with etag.
 func (s trackerSuite) answers(tracker ports.IssueTracker, etag string, number int) []trackerCall {

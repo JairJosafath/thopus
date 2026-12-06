@@ -31,7 +31,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	portsfake "github.com/JairJosafath/thopus/internal/ports/fake"
@@ -40,13 +40,13 @@ import (
 // slackChat is a Ready Slack Chat in namespace on h, its channels made by
 // the bot whose token is in its Secret slack-bot with appToken,
 // as the operator leaves it.
-func slackChat(t *testing.T, h *portsfake.ChatHost, namespace, token, appToken string) (*c4v1beta1.Chat, *corev1.Secret) {
+func slackChat(t *testing.T, h *portsfake.ChatHost, namespace, token, appToken string) (*factoryv1beta1.Chat, *corev1.Secret) {
 	t.Helper()
-	chat := &c4v1beta1.Chat{ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: "chat"},
-		Spec: c4v1beta1.ChatSpec{Host: c4v1beta1.ChatHostSlack, CredentialsSecretRef: c4v1beta1.LocalRef{
+	chat := &factoryv1beta1.Chat{ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: "chat"},
+		Spec: factoryv1beta1.ChatSpec{Host: factoryv1beta1.ChatHostSlack, CredentialsSecretRef: factoryv1beta1.LocalRef{
 			Name: "slack-bot"}, DigestMinutes: 10},
-		Status: c4v1beta1.ChatStatus{Homeserver: h.Address(), Conditions: []metav1.Condition{{
-			Type: c4v1beta1.ConditionChatReady, Status: metav1.ConditionTrue, Reason: model.ChatReady,
+		Status: factoryv1beta1.ChatStatus{Homeserver: h.Address(), Conditions: []metav1.Condition{{
+			Type: factoryv1beta1.ConditionChatReady, Status: metav1.ConditionTrue, Reason: model.ChatReady,
 			LastTransitionTime: metav1.Now()}}}}
 	maker := h.For(ports.ChatConfig{Address: h.Address(), Token: token})
 	defer maker.Close()
@@ -56,7 +56,7 @@ func slackChat(t *testing.T, h *portsfake.ChatHost, namespace, token, appToken s
 		if err != nil {
 			t.Fatal(err)
 		}
-		chat.Status.Rooms = append(chat.Status.Rooms, c4v1beta1.ChatRoomStatus{Purpose: c4v1beta1.ChatPurpose(p),
+		chat.Status.Rooms = append(chat.Status.Rooms, factoryv1beta1.ChatRoomStatus{Purpose: factoryv1beta1.ChatPurpose(p),
 			ID: room.ID})
 	}
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: "slack-bot"},
@@ -77,7 +77,7 @@ func TestReplacedHostIsClosed(t *testing.T) {
 	shop, shopSecret := slackChat(t, h, "shop", token, appToken)
 	cart, cartSecret := slackChat(t, h, "cart", token, appToken)
 	scheme := runtime.NewScheme()
-	for _, add := range []func(*runtime.Scheme) error{clientgoscheme.AddToScheme, c4v1beta1.AddToScheme} {
+	for _, add := range []func(*runtime.Scheme) error{clientgoscheme.AddToScheme, factoryv1beta1.AddToScheme} {
 		if err := add(scheme); err != nil {
 			t.Fatal(err)
 		}
@@ -85,7 +85,7 @@ func TestReplacedHostIsClosed(t *testing.T) {
 	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(shop, shopSecret, cart, cartSecret).Build()
 	bot := &Bot{Client: kube, APIReader: kube, ChatHosts: map[string]ports.ChatHosts{model.ChatSlack: h.Hosts()},
 		Now: func() time.Time { return time.Date(2026, 11, 14, 12, 0, 0, 0, time.UTC) }}
-	pass := func(chat *c4v1beta1.Chat) {
+	pass := func(chat *factoryv1beta1.Chat) {
 		t.Helper()
 		if _, err := bot.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(chat)}); err != nil {
 			t.Fatal(err)
@@ -146,7 +146,7 @@ func TestSharedHostOutlivesOneChat(t *testing.T) {
 	shop, shopSecret := slackChat(t, h, "shop", token, appToken)
 	cart, cartSecret := slackChat(t, h, "cart", token, appToken)
 	scheme := runtime.NewScheme()
-	for _, add := range []func(*runtime.Scheme) error{clientgoscheme.AddToScheme, c4v1beta1.AddToScheme} {
+	for _, add := range []func(*runtime.Scheme) error{clientgoscheme.AddToScheme, factoryv1beta1.AddToScheme} {
 		if err := add(scheme); err != nil {
 			t.Fatal(err)
 		}
@@ -160,7 +160,7 @@ func TestSharedHostOutlivesOneChat(t *testing.T) {
 			return hosts(cfg)
 		}},
 		Now: func() time.Time { return time.Date(2026, 11, 14, 12, 0, 0, 0, time.UTC) }}
-	pass := func(chat *c4v1beta1.Chat) {
+	pass := func(chat *factoryv1beta1.Chat) {
 		t.Helper()
 		if _, err := bot.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(chat)}); err != nil {
 			t.Fatal(err)

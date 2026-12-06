@@ -29,7 +29,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -41,47 +41,47 @@ func TestFactoryMetricsServesTheTasksNumbers(t *testing.T) {
 	later := func(minutes int) metav1.Time { return metav1.NewTime(t0.Add(time.Duration(minutes) * time.Minute)) }
 	none := int32(0)
 	cost := int64(1250)
-	merged := &c4v1beta1.Task{
+	merged := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: "webshop", Name: "orders-api-7"},
-		Spec:       c4v1beta1.TaskSpec{ContainerRef: c4v1beta1.LocalRef{Name: "orders-api"}},
-		Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskMerged, Round: 2, PullRequest: 7, PersonCommits: &none, CostMilliUSD: 1250,
+		Spec:       factoryv1beta1.TaskSpec{UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"}},
+		Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskMerged, Round: 2, PullRequest: 7, PersonCommits: &none, CostMilliUSD: 1250,
 			// #92: its Crew's approval rules held it, and ada approved it.
-			Approval: &c4v1beta1.TaskApproval{Require: c4v1beta1.ApprovalPerson, Rule: 1, ApprovedBy: "ada"},
-			History: []c4v1beta1.TaskTransition{{At: t0, Phase: c4v1beta1.TaskImplementing},
-				{At: later(10), Phase: c4v1beta1.TaskReviewing}, {At: later(15), Phase: c4v1beta1.TaskMerged}},
-			Runs: []c4v1beta1.TaskAgentRun{{Round: 1, Role: "implement", Agent: "implementer", Harness: "claude-code",
+			Approval: &factoryv1beta1.TaskApproval{Require: factoryv1beta1.ApprovalPerson, Rule: 1, ApprovedBy: "ada"},
+			History: []factoryv1beta1.TaskTransition{{At: t0, Phase: factoryv1beta1.TaskImplementing},
+				{At: later(10), Phase: factoryv1beta1.TaskReviewing}, {At: later(15), Phase: factoryv1beta1.TaskMerged}},
+			Runs: []factoryv1beta1.TaskAgentRun{{Round: 1, Role: "implement", Agent: "implementer", Harness: "claude-code",
 				Model: "claude-sonnet-5-5", EndedAt: later(10), CostMilliUSD: &cost,
-				Tokens: &c4v1beta1.TokenUsage{Input: 100, Output: 20}}}},
+				Tokens: &factoryv1beta1.TokenUsage{Input: 100, Output: 20}}}},
 	}
-	failed := &c4v1beta1.Task{
+	failed := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: "webshop", Name: "orders-api-8"},
-		Spec:       c4v1beta1.TaskSpec{Kind: c4v1beta1.TaskImplement, ContainerRef: c4v1beta1.LocalRef{Name: "orders-api"}},
-		Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskFailed, Round: 5,
-			History: []c4v1beta1.TaskTransition{{At: t0, Phase: c4v1beta1.TaskImplementing}, {At: later(600), Phase: c4v1beta1.TaskFailed}}},
+		Spec:       factoryv1beta1.TaskSpec{Kind: factoryv1beta1.TaskImplement, UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"}},
+		Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskFailed, Round: 5,
+			History: []factoryv1beta1.TaskTransition{{At: t0, Phase: factoryv1beta1.TaskImplementing}, {At: later(600), Phase: factoryv1beta1.TaskFailed}}},
 	}
-	benchmark := &c4v1beta1.Task{
+	benchmark := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: "lab", Name: "bench-a-1"},
-		Spec:       c4v1beta1.TaskSpec{Benchmark: &c4v1beta1.TaskBenchmarkSpec{}},
-		Status:     c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskApproved},
+		Spec:       factoryv1beta1.TaskSpec{Benchmark: &factoryv1beta1.TaskBenchmarkSpec{}},
+		Status:     factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskApproved},
 	}
-	c := fake.NewClientBuilder().WithScheme(briefScheme(t)).WithObjects(merged, failed, benchmark).Build()
+	c := fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(merged, failed, benchmark).Build()
 
 	reg := prometheus.NewPedanticRegistry()
 	if err := reg.Register(FactoryMetrics{Reader: c}); err != nil {
 		t.Fatal(err)
 	}
 	want := `
-# HELP thopus_tasks Tasks that exist, by project, Container, kind and phase.
+# HELP thopus_tasks Tasks that exist, by project, Unit, kind and phase.
 # TYPE thopus_tasks gauge
-thopus_tasks{container="none",kind="Benchmark",namespace="lab",phase="Approved"} 1
-thopus_tasks{container="orders-api",kind="Implement",namespace="webshop",phase="Failed"} 1
-thopus_tasks{container="orders-api",kind="Implement",namespace="webshop",phase="Merged"} 1
+thopus_tasks{kind="Benchmark",namespace="lab",phase="Approved",unit="none"} 1
+thopus_tasks{kind="Implement",namespace="webshop",phase="Failed",unit="orders-api"} 1
+thopus_tasks{kind="Implement",namespace="webshop",phase="Merged",unit="orders-api"} 1
 # HELP thopus_tasks_merged Merged Tasks that exist, by who wrote the change's code (factory: no person's commit, person or unknown) and who approved it (person, reviewer or none).
 # TYPE thopus_tasks_merged gauge
-thopus_tasks_merged{approved="person",code="factory",container="orders-api",kind="Implement",namespace="webshop"} 1
+thopus_tasks_merged{approved="person",code="factory",kind="Implement",namespace="webshop",unit="orders-api"} 1
 # HELP thopus_tasks_cost_usd What the agent runs of the Tasks that exist cost, in US dollars, as the agents reported it.
 # TYPE thopus_tasks_cost_usd gauge
-thopus_tasks_cost_usd{container="orders-api",kind="Implement",namespace="webshop"} 1.25
+thopus_tasks_cost_usd{kind="Implement",namespace="webshop",unit="orders-api"} 1.25
 # HELP thopus_agent_runs Ended agent runs on the Tasks that exist (the newest 64 of each), by Agent, harness, model and role.
 # TYPE thopus_agent_runs gauge
 thopus_agent_runs{agent="implementer",harness="claude-code",model="claude-sonnet-5-5",namespace="webshop",role="implement"} 1
@@ -140,16 +140,16 @@ thopus_agent_runs_tokens{agent="implementer",harness="claude-code",model="claude
 // record of it. The report's test (TestReportReadsATaskAsTheSeriesDo and
 // TestReportOfTheFixture, cmd/thopus-session) agrees on the fixture's Tasks.
 func TestFactoryMetricsCountAChangeByHowTheTaskEnded(t *testing.T) {
-	ended := func(name, reason string, pull int32, change *c4v1beta1.TaskStandardChange) *c4v1beta1.Task {
-		return &c4v1beta1.Task{
+	ended := func(name, reason string, pull int32, change *factoryv1beta1.TaskStandardChange) *factoryv1beta1.Task {
+		return &factoryv1beta1.Task{
 			ObjectMeta: metav1.ObjectMeta{Namespace: "webshop", Name: name},
-			Spec:       c4v1beta1.TaskSpec{ContainerRef: c4v1beta1.LocalRef{Name: "orders-api"}},
-			Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskMerged, PullRequest: pull, StandardChange: change,
+			Spec:       factoryv1beta1.TaskSpec{UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"}},
+			Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskMerged, PullRequest: pull, StandardChange: change,
 				Conditions: []metav1.Condition{{Type: ConditionSucceeded, Status: metav1.ConditionTrue, Reason: reason}}},
 		}
 	}
-	change := &c4v1beta1.TaskStandardChange{Issue: 41, Paths: []string{"Makefile"}, Count: 1, ResumedRound: 2}
-	c := fake.NewClientBuilder().WithScheme(briefScheme(t)).WithObjects(
+	change := &factoryv1beta1.TaskStandardChange{Issue: 41, Paths: []string{"Makefile"}, Count: 1, ResumedRound: 2}
+	c := fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(
 		// Its own pull request merged.
 		ended("orders-api-1", "Merged", 11, nil),
 		// Its Standard change merged and left the issue nothing to do: a
@@ -163,7 +163,7 @@ func TestFactoryMetricsCountAChangeByHowTheTaskEnded(t *testing.T) {
 		ended("orders-api-6", "Triaged", 0, nil),
 	).Build()
 	g := gomega.NewWithT(t)
-	tasks := map[string]string{"namespace": "webshop", "container": "orders-api", "kind": "Implement"}
+	tasks := map[string]string{"namespace": "webshop", "unit": "orders-api", "kind": "Implement"}
 	merged := maps.Clone(tasks)
 	merged["code"], merged["approved"] = model.CodeUnknown, model.ApprovedReviewer
 	g.Expect(factoryMetricValue(g, c, model.MetricTasksMerged, merged)).To(gomega.Equal(3.0),

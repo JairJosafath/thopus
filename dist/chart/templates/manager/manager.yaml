@@ -187,12 +187,12 @@ spec:
         {{- end }}
         {{- $requests := .Values.requests | default dict }}
         {{- with include "thopus.hostAddress" (dict "name" "requests.linear.apiURL" "url" (($requests.linear | default dict).apiURL)) }}
-        # Linear's GraphQL API, where a Brief's Linear request source is read
+        # Linear's GraphQL API, where a Problem's Linear request source is read
         # and answered (requests.linear.apiURL, docs/requests-linear.md).
         - --linear-api-url={{ . }}
         {{- end }}
         {{- with include "thopus.hostAddress" (dict "name" "requests.jira.apiURL" "url" (($requests.jira | default dict).apiURL) "https" true) }}
-        # Atlassian's API gateway, where a Brief's Jira request source is read
+        # Atlassian's API gateway, where a Problem's Jira request source is read
         # and answered at <url>/ex/jira/<cloudID> (requests.jira.apiURL,
         # docs/requests-jira.md).
         - --jira-api-url={{ . }}

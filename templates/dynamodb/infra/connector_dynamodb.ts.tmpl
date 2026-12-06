@@ -1,4 +1,4 @@
-{{ if not (has .FrameworkFiles "infra/connectors.ts") }}{{ fail (printf "the %s Framework doesn't wire the dynamodb Connector: it renders no infra/connectors.ts, so a Container on it can't take a DataStore on dynamodb" .Framework) }}{{ end -}}
+{{ if not (has .FrameworkFiles "infra/connectors.ts") }}{{ fail (printf "the %s Framework doesn't wire the dynamodb Connector: it renders no infra/connectors.ts, so a Unit on it can't name the dynamodb Connector" .Framework) }}{{ end -}}
 import { RemovalPolicy } from 'aws-cdk-lib';
 import { AttributeType, BillingMode, Table, TableEncryption } from 'aws-cdk-lib/aws-dynamodb';
 import type { IGrantable } from 'aws-cdk-lib/aws-iam';
@@ -54,9 +54,9 @@ export function grantDynamoDB(
 }
 
 /**
- * The DataStore on the `dynamodb` Connector: one on-demand table, keyed by a
+ * The data store the `dynamodb` Connector makes: one on-demand table, keyed by a
  * partition key `pk` and a sort key `sk`, both strings, so one table holds
- * every kind of item the Container keeps. It is kept, protected and
+ * every kind of item the Unit keeps. It is kept, protected and
  * recoverable where the tier keeps data and thrown away with the stack where
  * it doesn't, like the Framework's own tables; the stack's backup plan
  * selects it by the stack's tag. `user` gets its name in `DYNAMODB_TABLE_NAME`

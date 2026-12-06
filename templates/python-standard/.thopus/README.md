@@ -1,6 +1,6 @@
 # python-standard (Standard)
 
-How Python code in a thopus Container is written, checked and reviewed:
+How Python code in a thopus Unit is written, checked and reviewed:
 ruff with every rule, ruff's formatter, mypy `--strict`, pytest, the agent guide
 and role guides, offline style digests, issue and pull request templates, and
 the `make check` contract CI runs.
@@ -35,7 +35,7 @@ the `make check` contract CI runs.
   `.svg`) skips the steps after the checkout and passes, so the context still
   reports; any other file, `README.md` included, or a first push runs them.
 - **Checks before a release** (`checksBeforeRelease: true`): with the
-  Container's `checks: BeforeRelease`, `check.yaml` renders a `check` job that
+  Unit's `checks: BeforeRelease`, `check.yaml` renders a `check` job that
   runs `make check-light` (`uv sync --locked`, `ruff format --diff`, `ruff
   check`, `mypy .`; no tests) on pull requests and on `main`, with the same
   skip, and a `full` job that runs `make check` on a push to a
@@ -82,7 +82,7 @@ the `make check` contract CI runs.
 
 ## CI systems
 
-`.thopus/ci/` keeps the files of each CI system, and a Container gets its own
+`.thopus/ci/` keeps the files of each CI system, and a Unit gets its own
 host's: `giteaActions/` writes `.gitea/`, `githubActions/` writes `.github/`
 (the same `make check`, the same issue and pull request templates). On GitHub
 Actions the job is named `check` (and `check (full)` with checks before a
@@ -127,7 +127,7 @@ are always protected there.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix. Other files, such as the workflow with its `${{ }}` expressions, are copied

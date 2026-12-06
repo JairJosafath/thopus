@@ -1,10 +1,10 @@
 # gitea-release (Deployment)
 
-Ships a Container's release files on a Gitea release whenever a version tag is
+Ships a Unit's release files on a Gitea release whenever a version tag is
 pushed: binaries for a Go CLI, an npm tarball for a Node CLI, a wheel and an
 sdist for a Python CLI, a `.vsix` for an extension, the manager binaries and
 `install.yaml` for an operator, the synthesized CloudFormation cloud assembly
-for an AWS Container. No registry, no store: download them from the release
+for an AWS Unit. No registry, no store: download them from the release
 page, or, for AWS, let a `cloudFormation` deploy target ship them.
 
 - **Supports:** `cli`, `extension`, `operator`, and `function`, `service`,
@@ -28,7 +28,7 @@ page, or, for AWS, let a `cloudFormation` deploy target ship them.
   Only files directly in `dist/` are attached, and no dotfile, so neither a
   `dist/chart/` from kubebuilder's helm plugin nor the `dist/.gitignore`
   aws-standard writes is. `RELEASING.md` names the files per Framework.
-- **An operator's image** (#1458): for a Container of type `operator` the
+- **An operator's image** (#1458): for a Unit of type `operator` the
   workflow has an `image` job first, as k8s-manifests' `image.yaml`: rootless
   BuildKit on the `image` runner builds the root `Dockerfile` for linux/amd64
   and linux/arm64 with an SBOM and provenance into `<repository>-<tag>.oci.tar`,
@@ -43,7 +43,7 @@ page, or, for AWS, let a `cloudFormation` deploy target ship them.
   release has the same `image` job (#1610), before a `release` job that names
   no image: its stack takes the image as the `ImageUri` deploy parameter, and
   the deployer copies the digest the factory pushed to the cloud. Every other
-  Container has no image job (`model.BuildsImage`).
+  Unit has no image job (`model.BuildsImage`).
 - **Needs:** a runner labelled `go-release` (the Go and Node toolchain image,
   with uv for Python projects; since v1.9.0, #1141, before it `go`), whose
   Go build cache is the pod's own, seeded from the image and shared with no
@@ -85,7 +85,7 @@ takes in: the `release` job runs `make dist` in the Go toolchain image
 (`THOPUS_CI_IMAGE_GO`, else the factory release's pinned one) after the
 Standards' packages step, uploads each file of `dist/` to the project's
 generic package registry under `release/<tag>` and links it from the tag's
-GitLab release, created when missing, with the job's token. A Container that
+GitLab release, created when missing, with the job's token. A Unit that
 builds an image has a `build-image` job first, which pushes the image to the
 project's container registry itself, as no operator does without a cluster;
 an operator's release names it `$CI_REGISTRY_IMAGE@<digest>`, the digest it

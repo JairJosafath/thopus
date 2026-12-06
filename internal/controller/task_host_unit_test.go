@@ -25,7 +25,7 @@ import (
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/ports/contract"
@@ -34,7 +34,7 @@ import (
 )
 
 // hostOn is the operator's Task host of owner on g: the operator's account,
-// and the Container's agent bot's for the pull request.
+// and the Unit's agent bot's for the pull request.
 func hostOn(g *fake.Git, owner string) *taskHost {
 	operator := g.For(ports.Config{URL: "http://host.test", Owner: owner,
 		Credentials: ports.Credentials{Username: "operator", Token: "operator-token"}})
@@ -109,7 +109,7 @@ func worstState(contexts map[string]string) string {
 	return ports.CheckSuccess
 }
 
-// #336: the round's pull request is opened as the Container's agent bot, as
+// #336: the round's pull request is opened as the Unit's agent bot, as
 // apply's openPR did, so the operator's own account can review it;
 // the host's other calls are the operator's account's.
 func TestTaskHostOpensThePullRequestAsTheAgent336(t *testing.T) {
@@ -164,8 +164,8 @@ func TestTaskTurnLeavesTheEngineTheHostSteps336(t *testing.T) {
 	}
 	ctx := context.Background()
 	task := workersTask("apps")
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskChecking, Round: 1, PullRequest: 7,
-		Review: &c4v1beta1.TaskReview{Verdict: model.VerdictApprove}}
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskChecking, Round: 1, PullRequest: 7,
+		Review: &factoryv1beta1.TaskReview{Verdict: model.VerdictApprove}}
 	turn := &taskTurn{r: &TaskReconciler{}, task: task, status: status}
 	turn.decided(ctx, model.TaskFacts{}, model.TaskStep{Action: model.ActionFail, Unreviewed: true})
 	if !turn.byHost || !turn.reopened || status.Review != nil {
@@ -184,7 +184,7 @@ func TestTaskTurnSaysWhatAHostStepSays336(t *testing.T) {
 	task := workersTask("apps")
 	now := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
 	r := &TaskReconciler{Now: func() time.Time { return now }}
-	reason := func(status *c4v1beta1.TaskStatus) (string, string) {
+	reason := func(status *factoryv1beta1.TaskStatus) (string, string) {
 		cond := apimeta.FindStatusCondition(status.Conditions, ConditionProgressing)
 		if cond == nil {
 			return "", ""
@@ -212,7 +212,7 @@ func TestTaskTurnSaysWhatAHostStepSays336(t *testing.T) {
 		{"a failure read as it stands", model.TaskChecking, rerun, model.TaskStep{Action: model.ActionWait,
 			Message: "reading its checks"}, "Checking", "reading its checks", false},
 	} {
-		status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskPhase(tc.phase), Round: 1}
+		status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskPhase(tc.phase), Round: 1}
 		turn := &taskTurn{r: r, task: task, status: status, step: tc.decided, byHost: true,
 			facts: model.TaskFacts{Phase: tc.phase}}
 		turn.carried(ctx, tc.done)
@@ -229,7 +229,7 @@ func TestTaskTurnSaysWhatAHostStepSays336(t *testing.T) {
 	}
 
 	// A step decided not noted as the host's (byHost) says nothing more here.
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskChecking, Round: 1}
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskChecking, Round: 1}
 	turn := &taskTurn{r: r, task: task, status: status, step: rerun}
 	turn.carried(ctx, rerun)
 	if len(status.Conditions) != 0 {
@@ -241,7 +241,7 @@ func TestTaskTurnSaysWhatAHostStepSays336(t *testing.T) {
 	// Task with no issue has none to hand back.)
 	task.Spec.Issue = 0
 	for _, decided := range []model.TaskAction{model.ActionFail, model.ActionRerunChecks} {
-		status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskChecking, Round: 1, Feedback: "earlier"}
+		status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskChecking, Round: 1, Feedback: "earlier"}
 		turn := &taskTurn{r: r, task: task, status: status, step: model.TaskStep{Action: decided}, byHost: true}
 		failure := model.TaskStep{Action: model.ActionFail, Reason: model.ReasonNoCIResult, Feedback: "why",
 			Message: "CI never reported"}
@@ -272,7 +272,7 @@ func TestTaskTurnSaysWhenTheAgentIsBack336(t *testing.T) {
 	now := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
 	back := now.Add(30 * time.Minute)
 	r := &TaskReconciler{Now: func() time.Time { return now }}
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskImplementing, Round: 1}
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing, Round: 1}
 	setRecord(status, ports.TaskRecord{Progress: progressOf(status), AgentBack: back})
 	if status.AgentBackAt == nil || !status.AgentBackAt.Time.Equal(back) || !recordOf(status).AgentBack.Equal(back) {
 		t.Fatalf("agentBackAt = %v, want the record's %v, read back", status.AgentBackAt, back)

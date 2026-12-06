@@ -16,7 +16,7 @@ limitations under the License.
 
 // Package argocd is the Deployer of a DeployTarget's argoCD member: each
 // release ships as one Argo CD Application in the target's Argo CD namespace
-// that points at the Container's repository at the release tag and sets the
+// that points at the Unit's repository at the release tag and sets the
 // image; Argo CD rolls it out and the Application's status says how far it
 // got (docs/plans/done/k8s-deploy.md, decisions 2 to 4). Nothing is written to the
 // repository, and an Application is never deleted.
@@ -54,11 +54,11 @@ const FieldManager = "thopus"
 // Application removes the app it runs.
 const Finalizer = "resources-finalizer.argocd.argoproj.io"
 
-// Labels on the Application that find it from the Container, which the
+// Labels on the Application that find it from the Unit, which the
 // Application can't own: it lives in another namespace.
 const (
 	LabelNamespace = "factory.thopus.io/namespace"
-	LabelContainer = "factory.thopus.io/container"
+	LabelUnit      = "factory.thopus.io/unit"
 )
 
 // Argo CD's kinds, read and written as unstructured objects: the adapter
@@ -195,7 +195,7 @@ func (d *Deployer) Check(ctx context.Context, t ports.Target) error {
 // a repeat logs at V(1) (#1668). A release without an image, or without a
 // repository (an Application with no repoURL can never sync), is
 // ErrArtifactMissing. A name over what a label value holds, or an
-// Application there whose labels name another Container (two names can join
+// Application there whose labels name another Unit (two names can join
 // to the same, #1669), is a model.DeployNameError naming it: the deploy
 // fails NameRejected, and nothing is written. At a target with an
 // imageRegistry, the image is copied there first, tagged the version, and
@@ -280,7 +280,7 @@ func copyImage(ctx context.Context, t ports.Target, cfg settings, s ports.Shipme
 
 // get reads the Application name in cfg's namespace for app with c: the
 // port's error where the Get fails with one, NotFound as the API server's
-// own, and a model.DeployNameError naming the other Container when the
+// own, and a model.DeployNameError naming the other Unit when the
 // Application's labels name one (#1669).
 func (d *Deployer) get(ctx context.Context, c client.Client, cfg settings, name, app string) (
 	*unstructured.Unstructured, error) {
@@ -294,7 +294,7 @@ func (d *Deployer) get(ctx context.Context, c client.Client, cfg settings, name,
 		return nil, portError(err, "get", "applications", cfg.Namespace)
 	}
 	labels := obj.GetLabels()
-	if err := model.ArgoCDApplicationConflict(app, labels[LabelNamespace], labels[LabelContainer]); err != nil {
+	if err := model.ArgoCDApplicationConflict(app, labels[LabelNamespace], labels[LabelUnit]); err != nil {
 		//nolint:staticcheck // ST1005: Application is Argo CD's kind.
 		return nil, fmt.Errorf("Application %s in namespace %s %w", name, cfg.Namespace, err)
 	}
@@ -304,12 +304,12 @@ func (d *Deployer) get(ctx context.Context, c client.Client, cfg settings, name,
 // application is s's Application, named name, at a target with cfg, as Ship
 // applies it.
 func application(cfg settings, name string, s ports.Shipment) *unstructured.Unstructured {
-	namespace, container, _ := strings.Cut(s.App, "/")
+	namespace, unit, _ := strings.Cut(s.App, "/")
 	app := &unstructured.Unstructured{Object: map[string]any{
 		"metadata": map[string]any{
 			"name":       name,
 			"namespace":  cfg.Namespace,
-			"labels":     map[string]any{LabelNamespace: namespace, LabelContainer: container},
+			"labels":     map[string]any{LabelNamespace: namespace, LabelUnit: unit},
 			"finalizers": []any{Finalizer},
 		},
 		"spec": map[string]any{
@@ -318,7 +318,7 @@ func application(cfg settings, name string, s ports.Shipment) *unstructured.Unst
 				"repoURL":        s.Repository,
 				"targetRevision": s.Version,
 				"path":           model.ArgoCDManifestsPath,
-				"kustomize":      map[string]any{"images": []any{container + "=" + s.Image}},
+				"kustomize":      map[string]any{"images": []any{unit + "=" + s.Image}},
 			},
 			"destination": map[string]any{"server": cfg.DestinationServer, "namespace": cfg.DestinationNamespace},
 			"syncPolicy": map[string]any{
@@ -337,7 +337,7 @@ func application(cfg settings, name string, s ports.Shipment) *unstructured.Unst
 // there either: a Get in a missing namespace is the same NotFound as a
 // missing Application, so State gets the Namespace to tell them apart and
 // refuses the credential as Ship would (#1668). An Application whose labels
-// name another Container is that Container's deploy, not app's: a
+// name another Unit is that Unit's deploy, not app's: a
 // model.DeployNameError naming it, which the operator reports NameRejected,
 // Failed, not a wait (#1669, #1677).
 func (d *Deployer) State(ctx context.Context, t ports.Target, app, _ string) (ports.DeployState, error) {

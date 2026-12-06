@@ -2,7 +2,7 @@
 {{- $py := eq .Framework "aws-lambda-py" -}}
 # Extra test sets make check runs, one a line: the arguments the test runner
 # takes after its own{{ if $go }} (`go test -race -count=1`, in src/, on ./... when the
-# line names no ./ package){{ else if $py }} (`pytest --strict-markers --strict-config`){{ else }} (`vitest run`){{ end }}. This file is the Container's; the
+# line names no ./ package){{ else if $py }} (`pytest --strict-markers --strict-config`){{ else }} (`vitest run`){{ end }}. This file is the Unit's; the
 # Standard's Makefile reads it. `#` starts a comment.
 #
 # A line that starts with `root` runs only as root, in make test-root, which

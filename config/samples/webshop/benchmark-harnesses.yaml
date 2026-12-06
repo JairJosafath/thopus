@@ -30,7 +30,7 @@ kind: Benchmark
 metadata:
   name: implementer-harnesses
 spec:
-  containerRef:
+  unitRef:
     name: orders-api
   base: "0000000000000000000000000000000000000000"
   goals:

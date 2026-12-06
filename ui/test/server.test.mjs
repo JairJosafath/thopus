@@ -50,7 +50,7 @@ function close(server) {
 /** A credential the browser sends; the server never passes it on. */
 const browserToken = randomBytes(18).toString('base64url')
 
-/** The request sources of the fake API's Brief "sourced" (made-up names and keys). */
+/** The request sources of the fake API's Problem "sourced" (made-up names and keys). */
 const SOURCES = [
   {
     name: 'product',
@@ -79,7 +79,7 @@ const TEXTY = {
   accepted: [3],
 }
 
-/** The entry of the fake API's Brief "odd", which a test sets to one the CRD would refuse. */
+/** The entry of the fake API's Problem "odd", which a test sets to one the CRD would refuse. */
 const odd = { entry: {} }
 
 describe('server.mjs', () => {
@@ -126,44 +126,48 @@ describe('server.mjs', () => {
         })
       }
       if (req.method === 'POST' || req.method === 'PATCH') {
-        return json(req.method === 'POST' ? 201 : 200, { kind: 'Brief', metadata: { name: 'echo' } })
+        return json(req.method === 'POST' ? 201 : 200, { kind: 'Problem', metadata: { name: 'echo' } })
       }
       if (url.pathname.endsWith('/moving')) {
         // An object with no list yet that something else writes between any two reads.
         moves += 1
         return json(200, { metadata: { name: 'moving', resourceVersion: String(moves) }, spec: {} })
       }
-      const briefs = '/apis/factory.thopus.io/v1beta1/namespaces/webshop/briefs/'
+      const problems = '/apis/factory.thopus.io/v1beta1/namespaces/webshop/problems/'
       if (url.pathname === '/apis/factory.thopus.io/v1beta1/namespaces/webshop/projects') {
         return json(200, { kind: 'ProjectList', metadata: {}, items: [{ metadata: { name: 'webshop' } }] })
       }
-      if (url.pathname === `${briefs}lens`) {
-        return json(200, { kind: 'Brief', metadata: { name: 'lens', resourceVersion: '7' }, spec: { prompts: ['a'] } })
+      if (url.pathname === `${problems}lens`) {
+        return json(200, {
+          kind: 'Problem',
+          metadata: { name: 'lens', resourceVersion: '7' },
+          spec: { prompts: ['a'] },
+        })
       }
-      if (url.pathname === `${briefs}full`) {
+      if (url.pathname === `${problems}full`) {
         const prompts = Array.from({ length: 50 }, (_, i) => `p${i + 1}`)
         return json(200, {
-          kind: 'Brief',
+          kind: 'Problem',
           metadata: { name: 'full', resourceVersion: '9' },
           spec: { prompts },
           status: { promptsPlanned: 49 },
         })
       }
-      if (url.pathname === `${briefs}sourced`) {
+      if (url.pathname === `${problems}sourced`) {
         const spec = { idea: 'x', requestSources: SOURCES }
-        return json(200, { kind: 'Brief', metadata: { name: 'sourced', resourceVersion: '12', generation: 3 }, spec })
+        return json(200, { kind: 'Problem', metadata: { name: 'sourced', resourceVersion: '12', generation: 3 }, spec })
       }
-      if (url.pathname === `${briefs}texty`) {
+      if (url.pathname === `${problems}texty`) {
         const spec = { idea: 'x', requestSources: [TEXTY] }
-        return json(200, { kind: 'Brief', metadata: { name: 'texty', resourceVersion: '13', generation: 4 }, spec })
+        return json(200, { kind: 'Problem', metadata: { name: 'texty', resourceVersion: '13', generation: 4 }, spec })
       }
-      if (url.pathname === `${briefs}odd`) {
+      if (url.pathname === `${problems}odd`) {
         const spec = { idea: 'x', requestSources: [odd.entry] }
         const generation = odd.generation === undefined ? 2 : odd.generation
-        return json(200, { kind: 'Brief', metadata: { name: 'odd', resourceVersion: '14', generation }, spec })
+        return json(200, { kind: 'Problem', metadata: { name: 'odd', resourceVersion: '14', generation }, spec })
       }
-      if (url.pathname === `${briefs}fresh`) {
-        return json(200, { kind: 'Brief', metadata: { name: 'fresh', resourceVersion: '8' }, spec: { idea: 'x' } })
+      if (url.pathname === `${problems}fresh`) {
+        return json(200, { kind: 'Problem', metadata: { name: 'fresh', resourceVersion: '8' }, spec: { idea: 'x' } })
       }
       if (url.pathname === '/apis/factory.thopus.io/v1beta1/namespaces/webshop/crews/orders-api') {
         return json(200, { kind: 'Crew', metadata: { name: 'orders-api', resourceVersion: '7' }, spec: {} })
@@ -172,8 +176,8 @@ describe('server.mjs', () => {
         const schedules = [{ name: 'flakes', cron: '0 2 * * *', timeZone: 'UTC', goal: 'Find the flaky tests.' }]
         return json(200, { kind: 'Crew', metadata: { name: 'timed', resourceVersion: '4' }, spec: { schedules } })
       }
-      if (url.pathname === `${briefs}gone`) {
-        return json(404, { kind: 'Status', code: 404, reason: 'NotFound', message: 'briefs "gone" not found' })
+      if (url.pathname === `${problems}gone`) {
+        return json(404, { kind: 'Status', code: 404, reason: 'NotFound', message: 'problems "gone" not found' })
       }
       if (url.pathname === '/apis/factory.thopus.io/v1beta1/namespaces/webshop/crews/gone') {
         return json(404, { kind: 'Status', code: 404, reason: 'NotFound', message: 'crews "gone" not found' })
@@ -197,7 +201,7 @@ describe('server.mjs', () => {
           '299 - "factory.thopus.io/v1alpha1 is deprecated since v0.30.0; use factory.thopus.io/v1beta1."'
       }
       res.writeHead(200, headers)
-      res.end(JSON.stringify({ kind: 'ContainerList', metadata: { resourceVersion: '1' }, items: [] }))
+      res.end(JSON.stringify({ kind: 'UnitList', metadata: { resourceVersion: '1' }, items: [] }))
     })
     upstreamUrl = await listen(upstream)
 
@@ -264,7 +268,7 @@ describe('server.mjs', () => {
 
   it('proxies GET to the API with path and query, and without client credentials', async () => {
     seen.length = 0
-    const res = await fetch(`${base}/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/containers?limit=5`, {
+    const res = await fetch(`${base}/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/units?limit=5`, {
       headers: {
         authorization: `Bearer ${browserToken}`,
         cookie: `session=${browserToken}`,
@@ -274,11 +278,11 @@ describe('server.mjs', () => {
       },
     })
     assert.equal(res.status, 200)
-    assert.equal((await res.json()).kind, 'ContainerList')
+    assert.equal((await res.json()).kind, 'UnitList')
     assert.equal(seen.length, 1)
     const [req] = seen
     assert.equal(req.method, 'GET')
-    assert.equal(req.url, '/apis/factory.thopus.io/v1beta1/namespaces/webshop/containers?limit=5')
+    assert.equal(req.url, '/apis/factory.thopus.io/v1beta1/namespaces/webshop/units?limit=5')
     assert.equal(req.headers.authorization, undefined)
     assert.equal(req.headers.cookie, undefined)
     assert.equal(req.headers['impersonate-user'], undefined)
@@ -290,14 +294,14 @@ describe('server.mjs', () => {
   })
 
   it('passes the deprecation Warning header of a response at a deprecated version to the browser (#1618)', async () => {
-    const res = await fetch(`${base}/k8s/apis/factory.thopus.io/v1alpha1/namespaces/webshop/containers`)
+    const res = await fetch(`${base}/k8s/apis/factory.thopus.io/v1alpha1/namespaces/webshop/units`)
     assert.equal(res.status, 200)
     assert.equal(
       res.headers.get('warning'),
       '299 - "factory.thopus.io/v1alpha1 is deprecated since v0.30.0; use factory.thopus.io/v1beta1."',
     )
     // A response at the current version carries none.
-    const current = await fetch(`${base}/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/containers`)
+    const current = await fetch(`${base}/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/units`)
     assert.equal(current.headers.get('warning'), null)
   })
 
@@ -316,7 +320,7 @@ describe('server.mjs', () => {
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']) {
     it(`rejects ${method} under /k8s/ with 405 and never calls the API`, async () => {
       seen.length = 0
-      const res = await fetch(`${base}/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/containers/orders-api`, {
+      const res = await fetch(`${base}/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/units/orders-api`, {
         method,
         body: method === 'POST' || method === 'PUT' || method === 'PATCH' ? '{}' : undefined,
       })
@@ -327,10 +331,10 @@ describe('server.mjs', () => {
   }
 
   describe('the three writes', () => {
-    const briefsPath = '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/briefs'
-    const brief = {
+    const problemsPath = '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/problems'
+    const problem = {
       apiVersion: 'factory.thopus.io/v1beta1',
-      kind: 'Brief',
+      kind: 'Problem',
       metadata: { name: 'lens', namespace: 'webshop', labels: { x: 'y' }, finalizers: ['f'] },
       spec: { idea: 'A camera app that reads labels aloud' },
     }
@@ -348,16 +352,16 @@ describe('server.mjs', () => {
         body: typeof body === 'string' ? body : JSON.stringify(body),
       })
 
-    it('creates a Brief: only its name and spec go upstream, after checking the namespace holds a Project', async () => {
+    it('creates a Problem: only its name and spec go upstream, after checking the namespace holds a Project', async () => {
       seen.length = 0
-      const res = await write('POST', briefsPath, brief)
+      const res = await write('POST', problemsPath, problem)
       assert.equal(res.status, 201)
-      assert.equal((await res.json()).kind, 'Brief')
+      assert.equal((await res.json()).kind, 'Problem')
       assert.deepEqual(
         seen.map((r) => [r.method, r.url]),
         [
           ['GET', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/projects'],
-          ['POST', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/briefs?fieldManager=thopus-ui'],
+          ['POST', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/problems?fieldManager=thopus-ui'],
         ],
       )
       const post = seen[1]
@@ -365,21 +369,21 @@ describe('server.mjs', () => {
       assert.equal(post.headers.authorization, undefined)
       assert.deepEqual(post.body, {
         apiVersion: 'factory.thopus.io/v1beta1',
-        kind: 'Brief',
+        kind: 'Problem',
         metadata: { name: 'lens', namespace: 'webshop' },
         spec: { idea: 'A camera app that reads labels aloud' },
       })
     })
 
-    it('adds a prompt to a Brief with exactly the patch it was sent', async () => {
+    it('adds a prompt to a Problem with exactly the patch it was sent', async () => {
       seen.length = 0
-      const res = await write('PATCH', `${briefsPath}/lens`, prompt())
+      const res = await write('PATCH', `${problemsPath}/lens`, prompt())
       assert.equal(res.status, 200)
       assert.deepEqual(
         seen.map((r) => [r.method, r.url]),
         [
-          ['GET', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/briefs/lens'],
-          ['PATCH', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/briefs/lens?fieldManager=thopus-ui'],
+          ['GET', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/problems/lens'],
+          ['PATCH', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/problems/lens?fieldManager=thopus-ui'],
         ],
       )
       assert.equal(seen[1].headers['content-type'], 'application/json-patch+json')
@@ -388,7 +392,7 @@ describe('server.mjs', () => {
 
     it('adds the list for the first prompt, guarded by the resourceVersion it read', async () => {
       seen.length = 0
-      const res = await write('PATCH', `${briefsPath}/fresh`, prompt('First'))
+      const res = await write('PATCH', `${problemsPath}/fresh`, prompt('First'))
       assert.equal(res.status, 200)
       assert.deepEqual(seen[1].body, [
         { op: 'test', path: '/metadata/resourceVersion', value: '8' },
@@ -396,15 +400,15 @@ describe('server.mjs', () => {
       ])
     })
 
-    it('answers a Brief that changed while its first prompt was added as a Conflict that says so (#72)', async () => {
+    it('answers a Problem that changed while its first prompt was added as a Conflict that says so (#72)', async () => {
       seen.length = 0
-      const res = await write('PATCH', `${briefsPath}/moving`, prompt('First'))
+      const res = await write('PATCH', `${problemsPath}/moving`, prompt('First'))
       assert.equal(res.status, 409)
       const answer = await res.json()
       assert.equal(answer.reason, 'Conflict')
       assert.equal(
         answer.message,
-        'Brief webshop/moving changed while its first prompt was being added, so nothing was saved: ' +
+        'Problem webshop/moving changed while its first prompt was being added, so nothing was saved: ' +
           'adding it again the same way works',
       )
       assert.deepEqual(
@@ -415,7 +419,7 @@ describe('server.mjs', () => {
 
     it('retires the planned prompts past the newest ten when it appends to a full list, in the same patch', async () => {
       seen.length = 0
-      const res = await write('PATCH', `${briefsPath}/full`, prompt('p51'))
+      const res = await write('PATCH', `${problemsPath}/full`, prompt('p51'))
       assert.equal(res.status, 200)
       const numbered = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => `p${from + i}`)
       assert.deepEqual(seen[1].body, [
@@ -425,20 +429,20 @@ describe('server.mjs', () => {
       ])
     })
 
-    it('pauses and resumes a Brief with exactly the patch it was sent', async () => {
+    it('pauses and resumes a Problem with exactly the patch it was sent', async () => {
       for (const value of [true, false]) {
         seen.length = 0
-        const res = await write('PATCH', `${briefsPath}/lens`, [{ op: 'add', path: '/spec/paused', value }])
+        const res = await write('PATCH', `${problemsPath}/lens`, [{ op: 'add', path: '/spec/paused', value }])
         assert.equal(res.status, 200)
         assert.deepEqual(
           seen.map((r) => [r.method, r.url]),
-          [['PATCH', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/briefs/lens?fieldManager=thopus-ui']],
+          [['PATCH', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/problems/lens?fieldManager=thopus-ui']],
         )
         assert.deepEqual(seen[0].body, [{ op: 'add', path: '/spec/paused', value }])
       }
     })
 
-    it("pauses and resumes a Brief's running Tasks with exactly the patch it was sent (#1995)", async () => {
+    it("pauses and resumes a Problem's running Tasks with exactly the patch it was sent (#1995)", async () => {
       const pauseRuns = [
         { op: 'add', path: '/spec/paused', value: true },
         { op: 'add', path: '/spec/pauseRuns', value: true },
@@ -450,15 +454,15 @@ describe('server.mjs', () => {
       ]
       for (const body of [pauseRuns, resumeRuns, resumeAll]) {
         seen.length = 0
-        const res = await write('PATCH', `${briefsPath}/lens`, body)
+        const res = await write('PATCH', `${problemsPath}/lens`, body)
         assert.equal(res.status, 200)
         assert.deepEqual(seen[0].body, body)
       }
     })
 
-    it("passes the API's refusal back, such as a Brief that isn't there", async () => {
+    it("passes the API's refusal back, such as a Problem that isn't there", async () => {
       seen.length = 0
-      const res = await write('PATCH', `${briefsPath}/gone`, prompt())
+      const res = await write('PATCH', `${problemsPath}/gone`, prompt())
       assert.equal(res.status, 404)
       assert.equal((await res.json()).reason, 'NotFound')
       assert.deepEqual(
@@ -468,36 +472,42 @@ describe('server.mjs', () => {
     })
 
     const refused = [
-      ['a patch of another path', 'PATCH', `${briefsPath}/lens`, [{ op: 'add', path: '/spec/idea', value: 'x' }], 403],
+      [
+        'a patch of another path',
+        'PATCH',
+        `${problemsPath}/lens`,
+        [{ op: 'add', path: '/spec/idea', value: 'x' }],
+        403,
+      ],
       [
         'a patch replacing a prompt',
         'PATCH',
-        `${briefsPath}/lens`,
+        `${problemsPath}/lens`,
         [{ op: 'replace', path: '/spec/prompts/0', value: 'x' }],
         403,
       ],
-      ['a patch removing prompts', 'PATCH', `${briefsPath}/lens`, [{ op: 'remove', path: '/spec/prompts' }], 403],
-      ['a patch with a second operation', 'PATCH', `${briefsPath}/lens`, [...prompt(), ...prompt()], 403],
+      ['a patch removing prompts', 'PATCH', `${problemsPath}/lens`, [{ op: 'remove', path: '/spec/prompts' }], 403],
+      ['a patch with a second operation', 'PATCH', `${problemsPath}/lens`, [...prompt(), ...prompt()], 403],
       [
         'a patch pausing with a string',
         'PATCH',
-        `${briefsPath}/lens`,
+        `${problemsPath}/lens`,
         [{ op: 'add', path: '/spec/paused', value: 'true' }],
         403,
       ],
-      ['a patch removing paused', 'PATCH', `${briefsPath}/lens`, [{ op: 'remove', path: '/spec/paused' }], 403],
+      ['a patch removing paused', 'PATCH', `${problemsPath}/lens`, [{ op: 'remove', path: '/spec/paused' }], 403],
       [
         'a patch pausing runs with a string',
         'PATCH',
-        `${briefsPath}/lens`,
+        `${problemsPath}/lens`,
         [{ op: 'add', path: '/spec/pauseRuns', value: 'true' }],
         403,
       ],
-      ['a patch removing pauseRuns', 'PATCH', `${briefsPath}/lens`, [{ op: 'remove', path: '/spec/pauseRuns' }], 403],
+      ['a patch removing pauseRuns', 'PATCH', `${problemsPath}/lens`, [{ op: 'remove', path: '/spec/pauseRuns' }], 403],
       [
         'a pause with a prompt',
         'PATCH',
-        `${briefsPath}/lens`,
+        `${problemsPath}/lens`,
         [{ op: 'add', path: '/spec/paused', value: true }, ...prompt()],
         403,
       ],
@@ -505,16 +515,16 @@ describe('server.mjs', () => {
       [
         'a patch adding a list as the prompt',
         'PATCH',
-        `${briefsPath}/lens`,
+        `${problemsPath}/lens`,
         [{ op: 'add', path: '/spec/prompts/-', value: ['x'] }],
         403,
       ],
-      ['a patch with an extra field', 'PATCH', `${briefsPath}/lens`, [{ ...prompt()[0], from: '/spec/idea' }], 403],
-      ['a patch of the status', 'PATCH', `${briefsPath}/lens/status`, prompt(), 405],
+      ['a patch with an extra field', 'PATCH', `${problemsPath}/lens`, [{ ...prompt()[0], from: '/spec/idea' }], 403],
+      ['a patch of the status', 'PATCH', `${problemsPath}/lens/status`, prompt(), 405],
       [
         'a patch of another kind',
         'PATCH',
-        '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/containers/orders-api',
+        '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/units/orders-api',
         prompt(),
         405,
       ],
@@ -531,55 +541,55 @@ describe('server.mjs', () => {
         ],
         405,
       ],
-      ['a patch of the Brief list', 'PATCH', briefsPath, prompt(), 403],
+      ['a patch of the Problem list', 'PATCH', problemsPath, prompt(), 403],
       [
         'a merge patch',
         'PATCH',
-        `${briefsPath}/lens`,
+        `${problemsPath}/lens`,
         { spec: { prompts: ['x'] } },
         415,
         'application/merge-patch+json',
       ],
-      ['a server-side apply', 'PATCH', `${briefsPath}/lens`, brief, 415, 'application/apply-patch+yaml'],
-      ['a POST of another kind to the Brief path', 'POST', briefsPath, { ...brief, kind: 'Container' }, 403],
-      ['a POST of another API version', 'POST', briefsPath, { ...brief, apiVersion: 'factory.thopus.io/v2' }, 403],
+      ['a server-side apply', 'PATCH', `${problemsPath}/lens`, problem, 415, 'application/apply-patch+yaml'],
+      ['a POST of another kind to the Problem path', 'POST', problemsPath, { ...problem, kind: 'Unit' }, 403],
+      ['a POST of another API version', 'POST', problemsPath, { ...problem, apiVersion: 'factory.thopus.io/v2' }, 403],
       [
         'a POST of another kind',
         'POST',
-        '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/containers',
-        { ...brief, kind: 'Container' },
+        '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/units',
+        { ...problem, kind: 'Unit' },
         405,
       ],
       [
         'a POST naming another namespace',
         'POST',
-        briefsPath,
-        { ...brief, metadata: { name: 'lens', namespace: 'kube-system' } },
+        problemsPath,
+        { ...problem, metadata: { name: 'lens', namespace: 'kube-system' } },
         403,
       ],
       [
         'a POST to a namespace without a Project',
         'POST',
-        '/k8s/apis/factory.thopus.io/v1beta1/namespaces/empty/briefs',
-        brief,
+        '/k8s/apis/factory.thopus.io/v1beta1/namespaces/empty/problems',
+        problem,
         403,
       ],
-      ['a POST to one Brief', 'POST', `${briefsPath}/lens`, brief, 403],
-      ['a POST of something else than JSON', 'POST', briefsPath, 'idea=x', 415, 'application/x-www-form-urlencoded'],
-      ['a POST of malformed JSON', 'POST', briefsPath, '{', 403],
+      ['a POST to one Problem', 'POST', `${problemsPath}/lens`, problem, 403],
+      ['a POST of something else than JSON', 'POST', problemsPath, 'idea=x', 415, 'application/x-www-form-urlencoded'],
+      ['a POST of malformed JSON', 'POST', problemsPath, '{', 403],
       [
         'a POST from another site',
         'POST',
-        briefsPath,
-        brief,
+        problemsPath,
+        problem,
         403,
         'application/json',
         { origin: 'https://evil.example' },
       ],
-      ['a POST too big', 'POST', briefsPath, { ...brief, spec: { idea: 'x'.repeat(70_000) } }, 413],
-      ['a PUT of a Brief', 'PUT', `${briefsPath}/lens`, brief, 405],
-      ['a DELETE of a Brief', 'DELETE', `${briefsPath}/lens`, undefined, 405],
-      ['a DELETE of the Brief list', 'DELETE', briefsPath, undefined, 405],
+      ['a POST too big', 'POST', problemsPath, { ...problem, spec: { idea: 'x'.repeat(70_000) } }, 413],
+      ['a PUT of a Problem', 'PUT', `${problemsPath}/lens`, problem, 405],
+      ['a DELETE of a Problem', 'DELETE', `${problemsPath}/lens`, undefined, 405],
+      ['a DELETE of the Problem list', 'DELETE', problemsPath, undefined, 405],
     ]
     for (const [what, method, p, body, status, type, headers] of refused) {
       it(`refuses ${what} with ${status}, and only reads upstream`, async () => {
@@ -679,7 +689,7 @@ describe('server.mjs', () => {
       metadata: { generateName: 'orders-api-', labels: { x: 'y' } },
       spec: {
         kind: 'Implement',
-        containerRef: { name: 'orders-api' },
+        unitRef: { name: 'orders-api' },
         agentRef: { name: 'claude' },
         reviewerRef: { name: 'reviewer' },
         goal: 'Add pagination',
@@ -707,14 +717,20 @@ describe('server.mjs', () => {
     // [what, method, path, content type, body, what goes upstream (when not the body)]
     const accepted = [
       [
-        "a Brief's settings",
+        "a Problem's settings",
         'PATCH',
-        '/briefs/lens',
+        '/problems/lens',
         JP,
         [add('/spec/paused', true), add('/spec/autopilot', 'Suggest'), add('/spec/parallel', 2)],
       ],
-      ['a Brief pause alone', 'PATCH', '/briefs/lens', JP, [add('/spec/paused', false)]],
-      ['a Brief runs pause', 'PATCH', '/briefs/lens', JP, [add('/spec/paused', true), add('/spec/pauseRuns', true)]],
+      ['a Problem pause alone', 'PATCH', '/problems/lens', JP, [add('/spec/paused', false)]],
+      [
+        'a Problem runs pause',
+        'PATCH',
+        '/problems/lens',
+        JP,
+        [add('/spec/paused', true), add('/spec/pauseRuns', true)],
+      ],
       [
         "a Crew's runs pause",
         'PATCH',
@@ -750,17 +766,17 @@ describe('server.mjs', () => {
         { metadata: { annotations: { 'factory.thopus.io/run-schedule': 'dependencies' } } },
       ],
       [
-        "a Container's scaffold retry",
+        "a Unit's scaffold retry",
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         MP,
         { metadata: { annotations: { 'factory.thopus.io/retry': '1' } } },
       ],
-      ["a Container's checks", 'PATCH', '/containers/orders-api', JP, [add('/spec/checks', 'BeforeRelease')]],
+      ["a Unit's checks", 'PATCH', '/units/orders-api', JP, [add('/spec/checks', 'BeforeRelease')]],
       [
-        "a Container's first approval at one deploy target, after a test of the whole entry as read (#1163, #1461)",
+        "a Unit's first approval at one deploy target, after a test of the whole entry as read (#1163, #1461)",
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         JP,
         [
           { op: 'test', path: '/spec/deploy/1/target', value: 'prod' },
@@ -769,9 +785,9 @@ describe('server.mjs', () => {
         ],
       ],
       [
-        "a Container's approval after a test of the approval it replaces (#1163)",
+        "a Unit's approval after a test of the approval it replaces (#1163)",
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         JP,
         [
           { op: 'test', path: '/spec/deploy/1/target', value: 'prod' },
@@ -780,16 +796,16 @@ describe('server.mjs', () => {
         ],
       ],
       [
-        "a Container's take of its Standard's files left out",
+        "a Unit's take of its Standard's files left out",
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         MP,
         { metadata: { annotations: { 'factory.thopus.io/standard-take': 'v1.4.0' } } },
       ],
       [
-        "a Container's keep of its Standard's files left out",
+        "a Unit's keep of its Standard's files left out",
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         MP,
         { metadata: { annotations: { 'factory.thopus.io/standard-keep': 'v1.4.0' } } },
       ],
@@ -818,16 +834,16 @@ describe('server.mjs', () => {
       })
     }
 
-    it('still creates a Brief and adds a prompt as with actions off', async () => {
+    it('still creates a Problem and adds a prompt as with actions off', async () => {
       seen.length = 0
-      const brief = {
+      const problem = {
         apiVersion: 'factory.thopus.io/v1beta1',
-        kind: 'Brief',
+        kind: 'Problem',
         metadata: { name: 'b' },
         spec: { idea: 'x' },
       }
-      assert.equal((await write('POST', '/briefs', brief, 'application/json')).status, 201)
-      assert.equal((await write('PATCH', '/briefs/lens', [add('/spec/prompts/-', 'More')], JP)).status, 200)
+      assert.equal((await write('POST', '/problems', problem, 'application/json')).status, 201)
+      assert.equal((await write('PATCH', '/problems/lens', [add('/spec/prompts/-', 'More')], JP)).status, 200)
       assert.deepEqual(
         seen.map((r) => r.method),
         ['GET', 'POST', 'GET', 'PATCH'],
@@ -835,30 +851,30 @@ describe('server.mjs', () => {
     })
 
     const tested = (rv) => ({ op: 'test', path: '/metadata/resourceVersion', value: rv })
-    const releases = add('/spec/releases', [{ container: 'storefront' }])
+    const releases = add('/spec/releases', [{ unit: 'storefront' }])
 
-    it("sets a Brief's releases worked out from the Brief as it is, test and all", async () => {
+    it("sets a Problem's releases worked out from the Problem as it is, test and all", async () => {
       seen.length = 0
       const body = [tested('7'), add('/spec/paused', true), releases]
-      const res = await write('PATCH', '/briefs/lens', body, JP)
+      const res = await write('PATCH', '/problems/lens', body, JP)
       assert.equal(res.status, 200)
       assert.deepEqual(
         seen.map((r) => [r.method, r.url]),
         [
-          ['GET', `${api}/briefs/lens`],
-          ['PATCH', `${api}/briefs/lens?fieldManager=thopus-ui`],
+          ['GET', `${api}/problems/lens`],
+          ['PATCH', `${api}/problems/lens?fieldManager=thopus-ui`],
         ],
       )
       assert.deepEqual(seen[1].body, body)
     })
 
-    it("refuses a Brief's releases worked out from a stale Brief as a Conflict, and writes nothing", async () => {
+    it("refuses a Problem's releases worked out from a stale Problem as a Conflict, and writes nothing", async () => {
       seen.length = 0
-      const res = await write('PATCH', '/briefs/lens', [tested('6'), releases], JP)
+      const res = await write('PATCH', '/problems/lens', [tested('6'), releases], JP)
       assert.equal(res.status, 409)
       const answer = await res.json()
       assert.equal(answer.reason, 'Conflict')
-      assert.match(answer.message, /^Brief webshop\/lens changed since this page showed it, so nothing was saved/)
+      assert.match(answer.message, /^Problem webshop\/lens changed since this page showed it, so nothing was saved/)
       assert.deepEqual(
         seen.map((r) => r.method),
         ['GET'],
@@ -870,7 +886,7 @@ describe('server.mjs', () => {
     const testEntry = (i, value = SOURCES[i]) => ({ op: 'test', path: `${SRC}/${i}`, value })
     const answer = [testEntry(0), add(`${SRC}/0/accepted`, [412, 413]), { op: 'remove', path: `${SRC}/0/declined` }]
     // What goes upstream for a page's answer (#163): a test of the stored entry's name and of each list it has,
-    // of the Brief's generation when the answer adds a list the entry has not (#272), then the writes.
+    // of the Problem's generation when the answer adds a list the entry has not (#272), then the writes.
     const forwarded = (body) => {
       const i = Number(body[0].path.split('/').pop())
       const entry = SOURCES[i]
@@ -885,7 +901,7 @@ describe('server.mjs', () => {
     }
     const getAndPatch = () => seen.map((r) => [r.method, r.url])
 
-    it("sets one request source's accepted and declined, after a test of the entry as the Brief holds it (#163)", async () => {
+    it("sets one request source's accepted and declined, after a test of the entry as the Problem holds it (#163)", async () => {
       for (const body of [
         answer,
         [testEntry(0), add(`${SRC}/0/declined`, [415, 413]), { op: 'remove', path: `${SRC}/0/accepted` }],
@@ -894,11 +910,11 @@ describe('server.mjs', () => {
         [testEntry(1), add(`${SRC}/1/declined`, [7])],
       ]) {
         seen.length = 0
-        const res = await write('PATCH', '/briefs/sourced', body, JP)
+        const res = await write('PATCH', '/problems/sourced', body, JP)
         assert.equal(res.status, 200)
         assert.deepEqual(getAndPatch(), [
-          ['GET', `${api}/briefs/sourced`],
-          ['PATCH', `${api}/briefs/sourced?fieldManager=thopus-ui`],
+          ['GET', `${api}/problems/sourced`],
+          ['PATCH', `${api}/problems/sourced?fieldManager=thopus-ui`],
         ])
         assert.deepEqual(seen[1].body, forwarded(body))
       }
@@ -907,11 +923,11 @@ describe('server.mjs', () => {
     it('sends upstream no free text of the entry, only its name and numbers, so the API server’s test can match (#163)', async () => {
       const body = [testEntry(0, TEXTY), add(`${SRC}/0/declined`, [4]), add(`${SRC}/0/accepted`, [3, 5])]
       seen.length = 0
-      const res = await write('PATCH', '/briefs/texty', body, JP)
+      const res = await write('PATCH', '/problems/texty', body, JP)
       assert.equal(res.status, 200)
       assert.deepEqual(getAndPatch(), [
-        ['GET', `${api}/briefs/texty`],
-        ['PATCH', `${api}/briefs/texty?fieldManager=thopus-ui`],
+        ['GET', `${api}/problems/texty`],
+        ['PATCH', `${api}/problems/texty?fieldManager=thopus-ui`],
       ])
       assert.deepEqual(seen[1].body, [
         { op: 'test', path: `${SRC}/0/name`, value: 'rnd' },
@@ -935,7 +951,7 @@ describe('server.mjs', () => {
         { ...TEXTY, linear: { team: 'R&D<ops>' } },
       ]) {
         seen.length = 0
-        const res = await write('PATCH', '/briefs/texty', [testEntry(0, entry), add(`${SRC}/0/accepted`, [1])], JP)
+        const res = await write('PATCH', '/problems/texty', [testEntry(0, entry), add(`${SRC}/0/accepted`, [1])], JP)
         assert.equal(res.status, 409, JSON.stringify(entry))
         assert.deepEqual(
           seen.map((r) => r.method),
@@ -947,7 +963,7 @@ describe('server.mjs', () => {
     it('tests each list of the stored entry upstream, so a change to accepted or declined after the read is refused there (#163)', async () => {
       // The fake API does not run a test: this shows what the real one is given to run.
       seen.length = 0
-      const res = await write('PATCH', '/briefs/sourced', answer, JP)
+      const res = await write('PATCH', '/problems/sourced', answer, JP)
       assert.equal(res.status, 200)
       assert.deepEqual(seen[1].body.slice(0, 3), [
         { op: 'test', path: `${SRC}/0/name`, value: 'product' },
@@ -956,7 +972,7 @@ describe('server.mjs', () => {
       ])
     })
 
-    it('tests the Brief’s generation only when the answer adds a list the entry has not (#272)', async () => {
+    it('tests the Problem’s generation only when the answer adds a list the entry has not (#272)', async () => {
       for (const [body, tested] of [
         // Entry 0 has both lists: no generation test.
         [answer, false],
@@ -966,7 +982,7 @@ describe('server.mjs', () => {
         [[testEntry(1), add(`${SRC}/1/accepted`, [7]), add(`${SRC}/1/declined`, [8])], true],
       ]) {
         seen.length = 0
-        const res = await write('PATCH', '/briefs/sourced', body, JP)
+        const res = await write('PATCH', '/problems/sourced', body, JP)
         assert.equal(res.status, 200)
         const generation = seen[1].body.filter((op) => op.path === '/metadata/generation')
         assert.deepEqual(generation, tested ? [{ op: 'test', path: '/metadata/generation', value: 3 }] : [])
@@ -976,12 +992,12 @@ describe('server.mjs', () => {
       }
     })
 
-    it('refuses a first answer to a Brief without a generation, fail closed (#272)', async () => {
+    it('refuses a first answer to a Problem without a generation, fail closed (#272)', async () => {
       odd.entry = { name: 'rnd', credentialsSecretRef: { name: 'x' } }
       odd.generation = null
       try {
         seen.length = 0
-        const res = await write('PATCH', '/briefs/odd', [testEntry(0, odd.entry), add(`${SRC}/0/accepted`, [1])], JP)
+        const res = await write('PATCH', '/problems/odd', [testEntry(0, odd.entry), add(`${SRC}/0/accepted`, [1])], JP)
         assert.equal(res.status, 403)
         assert.deepEqual(
           seen.map((r) => r.method),
@@ -1000,7 +1016,7 @@ describe('server.mjs', () => {
         { ...SOURCES[0], accepted: [] },
       ]) {
         seen.length = 0
-        const res = await write('PATCH', '/briefs/sourced', [testEntry(0, stale), add(`${SRC}/0/accepted`, [1])], JP)
+        const res = await write('PATCH', '/problems/sourced', [testEntry(0, stale), add(`${SRC}/0/accepted`, [1])], JP)
         assert.equal(res.status, 409, JSON.stringify(stale))
         assert.deepEqual(
           seen.map((r) => r.method),
@@ -1018,7 +1034,7 @@ describe('server.mjs', () => {
       ]) {
         odd.entry = entry
         seen.length = 0
-        const res = await write('PATCH', '/briefs/odd', [testEntry(0, entry), add(`${SRC}/0/accepted`, [1])], JP)
+        const res = await write('PATCH', '/problems/odd', [testEntry(0, entry), add(`${SRC}/0/accepted`, [1])], JP)
         assert.equal(res.status, 403, JSON.stringify(entry))
         assert.match((await res.json()).message, /cannot test safely, so nothing was saved/)
         assert.deepEqual(
@@ -1031,7 +1047,7 @@ describe('server.mjs', () => {
     it('refuses an answer of more numbers than the CRD holds, and says how many it takes (#163)', async () => {
       const big = Array.from({ length: 201 }, (_, i) => i + 1)
       seen.length = 0
-      const res = await write('PATCH', '/briefs/sourced', [testEntry(0), add(`${SRC}/0/accepted`, big)], JP)
+      const res = await write('PATCH', '/problems/sourced', [testEntry(0), add(`${SRC}/0/accepted`, big)], JP)
       assert.equal(res.status, 403)
       assert.match((await res.json()).message, /each an add of 1 to 200 different numbers/)
       assert.equal(seen.length, 0)
@@ -1040,11 +1056,11 @@ describe('server.mjs', () => {
     it('refuses a request source answer worked out from an entry that has changed, and writes nothing (#163)', async () => {
       const changed = { ...SOURCES[0], accepted: [412, 500] }
       seen.length = 0
-      const res = await write('PATCH', '/briefs/sourced', [testEntry(0, changed), add(`${SRC}/0/accepted`, [1])], JP)
+      const res = await write('PATCH', '/problems/sourced', [testEntry(0, changed), add(`${SRC}/0/accepted`, [1])], JP)
       assert.equal(res.status, 409)
       const body = await res.json()
       assert.equal(body.reason, 'Conflict')
-      assert.match(body.message, /^Brief webshop\/sourced's request source "product" is not as this page showed it/)
+      assert.match(body.message, /^Problem webshop\/sourced's request source "product" is not as this page showed it/)
       assert.deepEqual(
         seen.map((r) => r.method),
         ['GET'],
@@ -1056,12 +1072,12 @@ describe('server.mjs', () => {
         // Entry 1 tested at place 0, and the other way round.
         [testEntry(0, SOURCES[1]), add(`${SRC}/0/accepted`, [1])],
         [testEntry(1, SOURCES[0]), add(`${SRC}/1/accepted`, [1])],
-        // An entry the Brief does not have, and one with the name only.
+        // An entry the Problem does not have, and one with the name only.
         [testEntry(5, { ...SOURCES[0], name: 'ghost' }), add(`${SRC}/5/accepted`, [1])],
         [testEntry(0, { name: 'product' }), add(`${SRC}/0/accepted`, [1])],
       ]) {
         seen.length = 0
-        const res = await write('PATCH', '/briefs/sourced', body, JP)
+        const res = await write('PATCH', '/problems/sourced', body, JP)
         assert.equal(res.status, 409, JSON.stringify(body))
         assert.deepEqual(
           seen.map((r) => r.method),
@@ -1070,9 +1086,9 @@ describe('server.mjs', () => {
       }
     })
 
-    it('passes on the API server’s answer to a request source answer for a Brief it cannot read, writing nothing (#163)', async () => {
+    it('passes on the API server’s answer to a request source answer for a Problem it cannot read, writing nothing (#163)', async () => {
       seen.length = 0
-      const res = await write('PATCH', '/briefs/gone', [testEntry(0), add(`${SRC}/0/accepted`, [1])], JP)
+      const res = await write('PATCH', '/problems/gone', [testEntry(0), add(`${SRC}/0/accepted`, [1])], JP)
       assert.equal(res.status, 404)
       assert.deepEqual(
         seen.map((r) => r.method),
@@ -1205,26 +1221,26 @@ describe('server.mjs', () => {
     // [what, method, path, content type, body, status]
     const refused = [
       // Other paths.
-      ['a patch of a Brief status', 'PATCH', '/briefs/lens/status', JP, [add('/spec/paused', true)], 405],
+      ['a patch of a Problem status', 'PATCH', '/problems/lens/status', JP, [add('/spec/paused', true)], 405],
       ['a patch of a Crew list', 'PATCH', '/crews', JP, [add('/spec/paused', true)], 405],
-      ['a patch of a Container list', 'PATCH', '/containers', MP, crewAnn('factory.thopus.io/retry'), 405],
+      ['a patch of a Unit list', 'PATCH', '/units', MP, crewAnn('factory.thopus.io/retry'), 405],
       ['a patch of one Task', 'PATCH', '/tasks/t1', JP, [add('/spec/goal', 'x')], 405],
-      ['a patch of a System', 'PATCH', '/softwaresystems/shop', JP, [add('/spec/x', 1)], 405],
+      ['a patch of a Connector', 'PATCH', '/connectors/shop', JP, [add('/spec/x', 1)], 405],
       ['a patch of an Agent', 'PATCH', '/agents/claude', JP, [add('/spec/model', 'x')], 405],
       ['a POST of a Crew', 'POST', '/crews', 'application/json', { kind: 'Crew' }, 405],
       // Other methods on a path the table writes.
       ['a POST to one Crew', 'POST', '/crews/orders-api', 'application/json', {}, 403],
-      ['a POST to one Container', 'POST', '/containers/orders-api', MP, crewAnn('factory.thopus.io/retry'), 403],
+      ['a POST to one Unit', 'POST', '/units/orders-api', MP, crewAnn('factory.thopus.io/retry'), 403],
       ['a PATCH of the Task list', 'PATCH', '/tasks', JP, [add('/spec/goal', 'x')], 403],
       ['a PUT of a Crew', 'PUT', '/crews/orders-api', 'application/json', {}, 405],
-      ['a DELETE of a Container', 'DELETE', '/containers/orders-api', 'application/json', {}, 405],
+      ['a DELETE of a Unit', 'DELETE', '/units/orders-api', 'application/json', {}, 405],
       ['a DELETE of a Task', 'DELETE', '/tasks/t1', 'application/json', {}, 405],
       // Other content types.
       ['a merge patch of a Crew setting', 'PATCH', '/crews/orders-api', MP, { spec: { paused: true } }, 403],
       [
-        'a JSON patch of a Container annotation',
+        'a JSON patch of a Unit annotation',
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         JP,
         [add('/metadata/annotations/x', 'y')],
         403,
@@ -1233,19 +1249,19 @@ describe('server.mjs', () => {
       ['a server-side apply of a Crew', 'PATCH', '/crews/orders-api', 'application/apply-patch+yaml', {}, 415],
       ['a Task as a form', 'POST', '/tasks', 'application/x-www-form-urlencoded', 'goal=x', 415],
       // Other fields.
-      ["a Brief's idea", 'PATCH', '/briefs/lens', JP, [add('/spec/idea', 'x')], 403],
-      ["a Brief's agents", 'PATCH', '/briefs/lens', JP, [add('/spec/agents', {})], 403],
-      ["a Brief's releases with no test of its resourceVersion", 'PATCH', '/briefs/lens', JP, [releases], 403],
+      ["a Problem's idea", 'PATCH', '/problems/lens', JP, [add('/spec/idea', 'x')], 403],
+      ["a Problem's agents", 'PATCH', '/problems/lens', JP, [add('/spec/agents', {})], 403],
+      ["a Problem's releases with no test of its resourceVersion", 'PATCH', '/problems/lens', JP, [releases], 403],
       [
-        'a test of a Brief field other than its resourceVersion',
+        'a test of a Problem field other than its resourceVersion',
         'PATCH',
-        '/briefs/lens',
+        '/problems/lens',
         JP,
         [{ op: 'test', path: '/spec/idea', value: 'x' }, releases],
         403,
       ],
-      ['a test of an empty resourceVersion', 'PATCH', '/briefs/lens', JP, [tested(''), releases], 403],
-      ['a test alone', 'PATCH', '/briefs/lens', JP, [tested('7')], 403],
+      ['a test of an empty resourceVersion', 'PATCH', '/problems/lens', JP, [tested(''), releases], 403],
+      ['a test alone', 'PATCH', '/problems/lens', JP, [tested('7')], 403],
       ["a Crew's publishing with no test of its resourceVersion", 'PATCH', '/crews/orders-api', JP, [publish], 403],
       [
         "a Crew's publishing removed with no test of its resourceVersion",
@@ -1257,9 +1273,9 @@ describe('server.mjs', () => {
       ],
       ['a test of a Crew alone', 'PATCH', '/crews/orders-api', JP, [tested('7')], 403],
       [
-        'a Brief setting with a prompt',
+        'a Problem setting with a prompt',
         'PATCH',
-        '/briefs/lens',
+        '/problems/lens',
         JP,
         [add('/spec/paused', true), add('/spec/prompts/-', 'x')],
         403,
@@ -1321,7 +1337,7 @@ describe('server.mjs', () => {
         [add('/spec/schedules/-', { ...taken, cron: 6 })],
         403,
       ],
-      ['a schedule added to a Brief', 'PATCH', '/briefs/lens', JP, [add('/spec/schedules/-', taken)], 403],
+      ['a schedule added to a Problem', 'PATCH', '/problems/lens', JP, [add('/spec/schedules/-', taken)], 403],
       ['a schedule added to a Standard', 'PATCH', '/standards/go-service', JP, [add('/spec/schedules/-', taken)], 403],
       ["a Crew's paused as a string", 'PATCH', '/crews/orders-api', JP, [add('/spec/paused', 'true')], 403],
       ["a Crew's parallel as a fraction", 'PATCH', '/crews/orders-api', JP, [add('/spec/parallel', 1.5)], 403],
@@ -1346,9 +1362,9 @@ describe('server.mjs', () => {
       ['another Crew annotation', 'PATCH', '/crews/orders-api', MP, crewAnn('factory.thopus.io/paused-by'), 403],
       ['the retry annotation on a Crew', 'PATCH', '/crews/orders-api', MP, crewAnn('factory.thopus.io/retry'), 403],
       [
-        'the run-schedule annotation on a Container',
+        'the run-schedule annotation on a Unit',
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         MP,
         crewAnn('factory.thopus.io/run-schedule'),
         403,
@@ -1362,25 +1378,18 @@ describe('server.mjs', () => {
         403,
       ],
       [
-        'the re-run annotation on a Container',
+        'the re-run annotation on a Unit',
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         MP,
         crewAnn('factory.thopus.io/rerun-release'),
         403,
       ],
-      [
-        'a retry annotation removed',
-        'PATCH',
-        '/containers/orders-api',
-        MP,
-        crewAnn('factory.thopus.io/retry', null),
-        403,
-      ],
+      ['a retry annotation removed', 'PATCH', '/units/orders-api', MP, crewAnn('factory.thopus.io/retry', null), 403],
       [
         'a retry with a label',
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         MP,
         { metadata: { annotations: { 'factory.thopus.io/retry': '1' }, labels: { a: 'b' } } },
         403,
@@ -1388,23 +1397,16 @@ describe('server.mjs', () => {
       [
         'a retry with a spec change',
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         MP,
         { ...crewAnn('factory.thopus.io/retry'), spec: { x: 1 } },
         403,
       ],
-      ['a retry as null', 'PATCH', '/containers/orders-api', MP, 'null', 403],
-      ["a Container's checks as a merge patch", 'PATCH', '/containers/orders-api', MP, { spec: { checks: 'x' } }, 403],
-      ["a Container's checks as a boolean", 'PATCH', '/containers/orders-api', JP, [add('/spec/checks', true)], 403],
-      [
-        "a Container's checks removed",
-        'PATCH',
-        '/containers/orders-api',
-        JP,
-        [{ op: 'remove', path: '/spec/checks' }],
-        403,
-      ],
-      ["a Container's Standard", 'PATCH', '/containers/orders-api', JP, [add('/spec/standardRef', { name: 'x' })], 403],
+      ['a retry as null', 'PATCH', '/units/orders-api', MP, 'null', 403],
+      ["a Unit's checks as a merge patch", 'PATCH', '/units/orders-api', MP, { spec: { checks: 'x' } }, 403],
+      ["a Unit's checks as a boolean", 'PATCH', '/units/orders-api', JP, [add('/spec/checks', true)], 403],
+      ["a Unit's checks removed", 'PATCH', '/units/orders-api', JP, [{ op: 'remove', path: '/spec/checks' }], 403],
+      ["a Unit's Standard", 'PATCH', '/units/orders-api', JP, [add('/spec/standardRef', { name: 'x' })], 403],
       // The approval of a deploy: one entry's approved, after a test of that entry's target and of the approval the page showed, and nothing else (#1163, #1461).
       ...[
         ['an approval without the test of its target', [add('/spec/deploy/1/approved', 'v1')]],
@@ -1531,11 +1533,11 @@ describe('server.mjs', () => {
             { ...add('/spec/deploy/1/approved', 'v1'), from: '/x' },
           ],
         ],
-      ].map(([what, body]) => [what, 'PATCH', '/containers/orders-api', JP, body, 403]),
+      ].map(([what, body]) => [what, 'PATCH', '/units/orders-api', JP, body, 403]),
       [
         'an approval as a merge patch',
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         MP,
         { spec: { deploy: [{ target: 'prod', approved: 'v1' }] } },
         403,
@@ -1549,9 +1551,9 @@ describe('server.mjs', () => {
         403,
       ],
       [
-        "a Container's checks with another field",
+        "a Unit's checks with another field",
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         JP,
         [add('/spec/checks', 'BeforeRelease'), add('/spec/type', 'worker')],
         403,
@@ -1559,7 +1561,7 @@ describe('server.mjs', () => {
       [
         'a take and a keep at once',
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         MP,
         {
           metadata: {
@@ -1571,21 +1573,14 @@ describe('server.mjs', () => {
       [
         'a take with a retry',
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         MP,
         { metadata: { annotations: { 'factory.thopus.io/standard-take': 'v1', 'factory.thopus.io/retry': '1' } } },
         403,
       ],
-      [
-        'another Container annotation',
-        'PATCH',
-        '/containers/orders-api',
-        MP,
-        crewAnn('factory.thopus.io/standard'),
-        403,
-      ],
-      ['a take as a number', 'PATCH', '/containers/orders-api', MP, crewAnn('factory.thopus.io/standard-take', 1), 403],
-      ['a keep removed', 'PATCH', '/containers/orders-api', MP, crewAnn('factory.thopus.io/standard-keep', null), 403],
+      ['another Unit annotation', 'PATCH', '/units/orders-api', MP, crewAnn('factory.thopus.io/standard'), 403],
+      ['a take as a number', 'PATCH', '/units/orders-api', MP, crewAnn('factory.thopus.io/standard-take', 1), 403],
+      ['a keep removed', 'PATCH', '/units/orders-api', MP, crewAnn('factory.thopus.io/standard-keep', null), 403],
       [
         'the take annotation on a Crew',
         'PATCH',
@@ -1611,11 +1606,11 @@ describe('server.mjs', () => {
         403,
       ],
       [
-        'a Task with a Brief',
+        'a Task with a Problem',
         'POST',
         '/tasks',
         'application/json',
-        { ...task, spec: { ...task.spec, briefRef: { name: 'b' } } },
+        { ...task, spec: { ...task.spec, problemRef: { name: 'b' } } },
         403,
       ],
       [
@@ -1673,9 +1668,9 @@ describe('server.mjs', () => {
         403,
       ],
       [
-        "a Brief's prompt replaced",
+        "a Problem's prompt replaced",
         'PATCH',
-        '/briefs/lens',
+        '/problems/lens',
         JP,
         [{ op: 'replace', path: '/spec/prompts/0', value: 'x' }],
         403,
@@ -1822,7 +1817,7 @@ describe('server.mjs', () => {
         return cases.map(([what, body]) => [
           `${what} in a request source patch (#163)`,
           'PATCH',
-          '/briefs/sourced',
+          '/problems/sourced',
           JP,
           body,
           403,
@@ -1831,7 +1826,7 @@ describe('server.mjs', () => {
       [
         'a request source answer as a merge patch',
         'PATCH',
-        '/briefs/sourced',
+        '/problems/sourced',
         MP,
         { spec: { requestSources: [] } },
         415,
@@ -1845,28 +1840,28 @@ describe('server.mjs', () => {
         403,
       ],
       [
-        'a request source answer on a Container',
+        'a request source answer on a Unit',
         'PATCH',
-        '/containers/orders-api',
+        '/units/orders-api',
         JP,
         [testEntry(0), add(`${SRC}/0/accepted`, [1])],
         403,
       ],
-      ['a request source answer as a POST', 'POST', '/briefs/sourced', 'application/json', {}, 403],
+      ['a request source answer as a POST', 'POST', '/problems/sourced', 'application/json', {}, 403],
       [
         'a request source answer as an object',
         'PATCH',
-        '/briefs/sourced',
+        '/problems/sourced',
         JP,
         { op: 'add', path: `${SRC}/0/accepted`, value: [1] },
         403,
       ],
-      ['a request source answer as a string', 'PATCH', '/briefs/sourced', JP, 'not a patch', 403],
-      ['an empty patch of a Brief with a request source', 'PATCH', '/briefs/sourced', JP, [], 403],
+      ['a request source answer as a string', 'PATCH', '/problems/sourced', JP, 'not a patch', 403],
+      ['an empty patch of a Problem with a request source', 'PATCH', '/problems/sourced', JP, [], 403],
       [
         'a request source answer from another site',
         'PATCH',
-        '/briefs/sourced',
+        '/problems/sourced',
         JP,
         [testEntry(0), add(`${SRC}/0/accepted`, [1])],
         403,
@@ -2104,10 +2099,10 @@ describe('server.mjs', () => {
       const { cookie } = await signIn({ change: { groups: ['factory-actors', 'leads'] } })
       seen.length = 0
       assert.equal((await fetch(`${oidcBase}${api}/crews`, { headers: { cookie } })).status, 200)
-      const res = await fetch(`${oidcBase}${api}/briefs`, {
+      const res = await fetch(`${oidcBase}${api}/problems`, {
         method: 'POST',
         headers: { cookie, 'content-type': 'application/json' },
-        body: JSON.stringify({ apiVersion: 'factory.thopus.io/v1beta1', kind: 'Brief', spec: { idea: 'x' } }),
+        body: JSON.stringify({ apiVersion: 'factory.thopus.io/v1beta1', kind: 'Problem', spec: { idea: 'x' } }),
       })
       assert.equal(res.status, 201)
       assert.deepEqual(
@@ -2123,7 +2118,7 @@ describe('server.mjs', () => {
     it('refuses a write with no session, or an unknown one, with 401 and a message to sign in', async () => {
       for (const cookie of [undefined, '__Host-c4ui_session=made-up']) {
         seen.length = 0
-        const res = await fetch(`${oidcBase}${api}/briefs/lens`, {
+        const res = await fetch(`${oidcBase}${api}/problems/lens`, {
           method: 'PATCH',
           headers: { 'content-type': 'application/json-patch+json', ...(cookie ? { cookie } : {}) },
           body: JSON.stringify(pause),
@@ -2174,13 +2169,13 @@ describe('server.mjs', () => {
 
     it('signs in from two tabs of one browser at once, each back to its own page', async () => {
       const first = await startSignIn('/crews/webshop/builders')
-      const second = await startSignIn('/briefs')
+      const second = await startSignIn('/problems')
       assert.notEqual(first.cookie.split('=')[0], second.cookie.split('=')[0], 'each sign-in has its own cookie')
       // The browser sends both cookies to each callback; the second tab answers first.
       const both = `${first.cookie}; ${second.cookie}`
       const two = await finishSignIn({ ...second, cookie: both })
       const one = await finishSignIn({ ...first, cookie: both })
-      assert.deepEqual([two.back.status, two.back.headers.get('location')], [302, '/briefs'])
+      assert.deepEqual([two.back.status, two.back.headers.get('location')], [302, '/problems'])
       assert.deepEqual([one.back.status, one.back.headers.get('location')], [302, '/crews/webshop/builders'])
       // Each callback clears only its own login cookie.
       assert.ok(
@@ -2284,10 +2279,10 @@ describe('server.mjs', () => {
     it('without the OIDC settings, signs nobody in and refuses every write', async () => {
       assert.equal((await fetch(`${bareBase}/ui/login`, { redirect: 'manual' })).status, 503)
       seen.length = 0
-      const res = await fetch(`${bareBase}${api}/briefs`, {
+      const res = await fetch(`${bareBase}${api}/problems`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ apiVersion: 'factory.thopus.io/v1beta1', kind: 'Brief', spec: {} }),
+        body: JSON.stringify({ apiVersion: 'factory.thopus.io/v1beta1', kind: 'Problem', spec: {} }),
       })
       assert.equal(res.status, 401)
       assert.equal(seen.length, 0)
@@ -2326,7 +2321,7 @@ describe('server.mjs', () => {
 
   it('streams a watch without waiting for it to end', async () => {
     const res = await fetch(
-      `${base}/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/containers?watch=1&resourceVersion=1`,
+      `${base}/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/units?watch=1&resourceVersion=1`,
     )
     assert.equal(res.status, 200)
     const reader = res.body.getReader()
@@ -2345,7 +2340,7 @@ describe('server.mjs', () => {
     seen.length = 0
     watches.length = 0
     const q = new URLSearchParams()
-    q.append('w', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/containers')
+    q.append('w', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/units')
     q.append('rv', '7')
     q.append('w', '/apis/factory.thopus.io/v1beta1/namespaces/webshop/sessions')
     q.append('rv', 'old')
@@ -2378,7 +2373,7 @@ describe('server.mjs', () => {
         },
       ],
     )
-    const upstreamWatch = seen.find((r) => r.url.includes('containers'))
+    const upstreamWatch = seen.find((r) => r.url.includes('units'))
     assert.match(upstreamWatch.url, /watch=1&resourceVersion=7&allowWatchBookmarks=true&timeoutSeconds=300/)
     assert.equal(upstreamWatch.headers.cookie, undefined)
     assert.equal(upstreamWatch.headers.authorization, undefined)
@@ -2472,10 +2467,10 @@ describe('server.mjs', () => {
 
   describe('the Host it answers (DNS rebinding)', () => {
     const projects = '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/projects'
-    const briefs = '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/briefs'
-    const brief = {
+    const problems = '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/problems'
+    const problem = {
       apiVersion: 'factory.thopus.io/v1beta1',
-      kind: 'Brief',
+      kind: 'Problem',
       metadata: { name: 'lens' },
       spec: { idea: 'A camera app that reads labels aloud' },
     }
@@ -2502,7 +2497,7 @@ describe('server.mjs', () => {
           ['GET', '/k8s-watch?w=x'],
           ['GET', '/factory/health'],
           ['GET', '/'],
-          ['POST', briefs, brief],
+          ['POST', problems, problem],
         ]) {
           const res = await request(base, method, p, host, body)
           assert.equal(res.status, 421, `${method} ${p}`)
@@ -2533,7 +2528,7 @@ describe('server.mjs', () => {
     for (const host of ['factory.example.com', 'ui.internal:443', 'localhost:8080']) {
       it(`answers a configured or local Host ${host}, for reads and writes`, async () => {
         assert.equal((await request(namedBase, 'GET', projects, host)).status, 200)
-        assert.equal((await request(namedBase, 'POST', briefs, host, brief)).status, 201)
+        assert.equal((await request(namedBase, 'POST', problems, host, problem)).status, 201)
       })
     }
   })
@@ -2586,8 +2581,8 @@ describe('resolveUpstream', () => {
 
 // #272: two first answers to the same list of a request source, landing
 // together, against the fake API, which runs JSON patch tests as the API
-// server does. Each request's read of the Brief is held until both have read
-// it, so both work from the same Brief; the second write is refused, and the
+// server does. Each request's read of the Problem is held until both have read
+// it, so both work from the same Problem; the second write is refused, and the
 // first answer stays.
 describe('two first answers to a request source landing together (#272)', () => {
   const NS = 'webshop'
@@ -2595,15 +2590,15 @@ describe('two first answers to a request source landing together (#272)', () => 
   let gate
   let ui
   let uiBase
-  // Whether the gate pairs the reads of the Brief.
+  // Whether the gate pairs the reads of the Problem.
   let pairing = true
 
   before(async () => {
     api = fakeApi(NS)
     const apiUrl = await listenFake(api.server)
-    api.add('briefs', {
+    api.add('problems', {
       apiVersion: 'factory.thopus.io/v1beta1',
-      kind: 'Brief',
+      kind: 'Problem',
       metadata: { name: 'feedback' },
       spec: {
         idea: 'x',
@@ -2616,7 +2611,7 @@ describe('two first answers to a request source landing together (#272)', () => 
         ],
       },
     })
-    // Holds each GET of the Brief until two are waiting, then lets both through.
+    // Holds each GET of the Problem until two are waiting, then lets both through.
     const held = []
     gate = http.createServer((req, res) => {
       const pass = () => {
@@ -2626,7 +2621,7 @@ describe('two first answers to a request source landing together (#272)', () => 
         })
         req.pipe(up)
       }
-      if (!pairing || req.method !== 'GET' || !req.url.endsWith('/briefs/feedback')) return pass()
+      if (!pairing || req.method !== 'GET' || !req.url.endsWith('/problems/feedback')) return pass()
       held.push(pass)
       if (held.length === 2) for (const go of held.splice(0)) go()
     })
@@ -2653,7 +2648,7 @@ describe('two first answers to a request source landing together (#272)', () => 
     credentialsSecretRef: { name: 'product-linear' },
   }
   const answer = (numbers) =>
-    fetch(`${uiBase}/k8s/apis/factory.thopus.io/v1beta1/namespaces/${NS}/briefs/feedback`, {
+    fetch(`${uiBase}/k8s/apis/factory.thopus.io/v1beta1/namespaces/${NS}/problems/feedback`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json-patch+json' },
       body: JSON.stringify([
@@ -2669,14 +2664,14 @@ describe('two first answers to a request source landing together (#272)', () => 
     const refused = await (one.status === 422 ? one : two).json()
     assert.equal(refused.message, 'the server rejected our request due to an error in our request')
     const won = one.status === 200 ? [412] : [418]
-    assert.deepEqual(api.get('briefs', 'feedback').spec.requestSources[0].accepted, won)
-    assert.equal(api.get('briefs', 'feedback').metadata.generation, 2)
+    assert.deepEqual(api.get('problems', 'feedback').spec.requestSources[0].accepted, won)
+    assert.equal(api.get('problems', 'feedback').metadata.generation, 2)
   })
 
-  it('takes the next answer, worked out from the Brief as it is now', async () => {
+  it('takes the next answer, worked out from the Problem as it is now', async () => {
     pairing = false
-    const stored = api.get('briefs', 'feedback').spec.requestSources[0]
-    const res = await fetch(`${uiBase}/k8s/apis/factory.thopus.io/v1beta1/namespaces/${NS}/briefs/feedback`, {
+    const stored = api.get('problems', 'feedback').spec.requestSources[0]
+    const res = await fetch(`${uiBase}/k8s/apis/factory.thopus.io/v1beta1/namespaces/${NS}/problems/feedback`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json-patch+json' },
       body: JSON.stringify([
@@ -2685,6 +2680,6 @@ describe('two first answers to a request source landing together (#272)', () => 
       ]),
     })
     assert.equal(res.status, 200)
-    assert.deepEqual(api.get('briefs', 'feedback').spec.requestSources[0].declined, [500])
+    assert.deepEqual(api.get('problems', 'feedback').spec.requestSources[0].declined, [500])
   })
 })

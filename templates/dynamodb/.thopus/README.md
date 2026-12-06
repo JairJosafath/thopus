@@ -1,7 +1,7 @@
 # dynamodb (Connector)
 
-Connects a Container on an AWS Framework to a DynamoDB table. A Container gets
-it through a Relationship to a DataStore backed by this Connector, so the table
+Connects a Unit on an AWS Framework to a DynamoDB table. A Unit gets
+it by naming this Connector in its `connectorRefs`, so the table
 is the model's, not the Framework's.
 
 - **Supports:** `function`, `service`, `worker`, `job`
@@ -14,7 +14,7 @@ is the model's, not the Framework's.
 - **Tier and backups:** the table follows the Standard's `TIER_RULES`, as the
   Framework's own tables do: in production it is retained, deletion-protected
   and has point-in-time recovery, and the stack's AWS Backup plan selects it by
-  the stack's tag, with the retention and copy region of the Container's
+  the stack's tag, with the retention and copy region of the Unit's
   `spec.operations`; in development it goes with the stack. Restoring it is the
   table branch of `docs/runbook.md`.
 - **Who uses the table:** `connectDynamoDB(scope, user, rules)` takes a
@@ -29,11 +29,11 @@ is the model's, not the Framework's.
   `aws-event-ts` and `aws-schedule-ts` (`worker` and `job`, since v1.3.0,
   #1741). A Framework that renders no `infra/connectors.ts` doesn't wire it,
   and `connector_dynamodb.ts.tmpl` refuses it with
-  `{{ fail }}`: the Container fails with a `TemplateError` naming the
+  `{{ fail }}`: the Unit fails with a `TemplateError` naming the
   Framework and the Connector, rather than getting a file nothing calls.
 
-One table per Container: two DataStores on this Connector are one table. Like
-every Connector it only scaffolds; the table is made when the Container's stack
+One table per Unit: naming this Connector twice is still one table. Like
+every Connector it only scaffolds; the table is made when the Unit's stack
 is deployed, not by the factory.
 
 See the python-fastapi template's `.thopus/README.md` for how templates are rendered.

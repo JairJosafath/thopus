@@ -6,19 +6,19 @@ import type { Crew } from '../../k8s/types'
 import { ExternalLinkIcon } from '../icons'
 import type { ObjectHref } from '../Factory'
 import { PanelState } from '../PanelState'
-import type { Problem } from '../../k8s/sources'
+import type { Trouble } from '../../k8s/sources'
 import { When } from '../bits'
 
 export function ReleasesPanel({
   crews,
   loaded,
-  problems,
+  troubles,
   pageHref,
 }: {
   crews: Crew[]
   loaded: boolean
   /** The failed read of Crews, which carry the releases. */
-  problems?: Problem[]
+  troubles?: Trouble[]
   pageHref: ObjectHref
 }) {
   const rows = crewReleases(crews)
@@ -33,13 +33,13 @@ export function ReleasesPanel({
       <PanelState
         small
         loaded={loaded}
-        problems={problems}
+        troubles={troubles}
         empty={!rows.length}
         loading="Loading the releases…"
         emptyText="No release yet: a Crew tags one once its milestone is done."
       >
         <ul className="crews">
-          {rows.map(({ key, namespace, crew, container, release }) => {
+          {rows.map(({ key, namespace, crew, unit, release }) => {
             const href = pageHref(namespace, 'Crew', crew)
             const failed = release.run === 'Failed' || release.publish?.state === 'Failed'
             return (
@@ -56,7 +56,7 @@ export function ReleasesPanel({
                   ) : (
                     <span className="mono">{crew}</span>
                   )}
-                  {container !== crew ? <span className="mono"> ({container})</span> : null}
+                  {unit !== crew ? <span className="mono"> ({unit})</span> : null}
                 </div>
                 <dl className="facts crew-facts">
                   <dt>Tagged</dt>

@@ -58,7 +58,7 @@ func (w *taskWorld) checkingPushedAgain() string {
 		State: ports.CheckFailure}); err != nil {
 		w.t.Fatal(err)
 	}
-	w.g.SetCommitRuns(owner, container, commit, ports.WorkflowRun{ID: failedRun, Workflow: "ci", Event: "push",
+	w.g.SetCommitRuns(owner, unit, commit, ports.WorkflowRun{ID: failedRun, Workflow: "ci", Event: "push",
 		Status: model.CIRunCompleted, Conclusion: "failure", URL: "http://host.test/runs/7"})
 	return commit
 }
@@ -75,7 +75,7 @@ func TestTaskTickRerunsTheChecksOfACommitPushedAgain336(t *testing.T) {
 	if p.ChecksRerunDue || !p.ChecksRerunAt.Equal(w.in.Now) {
 		t.Errorf("progress = %+v, want the rerun asked for now and none due", p)
 	}
-	if got := w.g.Reruns(owner, container, failedRun); got != 1 {
+	if got := w.g.Reruns(owner, unit, failedRun); got != 1 {
 		t.Errorf("reruns of run %d = %d, want 1", failedRun, got)
 	}
 }
@@ -86,7 +86,7 @@ func TestTaskTickRerunsTheChecksOfACommitPushedAgain336(t *testing.T) {
 func TestTaskTickReadsAFailureWithNoRunToRunAgain336(t *testing.T) {
 	w := newTaskWorld(t)
 	commit := w.checkingPushedAgain()
-	w.g.SetCommitRuns(owner, container, commit, ports.WorkflowRun{ID: failedRun, Workflow: "ci", Event: "push",
+	w.g.SetCommitRuns(owner, unit, commit, ports.WorkflowRun{ID: failedRun, Workflow: "ci", Event: "push",
 		Status: model.CIRunCompleted, Conclusion: "success"})
 	res := w.tick()
 	if res.Step.Action != model.ActionWait || res.Step.Recheck ||
@@ -126,16 +126,16 @@ func TestTaskTickWaitsForTheRunsBeforeARerun336(t *testing.T) {
 		facts.CIRun = model.CIRun{Commit: commit, State: model.CIRunCompleted}
 		return facts, nil
 	}
-	w.g.SetCommitRuns(owner, container, commit, ports.WorkflowRun{ID: failedRun, Workflow: "ci", Event: "push",
+	w.g.SetCommitRuns(owner, unit, commit, ports.WorkflowRun{ID: failedRun, Workflow: "ci", Event: "push",
 		Status: "running"})
 	res := w.tick()
 	if res.Step.Action != model.ActionWait || !res.Step.Recheck ||
 		!strings.Contains(res.Step.Message, "waiting for the CI runs at the commit to end first") {
 		t.Fatalf("step = %+v, want a wait for the runs that rechecks", res.Step)
 	}
-	if !res.Record.Progress.ChecksRerunDue || w.g.Reruns(owner, container, failedRun) != 0 {
+	if !res.Record.Progress.ChecksRerunDue || w.g.Reruns(owner, unit, failedRun) != 0 {
 		t.Errorf("progress %+v, reruns %d; want the rerun still due, none asked", res.Record.Progress,
-			w.g.Reruns(owner, container, failedRun))
+			w.g.Reruns(owner, unit, failedRun))
 	}
 }
 
@@ -154,7 +154,7 @@ func TestTaskTickFailsWhereTheHostRefusesARerun336(t *testing.T) {
 				t.Fatal(err)
 			}
 			pr := rec.PullRequest
-			w.g.RefuseRerun(owner, container, failedRun, true)
+			w.g.RefuseRerun(owner, unit, failedRun, true)
 			var said []model.TaskStep
 			if words == "the runtime's" {
 				w.in.Ending = func(ctx context.Context, _ model.TaskFacts, step model.TaskStep) error {
@@ -176,8 +176,8 @@ func TestTaskTickFailsWhereTheHostRefusesARerun336(t *testing.T) {
 			if res.Record.Progress.Phase != model.TaskFailed || res.Record.Reason != model.ReasonNoCIResult {
 				t.Fatalf("record = %+v, want Failed, NoCIResult", res.Record)
 			}
-			comments := w.g.PullComments(owner, container, pr)
-			issue := w.g.Issue(owner, container, w.in.Issue)
+			comments := w.g.PullComments(owner, unit, pr)
+			issue := w.g.Issue(owner, unit, w.in.Issue)
 			if words == "the runtime's" {
 				if len(said) != 1 || said[0].Action != model.ActionFail || len(comments) != 0 ||
 					slices.Contains(issue.Labels, model.LabelNeedsHuman) {
@@ -215,7 +215,7 @@ func TestTaskTickOpensThePullRequestTheRuntimeWrites336(t *testing.T) {
 	if len(asked) != 1 || asked[0].Run.Result == nil || asked[0].Run.Result.Summary != "Added the orders." {
 		t.Fatalf("Pull asked with %+v, want the round's facts with its run's result", asked)
 	}
-	title, body := w.g.PullText(owner, container, res.Record.PullRequest)
+	title, body := w.g.PullText(owner, unit, res.Record.PullRequest)
 	if title != "The runtime's title" || body != "The runtime's description." {
 		t.Errorf("pull request %q, %q; want the runtime's", title, body)
 	}

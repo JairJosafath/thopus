@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 // Package scaffold turns pinned template layers into the file tree of a new
-// Container repository. It renders the layers in a fixed order, fails when two
+// Unit repository. It renders the layers in a fixed order, fails when two
 // layers write the same path, assembles .devcontainer/ and writes the identity file.
 //
 // It is pure: files in, files out. It must not import Kubernetes,
@@ -91,44 +91,50 @@ func ReadTree(fsys fs.FS) (Tree, error) {
 
 // Input is the data every template receives.
 type Input struct {
-	Project        string
-	SoftwareSystem string
-	Container      string
-	DisplayName    string
-	// Description is the Container's spec.description: what the application
-	// does, for a README to say. Empty when the Container gives none.
+	// Project is the namespace's Project.
+	Project string
+	// Problem is the Problem the Unit is part of.
+	Problem string
+	// Unit is the Unit's name.
+	Unit string
+	// Path is the folder of the repository the Unit's code is in, "" for
+	// its root: every Unit sits at a repository's root for now.
+	Path        string
+	DisplayName string
+	// Description is the Unit's spec.description: what the application
+	// does, for a README to say. Empty when the Unit gives none.
 	Description string
 	Type        string
 	// Framework, Standard, Compute and Deployment name the chosen catalog entries.
-	// Standard, Compute and Deployment are empty when the Container doesn't pick one.
+	// Standard, Compute and Deployment are empty when the Unit doesn't pick one.
 	Framework  string
 	Standard   string
 	Compute    string
 	Deployment string
 	// Bundle is the name of the Bundle the four were expanded from, or empty
-	// when the Container named its sides. The commit records the expansion so
+	// when the Unit named its sides. The commit records the expansion so
 	// a recovered scaffold reports a Bundle changed since.
 	Bundle string
 	// Connectors are the unique Connector names, sorted.
 	Connectors []string
-	// Domains are the names of the Domains the Container's system is about,
+	// Domains are the names of the Domains the Unit's Problem is about,
 	// sorted; their Markdown lands under docs/agents/domain/<name>/, so a
 	// Standard's agent guide can point the implementer at it.
 	Domains []string
 	// Checks is when CI runs the full check: EveryChange or BeforeRelease, as
 	// model.EffectiveChecks decides. Empty reads as EveryChange.
 	Checks string
-	// Operations is the Container's spec.operations with its defaults filled
+	// Operations is the Unit's spec.operations with its defaults filled
 	// in (model.ResolveOperations), for a template to render
 	// infra/operations.ts from. It holds no tier: that is the deploy target's.
 	Operations model.Operations
-	// CI is the CI system the Container's repository runs. A layer's
+	// CI is the CI system the Unit's repository runs. A layer's
 	// .thopus/ci/<CI.Name>/ folder renders at the repository root.
 	CI model.CI
-	// NpmScope is the npm scope the Container's package is named under
+	// NpmScope is the npm scope the Unit's package is named under
 	// (@thopus by default; the GitProvider's spec.packages sets another).
 	// A Framework that publishes an npm package names it
-	// {{ .NpmScope }}/{{ .Container }}; the name is set at scaffold time and
+	// {{ .NpmScope }}/{{ .Unit }}; the name is set at scaffold time and
 	// never again. The controller fills it: an empty scope is a bug there.
 	NpmScope string
 	// GoModule is the module path a Framework that is a Go module declares,
@@ -145,14 +151,14 @@ type Input struct {
 	// the release model.ToolchainRelease names.
 	CIImages model.CIImages
 	// FrameworkFiles are the paths the Framework layer renders for the
-	// Container at the ref it was scaffolded at, sorted, so a later layer can
+	// Unit at the ref it was scaffolded at, sorted, so a later layer can
 	// tell what that version of the Framework has:
 	// {{ if has .FrameworkFiles "infra/operations.ts" }}. Build sets it after
 	// the Framework renders, and a Standard update from the Framework at its
 	// recorded ref. The Framework's own render has none.
 	FrameworkFiles []string
 	// License is the license the repository is scaffolded with: the
-	// Container's spec.license, else its Project's (ResolveLicense). Build
+	// Unit's spec.license, else its Project's (ResolveLicense). Build
 	// writes its text as LICENSE and records the id in .thopus.yaml; with
 	// an empty ID it writes none, and a layer may.
 	License License
@@ -188,7 +194,7 @@ const (
 	// metaDir holds a template's input for the factory. It is never copied.
 	metaDir = ".thopus/"
 	// ciDir holds a folder per CI system the template supports, named after
-	// it, such as giteaActions. Only the Container's CI system's folder is
+	// it, such as giteaActions. Only the Unit's CI system's folder is
 	// rendered, at the repository root.
 	ciDir = metaDir + "ci/"
 	// templateSuffix marks files rendered with text/template.
@@ -210,7 +216,7 @@ var sideOrder = map[string]int{
 	model.SideDomain:     5,
 }
 
-// repeatingSides may appear more than once in a Container's layers.
+// repeatingSides may appear more than once in a Unit's layers.
 var repeatingSides = map[string]bool{model.SideConnector: true, model.SideDomain: true}
 
 // ConflictError reports a path written by two owners.
@@ -258,7 +264,7 @@ func (e *DomainNoReadmeError) Error() string {
 }
 
 // UnsupportedCIError reports a layer that keeps CI files, but none for the
-// Container's CI system.
+// Unit's CI system.
 type UnsupportedCIError struct {
 	Layer string
 	CI    string
@@ -312,8 +318,8 @@ func Build(in Input, layers []Layer, opts Options) (Result, error) {
 
 	identity, err := Identity{
 		Project:        in.Project,
-		SoftwareSystem: in.SoftwareSystem,
-		Container:      in.Container,
+		Problem:        in.Problem,
+		Unit:           in.Unit,
 		Type:           in.Type,
 		ScaffoldedFrom: result.ScaffoldedFrom,
 		Checks:         scaffoldedChecks(in),
@@ -372,14 +378,14 @@ func checkLayers(in Input, layers []Layer) error {
 }
 
 // checkCI fails a layer that keeps files for CI systems but none for the
-// Container's. A layer without .thopus/ci/ works with any CI system.
+// Unit's. A layer without .thopus/ci/ works with any CI system.
 func checkCI(in Input, layer Layer) error {
 	return CheckCI(layer.Name, layer.Files, in.CI.Name)
 }
 
 // CheckCI is the scaffold's rule on a template's CI files: files, a
 // template's own, keep files for CI systems under .thopus/ci/ but none for
-// ci, the Container's CI system, is an UnsupportedCIError naming the layer
+// ci, the Unit's CI system, is an UnsupportedCIError naming the layer
 // name. A template without .thopus/ci/ works with any CI system. thopus init
 // asks it of each catalog entry, so it writes none that would fail the
 // scaffold on its host (#269).
@@ -417,7 +423,7 @@ func (in Input) isOperatorPath(p string) bool {
 
 // ciEntry is the CI system's entry file, which takes in the workflows the
 // layers keep under its folder (#296): GitLab CI reads .gitlab-ci.yml alone,
-// and two layers of one Container each keep a workflow. A repository with
+// and two layers of one Unit each keep a workflow. A repository with
 // no workflow there gets none, as a pipeline of nothing fails on GitLab.
 func ciEntry(in Input, files Tree) (File, bool) {
 	if in.CI.Entry == "" || in.CI.Dir() == "" {
@@ -432,7 +438,7 @@ func ciEntry(in Input, files Tree) (File, bool) {
 }
 
 // renderLayer returns the files a layer adds to the repository: everything except
-// .thopus/, and what .thopus/ci/ holds for the Container's CI system, at
+// .thopus/, and what .thopus/ci/ holds for the Unit's CI system, at
 // the root, with .tmpl files rendered and whitespace-only results left out.
 // A Domain layer's files are Markdown only, hold a README.md, and land under
 // docs/agents/domain/<name>/.
@@ -465,7 +471,7 @@ func renderFiles(in Input, layer Layer) (Tree, error) {
 	}
 	in.CIImages = in.CIImages.OrDefault()
 	if in.GoModule == "" {
-		in.GoModule = model.GoModulePath("", in.Project, in.Container, in.Container)
+		in.GoModule = model.GoModulePath("", in.Project, in.Unit, in.Unit)
 	}
 	ownCI := ciDir + in.CI.Name + "/"
 	out := Tree{}
@@ -552,7 +558,7 @@ func checkPath(p string) error {
 var funcs = template.FuncMap{
 	"has": slices.Contains[[]string],
 	// fail stops the render with msg, so a template refuses a combination its
-	// layer can't serve and the Container fails with a TemplateError saying
+	// layer can't serve and the Unit fails with a TemplateError saying
 	// why: {{ if not (has .FrameworkFiles "infra/connectors.ts") }}{{ fail "..." }}{{ end }}.
 	"fail": func(msg string) (string, error) { return "", errors.New(msg) },
 	// trimPrefix takes the prefix first, as Sprig does: {{ trimPrefix "@" .NpmScope }}.
@@ -562,7 +568,7 @@ var funcs = template.FuncMap{
 	"lower":      strings.ToLower,
 	"dart":       dartString,
 	"ts":         tsString,
-	// buildsImage says a release of the Container builds an image the
+	// buildsImage says a release of the Unit builds an image the
 	// operator pushes: {{ buildsImage .Deployment .Framework .Type }}. The
 	// templates rendering are the ones scaffolded, so they count as current.
 	"buildsImage": func(deployment, framework, typ string) bool {

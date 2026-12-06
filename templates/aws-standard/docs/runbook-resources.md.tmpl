@@ -1,4 +1,4 @@
-{{- /* The stack's own resources, alarms and the steps particular to them (#276): the Container's file, next to the Standard's docs/runbook.md. Only a Framework version with infra/operations.ts has them (#1249). */ -}}
+{{- /* The stack's own resources, alarms and the steps particular to them (#276): the Unit's file, next to the Standard's docs/runbook.md. Only a Framework version with infra/operations.ts has them (#1249). */ -}}
 {{- if has .FrameworkFiles "infra/operations.ts" -}}
 {{ if eq .Framework "aws-lambda-ts" "aws-lambda-py" "aws-lambda-go" "aws-queue-ts" "aws-schedule-ts" "aws-event-ts" -}}
 {{- $ops := .Operations -}}
@@ -13,13 +13,13 @@
 {{- $event := eq .Framework "aws-event-ts" -}}
 # The stack's resources
 
-What `{{ .Container }}`'s stacks hold, the alarms they raise and the steps
+What `{{ .Unit }}`'s stacks hold, the alarms they raise and the steps
 particular to them, as the Framework scaffolded them.
 [docs/runbook.md](runbook.md) holds the steps every stack on the Standard
 shares: restoring the data, rolling a deployment back, what the account
 provides and the drills, and names no resource of these stacks.
 
-This file is the Container's, not the Standard's: a change that adds,
+This file is the Unit's, not the Standard's: a change that adds,
 renames or removes a resource, an alarm or a step particular to one updates
 it in the same change, in an ordinary pull request. A table below that no
 longer matches the stack is a bug in the change that made it so.
@@ -80,7 +80,7 @@ longer matches the stack is a bug in the change that made it so.
 
 {{ end -}}
 The physical names are in the stack:
-`aws cloudformation describe-stack-resources --stack-name {{ .Container }}`.
+`aws cloudformation describe-stack-resources --stack-name {{ .Unit }}`.
 Every table that holds data is restored as
 [docs/runbook.md](runbook.md#restore-a-table-to-a-point-in-time) says.
 {{- if $idempotency }}
@@ -123,7 +123,7 @@ deliveries that failed; it waits there 14 days, then SQS deletes it.
    held.
 
 The queue URLs and ARNs are in the stack:
-`aws cloudformation describe-stack-resources --stack-name {{ .Container }}`
+`aws cloudformation describe-stack-resources --stack-name {{ .Unit }}`
 (`Messages`, `DeadLetters`), and the stack's `EntryPoint` and `QueueArn`
 outputs name the queue the worker consumes.
 {{- end }}
@@ -167,7 +167,7 @@ scheduled time. A run that failed keeps no record, so running it again
 always runs it.
 
 The queue's URL and ARN are in the stack:
-`aws cloudformation describe-stack-resources --stack-name {{ .Container }}`
+`aws cloudformation describe-stack-resources --stack-name {{ .Unit }}`
 (`DeadLetters`).
 
 ## Runs the Scheduler lost
@@ -180,7 +180,7 @@ dead-letter queue: the run is in neither the function's logs nor the queue.
 1. Find why: the schedule's role (`lambda:InvokeFunction` on the function,
    `sqs:SendMessage` on the dead-letter queue) and the dead-letter queue's
    policy and encryption, which a change outside the stack may have broken;
-   `aws cloudformation detect-stack-drift --stack-name {{ .Container }}` finds such a
+   `aws cloudformation detect-stack-drift --stack-name {{ .Unit }}` finds such a
    change. Fix it and deploy.
 2. Find the scheduled time the run was meant for: the schedule's
    expression (`SCHEDULE` in `infra/job_stack.ts`) and the alarm's time.
@@ -227,7 +227,7 @@ It waits there 14 days, then SQS deletes it.
 2. Read the messages without consuming them:
    `aws sqs receive-message --queue-url <DeadLetters queue URL> --max-number-of-messages 10 --visibility-timeout 0 --message-attribute-names All`.
    Each body is one event as the rule matched it:
-   `{"id": "...", "source": "{{ .Container }}", "detail-type": "ItemSubmitted", "detail": {...}, ...}`.
+   `{"id": "...", "source": "{{ .Unit }}", "detail-type": "ItemSubmitted", "detail": {...}, ...}`.
 3. Run each again: save the message body to `event.json`, unchanged, and
    invoke the function (the stack's `FunctionName` output) with it:
    `aws lambda invoke --function-name <FunctionName> --invocation-type Event --cli-binary-format raw-in-base64-out --payload file://event.json response.json`.
@@ -250,7 +250,7 @@ whatever later events stored there: check the item's newest state
 (`aws dynamodb get-item`) first.
 
 The queue's URL and ARN are in the stack:
-`aws cloudformation describe-stack-resources --stack-name {{ .Container }}`
+`aws cloudformation describe-stack-resources --stack-name {{ .Unit }}`
 (`DeadLetters`).
 
 ## Events the rule lost
@@ -264,7 +264,7 @@ queue.
 1. Find why: the function's resource policy (`lambda:InvokeFunction` for
    `events.amazonaws.com`, its `SourceArn` the rule) and the dead-letter
    queue's policy and encryption, which a change outside the stack may have
-   broken; `aws cloudformation detect-stack-drift --stack-name {{ .Container }}` finds such
+   broken; `aws cloudformation detect-stack-drift --stack-name {{ .Unit }}` finds such
    a change. Fix it and deploy.
 2. Find the events lost: the producer's own logs of what it put
    (`PutEvents` answers each entry with its `EventId`) around the alarm's
@@ -291,7 +291,7 @@ again.
 
 ## Alarms
 
-Each alarm's name is the stack's, `{{ .Container }}-`, then the name below;
+Each alarm's name is the stack's, `{{ .Unit }}-`, then the name below;
 [docs/runbook.md](runbook.md#alarms) says where they notify and how they fire.
 
 {{ if $queue -}}
@@ -346,13 +346,13 @@ Each alarm's name is the stack's, `{{ .Container }}-`, then the name below;
 {{- $ops := .Operations -}}
 # The stack's resources
 
-What `{{ .Container }}`'s stacks hold, the alarms they raise and the steps
+What `{{ .Unit }}`'s stacks hold, the alarms they raise and the steps
 particular to them, as the Framework scaffolded them.
 [docs/runbook.md](runbook.md) holds the steps every stack on the Standard
 shares: restoring the data, rolling a deployment back, what the account
 provides and the drills, and names no resource of these stacks.
 
-This file is the Container's, not the Standard's: a change that adds,
+This file is the Unit's, not the Standard's: a change that adds,
 renames or removes a resource, an alarm or a step particular to one updates
 it in the same change, in an ordinary pull request. A table below that no
 longer matches the stack is a bug in the change that made it so.
@@ -371,7 +371,7 @@ longer matches the stack is a bug in the change that made it so.
 | the VPC, cluster, service, load balancer | nothing                                                   | deleted                              |
 
 The physical names are in the stack:
-`aws cloudformation describe-stack-resources --stack-name {{ .Container }}`.
+`aws cloudformation describe-stack-resources --stack-name {{ .Unit }}`.
 A development stack's log bucket is kept too, as CloudFormation can't
 delete a bucket that holds objects: it empties itself within a month, and
 then `aws s3 rb` removes it.
@@ -387,8 +387,8 @@ fire on over 5 % of the answers 5xx, three one-minute periods in a row (a
 stray 5xx only sets off the `-5xx-Warning` alarms, which roll nothing back),
 and `Service-Unhealthy-Tasks-Critical` on a task failing its health check in
 two minutes of three. An alarm's name is the
-stack's, `{{ .Container }}-`, then the name below. The load balancer reports nothing
-while no requests come, which its alarms count as good; Container Insights
+stack's, `{{ .Unit }}-`, then the name below. The load balancer reports nothing
+while no requests come, which its alarms count as good; Unit Insights
 reporting no running tasks counts as too few.
 
 | Alarm                                             | Means                                                                                                                                                                    | First                                                                                                                                                        |
@@ -409,7 +409,7 @@ reporting no running tasks counts as too few.
 
 In production every request but the health checks is traced: the app sends
 its spans to the AWS Distro for OpenTelemetry collector beside it in the
-task, which sends them to X-Ray, under the service name `{{ .Container }}`. A
+task, which sends them to X-Ray, under the service name `{{ .Unit }}`. A
 trace shows the request and each call it made to DynamoDB. With no traces in
 X-Ray, read the collector's log group (`CollectorLogs` in the stack): the
 collector is not essential, so when it fails the app goes on, untraced. It
@@ -441,13 +441,13 @@ the dashboard cost the same in both tiers.
 {{- else if eq .Framework "aws-static-site-ts" -}}
 # The stack's resources
 
-What `{{ .Container }}`'s stacks hold, the alarms they raise and the steps
+What `{{ .Unit }}`'s stacks hold, the alarms they raise and the steps
 particular to them, as the Framework scaffolded them.
 [docs/runbook.md](runbook.md) holds the steps every stack on the Standard
 shares: restoring the data, rolling a deployment back, what the account
 provides and the drills, and names no resource of these stacks.
 
-This file is the Container's, not the Standard's: a change that adds,
+This file is the Unit's, not the Standard's: a change that adds,
 renames or removes a resource, an alarm or a step particular to one updates
 it in the same change, in an ordinary pull request. A table below that no
 longer matches the stack is a bug in the change that made it so.
@@ -464,17 +464,17 @@ longer matches the stack is a bug in the change that made it so.
 | alarm topic and its key | nothing                                               | deleted                                 |
 
 The physical names, and the distribution's id, are in the stack:
-`aws cloudformation describe-stack-resources --stack-name {{ .Container }}`. The
+`aws cloudformation describe-stack-resources --stack-name {{ .Unit }}`. The
 `Logs` bucket keeps each log a year (`cloudfront/` for the distribution,
 `s3/` for the `Site` bucket); the distribution delivers its logs within the
 hour.
 
 ## Alarms
 
-[docs/runbook.md](runbook.md#alarms) says where the alarms notify. The dashboard `{{ .Container }}` shows each alarm's metric, and in
+[docs/runbook.md](runbook.md#alarms) says where the alarms notify. The dashboard `{{ .Unit }}` shows each alarm's metric, and in
 production the firewall's allowed and blocked requests, which have no
 alarm. Each alarm fires on one bad five-minute period and clears itself when
-the next one is good. An alarm's name is the stack's, `{{ .Container }}-`, then the name
+the next one is good. An alarm's name is the stack's, `{{ .Unit }}-`, then the name
 below.
 
 | Alarm                             | Means                                                                    | First                                                                                                                         |
@@ -487,13 +487,13 @@ below.
 {{- $ops := .Operations -}}
 # The stack's resources
 
-What `{{ .Container }}`'s stacks hold, the alarms they raise and the steps
+What `{{ .Unit }}`'s stacks hold, the alarms they raise and the steps
 particular to them, as the Framework scaffolded them.
 [docs/runbook.md](runbook.md) holds the steps every stack on the Standard
 shares: restoring the data, rolling a deployment back, what the account
 provides and the drills, and names no resource of these stacks.
 
-This file is the Container's, not the Standard's: a change that adds,
+This file is the Unit's, not the Standard's: a change that adds,
 renames or removes a resource, an alarm or a step particular to one updates
 it in the same change, in an ordinary pull request. A table below that no
 longer matches the stack is a bug in the change that made it so.
@@ -512,7 +512,7 @@ longer matches the stack is a bug in the change that made it so.
 | the VPC, instances, their volumes, load balancer | nothing: an instance's disk is the system and code | deleted                              |
 
 The physical names are in the stack:
-`aws cloudformation describe-stack-resources --stack-name {{ .Container }}`.
+`aws cloudformation describe-stack-resources --stack-name {{ .Unit }}`.
 A development stack's log bucket is kept too, as CloudFormation can't
 delete a bucket that holds objects: it empties itself within a month, and
 then `aws s3 rb` removes it.
@@ -520,10 +520,10 @@ then `aws s3 rb` removes it.
 ## Alarms
 
 [docs/runbook.md](runbook.md#alarms) says where the alarms notify. The group's scaling events (an instance launched or
-terminated, or failing to) go to the same topic. The dashboard `{{ .Container }}`
+terminated, or failing to) go to the same topic. The dashboard `{{ .Unit }}`
 shows each alarm's metric. Each alarm fires on one bad five-minute period
 and clears itself when the next one is good. An alarm's name is the
-stack's, `{{ .Container }}-`, then the name below. The load balancer reports nothing
+stack's, `{{ .Unit }}-`, then the name below. The load balancer reports nothing
 while no requests come, which its alarms count as good.
 
 | Alarm                                             | Means                                                                                                                      | First                                                                                                                                                                   |

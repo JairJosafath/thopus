@@ -24,7 +24,7 @@ import (
 	"strconv"
 	"strings"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/method"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -44,10 +44,10 @@ const OperatorVar = "THOPUS_OPERATOR"
 
 // target is where a session's markers on a Task go, and how they count.
 type target struct {
-	host      LeadHost
-	repo      ports.Repository
-	container string
-	issue     int
+	host  LeadHost
+	repo  ports.Repository
+	unit  string
+	issue int
 	// login is the credential's account, which posts the markers.
 	login string
 	// rules are the lead runtime's; an outside client reads its rules from
@@ -81,7 +81,7 @@ func (t *target) rulesOf(env Env, task string, comments []model.HostComment) (mo
 }
 
 // targetOf is where task's markers go: the lead runtime's Crew's, or with
-// env.Operator set, the Container's of a Crew the model names.
+// env.Operator set, the Unit's of a Crew the model names.
 func targetOf(ctx context.Context, env Env, m *Model, task string) (target, error) {
 	if env.Operator == "" {
 		ls, err := leads(ctx, env, m)
@@ -92,7 +92,7 @@ func targetOf(ctx context.Context, env Env, m *Model, task string) (target, erro
 		if err != nil {
 			return target{}, err
 		}
-		return target{host: l.host, repo: l.repo, container: l.container.obj.Name, issue: issue, login: l.login,
+		return target{host: l.host, repo: l.repo, unit: l.unit.obj.Name, issue: issue, login: l.login,
 			rules: l.rules}, nil
 	}
 	rs, err := outsideRepos(ctx, env, m)
@@ -100,7 +100,7 @@ func targetOf(ctx context.Context, env Env, m *Model, task string) (target, erro
 		return target{}, err
 	}
 	for _, r := range rs {
-		rest, ok := strings.CutPrefix(task, r.container+"-")
+		rest, ok := strings.CutPrefix(task, r.unit+"-")
 		if !ok {
 			continue
 		}
@@ -109,10 +109,10 @@ func targetOf(ctx context.Context, env Env, m *Model, task string) (target, erro
 			return r, nil
 		}
 	}
-	return target{}, fmt.Errorf("%s is no Task of a Container a Crew works", task)
+	return target{}, fmt.Errorf("%s is no Task of a Unit a Crew works", task)
 }
 
-// taskIssue is the issue of a Task name's rest after its Container: the
+// taskIssue is the issue of a Task name's rest after its Unit: the
 // number before any further '-'.
 func taskIssue(rest string) (int, bool) {
 	issue, _, _ := strings.Cut(rest, "-")
@@ -120,7 +120,7 @@ func taskIssue(rest string) (int, bool) {
 	return n, err == nil && n > 0
 }
 
-// outsideRepos are the repositories of the Containers the model's Crews
+// outsideRepos are the repositories of the Units the model's Crews
 // work, sorted by name and each once, on their hosts, with the
 // credential's account. An outside client starts no Crew, so it needs no
 // lead runtime.
@@ -129,19 +129,19 @@ func outsideRepos(ctx context.Context, env Env, m *Model) ([]target, error) {
 		return nil, fmt.Errorf("%s holds no Crew: an outside agent answers a Crew's offers, so add the Crew "+
 			"whose spot it fills", SetupFile)
 	}
-	cs, err := containers(ctx, env, m)
+	cs, err := units(ctx, env, m)
 	if err != nil {
 		return nil, err
 	}
 	var out []target
 	for _, crew := range m.Crews {
-		name := crew.Spec.ContainerRef.Name
-		if slices.ContainsFunc(out, func(t target) bool { return t.container == name }) {
+		name := crew.Spec.UnitRef.Name
+		if slices.ContainsFunc(out, func(t target) bool { return t.unit == name }) {
 			continue
 		}
-		j := slices.IndexFunc(cs, func(x container) bool { return x.obj.Name == name })
+		j := slices.IndexFunc(cs, func(x unit) bool { return x.obj.Name == name })
 		if j < 0 {
-			return nil, fmt.Errorf("the Crew %s: no Container %s", crew.Name, name)
+			return nil, fmt.Errorf("the Crew %s: no Unit %s", crew.Name, name)
 		}
 		t, err := outsideRepo(ctx, crew, cs[j])
 		if err != nil {
@@ -149,11 +149,11 @@ func outsideRepos(ctx context.Context, env Env, m *Model) ([]target, error) {
 		}
 		out = append(out, t)
 	}
-	slices.SortFunc(out, func(a, b target) int { return strings.Compare(a.container, b.container) })
+	slices.SortFunc(out, func(a, b target) int { return strings.Compare(a.unit, b.unit) })
 	return out, nil
 }
 
-func outsideRepo(ctx context.Context, crew c4v1beta1.Crew, c container) (target, error) {
+func outsideRepo(ctx context.Context, crew factoryv1beta1.Crew, c unit) (target, error) {
 	host, ok := c.host.(LeadHost)
 	if !ok {
 		return target{}, fmt.Errorf("the Crew %s: the host of %s lists no issue comments, which the operator's "+
@@ -166,7 +166,7 @@ func outsideRepo(ctx context.Context, crew c4v1beta1.Crew, c container) (target,
 	if login == "" {
 		return target{}, fmt.Errorf("the Crew %s: the credential names no account", crew.Name)
 	}
-	return target{host: host, repo: host.Repository(c.obj.Name), container: c.obj.Name, login: login,
+	return target{host: host, repo: host.Repository(c.obj.Repository()), unit: c.obj.Name, login: login,
 		outside: true}, nil
 }
 
@@ -188,20 +188,20 @@ func outsideNext(ctx context.Context, env Env, m *Model) (NextResult, error) {
 			continue // not scaffolded yet: nothing is offered there
 		}
 		if err != nil {
-			return NextResult{}, fmt.Errorf("the issues of %s: %w", r.container, err)
+			return NextResult{}, fmt.Errorf("the issues of %s: %w", r.unit, err)
 		}
 		slices.SortFunc(issues, func(a, b ports.Issue) int { return a.Number - b.Number })
 		for _, issue := range issues {
 			r.issue = issue.Number
 			comments, err := r.comments(ctx)
 			if err != nil {
-				return NextResult{}, fmt.Errorf("the comments of %s#%d: %w", r.container, issue.Number, err)
+				return NextResult{}, fmt.Errorf("the comments of %s#%d: %w", r.unit, issue.Number, err)
 			}
 			o := model.ReadOutsideOffer(comments, env.Operator, r.login)
 			if !o.Open(env.Now()) {
 				continue
 			}
-			res.Offers = append(res.Offers, Offer{Task: o.Task(), Container: r.container, Issue: issue.Number,
+			res.Offers = append(res.Offers, Offer{Task: o.Task(), Unit: r.unit, Issue: issue.Number,
 				Round: o.Round(), Role: o.Role(), Subagent: method.SubagentName(o.Agent()), WorkOrder: o.WorkOrder()})
 		}
 	}

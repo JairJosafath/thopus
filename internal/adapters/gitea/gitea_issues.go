@@ -46,7 +46,7 @@ const fieldBody = "body"
 
 // labelLocks holds one lock per repository, by URL, for EnsureLabels. Gitea
 // takes two labels with one name and then filters issues by neither, so two
-// reconcilers making sure of a new repository's labels at once (a Brief filing
+// reconcilers making sure of a new repository's labels at once (a Problem filing
 // its issues while the Crew it made polls) take turns, each provider of this
 // process included.
 var labelLocks sync.Map // string -> chan struct{}, holding one token while locked

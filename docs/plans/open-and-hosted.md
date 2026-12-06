@@ -163,7 +163,7 @@ Closed into this plan on 2026-12-04, by the owner's word; what they ask
 for is kept here so the steps' plans start from it.
 
 - **#270, a small system's units in one repository, into step 3.** Found
-  building MCP Customs: three Containers (a durable function, a MicroVM
+  building MCP Customs: three Units (a durable function, a MicroVM
   sandbox, a web function) that the owner wanted in one repository, one
   CDK app deploying all three, the contracts between them in one place,
   and no issue waiting on another repository. The model had no way to say
@@ -176,10 +176,10 @@ for is kept here so the steps' plans start from it.
   and envtest shows each unit's status.
 - **#53, a first run in ten minutes, into step 4.** In: `hack/quickstart.sh`
   (Docker only, pinned `kind`, `kubectl` and `helm` with checksums, the
-  stand-in Brief, the UI forwarded, `--down`) and README's first screen.
+  stand-in Problem, the UI forwarded, `--down`) and README's first screen.
   Done (2026-12-06): `docs/getting-started.md` cut into pages, the install
   on the first and the rest under `docs/getting-started/` (quickstart, a
-  first app with a real agent, Briefs, agents and models, releases and
+  first app with a real agent, Problems, agents and models, releases and
   deploys, operations, troubleshooting; chat stays the chart's README's and
   `docs/chat-slack.md`, as the guide had no chat section of its own), with
   `hack/release.sh` checking and bumping the `VERSION` of every page that
@@ -254,8 +254,8 @@ Only the owner can do these
 
 ## Not in this plan
 
-- The ontology engine's design, and the unit that replaces the Container:
-  [ontology.md](ontology.md) has them.
+- The ontology engine's design, and the Unit that replaced the Container
+  kind: [ontology.md](ontology.md) has them.
 - How tenants are kept apart on shared nodes.
 - The prices, and what a plan includes.
 

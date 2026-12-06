@@ -24,12 +24,12 @@ import (
 	. "github.com/onsi/gomega"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
 )
 
-// A Standard proposes schedules to the Crews of its Containers (#72,
+// A Standard proposes schedules to the Crews of its Units (#72,
 // docs/plans/done/crew-schedules.md, step 5): spec.schedules, each in the shape of
 // a Crew's schedule. A proposal turns nothing on: the operator copies none
 // into a Crew, and a Crew files an issue only for a schedule of its own.
@@ -38,22 +38,22 @@ var _ = Describe("Standard schedules (#72)", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		standard := newStandard(ns, "python-strict", "python-fastapi")
-		standard.Spec.Schedules = []c4v1beta1.CrewSchedule{weeklySchedule()}
-		container := newContainer(ns, "orders-api", "webshop-core", c4v1beta1.ContainerTypeService)
-		container.Spec.StandardRef = &c4v1beta1.LocalRef{Name: "python-strict"}
-		mustCreate(newSystem(ns, "webshop-core"), standard, container)
+		standard.Spec.Schedules = []factoryv1beta1.CrewSchedule{weeklySchedule()}
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
+		mustCreate(newHandProblem(ns, "webshop-core"), standard, unit)
 		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-			g.Expect(container.Status.Phase).To(Equal(c4v1beta1.ContainerReady))
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
 		}).Should(Succeed())
 
 		By("storing the proposal as a Crew's schedule is stored, the time zone defaulted")
 		Expect(k8sClient.Get(ctx, key(ns, "python-strict"), standard)).To(Succeed())
 		want := weeklySchedule()
 		want.TimeZone = "UTC"
-		Expect(standard.Spec.Schedules).To(Equal([]c4v1beta1.CrewSchedule{want}))
+		Expect(standard.Spec.Schedules).To(Equal([]factoryv1beta1.CrewSchedule{want}))
 
-		By("leaving the Crew of its Container without the schedule, past the proposal's time")
+		By("leaving the Crew of its Unit without the schedule, past the proposal's time")
 		crewAgents(ns, 1)
 		crewClockAt(scheduleMonday.Add(-time.Hour))
 		mustCreate(newCrew(ns))
@@ -93,26 +93,26 @@ var _ = Describe("Standard schedules (#72)", func() {
 		Expect(filed[0].Body).To(ContainSubstring("## Goal\n\n" + want.Goal))
 	})
 
-	It("changes no Container and no Crew when a proposal is added, changed or removed", func() {
+	It("changes no Unit and no Crew when a proposal is added, changed or removed", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
 		standard := newStandard(ns, "python-strict", "python-fastapi")
-		container := newContainer(ns, "orders-api", "webshop-core", c4v1beta1.ContainerTypeService)
-		container.Spec.StandardRef = &c4v1beta1.LocalRef{Name: "python-strict"}
-		mustCreate(newSystem(ns, "webshop-core"), standard, container)
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
+		mustCreate(newHandProblem(ns, "webshop-core"), standard, unit)
 		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-			g.Expect(container.Status.Phase).To(Equal(c4v1beta1.ContainerReady))
-			g.Expect(container.Status.Standard).NotTo(BeNil())
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
+			g.Expect(unit.Status.Standard).NotTo(BeNil())
 		}).Should(Succeed())
-		scaffolded := container.Status.Standard.DeepCopy()
+		scaffolded := unit.Status.Standard.DeepCopy()
 		head := gitFake.MainHead(ns, "orders-api")
 
 		// The Crew has a schedule of its own under the name the Standard will use.
 		crewAgents(ns, 1)
 		crewClockAt(scheduleMonday.Add(-time.Hour))
 		crew := newCrew(ns)
-		crew.Spec.Schedules = []c4v1beta1.CrewSchedule{weeklySchedule()}
+		crew.Spec.Schedules = []factoryv1beta1.CrewSchedule{weeklySchedule()}
 		mustCreate(crew)
 		own := weeklySchedule()
 		own.TimeZone = "UTC"
@@ -122,12 +122,12 @@ var _ = Describe("Standard schedules (#72)", func() {
 			g.Expect(st.Next.Time).To(BeTemporally("==", scheduleMonday))
 		}).Should(Succeed())
 		unchanged := func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-			g.Expect(container.Status.Phase).To(Equal(c4v1beta1.ContainerReady))
-			g.Expect(container.Status.Standard).To(Equal(scaffolded), "a proposal is no Standard update")
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
+			g.Expect(unit.Status.Standard).To(Equal(scaffolded), "a proposal is no Standard update")
 			g.Expect(gitFake.PullRequests(ns, "orders-api")).To(BeEmpty(), "a proposal opens no pull request")
 			g.Expect(gitFake.MainHead(ns, "orders-api")).To(Equal(head))
-			g.Expect(getCrew(g, ns).Spec.Schedules).To(Equal([]c4v1beta1.CrewSchedule{own}), "the Crew's schedule is its own")
+			g.Expect(getCrew(g, ns).Spec.Schedules).To(Equal([]factoryv1beta1.CrewSchedule{own}), "the Crew's schedule is its own")
 			next := scheduleStatus(g, ns, "dependencies").Next
 			g.Expect(next).NotTo(BeNil())
 			g.Expect(next.Time).To(BeTemporally("==", scheduleMonday))
@@ -137,8 +137,8 @@ var _ = Describe("Standard schedules (#72)", func() {
 		By("adding a proposal of the Crew's schedule's name")
 		Expect(k8sClient.Get(ctx, key(ns, "python-strict"), standard)).To(Succeed())
 		generation := standard.Generation
-		Expect(patch(standard, func() { standard.Spec.Schedules = []c4v1beta1.CrewSchedule{weeklySchedule()} })).To(Succeed())
-		// A change of the spec, which the Container's watch of its Standard passes on.
+		Expect(patch(standard, func() { standard.Spec.Schedules = []factoryv1beta1.CrewSchedule{weeklySchedule()} })).To(Succeed())
+		// A change of the spec, which the Unit's watch of its Standard passes on.
 		Expect(standard.Generation).To(BeNumerically(">", generation))
 		Consistently(unchanged, 2*time.Second).Should(Succeed())
 
@@ -165,26 +165,26 @@ var _ = Describe("Standard schedules (#72)", func() {
 		}).Should(Succeed())
 		Expect(filed[0].Title).To(Equal("dependencies, 2030-01-07"))
 		Expect(filed[0].Body).To(ContainSubstring("## Goal\n\n" + own.Goal))
-		Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-		Expect(container.Status.Standard).To(Equal(scaffolded))
+		Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+		Expect(unit.Status.Standard).To(Equal(scaffolded))
 	})
 
 	It("refuses a proposal the CRD can tell is wrong, as it refuses a Crew's schedule", func() {
 		ns := newProjectNamespace()
 		for why, c := range map[string]struct {
-			change func(*c4v1beta1.CrewSchedule)
+			change func(*factoryv1beta1.CrewSchedule)
 			want   string
 		}{
-			"a cron with names":       {func(s *c4v1beta1.CrewSchedule) { s.Cron = "0 6 * * MON" }, "spec.schedules[0].cron in body should match"},
-			"a cron of four fields":   {func(s *c4v1beta1.CrewSchedule) { s.Cron = "0 6 * *" }, "spec.schedules[0].cron in body should match"},
-			"a cron macro":            {func(s *c4v1beta1.CrewSchedule) { s.Cron = "@daily" }, "spec.schedules[0].cron in body should match"},
-			"no goal":                 {func(s *c4v1beta1.CrewSchedule) { s.Goal = "" }, "spec.schedules[0].goal in body should be at least 1 chars long"},
-			"a name that is no label": {func(s *c4v1beta1.CrewSchedule) { s.Name = "Weekly Update" }, "spec.schedules[0].name in body should match"},
+			"a cron with names":       {func(s *factoryv1beta1.CrewSchedule) { s.Cron = "0 6 * * MON" }, "spec.schedules[0].cron in body should match"},
+			"a cron of four fields":   {func(s *factoryv1beta1.CrewSchedule) { s.Cron = "0 6 * *" }, "spec.schedules[0].cron in body should match"},
+			"a cron macro":            {func(s *factoryv1beta1.CrewSchedule) { s.Cron = "@daily" }, "spec.schedules[0].cron in body should match"},
+			"no goal":                 {func(s *factoryv1beta1.CrewSchedule) { s.Goal = "" }, "spec.schedules[0].goal in body should be at least 1 chars long"},
+			"a name that is no label": {func(s *factoryv1beta1.CrewSchedule) { s.Name = "Weekly Update" }, "spec.schedules[0].name in body should match"},
 		} {
 			standard := newStandard(ns, "python-strict", "python-fastapi")
 			s := weeklySchedule()
 			c.change(&s)
-			standard.Spec.Schedules = []c4v1beta1.CrewSchedule{s}
+			standard.Spec.Schedules = []factoryv1beta1.CrewSchedule{s}
 			Expect(k8sClient.Create(ctx, standard)).To(MatchError(ContainSubstring(c.want)), why)
 		}
 
@@ -205,7 +205,7 @@ var _ = Describe("Standard schedules (#72)", func() {
 				"spec.schedules[0].cron: Required value"},
 		} {
 			raw := &unstructured.Unstructured{Object: map[string]any{
-				"apiVersion": c4v1beta1.GroupVersion.String(),
+				"apiVersion": factoryv1beta1.GroupVersion.String(),
 				"kind":       "Standard",
 				"metadata":   map[string]any{"name": "python-strict", "namespace": ns},
 				"spec": map[string]any{
@@ -219,7 +219,7 @@ var _ = Describe("Standard schedules (#72)", func() {
 		}
 
 		two := newStandard(ns, "python-strict", "python-fastapi")
-		two.Spec.Schedules = []c4v1beta1.CrewSchedule{weeklySchedule(), weeklySchedule()}
+		two.Spec.Schedules = []factoryv1beta1.CrewSchedule{weeklySchedule(), weeklySchedule()}
 		Expect(k8sClient.Create(ctx, two)).To(MatchError(ContainSubstring(
 			`spec.schedules[1]: Duplicate value: {"name":"dependencies"}`)), "two proposals of one name")
 

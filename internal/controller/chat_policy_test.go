@@ -31,7 +31,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -77,7 +77,7 @@ func grant(user string, roles ...string) {
 	personRolesOnce.Do(func() {
 		for name, resource := range personRoles {
 			mustCreate(&rbacv1.ClusterRole{ObjectMeta: metav1.ObjectMeta{Name: name}, Rules: []rbacv1.PolicyRule{{
-				APIGroups: []string{c4v1beta1.GroupVersion.Group}, Resources: []string{resource},
+				APIGroups: []string{factoryv1beta1.GroupVersion.Group}, Resources: []string{resource},
 				Verbs: personVerbs}}})
 		}
 	})
@@ -99,7 +99,7 @@ func grant(user string, roles ...string) {
 				review := &authorizationv1.SubjectAccessReview{Spec: authorizationv1.SubjectAccessReviewSpec{
 					User: user,
 					ResourceAttributes: &authorizationv1.ResourceAttributes{
-						Group: c4v1beta1.GroupVersion.Group, Resource: personRoles[role], Verb: verb,
+						Group: factoryv1beta1.GroupVersion.Group, Resource: personRoles[role], Verb: verb,
 					},
 				}}
 				g.Expect(k8sClient.Create(ctx, review)).To(Succeed())
@@ -132,7 +132,7 @@ func thopusChatConfig() *rest.Config {
 }
 
 // chatWord is a merge patch setting one chat annotation and its -by.
-func chatWord(task *c4v1beta1.Task, key, value, by string) func() {
+func chatWord(task *factoryv1beta1.Task, key, value, by string) func() {
 	return func() {
 		if task.Annotations == nil {
 			task.Annotations = map[string]string{}
@@ -143,7 +143,7 @@ func chatWord(task *c4v1beta1.Task, key, value, by string) func() {
 
 // wordAs writes one chat annotation and its -by on a copy of task, as c's
 // user.
-func wordAs(c client.Client, task *c4v1beta1.Task, key, value, by string) error {
+func wordAs(c client.Client, task *factoryv1beta1.Task, key, value, by string) error {
 	t := task.DeepCopy()
 	return patchAs(c, t, chatWord(t, key, value, by))
 }
@@ -163,7 +163,7 @@ var _ = Describe("Chat admission policies", func() {
 		ada, bob := "ada-"+ns+"@example.com", "bob-"+ns+"@example.com"
 		grant(ada, roleChatPeople)
 		grant(bob, roleChatPeople)
-		adaEntry := c4v1beta1.ChatPerson{MatrixID: "@ada:example.org", User: ada, Groups: []string{"shop"}}
+		adaEntry := factoryv1beta1.ChatPerson{MatrixID: "@ada:example.org", User: ada, Groups: []string{"shop"}}
 
 		By("refusing an admin who maps someone else")
 		chat := newChat(ns, "chat", "matrix-bot", adaEntry)
@@ -179,14 +179,14 @@ var _ = Describe("Chat admission policies", func() {
 		Expect(asUser(ada, "shop").Create(ctx, chat)).To(Succeed())
 
 		By("taking another person who adds themselves, ada's entry kept as it was")
-		bobEntry := c4v1beta1.ChatPerson{MatrixID: "@bob:example.org", User: bob}
+		bobEntry := factoryv1beta1.ChatPerson{MatrixID: "@bob:example.org", User: bob}
 		Expect(patchAs(asUser(bob), chat, func() { chat.Spec.People = append(chat.Spec.People, bobEntry) })).
 			To(Succeed())
 
 		By("refusing a person who maps a Matrix account to someone else")
 		Expect(k8sClient.Get(ctx, key(ns, "chat"), chat)).To(Succeed())
 		Expect(patchAs(asUser(bob), chat, func() {
-			chat.Spec.People = append(chat.Spec.People, c4v1beta1.ChatPerson{MatrixID: "@mallory:example.org", User: ada})
+			chat.Spec.People = append(chat.Spec.People, factoryv1beta1.ChatPerson{MatrixID: "@mallory:example.org", User: ada})
 		})).To(MatchError(ContainSubstring("@mallory:example.org as " + ada)))
 
 		By("refusing a person who changes someone else's groups")
@@ -197,7 +197,7 @@ var _ = Describe("Chat admission policies", func() {
 		By("taking an admin's change beside the people, who are as they were")
 		Expect(k8sClient.Get(ctx, key(ns, "chat"), chat)).To(Succeed())
 		Expect(patch(chat, func() { chat.Spec.Space = "The shop" })).To(Succeed())
-		Expect(chat.Spec.People).To(Equal([]c4v1beta1.ChatPerson{adaEntry, bobEntry}))
+		Expect(chat.Spec.People).To(Equal([]factoryv1beta1.ChatPerson{adaEntry, bobEntry}))
 	})
 
 	It("lets each person map only themselves into a Slack Chat's people (#158)", func() {
@@ -205,9 +205,9 @@ var _ = Describe("Chat admission policies", func() {
 		ada, bob := "ada-"+ns+"@example.com", "bob-"+ns+"@example.com"
 		grant(ada, roleChatPeople)
 		grant(bob, roleChatPeople)
-		adaEntry := c4v1beta1.ChatSlackPerson{SlackID: "U0ADA", User: ada, Groups: []string{"shop"}}
+		adaEntry := factoryv1beta1.ChatSlackPerson{SlackID: "U0ADA", User: ada, Groups: []string{"shop"}}
 		chat := newSlackChat(ns, "chat")
-		chat.Spec.Slack = &c4v1beta1.ChatSlack{People: []c4v1beta1.ChatSlackPerson{adaEntry}}
+		chat.Spec.Slack = &factoryv1beta1.ChatSlack{People: []factoryv1beta1.ChatSlackPerson{adaEntry}}
 
 		By("refusing an admin who maps someone else")
 		Eventually(func() error { return k8sClient.Create(ctx, chat.DeepCopy()) }).Should(MatchError(And(
@@ -222,14 +222,14 @@ var _ = Describe("Chat admission policies", func() {
 		Expect(asUser(ada, "shop").Create(ctx, chat)).To(Succeed())
 
 		By("taking another person who adds themselves, ada's entry kept as it was")
-		bobEntry := c4v1beta1.ChatSlackPerson{SlackID: "W0BOB", User: bob}
+		bobEntry := factoryv1beta1.ChatSlackPerson{SlackID: "W0BOB", User: bob}
 		Expect(patchAs(asUser(bob), chat, func() { chat.Spec.Slack.People = append(chat.Spec.Slack.People, bobEntry) })).
 			To(Succeed())
 
 		By("refusing a person who maps a Slack member to someone else")
 		Expect(k8sClient.Get(ctx, key(ns, "chat"), chat)).To(Succeed())
 		Expect(patchAs(asUser(bob), chat, func() {
-			chat.Spec.Slack.People = append(chat.Spec.Slack.People, c4v1beta1.ChatSlackPerson{SlackID: "U0MALLORY", User: ada})
+			chat.Spec.Slack.People = append(chat.Spec.Slack.People, factoryv1beta1.ChatSlackPerson{SlackID: "U0MALLORY", User: ada})
 		})).To(MatchError(ContainSubstring("U0MALLORY as " + ada)))
 
 		By("refusing a person who changes someone else's groups")
@@ -240,7 +240,7 @@ var _ = Describe("Chat admission policies", func() {
 		By("taking an admin's change beside the people, who are as they were")
 		Expect(k8sClient.Get(ctx, key(ns, "chat"), chat)).To(Succeed())
 		Expect(patch(chat, func() { chat.Spec.DigestMinutes = 5 })).To(Succeed())
-		Expect(chat.Spec.Slack.People).To(Equal([]c4v1beta1.ChatSlackPerson{adaEntry, bobEntry}))
+		Expect(chat.Spec.Slack.People).To(Equal([]factoryv1beta1.ChatSlackPerson{adaEntry, bobEntry}))
 	})
 
 	It("lets only a person write a chat annotation, and only in their own name", func() {

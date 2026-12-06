@@ -20,7 +20,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const crew = (resourceVersion: string, secret: string): Crew => ({
   metadata: { name: 'orders-api', namespace: 'webshop', resourceVersion },
   spec: {
-    containerRef: { name: 'orders-api' },
+    unitRef: { name: 'orders-api' },
     implementer: { name: 'i' },
     reviewer: { name: 'r' },
     tagReleases: true,

@@ -3,21 +3,21 @@
 import { AgentName, CrewPhaseBadge, When } from '../bits'
 import { WarningIcon } from '../icons'
 import { PanelState } from '../PanelState'
-import type { Problem } from '../../k8s/sources'
+import type { Trouble } from '../../k8s/sources'
 import { crewDoing, issueList, type CrewSummary } from '../../model/crews'
 import type { ObjectHref } from '../Factory'
 
 export function CrewsPanel({
   crews,
   loaded,
-  problems,
+  troubles,
   onSelectTask,
   pageHref,
 }: {
   crews: CrewSummary[]
   loaded: boolean
   /** The failed reads of Crews and their Agents. */
-  problems?: Problem[]
+  troubles?: Trouble[]
   /** Opens a Task, by namespace/name. */
   onSelectTask: (key: string) => void
   pageHref: ObjectHref
@@ -26,13 +26,13 @@ export function CrewsPanel({
     <div className="panel">
       <h2 className="panel-title">Crews</h2>
       <p className="panel-caption">
-        A Crew picks up its Container’s ready issues one at a time, lowest number first, once their dependencies are
-        closed. One Agent implements, another reviews.
+        A Crew picks up its Unit’s ready issues one at a time, lowest number first, once their dependencies are closed.
+        One Agent implements, another reviews.
       </p>
       <PanelState
         small
         loaded={loaded}
-        problems={problems}
+        troubles={troubles}
         empty={!crews.length}
         loading="Loading the Crews…"
         emptyText="No Crews yet: Tasks are only started by hand."
@@ -81,7 +81,7 @@ function CrewCard({
         ) : null}
       </div>
       <div className="crew-sub">
-        {crew.namespace} · <span className="mono">{crew.container}</span>
+        {crew.namespace} · <span className="mono">{crew.unit}</span>
       </div>
       {crew.notReady ? (
         <p className="crew-note tone-error">

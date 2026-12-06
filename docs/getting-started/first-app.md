@@ -2,7 +2,8 @@
 
 After [1. Install the factory](../getting-started.md#1-install-the-factory)
 and [2. The agents' token](../getting-started.md#2-the-agents-token), this
-page describes a small Go command-line program as a C4 model and has a Crew
+page describes a small Go command-line program as a Problem and a Unit and
+has a Crew
 of Claude Code Agents turn a Gitea issue into a merged pull request. Then it
 says how much to let the factory merge on its own, how to give a Crew work on
 a timer, and when CI runs a repository's full check.
@@ -14,23 +15,23 @@ a timer, and when CI runs a repository's full check.
 | File | What it is |
 | --- | --- |
 | `project.yaml` | Project `webshop`, named after its namespace |
-| `story.yaml` | Person `staff`, SoftwareSystem `webshop-core`, Container `orders-cli` (a Go command-line program, released on Gitea) and two Relationships |
+| `story.yaml` | Problem `webshop-core`, written by hand, and its Unit `orders-cli` (a Go command-line program, released on Gitea) |
 | `crew.yaml` | Crew `orders-cli`: picks up `orders-cli`'s ready issues, implemented by Agent `implementer` and reviewed by Agent `reviewer` |
 
-The Container picks Framework `go-cli`, Standard `go-standard` and Deployment
+The Unit picks Framework `go-cli`, Standard `go-standard` and Deployment
 `gitea-release`, and the Crew names Agents `implementer` and `reviewer`: all
-five came with the release, so the sample makes none of them. The Container is
+five came with the release, so the sample makes none of them. The Unit is
 scaffolded once, so it names `gitea-release` from the start: a Crew that tags
 releases, as in [Publish releases to GitHub](deploys.md#publish-releases-to-github), waits on the release run its
 workflow starts, and without it a tag starts none. A Crew can also send the issues with a label to
 other Agents, such as `kind/docs` to a cheaper model, in `spec.routes`
 (`kubectl explain crew.spec.routes`).
 
-Apply it and wait for the Container to be scaffolded:
+Apply it and wait for the Unit to be scaffolded:
 
 ```bash
 kubectl apply -k config/samples/first-app
-kubectl -n webshop wait container/orders-cli --for=jsonpath='{.status.phase}'=Ready --timeout=5m
+kubectl -n webshop wait unit/orders-cli --for=jsonpath='{.status.phase}'=Ready --timeout=5m
 kubectl -n webshop get thopus
 ```
 
@@ -112,7 +113,7 @@ kind: Crew
 metadata:
   name: orders-cli
 spec:
-  containerRef: {name: orders-cli}
+  unitRef: {name: orders-cli}
   implementer: {name: implementer}
   reviewer: {name: reviewer}
   approval:
@@ -196,7 +197,7 @@ kind: Crew
 metadata:
   name: orders-cli
 spec:
-  containerRef: {name: orders-cli}
+  unitRef: {name: orders-cli}
   implementer: {name: implementer}
   reviewer: {name: reviewer}
   schedules:
@@ -247,7 +248,7 @@ Names such as `MON` and macros such as `@daily` are refused.
 
 ## When CI runs the full check
 
-Each Container chooses when its CI runs the app's full `make check`, in
+Each Unit chooses when its CI runs the app's full `make check`, in
 `spec.checks`:
 
 - `EveryChange`, the default: every pull request and every push to `main` runs
@@ -259,19 +260,19 @@ Each Container chooses when its CI runs the app's full `make check`, in
   slow and changes come often.
 
 ```bash
-kubectl -n webshop patch container orders-api --type merge -p '{"spec":{"checks":"BeforeRelease"}}'
+kubectl -n webshop patch unit orders-api --type merge -p '{"spec":{"checks":"BeforeRelease"}}'
 ```
 
-With UI actions on, the Container's page sets it too (*When CI runs the full
-check*). A new Container is scaffolded with its checks. On a Container already
+With UI actions on, the Unit's page sets it too (*When CI runs the full
+check*). A new Unit is scaffolded with its checks. On a Unit already
 scaffolded, earlier releases included, patching `spec.checks` is enough, with
 no need to recreate it: the change reaches the repository through the Standard
 update's pull request, which the factory merges once its checks pass; the page
 says when the repository still runs the other mode, and so does
-`ChecksApplied`: False, reason `Pending`, until the pull request merges. It takes effect only when the Container's
+`ChecksApplied`: False, reason `Pending`, until the pull request merges. It takes effect only when the Unit's
 Standard can do it (`checksBeforeRelease: true` on the Standard: go-standard,
 go-operator-standard, ts-standard and python-standard): otherwise CI keeps the
-full check on every change, and the Container's `ChecksApplied` condition is
+full check on every change, and the Unit's `ChecksApplied` condition is
 False, reason `StandardRunsFullChecks`, which the page shows.
 
 The light check is a target of the app's `Makefile`. A repository that still
@@ -305,6 +306,6 @@ vX.Y.Z` in the release's milestone, whose merge brings the release round again.
 One case doesn't reach the repository: a change of checks whose files were
 changed in the repository since in a way that doesn't merge with it, such as a
 hand-edited `.gitea/workflows/check.yaml`. No pull request opens; the
-Container's `StandardUpdated` and `ChecksApplied` are False, reason
-`ChecksLeftOut`, naming the file, and CI keeps its mode until the Container's
+Unit's `StandardUpdated` and `ChecksApplied` are False, reason
+`ChecksLeftOut`, naming the file, and CI keeps its mode until the Unit's
 checks or the Standard's `ref` change again.

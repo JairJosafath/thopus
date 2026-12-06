@@ -57,10 +57,10 @@ var reportFixturePeriod = ReportPeriod{Name: "report", From: reportTo.Add(-30 * 
 type fixtureTask struct {
 	Metadata struct{ Name, Namespace string }
 	Spec     struct {
-		Kind         string
-		ContainerRef struct{ Name string }
-		Benchmark    *struct{}
-		Score        *struct {
+		Kind      string
+		UnitRef   struct{ Name string }
+		Benchmark *struct{}
+		Score     *struct {
 			ScorerRef        struct{ Name string }
 			ScorerGeneration int64
 			Criteria         []string
@@ -98,7 +98,7 @@ type fixtureTask struct {
 func (f fixtureTask) reportTask() ReportTask {
 	t := ReportTask{
 		TaskMetricFacts: TaskMetricFacts{
-			Namespace: f.Metadata.Namespace, Container: f.Spec.ContainerRef.Name, Kind: f.Spec.Kind,
+			Namespace: f.Metadata.Namespace, Unit: f.Spec.UnitRef.Name, Kind: f.Spec.Kind,
 			Benchmark: f.Spec.Benchmark != nil, Phase: f.Status.Phase, Round: f.Status.Round,
 			PersonCommits: f.Status.PersonCommits, CostMilliUSD: f.Status.CostMilliUSD, PullRequest: f.Status.PullRequest,
 		},
@@ -521,14 +521,14 @@ func TestFactoryReportLeadTimesStartAtTheFirstImplementingStep(t *testing.T) {
 // #66: the JSON names each merged Task and its pull request, so a reader can
 // hold a number against the pull requests it counts.
 func TestFactoryReportNamesTheMergedTasks(t *testing.T) {
-	named := func(ago int, namespace, container, name string, pr int) ReportTask {
+	named := func(ago int, namespace, unit, name string, pr int) ReportTask {
 		t := mergedTask(ago)
-		t.Namespace, t.Container, t.Name, t.PullRequest = namespace, container, name, pr
+		t.Namespace, t.Unit, t.Name, t.PullRequest = namespace, unit, name, pr
 		return t
 	}
 	failed := named(5, "shop", "api", "failed", 9)
 	failed.Phase = TaskFailed
-	// The repository is its Container's, where it was read (decision 15).
+	// The repository is its Unit's, where it was read (decision 15).
 	late := named(30, "shop", "web", "late", 3)
 	late.Repository = "https://git.example.com/shop/web"
 	r := FactoryReport(period(), []ReportTask{

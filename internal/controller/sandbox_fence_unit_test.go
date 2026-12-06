@@ -32,7 +32,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/adapters/localenv"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -46,7 +46,7 @@ func fenceScheme(t *testing.T) *runtime.Scheme {
 	t.Helper()
 	scheme := runtime.NewScheme()
 	for _, add := range []func(*runtime.Scheme) error{
-		corev1.AddToScheme, networkingv1.AddToScheme, c4v1beta1.AddToScheme,
+		corev1.AddToScheme, networkingv1.AddToScheme, factoryv1beta1.AddToScheme,
 	} {
 		if err := add(scheme); err != nil {
 			t.Fatal(err)
@@ -67,11 +67,11 @@ func TestBuildSandboxPodHasNoClusterAccess(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			sandbox, err := buildSandbox(sandboxRun{
-				task:      &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-				status:    &c4v1beta1.TaskStatus{Round: 1},
-				container: &c4v1beta1.Container{ObjectMeta: objectMeta("apps", "image-shrink")},
-				agent: &c4v1beta1.Agent{ObjectMeta: objectMeta("apps", "claude"),
-					Spec: c4v1beta1.AgentSpec{TimeoutMinutes: tt.minutes}},
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1},
+				unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+				agent: &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude"),
+					Spec: factoryv1beta1.AgentSpec{TimeoutMinutes: tt.minutes}},
 				name: "add-crop-r1-implement", role: model.RoleImplementer,
 			}, fenceScheme(t), now)
 			if err != nil {
@@ -109,9 +109,9 @@ func TestBuildSandboxPodHasNoClusterAccess(t *testing.T) {
 
 func TestAgentNetworkFence(t *testing.T) {
 	scheme := fenceScheme(t)
-	project := &c4v1beta1.Project{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "apps", UID: "project-1"}}
-	provider := func(name, url string) *c4v1beta1.GitProvider {
-		return &c4v1beta1.GitProvider{ObjectMeta: objectMeta("apps", name), Spec: c4v1beta1.GitProviderSpec{URL: url}}
+	project := &factoryv1beta1.Project{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "apps", UID: "project-1"}}
+	provider := func(name, url string) *factoryv1beta1.GitProvider {
+		return &factoryv1beta1.GitProvider{ObjectMeta: objectMeta("apps", name), Spec: factoryv1beta1.GitProviderSpec{URL: url}}
 	}
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(project,
 		provider("forge", "http://forge-http.git.svc.cluster.local:3000"),
@@ -218,12 +218,12 @@ func TestAgentNetworkFence(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, run := range []sandboxRun{
-		{container: &c4v1beta1.Container{ObjectMeta: objectMeta("apps", "image-shrink")}, role: model.RoleImplementer},
-		{brief: "cel-lens", role: model.RolePlanner},
+		{unit: &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")}, role: model.RoleImplementer},
+		{problem: "cel-lens", role: model.RolePlanner},
 	} {
-		run.task = &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")}
-		run.status = &c4v1beta1.TaskStatus{Round: 1}
-		run.agent = &c4v1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")}
+		run.task = &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")}
+		run.status = &factoryv1beta1.TaskStatus{Round: 1}
+		run.agent = &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")}
 		run.name = "add-crop-r1"
 		sandbox, err := buildSandbox(run, scheme, time.Now())
 		if err != nil {
@@ -246,9 +246,9 @@ func TestAgentNetworkFence(t *testing.T) {
 // DNS and public HTTPS: no Git host, no model proxy, no private range.
 func TestTestEnvironmentFence(t *testing.T) {
 	scheme := fenceScheme(t)
-	project := &c4v1beta1.Project{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "apps", UID: "project-1"}}
-	forge := &c4v1beta1.GitProvider{ObjectMeta: objectMeta("apps", "forge"),
-		Spec: c4v1beta1.GitProviderSpec{URL: "http://forgejo.forge.svc.cluster.local:3000"}}
+	project := &factoryv1beta1.Project{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "apps", UID: "project-1"}}
+	forge := &factoryv1beta1.GitProvider{ObjectMeta: objectMeta("apps", "forge"),
+		Spec: factoryv1beta1.GitProviderSpec{URL: "http://forgejo.forge.svc.cluster.local:3000"}}
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(project, forge).Build()
 	r := &ProjectReconciler{Client: c, Scheme: scheme, SourceNamespace: "thopus-system",
 		ModelProxyURL: "http://c4-model-proxy.thopus-system.svc:8080"}

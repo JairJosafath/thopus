@@ -1,6 +1,6 @@
 // The Standard page's write, with actions on (design.md, UI actions): set its
 // pinned spec.template.ref, which makes the operator open an update pull
-// request on each Ready Container that uses it. server.mjs passes on exactly
+// request on each Ready Unit that uses it. server.mjs passes on exactly
 // this patch; that a ref is a tag or commit is the operator's rule
 // (UnpinnedRef), so the ref goes as typed and a refused write shows the API
 // server's message.

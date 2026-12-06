@@ -5,7 +5,7 @@ limits 250m CPU and 256Mi memory.
 
 - **Supports:** `service`, `worker`, `job`, `static-site`, `operator`
 - **Writes:** for every type but `operator`, `deploy/k8s/compute.yaml`, a
-  strategic-merge patch for the workload named after the Container (a Deployment,
+  strategic-merge patch for the workload named after the Unit (a Deployment,
   or a Job for type `job`; a `static-site`'s web server is a Deployment), setting
   the resources of its container `app`. The Deployment layer lists it under
   `patches` in `deploy/k8s/kustomization.yaml`.

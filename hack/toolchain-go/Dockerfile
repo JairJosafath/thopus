@@ -1,5 +1,5 @@
 # The Go and Node toolchain: Go, golangci-lint, Node with npm and uv, for
-# Containers written in Go, TypeScript or Python, and the kubebuilder operator
+# Units written in Go, TypeScript or Python, and the kubebuilder operator
 # tools (kubebuilder, controller-gen, kustomize, setup-envtest and the envtest
 # binaries in /usr/local/kubebuilder/bin, where envtest looks when
 # KUBEBUILDER_ASSETS is unset). CI (runner label `go`), agents and

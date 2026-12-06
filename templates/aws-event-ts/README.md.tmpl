@@ -1,6 +1,6 @@
-# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}
+# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
 
-The `{{ .Container }}` event consumer of {{ .SoftwareSystem }}, in project {{ .Project }}:
+The `{{ .Unit }}` event consumer of {{ .Problem }}, in project {{ .Project }}:
 an EventBridge rule that sends events to an AWS Lambda function in
 TypeScript, which stores the item each carries in a DynamoDB table, with its
 infrastructure as a CDK app. Scaffolded by thopus.
@@ -8,14 +8,14 @@ infrastructure as a CDK app. Scaffolded by thopus.
 ## The events
 
 The rule is on the account's default event bus and matches the events
-whose `source` is `{{ .Container }}` (`{{ .Container }}-development` in
+whose `source` is `{{ .Unit }}` (`{{ .Unit }}-development` in
 development) and whose `detail-type` is `ItemSubmitted`: `eventPatternFor` in `infra/event_stack.ts` says which,
 and the stack's `EventPattern` output repeats it. A producer puts one with
 `PutEvents`, its `detail` an item:
 
 ```json
 {
-  "Source": "{{ .Container }}",
+  "Source": "{{ .Unit }}",
   "DetailType": "ItemSubmitted",
   "Detail": "{\"id\": \"lamp-1\", \"name\": \"Lamp\", \"quantity\": 3}"
 }
@@ -57,8 +57,8 @@ The stacks are built for a tier, `production` or `development`, which is the
 place they run, not the code: `make synth` writes both, into
 `cdk.out/production/` and `cdk.out/development/`, and a deploy picks one
 (`cdk deploy -c tier=production --all`; without `-c tier` it is `development`).
-The production stack is `{{ .Container }}`, the development one
-`{{ .Container }}-development`, so a deploy that names no tier never changes
+The production stack is `{{ .Unit }}`, the development one
+`{{ .Unit }}-development`, so a deploy that names no tier never changes
 production. Each consumes the events of its own account and region.
 Production keeps the tables and the dead-letter queue when the stack goes,
 protects the tables and the stack from deletion, recovers them to any second
@@ -68,7 +68,7 @@ keeps logs a month. Both tiers alarm and have a dashboard.
 
 What the app promises whatever the tier, the backups' retention and copy
 region, the recovery objectives and who the alarms tell, is in
-`infra/operations.ts`, which thopus renders from the Container's
+`infra/operations.ts`, which thopus renders from the Unit's
 `spec.operations`: change the block, and the file follows it. The alert email is the
 stack's `AlertEmail` parameter, which a deploy can set per environment. Each
 stack outputs `EntryPoint`, the rule's ARN, `EventPattern`, what a
@@ -91,18 +91,18 @@ owner, with their own credentials.
   the main one: the rule and its pattern, the function with its log group
   and role, the dead-letter queue, the tables, the alarms (`infra/alarms.ts`)
   and, in production, the backups (`infra/backups.ts`). The stack is named
-  after the package. `infra/operations.ts` holds what the Container
+  after the package. `infra/operations.ts` holds what the Unit
   promises.
-- `infra/connectors.ts` lists the data stores the Container's Relationships
+- `infra/connectors.ts` lists the data stores the Unit's connectorRefs
   connect it to, which thopus renders from their Connectors; the stack
   connects each to the function, alarms on it and backs it up.
 {{- if has .Connectors "dynamodb" }} The
-  `dynamodb` DataStore's table is made by `infra/connector_dynamodb.ts`, and
+  `dynamodb` Connector's table is made by `infra/connector_dynamodb.ts`, and
   the function reads its name in `DYNAMODB_TABLE_NAME`. New data goes in that
   table: the `Items` table (`TABLE_NAME`) is the starter's example.
 {{- end }}
 {{- if has .Connectors "rds" }} The
-  `rds` DataStore's Aurora PostgreSQL cluster is made by
+  `rds` Connector's Aurora PostgreSQL cluster is made by
   `infra/connector_rds.ts`, and the function reads `RDS_CLUSTER_ARN`,
   `RDS_SECRET_ARN` and `RDS_DATABASE`. Query it through the Data API:
   `@aws-sdk/client-rds-data`'s

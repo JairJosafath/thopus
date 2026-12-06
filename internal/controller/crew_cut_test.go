@@ -26,7 +26,7 @@ import (
 	. "github.com/onsi/gomega"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -44,7 +44,7 @@ func crewClockAt(at time.Time) {
 }
 
 // cadenceCrew creates orders-api's Crew, tagging releases on cadence.
-func cadenceCrew(ns string, cadence c4v1beta1.ReleaseCadence, prepare bool) {
+func cadenceCrew(ns string, cadence factoryv1beta1.ReleaseCadence, prepare bool) {
 	GinkgoHelper()
 	crew := newCrew(ns)
 	crew.Spec.TagReleases, crew.Spec.PrepareReleases = true, prepare
@@ -94,14 +94,14 @@ func waitForLastCut(ns string) {
 var _ = Describe("Crew release cadence", func() {
 	It("holds a done release until its cut, then carries its open issue into a new release and tags it", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		cut := cutDay()
 		releaseIn(ns, "v0.15.0", "", cut)
 		mergedIn(ns, "5a-merge")
 		open := issueIn(ns, "Paginate orders", "v0.15.0")
 		crewClockAt(cut.Add(-time.Hour))
-		cadenceCrew(ns, c4v1beta1.ReleaseCadence{Every: model.CadenceDay}, false)
+		cadenceCrew(ns, factoryv1beta1.ReleaseCadence{Every: model.CadenceDay}, false)
 
 		By("waiting for 18:00, saying what the release holds")
 		Eventually(func(g Gomega) {
@@ -154,7 +154,7 @@ var _ = Describe("Crew release cadence", func() {
 
 	It("finishes a cut a restart broke off, and makes no second release to carry into", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		cut := cutDay()
 		releaseIn(ns, "v0.15.0", "The day's work.\n\n"+model.CutMarker("orders-api", cut.Add(30*time.Second)), cut)
@@ -162,7 +162,7 @@ var _ = Describe("Crew release cadence", func() {
 		open := issueIn(ns, "Paginate orders", "v0.15.0")
 		releaseIn(ns, "v0.16.0", model.CarryMilestoneDescription("orders-api", "v0.15.0"), cut.AddDate(0, 0, 1))
 		crewClockAt(cut.Add(5 * time.Minute))
-		cadenceCrew(ns, c4v1beta1.ReleaseCadence{Every: model.CadenceDay}, false)
+		cadenceCrew(ns, factoryv1beta1.ReleaseCadence{Every: model.CadenceDay}, false)
 
 		Eventually(func(g Gomega) {
 			g.Expect(gitFake.Tag(ns, "orders-api", "v0.15.0")).To(Equal("5a-merge"))
@@ -181,13 +181,13 @@ var _ = Describe("Crew release cadence", func() {
 
 	It("cuts at once for a merged release/now issue, whatever the time", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		// A weekly cut three days from now is far off.
 		weekday := time.Now().UTC().AddDate(0, 0, 3).Weekday().String()
 		releaseIn(ns, "v0.15.0", "", time.Now().AddDate(0, 0, 3))
 		mergedIn(ns, "5a-crash", "kind/bug", model.LabelReleaseNow)
-		cadenceCrew(ns, c4v1beta1.ReleaseCadence{Every: model.CadenceWeek, Weekday: weekday}, false)
+		cadenceCrew(ns, factoryv1beta1.ReleaseCadence{Every: model.CadenceWeek, Weekday: weekday}, false)
 
 		Eventually(func(g Gomega) {
 			g.Expect(gitFake.Tag(ns, "orders-api", "v0.15.0")).To(Equal("5a-crash"))
@@ -201,7 +201,7 @@ var _ = Describe("Crew release cadence", func() {
 
 	It("tags a day of fixes as the next patch after the last release", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		cut := cutDay()
 		releaseIn(ns, "v0.14.0", "", cut.AddDate(0, 0, -7))
@@ -211,7 +211,7 @@ var _ = Describe("Crew release cadence", func() {
 		mergedIn(ns, "5a-fix", "kind/bug")
 		mergedIn(ns, "5a-test", "kind/test")
 		crewClockAt(cut.Add(-time.Hour))
-		cadenceCrew(ns, c4v1beta1.ReleaseCadence{Every: model.CadenceDay}, false)
+		cadenceCrew(ns, factoryv1beta1.ReleaseCadence{Every: model.CadenceDay}, false)
 		waitForLastCut(ns)
 
 		crewClockAt(cut.Add(time.Minute))
@@ -232,7 +232,7 @@ var _ = Describe("Crew release cadence", func() {
 
 	It("holds a Task ready to merge while the cut release is prepared, then merges it", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 3)
 		cut := cutDay()
 		// v0.15.0 was cut; its prepare issue is at work (here, by hand).
@@ -242,14 +242,14 @@ var _ = Describe("Crew release cadence", func() {
 		releaseIn(ns, "v0.16.0", "", cut.AddDate(0, 0, 1))
 		next := issueIn(ns, "Paginate orders", "v0.16.0")
 		crewClockAt(cut.Add(time.Hour))
-		cadenceCrew(ns, c4v1beta1.ReleaseCadence{Every: model.CadenceDay}, true)
+		cadenceCrew(ns, factoryv1beta1.ReleaseCadence{Every: model.CadenceDay}, true)
 		Eventually(func(g Gomega) { g.Expect(getCrew(g, ns).Status.CutRelease).To(Equal("v0.15.0")) }).Should(Succeed())
 
 		By("waiting at its merge, costing no round and taking no place")
 		task := newTask(ns, "ship-next", "")
 		task.Labels = map[string]string{LabelCrew: "orders-api"}
 		task.Spec.Issue = int32(next)
-		task.Spec.ReviewerRef = &c4v1beta1.LocalRef{Name: "reviewer"}
+		task.Spec.ReviewerRef = &factoryv1beta1.LocalRef{Name: "reviewer"}
 		mustCreate(task)
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "ship-next-r1-implement") }).Should(Succeed())
 		head, err := gitFake.PushBranch(ctx, ports.Repository{Owner: ns, Name: "orders-api"},
@@ -270,7 +270,7 @@ var _ = Describe("Crew release cadence", func() {
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
 			t := getTask(g, ns, "ship-next")
-			g.Expect(t.Status.Phase).NotTo(Equal(c4v1beta1.TaskMerged))
+			g.Expect(t.Status.Phase).NotTo(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(t.Status.Round).To(Equal(int32(1)))
 		}, 2*time.Second).Should(Succeed())
 
@@ -284,7 +284,7 @@ var _ = Describe("Crew release cadence", func() {
 			g.Expect(getCrew(g, ns).Status.CutRelease).To(BeEmpty())
 		}).Should(Succeed())
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "ship-next").Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(getTask(g, ns, "ship-next").Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 		}, 30*time.Second).Should(Succeed())
 		Expect(gitFake.Issue(ns, "orders-api", next).InMilestone).To(Equal("v0.16.0"),
 			"merged after the tag, it stays in the next release")
@@ -292,10 +292,10 @@ var _ = Describe("Crew release cadence", func() {
 
 	It("stops at a time zone the operator can't load, and tags nothing", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
-		cadenceCrew(ns, c4v1beta1.ReleaseCadence{Every: model.CadenceDay, TimeZone: "Mars/Olympus"}, false)
+		cadenceCrew(ns, factoryv1beta1.ReleaseCadence{Every: model.CadenceDay, TimeZone: "Mars/Olympus"}, false)
 
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
@@ -304,7 +304,7 @@ var _ = Describe("Crew release cadence", func() {
 			g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
 			g.Expect(cond.Reason).To(Equal(model.ReasonInvalidTimeZone))
 			g.Expect(cond.Message).To(ContainSubstring(`time zone "Mars/Olympus"`))
-			g.Expect(crew.Status.Phase).To(Equal(c4v1beta1.CrewWaiting))
+			g.Expect(crew.Status.Phase).To(Equal(factoryv1beta1.CrewWaiting))
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
 			g.Expect(gitFake.Tag(ns, "orders-api", "v0.1.0")).To(BeEmpty())
@@ -313,10 +313,10 @@ var _ = Describe("Crew release cadence", func() {
 
 	It("tags each release once it is done with every: Release, with no cut", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
-		cadenceCrew(ns, c4v1beta1.ReleaseCadence{Every: model.CadenceRelease}, false)
+		cadenceCrew(ns, factoryv1beta1.ReleaseCadence{Every: model.CadenceRelease}, false)
 
 		Eventually(func(g Gomega) {
 			g.Expect(gitFake.Tag(ns, "orders-api", "v0.1.0")).To(Equal("5a-merge"))

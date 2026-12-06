@@ -2,7 +2,7 @@
 
 The factory can keep its repositories in a GitHub organization instead of the
 Gitea it installs: a `GitProvider` with `provider: github` scaffolds each
-Container as a repository of your organization on github.com (or a GitHub
+Unit as a repository of your organization on github.com (or a GitHub
 Enterprise Server), a Crew takes a labelled issue there to a merged pull
 request, and CI is GitHub Actions. This page sets it up and builds the first
 app of [getting started](getting-started.md) on it. The decisions behind it
@@ -56,7 +56,7 @@ permissions are repository permissions, and only these three:
 
 | Permission | Level | What the factory does with it |
 | --- | --- | --- |
-| Contents | Read and write | the agent clones its Container's repository and pushes its branch; a second token, read-only, lets a run and a CI job fetch the project's other repositories (a Go module, a related Container) |
+| Contents | Read and write | the agent clones its Unit's repository and pushes its branch; a second token, read-only, lets a run and a CI job fetch the project's other repositories (a Go module, a related Unit) |
 | Pull requests | Read and write | the agent may open its branch's pull request and read the reviews on it, as the adapter asks it to be able to (`agentPermissions`); the operator's own account opens, reviews and merges the factory's |
 | Issues | Read-only | the agent reads the issue it works on; it files and edits none |
 | Metadata | Read-only | GitHub gives it to every App: the repository's name and settings |
@@ -150,13 +150,13 @@ Its conditions say what it has:
 ## 5. The first app
 
 The model and the Crew of [getting started](getting-started/first-app.md#3-the-model-and-the-crew)
-are unchanged but for one field: Container `orders-cli` names GitProvider
+are unchanged but for one field: Unit `orders-cli` names GitProvider
 `github`. [config/samples/first-app-github/](../config/samples/first-app-github/)
 is the first app with that patch:
 
 ```bash
 kubectl apply -k config/samples/first-app-github
-kubectl -n webshop wait container/orders-cli --for=jsonpath='{.status.phase}'=Ready --timeout=5m
+kubectl -n webshop wait unit/orders-cli --for=jsonpath='{.status.phase}'=Ready --timeout=5m
 kubectl -n webshop wait crew/orders-cli --for=jsonpath='{.status.phase}'=Idle --timeout=5m
 ```
 

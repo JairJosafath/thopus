@@ -1,6 +1,6 @@
-# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}
+# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
 
-The `{{ .Container }}` service of {{ .SoftwareSystem }}, in project {{ .Project }}: an HTTP
+The `{{ .Unit }}` service of {{ .Problem }}, in project {{ .Project }}: an HTTP
 server in TypeScript on EC2 instances in an Auto Scaling group, behind an
 internal Application Load Balancer, keeping items in a DynamoDB table, with
 its infrastructure as a CDK app. Scaffolded by thopus.
@@ -76,8 +76,8 @@ The stacks are built for a tier, `production` or `development`, which is the
 place they run, not the code: `make synth` writes both, into
 `cdk.out/production/` and `cdk.out/development/`, and a deploy picks one
 (`cdk deploy -c tier=production --all`; without `-c tier` it is `development`).
-The production stack is `{{ .Container }}`, the development one
-`{{ .Container }}-development`, so a deploy that names no tier never changes
+The production stack is `{{ .Unit }}`, the development one
+`{{ .Unit }}-development`, so a deploy that names no tier never changes
 production.
 Production keeps the table when the stack goes, protects it and the stack
 from deletion, recovers it to any second of the last 35 days, backs it up
@@ -88,7 +88,7 @@ never backed up.
 
 What the app promises whatever the tier, the backups' retention and copy
 region, the recovery objectives and who the alarms tell, is in
-`infra/operations.ts`, which thopus renders from the Container's
+`infra/operations.ts`, which thopus renders from the Unit's
 `spec.operations`: change the block, and the file follows it. A deploy sets
 two parameters per environment: `CertificateArn`, the load balancer's
 certificate, which it needs, and `AlertEmail`, who the alarms tell. The
@@ -98,7 +98,7 @@ notify.
 
 Deploying is for its owner, with their own credentials, after
 `cdk bootstrap` of the account:
-`cdk deploy -c tier=production --all --parameters {{ .Container }}:CertificateArn=<arn>`.
+`cdk deploy -c tier=production --all --parameters {{ .Unit }}:CertificateArn=<arn>`.
 `--all` deploys the stack that holds the copy vault too when
 `copyToRegion` is set, and the parameter names the service stack, the only
 one that takes it.
@@ -134,18 +134,18 @@ to come up healthy, the update stops and CloudFormation rolls back.
   log bucket, the alarms (`infra/alarms.ts`) and, in production, the backups
   (`infra/backups.ts`). `infra/server_asset.ts` bundles the server for it.
   The stack is named after the package. `infra/operations.ts` holds what the
-  Container promises.
-- `infra/connectors.ts` lists the data stores the Container's Relationships
+  Unit promises.
+- `infra/connectors.ts` lists the data stores the Unit's connectorRefs
   connect it to, which thopus renders from their Connectors; the stack
   connects each to the instances, alarms on it and backs it up.
 {{- if has .Connectors "dynamodb" }} The
-  `dynamodb` DataStore's table is made by `infra/connector_dynamodb.ts`, and
+  `dynamodb` Connector's table is made by `infra/connector_dynamodb.ts`, and
   the server is handed its name in `DYNAMODB_TABLE_NAME`; the starter's
   `src/main.ts` doesn't read it yet. New data goes in that table: the `Items`
   table (`TABLE_NAME`) is the starter's example.
 {{- end }}
 {{- if has .Connectors "rds" }} The
-  `rds` DataStore's Aurora PostgreSQL cluster is made by
+  `rds` Connector's Aurora PostgreSQL cluster is made by
   `infra/connector_rds.ts` in this stack's VPC, and the server is handed
   `RDS_CLUSTER_ARN`, `RDS_SECRET_ARN`, `RDS_DATABASE`, `RDS_HOST` and
   `RDS_PORT`. Query it through the Data API

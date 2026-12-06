@@ -16,7 +16,7 @@ then #57 closes.
 ## Goal
 
 A `GitProvider` with `provider: github` makes thopus work where most people's
-code already is: Containers are scaffolded as repositories of the user's
+code already is: Units are scaffolded as repositories of the user's
 organization on github.com (or a GitHub Enterprise Server), a Crew takes a
 labelled issue there to a merged pull request, CI is GitHub Actions, and
 `spec.adopt` takes over a repository that exists. Nothing moves into a Gitea,
@@ -33,7 +33,7 @@ and the chart's Gitea becomes optional.
   `make test-gitea`, against a real local Gitea.
 - `internal/adapters/github` already talks to GitHub for other ends: App
   installation tokens (`github_app.go`), the release copy
-  (`deployer.go`, `github_source.go`) and a Brief's requests
+  (`deployer.go`, `github_source.go`) and a Problem's requests
   (`github_issues.go`). `internal/adapters/gitlab/gitlabtest` and
   `matrix/matrixtest` are fakes of a remote API served over HTTP in tests.
 - `model.HostCI("github")` is an error; `model.CI` has one row,
@@ -87,7 +87,7 @@ and the chart's Gitea becomes optional.
    workflows under `.github/workflows/`, the check context of its job, and
    `.github/` among the paths no agent may change. Each Standard gets a
    `.thopus/ci/githubActions/` beside `giteaActions/`; the scaffold already
-   writes the files of the Container's CI system. The two differ in runner
+   writes the files of the Unit's CI system. The two differ in runner
    labels and little else, and a test renders both for every Standard.
 6. **The controllers learn nothing about GitHub.** `cmd/main.go` picks the
    adapter by `Config.Kind`; where a controller branches on the host today,
@@ -110,7 +110,7 @@ Each step is its own issue, names #57 and lands with `make check`.
 | 5. CI on GitHub Actions (done) | #78 | #75 | the CI contract passes with `JobRunners` in `Cannot`; `model.CI` has `githubActions`, and every Standard renders its workflow for both hosts |
 | 6. Events (done) | #79 | #74 | the Events contract passes: one organization hook, signed deliveries, a bad signature refused |
 | 7. Registry (done) | #80 | #74 | the Registry contract passes for images and npm; Go modules resolve from the repository; PyPI is in `Cannot` |
-| 8. `provider: github` (done) | #81 | #74 to #80 | the CRD takes it, `cmd/main.go` wires it, envtest scaffolds a Container, runs a Task to a merge and adopts a repository on the fake; the GitProvider's `AgentAccess` condition comes from `ports.AgentAccessState` and no Task starts without it; an agent's credential is minted again before it expires; the GitProvider's hook names its Containers' and Briefs' repositories (`ports.EventHook.Repositories`), for an owner that is a user's account; no production controller file is in `TestHostNeutral`'s allowlist |
+| 8. `provider: github` (done) | #81 | #74 to #80 | the CRD takes it, `cmd/main.go` wires it, envtest scaffolds a Unit, runs a Task to a merge and adopts a repository on the fake; the GitProvider's `AgentAccess` condition comes from `ports.AgentAccessState` and no Task starts without it; an agent's credential is minted again before it expires; the GitProvider's hook names its Units' and Problems' repositories (`ports.EventHook.Repositories`), for an owner that is a user's account; no production controller file is in `TestHostNeutral`'s allowlist |
 | 8b. What step 8 left | #418 | #81 | the organization's `THOPUS_CI_*` variables are set from the GitProvider and its own registries reach a job (`ports.OwnerActions`); a Framework's Go module path is the repository's own where the host serves modules from repositories, and `DecideModule` takes such a module as published; a run and a job get a credential that reads the project's other repositories; a running sandbox gets a re-minted token; the controllers' test files leave `TestHostNeutral`'s allowlist |
 | 9. The guide, and a run on the real thing (built; the run is #362) | #82 | #81, #418 | "Use the factory on your GitHub organization" in the guide, the App's permissions listed with why; a human runs `make test-github` and the first-app Crew on a test organization, with the output as evidence |
 
@@ -159,7 +159,7 @@ which a person does by hand: no agent holds a GitHub credential.
   the operator's token's scopes with why, the Secret, the GitProvider and
   its conditions, then the first app with one field changed:
   `config/samples/first-app-github`, an overlay of `first-app` whose
-  Container names GitProvider `github`, built and checked by
+  Unit names GitProvider `github`, built and checked by
   `make validate-yaml`. What differs from Gitea is said once: GitHub's
   runners, GHCR and GitHub's npm registry, and polling for a cluster
   GitHub can't reach.
@@ -176,7 +176,7 @@ which a person does by hand: no agent holds a GitHub credential.
 token's user) on github.com or a GitHub Enterprise Server, and every
 reconciler reaches it through the `ports.Provider` cmd/main.go builds.
 Envtest runs the real GitHub adapter against the fake GitHub
-(`githubtest.Start`, the suite's `githubHostFake`): a Container is
+(`githubtest.Start`, the suite's `githubHostFake`): a Unit is
 scaffolded as a repository of the organization with its workflows under
 `.github/workflows/` and `main` fenced by a ruleset; a Task's implementer
 pushes with an installation token of the App, the operator opens the pull
@@ -202,7 +202,7 @@ token-only provider scaffolds and starts no Task
   GitProvider's Secret once and hands the adapter every key beside
   `username` and `token` (`appId`, `privateKey`, `installationId`), in
   every place a Provider is built with the operator's credentials:
-  `gitAccessFor`, `providerOf`, the Brief's workspace.
+  `gitAccessFor`, `providerOf`, the Problem's workspace.
 - **Two conditions say what the host lacks,** set by the GitProvider
   reconciler from the adapter alone, without calling the host:
   `AgentAccess` (`ports.AgentAccessState`: `Available`, or the adapter's
@@ -220,14 +220,14 @@ token-only provider scaffolds and starts no Task
   Secret keeps `expires` (RFC 3339) when the host's token runs out, and
   `ensureAgentSecret` mints a new one once it has less than
   `model.TokenRenewBefore`, 45 minutes, left: a run starts with at least
-  45 minutes of an installation token's hour, and a Container's token is
+  45 minutes of an installation token's hour, and a Unit's token is
   minted at most every quarter of an hour. The old one stays until no
   sandbox started before it runs (`annotationOldTokensBefore`, as for a
   scope change). A run holds the token it started with, as an
   environment variable: one that outlasts its hour can no longer push,
   which #418 takes up.
-- **The hook names the GitProvider's repositories:** its Containers' and
-  its Briefs' (`model.BriefRepository`), sorted, on every ensure; a
+- **The hook names the GitProvider's repositories:** its Units' and
+  its Problems' (`model.BriefRepository`), sorted, on every ensure; a
   repository made after an ensure is hooked at the next, within 10
   minutes.
 - **No production controller names Gitea.** The publish pass's release is
@@ -250,7 +250,7 @@ token-only provider scaffolds and starts no Task
   `DecideModule` a model rule of their own; a credential that reads the
   project's other repositories is a decision about the fence; and a
   running sandbox's token needs the agent runner to read its credential
-  again. None of them stops a Container from being scaffolded, adopted or
+  again. None of them stops a Unit from being scaffolded, adopted or
   worked on GitHub.
 
 ## What step 8b found
@@ -322,9 +322,9 @@ is no organization). Not verified against github.com: that a 404, not a
   registry, as before. `scaffold.Input.GoModule` carries it
   (`{{ .GoModule }}`); an empty one renders as the `thopus.local/` path,
   so a render without a provider (`hack/render`, a test) is what it was.
-  `modelfacts.Build` and `ScaffoldInput` take the Container's
+  `modelfacts.Build` and `ScaffoldInput` take the Unit's
   `ports.Repository` in place of its npm scope, for both. It is set at
-  scaffold time and never again: a Container scaffolded on GitHub before
+  scaffold time and never again: a Unit scaffolded on GitHub before
   this keeps its `thopus.local/` path, which `PublishGoModule` reports
   `Invalid`, until someone runs `go mod edit -module`.
 - **Two Frameworks take it:** go-cli v1.2.0 (`go.mod`) and go-kubebuilder
@@ -364,7 +364,7 @@ is no organization). Not verified against github.com: that a 404, not a
   `TestWatchCredentials418` clones from the fake GitHub, mints a second
   token, forgets the first, and pushes and fetches with the second.
 - **The operator mints it while the run holds the old one.** A Task whose
-  sandbox runs reads its Container's agent Secret at each reconcile and,
+  sandbox runs reads its Unit's agent Secret at each reconcile and,
   once the token is within `model.TokenRenewBefore` (45 minutes) of its
   end, mints it again as a run's start does (`ensureAgentGit`), then
   looks again at the next renewal (`model.TokenRenewAt`), so a Task
@@ -375,8 +375,8 @@ is no organization). Not verified against github.com: that a 404, not a
   running sandbox's token on GitHub (#418)" sets a token's end ten
   minutes out and finds a new one in the Secret, the sandbox still
   running.
-- **Left: a Brief's plan run,** whose sandbox mounts its Brief's Secret
-  the same way, is not renewed while it runs: the Brief reconciler mints
+- **Left: a Problem's plan run,** whose sandbox mounts its Problem's Secret
+  the same way, is not renewed while it runs: the Problem reconciler mints
   it at the run's start, and a plan run is one agent session that writes
   a plan, well inside the 45 minutes it starts with.
 ### Part d: reading the project's other repositories
@@ -384,7 +384,7 @@ is no organization). Not verified against github.com: that a 404, not a
 - **A second credential, that reads and writes nothing.** An agent's
   installation token reaches its own repository, and a job's
   `GITHUB_TOKEN` its own, so neither fetches a Go module or clones a
-  related Container from another private repository of the project.
+  related Unit from another private repository of the project.
   `ports.ReadAccess` is an optional capability of a host whose agent
   token reaches one repository: the GitHub adapter mints an installation
   token of the App for the named repositories with `contents: read` and
@@ -393,10 +393,10 @@ is no organization). Not verified against github.com: that a 404, not a
   It is not kept for revocation: it writes nothing, and runs out within
   its hour. Gitea's agent bots read the owner's repositories already, so
   the Gitea adapter has no need of it. **The repositories** are the
-  project's Containers on the same GitProvider that have a repository
-  (`projectRepositories`), the run's own among them; a Brief's are not.
+  project's Units on the same GitProvider that have a repository
+  (`projectRepositories`), the run's own among them; a Problem's are not.
 - **A run** gets it in a Secret of its own, `<container>-agent-read`,
-  with a `repositories` key, so a Container added since mints it again,
+  with a `repositories` key, so a Unit added since mints it again,
   minted with the agent's at a run's start and renewed with it while the
   run goes on (part c). The sandbox mounts its `username` and `token` at
   `/etc/thopus-agent/git-read` (`THOPUS_GIT_READ_DIR`). thopus-agent
@@ -405,7 +405,7 @@ is no organization). Not verified against github.com: that a 404, not a
   repository to itself, the longer match, which git then sends `.netrc`'s
   agent credential for. So git and go (through git, for a `GOPRIVATE`
   path) fetch the owner's other repositories with it, a related
-  Container's clone too, while the push to the run's own repository keeps
+  Unit's clone too, while the push to the run's own repository keeps
   the agent's. The file is replaced, by a rename, when the mounted Secret
   changes. `TestReadAccess418` (`internal/agentrunner`) reads the
   rewritten URLs back with `git ls-remote --get-url`, then clones a
@@ -450,8 +450,8 @@ test or not: the 48 test files that named Gitea name none.
   take from the provider follow (`c4-ci-runner-forge`,
   `ci-forge-go-`, the namespace `forge`).
 - **What only the default host has is reached by a neutral name:**
-  `c4v1beta1.GitProviderDefault`, the kind a GitProvider without
-  `spec.provider` is (the CRD's default); `c4v1beta1.RunnerPoolCI`, the
+  `factoryv1beta1.GitProviderDefault`, the kind a GitProvider without
+  `spec.provider` is (the CRD's default); `factoryv1beta1.RunnerPoolCI`, the
   `ci` block that keeps a pool of runners, beside `RunnerPool()`;
   `model.DeploymentHostRelease`, the release Deployment by what it does;
   and the default kind's CI row (`defaultCI()` in `catalog_test.go`), whose
@@ -611,7 +611,7 @@ organization is where those three show.
   was. factory-self kept one system: the factory's own repository has
   workflows of its own on GitHub, so adopting it there names those checks
   (`spec.checkContexts`) and takes no workflow from a Standard. Since #300
-  (factory-self v1.1.0) it keeps GitHub's too, for a Container that picks
+  (factory-self v1.1.0) it keeps GitHub's too, for a Unit that picks
   it on GitHub; the factory's own home still adopts.
 - **A Standard's own files name the system's folder, not `.gitea/`.** Its
   agent guides and the TypeScript Standards' Prettier ignore list said
@@ -681,7 +681,7 @@ organization is where those three show.
   pull request.
 - **No registry step yet.** The Gitea workflows fetch the factory's own
   packages from the owner's registry before `make check`. Where those come
-  from on GitHub is step 7's, so a Container that depends on another of
+  from on GitHub is step 7's, so a Unit that depends on another of
   the project's packages has no check that passes on GitHub until then.
 
 The fake encodes `actions/workflow-runs` (the `head_sha`, `event` and
@@ -821,10 +821,10 @@ The Events contract passes against the fake, with nothing in `Cannot`.
   owner that is the token's own account the adapter ensures the webhook on
   each of them that exists, and on no other repository of the account: a
   person's other repositories are none of the factory's. Step 8 fills it
-  from the GitProvider's Containers and Briefs; until then a user's
+  from the GitProvider's Units and Problems; until then a user's
   account has no webhook and the operator polls. A repository made after
   an ensure is hooked at the next. A webhook on a repository whose
-  Container is gone stays, and what it delivers concerns nothing.
+  Unit is gone stays, and what it delivers concerns nothing.
 - **404 means two things on GitHub:** an owner that is no organization,
   and webhooks the token may not manage. The adapter asks who the token is
   to tell them apart, and reads the repository for a user's account, so

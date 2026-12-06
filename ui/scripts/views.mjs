@@ -13,9 +13,8 @@
 //                     missing. A page error also exits 1.
 //   --only <prefix>   only the pictures whose name starts with this
 //
-// Views: each area, each system's containers and each Task's page; in Story,
-// every box without a page of its own selected in turn; each one also with
-// every <details> opened, and the areas and containers in the dark theme.
+// Views: each area and each Task's page; each one also with every <details>
+// opened, and the areas in the dark theme.
 // Live, the factory's last-hour history is masked: it shows measured times.
 // Needs Chromium once: npx playwright install chromium-headless-shell.
 
@@ -47,7 +46,7 @@ const story = demoStory(NOW)
 const factory = demoFactory(NOW)
 
 // Story keys that differ from the plural.
-const PLURAL = { project: RESOURCES.projects, systems: RESOURCES.softwareSystems }
+const PLURAL = { project: RESOURCES.projects }
 const api = fakeApi(story.namespace)
 for (const data of [story, factory]) {
   for (const [k, v] of Object.entries(data)) {
@@ -69,20 +68,16 @@ function closeUi() {
   return new Promise((r) => ui.close(r))
 }
 
-const systems = story.systems.map((s) => s.metadata.name)
 const tasks = factory.tasks.map((t) => `${t.metadata.namespace}/${t.metadata.name}`)
 /** name -> query string, without demo=1. */
-const AREAS = ['needs', 'briefs', 'story', 'work', 'factory', 'about']
+const AREAS = ['needs', 'problems', 'story', 'work', 'factory', 'about']
 const views = [
   ...AREAS.map((a) => [a, `area=${a}`]),
-  ...systems.map((s) => [`containers-${s}`, `area=story&view=containers&system=${s}`]),
   ...tasks.map((t) => {
     const [ns, name] = t.split('/')
     return [`task-${ns}-${name}`, `ns=${ns}&kind=Task&name=${name}`]
   }),
 ]
-/** Boxes of these kinds open their page; the others show their details. */
-const OPENS_PAGE = /^(SoftwareSystem|Container)\//
 
 const browser = await launchChromiumOrExit()
 const written = []
@@ -110,7 +105,7 @@ try {
         written.push(file)
       }
       await mkdir(out, { recursive: true })
-      for (const [name, query] of dark ? views.slice(0, AREAS.length + systems.length) : views) {
+      for (const [name, query] of dark ? views.slice(0, AREAS.length) : views) {
         const q = [mode === 'demo' ? 'demo=1' : '', query].filter(Boolean).join('&')
         const base = await freshUi()
         await page.goto(`${base}/${q ? `?${q}` : ''}`, { waitUntil: 'load' })
@@ -121,16 +116,6 @@ try {
         if (dark) continue
         await page.evaluate(() => globalThis.document.querySelectorAll('details').forEach((d) => (d.open = true)))
         await shoot(`${name}-open`)
-        if (!query.startsWith('area=story')) continue
-        const nodes = await page.locator('[data-node-id]').evaluateAll((els) => els.map((e) => e.dataset.nodeId))
-        for (const id of nodes.filter((n) => !OPENS_PAGE.test(n))) {
-          await page
-            .locator(`[data-node-id="${id}"]`)
-            .first()
-            .click({ position: { x: 8, y: 8 } })
-          await shoot(`${name}-node-${id.replace(/[^a-z0-9-]+/gi, '_')}`)
-          await page.locator('[aria-label="Close details"]').click()
-        }
       }
       pageErrors.push(...errors.map((e) => `${mode}${dark ? ', dark' : ''}: ${e}`))
       await context.close()
@@ -155,7 +140,7 @@ if (values.compare) {
     const b = await readFile(path.join(out, file))
     if (!a || !a.equals(b)) differ.push(file)
   }
-  // A view that is gone (a node or Task no longer found) is a difference too.
+  // A view that is gone (a Task no longer found) is a difference too.
   const before = (await readdir(values.compare)).filter((f) => f.endsWith('.png') && f.startsWith(values.only))
   for (const file of before) if (!written.includes(file)) differ.push(`${file} (missing)`)
   if (differ.length) {

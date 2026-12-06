@@ -47,7 +47,7 @@ type AlertSettings struct {
 	// CommentInterval is the least time between two comments on an issue
 	// about its alert firing again, and between two "and N more".
 	CommentInterval time.Duration
-	// DailyLimit is how many issues the source files for one Container in
+	// DailyLimit is how many issues the source files for one Unit in
 	// one UTC day.
 	DailyLimit int
 }
@@ -64,7 +64,7 @@ func (s AlertSettings) withDefaults() AlertSettings {
 
 // AlertRecord is what an AlertSource's status keeps of one alert.
 type AlertRecord struct {
-	Key, Container string
+	Key, Unit string
 	// Name is the alert's, as it was filed or folded: for people who read
 	// status, and the only text of an alert that status holds.
 	Name string
@@ -85,7 +85,7 @@ type AlertRecord struct {
 	SaidResolved bool
 }
 
-// AlertDay is what an AlertSource's status keeps of one Container's day.
+// AlertDay is what an AlertSource's status keeps of one Unit's day.
 type AlertDay struct {
 	// Date is the UTC day, 2006-01-02.
 	Date string
@@ -111,7 +111,7 @@ type AlertFacts struct {
 	// say.
 	IssueOpen bool
 	ClosedAt  time.Time
-	// Day is the Container's day as status holds it, whatever its date.
+	// Day is the Unit's day as status holds it, whatever its date.
 	Day AlertDay
 	// Full says status has no room to remember another alert past the limit
 	// (AlertRecordsFull). It says nothing of an alert that has a Record:
@@ -126,7 +126,7 @@ const (
 	// AlertFile files the alert's issue.
 	AlertFile AlertAction = "File"
 	// AlertFold counts the alert into the day's "and N more": the limit of
-	// issues for its Container is reached.
+	// issues for its Unit is reached.
 	AlertFold AlertAction = "Fold"
 	// AlertOverflow counts the delivery on the day and keeps no record: the
 	// limit is reached and status has no room to remember the alert.
@@ -185,7 +185,7 @@ func alertDayAt(day AlertDay, now time.Time) AlertDay {
 //
 // A firing alert files an issue when it has none to go on with: it is new,
 // its issue was filed and closed on earlier days, or it was folded on an
-// earlier day. Past the Container's limit for the day it is folded instead,
+// earlier day. Past the Unit's limit for the day it is folded instead,
 // or, when it has no record and status no room to remember it, only counted
 // on the day (AlertOverflow). With an open issue, or one filed, folded or
 // closed today, it is only counted: an alert files at most once a day, a fix
@@ -195,7 +195,7 @@ func alertDayAt(day AlertDay, now time.Time) AlertDay {
 //
 // A step on a new day starts the day's count afresh, so the caller settles
 // what the old day is owed (AlertDayOwed) first.
-func AlertStep(a Alert, container string, f AlertFacts, s AlertSettings, now time.Time) AlertDecision {
+func AlertStep(a Alert, unit string, f AlertFacts, s AlertSettings, now time.Time) AlertDecision {
 	s = s.withDefaults()
 	day := alertDayAt(f.Day, now)
 	rec := f.Record
@@ -208,7 +208,7 @@ func AlertStep(a Alert, container string, f AlertFacts, s AlertSettings, now tim
 		next.LastSeen, next.Resolved = now, false
 		return AlertDecision{Action: AlertNote, Record: next, Day: day}
 	}
-	next := AlertRecord{Key: a.Key, Container: container, Name: a.Name, FiledAt: now, LastSeen: now, Count: 1,
+	next := AlertRecord{Key: a.Key, Unit: unit, Name: a.Name, FiledAt: now, LastSeen: now, Count: 1,
 		Reported: 1, ReportedAt: now}
 	if day.Filed < s.DailyLimit {
 		day.Filed++
@@ -285,7 +285,7 @@ func AlertRecordOwed(rec AlertRecord, issueOpen bool, s AlertSettings, now time.
 		Resolved: rec.Resolved, AfterResolved: rec.SaidResolved, Record: next}, 0
 }
 
-// AlertFoldReport is the "and N more" comment a Container's day is owed.
+// AlertFoldReport is the "and N more" comment a Unit's day is owed.
 type AlertFoldReport struct {
 	Issue int
 	// More is the alerts folded that day, Unrecorded the deliveries of
@@ -296,7 +296,7 @@ type AlertFoldReport struct {
 	Day AlertDay
 }
 
-// AlertDayOwed says whether the last issue of a Container's day is owed an
+// AlertDayOwed says whether the last issue of a Unit's day is owed an
 // "and N more" now: alerts were folded, or counted unrecorded, since the
 // last one said so, and the interval has passed since then, or the day is
 // over (alertDayGoesOn). wait is as AlertRecordOwed's.
@@ -341,7 +341,7 @@ func AlertRecordsFull(records []AlertRecord, now time.Time) bool {
 // for a filed alert alone, and status is full from then on for the day: its
 // alert's next delivery is an AlertOverflow, never a second fold. That holds
 // while status stays full: a caller that drops records during the day (those
-// of a Container that is gone) makes room, and such an alert is then folded
+// of a Unit that is gone) makes room, and such an alert is then folded
 // once more (docs/plans/done/alerts.md, decision 10).
 func PutAlertRecord(records []AlertRecord, rec AlertRecord) []AlertRecord {
 	out := slices.Clone(records)

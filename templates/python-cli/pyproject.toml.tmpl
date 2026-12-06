@@ -1,5 +1,5 @@
 [project]
-name = "{{ .Container }}"
+name = "{{ .Unit }}"
 version = "0.1.0"
 description = {{ printf "%q" .DisplayName }}
 readme = "README.md"
@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 dependencies = []
 
 [project.scripts]
-{{ .Container }} = "app.{{ if eq .Type "cli" }}cli{{ else }}{{ .Type }}{{ end }}:main"
+{{ .Unit }} = "app.{{ if eq .Type "cli" }}cli{{ else }}{{ .Type }}{{ end }}:main"
 
 [dependency-groups]
 # The tools a Standard checks with are pinned exactly; uv.lock pins the rest.

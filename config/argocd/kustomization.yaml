@@ -1,4 +1,4 @@
-# Argo CD core for the Kind test environment, where the webshop's Containers
+# Argo CD core for the Kind test environment, where the webshop's Units
 # deploy to (docs/plans/done/k8s-deploy.md, decision 8).
 #   make argocd
 # core-install.yaml is Argo CD without its API server, UI and dex: the operator

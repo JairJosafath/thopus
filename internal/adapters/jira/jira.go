@@ -19,7 +19,7 @@ limitations under the License.
 // label are the requests (docs/plans/done/requests-and-chat.md, decisions 13, 14
 // and 17 to 20, and "Step 6 as built, Jira"). Jira Cloud has no teams to ask
 // about members of, so it is no ports.TeamMembers. Data Center has other
-// auth and other search calls and is not claimed. A Brief's
+// auth and other search calls and is not claimed. A Problem's
 // spec.requestSources entry builds one through Client.Tracker (step 10).
 package jira
 

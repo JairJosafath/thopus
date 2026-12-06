@@ -9,7 +9,7 @@ Every user-visible change, newest first. The format follows
 ### Added
 
 - The event consumer, scaffolded by thopus: an EventBridge rule on the
-  default event bus that sends each `ItemSubmitted` event of this Container
+  default event bus that sends each `ItemSubmitted` event of this Unit
   to a Lambda function, which stores the item it carries in a DynamoDB table
   once per event id, retrying an event that fails and moving it to a
   dead-letter queue after the last try, with alarms and a dashboard, and in

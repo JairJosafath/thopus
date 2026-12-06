@@ -58,7 +58,7 @@ type TeamsHost struct {
 	Down func(t *testing.T)
 }
 
-// TeamMembers states what a Brief relies on of an IssueTracker that has
+// TeamMembers states what a Problem relies on of an IssueTracker that has
 // teams (ports.TeamMembers, the port's optional capability): TeamMember is
 // true for a team's active member alone, not for a stranger, not for a team
 // the tracker doesn't have and not for an invitation that isn't accepted;

@@ -30,7 +30,7 @@ import (
 
 	"sigs.k8s.io/yaml"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/nocluster"
 )
@@ -44,7 +44,7 @@ var exportSample = filepath.Join("..", "..", "config", "samples", "no-cluster-ex
 // exportSampleHeader opens the sample, before the stream Export writes.
 const exportSampleHeader = `# What thopus export prints for the webshop worked with no cluster
 # (docs/no-cluster.md, "Move to a cluster and back"): the samples' webshop
-# story, catalog and Crew, every Container scaffolded but payments-worker.
+# story, catalog and Crew, every Unit scaffolded but payments-worker.
 # TestExportSample295 writes it (go test ./internal/nocluster -run
 # TestExportSample295 -update) and make validate-yaml checks it.
 `
@@ -81,10 +81,10 @@ func streamObjects(t *testing.T, data []byte) map[string]map[string]any {
 	return out
 }
 
-// #295: thopus export puts adopt: true on every Container whose repository
+// #295: thopus export puts adopt: true on every Unit whose repository
 // has commits, and on no other; every object in the Project's namespace;
 // every Crew holding every change for a person, and one added for each
-// scaffolded Container no Crew works; the documents' comments kept.
+// scaffolded Unit no Crew works; the documents' comments kept.
 func TestExportAdopts295(t *testing.T) {
 	w, fsys := exportWorld(t)
 	var stream bytes.Buffer
@@ -97,17 +97,17 @@ func TestExportAdopts295(t *testing.T) {
 			t.Errorf("#295 %s in namespace %v", key, ns)
 		}
 	}
-	for _, c := range w.m.Containers {
-		spec, _ := objs["Container/"+c.Name]["spec"].(map[string]any)
+	for _, c := range w.m.Units {
+		spec, _ := objs["Unit/"+c.Name]["spec"].(map[string]any)
 		adopt, _ := spec["adopt"].(bool)
 		if want := c.Name != "payments-worker"; adopt != want {
-			t.Errorf("#295 Container %s: adopt %v, want %v", c.Name, adopt, want)
+			t.Errorf("#295 Unit %s: adopt %v, want %v", c.Name, adopt, want)
 		}
 	}
 	personOnly := []any{map[string]any{"require": "Person"}}
 	for _, crew := range []string{"orders-api", "catalog-api", "storefront"} {
 		spec, _ := objs["Crew/"+crew]["spec"].(map[string]any)
-		ref, _ := spec["containerRef"].(map[string]any)
+		ref, _ := spec["unitRef"].(map[string]any)
 		if !reflect.DeepEqual(spec["approval"], personOnly) || ref["name"] != crew {
 			t.Errorf("#295 Crew %s: %v", crew, spec)
 		}
@@ -121,7 +121,7 @@ func TestExportAdopts295(t *testing.T) {
 	if !strings.Contains(stream.String(), "# The webshop Domain (factory.yaml)") {
 		t.Error("#295 the story's comments are not in the stream")
 	}
-	for _, note := range []string{"Container orders-api: adopt: true", "Crew catalog-api: added for Container catalog-api"} {
+	for _, note := range []string{"Unit orders-api: adopt: true", "Crew catalog-api: added for Unit catalog-api"} {
 		if !strings.Contains(w.out.String(), note) {
 			t.Errorf("#295 export does not say %q:\n%s", note, w.out)
 		}
@@ -203,7 +203,7 @@ func slicesSorted(m map[string]map[string]any) []string {
 // #295: thopus import reads a project's objects as kubectl get -o yaml
 // prints them and writes model files that decode to the same model: what
 // a cluster adds is dropped, a Crew's pause too, other kinds are named and
-// left out, and an exported model comes back with its Containers' adopt.
+// left out, and an exported model comes back with its Units' adopt.
 func TestImportReadsAClustersExport295(t *testing.T) {
 	w, fsys := exportWorld(t)
 	var stream bytes.Buffer
@@ -218,21 +218,21 @@ func TestImportReadsAClustersExport295(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Containers) != len(w.m.Containers) || len(m.Objects.Relationships) != len(w.m.Objects.Relationships) ||
+	if len(m.Units) != len(w.m.Units) || len(m.Problems) != len(w.m.Problems) ||
 		len(m.Objects.Standards) != len(w.m.Objects.Standards) || len(m.Crews) != 3 || len(m.Agents) != 2 {
-		t.Fatalf("#295 imported %d Containers, %d Relationships, %d Standards, %d Crews, %d Agents", len(m.Containers),
-			len(m.Objects.Relationships), len(m.Objects.Standards), len(m.Crews), len(m.Agents))
+		t.Fatalf("#295 imported %d Units, %d Problems, %d Standards, %d Crews, %d Agents", len(m.Units),
+			len(m.Problems), len(m.Objects.Standards), len(m.Crews), len(m.Agents))
 	}
-	for _, c := range w.m.Containers {
-		got := modelfacts.Find(m.Containers, c.Name)
+	for _, c := range w.m.Units {
+		got := modelfacts.Find(m.Units, c.Name)
 		want := c.Spec.DeepCopy()
 		want.Adopt = c.Name != "payments-worker"
 		if got == nil || !reflect.DeepEqual(&got.Spec, want) {
-			t.Errorf("#295 Container %s imported as %+v", c.Name, got)
+			t.Errorf("#295 Unit %s imported as %+v", c.Name, got)
 		}
 		if got != nil && (got.Annotations["team"] != "shop" || len(got.Annotations) != 1 || got.UID != "" ||
 			len(got.OwnerReferences) != 0) {
-			t.Errorf("#295 Container %s kept the cluster's metadata: %+v", c.Name, got.ObjectMeta)
+			t.Errorf("#295 Unit %s kept the cluster's metadata: %+v", c.Name, got.ObjectMeta)
 		}
 	}
 	for _, c := range m.Crews {
@@ -267,13 +267,13 @@ func TestImportRefuses295(t *testing.T) {
 		}
 		return data
 	}
-	system := map[string]any{"apiVersion": "factory.thopus.io/v1beta1", "kind": "SoftwareSystem",
+	system := map[string]any{"apiVersion": "factory.thopus.io/v1beta1", "kind": "Problem",
 		"metadata": map[string]any{"name": "core", "namespace": "shop"}, "spec": map[string]any{"displayName": "Core"}}
 	for name, data := range map[string][]byte{
 		"two namespaces": list(project("shop"), project("other")),
 		"no Project":     list(system),
 		"an unknown field": list(project("shop"), map[string]any{"apiVersion": "factory.thopus.io/v1beta1",
-			"kind": "SoftwareSystem", "metadata": map[string]any{"name": "core", "namespace": "shop"},
+			"kind": "Problem", "metadata": map[string]any{"name": "core", "namespace": "shop"},
 			"spec": map[string]any{"displayName": "Core", "colour": "red"}}),
 	} {
 		if _, err := nocluster.Import(data, nil); err == nil {
@@ -281,7 +281,7 @@ func TestImportRefuses295(t *testing.T) {
 		}
 	}
 	if got, err := nocluster.Import(list(project("shop"), system), nil); err != nil ||
-		!bytes.Contains(got.Story, []byte("kind: SoftwareSystem")) {
+		!bytes.Contains(got.Story, []byte("kind: Problem")) {
 		t.Errorf("#295 a plain project: %v", err)
 	}
 }
@@ -302,12 +302,12 @@ func TestExportCrewsHoldForAPerson295(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var crew c4v1beta1.Crew
+	var crew factoryv1beta1.Crew
 	if err := yaml.UnmarshalStrict(data, &crew); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(crew.Spec.Approval, []c4v1beta1.ApprovalRule{{Require: c4v1beta1.ApprovalPerson}}) ||
-		crew.Spec.SpecApproval != c4v1beta1.SpecApprovalPerson {
+	if !reflect.DeepEqual(crew.Spec.Approval, []factoryv1beta1.ApprovalRule{{Require: factoryv1beta1.ApprovalPerson}}) ||
+		crew.Spec.SpecApproval != factoryv1beta1.SpecApprovalPerson {
 		t.Errorf("#295 the Crew holds %+v, spec approval %q", crew.Spec.Approval, crew.Spec.SpecApproval)
 	}
 }

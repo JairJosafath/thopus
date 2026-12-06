@@ -47,13 +47,13 @@ type Settings struct {
 	Merge string `json:"merge,omitempty"`
 	// MergeAccount and ReviewAccount are, for merge: rules, the logins of
 	// two accounts of the person's besides their own, each with write
-	// access to the Containers' repositories and no administration: the
+	// access to the Units' repositories and no administration: the
 	// first opens and merges pull requests, the second approves them. They
 	// are the person's to make; thopus holds no account for anyone.
 	MergeAccount  string `json:"mergeAccount,omitempty"`
 	ReviewAccount string `json:"reviewAccount,omitempty"`
 	// Operator holds the four flags an operator renders every scaffold with
-	// (cmd/main.go), so a Container scaffolded here is what an operator with
+	// (cmd/main.go), so a Unit scaffolded here is what an operator with
 	// the same flags scaffolds.
 	Operator OperatorSettings `json:"operator,omitzero"`
 }
@@ -138,7 +138,7 @@ func positive(value, key string) (time.Duration, error) {
 	return d, nil
 }
 
-// Scaffold is what every Container is rendered with, as an operator with
+// Scaffold is what every Unit is rendered with, as an operator with
 // these flags renders it.
 func (s Settings) Scaffold() (modelfacts.Settings, error) {
 	opts, err := features.ScaffoldOptions(s.Operator.SessionFeature, s.Operator.SessionBinaryURL)

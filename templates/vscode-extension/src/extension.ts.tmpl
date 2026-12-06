@@ -3,10 +3,10 @@ import * as vscode from 'vscode';
 import { greeting } from './greeting';
 
 /** The say-hello command, as contributed in package.json. */
-export const SAY_HELLO_COMMAND = '{{ .Container }}.sayHello';
+export const SAY_HELLO_COMMAND = '{{ .Unit }}.sayHello';
 
 /** The name of the extension's log, in the Output panel. */
-export const LOG_NAME = {{ ts (or .DisplayName .Container) }};
+export const LOG_NAME = {{ ts (or .DisplayName .Unit) }};
 
 /**
  * Activates the extension. VS Code calls it once, on the first activation

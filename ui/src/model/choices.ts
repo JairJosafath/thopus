@@ -1,11 +1,11 @@
-// A Container's effective catalog choices and what a Bundle supports: the two
-// rules the UI shares with the operator (api/v1beta1 Container.Choices and
+// A Unit's effective catalog choices and what a Bundle supports: the two
+// rules the UI shares with the operator (api/v1beta1 Unit.Choices and
 // internal/model BundleSupportedTypes), so every page reads the same answer
-// whether a Container names its four sides or a Bundle.
+// whether a Unit names its four sides or a Bundle.
 
-import type { Bundle, CatalogEntry, Container, ContainerType } from '../k8s/types'
+import type { Bundle, CatalogEntry, Unit, UnitType } from '../k8s/types'
 
-/** What a Container chose, by entry name; a bundled one before its expansion has only the bundle. */
+/** What a Unit chose, by entry name; a bundled one before its expansion has only the bundle. */
 export interface Choices {
   bundle?: string
   framework?: string
@@ -15,12 +15,12 @@ export interface Choices {
 }
 
 /**
- * The Container's spec refs, or, when it names a Bundle, what status.bundle
+ * The Unit's spec refs, or, when it names a Bundle, what status.bundle
  * says the Bundle expanded to. The UI enforces nothing here: a bundled
- * Container whose Bundle changed since still shows what it was scaffolded
+ * Unit whose Bundle changed since still shows what it was scaffolded
  * from, and its BundleCurrent condition says so.
  */
-export function choicesOf(c: Container): Choices {
+export function choicesOf(c: Unit): Choices {
   const spec = c.spec
   if (!spec.bundleRef) {
     return {
@@ -73,17 +73,17 @@ export function bundleEntries(bundle: Bundle, catalog: Catalog): BundleEntry[] {
 }
 
 /**
- * The Container types a Bundle supports: those its first entry lists that
+ * The Unit types a Bundle supports: those its first entry lists that
  * every other entry lists too, in the first entry's order. No entries, none
  * shared, or an entry the catalog lacks gives none: the operator refuses a
- * Container whose Bundle names a missing entry, so the page advertises no type.
+ * Unit whose Bundle names a missing entry, so the page advertises no type.
  */
-export function bundleTypes(bundle: Bundle, catalog: Catalog): ContainerType[] {
+export function bundleTypes(bundle: Bundle, catalog: Catalog): UnitType[] {
   const named = bundleEntries(bundle, catalog)
   if (!named.length || named.some((e) => !e.entry)) return []
   const entries = named.map((e) => e.entry!)
   const [first, ...rest] = entries
-  const out: ContainerType[] = []
+  const out: UnitType[] = []
   for (const t of first.spec.supportedTypes) {
     if (out.includes(t)) continue
     if (rest.every((e) => e.spec.supportedTypes.includes(t))) out.push(t)

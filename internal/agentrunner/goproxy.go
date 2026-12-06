@@ -44,7 +44,7 @@ const PublicGoProxy = "https://proxy.golang.org"
 // and everything else, the checksum database's proxy included, to the public
 // proxy. The go command has no per-path proxy: with
 // GOPROXY=<registry>,<public>, a module the registry lacks (a 404) is asked of
-// the public proxy next, which would learn the project's and Container's names.
+// the public proxy next, which would learn the project's and Unit's names.
 // Here a factory module the registry lacks is a 404, the go command goes on to
 // direct, and thopus.local resolves nowhere.
 type GoProxy struct {

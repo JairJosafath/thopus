@@ -21,7 +21,7 @@ import (
 	"strings"
 )
 
-// Phases of a Container's deploy to one target, as status.deploys names them.
+// Phases of a Unit's deploy to one target, as status.deploys names them.
 const (
 	DeployPhaseWaiting   = "Waiting"
 	DeployPhaseDeploying = "Deploying"
@@ -37,7 +37,7 @@ const (
 	DeployHealthUnknown     = "Unknown"
 )
 
-// Reasons of a Container's Deployed condition, in the order the first that
+// Reasons of a Unit's Deployed condition, in the order the first that
 // holds of any entry is the condition's.
 const (
 	DeployIncompatible       = "Incompatible"
@@ -74,15 +74,15 @@ const (
 	// DeployReleaseNotFound: the Git host has no release of the wanted
 	// version; looked for again on the next poll.
 	DeployReleaseNotFound = "ReleaseNotFound"
-	// DeployNameRejected: the target's tool can't take the Container as
-	// named (an Application name another Container's joins to, or one over
+	// DeployNameRejected: the target's tool can't take the Unit as
+	// named (an Application name another Unit's joins to, or one over
 	// what a label holds, #1669); shipped once a rename clears it (#1677).
 	DeployNameRejected = "NameRejected"
 	// DeployGitHostUnreachable: the Git host failed to give the release;
 	// tried again on the next poll.
 	DeployGitHostUnreachable = "GitHostUnreachable"
 	// DeployFolderOverlaps: the folder a github target publishes the
-	// Container's source to overlaps another Container's there; shipped once
+	// Unit's source to overlaps another Unit's there; shipped once
 	// they are apart.
 	DeployFolderOverlaps = "FolderOverlaps"
 	// DeployLicenseMissing, DeployReadmeMissing and DeploySecretFound: the
@@ -109,7 +109,7 @@ type DeployRun struct {
 	Reason, Message string
 }
 
-// DeployReport is one entry of a Container's status.deploys.
+// DeployReport is one entry of a Unit's status.deploys.
 type DeployReport struct {
 	Target, Version, WantedVersion, Phase, Health, URL, Image, Reason, Message string
 }
@@ -127,7 +127,7 @@ type DeployShipFailure struct {
 }
 
 // DeployNameError says the target's tool can't take the app as named: the
-// member's name for it is over what the tool holds, or another Container's
+// member's name for it is over what the tool holds, or another Unit's
 // deploy already has it (#1669). A member's name rule returns it, an adapter
 // may wrap it, and the operator's read step reports it DeployNameRejected,
 // Failed, not a wait: it stays until a rename clears it (#1677).
@@ -137,14 +137,14 @@ type DeployNameError struct {
 
 func (e *DeployNameError) Error() string { return e.Message }
 
-// DeployFacts are what the operator read for one entry of a Container's
+// DeployFacts are what the operator read for one entry of a Unit's
 // spec.deploy.
 type DeployFacts struct {
-	// Container is the Container's name.
-	Container string
+	// Unit is the Unit's name.
+	Unit string
 	// Target, After, Version and Approved are the entry's.
 	Target, After, Version, Approved string
-	// Newest is the newest release of the Container whose runs succeeded,
+	// Newest is the newest release of the Unit whose runs succeeded,
 	// "" when none.
 	Newest string
 	// TargetUnread says why the DeployTarget could not be read, "" when it
@@ -159,13 +159,13 @@ type DeployFacts struct {
 	// Approval is DeployApprovalRequired or DeployApprovalNone, as
 	// DeployApproval works it out.
 	Approval string
-	// Lacks are what the Container lacks of what the target's member needs.
+	// Lacks are what the Unit lacks of what the target's member needs.
 	Lacks []string
 	// Run is what the target reports, when it was read; StateFailure says
 	// why it couldn't be.
 	Run          *DeployRun
 	StateFailure string
-	// Rejected says why the target's tool can't take the Container as named
+	// Rejected says why the target's tool can't take the Unit as named
 	// (a DeployNameError from reading its state), "" when it can.
 	Rejected string
 	// Prev is the entry's last report, nil for a new entry.
@@ -202,7 +202,7 @@ func DeployReadsState(f DeployFacts) bool {
 		DeployWanted(f.Version, f.Newest) != ""
 }
 
-// NextDeploy decides one entry of a Container's spec.deploy: what it reports
+// NextDeploy decides one entry of a Unit's spec.deploy: what it reports
 // and whether a version ships now. A version ships once the target is ready
 // and compatible, the entry After names runs it (unless the entry pins it),
 // and a person approved it where the target needs approval; one deploy runs at a time per entry; a
@@ -302,8 +302,8 @@ func deployHeldBefore(f DeployFacts, r DeployReport, wanted string) (DeployStep,
 	case !f.TargetFound:
 		return wait(DeployTargetNotReady, fmt.Sprintf("DeployTarget %s not found", f.Target))
 	case len(f.Lacks) > 0:
-		return wait(DeployIncompatible, fmt.Sprintf("Container %s can't ship to DeployTarget %s: it lacks %s",
-			f.Container, f.Target, strings.Join(f.Lacks, " and ")))
+		return wait(DeployIncompatible, fmt.Sprintf("Unit %s can't ship to DeployTarget %s: it lacks %s",
+			f.Unit, f.Target, strings.Join(f.Lacks, " and ")))
 	case !f.TargetChecked:
 		return wait(DeployTargetNotReady, fmt.Sprintf("DeployTarget %s has not been checked yet", f.Target))
 	case !f.TargetReady:
@@ -311,12 +311,12 @@ func deployHeldBefore(f DeployFacts, r DeployReport, wanted string) (DeployStep,
 			f.TargetMessage))
 	case wanted == "":
 		return wait(DeployNoRelease, fmt.Sprintf(
-			"No release of %s has succeeded its runs yet; nothing ships to %s", f.Container, f.Target))
+			"No release of %s has succeeded its runs yet; nothing ships to %s", f.Unit, f.Target))
 	case f.Rejected != "":
 		// A naming mistake, not a transient: Failed until a rename clears it,
 		// and read again each poll so the rename is seen (#1677).
 		r.Phase, r.Reason, r.Message = DeployPhaseFailed, DeployNameRejected, fmt.Sprintf(
-			"%s can't take %s as named, so %s doesn't ship to %s: %s", f.Tool, f.Container, wanted, f.Target,
+			"%s can't take %s as named, so %s doesn't ship to %s: %s", f.Tool, f.Unit, wanted, f.Target,
 			f.Rejected)
 		return DeployStep{Report: r, Cause: DeployFailed}, true
 	case f.Run == nil:
@@ -399,7 +399,7 @@ func healthNote(r DeployReport, version string) string {
 	return ""
 }
 
-// DeployedCondition sums a Container's deploy steps, in spec.deploy's order:
+// DeployedCondition sums a Unit's deploy steps, in spec.deploy's order:
 // True when each runs its wanted version, else False with the first reason in
 // deployOrder that any step has, and that step's message.
 func DeployedCondition(steps []DeployStep) (ok bool, reason, message string) {
@@ -417,7 +417,7 @@ func DeployedCondition(steps []DeployStep) (ok bool, reason, message string) {
 	return true, DeployDeployed, "Each target runs its wanted version: " + strings.Join(runs, ", ")
 }
 
-// Events of a Container's deploys.
+// Events of a Unit's deploys.
 const (
 	// DeployEventDeployed is a Normal Event when an entry turns Deployed.
 	DeployEventDeployed = "Deployed"

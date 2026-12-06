@@ -28,12 +28,12 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports/fake"
 )
 
-// The Brief's request specs run on the port's fake tracker (#154): each
+// The Problem's request specs run on the port's fake tracker (#154): each
 // spec's releases repository is a project of a tracker of its own, so a
 // tracker one spec takes down is down for no other.
 
 // trackerLogin is the factory's account on every fake tracker, which says
-// what the Brief says.
+// what the Problem says.
 const trackerLogin = "thopus-bot"
 
 // fakeTrackers is the suite's adapter of every tracker (model.TrackerGitHub,
@@ -107,7 +107,7 @@ func (tr *specTracker) refuseBuild(reason, message string) {
 	}
 }
 
-// builtFor is the last source the Brief built this tracker for.
+// builtFor is the last source the Problem built this tracker for.
 func (tr *specTracker) builtFor() ports.TrackerSource {
 	tr.mu.Lock()
 	defer tr.mu.Unlock()
@@ -140,7 +140,7 @@ func (tr *specTracker) relabel(n int) {
 }
 
 // newRequestsTracker makes the fake tracker of repository, and keeps it for
-// the Brief's source of that repository.
+// the Problem's source of that repository.
 func (f *fakeTrackers) newRequestsTracker(repository string) *specTracker {
 	tr := &specTracker{IssueTracker: fake.NewIssueTracker(), repository: repository}
 	tr.Project(repository)
@@ -218,7 +218,7 @@ func (c countedTracker) ListOpenIssues(ctx context.Context, etag string) (ports.
 }
 
 // IssueOpen passes the read of one item on to the tracker, which the fake's
-// is: the Brief finds the capability on what Tracker returns.
+// is: the Problem finds the capability on what Tracker returns.
 func (c countedTracker) IssueOpen(ctx context.Context, number int) (bool, error) {
 	return c.IssueTracker.(ports.IssueReader).IssueOpen(ctx, number)
 }

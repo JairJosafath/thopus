@@ -23,10 +23,10 @@ import (
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
-// crewListFaults fails the Container reconciler's Crew lists in chosen
+// crewListFaults fails the Unit reconciler's Crew lists in chosen
 // namespaces, as an API server that refuses them would.
 var crewListFaults = &listFaults{left: map[string]int{}}
 
@@ -67,7 +67,7 @@ type listFaultyClient struct {
 }
 
 func (c listFaultyClient) List(ctx context.Context, list client.ObjectList, opts ...client.ListOption) error {
-	if _, ok := list.(*c4v1beta1.CrewList); ok {
+	if _, ok := list.(*factoryv1beta1.CrewList); ok {
 		var lo client.ListOptions
 		lo.ApplyOptions(opts)
 		if c.faults.take(lo.Namespace) {

@@ -17,14 +17,14 @@ export const DEFAULT_COMPONENTS = [
   {
     key: 'operator',
     name: 'Operator',
-    role: 'Scaffolds Containers and runs Tasks',
+    role: 'Scaffolds Units and runs Tasks',
     namespace: 'thopus-system',
     selector: 'control-plane=controller-manager',
   },
   {
     key: 'gitea',
     name: 'Gitea',
-    role: 'Git host: templates and Container repositories',
+    role: 'Git host: templates and Unit repositories',
     namespace: 'gitea',
     selector: 'app.kubernetes.io/name=gitea',
   },

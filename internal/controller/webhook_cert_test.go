@@ -34,7 +34,7 @@ var _ = Describe("Webhook certificate", func() {
 		// CRD at strategy None. One is set to convert by the operator's
 		// webhook, as the chart renders a CRD whose kind's versions differ,
 		// and comes back after.
-		const webhookCRD, noneCRD = "people.factory.thopus.io", "projects.factory.thopus.io"
+		const webhookCRD, noneCRD = "computes.factory.thopus.io", "projects.factory.thopus.io"
 		Expect(WebhookCRDs).To(ContainElements(webhookCRD, noneCRD))
 		var crd apiextensionsv1.CustomResourceDefinition
 		Expect(k8sClient.Get(ctx, client.ObjectKey{Name: webhookCRD}, &crd)).To(Succeed())

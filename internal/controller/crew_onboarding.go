@@ -25,24 +25,24 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// onboard files the Crew's first issue on a repository its Container adopted
+// onboard files the Crew's first issue on a repository its Unit adopted
 // with no Standard (docs/plans/done/adopt-existing.md, step 5; #98): write
 // AGENTS.md and say what you found. Once: status.onboarding records it, and
 // an open issue with the marker, which a lost status write leaves, is
 // recorded instead of a second one filed. The Crew then picks the issue up
 // as any ready one. A failure is logged and tried again at the next poll.
-func (r *CrewReconciler) onboard(ctx context.Context, crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus,
-	container *c4v1beta1.Container, provider interface {
+func (r *CrewReconciler) onboard(ctx context.Context, crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus,
+	unit *factoryv1beta1.Unit, provider interface {
 		ports.GitHost
 		ports.Issues
 	}, repo ports.Repository) {
-	if !model.FilesOnboarding(model.OnboardingFacts{Adopted: adoptsBare(container),
-		Unprotected: unprotected(container), Paused: crew.Spec.Paused, Filed: status.Onboarding != nil}) {
+	if !model.FilesOnboarding(model.OnboardingFacts{Adopted: adoptsBare(unit),
+		Unprotected: unprotected(unit), Paused: crew.Spec.Paused, Filed: status.Onboarding != nil}) {
 		return
 	}
 	log := logf.FromContext(ctx)
@@ -53,7 +53,7 @@ func (r *CrewReconciler) onboard(ctx context.Context, crew *c4v1beta1.Crew, stat
 		log.Error(err, "Failed to file the onboarding issue")
 		return
 	}
-	status.Onboarding = &c4v1beta1.CrewOnboardingStatus{Issue: int32(issue), Filed: metav1.NewTime(r.now())}
+	status.Onboarding = &factoryv1beta1.CrewOnboardingStatus{Issue: int32(issue), Filed: metav1.NewTime(r.now())}
 	if filed {
 		log.Info("Filed the onboarding issue of an adopted repository", "issue", issue)
 	}

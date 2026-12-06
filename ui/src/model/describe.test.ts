@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   describeCondition,
-  describeContainerPhase,
-  describeContainerType,
+  describeUnitPhase,
+  describeUnitType,
   describeCrewPhase,
   splitTemplateRef,
   splitWords,
@@ -35,7 +35,7 @@ describe('describeCondition', () => {
     ['NeedsYou', 'False', 'ok'],
     ['IssuesFailed', 'True', 'waiting'],
     ['Paused', 'False', 'ok'],
-  ] as const)('reads a Brief flag %s=%s as %s', (type, status, tone) => {
+  ] as const)('reads a Problem flag %s=%s as %s', (type, status, tone) => {
     expect(describeCondition({ type, status, reason: 'X' }).tone).toBe(tone)
   })
 
@@ -47,7 +47,7 @@ describe('describeCondition', () => {
       message: 'python-fastapi does not support static-site',
     })
     expect(info).toEqual({
-      title: 'One of its templates does not support this type of container',
+      title: 'One of its templates does not support this type of unit',
       tone: 'error',
       detail: 'python-fastapi does not support static-site',
     })
@@ -56,27 +56,27 @@ describe('describeCondition', () => {
   it('treats "not yet" reasons as waiting, not as errors', () => {
     expect(describeCondition({ type: 'ReferencesResolved', status: 'False', reason: 'NotFound' }).tone).toBe('waiting')
     expect(describeCondition({ type: 'Applied', status: 'False', reason: 'WaitingForScaffold' }).title).toMatch(
-      /when the container is scaffolded/,
+      /when the unit is scaffolded/,
     )
-    // #43: a new Container waits out the settle window, which is no error.
+    // #43: a new Unit waits out the settle window, which is no error.
     const settling = describeCondition({ type: 'Scaffolded', status: 'False', reason: 'Settling' })
     expect(settling.tone).toBe('waiting')
-    expect(settling.title).toMatch(/relationships applied with it/)
+    expect(settling.title).toMatch(/Connectors applied with it/)
   })
 
-  it('says plainly when a relationship was added after scaffolding', () => {
+  it('says plainly when a Connector was added after scaffolding', () => {
     const info = describeCondition({ type: 'Applied', status: 'False', reason: 'AddedAfterScaffold' })
     expect(info.title).toBe('Added after scaffolding, so the repository does not include it')
     expect(info.tone).toBe('error')
   })
 
-  it('says what an UnsupportedCI Container failed on (#1179)', () => {
+  it('says what an UnsupportedCI Unit failed on (#1179)', () => {
     const info = describeCondition({ type: 'Scaffolded', status: 'False', reason: 'UnsupportedCI' })
     expect(info.title).toBe('A template has CI files, but none for the Git host’s CI system')
     expect(info.tone).toBe('error')
   })
 
-  // #172: StandardUpdated on a Ready Container whose Standard comes into the repository it adopted
+  // #172: StandardUpdated on a Ready Unit whose Standard comes into the repository it adopted
   // as a pull request (#97), with the operator's messages.
   it.each([
     [
@@ -99,12 +99,12 @@ describe('describeCondition', () => {
     ],
     [
       'UnsupportedFramework',
-      'standard "go-standard" supports only the Frameworks it lists, and the Container names no frameworkRef',
-      'Its Standard fits only the Frameworks it lists, and this container names none of them',
+      'standard "go-standard" supports only the Frameworks it lists, and the Unit names no frameworkRef',
+      'Its Standard fits only the Frameworks it lists, and this unit names none of them',
       'error',
     ],
   ] as const)(
-    'says what StandardUpdated=False, %s means on an adopting Container (#172)',
+    'says what StandardUpdated=False, %s means on an adopting Unit (#172)',
     (reason, message, title, tone) => {
       expect(describeCondition({ type: 'StandardUpdated', status: 'False', reason, message })).toEqual({
         title,
@@ -117,7 +117,7 @@ describe('describeCondition', () => {
   it('reads the reasons that mean something else on another condition as they read there (#172)', () => {
     // A Standard that doesn't fit at creation fails ChoicesValid, with that condition's sentence.
     expect(describeCondition({ type: 'ChoicesValid', status: 'False', reason: 'UnsupportedFramework' }).title).toBe(
-      'One of its templates does not support this type of container',
+      'One of its templates does not support this type of unit',
     )
     // An operations update a person closed has no sentence of its own, as before.
     expect(describeCondition({ type: 'OperationsApplied', status: 'False', reason: 'UpdateClosed' }).title).toBe(
@@ -151,19 +151,19 @@ describe('small helpers', () => {
     expect(titleOf({ metadata: { name: 'orders-api' } })).toBe('orders-api')
   })
 
-  it('names every Container type in words, and passes unknown ones through', () => {
-    expect(describeContainerType('static-site')).toBe('static site')
-    expect(describeContainerType('cli')).toBe('command-line tool')
-    expect(describeContainerType('extension')).toBe('editor extension')
-    expect(describeContainerType('operator')).toBe('Kubernetes operator')
-    expect(describeContainerType('function')).toBe('serverless function')
-    expect(describeContainerType('plugin')).toBe('plugin')
-    expect(describeContainerType(undefined)).toBe('unknown type')
+  it('names every Unit type in words, and passes unknown ones through', () => {
+    expect(describeUnitType('static-site')).toBe('static site')
+    expect(describeUnitType('cli')).toBe('command-line tool')
+    expect(describeUnitType('extension')).toBe('editor extension')
+    expect(describeUnitType('operator')).toBe('Kubernetes operator')
+    expect(describeUnitType('function')).toBe('serverless function')
+    expect(describeUnitType('plugin')).toBe('plugin')
+    expect(describeUnitType(undefined)).toBe('unknown type')
   })
 
   it('has a badge for every phase, including none yet', () => {
-    expect(describeContainerPhase('Failed').tone).toBe('error')
-    expect(describeContainerPhase(undefined).label).toBe('No status yet')
+    expect(describeUnitPhase('Failed').tone).toBe('error')
+    expect(describeUnitPhase(undefined).label).toBe('No status yet')
   })
 
   it('has a badge for every Crew phase', () => {

@@ -517,7 +517,7 @@ func TestIssues(t *testing.T) {
 }
 
 // Two reconcilers make sure of a new repository's labels at once, each with a
-// provider of its own: a Brief filing its issues while the Crew it made polls.
+// provider of its own: a Problem filing its issues while the Crew it made polls.
 // Gitea takes two labels with one name, and then filters issues by neither, so
 // each label must still be made once.
 func TestEnsureLabelsConcurrently(t *testing.T) {

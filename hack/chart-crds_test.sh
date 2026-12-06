@@ -40,9 +40,9 @@ check "the chart CRDs naming /convert are the marked bases (#1830)" \
 HELM=${HELM:-$ROOT/bin/helm}
 if [ -x "$HELM" ]; then
 	fresh
-	sed -i 's|^  annotations:$|  annotations:\n    factory.thopus.io/conversion: webhook|' "$T/bases/factory.thopus.io_people.yaml"
+	sed -i 's|^  annotations:$|  annotations:\n    factory.thopus.io/conversion: webhook|' "$T/bases/factory.thopus.io_computes.yaml"
 	"$HACK/chart-crds.sh" --write "$T/bases" "$T/crd" >/dev/null 2>&1
-	f=$T/crd/people.factory.thopus.io.yaml
+	f=$T/crd/computes.factory.thopus.io.yaml
 	awk '$0 == "spec:" { s = 1; next }
 		s == 1 && $0 == "  conversion:" { c = 1 }
 		s == 1 && c && $0 == "    strategy: Webhook" { w = 1 }
@@ -54,10 +54,10 @@ if [ -x "$HELM" ]; then
 	render() { "$HELM" template thopus "$T/chart" --namespace thopus-system --set "webhook.enabled=$1" >"$T/rendered.yaml" 2>"$T/render-err"; }
 	render true; check "the chart renders it with webhook.enabled" $? 0
 	check "the rendered CRD converts at the release's webhook Service" \
-		"$(awk '/^  name: people.factory.thopus.io$/ { s = 1 } s && /path: \/convert$/ { f = 1 } s && /^---$/ { exit } END { print f + 0 }' "$T/rendered.yaml")" 1
+		"$(awk '/^  name: computes.factory.thopus.io$/ { s = 1 } s && /path: \/convert$/ { f = 1 } s && /^---$/ { exit } END { print f + 0 }' "$T/rendered.yaml")" 1
 	check "the rest stay at strategy None" "$(grep -c 'strategy: None' "$T/rendered.yaml")" "$(grep -L 'path: /convert' "$T"/crd/*.yaml | wc -l)"
 	render false; check "without webhook.enabled the render fails (#1830)" $? 1
-	# Helm stops at the first marked CRD it renders: people, or one the
+	# Helm stops at the first marked CRD it renders: computes, or one the
 	# committed bases mark.
 	marked=$(grep -l 'path: /convert' "$T"/chart/templates/crd/*.yaml | sed 's|.*/||; s|\.yaml$||' | paste -sd '|')
 	grep -qE "($marked): its versions differ in shape" "$T/render-err"; check "and names a marked kind" $? 0
@@ -66,29 +66,29 @@ else
 fi
 
 fresh
-sed -i 's/^            properties:$/            properties:\n              addedField:\n                type: string/' "$T/bases/factory.thopus.io_people.yaml"
+sed -i 's/^            properties:$/            properties:\n              addedField:\n                type: string/' "$T/bases/factory.thopus.io_computes.yaml"
 run; check "a field added to the API, chart not regenerated: fails" $? 1
 grep -q '^-.*addedField:' "$T/out"; check "the diff names the field" $? 0
 grep -q 'run make manifests' "$T/out"; check "says how to fix it" $? 0
 
-fresh; rm "$T/crd/people.factory.thopus.io.yaml"
+fresh; rm "$T/crd/computes.factory.thopus.io.yaml"
 run; check "a CRD missing from the chart: fails" $? 1
-grep -q 'people.factory.thopus.io.yaml: missing' "$T/out"; check "names the missing file" $? 0
+grep -q 'computes.factory.thopus.io.yaml: missing' "$T/out"; check "names the missing file" $? 0
 
-fresh; cp "$T/crd/people.factory.thopus.io.yaml" "$T/crd/gone.factory.thopus.io.yaml"
+fresh; cp "$T/crd/computes.factory.thopus.io.yaml" "$T/crd/gone.factory.thopus.io.yaml"
 run; check "a chart CRD with no base: fails" $? 1
 grep -q 'gone.factory.thopus.io.yaml: no CRD' "$T/out"; check "names the left-over file" $? 0
 
 # --write, what make manifests runs (#1689): the bases gain a field, the chart
 # lacks a CRD and has one no base makes.
 fresh
-sed -i 's/^            properties:$/            properties:\n              addedField:\n                type: string/' "$T/bases/factory.thopus.io_people.yaml"
-rm "$T/crd/people.factory.thopus.io.yaml"
+sed -i 's/^            properties:$/            properties:\n              addedField:\n                type: string/' "$T/bases/factory.thopus.io_computes.yaml"
+rm "$T/crd/computes.factory.thopus.io.yaml"
 cp "$T/crd/standards.factory.thopus.io.yaml" "$T/crd/gone.factory.thopus.io.yaml"
 touch -d '2001-01-01' "$T/crd/standards.factory.thopus.io.yaml"
 "$HACK/chart-crds.sh" --write "$T/bases" "$T/crd" >"$T/wrote" 2>&1; check "--write exits 0" $? 0
 run; check "--write makes the chart match the bases" $? 0
-grep -q 'addedField' "$T/crd/people.factory.thopus.io.yaml"; check "the written CRD has the field" $? 0
+grep -q 'addedField' "$T/crd/computes.factory.thopus.io.yaml"; check "the written CRD has the field" $? 0
 [ ! -e "$T/crd/gone.factory.thopus.io.yaml" ]; check "--write removes the left-over file" $? 0
 [ "$(stat -c %Y "$T/crd/standards.factory.thopus.io.yaml")" = "$(date -d 2001-01-01 +%s)" ]; check "--write leaves a matching file untouched" $? 0
 check "--write says what it wrote" "$(grep -c 'written from\|removed' "$T/wrote")" 2
@@ -101,23 +101,23 @@ make -n -C "$ROOT" manifests 2>/dev/null | grep -q 'chart-crds.sh --write'; chec
 R=$T/repo
 git init -q -b main "$R"
 mkdir -p "$R/config/crd/bases" "$R/config/rbac" "$R/api" "$R/cmd" "$R/internal" "$R/dist/chart/templates/crd" "$R/dist/chart/templates/rbac"
-cp "$ROOT/config/crd/bases/factory.thopus.io_people.yaml" "$R/config/crd/bases/"
-cp "$ROOT/dist/chart/templates/crd/people.factory.thopus.io.yaml" "$R/dist/chart/templates/crd/"
+cp "$ROOT/config/crd/bases/factory.thopus.io_computes.yaml" "$R/config/crd/bases/"
+cp "$ROOT/dist/chart/templates/crd/computes.factory.thopus.io.yaml" "$R/dist/chart/templates/crd/"
 echo readme >"$R/README.md"
 git -C "$R" add -A && git -C "$R" -c user.name=t -c user.email=t@t commit -qm init
 gen() { make -I "$ROOT" -f "$ROOT/Makefile" -C "$R" check-generated >"$T/gen" 2>/dev/null; }
 gen; check "make check-generated on a clean tree: passes" $? 0
 echo changed >>"$R/README.md"
 gen; check "make check-generated with a change outside the generated paths: passes" $? 0
-echo '# edited' >>"$R/dist/chart/templates/crd/people.factory.thopus.io.yaml"
-cp "$R/config/crd/bases/factory.thopus.io_people.yaml" "$R/dist/chart/templates/crd/new.factory.thopus.io.yaml"
+echo '# edited' >>"$R/dist/chart/templates/crd/computes.factory.thopus.io.yaml"
+cp "$R/config/crd/bases/factory.thopus.io_computes.yaml" "$R/dist/chart/templates/crd/new.factory.thopus.io.yaml"
 gen; check "make check-generated on a chart CRD left uncommitted and one untracked: fails" $? 2
-grep -q '^ M dist/chart/templates/crd/people.factory.thopus.io.yaml$' "$T/gen"; check "names the uncommitted chart CRD" $? 0
+grep -q '^ M dist/chart/templates/crd/computes.factory.thopus.io.yaml$' "$T/gen"; check "names the uncommitted chart CRD" $? 0
 grep -q '^?? dist/chart/templates/crd/new.factory.thopus.io.yaml$' "$T/gen"; check "names the untracked chart CRD (#1705)" $? 0
 grep -q 'run make manifests generate and commit them' "$T/gen"; check "says how to fix it" $? 0
 git -C "$R" add -A && git -C "$R" -c user.name=t -c user.email=t@t commit -qm crds
 gen; check "make check-generated once they are committed: passes" $? 0
-cp "$R/config/crd/bases/factory.thopus.io_people.yaml" "$R/dist/chart/templates/crd/other.factory.thopus.io.yaml"
+cp "$R/config/crd/bases/factory.thopus.io_computes.yaml" "$R/dist/chart/templates/crd/other.factory.thopus.io.yaml"
 gen; check "make check-generated on an untracked chart CRD alone: fails (#1705)" $? 2
 
 exit $fail

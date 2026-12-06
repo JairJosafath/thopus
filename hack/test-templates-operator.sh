@@ -54,7 +54,7 @@ export PATH="$T/bin:$PATH" ENVTEST_SYSTEM_DIR="$ENVTEST_ASSETS"
 unset MAKEFLAGS MFLAGS MAKELEVEL MAKEOVERRIDES THOPUS_HEAVY_SLOT
 
 repo="$T/backup-operator"
-(cd "$ROOT" && go run ./hack/render -out "$repo" -type operator -container backup-operator \
+(cd "$ROOT" && go run ./hack/render -out "$repo" -type operator -unit backup-operator \
 	-display-name "Backup Operator" Framework=go-kubebuilder Standard=go-operator-standard Compute=small Deployment=gitea-release)
 cd "$repo"
 

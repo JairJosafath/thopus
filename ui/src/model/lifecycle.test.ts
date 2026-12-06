@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Brief, Condition, Container, Crew, Relationship, Task } from '../k8s/types'
+import type { Problem, Condition, Unit, Crew, Task } from '../k8s/types'
 import {
-  appliesConnector,
-  containerNextStep,
+  unitNextStep,
   describeStandardAdoption,
   describeStandardUpdate,
   crewNextStep,
@@ -10,7 +9,6 @@ import {
   hasPage,
   hasPhases,
   lifecycleOf,
-  relationshipPhase,
   rerunReleaseCommand,
   resumeCrewCommand,
   retryCommand,
@@ -33,90 +31,103 @@ function states(kind: LifecycleKind, phase: string | undefined) {
 describe('lifecycleOf', () => {
   it.each([
     [
-      'Brief',
+      'Problem',
       undefined,
       'Pending:next Planning:next Applying:next Planned:next',
-      'NeedsInput:off Failed:off',
+      'NeedsInput:off Failed:off HandWritten:off',
       undefined,
     ],
     [
-      'Brief',
+      'Problem',
       'Pending',
       'Pending:current Planning:next Applying:next Planned:next',
-      'NeedsInput:off Failed:off',
+      'NeedsInput:off Failed:off HandWritten:off',
       'Pending',
     ],
     [
-      'Brief',
+      'Problem',
       'Planning',
       'Pending:done Planning:current Applying:next Planned:next',
-      'NeedsInput:off Failed:off',
+      'NeedsInput:off Failed:off HandWritten:off',
       'Planning',
     ],
     [
-      'Brief',
+      'Problem',
       'Applying',
       'Pending:done Planning:done Applying:current Planned:next',
-      'NeedsInput:off Failed:off',
+      'NeedsInput:off Failed:off HandWritten:off',
       'Applying',
     ],
     [
-      'Brief',
+      'Problem',
       'Planned',
       'Pending:done Planning:done Applying:done Planned:current',
-      'NeedsInput:off Failed:off',
+      'NeedsInput:off Failed:off HandWritten:off',
       'Planned',
     ],
     [
-      'Brief',
+      'Problem',
       'NeedsInput',
       'Pending:off Planning:off Applying:off Planned:off',
-      'NeedsInput:current Failed:off',
+      'NeedsInput:current Failed:off HandWritten:off',
       'NeedsInput',
     ],
-    ['Brief', 'Failed', 'Pending:off Planning:off Applying:off Planned:off', 'NeedsInput:off Failed:current', 'Failed'],
-    ['Container', undefined, 'Pending:next Scaffolding:next Ready:next', 'Failed:off', undefined],
-    ['Container', 'Pending', 'Pending:current Scaffolding:next Ready:next', 'Failed:off', 'Pending'],
-    ['Container', 'Scaffolding', 'Pending:done Scaffolding:current Ready:next', 'Failed:off', 'Scaffolding'],
-    ['Container', 'Ready', 'Pending:done Scaffolding:done Ready:current', 'Failed:off', 'Ready'],
-    ['Container', 'Failed', 'Pending:off Scaffolding:off Ready:off', 'Failed:current', 'Failed'],
+    [
+      'Problem',
+      'Failed',
+      'Pending:off Planning:off Applying:off Planned:off',
+      'NeedsInput:off Failed:current HandWritten:off',
+      'Failed',
+    ],
+    [
+      'Problem',
+      'HandWritten',
+      'Pending:off Planning:off Applying:off Planned:off',
+      'NeedsInput:off Failed:off HandWritten:current',
+      'HandWritten',
+    ],
+    ['Unit', undefined, 'Pending:next Scaffolding:next Ready:next', 'Failed:off', undefined],
+    ['Unit', 'Pending', 'Pending:current Scaffolding:next Ready:next', 'Failed:off', 'Pending'],
+    ['Unit', 'Scaffolding', 'Pending:done Scaffolding:current Ready:next', 'Failed:off', 'Scaffolding'],
+    ['Unit', 'Ready', 'Pending:done Scaffolding:done Ready:current', 'Failed:off', 'Ready'],
+    ['Unit', 'Failed', 'Pending:off Scaffolding:off Ready:off', 'Failed:current', 'Failed'],
   ] as const)('%s in %s', (kind, phase, path, exits, current) => {
     expect(states(kind, phase)).toEqual({ path, exits, current })
   })
 
   it.each([
-    ['Brief', undefined, /has not reported on this Brief/],
-    ['Brief', 'Pending', /first round starts by itself/],
-    ['Brief', 'Planning', /wait for the round/],
-    ['Brief', 'Applying', /wait for the round/],
-    ['Brief', 'Planned', /Add a prompt to steer the next round/],
-    ['Brief', 'NeedsInput', /Answer the planner's question in a prompt/],
-    ['Brief', 'Failed', /Read why the round failed/],
-    ['Container', undefined, /has not reported on this Container/],
-    ['Container', 'Pending', /names something missing/],
-    ['Container', 'Scaffolding', /creating the repository/],
-    ['Container', 'Ready', /Standard update pull request/],
-    ['Container', 'Failed', /retry the scaffold/],
+    ['Problem', undefined, /has not reported on this Problem/],
+    ['Problem', 'Pending', /first round starts by itself/],
+    ['Problem', 'Planning', /wait for the round/],
+    ['Problem', 'Applying', /wait for the round/],
+    ['Problem', 'Planned', /Add a prompt to steer the next round/],
+    ['Problem', 'NeedsInput', /Answer the planner's question in a prompt/],
+    ['Problem', 'Failed', /Read why the round failed/],
+    ['Unit', undefined, /has not reported on this Unit/],
+    ['Unit', 'Pending', /names something missing/],
+    ['Unit', 'Scaffolding', /creating the repository/],
+    ['Unit', 'Ready', /Standard update pull request/],
+    ['Unit', 'Failed', /retry the scaffold/],
   ] as const)('says what a person does for a %s in %s', (kind, phase, person) => {
     expect(lifecycleOf(kind, phase).person).toMatch(person)
   })
 
   it('labels each step as the badges do', () => {
-    const v = lifecycleOf('Brief', 'NeedsInput')
+    const v = lifecycleOf('Problem', 'NeedsInput')
     expect(v.current).toMatchObject({ label: 'Needs your input', tone: 'waiting' })
-    expect(lifecycleOf('Container', 'Failed').current).toMatchObject({ label: 'Failed', tone: 'error' })
+    expect(lifecycleOf('Unit', 'Failed').current).toMatchObject({ label: 'Failed', tone: 'error' })
   })
 
   it('treats a phase it does not know as no phase', () => {
-    expect(states('Container', 'Exploded')).toEqual(states('Container', undefined))
+    expect(states('Unit', 'Exploded')).toEqual(states('Unit', undefined))
   })
 })
 
-function container(status: Container['status'], namespace = 'shop'): Container {
+function unit(status: Unit['status'], namespace = 'shop'): Unit {
   return {
     metadata: { name: 'api', namespace },
     spec: {
-      softwareSystemRef: { name: 'core' },
+      problemRef: { name: 'core' },
       type: 'service',
       gitProviderRef: { name: 'gitea' },
       frameworkRef: { name: 'go-chi' },
@@ -134,7 +145,7 @@ const cond = (type: string, status: Condition['status'], reason?: string, messag
 
 describe('failedCondition', () => {
   it('is the first scaffold condition that is False', () => {
-    const c = container({
+    const c = unit({
       phase: 'Failed',
       conditions: [
         cond('ReferencesResolved', 'True', 'Resolved'),
@@ -146,53 +157,51 @@ describe('failedCondition', () => {
     expect(failedCondition(c)).toMatchObject({ type: 'Scaffolded', reason: 'ForeignCommits' })
   })
 
-  it('is nothing while the Container has not failed', () => {
-    expect(failedCondition(container({ phase: 'Pending', conditions: [cond('Scaffolded', 'False', 'x')] }))).toBe(
-      undefined,
-    )
+  it('is nothing while the Unit has not failed', () => {
+    expect(failedCondition(unit({ phase: 'Pending', conditions: [cond('Scaffolded', 'False', 'x')] }))).toBe(undefined)
   })
 })
 
 describe('retryCommand', () => {
-  it('annotates the Container in its namespace, overwriting an earlier value', () => {
-    expect(retryCommand(container({ phase: 'Failed' }))).toBe(
-      'kubectl -n shop annotate containers.factory.thopus.io api factory.thopus.io/retry=$(date +%s) --overwrite',
+  it('annotates the Unit in its namespace, overwriting an earlier value', () => {
+    expect(retryCommand(unit({ phase: 'Failed' }))).toBe(
+      'kubectl -n shop annotate units.factory.thopus.io api factory.thopus.io/retry=$(date +%s) --overwrite',
     )
   })
 })
 
-describe('containerNextStep', () => {
+describe('unitNextStep', () => {
   it.each([
     ['ForeignCommits', 'Scaffolded', /Empty it, then retry/],
     ['LayerConflict', 'Scaffolded', /Two templates write the same file/],
     ['NothingToAdopt', 'Scaffolded', /Push its history first, then retry/],
-    ['IdentityMismatch', 'Scaffolded', /name this project and container, then retry/],
+    ['IdentityMismatch', 'Scaffolded', /name this project and unit, then retry/],
     ['UnpinnedRef', 'Scaffolded', /Pin the template’s ref/],
     ['TemplatePathNotFound', 'Scaffolded', /a directory its repository has at the pinned ref/], // #35
     ['UnsupportedCI', 'Scaffolded', /Pick a template that supports it, or one without CI files, then retry/],
-    ['UnsupportedType', 'ChoicesValid', /support this Container’s type/],
-    ['UnsupportedFramework', 'ChoicesValid', /support this Container’s type/],
+    ['UnsupportedType', 'ChoicesValid', /support this Unit’s type/],
+    ['UnsupportedFramework', 'ChoicesValid', /support this Unit’s type/],
     ['NotWired', 'ChoicesValid', /wired only by the Frameworks the condition names\. Pick one of them/],
     ['DeploysItself', 'ChoicesValid', /remove the Compute, and any Deployment but gitea-release/],
     ['GitError', 'RepositoryCreated', /Fix what the failed condition names/],
   ])('on Failed with %s, says what to fix and gives the retry line', (reason, type, text) => {
-    const c = container({
+    const c = unit({
       phase: 'Failed',
       repositoryURL: 'https://git.example/shop/api',
       conditions: [cond(type, 'False', reason)],
     })
-    const step = containerNextStep(c)!
+    const step = unitNextStep(c)!
     expect(step.text).toMatch(text)
     expect(step.command).toBe(retryCommand(c))
   })
 
   it('links the repository to empty on ForeignCommits', () => {
-    const c = container({
+    const c = unit({
       phase: 'Failed',
       repositoryURL: 'https://git.example/shop/api',
       conditions: [cond('Scaffolded', 'False', 'ForeignCommits')],
     })
-    expect(containerNextStep(c)?.link).toEqual({ href: 'https://git.example/shop/api', label: 'Open the repository' })
+    expect(unitNextStep(c)?.link).toEqual({ href: 'https://git.example/shop/api', label: 'Open the repository' })
   })
 
   const update = {
@@ -202,49 +211,49 @@ describe('containerNextStep', () => {
   }
 
   it('points at the update pull request when its checks failed', () => {
-    const c = container({
+    const c = unit({
       phase: 'Ready',
       standard: { name: 'go-standard', ref: 'v1.2.0', update },
       conditions: [cond('StandardUpdated', 'False', 'ChecksFailed')],
     })
-    expect(containerNextStep(c)).toEqual({
+    expect(unitNextStep(c)).toEqual({
       text: expect.stringMatching(/update to v1\.3\.0 waits: its checks failed/),
       link: { href: update.pullRequestURL, label: 'Open pull request #7' },
     })
   })
 
   it('points at the update pull request when the factory refused it', () => {
-    const c = container({
+    const c = unit({
       phase: 'Ready',
       standard: { name: 'go-standard', ref: 'v1.2.0', update: { ...update, stopped: 'UpdateRefused' } },
       conditions: [cond('StandardUpdated', 'False', 'UpdateRefused')],
     })
-    expect(containerNextStep(c)?.text).toMatch(/stopped the Standard update to v1\.3\.0/)
+    expect(unitNextStep(c)?.text).toMatch(/stopped the Standard update to v1\.3\.0/)
   })
 
   it('reads a take whose checks failed, or that the factory stopped, as a take', () => {
     const take = { ...update, ref: 'v1.2.0', take: true, paths: ['Makefile'] }
-    const failed = container({
+    const failed = unit({
       phase: 'Ready',
       standard: { name: 'go-standard', ref: 'v1.2.0', update: take },
       conditions: [cond('StandardUpdated', 'False', 'ChecksFailed')],
     })
-    expect(containerNextStep(failed)).toEqual({
+    expect(unitNextStep(failed)).toEqual({
       text: expect.stringMatching(
         /^Taking go-standard v1\.2\.0’s version waits: its checks failed\..*leave the files behind/,
       ),
       link: { href: update.pullRequestURL, label: 'Open pull request #7' },
     })
-    const stopped = container({
+    const stopped = unit({
       phase: 'Ready',
       standard: { name: 'go-standard', ref: 'v1.2.0', update: { ...take, stopped: 'UpdateRefused' } },
       conditions: [cond('StandardUpdated', 'False', 'UpdateRefused')],
     })
-    expect(containerNextStep(stopped)?.text).toMatch(/stopped taking go-standard v1\.2\.0’s version/)
+    expect(unitNextStep(stopped)?.text).toMatch(/stopped taking go-standard v1\.2\.0’s version/)
   })
 
   it('names the files the updates left out, and the two answers', () => {
-    const c = container({
+    const c = unit({
       phase: 'Ready',
       repositoryURL: 'https://git.example/shop/api',
       standard: {
@@ -258,32 +267,32 @@ describe('containerNextStep', () => {
       },
       conditions: [cond('StandardUpdated', 'False', 'FilesBehind')],
     })
-    const next = containerNextStep(c)
+    const next = unitNextStep(c)
     expect(next?.text).toMatch(/left 2 files out .*: Makefile \(at v1\.1\.0\), \.golangci\.yml \(at v1\.2\.0\)\./)
     expect(next?.text).toMatch(/factory\.thopus\.io\/standard-keep=v1\.3\.0/)
     expect(next?.text).not.toMatch(/by hand/)
-    expect(next?.command).toBe('kubectl -n shop annotate container api factory.thopus.io/standard-take=v1.3.0')
-    expect(standardKeepCommand(c)).toBe('kubectl -n shop annotate container api factory.thopus.io/standard-keep=v1.3.0')
+    expect(next?.command).toBe('kubectl -n shop annotate unit api factory.thopus.io/standard-take=v1.3.0')
+    expect(standardKeepCommand(c)).toBe('kubectl -n shop annotate unit api factory.thopus.io/standard-keep=v1.3.0')
     expect(next?.link).toEqual({ href: 'https://git.example/shop/api/pulls/6', label: 'Open the update pull request' })
   })
 
   it('is nothing while an update runs, or none is in flight', () => {
     expect(
-      containerNextStep(
-        container({
+      unitNextStep(
+        unit({
           phase: 'Ready',
           standard: { name: 'go-standard', ref: 'v1.2.0', update },
           conditions: [cond('StandardUpdated', 'False', 'Updating')],
         }),
       ),
     ).toBe(undefined)
-    expect(containerNextStep(container({ phase: 'Ready' }))).toBe(undefined)
-    expect(containerNextStep(container({ phase: 'Scaffolding' }))).toBe(undefined)
+    expect(unitNextStep(unit({ phase: 'Ready' }))).toBe(undefined)
+    expect(unitNextStep(unit({ phase: 'Scaffolding' }))).toBe(undefined)
   })
 })
 
 // #172: the Standard of an adopted repository arrives as a pull request a
-// person merges or closes (#97), on a Container that stays Ready.
+// person merges or closes (#97), on a Unit that stays Ready.
 describe('a Standard that waits to come into an adopted repository (#172)', () => {
   const repositoryURL = 'https://git.example/shop/api'
   const open = {
@@ -294,19 +303,19 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
     pullRequestURL: 'https://git.example/shop/api/pulls/12',
     paths: ['AGENTS.md', 'Makefile'],
   }
-  /** A Ready Container that adopted its repository and names go-standard, which status doesn't record. */
+  /** A Ready Unit that adopted its repository and names go-standard, which status doesn't record. */
   const adopting = (
     reason: string,
-    standardAdoption?: NonNullable<Container['status']>['standardAdoption'],
+    standardAdoption?: NonNullable<Unit['status']>['standardAdoption'],
     message?: string,
-  ): Container => ({
-    ...container({
+  ): Unit => ({
+    ...unit({
       phase: 'Ready',
       repositoryURL,
       standardAdoption,
       conditions: [cond('StandardUpdated', 'False', reason, message)],
     }),
-    spec: { ...container(undefined).spec, adopt: true, standardRef: { name: 'go-standard' } },
+    spec: { ...unit(undefined).spec, adopt: true, standardRef: { name: 'go-standard' } },
   })
 
   it('is the rule the page, the next step and Needs you read, for each of the four reasons', () => {
@@ -328,7 +337,7 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
     expect(standardWaits(adopting('UnsupportedFramework', open))?.pullRequest?.number).toBe(12)
   })
 
-  it('is not a Container that didn’t adopt, names no Standard, isn’t Ready, has its Standard, or waits on nobody', () => {
+  it('is not a Unit that didn’t adopt, names no Standard, isn’t Ready, has its Standard, or waits on nobody', () => {
     const c = adopting('PullRequestOpen', open)
     expect(standardWaits({ ...c, spec: { ...c.spec, adopt: false } })).toBe(undefined)
     expect(standardWaits({ ...c, spec: { ...c.spec, standardRef: undefined } })).toBe(undefined)
@@ -349,9 +358,9 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
     ).toBe(undefined)
   })
 
-  it('reads a bundled Container’s Standard from what its Bundle expanded to', () => {
+  it('reads a bundled Unit’s Standard from what its Bundle expanded to', () => {
     const c = adopting('PullRequestOpen', open)
-    const bundled: Container = {
+    const bundled: Unit = {
       ...c,
       spec: { ...c.spec, frameworkRef: undefined, standardRef: undefined, bundleRef: { name: 'go-service' } },
       status: { ...c.status, bundle: { name: 'go-service', framework: 'go-chi', standard: 'go-standard' } },
@@ -360,7 +369,7 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
   })
 
   it('on PullRequestOpen, says to read and merge or close the pull request, and links it', () => {
-    const step = containerNextStep(adopting('PullRequestOpen', open))
+    const step = unitNextStep(adopting('PullRequestOpen', open))
     expect(step).toEqual({
       text: expect.stringMatching(
         /go-standard arrives as a pull request\. Read it like any change.*merge it, or close it to stay without the Standard’s files\. The factory never merges it, and no agent works on the repository until it is merged\./,
@@ -370,7 +379,7 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
   })
 
   it('on StandardFilesDiffer, says to bring the files the condition names to what the Standard renders', () => {
-    const step = containerNextStep(adopting('StandardFilesDiffer', { ...open, stopped: 'StandardFilesDiffer' }))
+    const step = unitNextStep(adopting('StandardFilesDiffer', { ...open, stopped: 'StandardFilesDiffer' }))
     expect(step).toEqual({
       text: expect.stringMatching(
         /merged, but main holds files the Standard protects with other content\. Bring the files the condition names to what the Standard renders; the factory finds them when main moves/,
@@ -380,20 +389,20 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
   })
 
   it('on UpdateClosed, says no agent works there, and the two ways out', () => {
-    const step = containerNextStep(adopting('UpdateClosed', { ...open, stopped: 'UpdateClosed' }))
+    const step = unitNextStep(adopting('UpdateClosed', { ...open, stopped: 'UpdateClosed' }))
     expect(step).toEqual({
       text: expect.stringMatching(
-        /closed without go-standard’s files, so no agent works on the repository\. Bring the files the condition names to main, or name no Standard\. A new pull request comes when the Standard’s ref or the Container’s checks change\./,
+        /closed without go-standard’s files, so no agent works on the repository\. Bring the files the condition names to main, or name no Standard\. A new pull request comes when the Standard’s ref or the Unit’s checks change\./,
       ),
       link: { href: repositoryURL, label: 'Open the repository' },
     })
   })
 
   it('on UnsupportedFramework, says to name a Framework the Standard lists, or another Standard', () => {
-    const step = containerNextStep(adopting('UnsupportedFramework'))
+    const step = unitNextStep(adopting('UnsupportedFramework'))
     expect(step).toEqual({
       text: expect.stringMatching(
-        /fits only the Frameworks it lists\. Name one of them as the Container’s frameworkRef \(nothing is scaffolded from it\), or name another Standard/,
+        /fits only the Frameworks it lists\. Name one of them as the Unit’s frameworkRef \(nothing is scaffolded from it\), or name another Standard/,
       ),
       page: { kind: 'Standard', name: 'go-standard', label: 'Open Standard go-standard' },
     })
@@ -402,15 +411,15 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
   it('on UnsupportedFramework under a Bundle, says the Standard’s supportedFrameworks is where it is fixed', () => {
     // The API refuses a frameworkRef or a standardRef beside a bundleRef, and bundleRef can't change.
     const c = adopting('UnsupportedFramework')
-    const bundled: Container = {
+    const bundled: Unit = {
       ...c,
       spec: { ...c.spec, frameworkRef: undefined, standardRef: undefined, bundleRef: { name: 'go-service' } },
       status: { ...c.status, bundle: { name: 'go-service', framework: 'go-chi', standard: 'go-standard' } },
     }
-    const step = containerNextStep(bundled)
+    const step = unitNextStep(bundled)
     expect(step).toEqual({
       text: expect.stringMatching(
-        /go-standard no longer lists the Framework this Container’s Bundle named.*Fix it in the Standard’s supportedFrameworks\. No pull request opens/,
+        /go-standard no longer lists the Framework this Unit’s Bundle named.*Fix it in the Standard’s supportedFrameworks\. No pull request opens/,
       ),
       page: { kind: 'Standard', name: 'go-standard', label: 'Open Standard go-standard' },
     })
@@ -420,7 +429,7 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
   it.each(['PullRequestOpen', 'StandardFilesDiffer', 'UpdateClosed', 'UnsupportedFramework'])(
     'on %s, gives no retry line: the operator reads main again when it moves',
     (reason) => {
-      const step = containerNextStep(adopting(reason, open))!
+      const step = unitNextStep(adopting(reason, open))!
       expect(step.command).toBe(undefined)
       expect(step.text).not.toMatch(/retry/)
     },
@@ -442,7 +451,7 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
     it.each(fixes)('on %s, says what is wrong, where it is fixed, and gives no retry line', (reason, text, page) => {
       const c = adopting(reason, undefined, 'the operator’s words')
       expect(standardWaits(c)).toMatchObject({ standard: 'go-standard', reason, condition: { reason } })
-      const step = containerNextStep(c)!
+      const step = unitNextStep(c)!
       expect(step.text).toMatch(text)
       expect(step.text).toMatch(/no agent works on the repository until then/)
       expect(step.text).not.toMatch(/retry/)
@@ -454,33 +463,31 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
 
     it('on NotFound under a Bundle, says only creating the Standard fixes it (#183)', () => {
       const c = adopting('NotFound', undefined, 'the operator’s words')
-      const bundled: Container = {
+      const bundled: Unit = {
         ...c,
         spec: { ...c.spec, frameworkRef: undefined, standardRef: undefined, bundleRef: { name: 'go-service' } },
         status: { ...c.status, bundle: { name: 'go-service', framework: 'go-chi', standard: 'go-standard' } },
       }
-      const step = containerNextStep(bundled)!
-      expect(step.text).toMatch(
-        /Standard go-standard, which this Container’s Bundle names, does not exist.*Create it\./,
-      )
+      const step = unitNextStep(bundled)!
+      expect(step.text).toMatch(/Standard go-standard, which this Unit’s Bundle names, does not exist.*Create it\./)
       expect(step.text).not.toMatch(/name another Standard\./)
       expect(step.page).toBe(undefined)
       expect(step.command).toBe(undefined)
     })
 
     it.each(fixes)(
-      'on %s, is no next step on a Container whose Standard is recorded: an update’s rules answer',
+      'on %s, is no next step on a Unit whose Standard is recorded: an update’s rules answer',
       (reason) => {
         const c = adopting(reason, undefined, 'the operator’s words')
-        const recorded: Container = { ...c, status: { ...c.status, standard: { name: 'go-standard', ref: 'v1.2.0' } } }
+        const recorded: Unit = { ...c, status: { ...c.status, standard: { name: 'go-standard', ref: 'v1.2.0' } } }
         expect(standardWaits(recorded)).toBe(undefined)
-        expect(containerNextStep(recorded)).toBe(undefined)
+        expect(unitNextStep(recorded)).toBe(undefined)
       },
     )
   })
 
   it('leaves an ordinary update’s UpdateClosed as it reads: no next step, and the update’s own words', () => {
-    const c = container({
+    const c = unit({
       phase: 'Ready',
       repositoryURL,
       standard: {
@@ -495,10 +502,10 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
       },
       conditions: [cond('StandardUpdated', 'False', 'UpdateClosed')],
     })
-    const adopted: Container = { ...c, spec: { ...c.spec, adopt: true, standardRef: { name: 'go-standard' } } }
+    const adopted: Unit = { ...c, spec: { ...c.spec, adopt: true, standardRef: { name: 'go-standard' } } }
     for (const ordinary of [c, adopted]) {
       expect(standardWaits(ordinary)).toBe(undefined)
-      expect(containerNextStep(ordinary)).toBe(undefined)
+      expect(unitNextStep(ordinary)).toBe(undefined)
       expect(describeStandardUpdate(ordinary)?.text).toBe(
         'Stopped (UpdateClosed); it waits until the Standard’s ref changes again.',
       )
@@ -517,11 +524,11 @@ describe('a Standard that waits to come into an adopted repository (#172)', () =
     expect(
       describeStandardAdoption(adopting('StandardFilesDiffer', { ...open, stopped: 'StandardFilesDiffer' }))?.text,
     ).toMatch(/^Its pull request merged, but main holds a file the Standard protects with other content/)
-    // A status kept before the name was: the Standard the Container names.
+    // A status kept before the name was: the Standard the Unit names.
     expect(describeStandardAdoption(adopting('PullRequestOpen', { ...open, name: undefined }))?.title).toBe(
       'Bringing in go-standard at v1.2.0',
     )
-    // The Container names another Standard since, which doesn't fit yet: the pull request is still the first one's.
+    // The Unit names another Standard since, which doesn't fit yet: the pull request is still the first one's.
     const renamed = adopting('UnsupportedFramework', { ...open, name: 'python-standard' })
     expect(describeStandardAdoption(renamed)?.title).toBe('Bringing in python-standard at v1.2.0')
     expect(describeStandardAdoption(adopting('UnsupportedFramework'))).toBe(undefined)
@@ -645,13 +652,13 @@ describe('the Crew and Task lifecycles', () => {
 function crew(status: Crew['status'], spec: Partial<Crew['spec']> = {}): Crew {
   return {
     metadata: { name: 'api', namespace: 'shop' },
-    spec: { containerRef: { name: 'api' }, implementer: { name: 'dev' }, reviewer: { name: 'rev' }, ...spec },
+    spec: { unitRef: { name: 'api' }, implementer: { name: 'dev' }, reviewer: { name: 'rev' }, ...spec },
     status,
   }
 }
 
-function brief(name: string, paused: boolean, created: { kind: string; name: string }[]): Brief {
-  return { metadata: { name, namespace: 'shop' }, spec: { idea: 'a shop', paused }, status: { created } } as Brief
+function problem(name: string, paused: boolean, created: { kind: string; name: string }[]): Problem {
+  return { metadata: { name, namespace: 'shop' }, spec: { idea: 'a shop', paused }, status: { created } } as Problem
 }
 
 const release = (over: Partial<NonNullable<NonNullable<Crew['status']>['lastRelease']>>) => ({
@@ -681,24 +688,24 @@ describe('crewNextStep', () => {
     expect(crewNextStep(c, [])?.text).toMatch(/^Publishing v1\.2\.0 to acme\/api failed: bad token\. .*Secret gh/)
   })
 
-  it('says a Crew changed under its Brief publishes nothing until the two agree', () => {
-    const brief = { github: { repository: 'acme/api', tokenSecretRef: { name: 'gh' } } }
+  it('says a Crew changed under its Problem publishes nothing until the two agree', () => {
+    const problem = { github: { repository: 'acme/api', tokenSecretRef: { name: 'gh' } } }
     const c = crew(
       {
         phase: 'Idle',
-        conditions: [{ type: 'ReleaseTarget', status: 'False', reason: 'DiffersFromBrief', message: '' }],
+        conditions: [{ type: 'ReleaseTarget', status: 'False', reason: 'DiffersFromProblem', message: '' }],
       },
       { publishReleases: { github: { repository: 'acme/api-v2', tokenSecretRef: { name: 'gh' } } } },
     )
-    c.metadata.labels = { 'factory.thopus.io/brief': 'shop' }
-    c.metadata.annotations = { 'factory.thopus.io/brief-publish-releases': JSON.stringify(brief) }
+    c.metadata.labels = { 'factory.thopus.io/problem': 'shop' }
+    c.metadata.annotations = { 'factory.thopus.io/problem-publish-releases': JSON.stringify(problem) }
     expect(crewNextStep(c, [])).toEqual({
       text: expect.stringMatching(
-        /differs from Brief shop’s: the Crew says acme\/api-v2, the Brief acme\/api\. Nothing is published/,
+        /differs from Problem shop’s: the Crew says acme\/api-v2, the Problem acme\/api\. Nothing is published/,
       ),
-      page: { kind: 'Brief', name: 'shop', label: 'Open Brief shop' },
+      page: { kind: 'Problem', name: 'shop', label: 'Open Problem shop' },
     })
-    c.status!.conditions = [{ type: 'ReleaseTarget', status: 'True', reason: 'SetByBrief', message: '' }]
+    c.status!.conditions = [{ type: 'ReleaseTarget', status: 'True', reason: 'SetByProblem', message: '' }]
     expect(crewNextStep(c, [])).toBeUndefined()
   })
 
@@ -721,32 +728,32 @@ describe('crewNextStep', () => {
     expect(crewNextStep(c, [])?.text).toMatch(/^Go can’t fetch github\.com\/acme\/lens@v1\.2\.0: not found\./)
   })
 
-  it('resumes a Crew its paused Brief made through the Brief’s page', () => {
-    const briefs = [brief('other', true, []), brief('shop', true, [{ kind: 'Crew', name: 'api' }])]
-    expect(crewNextStep(crew({ phase: 'Paused' }, { paused: true }), briefs)).toEqual({
-      text: expect.stringMatching(/^Its Brief shop is paused/),
-      page: { kind: 'Brief', name: 'shop', label: 'Open Brief shop' },
+  it('resumes a Crew its paused Problem made through the Problem’s page', () => {
+    const problems = [problem('other', true, []), problem('shop', true, [{ kind: 'Crew', name: 'api' }])]
+    expect(crewNextStep(crew({ phase: 'Paused' }, { paused: true }), problems)).toEqual({
+      text: expect.stringMatching(/^Its Problem shop is paused/),
+      page: { kind: 'Problem', name: 'shop', label: 'Open Problem shop' },
     })
   })
 
   it('resumes a Crew paused by itself with a patch', () => {
     const c = crew({ phase: 'Paused' }, { paused: true })
-    const briefs = [brief('shop', false, [{ kind: 'Crew', name: 'api' }])]
-    expect(crewNextStep(c, briefs)).toEqual({
+    const problems = [problem('shop', false, [{ kind: 'Crew', name: 'api' }])]
+    expect(crewNextStep(c, problems)).toEqual({
       text: 'Resume it when it should pick up issues again:',
       command: `kubectl -n shop patch crews.factory.thopus.io api --type merge -p '{"spec":{"paused":false}}'`,
     })
-    expect(resumeCrewCommand(c)).toBe(crewNextStep(c, briefs)?.command)
+    expect(resumeCrewCommand(c)).toBe(crewNextStep(c, problems)?.command)
   })
 
-  it('names what keeps it waiting, linking to a Container that isn’t Ready', () => {
+  it('names what keeps it waiting, linking to a Unit that isn’t Ready', () => {
     const c = crew({
       phase: 'Waiting',
-      conditions: [cond('Ready', 'False', 'ContainerNotReady', 'Waiting for Container api to be Ready')],
+      conditions: [cond('Ready', 'False', 'UnitNotReady', 'Waiting for Unit api to be Ready')],
     })
     expect(crewNextStep(c, [])).toEqual({
-      text: 'It can’t pick up issues: Waiting for Container api to be Ready.',
-      page: { kind: 'Container', name: 'api', label: 'Open Container api' },
+      text: 'It can’t pick up issues: Waiting for Unit api to be Ready.',
+      page: { kind: 'Unit', name: 'api', label: 'Open Unit api' },
     })
   })
 
@@ -822,24 +829,6 @@ describe('taskNextStep', () => {
 
 describe('the read-only kinds', () => {
   it.each([
-    [
-      'Relationship',
-      'WaitingForScaffold',
-      'WaitingForScaffold:current AppliedAtScaffold:next',
-      'AddedAfterScaffold:off',
-    ],
-    [
-      'Relationship',
-      'AppliedAtScaffold',
-      'WaitingForScaffold:done AppliedAtScaffold:current',
-      'AddedAfterScaffold:off',
-    ],
-    [
-      'Relationship',
-      'AddedAfterScaffold',
-      'WaitingForScaffold:off AppliedAtScaffold:off',
-      'AddedAfterScaffold:current',
-    ],
     ['Session', 'Active', 'Active:current', 'Stale:off'],
     ['Session', 'Stale', 'Active:off', 'Stale:current'],
     ['Session', undefined, 'Active:next', 'Stale:off'],
@@ -848,11 +837,7 @@ describe('the read-only kinds', () => {
     expect([s.path, s.exits]).toEqual([path, exits])
   })
 
-  it('says what a person does on an AddedAfterScaffold Relationship', () => {
-    expect(lifecycleOf('Relationship', 'AddedAfterScaffold').person).toMatch(/by hand.*scaffolds a Container once/)
-  })
-
-  it.each(['Project', 'SoftwareSystem', 'Standard', 'Compute', 'Deployment', 'Bundle', 'GitProvider'] as const)(
+  it.each(['Project', 'Standard', 'Compute', 'Deployment', 'Bundle', 'GitProvider'] as const)(
     '%s has no phases, and one thing a person does',
     (kind) => {
       expect(hasPhases(kind)).toBe(false)
@@ -862,27 +847,11 @@ describe('the read-only kinds', () => {
       expect(v.person).not.toMatch(/has not reported/)
     },
   )
-
-  it('reads a Relationship’s phase from its Applied reason', () => {
-    const r: Relationship = {
-      metadata: { name: 'api-to-db' },
-      spec: { source: { kind: 'Container', name: 'api' }, target: { kind: 'DataStore', name: 'db' } },
-      status: { conditions: [{ type: 'Applied', status: 'False', reason: 'AddedAfterScaffold' }] },
-    }
-    expect(relationshipPhase(r)).toBe('AddedAfterScaffold')
-    expect(appliesConnector(r)).toBe(true)
-    const uses: Relationship = {
-      metadata: { name: 'customer-uses-shop' },
-      spec: { source: { kind: 'Person', name: 'customer' }, target: { kind: 'SoftwareSystem', name: 'shop' } },
-    }
-    expect(relationshipPhase(uses)).toBeUndefined()
-    expect(appliesConnector(uses)).toBe(false)
-  })
 })
 
 describe('describeStandardUpdate', () => {
-  const at = (update: NonNullable<NonNullable<Container['status']>['standard']>['update']) =>
-    container({ phase: 'Ready', standard: { name: 'go-standard', ref: 'v1.2.0', update } })
+  const at = (update: NonNullable<NonNullable<Unit['status']>['standard']>['update']) =>
+    unit({ phase: 'Ready', standard: { name: 'go-standard', ref: 'v1.2.0', update } })
 
   it('reads an update as one from ref to ref', () => {
     expect(describeStandardUpdate(at({ ref: 'v1.3.0', pullRequestURL: 'https://git.example/pulls/7' }))).toEqual({
@@ -905,6 +874,6 @@ describe('describeStandardUpdate', () => {
   })
 
   it('is nothing without an update', () => {
-    expect(describeStandardUpdate(container({ phase: 'Ready' }))).toBe(undefined)
+    expect(describeStandardUpdate(unit({ phase: 'Ready' }))).toBe(undefined)
   })
 })

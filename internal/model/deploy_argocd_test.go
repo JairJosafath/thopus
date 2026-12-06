@@ -129,20 +129,20 @@ func TestArgoCDApplicationName(t *testing.T) {
 
 func TestArgoCDApplicationConflict(t *testing.T) {
 	tests := []struct {
-		name, app, namespace, container, err string
+		name, app, namespace, unit, err string
 	}{
 		{"its own labels", "a-b/c", "a-b", "c", ""},
 		{"no labels", "a-b/c", "", "", ""},
-		{"another Container's labels name it (#1669)", "a-b/c", "a", "b-c",
-			"belongs to Container a/b-c, whose name joins to the same"},
-		{"the other way round (#1669)", "a/b-c", "a-b", "c", "belongs to Container a-b/c"},
-		{"one label is still another's", "a-b/c", "", "c", "belongs to Container /c"},
+		{"another Unit's labels name it (#1669)", "a-b/c", "a", "b-c",
+			"belongs to Unit a/b-c, whose name joins to the same"},
+		{"the other way round (#1669)", "a/b-c", "a-b", "c", "belongs to Unit a-b/c"},
+		{"one label is still another's", "a-b/c", "", "c", "belongs to Unit /c"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := ArgoCDApplicationConflict(tt.app, tt.namespace, tt.container)
+			err := ArgoCDApplicationConflict(tt.app, tt.namespace, tt.unit)
 			if (err == nil) != (tt.err == "") || (err != nil && !strings.Contains(err.Error(), tt.err)) {
-				t.Errorf("ArgoCDApplicationConflict(%q, %q, %q) = %v, want %q", tt.app, tt.namespace, tt.container, err, tt.err)
+				t.Errorf("ArgoCDApplicationConflict(%q, %q, %q) = %v, want %q", tt.app, tt.namespace, tt.unit, err, tt.err)
 			}
 		})
 	}

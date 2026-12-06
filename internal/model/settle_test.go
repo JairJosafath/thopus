@@ -21,8 +21,8 @@ import (
 	"time"
 )
 
-// #43: a Container waits out the settle window after its creation, so the
-// Relationships applied with it count at the scaffold.
+// #43: a Unit waits out the settle window after its creation, so the
+// Connectors and the Problem applied with it count at the scaffold.
 func TestSettleLeft(t *testing.T) {
 	created := time.Date(2026, 11, 9, 5, 0, 0, 0, time.UTC)
 	tests := []struct {

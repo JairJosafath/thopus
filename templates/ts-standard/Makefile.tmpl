@@ -1,9 +1,9 @@
 # The quality contract of this repository. CI runs `make check` on every pull
-# request, or, when the Container's checks are BeforeRelease, `make check-light`
+# request, or, when the Unit's checks are BeforeRelease, `make check-light`
 # there and `make check` before each release; agents and people run
 # `make check` before every commit. `make help` lists the targets.
 
-NAME := {{ .Container }}
+NAME := {{ .Unit }}
 BIN := node_modules/.bin
 {{- if eq .Framework "react-vite" }}
 
@@ -80,7 +80,7 @@ pack-check: ## Fail when the package does not pack or its program does not run.
 		tar -xzf "$$tmp"/*.tgz -C "$$tmp" && \
 		node "$$tmp/package/out/cli.js" --version
 
-dist: release-version deps ## Pack dist/{{ trimPrefix "@" .NpmScope }}-{{ .Container }}-<version>.tgz for a release.
+dist: release-version deps ## Pack dist/{{ trimPrefix "@" .NpmScope }}-{{ .Unit }}-<version>.tgz for a release.
 	rm -rf dist
 	mkdir -p dist
 	npm pack --pack-destination dist
@@ -102,7 +102,7 @@ package-check: ## Fail when the extension does not package.
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
 		$(VSCE) --out "$$tmp/$(NAME).vsix"
 
-dist: release-version deps ## Package dist/{{ .Container }}-<version>.vsix for a release.
+dist: release-version deps ## Package dist/{{ .Unit }}-<version>.vsix for a release.
 	rm -rf dist
 	mkdir -p dist
 	$(VSCE) --out dist/$(NAME)-$(PACKAGE_VERSION).vsix

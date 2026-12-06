@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { StoryData } from '../k8s/sources'
-import type { Brief, Container, Crew, CrewRelease, Task } from '../k8s/types'
+import type { Problem, Unit, Crew, CrewRelease, Task } from '../k8s/types'
 import { crewReleases } from './releases'
 import { storyline, type StoryStep } from './storyline'
 
 const empty = (): StoryData => ({
   namespace: 'shop',
-  people: [],
-  systems: [],
-  containers: [],
-  dataStores: [],
-  relationships: [],
+  units: [],
   sessions: [],
   frameworks: [],
   connectors: [],
@@ -24,21 +20,21 @@ const empty = (): StoryData => ({
   crews: [],
   agents: [],
   tasks: [],
-  briefs: [],
+  problems: [],
   benchmarks: [],
   testEnvironments: [],
 })
 
-const brief = (name: string, status: Brief['status']): Brief => ({
+const problem = (name: string, status: Problem['status']): Problem => ({
   metadata: { name, namespace: 'shop' },
   spec: { idea: 'A shop' },
   status,
 })
 
-const container = (name: string, status: Container['status']): Container => ({
+const unit = (name: string, status: Unit['status']): Unit => ({
   metadata: { name, namespace: 'shop' },
   spec: {
-    softwareSystemRef: { name: 'store' },
+    problemRef: { name: 'store' },
     type: 'service',
     gitProviderRef: { name: 'gitea' },
     frameworkRef: { name: 'go' },
@@ -48,7 +44,7 @@ const container = (name: string, status: Container['status']): Container => ({
 
 const task = (name: string, phase: NonNullable<Task['status']>['phase']): Task => ({
   metadata: { name, namespace: 'shop' },
-  spec: { containerRef: { name: 'api' }, agentRef: { name: 'claude' }, issue: 1 },
+  spec: { unitRef: { name: 'api' }, agentRef: { name: 'claude' }, issue: 1 },
   status: { phase },
 })
 
@@ -61,7 +57,7 @@ const release = (tag: string, time: string, run?: CrewRelease['run']): CrewRelea
 
 const crew = (name: string, lastRelease?: CrewRelease, ns = 'shop'): Crew => ({
   metadata: { name, namespace: ns },
-  spec: { containerRef: { name }, implementer: { name: 'claude' }, reviewer: { name: 'claude' } },
+  spec: { unitRef: { name }, implementer: { name: 'claude' }, reviewer: { name: 'claude' } },
   status: { lastRelease },
 })
 
@@ -70,36 +66,36 @@ const step = (data: StoryData, key: StoryStep['key']) => storyline(data).find((s
 describe('storyline', () => {
   it('names every step in order, each with nothing there yet', () => {
     const steps = storyline(empty())
-    expect(steps.map((s) => s.key)).toEqual(['briefs', 'plan', 'model', 'repos', 'tasks', 'releases'])
+    expect(steps.map((s) => s.key)).toEqual(['problems', 'plan', 'model', 'repos', 'tasks', 'releases'])
     expect(steps.map((s) => s.value)).toEqual([
-      'No Brief yet',
+      'No Problem yet',
       'Not planned yet',
-      'No system yet',
-      'No container yet',
+      'No unit yet',
+      'No unit yet',
       'No Task yet',
       'No release yet',
     ])
     expect(steps.every((s) => s.tone === 'unknown')).toBe(true)
   })
 
-  it('counts the Briefs by phase, and opens the one Brief', () => {
-    const data = { ...empty(), briefs: [brief('idea', { phase: 'Planned' })] }
-    expect(step(data, 'briefs')).toMatchObject({
-      value: '1 Brief',
+  it('counts the Problems by phase, and opens the one Problem', () => {
+    const data = { ...empty(), problems: [problem('idea', { phase: 'Planned' })] }
+    expect(step(data, 'problems')).toMatchObject({
+      value: '1 Problem',
       detail: '1 Planned',
       tone: 'ok',
-      to: { kind: 'Brief', name: 'idea' },
+      to: { kind: 'Problem', name: 'idea' },
     })
-    const two = { ...data, briefs: [...data.briefs, brief('other', { phase: 'NeedsInput' })] }
-    expect(step(two, 'briefs')).toMatchObject({
+    const two = { ...data, problems: [...data.problems, problem('other', { phase: 'NeedsInput' })] }
+    expect(step(two, 'problems')).toMatchObject({
       detail: '1 Planned, 1 NeedsInput',
       tone: 'waiting',
-      to: { area: 'briefs' },
+      to: { area: 'problems' },
     })
   })
 
-  it('counts applied rounds and filed issues, and says when a Brief waits for an answer', () => {
-    const planned = brief('idea', {
+  it('counts applied rounds and filed issues, and says when a Problem waits for an answer', () => {
+    const planned = problem('idea', {
       phase: 'Planned',
       history: [
         { round: 1, outcome: 'Applied' },
@@ -111,49 +107,45 @@ describe('storyline', () => {
         { repository: 'api', number: 2 },
       ],
     })
-    expect(step({ ...empty(), briefs: [planned] }, 'plan')).toMatchObject({
+    expect(step({ ...empty(), problems: [planned] }, 'plan')).toMatchObject({
       value: '2 rounds applied',
       detail: '2 issues filed',
       tone: 'ok',
     })
-    const asking = brief('other', { phase: 'NeedsInput' })
-    expect(step({ ...empty(), briefs: [planned, asking] }, 'plan')).toMatchObject({
-      detail: '1 Brief waits for your answer',
+    const asking = problem('other', { phase: 'NeedsInput' })
+    expect(step({ ...empty(), problems: [planned, asking] }, 'plan')).toMatchObject({
+      detail: '1 Problem waits for your answer',
       tone: 'waiting',
     })
   })
 
-  it('counts the model and points at the Project', () => {
-    const data: StoryData = {
-      ...empty(),
-      systems: [
-        { metadata: { name: 'store' }, spec: { projectRef: { name: 'shop' } } } as StoryData['systems'][number],
-      ],
-      containers: [container('api', {})],
-    }
-    expect(step(data, 'model')).toMatchObject({
-      value: '1 system',
-      detail: '1 container, 0 data stores, 0 people',
-      to: { kind: 'Project', name: 'shop' },
+  it('counts the Units, what they use and their Connectors, and points at the Story (#499)', () => {
+    const api = unit('api', {})
+    api.spec.connectorRefs = ['postgres', 'redis']
+    const web = unit('web', {})
+    web.spec.uses = [{ unit: 'api' }]
+    web.spec.connectorRefs = ['postgres']
+    expect(step({ ...empty(), units: [api, web] }, 'model')).toMatchObject({
+      value: '2 units',
+      detail: '1 use between them, 2 connectors',
+      to: { area: 'story' },
     })
+    expect(step(empty(), 'model')).toMatchObject({ value: 'No unit yet', tone: 'unknown' })
   })
 
   it('counts repositories from status, failed ones first', () => {
     const data = {
       ...empty(),
-      containers: [
-        container('api', { phase: 'Ready', repositoryURL: 'http://git/api' }),
-        container('web', { phase: 'Failed' }),
-      ],
+      units: [unit('api', { phase: 'Ready', repositoryURL: 'http://git/api' }), unit('web', { phase: 'Failed' })],
     }
     expect(step(data, 'repos')).toMatchObject({
-      value: '1 of 2 containers',
+      value: '1 of 2 units',
       detail: '1 Failed',
       tone: 'error',
-      to: { area: 'story', view: 'containers' },
+      to: { area: 'story' },
     })
-    const one = { ...empty(), containers: [container('api', { phase: 'Ready', repositoryURL: 'http://git/api' })] }
-    expect(step(one, 'repos')).toMatchObject({ detail: '0 without one yet', to: { kind: 'Container', name: 'api' } })
+    const one = { ...empty(), units: [unit('api', { phase: 'Ready', repositoryURL: 'http://git/api' })] }
+    expect(step(one, 'repos')).toMatchObject({ detail: '0 without one yet', to: { kind: 'Unit', name: 'api' } })
   })
 
   it('counts Tasks by phase', () => {
@@ -201,7 +193,7 @@ describe('crewReleases', () => {
       crew('none', undefined, 'a'),
       crew('web', release('v0.2.0', '2026-06-03T10:00:00Z'), 'b'),
     ])
-    expect(rows.map((r) => [r.key, r.release.tag, r.container])).toEqual([
+    expect(rows.map((r) => [r.key, r.release.tag, r.unit])).toEqual([
       ['b/web', 'v0.2.0', 'web'],
       ['a/api', 'v0.1.0', 'api'],
     ])

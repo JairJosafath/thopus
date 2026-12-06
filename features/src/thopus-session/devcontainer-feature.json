@@ -2,7 +2,7 @@
   "id": "thopus-session",
   "version": "0.2.0",
   "name": "thopus Session client",
-  "description": "Installs thopus-session and, while the devcontainer runs, registers it as a Session on its Container in thopus.",
+  "description": "Installs thopus-session and, while the devcontainer runs, registers it as a Session on its Unit in thopus.",
   "documentationURL": "https://github.com/JairJosafath/thopus/tree/main/features/src/thopus-session",
   "options": {
     "binaryUrl": {

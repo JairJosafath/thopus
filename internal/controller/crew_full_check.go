@@ -27,17 +27,17 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// checksBeforeRelease reports whether the Container's repository runs its full
+// checksBeforeRelease reports whether the Unit's repository runs its full
 // check only before a release, as its Standard files were last rendered: the
 // gate waits only for a full check the repository has.
-func checksBeforeRelease(container *c4v1beta1.Container) bool {
-	return container != nil && container.Status.Standard != nil &&
-		container.Status.Standard.Checks == c4v1beta1.ChecksBeforeRelease
+func checksBeforeRelease(unit *factoryv1beta1.Unit) bool {
+	return unit != nil && unit.Status.Standard != nil &&
+		unit.Status.Standard.Checks == factoryv1beta1.ChecksBeforeRelease
 }
 
 // fullCheck runs release step's full check before its tag: it pushes the
@@ -49,7 +49,7 @@ func checksBeforeRelease(container *c4v1beta1.Container) bool {
 // step when the check passed, so the Crew tags it, else the step that holds
 // the release instead: FullCheckRunning, FullCheckFailed or NoFullCheck.
 // status.fullCheck records the check.
-func (r *CrewReconciler) fullCheck(ctx context.Context, crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus,
+func (r *CrewReconciler) fullCheck(ctx context.Context, crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus,
 	provider interface {
 		ports.GitHost
 		ports.Issues
@@ -74,7 +74,7 @@ func (r *CrewReconciler) fullCheck(ctx context.Context, crew *c4v1beta1.Crew, st
 				return step, fmt.Errorf("pushing %s: %w", branch, err)
 			}
 		}
-		check = &c4v1beta1.CrewFullCheck{Tag: step.Tag, Commit: step.Commit, Time: metav1.NewTime(r.now())}
+		check = &factoryv1beta1.CrewFullCheck{Tag: step.Tag, Commit: step.Commit, Time: metav1.NewTime(r.now())}
 		status.FullCheck = check
 		log.Info("Started the full check of a release", "tag", step.Tag, "commit", step.Commit, "branch", branch,
 			"reused", at == step.Commit)
@@ -202,7 +202,7 @@ func fullCheckCutOff(ctx context.Context, provider ports.CI, repo ports.Reposito
 // commit already, and records it.
 func (r *CrewReconciler) fileFullCheckFix(ctx context.Context, provider ports.Issues,
 	repo ports.Repository, step model.ReleaseStep, release *model.ReleaseMilestone, run model.ReleaseRun,
-	check *c4v1beta1.CrewFullCheck, cutOff bool) error {
+	check *factoryv1beta1.CrewFullCheck, cutOff bool) error {
 	if release != nil && model.FullCheckFiled(*release, step.Commit) {
 		for _, f := range release.FullChecks {
 			if f.Commit == step.Commit {

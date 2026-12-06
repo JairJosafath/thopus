@@ -28,7 +28,7 @@ import (
 	"strings"
 )
 
-// FactoryOwnPaths returns the factory's own files in a Container's repository
+// FactoryOwnPaths returns the factory's own files in a Unit's repository
 // on the CI system ci: those no agent may change and those the operator and
 // the CI system own, sorted. A published source leaves them out; everything
 // else at the tag is the app's.
@@ -74,7 +74,7 @@ type SourceFile struct {
 	Blob string
 }
 
-// ReleaseSource is a release's source as published: the Container's files at
+// ReleaseSource is a release's source as published: the Unit's files at
 // the tag without the factory's own, and the git tree they make.
 type ReleaseSource struct {
 	Files []SourceFile
@@ -120,13 +120,13 @@ type PublishedSource struct {
 	Commit, Tag, URL string
 }
 
-// SourcePlace is where a Crew, or a Container through a github DeployTarget,
+// SourcePlace is where a Crew, or a Unit through a github DeployTarget,
 // publishes its source: its namespace/name, the repository and the folder.
 type SourcePlace struct {
 	Owner, Repository, Path string
 }
 
-// NewSource keeps the files of a Container's repository at a tag that are the
+// NewSource keeps the files of a Unit's repository at a tag that are the
 // app's, all but FactoryOwnPaths of its CI system ci, and hashes them into a git tree. goModule is
 // the module path the root go.mod declares, or "". It fails on files no git
 // tree can hold: a bad path or mode, one path twice, or a file where a folder
@@ -296,7 +296,7 @@ func SourceURL(web, repository, path, tag string) string {
 }
 
 // SourceMessage is the message of a source commit: the release's name, and a
-// trailer naming its owner, the Container as namespace/name, and the GitHub tag.
+// trailer naming its owner, the Unit as namespace/name, and the GitHub tag.
 func SourceMessage(app, owner, crewTag, tag string) string {
 	return fmt.Sprintf("%s: source\n\nthopus-Source: %s %s\n", ReleaseName(app, crewTag), owner, tag)
 }
@@ -379,13 +379,13 @@ func sourceStep(f PublishFacts, tag string) (step PublishStep, done *PublishedSo
 		return PublishStep{Action: PublishReadSource}, nil
 	}
 	return NextSourceStep(SourceShip{Source: *f.Source, Files: f.SourceFiles, Repository: f.Repository,
-		App: f.App, Owner: f.Namespace + "/" + f.Container, Tag: f.Tag, ReleaseTag: tag}, f.GitHubSource)
+		App: f.App, Owner: f.Namespace + "/" + f.Unit, Tag: f.Tag, ReleaseTag: tag}, f.GitHubSource)
 }
 
 // SourceShip is a release's source shipped to a GitHub repository: where it
 // goes, the files read from the release's tag, and the release it is the
 // source of (its version tag and its tag on GitHub, for the commit message).
-// Owner is the Container the release is of, as namespace/name. Web is the
+// Owner is the Unit the release is of, as namespace/name. Web is the
 // GitHub site the repository is on, github.com when "".
 type SourceShip struct {
 	Source     PublishSource

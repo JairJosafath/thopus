@@ -13,7 +13,7 @@ CloudFormation offline. Version v1.0.0.
   and wires the input to `greeting` in `src/greeting.ts`, which touches no
   DOM and is tested by `src/greeting.test.ts` in plain Node.
   `src/index.css` styles the page; `public/favicon.svg` is copied as is. No
-  UI framework: a page that needs one is a `react-vite` Container's job.
+  UI framework: a page that needs one is a `react-vite` Unit's job.
 - **Operations:** `infra/operations.ts`, rendered from `.Operations` as
   aws-lambda-ts renders it, exports one frozen `OPERATIONS` of the Standard's
   `Operations` type. The site holds no data AWS Backup backs up, so
@@ -23,7 +23,7 @@ CloudFormation offline. Version v1.0.0.
   changes; it is not a protected path.
 - **Infrastructure:** `infra/stacks.ts` exports `defineStacks(app: App, tier:
   Tier): Stack[]`, which adds one stack, `infra/site_stack.ts`'s `SiteStack`,
-  named after the package (the Container, and `<name>-development` in
+  named after the package (the Unit, and `<name>-development` in
   development, the Standard's `stackNameFor`), in us-east-1 with no account:
   CloudFront takes its web ACL and certificate, and reports its metrics, only
   there. The stack has:
@@ -78,7 +78,7 @@ CloudFormation offline. Version v1.0.0.
   `public/favicon.svg`, `infra/stacks.ts`, `infra/site_stack.ts`,
   `infra/site_stack.test.ts`, `infra/alarms.ts`, `infra/operations.ts`,
   `README.md`, `CHANGELOG.md`, `.gitignore`
-- **Package:** `name` is the Container, version `0.0.1`, private and
+- **Package:** `name` is the Unit, version `0.0.1`, private and
   licensed as the repository is scaffolded (`UNLICENSED` with no license, #73), an ES module, `engines.node` `>=22`. Every package is a
   `devDependency`: the page imports none yet, and Vite bundles what it
   will. Scripts: `dev`, `build`, `preview` (Vite), `typecheck`, `test`,
@@ -144,15 +144,15 @@ CloudFormation offline. Version v1.0.0.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte. Paths are never rendered, only contents.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 `.Framework`, `.Standard`, `.Compute` and `.Deployment` (empty when none is chosen),
-`.Connectors` (sorted names) and `.Operations` (the Container's
+`.Connectors` (sorted names) and `.Operations` (the Unit's
 `spec.operations`, defaults filled in). Functions: `has`, `snake`, `upper`,
 `lower`, `dart`, `ts` (a TypeScript string literal, quoted as Prettier
 quotes it), plus the `text/template` builtins.

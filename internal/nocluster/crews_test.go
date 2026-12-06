@@ -26,7 +26,7 @@ import (
 	"strings"
 	"testing"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/method"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/nocluster"
@@ -53,8 +53,8 @@ func TestEveryFieldHasARow333(t *testing.T) {
 		spec reflect.Type
 		rows map[string]string
 	}{
-		{reflect.TypeFor[c4v1beta1.CrewSpec](), model.CrewFields},
-		{reflect.TypeFor[c4v1beta1.AgentSpec](), model.AgentFields},
+		{reflect.TypeFor[factoryv1beta1.CrewSpec](), model.CrewFields},
+		{reflect.TypeFor[factoryv1beta1.AgentSpec](), model.AgentFields},
 	} {
 		fields := jsonFields(tt.spec)
 		for _, f := range fields {
@@ -101,14 +101,14 @@ func TestDecodeCrews333(t *testing.T) {
 	}
 }
 
-// #333: a Crew naming a Container or an Agent the model files don't hold is
+// #333: a Crew naming a Unit or an Agent the model files don't hold is
 // refused, naming the field.
 func TestDecodeRefusesACrewsMissingRefs333(t *testing.T) {
 	for _, tt := range []struct {
 		name, from, to, want string
 	}{
-		{"no Container", "  containerRef:\n    name: orders-api", "  containerRef:\n    name: payments",
-			"Crew orders-api: spec.containerRef names Container payments, which model/model.yaml does not hold"},
+		{"no Unit", "  unitRef:\n    name: orders-api", "  unitRef:\n    name: payments",
+			"Crew orders-api: spec.unitRef names Unit payments, which model/model.yaml does not hold"},
 		{"no reviewer", "  reviewer:\n    name: reviewer\n", "  reviewer:\n    name: critic\n",
 			"Crew orders-api: spec.reviewer names Agent critic, which model/setup.yaml does not hold"},
 		{"no route's implementer", "  parallel: 2\n", "  parallel: 2\n  routes:\n  - label: kind/docs\n" +
@@ -131,7 +131,7 @@ func TestDecodeRefusesACrewsMissingRefs333(t *testing.T) {
 
 // #333: thopus status names, for each Crew, every field it or its Agents set
 // that the lead runtime does not honour, with its reason word, and each
-// Container no Crew works.
+// Unit no Crew works.
 func TestStatusNamesWhatIsNotHonoured333(t *testing.T) {
 	w := newWorld(t)
 	w.m = decode(t, withCrew(t), "")
@@ -160,7 +160,7 @@ func TestStatusNamesWhatIsNotHonoured333(t *testing.T) {
 
 // #333: init writes the chart's implementer and reviewer on Claude Code at
 // the release's agent image, and a Crew to uncomment once the model has a
-// Container; the file decodes, and so does the Crew once uncommented.
+// Unit; the file decodes, and so does the Crew once uncommented.
 func TestInitWritesAgents333(t *testing.T) {
 	const thopusURL, tag = "https://github.com/JairJosafath/thopus", "v0.9.0"
 	files, err := nocluster.Init(context.Background(), chartFetcher{t: t, url: thopusURL, ref: tag},
@@ -178,12 +178,12 @@ func TestInitWritesAgents333(t *testing.T) {
 	}
 	for i, name := range []string{"implementer", "reviewer"} {
 		a := m.Agents[i]
-		if a.Name != name || a.Spec.Harness != c4v1beta1.HarnessClaudeCode || a.Spec.Model == "" ||
+		if a.Name != name || a.Spec.Harness != factoryv1beta1.HarnessClaudeCode || a.Spec.Model == "" ||
 			a.Spec.Image != "ghcr.io/jairjosafath/thopus/agent-go:0.9.0" {
 			t.Errorf("Agent %d = %s %+v; want %s on claude-code at the release's agent image", i, a.Name, a.Spec, name)
 		}
 	}
-	// Uncommented, with a Container in the story, the Crew decodes.
+	// Uncommented, with a Unit in the story, the Crew decodes.
 	var crew []string
 	for line := range strings.Lines(string(files[nocluster.SetupFile])) {
 		if after, ok := strings.CutPrefix(line, "# "); ok && len(crew) > 0 || ok && strings.HasPrefix(after, "apiVersion") {
@@ -205,7 +205,7 @@ func TestInitWritesAgents333(t *testing.T) {
 
 // #266: thopus agents writes the lead's files for the model's Crew; a second
 // run writes nothing; thopus status names one a person changed, and one
-// that's gone. Nothing goes into a Container repository: the files are the
+// that's gone. Nothing goes into a Unit repository: the files are the
 // project repository's.
 func TestAgents266(t *testing.T) {
 	m := decode(t, withCrew(t), "")

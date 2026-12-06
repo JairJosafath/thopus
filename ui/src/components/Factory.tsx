@@ -6,7 +6,7 @@
 // slots are the Factory area's.
 
 import { useMemo } from 'react'
-import { problemsOf, readOf, type Connection, type FactoryData } from '../k8s/sources'
+import { troublesOf, readOf, type Connection, type FactoryData } from '../k8s/sources'
 import type { FactoryHealth } from '../k8s/health'
 import { RESOURCES, type Task } from '../k8s/types'
 import { hrefFor, useNow } from '../lib/hooks'
@@ -49,10 +49,10 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
     () =>
       attention({
         tasks: data.tasks,
-        containers: data.containers,
+        units: data.units,
         sessions: data.sessions,
         crews: data.crews,
-        briefs: data.briefs,
+        problems: data.problems,
         health,
         now,
       }),
@@ -66,10 +66,10 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
   const crews = useMemo(() => crewSummaries(data.crews, data.agents, data.tasks), [data])
   const running = runningTasks(data.tasks)
   const maxSlots = health?.agents.maxSandboxes
-  const problems = (...resources: string[]) => problemsOf(connection, ...resources)
+  const troubles = (...resources: string[]) => troublesOf(connection, ...resources)
   const read = (...resources: string[]) => readOf(connection, ...resources)
   // The kinds only Needs a look reads: a failure there would hide its items.
-  const attentionProblems = problems(RESOURCES.projects, RESOURCES.containers, RESOURCES.sessions, RESOURCES.briefs)
+  const attentionTroubles = troubles(RESOURCES.projects, RESOURCES.units, RESOURCES.sessions, RESOURCES.problems)
 
   return (
     <>
@@ -113,8 +113,8 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
       </section>
 
       <div className="work">
-        {items.length || attentionProblems.length ? (
-          <AttentionPanel items={items} problems={attentionProblems} onSelectTask={onSelectTask} />
+        {items.length || attentionTroubles.length ? (
+          <AttentionPanel items={items} troubles={attentionTroubles} onSelectTask={onSelectTask} />
         ) : null}
 
         <Tabs
@@ -140,7 +140,7 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
                   </div>
                   <PanelState
                     loaded={read(RESOURCES.tasks) || data.tasks.length > 0}
-                    problems={problems(RESOURCES.tasks, RESOURCES.agents)}
+                    troubles={troubles(RESOURCES.tasks, RESOURCES.agents)}
                     empty={!data.tasks.length}
                     loading="Loading the Tasks…"
                     emptyText="No Tasks yet. They show up here as soon as one is created."
@@ -176,7 +176,7 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
                 <CrewsPanel
                   crews={crews}
                   loaded={read(RESOURCES.crews)}
-                  problems={problems(RESOURCES.crews, RESOURCES.agents)}
+                  troubles={troubles(RESOURCES.crews, RESOURCES.agents)}
                   onSelectTask={onSelectTask}
                   pageHref={pageHref}
                 />
@@ -189,7 +189,7 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
                 <ReleasesPanel
                   crews={data.crews}
                   loaded={read(RESOURCES.crews)}
-                  problems={problems(RESOURCES.crews)}
+                  troubles={troubles(RESOURCES.crews)}
                   pageHref={pageHref}
                 />
               ),
@@ -203,15 +203,15 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
                     tasks={data.tasks}
                     now={now}
                     loaded={read(RESOURCES.tasks)}
-                    problems={problems(RESOURCES.tasks)}
+                    troubles={troubles(RESOURCES.tasks)}
                   />
-                  <ScoresPanel tasks={data.tasks} loaded={read(RESOURCES.tasks)} problems={problems(RESOURCES.tasks)} />
+                  <ScoresPanel tasks={data.tasks} loaded={read(RESOURCES.tasks)} troubles={troubles(RESOURCES.tasks)} />
                   <TimePanel stats={stats} />
                   <TokensPanel
                     tasks={data.tasks}
                     agents={data.agents}
                     loaded={read(RESOURCES.tasks, RESOURCES.agents)}
-                    problems={problems(RESOURCES.tasks, RESOURCES.agents)}
+                    troubles={troubles(RESOURCES.tasks, RESOURCES.agents)}
                     pageHref={pageHref}
                   />
                 </div>

@@ -7,9 +7,9 @@ metadata:
 ---
 # Read-only access to the story, the Sessions, the catalog and the factory's
 # work (Agents, Tasks, Crews), in every namespace (one Project per namespace, so
-# the project picker needs them all), the Briefs, the Chats and the test
+# the project picker needs them all), the Problems, the Chats and the test
 # environments included.
-# No status subresources, no Secrets, no verbs that write: the Brief writes
+# No status subresources, no Secrets, no verbs that write: the Problem writes
 # are their own ClusterRole below.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -21,11 +21,7 @@ rules:
 - apiGroups: [factory.thopus.io]
   resources:
   - projects
-  - people
-  - softwaresystems
-  - containers
-  - datastores
-  - relationships
+  - units
   - sessions
   - frameworks
   - computes
@@ -38,7 +34,7 @@ rules:
   - agents
   - tasks
   - crews
-  - briefs
+  - problems
   - chats
   - benchmarks
   - testenvironments
@@ -190,29 +186,29 @@ subjects:
   namespace: thopus-ui
 ---
 # The UI's only three writes (ui/server.mjs checks them first): create a
-# Brief, the box for an idea, and patch one to append a follow-up prompt or to
+# Problem, the box for an idea, and patch one to append a follow-up prompt or to
 # set spec.paused. Nothing else: no update, delete or status, no other kind.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: thopus-ui-brief-writer
+  name: thopus-ui-problem-writer
   labels:
     app.kubernetes.io/name: thopus-ui
 rules:
 - apiGroups: [factory.thopus.io]
-  resources: [briefs]
+  resources: [problems]
   verbs: [create, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: thopus-ui-brief-writer
+  name: thopus-ui-problem-writer
   labels:
     app.kubernetes.io/name: thopus-ui
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: thopus-ui-brief-writer
+  name: thopus-ui-problem-writer
 subjects:
 - kind: ServiceAccount
   name: thopus-ui

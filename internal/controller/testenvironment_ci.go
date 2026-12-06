@@ -30,7 +30,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -87,7 +87,7 @@ type ciWork struct {
 // ciWorkFor reads the GitProviders whose CI env's machines would serve, and
 // their runners and waiting jobs: for a remote environment with a ci block,
 // or one that still holds a CI lease. nil for any other.
-func (r *TestEnvironmentReconciler) ciWorkFor(ctx context.Context, env *c4v1beta1.TestEnvironment,
+func (r *TestEnvironmentReconciler) ciWorkFor(ctx context.Context, env *factoryv1beta1.TestEnvironment,
 	leases []ports.Lease) (*ciWork, error) {
 	instanceType := ""
 	if env.Spec.AWS != nil {
@@ -103,7 +103,7 @@ func (r *TestEnvironmentReconciler) ciWorkFor(ctx context.Context, env *c4v1beta
 	if env.Spec.CI == nil && !ciHeld {
 		return nil, nil
 	}
-	var providers c4v1beta1.GitProviderList
+	var providers factoryv1beta1.GitProviderList
 	if err := r.List(ctx, &providers, client.InNamespace(env.Namespace)); err != nil {
 		return nil, err
 	}
@@ -118,7 +118,7 @@ func (r *TestEnvironmentReconciler) ciWorkFor(ctx context.Context, env *c4v1beta
 		work.targets[p.Name] = t
 		address, why := model.RemoteRunnerAddress(p.Spec.URL, pool.PublicURL)
 		switch {
-		case slices.ContainsFunc(pool.Runners, func(c c4v1beta1.CIRunnerSpec) bool {
+		case slices.ContainsFunc(pool.Runners, func(c factoryv1beta1.CIRunnerSpec) bool {
 			return c.Label == work.label
 		}):
 			t.why, t.reason = "its ci block names label "+work.label+" too", model.ReasonLabelClash
@@ -203,8 +203,8 @@ func (r *TestEnvironmentReconciler) returnLease(ctx context.Context, provider po
 // env-<name> and has none starting for it, within the environment's
 // limits; it sets the CI condition and returns the live leases, and
 // whether to look again soon.
-func (r *TestEnvironmentReconciler) serveCI(ctx context.Context, env *c4v1beta1.TestEnvironment,
-	status *c4v1beta1.TestEnvironmentStatus, environment ports.Environment, provider ports.TestEnvironments,
+func (r *TestEnvironmentReconciler) serveCI(ctx context.Context, env *factoryv1beta1.TestEnvironment,
+	status *factoryv1beta1.TestEnvironmentStatus, environment ports.Environment, provider ports.TestEnvironments,
 	work *ciWork, live []ports.Lease) ([]ports.Lease, bool, error) {
 	log := logf.FromContext(ctx)
 	soon, failed := false, ""
@@ -239,7 +239,7 @@ func (r *TestEnvironmentReconciler) serveCI(ctx context.Context, env *c4v1beta1.
 	}
 	live = kept
 	if env.Spec.CI == nil {
-		apimeta.RemoveStatusCondition(&status.Conditions, c4v1beta1.ConditionTestEnvironmentCI)
+		apimeta.RemoveStatusCondition(&status.Conditions, factoryv1beta1.ConditionTestEnvironmentCI)
 		return live, soon, nil
 	}
 	runners, ok := provider.(ports.TestEnvironmentRunners)
@@ -315,7 +315,7 @@ func (r *TestEnvironmentReconciler) serveCI(ctx context.Context, env *c4v1beta1.
 // lease of t's starting or idle to take it, oldest first, while the
 // environment's limits let a lease start; it returns the live leases and
 // why one may not start, "" when none was refused.
-func (r *TestEnvironmentReconciler) leaseForJobs(ctx context.Context, env *c4v1beta1.TestEnvironment,
+func (r *TestEnvironmentReconciler) leaseForJobs(ctx context.Context, env *factoryv1beta1.TestEnvironment,
 	environment ports.Environment, runners ports.TestEnvironmentRunners, t *ciTarget,
 	live []ports.Lease) ([]ports.Lease, string, error) {
 	ids := map[string]bool{}
@@ -361,7 +361,7 @@ func (r *TestEnvironmentReconciler) leaseForJobs(ctx context.Context, env *c4v1b
 // leases machine id that runs it. A runner of that name left by a pass
 // that registered and then failed to lease is deleted first; one that
 // fails to lease is deleted after.
-func (r *TestEnvironmentReconciler) leaseForJob(ctx context.Context, env *c4v1beta1.TestEnvironment,
+func (r *TestEnvironmentReconciler) leaseForJob(ctx context.Context, env *factoryv1beta1.TestEnvironment,
 	environment ports.Environment, runners ports.TestEnvironmentRunners, t *ciTarget, id string) (ports.Lease, error) {
 	for _, left := range t.registered {
 		if left.Name == id && !left.Busy {
@@ -408,9 +408,9 @@ func sortedTargets(work *ciWork) []string {
 }
 
 // setCI sets env's CI condition.
-func (r *TestEnvironmentReconciler) setCI(env *c4v1beta1.TestEnvironment, status *c4v1beta1.TestEnvironmentStatus,
+func (r *TestEnvironmentReconciler) setCI(env *factoryv1beta1.TestEnvironment, status *factoryv1beta1.TestEnvironmentStatus,
 	value metav1.ConditionStatus, reason, message string) {
-	setCondition(&status.Conditions, env.Generation, c4v1beta1.ConditionTestEnvironmentCI, value, reason, message)
+	setCondition(&status.Conditions, env.Generation, factoryv1beta1.ConditionTestEnvironmentCI, value, reason, message)
 }
 
 // recheck is when to look again: soon while CI work goes on, else on the

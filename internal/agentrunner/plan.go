@@ -29,14 +29,14 @@ import (
 // branch, and the operator reads it there.
 const maxPlanSummary = 1000
 
-// plan runs the planner on the brief repository and pushes what it wrote in
+// plan runs the planner on the problem repository and pushes what it wrote in
 // plan/, and nothing else, to the round's branch.
 func plan(ctx context.Context, job Job, agent Agent, r *repo, prog *runProgress, result Result) Result {
 	guide := r.showBase(ctx, job.Base, model.PlannerGuide)
-	brief := r.showBase(ctx, job.Base, model.BriefFile)
-	for name, data := range map[string]string{model.PlannerGuide: guide, model.BriefFile: brief} {
+	problem := r.showBase(ctx, job.Base, model.ProblemFile)
+	for name, data := range map[string]string{model.PlannerGuide: guide, model.ProblemFile: problem} {
 		if data == "" {
-			result.Error = fmt.Sprintf("the brief repository has no %s on %s", name, job.Base)
+			result.Error = fmt.Sprintf("the problem repository has no %s on %s", name, job.Base)
 			return result
 		}
 	}
@@ -48,12 +48,12 @@ func plan(ctx context.Context, job Job, agent Agent, r *repo, prog *runProgress,
 			return result
 		}
 	}
-	summary, err := prog.session(ctx, agent, r.dir, PlanPrompt(job, guide, brief))
+	summary, err := prog.session(ctx, agent, r.dir, PlanPrompt(job, guide, problem))
 	result.Summary = shorten(summary, maxPlanSummary)
 	if err != nil {
 		return agentFailed(job, result, err)
 	}
-	message := fmt.Sprintf("Plan round %d of brief %s\n\nTask %s.", job.Round, job.Brief, job.Task)
+	message := fmt.Sprintf("Plan round %d of problem %s\n\nTask %s.", job.Round, job.Problem, job.Task)
 	if err := r.commitAll(ctx, message); err != nil {
 		result.Error = err.Error()
 		return result

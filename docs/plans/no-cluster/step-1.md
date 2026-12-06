@@ -7,7 +7,7 @@ note holds the commits and the choices the plan leaves open.
 
 ## Commits
 
-1. `internal/modelfacts`: what the Container reconciler's `resolve`,
+1. `internal/modelfacts`: what the Unit reconciler's `resolve`,
    `scaffoldInput`, `fetchLayers` and `resolveLicense` work out, as pure
    functions on the objects a caller read. The reconciler calls them.
 2. The GitHost port's `Login`: the credential's own login, which Gitea's
@@ -42,7 +42,7 @@ Step 1 ships as two pull requests of #268: the first (#316) holds commits 1,
   `ProtectTags`, so protecting a repository asks twice; GitHub's already
   asks `/user`.
 - **One branch rule.** `modelfacts.Rule(ci, standardPaths)` builds the rule
-  a Container's main is protected with; `internal/controller/protection.go`
+  a Unit's main is protected with; `internal/controller/protection.go`
   stays as its caller (it reads the GitProvider and the Standard) and puts
   what `Rule` returns, and `modelfacts.Protection` returns it for the tool.
   `TestProtectRepositoryPutsModelfactsRule` compares the rule the
@@ -107,8 +107,8 @@ Step 1 ships as two pull requests of #268: the first (#316) holds commits 1,
 ## What the second part built
 
 - **The decoder is in `internal/nocluster`** (`modelfiles.go`), as
-  to-file's row puts it. `model/model.yaml` holds the Project, Person,
-  SoftwareSystem, Container, DataStore and Relationship;
+  to-file's row puts it. `model/model.yaml` holds the Project, the Problems
+  and the Units;
   `model/setup.yaml` the GitProvider, the six catalog kinds and Bundles;
   another kind in a file is refused, as is what the CRDs' create-time
   rules refuse (Choices). A provider `model.HostCI` knows no CI of is
@@ -120,7 +120,7 @@ Step 1 ships as two pull requests of #268: the first (#316) holds commits 1,
   operator's author, and the operator's rule and release tags. A
   repository with thopus's commit gets only its rule again; foreign
   commits and `adopt` fail the command, adoption being an operator's.
-  The golden test compares, for the four webshop Containers, the tree and
+  The golden test compares, for the four webshop Units, the tree and
   message pushed on the ports' fake with `modelfacts`' render of the same
   objects and templates.
 - **`init` asks, never guesses:** the project's name is its namespace's,
@@ -133,9 +133,9 @@ Step 1 ships as two pull requests of #268: the first (#316) holds commits 1,
   it has one source; each entry names that repository, the tag and
   `templates/<name>`. The tag is the build's, `go install`'s module
   version, or `-ref`.
-- **`status` reads `AddedAfterScaffold`** as the Relationship reconciler
-  does: `model.RelationshipApplied` on the first commit's
-  `Applied-Relationship` trailers. The loss table's reason words are
+- **`status` reads `AddedAfterScaffold`** as the Unit reconciler does for
+  a Connector: one the scaffold's first commit names is applied, one
+  named since is `AddedAfterScaffold`. The loss table's reason words are
   `model.NoClusterLosses`, so step 2's playbook can render the same words;
   `AgentHoldsOwnerCredential` always applies until a setting names a
   second account. The account is the host's `Login`.

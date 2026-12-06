@@ -26,12 +26,12 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// CrewInput is what a Crew tick is told rather than reads: the Container
+// CrewInput is what a Crew tick is told rather than reads: the Unit
 // and its repository, and the Crew's own facts.
 type CrewInput struct {
-	Container string
-	Repo      ports.Repository
-	// Facts are the Crew's own: Paused, Parallel, ContainerReady,
+	Unit string
+	Repo ports.Repository
+	// Facts are the Crew's own: Paused, Parallel, UnitReady,
 	// Unprotected, Cadence and Routes. Their Tasks and Issues are the
 	// tick's to read.
 	Facts model.CrewFacts
@@ -44,7 +44,7 @@ type CrewInput struct {
 	// Before runs once the issues are read, before the decision, with the
 	// facts the decision takes: what the runtime adds to them, as the
 	// operator's releases add the prepare issue they file. nil adds
-	// nothing. It doesn't run while the Container isn't Ready.
+	// nothing. It doesn't run while the Unit isn't Ready.
 	Before func(ctx context.Context, facts *model.CrewFacts)
 }
 
@@ -64,21 +64,21 @@ type IssueError struct {
 	Err   error
 }
 
-// CrewTick moves a Crew one step: it reads the Container's Tasks from the
-// runtime's store and, once the Container is Ready, the issues the Crew
+// CrewTick moves a Crew one step: it reads the Unit's Tasks from the
+// runtime's store and, once the Unit is Ready, the issues the Crew
 // picks from, decides with model.NextCrewStep, hands the issues agents
 // must not take back to a person and starts a Task for each issue picked.
-// host may be nil while the Container isn't Ready: nothing is read then.
+// host may be nil while the Unit isn't Ready: nothing is read then.
 // A failure to read the host is a *HostError.
 func CrewTick(ctx context.Context, rt ports.Runtime, host ports.Issues, in CrewInput) (CrewResult, error) {
 	store := rt.Store()
 	facts := in.Facts
-	tasks, err := store.Tasks(ctx, in.Container)
+	tasks, err := store.Tasks(ctx, in.Unit)
 	if err != nil {
 		return CrewResult{}, err
 	}
 	facts.Tasks, facts.Issues = tasks, nil
-	if facts.ContainerReady {
+	if facts.UnitReady {
 		hostCtx, cancel := context.WithTimeout(ctx, HostTimeout)
 		err := readIssues(hostCtx, host, in, &facts)
 		cancel()
@@ -89,12 +89,12 @@ func CrewTick(ctx context.Context, rt ports.Runtime, host ports.Issues, in CrewI
 			in.Before(ctx, &facts)
 		}
 	}
-	res := CrewResult{Step: model.NextCrewStep(in.Container, facts)}
+	res := CrewResult{Step: model.NextCrewStep(in.Unit, facts)}
 	if len(res.Step.NotReady) > 0 {
 		res.HandBack = handBack(ctx, host, in.Repo, res.Step.NotReady)
 	}
 	for _, s := range res.Step.Start {
-		if err := store.Start(ctx, in.Container, s); err != nil {
+		if err := store.Start(ctx, in.Unit, s); err != nil {
 			return res, fmt.Errorf("start Task %s for issue #%d: %w", s.Task, s.Issue, err)
 		}
 	}

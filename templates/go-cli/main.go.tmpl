@@ -1,9 +1,9 @@
-// Command {{ .Container }} is {{ or .DisplayName .Container }}, a command-line
-// program of {{ .SoftwareSystem }}.
+// Command {{ .Unit }} is {{ or .DisplayName .Unit }}, a command-line
+// program of {{ .Problem }}.
 //
 // Usage:
 //
-//	{{ .Container }} [flags]
+//	{{ .Unit }} [flags]
 //
 // The flags are:
 //
@@ -22,7 +22,7 @@ import (
 )
 
 // name is the program's name in messages and help, the same as its binary's.
-const name = "{{ .Container }}"
+const name = "{{ .Unit }}"
 
 // version is the release this binary was built from. make build and make dist
 // set it with -ldflags "-X main.version=..."; go run and go test leave "dev".

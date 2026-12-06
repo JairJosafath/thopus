@@ -28,20 +28,20 @@ import (
 
 // TaskStoreEnv builds the TaskStore under test.
 type TaskStoreEnv struct {
-	// New returns a fresh TaskStore that holds no Task, and two Containers
+	// New returns a fresh TaskStore that holds no Task, and two Units
 	// it keeps Tasks for. Its Crew has a spec writer: a start with Spec
 	// starts a Spec Task.
-	New func(t *testing.T) (store ports.TaskStore, container, other string)
+	New func(t *testing.T) (store ports.TaskStore, unit, other string)
 	// Finish ends the Task named task on container, failed or merged, as
 	// the runtime's own Task tick would.
-	Finish func(t *testing.T, container, task string, failed bool)
+	Finish func(t *testing.T, unit, task string, failed bool)
 	// Cannot names the subtests the store can't run, with why; they are
 	// skipped.
 	Cannot map[string]string
 }
 
 // TaskStore states what internal/engine relies on of every TaskStore: a
-// started Task is listed at once, on its Container alone, with its issue
+// started Task is listed at once, on its Unit alone, with its issue
 // and whether it writes a spec; a start repeated is no error and starts
 // nothing more; a Task that ended is listed as final, failed or not, or no
 // longer listed, as a store that keeps only the Tasks at work does; and a
@@ -52,7 +52,7 @@ func TaskStore(t *testing.T, env TaskStoreEnv) {
 	ctx, cancel := suiteContext()
 	defer cancel()
 	runSubtests(t, taskStoreSuite{ctx: ctx, env: env}, env.Cannot, []subtest[taskStoreSuite]{
-		{"lists a started Task at once, on its Container alone", taskStoreSuite.starts},
+		{"lists a started Task at once, on its Unit alone", taskStoreSuite.starts},
 		{"starts a Task once however often it is asked", taskStoreSuite.idempotent},
 		{"lists a Task that ended as final", taskStoreSuite.ends},
 		{"keeps a Task's progress, and ends it once it is final", taskStoreSuite.progress},
@@ -66,9 +66,9 @@ type taskStoreSuite struct {
 }
 
 // tasks are store's Tasks on container, failing t on an error.
-func (s taskStoreSuite) tasks(t *testing.T, store ports.TaskStore, container string) []model.CrewTask {
+func (s taskStoreSuite) tasks(t *testing.T, store ports.TaskStore, unit string) []model.CrewTask {
 	t.Helper()
-	return must(store.Tasks(s.ctx, container))(t)
+	return must(store.Tasks(s.ctx, unit))(t)
 }
 
 // named is the Task called name in tasks, failing t when there is none.
@@ -82,18 +82,18 @@ func named(t *testing.T, tasks []model.CrewTask, name string) model.CrewTask {
 }
 
 func (s taskStoreSuite) starts(t *testing.T) {
-	store, container, other := s.env.New(t)
-	if got := s.tasks(t, store, container); len(got) != 0 {
+	store, unit, other := s.env.New(t)
+	if got := s.tasks(t, store, unit); len(got) != 0 {
 		t.Fatalf("a fresh store lists %+v, want no Task", got)
 	}
-	build := model.IssueStart{Issue: 3, Task: container + "-3", Attempt: 1}
-	spec := model.IssueStart{Issue: 5, Task: container + "-5", Attempt: 1, Spec: true}
+	build := model.IssueStart{Issue: 3, Task: unit + "-3", Attempt: 1}
+	spec := model.IssueStart{Issue: 5, Task: unit + "-5", Attempt: 1, Spec: true}
 	for _, start := range []model.IssueStart{build, spec} {
-		if err := store.Start(s.ctx, container, start); err != nil {
+		if err := store.Start(s.ctx, unit, start); err != nil {
 			t.Fatalf("Start(%s): %v", start.Task, err)
 		}
 	}
-	tasks := s.tasks(t, store, container)
+	tasks := s.tasks(t, store, unit)
 	if len(tasks) != 2 {
 		t.Fatalf("Tasks = %+v, want the two started", tasks)
 	}
@@ -104,35 +104,35 @@ func (s taskStoreSuite) starts(t *testing.T) {
 		t.Errorf("Task %s = %+v, want issue 5, not final, a spec", spec.Task, got)
 	}
 	if got := s.tasks(t, store, other); len(got) != 0 {
-		t.Errorf("the other Container lists %+v, want no Task", got)
+		t.Errorf("the other Unit lists %+v, want no Task", got)
 	}
 }
 
 func (s taskStoreSuite) idempotent(t *testing.T) {
-	store, container, _ := s.env.New(t)
-	start := model.IssueStart{Issue: 7, Task: container + "-7", Attempt: 1}
+	store, unit, _ := s.env.New(t)
+	start := model.IssueStart{Issue: 7, Task: unit + "-7", Attempt: 1}
 	for range 3 {
-		if err := store.Start(s.ctx, container, start); err != nil {
+		if err := store.Start(s.ctx, unit, start); err != nil {
 			t.Fatalf("Start(%s) again: %v, want no error", start.Task, err)
 		}
 	}
-	if got := s.tasks(t, store, container); len(got) != 1 || got[0].Name != start.Task {
+	if got := s.tasks(t, store, unit); len(got) != 1 || got[0].Name != start.Task {
 		t.Errorf("Tasks = %+v, want %s once", got, start.Task)
 	}
 }
 
 func (s taskStoreSuite) ends(t *testing.T) {
-	store, container, _ := s.env.New(t)
-	merged := model.IssueStart{Issue: 8, Task: container + "-8", Attempt: 1}
-	failed := model.IssueStart{Issue: 9, Task: container + "-9", Attempt: 1}
+	store, unit, _ := s.env.New(t)
+	merged := model.IssueStart{Issue: 8, Task: unit + "-8", Attempt: 1}
+	failed := model.IssueStart{Issue: 9, Task: unit + "-9", Attempt: 1}
 	for _, start := range []model.IssueStart{merged, failed} {
-		if err := store.Start(s.ctx, container, start); err != nil {
+		if err := store.Start(s.ctx, unit, start); err != nil {
 			t.Fatalf("Start(%s): %v", start.Task, err)
 		}
 	}
-	s.env.Finish(t, container, merged.Task, false)
-	s.env.Finish(t, container, failed.Task, true)
-	tasks := s.tasks(t, store, container)
+	s.env.Finish(t, unit, merged.Task, false)
+	s.env.Finish(t, unit, failed.Task, true)
+	tasks := s.tasks(t, store, unit)
 	endedOrGone(t, tasks, merged.Task, false)
 	endedOrGone(t, tasks, failed.Task, true)
 }
@@ -148,9 +148,9 @@ func endedOrGone(t *testing.T, tasks []model.CrewTask, name string, failed bool)
 }
 
 func (s taskStoreSuite) progress(t *testing.T) {
-	store, container, _ := s.env.New(t)
-	start := model.IssueStart{Issue: 4, Task: container + "-4", Attempt: 1}
-	if err := store.Start(s.ctx, container, start); err != nil {
+	store, unit, _ := s.env.New(t)
+	start := model.IssueStart{Issue: 4, Task: unit + "-4", Attempt: 1}
+	if err := store.Start(s.ctx, unit, start); err != nil {
 		t.Fatal(err)
 	}
 	rec := must(store.Progress(s.ctx, start.Task))(t)
@@ -188,14 +188,14 @@ func (s taskStoreSuite) progress(t *testing.T) {
 	if got := must(store.Progress(s.ctx, start.Task))(t); !got.AgentBack.IsZero() {
 		t.Errorf("agent back read back = %v, want none once the record forgot it", got.AgentBack)
 	}
-	if named(t, s.tasks(t, store, container), start.Task).Final {
+	if named(t, s.tasks(t, store, unit), start.Task).Final {
 		t.Error("a Checking Task is listed final")
 	}
 	rec.Progress.Phase = model.TaskMerged
 	if err := store.SaveProgress(s.ctx, start.Task, rec); err != nil {
 		t.Fatal(err)
 	}
-	endedOrGone(t, s.tasks(t, store, container), start.Task, false)
+	endedOrGone(t, s.tasks(t, store, unit), start.Task, false)
 	if _, err := store.Progress(s.ctx, "no-such-task"); err == nil {
 		t.Error("the record of a Task the store doesn't hold is no error")
 	}

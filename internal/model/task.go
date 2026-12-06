@@ -53,7 +53,7 @@ const (
 	// RoleVerifier is the run that builds, starts and checks a change the
 	// reviewer approved, and pushes nothing.
 	RoleVerifier = "verify"
-	// RolePlanner is a Plan Task's run: the planner writes a Brief round's plan.
+	// RolePlanner is a Plan Task's run: the planner writes a Problem round's plan.
 	RolePlanner = "plan"
 	// RoleTriager is a Triage Task's run: the triager decides what an issue
 	// needs next, and pushes nothing.
@@ -409,21 +409,21 @@ func PodRunTime(started, ended time.Time) time.Duration {
 // TaskFacts is everything the next step of a Task depends on.
 type TaskFacts struct {
 	Phase     string
-	Container string
+	Unit      string
 	Round     int
 	MaxRounds int
-	// ContainerReady means the repository is scaffolded.
-	ContainerReady bool
-	// Protected means the Container's default branch is protected (see Protected):
+	// UnitReady means the repository is scaffolded.
+	UnitReady bool
+	// Protected means the Unit's default branch is protected (see Protected):
 	// agents work only where the Git host enforces checks and review.
-	// Unprotected says why a Container that adopts its repository with no
+	// Unprotected says why a Unit that adopts its repository with no
 	// Standard isn't yet (its Protected condition's message): the Task waits
-	// for it, where one on any other unprotected Container fails.
+	// for it, where one on any other unprotected Unit fails.
 	Protected   bool
 	Unprotected string
-	// BlockedBy names an earlier Task on the same Container that is still active.
+	// BlockedBy names an earlier Task on the same Unit that is still active.
 	BlockedBy string
-	// Base is the CI state of main's head for the Container's check contexts
+	// Base is the CI state of main's head for the Unit's check contexts
 	// (see BaseState), read before round 1, and BaseURL where to see it.
 	Base    string
 	BaseURL string
@@ -476,7 +476,7 @@ type TaskFacts struct {
 	CostMilliUSD   int64
 	BudgetMilliUSD int64
 	// Pause is why the factory pauses the Task's runs (its Crew's or, for a
-	// Plan Task, its Brief's spec.pauseRuns); empty while it doesn't.
+	// Plan Task, its Problem's spec.pauseRuns); empty while it doesn't.
 	Pause string
 	// Unmergeable means the Git host doesn't say the pull request merges. It is
 	// no conflict by itself: the host says so too while it tests the pull
@@ -510,10 +510,10 @@ type TaskFacts struct {
 	Change ChangeFacts
 	// Feedback is the round's feedback, status.feedback.
 	Feedback string
-	// Plan means a Plan Task: the planner writes a Brief round's plan, and the
-	// Brief checks it. It has no Container, protection, queue, CI or review.
+	// Plan means a Plan Task: the planner writes a Problem round's plan, and the
+	// Problem checks it. It has no Unit, protection, queue, CI or review.
 	Plan bool
-	// PlanChecked means the Brief gave its verdict on the round's commit, and
+	// PlanChecked means the Problem gave its verdict on the round's commit, and
 	// PlanRefusals are its reasons when it refused the plan.
 	PlanChecked  bool
 	PlanRefusals string
@@ -629,7 +629,7 @@ func ResumeFeedback(issue int, paths []string, earlier string) string {
 // merge overrides that protection, so it must not be laxer), the reviewer
 // approved, and the change changes an allowed path and no protected path
 // outside the allowed ones, case ignored. contexts is the state of each check on the commit by its
-// context, and ci the Container's CI system, whose check contexts main requires.
+// context, and ci the Unit's CI system, whose check contexts main requires.
 func GatedMergeRefusal(ci CI, checks string, contexts map[string]string, verdict string, changed, allowed,
 	protected []string) string {
 	if refusal := checksRefusal(ci.CheckContexts, checks, contexts); refusal != "" {
@@ -757,7 +757,7 @@ const MaxChecksReruns = 2
 const ReasonOverBudget = "OverBudget"
 
 // ReasonPaused is the reason of a Task whose runs the factory paused (its
-// Crew's or Brief's spec.pauseRuns): it starts and resumes no agent run until
+// Crew's or Problem's spec.pauseRuns): it starts and resumes no agent run until
 // the pause ends.
 const ReasonPaused = "Paused"
 
@@ -1173,17 +1173,17 @@ func ChecksBound(message string) string {
 }
 
 // ReasonNotProtected is the reason of a Task waiting for the default branch
-// of a Container that adopts its repository to be protected, and of a Crew
+// of a Unit that adopts its repository to be protected, and of a Crew
 // that starts no Task for it.
-const ReasonNotProtected = "ContainerNotProtected"
+const ReasonNotProtected = "UnitNotProtected"
 
 // WaitForProtection is the step of a Task that waits because the main of
 // container isn't protected, for why: no agent runs there, whatever the
 // Task's kind or how far it is. It is looked at again at each recheck.
-func WaitForProtection(container, why string) TaskStep {
+func WaitForProtection(unit, why string) TaskStep {
 	return TaskStep{Action: ActionWait, Recheck: true, Reason: ReasonNotProtected, Message: fmt.Sprintf(
-		"Waiting for the main of Container %s to be protected; agents work only on protected repositories: %s",
-		container, why)}
+		"Waiting for the main of Unit %s to be protected; agents work only on protected repositories: %s",
+		unit, why)}
 }
 
 // TaskAction is what the operator does next.
@@ -1254,9 +1254,9 @@ const (
 	// nothing. Ending an implement run, it opens the pull request first.
 	ActionRerunChecks TaskAction = "RerunChecks"
 	// ActionAwaitPlanCheck records the plan a planner pushed and waits for the
-	// Brief's verdict on it.
+	// Problem's verdict on it.
 	ActionAwaitPlanCheck TaskAction = "AwaitPlanCheck"
-	// ActionPlanAccepted ends a Plan Task whose plan the Brief accepted.
+	// ActionPlanAccepted ends a Plan Task whose plan the Problem accepted.
 	ActionPlanAccepted TaskAction = "PlanAccepted"
 	// ActionTriaged applies a triager's decision to its issue and ends the
 	// Triage Task.
@@ -1313,7 +1313,7 @@ type TaskStep struct {
 	BeforeReview bool
 }
 
-// PauseState is where a Task is in a pause of its runs (its Crew's or Brief's
+// PauseState is where a Task is in a pause of its runs (its Crew's or Problem's
 // spec.pauseRuns, step 12 of docs/plans/done/self-hosting.md).
 type PauseState string
 
@@ -1468,20 +1468,20 @@ func nextTaskStep(f TaskFacts) TaskStep {
 }
 
 // pendingStep decides what follows for a Task that has not started: round 1
-// starts on a Ready Container whose default branch is protected, at the
+// starts on a Ready Unit whose default branch is protected, at the
 // Task's turn, on a green base.
 func pendingStep(f TaskFacts) TaskStep {
 	switch {
 	case !f.Protected && f.Unprotected != "":
-		return WaitForProtection(f.Container, f.Unprotected)
+		return WaitForProtection(f.Unit, f.Unprotected)
 	case !f.Protected:
-		return TaskStep{Action: ActionFail, Message: fmt.Sprintf("Container %s has no Standard, so its default "+
-			"branch has no checks to protect it; agents work only on protected repositories", f.Container)}
-	case !f.ContainerReady:
-		return TaskStep{Action: ActionWait, Message: fmt.Sprintf("Waiting for Container %s to be Ready", f.Container)}
+		return TaskStep{Action: ActionFail, Message: fmt.Sprintf("Unit %s has no Standard, so its default "+
+			"branch has no checks to protect it; agents work only on protected repositories", f.Unit)}
+	case !f.UnitReady:
+		return TaskStep{Action: ActionWait, Message: fmt.Sprintf("Waiting for Unit %s to be Ready", f.Unit)}
 	case f.BlockedBy != "":
 		return TaskStep{Action: ActionWait,
-			Message: fmt.Sprintf("Waiting for Task %s: one Task works on a Container at a time", f.BlockedBy)}
+			Message: fmt.Sprintf("Waiting for Task %s: one Task works on a Unit at a time", f.BlockedBy)}
 	case checksFailed(f.Base):
 		return TaskStep{Action: ActionWait, Reason: ReasonBaseRed, Recheck: true,
 			Message: fmt.Sprintf("Main's checks failed (%s): round 1 starts only on a green base; "+
@@ -1614,7 +1614,7 @@ func clock(t time.Time) string {
 }
 
 // planStep decides what happens next to a Plan Task: the planner pushes a
-// plan, and the Brief checks it. A refused plan costs a round, as a refused
+// plan, and the Problem checks it. A refused plan costs a round, as a refused
 // change does.
 func planStep(f TaskFacts) TaskStep {
 	switch f.Phase {
@@ -1625,11 +1625,11 @@ func planStep(f TaskFacts) TaskStep {
 	case TaskChecking:
 		switch {
 		case !f.PlanChecked:
-			return TaskStep{Action: ActionWait, Message: "Waiting for the Brief to check the plan"}
+			return TaskStep{Action: ActionWait, Message: "Waiting for the Problem to check the plan"}
 		case f.PlanRefusals != "":
-			return roundFailed(f, "The Brief refused the plan:\n"+f.PlanRefusals)
+			return roundFailed(f, "The Problem refused the plan:\n"+f.PlanRefusals)
 		}
-		return TaskStep{Action: ActionPlanAccepted, Message: "The Brief accepted the plan"}
+		return TaskStep{Action: ActionPlanAccepted, Message: "The Problem accepted the plan"}
 	}
 	return TaskStep{Action: ActionNone}
 }
@@ -1694,7 +1694,7 @@ func planPushedStep(f TaskFacts) TaskStep {
 		return roundFailed(f, "The planner's run pushed no plan")
 	}
 	return TaskStep{Action: ActionAwaitPlanCheck, Message: "The planner pushed " + short(f.Run.Result.Commit) +
-		"; waiting for the Brief to check the plan"}
+		"; waiting for the Problem to check the plan"}
 }
 
 // implementingStep decides what follows in the Implementing phase.
@@ -2224,7 +2224,7 @@ func gist(feedback string) string {
 	return out
 }
 
-// TaskRef is a Task as the queue on its Container sees it.
+// TaskRef is a Task as the queue on its Unit sees it.
 type TaskRef struct {
 	Name string
 	// Created orders Tasks; ties go by name.
@@ -2233,8 +2233,8 @@ type TaskRef struct {
 	Active bool
 }
 
-// BlockingTask returns the earliest active Task on the Container, when that isn't
-// task itself: one Task works on a Container at a time, in creation order.
+// BlockingTask returns the earliest active Task on the Unit, when that isn't
+// task itself: one Task works on a Unit at a time, in creation order.
 func BlockingTask(task string, tasks []TaskRef) string {
 	var first *TaskRef
 	for i := range tasks {
@@ -2260,13 +2260,13 @@ func BlockingTask(task string, tasks []TaskRef) string {
 // maxUsername is Gitea's limit on user names.
 const maxUsername = 40
 
-// AgentUsername is the Git host user an agent works as on one Container.
-func AgentUsername(project, container string) string {
-	name := project + "-" + container + "-agent"
+// AgentUsername is the Git host user an agent works as on one Unit.
+func AgentUsername(project, unit string) string {
+	name := project + "-" + unit + "-agent"
 	if len(name) <= maxUsername {
 		return name
 	}
-	sum := sha256.Sum256([]byte(project + "/" + container))
+	sum := sha256.Sum256([]byte(project + "/" + unit))
 	suffix := "-" + hex.EncodeToString(sum[:])[:8] + "-agent"
 	return strings.TrimRight(name[:maxUsername-len(suffix)], "-") + suffix
 }
@@ -2566,7 +2566,7 @@ func stripLogPrefix(line string) string {
 // TokenRenewBefore is how long before an agent's token runs out the
 // operator mints a new one for the next run: a GitHub App's installation
 // token lives an hour, so a run starts with 45 minutes of it at least, and a
-// Container's token is minted at most every quarter of an hour (#81). A run
+// Unit's token is minted at most every quarter of an hour (#81). A run
 // that is still going gets the new one too: the operator mints it while
 // the run holds the old, and the run reads it from its mounted Secret
 // (#418).

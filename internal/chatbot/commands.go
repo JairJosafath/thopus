@@ -32,7 +32,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -42,7 +42,7 @@ import (
 // said before thopus-chat read them is not run. Each message is read once:
 // the sync token moves on even when an answer couldn't be posted, so a
 // command never runs twice.
-func (b *Bot) commands(ctx context.Context, chat *c4v1beta1.Chat, host chatHost, st *state) error {
+func (b *Bot) commands(ctx context.Context, chat *factoryv1beta1.Chat, host chatHost, st *state) error {
 	if st.since == "" {
 		sync, err := host.Sync(ctx, "", 0)
 		if err != nil {
@@ -78,7 +78,7 @@ func (b *Bot) commands(ctx context.Context, chat *c4v1beta1.Chat, host chatHost,
 // people are chat's people on its host as model.ChatPersonFor reads them:
 // spec.slack.people by member ID on Slack, spec.people by Matrix ID on
 // Matrix (docs/plans/done/requests-and-chat.md, decision 10).
-func people(chat *c4v1beta1.Chat, system model.ChatSystem) []model.ChatPerson {
+func people(chat *factoryv1beta1.Chat, system model.ChatSystem) []model.ChatPerson {
 	var out []model.ChatPerson
 	if system.Name == model.ChatSlack {
 		if chat.Spec.Slack != nil {
@@ -99,7 +99,7 @@ func people(chat *c4v1beta1.Chat, system model.ChatSystem) []model.ChatPerson {
 // alone; a sender who isn't one of the Chat's people gets a one-line
 // refusal; a person's command becomes its one request (model.ChatCommandRequest),
 // sent as them, and the API server's answer goes back in the thread.
-func (b *Bot) command(ctx context.Context, chat *c4v1beta1.Chat, host chatHost, st *state,
+func (b *Bot) command(ctx context.Context, chat *factoryv1beta1.Chat, host chatHost, st *state,
 	purpose model.ChatPurpose, ev ports.ChatEvent) error {
 	item, ours := st.thread(purpose, ev.ThreadRoot)
 	cmd, perr := model.ParseChatCommand(purpose, ev.ThreadRoot != "", ev.Text)
@@ -161,31 +161,31 @@ func (b *Bot) command(ctx context.Context, chat *c4v1beta1.Chat, host chatHost, 
 }
 
 // context is what cmd's write is made from: the thread's item, the person,
-// and the Brief or Container it changes as read now.
+// and the Problem or Unit it changes as read now.
 func (b *Bot) context(ctx context.Context, namespace string, cmd model.ChatCommand, item model.ChatItem,
 	person model.ChatPerson) (model.ChatContext, error) {
 	c := model.ChatContext{Item: item, By: person.User, Now: b.now()}
 	switch cmd.Kind {
 	case model.ChatCommandPrompt, model.ChatCommandResume:
-		var brief c4v1beta1.Brief
-		if err := b.APIReader.Get(ctx, client.ObjectKey{Namespace: namespace, Name: cmd.Brief}, &brief); err != nil {
+		var problem factoryv1beta1.Problem
+		if err := b.APIReader.Get(ctx, client.ObjectKey{Namespace: namespace, Name: cmd.Problem}, &problem); err != nil {
 			if apierrors.IsNotFound(err) {
-				return c, fmt.Errorf("there is no Brief %s", cmd.Brief)
+				return c, fmt.Errorf("there is no Problem %s", cmd.Problem)
 			}
 			return c, err
 		}
-		c.Brief = model.ChatBriefView{ResourceVersion: brief.ResourceVersion, Prompts: brief.Spec.Prompts,
-			PromptsRetired: int(brief.Spec.PromptsRetired), PromptsPlanned: int(brief.Status.PromptsPlanned),
-			PauseRuns: brief.Spec.PauseRuns}
+		c.Problem = model.ChatProblemView{ResourceVersion: problem.ResourceVersion, Prompts: problem.Spec.Prompts,
+			PromptsRetired: int(problem.Spec.PromptsRetired), PromptsPlanned: int(problem.Status.PromptsPlanned),
+			PauseRuns: problem.Spec.PauseRuns}
 	case model.ChatCommandApproveDeploy:
-		var container c4v1beta1.Container
-		if err := b.APIReader.Get(ctx, client.ObjectKey{Namespace: namespace, Name: item.Name}, &container); err != nil {
+		var unit factoryv1beta1.Unit
+		if err := b.APIReader.Get(ctx, client.ObjectKey{Namespace: namespace, Name: item.Name}, &unit); err != nil {
 			if apierrors.IsNotFound(err) {
-				return c, fmt.Errorf("there is no Container %s", item.Name)
+				return c, fmt.Errorf("there is no Unit %s", item.Name)
 			}
 			return c, err
 		}
-		for _, d := range container.Spec.Deploy {
+		for _, d := range unit.Spec.Deploy {
 			c.Deploy = append(c.Deploy, model.ChatDeployView{Target: d.Target, After: d.After, Version: d.Version,
 				Approved: d.Approved})
 		}
@@ -239,34 +239,34 @@ func (b *Bot) send(ctx context.Context, namespace string, person model.ChatPerso
 // status counts namespace's work for the status command.
 func (b *Bot) status(ctx context.Context, namespace string) (model.ChatStatusCounts, error) {
 	var (
-		c          model.ChatStatusCounts
-		tasks      c4v1beta1.TaskList
-		containers c4v1beta1.ContainerList
-		briefs     c4v1beta1.BriefList
+		c        model.ChatStatusCounts
+		tasks    factoryv1beta1.TaskList
+		units    factoryv1beta1.UnitList
+		problems factoryv1beta1.ProblemList
 	)
-	for _, list := range []client.ObjectList{&tasks, &containers, &briefs} {
+	for _, list := range []client.ObjectList{&tasks, &units, &problems} {
 		if err := b.Client.List(ctx, list, client.InNamespace(namespace)); err != nil {
 			return c, err
 		}
 	}
 	for _, t := range tasks.Items {
 		switch t.Status.Phase {
-		case c4v1beta1.TaskMerged:
-		case c4v1beta1.TaskFailed:
+		case factoryv1beta1.TaskMerged:
+		case factoryv1beta1.TaskFailed:
 			c.TasksFailed++
-		case c4v1beta1.TaskAwaitingApproval:
+		case factoryv1beta1.TaskAwaitingApproval:
 			c.Tasks++
 			c.TasksWaiting++
 		default:
 			c.Tasks++
 		}
 	}
-	c.Containers = len(containers.Items)
-	for _, ct := range containers.Items {
-		if ct.Status.Phase == c4v1beta1.ContainerReady {
-			c.ContainersReady++
+	c.Units = len(units.Items)
+	for _, ct := range units.Items {
+		if ct.Status.Phase == factoryv1beta1.UnitReady {
+			c.UnitsReady++
 		}
 	}
-	c.Briefs = len(briefs.Items)
+	c.Problems = len(problems.Items)
 	return c, nil
 }

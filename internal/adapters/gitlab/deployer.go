@@ -101,16 +101,16 @@ func (d *Deployer) Check(ctx context.Context, t ports.Target) error {
 	return nil
 }
 
-// packageName is the generic package app's files go to: the Container's
+// packageName is the generic package app's files go to: the Unit's
 // name. Its version is the release's tag (model.GitLabPackageVersion), so
-// two Containers of one name shipping one version to one project keep
+// two Units of one name shipping one version to one project keep
 // their files apart (#1873).
 func packageName(app string) string {
-	_, container, ok := strings.Cut(app, "/")
+	_, unit, ok := strings.Cut(app, "/")
 	if !ok {
 		return app
 	}
-	return container
+	return unit
 }
 
 // Ship takes the next write of shipping s as a GitLab release: with a source

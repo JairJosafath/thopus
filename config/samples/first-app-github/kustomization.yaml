@@ -1,9 +1,9 @@
 # The first app on a GitHub organization (docs/github.md, #82): the same
-# project, model and Crew as config/samples/first-app, with Container
+# project, model and Crew as config/samples/first-app, with Unit
 # orders-cli's repository on GitProvider github instead of the release's
 # Gitea. Needs GitProvider github and its Secret github-credentials, which
 # docs/github.md makes, and what config/samples/first-app needs besides.
-# Named before the first apply: the Container is scaffolded once.
+# Named before the first apply: the Unit is scaffolded once.
 # Apply with: kubectl apply -k config/samples/first-app-github
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -12,7 +12,7 @@ resources:
 patches:
 - target:
     group: factory.thopus.io
-    kind: Container
+    kind: Unit
     name: orders-cli
   patch: |-
     - op: replace

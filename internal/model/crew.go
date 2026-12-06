@@ -48,7 +48,7 @@ type IssueLabel struct {
 	Exclusive bool
 }
 
-// StatusLabels are the labels a Crew keeps in its Container's repository.
+// StatusLabels are the labels a Crew keeps in its Unit's repository.
 func StatusLabels() []IssueLabel {
 	return []IssueLabel{
 		{LabelProposed, "#c5def5", "Filed, not yet triaged; agents don't pick it up", true},
@@ -116,7 +116,7 @@ type Release struct {
 	Due   time.Time
 }
 
-// CrewTask is a Task on the Crew's Container.
+// CrewTask is a Task on the Crew's Unit.
 type CrewTask struct {
 	Name string
 	// Issue is the Task's issue; 0 for a Task with a written goal.
@@ -153,16 +153,16 @@ type IssueChange struct {
 
 // CrewFacts is everything a Crew's next step depends on.
 type CrewFacts struct {
-	Paused         bool
-	ContainerReady bool
-	// Unprotected says why the default branch of a Container that adopts
+	Paused    bool
+	UnitReady bool
+	// Unprotected says why the default branch of a Unit that adopts
 	// its repository with no Standard isn't protected yet (#95); empty for
-	// a protected one and for any other Container. The Crew starts no Task
+	// a protected one and for any other Unit. The Crew starts no Task
 	// while it isn't: agents work only on protected repositories.
 	Unprotected string
 	// Parallel is how many Tasks the Crew may run at once; less than 1 means 1.
 	Parallel int
-	// Tasks are all Tasks on the Container.
+	// Tasks are all Tasks on the Unit.
 	Tasks []CrewTask
 	// Issues are the open issues labelled ready.
 	Issues []Issue
@@ -253,7 +253,7 @@ type IssueRejection struct {
 // CrewStep is what a Crew does next, and what its status shows.
 type CrewStep struct {
 	Phase string
-	// Active are the Tasks working on the Container, before this step's starts.
+	// Active are the Tasks working on the Unit, before this step's starts.
 	Active []string
 	// Ready are the ready issues still waiting for a free place, in pick-up order.
 	Ready []int
@@ -264,7 +264,7 @@ type CrewStep struct {
 	// NotReady are issues to hand back to a person.
 	NotReady []IssueRejection
 	Message  string
-	// Reason is why a waiting Crew waits, when not for its Container to be
+	// Reason is why a waiting Crew waits, when not for its Unit to be
 	// Ready: ReasonNotProtected.
 	Reason string
 }
@@ -273,7 +273,7 @@ type CrewStep struct {
 // starting them for the lowest-numbered ready issues whose dependencies are
 // closed, one Task per issue. Parallel is a hard cap. An urgent issue starts
 // first, then a Standard change a Task waits on.
-func NextCrewStep(container string, f CrewFacts) CrewStep {
+func NextCrewStep(unit string, f CrewFacts) CrewStep {
 	var step CrewStep
 	working := map[int]bool{}
 	var activeIssues []int
@@ -339,15 +339,15 @@ func NextCrewStep(container string, f CrewFacts) CrewStep {
 			step.Message += "; " + workingMessage(step.Active, activeIssues) + " until done"
 		}
 		return step
-	case !f.ContainerReady:
+	case !f.UnitReady:
 		step.Phase, step.Ready, step.NotReady = CrewWaiting, candidates, nil
-		step.Message = fmt.Sprintf("Waiting for Container %s to be Ready", container)
+		step.Message = fmt.Sprintf("Waiting for Unit %s to be Ready", unit)
 		return step
 	case f.Unprotected != "":
 		step.Phase, step.Ready, step.NotReady = CrewWaiting, candidates, nil
 		step.Reason = ReasonNotProtected
-		step.Message = fmt.Sprintf("Waiting for the main of Container %s to be protected; agents work only on "+
-			"protected repositories: %s", container, f.Unprotected)
+		step.Message = fmt.Sprintf("Waiting for the main of Unit %s to be protected; agents work only on "+
+			"protected repositories: %s", unit, f.Unprotected)
 		return step
 	}
 
@@ -370,7 +370,7 @@ func NextCrewStep(container string, f CrewFacts) CrewStep {
 			continue
 		}
 		others = true // started now, it merges before a prepare issue
-		start, note := issueStart(container, f, picked[issue], allowances[issue])
+		start, note := issueStart(unit, f, picked[issue], allowances[issue])
 		step.Start = append(step.Start, start)
 		started = append(started, note)
 		free--
@@ -427,14 +427,14 @@ func rejectIssue(tasks []CrewTask, issue Issue) *IssueRejection {
 // note its message gives it: the next try of its kind, a Spec Task for an
 // issue that needs a spec, on the Agents its routes give it (a Spec Task's
 // writer is the Crew's own).
-func issueStart(container string, f CrewFacts, issue Issue, allowance []string) (IssueStart, string) {
+func issueStart(unit string, f CrewFacts, issue Issue, allowance []string) (IssueStart, string) {
 	attempt := 1
 	for _, t := range f.Tasks {
 		if t.Issue == issue.Number && t.Spec == issue.Spec {
 			attempt++
 		}
 	}
-	start := IssueStart{Issue: issue.Number, Task: IssueTaskName(container, issue.Number, attempt), Attempt: attempt,
+	start := IssueStart{Issue: issue.Number, Task: IssueTaskName(unit, issue.Number, attempt), Attempt: attempt,
 		AllowedPaths: allowance, Spec: issue.Spec}
 	start.Implementer, start.Reviewer = RouteAgents(f.Routes, issue.Labels)
 	if !issue.Spec && len(allowance) == 0 {
@@ -446,7 +446,7 @@ func issueStart(container string, f CrewFacts, issue Issue, allowance []string) 
 		kind = "urgent issue"
 	}
 	if issue.Spec {
-		start.Task, start.Implementer = SpecTaskName(container, issue.Number, attempt), ""
+		start.Task, start.Implementer = SpecTaskName(unit, issue.Number, attempt), ""
 		kind = "the spec of " + kind
 	}
 	return start, fmt.Sprintf("Task %s for %s #%d", start.Task, kind, issue.Number)
@@ -717,8 +717,8 @@ func criteriaSection(body string) (string, bool) {
 
 // IssueTaskName names the Task for an issue: <container>-<issue>, with the
 // attempt from the second one on.
-func IssueTaskName(container string, issue, attempt int) string {
-	name := container + "-" + strconv.Itoa(issue)
+func IssueTaskName(unit string, issue, attempt int) string {
+	name := unit + "-" + strconv.Itoa(issue)
 	if attempt > 1 {
 		name += "-" + strconv.Itoa(attempt)
 	}

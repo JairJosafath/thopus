@@ -22,7 +22,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // The writers of these specs, each granted every verb on Agents.
@@ -58,8 +58,8 @@ func agentWriter(user string) client.Client {
 }
 
 // externalAgentBy is an external Agent whose delegateOf is delegate.
-func externalAgentBy(ns, name, delegate string) *c4v1beta1.Agent {
-	agent := externalAgentNamed(ns, name, c4v1beta1.ExternalImplementer)
+func externalAgentBy(ns, name, delegate string) *factoryv1beta1.Agent {
+	agent := externalAgentNamed(ns, name, factoryv1beta1.ExternalImplementer)
 	agent.Spec.External.DelegateOf = delegate
 	return agent
 }
@@ -83,7 +83,7 @@ var _ = Describe("Who registers an external Agent", func() {
 		Expect(agentWriter(agentPerson).Create(ctx, agent)).To(Succeed())
 
 		By("the Project's reconciler, as the operator's ServiceAccount, writing its ownerReference")
-		project := &c4v1beta1.Project{}
+		project := &factoryv1beta1.Project{}
 		Expect(k8sClient.Get(ctx, key(ns, ns), project)).To(Succeed())
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, agent.Name), agent)).To(Succeed())
@@ -126,7 +126,7 @@ var _ = Describe("Who registers an external Agent", func() {
 		ada := agentWriter(agentPerson)
 		Expect(ada.Create(ctx, agent)).To(Succeed())
 		Expect(k8sClient.Get(ctx, key(ns, agent.Name), agent)).To(Succeed())
-		roles := []c4v1beta1.ExternalRole{c4v1beta1.ExternalTriager}
+		roles := []factoryv1beta1.ExternalRole{factoryv1beta1.ExternalTriager}
 
 		By("a GitOps controller changing its roles, and the operator, which may patch Agents, its account")
 		changed := agent.DeepCopy()
@@ -158,6 +158,6 @@ var _ = Describe("Who registers an external Agent", func() {
 		agent := newAgent(ns, 1)
 		gitops := agentWriter(agentGitOps)
 		Expect(gitops.Create(ctx, agent)).To(Succeed())
-		Expect(writeAs(gitops, agent, func() { agent.Spec.Harness = c4v1beta1.HarnessStandIn })).To(Succeed())
+		Expect(writeAs(gitops, agent, func() { agent.Spec.Harness = factoryv1beta1.HarnessStandIn })).To(Succeed())
 	})
 })

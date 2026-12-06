@@ -30,7 +30,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -46,7 +46,7 @@ const maxGoMod = 1 << 20
 
 // publishSource is the folder the Crew publishes its releases' source to, or
 // nil when it publishes none.
-func publishSource(crew *c4v1beta1.Crew) *model.PublishSource {
+func publishSource(crew *factoryv1beta1.Crew) *model.PublishSource {
 	spec := crew.Spec.PublishReleases
 	if spec == nil || spec.Source == nil {
 		return nil
@@ -56,8 +56,8 @@ func publishSource(crew *c4v1beta1.Crew) *model.PublishSource {
 
 // sourceOverlaps names the other Crews, in any namespace, publishing source to
 // the Crew's repository in a folder overlapping its own.
-func (r *CrewReconciler) sourceOverlaps(ctx context.Context, crew *c4v1beta1.Crew) ([]string, error) {
-	var crews c4v1beta1.CrewList
+func (r *CrewReconciler) sourceOverlaps(ctx context.Context, crew *factoryv1beta1.Crew) ([]string, error) {
+	var crews factoryv1beta1.CrewList
 	if err := r.List(ctx, &crews); err != nil {
 		return nil, err
 	}
@@ -73,14 +73,14 @@ func (r *CrewReconciler) sourceOverlaps(ctx context.Context, crew *c4v1beta1.Cre
 		Repository: spec.GitHub.Repository, Path: spec.Source.Path}, places), nil
 }
 
-// readSource reads the Container's files at tag from the Git host and hashes them
+// readSource reads the Unit's files at tag from the Git host and hashes them
 // into the release's source, the factory's own on its CI system left out; it
 // reads the module path from the root go.mod. Each file is scanned for
 // secrets as it streams, known among them, and the files kept are checked
 // (model.PublishChecks) into the source's Problems.
-func readSource(ctx context.Context, c client.Reader, container *c4v1beta1.Container,
+func readSource(ctx context.Context, c client.Reader, unit *factoryv1beta1.Unit,
 	provider ports.GitHost, repo ports.Repository, tag string, known []string) (*model.ReleaseSource, error) {
-	ci, err := containerCI(ctx, c, container)
+	ci, err := unitCI(ctx, c, unit)
 	if err != nil {
 		return nil, err
 	}
@@ -120,17 +120,17 @@ func readSource(ctx context.Context, c client.Reader, container *c4v1beta1.Conta
 }
 
 // knownCredentials are the values of the credentials the operator holds for
-// the Container's project, which its published source must not hold: the
-// GitProvider's token, the Container's agent Git token, the Agents' token
+// the Unit's project, which its published source must not hold: the
+// GitProvider's token, the Unit's agent Git token, the Agents' token
 // Secrets in its namespace, and extra, the publish target's own. They are
 // compared, never stored or logged. A Secret not there holds nothing.
 func knownCredentials(ctx context.Context, c client.Reader, apiReader client.Reader,
-	container *c4v1beta1.Container, extra ...string) ([]string, error) {
+	unit *factoryv1beta1.Unit, extra ...string) ([]string, error) {
 	known := slices.Clone(extra)
-	ns := container.Namespace
-	var gp c4v1beta1.GitProvider
-	if err := c.Get(ctx, client.ObjectKey{Namespace: ns, Name: container.Spec.GitProviderRef.Name}, &gp); err != nil {
-		return nil, fmt.Errorf("GitProvider %s: %w", container.Spec.GitProviderRef.Name, err)
+	ns := unit.Namespace
+	var gp factoryv1beta1.GitProvider
+	if err := c.Get(ctx, client.ObjectKey{Namespace: ns, Name: unit.Spec.GitProviderRef.Name}, &gp); err != nil {
+		return nil, fmt.Errorf("GitProvider %s: %w", unit.Spec.GitProviderRef.Name, err)
 	}
 	creds, _, err := readCredentials(ctx, apiReader, &gp)
 	if err != nil {
@@ -138,12 +138,12 @@ func knownCredentials(ctx context.Context, c client.Reader, apiReader client.Rea
 	}
 	known = append(known, creds.Token)
 	// The agent Git Secret's other keys, its user and scopes, are no secret.
-	agentGit, err := secretData(ctx, apiReader, ns, agentGitSecret(container.Name))
+	agentGit, err := secretData(ctx, apiReader, ns, agentGitSecret(unit.Name))
 	if err != nil {
 		return nil, err
 	}
 	known = append(known, string(agentGit["token"]))
-	var agents c4v1beta1.AgentList
+	var agents factoryv1beta1.AgentList
 	if err := c.List(ctx, &agents, client.InNamespace(ns)); err != nil {
 		return nil, err
 	}

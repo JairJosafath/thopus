@@ -25,7 +25,7 @@ import (
 	. "github.com/onsi/gomega"
 	corev1 "k8s.io/api/core/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -34,15 +34,15 @@ import (
 
 // newDevicesEnvironment is a deviceFarm TestEnvironment devices in ns, its
 // credential in Secret devices-aws, with a budget of 20 dollars a day.
-func newDevicesEnvironment(ns string) *c4v1beta1.TestEnvironment {
-	return &c4v1beta1.TestEnvironment{ObjectMeta: objectMeta(ns, "devices"), Spec: c4v1beta1.TestEnvironmentSpec{
+func newDevicesEnvironment(ns string) *factoryv1beta1.TestEnvironment {
+	return &factoryv1beta1.TestEnvironment{ObjectMeta: objectMeta(ns, "devices"), Spec: factoryv1beta1.TestEnvironmentSpec{
 		Description: "A Pixel 8 and a Galaxy S24 on AWS Device Farm",
-		DeviceFarm: &c4v1beta1.TestEnvironmentDeviceFarm{
+		DeviceFarm: &factoryv1beta1.TestEnvironmentDeviceFarm{
 			ProjectARN:           "arn:aws:devicefarm:us-west-2:123456789012:project:0b6f3c1e-0000-4000-8000-000000000001",
 			DevicePoolARN:        "arn:aws:devicefarm:us-west-2:123456789012:devicepool:0b6f3c1e-0000-4000-8000-000000000001/5e1f0a9d-0000-4000-8000-000000000001",
 			Account:              "123456789012",
-			CredentialsSecretRef: c4v1beta1.LocalRef{Name: "devices-aws"}},
-		Limits: c4v1beta1.TestEnvironmentLimits{BudgetUSDPerDay: 20}}}
+			CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "devices-aws"}},
+		Limits: factoryv1beta1.TestEnvironmentLimits{BudgetUSDPerDay: 20}}}
 }
 
 // devicesCredential is Secret devices-aws in ns.
@@ -87,9 +87,9 @@ func testRunAnswer(g Gomega, ns, lease string) (model.TestRunReport, scaffold.Tr
 }
 
 // testRunOf waits for env's status to list test run id, and returns it.
-func testRunOf(env *c4v1beta1.TestEnvironment, id, state string) c4v1beta1.TestEnvironmentTestRun {
+func testRunOf(env *factoryv1beta1.TestEnvironment, id, state string) factoryv1beta1.TestEnvironmentTestRun {
 	GinkgoHelper()
-	var run c4v1beta1.TestEnvironmentTestRun
+	var run factoryv1beta1.TestEnvironmentTestRun
 	Eventually(func(g Gomega) {
 		g.Expect(k8sClient.Get(ctx, key(env.Namespace, env.Name), env)).To(Succeed())
 		var found bool
@@ -112,7 +112,7 @@ var _ = Describe("TestEnvironment that runs test packages", func() {
 	It("starts the test run a lease's run pushed to its branch, answers it there with the report and artifacts, "+
 		"comments it on the pull request, and deletes the branch once the lease is returned", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		env := newDevicesEnvironment(ns)
 		mustCreate(newAgent(ns, 3), devicesCredential(ns), env, issueTask(ns, "share-1", "env/devices"))
 		const run = "share-1-r1-implement"
@@ -192,7 +192,7 @@ var _ = Describe("TestEnvironment that runs test packages", func() {
 	It("runs nothing for a request its lease's token didn't sign, nor past the day's budget, and says why "+
 		"on the branch", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		env := newDevicesEnvironment(ns)
 		mustCreate(newAgent(ns, 3), devicesCredential(ns), env, issueTask(ns, "share-2", "env/devices"))
 		lease := model.LeaseID("devices", "share-2-r1-implement")
@@ -230,24 +230,24 @@ var _ = Describe("TestEnvironment that runs test packages", func() {
 	})
 
 	DescribeTable("refuses a deviceFarm spec its CEL rules reject",
-		func(mutate func(*c4v1beta1.TestEnvironment), message string) {
+		func(mutate func(*factoryv1beta1.TestEnvironment), message string) {
 			env := newDevicesEnvironment(newProjectNamespace())
 			mutate(env)
 			Expect(k8sClient.Create(ctx, env)).To(MatchError(ContainSubstring(message)))
 		},
-		Entry("no budget", func(env *c4v1beta1.TestEnvironment) { env.Spec.Limits.BudgetUSDPerDay = 0 },
+		Entry("no budget", func(env *factoryv1beta1.TestEnvironment) { env.Spec.Limits.BudgetUSDPerDay = 0 },
 			"a deviceFarm environment needs limits.budgetUSDPerDay"),
-		Entry("a project outside us-west-2", func(env *c4v1beta1.TestEnvironment) {
+		Entry("a project outside us-west-2", func(env *factoryv1beta1.TestEnvironment) {
 			env.Spec.DeviceFarm.ProjectARN = "arn:aws:devicefarm:eu-west-1:123456789012:project:0b6f3c1e-0000-4000-8000-000000000001"
 		}, "projectArn must be a Device Farm project's ARN, in us-west-2"),
-		Entry("a pool that is no device pool", func(env *c4v1beta1.TestEnvironment) {
+		Entry("a pool that is no device pool", func(env *factoryv1beta1.TestEnvironment) {
 			env.Spec.DeviceFarm.DevicePoolARN = "arn:aws:devicefarm:us-west-2:123456789012:project:0b6f3c1e-0000-4000-8000-000000000001"
 		}, "devicePoolArn must be a Device Farm device pool's ARN"),
-		Entry("a second member", func(env *c4v1beta1.TestEnvironment) {
+		Entry("a second member", func(env *factoryv1beta1.TestEnvironment) {
 			env.Spec.Local = newBrowserEnvironment(env.Namespace).Spec.Local
 		}, "set exactly one provider member: local, aws or deviceFarm"),
-		Entry("CI, which needs a machine for its runner (step 8)", func(env *c4v1beta1.TestEnvironment) {
-			env.Spec.CI = &c4v1beta1.TestEnvironmentCI{}
+		Entry("CI, which needs a machine for its runner (step 8)", func(env *factoryv1beta1.TestEnvironment) {
+			env.Spec.CI = &factoryv1beta1.TestEnvironmentCI{}
 		}, "a deviceFarm environment runs test packages, not CI jobs"),
 	)
 })

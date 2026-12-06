@@ -36,12 +36,12 @@ type TaskHost interface {
 }
 
 // TaskInput is what a Task tick is told rather than reads: the Task, its
-// Container's repository, its issue and its Agents, and the Container's
+// Unit's repository, its issue and its Agents, and the Unit's
 // state.
 type TaskInput struct {
-	Task      string
-	Container string
-	Repo      ports.Repository
+	Task string
+	Unit string
+	Repo ports.Repository
 	// Issue is the Task's issue, Title its title and Goal its title and
 	// body, as model.IssueGoal reads them.
 	Issue int
@@ -69,7 +69,7 @@ type TaskInput struct {
 	Triage       bool
 	TriageFailed int
 	Environments []string
-	// Plan means a Plan Task, one round of a Brief (docs/plans/done/brief.md):
+	// Plan means a Plan Task, one round of a Problem (docs/plans/done/problem.md):
 	// the planner's run pushes a plan to Branch, and the runtime's own
 	// check of it (TaskFacts.PlanChecked and PlanRefusals, which only
 	// TaskInput.Facts gives) accepts it, which ends the Task Merged, or
@@ -98,11 +98,11 @@ type TaskInput struct {
 	Ours func(user string) bool
 	// MaxRounds is the implementer's maxRounds; 0 means 3.
 	MaxRounds int
-	// ContainerReady means the repository is scaffolded; Protected that its
+	// UnitReady means the repository is scaffolded; Protected that its
 	// main is protected; CheckContexts are the checks main requires.
-	ContainerReady bool
-	Protected      bool
-	CheckContexts  []string
+	UnitReady     bool
+	Protected     bool
+	CheckContexts []string
 	// Lease is how long a claim of an offered turn holds (model.ClaimRules).
 	Lease time.Duration
 	Now   time.Time
@@ -416,8 +416,8 @@ func RunRole(phase string) string {
 // facts reads what the Task's next step depends on.
 func (t *taskTick) facts(ctx context.Context) (model.TaskFacts, error) {
 	p, in := t.rec.Progress, t.in
-	facts := model.TaskFacts{Phase: p.Phase, Container: in.Container, Round: p.Round, MaxRounds: in.MaxRounds,
-		ContainerReady: in.ContainerReady, Protected: in.Protected, ReviewAttempts: p.ReviewAttempts,
+	facts := model.TaskFacts{Phase: p.Phase, Unit: in.Unit, Round: p.Round, MaxRounds: in.MaxRounds,
+		UnitReady: in.UnitReady, Protected: in.Protected, ReviewAttempts: p.ReviewAttempts,
 		ReviewAgains: p.ReviewAgains, Reruns: p.Reruns, Resumes: p.Resumes, Feedback: p.Feedback,
 		MergeWhenChecksPass: p.MergeWhenChecksPass, Triage: in.Triage, Spec: in.Spec, Verify: in.Verifier != "",
 		Plan: in.Plan, Score: in.Score}
@@ -470,7 +470,7 @@ func (t *taskTick) facts(ctx context.Context) (model.TaskFacts, error) {
 	}
 	hostCtx, cancel := context.WithTimeout(ctx, t.in.hostTimeout())
 	defer cancel()
-	if facts.Phase == model.TaskPending && in.Protected && in.ContainerReady && !in.Triage {
+	if facts.Phase == model.TaskPending && in.Protected && in.UnitReady && !in.Triage {
 		if err := ReadBase(hostCtx, t.host, in.Repo, in.CheckContexts, &facts); err != nil {
 			return facts, &HostError{Err: err}
 		}

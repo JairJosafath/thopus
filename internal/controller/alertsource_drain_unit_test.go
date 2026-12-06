@@ -30,13 +30,13 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	portsfake "github.com/JairJosafath/thopus/internal/ports/fake"
 )
 
 // alertDrainUnit is the AlertSource shop/alerts with a daily limit of one,
-// checked by a token, and the Container orders-api on a fake Git host, in a
+// checked by a token, and the Unit orders-api on a fake Git host, in a
 // fake API server: a drain with no poll beside it.
 type alertDrainUnit struct {
 	t     *testing.T
@@ -51,20 +51,20 @@ type alertDrainUnit struct {
 func newAlertDrainUnit(t *testing.T) *alertDrainUnit {
 	t.Helper()
 	u := &alertDrainUnit{t: t, token: rand.Text(), git: portsfake.New()}
-	src := &c4v1beta1.AlertSource{ObjectMeta: objectMeta("shop", "alerts"),
-		Spec: c4v1beta1.AlertSourceSpec{Type: c4v1beta1.AlertSourceGeneric, DailyLimit: 1,
-			SecretRef: c4v1beta1.LocalRef{Name: "alerts-webhook"}}}
-	u.c = fake.NewClientBuilder().WithScheme(briefScheme(t)).WithStatusSubresource(&c4v1beta1.AlertSource{}).
+	src := &factoryv1beta1.AlertSource{ObjectMeta: objectMeta("shop", "alerts"),
+		Spec: factoryv1beta1.AlertSourceSpec{Type: factoryv1beta1.AlertSourceGeneric, DailyLimit: 1,
+			SecretRef: factoryv1beta1.LocalRef{Name: "alerts-webhook"}}}
+	u.c = fake.NewClientBuilder().WithScheme(problemScheme(t)).WithStatusSubresource(&factoryv1beta1.AlertSource{}).
 		WithObjects(src,
 			&corev1.Secret{ObjectMeta: objectMeta("shop", "alerts-webhook"),
 				Data: map[string][]byte{model.AlertSecretKeyToken: []byte(u.token)}},
-			&c4v1beta1.Container{ObjectMeta: objectMeta("shop", "orders-api"),
-				Spec: c4v1beta1.ContainerSpec{GitProviderRef: c4v1beta1.LocalRef{Name: "git"}}},
+			&factoryv1beta1.Unit{ObjectMeta: objectMeta("shop", "orders-api"),
+				Spec: factoryv1beta1.UnitSpec{GitProviderRef: factoryv1beta1.LocalRef{Name: "git"}}},
 			&corev1.Secret{ObjectMeta: objectMeta("shop", "git-credentials"),
 				Data: map[string][]byte{"username": []byte("thopus"), "token": []byte("t")}},
-			&c4v1beta1.GitProvider{ObjectMeta: objectMeta("shop", "git"), Spec: c4v1beta1.GitProviderSpec{
-				Provider: c4v1beta1.GitProviderKind("github"), URL: "https://github.example", Owner: "shop",
-				CredentialsSecretRef: c4v1beta1.LocalRef{Name: "git-credentials"}}}).
+			&factoryv1beta1.GitProvider{ObjectMeta: objectMeta("shop", "git"), Spec: factoryv1beta1.GitProviderSpec{
+				Provider: factoryv1beta1.GitProviderKind("github"), URL: "https://github.example", Owner: "shop",
+				CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "git-credentials"}}}).
 		Build()
 	receiver := &AlertReceiver{Client: u.c, APIReader: u.c, Now: u.clock}
 	u.r = &AlertSourceReconciler{Client: u.c, Scheme: u.c.Scheme(), APIReader: u.c, Git: fakeGitClient{u.git},
@@ -89,7 +89,7 @@ func (u *alertDrainUnit) clockAt(at time.Time) {
 func (u *alertDrainUnit) fire(title string) {
 	u.t.Helper()
 	if got := postAlert(u.r.Receiver.Handler(), model.AlertsURL("", "shop", "alerts"), u.token,
-		`{"title":"`+title+`","container":"orders-api"}`); got != http.StatusAccepted {
+		`{"title":"`+title+`","unit":"orders-api"}`); got != http.StatusAccepted {
 		u.t.Fatalf("delivering %q: status = %d, want 202", title, got)
 	}
 }
@@ -117,9 +117,9 @@ func (u *alertDrainUnit) issues() []portsfake.Issue {
 	return out
 }
 
-func (u *alertDrainUnit) status() c4v1beta1.AlertSourceStatus {
+func (u *alertDrainUnit) status() factoryv1beta1.AlertSourceStatus {
 	u.t.Helper()
-	var src c4v1beta1.AlertSource
+	var src factoryv1beta1.AlertSource
 	if err := u.c.Get(context.Background(), alertUnitKey, &src); err != nil {
 		u.t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func TestAlertDrainSaysYesterdaysFoldOnceAcrossAFailedStep(t *testing.T) {
 	u.mustDrain()
 	u.fire("Latency high") // folded, unsaid within the interval
 	u.mustDrain()
-	yesterday := "And 2 more alerts fired for this Container on 2026-03-01"
+	yesterday := "And 2 more alerts fired for this Unit on 2026-03-01"
 	if got := countSaid(u.git.Issue("shop", "orders-api", first).Comments, yesterday); got != 0 {
 		t.Fatalf("%q said %d times on the day, want 0", yesterday, got)
 	}
@@ -173,7 +173,7 @@ func TestAlertDrainSaysYesterdaysFoldOnceAcrossAFailedStep(t *testing.T) {
 	if got := u.status().Deliveries; got != 4 {
 		t.Errorf("deliveries after the failed step = %d, want 4", got)
 	}
-	if days := u.status().Containers; len(days) != 1 || days[0].FoldReported != 2 {
+	if days := u.status().Units; len(days) != 1 || days[0].FoldReported != 2 {
 		t.Errorf("days = %+v, want yesterday's fold written as said", days)
 	}
 
@@ -189,7 +189,7 @@ func TestAlertDrainSaysYesterdaysFoldOnceAcrossAFailedStep(t *testing.T) {
 	if got := u.issues(); len(got) != 2 || got[1].Title != "Alert: Cache cold" {
 		t.Errorf("alert issues = %+v, want Cache cold filed as today's first", got)
 	}
-	days := u.status().Containers
+	days := u.status().Units
 	if len(days) != 1 || days[0].Date != "2026-03-02" || days[0].Filed != 1 || days[0].Folded != 0 {
 		t.Errorf("days = %+v, want 2026-03-02 with Cache cold filed", days)
 	}
@@ -217,7 +217,7 @@ func TestAlertDrainCountsAnAlertTakenAfterMidnightOnItsDay(t *testing.T) {
 	if got := u.issues(); len(got) != 2 {
 		t.Fatalf("alert issues = %+v, want the second filed on the next day, not folded on the first", got)
 	}
-	days := u.status().Containers
+	days := u.status().Units
 	if len(days) != 1 || days[0].Date != "2026-03-02" || days[0].Filed != 1 || days[0].Folded != 0 {
 		t.Errorf("days = %+v, want 2026-03-02 with one filed", days)
 	}
@@ -239,7 +239,7 @@ func TestAlertDrainSaysTheFoldOfADayThatEndedWhileTheDrainRan(t *testing.T) {
 	// fold is unsaid; midnight passes once it is written to the status.
 	u.mu.Lock()
 	u.now = func() time.Time {
-		var src c4v1beta1.AlertSource
+		var src factoryv1beta1.AlertSource
 		if err := u.c.Get(context.Background(), alertUnitKey, &src); err != nil {
 			u.t.Error(err)
 		}
@@ -252,7 +252,7 @@ func TestAlertDrainSaysTheFoldOfADayThatEndedWhileTheDrainRan(t *testing.T) {
 	u.fire("Latency high")
 	u.mustDrain()
 
-	yesterday := "2 more alerts fired for this Container on 2026-03-01"
+	yesterday := "2 more alerts fired for this Unit on 2026-03-01"
 	if got := countSaid(u.git.Issue("shop", "orders-api", first).Comments, yesterday); got != 1 {
 		t.Errorf("%q said %d times by the pass midnight fell in, want 1", yesterday, got)
 	}

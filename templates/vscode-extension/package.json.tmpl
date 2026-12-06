@@ -1,7 +1,7 @@
 {
-  "name": "{{ .Container }}",
-  "displayName": {{ printf "%q" (or .DisplayName .Container) }},
-  "description": "The {{ .Container }} extension of {{ .SoftwareSystem }}.",
+  "name": "{{ .Unit }}",
+  "displayName": {{ printf "%q" (or .DisplayName .Unit) }},
+  "description": "The {{ .Unit }} extension of {{ .Problem }}.",
   "version": "0.0.1",
   "publisher": "{{ .Project }}",
   "private": true,
@@ -17,9 +17,9 @@
   "contributes": {
     "commands": [
       {
-        "command": "{{ .Container }}.sayHello",
+        "command": "{{ .Unit }}.sayHello",
         "title": "Say Hello",
-        "category": {{ printf "%q" (or .DisplayName .Container) }}
+        "category": {{ printf "%q" (or .DisplayName .Unit) }}
       }
     ]
   },

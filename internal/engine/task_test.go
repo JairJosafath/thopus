@@ -60,15 +60,15 @@ func newTaskWorld(t *testing.T) *taskWorld {
 		State: ports.CheckSuccess}); err != nil {
 		t.Fatal(err)
 	}
-	n := g.AddIssue(owner, container, "Add orders", criteria, []string{model.LabelReady})
+	n := g.AddIssue(owner, unit, "Add orders", criteria, []string{model.LabelReady})
 	res := tick(t, rt, g, repo, 1)
 	if len(res.Step.Start) != 1 {
 		t.Fatalf("the Crew tick started %+v, want the issue's Task", res.Step.Start)
 	}
 	task := res.Step.Start[0].Task
-	return &taskWorld{t: t, g: g, repo: repo, rt: rt, in: engine.TaskInput{Task: task, Container: container,
+	return &taskWorld{t: t, g: g, repo: repo, rt: rt, in: engine.TaskInput{Task: task, Unit: unit,
 		Repo: repo, Issue: n, Title: "Add orders", Implementer: "implementer", Reviewer: "reviewer",
-		ContainerReady: true, Protected: true, CheckContexts: []string{check}, Lease: time.Hour, Now: time.Now()}}
+		UnitReady: true, Protected: true, CheckContexts: []string{check}, Lease: time.Hour, Now: time.Now()}}
 }
 
 // tick runs one Task tick, failing on an error.
@@ -171,10 +171,10 @@ func TestTaskTickToAPerson334(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.want(w.tick(), model.ActionMerge, model.TaskMerged)
-	if issue := w.g.Issue(owner, container, w.in.Issue); issue.State != "closed" {
+	if issue := w.g.Issue(owner, unit, w.in.Issue); issue.State != "closed" {
 		t.Errorf("issue state = %s, want closed", issue.State)
 	}
-	got, _ := w.rt.TaskStore.Get(container, w.in.Task)
+	got, _ := w.rt.TaskStore.Get(unit, w.in.Task)
 	if !got.Final || got.Failed {
 		t.Errorf("the store's Task = %+v, want final, not failed, for the Crew to count", got)
 	}
@@ -198,7 +198,7 @@ func TestTaskTickRound2334(t *testing.T) {
 	}
 	// thopus opened the pull request with the account the sessions share, so
 	// the host refuses its review: the verdict goes on as a comment.
-	if comments := w.g.PullComments(owner, container, pr); len(comments) != 1 ||
+	if comments := w.g.PullComments(owner, unit, pr); len(comments) != 1 ||
 		!strings.Contains(comments[0], "reviewer asks for changes in round 1") ||
 		!strings.Contains(comments[0], "Handle an empty order.") {
 		t.Errorf("pull request comments = %q, want the request for changes", comments)

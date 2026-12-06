@@ -1,8 +1,8 @@
-# An AWS account and region to ship a Container that deploys itself to
+# An AWS account and region to ship a Unit that deploys itself to
 # (docs/plans/done/aws-deploy.md): each release's CDK assembly, which the
 # gitea-release Deployment attaches to the release, runs as CloudFormation
 # stacks there, through the roles of the account's CDK bootstrap. Only a
-# Container whose Framework deploys itself and whose Deployment is
+# Unit whose Framework deploys itself and whose Deployment is
 # gitea-release can name it in spec.deploy; any other is Incompatible.
 #
 # Not in kustomization.yaml: it needs a real account, bootstrapped as the

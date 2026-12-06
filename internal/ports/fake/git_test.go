@@ -65,25 +65,25 @@ func TestGitReadsAPlanBranch(t *testing.T) {
 	g := fake.New()
 	p := g.For(ports.Config{URL: "http://gitea", Owner: "apps"})
 	ctx := context.Background()
-	repo, _ := p.EnsureRepository(ctx, "brief-cel-lens", "")
+	repo, _ := p.EnsureRepository(ctx, "problem-cel-lens", "")
 	if _, err := p.PushInitialCommit(ctx, repo, scaffold.Tree{
-		"brief.md":       {Data: []byte("idea\n")},
+		"problem.md":     {Data: []byte("idea\n")},
 		"plan/plan.yaml": {Data: []byte("round 1\n")},
 		"plan/old.md":    {Data: []byte("gone in round 2\n")},
 	}, "Workspace", ports.Signature{}); err != nil {
 		t.Fatal(err)
 	}
-	sha := g.PushPlan("apps", "brief-cel-lens", 2, scaffold.Tree{
+	sha := g.PushPlan("apps", "problem-cel-lens", 2, scaffold.Tree{
 		"plan/plan.yaml":         {Data: []byte("round 2\n")},
 		"plan/issues/orders.yml": {Data: []byte("- title: x\n")},
 	})
 
-	files, at, err := p.ReadFiles(ctx, repo, "plan/2", []string{"plan/", "brief.md", "missing/"})
+	files, at, err := p.ReadFiles(ctx, repo, "plan/2", []string{"plan/", "problem.md", "missing/"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := scaffold.Tree{
-		"brief.md":               {Data: []byte("idea\n")},
+		"problem.md":             {Data: []byte("idea\n")},
 		"plan/plan.yaml":         {Data: []byte("round 2\n")},
 		"plan/issues/orders.yml": {Data: []byte("- title: x\n")},
 	}

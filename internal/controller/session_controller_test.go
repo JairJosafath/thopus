@@ -25,48 +25,48 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 var _ = Describe("Session", func() {
-	It("is owned by its Container, counts while Active and turns Stale without heartbeats", func() {
+	It("is owned by its Unit, counts while Active and turns Stale without heartbeats", func() {
 		ns := newProjectNamespace()
-		container := newContainer(ns, "orders-api", "webshop-core", c4v1beta1.ContainerTypeService)
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		session := newSession(ns, "orders-api-k7f3q", "orders-api")
-		mustCreate(newSystem(ns, "webshop-core"), container, session)
+		mustCreate(newHandProblem(ns, "webshop-core"), unit, session)
 
 		By("the client reporting in")
-		// The client keeps reporting in until the Container counts it, as
+		// The client keeps reporting in until the Unit counts it, as
 		// sessionclient does: one heartbeat ages past testStaleAfter if the
 		// reconcilers first look at it late, as when this spec runs first and
 		// the manager's workers start seconds after it (PR #358, shard 2/8).
 		Eventually(func(g Gomega) {
-			heartbeat := &c4v1beta1.Session{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: session.Name}}
+			heartbeat := &factoryv1beta1.Session{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: session.Name}}
 			g.Expect(k8sClient.Status().Patch(ctx, heartbeat, client.RawPatch(types.MergePatchType,
-				[]byte(`{"status":{"phase":"`+string(c4v1beta1.SessionActive)+`","lastHeartbeat":"`+
+				[]byte(`{"status":{"phase":"`+string(factoryv1beta1.SessionActive)+`","lastHeartbeat":"`+
 					time.Now().UTC().Format(time.RFC3339)+`"}}`)))).To(Succeed())
 			g.Expect(k8sClient.Get(ctx, key(ns, session.Name), session)).To(Succeed())
-			g.Expect(controlledBy(session, container)).To(BeTrue())
-			g.Expect(session.Labels).To(HaveKeyWithValue(c4v1beta1.LabelContainer, "orders-api"))
-			g.Expect(session.Labels).To(HaveKeyWithValue(c4v1beta1.LabelSoftwareSystem, "webshop-core"))
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-			g.Expect(container.Status.ActiveSessions).To(BeEquivalentTo(1))
+			g.Expect(controlledBy(session, unit)).To(BeTrue())
+			g.Expect(session.Labels).To(HaveKeyWithValue(factoryv1beta1.LabelUnit, "orders-api"))
+			g.Expect(session.Labels).To(HaveKeyWithValue(factoryv1beta1.LabelProblem, "webshop-core"))
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+			g.Expect(unit.Status.ActiveSessions).To(BeEquivalentTo(1))
 		}).Should(Succeed())
 
 		By("the heartbeats stopping")
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, session.Name), session)).To(Succeed())
-			g.Expect(session.Status.Phase).To(Equal(c4v1beta1.SessionStale))
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-			g.Expect(container.Status.ActiveSessions).To(BeZero())
+			g.Expect(session.Status.Phase).To(Equal(factoryv1beta1.SessionStale))
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+			g.Expect(unit.Status.ActiveSessions).To(BeZero())
 		}).Should(Succeed())
 	})
 
-	It("keeps its Container for life", func() {
+	It("keeps its Unit for life", func() {
 		ns := newProjectNamespace()
 		session := newSession(ns, "s", "orders-api")
 		mustCreate(session)
-		Expect(patch(session, func() { session.Spec.ContainerRef.Name = "other" })).
-			To(MatchError(ContainSubstring("containerRef is immutable")))
+		Expect(patch(session, func() { session.Spec.UnitRef.Name = "other" })).
+			To(MatchError(ContainSubstring("unitRef is immutable")))
 	})
 })

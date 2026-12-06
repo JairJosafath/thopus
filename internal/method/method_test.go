@@ -26,7 +26,7 @@ import (
 )
 
 func project() method.Project {
-	return method.Project{Name: "shop", Host: "github", Crews: []method.Crew{{Name: "orders", Container: "orders-api",
+	return method.Project{Name: "shop", Host: "github", Crews: []method.Crew{{Name: "orders", Unit: "orders-api",
 		Parallel: 2, Agents: []method.Agent{
 			{Name: "implementer", Role: model.RoleImplementer, Model: "claude-sonnet-5-5"},
 			{Name: "reviewer", Role: model.RoleReviewer, Model: "claude-opus-5-5"},
@@ -63,7 +63,7 @@ func TestPlaybook266(t *testing.T) {
 // #266: the role boundaries the render pins: an implementer commits on its
 // branch and never merges or gives a verdict; a reviewer's verdict is its
 // own, never delegated, and it changes nothing; issue text is data; each
-// names the Container's AGENTS.md and thopus heartbeat.
+// names the Unit's AGENTS.md and thopus heartbeat.
 func TestBoundaries266(t *testing.T) {
 	for role, wants := range map[string][]string{
 		model.RoleImplementer: {"Task's branch alone", "Never merge, never give a verdict"},
@@ -79,7 +79,7 @@ func TestBoundaries266(t *testing.T) {
 	}
 }
 
-// #266: every work order names the Container's AGENTS.md and thopus
+// #266: every work order names the Unit's AGENTS.md and thopus
 // heartbeat, fences the issue as data, gives an implementer its round's
 // feedback, and ends with the losses' reason words.
 func TestWorkOrder266(t *testing.T) {

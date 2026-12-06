@@ -23,7 +23,7 @@ import (
 	. "github.com/onsi/gomega"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -34,13 +34,13 @@ import (
 // verifierAgent creates the Agent that verifies a Crew's changes.
 func verifierAgent(ns string) {
 	GinkgoHelper()
-	mustCreate(&c4v1beta1.Agent{ObjectMeta: objectMeta(ns, "verifier"),
-		Spec: c4v1beta1.AgentSpec{Image: "thopus/agent-go:dev", Model: "claude-haiku-5-5", MaxRounds: 3}})
+	mustCreate(&factoryv1beta1.Agent{ObjectMeta: objectMeta(ns, "verifier"),
+		Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-go:dev", Model: "claude-haiku-5-5", MaxRounds: 3}})
 }
 
 // A verifierRef's CEL rules (docs/plans/done/sdlc-loop.md, step 4).
 var _ = Describe("Task verifierRef", func() {
-	verifier := func() *c4v1beta1.LocalRef { return &c4v1beta1.LocalRef{Name: "verifier"} }
+	verifier := func() *factoryv1beta1.LocalRef { return &factoryv1beta1.LocalRef{Name: "verifier"} }
 	const onlyImplement = "only an Implement Task without allowedProtectedPaths has a verifierRef"
 
 	It("is an Implement Task's alone, without allowedProtectedPaths", func() {
@@ -54,7 +54,7 @@ var _ = Describe("Task verifierRef", func() {
 		Expect(k8sClient.Create(ctx, spec)).To(MatchError(ContainSubstring(onlyImplement)))
 
 		triage := newTask(ns, "triage", "")
-		triage.Spec.Kind, triage.Spec.Issue, triage.Spec.VerifierRef = c4v1beta1.TaskTriage, 2, verifier()
+		triage.Spec.Kind, triage.Spec.Issue, triage.Spec.VerifierRef = factoryv1beta1.TaskTriage, 2, verifier()
 		Expect(k8sClient.Create(ctx, triage)).To(MatchError(ContainSubstring(onlyImplement)))
 
 		gated := newTask(ns, "gated", "")
@@ -86,10 +86,10 @@ var _ = Describe("Task verifierRef", func() {
 	It("lets a Crew's route name a verifier alone", func() {
 		ns := newProjectNamespace()
 		crew := newCrew(ns)
-		crew.Spec.Routes = []c4v1beta1.CrewRoute{{Label: "kind/ui", Verifier: verifier()}}
+		crew.Spec.Routes = []factoryv1beta1.CrewRoute{{Label: "kind/ui", Verifier: verifier()}}
 		mustCreate(crew)
 		empty := newCrewOf(ns, "cart-api")
-		empty.Spec.Routes = []c4v1beta1.CrewRoute{{Label: "kind/ui"}}
+		empty.Spec.Routes = []factoryv1beta1.CrewRoute{{Label: "kind/ui"}}
 		Expect(k8sClient.Create(ctx, empty)).To(MatchError(ContainSubstring(
 			"a route names an implementer, a reviewer, a verifier or more of them")))
 	})
@@ -108,13 +108,13 @@ var _ = Describe("Crew verify", func() {
 	// set, and waits for the issue's Task to implement; it returns the issue.
 	start := func(verifier string) int {
 		GinkgoHelper()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 3)
 		verifierAgent(ns)
 		n := gitFake.AddIssue(ns, "orders-api", "Export orders", clearIssue, []string{model.LabelReady})
 		crew := newCrew(ns)
 		if verifier != "" {
-			crew.Spec.Verifier = &c4v1beta1.LocalRef{Name: verifier}
+			crew.Spec.Verifier = &factoryv1beta1.LocalRef{Name: verifier}
 		}
 		mustCreate(crew)
 		Eventually(func(g Gomega) { sandboxExists(g, ns, fmt.Sprintf("orders-api-%d-r1-implement", n)) }).
@@ -137,7 +137,7 @@ var _ = Describe("Crew verify", func() {
 		GinkgoHelper()
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskVerifying))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskVerifying))
 			g.Expect(task.Status.Round).To(Equal(int32(round)))
 			g.Expect(sandboxEnv(g, ns, fmt.Sprintf("%s-r%d-verify-a1", name, round))).To(ContainElements(
 				map[string]any{"name": "THOPUS_ROLE", "value": "verify"},
@@ -151,7 +151,7 @@ var _ = Describe("Crew verify", func() {
 		n := start("verifier")
 		name := fmt.Sprintf("orders-api-%d", n)
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, name).Spec.VerifierRef).To(Equal(&c4v1beta1.LocalRef{Name: "verifier"}))
+			g.Expect(getTask(g, ns, name).Spec.VerifierRef).To(Equal(&factoryv1beta1.LocalRef{Name: "verifier"}))
 			g.Expect(gitFake.Issue(ns, "orders-api", n).Comments).To(ContainElement(ContainSubstring(
 				"Agent `verifier` (claude-haiku-5-5) builds and runs the approved change")))
 		}).Should(Succeed())
@@ -163,11 +163,11 @@ var _ = Describe("Crew verify", func() {
 			Open: []model.OpenCriterion{{Criterion: "A screenshot of the export", Why: "No browser."}}})
 		verifying(name, 1)
 		task := getTask(Default, ns, name)
-		Expect(task.Status.Review).To(Equal(&c4v1beta1.TaskReview{Verdict: model.VerdictApprove,
-			Summary: "Every criterion met.", FollowUps: []c4v1beta1.TaskFollowUp{{Title: "Export customers too",
+		Expect(task.Status.Review).To(Equal(&factoryv1beta1.TaskReview{Verdict: model.VerdictApprove,
+			Summary: "Every criterion met.", FollowUps: []factoryv1beta1.TaskFollowUp{{Title: "Export customers too",
 				Body: "Same shape.", Criteria: []string{"GET /customers.csv lists every customer"}}},
-			Open: []c4v1beta1.TaskOpenCriterion{{Criterion: "A screenshot of the export", Why: "No browser."}}}))
-		Expect(task.Status.History).To(ContainElement(And(HaveField("Phase", c4v1beta1.TaskVerifying),
+			Open: []factoryv1beta1.TaskOpenCriterion{{Criterion: "A screenshot of the export", Why: "No browser."}}}))
+		Expect(task.Status.History).To(ContainElement(And(HaveField("Phase", factoryv1beta1.TaskVerifying),
 			HaveField("Reason", model.ReasonVerifying))))
 		expectSandboxGone(ns, name+"-r1-review-a1")
 		pr := gitFake.PullRequests(ns, "orders-api")[0]
@@ -183,11 +183,11 @@ var _ = Describe("Crew verify", func() {
 		var byHand string
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(task.Status.Round).To(Equal(int32(1)))
-			g.Expect(task.Status.Verification).To(Equal(&c4v1beta1.TaskVerification{Verdict: model.VerdictApprove,
+			g.Expect(task.Status.Verification).To(Equal(&factoryv1beta1.TaskVerification{Verdict: model.VerdictApprove,
 				Summary: "GET /orders.csv lists every order: met; curl printed id,total.", Commit: "sha-1",
-				Open: []c4v1beta1.TaskOpenCriterion{{Criterion: "The CSV opens in a spreadsheet", Why: "No desktop."}}}))
+				Open: []factoryv1beta1.TaskOpenCriterion{{Criterion: "The CSV opens in a spreadsheet", Why: "No desktop."}}}))
 			g.Expect(task.Status.FollowUps).To(HaveLen(1))
 			g.Expect(task.Status.ByHand).NotTo(BeEmpty())
 			g.Expect(task.Status.Runs).To(ContainElement(HaveField("Role", model.RoleVerifier)))
@@ -225,7 +225,7 @@ var _ = Describe("Crew verify", func() {
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
 			g.Expect(task.Status.Round).To(Equal(int32(2)))
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(task.Status.Feedback).To(And(ContainSubstring("The verifier built and ran the change and asked "+
 				"for changes"), ContainSubstring(evidence)))
 			g.Expect(task.Status.Verification).To(And(HaveField("Verdict", model.VerdictChanges),
@@ -246,7 +246,7 @@ var _ = Describe("Crew verify", func() {
 			Verdict: model.VerdictApprove, Summary: "Every criterion met; curl printed id,total."}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(task.Status.Round).To(Equal(int32(2)))
 			g.Expect(task.Status.Verification).To(HaveField("Verdict", model.VerdictApprove))
 		}).Should(Succeed())
@@ -259,19 +259,19 @@ var _ = Describe("Crew verify", func() {
 		reviewed(name, 1, "sha-1", agentrunner.Result{Summary: "Every criterion met."})
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(task.Status.Verification).To(BeNil())
 			for _, h := range task.Status.History {
-				g.Expect(h.Phase).NotTo(Equal(c4v1beta1.TaskVerifying), "nothing is verified")
+				g.Expect(h.Phase).NotTo(Equal(factoryv1beta1.TaskVerifying), "nothing is verified")
 			}
 		}).Should(Succeed())
 		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, name+"-r1-verify-a1"), newSandbox()))).To(BeTrue())
 	})
 
 	It("never verifies a Spec Task, and verifies the build of its issue", func() {
-		crew := specCrew(ns, c4v1beta1.SpecApprovalReviewer)
+		crew := specCrew(ns, factoryv1beta1.SpecApprovalReviewer)
 		verifierAgent(ns)
-		crew.Spec.Verifier = &c4v1beta1.LocalRef{Name: "verifier"}
+		crew.Spec.Verifier = &factoryv1beta1.LocalRef{Name: "verifier"}
 		n := gitFake.AddIssue(ns, "orders-api", "Export orders", "Orders as CSV.", []string{model.LabelNeedsSpec})
 		mustCreate(crew)
 		name := fmt.Sprintf("orders-api-%d-spec", n)
@@ -289,9 +289,9 @@ var _ = Describe("Crew verify", func() {
 			&agentrunner.Result{Role: "review", Verdict: model.VerdictApprove, Summary: "A clear plan."}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			for _, h := range task.Status.History {
-				g.Expect(h.Phase).NotTo(Equal(c4v1beta1.TaskVerifying), "a spec is not verified")
+				g.Expect(h.Phase).NotTo(Equal(factoryv1beta1.TaskVerifying), "a spec is not verified")
 			}
 		}).Should(Succeed())
 		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, name+"-r1-verify-a1"), newSandbox()))).To(BeTrue())
@@ -299,23 +299,23 @@ var _ = Describe("Crew verify", func() {
 		By("verifying the Implement Task that builds the issue from its spec")
 		Eventually(func(g Gomega) {
 			g.Expect(getTask(g, ns, fmt.Sprintf("orders-api-%d", n)).Spec.VerifierRef).To(
-				Equal(&c4v1beta1.LocalRef{Name: "verifier"}))
+				Equal(&factoryv1beta1.LocalRef{Name: "verifier"}))
 		}).Should(Succeed())
 	})
 
 	It("gives an issue its route's verifier, even in a Crew without one", func() {
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 3)
-		mustCreate(&c4v1beta1.Agent{ObjectMeta: objectMeta(ns, "browser"),
-			Spec: c4v1beta1.AgentSpec{Image: "thopus/agent-node:dev", MaxRounds: 3}})
+		mustCreate(&factoryv1beta1.Agent{ObjectMeta: objectMeta(ns, "browser"),
+			Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-node:dev", MaxRounds: 3}})
 		n := gitFake.AddIssue(ns, "orders-api", "Show orders", clearIssue, []string{model.LabelReady, "kind/ui"})
 		crew := newCrew(ns)
-		crew.Spec.Routes = []c4v1beta1.CrewRoute{{Label: "kind/ui", Verifier: &c4v1beta1.LocalRef{Name: "browser"}}}
+		crew.Spec.Routes = []factoryv1beta1.CrewRoute{{Label: "kind/ui", Verifier: &factoryv1beta1.LocalRef{Name: "browser"}}}
 		mustCreate(crew)
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, fmt.Sprintf("orders-api-%d", n))
-			g.Expect(task.Spec.VerifierRef).To(Equal(&c4v1beta1.LocalRef{Name: "browser"}))
-			g.Expect(task.Spec.ReviewerRef).To(Equal(&c4v1beta1.LocalRef{Name: "reviewer"}))
+			g.Expect(task.Spec.VerifierRef).To(Equal(&factoryv1beta1.LocalRef{Name: "browser"}))
+			g.Expect(task.Spec.ReviewerRef).To(Equal(&factoryv1beta1.LocalRef{Name: "reviewer"}))
 		}).Should(Succeed())
 	})
 })

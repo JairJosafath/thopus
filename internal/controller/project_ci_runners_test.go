@@ -29,7 +29,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
 )
 
@@ -89,19 +89,19 @@ func failRegistration(pod *corev1.Pod) {
 // newCIProvider is a GitProvider of the default kind for ns, with credentials, whose ci block
 // asks for a pool of two go runners with the Go cache, and the more runners
 // given.
-func newCIProvider(ns string, more ...c4v1beta1.CIRunnerSpec) *c4v1beta1.GitProvider {
+func newCIProvider(ns string, more ...factoryv1beta1.CIRunnerSpec) *factoryv1beta1.GitProvider {
 	GinkgoHelper()
 	mustCreate(&corev1.Secret{
 		ObjectMeta: objectMeta(ns, "forge-credentials"),
 		StringData: map[string]string{"username": "c4admin", "token": rand.Text()},
 	})
-	provider := &c4v1beta1.GitProvider{
+	provider := &factoryv1beta1.GitProvider{
 		ObjectMeta: objectMeta(ns, "forge"),
-		Spec: c4v1beta1.GitProviderSpec{
+		Spec: factoryv1beta1.GitProviderSpec{
 			URL:                  "http://forge.forge.svc.cluster.local:3000",
 			Owner:                ns,
-			CredentialsSecretRef: c4v1beta1.LocalRef{Name: "forge-credentials"},
-			CI: c4v1beta1.RunnerPoolCI(c4v1beta1.RunnerPoolSpec{Runners: append([]c4v1beta1.CIRunnerSpec{
+			CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "forge-credentials"},
+			CI: factoryv1beta1.RunnerPoolCI(factoryv1beta1.RunnerPoolSpec{Runners: append([]factoryv1beta1.CIRunnerSpec{
 				{Label: "go", Image: "thopus/runner-go:dev", Size: 2, GoCache: true},
 			}, more...)}),
 		},
@@ -113,12 +113,12 @@ func newCIProvider(ns string, more ...c4v1beta1.CIRunnerSpec) *c4v1beta1.GitProv
 var _ = Describe("CI runner pool", func() {
 	It("refuses a runner with both goCache and freshGoCache (#1141)", func() {
 		ns := newProjectNamespace()
-		both := &c4v1beta1.GitProvider{
+		both := &factoryv1beta1.GitProvider{
 			ObjectMeta: objectMeta(ns, "forge"),
-			Spec: c4v1beta1.GitProviderSpec{
+			Spec: factoryv1beta1.GitProviderSpec{
 				URL: "http://forge.forge.svc.cluster.local:3000", Owner: ns,
-				CredentialsSecretRef: c4v1beta1.LocalRef{Name: "forge-credentials"},
-				CI: c4v1beta1.RunnerPoolCI(c4v1beta1.RunnerPoolSpec{Runners: []c4v1beta1.CIRunnerSpec{
+				CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "forge-credentials"},
+				CI: factoryv1beta1.RunnerPoolCI(factoryv1beta1.RunnerPoolSpec{Runners: []factoryv1beta1.CIRunnerSpec{
 					{Label: "go-release", Image: "thopus/runner-go:dev", GoCache: true, FreshGoCache: true},
 				}}),
 			},
@@ -130,7 +130,7 @@ var _ = Describe("CI runner pool", func() {
 
 	It("keeps a pool per GitProvider label, replaces ended pods and keeps their fate (#1140)", func() {
 		ns := newProjectNamespace()
-		var project c4v1beta1.Project
+		var project factoryv1beta1.Project
 		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
 		provider := newCIProvider(ns)
 
@@ -218,7 +218,7 @@ var _ = Describe("CI runner pool", func() {
 
 	It("follows the ci block: a lowered size trims idle pods, a new image rolls them, a dropped block removes the pool's objects (#1700)", func() {
 		ns := newProjectNamespace()
-		var project c4v1beta1.Project
+		var project factoryv1beta1.Project
 		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
 		provider := newCIProvider(ns)
 		Eventually(func() []corev1.Pod { return livePoolPods(ns) }).Should(HaveLen(2))
@@ -313,7 +313,7 @@ var _ = Describe("CI runner pool", func() {
 
 	It("takes the pool down with its Project, kept records included (#1697)", func() {
 		ns := newProjectNamespace()
-		var project c4v1beta1.Project
+		var project factoryv1beta1.Project
 		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
 		newCIProvider(ns)
 		Eventually(func() []corev1.Pod { return livePoolPods(ns) }).Should(HaveLen(2))
@@ -336,18 +336,18 @@ var _ = Describe("CI runner pool", func() {
 
 	It("reports a provider whose credentials it cannot read instead of a pool", func() {
 		ns := newProjectNamespace()
-		mustCreate(&c4v1beta1.GitProvider{
+		mustCreate(&factoryv1beta1.GitProvider{
 			ObjectMeta: objectMeta(ns, "forge"),
-			Spec: c4v1beta1.GitProviderSpec{
+			Spec: factoryv1beta1.GitProviderSpec{
 				URL: "http://forge.forge.svc.cluster.local:3000", Owner: ns,
-				CredentialsSecretRef: c4v1beta1.LocalRef{Name: "missing"},
-				CI: c4v1beta1.RunnerPoolCI(c4v1beta1.RunnerPoolSpec{Runners: []c4v1beta1.CIRunnerSpec{
+				CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "missing"},
+				CI: factoryv1beta1.RunnerPoolCI(factoryv1beta1.RunnerPoolSpec{Runners: []factoryv1beta1.CIRunnerSpec{
 					{Label: "go", Image: "thopus/runner-go:dev"},
 				}}),
 			},
 		})
 		Eventually(func(g Gomega) {
-			var project c4v1beta1.Project
+			var project factoryv1beta1.Project
 			g.Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
 			g.Expect(condition(project.Status.Conditions, ConditionCIRunners)).To(And(
 				HaveField("Status", metav1.ConditionFalse), HaveField("Reason", "ProviderUnavailable"),
@@ -402,7 +402,7 @@ var _ = Describe("CI runner pool", func() {
 		provider := newCIProvider(ns)
 		Eventually(func() []corev1.Pod { return livePoolPods(ns) }).Should(HaveLen(2))
 		ciRunners := func(g Gomega) *metav1.Condition {
-			var project c4v1beta1.Project
+			var project factoryv1beta1.Project
 			g.Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
 			return condition(project.Status.Conditions, ConditionCIRunners)
 		}
@@ -414,7 +414,7 @@ var _ = Describe("CI runner pool", func() {
 		// the pod end and replace it (#2022): the pod ends only once a
 		// reconcile begun after the failure has said so, and reconciles of a
 		// Project run one at a time, so none of the older ones is left.
-		var project c4v1beta1.Project
+		var project factoryv1beta1.Project
 		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
 		Expect(patch(&project, func() { metav1.SetMetaDataAnnotation(&project.ObjectMeta, "test/poke", "token") })).To(Succeed())
 		Eventually(ciRunners).Should(HaveField("Reason", "ProviderUnavailable"))
