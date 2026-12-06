@@ -123,7 +123,7 @@
 #                                        closed without a merge exits 1. While yolo mode is on (yolo status),
 #                                        land skips all of that and merges PR at once, from any checkout. A PR
 #                                        that changes only files nothing but the docs read (docs/ but
-#                                        docs/getting-started.md, .claude/skills/, and *.md anywhere but the
+#                                        docs/getting-started.md and docs/getting-started/, .claude/skills/, and *.md anywhere but the
 #                                        root README.md and under templates/, dist/ or ui/), under
 #                                        GH_SIMPLE_LINES (200) lines in all, takes the simple path (#1524):
 #                                        origin/main merged in, make test-hack only when one of them is
@@ -2488,7 +2488,8 @@ GH_LAND_JQ=$GH_MARKED_JQ'
 
 # gh_land_simple_goal: the paths on stdin, one a line, classified for the
 # simple path (#1524). The simple set is what no Go test, linter or workflow
-# reads: docs/ but docs/getting-started.md (the release reads it),
+# reads: docs/ but docs/getting-started.md and its pages under
+# docs/getting-started/ (the release and test/chart read them),
 # .claude/skills/, and *.md anywhere but the root README.md and under
 # templates/, dist/ or ui/ (rendered, released or Prettier-checked). Exit 0
 # prints the make goal that reads them: test-hack when one is
@@ -2497,7 +2498,7 @@ GH_LAND_JQ=$GH_MARKED_JQ'
 gh_land_simple_goal() {
   awk '
     function simple(p) {
-      if (p == "docs/getting-started.md" || p == "README.md") return 0
+      if (p == "docs/getting-started.md" || p ~ /^docs\/getting-started\// || p == "README.md") return 0
       if (p ~ /^docs\// || p ~ /^\.claude\/skills\//) return 1
       if (p ~ /^(templates|dist|ui)\//) return 0
       return p ~ /\.md$/

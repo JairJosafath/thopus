@@ -16,7 +16,7 @@
 #
 # Not in kustomization.yaml: it needs a real account, a subnet that routes to
 # the internet in a zone with Mac hosts, and Secret ios-aws, whose key may
-# also allocate and release hosts (docs/getting-started.md, "Lease a Mac on
+# also allocate and release hosts (docs/getting-started/agents.md, "Lease a Mac on
 # AWS"):
 #
 #   kubectl -n webshop create secret generic ios-aws \

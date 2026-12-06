@@ -1,4 +1,4 @@
-# orders-cli's Crew with work on a timer (docs/getting-started.md, "Work on a
+# orders-cli's Crew with work on a timer (docs/getting-started/first-app.md, "Work on a
 # timer"): every Monday at 06:00 in Amsterdam it files an issue with the goal
 # below, labelled kind/schedule and status/ready, and works it as any other.
 # Apply it instead of crew.yaml; while the issue is open, the next Monday is
