@@ -23,7 +23,7 @@ import (
 
 // DeployMemberArgoCD ships each release as one Argo CD Application that
 // points at the Container's repository at the release tag and sets the image;
-// Argo CD rolls it out (docs/plans/k8s-deploy.md); the member on
+// Argo CD rolls it out (docs/plans/done/k8s-deploy.md); the member on
 // DeployTargetSpec and its row in deployMembers are #1588's.
 const DeployMemberArgoCD = "argoCD"
 
@@ -112,7 +112,7 @@ const (
 )
 
 // ArgoCDAppFacts are what the argoCD member read of an app's Application
-// (docs/plans/k8s-deploy.md, decision 3).
+// (docs/plans/done/k8s-deploy.md, decision 3).
 type ArgoCDAppFacts struct {
 	// Exists says the Application is there; the other fields are its when it is.
 	Exists bool

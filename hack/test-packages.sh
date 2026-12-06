@@ -107,6 +107,7 @@ declare -A readers=(
   [ui/Dockerfile]="test/chart"
   [.github/workflows]="test/chart"
   [docs/getting-started.md]="test/chart"
+  [docs/getting-started]="test/chart"
   [hack/seed]="test/chart"
   [hack/drop-kind.sh]="test/chart"
   [hack/stuck-pods.sh]="test/chart"

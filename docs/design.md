@@ -5,7 +5,7 @@ and reasons, is [design-history.md](design-history.md); the plans in
 [plans/done/](plans/done/) hold every decision's why. Where this says
 *decided, not built*, the issue named builds it.
 
-[![How thopus works today: describe, scaffold once, build from issues, keep current, watch, the fence and where it runs](images/how-it-works.png)](images/how-it-works.svg)
+[![How thopus works: describe the model, scaffold once, one repository per Container, then a Crew builds from issues through triage, spec, implement, CI, review, merge, release and monitor, inside the fence](images/thopus-loop.png)](images/thopus-loop.svg)
 
 ## Purpose
 
@@ -199,7 +199,7 @@ Domains it was scaffolded with, `False` with reason `AddedAfterScaffold`
 naming what was added or removed since (an adopted Container counts the
 Domains its Standard's files were found rendered with, below). The Standard's update renders with the Domains
 the scaffold used. The planner names the installed Domains an idea is about
-on each new Internal system. [plans/domains.md](plans/domains.md) (#1512)
+on each new Internal system. [plans/domains.md](plans/done/domains.md) (#1512)
 has the decisions; all its steps are built: the kind, `domainRefs`, the
 layer, the Standards' guides, the webshop Domain, the planner and the UI's
 Domains catalog page, a system's Domains and a Container's `DomainsApplied`.
@@ -215,7 +215,7 @@ Domains catalog page, a system's Domains and a Container's `DomainsApplied`.
    Connector whose `wiredBy` names the Frameworks that call its files takes
    only a Container on one of them, else reason `NotWired` ("dynamodb is not
    wired by python-fastapi, only by aws-lambda-ts and aws-lambda-go"); unset,
-   it takes any ([plans/aws-rds.md](plans/aws-rds.md), decision 7). A
+   it takes any ([plans/aws-rds.md](plans/done/aws-rds.md), decision 7). A
    Framework with `deploysItself: true` (the AWS ones) takes no Compute and
    no Deployment but `gitea-release`, whose release carries its synthesized
    cloud assembly, else reason `DeploysItself`; and `gitea-release` ships a
@@ -256,7 +256,7 @@ Domains catalog page, a system's Domains and a Container's `DomainsApplied`.
    none carry the copyright line alone, so no header grants a license nobody
    chose (#83). Read at scaffold only: changing the setting
    later rewrites nothing, and a Container already scaffolded gets its
-   license by a commit ([plans/license.md](plans/license.md)).
+   license by a commit ([plans/license.md](plans/done/license.md)).
 8. **Push one commit,** protect `main` with the Standard's required checks,
    then set `Ready`, `repositoryURL` and `scaffoldedFrom`.
 
@@ -341,7 +341,7 @@ later round's too, and puts no rule on main while it waits. An empty repository
 fails `NothingToAdopt`; one with commits but no `main` branch fails
 `NoDefaultBranch`, telling the user to rename its default branch to `main`
 first (#1908). A Container without a Standard adopts on the
-identity alone ([plans/self-hosting.md](plans/self-hosting.md), #1888).
+identity alone ([plans/self-hosting.md](plans/done/self-hosting.md), #1888).
 An adopting Container may name nothing from the catalog at all, no
 Framework, Standard, Compute or Deployment: the rule "name a bundleRef or a
 frameworkRef" is for a Container the factory scaffolds, and a repository it
@@ -484,7 +484,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   updated only before its merge, and a Benchmark's Task, which stays on its
   pinned base, never.
 - **The last round tells a defect from a hole** (#302,
-  [plan](plans/review-holes.md)). A reviewer that asks for changes sorts each
+  [plan](plans/done/review-holes.md)). A reviewer that asks for changes sorts each
   blocking finding: `introduced`, a defect the change adds or makes worse, or
   `holes`, a new hole in an area the change improves that `main` has too and
   the change neither opens nor widens, drafted as an issue (title, body, one
@@ -1469,7 +1469,7 @@ later update merges it against its ref rendered with them, so the next image
 move reaches it like any other file (#287).
 
 An update whose CI fails (`ChecksFailed`) is the Crew's to fix
-([plans/standard-update-fails.md](plans/standard-update-fails.md), #1447).
+([plans/standard-update-fails.md](plans/done/standard-update-fails.md), #1447).
 The fix lands on main in the Crew's own pull request; once main is no longer
 at the head the update was planned from (`status.standard.update.base`), the
 operator closes the update's pull request and plans it again from the new
@@ -1503,7 +1503,7 @@ tools and envtest) run every check without a cluster.
   Connector adds a table to the stack, the `rds` Connector an Aurora
   PostgreSQL Serverless v2 cluster with its secret; an AWS Container keeps
   relational data in `rds`, never `postgres`, which refuses an AWS Framework
-  ([plans/aws-rds.md](plans/aws-rds.md)).
+  ([plans/aws-rds.md](plans/done/aws-rds.md)).
 - **The tier is where an AWS app runs.** Every AWS repository synthesizes
   both; a deploy target picks one, a hand deploy is `development`.
   `production` keeps and protects data, with point-in-time recovery, a daily
@@ -1517,7 +1517,7 @@ tools and envtest) run every check without a cluster.
   no `OperationsApplied` until the block is set, and then
   `False`/`NotReadByFramework`, naming the Framework, and a Brief's planner
   refuses `operations` on it. Each has `docs/runbook.md`
-  ([plans/aws-production.md](plans/aws-production.md)), the Standard's,
+  ([plans/aws-production.md](plans/done/aws-production.md)), the Standard's,
   which names none of the stack's own resources, and beside it
   `docs/runbook-resources.md`, the Container's: what the stacks keep, their
   alarms and the steps particular to them, which a change to the stack
@@ -2000,7 +2000,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   (`model.ParseAlerts`, `model.AlertContainer`, `model.AlertStep`,
   `model.AlertRecordOwed`, `model.AlertDayOwed`, `model.AlertIssue`.)
 - **Release images** (#1069): built by the `image` runner, pushed by digest,
-  shipped by digest ([plans/images.md](plans/images.md)). When the
+  shipped by digest ([plans/images.md](plans/done/images.md)). When the
   Container's choice builds one (`model.BuildsImage`: `k8s-manifests`,
   `gitea-release` for an `operator`, and `gitea-release` with
   `aws-fargate-ts`), the
@@ -2066,7 +2066,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   image to `containers.<host>` (the server's container registry, which
   needs subdomain isolation) in place of `ghcr.io`. The credentials and
   calls are the same. GitLab is its own member, below.
-- **GitLab targets** (#1606, [plans/gitlab-deploy.md](plans/gitlab-deploy.md)):
+- **GitLab targets** (#1606, [plans/gitlab-deploy.md](plans/done/gitlab-deploy.md)):
   a `gitlab` target does for gitlab.com or a self-hosted GitLab what a
   `github` target does, by the same rules: what ships of each type, the
   source snapshot and its checks, the tag prefixes, `FolderOverlaps` and
@@ -2088,7 +2088,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   token with the Maintainer role and the `api` scope, which covers the
   container registry (a group or personal access token works the same); a
   deploy token can't call the API and is not taken.
-- **Kubernetes targets** (#1072, [plans/k8s-deploy.md](plans/k8s-deploy.md)):
+- **Kubernetes targets** (#1072, [plans/k8s-deploy.md](plans/done/k8s-deploy.md)):
   an `argoCD` target names Argo CD's namespace and project and the
   destination; the operator writes one Argo CD `Application` per Container
   and version (the repository at the release tag, path `deploy/k8s`, the
@@ -2116,7 +2116,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   `nested` (the default, `<imageRegistry>/<owner>/<name>`) or `flat`
   (`<imageRegistry>/<name>`, for a registry such as Docker Hub that takes
   one segment under the namespace) (#1770).
-- **AWS targets** (#1071, [plans/aws-deploy.md](plans/aws-deploy.md)): a
+- **AWS targets** (#1071, [plans/aws-deploy.md](plans/done/aws-deploy.md)): a
   `cloudFormation` target names a region and, as a guard, an account. CI
   synthesizes the CDK app and the release carries the cloud assembly
   (templates, manifests and file assets, no image); the operator, with the
@@ -2411,7 +2411,7 @@ c4factory, and no release ever served its `v1alpha1` (c4factory's v0.30.0
 deprecated `c4.factory.io/v1alpha1`, another group), so no install stores an
 object at it and the promise covered no user. The group became
 `factory.thopus.io` the same way, a new group with no upgrade path from the
-one before it ([plans/rename-thopus.md](plans/rename-thopus.md),
+one before it ([plans/rename-thopus.md](plans/done/rename-thopus.md),
 decision 2), and the compatibility baseline moved with it. The next version comes
 beside `v1beta1` under these rules:
 

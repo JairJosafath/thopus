@@ -493,7 +493,7 @@ ui:
   actions:
     enabled: false
 
-  ## Sign-in for the actions behind an Ingress (docs/getting-started.md, UI
+  ## Sign-in for the actions behind an Ingress (docs/getting-started/operations.md, UI
   ## actions behind an Ingress). With oidc set and actions enabled, a person
   ## signs in at the issuer (authorization code with PKCE) and every write is
   ## made as them: the UI impersonates usernamePrefix + the usernameClaim (an
@@ -695,7 +695,7 @@ gitea:
   ## to HTTPS on 443 at public addresses only.
   ## Something must serve it: gitea.ingress below, gitea.service's type, or
   ## your own proxy. Nodes pull a Container's image by this host only when a
-  ## DeployTarget's argoCD.imageRegistry names it (docs/getting-started.md,
+  ## DeployTarget's argoCD.imageRegistry names it (docs/getting-started/operations.md,
   ## "Gitea outside the cluster"). Empty, the default: Gitea has only its
   ## in-cluster URL, http://gitea.<namespace>.svc.cluster.local:3000.
   ##
@@ -753,7 +753,7 @@ gitea:
   ## (node-local) the volume, and so Gitea, can never leave its node; with a
   ## network StorageClass (a cloud's block storage, Longhorn, Ceph) a drained
   ## or lost node's Gitea starts again on another node once the volume
-  ## detaches (docs/getting-started.md, "When a node goes away").
+  ## detaches (docs/getting-started/operations.md, "When a node goes away").
   ##
   persistence:
     ## Empty: the cluster's default StorageClass.
@@ -1112,7 +1112,7 @@ catalog:
       ref: v1.3.0
       spec:
         displayName: The factory's own standard
-        description: "For the thopus's own repository, adopted: the make check CI and nothing else. Its protected paths are the fence agents may not change (docs/plans/self-hosting.md, decision 5)."
+        description: "For the thopus's own repository, adopted: the make check CI and nothing else. Its protected paths are the fence agents may not change (docs/plans/done/self-hosting.md, decision 5)."
         supportedTypes: [operator]
         supportedFrameworks: [go-kubebuilder]
         # The fence: the runner and prompt, the model credential, the sandbox and
@@ -1204,7 +1204,7 @@ catalog:
         supportedTypes: [function, service, worker, job]
         ## The Frameworks whose infra/connectors.ts calls connectDynamoDB; a
         ## Container on any other is refused at ChoicesValid (NotWired)
-        ## instead of getting a file nothing calls (docs/plans/aws-rds.md,
+        ## instead of getting a file nothing calls (docs/plans/done/aws-rds.md,
         ## decision 7).
         wiredBy: [aws-lambda-ts, aws-lambda-py, aws-lambda-go, aws-fargate-ts, aws-ec2-ts, aws-queue-ts, aws-event-ts, aws-schedule-ts]
     - kind: Connector
@@ -1216,11 +1216,11 @@ catalog:
         supportedTypes: [function, service, worker, job]
         ## The Frameworks whose infra/connectors.ts calls connectRDS; a
         ## Container on any other is refused at ChoicesValid (NotWired)
-        ## (docs/plans/aws-rds.md, decisions 6 and 7).
+        ## (docs/plans/done/aws-rds.md, decisions 6 and 7).
         wiredBy: [aws-lambda-ts, aws-lambda-py, aws-lambda-go, aws-queue-ts, aws-event-ts, aws-schedule-ts, aws-fargate-ts, aws-ec2-ts]
     ## A Domain is what a SoftwareSystem is about (spec.domainRefs); every
     ## Container of that system gets it under docs/agents/domain/<name>/,
-    ## whatever its type, so it has no supportedTypes (docs/plans/domains.md).
+    ## whatever its type, so it has no supportedTypes (docs/plans/done/domains.md).
     - kind: Domain
       name: webshop
       template: webshop-domain

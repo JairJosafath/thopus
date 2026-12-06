@@ -20,7 +20,7 @@ stack.
   *Common mistakes*.
 - **Scaffold once:** written at the Container's scaffold and never updated
   by the operator; a person may update a scaffolded copy by hand
-  (docs/plans/domains.md, decision 5).
+  (docs/plans/done/domains.md, decision 5).
 - **Shape:** `TestDomainTemplatesHaveTheShape` in
   `internal/scaffold/templates_test.go` checks every `*-domain` template:
   Markdown only, a README naming every topic file, the four headings in each.

@@ -31,12 +31,12 @@ import (
 )
 
 const (
-	guideBriefSection = "### Without a token"
+	guideBriefSection = "## Without a token"
 	verifyBriefStep   = "Getting started: a Brief without a token"
 )
 
 // TestVerifyReleaseFollowsTheGuidesBrief holds Verify Release's Brief step to
-// docs/getting-started.md's "Without a token" (#1083), so an install's Brief
+// docs/getting-started/quickstart.md's "Without a token" (#1083), so an install's Brief
 // reaches a release with the published chart and the guide alone: the step
 // runs every command of the section, in order, kubectl as $KUBECTL, from the
 // guide's clone; it changes the cluster and Gitea with nothing else; the
@@ -44,7 +44,7 @@ const (
 // script parses.
 func TestVerifyReleaseFollowsTheGuidesBrief(t *testing.T) {
 	root := filepath.Join("..", "..")
-	commands := guideCommands(t, readFile(t, root, "docs", "getting-started.md"), guideBriefSection)
+	commands := guideCommands(t, readFile(t, root, "docs", "getting-started", "quickstart.md"), guideBriefSection)
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
 	step := verifyReleaseStep(t, workflow, verifyBriefStep)
 	if step.WorkingDirectory != "guide" {
@@ -186,7 +186,7 @@ func TestStandInReleasesOnTheChartsCatalog(t *testing.T) {
 			"want a Deployment and the Container released",
 			container.Name, container.Framework, container.Deployment, plan.Releases)
 	}
-	section := guideSection(t, readFile(t, root, "docs", "getting-started.md"), guideBriefSection)
+	section := guideSection(t, readFile(t, root, "docs", "getting-started", "quickstart.md"), guideBriefSection)
 	if says := "`" + container.Framework + "` with\n`" + container.Deployment + "`"; !strings.Contains(section, says) &&
 		!strings.Contains(section, strings.ReplaceAll(says, "\n", " ")) {
 		t.Errorf("%q doesn't say the stand-in takes %s with %s, as it does on the chart's catalog",
@@ -297,7 +297,7 @@ func guideSection(t *testing.T, guide, heading string) string {
 	t.Helper()
 	_, section, ok := strings.Cut(guide, "\n"+heading+"\n")
 	if !ok {
-		t.Fatalf("docs/getting-started.md has no %q", heading)
+		t.Fatalf("the guide's page has no %q", heading)
 	}
 	var kept []string
 	fenced := false

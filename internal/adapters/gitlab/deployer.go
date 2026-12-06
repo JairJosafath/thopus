@@ -17,7 +17,7 @@ limitations under the License.
 // Package gitlab is the Deployer of a DeployTarget's gitlab member: each
 // release ships as a GitLab release of one project, its files in the
 // project's generic package registry and linked from the release, which is
-// made last since GitLab has no drafts (docs/plans/gitlab-deploy.md).
+// made last since GitLab has no drafts (docs/plans/done/gitlab-deploy.md).
 package gitlab
 
 import (
@@ -81,7 +81,7 @@ func (d *Deployer) client(t ports.Target) (GitLabProject, error) {
 
 // Check reads the project with the target's token and the token's scopes: a
 // token GitLab refuses, one that can't see the project, or one without the
-// api scope refuses the credential (docs/plans/gitlab-deploy.md, Decision 2).
+// api scope refuses the credential (docs/plans/done/gitlab-deploy.md, Decision 2).
 func (d *Deployer) Check(ctx context.Context, t ports.Target) error {
 	c, err := d.client(t)
 	if err != nil {
@@ -115,7 +115,7 @@ func packageName(app string) string {
 
 // Ship takes the next write of shipping s as a GitLab release: with a source
 // folder set, the release's source goes out first, as one commit on the
-// default branch and its source tag (docs/plans/gitlab-deploy.md, Decision
+// default branch and its source tag (docs/plans/done/gitlab-deploy.md, Decision
 // 4), and the release is of that commit; then the first of the release's
 // files the project's generic package lacks, or holds at another size, is
 // uploaded; with them all there the image is copied to the project's
@@ -174,7 +174,7 @@ func (d *Deployer) Ship(ctx context.Context, t ports.Target, s ports.Shipment) e
 	step := model.NextGitLabStep(ship, facts)
 	if step.Action == model.PublishCreateRelease && plan.Image && s.CopyImage != nil {
 		// The files are there: the image goes next, when the project takes
-		// it, and the release, last, names it (docs/plans/gitlab-deploy.md,
+		// it, and the release, last, names it (docs/plans/done/gitlab-deploy.md,
 		// Decisions 3 and 5). The project is asked here, once per release.
 		info, err := c.Project(ctx)
 		if err != nil {
@@ -201,7 +201,7 @@ func (d *Deployer) Ship(ctx context.Context, t ports.Target, s ports.Shipment) e
 
 // takesImage says whether the project takes image, s's image by digest:
 // its container registry is on, its registry prefix names a path for the
-// images, and the token may read and write it (docs/plans/gitlab-deploy.md,
+// images, and the token may read and write it (docs/plans/done/gitlab-deploy.md,
 // Decision 5). The api scope grants the whole registry (#1980); without it,
 // the copy's first call is a pull of the source tag, which GitLab grants
 // with read_registry, and write_registry grants the push alone (#1956). An

@@ -21,7 +21,7 @@ import (
 	"testing"
 )
 
-// TestArgoCDRepoURL covers docs/plans/k8s-deploy.md's decision 9 (#1590): the
+// TestArgoCDRepoURL covers docs/plans/done/k8s-deploy.md's decision 9 (#1590): the
 // Git host's address as the other cluster sees it replaces the clone URL's.
 func TestArgoCDRepoURL(t *testing.T) {
 	clone := "http://gitea-http.gitea.svc.cluster.local:3000/acme/orders-api.git"

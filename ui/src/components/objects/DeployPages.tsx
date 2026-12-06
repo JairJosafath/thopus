@@ -133,7 +133,7 @@ function GitHubFacts({ target }: { target: DeployTarget }) {
 
 /**
  * A gitlab target's tags, source and image, each unset part as the operator
- * fills it (docs/plans/gitlab-deploy.md, decisions 1, 4 and 5). The image's
+ * fills it (docs/plans/done/gitlab-deploy.md, decisions 1, 4 and 5). The image's
  * registry is the project's own, which the operator reads from the project:
  * named for gitlab.com, a placeholder for a self-hosted instance.
  */

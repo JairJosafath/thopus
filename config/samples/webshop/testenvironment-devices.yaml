@@ -15,7 +15,7 @@
 #
 # Not in kustomization.yaml: it needs a real account, a Device Farm project
 # and device pool in us-west-2, and Secret devices-aws, whose key may use
-# them (docs/getting-started.md, "Run an app's tests on real phones"):
+# them (docs/getting-started/agents.md, "Run an app's tests on real phones"):
 #
 #   kubectl -n webshop create secret generic devices-aws \
 #     --from-literal=accessKeyId=... --from-literal=secretAccessKey=...

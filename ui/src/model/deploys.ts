@@ -93,7 +93,7 @@ export function githubImage(target: DeployTarget, container = '<container>'): st
 /**
  * The keys a gitlab target's Secret holds, by name: the operator reads them
  * (internal/model, GitLabSecretToken), the UI never does. One token, any
- * GitLab access token (docs/plans/gitlab-deploy.md, decision 2); the project's
+ * GitLab access token (docs/plans/done/gitlab-deploy.md, decision 2); the project's
  * registry takes the same one, so there is no second key for images.
  */
 export const GITLAB_SECRET_KEYS = { token: 'token' } as const
@@ -128,7 +128,7 @@ export function gitlabReleasesURL(target: DeployTarget): string | undefined {
  * The image a Container's release goes to at a gitlab target: the project's
  * container_registry_image_prefix, <registry>/<project> lower-cased, then
  * /<container>, or the prefix alone when the target's tagPrefix is ""
- * (docs/plans/gitlab-deploy.md, decision 5). The registry is
+ * (docs/plans/done/gitlab-deploy.md, decision 5). The registry is
  * registry.gitlab.com for gitlab.com; a self-hosted instance's is shown as
  * <registry>, since only the project tells it. Undefined for another member.
  */

@@ -35,7 +35,7 @@ func cdkReader(framework string) func(string) ([]byte, error) {
 }
 
 // TestParseCDKAssembly reads the trimmed make dist of each AWS Framework at
-// both tiers (docs/plans/aws-deploy.md, decision 10).
+// both tiers (docs/plans/done/aws-deploy.md, decision 10).
 func TestParseCDKAssembly(t *testing.T) {
 	tests := []struct {
 		framework, stack, asset string
@@ -209,7 +209,7 @@ func TestCDKEnv(t *testing.T) {
 	}
 }
 
-// TestCDKImageCopy covers docs/plans/aws-deploy.md's decision 8 (#1610):
+// TestCDKImageCopy covers docs/plans/done/aws-deploy.md's decision 8 (#1610):
 // a Fargate stack's image goes to the bootstrap's ECR repository of its
 // qualifier, tagged the digest's hex, as the image-publishing role.
 func TestCDKImageCopy(t *testing.T) {
@@ -348,7 +348,7 @@ func cfnPattern(s string, name bool) bool {
 	return true
 }
 
-// TestCloudFormationDeployState covers docs/plans/aws-deploy.md, decision 7:
+// TestCloudFormationDeployState covers docs/plans/done/aws-deploy.md, decision 7:
 // the newest event's token gives the version, the stack status the phase.
 func TestCloudFormationDeployState(t *testing.T) {
 	tok := func(v string) string {

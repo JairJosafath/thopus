@@ -150,7 +150,7 @@ this table holds what this plan needs from it.
 | Step | Needs | Done when |
 | --- | --- | --- |
 | 1. This plan, and the note on the launch plan's decision 8 | | merged |
-| 2. The rename to thopus, plan [rename-thopus.md](rename-thopus.md), #394: **done**, all eight steps (#405, #434 to #437 and #438; the owner's step 8, #402, moved the running factory); #394 and #402 are closed | the owner's steps 1 and 2: the domain the API group goes under, and where the repository lives | see *The rename* below |
+| 2. The rename to thopus, plan [rename-thopus.md](done/rename-thopus.md), #394: **done**, all eight steps (#405, #434 to #437 and #438; the owner's step 8, #402, moved the running factory); #394 and #402 are closed | the owner's steps 1 and 2: the domain the API group goes under, and where the repository lives | see *The rename* below |
 | 3. The ontology engine | step 2; its own plan, after the discussion the owner asked for | the C4 kinds are gone from main, the webshop, the reference app, is built through the engine, and several units of one system can share a repository (#270, below) |
 | 4. A first run in five minutes | step 3; the launch plan's steps for the owner that a stranger's install waits on (the release tag, the public packages) | one command on a machine with Docker that never ran thopus ends, within five minutes, in a running thopus that has taken an idea to a merged change on the stand-in agent, with no key; the same command with a model key does it with a real agent. It takes over what is open of #53, whose ten minutes it replaces; see below |
 | 5. What is open and what is paid, written down | step 2 | README and GOVERNANCE.md say decisions 1 and 2 in a few lines, and `TRADEMARK.md` says who may use the name thopus for what; an owner's session writes them (licensing, trade marks and governance are reserved) |
@@ -178,12 +178,16 @@ for is kept here so the steps' plans start from it.
 - **#53, a first run in ten minutes, into step 4.** In: `hack/quickstart.sh`
   (Docker only, pinned `kind`, `kubectl` and `helm` with checksums, the
   stand-in Brief, the UI forwarded, `--down`) and README's first screen.
-  Open, and step 4's to finish: `docs/getting-started.md` cut into pages
-  (quickstart, a first real app with a model, Briefs, deploys, chat,
-  operations, troubleshooting) with `hack/release.sh` checking the version
-  where it moves; *Verify Release* running the script for each minor; the
-  time from the command to the UI measured on a hosted runner and stated
-  in README; the script working on Linux, macOS and WSL with 8 GiB free,
+  Done (2026-12-06): `docs/getting-started.md` cut into pages, the install
+  on the first and the rest under `docs/getting-started/` (quickstart, a
+  first app with a real agent, Briefs, agents and models, releases and
+  deploys, operations, troubleshooting; chat stays the chart's README's and
+  `docs/chat-slack.md`, as the guide had no chat section of its own), with
+  `hack/release.sh` checking and bumping the `VERSION` of every page that
+  sets one (`hack/release_test.sh`, `test/chart/guide_version_test.go`).
+  Open, and step 4's to finish: *Verify Release* running the script for
+  each minor; the time from the command to the UI measured on a hosted
+  runner and stated in README; the script working on Linux, macOS and WSL with 8 GiB free,
   and the second command that swaps the stand-in for a real agent. The
   run on a real machine stays a person's check, #365.
 

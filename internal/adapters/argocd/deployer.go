@@ -18,7 +18,7 @@ limitations under the License.
 // release ships as one Argo CD Application in the target's Argo CD namespace
 // that points at the Container's repository at the release tag and sets the
 // image; Argo CD rolls it out and the Application's status says how far it
-// got (docs/plans/k8s-deploy.md, decisions 2 to 4). Nothing is written to the
+// got (docs/plans/done/k8s-deploy.md, decisions 2 to 4). Nothing is written to the
 // repository, and an Application is never deleted.
 package argocd
 

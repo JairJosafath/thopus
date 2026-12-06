@@ -1344,7 +1344,7 @@ type ClusterOverrides = { [K in keyof DatabaseClusterProps]?: DatabaseClusterPro
 
 /**
  * An Aurora cluster in `stack` as the rds Connector builds it for `tier`
- * (docs/plans/aws-rds.md), as far as the Standard's rules read it; `props`
+ * (docs/plans/done/aws-rds.md), as far as the Standard's rules read it; `props`
  * override any of it, and `keyPolicy` is its key's removal policy.
  */
 function probeCluster(

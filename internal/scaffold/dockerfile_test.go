@@ -33,7 +33,7 @@ var crossBuildPending = map[string]string{}
 // renders, in each combination of templateCombos (so each Framework
 // k8s-manifests writes one for): the image runner builds linux/amd64 and
 // linux/arm64 with no emulation, so a RUN in a stage not built on
-// $BUILDPLATFORM would fail the release (docs/plans/images.md, decision 3).
+// $BUILDPLATFORM would fail the release (docs/plans/done/images.md, decision 3).
 func TestDockerfilesRunOnlyOnTheBuildPlatform(t *testing.T) {
 	seen := 0
 	for _, c := range templateCombos {

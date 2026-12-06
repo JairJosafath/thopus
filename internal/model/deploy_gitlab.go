@@ -24,7 +24,7 @@ import (
 
 // GitLabSecretToken is the key of a gitlab target's Secret holding its
 // credential: any GitLab access token, sent as PRIVATE-TOKEN
-// (docs/plans/gitlab-deploy.md, Decision 2).
+// (docs/plans/done/gitlab-deploy.md, Decision 2).
 const GitLabSecretToken = "token" //nolint:gosec // a key name, not a credential
 
 // GitLabWeb is gitlab.com, where a target without url publishes.
@@ -41,7 +41,7 @@ type GitLabHosts struct {
 
 // GitLabHostsOf are the hosts of a gitlab target whose url is url: gitlab.com
 // when "", else the instance at url, a trailing slash dropped, its API under
-// /api/v4 (docs/plans/gitlab-deploy.md, Decision 1). A url with a path is an
+// /api/v4 (docs/plans/done/gitlab-deploy.md, Decision 1). A url with a path is an
 // instance under a relative URL root, and its API sits under that path.
 func GitLabHostsOf(url string) GitLabHosts {
 	url = strings.TrimRight(strings.TrimSpace(url), "/")
@@ -52,7 +52,7 @@ func GitLabHostsOf(url string) GitLabHosts {
 }
 
 // GitLabShip is a release shipped as a GitLab release
-// (docs/plans/gitlab-deploy.md, Decision 3).
+// (docs/plans/done/gitlab-deploy.md, Decision 3).
 type GitLabShip struct {
 	// Tag, Name and Body are the release's tag, name and description, the
 	// description ending in Marker (ReleaseBody).
@@ -83,7 +83,7 @@ type GitLabFacts struct {
 
 // NextGitLabStep is the next write of shipping r to a GitLab project that
 // holds have. GitLab has no drafts, so the release is made last, in one
-// call, and a release of the tag means it is out (docs/plans/gitlab-deploy.md,
+// call, and a release of the tag means it is out (docs/plans/done/gitlab-deploy.md,
 // Decision 3): ours, marked, is PublishDone at its URL; one without the
 // marker, or the tag at another commit than r's, is TagTaken and left alone.
 // Otherwise the first of r's files the package lacks, or holds at another
@@ -123,7 +123,7 @@ func gitLabTagTaken(format string, args ...any) PublishStep {
 }
 
 // GitLabDeployFacts are what the gitlab member read of a target's project for
-// one entry of a Container's spec.deploy (docs/plans/gitlab-deploy.md,
+// one entry of a Container's spec.deploy (docs/plans/done/gitlab-deploy.md,
 // Decision 3).
 type GitLabDeployFacts struct {
 	// App is the Container's namespace/name, whose markers name it; Version

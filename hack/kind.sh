@@ -26,14 +26,14 @@ CONTAINER_TOOL=${CONTAINER_TOOL:-docker}
 
 # The in-cluster Gitea as a node pulls from it. The operator pushes a
 # Container's image to Gitea's registry at GITEA_HOST and writes that name,
-# with its digest, into the Deployment it ships (docs/plans/k8s-deploy.md,
+# with its digest, into the Deployment it ships (docs/plans/done/k8s-deploy.md,
 # decision 7). The node has no cluster DNS, so containerd resolves the name
 # through a hosts.toml that points it at the Service's fixed ClusterIP
 # (config/gitea/service.yaml; Kind's service range is 10.96.0.0/16, .1 is the
 # API server and .10 kube-dns). This is the test environment's shortcut: a
 # real cluster pulls from a registry with a real name and TLS, which the
 # chart's gitea.externalURL and a DeployTarget's argoCD.imageRegistry give
-# (docs/getting-started.md, "Gitea outside the cluster", #121).
+# (docs/getting-started/operations.md, "Gitea outside the cluster", #121).
 GITEA_HOST=gitea.gitea.svc.cluster.local:3000
 GITEA_CLUSTER_IP=10.96.0.30
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Refresh the CDK bootstrap template the cloudFormation Deployer embeds
-# (internal/adapters/cloudformation, docs/plans/aws-deploy.md, #1608): fetch the
+# (internal/adapters/cloudformation, docs/plans/done/aws-deploy.md, #1608): fetch the
 # npm tarball of the `aws-cdk` CLI the templates pin, take its
 # bootstrap-template.yaml, and write it as bootstrap-template-v<N>.yaml, N being
 # the template's CdkBootstrapVersion; older bootstrap-template-v*.yaml go.

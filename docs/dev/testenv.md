@@ -99,7 +99,7 @@ template needs a row there. In tests, write with merge patches
 | `fmt`, `vet`, `lint` | on the packages [gta](https://github.com/digitalocean/gta) says the change affects: those a changed file lies in and those that depend on them. On none after a change to `go.mod` or `go.sum` alone, which lie in no package. `lint` on every package after a change to `.golangci.yml` or `.custom-gcl.yml` |
 | `validate-yaml`, `test-hack`, `ui-test` | a file among the tier's inputs changed ([devices.md](devices.md#memory-on-the-cluster-device) lists them), unless those inputs already passed on this device |
 | `doc-links`, `license-headers`, `readers` | three scans of the whole repository that the shell tests make, each by itself when a file it reads changed and the shell tests don't run: a Markdown file, or a file that is gone, which a link may name (`hack/check-doc-links.sh`); a Go file (`hack/check-license-headers.sh`); a Go test or the readers table (`hack/check-readers.sh`). They take seconds |
-| `names` | the rename's ratchet (`hack/check-names.sh`, #395, [the plan](../plans/rename-thopus.md)): any file changed. The old name, in any case and as a whole word, in a file's text or path outside the prefixes of `hack/names-allowlist.txt` fails, and so does a line of the list that no longer names a file with it: each step of the rename removes the lines of the files it cleared. It takes a second; the shell tests run it too, and *Secrets*, the one workflow every change starts, runs `make names` |
+| `names` | the rename's ratchet (`hack/check-names.sh`, #395, [the plan](../plans/done/rename-thopus.md)): any file changed. The old name, in any case and as a whole word, in a file's text or path outside the prefixes of `hack/names-allowlist.txt` fails, and so does a line of the list that no longer names a file with it: each step of the rename removes the lines of the files it cleared. It takes a second; the shell tests run it too, and *Secrets*, the one workflow every change starts, runs `make names` |
 | `test` | on the packages `make test` selects, below |
 
 So a docs-only change runs the link check, the names and nothing else, in two seconds,
@@ -200,7 +200,8 @@ tests read it, the readers table in `hack/test-packages.sh`: `templates/`,
 `test/e2e/testdata/`, the CloudFormation adapter's `testdata/`, the report
 fixture the UI's tests share with `internal/model`'s
 (`ui/src/model/testdata/`, #66), the workflows
-and `docs/getting-started.md` (`test/chart`), every Dockerfile and
+and `docs/getting-started.md` with its pages under `docs/getting-started/`
+(`test/chart`), every Dockerfile and
 `.dockerignore` (`cmd`), every Go file (`internal/ports`, whose
 `TestHostNeutral` reads them all), and the `hack/` files Go tests read
 (`hack/seed/`, `hack/boilerplate.go.txt`, `hack/setup.sh`, `hack/release.sh`,
@@ -378,7 +379,7 @@ install subtests skip, and say so; the publish still runs (#1702).
 The GitHub adapter passes the six contract suites (GitHost, Issues, CI,
 AgentAccess, Registry and Events) against the fake GitHub
 (`internal/adapters/github/githubtest`) in `make test`. `make test-github`
-runs the same suites against GitHub itself (#82), so what the fake encodes is
+runs the same suites against GitHub itself (#82 built it; the run is #362), so what the fake encodes is
 checked against GitHub's own answers. A person runs it with an organization
 of their own; agents never hold a GitHub credential, and no pull request
 waits for it.
@@ -506,7 +507,7 @@ turn *UI* red with no page changed (#109).
 
 The relay is retired, and its scripts are gone: the factory works
 its own issues in Gitea, through the Crew `thopus`. How that runs is in
-[docs/plans/self-hosting.md](../plans/self-hosting.md).
+[docs/plans/done/self-hosting.md](../plans/done/self-hosting.md).
 
 A human who works an issue by hand still finds it on GitHub
 (`JairJosafath/thopus`), and `hack/lib/github.sh` does every GitHub call,
@@ -559,7 +560,7 @@ main merged in by GitHub first). `yolo status` turns the mode off itself when
 the Maintainer report is the only open issue.
 
 The simple path (#1524) needs no switch: a pull request that changes only files
-nothing but the docs read (`docs/` but `docs/getting-started.md`,
+nothing but the docs read (`docs/` but `docs/getting-started.md` and its pages,
 `.claude/skills/`, and `*.md` anywhere but the root README.md and under
 `templates/`, `dist/` or `ui/`), under 200 lines in all, merges through `land`
 without a heavy-job slot or the merge turn, with `make test-hack` only when one
@@ -576,10 +577,13 @@ that touch it (`THOPUS_HUMAN_CLUSTER=1 hack/lib/github.sh cluster acquire`, then
 
 ### Checking a release
 
-The maintainer cuts a release from a sweep with one command:
+An owner's session cuts a release with one command
+([GOVERNANCE.md](../../GOVERNANCE.md), "What agents decide"):
 `hack/release.sh minor`, `patch` or `X.Y.Z`. From origin/main, in a worktree
 of its own, it names the version in `dist/chart/Chart.yaml` and in
-`docs/getting-started.md` (its `VERSION` and the release its prose names),
+`docs/getting-started.md` (its `VERSION` and the release its prose names) and
+in each page under `docs/getting-started/` that sets a `VERSION` (the
+upgrade's),
 merges that bump as a pull request of its own with a merge commit, and pushes
 the tag `vX.Y.Z` on the merge commit, so the guide at a tag installs that
 tag's release (#370). It refuses a version that isn't above the chart's, or
@@ -589,7 +593,7 @@ guide names another version; `hack/release_test.sh` holds both to that, and
 `test/chart/guide_version_test.go` keeps main's guide on the chart's version.
 
 A release that deprecates a version gives its drop issue the date: once the
-release is published, the maintainer writes the earliest drop date (the
+release is published, the session that cut it writes the earliest drop date (the
 release's date plus 90 days) into that issue's body. The CRDs' warnings,
 the guide and the chart's README name the rule ("a release 90 or more days
 after vX.Y.Z"), never the date (#1983). No version is deprecated today:

@@ -120,11 +120,11 @@ const GHCRHost = "ghcr.io"
 
 // DeployMemberGitLab ships each release as a GitLab release on gitlab.com or
 // a self-hosted GitLab: its files to the project's generic package registry,
-// then the release linking them (docs/plans/gitlab-deploy.md).
+// then the release linking them (docs/plans/done/gitlab-deploy.md).
 const DeployMemberGitLab = "gitlab"
 
 // Settings of a gitlab target, as its adapter reads them
-// (docs/plans/gitlab-deploy.md, Decision 1).
+// (docs/plans/done/gitlab-deploy.md, Decision 1).
 const (
 	// GitLabSettingURL is a self-hosted GitLab's https://host[:port][/path],
 	// unset for gitlab.com (GitLabHostsOf).
@@ -136,7 +136,7 @@ const (
 )
 
 // DeployMemberCloudFormation ships each release's CDK assembly as
-// CloudFormation stacks in an AWS account and region (docs/plans/aws-deploy.md).
+// CloudFormation stacks in an AWS account and region (docs/plans/done/aws-deploy.md).
 // A Container needs a Framework that deploys itself, whose synth is the
 // assembly, and the gitea-release Deployment, whose release carries it.
 const DeployMemberCloudFormation = "cloudFormation"
@@ -174,12 +174,12 @@ var deployMembers = map[string]DeployMember{
 		Holds: "a fine-grained token for the repository alone, with Contents read and write, or the IDs and " +
 			"private key of a GitHub App installed on it with Contents read and write"},
 	// An argoCD target has no Secret: the operator's own ServiceAccount
-	// writes the Applications (docs/plans/k8s-deploy.md, decision 2).
+	// writes the Applications (docs/plans/done/k8s-deploy.md, decision 2).
 	DeployMemberArgoCD: {Name: DeployMemberArgoCD, Tool: "Argo CD",
 		Needs: []DeployNeed{{What: "a Deployment that writes " + ArgoCDManifestsPath + "/",
 			Met: func(c DeployContainer) bool { return c.Deployment == DeploymentK8sManifests }}}},
 	// Any GitLab access token works: a project access token with the
-	// Maintainer role is the narrowest (docs/plans/gitlab-deploy.md,
+	// Maintainer role is the narrowest (docs/plans/done/gitlab-deploy.md,
 	// Decision 2). A GitLab release needs nothing of a Container but its
 	// releases.
 	DeployMemberGitLab: {Name: DeployMemberGitLab, Tool: "GitLab", SecretKeys: []string{GitLabSecretToken},

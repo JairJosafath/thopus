@@ -1,4 +1,4 @@
-# orders-cli's Crew with approval rules (docs/getting-started.md, "Start
+# orders-cli's Crew with approval rules (docs/getting-started/first-app.md, "Start
 # small"): the Crew merges documentation on CI alone, reviews and merges
 # everything else itself, and holds what changes the dependencies, is
 # labelled risk/high or changes more than 400 lines until a person approves

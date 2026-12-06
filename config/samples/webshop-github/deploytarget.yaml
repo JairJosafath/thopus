@@ -1,4 +1,4 @@
-# Where the webshop publishes on GitHub (docs/getting-started.md, "Publish a
+# Where the webshop publishes on GitHub (docs/getting-started/deploys.md, "Publish a
 # service on GitHub"): each release of a Container naming webshop-oss in
 # spec.deploy becomes a GitHub release of your-name/webshop. source: {}
 # commits the app's own files at the release's tag into a folder named after

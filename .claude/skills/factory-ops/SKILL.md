@@ -7,7 +7,7 @@ description: For a human only (agents never touch a cluster) - watch and drive t
 
 Commands for a Kind cluster of the device's pool: `thopus`, `thopus-2`,
 ... Kind is a tier only a human runs: an agent never leases, creates or
-deploys to a cluster, and a headless session (the relay) never uses this
+deploys to a cluster, and a headless session never uses this
 skill; `make check` is its gate. A human who changes or verifies a cluster
 first leases one (`THOPUS_HUMAN_CLUSTER=1 hack/lib/github.sh cluster acquire`
 prints its name; `cluster pool` shows them all); make targets in its checkout then use that cluster

@@ -428,7 +428,7 @@ jobs:
             { $KUBECTL -n webshop describe pod pull-check | tail -20; exit 1; }
           $KUBECTL -n webshop delete pod pull-check
 
-      # docs/getting-started.md, "The model and the Crew", with the samples
+      # docs/getting-started/first-app.md, "The model and the Crew", with the samples
       # named above. Since the chart installs the catalog and the Agents they
       # pin nothing; older samples are set to the installed release (the
       # agent-go tag and the template refs of its templates/versions.txt), and
@@ -483,7 +483,7 @@ jobs:
           SLEEP=2 nohup bash -c 'guide/hack/multinode.sh drain-under-task "$1"; echo $? >"$1.exit"' _ \
             "$EVIDENCE/drain.txt" >"$EVIDENCE/drain.log" 2>&1 &
 
-      # docs/getting-started.md, "Without a token", command for command, from
+      # docs/getting-started/quickstart.md, "Without a token", command for command, from
       # the guide's clone: the chart's Agent stand-in plans
       # config/samples/brief/stand-in.yaml from the catalog, its Container
       # scaffolds on go-cli with gitea-release, its Crew merges the issue,

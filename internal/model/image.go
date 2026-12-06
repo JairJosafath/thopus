@@ -19,7 +19,7 @@ package model
 import "golang.org/x/mod/semver"
 
 // The states of a release's image, Container.status.image.state
-// (docs/plans/images.md, decision 8).
+// (docs/plans/done/images.md, decision 8).
 const (
 	// ImageStatePublished means the owner's registry has the image under the
 	// release's tag.
@@ -60,7 +60,7 @@ const DeploymentHostRelease = DeploymentGiteaRelease
 
 // FrameworkAWSFargate is the catalog Framework that deploys a service to
 // ECS on Fargate; its release builds the service's image, which its stack
-// takes by digest (docs/plans/aws-deploy.md, decision 8).
+// takes by digest (docs/plans/done/aws-deploy.md, decision 8).
 const FrameworkAWSFargate = "aws-fargate-ts"
 
 // FargateImageMinRef is the first aws-fargate-ts tag whose release workflow
