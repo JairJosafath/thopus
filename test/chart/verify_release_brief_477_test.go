@@ -72,7 +72,7 @@ func TestVerifyReleaseKeepsTheChartsGitProvider(t *testing.T) {
 		t.Skip("config/samples has no GitProvider of the dev Kind's runner images to keep off the chart's")
 	}
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
-	step := workflowStep(t, workflow, "verify-release", "Scaffold orders-api")
+	step := verifyReleaseStep(t, workflow, "Scaffold orders-api")
 	drop := "$KUBECTL kustomize config/samples | guide/hack/drop-kind.sh GitProvider gitea | $KUBECTL apply -f -"
 	if !strings.Contains(step.Run, drop) {
 		t.Errorf("step %q doesn't apply config/samples without its GitProvider gitea (%q); "+
@@ -83,11 +83,9 @@ func TestVerifyReleaseKeepsTheChartsGitProvider(t *testing.T) {
 			"and passes", "Scaffold orders-api")
 	}
 	// Only where the chart made no GitProvider gitea does the whole sample go on.
-	for _, line := range strings.Split(step.Run, "\n") {
-		if strings.TrimSpace(line) == "$KUBECTL apply -k config/samples" &&
-			!strings.Contains(step.Run, "if $KUBECTL -n webshop get gitprovider gitea") {
-			t.Errorf("step %q applies all of config/samples over the chart's GitProvider gitea (#477)", "Scaffold orders-api")
-		}
+	if strings.Contains(step.Run, "$KUBECTL apply -k config/samples") &&
+		!strings.Contains(step.Run, "if $KUBECTL -n webshop get gitprovider gitea") {
+		t.Errorf("step %q applies all of config/samples over the chart's GitProvider gitea (#477)", "Scaffold orders-api")
 	}
 }
 
@@ -98,7 +96,7 @@ func TestVerifyReleaseKeepsTheChartsGitProvider(t *testing.T) {
 func TestVerifyReleaseBriefFailsFastWhenStuck(t *testing.T) {
 	root := filepath.Join("..", "..")
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
-	step := workflowStep(t, workflow, "verify-release", verifyBriefStep)
+	step := verifyReleaseStep(t, workflow, verifyBriefStep)
 	for _, want := range []string{
 		"hack/stuck-pods.sh",
 		"poll_check=watch_release until_field crew/stand-in-demo '{.status.lastRelease.run}'",

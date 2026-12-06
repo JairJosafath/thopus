@@ -170,6 +170,8 @@ spec:
     planner: {name: stand-in}
     implementer: {name: stand-in}
     reviewer: {name: stand-in}
+  releaseCadence:
+    every: Release
 EOF
 }
 
