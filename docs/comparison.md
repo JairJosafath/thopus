@@ -15,7 +15,7 @@ in the cloud on a timer, then a full loop".
 
 thopus runs that loop, and one stage before it: it builds the repositories
 themselves from a model of the software and pinned templates, and keeps them
-current. [README.md](../README.md#the-loop) draws the loop,
+current. [README.md](../README.md#how-it-works) draws the loop,
 [design.md](design.md) is the specification.
 
 ## The short answer
@@ -40,7 +40,7 @@ current. [README.md](../README.md#the-loop) draws the loop,
 | Git host | GitHub: an organization on github.com or a GitHub Enterprise Server, CI on GitHub Actions ([github.md](github.md)); or the Gitea the chart installs, or GitLab. **The run against a real GitHub organization is still to come (#362)** | GitHub |
 | Loop: triage, spec, implement, review | yes, each an Agent a Crew names | yes, each a label-triggered job |
 | Loop: verify | a verifier Agent runs the change against each acceptance criterion before the merge | listed as a stage of Warp Factories |
-| Loop: ship | releases, and deploys through GitHub, CloudFormation, Argo CD or Flux, with your approval | not described in the public workflows |
+| Loop: ship | releases, and deploys through GitHub or GitLab releases, CloudFormation or Argo CD, with your approval | not described in the public workflows |
 | Loop: monitor | a failed or degraded deploy files a bug, and so does an alert from Alertmanager, Sentry or any tool that posts JSON, counted on its issue when it fires again and folded past a daily limit ([alerts.md](alerts.md)) | listed as a stage of Warp Factories |
 | Who merges | the factory, once CI, the reviewer and the verifier pass; a person approves specs and deploys, and the changes a Crew's `approval` rules hold for one: by path, label and size, with documentation on CI alone if you say so. The triager labels an issue `risk/high` for those rules, and the reviewer can hold a change for you that no rule names, never let one past a rule | a person merges each pull request in the documented workflow; setup asks where people enter, such as high-risk changes |
 | New software | describe a C4-style model or a Brief in plain words; the operator scaffolds each repository from pinned templates, with CI, a devcontainer and agent guides | starts from a repository that exists |

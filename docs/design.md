@@ -5,7 +5,7 @@ and reasons, is [design-history.md](design-history.md); the plans in
 [plans/done/](plans/done/) hold every decision's why. Where this says
 *decided, not built*, the issue named builds it.
 
-[![How thopus works today: describe, scaffold once, build from issues, keep current, watch, the fence and where it runs](images/how-it-works.png)](images/how-it-works.svg)
+[![How thopus works: describe the model, scaffold once, one repository per Container, then a Crew builds from issues through triage, spec, implement, CI, review, merge, release and monitor, inside the fence](images/thopus-loop.png)](images/thopus-loop.svg)
 
 ## Purpose
 
