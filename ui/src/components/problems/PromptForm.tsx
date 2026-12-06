@@ -4,9 +4,10 @@ import { useContext, useEffect, useId, useState, type FormEvent } from 'react'
 import type { ProblemWriter } from '../../k8s/problems'
 import { RefreshSession } from '../../lib/hooks'
 import { SignInLink } from '../Account'
-import { WarningIcon } from '../icons'
+import { ArrowUpIcon, WarningIcon } from '../icons'
 import { writeError, type WriteError } from './errors'
-import { Button } from '../ui/kit'
+import { isSendKey } from './keys'
+import { Button, Kbd } from '../ui/kit'
 
 /** A refused write's message; with a "Sign in" link when nobody signed in was the reason. */
 export function FormError({ error }: { error: WriteError }) {
@@ -24,26 +25,37 @@ export function FormError({ error }: { error: WriteError }) {
   )
 }
 
-/** A follow-up prompt for one Problem; the planner takes it in its next round. A refused prompt shows the API server's message. */
+/**
+ * A follow-up prompt for one Problem, as Figma's Composer: the planner takes
+ * it in its next round. While the planner asks (needsInput) it is the page's
+ * decision, so its button is Primary and says Answer (the UX review's R-026);
+ * else it steers, a Secondary Add. Either stays off until there is text, and
+ * ⌘↵ or Ctrl+↵ sends. A refused prompt shows the API server's message.
+ */
 export function PromptForm({
   namespace,
   name,
   writer,
   needsInput,
+  round = 0,
+  paused = false,
 }: {
   namespace: string
   name: string
   writer: ProblemWriter
   needsInput: boolean
+  /** The Problem's round, to say which round the prompt starts. */
+  round?: number
+  /** A paused Problem starts no round: its next round takes the prompt once it is resumed. */
+  paused?: boolean
 }) {
   const id = useId()
   const [prompt, setPrompt] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<WriteError>()
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!prompt.trim()) return
+  async function send() {
+    if (!prompt.trim() || sending) return
     setSending(true)
     setError(undefined)
     try {
@@ -56,24 +68,55 @@ export function PromptForm({
     }
   }
 
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    void send()
+  }
+
   return (
     <form className="problem-prompt-form" onSubmit={submit}>
       <label className="visually-hidden" htmlFor={`${id}-prompt`}>
         {needsInput ? `Answer problem ${name}` : `Add a prompt to problem ${name}`}
       </label>
-      <div className="form-row">
-        <input
+      <div className="composer">
+        <textarea
           id={`${id}-prompt`}
-          className="input"
+          className="composer-input"
+          rows={needsInput ? 3 : 2}
           value={prompt}
-          placeholder={needsInput ? 'Answer in a prompt…' : 'Add a prompt to steer it…'}
+          aria-describedby={`${id}-hint`}
+          placeholder={
+            needsInput
+              ? `Answer the planner. Your answer is added as a prompt for round ${round + 1}…`
+              : 'Add a prompt to steer it…'
+          }
           onChange={(e) => setPrompt(e.target.value)}
+          onKeyDown={(e) => {
+            if (isSendKey(e)) {
+              e.preventDefault()
+              void send()
+            }
+          }}
           disabled={sending}
         />
-        <Button variant="secondary" type="submit" disabled={sending || !prompt.trim()}>
-          {sending ? 'Adding…' : 'Add'}
-        </Button>
+        <div className="composer-foot">
+          <Kbd hidden>⌘↵</Kbd>
+          <Button
+            variant={needsInput ? 'primary' : 'secondary'}
+            size="s"
+            type="submit"
+            icon={<ArrowUpIcon size={14} />}
+            loading={sending}
+            disabled={!prompt.trim()}
+          >
+            {needsInput ? 'Answer' : 'Add'}
+          </Button>
+        </div>
       </div>
+      <p className="composer-hint" id={`${id}-hint`}>
+        {paused ? `Round ${round + 1} takes it once you resume the problem` : `Starts round ${round + 1}`} · ⌘↵ or
+        Ctrl+↵ sends
+      </p>
       {error ? <FormError error={error} /> : null}
     </form>
   )

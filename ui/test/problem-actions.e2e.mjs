@@ -218,6 +218,39 @@ describe('the Problem page’s actions', () => {
     await button('Retry orders-api #15').waitFor({ timeout: 5000 })
   })
 
+  // #489, the UX review's R-026: the composer stays off until there is text, and ⌘↵ or Ctrl+↵ sends.
+  it('adds a prompt from the composer with Ctrl+Enter', async () => {
+    const field = page.getByLabel('Add a prompt to problem webshop')
+    const add = page.getByRole('region', { name: 'Steer it' }).getByRole('button', { name: 'Add' })
+    assert.equal(await add.isDisabled(), true)
+    await field.fill('Only unopened items can be returned.')
+    assert.equal(await add.isDisabled(), false)
+    const ops = await patchOf(() => field.press('Control+Enter'))
+    assert.deepEqual(ops, [{ op: 'add', path: '/spec/prompts/-', value: 'Only unopened items can be returned.' }])
+    await page.waitForFunction(
+      (label) => globalThis.document.querySelector(`textarea[placeholder="${label}"]`)?.value === '',
+      'Add a prompt to steer it…',
+    )
+  })
+
+  // #489, the UX review's R-006: one Pause menu that says what each item stops, then a banner with Resume.
+  it('pauses from the Pause menu, then resumes from the paused banner', async () => {
+    await page.getByRole('button', { name: 'Pause problem webshop', exact: true }).click()
+    const menu = page.getByRole('menu', { name: 'Pause problem webshop' })
+    await menu.getByText('Also stops its running Tasks').waitFor({ timeout: 5000 })
+    let ops = await patchOf(() => menu.getByRole('menuitem', { name: /^Pause No new rounds/ }).click())
+    assert.deepEqual(ops, [{ op: 'add', path: '/spec/paused', value: true }])
+    const banner = page.locator('.problem-banner[role="status"]')
+    await banner.waitFor({ timeout: 5000 })
+    if (process.env.THOPUS_UI_SHOTS) {
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-problem-paused.png'), fullPage: true })
+    }
+    ops = await patchOf(() => banner.getByRole('button', { name: 'Resume problem webshop' }).click())
+    assert.deepEqual(ops, [{ op: 'add', path: '/spec/paused', value: false }])
+    await page.getByRole('button', { name: 'Pause problem webshop', exact: true }).waitFor({ timeout: 5000 })
+  })
+
   it('says to sign in, signed out in OIDC mode, instead of offering an answer or a setting', async () => {
     const writes = api.writes.length
     await open(oidcBase)

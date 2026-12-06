@@ -1,20 +1,20 @@
-// What the planner made of a Problem: its plan, apps, releases and items, folded
-// to a few of each.
+// What the planner made of a Problem: its choices, issues, apps, releases and
+// requests, folded to a few of each. Its rounds, prompts, what it made and its
+// repository are the page's timeline and side column (ProblemRounds, ProblemAside).
 
 import type { ReactNode } from 'react'
 import { describeNextRelease, type ProblemAppView, type ProblemView } from '../../model/problem'
 import { useNow } from '../../lib/hooks'
 import type { RequestView } from '../../model/requests'
 import { plural } from '../../model/describe'
-import { UsageLine, When } from '../bits'
-import { ExternalLinkIcon, RepoIcon } from '../icons'
+import { When } from '../bits'
+import { ExternalLinkIcon } from '../icons'
 import { failedAnswers, suggestionAnswers } from '../../model/answers'
 import { AnswerButtons, type AnswerContext } from './Answers'
 import { Badge } from '../ui/kit'
 
-/** How many items of a long list show before "N more"; chips are smaller, so more of them. */
+/** How many items of a long list show before "N more". */
 const SHOWN = 3
-const SHOWN_CHIPS = 6
 
 /** With `answers`, each failed issue Needs you doesn't list and each suggestion has its one-click answers. */
 export function ProblemDetails({ view, answers }: { view: ProblemView; answers?: AnswerContext }) {
@@ -48,33 +48,6 @@ export function ProblemDetails({ view, answers }: { view: ProblemView; answers?:
           />
         </>
       ) : null}
-      {view.rounds.length ? (
-        <>
-          <h4 className="section-title">
-            Rounds <span className="section-hint">newest first, with what each round’s planner used</span>
-          </h4>
-          <Clipped
-            className="problem-list problem-issues problem-rounds"
-            items={view.rounds.map((r) => (
-              <li key={r.round}>
-                <span className="mono">Round {r.round}</span>
-                {r.outcome ? <span className="field-hint"> · {r.outcome}</span> : null}
-                {r.summary ? <span className="problem-issue-title"> {r.summary}</span> : null}
-                {r.unanswered?.map((line) => (
-                  <div key={line} className="field-hint">
-                    {line}
-                  </div>
-                ))}
-                {r.usage ? (
-                  <div className="field-hint">
-                    <UsageLine usage={r.usage} />
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          />
-        </>
-      ) : null}
       {view.choices.length ? (
         <>
           <h4 className="section-title">Choices in the last round</h4>
@@ -83,22 +56,6 @@ export function ProblemDetails({ view, answers }: { view: ProblemView; answers?:
               <li key={c}>{c}</li>
             ))}
             className="bullets problem-list"
-          />
-        </>
-      ) : null}
-      {view.created.length ? (
-        <>
-          <h4 className="section-title">
-            Made <span className="section-hint">{view.created.length}</span>
-          </h4>
-          <Clipped
-            className="problem-chips"
-            shown={SHOWN_CHIPS}
-            items={view.created.map((o) => (
-              <li key={`${o.kind}/${o.name}`} className="problem-chip" title={`${o.kind} ${o.name}`}>
-                <span className="problem-chip-kind">{o.kind}</span> {o.name}
-              </li>
-            ))}
           />
         </>
       ) : null}
@@ -211,30 +168,6 @@ export function ProblemDetails({ view, answers }: { view: ProblemView; answers?:
         </>
       ) : null}
       <Requests view={view} />
-      {view.prompts.length ? (
-        <>
-          <h4 className="section-title">
-            Prompts{' '}
-            {view.waitingPrompts ? (
-              <span className="section-hint">{plural(view.waitingPrompts, 'waits', 'wait')} for the next round</span>
-            ) : null}
-          </h4>
-          <Clipped
-            className="problem-list problem-prompts"
-            items={view.prompts.map((p, i) => (
-              <li key={i} className={p.planned ? undefined : 'problem-prompt-waiting'}>
-                <span>{p.text}</span>
-                {p.planned ? null : <span className="pill pill-waiting">next round</span>}
-              </li>
-            ))}
-          />
-        </>
-      ) : null}
-      {view.repositoryURL ? (
-        <a className="problem-repo" href={view.repositoryURL} target="_blank" rel="noreferrer">
-          <RepoIcon size={14} /> Its plans, round by round <ExternalLinkIcon size={12} />
-        </a>
-      ) : null}
     </>
   )
 }
@@ -371,7 +304,15 @@ function AppLine({ app }: { app: ProblemAppView }) {
 }
 
 /** A list that shows its first few items and folds the rest behind "N more". */
-function Clipped({ items, className, shown = SHOWN }: { items: ReactNode[]; className: string; shown?: number }) {
+export function Clipped({
+  items,
+  className,
+  shown = SHOWN,
+}: {
+  items: ReactNode[]
+  className: string
+  shown?: number
+}) {
   // Folding away a single item saves nothing.
   if (items.length <= shown + 1) return <ul className={className}>{items}</ul>
   return (
