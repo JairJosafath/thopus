@@ -53,6 +53,9 @@ type Workspace struct {
 	Guide string
 	// Related are the related Units' repositories, cloned read-only.
 	Related []RelatedRepo
+	// Slice is the Unit's slice of its Problem's open context; nil when the
+	// Unit has none.
+	Slice *ContextSlice
 	// Conflicts are the files merging the base into the branch left in conflict.
 	Conflicts []string
 	// Images are the images the change adds or changes, for the reviewer.
@@ -64,6 +67,18 @@ type Workspace struct {
 
 // maxListedImages caps the images a review prompt lists.
 const maxListedImages = 50
+
+// ContextSlice is the Unit's slice of its Problem's open context: the file
+// the runner cloned and what it says, or why it could not be read.
+type ContextSlice struct {
+	File  string
+	Text  string
+	Error string
+}
+
+// maxSliceInPrompt is the most of a slice a prompt quotes; the agent reads
+// the rest in the file.
+const maxSliceInPrompt = 16 << 10
 
 // RelatedRepo is a related Unit's repository: where it was cloned, or why
 // it could not be.
@@ -607,7 +622,10 @@ ready to check, not after each edit.
 	}
 }
 
+// writeRelated says what the agent may read beside its repository: its
+// Unit's slice of the open context, and the related Units' repositories.
 func writeRelated(b *strings.Builder, ws Workspace) {
+	writeSlice(b, ws)
 	if len(ws.Related) == 0 {
 		return
 	}
@@ -644,4 +662,24 @@ func sortedCopy(s []string) []string {
 	out := slices.Clone(s)
 	slices.Sort(out)
 	return out
+}
+
+// writeSlice quotes the Unit's slice of its Problem's open context: the
+// things of any kind the planner wrote about this Unit, and what they link
+// to. thopus knows none of their kinds; the agent reads them as written.
+func writeSlice(b *strings.Builder, ws Workspace) {
+	if ws.Slice == nil {
+		return
+	}
+	if ws.Slice.Error != "" {
+		fmt.Fprintf(b, "\nThis application's slice of its problem's context could not be read: %s\n", ws.Slice.Error)
+		return
+	}
+	text := strings.TrimSpace(ws.Slice.Text)
+	clipped := ""
+	if len(text) > maxSliceInPrompt {
+		text, clipped = strings.ToValidUTF8(text[:maxSliceInPrompt], ""), " It is longer than this prompt holds: read the rest there."
+	}
+	fmt.Fprintf(b, "\nThe context of this application, read-only, in %s: what the planner knows that names it, "+
+		"and what that links to.%s\n%s\n", ws.Slice.File, clipped, text)
 }

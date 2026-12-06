@@ -118,6 +118,12 @@ const (
 	// EnvRelated lists the repositories of related Units, as
 	// name=url pairs, comma-separated. They are cloned read-only.
 	EnvRelated = "THOPUS_RELATED"
+	// EnvContextRepository is the clone URL of the repository that holds
+	// the Unit's slice of its Problem's open context, and EnvContextPath the
+	// slice's path in it. The runner clones it read-only, as a related one,
+	// and every role's prompt holds the slice.
+	EnvContextRepository = "THOPUS_CONTEXT_REPOSITORY"
+	EnvContextPath       = "THOPUS_CONTEXT_PATH"
 	// EnvProblem is the Problem a plan run plans.
 	EnvProblem = "THOPUS_PROBLEM"
 	// EnvGoRegistry is the owner's Go package registry, where GoProxy sends
@@ -216,6 +222,10 @@ type Job struct {
 	Model   string
 	// Related are the repositories of related Units, by Unit name.
 	Related map[string]string
+	// ContextRepository and ContextPath are where the Unit's slice of its
+	// Problem's open context is; empty: it has none.
+	ContextRepository string
+	ContextPath       string
 	// Problem is the Problem a plan run plans; its repository is RepoURL.
 	Problem string
 	// GoRegistry is the owner's Go package registry; empty: no GoProxy.
@@ -304,6 +314,9 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		PyPIToken:      getenv(EnvPyPIToken),
 		SpecPath:       getenv(EnvSpecPath),
 
+		ContextRepository: getenv(EnvContextRepository),
+		ContextPath:       getenv(EnvContextPath),
+
 		CheckpointDir: getenv(EnvCheckpointDir),
 		PodInfoDir:    PodInfoDir,
 	}
@@ -343,6 +356,12 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		return Job{}, err
 	}
 	job.Related = related
+	if (job.ContextRepository == "") != (job.ContextPath == "") {
+		return Job{}, fmt.Errorf("%s and %s go together", EnvContextRepository, EnvContextPath)
+	}
+	if strings.HasPrefix(job.ContextPath, "/") || slices.Contains(strings.Split(job.ContextPath, "/"), "..") {
+		return Job{}, fmt.Errorf("%s=%q is not a path in the repository", EnvContextPath, job.ContextPath)
+	}
 	criteria, err := parseCriteria(getenv(EnvCriteria))
 	if err != nil {
 		return Job{}, err

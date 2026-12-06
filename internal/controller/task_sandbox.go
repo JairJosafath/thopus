@@ -89,6 +89,9 @@ type sandboxRun struct {
 	maxRounds int32
 	// related are the related Units' repositories, by Unit name.
 	related map[string]string
+	// contextRepo and contextPath are where the Unit's slice of its
+	// Problem's open context is, from its status.context; empty for none.
+	contextRepo, contextPath string
 	// protectedPaths are the paths the agent must not change.
 	protectedPaths []string
 	// allowedPaths are the protected paths a Standard change lets this Task
@@ -226,9 +229,7 @@ func buildSandbox(run sandboxRun, scheme *runtime.Scheme, now time.Time) (*unstr
 		// and goes on from it in the sandbox's next pod.
 		env = append(env, corev1.EnvVar{Name: agentrunner.EnvCheckpointDir, Value: checkpointMount})
 	}
-	if related := relatedEnv(run.related); related != "" {
-		env = append(env, corev1.EnvVar{Name: agentrunner.EnvRelated, Value: related})
-	}
+	env = append(env, readOnlyEnv(run)...)
 	// The reviewer gets the feedback too, to check it was addressed.
 	if run.status.Feedback != "" {
 		env = append(env, corev1.EnvVar{Name: agentrunner.EnvFeedback, Value: run.status.Feedback})
@@ -670,6 +671,20 @@ func harness(agent *factoryv1beta1.Agent) string {
 		return string(factoryv1beta1.HarnessClaudeCode)
 	}
 	return string(agent.Spec.Harness)
+}
+
+// readOnlyEnv names what a run reads beside its repository: the related
+// Units' repositories, and its Unit's slice of its Problem's context.
+func readOnlyEnv(run sandboxRun) []corev1.EnvVar {
+	var env []corev1.EnvVar
+	if related := relatedEnv(run.related); related != "" {
+		env = append(env, corev1.EnvVar{Name: agentrunner.EnvRelated, Value: related})
+	}
+	if run.contextRepo != "" {
+		env = append(env, corev1.EnvVar{Name: agentrunner.EnvContextRepository, Value: run.contextRepo},
+			corev1.EnvVar{Name: agentrunner.EnvContextPath, Value: run.contextPath})
+	}
+	return env
 }
 
 // relatedEnv lists repositories as name=url pairs, sorted by name.

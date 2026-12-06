@@ -2098,3 +2098,65 @@ func TestTestsGitRunsNoAutoMaintenance(t *testing.T) {
 		}
 	}
 }
+
+// A context kind thopus never saw reaches the agent as the planner wrote
+// it: the runner clones the Unit's slice and the prompt holds it (#501).
+func TestRunGivesTheAgentItsUnitsSliceOfTheContext(t *testing.T) {
+	url := bareRepo(t, map[string]string{"README.md": "storefront\n"})
+	slice := "# The context of Unit storefront\n\n## context/stock.md\n\n---\nkind: Flibbertigibbet\nname: stock\n" +
+		"units: [storefront]\n---\nStock is counted nightly.\n"
+	problem := bareRepo(t, map[string]string{"slices/storefront.md": slice, "context/stock.md": "unused\n"})
+	root := t.TempDir()
+	for _, role := range []string{RoleImplement, RoleReview} {
+		job := testJob(t, url, role, 1)
+		job.ContextRepository, job.ContextPath = problem, "slices/storefront.md"
+		agent := &promptAgent{reply: "done", edit: "x.txt"}
+		work := filepath.Join(root, role)
+		// The reviewer's reply is no verdict: only its prompt matters here.
+		if got := Run(context.Background(), job, agent, filepath.Join(work, "repo")); got.Error != "" && role == RoleImplement {
+			t.Fatalf("Run(%s) = %+v", role, got)
+		}
+		file := filepath.Join(work, "context", "slices", "storefront.md")
+		for _, want := range []string{"kind: Flibbertigibbet", "Stock is counted nightly.", file} {
+			if !strings.Contains(agent.prompt, want) {
+				t.Errorf("%s prompt lacks %q:\n%s", role, want, agent.prompt)
+			}
+		}
+		if out, _ := exec.Command("git", "-C", filepath.Dir(filepath.Dir(file)), "remote").Output(); len(out) != 0 {
+			t.Errorf("the context clone keeps remote %q; it must not be pushable", out)
+		}
+	}
+}
+
+func TestSliceInPrompt(t *testing.T) {
+	var b strings.Builder
+	writeSlice(&b, Workspace{Slice: &ContextSlice{File: "/w/context/slices/a.md", Error: "not found"}})
+	if !strings.Contains(b.String(), "could not be read: not found") {
+		t.Errorf("an unread slice: %q", b.String())
+	}
+	b.Reset()
+	writeSlice(&b, Workspace{Slice: &ContextSlice{File: "/w/context/slices/a.md", Text: strings.Repeat("x", maxSliceInPrompt+10)}})
+	if !strings.Contains(b.String(), "read the rest there") || b.Len() > maxSliceInPrompt+500 {
+		t.Errorf("a long slice is clipped with a pointer to the file: %d bytes", b.Len())
+	}
+	b.Reset()
+	writeSlice(&b, Workspace{})
+	if b.Len() != 0 {
+		t.Errorf("no slice: %q", b.String())
+	}
+}
+
+func TestJobReadsTheContextSlice(t *testing.T) {
+	slice := map[string]string{EnvContextRepository: "http://git.example/tools/problem-shop.git", EnvContextPath: "slices/server.md"}
+	job, err := JobFromEnv(env(slice))
+	if err != nil || job.ContextRepository != slice[EnvContextRepository] || job.ContextPath != "slices/server.md" {
+		t.Fatalf("JobFromEnv() = %q %q, %v", job.ContextRepository, job.ContextPath, err)
+	}
+	for _, bad := range []map[string]string{{EnvContextPath: ""}, {EnvContextPath: "../x.md"}, {EnvContextPath: "/etc/x"}} {
+		e := maps.Clone(slice)
+		maps.Copy(e, bad)
+		if _, err := JobFromEnv(env(e)); err == nil {
+			t.Errorf("JobFromEnv(%v) = nil, want an error", bad)
+		}
+	}
+}

@@ -64,7 +64,7 @@ func projectRepositories(ctx context.Context, c client.Reader, ns, provider stri
 
 // ensureReadGit returns the Secret with the credential that reads the
 // repositories of the Unit's project on its GitProvider, its own among
-// them, made the first time, again when a repository was added, and again
+// them and the one its status.context names, made the first time, again when a repository was added, and again
 // near its end (model.TokenExpiring), as the agent's own is. A provider that
 // is no ports.ReadAccess, or a project without a repository yet, has none:
 // "".
@@ -75,8 +75,17 @@ func (r *TaskReconciler) ensureReadGit(ctx context.Context, unit *factoryv1beta1
 		return "", nil
 	}
 	names, err := projectRepositories(ctx, r.Client, unit.Namespace, unit.Spec.GitProviderRef.Name)
-	if err != nil || len(names) == 0 {
+	if err != nil {
 		return "", err
+	}
+	// The repository of the Unit's slice of its Problem's context, which its
+	// agents read as they read a related Unit's (#501).
+	if c := unit.Status.Context; c != nil && !slices.Contains(names, c.Repository) {
+		names = append(names, c.Repository)
+		slices.Sort(names)
+	}
+	if len(names) == 0 {
+		return "", nil
 	}
 	repos := make([]ports.Repository, 0, len(names))
 	for _, name := range names {

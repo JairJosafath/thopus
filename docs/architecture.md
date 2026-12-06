@@ -325,9 +325,15 @@ Each step is safe to repeat: see "Two rules keep this safe to retry" in
    it labels the issue `status/in-progress`, assigns the bot and comments.
    `unitContext` gives the agent the Unit, the Units its `spec.uses` names
    and those Units' repositories; it reads nothing of the Unit's Problem.
+   Of the open context it reads only the Unit's `status.context`, which the
+   Problem controller writes (`problem_context.go`): that repository joins
+   the read credential, and `THOPUS_CONTEXT_REPOSITORY` and
+   `THOPUS_CONTEXT_PATH` name the slice. `workkinds_unit_test.go` walks the
+   work kinds' calls and fails on one that reads a Problem or the context.
 4. In the pod, `cmd/thopus-agent` reads its job from the environment, and
    `internal/agentrunner` clones with the bot's token, clones the related
-   repositories read-only, reads the role guide (`docs/agents/<role>.md`) from the
+   repositories and the Unit's slice of its Problem's context read-only
+   (quoting the slice in the prompt), reads the role guide (`docs/agents/<role>.md`) from the
    base branch, runs the agent, runs `make check` and sends the agent back while
    it fails, pushes the branch, and writes one JSON `Result` to the termination
    message. A reviewer run answers with a JSON verdict and up to three follow-ups,

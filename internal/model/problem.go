@@ -189,6 +189,9 @@ type Plan struct {
 	// Domains are domains.yaml's: the installed Domains the Problem is
 	// about, which a round may set only while the Problem has none (#1760).
 	Domains []string
+	// Context are the context files the round adds or rewrites, from
+	// plan/context/ (opencontext.go).
+	Context []ContextFile
 }
 
 // PlanParallel is plan/parallel.yaml: the number a new prompt asked for, and
@@ -271,6 +274,9 @@ func parsePlan(files map[string]string, needModel bool) (Plan, error) {
 		return Plan{}, fmt.Errorf("%s: %w", PlanDomainsFile, err)
 	}
 	plan.Domains = domains
+	if plan.Context, err = ParseContextDir(files, PlanContextDir); err != nil {
+		return Plan{}, err
+	}
 	if s, ok := files[PlanParallelFile]; ok {
 		parallel, err := parsePlanParallel(s)
 		if err != nil {
@@ -645,6 +651,9 @@ type CurrentModel struct {
 	// ProblemUnits are the existing Units the Problem made: a plan
 	// sets the checks of only these.
 	ProblemUnits []string
+	// Context is the Problem's open context on main, context/: a round's
+	// files are checked over it.
+	Context []ContextFile
 }
 
 // Refusal is one reason a plan can't be applied, for the planner's next round.
@@ -753,6 +762,7 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 	checkChecks(plan, current, refuse)
 	checkOperations(plan, current, refuse)
 	checkDomains(plan, current, refuse)
+	checkPlanContext(plan, current, refuse)
 	return out
 }
 

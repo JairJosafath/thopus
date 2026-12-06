@@ -889,6 +889,14 @@ type UnitStatus struct {
 	// +optional
 	ActiveSessions int32 `json:"activeSessions"`
 
+	// context is where the Unit's slice of its Problem's open context is:
+	// the context files that name the Unit, and what they link to one step
+	// away. The Problem writes it each round; a Unit no context file names
+	// has none. A Task reads only this of the context, and its agents read
+	// the file (docs/plans/ontology.md, "The open context").
+	// +optional
+	Context *UnitContextStatus `json:"context,omitempty"`
+
 	// observedGeneration is the spec generation the status reflects.
 	// +optional
 	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
@@ -1050,4 +1058,17 @@ type UnitOutsideAccount struct {
 	// +kubebuilder:validation:MaxLength=1024
 	// +optional
 	Message string `json:"message,omitempty"`
+}
+
+// UnitContextStatus names a file in a repository on the Unit's GitProvider.
+type UnitContextStatus struct {
+	// repository is the Git repository's name: the Problem's.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=100
+	Repository string `json:"repository"`
+
+	// path is the slice's path in it, on main.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=255
+	Path string `json:"path"`
 }
