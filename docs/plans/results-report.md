@@ -197,7 +197,7 @@ cluster's UI, and `docs/results.md` holds screenshots from October.
   `reportTask` (`cmd/thopus-session/report.go`) read the metric facts as
   `taskMetricFacts` did in `internal/controller`, which a command of a
   devcontainer shouldn't link (the whole operator would come with it).
-  `TestReportOfTheFixture` decodes `tasks.json` into `c4v1beta1.TaskList`,
+  `TestReportOfTheFixture` decodes `tasks.json` into `factoryv1beta1.TaskList`,
   refusing a field the API's types don't have, runs the command on a fake
   cluster holding it, and compares the two files it wrote with
   `report.json` and `report.md` byte for byte. Tried: a size always read,

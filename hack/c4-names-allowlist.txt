@@ -1,0 +1,18 @@
+# The allow-list of hack/check-c4-names.sh (#499, step 1 of the ontology
+# plan): path prefixes that may still name a C4 kind of the old model. A line
+# is a prefix of a path, matched as a plain string; a # starts a comment.
+#
+# The check fails on a C4 kind outside these prefixes, and on a prefix that
+# no longer names a file that names one: the list only shrinks.
+
+# History keeps the words of its time: what was true when it was written.
+docs/plans/done/
+docs/design-history.md
+docs/results.md
+docs/screenshots/
+# The CRDs as the last release served them, which the compatibility check
+# compares against; the release that follows this change replaces them.
+test/compat/baseline/
+# Release-notes and log fixtures: commit titles and logs of the past.
+hack/testdata/
+hack/release-notes_test.sh

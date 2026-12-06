@@ -73,7 +73,7 @@ per CRD, with `storedVersions`, `storage` and `objects`; a failed pass logs
 // On fields:
 // +kubebuilder:validation:Required
 // +kubebuilder:validation:Enum=static-site;service;job;worker
-// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="softwareSystemRef is immutable"
+// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="problemRef is immutable"
 // +kubebuilder:default="value"
 ```
 

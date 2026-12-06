@@ -450,8 +450,8 @@ test or not: the 48 test files that named Gitea name none.
   take from the provider follow (`c4-ci-runner-forge`,
   `ci-forge-go-`, the namespace `forge`).
 - **What only the default host has is reached by a neutral name:**
-  `c4v1beta1.GitProviderDefault`, the kind a GitProvider without
-  `spec.provider` is (the CRD's default); `c4v1beta1.RunnerPoolCI`, the
+  `factoryv1beta1.GitProviderDefault`, the kind a GitProvider without
+  `spec.provider` is (the CRD's default); `factoryv1beta1.RunnerPoolCI`, the
   `ci` block that keeps a pool of runners, beside `RunnerPool()`;
   `model.DeploymentHostRelease`, the release Deployment by what it does;
   and the default kind's CI row (`defaultCI()` in `catalog_test.go`), whose
