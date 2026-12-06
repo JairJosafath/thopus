@@ -407,6 +407,7 @@ func (r *ProblemReconciler) adoptUnitWork(ctx context.Context, c *factoryv1beta1
 	if err != nil {
 		return err
 	}
+	provider = forUnit(provider, c)
 	repo := provider.Repository(c.Repository())
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()

@@ -37,7 +37,10 @@ type UnitSpec struct {
 
 	// place is where the Unit's code lives: a Git repository and a folder in
 	// it. Left out, the repository is named after the Unit and the code sits
-	// at its root. It can't change.
+	// at its root. Units that share a repository each have a folder of their
+	// own, none inside another's, and name the same Problem, GitProvider,
+	// Standard and Deployment: the operator fails a later one that doesn't,
+	// PlaceOverlaps or StackDiffers. It can't change.
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="place is immutable"
 	// +optional
 	Place *UnitPlace `json:"place,omitempty"`
@@ -188,18 +191,20 @@ type UnitSpec struct {
 }
 
 // UnitPlace is where a Unit's code lives.
-// +kubebuilder:validation:XValidation:rule="!has(self.path) || size(self.path) == 0",message="path must be empty: every Unit sits at its repository's root until units can share a repository"
 type UnitPlace struct {
 	// repository is the Git repository's name. Empty, it is the Unit's
-	// name, the only one it can have until units can share a repository.
+	// name. Units with a path may share one.
 	// +kubebuilder:validation:MaxLength=100
 	// +kubebuilder:validation:Pattern=`^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$`
 	// +optional
 	Repository string `json:"repository,omitempty"`
 
-	// path is the folder of the repository the Unit's code is in; empty is
-	// the repository's root, the only place a Unit can have for now.
+	// path is the folder of the repository the Unit's code is in, such as
+	// services/orders; empty is the repository's root, which a Unit then
+	// has to itself. Each part is lower case letters, digits and dashes.
+	// The Unit's releases are tagged <path>/vX.Y.Z, a root Unit's vX.Y.Z.
 	// +kubebuilder:validation:MaxLength=200
+	// +kubebuilder:validation:Pattern=`^([a-z0-9]([-a-z0-9]*[a-z0-9])?(/[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)?$`
 	// +optional
 	Path string `json:"path,omitempty"`
 }
@@ -814,6 +819,12 @@ type UnitStatus struct {
 	// +optional
 	ScaffoldedDomains []string `json:"scaffoldedDomains,omitempty"`
 
+	// keepsRepositoryRoot is true for the Unit whose scaffold made its shared
+	// repository: its Standard updates keep the Standard's files at the
+	// root, which every Unit of the repository shares (#270).
+	// +optional
+	KeepsRepositoryRoot bool `json:"keepsRepositoryRoot,omitempty"`
+
 	// appliedConnectors are the Connectors that went into the scaffold, from
 	// spec.connectorRefs as it was then. The condition Applied compares
 	// spec.connectorRefs with them.
@@ -915,7 +926,8 @@ type UnitStatus struct {
 // +kubebuilder:printcolumn:name="Repository",type=string,JSONPath=".status.repositoryURL",priority=1
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 // +kubebuilder:validation:XValidation:rule="!has(self.spec.uses) || self.spec.uses.all(u, u.unit != self.metadata.name)",message="a Unit can't use itself"
-// +kubebuilder:validation:XValidation:rule="!has(self.spec.place) || !has(self.spec.place.repository) || self.spec.place.repository == '' || self.spec.place.repository == self.metadata.name",message="place.repository is the Unit's name: every Unit has a repository of its own until units can share one"
+// +kubebuilder:validation:XValidation:rule="!has(self.spec.place) || !has(self.spec.place.repository) || !self.spec.place.repository.startsWith('problem-')",message="place.repository can't start with problem-: that is where a Problem's planner works"
+// +kubebuilder:validation:XValidation:rule="!has(self.spec.place) || !has(self.spec.place.path) || self.spec.place.path == '' || !(has(self.spec.adopt) && self.spec.adopt)",message="a Unit that adopts its repository sits at its root: adopt takes over a whole repository"
 
 // Unit is one piece of work agents build: an application with its own
 // repository. It is owned by its Problem and scaffolded exactly once.

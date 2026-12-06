@@ -276,6 +276,13 @@ func (g *Git) PullRequestReviews(_ context.Context, repo ports.Repository, numbe
 	return out, nil
 }
 
+// RepoLabels are the names of the labels owner/name has.
+func (g *Git) RepoLabels(owner, name string) []string {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	return slices.Clone(g.s.issueState().labels[owner+"/"+name])
+}
+
 // EnsureLabels creates the missing labels and makes the existing ones' exclusive
 // flag match, as the port promises.
 func (g *Git) EnsureLabels(_ context.Context, repo ports.Repository, labels []ports.Label) error {

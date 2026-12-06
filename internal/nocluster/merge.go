@@ -87,7 +87,8 @@ func Merge(ctx context.Context, env Env, m *Model, task string) (MergeResult, er
 	if s := l.unit.view.Choices().Standard; s != "" {
 		standard = modelfacts.Find(m.Objects.Standards, s)
 	}
-	rule, _, err := modelfacts.Protection(l.unit.view, l.unit.res.Provider, standard)
+	rule, _, err := modelfacts.Protection(l.unit.view, l.unit.res.Provider, standard,
+		modelfacts.SharedIdentityPaths(l.unit.obj, m.Units)...)
 	if err != nil {
 		return res, err
 	}

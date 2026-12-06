@@ -226,6 +226,7 @@ func (r *ProblemReconciler) failedToCheck(ctx context.Context, problem *factoryv
 		if err != nil {
 			return nil, err
 		}
+		provider = forUnit(provider, &c)
 		repo := provider.Repository(c.Repository())
 		issue, err := provider.GetIssue(gitCtx, repo, f.Number)
 		if errors.Is(err, ports.ErrIssueNotFound) {
@@ -391,6 +392,7 @@ func (r *ProblemReconciler) openFailed(ctx, gitCtx context.Context, problem *fac
 	if err != nil {
 		return answering{}, false, err
 	}
+	provider = forUnit(provider, &c)
 	repo := provider.Repository(c.Repository())
 	issue, err := provider.GetIssue(gitCtx, repo, a.Issue)
 	if errors.Is(err, ports.ErrIssueNotFound) {

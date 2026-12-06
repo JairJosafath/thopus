@@ -30,6 +30,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -146,7 +147,7 @@ func TestGiteaEventsIntegration(t *testing.T) {
 		"issue_label":                  {Repository: name, Number: 1},
 		"issue_assign":                 {Repository: name, Number: 1},
 		"create":                       {Repository: name, Branch: "feature"},
-		"push":                         {Repository: name, Branch: "feature"},
+		"push":                         {Repository: name, Branch: "feature", Paths: []string{"a.txt", "b.txt"}},
 		"pull_request":                 {Repository: name, Number: 2},
 		"pull_request_sync":            {Repository: name, Number: 2},
 		"pull_request_label":           {Repository: name, Number: 2},
@@ -171,7 +172,8 @@ func TestGiteaEventsIntegration(t *testing.T) {
 			if err != nil {
 				t.Fatalf("a %s delivery: %v", kind, err)
 			}
-			if w, ok := want[kind]; ok && event.Repository == w.Repository && event.Number == w.Number && event.Branch == w.Branch {
+			if w, ok := want[kind]; ok && event.Repository == w.Repository && event.Number == w.Number && event.Branch == w.Branch &&
+				slices.Equal(event.Paths, w.Paths) {
 				found[kind] = d
 			}
 		}

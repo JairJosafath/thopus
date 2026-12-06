@@ -31,6 +31,7 @@ import (
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
+	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
 // The kinds and keys export and import name.
@@ -80,11 +81,22 @@ func Export(ctx context.Context, env Env, fsys fs.FS, w io.Writer) error {
 	}
 	scaffolded := map[string]bool{}
 	for _, c := range cs {
-		commits, err := c.host.History(ctx, c.host.Repository(c.obj.Repository()), 1)
+		repo := c.host.Repository(c.obj.Repository())
+		commits, err := c.host.History(ctx, repo, 1)
 		if err != nil && !errors.Is(err, ports.ErrRepositoryNotFound) {
 			return fmt.Errorf("unit %s: %w", c.obj.Name, err)
 		}
 		scaffolded[c.obj.Name] = len(commits) > 0
+		if p := c.obj.Path(); p != "" && len(commits) > 0 {
+			// #270: a Unit in a folder of a shared repository is there once its
+			// .thopus.yaml is, which the operator recognises as a scaffold.
+			own := scaffold.UnitIdentityPath(p)
+			files, _, err := c.host.ReadFiles(ctx, repo, ports.DefaultBranch, []string{own})
+			if err != nil {
+				return fmt.Errorf("unit %s: %w", c.obj.Name, err)
+			}
+			_, scaffolded[c.obj.Name] = files[own]
+		}
 	}
 	out, notes, err := exportStream(m, splitDocuments(story), splitDocuments(setup), scaffolded)
 	if err != nil {
@@ -120,7 +132,8 @@ func exportStream(m *Model, story, setup []document, scaffolded map[string]bool)
 		changes := []change{{[]string{keyMetadata, "namespace"}, m.Project}}
 		switch d.kind {
 		case kindUnit:
-			if c := modelfacts.Find(m.Units, d.name); c != nil && scaffolded[d.name] && !c.Spec.Adopt {
+			// A Unit in a folder needs no adopt: the operator finds its folder.
+			if c := modelfacts.Find(m.Units, d.name); c != nil && scaffolded[d.name] && !c.Spec.Adopt && c.Path() == "" {
 				changes = append(changes, change{[]string{keySpec, "adopt"}, true})
 				notes = append(notes, fmt.Sprintf("Unit %s: adopt: true, its repository has commits", d.name))
 			}

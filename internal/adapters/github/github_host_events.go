@@ -312,6 +312,7 @@ type ghDelivery struct {
 		Name     string `json:"name"`
 		FullName string `json:"full_name"`
 	} `json:"repository"`
+	Commits []ports.PushedCommit `json:"commits"`
 }
 
 // signaturePrefix starts the value of X-Hub-Signature-256, before the hex
@@ -382,5 +383,6 @@ func (h *host) ParseEvent(header func(string) string, body, secret []byte) (port
 			event.Branch = ""
 		}
 	}
+	event.Paths = ports.PushedPaths(d.Commits)
 	return event, nil
 }

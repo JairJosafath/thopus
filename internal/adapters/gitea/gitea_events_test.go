@@ -24,6 +24,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -42,7 +43,7 @@ func TestParseEvent(t *testing.T) {
 		"issue_label":                  {Repository: repo, Number: 1},
 		"issue_assign":                 {Repository: repo, Number: 1},
 		"create":                       {Repository: repo, Branch: "feature"},
-		"push":                         {Repository: repo, Branch: "feature"},
+		"push":                         {Repository: repo, Branch: "feature", Paths: []string{"a.txt", "b.txt"}},
 		"pull_request":                 {Repository: repo, Number: 2},
 		"pull_request_sync":            {Repository: repo, Number: 2},
 		"pull_request_label":           {Repository: repo, Number: 2},
@@ -74,7 +75,7 @@ func TestParseEvent(t *testing.T) {
 			}
 
 			got, err := g.ParseEvent(headers(sign(body, secret)), body, secret)
-			if err != nil || got != w {
+			if err != nil || !reflect.DeepEqual(got, w) {
 				t.Errorf("ParseEvent = %+v, %v; want %+v", got, err, w)
 			}
 			for what, signature := range map[string]string{

@@ -51,7 +51,8 @@ func (u *standardUpdate) fileFailure(ctx context.Context, gitCtx context.Context
 	}
 	failure := model.StandardFailure{Standard: s.Name, Ref: update.Ref, Checks: f.Checks, ChecksURL: f.ChecksURL,
 		PullRequestURL: update.PullRequestURL, Branch: update.Branch, Commit: update.Commit}
-	issue, isNew, err := fileStandardFailure(gitCtx, git.provider, git.provider.Repository(u.unit.Repository()), failure)
+	issue, isNew, err := fileStandardFailure(gitCtx, forUnit(git.provider, u.unit),
+		git.provider.Repository(u.unit.Repository()), failure)
 	log := logf.FromContext(ctx)
 	if err != nil {
 		log.Error(err, "Failed to file the issue of a Standard update whose CI failed", "ref", update.Ref)

@@ -147,6 +147,7 @@ func (r *ProblemReconciler) roundRelease(ctx context.Context, problem *factoryv1
 	if err != nil {
 		return "", err
 	}
+	provider = forUnit(provider, &c)
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	milestones, err := provider.ListAllMilestones(gitCtx, provider.Repository(c.Repository()))
