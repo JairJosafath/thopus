@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { Project } from '../k8s/types'
-import { aboutLinks, DEV_VERSION, factoryVersions, REPO_URL, runningRelease, versionSkew } from './versions'
+import {
+  aboutLinks,
+  DEV_VERSION,
+  factoryVersions,
+  REPO_URL,
+  runningRelease,
+  versionSkew,
+  versionSummary,
+} from './versions'
 
 const project = (name: string, factory?: { operatorVersion?: string; chartVersion?: string }): Project => ({
   metadata: { name, namespace: name },
@@ -28,6 +36,17 @@ describe('versionSkew', () => {
 
   it('says nothing while no Project has reported the operator', () => {
     expect(versionSkew({ ui: '1.4.0', operator: undefined })).toBeUndefined()
+  })
+})
+
+describe('versionSummary', () => {
+  it('says the one version in sync, both when they differ, and unknown before a report', () => {
+    expect(versionSummary({ ui: '1.4.0', operator: '1.4.0' })).toEqual({ text: '1.4.0 · in sync', tone: 'ok' })
+    expect(versionSummary({ ui: '1.4.0', operator: '1.5.0' })).toEqual({
+      text: 'UI 1.4.0 · operator 1.5.0',
+      tone: 'waiting',
+    })
+    expect(versionSummary({ ui: 'dev' })).toEqual({ text: 'UI dev', tone: 'unknown' })
   })
 })
 

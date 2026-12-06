@@ -10,8 +10,9 @@
   transition: padding-left 0.18s ease;
 }
 
+/* Figma's Sidebar rail: 56px of icons. */
 .shell.sidebar-collapsed {
-  --sidebar-w: 64px;
+  --sidebar-w: 56px;
 }
 
 .skip-link {
@@ -19,11 +20,11 @@
   top: 8px;
   left: 8px;
   z-index: 60;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--surface);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
   box-shadow: var(--shadow-md);
-  font-weight: 600;
+  font: var(--type-body-s-strong);
   transform: translateY(-200%);
 }
 
@@ -31,7 +32,8 @@
   transform: none;
 }
 
-/* The sidebar. */
+/* The sidebar, as Figma's Sidebar (9:287): the project switcher, Search or
+   jump, the Nav items in their groups, Settings and the versions at the foot. */
 
 .sidebar {
   position: fixed;
@@ -39,9 +41,11 @@
   z-index: 30;
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
   width: var(--sidebar-w);
-  background: var(--surface);
-  border-right: 1px solid var(--border);
+  padding: var(--space-12);
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-default);
   transition: width 0.18s ease;
 }
 
@@ -49,75 +53,78 @@
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: var(--topbar-h);
-  padding: 0 10px 0 18px;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.sidebar-head > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* thopus's mark: Figma's Logo, a "t" on the primary action's colour. */
+.brand-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-fg);
+  font: var(--type-title-s);
+}
+
+.brand-mark::before {
+  content: 't';
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
-  color: var(--c4-system);
+  gap: var(--space-8);
+  min-height: 46px;
+  padding: var(--space-6) var(--space-8);
 }
 
 .brand-name {
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--text);
+  font: var(--type-body-s-strong);
+  color: var(--text-primary);
   white-space: nowrap;
 }
 
-.sidebar-toggle {
-  color: var(--text-3);
-}
-
-.project-switcher {
-  flex: none;
-  padding: 2px 10px 10px;
+.project-switcher .menu {
+  width: 100%;
 }
 
 .project-button {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-8);
   width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--text);
+  min-height: 46px;
+  padding: var(--space-6) var(--space-8);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-primary);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
 .project-button:hover {
-  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
+.project-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .project-button > svg {
   flex: none;
-  color: var(--text-3);
-}
-
-.project-avatar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--c4-system);
-  color: var(--on-c4);
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.project-avatar::before {
-  content: attr(data-initial);
+  color: var(--text-muted);
 }
 
 .project-text {
@@ -125,20 +132,22 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.25;
 }
 
-.project-eyebrow {
-  font-size: 11px;
-  color: var(--text-3);
+.project-title,
+.project-caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .project-title {
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font: var(--type-body-s-strong);
+}
+
+.project-caption {
+  font: var(--type-caption);
+  color: var(--text-muted);
 }
 
 .project-switcher .menu-list {
@@ -146,31 +155,89 @@
   min-width: 200px;
 }
 
+.sidebar-close {
+  flex: none;
+}
+
+/* Search or jump: Figma's sidebar search (9:296), a field on the canvas colour
+   with the input's border, the shortcut at its end. */
+.search-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-8);
+  height: 34px;
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-8);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  color: var(--text-muted);
+  font: var(--type-body-s);
+  cursor: pointer;
+}
+
+.search-button:hover {
+  color: var(--text-secondary);
+  border-color: var(--text-secondary);
+}
+
+.search-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.search-button > svg {
+  flex: none;
+}
+
+.sidebar-search {
+  width: 100%;
+}
+
+.search-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-kbd {
+  margin-left: auto;
+}
+
+/* The top bar's is the phone's only: there the sidebar hides behind the menu. */
+.topbar-search {
+  display: none;
+}
+
 .sidebar-nav {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: 4px 10px 8px;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-8) var(--space-4) 0;
   overflow-y: auto;
 }
 
 .nav-group + .nav-group {
-  margin-top: 14px;
+  margin-top: var(--space-8);
 }
 
+/* Figma's group label: Overline in text/muted. */
 .nav-group-label {
-  padding: 0 10px 4px;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
+  padding: var(--space-4) 0 var(--space-4) var(--space-8);
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .nav-list {
   display: grid;
-  gap: 2px;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -178,29 +245,24 @@
 
 .nav-bottom {
   margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
+  padding-top: var(--space-8);
 }
 
-.nav-group + .nav-bottom {
-  margin-top: auto;
-}
-
+/* Figma's Nav item: 32px, an icon and the label in Body/S Strong, a count in
+   Caption at the end; Hover on bg/hover, Active on bg/selected in text/primary. */
 .nav-link {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-8);
   width: 100%;
-  min-height: 36px;
-  padding: 6px 10px;
+  min-height: 32px;
+  padding: var(--space-6) var(--space-8);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: none;
-  color: var(--text-2);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 550;
+  color: var(--text-secondary);
+  font: var(--type-body-s-strong);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -208,21 +270,21 @@
 
 .nav-link > svg {
   flex: none;
-  color: var(--text-3);
 }
 
 .nav-link:hover {
-  background: var(--surface-2);
-  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.nav-link:focus-visible {
+  outline: none;
+  background: var(--bg-hover);
+  box-shadow: var(--focus-ring);
 }
 
 .nav-link[aria-current] {
-  background: color-mix(in srgb, var(--link) 13%, transparent);
-  color: var(--text);
-}
-
-.nav-link[aria-current] > svg {
-  color: var(--link);
+  background: var(--bg-selected);
+  color: var(--text-primary);
 }
 
 .nav-label {
@@ -234,49 +296,75 @@
 }
 
 .nav-count {
-  min-width: 20px;
   margin-left: auto;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--waiting-bg);
-  color: var(--waiting);
-  font-size: 11.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
+}
+
+.nav-link[aria-current] .nav-count {
+  color: var(--text-primary);
 }
 
 .sidebar-foot {
+  display: flex;
   flex: none;
-  padding: 8px 18px 14px;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--text-3);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.sidebar-foot .versions {
+  flex: 1;
+  min-width: 0;
 }
 
 .sidebar-foot .versions p {
   margin: 0;
 }
 
-.sidebar-foot .versions-skew {
-  margin-top: 6px;
-  align-items: flex-start;
+.versions-compact .versions-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-4) 0 0 var(--space-8);
+  font: var(--type-mono-s);
+  color: var(--text-muted);
 }
 
-/* The sidebar folded to its icons: the names stay for screen readers and tooltips. */
+.versions-short {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-.sidebar-collapsed .sidebar-head {
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  height: auto;
-  padding: 10px 0 8px;
+.sidebar-foot .versions-skew {
+  margin-top: var(--space-6);
+  padding-left: var(--space-8);
+  align-items: flex-start;
+  font: var(--type-caption);
+  color: var(--status-waiting-fg);
+}
+
+.sidebar-toggle {
+  flex: none;
+  color: var(--text-muted);
+}
+
+/* The sidebar folded to Figma's rail: 36px icon buttons, centred; the names
+   stay for screen readers and the tooltips. */
+
+.sidebar-collapsed .sidebar {
+  align-items: center;
+  padding-inline: 0;
 }
 
 .sidebar-collapsed .brand-name,
+.sidebar-collapsed .project-text,
 .sidebar-collapsed .nav-label,
 .sidebar-collapsed .nav-group-label,
-.sidebar-collapsed .sidebar-foot .versions-line {
+.sidebar-collapsed .search-label,
+.sidebar-collapsed .search-kbd,
+.sidebar-collapsed .versions-short,
+.sidebar-collapsed .sidebar-foot .versions-skew {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -286,17 +374,20 @@
   white-space: nowrap;
 }
 
-.sidebar-collapsed .project-switcher {
-  display: flex;
-  justify-content: center;
-  padding: 2px 0 8px;
+.sidebar-collapsed .project-button > svg {
+  display: none;
 }
 
-.sidebar-collapsed .project-button {
-  width: auto;
-  padding: 3px;
-  border-color: transparent;
-  background: none;
+.sidebar-collapsed .sidebar-head,
+.sidebar-collapsed .brand {
+  justify-content: center;
+}
+
+.sidebar-collapsed .project-button,
+.sidebar-collapsed .brand {
+  width: 36px;
+  min-height: 36px;
+  padding: var(--space-6);
 }
 
 .sidebar-collapsed .project-switcher .menu-list {
@@ -306,42 +397,63 @@
   min-width: 220px;
 }
 
+.sidebar-collapsed .sidebar-search {
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+}
+
+.sidebar-collapsed .sidebar-search:hover {
+  background: var(--bg-hover);
+}
+
 .sidebar-collapsed .sidebar-nav {
-  padding: 4px 8px 8px;
+  align-items: center;
+  margin: 0;
+  padding: var(--space-8) 0 0;
 }
 
 .sidebar-collapsed .nav-group + .nav-group {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-default);
 }
 
 .sidebar-collapsed .nav-link {
   justify-content: center;
-  padding: 8px 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
 }
 
 .sidebar-collapsed .nav-count {
   position: absolute;
   top: 1px;
-  right: 4px;
-  min-width: 16px;
-  padding: 0 4px;
+  right: 1px;
+  min-width: 14px;
+  padding: 0 3px;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface);
   font-size: 10px;
-  line-height: 16px;
-}
-
-.sidebar-collapsed .sidebar-foot {
-  padding: 8px 0 12px;
+  line-height: 14px;
   text-align: center;
 }
 
-.sidebar-collapsed .sidebar-foot .versions-skew {
-  justify-content: center;
-  font-size: 0;
+.sidebar-collapsed .sidebar-foot {
+  flex-direction: column;
+  gap: var(--space-8);
 }
 
-/* The top bar. */
+.sidebar-collapsed .versions-compact .versions-line {
+  justify-content: center;
+  padding: 0;
+}
+
+/* The top bar, as Figma's Top bar (9:428): the breadcrumb on the left; the
+   demo chip, freshness, the area's action, the theme and the account right. */
 
 .shell-main {
   display: flex;
@@ -356,17 +468,17 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   height: var(--topbar-h);
-  padding: 0 20px;
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  border-bottom: 1px solid var(--border);
+  padding: 0 var(--space-24);
+  background: color-mix(in srgb, var(--bg-canvas) 94%, transparent);
+  border-bottom: 1px solid var(--border-default);
   backdrop-filter: blur(8px);
 }
 
 .topbar-menu {
   display: none;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .topbar-crumbs {
@@ -377,7 +489,7 @@
 .topbar-crumbs ol {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-12);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -385,121 +497,98 @@
   white-space: nowrap;
 }
 
+/* The UX review's R-025: segments in Body/S text/secondary, links that turn
+   text/primary and underline on hover; "/" in text/muted; the last in
+   Title/S text/primary, not a link. */
 .topbar-crumbs .crumb {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-12);
   min-width: 0;
-  font-size: 15px;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
 }
 
 .topbar-crumbs .crumb + .crumb::before {
   content: '/';
-  color: var(--border-strong);
+  color: var(--text-muted);
 }
 
-.topbar-crumbs .crumb-muted {
+.topbar-crumbs .crumb-scope {
   flex: none;
   max-width: 40%;
   overflow: hidden;
-  color: var(--text-3);
-  font-weight: 500;
   text-overflow: ellipsis;
 }
 
 .topbar-crumbs .crumb a {
-  color: var(--text-2);
-  font-weight: 550;
+  color: var(--text-secondary);
   text-decoration: none;
 }
 
 .topbar-crumbs .crumb a:hover {
-  color: var(--link);
+  color: var(--text-primary);
   text-decoration: underline;
 }
 
 .topbar-crumbs .crumb-current {
   overflow: hidden;
-  color: var(--text);
-  font-weight: 650;
+  font: var(--type-title-s);
+  letter-spacing: var(--type-title-s-tracking);
+  color: var(--text-primary);
   text-overflow: ellipsis;
+}
+
+.topbar-crumbs .crumb-current .mono {
+  font: var(--type-mono-m);
+  font-weight: 600;
 }
 
 .topbar-tools {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-12);
 }
 
+.topbar-tools .icon-button {
+  padding: var(--space-6);
+  color: var(--text-secondary);
+}
+
+/* Freshness: Figma's "● Live", a dot and a caption, then when the data last
+   changed and the namespace in view. */
 .freshness {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
-  color: var(--text-3);
+  gap: var(--space-12);
+  font: var(--type-caption);
+  color: var(--text-muted);
   white-space: nowrap;
+}
+
+.freshness .status {
+  gap: var(--space-6);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: var(--type-caption);
+}
+
+.freshness .status-dot {
+  width: 6px;
+  height: 6px;
 }
 
 .freshness-detail {
   display: flex;
-  gap: 10px;
+  gap: var(--space-12);
 }
 
 .freshness code {
-  font-family: var(--mono);
-  color: var(--text-2);
-}
-
-.search-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 210px;
-  height: 34px;
-  padding: 0 7px 0 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-3);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.search-button:hover {
-  border-color: var(--text-3);
-  color: var(--text-2);
-}
-
-.search-kbd {
-  margin-left: auto;
-}
-
-.kbd {
-  display: inline-block;
-  padding: 0 5px;
-  border: 1px solid var(--border-strong);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  background: var(--surface-2);
-  color: var(--text-3);
-  font-family: var(--font);
-  font-size: 11px;
-  font-weight: 550;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-
-.topbar-action.button {
-  margin-top: 0;
-  height: 34px;
-  padding: 0 12px;
-  white-space: nowrap;
-}
-
-.theme-toggle {
-  color: var(--text-2);
+  font: var(--type-mono-s);
+  color: var(--text-secondary);
 }
 
 .demo-chip {
@@ -507,10 +596,21 @@
 }
 
 .demo-chip > .status {
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 550;
+  min-height: 24px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-full);
+  font: var(--type-caption);
   cursor: pointer;
+}
+
+.demo-chip > .status:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.demo-chip > .status .status-dot {
+  width: 6px;
+  height: 6px;
 }
 
 .demo-popover {
@@ -519,11 +619,11 @@
 }
 
 .demo-popover strong {
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 .demo-leave.button {
-  margin-top: 10px;
+  margin-top: var(--space-12);
 }
 
 /* The content region: each area, or an object's full page. */
@@ -568,7 +668,7 @@
   margin: 4px 0 0;
   font-size: 13.5px;
   line-height: 1.5;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 /* Filter chips: a toggle each, pressed while it filters. */
@@ -587,8 +687,8 @@
   padding: 4px 6px 4px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-2);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
   font: inherit;
   font-size: 13px;
   font-weight: 550;
@@ -596,14 +696,14 @@
 }
 
 .chip:hover {
-  color: var(--text);
-  background: var(--surface-2);
+  color: var(--text-primary);
+  background: var(--bg-hover);
 }
 
 .chip[aria-pressed='true'] {
-  border-color: var(--link);
-  color: var(--text);
-  background: var(--progress-bg);
+  border-color: var(--accent-fg);
+  color: var(--text-primary);
+  background: var(--status-progress-bg);
 }
 
 .chip-count {
@@ -613,8 +713,8 @@
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text-2);
+  background: var(--bg-sunken);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -638,7 +738,7 @@
 
 .fold-chevron {
   flex: none;
-  color: var(--text-3);
+  color: var(--text-muted);
   transition: transform 0.15s ease;
 }
 
@@ -683,33 +783,8 @@
   padding: 0;
 }
 
-.drawer-full {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 550;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.drawer-full:hover {
-  background: var(--surface-2);
-}
-
 @media (max-width: 1180px) {
   .freshness-detail {
-    display: none;
-  }
-
-  .search-button {
-    min-width: 0;
-  }
-
-  .search-label,
-  .search-kbd {
     display: none;
   }
 }
@@ -737,6 +812,11 @@
     transform: none;
   }
 
+  /* The sidebar's search: Search or jump is the top bar's on a phone. */
+  .sidebar-search {
+    display: none;
+  }
+
   .nav-backdrop {
     position: fixed;
     inset: 0;
@@ -745,8 +825,8 @@
   }
 
   .topbar {
-    gap: 6px;
-    padding: 0 8px 0 6px;
+    gap: var(--space-6);
+    padding: 0 var(--space-8) 0 var(--space-6);
   }
 
   .topbar-menu {
@@ -754,29 +834,31 @@
   }
 
   .topbar-tools {
-    gap: 4px;
+    gap: var(--space-4);
   }
 
-  .topbar-crumbs .crumb-muted {
+  .topbar-crumbs .crumb-scope {
     display: none;
   }
 
-  .topbar-crumbs .crumb-muted + .crumb::before {
+  .topbar-crumbs .crumb-scope + .crumb::before {
     content: none;
   }
 
-  .search-button {
+  .topbar-search {
+    display: inline-flex;
     justify-content: center;
-    width: 34px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     border-color: transparent;
+    background: none;
   }
 
   /* Only the dot; the status's words stay for screen readers. */
   .freshness .status {
     gap: 0;
     padding: 6px;
-    border: 0;
     font-size: 0;
   }
 
@@ -790,13 +872,9 @@
   }
 
   .topbar-action.button {
-    width: 34px;
+    width: 32px;
     padding: 0;
     justify-content: center;
-  }
-
-  .demo-chip > .status {
-    padding: 4px 8px;
   }
 }
 
@@ -839,8 +917,12 @@
 }
 
 [data-density='compact'] .nav-link {
-  min-height: 30px;
-  padding-block: 4px;
+  min-height: 28px;
+  padding-block: var(--space-4);
+}
+
+[data-density='compact'] .nav-list {
+  gap: var(--space-2);
 }
 
 [data-density='compact'] .problems-grid,
@@ -869,7 +951,7 @@
 .chat-panel {
   margin-top: 20px;
   padding-top: 14px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-default);
 }
 
 .chat-facts {
@@ -877,13 +959,13 @@
 }
 
 .chat-ready-not-ready {
-  color: var(--error);
+  color: var(--status-error-fg);
 }
 
 .chat-refused {
   margin-top: 8px;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-default);
   font-size: 14px;
 }
 

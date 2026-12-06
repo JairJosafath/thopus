@@ -9,17 +9,20 @@ and pauses or resumes one or its running Tasks ([docs/plans/done/upgrade-in-plac
 With actions on it takes a few more (_Actions_ below). design.md's _The UI:
 areas and object pages_ says what it shows and why.
 
-**The shell** ([docs/plans/done/ui-shell.md](../docs/plans/done/ui-shell.md)). A
-sidebar holds the project switcher and the areas in groups: _Needs you_, with
-a count of what waits; _Build_: Loop, Problems, Story, Work; _Operate_: Factory;
-and at the bottom About, Settings and the versions running. Its button folds it
-to a rail of icons, remembered in this browser; below 768px it is a drawer
-behind the top bar's menu button. The sticky top bar says where you are, shows a
+**The shell** ([docs/plans/done/ui-shell.md](../docs/plans/done/ui-shell.md),
+restyled after the Figma file in [docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md)).
+A sidebar holds the project switcher, _Search or jump_ (⌘K or Ctrl+K, or /
+when not typing: any area, project or object the page watches, by kind, name
+and namespace) and the areas in groups: _Needs you_, with a count of what
+waits; _Build_: Loop, Problems, Story, Work; _Operate_: Factory; and at the
+bottom About, Settings and the version running. Its button at the foot folds
+it to a rail of icons, remembered in this browser; below 768px it is a drawer
+behind the top bar's menu button, and _Search or jump_ moves to the top bar.
+The sticky top bar says where you are (the project, or _All projects_ for an
+area across projects, then the area and an object's full page), shows a
 _Demo data_ chip in demo mode (its popover says what that means and leaves
-it), how fresh the page is, _Search or jump_ (⌘K or Ctrl+K, or / when not
-typing: any area, project or object the page watches, by kind, name and
-namespace), the area's primary action (_New problem_ in the areas of one
-project, opening the _Describe an app_ form in a modal) and the theme: System,
+it), how fresh the page is, the area's action (_New problem_ in the areas of
+one project, opening the _Describe an app_ form in a modal) and the theme: System,
 Light or Dark, kept in `localStorage` and applied as `data-theme` on `<html>`
 before the first paint. _Settings_ (a modal) also sets the density
 (`data-density`) and how the sidebar opens. The dialogs, the drawer, tabs,
@@ -145,10 +148,11 @@ how a run uses it (`env/<name>`, `thopus-env run <name> -- ...`, or
 `thopus-env test <name> ...` for Device Farm).
 
 **Versions.** The foot of the sidebar shows the UI's version (stamped by its
-build, `dev` otherwise), the operator's and the chart's (from Project status,
-`status.factory`), and the CRD API version, and warns when the UI and the
-operator differ; _About_ repeats them, with what the page reads and the writes
-it can make.
+build, `dev` otherwise) beside a dot: _in sync_ when the operator's (from
+Project status, `status.factory`) is the same, both when they differ, with a
+warning. Its tooltip and screen readers get the whole line, the chart's and the
+CRD API version too; _About_ lists them all, with what the page reads and the
+writes it can make.
 
 Everything updates as the resources change: the browser lists each kind, then
 watches it. The area on screen and the object open over it watch their kinds;

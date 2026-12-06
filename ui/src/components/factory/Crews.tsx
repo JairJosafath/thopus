@@ -6,6 +6,7 @@ import { PanelState } from '../PanelState'
 import type { Trouble } from '../../k8s/sources'
 import { crewDoing, issueList, type CrewSummary } from '../../model/crews'
 import type { ObjectHref } from '../Factory'
+import { Badge } from '../ui/kit'
 
 export function CrewsPanel({
   crews,
@@ -75,9 +76,9 @@ function CrewCard({
         )}
         <CrewPhaseBadge phase={crew.phase} />
         {crew.paused && crew.phase !== 'Paused' ? (
-          <span className="badge badge-sm badge-waiting" title="spec.paused is set">
+          <Badge tone="waiting" title="spec.paused is set">
             Paused
-          </span>
+          </Badge>
         ) : null}
       </div>
       <div className="crew-sub">

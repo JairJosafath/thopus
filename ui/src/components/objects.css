@@ -11,7 +11,7 @@
 .object-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--space-20);
   min-width: 0;
 }
 
@@ -24,7 +24,7 @@
   position: sticky;
   top: var(--topbar-h, 0px);
   z-index: 2;
-  background: var(--bg);
+  background: var(--bg-canvas);
 }
 
 .drawer .object-tabs > .tabs-ui-list {
@@ -47,152 +47,211 @@
   margin-top: 0;
 }
 
+/* The object's header (ObjectHeader), on the page as Figma's object pages draw
+   it: the parents in Body/S links, the kind in an Overline, the name in
+   Title/L with its phase, the Steps, then what a person does now. */
+
+.object-header {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
 .crumbs ol {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin: 0 0 10px;
+  gap: var(--space-4) var(--space-8);
+  margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12.5px;
-  color: var(--text-3);
+  font: var(--type-body-s);
+  color: var(--text-primary);
 }
 
 .crumbs li + li::before {
-  content: '›';
-  margin-right: 4px;
+  content: '/';
+  margin-right: var(--space-8);
+  color: var(--text-muted);
 }
 
+/* The UX review's R-025: parents in text/secondary, text/primary and underlined on hover. */
 .crumbs a {
-  color: var(--link);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.object-head {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.object-kind {
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+}
+
+.object-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6) var(--space-12);
+  min-width: 0;
+}
+
+.object-heading {
+  min-width: 0;
+  font: var(--type-title-l);
+  letter-spacing: var(--type-title-l-tracking);
+  overflow-wrap: anywhere;
 }
 
 .object-title {
-  margin-top: 4px;
-  font-size: 14px;
-  color: var(--text-2);
+  font: var(--type-body-m);
+  color: var(--text-secondary);
 }
 
 .object-section {
   margin: 18px 0 8px;
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--text-2);
+  font: var(--type-title-s);
+  letter-spacing: var(--type-title-s-tracking);
+  color: var(--text-primary);
 }
 
+/* The lifecycle as Figma's Steps: a short line between each two, the side
+   exits after a dashed rule. */
 .stepper {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 20px;
-  margin-top: 16px;
+  gap: var(--space-8) var(--space-24);
 }
 
 .stepper ol {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.stepper-path .step + .step::before {
+  content: '';
+  width: 16px;
+  height: 1px;
+  margin-right: var(--space-4);
+  background: var(--border-strong);
+}
+
 .stepper-exits {
-  padding-left: 16px !important;
+  padding-left: var(--space-16) !important;
   border-left: 1px dashed var(--border-strong);
 }
 
 .step {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  font-size: 12.5px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-3);
+  gap: var(--space-8);
+  min-height: 26px;
+  font: var(--type-body-s);
+  color: var(--text-muted);
+}
+
+.step-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 12px;
+  height: 12px;
 }
 
 .step-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--border-strong);
 }
 
 .step-done {
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
-.step-done .step-dot {
-  background: var(--ok);
+.step-done .step-mark {
+  color: var(--status-ok-fg);
 }
 
-.step-off {
-  border-style: dashed;
+.step-off .step-dot {
+  background: none;
+  border: 1px dashed var(--border-strong);
 }
 
 .step-current {
-  font-weight: 650;
-  color: var(--text);
-  border-color: var(--text-2);
+  font: var(--type-body-s-strong);
+  color: var(--text-primary);
+}
+
+.step-current .step-dot {
+  background: var(--accent-fg);
 }
 
 .step-current.step-tone-ok .step-dot {
-  background: var(--ok);
-}
-
-.step-current.step-tone-progress .step-dot {
-  background: var(--progress);
+  background: var(--status-ok-fg);
 }
 
 .step-current.step-tone-waiting .step-dot {
-  background: var(--waiting);
+  background: var(--status-waiting-fg);
 }
 
 .step-current.step-tone-error {
-  color: var(--error);
-  border-color: var(--error);
-  background: var(--error-bg);
+  color: var(--status-error-fg);
 }
 
 .step-current.step-tone-error .step-dot {
-  background: var(--error);
+  background: var(--status-error-fg);
 }
 
 .object-moves {
-  margin-top: 8px;
-  font-size: 12.5px;
-  color: var(--text-3);
+  font: var(--type-caption);
+  color: var(--text-muted);
 }
 
+/* What a person does now: a well on the page; amber when it is theirs to do. */
 .object-next {
-  margin-top: 14px;
-  padding: 10px 14px 12px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  border-radius: 12px;
-  background: var(--surface-2);
+  padding: var(--space-12) var(--space-16);
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
 }
 
 .object-next-person {
-  background: var(--waiting-bg);
+  border-color: color-mix(in srgb, var(--status-waiting-fg) 45%, transparent);
+  background: var(--status-waiting-bg);
+  color: var(--text-primary);
 }
 
 .object-next .object-section {
-  margin-top: 0;
+  margin: 0 0 var(--space-4);
 }
 
 .object-next p + p,
 .object-next .command-line {
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }
 
 .object-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
 }
 
 .command-line {
@@ -209,9 +268,9 @@
   font-family: var(--mono);
   font-size: 12px;
   white-space: nowrap;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--bg-surface);
 }
 
 .timeline,
@@ -230,15 +289,15 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 2px 12px;
   padding-left: 12px;
-  border-left: 3px solid var(--ok);
+  border-left: 3px solid var(--status-ok-fg);
 }
 
 .timeline-waiting {
-  border-left-color: var(--waiting) !important;
+  border-left-color: var(--status-waiting-fg) !important;
 }
 
 .timeline-error {
-  border-left-color: var(--error) !important;
+  border-left-color: var(--status-error-fg) !important;
 }
 
 .timeline-title {
@@ -246,19 +305,19 @@
 }
 
 .timeline-at {
-  color: var(--text-3);
+  color: var(--text-muted);
   font-size: 12px;
 }
 
 .timeline-detail {
   grid-column: 1 / -1;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .object-child-kind {
   display: inline-block;
   min-width: 96px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .object-links {
@@ -272,7 +331,7 @@
 .unit-action + .unit-action {
   margin-top: 18px;
   padding-top: 4px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-default);
 }
 
 .unit-action textarea.input {
@@ -281,11 +340,12 @@
 
 .dialog {
   max-width: 480px;
-  padding: 20px 22px;
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
+  padding: var(--space-24);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-lg);
 }
 
 .dialog::backdrop {
@@ -327,7 +387,7 @@
   gap: 6px;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-default);
 }
 
 .crew-rerun {
@@ -375,9 +435,9 @@
 /* ChecksApplied False on a Unit's checks (UnitChecks). */
 .checks-not-applied {
   padding: 6px 10px;
-  border-left: 3px solid var(--warn);
+  border-left: 3px solid var(--status-waiting-fg);
   border-radius: 4px;
-  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  background: color-mix(in srgb, var(--status-waiting-fg) 10%, transparent);
 }
 
 /* A Unit's deploys and a Project's deploy targets (DeployPages.tsx). */
@@ -389,7 +449,7 @@
 }
 
 .deploy {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-default);
   padding: 12px 0;
 }
 
@@ -413,7 +473,7 @@
 }
 
 .test-env {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-default);
   padding: 8px 0;
 }
 
@@ -424,7 +484,7 @@
 .test-env-leases {
   margin-top: 6px;
   padding-left: 12px;
-  border-left: 2px solid var(--border);
+  border-left: 2px solid var(--border-default);
 }
 
 .test-env-lease {

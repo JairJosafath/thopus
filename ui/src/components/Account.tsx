@@ -5,6 +5,7 @@
 import { useContext, useState } from 'react'
 import { signInHref } from '../k8s/session'
 import { SessionContext } from '../lib/hooks'
+import { Button } from './ui/kit'
 
 /** The page's path, where a sign-in comes back to. */
 function here(): string {
@@ -48,9 +49,9 @@ export function Account({ onSignOut }: { onSignOut: () => Promise<void> }) {
       <span className="account-name">
         Acting as <strong>{name}</strong>
       </span>
-      <button type="button" className="button button-secondary account-signout" onClick={signOut} disabled={signingOut}>
+      <Button variant="secondary" className="account-signout" onClick={signOut} disabled={signingOut}>
         {signingOut ? 'Signing out…' : 'Sign out'}
-      </button>
+      </Button>
       {trouble ? (
         <span className="account-trouble" role="alert">
           {trouble}
