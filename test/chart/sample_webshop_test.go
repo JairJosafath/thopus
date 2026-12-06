@@ -97,7 +97,7 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 		if o.Kind != model.KindUnit {
 			continue
 		}
-		err := webshopChoices(o, objects, catalog)
+		err := webshopChoices(o, catalog)
 		gap, isGap := webshopGaps[o.Name]
 		switch {
 		case isGap && err == nil:
@@ -244,9 +244,10 @@ func webshopCatalog(t *testing.T, data []byte) []model.CatalogEntry {
 }
 
 // webshopChoices checks Unit c's choices as the operator does: each in
-// the catalog and supporting c's type, the Connectors it names included, its Standard fitting its Framework, and no Compute or
-// Deployment on a Framework that deploys itself.
-func webshopChoices(c model.PlanObject, objects []model.PlanObject, catalog []model.CatalogEntry) error {
+// the catalog and supporting c's type, the Connectors it names included,
+// its Standard fitting its Framework, and no Compute or Deployment on a
+// Framework that deploys itself.
+func webshopChoices(c model.PlanObject, catalog []model.CatalogEntry) error {
 	find := func(side, name string) (model.CatalogEntry, error) {
 		i := slices.IndexFunc(catalog, func(e model.CatalogEntry) bool { return e.Side == side && e.Name == name })
 		if i < 0 {
@@ -254,8 +255,9 @@ func webshopChoices(c model.PlanObject, objects []model.PlanObject, catalog []mo
 		}
 		return catalog[i], nil
 	}
-	refs := [][2]string{{model.SideFramework, c.Framework}, {model.SideStandard, c.Standard},
-		{model.SideCompute, c.Compute}, {model.SideDeployment, c.Deployment}}
+	refs := make([][2]string, 0, 4+len(c.Connectors))
+	refs = append(refs, [2]string{model.SideFramework, c.Framework}, [2]string{model.SideStandard, c.Standard},
+		[2]string{model.SideCompute, c.Compute}, [2]string{model.SideDeployment, c.Deployment})
 	for _, name := range c.Connectors {
 		refs = append(refs, [2]string{model.SideConnector, name})
 	}

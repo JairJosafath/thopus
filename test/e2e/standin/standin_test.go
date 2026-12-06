@@ -28,7 +28,8 @@ import (
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
-func agent(name string, harness factoryv1beta1.AgentHarness, edit func(*factoryv1beta1.AgentSpec)) factoryv1beta1.Agent {
+func agent(name string, harness factoryv1beta1.AgentHarness,
+	edit func(*factoryv1beta1.AgentSpec)) factoryv1beta1.Agent {
 	a := factoryv1beta1.Agent{ObjectMeta: metav1.ObjectMeta{Name: name},
 		Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-base:dev", Harness: harness}}
 	if edit != nil {

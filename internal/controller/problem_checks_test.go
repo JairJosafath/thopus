@@ -28,8 +28,8 @@ import (
 )
 
 // checksPlan is linterPlan with the linter Unit's checks set.
-func checksPlan(ns string, checks factoryv1beta1.ChecksMode) scaffold.Tree {
-	files := linterPlan(ns, 1)
+func checksPlan(checks factoryv1beta1.ChecksMode) scaffold.Tree {
+	files := linterPlan(1)
 	const anchor = "  deploymentRef: {name: k8s-manifests}\n"
 	files[model.PlanModelFile] = scaffold.File{Data: []byte(strings.Replace(
 		string(files[model.PlanModelFile].Data), anchor, anchor+"  checks: "+string(checks)+"\n", 1))}
@@ -51,7 +51,7 @@ var _ = Describe("Problem checks", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -68,7 +68,7 @@ var _ = Describe("Problem checks", func() {
 		Expect(patch(problem, func() {
 			problem.Spec.Prompts = []string{"Run the linter's heavy checks only when a release is prepared."}
 		})).To(Succeed())
-		planRound(ns, 2, 1, checksPlan(ns, factoryv1beta1.ChecksBeforeRelease))
+		planRound(ns, 2, 1, checksPlan(factoryv1beta1.ChecksBeforeRelease))
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Round).To(Equal(int32(2)))
@@ -88,7 +88,7 @@ var _ = Describe("Problem checks", func() {
 		Expect(patch(problem, func() {
 			problem.Spec.Prompts = append(problem.Spec.Prompts, "Lint one more rule.")
 		})).To(Succeed())
-		planRound(ns, 3, 1, linterPlan(ns, 1))
+		planRound(ns, 3, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Round).To(Equal(int32(3)))
@@ -101,7 +101,7 @@ var _ = Describe("Problem checks", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -112,7 +112,7 @@ var _ = Describe("Problem checks", func() {
 		Expect(patch(problem, func() {
 			problem.Spec.Prompts = []string{"Run the heavy checks only before a release."}
 		})).To(Succeed())
-		planRound(ns, 2, 1, checksPlan(ns, factoryv1beta1.ChecksBeforeRelease))
+		planRound(ns, 2, 1, checksPlan(factoryv1beta1.ChecksBeforeRelease))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
 				ContainSubstring("Unit/linter"), ContainSubstring("the Problem didn't make this Unit"))))

@@ -65,7 +65,7 @@ var _ = Describe("Problem release cadence", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(dailyProblem(ns))
-		planRoundOf(ns, 1, "", releasingLinterPlan(ns, 1))
+		planRoundOf(ns, 1, "", releasingLinterPlan(1))
 		Expect(roundIssueMilestones(Default, ns, 1)).To(Equal([]string{"v0.1.0"}))
 		milestones := gitFake.AllMilestones(ns, "linter")
 		Expect(milestones).To(HaveLen(1))
@@ -83,7 +83,7 @@ var _ = Describe("Problem release cadence", func() {
 		}).Should(Succeed())
 
 		By("filing the next round's fix and feature in the same release, with no patch release")
-		planRoundOf(ns, 2, "Fix the crash, and lint VAPs.", mixedLinterPlan(ns))
+		planRoundOf(ns, 2, "Fix the crash, and lint VAPs.", mixedLinterPlan())
 		Expect(roundIssueMilestones(Default, ns, 2)).To(Equal([]string{"v0.1.0", "v0.1.0"}))
 		Expect(gitFake.AllMilestones(ns, "linter")).To(HaveLen(1))
 
@@ -91,7 +91,7 @@ var _ = Describe("Problem release cadence", func() {
 		repo := ports.Repository{Owner: ns, Name: "linter"}
 		Expect(gitFake.DescribeMilestone(context.Background(), repo, milestones[0].ID,
 			model.AddMarker(milestones[0].Description, model.CutMarker("linter", time.Now())))).To(Succeed())
-		planRoundOf(ns, 3, "Lint one more rule.", linterPlan(ns, 1))
+		planRoundOf(ns, 3, "Lint one more rule.", linterPlan(1))
 		Expect(roundIssueMilestones(Default, ns, 3)).To(Equal([]string{"v0.2.0"}))
 		Expect(gitFake.AllMilestones(ns, "linter")).To(HaveLen(2))
 	})
@@ -100,7 +100,7 @@ var _ = Describe("Problem release cadence", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(dailyProblem(ns))
-		plan := releasingLinterPlan(ns, 1)
+		plan := releasingLinterPlan(1)
 		plan["plan/issues/01-linter.md"] = scaffold.File{Data: []byte(strings.Replace(linterIssue(1),
 			"labels: [kind/feature, status/proposed]\n", "labels: [kind/bug, status/proposed]\nrelease: now\n", 1))}
 		planRoundOf(ns, 1, "", plan)
@@ -117,7 +117,7 @@ var _ = Describe("Problem release cadence", func() {
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.SuggestionsWaiting).To(Equal(int32(1)))
 		}).Should(Succeed())
-		plan = linterPlan(ns, 0)
+		plan = linterPlan(0)
 		plan[model.PlanSuggestionsFile] = scaffold.File{Data: []byte(fmt.Sprintf(
 			"- {unit: linter, issue: %d, answer: take, fix: true, now: true, why: The prompt ships it today.}\n",
 			flaky))}
@@ -139,7 +139,7 @@ var _ = Describe("Problem release cadence", func() {
 		problem := dailyProblem(ns)
 		problem.Spec.Prompts = []string{"Add a web front end."}
 		mustCreate(problem)
-		plan := releasingLinterPlan(ns, 1)
+		plan := releasingLinterPlan(1)
 		plan[model.PlanModelFile] = scaffold.File{Data: []byte(linterDocs + engineUnit("web", "Web"))}
 		plan["plan/issues/02-web.md"] = scaffold.File{Data: []byte(strings.Replace(linterIssue(2), "Lint rule 2",
 			"Show the lint", 1))}

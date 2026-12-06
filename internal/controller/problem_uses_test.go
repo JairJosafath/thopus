@@ -42,7 +42,7 @@ var (
 // usesPlan is the cel-lens plan of a core and a CLI that uses the core's
 // released module: the CLI's issue 2 says uses: [core], and the round
 // releases the core.
-func usesPlan(ns string) scaffold.Tree {
+func usesPlan() scaffold.Tree {
 	return scaffold.Tree{
 		model.PlanModelFile: {Data: []byte(`---
 apiVersion: factory.thopus.io/v1beta1
@@ -147,7 +147,7 @@ var _ = Describe("Problem issues that use another app", func() {
 		gitFake.SetGoMod(ns, "core", coreModule(ns))
 		gitFake.SetRelease(ns, "core", "v0.1.0", "")
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, usesPlan(ns))
+		planRound(ns, 1, 1, usesPlan())
 
 		By("filing the CLI's issue without status/ready while the core has no release")
 		Eventually(func(g Gomega) {
@@ -186,7 +186,7 @@ var _ = Describe("Problem issues that use another app", func() {
 		problemAgents(ns, 3)
 		gitFake.SetRelease(ns, "core", "v0.1.0", "")
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, usesPlan(ns))
+		planRound(ns, 1, 1, usesPlan())
 		Eventually(func(g Gomega) {
 			g.Expect(gitFake.OpenIssues(ns, "cli")).To(HaveLen(1))
 		}).Should(Succeed())
@@ -212,7 +212,7 @@ var _ = Describe("Problem issues that use another app", func() {
 		gitFake.SetRelease(ns, "core", "v0.1.0", "")
 
 		By("finding the core's issue in the round's milestone and the CLI's filed but not ready")
-		plan, err := model.ParsePlan(planFiles(usesPlan(ns)))
+		plan, err := model.ParsePlan(planFiles(usesPlan()))
 		Expect(err).NotTo(HaveOccurred())
 		gitFake.AddMilestone(ns, "core", "v0.1.0", model.ReleaseMilestoneDescription("cel-lens", 1),
 			time.Now().Add(model.ReleaseMilestoneDue))
@@ -221,7 +221,7 @@ var _ = Describe("Problem issues that use another app", func() {
 		gitFake.AddIssue(ns, "cli", "Check a file from the command line",
 			model.ProblemIssueBody(plan.Issues[1], "cel-lens", 1), []string{"kind/feature"})
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, usesPlan(ns))
+		planRound(ns, 1, 1, usesPlan())
 		Eventually(func(g Gomega) {
 			cond := condition(getProblem(g, ns).Status.Conditions, factoryv1beta1.ConditionPlanned)
 			g.Expect(cond).To(HaveField("Message", ContainSubstring("issue "+ns+"/cli#1 waits for core's release v0.1.0")))
@@ -247,7 +247,7 @@ var _ = Describe("Problem issues that use another app", func() {
 		gitFake.SetRelease(ns, "core", "v0.1.0", "", coreTarball)
 		gitFake.SetReleasePackages(ns, "core", "v0.1.0", coreNpm)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, usesPlan(ns))
+		planRound(ns, 1, 1, usesPlan())
 		Eventually(func(g Gomega) {
 			g.Expect(gitFake.OpenIssues(ns, "cli")).To(HaveLen(1))
 		}).Should(Succeed())
@@ -290,7 +290,7 @@ var _ = Describe("Problem issues that use another app", func() {
 		problemAgents(ns, 3)
 		gitFake.SetRelease(ns, "core", "v0.1.0", "", coreWheel)
 		gitFake.SetReleasePackages(ns, "core", "v0.1.0", corePyPI)
-		plan, err := model.ParsePlan(planFiles(usesPlan(ns)))
+		plan, err := model.ParsePlan(planFiles(usesPlan()))
 		Expect(err).NotTo(HaveOccurred())
 		gitFake.AddMilestone(ns, "core", "v0.1.0", model.ReleaseMilestoneDescription("cel-lens", 1),
 			time.Now().Add(model.ReleaseMilestoneDue))
@@ -299,7 +299,7 @@ var _ = Describe("Problem issues that use another app", func() {
 		gitFake.AddIssue(ns, "cli", "Check a file from the command line",
 			model.ProblemIssueBody(plan.Issues[1], "cel-lens", 1), []string{"kind/feature"})
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, usesPlan(ns))
+		planRound(ns, 1, 1, usesPlan())
 		Eventually(func(g Gomega) {
 			cond := condition(getProblem(g, ns).Status.Conditions, factoryv1beta1.ConditionPlanned)
 			g.Expect(cond).To(HaveField("Message", ContainSubstring("issue "+ns+"/cli#1 waits for core's release v0.1.0")))

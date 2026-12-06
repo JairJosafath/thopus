@@ -124,7 +124,7 @@ spec:
 A Brief takes at most ten sources, and one project of one site in one source
 only, so an item is read once. The whole example, with a Linear source
 beside it, is
-[config/samples/brief/request-sources.yaml](../config/samples/brief/request-sources.yaml).
+[config/samples/problem/request-sources.yaml](../config/samples/problem/request-sources.yaml).
 
 With UI actions on, the Brief's page answers a waiting request with
 *Accept* and *Decline*; with kubectl, add the number to `accepted` or

@@ -69,7 +69,7 @@ var _ = Describe("Problem paused", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -156,7 +156,7 @@ var _ = Describe("Problem paused", func() {
 		Expect(patch(problem, func() { problem.Spec.Paused = true })).To(Succeed())
 		pausedMessage(ns, "Paused; 1 Task still running: cel-lens-plan-1")
 
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())

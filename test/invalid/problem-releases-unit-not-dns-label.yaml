@@ -1,4 +1,4 @@
-# expect: container must be a DNS label
+# expect: unit must be a DNS label
 apiVersion: factory.thopus.io/v1beta1
 kind: Problem
 metadata:

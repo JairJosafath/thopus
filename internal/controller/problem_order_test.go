@@ -50,7 +50,7 @@ spec:
 
 // orderedPlan is the cel-lens plan of a core and a CLI on it: the CLI's issue
 // 2 is after the core's issue 1.
-func orderedPlan(ns string) scaffold.Tree {
+func orderedPlan() scaffold.Tree {
 	return scaffold.Tree{
 		model.PlanModelFile: {Data: []byte(`---
 apiVersion: factory.thopus.io/v1beta1
@@ -134,7 +134,7 @@ var _ = Describe("Problem issue order", func() {
 		gitFake.FailDependencies(ns, "cli", errors.New("host: dependencies are down"))
 		DeferCleanup(func() { gitFake.FailDependencies(ns, "cli", nil) })
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, orderedPlan(ns))
+		planRound(ns, 1, 1, orderedPlan())
 
 		By("holding the CLI's issue while the core it builds on isn't Ready, though the CLI is")
 		stand := func() string { return problemStand(ns) }
@@ -184,7 +184,7 @@ var _ = Describe("Problem issue order", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		plan := orderedPlan(ns)
+		plan := orderedPlan()
 		plan["plan/issues/02-cli.md"] = scaffold.File{Data: []byte(`---
 title: Record the CLI in a terminal for the README
 labels: [kind/docs, kind/by-hand, status/ready]
@@ -222,7 +222,7 @@ The README shows the CLI checking a file.
 		problemAgents(ns, 3)
 
 		By("finding the core's issue filed, and the CLI's filed with its dependency but not labelled ready")
-		plan, err := model.ParsePlan(planFiles(orderedPlan(ns)))
+		plan, err := model.ParsePlan(planFiles(orderedPlan()))
 		Expect(err).NotTo(HaveOccurred())
 		gitFake.AddIssue(ns, "core", "The checker", model.ProblemIssueBody(plan.Issues[0], "cel-lens", 1),
 			[]string{model.LabelReady, "kind/feature"})
@@ -231,7 +231,7 @@ The README shows the CLI checking a file.
 				model.BuildsOn{Repository: ns + "/core", Number: 1, Title: "The checker"}),
 			[]string{"kind/feature"}, ns+"/core#1")
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, orderedPlan(ns))
+		planRound(ns, 1, 1, orderedPlan())
 
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)

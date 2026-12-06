@@ -59,7 +59,7 @@ func autopilotProblem(ns, mode string) {
 	problem := newProblem(ns, "cel-lens")
 	problem.Spec.Autopilot = mode
 	mustCreate(problem)
-	planRound(ns, 1, 1, linterPlan(ns, 0))
+	planRound(ns, 1, 1, linterPlan(0))
 	Eventually(func(g Gomega) {
 		b := getProblem(g, ns)
 		g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
@@ -223,7 +223,7 @@ var _ = Describe("Problem autopilot", func() {
 			By("a prompt answering it")
 			problem := getProblem(Default, ns)
 			Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Do what you suggest."} })).To(Succeed())
-			planRound(ns, 3, 1, failedPlan(ns,
+			planRound(ns, 3, 1, failedPlan(
 				fmt.Sprintf("- {unit: linter, issue: %d, answer: retry, why: The prompt says do what you suggest.}\n", n)))
 			Eventually(func(g Gomega) {
 				b := getProblem(g, ns)
@@ -349,7 +349,7 @@ var _ = Describe("Problem autopilot", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -384,7 +384,7 @@ var _ = Describe("Problem autopilot", func() {
 		}).Should(Succeed())
 
 		By("refusing a plan that changes the story")
-		story := linterPlan(ns, 0)
+		story := linterPlan(0)
 		story[model.PlanFailedFile] = scaffold.File{Data: []byte(fmt.Sprintf(
 			"- {unit: linter, issue: %d, answer: close, why: Split it.}\n", tired))}
 		commit := planRound(ns, 2, 2, story)

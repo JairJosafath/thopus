@@ -71,12 +71,12 @@ func createWebshopOn(ns string, system *factoryv1beta1.Problem, mutate func(*fac
 // ordersDBConnector is the Connector the sample's orders-api names.
 const ordersDBConnector = "postgres"
 
-// eventuallyApplied waits for a Unit's Applied condition.
-func eventuallyApplied(ns, name string, status metav1.ConditionStatus, reason string) {
+// eventuallyApplied waits for orders-api's Applied condition.
+func eventuallyApplied(ns string, status metav1.ConditionStatus, reason string) {
 	GinkgoHelper()
 	Eventually(func(g Gomega) {
 		var unit factoryv1beta1.Unit
-		g.Expect(k8sClient.Get(ctx, key(ns, name), &unit)).To(Succeed())
+		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
 		cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionApplied)
 		g.Expect(cond).NotTo(BeNil())
 		g.Expect(cond.Status).To(Equal(status))
@@ -257,7 +257,7 @@ var _ = Describe("Unit scaffolding", func() {
 		Expect(identity.Unit).To(Equal("orders-api"))
 
 		By("reporting its Connector applied")
-		eventuallyApplied(ns, "orders-api", metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
+		eventuallyApplied(ns, metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
 
 		By("a repeat reconcile changing nothing")
 		pushes := gitFake.PushCount()
@@ -331,7 +331,7 @@ var _ = Describe("Unit scaffolding", func() {
 		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionApplied)).To(BeNil(), "it names none")
 
 		Expect(patch(unit, func() { unit.Spec.ConnectorRefs = []string{"postgres"} })).To(Succeed())
-		eventuallyApplied(ns, "orders-api", metav1.ConditionFalse, factoryv1beta1.ReasonAddedAfterScaffold)
+		eventuallyApplied(ns, metav1.ConditionFalse, factoryv1beta1.ReasonAddedAfterScaffold)
 		Expect(gitFake.Repo(ns, "orders-api").Commits).To(HaveLen(1), "no second scaffold")
 	})
 
@@ -356,10 +356,10 @@ var _ = Describe("Unit scaffolding", func() {
 		createWebshop(ns)
 		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		Expect(unit.Status.AppliedConnectors).To(ConsistOf(ordersDBConnector))
-		eventuallyApplied(ns, "orders-api", metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
+		eventuallyApplied(ns, metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
 
 		Expect(patch(unit, func() { unit.Spec.ConnectorRefs = []string{"postgres", "redis"} })).To(Succeed())
-		eventuallyApplied(ns, "orders-api", metav1.ConditionFalse, factoryv1beta1.ReasonAddedAfterScaffold)
+		eventuallyApplied(ns, metav1.ConditionFalse, factoryv1beta1.ReasonAddedAfterScaffold)
 		Expect(gitFake.Repo(ns, "orders-api").Commits).To(HaveLen(1), "no second scaffold")
 	})
 

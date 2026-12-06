@@ -31,8 +31,8 @@ import (
 )
 
 // suggestionsPlan keeps the linter's model, answering the reviewers' suggestions as answers says.
-func suggestionsPlan(ns, answers string) scaffold.Tree {
-	plan := linterPlan(ns, 0)
+func suggestionsPlan(answers string) scaffold.Tree {
+	plan := linterPlan(0)
 	plan[model.PlanSuggestionsFile] = scaffold.File{Data: []byte(answers)}
 	return plan
 }
@@ -56,8 +56,8 @@ spec:
 
 // twoUnitsPlan is linterPlan with the extension too, answering the
 // reviewers' suggestions as answers says.
-func twoUnitsPlan(ns string, issues int, answers string) scaffold.Tree {
-	plan := linterPlan(ns, issues)
+func twoUnitsPlan(issues int, answers string) scaffold.Tree {
+	plan := linterPlan(issues)
 	plan[model.PlanModelFile] = scaffold.File{Data: append(plan[model.PlanModelFile].Data, extensionDoc...)}
 	if answers != "" {
 		plan[model.PlanSuggestionsFile] = scaffold.File{Data: []byte(answers)}
@@ -92,7 +92,7 @@ var _ = Describe("Problem suggestions", func() {
 		problemAgents(ns, 3)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -123,7 +123,7 @@ var _ = Describe("Problem suggestions", func() {
 		problem = getProblem(Default, ns)
 		prompt := "Take the reviewer's suggestions about input safety, skip the rest."
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{prompt} })).To(Succeed())
-		planRound(ns, 2, 1, suggestionsPlan(ns,
+		planRound(ns, 2, 1, suggestionsPlan(
 			fmt.Sprintf("- {unit: linter, issue: %d, answer: take, why: Take all.}\n", caching)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(
@@ -131,7 +131,7 @@ var _ = Describe("Problem suggestions", func() {
 		}).Should(Succeed())
 
 		By("taking the one the prompt takes out of Later, ready for the Crew, and closing the rest with the prompt quoted")
-		planRound(ns, 2, 2, suggestionsPlan(ns, fmt.Sprintf(`
+		planRound(ns, 2, 2, suggestionsPlan(fmt.Sprintf(`
 - unit: linter
   issue: %d
   answer: take
@@ -171,7 +171,7 @@ var _ = Describe("Problem suggestions", func() {
 		problemAgents(ns, 2)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -187,7 +187,7 @@ var _ = Describe("Problem suggestions", func() {
 		gitFake.BlockOnClose(ns, "linter", caching, fmt.Sprintf("#%d", other))
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Skip the caching idea."} })).To(Succeed())
-		planRound(ns, 2, 1, suggestionsPlan(ns,
+		planRound(ns, 2, 1, suggestionsPlan(
 			fmt.Sprintf("- {unit: linter, issue: %d, answer: skip, why: The prompt skips it.}\n", caching)))
 		Eventually(func(g Gomega) {
 			cond := meta.FindStatusCondition(getProblem(g, ns).Status.Conditions, factoryv1beta1.ConditionPlanned)
@@ -227,7 +227,7 @@ var _ = Describe("Problem suggestions a prompt names that don't wait", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -258,14 +258,14 @@ var _ = Describe("Problem suggestions a prompt names that don't wait", func() {
 		}
 
 		By("refusing missing for the one that waits, naming it")
-		planRound(ns, 2, 1, suggestionsPlan(ns, missing(waiting)))
+		planRound(ns, 2, 1, suggestionsPlan(missing(waiting)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(ContainSubstring(
 				fmt.Sprintf("answers linter#%d missing, but it waits for an answer: take or skip it", waiting))))
 		}).Should(Succeed())
 
 		By("applying missing for the closed, taken and unknown ones, with the operator's line on the round")
-		planRound(ns, 2, 2, suggestionsPlan(ns, missing(closed, ready, 999)))
+		planRound(ns, 2, 2, suggestionsPlan(missing(closed, ready, 999)))
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
@@ -298,7 +298,7 @@ var _ = Describe("Problem suggestions past the status's list", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, twoUnitsPlan(ns, 1, ""))
+		planRound(ns, 1, 1, twoUnitsPlan(1, ""))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -341,14 +341,14 @@ var _ = Describe("Problem suggestions past the status's list", func() {
 			}
 			return b.String()
 		}
-		planRound(ns, 2, 1, twoUnitsPlan(ns, 0, answers("linter-vscode", 370)))
+		planRound(ns, 2, 1, twoUnitsPlan(0, answers("linter-vscode", 370)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(
 				ContainSubstring("#370 waits in Unit linter")))
 		}).Should(Succeed())
 
 		By("taking the six the status doesn't list, and leaving the engine's #364 and #371 as they are")
-		planRound(ns, 2, 2, twoUnitsPlan(ns, 0, answers("linter-vscode", newest...)))
+		planRound(ns, 2, 2, twoUnitsPlan(0, answers("linter-vscode", newest...)))
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))

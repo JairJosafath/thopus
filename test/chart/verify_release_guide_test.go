@@ -105,7 +105,8 @@ func TestVerifyReleaseFollowsTheGuidesProblem(t *testing.T) {
 		}
 	}
 	if sample == "" || problem == "" || crew == "" {
-		t.Fatalf("%q applies %q, waits for Problem %q and Crew %q; want all three", guideProblemSection, sample, problem, crew)
+		t.Fatalf("%q applies %q, waits for Problem %q and Crew %q; want all three",
+			guideProblemSection, sample, problem, crew)
 	}
 	var obj struct {
 		Kind     string `yaml:"kind"`

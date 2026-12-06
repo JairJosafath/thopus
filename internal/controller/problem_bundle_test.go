@@ -30,9 +30,9 @@ import (
 )
 
 // bundledLinterPlan is linterPlan with the linter on bundle instead of its sides.
-func bundledLinterPlan(ns, bundle string) scaffold.Tree {
+func bundledLinterPlan(bundle string) scaffold.Tree {
 	GinkgoHelper()
-	files := linterPlan(ns, 1)
+	files := linterPlan(1)
 	sides := "  frameworkRef: {name: python-fastapi}\n  computeRef: {name: small}\n  deploymentRef: {name: k8s-manifests}\n"
 	docs := string(files[model.PlanModelFile].Data)
 	Expect(docs).To(ContainSubstring(sides))
@@ -60,7 +60,7 @@ var _ = Describe("Problem rounds on a Bundle", func() {
 		}).Should(Succeed())
 
 		By("refusing a service on a Bundle whose Framework doesn't support it, as the Unit would")
-		planRound(ns, 1, 1, bundledLinterPlan(ns, "go-operator"))
+		planRound(ns, 1, 1, bundledLinterPlan("go-operator"))
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "cel-lens-plan-1")
 			g.Expect(task.Status.Round).To(Equal(int32(2)))
@@ -70,7 +70,7 @@ var _ = Describe("Problem rounds on a Bundle", func() {
 		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "linter"), &factoryv1beta1.Unit{}))).To(BeTrue())
 
 		By("making the Unit on the Bundle, with none of the sides, and expanding it")
-		planRound(ns, 1, 2, bundledLinterPlan(ns, "python-service"))
+		planRound(ns, 1, 2, bundledLinterPlan("python-service"))
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))

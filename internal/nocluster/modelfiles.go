@@ -76,7 +76,7 @@ const (
 // storyKinds are the kinds model/model.yaml holds; setupKinds those
 // model/setup.yaml holds.
 var (
-	storyKinds = []string{"Project", "Problem", "Unit"}
+	storyKinds = []string{model.KindProject, model.KindProblem, model.KindUnit}
 	setupKinds = []string{"GitProvider", "Framework", "Standard", "Compute", "Deployment", "Connector", "Domain",
 		"Bundle", "Agent", "Crew"}
 )
@@ -233,7 +233,7 @@ func decodeDoc(m *Model, doc []byte, kinds []string) error {
 		}
 		m.Objects.Project = &factoryv1beta1.Project{}
 		return strict(defaulted, m.Objects.Project)
-	case "Problem":
+	case model.KindProblem:
 		return add(&m.Problems, defaulted)
 	case "Unit":
 		return add(&m.Units, defaulted)
@@ -366,7 +366,7 @@ func setNamespaces(m *Model) error {
 	o := &m.Objects
 	set("Project", &o.Project.ObjectMeta)
 	for i := range m.Problems {
-		set("Problem", &m.Problems[i].ObjectMeta)
+		set(model.KindProblem, &m.Problems[i].ObjectMeta)
 	}
 	for i := range m.Units {
 		set("Unit", &m.Units[i].ObjectMeta)

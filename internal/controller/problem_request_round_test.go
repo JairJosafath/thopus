@@ -31,8 +31,8 @@ import (
 )
 
 // requestsPlan is linterPlan with one issue and plan/requests.yaml as given.
-func requestsPlan(ns, answers string) scaffold.Tree {
-	files := linterPlan(ns, 1)
+func requestsPlan(answers string) scaffold.Tree {
+	files := linterPlan(1)
 	files[model.PlanRequestsFile] = scaffold.File{Data: []byte(answers)}
 	return files
 }
@@ -47,7 +47,7 @@ var _ = Describe("Problem requests in rounds", func() {
 		tr := requestsProblem(ns, factoryv1beta1.ProblemRequests{Mode: model.RequestsAsk,
 			Authors: []string{"ada"}})
 		repository := tr.repository
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 1, 1, releasingLinterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -79,7 +79,7 @@ var _ = Describe("Problem requests in rounds", func() {
 		}).Should(Succeed())
 
 		By("refusing a plan that leaves a request out")
-		commit := planRound(ns, 2, 1, requestsPlan(ns, fmt.Sprintf("- {request: %s, answer: take, issues: [1]}\n",
+		commit := planRound(ns, 2, 1, requestsPlan(fmt.Sprintf("- {request: %s, answer: take, issues: [1]}\n",
 			themeName)))
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "cel-lens-plan-2")
@@ -89,7 +89,7 @@ var _ = Describe("Problem requests in rounds", func() {
 		}).Should(Succeed())
 
 		By("refusing a plan that answers one not taken and takes one with no issue")
-		commit = planRound(ns, 2, 2, requestsPlan(ns, fmt.Sprintf(
+		commit = planRound(ns, 2, 2, requestsPlan(fmt.Sprintf(
 			"- {request: %s, answer: take}\n- {request: %s, answer: skip, why: No.}\n- {request: %s#99, answer: skip, why: No.}\n",
 			themeName, rulesName, repository)))
 		Eventually(func(g Gomega) {
@@ -101,7 +101,7 @@ var _ = Describe("Problem requests in rounds", func() {
 		}).Should(Succeed())
 
 		By("applying a plan that takes one and skips the other")
-		planRound(ns, 2, 3, requestsPlan(ns, fmt.Sprintf(
+		planRound(ns, 2, 3, requestsPlan(fmt.Sprintf(
 			"- {request: %s, answer: take, issues: [1]}\n- {request: %s, answer: skip, why: \"The linter lints rules already.\"}\n",
 			themeName, rulesName)))
 		var filed factoryv1beta1.ProblemIssue

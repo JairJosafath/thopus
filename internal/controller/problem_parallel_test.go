@@ -28,8 +28,8 @@ import (
 )
 
 // parallelPlan is linterPlan with parallel.yaml relaying a prompt's n.
-func parallelPlan(ns string, issues int, n int32) scaffold.Tree {
-	files := linterPlan(ns, issues)
+func parallelPlan(issues int, n int32) scaffold.Tree {
+	files := linterPlan(issues)
 	files[model.PlanParallelFile] = scaffold.File{Data: []byte(fmt.Sprintf(
 		"parallel: %d\nwhy: The prompt says \"build up to %d at a time\".\n", n, n))}
 	return files
@@ -45,7 +45,7 @@ var _ = Describe("Problem parallel", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 
 		By("making the Crew with parallel 3 when the Problem says nothing")
 		Eventually(func(g Gomega) {
@@ -91,7 +91,7 @@ var _ = Describe("Problem parallel", func() {
 		problem := newProblem(ns, "cel-lens")
 		problem.Spec.Parallel = 2
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
@@ -107,7 +107,7 @@ var _ = Describe("Problem parallel", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -116,7 +116,7 @@ var _ = Describe("Problem parallel", func() {
 		By("applying round 2's parallel.yaml of 2, from its new prompt, to round 1's Crew")
 		problem := getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Build up to 2 at a time."} })).To(Succeed())
-		planRound(ns, 2, 1, parallelPlan(ns, 1, 2))
+		planRound(ns, 2, 1, parallelPlan(1, 2))
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Round).To(Equal(int32(2)))
@@ -147,7 +147,7 @@ var _ = Describe("Problem parallel", func() {
 		Expect(patch(problem, func() {
 			problem.Spec.Prompts = append(problem.Spec.Prompts, "One at a time now.")
 		})).To(Succeed())
-		planRound(ns, 3, 1, parallelPlan(ns, 1, 1))
+		planRound(ns, 3, 1, parallelPlan(1, 1))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
 				ContainSubstring(model.PlanParallelFile), ContainSubstring("spec.parallel sets it to 4"))))
@@ -166,7 +166,7 @@ var _ = Describe("Problem parallel", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, parallelPlan(ns, 1, 1))
+		planRound(ns, 1, 1, parallelPlan(1, 1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())

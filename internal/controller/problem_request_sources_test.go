@@ -244,7 +244,7 @@ var _ = Describe("Problem requests from a request source", func() {
 		tr, src := linearTracker(ns, "product")
 		sourceProblem(ns, src)
 		repository := "ada/" + ns
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 1, 1, releasingLinterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -300,7 +300,7 @@ var _ = Describe("Problem requests from a request source", func() {
 		}).Should(Succeed())
 
 		By("applying a plan that takes two and skips one")
-		planRound(ns, 2, 1, requestsPlan(ns, fmt.Sprintf("- {request: %s, answer: take, issues: [1]}\n"+
+		planRound(ns, 2, 1, requestsPlan(fmt.Sprintf("- {request: %s, answer: take, issues: [1]}\n"+
 			"- {request: %s, answer: skip, why: \"The linter lints rules already.\"}\n"+
 			"- {request: %s, answer: take, issues: [1]}\n", name(theme), name(rules), name(desk))))
 		var filed factoryv1beta1.ProblemIssue
@@ -501,7 +501,7 @@ var _ = Describe("Problem requests from a request source whose search lags", fun
 		tr.lag()
 		sourceProblem(ns, src)
 		repository := "ada/" + ns
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 1, 1, releasingLinterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -516,7 +516,7 @@ var _ = Describe("Problem requests from a request source whose search lags", fun
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Round).To(Equal(int32(2)))
 		}).Should(Succeed())
-		planRound(ns, 2, 1, requestsPlan(ns, fmt.Sprintf("- {request: %s, answer: take, issues: [1]}\n"+
+		planRound(ns, 2, 1, requestsPlan(fmt.Sprintf("- {request: %s, answer: take, issues: [1]}\n"+
 			"- {request: %s, answer: skip, why: \"The linter lints rules already.\"}\n", name(theme), name(rules))))
 		var filed factoryv1beta1.ProblemIssue
 		Eventually(func(g Gomega) {
@@ -571,7 +571,7 @@ var _ = Describe("Problem requests from a request source whose search lags", fun
 		src.Declined = []int32{1}
 		tr.lag()
 		sourceProblem(ns, src)
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 1, 1, releasingLinterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -584,7 +584,7 @@ var _ = Describe("Problem requests from a request source whose search lags", fun
 			g.Expect(issue.Closed).To(BeTrue())
 			g.Expect(comments).To(HaveLen(1))
 		}).Should(Succeed())
-		planRound(ns, 2, 1, requestsPlan(ns, fmt.Sprintf(
+		planRound(ns, 2, 1, requestsPlan(fmt.Sprintf(
 			"- {request: %s, answer: skip, why: \"The linter lints rules already.\"}\n",
 			model.SourceRequestName("product", "REQ-"+fmt.Sprint(rules)))))
 		filed := 0

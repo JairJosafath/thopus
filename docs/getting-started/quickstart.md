@@ -11,14 +11,14 @@ factory first; no token is needed.
 
 To watch the loop before making the token Secret, name Agent `stand-in` for
 every role; the install runs without the Secret, and the model proxy's pods
-are ready without it. [config/samples/brief/stand-in.yaml](../../config/samples/brief/stand-in.yaml)
+are ready without it. [config/samples/problem/stand-in.yaml](../../config/samples/problem/stand-in.yaml)
 does that in `webshop`. The stand-in reads only the catalog: it adds Container
 `stand-in-demo` on the first Framework a Deployment ships, `go-cli` with
 `gitea-release`, releases it and files one issue for it, and the Container's
 Crew picks the issue up. It plans in a minute or so:
 
 ```bash
-kubectl apply -f config/samples/brief/stand-in.yaml
+kubectl apply -f config/samples/problem/stand-in.yaml
 kubectl -n webshop wait brief/stand-in-demo --for=jsonpath='{.status.phase}'=Planned --timeout=15m
 kubectl -n webshop get thopus
 ```

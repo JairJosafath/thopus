@@ -84,7 +84,7 @@ spec:
 `team` is the team's key, the letters before an item's number. A Brief takes
 at most ten sources, and one team in one source only, so an item is read
 once. The whole example, with a Jira source beside it, is
-[config/samples/brief/request-sources.yaml](../config/samples/brief/request-sources.yaml).
+[config/samples/problem/request-sources.yaml](../config/samples/problem/request-sources.yaml).
 
 With UI actions on, the Brief's page answers a waiting request with
 *Accept* and *Decline*; with kubectl, add the number to `accepted` or

@@ -34,15 +34,15 @@ import (
 )
 
 // releasingLinterPlan is linterPlan with releases.yaml naming the linter.
-func releasingLinterPlan(ns string, issues int) scaffold.Tree {
-	files := linterPlan(ns, issues)
+func releasingLinterPlan(issues int) scaffold.Tree {
+	files := linterPlan(issues)
 	files[model.PlanReleasesFile] = scaffold.File{Data: []byte("containers: [linter]\n")}
 	return files
 }
 
 // bugLinterPlan is linterPlan whose issues are all fixes.
-func bugLinterPlan(ns string, issues int) scaffold.Tree {
-	files := linterPlan(ns, 0)
+func bugLinterPlan(issues int) scaffold.Tree {
+	files := linterPlan(0)
 	for n := 1; n <= issues; n++ {
 		files[fmt.Sprintf("plan/issues/%02d-linter.md", n)] = scaffold.File{
 			Data: []byte(strings.Replace(linterIssue(n), "kind/feature", model.LabelBug, 1))}
@@ -52,8 +52,8 @@ func bugLinterPlan(ns string, issues int) scaffold.Tree {
 
 // mixedLinterPlan is releasingLinterPlan with two issues: a kind/bug fix and a
 // feature.
-func mixedLinterPlan(ns string) scaffold.Tree {
-	files := releasingLinterPlan(ns, 2)
+func mixedLinterPlan() scaffold.Tree {
+	files := releasingLinterPlan(2)
 	files["plan/issues/01-linter.md"] = scaffold.File{
 		Data: []byte(strings.Replace(linterIssue(1), "kind/feature", model.LabelBug, 1))}
 	return files
@@ -178,7 +178,7 @@ var _ = Describe("Problem releases", func() {
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
 		before := time.Now()
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 2))
+		planRound(ns, 1, 1, releasingLinterPlan(2))
 
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
@@ -202,7 +202,7 @@ var _ = Describe("Problem releases", func() {
 		By("filing round 2's issues in v0.2.0, though its plan doesn't name the linter again (R2)")
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Lint VAP files too."} })).To(Succeed())
-		planRound(ns, 2, 1, linterPlan(ns, 1))
+		planRound(ns, 2, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Round).To(Equal(int32(2)))
@@ -221,7 +221,7 @@ var _ = Describe("Problem releases", func() {
 		gitFake.AddMilestone(ns, "linter", "v0.1.0", model.ReleaseMilestoneDescription("cel-lens", 1),
 			time.Now().Add(model.ReleaseMilestoneDue))
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 2))
+		planRound(ns, 1, 1, releasingLinterPlan(2))
 
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
@@ -238,7 +238,7 @@ var _ = Describe("Problem releases", func() {
 		problemAgents(ns, 3)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 1, 1, releasingLinterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -262,7 +262,7 @@ var _ = Describe("Problem releases", func() {
 		Expect(patch(problem, func() {
 			problem.Spec.Prompts = []string{"Lint VAP files too, and take the input-safety suggestion."}
 		})).To(Succeed())
-		plan := linterPlan(ns, 1)
+		plan := linterPlan(1)
 		plan[model.PlanSuggestionsFile] = scaffold.File{Data: []byte(fmt.Sprintf(
 			"- {unit: linter, issue: %d, answer: take, why: The prompt takes it.}\n", safety))}
 		planRound(ns, 2, 1, plan)
@@ -292,7 +292,7 @@ var _ = Describe("Problem releases", func() {
 		problemAgents(ns, 3)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 1, 1, releasingLinterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -301,7 +301,7 @@ var _ = Describe("Problem releases", func() {
 		By("filing a round whose issues are all fixes in the next patch version")
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Fix the crashes."} })).To(Succeed())
-		planRound(ns, 2, 1, bugLinterPlan(ns, 2))
+		planRound(ns, 2, 1, bugLinterPlan(2))
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Round).To(Equal(int32(2)))
@@ -336,7 +336,7 @@ var _ = Describe("Problem releases", func() {
 		Expect(patch(problem, func() {
 			problem.Spec.Prompts = append(problem.Spec.Prompts, "Fix one more crash, and take the input-safety suggestion.")
 		})).To(Succeed())
-		plan := bugLinterPlan(ns, 1)
+		plan := bugLinterPlan(1)
 		plan[model.PlanSuggestionsFile] = scaffold.File{Data: []byte(fmt.Sprintf(
 			"- {unit: linter, issue: %d, answer: take, why: The prompt takes it.}\n"+
 				"- {unit: linter, issue: %d, answer: take, fix: true, why: It adds a test.}\n", safety, flaky))}
@@ -369,7 +369,7 @@ var _ = Describe("Problem releases", func() {
 		problem := newProblem(ns, "cel-lens")
 		problem.Spec.Autopilot = model.AutopilotOn
 		mustCreate(problem)
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 1, 1, releasingLinterPlan(1))
 		// Round 1's linter Task fails at once, so the tending round 2 can
 		// start in the second round 1 goes Planned (#671): wait on its
 		// History entry, which holds after that.
@@ -406,7 +406,7 @@ var _ = Describe("Problem releases", func() {
 		problem := newProblem(ns, "cel-lens")
 		problem.Spec.Autopilot = model.AutopilotOn
 		mustCreate(problem)
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 1, 1, releasingLinterPlan(1))
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.History).NotTo(BeEmpty())
@@ -445,7 +445,7 @@ var _ = Describe("Problem releases", func() {
 		gitFake.AddMilestone(ns, "linter", "v0.13.0", "", inProgress)
 		gitFake.AddMilestone(ns, "linter", "v0.14.0", "", planned)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, mixedLinterPlan(ns))
+		planRound(ns, 1, 1, mixedLinterPlan())
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -463,7 +463,7 @@ var _ = Describe("Problem releases", func() {
 		gitFake.AddMilestone(ns, "linter", "v0.13.1", "", time.Now().Add(2*time.Hour))
 		gitFake.AddMilestone(ns, "linter", "v0.14.0", "", time.Now().Add(48*time.Hour))
 		mustCreate(newProblem(ns, "cel-lens"))
-		plan := bugLinterPlan(ns, 2)
+		plan := bugLinterPlan(2)
 		plan[model.PlanReleasesFile] = scaffold.File{Data: []byte("containers: [linter]\n")}
 		planRound(ns, 1, 1, plan)
 		Eventually(func(g Gomega) {
@@ -479,7 +479,7 @@ var _ = Describe("Problem releases", func() {
 		gitFake.AddMilestone(ns, "linter", "v0.1.0", "", time.Now().Add(-time.Hour))
 		gitFake.MarkMilestoneClosed(ns, "linter", "v0.1.0")
 		mustCreate(newProblem(ns, "cel-lens"))
-		plan := releasingLinterPlan(ns, 2)
+		plan := releasingLinterPlan(2)
 		plan["plan/issues/02-linter.md"] = scaffold.File{
 			Data: []byte(strings.Replace(linterIssue(2), "kind/feature", model.LabelBug, 1))}
 		planRound(ns, 1, 1, plan)
@@ -495,7 +495,7 @@ var _ = Describe("Problem releases", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, mixedLinterPlan(ns))
+		planRound(ns, 1, 1, mixedLinterPlan())
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -514,7 +514,7 @@ var _ = Describe("Problem releases", func() {
 		gitFake.AddMilestone(ns, "linter", "v0.19.0", model.ReleaseMilestoneDescription("cel-lens", 1),
 			time.Now().Add(72*time.Hour))
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, mixedLinterPlan(ns))
+		planRound(ns, 1, 1, mixedLinterPlan())
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -527,7 +527,7 @@ var _ = Describe("Problem releases", func() {
 		problemAgents(ns, 3)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -551,7 +551,7 @@ var _ = Describe("Problem releases", func() {
 		By("applying round 2, which releases the linter")
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Ship it."} })).To(Succeed())
-		planRound(ns, 2, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 2, 1, releasingLinterPlan(1))
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Round).To(Equal(int32(2)))
@@ -568,7 +568,7 @@ var _ = Describe("Problem releases", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -591,7 +591,7 @@ var _ = Describe("Problem releases", func() {
 		}).Should(Succeed())
 
 		By("making the linter's Crew release and publish, though the plan doesn't name it")
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -636,7 +636,7 @@ var _ = Describe("Problem releases", func() {
 		problem := newProblem(ns, "cel-lens")
 		problem.Spec.Releases = []factoryv1beta1.ProblemRelease{linterRelease("acme/cel-lens")}
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -684,7 +684,7 @@ var _ = Describe("Problem releases", func() {
 		problem := newProblem(ns, "cel-lens")
 		problem.Spec.Releases = []factoryv1beta1.ProblemRelease{linterRelease("acme/cel-lens")}
 		mustCreate(problem)
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 1, 1, releasingLinterPlan(1))
 
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
@@ -850,7 +850,7 @@ var _ = Describe("Problem apps", func() {
 		server.Unit = "server"
 		problem.Spec.Releases = []factoryv1beta1.ProblemRelease{linterRelease("acme/cel-lens"), server}
 		mustCreate(problem)
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 1, 1, releasingLinterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -921,7 +921,7 @@ var _ = Describe("Problem apps", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Apps).To(Equal([]factoryv1beta1.ProblemApp{{Unit: "linter",
 				Crew: "linter", Parallel: model.ProblemParallelDefault, Releases: "Off",

@@ -35,6 +35,9 @@ import (
 // KindProject is the Project's kind, the namespace's home.
 const KindProject = "Project"
 
+// KindProblem is the Problem kind's name.
+const KindProblem = "Problem"
+
 // PlanAPIVersion is the apiVersion the planner writes on every object in a
 // plan: the storage version (docs/plans/done/api-versions.md, decision 5).
 const PlanAPIVersion = "factory.thopus.io/v1beta1"

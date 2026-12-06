@@ -94,7 +94,7 @@ Rule %d is linted.
 }
 
 // linterPlan is the plan that makes the linter with issues issues.
-func linterPlan(ns string, issues int) scaffold.Tree {
+func linterPlan(issues int) scaffold.Tree {
 	files := scaffold.Tree{
 		model.PlanModelFile:   {Data: []byte(linterDocs)},
 		model.PlanChoicesFile: {Data: []byte("- A service lints the rules\n- Postgres keeps them\n")},
@@ -107,7 +107,7 @@ func linterPlan(ns string, issues int) scaffold.Tree {
 }
 
 // quietPlan is a plan that changes nothing, with one choice.
-func quietPlan(ns string) scaffold.Tree {
+func quietPlan() scaffold.Tree {
 	return scaffold.Tree{
 		model.PlanModelFile:   {Data: []byte("")},
 		model.PlanChoicesFile: {Data: []byte("- Nothing to change\n")},
@@ -203,7 +203,7 @@ var _ = Describe("Problem rounds", func() {
 		pinned := framework.Spec.Template.Ref
 		Expect(patch(&framework, func() { framework.Spec.Template.Ref = "main" })).To(Succeed())
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 
 		By("naming the linter's reason and message after its phase, and keeping the round waiting")
 		Eventually(func(g Gomega) {
@@ -242,7 +242,7 @@ var _ = Describe("Problem rounds", func() {
 			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanning))
 		}).Should(Succeed())
 
-		sha := planRound(ns, 1, 1, linterPlan(ns, 2))
+		sha := planRound(ns, 1, 1, linterPlan(2))
 
 		By("applying the plan, waiting for the linter to be Ready, then making its Crew and filing its issues")
 		Eventually(func(g Gomega) {
@@ -344,7 +344,7 @@ var _ = Describe("Problem rounds", func() {
 			g.Expect(string(gitFake.MainFiles(ns, problemRepo)[model.ProblemFile].Data)).NotTo(
 				ContainSubstring("Support VAP"), "a try of round 1 that starts now must not plan it")
 		}, "1s").Should(Succeed())
-		planRound(ns, 1, 1, quietPlan(ns))
+		planRound(ns, 1, 1, quietPlan())
 
 		By("starting round 2 with it once round 1 applied")
 		Eventually(func(g Gomega) {
@@ -355,7 +355,7 @@ var _ = Describe("Problem rounds", func() {
 			g.Expect(b.Status.RoundPrompts).To(Equal(int32(1)))
 			g.Expect(getTask(g, ns, "cel-lens-plan-2").Labels).To(HaveKeyWithValue(factoryv1beta1.LabelProblemRound, "2"))
 		}).Should(Succeed())
-		planRound(ns, 2, 1, quietPlan(ns))
+		planRound(ns, 2, 1, quietPlan())
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
@@ -383,7 +383,7 @@ var _ = Describe("Problem rounds", func() {
 		createFactory(ns)
 		problemAgents(ns, 2)
 		mustCreate(newProblem(ns, "cel-lens"))
-		bad := linterPlan(ns, 1)
+		bad := linterPlan(1)
 		bad[model.PlanChoicesFile] = scaffold.File{Data: []byte("\n")}
 		bad["plan/issues/01-linter.md"] = scaffold.File{Data: []byte("---\ntitle: Lint\n---\nJust lint.\n")}
 		bad[model.PlanModelFile] = scaffold.File{Data: []byte(strings.Replace(linterDocs, "displayName: Linter",
@@ -438,7 +438,7 @@ var _ = Describe("Problem rounds", func() {
 		createFactory(ns)
 		problemAgents(ns, 2)
 		mustCreate(newProblem(ns, "cel-lens"))
-		bad := linterPlan(ns, 1)
+		bad := linterPlan(1)
 		bad[model.PlanModelFile] = scaffold.File{Data: []byte(projectDoc("other") + linterDocs)}
 
 		planRound(ns, 1, 1, bad)
@@ -473,7 +473,7 @@ var _ = Describe("Problem rounds", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		asks := linterPlan(ns, 1)
+		asks := linterPlan(1)
 		asks[model.PlanNeedsInputFile] = scaffold.File{Data: []byte("Which CRDs should it lint first?\n")}
 		planRound(ns, 1, 1, asks)
 
@@ -625,7 +625,7 @@ var _ = Describe("Problem rounds", func() {
 		problem := newProblem(ns, "cel-lens")
 		problem.Spec.Agents.Implementer.Name = "late-implementer"
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 
 		By("naming the missing implementer, with nothing applied")
 		Eventually(func(g Gomega) {
@@ -672,7 +672,7 @@ var _ = Describe("Problem rounds", func() {
 		mustCreate(&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "broken"),
 			Spec: newFrameworkSpec(templatesURL+"missing", "v1.0.0", factoryv1beta1.UnitTypeService)})
 		mustCreate(newProblem(ns, "cel-lens"))
-		plan := linterPlan(ns, 1)
+		plan := linterPlan(1)
 		plan[model.PlanModelFile] = scaffold.File{Data: append(plan[model.PlanModelFile].Data, []byte(`---
 apiVersion: factory.thopus.io/v1beta1
 kind: Unit
@@ -722,7 +722,7 @@ spec:
 		problem := newProblem(ns, "cel-lens")
 		problem.Spec.Agents.Implementer.Name = "late-implementer"
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemNeedsInput))
 		}).Should(Succeed())
@@ -755,7 +755,7 @@ spec:
 		quota.Status = corev1.ResourceQuotaStatus{Hard: quota.Spec.Hard,
 			Used: corev1.ResourceList{"count/people.factory.thopus.io": resource.MustParse("0")}}
 		Expect(k8sClient.Status().Update(ctx, quota)).To(Succeed())
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
@@ -789,7 +789,7 @@ spec:
 			Implementer: factoryv1beta1.LocalRef{Name: "implementer"}, Reviewer: factoryv1beta1.LocalRef{Name: "reviewer"},
 			Parallel: 2}})
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 4))
+		planRound(ns, 1, 1, linterPlan(4))
 
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))

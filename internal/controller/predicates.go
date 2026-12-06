@@ -89,20 +89,8 @@ func problemDomainsChanged() builder.WatchesOption {
 	})
 }
 
-// unitPhaseChanges passes a Unit's creation, deletion and phase
-// changes: all the Project roll-up reads from it.
-func unitPhaseChanges() builder.WatchesOption {
-	return builder.WithPredicates(predicate.Funcs{
-		UpdateFunc: func(e event.UpdateEvent) bool {
-			oldUnit, ok1 := e.ObjectOld.(*factoryv1beta1.Unit)
-			newUnit, ok2 := e.ObjectNew.(*factoryv1beta1.Unit)
-			return !ok1 || !ok2 || oldUnit.Status.Phase != newUnit.Status.Phase
-		},
-	})
-}
-
-// unitPhaseOrStandardRecorded passes what unitPhaseChanges passes,
-// and a Unit's Standard being recorded (status.standard going from unset
+// unitPhaseOrStandardRecorded passes a Unit's creation, deletion and
+// phase changes, and its Standard being recorded (status.standard going from unset
 // to set): the Task and the Crew that wait for an adopted repository's
 // Standard to be on main go on then, not at their next timed recheck (#97);
 // and a change to its outside accounts' access (#308).

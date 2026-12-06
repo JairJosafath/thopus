@@ -144,7 +144,7 @@ var _ = Describe("Problem requests shipped", func() {
 		tr := requestsProblem(ns, factoryv1beta1.ProblemRequests{Mode: model.RequestsAsk,
 			Authors: []string{"ada"}})
 		repository := tr.repository
-		planRound(ns, 1, 1, releasingLinterPlan(ns, 1))
+		planRound(ns, 1, 1, releasingLinterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -153,7 +153,7 @@ var _ = Describe("Problem requests shipped", func() {
 		early := tr.file("ada", "Light theme", "Too.")
 		byHand := tr.file("ada", "Sepia theme", "Also.")
 		split := tr.file("ada", "Server rules", "Lint them on the server.")
-		plan := linterPlan(ns, 4)
+		plan := linterPlan(4)
 		plan[model.PlanModelFile] = scaffold.File{Data: append(plan[model.PlanModelFile].Data,
 			[]byte(engineUnit("server", "Server"))...)}
 		plan["plan/issues/05-server.md"] = scaffold.File{Data: []byte(linterIssue(5))}
@@ -232,14 +232,14 @@ var _ = Describe("Problem requests shipped", func() {
 			problem := getProblem(g, ns)
 			g.Expect(patch(problem, func() { problem.Spec.Releases[0].Unit = "elsewhere" })).To(Succeed())
 		}).Should(Succeed())
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
 
 		theme := tr.file("ada", "Dark theme", "Please.")
 		became := takeAll(ns, tr, []int{theme},
-			requestsPlan(ns, fmt.Sprintf("- {request: %s#%d, answer: take, issues: [1]}\n", repository, theme)))
+			requestsPlan(fmt.Sprintf("- {request: %s#%d, answer: take, issues: [1]}\n", repository, theme)))
 		Expect(linterCrew(Default, ns).Spec.PublishReleases).To(BeNil())
 
 		closeFiled(ns, became[theme]...)
@@ -264,13 +264,13 @@ var _ = Describe("Problem requests shipped", func() {
 			problem := getProblem(g, ns)
 			g.Expect(patch(problem, func() { problem.Spec.Releases[0].Unit = "elsewhere" })).To(Succeed())
 		}).Should(Succeed())
-		planRound(ns, 1, 1, linterPlan(ns, 1))
+		planRound(ns, 1, 1, linterPlan(1))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
 
 		theme := tr.file("ada", "Dark theme", "Please.")
-		plan := linterPlan(ns, 2)
+		plan := linterPlan(2)
 		plan[model.PlanRequestsFile] = scaffold.File{Data: fmt.Appendf(nil,
 			"- {request: %s#%d, answer: take, issues: [1, 2]}\n", repository, theme)}
 		became := takeAll(ns, tr, []int{theme}, plan)

@@ -184,9 +184,7 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if ci.recheck > 0 && (recheck == 0 || ci.recheck < recheck) {
 		recheck = ci.recheck
 	}
-	if err := r.rollUp(ctx, &project, status); err != nil {
-		return ctrl.Result{}, err
-	}
+	r.rollUp(status)
 	if err := r.writeStatus(ctx, &project, status); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -230,9 +228,9 @@ func (r *ProjectReconciler) adoptChildren(ctx context.Context, project *factoryv
 	return nil
 }
 
-func (r *ProjectReconciler) rollUp(_ context.Context, _ *factoryv1beta1.Project, status *factoryv1beta1.ProjectStatus) error {
+// rollUp writes what the Project reports of the factory itself.
+func (r *ProjectReconciler) rollUp(status *factoryv1beta1.ProjectStatus) {
 	status.Factory = &factoryv1beta1.FactoryVersions{OperatorVersion: r.OperatorVersion, ChartVersion: r.ChartVersion}
-	return nil
 }
 
 func (r *ProjectReconciler) writeStatus(ctx context.Context, project *factoryv1beta1.Project, status *factoryv1beta1.ProjectStatus) error {

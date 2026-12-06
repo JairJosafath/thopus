@@ -16,7 +16,7 @@ says what it chose; [steps 3 to 5](first-app.md) show the same loop written by h
 
 The example is the webshop, the application the factory is judged by, from
 the release after `0.28.1`.
-[config/samples/webshop/brief.yaml](../../config/samples/webshop/brief.yaml)
+[config/samples/webshop/problem.yaml](../../config/samples/webshop/problem.yaml)
 says in a customer's words what the shop does: browse, order, pay through an
 external payment provider and reorder.
 [story.yaml](../../config/samples/webshop/story.yaml) next to it is the model it
@@ -29,7 +29,7 @@ model, makes a Crew per Container and files their first issues:
 
 ```bash
 kubectl apply -n webshop -f config/samples/webshop/story.yaml
-kubectl apply -n webshop -f config/samples/webshop/brief.yaml
+kubectl apply -n webshop -f config/samples/webshop/problem.yaml
 ```
 
 `payments-worker` runs on `python-cli` as a `worker`, which `k8s-manifests`
@@ -67,11 +67,11 @@ reaches, or it starts without becoming a Session.
 
 Open *Briefs* in the top bar, pick project `cel-lens`, write the idea in the
 box under *Describe an app*, and create the Brief. Or, the same without the UI,
-[config/samples/brief/cel-lens.yaml](../../config/samples/brief/cel-lens.yaml)
+[config/samples/problem/cel-lens.yaml](../../config/samples/problem/cel-lens.yaml)
 holds the idea from c4factory #240:
 
 ```bash
-kubectl apply -f config/samples/brief/cel-lens.yaml
+kubectl apply -f config/samples/problem/cel-lens.yaml
 ```
 
 The Brief's phase goes `Planning` (the planner works in the Brief's own Gitea

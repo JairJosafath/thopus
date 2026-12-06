@@ -589,7 +589,9 @@ func TestReportTask(t *testing.T) {
 		change func(*factoryv1beta1.Task)
 		holds  func(model.ReportTask) bool
 	}{
-		"nothing to do: no change": {func(t *factoryv1beta1.Task) { t.Status.Conditions = succeeded(model.ReasonNothingToDo) },
+		"nothing to do: no change": {func(t *factoryv1beta1.Task) {
+			t.Status.Conditions = succeeded(model.ReasonNothingToDo)
+		},
 			func(r model.ReportTask) bool { return r.NoChange }},
 		"merged for another reason: a change": {func(t *factoryv1beta1.Task) { t.Status.Conditions = succeeded("Merged") },
 			func(r model.ReportTask) bool { return !r.NoChange }},
@@ -600,7 +602,8 @@ func TestReportTask(t *testing.T) {
 		}, func(r model.ReportTask) bool { return r.Size != nil && *r.Size == model.ReportSize{} }},
 		"a Score with no verdicts yet": {func(t *factoryv1beta1.Task) {
 			t.Spec.Kind = factoryv1beta1.TaskScore
-			t.Spec.Score = &factoryv1beta1.TaskScoreSpec{ScorerRef: factoryv1beta1.LocalRef{Name: "quality"}, ScorerGeneration: 3,
+			t.Spec.Score = &factoryv1beta1.TaskScoreSpec{
+				ScorerRef: factoryv1beta1.LocalRef{Name: "quality"}, ScorerGeneration: 3,
 				Criteria: []string{"reads plainly"}, Config: factoryv1beta1.TaskRunConfig{Harness: "claude-code"}}
 		}, func(r model.ReportTask) bool {
 			return r.Kind == "Score" && r.Score != nil && r.Score.Scorer == "quality" && r.Score.Generation == 3 &&

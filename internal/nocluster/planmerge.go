@@ -57,12 +57,12 @@ func MergePlan(story []byte, m *Model, current model.CurrentModel, domains []str
 		}
 		after := problem.DeepCopy()
 		after.Spec.DomainRefs = slices.Clone(domains)
-		i := slices.IndexFunc(docs, func(d document) bool { return d.kind == "Problem" && d.name == problem.Name })
+		i := slices.IndexFunc(docs, func(d document) bool { return d.kind == model.KindProblem && d.name == problem.Name })
 		if i < 0 {
 			return nil, fmt.Errorf("%s has no document of Problem %s", ModelFile, problem.Name)
 		}
 		if err := docs[i].setSpec(problem, after); err != nil {
-			return nil, fmt.Errorf("Problem %s: %w", problem.Name, err)
+			return nil, fmt.Errorf("the Problem %s: %w", problem.Name, err)
 		}
 	}
 	for _, o := range changed {

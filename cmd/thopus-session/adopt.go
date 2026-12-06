@@ -52,7 +52,7 @@ Flags:
 // adoptFlags are what a person says of the repository they bring.
 type adoptFlags struct {
 	dir, project, problem, name, gitProvider string
-	writeIdentity                           bool
+	writeIdentity                            bool
 }
 
 // kubeName is a name the API server takes for a Unit: a DNS label.

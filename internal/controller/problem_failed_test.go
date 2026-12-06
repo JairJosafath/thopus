@@ -34,8 +34,8 @@ import (
 )
 
 // failedPlan is the linter's plan with answers to failed issues.
-func failedPlan(ns, answers string) scaffold.Tree {
-	plan := linterPlan(ns, 0)
+func failedPlan(answers string) scaffold.Tree {
+	plan := linterPlan(0)
 	plan[model.PlanFailedFile] = scaffold.File{Data: []byte(answers)}
 	return plan
 }
@@ -83,7 +83,7 @@ var _ = Describe("Problem failed issues", func() {
 		createFactory(ns)
 		problemAgents(ns, 1)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -162,7 +162,7 @@ var _ = Describe("Problem failed issues", func() {
 		problemAgents(ns, 2)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -181,7 +181,7 @@ var _ = Describe("Problem failed issues", func() {
 		By("refusing a plan that retries it")
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"I added the screenshot."} })).To(Succeed())
-		planRound(ns, 2, 1, failedPlan(ns,
+		planRound(ns, 2, 1, failedPlan(
 			fmt.Sprintf("- {unit: linter, issue: %d, answer: retry, why: Try it again.}\n", n)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
@@ -190,7 +190,7 @@ var _ = Describe("Problem failed issues", func() {
 		Expect(gitFake.Issue(ns, "linter", n).State).To(Equal("open"))
 
 		By("closing it when a plan closes it")
-		planRound(ns, 2, 2, failedPlan(ns,
+		planRound(ns, 2, 2, failedPlan(
 			fmt.Sprintf("- {unit: linter, issue: %d, answer: close, why: The prompt says the screenshot is in.}\n", n)))
 		Eventually(func(g Gomega) {
 			issue := gitFake.Issue(ns, "linter", n)
@@ -209,7 +209,7 @@ var _ = Describe("Problem failed issues", func() {
 		problemAgents(ns, 2)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -242,7 +242,7 @@ var _ = Describe("Problem failed issues", func() {
 		closeAnswer := func(n int) string {
 			return fmt.Sprintf("- {unit: linter, issue: %d, answer: close, why: The prompt drops it.}\n", n)
 		}
-		planRound(ns, 2, 1, failedPlan(ns, closeAnswer(first)+closeAnswer(firstChange)+closeAnswer(secondChange)+
+		planRound(ns, 2, 1, failedPlan(closeAnswer(first)+closeAnswer(firstChange)+closeAnswer(secondChange)+
 			closeAnswer(second)))
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
@@ -271,7 +271,7 @@ var _ = Describe("Problem failed issues", func() {
 		Expect(patch(problem, func() {
 			problem.Spec.Prompts = append(problem.Spec.Prompts, "Drop rule 4 too.")
 		})).To(Succeed())
-		planRound(ns, 3, 1, failedPlan(ns, closeAnswer(blocked)))
+		planRound(ns, 3, 1, failedPlan(closeAnswer(blocked)))
 		refused := fmt.Sprintf("could not close linter#%d (waits on #%d), which stays handed back", blocked, other)
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
@@ -300,7 +300,7 @@ var _ = Describe("Problem failed issues", func() {
 		problemAgents(ns, 2)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -320,7 +320,7 @@ var _ = Describe("Problem failed issues", func() {
 		By("refusing a plan that retries it")
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Try the Makefile change again."} })).To(Succeed())
-		planRound(ns, 2, 1, failedPlan(ns,
+		planRound(ns, 2, 1, failedPlan(
 			fmt.Sprintf("- {unit: linter, issue: %d, answer: retry, why: Try it again.}\n", n)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
@@ -331,7 +331,7 @@ var _ = Describe("Problem failed issues", func() {
 
 		By("deleting its proposal when a plan closes it")
 		gitFake.PushBranchHead(ns, "linter", proposal.Branch, "sha-proposal")
-		planRound(ns, 2, 2, failedPlan(ns,
+		planRound(ns, 2, 2, failedPlan(
 			fmt.Sprintf("- {unit: linter, issue: %d, answer: close, why: The prompt drops it.}\n", n)))
 		Eventually(func(g Gomega) {
 			g.Expect(gitFake.Issue(ns, "linter", n).State).To(Equal("closed"))
@@ -346,7 +346,7 @@ var _ = Describe("Problem failed issues", func() {
 		problemAgents(ns, 2)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -366,7 +366,7 @@ var _ = Describe("Problem failed issues", func() {
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Drop the Makefile change."} })).To(Succeed())
 		closeAnswer := fmt.Sprintf("- {unit: linter, issue: %d, answer: close, why: The prompt drops it.}\n", n)
-		planRound(ns, 2, 1, failedPlan(ns, closeAnswer))
+		planRound(ns, 2, 1, failedPlan(closeAnswer))
 		// The host refused the close; the round's next pass read the blocker.
 		refused := fmt.Sprintf("could not close linter#%d (waits on #%d), which stays handed back", n, other)
 		Eventually(func(g Gomega) {
@@ -389,7 +389,7 @@ var _ = Describe("Problem failed issues", func() {
 		Expect(patch(problem, func() {
 			problem.Spec.Prompts = append(problem.Spec.Prompts, "Drop it again.")
 		})).To(Succeed())
-		planRound(ns, 3, 1, failedPlan(ns, closeAnswer))
+		planRound(ns, 3, 1, failedPlan(closeAnswer))
 		Eventually(func(g Gomega) {
 			g.Expect(gitFake.Issue(ns, "linter", n).State).To(Equal("closed"))
 		}).Should(Succeed())
@@ -411,7 +411,7 @@ var _ = Describe("Problem failed issues", func() {
 		problemAgents(ns, 2)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -451,7 +451,7 @@ var _ = Describe("Problem failed issues", func() {
 		By("refusing a plan that closes it as empty")
 		problem = getProblem(Default, ns)
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{"Tidy up the release."} })).To(Succeed())
-		planRound(ns, 2, 1, failedPlan(ns, fmt.Sprintf(
+		planRound(ns, 2, 1, failedPlan(fmt.Sprintf(
 			"- {unit: linter, issue: %d, answer: close, why: Its only change shipped in v0.2.0.}\n", step)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
@@ -462,7 +462,7 @@ var _ = Describe("Problem failed issues", func() {
 
 		By("closing it once a person tagged the release: nothing is left to prepare")
 		gitFake.SetTag(ns, "linter", "v0.3.0", "c-by-hand")
-		planRound(ns, 2, 2, failedPlan(ns, fmt.Sprintf(
+		planRound(ns, 2, 2, failedPlan(fmt.Sprintf(
 			"- {unit: linter, issue: %d, answer: close, why: A person released v0.3.0.}\n", step)))
 		Eventually(func(g Gomega) {
 			g.Expect(gitFake.Issue(ns, "linter", step).State).To(Equal("closed"))
@@ -474,7 +474,7 @@ var _ = Describe("Problem failed issues", func() {
 		problemAgents(ns, 2)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -500,7 +500,7 @@ var _ = Describe("Problem failed issues", func() {
 		problem = getProblem(Default, ns)
 		prompt := "The engine's checker is merged now: try rule 2 again, and drop rule 1."
 		Expect(patch(problem, func() { problem.Spec.Prompts = []string{prompt} })).To(Succeed())
-		planRound(ns, 2, 1, failedPlan(ns,
+		planRound(ns, 2, 1, failedPlan(
 			fmt.Sprintf("- {unit: linter, issue: %d, answer: retry, why: Try it all again.}\n", tired)))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
@@ -510,7 +510,7 @@ var _ = Describe("Problem failed issues", func() {
 		Expect(gitFake.Issue(ns, "linter", tired).State).To(Equal("open"))
 
 		By("retrying one with its clarification and closing the other, both with the prompt quoted")
-		planRound(ns, 2, 2, failedPlan(ns, fmt.Sprintf(`
+		planRound(ns, 2, 2, failedPlan(fmt.Sprintf(`
 - unit: linter
   issue: %d
   answer: retry
@@ -554,7 +554,7 @@ var _ = Describe("Problem failed issues", func() {
 		problemAgents(ns, 1)
 		problem := newProblem(ns, "cel-lens")
 		mustCreate(problem)
-		planRound(ns, 1, 1, linterPlan(ns, 0))
+		planRound(ns, 1, 1, linterPlan(0))
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
@@ -584,7 +584,7 @@ var _ = Describe("Problem failed issues", func() {
 		Expect(patch(problem, func() {
 			problem.Spec.Prompts = []string{"Hold rule 1 until the engine lands; what about rule 2?"}
 		})).To(Succeed())
-		planRound(ns, 2, 1, failedPlan(ns, fmt.Sprintf(`
+		planRound(ns, 2, 1, failedPlan(fmt.Sprintf(`
 - unit: linter
   issue: %d
   answer: wait

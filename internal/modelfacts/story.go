@@ -96,7 +96,10 @@ func StoryObject(ns, problem string, o model.PlanObject) (APIObject, error) {
 }
 
 func unitUses(uses []model.PlanUse) []factoryv1beta1.UnitUse {
-	var out []factoryv1beta1.UnitUse
+	if len(uses) == 0 {
+		return nil
+	}
+	out := make([]factoryv1beta1.UnitUse, 0, len(uses))
 	for _, u := range uses {
 		out = append(out, factoryv1beta1.UnitUse{Unit: u.Unit, Bundles: u.Bundles})
 	}
