@@ -14,6 +14,7 @@ import { SessionContext } from '../../lib/hooks'
 import { SignInLink } from '../Account'
 import { writeError, type WriteError } from '../problems/errors'
 import { FormError } from '../problems/PromptForm'
+import { Button } from '../ui/kit'
 
 /**
  * The Units on a Standard, split by who gets an update pull request: the
@@ -110,9 +111,9 @@ function BumpRef({ standard, units, writer }: { standard: Standard; units: Unit[
         disabled={sending}
         spellCheck={false}
       />
-      <button type="submit" className="button button-secondary" disabled={sending}>
+      <Button variant="secondary" type="submit" disabled={sending}>
         Bump the ref…
-      </button>
+      </Button>
       {sent !== undefined ? (
         <p className="form-done" role="status">
           Pinned {name} at <span className="mono">{sent}</span>; each Unit’s Standard row follows its update.
@@ -142,12 +143,12 @@ function BumpRef({ standard, units, writer }: { standard: Standard; units: Unit[
           The factory takes only a tag or a commit: a branch stops each update with UnpinnedRef, shown on its Unit.
         </p>
         <div className="form-row dialog-buttons">
-          <button type="button" className="button button-secondary" onClick={() => dialog.current?.close()}>
+          <Button variant="secondary" onClick={() => dialog.current?.close()}>
             Cancel
-          </button>
-          <button type="button" className="button" onClick={bump} disabled={sending}>
+          </Button>
+          <Button onClick={bump} disabled={sending}>
             {sending ? 'Bumping…' : 'Bump the ref'}
-          </button>
+          </Button>
         </div>
       </dialog>
     </form>

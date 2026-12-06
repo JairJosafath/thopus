@@ -109,6 +109,20 @@ describe('the sidebar', () => {
     expect(nav.querySelector('[aria-current="page"]')!.textContent).toBe('Work')
     expect(button('Settings')).toBeDefined()
     expect(html.querySelector('.sidebar-foot')!.textContent).toContain('UI 1.4.0 · operator 1.4.0')
+    // Figma's foot: a dot and the short line; the whole line stays for screen readers.
+    expect(html.querySelector('.sidebar-foot .versions-short')!.textContent).toBe('1.4.0 · in sync')
+    expect(html.querySelector('.sidebar-foot .versions-line')!.classList.contains('tone-ok')).toBe(true)
+  })
+
+  it('opens Search or jump from the sidebar, under the project switcher (Figma 9:296)', async () => {
+    const html = await render(props({ area: 'work' }))
+    const search = html.querySelector<HTMLButtonElement>('.sidebar .sidebar-search')!
+    expect(search.getAttribute('aria-label')).toMatch(/^Search or jump (⌘K|Ctrl K)$/)
+    expect(search.compareDocumentPosition(html.querySelector('nav[aria-label="Areas"]')!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    await act(async () => search.click())
+    expect(document.querySelector('input[role="combobox"]')).not.toBeNull()
   })
 
   it('folds to its icons and remembers it in this browser', async () => {
@@ -185,6 +199,26 @@ describe('the top bar', () => {
     expect(html.querySelector('.freshness')!.textContent).toContain('Live')
     expect(html.querySelector('.freshness')!.textContent).toContain('Namespace webshop')
     expect(html.querySelector('.topbar-crumbs')!.textContent).toBe('WebshopProblems')
+  })
+
+  it('scopes the breadcrumb: All projects for an area across projects, nothing for About (R-013)', async () => {
+    const html = await render(props({ area: 'needs' }))
+    expect(html.querySelector('.topbar-crumbs')!.textContent).toBe('All projectsNeeds you')
+    await rerender(props({ area: 'about' }))
+    expect(html.querySelector('.topbar-crumbs')!.textContent).toBe('About')
+  })
+
+  it('draws the area’s action as given, and puts it away on an object’s full page', async () => {
+    const action = createElement('button', { type: 'button', className: 'topbar-action' }, 'New problem')
+    const html = await render(props({ area: 'problems' }, { primaryAction: action }))
+    expect(html.querySelector('.topbar .topbar-action')).not.toBeNull()
+    await rerender(
+      props(
+        { area: 'problems', ns: 'webshop', kind: 'Problem', name: 'webshop', full: true },
+        { primaryAction: action },
+      ),
+    )
+    expect(html.querySelector('.topbar .topbar-action')).toBeNull()
   })
 })
 

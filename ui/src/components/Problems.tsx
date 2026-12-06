@@ -22,6 +22,7 @@ import { RequestButtons } from './problems/RequestButtons'
 import { failedAnswers } from '../model/answers'
 import { pageHref as objectHref } from './objects/links'
 import './problems.css'
+import { Badge, Button } from './ui/kit'
 
 export function Problems({
   problems,
@@ -70,9 +71,9 @@ export function Problems({
               <p className="panel-caption">
                 What is it for, and who uses it? A planner agent turns it into units, crews and issues.
               </p>
-              <button type="button" className="button problem-new-open" onClick={onNewProblem} disabled={!onNewProblem}>
+              <Button className="problem-new-open" onClick={onNewProblem} disabled={!onNewProblem}>
                 <PlusIcon size={16} /> New problem
-              </button>
+              </Button>
             </li>
           ) : null}
           {sorted.map((b) => (
@@ -115,10 +116,9 @@ function ProblemCard({
         <span className="problem-card-head">
           <span className="visually-hidden">Problem </span>
           <span className="problem-card-name mono">{view.name}</span>
-          <span className={`badge badge-${view.phase.tone} badge-sm`} title={view.phase.explanation}>
-            <span className="badge-dot" aria-hidden="true" />
+          <Badge tone={view.phase.tone} title={view.phase.explanation}>
             {view.phase.label}
-          </span>
+          </Badge>
         </span>
         <span className="problem-card-idea" title={view.idea}>
           {view.idea}
@@ -241,16 +241,16 @@ export function PauseButton({
   }
 
   return (
-    <button
-      type="button"
-      className="button button-secondary button-small"
+    <Button
+      variant="secondary"
+      size="s"
       title={action.explanation}
       aria-label={`${action.label} problem ${view.name}`}
       disabled={sending}
       onClick={click}
     >
       {sending ? (action.paused ? 'Pausing…' : 'Resuming…') : action.label}
-    </button>
+    </Button>
   )
 }
 
@@ -286,9 +286,9 @@ export function PauseRunsButton({
   }
 
   return (
-    <button
-      type="button"
-      className="button button-secondary button-small"
+    <Button
+      variant="secondary"
+      size="s"
       title={action.explanation}
       aria-label={`${action.label} of problem ${view.name}`}
       aria-pressed={view.pauseRuns}
@@ -296,7 +296,7 @@ export function PauseRunsButton({
       onClick={click}
     >
       {sending ? (action.pauseRuns ? 'Pausing runs…' : 'Resuming runs…') : action.label}
-    </button>
+    </Button>
   )
 }
 

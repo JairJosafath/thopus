@@ -9,6 +9,7 @@ import { matchPalette, type PaletteItem } from '../../model/search'
 import { SearchIcon } from '../icons'
 import { useLayer } from './layer'
 import './ui.css'
+import { Kbd } from './kit'
 
 export interface CommandPaletteProps {
   open: boolean
@@ -84,7 +85,7 @@ function PaletteBox({ onClose, items, onPick }: Omit<CommandPaletteProps, 'open'
             }}
             onKeyDown={onKeyDown}
           />
-          <kbd className="kbd">Esc</kbd>
+          <Kbd>Esc</Kbd>
         </div>
         <ul className="palette-list" id={`${id}-list`} role="listbox" aria-label="Results">
           {found.map((item, i) => (
@@ -115,8 +116,8 @@ function PaletteBox({ onClose, items, onPick }: Omit<CommandPaletteProps, 'open'
           </p>
         )}
         <p className="palette-foot" aria-hidden="true">
-          <kbd className="kbd">↑</kbd>
-          <kbd className="kbd">↓</kbd> to move · <kbd className="kbd">Enter</kbd> to open
+          <Kbd>↑</Kbd>
+          <Kbd>↓</Kbd> to move · <Kbd>Enter</Kbd> to open
         </p>
       </div>
     </div>,

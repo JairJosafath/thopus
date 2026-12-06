@@ -58,6 +58,7 @@ import { needs } from './model/needs'
 import { chatOf } from './model/chat'
 import { problemGroups, unitCards, workingNow } from './model/units'
 import { compareText } from './model/order'
+import { Button } from './components/ui/kit'
 
 /**
  * Where the Kubernetes API is proxied, relative to the page (see server.mjs).
@@ -253,10 +254,16 @@ export default function App() {
   const openNewProblem = useCallback(() => setProblemOpen(true), [])
   const primaryAction =
     canCreateProblem && inNamespace(area) ? (
-      <button type="button" className="button topbar-action" onClick={openNewProblem}>
-        <PlusIcon size={16} />
+      // Secondary and small, as the UX review's R-007 has it: Primary is the view's own decision.
+      <Button
+        variant="secondary"
+        size="s"
+        className="topbar-action"
+        icon={<PlusIcon size={16} />}
+        onClick={openNewProblem}
+      >
         <span>New problem</span>
-      </button>
+      </Button>
     ) : undefined
 
   const banners = (

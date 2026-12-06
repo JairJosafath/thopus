@@ -44,7 +44,7 @@ export function Drawer({ open, onClose, label, actions, contentKey, children }: 
           <div className="drawer-actions">
             {actions}
             <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
-              <CrossIcon size={18} />
+              <CrossIcon size={16} />
             </button>
           </div>
         </div>

@@ -10,8 +10,8 @@
 html,
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
   font-family: var(--font);
   font-size: 14px;
   line-height: 1.4;
@@ -20,7 +20,7 @@ body {
 }
 
 a {
-  color: var(--link);
+  color: var(--accent-fg);
 }
 
 h1,
@@ -31,11 +31,78 @@ p {
 }
 
 .muted {
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .small {
   font-size: 13px;
+}
+
+/* The type scale: one class per Figma text style, from the --type-* tokens
+   in theme.css. A component's CSS uses the tokens (font: var(--type-caption))
+   or, in markup, these classes. */
+.type-display {
+  font: var(--type-display);
+  letter-spacing: var(--type-display-tracking);
+}
+
+.type-title-l {
+  font: var(--type-title-l);
+  letter-spacing: var(--type-title-l-tracking);
+}
+
+.type-title-m {
+  font: var(--type-title-m);
+  letter-spacing: var(--type-title-m-tracking);
+}
+
+.type-title-s {
+  font: var(--type-title-s);
+  letter-spacing: var(--type-title-s-tracking);
+}
+
+.type-body-m {
+  font: var(--type-body-m);
+}
+
+.type-body-m-strong {
+  font: var(--type-body-m-strong);
+}
+
+.type-body-s {
+  font: var(--type-body-s);
+}
+
+.type-body-s-strong {
+  font: var(--type-body-s-strong);
+}
+
+.type-caption {
+  font: var(--type-caption);
+}
+
+.type-overline {
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+}
+
+.type-metric {
+  font: var(--type-metric);
+  letter-spacing: var(--type-metric-tracking);
+  font-variant-numeric: tabular-nums;
+}
+
+.type-mono-m {
+  font: var(--type-mono-m);
+}
+
+.type-mono-s {
+  font: var(--type-mono-s);
+}
+
+.type-mono-s-strong {
+  font: var(--type-mono-s-strong);
 }
 
 .mono {
@@ -66,8 +133,8 @@ p {
 .panel {
   min-width: 0;
   padding: 18px 20px 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
   border-radius: 16px;
   box-shadow: var(--shadow-xs);
 }
@@ -94,28 +161,28 @@ p {
   margin-top: 2px;
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .panel-caption {
   margin: 4px 0 12px;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .panel-text {
   margin-top: 10px;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .panel-note {
   margin-top: 8px;
   font-size: 12.5px;
   line-height: 1.45;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .section-title {
@@ -127,7 +194,7 @@ p {
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .section-title svg {
@@ -144,9 +211,9 @@ p {
   margin-top: 12px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: var(--surface-2);
+  background: var(--bg-sunken);
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .bullets {
@@ -156,26 +223,6 @@ p {
   line-height: 1.6;
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 16px;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--c4-system);
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.button:hover {
-  filter: brightness(1.08);
-}
-
 .icon-button {
   display: inline-grid;
   place-items: center;
@@ -183,13 +230,13 @@ p {
   border: 0;
   border-radius: 8px;
   background: none;
-  color: var(--text-3);
+  color: var(--text-muted);
   cursor: pointer;
 }
 
 .icon-button:hover {
-  background: var(--surface-2);
-  color: var(--text);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .facts {
@@ -201,7 +248,7 @@ p {
 }
 
 .facts dt {
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .facts dd {
@@ -220,9 +267,10 @@ p {
   margin-top: 6px;
 }
 
-/* Every focusable element shows where the keyboard is; a component may draw its own ring instead. */
+/* Every focusable element shows where the keyboard is; a component may draw
+   its own ring instead, with box-shadow: var(--focus-ring) as the kit does. */
 :focus-visible {
-  outline: 2px solid var(--link);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 

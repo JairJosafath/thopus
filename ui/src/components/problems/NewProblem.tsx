@@ -6,6 +6,7 @@ import type { ProblemAutopilot } from '../../k8s/types'
 import { AUTOPILOT_MODES, DEFAULT_AUTOPILOT_HINT } from '../../model/problem'
 import { writeError, type WriteError } from './errors'
 import { FormError } from './PromptForm'
+import { Button } from '../ui/kit'
 
 /**
  * The "Describe an app" form: an idea and a name for it, prefilled from the idea.
@@ -127,9 +128,9 @@ export function NewProblem({
         disabled={sending}
       />
       <div className="form-row">
-        <button type="submit" className="button" disabled={sending || !idea.trim() || !name}>
+        <Button type="submit" disabled={sending || !idea.trim() || !name}>
           {sending ? 'Creating…' : 'Create problem'}
-        </button>
+        </Button>
         {created && !error ? (
           <span className="form-done" role="status">
             Created <span className="mono">{created}</span>

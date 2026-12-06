@@ -7,6 +7,7 @@ import type { ScoreCriterion, ScoreVerdict, Task } from '../../k8s/types'
 import type { Tone } from '../../model/describe'
 import { scoresOf } from '../../model/scores'
 import { pageHref } from './links'
+import { Badge } from '../ui/kit'
 
 const TONES: Record<ScoreVerdict, Tone> = { Pass: 'ok', Fail: 'error', Unclear: 'unknown' }
 
@@ -16,11 +17,7 @@ export function Verdicts({ verdicts }: { verdicts: ScoreCriterion[] }) {
     <ul className="score-verdicts">
       {verdicts.map((v, i) => (
         <li key={i}>
-          <span className={`badge badge-${TONES[v.verdict] ?? 'unknown'} badge-sm`}>
-            <span className="badge-dot" aria-hidden="true" />
-            {v.verdict}
-          </span>{' '}
-          <strong>{v.criterion}</strong>
+          <Badge tone={TONES[v.verdict] ?? 'unknown'}>{v.verdict}</Badge> <strong>{v.criterion}</strong>
           {v.reason ? <span className="muted"> · {v.reason}</span> : null}
         </li>
       ))}

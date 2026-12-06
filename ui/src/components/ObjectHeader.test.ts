@@ -114,11 +114,14 @@ describe('ObjectHeader for a Ready Unit', () => {
 
 // The page's sections as tabs under its header (docs/plans/done/ui-shell.md, step 2).
 describe("an object page's tabs", () => {
-  /** The tabs' names, the selected one in brackets. */
+  /** The tabs' names with their counts, the selected one in brackets. */
   function tabs(html: string) {
-    return [...html.matchAll(/<button[^>]*role="tab"[^>]*aria-selected="(true|false)"[^>]*>([^<]*)<\/button>/g)].map(
-      (m) => (m[1] === 'true' ? `[${m[2]}]` : m[2]),
-    )
+    const tab =
+      /<button[^>]*role="tab"[^>]*aria-selected="(true|false)"[^>]*>([^<]*)(?:<span class="count tab-count"[^>]*>(\d+)<\/span>)?<\/button>/g
+    return [...html.matchAll(tab)].map((m) => {
+      const label = m[3] ? `${m[2]} (${m[3]})` : m[2]
+      return m[1] === 'true' ? `[${label}]` : label
+    })
   }
   /** Each tab panel's text, and whether it is hidden. */
   function panels(html: string) {
@@ -130,24 +133,29 @@ describe("an object page's tabs", () => {
 
   it('keeps the header and What you do now above the tabs, and opens on the first', () => {
     const html = render(failed, { sections: { overview: 'What it is made from' } })
-    expect(tabs(html)).toEqual(['[Overview]', 'Status', 'Related'])
+    expect(tabs(html)).toEqual(['[Overview]', 'Conditions', 'Related'])
     expect(html.indexOf('What you do now')).toBeLessThan(html.indexOf('role="tablist"'))
     expect(panels(html)[0]).toEqual({ hidden: false, text: ' What it is made from ' })
   })
 
-  it('puts the conditions under Status, the timeline under Activity and the children and links under Related', () => {
+  it('puts the conditions under Conditions (R-027), the timeline under Activity and the children and links under Related', () => {
     const html = render(failed, {
       timeline: [{ key: 'a', title: 'Scaffold failed' }],
       children: [{ kind: 'Connector', name: 'postgres' }],
       links: [{ href: 'https://gitea.example/webshop/catalog-api', label: 'Its repository' }],
     })
     // Without the kind's own sections there is no Overview: Status comes first.
-    expect(tabs(html)).toEqual(['[Status]', 'Activity', 'Related (1)'])
+    expect(tabs(html)).toEqual(['[Conditions]', 'Activity', 'Related (1)'])
     const [status, activity, related] = panels(html)
     expect(status.text).toContain('Scaffolded: no · ForeignCommits')
     expect(activity.text).toContain('Scaffold failed')
     expect(related.text).toContain('Connector postgres')
     expect(related.text).toContain('Its repository')
+  })
+
+  it('names the Status tab Conditions when it holds only them, and Status with the kind’s own (R-027)', () => {
+    const own = render(failed, { sections: { status: 'Its checks' } })
+    expect(tabs(own)).toEqual(['[Status]', 'Related'])
   })
 
   it('opens the tab the address names as otab=, every panel staying on the page', () => {
@@ -172,7 +180,7 @@ describe("an object page's tabs", () => {
       ),
     )
     // A Task's agent runs are its activity.
-    expect(tabs(html)).toEqual(['Overview', 'Status', 'Activity (1)', '[Related]'])
+    expect(tabs(html)).toEqual(['Overview', 'Conditions', 'Activity (1)', '[Related]'])
     expect(panels(html).map((p) => p.hidden)).toEqual([true, true, true, false])
     expect(panels(html)[3].text).toContain('Issue #21')
   })
