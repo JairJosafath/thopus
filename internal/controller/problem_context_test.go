@@ -83,12 +83,13 @@ var _ = Describe("Problem context", func() {
 				Path: "slices/linter.md"}))
 		}).Should(Succeed())
 
-		By("pointing an implementer on the linter at it")
-		mustCreate(&factoryv1beta1.Task{ObjectMeta: objectMeta(ns, "lint-more"), Spec: factoryv1beta1.TaskSpec{
-			UnitRef: factoryv1beta1.LocalRef{Name: "linter"}, AgentRef: factoryv1beta1.LocalRef{Name: "implementer"},
-			Goal: "Lint one more rule."}})
+		// The round's issue starts the linter's first Task through its Crew. A
+		// second Task made here would wait behind it whenever the Crew is
+		// first (one Task works on a Unit at a time), so the first one is
+		// the implementer looked at.
+		By("pointing the implementer of the round's issue at it")
 		Eventually(func(g Gomega) {
-			g.Expect(sandboxEnv(g, ns, "lint-more-r1-implement")).To(ContainElements(
+			g.Expect(sandboxEnv(g, ns, "linter-1-r1-implement")).To(ContainElements(
 				And(HaveKeyWithValue("name", "THOPUS_CONTEXT_REPOSITORY"),
 					HaveKeyWithValue("value", HaveSuffix("/"+problemRepo+".git"))),
 				map[string]any{"name": "THOPUS_CONTEXT_PATH", "value": "slices/linter.md"},
