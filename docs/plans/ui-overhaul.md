@@ -32,7 +32,7 @@ An issue starts once everything it needs has merged.
 | 2 | #486 | The shell, the drawer and the object page header | #485 |
 | 3 | #487 | Needs you: queue, review pane, all clear | #486 |
 | 3 | #488 | Loop: the phase rail (Stage tiles) | #486 |
-| 3 | #489 | Briefs: the New brief form and the Brief page | #486 |
+| 3 | #489 | Problems: the new-problem form and the Problem page (a brief in Figma's working names) | #486 |
 | 3 | #490 | Work: the board and Releases | #486 |
 | 3 | #491 | The Task page timeline | #486 |
 | 3 | #493 | Story | #486 |
@@ -231,7 +231,7 @@ panels, the logo, question) stay on a 24px grid, stroked to match.
 
 Built after Figma's `Sidebar` (9:287), `Sidebar rail`, `Top bar` (9:428),
 `Nav item`, `Step`, `Menu` and `Confirm dialog`, and the screens 01 Inbox,
-03 Run detail and 10 Brief detail.
+03 Run detail and 10 (the Problem page, a brief in Figma's working names).
 
 ### What is there to build on
 
@@ -278,9 +278,9 @@ Built after Figma's `Sidebar` (9:287), `Sidebar rail`, `Top bar` (9:428),
    *Operate*) left the breadcrumb: they are not places. The project segment
    is text, not a link: a project has no page of its own in the shell. The
    area is a link on an object's full page (R-025).
-3. **Figma's Dashboard, Briefs, Crews and Releases nav items are left out**:
-   the app has no such areas yet (Briefs is the app's Problems; Crews and
-   Releases are Work's tabs). R-011's names are the app's already; R-052
+3. **Figma's Dashboard, Crews and Releases nav items are left out**: the
+   app has no such areas yet (Crews and Releases are Work's tabs); Figma's
+   brief item is the app's Problems. R-011's names are the app's already; R-052
    is the owner's.
 4. **The fold button moved to the sidebar's foot**, beside the versions:
    Figma draws no brand row to hold it, and the foot keeps it in one place in
