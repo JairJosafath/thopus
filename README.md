@@ -1,182 +1,79 @@
 # thopus
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/JairJosafath/thopus/badge)](https://scorecard.dev/viewer/?uri=github.com/JairJosafath/thopus)
+[![Release](https://img.shields.io/github/v/release/JairJosafath/thopus)](https://github.com/JairJosafath/thopus/releases/latest)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-**THE Open Software-factory. Tell the story first; the factory builds the workspace.**
+**The open software factory you run yourself.** Describe your software as a
+small [C4](https://c4model.com)-style model; thopus scaffolds a ready-to-code
+repository for every application from pinned templates, and Crews of AI
+agents build them from issues: triage, spec, implement, review, verify,
+merge, release, deploy and monitor, with a person only where a person should
+decide.
 
-thopus turns an idea into working, scaffolded repositories. You describe your
-software as a small [C4](https://c4model.com)-style model: who uses it, which
-systems exist, and which applications and data stores they are made of. A Kubernetes
-operator reads that model and creates a ready-to-code repository for every
-application, and agents build the applications from issues. thopus runs on
-Kubernetes to be a distributed solution for agentic work: many agents, each
-in a sandbox of its own, building at once ([Why Kubernetes](#why-kubernetes)).
-
-```
-Person ──uses──▶ SoftwareSystem ──contains──▶ Container ──reads/writes──▶ DataStore
-                                                  │
-                                                  ▼
-                               a Git repository, scaffolded once from pinned templates
-```
-
-## Why thopus
-
-A software factory carries a change from an idea to production with agents,
-and asks a person only where a person should decide. thopus is the one you
-run yourself: the agents, the Git host, CI and the model credentials stay on
-your cluster, every part is in this repository, and it builds new software
-from a model as well as maintaining what exists.
-[docs/comparison.md](docs/comparison.md) puts it next to Warp's factory, row
-by row, with what thopus doesn't do yet.
-
-## Why Kubernetes
-
-thopus runs on Kubernetes because agentic work is distributed work: many
-agents, each in a sandbox of its own, building at once. The cluster already
-does what that needs.
-
-- **Every run is a pod.** An agent's run is a sandboxed pod, and so are a
-  project's CI jobs and its local test environments. The scheduler places
-  each on any node with room.
-- **One truth.** The model is custom resources in the cluster's API. kubectl,
-  GitOps, the UI and a Brief's planner read and write the same objects, and
-  the operator reconciles them.
-- **The cluster enforces the fence.** NetworkPolicies, on a network plugin
-  that enforces them, and pods that hold no ServiceAccount token keep an
-  agent in, not the agent's good will.
-- **A run outlives its pod.** A run that a node shutdown or an eviction
-  interrupts resumes from its checkpoint, where the checkpoint's volume can
-  attach: on node-local storage, a run whose node is gone can't resume on
-  another. Every release checks a drain under a running Task on a cluster
-  of three nodes (#125).
-- **Capacity follows the nodes.** How many agents work at once is a number
-  of slots per node (`agentSandboxes.perNode`, 2 by default) over the nodes
-  a sandbox may run on, so a node added adds agents; an Agent's sandboxes
-  can be placed on a node pool, spot nodes or a sandboxed runtime class
-  (#123).
-- **It installs from a chart,** on a Kubernetes 1.30 or later cluster.
-
-A Kind cluster on one machine is how thopus is tested and the quickest way to
-try it. It is not what thopus is for.
-
-One install is one cluster and one trust domain: no multi-cluster, and no
-high availability of the Git host the chart brings. The test rig began with
-one node, and what assumed one is fixed: the Go build caches are claims any
-node mounts (#120), the chart's Gitea has an address outside the cluster
-(#121), the chart's defaults are an install's and an Agent's sandboxes can
-be placed (#123), and every release runs the stand-in loop on three nodes
-with one drained under a Task (#125). The chart's Gitea is still one pod on
-one volume, whose node's loss stops the factory until it is back (#124;
-what each part's loss costs and what to set is in
-[docs/getting-started.md](docs/getting-started.md#when-a-node-goes-away)).
-A person's run of the three-node check on real storage is #363.
-
-## Quickstart
-
-To try thopus on one machine, with Docker running, on Linux, macOS or WSL,
-from a clone at a release's tag:
+- **Yours end to end.** The agents, the Git host, CI and the model keys stay
+  on your cluster. Every part is in this repository, under Apache 2.0.
+- **Builds, not only maintains.** A model and a catalog of templates give
+  repositories that pass their own checks on the first commit; Standards
+  keep every one of them current.
+- **Safe by construction.** What an agent can reach, change and spend is
+  enforced by the cluster and the Git host, not by the agent's good will
+  ([the fence](#security-model-the-fence)).
+- **Two ways to run it.** A Kubernetes operator installed from a Helm chart,
+  or the `thopus` CLI inside Claude Code with no cluster at all.
 
 ```sh
-hack/quickstart.sh
+curl -fsSLO https://github.com/JairJosafath/thopus/releases/latest/download/quickstart.sh
+bash quickstart.sh   # a local Kind cluster where a token-free stand-in runs the whole loop
 ```
 
-It makes a Kind cluster of its own, installs Agent Sandbox and the release's
-chart (the operator, the UI, Gitea and its CI runners), and gives the
-stand-in Agent a Brief, so the whole loop runs with no model and no token:
-a plan, a scaffolded repository, an issue, a change, CI, a review, a merge.
-Then it opens the UI on <http://localhost:8080>. It needs about 4 CPUs and
-8 GiB free, uses a kubeconfig of its own and never yours, and downloads
-`kind`, `kubectl` and `helm` only when they aren't on your PATH, checked
-against pinned checksums. `hack/quickstart.sh --down` removes all of it.
+## Contents
 
-It installs a published release from the
-[releases page](https://github.com/JairJosafath/thopus/releases), whose chart
-and images on GHCR pull with no login, and asks for its chart before it
-makes anything: when it can't pull it, it stops there and says why. A
-registry of your own that wants a login (`THOPUS_REGISTRY`) takes
-`GHCR_USER=you GHCR_TOKEN=... hack/quickstart.sh`.
+[What it does](#what-it-does) ·
+[How it works](#how-it-works) ·
+[Two ways to run it](#two-ways-to-run-it) ·
+[Quickstart](#quickstart) ·
+[Templates and Standards](#templates-and-standards) ·
+[Integrations](#integrations) ·
+[Chat](#chat) ·
+[Security model](#security-model-the-fence) ·
+[How it compares](#how-it-compares) ·
+[Status](#status) ·
+[Documentation](#documentation) ·
+[Contributing](#contributing)
 
-[docs/getting-started.md](docs/getting-started.md) goes on from there: the
-install on a cluster of your own, real agents with a Claude token, a model
-and a Crew of your own, releases and deploys. Have a repository already?
-[docs/adopt.md](docs/adopt.md) puts a Crew on it as it is, checked by your
-own command and CI, with every change waiting for your approval until you
-say otherwise. Code on GitHub? [docs/github.md](docs/github.md) puts the
-factory on your organization. Apps already watched by Alertmanager or Sentry?
-[docs/alerts.md](docs/alerts.md) turns their alerts into bugs for the
-loop.
+## What it does
 
-### No cluster: thopus in Claude Code
-
-A project also runs with no cluster at all, from a Claude Code session on a
-laptop or on the web: the session is the lead, thopus says what is next,
-Claude Code subagents implement and review, and a person merges.
-[docs/no-cluster.md](docs/no-cluster.md) is the guide. It needs the `thopus`
-binary: `thopus-<os>-<arch>` for Linux or macOS from a release on the
-[releases page](https://github.com/JairJosafath/thopus/releases), checked
-against its `SHA256SUMS`, or
-`go install github.com/JairJosafath/thopus/cmd/thopus@<tag>`.
-
-### An agent outside the cluster
-
-A Crew's implementer, spec writer or triager can be an agent the factory
-does not run: a teammate's local Claude Code, a cloud session or a person.
-The operator offers it the Task on the Git host and takes the pull request
-from its push. [docs/external-agents.md](docs/external-agents.md) is the
-guide: the account, reaching the host, registering the Agent, and what the
-spot loses.
+| Area | What thopus does | Read more |
+| --- | --- | --- |
+| **Model** | The software is custom resources (`factory.thopus.io/v1beta1`): Project, Person, SoftwareSystem, Container, DataStore, Relationship, plus the catalog and the work. kubectl, GitOps, the UI, chat and agents all write the same objects; CEL rules and admission policies guard them. | [design.md](docs/design.md) |
+| **Plan from an idea** | A Brief takes an app idea in plain words; a planner Agent proposes the model, a Crew per Container and the first issues, and follow-up prompts or tracker items move it on. | [design.md](docs/design.md) |
+| **Scaffold once** | Each Container gets its own repository, rendered once from pinned template layers (Framework, Standard, Compute, Deployment, Connectors, Domains) into one commit with CI, a devcontainer and agent guides. Two layers writing one path fail the Container. | [templates.md](docs/templates.md) |
+| **Keep current** | Bumping a Standard's pinned ref opens an update pull request in every Container on it, which merges once CI passes. | [design.md](docs/design.md) |
+| **Adopt** | A repository you already have takes a Crew as it is, with its own check command and CI; every change waits for your approval until you say otherwise. | [adopt.md](docs/adopt.md) |
+| **Build from issues** | A Crew names its Agents per role (triager, spec writer, implementer, reviewer, verifier). Ready issues become Tasks; each runs in a sandbox pod, rounds repeat until CI and the reviewer pass, and the operator merges. Approval rules say which changes wait for a person, by path, label and size. | [first-app.md](docs/getting-started/first-app.md) |
+| **Release and deploy** | A Crew cuts releases on a cadence and publishes packages; DeployTargets ship them through GitHub or GitLab releases, Argo CD or AWS CloudFormation, with tiers and your approval. | [deploys.md](docs/getting-started/deploys.md) |
+| **Monitor** | A degraded or failed deploy files a bug, and so does an alert from Alertmanager, Sentry or any tool that posts JSON. | [alerts.md](docs/alerts.md) |
+| **Measure** | The UI's numbers (merged, time per stage, cost per Task), Prometheus metrics with a Grafana dashboard, Benchmarks that compare Agent setups with confidence intervals, and Scorers that judge finished work against your criteria. | [monitoring.md](docs/monitoring.md) |
+| **Test environments** | Runs and CI lease named environments: a pod in the cluster, an EC2 Linux, GPU or Mac host, or AWS Device Farm phones. | [design.md](docs/design.md) |
+| **See and steer** | A web UI (needs-you list, the loop, Briefs, the C4 story, the work board, factory health), and a Matrix or Slack room per kind of work where each decision is a thread you answer. | [ui/README.md](ui/README.md), [chat-slack.md](docs/chat-slack.md) |
 
 ## How it works
 
-[![How thopus works: describe, scaffold once, build from issues, keep current, watch, the fence and where it runs](docs/images/how-it-works.png)](docs/images/how-it-works.svg)
+[![How thopus works: describe the model, scaffold once, one repository per Container, then a Crew builds from issues through triage, spec, implement, CI, review, merge, release and monitor, inside the fence](docs/images/thopus-loop.png)](docs/images/thopus-loop.svg)
 
-The board's source is [docs/images/how-it-works.excalidraw](docs/images/how-it-works.excalidraw); open it in Excalidraw to edit it. What runs where, the code layers and where state lives are on the [architecture board](docs/images/architecture.png) in [docs/architecture.md](docs/architecture.md).
-
-1. **The model lives in Kubernetes.** Each element (Project, Person, SoftwareSystem,
-   Container, DataStore, Relationship) is a custom resource. Anything can write them:
-   kubectl, GitOps, agents or a UI.
-2. **Pick from a catalog.** A Container chooses a Framework, Compute and Deployment
-   template. A DataStore picks a Connector, such as Postgres.
-3. **The operator scaffolds once.** It creates the repository, renders the templates,
-   adds a devcontainer, pushes one commit and reports `Ready`. After that it only
-   reports.
-4. **Work shows up in the model.** Humans and agents code in devcontainers. A small
-   client registers each one as a Session, so you can see who is working on what.
-
-Shipping goes through the tool that owns each place an app runs (the GitHub API,
-CloudFormation, Argo CD or Flux): the factory hands it each release and shows
-the health that tool reports. Monitoring the apps and provisioning real
-databases are left to existing tools such as Prometheus and Crossplane;
-their alerts come back as bugs.
-
-## The loop
-
-thopus carries work around the whole software-development cycle, with a person
-only where a person should decide:
-
-```
-idea or bug ─▶ triage ─▶ spec ─▶ [you review the spec] ─▶ implement ─▶ code review
-     ▲                                                                     │
-     └── monitor ◀── ship ◀── [you review the product] ◀── verify ◀────────┘
-```
-
-- **Triage.** A triager Agent reads each proposed issue and decides: ready
-  (it writes the acceptance criteria), needs a spec, parked with a question
-  for a person, or a duplicate.
-- **Spec.** A spec writer opens a pull request with `docs/specs/<issue>.md`:
-  the problem, the approach and the acceptance criteria. You approve it on the
-  Git host (or let the reviewer, with `specApproval: Reviewer`), and the issue
-  goes on to be built.
-- **Implement and review.** As before: an implementer in a sandbox, CI, a
-  reviewer Agent, rounds until it merges. A Crew's `approval` rules say
-  which changes wait for you first, by path, label and size, and which merge
-  on CI alone ([Start small](docs/getting-started.md#start-small-let-the-factory-merge-only-what-you-are-sure-of)).
-- **Verify.** A verifier runs the change and checks each acceptance criterion
-  against what it does before it merges.
-- **Ship and review the product.** Releases, and the deploys you approve.
-- **Monitor.** A deploy that turns degraded or fails files a bug, which goes
-  back to triage, and so does an alert from Alertmanager, Sentry or any tool
-  that posts JSON ([docs/alerts.md](docs/alerts.md)).
+1. **Describe.** You, an agent or a Brief's planner write the model. Each
+   Container picks a Framework, a Standard, a Compute and a Deployment from
+   the catalog; a DataStore picks a Connector, such as Postgres.
+2. **Scaffold once.** The operator creates the repository, renders the
+   templates and pushes one commit. After that it only reports; a
+   Relationship added later shows `Applied=False`.
+3. **Build from issues.** A Crew polls its Container's ready issues and
+   starts a Task for each, up to its `parallel` limit. The implementer works
+   in a sandbox, the repository's CI checks the pull request, the reviewer
+   and verifier judge it, and the operator merges.
+4. **Ship and watch.** Releases go to the tool that owns each place an app
+   runs, and what goes wrong there comes back as an issue.
 
 Each stage is off until a Crew names its Agent:
 
@@ -184,28 +81,131 @@ Each stage is off until a Crew names its Agent:
 apiVersion: factory.thopus.io/v1beta1
 kind: Crew
 metadata:
-  name: orders-cli
+  name: orders-api
 spec:
-  containerRef: {name: orders-cli}
+  containerRef: {name: orders-api}
   implementer: {name: implementer}
   reviewer: {name: reviewer}
-  triager: {name: triager}        # sorts status/proposed issues
-  specWriter: {name: implementer} # writes specs for status/needs-spec issues
-  specApproval: Person            # or Reviewer, for a factory nobody watches
-  verifier: {name: reviewer}      # runs each change against its criteria
+  triager: {name: triager}         # sorts status/proposed issues
+  specWriter: {name: implementer}  # writes specs for status/needs-spec issues
+  specApproval: Person             # or Reviewer, for a factory nobody watches
+  verifier: {name: reviewer}       # runs each change against its criteria
 ```
 
-The UI's **Loop** area draws one project on this cycle, with the two places
-that wait for you marked
-([screenshot](docs/screenshots/sdlc-loop-ui.png)).
-[docs/plans/done/sdlc-loop.md](docs/plans/done/sdlc-loop.md) has the design.
+The design is in [docs/design.md](docs/design.md); where code goes is in
+[docs/architecture.md](docs/architecture.md).
+
+## Two ways to run it
+
+| | On Kubernetes | No cluster, in Claude Code |
+| --- | --- | --- |
+| What runs | the operator, the UI, the chat bot and the model proxy, from the Helm chart; optionally Gitea and its CI runners | the `thopus` binary as an MCP server in a Claude Code session, on a laptop or on the web |
+| Who works | Agents in sandbox pods, many at once, behind the fence | the session is the lead; Claude Code subagents play the roles |
+| Who merges | the operator, once CI, the reviewer and the verifier pass and your approval rules allow | you, with `thopus merge` or on the host's pages |
+| State | custom resources in the cluster | branches, labels and markers on the Git host |
+| Also has | releases, deploys, alerts, schedules, chat, Benchmarks, test environments | `thopus plan`, `thopus update`; `thopus export` and `import` move a project to a cluster and back |
+| Guide | [getting-started.md](docs/getting-started.md) | [no-cluster.md](docs/no-cluster.md) |
+
+### On Kubernetes
+
+[![What runs where: you write the model; in your cluster the operator, UI, chat bot and model proxy run in thopus-system, Gitea optionally in its own namespace, and each project's namespace holds the model, the agent sandboxes behind the fence and CI and test pods; outside are the Git host, model APIs, deploy targets and request and alert sources](docs/images/where-it-runs.png)](docs/images/where-it-runs.svg)
+
+Agentic work is distributed work, and the cluster already does what it
+needs: every agent run, CI job and test environment is a pod the scheduler
+places on any node with room; capacity is slots per node
+(`agentSandboxes.perNode`), so a node added adds agents; a run interrupted
+by a drain resumes from its checkpoint; NetworkPolicies keep agents in. It
+installs on Kubernetes 1.30 or later. One install is one cluster and one
+trust domain; the chart's Gitea is a single pod on one volume
+([what each part's loss costs](docs/getting-started/operations.md#when-a-node-goes-away)).
+
+### No cluster: thopus in Claude Code
+
+[![The no-cluster loop: in a Claude Code session the lead asks the thopus MCP server what is next and starts a subagent per role; thopus talks to the Git host, where all state lives; subagents push; you merge](docs/images/no-cluster.png)](docs/images/no-cluster.svg)
+
+The `thopus` binary runs the same Crew and Task engine the operator runs,
+one tick per call, against GitHub, GitLab, Gitea or Forgejo. `thopus init`
+writes the model, `thopus scaffold` makes the repositories, `thopus agents`
+writes the lead's playbook, the role subagents and `.mcp.json`, and the
+session takes it from there. What it gives up next to a cluster (no
+sandbox, no fence, no scheduler) is listed by `thopus status`. Get it from
+the [latest release](https://github.com/JairJosafath/thopus/releases/latest)
+(`thopus-<os>-<arch>` for Linux or macOS, with `SHA256SUMS`) or with
+`go install github.com/JairJosafath/thopus/cmd/thopus@<tag>`.
+
+## Quickstart
+
+With Docker running, on Linux, macOS or WSL:
+
+```sh
+curl -fsSLO https://github.com/JairJosafath/thopus/releases/latest/download/quickstart.sh
+bash quickstart.sh            # up; --status shows the work, --down removes it all
+```
+
+It creates a Kind cluster of its own, installs Agent Sandbox and the
+release's chart from GHCR (the operator, the UI, Gitea and its CI runners;
+the packages are public, no login), and gives the stand-in Agent a Brief, so
+the whole loop runs with no model and no token: a plan, a scaffolded
+repository, an issue, a change, CI, a review and a merge. Then it opens the
+UI on <http://localhost:8080>. It needs about 4 CPUs and 8 GiB free, uses a
+kubeconfig of its own, and downloads `kind`, `kubectl` and `helm` only when
+they aren't on your `PATH`, checked against pinned checksums.
+[docs/getting-started/quickstart.md](docs/getting-started/quickstart.md)
+says what it did and what to look at.
+
+Next:
+
+- [docs/getting-started.md](docs/getting-started.md): the chart on a cluster
+  of your own and the agents' token, then
+  [your first app](docs/getting-started/first-app.md),
+  [Briefs](docs/getting-started/briefs.md),
+  [agents and models](docs/getting-started/agents.md) and
+  [releases and deploys](docs/getting-started/deploys.md). [dist/chart/README.md](dist/chart/README.md) has every value.
+- [docs/github.md](docs/github.md): the factory on your GitHub organization.
+- [docs/adopt.md](docs/adopt.md): a Crew on a repository you already have.
+- [docs/no-cluster.md](docs/no-cluster.md): no cluster, in Claude Code.
+
+## Templates and Standards
+
+The catalog is in [templates/](templates); each template is pinned by tag
+([templates/versions.txt](templates/versions.txt)) and its CI comes for
+Gitea Actions, GitHub Actions and GitLab CI.
+[docs/templates.md](docs/templates.md) says what each one gives an app, and
+[docs/template-authoring.md](docs/template-authoring.md) how to write your
+own.
+
+| Layer | Templates |
+| --- | --- |
+| **Standard**: the coding rules, checks and protected paths a Container follows, and keeps following | `go-standard`, `go-operator-standard`, `python-standard`, `ts-standard`, `aws-standard` (CDK Nag, backups, alarms) |
+| **Framework**: the language and app skeleton | Go: `go-cli`, `go-kubebuilder` · Python: `python-fastapi`, `python-cli` · TypeScript: `react-vite`, `node-cli`, `vscode-extension` · AWS CDK: `aws-lambda-ts`, `aws-lambda-go`, `aws-lambda-py`, `aws-fargate-ts`, `aws-ec2-ts`, `aws-queue-ts`, `aws-schedule-ts`, `aws-event-ts`, `aws-static-site-ts` |
+| **Deployment**: how it ships | `k8s-manifests` (Kubernetes via Argo CD), `gitea-release` (built artifacts on a tagged release, which CloudFormation and release targets ship) |
+| **Connector**: how it reaches a DataStore | `postgres`, `dynamodb`, `rds` (Aurora Serverless v2) |
+| **Compute** and **Domain** | `small` (resource sizing); `webshop-domain` (domain guides for agents) |
+
+`hello*` are the end-to-end fixtures, and `factory-self` is the Standard
+thopus develops itself under.
+
+## Integrations
+
+| Kind | Supported | Notes |
+| --- | --- | --- |
+| Git host | Gitea or Forgejo (in the chart, or your own), GitHub (github.com and Enterprise Server, token or GitHub App), GitLab (gitlab.com and self-managed) | [github.md](docs/github.md) |
+| CI | Gitea Actions (runners in the chart), GitHub Actions, GitLab CI | written by each template |
+| Agent harness | Claude Code; OpenAI Codex CLI (experimental); a scripted stand-in for demos and tests; an external agent such as a teammate's own Claude Code | [harness-authoring.md](docs/harness-authoring.md), [external-agents.md](docs/external-agents.md) |
+| Models | Anthropic by default; OpenAI, Gemini or a model you host (Ollama, vLLM, LiteLLM) as named upstreams of the model proxy | [dist/chart/README.md](dist/chart/README.md) |
+| Deploy targets | GitHub releases, GitLab releases, Argo CD, AWS CloudFormation (CDK) | [deploys.md](docs/getting-started/deploys.md) |
+| Requests | issues on the Git host, Linear, Jira Cloud | [requests-linear.md](docs/requests-linear.md), [requests-jira.md](docs/requests-jira.md) |
+| Alerts | Alertmanager, Sentry, any JSON webhook | [alerts.md](docs/alerts.md) |
+| Chat | Matrix (an in-cluster homeserver or yours), Slack | [chat-slack.md](docs/chat-slack.md) |
+| Test environments | a pod in the cluster; AWS EC2 Linux, GPU or Mac hosts; AWS Device Farm | [design.md](docs/design.md) |
+| Observability | Prometheus metrics, a Grafana dashboard and alert rules from the chart | [monitoring.md](docs/monitoring.md) |
 
 ## Chat
 
-A project can be followed and steered from [Matrix](https://matrix.org) too:
-a `Chat` in its namespace gets a Space named after the Project with a room
+A `Chat` gives a project a Matrix Space or private Slack channels, a room
 per kind of work, where each item that needs a decision is a thread the bot
-edits as it moves:
+edits as it moves ([docs/chat-slack.md](docs/chat-slack.md),
+[dist/chart/README.md](dist/chart/README.md#chat)):
 
 | Room | Posts | You can |
 | --- | --- | --- |
@@ -213,134 +213,89 @@ edits as it moves:
 | `general` | answers | `status`, `brief <idea>`, `prompt <brief>: <text>`, `pause <brief>`, `resume <brief>`, `help` |
 | `triage` | each triage decision; a parked issue's question as a thread | answer in the thread |
 | `specs` | a thread per spec waiting for approval | `approve`, or `changes: <text>` |
-| `reviews` | a thread per deploy waiting for you and per change a Crew's approval rules hold for you, and each review's verdict | `approve <version>` for a deploy; `approve`, or `changes: <text>`, for a change |
+| `reviews` | a thread per deploy or change waiting for you, and each review's verdict | `approve <version>` for a deploy; `approve`, or `changes: <text>`, for a change |
 | `alerts` | failed deploys and Tasks, a red base, an unhealthy factory part | `retry` on a failed Container |
 
-Chat enforces nothing: each command is one request the UI could make, sent as
-you, so the cluster's RBAC decides. The chart turns it on with
-`chat.enabled`, with an in-cluster homeserver or your own
-([dist/chart/README.md](dist/chart/README.md#chat)); you add yourself to the
-Chat's `people`. [docs/plans/done/chat-matrix.md](docs/plans/done/chat-matrix.md)
-has the design. The same rooms can be private channels in your Slack
-workspace instead: [docs/chat-slack.md](docs/chat-slack.md).
+Chat enforces nothing: each command is one request the UI could make, sent
+as you, so the cluster's RBAC decides.
 
-Requests reach the factory from where a team already tracks work, too: a
-Brief reads the labelled items of a Linear team or a Jira project, plans
-them and answers on each ([docs/requests-linear.md](docs/requests-linear.md),
-[docs/requests-jira.md](docs/requests-jira.md)).
+## Security model: the fence
+
+Quality and safety come from what the platform enforces, not from trusting
+the agent ([design.md](docs/design.md#the-fence)):
+
+- **No cluster credentials in a sandbox.** Agent pods hold no
+  ServiceAccount token; a run's result leaves through the pod's
+  termination message.
+- **No model key in a sandbox.** The model proxy swaps the key in; the
+  agent never sees it.
+- **Egress is fenced.** A NetworkPolicy per project lets agent pods reach
+  DNS, the project's Git host, the model proxy, its test environments and
+  public HTTPS only, never private address ranges.
+- **The Git host decides what lands.** An agent's credential writes to its
+  Container's repository alone (a bot user on Gitea, a GitHub App token on
+  GitHub); main takes no pushes; only the operator merges, and only the
+  reviewed commit. CI files, agent guides and the Standard's protected paths
+  change only with a person's approval. Every run has a deadline.
+- **The CRDs are the truth.** The UI and chat enforce nothing: rules live in
+  CEL, four admission policies and the operator, and chat commands run as
+  you, under your RBAC.
+- **Releases are signed.** Every image, the chart and the binaries'
+  `SHA256SUMS` are signed keyless with cosign, and every image carries an
+  SBOM ([SECURITY.md](SECURITY.md), [docs/openssf.md](docs/openssf.md)).
+
+## How it compares
+
+[docs/comparison.md](docs/comparison.md) puts thopus next to Warp's
+software factory row by row. In short: pick thopus to run the factory
+yourself, keep code and keys on your machines, build new software from a
+model as well as maintain what exists, and cover the loop from triage to
+monitoring; it also says where thopus is behind.
 
 ## Status
 
-The factory runs end to end: the story model, the
-catalog, scaffolding into Gitea, GitHub or GitLab, Sessions, Tasks and Crews that build from
-issues, Standards that keep their Containers current, and a UI with the story,
-the work and what needs a person. [docs/design.md](docs/design.md) holds the design,
-[docs/results.md](docs/results.md) shows v1 working, with screenshots, and
-[docs/results-v3.md](docs/results-v3.md) the factory watching itself. Those
-runs are on a Kind cluster of one node, the test rig; every release's checks
-add a cluster of three ([Why Kubernetes](#why-kubernetes)).
+thopus is pre-1.0 and released often; the latest release is on the
+[releases page](https://github.com/JairJosafath/thopus/releases/latest), and
+[ROADMAP.md](ROADMAP.md) has the release train and what 1.0 means. The loop
+runs end to end on Gitea, and every release runs it on a Kind cluster of
+three nodes with one drained under a Task. Not yet proven against the real
+services: a GitHub organization (#362), GitLab pipelines (#369), Slack,
+Linear and Jira, a recorded Codex run, and a person's walk of the no-cluster
+mode in Claude Code (#297). Tests run against fakes of each, and
+[docs/comparison.md](docs/comparison.md#where-thopus-is-behind) keeps the list.
 
-An install comes from the Helm chart, on a cluster of your own (see
-[docs/getting-started.md](docs/getting-started.md)). Its users build their
-products with it and report problems here (see *Report an issue*). The Kind
-path below is for developing the factory itself.
+## Documentation
 
-[ROADMAP.md](ROADMAP.md) has the release train, the milestones and what 1.0
-means.
-
-## Develop the factory
-
-Clone the repository on Linux, WSL or macOS and open it in VS Code: `./dev setup`
-downloads Go, kubebuilder, Kind, kubectl, Helm, uv and Node into `.dev/` (on macOS
-it installs bash, GNU make and the GNU userland with Homebrew first), and Kind runs
-on your Docker (Docker Desktop with WSL integration, or on macOS Docker Desktop or
-Colima). DEVELOPMENT.md lists the supported systems. Run the commands below in the
-project shell, which every VS Code terminal opens in; see
-[DEVELOPMENT.md](DEVELOPMENT.md).
-
-```sh
-make cluster gitea seed   # a Kind cluster with Gitea and the tagged templates
-make deploy sample        # the operator, and the webshop story
-kubectl get thopus -n webshop # the story as the operator sees it
-make session              # a test Session: a pod working on orders-api
-make ui ui-forward        # the UI on http://localhost:8080
-make e2e                  # all of the above, then check the whole loop
-```
-
-A minute after `make sample`, Gitea (`make gitea-forward`, http://localhost:3000)
-holds the webshop's repositories, such as `webshop/orders-api`: a uv project with
-FastAPI, Kubernetes manifests and a devcontainer with Postgres, pushed as one commit. The repositories are public; to sign
-in, `make gitea-admin` prints the admin password, which `make gitea` generates for
-each cluster.
-
-To use thopus on your own cluster, install a release: apply Agent
-Sandbox, make the project namespaces, then `helm install` the chart with
-`gitea.projects`, which brings the operator, the UI and a seeded Gitea with its
-CI runners. The chart and images are published to GHCR by a version tag.
-[docs/getting-started.md](docs/getting-started.md) takes an install from there to
-its first app: the install, the agents' Claude token, a model, an Agent and a
-Crew that turn a Gitea issue into a merged pull request.
-[The chart's README](dist/chart/README.md) gives the install sequence, its
-values and how to pull the images from a registry of your own.
-
-## A device without the cluster
-
-A device here is a contributor's machine, not an install of thopus. The test
-rig's Kind cluster wants about 32 GB of disk. A device with less can still work the
-factory's issues with the light setup, `./dev setup --lite`: Go, Node, git, the
-GitHub CLI and Claude Code, without Docker, Kind, kubectl or Helm, and with
-`THOPUS_CLUSTER=none` set.
-
-- **It can** build and test the operator (`make check`: envtest runs a local API
-  server, no cluster), test against a local Gitea (`make test-gitea`), change
-  scripts, templates and docs.
-- **It can't** deploy, run Crews or `make e2e`.
-
-No issue needs the cluster: Go tests are the gate, and a Kind cluster runs only
-when a human asks for it (`THOPUS_HUMAN_CLUSTER=1 hack/lib/github.sh cluster
-acquire`; agents never lease one). So a device without it works every ready
-issue.
-
-To set one up:
-
-1. Clone `JairJosafath/thopus` on Linux, WSL or macOS and run `./dev setup --lite` in
-   it; the choice is remembered, and VS Code runs `./dev setup` on every open
-   after that. Run `gh auth login` and then `gh auth setup-git`: the git
-   credential helper gives `hack/lib/github.sh` its token.
-2. Open a new terminal (the project shell), run `claude` once to log in, and
-   check that `echo $THOPUS_CLUSTER` prints `none`.
-
-Opening the folder in VS Code trims Go's build cache,
-oldest entries first, when it has grown past 4 GB (`hack/trim-go-cache.sh`, `THOPUS_GOCACHE_MAX_GB`),
-on every device.
-
-## Report an issue
-
-[Open an issue](https://github.com/JairJosafath/thopus/issues/new/choose) and
-pick the form: a bug, a feature or improvement, or a catalog template. A
-vulnerability goes to [SECURITY.md](SECURITY.md) instead.
-
-An install that reports under a name of its own (`team-a`) uses the
-*Report from an install* form, or the GitHub CLI: a body with a `### Reported by`
-heading and the name under it gets the labels `source/user` and
-`user/team-a`.
-
-```
-gh issue create -R JairJosafath/thopus --title "Crew stalls" --label source/user --body-file report.md
-```
+| Read | For |
+| --- | --- |
+| [docs/getting-started.md](docs/getting-started.md) and [its pages](docs/getting-started/) | installing the release, your first app, Briefs, agents, deploys, operations, troubleshooting |
+| [docs/no-cluster.md](docs/no-cluster.md) | thopus in Claude Code, with no cluster |
+| [docs/design.md](docs/design.md) | the spec: what the factory does and why |
+| [docs/architecture.md](docs/architecture.md) | the code layers, the ports and where state lives |
+| [docs/templates.md](docs/templates.md), [docs/template-authoring.md](docs/template-authoring.md) | the catalog, and writing your own template |
+| [docs/github.md](docs/github.md), [docs/adopt.md](docs/adopt.md), [docs/external-agents.md](docs/external-agents.md) | GitHub, existing repositories, agents outside the cluster |
+| [docs/alerts.md](docs/alerts.md), [docs/monitoring.md](docs/monitoring.md) | alerts from your apps, and watching the factory |
+| [docs/chat-slack.md](docs/chat-slack.md), [docs/requests-linear.md](docs/requests-linear.md), [docs/requests-jira.md](docs/requests-jira.md) | Slack, Linear and Jira |
+| [docs/harness-authoring.md](docs/harness-authoring.md) | adding an agent harness |
+| [dist/chart/README.md](dist/chart/README.md), [ui/README.md](ui/README.md) | the Helm chart's values, and the UI |
+| [docs/results.md](docs/results.md), [docs/results-v3.md](docs/results-v3.md), [docs/design-history.md](docs/design-history.md) | earlier results and the design as it grew |
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) takes you from a fork to a merged pull
-request. [AGENTS.md](AGENTS.md) has the project layout and the rules for
-changing it; they apply to humans and AI agents alike.
+[CONTRIBUTING.md](CONTRIBUTING.md) takes you from an issue to a merged pull
+request, and [AGENTS.md](AGENTS.md) holds the rules for people and agents
+alike: the layering, the generated files and that the design doc is the
+spec. `./dev setup --lite` downloads Go, Node and the other tools into
+`.dev/` with no Docker and no cluster, and `make check` is the gate
+([DEVELOPMENT.md](DEVELOPMENT.md)). Ask for something or report a problem
+with an [issue form](https://github.com/JairJosafath/thopus/issues/new/choose);
+a vulnerability goes to [SECURITY.md](SECURITY.md).
+[GOVERNANCE.md](GOVERNANCE.md) says who decides what, and the
+[Code of Conduct](CODE_OF_CONDUCT.md) applies everywhere.
 
-## History
-
-thopus began as C4 Factory and keeps its history. Most issue and pull request
-numbers in the docs and plans (`#1094`) are from that project's repository,
-which stays private as the archive, so they are not links; numbers from
-2026-11 on are this repository's.
+thopus began as C4 Factory and keeps its history: most issue numbers in the
+docs from before 2026-11 are from that project's private archive, so they
+are not links.
 
 ## License
 
