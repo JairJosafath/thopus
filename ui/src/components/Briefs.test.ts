@@ -307,7 +307,7 @@ describe('the Briefs area', () => {
     // #109: the card's own text names the link, with "Brief" said before it for a screen reader.
     expect(c).not.toContain('aria-label="Brief')
     expect(c).toContain('<span class="visually-hidden">Brief </span><span class="brief-card-name mono">webshop</span>')
-    expect(c).toMatch(/<span class="badge-dot" aria-hidden="true"><\/span>Planned<\/span>/)
+    expect(c).toMatch(/<span class="badge badge-ok"[^>]*><svg[^>]*class="badge-glyph">.*?<\/svg>Planned<\/span>/)
   })
 
   it('says what a Brief waits for, its round and cost, and its latest round cut short', () => {
@@ -342,7 +342,7 @@ describe('the Describe an app form', () => {
       }),
     )
     expect(area).toContain('Describe an app')
-    expect(area).toMatch(/<button type="button" class="button brief-new-open">.*New brief<\/button>/)
+    expect(area).toMatch(/<button type="button" class="button button-primary brief-new-open">.*New brief<\/button>/)
     expect(area).not.toContain('<form')
   })
 

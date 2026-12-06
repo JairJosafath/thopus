@@ -7,11 +7,11 @@
   align-items: center;
   gap: 7px;
   padding: 4px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: 999px;
   font-size: 12.5px;
   font-weight: 500;
-  color: var(--text-2);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -19,17 +19,17 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--unknown);
+  background: var(--status-neutral-fg);
 }
 
 .status-live .status-dot {
-  background: var(--ok);
-  box-shadow: 0 0 0 0 var(--ok);
+  background: var(--status-ok-fg);
+  box-shadow: 0 0 0 0 var(--status-ok-fg);
   animation: live 2.4s ease-out infinite;
 }
 
 .status-reconnecting .status-dot {
-  background: var(--waiting);
+  background: var(--status-waiting-fg);
 }
 
 .status-demo {
@@ -44,7 +44,7 @@
 
 @keyframes live {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-ok-fg) 55%, transparent);
   }
   70%,
   100% {
@@ -57,12 +57,12 @@
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .account-name strong {
-  color: var(--text);
+  color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -73,12 +73,12 @@
 }
 
 .account-problem {
-  color: var(--error);
+  color: var(--status-error-fg);
   font-size: 12.5px;
 }
 
 .account-signin {
-  color: var(--link);
+  color: var(--accent-fg);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -97,7 +97,7 @@
 }
 
 .picker-label {
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .picker select {
@@ -105,11 +105,11 @@
   font: inherit;
   font-size: 13px;
   font-weight: 500;
-  color: var(--text);
-  background-color: var(--surface);
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--text-3) 50%),
-    linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
   background-position:
     calc(100% - 15px) 50%,
     calc(100% - 10px) 50%;
@@ -134,13 +134,13 @@
 }
 
 .banner-problem {
-  color: var(--text);
-  background: var(--error-bg);
-  border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
+  color: var(--text-primary);
+  background: var(--status-error-bg);
+  border: 1px solid color-mix(in srgb, var(--status-error-fg) 30%, transparent);
 }
 
 .banner-problem > svg {
-  color: var(--error);
+  color: var(--status-error-fg);
   flex: none;
   margin-top: 2px;
 }
@@ -150,13 +150,13 @@
 }
 
 .banner-warning {
-  color: var(--text);
-  background: color-mix(in srgb, var(--warn) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--status-waiting-fg) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status-waiting-fg) 35%, transparent);
 }
 
 .banner-warning > svg {
-  color: var(--warn);
+  color: var(--status-waiting-fg);
   flex: none;
   margin-top: 2px;
 }
@@ -184,7 +184,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .hero-title {
@@ -198,7 +198,7 @@
 .hero-desc {
   max-width: 64ch;
   font-size: 15px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .hero-summary {
@@ -208,7 +208,7 @@
   gap: 8px;
   margin-top: 12px;
   font-size: 13.5px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .hero-summary-label {
@@ -216,9 +216,9 @@
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-3);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
   padding: 3px 8px;
   border-radius: 999px;
 }
@@ -232,15 +232,15 @@
 .stat {
   min-width: 108px;
   padding: 10px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
   border-radius: 12px;
   box-shadow: var(--shadow-xs);
 }
 
 .stat dt {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .stat dd {
@@ -257,7 +257,7 @@
 .stat-sub {
   font-size: 12px;
   font-weight: 550;
-  color: var(--ok);
+  color: var(--status-ok-fg);
   letter-spacing: 0;
 }
 
@@ -268,43 +268,50 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding: 0 var(--gutter);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-default);
 }
 
 .tablist {
   display: flex;
-  gap: 4px;
+  gap: var(--space-16);
 }
 
+/* The area's view tabs: Figma's Tab, as in ui/Tabs. */
 .tab {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-6);
   margin-bottom: -1px;
-  padding: 12px 14px;
+  padding: var(--space-12) var(--space-4);
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 550;
-  color: var(--text-3);
+  font: var(--type-body-s-strong);
+  color: var(--text-muted);
   cursor: pointer;
 }
 
 .tab:hover:not(:disabled) {
-  color: var(--text);
+  color: var(--text-secondary);
+  border-bottom-color: var(--border-strong);
+}
+
+.tab:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xs);
+  background: var(--bg-hover);
+  box-shadow: var(--focus-ring);
 }
 
 .tab:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.4;
 }
 
 .tab[aria-selected='true'] {
-  color: var(--text);
-  border-bottom-color: var(--c4-system);
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
 }
 
 .tab-step {
@@ -315,14 +322,14 @@
   border-radius: 50%;
   font-size: 11px;
   font-weight: 700;
-  color: var(--text-3);
-  background: var(--surface);
+  color: var(--text-muted);
+  background: var(--bg-surface);
   border: 1px solid var(--border-strong);
 }
 
 .tab[aria-selected='true'] .tab-step {
-  color: #fff;
-  background: var(--c4-system);
+  color: var(--action-primary-fg);
+  background: var(--action-primary-bg);
   border-color: transparent;
 }
 
@@ -353,8 +360,8 @@
 .stage {
   min-width: 0;
   padding: 20px 20px 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
   border-radius: 16px;
   box-shadow: var(--shadow-xs);
 }
@@ -370,7 +377,7 @@
   margin: 6px 0 16px;
   font-size: 13.5px;
   line-height: 1.5;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .placeholder {
@@ -380,7 +387,7 @@
   padding: 24px;
   border: 1px dashed var(--border-strong);
   border-radius: 12px;
-  color: var(--text-3);
+  color: var(--text-muted);
   font-size: 14px;
   text-align: center;
 }
@@ -389,13 +396,13 @@
   margin-top: 16px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: var(--waiting-bg);
+  background: var(--status-waiting-bg);
   font-size: 13px;
 }
 
 .loose-ends .section-title {
   margin-top: 0;
-  color: var(--waiting);
+  color: var(--status-waiting-fg);
 }
 
 .loose-ends ul {
@@ -445,7 +452,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--warn);
+  color: var(--status-waiting-fg);
 }
 
 .versions-skew svg {
@@ -467,7 +474,7 @@
 }
 
 .empty p {
-  color: var(--text-2);
+  color: var(--text-secondary);
   font-size: 15px;
   line-height: 1.55;
 }

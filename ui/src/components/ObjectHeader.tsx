@@ -20,6 +20,7 @@ import { ExternalLinkIcon } from './icons'
 import { pageHref } from './objects/links'
 import { Tabs, type TabItem } from './ui/Tabs'
 import './objects.css'
+import { Badge, Button } from './ui/kit'
 
 /** An object page's tabs, in their order. */
 export type ObjectTab = 'overview' | 'status' | 'activity' | 'related'
@@ -224,10 +225,9 @@ export function ObjectHeader(props: ObjectHeaderProps) {
             {title && title !== name ? <p className="object-title">{title}</p> : null}
           </div>
           {stepper && life.current ? (
-            <span className={`badge badge-${life.current.tone}`} title={life.current.explanation}>
-              <span className="badge-dot" aria-hidden="true" />
+            <Badge tone={life.current.tone} title={life.current.explanation}>
               {life.current.label}
-            </span>
+            </Badge>
           ) : null}
         </div>
 
@@ -296,16 +296,16 @@ export function CommandLine({ command }: { command: string }) {
     <div className="command-line">
       {/* Focusable, so a keyboard can scroll a line wider than the box. */}
       <code tabIndex={0}>{command}</code>
-      <button
-        type="button"
-        className="button button-secondary button-small"
+      <Button
+        variant="secondary"
+        size="s"
         aria-label="Copy the command"
         onClick={() => {
           void navigator.clipboard?.writeText(command).then(() => setCopied(true))
         }}
       >
         {copied ? 'Copied' : 'Copy'}
-      </button>
+      </Button>
     </div>
   )
 }

@@ -23,6 +23,7 @@ import {
 import { SignInLink } from '../Account'
 import { FormError } from './PromptForm'
 import { writeError, type WriteError } from './errors'
+import { Button } from '../ui/kit'
 
 const ANSWERS: { answer: RequestAnswer; label: string; explanation: string }[] = [
   { answer: 'accept', label: 'Accept', explanation: 'Let it through to the planner' },
@@ -125,10 +126,10 @@ export function RequestButtons({
   return (
     <div className="brief-answers">
       {ANSWERS.map((a) => (
-        <button
+        <Button
           key={a.answer}
-          type="button"
-          className={`button button-small${a.answer === 'accept' ? '' : ' button-secondary'}`}
+          size="s"
+          variant={a.answer === 'accept' ? 'primary' : 'secondary'}
           title={a.explanation}
           aria-label={`${a.label} ${label}`}
           // Off while one is sent and until the watch brings it, or when no entry takes requests from the repository.
@@ -136,7 +137,7 @@ export function RequestButtons({
           onClick={() => send(a.answer)}
         >
           {sending === a.answer ? `${a.label === 'Accept' ? 'Accepting' : 'Declining'}…` : a.label}
-        </button>
+        </Button>
       ))}
       {error ? <FormError error={error} /> : null}
     </div>

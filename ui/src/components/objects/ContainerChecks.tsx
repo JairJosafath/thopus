@@ -13,6 +13,7 @@ import { CHECKS_MODES, checksOf, describeChecks } from '../../model/checks'
 import { SignInLink } from '../Account'
 import { writeError, type WriteError } from '../briefs/errors'
 import { FormError } from '../briefs/PromptForm'
+import { Button } from '../ui/kit'
 
 export function ContainerChecks({ container, writer }: { container: Container; writer: ContainerWriter }) {
   const session = useContext(SessionContext)
@@ -109,9 +110,9 @@ function ChecksForm({ container, writer }: { container: Container; writer: Conta
             </option>
           ))}
         </select>
-        <button type="submit" className="button button-secondary" disabled={sending || !changed}>
+        <Button variant="secondary" type="submit" disabled={sending || !changed}>
           {sending ? 'Saving…' : 'Save'}
-        </button>
+        </Button>
         {done ? (
           <span className="form-done" role="status">
             {done}

@@ -13,6 +13,7 @@ import type { Problem } from '../../k8s/sources'
 import { ReadProblems } from '../Status'
 import './health.css'
 import { When } from '../bits'
+import { Badge } from '../ui/kit'
 
 const COMPONENT_TONE: Record<ComponentHealth['state'], string> = {
   ok: 'ok',
@@ -126,11 +127,11 @@ function NodeUsage({ node, metrics }: { node: NodeHealth; metrics: boolean }) {
     <div className="node-usage">
       <div className="node-usage-name">
         <span className="mono">{node.name}</span>
-        {node.ready ? null : <span className="badge badge-sm badge-error">Not ready</span>}
+        {node.ready ? null : <Badge tone="error">Not ready</Badge>}
         {node.pressure.map((p) => (
-          <span key={p} className="badge badge-sm badge-error">
+          <Badge tone="error" key={p}>
             {p}
-          </span>
+          </Badge>
         ))}
       </div>
       {metrics ? (
@@ -161,11 +162,11 @@ function ComponentRow({ component }: { component: ComponentHealth }) {
   const waiting = component.pods.find((p) => p.waiting)?.waiting
   return (
     <li className={`component tone-${COMPONENT_TONE[component.state]}`} title={component.role}>
-      <span className="badge-dot" aria-hidden="true" />
+      <span className="tone-dot" aria-hidden="true" />
       <div className="component-main">
         <div className="component-name">
           {component.name}
-          {waiting ? <span className="badge badge-sm badge-error">{waiting}</span> : null}
+          {waiting ? <Badge tone="error">{waiting}</Badge> : null}
         </div>
         {component.state === 'absent' ? <div className="component-sub muted">not installed</div> : null}
         {component.pods.length ? (

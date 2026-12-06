@@ -14,6 +14,7 @@ import { AgentName, ConditionList, CrewPhaseBadge, PhaseBadge, SessionRow } from
 import { AgentIcon, ArrowRightIcon, CrossIcon, ExternalLinkIcon, HumanIcon, PanelRightIcon, WarningIcon } from './icons'
 import { PanelState } from './PanelState'
 import './panels.css'
+import { ActorAvatar, Badge, Button } from './ui/kit'
 
 /** The Story's diagram and, beside it, its side panel, which folds away. */
 export function StoryWorkspace({ open, stage, side }: { open: boolean; stage: ReactNode; side: ReactNode }) {
@@ -30,16 +31,17 @@ export function StoryWorkspace({ open, stage, side }: { open: boolean; stage: Re
 /** Shows or folds the Story's side panel. */
 export function PanelToggle({ open, onToggle }: { open: boolean; onToggle: (open: boolean) => void }) {
   return (
-    <button
-      type="button"
-      className="button button-secondary button-small panel-toggle"
+    <Button
+      variant="secondary"
+      size="s"
+      className="panel-toggle"
       aria-expanded={open}
       aria-controls="story-panel"
       onClick={() => onToggle(!open)}
     >
       <PanelRightIcon size={15} />
       {open ? 'Hide the panel' : 'Show the panel'}
-    </button>
+    </Button>
   )
 }
 
@@ -79,9 +81,9 @@ export function DetailsPanel({
             <DetailList title="Needs" hint="What it exists for, in its users' words" items={node.needs} />
           ) : null}
           {node.kpis.length ? <DetailList title="KPIs" hint="How you know it delivers" items={node.kpis} /> : null}
-          <button type="button" className="button" onClick={() => onOpenSystem(node.name)}>
+          <Button onClick={() => onOpenSystem(node.name)}>
             Show its containers <ArrowRightIcon size={14} />
-          </button>
+          </Button>
         </>
       ) : null}
 
@@ -222,9 +224,9 @@ function CrewDetails({ crew }: { crew: CrewSummary }) {
         <p className="crew-line-meta">
           <CrewPhaseBadge phase={crew.phase} />
           {crew.paused && crew.phase !== 'Paused' ? (
-            <span className="badge badge-sm badge-waiting" title="Picks up no new issues">
+            <Badge tone="waiting" title="Picks up no new issues">
               Paused
-            </span>
+            </Badge>
           ) : null}
           <span className="muted">
             <span title={crew.ready.length ? issueList(crew.ready) : undefined}>{crew.ready.length} ready</span>
@@ -326,9 +328,7 @@ export function SessionsPanel({
             <ul className="sessions">
               {tasks.map((t) => (
                 <li key={t.key} className="session session-compact">
-                  <span className="session-avatar session-avatar-agent">
-                    <AgentIcon size={14} title="Agent" />
-                  </span>
+                  <ActorAvatar actor="agent" size={26} className="session-avatar" />
                   <span className="session-body">
                     <span className="session-summary">
                       {t.issue ? `#${t.issue}` : t.name}
@@ -359,7 +359,7 @@ export function SessionsPanel({
               <div key={c.id} className="session-group">
                 <div className="session-group-head">
                   <span className="session-group-title">{c.title}</span>
-                  <PhaseBadge phase={c.phase as ContainerPhase | undefined} size="sm" />
+                  <PhaseBadge phase={c.phase as ContainerPhase | undefined} />
                 </div>
                 <ul className="sessions">
                   {c.sessions.map((s) => (
@@ -462,7 +462,7 @@ export function Legend({ view }: { view: 'context' | 'containers' }) {
           <ul className="legend-phases">
             {(['Pending', 'Scaffolding', 'Ready', 'Failed'] as const).map((p) => (
               <li key={p}>
-                <PhaseBadge phase={p} size="sm" />
+                <PhaseBadge phase={p} />
                 <span>{describeContainerPhase(p).explanation}</span>
               </li>
             ))}

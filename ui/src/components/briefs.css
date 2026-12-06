@@ -24,9 +24,9 @@
   align-content: start;
   gap: 6px;
   min-width: 0;
-  color: var(--text);
+  color: var(--text-primary);
   text-decoration: none;
-  border-top: 3px solid var(--tone, var(--border));
+  border-top: 3px solid var(--tone, var(--border-default));
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
@@ -49,7 +49,7 @@
 .brief-card-name {
   min-width: 0;
   overflow: hidden;
-  color: var(--link);
+  color: var(--accent-fg);
   font-size: 14px;
   font-weight: 650;
   text-overflow: ellipsis;
@@ -78,12 +78,12 @@
 
 .brief-card-round {
   font-size: 12.5px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .brief-card-round strong {
   font-weight: 600;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 .brief-card-waits {
@@ -97,18 +97,18 @@
 }
 
 .brief-card-waits-waiting {
-  color: var(--waiting);
-  background: var(--waiting-bg);
+  color: var(--status-waiting-fg);
+  background: var(--status-waiting-bg);
 }
 
 .brief-card-waits-error {
-  color: var(--error);
-  background: var(--error-bg);
+  color: var(--status-error-fg);
+  background: var(--status-error-bg);
 }
 
 .brief-card-meta {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -150,12 +150,12 @@
 
 .field-label {
   font-weight: 600;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .field-hint {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .input {
@@ -164,8 +164,8 @@
   padding: 7px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
+  background: var(--bg-surface);
+  color: var(--text-primary);
   font: inherit;
   font-size: 13.5px;
   line-height: 1.45;
@@ -182,30 +182,17 @@ textarea.input {
 }
 
 .input::placeholder {
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .input:focus-visible {
-  outline: 2px solid var(--link);
+  outline: 2px solid var(--accent-fg);
   outline-offset: 0;
   border-color: transparent;
 }
 
 .input:disabled {
   opacity: 0.7;
-}
-
-.button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-  filter: none;
-}
-
-.button-secondary {
-  margin-top: 0;
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--border-strong);
 }
 
 .form-row {
@@ -225,13 +212,13 @@ textarea.input {
 .form-done {
   margin-top: 8px;
   font-size: 13px;
-  color: var(--ok);
+  color: var(--status-ok-fg);
 }
 
 .form-error {
   font-size: 12.5px;
   line-height: 1.45;
-  color: var(--error);
+  color: var(--status-error-fg);
 }
 
 .form-error {
@@ -241,20 +228,15 @@ textarea.input {
   margin-top: 8px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: var(--error-bg);
-  color: var(--text);
+  background: var(--status-error-bg);
+  color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
 .form-error svg {
   flex: none;
   margin-top: 2px;
-  color: var(--error);
-}
-
-.button-small {
-  padding: 3px 10px;
-  font-size: 12px;
+  color: var(--status-error-fg);
 }
 
 .brief-card-meta .sep {
@@ -265,7 +247,7 @@ textarea.input {
   margin-top: 8px;
   font-size: 13.5px;
   line-height: 1.5;
-  color: var(--text-2);
+  color: var(--text-secondary);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -279,7 +261,7 @@ textarea.input {
   border-radius: 8px;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--text);
+  color: var(--text-primary);
   border-left: 3px solid var(--tone);
   background: var(--tone-bg);
 }
@@ -289,13 +271,13 @@ textarea.input {
 }
 
 .brief-note-waiting {
-  --tone: var(--waiting);
-  --tone-bg: var(--waiting-bg);
+  --tone: var(--status-waiting-fg);
+  --tone-bg: var(--status-waiting-bg);
 }
 
 .brief-note-error {
-  --tone: var(--error);
-  --tone-bg: var(--error-bg);
+  --tone: var(--status-error-fg);
+  --tone-bg: var(--status-error-bg);
 }
 
 .brief .section-title {
@@ -322,11 +304,11 @@ textarea.input {
 .brief-issues a {
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--link);
+  color: var(--accent-fg);
 }
 
 .brief-issue-title {
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .brief-issue-failed {
@@ -334,7 +316,7 @@ textarea.input {
 }
 
 .brief-failed-reason {
-  color: var(--error);
+  color: var(--status-error-fg);
   font-size: 12px;
 }
 
@@ -365,7 +347,7 @@ textarea.input {
 }
 
 .brief-app-release a {
-  color: var(--link);
+  color: var(--accent-fg);
 }
 
 .brief-app-published {
@@ -373,28 +355,28 @@ textarea.input {
   align-items: center;
   gap: 3px;
   font-size: 12px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 a.brief-app-published {
-  color: var(--link);
+  color: var(--accent-fg);
 }
 
 .brief-app-parallel,
 .brief-app-next {
   font-size: 12px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .brief-app-message {
   margin: 2px 0 0;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .brief-app-module {
   margin: 2px 0 0;
   font-size: 12px;
-  color: var(--text-2);
+  color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
@@ -403,12 +385,12 @@ a.brief-app-published {
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .brief-prompts li::before {
   content: '›';
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .brief-prompts li > span:first-of-type {
@@ -431,18 +413,18 @@ a.brief-app-published {
 .brief-chip {
   padding: 2px 8px;
   border-radius: 6px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-default);
   font-family: var(--mono);
   font-size: 11.5px;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 .brief-chip-kind {
   font-family: var(--font);
   font-size: 10.5px;
   font-weight: 600;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .brief-more > .brief-chips {
@@ -452,7 +434,7 @@ a.brief-app-published {
 .brief-more summary {
   margin-top: 2px;
   font-size: 12.5px;
-  color: var(--link);
+  color: var(--accent-fg);
   cursor: pointer;
 }
 
@@ -463,7 +445,7 @@ a.brief-app-published {
   margin-top: 12px;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--link);
+  color: var(--accent-fg);
   text-decoration: none;
 }
 
@@ -474,7 +456,7 @@ a.brief-app-published {
 .brief-prompt-form {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-default);
 }
 
 .brief-answers {
@@ -540,6 +522,6 @@ a.brief-app-published {
 
 .brief-setting-requests summary {
   font-size: 12.5px;
-  color: var(--link);
+  color: var(--accent-fg);
   cursor: pointer;
 }

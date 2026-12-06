@@ -6,6 +6,7 @@ import { RefreshSession } from '../../lib/hooks'
 import { SignInLink } from '../Account'
 import { WarningIcon } from '../icons'
 import { writeError, type WriteError } from './errors'
+import { Button } from '../ui/kit'
 
 /** A refused write's message; with a "Sign in" link when nobody signed in was the reason. */
 export function FormError({ error }: { error: WriteError }) {
@@ -69,9 +70,9 @@ export function PromptForm({
           onChange={(e) => setPrompt(e.target.value)}
           disabled={sending}
         />
-        <button type="submit" className="button button-secondary" disabled={sending || !prompt.trim()}>
+        <Button variant="secondary" type="submit" disabled={sending || !prompt.trim()}>
           {sending ? 'Adding…' : 'Add'}
-        </button>
+        </Button>
       </div>
       {error ? <FormError error={error} /> : null}
     </form>

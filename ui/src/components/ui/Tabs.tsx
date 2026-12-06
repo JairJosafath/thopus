@@ -6,11 +6,14 @@
 
 import { useContext, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { UrlContext } from '../../lib/hooks'
+import { TabLabel } from './kit'
 import './ui.css'
 
 export interface TabItem {
   id: string
   label: ReactNode
+  /** How many the tab holds, after its label; nothing for none. */
+  count?: number
   panel: ReactNode
   disabled?: boolean
 }
@@ -90,7 +93,7 @@ export function Tabs({ tabs, label, value, onChange, syncUrl, urlKey = 'tab', ke
               disabled={t.disabled}
               onClick={() => select(t.id)}
             >
-              {t.label}
+              <TabLabel label={t.label} count={t.count} />
             </button>
           )
         })}

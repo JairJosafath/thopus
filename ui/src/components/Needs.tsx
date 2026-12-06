@@ -21,6 +21,7 @@ import { FormError } from './briefs/PromptForm'
 import { ChevronDownIcon, ExternalLinkIcon } from './icons'
 import { PanelState } from './PanelState'
 import './needs.css'
+import { Button } from './ui/kit'
 
 /** Leaves an object page and any system the URL had selected. */
 const PLACE_ONLY = { ns: undefined, kind: undefined, name: undefined, system: undefined }
@@ -246,17 +247,12 @@ function Answers({
     <>
       {files}
       <div className="need-buttons">
-        <button type="button" className="button button-small" onClick={() => send('take')} disabled={!!sending}>
+        <Button size="s" onClick={() => send('take')} disabled={!!sending}>
           {sending === 'take' ? 'Asking…' : 'Take the Standard’s version'}
-        </button>
-        <button
-          type="button"
-          className="button button-secondary button-small"
-          onClick={() => send('keep')}
-          disabled={!!sending}
-        >
+        </Button>
+        <Button variant="secondary" size="s" onClick={() => send('keep')} disabled={!!sending}>
           {sending === 'keep' ? 'Asking…' : 'Keep ours'}
-        </button>
+        </Button>
       </div>
       {sent ? (
         <p className="form-done" role="status">
@@ -286,9 +282,9 @@ function Command({ text }: { text: string }) {
     <div className="need-command">
       {/* A long line scrolls; the keyboard reaches it too. */}
       <code tabIndex={0}>{text}</code>
-      <button
-        type="button"
-        className="button button-secondary button-small"
+      <Button
+        variant="secondary"
+        size="s"
         onClick={() => {
           void navigator.clipboard?.writeText(text).then(
             () => setCopied(true),
@@ -297,7 +293,7 @@ function Command({ text }: { text: string }) {
         }}
       >
         {copied ? 'Copied' : 'Copy'}
-      </button>
+      </Button>
     </div>
   )
 }

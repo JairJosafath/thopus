@@ -42,14 +42,14 @@ import { CommandLine, ObjectHeader } from '../ObjectHeader'
 import { pageHref, projectCrumb } from './links'
 import { ReadProblem } from './ReadProblem'
 import { compareText } from '../../model/order'
+import { Badge, Button } from '../ui/kit'
 
 /** A small badge of a tone, such as a Ready condition's or a lease's state. */
-export function Badge({ tone, label, title }: { tone: Tone; label: string; title?: string }) {
+export function ToneBadge({ tone, label, title }: { tone: Tone; label: string; title?: string }) {
   return (
-    <span className={`badge badge-${tone} badge-sm`} title={title}>
-      <span className="badge-dot" aria-hidden="true" />
+    <Badge tone={tone} title={title}>
       {label}
-    </span>
+    </Badge>
   )
 }
 
@@ -240,7 +240,7 @@ export function DeployTargetPage({ target, containers }: { target: DeployTarget;
                   <dd>{describeApproval(target)}</dd>
                   <dt>Ready</dt>
                   <dd>
-                    <Badge tone={ready.tone} label={ready.label} />
+                    <ToneBadge tone={ready.tone} label={ready.label} />
                     {ready.condition?.message ? <span className="panel-text"> {ready.condition.message}</span> : null}
                     {target.status?.checkedTime ? (
                       <span className="muted small">
@@ -307,7 +307,7 @@ export function DeployTargetList({ ns, data, connection }: { ns: string; data: S
                 <a className="mono" href={pageHref(ns, 'DeployTarget', t.metadata.name)}>
                   {t.metadata.name}
                 </a>{' '}
-                <Badge tone={ready.tone} label={ready.label} title={ready.condition?.message} />
+                <ToneBadge tone={ready.tone} label={ready.label} title={ready.condition?.message} />
                 <span className="muted small">
                   {' '}
                   · {member.label}
@@ -393,9 +393,9 @@ function DeployItem({
         ) : (
           <span className="mono">{row.target}</span>
         )}{' '}
-        <Badge tone={phaseTone(s?.phase)} label={s?.phase ?? 'Not reported yet'} />{' '}
+        <ToneBadge tone={phaseTone(s?.phase)} label={s?.phase ?? 'Not reported yet'} />{' '}
         {s?.health ? (
-          <Badge tone={healthTone(s.health)} label={s.health} title="As the target’s tool reports it" />
+          <ToneBadge tone={healthTone(s.health)} label={s.health} title="As the target’s tool reports it" />
         ) : null}
         {row.index < 0 ? <span className="muted small"> · no longer in spec.deploy</span> : null}
       </div>
@@ -531,9 +531,9 @@ function Approve({
       <p className="panel-text">
         {version} waits for a person’s approval to ship to {entry.target}.
       </p>
-      <button type="button" className="button" onClick={open} disabled={sending}>
+      <Button onClick={open} disabled={sending}>
         Approve {version}…
-      </button>
+      </Button>
       {sent ? (
         <p className="form-done" role="status">
           Approved; the deploy above follows it.
@@ -548,12 +548,12 @@ function Approve({
           The factory ships it through the target’s own tool once the Container’s spec says it is approved.
         </p>
         <div className="form-row dialog-buttons">
-          <button type="button" className="button button-secondary" onClick={() => dialog.current?.close()}>
+          <Button variant="secondary" onClick={() => dialog.current?.close()}>
             Cancel
-          </button>
-          <button type="button" className="button" onClick={approve} disabled={sending}>
+          </Button>
+          <Button onClick={approve} disabled={sending}>
             {sending ? 'Approving…' : `Approve ${version}`}
-          </button>
+          </Button>
         </div>
       </dialog>
     </div>

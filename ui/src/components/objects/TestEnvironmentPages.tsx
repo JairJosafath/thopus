@@ -46,7 +46,7 @@ import {
 import { When } from '../bits'
 import { ExternalLinkIcon } from '../icons'
 import { CommandLine, ObjectHeader } from '../ObjectHeader'
-import { Badge } from './DeployPages'
+import { ToneBadge } from './DeployPages'
 import { pageHref, projectCrumb } from './links'
 import { ReadProblem } from './ReadProblem'
 import { compareText } from '../../model/order'
@@ -79,7 +79,8 @@ function Holder({ ns, holder }: { ns: string; holder: string | undefined }) {
 function LeaseLine({ ns, lease, cost }: { ns: string; lease: TestEnvironmentLease; cost: boolean }) {
   return (
     <li className="test-env-lease">
-      <Badge tone={leaseTone(lease.state)} label={lease.state ?? 'Unknown'} /> <Holder ns={ns} holder={lease.holder} />
+      <ToneBadge tone={leaseTone(lease.state)} label={lease.state ?? 'Unknown'} />{' '}
+      <Holder ns={ns} holder={lease.holder} />
       {lease.since ? (
         <span className="muted small">
           {' '}
@@ -103,7 +104,7 @@ function TestRunLine({ ns, run }: { ns: string; run: TestEnvironmentTestRun }) {
   const badge = testRunBadge(run)
   return (
     <li className="test-env-lease">
-      <Badge tone={badge.tone} label={badge.label} /> <span className="mono">{run.type ?? 'test'}</span> run
+      <ToneBadge tone={badge.tone} label={badge.label} /> <span className="mono">{run.type ?? 'test'}</span> run
       {run.commit ? (
         <>
           {' '}
@@ -164,7 +165,7 @@ function ProblemLine({
 }) {
   return (
     <div className="panel-text small">
-      {what} <Badge tone={badge.tone} label={badge.label} />
+      {what} <ToneBadge tone={badge.tone} label={badge.label} />
       {badge.condition?.message ? ` ${badge.condition.message}` : null}
     </div>
   )
@@ -202,7 +203,7 @@ export function TestEnvironmentList({ ns, data, connection }: { ns: string; data
                 <a className="mono" href={pageHref(ns, 'TestEnvironment', name)}>
                   {name}
                 </a>{' '}
-                <Badge tone={ready.tone} label={ready.label} title={ready.condition?.message} />
+                <ToneBadge tone={ready.tone} label={ready.label} title={ready.condition?.message} />
                 <span className="muted small">
                   {' '}
                   · {remote ? `${testEnvMember(env).where} · ` : ''}
@@ -312,7 +313,7 @@ function CredentialFacts({ env }: { env: TestEnvironment }) {
       </dd>
       <dt>Credentials valid</dt>
       <dd>
-        <Badge tone={credentials.tone} label={credentials.label} />
+        <ToneBadge tone={credentials.tone} label={credentials.label} />
         {credentials.condition?.message ? <span className="panel-text"> {credentials.condition.message}</span> : null}
       </dd>
     </>
@@ -415,7 +416,7 @@ export function TestEnvironmentPage({ env }: { env: TestEnvironment }) {
                   ) : null}
                   <dt>Ready</dt>
                   <dd>
-                    <Badge tone={ready.tone} label={ready.label} />
+                    <ToneBadge tone={ready.tone} label={ready.label} />
                     {ready.condition?.message ? <span className="panel-text"> {ready.condition.message}</span> : null}
                   </dd>
                 </dl>
@@ -514,7 +515,7 @@ export function TestEnvironmentPage({ env }: { env: TestEnvironment }) {
                     ) : null}
                     {ci ? (
                       <div>
-                        <Badge tone={ci.tone} label={ci.label} />
+                        <ToneBadge tone={ci.tone} label={ci.label} />
                         {ci.condition?.message ? <span className="panel-text"> {ci.condition.message}</span> : null}
                       </div>
                     ) : null}
@@ -548,8 +549,8 @@ export function TaskEnvironments({ task }: { task: Task }) {
       </h2>
       {wait ? (
         <p className="panel-text">
-          <Badge tone="waiting" label={wait.why || 'Waiting'} /> Its run waits for a test environment, at no cost of a
-          round: {wait.message}
+          <ToneBadge tone="waiting" label={wait.why || 'Waiting'} /> Its run waits for a test environment, at no cost of
+          a round: {wait.message}
         </p>
       ) : null}
       {leases.length ? (

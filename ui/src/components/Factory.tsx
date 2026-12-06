@@ -25,6 +25,7 @@ import { TokensPanel } from './factory/TokensPanel'
 import { PanelState } from './PanelState'
 import { Tabs } from './ui/Tabs'
 import './factory.css'
+import { Badge, type BadgeTone } from './ui/kit'
 
 /** The page of an object, by namespace, kind and name; undefined for a kind without one. */
 export type ObjectHref = (ns: string, kind: string, name: string) => string | undefined
@@ -124,7 +125,8 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
           tabs={[
             {
               id: 'board',
-              label: <TabLabel label="Board" count={COLUMNS.reduce((n, c) => n + columns[c.key].length, 0)} />,
+              label: 'Board',
+              count: COLUMNS.reduce((n, c) => n + columns[c.key].length, 0),
               panel: (
                 <section className="panel" aria-labelledby="work-board">
                   <div className="panel-head">
@@ -171,7 +173,8 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
             },
             {
               id: 'crews',
-              label: <TabLabel label="Crews" count={data.crews.length} />,
+              label: 'Crews',
+              count: data.crews.length,
               panel: (
                 <CrewsPanel
                   crews={crews}
@@ -224,16 +227,6 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
   )
 }
 
-/** A tab's name with how many it holds. */
-function TabLabel({ label, count }: { label: string; count: number }) {
-  return (
-    <>
-      {label}
-      {count ? <span className="chip-count tab-count">{count}</span> : null}
-    </>
-  )
-}
-
 function Stat({
   label,
   value,
@@ -256,26 +249,25 @@ function Stat({
   )
 }
 
-const OVERALL: Record<FactoryHealth['state'], [string, string]> = {
+const OVERALL: Record<FactoryHealth['state'], [string, BadgeTone]> = {
   ok: ['Healthy', 'ok'],
   degraded: ['Unsteady', 'waiting'],
   down: ['Down', 'error'],
-  unknown: ['Unknown', 'unknown'],
+  unknown: ['Unknown', 'neutral'],
 }
 
 /** The factory's health in a word, linking to the Factory area that shows it. */
 function OverallBadge({ health, loaded }: { health?: FactoryHealth; loaded: boolean }) {
-  if (!loaded || !health) return <span className="badge badge-unknown">Checking…</span>
+  if (!loaded || !health) return <Badge tone="neutral">Checking…</Badge>
   const [label, tone] = OVERALL[health.state]
   return (
-    <a
-      className={`badge badge-${tone} badge-link`}
+    <Badge
+      tone={tone}
       role="status"
       href={hrefFor({ area: 'factory', tab: undefined, ns: undefined, kind: undefined, name: undefined })}
       title="The factory’s health, in the Factory area"
     >
-      <span className="badge-dot" aria-hidden="true" />
       {label}
-    </a>
+    </Badge>
   )
 }

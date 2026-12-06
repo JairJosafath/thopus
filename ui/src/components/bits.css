@@ -1,89 +1,7 @@
 /* The small pieces bits.tsx draws for every view: badges, pills, avatars,
    the model and agent names, checks (conditions) and usage lines. */
 
-/* Badges and avatars */
-
-.badge {
-  --tone: var(--unknown);
-  --tone-bg: var(--unknown-bg);
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--tone-bg);
-  color: var(--tone);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.badge-sm {
-  padding: 3px 8px;
-  font-size: 11px;
-}
-
-.badge-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.badge-progress .badge-dot {
-  animation: blink 1.4s ease-in-out infinite;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0.25;
-  }
-}
-
-.badge-ok,
-.tone-ok,
-.check-ok,
-.pill-ok {
-  --tone: var(--ok);
-  --tone-bg: var(--ok-bg);
-}
-
-.badge-progress,
-.tone-progress,
-.check-progress {
-  --tone: var(--progress);
-  --tone-bg: var(--progress-bg);
-}
-
-.badge-waiting,
-.tone-waiting,
-.check-waiting,
-.pill-waiting {
-  --tone: var(--waiting);
-  --tone-bg: var(--waiting-bg);
-}
-
-.badge-error,
-.tone-error,
-.check-error {
-  --tone: var(--error);
-  --tone-bg: var(--error-bg);
-}
-
-.badge-unknown,
-.tone-unknown,
-.check-unknown,
-.pill-muted {
-  --tone: var(--unknown);
-  --tone-bg: var(--unknown-bg);
-}
-
-.pill-warn {
-  --tone: var(--warn);
-  --tone-bg: var(--waiting-bg);
-}
+/* Avatars (the badge and its tones are in ui/kit.css) */
 
 .avatars {
   display: inline-flex;
@@ -95,13 +13,13 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--agent-bg);
-  color: var(--agent);
+  background: var(--actor-agent-bg);
+  color: var(--actor-agent-fg);
 }
 
 .avatar-human {
-  background: var(--human-bg);
-  color: var(--human);
+  background: var(--actor-human-bg);
+  color: var(--actor-human-fg);
 }
 
 .avatars .avatar {
@@ -157,7 +75,7 @@
   margin-top: 1px;
   font-size: 12.5px;
   line-height: 17px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .check-tech {
@@ -165,12 +83,12 @@
   margin-top: 2px;
   font-family: var(--mono);
   font-size: 10.5px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .pill {
-  --tone: var(--unknown);
-  --tone-bg: var(--unknown-bg);
+  --tone: var(--status-neutral-fg);
+  --tone-bg: var(--status-neutral-bg);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -189,8 +107,8 @@
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 5px;
-  background: var(--surface-2);
-  color: var(--text-2);
+  background: var(--bg-sunken);
+  color: var(--text-secondary);
   font-family: var(--mono);
   font-size: 11.5px;
   white-space: nowrap;
@@ -206,8 +124,8 @@
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 5px;
-  background: var(--waiting-bg);
-  color: var(--waiting);
+  background: var(--status-waiting-bg);
+  color: var(--status-waiting-fg);
   font-size: 11.5px;
   font-weight: 600;
 }
@@ -218,7 +136,7 @@
 }
 
 .usage-past {
-  color: var(--warn);
+  color: var(--status-waiting-fg);
   font-weight: 600;
 }
 
@@ -227,8 +145,8 @@
   margin: 0;
   padding: 6px 10px;
   border-radius: 6px;
-  background: var(--error-bg);
-  color: var(--error);
+  background: var(--status-error-bg);
+  color: var(--status-error-fg);
   font-size: 13px;
 }
 
@@ -251,6 +169,6 @@
 .left-out-change summary {
   margin-top: 2px;
   font-size: 12.5px;
-  color: var(--link);
+  color: var(--accent-fg);
   cursor: pointer;
 }

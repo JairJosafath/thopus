@@ -66,6 +66,7 @@ import {
   workingNow,
 } from './model/story'
 import { compareText } from './model/order'
+import { Button } from './components/ui/kit'
 
 /**
  * Where the Kubernetes API is proxied, relative to the page (see server.mjs).
@@ -306,10 +307,10 @@ export default function App() {
   const openNewBrief = useCallback(() => setBriefOpen(true), [])
   const primaryAction =
     canCreateBrief && inNamespace(area) ? (
-      <button type="button" className="button topbar-action" onClick={openNewBrief}>
+      <Button className="topbar-action" onClick={openNewBrief}>
         <PlusIcon size={16} />
         <span>New brief</span>
-      </button>
+      </Button>
     ) : undefined
 
   const banners = (

@@ -17,6 +17,7 @@ import type { AgentRole } from '../model/factory'
 import { OUTSIDE_LOSSES, outsideTitle } from '../model/outside'
 import { AgentIcon, CheckIcon, ClockIcon, CrossIcon, HumanIcon, QuestionIcon } from './icons'
 import './bits.css'
+import { ActorAvatar, Badge } from './ui/kit'
 
 /**
  * A moment, relative and absolute: "12 min ago", with the date and time on
@@ -36,23 +37,21 @@ export function When({ at, full }: { at?: string | number; full?: boolean }) {
   )
 }
 
-export function PhaseBadge({ phase, size = 'md' }: { phase: ContainerPhase | undefined; size?: 'sm' | 'md' }) {
+export function PhaseBadge({ phase }: { phase: ContainerPhase | undefined }) {
   const info = describeContainerPhase(phase)
   return (
-    <span className={`badge badge-${info.tone} badge-${size}`} title={info.explanation}>
-      <span className="badge-dot" aria-hidden="true" />
+    <Badge tone={info.tone} title={info.explanation}>
       {info.label}
-    </span>
+    </Badge>
   )
 }
 
 export function CrewPhaseBadge({ phase }: { phase: CrewPhase | undefined }) {
   const info = describeCrewPhase(phase)
   return (
-    <span className={`badge badge-${info.tone} badge-sm`} title={info.explanation}>
-      <span className="badge-dot" aria-hidden="true" />
+    <Badge tone={info.tone} title={info.explanation}>
       {info.label}
-    </span>
+    </Badge>
   )
 }
 
@@ -157,9 +156,7 @@ export function SessionRow({
   const actor = session.spec.actor === 'agent' ? 'Agent' : 'Human'
   return (
     <li className={`session ${stale ? 'session-stale' : ''} ${compact ? 'session-compact' : ''}`}>
-      <span className={`session-avatar session-avatar-${session.spec.actor}`}>
-        <ActorIcon actor={session.spec.actor} size={compact ? 14 : 16} />
-      </span>
+      <ActorAvatar actor={session.spec.actor} size={compact ? 26 : 30} className="session-avatar" />
       <span className="session-body">
         <span className="session-summary">
           {href ? (

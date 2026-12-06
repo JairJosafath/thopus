@@ -213,7 +213,7 @@ function ContainerPopover({ node, layout }: { node: ContainerNode; layout: Layou
     <div className="popover" style={{ left, top, width }} role="tooltip">
       <div className="popover-head">
         <span className="popover-title">{node.title}</span>
-        <PhaseBadge phase={node.phase} size="sm" />
+        <PhaseBadge phase={node.phase} />
       </div>
       <p className="popover-text">{phase.explanation}</p>
       <ConditionList conditions={node.conditions} empty="The factory has not checked anything yet." />

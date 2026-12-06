@@ -150,7 +150,7 @@ function ContainerCard({ node }: { node: ContainerNode }) {
     <div className="node-body card-body">
       <div className="node-head">
         <div className="node-title">{node.title}</div>
-        <PhaseBadge phase={node.phase} size="sm" />
+        <PhaseBadge phase={node.phase} />
       </div>
       <div className="node-kind" title={kind}>
         {kind}
