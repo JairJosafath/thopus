@@ -378,7 +378,7 @@ install subtests skip, and say so; the publish still runs (#1702).
 The GitHub adapter passes the six contract suites (GitHost, Issues, CI,
 AgentAccess, Registry and Events) against the fake GitHub
 (`internal/adapters/github/githubtest`) in `make test`. `make test-github`
-runs the same suites against GitHub itself (#82), so what the fake encodes is
+runs the same suites against GitHub itself (#82 built it; the run is #362), so what the fake encodes is
 checked against GitHub's own answers. A person runs it with an organization
 of their own; agents never hold a GitHub credential, and no pull request
 waits for it.
@@ -576,7 +576,8 @@ that touch it (`THOPUS_HUMAN_CLUSTER=1 hack/lib/github.sh cluster acquire`, then
 
 ### Checking a release
 
-The maintainer cuts a release from a sweep with one command:
+An owner's session cuts a release with one command
+([GOVERNANCE.md](../../GOVERNANCE.md), "What agents decide"):
 `hack/release.sh minor`, `patch` or `X.Y.Z`. From origin/main, in a worktree
 of its own, it names the version in `dist/chart/Chart.yaml` and in
 `docs/getting-started.md` (its `VERSION` and the release its prose names),
@@ -589,7 +590,7 @@ guide names another version; `hack/release_test.sh` holds both to that, and
 `test/chart/guide_version_test.go` keeps main's guide on the chart's version.
 
 A release that deprecates a version gives its drop issue the date: once the
-release is published, the maintainer writes the earliest drop date (the
+release is published, the session that cut it writes the earliest drop date (the
 release's date plus 90 days) into that issue's body. The CRDs' warnings,
 the guide and the chart's README name the rule ("a release 90 or more days
 after vX.Y.Z"), never the date (#1983). No version is deprecated today:
