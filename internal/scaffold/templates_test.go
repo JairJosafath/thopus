@@ -581,12 +581,48 @@ func TestK8sManifestsBuildsItsImageOnRelease(t *testing.T) {
 		t.Fatalf(".gitea/workflows/image.yaml not written; files: %v", result.Files.Paths())
 	}
 	assertContains(t, "image.yaml", string(f.Data), []string{
-		`tags: ["v*"]`, "runs-on: image", "buildctl-daemonless.sh build",
+		`tags: ["v*", "**/v*"]`, "runs-on: image", "buildctl-daemonless.sh build",
 		"platform=linux/amd64,linux/arm64",
 		"attest:sbom=generator=docker/buildkit-syft-scanner:1.9.0@sha256:",
 		"attest:provenance=mode=min", `type=oci,dest=$archive`,
-		`${REPOSITORY##*/}-$TAG.oci.tar`, "No Dockerfile at the root", `$API/releases`,
+		`${REPOSITORY##*/}-$(printf '%s' "$TAG" | tr / -).oci.tar`, `No Dockerfile in $dir`, `$API/releases`,
 	})
+}
+
+// #270: in a repository Units share, k8s-manifests' one image workflow at
+// the root builds the folder a <folder>/vX.Y.Z tag names, on each CI
+// system, and finds the tag's release by its escaped name.
+func TestK8sManifestsBuildsTheTaggedFolder270(t *testing.T) {
+	for ci, want := range map[string][]string{
+		model.CIGitHubActions: {`tags: ["v*", "**/v*"]`, `case $TAG in */*) dir=${TAG%/*} ;; esac`,
+			`if [ ! -f "$dir/Dockerfile" ]; then`, `"$dir"`, `$(jq -rn --arg t "$TAG" '$t | @uri')`},
+		model.CIGitLabCI: {`$CI_COMMIT_TAG =~ /(^|\/)v/`, `dir=${CI_COMMIT_TAG%/*}`,
+			`image=$CI_REGISTRY_IMAGE/${CI_COMMIT_TAG%/*}`, `--tag "$image:$version"`, `"$dir"`},
+	} {
+		dir, err := model.CIByName(ci)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files, err := ReadTree(os.DirFS(filepath.Join("..", "..", "templates", "k8s-manifests", ".thopus", "ci", ci)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := dir.Dir() + "workflows/image.yaml"
+		f, ok := files[p]
+		if !ok {
+			t.Fatalf("k8s-manifests keeps no %s for %s", p, ci)
+		}
+		assertContains(t, ci+" image.yaml", string(f.Data), want)
+	}
+	files, err := ReadTree(os.DirFS(filepath.Join("..", "..", "templates", "k8s-manifests")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for p, f := range files {
+		if strings.HasSuffix(p, "workflows/image.yaml") {
+			assertContains(t, p, string(f.Data), []string{`case`, `*/*) dir=`})
+		}
+	}
 }
 
 // TestGiteaReleaseBuildsAnOperatorsImage checks that gitea-release's release

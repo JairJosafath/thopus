@@ -222,6 +222,7 @@ func (h *host) ParseEvent(header func(string) string, body, secret []byte) (port
 			IID          int    `json:"iid"`
 			SourceBranch string `json:"source_branch"`
 		} `json:"merge_request"`
+		Commits []ports.PushedCommit `json:"commits"`
 	}
 	if err := json.Unmarshal(body, &d); err != nil {
 		return ports.Event{}, fmt.Errorf("gitlab: an unreadable delivery: %w", err)
@@ -252,6 +253,7 @@ func (h *host) ParseEvent(header func(string) string, body, secret []byte) (port
 		}
 	case "push":
 		e.Branch = strings.TrimPrefix(d.Ref, "refs/heads/")
+		e.Paths = ports.PushedPaths(d.Commits)
 	}
 	return e, nil
 }

@@ -123,7 +123,19 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	w := &world{m: decode(t, readWebshop(t), ""), git: fake.New(), out: &bytes.Buffer{}, token: rand.Text(),
+	return newWorldOf(t, readWebshop(t))
+}
+
+// newSharedWorld is newWorld on the webshop sample as it is, its Python
+// Units in folders of the shared repository webshop-core (#270).
+func newSharedWorld(t *testing.T) *world {
+	t.Helper()
+	return newWorldOf(t, readSharedWebshop(t))
+}
+
+func newWorldOf(t *testing.T, shop webshop) *world {
+	t.Helper()
+	w := &world{m: decode(t, shop, ""), git: fake.New(), out: &bytes.Buffer{}, token: rand.Text(),
 		now: time.Date(2026, 11, 14, 0, 0, 0, 0, time.UTC), run: &runner{}}
 	w.hosts = &recordingHosts{inner: fakeHosts{w.git}}
 	w.templates = &recordingTemplates{inner: templatesDir{t}}
@@ -160,12 +172,22 @@ func (w *world) repo(name string) fake.Repo { return w.git.Repo(w.provider().Spe
 // templates, as one first commit with the operator's trailers, and puts the
 // operator's rule on main.
 func TestScaffoldIsTheReconcilers268(t *testing.T) {
-	w := newWorld(t)
+	t.Run("each Unit at its repository's root", func(t *testing.T) { scaffoldIsTheReconcilers(t, newWorld(t)) })
+	// #270: the sample as it is, its Python Units in folders of webshop-core.
+	t.Run("the sample's shared repository", func(t *testing.T) { scaffoldIsTheReconcilers(t, newSharedWorld(t)) })
+}
+
+func scaffoldIsTheReconcilers(t *testing.T, w *world) {
+	t.Helper()
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range w.m.Units {
 		t.Run(c.Name, func(t *testing.T) {
+			if c.Path() != "" {
+				inFolderIsTheReconcilers(t, w, &c)
+				return
+			}
 			got := w.repo(c.Name)
 			want := render(t, w.m, c.Name, w.token, w.now)
 			if len(got.Commits) != 1 {
@@ -201,6 +223,44 @@ func TestScaffoldIsTheReconcilers268(t *testing.T) {
 	}
 }
 
+// inFolderIsTheReconcilers checks a Unit the webshop sample places in a
+// folder of the shared repository webshop-core (#270): its folder holds
+// what the reconciler's render puts there, the repository's commits are
+// the first Unit's and a merged scaffold pull request for each later one,
+// and the Unit's release tags are protected under its folder.
+func inFolderIsTheReconcilers(t *testing.T, w *world, c *factoryv1beta1.Unit) {
+	t.Helper()
+	got := w.repo(c.Repository())
+	want := renderInFolder(t, w.m, c.Name, w.token, w.now)
+	folders := 0
+	for _, u := range w.m.Units {
+		if u.Repository() == c.Repository() {
+			folders++
+		}
+	}
+	if len(got.Commits) != folders {
+		t.Errorf("%d commits, want one for each of the %d Units of %s", len(got.Commits), folders, c.Repository())
+	}
+	for _, p := range want.Result.Files.Paths() {
+		if !strings.HasPrefix(p, c.Path()+"/") {
+			continue
+		}
+		if !reflect.DeepEqual(got.Files[p], want.Result.Files[p]) {
+			t.Errorf("%s differs from the reconciler's render", p)
+		}
+	}
+	if !slices.ContainsFunc(got.Commits, func(commit ports.Commit) bool {
+		info, err := scaffold.ParseCommitMessage(commit.Message)
+		return err == nil && info.Unit == "webshop/"+c.Name
+	}) {
+		t.Errorf("no commit of %s carries %s's trailers", c.Repository(), c.Name)
+	}
+	_, tags := w.git.BranchRule(w.provider().Spec.Owner, c.Repository())
+	if !slices.Contains(tags, model.UnitReleaseTags(c.Path())) {
+		t.Errorf("the tags protected are %v, want %s among them", tags, model.UnitReleaseTags(c.Path()))
+	}
+}
+
 // #268: a second scaffold pushes nothing.
 func TestSecondScaffoldPushesNothing268(t *testing.T) {
 	w := newWorld(t)
@@ -208,8 +268,12 @@ func TestSecondScaffoldPushesNothing268(t *testing.T) {
 		t.Fatal(err)
 	}
 	pushes := w.git.PushCount()
-	if pushes != len(w.m.Units) {
-		t.Fatalf("%d pushes for %d Units", pushes, len(w.m.Units))
+	repositories := map[string]bool{}
+	for _, c := range w.m.Units {
+		repositories[c.Repository()] = true
+	}
+	if pushes != len(repositories) {
+		t.Fatalf("%d first commits for %d repositories", pushes, len(repositories))
 	}
 	w.out.Reset()
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {

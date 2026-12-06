@@ -94,6 +94,33 @@ func TestPlaceConflict(t *testing.T) {
 	}
 }
 
+func TestWaitsFor(t *testing.T) {
+	t0 := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
+	at := func(name, path string, d time.Duration, scaffolded bool) PlacedUnit {
+		return PlacedUnit{Name: name, Repository: "shop", Path: path, Created: t0.Add(d), Scaffolded: scaffolded}
+	}
+	for _, tc := range []struct {
+		name   string
+		self   PlacedUnit
+		others []PlacedUnit
+		want   string
+	}{
+		{"alone", at("b", "b", 0, false), nil, ""},
+		{"an earlier Unit still scaffolding", at("b", "b", time.Second, false),
+			[]PlacedUnit{at("a", "a", 0, false)}, "a"},
+		{"the earliest of two", at("c", "c", 2*time.Second, false),
+			[]PlacedUnit{at("b", "b", time.Second, false), at("a", "a", 0, false)}, "a"},
+		{"an earlier Unit already scaffolded", at("b", "b", time.Second, false),
+			[]PlacedUnit{at("a", "a", 0, true)}, ""},
+		{"a later Unit", at("a", "a", 0, false), []PlacedUnit{at("b", "b", time.Second, false)}, ""},
+		{"same second: the name first", at("b", "b", 0, false), []PlacedUnit{at("a", "a", 0, false)}, "a"},
+	} {
+		if got := WaitsFor(tc.self, tc.others); got != tc.want {
+			t.Errorf("%s: WaitsFor = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
 func TestUnitTags(t *testing.T) {
 	if got := UnitTag("", "v1.2.0"); got != "v1.2.0" {
 		t.Errorf("UnitTag(root) = %q", got)
@@ -142,10 +169,13 @@ func TestForUnit(t *testing.T) {
 
 func TestOutsidePlace(t *testing.T) {
 	changed := []string{"orders/app/main.py", "catalog/app/main.py", "Makefile", "orders"}
-	if got := OutsidePlace(changed, ""); got != nil {
+	if got := OutsidePlace(changed, "", nil); got != nil {
 		t.Errorf("a root Unit has no fence by path, got %v", got)
 	}
-	got := OutsidePlace(changed, "orders")
+	if got := OutsidePlace(changed, "orders", []string{"Makefile", "catalog/"}); !slices.Equal(got, []string{"orders"}) {
+		t.Errorf("a Standard change's allowed paths pass the fence, got %v", got)
+	}
+	got := OutsidePlace(changed, "orders", nil)
 	if want := []string{"catalog/app/main.py", "Makefile", "orders"}; !slices.Equal(got, want) {
 		t.Errorf("OutsidePlace = %v; want %v", got, want)
 	}

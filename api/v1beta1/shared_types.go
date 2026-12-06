@@ -252,6 +252,9 @@ const (
 	// Standard files at the root another Unit's Standard updates keep
 	// (StandardUpdated; #270).
 	ReasonSharedRepository = "SharedRepository"
+	// ReasonWaitingForRepository: the Unit's scaffold waits for a Unit that
+	// took their shared repository first and is not scaffolded yet (#270).
+	ReasonWaitingForRepository = "WaitingForRepository"
 	// ReasonBundleChanged: the Bundle a Ready Unit scaffolded from now
 	// names other entries, or is gone; the Unit keeps what it has.
 	ReasonBundleChanged = "BundleChanged"

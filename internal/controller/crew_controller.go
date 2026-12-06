@@ -239,12 +239,14 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return ctrl.Result{RequeueAfter: r.poll()}, r.writeStatus(ctx, &crew, status)
 	}
 	if facts.UnitReady {
-		provider, err = providerFor(ctx, r.Client, r.APIReader, r.Git, crew.Namespace, unit.Spec.GitProviderRef.Name)
+		var full ports.Provider
+		full, err = providerFor(ctx, r.Client, r.APIReader, r.Git, crew.Namespace, unit.Spec.GitProviderRef.Name)
 		if err != nil {
 			r.wait(&crew, status, "GitProviderUnavailable", err.Error())
 			setCrewPaused(&crew, status, tasks.Items)
 			return ctrl.Result{RequeueAfter: r.poll()}, r.writeStatus(ctx, &crew, status)
 		}
+		provider = forUnit(full, &unit)
 		host, repo = provider, provider.Repository(unit.Repository())
 	}
 	triage.Repo = repo
@@ -256,7 +258,7 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		unit: &unit}}
 	res, err := engine.CrewTick(ctx, rt, host, engine.CrewInput{
 		Unit: unit.Name, Repo: repo, Facts: facts, Labels: crewIssueLabels(cadence),
-		Specs: crew.Spec.SpecWriter != nil,
+		Specs: crew.Spec.SpecWriter != nil, Shared: unit.Path() != "",
 		Before: func(ctx context.Context, facts *model.CrewFacts) {
 			// Before the Crew picks issues: a prepare issue filed now keeps its
 			// release the current one, so the next release's work waits for it.

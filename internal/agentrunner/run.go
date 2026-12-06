@@ -720,6 +720,11 @@ func checkSplit(job Job, split model.ChangeSplit) error {
 	if len(split.Refused) > 0 {
 		return errors.New(model.ScopeRefusal(split.Refused, job.AllowedPaths))
 	}
+	// #270: in a repository Units share, the Unit's folder is the fence;
+	// a Standard change's protected paths are outside it and still proposed.
+	if outside := model.OutsidePlace(split.Task, job.UnitPath, job.AllowedPaths); len(outside) > 0 {
+		return errors.New(model.PlaceRefusal(outside, job.UnitPath))
+	}
 	if n := len(split.Proposal); n > model.MaxProposalPaths {
 		return fmt.Errorf("the Standard change touches %d protected files; at most %d go in one", n, model.MaxProposalPaths)
 	}

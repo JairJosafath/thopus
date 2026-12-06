@@ -29,6 +29,7 @@ import (
 	"path"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -52,6 +53,19 @@ import (
 type webshop struct{ story, setup string }
 
 func readWebshop(t *testing.T) webshop {
+	t.Helper()
+	shop := readSharedWebshop(t)
+	shop.story = atRoots.ReplaceAllString(shop.story, "")
+	return shop
+}
+
+// atRoots matches the place of a Unit in the webshop sample, which puts its
+// Python Units in folders of one repository (#270). Without it each Unit
+// has a repository of its own, which most tests of thopus here are about.
+var atRoots = regexp.MustCompile(`(?m)^  place:\n    repository: .*\n    path: .*\n`)
+
+// readSharedWebshop is the webshop sample as it is.
+func readSharedWebshop(t *testing.T) webshop {
 	t.Helper()
 	read := func(files ...string) string {
 		docs := make([]string, 0, len(files))
@@ -96,6 +110,19 @@ func (f templatesDir) FetchTemplate(_ context.Context, url, ref, dir string, _ *
 // license and build, on the objects m holds.
 func render(t *testing.T, m *nocluster.Model, name, token string, now time.Time) modelfacts.Render {
 	t.Helper()
+	return renderWith(t, m, name, token, now, false)
+}
+
+// renderInFolder is what the Unit reconciler renders for the Unit name of m,
+// in its folder of a shared repository, as the repository's first Unit
+// (#270): its folder's files are the same for every Unit after it.
+func renderInFolder(t *testing.T, m *nocluster.Model, name, token string, now time.Time) modelfacts.Render {
+	t.Helper()
+	return renderWith(t, m, name, token, now, true)
+}
+
+func renderWith(t *testing.T, m *nocluster.Model, name, token string, now time.Time, folder bool) modelfacts.Render {
+	t.Helper()
 	objs := m.Objects
 	objs.Secrets = map[string]ports.Credentials{}
 	for _, gp := range objs.GitProviders {
@@ -126,8 +153,17 @@ func render(t *testing.T, m *nocluster.Model, name, token string, now time.Time)
 	}
 	// The repository's npm scope is the GitProvider's, the host's own default
 	// when it names none (ports.Repository.NpmScope).
-	out, err := modelfacts.Build(view, res, layers, ci, ports.Repository{NpmScope: modelfacts.Packages(res.Provider).NpmScope},
-		modelfacts.License(unit, objs.Project, now), settings)
+	repo := ports.Repository{NpmScope: modelfacts.Packages(res.Provider).NpmScope}
+	license := modelfacts.License(unit, objs.Project, now)
+	if folder {
+		out, err := modelfacts.BuildInFolder(view, res, layers, ci, repo, license, settings,
+			[]scaffold.RepositoryUnit{{Name: unit.Name, Path: unit.Path()}}, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	out, err := modelfacts.Build(view, res, layers, ci, repo, license, settings)
 	if err != nil {
 		t.Fatal(err)
 	}

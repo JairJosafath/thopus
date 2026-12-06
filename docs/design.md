@@ -215,6 +215,27 @@ repository's root has it to itself.
 - **The rule and the tags.** The repository has one branch rule, which
   names every Unit's `.thopus.yaml`; each Unit's release tags,
   `<path>/v*`, are the operator's to push.
+- **Later Units wait their turn.** A Unit whose repository an earlier Unit
+  took and has not scaffolded yet waits, `Scaffolded=False`, reason
+  `WaitingForRepository`, naming it, so the first makes the repository and
+  the others join it in order.
+- **Work in a shared repository.** The operator sees the repository as
+  each Unit does: the issues it files for a Unit carry the label
+  `unit/<name>`, which it keeps in the repository, and a Unit's Crew,
+  Tasks and planner read only the issues that carry theirs; a Unit's
+  milestones and tags are `<path>/<name>` on the host, `<path>/v1.2.0` for
+  its release v1.2.0, and read as `v1.2.0`, so the release rules are the
+  same as at a root. The fence is the Unit's folder: an agent may change
+  files only under it (`THOPUS_UNIT_PATH`), besides a Standard change's
+  allowed paths, and a change outside is refused as `Out of scope`; its
+  sandbox sets `UNITS=<name>`, so `make check` checks its folder. A Git
+  event of the repository reaches the Units whose folders the paths of a
+  push touch, all of them for a path at the root or a delivery that lists
+  none; each host's push delivery lists them. A Deployment's CI workflow
+  is the root's, as the Deployment is the repository's: k8s-manifests'
+  one image workflow builds the folder a `<path>/v*` tag names (v1.14.0).
+- **The planner** may give a new Unit a `place` in `plan/model.yaml`; a
+  round never changes an existing Unit's.
 
 `thopus scaffold` does the same without a cluster; with no creation times,
 the Unit whose name sorts first takes a repository first.
