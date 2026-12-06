@@ -76,7 +76,7 @@ var giteaAllowlist = map[string]int{
 	"internal/model/problem_request_round_test.go":      3,
 	"internal/model/problem_request_test.go":            14,
 	"internal/model/problem_standin.go":                 1,
-	"internal/model/problem_standin_test.go":            19,
+	"internal/model/problem_standin_test.go":            17,
 	"internal/model/problem_test.go":                    11,
 	"internal/model/problem_workspace.go":               3,
 	"internal/model/problem_workspace_test.go":          13,
