@@ -66,10 +66,18 @@ does what that needs.
   multinode check drains a node under a running Task, which must say its
   run was interrupted and go on to the app's release
   ([.github/workflows/verify-release.yml](../.github/workflows/verify-release.yml), #125).
-- **Capacity is a setting.** How many agents work at once is one setting
-  (the operator's `--max-agent-sandboxes`: 1 by default, 4 in the chart),
-  and the cluster's nodes are where that many agents find room. Adding nodes
-  adds no agent until the setting is raised (#123).
+- **Capacity follows the nodes.** How many agents work at once is a setting
+  per node (the operator's `--agent-sandboxes-per-node`: 2 in the chart),
+  counted over the nodes an agent sandbox may run on: ready, not cordoned,
+  matching the install's sandbox placement and tolerating its taints. A node
+  added adds slots, a node lost takes its own away; `--max-agent-sandboxes`
+  caps the sum (none in the chart; the binary alone, with neither flag, runs
+  1). Where sandboxes run is a setting too: the install's placement
+  (`--sandbox-placement`: nodeSelector, tolerations, affinity,
+  runtimeClassName), which an Agent's own fields replace one by one, so
+  agents can keep to a node pool, spot nodes or a sandboxed runtime class,
+  away from the Git host (#123). The one-node Kind rig and the quickstart
+  run four at most, with workspaces in memory, by their own settings.
 - **It installs from a chart,** on a Kubernetes 1.30 or later cluster
   ([Distribution and issues](#distribution-and-issues)).
 
@@ -2485,8 +2493,7 @@ The Kind environment, the `config/samples/webshop/` story and the e2e fixture
   ([Why Kubernetes](#why-kubernetes)) and was built on a rig of one. What
   still assumes one node: the chart's
   Gitea has no address outside the cluster, so nodes can't pull the images
-  it holds (#121); the chart's defaults are the rig's, and an Agent's
-  sandboxes can't be placed on nodes (#123); the chart's Gitea is one pod
+  it holds (#121); the chart's Gitea is one pod
   on a ReadWriteOnce volume, so its node's loss stops the factory until it
   runs again, on another node only with a network StorageClass (#124: the
   guide's "When a node goes away" says what each part's loss costs, and the

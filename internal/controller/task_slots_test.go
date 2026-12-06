@@ -17,6 +17,8 @@ limitations under the License.
 package controller
 
 import (
+	"slices"
+
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	corev1 "k8s.io/api/core/v1"
@@ -106,5 +108,61 @@ var _ = Describe("Agent slots", func() {
 		Expect(held).NotTo(ContainElement(ns+"/ended-for-claim"), "#308: a run ended for its claim holds no slot")
 		Expect(held).To(ContainElements(ns+"/still-saving", ns+"/interrupted"),
 			"a pod still saving the run, and an interrupted run that resumes at once, keep their slots")
+	})
+
+	It("follow the nodes a sandbox may run on, with slots per node (#123)", func() {
+		pool := "agents-" + newProjectNamespace()
+		node := func(name string, ready bool, taints ...corev1.Taint) *corev1.Node {
+			n := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: pool + "-" + name,
+				Labels: map[string]string{"factory.thopus.io/test-pool": pool}}, Spec: corev1.NodeSpec{Taints: taints}}
+			Expect(k8sClient.Create(ctx, n)).To(Succeed())
+			DeferCleanup(func() { Expect(client.IgnoreNotFound(k8sClient.Delete(ctx, n))).To(Succeed()) })
+			status := corev1.ConditionFalse
+			if ready {
+				status = corev1.ConditionTrue
+			}
+			n.Status.Conditions = []corev1.NodeCondition{{Type: corev1.NodeReady, Status: status,
+				LastHeartbeatTime: metav1.Now(), LastTransitionTime: metav1.Now()}}
+			Expect(k8sClient.Status().Update(ctx, n)).To(Succeed())
+			if ready {
+				// The API server taints a new node not-ready; the node lifecycle
+				// controller, which envtest lacks, lifts it once the node is Ready.
+				n.Spec.Taints = slices.DeleteFunc(n.Spec.Taints, func(t corev1.Taint) bool {
+					return t.Key == corev1.TaintNodeNotReady
+				})
+				Expect(k8sClient.Update(ctx, n)).To(Succeed())
+			}
+			return n
+		}
+		a := node("a", true)
+		node("b", true, corev1.Taint{Key: "spot", Value: "true", Effect: corev1.TaintEffectNoSchedule})
+		node("c", true, corev1.Taint{Key: "gpu", Effect: corev1.TaintEffectNoExecute})
+		node("d", false)
+
+		By("counting them as the operator, under its generated role")
+		operator, err := client.New(managerCfg, client.Options{Scheme: k8sClient.Scheme()})
+		Expect(err).NotTo(HaveOccurred())
+		r := &TaskReconciler{Client: operator, APIReader: operator, SandboxesPerNode: 2,
+			SandboxPlacement: SandboxPlacement{
+				NodeSelector: map[string]string{"factory.thopus.io/test-pool": pool},
+				Tolerations:  []corev1.Toleration{{Key: "spot", Operator: corev1.TolerationOpExists}},
+			}}
+		Expect(r.slotsLimited()).To(BeTrue())
+		Expect(r.agentSlots(ctx)).To(Equal(4), "a and b: c's taint isn't tolerated, d isn't ready")
+
+		By("capping them with --max-agent-sandboxes")
+		r.MaxSandboxes = 3
+		Expect(r.agentSlots(ctx)).To(Equal(3))
+		r.MaxSandboxes = 0
+
+		By("cordoning a node, which takes its slots away")
+		Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(a), a)).To(Succeed())
+		a.Spec.Unschedulable = true
+		Expect(k8sClient.Update(ctx, a)).To(Succeed())
+		Expect(r.agentSlots(ctx)).To(Equal(2))
+
+		By("adding a node, which adds slots")
+		node("e", true)
+		Expect(r.agentSlots(ctx)).To(Equal(4))
 	})
 })

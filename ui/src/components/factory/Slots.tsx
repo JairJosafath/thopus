@@ -1,6 +1,7 @@
 // The agent slots: the Tasks holding one now, and the queue waiting for one.
 
 import type { FactoryHealth, PodHealth } from '../../k8s/health'
+import { slotsCaption } from '../../model/slots'
 import type { Task } from '../../k8s/types'
 import { currentStage, runningTasks, slotQueue, stageLabel, taskKey, type Stage } from '../../model/factory'
 import { formatBytes, formatDuration } from '../../model/format'
@@ -34,10 +35,7 @@ export function SlotsPanel({
   return (
     <div className="panel">
       <h2 className="panel-title small-title">Agent slots</h2>
-      <p className="panel-caption">
-        The operator runs at most {health?.agents.maxSandboxes ?? '…'} agent sandbox
-        {health?.agents.maxSandboxes === 1 ? '' : 'es'} at a time; others wait their turn, longest waiter first.
-      </p>
+      <p className="panel-caption">{slotsCaption(health?.agents)}</p>
       <PanelState small loaded={loaded} problems={problems} loading="Loading the Tasks…" empty={!tasks.length}>
         <h3 className="section-title">Running</h3>
         {running.length ? (

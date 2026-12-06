@@ -115,6 +115,18 @@ var _ = Describe("An external Agent's rules", func() {
 		Entry("env beside it", func(a *c4v1beta1.Agent) {
 			a.Spec.Env = []corev1.EnvVar{{Name: "THOPUS_AGENT_FAKE", Value: "1"}}
 		}, "an external Agent has no image, model, credentialsSecretRef, resources or env"),
+		Entry("a nodeSelector beside it (#123)", func(a *c4v1beta1.Agent) {
+			a.Spec.NodeSelector = map[string]string{"pool": "agents"}
+		}, "an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName"),
+		Entry("tolerations beside it (#123)", func(a *c4v1beta1.Agent) {
+			a.Spec.Tolerations = []corev1.Toleration{{Key: "spot", Operator: corev1.TolerationOpExists}}
+		}, "an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName"),
+		Entry("an affinity beside it (#123)", func(a *c4v1beta1.Agent) {
+			a.Spec.Affinity = &corev1.Affinity{}
+		}, "an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName"),
+		Entry("a runtimeClassName beside it (#123)", func(a *c4v1beta1.Agent) {
+			a.Spec.RuntimeClassName = "gvisor"
+		}, "an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName"),
 		Entry("a sandbox Agent without an image", func(a *c4v1beta1.Agent) {
 			a.Spec.Harness = c4v1beta1.HarnessClaudeCode
 			a.Spec.External = nil

@@ -31,7 +31,7 @@ import (
 // The reason words for a field a runtime does not honour.
 const (
 	// ReasonNoSandbox: the runtime makes no sandbox, so what shapes one
-	// (image, resources, env, credentials, timeout) is not read.
+	// (image, resources, env, credentials, timeout, placement) is not read.
 	ReasonNoSandbox = "NoSandbox"
 	// ReasonNoScheduler: the runtime keeps no clock between its ticks, so
 	// no schedule fires and no release is cut, tagged or published.
@@ -149,6 +149,11 @@ var AgentFields = map[string]string{
 	"env":                  ReasonNoSandbox,
 	"credentialsSecretRef": ReasonNoSandbox,
 	"timeoutMinutes":       ReasonNoSandbox,
+	// Where the sandbox runs (#123).
+	"nodeSelector":     ReasonNoSandbox,
+	"tolerations":      ReasonNoSandbox,
+	"affinity":         ReasonNoSandbox,
+	"runtimeClassName": ReasonNoSandbox,
 	// The model proxy's upstream reaches only a sandbox on the shared key.
 	"upstream": ReasonNoSandbox,
 	// An external Agent's run is offered by the operator, which schedules
