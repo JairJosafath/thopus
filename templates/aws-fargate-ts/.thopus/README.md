@@ -130,7 +130,7 @@ container asset that synth only stages.
   `connectorRefs` name that this Framework knows (`dynamodb`, whose
   `infra/connector_dynamodb.ts` makes the table, and since v2.2.0 `rds`,
   whose `infra/connector_rds.ts` makes an Aurora Serverless v2 PostgreSQL
-  cluster), and none otherwise. A `DataStore` is a `Table` or a
+  cluster), and none otherwise. A `ConnectorStore` is a `Table` or a
   `DatabaseCluster`. The
   stack calls each entry with a `DataStoreUser` of the task role and the App
   container's `addEnvironment`, and the tier's `TIER_RULES`, so the Connector

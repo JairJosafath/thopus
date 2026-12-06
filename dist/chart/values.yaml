@@ -906,7 +906,7 @@ runners:
 ## For each of gitea.projects, the catalog its Units pick from: the
 ## templates the seed pushes to the templates organization, each pinned to its
 ## tag in templates/versions.txt (make validate-yaml checks they match), the
-## Domains a SoftwareSystem may name, and the bundles of them a Unit may
+## Domains a Problem may name, and the bundles of them a Unit may
 ## name instead. The seed's hello,
 ## hello-standard, hello-html and hello-html-standard are for the end-to-end
 ## tests and left out.
@@ -957,7 +957,7 @@ catalog:
       ref: v1.7.0
       spec:
         displayName: Serverless API on AWS (Lambda, TypeScript)
-        description: "A serverless HTTP API on AWS: a TypeScript Lambda behind an API Gateway HTTP API with IAM auth, items in DynamoDB through the AWS SDK v3, Powertools' logs, metrics and idempotency, alarms and a dashboard, and its CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of a DataStore on the dynamodb Connector, or the Aurora PostgreSQL cluster of one on the rds Connector."
+        description: "A serverless HTTP API on AWS: a TypeScript Lambda behind an API Gateway HTTP API with IAM auth, items in DynamoDB through the AWS SDK v3, Powertools' logs, metrics and idempotency, alarms and a dashboard, and its CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of its dynamodb Connector, or the Aurora PostgreSQL cluster of its rds Connector."
         supportedTypes: [function]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
@@ -968,7 +968,7 @@ catalog:
       ref: v1.6.0
       spec:
         displayName: Service on AWS EC2 (TypeScript)
-        description: "An HTTP service on AWS infrastructure: a TypeScript Node server on EC2 instances in an Auto Scaling group behind an internal Application Load Balancer serving HTTPS, items in DynamoDB through the AWS SDK v3, alarms and a dashboard, rolling updates that stop on an unhealthy instance, and its CDK stack in infra/, which is its deployment, built for production (backups, data kept) or development. Connects the service to the table of a DataStore on the dynamodb Connector, or the Aurora PostgreSQL cluster of one on the rds Connector in its own VPC."
+        description: "An HTTP service on AWS infrastructure: a TypeScript Node server on EC2 instances in an Auto Scaling group behind an internal Application Load Balancer serving HTTPS, items in DynamoDB through the AWS SDK v3, alarms and a dashboard, rolling updates that stop on an unhealthy instance, and its CDK stack in infra/, which is its deployment, built for production (backups, data kept) or development. Connects the service to the table of its dynamodb Connector, or the Aurora PostgreSQL cluster of its rds Connector in its own VPC."
         supportedTypes: [service]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
@@ -979,7 +979,7 @@ catalog:
       ref: v2.4.0
       spec:
         displayName: Container service on AWS (ECS on Fargate, TypeScript)
-        description: "An HTTP service on AWS: a TypeScript Node server in a container on ECS on Fargate behind an Application Load Balancer serving HTTPS, items in DynamoDB through the AWS SDK v3, alarms and a dashboard, deployments that roll back on them, and its CDK stack in infra/, which is its deployment, built for production (backups, OpenTelemetry tracing, a NAT gateway per zone, data kept) or development. Connects the service to the table of a DataStore on the dynamodb Connector, or the Aurora PostgreSQL cluster of one on the rds Connector in its own VPC."
+        description: "An HTTP service on AWS: a TypeScript Node server in a container on ECS on Fargate behind an Application Load Balancer serving HTTPS, items in DynamoDB through the AWS SDK v3, alarms and a dashboard, deployments that roll back on them, and its CDK stack in infra/, which is its deployment, built for production (backups, OpenTelemetry tracing, a NAT gateway per zone, data kept) or development. Connects the service to the table of its dynamodb Connector, or the Aurora PostgreSQL cluster of its rds Connector in its own VPC."
         supportedTypes: [service]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
@@ -990,7 +990,7 @@ catalog:
       ref: v1.10.0
       spec:
         displayName: Serverless API on AWS (Lambda, Go)
-        description: "A serverless HTTP API on AWS: a Go Lambda on provided.al2023, built with go build, behind an API Gateway HTTP API with IAM auth, items in DynamoDB through the AWS SDK for Go v2, slog's JSON logs, alarms and a dashboard, and its CDK stack in TypeScript in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of a DataStore on the dynamodb Connector, or the Aurora PostgreSQL cluster of one on the rds Connector."
+        description: "A serverless HTTP API on AWS: a Go Lambda on provided.al2023, built with go build, behind an API Gateway HTTP API with IAM auth, items in DynamoDB through the AWS SDK for Go v2, slog's JSON logs, alarms and a dashboard, and its CDK stack in TypeScript in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of its dynamodb Connector, or the Aurora PostgreSQL cluster of its rds Connector."
         supportedTypes: [function]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
@@ -1001,7 +1001,7 @@ catalog:
       ref: v1.7.0
       spec:
         displayName: Serverless API on AWS (Lambda, Python)
-        description: "A serverless HTTP API on AWS: a Python Lambda using boto3 behind an API Gateway HTTP API with IAM auth, items in DynamoDB, managed with uv, Powertools' logs, metrics and idempotency, alarms and a dashboard, and its TypeScript CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of a DataStore on the dynamodb Connector, or the Aurora PostgreSQL cluster of one on the rds Connector."
+        description: "A serverless HTTP API on AWS: a Python Lambda using boto3 behind an API Gateway HTTP API with IAM auth, items in DynamoDB, managed with uv, Powertools' logs, metrics and idempotency, alarms and a dashboard, and its TypeScript CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of its dynamodb Connector, or the Aurora PostgreSQL cluster of its rds Connector."
         supportedTypes: [function]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
@@ -1023,7 +1023,7 @@ catalog:
       ref: v1.5.0
       spec:
         displayName: Queue consumer on AWS (SQS and Lambda, TypeScript)
-        description: "A queue consumer on AWS: an SQS queue with a dead-letter queue, consumed in batches by a TypeScript Lambda that reports only the messages that failed, with Powertools' batch processing, logs, metrics and idempotency, items in DynamoDB, alarms and a dashboard, and its CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of a DataStore on the dynamodb Connector, or the Aurora PostgreSQL cluster of one on the rds Connector."
+        description: "A queue consumer on AWS: an SQS queue with a dead-letter queue, consumed in batches by a TypeScript Lambda that reports only the messages that failed, with Powertools' batch processing, logs, metrics and idempotency, items in DynamoDB, alarms and a dashboard, and its CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of its dynamodb Connector, or the Aurora PostgreSQL cluster of its rds Connector."
         supportedTypes: [worker]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
@@ -1034,7 +1034,7 @@ catalog:
       ref: v1.5.0
       spec:
         displayName: Scheduled job on AWS (EventBridge Scheduler and Lambda, TypeScript)
-        description: "A scheduled job on AWS: an EventBridge Scheduler schedule invoking a TypeScript Lambda, with a retry policy and a dead-letter queue and the schedule's role scoped to the one function, with Powertools' logs, metrics and idempotency, a record of each run in DynamoDB, alarms and a dashboard, and its CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of a DataStore on the dynamodb Connector, or the Aurora PostgreSQL cluster of one on the rds Connector."
+        description: "A scheduled job on AWS: an EventBridge Scheduler schedule invoking a TypeScript Lambda, with a retry policy and a dead-letter queue and the schedule's role scoped to the one function, with Powertools' logs, metrics and idempotency, a record of each run in DynamoDB, alarms and a dashboard, and its CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of its dynamodb Connector, or the Aurora PostgreSQL cluster of its rds Connector."
         supportedTypes: [job]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
@@ -1045,7 +1045,7 @@ catalog:
       ref: v1.5.0
       spec:
         displayName: Event consumer on AWS (EventBridge and Lambda, TypeScript)
-        description: "An event consumer on AWS: an EventBridge rule on the default event bus invoking a TypeScript Lambda, with a retry policy and a dead-letter queue on the rule's target and on the function, with Powertools' logs, metrics and idempotency keyed by the event's id, items in DynamoDB, alarms and a dashboard, and its CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of a DataStore on the dynamodb Connector, or the Aurora PostgreSQL cluster of one on the rds Connector."
+        description: "An event consumer on AWS: an EventBridge rule on the default event bus invoking a TypeScript Lambda, with a retry policy and a dead-letter queue on the rule's target and on the function, with Powertools' logs, metrics and idempotency keyed by the event's id, items in DynamoDB, alarms and a dashboard, and its CDK stack in infra/, which is its deployment, built for production (backups, tracing, data kept) or development. Connects the function to the table of its dynamodb Connector, or the Aurora PostgreSQL cluster of its rds Connector."
         supportedTypes: [worker]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
@@ -1218,8 +1218,8 @@ catalog:
         ## Unit on any other is refused at ChoicesValid (NotWired)
         ## (docs/plans/done/aws-rds.md, decisions 6 and 7).
         wiredBy: [aws-lambda-ts, aws-lambda-py, aws-lambda-go, aws-queue-ts, aws-event-ts, aws-schedule-ts, aws-fargate-ts, aws-ec2-ts]
-    ## A Domain is what a SoftwareSystem is about (spec.domainRefs); every
-    ## Unit of that system gets it under docs/agents/domain/<name>/,
+    ## A Domain is what a Problem is about (spec.domainRefs); every
+    ## Unit of that Problem gets it under docs/agents/domain/<name>/,
     ## whatever its type, so it has no supportedTypes (docs/plans/done/domains.md).
     - kind: Domain
       name: webshop

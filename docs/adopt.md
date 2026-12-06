@@ -16,14 +16,14 @@ What an adopted repository gets, and what it doesn't:
 - No Framework, and no Standard until you name one. The factory writes no
   file of its own to `main`: a Standard you name arrives as a pull request
   that you merge ([step 6](#6-name-a-standard-when-you-want-one)), and
-  nothing is wired from the model's Relationships.
+  nothing is wired from the Unit's `connectorRefs`.
 - A fence that is the same as everywhere: agents work only on a repository
   whose `main` requires its checks, and they can't change the CI workflows,
   `.thopus.yaml` or `.devcontainer/`.
 
 The steps below use the factory's own Git host, the chart's Gitea. A
 repository on GitHub is adopted in place, with no move: a GitProvider with
-`provider: github` ([github.md](github.md)) names it, and the Container's
+`provider: github` ([github.md](github.md)) names it, and the Unit's
 `spec.adopt` takes it over as it is, with the checks its own workflows
 report (`spec.checkContexts`).
 
@@ -39,17 +39,18 @@ go run ./cmd/thopus-session adopt --dir ~/src/invoices \
 It talks to no cluster and applies nothing. It reads the build files at the
 repository's root and its CI workflows, and prints two things.
 
-**The model**, in `model.yaml`: a SoftwareSystem, the Container that adopts
-the repository, and a Crew.
+**The model**, in `model.yaml`: a Problem, the Unit that adopts the
+repository, and a Crew. The Problem is named after the project unless you
+give `--problem`.
 
 ```yaml
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: invoices
   namespace: webshop
 spec:
-  softwareSystemRef:
+  problemRef:
     name: webshop
   displayName: invoices
   type: service
@@ -84,14 +85,14 @@ and without a Makefile, and one it can tell nothing about.
 
 ```yaml
 project: webshop
-softwareSystem: webshop
-container: invoices
+problem: webshop
+unit: invoices
 type: service
 scaffoldedFrom: []
 ```
 
 Commit it. The factory adopts a repository only when this file on `main`
-names the project and the Container: it is how the repository's owner says
+names the project and the Unit: it is how the repository's owner says
 yes, and the operator never writes it for you.
 
 ```bash
@@ -103,11 +104,11 @@ git add .thopus.yaml && git commit -m "Let project webshop work here"
 
 ```bash
 kubectl apply -f model.yaml
-kubectl -n webshop get container invoices \
+kubectl -n webshop get unit invoices \
   -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
 ```
 
-The Container fails, `NothingToAdopt`: the operator made the repository
+The Unit fails, `NothingToAdopt`: the operator made the repository
 `webshop/invoices` on the Git host and it is empty. Push your history to it,
 `main` first, as the Git host's admin (the port-forward and the admin's
 Secret are in [getting started](getting-started/first-app.md#3-the-model-and-the-crew)):
@@ -118,14 +119,14 @@ PASS=$(kubectl -n gitea get secret gitea-admin -o jsonpath='{.data.password}' | 
 git push "http://$ADMIN:$PASS@localhost:3000/webshop/invoices.git" HEAD:main
 ```
 
-Then have the Container look again:
+Then have the Unit look again:
 
 ```bash
-kubectl -n webshop annotate container invoices factory.thopus.io/retry=$(date +%s) --overwrite
+kubectl -n webshop annotate unit invoices factory.thopus.io/retry=$(date +%s) --overwrite
 ```
 
 It goes `Ready`, "Adopted repository". If it says `IdentityMismatch`,
-`main` has no `.thopus.yaml` that names this project and Container; if
+`main` has no `.thopus.yaml` that names this project and Unit; if
 `NoDefaultBranch`, the repository's default branch isn't `main`: rename it.
 
 ## 4. Get main protected by your own checks
@@ -134,7 +135,7 @@ No agent works on a repository whose `main` doesn't require its checks. The
 operator reads what `main`'s head reports and says where it stands:
 
 ```bash
-kubectl -n webshop get container invoices \
+kubectl -n webshop get unit invoices \
   -o jsonpath='{.status.conditions[?(@.type=="Protected")].message}{"\n"}'
 ```
 
@@ -197,21 +198,21 @@ checklist, and [watch it build](getting-started/first-app.md#5-watch-it-build).
 
 A Standard is the factory's rules for a kind of repository: an agent guide,
 a `make check` and the CI workflow that runs it. An adopted repository
-works without one. To take one, set `spec.standardRef` on the Container,
+works without one. To take one, set `spec.standardRef` on the Unit,
 and remove `checkCommand` and `checkContexts`: a Standard brings its own
 check, and the API refuses both together. A Standard fits only the
-Frameworks it lists (`kubectl -n webshop get standards`), so the Container
+Frameworks it lists (`kubectl -n webshop get standards`), so the Unit
 names one of those as its `frameworkRef` too; nothing is scaffolded from
 it. Until it does, the condition below says `UnsupportedFramework`, no
 pull request opens, one already open stays open, and no agent works on the
 repository.
 
-The Container stays `Ready`, and nothing is written to `main`. The operator
+The Unit stays `Ready`, and nothing is written to `main`. The operator
 opens **one pull request**, "Bring in the Standard *name* at *ref*", from
 the branch `standard-adopt/<name>-<ref>`, and says where it is:
 
 ```bash
-kubectl -n webshop get container invoices \
+kubectl -n webshop get unit invoices \
   -o jsonpath='{.status.conditions[?(@.type=="StandardUpdated")].message}{"\n"}'
 ```
 
@@ -229,8 +230,8 @@ and its description lists them, the ones the Standard protects marked
   names it; bring it to what the Standard renders and the operator finds
   it, with no pull request needed.
 - **Close it** to stay without the Standard's files. The condition says
-  `UpdateClosed` and which files are missing; the Container stays `Ready`.
-  A new pull request comes when the Standard's ref or the Container's
+  `UpdateClosed` and which files are missing; the Unit stays `Ready`.
+  A new pull request comes when the Standard's ref or the Unit's
   `checks` change, and files you bring to `main` by hand are found.
 - **Change your mind** by naming another Standard, or none. Naming none
   has the operator close the pull request it opened. Naming another has it

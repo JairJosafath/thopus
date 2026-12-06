@@ -171,7 +171,7 @@ rules:
   resources: [problems, tasks]
   verbs: [create]
 - apiGroups: [factory.thopus.io]
-  resources: [problems, crews, containers, standards]
+  resources: [problems, crews, units, standards]
   verbs: [patch]
 {{- if eq $actions "service-account" }}
 ---

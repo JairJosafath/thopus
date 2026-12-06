@@ -48,8 +48,8 @@ request templates.
   Kubernetes minor of `go.mod`'s `k8s.io/api`, else setup-envtest downloads
   them into `bin/`. golangci-lint comes from PATH at any version, else v2.14.0
   into `bin/`. Nothing needs a cluster.
-- **Releases:** `make build` writes `bin/<container>`; `make dist` cross-compiles
-  `./cmd` into `dist/<container>_<os>_<arch>[.exe]` for Linux, macOS and
+- **Releases:** `make build` writes `bin/<unit>`; `make dist` cross-compiles
+  `./cmd` into `dist/<unit>_<os>_<arch>[.exe]` for Linux, macOS and
   Windows on amd64 and arm64, with `CGO_ENABLED=0`, `-trimpath` and
   `-X main.version=$(VERSION)`, then runs `make build-installer` with
   `IMG=$(IMG)` into `dist/install.yaml`, and writes a `SHA256SUMS` of the

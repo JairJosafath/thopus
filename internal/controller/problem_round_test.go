@@ -262,11 +262,7 @@ var _ = Describe("Problem rounds", func() {
 		Expect(problem.Status.Choices).To(Equal([]string{"A service lints the rules", "Postgres keeps them"}))
 		Expect(problem.Status.PromptsPlanned).To(BeZero())
 		Expect(problem.Status.Created).To(ConsistOf(
-			factoryv1beta1.ProblemObject{Kind: "Person", Name: "rule-author"},
-			factoryv1beta1.ProblemObject{Kind: "SoftwareSystem", Name: "cel-lens"},
 			factoryv1beta1.ProblemObject{Kind: "Unit", Name: "linter"},
-			factoryv1beta1.ProblemObject{Kind: "DataStore", Name: "rules-db"},
-			factoryv1beta1.ProblemObject{Kind: "Relationship", Name: "linter-to-rules-db"},
 			factoryv1beta1.ProblemObject{Kind: "Crew", Name: "linter"},
 		))
 		Expect(problem.Status.Issues).To(HaveLen(2))

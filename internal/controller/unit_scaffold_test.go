@@ -110,7 +110,7 @@ const historySettle = 1 * time.Second
 
 // settledHistoryCount waits until ns/orders-api's history has not been read
 // for historySettle and returns how often it was read. A Failed Unit's
-// creation queues more than one reconcile (the Relationship created with it
+// creation queues more than one reconcile (the Problem created with it
 // maps to it, then its own Create), and each reads the history once, so the
 // count taken the moment it turns Failed can still move (#64).
 func settledHistoryCount(ns string) int {
@@ -513,13 +513,13 @@ var _ = Describe("Unit scaffolding", func() {
 		}), "a Failed Unit that can be scaffolded now shows Scaffolding, then Ready")
 	})
 
-	It("stays Ready when its SoftwareSystem goes missing", func() {
+	It("stays Ready when its Problem goes missing", func() {
 		ns := newProjectNamespace()
 		createWebshop(ns)
 		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		reads := gitFake.HistoryCount(ns, "orders-api")
 
-		// Envtest has no garbage collector, so the Unit outlives its system,
+		// Envtest has no garbage collector, so the Unit outlives its Problem,
 		// as it would after `kubectl delete --cascade=orphan`.
 		Expect(k8sClient.Delete(ctx, newHandProblem(ns, "webshop-core"))).To(Succeed())
 		var unit factoryv1beta1.Unit

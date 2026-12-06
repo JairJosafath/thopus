@@ -103,7 +103,7 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 			name: "actions off",
 			want: uiRender{
 				writes: map[string][]rbacv1.PolicyRule{uiName + "-problem-writer": problemWriter},
-				bound:  append([]string{uiName + "-problem-writer"}, reads...),
+				bound:  []string{uiName + "-health", uiName + "-problem-writer", uiName + "-reader"},
 			},
 		},
 		{
@@ -111,7 +111,7 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 			sets: []string{uiIngress},
 			want: uiRender{
 				writes: map[string][]rbacv1.PolicyRule{uiName + "-problem-writer": problemWriter},
-				bound:  append([]string{uiName + "-problem-writer"}, reads...),
+				bound:  []string{uiName + "-health", uiName + "-problem-writer", uiName + "-reader"},
 			},
 		},
 		{
@@ -158,7 +158,7 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 			sets: append([]string{uiIngress}, uiAuthOIDC...),
 			want: uiRender{
 				writes: map[string][]rbacv1.PolicyRule{uiName + "-problem-writer": problemWriter},
-				bound:  append([]string{uiName + "-problem-writer"}, reads...),
+				bound:  []string{uiName + "-health", uiName + "-problem-writer", uiName + "-reader"},
 			},
 		},
 	}

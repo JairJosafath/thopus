@@ -60,7 +60,7 @@ triager, a spec writer and a verifier (#337):
 - the lead's playbook whole in one file;
 - each role's boundaries whole in a file that names its subagent, and its
   model where the harness runs each role on its own; the boundaries name
-  the Container's `AGENTS.md` and `thopus heartbeat`;
+  the Unit's `AGENTS.md` and `thopus heartbeat`;
 - `thopus mcp` started where the harness speaks MCP;
 - with `RoleGrants`: no role that starts agents; a reviewer and a verifier
   that write nothing, the verifier able to run the build; a triager that
@@ -106,7 +106,7 @@ session read-only (`sandbox_mode = "read-only"` in a config of its own).
 
 - It decides nothing: the engine decides every step, and the content of
   every file is `internal/method`'s.
-- It writes nothing into a Container repository: a Container's
+- It writes nothing into a Unit repository: a Unit's
   `CLAUDE.md`, `.claude/` and `.mcp.json` are its Standard's protected
   paths.
 - It gives no role a merge: a person merges.

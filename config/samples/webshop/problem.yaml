@@ -1,9 +1,9 @@
 # The webshop's Problem: the shop a customer uses, in their words, next to the
-# model in story.yaml, which says what it is built from. The planner Agent
-# plans against that model: it keeps the four Units and the DataStore,
-# makes a Crew per Unit and files their first issues. Agent stand-in,
-# which plans from the catalog alone, keeps them too but adds a Unit of
-# its own, webshop, as it does for any Problem. It deploys to the
+# hand-written Problem in story.yaml and its four Units. The planner Agent
+# plans this Problem's own Units against that model, which it reads but
+# never changes, makes a Crew per Unit and files their first issues. Agent
+# stand-in, which plans from the catalog alone, adds a Unit of its own,
+# webshop, as it does for any Problem. It deploys to the
 # Kubernetes cluster the factory runs on, once a DeployTarget can ship there
 # (#1072); until then each Unit's k8s-manifests repository holds the
 # manifests. Needs the chart installed with gitea.projects={webshop}, which

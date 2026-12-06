@@ -9,7 +9,7 @@ stock, payments, pricing and money, accounts and personal data), each with
 stack.
 
 - **Named by:** a Problem's `spec.domainRefs` (`webshop`). Every
-  Unit of that system gets it, whatever its type: a Domain has no
+  Unit of that Problem gets it, whatever its type: a Domain has no
   `supportedTypes`.
 - **Writes:** every file here under `docs/agents/domain/webshop/`; the
   operator adds the prefix, so the files name each other by their bare

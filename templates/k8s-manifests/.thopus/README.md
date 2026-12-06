@@ -28,9 +28,9 @@ says how to ship them yourself, with Argo CD, Flux, a pipeline or by hand.
 - **Expects from other layers:** `deploy/k8s/compute.yaml` from the Compute layer (a
   patch listed under `patches`), and `deploy/k8s/connector-<name>.yaml` from each
   Connector (listed under `resources`). The Deployment, or the Job, loads a
-  ConfigMap `<container>-<connector>` per Connector through `envFrom`. With
+  ConfigMap `<unit>-<connector>` per Connector through `envFrom`. With
   the `postgres` Connector (since v1.5.0) it also sets `PGPASSWORD` from
-  Secret `<container>-postgres`, key `password`.
+  Secret `<unit>-postgres`, key `password`.
 - **The Dockerfile follows the Framework** (`.Framework`):
   - `python-fastapi`: a uv project with an ASGI app at `app.main:app`, served by
     uvicorn on port 8000 as user 1000; the probes ask `GET /healthz`. With
@@ -38,7 +38,7 @@ says how to ship them yourself, with Argo CD, Flux, a pipeline or by hand.
     `GET /readyz`, which runs `SELECT 1` (python-fastapi v1.4.0+): a pod whose
     database is down leaves the Service, and liveness stays on `/healthz`, so
     the outage never restarts it. Since v1.8.0, `deploy/k8s/auth.yaml` writes
-    ConfigMap `<container>-auth` with placeholder `OIDC_ISSUER` and
+    ConfigMap `<unit>-auth` with placeholder `OIDC_ISSUER` and
     `OIDC_AUDIENCE` (python-fastapi v1.5.0+ refuses to start without them),
     which the Deployment loads through `envFrom`; the README says to set both.
   - `python-cli` (since v1.3.0): the same uv build, running `python -m app` as
@@ -66,7 +66,7 @@ only in stages `FROM --platform=$BUILDPLATFORM` and its target stage only
 (`--python-platform`), and Vite builds once. A repository's own Dockerfile that
 `RUN`s on the target platform fails the release run.
 
-The Deployment, or the Job, runs container `app` from image `<container>:dev`, a
+The Deployment, or the Job, runs container `app` from image `<unit>:dev`, a
 placeholder to override with `kustomize edit set image`. Labels: `app.kubernetes.io/name` (the
 Unit) and `app.kubernetes.io/part-of` (the Problem).
 

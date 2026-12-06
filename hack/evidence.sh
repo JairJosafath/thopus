@@ -82,12 +82,12 @@ m2_policy() {
 }
 
 m2_cascade() {
-    run kubectl -n evidence-cascade get softwaresystems,containers,datastores,relationships
+    run kubectl -n evidence-cascade get problems,units
     echo
     run kubectl -n evidence-cascade delete softwaresystem webshop-core
     sleep 5
     echo
-    run kubectl -n evidence-cascade get softwaresystems,containers,datastores,relationships
+    run kubectl -n evidence-cascade get problems,units
 }
 
 # --- Milestone 3: catalog ----------------------------------------------------
@@ -131,7 +131,7 @@ m4_works() {
 m5_active() {
     run kubectl -n webshop get sessions
     echo
-    run kubectl -n webshop get containers,softwaresystems,projects
+    run kubectl -n webshop get units,problems,projects
 }
 
 m5_stale() {

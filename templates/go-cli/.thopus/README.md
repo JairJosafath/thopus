@@ -26,8 +26,8 @@ and a version set at build time.
 - **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
   same Go and Node toolchain CI and agents use, with the Go extension set to
   gofumpt and golangci-lint v2.
-- **Every `.go` file is a `.tmpl`**, even without template expressions: C4
-  Factory is a Go module too, and a plain `.go` file here would join it and
+- **Every `.go` file is a `.tmpl`**, even without template expressions:
+  thopus is a Go module too, and a plain `.go` file here would join it and
   break its build.
 
 ## How a template works

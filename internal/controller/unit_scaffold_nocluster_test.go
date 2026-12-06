@@ -72,8 +72,8 @@ func joinFiles(files ...[]byte) []byte {
 // applySample creates each object of stream in ns but the Project, whose
 // spec it puts on the Project newProjectNamespace made. The Units come
 // last, once every object they read is there: thopus scaffold reads the
-// whole model at once, while a Relationship created after its Unit
-// may miss the scaffold (AddedAfterScaffold), which is no drift.
+// whole model at once, while a Connector created after its Unit may
+// miss the scaffold, which is no drift.
 func applySample(ns string, stream []byte) {
 	GinkgoHelper()
 	var units []*unstructured.Unstructured

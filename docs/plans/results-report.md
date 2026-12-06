@@ -135,14 +135,14 @@ cluster's UI, and `docs/results.md` holds screenshots from October.
     match both. The UI changed; a capital now sorts before a small letter
     there.
 15. **The JSON names every merged Task:** `mergedTasks` has each one's
-    namespace, Container, name, pull request number (or its Standard change,
+    namespace, Unit, name, pull request number (or its Standard change,
     for a Task that ended DoneByStandardChange) and when it merged, in
     the order they merged, and the page says so in a line. That is the
     issue's "anyone can check a number against the pull requests": the
     numbers are over these Tasks, and a pull request names its Task. The
     page doesn't list them, since a release has hundreds. The failed Tasks
     are counted by reason and not named: a failed Task needn't have a pull
-    request. A link to each pull request needs its Container's repository,
+    request. A link to each pull request needs its Unit's repository,
     which the rules here don't know; the command reads it (step 2).
 
 ## Steps
@@ -158,7 +158,7 @@ cluster's UI, and `docs/results.md` holds screenshots from October.
    paths first, so a name that is none fails before anything is read or
    written. Its mapping is proven on the same fixture: decode `tasks.json`
    into the typed TaskList, and the report must be `report.json`. It reads
-   each Container's repository and adds it to that Container's
+   each Unit's repository and adds it to that Unit's
    `mergedTasks`, so a reader has the pull request's address and not only
    its number (decision 15). `hack/release-notes.sh` links the period's
    page when the file exists. `docs/design.md`, "Measuring the factory",
@@ -173,11 +173,11 @@ cluster's UI, and `docs/results.md` holds screenshots from October.
 
 - **The command is `thopus-session report --name <tag>`,** with `--from` and
   `--to` (RFC 3339), `--dir` (`docs/results`), `--namespace` and
-  `--kubeconfig`. With `--namespace` it lists the Tasks and the Containers
+  `--kubeconfig`. With `--namespace` it lists the Tasks and the Units
   of that namespace; without, it makes one list of each over the whole
   cluster, so the person must be allowed to list both in every namespace:
   one who may list them in some namespaces only is refused, and names one
-  with `--namespace`. The list of Containers is asked for either way,
+  with `--namespace`. The list of Units is asked for either way,
   though a merged Task's `repository` may be absent. `--to` is now
   when it isn't given and `--from` the first Task, so the first report needs
   only its name; each later one takes the report before's `to` as its
@@ -212,11 +212,11 @@ cluster's UI, and `docs/results.md` holds screenshots from October.
   report can show it wrong, and a Task that only `Progressing` says
   `NothingToDo` of, or a failed one, ended with no change no more than a
   merged one.
-- **A merged Task's `repository` is its Container's `status.repositoryURL`**
-  (decision 15), by namespace and name, read in one list of Containers. It
-  is absent, not empty, for a Container deleted since or not scaffolded
+- **A merged Task's `repository` is its Unit's `status.repositoryURL`**
+  (decision 15), by namespace and name, read in one list of Units. It
+  is absent, not empty, for a Unit deleted since or not scaffolded
   yet, and the page doesn't print it, so `report.json` and `report.md` of
-  the fixture, which has no Containers, are as step 1 wrote them.
+  the fixture, which has no Units, are as step 1 wrote them.
 - **The release notes look in the tag's tree,** not in the working copy:
   `git cat-file -e <tag>:<RESULTS>/<tag>.md`. The notes' links point at the
   tag, so a report committed after it would be a dead link, and a draft
@@ -344,7 +344,7 @@ GitHub issue #290, after #259. Written 2026-12-03 in a builder session.
 - **A split is a time and a name, not a recorded version.** Recording the
   Standard's `ref` on each Task would need an API field, the operator to
   set it, and only Tasks after that change would have it: no "before". A
-  Standard's new version reaches a Container as a pull request the
+  Standard's new version reaches a Unit as a pull request the
   operator merges, at a time a person can read off it. So
   `--split-at <time> --split-name <what>` splits the Tasks of this period
   and the one before: those that finished up to the split are before, the

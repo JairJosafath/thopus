@@ -36,7 +36,7 @@ import (
 // releasingLinterPlan is linterPlan with releases.yaml naming the linter.
 func releasingLinterPlan(issues int) scaffold.Tree {
 	files := linterPlan(issues)
-	files[model.PlanReleasesFile] = scaffold.File{Data: []byte("containers: [linter]\n")}
+	files[model.PlanReleasesFile] = scaffold.File{Data: []byte("units: [linter]\n")}
 	return files
 }
 
@@ -464,7 +464,7 @@ var _ = Describe("Problem releases", func() {
 		gitFake.AddMilestone(ns, "linter", "v0.14.0", "", time.Now().Add(48*time.Hour))
 		mustCreate(newProblem(ns, "cel-lens"))
 		plan := bugLinterPlan(2)
-		plan[model.PlanReleasesFile] = scaffold.File{Data: []byte("containers: [linter]\n")}
+		plan[model.PlanReleasesFile] = scaffold.File{Data: []byte("units: [linter]\n")}
 		planRound(ns, 1, 1, plan)
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))

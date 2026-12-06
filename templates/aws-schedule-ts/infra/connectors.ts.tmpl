@@ -18,10 +18,10 @@ import { connectRDS } from './connector_rds';
 import type { TierRules } from './standard';
 
 /** What a Connector makes: a DynamoDB table (`dynamodb`) or an Aurora cluster (`rds`). */
-export type DataStore = Table | DatabaseCluster;
+export type ConnectorStore = Table | DatabaseCluster;
 
 /** Makes a data store in `scope` for the tier's `rules`, and lets `fn` use it. */
-export type Connect = (scope: Construct, fn: LambdaFunction, rules: TierRules) => DataStore;
+export type Connect = (scope: Construct, fn: LambdaFunction, rules: TierRules) => ConnectorStore;
 
 /** Each data store: its name, which its alarms carry, and how it connects. */
 export const DATA_STORES: readonly (readonly [string, Connect])[] = [

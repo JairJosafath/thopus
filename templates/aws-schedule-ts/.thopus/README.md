@@ -82,7 +82,7 @@ CloudFormation offline.
   `connectorRefs` name that this Framework knows (`dynamodb`, whose
   `infra/connector_dynamodb.ts` makes the table, and since v1.3.0 `rds`,
   whose `infra/connector_rds.ts` makes an Aurora Serverless v2 PostgreSQL
-  cluster), and none otherwise. A `DataStore` is a `Table` or a
+  cluster), and none otherwise. A `ConnectorStore` is a `Table` or a
   `DatabaseCluster`. The stack calls each entry with the function and the
   tier's `TIER_RULES`, so the Connector makes its store, grants the function
   its calls and hands it the store's name or ARNs; the stack alarms on a

@@ -52,11 +52,11 @@ and the `make check` contract CI runs.
   `release-check/**` branch, whatever the push changes (status context `check
   / full (push)`). With `EveryChange`, the default, it renders as before.
 - **Releases:** `make dist VERSION=v1.2.3` packages
-  `dist/<container>-1.2.3.vsix` and fails when the tag doesn't match
+  `dist/<unit>-1.2.3.vsix` and fails when the tag doesn't match
   `package.json`'s `version`; gitea-release attaches it to the release. For
   `react-vite`, `make dist` builds the site into `dist/`, which a Deployment
   ships. For `node-cli`, `make dist VERSION=v1.2.3` packs
-  `dist/<container>-1.2.3.tgz` with `npm pack`, with the same tag check;
+  `dist/<unit>-1.2.3.tgz` with `npm pack`, with the same tag check;
   `npm install --global` installs it.
 - **Factory packages:** the scope and registry come from the GitProvider's
   `spec.packages` (`@thopus` and the host's own npm registry by default);

@@ -147,7 +147,7 @@ func TestFetchTemplatePath(t *testing.T) {
 	dir := bareRepo(t)
 	first, err := PushInitialCommit(ctx, dir, nil, scaffold.Tree{
 		"CLAUDE.md":                       {Data: []byte("# church-ops\n")},
-		"model/system.yaml":               {Data: []byte("kind: SoftwareSystem\n")},
+		"model/system.yaml":               {Data: []byte("kind: Problem\n")},
 		"domains/ops/README.md":           {Data: []byte("# Ops\n")},
 		"domains/ops/glossary/members.md": {Data: []byte("# Members\n")},
 	}, "church-ops v1", testAuthor)

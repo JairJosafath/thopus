@@ -2135,7 +2135,7 @@
             "type": "Succeeded",
             "status": "True",
             "reason": "PlanAccepted",
-            "message": "The Brief accepted the plan.",
+            "message": "The Problem accepted the plan.",
             "lastTransitionTime": "2026-11-02T18:00:00Z"
           }
         ]
