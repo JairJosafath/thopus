@@ -13,7 +13,10 @@ areas and object pages_ says what it shows and why.
 restyled after the Figma file in [docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md)).
 A sidebar holds the project switcher, _Search or jump_ (⌘K or Ctrl+K, or /
 when not typing: any area, project or object the page watches, by kind, name
-and namespace) and the areas in groups: _Needs you_, with a count of what
+and namespace, and what the page can do there, in groups: Areas, Projects,
+Objects and Actions; in a project's area it searches that project, and Tab
+widens it to all; an action opens its form or the page that confirms it,
+never writing itself) and the areas in groups: _Needs you_, with a count of what
 waits; _Build_: Loop, Problems, Story, Work; _Operate_: Factory; and at the
 bottom About, Settings and the version running. Its button at the foot folds
 it to a rail of icons, remembered in this browser; below 768px it is a drawer
