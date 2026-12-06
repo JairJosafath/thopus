@@ -384,15 +384,15 @@ type refOut struct {
 
 type unitOut struct {
 	textOut        `yaml:",inline"`
-	ProblemRef     refOut    `yaml:"problemRef"`
-	Type           string    `yaml:"type"`
-	GitProviderRef refOut    `yaml:"gitProviderRef"`
-	BundleRef      *refOut   `yaml:"bundleRef,omitempty"`
-	FrameworkRef   *refOut   `yaml:"frameworkRef,omitempty"`
-	StandardRef    *refOut   `yaml:"standardRef,omitempty"`
-	ComputeRef     *refOut   `yaml:"computeRef,omitempty"`
-	DeploymentRef  *refOut   `yaml:"deploymentRef,omitempty"`
-	ConnectorRefs  []string  `yaml:"connectorRefs,omitempty"`
+	ProblemRef     refOut     `yaml:"problemRef"`
+	Type           string     `yaml:"type"`
+	GitProviderRef refOut     `yaml:"gitProviderRef"`
+	BundleRef      *refOut    `yaml:"bundleRef,omitempty"`
+	FrameworkRef   *refOut    `yaml:"frameworkRef,omitempty"`
+	StandardRef    *refOut    `yaml:"standardRef,omitempty"`
+	ComputeRef     *refOut    `yaml:"computeRef,omitempty"`
+	DeploymentRef  *refOut    `yaml:"deploymentRef,omitempty"`
+	ConnectorRefs  []string   `yaml:"connectorRefs,omitempty"`
 	Uses           []PlanUse  `yaml:"uses,omitempty"`
 	Place          *PlanPlace `yaml:"place,omitempty"`
 }
