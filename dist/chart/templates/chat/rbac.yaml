@@ -29,7 +29,7 @@ metadata:
     {{- include "thopus.chatLabels" . | nindent 4 }}
 rules:
 - apiGroups: [factory.thopus.io]
-  resources: [chats, tasks, containers, problems]
+  resources: [chats, tasks, units, problems]
   verbs: [get, list, watch]
 - apiGroups: [""]
   resources: [secrets]

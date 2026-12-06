@@ -632,7 +632,7 @@ var _ = Describe("Problem rounds", func() {
 				HaveField("Message", HavePrefix("Agent late-implementer is missing"))))
 		}).Should(Succeed())
 		Expect(getTask(Default, ns, "cel-lens-plan-1").Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.Problem{}))).
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "linter"), &factoryv1beta1.Unit{}))).
 			To(BeTrue(), "nothing is applied")
 
 		By("naming a catalog entry the plan needs that went since it was checked")
@@ -643,7 +643,7 @@ var _ = Describe("Problem rounds", func() {
 			g.Expect(condition(getProblem(g, ns).Status.Conditions, factoryv1beta1.ConditionNeedsInput)).
 				To(HaveField("Message", HavePrefix("The plan of round 1 needs Connector postgres, missing")))
 		}).Should(Succeed())
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.Problem{}))).
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "linter"), &factoryv1beta1.Unit{}))).
 			To(BeTrue(), "nothing is applied")
 
 		By("resuming the round once it is there")
@@ -736,7 +736,7 @@ spec:
 					ContainSubstring("Unit/linter: type can't change")))))
 			g.Expect(b.Status.History).To(ConsistOf(HaveField("Outcome", model.ReasonRoundFailed)))
 		}).Should(Succeed())
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.Problem{}))).
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "linter"), &factoryv1beta1.Unit{}))).
 			To(BeTrue(), "nothing is applied")
 	})
 
@@ -744,12 +744,12 @@ spec:
 		createFactory(ns)
 		problemAgents(ns, 3)
 		mustCreate(newProblem(ns, "cel-lens"))
-		By("a ResourceQuota that allows no Person, which the plan check can't see")
-		quota := &corev1.ResourceQuota{ObjectMeta: objectMeta(ns, "no-people"), Spec: corev1.ResourceQuotaSpec{
-			Hard: corev1.ResourceList{"count/people.factory.thopus.io": resource.MustParse("0")}}}
+		By("a ResourceQuota that allows no Unit, which the plan check can't see")
+		quota := &corev1.ResourceQuota{ObjectMeta: objectMeta(ns, "no-units"), Spec: corev1.ResourceQuotaSpec{
+			Hard: corev1.ResourceList{"count/units.factory.thopus.io": resource.MustParse("0")}}}
 		mustCreate(quota)
 		quota.Status = corev1.ResourceQuotaStatus{Hard: quota.Spec.Hard,
-			Used: corev1.ResourceList{"count/people.factory.thopus.io": resource.MustParse("0")}}
+			Used: corev1.ResourceList{"count/units.factory.thopus.io": resource.MustParse("0")}}
 		Expect(k8sClient.Status().Update(ctx, quota)).To(Succeed())
 		planRound(ns, 1, 1, linterPlan(1))
 
@@ -758,13 +758,13 @@ spec:
 			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemApplying))
 			g.Expect(condition(b.Status.Conditions, factoryv1beta1.ConditionPlanned)).To(And(
 				HaveField("Status", metav1.ConditionFalse), HaveField("Reason", model.ReasonApplyFailed),
-				HaveField("Message", And(ContainSubstring("Round 1 could not be applied at Person/rule-author"),
-					ContainSubstring("exceeded quota: no-people"), ContainSubstring("tries again")))))
+				HaveField("Message", And(ContainSubstring("Round 1 could not be applied at Unit/linter"),
+					ContainSubstring("exceeded quota: no-units"), ContainSubstring("tries again")))))
 			g.Expect(problemEventNotes(g, ns, "ApplyFailed")).To(ContainElement(
-				ContainSubstring("at Person/rule-author")))
+				ContainSubstring("at Unit/linter")))
 		}).Should(Succeed())
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.Problem{}))).
-			To(BeTrue(), "the objects after the Person wait for it")
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "linter"), &factoryv1beta1.Crew{}))).
+			To(BeTrue(), "the Crew after the Unit waits for it")
 		Consistently(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, "ApplyFailed")).To(HaveLen(1), "one Event while the message holds")
 		}, "2s").Should(Succeed())

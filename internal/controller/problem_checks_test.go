@@ -97,26 +97,18 @@ var _ = Describe("Problem checks", func() {
 		Expect(linterContainer(Default, ns).Spec.Checks).To(Equal(factoryv1beta1.ChecksEveryChange))
 	})
 
-	It("refuses a plan that sets the checks of a Unit the Problem didn't make", func() {
+	It("refuses a plan that sets the checks of a Unit another Problem owns", func() {
 		createFactory(ns)
 		problemAgents(ns, 3)
+		mustCreate(newHandProblem(ns, "other"))
+		other := newUnit(ns, "linter", "other", factoryv1beta1.UnitTypeService)
+		mustCreate(other)
 		mustCreate(newProblem(ns, "cel-lens"))
-		planRound(ns, 1, 1, linterPlan(1))
-		Eventually(func(g Gomega) {
-			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
-		}).Should(Succeed())
-		unit := linterContainer(Default, ns)
-		Expect(patch(unit, func() { delete(unit.Labels, factoryv1beta1.LabelProblem) })).To(Succeed())
-
-		problem := getProblem(Default, ns)
-		Expect(patch(problem, func() {
-			problem.Spec.Prompts = []string{"Run the heavy checks only before a release."}
-		})).To(Succeed())
-		planRound(ns, 2, 1, checksPlan(factoryv1beta1.ChecksBeforeRelease))
+		planRound(ns, 1, 1, checksPlan(factoryv1beta1.ChecksBeforeRelease))
 		Eventually(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, eventPlanRefused)).To(ContainElement(And(
-				ContainSubstring("Unit/linter"), ContainSubstring("the Problem didn't make this Unit"))))
+				ContainSubstring("Unit/linter"), ContainSubstring("a Unit of another Problem"))))
 		}).Should(Succeed())
-		Expect(linterContainer(Default, ns).Spec.Checks).To(Equal(factoryv1beta1.ChecksEveryChange))
+		Expect(linterContainer(Default, ns).Spec.Checks).NotTo(Equal(factoryv1beta1.ChecksBeforeRelease))
 	})
 })

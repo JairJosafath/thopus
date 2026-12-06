@@ -313,7 +313,7 @@ var _ = Describe("Container images", func() {
 			Spec: newFrameworkSpec(templatesURL+model.FrameworkAWSFargate, "v1.3.0", factoryv1beta1.UnitTypeService)}
 		fargate.Spec.DeploysItself = true
 		hostRelease := &factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, model.DeploymentHostRelease),
-			Spec: newCatalogSpec(templatesURL+model.DeploymentHostRelease, "v1.13.0", factoryv1beta1.UnitTypeService)}
+			Spec: newCatalogSpec(templatesURL+model.DeploymentHostRelease, "v1.14.0", factoryv1beta1.UnitTypeService)}
 		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 		unit.Spec.FrameworkRef.Name = model.FrameworkAWSFargate
 		unit.Spec.ComputeRef = nil
