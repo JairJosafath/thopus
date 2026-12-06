@@ -485,14 +485,6 @@ func (h *Host) variables(w http.ResponseWriter, r *http.Request, p *hostProject,
 	}
 }
 
-// SetVariable sets the CI/CD variable key of the project at full path, as a
-// maintainer does in GitLab's pages.
-func (h *Host) SetVariable(full, key, value string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.projects[full].variables[key] = value
-}
-
 func (h *Host) packageURL(p *hostProject, name, version, file string) string {
 	return h.URL() + "/api/v4/projects/" + strconv.FormatInt(p.id, 10) + "/packages/generic/" + name + "/" +
 		version + "/" + file

@@ -668,7 +668,7 @@ func (r *CrewReconciler) SetupWithManager(mgr ctrl.Manager) error {
 
 // setCrewPaused sets a paused Crew's Paused condition to its Tasks still
 // running, or, when it pauses their runs too, to those whose agent still runs
-// (step 12 of docs/plans/self-hosting.md); False once the Crew is resumed. A
+// (step 12 of docs/plans/done/self-hosting.md); False once the Crew is resumed. A
 // Crew never paused has none.
 func setCrewPaused(crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus, all []c4v1beta1.Task) {
 	if !crew.Spec.Paused {

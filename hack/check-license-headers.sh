@@ -4,7 +4,7 @@
 # the Apache-2.0 notice, within the file's first 20 lines (a generated file
 # puts its build constraint first). Prints each file without it and exits 1.
 # The Go files under templates/ become other people's applications, which
-# carry the license their Project chose (docs/plans/license.md), so they are
+# carry the license their Project chose (docs/plans/done/license.md), so they are
 # left alone. hack/check-license-headers_test.sh runs it in make check.
 #
 #   hack/check-license-headers.sh [ROOT]   the tracked *.go under ROOT (default: the repository)

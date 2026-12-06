@@ -380,7 +380,7 @@ const PausedByBrief = "brief"
 // run to pause at its next tool boundary; its value is the reason. It is the
 // one thing the operator changes under a running agent: thopus-agent reads it
 // through the downward API (agentrunner.PodInfoDir) and saves a clean
-// checkpoint (docs/plans/self-hosting.md, step 12).
+// checkpoint (docs/plans/done/self-hosting.md, step 12).
 const AnnotationPause = "factory.thopus.io/pause"
 
 // AnnotationBriefPublishReleases on a Crew a Brief made holds the JSON of the

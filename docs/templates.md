@@ -4,7 +4,7 @@ A scorecard of the templates under `templates/`, at the versions in
 `templates/versions.txt`: one row per template, one column per promise. It
 shows the gaps between what a template scaffolds and an application someone
 can ship; each gap is an issue. Written on 2026-10-20 for step 6 of
-[plans/fresh-start.md](plans/fresh-start.md) (#1430).
+[plans/fresh-start.md](plans/done/fresh-start.md) (#1430).
 
 ## How to read it
 
@@ -450,7 +450,7 @@ a GitHub App (#418).
 ### webshop-domain (v1.1.0)
 
 The webshop's Domain (catalog entry `webshop`, #1759; step 4 of
-[plans/domains.md](plans/domains.md)): what a webshop is about, for the
+[plans/domains.md](plans/done/domains.md)): what a webshop is about, for the
 agents that build and review one, in plain prose and with no stack. A
 `README.md` with a glossary and a line per topic, and a topic file each for
 catalog and search, cart, checkout and orders, stock, payments, pricing and
@@ -601,7 +601,7 @@ which the operator keeps where the GitProvider has a GitHub App (#418).
 ### factory-self (v1.3.0)
 
 The Standard of the factory's own repository, adopted by Container
-`thopus` ([self-hosting.md](plans/self-hosting.md), decision 5). Its only
+`thopus` ([self-hosting.md](plans/done/self-hosting.md), decision 5). Its only
 file for Gitea Actions is a plain `.gitea/workflows/check.yaml`, the same
 bytes in the repository; its `protectedPaths` are the fence agents may not
 change. Since v1.1.0 (#300) it keeps `.github/workflows/check.yaml` for
@@ -812,7 +812,7 @@ instance role with its unit's environment) in place of a Lambda, and its
 file refuses a Framework that renders no `infra/connectors.ts` with
 `{{ fail }}`, so the Container fails with a `TemplateError` naming the
 Framework and the Connector instead of getting a file nothing calls (#1739,
-[docs/plans/aws-data-stores.md](plans/aws-data-stores.md)). Since v1.2.0 it
+[docs/plans/done/aws-data-stores.md](plans/done/aws-data-stores.md)). Since v1.2.0 it
 supports `service` too, for aws-fargate-ts (the task role and the App
 container's environment) and aws-ec2-ts (the instance role and the unit's
 environment) (#1742), and since v1.3.0 `worker` and `job`, for aws-queue-ts,
@@ -856,7 +856,7 @@ Serverless v2 PostgreSQL 16 cluster for a function, service, worker or job
 Container (`worker` and `job` since #1925, `service` since #1926), with a
 database named after the Container, its own customer managed key, a
 generated secret in Secrets Manager, the Data API and IAM database
-authentication on (#1923, [docs/plans/aws-rds.md](plans/aws-rds.md)).
+authentication on (#1923, [docs/plans/done/aws-rds.md](plans/done/aws-rds.md)).
 `connectRDS` takes a `DataStoreUser` as `connectDynamoDB` does, with an
 optional `network` (a VPC and security groups): with one the cluster joins
 the user's VPC and hands it `RDS_HOST` and `RDS_PORT` too, without one it

@@ -20,7 +20,7 @@ spec:
   license: MIT
 ---
 # Who uses what, and what it is made of: the reference application
-# (docs/plans/fresh-start.md). A customer uses the storefront, a web app that
+# (docs/plans/done/fresh-start.md). A customer uses the storefront, a web app that
 # reads the catalog from catalog-api and orders through orders-api; both keep
 # their data in the shop-db DataStore, a schema each. orders-api starts each
 # payment at the payment provider, an External system the story only names,

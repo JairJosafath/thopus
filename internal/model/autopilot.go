@@ -424,7 +424,7 @@ func environmentAttention(t WatchedTask, now time.Time, waited string) (*Healing
 	case strings.HasPrefix(t.Message, EnvNotInProject):
 		return nil, &NeedsYou{AttentionTask, t.Name,
 			fmt.Sprintf("Task `%s` has waited %s for a test environment the project lacks.", t.Name, waited),
-			"Add the TestEnvironment to the project (docs/getting-started.md, Give agents a browser), or take the env/ label off its issue.",
+			"Add the TestEnvironment to the project (docs/getting-started/agents.md, Give agents a browser), or take the env/ label off its issue.",
 			sentence(t.Message, "its issue asks for an environment the project has no TestEnvironment for"), t.Since}
 	case strings.HasPrefix(t.Message, EnvOverBudget):
 		return nil, &NeedsYou{AttentionTask, t.Name,

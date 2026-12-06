@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for hack/release.sh: --check refuses a tag the chart or the guide
-# doesn't name, which is what Release runs before it builds; --bump names a
+# (its first page, and each page under docs/getting-started/ that sets
+# VERSION) doesn't name, which is what Release runs before it builds; --bump names a
 # version in both; and the release command bumps, merges and tags against a
 # bare origin and a fake gh that merges like GitHub does.
 # Run: hack/release_test.sh
@@ -14,13 +15,18 @@ check() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got [$2] 
 # tree DIR VERSION: the chart and guide lines release.sh reads, naming VERSION,
 # a CRD, and a baseline with a CRD since removed.
 tree() {
-  mkdir -p "$1/dist/chart" "$1/docs" "$1/config/crd/bases" "$1/test/compat/baseline"
+  mkdir -p "$1/dist/chart" "$1/docs/getting-started" "$1/config/crd/bases" "$1/test/compat/baseline"
   echo "kind: CustomResourceDefinition # $2" >"$1/config/crd/bases/things.yaml"
   echo "kind: CustomResourceDefinition # old" >"$1/test/compat/baseline/gone.yaml"
   printf '# Versions the last release served that this tree no longer serves.\n#\n#   v1alpha1  Removed the v1alpha1 API versions.\nv1alpha1  Removed the v1alpha1 API versions.\n' >"$1/test/compat/dropped.txt"
   printf 'apiVersion: v2\nname: thopus\nversion: %s\nappVersion: "dev"\n' "$2" >"$1/dist/chart/Chart.yaml"
   printf 'The commands use the release `%s`; for a later one, change `VERSION`.\n\n```bash\nVERSION=%s\n```\n\nVERSION=%s\n' \
     "$2" "$2" "$2" >"$1/docs/getting-started.md"
+  # The guide's pages (#53): the upgrade's sets VERSION, another sets none.
+  printf '## Upgrading\n\n```bash\nVERSION=%s\nhelm upgrade ... --version "$VERSION"\n```\n' "$2" \
+    >"$1/docs/getting-started/operations.md"
+  printf '# Briefs\n\nNo VERSION here; VERSION=%s in prose is not a line of its own.\n' "$2" \
+    >"$1/docs/getting-started/briefs.md"
 }
 
 tree "$T/ok" 1.2.0
@@ -41,6 +47,24 @@ tree "$T/prose" 1.2.1
 sed -i 's/release `1.2.1`/release `1.2.0`/' "$T/prose/docs/getting-started.md"
 ROOT=$T/prose "$RELEASE" --check v1.2.1 2>"$T/err"
 check "--check: the guide's prose names another release: refused" $? 1
+
+# #53: the guide is cut into pages; a page that sets VERSION names the
+# release too, and --bump moves it.
+tree "$T/pages" 1.2.1
+sed -i 's/^VERSION=.*/VERSION=1.2.0/' "$T/pages/docs/getting-started/operations.md"
+ROOT=$T/pages "$RELEASE" --check v1.2.1 2>"$T/err"
+check "--check: a guide page that sets another VERSION is refused (#53)" $? 1
+check "  and named" "$(grep -c '^docs/getting-started/operations.md sets VERSION=1.2.0, not 1.2.1$' "$T/err")" 1
+check "  a page that sets none is not" "$(grep -c 'briefs.md' "$T/err")" 0
+ROOT=$T/pages "$RELEASE" --bump 1.3.0
+check "--bump: moves the page's VERSION (#53)" "$(grep -c '^VERSION=1.3.0$' "$T/pages/docs/getting-started/operations.md")" 1
+check "  and leaves its other lines" "$(grep -c 'helm upgrade' "$T/pages/docs/getting-started/operations.md")" 1
+check "  and a page without one as it was" "$(grep -c 'VERSION=1.2.1 in prose' "$T/pages/docs/getting-started/briefs.md")" 1
+ROOT=$T/pages "$RELEASE" --check v1.3.0
+check "  and --check agrees" $? 0
+rm -r "$T/pages/docs/getting-started"
+ROOT=$T/pages "$RELEASE" --check v1.3.0
+check "--check: a tree from before the pages passes as before" $? 0
 
 ROOT=$T/ok "$RELEASE" --check 1.2.0 2>/dev/null
 check "--check: a tag without its v is a usage error" $? 2
@@ -123,6 +147,7 @@ run patch
 check "patch: bumps, merges and tags" $? 0
 check "  the tag is origin's main, the merge commit" "$(git -C "$T/origin.git" rev-parse v1.2.1^{commit})" "$(git -C "$T/origin.git" rev-parse main)"
 check "  main names the release" "$(git -C "$T/origin.git" show main:dist/chart/Chart.yaml | grep -c '^version: 1.2.1$')" 1
+check "  main's guide page names it too (#53)" "$(git -C "$T/origin.git" show main:docs/getting-started/operations.md | grep -c '^VERSION=1.2.1$')" 1
 check "  main's ToolchainRelease names it too (#284)" "$(git -C "$T/origin.git" show main:internal/model/ci_images.go | grep -c '^const ToolchainRelease = "1.2.1"$')" 1
 check "  main's baseline is its CRDs" "$(git -C "$T/origin.git" ls-tree --name-only main test/compat/baseline/)" test/compat/baseline/things.yaml
 check "  main's dropped.txt has no entries" "$(git -C "$T/origin.git" show main:test/compat/dropped.txt | grep -vc '^#')" 0

@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 // Package cloudformation is the cloudFormation member of ports.Deployer: it
-// deploys a CDK assembly through CloudFormation (docs/plans/aws-deploy.md).
+// deploys a CDK assembly through CloudFormation (docs/plans/done/aws-deploy.md).
 package cloudformation
 
 import (
@@ -109,7 +109,7 @@ const (
 )
 
 // bootstrap makes sure the account and the target's region run the CDK
-// bootstrap the assembly needs (docs/plans/aws-deploy.md, decision 5):
+// bootstrap the assembly needs (docs/plans/done/aws-deploy.md, decision 5):
 // ready when its version parameter is high enough; else it creates or
 // updates CDKToolkit from the embedded template with the credential itself
 // and is not ready until that finishes. A credential that may not, or a

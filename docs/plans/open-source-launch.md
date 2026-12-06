@@ -130,7 +130,7 @@ live state; this is the short of it.
 | #63 work on a timer | done (#71), and the rest with #72, closed on 2026-11-13 ([crew-schedules.md](done/crew-schedules.md), six steps): the UI lists the schedules, a run that finds nothing to do closes its issue instead of failing, a person runs a schedule now, a Standard proposes schedules, and a Crew's page offers them for a person to take |
 | #70 the flaky cost spec | done (#71) |
 | #59 Prometheus metrics, the dashboard and alerts | done (#67, #71) |
-| #53 a first run in ten minutes | closed into [open-and-hosted.md](open-and-hosted.md) step 4 on 2026-12-04: `hack/quickstart.sh` and README's first screen are in; the script asks for the release's chart before it makes anything, and says the two reasons when it can't pull it (no such release, a registry that wants a login); step 4 holds what is open: the guide cut into pages, the time measured; a run on a real machine is a person's check, #365 |
+| #53 a first run in ten minutes | closed into [open-and-hosted.md](open-and-hosted.md) step 4 on 2026-12-04: `hack/quickstart.sh` and README's first screen are in; the script asks for the release's chart before it makes anything, and says the two reasons when it can't pull it (no such release, a registry that wants a login); the guide is cut into pages (2026-12-06); step 4 holds what is open, the time measured; a run on a real machine is a person's check, #365 |
 | #49 fork pull requests on hosted runners | done: the rule is in (#67), and since the repository is public every pull-request workflow has run on GitHub's hosted runner (*Tests* in 21 minutes, run 42806713504). Not tried: a pull request from a real fork. The approval setting is the owner's step 3 |
 | #56 private links and logins | done (closed by pull request #475): the links are gone (#67), the guide clones with `git`, `SECURITY.md` names the report button and the owner's profile, and the sample, the planner's example and the UI's comments use `acme/cel-lens`; on 2026-12-06, with the packages public, the guide and the chart's README install with `helm` and `kubectl` alone, and a login is documented only for a registry of your own |
 | #52 history and secrets | scanned clean, gitleaks on every pull request (#69); the repository is public since 2026-11-10 |
@@ -145,7 +145,7 @@ live state; this is the short of it.
 | #73 scaffolded Node packages' license | done (#84) |
 | #54 macOS for `./dev` | done: `./dev setup --lite` sets up on macOS with Homebrew, and `.github/workflows/macos.yml` runs it, `make test-hack` and the business rules' Go tests on GitHub's hosted Mac every week and on a change to `./dev`; a person's run on a real Mac is #366 |
 | #64 alerts file bugs | done ([alerts.md](done/alerts.md)): `AlertSource` takes Alertmanager, Sentry and any tool that posts JSON, and files a bug the loop works ([docs/alerts.md](../alerts.md)) |
-| The rename to thopus (#394) | done: all eight steps of [rename-thopus.md](rename-thopus.md), the owner's move of the running factory (#402) the last; both issues are closed |
+| The rename to thopus (#394) | done: all eight steps of [rename-thopus.md](done/rename-thopus.md), the owner's move of the running factory (#402) the last; both issues are closed |
 
 ## For the owner
 

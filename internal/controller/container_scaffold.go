@@ -280,7 +280,7 @@ func (r *ContainerReconciler) adopt(ctx, gitCtx context.Context, container *c4v1
 				repo.WebURL, scaffold.IdentityPath, id.Project, id.Container, container.Namespace, container.Name))
 	}
 	// The Standard renders with the license the identity records, as a later
-	// Standard update renders it (docs/plans/license.md, decision 5).
+	// Standard update renders it (docs/plans/done/license.md, decision 5).
 	var license scaffold.License
 	if id.License != "" {
 		if license, err = r.resolveLicense(ctx, container); err != nil {
@@ -503,7 +503,7 @@ func (r *ContainerReconciler) resolveLicense(ctx context.Context,
 // id its .thopus.yaml on main records, with the holder and the year as a
 // scaffold resolves them. An update renders with it, never with spec.license
 // as it stands: changing the setting after the scaffold rewrites nothing
-// (docs/plans/license.md, decision 5), so a layer writing LICENSE collides
+// (docs/plans/done/license.md, decision 5), so a layer writing LICENSE collides
 // only while the repository holds the operator's. A repository recording no
 // id, or none from before the identity file, carries none.
 func (r *ContainerReconciler) scaffoldedLicense(ctx, gitCtx context.Context, git *gitAccess,

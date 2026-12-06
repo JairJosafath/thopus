@@ -30,7 +30,7 @@ remote cluster.
   the release copy to github.com, run by the operator so the token never
   reaches agent code (`docs/plans/done/release-publishing.md`).
 - **The AWS Frameworks deploy themselves** (`deploysItself`) and nothing
-  deploys them; [aws-production.md](../aws-production.md) gives each stack a
+  deploys them; [aws-production.md](aws-production.md) gives each stack a
   tier read from the `tier` context, outputs and CloudFormation parameters,
   and leaves environments, approval and the place to #1068.
 - **The ports are decided** ([design.md](../../design.md#factory-components-ports-and-adapters),
@@ -55,7 +55,7 @@ remote cluster.
      member's (`token` for `github`). It is read by the operator only and
      never mounted in a sandbox or passed to a CI job.
    - `tier`: `development` (the default) or `production`. This is the tier of
-     [aws-production.md](../aws-production.md) decision 1: the AWS adapter
+     [aws-production.md](aws-production.md) decision 1: the AWS adapter
      synthesizes nothing, it ships the template CI synthesized for that tier
      (`cdk.out/<tier>/`).
    - `approval`: `Required` or `None`. Empty means `Required` for a

@@ -23,7 +23,7 @@ import (
 )
 
 // Settings of an argoCD target on another cluster than the operator's
-// (docs/plans/k8s-deploy.md, decision 9).
+// (docs/plans/done/k8s-deploy.md, decision 9).
 const (
 	// ArgoCDSettingImageRegistry is the registry the cluster's nodes pull
 	// from, host[:port][/path], as the nodes see it; set, each release's

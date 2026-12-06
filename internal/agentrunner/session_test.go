@@ -115,7 +115,7 @@ func TestSessionGuardSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Step 12 of docs/plans/self-hosting.md: every session's settings have
+	// Step 12 of docs/plans/done/self-hosting.md: every session's settings have
 	// the pause-guard as their PostToolUse hook.
 	want := `{"hooks":{"PostToolUse":[{"hooks":[{"command":"'/usr/local/bin/c4 agent' pause-guard ` +
 		`--annotations '/etc/thopus-agent/podinfo/annotations' --stopped '` + g.pausedMark() + `'","type":"command"}],` +

@@ -94,7 +94,7 @@ func crewPausedMessage(ns, name, message string) {
 	}, "20s").Should(Succeed())
 }
 
-// Step 12 of docs/plans/self-hosting.md (#1995): running Tasks pause at a
+// Step 12 of docs/plans/done/self-hosting.md (#1995): running Tasks pause at a
 // tool boundary.
 var _ = Describe("Paused runs", func() {
 	It("need paused, on a Crew and on a Brief", func() {

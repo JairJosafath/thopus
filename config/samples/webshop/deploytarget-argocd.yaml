@@ -1,5 +1,5 @@
 # Where the webshop's services deploy: the Argo CD in the cluster the factory
-# runs on (docs/plans/k8s-deploy.md). The operator writes one Argo CD
+# runs on (docs/plans/done/k8s-deploy.md). The operator writes one Argo CD
 # Application per Container in namespace argocd, project default, that points
 # at the Container's repository at the release tag and sets the image; Argo CD
 # rolls it into namespace webshop-apps. It needs no Secret: the operator uses
@@ -10,7 +10,7 @@
 # installs Argo CD core and `hack/kind.sh registry-hosts` lets the node pull
 # the image from the in-cluster Gitea; on a real cluster, install Argo CD and
 # point the Container's registry at one with a real name and TLS
-# (docs/getting-started.md, "Deploy to a cluster with Argo CD").
+# (docs/getting-started/deploys.md, "Deploy to a cluster with Argo CD").
 apiVersion: factory.thopus.io/v1beta1
 kind: DeployTarget
 metadata:
