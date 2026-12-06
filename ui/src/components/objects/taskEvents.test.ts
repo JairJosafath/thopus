@@ -36,8 +36,15 @@ function task(status: Task['status'], spec: Partial<Task['spec']> = {}): Task {
 }
 
 const brief = (e: TaskEvent) => [e.type, e.label]
-/** The page's text, tags dropped; no assertion needs an entity decoded. */
-const text = (html: string) => html.replace(/<[^>]+>/g, '')
+/** The page's text: tags dropped until none are left; no assertion needs an entity decoded. */
+function text(html: string): string {
+  let out = html
+  for (let before = ''; before !== out;) {
+    before = out
+    out = out.replace(/<[^>]*>/g, '')
+  }
+  return out
+}
 
 describe('stepEvent: each history step as an event type', () => {
   it.each<[string, TaskTransition, TaskEvent['type'], string]>([
