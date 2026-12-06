@@ -653,8 +653,9 @@ ciImages:
 ## Each must exist in the namespace the pod runs in. The operator copies each
 ## from the release namespace into every project namespace and names it in the
 ## agents' sandbox pods, so you make it once, in the release namespace (and in
-## Gitea's for its pods). Private GHCR packages: dist/chart/README.md,
-## "Private images".
+## Gitea's for its pods). The published images on GHCR need none; one for a
+## registry of your own: dist/chart/README.md, "Images from a registry of your
+## own".
 ##
 global:
   imagePullSecrets: []
