@@ -1,0 +1,280 @@
+/* A Task's Activity (#491), after Figma's 03 Run detail and its Timeline
+   event (9:285): the timeline beside a rail of cards, one column when narrow.
+   Drawn from the tokens in theme.css only. */
+
+.task-activity-wrap {
+  container-type: inline-size;
+}
+
+.task-activity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-16);
+  align-items: start;
+}
+
+.task-activity > * {
+  min-width: 0;
+}
+
+/* The page's own width decides, in the drawer as on a full page. */
+@container (max-width: 820px) {
+  .task-activity {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.task-rail {
+  display: grid;
+  gap: var(--space-16);
+}
+
+/* The timeline */
+
+.task-earlier {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-8);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.task-earlier .btn {
+  margin-top: calc(-1 * var(--space-12));
+  background: var(--bg-surface);
+  color: var(--accent-fg);
+}
+
+.task-events {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-event {
+  --event-fg: var(--text-secondary);
+  --event-bg: var(--bg-sunken);
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-12);
+  padding-bottom: var(--space-16);
+}
+
+/* The line from one event's icon to the next. */
+.task-event:not(:last-child)::before {
+  position: absolute;
+  top: 28px;
+  bottom: 4px;
+  left: 11.5px;
+  width: 1px;
+  background: var(--border-default);
+  content: '';
+}
+
+.task-event-icon {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--event-bg);
+  color: var(--event-fg);
+}
+
+.task-event-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: currentcolor;
+}
+
+.task-event-tool {
+  --event-fg: var(--text-secondary);
+  --event-bg: var(--bg-sunken);
+}
+
+.task-event-question,
+.task-event-waiting {
+  --event-fg: var(--status-waiting-fg);
+  --event-bg: var(--status-waiting-bg);
+}
+
+.task-event-result {
+  --event-fg: var(--status-ok-fg);
+  --event-bg: var(--status-ok-bg);
+}
+
+.task-event-error {
+  --event-fg: var(--status-error-fg);
+  --event-bg: var(--status-error-bg);
+}
+
+.task-event-step {
+  --event-fg: var(--text-muted);
+}
+
+.task-event-body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.task-event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-12);
+}
+
+.task-event-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  font: var(--type-caption);
+  color: var(--event-fg);
+}
+
+/* A Tool call's and a Step's label are in the secondary text; only the types
+   that need a person's eye (question, result, error) take their tone. */
+.task-event-tool .task-event-label,
+.task-event-step:not(.task-event-waiting) .task-event-label {
+  color: var(--text-secondary);
+}
+
+.task-event-run {
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-xs);
+  background: var(--bg-sunken);
+  font: var(--type-mono-s);
+  color: var(--text-secondary);
+}
+
+.task-event-at {
+  font: var(--type-mono-s);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.task-event-tool .task-event-at time:only-child {
+  font-variant-numeric: tabular-nums;
+}
+
+.task-event-text {
+  margin: 0;
+  font: var(--type-body-m);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.task-event-step {
+  font: var(--type-mono-s);
+  color: var(--text-muted);
+}
+
+span.task-event-step {
+  display: block;
+}
+
+.task-event-code {
+  display: block;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  font: var(--type-mono-s);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* The cards beside it */
+
+.task-card {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.task-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.task-card-title {
+  margin: 0;
+  font: var(--type-title-s);
+  letter-spacing: var(--type-title-s-tracking);
+  color: var(--text-primary);
+}
+
+.task-card-sub {
+  margin: var(--space-4) 0 0;
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.task-card-list {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-s);
+}
+
+.task-evidence li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  color: var(--text-secondary);
+}
+
+.task-evidence .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-card-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+/* The header's line of facts on a Task, inside ObjectHeader's meta line:
+   who implements, the round and when it started, split by a dot, as Figma's
+   run header. Its own class, so the Problem page's meta keeps its look. */
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+  margin-top: var(--space-6);
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.task-meta > * + *::before {
+  margin-right: var(--space-12);
+  color: var(--text-muted);
+  content: '·';
+}
+
+.task-stream > .object-section:first-child {
+  margin-top: 0;
+}
+
+.task-card-text {
+  margin: 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}

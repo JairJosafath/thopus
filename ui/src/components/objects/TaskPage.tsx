@@ -4,17 +4,21 @@
 // implementer's maxRounds, what its agent runs used and how often one handed
 // off at the token limit, which runs did and at what sizes, and the agents'
 // own words. Its tabs: Overview (rounds, the agents' words), Status, Activity
-// (the timeline and agent runs) and Related (issue, pull request, follow-ups).
+// (one timeline of its steps and agent runs beside its checks, review and
+// evidence: TaskActivity, #491) and Related (issue, pull request, follow-ups).
 
 import { LABEL_CREW, type Agent, type Task } from '../../k8s/types'
 import { describeUsage, formatTokens } from '../../model/problem'
 import { plural } from '../../model/describe'
 import { followUpLinks, taskHeadline, taskRoles } from '../../model/factory'
 import { taskNextStep } from '../../model/lifecycle'
-import { AgentName, OutsideLosses, OutsideMark, UsageLine, When } from '../bits'
-import { CommandLine, ObjectHeader, type ChildRef, type OutLink } from '../ObjectHeader'
+import { AgentName, OutsideLosses, UsageLine, When } from '../bits'
+import { CommandLine, ObjectHeader, type OutLink } from '../ObjectHeader'
+import { ActorChip } from '../ui/kit'
 import { pageHref, storyHref } from './links'
-import { agentRuns, taskTimeline } from './rows'
+import { agentRuns } from './rows'
+import { TaskActivity } from './TaskActivity'
+import { taskEvents } from './taskEvents'
 import { describeHandoffs } from '../../model/tokens'
 import { ScoreTaskVerdicts, TaskScores } from './Scores'
 import { TaskEnvironments } from './TestEnvironmentPages'
@@ -41,24 +45,7 @@ export function TaskPage({ task, agents, tasks = [] }: { task: Task; agents: Age
   if (status?.checks?.url) links.push({ href: status.checks.url, label: `Checks: ${status.checks.state ?? 'unknown'}` })
   for (const f of followUpLinks(task)) links.push({ href: f.url, label: `Follow-up ${f.label}` })
 
-  const outsideAccount = (agent: string) =>
-    agents.find((a) => a.metadata.name === agent && (a.metadata.namespace ?? '') === ns)?.spec.external?.account
   const all = agentRuns(task)
-  const runs: ChildRef[] = all.map((r) => ({
-    kind: 'Agent run',
-    name: `run ${r.n}`,
-    note: (
-      <>
-        round {r.round}, {r.role} by {r.agent}
-        {r.outside ? <OutsideMark account={outsideAccount(r.agent)} /> : null} ·{' '}
-        {r.outsideTurn ? `${r.outsideTurn}, since` : r.recorded ? 'ended' : 'started'} <When at={r.at} full />
-        {r.current && !r.outsideTurn ? ' · running now' : ''}
-        {r.outside && r.recorded ? ' · no cost recorded' : ''}
-        {r.costEstimated ? ' · cost estimated from tokens' : ''}
-        {r.handoffs?.length ? ` · ${describeHandoffs(r.handoffs)}` : ''}
-      </>
-    ),
-  }))
   const rounds = (
     <>
       <ScoreTaskVerdicts task={task} />
@@ -99,13 +86,27 @@ export function TaskPage({ task, agents, tasks = [] }: { task: Task; agents: Age
         ]}
         phase={status?.phase}
         conditions={status?.conditions ?? []}
-        timeline={taskTimeline(task)}
+        meta={
+          <span className="task-meta">
+            <ActorChip actor="agent" name={roles.implementer.title} />
+            <span>
+              Round {status?.round ?? 0}
+              {implementer?.spec.maxRounds ? ` of ${implementer.spec.maxRounds}` : ''}
+            </span>
+            {task.metadata.creationTimestamp ? (
+              <span>
+                Started <When at={task.metadata.creationTimestamp} />
+              </span>
+            ) : null}
+          </span>
+        }
         childrenTitle="Agent runs"
-        children={runs}
-        childrenTab="activity"
+        children={[]}
+        childrenTab={null}
+        tabCounts={{ activity: taskEvents(task).length }}
         links={links}
         next={taskNextStep(task)}
-        sections={{ overview: rounds }}
+        sections={{ overview: rounds, activity: <TaskActivity task={task} agents={agents} /> }}
       />
     </div>
   )

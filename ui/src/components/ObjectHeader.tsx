@@ -82,8 +82,13 @@ export interface ObjectHeaderProps {
   next?: NextStep
   /** The kind's own sections, by the tab they belong in; each after what the header puts there. */
   sections?: Partial<Record<ObjectTab, ReactNode>>
-  /** The tab the children go in: Related, or Activity for a Task's agent runs. */
-  childrenTab?: ObjectTab
+  /**
+   * The tab the children go in: Related by default; null when the page draws
+   * them itself, as a Task's Activity draws its agent runs in its timeline.
+   */
+  childrenTab?: ObjectTab | null
+  /** A tab's count, for a page that draws that tab's items itself. */
+  tabCounts?: Partial<Record<ObjectTab, number>>
   /** A line of facts under the name, such as a Problem's round, cost and autopilot (Mono/S). */
   meta?: ReactNode
   /** Controls at the head's right, beside the name, such as a Problem's Pause menu. */
@@ -121,6 +126,7 @@ export function ObjectHeader(props: ObjectHeaderProps) {
     next,
     sections = {},
     childrenTab = 'related',
+    tabCounts = {},
     meta,
     headActions,
     banner,
@@ -206,14 +212,14 @@ export function ObjectHeader(props: ObjectHeaderProps) {
       : [],
     related: [],
   }
-  own[childrenTab].push(childList)
+  if (childrenTab) own[childrenTab].push(childList)
   if (linkList) own.related.push(linkList)
   const tabs: TabItem[] = (Object.keys(OBJECT_TABS) as ObjectTab[])
     .filter((t) => own[t].length || sections[t])
     .map((t) => ({
       id: t,
       label: tabLabels[t] ?? tabLabel(t, Boolean(sections.status)),
-      count: t === childrenTab ? children.length : undefined,
+      count: tabCounts[t] ?? (t === childrenTab ? children.length : undefined),
       panel: (
         <div className="object-tab">
           {own[t]}
