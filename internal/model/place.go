@@ -196,7 +196,7 @@ func UnitLabel(name string) string { return LabelUnitPrefix + name }
 // repository, for the Git host. It is not exclusive: an issue may be two
 // Units' work.
 func UnitIssueLabel(name string) IssueLabel {
-	return IssueLabel{UnitLabel(name), "#5319e7", "An issue of Unit " + name +
+	return IssueLabel{UnitLabel(name), "#0e8a16", "An issue of Unit " + name +
 		", which shares this repository: its Crew takes only these", false}
 }
 

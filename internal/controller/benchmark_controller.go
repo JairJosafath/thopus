@@ -36,6 +36,7 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/ports"
 )
 
 // LabelBenchmark names the Benchmark a Task is a run of.
@@ -113,7 +114,9 @@ func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		return ctrl.Result{}, err
 	}
 
-	if problem := readGoals(ctx, &bench, status, git); problem != "" {
+	// #270: the Unit's repository, which it may share with other Units.
+	repo := git.provider.Repository(unit.Repository())
+	if problem := readGoals(ctx, &bench, status, git, repo); problem != "" {
 		return done(model.BenchmarkIssueUnreadable, problem)
 	}
 
@@ -140,7 +143,7 @@ func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 
 	// Close each finished Task's pull request and delete its branch, once
 	// every Scorer the Benchmark names judged it.
-	if err := r.cleanUp(ctx, &bench, status, git, list.Items, scores); err != nil {
+	if err := r.cleanUp(ctx, &bench, status, git, repo, list.Items, scores); err != nil {
 		return ctrl.Result{}, err
 	}
 
@@ -161,13 +164,12 @@ func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 // readGoals reads the Benchmark's goals once, an issue as it reads when the
 // Benchmark starts; it says why it couldn't, or "".
 func readGoals(ctx context.Context, bench *factoryv1beta1.Benchmark, status *factoryv1beta1.BenchmarkStatus,
-	git gitAccess) string {
+	git gitAccess, repo ports.Repository) string {
 	if len(status.Goals) > 0 {
 		return ""
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, defaultGitTimeout)
 	defer cancel()
-	repo := git.provider.Repository(bench.Spec.UnitRef.Name)
 	for _, g := range bench.Spec.Goals {
 		if g.Issue == 0 {
 			status.Goals = append(status.Goals, g.Goal)
@@ -324,8 +326,8 @@ func (s benchScores) judged(task string) bool {
 // cleanUp closes the pull request of each finished Task the Scorers judged and
 // deletes its branch, once, and records it in status.cleaned.
 func (r *BenchmarkReconciler) cleanUp(ctx context.Context, bench *factoryv1beta1.Benchmark,
-	status *factoryv1beta1.BenchmarkStatus, git gitAccess, tasks []factoryv1beta1.Task, scores benchScores) error {
-	repo := git.provider.Repository(bench.Spec.UnitRef.Name)
+	status *factoryv1beta1.BenchmarkStatus, git gitAccess, repo ports.Repository, tasks []factoryv1beta1.Task,
+	scores benchScores) error {
 	for i := range tasks {
 		t := &tasks[i]
 		if !isFinal(t.Status.Phase) || slices.Contains(status.Cleaned, t.Name) || !scores.judged(t.Name) {

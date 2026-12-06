@@ -397,8 +397,9 @@ func gitEventProblem(ctx context.Context, c client.Reader, e GitEvent) (*factory
 // gitEventUnitRequest enqueues the Units e concerns.
 func gitEventUnitRequest(c client.Reader) func(context.Context, GitEvent) []reconcile.Request {
 	return func(ctx context.Context, e GitEvent) []reconcile.Request {
-		var reqs []reconcile.Request
-		for _, unit := range gitEventUnits(ctx, c, e) {
+		units := gitEventUnits(ctx, c, e)
+		reqs := make([]reconcile.Request, 0, len(units))
+		for _, unit := range units {
 			reqs = append(reqs, requestFor(unit.Namespace, unit.Name))
 		}
 		return reqs
@@ -408,8 +409,9 @@ func gitEventUnitRequest(c client.Reader) func(context.Context, GitEvent) []reco
 // gitEventCrewRequests enqueues the Crews of the Units e concerns.
 func gitEventCrewRequests(c client.Reader) func(context.Context, GitEvent) []reconcile.Request {
 	return func(ctx context.Context, e GitEvent) []reconcile.Request {
-		var reqs []reconcile.Request
-		for _, unit := range gitEventUnits(ctx, c, e) {
+		units := gitEventUnits(ctx, c, e)
+		reqs := make([]reconcile.Request, 0, len(units))
+		for _, unit := range units {
 			var crews factoryv1beta1.CrewList
 			if err := c.List(ctx, &crews, client.InNamespace(e.Namespace),
 				client.MatchingFields{indexUnit: unit.Name}); err != nil {

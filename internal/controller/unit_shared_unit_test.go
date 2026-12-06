@@ -91,7 +91,7 @@ func TestUnitViewOfASharedRepository270(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var titles []string
+	titles := make([]string, 0, len(all))
 	for _, m := range all {
 		titles = append(titles, m.Title)
 	}
