@@ -70,7 +70,8 @@
       "Bash(gh label create:*)",
       "Bash(gh issue edit:*)",
       "Bash(make test-hack:*)",
-      "Bash(bash hack/lib/github_test.sh:*)"
+      "Bash(bash hack/lib/github_test.sh:*)",
+      "mcp__Figma"
     ]
   }
 }
