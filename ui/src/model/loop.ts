@@ -7,7 +7,7 @@
 //   -> Reviewing the code -> Verify -> Reviewing the product (person) -> Ship
 //   -> Monitor, and a bug found there is an idea again.
 
-import type { Brief, Container, Crew, Task } from '../k8s/types'
+import type { Problem, Unit, Crew, Task } from '../k8s/types'
 import { deploysOf, type DeployRow } from './deploys'
 import { isFinal } from './factory'
 import { approvalWaits } from './needs'
@@ -29,7 +29,7 @@ export type StageKey =
 export interface LoopItem {
   /** Tells items apart within the project. */
   key: string
-  kind: 'Brief' | 'Task' | 'Container' | 'Crew'
+  kind: 'Problem' | 'Task' | 'Unit' | 'Crew'
   name: string
   namespace: string
   /** What it is, in a few words: the issue's title, the goal, the target and version. */
@@ -39,8 +39,8 @@ export interface LoopItem {
   /** The object's page (the UI decides whether its kind has one). */
   page: { ns: string; kind: string; name: string }
   links: { label: string; url: string }[]
-  /** Monitor only: a degraded or failed deploy is a problem. */
-  problem?: boolean
+  /** Monitor only: a degraded or failed deploy is in trouble. */
+  trouble?: boolean
 }
 
 export interface LoopStage {
@@ -54,7 +54,7 @@ export interface LoopStage {
   about: string
   /** The two review points wait on a person. */
   person: boolean
-  /** How many are at the stage. At Monitor, the problems; the healthy are counted apart. */
+  /** How many are at the stage. At Monitor, the failing deploys; the healthy are counted apart. */
   count: number
   items: LoopItem[]
   /** Monitor only: the deploys that report Healthy. */
@@ -62,9 +62,9 @@ export interface LoopStage {
 }
 
 export interface LoopInput {
-  briefs: Brief[]
+  problems: Problem[]
   tasks: Task[]
-  containers: Container[]
+  units: Unit[]
   crews: Crew[]
 }
 
@@ -75,7 +75,7 @@ function stage(number: number, key: StageKey, short: string, label: string, abou
 }
 
 const STAGES: Static[] = [
-  stage(1, 'idea', 'Idea', 'Idea or bug', 'Briefs that are queued or being planned.'),
+  stage(1, 'idea', 'Idea', 'Idea or bug', 'Problems that are queued or being planned.'),
   stage(2, 'triage', 'Triage', 'Triage', 'Triage Tasks that have not finished.'),
   stage(3, 'spec', 'Spec', 'Spec', 'Spec Tasks writing a specification.'),
   stage(
@@ -103,7 +103,7 @@ const STAGES: Static[] = [
     'monitor',
     'Monitor',
     'Monitor',
-    'What runs: problems with the bug filed for each, and how many are healthy.',
+    'What runs: failing deploys, with the bug filed for each, and how many are healthy.',
   ),
 ]
 
@@ -112,13 +112,15 @@ export function loopStages(input: LoopInput): LoopStage[] {
   const stages: LoopStage[] = STAGES.map((s) => ({ ...s, count: 0, items: [] }))
   const at = (key: StageKey) => stages.find((s) => s.key === key)!.items
 
-  for (const brief of sorted(input.briefs)) {
-    const phase = brief.status?.phase ?? 'Pending'
-    if (phase !== 'Pending' && phase !== 'Planning') continue
-    const round = brief.status?.round
+  for (const problem of sorted(input.problems)) {
+    // A hand-written Problem has no idea to plan.
+    const idea = problem.spec.idea
+    const phase = problem.status?.phase ?? 'Pending'
+    if (!idea || (phase !== 'Pending' && phase !== 'Planning')) continue
+    const round = problem.status?.round
     at('idea').push({
-      ...ref('Brief', brief),
-      title: brief.spec.idea.length > 90 ? `${brief.spec.idea.slice(0, 89)}…` : brief.spec.idea,
+      ...ref('Problem', problem),
+      title: idea.length > 90 ? `${idea.slice(0, 89)}…` : idea,
       detail: phase === 'Planning' ? `Planning${round ? `, round ${round}` : ''}` : 'Waiting to be planned',
       links: [],
     })
@@ -129,26 +131,26 @@ export function loopStages(input: LoopInput): LoopStage[] {
     if (key) at(key).push(taskItem(task))
   }
 
-  for (const container of sorted(input.containers)) {
-    const approvals = approvalWaits(container)
+  for (const unit of sorted(input.units)) {
+    const approvals = approvalWaits(unit)
     for (const row of approvals.rows) {
       at('productReview').push(
-        deployItem(container, row, `${row.awaiting} waits for approval at ${row.target}`, `Approve|${row.target}`),
+        deployItem(unit, row, `${row.awaiting} waits for approval at ${row.target}`, `Approve|${row.target}`),
       )
     }
     if (approvals.unnamed) {
       at('productReview').push({
-        ...ref('Container', container, 'Approve'),
-        title: `${shown(container)}: a deploy waits for approval`,
+        ...ref('Unit', unit, 'Approve'),
+        title: `${shown(unit)}: a deploy waits for approval`,
         detail: 'WaitingForApproval',
         links: [],
       })
     }
-    for (const row of deploysOf(container)) {
+    for (const row of deploysOf(unit)) {
       const phase = row.status?.phase
       // An entry that waits for a person is at Reviewing the product, not shipping.
       if ((phase === 'Deploying' || phase === 'Waiting') && !row.awaiting) {
-        at('ship').push(deployItem(container, row, shipTitle(row), `Ship|${row.target}`))
+        at('ship').push(deployItem(unit, row, shipTitle(row), `Ship|${row.target}`))
       }
     }
   }
@@ -165,11 +167,11 @@ export function loopStages(input: LoopInput): LoopStage[] {
   }
 
   let healthy = 0
-  for (const container of sorted(input.containers)) {
-    for (const row of deploysOf(container)) {
+  for (const unit of sorted(input.units)) {
+    for (const row of deploysOf(unit)) {
       const s = row.status
       if (!s) continue
-      if (s.phase === 'Failed' || s.health === 'Degraded') at('monitor').push(monitorItem(container, row))
+      if (s.phase === 'Failed' || s.health === 'Degraded') at('monitor').push(monitorItem(unit, row))
       else if (s.health === 'Healthy') healthy++
     }
   }
@@ -241,8 +243,8 @@ function ref(
   }
 }
 
-function shown(container: Container): string {
-  return container.spec.displayName || container.metadata.name
+function shown(unit: Unit): string {
+  return unit.spec.displayName || unit.metadata.name
 }
 
 function taskItem(task: Task): LoopItem {
@@ -261,28 +263,28 @@ function shipTitle(row: DeployRow): string {
   return `${version ? `${version} ` : ''}to ${row.target}`
 }
 
-function deployItem(container: Container, row: DeployRow, title: string, what: string): LoopItem {
+function deployItem(unit: Unit, row: DeployRow, title: string, what: string): LoopItem {
   const s = row.status
   return {
-    ...ref('Container', container, what),
-    title: `${shown(container)}: ${title}`,
+    ...ref('Unit', unit, what),
+    title: `${shown(unit)}: ${title}`,
     detail: s?.reason || s?.phase || '',
     links: s?.url ? [{ label: `At ${row.target}`, url: s.url }] : [],
   }
 }
 
-function monitorItem(container: Container, row: DeployRow): LoopItem {
+function monitorItem(unit: Unit, row: DeployRow): LoopItem {
   const s = row.status!
   const issue = s.issue
   const links = []
   if (issue?.url) links.push({ label: `Bug #${issue.number}`, url: issue.url })
   if (s.url) links.push({ label: `At ${row.target}`, url: s.url })
   return {
-    ...ref('Container', container, `Monitor|${row.target}`),
-    title: `${shown(container)}: ${s.version || s.wantedVersion || 'a version'} ${s.phase === 'Failed' ? 'failed' : 'degraded'} at ${row.target}`,
+    ...ref('Unit', unit, `Monitor|${row.target}`),
+    title: `${shown(unit)}: ${s.version || s.wantedVersion || 'a version'} ${s.phase === 'Failed' ? 'failed' : 'degraded'} at ${row.target}`,
     detail: issue ? `Bug #${issue.number} filed for ${issue.version}, ${issue.state}` : 'No bug filed yet',
     links,
-    problem: true,
+    trouble: true,
   }
 }
 

@@ -16,7 +16,7 @@ import type {
   TestEnvironmentTestRun,
 } from '../k8s/types'
 import { findCondition } from '../k8s/types'
-import { formatCost } from './brief'
+import { formatCost } from './problem'
 import { plural, splitWords, type Tone } from './describe'
 import { compareText } from './order'
 

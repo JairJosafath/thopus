@@ -32,12 +32,8 @@ const NO_OBJECT: Partial<UrlState> = { ns: undefined, kind: undefined, name: und
 
 /** The kinds the page watches, where each one is in the data. */
 const STORY_LISTS: [string, (d: StoryData) => K8sObject[]][] = [
-  ['Brief', (d) => d.briefs],
-  ['Person', (d) => d.people],
-  ['SoftwareSystem', (d) => d.systems],
-  ['Container', (d) => d.containers],
-  ['DataStore', (d) => d.dataStores],
-  ['Relationship', (d) => d.relationships],
+  ['Problem', (d) => d.problems],
+  ['Unit', (d) => d.units],
   ['Crew', (d) => d.crews],
   ['Agent', (d) => d.agents],
   ['Task', (d) => d.tasks],
@@ -52,8 +48,8 @@ const STORY_LISTS: [string, (d: StoryData) => K8sObject[]][] = [
   ['TestEnvironment', (d) => d.testEnvironments],
 ]
 const FACTORY_LISTS: [string, (d: FactoryData) => K8sObject[]][] = [
-  ['Brief', (d) => d.briefs],
-  ['Container', (d) => d.containers],
+  ['Problem', (d) => d.problems],
+  ['Unit', (d) => d.units],
   ['Crew', (d) => d.crews],
   ['Agent', (d) => d.agents],
   ['Task', (d) => d.tasks],
@@ -61,14 +57,14 @@ const FACTORY_LISTS: [string, (d: FactoryData) => K8sObject[]][] = [
 ]
 
 /**
- * Where an object goes: its page in the drawer, for a kind with one; a Person
- * or DataStore to its project's Story, where it is drawn; an Agent to Work,
+ * Where an object goes: its page in the drawer, for a kind with one; any
+ * other kind, such as a Connector, to its project's Story; an Agent to Work,
  * where its Crew shows it.
  */
 export function objectTarget(kind: string, name: string, ns: string): Partial<UrlState> {
   if (hasPage(kind)) return { ns, kind, name, full: undefined }
   if (kind === 'Agent') return { ...NO_OBJECT, area: 'work', tab: undefined }
-  return { ...NO_OBJECT, area: 'story', project: ns, view: 'context', system: undefined, tab: undefined }
+  return { ...NO_OBJECT, area: 'story', project: ns, tab: undefined }
 }
 
 /** Every entry: the areas, the projects, then each object of the story and the factory once. */
@@ -86,7 +82,7 @@ export function paletteItems(input: {
     hint: a.about,
     target: { ...NO_OBJECT, area: a.key, tab: undefined },
   }))
-  const projectArea: Area = input.area === 'loop' || input.area === 'briefs' ? input.area : 'story'
+  const projectArea: Area = input.area === 'loop' || input.area === 'problems' ? input.area : 'story'
   for (const p of input.projects) {
     const ns = p.metadata.namespace ?? p.metadata.name
     items.push({
@@ -95,7 +91,7 @@ export function paletteItems(input: {
       label: titleOf(p),
       hint: `Project · ${ns}`,
       extra: ns,
-      target: { ...NO_OBJECT, area: projectArea, project: ns, view: 'context', system: undefined, tab: undefined },
+      target: { ...NO_OBJECT, area: projectArea, project: ns, tab: undefined },
     })
   }
   const seen = new Set<string>()

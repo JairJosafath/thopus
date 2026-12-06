@@ -1,10 +1,10 @@
-// One-click answers to what waits for the person on a Brief: take or skip a
+// One-click answers to what waits for the person on a Problem: take or skip a
 // reviewer suggestion; retry, close or wait on a failed issue. Each answer is a
-// prompt appended to the Brief, worded from the item (design.md, UI actions),
-// so the planner reads it as it reads any prompt and the Brief's prompts show
+// prompt appended to the Problem, worded from the item (design.md, UI actions),
+// so the planner reads it as it reads any prompt and the Problem's prompts show
 // what was said.
 
-import type { BriefPrompt } from './brief'
+import type { ProblemPrompt } from './problem'
 
 export type AnswerKind = 'take' | 'skip' | 'retry' | 'close' | 'wait'
 
@@ -16,17 +16,17 @@ export interface Answer {
   explanation: string
 }
 
-/** The item an answer is about: an issue in the repository of a Container the Brief made. */
+/** The item an answer is about: an issue in the repository of a Unit the Problem made. */
 export interface AnswerTarget {
-  container: string
+  unit: string
   number: number
   title?: string
 }
 
 /** "#17 in orders-api: Reject orders with a negative quantity." */
-function about({ container, number, title }: AnswerTarget): string {
+function about({ unit, number, title }: AnswerTarget): string {
   const words = title?.trim().replace(/[.!?:;,\s]+$/, '')
-  return `#${number} in ${container}${words ? `: ${words}` : ''}.`
+  return `#${number} in ${unit}${words ? `: ${words}` : ''}.`
 }
 
 /** Take or skip a reviewer suggestion. */
@@ -76,12 +76,12 @@ export function failedAnswers(target: AnswerTarget): Answer[] {
  * prompt a round took doesn't count, so an issue that still waits after a
  * "wait" can be answered again.
  */
-export function answeredWith(answers: Answer[], prompts: BriefPrompt[]): Answer | undefined {
+export function answeredWith(answers: Answer[], prompts: ProblemPrompt[]): Answer | undefined {
   const waiting = new Set(prompts.filter((p) => !p.planned).map((p) => p.text))
   return answers.find((a) => waiting.has(a.prompt))
 }
 
-/** An answer sent from the page, and how many prompts the Brief had written then. */
+/** An answer sent from the page, and how many prompts the Problem had written then. */
 export interface SentAnswer {
   answer: Answer
   written: number
@@ -89,12 +89,12 @@ export interface SentAnswer {
 
 /**
  * The answer to show as sent: the one whose prompt waits, or else the one just
- * sent until the watch brings its prompt. written counts every prompt the Brief
+ * sent until the watch brings its prompt. written counts every prompt the Problem
  * had, the retired ones too, as retiring shrinks the prompts listed.
  */
 export function shownAnswer(
   answers: Answer[],
-  prompts: BriefPrompt[],
+  prompts: ProblemPrompt[],
   written: number,
   sent?: SentAnswer,
 ): Answer | undefined {

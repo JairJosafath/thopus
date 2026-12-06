@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { Bundle, CatalogEntry, Container } from '../k8s/types'
+import type { Bundle, CatalogEntry, Unit } from '../k8s/types'
 import { bundleEntries, bundleTypes, choicesOf } from './choices'
 
-function container(spec: Partial<Container['spec']>, status?: Container['status']): Container {
+function unit(spec: Partial<Unit['spec']>, status?: Unit['status']): Unit {
   return {
     apiVersion: 'factory.thopus.io/v1beta1',
-    kind: 'Container',
+    kind: 'Unit',
     metadata: { name: 'c', namespace: 'ns' },
-    spec: { softwareSystemRef: { name: 's' }, type: 'service', gitProviderRef: { name: 'g' }, ...spec },
+    spec: { problemRef: { name: 's' }, type: 'service', gitProviderRef: { name: 'g' }, ...spec },
     status,
   }
 }
@@ -26,8 +26,8 @@ function bundle(spec: Bundle['spec']): Bundle {
 }
 
 describe('choicesOf', () => {
-  it('reads the spec refs of a Container that named its sides', () => {
-    const c = container({
+  it('reads the spec refs of a Unit that named its sides', () => {
+    const c = unit({
       frameworkRef: { name: 'fw' },
       standardRef: { name: 'std' },
       computeRef: { name: 'small' },
@@ -36,9 +36,9 @@ describe('choicesOf', () => {
     expect(choicesOf(c)).toEqual({ framework: 'fw', standard: 'std', compute: 'small', deployment: 'k8s' })
   })
 
-  it('reads status.bundle of a bundled Container, and only the bundle before its expansion', () => {
-    expect(choicesOf(container({ bundleRef: { name: 'b' } }))).toEqual({ bundle: 'b' })
-    const c = container(
+  it('reads status.bundle of a bundled Unit, and only the bundle before its expansion', () => {
+    expect(choicesOf(unit({ bundleRef: { name: 'b' } }))).toEqual({ bundle: 'b' })
+    const c = unit(
       { bundleRef: { name: 'b' } },
       { bundle: { name: 'b', framework: 'fw', standard: 'std', compute: 'small' } },
     )

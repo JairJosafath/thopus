@@ -34,7 +34,7 @@ afterEach(async () => {
   host?.remove()
 })
 
-const live: Connection = { phase: 'live', loaded: true, problems: [] }
+const live: Connection = { phase: 'live', loaded: true, troubles: [] }
 const chat: Chat = {
   metadata: { name: 'webshop', namespace: 'webshop' },
   spec: { credentialsSecretRef: { name: 'matrix-bot' } },
@@ -49,7 +49,7 @@ const project = { metadata: { name: 'webshop', namespace: 'webshop' }, spec: { d
 function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellProps {
   const area = url.area ?? 'needs'
   return {
-    url: { demo: false, view: 'context', ...url },
+    url: { demo: false, ...url },
     area,
     setUrl: vi.fn(),
     connection: live,
@@ -62,7 +62,7 @@ function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellPro
     areas: {
       needs: createElement('h1', null, 'Needs you'),
       loop: createElement('h1', null, 'Loop'),
-      briefs: createElement('h1', null, 'Briefs'),
+      problems: createElement('h1', null, 'Problems'),
       story: createElement('h1', null, 'Story'),
       work: createElement('h1', null, 'Work'),
       factory: createElement('h1', null, 'Factory'),
@@ -104,7 +104,7 @@ describe('the sidebar', () => {
     const html = await render(props({ area: 'work' }))
     const nav = html.querySelector('nav[aria-label="Areas"]')!
     const links = [...nav.querySelectorAll('a')].map((a) => a.textContent)
-    expect(links).toEqual(['Needs you, 3 waiting', 'Loop', 'Briefs', 'Story', 'Work', 'Factory', 'About'])
+    expect(links).toEqual(['Needs you, 3 waiting', 'Loop', 'Problems', 'Story', 'Work', 'Factory', 'About'])
     expect([...nav.querySelectorAll('.nav-group-label')].map((g) => g.textContent)).toEqual(['Build', 'Operate'])
     expect(nav.querySelector('[aria-current="page"]')!.textContent).toBe('Work')
     expect(button('Settings')).toBeDefined()
@@ -179,12 +179,12 @@ describe('the top bar', () => {
 
   it('shows the area’s primary action, and the freshness of the page', async () => {
     const html = await render(
-      props({ area: 'briefs' }, { primaryAction: createElement('button', { type: 'button' }, 'New brief') }),
+      props({ area: 'problems' }, { primaryAction: createElement('button', { type: 'button' }, 'New problem') }),
     )
-    expect(html.querySelector('.topbar')!.textContent).toContain('New brief')
+    expect(html.querySelector('.topbar')!.textContent).toContain('New problem')
     expect(html.querySelector('.freshness')!.textContent).toContain('Live')
     expect(html.querySelector('.freshness')!.textContent).toContain('Namespace webshop')
-    expect(html.querySelector('.topbar-crumbs')!.textContent).toBe('WebshopBriefs')
+    expect(html.querySelector('.topbar-crumbs')!.textContent).toBe('WebshopProblems')
   })
 })
 
@@ -278,7 +278,7 @@ describe('About', () => {
     const about = html.querySelector('.about')!
     expect(about.textContent).toContain('This page reads the thopus resources in the cluster')
     expect(about.textContent).toContain(
-      'It can change only three things: create a Brief from an app idea, add a prompt to a Brief, and pause or resume a Brief.',
+      'It can change only three things: create a Problem from an app idea, add a prompt to a Problem, and pause or resume a Problem.',
     )
     expect(html.querySelector('footer.footer')).toBeNull()
   })

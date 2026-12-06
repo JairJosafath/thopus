@@ -78,9 +78,6 @@ export function useNow(): number {
   return fixed ?? now
 }
 
-/** Story's two diagrams. */
-export type View = 'context' | 'containers'
-
 export interface UrlState {
   demo: boolean
   /** The area on screen; unset, the shell picks one. */
@@ -96,11 +93,10 @@ export interface UrlState {
   /** The object page's tab (Overview, Status, Activity, Related): otab=, only beside an object. */
   otab?: string
   project?: string
-  view: View
-  system?: string
 }
 
-const VIEWS: View[] = ['context', 'containers']
+/** The Story's views before it listed Problems and their Units: a link with one opens Story. */
+const OLD_VIEWS = ['context', 'containers']
 
 /**
  * The URL state of a query string. A link from before the areas (view=,
@@ -112,7 +108,7 @@ export function parseUrl(search: string): UrlState {
   const params = new URLSearchParams(search)
   const get = (key: string) => params.get(key) || undefined
   const system = get('system')
-  const viewParam = params.get('view')
+  const viewParam = params.get('view') ?? ''
   const state: UrlState = {
     demo: params.get('demo') === '1',
     area: isArea(params.get('area')) ? (params.get('area') as Area) : undefined,
@@ -123,9 +119,6 @@ export function parseUrl(search: string): UrlState {
     tab: get('tab'),
     otab: get('otab'),
     project: get('project'),
-    // A system alone was always shown with its containers.
-    view: VIEWS.includes(viewParam as View) ? (viewParam as View) : system ? 'containers' : 'context',
-    system,
   }
   if (state.area) return state
   if (viewParam === 'factory') {
@@ -133,7 +126,7 @@ export function parseUrl(search: string): UrlState {
     const task = ns && name && !(state.kind || state.name) ? { ns, kind: 'Task', name } : {}
     return { ...state, ...task, area: 'work' }
   }
-  if (VIEWS.includes(viewParam as View) || system || state.project) return { ...state, area: 'story' }
+  if (OLD_VIEWS.includes(viewParam) || system || state.project) return { ...state, area: 'story' }
   return state
 }
 
@@ -168,10 +161,6 @@ export function hrefFor(next: Partial<UrlState>): string {
     if (merged.otab) params.set('otab', merged.otab)
   }
   if (merged.project) params.set('project', merged.project)
-  if (merged.view === 'containers') {
-    params.set('view', merged.view)
-    if (merged.system) params.set('system', merged.system)
-  }
   const query = params.toString()
   return `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
 }
@@ -206,7 +195,7 @@ export function inPageLink(e: MouseEvent, location: Location): URL | undefined {
 }
 
 /**
- * Which area, object, project, view and system are shown, kept in the query
+ * Which area, object and project are shown, kept in the query
  * string so a page can be bookmarked or shared, and the back button works.
  * An old link is rewritten in place to the area it opens, so the address bar
  * names the area. A link to another address of the page is followed in place,

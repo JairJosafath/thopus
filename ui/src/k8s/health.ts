@@ -105,7 +105,7 @@ export class HealthSource implements Source<FactoryHealth | undefined> {
   private readonly listeners = new Set<() => void>()
   private snapshot: Snapshot<FactoryHealth | undefined> = {
     data: undefined,
-    connection: { phase: 'connecting', loaded: false, problems: [] },
+    connection: { phase: 'connecting', loaded: false, troubles: [] },
   }
   private timer?: ReturnType<typeof setTimeout>
   private controller?: AbortController
@@ -168,14 +168,14 @@ export class HealthSource implements Source<FactoryHealth | undefined> {
     }
   }
 
-  private set(data: FactoryHealth | undefined, problem?: { what: string; message: string; code?: number }): void {
+  private set(data: FactoryHealth | undefined, trouble?: { what: string; message: string; code?: number }): void {
     this.snapshot = {
       data,
       connection: {
-        phase: problem ? (data ? 'reconnecting' : 'connecting') : 'live',
+        phase: trouble ? (data ? 'reconnecting' : 'connecting') : 'live',
         loaded: data !== undefined,
-        problems: problem ? [problem] : [],
-        updatedAt: problem ? this.snapshot.connection.updatedAt : Date.now(),
+        troubles: trouble ? [trouble] : [],
+        updatedAt: trouble ? this.snapshot.connection.updatedAt : Date.now(),
       },
     }
     for (const listener of this.listeners) listener()

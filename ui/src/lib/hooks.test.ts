@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hrefFor, inPageLink, mergeUrl, parseUrl, type UrlState } from './hooks'
 
-const base: UrlState = { demo: false, view: 'context' }
+const base: UrlState = { demo: false }
 
 describe('parseUrl', () => {
   it.each<[string, string, UrlState]>([
@@ -10,15 +10,11 @@ describe('parseUrl', () => {
     ['an unknown area', '?area=nowhere', base],
     ['an object page', '?ns=shop&kind=Task&name=api-7', { ...base, ns: 'shop', kind: 'Task', name: 'api-7' }],
     ['demo mode', '?demo=1', { ...base, demo: true }],
-    // Links from before the areas.
+    // Links from before the areas, and from before the Story listed Problems and their Units (#499).
     ['the system context', '?view=context', { ...base, area: 'story' }],
-    ['the containers', '?view=containers', { ...base, area: 'story', view: 'containers' }],
-    [
-      "a system's containers",
-      '?view=containers&system=core',
-      { ...base, area: 'story', view: 'containers', system: 'core' },
-    ],
-    ['a system alone', '?system=core', { ...base, area: 'story', view: 'containers', system: 'core' }],
+    ['the containers', '?view=containers', { ...base, area: 'story' }],
+    ["a system's containers", '?view=containers&system=core', { ...base, area: 'story' }],
+    ['a system alone', '?system=core', { ...base, area: 'story' }],
     ['a project', '?project=shop', { ...base, area: 'story', project: 'shop' }],
     ['the factory view', '?view=factory', { ...base, area: 'work' }],
     [
@@ -34,8 +30,8 @@ describe('parseUrl', () => {
     ],
     ['the shell switch, gone', '?shell=next', base],
     ['the shell switch with an area', '?shell=next&area=work', { ...base, area: 'work' }],
-    ['an area beside an old view', '?area=briefs&view=factory', { ...base, area: 'briefs' }],
-    ['an area beside the containers', '?area=work&view=containers', { ...base, area: 'work', view: 'containers' }],
+    ['an area beside an old view', '?area=problems&view=factory', { ...base, area: 'problems' }],
+    ['an area beside the containers', '?area=work&view=containers', { ...base, area: 'work' }],
     // The shell's drawer and tabs (docs/plans/done/ui-shell.md).
     [
       "an object's full page",
@@ -56,7 +52,7 @@ describe('hrefFor', () => {
     ['', '/'],
     ['?shell=next', '/'],
     ['?view=context', '/?area=story'],
-    ['?view=containers&system=core', '/?area=story&view=containers&system=core'],
+    ['?view=containers&system=core', '/?area=story'],
     ['?view=factory', '/?area=work'],
     ['?view=factory&task=shop/api-7', '/?area=work&ns=shop&kind=Task&name=api-7'],
     ['?demo=1&project=shop', '/?demo=1&area=story&project=shop'],

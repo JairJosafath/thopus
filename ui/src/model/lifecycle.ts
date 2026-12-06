@@ -4,40 +4,31 @@
 // it from here, so no page invents its own. Pure, and read only from status.
 
 import type {
-  Brief,
-  BriefPhase,
+  Problem,
+  ProblemPhase,
   Condition,
-  Container,
-  ContainerPhase,
+  Unit,
+  UnitPhase,
   Crew,
   CrewPhase,
-  Relationship,
   SessionPhase,
   Task,
   TaskPhase,
 } from '../k8s/types'
-import { briefTarget } from '../k8s/crews'
+import { problemTarget } from '../k8s/crews'
 import { findCondition } from '../k8s/types'
-import { describeBriefPhase } from './brief'
+import { describeProblemPhase } from './problem'
 import { choicesOf } from './choices'
 import { isFinal } from './factory'
 import { outsideTurn } from './outside'
-import {
-  describeContainerPhase,
-  describeCrewPhase,
-  describeSessionPhase,
-  describeTaskPhase,
-  type Tone,
-} from './describe'
+import { describeUnitPhase, describeCrewPhase, describeSessionPhase, describeTaskPhase, type Tone } from './describe'
 
 export type LifecycleKind =
-  | 'Brief'
-  | 'Container'
+  | 'Problem'
+  | 'Unit'
   | 'Crew'
   | 'Task'
   | 'Project'
-  | 'SoftwareSystem'
-  | 'Relationship'
   | 'Session'
   | 'Standard'
   | 'Compute'
@@ -79,34 +70,15 @@ function phaseless(moves: string, still: string): LifecycleDef {
 
 const SESSION_TONES: Record<SessionPhase, Tone> = { Active: 'ok', Stale: 'waiting' }
 
-/** The Applied reasons of a Container to DataStore Relationship, as steps. */
-const APPLIED: Record<string, { label: string; tone: Tone; explanation: string }> = {
-  WaitingForScaffold: {
-    label: 'Waiting for the scaffold',
-    tone: 'waiting',
-    explanation: 'Its Connector is applied when the Container is scaffolded.',
-  },
-  AppliedAtScaffold: {
-    label: 'Applied at the scaffold',
-    tone: 'ok',
-    explanation: 'Its Connector was part of the Container’s scaffold.',
-  },
-  AddedAfterScaffold: {
-    label: 'Added after the scaffold',
-    tone: 'waiting',
-    explanation: 'The Container was scaffolded before it existed; the factory scaffolds once, so it is not applied.',
-  },
-}
-
 const CATALOG_STILL =
-  'Nothing: Containers name it, and it is rendered into their repositories when they are scaffolded. A new template ref reaches only new Containers.'
+  'Nothing: Units name it, and it is rendered into their repositories when they are scaffolded. A new template ref reaches only new Units.'
 
 const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
-  Brief: {
+  Problem: {
     path: [
       {
         phase: 'Pending',
-        person: 'Nothing yet: the first round starts by itself. You can add a prompt, or pause the Brief.',
+        person: 'Nothing yet: the first round starts by itself. You can add a prompt, or pause the Problem.',
       },
       {
         phase: 'Planning',
@@ -125,11 +97,12 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
     exits: [
       { phase: 'NeedsInput', person: "Answer the planner's question in a prompt; it starts the next round." },
       { phase: 'Failed', person: 'Read why the round failed, then add a prompt; it starts the next round.' },
+      { phase: 'HandWritten', person: 'Write its Units by hand: it has no idea, so no planner runs.' },
     ],
-    moves: 'A new prompt starts a round; with autopilot on, the Brief starts tending rounds by itself.',
-    describe: (phase) => describeBriefPhase(phase as BriefPhase | undefined),
+    moves: 'A new prompt starts a round; with autopilot on, the Problem starts tending rounds by itself.',
+    describe: (phase) => describeProblemPhase(phase as ProblemPhase | undefined),
   },
-  Container: {
+  Unit: {
     path: [
       { phase: 'Pending', person: 'Nothing, unless a condition below names something missing: create it.' },
       { phase: 'Scaffolding', person: 'Nothing: the factory is creating the repository.' },
@@ -140,19 +113,18 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
     ],
     exits: [{ phase: 'Failed', person: 'Fix what the failed condition names, then retry the scaffold.' }],
     moves: 'Scaffolded once, when created; a bump of its Standard’s ref opens an update pull request.',
-    describe: (phase) => describeContainerPhase(phase as ContainerPhase | undefined),
+    describe: (phase) => describeUnitPhase(phase as UnitPhase | undefined),
   },
   Crew: {
     path: [
       {
         phase: 'Waiting',
-        person:
-          'Fix what its Ready condition names, such as a Container that isn’t Ready yet; the Crew goes on by itself.',
+        person: 'Fix what its Ready condition names, such as a Unit that isn’t Ready yet; the Crew goes on by itself.',
       },
       {
         phase: 'Idle',
         person:
-          'Nothing is ready to pick up. Label an issue with acceptance criteria status/ready in its Container’s repository, and the Crew takes it.',
+          'Nothing is ready to pick up. Label an issue with acceptance criteria status/ready in its Unit’s repository, and the Crew takes it.',
       },
       { phase: 'Working', person: 'Nothing: its Tasks run. Follow them below.' },
     ],
@@ -168,7 +140,7 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
   },
   Task: {
     path: [
-      { phase: 'Pending', person: 'Nothing: it waits for its Container, an earlier Task or a free agent slot.' },
+      { phase: 'Pending', person: 'Nothing: it waits for its Unit, an earlier Task or a free agent slot.' },
       { phase: 'Implementing', person: 'Nothing: the agent writes the change in a sandbox.' },
       {
         phase: 'Checking',
@@ -208,33 +180,9 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
     describe: (phase) => describeTaskPhase(phase as TaskPhase | undefined),
   },
   Project: phaseless(
-    'One per namespace, made by the chart or the planner; it counts what its namespace holds.',
+    'One per namespace, made by the chart or the planner; its layout and preferences apply to each Problem that sets none.',
     'Nothing: pick it to see its story. Its conditions say when something about the namespace is wrong.',
   ),
-  SoftwareSystem: phaseless(
-    'Part of the model; its counts follow its Containers.',
-    'Nothing: its Containers are where the work is. Open one below.',
-  ),
-  Relationship: {
-    path: [
-      { phase: 'WaitingForScaffold', person: 'Nothing: its Connector is applied when the Container is scaffolded.' },
-      { phase: 'AppliedAtScaffold', person: 'Nothing: its Connector is in the Container’s repository.' },
-    ],
-    exits: [
-      {
-        phase: 'AddedAfterScaffold',
-        person:
-          'Add what its Connector would have, by hand, in the Container’s repository: the factory scaffolds a Container once and never again.',
-      },
-    ],
-    moves: 'Only a Container to DataStore relationship moves: the Container’s scaffold applies its Connector.',
-    describe: (phase) =>
-      (phase ? APPLIED[phase] : undefined) ?? {
-        label: 'Not reported yet',
-        tone: 'unknown',
-        explanation: 'The factory has not reported whether it is applied.',
-      },
-  },
   Session: {
     path: [{ phase: 'Active', person: 'Open it in the editor to join the work.' }],
     exits: [
@@ -254,29 +202,29 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
     'Nothing: read what it found. It can’t change: to compare again, make a new one.',
   ),
   Standard: phaseless(
-    'A catalog entry. A new template ref opens an update pull request on each Ready Container that names it; the factory merges it once its checks pass.',
-    'Nothing: its Containers’ update pull requests carry a new ref; open a Container to see its own.',
+    'A catalog entry. A new template ref opens an update pull request on each Ready Unit that names it; the factory merges it once its checks pass.',
+    'Nothing: its Units’ update pull requests carry a new ref; open a Unit to see its own.',
   ),
-  Compute: phaseless('A catalog entry, rendered into a Container once, at its scaffold.', CATALOG_STILL),
-  Deployment: phaseless('A catalog entry, rendered into a Container once, at its scaffold.', CATALOG_STILL),
+  Compute: phaseless('A catalog entry, rendered into a Unit once, at its scaffold.', CATALOG_STILL),
+  Deployment: phaseless('A catalog entry, rendered into a Unit once, at its scaffold.', CATALOG_STILL),
   Bundle: phaseless(
-    'The four catalog entries a team picked together. A Container names it instead of the four; the factory expands it into the Container’s status until the scaffold, and marks a Ready Container BundleCurrent=False when the Bundle changes afterwards.',
-    'Nothing: a Ready Container keeps what the Bundle named when it was scaffolded, and a Bundle fix reaches a Container not yet scaffolded by itself. To follow a changed Bundle after the scaffold, create a new Container.',
+    'The four catalog entries a team picked together. A Unit names it instead of the four; the factory expands it into the Unit’s status until the scaffold, and marks a Ready Unit BundleCurrent=False when the Bundle changes afterwards.',
+    'Nothing: a Ready Unit keeps what the Bundle named when it was scaffolded, and a Bundle fix reaches a Unit not yet scaffolded by itself. To follow a changed Bundle after the scaffold, create a new Unit.',
   ),
   Domain: phaseless(
-    'A catalog entry: what a system is about. Its system names it, and it is rendered into each of the system’s Containers once, at their scaffold, under docs/agents/domain/<name>/.',
-    'Nothing: a scaffolded Container keeps the Domains it was scaffolded with, and a new template ref or a Domain named later reaches only new Containers; the Container reports the difference as DomainsApplied.',
+    'A catalog entry: what a Problem is about. Its Problem names it, and it is rendered into each of the Problem’s Units once, at their scaffold, under docs/agents/domain/<name>/.',
+    'Nothing: a scaffolded Unit keeps the Domains it was scaffolded with, and a new template ref or a Domain named later reaches only new Units; the Unit reports the difference as DomainsApplied.',
   ),
   GitProvider: phaseless(
-    'Where the factory creates each Container’s repository, with the credentials of the Secret it names.',
-    'Nothing, unless a Container fails to create its repository: then check the Secret it names, in the cluster.',
+    'Where the factory creates each Unit’s repository, with the credentials of the Secret it names.',
+    'Nothing, unless a Unit fails to create its repository: then check the Secret it names, in the cluster.',
   ),
   DeployTarget: phaseless(
-    'A place Containers ship to. The factory checks the credential of the Secret it names, and ships each release of the Containers that name it, through the tool that owns the place.',
+    'A place Units ship to. The factory checks the credential of the Secret it names, and ships each release of the Units that name it, through the tool that owns the place.',
     'Nothing while it is Ready. Otherwise its Ready condition says what to fix: the Secret it names, in the cluster, or what the target refused.',
   ),
   TestEnvironment: phaseless(
-    'Tools the agents’ runs and CI lease. A run of an issue labelled env/<name>, or of a Container whose Standard or Framework names it, takes a lease before its sandbox and returns it when it ends or is suspended; the provider ends a lease past its time.',
+    'Tools the agents’ runs and CI lease. A run of an issue labelled env/<name>, or of a Unit whose Standard or Framework names it, takes a lease before its sandbox and returns it when it ends or is suspended; the provider ends a lease past its time.',
     'Nothing while it is Ready. Otherwise its Ready condition says what to fix: an image that isn’t pinned, the project’s fence for its pods, or a remote one’s credential, whose CredentialsValid condition says what is wrong with the Secret it names; past the day’s budget, raise limits.budgetUSDPerDay or wait for tomorrow.',
   ),
 }
@@ -284,16 +232,6 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
 /** Whether the kind has phases to show on a stepper. */
 export function hasPhases(kind: LifecycleKind): boolean {
   return LIFECYCLES[kind].path.length > 0
-}
-
-/** Where a Relationship is on its lifecycle: its Applied condition's reason, when it has one. */
-export function relationshipPhase(relationship: Relationship): string | undefined {
-  return relationship.status?.conditions?.find((c) => c.type === 'Applied')?.reason
-}
-
-/** Whether the factory applies this Relationship: only a Container to DataStore one adds a Connector. */
-export function appliesConnector(relationship: Relationship): boolean {
-  return relationship.spec.source.kind === 'Container' && relationship.spec.target.kind === 'DataStore'
 }
 
 /** Whether the shell has an object page for this kind. */
@@ -348,26 +286,26 @@ export function lifecycleOf(kind: LifecycleKind, phase: string | undefined): Lif
   }
 }
 
-/** The conditions that decide a Container's scaffold, in the order the operator checks them. */
+/** The conditions that decide a Unit's scaffold, in the order the operator checks them. */
 const SCAFFOLD_CONDITIONS = ['ReferencesResolved', 'ChoicesValid', 'RepositoryCreated', 'Scaffolded']
 
-/** The condition a Failed Container failed on: the first scaffold condition that is False. */
-export function failedCondition(container: Container): Condition | undefined {
-  if (container.status?.phase !== 'Failed') return undefined
+/** The condition a Failed Unit failed on: the first scaffold condition that is False. */
+export function failedCondition(unit: Unit): Condition | undefined {
+  if (unit.status?.phase !== 'Failed') return undefined
   for (const type of SCAFFOLD_CONDITIONS) {
-    const c = container.status.conditions?.find((x) => x.type === type)
+    const c = unit.status.conditions?.find((x) => x.type === type)
     if (c?.status === 'False') return c
   }
   return undefined
 }
 
-/** The command that makes the operator try a Failed Container's scaffold again. */
-export function retryCommand(container: Container): string {
-  const ns = container.metadata.namespace ?? 'default'
-  return `kubectl -n ${ns} annotate containers.factory.thopus.io ${container.metadata.name} factory.thopus.io/retry=$(date +%s) --overwrite`
+/** The command that makes the operator try a Failed Unit's scaffold again. */
+export function retryCommand(unit: Unit): string {
+  const ns = unit.metadata.namespace ?? 'default'
+  return `kubectl -n ${ns} annotate units.factory.thopus.io ${unit.metadata.name} factory.thopus.io/retry=$(date +%s) --overwrite`
 }
 
-/** The exact next step for a person on a Container, when there is one. */
+/** The exact next step for a person on a Unit, when there is one. */
 export interface NextStep {
   /** What to do, in a sentence. */
   text: string
@@ -402,9 +340,9 @@ export const STANDARD_WAITS_REASONS = [
 
 export type StandardWaitsReason = (typeof STANDARD_WAITS_REASONS)[number]
 
-/** A Standard that waits to come into the repository its Container adopted. */
+/** A Standard that waits to come into the repository its Unit adopted. */
 export interface StandardWaits {
-  /** The Standard the Container names. */
+  /** The Standard the Unit names. */
   standard: string
   reason: StandardWaitsReason
   /** StandardUpdated, False: why it waits, in the operator's words. */
@@ -417,47 +355,47 @@ export interface StandardWaits {
  * The pull request that brings a Standard into an adopted repository, while it
  * is open: status.standardAdoption has one and didn't stop.
  */
-export function standardAdoptionPullRequest(container: Container): { href: string; number?: number } | undefined {
-  const adoption = container.status?.standardAdoption
+export function standardAdoptionPullRequest(unit: Unit): { href: string; number?: number } | undefined {
+  const adoption = unit.status?.standardAdoption
   return adoption?.pullRequestURL && !adoption.stopped
     ? { href: adoption.pullRequestURL, number: adoption.pullRequest }
     : undefined
 }
 
 /**
- * "Its Standard waits to come in" (#172): the Container adopted its
+ * "Its Standard waits to come in" (#172): the Unit adopted its
  * repository, is Ready, names a Standard that status doesn't record (the
  * operator's awaitsStandard), and StandardUpdated is False with one of the
  * reasons that wait on a person: a pull request to merge or close, files to
  * bring to main, or a Standard that is missing, doesn't fit or doesn't render (#183). Until a person acts no agent works on
- * the repository. The Container's page, its next step and Needs you all read
+ * the repository. The Unit's page, its next step and Needs you all read
  * this one rule. An ordinary update that a person closed says UpdateClosed
- * too, on a Container whose Standard is recorded: that one is not this.
+ * too, on a Unit whose Standard is recorded: that one is not this.
  */
-export function standardWaits(container: Container): StandardWaits | undefined {
-  const status = container.status
-  const standard = choicesOf(container).standard
-  if (!container.spec.adopt || !standard || status?.phase !== 'Ready' || status.standard) return undefined
+export function standardWaits(unit: Unit): StandardWaits | undefined {
+  const status = unit.status
+  const standard = choicesOf(unit).standard
+  if (!unit.spec.adopt || !standard || status?.phase !== 'Ready' || status.standard) return undefined
   const condition = findCondition(status.conditions, 'StandardUpdated')
   const reason = STANDARD_WAITS_REASONS.find((r) => r === condition?.reason)
   if (condition?.status !== 'False' || !reason) return undefined
-  return { standard, reason, condition, pullRequest: standardAdoptionPullRequest(container) }
+  return { standard, reason, condition, pullRequest: standardAdoptionPullRequest(unit) }
 }
 
 /**
- * What a person does next on this Container: on Failed, fix the cause and
+ * What a person does next on this Unit: on Failed, fix the cause and
  * retry; while its Standard waits to come into the repository it adopted
  * (standardWaits), what that takes, with no retry line: the operator reads
  * main again when it moves; on a Standard update that waits (failed checks,
  * refused), its pull request; after one that left files out, those files.
  * Undefined when nothing waits on a person.
  */
-export function containerNextStep(container: Container): NextStep | undefined {
-  const status = container.status
+export function unitNextStep(unit: Unit): NextStep | undefined {
+  const status = unit.status
   if (status?.phase === 'Failed') {
-    const why = failedCondition(container)
+    const why = failedCondition(unit)
     const repo = status.repositoryURL ? { href: status.repositoryURL, label: 'Open the repository' } : undefined
-    const command = retryCommand(container)
+    const command = retryCommand(unit)
     switch (why?.reason) {
       case 'ForeignCommits':
         return {
@@ -478,7 +416,7 @@ export function containerNextStep(container: Container): NextStep | undefined {
         }
       case 'IdentityMismatch':
         return {
-          text: 'Make main’s .thopus.yaml name this project and container, then retry.',
+          text: 'Make main’s .thopus.yaml name this project and unit, then retry.',
           command,
           link: repo,
         }
@@ -497,7 +435,7 @@ export function containerNextStep(container: Container): NextStep | undefined {
       case 'UnsupportedType':
       case 'UnsupportedFramework':
         return {
-          text: 'Pick catalog entries that support this Container’s type; the change retries by itself.',
+          text: 'Pick catalog entries that support this Unit’s type; the change retries by itself.',
           command,
         }
       case 'NotWired':
@@ -514,7 +452,7 @@ export function containerNextStep(container: Container): NextStep | undefined {
         return { text: 'Fix what the failed condition names, then retry the scaffold.', command, link: repo }
     }
   }
-  const waits = standardWaits(container)
+  const waits = standardWaits(unit)
   if (waits) {
     const repo = status?.repositoryURL ? { href: status.repositoryURL, label: 'Open the repository' } : undefined
     switch (waits.reason) {
@@ -535,36 +473,36 @@ export function containerNextStep(container: Container): NextStep | undefined {
         }
       case 'UpdateClosed':
         return {
-          text: `The pull request was closed without ${waits.standard}’s files, so no agent works on the repository. Bring the files the condition names to main, or name no Standard. A new pull request comes when the Standard’s ref or the Container’s checks change.`,
+          text: `The pull request was closed without ${waits.standard}’s files, so no agent works on the repository. Bring the files the condition names to main, or name no Standard. A new pull request comes when the Standard’s ref or the Unit’s checks change.`,
           link: repo,
         }
       case 'UnsupportedFramework': {
         const page = { kind: 'Standard', name: waits.standard, label: `Open Standard ${waits.standard}` }
-        // A Container that names a Bundle can name neither a frameworkRef nor another Standard
+        // A Unit that names a Bundle can name neither a frameworkRef nor another Standard
         // beside it, and its bundleRef can't change (the API refuses each): it gets here only
         // when the Standard's list changed under it, and that list is where it is fixed.
-        if (choicesOf(container).bundle) {
+        if (choicesOf(unit).bundle) {
           return {
-            text: `${waits.standard} no longer lists the Framework this Container’s Bundle named, and a Container that names a Bundle can name no other Framework or Standard. Fix it in the Standard’s supportedFrameworks. No pull request opens and no agent works on the repository until then.`,
+            text: `${waits.standard} no longer lists the Framework this Unit’s Bundle named, and a Unit that names a Bundle can name no other Framework or Standard. Fix it in the Standard’s supportedFrameworks. No pull request opens and no agent works on the repository until then.`,
             page,
           }
         }
         return {
-          text: `${waits.standard} fits only the Frameworks it lists. Name one of them as the Container’s frameworkRef (nothing is scaffolded from it), or name another Standard. No pull request opens and no agent works on the repository until then.`,
+          text: `${waits.standard} fits only the Frameworks it lists. Name one of them as the Unit’s frameworkRef (nothing is scaffolded from it), or name another Standard. No pull request opens and no agent works on the repository until then.`,
           page,
         }
       }
       // #183: a Standard a person fixes. The operator reads it again when it changes.
       case 'NotFound':
-        // A Container that names a Bundle can name no other Standard (its bundleRef can't change),
+        // A Unit that names a Bundle can name no other Standard (its bundleRef can't change),
         // so only creating this one fixes it. The Standard's own page does not exist to link.
-        if (choicesOf(container).bundle) {
+        if (choicesOf(unit).bundle) {
           return {
-            text: `The Standard ${waits.standard}, which this Container’s Bundle names, does not exist, and a Container that names a Bundle can name no other Standard. Create it. No pull request opens and no agent works on the repository until then.`,
+            text: `The Standard ${waits.standard}, which this Unit’s Bundle names, does not exist, and a Unit that names a Bundle can name no other Standard. Create it. No pull request opens and no agent works on the repository until then.`,
           }
         }
         return {
-          text: `The Container names the Standard ${waits.standard}, which does not exist. Create it, or name another Standard. No pull request opens and no agent works on the repository until then.`,
+          text: `The Unit names the Standard ${waits.standard}, which does not exist. Create it, or name another Standard. No pull request opens and no agent works on the repository until then.`,
         }
       case 'UnpinnedRef':
         return {
@@ -620,23 +558,23 @@ export function containerNextStep(container: Container): NextStep | undefined {
     const url = behind.findLast((b) => b.pullRequestURL)?.pullRequestURL
     return {
       text: `${standard.name}’s updates left ${n === 1 ? 'a file' : `${n} files`} out that the repository changed in the same lines: ${files}. Take ${standard.name} ${standard.ref}’s version with the command below, or keep the repository’s with factory.thopus.io/standard-keep=${standard.ref} instead.`,
-      command: standardTakeCommand(container),
+      command: standardTakeCommand(unit),
       link: url ? { href: url, label: 'Open the update pull request' } : undefined,
     }
   }
   return undefined
 }
 
-/** The command that takes the Standard's version of the files its updates left out (design.md, *A Standard's fixes reach its Containers*). */
-export function standardTakeCommand(container: Container): string {
-  const ns = container.metadata.namespace ?? 'default'
-  return `kubectl -n ${ns} annotate container ${container.metadata.name} factory.thopus.io/standard-take=${container.status?.standard?.ref ?? ''}`
+/** The command that takes the Standard's version of the files its updates left out (design.md, *A Standard's fixes reach its Units*). */
+export function standardTakeCommand(unit: Unit): string {
+  const ns = unit.metadata.namespace ?? 'default'
+  return `kubectl -n ${ns} annotate unit ${unit.metadata.name} factory.thopus.io/standard-take=${unit.status?.standard?.ref ?? ''}`
 }
 
 /** The command that keeps the repository's version of the files the Standard's updates left out. */
-export function standardKeepCommand(container: Container): string {
-  const ns = container.metadata.namespace ?? 'default'
-  return `kubectl -n ${ns} annotate container ${container.metadata.name} factory.thopus.io/standard-keep=${container.status?.standard?.ref ?? ''}`
+export function standardKeepCommand(unit: Unit): string {
+  const ns = unit.metadata.namespace ?? 'default'
+  return `kubectl -n ${ns} annotate unit ${unit.metadata.name} factory.thopus.io/standard-keep=${unit.status?.standard?.ref ?? ''}`
 }
 
 /**
@@ -644,8 +582,8 @@ export function standardKeepCommand(container: Container): string {
  * take of the Standard's version of the files left out reads as a take, any
  * other as an update to its ref.
  */
-export function describeStandardUpdate(container: Container): { title: string; text: string } | undefined {
-  const standard = container.status?.standard
+export function describeStandardUpdate(unit: Unit): { title: string; text: string } | undefined {
+  const standard = unit.status?.standard
   const update = standard?.update
   if (!standard || !update) return undefined
   if (update.take) {
@@ -672,13 +610,13 @@ export function describeStandardUpdate(container: Container): { title: string; t
 /**
  * The pull request that brings a Standard into an adopted repository
  * (status.standardAdoption), open or stopped, in a heading and a sentence. It
- * names the Standard the pull request is for: the Container may name another
+ * names the Standard the pull request is for: the Unit may name another
  * since, and the operator closes this one once that Standard fits.
  */
-export function describeStandardAdoption(container: Container): { title: string; text: string } | undefined {
-  const adoption = container.status?.standardAdoption
+export function describeStandardAdoption(unit: Unit): { title: string; text: string } | undefined {
+  const adoption = unit.status?.standardAdoption
   if (!adoption) return undefined
-  const name = adoption.name || choicesOf(container).standard || 'its Standard'
+  const name = adoption.name || choicesOf(unit).standard || 'its Standard'
   const title = `Bringing in ${name} at ${adoption.ref}`
   switch (adoption.stopped || undefined) {
     case undefined:
@@ -689,12 +627,12 @@ export function describeStandardAdoption(container: Container): { title: string;
     case 'UpdateClosed':
       return {
         title,
-        text: 'Its pull request was closed without merging, so no agent works on the repository. Files brought to main by hand are found; a new pull request comes when the Standard’s ref or the Container’s checks change.',
+        text: 'Its pull request was closed without merging, so no agent works on the repository. Files brought to main by hand are found; a new pull request comes when the Standard’s ref or the Unit’s checks change.',
       }
     case 'StandardFilesDiffer':
       return {
         title,
-        text: 'Its pull request merged, but main holds a file the Standard protects with other content, so no agent works on the repository. The factory compares again when main moves; a new pull request comes when the Standard’s ref or the Container’s checks change.',
+        text: 'Its pull request merged, but main holds a file the Standard protects with other content, so no agent works on the repository. The factory compares again when main moves; a new pull request comes when the Standard’s ref or the Unit’s checks change.',
       }
     default:
       return { title, text: `Stopped (${adoption.stopped}).` }
@@ -716,11 +654,11 @@ export function resumeCrewCommand(crew: Crew): string {
 /**
  * What a person does next on this Crew: re-run its last release's failed runs;
  * fix what keeps its release from publishing; settle a target changed under
- * its Brief; resume it, through its Brief
- * when the Brief is what paused it; or fix what keeps it Waiting. Undefined
+ * its Problem; resume it, through its Problem
+ * when the Problem is what paused it; or fix what keeps it Waiting. Undefined
  * when nothing waits on a person.
  */
-export function crewNextStep(crew: Crew, briefs: Brief[]): NextStep | undefined {
+export function crewNextStep(crew: Crew, problems: Problem[]): NextStep | undefined {
   const status = crew.status
   const release = status?.lastRelease
   if (release?.run === 'Failed') {
@@ -736,12 +674,12 @@ export function crewNextStep(crew: Crew, briefs: Brief[]): NextStep | undefined 
       text: `Publishing ${release.tag}${to ? ` to ${to.repository}` : ''} failed${release.publish.message ? `: ${release.publish.message}` : ''}. Fix what it names${to ? `, such as the token in Secret ${to.tokenSecretRef.name}` : ''}; the Crew tries again each time it reads the issues.`,
     }
   }
-  const target = briefTarget(crew)
+  const target = problemTarget(crew)
   if (target?.held) {
     const own = crew.spec.publishReleases?.github.repository
     return {
-      text: `Its release target differs from Brief ${target.brief}’s: the Crew says ${own ?? 'publish nowhere'}, the Brief ${target.target?.github.repository ?? 'another'}. Nothing is published until they agree: pick one under Releases below, or change the Brief’s spec.releases.`,
-      page: { kind: 'Brief', name: target.brief, label: `Open Brief ${target.brief}` },
+      text: `Its release target differs from Problem ${target.problem}’s: the Crew says ${own ?? 'publish nowhere'}, the Problem ${target.target?.github.repository ?? 'another'}. Nothing is published until they agree: pick one under Releases below, or change the Problem’s spec.releases.`,
+      page: { kind: 'Problem', name: target.problem, label: `Open Problem ${target.problem}` },
     }
   }
   if (release?.goModule?.state === 'Invalid') {
@@ -757,29 +695,26 @@ export function crewNextStep(crew: Crew, briefs: Brief[]): NextStep | undefined 
   }
   if (status?.phase === 'Paused') {
     const ns = crew.metadata.namespace ?? ''
-    const brief = briefs.find(
+    const problem = problems.find(
       (b) =>
         (b.metadata.namespace ?? '') === ns &&
         b.spec.paused &&
         b.status?.created?.some((c) => c.kind === 'Crew' && c.name === crew.metadata.name),
     )
-    if (brief) {
+    if (problem) {
       return {
-        text: `Its Brief ${brief.metadata.name} is paused, and with it every Crew the Brief made. Resume the Brief to resume them.`,
-        page: { kind: 'Brief', name: brief.metadata.name, label: `Open Brief ${brief.metadata.name}` },
+        text: `Its Problem ${problem.metadata.name} is paused, and with it every Crew the Problem made. Resume the Problem to resume them.`,
+        page: { kind: 'Problem', name: problem.metadata.name, label: `Open Problem ${problem.metadata.name}` },
       }
     }
     return { text: 'Resume it when it should pick up issues again:', command: resumeCrewCommand(crew) }
   }
   const ready = findCondition(status?.conditions, 'Ready')
   if (status?.phase === 'Waiting' && ready?.status === 'False') {
-    const container = crew.spec.containerRef.name
+    const unit = crew.spec.unitRef.name
     return {
       text: `It can’t pick up issues${ready.message ? `: ${ready.message}` : ''}.`,
-      page:
-        ready.reason === 'ContainerNotReady'
-          ? { kind: 'Container', name: container, label: `Open Container ${container}` }
-          : undefined,
+      page: ready.reason === 'UnitNotReady' ? { kind: 'Unit', name: unit, label: `Open Unit ${unit}` } : undefined,
     }
   }
   return undefined

@@ -15,7 +15,7 @@ export const STAGES: { key: Stage; label: string; doing: string; explanation: st
     key: 'queued',
     label: 'Queued',
     doing: 'queued',
-    explanation: 'Waiting for its Container, or for an earlier Task on it',
+    explanation: 'Waiting for its Unit, or for an earlier Task on it',
   },
   {
     key: 'slot',

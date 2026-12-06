@@ -13,8 +13,8 @@ const obj = (name: string, namespace: string, displayName?: string) => ({
 function items() {
   const story = {
     ...emptyStory('webshop'),
-    containers: [obj('orders-api', 'webshop', 'Orders API'), obj('storefront', 'webshop')],
-    people: [obj('customer', 'webshop', 'Customer')],
+    units: [obj('orders-api', 'webshop', 'Orders API'), obj('storefront', 'webshop')],
+    problems: [obj('checkout', 'webshop', 'Customer checkout')],
     tasks: [obj('orders-api-21', 'webshop')],
   } as unknown as ReturnType<typeof emptyStory>
   const factory = {
@@ -35,7 +35,7 @@ describe('the command palette’s entries', () => {
     expect(all.slice(0, 7).map((i) => i.label)).toEqual([
       'Needs you',
       'Loop',
-      'Briefs',
+      'Problems',
       'Story',
       'Work',
       'Factory',
@@ -47,9 +47,9 @@ describe('the command palette’s entries', () => {
     ])
     const objects = all.filter((i) => i.type === 'object').map((i) => `${i.label} ${i.hint}`)
     expect(objects).toEqual([
-      'Person customer webshop',
-      'Container orders-api webshop',
-      'Container storefront webshop',
+      'Problem checkout webshop',
+      'Unit orders-api webshop',
+      'Unit storefront webshop',
       'Task orders-api-21 webshop',
       'Crew orders-api webshop',
       'Agent implementer webshop',
@@ -64,7 +64,7 @@ describe('the command palette’s entries', () => {
       name: 'orders-api-21',
       full: undefined,
     })
-    expect(objectTarget('Person', 'customer', 'webshop')).toMatchObject({
+    expect(objectTarget('Connector', 'postgres', 'webshop')).toMatchObject({
       area: 'story',
       project: 'webshop',
       kind: undefined,
@@ -77,7 +77,7 @@ describe('the command palette’s entries', () => {
     expect(loop.target).toMatchObject({ area: 'loop', kind: undefined, name: undefined, tab: undefined })
   })
 
-  it('keeps a project picked from Loop or Briefs in that area', () => {
+  it('keeps a project picked from Loop or Problems in that area', () => {
     const fromLoop = paletteItems({ projects: [project('lens')], area: 'loop' })
     expect(fromLoop.find((i) => i.type === 'project')!.target).toMatchObject({ area: 'loop', project: 'lens' })
   })
@@ -93,12 +93,12 @@ describe('matching a query', () => {
   })
 
   it('matches a display name too', () => {
-    expect(labels('Orders API')).toContain('Container orders-api')
-    expect(labels('customer')).toEqual(['Person customer'])
+    expect(labels('Orders API')).toContain('Unit orders-api')
+    expect(labels('customer')).toEqual(['Problem checkout'])
   })
 
   it('ranks the name’s start first, the closest name before a longer one, and an area before an object', () => {
-    expect(labels('orders').slice(0, 3)).toEqual(['Container orders-api', 'Crew orders-api', 'Task orders-api-21'])
+    expect(labels('orders').slice(0, 3)).toEqual(['Crew orders-api', 'Unit orders-api', 'Task orders-api-21'])
     expect(labels('work')[0]).toBe('Work')
   })
 
@@ -118,7 +118,7 @@ describe('matching a query', () => {
 
   it('finds a query’s letters in order, fuzzily, after the substring matches', () => {
     expect(labels('oapi21')).toEqual(['Task orders-api-21'])
-    expect(labels('stfr')).toEqual(['Container storefront'])
+    expect(labels('stfr')).toEqual(['Unit storefront'])
     expect(labels('zzz')).toEqual([])
   })
 

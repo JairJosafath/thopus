@@ -14,7 +14,7 @@ import type { Crew } from './types'
 
 const base: Crew = {
   metadata: { name: 'orders-api', namespace: 'webshop' },
-  spec: { containerRef: { name: 'orders-api' }, implementer: { name: 'i' }, reviewer: { name: 'r' } },
+  spec: { unitRef: { name: 'orders-api' }, implementer: { name: 'i' }, reviewer: { name: 'r' } },
 }
 const publishing: Crew = {
   ...base,

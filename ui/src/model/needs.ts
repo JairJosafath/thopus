@@ -3,7 +3,7 @@
 // item comes from status, never from timing, and says why in the condition's
 // own words and where it is done: a place in the UI, a link out, a kubectl line.
 
-import type { Brief, Condition, Container, Crew, Project, StandardFile, Task } from '../k8s/types'
+import type { Problem, Condition, Unit, Crew, Project, StandardFile, Task } from '../k8s/types'
 import { findCondition } from '../k8s/types'
 import type { Area } from './areas'
 import { failureAnswered } from './attention'
@@ -12,12 +12,10 @@ import { time } from './factory'
 import { hasPage, STANDARD_FIX_REASONS, standardKeepCommand, standardTakeCommand, standardWaits } from './lifecycle'
 import { compareText } from './order'
 
-export type NeedKind = 'Brief' | 'Container' | 'Task' | 'Crew'
+export type NeedKind = 'Problem' | 'Unit' | 'Task' | 'Crew'
 
 /** A place in the UI, as the URL says it: an area, or an object's page. */
-export type Place =
-  | { area: Area; project?: string; view?: 'containers'; system?: string }
-  | { page: { ns: string; kind: string; name: string } }
+export type Place = { area: Area; project?: string } | { page: { ns: string; kind: string; name: string } }
 
 export interface Need {
   /** Tells items apart: kind, namespace, name and what is asked. */
@@ -40,7 +38,7 @@ export interface Need {
   command?: string
   /**
    * The two answers to a Standard's files left out, at the Standard's ref the
-   * Container's status names: a button each with actions on, else their commands,
+   * Unit's status names: a button each with actions on, else their commands,
    * and the files left out with what the Standard changed in each.
    */
   standardAnswer?: { ref: string; take: string; keep: string; files: StandardFile[] }
@@ -48,8 +46,8 @@ export interface Need {
 
 export interface NeedsInput {
   projects: Project[]
-  briefs: Brief[]
-  containers: Container[]
+  problems: Problem[]
+  units: Unit[]
   crews: Crew[]
   tasks: Task[]
 }
@@ -67,16 +65,16 @@ export const STANDARD_UPDATE_HELD = ['ChecksFailed', 'UpdateRefused']
  */
 export const MODULE_NOT_FETCHABLE = ['InvalidModule', 'NotFetchable']
 
-/** Condition reasons that say a Container is on its way, not why it failed. */
+/** Condition reasons that say a Unit is on its way, not why it failed. */
 const IN_PROGRESS = ['Scaffolding', 'WaitingForScaffold']
 
 /** Every item, grouped by namespace in name order, oldest first within each. */
 export function needs(input: NeedsInput): Need[] {
   const items: Need[] = [
-    ...input.briefs.flatMap(briefNeeds),
-    ...input.containers.flatMap(containerNeeds),
+    ...input.problems.flatMap(problemNeeds),
+    ...input.units.flatMap(unitNeeds),
     ...input.tasks.flatMap((t) => taskNeeds(t, input)),
-    ...input.crews.flatMap((c) => crewNeeds(c, input.containers)),
+    ...input.crews.flatMap((c) => crewNeeds(c, input.units)),
   ]
   return items.sort(
     (a, b) =>
@@ -91,7 +89,7 @@ export function needs(input: NeedsInput): Need[] {
 }
 
 /** The kinds an item can be of, in the order Needs you's filter chips show them. */
-export const NEED_KINDS: NeedKind[] = ['Brief', 'Container', 'Task', 'Crew']
+export const NEED_KINDS: NeedKind[] = ['Problem', 'Unit', 'Task', 'Crew']
 
 /** How many items there are of each kind that has any, in NEED_KINDS order: Needs you's filter chips. */
 export function kindCounts(items: Need[]): { kind: NeedKind; count: number }[] {
@@ -129,49 +127,49 @@ function why(c: Condition | undefined, fallback: string) {
   return { reason: c?.reason || fallback, message: c?.message ?? '', since: c?.lastTransitionTime }
 }
 
-function briefNeeds(brief: Brief): Need[] {
-  const ns = brief.metadata.namespace ?? ''
-  const place = placeOf('Brief', ns, brief.metadata.name, {
-    label: 'Open its Brief',
-    to: { area: 'briefs', project: ns },
+function problemNeeds(problem: Problem): Need[] {
+  const ns = problem.metadata.namespace ?? ''
+  const place = placeOf('Problem', ns, problem.metadata.name, {
+    label: 'Open its Problem',
+    to: { area: 'problems', project: ns },
   })
   const items: Need[] = []
   for (const [type, title] of [
     ['NeedsInput', 'needs your input'],
     ['NeedsYou', 'has something only you can decide'],
   ] as const) {
-    const c = findCondition(brief.status?.conditions, type)
+    const c = findCondition(problem.status?.conditions, type)
     if (c?.status !== 'True') continue
-    items.push({ ...base('Brief', brief, type), title, ...why(c, type), place, links: [] })
+    items.push({ ...base('Problem', problem, type), title, ...why(c, type), place, links: [] })
   }
   return items
 }
 
-function containerNeeds(c: Container): Need[] {
+function unitNeeds(c: Unit): Need[] {
   const ns = c.metadata.namespace ?? ''
-  const place = placeOf('Container', ns, c.metadata.name, {
+  const place = placeOf('Unit', ns, c.metadata.name, {
     label: 'Find it in Story',
-    to: { area: 'story', project: ns, view: 'containers', system: c.spec.softwareSystemRef.name },
+    to: { area: 'story', project: ns },
   })
   const items: Need[] = []
   if (c.status?.phase === 'Failed') {
     const unmet = (c.status.conditions ?? []).filter((cond) => cond.status === 'False')
     const failed = unmet.find((cond) => !IN_PROGRESS.includes(cond.reason ?? '')) ?? unmet[0]
     items.push({
-      ...base('Container', c, 'Failed'),
+      ...base('Unit', c, 'Failed'),
       title: 'failed to scaffold',
       ...why(failed, 'Failed'),
       place,
       links: c.status.repositoryURL ? [{ label: 'Its repository', url: c.status.repositoryURL }] : [],
-      command: `kubectl -n ${ns} annotate container ${c.metadata.name} factory.thopus.io/retry=$(date +%s) --overwrite`,
+      command: `kubectl -n ${ns} annotate unit ${c.metadata.name} factory.thopus.io/retry=$(date +%s) --overwrite`,
     })
   }
   // #95: a repository adopted with no Standard is protected by its own checks,
-  // and only a person can name them when main reports none the Container asks for.
+  // and only a person can name them when main reports none the Unit asks for.
   const protection = findCondition(c.status?.conditions, 'Protected')
   if (protection?.status === 'False') {
     items.push({
-      ...base('Container', c, 'Unprotected'),
+      ...base('Unit', c, 'Unprotected'),
       title: 'needs its checks named before agents can work on it',
       ...why(protection, 'NoMatchingCheck'),
       place,
@@ -184,13 +182,13 @@ function containerNeeds(c: Container): Need[] {
   if (waits) {
     // A pull request still open while the Standard doesn't fit is no way out: nothing is read
     // or done until it fits, so merging it unblocks nothing. The next step links it only on
-    // PullRequestOpen too (containerNextStep).
+    // PullRequestOpen too (unitNextStep).
     const pr = waits.reason === 'PullRequestOpen' ? waits.pullRequest : undefined
     const repo = c.status?.repositoryURL
     // #183: a Standard that is missing, doesn't fit or doesn't render is fixed on the Standard.
     const fixed = STANDARD_FIX_REASONS.some((r) => r === waits.reason)
     items.push({
-      ...base('Container', c, 'StandardWaits'),
+      ...base('Unit', c, 'StandardWaits'),
       title: 'has a Standard waiting on you',
       ...why(waits.condition, waits.reason),
       place,
@@ -207,7 +205,7 @@ function containerNeeds(c: Container): Need[] {
   if (updated?.status === 'False' && STANDARD_UPDATE_HELD.includes(updated.reason ?? '')) {
     const url = c.status?.standard?.update?.pullRequestURL
     items.push({
-      ...base('Container', c, 'StandardUpdated'),
+      ...base('Unit', c, 'StandardUpdated'),
       title: 'has a Standard update waiting on you',
       ...why(updated, 'StandardUpdated'),
       place,
@@ -217,7 +215,7 @@ function containerNeeds(c: Container): Need[] {
   if (updated?.status === 'False' && updated.reason === 'FilesBehind') {
     const urls = [...new Set((c.status?.standard?.behind ?? []).flatMap((b) => b.pullRequestURL ?? []))]
     items.push({
-      ...base('Container', c, 'StandardFilesBehind'),
+      ...base('Unit', c, 'StandardFilesBehind'),
       title: 'has Standard files left out of an update',
       ...why(updated, 'FilesBehind'),
       place,
@@ -238,12 +236,12 @@ function containerNeeds(c: Container): Need[] {
 export type AwaitingRow = DeployRow & { entry: NonNullable<DeployRow['entry']>; awaiting: string }
 
 /**
- * The Container's deploys that wait for a person's approval: the entries the
+ * The Unit's deploys that wait for a person's approval: the entries the
  * operator says wait (rows, each with the version in awaiting), and whether
  * Deployed says a deploy waits while no entry names it. The Needs you item and
  * the Loop's "Reviewing the product" stage both read it from here.
  */
-export function approvalWaits(c: Container): { rows: AwaitingRow[]; unnamed: boolean } {
+export function approvalWaits(c: Unit): { rows: AwaitingRow[]; unnamed: boolean } {
   const deployed = findCondition(c.status?.conditions, 'Deployed')
   const all = deploysOf(c)
   const rows = all.filter((r): r is AwaitingRow => Boolean(r.awaiting && r.entry))
@@ -256,7 +254,7 @@ export function approvalWaits(c: Container): { rows: AwaitingRow[]; unnamed: boo
 export const DEPLOY_HELD = ['WaitingForApproval', 'DeployFailed']
 
 /**
- * A Container's deploys that wait on a person: an item per entry waiting for
+ * A Unit's deploys that wait on a person: an item per entry waiting for
  * approval, with the kubectl line that approves its version, per entry Failed,
  * and per deploy whose target's tool reports it Degraded. Each is read from its
  * own entry, not from Deployed, which names only the first reason in its order:
@@ -264,7 +262,7 @@ export const DEPLOY_HELD = ['WaitingForApproval', 'DeployFailed']
  * Deployed that waits for approval or says a deploy failed with no entry saying
  * which is one item from the condition.
  */
-function deployNeeds(c: Container, place: Need['place']): Need[] {
+function deployNeeds(c: Unit, place: Need['place']): Need[] {
   const deployed = findCondition(c.status?.conditions, 'Deployed')
   const held = deployed?.status === 'False' && DEPLOY_HELD.includes(deployed.reason ?? '') ? deployed.reason : undefined
   const rows = deploysOf(c)
@@ -281,7 +279,7 @@ function deployNeeds(c: Container, place: Need['place']): Need[] {
     const approval = approvals.rows.find((r) => r.target === row.target)
     if (approval) {
       items.push({
-        ...base('Container', c, `Approve|${row.target}`),
+        ...base('Unit', c, `Approve|${row.target}`),
         title: `waits for your approval of ${row.awaiting} at ${row.target}`,
         ...entry(row),
         place,
@@ -291,7 +289,7 @@ function deployNeeds(c: Container, place: Need['place']): Need[] {
     }
     if (row.status?.phase === 'Failed') {
       items.push({
-        ...base('Container', c, `DeployFailed|${row.target}`),
+        ...base('Unit', c, `DeployFailed|${row.target}`),
         title: `failed to deploy${row.status.wantedVersion ? ` ${row.status.wantedVersion}` : ''} to ${row.target}`,
         ...entry(row),
         place,
@@ -299,12 +297,12 @@ function deployNeeds(c: Container, place: Need['place']): Need[] {
       })
     }
   }
-  // Status that names no entry in that state still says the Container waits: one item from the condition.
+  // Status that names no entry in that state still says the Unit waits: one item from the condition.
   const named =
     held === 'WaitingForApproval' ? rows.some((r) => r.awaiting) : rows.some((r) => r.status?.phase === 'Failed')
   if (held && !named) {
     items.push({
-      ...base('Container', c, `Deployed|${held}`),
+      ...base('Unit', c, `Deployed|${held}`),
       title: held === 'WaitingForApproval' ? 'has a deploy waiting for your approval' : 'has a deploy that failed',
       ...why(deployed, held),
       place,
@@ -314,7 +312,7 @@ function deployNeeds(c: Container, place: Need['place']): Need[] {
   for (const row of rows) {
     if (row.status?.health !== 'Degraded') continue
     items.push({
-      ...base('Container', c, `Degraded|${row.target}`),
+      ...base('Unit', c, `Degraded|${row.target}`),
       title: `runs ${row.status.version || 'a version'} degraded at ${row.target}`,
       reason: 'Degraded',
       message: row.status.message || `The tool of DeployTarget ${row.target} reports what runs there Degraded`,
@@ -361,7 +359,7 @@ function taskNeeds(task: Task, input: NeedsInput): Need[] {
     ]
   }
   if (s?.phase === 'Failed') {
-    if (failureAnswered(task, time(s.completedAt) ?? 0, input.tasks, input.briefs)) return []
+    if (failureAnswered(task, time(s.completedAt) ?? 0, input.tasks, input.problems)) return []
     const links = []
     if (s.issueURL) links.push({ label: `Its issue${task.spec.issue ? ` #${task.spec.issue}` : ''}`, url: s.issueURL })
     if (s.pullRequestURL) links.push({ label: `Its pull request #${s.pullRequest ?? ''}`, url: s.pullRequestURL })
@@ -378,14 +376,14 @@ function taskNeeds(task: Task, input: NeedsInput): Need[] {
   return []
 }
 
-function crewNeeds(crew: Crew, containers: Container[]): Need[] {
+function crewNeeds(crew: Crew, units: Unit[]): Need[] {
   const ns = crew.metadata.namespace ?? ''
   const place = placeOf('Crew', ns, crew.metadata.name, { label: 'Open Work', to: { area: 'work' } })
   const items: Need[] = []
   const released = findCondition(crew.status?.conditions, 'Released')
   if (released?.status === 'False' && RELEASE_HELD_BY_PERSON.includes(released.reason ?? '')) {
-    const repo = containers.find(
-      (c) => c.metadata.namespace === crew.metadata.namespace && c.metadata.name === crew.spec.containerRef.name,
+    const repo = units.find(
+      (c) => c.metadata.namespace === crew.metadata.namespace && c.metadata.name === crew.spec.unitRef.name,
     )?.status?.repositoryURL
     items.push({
       ...base('Crew', crew, 'Released'),

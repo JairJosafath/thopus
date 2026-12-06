@@ -1,5 +1,5 @@
 // The Standard page's ref bump in the browser (design.md, UI actions): the
-// dialog that counts the Containers getting an update pull request, cancel,
+// dialog that counts the Units getting an update pull request, cancel,
 // confirm, a ref the API server refuses, and in OIDC mode with nobody signed
 // in, a page that says to sign in. A fake Kubernetes API, server.mjs with
 // actions on in front of it, and the built UI in Chromium.
@@ -20,11 +20,11 @@ const NS = 'webshop'
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
 const PAGE = `/?project=${NS}&ns=${NS}&kind=Standard&name=python-standard`
 
-function container(name, phase, standard = 'python-standard') {
+function unit(name, phase, standard = 'python-standard') {
   return {
     metadata: { name },
     spec: {
-      softwareSystemRef: { name: 'webshop-core' },
+      problemRef: { name: 'webshop' },
       type: 'service',
       gitProviderRef: { name: 'gitea' },
       frameworkRef: { name: 'python-fastapi' },
@@ -36,7 +36,7 @@ function container(name, phase, standard = 'python-standard') {
 
 function seed(api) {
   api.add('projects', { metadata: { name: NS }, spec: { displayName: 'Webshop' } })
-  api.add('softwaresystems', { metadata: { name: 'webshop-core' }, spec: { displayName: 'Webshop Core' } })
+  api.add('problems', { metadata: { name: 'webshop' }, spec: { displayName: 'Webshop' } })
   api.add('standards', {
     metadata: { name: 'python-standard' },
     spec: {
@@ -46,10 +46,10 @@ function seed(api) {
       supportedFrameworks: ['python-fastapi'],
     },
   })
-  api.add('containers', container('orders-api', 'Ready'))
-  api.add('containers', container('payments', 'Ready'))
-  api.add('containers', container('search', 'Failed'))
-  api.add('containers', container('storefront', 'Ready', 'node-standard'))
+  api.add('units', unit('orders-api', 'Ready'))
+  api.add('units', unit('payments', 'Ready'))
+  api.add('units', unit('search', 'Failed'))
+  api.add('units', unit('storefront', 'Ready', 'node-standard'))
 }
 
 /** The fake API, and server.mjs in front of it with UI actions in `actions` mode. */
@@ -107,13 +107,13 @@ describe('the Standard page’s ref bump', () => {
       if (env) await stop(env)
     })
 
-    it('counts the Ready Containers on it in the dialog, and cancelling writes nothing', async () => {
+    it('counts the Ready Units on it in the dialog, and cancelling writes nothing', async () => {
       assert.equal(await refBox().inputValue(), 'v1.2.0')
       await refBox().fill('v1.3.0')
       await panel().getByRole('button', { name: 'Bump the ref…' }).click()
       await dialog('v1.3.0').waitFor({ timeout: 5000 })
       await dialog('v1.3.0')
-        .getByText('2 Containers on python-standard will get an update pull request: orders-api, payments.')
+        .getByText('2 Units on python-standard will get an update pull request: orders-api, payments.')
         .waitFor({ timeout: 5000 })
       await dialog('v1.3.0').getByText('Not Ready, so no pull request: search.').waitFor({ timeout: 5000 })
       await shot(page, 'ui-standard-bump-dialog.png')

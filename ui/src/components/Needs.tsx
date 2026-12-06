@@ -8,28 +8,28 @@
 // columns (docs/plans/done/ui-shell.md, step 2).
 
 import { useContext, useId, useState, type MouseEvent } from 'react'
-import type { ContainerWriter, StandardAnswer } from '../k8s/containers'
-import type { Problem } from '../k8s/sources'
+import type { UnitWriter, StandardAnswer } from '../k8s/units'
+import type { Trouble } from '../k8s/sources'
 import type { Project } from '../k8s/types'
 import { hrefFor, SessionContext, type UrlState } from '../lib/hooks'
 import { STORED_KEYS, useStoredSet } from '../lib/prefs'
 import { byProject, kindCounts, type Need, type NeedKind, type Place } from '../model/needs'
 import { SignInLink } from './Account'
 import { LeftOutFiles } from './bits'
-import { writeError, type WriteError } from './briefs/errors'
-import { FormError } from './briefs/PromptForm'
+import { writeError, type WriteError } from './problems/errors'
+import { FormError } from './problems/PromptForm'
 import { ChevronDownIcon, ExternalLinkIcon } from './icons'
 import { PanelState } from './PanelState'
 import './needs.css'
 
-/** Leaves an object page and any system the URL had selected. */
-const PLACE_ONLY = { ns: undefined, kind: undefined, name: undefined, system: undefined }
+/** Leaves an object page. */
+const PLACE_ONLY = { ns: undefined, kind: undefined, name: undefined }
 
 export function NeedsArea({
   items,
   projects,
   loaded,
-  problems,
+  troubles,
   setUrl,
   writer,
 }: {
@@ -37,10 +37,10 @@ export function NeedsArea({
   projects: Project[]
   loaded: boolean
   /** The failed reads: any of them may hide an item. */
-  problems: Problem[]
+  troubles: Trouble[]
   setUrl: (next: Partial<UrlState>) => void
   /** Sends the answers items offer, with actions on. */
-  writer: ContainerWriter
+  writer: UnitWriter
 }) {
   const [kind, setKind] = useState<NeedKind>()
   const [folded, fold] = useStoredSet(STORED_KEYS.needsFolded)
@@ -76,10 +76,10 @@ export function NeedsArea({
       </header>
       <PanelState
         loaded={loaded}
-        problems={problems}
+        troubles={troubles}
         empty={items.length === 0}
         loading="Loading what waits on a person…"
-        emptyText="Nothing waits on you. Briefs, Containers, Tasks and Crews will show up here when one does."
+        emptyText="Nothing waits on you. Problems, Units, Tasks and Crews will show up here when one does."
       >
         <div className="needs-groups">
           {groups.map((g) => (
@@ -120,7 +120,7 @@ function NeedsGroup({
   folded: boolean
   onFold: (folded: boolean) => void
   setUrl: (next: Partial<UrlState>) => void
-  writer: ContainerWriter
+  writer: UnitWriter
 }) {
   const id = useId()
   return (
@@ -155,7 +155,7 @@ function NeedItem({
 }: {
   item: Need
   setUrl: (next: Partial<UrlState>) => void
-  writer: ContainerWriter
+  writer: UnitWriter
 }) {
   const to = { ...PLACE_ONLY, ...placeUrl(item.place.to) }
   return (
@@ -203,7 +203,7 @@ function Answers({
 }: {
   item: Need
   answer: NonNullable<Need['standardAnswer']>
-  writer: ContainerWriter
+  writer: UnitWriter
 }) {
   const session = useContext(SessionContext)
   const [sending, setSending] = useState<StandardAnswer>()
@@ -273,8 +273,6 @@ function placeUrl(p: Place): Partial<UrlState> {
   if ('page' in p) return { ...p.page }
   return {
     area: p.area,
-    view: p.view ?? 'context',
-    system: p.system,
     ...(p.project ? { project: p.project } : {}),
   }
 }

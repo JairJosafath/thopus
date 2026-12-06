@@ -1,24 +1,24 @@
-// A Brief's requests: the GitHub issues of its releases repositories and the
+// A Problem's requests: the GitHub issues of its releases repositories and the
 // items of its request sources it takes as input to planning
 // (docs/plans/done/brief-requests.md, docs/plans/done/requests-and-chat.md). For
-// display, how far each got; for the Brief page's buttons, the releases list
+// display, how far each got; for the Problem page's buttons, the releases list
 // that accepts or declines an issue, the request source entry that does so for
 // an item, and what sets a releases entry's requests. The CRD judges every value.
 
 import {
   findCondition,
-  type Brief,
-  type BriefRelease,
-  type BriefRequest,
-  type BriefRequestSource,
-  type BriefRequests,
-  type BriefRequestsMode,
-  type BriefRequestStage,
+  type Problem,
+  type ProblemRelease,
+  type ProblemRequest,
+  type ProblemRequestSource,
+  type ProblemRequests,
+  type ProblemRequestsMode,
+  type ProblemRequestStage,
 } from '../k8s/types'
 import type { Tone } from './describe'
 
 /** Each mode of spec.releases[].requests, as a label and one line on what it does. */
-export const REQUEST_MODES: Record<BriefRequestsMode, { label: string; explanation: string }> = {
+export const REQUEST_MODES: Record<ProblemRequestsMode, { label: string; explanation: string }> = {
   Off: { label: 'Off', explanation: 'Reads no issue of the repository.' },
   Ask: {
     label: 'Ask',
@@ -53,7 +53,7 @@ export interface RequestView {
   /** A GitHub login, or the display name of whoever made the item; unset when nobody is named. */
   author?: string
   url?: string
-  stage: BriefRequestStage
+  stage: ProblemRequestStage
   /** The stage in a word or two, and its colour. */
   stageLabel: string
   tone: Tone
@@ -62,7 +62,7 @@ export interface RequestView {
   since?: string
 }
 
-/** A Brief's requests, for display. */
+/** A Problem's requests, for display. */
 export interface RequestsView {
   /** The open requests, oldest first, as far as status lists them. */
   list: RequestView[]
@@ -85,7 +85,7 @@ export interface RequestsView {
   settledSources: Record<string, number[]>
 }
 
-const STAGES: Record<BriefRequestStage, { label: string; tone: Tone }> = {
+const STAGES: Record<ProblemRequestStage, { label: string; tone: Tone }> = {
   Waiting: { label: 'Waits for you', tone: 'waiting' },
   Accepted: { label: 'Accepted', tone: 'waiting' },
   Planning: { label: 'Planning', tone: 'progress' },
@@ -104,7 +104,7 @@ export function httpUrl(url: string | undefined): string | undefined {
   return url && /^https?:\/\/[^\s/?#\\]/i.test(url) ? url : undefined
 }
 
-export function describeRequest(r: BriefRequest): RequestView {
+export function describeRequest(r: ProblemRequest): RequestView {
   const stage = STAGES[r.stage] ?? { label: r.stage, tone: 'unknown' as Tone }
   // A request names its repository, or its source and key; one that names
   // neither, which the CRD refuses, still reads as its number.
@@ -130,7 +130,7 @@ export function describeRequest(r: BriefRequest): RequestView {
 }
 
 /** What happened to a request and what comes next. */
-function requestDetail(r: BriefRequest): string {
+function requestDetail(r: ProblemRequest): string {
   const round = r.round ? `Round ${r.round}` : 'A round'
   const issues = r.issues?.length ? ` as ${r.issues.join(', ')}` : ''
   const release = r.release ? `, in release ${r.release}` : ''
@@ -146,25 +146,25 @@ function requestDetail(r: BriefRequest): string {
     case 'Skipped':
       return `${round} skipped it${r.why?.trim() ? `: ${r.why.trim()}` : '.'}`
     case 'Declined':
-      return 'Declined; the Brief says so on the issue and closes it.'
+      return 'Declined; the Problem says so on the issue and closes it.'
     case 'Released':
-      return `Shipped${r.release ? ` in ${r.release}` : ''}; the Brief says so on the issue and closes it.`
+      return `Shipped${r.release ? ` in ${r.release}` : ''}; the Problem says so on the issue and closes it.`
     default:
       return ''
   }
 }
 
-export function describeRequests(brief: Brief): RequestsView {
-  const status = brief.status ?? {}
+export function describeRequests(problem: Problem): RequestsView {
+  const status = problem.status ?? {}
   const list = (status.requests ?? []).map(describeRequest)
   const condition = findCondition(status.conditions, 'Requests')
   return {
     list,
     waiting: status.requestsWaiting ?? list.length,
     taking:
-      (brief.spec.releases ?? []).some((r) => takesRequests(r.requests)) ||
-      (brief.spec.requestSources ?? []).some(takesSourceRequests),
-    fromSources: (brief.spec.requestSources ?? []).some(takesSourceRequests),
+      (problem.spec.releases ?? []).some((r) => takesRequests(r.requests)) ||
+      (problem.spec.requestSources ?? []).some(takesSourceRequests),
+    fromSources: (problem.spec.requestSources ?? []).some(takesSourceRequests),
     failure:
       condition?.status === 'False'
         ? { reason: condition.reason ?? 'Unknown', message: condition.message?.trim() ?? '' }
@@ -178,12 +178,12 @@ export function describeRequests(brief: Brief): RequestsView {
 }
 
 /** Whether requests set so read the repository's issues. */
-export function takesRequests(requests: BriefRequests | undefined): boolean {
+export function takesRequests(requests: ProblemRequests | undefined): boolean {
   return Boolean(requests?.mode && requests.mode !== 'Off')
 }
 
 /** Whether a request source reads items: unset mode is Ask, the CRD's default. */
-export function takesSourceRequests(source: BriefRequestSource): boolean {
+export function takesSourceRequests(source: ProblemRequestSource): boolean {
   return source.mode !== 'Off'
 }
 
@@ -209,7 +209,7 @@ export function splitSourceRequest(name: string): { source: string; key: string 
  * the end of its key (ENG-412); undefined when neither names one, so no
  * button answers for a number the page guessed.
  */
-export function requestOfName(name: string, listed: BriefRequest[] = []): RequestRef | undefined {
+export function requestOfName(name: string, listed: ProblemRequest[] = []): RequestRef | undefined {
   const issue = splitRequest(name)
   if (issue) return issue
   const item = splitSourceRequest(name)
@@ -223,7 +223,7 @@ export function requestOfName(name: string, listed: BriefRequest[] = []): Reques
 export type RequestAnswer = 'accept' | 'decline'
 
 /** The entry of releases that takes requests from repository; GitHub names are case-insensitive. */
-function requestsEntry(releases: BriefRelease[], repository: string): number {
+function requestsEntry(releases: ProblemRelease[], repository: string): number {
   const repo = repository.toLowerCase()
   return releases.findIndex((r) => r.github.repository.toLowerCase() === repo && takesRequests(r.requests))
 }
@@ -236,18 +236,18 @@ function requestsEntry(releases: BriefRelease[], repository: string): number {
  * cap of 200 (#824).
  */
 export function answerRequest(
-  releases: BriefRelease[],
+  releases: ProblemRelease[],
   repository: string,
   number: number,
   answer: RequestAnswer,
   settled: number[] = [],
-): BriefRelease[] | undefined {
+): ProblemRelease[] | undefined {
   const i = requestsEntry(releases, repository)
   if (i < 0) return undefined
   const requests = releases[i].requests!
   const [to, from] = answer === 'accept' ? (['accepted', 'declined'] as const) : (['declined', 'accepted'] as const)
   const keep = (n: number) => n !== number && !settled.includes(n)
-  const next: BriefRequests = { ...requests, [to]: [...(requests[to] ?? []).filter(keep), number] }
+  const next: ProblemRequests = { ...requests, [to]: [...(requests[to] ?? []).filter(keep), number] }
   const rest = (requests[from] ?? []).filter(keep)
   if (rest.length) next[from] = rest
   else delete next[from]
@@ -256,7 +256,7 @@ export function answerRequest(
 
 /** How spec.releases answers the request already, if it does. */
 export function requestAnswered(
-  releases: BriefRelease[],
+  releases: ProblemRelease[],
   repository: string,
   number: number,
 ): 'accepted' | 'declined' | undefined {
@@ -276,7 +276,7 @@ export function requestAnswered(
 export interface SourceAnswer {
   /** The entry's place in spec.requestSources. */
   index: number
-  entry: BriefRequestSource
+  entry: ProblemRequestSource
   accepted?: number[]
   declined?: number[]
 }
@@ -289,7 +289,7 @@ export interface SourceAnswer {
  * when no entry of that name reads items.
  */
 export function answerSourceRequest(
-  sources: BriefRequestSource[],
+  sources: ProblemRequestSource[],
   source: string,
   number: number,
   answer: RequestAnswer,
@@ -308,7 +308,7 @@ export function answerSourceRequest(
 
 /** How the request source answers the item already, if it does. */
 export function sourceRequestAnswered(
-  sources: BriefRequestSource[],
+  sources: ProblemRequestSource[],
   source: string,
   number: number,
 ): 'accepted' | 'declined' | undefined {
@@ -329,12 +329,12 @@ export function splitNames(typed: string): string[] {
  * else to keep.
  */
 export function withRequests(
-  previous: BriefRequests | undefined,
-  mode: BriefRequestsMode,
+  previous: ProblemRequests | undefined,
+  mode: ProblemRequestsMode,
   authors: string[],
   teams: string[],
-): BriefRequests | undefined {
-  const next: BriefRequests = { mode }
+): ProblemRequests | undefined {
+  const next: ProblemRequests = { mode }
   if (authors.length) next.authors = authors
   if (teams.length) next.teams = teams
   if (previous?.accepted?.length) next.accepted = previous.accepted
@@ -344,7 +344,7 @@ export function withRequests(
 }
 
 /** A releases entry with requests set, or without any when undefined. */
-export function entryWithRequests(release: BriefRelease, requests: BriefRequests | undefined): BriefRelease {
+export function entryWithRequests(release: ProblemRelease, requests: ProblemRequests | undefined): ProblemRelease {
   const next = { ...release }
   if (requests) next.requests = requests
   else delete next.requests
@@ -352,7 +352,7 @@ export function entryWithRequests(release: BriefRelease, requests: BriefRequests
 }
 
 /** An entry's requests in one line, for the settings: "Ask, from ada and acme/maintainers". */
-export function requestsSummary(requests: BriefRequests | undefined): string {
+export function requestsSummary(requests: ProblemRequests | undefined): string {
   if (!takesRequests(requests)) return 'takes no requests'
   const who = [...(requests!.authors ?? []), ...(requests!.teams ?? [])]
   const names = who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : (who[0] ?? 'nobody')

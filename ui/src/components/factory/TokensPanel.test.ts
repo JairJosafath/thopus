@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { demoStory } from '../../demo/fixture'
-import type { Problem } from '../../k8s/sources'
+import type { Trouble } from '../../k8s/sources'
 import type { Agent, Task } from '../../k8s/types'
 import { TokensPanel } from './TokensPanel'
 
@@ -14,13 +14,13 @@ const text = (html: string) =>
 
 const story = demoStory(Date.parse('2026-10-16T04:00:00Z'))
 
-function panel(tasks: Task[] = story.tasks, loaded = true, agents: Agent[] = story.agents, problems: Problem[] = []) {
+function panel(tasks: Task[] = story.tasks, loaded = true, agents: Agent[] = story.agents, troubles: Trouble[] = []) {
   return renderToStaticMarkup(
     createElement(TokensPanel, {
       tasks,
       agents,
       loaded,
-      problems,
+      troubles,
       pageHref: (ns: string, kind: string, name: string) => `/?ns=${ns}&kind=${kind}&name=${name}`,
     }),
   )
@@ -85,7 +85,7 @@ describe('What agent runs use (#1086)', () => {
   })
 
   it('tells an Agent it can’t read from one that is gone', () => {
-    const forbidden: Problem = { what: 'agents', code: 403, message: 'agents is forbidden', resource: 'agents' }
+    const forbidden: Trouble = { what: 'agents', code: 403, message: 'agents is forbidden', resource: 'agents' }
     expect(text(panel(story.tasks, true, [], [forbidden]))).toContain(
       'The Agents could not be read, so the limit of Agent claude-implementer is unknown.',
     )

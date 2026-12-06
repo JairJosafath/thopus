@@ -2,20 +2,20 @@
 // page of its kind once it is loaded, or what keeps it from showing (not
 // there, still loading, or a read the API server refused).
 
-import type { BriefWriter } from '../../k8s/briefs'
-import type { ContainerWriter } from '../../k8s/containers'
+import type { ProblemWriter } from '../../k8s/problems'
+import type { UnitWriter } from '../../k8s/units'
 import type { CrewWriter } from '../../k8s/crews'
 import type { StandardWriter } from '../../k8s/standards'
 import { RESOURCES, type K8sObject } from '../../k8s/types'
-import { problemsOf, type Connection, type StoryData } from '../../k8s/sources'
+import { troublesOf, type Connection, type StoryData } from '../../k8s/sources'
 import type { LifecycleKind } from '../../model/lifecycle'
-import { BriefPage } from './BriefPage'
+import { ProblemPage } from './ProblemPage'
 import { BundlePage, CatalogPage, DomainPage, GitProviderPage } from './CatalogPages'
-import { ContainerPage } from './ContainerPage'
+import { UnitPage } from './UnitPage'
 import { DeployTargetPage } from './DeployPages'
 import { CrewPage } from './CrewPage'
-import { ProjectPage, RelationshipPage, SessionPage, SystemPage } from './ModelPages'
-import { ReadProblems } from '../Status'
+import { ProjectPage, SessionPage } from './ModelPages'
+import { ReadTroubles } from '../Status'
 import { StandardActions } from './StandardActions'
 import { BenchmarkPage } from './BenchmarkPage'
 import { TaskPage } from './TaskPage'
@@ -24,13 +24,11 @@ import '../objects.css'
 
 /** Where each kind's objects are in the story data, and the plural its read is reported under. */
 const WHERE: Record<LifecycleKind, { list: (d: StoryData) => K8sObject[]; resource: string }> = {
-  Brief: { list: (d) => d.briefs, resource: RESOURCES.briefs },
-  Container: { list: (d) => d.containers, resource: RESOURCES.containers },
+  Problem: { list: (d) => d.problems, resource: RESOURCES.problems },
+  Unit: { list: (d) => d.units, resource: RESOURCES.units },
   Crew: { list: (d) => d.crews, resource: RESOURCES.crews },
   Task: { list: (d) => d.tasks, resource: RESOURCES.tasks },
   Project: { list: (d) => (d.project ? [d.project] : []), resource: RESOURCES.projects },
-  SoftwareSystem: { list: (d) => d.systems, resource: RESOURCES.softwareSystems },
-  Relationship: { list: (d) => d.relationships, resource: RESOURCES.relationships },
   Session: { list: (d) => d.sessions, resource: RESOURCES.sessions },
   Standard: { list: (d) => d.standards, resource: RESOURCES.standards },
   Compute: { list: (d) => d.computes, resource: RESOURCES.computes },
@@ -49,7 +47,7 @@ export function ObjectPage({
   data,
   connection,
   writer,
-  containerWriter,
+  unitWriter,
   crewWriter,
   standardWriter,
 }: {
@@ -57,14 +55,14 @@ export function ObjectPage({
   name: string
   data: StoryData
   connection: Connection
-  writer: BriefWriter
-  containerWriter: ContainerWriter
+  writer: ProblemWriter
+  unitWriter: UnitWriter
   crewWriter: CrewWriter
   standardWriter: StandardWriter
 }) {
-  const page = pageFor(kind, name, data, connection, writer, containerWriter, crewWriter, standardWriter)
+  const page = pageFor(kind, name, data, connection, writer, unitWriter, crewWriter, standardWriter)
   if (page) return page
-  const failed = problemsOf(connection, WHERE[kind].resource)
+  const failed = troublesOf(connection, WHERE[kind].resource)
   return (
     <div className="shell-page">
       <section className="panel" aria-label={`${kind} ${name}`}>
@@ -73,7 +71,7 @@ export function ObjectPage({
         </div>
         <h1 className="panel-title mono">{name}</h1>
         {failed.length ? (
-          <ReadProblems problems={failed} />
+          <ReadTroubles troubles={failed} />
         ) : (
           <p className="panel-text">
             {/* An optional kind's list may come after the required ones. */}
@@ -92,33 +90,31 @@ function pageFor(
   name: string,
   data: StoryData,
   connection: Connection,
-  writer: BriefWriter,
-  containerWriter: ContainerWriter,
+  writer: ProblemWriter,
+  unitWriter: UnitWriter,
   crewWriter: CrewWriter,
   standardWriter: StandardWriter,
 ) {
   const named = <T extends K8sObject>(list: T[]) => list.find((o) => o.metadata.name === name)
   switch (kind) {
-    case 'Brief': {
-      const brief = named(data.briefs)
-      return brief && <BriefPage brief={brief} agents={data.agents} writer={writer} />
+    case 'Problem': {
+      const problem = named(data.problems)
+      return problem && <ProblemPage problem={problem} agents={data.agents} units={data.units} writer={writer} />
     }
-    case 'Container': {
-      const container = named(data.containers)
+    case 'Unit': {
+      const unit = named(data.units)
       return (
-        container && (
-          <ContainerPage
+        unit && (
+          <UnitPage
             key={`${data.namespace}/${name}`}
-            container={container}
-            relationships={data.relationships}
+            unit={unit}
             sessions={data.sessions}
             frameworks={data.frameworks}
-            briefs={data.briefs}
             crews={data.crews}
             deployTargets={data.deployTargets}
             domains={data.domains}
             project={data.project}
-            writer={containerWriter}
+            writer={unitWriter}
           />
         )
       )
@@ -132,11 +128,11 @@ function pageFor(
             crew={crew}
             agents={data.agents}
             tasks={data.tasks}
-            containers={data.containers}
+            units={data.units}
             standards={data.standards}
-            briefs={data.briefs}
+            problems={data.problems}
             writer={crewWriter}
-            briefWriter={writer}
+            problemWriter={writer}
           />
         )
       )
@@ -149,14 +145,6 @@ function pageFor(
       const project = data.project?.metadata.name === name ? data.project : undefined
       return project && <ProjectPage project={project} data={data} connection={connection} />
     }
-    case 'SoftwareSystem': {
-      const system = named(data.systems)
-      return system && <SystemPage system={system} data={data} />
-    }
-    case 'Relationship': {
-      const relationship = named(data.relationships)
-      return relationship && <RelationshipPage relationship={relationship} data={data} />
-    }
     case 'Session': {
       const session = named(data.sessions)
       return session && <SessionPage session={session} data={data} />
@@ -168,39 +156,37 @@ function pageFor(
           <CatalogPage
             kind="Standard"
             entry={standard}
-            containers={data.containers}
+            units={data.units}
             crews={data.crews}
             connection={connection}
-            actions={<StandardActions standard={standard} containers={data.containers} writer={standardWriter} />}
+            actions={<StandardActions standard={standard} units={data.units} writer={standardWriter} />}
           />
         )
       )
     }
     case 'Compute': {
       const compute = named(data.computes)
-      return compute && <CatalogPage kind="Compute" entry={compute} containers={data.containers} />
+      return compute && <CatalogPage kind="Compute" entry={compute} units={data.units} />
     }
     case 'Deployment': {
       const deployment = named(data.deployments)
-      return deployment && <CatalogPage kind="Deployment" entry={deployment} containers={data.containers} />
+      return deployment && <CatalogPage kind="Deployment" entry={deployment} units={data.units} />
     }
     case 'Bundle': {
       const bundle = named(data.bundles)
-      return (
-        bundle && <BundlePage bundle={bundle} catalog={data} containers={data.containers} connection={connection} />
-      )
+      return bundle && <BundlePage bundle={bundle} catalog={data} units={data.units} connection={connection} />
     }
     case 'Domain': {
       const domain = named(data.domains)
-      return domain && <DomainPage domain={domain} systems={data.systems} containers={data.containers} />
+      return domain && <DomainPage domain={domain} problems={data.problems} units={data.units} />
     }
     case 'GitProvider': {
       const provider = named(data.gitProviders)
-      return provider && <GitProviderPage provider={provider} containers={data.containers} />
+      return provider && <GitProviderPage provider={provider} units={data.units} />
     }
     case 'DeployTarget': {
       const target = named(data.deployTargets)
-      return target && <DeployTargetPage target={target} containers={data.containers} />
+      return target && <DeployTargetPage target={target} units={data.units} />
     }
     case 'Benchmark': {
       const bench = named(data.benchmarks)

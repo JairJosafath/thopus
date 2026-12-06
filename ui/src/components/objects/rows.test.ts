@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Brief, Crew, Relationship, Task, TaskTransition } from '../../k8s/types'
+import type { Problem, Crew, Task, TaskTransition, Unit } from '../../k8s/types'
 import { describeHandoffs } from '../../model/tokens'
-import { agentRuns, briefTimeline, crewTasks, relationshipsOf, taskTimeline } from './rows'
+import { agentRuns, problemTimeline, crewTasks, taskTimeline, unitRefsOf } from './rows'
 
-describe('briefTimeline', () => {
+describe('problemTimeline', () => {
   it('turns each round into an entry, with the question when it asked one', () => {
-    const brief = {
+    const problem = {
       metadata: { name: 'shop' },
       spec: { idea: 'a shop' },
       status: {
@@ -15,8 +15,8 @@ describe('briefTimeline', () => {
           { round: 3, outcome: 'RoundFailed', summary: 'The plan did not validate' },
         ],
       },
-    } as Brief
-    expect(briefTimeline(brief)).toEqual([
+    } as Problem
+    expect(problemTimeline(problem)).toEqual([
       { key: '1', title: 'Round 1 applied', detail: 'Planned the shop', tone: 'ok' },
       { key: '2', title: 'Round 2 asked you', detail: 'Which payment provider?', tone: 'waiting' },
       { key: '3', title: 'Round 3 failed', detail: 'The plan did not validate', tone: 'error' },
@@ -24,25 +24,41 @@ describe('briefTimeline', () => {
   })
 })
 
-describe('relationshipsOf', () => {
-  const rel = (name: string, source: string, target: string, applied?: [string, string]): Relationship => ({
-    metadata: { name },
-    spec: { source: { kind: 'Container', name: source }, target: { kind: 'DataStore', name: target } },
-    status: applied ? { conditions: [{ type: 'Applied', status: applied[0] as 'True', reason: applied[1] }] } : {},
+describe('unitRefsOf', () => {
+  const unit = (status: Unit['status']): Unit => ({
+    metadata: { name: 'api' },
+    spec: {
+      problemRef: { name: 'shop' },
+      type: 'service',
+      gitProviderRef: { name: 'gitea' },
+      uses: [{ unit: 'web', bundles: true }, { unit: 'worker' }],
+      connectorRefs: ['postgres', 'redis'],
+    },
+    status,
   })
 
-  it('lists the Container’s Relationships with their Applied status and reason', () => {
-    const rows = relationshipsOf(
-      [
-        rel('api-db', 'api', 'db', ['True', 'AppliedAtScaffold']),
-        rel('api-cache', 'api', 'cache', ['False', 'AddedAfterScaffold']),
-        rel('web-db', 'web', 'db'),
-      ],
-      'api',
+  it('lists the Units it uses, then its Connectors with whether the scaffold took them', () => {
+    const rows = unitRefsOf(
+      unit({
+        scaffoldedFrom: ['go-service@v1'],
+        appliedConnectors: ['postgres'],
+        conditions: [{ type: 'Applied', status: 'False', reason: 'AddedAfterScaffold' }],
+      }),
     )
     expect(rows).toEqual([
-      { kind: 'Relationship', name: 'api-db', note: 'to DataStore db · Applied: True, AppliedAtScaffold' },
-      { kind: 'Relationship', name: 'api-cache', note: 'to DataStore cache · Applied: False, AddedAfterScaffold' },
+      { kind: 'Unit', name: 'web', note: 'uses it, bundled in its releases' },
+      { kind: 'Unit', name: 'worker', note: 'uses it' },
+      { kind: 'Connector', name: 'postgres', note: 'in its scaffold' },
+      { kind: 'Connector', name: 'redis', note: 'added after the scaffold, not applied' },
+    ])
+  })
+
+  it('says a Unit not scaffolded yet takes its Connectors at the scaffold', () => {
+    expect(unitRefsOf(unit({ phase: 'Pending' })).map((r) => r.note)).toEqual([
+      'uses it, bundled in its releases',
+      'uses it',
+      'applied at the scaffold',
+      'applied at the scaffold',
     ])
   })
 })
@@ -58,7 +74,7 @@ const step = (phase: TaskTransition['phase'], round: number, reason?: string, me
 function task(name: string, status: Task['status'], labels?: Record<string, string>): Task {
   return {
     metadata: { name, namespace: 'shop', labels, creationTimestamp: status?.history?.[0]?.at },
-    spec: { containerRef: { name: 'api' }, agentRef: { name: 'dev' }, reviewerRef: { name: 'rev' }, issue: 7 },
+    spec: { unitRef: { name: 'api' }, agentRef: { name: 'dev' }, reviewerRef: { name: 'rev' }, issue: 7 },
     status: { issueTitle: 'Refunds', ...status },
   }
 }
@@ -241,7 +257,7 @@ describe('crewTasks', () => {
   it('lists the Crew’s Tasks in its namespace, newest first, each linking to its page', () => {
     const crew = {
       metadata: { name: 'api', namespace: 'shop' },
-      spec: { containerRef: { name: 'api' }, implementer: { name: 'dev' }, reviewer: { name: 'rev' } },
+      spec: { unitRef: { name: 'api' }, implementer: { name: 'dev' }, reviewer: { name: 'rev' } },
     } as Crew
     const label = { 'factory.thopus.io/crew': 'api' }
     const tasks = [

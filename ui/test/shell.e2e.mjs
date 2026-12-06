@@ -21,8 +21,8 @@ const NOW = Date.parse('2026-06-01T12:00:00Z')
 /** Each area's link text, its `area=`, and a heading only that area shows. */
 const AREAS = [
   ['Needs you', 'needs', 'Needs you'],
-  ['Briefs', 'briefs', 'Briefs'],
-  ['Story', 'story', 'System context: the big picture'],
+  ['Problems', 'problems', 'Problems'],
+  ['Story', 'story', 'Problems and their units'],
   ['Work', 'work', 'Tasks'],
   ['Factory', 'factory', 'Agent slots'],
   ['About', 'about', 'About this factory'],
@@ -156,8 +156,8 @@ describe('the shell', () => {
   })
 
   it('opens an object in the drawer over the area, full width on request, and Esc leaves the area', async () => {
-    await page.goto(`${base}/?area=work&ns=${namespace}&kind=Container&name=orders-api`)
-    const drawer = page.getByRole('dialog', { name: 'Container orders-api' })
+    await page.goto(`${base}/?area=work&ns=${namespace}&kind=Unit&name=orders-api`)
+    const drawer = page.getByRole('dialog', { name: 'Unit orders-api' })
     await drawer.getByRole('heading', { name: 'orders-api' }).waitFor({ timeout: 10000 })
     // The area stays behind it, and current.
     assert.equal(await currentLabel(), 'Work')
@@ -174,25 +174,25 @@ describe('the shell', () => {
     await drawer.waitFor({ state: 'detached', timeout: 5000 })
     await page.getByRole('main').getByRole('heading', { name: 'orders-api' }).waitFor({ timeout: 10000 })
     params = new URL(page.url()).searchParams
-    assert.deepEqual([params.get('kind'), params.get('full')], ['Container', '1'])
+    assert.deepEqual([params.get('kind'), params.get('full')], ['Unit', '1'])
     await areaLink('Work').click()
     await heading('Tasks').waitFor({ timeout: 10000 })
     params = new URL(page.url()).searchParams
     assert.deepEqual([params.get('kind'), params.get('full')], [null, null])
   })
 
-  it('opens a Brief page from its card, and a Container page from what the Brief made', async () => {
-    await page.goto(`${base}/?area=briefs`)
-    // A Brief's card is a link to its page (docs/plans/done/ui-shell.md, step 2).
-    await page.getByRole('link', { name: /^Brief webshop / }).click()
-    const header = page.getByRole('region', { name: 'Brief webshop', exact: true })
+  it('opens a Problem page from its card, and a Unit page from what the Problem made', async () => {
+    await page.goto(`${base}/?area=problems`)
+    // A Problem's card is a link to its page (docs/plans/done/ui-shell.md, step 2).
+    await page.getByRole('link', { name: /^Problem webshop / }).click()
+    const header = page.getByRole('region', { name: 'Problem webshop', exact: true })
     await header.waitFor({ timeout: 10000 })
     let params = new URL(page.url()).searchParams
-    assert.deepEqual([params.get('ns'), params.get('kind'), params.get('name')], [namespace, 'Brief', 'webshop'])
-    assert.match(await page.title(), /^Brief webshop · thopus$/)
+    assert.deepEqual([params.get('ns'), params.get('kind'), params.get('name')], [namespace, 'Problem', 'webshop'])
+    assert.match(await page.title(), /^Problem webshop · thopus$/)
     // The lifecycle with Planned current, the rounds, and its writes: pause and prompt.
     assert.equal(await header.locator('[aria-current="step"]').textContent(), 'Planned')
-    await header.getByRole('button', { name: /^(Pause|Resume) brief webshop$/ }).waitFor({ timeout: 5000 })
+    await header.getByRole('button', { name: /^(Pause|Resume) problem webshop$/ }).waitFor({ timeout: 5000 })
     await page.getByRole('heading', { name: 'Rounds' }).first().waitFor({ timeout: 5000 })
     // Its sections are tabs: the timeline is its activity, what it made is related to it.
     await header.getByRole('tab', { name: 'Activity' }).click()
@@ -201,50 +201,50 @@ describe('the shell', () => {
     await header.getByRole('tab', { name: /^Related/ }).click()
     if (process.env.THOPUS_UI_SHOTS) {
       await page.waitForTimeout(300)
-      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-object-brief.png'), fullPage: true })
+      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-object-problem.png'), fullPage: true })
     }
 
-    // It made a Container and a Crew both named storefront.
-    await header.locator('a[href*="kind=Container"]', { hasText: /^storefront$/ }).click()
-    const container = page.getByRole('region', { name: 'Container storefront', exact: true })
-    await container.waitFor({ timeout: 10000 })
+    // It made a Unit and a Crew both named storefront.
+    await header.locator('a[href*="kind=Unit"]', { hasText: /^storefront$/ }).click()
+    const unit = page.getByRole('region', { name: 'Unit storefront', exact: true })
+    await unit.waitFor({ timeout: 10000 })
     params = new URL(page.url()).searchParams
-    assert.deepEqual([params.get('kind'), params.get('name')], ['Container', 'storefront'])
+    assert.deepEqual([params.get('kind'), params.get('name')], ['Unit', 'storefront'])
     // Failed, with the condition's reason and the exact retry line; another object opens on its first tab.
-    assert.equal(await container.locator('[aria-current="step"]').textContent(), 'Failed')
+    assert.equal(await unit.locator('[aria-current="step"]').textContent(), 'Failed')
     assert.equal(params.get('otab'), null)
-    await container.getByRole('tab', { name: 'Status' }).click()
-    await container.getByText('Choices valid: no · UnsupportedType').waitFor({ timeout: 5000 })
+    await unit.getByRole('tab', { name: 'Status' }).click()
+    await unit.getByText('Choices valid: no · UnsupportedType').waitFor({ timeout: 5000 })
     assert.equal(
-      await container.locator('.command-line code').textContent(),
-      `kubectl -n ${namespace} annotate containers.factory.thopus.io storefront factory.thopus.io/retry=$(date +%s) --overwrite`,
+      await unit.locator('.command-line code').textContent(),
+      `kubectl -n ${namespace} annotate units.factory.thopus.io storefront factory.thopus.io/retry=$(date +%s) --overwrite`,
     )
-    await container.getByRole('link', { name: 'Made by Brief webshop' }).waitFor({ timeout: 5000 })
+    await unit.getByRole('link', { name: 'Made by Problem webshop' }).waitFor({ timeout: 5000 })
     if (process.env.THOPUS_UI_SHOTS) {
       await page.waitForTimeout(300)
-      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-object-container.png'), fullPage: true })
+      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-object-unit.png'), fullPage: true })
     }
 
-    // Back returns through both pages to the Briefs.
+    // Back returns through both pages to the Problems.
     await page.goBack()
     await header.waitFor({ timeout: 10000 })
     await page.goBack()
-    await heading('Briefs').waitFor({ timeout: 10000 })
+    await heading('Problems').waitFor({ timeout: 10000 })
   })
 
-  it('opens a Ready Container page with its relationships and templates', async () => {
-    await page.goto(`${base}/?ns=${namespace}&kind=Container&name=orders-api`)
-    const container = page.getByRole('region', { name: 'Container orders-api', exact: true })
-    await container.waitFor({ timeout: 10000 })
-    assert.equal(await container.locator('[aria-current="step"]').textContent(), 'Ready')
+  it('opens a Ready Unit page with its Connectors and templates', async () => {
+    await page.goto(`${base}/?ns=${namespace}&kind=Unit&name=orders-api`)
+    const unit = page.getByRole('region', { name: 'Unit orders-api', exact: true })
+    await unit.waitFor({ timeout: 10000 })
+    assert.equal(await unit.locator('[aria-current="step"]').textContent(), 'Ready')
     await page.getByRole('heading', { name: 'What it is made from' }).waitFor({ timeout: 5000 })
-    await container.getByRole('tab', { name: /^Related/ }).click()
-    await container
-      .getByText(/Applied: True, AppliedAtScaffold/)
+    await unit.getByRole('tab', { name: /^Related/ }).click()
+    await unit
+      .getByText(/in its scaffold/)
       .first()
       .waitFor({ timeout: 5000 })
     // What a person does now names no command: the region holds the tabs too, whose deploys may.
-    assert.equal(await container.locator('.object-next .command-line').count(), 0)
+    assert.equal(await unit.locator('.object-next .command-line').count(), 0)
   })
 
   it('opens a Crew page from Work, and a Task page from the Crew', async () => {
@@ -333,37 +333,32 @@ describe('the shell', () => {
     await heading('Tasks').waitFor({ timeout: 10000 })
   })
 
-  it('tells the story in one line, and opens a page from a diagram node', async () => {
+  it('tells the story in one line, and opens a page from the list of Problems and their units', async () => {
     await page.goto(`${base}/?area=story`)
     const line = page.getByRole('navigation', { name: 'The project’s story' })
     await line.getByText('Releases').waitFor({ timeout: 10000 })
     assert.deepEqual(await line.locator('.storyline-label').allTextContents(), [
-      'Briefs',
+      'Problems',
       'Plan',
       'Model',
       'Repositories',
       'Tasks',
       'Releases',
     ])
-    // A system's box opens its page; Back returns to the diagram.
-    await page.locator('[data-node-id="SoftwareSystem/webshop-core"]').click()
-    await page.getByRole('region', { name: 'SoftwareSystem webshop-core', exact: true }).waitFor({ timeout: 10000 })
+    // A Problem's link opens its page; Back returns to the list.
+    await page.locator('[data-problem="webshop"] .problem-group-title a').click()
+    await page.getByRole('region', { name: 'Problem webshop', exact: true }).waitFor({ timeout: 10000 })
     await page.goBack()
-    await heading('System context: the big picture').waitFor({ timeout: 10000 })
+    await heading('Problems and their units').waitFor({ timeout: 10000 })
 
-    // A container's box, by keyboard, opens the Container's page.
-    await page.goto(`${base}/?area=story&view=containers&system=webshop-core`)
-    const node = page.locator('[data-node-id="Container/orders-api"]')
-    assert.equal(await node.getAttribute('role'), 'link')
-    assert.equal(await node.getAttribute('aria-pressed'), null)
-    await node.focus()
-    await page.keyboard.press('Enter')
-    const container = page.getByRole('region', { name: 'Container orders-api', exact: true })
-    await container.waitFor({ timeout: 10000 })
+    // A unit's link opens the Unit's page.
+    await page.locator('[data-unit="orders-api"] a.unit-row-title').click()
+    const unit = page.getByRole('region', { name: 'Unit orders-api', exact: true })
+    await unit.waitFor({ timeout: 10000 })
     const params = new URL(page.url()).searchParams
     assert.deepEqual(
       [params.get('area'), params.get('ns'), params.get('kind'), params.get('name')],
-      ['story', namespace, 'Container', 'orders-api'],
+      ['story', namespace, 'Unit', 'orders-api'],
     )
   })
 
@@ -382,8 +377,6 @@ describe('the shell', () => {
     // Each with the tab its section is on: the first, unless it says.
     const PAGES = [
       ['Project', namespace, 'Its catalog and Git hosts', 'related'],
-      ['SoftwareSystem', 'webshop-core', 'What it is for'],
-      ['Relationship', 'orders-api-to-cart-cache', 'Its ends', 'related'],
       ['Session', session, 'Who and when'],
       ['Standard', 'python-standard', 'Its template'],
       ['Compute', 'small', 'Its template'],
@@ -405,8 +398,8 @@ describe('the shell', () => {
     }
   })
 
-  it('walks from a Container to its Standard, and up to the Project', async () => {
-    await page.goto(`${base}/?ns=${namespace}&kind=Container&name=orders-api`)
+  it('walks from a Unit to its Standard, and up to the Project', async () => {
+    await page.goto(`${base}/?ns=${namespace}&kind=Unit&name=orders-api`)
     await page.getByRole('link', { name: 'python-standard', exact: true }).click()
     const standard = page.getByRole('region', { name: 'Standard python-standard', exact: true })
     await standard.waitFor({ timeout: 10000 })
@@ -416,7 +409,7 @@ describe('the shell', () => {
     const project = page.getByRole('region', { name: `Project ${namespace}`, exact: true })
     await project.waitFor({ timeout: 10000 })
     await project.getByRole('tab', { name: /^Related/ }).click()
-    await project.getByRole('link', { name: 'webshop-core', exact: true }).waitFor({ timeout: 5000 })
+    await project.getByRole('link', { name: 'webshop', exact: true }).waitFor({ timeout: 5000 })
   })
 
   it('shows a GitProvider’s Secret by name, and never reads a Secret', async () => {
@@ -447,12 +440,12 @@ describe('the shell', () => {
   })
 
   it('opens each area by its default link, and the links from before the areas', async () => {
-    const containers = /^Containers of /
+    const list = 'Problems and their units'
     const LINKS = [
       ...AREAS.map(([label, area, title]) => [`?area=${area}`, area, label, title]),
-      ['?view=context', 'story', 'Story', 'System context: the big picture'],
-      ['?view=containers', 'story', 'Story', containers],
-      ['?system=webshop-core', 'story', 'Story', containers],
+      ['?view=context', 'story', 'Story', list],
+      ['?view=containers', 'story', 'Story', list],
+      ['?system=webshop-core', 'story', 'Story', list],
       ['?view=factory', 'work', 'Work', 'Tasks'],
     ]
     for (const [query, area, label, title] of LINKS) {

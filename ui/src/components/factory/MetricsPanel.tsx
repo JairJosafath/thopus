@@ -5,9 +5,9 @@
 // reader reads what a sighted reader sees.
 
 import { useMemo, useState } from 'react'
-import type { Problem } from '../../k8s/sources'
+import type { Trouble } from '../../k8s/sources'
 import type { Task } from '../../k8s/types'
-import { formatCost, formatCostChange } from '../../model/brief'
+import { formatCost, formatCostChange } from '../../model/problem'
 import { plural } from '../../model/describe'
 import { formatDuration } from '../../model/format'
 import { factoryMetrics, NOT_RECORDED, PERIODS, SIZES, type MetricsRow, type Period } from '../../model/metrics'
@@ -22,12 +22,12 @@ export function MetricsPanel({
   tasks,
   now,
   loaded,
-  problems,
+  troubles,
 }: {
   tasks: Task[]
   now: number
   loaded: boolean
-  problems: Problem[]
+  troubles: Trouble[]
 }) {
   const [period, setPeriod] = useState<Period>(7)
   const m = useMemo(() => factoryMetrics(tasks, now, period), [tasks, now, period])
@@ -49,7 +49,7 @@ export function MetricsPanel({
       </div>
       <PanelState
         loaded={loaded}
-        problems={problems}
+        troubles={troubles}
         empty={!m.all.merged}
         loading="Loading the Tasks…"
         emptyText={`No Task merged a pull request in the last ${period} days.`}

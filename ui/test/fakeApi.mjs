@@ -36,13 +36,13 @@ const REFUSE = {
     }
     return undefined
   },
-  briefs: (obj) => {
+  problems: (obj) => {
     const i = (obj.spec?.releases ?? []).findIndex(
       (r) => r.requests && r.requests.mode !== 'Off' && !r.requests.authors?.length && !r.requests.teams?.length,
     )
     return i < 0
       ? undefined
-      : `Brief.factory.thopus.io "${obj.metadata.name}" is invalid: spec.releases[${i}].requests: Invalid value: "object": requests need authors or teams unless mode is Off`
+      : `Problem.factory.thopus.io "${obj.metadata.name}" is invalid: spec.releases[${i}].requests: Invalid value: "object": requests need authors or teams unless mode is Off`
   },
   standards: (obj) =>
     typeof obj.spec?.template?.ref === 'string' && obj.spec.template.ref.length < 1

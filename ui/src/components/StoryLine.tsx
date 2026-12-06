@@ -1,18 +1,18 @@
-// The project's story in one line, in the Story area: Briefs, plan,
-// model, repositories, Tasks and releases, each a link to where they are.
+// The project's story in one line, in the Story area: Problems, plan,
+// units, repositories, Tasks and releases, each a link to where they are.
 
 import type { StoryData } from '../k8s/sources'
 import { hrefFor } from '../lib/hooks'
 import { storyline, type StoryTarget } from '../model/storyline'
-import { briefsHref, pageHref } from './objects/links'
+import { problemsHref, pageHref } from './objects/links'
 import './storyline.css'
 
 const NO_OBJECT = { ns: undefined, kind: undefined, name: undefined }
 
 function hrefOf(to: StoryTarget, ns: string): string | undefined {
   if ('kind' in to) return pageHref(ns, to.kind, to.name)
-  if (to.area === 'briefs') return briefsHref(ns)
-  if (to.area === 'story') return hrefFor({ ...NO_OBJECT, area: 'story', project: ns, view: to.view })
+  if (to.area === 'problems') return problemsHref(ns)
+  if (to.area === 'story') return hrefFor({ ...NO_OBJECT, area: 'story', project: ns })
   return hrefFor({ ...NO_OBJECT, area: 'work' })
 }
 

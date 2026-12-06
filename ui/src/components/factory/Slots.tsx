@@ -5,13 +5,13 @@ import { slotsCaption } from '../../model/slots'
 import type { Task } from '../../k8s/types'
 import { currentStage, runningTasks, slotQueue, stageLabel, taskKey, type Stage } from '../../model/factory'
 import { formatBytes, formatDuration } from '../../model/format'
-import type { Problem } from '../../k8s/sources'
+import type { Trouble } from '../../k8s/sources'
 import { PanelState } from '../PanelState'
 
 export function SlotsPanel({
   tasks,
   loaded,
-  problems,
+  troubles,
   health,
   now,
   onSelectTask,
@@ -20,7 +20,7 @@ export function SlotsPanel({
   /** The Tasks have loaded. */
   loaded: boolean
   /** The failed read of Tasks. */
-  problems?: Problem[]
+  troubles?: Trouble[]
   health?: FactoryHealth
   now: number
   onSelectTask: (key: string) => void
@@ -36,7 +36,7 @@ export function SlotsPanel({
     <div className="panel">
       <h2 className="panel-title small-title">Agent slots</h2>
       <p className="panel-caption">{slotsCaption(health?.agents)}</p>
-      <PanelState small loaded={loaded} problems={problems} loading="Loading the Tasks…" empty={!tasks.length}>
+      <PanelState small loaded={loaded} troubles={troubles} loading="Loading the Tasks…" empty={!tasks.length}>
         <h3 className="section-title">Running</h3>
         {running.length ? (
           <ul className="slot-list">

@@ -1,9 +1,9 @@
-// The webshop story with every state the UI can show: containers in all four
+// The webshop story with every state the UI can show: units in all four
 // phases, a failed type check, agent and human Sessions (one Stale), a
-// Relationship added after scaffolding, and Crews working, paused and waiting
-// for their Container: the working one with a Sonnet implementer, an Opus
-// reviewer and Tasks made from issues; Briefs planned, needing input,
-// paused and planning; a Container shipped to staging, waiting for a
+// Connector added after scaffolding, and Crews working, paused and waiting
+// for their Unit: the working one with a Sonnet implementer, an Opus
+// reviewer and Tasks made from issues; Problems planned, needing input,
+// paused and planning, and one written by hand; a Unit shipped to staging, waiting for a
 // person's approval of the same release for prod; and test environments: a
 // browser and Device Farm's phones, which one Task's run leases (its first
 // test run failed, its second runs), an Android emulator on KVM, an EC2 GPU
@@ -15,22 +15,18 @@ import type { StoryData } from '../k8s/sources'
 import type {
   Agent,
   Benchmark,
-  Brief,
+  Problem,
   Bundle,
   CatalogEntry,
   Condition,
-  Container,
+  Unit,
   Crew,
   CrewSchedule,
-  DataStore,
   DeployTarget,
   Domain,
   GitProvider,
-  Person,
   Project,
-  Relationship,
   Session,
-  SoftwareSystem,
   Standard,
   Task,
   TaskPhase,
@@ -108,85 +104,32 @@ export function demoStory(now: number): StoryData {
       displayName: 'Webshop',
       description: 'An online shop where customers browse, order and reorder.',
       license: 'MIT',
+      preferences: ['Python for the services', 'Postgres for anything kept'],
     },
-    status: {
-      softwareSystems: 3,
-      containers: 5,
-      readyContainers: 2,
-      activeSessions: 2,
-      summary: '2 of 5 containers Ready, 2 active sessions',
-    },
+    status: {},
   }
 
-  const people: Person[] = [
-    {
-      kind: 'Person',
-      metadata: meta('customer', created),
-      spec: { displayName: 'Customer', description: 'Someone who buys from the shop.' },
-    },
-    {
-      kind: 'Person',
-      metadata: meta('shop-manager', created),
-      spec: { displayName: 'Shop manager', description: 'Keeps the catalog and prices up to date.' },
-    },
-  ]
-
-  const systems: SoftwareSystem[] = [
-    {
-      kind: 'SoftwareSystem',
-      metadata: meta('webshop-core', created),
-      spec: {
-        displayName: 'Webshop Core',
-        description: 'Catalog, cart and ordering',
-        needs: ['Customers can reorder in two clicks', 'Managers change prices without a release'],
-        kpis: ['Checkout conversion', 'Time to first order'],
-        domainRefs: ['webshop'],
-      },
-      status: {
-        containers: 5,
-        readyContainers: 2,
-        dataStores: 3,
-        activeSessions: 2,
-        summary: '2 of 5 containers Ready, 2 active sessions',
-      },
-    },
-    {
-      kind: 'SoftwareSystem',
-      metadata: meta('payment-provider', created),
-      spec: {
-        location: 'External',
-        displayName: 'Payment Provider',
-        description: 'Takes card and wallet payments.',
-        needs: ['Payments never charge twice'],
-      },
-      status: { summary: 'No containers' },
-    },
-    {
-      kind: 'SoftwareSystem',
-      metadata: meta('warehouse', created),
-      spec: { displayName: 'Warehouse', description: 'Picks, packs and ships orders.' },
-      status: { summary: 'No containers' },
-    },
-  ]
-
-  const container = (
+  const unit = (
     name: string,
-    spec: Partial<Container['spec']> & Pick<Container['spec'], 'type'>,
-    status: Container['status'],
-  ): Container => ({
-    kind: 'Container',
+    spec: Partial<Unit['spec']> & Pick<Unit['spec'], 'type'>,
+    status: Unit['status'],
+  ): Unit => ({
+    kind: 'Unit',
     metadata: meta(name, created),
-    spec: { softwareSystemRef: { name: 'webshop-core' }, gitProviderRef: { name: 'gitea' }, ...spec },
+    spec: { problemRef: { name: 'webshop' }, gitProviderRef: { name: 'gitea' }, ...spec },
     status,
   })
 
-  const containers: Container[] = [
-    container(
+  const units: Unit[] = [
+    unit(
       'orders-api',
       {
         displayName: 'Orders API',
         description: 'Takes and tracks orders.',
         type: 'service',
+        uses: [{ unit: 'inventory-api' }],
+        // redis came after the scaffold: the factory scaffolds once, so it is not applied.
+        connectorRefs: ['postgres', 'redis'],
         frameworkRef: { name: 'python-fastapi' },
         standardRef: { name: 'python-standard' },
         computeRef: { name: 'small' },
@@ -216,8 +159,7 @@ export function demoStory(now: number): StoryData {
         ],
         scaffoldedDomains: ['webshop'],
         standard: { name: 'python-standard', ref: 'v1.2.0' },
-        appliedRelationships: ['orders-api-to-orders-db'],
-        appliedConnectors: [{ relationship: 'orders-api-to-orders-db', dataStore: 'orders-db', connector: 'postgres' }],
+        appliedConnectors: ['postgres'],
         activeSessions: 1,
         // Staging runs the newest release; prod still runs the one a person let in before, and waits for the next.
         newestRelease: 'v0.2.0',
@@ -232,7 +174,7 @@ export function demoStory(now: number): StoryData {
             reason: 'Deployed',
             message: 'staging runs v0.2.0, and its tool reports it Degraded',
             since: ago(40 * 60),
-            // The monitor filed a bug in the Container's repository for this version.
+            // The monitor filed a bug in the Unit's repository for this version.
             issue: {
               number: 19,
               version: 'v0.2.0',
@@ -260,6 +202,13 @@ export function demoStory(now: number): StoryData {
           cond('Scaffolded', 'True', 'Scaffolded', 'Pushed the initial commit', ago(10680)),
           cond('DomainsApplied', 'True', 'AppliedAtScaffold', '', ago(10680)),
           cond(
+            'Applied',
+            'False',
+            'AddedAfterScaffold',
+            'Connectors added after the scaffold: redis; add its settings by hand, as scaffolding happens once',
+            ago(1800),
+          ),
+          cond(
             'Deployed',
             'False',
             'WaitingForApproval',
@@ -270,12 +219,13 @@ export function demoStory(now: number): StoryData {
       },
     ),
     // Named its Bundle instead of the four sides; the operator expanded it into status.bundle.
-    container(
+    unit(
       'inventory-api',
       {
         displayName: 'Inventory API',
         description: 'Counts stock and reserves it for orders.',
         type: 'service',
+        problemRef: { name: 'stock' },
         bundleRef: { name: 'python-service' },
       },
       {
@@ -296,7 +246,7 @@ export function demoStory(now: number): StoryData {
           cond('RepositoryCreated', 'True', 'Created', `Created ${GITEA}/webshop/inventory-api`, ago(7990)),
           cond('Scaffolded', 'True', 'Scaffolded', 'Pushed the initial commit', ago(7980)),
           cond('BundleCurrent', 'True', 'Current', 'Bundle python-service names what it was scaffolded from', ago(600)),
-          // Scaffolded before webshop-core named the webshop Domain: reported, never applied.
+          // Scaffolded before its Problem named the webshop Domain: reported, never applied.
           cond(
             'DomainsApplied',
             'False',
@@ -307,12 +257,13 @@ export function demoStory(now: number): StoryData {
         ],
       },
     ),
-    container(
+    unit(
       'storefront',
       {
         displayName: 'Storefront',
         description: 'The pages customers browse and buy from.',
         type: 'static-site',
+        uses: [{ unit: 'orders-api' }, { unit: 'catalog-api' }],
         frameworkRef: { name: 'python-fastapi' },
       },
       {
@@ -324,12 +275,14 @@ export function demoStory(now: number): StoryData {
         ],
       },
     ),
-    container(
+    unit(
       'order-worker',
       {
         displayName: 'Order Worker',
         description: 'Sends paid orders to the warehouse.',
         type: 'worker',
+        uses: [{ unit: 'orders-api', bundles: true }],
+        connectorRefs: ['postgres'],
         frameworkRef: { name: 'python-fastapi' },
         computeRef: { name: 'small' },
         deploymentRef: { name: 'k8s-manifests' },
@@ -342,162 +295,33 @@ export function demoStory(now: number): StoryData {
           cond('ChoicesValid', 'True', 'Valid', 'Every catalog entry supports worker', ago(40)),
           cond('RepositoryCreated', 'True', 'Created', `Created ${GITEA}/webshop/order-worker`, ago(20)),
           cond('Scaffolded', 'False', 'Scaffolding', 'Rendering the template layers', ago(20)),
+          cond('Applied', 'False', 'WaitingForScaffold', 'Connectors are applied at the scaffold: postgres', ago(20)),
         ],
       },
     ),
-    container(
+    unit(
       'catalog-api',
       {
         displayName: 'Catalog API',
         description: 'Products, prices and stock.',
         type: 'service',
+        connectorRefs: ['postgres'],
         frameworkRef: { name: 'go-chi' },
         computeRef: { name: 'small' },
       },
       {
         phase: 'Pending',
-        conditions: [cond('ReferencesResolved', 'False', 'NotFound', 'Framework "go-chi" not found', ago(600))],
+        conditions: [
+          cond('ReferencesResolved', 'False', 'NotFound', 'Framework "go-chi" not found', ago(600)),
+          cond('Applied', 'False', 'WaitingForScaffold', 'Connectors are applied at the scaffold: postgres', ago(600)),
+        ],
       },
-    ),
-  ]
-
-  const dataStores: DataStore[] = [
-    {
-      kind: 'DataStore',
-      metadata: meta('orders-db', created),
-      spec: {
-        softwareSystemRef: { name: 'webshop-core' },
-        displayName: 'Orders DB',
-        description: 'Orders and their lines.',
-        connectorRef: { name: 'postgres' },
-      },
-      status: { conditions: [cond('ReferencesResolved', 'True', 'Resolved', 'Connector postgres exists', created)] },
-    },
-    {
-      kind: 'DataStore',
-      metadata: meta('catalog-db', created),
-      spec: {
-        softwareSystemRef: { name: 'webshop-core' },
-        displayName: 'Catalog DB',
-        description: 'Products and prices.',
-        connectorRef: { name: 'postgres' },
-      },
-      status: { conditions: [cond('ReferencesResolved', 'True', 'Resolved', 'Connector postgres exists', created)] },
-    },
-    {
-      kind: 'DataStore',
-      metadata: meta('cart-cache', created),
-      spec: {
-        softwareSystemRef: { name: 'webshop-core' },
-        displayName: 'Cart Cache',
-        description: 'Open carts, kept for a day.',
-        connectorRef: { name: 'redis' },
-      },
-      status: { conditions: [cond('ReferencesResolved', 'True', 'Resolved', 'Connector redis exists', created)] },
-    },
-  ]
-
-  const rel = (
-    name: string,
-    source: Relationship['spec']['source'],
-    target: Relationship['spec']['target'],
-    description: string,
-    conditions?: Condition[],
-  ): Relationship => ({
-    kind: 'Relationship',
-    metadata: meta(name, created),
-    spec: { source, target, description },
-    status: conditions ? { conditions } : undefined,
-  })
-
-  const relationships: Relationship[] = [
-    rel(
-      'customer-uses-webshop-core',
-      { kind: 'Person', name: 'customer' },
-      { kind: 'SoftwareSystem', name: 'webshop-core' },
-      'Browses, orders and reorders',
-    ),
-    rel(
-      'shop-manager-uses-webshop-core',
-      { kind: 'Person', name: 'shop-manager' },
-      { kind: 'SoftwareSystem', name: 'webshop-core' },
-      'Manages products and prices',
-    ),
-    rel(
-      'storefront-to-orders-api',
-      { kind: 'Container', name: 'storefront' },
-      { kind: 'Container', name: 'orders-api' },
-      'Places orders (JSON over HTTPS)',
-    ),
-    rel(
-      'storefront-to-catalog-api',
-      { kind: 'Container', name: 'storefront' },
-      { kind: 'Container', name: 'catalog-api' },
-      'Reads products',
-    ),
-    rel(
-      'orders-api-to-orders-db',
-      { kind: 'Container', name: 'orders-api' },
-      { kind: 'DataStore', name: 'orders-db' },
-      'Reads and writes orders',
-      [
-        cond('ReferencesResolved', 'True', 'Resolved', 'Both ends exist', created),
-        cond('Applied', 'True', 'AppliedAtScaffold', 'postgres was part of the scaffold', ago(10680)),
-      ],
-    ),
-    rel(
-      'orders-api-to-cart-cache',
-      { kind: 'Container', name: 'orders-api' },
-      { kind: 'DataStore', name: 'cart-cache' },
-      'Caches open carts',
-      [
-        cond('ReferencesResolved', 'True', 'Resolved', 'Both ends exist', ago(1800)),
-        cond(
-          'Applied',
-          'False',
-          'AddedAfterScaffold',
-          'orders-api was scaffolded before this relationship existed; add the redis connector by hand',
-          ago(1800),
-        ),
-      ],
-    ),
-    rel(
-      'catalog-api-to-catalog-db',
-      { kind: 'Container', name: 'catalog-api' },
-      { kind: 'DataStore', name: 'catalog-db' },
-      'Reads and writes products',
-      [
-        cond('ReferencesResolved', 'True', 'Resolved', 'Both ends exist', created),
-        cond('Applied', 'False', 'WaitingForScaffold', 'catalog-api is not scaffolded yet', ago(600)),
-      ],
-    ),
-    rel(
-      'order-worker-to-orders-db',
-      { kind: 'Container', name: 'order-worker' },
-      { kind: 'DataStore', name: 'orders-db' },
-      'Picks up paid orders',
-      [
-        cond('ReferencesResolved', 'True', 'Resolved', 'Both ends exist', created),
-        cond('Applied', 'False', 'WaitingForScaffold', 'order-worker is being scaffolded', ago(20)),
-      ],
-    ),
-    rel(
-      'orders-api-to-payment-provider',
-      { kind: 'Container', name: 'orders-api' },
-      { kind: 'SoftwareSystem', name: 'payment-provider' },
-      'Charges the customer',
-    ),
-    rel(
-      'order-worker-to-warehouse',
-      { kind: 'Container', name: 'order-worker' },
-      { kind: 'SoftwareSystem', name: 'warehouse' },
-      'Sends shipping requests',
     ),
   ]
 
   const session = (
     name: string,
-    containerName: string,
+    unitName: string,
     actor: Session['spec']['actor'],
     summary: string,
     phase: 'Active' | 'Stale',
@@ -505,7 +329,7 @@ export function demoStory(now: number): StoryData {
   ): Session => ({
     kind: 'Session',
     metadata: meta(name, ago(heartbeat + 1200)),
-    spec: { containerRef: { name: containerName }, actor, summary },
+    spec: { unitRef: { name: unitName }, actor, summary },
     status: { phase, lastHeartbeat: ago(heartbeat) },
   })
 
@@ -590,7 +414,7 @@ export function demoStory(now: number): StoryData {
       cond('Succeeded', 'True', 'Merged', 'Approved; merging', at(minutesAgo)),
     ],
   })
-  /** A Task a Crew started from an issue: named <container>-<issue>, with the attempt from the second one on. */
+  /** A Task a Crew started from an issue: named <unit>-<issue>, with the attempt from the second one on. */
   const issueTask = (
     repo: string,
     issue: number,
@@ -608,7 +432,7 @@ export function demoStory(now: number): StoryData {
         labels: { 'factory.thopus.io/crew': repo, 'factory.thopus.io/issue': `${issue}` },
       },
       spec: {
-        containerRef: { name: repo },
+        unitRef: { name: repo },
         agentRef: { name: 'claude-implementer' },
         reviewerRef: { name: 'claude-reviewer' },
         issue,
@@ -967,13 +791,13 @@ export function demoStory(now: number): StoryData {
     kind: 'Task',
     metadata: {
       ...meta(`tests-and-why-${judged}`, at(endedMinutesAgo + 4)),
-      labels: { 'factory.thopus.io/scorer': 'tests-and-why', 'factory.thopus.io/container': 'orders-api' },
+      labels: { 'factory.thopus.io/scorer': 'tests-and-why', 'factory.thopus.io/unit': 'orders-api' },
     },
     spec: {
       kind: 'Score',
-      containerRef: { name: 'orders-api' },
+      unitRef: { name: 'orders-api' },
       agentRef: { name: 'claude-reviewer' },
-      goal: `Task ${judged} (Implement) on Container orders-api ended Merged.`,
+      goal: `Task ${judged} (Implement) on Unit orders-api ended Merged.`,
       score: {
         scorerRef: { name: 'tests-and-why' },
         scorerGeneration: 1,
@@ -1003,7 +827,7 @@ export function demoStory(now: number): StoryData {
     ]),
   )
 
-  // What the Python Standard proposes to the Crews of its Containers (#144), as
+  // What the Python Standard proposes to the Crews of its Units (#144), as
   // the API server stores it: UTC written into a proposal that names no zone.
   const proposals: CrewSchedule[] = [
     {
@@ -1047,7 +871,7 @@ export function demoStory(now: number): StoryData {
     kind: 'Crew',
     metadata: meta(name, created),
     spec: {
-      containerRef: { name },
+      unitRef: { name },
       displayName,
       implementer: { name: 'claude-implementer' },
       reviewer: { name: 'claude-reviewer' },
@@ -1057,7 +881,7 @@ export function demoStory(now: number): StoryData {
     },
     status,
   })
-  // Where orders-api publishes: the Brief's spec.releases entry, which the Brief set on its Crew.
+  // Where orders-api publishes: the Problem's spec.releases entry, which the Problem set on its Crew.
   const ordersPublish = {
     github: { repository: 'webshop-co/orders-api', tokenSecretRef: { name: 'orders-api-github' } },
   }
@@ -1065,8 +889,8 @@ export function demoStory(now: number): StoryData {
     ...c,
     metadata: {
       ...c.metadata,
-      labels: { 'factory.thopus.io/brief': 'webshop' },
-      annotations: { 'factory.thopus.io/brief-publish-releases': JSON.stringify(ordersPublish) },
+      labels: { 'factory.thopus.io/problem': 'webshop' },
+      annotations: { 'factory.thopus.io/problem-publish-releases': JSON.stringify(ordersPublish) },
     },
   })
   const crews: Crew[] = [
@@ -1109,8 +933,8 @@ export function demoStory(now: number): StoryData {
             cond(
               'ReleaseTarget',
               'True',
-              'SetByBrief',
-              'Brief webshop sets this in spec.releases; change it there',
+              'SetByProblem',
+              'Problem webshop sets this in spec.releases; change it there',
               ago(2 * 86400),
             ),
             cond(
@@ -1128,7 +952,7 @@ export function demoStory(now: number): StoryData {
             { name: 'dependencies', since: whole(at(178)), next: dependenciesNext },
             { name: 'docs', since: whole(at(150)), lastFiled: whole(at(150)), lastIssue: 9, next: docsNext },
           ],
-          // The release its Brief's app shows.
+          // The release its Problem's app shows.
           lastRelease: {
             tag: 'v0.2.0',
             commit: 'a04e6f1c2d3b4e5f60718293a4b5c6d7e8f90a1b',
@@ -1173,9 +997,7 @@ export function demoStory(now: number): StoryData {
     }),
     crew('catalog-api', 'Catalog API crew', false, {
       phase: 'Waiting',
-      conditions: [
-        cond('Ready', 'False', 'ContainerNotReady', 'Waiting for Container catalog-api to be Ready', ago(600)),
-      ],
+      conditions: [cond('Ready', 'False', 'UnitNotReady', 'Waiting for Unit catalog-api to be Ready', ago(600))],
     }),
   ]
 
@@ -1388,7 +1210,7 @@ export function demoStory(now: number): StoryData {
             id: 'devices-3b9f0e2a71-4c1d2e9a7b3f',
             lease: 'devices-3b9f0e2a71',
             holder: 'orders-api-24',
-            container: 'orders-api',
+            unit: 'orders-api',
             request: '4c1d2e9a7b3f0a8e6d5c4b3a29180f7e6d5c4b3a',
             commit: 'a81f3c09d2e47b6a5f4e3d2c1b0a998877665544',
             type: 'instrumentation',
@@ -1406,7 +1228,7 @@ export function demoStory(now: number): StoryData {
             id: 'devices-3b9f0e2a71-e7a2c4b19d03',
             lease: 'devices-3b9f0e2a71',
             holder: 'orders-api-24',
-            container: 'orders-api',
+            unit: 'orders-api',
             request: 'e7a2c4b19d03f5e6a7b8c9d0e1f2a3b4c5d6e7f8',
             commit: '5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c',
             type: 'instrumentation',
@@ -1467,13 +1289,28 @@ export function demoStory(now: number): StoryData {
     },
   ]
 
-  const briefs: Brief[] = [
+  const problems: Problem[] = [
+    // Hand-written: no idea, so no planner runs; a person wrote it and its Unit.
+    {
+      apiVersion: API_VERSION,
+      kind: 'Problem',
+      metadata: meta('stock', created),
+      spec: {
+        displayName: 'Stock keeping',
+        description: 'Count stock and hold it for orders, so the shop never sells what it has not got.',
+        layout: 'multirepo',
+      },
+      status: { phase: 'HandWritten', observedGeneration: 1 },
+    },
     // Two rounds applied; a third prompt came in since and waits for the next.
     {
       apiVersion: API_VERSION,
-      kind: 'Brief',
+      kind: 'Problem',
       metadata: meta('webshop', created),
       spec: {
+        displayName: 'Webshop',
+        description: 'Customers browse, order and reorder; managers keep the catalog.',
+        domainRefs: ['webshop'],
         idea: 'An online shop where customers browse the catalog, order, and reorder what they bought before. Shop managers keep the catalog up to date.',
         prompts: [
           'Customers can reorder a past order with one click.',
@@ -1485,7 +1322,7 @@ export function demoStory(now: number): StoryData {
           reviewer: { name: 'claude-reviewer' },
         },
         autopilot: 'Ask',
-        releases: [{ container: 'orders-api', ...ordersPublish }],
+        releases: [{ unit: 'orders-api', ...ordersPublish }],
       },
       status: {
         phase: 'Planned',
@@ -1494,15 +1331,13 @@ export function demoStory(now: number): StoryData {
         choices: [
           'Reorder is a button on each past order in the storefront, served by orders-api.',
           'Past orders are read from orders-db; no new data store.',
-          'The catalog API gets its own Crew once its container is Ready.',
+          'The catalog API gets its own Crew once its unit is Ready.',
         ],
         created: [
-          { kind: 'SoftwareSystem', name: 'webshop-core' },
-          { kind: 'Container', name: 'storefront' },
-          { kind: 'Container', name: 'orders-api' },
-          { kind: 'Container', name: 'catalog-api' },
-          { kind: 'DataStore', name: 'orders-db' },
-          { kind: 'DataStore', name: 'catalog-db' },
+          { kind: 'Unit', name: 'storefront' },
+          { kind: 'Unit', name: 'orders-api' },
+          { kind: 'Unit', name: 'catalog-api' },
+          { kind: 'Unit', name: 'order-worker' },
           { kind: 'Crew', name: 'orders-api' },
           { kind: 'Crew', name: 'storefront' },
         ],
@@ -1536,14 +1371,14 @@ export function demoStory(now: number): StoryData {
         suggestionsWaiting: 2,
         suggestions: [
           {
-            container: 'orders-api',
+            unit: 'orders-api',
             number: 17,
             url: issueURL('orders-api', 17),
             title: 'Reject orders with a negative quantity',
             criteria: true,
           },
           {
-            container: 'storefront',
+            unit: 'storefront',
             number: 4,
             url: issueURL('storefront', 4),
             title: 'Escape the product names on the list page',
@@ -1552,7 +1387,7 @@ export function demoStory(now: number): StoryData {
         // orders-api releases and publishes them to GitHub, where its token was refused; storefront's are off.
         apps: [
           {
-            container: 'orders-api',
+            unit: 'orders-api',
             crew: 'orders-api',
             releases: 'On',
             parallel: 3,
@@ -1574,14 +1409,14 @@ export function demoStory(now: number): StoryData {
               'Release v0.2.0 could not be published to webshop-co/orders-api; the Crew says why and tries again.',
           },
           {
-            container: 'storefront',
+            unit: 'storefront',
             crew: 'storefront',
             releases: 'Off',
             parallel: 1,
             message: 'Releases are off: ask for them in a prompt, or name this app in spec.releases.',
           },
           {
-            container: 'catalog-api',
+            unit: 'catalog-api',
             releases: 'Off',
             message: 'The app has no Crew yet, so nothing releases it.',
           },
@@ -1619,7 +1454,7 @@ export function demoStory(now: number): StoryData {
         // In Ask, the tending round's answer waits under Needs you.
         tended: [
           {
-            container: 'storefront',
+            unit: 'storefront',
             number: 3,
             answer: 'ask',
             why: 'Its Task failed on the cart API, which orders-api#14 adds.',
@@ -1640,7 +1475,7 @@ export function demoStory(now: number): StoryData {
           },
         ],
         needsYouWaiting: 1,
-        // The agent's usage limit resets on its own: the Brief waits an hour past it.
+        // The agent's usage limit resets on its own: the Problem waits an hour past it.
         attention: [
           {
             kind: 'Task',
@@ -1651,7 +1486,7 @@ export function demoStory(now: number): StoryData {
         ],
         lastTendTime: ago(25 * 60),
         tendRound: 3,
-        repositoryURL: `${GITEA_WEB}/webshop/brief-webshop`,
+        repositoryURL: `${GITEA_WEB}/webshop/problem-webshop`,
         costMilliUSD: 501,
         tokens: {
           input: 3_300,
@@ -1670,7 +1505,7 @@ export function demoStory(now: number): StoryData {
     // The planner asked a question it can't answer itself.
     {
       apiVersion: API_VERSION,
-      kind: 'Brief',
+      kind: 'Problem',
       metadata: meta('loyalty-points', ago(50 * 60)),
       spec: {
         idea: 'Customers collect loyalty points with every order and spend them at checkout.',
@@ -1689,7 +1524,7 @@ export function demoStory(now: number): StoryData {
             tokens: { input: 600, output: 4_100, cacheRead: 152_000, cacheWrite: 19_000, largestSession: 38_000 },
           },
         ],
-        repositoryURL: `${GITEA_WEB}/webshop/brief-loyalty-points`,
+        repositoryURL: `${GITEA_WEB}/webshop/problem-loyalty-points`,
         costMilliUSD: 96,
         tokens: { input: 600, output: 4_100, cacheRead: 152_000, cacheWrite: 19_000, largestSession: 38_000 },
         conditions: [
@@ -1707,7 +1542,7 @@ export function demoStory(now: number): StoryData {
     // Paused before an upgrade: its Crews start nothing new, and one Task still runs.
     {
       apiVersion: API_VERSION,
-      kind: 'Brief',
+      kind: 'Problem',
       metadata: meta('gift-cards', ago(3 * 3600)),
       spec: { idea: 'Customers buy gift cards and pay with them at checkout.', paused: true },
       status: {
@@ -1715,8 +1550,8 @@ export function demoStory(now: number): StoryData {
         round: 1,
         promptsPlanned: 0,
         choices: ['Gift cards get their own gift-cards-api, with balances in orders-db.'],
-        created: [{ kind: 'Container', name: 'gift-cards-api' }],
-        repositoryURL: `${GITEA_WEB}/webshop/brief-gift-cards`,
+        created: [{ kind: 'Unit', name: 'gift-cards-api' }],
+        repositoryURL: `${GITEA_WEB}/webshop/problem-gift-cards`,
         conditions: [
           cond('Planned', 'True', 'Applied', 'Round 1 applied', ago(2 * 3600)),
           cond('Paused', 'True', 'Paused', 'Paused; 1 Task still running: gift-cards-api-3', ago(4 * 60)),
@@ -1725,22 +1560,22 @@ export function demoStory(now: number): StoryData {
     },
     {
       apiVersion: API_VERSION,
-      kind: 'Brief',
+      kind: 'Problem',
       metadata: meta('returns', ago(5 * 60)),
       spec: { idea: 'Customers can return items within 30 days and get their money back.' },
       status: {
         phase: 'Planning',
         round: 1,
-        repositoryURL: `${GITEA_WEB}/webshop/brief-returns`,
+        repositoryURL: `${GITEA_WEB}/webshop/problem-returns`,
         conditions: [cond('Planned', 'False', 'Planning', 'Round 1 is being planned', ago(4 * 60))],
       },
     },
-    // Takes requests from a Linear team (config/samples/brief/request-sources.yaml,
+    // Takes requests from a Linear team (config/samples/problem/request-sources.yaml,
     // docs/plans/done/requests-and-chat.md): two wait in Ask, one of them from an item
     // that names nobody, and one was accepted and is planned.
     {
       apiVersion: API_VERSION,
-      kind: 'Brief',
+      kind: 'Problem',
       metadata: meta('product-feedback', ago(2 * 86400)),
       spec: {
         idea: 'A feedback board where customers vote on what the shop builds next, and the team sees the top requests.',
@@ -1761,8 +1596,8 @@ export function demoStory(now: number): StoryData {
         round: 2,
         promptsPlanned: 0,
         choices: ['Votes are kept in orders-db, one row per customer and request.'],
-        created: [{ kind: 'Container', name: 'feedback-api' }],
-        repositoryURL: `${GITEA_WEB}/webshop/brief-product-feedback`,
+        created: [{ kind: 'Unit', name: 'feedback-api' }],
+        repositoryURL: `${GITEA_WEB}/webshop/problem-product-feedback`,
         requests: [
           {
             source: 'product',
@@ -1833,7 +1668,7 @@ export function demoStory(now: number): StoryData {
       kind: 'Benchmark',
       metadata: meta('implementer-models', at(600)),
       spec: {
-        containerRef: { name: 'orders-api' },
+        unitRef: { name: 'orders-api' },
         base: '3e1f0a2c9d7b4e6f8a1b2c3d4e5f6a7b8c9d0e1f',
         goals: [{ goal: 'Add GET /orders/{id}/receipt, with a test for an order that does not exist.' }, { issue: 12 }],
         variants: [
@@ -1903,11 +1738,7 @@ export function demoStory(now: number): StoryData {
   return {
     namespace: DEMO_NAMESPACE,
     project,
-    people,
-    systems,
-    containers,
-    dataStores,
-    relationships,
+    units,
     sessions,
     frameworks,
     connectors,
@@ -1921,7 +1752,7 @@ export function demoStory(now: number): StoryData {
     crews,
     agents,
     tasks,
-    briefs,
+    problems,
     benchmarks,
     testEnvironments,
   }

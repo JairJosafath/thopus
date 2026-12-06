@@ -2,24 +2,24 @@
 // and what a person does: re-run a failed release, resume it, or fix what
 // keeps it waiting), then who works and how many at once, its issues, and its
 // routes by label, its schedules (work on a timer: when each is next due and
-// the issue it filed last), the schedules its Container's Standard proposes
+// the issue it filed last), the schedules its Unit's Standard proposes
 // (those it may take, and those whose name it uses with where its own
 // differs), and its last release with its runs, Go module,
 // publishing and bump issues. With the UI server's actions on, the person pauses or
 // resumes it or its running Tasks, sets those and its release settings,
 // re-runs a failed release's runs, runs a schedule now and takes a proposal
 // (CrewActions). Where
-// it publishes says so when its Brief sets that, and the form changes it on
-// the Brief. Its tabs: Overview (who works, routes), Status, Activity (the last
+// it publishes says so when its Problem sets that, and the form changes it on
+// the Problem. Its tabs: Overview (who works, routes), Status, Activity (the last
 // release and its runs) and Related (its Tasks, links).
 
-import type { BriefWriter } from '../../k8s/briefs'
-import { RUN_SCHEDULE, briefTarget, type CrewWriter } from '../../k8s/crews'
+import type { ProblemWriter } from '../../k8s/problems'
+import { RUN_SCHEDULE, problemTarget, type CrewWriter } from '../../k8s/crews'
 import type {
   Agent,
   ApprovalRule,
-  Brief,
-  Container,
+  Problem,
+  Unit,
   Crew,
   CrewRelease,
   CrewSchedule,
@@ -56,35 +56,35 @@ export function CrewPage({
   crew,
   agents,
   tasks,
-  containers,
+  units,
   standards,
-  briefs,
+  problems,
   writer,
-  briefWriter,
+  problemWriter,
 }: {
   crew: Crew
   agents: Agent[]
   tasks: Task[]
-  containers: Container[]
+  units: Unit[]
   standards: Standard[]
-  briefs: Brief[]
+  problems: Problem[]
   writer: CrewWriter
-  briefWriter?: BriefWriter
+  problemWriter?: ProblemWriter
 }) {
   const acts = useActs()
   const ns = crew.metadata.namespace ?? ''
   const name = crew.metadata.name
   const summary = crewSummary(crew, agents, tasks)
-  const proposals = scheduleProposals(crew, containers, standards)
-  const containerName = crew.spec.containerRef.name
-  const container = containers.find((c) => c.metadata.name === containerName)
-  const system = container?.spec.softwareSystemRef.name
-  const madeBy = briefs.find((b) => b.status?.created?.some((c) => c.kind === 'Crew' && c.name === name))
+  const proposals = scheduleProposals(crew, units, standards)
+  const unitName = crew.spec.unitRef.name
+  const unit = units.find((c) => c.metadata.name === unitName)
+  const problem = unit?.spec.problemRef.name
+  const madeBy = problems.find((b) => b.status?.created?.some((c) => c.kind === 'Crew' && c.name === name))
   const release = crew.status?.lastRelease
   const links: OutLink[] = []
-  if (container?.status?.repositoryURL) links.push({ href: container.status.repositoryURL, label: 'Its repository' })
+  if (unit?.status?.repositoryURL) links.push({ href: unit.status.repositoryURL, label: 'Its repository' })
   if (release?.runURL) links.push({ href: release.runURL, label: `Release ${release.tag}’s CI run` })
-  const outside = crewOutside(crew, agents, container)
+  const outside = crewOutside(crew, agents, unit)
   const overview = (
     <CrewOverview
       crew={crew}
@@ -95,7 +95,7 @@ export function CrewPage({
       outside={outside}
     />
   )
-  const activity = <CrewReleasePanel crew={crew} writer={writer} briefs={briefs} briefWriter={briefWriter} />
+  const activity = <CrewReleasePanel crew={crew} writer={writer} problems={problems} problemWriter={problemWriter} />
   return (
     <div className="shell-page object-page">
       <ObjectHeader
@@ -105,10 +105,15 @@ export function CrewPage({
         title={crew.spec.displayName}
         breadcrumb={[
           { label: `Project ${ns}`, href: storyHref(ns) },
-          ...(system ? [{ label: `System ${system}`, href: storyHref(ns, system) }] : []),
-          { label: `Container ${containerName}`, href: pageHref(ns, 'Container', containerName) },
-          ...(madeBy
-            ? [{ label: `Made by Brief ${madeBy.metadata.name}`, href: pageHref(ns, 'Brief', madeBy.metadata.name) }]
+          ...(problem ? [{ label: `Problem ${problem}`, href: pageHref(ns, 'Problem', problem) }] : []),
+          { label: `Unit ${unitName}`, href: pageHref(ns, 'Unit', unitName) },
+          ...(madeBy && madeBy.metadata.name !== problem
+            ? [
+                {
+                  label: `Made by Problem ${madeBy.metadata.name}`,
+                  href: pageHref(ns, 'Problem', madeBy.metadata.name),
+                },
+              ]
             : []),
         ]}
         phase={crew.status?.phase}
@@ -116,7 +121,7 @@ export function CrewPage({
         childrenTitle="Its Tasks"
         children={crewTasks(crew, tasks)}
         links={links}
-        next={crewNextStep(crew, briefs)}
+        next={crewNextStep(crew, problems)}
         actions={
           acts === 'act' ? (
             <>
@@ -407,7 +412,7 @@ export function ProposalFacts({ proposal, zoneNote }: { proposal: CrewSchedule; 
 }
 
 /**
- * The schedules the Standard of the Crew's Container proposes. Those whose
+ * The schedules the Standard of the Crew's Unit proposes. Those whose
  * name the Crew doesn't use are offered: with a writer a person takes one,
  * giving the time zone. Those whose name it uses are listed with where the
  * Crew's schedule differs. The name is all that links a schedule to a
@@ -447,9 +452,9 @@ export function ProposalsPanel({
         Schedules its Standard proposes
       </h2>
       <p className="panel-text">
-        <a href={pageHref(ns, 'Standard', standard)}>Standard {standard}</a> proposes these to the Crews of its
-        Containers. A proposal files nothing: the Crew works one once it has a schedule of that name, which is then the
-        Crew’s own to change.
+        <a href={pageHref(ns, 'Standard', standard)}>Standard {standard}</a> proposes these to the Crews of its Units. A
+        proposal files nothing: the Crew works one once it has a schedule of that name, which is then the Crew’s own to
+        change.
       </p>
       {writer ? (
         // Always there, so what it comes to say is announced.
@@ -531,19 +536,20 @@ export function ProposalsPanel({
 function CrewReleasePanel({
   crew,
   writer,
-  briefs,
-  briefWriter,
+  problems,
+  problemWriter,
 }: {
   crew: Crew
   writer: CrewWriter
-  briefs: Brief[]
-  briefWriter?: BriefWriter
+  problems: Problem[]
+  problemWriter?: ProblemWriter
 }) {
   const acts = useActs()
   const ns = crew.metadata.namespace ?? ''
   const release = crew.status?.lastRelease
-  const target = briefTarget(crew)
-  const setBy = target && briefs.find((b) => (b.metadata.namespace ?? '') === ns && b.metadata.name === target.brief)
+  const target = problemTarget(crew)
+  const setBy =
+    target && problems.find((b) => (b.metadata.namespace ?? '') === ns && b.metadata.name === target.problem)
   return (
     <section className="panel" aria-labelledby="crew-release">
       <h2 className="panel-title small-title" id="crew-release">
@@ -563,16 +569,16 @@ function CrewReleasePanel({
           <PublishSetBy
             ns={ns}
             crew={crew}
-            brief={target.brief}
+            problem={target.problem}
             held={target.held}
-            briefRepo={target.target?.github.repository}
+            problemRepo={target.target?.github.repository}
           />
         ) : null}
       </p>
       {crew.spec.publishReleases ? (
         <p className="panel-text muted small">
           <span className="mono">publishReleases</span> is deprecated: a <span className="mono">github</span>{' '}
-          DeployTarget and a <span className="mono">spec.deploy</span> entry on the Container ship the same release.{' '}
+          DeployTarget and a <span className="mono">spec.deploy</span> entry on the Unit ship the same release.{' '}
           <a href={PUBLISH_MIGRATION_URL} target="_blank" rel="noreferrer">
             How to move over <ExternalLinkIcon size={12} />
           </a>
@@ -586,7 +592,9 @@ function CrewReleasePanel({
       {acts === 'act' && release?.run === 'Failed' ? (
         <RerunButton key={`${release.tag}|${release.rerunTime ?? ''}`} crew={crew} writer={writer} />
       ) : null}
-      {acts === 'act' ? <ReleaseForm crew={crew} writer={writer} brief={setBy} briefWriter={briefWriter} /> : null}
+      {acts === 'act' ? (
+        <ReleaseForm crew={crew} writer={writer} problem={setBy} problemWriter={problemWriter} />
+      ) : null}
     </section>
   )
 }
@@ -630,24 +638,24 @@ function RouteAgent({ role, named }: { role: AgentRole; named: boolean }) {
 }
 
 /**
- * Where a Crew publishes when its Brief sets it: "set by Brief <name>" with a
- * link, or, for a Crew changed under its Brief, both targets and that it
+ * Where a Crew publishes when its Problem sets it: "set by Problem <name>" with a
+ * link, or, for a Crew changed under its Problem, both targets and that it
  * publishes nothing until they agree.
  */
 function PublishSetBy({
   ns,
   crew,
-  brief,
+  problem,
   held,
-  briefRepo,
+  problemRepo,
 }: {
   ns: string
   crew: Crew
-  brief: string
+  problem: string
   held: boolean
-  briefRepo?: string
+  problemRepo?: string
 }) {
-  const link = <a href={pageHref(ns, 'Brief', brief)}>Brief {brief}</a>
+  const link = <a href={pageHref(ns, 'Problem', problem)}>Problem {problem}</a>
   const own = crew.spec.publishReleases?.github.repository
   if (!held) {
     return (
@@ -661,7 +669,7 @@ function PublishSetBy({
     <>
       {' '}
       It publishes nothing for now: the Crew was changed to {own ? `publish to ${own}` : 'publish nowhere'}, but {link}{' '}
-      says {briefRepo ?? 'another target'}. Use one or the other; until they agree its releases wait.
+      says {problemRepo ?? 'another target'}. Use one or the other; until they agree its releases wait.
     </>
   )
 }
@@ -742,13 +750,13 @@ function ReleaseFacts({ release, failure }: { release: CrewRelease; failure?: st
           <dt>Bump issues</dt>
           <dd>
             {release.bumps.map((b) => (
-              <div key={b.container}>
+              <div key={b.unit}>
                 {b.issueURL ? (
                   <a href={b.issueURL} target="_blank" rel="noreferrer">
-                    in {b.container} <ExternalLinkIcon size={11} />
+                    in {b.unit} <ExternalLinkIcon size={11} />
                   </a>
                 ) : (
-                  `in ${b.container}`
+                  `in ${b.unit}`
                 )}
               </div>
             ))}
