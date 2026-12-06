@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { combineConnection, mergeConnections, troublesOf, readOf, unreadOf } from './sources'
+import {
+  combineConnection,
+  lostSince,
+  mergeConnections,
+  troublesOf,
+  readOf,
+  unreadOf,
+  type Connection,
+} from './sources'
 import { ApiError, type WatchState } from './watch'
 
 const state = (loaded: boolean, error?: Error): WatchState<unknown> => ({ items: [], phase: 'live', loaded, error })
@@ -109,5 +117,30 @@ describe('readOf', () => {
   it('falls back to loaded where the source says nothing of its lists', () => {
     expect(readOf({ phase: 'demo', loaded: true, troubles: [] }, 'tasks')).toBe(true)
     expect(readOf({ phase: 'connecting', loaded: false, troubles: [] }, 'tasks')).toBe(false)
+  })
+})
+
+describe('when the connection was lost (#496, R-044)', () => {
+  const conn = (phase: Connection['phase'], lostAt?: number): Connection => ({
+    phase,
+    loaded: true,
+    troubles: [],
+    lostAt,
+  })
+
+  it('starts the loss at the first reconnecting snapshot and keeps it while it lasts', () => {
+    expect(lostSince('reconnecting', conn('live'), 100)).toBe(100)
+    expect(lostSince('reconnecting', conn('reconnecting', 100), 500)).toBe(100)
+  })
+
+  it('forgets it once the page is live again, or before it ever loaded', () => {
+    expect(lostSince('live', conn('reconnecting', 100), 500)).toBeUndefined()
+    expect(lostSince('connecting', conn('connecting'), 500)).toBeUndefined()
+  })
+
+  it('takes the earlier loss of two sources', () => {
+    expect(mergeConnections(conn('reconnecting', 300), conn('reconnecting', 100)).lostAt).toBe(100)
+    expect(mergeConnections(conn('live'), conn('reconnecting', 300)).lostAt).toBe(300)
+    expect(mergeConnections(conn('live'), conn('live')).lostAt).toBeUndefined()
   })
 })

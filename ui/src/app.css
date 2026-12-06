@@ -5,7 +5,7 @@
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-8);
   padding: 4px 10px;
   border: 1px solid var(--border-default);
   border-radius: 999px;
@@ -32,6 +32,16 @@
   background: var(--status-waiting-fg);
 }
 
+/* Gone a minute or more (R-044): said in the error colour, so a stale page
+   doesn't pass for a live one. */
+.status.status-offline {
+  color: var(--status-error-fg);
+}
+
+.status-offline .status-dot {
+  background: var(--status-error-fg);
+}
+
 .status-demo {
   color: var(--demo);
   border-color: var(--demo-border);
@@ -55,7 +65,7 @@
 .account {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-12);
   font-size: 13px;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -92,10 +102,10 @@
 .banner {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-12);
   margin: 14px var(--gutter) 0;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-size: 13.5px;
   line-height: 1.45;
 }
@@ -170,7 +180,7 @@
 
 .stats {
   display: flex;
-  gap: 10px;
+  gap: var(--space-12);
   margin: 0;
 }
 
@@ -278,7 +288,7 @@
 }
 
 .problem-groups {
-  gap: 18px;
+  gap: var(--space-16);
 }
 
 .problem-group + .problem-group {
@@ -316,7 +326,7 @@
 .unit-row {
   padding: 10px 12px;
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .unit-row-title {

@@ -1,5 +1,5 @@
 /* thopus UI tokens, from the Figma file "thopus UI overhaul", Foundations page
-   (docs/plans/ui-overhaul.md has the mapping). Three layers:
+   (docs/plans/done/ui-overhaul.md has the mapping). Three layers:
 
    1. Primitives (--neutral-*, --blue-*, ...): the raw palette, one value each.
       Components never use them directly.

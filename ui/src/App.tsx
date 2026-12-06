@@ -134,7 +134,7 @@ export default function App() {
   )
   // Without an area, the shell opens on Needs you while it loads, then stays
   // there if anything waits on a person, else goes to the project's Overview
-  // (the effect below; docs/plans/ui-overhaul.md, wave 5).
+  // (the effect below; docs/plans/done/ui-overhaul.md, wave 5).
   const area = url.area ?? 'needs'
   const objectPage = Boolean(url.kind && url.name)
   // An object's full page takes the area's place; in the drawer, the area stays behind it.
