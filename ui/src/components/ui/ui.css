@@ -285,17 +285,19 @@
   color: var(--text-muted);
 }
 
-/* Command palette */
+/* Command palette, after the Figma file's "11 Command palette" (38:3473) and
+   its states (45:5576): a 640px box, the search row, results in groups with an
+   icon, a title, a description and a status each, and the keys in the foot. */
 
 .palette {
   display: flex;
   flex-direction: column;
   width: min(640px, 100%);
-  max-height: min(70vh, 620px);
+  max-height: min(72vh, 620px);
   overflow: hidden;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   animation: rise-in 0.14s ease-out;
 }
@@ -304,8 +306,8 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
-  padding: 0 14px;
+  gap: var(--space-12);
+  padding: 0 var(--space-16);
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-default);
 }
@@ -317,93 +319,199 @@
   border: 0;
   background: none;
   color: var(--text-primary);
-  font: inherit;
-  font-size: 16px;
+  font: var(--type-body-m);
+  font-size: 15px;
   outline: none;
 }
 
-.palette-list {
+.palette-scope {
+  flex: none;
+  max-width: 40%;
+  padding: 2px var(--space-6);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: var(--type-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.palette-scope:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.palette-scope:focus-visible,
+.palette-widen:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.palette-results {
+  display: flex;
   flex: 1;
-  margin: 0;
-  padding: 6px;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.palette-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: var(--space-8);
   overflow-y: auto;
-  list-style: none;
+}
+
+.palette-list:empty {
+  display: none;
+}
+
+.palette-group-label {
+  padding: var(--space-8) var(--space-12) var(--space-6);
+  color: var(--text-muted);
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
 }
 
 .palette-option {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) auto;
+  grid-template-columns: 16px auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  gap: var(--space-12);
+  min-height: 34px;
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .palette-option[aria-selected='true'] {
-  background: color-mix(in srgb, var(--accent-fg) 14%, transparent);
+  background: var(--bg-selected);
 }
 
-.palette-type {
-  justify-self: start;
-  max-width: 100%;
-  padding: 1px 7px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--bg-sunken);
+/* Muted text is too faint on the selected row's fill (4.3:1 in Light). */
+.palette-option[aria-selected='true'] .palette-meta {
   color: var(--text-secondary);
-  font-size: 11.5px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.palette-type-area {
-  background: var(--status-progress-bg);
-  color: var(--status-progress-fg);
-}
-
-.palette-type-project {
-  background: var(--actor-human-bg);
-  color: var(--actor-human-fg);
+.palette-icon {
+  display: inline-flex;
+  color: var(--text-secondary);
 }
 
 .palette-label {
+  max-width: 280px;
   overflow: hidden;
   color: var(--text-primary);
-  font-weight: 550;
+  font: var(--type-body-s-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.palette-extra {
-  color: var(--text-muted);
-  font-weight: 400;
-}
-
-.palette-hint {
-  max-width: 220px;
+.palette-meta {
   overflow: hidden;
-  font-size: 12px;
   color: var(--text-muted);
+  font: var(--type-body-s);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.palette-mark {
+  background: none;
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+.palette-badge {
+  justify-self: end;
+}
+
+.palette-loading {
+  padding: 0 var(--space-8) var(--space-8);
+}
+
+.palette-skeleton-row {
+  display: grid;
+  grid-template-columns: 16px 140px minmax(0, 260px);
+  align-items: center;
+  gap: var(--space-12);
+  height: 30px;
+  padding: 0 var(--space-12);
+}
+
+.palette-skeleton-row span {
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-sunken);
+  animation: palette-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.palette-skeleton-row span:first-child {
+  height: 16px;
+}
+
+@keyframes palette-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.palette-note {
+  margin: var(--space-6) var(--space-12) 0;
+  color: var(--text-muted);
+  font: var(--type-caption);
 }
 
 .palette-empty {
-  padding: 18px 16px;
-  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-32) var(--space-16);
+  text-align: center;
+}
+
+.palette-empty p {
+  margin: 0;
+  color: var(--text-primary);
+  font: var(--type-body-m);
+}
+
+.palette-widen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: 2px var(--space-6);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent-fg);
+  font: var(--type-body-s-strong);
+  cursor: pointer;
 }
 
 .palette-foot {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  padding: 8px 14px;
+  gap: var(--space-6) var(--space-16);
+  padding: var(--space-12) var(--space-16);
   border-top: 1px solid var(--border-default);
-  font-size: 12px;
   color: var(--text-muted);
+  font: var(--type-caption);
+}
+
+.palette-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.palette-anywhere {
+  margin-left: auto;
 }
 
 /* Settings' choices: a row of segments, one picked. */
@@ -479,11 +587,33 @@
     padding: 16px 14px 28px;
   }
 
+  /* A phone: the title over its description, the status beside them. */
   .palette-option {
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon label badge'
+      'icon meta badge';
+    row-gap: 0;
   }
 
-  .palette-hint {
+  .palette-icon {
+    grid-area: icon;
+  }
+
+  .palette-label {
+    grid-area: label;
+    max-width: none;
+  }
+
+  .palette-meta {
+    grid-area: meta;
+  }
+
+  .palette-badge {
+    grid-area: badge;
+  }
+
+  .palette-foot {
     display: none;
   }
 }

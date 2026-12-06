@@ -49,7 +49,7 @@ import { useDemo } from './lib/demo'
 import { RefreshSession, SessionContext, UrlContext, useSource, useUrlState } from './lib/hooks'
 import { STORED_KEYS, useStoredFlag } from './lib/prefs'
 import { areaLabel, inNamespace } from './model/areas'
-import { paletteItems } from './model/search'
+import { paletteActions, paletteItems } from './model/search'
 import { titleOf } from './model/describe'
 import { factoryVersions } from './model/versions'
 import { hasPage } from './model/lifecycle'
@@ -236,22 +236,33 @@ export default function App() {
     [sortedProjects],
   )
   const needsCount = factory.connection.loaded && factoryRead ? needItems.length : undefined
+  // New problem, in a modal: where the Problems form showed, a namespace with a
+  // Project, from the top bar of the project's areas, the Problems area and Search or jump.
+  const [problemOpen, setProblemOpen] = useState(false)
+  const canCreateProblem = Boolean(namespace && data.project)
+  const openNewProblem = useCallback(() => setProblemOpen(true), [])
+  // Search or jump's Actions: New problem in a project's areas, and with actions
+  // on, the writes a page offers for what waits on a person (each opens its page).
+  const acts = Boolean(session?.actions) && !(session?.mode === 'oidc' && !session.user)
   const searchItems = useMemo(
-    () =>
-      paletteItems({
+    () => [
+      ...paletteItems({
         projects: sortedProjects,
         story: storyView ? data : undefined,
         factory: factoryData,
         area,
       }),
-    [sortedProjects, storyView, data, factoryData, area],
+      ...paletteActions({
+        newProblem: canCreateProblem && inNamespace(area) && namespace ? { namespace } : undefined,
+        needs: needItems,
+        acts,
+      }),
+    ],
+    [sortedProjects, storyView, data, factoryData, area, canCreateProblem, namespace, needItems, acts],
   )
-
-  // New problem, in a modal: where the Problems form showed, a namespace with a
-  // Project, from the top bar of the project's areas and from the Problems area.
-  const [problemOpen, setProblemOpen] = useState(false)
-  const canCreateProblem = Boolean(namespace && data.project)
-  const openNewProblem = useCallback(() => setProblemOpen(true), [])
+  const searchLoading =
+    (!factory.connection.loaded && !factory.connection.troubles.length) ||
+    (storyView && Boolean(namespace) && !story.connection.loaded && !story.connection.troubles.length)
   const primaryAction =
     canCreateProblem && inNamespace(area) ? (
       // Secondary and small, as the UX review's R-007 has it: Primary is the view's own decision.
@@ -354,6 +365,8 @@ export default function App() {
       banners={banners}
       primaryAction={primaryAction}
       paletteItems={searchItems}
+      paletteLoading={searchLoading}
+      onPaletteCommand={(command) => command === 'new-problem' && openNewProblem()}
       chat={chatOf(factoryData.chats, namespace)}
       chatTroubles={troublesOf(factory.connection, RESOURCES.chats)}
       areas={{
