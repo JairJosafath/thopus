@@ -100,7 +100,7 @@ have both: depguard's rules and a `TestImports` that also runs `go list
 
 The factory's swappable parts, decided in
 [design.md](design.md#factory-components-ports-and-adapters). A new port or
-adapter changes its row here in the same pull request; the maintainer reviews
+adapter changes its row here in the same pull request; the reviewer checks
 it against this table. Where the code lives:
 
 - **Ports** are in `internal/ports`, one file per port with its interface and
