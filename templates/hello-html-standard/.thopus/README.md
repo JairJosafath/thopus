@@ -12,7 +12,7 @@ Standard whose bump it can carry to main.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix. Other files are copied byte for byte.

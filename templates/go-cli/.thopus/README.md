@@ -6,8 +6,8 @@ and a version set at build time.
 - **Supports:** `cli`
 - **Layout:** Go's [module layout](https://go.dev/doc/modules/layout) for a
   command with supporting packages: `main.go` at the root, packages under
-  `internal/`. Templates can't name directories after the Container, so there
-  is no `cmd/<name>/`; the module path ends in the Container's name, so
+  `internal/`. Templates can't name directories after the Unit, so there
+  is no `cmd/<name>/`; the module path ends in the Unit's name, so
   `go build` and `go install` name the binary after it anyway.
 - **Writes:** `go.mod`, `main.go`, `main_test.go`, `internal/doc.go`, `README.md`,
   `.gitignore`
@@ -32,13 +32,13 @@ and a version set at build time.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte. Paths are never rendered, only contents.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 `.Framework`, `.Standard`, `.Compute` and `.Deployment` (empty when none is chosen),
 and `.Connectors` (sorted names). Functions: `has`, `snake`, `upper`, `lower`, `dart`,
 plus the `text/template` builtins.

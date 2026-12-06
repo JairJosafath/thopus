@@ -17,7 +17,7 @@ CloudFormation offline.
   `reporting` counts `CompletedRuns` and `FailedRuns` with `Metrics` and
   logs a failure, throwing again so Lambda retries the run. `runJob` in
   `src/job.ts` checks the event with `checkEvent` and keeps a record of the
-  run, where a Container's own work goes, and throws `Malformed` for an
+  run, where a Unit's own work goes, and throws `Malformed` for an
   event that names no run. `src/runs.ts` holds the rules (a scheduled time
   is `YYYY-MM-DDTHH:MM:SSZ`, an attempt 1 to 186, as a string or a number)
   and imports neither the SDK nor the `aws-lambda` types;
@@ -25,14 +25,14 @@ CloudFormation offline.
   next to the code (`*.test.ts`) use a fake store and a fake document
   client; none calls AWS.
 - **Operations:** `infra/operations.ts`, rendered from `.Operations` (the
-  Container's `spec.operations` with the factory's defaults), exports one
+  Unit's `spec.operations` with the factory's defaults), exports one
   frozen `OPERATIONS` of the Standard's `Operations` type: `backups`
   (`retentionDays`, `copyToRegion`), `recovery` (`rpo`, `rto`) and `alerts`
   (`email`), each string rendered with `ts`. The factory overwrites it when
   the block changes; it is not a protected path.
 - **Infrastructure:** `infra/stacks.ts` exports `defineStacks(app: App, tier:
   Tier): Stack[]`, which adds one stack named after the package (the
-  Container, and `<name>-development` in development, the Standard's
+  Unit, and `<name>-development` in development, the Standard's
   `stackNameFor`), `infra/job_stack.ts`, built for the tier with the
   Standard's `TIER_RULES`, and in production with `copyToRegion` and backups
   set a second, `<name>-backup-copy` in that region (`infra/backups.ts`'s
@@ -73,13 +73,13 @@ CloudFormation offline.
   `retentionDays` over 0, `infra/backups.ts`'s `Backups` adds the vault, the
   daily plan and the selection naming the `Runs` table by ARN, as in
   `aws-lambda-ts`: not the `Idempotency` table, whose records expire, nor
-  the Container's tag (#1267). The stack outputs `EntryPoint` (the schedule's ARN),
+  the Unit's tag (#1267). The stack outputs `EntryPoint` (the schedule's ARN),
   `FunctionName` (what a person invokes to run the job by hand) and
   `AlarmTopicArn`. `infra/job_stack.test.ts` asserts it with
   `Template.fromStack` for both tiers.
 - **Data stores:** `infra/connectors.ts`, rendered from `.Connectors`, exports
-  `DATA_STORES`: one entry per Connector of a DataStore the Container's
-  Relationships name that this Framework knows (`dynamodb`, whose
+  `DATA_STORES`: one entry per Connector the Unit's
+  `connectorRefs` name that this Framework knows (`dynamodb`, whose
   `infra/connector_dynamodb.ts` makes the table, and since v1.3.0 `rds`,
   whose `infra/connector_rds.ts` makes an Aurora Serverless v2 PostgreSQL
   cluster), and none otherwise. A `DataStore` is a `Table` or a
@@ -89,14 +89,14 @@ CloudFormation offline.
   table like its own, on a cluster by its CPU (90%) and its connections (nine
   tenths of what its largest capacity allows, `maxConnections`), and backs
   each up by ARN (`Arn`, `DBClusterArn`). The `Runs` table stays beside it as the starter's example; the
-  README says new data goes in the DataStore's table. `infra/connectors.ts`
+  README says new data goes in the Connector's table. `infra/connectors.ts`
   is aws-lambda-ts's.
 - **Writes:** `package.json`, `package-lock.json`, `tsconfig.json`,
   `vitest.config.mts`, `cdk.json`, `src/`, `infra/stacks.ts`,
   `infra/job_stack.ts`, `infra/job_stack.test.ts`, `infra/alarms.ts`,
   `infra/backups.ts`, `infra/operations.ts`, `infra/connectors.ts`,
   `README.md`, `CHANGELOG.md`, `.gitignore`
-- **Package:** `name` is the Container, version `0.0.1`, private and
+- **Package:** `name` is the Unit, version `0.0.1`, private and
   licensed as the repository is scaffolded (`UNLICENSED` with no license, #73), an ES module, `engines.node` `>=22`. The SDK clients and
   Powertools' `logger`, `metrics` and `idempotency` 2.36.0 are
   `dependencies`, which esbuild bundles into the function (not the
@@ -126,27 +126,27 @@ CloudFormation offline.
   10.8.1, `aws-cdk` 2.1145.0, `cdk-nag` 3.0.2 and `tsx` 4.23.15. TypeScript
   is 6.0.3 because typescript-eslint 8.71 supports `<6.1.0`.
 - **History:** v1.1.0 (with `aws-standard` v1.17.0) backs up the stack's
-  data tables by ARN instead of everything carrying the Container's tag,
+  data tables by ARN instead of everything carrying the Unit's tag,
   which reached a `<name>-development` stack's tables too (#1267); the `Idempotency` table, whose records expire, is left
   out.
   v1.1.1's README deploys production with `--all`, as a `copyToRegion`
   makes a second stack, `<name>-backup-copy` (#1465).
   v1.2.0 renders `infra/connectors.ts` and connects the function to each
-  `dynamodb` DataStore's table, alarming on it and backing it up (#1741).
+  `dynamodb` Connector's table, alarming on it and backing it up (#1741).
 - **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
   Go and Node toolchain CI and agents use, with ESLint and Prettier set up.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte. Paths are never rendered, only contents.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 `.Framework`, `.Standard`, `.Compute` and `.Deployment` (empty when none is chosen),
-`.Connectors` (sorted names) and `.Operations` (the Container's
+`.Connectors` (sorted names) and `.Operations` (the Unit's
 `spec.operations`, defaults filled in). Functions: `has`, `snake`, `upper`,
 `lower`, `dart`, `ts` (a TypeScript string literal, quoted as Prettier
 quotes it), plus the `text/template` builtins. `infra/operations.ts.tmpl` is

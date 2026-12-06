@@ -1,8 +1,8 @@
-# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}
+# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
 {{ if .Description }}
 {{ .Description }}
 {{ end }}
-The `{{ .Container }}` Kubernetes operator of {{ .SoftwareSystem }}, in project
+The `{{ .Unit }}` Kubernetes operator of {{ .Problem }}, in project
 {{ .Project }}: a kubebuilder `go/v4` project, scaffolded by thopus. It
 needs Go 1.26.0 or later (`go.mod`'s `go` line); the devcontainer has it,
 with kubebuilder, controller-gen, kustomize and the envtest binaries.
@@ -66,7 +66,7 @@ and deletes the cluster.
 ## Release
 
 `make dist VERSION=<tag> IMG=<image>` writes the release files into `dist/`: the
-manager binaries `{{ .Container }}_<os>_<arch>` for Linux, macOS and Windows,
+manager binaries `{{ .Unit }}_<os>_<arch>` for Linux, macOS and Windows,
 `install.yaml` (the CRDs, RBAC and the manager Deployment, from
 `make build-installer`, naming the manager image `IMG`) and `SHA256SUMS`.
 
@@ -84,8 +84,8 @@ For another registry, build and push the image from a checkout of the tag,
 and write `install.yaml` with it set:
 
 ```sh
-make docker-build docker-push IMG=<some-registry>/{{ .Container }}:<tag>
-make build-installer IMG=<some-registry>/{{ .Container }}:<tag>
+make docker-build docker-push IMG=<some-registry>/{{ .Unit }}:<tag>
+make build-installer IMG=<some-registry>/{{ .Unit }}:<tag>
 kubectl apply -f dist/install.yaml
 ```
 

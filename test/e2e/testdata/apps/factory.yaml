@@ -36,7 +36,7 @@ spec:
   supportedTypes: [static-site]
   template:
     url: http://gitea.gitea.svc.cluster.local:3000/templates/hello-html
-    ref: v1.4.0
+    ref: v1.5.0
 ---
 apiVersion: factory.thopus.io/v1beta1
 kind: Standard
@@ -51,7 +51,7 @@ spec:
   protectedPaths: [Makefile]
   template:
     url: http://gitea.gitea.svc.cluster.local:3000/templates/hello-html-standard
-    ref: v1.1.0
+    ref: v1.2.0
 ---
 # A stand-in that makes a scripted change and approves it: proves the loop
 # without spending tokens. Every Agent here runs on the stand-in and names no

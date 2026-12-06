@@ -10,7 +10,7 @@ A Python service with [FastAPI](https://fastapi.tiangolo.com/), managed with
   with every rule and mypy `--strict`. With a Standard, `pyproject.toml` leaves
   out its own `[tool.ruff]` tables (the Standard's `ruff.toml` decides).
 - **Lock:** `uv.lock.tmpl` is what `uv lock` writes for the rendered project,
-  with the Container's name and the `postgres` packages templated. After
+  with the Unit's name and the `postgres` packages templated. After
   changing the dependencies, render both variants (`go run ./hack/render`),
   run `uv lock` in each, and rebuild the template from the two locks; the
   lock is right when `uv lock --check` passes in each render.
@@ -35,13 +35,13 @@ A Python service with [FastAPI](https://fastapi.tiangolo.com/), managed with
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 `.Framework`, `.Compute` and `.Deployment` (empty when none is chosen), and
 `.Connectors` (sorted names). Functions: `has`, `snake`, `upper`, `lower`, plus the
 `text/template` builtins.

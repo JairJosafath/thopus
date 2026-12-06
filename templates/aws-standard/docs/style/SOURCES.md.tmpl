@@ -1,6 +1,6 @@
 {{- /* The Lambda Frameworks, built for a tier from infra/operations.ts. */ -}}
 {{- $lambda := eq .Framework "aws-lambda-ts" "aws-lambda-py" "aws-lambda-go" -}}
-{{- /* Whether the Framework, at the version the Container was scaffolded
+{{- /* Whether the Framework, at the version the Unit was scaffolded
      from, has infra/operations.ts: a version from before its step of
      plans/aws-production.md has no tiers, alarms, backups or Powertools
      (#1249). */ -}}
@@ -85,7 +85,7 @@ for what costs more, not for figures: the digests give none.
 | DynamoDB, restoring a table to a point in time — https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html                                                                                                                                | live                           |
 | Amazon ECS, deployment failure detection with CloudWatch alarms — https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-alarm-failure.html                                                                                                                        | live                           |
 | Amazon ECS, the deployment circuit breaker — https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html                                                                                                                                           | live                           |
-| Container Insights, Amazon ECS metrics — https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Container-Insights-metrics-ECS.html                                                                                                                                        | live                           |
+| Unit Insights, Amazon ECS metrics — https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Unit-Insights-metrics-ECS.html                                                                                                                                        | live                           |
 | Application Load Balancer, CloudWatch metrics — https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html                                                                                                                          | live                           |
 | CloudWatch, metric math (the 5xx share, a division by zero dropping the point) — https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/using-metric-math.html                                                                                                             | live                           |
 | AWS Backup, `BackupSelection` (`Conditions`, `NotResources`) — https://docs.aws.amazon.com/aws-backup/latest/devguide/API_BackupSelection.html                                                                                                                                     | live                           |

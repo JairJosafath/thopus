@@ -1,7 +1,7 @@
 # postgres (Connector)
 
-Connects a Container to a PostgreSQL database. A Container gets it through a
-Relationship to a DataStore backed by this Connector.
+Connects a Unit to a PostgreSQL database. A Unit gets it through a
+naming this Connector in its `connectorRefs`.
 
 - **Supports:** `service`, `worker`, `job`
 - **Writes:** `deploy/k8s/connector-postgres.yaml` and `.env.example`. The
@@ -17,7 +17,7 @@ Relationship to a DataStore backed by this Connector.
   `DATABASE_URL` holds no secret and the repository holds no password.
 - **Devcontainer:** `.thopus/compose.yaml.tmpl` becomes
   `.devcontainer/compose.postgres.yaml`. It adds a `postgres` service
-  (`postgres:17-alpine`, user `postgres`, database named after the Container in
+  (`postgres:17-alpine`, user `postgres`, database named after the Unit in
   snake case, a health check) and gives the `app` service `DATABASE_URL` and a
   dependency on a healthy `postgres`. It has no password, since Postgres accepts
   the connections it receives and publishes no port, so only the devcontainer

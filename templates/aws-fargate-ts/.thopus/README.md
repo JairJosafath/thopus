@@ -42,14 +42,14 @@ container asset that synth only stages.
   `package-lock.json`, `tsconfig.json` and `src/` without its tests, so synth
   stages a small context and an `infra/` change leaves the image as it was.
 - **Operations:** `infra/operations.ts`, rendered from `.Operations` (the
-  Container's `spec.operations` with the factory's defaults), exports one
+  Unit's `spec.operations` with the factory's defaults), exports one
   frozen `OPERATIONS` of the Standard's `Operations` type: `backups`
   (`retentionDays`, `copyToRegion`), `recovery` (`rpo`, `rto`) and `alerts`
   (`email`), each string rendered with `ts`. The factory overwrites it when
   the block changes; it is not a protected path. aws-lambda-ts's file.
 - **Infrastructure:** `infra/stacks.ts` exports `defineStacks(app: App, tier:
   Tier): Stack[]`, which adds one stack named after the package (the
-  Container, and `<name>-development` in development, the Standard's
+  Unit, and `<name>-development` in development, the Standard's
   `stackNameFor`), `infra/service_stack.ts`, built for the tier with the
   Standard's `TIER_RULES`, and in production with `copyToRegion` and backups
   set a second, `<name>-backup-copy` in that region (`infra/backups.ts`'s
@@ -61,7 +61,7 @@ container asset that synth only stages.
   log group (the default security group left as it is: restricting it takes
   a custom-resource Lambda); an on-demand DynamoDB table (KMS-encrypted;
   point-in-time recovery, deletion protection and `RETAIN` in production,
-  none of them, `DESTROY`, in development); a cluster with Container
+  none of them, `DESTROY`, in development); a cluster with Unit
   Insights; an arm64 Fargate task whose app container (256 CPU units and a
   512 MiB reservation, the task's whole size in development) is
   `ContainerImage.fromAsset` for `linux/arm64`, logs to its own log group,
@@ -99,7 +99,7 @@ container asset that synth only stages.
   5xx (`HTTPCode_Target_5XX_Count`), as warnings, and on their share of
   `RequestCount` (metric math, the deployment alarms above), p99 latency
   (`TargetResponseTime` over a second), unhealthy tasks, the service's CPU
-  and memory (over 90 %) and running tasks (Container Insights'
+  and memory (over 90 %) and running tasks (Unit Insights'
   `RunningTaskCount` under two, no data counting as too few), and the table's
   read and write throttles and system errors, each on one bad five-minute
   period but the deployment alarms. In production with `retentionDays` over
@@ -126,8 +126,8 @@ container asset that synth only stages.
   `infra/service_stack.test.ts` asserts it with `Template.fromStack` for
   both tiers.
 - **Data stores:** `infra/connectors.ts`, rendered from `.Connectors`, exports
-  `DATA_STORES`: one entry per Connector of a DataStore the Container's
-  Relationships name that this Framework knows (`dynamodb`, whose
+  `DATA_STORES`: one entry per Connector the Unit's
+  `connectorRefs` name that this Framework knows (`dynamodb`, whose
   `infra/connector_dynamodb.ts` makes the table, and since v2.2.0 `rds`,
   whose `infra/connector_rds.ts` makes an Aurora Serverless v2 PostgreSQL
   cluster), and none otherwise. A `DataStore` is a `Table` or a
@@ -142,7 +142,7 @@ container asset that synth only stages.
   connections (nine tenths of what its largest capacity allows,
   `maxConnections`, the alarm a deployment rolls back on), and the backup
   plan names each by ARN (`Arn`, `DBClusterArn`). The `Items` table stays beside it as the
-  starter's example; the README says new data goes in the DataStore's table.
+  starter's example; the README says new data goes in the Connector's table.
   `infra/connectors.ts` is aws-lambda-ts's.
 - **Writes:** `package.json`, `package-lock.json`, `tsconfig.json`,
   `vitest.config.mts`, `cdk.json`, `Dockerfile`, `.dockerignore`, `src/`,
@@ -150,10 +150,10 @@ container asset that synth only stages.
   `infra/alarms.ts`, `infra/backups.ts`, `infra/operations.ts`,
   `infra/connectors.ts`, `infra/user_pool.ts`, `README.md`, `CHANGELOG.md`,
   `.gitignore`
-- **Deployment:** none. The CDK app is the deployment, so a Container on this
+- **Deployment:** none. The CDK app is the deployment, so a Unit on this
   Framework takes no Compute and no Deployment layer; `k8s-manifests` would
   add Kubernetes manifests for an image it doesn't build.
-- **Package:** `name` is the Container, version `0.0.1`, private and
+- **Package:** `name` is the Unit, version `0.0.1`, private and
   licensed as the repository is scaffolded (`UNLICENSED` with no license, #73), an ES module, `engines.node` `>=22`. The SDK clients and
   OpenTelemetry's `api` 1.9.1, `sdk-trace-node` 2.12.0, `resources` 2.12.0,
   `exporter-trace-otlp-http` 0.223.0 and `instrumentation-http` 0.223.0 (one
@@ -184,7 +184,7 @@ container asset that synth only stages.
   2.273.0, `constructs` 10.8.1, `aws-cdk` 2.1145.0, `cdk-nag` 3.0.2 and `tsx`
   4.23.15.
 - **History:** v1.2.0 (with `aws-standard` v1.17.0, which refuses a tag) backs up the stack's
-  data tables by ARN instead of everything carrying the Container's tag,
+  data tables by ARN instead of everything carrying the Unit's tag,
   which reached a `<name>-development` stack's tables too (#1267). v1.2.1's
   README deploys with `--all` and names the service stack in
   `--parameters <name>:CertificateArn=<arn>`, as a `copyToRegion` makes a
@@ -195,23 +195,23 @@ container asset that synth only stages.
   and `make dist` need no Docker; gitea-release v1.7.0 builds and pushes
   the image, and the deployer copies it to ECR by digest (#1610).
   v2.1.0 renders `infra/connectors.ts` and connects the service to each
-  `dynamodb` DataStore's table through its task role and the App container's
+  `dynamodb` Connector's table through its task role and the App container's
   environment, alarming on it and backing it up (#1742). v2.2.0 connects
-  the service to an `rds` DataStore's cluster in its own VPC (#1926).
+  the service to an `rds` Connector's cluster in its own VPC (#1926).
 - **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
   Go and Node toolchain CI and agents use, with ESLint and Prettier set up.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte. Paths are never rendered, only contents.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 `.Framework`, `.Standard`, `.Compute` and `.Deployment` (empty when none is chosen),
-`.Connectors` (sorted names) and `.Operations` (the Container's
+`.Connectors` (sorted names) and `.Operations` (the Unit's
 `spec.operations`, defaults filled in). Functions: `has`, `snake`, `upper`,
 `lower`, `dart`, `ts` (a TypeScript string literal, quoted as Prettier
 quotes it), plus the `text/template` builtins. `infra/operations.ts.tmpl` is

@@ -1,6 +1,6 @@
-# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}
+# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
 
-The `{{ .Container }}` static site of {{ .SoftwareSystem }}, in project {{ .Project }}: a page in
+The `{{ .Unit }}` static site of {{ .Problem }}, in project {{ .Project }}: a page in
 TypeScript, built with Vite, served from a private S3 bucket through a
 CloudFront distribution, with its infrastructure as a CDK app. Scaffolded by
 thopus.
@@ -30,8 +30,8 @@ The stack is built for a tier, `production` or `development`, which is the
 place it runs, not the code: `make synth` writes both, into
 `cdk.out/production/` and `cdk.out/development/`, and a deploy picks one
 (`cdk deploy -c tier=production`; without `-c tier` it is `development`).
-The production stack is `{{ .Container }}`, the development one
-`{{ .Container }}-development`, so a deploy that names no tier never changes
+The production stack is `{{ .Unit }}`, the development one
+`{{ .Unit }}-development`, so a deploy that names no tier never changes
 production. Both are in us-east-1, the only region where CloudFront takes a
 web application firewall and a certificate; the site is served from
 CloudFront's edge locations wherever its visitors are.
@@ -46,7 +46,7 @@ a dashboard. There is no AWS Backup plan: the site's source is in git.
 
 What the app promises whatever the tier, the recovery objectives and who the
 alarms tell, is in `infra/operations.ts`, which thopus renders from the
-Container's `spec.operations`: change the block, and the file follows it.
+Unit's `spec.operations`: change the block, and the file follows it.
 
 A deploy sets the stack's parameters per environment:
 
@@ -76,7 +76,7 @@ cached still finds its assets, and clears CloudFront's cache.
 - `infra/stacks.ts` defines the stack for a tier; `infra/site_stack.ts` is
   the stack: the buckets, the distribution, the firewall, the deploy of the
   built site and its alarms (`infra/alarms.ts`). The stack is named after
-  the package. `infra/operations.ts` holds what the Container promises.
+  the package. `infra/operations.ts` holds what the Unit promises.
 {{- if .Standard }}
 - `infra/main.ts` is the CDK app `cdk synth` runs (`cdk.json`), and
   `infra/standard.ts` says what each tier means, tags every stack and adds

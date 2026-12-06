@@ -98,14 +98,14 @@ export const MAX_MESSAGE_AGE = Duration.minutes(15);
 export interface QueueStackProps extends StackProps {
   /** Where it runs, which decides what it keeps, backs up and traces. */
   readonly tier: Tier;
-  /** What the Container promises whatever the tier: `OPERATIONS`. */
+  /** What the Unit promises whatever the tier: `OPERATIONS`. */
   readonly operations: Operations;
   /** The data stores it connects the function to: `DATA_STORES` unless a test names others. */
   readonly dataStores?: readonly (readonly [string, Connect])[];
 }
 
 /**
- * The Container's one stack: an SQS queue whose messages a Lambda function
+ * The Unit's one stack: an SQS queue whose messages a Lambda function
  * consumes in batches, keeping the items they carry in a DynamoDB table. A
  * message that fails is delivered again alone, and after
  * `MAX_RECEIVE_COUNT` deliveries waits in a dead-letter queue. Producers send
@@ -218,7 +218,7 @@ export class QueueStack extends Stack {
       'dynamodb:UpdateItem',
       'dynamodb:DeleteItem',
     );
-    // The DataStores the Container's Relationships name, from their
+    // The data stores the Unit's connectorRefs name, from their
     // Connectors: a table or an Aurora cluster each.
     const stores = (props.dataStores ?? DATA_STORES).map(
       ([name, connect]) => [name, connect(this, handler, rules)] as const,

@@ -1,7 +1,7 @@
 # go-operator-standard (Standard)
 
 How a Kubernetes operator in Go, built with kubebuilder, is written, checked and
-reviewed in a thopus Container: kubebuilder's Makefile and golangci-lint
+reviewed in a thopus Unit: kubebuilder's Makefile and golangci-lint
 config turned into the `make check` contract CI runs, the agent guide with
 kubebuilder's rules, role guides, offline style digests, and issue and pull
 request templates.
@@ -33,7 +33,7 @@ request templates.
   `docs/` or images, and fetches the factory's `thopus.local` modules from
   the package registry alone, as go-standard's README describes.
 - **Checks before a release** (`checksBeforeRelease: true`): with the
-  Container's `checks: BeforeRelease`, `check.yaml` renders a `check` job that
+  Unit's `checks: BeforeRelease`, `check.yaml` renders a `check` job that
   runs `make check-light` (`go mod download`, `go mod tidy -diff`, the
   generated-files check, `golangci-lint fmt --diff`, `go vet`, `golangci-lint
   run`; no tests) on pull requests and on `main`, with the same skip, and a
@@ -94,7 +94,7 @@ request templates.
 
 ## CI systems
 
-`.thopus/ci/` keeps the files of each CI system, and a Container gets its own
+`.thopus/ci/` keeps the files of each CI system, and a Unit gets its own
 host's: `giteaActions/` writes `.gitea/`, `githubActions/` writes `.github/`
 (the same `make check`, the same issue and pull request templates). On GitHub
 Actions the job is named `check` (and `check (full)` with checks before a
@@ -139,7 +139,7 @@ are always protected there.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix. Other files, such as the workflow with its `${{ }}` expressions, are copied

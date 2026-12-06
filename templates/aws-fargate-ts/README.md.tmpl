@@ -1,6 +1,6 @@
-# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}
+# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
 
-The `{{ .Container }}` service of {{ .SoftwareSystem }}, in project {{ .Project }}: an HTTP
+The `{{ .Unit }}` service of {{ .Problem }}, in project {{ .Project }}: an HTTP
 service in TypeScript on Node, run as a container on Amazon ECS on Fargate
 behind an Application Load Balancer, keeping items in a DynamoDB table, with
 its infrastructure as a CDK app. Scaffolded by thopus.
@@ -79,8 +79,8 @@ The stacks are built for a tier, `production` or `development`, which is the
 place they run, not the code: `make synth` writes both, into
 `cdk.out/production/` and `cdk.out/development/`, and a deploy picks one
 (`cdk deploy -c tier=production --all`; without `-c tier` it is `development`).
-The production stack is `{{ .Container }}`, the development one
-`{{ .Container }}-development`, so a deploy that names no tier never changes
+The production stack is `{{ .Unit }}`, the development one
+`{{ .Unit }}-development`, so a deploy that names no tier never changes
 production.
 Production keeps the table when the stack goes, protects it and the stack
 from deletion, recovers it to any second of the last 35 days, backs it up
@@ -95,7 +95,7 @@ collector's to the task.
 
 What the app promises whatever the tier, the backups' retention and copy
 region, the recovery objectives and who the alarms tell, is in
-`infra/operations.ts`, which thopus renders from the Container's
+`infra/operations.ts`, which thopus renders from the Unit's
 `spec.operations`: change the block, and the file follows it. The alert email is the
 stack's `AlertEmail` parameter, which a deploy can set per environment. Each
 stack outputs `EntryPoint`, the load balancer's DNS name, and
@@ -112,7 +112,7 @@ runs is exactly the one its release built.
 Deploying is for the stack's owner, with their own credentials:
 `cdk bootstrap` once per account and region, the image pushed to the
 bootstrap's repository, then
-`cdk deploy -c tier=production --all --parameters {{ .Container }}:CertificateArn=<arn> --parameters {{ .Container }}:ImageUri=<image>`
+`cdk deploy -c tier=production --all --parameters {{ .Unit }}:CertificateArn=<arn> --parameters {{ .Unit }}:ImageUri=<image>`
 with an ACM certificate for the service's domain, and a DNS record pointing that
 domain at the `EntryPoint` output. `--all` deploys the stack that holds the
 copy vault too when `copyToRegion` is set, and the parameter names the
@@ -135,18 +135,18 @@ service stack, the only one that takes it.
   collector in production) and its service, the load balancer with its
   access logs, the alarms (`infra/alarms.ts`) and, in production, the
   backups (`infra/backups.ts`). The stack is named after the package.
-  `infra/operations.ts` holds what the Container promises.
-- `infra/connectors.ts` lists the data stores the Container's Relationships
+  `infra/operations.ts` holds what the Unit promises.
+- `infra/connectors.ts` lists the data stores the Unit's connectorRefs
   connect it to, which thopus renders from their Connectors; the stack
   connects each to the service, alarms on it and backs it up.
 {{- if has .Connectors "dynamodb" }} The
-  `dynamodb` DataStore's table is made by `infra/connector_dynamodb.ts`, and
+  `dynamodb` Connector's table is made by `infra/connector_dynamodb.ts`, and
   the service is handed its name in `DYNAMODB_TABLE_NAME`; the starter's
   `src/main.ts` doesn't read it yet. New data goes in that table: the `Items`
   table (`TABLE_NAME`) is the starter's example.
 {{- end }}
 {{- if has .Connectors "rds" }} The
-  `rds` DataStore's Aurora PostgreSQL cluster is made by
+  `rds` Connector's Aurora PostgreSQL cluster is made by
   `infra/connector_rds.ts` in this stack's VPC, and the service is handed
   `RDS_CLUSTER_ARN`, `RDS_SECRET_ARN`, `RDS_DATABASE`, `RDS_HOST` and
   `RDS_PORT`. Query it through the Data API

@@ -1,10 +1,10 @@
 # The quality contract of this repository, on kubebuilder's Makefile. CI runs
-# `make check` on every pull request, or, when the Container's checks are
+# `make check` on every pull request, or, when the Unit's checks are
 # BeforeRelease, `make check-light` there and `make check` before each release;
 # agents and people run `make check` before every commit. `make help` lists the
 # targets.
 
-BINARY := {{ .Container }}
+BINARY := {{ .Unit }}
 # The version stamped into binaries: the tag at HEAD, else a describe such as
 # v1.2.0-3-gabc1234 (-dirty with uncommitted changes). Releases pass the tag:
 # make dist VERSION=v1.2.3
@@ -133,7 +133,7 @@ lint-config: golangci-lint ## Verify golangci-lint linter configuration
 # - KUBECTL_KUBERC=true
 # CertManager is installed by default; skip with:
 # - CERT_MANAGER_INSTALL_SKIP=true
-KIND_CLUSTER ?= {{ .Container }}-test-e2e
+KIND_CLUSTER ?= {{ .Unit }}-test-e2e
 
 .PHONY: setup-test-e2e
 setup-test-e2e: ## Set up a Kind cluster for e2e tests if it does not exist
@@ -161,7 +161,7 @@ cleanup-test-e2e: ## Tear down the Kind cluster used for e2e tests
 ##@ Build
 
 .PHONY: build
-build: manifests generate fmt vet ## Build bin/{{ .Container }} for this machine.
+build: manifests generate fmt vet ## Build bin/{{ .Unit }} for this machine.
 	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/$(BINARY) ./cmd
 
 .PHONY: run
@@ -215,11 +215,11 @@ docker-buildx: ## Build and push docker image for the manager for cross-platform
 	# The Dockerfile's builder stage runs on $BUILDPLATFORM and cross-compiles,
 	# so it builds every platform as it is (#1579). A failed build fails the target,
 	# and the builder is removed either way (#1779).
-	- $(CONTAINER_TOOL) buildx create --name {{ .Container }}-builder
-	$(CONTAINER_TOOL) buildx use {{ .Container }}-builder
+	- $(CONTAINER_TOOL) buildx create --name {{ .Unit }}-builder
+	$(CONTAINER_TOOL) buildx use {{ .Unit }}-builder
 	$(CONTAINER_TOOL) buildx build --push --platform=$(PLATFORMS) $(if $(BASE_IMAGE),--build-arg BASE_IMAGE=$(BASE_IMAGE)) --tag ${IMG} -f Dockerfile . || \
-		{ status=$$?; $(CONTAINER_TOOL) buildx rm {{ .Container }}-builder; exit $$status; }
-	$(CONTAINER_TOOL) buildx rm {{ .Container }}-builder
+		{ status=$$?; $(CONTAINER_TOOL) buildx rm {{ .Unit }}-builder; exit $$status; }
+	$(CONTAINER_TOOL) buildx rm {{ .Unit }}-builder
 
 # kustomize-build DIR: `kustomize build DIR` with the manager image set to
 # $(IMG). kubebuilder runs `kustomize edit set image` in config/manager, which

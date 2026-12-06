@@ -1,4 +1,4 @@
-"""{{ .DisplayName }}: the {{ .Container }} {{ .Type }} of {{ .SoftwareSystem }}."""
+"""{{ .DisplayName }}: the {{ .Unit }} {{ .Type }} of {{ .Problem }}."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -15,8 +15,8 @@ from fastapi import APIRouter, Depends, FastAPI
 from app import auth, logs
 {{- end }}
 
-CONTAINER = "{{ .Container }}"
-SOFTWARE_SYSTEM = "{{ .SoftwareSystem }}"
+CONTAINER = "{{ .Unit }}"
+SOFTWARE_SYSTEM = "{{ .Problem }}"
 
 
 @asynccontextmanager

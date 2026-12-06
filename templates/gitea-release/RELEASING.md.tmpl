@@ -19,9 +19,9 @@
 {{- $host := "Gitea" }}{{ if $github }}{{ $host = "GitHub" }}{{ end }}{{ if $gitlab }}{{ $host = "GitLab" }}{{ end -}}
 {{- if and $gitlab (eq .Framework "go-kubebuilder") }}{{ $files = "the manager binaries, `install.yaml` naming the manager image by digest, and `SHA256SUMS`" }}{{ end -}}
 {{- if and $gitlab (eq .Framework "aws-fargate-ts") }}{{ $files = "both tiers' CloudFormation cloud assemblies, flat, beside the service's image, which the workflow pushes to the project's container registry (a deploy copies it, by digest, to the cloud)" }}{{ end -}}
-# Releasing {{ .Container }}
+# Releasing {{ .Unit }}
 
-A pushed version tag releases {{ .Container }}: the workflow
+A pushed version tag releases {{ .Unit }}: the workflow
 `{{ .CI.Dir }}workflows/release.yaml` runs `make dist VERSION=<tag>` and attaches
 every file directly in `dist/` to the {{ $host }} release of that tag, creating the
 release when it is missing: {{ $files }}.

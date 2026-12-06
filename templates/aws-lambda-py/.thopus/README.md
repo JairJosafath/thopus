@@ -29,14 +29,14 @@ CloudFormation offline. The same API as `aws-lambda-ts`, in Python.
   table and Powertools' records in memory (a `BasePersistenceLayer` over a
   dict); none calls AWS.
 - **Operations:** `infra/operations.ts`, rendered from `.Operations` (the
-  Container's `spec.operations` with the factory's defaults), exports one
+  Unit's `spec.operations` with the factory's defaults), exports one
   frozen `OPERATIONS` of the Standard's `Operations` type: `backups`
   (`retentionDays`, `copyToRegion`), `recovery` (`rpo`, `rto`) and `alerts`
   (`email`), each string rendered with `ts`. The factory overwrites it when
   the block changes; it is not a protected path.
 - **Infrastructure:** `infra/stacks.ts` exports `defineStacks(app: App, tier:
   Tier): Stack[]`, which adds one stack named after the package (the
-  Container, and `<name>-development` in development, the Standard's
+  Unit, and `<name>-development` in development, the Standard's
   `stackNameFor`), `infra/api_stack.ts`, built for the tier with the
   Standard's `TIER_RULES`, and in production with `copyToRegion` and
   backups set a second, `<name>-backup-copy` in that region
@@ -66,15 +66,15 @@ CloudFormation offline. The same API as `aws-lambda-ts`, in Python.
   daily plan named after the stack keeping `retentionDays` and copying to
   `copyToRegion`'s vault when it is set, and a selection naming the
   `Items` table by ARN, never the `Idempotency` table, whose records
-  expire, nor by the Container's tag, which a `<name>-development` stack in
+  expire, nor by the Unit's tag, which a `<name>-development` stack in
   the same account carries too (#1267) (its role's AWS managed policy
   acknowledged, `AwsSolutions-IAM4`). The stack outputs `EntryPoint` (the API's URL) and
   `AlarmTopicArn`. `infra/api_stack.test.ts` asserts it with
   `Template.fromStack` for both tiers. `infra/stacks.ts`, `infra/alarms.ts`,
   `infra/backups.ts` and `infra/operations.ts` are aws-lambda-ts's.
 - **Data stores:** `infra/connectors.ts`, rendered from `.Connectors`, exports
-  `DATA_STORES`: one entry per Connector of a DataStore the Container's
-  Relationships name that this Framework knows (`dynamodb`, whose
+  `DATA_STORES`: one entry per Connector the Unit's
+  `connectorRefs` name that this Framework knows (`dynamodb`, whose
   `infra/connector_dynamodb.ts` makes the table, and since v1.5.0 `rds`,
   whose `infra/connector_rds.ts` makes an Aurora Serverless v2 PostgreSQL
   cluster), and none otherwise. A `DataStore` is a `Table` or a
@@ -84,7 +84,7 @@ CloudFormation offline. The same API as `aws-lambda-ts`, in Python.
   table like its own, on a cluster by its CPU (90%) and its connections (nine
   tenths of what its largest capacity allows, `maxConnections`), and backs
   each up by ARN (`Arn`, `DBClusterArn`). The `Items` table stays beside it
-  as the starter's example; the README says new data goes in the DataStore's
+  as the starter's example; the README says new data goes in the Connector's
   table, or for an `rds` one its cluster through the Data API.
   `infra/connectors.ts` is aws-lambda-ts's.
 - **Writes:** `pyproject.toml`, `uv.lock`, `.python-version`, `app/`,
@@ -93,7 +93,7 @@ CloudFormation offline. The same API as `aws-lambda-ts`, in Python.
   `infra/api_stack.test.ts`, `infra/alarms.ts`, `infra/backups.ts`,
   `infra/operations.ts`, `infra/connectors.ts`, `README.md`, `CHANGELOG.md`,
   `.gitignore`
-- **Python project:** `name` is the Container, version `0.0.1`,
+- **Python project:** `name` is the Unit, version `0.0.1`,
   `requires-python >=3.14` (`.python-version` 3.14, which uv installs on
   first use), `[tool.uv] package = false`: nothing builds a wheel.
   `aws-lambda-powertools` 3.36.0 and boto3 1.43.112 are the
@@ -131,7 +131,7 @@ CloudFormation offline. The same API as `aws-lambda-ts`, in Python.
   10.3.2, without esbuild, `@types/aws-lambda`, the AWS SDK or Powertools
   for TypeScript.
 - **History:** v1.2.0 (with `aws-standard` v1.17.0) backs up the stack's
-  data tables by ARN instead of everything carrying the Container's tag,
+  data tables by ARN instead of everything carrying the Unit's tag,
   which reached a `<name>-development` stack's tables too (#1267); the `Idempotency` table, whose records expire, is left
   out.
   v1.2.1's README deploys production with `--all`, as a `copyToRegion`
@@ -140,22 +140,22 @@ CloudFormation offline. The same API as `aws-lambda-ts`, in Python.
   request (`ACCESS_LOG_FIELDS` in `infra/api_stack.ts`), where it wrote the
   Common Log Format, so Logs Insights queries it by field (#1420).
   v1.4.0 renders `infra/connectors.ts` and connects the function to each
-  `dynamodb` DataStore's table, alarming on it and backing it up (#1740).
+  `dynamodb` Connector's table, alarming on it and backing it up (#1740).
 - **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`,
   the Go, Node and uv toolchain CI and agents use, with ruff, Python, ESLint
   and Prettier set up.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte. Paths are never rendered, only contents.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 `.Framework`, `.Standard`, `.Compute` and `.Deployment` (empty when none is chosen),
-`.Connectors` (sorted names) and `.Operations` (the Container's
+`.Connectors` (sorted names) and `.Operations` (the Unit's
 `spec.operations`, defaults filled in). Functions: `has`, `snake`, `upper`,
 `lower`, `dart`, `ts` (a TypeScript string literal, quoted as Prettier
 quotes it), plus the `text/template` builtins. `infra/operations.ts.tmpl` is

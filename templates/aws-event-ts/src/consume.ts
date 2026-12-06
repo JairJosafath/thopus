@@ -45,7 +45,7 @@ export function itemOf(event: unknown): Item {
 }
 
 /**
- * Stores the item `event` carries, which is where a Container's own work
+ * Stores the item `event` carries, which is where a Unit's own work
  * goes. Throws `Malformed` when it carries none, and what the store throws.
  */
 export async function consume(event: unknown, store: ItemStore): Promise<void> {

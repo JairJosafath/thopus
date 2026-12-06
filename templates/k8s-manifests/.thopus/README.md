@@ -68,7 +68,7 @@ only in stages `FROM --platform=$BUILDPLATFORM` and its target stage only
 
 The Deployment, or the Job, runs container `app` from image `<container>:dev`, a
 placeholder to override with `kustomize edit set image`. Labels: `app.kubernetes.io/name` (the
-Container) and `app.kubernetes.io/part-of` (the SoftwareSystem).
+Unit) and `app.kubernetes.io/part-of` (the Problem).
 
 See the python-fastapi template's `.thopus/README.md` for how templates are rendered.
 

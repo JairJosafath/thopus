@@ -172,14 +172,14 @@ export function maxConnections(cluster: DatabaseCluster): number {
 export interface ServiceStackProps extends StackProps {
   /** Where it runs: what it keeps, backs up and traces, and how many NAT gateways it has. */
   readonly tier: Tier;
-  /** What the Container promises whatever the tier: `OPERATIONS`. */
+  /** What the Unit promises whatever the tier: `OPERATIONS`. */
   readonly operations: Operations;
   /** The data stores it connects the service to: `DATA_STORES` unless a test names others. */
   readonly dataStores?: readonly (readonly [string, Connect])[];
 }
 
 /**
- * The Container's one stack: a service of Fargate tasks in private subnets,
+ * The Unit's one stack: a service of Fargate tasks in private subnets,
  * behind an internet-facing Application Load Balancer that serves HTTPS
  * with the certificate the deployer names, keeping items in a DynamoDB table.
  * Every route but `/health` wants an access token of the stack's Cognito
@@ -287,7 +287,7 @@ export class ServiceStack extends Stack {
     Validations.of(taskDefinition).acknowledge({
       id: 'AwsSolutions-ECS2',
       reason:
-        'The variables name the stack’s own table and user pool and app client, the tables, clusters, secrets, hosts and ports of the data stores the Container’s Relationships name and, where the tier traces, the collector’s address in the task and the service’s name in its traces; none is a secret.',
+        'The variables name the stack’s own table and user pool and app client, the tables, clusters, secrets, hosts and ports of the data stores the Unit’s connectorRefs name and, where the tier traces, the collector’s address in the task and the service’s name in its traces; none is a secret.',
     });
     // Only the calls the service makes.
     table.grant(taskDefinition.taskRole, 'dynamodb:GetItem', 'dynamodb:PutItem');
@@ -298,7 +298,7 @@ export class ServiceStack extends Stack {
       description: 'The service tasks: the load balancer reaches them.',
       allowAllOutbound: true,
     });
-    // The DataStores the Container's Relationships name, from their
+    // The data stores the Unit's connectorRefs name, from their
     // Connectors: a table or an Aurora cluster each. Each grants the task role
     // its calls and hands the app its names; a cluster goes in the VPC's
     // private subnets and lets the tasks in, and the app gets its host and
@@ -522,7 +522,7 @@ export class ServiceStack extends Stack {
             title: 'Running tasks',
             metrics: [
               {
-                // Container Insights' count, against the fewest the service runs.
+                // Unit Insights' count, against the fewest the service runs.
                 metric: new Metric({
                   namespace: 'ECS/ContainerInsights',
                   metricName: 'RunningTaskCount',
@@ -537,7 +537,7 @@ export class ServiceStack extends Stack {
                   Critical: {
                     threshold: MIN_TASKS,
                     comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
-                    // Container Insights' guide doesn't promise a count of
+                    // Unit Insights' guide doesn't promise a count of
                     // 0 while no task runs: no data is taken for none.
                     treatMissingDataOverride: TreatMissingData.BREACHING,
                   },

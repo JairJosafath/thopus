@@ -1,6 +1,6 @@
 # go-standard (Standard)
 
-How Go code in a thopus Container is written, checked and reviewed: a strict
+How Go code in a thopus Unit is written, checked and reviewed: a strict
 golangci-lint v2 config, the agent guide and role guides, offline style digests,
 issue and pull request templates, and the `make check` contract CI runs.
 
@@ -47,7 +47,7 @@ issue and pull request templates, and the `make check` contract CI runs.
   no proxy is asked for them; other modules come from proxy.golang.org. The
   factory's agent pods send those paths to the registry alone too.
 - **Checks before a release** (`checksBeforeRelease: true`): with the
-  Container's `checks: BeforeRelease`, `check.yaml` renders a `check` job that
+  Unit's `checks: BeforeRelease`, `check.yaml` renders a `check` job that
   runs `make check-light` (`go mod download`, `go mod tidy -diff`,
   `golangci-lint fmt --diff`, `go vet`, `golangci-lint run` and `make build`;
   no tests) on pull requests and on `main`, with the same skip, and a `full`
@@ -86,7 +86,7 @@ issue and pull request templates, and the `make check` contract CI runs.
 
 ## CI systems
 
-`.thopus/ci/` keeps the files of each CI system, and a Container gets its own
+`.thopus/ci/` keeps the files of each CI system, and a Unit gets its own
 host's: `giteaActions/` writes `.gitea/`, `githubActions/` writes `.github/`
 (the same `make check`, the same issue and pull request templates). On GitHub
 Actions the job is named `check` (and `check (full)` with checks before a
@@ -131,7 +131,7 @@ are always protected there.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix. Other files, such as the workflow with its `${{ }}` expressions, are copied

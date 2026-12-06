@@ -1,10 +1,10 @@
 {{- /*
-  GitHub Actions' release, as the Gitea one does it: for a Container whose
+  GitHub Actions' release, as the Gitea one does it: for a Unit whose
   release builds an image (an operator, or an aws-fargate-ts service), the
   image job builds it on the runner and attaches it to the release, and the
   operator pushes it to the owner's container registry. An operator's release
   job runs after it, so make dist names the image by digest there; a Fargate
-  stack takes it as a deploy parameter instead. Any other Container releases
+  stack takes it as a deploy parameter instead. Any other Unit releases
   files only. {{`${{ … }}`}} writes a GitHub Actions expression as is.
 */ -}}
 {{- $image := buildsImage .Deployment .Framework .Type -}}

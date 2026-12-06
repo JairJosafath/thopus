@@ -1,14 +1,14 @@
 # rds (Connector)
 
-Connects a Container on an AWS Framework to an Aurora Serverless v2
-PostgreSQL cluster. A Container gets it through a Relationship to a DataStore
+Connects a Unit on an AWS Framework to an Aurora Serverless v2
+PostgreSQL cluster. A Unit gets it by naming this Connector in its `connectorRefs`
 backed by this Connector, so the cluster is the model's, not the Framework's
 ([docs/plans/done/aws-rds.md](../../../docs/plans/aws-rds.md)).
 
 - **Supports:** `function`, `service`, `worker`, `job`
 - **Writes:** `infra/connector_rds.ts` and its test. `connectRDS` makes one
-  cluster per Container (PostgreSQL 16, Serverless v2, a database named after
-  the Container in snake case), encrypted with its own customer managed key,
+  cluster per Unit (PostgreSQL 16, Serverless v2, a database named after
+  the Unit in snake case), encrypted with its own customer managed key,
   its credentials a generated secret in Secrets Manager, IAM database
   authentication on and the Data API enabled. It hands its user
   `RDS_CLUSTER_ARN`, `RDS_SECRET_ARN` and `RDS_DATABASE` and grants it
@@ -43,13 +43,13 @@ backed by this Connector, so the cluster is the model's, not the Framework's
   (v1.3.0, #1925), and `aws-fargate-ts` (v2.2.0) and `aws-ec2-ts` (v1.4.0)
   with their own VPC and security group, so the cluster joins that VPC
   (#1926). The
-  catalog's `wiredBy` names them, so a Container on another Framework is
+  catalog's `wiredBy` names them, so a Unit on another Framework is
   refused at `ChoicesValid` (`NotWired`); a Framework that renders no
   `infra/connectors.ts` is refused by `connector_rds.ts.tmpl`'s `{{ fail }}`
   with a `TemplateError` naming the Framework and the Connector.
 
-One cluster per Container: two DataStores on this Connector are one cluster.
+One cluster per Unit: naming this Connector twice is still one cluster.
 Like every Connector it only scaffolds; the cluster is made when the
-Container's stack is deployed, not by the factory.
+Unit's stack is deployed, not by the factory.
 
 See the python-fastapi template's `.thopus/README.md` for how templates are rendered.

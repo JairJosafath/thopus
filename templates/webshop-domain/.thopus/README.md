@@ -8,17 +8,17 @@ stock, payments, pricing and money, accounts and personal data), each with
 *Sources*. Plain prose, no code to copy and no stack: the Standard has the
 stack.
 
-- **Named by:** a SoftwareSystem's `spec.domainRefs` (`webshop`). Every
-  Container of that system gets it, whatever its type: a Domain has no
+- **Named by:** a Problem's `spec.domainRefs` (`webshop`). Every
+  Unit of that system gets it, whatever its type: a Domain has no
   `supportedTypes`.
 - **Writes:** every file here under `docs/agents/domain/webshop/`; the
   operator adds the prefix, so the files name each other by their bare
-  names. Markdown only: a file of any other kind fails the Container.
+  names. Markdown only: a file of any other kind fails the Unit.
 - **Read by:** the Standards' `AGENTS.md` and `docs/agents/reviewer.md`,
   which tell the implementer to read the README and the topic files for the
   part it touches, and the reviewer to check a change against each topic's
   *Common mistakes*.
-- **Scaffold once:** written at the Container's scaffold and never updated
+- **Scaffold once:** written at the Unit's scaffold and never updated
   by the operator; a person may update a scaffolded copy by hand
   (docs/plans/done/domains.md, decision 5).
 - **Shape:** `TestDomainTemplatesHaveTheShape` in

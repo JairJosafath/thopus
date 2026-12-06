@@ -17,20 +17,20 @@ Job, job.yaml, not a Deployment (#1587). */ -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .Container }}
+  name: {{ .Unit }}
   labels:
-    app.kubernetes.io/name: {{ .Container }}
-    app.kubernetes.io/part-of: {{ .SoftwareSystem }}
+    app.kubernetes.io/name: {{ .Unit }}
+    app.kubernetes.io/part-of: {{ .Problem }}
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ .Container }}
+      app.kubernetes.io/name: {{ .Unit }}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: {{ .Container }}
-        app.kubernetes.io/part-of: {{ .SoftwareSystem }}
+        app.kubernetes.io/name: {{ .Unit }}
+        app.kubernetes.io/part-of: {{ .Problem }}
     spec:
       securityContext:
         runAsNonRoot: true
@@ -39,7 +39,7 @@ spec:
       containers:
         - name: app
           # Built from the Dockerfile; override it in kustomization.yaml.
-          image: {{ .Container }}:dev
+          image: {{ .Unit }}:dev
 {{- if $http }}
           ports:
             - name: http
@@ -50,14 +50,14 @@ spec:
 {{- if $auth }}
             # The token issuer and audience the app verifies against.
             - configMapRef:
-                name: {{ .Container }}-auth
+                name: {{ .Unit }}-auth
 {{- end }}
 {{- if .Connectors }}
             # Connection settings, one ConfigMap per Connector.
 {{- end }}
 {{- range .Connectors }}
             - configMapRef:
-                name: {{ $.Container }}-{{ . }}
+                name: {{ $.Unit }}-{{ . }}
 {{- end }}
 {{- end }}
 {{- if has .Connectors "postgres" }}
@@ -66,7 +66,7 @@ spec:
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Container }}-postgres
+                  name: {{ .Unit }}-postgres
                   key: password
 {{- end }}
 {{- if $http }}

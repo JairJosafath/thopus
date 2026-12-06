@@ -2,7 +2,7 @@
 {{- $py := eq .Framework "aws-lambda-py" -}}
 {{- /* The Lambda Frameworks, built for a tier from infra/operations.ts. */ -}}
 {{- $lambda := eq .Framework "aws-lambda-ts" "aws-lambda-py" "aws-lambda-go" -}}
-{{- /* Whether the Framework, at the version the Container was scaffolded
+{{- /* Whether the Framework, at the version the Unit was scaffolded
      from, has infra/operations.ts: a version from before its step of
      plans/aws-production.md has no tiers, alarms, backups or Powertools
      (#1249). */ -}}
@@ -17,7 +17,7 @@
 ## Aurora PostgreSQL
 
 - Relational data lives in the `rds` Connector's cluster, one per
-  Container, in its database `{{ snake .Container }}`; never a second
+  Unit, in its database `{{ snake .Unit }}`; never a second
   cluster, an RDS instance or a database on the {{ if eq .Framework "aws-ec2-ts" }}instances{{ else if eq .Framework "aws-fargate-ts" }}tasks{{ else }}function's disk{{ end }}. A record looked up by
   key alone may stay in DynamoDB. [review]
 - Read `RDS_CLUSTER_ARN`, `RDS_SECRET_ARN` and `RDS_DATABASE` once, at
@@ -229,7 +229,7 @@ says why each rule matters.
 - No secrets in environment variables: CDK Nag flags every plain variable;
   pass a secret as an ECS `secret` from Secrets Manager. A variable that is
   plainly no secret (a table's name) is acknowledged. [nag: AwsSolutions-ECS2]
-- The cluster has Container Insights. [nag: AwsSolutions-ECS4]
+- The cluster has Unit Insights. [nag: AwsSolutions-ECS4]
 - The service keeps at least two tasks in two zones, deploys with the
   circuit breaker and rollback, and scales between bounds the issue's load
   sets. [review]
@@ -242,7 +242,7 @@ says why each rule matters.
   other. `cdk.json`'s `removeDefaultDeploymentAlarm` only governs a service
   that names none. [review]
 - The service has alarms on CPU and memory and on running fewer tasks than
-  its minimum (Container Insights' `RunningTaskCount`). [test: the alarms
+  its minimum (Unit Insights' `RunningTaskCount`). [test: the alarms
   and topic]
 - Tracing follows the tier: in production the task runs the AWS Distro for
   OpenTelemetry collector (its image pinned by tag, not essential, its own
@@ -413,7 +413,7 @@ says why each rule matters.
   duration. A new resource gets its alarms from `alarms.monitoring`.
   [test: the alarms and topic]
 - What each alarm means and what to do first is in
-  `docs/runbook-resources.md`, the Container's; a new alarm adds its row
+  `docs/runbook-resources.md`, the Unit's; a new alarm adds its row
   there in the same change. [review]
 {{- end }}
 
@@ -613,7 +613,7 @@ says why each rule matters.
   Idempotency, keyed by its `id`) and never depends on another event coming
   first. [review]
 - Which events the rule sends is `eventPatternFor` in
-  `infra/event_stack.ts`: the Container's name as `source`, `ItemSubmitted`
+  `infra/event_stack.ts`: the Unit's name as `source`, `ItemSubmitted`
   as `detail-type`, on the default event bus. [review]
 - Never log an event's `detail`: it may hold user data. Log its `id` and
   what failed. [review]

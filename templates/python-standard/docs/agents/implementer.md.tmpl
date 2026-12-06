@@ -9,7 +9,7 @@ checks your work against `docs/agents/reviewer.md`, so read that too.
 1. **Read the issue.** Goal, every acceptance criterion, Out of scope, Notes.
    The acceptance criteria are the contract: meet each one, add nothing they
    don't ask for. Out of scope stays out.
-2. **Read the C4 context** you were given: the system's needs, this Container,
+2. **Read the C4 context** you were given: the system's needs, this Unit,
    its relationships. Needs bind every change, even ones the issue doesn't
    repeat (such as "works offline" or a response-time budget).
 3. **Read the related repositories** under `/workspace/related/<name>`, if any:
@@ -65,7 +65,7 @@ it and reports how it fails; it changes test files only.
 
 ## When CI runs the full check
 
-The Container's owner chooses it (its `checks` setting). When
+The Unit's owner chooses it (its `checks` setting). When
 `{{ .CI.Dir }}workflows/check.yaml` has a `full` job, the choice is `BeforeRelease`:
 CI runs only `make check-light` (lint and the type or vet checks; no
 tests) on your pull request and on `main`, so your own `make check` before every
