@@ -220,9 +220,9 @@ func TestChatPostHTML(t *testing.T) {
 				{"relative", "/k8s"}, {"spaced", "https://a.example/x y"}, {"userinfo", "https://u:p@a.example/"}}},
 			""},
 		{"a code block, escaped",
-			ChatPost{Code: []string{"kubectl -n shop annotate container api factory.thopus.io/retry=$(date +%s) --overwrite",
+			ChatPost{Code: []string{"kubectl -n shop annotate unit api factory.thopus.io/retry=$(date +%s) --overwrite",
 				"echo '<b>' && true"}},
-			"<pre><code>kubectl -n shop annotate container api factory.thopus.io/retry=$(date +%s) --overwrite\n" +
+			"<pre><code>kubectl -n shop annotate unit api factory.thopus.io/retry=$(date +%s) --overwrite\n" +
 				"echo &#39;&lt;b&gt;&#39; &amp;&amp; true</code></pre>"},
 		{"blank fields leave nothing", ChatPost{Body: []string{" ", ""}, Code: []string{""}}, ""},
 	}
