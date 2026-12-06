@@ -5,19 +5,19 @@ and reasons, is [design-history.md](design-history.md); the plans in
 [plans/done/](plans/done/) hold every decision's why. Where this says
 *decided, not built*, the issue named builds it.
 
-[![How thopus works: describe the model, scaffold once, one repository per Container, then a Crew builds from issues through triage, spec, implement, CI, review, merge, release and monitor, inside the fence](images/thopus-loop.png)](images/thopus-loop.svg)
+[![How thopus works: describe the model, scaffold once, one repository per Unit, then a Crew builds from issues through triage, spec, implement, CI, review, merge, release and monitor, inside the fence](images/thopus-loop.png)](images/thopus-loop.svg)
 
 ## Purpose
 
-thopus turns an idea into working repositories by first telling its story
-as a C4-inspired model. The model lives in Kubernetes custom resources, a
-kubebuilder operator acts on it, agents build the apps from issues, and a UI
-draws the story on top. It runs on Kubernetes to be a distributed solution
+thopus turns an idea into working repositories by first stating it as a
+Problem and the Units that solve it. The model lives in Kubernetes custom
+resources, a kubebuilder operator acts on it, agents build the apps from
+issues, and a UI shows it on top. It runs on Kubernetes to be a distributed solution
 for agentic work: many agents, each in a sandbox of its own, building at
 once ([Why Kubernetes](#why-kubernetes)).
 
 - **The CRDs are the truth.** Anything can write them: kubectl, GitOps, a
-  Brief's planner or the UI. The UI and the Session client enforce nothing;
+  Problem's planner or the UI. The UI and the Session client enforce nothing;
   the rules live in the CRD schemas (CEL), the admission policy and the
   operator.
 - **A thin factory.** Open-source tools do the real work: each framework's
@@ -34,10 +34,10 @@ once ([Why Kubernetes](#why-kubernetes)).
 | Topic | Rule |
 | --- | --- |
 | Scope | One Project per namespace; no references across namespaces, reuse is by copying. |
-| Levels | Person, SoftwareSystem, Container and DataStore. No Component or Code level. |
-| Container | An application with its own repository: a new one, or an existing one it adopts with `spec.adopt`; no monorepos. |
-| Container type | `static-site`, `service`, `job`, `worker`, `mobile-app`, `cli`, `extension`, `operator`, `function`. The operator never branches on a type; a test keeps it so. |
-| Catalog | Framework, Standard, Compute, Deployment, Connector and Domain entries per namespace, each a template repository at a pinned tag or commit, never a branch. A Bundle names one Framework, Standard, Compute and Deployment as a team's choice; a Container or the planner names it instead of the four, the operator expands it until the scaffold and pins it there, and `status.bundle` says what it expanded to ([plans/done/catalog-bundles.md](plans/done/catalog-bundles.md), #1092). |
+| Model | A Problem and its Units. A Unit names the Connectors and the other Units it uses; nothing else is modelled. |
+| Unit | An application at the root of its own repository: a new one, or an existing one it adopts with `spec.adopt`; units don't share a repository yet. |
+| Unit type | `static-site`, `service`, `job`, `worker`, `mobile-app`, `cli`, `extension`, `operator`, `function`. The operator never branches on a type; a test keeps it so. |
+| Catalog | Framework, Standard, Compute, Deployment, Connector and Domain entries per namespace, each a template repository at a pinned tag or commit, never a branch. A Bundle names one Framework, Standard, Compute and Deployment as a team's choice; a Unit or the planner names it instead of the four, the operator expands it until the scaffold and pins it there, and `status.bundle` says what it expanded to ([plans/done/catalog-bundles.md](plans/done/catalog-bundles.md), #1092). |
 | Scaffolding | Once, at creation. Afterwards only the Standard's files and the AWS operations block follow, through pull requests the operator opens and merges. |
 | Shipping | CI builds with no deploy credential; the operator hands each release to the tool that owns the target. Monitoring the apps is left to existing tools, whose alerts file bugs. |
 | Where it runs | One Kubernetes cluster per install, of any number of nodes. Kind on one machine is the test rig and a way to try it, never the purpose ([Why Kubernetes](#why-kubernetes)). For one developer or a small team, the same method with no cluster, in a Claude Code session: scaffolding built, the rest being built ([Without a cluster](#without-a-cluster)). |
@@ -96,34 +96,32 @@ Every kind is namespaced and served at `factory.thopus.io/v1beta1` alone, the
 version users write (Compatibility). Every child names its parent in
 `spec`; the operator turns that into the ownerReference, so deletion
 follows the tree. `metadata.name` is the stable id; `displayName` and
-`description` are on every story kind.
+`description` are on Problems and Units.
 
 | Kind | Owned by | Parent field | What it is |
 | --- | --- | --- | --- |
 | Project | nothing | none; name equals the namespace | The whole story, one per namespace |
-| Person | Project | none | A user, role or stakeholder |
-| SoftwareSystem | Project | none | A system that delivers value, with its needs and KPIs |
-| Container | SoftwareSystem | `spec.softwareSystemRef` | An application with its own repository |
-| DataStore | SoftwareSystem | `spec.softwareSystemRef` | A database or storage, backed by a Connector |
-| Relationship | its source element | `spec.source` | A directed link between two elements |
-| Session | Container | `spec.containerRef` | An agent or human at work in a devcontainer |
-| Task | Container | `spec.containerRef` | A goal for a Container, implemented, checked, reviewed and merged by agents |
-| Crew | Container | `spec.containerRef` | The Agents that work a Container's ready issues, and its releases |
-| Brief | nothing | none | An app idea in plain words and its prompts, which a planner Agent turns into the model |
+| Problem | nothing | none | What to solve: an idea in plain words and its prompts, which a planner Agent turns into Units, or, with no idea, a hand-written group of Units |
+| Unit | Problem | `spec.problemRef` | An application at the root of its own repository, with the Connectors and the other Units it uses |
+| Session | Unit | `spec.unitRef` | An agent or human at work in a devcontainer |
+| Task | Unit | `spec.unitRef` | A goal for a Unit, implemented, checked, reviewed and merged by agents |
+| Crew | Unit | `spec.unitRef` | The Agents that work a Unit's ready issues, and its releases |
 | GitProvider | Project | none | Where repositories are created, with credentials |
-| Framework, Standard, Compute, Deployment, Connector | Project | none | Catalog entries: a pinned template and the Container types it supports |
-| Domain | Project | none | A catalog entry: a pinned template of what a system is about (a webshop's carts, stock and payments), its practices, common mistakes and choices; a SoftwareSystem names it in `spec.domainRefs` |
+| Framework, Standard, Compute, Deployment, Connector | Project | none | Catalog entries: a pinned template and the Unit types it supports |
+| Domain | Project | none | A catalog entry: a pinned template of what a system is about (a webshop's carts, stock and payments), its practices, common mistakes and choices; a Problem names it in `spec.domainRefs` |
 | Bundle | Project | none | A catalog entry with no template: a Framework and, optionally, a Standard, Compute and Deployment a team picked together; it supports the types all its entries support |
 | Agent | Project | none | Who does Tasks: a harness, a model, a toolchain image, credentials and limits |
 | DeployTarget | Project | none | A place releases ship to, with its credential |
 | Scorer | Project | none | Plain-words criteria a judge Agent checks finished Tasks against; each judge run is a Task of kind `Score` it owns |
-| Benchmark | Container | `spec.containerRef` | The same goals from one pinned commit under two or more Agent variants, repeated; its Tasks end `Approved` and never merge |
+| Benchmark | Unit | `spec.unitRef` | The same goals from one pinned commit under two or more Agent variants, repeated; its Tasks end `Approved` and never merge |
 
 ```yaml
-kind: Container                    # the other kinds are in config/samples/
+kind: Unit                         # the other kinds are in config/samples/
 metadata: {name: orders-api, namespace: webshop}
 spec:
-  softwareSystemRef: {name: webshop-core}
+  problemRef: {name: webshop-core}
+  connectorRefs: [postgres]
+  uses: [{unit: catalog-api}]
   type: service
   gitProviderRef: {name: gitea}
   frameworkRef: {name: python-fastapi}
@@ -136,7 +134,7 @@ status:
   scaffoldedFrom: [python-fastapi@v1.3.0, python-standard@v1.0.0, small@v1.0.1, k8s-manifests@v1.2.0, postgres@v1.1.0]
 ```
 
-A Container names a Bundle instead of its four sides: `bundleRef: {name:
+A Unit names a Bundle instead of its four sides: `bundleRef: {name:
 python-service}` in place of `frameworkRef`, `standardRef`, `computeRef` and
 `deploymentRef` (a CEL rule asks for exactly one of `bundleRef` and
 `frameworkRef`, refuses a side beside `bundleRef`, and keeps `bundleRef`
@@ -144,14 +142,14 @@ immutable). Until the scaffold every reconcile expands the Bundle afresh and
 writes the entry names to `status.bundle` (`name`, `framework`, `standard`,
 `compute`, `deployment`); from the scaffold on the operator reads
 `status.bundle` and never applies the Bundle again, so a Bundle changed later
-changes no scaffolded Container. A Ready Container reports it instead:
+changes no scaffolded Unit. A Ready Unit reports it instead:
 `BundleCurrent=True` while the Bundle still names what `status.bundle`
 records, `False`, reason `BundleChanged`, listing the sides that differ
 (`compute: small, now large`) or saying `Bundle <name> is gone` when it was
-deleted; a Container naming its sides has no such condition. The operator
-changes nothing on it: a Standard bump still reaches the Container through
+deleted; a Unit naming its sides has no such condition. The operator
+changes nothing on it: a Standard bump still reaches the Unit through
 the Standard, and the other sides are scaffold-once. A missing Bundle keeps
-a Container not yet scaffolded `Pending`, reason `NotFound`; the checks
+a Unit not yet scaffolded `Pending`, reason `NotFound`; the checks
 below run on the expanded entries, and their message starts with
 `bundle <name>: `.
 
@@ -168,23 +166,36 @@ the ref doesn't have fails what fetches it with reason `TemplatePathNotFound`,
 naming the path and the ref, as permanent as `UnpinnedRef`: the scaffold
 (`Scaffolded=False`), a Standard update (`StandardUpdated=False`) and an
 operations update (`OperationsApplied=False`). `scaffoldedFrom` and a
-Container's `status.standard` still read `name@ref`, and the UI's catalog
+Unit's `status.standard` still read `name@ref`, and the UI's catalog
 pages show the path when it is set.
 
-A SoftwareSystem's `location` is `Internal` (the default: the factory builds
-it) or `External` (the story only names it, such as a payment provider). An
-External system holds no Containers or DataStores: one naming it stays
-`Pending`, `ReferencesResolved=False`, reason `ExternalSystem`, and links to
-and from it are story only.
+**A Unit's place.** `spec.place` says where a Unit's code lives:
+`repository`, which defaults to the Unit's name, and `path`, which must be
+empty. CEL holds `place.repository` to the Unit's name for now: every Unit
+sits at the root of a repository of its own, as before units could share
+one (#270). Both are immutable. Every repository name the operator uses goes
+through the one place that reads them (`Unit.Repository()`).
+
+**Connectors and uses.** A Unit names the Connectors it uses in
+`spec.connectorRefs` (a set, at most 10) and the other Units it uses in
+`spec.uses` (a list keyed by `unit`, at most 20, each with `bundles: true`
+when the Unit bundles that one's package; a Unit can't use itself). A
+Connector named before the scaffold is rendered with it and joins
+`status.appliedConnectors`; one named later is never applied: the Unit's
+`Applied` condition is `False`, reason `AddedAfterScaffold`, naming it, and
+`True`, `AppliedAtScaffold`, while every Connector it names was applied
+(`Unknown`, `WaitingForScaffold`, before the scaffold). `uses` is what a
+Task's agent sees of the Units around its own: each used Unit and its
+repository ([Agents and Tasks](#agents-and-tasks)), and the bump issue a
+bundled Unit gets when a Unit it bundles releases.
 
 **Domains.** A Standard tells the implementer how to build in a stack; a
 Domain tells it about what the system is for. It is its own catalog kind,
 `Domain`: a `displayName`, a `description` and a `template` at a pinned ref,
-and no `supportedTypes`, since what a system is about does not depend on a
-Container's type. A SoftwareSystem names the Domains it is about in
-`spec.domainRefs`: at most 5, unique, and none on an External system (CEL:
-the factory builds nothing there). Every Container of the system is
-scaffolded with each Domain's Markdown under `docs/agents/domain/<name>/`,
+and no `supportedTypes`, since what a problem is about does not depend on a
+Unit's type. A Problem names the Domains it is about in `spec.domainRefs`:
+at most 5, unique; a planned Problem with none takes the ones its planner
+picks, in `status.domains`. Every Unit of the Problem is scaffolded with each Domain's Markdown under `docs/agents/domain/<name>/`,
 the last layer, after the Connectors, sorted by name; the Standard's agent
 guide tells the implementer and the reviewer to read it. A Domain's template
 (its `template.path` when it has one, so files beside it in the repository
@@ -193,27 +204,27 @@ with `Scaffolded=False`, reason `DomainNotMarkdown`, naming the file; no
 `README.md` fails it with `DomainNoReadme`. Each Domain's `name@ref` ends
 `status.scaffoldedFrom` and its name joins `status.scaffoldedDomains`. A
 Domain is written once, at the scaffold: a later
-bump of its `ref` does not reach a scaffolded Container, and a Ready
-Container reports `DomainsApplied=True` while its system still names the
+bump of its `ref` does not reach a scaffolded Unit, and a Ready
+Unit reports `DomainsApplied=True` while its Problem still names the
 Domains it was scaffolded with, `False` with reason `AddedAfterScaffold`
-naming what was added or removed since (an adopted Container counts the
+naming what was added or removed since (an adopted Unit counts the
 Domains its Standard's files were found rendered with, below). The Standard's update renders with the Domains
 the scaffold used. The planner names the installed Domains an idea is about
-on each new Internal system. [plans/domains.md](plans/done/domains.md) (#1512)
+in `plan/domains.yaml`, once, when its Problem names none. [plans/domains.md](plans/done/domains.md) (#1512)
 has the decisions; all its steps are built: the kind, `domainRefs`, the
 layer, the Standards' guides, the webshop Domain, the planner and the UI's
-Domains catalog page, a system's Domains and a Container's `DomainsApplied`.
+Domains catalog page, a Problem's Domains and a Unit's `DomainsApplied`.
 
-## Scaffolding a Container
+## Scaffolding a Unit
 
-1. **Resolve references.** The SoftwareSystem (`Internal`), GitProvider and
-   catalog entries must exist; until they do the Container is `Pending`,
+1. **Resolve references.** The Problem, GitProvider and catalog entries
+   must exist; until they do the Unit is `Pending`,
    naming what is missing.
-2. **Check choices.** Every entry used, the Connectors reached through
-   Relationships included, must list the Container's type, else `Failed`,
+2. **Check choices.** Every entry used, the Connectors in
+   `connectorRefs` included, must list the Unit's type, else `Failed`,
    `ChoicesValid=False` ("python-fastapi does not support static-site"). A
    Connector whose `wiredBy` names the Frameworks that call its files takes
-   only a Container on one of them, else reason `NotWired` ("dynamodb is not
+   only a Unit on one of them, else reason `NotWired` ("dynamodb is not
    wired by python-fastapi, only by aws-lambda-ts and aws-lambda-go"); unset,
    it takes any ([plans/aws-rds.md](plans/done/aws-rds.md), decision 7). A
    Framework with `deploysItself: true` (the AWS ones) takes no Compute and
@@ -224,20 +235,20 @@ Domains catalog page, a system's Domains and a Container's `DomainsApplied`.
 3. **Create the repository** in the GitProvider's organization.
 4. **Render the layers** in order: Framework, Standard, Compute, Deployment,
    then each Connector. Templates are Go `text/template` files given the
-   names of the project, system, container, type and chosen entries, the
+   names of the project, Problem, Unit, its path, type and chosen entries, the
    Connectors, the CI system and, after the Framework, the paths it rendered
    (`{{ if has .FrameworkFiles "infra/operations.ts" }}`), so a layer tests a
    file, not a name or ref. A template refuses a combination its layer can't
-   serve with `{{ fail "why" }}`: the render stops and the Container is
+   serve with `{{ fail "why" }}`: the render stops and the Unit is
    `Failed` with that message, as a Connector no Framework file calls does.
    Each CI system's files sit under
-   `.thopus/ci/<system>/` and render at the root only for the Container's;
+   `.thopus/ci/<system>/` and render at the root only for the Unit's;
    a template with CI files but none for it fails, `UnsupportedCI`.
 5. **Assemble the devcontainer:** the Framework's settings plus a compose
    service per Connector.
-6. **Write `.thopus.yaml`** with the project, the container and the
+6. **Write `.thopus.yaml`** with the project, the Problem, the Unit and the
    scaffold's refs.
-7. **Write `LICENSE`** when the Container's `spec.license`, else its
+7. **Write `LICENSE`** when the Unit's `spec.license`, else its
    Project's, names one: an SPDX id from the set the operator holds the text
    of (`MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `0BSD`,
    `MPL-2.0`, `GPL-2.0-only`, `GPL-3.0-only`, `LGPL-3.0-only`,
@@ -255,14 +266,14 @@ Domains catalog page, a system's Domains and a Container's `DomainsApplied`.
    `Apache-2.0`, name another license by `SPDX-License-Identifier`, and with
    none carry the copyright line alone, so no header grants a license nobody
    chose (#83). Read at scaffold only: changing the setting
-   later rewrites nothing, and a Container already scaffolded gets its
+   later rewrites nothing, and a Unit already scaffolded gets its
    license by a commit ([plans/license.md](plans/done/license.md)).
 8. **Push one commit,** protect `main` with the Standard's required checks,
    then set `Ready`, `repositoryURL` and `scaffoldedFrom`.
 
 Every file belongs to exactly one layer: two layers writing a path fail the
-Container, naming it. An empty existing repository gets the commit again; one
-with commits the operator didn't make stops it `Failed`. A `Failed` Container
+Unit, naming it. An empty existing repository gets the commit again; one
+with commits the operator didn't make stops it `Failed`. A `Failed` Unit
 tries again when something it depends on changes, or when its
 `factory.thopus.io/retry` annotation is set or changed. While it tries it
 stays `Failed`, and its condition changes only for another outcome (a
@@ -270,18 +281,18 @@ different failure, or a Git error it retries); it shows `Scaffolding` only
 once the attempt is about to push, so one that fails the same way again
 never seems to move (#237).
 
-**Adopting a repository.** A Container with `spec.adopt: true` (set at
+**Adopting a repository.** A Unit with `spec.adopt: true` (set at
 creation, immutable) takes over a repository that already has commits and
 is never scaffolded: the operator writes nothing to its main. It checks
 main for two things. `.thopus.yaml` carries the identity file's fields,
-naming this project and Container (`scaffoldedFrom` is what another factory
+naming this project and Unit (`scaffoldedFrom` is what another factory
 scaffolded it from, or empty); a missing file or another identity fails
 `IdentityMismatch`, saying what the file holds. And every file the
-Container's Standard renders for it at its ref, with that content. The
-Standard renders its agent guides with the system's Domains, so the check
+Unit's Standard renders for it at its ref, with that content. The
+Standard renders its agent guides with the Problem's Domains, so the check
 tries, in order, the Domains `.thopus.yaml`'s `scaffoldedFrom` records (its
 entries that name a Domain of the project's catalog), the Domains the
-system names now, and none, and the first that renders main's files wins
+Problem names now, and none, and the first that renders main's files wins
 (#42): a repository thopus scaffolded with Domains can be adopted by another
 factory with the same catalog. When both hold, it protects `main` and goes
 `Ready`, recording the Standard at its ref and those Domains in
@@ -289,7 +300,7 @@ factory with the same catalog. When both hold, it protects `main` and goes
 updates read.
 
 **A Standard is something an adopted repository grows into** (#97). When
-the identity holds and the Standard's files don't, the Container is `Ready`
+the identity holds and the Standard's files don't, the Unit is `Ready`
 on its identity all the same, with the Domains of the render main is
 closest to (a set of Domains only when it renders strictly closer than
 none), and the Standard arrives as a pull request: the operator pushes the
@@ -298,8 +309,8 @@ files that differ, as the Standard renders them, to
 `status.standardAdoption`; `StandardUpdated=False`, reason
 `PullRequestOpen`, names it. A Standard named after the adoption arrives
 the same way. Until it is recorded, the Standard is held to the Frameworks
-it lists, as at creation: while the Container's Framework isn't one of
-them, or the Container names none, `StandardUpdated=False`, reason
+it lists, as at creation: while the Unit's Framework isn't one of
+them, or the Unit names none, `StandardUpdated=False`, reason
 `UnsupportedFramework`, no pull request opens, one already open stays as it
 is, and no agent works there. A person reads the pull request like any
 change, pushes to it what the repository must keep, and merges or closes
@@ -308,7 +319,7 @@ repository's people wrote. Until the Standard is on main it isn't recorded
 (`status.standard` is unset, and `ChecksApplied` with it), main isn't
 protected by the Standard's checks (a rule a bare adoption put there for
 its own checks stays on the Git host), and no agent works there: a Crew
-starts no Task and a Task made by hand waits, `ContainerNotProtected`, with
+starts no Task and a Task made by hand waits, `UnitNotProtected`, with
 the condition's words. The pull request stays at the ref it was opened at;
 once it merges, an ordinary Standard update brings a newer one.
 
@@ -321,17 +332,17 @@ once it merges, an ordinary Standard update brings a newer one.
   `StandardFilesDiffer`, names it: the Standard's checks would not be the
   ones it renders.
 - **Closed:** `StandardUpdated=False`, reason `UpdateClosed`, says which
-  files the repository is without; the Container stays `Ready`, without the
+  files the repository is without; the Unit stays `Ready`, without the
   Standard.
 
 Either stop is read again when main moves, so files a person brings by
 hand are found (after a close, all of them), and when the condition no
 longer gives the stop's reason (a Git error, the Standard not found or not
 fitting replaced it meanwhile), so it says again why the adoption stopped
-(#184). The Standard's ref or the Container's checks changing opens a new
+(#184). The Standard's ref or the Unit's checks changing opens a new
 pull request. The pull request is
 for one Standard, named in `status.standardAdoption.name`: when the
-Container names none, or names another, once the Standard named now fits,
+Unit names none, or names another, once the Standard named now fits,
 the operator closes it if it is open, deletes its branch and forgets it,
 and the Standard named now is compared with main afresh. While the one
 named now doesn't fit or doesn't exist, the pull request stays as it is.
@@ -340,16 +351,16 @@ run asks whether the Standard is on main before it starts, a triage's and a
 later round's too, and puts no rule on main while it waits. An empty repository
 fails `NothingToAdopt`; one with commits but no `main` branch fails
 `NoDefaultBranch`, telling the user to rename its default branch to `main`
-first (#1908). A Container without a Standard adopts on the
+first (#1908). A Unit without a Standard adopts on the
 identity alone ([plans/self-hosting.md](plans/done/self-hosting.md), #1888).
-An adopting Container may name nothing from the catalog at all, no
+An adopting Unit may name nothing from the catalog at all, no
 Framework, Standard, Compute or Deployment: the rule "name a bundleRef or a
-frameworkRef" is for a Container the factory scaffolds, and a repository it
+frameworkRef" is for a Unit the factory scaffolds, and a repository it
 never scaffolded, a Rust service, has no Framework to name
 ([plans/done/adopt-existing.md](plans/done/adopt-existing.md), #60). The factory
-wires no Connector into it, whatever its Relationships say.
+wires no Connector into it, whatever its `connectorRefs` say.
 
-**An adopted repository's own check** (#95). A Container that adopts with
+**An adopted repository's own check** (#95). A Unit that adopts with
 no Standard is checked by the repository's own means, which it names:
 `spec.checkCommand` (default `make check`), what the agent's workspace runs
 after the agent and the agent is told to run, and `spec.checkContexts`
@@ -357,23 +368,23 @@ after the agent and the agent is told to run, and `spec.checkContexts`
 patterns (`ci / test*` is the job `test` of the workflow `ci` on every
 event). CEL refuses both beside a Standard, which brings its Makefile and
 its workflow. Agents work only on protected repositories, so the operator
-reads main's head. Once it reports a check for each of the Container's
+reads main's head. Once it reports a check for each of the Unit's
 contexts, the operator protects main with them, the platform's paths and
 the CI system's workflow paths wherever the host reads them (Gitea Actions
 reads `.github/workflows/` when a repository has no `.gitea/workflows/`,
-so both), and the Container gets `Protected=True`. While the head reports
+so both), and the Unit gets `Protected=True`. While the head reports
 none for one of them the operator protects nothing, since a pattern nothing
 reports would block every merge, the people's too, and says
 `Protected=False`, reason `NoMatchingCheck`, with the checks the head does
-report, so a person can name theirs. Meanwhile a Crew on the Container
-starts no Task (`Ready=False`, `ContainerNotProtected`), and a Task made by
-hand waits with that reason. A Container that neither adopts nor has a
+report, so a person can name theirs. Meanwhile a Crew on the Unit
+starts no Task (`Ready=False`, `UnitNotProtected`), and a Task made by
+hand waits with that reason. A Unit that neither adopts nor has a
 Standard has no checks to require: its Tasks fail, as before. The operator
 follows a change of `checkContexts` and never takes a rule away.
 
 **Proposing the model** (#96). `thopus-session adopt --project <ns>
 --git-provider <name>` reads a clone and prints the model that adopts it:
-a SoftwareSystem, the Container with `adopt: true` and the check command
+a hand-written Problem, the Unit with `adopt: true` and the check command
 and contexts it found, and a Crew whose approval rules hold every change
 for a person. It applies nothing and talks to no cluster. It reads the
 build files at the root (`go.mod`, `Cargo.toml`, `package.json`,
@@ -402,43 +413,41 @@ refused, `OperationsApplied=False` with reason `AdoptedRepository`, saying
 why: the factory never scaffolded the repository, so it can't know whether
 the `infra/operations.ts` there is one its Framework renders, and a Task
 changes the file (#1909). Opening the pull request anyway, as for a
-scaffolded Container, would write a file the Framework's template shapes
+scaffolded Unit, would write a file the Framework's template shapes
 into a repository that may hold another shape, or none.
 
-**Relationships.** Container to DataStore applies the DataStore's Connector at
-scaffold. Container to Container with `spec.bundles: true` says the source
-ships a release of the target ([Crews](#crews-and-releases)). Every other link
-is story only. One added after the scaffold shows `Applied=False`,
-`AddedAfterScaffold`. A Relationship's ends and a DataStore's Connector can't
-change, so `Applied` keeps meaning what the scaffold holds.
+**Connectors and uses after the scaffold.** A Connector in
+`connectorRefs` is applied at the scaffold; one added after it shows
+`Applied=False`, `AddedAfterScaffold`, and is never applied. A use with
+`bundles: true` says the Unit ships a release of the one it uses
+([Crews](#crews-and-releases)); every other use tells agents about the Units
+around theirs. `connectorRefs` and `uses` only grow in a plan, and a use's
+`bundles` can't change there, so `Applied` keeps meaning what the scaffold
+holds.
 
-A model applied in one go creates a Container's Relationships after it as
-often as before: `kubectl apply -f dir/` goes file by file, kustomize doesn't
-order custom resources, and a Container deleted and applied again loses its
-Relationships with it. So a new Container waits out a settle window after its
-creation before it is scaffolded, `Pending` with `Scaffolded=False`, reason
-`Settling`, and resolves again once it closes; the scaffold reads the
-Relationships whose `spec.source` names the Container, from the API server,
-so one created inside the window counts though the operator hasn't set its
-ownerReference yet (#43). The window is the operator's `--scaffold-settle`,
-10 seconds by default; 0 scaffolds at once. The alternative, holding the
-scaffold while a Relationship naming the Container is unresolved, can't see
-a Relationship not created yet, which is this case.
+A model applied in one go may create a Unit before the Problem, Connectors
+or Domains it reads: `kubectl apply -f dir/` goes file by file and
+kustomize doesn't order custom resources, and a quick edit may name a
+Connector just after the Unit. So a new Unit waits out a settle window
+after its creation before it is scaffolded, `Pending` with
+`Scaffolded=False`, reason `Settling`, and resolves again once it closes,
+reading the Problem from the API server (#43). The window is the
+operator's `--scaffold-settle`, 10 seconds by default; 0 scaffolds at once.
 
-**Status.** A Container is `Pending`, `Scaffolding`, then `Ready` or `Failed`,
+**Status.** A Unit is `Pending`, `Scaffolding`, then `Ready` or `Failed`,
 with conditions `ReferencesResolved`, `ChoicesValid`, `RepositoryCreated`,
-`Scaffolded` and those below. SoftwareSystem and Project roll counts up;
-Project status carries `factory: {operatorVersion, chartVersion}`.
+`Scaffolded` and those below. Project status carries `factory:
+{operatorVersion, chartVersion}`.
 
 **Sessions.** A devcontainer feature installs a Go client that reads
-`.thopus.yaml`, creates a Session on its Container (actor and a one-line
+`.thopus.yaml`, creates a Session on its Unit (actor and a one-line
 summary), heartbeats every 30 seconds and deletes it on stop. The operator
 marks one `Stale` after 2 minutes without a heartbeat and counts the Active
 ones. The client's per-namespace ServiceAccount may only write Sessions.
 
 ## Agents and Tasks
 
-A Task is a goal for a Container, usually an issue of its repository
+A Task is a goal for a Unit, usually an issue of its repository
 (`spec.issue`). The operator runs the implementer Agent in an
 [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) on branch
 `task/<name>`, opens a pull request, waits for CI, runs the reviewer, and
@@ -518,8 +527,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   fails. One that fails on the base commit too (`CheckFailsOnBase`) is left
   to CI, with the output on the pull request.
 - **Round 1 starts only on a green base.** Before round 1 the Task reads the
-  CI state of `main`'s head for the Container's check contexts: red, and it
-  waits with reason `BaseRed`, a Needs-you item on the Brief at once; pending,
+  CI state of `main`'s head for the Unit's check contexts: red, and it
+  waits with reason `BaseRed`, a Needs-you item on the Problem at once; pending,
   and it waits; green or no status yet, and it starts. A check that then fails
   on the base in the sandbox only is the workspace's, which the prompts say.
 - **Blocked is said, not guessed.** An implementer that can't do the issue
@@ -641,9 +650,10 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   criterion and may name up to three follow-ups, filed `status/proposed` in
   the *Later* milestone, and sorts its blocking findings into `introduced`
   and `holes` (above).
-- **Context comes from the model:** the system's needs and KPIs, its users,
-  the Container's Relationships, read-only clones of related repositories,
-  and `docs/project-notes.md`, the project's own word to its agents.
+- **Context comes from the model:** the Unit itself, the Units it uses
+  (`spec.uses`, saying which it bundles), read-only clones of their
+  repositories, and `docs/project-notes.md`, the project's own word to its
+  agents. A work kind's controller reads nothing of the Unit's Problem.
 - **Evidence is never made up.** A criterion no sandbox can meet (a desktop,
   a device, an account) is left open with why, never faked; the operator
   files those as a `kind/by-hand` issue for a person.
@@ -654,7 +664,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   check (no target, test, lint rule or CI job removed or skipped): the
   implementer stops with a `Blocked:` line instead. The agents' rules
   (`AGENTS.md`, `docs/agents/`), their Claude Code configuration (`.claude/`,
-  `CLAUDE.md`, `.mcp.json`) and `.thopus.yaml` stay out of reach: a Brief's
+  `CLAUDE.md`, `.mcp.json`) and `.thopus.yaml` stay out of reach: a Problem's
   plan, the implementer's prompt and a published source leave them out, and
   only a person's commit changes them (the Standard's own release also changes
   `docs/agents/` and `.claude/agents/`).
@@ -678,7 +688,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
 ### The fence
 
 The sandbox pod has no ServiceAccount token and reports through its
-termination message. A per-Container bot user on the Git host writes to that
+termination message. A per-Unit bot user on the Git host writes to that
 repository only. `main` takes no pushes: only the operator merges, the
 reviewed commit only; the Git host refuses changes to the platform's and the
 Standard's protected files (the gated merge aside) and keeps `v*` tags to the
@@ -730,7 +740,7 @@ access says `NeedsGitHubApp`: a person's token never reaches a sandbox.
 
 ### The CI fence
 
-CI runs the agents' code too. A job running a Container repository's code runs
+CI runs the agents' code too. A job running a Unit repository's code runs
 in an environment made for it and thrown away; holds only its job token and its
 repository's secrets; shares nothing writable with another project's jobs or a
 release; and reaches only DNS, the Git host (and its registries) and public
@@ -805,8 +815,8 @@ member's image is pinned and the project's fence for its pods exists; a
 remote member's `CredentialsValid` is True.
 
 - **Who asks.** A Standard or a Framework lists names in
-  `spec.testEnvironments`, and its Containers' runs get each one the project
-  has; one the project lacks gives the Container `TestEnvironments=False`,
+  `spec.testEnvironments`, and its Units' runs get each one the project
+  has; one the project lacks gives the Unit `TestEnvironments=False`,
   reason `NotInProject`, a Needs-you item, and the runs go on without it. An
   issue asks with a label `env/<name>`, which the triager or planner sets;
   that ask is required: a Task whose issue needs an environment the project
@@ -946,7 +956,7 @@ remote member's `CredentialsValid` is True.
 
 ## Crews and releases
 
-A Crew per Container names the implementer and reviewer Agents, polls the
+A Crew per Unit names the implementer and reviewer Agents, polls the
 repository's `status/ready` issues and starts up to `parallel` Tasks (one by
 default; `Blocked` ones don't count), with three tries per issue.
 `spec.paused` stops new starts; running Tasks run to their end, unless
@@ -1018,7 +1028,7 @@ run (`OverBudget`) until the cap is raised, and unset means no cap.
   from `parallel`; deleting a Triage Task has its issue triaged again.
   Without `spec.triager`, people triage.
 - **Spec** (`spec.specWriter`). With a spec writer, the Crew starts a Spec
-  Task (`kind: Spec`, `<container>-<issue>-spec`) for an open
+  Task (`kind: Spec`, `<unit>-<issue>-spec`) for an open
   `status/needs-spec` issue as it starts an Implement Task for a ready one:
   in the same order and within `parallel`, with three tries of its own; the
   issue needs no acceptance criteria yet. It runs the implement flow with
@@ -1163,7 +1173,7 @@ A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
   changelog. With `every: Release` it starts once no other Task works and
   runs alone (`PrepareWaitsForTasks`). Work merged after it leaves the release to a
   person (`MergedAfterPrepare`).
-- **The full check.** `Container.spec.checks` is `EveryChange` (the default:
+- **The full check.** `Unit.spec.checks` is `EveryChange` (the default:
   CI runs `make check` on every change) or `BeforeRelease`: changes run the
   Standard's `make check-light` and the full check runs on
   `release-check/vX.Y.Z` before the tag (`FullCheckRunning`,
@@ -1183,7 +1193,7 @@ A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
 - **Schedules** (`spec.schedules`, [plans/done/crew-schedules.md](plans/done/crew-schedules.md), #63).
   Work that starts from the clock: up to eight named goals, each with a
   five-field `cron` and a `timeZone` (UTC unset). When one comes due the
-  Crew files an issue in the Container's repository, titled with the
+  Crew files an issue in the Unit's repository, titled with the
   schedule's name and the date, with the goal as its Goal, two acceptance
   criteria (the goal is met or the pull request says what was left;
   `make check` passes) and a marker line naming the schedule, labelled
@@ -1225,7 +1235,7 @@ A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
   keeps its schedule. A changed or removed proposal changes no Crew. What
   only the operator can tell is wrong in a proposal (a time zone it can't
   load) is said by the Crew that takes it, in `Scheduled`. The Crew's page
-  in the UI lists the proposals of its Container's Standard
+  in the UI lists the proposals of its Unit's Standard
   (`ui/src/model/schedules.ts`). One whose name is none of the Crew's
   schedules is offered: with actions on a person takes it, which appends it
   to the Crew's `spec.schedules`, its cron and goal as written, in the time
@@ -1237,15 +1247,15 @@ A milestone titled `vMAJOR.MINOR.PATCH` with a due date is a release.
   that links the two. The Standard's own page lists each proposal the same
   way, read-only, beside the Crews that have a schedule of its name and, for
   each, in which of cron, time zone and goal it differs; only Crews whose
-  Container chose that Standard count (its `standardRef`, or what its Bundle
-  expanded to), and while the Crews or Containers are still being read or
+  Unit chose that Standard count (its `standardRef`, or what its Bundle
+  expanded to), and while the Crews or Units are still being read or
   were refused, the page says so instead of a count. A proposal is taken on a
   Crew's page, where the zone is asked. The write is the UI's own: made as
   the person signed in where the UI signs people in with OIDC, and as the
   UI's ServiceAccount over a port-forward. The operator still reads no
   proposal.
 - **Bundles.** Once B's release is built (and published, if B publishes),
-  each Container A with a `bundles: true` Relationship to B gets a ready
+  each Unit A whose `spec.uses` names B with `bundles: true` gets a ready
   `Bump B to vX` issue, `kind/bump`, in A's next unprepared release.
 
 ### Publishing a release
@@ -1268,7 +1278,7 @@ The operator moves bytes with credentials it holds; it builds nothing.
   condition `PackagesPublished` turns True at `Published` or `NoPackage`; an
   upload is a Normal Event `PackagePublished`, an invalid file a Warning
   `InvalidPackage`, once per release. npm packages are named
-  `<scope>/<container>`; the scope is a setting there too, `@thopus` by
+  `<scope>/<unit>`; the scope is a setting there too, `@thopus` by
   default, and a tarball outside it is left alone and named in the message
   with the scope it lacks. The factory claims no name on
   npmjs.org or any public registry (#1234): by default nothing leaves the
@@ -1286,10 +1296,10 @@ The operator moves bytes with credentials it holds; it builds nothing.
   `v1beta1` (Compatibility); the version after `v1beta1` drops it, once
   nothing writes it (#1082). To move
   over by hand: a DeployTarget with the same repository and the same Secret
-  (key `token`, unchanged), a `spec.deploy` entry on the Container, then the
+  (key `token`, unchanged), a `spec.deploy` entry on the Unit, then the
   field removed. Both may exist at once: each finds the release the other
-  made and leaves it alone. A Brief's `releases[]` keeps writing the field
-  on its Crews until a Brief can name DeployTargets.
+  made and leaves it alone. A Problem's `releases[]` keeps writing the field
+  on its Crews until a Problem can name DeployTargets.
 - **The source on GitHub** (deprecated by #1070). `publishReleases.source.path`
   also commits the app's source at its tag into that folder, without the
   factory's own files (`model.FactoryOwnPaths`: the files that configure the
@@ -1330,7 +1340,7 @@ be judged by numbers the factory keeps itself.
   Grafana dashboard and alert rules on them, each behind a value.
 - **A release publishes the numbers** (#66, [plans/results-report.md](plans/results-report.md)).
   `thopus-session report --name <tag> [--from <time>] [--to <time>]` reads
-  the Tasks and Containers of the cluster its kubeconfig names, changes
+  the Tasks and Units of the cluster its kubeconfig names, changes
   nothing there, and writes one page and one JSON document,
   `docs/results/<tag>.md` and `<tag>.json` (`--dir` for a repository that
   keeps its pages elsewhere, `--namespace` for one project's Tasks): the
@@ -1347,7 +1357,7 @@ be judged by numbers the factory keeps itself.
   fixture both sides' tests read; the command only maps a Task to what the
   rules read, and the same fixture, decoded as the API's typed Tasks, holds
   that mapping. The JSON names every merged Task with its pull request's
-  number and its Container's repository, so a number can be checked against
+  number and its Unit's repository, so a number can be checked against
   the pull requests; the page and the JSON say what the numbers don't show
   (what people decided, why a Task failed, what failures cost, what is no
   longer recorded, that it is one project). A name that is no name, a time
@@ -1366,7 +1376,7 @@ be judged by numbers the factory keeps itself.
   neither side. The UI's "How well it works" sets its period's cost beside
   the period of the same length before it, by the same rules.
 - **A Scorer judges finished Tasks.** Plain-words criteria, a judge Agent
-  (`judgeRef`), what it selects (kinds, Containers, outcomes; by default
+  (`judgeRef`), what it selects (kinds, Units, outcomes; by default
   merged Implement Tasks), a sample picked by a hash of the Scorer and the
   Task (`samplePercent`), and a daily cap (`maxPerDay`) and budget
   (`budgetUSD`); it judges only Tasks that finish after it was made. For each,
@@ -1378,7 +1388,7 @@ be judged by numbers the factory keeps itself.
   verdicts, `Pass`, `Fail` or `Unclear` per criterion with the judge's why,
   are its `status.score`; a failed run leaves each `Unclear`. The Scorer's
   status counts the verdicts of its current generation. Score Tasks take an
-  agent slot but hold no other Task on their Container up, and no Container
+  agent slot but hold no other Task on their Unit up, and no Unit
   adopts them. Scores advise; the reviewer, the checks and the fence still
   decide what merges. A Task's page shows its Scores, and the Work area each
   Scorer's pass rates by configuration (*What the Scorers found*).
@@ -1387,7 +1397,7 @@ be judged by numbers the factory keeps itself.
   under two to four variants (an implementer, reviewer and verifier Agent
   each), repeated (`repetitions`), `parallel` at a time, within a required
   `budgetUSD`; it can't change once made. Its Tasks are Implement Tasks with
-  `spec.benchmark`, owned by the Benchmark and adopted by no Container,
+  `spec.benchmark`, owned by the Benchmark and adopted by no Unit,
   made repetition by repetition so an early stop compared the same goals.
   Each branches from `base` (the operator makes `task/<name>` there), opens
   a pull request titled as one that never merges, never takes in main, and
@@ -1405,7 +1415,7 @@ be judged by numbers the factory keeps itself.
 - **Self-improvement files an issue, never a change.** With
   `spec.improve`, a criterion that failed `failures` times among a
   configuration's newest `window` Scores files one `status/proposed`,
-  `kind/improvement` issue in the newest failing Task's Container's
+  `kind/improvement` issue in the newest failing Task's Unit's
   repository: what fails, the judge's whys and the proposal (a line in
   `docs/project-notes.md`, or the Standard's agent guides). It files no other
   while that one is open, and the normal loop decides.
@@ -1416,7 +1426,7 @@ be judged by numbers the factory keeps itself.
 and the role guides, the `make check` contract and its CI workflow. A change
 touching only the changelog, `docs/` or images passes CI without `make check`.
 `status.checks` reports CI on `main`. A Standard may also propose its
-language's upkeep to the Crews of its Containers, as `spec.schedules`
+language's upkeep to the Crews of its Units, as `spec.schedules`
 (*Schedules*, above); a proposal is a Crew's to take or leave. The chart's
 language Standards (`go-standard`, `go-operator-standard`, `ts-standard`,
 `python-standard`) propose a weekly dependency update, `dependencies`, in the
@@ -1425,8 +1435,8 @@ words of their own tools; `aws-standard` spans three languages and
 are chart values (`catalog.entries`): an install overrides the words, the day
 or the entry.
 
-**A Standard's fixes reach its Containers.** Bumping its pinned `ref` updates
-every Ready Container on it: the operator renders the Standard at the old and
+**A Standard's fixes reach its Units.** Bumping its pinned `ref` updates
+every Ready Unit on it: the operator renders the Standard at the old and
 new ref and opens a pull request with the difference, which it merges as
 admin once CI passes. A file the repository changed since is merged three-way
 when the changes don't overlap; one that overlaps is left out, listed in
@@ -1434,7 +1444,7 @@ when the changes don't overlap; one that overlaps is left out, listed in
 `FilesBehind`), until a person sets `factory.thopus.io/standard-take` (the
 operator merges the Standard's version) or `factory.thopus.io/standard-keep`
 naming the ref. No agent takes part. `scaffoldedFrom` keeps the scaffold's
-refs, `status.standard` the current. A Container that got its Standard from a
+refs, `status.standard` the current. A Unit that got its Standard from a
 Bundle keeps following the Standard itself; a changed Bundle is only reported
 (`BundleCurrent`, above), never applied. The update reads every ref, the old
 one and those of files behind included, at the Standard's current
@@ -1501,7 +1511,7 @@ tools and envtest) run every check without a cluster.
   the `aws-standard` Standard; `make check` synthesizes the stacks offline
   under CDK Nag and cfn-lint, and CI deploys nothing. The `dynamodb`
   Connector adds a table to the stack, the `rds` Connector an Aurora
-  PostgreSQL Serverless v2 cluster with its secret; an AWS Container keeps
+  PostgreSQL Serverless v2 cluster with its secret; an AWS Unit keeps
   relational data in `rds`, never `postgres`, which refuses an AWS Framework
   ([plans/aws-rds.md](plans/done/aws-rds.md)).
 - **The tier is where an AWS app runs.** Every AWS repository synthesizes
@@ -1509,66 +1519,76 @@ tools and envtest) run every check without a cluster.
   `production` keeps and protects data, with point-in-time recovery, a daily
   backup plan, alarms, X-Ray and a year of logs; `development` drops the
   costly parts. What the app promises in any tier is
-  `Container.spec.operations` (retention, copy region, RPO, RTO, who alarms
+  `Unit.spec.operations` (retention, copy region, RPO, RTO, who alarms
   tell), rendered into `infra/operations.ts`, its defaults from
   `internal/model`; a change reaches the repository by a pull request the
   operator merges (`OperationsApplied`). A Framework that renders the block
-  says so, `readsOperations: true`; a Container on any other Framework shows
+  says so, `readsOperations: true`; a Unit on any other Framework shows
   no `OperationsApplied` until the block is set, and then
-  `False`/`NotReadByFramework`, naming the Framework, and a Brief's planner
+  `False`/`NotReadByFramework`, naming the Framework, and a Problem's planner
   refuses `operations` on it. Each has `docs/runbook.md`
   ([plans/aws-production.md](plans/done/aws-production.md)), the Standard's,
   which names none of the stack's own resources, and beside it
-  `docs/runbook-resources.md`, the Container's: what the stacks keep, their
+  `docs/runbook-resources.md`, the Unit's: what the stacks keep, their
   alarms and the steps particular to them, which a change to the stack
   updates in the same pull request (#276).
 
-## Briefs: an idea in plain words
+## Problems: an idea in plain words
 
-A Brief lets a person give an app idea in plain words and steer with
-follow-up prompts; a planner Agent turns it into the model, Crews and first
-issues, and says what it chose ([plans/done/brief.md](plans/done/brief.md)).
+A Problem is what the Units solve. With `spec.idea` it lets a person give
+an app idea in plain words and steer with follow-up prompts; a planner Agent
+turns it into Units, Crews and first issues, and says what it chose
+([plans/done/brief.md](plans/done/brief.md)).
+Without an idea it is written by hand: it groups the Units that name it, has
+no planner and no repository, and its phase is `HandWritten`. Whether it has
+an idea is fixed at creation (CEL), and prompts, releases and request
+sources need one. A Problem names the Domains it is about in
+`spec.domainRefs`, and may carry `displayName`, `description`, a `layout`
+(`monorepo` or `multirepo`) and `preferences` for later steps to read. It
+owns its Units: deleting it deletes them.
 
 - **One more writer of the model.** `spec.idea` is immutable; `spec.prompts`
   lists at most 50 follow-ups, and appending to a full list retires the
   oldest planned ones (`spec.promptsRetired`); a CEL rule refuses a write that
   loses an unplanned prompt. The operator never writes the spec.
 - **A planner Agent plans each round** (the idea, then each batch of new
-  prompts or requests) as a Task, `spec.kind: Plan`, in the Brief's own
-  repository, where the operator writes `brief.md`, the current model and
-  the catalog. It pushes the story kinds, the issues and its choices
-  (`plan/summary.md`).
-- **The operator checks and applies the plan.** A plan writes only story
-  kinds and installed entries that fit, changes only story text of what
-  exists, adds nothing to an External system and deletes nothing; else the
-  next round gets the reasons. A plan's Container may name a Bundle instead
+  prompts or requests) as a Task, `spec.kind: Plan`, in the Problem's own
+  repository, `problem-<name>`, where the operator writes `problem.md`,
+  the current model (`model/units.yaml`) and the catalog. It pushes its
+  Units, the issues and its choices (`plan/summary.md`), and, once, the
+  Domains the idea is about (`plan/domains.yaml`) when the Problem names
+  none.
+- **The operator checks and applies the plan.** A plan writes only Units
+  that name this Problem and installed entries that fit, changes only the
+  text of what exists and grows only its `connectorRefs` and `uses`, and
+  deletes nothing; else the next round gets the reasons. A plan's Unit may name a Bundle instead
   of the four sides; the check expands it as the operator would, so a Bundle
   that doesn't support the type fails the round with the message the
-  Container would show, and the Container is created on the Bundle. The operator makes a Crew per new Container
+  Unit would show, and the Unit is created on the Bundle. The operator makes a Crew per new Unit
   and files the issues once it is Ready, ordered by their `after:` front
   matter as Git host dependencies. What it made carries the label
-  `factory.thopus.io/brief`. A failed step says where and why
-  (`Planned=False`, `ApplyFailed`). A round that waits for a Container that
+  `factory.thopus.io/problem`. A failed step says where and why
+  (`Planned=False`, `ApplyFailed`). A round that waits for a Unit that
   stopped (phase `Failed`) keeps waiting and says why: its `Planned` message
-  carries the Container's failing condition's reason and message after the
-  phase ("Container x (Failed: UnpinnedRef, Framework y: ...)"), so a fix
-  to the Container (a pinned ref, a Markdown domain, a layer moved) lets the
+  carries the Unit's failing condition's reason and message after the
+  phase ("Unit x (Failed: UnpinnedRef, Framework y: ...)"), so a fix
+  to the Unit (a pinned ref, a Markdown domain, a layer moved) lets the
   round go on without a retry.
 - **One app uses another's release, never its branch.** An issue's `uses:`
-  names a related Container; it turns ready once that app's release has
+  names a related Unit; it turns ready once that app's release has
   settled and published something other apps install, a Go module, an npm
   package or a PyPI package, and its body gets a line per thing published
   saying how to fetch it (`go get`, `npm install --save-exact`, `uv add`
   pinned to the Git host's index). A settled release that published nothing
-  keeps the issue waiting, and the Brief says why.
+  keeps the issue waiting, and the Problem says why.
 - **It asks only for what costs money or touches access.** Agents, models,
   GitProviders and credentials are never the planner's; it says what it needs
   in `NeedsInput`. The Crews' `parallel` (`spec.parallel`, else a prompt's
-  number, else 3) and a Container's `checks` change only when the person asks.
+  number, else 3) and a Unit's `checks` change only when the person asks.
 - **Releases when the plan says so** (`plan/releases.yaml`, or `spec.releases`
-  naming a Container with a GitHub repository and token Secret), on the
+  naming a Unit with a GitHub repository and token Secret), on the
   cadence `spec.releaseCadence` says (default `every: Day`, `at: 18:00`,
-  `timeZone: UTC`), which the Brief writes onto the Crews it made; a Crew
+  `timeZone: UTC`), which the Problem writes onto the Crews it made; a Crew
   it didn't make keeps its own. Under a cadence every issue and taken
   suggestion of a round, a tending round's too, goes into the release in
   progress, the first open release that can still take work, made only
@@ -1578,7 +1598,7 @@ issues, and says what it chose ([plans/done/brief.md](plans/done/brief.md)).
   `release/now`; a tending round marks nothing. With `every: Release`,
   fixes go into the next patch release, other work into the next minor:
   an empty one an earlier round made is joined, not passed over (#2025). A
-  Crew whose target was edited away from the Brief's publishes nothing
+  Crew whose target was edited away from the Problem's publishes nothing
   until they agree (`ReleaseTarget=False`, `DiffersFromBrief`).
   `status.apps[].nextRelease` copies the Crew's next cut.
 - **Requests.** Requests come from a releases repository's GitHub issues or
@@ -1600,7 +1620,7 @@ issues, and says what it chose ([plans/done/brief.md](plans/done/brief.md)).
   An item's text is data: nothing of its description is in `needsYou`
   before a person accepts; its title and description, cut at 4000
   characters, are taken once on accept and reach the planner only in
-  `model/requests.yaml`, and `brief.md` names the request by its source
+  `model/requests.yaml`, and `problem.md` names the request by its source
   and key. Taking the label off reads as closing the item: the request
   leaves `status.requests`, and the factory writes nothing more on the item
   and doesn't close it; the label put back is a new request. An item the
@@ -1612,23 +1632,23 @@ issues, and says what it chose ([plans/done/brief.md](plans/done/brief.md)).
   every ten minutes; a team or project the credential can't
   see is `TrackerNotFound` (docs/plans/done/requests-and-chat.md, step 10).
 - **The person answers in prompts.** Reviewers' suggestions
-  (`status/proposed`) and failed issues (`status/needs-human`) in the Brief's
+  (`status/proposed`) and failed issues (`status/needs-human`) in the Problem's
   apps are listed in its status; a plan answers only those a new prompt
   speaks to (`take`, `skip`; `retry`, `close`). Nothing unanswered is built.
 - **Autopilot** (`spec.autopilot`: `Off`, `Ask` by default, `On`). A tending
   round, at most hourly and with no new prompt, answers a due failed issue
   `retry`, `close`, `wait` or `ask`; in `Ask` each waits in
-  `status.needsYou` with the choice the Brief would make.
-- **Pause.** `spec.paused` pauses the Crews the Brief made and starts no
+  `status.needsYou` with the choice the Problem would make.
+- **Pause.** `spec.paused` pauses the Crews the Problem made and starts no
   round; `Paused` names the Tasks still running. `spec.pauseRuns`, only with
   `paused`, passes on to the Crews it paused, as `paused` does, and pauses
   its planner Task's run too; `Paused` then names the Tasks still stopping. No issue may ask to change
   `model.AgentNeverPaths` (`internal/model/fence.go` lists them).
-- **Follow-ups keep scaffold once:** a change to a scaffolded Container is an
-  issue in its repository, a new Relationship's wiring too.
+- **Follow-ups keep scaffold once:** a change to a scaffolded Unit is an
+  issue in its repository, a new Connector's wiring too.
 - **Its status tells the story:** each round's summary for the person, its
   choices, cost and tokens, what it made, and each app's latest release.
-  Deleting a Brief deletes its Git host bot, keeping repository and model. A
+  Deleting a Problem deletes its Git host bot, keeping repository and model. A
   planner with `harness: stand-in` plans from the catalog alone, for tests.
 
 ## The UI: areas and object pages
@@ -1641,7 +1661,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   the project switcher and the areas (*Needs you* with its count; *Build*;
   *Operate*; About and Settings at the bottom), folding to icons; a top bar
   with where you are, a *Demo data* chip in demo mode, freshness, *Search or
-  jump* (⌘K) and the area's one primary action, such as *New brief*, which
+  jump* (⌘K) and the area's one primary action, such as *New problem*, which
   opens its form in a modal; and a theme (System, Light or Dark) and density
   kept in the browser only.
 - **Seven areas,** each a summary that fits a wide screen, in two or three
@@ -1651,8 +1671,8 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   bug to a monitored release, with the two reviews that wait on a person
   drawn apart; `ui/src/model/loop.ts`, from the resources alone; the ring
   beside the stage a node selects, opening on the first review with items),
-  *Briefs* (a card per Brief that opens its page), *Story* (system context
-  and one system's containers, with a side panel that folds), *Work* (the
+  *Problems* (a card per Problem that opens its page), *Story* (a plain list
+  of the Problems and their Units, until the Problem page shows them), *Work* (the
   headline numbers, a one-line *Needs a look*, then tabs: the board of Tasks
   by stage, Crews, releases, time and tokens), *Factory* (a dashboard of the
   health, the last hour and the agent slots) and *About*. It opens on *Needs
@@ -1687,7 +1707,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
 ### UI actions
 
 With actions off (the default) the UI server writes three things: create a
-Brief, append a prompt, pause or resume one, with or without its running
+Problem, append a prompt, pause or resume one, with or without its running
 Tasks (`spec.paused`, `spec.pauseRuns`; see *Pausing runs*). With
 `ui.actions.enabled`, each row below is one allowlisted request in
 `ui/server.mjs`, refused there for any other path, method, content type or
@@ -1695,16 +1715,16 @@ field, and by RBAC for anything else:
 
 | Kind | Request | Fields |
 | --- | --- | --- |
-| Brief | `POST` | a new Brief |
-| Brief | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.releases` (after a `test` of the `resourceVersion`) |
-| Brief | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Brief and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
+| Problem | `POST` | a new Problem |
+| Problem | `PATCH`, JSON patch | append to `spec.prompts`; `spec.paused`, `spec.pauseRuns`, `spec.autopilot`, `spec.parallel`, `spec.releases` (after a `test` of the `resourceVersion`) |
+| Problem | `PATCH`, JSON patch | one `spec.requestSources` entry's `accepted` and `declined` (Accept and Decline on a tracker's request), after a `test` of the whole entry at `N` as the page read it; the server also compares that test with the stored Problem and refuses a stale page, or another entry at `N`, as a `409`, and sends the API server a `test` of the entry's `name` and of each list it has instead, never a free-text field. No other field of an entry, no entry added, removed or moved |
 | Crew | `PATCH`, JSON patch | `spec.paused`, `spec.pauseRuns`, `spec.parallel`, `spec.tagReleases`, `spec.prepareReleases`, `spec.publishReleases` (after a `test` of the `resourceVersion`) |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/rerun-release` |
 | Crew | `PATCH`, merge patch | annotation `factory.thopus.io/run-schedule` |
 | Crew | `PATCH`, JSON patch | one schedule appended to `spec.schedules`, a Standard's proposal taken; none set, changed or removed |
-| Container | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
-| Container | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
-| Task | `POST` | `kind: Implement`, `containerRef`, `agentRef`, `reviewerRef`, `goal` |
+| Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
+| Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
+| Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
 
 Over `kubectl port-forward` the writes are the UI ServiceAccount's. Behind an
@@ -1789,8 +1809,8 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
   reason `NotChecked`, so an old verdict is not read as current (#251).
 - **Chat enforces nothing.** A command becomes one request from a closed
   allowlist in `internal/model` (`CheckChatRequest`), the UI's own entries
-  for what the UI can do (a Brief, its prompts, pause and resume, a
-  Container's retry and a deploy's approval) and three annotations a person
+  for what the UI can do (a Problem, its prompts, pause and resume, a
+  Unit's retry and a deploy's approval) and three annotations a person
   writes only from chat: `factory.thopus.io/approve-spec` (the head commit),
   `factory.thopus.io/spec-changes` and `factory.thopus.io/answer` on a Task,
   each with its companion `<annotation>-by` naming the writer's Kubernetes
@@ -1808,7 +1828,7 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
   hold for one, a parked issue's question, a deploy waiting for approval, a
   failed scaffold), its root edited as the item moves
   and marked ✅ once done; plain posts for the rest; merges, releases,
-  deploys and Brief rounds batched into one `updates` message per
+  deploys and Problem rounds batched into one `updates` message per
   `digestMinutes`. Its first pass tells no history: only live threads. What
   it posted (item key to event ID) and where it read the rooms up to (the
   `/sync` token) are in its ConfigMap `thopus-chat` in the namespace, so a
@@ -1826,7 +1846,7 @@ called, `Ready=False` with reason `HostNotSupported` naming the host, and
   ConfigMap, and the replies of the threads among a channel's last 200
   messages; a reply to an older thread said while no connection was open is
   not read, and the person says it again (decision 8).
-  Each post about a Task or a Container links to its page in the UI under
+  Each post about a Task or a Unit links to its page in the UI under
   `thopus-chat`'s `--ui-url` (the chart's `chat.uiURL`, by default the UI's
   own address), next to the Git host's links; without it, it links to the
   Git host alone.
@@ -1866,7 +1886,7 @@ controllers call, not by one product's API;
 | Port | What the operator asks of it | Today |
 | --- | --- | --- |
 | GitHost | repositories, files, branches, tags, branch rules, pull requests, merges, commit statuses | Gitea; GitLab (#299); GitHub (#81), branch rules as rulesets |
-| Issues | issues, comments, labels, milestones, dependencies; request intake is a port of its own (`IssueTracker`: the open issues a Brief reads as requests, its answer on each, the close), with any tracker behind it | Gitea; GitLab; GitHub; GitHub, Linear and Jira Cloud for request intake |
+| Issues | issues, comments, labels, milestones, dependencies; request intake is a port of its own (`IssueTracker`: the open issues a Problem reads as requests, its answer on each, the close), with any tracker behind it | Gitea; GitLab; GitHub; GitHub, Linear and Jira Cloud for request intake |
 | CI | runs of a commit or tag, reruns, job logs, runners; the jobs that wait for a label's runner, and a runner registered for one job | Gitea Actions; GitLab CI, on GitLab's runners; GitHub Actions, on GitHub's hosted runners |
 | AgentAccess | a credential for one repository, and revoking it | Gitea bot users; GitLab project access tokens; a GitHub App's installation tokens, an hour each |
 | Registry | Go modules and the proxy; npm, PyPI and images to come | Gitea packages; GitLab's container and npm registries, Go modules from the project; GHCR and GitHub's npm registry, Go modules from the repository |
@@ -1895,17 +1915,17 @@ controllers call, not by one product's API;
   Go modules, npm and PyPI, a project's own runners, webhooks.
   The GitProvider says what its host lacks: `AgentAccess` is False with
   the adapter's reason when agents get no credential there (GitHub with a
-  token and no App: `NeedsGitHubApp`), and no Task of its Containers
+  token and no App: `NeedsGitHubApp`), and no Task of its Units
   starts; `Capabilities` names the optional ones it lacks, own runners and
   PyPI by name (#81).
 - **What a CI system writes is a business rule:** one row per CI system in
   `model.CI` (workflow paths, required checks, protected paths); a
-  Container's is its host's own (`model.HostCI`).
+  Unit's is its host's own (`model.HostCI`).
 - **Polling is the contract.** Webhooks (#1084) only shorten waits: the
   operator registers a hook and reconciles what a signed delivery concerns
   at once. While the GitProvider's `Events` is True (`Receiving`), the
   polls that wait for the host (the Crew's issues, a Task's checks and
-  Standard change, a Container's checks) stretch to 10 minutes; error
+  Standard change, a Unit's checks) stretch to 10 minutes; error
   retries and waits on the cluster keep their intervals. The chart's
   install is still to come ([plans/done/git-events.md](plans/done/git-events.md)).
 - **Helm decides what is installed, custom resources what is used:**
@@ -1913,7 +1933,7 @@ controllers call, not by one product's API;
   default to the host's own (`spec.packages` names another npm registry or
   PyPI index, and the npm scope), a DeployTarget names each deploy's tool.
 - **A user's credential never reaches code the agents wrote:** only the
-  operator reads the GitProvider's, a Brief's (its releases entries' and its
+  operator reads the GitProvider's, a Problem's (its releases entries' and its
   request sources' Linear and Jira credentials) and a DeployTarget's
   Secrets, and a registry Secret's `token`; never an agent, CI or
   `thopus-chat`. The one exception is a registry Secret's
@@ -1938,7 +1958,7 @@ CI builds what ships; the operator holds the target's Secret and hands each
 release to the tool that owns the target. It never builds, runs repository
 code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
 
-- **A place is a `DeployTarget`,** shared by any number of Containers: one
+- **A place is a `DeployTarget`,** shared by any number of Units: one
   member saying what it is (`github`, `argoCD` and
   `cloudFormation` today, `gitlab` and `flux` later, each with its adapter), a
   `credentialsSecretRef` (optional only for an in-cluster `argoCD` target), a
@@ -1946,26 +1966,26 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   (`Required` or `None`; empty is `Required` in production) and non-secret
   `parameters`. `Ready` says whether the target takes the credential. A
   `github` target's `tagPrefix` goes before each release's tag: unset, it is
-  the Container's name and `-` (`orders-cli-v0.1.0`), so any number of
-  Containers share a target; set, it is used as it is, `""` giving bare
+  the Unit's name and `-` (`orders-cli-v0.1.0`), so any number of
+  Units share a target; set, it is used as it is, `""` giving bare
   tags. Its `latest` (default true) says whether each release becomes the
   repository's Latest
   ([plans/done/github-deploy-state.md](plans/done/github-deploy-state.md)).
-- **A Container names its targets in `spec.deploy`:** entries by `target`,
+- **A Unit names its targets in `spec.deploy`:** entries by `target`,
   with an optional `after` (an entry that runs a version first), `version` (a
   pinned tag, how a person rolls back) and `approved` (the version a person
   let in). The list never scaffolds.
 - **On each release, in order:** the release its Crew tagged, once its runs
   succeed, to each entry after its `after` and its approval. A rollout the
   tool reports failed isn't retried by itself. Targets read files the
-  Deployment or Framework rendered at scaffold; a Container without them is
+  Deployment or Framework rendered at scaffold; a Unit without them is
   `Incompatible` there.
 - **Reports:** `status.deploys[]` per target (version running and wanted,
   phase, the tool's health, URL, the image a `github` target copied),
   summed by `Deployed`.
 - **Monitor** ([plans/done/sdlc-loop.md](plans/done/sdlc-loop.md)): when an entry's
   health turns `Degraded`, or its deploy `Failed`, for the version shipped,
-  the operator files one issue in the Container's repository: `Deploy
+  the operator files one issue in the Unit's repository: `Deploy
   <version> to <target> is <state>`, labelled `kind/bug` and
   `status/proposed`, with the entry's message, when the operator saw it, and
   the marker `<!-- thopus-monitor: <target> <version> <state> -->`. The entry
@@ -1980,12 +2000,12 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   monitors no app, it listens to the tools that do. An `AlertSource` in the
   Project's namespace names one sender (`alertmanager`, `sentry` or
   `generic`), the Secret that checks its deliveries, and how an alert finds
-  its Container: the label `thopus_container`, else a route, the namespace an `argoCD`
+  its Unit: the label `thopus_container`, else a route, the namespace an `argoCD`
   target deploys to, or the Sentry project. The receiver of the Git host's
   deliveries takes them on `/alerts/<namespace>/<alertsource>`; none is
   taken unauthenticated. The chart lets only the senders `alerts.from`
   names reach it, and gives the path an Ingress with TLS for a sender
-  outside the cluster (`alerts.ingress`, off by default). A firing alert files one issue in its Container's
+  outside the cluster (`alerts.ingress`, off by default). A firing alert files one issue in its Unit's
   repository, `Alert: <name>`, labelled `kind/bug`, `source/monitor` and
   `status/proposed`, so triage decides and the Crew's approval rules hold:
   since when, what is deployed, the link back, and what the alert says, cut
@@ -1994,14 +2014,14 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   firing again is counted, and said in a comment at most once an hour
   (`commentInterval`); resolved, it says so once and closes nothing. An
   alert files at most once a day, and past five issues a day for a
-  Container (`dailyLimit`) the rest are counted in one "and N more" on the
+  Unit (`dailyLimit`) the rest are counted in one "and N more" on the
   last. The counts are the AlertSource's status, which also counts the
-  alerts that named no known Container; those file nothing.
+  alerts that named no known Unit; those file nothing.
   (`model.ParseAlerts`, `model.AlertContainer`, `model.AlertStep`,
   `model.AlertRecordOwed`, `model.AlertDayOwed`, `model.AlertIssue`.)
 - **Release images** (#1069): built by the `image` runner, pushed by digest,
   shipped by digest ([plans/images.md](plans/done/images.md)). When the
-  Container's choice builds one (`model.BuildsImage`: `k8s-manifests`,
+  Unit's choice builds one (`model.BuildsImage`: `k8s-manifests`,
   `gitea-release` for an `operator`, and `gitea-release` with
   `aws-fargate-ts`), the
   operator pushes `status.newestRelease`'s `*.oci.tar` to the owner's
@@ -2009,27 +2029,27 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   `digest`, `platforms`, `state`, `message`, `publishedTime`) and
   `ImagePublished` (True when `Published`, else False with the state:
   `Pushing`, `NoImage`, `Invalid`, `TagTaken`, or `Failed`, retried each
-  poll). The push runs beside the reconciler, one per Container, and the
+  poll). The push runs beside the reconciler, one per Unit, and the
   reconcile its end wakes writes the result, so a slow registry holds no
-  Container's reconcile (#1572); a ship waits while it runs. Each
+  Unit's reconcile (#1572); a ship waits while it runs. Each
   ship's `Shipment.Image` is `<repository>@<digest>` of the version shipped,
   a pin's resolved in the registry.
 - **GitHub targets** (#1070, [plans/done/github-deploy.md](plans/done/github-deploy.md)):
-  a `github` target is how a Container is published as open source, for
+  a `github` target is how a Unit is published as open source, for
   every type. It ships three things of each release, each by its own rule
   (`model.ReleaseShipment`): the app's source at the tag, when the member's
   `source` is set; a GitHub release of the tag, always, with its notes and
   the files when the release has them, its image archive (`*.oci.tar`) left
-  out; and the release's image on GHCR, when the Container publishes one
+  out; and the release's image on GHCR, when the Unit publishes one
   and the Secret holds `packagesToken`. A release with none of the three is
   `ArtifactMissing`, "nothing to publish: no release files, no source, no
   image". The source is a
-  snapshot, one commit per release into `source.path` (the Container's name
+  snapshot, one commit per release into `source.path` (the Unit's name
   by default, `"."` for the whole repository), without the factory's own
   files (`model.FactoryOwnPaths`), the release tag on the published tree and
   the folder tagged `<source.tagPrefix><version>` (`<path>/vX.Y.Z` by
   default, so `go install` finds it); never the history, whose agent
-  commits and Gitea issue numbers don't belong in public. Two Containers
+  commits and Gitea issue numbers don't belong in public. Two Units
   whose folders overlap on one target, or whose folders go out under one
   source tag prefix (a `source.tagPrefix` the target sets), fail
   `FolderOverlaps`: the one whose name sorts first keeps the folder, and the
@@ -2041,10 +2061,10 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   entry `LicenseMissing`, `ReadmeMissing` or `SecretFound`, naming the file
   and line and never the value, until another version is wanted.
   `LicenseMissing` says how a license gets there: `spec.license` on the
-  Project or the Container before it is scaffolded (Scaffolding a
-  Container), or a committed license file, the only way for a Container
+  Project or the Unit before it is scaffolded (Scaffolding a
+  Unit), or a committed license file, the only way for a Unit
   already scaffolded. The
-  values compared are the GitProvider's token, the Container's agent Git
+  values compared are the GitProvider's token, the Unit's agent Git
   token, its namespace's Agents' token Secrets (their keys naming a token, key, secret, password or credential) and the target's own Secret.
   A line marked `thopus:allow-secret` is skipped, and the message says
   how many when nothing else is found; release files and images are not
@@ -2079,7 +2099,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   commit goes in through the Commits API, one commit per release (a source
   tree holding a symlink fails `SourceUnsupported`, since that API carries
   no symlinks), and the release's files into the project's generic package
-  registry (package the Container's name, version the release's). The image goes by digest to the
+  registry (package the Unit's name, version the release's). The image goes by digest to the
   project's container registry, at its `container_registry_image_prefix`
   and `/<name>` (the prefix alone when `tagPrefix` is `""`), when the
   registry is on and the token has `api` (it grants the whole registry,
@@ -2090,7 +2110,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   deploy token can't call the API and is not taken.
 - **Kubernetes targets** (#1072, [plans/k8s-deploy.md](plans/done/k8s-deploy.md)):
   an `argoCD` target names Argo CD's namespace and project and the
-  destination; the operator writes one Argo CD `Application` per Container
+  destination; the operator writes one Argo CD `Application` per Unit
   and version (the repository at the release tag, path `deploy/k8s`, the
   image by digest in `kustomize.images`, automated sync) and reads sync and
   health back into `status.deploys[]`. Nothing is written to the repository
@@ -2155,11 +2175,12 @@ sessions do the work.
   issue's markers for the lead runtime.
 
 - **One model, in the CRDs' types.** In the project's repository
-  (`thopus-<project>` unless set), `model/model.yaml` is the story and
+  (`thopus-<project>` unless set), `model/model.yaml` holds the Project,
+  its Problem and its Units, and
   `model/setup.yaml` the GitProvider, the catalog entries, the Bundles,
   and the Crews and their Agents:
   all whole `factory.thopus.io/v1beta1` manifests, given the CRDs' defaults
-  and decoded strictly. A plan round is rendered from the story in the
+  and decoded strictly. A plan round is rendered from the model in the
   plan's format and merged back object by object, so what a plan can't
   write (`adopt`, a license, a deploy) stays. The host, its owner, the
   registries and the npm scope are the GitProvider's fields; templates are
@@ -2167,20 +2188,20 @@ sessions do the work.
   does, and is the one file with a format of its own. A cluster takes
   these manifests only where it can host: its `provider` is `gitea` alone
   today.
-- **The same repositories.** `thopus scaffold` renders a Container's
+- **The same repositories.** `thopus scaffold` renders a Unit's
   repository through the function the operator calls, once, with the same
   `.thopus.yaml` and the same first commit: what an operator with the same
   settings scaffolds. The settings are the operator's scaffold flags (the
   Session client's feature, the CI images), kept in `model/settings.yaml`
-  with the flags' defaults. A Container repository holds nothing that says
+  with the flags' defaults. A Unit repository holds nothing that says
   which runtime made it.
 - **The project repository is the lead's seat.** A lead session plays the
   operator's and the planner's part there: it reads the model, plans in the
-  Brief's plan format, files the issues and hands each to a role. The
+  Problem's plan format, files the issues and hands each to a role. The
   method bundle (the lead playbook and a work order per role) is rendered
   into that repository from one source, for Claude Code's subagents, for
   tools that read `AGENTS.md`, and as tools of the MCP server. The
-  Standard's `AGENTS.md` and role guides in each Container repository stay
+  Standard's `AGENTS.md` and role guides in each Unit repository stay
   what a role reads about the stack, and a work order names them. A
   runtime without subagents plays one role per session, and a review is
   always a fresh one.
@@ -2190,7 +2211,7 @@ sessions do the work.
   `maxRounds`. `thopus status` names every other field it was given, with
   its reason word.
 - **The Git host coordinates.** thopus starts a Task by creating its
-  branch, the operator's `task/<container>-<issue>`, which the host lets
+  branch, the operator's `task/<unit>-<issue>`, which the host lets
   one caller do, and by posting an `offer` marker; a session claims the
   offer. Marker comments that are never edited carry the lease, read by
   the times the host stamped on them: a claim that ran out is offered again
@@ -2236,7 +2257,7 @@ without, each under the reason word `thopus status` prints:
 | `NoSandbox`, `NoScheduler`, `HarnessNotBuilt` | a Crew's or an Agent's field the lead runtime doesn't honour, named field by field ([plans/lead-runtime.md](plans/lead-runtime.md), decision 6) |
 | `RulesNotValidated` | the CRDs' create-time rules are checked here; the admission policy, the rules that compare an update with the object before it and the GitProvider provider enum (the host is checked by thopus itself) run only once the model reaches a cluster |
 
-A Crew's schedules, releases and budget, Briefs' rounds, deploys, test
+A Crew's schedules, releases and budget, Problems' rounds, deploys, test
 environments, chat and the UI need the cluster.
 
 **Between the two.** A project made without a cluster is adopted by a
@@ -2249,11 +2270,11 @@ request. The person first makes the Secret the GitProvider names, with a
 site administrator's token, and the Agents. Onto
 the chart's own Gitea the histories are pushed, and issues, pull requests
 and claims stay behind. On GitHub in place, as on GitLab, a GitProvider
-with `provider: github` names the host (#81) and each Container adopts its
+with `provider: github` names the host (#81) and each Unit adopts its
 repository. The other way, a
 model exported from a cluster becomes a project repository, once its Crew
 is paused and `main`'s rule names the person's account. A person keeps a
-Container to a Crew or to outside sessions. The label is all that checks
+Unit to a Crew or to outside sessions. The label is all that checks
 it: a Crew starts only `status/ready` issues, and a session never takes a
 `status/in-progress` issue that has no counted marker.
 
@@ -2270,7 +2291,7 @@ An Agent with `harness: external` is one the factory does not run: a
 teammate's local agent, a cloud session, a hosted agent or a person. For
 its run the operator makes no sandbox. It offers the work on the Git host,
 waits for the agent's push, and from there treats the Task as any other:
-it opens the pull request as the Container's bot, which it makes before
+it opens the pull request as the Unit's bot, which it makes before
 the first offer, waits for the checks, runs the reviewer and merges.
 
 - **The Git host is the only channel.** The operator creates the Task's
@@ -2316,12 +2337,12 @@ the first offer, waits for the checks, runs the reviewer and merges.
   other spot stops the Crew or the Task, `ExternalNotAllowed`.
 - **An account of its own.** The Agent names its account on the Git host.
   While a Crew names the Agent, the operator gives that account write
-  access to the Container's repository and lists it in the Container's
-  status; it takes the access away once no Crew of the Container leads to
-  the account, and before a deleted Container goes. When the Git host
-  cannot be asked, or fails for ten minutes, the Container goes all the
+  access to the Unit's repository and lists it in the Unit's
+  status; it takes the access away once no Crew of the Unit leads to
+  the account, and before a deleted Unit goes. When the Git host
+  cannot be asked, or fails for ten minutes, the Unit goes all the
   same and an Event names the account left there (`OutsideAccessLeft`).
-  The Container's `status.outsideAccounts` lists each account as `Given`,
+  The Unit's `status.outsideAccounts` lists each account as `Given`,
   `NotInvited` (on GitHub, an invitation not yet accepted) or `Refused`.
   Its token is its holder's and never enters the cluster. An account that
   is the operator's, a bot's or another Agent's, that writes the
@@ -2469,7 +2490,7 @@ pulled by the node that runs it, and a node drained under a running Task
 | Offline YAML (`make validate-yaml`) | Samples, fixtures, kustomize builds and the chart against the CRDs and their create-time CEL rules; the CI fence. |
 | envtest (`make test`) | Reconcilers on a real API server under the generated RBAC role: status, ownerReferences, the admission policy, every CEL rule's failing case, the reaction to faked Sandbox and pod status. |
 | Components (`make test-gitea`, `make seed-local`) | The Gitea API, the seed and Actions, against the Gitea binary the cluster runs. |
-| Kind (`make e2e`, a human only) | The whole loop on stand-in agents: a page scaffolded, planned from a Brief, a Task through two rounds to a merge, a Standard bump carried to main. |
+| Kind (`make e2e`, a human only) | The whole loop on stand-in agents: a page scaffolded, planned from a Problem, a Task through two rounds to a merge, a Standard bump carried to main. |
 
 The Kind environment, the `config/samples/webshop/` story and the e2e fixture
 `test/e2e/testdata/apps` are in [dev/testenv.md](dev/testenv.md).
@@ -2489,7 +2510,7 @@ The Kind environment, the `config/samples/webshop/` story and the e2e fixture
   ones it knows. Revisit if that couples them too much.
 - **Session credentials.** A client may touch any Session in its project;
   short-lived tokens would fix it.
-- **Choices are checked after creation,** so an invalid Container exists
+- **Choices are checked after creation,** so an invalid Unit exists
   briefly; a webhook could reject it up front.
 - **Trust.** Until the gaps in [The fence](#the-fence) and
   [The CI fence](#the-ci-fence) close, one install is one trust domain.
