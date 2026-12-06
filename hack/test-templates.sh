@@ -125,10 +125,13 @@ dist_files() {
 	fi
 }
 
-# run_combo renders one combo and runs its targets, leaving in $failed the
-# target it was on when it failed.
+# run_combo renders one combo into $dir, a directory of its own, and runs its
+# targets, leaving in $failed the target it was on when it failed. Two combos
+# may name the same container (python job on kubernetes and aws scheduled job
+# are both nightly-report); a shared $T/$container rendered the second over
+# the first's leftovers, .venv and all.
 run_combo() {
-	local type=$1 layers=$2 repo=$T/$container
+	local type=$1 layers=$2 repo=$dir/$container
 	failed="render"
 	# shellcheck disable=SC2086 # the layers are words
 	(cd "$ROOT" && go run ./hack/render -out "$repo" -type "$type" -container "$container" -display-name "$display" $layers) || return 1
@@ -142,8 +145,8 @@ run_combo() {
 		failed="kustomize build deploy/k8s"
 		echo
 		echo "\$ kustomize build deploy/k8s"
-		"$KUSTOMIZE" build deploy/k8s > "$T/$container.yaml" || return 1
-		echo "deploy/k8s builds $(grep -c '^kind:' "$T/$container.yaml") objects"
+		"$KUSTOMIZE" build deploy/k8s > "$dir/$container.yaml" || return 1
+		echo "deploy/k8s builds $(grep -c '^kind:' "$dir/$container.yaml") objects"
 		;;
 	*" Deployment=gitea-release "*)
 		# The scaffold's own version, which make dist requires the tag to match.
@@ -166,8 +169,12 @@ run_combo() {
 }
 
 failures=()
+n=0
 for c in "${combos[@]}"; do
 	IFS='|' read -r name type container display layers <<<"$c"
+	n=$((n + 1))
+	dir=$T/combos/$n
+	mkdir -p "$dir"
 	framework=${layers#Framework=}
 	framework=${framework%% *}
 	echo
