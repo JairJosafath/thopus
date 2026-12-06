@@ -28,6 +28,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -65,6 +66,15 @@ func (o *Options) FromIdentity(path string) error {
 	id, err := scaffold.ParseIdentity(data)
 	if err != nil {
 		return err
+	}
+	if id.Unit == "" {
+		// The root of a shared repository: each Unit has its own in its folder.
+		names := make([]string, 0, len(id.Units))
+		for _, u := range id.Units {
+			names = append(names, u.Name+" in "+u.Path+"/")
+		}
+		return fmt.Errorf("%s is a shared repository's: it holds the Units %s; work in a Unit's folder",
+			path, strings.Join(names, ", "))
 	}
 	o.Namespace, o.Unit = id.Project, id.Unit
 	return nil

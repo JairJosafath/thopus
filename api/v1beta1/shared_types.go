@@ -237,6 +237,21 @@ const (
 	// close it (StandardUpdated; #97).
 	ReasonPullRequestOpen = "PullRequestOpen"
 	ReasonLayerConflict   = "LayerConflict"
+	// ReasonPlaceOverlaps: the Unit's folder is, holds or is inside the
+	// folder of a Unit that took its repository first (#270).
+	ReasonPlaceOverlaps = "PlaceOverlaps"
+	// ReasonStackDiffers: the Unit shares a repository with a Unit that
+	// took it first, and names another Problem, GitProvider, Standard or
+	// Deployment (#270).
+	ReasonStackDiffers = "StackDiffers"
+	// ReasonNotShared: a Unit in a folder names a repository that holds no
+	// shared repository's .thopus.yaml of its Problem, such as a Unit's own
+	// repository (#270).
+	ReasonNotShared = "NotShared"
+	// ReasonSharedRepository: the Unit shares its repository, whose
+	// Standard files at the root another Unit's Standard updates keep
+	// (StandardUpdated; #270).
+	ReasonSharedRepository = "SharedRepository"
 	// ReasonBundleChanged: the Bundle a Ready Unit scaffolded from now
 	// names other entries, or is gone; the Unit keeps what it has.
 	ReasonBundleChanged = "BundleChanged"

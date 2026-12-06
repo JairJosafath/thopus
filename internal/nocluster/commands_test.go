@@ -656,3 +656,66 @@ func TestInitReadsTheHost269(t *testing.T) {
 		}
 	}
 }
+
+// #270: thopus scaffold puts the webshop's Python Units into folders of one
+// repository, as the operator does: the first Unit's scaffold is its first
+// commit, each later one's a pull request it merges at once, and a second
+// scaffold pushes nothing.
+func TestScaffoldSharesARepository270(t *testing.T) {
+	ctx := context.Background()
+	w := newWorld(t)
+	folders := map[string]string{"catalog-api": "catalog", "orders-api": "orders", "payments-worker": "payments"}
+	for i := range w.m.Units {
+		if path, ok := folders[w.m.Units[i].Name]; ok {
+			w.m.Units[i].Spec.Place = &factoryv1beta1.UnitPlace{Repository: "shop-python", Path: path}
+		}
+	}
+	if err := nocluster.Scaffold(ctx, w.env, w.m); err != nil {
+		t.Fatal(err)
+	}
+	owner := w.provider().Spec.Owner
+	repo := w.repo("shop-python")
+	if n := len(repo.Commits); n != 3 {
+		t.Fatalf("%d commits on main, want the first Unit's and two merged pull requests", n)
+	}
+	if got := w.git.ForcedMerges(owner, "shop-python"); len(got) != 2 {
+		t.Errorf("forced merges = %v, want two", got)
+	}
+	for _, p := range []string{"catalog/pyproject.toml", "orders/pyproject.toml", "payments/pyproject.toml",
+		"AGENTS.md", "Makefile", scaffold.SharedMakefilePath, "orders/.thopus.yaml"} {
+		if _, ok := repo.Files[p]; !ok {
+			t.Errorf("main has no %s", p)
+		}
+	}
+	root, err := scaffold.ParseIdentity(repo.Files[scaffold.IdentityPath].Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []scaffold.RepositoryUnit{{Name: "catalog-api", Path: "catalog"}, {Name: "orders-api", Path: "orders"},
+		{Name: "payments-worker", Path: "payments"}}
+	if !reflect.DeepEqual(root.Units, want) {
+		t.Errorf("the root names %+v, want %+v", root.Units, want)
+	}
+	if len(w.repo("storefront").Commits) != 1 {
+		t.Error("storefront, at its own repository's root, is scaffolded as before")
+	}
+
+	w.out.Reset()
+	if err := nocluster.Scaffold(ctx, w.env, w.m); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(w.repo("shop-python").Commits); n != 3 {
+		t.Errorf("a second scaffold made %d commits", n-3)
+	}
+	if !strings.Contains(w.out.String(), "orders-api: scaffolded already in orders/") {
+		t.Errorf("the second scaffold said:\n%s", w.out)
+	}
+
+	// A Unit whose folder is inside another's.
+	w.m.Units = append(w.m.Units, *w.m.Units[0].DeepCopy())
+	extra := &w.m.Units[len(w.m.Units)-1]
+	extra.Name, extra.Spec.Place = "zz-admin", &factoryv1beta1.UnitPlace{Repository: "shop-python", Path: "orders/admin"}
+	if err := nocluster.Scaffold(ctx, w.env, w.m); err == nil || !strings.Contains(err.Error(), model.PlaceOverlaps) {
+		t.Errorf("a folder inside another's: %v", err)
+	}
+}
