@@ -8,7 +8,9 @@
 # installed with gitea.projects={webshop}, which makes the catalog, Agent
 # stand-in and the GitProvider. Verify Release follows docs/getting-started.md
 # with it up to the Gitea release, for every minor release on its own and for
-# a patch when a human dispatches it.
+# a patch when a human dispatches it. Its apps release every release, as soon
+# as the issue is merged: under the default daily cut v0.1.0 would wait for
+# 18:00 UTC, past the hour the guide and Verify Release wait (#477).
 # Apply with: kubectl apply -f config/samples/brief/stand-in.yaml
 apiVersion: factory.thopus.io/v1beta1
 kind: Brief
@@ -23,3 +25,5 @@ spec:
     planner: {name: stand-in}
     implementer: {name: stand-in}
     reviewer: {name: stand-in}
+  releaseCadence:
+    every: Release
