@@ -129,10 +129,14 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   target its Unit ships to, saying what runs there), and _Time & tokens_
   (where the time goes across Tasks, and what they used). Each Task and Crew
   opens its page.
-- **Factory**, a dashboard: a card for each part of the factory, healthy or
-  not, with restarts, CPU and memory; each node's usage; the last hour (API
-  server response, and the CPU and memory of all nodes together and of the
-  fullest of them) side by side; the agent slots and who waits for one.
+- **Factory**, a dashboard: a chip with the worst thing the health says
+  (a node or part failing, then warnings: pressure, a degraded part, a node
+  at 85% or more); the last hour as Metric cards (CPU and memory of all
+  nodes together and of the fullest of them, the agent slots, the API
+  server's response), each chart the server's own samples, or words saying
+  why there are none; each node's usage; a card for each part of the
+  factory, healthy or not, with restarts, CPU and memory; the agent slots
+  and who waits for one.
 - **About**: the versions running, and links to the running release's design
   and release notes, and to the repository.
 

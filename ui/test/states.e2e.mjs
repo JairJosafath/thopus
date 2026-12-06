@@ -104,7 +104,7 @@ describe('the shell with refused reads', () => {
   it('says it in Agent slots, and still shows the health beside it', async () => {
     await page.goto(`${base}/?area=factory`)
     await panel('Agent slots').getByRole('alert').getByText('Could not read tasks.').waitFor({ timeout: 10000 })
-    await panel('Health').waitFor({ timeout: 5000 })
+    await panel('Components').waitFor({ timeout: 5000 })
     assert.equal(await panel('Agent slots').getByText('No sandbox is running.').count(), 0)
   })
 
