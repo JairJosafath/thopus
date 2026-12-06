@@ -55,8 +55,8 @@ chat.enabled, thopus-chat and the in-cluster homeserver.
 {{- if .Values.gitea.enabled }}
 {{- $ns := include "thopus.giteaNamespace" . }}
 {{- $sel := printf "app.kubernetes.io/instance=%s" .Release.Name }}
-{{- $out = append $out (dict "key" "gitea" "name" "Gitea" "role" "Holds the templates and the Container repositories" "namespace" $ns "selector" (printf "app.kubernetes.io/name=gitea,%s" $sel)) }}
-{{- $out = append $out (dict "key" "runner" "name" "CI runners" "role" "Run Container CI jobs" "namespace" $ns "selector" (printf "app.kubernetes.io/component=ci-runner,%s" $sel)) }}
+{{- $out = append $out (dict "key" "gitea" "name" "Gitea" "role" "Holds the templates and the Unit repositories" "namespace" $ns "selector" (printf "app.kubernetes.io/name=gitea,%s" $sel)) }}
+{{- $out = append $out (dict "key" "runner" "name" "CI runners" "role" "Run Unit CI jobs" "namespace" $ns "selector" (printf "app.kubernetes.io/component=ci-runner,%s" $sel)) }}
 {{- end }}
 {{- if .Values.chat.enabled }}
 {{- $sel := printf "app.kubernetes.io/instance=%s" .Release.Name }}

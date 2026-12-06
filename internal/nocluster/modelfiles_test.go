@@ -102,7 +102,7 @@ func render(t *testing.T, m *nocluster.Model, name, token string, now time.Time)
 		objs.Secrets[gp.Spec.CredentialsSecretRef.Name] = ports.Credentials{Token: token}
 	}
 	unit := modelfacts.Find(m.Units, name)
-	system := modelfacts.Find(m.Systems, unit.Spec.ProblemRef.Name)
+	system := modelfacts.Find(m.Problems, unit.Spec.ProblemRef.Name)
 	res, missing := modelfacts.Resolve(unit, system, objs)
 	if len(missing) > 0 {
 		t.Fatalf("missing %v", missing)
@@ -138,11 +138,10 @@ func render(t *testing.T, m *nocluster.Model, name, token string, now time.Time)
 // namespace and defaulted as the API server defaults it.
 func TestDecodeWebshop268(t *testing.T) {
 	m := decode(t, readWebshop(t), "")
-	if m.Project != "webshop" || len(m.Units) != 4 || len(m.Systems) != 2 || len(m.Objects.GitProviders) != 1 ||
-		len(m.Objects.Relationships) != 10 || len(m.Objects.Bundles) != 1 || len(m.People) != 1 {
-		t.Fatalf("decoded %s: %d Units, %d systems, %d GitProviders, %d Relationships, %d Bundles, %d People",
-			m.Project, len(m.Units), len(m.Systems), len(m.Objects.GitProviders), len(m.Objects.Relationships),
-			len(m.Objects.Bundles), len(m.People))
+	if m.Project != "webshop" || len(m.Units) != 4 || len(m.Problems) != 1 || len(m.Objects.GitProviders) != 1 ||
+		len(m.Objects.Bundles) != 1 {
+		t.Fatalf("decoded %s: %d Units, %d Problems, %d GitProviders, %d Bundles",
+			m.Project, len(m.Units), len(m.Problems), len(m.Objects.GitProviders), len(m.Objects.Bundles))
 	}
 	for _, c := range m.Units {
 		if c.Namespace != "webshop" {
@@ -411,22 +410,19 @@ func TestDecodeReadsACreateAsTheAPIServer268(t *testing.T) {
 			func(t *testing.T, m *nocluster.Model, err error) {
 				refused(t, m, err, "Unit orders-api", `unknown field "status.bogus"`)
 			}},
-		{"#268 a kind with no status subresource has no status", inStory("  description: Someone who buys from the "+
-			"shop.\n", "  description: Someone who buys from the shop.\nstatus:\n  seen: true\n"),
-			func(t *testing.T, m *nocluster.Model, err error) { refused(t, m, err, `"status"`) }},
 		{"#268 a name is used once per kind", webshop{story: w.story + "\n---\napiVersion: factory.thopus.io/v1beta1\n" +
-			"kind: Person\nmetadata:\n  name: customer\nspec:\n  displayName: Another\n", setup: w.setup},
+			"kind: Problem\nmetadata:\n  name: webshop-core\nspec:\n  displayName: Another\n", setup: w.setup},
 			func(t *testing.T, m *nocluster.Model, err error) {
-				refused(t, m, err, "Person customer", "a name is used once per kind")
+				refused(t, m, err, "Problem webshop-core", "a name is used once per kind")
 			}},
 		{"#268 a name may be used by two kinds", webshop{story: w.story + "\n---\napiVersion: factory.thopus.io/v1beta1\n" +
-			"kind: Person\nmetadata:\n  name: orders-api\nspec:\n  displayName: Orders\n", setup: w.setup},
+			"kind: Problem\nmetadata:\n  name: orders-api\nspec:\n  displayName: Orders\n", setup: w.setup},
 			func(t *testing.T, m *nocluster.Model, err error) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if len(m.People) != 2 || modelfacts.Find(m.People, "orders-api") == nil {
-					t.Errorf("decoded %d People", len(m.People))
+				if len(m.Problems) != 2 || modelfacts.Find(m.Problems, "orders-api") == nil {
+					t.Errorf("decoded %d Problems", len(m.Problems))
 				}
 			}},
 		{"#268 metadata.resourceVersion is the API server's", inStory(ordersAPI, "  name: orders-api\n  "+
@@ -584,8 +580,8 @@ func TestSampleModelsDecode268(t *testing.T) {
 			t.Errorf("#268 %s: %v", s.name, err)
 			continue
 		}
-		if len(m.Units)+len(m.Systems) == 0 && s.name != "init" {
-			t.Errorf("#268 %s decoded no SoftwareSystem and no Unit", s.name)
+		if len(m.Units)+len(m.Problems) == 0 && s.name != "init" {
+			t.Errorf("#268 %s decoded no Problem and no Unit", s.name)
 		}
 	}
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One command from a machine with Docker to a factory that builds something,
 # with no model and no token (#53): a Kind cluster of its own, Agent Sandbox,
-# the published chart with Gitea and its runners, and a Brief the stand-in
+# the published chart with Gitea and its runners, and a Problem the stand-in
 # Agent plans, implements and reviews. It follows docs/getting-started.md,
 # sections 1 and "Without a token", step for step, after one question the
 # guide doesn't ask: can the release's chart be pulled at all? A release
@@ -153,12 +153,12 @@ tool() {
   echo "$BIN/$name"
 }
 
-# The Brief the stand-in Agent works: config/samples/brief/stand-in.yaml, in
+# The Problem the stand-in Agent works: config/samples/problem/stand-in.yaml, in
 # the project's namespace. hack/quickstart_test.sh keeps the two in step.
-brief() {
+problem() {
   cat <<EOF
 apiVersion: factory.thopus.io/v1beta1
-kind: Brief
+kind: Problem
 metadata:
   name: stand-in-demo
   namespace: $PROJECT
@@ -268,13 +268,13 @@ up() {
   run $helm upgrade --install thopus "oci://$REGISTRY/charts/thopus" --version "$VERSION" \
     -n thopus-system --wait --timeout 15m --set "$sets"
 
-  say "A Brief for the stand-in Agent, which needs no model and no token"
+  say "A Problem for the stand-in Agent, which needs no model and no token"
   if [ -n "$DRY" ]; then
-    printf '+ %s apply -f - <<the Brief stand-in-demo in %s\n' "$kubectl" "$PROJECT"
+    printf '+ %s apply -f - <<the Problem stand-in-demo in %s\n' "$kubectl" "$PROJECT"
   else
-    brief | $kubectl apply -f -
+    problem | $kubectl apply -f -
   fi
-  run $kubectl -n "$PROJECT" wait brief/stand-in-demo "--for=jsonpath={.status.phase}=Planned" --timeout=15m
+  run $kubectl -n "$PROJECT" wait problem/stand-in-demo "--for=jsonpath={.status.phase}=Planned" --timeout=15m
 
   say "The UI on http://localhost:$UI_PORT"
   if [ -z "$DRY" ]; then
@@ -288,8 +288,8 @@ up() {
 The factory is up, in $((SECONDS - started)) seconds.
 
   Open        http://localhost:$UI_PORT/?area=work
-  You see     the Brief "stand-in-demo": its plan, the Container the factory
-              scaffolded for it, and a Crew working that Container's first
+  You see     the Problem "stand-in-demo": its plan, the Unit the factory
+              scaffolded for it, and a Crew working that Unit's first
               issue. The stand-in implements, CI checks, the stand-in reviews,
               and the change merges; a release follows in about half an hour.
   Watch       $0 --status
@@ -305,7 +305,7 @@ status() {
   [ -f "$KUBECONFIG_FILE" ] || die "no factory here: run $0 first"
   kubectl=$(tool kubectl) || exit 1
   kubectl="$kubectl --kubeconfig $KUBECONFIG_FILE"
-  $kubectl -n "$PROJECT" get briefs,containers,crews,tasks
+  $kubectl -n "$PROJECT" get problems,containers,crews,tasks
   if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
     echo "The UI is on http://localhost:$UI_PORT"
   else

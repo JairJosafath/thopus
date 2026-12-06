@@ -1,6 +1,6 @@
-# expect: spec.requestSources[0].jira.cloudID: Required value
+# expect: site must be an https address with no path
 apiVersion: factory.thopus.io/v1beta1
-kind: Brief
+kind: Problem
 metadata:
   name: cel-lens
   namespace: webshop
@@ -9,7 +9,8 @@ spec:
   requestSources:
   - name: support
     jira:
-      site: https://acme.atlassian.net
+      site: http://acme.atlassian.net
+      cloudID: 00000000-0000-4000-8000-000000000000
       project: SHOP
       label: factory
     credentialsSecretRef: {name: acme-jira}

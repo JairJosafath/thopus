@@ -21,14 +21,14 @@ check "drafts from a fixture" $? 0
 
 check "sections in Keep a Changelog order" "$(grep '^### ' "$T/out" | tr '\n' ' ')" "### Added ### Changed ### Deprecated ### Removed ### Fixed ### Security "
 check "feat: Added, without the prefix; a title with none takes the branch's type" \
-  "$(section Added)" "$(printf -- '- a Brief kind (#1)\n- Briefs step 2: the planner (#2)\n- AWS: the Go Lambda Framework aws-lambda-go (#15)\n- the UI speaks v1beta1 (#19)')"
+  "$(section Added)" "$(printf -- '- a Problem kind (#1)\n- Problems step 2: the planner (#2)\n- AWS: the Go Lambda Framework aws-lambda-go (#15)\n- the UI speaks v1beta1 (#19)')"
 check "a body line Deprecated: adds a Deprecated line next to the pull request's own (#1618)" \
   "$(section Deprecated)" "- factory.thopus.io/v1alpha1; use v1beta1, and the version may be dropped no earlier than 2027-01-22 (#1963) (#19)"
 check "a body line Removed: adds a Removed line, a chore's too (#1618)" "$(section Removed)" "- factory.thopus.io/v1alpha1, deprecated by v0.30.0 (#20)"
 check "  and the chore has no other line" "$(grep -c '(#20)' "$T/out")" 1
 check "fix: Fixed" "$(section Fixed)" "- the UI keeps its session (#3)"
 check "breaking (! or BREAKING CHANGE) and other types: Changed" "$(section Changed)" \
-  "$(printf -- '- **Breaking:** Containers name their System (#4)\n- **Breaking:** one reconcile loop (#5)\n- cache the templates (#8)')"
+  "$(printf -- '- **Breaking:** Units name their System (#4)\n- **Breaking:** one reconcile loop (#5)\n- cache the templates (#8)')"
 check "a security label or title: Security" "$(section Security)" \
   "$(printf -- '- escape the repository name (#6)\n- a security header on the UI (#7)')"
 for n in 9 10 11 12; do hasnt "chore, ci, test and docs are left out (#$n)" "(#$n)"; done

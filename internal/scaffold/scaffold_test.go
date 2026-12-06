@@ -388,34 +388,27 @@ func TestIdentityRoundTrip(t *testing.T) {
 		}
 	}
 	if _, err := ParseIdentity([]byte("project: webshop\n")); err == nil {
-		t.Error("ParseIdentity accepted a file without container")
+		t.Error("ParseIdentity accepted a file without unit")
 	}
 }
 
 func TestCommitMessageRoundTrip(t *testing.T) {
 	from := []string{"python-fastapi@v1.2.0", "postgres@v1.1.0"}
-	rels := []model.AppliedRelationship{{Name: "orders-api-to-orders-db", DataStore: "orders-db", Connector: "postgres"}}
-	info, err := ParseCommitMessage(CommitMessage(ordersAPI, from, rels))
+	connectors := []string{"postgres"}
+	info, err := ParseCommitMessage(CommitMessage(ordersAPI, from, connectors))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if info.Unit != "webshop/orders-api" || !slices.Equal(info.ScaffoldedFrom, from) ||
-		!slices.Equal(info.Connectors, rels) {
+		!slices.Equal(info.Connectors, connectors) {
 		t.Errorf("info = %+v", info)
-	}
-
-	// A commit made before targets were recorded names only the Relationship.
-	old := strings.Replace(CommitMessage(ordersAPI, from, rels), " DataStore/orders-db Connector/postgres", "", 1)
-	info, err = ParseCommitMessage(old)
-	if err != nil || !slices.Equal(info.Connectors, []model.AppliedRelationship{{Name: "orders-api-to-orders-db"}}) {
-		t.Errorf("info from a name-only commit = %+v, %v", info, err)
 	}
 	if info.Checks != "" {
 		t.Errorf("checks of a Unit without a Standard = %q, want none", info.Checks)
 	}
 	in := ordersAPI
 	in.Standard, in.Checks = "python-standard", model.ChecksBeforeRelease
-	if info, err := ParseCommitMessage(CommitMessage(in, from, rels)); err != nil || info.Checks != "BeforeRelease" {
+	if info, err := ParseCommitMessage(CommitMessage(in, from, connectors)); err != nil || info.Checks != "BeforeRelease" {
 		t.Errorf("checks = %q, %v, want BeforeRelease", info.Checks, err)
 	}
 	if info.Bundle != nil {
@@ -425,7 +418,7 @@ func TestCommitMessageRoundTrip(t *testing.T) {
 	in.Bundle, in.Framework, in.Compute, in.Deployment = "web-service", "python-fastapi", "small", "k8s-manifests"
 	want := &model.Bundle{Name: "web-service", Framework: "python-fastapi", Standard: "python-standard",
 		Compute: "small", Deployment: "k8s-manifests"}
-	if info, err := ParseCommitMessage(CommitMessage(in, from, rels)); err != nil || !reflect.DeepEqual(info.Bundle, want) {
+	if info, err := ParseCommitMessage(CommitMessage(in, from, connectors)); err != nil || !reflect.DeepEqual(info.Bundle, want) {
 		t.Errorf("bundle = %+v, %v, want %+v", info.Bundle, err, want)
 	}
 	if info.Domains != nil {
@@ -434,7 +427,7 @@ func TestCommitMessageRoundTrip(t *testing.T) {
 	// The commit records the Domains by name, so a recovered scaffold knows
 	// them without inferring them from scaffoldedFrom (#1757).
 	in.Domains = []string{"billing", "webshop"}
-	if info, err := ParseCommitMessage(CommitMessage(in, from, rels)); err != nil || !slices.Equal(info.Domains, in.Domains) {
+	if info, err := ParseCommitMessage(CommitMessage(in, from, connectors)); err != nil || !slices.Equal(info.Domains, in.Domains) {
 		t.Errorf("domains = %v, %v, want %v", info.Domains, err, in.Domains)
 	}
 	// #287: the commit names the CI images its Standard's files were
@@ -444,7 +437,7 @@ func TestCommitMessageRoundTrip(t *testing.T) {
 		t.Errorf("CI images of a Unit without a Standard = %+v, want none", info.CIImages)
 	}
 	in.CIImages = model.CIImages{Go: "registry.example.com/go:1", Base: "registry.example.com/base:1"}
-	if info, err := ParseCommitMessage(CommitMessage(in, from, rels)); err != nil || info.CIImages == nil ||
+	if info, err := ParseCommitMessage(CommitMessage(in, from, connectors)); err != nil || info.CIImages == nil ||
 		*info.CIImages != in.CIImages || info.RenderedCIImages() != in.CIImages {
 		t.Errorf("#287 CI images = %+v, %v, want %+v", info.CIImages, err, in.CIImages)
 	}

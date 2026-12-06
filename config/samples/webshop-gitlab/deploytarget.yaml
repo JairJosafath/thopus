@@ -1,5 +1,5 @@
 # Where the webshop publishes on GitLab (docs/design.md, "GitLab targets"):
-# each release of a Container naming webshop-gitlab in spec.deploy becomes a
+# each release of a Unit naming webshop-gitlab in spec.deploy becomes a
 # GitLab release of your-group/webshop, tagged orders-cli-v0.1.0, its files
 # uploaded to the project's generic package orders-cli at v0.1.0 and linked
 # from the release. Leave url unset for gitlab.com; set it to a self-hosted

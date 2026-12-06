@@ -1,6 +1,6 @@
 # expect: at most one request source per Jira site and project: an item is read once
 apiVersion: factory.thopus.io/v1beta1
-kind: Brief
+kind: Problem
 metadata:
   name: cel-lens
   namespace: webshop

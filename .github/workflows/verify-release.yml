@@ -14,7 +14,7 @@ name: Verify Release
 # (hack/kind-multinode.yaml, #125): the chart's Gitea alone on the
 # control-plane, so no sandbox or CI job runs on its node; no image is
 # loaded with kind load, so each node pulls what its pods run from GHCR
-# through the pull secret; and a node drained under the stand-in Brief's
+# through the pull secret; and a node drained under the stand-in Problem's
 # first running Task, which must say its run was interrupted and then go on
 # to the app's release (hack/multinode.sh).
 #
@@ -30,7 +30,7 @@ name: Verify Release
 # catalog and Agents; an older tag's samples pinned to the release: the
 # agent-go tag and the template refs from its templates/versions.txt), until
 # orders-cli is scaffolded and its Crew is Idle. The Agent isn't run: CI has no
-# Claude token. install then follows the guide's "Without a token": a Brief on
+# Claude token. install then follows the guide's "Without a token": a Problem on
 # the chart's Agent stand-in, from the idea to the app's release v0.1.0 on
 # Gitea with its binaries.
 #
@@ -384,7 +384,7 @@ jobs:
       # images. config/samples' GitProvider gitea is the dev Kind's, on
       # thopus/gitea-runner-*:dev that no node here can pull: applied over the
       # chart's, it left webshop's pool on images that never pulled, so no
-      # check of the Brief's app ever ended (#477). The sample goes on without
+      # check of the Problem's app ever ended (#477). The sample goes on without
       # it, unless the chart made none.
       - name: Scaffold orders-api
         run: |
@@ -471,7 +471,7 @@ jobs:
             { $KUBECTL -n webshop get crew orders-cli -o yaml | tail -30; exit 1; }
           $KUBECTL -n webshop get crew orders-cli -o wide
 
-      # multinode (#125): while the Brief below runs, hack/multinode.sh waits
+      # multinode (#125): while the Problem below runs, hack/multinode.sh waits
       # for the first Task's sandbox to run, drains its node, waits for the
       # Task to say the run was interrupted, and uncordons the node (the
       # run's checkpoint volume is on it: Kind's StorageClass is node-local).
@@ -485,10 +485,10 @@ jobs:
 
       # docs/getting-started/quickstart.md, "Without a token", command for command, from
       # the guide's clone: the chart's Agent stand-in plans
-      # config/samples/brief/stand-in.yaml from the catalog, its Container
+      # config/samples/problem/stand-in.yaml from the catalog, its Unit
       # scaffolds on go-cli with gitea-release, its Crew merges the issue,
       # prepares and tags v0.1.0, and the release run puts the binaries on the
-      # Gitea release. An install's Brief, from the idea to the app's release,
+      # Gitea release. An install's Problem, from the idea to the app's release,
       # with the published chart and the guide alone and no Claude token
       # (#1083). test/chart/verify_release_guide_test.go holds this step to the
       # section: every command of it, kubectl as $KUBECTL, and no other change
@@ -496,14 +496,14 @@ jobs:
       # check; one before v0.24.0, whose stand-in releases nothing, stops at
       # the Crew's first Task. Both say so. From v0.24.0 on the stand-in
       # releases, so a Crew without tagReleases fails the step (#1240).
-      - name: "Getting started: a Brief without a token"
+      - name: "Getting started: a Problem without a token"
         if: matrix.check != 'upgrade' && env.GUIDE == 'run'
         working-directory: guide
         run: |
-          report() { echo "$*" | tee -a "$RUNNER_TEMP/brief.md"; }
-          if [ ! -f config/samples/brief/stand-in.yaml ] || ! $KUBECTL -n webshop get agent stand-in >/dev/null 2>&1; then
-            echo "::notice::$TAG has no config/samples/brief/stand-in.yaml or Agent stand-in: the Brief check is skipped"
-            report "Skipped: $TAG has no stand-in Brief."
+          report() { echo "$*" | tee -a "$RUNNER_TEMP/problem.md"; }
+          if [ ! -f config/samples/problem/stand-in.yaml ] || ! $KUBECTL -n webshop get agent stand-in >/dev/null 2>&1; then
+            echo "::notice::$TAG has no config/samples/problem/stand-in.yaml or Agent stand-in: the Problem check is skipped"
+            report "Skipped: $TAG has no stand-in Problem."
             exit 0
           fi
           get() { $KUBECTL -n webshop get "$1" -o jsonpath="$2"; }
@@ -525,25 +525,25 @@ jobs:
             echo "::error::$object's $field is ${value:-unset}, not $want, after $minutes minutes"
             return 1
           }
-          $KUBECTL apply -f config/samples/brief/stand-in.yaml
-          until_field brief/stand-in-demo '{.status.phase}' 15 Planned Failed NeedsInput ||
-            { $KUBECTL -n webshop get brief stand-in-demo -o yaml | tail -40; exit 1; }
-          $KUBECTL -n webshop wait brief/stand-in-demo --for=jsonpath='{.status.phase}'=Planned --timeout=15m ||
-            { $KUBECTL -n webshop get brief stand-in-demo -o yaml | tail -40; exit 1; }
+          $KUBECTL apply -f config/samples/problem/stand-in.yaml
+          until_field problem/stand-in-demo '{.status.phase}' 15 Planned Failed NeedsInput ||
+            { $KUBECTL -n webshop get problem stand-in-demo -o yaml | tail -40; exit 1; }
+          $KUBECTL -n webshop wait problem/stand-in-demo --for=jsonpath='{.status.phase}'=Planned --timeout=15m ||
+            { $KUBECTL -n webshop get problem stand-in-demo -o yaml | tail -40; exit 1; }
           $KUBECTL -n webshop get thopus
-          get brief/stand-in-demo '{range .status.choices[*]}- {@}{"\n"}{end}'
-          container=$(get brief/stand-in-demo '{.status.created[?(@.kind=="Container")].name}')
-          crew=$(get brief/stand-in-demo '{.status.created[?(@.kind=="Crew")].name}')
-          issue=$(get brief/stand-in-demo '{.status.issues[0].number}')
-          # The guide's commands name them after the Brief, as the stand-in does.
+          get problem/stand-in-demo '{range .status.choices[*]}- {@}{"\n"}{end}'
+          container=$(get problem/stand-in-demo '{.status.created[?(@.kind=="Unit")].name}')
+          crew=$(get problem/stand-in-demo '{.status.created[?(@.kind=="Crew")].name}')
+          issue=$(get problem/stand-in-demo '{.status.issues[0].number}')
+          # The guide's commands name them after the Problem, as the stand-in does.
           if [ "$container $crew" != "stand-in-demo stand-in-demo" ]; then
-            echo "::error::Brief stand-in-demo made Container $container and Crew $crew; the guide waits on stand-in-demo"
+            echo "::error::Problem stand-in-demo made Unit $container and Crew $crew; the guide waits on stand-in-demo"
             exit 1
           fi
           $KUBECTL -n webshop wait "container/$container" --for=jsonpath='{.status.phase}'=Ready --timeout=5m ||
             { $KUBECTL -n webshop describe container "$container" | tail -30; exit 1; }
           # v0.24.0's stand-in is the first that releases. Before it, the Crew
-          # starting a Task for the Brief's issue is as far as the check goes;
+          # starting a Task for the Problem's issue is as far as the check goes;
           # from it on, a Crew without tagReleases is the regression this step
           # exists to catch (#1240). test/chart/verify_release_guide_test.go
           # holds the cut-off.
@@ -562,17 +562,17 @@ jobs:
               sleep 10
             done
             [ -n "$task" ] || { $KUBECTL -n webshop get crew "$crew" -o yaml | tail -30; exit 1; }
-            echo "::notice::$TAG's stand-in releases nothing: the Brief check stops at the Crew's first Task"
-            report "Brief stand-in-demo planned; Crew $crew started $task for issue $issue." \
+            echo "::notice::$TAG's stand-in releases nothing: the Problem check stops at the Crew's first Task"
+            report "Problem stand-in-demo planned; Crew $crew started $task for issue $issue." \
               "$TAG's stand-in releases nothing, so the check stops there."
             exit 0
           fi
-          # The release follows the merge: the sample's Brief releases every
+          # The release follows the merge: the sample's Problem releases every
           # release, not at a daily cut that would hold v0.1.0 to 18:00 UTC
           # (#477).
           every=$(get "crew/$crew" '{.spec.releaseCadence.every}')
           if [ -n "$every" ] && [ "$every" != Release ]; then
-            echo "::error::Crew $crew releases every $every, so v0.1.0 waits for its cut, not the merge; config/samples/brief/stand-in.yaml sets releaseCadence every: Release (#477)"
+            echo "::error::Crew $crew releases every $every, so v0.1.0 waits for its cut, not the merge; config/samples/problem/stand-in.yaml sets releaseCadence every: Release (#477)"
             get "crew/$crew" '{.spec.releaseCadence}'; echo
             exit 1
           fi
@@ -602,7 +602,7 @@ jobs:
               ! hack/stuck-pods.sh "$pods" >"$RUNNER_TEMP/stuck.txt"; then
               stuck_polls=$((stuck_polls + 1))
               if [ "$stuck_polls" -ge 18 ]; then
-                echo "::error::Pods of webshop can't go on, so the Brief's Task can't (#477): $(head -1 "$RUNNER_TEMP/stuck.txt")"
+                echo "::error::Pods of webshop can't go on, so the Problem's Task can't (#477): $(head -1 "$RUNNER_TEMP/stuck.txt")"
                 cat "$RUNNER_TEMP/stuck.txt"
                 return 1
               fi
@@ -612,7 +612,7 @@ jobs:
             if [ "$state" != "$last_state" ]; then
               last_state=$state same_since=$SECONDS
             elif [ $((SECONDS - same_since)) -ge 1200 ]; then
-              echo "::error::The Brief's Tasks and Crew stand-in-demo haven't changed in 20 minutes (#477):"
+              echo "::error::The Problem's Tasks and Crew stand-in-demo haven't changed in 20 minutes (#477):"
               echo "$state"
               return 1
             fi
@@ -621,8 +621,8 @@ jobs:
             { stuck_report; exit 1; }
           $KUBECTL -n webshop wait crew/stand-in-demo --for=jsonpath='{.status.lastRelease.run}'=Succeeded --timeout=60m ||
             { $KUBECTL -n webshop get crew stand-in-demo -o yaml | tail -60; $KUBECTL -n webshop get tasks -o wide; exit 1; }
-          $KUBECTL -n webshop get brief stand-in-demo
-          $KUBECTL -n webshop get brief stand-in-demo -o jsonpath='{range .status.apps[*]}{.container}: {.message}{"\n"}{end}'
+          $KUBECTL -n webshop get problem stand-in-demo
+          $KUBECTL -n webshop get problem stand-in-demo -o jsonpath='{range .status.apps[*]}{.container}: {.message}{"\n"}{end}'
           # The guide says the release run put the binaries and SHA256SUMS on
           # the tag's Gitea release.
           tag=$(get crew/stand-in-demo '{.status.lastRelease.tag}')
@@ -636,18 +636,18 @@ jobs:
           pass=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.password}' | base64 -d)
           echo "::add-mask::$pass"
           curl -fsS -u "$user:$pass" "http://localhost:$GITEA_PORT/api/v1/repos/webshop/$container/releases/tags/$tag" \
-            >"$RUNNER_TEMP/brief-release.json"
-          files=$(jq -r '.assets[].name' "$RUNNER_TEMP/brief-release.json")
+            >"$RUNNER_TEMP/problem-release.json"
+          files=$(jq -r '.assets[].name' "$RUNNER_TEMP/problem-release.json")
           echo "$files"
           if ! grep -qx SHA256SUMS <<<"$files" || [ "$(wc -l <<<"$files")" -lt 2 ]; then
             echo "::error::The Gitea release $tag of webshop/$container has no binaries and SHA256SUMS"
             exit 1
           fi
-          report "Brief stand-in-demo released $container $tag on Gitea, with $(wc -l <<<"$files") files" \
+          report "Problem stand-in-demo released $container $tag on Gitea, with $(wc -l <<<"$files") files" \
             "($(paste -sd ' ' <<<"$files"))."
 
       # The drain above ended: its node was drained under a running Task, the
-      # Task said so, and the Brief went on to the app's release. No sandbox
+      # Task said so, and the Problem went on to the app's release. No sandbox
       # or CI pod is on Gitea's node; the evidence lists the images each node
       # pulled.
       - name: "Multi-node: the drain"
@@ -828,10 +828,10 @@ jobs:
             cp "$RUNNER_TEMP/first-app.diff" first-app.diff 2>/dev/null || true
           fi
           if [ "$CHECK" != upgrade ] && [ "$GUIDE" = run ]; then
-            $KUBECTL -n webshop get briefs,containers,crews,tasks -o wide >brief.txt 2>&1 || true
-            $KUBECTL -n webshop get brief stand-in-demo -o yaml >brief-stand-in-demo.yaml 2>&1 || true
+            $KUBECTL -n webshop get problems,containers,crews,tasks -o wide >problem.txt 2>&1 || true
+            $KUBECTL -n webshop get problem stand-in-demo -o yaml >problem-stand-in-demo.yaml 2>&1 || true
             $KUBECTL -n webshop get crew stand-in-demo -o yaml >crew-stand-in-demo.yaml 2>&1 || true
-            cp "$RUNNER_TEMP/brief-release.json" brief-release.json 2>/dev/null || true
+            cp "$RUNNER_TEMP/problem-release.json" problem-release.json 2>/dev/null || true
           fi
           helm --kube-context "kind-$KIND_CLUSTER_NAME" -n thopus-system status thopus >helm-status.txt 2>&1 || true
           helm --kube-context "kind-$KIND_CLUSTER_NAME" -n thopus-system history thopus >helm-history.txt 2>&1 || true
@@ -906,10 +906,10 @@ jobs:
               echo "Skipped: $GUIDE_SKIPPED."
             fi
             if [ "$CHECK" != upgrade ] && [ "$GUIDE" = run ]; then
-              echo "### A Brief without a token"
+              echo "### A Problem without a token"
               echo
-              cat "$RUNNER_TEMP/brief.md" 2>/dev/null || echo "The check did not get as far as the Brief's release."
-              echo; echo '```'; cat brief.txt; echo '```'
+              cat "$RUNNER_TEMP/problem.md" 2>/dev/null || echo "The check did not get as far as the Problem's release."
+              echo; echo '```'; cat problem.txt; echo '```'
             fi
             echo "### Pods"; echo '```'; cat pods.txt; echo '```'
           } | tee summary.md >>"$GITHUB_STEP_SUMMARY"

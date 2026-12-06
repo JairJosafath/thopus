@@ -215,7 +215,7 @@ func resolved(t *testing.T, m *nocluster.Model, name, token string) modelfacts.R
 		objs.Secrets[gp.Spec.CredentialsSecretRef.Name] = ports.Credentials{Token: token}
 	}
 	c := modelfacts.Find(m.Units, name)
-	res, missing := modelfacts.Resolve(c, modelfacts.Find(m.Systems, c.Spec.ProblemRef.Name), objs)
+	res, missing := modelfacts.Resolve(c, modelfacts.Find(m.Problems, c.Spec.ProblemRef.Name), objs)
 	if len(missing) > 0 {
 		t.Fatalf("missing %v", missing)
 	}

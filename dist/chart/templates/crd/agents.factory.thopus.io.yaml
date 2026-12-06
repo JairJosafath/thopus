@@ -1008,7 +1008,7 @@ spec:
                   for the stand-in agent.
                 items:
                   description: EnvVar represents an environment variable present in
-                    a Container.
+                    a Unit.
                   properties:
                     name:
                       description: |-
@@ -1116,7 +1116,7 @@ spec:
                             (limits.cpu, limits.memory, limits.ephemeral-storage, requests.cpu, requests.memory and requests.ephemeral-storage) are currently supported.
                           properties:
                             containerName:
-                              description: 'Container name: required for volumes,
+                              description: 'Unit name: required for volumes,
                                 optional for env vars'
                               type: string
                             divisor:

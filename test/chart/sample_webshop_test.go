@@ -38,11 +38,11 @@ import (
 var webshopGaps = map[string]string{}
 
 // TestWebshopSampleIsTheReferenceApp holds config/samples/webshop to the
-// reference application of docs/plans/done/fresh-start.md (#1428): four Units
-// and a DataStore, each Unit's choices in the sample's catalog, and a
-// Problem whose stand-in plan lists them all and changes none of them. The
-// stand-in plans from the catalog alone, so it adds its own Unit, named
-// after the Problem, too.
+// reference application of docs/plans/done/fresh-start.md (#1428): a
+// hand-written Problem and its four Units, each Unit's choices in the
+// sample's catalog, and a planned Problem beside it whose stand-in plan
+// leaves the hand-written Units alone: it plans from the catalog alone, so
+// it adds one Unit of its own, named after the Problem.
 func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	dir := filepath.Join("..", "..", "config", "samples", "webshop")
 	read := func(name string) []byte {
@@ -58,9 +58,12 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("story.yaml: %v", err)
 	}
-	objects := story.Objects
-	for i := range objects {
-		objects[i].APIVersion = "" // the namespace's objects, not a plan's
+	var objects []model.PlanObject
+	for _, o := range story.Objects {
+		if o.Kind == model.KindUnit {
+			o.APIVersion = "" // the namespace's objects, not a plan's
+			objects = append(objects, o)
+		}
 	}
 	catalog := webshopCatalog(t, read("factory.yaml"))
 	var problem struct {
@@ -76,22 +79,16 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	}
 
 	wantUnits := []string{"catalog-api", "orders-api", "payments-worker", "storefront"}
-	wantDataStores := []string{"shop-db"}
-	c, d := webshopNames(objects, model.KindUnit), webshopNames(objects, model.KindDataStore)
-	if !slices.Equal(c, wantUnits) || !slices.Equal(d, wantDataStores) {
-		t.Fatalf("story.yaml has Units %v and DataStores %v, want %v and %v", c, d, wantUnits, wantDataStores)
+	if c := webshopNames(objects, model.KindUnit); !slices.Equal(c, wantUnits) {
+		t.Fatalf("story.yaml has Units %v, want %v", c, wantUnits)
 	}
 
-	// Every SoftwareSystem's domainRefs names a Domain of factory.yaml (#1759);
-	// CheckPlan below lets an existing system keep whatever it names.
-	for _, o := range objects {
-		if o.Kind != model.KindSoftwareSystem {
-			continue
-		}
-		for _, name := range o.Domains {
+	// The hand-written Problem's domainRefs name Domains of factory.yaml (#1759).
+	for _, p := range webshopProblems(t, read("story.yaml")) {
+		for _, name := range p.Spec.DomainRefs {
 			installed := func(e model.CatalogEntry) bool { return e.Side == model.SideDomain && e.Name == name }
 			if !slices.ContainsFunc(catalog, installed) {
-				t.Errorf("SoftwareSystem %s names Domain %q, which factory.yaml doesn't install", o.Name, name)
+				t.Errorf("Problem %s names Domain %q, which factory.yaml doesn't install", p.Metadata.Name, name)
 			}
 		}
 	}
@@ -113,7 +110,7 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	}
 
 	ws := model.ProblemWorkspace{Problem: problem.Metadata.Name, Idea: problem.Spec.Idea, Namespace: "webshop",
-		GitProvider: "gitea", Objects: objects, Catalog: catalog}
+		GitProvider: "gitea", Catalog: catalog}
 	workspace, err := model.ProblemWorkspaceFiles(ws)
 	if err != nil {
 		t.Fatal(err)
@@ -126,20 +123,45 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParsePlan: %v\n%v", err, files)
 	}
-	current := model.CurrentModel{Namespace: ws.Namespace, Objects: objects, Catalog: catalog, GitProvider: ws.GitProvider}
+	current := model.CurrentModel{Namespace: ws.Namespace, Problem: ws.Problem, OtherUnits: wantUnits,
+		Catalog: catalog, GitProvider: ws.GitProvider}
 	if refusals := model.CheckPlan(plan, current); len(refusals) > 0 {
 		t.Fatalf("CheckPlan refuses the stand-in's plan: %v\n%s", refusals, files[model.PlanModelFile])
 	}
 	if _, changed := model.PlanDiff(plan, current); len(changed) > 0 {
 		t.Errorf("the plan changes %v, want the model kept", changed)
 	}
-	want := append(slices.Clone(wantUnits), problem.Metadata.Name)
-	slices.Sort(want)
-	if c := webshopNames(plan.Objects, model.KindUnit); !slices.Equal(c, want) {
-		t.Errorf("the stand-in's plan lists Units %v, want %v", c, want)
+	if c := webshopNames(plan.Objects, model.KindUnit); !slices.Equal(c, []string{problem.Metadata.Name}) {
+		t.Errorf("the stand-in's plan lists Units %v, want only its own, %s", c, problem.Metadata.Name)
 	}
-	if d := webshopNames(plan.Objects, model.KindDataStore); !slices.Equal(d, wantDataStores) {
-		t.Errorf("the stand-in's plan lists DataStores %v, want %v", d, wantDataStores)
+}
+
+// webshopProblem is a Problem of the sample, as far as the test reads it.
+type webshopProblem struct {
+	Kind     string `yaml:"kind"`
+	Metadata struct {
+		Name string `yaml:"name"`
+	} `yaml:"metadata"`
+	Spec struct {
+		DomainRefs []string `yaml:"domainRefs"`
+	} `yaml:"spec"`
+}
+
+// webshopProblems are the Problems of a sample file.
+func webshopProblems(t *testing.T, data []byte) []webshopProblem {
+	t.Helper()
+	var out []webshopProblem
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	for {
+		var p webshopProblem
+		if err := dec.Decode(&p); errors.Is(err, io.EOF) {
+			return out
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		if p.Kind == "Problem" {
+			out = append(out, p)
+		}
 	}
 }
 
@@ -222,8 +244,7 @@ func webshopCatalog(t *testing.T, data []byte) []model.CatalogEntry {
 }
 
 // webshopChoices checks Unit c's choices as the operator does: each in
-// the catalog and supporting c's type, the Connectors of the DataStores it
-// links to included, its Standard fitting its Framework, and no Compute or
+// the catalog and supporting c's type, the Connectors it names included, its Standard fitting its Framework, and no Compute or
 // Deployment on a Framework that deploys itself.
 func webshopChoices(c model.PlanObject, objects []model.PlanObject, catalog []model.CatalogEntry) error {
 	find := func(side, name string) (model.CatalogEntry, error) {
@@ -235,15 +256,8 @@ func webshopChoices(c model.PlanObject, objects []model.PlanObject, catalog []mo
 	}
 	refs := [][2]string{{model.SideFramework, c.Framework}, {model.SideStandard, c.Standard},
 		{model.SideCompute, c.Compute}, {model.SideDeployment, c.Deployment}}
-	for _, r := range objects {
-		if r.Kind == model.KindRelationship && r.Source == (model.Ref{Kind: model.KindUnit, Name: c.Name}) &&
-			r.Target.Kind == model.KindDataStore {
-			for _, d := range objects {
-				if d.Kind == model.KindDataStore && d.Name == r.Target.Name {
-					refs = append(refs, [2]string{model.SideConnector, d.Connector})
-				}
-			}
-		}
+	for _, name := range c.Connectors {
+		refs = append(refs, [2]string{model.SideConnector, name})
 	}
 	var entries []model.CatalogEntry
 	var standard *model.CatalogEntry

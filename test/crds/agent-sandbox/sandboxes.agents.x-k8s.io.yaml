@@ -3956,7 +3956,7 @@ spec:
                         - name
                         x-kubernetes-list-type: map
                     required:
-                    - containers
+                    - units
                     type: object
                 required:
                 - spec

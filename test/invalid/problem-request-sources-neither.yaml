@@ -1,6 +1,6 @@
 # expect: a request source names exactly one of linear and jira
 apiVersion: factory.thopus.io/v1beta1
-kind: Brief
+kind: Problem
 metadata:
   name: cel-lens
   namespace: webshop

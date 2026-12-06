@@ -1,9 +1,9 @@
 # GitHub as the webshop's Git host (#81, docs/plans/github-host.md): a
-# GitProvider of provider github scaffolds a Container as a repository of
+# GitProvider of provider github scaffolds a Unit as a repository of
 # the organization your-org on github.com (url left out), its workflows
 # GitHub Actions', and the Crew's agents push with installation tokens of a
-# GitHub App, each for one repository and an hour. A Container names it in
-# spec.gitProviderRef; none here does, so the sample's Containers stay on
+# GitHub App, each for one repository and an hour. A Unit names it in
+# spec.gitProviderRef; none here does, so the sample's Units stay on
 # the factory's Gitea.
 #
 # It needs Secret github-credentials, which you create yourself; only the

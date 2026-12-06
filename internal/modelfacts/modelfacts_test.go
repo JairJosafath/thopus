@@ -106,18 +106,12 @@ func readSample(t *testing.T, token string) sample {
 			case "Domain":
 				s.objs.Domains = append(s.objs.Domains, factoryv1beta1.Domain{})
 				into(&s.objs.Domains[len(s.objs.Domains)-1])
-			case "DataStore":
-				s.objs.DataStores = append(s.objs.DataStores, factoryv1beta1.DataStore{})
-				into(&s.objs.DataStores[len(s.objs.DataStores)-1])
-			case "Relationship":
-				s.objs.Relationships = append(s.objs.Relationships, factoryv1beta1.Relationship{})
-				into(&s.objs.Relationships[len(s.objs.Relationships)-1])
 			case "Unit":
 				s.units = append(s.units, factoryv1beta1.Unit{})
 				into(&s.units[len(s.units)-1])
 				// The sample's kustomization sets the namespace, the Project's name.
 				s.units[len(s.units)-1].Namespace = "webshop"
-			case "SoftwareSystem":
+			case "Problem":
 				s.systems = append(s.systems, factoryv1beta1.Problem{})
 				into(&s.systems[len(s.systems)-1])
 			}
@@ -212,7 +206,7 @@ func TestWebshopOrdersAPITree(t *testing.T) {
 	}
 	info, err := scaffold.ParseCommitMessage(render.Message)
 	if err != nil || info.Unit != "webshop/orders-api" || !slices.Equal(info.ScaffoldedFrom, want) ||
-		len(info.Connectors) != 1 || info.Connectors[0].Name != "orders-api-to-shop-db" {
+		!slices.Equal(info.Connectors, []string{"postgres"}) {
 		t.Errorf("commit message reads %+v:\n%s", info, render.Message)
 	}
 	if _, ok := render.Result.Files["AGENTS.md"]; !ok {
@@ -292,7 +286,6 @@ func copyObjects(objs modelfacts.Objects) modelfacts.Objects {
 		Frameworks: copyAll(objs.Frameworks), Standards: copyAll(objs.Standards),
 		Computes: copyAll(objs.Computes), Deployments: copyAll(objs.Deployments),
 		Connectors: copyAll(objs.Connectors), Domains: copyAll(objs.Domains),
-		DataStores: copyAll(objs.DataStores), Relationships: copyAll(objs.Relationships),
 		Secrets: maps.Clone(objs.Secrets),
 	}
 	if objs.Project != nil {

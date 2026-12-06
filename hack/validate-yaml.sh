@@ -29,7 +29,7 @@ done
 "$KUSTOMIZE" build config/samples/first-app-github >"$OUT/kustomize-first-app-github.yaml"
 ref=$(grep -A1 '^  gitProviderRef:$' "$OUT/kustomize-first-app-github.yaml" | sed -n 's/^    name: //p')
 if [ "$ref" != github ]; then
-	echo "config/samples/first-app-github doesn't put Container orders-cli on GitProvider github" >&2
+	echo "config/samples/first-app-github doesn't put Unit orders-cli on GitProvider github" >&2
 	exit 1
 fi
 

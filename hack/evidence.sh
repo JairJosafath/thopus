@@ -202,7 +202,7 @@ kind: SoftwareSystem
 metadata: {name: webshop-core}
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata: {name: storefront}
 spec:
   softwareSystemRef: {name: webshop-core}

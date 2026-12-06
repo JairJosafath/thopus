@@ -27,6 +27,7 @@ import (
 	"testing/fstest"
 
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/nocluster"
 )
 
@@ -106,7 +107,7 @@ metadata:
 spec:
   displayName: Admin
   description: The shop's back office.
-  softwareSystemRef:
+  problemRef:
     name: webshop-core
   type: static-site
   gitProviderRef:
@@ -168,8 +169,7 @@ func TestCurrentModel293(t *testing.T) {
 	for _, o := range current.Objects {
 		kinds[o.Kind]++
 	}
-	want := map[string]int{model.KindProject: 1, model.KindPerson: 1, model.KindSoftwareSystem: 2,
-		model.KindUnit: 4, model.KindDataStore: 1, model.KindRelationship: 10}
+	want := map[string]int{model.KindUnit: 4}
 	if !maps.Equal(kinds, want) {
 		t.Errorf("objects by kind %v, want %v", kinds, want)
 	}
@@ -502,55 +502,13 @@ func TestPlanNew293(t *testing.T) {
 	}
 }
 
-// #293: a plan that makes an object of every kind it writes is merged into
-// model/model.yaml as documents the model files read back as the plan.
+// #293: a plan that makes a Unit with every field it writes is merged into
+// model/model.yaml as a document the model files read back as the plan.
 func TestPlanCreatesEveryKind293(t *testing.T) {
 	w := newWorld(t)
 	p := newProject(readWebshop(t).story, readWebshop(t).setup)
 	p.startRound(t, w)
-	p.addObjects(t, `apiVersion: factory.thopus.io/v1beta1
-kind: Person
-metadata:
-  name: clerk
-spec:
-  displayName: Clerk
-`, `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: back-office
-spec:
-  displayName: Back office
-  description: What the shop's staff use.
-  needs: [See the day's orders]
-`, `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: mail
-spec:
-  description: Sends the shop's mail.
-  location: External
-`, strings.Replace(adminOn(w), "webshop-core", "back-office", 1), `apiVersion: factory.thopus.io/v1beta1
-kind: DataStore
-metadata:
-  name: office-db
-spec:
-  softwareSystemRef:
-    name: back-office
-  connectorRef:
-    name: postgres
-`, `apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: clerk-uses-admin
-spec:
-  source:
-    kind: Person
-    name: clerk
-  target:
-    kind: Unit
-    name: admin
-  description: Looks up orders
-`)
+	p.addObjects(t, adminOn(w)+"  connectorRefs: [postgres]\n  uses:\n  - unit: orders-api\n")
 	if err := p.plan(w, nocluster.PlanOptions{}); err != nil {
 		t.Fatalf("%v:\n%s", err, w.out)
 	}
@@ -573,8 +531,10 @@ spec:
 	if created, changed := model.PlanDiff(plan, current); len(created)+len(changed) > 0 {
 		t.Errorf("model/model.yaml lacks %v and %v", created, changed)
 	}
-	if mail := m.Systems[len(m.Systems)-1]; mail.Name != "mail" || mail.Spec.Location != "External" {
-		t.Errorf("the External system reads back as %+v", mail)
+	admin := modelfacts.Find(m.Units, "admin")
+	if admin == nil || !slices.Equal(admin.Spec.ConnectorRefs, []string{"postgres"}) ||
+		len(admin.Spec.Uses) != 1 || admin.Spec.Uses[0].Unit != "orders-api" {
+		t.Errorf("admin reads back as %+v", admin)
 	}
 }
 

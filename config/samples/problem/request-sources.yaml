@@ -10,9 +10,9 @@
 # token, an Atlassian account's address and an API token with the scopes
 # read:jira-work, write:jira-work and read:jira-user. You create them
 # yourself. cloudID is the Jira site's ID at Atlassian.
-# Apply with: kubectl apply -f config/samples/brief/request-sources.yaml
+# Apply with: kubectl apply -f config/samples/problem/request-sources.yaml
 apiVersion: factory.thopus.io/v1beta1
-kind: Brief
+kind: Problem
 metadata:
   name: cel-lens
   namespace: cel-lens

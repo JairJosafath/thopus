@@ -482,9 +482,9 @@ ui:
   sessionBinaryScheme: https
 
   ## The UI's actions (docs/design.md, UI actions): with enabled, the UI also
-  ## sets a Brief's and a Crew's settings, re-runs a failed release, retries a
-  ## Container's scaffold, makes a Task from a goal and bumps a Standard's ref.
-  ## Off, it only makes a Brief, adds a prompt to one and pauses or resumes it.
+  ## sets a Problem's and a Crew's settings, re-runs a failed release, retries a
+  ## Unit's scaffold, makes a Task from a goal and bumps a Standard's ref.
+  ## Off, it only makes a Problem, adds a prompt to one and pauses or resumes it.
   ## Over port-forward (allowedHosts empty) the UI's ServiceAccount makes the
   ## writes, through ClusterRole <release>-ui-actions. With allowedHosts the
   ## chart refuses actions unless ui.auth.oidc is set, so that behind an
@@ -541,7 +541,7 @@ ui:
   components:
     - key: operator
       name: Operator
-      role: Scaffolds Containers and runs Tasks
+      role: Scaffolds Units and runs Tasks
       namespace: ""
       selector: control-plane=controller-manager
     - key: agent-sandbox
@@ -567,7 +567,7 @@ ui:
       selector: k8s-app=metrics-server
       optional: true
 
-## Git providers: where Container repositories are created. Each entry becomes a
+## Git providers: where Unit repositories are created. Each entry becomes a
 ## GitProvider in its namespace (a Project's, which must exist), reading the
 ## Secret existingSecret names, with the keys "username" and "token". You make
 ## that Secret before the install; the chart renders none:
@@ -581,7 +581,7 @@ ui:
 ## makes these instead.
 ##
 ## packages, optional, is the GitProvider's spec.packages: the owner's npm and
-## PyPI registries the agents install from and the published Containers
+## PyPI registries the agents install from and the published Units
 ## publish to. Unset, they are the host's own (scope @thopus, and
 ## <url>/api/packages/<owner>/npm/ and .../pypi) and the GitProvider's token
 ## reads them. A registry of your own names a Secret you make, with key
@@ -694,7 +694,7 @@ gitea:
   ## must reach Gitea from the cluster's pods too: the CI fence lets a job out
   ## to HTTPS on 443 at public addresses only.
   ## Something must serve it: gitea.ingress below, gitea.service's type, or
-  ## your own proxy. Nodes pull a Container's image by this host only when a
+  ## your own proxy. Nodes pull a Unit's image by this host only when a
   ## DeployTarget's argoCD.imageRegistry names it (docs/getting-started/operations.md,
   ## "Gitea outside the cluster"). Empty, the default: Gitea has only its
   ## in-cluster URL, http://gitea.<namespace>.svc.cluster.local:3000.
@@ -798,7 +798,7 @@ gitea:
   ## gitea-credentials there, and the chart creates GitProvider gitea there.
   ## helm upgrade to add one. An entry is a name, or an object with the name
   ## and the GitProvider's packages (as gitProviders[].packages): unset, the
-  ## agents install from and the Containers publish to the release's Gitea.
+  ## agents install from and the Units publish to the release's Gitea.
   ##
   projects: []
   #  - webshop
@@ -818,7 +818,7 @@ gitea:
     waitSeconds: 300
 
 ## The CI runners in Gitea's namespace, one per label, installed with Gitea.
-## A Container's workflow picks one with runs-on: <label>. NetworkPolicy
+## A Unit's workflow picks one with runs-on: <label>. NetworkPolicy
 ## ci-runner fences them: no traffic in, out only DNS, Gitea and public HTTPS.
 ##
 ## Each label's shared runner, in Gitea's namespace, serves the templates'
@@ -882,7 +882,7 @@ runners:
     freshGoCache: true
     pool:
       size: 1
-  ## Rootless BuildKit, for release runs that build a Container's image:
+  ## Rootless BuildKit, for release runs that build a Unit's image:
   ## buildctl-daemonless.sh starts BuildKit for one job, its state in the job's
   ## work directory. One build at a time per replica; more queue in Gitea.
   ## buildkit: its job container runs with seccomp and AppArmor Unconfined, as
@@ -903,10 +903,10 @@ runners:
     tmpSize: 1Gi
     buildkit: true
 
-## For each of gitea.projects, the catalog its Containers pick from: the
+## For each of gitea.projects, the catalog its Units pick from: the
 ## templates the seed pushes to the templates organization, each pinned to its
 ## tag in templates/versions.txt (make validate-yaml checks they match), the
-## Domains a SoftwareSystem may name, and the bundles of them a Container may
+## Domains a SoftwareSystem may name, and the bundles of them a Unit may
 ## name instead. The seed's hello,
 ## hello-standard, hello-html and hello-html-standard are for the end-to-end
 ## tests and left out.
@@ -961,7 +961,7 @@ catalog:
         supportedTypes: [function]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
-        # Renders a Container's operations block into infra/operations.ts (#1703).
+        # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
     - kind: Framework
       name: aws-ec2-ts
@@ -972,7 +972,7 @@ catalog:
         supportedTypes: [service]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
-        # Renders a Container's operations block into infra/operations.ts (#1703).
+        # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
     - kind: Framework
       name: aws-fargate-ts
@@ -983,7 +983,7 @@ catalog:
         supportedTypes: [service]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
-        # Renders a Container's operations block into infra/operations.ts (#1703).
+        # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
     - kind: Framework
       name: aws-lambda-go
@@ -994,7 +994,7 @@ catalog:
         supportedTypes: [function]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
-        # Renders a Container's operations block into infra/operations.ts (#1703).
+        # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
     - kind: Framework
       name: aws-lambda-py
@@ -1005,7 +1005,7 @@ catalog:
         supportedTypes: [function]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
-        # Renders a Container's operations block into infra/operations.ts (#1703).
+        # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
     - kind: Framework
       name: aws-static-site-ts
@@ -1016,7 +1016,7 @@ catalog:
         supportedTypes: [static-site]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
-        # Renders a Container's operations block into infra/operations.ts (#1703).
+        # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
     - kind: Framework
       name: aws-queue-ts
@@ -1027,7 +1027,7 @@ catalog:
         supportedTypes: [worker]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
-        # Renders a Container's operations block into infra/operations.ts (#1703).
+        # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
     - kind: Framework
       name: aws-schedule-ts
@@ -1038,7 +1038,7 @@ catalog:
         supportedTypes: [job]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
-        # Renders a Container's operations block into infra/operations.ts (#1703).
+        # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
     - kind: Framework
       name: aws-event-ts
@@ -1049,7 +1049,7 @@ catalog:
         supportedTypes: [worker]
         # Its CDK app in infra/ is its deployment: no Compute, no Deployment.
         deploysItself: true
-        # Renders a Container's operations block into infra/operations.ts (#1703).
+        # Renders a Unit's operations block into infra/operations.ts (#1703).
         readsOperations: true
     - kind: Framework
       name: python-cli
@@ -1077,9 +1077,9 @@ catalog:
         # .claude/, CLAUDE.md and .mcp.json configure the agents that check a change (#259).
         # .claude/agents/ is listed although .claude/ covers it: #259 names it and a test pins it.
         protectedPaths: [AGENTS.md, Makefile, .golangci.yml, .editorconfig, docs/style/, docs/agents/, .claude/agents/, .claude/, CLAUDE.md, .mcp.json]
-        # Renders a light check per change and the full one on release-check/** (the Container's checks).
+        # Renders a light check per change and the full one on release-check/** (the Unit's checks).
         checksBeforeRelease: true
-        # Upkeep proposed to the Crews of its Containers (docs/design.md, "Schedules").
+        # Upkeep proposed to the Crews of its Units (docs/design.md, "Schedules").
         # Nothing runs: a Crew takes it by adding it to its own spec.schedules.
         schedules:
           - name: dependencies
@@ -1098,7 +1098,7 @@ catalog:
         supportedFrameworks: [go-kubebuilder]
         protectedPaths: [AGENTS.md, Makefile, .golangci.yml, .editorconfig, docs/style/, docs/agents/, .claude/agents/, .claude/, CLAUDE.md, .mcp.json]
         checksBeforeRelease: true
-        # Upkeep proposed to the Crews of its Containers (docs/design.md, "Schedules").
+        # Upkeep proposed to the Crews of its Units (docs/design.md, "Schedules").
         # Nothing runs: a Crew takes it by adding it to its own spec.schedules.
         schedules:
           - name: dependencies
@@ -1128,7 +1128,7 @@ catalog:
         supportedFrameworks: [vscode-extension, react-vite, node-cli]
         protectedPaths: [AGENTS.md, Makefile, eslint.config.mjs, .prettierrc.json, .prettierignore, .editorconfig, docs/style/, docs/agents/, .claude/agents/, .claude/, CLAUDE.md, .mcp.json]
         checksBeforeRelease: true
-        # Upkeep proposed to the Crews of its Containers (docs/design.md, "Schedules").
+        # Upkeep proposed to the Crews of its Units (docs/design.md, "Schedules").
         # Nothing runs: a Crew takes it by adding it to its own spec.schedules.
         schedules:
           - name: dependencies
@@ -1158,7 +1158,7 @@ catalog:
         supportedFrameworks: [python-fastapi, python-cli]
         protectedPaths: [AGENTS.md, Makefile, ruff.toml, mypy.ini, .editorconfig, docs/style/, docs/agents/, .claude/agents/, .claude/, CLAUDE.md, .mcp.json]
         checksBeforeRelease: true
-        # Upkeep proposed to the Crews of its Containers (docs/design.md, "Schedules").
+        # Upkeep proposed to the Crews of its Units (docs/design.md, "Schedules").
         # Nothing runs: a Crew takes it by adding it to its own spec.schedules.
         schedules:
           - name: dependencies
@@ -1200,10 +1200,10 @@ catalog:
       ref: v1.5.0
       spec:
         displayName: Amazon DynamoDB
-        description: "An on-demand DynamoDB table in the Container's CDK stack, kept, protected and backed up in production like the Framework's own, with its name in DYNAMODB_TABLE_NAME and grants for the item calls to whatever the Framework connects (a function's role, a task's, an instance's). aws-lambda-ts, aws-lambda-py, aws-lambda-go, aws-fargate-ts, aws-ec2-ts, aws-queue-ts, aws-event-ts and aws-schedule-ts wire it; a Framework that doesn't fails the Container."
+        description: "An on-demand DynamoDB table in the Unit's CDK stack, kept, protected and backed up in production like the Framework's own, with its name in DYNAMODB_TABLE_NAME and grants for the item calls to whatever the Framework connects (a function's role, a task's, an instance's). aws-lambda-ts, aws-lambda-py, aws-lambda-go, aws-fargate-ts, aws-ec2-ts, aws-queue-ts, aws-event-ts and aws-schedule-ts wire it; a Framework that doesn't fails the Unit."
         supportedTypes: [function, service, worker, job]
         ## The Frameworks whose infra/connectors.ts calls connectDynamoDB; a
-        ## Container on any other is refused at ChoicesValid (NotWired)
+        ## Unit on any other is refused at ChoicesValid (NotWired)
         ## instead of getting a file nothing calls (docs/plans/done/aws-rds.md,
         ## decision 7).
         wiredBy: [aws-lambda-ts, aws-lambda-py, aws-lambda-go, aws-fargate-ts, aws-ec2-ts, aws-queue-ts, aws-event-ts, aws-schedule-ts]
@@ -1212,14 +1212,14 @@ catalog:
       ref: v1.1.0
       spec:
         displayName: Amazon Aurora PostgreSQL
-        description: "An Aurora Serverless v2 PostgreSQL 16 cluster in the Container's CDK stack, one per Container with a database named after it, encrypted with its own key, its credentials a Secrets Manager secret (rotated every 30 days in production), the Data API on and IAM database authentication on; kept, protected, snapshotted and backed up in production like the Framework's own tables, paused and thrown away in development. Hands whatever the Framework connects RDS_CLUSTER_ARN, RDS_SECRET_ARN and RDS_DATABASE and the Data API grants; in the Framework's VPC also RDS_HOST and RDS_PORT, else in an isolated VPC of its own. aws-lambda-ts, aws-lambda-py, aws-lambda-go, aws-queue-ts, aws-event-ts, aws-schedule-ts, aws-fargate-ts and aws-ec2-ts wire it; a Framework that doesn't fails the Container."
+        description: "An Aurora Serverless v2 PostgreSQL 16 cluster in the Unit's CDK stack, one per Unit with a database named after it, encrypted with its own key, its credentials a Secrets Manager secret (rotated every 30 days in production), the Data API on and IAM database authentication on; kept, protected, snapshotted and backed up in production like the Framework's own tables, paused and thrown away in development. Hands whatever the Framework connects RDS_CLUSTER_ARN, RDS_SECRET_ARN and RDS_DATABASE and the Data API grants; in the Framework's VPC also RDS_HOST and RDS_PORT, else in an isolated VPC of its own. aws-lambda-ts, aws-lambda-py, aws-lambda-go, aws-queue-ts, aws-event-ts, aws-schedule-ts, aws-fargate-ts and aws-ec2-ts wire it; a Framework that doesn't fails the Unit."
         supportedTypes: [function, service, worker, job]
         ## The Frameworks whose infra/connectors.ts calls connectRDS; a
-        ## Container on any other is refused at ChoicesValid (NotWired)
+        ## Unit on any other is refused at ChoicesValid (NotWired)
         ## (docs/plans/done/aws-rds.md, decisions 6 and 7).
         wiredBy: [aws-lambda-ts, aws-lambda-py, aws-lambda-go, aws-queue-ts, aws-event-ts, aws-schedule-ts, aws-fargate-ts, aws-ec2-ts]
     ## A Domain is what a SoftwareSystem is about (spec.domainRefs); every
-    ## Container of that system gets it under docs/agents/domain/<name>/,
+    ## Unit of that system gets it under docs/agents/domain/<name>/,
     ## whatever its type, so it has no supportedTypes (docs/plans/done/domains.md).
     - kind: Domain
       name: webshop
@@ -1229,10 +1229,10 @@ catalog:
         displayName: Webshop
         description: "What a webshop is about, for the agents that build and review one: catalog and search, cart, checkout and orders, stock, payments, pricing and money, accounts and personal data, each with its practices, common mistakes, the controversies and the choice made in each, and sources."
   ## Bundles: a Framework, Standard, Compute and Deployment picked together, which
-  ## a Container names with bundleRef instead of its four sides
+  ## a Unit names with bundleRef instead of its four sides
   ## (docs/plans/done/catalog-bundles.md). No template and no ref: each names entries
   ## above, and make validate-yaml checks it names ones the chart installs that
-  ## share a Container type. name and spec, as a Bundle's.
+  ## share a Unit type. name and spec, as a Bundle's.
   bundles:
     - name: python-service
       spec:
@@ -1259,7 +1259,7 @@ catalog:
 externalAgents:
   recheck: 30s
 
-## For each of gitea.projects, the four Agents a Brief's plan and its Crews use
+## For each of gitea.projects, the four Agents a Problem's plan and its Crews use
 ## by default: Claude Code on the release's Go and Node toolchain image, reading
 ## Secret claude-credentials (key CLAUDE_CODE_OAUTH_TOKEN, from
 ## `claude setup-token`), which you create once in the release namespace: the
@@ -1311,7 +1311,7 @@ agents:
       requests: {cpu: 10m, memory: 32Mi}
       limits: {cpu: 500m, memory: 128Mi}
   planner:
-    description: "Plans a Brief: the model and the first issues, from its idea and prompts."
+    description: "Plans a Problem: the model and the first issues, from its idea and prompts."
     model: claude-opus-5-5
     maxRounds: 3
     timeoutMinutes: 60
@@ -1343,15 +1343,15 @@ agents:
     resources:
       requests: {cpu: 500m, memory: 1Gi}
       limits: {cpu: "2", memory: 4Gi}
-  ## Agent stand-in: no model and no token. It plans a Brief from the catalog,
-  ## makes a scripted change and approves it, so a Brief or a Crew naming it
-  ## shows the whole loop for free (config/samples/brief/stand-in.yaml).
+  ## Agent stand-in: no model and no token. It plans a Problem from the catalog,
+  ## makes a scripted change and approves it, so a Problem or a Crew naming it
+  ## shows the whole loop for free (config/samples/problem/stand-in.yaml).
   standIn:
     enabled: true
     description: "Plans from the catalog, makes a scripted change and approves it: the loop without a model."
     maxRounds: 2
     timeoutMinutes: 15
-    ## Its implement rounds still run the Container's make check.
+    ## Its implement rounds still run the Unit's make check.
     resources:
       requests: {cpu: 100m, memory: 256Mi}
       limits: {cpu: "1", memory: 2Gi}
@@ -1421,9 +1421,9 @@ chat:
   ## each Chat names its homeserver.
   homeserverURL: ""
   ## How often thopus-chat reads each Chat's rooms and posts its news, besides
-  ## whenever a Task, Container or Brief in its namespace changes.
+  ## whenever a Task, Unit or Problem in its namespace changes.
   interval: 5s
-  ## The UI's address thopus-chat's posts link each Task's and Container's
+  ## The UI's address thopus-chat's posts link each Task's and Unit's
   ## page under (--ui-url), http(s)://host[:port][/path]. Empty: the UI's own,
   ## <ui.sessionBinaryScheme>://<ui.allowedHosts[0]> behind an Ingress, else
   ## http://localhost:<ui.service.port>, the port-forward's, which opens only
@@ -1495,9 +1495,9 @@ chat:
     waitSeconds: 300
 
 ## Requests from where a team already tracks work (docs/requests-linear.md,
-## docs/requests-jira.md): a Brief's spec.requestSources reads the labelled
+## docs/requests-jira.md): a Problem's spec.requestSources reads the labelled
 ## items of a Linear team or a Jira project as requests and answers on them.
-## Each source names a Secret in the Brief's namespace that you make, read by
+## Each source names a Secret in the Problem's namespace that you make, read by
 ## the operator alone; the chart renders none.
 ##
 requests:

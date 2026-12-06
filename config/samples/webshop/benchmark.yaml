@@ -12,7 +12,7 @@ kind: Benchmark
 metadata:
   name: implementer-models
 spec:
-  containerRef:
+  unitRef:
     name: orders-api
   base: "0000000000000000000000000000000000000000"
   goals:

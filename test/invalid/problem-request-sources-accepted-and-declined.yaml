@@ -1,6 +1,6 @@
 # expect: an item number can't be both accepted and declined
 apiVersion: factory.thopus.io/v1beta1
-kind: Brief
+kind: Problem
 metadata:
   name: cel-lens
   namespace: webshop

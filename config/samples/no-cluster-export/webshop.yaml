@@ -1,6 +1,6 @@
 # What thopus export prints for the webshop worked with no cluster
 # (docs/no-cluster.md, "Move to a cluster and back"): the samples' webshop
-# story, catalog and Crew, every Container scaffolded but payments-worker.
+# story, catalog and Crew, every Unit scaffolded but payments-worker.
 # TestExportSample295 writes it (go test ./internal/nocluster -run
 # TestExportSample295 -update) and make validate-yaml checks it.
 # Project webshop, exported by thopus export from model/model.yaml and model/setup.yaml for a cluster.
@@ -15,60 +15,29 @@ metadata:
 spec:
   displayName: Webshop
   description: An online shop where customers browse, order and reorder.
-  # The license every Container in the project is scaffolded with. MIT is this
+  # The license every Unit in the project is scaffolded with. MIT is this
   # sample's choice, not the factory's: it never picks one.
   license: MIT
 ---
-# Who uses what, and what it is made of: the reference application
-# (docs/plans/done/fresh-start.md). A customer uses the storefront, a web app that
-# reads the catalog from catalog-api and orders through orders-api; both keep
-# their data in the shop-db DataStore, a schema each. orders-api starts each
-# payment at the payment provider, an External system the story only names,
-# and payments-worker confirms them there and marks the orders paid.
 apiVersion: factory.thopus.io/v1beta1
-kind: Person
-metadata:
-  name: customer
-  namespace: webshop
-spec:
-  displayName: Customer
-  description: Someone who buys from the shop.
----
-apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: webshop-core
   namespace: webshop
 spec:
   displayName: Webshop Core
   description: Catalog, cart and ordering
-  # The webshop Domain (factory.yaml): every Container here is scaffolded with
+  # The webshop Domain (factory.yaml): every Unit here is scaffolded with
   # its practices, common mistakes and choices under docs/agents/domain/webshop/.
   domainRefs: [webshop]
-  needs:
-    - Customers can reorder in two clicks
-    - The shop never sees a card number
-  kpis:
-    - Checkout conversion
-    - Orders paid within a minute of checkout
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: payment-provider
-  namespace: webshop
-spec:
-  displayName: Payment provider
-  description: Takes card payments on its own page and says whether each one went through.
-  location: External
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: storefront
   namespace: webshop
 spec:
-  softwareSystemRef:
+  problemRef:
     name: webshop-core
   displayName: Storefront
   description: The shop in the browser, to browse, order, pay and reorder.
@@ -88,14 +57,17 @@ spec:
   deploy:
     - target: kind-cluster
   adopt: true
+  uses:
+  - unit: catalog-api
+  - unit: orders-api
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: catalog-api
   namespace: webshop
 spec:
-  softwareSystemRef:
+  problemRef:
     name: webshop-core
   displayName: Catalog API
   description: Serves products, prices and stock, by category and by search.
@@ -115,14 +87,15 @@ spec:
   deploy:
     - target: kind-cluster
   adopt: true
+  connectorRefs: [postgres]
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: orders-api
   namespace: webshop
 spec:
-  softwareSystemRef:
+  problemRef:
     name: webshop-core
   displayName: Orders API
   description: Keeps customers' accounts, takes and tracks carts, orders and reorders, and starts their payments.
@@ -142,16 +115,19 @@ spec:
   deploy:
     - target: kind-cluster
   adopt: true
+  connectorRefs: [postgres]
+  uses:
+  - unit: catalog-api
 ---
 # A worker on Kubernetes: python-cli's worker, a loop that stops cleanly on
 # SIGTERM, in the image k8s-manifests builds, with no Service.
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: payments-worker
   namespace: webshop
 spec:
-  softwareSystemRef:
+  problemRef:
     name: webshop-core
   displayName: Payments worker
   description: Confirms each pending payment with the provider and marks its order paid or failed.
@@ -170,161 +146,10 @@ spec:
   # (deploytarget-argocd.yaml); status.deploys[] says how far it got.
   deploy:
     - target: kind-cluster
+  uses:
+  - unit: orders-api
 ---
-apiVersion: factory.thopus.io/v1beta1
-kind: DataStore
-metadata:
-  name: shop-db
-  namespace: webshop
-spec:
-  softwareSystemRef:
-    name: webshop-core
-  displayName: Shop DB
-  description: The catalog, accounts, carts and orders, a schema for each API.
-  connectorRef:
-    name: postgres
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: customer-uses-webshop-core
-  namespace: webshop
-spec:
-  source:
-    kind: Person
-    name: customer
-  target:
-    kind: SoftwareSystem
-    name: webshop-core
-  description: Browses, orders, pays and reorders
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: customer-uses-storefront
-  namespace: webshop
-spec:
-  source:
-    kind: Person
-    name: customer
-  target:
-    kind: Container
-    name: storefront
-  description: Browses, orders and reorders, in the browser
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: storefront-to-catalog-api
-  namespace: webshop
-spec:
-  source:
-    kind: Container
-    name: storefront
-  target:
-    kind: Container
-    name: catalog-api
-  description: Reads products, prices and stock (JSON over HTTP)
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: storefront-to-orders-api
-  namespace: webshop
-spec:
-  source:
-    kind: Container
-    name: storefront
-  target:
-    kind: Container
-    name: orders-api
-  description: Fills the cart, checks out, lists and repeats orders (JSON over HTTP)
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: orders-api-to-catalog-api
-  namespace: webshop
-spec:
-  source:
-    kind: Container
-    name: orders-api
-  target:
-    kind: Container
-    name: catalog-api
-  description: Prices each line at checkout and on reorder
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: catalog-api-to-shop-db
-  namespace: webshop
-spec:
-  source:
-    kind: Container
-    name: catalog-api
-  target:
-    kind: DataStore
-    name: shop-db
-  description: Reads and writes the catalog
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: orders-api-to-shop-db
-  namespace: webshop
-spec:
-  source:
-    kind: Container
-    name: orders-api
-  target:
-    kind: DataStore
-    name: shop-db
-  description: Reads and writes accounts, carts and orders
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: orders-api-to-payment-provider
-  namespace: webshop
-spec:
-  source:
-    kind: Container
-    name: orders-api
-  target:
-    kind: SoftwareSystem
-    name: payment-provider
-  description: Starts a payment for each order and sends the customer to pay
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: payments-worker-to-payment-provider
-  namespace: webshop
-spec:
-  source:
-    kind: Container
-    name: payments-worker
-  target:
-    kind: SoftwareSystem
-    name: payment-provider
-  description: Asks whether each pending payment went through
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: payments-worker-to-orders-api
-  namespace: webshop
-spec:
-  source:
-    kind: Container
-    name: payments-worker
-  target:
-    kind: Container
-    name: orders-api
-  description: Lists pending payments and marks each order paid or failed
----
-# Where repositories go, and the catalog Containers pick from. Templates are
+# Where repositories go, and the catalog Units pick from. Templates are
 # pinned to tags pushed by the seed job (templates/versions.txt).
 apiVersion: factory.thopus.io/v1beta1
 kind: GitProvider
@@ -434,7 +259,7 @@ spec:
   template:
     url: http://gitea.gitea.svc.cluster.local:3000/templates/python-standard
     ref: v1.14.0
-  # Upkeep the Standard proposes to the Crews of its Containers (docs/design.md,
+  # Upkeep the Standard proposes to the Crews of its Units (docs/design.md,
   # "Schedules"). Nothing here runs: a Crew takes a proposal by adding it to
   # its own spec.schedules, and may change the time and the words there.
   schedules:
@@ -483,7 +308,7 @@ spec:
     ref: v1.4.0
 ---
 # What the webshop is about: carts, stock and payments, their common mistakes
-# and the choices to make. A SoftwareSystem names it in spec.domainRefs.
+# and the choices to make. A Problem names it in spec.domainRefs.
 apiVersion: factory.thopus.io/v1beta1
 kind: Domain
 metadata:
@@ -497,8 +322,8 @@ spec:
     ref: v1.1.0
 ---
 # A Bundle names the catalog entries a team picked together, from factory.yaml:
-# a Container may name it instead of the four (docs/plans/done/catalog-bundles.md).
-# The webshop's own Containers keep naming their sides.
+# a Unit may name it instead of the four (docs/plans/done/catalog-bundles.md).
+# The webshop's own Units keep naming their sides.
 apiVersion: factory.thopus.io/v1beta1
 kind: Bundle
 metadata:
@@ -555,7 +380,7 @@ metadata:
   name: orders-api
   namespace: webshop
 spec:
-  containerRef:
+  unitRef:
     name: orders-api
   displayName: Orders API crew
   implementer:
@@ -573,7 +398,7 @@ metadata:
   name: catalog-api
   namespace: webshop
 spec:
-  containerRef:
+  unitRef:
     name: catalog-api
   implementer:
     name: implementer
@@ -589,7 +414,7 @@ metadata:
   name: storefront
   namespace: webshop
 spec:
-  containerRef:
+  unitRef:
     name: storefront
   implementer:
     name: implementer

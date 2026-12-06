@@ -1,17 +1,14 @@
-# expect: authors[0]
+# expect: container must be a DNS label
 apiVersion: factory.thopus.io/v1beta1
-kind: Brief
+kind: Problem
 metadata:
   name: cel-lens
   namespace: webshop
 spec:
   idea: A linter for CEL rules.
   releases:
-  - container: linter
+  - unit: Linter_CLI
     github:
       repository: acme/cel-lens
       tokenSecretRef:
         name: cel-lens-github
-    requests:
-      mode: "On"
-      authors: [ada_b]

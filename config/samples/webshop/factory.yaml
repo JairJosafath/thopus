@@ -1,4 +1,4 @@
-# Where repositories go, and the catalog Containers pick from. Templates are
+# Where repositories go, and the catalog Units pick from. Templates are
 # pinned to tags pushed by the seed job (templates/versions.txt).
 apiVersion: factory.thopus.io/v1beta1
 kind: GitProvider
@@ -102,7 +102,7 @@ spec:
   template:
     url: http://gitea.gitea.svc.cluster.local:3000/templates/python-standard
     ref: v1.14.0
-  # Upkeep the Standard proposes to the Crews of its Containers (docs/design.md,
+  # Upkeep the Standard proposes to the Crews of its Units (docs/design.md,
   # "Schedules"). Nothing here runs: a Crew takes a proposal by adding it to
   # its own spec.schedules, and may change the time and the words there.
   schedules:

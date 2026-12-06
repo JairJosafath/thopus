@@ -1,23 +1,26 @@
-# expect: two releases entries of one GitHub repository need source folders apart, neither inside the other
+# expect: at most one releases entry per GitHub repository may take requests
 apiVersion: factory.thopus.io/v1beta1
-kind: Brief
+kind: Problem
 metadata:
   name: cel-lens
   namespace: webshop
 spec:
   idea: A linter for CEL rules.
   releases:
-  - container: engine
+  - unit: linter
     github:
       repository: acme/cel-lens
       tokenSecretRef:
         name: cel-lens-github
-    source:
-      path: engine
-  - container: vscode
+    requests:
+      mode: "On"
+      authors: [ada]
+  - unit: cli
+    tagPrefix: cli-
     github:
-      repository: Acme/Cel-Lens
+      repository: acme/cel-lens
       tokenSecretRef:
         name: cel-lens-github
-    source:
-      path: engine/vscode
+    requests:
+      mode: Ask
+      teams: [acme/devs]

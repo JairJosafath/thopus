@@ -284,7 +284,7 @@ func TestScaffoldAfterAMerge(t *testing.T) {
 	}
 }
 
-// #268: status reads a Relationship added after the scaffold as
+// #268: status reads a Connector added after the scaffold as
 // AddedAfterScaffold, one the scaffold applied as AppliedAtScaffold, names
 // the token's account from a token alone, and prints the loss table's
 // reasons for the host, never the token.
@@ -294,15 +294,9 @@ func TestStatus268(t *testing.T) {
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
 		t.Fatal(err)
 	}
-	// A DataStore and a Relationship to it, added once orders-api was scaffolded.
-	store := w.m.Objects.DataStores[0].DeepCopy()
-	store.Name = "audit-db"
-	w.m.Objects.DataStores = append(w.m.Objects.DataStores, *store)
-	rel := factoryv1beta1.Relationship{}
-	rel.Name, rel.Namespace = "orders-api-to-audit-db", "webshop"
-	rel.Spec.Source = factoryv1beta1.ElementRef{Kind: factoryv1beta1.ElementUnit, Name: "orders-api"}
-	rel.Spec.Target = factoryv1beta1.ElementRef{Kind: factoryv1beta1.ElementDataStore, Name: "audit-db"}
-	w.m.Objects.Relationships = append(w.m.Objects.Relationships, rel)
+	// A Connector orders-api names once it was scaffolded.
+	ordersAPI := modelfacts.Find(w.m.Units, "orders-api")
+	ordersAPI.Spec.ConnectorRefs = append(ordersAPI.Spec.ConnectorRefs, "redis")
 
 	w.out.Reset()
 	if err := nocluster.Status(context.Background(), w.env, w.m); err != nil {
@@ -311,8 +305,8 @@ func TestStatus268(t *testing.T) {
 	out := w.out.String()
 	for _, line := range []string{
 		"orders-api: scaffolded at ",
-		"  Relationship orders-api-to-audit-db: " + factoryv1beta1.ReasonAddedAfterScaffold + ": ",
-		"  Relationship orders-api-to-shop-db: " + factoryv1beta1.ReasonAppliedAtScaffold + ": ",
+		"  Connector redis: " + factoryv1beta1.ReasonAddedAfterScaffold + ": ",
+		"  Connector postgres: " + factoryv1beta1.ReasonAppliedAtScaffold + ": ",
 		" as shop-owner:\n",
 	} {
 		if !strings.Contains(out, line) {

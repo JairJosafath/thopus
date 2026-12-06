@@ -1,14 +1,5 @@
-# Who uses what, and what it is made of: a hello-world project for the e2e agent loop.
 apiVersion: factory.thopus.io/v1beta1
-kind: Person
-metadata:
-  name: hello-user
-spec:
-  displayName: Hello user
-  description: Someone who opens the hello page.
----
-apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: hello-system
 spec:
@@ -16,20 +7,11 @@ spec:
   description: A hello-world project for the e2e agent loop.
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: hello-user-uses-hello-system
-spec:
-  source: {kind: Person, name: hello-user}
-  target: {kind: SoftwareSystem, name: hello-system}
-  description: Opens it
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: hello
 spec:
-  softwareSystemRef:
+  problemRef:
     name: hello-system
   displayName: Hello
   description: A hello-world project for the e2e agent loop.

@@ -58,7 +58,7 @@ spec:
 {{- range $.Values.catalog.bundles }}
 ---
 # Project {{ $project }}'s bundle {{ .name }}: entries above picked together,
-# which a Container names with bundleRef instead of its four sides.
+# which a Unit names with bundleRef instead of its four sides.
 apiVersion: factory.thopus.io/v1beta1
 kind: Bundle
 metadata:

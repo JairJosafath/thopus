@@ -1,18 +1,18 @@
-# The webshop's Brief: the shop a customer uses, in their words, next to the
+# The webshop's Problem: the shop a customer uses, in their words, next to the
 # model in story.yaml, which says what it is built from. The planner Agent
-# plans against that model: it keeps the four Containers and the DataStore,
-# makes a Crew per Container and files their first issues. Agent stand-in,
-# which plans from the catalog alone, keeps them too but adds a Container of
-# its own, webshop, as it does for any Brief. It deploys to the
+# plans against that model: it keeps the four Units and the DataStore,
+# makes a Crew per Unit and files their first issues. Agent stand-in,
+# which plans from the catalog alone, keeps them too but adds a Unit of
+# its own, webshop, as it does for any Problem. It deploys to the
 # Kubernetes cluster the factory runs on, once a DeployTarget can ship there
-# (#1072); until then each Container's k8s-manifests repository holds the
+# (#1072); until then each Unit's k8s-manifests repository holds the
 # manifests. Needs the chart installed with gitea.projects={webshop}, which
 # makes the catalog, the Agents and the GitProvider, and Secret
 # claude-credentials, which you create yourself (docs/getting-started.md).
 # Not in kustomization.yaml: apply it after the model with
-# kubectl apply -n webshop -f config/samples/webshop/brief.yaml
+# kubectl apply -n webshop -f config/samples/webshop/problem.yaml
 apiVersion: factory.thopus.io/v1beta1
-kind: Brief
+kind: Problem
 metadata:
   name: webshop
 spec:

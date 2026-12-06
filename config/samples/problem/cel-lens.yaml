@@ -1,15 +1,15 @@
 # The cel-lens idea from GitHub issue #240, in plain words: the whole input a
 # person gives. The planner Agent turns it into the model, a Crew per
-# Container and the first issues. Needs the chart installed with
+# Unit and the first issues. Needs the chart installed with
 # gitea.projects={cel-lens}, which makes the catalog, the Agents and the
 # GitProvider, and Secret claude-credentials, which you create yourself.
-# Apply with: kubectl apply -f config/samples/brief/cel-lens.yaml
+# Apply with: kubectl apply -f config/samples/problem/cel-lens.yaml
 # (or type the idea into the UI's box). The first follow-up, once it is
 # Planned (later ones append with a JSON patch, or the UI's prompt field):
-# kubectl -n cel-lens patch brief cel-lens --type=merge \
+# kubectl -n cel-lens patch problem cel-lens --type=merge \
 #   -p '{"spec":{"prompts":["Support ValidatingAdmissionPolicy files first."]}}'
 apiVersion: factory.thopus.io/v1beta1
-kind: Brief
+kind: Problem
 metadata:
   name: cel-lens
   namespace: cel-lens

@@ -218,10 +218,10 @@ func TestImportReadsAClustersExport295(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Units) != len(w.m.Units) || len(m.Objects.Relationships) != len(w.m.Objects.Relationships) ||
+	if len(m.Units) != len(w.m.Units) || len(m.Problems) != len(w.m.Problems) ||
 		len(m.Objects.Standards) != len(w.m.Objects.Standards) || len(m.Crews) != 3 || len(m.Agents) != 2 {
-		t.Fatalf("#295 imported %d Units, %d Relationships, %d Standards, %d Crews, %d Agents", len(m.Units),
-			len(m.Objects.Relationships), len(m.Objects.Standards), len(m.Crews), len(m.Agents))
+		t.Fatalf("#295 imported %d Units, %d Problems, %d Standards, %d Crews, %d Agents", len(m.Units),
+			len(m.Problems), len(m.Objects.Standards), len(m.Crews), len(m.Agents))
 	}
 	for _, c := range w.m.Units {
 		got := modelfacts.Find(m.Units, c.Name)
