@@ -211,7 +211,7 @@ export function ObjectHeader(props: ObjectHeaderProps) {
     }))
 
   // One region for the object: its header, then its tabs. The header sits on
-  // the page, as Figma's object pages draw it (03 Run detail, 10 Brief detail):
+  // the page, as Figma's object pages draw it (03 Run detail, and 10, the Problem page):
   // the parents, the kind in an Overline, the name in Title/L with its phase,
   // the lifecycle as Steps, then what a person does now.
   return (
