@@ -110,7 +110,7 @@ kubectl -n webshop get container invoices \
 The Container fails, `NothingToAdopt`: the operator made the repository
 `webshop/invoices` on the Git host and it is empty. Push your history to it,
 `main` first, as the Git host's admin (the port-forward and the admin's
-Secret are in [getting started](getting-started.md#3-the-model-and-the-crew)):
+Secret are in [getting started](getting-started/first-app.md#3-the-model-and-the-crew)):
 
 ```bash
 ADMIN=$(kubectl -n gitea get secret gitea-admin -o jsonpath='{.data.username}' | base64 -d)
@@ -178,7 +178,7 @@ The Crew in `model.yaml` holds every change for you:
 An agent implements an issue, your CI and the reviewer Agent pass it, and
 then the pull request waits for your approval; it is under *Needs you* in
 the UI. Loosen it rule by rule as you gain trust, documentation first:
-[Start small](getting-started.md#start-small-let-the-factory-merge-only-what-you-are-sure-of)
+[Start small](getting-started/first-app.md#start-small-let-the-factory-merge-only-what-you-are-sure-of)
 has the rules.
 
 The Crew's first issue is its own. Once `main` is protected it files
@@ -189,9 +189,9 @@ lists what the agent found that you should know, such as a test that fails
 on `main`. It is the first thing that waits for your approval, and it
 changes none of your code.
 
-Then [file an issue](getting-started.md#4-the-first-issue) of your own in
+Then [file an issue](getting-started/first-app.md#4-the-first-issue) of your own in
 `webshop/invoices`, labelled `status/ready`, with an *Acceptance criteria*
-checklist, and [watch it build](getting-started.md#5-watch-it-build).
+checklist, and [watch it build](getting-started/first-app.md#5-watch-it-build).
 
 ## 6. Name a Standard when you want one
 

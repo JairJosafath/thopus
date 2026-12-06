@@ -1,6 +1,6 @@
 # The Crew of crew.yaml, tagging its releases and publishing each one to a
 # GitHub repository once its release runs succeed, with the app's source as of
-# its tag (docs/getting-started.md, "Publish releases to GitHub"). It needs
+# its tag (docs/getting-started/deploys.md, "Publish releases to GitHub"). It needs
 # Secret orders-cli-github, with the key token, which you create yourself. Not
 # in kustomization.yaml: apply it in place of crew.yaml with
 # kubectl apply -n webshop -f crew-publish.yaml.

@@ -86,7 +86,7 @@ the cluster and on a port-forward, with registration off. A person who
 holds the cluster's kubeconfig does these three things, in this order.
 
 1. **Run the port-forward where the agent works.** As in
-   [getting-started.md](getting-started.md#3-the-model-and-the-crew):
+   [getting-started.md](getting-started/first-app.md#3-the-model-and-the-crew):
 
    ```sh
    kubectl -n gitea port-forward service/gitea 3000:3000 &   # http://localhost:3000
@@ -99,7 +99,7 @@ holds the cluster's kubeconfig does these three things, in this order.
 
 2. **Make the agent's account as Gitea's site administrator.** Sign in at
    `http://localhost:3000` with the admin of Secret `gitea/gitea-admin`
-   ([getting-started.md](getting-started.md#3-the-model-and-the-crew)
+   ([getting-started.md](getting-started/first-app.md#3-the-model-and-the-crew)
    reads it), and create a user under Site Administration, User Accounts.
    The site administrator's own account will not do: it administers every
    repository, and is refused `AccountAdministers`. Or with Gitea's API:
