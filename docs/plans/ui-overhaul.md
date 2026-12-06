@@ -32,7 +32,7 @@ An issue starts once everything it needs has merged.
 | 2 | #486 | The shell, the drawer and the object page header | #485 |
 | 3 | #487 | Needs you: queue, review pane, all clear | #486 |
 | 3 | #488 | Loop: the phase rail (Stage tiles) | #486 |
-| 3 | #489 | Briefs: the New brief form and the Brief page | #486 |
+| 3 | #489 | Problems: the New problem form and the Problem page | #486 |
 | 3 | #490 | Work: the board and Releases | #486 |
 | 3 | #491 | The Task page timeline | #486 |
 | 3 | #493 | Story | #486 |
