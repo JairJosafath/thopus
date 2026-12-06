@@ -76,10 +76,6 @@ func NewUnder(t testing.TB, root string) *Server {
 	return s
 }
 
-// Start starts a fake GitLab the caller closes with Close: for a suite
-// without a testing.TB, such as Ginkgo's.
-func Start() *Server { return StartUnder("") }
-
 // StartUnder is Start under the relative URL root root.
 func StartUnder(root string) *Server {
 	s := newServer(root)
