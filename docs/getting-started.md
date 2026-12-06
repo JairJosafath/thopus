@@ -20,7 +20,8 @@ try it; it is not what thopus is for. thopus runs on Kubernetes because agentic
 work is distributed work: an agent's run is a sandboxed pod, and so are a
 project's CI jobs and its local test environments, and the scheduler places
 each on any node with room. [design.md](design.md#why-kubernetes) says why,
-and which parts of the factory still assume one node (#120 to #125).
+and [When a node goes away](#when-a-node-goes-away) what one node's loss
+still costs (#124).
 
 You need:
 

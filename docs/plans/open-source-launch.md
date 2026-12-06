@@ -117,7 +117,8 @@ owner's acts are listed under *For the owner*.
 
 ## Progress
 
-As of 2026-11-10, but for a row that names a later day. The issues hold the
+As of 2026-11-10, but for a row that names a later day; brought up to date
+against main on 2026-12-06. The issues hold the
 live state; this is the short of it.
 
 | Step | State |
@@ -129,20 +130,22 @@ live state; this is the short of it.
 | #63 work on a timer | done (#71), and the rest with #72, closed on 2026-11-13 ([crew-schedules.md](done/crew-schedules.md), six steps): the UI lists the schedules, a run that finds nothing to do closes its issue instead of failing, a person runs a schedule now, a Standard proposes schedules, and a Crew's page offers them for a person to take |
 | #70 the flaky cost spec | done (#71) |
 | #59 Prometheus metrics, the dashboard and alerts | done (#67, #71) |
-| #53 a first run in ten minutes | `hack/quickstart.sh` and README's first screen are in; the script asks for the release's chart before it makes anything, and says the two reasons when it can't pull it (no such release, a registry that wants a login); open: the guide cut into pages, the time measured, a run on a real machine |
+| #53 a first run in ten minutes | closed into [open-and-hosted.md](open-and-hosted.md) step 4 on 2026-12-04: `hack/quickstart.sh` and README's first screen are in; the script asks for the release's chart before it makes anything, and says the two reasons when it can't pull it (no such release, a registry that wants a login); step 4 holds what is open: the guide cut into pages, the time measured; a run on a real machine is a person's check, #365 |
 | #49 fork pull requests on hosted runners | done: the rule is in (#67), and since the repository is public every pull-request workflow has run on GitHub's hosted runner (*Tests* in 21 minutes, run 42806713504). Not tried: a pull request from a real fork. The approval setting is the owner's step 3 |
-| #56 private links and logins | done: the links are gone (#67), the guide clones with `git`, `SECURITY.md` names the report button and the owner's profile, and the sample, the planner's example and the UI's comments use `acme/cel-lens`; on 2026-12-06, with the packages public, the guide and the chart's README install with `helm` and `kubectl` alone, and a login is documented only for a registry of your own |
+| #56 private links and logins | done (closed by pull request #475): the links are gone (#67), the guide clones with `git`, `SECURITY.md` names the report button and the owner's profile, and the sample, the planner's example and the UI's comments use `acme/cel-lens`; on 2026-12-06, with the packages public, the guide and the chart's README install with `helm` and `kubectl` alone, and a login is documented only for a registry of your own |
 | #52 history and secrets | scanned clean, gitleaks on every pull request (#69); the repository is public since 2026-11-10 |
-| #51 signing, SBOM, scanning | Dependabot is in (#71), with the Kubernetes libraries and the Go and Node versions left to us; CodeQL scans the Go code and the UI; open: image and chart signatures, SBOM, provenance, Scorecard |
+| #51 signing, SBOM, scanning | done: Dependabot is in (#71), with the Kubernetes libraries and the Go and Node versions left to us; CodeQL scans the Go code and the UI; *Release* signs every image and the chart by digest with cosign, attaches an SPDX SBOM to each image and build provenance to the release's files, images and chart (`hack/verify-signatures.sh` checks them), and Scorecard runs (`.github/workflows/scorecard.yml`) |
 | #50 a release from this repository | done, 2026-12-06: v0.32.0 is released, and its fourteen packages on GHCR (thirteen images and the chart) are public and pull with no login |
 | #57 GitHub as a Git host | built, as of 2026-12-05 ([github-host.md](github-host.md)): all nine steps (#74 to #82, and #418) are merged, the last the guide ([docs/github.md](../github.md)) and `make test-github`; open: the run against a real organization (#362), the owner's step 7 |
 | #62 a Crew's approval rules | done ([approval-rules.md](done/approval-rules.md); #93, #105): the rules, the wait and the merge; a waiting change's thread in chat; the triager's `risk/high` label; the reviewer raises a change to a person, never lowers; merged Tasks split by who approved |
 | #60 bring a repository you already have | done ([adopt-existing.md](done/adopt-existing.md); #95, #96, #97, #98, #99): an adopting Container needs nothing from the catalog, a Crew works on it once main requires the repository's own checks, `thopus-session adopt` proposes the model, the Crew's first issue there writes `AGENTS.md`, and [docs/adopt.md](../adopt.md) walks it; a Standard arrives as a pull request a person merges |
 | #61 Slack, Linear and Jira | built, as of 2026-12-04 ([requests-and-chat.md](done/requests-and-chat.md)): all thirteen steps are merged, the last (#164) the guide's pages ([Slack](../chat-slack.md), [Linear](../requests-linear.md), [Jira](../requests-jira.md)) and the chart's three addresses; open: the checks against a real workspace and site (#227, #254, #368, #370) |
-| #58 more harnesses and models | planned ([harnesses.md](harnesses.md)), eight steps; step 1 (the harness table in the runner) and the proxy's part of step 2 (named upstreams) are built; open: the chart's upstreams, the price table, and the `codex` harness, which no session has run |
-| #66 the factory's own numbers, published | planned ([results-report.md](results-report.md)), four steps; on 2026-11-13 steps 1 and 2 are built: the report's rules in Go with a fixture the UI's numbers are held to, and `thopus-session report`, which writes a release's JSON and its page, the page the release notes link; open: the first report, which a person runs on the owner's cluster, and README's numbers |
+| #58 more harnesses and models | closed; [harnesses.md](harnesses.md) steps 1 to 5 and 8 are built: the harness table, named upstreams in the proxy and the chart, the price table, the `codex` harness (experimental: its transcripts are written from the documentation until a person records a real run), `Agent.spec.upstream`, and a Benchmark of two harnesses; steps 6 and 7, `opencode` and `gemini-cli`, wait for a person's recorded run and nothing of them is built |
+| #66 the factory's own numbers, published | planned ([results-report.md](results-report.md)), four steps; on 2026-11-13 steps 1 and 2 are built: the report's rules in Go with a fixture the UI's numbers are held to, and `thopus-session report`, which writes a release's JSON and its page, the page the release notes link; open: the first report, which a person runs on the owner's cluster (#367), and README's numbers |
 | #73 scaffolded Node packages' license | done (#84) |
-| #54, #64 | open |
+| #54 macOS for `./dev` | done: `./dev setup --lite` sets up on macOS with Homebrew, and `.github/workflows/macos.yml` runs it, `make test-hack` and the business rules' Go tests on GitHub's hosted Mac every week and on a change to `./dev`; a person's run on a real Mac is #366 |
+| #64 alerts file bugs | done ([alerts.md](done/alerts.md)): `AlertSource` takes Alertmanager, Sentry and any tool that posts JSON, and files a bug the loop works ([docs/alerts.md](../alerts.md)) |
+| The rename to thopus (#394) | done: all eight steps of [rename-thopus.md](rename-thopus.md), the owner's move of the running factory (#402) the last; both issues are closed |
 
 ## For the owner
 
