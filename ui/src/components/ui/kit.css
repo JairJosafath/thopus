@@ -1,0 +1,393 @@
+/* The design kit's classes (kit.tsx), from the Figma Components page. Only
+   tokens from theme.css; every interactive part has hover, focus-visible,
+   disabled and, for buttons, loading. */
+
+/* Button: Primary / Secondary / Ghost / Danger, sizes M and S. */
+
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  min-height: 32px;
+  padding: var(--space-6) var(--space-12);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-fg);
+  font: var(--type-body-s-strong);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button svg {
+  flex: none;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--action-primary-bg) 86%, transparent);
+}
+
+.button-secondary {
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.button-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.button-ghost:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.button-danger {
+  background: var(--status-error-bg);
+  color: var(--status-error-fg);
+}
+
+.button-danger:hover:not(:disabled) {
+  border-color: var(--status-error-fg);
+}
+
+.button-small {
+  gap: var(--space-6);
+  min-height: 26px;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-sm);
+  font: var(--type-caption);
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.button[aria-busy='true'] {
+  cursor: progress;
+  opacity: 1;
+}
+
+.button-spinner {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Badge: a status (Ok, Progress, Waiting, Error, Neutral) or who acts (Agent, Human). */
+
+.badge {
+  --tone: var(--status-neutral-fg);
+  --tone-bg: var(--status-neutral-bg);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 20px;
+  padding: var(--space-2) var(--space-8);
+  border-radius: var(--radius-full);
+  background: var(--tone-bg);
+  color: var(--tone);
+  font: var(--type-caption);
+  white-space: nowrap;
+}
+
+.badge-glyph {
+  flex: none;
+  stroke-width: 2;
+}
+
+.badge-link {
+  text-decoration: none;
+}
+
+.badge-link:hover {
+  text-decoration: underline;
+}
+
+.badge-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* The tones, shared with the checks, pills and anything else drawn in a status colour. */
+.badge-ok,
+.tone-ok,
+.check-ok,
+.pill-ok {
+  --tone: var(--status-ok-fg);
+  --tone-bg: var(--status-ok-bg);
+}
+
+.badge-progress,
+.tone-progress,
+.check-progress {
+  --tone: var(--status-progress-fg);
+  --tone-bg: var(--status-progress-bg);
+}
+
+.badge-waiting,
+.tone-waiting,
+.check-waiting,
+.pill-waiting,
+.pill-warn {
+  --tone: var(--status-waiting-fg);
+  --tone-bg: var(--status-waiting-bg);
+}
+
+.badge-error,
+.tone-error,
+.check-error {
+  --tone: var(--status-error-fg);
+  --tone-bg: var(--status-error-bg);
+}
+
+.badge-neutral,
+.tone-unknown,
+.check-unknown,
+.pill-muted {
+  --tone: var(--status-neutral-fg);
+  --tone-bg: var(--status-neutral-bg);
+}
+
+.badge-agent {
+  --tone: var(--actor-agent-fg);
+  --tone-bg: var(--actor-agent-bg);
+}
+
+.badge-human {
+  --tone: var(--actor-human-fg);
+  --tone-bg: var(--actor-human-bg);
+}
+
+/* Count: how many, after a label. */
+
+.count {
+  font: var(--type-caption);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Kbd */
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 var(--space-6);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+  font: var(--type-mono-s);
+  white-space: nowrap;
+}
+
+/* Actor chip */
+
+.actor-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.actor-chip-name {
+  overflow: hidden;
+  font: var(--type-body-s-strong);
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actor-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  background: var(--actor-agent-bg);
+  color: var(--actor-agent-fg);
+}
+
+.actor-avatar-human {
+  border-radius: 50%;
+  background: var(--actor-human-bg);
+  color: var(--actor-human-fg);
+}
+
+/* Metric card */
+
+.metric-card {
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.metric-card-top,
+.metric-card-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font: var(--type-caption);
+}
+
+.metric-card-label {
+  color: var(--text-secondary);
+}
+
+.metric-card-delta-ok {
+  color: var(--status-ok-fg);
+}
+
+.metric-card-delta-error {
+  color: var(--status-error-fg);
+}
+
+.metric-card-delta-neutral {
+  color: var(--text-muted);
+}
+
+.metric-card-value {
+  font: var(--type-metric);
+  letter-spacing: var(--type-metric-tracking);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.metric-card-scale {
+  color: var(--text-muted);
+}
+
+.metric-card-detail {
+  font: var(--type-body-s);
+  color: var(--text-muted);
+}
+
+.sparkline {
+  display: block;
+  width: 100%;
+  height: 32px;
+  overflow: visible;
+}
+
+.sparkline-base {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.sparkline-series {
+  fill: none;
+  stroke: var(--accent-fg);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Stage tile: Default / Person / Alert, and Selected. */
+
+.stage-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  /* The UX review's R-019: narrower, and the step's name wraps. */
+  min-width: 112px;
+  padding: var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+}
+
+button.stage-tile {
+  cursor: pointer;
+}
+
+.stage-tile-step {
+  font: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+.stage-tile-count {
+  font: var(--type-title-m);
+  letter-spacing: var(--type-title-m-tracking);
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-tile-detail {
+  font: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+button.stage-tile:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.stage-tile:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.stage-tile-person {
+  background: var(--actor-human-bg);
+  border-color: var(--actor-human-fg);
+}
+
+.stage-tile-person .stage-tile-step {
+  color: var(--actor-human-fg);
+}
+
+.stage-tile-alert {
+  background: var(--status-error-bg);
+  border-color: var(--status-error-fg);
+}
+
+.stage-tile-alert .stage-tile-step {
+  color: var(--status-error-fg);
+}
+
+.stage-tile.stage-tile-selected {
+  background: var(--bg-selected);
+  border-color: var(--text-primary);
+  box-shadow: inset 0 0 0 0.5px var(--text-primary);
+}
+
+.stage-tile.stage-tile-selected:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* A status as a dot in its tone's colour, before a row's text. */
+.tone-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+}

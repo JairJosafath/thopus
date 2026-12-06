@@ -1,25 +1,163 @@
-/* thopus UI. Colours are tokens on :root, redefined for the dark theme below.
-   The brand fills keep the blues of the C4 levels the factory began with:
-   people dark blue, systems blue, units a lighter blue, anything outside grey. */
+/* thopus UI tokens, from the Figma file "thopus UI overhaul", Foundations page
+   (docs/plans/ui-overhaul.md has the mapping). Three layers:
+
+   1. Primitives (--neutral-*, --blue-*, ...): the raw palette, one value each.
+      Components never use them directly.
+   2. Semantic tokens: the Figma "Color" collection, named as in Figma with the
+      slash turned into a dash (bg/surface is --bg-surface). Light on :root,
+      Dark redefined below. Components use these.
+   3. App-only tokens Figma does not draw yet: the brand (C4) fills, the diagram's
+      canvas and edges, the demo mark. Kept here so there is one system.
+
+   Spacing (--space-*), radius (--radius-*) and the type scale (--type-*) are
+   the same in both themes. */
 
 :root {
   --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  --mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
   --gutter: max(24px, calc((100% - 1560px) / 2));
 
-  --bg: #f4f6f8;
-  --surface: #ffffff;
-  --surface-2: #f1f3f6;
-  --border: #e1e5ea;
-  --border-strong: #cdd3db;
-  --text: #16202b;
-  --text-2: #434f60;
-  --text-3: #5d6879;
-  --link: #1459a6;
-  --select: #16202b;
-  --canvas: #fafbfc;
-  --canvas-dot: #dfe4ea;
+  /* Primitives */
+  --neutral-0: #ffffff;
+  --neutral-50: #f6f7f9;
+  --neutral-100: #edeff3;
+  --neutral-200: #dde1e7;
+  --neutral-300: #c4cad3;
+  --neutral-400: #9aa3b0;
+  --neutral-450: #8a94a2;
+  --neutral-500: #737d8c;
+  --neutral-550: #5f6876;
+  --neutral-600: #555e6c;
+  --neutral-700: #3a414c;
+  --neutral-800: #262b33;
+  --neutral-850: #1c2027;
+  --neutral-900: #15181d;
+  --neutral-950: #0e1013;
+  --neutral-1000: #08090b;
+  --blue-50: #eaf2ff;
+  --blue-400: #6ea8ff;
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8;
+  --blue-950: #142238;
+  --green-50: #e7f8ee;
+  --green-400: #4ade80;
+  --green-700: #15803d;
+  --green-800: #166534;
+  --green-950: #10261a;
+  --amber-50: #fef5dc;
+  --amber-400: #fbbf24;
+  --amber-700: #a15c07;
+  --amber-950: #2a2010;
+  --red-50: #fdecec;
+  --red-400: #f87171;
+  --red-700: #b91c1c;
+  --red-950: #2c1517;
+  --violet-50: #f1ecff;
+  --violet-300: #c4b5fd;
+  --violet-700: #6d28d9;
+  --violet-950: #211a38;
+  --teal-50: #ddf8f3;
+  --teal-300: #5eead4;
+  --teal-700: #0f766e;
+  --teal-950: #0f2624;
 
+  /* Spacing */
+  --space-0: 0;
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+
+  /* Radius */
+  --radius-none: 0;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 999px;
+
+  /* Type scale: a font shorthand and its tracking per Figma text style.
+     base.css turns each into a .type-* class. */
+  --type-display: 600 32px/40px var(--font);
+  --type-display-tracking: -0.02em;
+  --type-title-l: 600 22px/30px var(--font);
+  --type-title-l-tracking: -0.015em;
+  --type-title-m: 600 17px/24px var(--font);
+  --type-title-m-tracking: -0.01em;
+  --type-title-s: 600 14px/20px var(--font);
+  --type-title-s-tracking: -0.005em;
+  --type-body-m: 400 14px/20px var(--font);
+  --type-body-m-strong: 500 14px/20px var(--font);
+  --type-body-s: 400 13px/18px var(--font);
+  --type-body-s-strong: 500 13px/18px var(--font);
+  --type-caption: 500 12px/16px var(--font);
+  --type-overline: 600 11px/14px var(--font);
+  --type-overline-tracking: 0.06em;
+  --type-metric: 600 28px/32px var(--font);
+  --type-metric-tracking: -0.02em;
+  --type-mono-m: 400 13px/20px var(--mono);
+  --type-mono-s: 400 12px/16px var(--mono);
+  --type-mono-s-strong: 500 12px/16px var(--mono);
+
+  /* Semantic colours: Light */
+  --bg-canvas: var(--neutral-50);
+  --bg-surface: var(--neutral-0);
+  --bg-raised: var(--neutral-0);
+  --bg-sunken: var(--neutral-100);
+  --bg-hover: var(--neutral-100);
+  --bg-selected: var(--neutral-200);
+  --border-subtle: var(--neutral-100);
+  --border-default: var(--neutral-200);
+  --border-strong: var(--neutral-300);
+  --border-input: var(--neutral-500);
+  --border-focus: var(--accent-fg);
+  --text-primary: var(--neutral-900);
+  --text-secondary: var(--neutral-600);
+  --text-muted: var(--neutral-550);
+  --text-inverse: var(--neutral-0);
+  --action-primary-bg: var(--neutral-900);
+  --action-primary-fg: var(--neutral-0);
+  --accent-fg: var(--blue-700);
+  --accent-bg: var(--blue-50);
+  --status-ok-fg: var(--green-800);
+  --status-ok-bg: var(--green-50);
+  --status-progress-fg: var(--blue-700);
+  --status-progress-bg: var(--blue-50);
+  --status-waiting-fg: var(--amber-700);
+  --status-waiting-bg: var(--amber-50);
+  --status-error-fg: var(--red-700);
+  --status-error-bg: var(--red-50);
+  --status-neutral-fg: var(--neutral-600);
+  --status-neutral-bg: var(--neutral-100);
+  --actor-agent-fg: var(--violet-700);
+  --actor-agent-bg: var(--violet-50);
+  --actor-human-fg: var(--teal-700);
+  --actor-human-bg: var(--teal-50);
+
+  /* The focus ring every control draws: a gap in the surface colour, then the focus colour. */
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--border-focus);
+
+  /* Shadows: Figma's shadow/sm, md and lg, and a hairline xs. */
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.08), 0 2px 6px rgba(16, 24, 40, 0.08);
+  --shadow-md: 0 4px 14px rgba(16, 24, 40, 0.16);
+  --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.18);
+  /* Behind a dialog, a drawer or the phone's navigation. */
+  --overlay: rgba(16, 24, 40, 0.42);
+
+  /* App-only: the brand fills keep the blues of the C4 levels the factory
+     began with: people dark blue, systems blue, units a lighter blue,
+     anything outside grey. */
   --c4-person: #0b3d73;
   --c4-system: #1459a6;
   --c4-unit: #2862a3;
@@ -28,38 +166,15 @@
   --on-c4-2: rgba(255, 255, 255, 0.86);
   --on-c4-3: rgba(255, 255, 255, 0.8);
   --badge-on-c4: #ffffff;
-
+  --canvas: #fafbfc;
+  --canvas-dot: #dfe4ea;
   --edge: #7a8494;
-  --edge-active: #16202b;
-  --warn: #b45309;
+  --edge-active: var(--text-primary);
   --boundary: #8791a3;
   --boundary-bg: rgba(20, 89, 166, 0.035);
-
-  --ok: #15803d;
-  --ok-bg: #dcfce7;
-  --progress: #1d4ed8;
-  --progress-bg: #dbeafe;
-  --waiting: #a15c07;
-  --waiting-bg: #fef3c7;
-  --error: #b91c1c;
-  --error-bg: #fee2e2;
-  --unknown: #4b5563;
-  --unknown-bg: #e8ebef;
-
-  --agent: #6d28d9;
-  --agent-bg: #ede9fe;
-  --human: #0f766e;
-  --human-bg: #ccfbf1;
   --demo: #5b3fc4;
-  --demo-bg: #f1ecff;
+  --demo-bg: var(--violet-50);
   --demo-border: #dacffd;
-
-  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.08), 0 2px 6px rgba(16, 24, 40, 0.08);
-  --shadow-md: 0 4px 14px rgba(16, 24, 40, 0.16);
-  --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.18);
-  /* Behind a dialog, a drawer or the phone's navigation. */
-  --overlay: rgba(16, 24, 40, 0.42);
 
   color-scheme: light;
 }
@@ -69,49 +184,39 @@
    The two blocks hold the same tokens; prefs.test.ts checks they agree. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0c1015;
-    --surface: #141a21;
-    --surface-2: #1b222b;
-    --border: #252d38;
-    --border-strong: #36404d;
-    --text: #e7ebf0;
-    --text-2: #b4bcc8;
-    --text-3: #97a1af;
-    --link: #74b0f0;
-    --select: #f4f6f8;
-    --canvas: #0f141a;
-    --canvas-dot: #1e2630;
-
-    --c4-person: #11427a;
-    --c4-system: #1b5ba3;
-    --c4-unit: #2862a3;
-    --c4-external: #525a67;
-    --badge-on-c4: #0e1319;
-
-    --edge: #7f8998;
-    --edge-active: #eef1f5;
-    --warn: #f0a53c;
-    --boundary: #687386;
-    --boundary-bg: rgba(116, 176, 240, 0.035);
-
-    --ok: #4ade80;
-    --ok-bg: rgba(74, 222, 128, 0.14);
-    --progress: #86b8ff;
-    --progress-bg: rgba(134, 184, 255, 0.16);
-    --waiting: #fbbf24;
-    --waiting-bg: rgba(251, 191, 36, 0.13);
-    --error: #f87171;
-    --error-bg: rgba(248, 113, 113, 0.15);
-    --unknown: #adb5c1;
-    --unknown-bg: rgba(173, 181, 193, 0.13);
-
-    --agent: #c4b5fd;
-    --agent-bg: rgba(167, 139, 250, 0.18);
-    --human: #5eead4;
-    --human-bg: rgba(94, 234, 212, 0.15);
-    --demo: #cbbcff;
-    --demo-bg: rgba(139, 92, 246, 0.13);
-    --demo-border: rgba(139, 92, 246, 0.35);
+    --bg-canvas: var(--neutral-950);
+    --bg-surface: var(--neutral-900);
+    --bg-raised: var(--neutral-850);
+    --bg-sunken: var(--neutral-1000);
+    --bg-hover: var(--neutral-850);
+    --bg-selected: var(--neutral-800);
+    --border-subtle: var(--neutral-850);
+    --border-default: var(--neutral-800);
+    --border-strong: var(--neutral-700);
+    --border-input: var(--neutral-500);
+    --border-focus: var(--accent-fg);
+    --text-primary: var(--neutral-50);
+    --text-secondary: var(--neutral-300);
+    --text-muted: var(--neutral-450);
+    --text-inverse: var(--neutral-950);
+    --action-primary-bg: var(--neutral-50);
+    --action-primary-fg: var(--neutral-950);
+    --accent-fg: var(--blue-400);
+    --accent-bg: var(--blue-950);
+    --status-ok-fg: var(--green-400);
+    --status-ok-bg: var(--green-950);
+    --status-progress-fg: var(--blue-400);
+    --status-progress-bg: var(--blue-950);
+    --status-waiting-fg: var(--amber-400);
+    --status-waiting-bg: var(--amber-950);
+    --status-error-fg: var(--red-400);
+    --status-error-bg: var(--red-950);
+    --status-neutral-fg: var(--neutral-400);
+    --status-neutral-bg: var(--neutral-850);
+    --actor-agent-fg: var(--violet-300);
+    --actor-agent-bg: var(--violet-950);
+    --actor-human-fg: var(--teal-300);
+    --actor-human-bg: var(--teal-950);
 
     --shadow-xs: none;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
@@ -119,60 +224,78 @@
     --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.55);
     --overlay: rgba(0, 0, 0, 0.6);
 
+    --c4-person: #11427a;
+    --c4-system: #1b5ba3;
+    --c4-unit: #2862a3;
+    --c4-external: #525a67;
+    --badge-on-c4: #0e1319;
+    --canvas: #0f141a;
+    --canvas-dot: #1e2630;
+    --edge: #7f8998;
+    --boundary: #687386;
+    --boundary-bg: rgba(116, 176, 240, 0.035);
+    --demo: #cbbcff;
+    --demo-bg: rgba(139, 92, 246, 0.13);
+    --demo-border: rgba(139, 92, 246, 0.35);
+
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #0c1015;
-  --surface: #141a21;
-  --surface-2: #1b222b;
-  --border: #252d38;
-  --border-strong: #36404d;
-  --text: #e7ebf0;
-  --text-2: #b4bcc8;
-  --text-3: #97a1af;
-  --link: #74b0f0;
-  --select: #f4f6f8;
-  --canvas: #0f141a;
-  --canvas-dot: #1e2630;
-
-  --c4-person: #11427a;
-  --c4-system: #1b5ba3;
-  --c4-unit: #2862a3;
-  --c4-external: #525a67;
-  --badge-on-c4: #0e1319;
-
-  --edge: #7f8998;
-  --edge-active: #eef1f5;
-  --warn: #f0a53c;
-  --boundary: #687386;
-  --boundary-bg: rgba(116, 176, 240, 0.035);
-
-  --ok: #4ade80;
-  --ok-bg: rgba(74, 222, 128, 0.14);
-  --progress: #86b8ff;
-  --progress-bg: rgba(134, 184, 255, 0.16);
-  --waiting: #fbbf24;
-  --waiting-bg: rgba(251, 191, 36, 0.13);
-  --error: #f87171;
-  --error-bg: rgba(248, 113, 113, 0.15);
-  --unknown: #adb5c1;
-  --unknown-bg: rgba(173, 181, 193, 0.13);
-
-  --agent: #c4b5fd;
-  --agent-bg: rgba(167, 139, 250, 0.18);
-  --human: #5eead4;
-  --human-bg: rgba(94, 234, 212, 0.15);
-  --demo: #cbbcff;
-  --demo-bg: rgba(139, 92, 246, 0.13);
-  --demo-border: rgba(139, 92, 246, 0.35);
+  --bg-canvas: var(--neutral-950);
+  --bg-surface: var(--neutral-900);
+  --bg-raised: var(--neutral-850);
+  --bg-sunken: var(--neutral-1000);
+  --bg-hover: var(--neutral-850);
+  --bg-selected: var(--neutral-800);
+  --border-subtle: var(--neutral-850);
+  --border-default: var(--neutral-800);
+  --border-strong: var(--neutral-700);
+  --border-input: var(--neutral-500);
+  --border-focus: var(--accent-fg);
+  --text-primary: var(--neutral-50);
+  --text-secondary: var(--neutral-300);
+  --text-muted: var(--neutral-450);
+  --text-inverse: var(--neutral-950);
+  --action-primary-bg: var(--neutral-50);
+  --action-primary-fg: var(--neutral-950);
+  --accent-fg: var(--blue-400);
+  --accent-bg: var(--blue-950);
+  --status-ok-fg: var(--green-400);
+  --status-ok-bg: var(--green-950);
+  --status-progress-fg: var(--blue-400);
+  --status-progress-bg: var(--blue-950);
+  --status-waiting-fg: var(--amber-400);
+  --status-waiting-bg: var(--amber-950);
+  --status-error-fg: var(--red-400);
+  --status-error-bg: var(--red-950);
+  --status-neutral-fg: var(--neutral-400);
+  --status-neutral-bg: var(--neutral-850);
+  --actor-agent-fg: var(--violet-300);
+  --actor-agent-bg: var(--violet-950);
+  --actor-human-fg: var(--teal-300);
+  --actor-human-bg: var(--teal-950);
 
   --shadow-xs: none;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.55);
   --overlay: rgba(0, 0, 0, 0.6);
+
+  --c4-person: #11427a;
+  --c4-system: #1b5ba3;
+  --c4-unit: #2862a3;
+  --c4-external: #525a67;
+  --badge-on-c4: #0e1319;
+  --canvas: #0f141a;
+  --canvas-dot: #1e2630;
+  --edge: #7f8998;
+  --boundary: #687386;
+  --boundary-bg: rgba(116, 176, 240, 0.035);
+  --demo: #cbbcff;
+  --demo-bg: rgba(139, 92, 246, 0.13);
+  --demo-border: rgba(139, 92, 246, 0.35);
 
   color-scheme: dark;
 }

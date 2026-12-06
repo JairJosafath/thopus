@@ -20,7 +20,7 @@
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 400;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .needs-list {
@@ -39,14 +39,14 @@
 .need {
   min-width: 0;
   padding: 12px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: 12px;
-  background: var(--surface);
+  background: var(--bg-surface);
 }
 
 .need-head {
   font-size: 14px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .need-kind {
@@ -54,26 +54,26 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .need-name {
   font-family: var(--mono);
   font-size: 13px;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 .need-why {
   margin-top: 6px;
   font-size: 13.5px;
   line-height: 1.5;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 .need-reason {
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--warn);
+  color: var(--status-waiting-fg);
 }
 
 .need-actions {
@@ -85,7 +85,7 @@
 }
 
 .need-actions a {
-  color: var(--link);
+  color: var(--accent-fg);
 }
 
 .need-buttons {
@@ -110,7 +110,7 @@
   font-family: var(--mono);
   font-size: 12px;
   white-space: nowrap;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-default);
   border-radius: 8px;
 }

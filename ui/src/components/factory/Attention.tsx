@@ -55,7 +55,7 @@ export function AttentionPanel({
             key={attentionKey(item)}
             className={`attention-item tone-${item.level === 'error' ? 'error' : 'waiting'}`}
           >
-            <span className="badge-dot" aria-hidden="true" />
+            <span className="tone-dot" aria-hidden="true" />
             <div>
               {item.task ? (
                 <button type="button" className="link-button" onClick={() => onSelectTask(item.task!)}>

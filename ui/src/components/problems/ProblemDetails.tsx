@@ -10,6 +10,7 @@ import { UsageLine, When } from '../bits'
 import { ExternalLinkIcon, RepoIcon } from '../icons'
 import { failedAnswers, suggestionAnswers } from '../../model/answers'
 import { AnswerButtons, type AnswerContext } from './Answers'
+import { Badge } from '../ui/kit'
 
 /** How many items of a long list show before "N more"; chips are smaller, so more of them. */
 const SHOWN = 3
@@ -121,9 +122,9 @@ export function ProblemDetails({ view, answers }: { view: ProblemView; answers?:
                   )}
                   {i.title ? <span className="problem-issue-title"> {i.title}</span> : null}
                   {i.failed ? (
-                    <span className="badge badge-error badge-sm problem-issue-failed" title="Handed back to a person">
+                    <Badge tone="error" className="problem-issue-failed" title="Handed back to a person">
                       failed
-                    </span>
+                    </Badge>
                   ) : null}
                 </li>
               )
@@ -296,10 +297,7 @@ function RequestLine({ request: r }: { request: RequestView }) {
         ) : (
           <span className="mono">{r.label}</span>
         )}
-        <span className={`badge badge-${r.tone} badge-sm`}>
-          <span className="badge-dot" aria-hidden="true" />
-          {r.stageLabel}
-        </span>
+        <Badge tone={r.tone}>{r.stageLabel}</Badge>
         <span className="problem-issue-title">
           {r.title} {r.author ? <span className="section-hint">by {r.author}</span> : null}
         </span>
@@ -316,10 +314,7 @@ function AppLine({ app }: { app: ProblemAppView }) {
     <li className="problem-app">
       <div className="problem-app-head">
         <span className="mono">{app.unit}</span>
-        <span className={`badge badge-${app.tone} badge-sm`}>
-          <span className="badge-dot" aria-hidden="true" />
-          {app.label}
-        </span>
+        <Badge tone={app.tone}>{app.label}</Badge>
         {app.release ? (
           <span className="problem-app-release">
             {app.release.url ? (
@@ -366,11 +361,7 @@ function AppLine({ app }: { app: ProblemAppView }) {
       <p className="problem-app-message">{app.message}</p>
       {app.module ? (
         <p className="problem-app-module">
-          Go module{' '}
-          <span className={`badge badge-${app.module.tone} badge-sm`}>
-            <span className="badge-dot" aria-hidden="true" />
-            {app.module.state}
-          </span>
+          Go module <Badge tone={app.module.tone}>{app.module.state}</Badge>
           {app.module.path ? <span className="mono"> {app.module.path}</span> : null}
           {app.module.message ? <span className="muted"> · {app.module.message}</span> : null}
         </p>
