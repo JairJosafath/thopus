@@ -285,17 +285,6 @@ func (s *Server) Room(id string) (Room, bool) {
 	return out, true
 }
 
-// RoomByAlias is the snapshot of the room alias (#localpart:server) points to.
-func (s *Server) RoomByAlias(alias string) (Room, bool) {
-	s.mu.Lock()
-	id, ok := s.aliases[alias]
-	s.mu.Unlock()
-	if !ok {
-		return Room{}, false
-	}
-	return s.Room(id)
-}
-
 // Rooms is how many rooms the homeserver has.
 func (s *Server) Rooms() int {
 	s.mu.Lock()
