@@ -30,11 +30,10 @@ You need:
   enough to try it);
 - `jq` and `curl`, for the Gitea step;
 - a Claude subscription or API account and the `claude` CLI, for the agents'
-  token;
-- the GitHub CLI (`gh`), logged in as an account that may read them, while
-  the chart and the images on GHCR are private. Nobody else can install a
-  release until they are public; `hack/quickstart.sh` says which it is
-  before it makes anything.
+  token.
+
+The chart and its images on GHCR are public, so `helm` and `kubectl` need no
+login for them.
 
 The commands use the release `0.32.0`; for a later one, change `VERSION`. Run
 them from a clone of this repository at that release's tag, so the sample files
@@ -100,26 +99,9 @@ for ns in thopus-system gitea; do
 done
 ```
 
-**Registry login and the pull secret** (skip them once the chart and the
-images on GHCR are public). Your GitHub token, with `read:packages`, logs Helm
-in to GHCR, so it can pull the chart, and goes in a Secret named `ghcr` in the
-release's namespace and Gitea's. The operator copies it into each project
-namespace and names it in the agents' pods, so a project needs no pull secret
-or ServiceAccount patch of its own. You run this yourself; the factory never
-sees the token anywhere else.
-
-```bash
-gh auth refresh -s read:packages
-gh auth token | helm registry login ghcr.io -u "$(gh api user -q .login)" --password-stdin
-for ns in thopus-system gitea; do
-  kubectl -n $ns create secret docker-registry ghcr --docker-server=ghcr.io \
-    --docker-username="$(gh api user -q .login)" --docker-password="$(gh auth token)"
-done
-```
-
 **The release.** `gitea.projects` lists the projects: for each one the chart
 makes its namespace, labeled `factory.thopus.io/shared-secrets=true` so the
-operator shares the pull secret into it and its agents reach the model proxy,
+operator shares the agents' Secrets into it and its agents reach the model proxy,
 and the seed
 makes a Gitea organization, Secret `gitea-credentials` with its token
 and GitProvider `gitea` with its pool of `base` and `go` runners, and the chart makes the catalog (the templates the seed
@@ -141,13 +123,13 @@ when the seed starts, so give `helm install` time:
 helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
   -n thopus-system --wait --timeout 10m \
   --set gitea.createNamespace=false \
-  --set 'gitea.projects={webshop}' \
-  --set 'global.imagePullSecrets[0].name=ghcr' \
-  --set 'manager.imagePullSecrets[0].name=ghcr'
+  --set 'gitea.projects={webshop}'
 ```
 
-Without the pull secret, leave out the two `imagePullSecrets` lines. Check
-that everything runs and that the project has its GitProvider, catalog and
+The chart and its images on GHCR are public: `helm` pulls the chart and the
+cluster pulls the images with no login and no pull secret. To pull them from
+a registry of your own instead, see [the chart's README](../dist/chart/README.md#images-from-a-registry-of-your-own).
+Check that everything runs and that the project has its GitProvider, catalog and
 Agents:
 
 ```bash
@@ -536,8 +518,7 @@ issue `status/needs-human` with the reason in a comment; label it
 
 | What you see | Why, and what to do |
 | --- | --- |
-| A pod in `ImagePullBackOff` in `thopus-system` or `gitea` | The images are private and that namespace has no `ghcr` Secret, or the install lacks the `imagePullSecrets` settings. |
-| A sandbox pod in `ImagePullBackOff` in `webshop` | Secret `thopus-system/ghcr` is missing, the install lacks `global.imagePullSecrets`, or namespace `webshop` lacks the label `factory.thopus.io/shared-secrets=true`; `kubectl -n webshop get project webshop -o jsonpath='{.status.conditions[?(@.type=="SecretsShared")].message}'` says which. Fix it, then delete the pod. |
+| A pod in `ImagePullBackOff` | `kubectl describe pod` says why. From GHCR, the node can't reach `ghcr.io`, or `--version` names a release that isn't published. From a registry of your own, its pull secret is missing in that namespace or not named in `global.imagePullSecrets` and `manager.imagePullSecrets`; in a project namespace such as `webshop`, `kubectl -n webshop get project webshop -o jsonpath='{.status.conditions[?(@.type=="SecretsShared")].message}'` says whether the operator copied it. Fix it, then delete the pod. |
 | `helm install` times out | Gitea's image is still pulling, or the seed failed and the runners wait for its Secret `gitea-runner`; `kubectl -n gitea get pods` and `kubectl -n gitea logs -l app.kubernetes.io/name=seed` say which. Then `helm upgrade` with the same settings. |
 | GitProvider `gitea`'s `Events` condition stays `Registered`, not `Receiving`, after a Task's first push | Gitea's deliveries don't reach the operator, which keeps polling, so the factory works, only slower to react. With the release's Gitea, `kubectl -n gitea get configmap gitea-env -o jsonpath='{.data.GITEA__webhook__ALLOWED_HOST_LIST}'` must print the host of the manager's `--git-events-url`. A Gitea of your own needs `gitEvents.url`, its own allowed host list and `gitEvents.from` ([the chart's README](../dist/chart/README.md#git-events)). |
 | Container `orders-cli` not `Ready` | `kubectl -n webshop describe container orders-cli`: the condition's message says which template or GitProvider is missing. |

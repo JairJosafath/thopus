@@ -470,10 +470,8 @@ passes.
    3. Make the agents' token as section 2 says, with `make claude-secret`
       from `.dev/secrets/claude-token`.
 
-   If the device's GitHub token lacks `read:packages`, use this instead of
-   the pull secret: build the release's images from tag `vN` as
-   `release.yml` does, and `kind load docker-image` them into
-   `thopus-self`.
+   The release's chart and images on GHCR are public, so this takes no
+   registry login and no pull secret (#56).
 7. **Check the fence** with a pod in namespace `factory` labelled
    `factory.thopus.io/agent-sandbox=true`.
    - It must fail to reach the Kind node's address on port 6443, and the

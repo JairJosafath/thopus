@@ -279,8 +279,8 @@ jobs:
 
       # The pull secret covers the chart's pods; the agent images run in
       # Sandboxes outside the chart, so they are loaded (dist/chart/README.md,
-      # "Private images"), both releases' for the upgrade. Each one leaves
-      # Docker once Kind has it, for disk. hack/load-images.sh is the guide's
+      # "Images from a registry of your own"), both releases' for the
+      # upgrade. Each one leaves Docker once Kind has it, for disk. hack/load-images.sh is the guide's
       # (the dispatched ref's): the installed release's tree may not have it.
       # It tries a failed pull again, as a runner's containerd can lose a
       # snapshot mid-extract (#1408).

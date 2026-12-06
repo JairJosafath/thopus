@@ -5,7 +5,8 @@
 # Agent plans, implements and reviews. It follows docs/getting-started.md,
 # sections 1 and "Without a token", step for step, after one question the
 # guide doesn't ask: can the release's chart be pulled at all? A release
-# that isn't published, or packages that are private, end it there.
+# that isn't published, or a registry that wants a login it wasn't given,
+# end it there.
 #
 #   hack/quickstart.sh            bring the factory up, and say where to look
 #   hack/quickstart.sh --status   what the factory is doing
@@ -24,9 +25,11 @@
 #   THOPUS_PROJECT       the project's namespace (default webshop)
 #   THOPUS_UI_PORT       the UI's port on localhost (default 8080)
 #   THOPUS_REGISTRY      where the chart and images are (default ghcr.io/jairjosafath/thopus)
-#   GHCR_USER, GHCR_TOKEN  a GitHub user and a token with read:packages, only
-#                       while the chart and the images are private: they log
-#                       helm in and become the pull secret, as the guide says
+#   GHCR_USER, GHCR_TOKEN  a user and a token for THOPUS_REGISTRY's host, only
+#                       for a registry of your own that wants a login (the
+#                       published packages on GHCR need none): they log helm
+#                       in and become the pull secret, as the chart's README
+#                       says
 set -euo pipefail
 
 # The release this script installs. hack/release.sh bumps it with the chart.
@@ -36,6 +39,7 @@ CLUSTER=${THOPUS_CLUSTER_NAME:-thopus-quickstart}
 PROJECT=${THOPUS_PROJECT:-webshop}
 UI_PORT=${THOPUS_UI_PORT:-8080}
 REGISTRY=${THOPUS_REGISTRY:-ghcr.io/jairjosafath/thopus}
+REGISTRY_HOST=${REGISTRY%%/*}
 KUBECONFIG_FILE=$THOPUS_HOME/kubeconfig
 KIND_TUNING="agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi"
 BIN=$THOPUS_HOME/bin
@@ -186,7 +190,7 @@ published() {
   fi
   why=$($helm show chart "oci://$REGISTRY/charts/thopus" --version "$VERSION" 2>&1 >/dev/null) && return 0
   printf '%s\n' "$why" | tail -n 3 >&2
-  die "can't pull the chart of thopus $VERSION from $REGISTRY, and nothing was made. Either that release isn't published there (THOPUS_VERSION picks another), or its packages are private: then GHCR_USER and GHCR_TOKEN, a GitHub user and a token that may read them, log this in"
+  die "can't pull the chart of thopus $VERSION from $REGISTRY, and nothing was made. Either that release isn't published there (THOPUS_VERSION picks another), or the registry wants a login: then GHCR_USER and GHCR_TOKEN, a user and a token that may read it, log this in"
 }
 
 up() {
@@ -203,15 +207,15 @@ up() {
   helm="$helm --kubeconfig $KUBECONFIG_FILE"
 
   if [ -n "${GHCR_USER:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
-    say "A login for the private packages, as $GHCR_USER"
+    say "A login to $REGISTRY_HOST, as $GHCR_USER"
     if [ -n "$DRY" ]; then
-      printf '+ %s registry login ghcr.io -u %s --password-stdin\n' "$helm" "$GHCR_USER"
+      printf '+ %s registry login %s -u %s --password-stdin\n' "$helm" "$REGISTRY_HOST" "$GHCR_USER"
     else
-      printf '%s' "$GHCR_TOKEN" | $helm registry login ghcr.io -u "$GHCR_USER" --password-stdin
+      printf '%s' "$GHCR_TOKEN" | $helm registry login "$REGISTRY_HOST" -u "$GHCR_USER" --password-stdin
     fi
   fi
-  # Before anything is made: a release that isn't published, or packages
-  # that are private, would otherwise fail fifteen minutes in, on helm's
+  # Before anything is made: a release that isn't published, or a registry
+  # that wants a login, would otherwise fail fifteen minutes in, on helm's
   # words alone, with a cluster left behind.
   published "$helm"
 
@@ -246,12 +250,12 @@ up() {
   # cluster's: slots per node, workspaces on disk.
   sets="gitea.createNamespace=false,gitea.projects={$PROJECT},$KIND_TUNING"
   if [ -n "${GHCR_USER:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
-    say "The pull secret for the private packages, as $GHCR_USER"
+    say "The pull secret for $REGISTRY_HOST, as $GHCR_USER"
     for ns in thopus-system gitea; do
       if [ -n "$DRY" ]; then
         printf '+ %s -n %s create secret docker-registry ghcr\n' "$kubectl" "$ns"
       else
-        $kubectl -n "$ns" create secret docker-registry ghcr --docker-server=ghcr.io \
+        $kubectl -n "$ns" create secret docker-registry ghcr --docker-server="$REGISTRY_HOST" \
           --docker-username="$GHCR_USER" --docker-password="$GHCR_TOKEN" --dry-run=client -o yaml | $kubectl apply -f -
       fi
     done

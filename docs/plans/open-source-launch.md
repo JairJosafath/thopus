@@ -129,12 +129,12 @@ live state; this is the short of it.
 | #63 work on a timer | done (#71), and the rest with #72, closed on 2026-11-13 ([crew-schedules.md](done/crew-schedules.md), six steps): the UI lists the schedules, a run that finds nothing to do closes its issue instead of failing, a person runs a schedule now, a Standard proposes schedules, and a Crew's page offers them for a person to take |
 | #70 the flaky cost spec | done (#71) |
 | #59 Prometheus metrics, the dashboard and alerts | done (#67, #71) |
-| #53 a first run in ten minutes | `hack/quickstart.sh` and README's first screen are in; the script asks for the release's chart before it makes anything, and says the two reasons when it can't pull it (no such release, private packages); open: the guide cut into pages, the time measured, a run on a real machine |
+| #53 a first run in ten minutes | `hack/quickstart.sh` and README's first screen are in; the script asks for the release's chart before it makes anything, and says the two reasons when it can't pull it (no such release, a registry that wants a login); open: the guide cut into pages, the time measured, a run on a real machine |
 | #49 fork pull requests on hosted runners | done: the rule is in (#67), and since the repository is public every pull-request workflow has run on GitHub's hosted runner (*Tests* in 21 minutes, run 42806713504). Not tried: a pull request from a real fork. The approval setting is the owner's step 3 |
-| #56 private links and logins | the links are gone (#67), the guide clones with `git`, `SECURITY.md` names the report button and the owner's profile, and the sample, the planner's example and the UI's comments use `acme/cel-lens`; open: the guide's `gh` login for GHCR, until the packages are public (the owner's step 2) |
+| #56 private links and logins | done: the links are gone (#67), the guide clones with `git`, `SECURITY.md` names the report button and the owner's profile, and the sample, the planner's example and the UI's comments use `acme/cel-lens`; on 2026-12-06, with the packages public, the guide and the chart's README install with `helm` and `kubectl` alone, and a login is documented only for a registry of your own |
 | #52 history and secrets | scanned clean, gitleaks on every pull request (#69); the repository is public since 2026-11-10 |
 | #51 signing, SBOM, scanning | Dependabot is in (#71), with the Kubernetes libraries and the Go and Node versions left to us; CodeQL scans the Go code and the UI; open: image and chart signatures, SBOM, provenance, Scorecard |
-| #50 a release from this repository | v0.32.0 is bumped on main and not tagged: the tag push is the owner's step 5 |
+| #50 a release from this repository | done, 2026-12-06: v0.32.0 is released, and its fourteen packages on GHCR (thirteen images and the chart) are public and pull with no login |
 | #57 GitHub as a Git host | built, as of 2026-12-05 ([github-host.md](github-host.md)): all nine steps (#74 to #82, and #418) are merged, the last the guide ([docs/github.md](../github.md)) and `make test-github`; open: the run against a real organization (#362), the owner's step 7 |
 | #62 a Crew's approval rules | done ([approval-rules.md](done/approval-rules.md); #93, #105): the rules, the wait and the merge; a waiting change's thread in chat; the triager's `risk/high` label; the reviewer raises a change to a person, never lowers; merged Tasks split by who approved |
 | #60 bring a repository you already have | done ([adopt-existing.md](done/adopt-existing.md); #95, #96, #97, #98, #99): an adopting Container needs nothing from the catalog, a Crew works on it once main requires the repository's own checks, `thopus-session adopt` proposes the model, the Crew's first issue there writes `AGENTS.md`, and [docs/adopt.md](../adopt.md) walks it; a Standard arrives as a pull request a person merges |
@@ -151,12 +151,11 @@ session can reach: a setting, an account, a tag. Each is one step.
 
 1. ~~Publish.~~ Done 2026-11-10: the repository is public, with its
    history as it was.
-2. **Make the GHCR packages public**, after step 5: the first release
+2. ~~Make the GHCR packages public.~~ Done 2026-12-06, after v0.32.0:
+   all fourteen pull with no login. What it was: the first release
    from this repository makes them, private (each package has its own
    visibility: the chart and the thirteen images under
-   `ghcr.io/jairjosafath/thopus`). Until then nobody but the owner can
-   install a release, and `hack/quickstart.sh` says so and stops.
-   A package that existed before *Release* first pushed to it must also give
+   `ghcr.io/jairjosafath/thopus`). A package that existed before *Release* first pushed to it must also give
    this repository *Write* in its *Manage Actions access*, or *Release* is
    denied it; *Release* retries a denial (GHCR denied v0.32.0's first push
    of `gitea-runner-base`, a package that push created, once) and then names
@@ -168,8 +167,8 @@ session can reach: a setting, an account, a tag. Each is one step.
    `.github/required-checks` lists them.
 4. **Register on bestpractices.dev** (docs/openssf.md, "For the owner") and
    answer its two questions about the owner's own knowledge.
-5. **Push a release tag when a session can't** (#50): the session that cut
-   v0.32.0 was refused the tag push, and the issue has the two commands.
+5. ~~Push a release tag when a session can't~~ (#50). Done: v0.32.0 is
+   tagged and released.
 6. ~~Keep Actions able to start jobs.~~ Over since the repository is
    public: its hosted minutes are free, and jobs started again at 08:27 UTC.
    What happened: on 2026-11-10 at 07:14 UTC every

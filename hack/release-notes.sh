@@ -157,5 +157,5 @@ helm install thopus oci://$REGISTRY/charts/thopus --version $VERSION \\
 
 [docs/getting-started.md](https://github.com/$REPO/blob/$TAG/docs/getting-started.md)
 goes on to a first app: the agents' Claude token, a model, an Agent and a Crew,
-and pulling private images.
+and pulling the images from a registry of your own.
 EOF

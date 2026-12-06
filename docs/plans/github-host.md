@@ -634,9 +634,9 @@ organization is where those three show.
   each scaffold or Standard update renders the release the factory names
   then; a repository scaffolded before keeps its image until its
   Standard's ref is bumped. The fallback runs only where the runner can
-  pull it: while the release's images on GHCR are private (#56, the
-  owner's step), a repository outside the owner's packages must name a
-  pullable image in the variable. `TestGitHubCheckFallsBackToAPinnedImage263`
+  pull it: the release's images on GHCR are public (#56), so any runner
+  that reaches `ghcr.io` can; one that can't must name a pullable image in
+  the variable. `TestGitHubCheckFallsBackToAPinnedImage263`
   renders every Standard's GitHub check with no image named and finds the
   pinned fallback; `TestToolchainReleaseIsPublished263` keeps the release
   at or before the chart's.
