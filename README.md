@@ -51,8 +51,8 @@ bash quickstart.sh   # a local Kind cluster where a token-free stand-in runs the
 | **Scaffold once** | Each Container gets its own repository, rendered once from pinned template layers (Framework, Standard, Compute, Deployment, Connectors, Domains) into one commit with CI, a devcontainer and agent guides. Two layers writing one path fail the Container. | [templates.md](docs/templates.md) |
 | **Keep current** | Bumping a Standard's pinned ref opens an update pull request in every Container on it, which merges once CI passes. | [design.md](docs/design.md) |
 | **Adopt** | A repository you already have takes a Crew as it is, with its own check command and CI; every change waits for your approval until you say otherwise. | [adopt.md](docs/adopt.md) |
-| **Build from issues** | A Crew names its Agents per role (triager, spec writer, implementer, reviewer, verifier). Ready issues become Tasks; each runs in a sandbox pod, rounds repeat until CI and the reviewer pass, and the operator merges. Approval rules say which changes wait for a person, by path, label and size. | [getting-started.md](docs/getting-started.md) |
-| **Release and deploy** | A Crew cuts releases on a cadence and publishes packages; DeployTargets ship them through GitHub or GitLab releases, Argo CD or AWS CloudFormation, with tiers and your approval. | [getting-started.md](docs/getting-started.md) |
+| **Build from issues** | A Crew names its Agents per role (triager, spec writer, implementer, reviewer, verifier). Ready issues become Tasks; each runs in a sandbox pod, rounds repeat until CI and the reviewer pass, and the operator merges. Approval rules say which changes wait for a person, by path, label and size. | [first-app.md](docs/getting-started/first-app.md) |
+| **Release and deploy** | A Crew cuts releases on a cadence and publishes packages; DeployTargets ship them through GitHub or GitLab releases, Argo CD or AWS CloudFormation, with tiers and your approval. | [deploys.md](docs/getting-started/deploys.md) |
 | **Monitor** | A degraded or failed deploy files a bug, and so does an alert from Alertmanager, Sentry or any tool that posts JSON. | [alerts.md](docs/alerts.md) |
 | **Measure** | The UI's numbers (merged, time per stage, cost per Task), Prometheus metrics with a Grafana dashboard, Benchmarks that compare Agent setups with confidence intervals, and Scorers that judge finished work against your criteria. | [monitoring.md](docs/monitoring.md) |
 | **Test environments** | Runs and CI lease named environments: a pod in the cluster, an EC2 Linux, GPU or Mac host, or AWS Device Farm phones. | [design.md](docs/design.md) |
@@ -117,7 +117,7 @@ places on any node with room; capacity is slots per node
 by a drain resumes from its checkpoint; NetworkPolicies keep agents in. It
 installs on Kubernetes 1.30 or later. One install is one cluster and one
 trust domain; the chart's Gitea is a single pod on one volume
-([what each part's loss costs](docs/getting-started.md#when-a-node-goes-away)).
+([what each part's loss costs](docs/getting-started/operations.md#when-a-node-goes-away)).
 
 ### No cluster: thopus in Claude Code
 
@@ -150,12 +150,17 @@ repository, an issue, a change, CI, a review and a merge. Then it opens the
 UI on <http://localhost:8080>. It needs about 4 CPUs and 8 GiB free, uses a
 kubeconfig of its own, and downloads `kind`, `kubectl` and `helm` only when
 they aren't on your `PATH`, checked against pinned checksums.
+[docs/getting-started/quickstart.md](docs/getting-started/quickstart.md)
+says what it did and what to look at.
 
 Next:
 
 - [docs/getting-started.md](docs/getting-started.md): the chart on a cluster
-  of your own, real agents with a Claude token, a Crew of your own, releases
-  and deploys. [dist/chart/README.md](dist/chart/README.md) has every value.
+  of your own and the agents' token, then
+  [your first app](docs/getting-started/first-app.md),
+  [Briefs](docs/getting-started/briefs.md),
+  [agents and models](docs/getting-started/agents.md) and
+  [releases and deploys](docs/getting-started/deploys.md). [dist/chart/README.md](dist/chart/README.md) has every value.
 - [docs/github.md](docs/github.md): the factory on your GitHub organization.
 - [docs/adopt.md](docs/adopt.md): a Crew on a repository you already have.
 - [docs/no-cluster.md](docs/no-cluster.md): no cluster, in Claude Code.
@@ -188,7 +193,7 @@ thopus develops itself under.
 | CI | Gitea Actions (runners in the chart), GitHub Actions, GitLab CI | written by each template |
 | Agent harness | Claude Code; OpenAI Codex CLI (experimental); a scripted stand-in for demos and tests; an external agent such as a teammate's own Claude Code | [harness-authoring.md](docs/harness-authoring.md), [external-agents.md](docs/external-agents.md) |
 | Models | Anthropic by default; OpenAI, Gemini or a model you host (Ollama, vLLM, LiteLLM) as named upstreams of the model proxy | [dist/chart/README.md](dist/chart/README.md) |
-| Deploy targets | GitHub releases, GitLab releases, Argo CD, AWS CloudFormation (CDK) | [getting-started.md](docs/getting-started.md) |
+| Deploy targets | GitHub releases, GitLab releases, Argo CD, AWS CloudFormation (CDK) | [deploys.md](docs/getting-started/deploys.md) |
 | Requests | issues on the Git host, Linear, Jira Cloud | [requests-linear.md](docs/requests-linear.md), [requests-jira.md](docs/requests-jira.md) |
 | Alerts | Alertmanager, Sentry, any JSON webhook | [alerts.md](docs/alerts.md) |
 | Chat | Matrix (an in-cluster homeserver or yours), Slack | [chat-slack.md](docs/chat-slack.md) |
@@ -263,7 +268,7 @@ mode in Claude Code (#297). Tests run against fakes of each, and
 
 | Read | For |
 | --- | --- |
-| [docs/getting-started.md](docs/getting-started.md) | installing the release and your first app |
+| [docs/getting-started.md](docs/getting-started.md) and [its pages](docs/getting-started/) | installing the release, your first app, Briefs, agents, deploys, operations, troubleshooting |
 | [docs/no-cluster.md](docs/no-cluster.md) | thopus in Claude Code, with no cluster |
 | [docs/design.md](docs/design.md) | the spec: what the factory does and why |
 | [docs/architecture.md](docs/architecture.md) | the code layers, the ports and where state lives |
