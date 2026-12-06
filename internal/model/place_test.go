@@ -27,7 +27,7 @@ func TestPlaceConflict(t *testing.T) {
 	t0 := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
 	stack := func(name, repo, path string, at time.Duration) PlacedUnit {
 		return PlacedUnit{Name: name, Repository: repo, Path: path, Created: t0.Add(at),
-			Problem: "shop", GitProvider: "gitea", Standard: "python-standard", Deployment: "k8s-manifests"}
+			Problem: "shop", GitProvider: "forge", Standard: "python-standard", Deployment: "k8s-manifests"}
 	}
 	cases := []struct {
 		name   string
