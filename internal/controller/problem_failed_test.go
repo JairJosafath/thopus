@@ -88,8 +88,8 @@ var _ = Describe("Problem failed issues", func() {
 			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
 
-		By("a person handing back an issue of a Unit the Problem didn't make")
-		mustCreate(newUnit(ns, "orders-api", "cel-lens", factoryv1beta1.UnitTypeService))
+		By("a person handing back an issue of a Unit of another Problem")
+		mustCreate(newHandProblem(ns, "webshop-core"), newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService))
 		Eventually(func(g Gomega) {
 			var c factoryv1beta1.Unit
 			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &c)).To(Succeed())

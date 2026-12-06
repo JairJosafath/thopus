@@ -44,7 +44,7 @@ var (
 // releases the core.
 func usesPlan() scaffold.Tree {
 	return scaffold.Tree{
-		model.PlanModelFile: {Data: []byte(engineUnit("core", "Core") + engineUnit("cli", "CLI") + "  uses:\n  - unit: core\n")},
+		model.PlanModelFile:    {Data: []byte(engineUnit("core", "Core") + engineUnit("cli", "CLI") + "  uses:\n  - unit: core\n")},
 		model.PlanChoicesFile:  {Data: []byte("- The CLI uses the core's released module\n")},
 		model.PlanReleasesFile: {Data: []byte("units: [core]\n")},
 		"plan/issues/01-core.md": {Data: []byte(`---

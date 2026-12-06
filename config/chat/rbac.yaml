@@ -33,7 +33,7 @@ metadata:
     app.kubernetes.io/name: thopus-chat
 rules:
 - apiGroups: [factory.thopus.io]
-  resources: [chats, tasks, containers, problems]
+  resources: [chats, tasks, units, problems]
   verbs: [get, list, watch]
 - apiGroups: [""]
   resources: [secrets]

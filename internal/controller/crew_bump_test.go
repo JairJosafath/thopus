@@ -183,11 +183,10 @@ var _ = Describe("Crew release bumps", func() {
 		}).Should(Succeed())
 	})
 
-	It("files no bump for a link created after the release", func() {
+	It("files no bump for a Unit created after the release", func() {
 		ns := newProjectNamespace()
 		readyUnit(ns)
 		crewAgents(ns, 1)
-		bundlerUnit(ns, "web")
 		mergedIssue(ns)
 		releaseRun(ns, "completed", "success")
 		crew := newCrew(ns)
@@ -196,8 +195,9 @@ var _ = Describe("Crew release bumps", func() {
 		Eventually(func(g Gomega) {
 			g.Expect(getCrew(g, ns).Status.LastRelease).NotTo(BeNil())
 		}).Should(Succeed())
-		// Creation times are in seconds; the link must be created a second later.
+		// Creation times are in seconds; the Unit must be created a second later.
 		time.Sleep(1100 * time.Millisecond)
+		bundlerUnit(ns, "web")
 		bundles(ns, "web", true)
 
 		Consistently(func(g Gomega) {
