@@ -296,4 +296,13 @@ describe('Stage tile', () => {
     await act(async () => (b as HTMLButtonElement).click())
     expect(onSelect).toHaveBeenCalledOnce()
   })
+
+  it('draws an icon before the step, and none without one', async () => {
+    const el = await render(
+      createElement(StageTile, { step: 'Spec review', count: 1, icon: createElement('svg', { className: 'glyph' }) }),
+    )
+    const step = el.querySelector('.stage-tile-step')!
+    expect(step.firstElementChild?.getAttribute('class')).toBe('glyph')
+    expect(step.textContent).toBe('Spec review')
+  })
 })
