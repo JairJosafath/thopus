@@ -21,19 +21,21 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"os"
+	"path"
 	"slices"
 	"strings"
 	"testing"
-
-	"golang.org/x/tools/go/packages"
 )
 
 // The work kinds know only the Unit they work on (docs/plans/ontology.md,
 // goal 2 and the anti-goals; #501): Task, Crew, Session and Benchmark never
 // read a Problem or its open context. Agent has no reconciler. This test
-// type-checks the package and follows every call from the work kinds'
-// reconcilers: a function they reach that uses the context's API fails it,
-// and so does one that uses the Problem type, unless it is named below.
+// type-checks the package's own files, with its imports as empty packages
+// so nothing is compiled, and follows every call from the work kinds'
+// reconcilers: a function they reach that names the context's API fails it,
+// and so does one that names a Problem type or a field of one, unless it is
+// named below.
 
 // workKindReconcilers are the reconcilers whose methods the walk starts at.
 var workKindReconcilers = []string{"TaskReconciler", "CrewReconciler", "SessionReconciler", "BenchmarkReconciler"}
@@ -60,17 +62,21 @@ var contextAPI = []string{"ContextDir", "PlanContextDir", "SlicesDir", "ContextF
 	"SlicePath"}
 
 func TestWorkKindsReadNoProblemNorItsContext(t *testing.T) {
-	if testing.Short() {
-		t.Skip("type-checks the package")
+	entries, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
 	}
-	// The package's own syntax and types; its imports' types come from the
-	// build cache's export data, so the load stays light beside the suite.
-	pkgs, err := packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedTypes | packages.NeedSyntax |
-		packages.NeedTypesInfo, Tests: false}, ".")
-	if err != nil || len(pkgs) != 1 || len(pkgs[0].Errors) > 0 {
-		t.Fatalf("loading the package: %v %v", err, pkgs)
+	files := map[string]string{}
+	for _, e := range entries {
+		if n := e.Name(); strings.HasSuffix(n, ".go") && !strings.HasSuffix(n, "_test.go") {
+			data, err := os.ReadFile(n)
+			if err != nil {
+				t.Fatal(err)
+			}
+			files[n] = string(data)
+		}
 	}
-	g := newCallGraph(pkgs[0])
+	g := parseCallGraph(t, files)
 	var roots []*types.Func
 	for fn := range g.decls {
 		if slices.Contains(workKindReconcilers, recvName(fn)) {
@@ -86,95 +92,148 @@ func TestWorkKindsReadNoProblemNorItsContext(t *testing.T) {
 		}
 	}
 	// The context: nothing reachable uses it, through any function.
-	for fn, path := range g.reach(roots, nil) {
+	for fn, via := range g.reach(roots, nil) {
 		if use := g.uses(fn, isContextAPI); use != "" {
 			t.Errorf("%s reads the open context (%s), reached by %s: a work kind reads only its Unit's "+
-				"status.context", funcName(fn), use, path)
+				"status.context", funcName(fn), use, via)
 		}
 	}
 	// The Problem: only the named functions, which the walk stops at.
-	for fn, path := range g.reach(roots, func(fn *types.Func) bool { return problemReaders[funcName(fn)] != "" }) {
+	for fn, via := range g.reach(roots, func(fn *types.Func) bool { return problemReaders[funcName(fn)] != "" }) {
 		if problemReaders[funcName(fn)] != "" {
 			continue
 		}
 		if use := g.uses(fn, isProblem); use != "" {
-			t.Errorf("%s uses the Problem (%s), reached by %s: a work kind knows only its Unit", funcName(fn), use, path)
+			t.Errorf("%s uses the Problem (%s), reached by %s: a work kind knows only its Unit", funcName(fn), use, via)
 		}
 	}
 }
 
-// The guard sees through a chain of calls (#501).
+// The guard sees through a chain of calls, and a field of a Problem's type
+// (#501).
 func TestWorkKindsGuardFollowsCalls(t *testing.T) {
 	src := `package p
-type Problem struct{}
-type R struct{}
-func (R) Reconcile() { helper() }
-func helper() { var p Problem; _ = p }
-func unreached() { var p Problem; _ = p }
+import api "example.com/x/api/v1beta1"
+type R struct{ p *api.Problem }
+type turn struct{ p *api.Problem }
+func (R) Reconcile() { helper(); turn{}.kind() }
+func helper() { var p api.Problem; _ = p }
+func (t turn) kind() string { return t.p.Name }
+func unreached() { var p api.Problem; _ = p }
 `
-	g := parseCallGraph(t, src)
+	g := parseCallGraph(t, map[string]string{"p.go": src})
 	reached := g.reach([]*types.Func{g.byName["R.Reconcile"]}, nil)
-	if reached[g.byName["helper"]] == "" || reached[g.byName["unreached"]] != "" {
+	if reached[g.byName["helper"]] == "" || reached[g.byName["turn.kind"]] == "" || reached[g.byName["unreached"]] != "" {
 		t.Fatalf("reach() = %v", reached)
 	}
-	if g.uses(g.byName["helper"], func(o types.Object) bool { return o.Name() == "Problem" }) == "" {
-		t.Error("uses() misses helper's Problem")
+	for _, name := range []string{"helper", "turn.kind"} {
+		if g.uses(g.byName[name], isProblem) == "" {
+			t.Errorf("uses() misses %s's Problem", name)
+		}
 	}
 	if stopped := g.reach([]*types.Func{g.byName["R.Reconcile"]}, func(fn *types.Func) bool {
 		return funcName(fn) == "helper"
-	}); len(stopped) != 2 {
+	}); len(stopped) != 3 {
 		t.Errorf("a stop is reached and not walked past: %v", stopped)
 	}
 }
 
-// parseCallGraph type-checks one file of package p.
-func parseCallGraph(t *testing.T, src string) callGraph {
-	t.Helper()
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "p.go", src, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	info := &types.Info{Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{},
-		Types: map[ast.Expr]types.TypeAndValue{}}
-	pkg, err := new(types.Config).Check("p", fset, []*ast.File{file}, info)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return newCallGraph(&packages.Package{Types: pkg, TypesInfo: info, Syntax: []*ast.File{file}})
-}
-
-func isContextAPI(o types.Object) bool {
-	return o.Pkg() != nil && strings.HasSuffix(o.Pkg().Path(), "/internal/model") && slices.Contains(contextAPI, o.Name())
+// isContextAPI holds for the model's names of the open context.
+func isContextAPI(pkg, name string) bool {
+	return strings.HasSuffix(pkg, "/internal/model") && slices.Contains(contextAPI, name)
 }
 
 // isProblem holds for the Problem's types: a Unit's spec.problemRef is
 // only a name, which labels what the work kinds make.
-func isProblem(o types.Object) bool {
-	_, isType := o.(*types.TypeName)
-	return isType && o.Pkg() != nil && strings.HasSuffix(o.Pkg().Path(), "/api/v1beta1") &&
-		slices.Contains([]string{"Problem", "ProblemList", "ProblemSpec", "ProblemStatus"}, o.Name())
+func isProblem(pkg, name string) bool {
+	return strings.HasSuffix(pkg, "/api/v1beta1") &&
+		slices.Contains([]string{"Problem", "ProblemList", "ProblemSpec", "ProblemStatus"}, name)
 }
 
-// callGraph is a package's functions and what each one's body uses.
+// callGraph is a package's functions, and what each one names.
 type callGraph struct {
 	info   *types.Info
 	decls  map[*types.Func]*ast.FuncDecl
 	byName map[string]*types.Func
+	// fields are the struct fields whose type names something, by what.
+	fields map[*types.Var][2]string
 }
 
-func newCallGraph(pkg *packages.Package) callGraph {
-	g := callGraph{info: pkg.TypesInfo, decls: map[*types.Func]*ast.FuncDecl{}, byName: map[string]*types.Func{}}
-	for _, file := range pkg.Syntax {
+// parseCallGraph type-checks a package's files, by name, with each import
+// an empty package: what the package calls of its own resolves, and every
+// name of another package is read off its selector.
+func parseCallGraph(t *testing.T, files map[string]string) callGraph {
+	t.Helper()
+	fset := token.NewFileSet()
+	parsed := make([]*ast.File, 0, len(files))
+	for name, src := range files {
+		f, err := parser.ParseFile(fset, name, src, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		parsed = append(parsed, f)
+	}
+	info := &types.Info{Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}}
+	conf := types.Config{Importer: emptyImporter{}, Error: func(error) {}}
+	_, _ = conf.Check("p", fset, parsed, info)
+	g := callGraph{info: info, decls: map[*types.Func]*ast.FuncDecl{}, byName: map[string]*types.Func{},
+		fields: map[*types.Var][2]string{}}
+	for _, file := range parsed {
 		for _, d := range file.Decls {
-			if fd, ok := d.(*ast.FuncDecl); ok && fd.Body != nil {
-				if fn, ok := pkg.TypesInfo.Defs[fd.Name].(*types.Func); ok {
-					g.decls[fn], g.byName[funcName(fn)] = fd, fn
+			switch d := d.(type) {
+			case *ast.FuncDecl:
+				if fn, ok := info.Defs[d.Name].(*types.Func); ok && d.Body != nil {
+					g.decls[fn], g.byName[funcName(fn)] = d, fn
 				}
+			case *ast.GenDecl:
+				ast.Inspect(d, func(n ast.Node) bool {
+					f, ok := n.(*ast.Field)
+					if !ok {
+						return true
+					}
+					if pkg, name := g.firstName(f.Type, func(string, string) bool { return true }); name != "" {
+						for _, id := range f.Names {
+							if v, ok := info.Defs[id].(*types.Var); ok && v.IsField() {
+								g.fields[v] = [2]string{pkg, name}
+							}
+						}
+					}
+					return true
+				})
 			}
 		}
 	}
 	return g
+}
+
+// emptyImporter gives each import as an empty package of its path.
+type emptyImporter struct{}
+
+func (emptyImporter) Import(p string) (*types.Package, error) {
+	pkg := types.NewPackage(p, path.Base(p))
+	pkg.MarkComplete()
+	return pkg, nil
+}
+
+// firstName is the first pkg.Name in node that match holds for.
+func (g callGraph) firstName(node ast.Node, match func(pkg, name string) bool) (string, string) {
+	var pkg, name string
+	ast.Inspect(node, func(n ast.Node) bool {
+		if name != "" {
+			return false
+		}
+		sel, ok := n.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		if x, ok := sel.X.(*ast.Ident); ok {
+			if pn, ok := g.info.Uses[x].(*types.PkgName); ok && match(pn.Imported().Path(), sel.Sel.Name) {
+				pkg, name = pn.Imported().Path(), sel.Sel.Name
+			}
+		}
+		return true
+	})
+	return pkg, name
 }
 
 // reach walks the calls from roots and gives each function it reaches
@@ -182,19 +241,19 @@ func newCallGraph(pkg *packages.Package) callGraph {
 // holds.
 func (g callGraph) reach(roots []*types.Func, stop func(*types.Func) bool) map[*types.Func]string {
 	out := map[*types.Func]string{}
-	var walk func(fn *types.Func, path string)
-	walk = func(fn *types.Func, path string) {
+	var walk func(fn *types.Func, via string)
+	walk = func(fn *types.Func, via string) {
 		if out[fn] != "" {
 			return
 		}
-		out[fn] = path
+		out[fn] = via
 		if stop != nil && stop(fn) {
 			return
 		}
 		ast.Inspect(g.decls[fn], func(n ast.Node) bool {
 			if id, ok := n.(*ast.Ident); ok {
 				if callee, ok := g.info.Uses[id].(*types.Func); ok && g.decls[callee] != nil {
-					walk(callee, path+" → "+funcName(callee))
+					walk(callee, via+" → "+funcName(callee))
 				}
 			}
 			return true
@@ -206,44 +265,25 @@ func (g callGraph) reach(roots []*types.Func, stop func(*types.Func) bool) map[*
 	return out
 }
 
-// uses names the first thing in fn's body that match holds: a name it
-// uses, or the type of an expression.
-func (g callGraph) uses(fn *types.Func, match func(types.Object) bool) string {
+// uses names the first thing fn names that match holds for: another
+// package's name, or a field whose type names it.
+func (g callGraph) uses(fn *types.Func, match func(pkg, name string) bool) string {
+	decl := g.decls[fn]
+	if _, name := g.firstName(decl, match); name != "" {
+		return name
+	}
 	found := ""
-	ast.Inspect(g.decls[fn], func(n ast.Node) bool {
-		if found != "" {
-			return false
-		}
-		if id, ok := n.(*ast.Ident); ok {
-			if o := g.info.Uses[id]; o != nil && match(o) {
-				found = o.Name()
+	ast.Inspect(decl, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok && found == "" {
+			if v, ok := g.info.Uses[id].(*types.Var); ok {
+				if f, ok := g.fields[v]; ok && match(f[0], f[1]) {
+					found = f[1] + " (field " + v.Name() + ")"
+				}
 			}
 		}
-		if e, ok := n.(ast.Expr); ok {
-			if named := namedOf(g.info.TypeOf(e)); named != nil && match(named.Obj()) {
-				found = named.Obj().Name()
-			}
-		}
-		return true
+		return found == ""
 	})
 	return found
-}
-
-// namedOf is t's named type, through pointers and slices.
-func namedOf(t types.Type) *types.Named {
-	for t != nil {
-		switch u := t.(type) {
-		case *types.Named:
-			return u
-		case *types.Pointer:
-			t = u.Elem()
-		case *types.Slice:
-			t = u.Elem()
-		default:
-			return nil
-		}
-	}
-	return nil
 }
 
 func recvName(fn *types.Func) string {
@@ -251,7 +291,11 @@ func recvName(fn *types.Func) string {
 	if recv == nil {
 		return ""
 	}
-	if named := namedOf(recv.Type()); named != nil {
+	t := recv.Type()
+	if p, ok := t.(*types.Pointer); ok {
+		t = p.Elem()
+	}
+	if named, ok := t.(*types.Named); ok {
 		return named.Obj().Name()
 	}
 	return ""
