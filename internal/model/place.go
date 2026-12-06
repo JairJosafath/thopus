@@ -123,7 +123,7 @@ func placesOverlap(a, b string) bool {
 // stackDifference says how a's stack differs from b's, "" when it doesn't.
 func stackDifference(a, b PlacedUnit) string {
 	for _, d := range []struct{ what, a, b string }{
-		{"Problem", a.Problem, b.Problem},
+		{KindProblem, a.Problem, b.Problem},
 		{"GitProvider", a.GitProvider, b.GitProvider},
 		{"Standard", a.Standard, b.Standard},
 		{"Deployment", a.Deployment, b.Deployment},
