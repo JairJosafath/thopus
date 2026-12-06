@@ -116,12 +116,12 @@ describe('ObjectHeader for a Ready Unit', () => {
 describe("an object page's tabs", () => {
   /** The tabs' names with their counts, the selected one in brackets. */
   function tabs(html: string) {
-    return [...html.matchAll(/<button[^>]*role="tab"[^>]*aria-selected="(true|false)"[^>]*>([^]*?)<\/button>/g)].map(
-      (m) => {
-        const label = m[2].replace(/<span class="count tab-count"[^>]*>(\d+)<\/span>/, ' ($1)').replace(/<[^>]+>/g, '')
-        return m[1] === 'true' ? `[${label}]` : label
-      },
-    )
+    const tab =
+      /<button[^>]*role="tab"[^>]*aria-selected="(true|false)"[^>]*>([^<]*)(?:<span class="count tab-count"[^>]*>(\d+)<\/span>)?<\/button>/g
+    return [...html.matchAll(tab)].map((m) => {
+      const label = m[3] ? `${m[2]} (${m[3]})` : m[2]
+      return m[1] === 'true' ? `[${label}]` : label
+    })
   }
   /** Each tab panel's text, and whether it is hidden. */
   function panels(html: string) {
