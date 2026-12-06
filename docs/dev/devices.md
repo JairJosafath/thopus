@@ -134,7 +134,7 @@ around the steps that touch it:
    (`hack/kind.sh keep-context`). After the create, `make cluster` writes
    containerd's `hosts.toml` into every node (`hack/kind.sh registry-hosts`),
    mapping `gitea.gitea.svc.cluster.local:3000` to the fixed ClusterIP of
-   `config/gitea/service.yaml` (`10.96.0.30`), so a node pulls a Container's
+   `config/gitea/service.yaml` (`10.96.0.30`), so a node pulls a Unit's
    image from the in-cluster Gitea by the name the Deployment carries; the
    test environment's shortcut, not the chart's. It can't live in
    `hack/kind.yaml`: `extraMounts` needs an absolute host path, and the
