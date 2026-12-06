@@ -97,7 +97,7 @@ export interface AgentRun {
 }
 
 /** History reasons on an Implementing or Reviewing step that mean no agent runs yet. */
-const NOT_RUNNING = new Set([
+export const NOT_RUNNING = new Set([
   'WaitingForSlot',
   'AgentUnavailable',
   'OverBudget',

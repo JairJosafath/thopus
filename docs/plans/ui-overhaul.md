@@ -303,6 +303,59 @@ Built after Figma's `Sidebar` (9:287), `Sidebar rail`, `Top bar` (9:428),
 10. **The object's name is Title/L in Inter**, not mono, as Figma's object
     pages; the top bar keeps it in mono beside its kind on a full page.
 
+## Wave 3 (#491): the Task page's Activity as a timeline
+
+Built after Figma's 03 Run detail (14:779) and its Timeline event (9:285).
+
+### What is there to build on
+
+- **The timeline** (`objects/taskEvents.ts`, pure; drawn by
+  `objects/TaskActivity.tsx`, styled in `objects/task.css`): the Task's
+  `status.history` steps and its agent runs, oldest first, as Figma's
+  Timeline events: an icon on a line, the label in Caption in the type's
+  colour and the time in Mono/S, then the text in Body/M and a Mono/S block.
+  The newest 20 show, the rest behind *Show n earlier events*, as Figma's
+  "5 earlier events".
+- **Beside it, the cards**: Checks (state, commit, link), Review (verdict, the
+  criteria left open, and the verification when the Task names a verifier)
+  and Evidence (branch, pull request with its size, follow-ups). Under 820px
+  of page width, in the drawer or on a phone, they fall under the timeline.
+- **The header's facts line** (`ObjectHeader`'s new `meta`): the implementer
+  as an `ActorChip`, the round of maxRounds, and when the Task started.
+- `ObjectHeader` takes `childrenTab={null}` for a page that draws its
+  children itself, and `tabCounts`; both are additive, every other page keeps
+  its defaults.
+
+### Decisions, and why
+
+1. **Event types map to what a Task records.** Tool call is an agent run;
+   Question a step that waits on a person (AwaitingApproval, or Blocked on a
+   Standard change); Result the merge (or a Benchmark run approved, not
+   merged); Error a failure or a round not accepted (`NextRound`). Every other
+   step is an app-only *Step* with a muted dot, or a clock when it only waits
+   for a slot, the agent, the budget or an environment.
+2. **Thought and Human message are left out**: the Task keeps no live agent
+   thoughts and no steering messages. The agents' own words (the review, the
+   implementer's account, the feedback) stay in Overview, as they are not
+   timed. So the composer, *Following · Jump to latest* and the Plan card
+   are left out too: the UI does not steer a run, the page is not a live
+   stream, and a Task has no plan steps.
+3. **A run takes the place of the step that started it** when the Task did
+   not record its runs, so a run is not said twice; a step that says more (a
+   round not accepted) stays, before the run. A recorded run sits where it
+   ended.
+4. **The running run shows its elapsed time** ("running · 4:12"), as the UX
+   review's finding on 03 asks; the stream's *Following* pill is not built
+   (decision 2).
+5. **A verifier that has not run is status text** with a clock, not a link
+   (the UX review's finding on Evidence).
+6. **Pause and Stop are not on the page**: the UI's writes are a Problem's
+   (docs/design.md), so the Stop confirmation finding has nothing to apply to.
+7. **Usage stays in Overview**: its round, cost, tokens and handoffs are
+   there already; a second copy beside the timeline would say it twice.
+8. **The Task page's own CSS is `objects/task.css`**, not `objects.css`, so
+   the Problem page's wave (#489) and this one don't edit one file.
+
 ## Steps after wave 1
 
 Each wave's issue says what it builds; this plan keeps the order and the
