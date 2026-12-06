@@ -303,6 +303,72 @@ Built after Figma's `Sidebar` (9:287), `Sidebar rail`, `Top bar` (9:428),
 10. **The object's name is Title/L in Inter**, not mono, as Figma's object
     pages; the top bar keeps it in mono beside its kind on a full page.
 
+## Wave 3, Loop (#488): the phase rail
+
+Built after Figma's 09 Loop (33:2556) and the UX Review's findings on it,
+R-019 to R-023, all *Verified*.
+
+### What is there
+
+- **The rail** (`Loop.tsx`, `loop.css`): the ten stages as the kit's
+  `StageTile`s in three phases, as Figma groups them
+  (`PHASES` in `model/loopRail.ts`): *Plan* (Idea, Triage, Spec, Spec
+  review), *Build* (Implement, Code review, Verify) and *Ship* (Product
+  review, Ship, Monitor), an Overline over each and a chevron between two.
+  A tile shows the stage's short name, its count and, where the count alone
+  does not say it, a line: *waits on you* at a person's stage with items,
+  *failing · n healthy* or *n healthy* at Monitor. Under the rail, the way
+  back is a caption: "A bug found at Monitor goes back in at Idea. Dashed
+  stages wait on a person; red means something in the stage failed."
+- **States** (`stageTone`): a stage with a failing item is Alert; a stage
+  that waits on a person is Person, drawn dashed with a person's icon (the
+  kit's new optional `icon`); the selected one is Selected, its step in
+  text/primary. A tile is a button pressed while selected; `tab=` keeps the
+  stage and the default stays the first review point with items.
+- **The selected stage**: a card headed "4 · Reviewing the spec" in
+  Title/S, a *waits on a person* badge at a person's stage, the count, and
+  *Open in Work* (Ghost S) where the items are Tasks; the stage's sentence;
+  then its items as Inbox-item rows: the kind's icon, the title linked to
+  the object's page, the kind, name and where it is in Body/S, links out.
+- **Widths** (R-019): tiles are at least 112px and grow to share the rail.
+  Where the ten don't fit (1440 with the sidebar open, as Figma's own frame),
+  the rail scrolls with a snap per phase and its right edge fades while more
+  is off to the right; the selected tile scrolls into view. Where the rail
+  is under 720px (a 1024 screen with the sidebar open), the phases stack, a
+  row each. On a phone (under 768px) a scrolling chip row stands in for the
+  rail, as the issue says, the selected chip in view.
+
+### Decisions, and why
+
+1. **No *Where time goes* card.** `model/factory.ts` sums time per Work
+   stage (queued, slot, implementing, CI, reviewing, verifying, awaiting
+   approval, blocked) over Implement and Spec Tasks. That covers four of the
+   ten Loop stages, not Idea, Triage, Product review, Ship or Monitor, and
+   as totals, not the median Figma draws. Drawn as Figma's bars it would
+   say what the resources don't; Work's *Time & tokens* already shows the
+   totals. R-020 and R-021 go with it.
+2. **No *Now / 7 days / 30 days* range.** The resources hold the stages
+   now, not their history.
+3. **Review** (R-023) on each item at a person's stage, a Secondary S
+   button: it opens the item's page over *Needs you*, where *What you do
+   now* holds its action (approve the spec's pull request, the `kubectl
+   patch` that approves a version). The title still opens the page over the
+   Loop. When #487's review pane is keyed by the address, the button already
+   names the item.
+4. **A tile's name is the stage's short name** ("Spec review"), sentence
+   case in Caption (R-022); the card's head has its number and full name.
+   Long names wrap rather than shrink below 112px.
+5. **The selected tile's step is text/primary.** The kit's Selected keeps a
+   Person or Alert step's colour, which on bg/selected falls to 4.16:1 in
+   Light (axe found it once the Loop joined `a11y.e2e.mjs`). The Loop sets it
+   in `loop.css`; the kit's variants are unchanged.
+6. **The Monitor tile's count stays the failing deploys**, as `loop.ts`
+   counts it; the healthy ones are its line.
+7. **The kit's `StageTile` gained an optional `icon`**, drawn before the
+   step, with a table test; existing variants are unchanged.
+8. **`scripts/views.mjs` shoots the Loop**, so this and later waves have
+   its before and after.
+
 ## Wave 3 (#494): Search or jump
 
 The palette after Figma's *11 Command palette* (38:3473) and its states
