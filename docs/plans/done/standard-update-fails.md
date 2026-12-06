@@ -2,6 +2,11 @@
 
 GitHub issue #1447. Agent: otter-1447. Written 2026-10-20.
 
+**Status (2026-12-06): done.** Steps 1 to 4 are built: the backup-selection
+fault names its fix, a failed update runs again when main moves
+(`status.standard.update.base`), and a failed update files an issue for the
+Crew.
+
 ## Goal
 
 A Standard update that a Container's own code fails is fixed by the

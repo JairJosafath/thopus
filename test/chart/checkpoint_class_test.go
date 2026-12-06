@@ -26,7 +26,7 @@ import (
 var checkpointClassFlag = regexp.MustCompile(`(?m)^\s*- --sandbox-checkpoint-storage-class=(\S+)$`)
 
 // TestChartSetsTheCheckpointClass checks checkpointStorageClass (the review of
-// step 11 of docs/plans/self-hosting.md): by default the chart sets no flag,
+// step 11 of docs/plans/done/self-hosting.md): by default the chart sets no flag,
 // so the checkpoint volume is of the cluster's default StorageClass; a set
 // class, or none, which gives sandboxes no checkpoint volume, reaches the
 // operator.

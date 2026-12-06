@@ -110,7 +110,7 @@ export function ContainerPage({
   const choices = choicesOf(container)
   const framework = frameworks.find((f) => f.metadata.name === choices.framework)
   const fromBundle = choices.bundle ? <span className="muted small"> · from bundle {choices.bundle}</span> : null
-  // The license the scaffold writes: the Container's own, else the Project's (docs/plans/license.md).
+  // The license the scaffold writes: the Container's own, else the Project's (docs/plans/done/license.md).
   const license = container.spec.license ?? project?.spec?.license
   return (
     <div className="shell-page object-page">

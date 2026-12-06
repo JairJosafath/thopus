@@ -35,7 +35,7 @@ import (
 	"time"
 )
 
-// Running Tasks pause at a tool boundary (docs/plans/self-hosting.md, step
+// Running Tasks pause at a tool boundary (docs/plans/done/self-hosting.md, step
 // 12). To pause a run, the operator sets the PauseAnnotation on its Sandbox's
 // pod, which sees its own annotations at PodInfoDir through the downward API.
 // Every Claude Code session runs thopus-agent pause-guard as its PostToolUse hook:

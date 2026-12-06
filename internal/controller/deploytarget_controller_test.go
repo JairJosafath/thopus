@@ -194,7 +194,7 @@ var _ = Describe("DeployTarget", func() {
 			dt.Spec.GitHub, dt.Spec.CredentialsSecretRef = nil, nil
 			dt.Spec.CloudFormation = &c4v1beta1.DeployTargetCloudFormation{Region: "eu-west-1"}
 		}, "set credentialsSecretRef unless the member is argoCD"),
-		// The gitlab member (#1804, docs/plans/gitlab-deploy.md decision 1).
+		// The gitlab member (#1804, docs/plans/done/gitlab-deploy.md decision 1).
 		Entry("github and gitlab", func(dt *c4v1beta1.DeployTarget) {
 			dt.Spec.GitLab = &c4v1beta1.DeployTargetGitLab{Project: "acme/orders"}
 		}, "set exactly one target member: github, gitlab, argoCD or cloudFormation"),
@@ -447,7 +447,7 @@ var _ = Describe("DeployTarget", func() {
 	It("accepts a gitlab url with a path root and keeps it in the API it calls (#1916)", func() {
 		ns := newProjectNamespace()
 		// The url rule takes an instance under a relative URL root
-		// (docs/plans/gitlab-deploy.md, decision 1): the create is accepted,
+		// (docs/plans/done/gitlab-deploy.md, decision 1): the create is accepted,
 		// and with no Secret the check stops before any call.
 		named := newGitLabTarget(ns, "named", "named-gitlab", "acme/"+ns)
 		named.Spec.GitLab.URL = "https://gitlab.example.com/gitlab"

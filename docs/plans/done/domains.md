@@ -2,6 +2,10 @@
 
 Issue: #1512. Written 2026-10-22, from the maintainer's direction on the issue.
 
+**Status (2026-12-06): done.** Steps 1 to 6 are built: the `Domain` kind and
+`domainRefs`, the Domain layer (`DomainsApplied`), the Standards' guides,
+`templates/webshop-domain`, the planner's pick and the UI.
+
 ## Goal
 
 A Standard tells the implementer how to build in a stack: lint, `AGENTS.md`,

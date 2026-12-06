@@ -2,6 +2,10 @@
 
 GitHub issue #1788. Agent: otter-1788. Written 2026-10-22.
 
+**Status (2026-12-06): done.** Steps 1 to 5 are built: `spec.license` on
+Project and Container, the scaffold's `LICENSE`, `LicenseMissing` naming the
+setting, and the UI.
+
 ## Goal
 
 A Container whose Project (or itself) names a license is scaffolded with a

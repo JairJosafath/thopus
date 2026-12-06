@@ -34,7 +34,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// Step 12 of docs/plans/self-hosting.md: running Tasks pause at a tool
+// Step 12 of docs/plans/done/self-hosting.md: running Tasks pause at a tool
 // boundary.
 
 const pauseReasonText = `Crew "photo" paused by jair`

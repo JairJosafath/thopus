@@ -320,7 +320,7 @@ function namedBy(name: string, systems: SoftwareSystem[], containers: Container[
 /**
  * A Domain's page: its template, and the systems that name it, each noted
  * with how many of its Containers were scaffolded with it. A Domain is
- * rendered once, at the scaffold (docs/plans/domains.md, decision 5), so
+ * rendered once, at the scaffold (docs/plans/done/domains.md, decision 5), so
  * the Container page says which Domains a repository holds, and its
  * DomainsApplied condition says when its system's differ.
  */

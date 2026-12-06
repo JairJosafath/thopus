@@ -1,5 +1,5 @@
 # An AWS account and region to ship a Container that deploys itself to
-# (docs/plans/aws-deploy.md): each release's CDK assembly, which the
+# (docs/plans/done/aws-deploy.md): each release's CDK assembly, which the
 # gitea-release Deployment attaches to the release, runs as CloudFormation
 # stacks there, through the roles of the account's CDK bootstrap. Only a
 # Container whose Framework deploys itself and whose Deployment is

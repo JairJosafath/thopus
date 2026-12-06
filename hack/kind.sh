@@ -26,7 +26,7 @@ CONTAINER_TOOL=${CONTAINER_TOOL:-docker}
 
 # The in-cluster Gitea as a node pulls from it. The operator pushes a
 # Container's image to Gitea's registry at GITEA_HOST and writes that name,
-# with its digest, into the Deployment it ships (docs/plans/k8s-deploy.md,
+# with its digest, into the Deployment it ships (docs/plans/done/k8s-deploy.md,
 # decision 7). The node has no cluster DNS, so containerd resolves the name
 # through a hosts.toml that points it at the Service's fixed ClusterIP
 # (config/gitea/service.yaml; Kind's service range is 10.96.0.0/16, .1 is the

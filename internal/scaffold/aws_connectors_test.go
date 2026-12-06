@@ -99,7 +99,7 @@ func TestDynamoDBConnectorConnectsToAWSLambdaTS(t *testing.T) {
 
 // TestRDSConnectorConnectsToAWSLambdaTS: the rds Connector writes its cluster
 // file and aws-lambda-ts wires it, alone and beside dynamodb (#1923,
-// docs/plans/aws-rds.md).
+// docs/plans/done/aws-rds.md).
 func TestRDSConnectorConnectsToAWSLambdaTS(t *testing.T) {
 	result := renderLambda(t, "rds")
 	for _, path := range []string{"infra/connector_rds.ts", "infra/connector_rds.test.ts"} {
@@ -161,7 +161,7 @@ func TestRDSConnectorConnectsToAWSLambdaTS(t *testing.T) {
 
 // TestRDSConnectorConnectsToAWSLambdaPyAndGo: aws-lambda-py and aws-lambda-go
 // wire the rds Connector as aws-lambda-ts does, alone and beside dynamodb
-// (#1924, docs/plans/aws-rds.md).
+// (#1924, docs/plans/done/aws-rds.md).
 func TestRDSConnectorConnectsToAWSLambdaPyAndGo(t *testing.T) {
 	for _, framework := range []string{"aws-lambda-py", "aws-lambda-go"} {
 		t.Run(framework, func(t *testing.T) {
@@ -228,7 +228,7 @@ func TestRDSConnectorConnectsToAWSLambdaPyAndGo(t *testing.T) {
 
 // TestRDSConnectorConnectsToAWSServices: aws-fargate-ts and aws-ec2-ts wire
 // the rds Connector with their own VPC and security group, alone and beside
-// dynamodb (#1926, docs/plans/aws-rds.md).
+// dynamodb (#1926, docs/plans/done/aws-rds.md).
 func TestRDSConnectorConnectsToAWSServices(t *testing.T) {
 	for _, tc := range []struct{ framework, group string }{
 		{"aws-fargate-ts", "serviceSecurityGroup"},
@@ -340,7 +340,7 @@ func TestRDSConnectorFailsAFrameworkThatDoesNotWireIt(t *testing.T) {
 // without infra/connectors.ts never calls the Connector's file, so rendering
 // it fails the Container with a TemplateError naming the Connector and the
 // Framework, through the fail template function (#1739, decision 3 of
-// docs/plans/aws-data-stores.md).
+// docs/plans/done/aws-data-stores.md).
 func TestDynamoDBConnectorFailsAFrameworkThatDoesNotWireIt(t *testing.T) {
 	in, layers := loadCombo(t, model.TypeFunction, []side{
 		{model.SideFramework, "aws-lambda-ts"},
@@ -560,7 +560,7 @@ func TestDynamoDBConnectorFailsAWorkerFrameworkThatDoesNotWireIt(t *testing.T) {
 	}
 }
 
-// Decision 8 of docs/plans/aws-rds.md (#1927): the relational Connector is
+// Decision 8 of docs/plans/done/aws-rds.md (#1927): the relational Connector is
 // the one the Framework takes. python-fastapi with rds fails with the rds
 // guard's message, and an AWS Framework with postgres, whose StatefulSet a
 // CDK app never runs, with the postgres guard's.

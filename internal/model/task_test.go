@@ -909,7 +909,7 @@ func TestNextTaskStepInterrupted(t *testing.T) {
 	}
 }
 
-// Step 11 of docs/plans/self-hosting.md: an interrupted run whose sandbox has
+// Step 11 of docs/plans/done/self-hosting.md: an interrupted run whose sandbox has
 // the checkpoint volume resumes in place, up to MaxResumes times in a round,
 // and is rerun past that, as is one whose sandbox was made before checkpoints.
 func TestNextTaskStepResumesFromACheckpoint(t *testing.T) {
@@ -985,7 +985,7 @@ func TestNextTaskStepResumesFromACheckpoint(t *testing.T) {
 	}
 }
 
-// Step 12 of docs/plans/self-hosting.md: a pause of the runs (a Crew's or
+// Step 12 of docs/plans/done/self-hosting.md: a pause of the runs (a Crew's or
 // Brief's spec.pauseRuns) asks a working agent to pause, suspends the run that
 // paused with no round, rerun or resume spent, holds every start and resume,
 // and resumes the paused run in place once it ends.
@@ -1221,7 +1221,7 @@ func TestNextTaskStepAgentUnavailable(t *testing.T) {
 	}
 }
 
-// Step 13 of docs/plans/self-hosting.md (#1996): an unavailable agent's run
+// Step 13 of docs/plans/done/self-hosting.md (#1996): an unavailable agent's run
 // that saved its checkpoint, in a sandbox that has the volume, waits
 // suspended and resumes in place when the agent is back, with no round,
 // rerun or resume spent; any other is handled as before.

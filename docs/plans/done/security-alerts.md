@@ -11,7 +11,13 @@ list came from a screenshot of the Security tab, and the owner dismisses.
 CodeQL is verified by the repository's own CodeQL workflow on the pull
 request: the session that fixed alert 27 couldn't run a downloaded CodeQL
 bundle locally. The evidence is in
-[docs/screenshots/security-alerts-27.txt](../screenshots/security-alerts-27.txt).
+[docs/screenshots/security-alerts-27.txt](../../screenshots/security-alerts-27.txt).
+
+**Status (2026-12-06): done, but for the owner's part.** Every fix below is
+merged (pull request #456). What is left is the owner's alone, since no
+session's token reads or dismisses code scanning alerts: dismissing alerts
+28, 36, 38, 39 to 42 and 45 with the reasons below, and the repository
+settings behind Scorecard's 30 to 32 and 47 to 49.
 
 ## CodeQL
 
