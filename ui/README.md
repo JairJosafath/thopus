@@ -114,8 +114,10 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   that can't pick up issues, which opens to the whole list; then tabs: _Board_
   (the Tasks by stage, each with its timeline), _Crews_ (each with its Agents
   and their models, the Task it works on and its ready and waiting issues),
-  _Releases_, and _Time & tokens_ (where the time goes across Tasks, and what
-  they used). Each Task and Crew opens its page.
+  _Releases_ (each Crew's last release with its runs, then a column per deploy
+  target its Unit ships to, saying what runs there), and _Time & tokens_
+  (where the time goes across Tasks, and what they used). Each Task and Crew
+  opens its page.
 - **Factory**, a dashboard: a card for each part of the factory, healthy or
   not, with restarts, CPU and memory; each node's usage; the last hour (API
   server response, and the CPU and memory of all nodes together and of the
@@ -473,8 +475,8 @@ node scripts/screenshot.mjs http://localhost:3000/webshop/orders-api gitea-repo.
 Screenshots every view of the built UI in demo mode and live, against the
 end-to-end test's fake API (`test/fakeApi.mjs`) serving the demo fixture, at a
 fixed clock, so two runs of the same UI give the same pictures: the
-areas and each Task's page; each also with every `<details>`
-open, and the areas in the dark theme. A change that should
+areas, Work's tabs past the board, and each Task's page; each also with every
+`<details>` open, and the areas and Work's tabs in the dark theme. A change that should
 look the same compares its after with its before:
 
 ```

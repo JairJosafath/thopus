@@ -496,3 +496,77 @@ the entries in `ui/src/model/search.ts`.
 Each wave's issue says what it builds; this plan keeps the order and the
 rules above. A wave that adds a part more than one area uses puts it in
 `kit.tsx` with a table test and a row in the kit table here.
+
+## Wave 3 (#490): Work's board and Releases
+
+Built after Figma's `04 Work board` (15:1075), `Board card` (7:114) and
+`07 Releases` (17:1876), with the UX review's findings on them.
+
+### What is there to build on
+
+- **The head** (`Factory.tsx`): the Overline, "The factory" in Title/L with its
+  health badge, a Body/S line, then the four headline numbers as `MetricCard`s
+  in `.work-metrics`, one row that wraps. No sparklines or deltas: the Tasks
+  give no series per period; "n waiting" on Agent slots is the card's delta,
+  neutral.
+- **The board** (`factory/TaskBoard.tsx`, its pure parts in `factory/board.ts`
+  with a table test): one row of 280px columns (240px on a phone) in a region
+  that scrolls sideways, *Tasks by stage*, which takes the focus so the arrows
+  scroll it. Each column has Figma's head (a 16px icon, the stage in Body/S
+  Strong, the count in Caption); a stage that waits on a person (*Awaiting
+  approval*) is dashed in the human tone with "you", as Figma's *Review spec*.
+- **Board card**: the Task's name in Mono/S muted with who acts now (an agent's
+  bot, a person's user glyph) at the right, its issue or goal in Body/S Strong
+  on at most two lines, one status `Badge` (`cardStatus`) and one meta line
+  (`cardMeta`: the round, CI and the review's verdict, how long), the project,
+  and the mini timeline. A Task waiting on a person, or failed, is drawn in
+  its tone's border.
+- **The cue for off-screen stages**: when columns sit more than half out of
+  view (`overflowOf`), a fade at that edge and a button above the board name
+  each hidden stage with its count ("Verifying 1 · Done 8"); it scrolls the
+  nearest one into view. One on each side when scrolled to the middle.
+- **Releases** (`factory/Releases.tsx`, the cells in `model/releases.ts` with
+  a table test): a table on bg/surface, Overline heads on bg/sunken. A row per
+  Crew's last release: the Unit and the tag, the Crew; when it was tagged and
+  at which commit; the CI runs and, when any release publishes, publishing, as
+  badges with their links; then a column per deploy target the Units ship to
+  (`releaseTargets`), each cell what runs there (`deployCell`): the health or
+  phase as a badge, the version it runs and the next, and the bug the monitor
+  filed. On a phone the table falls to one card per release, each cell a
+  labelled line.
+- **Needs a look, Crews and Time & tokens** take the tokens: the type scale,
+  spacing and radii; Crew cards drop their coloured left edge for a border in
+  their tone.
+- `scripts/views.mjs` also shoots Work's other tabs (`work-crews`,
+  `work-releases`, `work-time`), in both themes.
+
+### Decisions, and why
+
+1. **The columns stay the app's nine stages**, not Figma's Spec, Review spec,
+   Implement, Review code, Verify and Ship: those are the Loop's names for a
+   Task's life before #508; the board shows `COLUMNS` from `model/factory.ts`,
+   which the resources' phases fill.
+2. **The cue sits in its own row above the board**, not over its bottom right
+   as Figma draws *More stages*: the Done column makes the board tall, which
+   would push a bottom cue out of view, and over the top it would cover a
+   column's head. The fade stays at the edge, as Figma and R-019 draw it.
+3. **Partly visible counts as shown** when more than half the column is in
+   view: its head and cards can be read.
+4. **One status per card.** CI and the verdict moved from pills into the meta
+   line as words; the badge says the one thing to know (Running, CI failed,
+   Needs you, Agent back 12:38, Merged...). The meta line and the project are
+   cut short with an ellipsis, the whole in their title (R-034).
+5. **Releases' columns are deploy targets, by name**, not Figma's fixed dev,
+   staging and production: targets are the user's, in each Unit's
+   `spec.deploy`. Absence is said in words (R-039): *Not a target*, *Not yet*,
+   *Waits for staging*.
+6. **No action on Releases.** Figma's *Approve deploy* and *Run now* are
+   writes; a version waiting for a person links to its Unit's page, where the
+   approval is. R-035 (one approval dialog) and R-040 (Run now's confirm) are
+   for the waves that build those writes.
+7. **Left out, as the resources don't hold them**: Figma's per-card cost, the
+   board's Crew, Agent and *Waiting on me* filters (filters, not data, but no
+   issue asks for them yet), the app tabs over Releases, the release notes,
+   *Built* as a separate time from *Tagged*, the *Monitor* panel and the
+   *Release schedule* panel.
+8. **Work's top-bar action is the shell's** (R-033, #486): nothing here.
