@@ -144,7 +144,7 @@ const names = (s: WatchState<K8sObject>) => s.items.map((i) => i.metadata.name).
 const noSleep = () => Promise.resolve()
 
 describe('ResourceWatcher', () => {
-  const path = '/apis/factory.thopus.io/v1beta1/namespaces/webshop/containers'
+  const path = '/apis/factory.thopus.io/v1beta1/namespaces/webshop/units'
 
   it('lists, then applies watch events from the list resourceVersion', async () => {
     const api = fakeFetch([
@@ -244,7 +244,7 @@ describe('ResourceWatcher', () => {
   it('reports errors in plain terms and backs off before retrying', async () => {
     const sleeps: number[] = []
     const api = fakeFetch([
-      () => json({ kind: 'Status', code: 403, message: 'containers is forbidden' }, 403),
+      () => json({ kind: 'Status', code: 403, message: 'units is forbidden' }, 403),
       () => new Response('bad gateway', { status: 502, statusText: 'Bad Gateway' }),
       () => list('10', [obj('a', '1')]),
       () => watchStream([], true),
@@ -266,7 +266,7 @@ describe('ResourceWatcher', () => {
     w.stop()
 
     expect(states[0]).toMatchObject({ phase: 'connecting', loaded: false })
-    expect(states[0].error?.message).toBe('containers is forbidden')
+    expect(states[0].error?.message).toBe('units is forbidden')
     expect((states[0].error as { code?: number }).code).toBe(403)
     expect(states[1].error?.message).toBe('502 Bad Gateway')
     expect(sleeps).toHaveLength(2)

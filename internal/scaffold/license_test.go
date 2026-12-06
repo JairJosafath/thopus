@@ -55,18 +55,18 @@ func TestResolveLicense(t *testing.T) {
 	now := time.Date(2026, 10, 24, 0, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
 		name                     string
-		container, project       string
+		unit, project            string
 		displayName, projectName string
 		want                     License
 	}{
 		{"none set", "", "", "Webshop", "webshop", License{}},
 		{"the Project's", "", "MIT", "Webshop", "webshop", License{ID: "MIT", Holder: "Webshop", Year: 2026}},
-		{"the Container's wins", "Apache-2.0", "MIT", "Webshop", "webshop",
+		{"the Unit's wins", "Apache-2.0", "MIT", "Webshop", "webshop",
 			License{ID: "Apache-2.0", Holder: "Webshop", Year: 2026}},
 		{"the Project's name when it has no displayName", "", "ISC", "", "webshop",
 			License{ID: "ISC", Holder: "webshop", Year: 2026}},
 	} {
-		if got := ResolveLicense(tc.container, tc.project, tc.displayName, tc.projectName, now); got != tc.want {
+		if got := ResolveLicense(tc.unit, tc.project, tc.displayName, tc.projectName, now); got != tc.want {
 			t.Errorf("%s: ResolveLicense() = %+v, want %+v", tc.name, got, tc.want)
 		}
 	}

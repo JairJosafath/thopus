@@ -28,25 +28,25 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
 // newEventsProvider is a GitProvider named git in ns, with credentials,
 // whose organization is owner.
-func newEventsProvider(ns, owner string) *c4v1beta1.GitProvider {
+func newEventsProvider(ns, owner string) *factoryv1beta1.GitProvider {
 	GinkgoHelper()
 	mustCreate(&corev1.Secret{
 		ObjectMeta: objectMeta(ns, "git-credentials"),
 		StringData: map[string]string{"username": "thopus-admin", "token": rand.Text()},
 	})
-	gp := &c4v1beta1.GitProvider{
+	gp := &factoryv1beta1.GitProvider{
 		ObjectMeta: objectMeta(ns, "git"),
-		Spec: c4v1beta1.GitProviderSpec{
+		Spec: factoryv1beta1.GitProviderSpec{
 			URL:                  "https://git.example",
 			Owner:                owner,
-			CredentialsSecretRef: c4v1beta1.LocalRef{Name: "git-credentials"},
+			CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "git-credentials"},
 		},
 	}
 	mustCreate(gp)
@@ -55,14 +55,14 @@ func newEventsProvider(ns, owner string) *c4v1beta1.GitProvider {
 
 // eventsCondition is the Events condition of the GitProvider gp names, nil
 // when there is none yet.
-func eventsCondition(g Gomega, gp *c4v1beta1.GitProvider) *metav1.Condition {
-	var got c4v1beta1.GitProvider
+func eventsCondition(g Gomega, gp *factoryv1beta1.GitProvider) *metav1.Condition {
+	var got factoryv1beta1.GitProvider
 	g.Expect(k8sClient.Get(ctx, key(gp.Namespace, gp.Name), &got)).To(Succeed())
-	return condition(got.Status.Conditions, c4v1beta1.ConditionGitProviderEvents)
+	return condition(got.Status.Conditions, factoryv1beta1.ConditionGitProviderEvents)
 }
 
 // eventsReason waits until gp's Events condition is False with reason.
-func eventsReason(gp *c4v1beta1.GitProvider, reason string) *metav1.Condition {
+func eventsReason(gp *factoryv1beta1.GitProvider, reason string) *metav1.Condition {
 	GinkgoHelper()
 	var cond *metav1.Condition
 	Eventually(func(g Gomega) {
@@ -77,7 +77,7 @@ func eventsReason(gp *c4v1beta1.GitProvider, reason string) *metav1.Condition {
 // reconcileEvents runs one reconcile of gp, under the generated role, with
 // the suite's fake host and the given --git-events-url, as a second operator
 // would; the suite's own comes back only after its 10-minute ensure.
-func reconcileEvents(gp *c4v1beta1.GitProvider, gitEventsURL string) ctrl.Result {
+func reconcileEvents(gp *factoryv1beta1.GitProvider, gitEventsURL string) ctrl.Result {
 	GinkgoHelper()
 	r := &GitProviderReconciler{Client: managerClient, Scheme: managerClient.Scheme(), APIReader: managerAPIReader,
 		Git: fakeGitClient{gitFake}, GitEventsURL: gitEventsURL}
@@ -88,14 +88,14 @@ func reconcileEvents(gp *c4v1beta1.GitProvider, gitEventsURL string) ctrl.Result
 }
 
 // eventsSecret is gp's delivery Secret.
-func eventsSecret(g Gomega, gp *c4v1beta1.GitProvider) *corev1.Secret {
+func eventsSecret(g Gomega, gp *factoryv1beta1.GitProvider) *corev1.Secret {
 	var secret corev1.Secret
 	g.Expect(k8sClient.Get(ctx, key(gp.Namespace, model.GitEventsSecretName(gp.Name)), &secret)).To(Succeed())
 	return &secret
 }
 
 // noEventsSecret expects gp to have no delivery Secret.
-func noEventsSecret(gp *c4v1beta1.GitProvider) {
+func noEventsSecret(gp *factoryv1beta1.GitProvider) {
 	GinkgoHelper()
 	var secret corev1.Secret
 	err := k8sClient.Get(ctx, key(gp.Namespace, model.GitEventsSecretName(gp.Name)), &secret)
@@ -107,7 +107,7 @@ var _ = Describe("GitProvider events", func() {
 		ns := newProjectNamespace()
 		gp := newEventsProvider(ns, ns)
 		hookURL := model.GitEventsURL(testGitEventsURL, ns, "git")
-		cond := eventsReason(gp, c4v1beta1.ReasonEventsRegistered)
+		cond := eventsReason(gp, factoryv1beta1.ReasonEventsRegistered)
 		Expect(cond.Message).To(ContainSubstring(hookURL))
 
 		By("making the Secret from crypto/rand, owned by the GitProvider")
@@ -125,7 +125,7 @@ var _ = Describe("GitProvider events", func() {
 		Expect(kept.ResourceVersion).To(Equal(secret.ResourceVersion))
 		Expect(string(kept.Data[model.GitEventsSecretKey])).To(Equal(value))
 		Expect(gitFake.EventHooks(ns)).To(Equal([]ports.EventHook{{URL: hookURL, Secret: value}}))
-		Expect(eventsCondition(Default, gp).Reason).To(Equal(c4v1beta1.ReasonEventsRegistered))
+		Expect(eventsCondition(Default, gp).Reason).To(Equal(factoryv1beta1.ReasonEventsRegistered))
 
 		By("making a new Secret, and setting it on the hook, once the old one is deleted")
 		Expect(k8sClient.Delete(ctx, kept)).To(Succeed())
@@ -140,13 +140,13 @@ var _ = Describe("GitProvider events", func() {
 		gitFake.FailEventHook(ns, errors.New("403 Forbidden: user should be an owner of the organization"))
 		DeferCleanup(func() { gitFake.FailEventHook(ns, nil) })
 		gp := newEventsProvider(ns, ns)
-		cond := eventsReason(gp, c4v1beta1.ReasonEventsRegisterFailed)
+		cond := eventsReason(gp, factoryv1beta1.ReasonEventsRegisterFailed)
 		Expect(cond.Message).To(ContainSubstring("user should be an owner of the organization"))
 		Expect(gitFake.EventHooks(ns)).To(BeEmpty())
 
 		gitFake.FailEventHook(ns, nil)
 		Expect(reconcileEvents(gp, testGitEventsURL).RequeueAfter).To(Equal(defaultEventsEnsure))
-		Expect(eventsCondition(Default, gp).Reason).To(Equal(c4v1beta1.ReasonEventsRegistered))
+		Expect(eventsCondition(Default, gp).Reason).To(Equal(factoryv1beta1.ReasonEventsRegistered))
 		value := string(eventsSecret(Default, gp).Data[model.GitEventsSecretKey])
 		Expect(gitFake.EventHooks(ns)).To(Equal([]ports.EventHook{
 			{URL: model.GitEventsURL(testGitEventsURL, ns, "git"), Secret: value}}))
@@ -156,7 +156,7 @@ var _ = Describe("GitProvider events", func() {
 		ns := newProjectNamespace()
 		owner := noEventsOwnerPrefix + ns
 		gp := newEventsProvider(ns, owner)
-		eventsReason(gp, c4v1beta1.ReasonEventsUnsupported)
+		eventsReason(gp, factoryv1beta1.ReasonEventsUnsupported)
 		noEventsSecret(gp)
 		Expect(gitFake.EventHooks(owner)).To(BeEmpty())
 	})
@@ -167,9 +167,9 @@ var _ = Describe("GitProvider events", func() {
 		gp := newEventsProvider(ns, owner)
 		// The suite's operator has a --git-events-url; once it has reported
 		// this GitProvider, one without reconciles it.
-		eventsReason(gp, c4v1beta1.ReasonEventsUnsupported)
+		eventsReason(gp, factoryv1beta1.ReasonEventsUnsupported)
 		Expect(reconcileEvents(gp, "").RequeueAfter).To(BeZero())
-		cond := eventsReason(gp, c4v1beta1.ReasonEventsDisabled)
+		cond := eventsReason(gp, factoryv1beta1.ReasonEventsDisabled)
 		Expect(cond.Message).To(ContainSubstring("--git-events-url"))
 		noEventsSecret(gp)
 		Expect(gitFake.EventHooks(owner)).To(BeEmpty())
@@ -179,7 +179,7 @@ var _ = Describe("GitProvider events", func() {
 		ns := newProjectNamespace()
 		gp := newEventsProvider(ns, ns)
 		Eventually(func(g Gomega) {
-			var got c4v1beta1.GitProvider
+			var got factoryv1beta1.GitProvider
 			g.Expect(k8sClient.Get(ctx, key(ns, gp.Name), &got)).To(Succeed())
 			g.Expect(got.Status.OperatorLogin).To(Equal("thopus-admin"))
 		}).Should(Succeed())
@@ -189,7 +189,7 @@ var _ = Describe("GitProvider events", func() {
 		Expect(k8sClient.Get(ctx, key(ns, "git-credentials"), &secret)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, &secret)).To(Succeed())
 		Expect(reconcileEvents(gp, "").RequeueAfter).To(Equal(defaultEventsEnsure))
-		var got c4v1beta1.GitProvider
+		var got factoryv1beta1.GitProvider
 		Expect(k8sClient.Get(ctx, key(ns, gp.Name), &got)).To(Succeed())
 		Expect(got.Status.OperatorLogin).To(Equal("thopus-admin"))
 	})

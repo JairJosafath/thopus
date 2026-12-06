@@ -22,7 +22,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/api/equality"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 )
@@ -31,22 +31,22 @@ func TestStoryObjectWritesOnlyThePlannedOperations(t *testing.T) {
 	for _, tt := range []struct {
 		name string
 		in   *model.OperationsChoices
-		want *c4v1beta1.OperationsSpec
+		want *factoryv1beta1.OperationsSpec
 	}{
 		{"left out", nil, nil},
 		{"one field", &model.OperationsChoices{RPO: "15m"},
-			&c4v1beta1.OperationsSpec{Recovery: &c4v1beta1.OperationsRecovery{RPO: "15m"}}},
+			&factoryv1beta1.OperationsSpec{Recovery: &factoryv1beta1.OperationsRecovery{RPO: "15m"}}},
 		{"a zero retention is a choice", &model.OperationsChoices{RetentionDays: new(int32(0)), Email: "a@b.io"},
-			&c4v1beta1.OperationsSpec{Backups: &c4v1beta1.OperationsBackups{RetentionDays: new(int32(0))},
-				Alerts: &c4v1beta1.OperationsAlerts{Email: "a@b.io"}}},
+			&factoryv1beta1.OperationsSpec{Backups: &factoryv1beta1.OperationsBackups{RetentionDays: new(int32(0))},
+				Alerts: &factoryv1beta1.OperationsAlerts{Email: "a@b.io"}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			obj, err := modelfacts.StoryObject("shop", model.PlanObject{Kind: model.KindContainer, Name: "api",
+			obj, err := modelfacts.StoryObject("shop", "core", model.PlanObject{Kind: model.KindUnit, Name: "api",
 				Operations: tt.in})
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := obj.(*c4v1beta1.Container).Spec.Operations
+			got := obj.(*factoryv1beta1.Unit).Spec.Operations
 			if !equality.Semantic.DeepEqual(got, tt.want) {
 				t.Errorf("spec.operations = %+v, want %+v", got, tt.want)
 			}
@@ -54,69 +54,56 @@ func TestStoryObjectWritesOnlyThePlannedOperations(t *testing.T) {
 	}
 }
 
-// #293: a plan's object of each kind, made into the API's and read back as
-// a plan's, is the object it was: thopus plan and the Brief round write and
-// read the story through these two functions.
+// #293: a plan's Unit, made into the API's and read back as a plan's, is
+// the Unit it was: thopus plan and the Problem round write and read the
+// Units through these two functions.
 func TestStoryObjectsReadBackStoryObject293(t *testing.T) {
 	objects := []model.PlanObject{
-		{Kind: model.KindProject, Name: "shop", DisplayName: "Shop", Description: "A shop."},
-		{Kind: model.KindPerson, Name: "buyer", DisplayName: "Buyer"},
-		{Kind: model.KindSoftwareSystem, Name: "core", Description: "The shop.", Needs: []string{"buy"},
-			KPIs: []string{"orders a day"}, Location: model.LocationInternal, Domains: []string{"commerce"}},
-		{Kind: model.KindContainer, Name: "web", SoftwareSystem: "core", Type: model.TypeStaticSite,
+		{Kind: model.KindUnit, Name: "web", Problem: "core", Type: model.TypeStaticSite,
 			GitProvider: "forge", Framework: "astro", Standard: "ts", Checks: model.ChecksBeforeRelease,
-			Operations: &model.OperationsChoices{RPO: "15m"}},
-		{Kind: model.KindContainer, Name: "api", SoftwareSystem: "core", Type: model.TypeService,
-			GitProvider: "forge", Bundle: "go-service"},
-		{Kind: model.KindDataStore, Name: "db", SoftwareSystem: "core", Connector: "postgres"},
-		{Kind: model.KindRelationship, Name: "web-to-api", Description: "calls",
-			Source: model.Ref{Kind: model.KindContainer, Name: "web"},
-			Target: model.Ref{Kind: model.KindContainer, Name: "api"}, Bundles: true},
+			Operations: &model.OperationsChoices{RPO: "15m"}, Uses: []model.PlanUse{{Unit: "api", Bundles: true}}},
+		{Kind: model.KindUnit, Name: "api", Problem: "core", Type: model.TypeService,
+			GitProvider: "forge", Bundle: "go-service", Connectors: []string{"postgres"}},
 	}
 	var story modelfacts.Story
 	for _, o := range objects {
-		obj, err := modelfacts.StoryObject("shop", o)
+		obj, err := modelfacts.StoryObject("shop", "core", o)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if obj.GetNamespace() != "shop" || obj.GetName() != o.Name {
 			t.Errorf("%s is %s/%s", o.Ref(), obj.GetNamespace(), obj.GetName())
 		}
-		switch v := obj.(type) {
-		case *c4v1beta1.Project:
-			story.Projects = append(story.Projects, *v)
-		case *c4v1beta1.Person:
-			story.People = append(story.People, *v)
-		case *c4v1beta1.SoftwareSystem:
-			story.Systems = append(story.Systems, *v)
-		case *c4v1beta1.Container:
-			story.Containers = append(story.Containers, *v)
-		case *c4v1beta1.DataStore:
-			story.DataStores = append(story.DataStores, *v)
-		case *c4v1beta1.Relationship:
-			story.Relationships = append(story.Relationships, *v)
-		}
+		story.Units = append(story.Units, *obj.(*factoryv1beta1.Unit))
 	}
 	if got := modelfacts.StoryObjects(story); !reflect.DeepEqual(got, objects) {
 		t.Errorf("read back as\n%+v\nwant\n%+v", got, objects)
 	}
-	if _, err := modelfacts.StoryObject("shop", model.PlanObject{Kind: "Crew", Name: "web"}); err == nil {
+	if _, err := modelfacts.StoryObject("shop", "core", model.PlanObject{Kind: "Crew", Name: "web"}); err == nil {
 		t.Error("a Crew was made from a plan's object")
+	}
+	// A plan's Unit that names no Problem is the plan's Problem's.
+	obj, err := modelfacts.StoryObject("shop", "core", model.PlanObject{Kind: model.KindUnit, Name: "cli"})
+	if err != nil || obj.(*factoryv1beta1.Unit).Spec.ProblemRef.Name != "core" {
+		t.Errorf("a Unit with no problemRef made %+v, %v", obj, err)
 	}
 }
 
-// #293: CopyStoryText changes only the story text and a set checks; a
-// Container's adopt, license, checkCommand, deploy and operations, and a
-// system's location and Domains, stay as they are.
+// #293: CopyStoryText changes only the text, a set checks and the
+// connectorRefs and uses a plan grows; a Unit's adopt, license,
+// checkCommand, deploy and operations stay as they are.
 func TestCopyStoryTextKeepsWhatAPlanCantWrite293(t *testing.T) {
-	ops := &c4v1beta1.OperationsSpec{Alerts: &c4v1beta1.OperationsAlerts{Email: "ops@shop.io"}}
-	existing := &c4v1beta1.Container{Spec: c4v1beta1.ContainerSpec{DisplayName: "Web", Description: "old",
-		Adopt: true, License: "MIT", CheckCommand: "make check", Checks: c4v1beta1.ChecksMode(model.ChecksEveryChange),
-		Deploy: []c4v1beta1.ContainerDeploy{{Target: "prod"}}, Operations: ops}}
+	ops := &factoryv1beta1.OperationsSpec{Alerts: &factoryv1beta1.OperationsAlerts{Email: "ops@shop.io"}}
+	existing := &factoryv1beta1.Unit{Spec: factoryv1beta1.UnitSpec{DisplayName: "Web", Description: "old",
+		Adopt: true, License: "MIT", CheckCommand: "make check", Checks: factoryv1beta1.ChecksMode(model.ChecksEveryChange),
+		Deploy: []factoryv1beta1.UnitDeploy{{Target: "prod"}}, Operations: ops}}
 	want := existing.DeepCopy()
-	want.Spec.Description, want.Spec.Checks = "new", c4v1beta1.ChecksMode(model.ChecksBeforeRelease)
-	plan, err := modelfacts.StoryObject("shop", model.PlanObject{Kind: model.KindContainer, Name: "web",
-		DisplayName: "Web", Description: "new", Checks: model.ChecksBeforeRelease})
+	want.Spec.Description, want.Spec.Checks = "new", factoryv1beta1.ChecksMode(model.ChecksBeforeRelease)
+	want.Spec.ConnectorRefs = []string{"postgres"}
+	want.Spec.Uses = []factoryv1beta1.UnitUse{{Unit: "api"}}
+	plan, err := modelfacts.StoryObject("shop", "core", model.PlanObject{Kind: model.KindUnit, Name: "web",
+		DisplayName: "Web", Description: "new", Checks: model.ChecksBeforeRelease,
+		Connectors: []string{"postgres"}, Uses: []model.PlanUse{{Unit: "api"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,21 +113,9 @@ func TestCopyStoryTextKeepsWhatAPlanCantWrite293(t *testing.T) {
 	}
 
 	// A plan that leaves checks out leaves them alone.
-	plan.(*c4v1beta1.Container).Spec.Checks = ""
+	plan.(*factoryv1beta1.Unit).Spec.Checks = ""
 	modelfacts.CopyStoryText(existing, plan)
-	if existing.Spec.Checks != c4v1beta1.ChecksMode(model.ChecksBeforeRelease) {
+	if existing.Spec.Checks != factoryv1beta1.ChecksMode(model.ChecksBeforeRelease) {
 		t.Errorf("checks are %q", existing.Spec.Checks)
-	}
-
-	system := &c4v1beta1.SoftwareSystem{Spec: c4v1beta1.SoftwareSystemSpec{Location: "External",
-		DomainRefs: []string{"commerce"}}}
-	src, err := modelfacts.StoryObject("shop", model.PlanObject{Kind: model.KindSoftwareSystem, Name: "core",
-		Needs: []string{"buy"}, Location: model.LocationInternal})
-	if err != nil {
-		t.Fatal(err)
-	}
-	modelfacts.CopyStoryText(system, src)
-	if system.Spec.Location != "External" || len(system.Spec.DomainRefs) != 1 || len(system.Spec.Needs) != 1 {
-		t.Errorf("the system is %+v", system.Spec)
 	}
 }

@@ -4,14 +4,14 @@
 // screen reader reads what a sighted reader sees.
 
 import { useMemo } from 'react'
-import type { Problem } from '../../k8s/sources'
+import type { Trouble } from '../../k8s/sources'
 import type { Task } from '../../k8s/types'
 import { NOT_RECORDED } from '../../model/metrics'
 import { describeRate, scorerRates } from '../../model/scores'
 import { PanelState } from '../PanelState'
 import './tokens.css'
 
-export function ScoresPanel({ tasks, loaded, problems }: { tasks: Task[]; loaded: boolean; problems: Problem[] }) {
+export function ScoresPanel({ tasks, loaded, troubles }: { tasks: Task[]; loaded: boolean; troubles: Trouble[] }) {
   const all = useMemo(() => scorerRates(tasks), [tasks])
   const namespaces = new Set(all.map((s) => s.namespace))
   return (
@@ -23,7 +23,7 @@ export function ScoresPanel({ tasks, loaded, problems }: { tasks: Task[]; loaded
       </p>
       <PanelState
         loaded={loaded}
-        problems={problems}
+        troubles={troubles}
         empty={!all.length}
         loading="Loading the Tasks…"
         emptyText="No Scorer has judged a Task yet: make one, and its judge runs show here."

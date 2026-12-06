@@ -4,7 +4,7 @@ import { publishFailure } from './releases'
 
 const crew = (state: NonNullable<CrewRelease['publish']>['state'], reason: string): Crew => ({
   metadata: { name: 'cel-lens', namespace: 'cel-lens' },
-  spec: { containerRef: { name: 'cel-lens' }, implementer: { name: 'i' }, reviewer: { name: 'r' } },
+  spec: { unitRef: { name: 'cel-lens' }, implementer: { name: 'i' }, reviewer: { name: 'r' } },
   status: {
     lastRelease: { tag: 'v0.2.0', commit: 'a04e6f1', time: '2026-06-01T09:00:00Z', publish: { state } },
     conditions: [

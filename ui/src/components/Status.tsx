@@ -1,7 +1,7 @@
 // What the page says about its connection to the cluster: the status pill,
 // and a banner for what could not be read.
 
-import type { Connection, Problem } from '../k8s/sources'
+import type { Connection, Trouble } from '../k8s/sources'
 import { WarningIcon } from './icons'
 import './bits.css'
 
@@ -22,7 +22,7 @@ export function ConnectionStatus({ connection }: { connection: Connection }) {
 }
 
 /** The usual fix for a read that failed, by its HTTP code. */
-function problemHint(p: Problem): string {
+function troubleHint(p: Trouble): string {
   if (p.code === 403)
     return 'The UI is not allowed to read these. Its ClusterRole (config/ui) needs get, list and watch on them.'
   if (p.code === 404) return 'This kind is not installed in the cluster. Are the thopus CRDs installed?'
@@ -30,36 +30,36 @@ function problemHint(p: Problem): string {
   return 'Retrying automatically.'
 }
 
-/** One line per distinct failure, so nine failing watches read as one problem. */
-function distinctProblems(problems: Problem[]): { problem: Problem; what: string }[] {
-  const distinct = [...new Map(problems.map((p) => [`${p.code}|${p.message}`, p])).values()]
-  return distinct.map((problem) => ({
-    problem,
-    what: [...new Set(problems.filter((q) => q.message === problem.message).map((q) => q.what))].join(', '),
+/** One line per distinct failure, so nine failing watches read as one trouble. */
+function distinctTroubles(troubles: Trouble[]): { trouble: Trouble; what: string }[] {
+  const distinct = [...new Map(troubles.map((p) => [`${p.code}|${p.message}`, p])).values()]
+  return distinct.map((trouble) => ({
+    trouble,
+    what: [...new Set(troubles.filter((q) => q.message === trouble.message).map((q) => q.what))].join(', '),
   }))
 }
 
-function ProblemLine({ problem, what }: { problem: Problem; what: string }) {
+function TroubleLine({ trouble, what }: { trouble: Trouble; what: string }) {
   return (
     <p>
-      <strong>Could not read {what}.</strong> {problemHint(problem)}{' '}
+      <strong>Could not read {what}.</strong> {troubleHint(trouble)}{' '}
       <span className="muted">
-        ({problem.code ? `${problem.code}: ` : ''}
-        {problem.message})
+        ({trouble.code ? `${trouble.code}: ` : ''}
+        {trouble.message})
       </span>
     </p>
   )
 }
 
 /** Explains why something couldn't be read, with a hint at the usual fix. */
-export function ProblemsBanner({ problems }: { problems: Problem[] }) {
-  if (!problems.length) return null
+export function TroublesBanner({ troubles }: { troubles: Trouble[] }) {
+  if (!troubles.length) return null
   return (
-    <div className="banner banner-problem" role="alert">
+    <div className="banner banner-trouble" role="alert">
       <WarningIcon size={16} />
       <div>
-        {distinctProblems(problems).map((d) => (
-          <ProblemLine key={`${d.problem.code}|${d.problem.message}`} {...d} />
+        {distinctTroubles(troubles).map((d) => (
+          <TroubleLine key={`${d.trouble.code}|${d.trouble.message}`} {...d} />
         ))}
       </div>
     </div>
@@ -88,12 +88,12 @@ export function WarningsBanner({ warnings }: { warnings: string[] }) {
 }
 
 /** The reads behind one panel that failed, said in the panel, with the usual fix. */
-export function ReadProblems({ problems }: { problems: Problem[] }) {
-  if (!problems.length) return null
+export function ReadTroubles({ troubles }: { troubles: Trouble[] }) {
+  if (!troubles.length) return null
   return (
-    <div className="read-problem" role="alert">
-      {distinctProblems(problems).map((d) => (
-        <ProblemLine key={`${d.problem.code}|${d.problem.message}`} {...d} />
+    <div className="read-trouble" role="alert">
+      {distinctTroubles(troubles).map((d) => (
+        <TroubleLine key={`${d.trouble.code}|${d.trouble.message}`} {...d} />
       ))}
     </div>
   )

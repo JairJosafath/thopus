@@ -39,10 +39,10 @@ import (
 // accounts filled in, and the lead's work orders rendered.
 func (w *world) tick(in engine.TaskInput) engine.TaskResult {
 	w.t.Helper()
-	in.Container, in.Repo, in.Issue = container, w.repo, issueOf(w.t, in.Task)
-	in.ContainerReady, in.Protected, in.Lease, in.Now, in.Ours = true, true, w.rules.Lease, w.clock(), w.rules.Ours
+	in.Unit, in.Repo, in.Issue = unit, w.repo, issueOf(w.t, in.Task)
+	in.UnitReady, in.Protected, in.Lease, in.Now, in.Ours = true, true, w.rules.Lease, w.clock(), w.rules.Ours
 	in.Title = cmpOr(in.Title, "Issue")
-	in.OrderText = func(o model.WorkOrder) string { return method.WorkOrder(o, container, "") }
+	in.OrderText = func(o model.WorkOrder) string { return method.WorkOrder(o, unit, "") }
 	res, err := engine.TaskTick(context.Background(), w.rt, w.host, in)
 	if err != nil {
 		w.t.Fatalf("TaskTick(%s): %v", in.Task, err)
@@ -115,8 +115,8 @@ func (w *world) said(issue int, text string) bool {
 // triageTick runs one triage tick of a Crew whose triager is "triager".
 func (w *world) triageTick() model.TriageStep {
 	w.t.Helper()
-	step, err := engine.TriageTick(context.Background(), w.rt, w.host, engine.TriageInput{Container: container,
-		Repo: w.repo, Triager: "triager", ContainerReady: true})
+	step, err := engine.TriageTick(context.Background(), w.rt, w.host, engine.TriageInput{Unit: unit,
+		Repo: w.repo, Triager: "triager", UnitReady: true})
 	if err != nil {
 		w.t.Fatalf("TriageTick: %v", err)
 	}
@@ -133,12 +133,12 @@ func TestTriageToReady337(t *testing.T) {
 	w := fakeWorldWith(t, 0)
 	ctx := context.Background()
 	g := w.host.(*fake.Git)
-	n := g.AddIssue("acme", container, "Validate orders", "Reject an empty order.", []string{model.LabelProposed})
+	n := g.AddIssue("acme", unit, "Validate orders", "Reject an empty order.", []string{model.LabelProposed})
 	if n != 1 {
 		t.Fatalf("issue %d, want 1", n)
 	}
 	step := w.triageTick()
-	if step.Start == nil || step.Start.Task != model.TriageTaskName(container, 1, 1) {
+	if step.Start == nil || step.Start.Task != model.TriageTaskName(unit, 1, 1) {
 		t.Fatalf("the triage tick = %+v, want a Triage Task for issue 1", step)
 	}
 	task := step.Start.Task
@@ -148,7 +148,7 @@ func TestTriageToReady337(t *testing.T) {
 	if has, _ := w.host.HasBranch(ctx, w.repo, model.TaskBranch(task)); has {
 		t.Error("a Triage Task made a branch; it pushes nothing")
 	}
-	if tasks, _ := w.rt.Store().Tasks(ctx, container); len(tasks) != 0 {
+	if tasks, _ := w.rt.Store().Tasks(ctx, unit); len(tasks) != 0 {
 		t.Errorf("Tasks = %+v; a Triage Task takes no place from parallel", tasks)
 	}
 	in := engine.TaskInput{Task: task, Triage: true, Implementer: "triager", Title: "Validate orders"}
@@ -160,7 +160,7 @@ func TestTriageToReady337(t *testing.T) {
 			t.Errorf("the triager's offer lacks %q:\n%s", want, offer)
 		}
 	}
-	if labels := g.Issue("acme", container, 1).Labels; !slices.Equal(labels, []string{model.LabelProposed}) {
+	if labels := g.Issue("acme", unit, 1).Labels; !slices.Equal(labels, []string{model.LabelProposed}) {
 		t.Errorf("the issue is %v while it is triaged; want %s alone", labels, model.LabelProposed)
 	}
 
@@ -173,7 +173,7 @@ func TestTriageToReady337(t *testing.T) {
 		t.Error("the failed try says nothing of the next")
 	}
 	step = w.triageTick()
-	if step.Start == nil || step.Start.Task != model.TriageTaskName(container, 1, 2) {
+	if step.Start == nil || step.Start.Task != model.TriageTaskName(unit, 1, 2) {
 		t.Fatalf("the next triage tick = %+v, want try 2", step)
 	}
 	task = step.Start.Task
@@ -185,7 +185,7 @@ func TestTriageToReady337(t *testing.T) {
 		`"criteria": ["An empty order is refused with 400"]}`)
 	triaged := w.tick(in)
 	expect(t, triaged, model.ActionTriaged, model.TaskMerged)
-	issue := g.Issue("acme", container, 1)
+	issue := g.Issue("acme", unit, 1)
 	if !slices.Contains(issue.Labels, model.LabelReady) || slices.Contains(issue.Labels, model.LabelProposed) ||
 		!strings.Contains(issue.Body, "- [ ] An empty order is refused with 400") {
 		t.Errorf("the triaged issue = %v %q; want ready with its criteria", issue.Labels, issue.Body)
@@ -205,20 +205,20 @@ func TestTriageToReady337(t *testing.T) {
 func TestTriageSentBackByAPerson337(t *testing.T) {
 	w := fakeWorldWith(t, 0)
 	g := w.host.(*fake.Git)
-	g.AddIssue("acme", container, "Validate orders", "Reject an empty order.", []string{model.LabelProposed})
+	g.AddIssue("acme", unit, "Validate orders", "Reject an empty order.", []string{model.LabelProposed})
 	task := w.triageTick().Start.Task
 	in := engine.TaskInput{Task: task, Triage: true, Implementer: "triager"}
 	w.tick(in)
 	w.claim(task)
 	w.done(task, "", "", `{"decision": "park", "reason": "Which status code?", "question": "400 or 422?"}`)
 	expect(t, w.tick(in), model.ActionTriaged, model.TaskMerged)
-	if labels := g.Issue("acme", container, 1).Labels; !slices.Contains(labels, model.LabelNeedsHuman) {
+	if labels := g.Issue("acme", unit, 1).Labels; !slices.Contains(labels, model.LabelNeedsHuman) {
 		t.Fatalf("the parked issue is %v", labels)
 	}
-	if err := g.LabelIssue("acme", container, 1, model.LabelProposed); err != nil {
+	if err := g.LabelIssue("acme", unit, 1, model.LabelProposed); err != nil {
 		t.Fatal(err)
 	}
-	if step := w.triageTick(); step.Start == nil || step.Start.Task != model.TriageTaskName(container, 1, 2) {
+	if step := w.triageTick(); step.Start == nil || step.Start.Task != model.TriageTaskName(unit, 1, 2) {
 		t.Errorf("the triage tick after a person sent the issue back = %+v, want try 2", step)
 	}
 }
@@ -233,17 +233,17 @@ func TestSpecApprovedThenImplemented337(t *testing.T) {
 	w := fakeWorldWith(t, 0)
 	ctx := context.Background()
 	g := w.host.(*fake.Git)
-	g.AddIssue("acme", container, "Refunds", "Customers can get their money back.", []string{model.LabelNeedsSpec})
-	res, err := engine.CrewTick(ctx, w.rt, w.host, engine.CrewInput{Container: container, Repo: w.repo,
-		Labels: labels(), Specs: true, Facts: model.CrewFacts{ContainerReady: true, Parallel: 1}})
+	g.AddIssue("acme", unit, "Refunds", "Customers can get their money back.", []string{model.LabelNeedsSpec})
+	res, err := engine.CrewTick(ctx, w.rt, w.host, engine.CrewInput{Unit: unit, Repo: w.repo,
+		Labels: labels(), Specs: true, Facts: model.CrewFacts{UnitReady: true, Parallel: 1}})
 	if err != nil || len(res.Step.Start) != 1 || !res.Step.Start[0].Spec {
 		t.Fatalf("the Crew tick started %+v, %v; want the spec of issue 1", res.Step.Start, err)
 	}
 	task := res.Step.Start[0].Task
-	if task != model.SpecTaskName(container, 1, 1) {
+	if task != model.SpecTaskName(unit, 1, 1) {
 		t.Fatalf("the Spec Task is %s", task)
 	}
-	if tasks, _ := w.rt.Store().Tasks(ctx, container); len(tasks) != 1 || !tasks[0].Spec {
+	if tasks, _ := w.rt.Store().Tasks(ctx, unit); len(tasks) != 1 || !tasks[0].Spec {
 		t.Fatalf("Tasks = %+v, want the Spec Task listed as one", tasks)
 	}
 	in := engine.TaskInput{Task: task, Spec: true, Implementer: "writer", Reviewer: "reviewer", Title: "Refunds"}
@@ -263,7 +263,7 @@ func TestSpecApprovedThenImplemented337(t *testing.T) {
 	opened := w.tick(in)
 	expect(t, opened, model.ActionOpenPR, model.TaskChecking)
 	pull := opened.Record.PullRequest
-	if title, _ := g.PullText("acme", container, pull); title != "Spec: Refunds" {
+	if title, _ := g.PullText("acme", unit, pull); title != "Spec: Refunds" {
 		t.Errorf("the spec's pull request is titled %q", title)
 	}
 	w.green(commit)
@@ -276,11 +276,11 @@ func TestSpecApprovedThenImplemented337(t *testing.T) {
 		t.Fatalf("step %+v, want a wait for a person's approval", waiting.Step)
 	}
 	// thopus's own account's approval is no person's.
-	g.AddReview("acme", container, pull, fake.Review{Event: ports.ReviewApprove, Commit: commit, User: w.login})
+	g.AddReview("acme", unit, pull, fake.Review{Event: ports.ReviewApprove, Commit: commit, User: w.login})
 	if again := w.tick(in); again.Step.Reason != model.ReasonAwaitingApproval {
 		t.Fatalf("step %+v after thopus's own approval, want still waiting", again.Step)
 	}
-	g.AddReview("acme", container, pull, fake.Review{Event: ports.ReviewApprove, Commit: commit, User: "ada"})
+	g.AddReview("acme", unit, pull, fake.Review{Event: ports.ReviewApprove, Commit: commit, User: "ada"})
 	approved := w.tick(in)
 	if approved.Step.Reason != model.ReasonPersonMerges {
 		t.Fatalf("step %+v after ada's approval, want a wait for a person to merge", approved.Step)
@@ -289,7 +289,7 @@ func TestSpecApprovedThenImplemented337(t *testing.T) {
 		t.Fatal(err)
 	}
 	expect(t, w.tick(in), model.ActionMerge, model.TaskMerged)
-	issue := g.Issue("acme", container, 1)
+	issue := g.Issue("acme", unit, 1)
 	if issue.State == "closed" || !slices.Contains(issue.Labels, model.LabelReady) ||
 		!strings.Contains(issue.Body, "- [ ] POST /refunds refunds an order") {
 		t.Fatalf("the spec's issue = %s %v %q; want open, ready, with the spec's criteria", issue.State,
@@ -297,10 +297,10 @@ func TestSpecApprovedThenImplemented337(t *testing.T) {
 	}
 
 	// Then implemented: the Crew starts the issue's build, which merges.
-	res, err = engine.CrewTick(ctx, w.rt, w.host, engine.CrewInput{Container: container, Repo: w.repo,
-		Labels: labels(), Specs: true, Facts: model.CrewFacts{ContainerReady: true, Parallel: 1}})
+	res, err = engine.CrewTick(ctx, w.rt, w.host, engine.CrewInput{Unit: unit, Repo: w.repo,
+		Labels: labels(), Specs: true, Facts: model.CrewFacts{UnitReady: true, Parallel: 1}})
 	if err != nil || len(res.Step.Start) != 1 || res.Step.Start[0].Spec ||
-		res.Step.Start[0].Task != model.IssueTaskName(container, 1, 1) {
+		res.Step.Start[0].Task != model.IssueTaskName(unit, 1, 1) {
 		t.Fatalf("the Crew tick started %+v, %v; want issue 1's build", res.Step.Start, err)
 	}
 	build := engine.TaskInput{Task: res.Step.Start[0].Task, Implementer: "implementer", Reviewer: "reviewer"}
@@ -321,7 +321,7 @@ func TestSpecApprovedThenImplemented337(t *testing.T) {
 		t.Fatal(err)
 	}
 	expect(t, w.tick(build), model.ActionMerge, model.TaskMerged)
-	if issue := g.Issue("acme", container, 1); issue.State != "closed" {
+	if issue := g.Issue("acme", unit, 1); issue.State != "closed" {
 		t.Errorf("the built issue is %s, want closed", issue.State)
 	}
 }
@@ -332,9 +332,9 @@ func TestSpecRefusedAndDeclined337(t *testing.T) {
 	w := fakeWorldWith(t, 0)
 	ctx := context.Background()
 	g := w.host.(*fake.Git)
-	g.AddIssue("acme", container, "Refunds", "Customers can get their money back.", []string{model.LabelNeedsSpec})
-	task := model.SpecTaskName(container, 1, 1)
-	if err := w.rt.Store().Start(ctx, container, model.IssueStart{Issue: 1, Task: task, Attempt: 1,
+	g.AddIssue("acme", unit, "Refunds", "Customers can get their money back.", []string{model.LabelNeedsSpec})
+	task := model.SpecTaskName(unit, 1, 1)
+	if err := w.rt.Store().Start(ctx, unit, model.IssueStart{Issue: 1, Task: task, Attempt: 1,
 		Spec: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -350,7 +350,7 @@ func TestSpecRefusedAndDeclined337(t *testing.T) {
 	if sent.Step.Action != model.ActionRetry || !strings.Contains(sent.Record.Progress.Feedback, "refunds.go") {
 		t.Fatalf("step %+v, feedback %q; want round 2 for the stray file", sent.Step, sent.Record.Progress.Feedback)
 	}
-	g.ClosePull("acme", container, opened.Record.PullRequest)
+	g.ClosePull("acme", unit, opened.Record.PullRequest)
 	expect(t, w.tick(in), model.ActionStartImplement, model.TaskImplementing)
 	w.claim(task)
 	commit = w.push(task, scaffold.Tree{model.SpecPath(1): scaffold.File{Data: []byte(
@@ -363,12 +363,12 @@ func TestSpecRefusedAndDeclined337(t *testing.T) {
 	w.claim(task)
 	w.done(task, "", model.VerdictApprove, "Fine.")
 	expect(t, w.tick(in), model.ActionAwaitApproval, model.TaskAwaitingApproval)
-	g.ClosePull("acme", container, reopened.Record.PullRequest)
+	g.ClosePull("acme", unit, reopened.Record.PullRequest)
 	declined := w.tick(in)
 	expect(t, declined, model.ActionSpecDeclined, model.TaskFailed)
 	if declined.Record.Reason != model.ReasonSpecDeclined ||
-		!slices.Contains(g.Issue("acme", container, 1).Labels, model.LabelNeedsHuman) {
-		t.Errorf("the declined spec = %+v, issue %v", declined.Record, g.Issue("acme", container, 1).Labels)
+		!slices.Contains(g.Issue("acme", unit, 1).Labels, model.LabelNeedsHuman) {
+		t.Errorf("the declined spec = %+v, issue %v", declined.Record, g.Issue("acme", unit, 1).Labels)
 	}
 }
 
@@ -438,7 +438,7 @@ func TestVerifierFilesItsFollowUp337(t *testing.T) {
 	expect(t, w.tick(in), model.ActionMerge, model.TaskMerged)
 
 	var followUp, byHand *fake.Issue
-	for _, i := range g.AllIssues("acme", container) {
+	for _, i := range g.AllIssues("acme", unit) {
 		switch {
 		case i.Title == "Cache the order totals":
 			followUp = &i
@@ -455,7 +455,7 @@ func TestVerifierFilesItsFollowUp337(t *testing.T) {
 		!model.HasByHandMarker(byHand.Body, task) {
 		t.Errorf("the by-hand issue = %+v, want the verifier's open criterion for a person", byHand)
 	}
-	if issue := g.Issue("acme", container, 1); issue.State != "closed" || followUp == nil || byHand == nil ||
+	if issue := g.Issue("acme", unit, 1); issue.State != "closed" || followUp == nil || byHand == nil ||
 		!w.said(1, followUp.URL) || !w.said(1, byHand.URL) {
 		t.Errorf("issue 1 is %s; want it closed, a comment naming what was filed", issue.State)
 	}

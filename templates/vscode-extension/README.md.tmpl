@@ -1,13 +1,13 @@
-# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}
+# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
 
-The `{{ .Container }}` extension of {{ .SoftwareSystem }}, in project {{ .Project }}: a VS
+The `{{ .Unit }}` extension of {{ .Problem }}, in project {{ .Project }}: a VS
 Code extension in TypeScript, bundled with esbuild, scaffolded by thopus.
 
 ## Use it
 
 Install the `.vsix` from a release: in VS Code, run **Extensions: Install from
-VSIX...**, or `code --install-extension {{ .Container }}-<version>.vsix`. Then run
-**{{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}: Say Hello** from the Command Palette.
+VSIX...**, or `code --install-extension {{ .Unit }}-<version>.vsix`. Then run
+**{{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}: Say Hello** from the Command Palette.
 
 ## Develop
 
@@ -19,7 +19,7 @@ npm run build        # bundle src/ into out/extension.js
 npm test             # unit tests with vitest; no VS Code needed
 {{- if .Standard }}
 make check           # what CI runs: format, lint, type check, test, package
-make dist            # dist/{{ .Container }}-<version>.vsix
+make dist            # dist/{{ .Unit }}-<version>.vsix
 make help            # every target
 {{- else }}
 npm run package      # the .vsix

@@ -24,7 +24,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// An AWS data store is a DataStore on a Connector: the dynamodb Connector
+// An AWS data store is a ConnectorStore on a Connector: the dynamodb Connector
 // writes the table, its grants and its backups into the Framework's CDK
 // stack, through the Framework's infra/connectors.ts (#1117).
 
@@ -34,7 +34,7 @@ func renderLambda(t *testing.T, connectors ...string) Result {
 	return renderAWS(t, model.TypeFunction, "aws-lambda-ts", connectors...)
 }
 
-// renderAWS renders the Framework, as a Container of type typ, with
+// renderAWS renders the Framework, as a Unit of type typ, with
 // aws-standard and connectors.
 func renderAWS(t *testing.T, typ, framework string, connectors ...string) Result {
 	t.Helper()
@@ -119,7 +119,7 @@ func TestRDSConnectorConnectsToAWSLambdaTS(t *testing.T) {
 	if strings.Contains(connectors, "connector_dynamodb") {
 		t.Errorf("infra/connectors.ts imports the dynamodb Connector it doesn't have:\n%s", connectors)
 	}
-	// The cluster follows the tier: the database is the Container's, the
+	// The cluster follows the tier: the database is the Unit's, the
 	// Data API and IAM authentication are on, and what the tier keeps is
 	// protected and snapshotted.
 	cluster := string(result.Files["infra/connector_rds.ts"].Data)
@@ -174,7 +174,7 @@ func TestRDSConnectorConnectsToAWSLambdaPyAndGo(t *testing.T) {
 			connectors := string(result.Files["infra/connectors.ts"].Data)
 			for _, want := range []string{
 				"import { connectRDS } from './connector_rds';",
-				"export type DataStore = Table | DatabaseCluster;",
+				"export type ConnectorStore = Table | DatabaseCluster;",
 				"= [['RDS', connectRDS]];",
 			} {
 				if !strings.Contains(connectors, want) {
@@ -244,7 +244,7 @@ func TestRDSConnectorConnectsToAWSServices(t *testing.T) {
 			connectors := string(result.Files["infra/connectors.ts"].Data)
 			for _, want := range []string{
 				"import { connectRDS } from './connector_rds';",
-				"export type DataStore = Table | DatabaseCluster;",
+				"export type ConnectorStore = Table | DatabaseCluster;",
 				"= [['RDS', connectRDS]];",
 			} {
 				if !strings.Contains(connectors, want) {
@@ -338,7 +338,7 @@ func TestRDSConnectorFailsAFrameworkThatDoesNotWireIt(t *testing.T) {
 
 // TestDynamoDBConnectorFailsAFrameworkThatDoesNotWireIt: a function Framework
 // without infra/connectors.ts never calls the Connector's file, so rendering
-// it fails the Container with a TemplateError naming the Connector and the
+// it fails the Unit with a TemplateError naming the Connector and the
 // Framework, through the fail template function (#1739, decision 3 of
 // docs/plans/done/aws-data-stores.md).
 func TestDynamoDBConnectorFailsAFrameworkThatDoesNotWireIt(t *testing.T) {
@@ -403,7 +403,7 @@ func TestDynamoDBConnectorConnectsToOtherAWSLambdas(t *testing.T) {
 				}
 			}
 			if readme := string(with.Files["README.md"].Data); !strings.Contains(readme, "DYNAMODB_TABLE_NAME") {
-				t.Error("README.md doesn't say new data goes in the DataStore's table")
+				t.Error("README.md doesn't say new data goes in the Connector's table")
 			}
 
 			without := renderAWS(t, model.TypeFunction, framework)
@@ -470,7 +470,7 @@ func TestDynamoDBConnectorConnectsToAWSWorkersAndJobs(t *testing.T) {
 				}
 			}
 			if readme := string(with.Files["README.md"].Data); !strings.Contains(readme, "DYNAMODB_TABLE_NAME") {
-				t.Error("README.md doesn't say new data goes in the DataStore's table")
+				t.Error("README.md doesn't say new data goes in the Connector's table")
 			}
 
 			without := renderAWS(t, tc.typ, tc.framework)
@@ -505,7 +505,7 @@ func TestRDSConnectorConnectsToAWSWorkersAndJobs(t *testing.T) {
 			connectors := string(with.Files["infra/connectors.ts"].Data)
 			for _, want := range []string{
 				"import { connectRDS } from './connector_rds';",
-				"export type DataStore = Table | DatabaseCluster;",
+				"export type ConnectorStore = Table | DatabaseCluster;",
 				"= [['RDS', connectRDS]];",
 			} {
 				if !strings.Contains(connectors, want) {

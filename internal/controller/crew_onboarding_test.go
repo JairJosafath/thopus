@@ -24,7 +24,7 @@ import (
 	. "github.com/onsi/gomega"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -46,19 +46,19 @@ var _ = Describe("Crew onboarding", func() {
 		tree := scaffold.Tree{scaffold.IdentityPath: bareIdentity(ns), "Cargo.toml": {Data: []byte("[package]\n")}}
 		maps.Copy(tree, files)
 		gitFake.SeedRepoFiles(ns, "orders-api", "Import orders-api\n", tree)
-		mustCreate(newSystem(ns, "webshop-core"), createBareAdoption(ns, nil))
-		eventuallyOrdersAPI(ns, c4v1beta1.ContainerReady)
+		mustCreate(newHandProblem(ns, "webshop-core"), createBareAdoption(ns, nil))
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 	}
-	// protect has main report its check, and waits for the Container to say
+	// protect has main report its check, and waits for the Unit to say
 	// main is protected.
 	protect := func() {
 		GinkgoHelper()
 		gitFake.SetCheckContexts(ns, "orders-api", ports.DefaultBranch, "success",
 			map[string]string{"check / check (push)": "success"})
 		Eventually(func(g Gomega) {
-			var container c4v1beta1.Container
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &container)).To(Succeed())
-			g.Expect(condition(container.Status.Conditions, c4v1beta1.ConditionProtected)).To(
+			var unit factoryv1beta1.Unit
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+			g.Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionProtected)).To(
 				HaveField("Status", metav1.ConditionTrue))
 		}).Should(Succeed())
 	}
@@ -105,13 +105,13 @@ var _ = Describe("Crew onboarding", func() {
 		finishSandbox(ns, name+"-r1-implement", name,
 			&agentrunner.Result{Role: "implement", Commit: head, Summary: "Wrote the guide. Nothing found."}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 		}).Should(Succeed())
 		gitFake.SetChecks(ns, "orders-api", head, "success")
 		finishSandbox(ns, name+"-r1-review-a1", name,
 			&agentrunner.Result{Role: "review", Verdict: model.VerdictApprove, Summary: "Each command runs."}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(gitFake.Issue(ns, "orders-api", issue.Number).State).To(Equal("closed"))
 		}).Should(Succeed())
 		Expect(gitFake.MainFiles(ns, "orders-api")).To(HaveKey(model.AgentsGuidePath))
@@ -149,8 +149,8 @@ var _ = Describe("Crew onboarding", func() {
 		Consistently(func() []fake.Issue { return onboarding() }, "2s").Should(HaveLen(1))
 	})
 
-	It("files none on a Container the factory scaffolded, which has its Standard's guides", func() {
-		readyContainer(ns)
+	It("files none on a Unit the factory scaffolded, which has its Standard's guides", func() {
+		readyUnit(ns)
 		crewAgents(ns, 3)
 		mustCreate(newCrew(ns))
 		Eventually(func(g Gomega) { g.Expect(getCrew(g, ns).Status.LastPolled).NotTo(BeNil()) }).Should(Succeed())

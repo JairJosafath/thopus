@@ -56,7 +56,7 @@ func HasOnboardingMarker(body string) bool {
 
 // OnboardingFacts are what a Crew's onboarding issue depends on.
 type OnboardingFacts struct {
-	// Adopted means the Crew's Container adopts its repository with no
+	// Adopted means the Crew's Unit adopts its repository with no
 	// Standard, whose agent guides a scaffolded repository has.
 	Adopted bool
 	// Unprotected says why its main isn't protected yet; empty once it is.

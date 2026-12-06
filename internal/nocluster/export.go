@@ -28,32 +28,32 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
 // The kinds and keys export and import name.
 const (
-	kindContainer = "Container"
-	kindCrew      = "Crew"
-	keyMetadata   = "metadata"
-	keySpec       = "spec"
-	keyName       = "name"
+	kindUnit    = "Unit"
+	kindCrew    = "Crew"
+	keyMetadata = "metadata"
+	keySpec     = "spec"
+	keyName     = "name"
 )
 
 // personApproval is the approval of a Crew that holds every change for a
 // person, as docs/adopt.md's model has it.
-var personApproval = []map[string]string{{"require": string(c4v1beta1.ApprovalPerson)}}
+var personApproval = []map[string]string{{"require": string(factoryv1beta1.ApprovalPerson)}}
 
 // Export writes to w the project's two model files, read from fsys, as one
 // stream a cluster applies (docs/plans/no-cluster.md, "One source of truth
 // with the cluster"; #295): every object in the Project's namespace;
-// adopt: true on every Container whose repository has commits, so the
+// adopt: true on every Unit whose repository has commits, so the
 // operator takes it as it is and scaffolds nothing (adopt is immutable, so
-// it is set before the Container reaches the cluster); and every Crew
+// it is set before the Unit reaches the cluster); and every Crew
 // holding every change for a person, approval Person and, with a spec
-// writer, specApproval Person, as docs/adopt.md's model does. A Container
+// writer, specApproval Person, as docs/adopt.md's model does. A Unit
 // with a repository and no Crew gets one, on init's Agents. Each document
 // keeps its comments and every field it writes; a document of comments
 // alone is left out. env.Out says what was changed.
@@ -74,15 +74,15 @@ func Export(ctx context.Context, env Env, fsys fs.FS, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	cs, err := containers(ctx, env, m)
+	cs, err := units(ctx, env, m)
 	if err != nil {
 		return err
 	}
 	scaffolded := map[string]bool{}
 	for _, c := range cs {
-		commits, err := c.host.History(ctx, c.host.Repository(c.obj.Name), 1)
+		commits, err := c.host.History(ctx, c.host.Repository(c.obj.Repository()), 1)
 		if err != nil && !errors.Is(err, ports.ErrRepositoryNotFound) {
-			return fmt.Errorf("container %s: %w", c.obj.Name, err)
+			return fmt.Errorf("unit %s: %w", c.obj.Name, err)
 		}
 		scaffolded[c.obj.Name] = len(commits) > 0
 	}
@@ -102,7 +102,7 @@ func Export(ctx context.Context, env Env, fsys fs.FS, w io.Writer) error {
 }
 
 // exportStream is the stream Export writes, and its notes; scaffolded says,
-// by Container, whether its repository has commits.
+// by Unit, whether its repository has commits.
 func exportStream(m *Model, story, setup []document, scaffolded map[string]bool) ([]byte, []string, error) {
 	var out bytes.Buffer
 	fmt.Fprintf(&out, "# Project %s, exported by thopus export from %s and %s for a cluster.\n"+
@@ -111,7 +111,7 @@ func exportStream(m *Model, story, setup []document, scaffolded map[string]bool)
 	var notes []string
 	crewed := map[string]bool{}
 	for _, c := range m.Crews {
-		crewed[c.Spec.ContainerRef.Name] = true
+		crewed[c.Spec.UnitRef.Name] = true
 	}
 	for _, d := range slices.Concat(story, setup) {
 		if d.kind == "" {
@@ -119,15 +119,15 @@ func exportStream(m *Model, story, setup []document, scaffolded map[string]bool)
 		}
 		changes := []change{{[]string{keyMetadata, "namespace"}, m.Project}}
 		switch d.kind {
-		case kindContainer:
-			if c := modelfacts.Find(m.Containers, d.name); c != nil && scaffolded[d.name] && !c.Spec.Adopt {
+		case kindUnit:
+			if c := modelfacts.Find(m.Units, d.name); c != nil && scaffolded[d.name] && !c.Spec.Adopt {
 				changes = append(changes, change{[]string{keySpec, "adopt"}, true})
-				notes = append(notes, fmt.Sprintf("Container %s: adopt: true, its repository has commits", d.name))
+				notes = append(notes, fmt.Sprintf("Unit %s: adopt: true, its repository has commits", d.name))
 			}
 		case kindCrew:
 			changes = append(changes, change{[]string{keySpec, "approval"}, personApproval})
 			if c := modelfacts.Find(m.Crews, d.name); c != nil && c.Spec.SpecWriter != nil {
-				changes = append(changes, change{[]string{keySpec, "specApproval"}, string(c4v1beta1.SpecApprovalPerson)})
+				changes = append(changes, change{[]string{keySpec, "specApproval"}, string(factoryv1beta1.SpecApprovalPerson)})
 			}
 			notes = append(notes, fmt.Sprintf("Crew %s: holds every change for a person (approval: require Person)",
 				d.name))
@@ -143,8 +143,8 @@ func exportStream(m *Model, story, setup []document, scaffolded map[string]bool)
 			out.WriteString("\n")
 		}
 	}
-	names := make([]string, 0, len(m.Containers))
-	for _, c := range m.Containers {
+	names := make([]string, 0, len(m.Units))
+	for _, c := range m.Units {
 		names = append(names, c.Name)
 	}
 	slices.Sort(names)
@@ -153,13 +153,13 @@ func exportStream(m *Model, story, setup []document, scaffolded map[string]bool)
 			continue
 		}
 		crew := name
-		if modelfacts.Find(m.Crews, crew) != nil { // a Crew of that name works another Container
+		if modelfacts.Find(m.Crews, crew) != nil { // a Crew of that name works another Unit
 			crew += "-crew"
 		}
 		out.WriteString("---\n# Start small: the Crew holds every change for a person (docs/adopt.md).\n")
 		out.Write(crewDocument(m.Project, crew, name))
 		var note strings.Builder
-		fmt.Fprintf(&note, "Crew %s: added for Container %s, on the Agents %s and %s, holding every change for a "+
+		fmt.Fprintf(&note, "Crew %s: added for Unit %s, on the Agents %s and %s, holding every change for a "+
 			"person", crew, name, agentImplementer, agentReviewer)
 		for _, a := range []string{agentImplementer, agentReviewer} {
 			if modelfacts.Find(m.Agents, a) == nil {
@@ -177,15 +177,15 @@ type change struct {
 	value any
 }
 
-// crewDocument is the Crew name export adds for a Container no Crew works.
-func crewDocument(ns, name, container string) []byte {
+// crewDocument is the Crew name export adds for a Unit no Crew works.
+func crewDocument(ns, name, unit string) []byte {
 	return fmt.Appendf(nil, `apiVersion: %s
 kind: Crew
 metadata:
   name: %s
   namespace: %s
 spec:
-  containerRef:
+  unitRef:
     name: %s
   implementer:
     name: %s
@@ -193,7 +193,7 @@ spec:
     name: %s
   approval:
   - require: %s
-`, c4v1beta1.GroupVersion, name, ns, container, agentImplementer, agentReviewer, c4v1beta1.ApprovalPerson)
+`, factoryv1beta1.GroupVersion, name, ns, unit, agentImplementer, agentReviewer, factoryv1beta1.ApprovalPerson)
 }
 
 // encodeNode writes n as YAML with a two-space indent.

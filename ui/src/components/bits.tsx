@@ -1,16 +1,16 @@
 // Small building blocks shared by the cards and panels.
 
-import type { Condition, ContainerPhase, CrewPhase, Session, StandardFile } from '../k8s/types'
+import type { Condition, UnitPhase, CrewPhase, Session, StandardFile } from '../k8s/types'
 import {
   describeCondition,
-  describeContainerPhase,
+  describeUnitPhase,
   describeCrewPhase,
   describeSessionPhase,
   splitWords,
   timeAgo,
   type Tone,
 } from '../model/describe'
-import type { UsageView } from '../model/brief'
+import type { UsageView } from '../model/problem'
 import { absoluteTime } from '../model/format'
 import { useNow } from '../lib/hooks'
 import type { AgentRole } from '../model/factory'
@@ -37,8 +37,8 @@ export function When({ at, full }: { at?: string | number; full?: boolean }) {
   )
 }
 
-export function PhaseBadge({ phase }: { phase: ContainerPhase | undefined }) {
-  const info = describeContainerPhase(phase)
+export function PhaseBadge({ phase }: { phase: UnitPhase | undefined }) {
+  const info = describeUnitPhase(phase)
   return (
     <Badge tone={info.tone} title={info.explanation}>
       {info.label}

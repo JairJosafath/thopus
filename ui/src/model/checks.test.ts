@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ChecksMode, Condition, Container } from '../k8s/types'
+import type { ChecksMode, Condition, Unit } from '../k8s/types'
 import { checksOf, describeChecks } from './checks'
 
 const notApplied: Condition = {
@@ -10,11 +10,11 @@ const notApplied: Condition = {
 }
 const applied: Condition = { type: 'ChecksApplied', status: 'True', reason: 'BeforeRelease' }
 
-function container(asked?: ChecksMode, runs?: ChecksMode | 'none', conditions: Condition[] = []): Container {
+function unit(asked?: ChecksMode, runs?: ChecksMode | 'none', conditions: Condition[] = []): Unit {
   return {
     metadata: { name: 'orders-api', namespace: 'webshop' },
     spec: {
-      softwareSystemRef: { name: 'webshop-core' },
+      problemRef: { name: 'webshop-core' },
       type: 'service',
       gitProviderRef: { name: 'gitea' },
       frameworkRef: { name: 'python-fastapi' },
@@ -30,24 +30,24 @@ function container(asked?: ChecksMode, runs?: ChecksMode | 'none', conditions: C
 
 describe('checksOf', () => {
   it('reads an unset setting and an unset record as EveryChange, nothing pending', () => {
-    expect(checksOf(container())).toEqual({ asked: 'EveryChange', runs: 'EveryChange', pending: false })
+    expect(checksOf(unit())).toEqual({ asked: 'EveryChange', runs: 'EveryChange', pending: false })
   })
 
   it('says nothing runs yet before the scaffold records the Standard', () => {
-    expect(checksOf(container('BeforeRelease', 'none', [applied]))).toEqual({ asked: 'BeforeRelease', pending: false })
+    expect(checksOf(unit('BeforeRelease', 'none', [applied]))).toEqual({ asked: 'BeforeRelease', pending: false })
   })
 
   it('is pending while the repository still runs the other mode', () => {
-    expect(checksOf(container('BeforeRelease', 'EveryChange', [applied])).pending).toBe(true)
-    expect(checksOf(container('EveryChange', 'BeforeRelease')).pending).toBe(true)
-    expect(checksOf(container('BeforeRelease', 'BeforeRelease', [applied])).pending).toBe(false)
+    expect(checksOf(unit('BeforeRelease', 'EveryChange', [applied])).pending).toBe(true)
+    expect(checksOf(unit('EveryChange', 'BeforeRelease')).pending).toBe(true)
+    expect(checksOf(unit('BeforeRelease', 'BeforeRelease', [applied])).pending).toBe(false)
   })
 
   it('names ChecksApplied when False, and waits for nothing: the Standard keeps the full check on every change', () => {
-    const view = checksOf(container('BeforeRelease', 'EveryChange', [notApplied]))
+    const view = checksOf(unit('BeforeRelease', 'EveryChange', [notApplied]))
     expect(view.notApplied).toBe(notApplied)
     expect(view.pending).toBe(false)
-    expect(checksOf(container('BeforeRelease', 'BeforeRelease', [applied])).notApplied).toBeUndefined()
+    expect(checksOf(unit('BeforeRelease', 'BeforeRelease', [applied])).notApplied).toBeUndefined()
   })
 })
 

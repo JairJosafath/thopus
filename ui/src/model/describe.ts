@@ -1,21 +1,11 @@
 // Plain-language wording for newcomers: phases, conditions, times and names.
 // Nothing here assumes the reader knows Kubernetes.
 
-import type { Condition, ContainerPhase, ContainerType, CrewPhase, SessionPhase, TaskPhase } from '../k8s/types'
-import type { DiagramNode } from './story'
+import type { Condition, UnitPhase, UnitType, CrewPhase, SessionPhase, TaskPhase } from '../k8s/types'
 
 /** displayName first; fall back to the stable metadata.name. */
 export function titleOf(obj: { metadata: { name: string }; spec?: { displayName?: string } }): string {
   return obj.spec?.displayName?.trim() || obj.metadata.name
-}
-
-/** What a node of a diagram is, in words. */
-export const KIND_LABEL: Record<DiagramNode['role'], string> = {
-  person: 'Person',
-  system: 'Software system',
-  'external-system': 'Other software system',
-  container: 'Container',
-  datastore: 'Data store',
 }
 
 export type Tone = 'ok' | 'progress' | 'waiting' | 'error' | 'unknown'
@@ -26,8 +16,8 @@ export interface PhaseInfo {
   explanation: string
 }
 
-/** The Container phase as a badge label, colour tone and one-line explanation. */
-export function describeContainerPhase(phase: ContainerPhase | undefined): PhaseInfo {
+/** The Unit phase as a badge label, colour tone and one-line explanation. */
+export function describeUnitPhase(phase: UnitPhase | undefined): PhaseInfo {
   switch (phase) {
     case 'Ready':
       return { label: 'Ready', tone: 'ok', explanation: 'Its repository exists and the starter code is pushed.' }
@@ -49,7 +39,7 @@ export function describeContainerPhase(phase: ContainerPhase | undefined): Phase
       return {
         label: 'No status yet',
         tone: 'unknown',
-        explanation: 'The factory has not reported on this container yet.',
+        explanation: 'The factory has not reported on this unit yet.',
       }
   }
 }
@@ -78,7 +68,7 @@ export function describeCrewPhase(phase: CrewPhase | undefined): PhaseInfo {
 export function describeTaskPhase(phase: TaskPhase | undefined): PhaseInfo {
   switch (phase) {
     case 'Pending':
-      return { label: 'Queued', tone: 'waiting', explanation: 'Waits for its Container, an earlier Task or a slot.' }
+      return { label: 'Queued', tone: 'waiting', explanation: 'Waits for its Unit, an earlier Task or a slot.' }
     case 'Implementing':
       return { label: 'Implementing', tone: 'progress', explanation: 'The agent writes the change in a sandbox.' }
     case 'Checking':
@@ -129,7 +119,7 @@ export function describeSessionPhase(phase: SessionPhase | undefined): { label: 
   }
 }
 
-const CONTAINER_TYPES: Record<ContainerType, string> = {
+const UNIT_TYPES: Record<UnitType, string> = {
   'static-site': 'static site',
   service: 'service',
   job: 'job',
@@ -141,9 +131,9 @@ const CONTAINER_TYPES: Record<ContainerType, string> = {
   function: 'serverless function',
 }
 
-/** The Container type in words, such as "static site". */
-export function describeContainerType(type: string | undefined): string {
-  return (type && CONTAINER_TYPES[type as ContainerType]) || type || 'unknown type'
+/** The Unit type in words, such as "static site". */
+export function describeUnitType(type: string | undefined): string {
+  return (type && UNIT_TYPES[type as UnitType]) || type || 'unknown type'
 }
 
 export interface ConditionInfo {
@@ -164,8 +154,8 @@ const WORDING: Record<string, Wording> = {
     unknown: 'Not checked yet whether everything it refers to exists',
   },
   ChoicesValid: {
-    yes: 'Its templates all support this type of container',
-    no: 'One of its templates does not support this type of container',
+    yes: 'Its templates all support this type of unit',
+    no: 'One of its templates does not support this type of unit',
     unknown: 'Its template choices have not been checked yet',
   },
   RepositoryCreated: {
@@ -179,9 +169,9 @@ const WORDING: Record<string, Wording> = {
     unknown: 'The starter code has not been pushed yet',
   },
   Applied: {
-    yes: 'Built into the repository when it was scaffolded',
-    no: 'Not built into the repository',
-    unknown: 'Not known yet whether this is built into the repository',
+    yes: 'Its Connectors were built into the repository when it was scaffolded',
+    no: 'Not all its Connectors are built into the repository',
+    unknown: 'Not known yet whether its Connectors are built into the repository',
   },
   Deployed: {
     yes: 'Every deploy target runs the version it should',
@@ -194,9 +184,9 @@ const WORDING: Record<string, Wording> = {
     unknown: 'Not checked yet whether its Bundle still names what it was scaffolded from',
   },
   DomainsApplied: {
-    yes: 'Its system’s Domains are the ones it was scaffolded with',
-    no: 'Its system’s Domains changed since it was scaffolded',
-    unknown: 'Not checked yet whether its system’s Domains are the ones it was scaffolded with',
+    yes: 'Its Problem’s Domains are the ones it was scaffolded with',
+    no: 'Its Problem’s Domains changed since it was scaffolded',
+    unknown: 'Not checked yet whether its Problem’s Domains are the ones it was scaffolded with',
   },
 }
 
@@ -205,15 +195,15 @@ const WORDING: Record<string, Wording> = {
 const REASON_WORDING: Record<string, string> = {
   AddedAfterScaffold: 'Added after scaffolding, so the repository does not include it',
   'DomainsApplied.AddedAfterScaffold':
-    'Its system’s Domains changed after the scaffold; the repository keeps the ones it was scaffolded with',
+    'Its Problem’s Domains changed after the scaffold; the repository keeps the ones it was scaffolded with',
   BundleChanged: 'Its Bundle changed or is gone since the scaffold; the repository keeps what it was scaffolded from',
-  WaitingForScaffold: 'Will be built in when the container is scaffolded',
+  WaitingForScaffold: 'Will be built in when the unit is scaffolded',
   Scaffolding: 'Being scaffolded right now',
-  Settling: 'Waiting a few seconds after its creation, so the relationships applied with it are counted',
+  Settling: 'Waiting a few seconds after its creation, so the Connectors applied with it are counted',
   ForeignCommits: 'The repository already had commits the factory did not make, so it stopped',
   LayerConflict: 'Two templates wanted to write the same file',
   NothingToAdopt: 'The repository to adopt has no commits',
-  IdentityMismatch: 'The adopted repository’s .thopus.yaml does not name this container',
+  IdentityMismatch: 'The adopted repository’s .thopus.yaml does not name this unit',
   // A Standard comes into an adopted repository as a pull request a person merges or closes (#97, #172).
   PullRequestOpen:
     'A pull request brings its Standard’s files into the adopted repository, and waits for a person to merge or close it',
@@ -222,10 +212,10 @@ const REASON_WORDING: Record<string, string> = {
   // Said of that pull request and of an ordinary update's alike: the condition alone doesn't tell the two apart.
   'StandardUpdated.UpdateClosed': 'Its Standard’s pull request was closed without merging',
   'StandardUpdated.UnsupportedFramework':
-    'Its Standard fits only the Frameworks it lists, and this container names none of them',
+    'Its Standard fits only the Frameworks it lists, and this unit names none of them',
   NoMatchingCheck:
-    'Main reports none of the checks this container names, so main isn’t protected and no agent works on the repository',
-  ContainerNotProtected: 'Its container’s main isn’t protected yet, and agents work only on protected repositories',
+    'Main reports none of the checks this unit names, so main isn’t protected and no agent works on the repository',
+  UnitNotProtected: 'Its unit’s main isn’t protected yet, and agents work only on protected repositories',
   UnsupportedCI: 'A template has CI files, but none for the Git host’s CI system',
   UnpinnedRef: 'A template points to a branch instead of a fixed version',
   TemplatePathNotFound: 'A template’s directory is not in its repository at the pinned version',
@@ -238,18 +228,18 @@ const WAITING_REASONS = new Set([
   'Scaffolding',
   'Settling',
   'NotFound',
-  // A Container's Deployed while a deploy is on its way or held (docs/plans/done/deploy.md, decision 6).
+  // A Unit's Deployed while a deploy is on its way or held (docs/plans/done/deploy.md, decision 6).
   'WaitingForApproval',
   'WaitingForPrevious',
   'Deploying',
   'NoRelease',
-  // A Ready Container's Bundle changed: reported, never applied (docs/plans/done/catalog-bundles.md, decision 6).
+  // A Ready Unit's Bundle changed: reported, never applied (docs/plans/done/catalog-bundles.md, decision 6).
   'BundleChanged',
   // The pull request that brings a Standard into an adopted repository waits to be read (#172).
   'PullRequestOpen',
 ])
 
-// A Brief's conditions that flag something for a person: False is the calm state.
+// A Problem's conditions that flag something for a person: False is the calm state.
 const FLAGS = new Set(['NeedsInput', 'NeedsYou', 'IssuesFailed', 'Paused'])
 
 /** Turns a condition into a sentence and a tone for its icon. */
@@ -302,7 +292,7 @@ export function timeAgo(iso: string | undefined, now: number): string {
   return `${Math.floor(hours / 24)} d ago`
 }
 
-/** "1 container", "2 containers". */
+/** "1 unit", "2 units". */
 export function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { demoFactory, demoHealth } from '../demo/factoryFixture'
 import type { FactoryHealth } from '../k8s/health'
-import type { Agent, Brief, Container, Crew, Session, Task, TaskTransition } from '../k8s/types'
-import { attention, attentionKey, briefOn, recentStall } from './attention'
+import type { Agent, Problem, Unit, Crew, Session, Task, TaskTransition } from '../k8s/types'
+import { attention, attentionKey, problemOn, recentStall } from './attention'
 import { activeCrewTasks, crewDoing, crewSummaries, crewSummary } from './crews'
 import {
   agentBackAt,
@@ -28,7 +28,7 @@ const at = (min: number) => new Date(T0 + min * 60_000).toISOString()
 function task(name: string, status: Task['status'] = {}, created = at(0)): Task {
   return {
     metadata: { name, namespace: 'apps', creationTimestamp: created },
-    spec: { containerRef: { name: 'image-shrink' }, agentRef: { name: 'claude' }, goal: 'Build it' },
+    spec: { unitRef: { name: 'image-shrink' }, agentRef: { name: 'claude' }, goal: 'Build it' },
     status,
   }
 }
@@ -43,7 +43,7 @@ function issueTask(status: Task['status'] = {}): Task {
       labels: { 'factory.thopus.io/crew': 'cel-language-server', 'factory.thopus.io/issue': '3' },
     },
     spec: {
-      containerRef: { name: 'cel-language-server' },
+      unitRef: { name: 'cel-language-server' },
       agentRef: { name: 'claude-implementer' },
       reviewerRef: { name: 'claude-reviewer' },
       issue: 3,
@@ -271,13 +271,13 @@ describe('attention', () => {
   })
 
   it('is empty when all is well', () => {
-    expect(attention({ tasks: [merged], containers: [], sessions: [], health: health(), now: T0 })).toEqual([])
+    expect(attention({ tasks: [merged], units: [], sessions: [], health: health(), now: T0 })).toEqual([])
   })
 
   it('names a component that is down, errors first', () => {
     const items = attention({
       tasks: [task('stuck', { phase: 'Checking', history: [step(0, 'Checking', 1, 'Checking')] })],
-      containers: [],
+      units: [],
       sessions: [],
       health: health({
         components: [
@@ -316,7 +316,7 @@ describe('attention', () => {
       ({ metadata: { name, namespace: 'apps' }, spec: {}, status: { phase: 'Stale', lastHeartbeat: at(0) } }) as Session
     const sessions = [stale('b'), stale('a'), stale('c')]
     for (const input of [sessions, [...sessions].reverse()]) {
-      const items = attention({ tasks: [], containers: [], sessions: input, health: health(), now: T0 })
+      const items = attention({ tasks: [], units: [], sessions: input, health: health(), now: T0 })
       expect(items.map((i) => i.title)).toEqual([
         'Session apps/a is stale',
         'Session apps/b is stale',
@@ -327,7 +327,7 @@ describe('attention', () => {
 
   it('lists each failed read once, under a key of its own', () => {
     const errors = ['/api/v1/pods: 404 not found', '/api/v1/nodes: 404 not found', '/api/v1/pods: 404 not found']
-    const items = attention({ tasks: [], containers: [], sessions: [], health: health({ errors }), now: T0 })
+    const items = attention({ tasks: [], units: [], sessions: [], health: health({ errors }), now: T0 })
     expect(items.map((i) => i.detail)).toEqual(['/api/v1/nodes: 404 not found', '/api/v1/pods: 404 not found'])
     expect(new Set(items.map(attentionKey)).size).toBe(items.length)
   })
@@ -335,7 +335,7 @@ describe('attention', () => {
   it('warns when a node runs out of memory', () => {
     const full = health()
     full.nodes[0].memoryBytes = 15 * 2 ** 30
-    expect(attention({ tasks: [], containers: [], sessions: [], health: full, now: T0 })[0].title).toBe(
+    expect(attention({ tasks: [], units: [], sessions: [], health: full, now: T0 })[0].title).toBe(
       'Node kind memory at 94%',
     )
   })
@@ -347,34 +347,34 @@ describe('attention', () => {
       { ...node, name: 'worker-a' },
       { ...node, name: 'worker-b' },
     ]
-    expect(attention({ tasks: [], containers: [], sessions: [], health: full, now: T0 }).map((i) => i.title)).toEqual([
+    expect(attention({ tasks: [], units: [], sessions: [], health: full, now: T0 }).map((i) => i.title)).toEqual([
       'Node worker-a memory at 94%',
       'Node worker-b memory at 94%',
     ])
   })
 
-  it('lists recent failures, failed Containers and stale Sessions', () => {
+  it('lists recent failures, failed Units and stale Sessions', () => {
     const failed = task('qr-scanner-v1', {
       phase: 'Failed',
       completedAt: at(0),
       conditions: [{ type: 'Succeeded', status: 'False', reason: 'RoundsExhausted', message: 'Failed after 4 rounds' }],
     })
-    const container = {
+    const unit = {
       metadata: { name: 'web', namespace: 'webshop' },
       spec: {},
       status: {
         phase: 'Failed',
         conditions: [{ type: 'ChoicesValid', status: 'False', message: 'python-fastapi does not support static-site' }],
       },
-    } as unknown as Container
+    } as unknown as Unit
     const session = {
       metadata: { name: 's1', namespace: 'webshop' },
-      spec: { containerRef: { name: 'orders-api' }, actor: 'human' },
+      spec: { unitRef: { name: 'orders-api' }, actor: 'human' },
       status: { phase: 'Stale', lastHeartbeat: at(-5) },
     } as Session
-    const items = attention({ tasks: [failed], containers: [container], sessions: [session], now: T0 + 60_000 })
+    const items = attention({ tasks: [failed], units: [unit], sessions: [session], now: T0 + 60_000 })
     expect(items.map((i) => i.title)).toEqual([
-      'Container webshop/web failed',
+      'Unit webshop/web failed',
       'Session webshop/s1 is stale',
       'Task apps/qr-scanner-v1 failed',
     ])
@@ -397,7 +397,7 @@ describe('attention', () => {
         },
       ],
     })
-    const items = attention({ tasks: [waiting], containers: [], sessions: [], now })
+    const items = attention({ tasks: [waiting], units: [], sessions: [], now })
     expect(items).toEqual([
       {
         level: 'warning',
@@ -418,27 +418,27 @@ describe('attention', () => {
           {
             type: 'Ready',
             status: 'False',
-            reason: 'ContainerNotReady',
-            message: 'Waiting for Container vscode-extension to be Ready',
+            reason: 'UnitNotReady',
+            message: 'Waiting for Unit vscode-extension to be Ready',
           },
         ],
       },
     )
     const fine = crew('cel-language-server', {}, { phase: 'Idle', conditions: [{ type: 'Ready', status: 'True' }] })
     const paused = crew('paused', { paused: true }, { phase: 'Paused' })
-    const items = attention({ tasks: [], containers: [], sessions: [], crews: [fine, blocked, paused], now: T0 })
+    const items = attention({ tasks: [], units: [], sessions: [], crews: [fine, blocked, paused], now: T0 })
     expect(items).toEqual([
       {
         level: 'warning',
         title: 'Crew tools/vscode-extension can’t pick up issues',
-        detail: 'Waiting for Container vscode-extension to be Ready',
+        detail: 'Waiting for Unit vscode-extension to be Ready',
       },
     ])
   })
 
-  it('names the Brief that watches an item, and when it acts', () => {
+  it('names the Problem that watches an item, and when it acts', () => {
     const now = new Date(2026, 9, 2, 12, 0).getTime()
-    const watcher: Brief = {
+    const watcher: Problem = {
       metadata: { name: 'cel-lens', namespace: 'tools' },
       spec: { idea: 'A CEL lens', autopilot: 'On' },
       status: {
@@ -449,13 +449,13 @@ describe('attention', () => {
             reason: 'Its agent is back after a usage limit.',
             actsAt: new Date(2026, 9, 2, 14, 0).toISOString(),
           },
-          { kind: 'Container', name: 'quiet', reason: 'It acts once this changes.' },
+          { kind: 'Unit', name: 'quiet', reason: 'It acts once this changes.' },
         ],
         needsYou: [{ kind: 'Crew', name: 'vscode-extension', question: 'Its Agent is missing.' }],
       },
     }
-    // Same names in another namespace are another Brief's business.
-    const elsewhere: Brief = { ...watcher, metadata: { name: 'other', namespace: 'apps' } }
+    // Same names in another namespace are another Problem's business.
+    const elsewhere: Problem = { ...watcher, metadata: { name: 'other', namespace: 'apps' } }
     const waiting = issueTask({
       phase: 'Implementing',
       agentBackAt: new Date(2026, 9, 2, 13, 0).toISOString(),
@@ -468,23 +468,23 @@ describe('attention', () => {
     )
     const items = attention({
       tasks: [waiting],
-      containers: [],
+      units: [],
       sessions: [],
       crews: [blocked],
-      briefs: [elsewhere, watcher],
+      problems: [elsewhere, watcher],
       now,
     })
-    expect(items.map((i) => i.brief)).toEqual([
-      { name: 'cel-lens', note: 'On Brief cel-lens’s Needs you list.' },
-      { name: 'cel-lens', note: 'Brief cel-lens acts after 14:00 if this hasn’t healed.' },
+    expect(items.map((i) => i.problem)).toEqual([
+      { name: 'cel-lens', note: 'On Problem cel-lens’s Needs you list.' },
+      { name: 'cel-lens', note: 'Problem cel-lens acts after 14:00 if this hasn’t healed.' },
     ])
-    expect(briefOn([watcher], 'Container', 'tools', 'quiet', now)).toEqual({
+    expect(problemOn([watcher], 'Unit', 'tools', 'quiet', now)).toEqual({
       name: 'cel-lens',
-      note: 'Brief cel-lens leaves it alone until it changes.',
+      note: 'Problem cel-lens leaves it alone until it changes.',
     })
-    // A Task by that name is not the Container; nothing names an item no Brief lists.
-    expect(briefOn([watcher], 'Task', 'tools', 'quiet', now)).toBeUndefined()
-    expect(attention({ tasks: [waiting], containers: [], sessions: [], now })[0].brief).toBeUndefined()
+    // A Task by that name is not the Unit; nothing names an item no Problem lists.
+    expect(problemOn([watcher], 'Task', 'tools', 'quiet', now)).toBeUndefined()
+    expect(attention({ tasks: [waiting], units: [], sessions: [], now })[0].problem).toBeUndefined()
   })
 
   it('drops a failure a newer Task for the same issue answered, one line per issue', () => {
@@ -496,37 +496,37 @@ describe('attention', () => {
     const first = attempt('cel-language-server-3', 0, failed(10))
     const second = attempt('cel-language-server-3-2', 20, failed(30))
     const third = attempt('cel-language-server-3-3', 40, failed(50))
-    const items = attention({ tasks: [third, first, second], containers: [], sessions: [], now: T0 + 60 * 60_000 })
+    const items = attention({ tasks: [third, first, second], units: [], sessions: [], now: T0 + 60 * 60_000 })
     expect(items.map((i) => i.task)).toEqual(['tools/cel-language-server-3-3'])
 
     // A retry that is still running answers the failure, whatever its phase.
     const retry = attempt('cel-language-server-3-4', 55, { phase: 'Implementing' })
-    const all = attention({ tasks: [first, second, third, retry], containers: [], sessions: [], now: T0 + 60 * 60_000 })
+    const all = attention({ tasks: [first, second, third, retry], units: [], sessions: [], now: T0 + 60 * 60_000 })
     expect(all.filter((i) => i.title.endsWith('failed'))).toEqual([])
 
-    // Another issue, another Container or another namespace is not an answer.
+    // Another issue, another Unit or another namespace is not an answer.
     const otherIssue: Task = { ...retry, spec: { ...retry.spec, issue: 4 } }
     const otherNamespace: Task = { ...retry, metadata: { ...retry.metadata, namespace: 'apps' } }
     const goal = task('later', {}, at(55))
     expect(
       attention({
         tasks: [first, otherIssue, otherNamespace, goal],
-        containers: [],
+        units: [],
         sessions: [],
         now: T0 + 60 * 60_000,
       }).map((i) => i.task),
     ).toContain('tools/cel-language-server-3')
   })
 
-  it('drops a failure a Brief answered with a retry or a close, and keeps an unanswered one', () => {
+  it('drops a failure a Problem answered with a retry or a close, and keeps an unanswered one', () => {
     const failed = issueTask({ phase: 'Failed', completedAt: at(10) })
-    const tended = (answer: 'retry' | 'close' | 'wait' | 'ask', min: number): Brief => ({
+    const tended = (answer: 'retry' | 'close' | 'wait' | 'ask', min: number): Problem => ({
       metadata: { name: 'cel-lens', namespace: 'tools' },
       spec: { idea: 'A CEL lens' },
-      status: { tended: [{ container: 'cel-language-server', number: 3, answer, at: at(min), round: 2 }] },
+      status: { tended: [{ unit: 'cel-language-server', number: 3, answer, at: at(min), round: 2 }] },
     })
-    const list = (briefs: Brief[]) =>
-      attention({ tasks: [failed], containers: [], sessions: [], briefs, now: T0 + 60 * 60_000 }).map((i) => i.task)
+    const list = (problems: Problem[]) =>
+      attention({ tasks: [failed], units: [], sessions: [], problems, now: T0 + 60 * 60_000 }).map((i) => i.task)
     expect(list([tended('close', 20)])).toEqual([])
     expect(list([tended('retry', 20)])).toEqual([])
     // Waiting or asking still needs the person; an answer from before this failure was about an earlier one.
@@ -538,7 +538,7 @@ describe('attention', () => {
 
   it('forgets failures older than a day', () => {
     const old = task('old', { phase: 'Failed', completedAt: at(0) })
-    expect(attention({ tasks: [old], containers: [], sessions: [], now: T0 + 25 * 60 * 60_000 })).toEqual([])
+    expect(attention({ tasks: [old], units: [], sessions: [], now: T0 + 25 * 60 * 60_000 })).toEqual([])
   })
 })
 
@@ -639,7 +639,7 @@ function crew(name: string, spec: Partial<Crew['spec']> = {}, status: Crew['stat
   return {
     metadata: { name, namespace: 'tools' },
     spec: {
-      containerRef: { name },
+      unitRef: { name },
       implementer: { name: 'claude-implementer' },
       reviewer: { name: 'claude-reviewer' },
       ...spec,
@@ -672,7 +672,7 @@ describe('crewSummary', () => {
       name: 'cel-language-server',
       title: 'Language server crew',
       description: undefined,
-      container: 'cel-language-server',
+      unit: 'cel-language-server',
       phase: 'Working',
       paused: false,
       notReady: undefined,
@@ -823,7 +823,7 @@ describe('recentStall', () => {
   it('is on the attention list', () => {
     const items = attention({
       tasks: [],
-      containers: [],
+      units: [],
       sessions: [],
       health: {
         generatedAt: at(0),
@@ -879,10 +879,10 @@ describe('the demo', () => {
     expect(titles).toContain('Crew webshop/catalog-api can’t pick up issues')
   })
 
-  it('names the webshop Brief on the agent wait', () => {
+  it('names the webshop Problem on the agent wait', () => {
     const items = attention({ ...data, health: demoHealth(T0), now: T0 })
     const wait = items.find((i) => i.task === 'webshop/orders-api-14')
-    expect(wait?.brief?.note).toMatch(/^Brief webshop acts after .* if this hasn’t healed\.$/)
+    expect(wait?.problem?.note).toMatch(/^Problem webshop acts after .* if this hasn’t healed\.$/)
   })
 })
 
@@ -912,7 +912,7 @@ describe('activeCrewTasks', () => {
     ])
   })
 
-  it('skips Tasks that are not active or not seen, and Containers out of scope', () => {
+  it('skips Tasks that are not active or not seen, and Units out of scope', () => {
     expect(activeCrewTasks([working], tasks, agents, ['other'])).toEqual([])
     expect(activeCrewTasks([working], [], agents, ['cel-language-server'])).toEqual([])
     expect(activeCrewTasks([crew('cel-language-server')], tasks, agents, ['cel-language-server'])).toEqual([])

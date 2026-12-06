@@ -58,7 +58,7 @@ func templateRepo(t *testing.T) (string, string) {
 	ctx := context.Background()
 	dir := bareRepo(t)
 	first, err := PushInitialCommit(ctx, dir, nil, scaffold.Tree{
-		"README.md.tmpl":   {Data: []byte("# {{ .Container }}\n")},
+		"README.md.tmpl":   {Data: []byte("# {{ .Unit }}\n")},
 		"scripts/setup.sh": {Data: []byte("#!/bin/sh\necho hi\n"), Executable: true},
 		".thopus/x.json":   {Data: []byte("{}")},
 	}, "Template v1", testAuthor)
@@ -107,7 +107,7 @@ func TestFetchTemplate(t *testing.T) {
 			if err != nil {
 				t.Fatalf("FetchTemplate() error = %v", err)
 			}
-			if got := string(tree["README.md.tmpl"].Data); got != "# {{ .Container }}\n" {
+			if got := string(tree["README.md.tmpl"].Data); got != "# {{ .Unit }}\n" {
 				t.Errorf("README.md.tmpl = %q, want the file at the pinned ref", got)
 			}
 			if !tree["scripts/setup.sh"].Executable {
@@ -147,7 +147,7 @@ func TestFetchTemplatePath(t *testing.T) {
 	dir := bareRepo(t)
 	first, err := PushInitialCommit(ctx, dir, nil, scaffold.Tree{
 		"CLAUDE.md":                       {Data: []byte("# church-ops\n")},
-		"model/system.yaml":               {Data: []byte("kind: SoftwareSystem\n")},
+		"model/system.yaml":               {Data: []byte("kind: Problem\n")},
 		"domains/ops/README.md":           {Data: []byte("# Ops\n")},
 		"domains/ops/glossary/members.md": {Data: []byte("# Members\n")},
 	}, "church-ops v1", testAuthor)
@@ -250,7 +250,7 @@ func TestHistoryAndInitialCommit(t *testing.T) {
 	}
 
 	files := scaffold.Tree{"a.txt": {Data: []byte("a")}, "dir/run.sh": {Data: []byte("#!/bin/sh"), Executable: true}}
-	hash, err := PushInitialCommit(ctx, dir, nil, files, "Scaffold x\n\nthopus-Container: p/x\n", testAuthor)
+	hash, err := PushInitialCommit(ctx, dir, nil, files, "Scaffold x\n\nthopus-Unit: p/x\n", testAuthor)
 	if err != nil {
 		t.Fatalf("pushInitialCommit() error = %v", err)
 	}
@@ -259,7 +259,7 @@ func TestHistoryAndInitialCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(commits) != 1 || commits[0].Hash != hash || !strings.Contains(commits[0].Message, "thopus-Container: p/x") {
+	if len(commits) != 1 || commits[0].Hash != hash || !strings.Contains(commits[0].Message, "thopus-Unit: p/x") {
 		t.Fatalf("history() = %+v, want the one initial commit %s", commits, hash)
 	}
 

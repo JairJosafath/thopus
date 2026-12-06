@@ -26,7 +26,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -36,14 +36,14 @@ import (
 func TestBuildRunnerPod(t *testing.T) {
 	in := runnerPodInput{namespace: "shop", provider: "forge", gitURL: "http://forge.forge.svc.cluster.local:3000",
 		tokenSecret: ciRunnerTokenSecret("forge"),
-		runner:      c4v1beta1.CIRunnerSpec{Label: "go", Image: "thopus/runner-go:dev", Size: 1, GoCache: true},
+		runner:      factoryv1beta1.CIRunnerSpec{Label: "go", Image: "thopus/runner-go:dev", Size: 1, GoCache: true},
 		goCache:     true}
 	pod := buildRunnerPod(in)
 	if pod.GenerateName != "ci-forge-go-" || pod.Namespace != "shop" {
 		t.Errorf("named %q in %q, want ci-forge-go- in shop", pod.GenerateName, pod.Namespace)
 	}
 	for k, v := range map[string]string{LabelCIRunner: ciRunnerValue, LabelCIGitProvider: "forge", LabelCILabel: "go",
-		c4v1beta1.LabelProject: "shop"} {
+		factoryv1beta1.LabelProject: "shop"} {
 		if pod.Labels[k] != v {
 			t.Errorf("label %s = %q, want %q", k, pod.Labels[k], v)
 		}
@@ -85,7 +85,7 @@ func TestBuildRunnerPod(t *testing.T) {
 // without --go-cache-storage-class or the label's goCache, no cache and no job.env.
 func TestBuildRunnerPodGoCache(t *testing.T) {
 	in := runnerPodInput{namespace: "shop", provider: "forge", tokenSecret: ciRunnerTokenSecret("forge"),
-		runner:  c4v1beta1.CIRunnerSpec{Label: "go", Image: "thopus/runner-go:dev", GoCache: true},
+		runner:  factoryv1beta1.CIRunnerSpec{Label: "go", Image: "thopus/runner-go:dev", GoCache: true},
 		goCache: true}
 	pod := buildRunnerPod(in)
 	for _, v := range pod.Spec.Volumes {
@@ -131,7 +131,7 @@ func TestBuildRunnerPodSharedPullSecrets(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			in := runnerPodInput{namespace: "cel-lens", provider: "forge", tokenSecret: ciRunnerTokenSecret("forge"),
-				runner:      c4v1beta1.CIRunnerSpec{Label: "go", Image: "ghcr.io/jairjosafath/thopus/runner-go:0.30.0"},
+				runner:      factoryv1beta1.CIRunnerSpec{Label: "go", Image: "ghcr.io/jairjosafath/thopus/runner-go:0.30.0"},
 				pullSecrets: tt.secrets}
 			if got := buildRunnerPod(in).Spec.ImagePullSecrets; len(got)+len(tt.want) > 0 && !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("imagePullSecrets %v, want %v", got, tt.want)
@@ -146,7 +146,7 @@ func TestBuildRunnerPodSharedPullSecrets(t *testing.T) {
 // reach through the same job.env as the go pods'.
 func TestBuildRunnerPodGoReleaseMountsNoNodeCache(t *testing.T) {
 	in := runnerPodInput{namespace: "shop", provider: "forge", tokenSecret: ciRunnerTokenSecret("forge"),
-		runner:  c4v1beta1.CIRunnerSpec{Label: "go-release", Image: "thopus/runner-go:dev", FreshGoCache: true},
+		runner:  factoryv1beta1.CIRunnerSpec{Label: "go-release", Image: "thopus/runner-go:dev", FreshGoCache: true},
 		goCache: true}
 	pod := buildRunnerPod(in)
 	if pod.GenerateName != "ci-forge-go-release-" || pod.Labels[LabelCILabel] != "go-release" {

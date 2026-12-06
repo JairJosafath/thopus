@@ -154,7 +154,7 @@ func ParseAlertmanager(body []byte, labels AlertLabels) (alerts []Alert, more in
 			Description: alertBlock(firstNonEmpty(in.Annotations["description"], in.Annotations["message"]), maxAlertDescription),
 			StartsAt:    alertTime(in.StartsAt),
 			URL:         firstAlertURL(in.GeneratorURL, d.ExternalURL),
-			Container:   alertLine(in.Labels[labels.Container], maxAlertHint),
+			Unit:        alertLine(in.Labels[labels.Unit], maxAlertHint),
 			Namespace:   alertLine(in.Labels[labels.Namespace], maxAlertHint),
 		}
 		if a.Resolved {
@@ -242,7 +242,7 @@ type sentryIssue struct {
 // same alert. An issue that was resolved (issue, action resolved) is that
 // alert, resolved. Every other resource and action is Sentry's but no alert:
 // no alerts and no error. A Sentry alert names no namespace: its project
-// leads to its Container (AlertContainer).
+// leads to its Unit (AlertUnit).
 func ParseSentry(resource string, body []byte, labels AlertLabels) ([]Alert, error) {
 	var d sentryDelivery
 	if err := json.Unmarshal(body, &d); err != nil {
@@ -253,7 +253,7 @@ func ParseSentry(resource string, body []byte, labels AlertLabels) ([]Alert, err
 		if d.Data.Event == nil {
 			return nil, errors.New("not a Sentry issue alert: it holds no data.event")
 		}
-		return []Alert{sentryIssueAlert(d, labels.withDefaults().Container)}, nil
+		return []Alert{sentryIssueAlert(d, labels.withDefaults().Unit)}, nil
 	case SentryResourceIssue:
 		if d.Data.Issue == nil {
 			return nil, errors.New("not a Sentry issue delivery: it holds no data.issue")
@@ -266,7 +266,7 @@ func ParseSentry(resource string, body []byte, labels AlertLabels) ([]Alert, err
 	return nil, nil
 }
 
-func sentryIssueAlert(d sentryDelivery, containerLabel string) Alert {
+func sentryIssueAlert(d sentryDelivery, unitLabel string) Alert {
 	e := d.Data.Event
 	tags := sentryTags(e.Tags)
 	project := sentryProjectOfURL(string(e.URL))
@@ -281,13 +281,13 @@ func sentryIssueAlert(d sentryDelivery, containerLabel string) Alert {
 		}
 	}
 	a := Alert{
-		Key:       sentryKey(string(e.IssueID), project, string(e.Title)),
-		Name:      alertLine(string(e.Title), maxAlertName),
-		Summary:   alertLine(string(e.Culprit), maxAlertSummary),
-		StartsAt:  alertTime(string(e.Datetime)),
-		URL:       firstAlertURL(string(e.WebURL), string(e.IssueURL), string(e.URL)),
-		Container: alertLine(tags[containerLabel], maxAlertHint),
-		Project:   alertLine(project, maxAlertHint),
+		Key:      sentryKey(string(e.IssueID), project, string(e.Title)),
+		Name:     alertLine(string(e.Title), maxAlertName),
+		Summary:  alertLine(string(e.Culprit), maxAlertSummary),
+		StartsAt: alertTime(string(e.Datetime)),
+		URL:      firstAlertURL(string(e.WebURL), string(e.IssueURL), string(e.URL)),
+		Unit:     alertLine(tags[unitLabel], maxAlertHint),
+		Project:  alertLine(project, maxAlertHint),
 	}
 	if message := alertBlock(string(e.Message), maxAlertDescription); message != a.Name {
 		a.Description = message
@@ -377,7 +377,7 @@ type genericAlert struct {
 	Title       jsonText            `json:"title"`
 	Summary     jsonText            `json:"summary"`
 	Description jsonText            `json:"description"`
-	Container   jsonText            `json:"container"`
+	Unit        jsonText            `json:"unit"`
 	Namespace   jsonText            `json:"namespace"`
 	StartsAt    jsonText            `json:"startsAt"`
 	EndsAt      jsonText            `json:"endsAt"`
@@ -390,7 +390,7 @@ type genericAlert struct {
 // and optionally key, status (firing or resolved), summary, description,
 // container, namespace, startsAt, endsAt, url, labels and annotations. Its
 // key is a digest of key, or of the title when it gives none. A label of the
-// AlertSource's names (names) says the Container or the namespace when the
+// AlertSource's names (names) says the Unit or the namespace when the
 // field of that name doesn't.
 func ParseGenericAlert(body []byte, names AlertLabels) ([]Alert, error) {
 	var in genericAlert
@@ -417,7 +417,7 @@ func ParseGenericAlert(body []byte, names AlertLabels) ([]Alert, error) {
 		Description: alertBlock(string(in.Description), maxAlertDescription),
 		StartsAt:    alertTime(string(in.StartsAt)),
 		URL:         alertURL(string(in.URL)),
-		Container:   alertLine(firstNonEmpty(string(in.Container), labels[names.Container]), maxAlertHint),
+		Unit:        alertLine(firstNonEmpty(string(in.Unit), labels[names.Unit]), maxAlertHint),
 		Namespace:   alertLine(firstNonEmpty(string(in.Namespace), labels[names.Namespace]), maxAlertHint),
 	}
 	if a.Resolved {

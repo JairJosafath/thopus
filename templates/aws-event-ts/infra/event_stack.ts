@@ -20,7 +20,7 @@ import path from 'node:path';
 import { Alarms } from './alarms';
 import { Backups } from './backups';
 import { DATA_STORES } from './connectors';
-import type { Connect, DataStore } from './connectors';
+import type { Connect, ConnectorStore } from './connectors';
 import { TIER_RULES } from './standard';
 import type { Operations, Tier } from './standard';
 
@@ -32,7 +32,7 @@ export const DETAIL_TYPE = 'ItemSubmitted';
 
 /**
  * The events the rule sends to the function: an `ItemSubmitted` whose
- * source is `source`, the Container's name, on the account's default event
+ * source is `source`, the Unit's name, on the account's default event
  * bus. Change it here.
  */
 export function eventPatternFor(source: string): EventPattern {
@@ -115,18 +115,18 @@ export const LOST_EVENT_METRICS = ['FailedInvocations', 'InvocationsFailedToBeSe
 
 /** What the stack is built for. */
 export interface EventStackProps extends StackProps {
-  /** Who sends the events the rule matches: the Container's name. */
+  /** Who sends the events the rule matches: the Unit's name. */
   readonly source: string;
   /** Where it runs, which decides what it keeps, backs up and traces. */
   readonly tier: Tier;
-  /** What the Container promises whatever the tier: `OPERATIONS`. */
+  /** What the Unit promises whatever the tier: `OPERATIONS`. */
   readonly operations: Operations;
   /** The data stores it connects the function to: `DATA_STORES` unless a test names others. */
   readonly dataStores?: readonly (readonly [string, Connect])[];
 }
 
 /**
- * The Container's one stack: an EventBridge rule on the default event bus
+ * The Unit's one stack: an EventBridge rule on the default event bus
  * that sends the events matching `eventPatternFor` to a Lambda function,
  * which stores the item each carries in a DynamoDB table. Only that rule may
  * invoke the function. An event the rule can't hand to Lambda, and an event
@@ -236,12 +236,12 @@ export class EventStack extends Stack {
       'dynamodb:UpdateItem',
       'dynamodb:DeleteItem',
     );
-    // The DataStores the Container's Relationships name, from their
+    // The data stores the Unit's connectorRefs name, from their
     // Connectors: a table or an Aurora cluster each.
     const stores = (props.dataStores ?? DATA_STORES).map(
       ([name, connect]) => [name, connect(this, handler, rules)] as const,
     );
-    const isTable = (store: DataStore): store is Table => store instanceof Table;
+    const isTable = (store: ConnectorStore): store is Table => store instanceof Table;
     const tables = stores.flatMap(([name, store]) =>
       isTable(store) ? [[name, store] as const] : [],
     );

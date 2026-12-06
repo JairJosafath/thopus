@@ -26,7 +26,7 @@ import (
 
 	utilyaml "k8s.io/apimachinery/pkg/util/yaml"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // crdStorage is the part of a CRD this test reads.
@@ -64,12 +64,12 @@ func groupCRDs(t *testing.T) map[string]crdStorage {
 		if err := utilyaml.Unmarshal(data, &crd); err != nil {
 			t.Fatalf("%s: %v", file, err)
 		}
-		if crd.Spec.Group == c4v1beta1.GroupVersion.Group {
+		if crd.Spec.Group == factoryv1beta1.GroupVersion.Group {
 			crds[filepath.Base(file)] = crd
 		}
 	}
 	if len(crds) == 0 {
-		t.Fatalf("no %s CRDs in config/crd/bases", c4v1beta1.GroupVersion.Group)
+		t.Fatalf("no %s CRDs in config/crd/bases", factoryv1beta1.GroupVersion.Group)
 	}
 	return crds
 }
@@ -85,7 +85,7 @@ func groupCRDFiles(crds map[string]crdStorage) []string {
 // api/v1beta1; Domain once carried it in the older version's package and
 // nothing noticed (#1914).
 func TestEveryCRDStoresTheHub(t *testing.T) {
-	hub := c4v1beta1.GroupVersion.Version
+	hub := factoryv1beta1.GroupVersion.Version
 	crds := groupCRDs(t)
 	for _, file := range groupCRDFiles(crds) {
 		crd := crds[file]
@@ -109,7 +109,7 @@ func TestEveryCRDStoresTheHub(t *testing.T) {
 // that adds the next version beside v1beta1, and deprecates v1beta1, rewrites
 // this test.
 func TestEveryCRDServesV1beta1Alone(t *testing.T) {
-	hub := c4v1beta1.GroupVersion.Version
+	hub := factoryv1beta1.GroupVersion.Version
 	crds := groupCRDs(t)
 	for _, file := range groupCRDFiles(crds) {
 		crd := crds[file]

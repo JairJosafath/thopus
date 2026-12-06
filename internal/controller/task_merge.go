@@ -24,7 +24,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -57,7 +57,7 @@ func (t *taskTurn) HoldMerge(ctx context.Context, _ model.TaskFacts, _ model.Tas
 		status.Review = r.reviewFrom(ctx, task, status)
 		return nil, nil
 	}
-	provider, repo, err := r.gitRepo(ctx, t.container)
+	provider, repo, err := r.gitRepo(ctx, t.unit)
 	if err != nil {
 		return nil, err
 	}
@@ -88,11 +88,11 @@ func (t *taskTurn) HoldMerge(ctx context.Context, _ model.TaskFacts, _ model.Tas
 // (planSkip, kept for Merged).
 func (t *taskTurn) Merge(ctx context.Context, _ model.TaskFacts, pr ports.PullRequest) (*model.TaskStep, error) {
 	r, task, status := t.r, t.task, t.status
-	provider, repo, err := r.gitRepo(ctx, t.container)
+	provider, repo, err := r.gitRepo(ctx, t.unit)
 	if err != nil {
 		return nil, err
 	}
-	refusal, skip, err := r.mergeReviewed(ctx, provider, repo, task, status, t.container, t.agents, pr.Behind)
+	refusal, skip, err := r.mergeReviewed(ctx, provider, repo, task, status, t.unit, t.agents, pr.Behind)
 	pending := errors.Is(err, errChecksPending)
 	if err != nil && !pending {
 		return nil, err
@@ -120,7 +120,7 @@ const reasonWaitingForChecks = "WaitingForChecks"
 // review's follow-ups and open criteria filed and the issue closed.
 func (t *taskTurn) Merged(ctx context.Context, _ model.TaskFacts, pr ports.PullRequest, squashed bool) error {
 	r, task, status := t.r, t.task, t.status
-	provider, repo, err := r.gitRepo(ctx, t.container)
+	provider, repo, err := r.gitRepo(ctx, t.unit)
 	if err != nil {
 		return err
 	}
@@ -174,11 +174,11 @@ func (t *taskTurn) mergeCarried(ctx context.Context, step model.TaskStep) {
 		t.result = recheck
 	case model.ActionMerge:
 		switch status.Phase {
-		case c4v1beta1.TaskMerged:
+		case factoryv1beta1.TaskMerged:
 			log.Info("Merged Task", "url", status.PullRequestURL, "round", status.Round)
-		case c4v1beta1.TaskApproved:
+		case factoryv1beta1.TaskApproved:
 			log.Info("Approved Benchmark Task", "url", status.PullRequestURL, "round", status.Round)
-		case c4v1beta1.TaskChecking:
+		case factoryv1beta1.TaskChecking:
 			r.progress(task, status, metav1.ConditionTrue, "BranchMoved",
 				"The branch moved after the review; checking "+status.Commit)
 			t.result = recheck

@@ -188,7 +188,7 @@ path for path; each component says which Figma icon it is. New ones:
 `EyeIcon`, `CodeIcon`, `FilterIcon`, `MoreIcon`, `CpuIcon`, `CoinsIcon`,
 `LoaderIcon`, `AlertIcon`, `ArrowUpIcon`, `ChevronRightIcon`. The nav's
 icons are Figma's: Needs you `InboxIcon` (inbox), Loop `LoopIcon` (loop),
-Briefs `BriefIcon` (lightbulb), Story `StoryIcon` (network), Work `BoardIcon`
+Problems `ProblemIcon` (lightbulb), Story `StoryIcon` (network), Work `BoardIcon`
 (kanban), Crews `AgentIcon` (bot), Factory `ServerIcon` in Figma, still
 `PulseIcon` (activity) until the shell (#486) changes it, Releases
 `RocketIcon`, Settings `SettingsIcon`. Icons Figma has no glyph for (theme,

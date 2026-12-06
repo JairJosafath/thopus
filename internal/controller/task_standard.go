@@ -29,7 +29,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -46,7 +46,7 @@ const defaultStandardChangeRecheck = time.Minute
 // filed, else the proposal refused, which fails the Task, or the end of a
 // Task whose issue a person closed during the round.
 type filedProposal struct {
-	change  *c4v1beta1.TaskStandardChange
+	change  *factoryv1beta1.TaskStandardChange
 	refusal string
 	closed  *model.TaskEnd
 }
@@ -57,8 +57,8 @@ type filedProposal struct {
 // the Task filed. A repeated step reuses the issue it filed before. A Task
 // without an issue or a Crew has it refused; one whose issue a person closed
 // during the round ends instead.
-func (r *TaskReconciler) fileProposal(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, run model.RunState) (filedProposal, error) {
+func (r *TaskReconciler) fileProposal(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, run model.RunState) (filedProposal, error) {
 	if run.Result == nil || run.Result.Proposal == nil {
 		return filedProposal{}, fmt.Errorf("sandbox %s reported no proposal", status.Sandbox)
 	}
@@ -67,7 +67,7 @@ func (r *TaskReconciler) fileProposal(ctx context.Context, task *c4v1beta1.Task,
 	if refusal := model.ProposeRefusal(n, task.Labels[LabelCrew] != "", proposal.Paths); refusal != "" {
 		return filedProposal{refusal: refusal}, nil
 	}
-	provider, repo, err := r.gitRepo(ctx, container)
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		return filedProposal{}, err
 	}
@@ -98,13 +98,13 @@ func (r *TaskReconciler) fileProposal(ctx context.Context, task *c4v1beta1.Task,
 	}
 	logNotes(ctx, task, notes)
 	count := model.ProposalCount(standardChangeCount(status))
-	return filedProposal{change: &c4v1beta1.TaskStandardChange{Issue: int32(filed.Number), IssueURL: filed.URL,
+	return filedProposal{change: &factoryv1beta1.TaskStandardChange{Issue: int32(filed.Number), IssueURL: filed.URL,
 		Paths: proposal.Paths, Branch: proposal.Branch, Count: int32(count)}}, nil
 }
 
 // proposed says in the status that the Task is Blocked on the Standard change
 // it filed.
-func (r *TaskReconciler) proposed(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) proposed(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	step model.TaskStep) {
 	r.progress(task, status, metav1.ConditionTrue, "WaitingForStandardChange", step.Message)
 	logf.FromContext(ctx).Info("Filed a Standard change", "issue", status.StandardChange.Issue,
@@ -116,7 +116,7 @@ func (r *TaskReconciler) proposed(ctx context.Context, task *c4v1beta1.Task, sta
 // kind/standard-change and status/ready, in the waiting issue's milestone, and
 // urgent when the waiting issue is. isNew says it was filed now.
 func fileStandardChange(ctx context.Context, provider ports.Issues, repo ports.Repository,
-	task *c4v1beta1.Task, proposal model.Proposal, waiting ports.Issue, skip int) (ports.Issue, bool, error) {
+	task *factoryv1beta1.Task, proposal model.Proposal, waiting ports.Issue, skip int) (ports.Issue, bool, error) {
 	if err := provider.EnsureLabels(ctx, repo, standardChangeLabels()); err != nil {
 		return ports.Issue{}, false, err
 	}
@@ -157,7 +157,7 @@ func standardChangeLabels() []ports.Label {
 }
 
 // standardChangeCount is how many Standard changes the Task filed.
-func standardChangeCount(status *c4v1beta1.TaskStatus) int {
+func standardChangeCount(status *factoryv1beta1.TaskStatus) int {
 	if status.StandardChange == nil {
 		return 0
 	}
@@ -167,38 +167,38 @@ func standardChangeCount(status *c4v1beta1.TaskStatus) int {
 // changeFacts is the Standard change the Task filed last, as its status says.
 // While the Task is Blocked on it, the Tasks on the change's issue say whether it
 // merged or will not, as does its issue closed with none.
-func (r *TaskReconciler) changeFacts(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container) (model.ChangeFacts, error) {
+func (r *TaskReconciler) changeFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit) (model.ChangeFacts, error) {
 	change := status.StandardChange
 	if change == nil {
 		return model.ChangeFacts{}, nil
 	}
 	facts := model.ChangeFacts{Issue: int(change.Issue), Paths: change.Paths}
-	if status.Phase != c4v1beta1.TaskBlocked {
+	if status.Phase != factoryv1beta1.TaskBlocked {
 		return facts, nil
 	}
-	var tasks c4v1beta1.TaskList
+	var tasks factoryv1beta1.TaskList
 	if err := r.List(ctx, &tasks, client.InNamespace(task.Namespace),
-		client.MatchingFields{indexTaskContainer: container.Name}); err != nil {
+		client.MatchingFields{indexTaskUnit: unit.Name}); err != nil {
 		return facts, err
 	}
 	// Oldest first: the last one that failed says why the change will not merge.
-	slices.SortFunc(tasks.Items, func(a, b c4v1beta1.Task) int {
+	slices.SortFunc(tasks.Items, func(a, b factoryv1beta1.Task) int {
 		return cmp.Or(a.CreationTimestamp.Compare(b.CreationTimestamp.Time), cmp.Compare(a.Name, b.Name))
 	})
 	var changeTasks []model.ChangeTask
 	for _, t := range tasks.Items {
-		if t.Spec.Issue != change.Issue || t.Spec.Kind == c4v1beta1.TaskTriage {
+		if t.Spec.Issue != change.Issue || t.Spec.Kind == factoryv1beta1.TaskTriage {
 			continue
 		}
-		ct := model.ChangeTask{Name: t.Name, Final: isFinal(t.Status.Phase), Failed: t.Status.Phase == c4v1beta1.TaskFailed}
+		ct := model.ChangeTask{Name: t.Name, Final: isFinal(t.Status.Phase), Failed: t.Status.Phase == factoryv1beta1.TaskFailed}
 		if cond := meta.FindStatusCondition(t.Status.Conditions, ConditionSucceeded); cond != nil {
 			ct.Message = cond.Message
 			ct.Blocked = ct.Failed && cond.Reason == model.ReasonBlocked
 		}
 		changeTasks = append(changeTasks, ct)
 	}
-	provider, repo, err := r.gitRepo(ctx, container)
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		return facts, err
 	}
@@ -214,18 +214,18 @@ func (r *TaskReconciler) changeFacts(ctx context.Context, task *c4v1beta1.Task, 
 
 // resumedRun reports whether the Task's implement run is one of the round it
 // resumed in after its Standard change merged.
-func resumedRun(status *c4v1beta1.TaskStatus) bool {
+func resumedRun(status *factoryv1beta1.TaskStatus) bool {
 	change := status.StandardChange
-	return status.Phase == c4v1beta1.TaskImplementing && change != nil && change.ResumedRound == status.Round
+	return status.Phase == factoryv1beta1.TaskImplementing && change != nil && change.ResumedRound == status.Round
 }
 
 // sayResumed says on the Task's issue that its Standard change merged and the
 // Task goes on, and deletes the change's proposal branch, which nothing reads
 // any more.
-func (r *TaskReconciler) sayResumed(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container) {
+func (r *TaskReconciler) sayResumed(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit) {
 	change := status.StandardChange
-	provider, repo, err := r.gitRepo(ctx, container)
+	provider, repo, err := r.gitRepo(ctx, unit)
 	notes := []error{err}
 	if err == nil {
 		gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
@@ -238,7 +238,7 @@ func (r *TaskReconciler) sayResumed(ctx context.Context, task *c4v1beta1.Task, s
 }
 
 // resumed says in the status that the Task went on with its round.
-func (r *TaskReconciler) resumed(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) resumed(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	step model.TaskStep) {
 	r.progress(task, status, metav1.ConditionTrue, "Resumed", step.Message)
 	logf.FromContext(ctx).Info("Resumed Task after its Standard change merged", "issue", status.StandardChange.Issue,
@@ -255,7 +255,7 @@ const reasonDoneByStandardChange = model.ReasonDoneByStandardChange
 func (r *TaskReconciler) closeDoneByChange(ctx context.Context, provider interface {
 	ports.GitHost
 	ports.Issues
-}, repo ports.Repository, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) {
+}, repo ports.Repository, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) {
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	var notes []error
@@ -273,14 +273,14 @@ func (r *TaskReconciler) closeDoneByChange(ctx context.Context, provider interfa
 
 // logDoneByChange says in the log that the Task ended done by its Standard
 // change.
-func logDoneByChange(ctx context.Context, status *c4v1beta1.TaskStatus) {
+func logDoneByChange(ctx context.Context, status *factoryv1beta1.TaskStatus) {
 	logf.FromContext(ctx).Info("Merged Task done by its Standard change", "issue", status.StandardChange.Issue)
 }
 
 // deleteProposal deletes the proposal branch of the Task's Standard change:
 // nothing reads it once the change merged or will not.
 func deleteProposal(ctx context.Context, provider ports.GitHost, repo ports.Repository,
-	change *c4v1beta1.TaskStandardChange) error {
+	change *factoryv1beta1.TaskStandardChange) error {
 	if change == nil || change.Branch == "" {
 		return nil
 	}
@@ -292,13 +292,13 @@ func deleteProposal(ctx context.Context, provider ports.GitHost, repo ports.Repo
 // change can still be retried, and its retry merges the branch, so it stays;
 // the change's own merge, or its close by a failed issue's answer, deletes it
 // then.
-func (r *TaskReconciler) dropProposal(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container) {
+func (r *TaskReconciler) dropProposal(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit) {
 	change := status.StandardChange
-	if status.Phase != c4v1beta1.TaskBlocked || change == nil {
+	if status.Phase != factoryv1beta1.TaskBlocked || change == nil {
 		return
 	}
-	provider, repo, err := r.gitRepo(ctx, container)
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err == nil {
 		gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 		var issue ports.Issue
@@ -357,9 +357,9 @@ var errChecksPending = errors.New("CI runs again on the reviewed commit")
 // mergeWaitsForChecks reports whether the Task's gated merge waits for CI on the
 // reviewed commit: gatedMerge found it pending there. The wait lasts only as long
 // as the approving review run, whose result the merge step reads.
-func mergeWaitsForChecks(status *c4v1beta1.TaskStatus) bool {
+func mergeWaitsForChecks(status *factoryv1beta1.TaskStatus) bool {
 	checks := status.Checks
-	return status.Phase == c4v1beta1.TaskReviewing && checks != nil && checks.State == ports.CheckPending &&
+	return status.Phase == factoryv1beta1.TaskReviewing && checks != nil && checks.State == ports.CheckPending &&
 		checks.Commit == status.Commit
 }
 
@@ -372,8 +372,8 @@ func mergeWaitsForChecks(status *c4v1beta1.TaskStatus) bool {
 // is a refusal, and one it can't read for now an error. The reviewer's approval
 // is posted with the merge only, so waiting for CI posts it once.
 func (r *TaskReconciler) gatedMerge(ctx context.Context, provider ports.GitHost, repo ports.Repository,
-	task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, container *c4v1beta1.Container,
-	reviewer *c4v1beta1.Agent) (refusal string, err error) {
+	task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, unit *factoryv1beta1.Unit,
+	reviewer *factoryv1beta1.Agent) (refusal string, err error) {
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	checks, err := provider.CombinedStatus(gitCtx, repo, status.Commit)
@@ -381,7 +381,7 @@ func (r *TaskReconciler) gatedMerge(ctx context.Context, provider ports.GitHost,
 		return "", err
 	}
 	// Recorded for mergeWaitsForChecks too: a wait is bounded by the review run.
-	status.Checks = &c4v1beta1.CheckStatus{Commit: status.Commit, State: checks.State, URL: checks.URL}
+	status.Checks = &factoryv1beta1.CheckStatus{Commit: status.Commit, State: checks.State, URL: checks.URL}
 	if checks.State == ports.CheckPending {
 		return "", errChecksPending
 	}
@@ -397,7 +397,7 @@ func (r *TaskReconciler) gatedMerge(ctx context.Context, provider ports.GitHost,
 	if status.Review != nil {
 		verdict = status.Review.Verdict
 	}
-	ci, rule, err := protection(ctx, r.Client, container)
+	ci, rule, err := protection(ctx, r.Client, unit)
 	if err != nil {
 		return "", err // never merge a path nobody checked
 	}
@@ -405,9 +405,9 @@ func (r *TaskReconciler) gatedMerge(ctx context.Context, provider ports.GitHost,
 		task.Spec.AllowedProtectedPaths, rule.ProtectedPaths); why != "" {
 		return why, nil
 	}
-	r.approve(ctx, task, status, container, reviewer)
+	r.approve(ctx, task, status, unit, reviewer)
 	if err := provider.ForceMergePullRequest(gitCtx, repo, n, status.Commit, pullTitle(task, status),
-		mergeMessage(task, status, container)); err != nil {
+		mergeMessage(task, status, unit)); err != nil {
 		return "", err
 	}
 	logf.FromContext(ctx).Info("Merged a Standard change with the admin override", "url", status.PullRequestURL,

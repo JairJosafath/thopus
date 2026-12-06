@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Container, Crew, CrewSchedule, Standard } from '../k8s/types'
+import type { Unit, Crew, CrewSchedule, Standard } from '../k8s/types'
 import { proposalUse, scheduleDifferences, scheduleProposals, writtenZone } from './schedules'
 
 const DEPS: CrewSchedule = {
@@ -14,14 +14,14 @@ const README: CrewSchedule = { name: 'Zreadme', cron: '0 9 1 * *', timeZone: 'UT
 function crew(schedules?: CrewSchedule[], namespace = 'webshop'): Crew {
   return {
     metadata: { name: 'orders-api', namespace },
-    spec: { containerRef: { name: 'orders-api' }, implementer: { name: 'i' }, reviewer: { name: 'r' }, schedules },
+    spec: { unitRef: { name: 'orders-api' }, implementer: { name: 'i' }, reviewer: { name: 'r' }, schedules },
   }
 }
 
-function container(spec: Partial<Container['spec']>, status?: Container['status'], namespace = 'webshop'): Container {
+function unit(spec: Partial<Unit['spec']>, status?: Unit['status'], namespace = 'webshop'): Unit {
   return {
     metadata: { name: 'orders-api', namespace },
-    spec: { softwareSystemRef: { name: 'shop' }, type: 'service', gitProviderRef: { name: 'gitea' }, ...spec },
+    spec: { problemRef: { name: 'shop' }, type: 'service', gitProviderRef: { name: 'gitea' }, ...spec },
     status,
   }
 }
@@ -38,14 +38,14 @@ function standard(name: string, schedules?: CrewSchedule[], namespace = 'webshop
   }
 }
 
-const PY = container({ standardRef: { name: 'python-standard' } })
+const PY = unit({ standardRef: { name: 'python-standard' } })
 
 // #72, step 6: which proposals a Crew is offered, which names it uses, and what differs.
 describe('scheduleProposals', () => {
   const cases: {
     name: string
     crew: Crew
-    containers: Container[]
+    units: Unit[]
     standards: Standard[]
     standard?: string
     offered: string[]
@@ -54,7 +54,7 @@ describe('scheduleProposals', () => {
     {
       name: 'a Crew with no schedules is offered every proposal',
       crew: crew(),
-      containers: [PY],
+      units: [PY],
       standards: [standard('python-standard', [DEPS, FLAKES])],
       standard: 'python-standard',
       offered: ['dependencies', 'flakes'],
@@ -63,7 +63,7 @@ describe('scheduleProposals', () => {
     {
       name: 'a proposal whose name the Crew uses is in use, not offered, and the same one differs in nothing',
       crew: crew([{ ...DEPS }]),
-      containers: [PY],
+      units: [PY],
       standards: [standard('python-standard', [DEPS, FLAKES])],
       standard: 'python-standard',
       offered: ['flakes'],
@@ -72,7 +72,7 @@ describe('scheduleProposals', () => {
     {
       name: 'a schedule of the name with another cron, zone and goal says each',
       crew: crew([{ name: 'dependencies', cron: '0 7 * * 2', timeZone: 'Europe/Amsterdam', goal: 'Update them all.' }]),
-      containers: [PY],
+      units: [PY],
       standards: [standard('python-standard', [DEPS])],
       standard: 'python-standard',
       offered: [],
@@ -81,7 +81,7 @@ describe('scheduleProposals', () => {
     {
       name: 'a zone given on take is the one difference of a proposal taken as it is written',
       crew: crew([{ ...DEPS, timeZone: 'Europe/Amsterdam' }]),
-      containers: [PY],
+      units: [PY],
       standards: [standard('python-standard', [DEPS])],
       standard: 'python-standard',
       offered: [],
@@ -90,7 +90,7 @@ describe('scheduleProposals', () => {
     {
       name: 'a schedule the Crew has under a name no proposal has is neither',
       crew: crew([{ name: 'docs', cron: '0 9 1 * *', goal: 'Check the docs.' }]),
-      containers: [PY],
+      units: [PY],
       standards: [standard('python-standard', [DEPS])],
       standard: 'python-standard',
       offered: ['dependencies'],
@@ -99,7 +99,7 @@ describe('scheduleProposals', () => {
     {
       name: 'both lists are by name in code-point order, whatever the Standard’s order',
       crew: crew([{ ...README }, { ...FLAKES }]),
-      containers: [PY],
+      units: [PY],
       standards: [
         standard('python-standard', [
           { ...DEPS, name: 'zeta' },
@@ -117,10 +117,10 @@ describe('scheduleProposals', () => {
       ],
     },
     {
-      name: 'a bundled Container’s Standard is the one its Bundle expanded to',
+      name: 'a bundled Unit’s Standard is the one its Bundle expanded to',
       crew: crew(),
-      containers: [
-        container(
+      units: [
+        unit(
           { bundleRef: { name: 'py' } },
           { bundle: { name: 'py', framework: 'fastapi', standard: 'python-standard' } },
         ),
@@ -133,7 +133,7 @@ describe('scheduleProposals', () => {
     {
       name: 'a Standard with no proposals offers none',
       crew: crew([{ ...DEPS }]),
-      containers: [PY],
+      units: [PY],
       standards: [standard('python-standard')],
       standard: 'python-standard',
       offered: [],
@@ -142,25 +142,25 @@ describe('scheduleProposals', () => {
     {
       name: 'another Standard’s proposals are not this Crew’s',
       crew: crew(),
-      containers: [PY],
+      units: [PY],
       standards: [standard('go-standard', [DEPS]), standard('python-standard', [FLAKES])],
       standard: 'python-standard',
       offered: ['flakes'],
       inUse: [],
     },
     {
-      name: 'a Container with no Standard offers none',
+      name: 'a Unit with no Standard offers none',
       crew: crew(),
-      containers: [container({ adopt: true })],
+      units: [unit({ adopt: true })],
       standards: [standard('python-standard', [DEPS])],
       standard: undefined,
       offered: [],
       inUse: [],
     },
     {
-      name: 'a Container that isn’t found offers none',
+      name: 'a Unit that isn’t found offers none',
       crew: crew(),
-      containers: [],
+      units: [],
       standards: [standard('python-standard', [DEPS])],
       standard: undefined,
       offered: [],
@@ -169,25 +169,25 @@ describe('scheduleProposals', () => {
     {
       name: 'a Standard named but not found offers none, and is still named',
       crew: crew(),
-      containers: [PY],
+      units: [PY],
       standards: [],
       standard: 'python-standard',
       offered: [],
       inUse: [],
     },
     {
-      name: 'a Container and a Standard of the same names in another namespace are not this Crew’s',
+      name: 'a Unit and a Standard of the same names in another namespace are not this Crew’s',
       crew: crew(),
-      containers: [container({ standardRef: { name: 'python-standard' } }, undefined, 'other')],
+      units: [unit({ standardRef: { name: 'python-standard' } }, undefined, 'other')],
       standards: [standard('python-standard', [DEPS], 'other')],
       standard: undefined,
       offered: [],
       inUse: [],
     },
     {
-      name: 'a Standard of the name only in another namespace is not this Container’s: named, and offers none',
+      name: 'a Standard of the name only in another namespace is not this Unit’s: named, and offers none',
       crew: crew(),
-      containers: [PY],
+      units: [PY],
       standards: [standard('python-standard', [DEPS], 'other')],
       standard: 'python-standard',
       offered: [],
@@ -196,7 +196,7 @@ describe('scheduleProposals', () => {
   ]
   for (const c of cases) {
     it(c.name, () => {
-      const got = scheduleProposals(c.crew, c.containers, c.standards)
+      const got = scheduleProposals(c.crew, c.units, c.standards)
       expect(got.standard).toBe(c.standard)
       expect(got.offered.map((p) => p.name)).toEqual(c.offered)
       expect(got.inUse.map((u) => [u.proposal.name, u.differs.map((d) => d.field)])).toEqual(c.inUse)
@@ -213,25 +213,25 @@ describe('scheduleProposals', () => {
 
 // #144: what a Standard's page says of its proposals, and which Crews use each name.
 describe('proposalUse', () => {
-  /** A Container of this name and its Crew of the same name, with these schedules. */
+  /** A Unit of this name and its Crew of the same name, with these schedules. */
   const pair = (
     name: string,
-    spec: Partial<Container['spec']>,
+    spec: Partial<Unit['spec']>,
     schedules?: CrewSchedule[],
     namespace = 'webshop',
-  ): [Container, Crew] => {
-    const c = container(spec, undefined, namespace)
+  ): [Unit, Crew] => {
+    const c = unit(spec, undefined, namespace)
     const k = crew(schedules, namespace)
     return [
       { ...c, metadata: { ...c.metadata, name } },
-      { ...k, metadata: { ...k.metadata, name }, spec: { ...k.spec, containerRef: { name } } },
+      { ...k, metadata: { ...k.metadata, name }, spec: { ...k.spec, unitRef: { name } } },
     ]
   }
   const PYTHON = { standardRef: { name: 'python-standard' } }
   const cases: {
     name: string
     proposed?: CrewSchedule[]
-    pairs: [Container | undefined, Crew][]
+    pairs: [Unit | undefined, Crew][]
     want: [string, [string, string[]][]][]
   }[] = [
     { name: 'a Standard that proposes none has none', pairs: [pair('orders-api', PYTHON, [DEPS])], want: [] },
@@ -270,7 +270,7 @@ describe('proposalUse', () => {
       ],
     },
     {
-      name: 'a Crew of another Standard’s Container is not listed, whatever its schedules are named',
+      name: 'a Crew of another Standard’s Unit is not listed, whatever its schedules are named',
       proposed: [DEPS],
       pairs: [
         pair('orders-api', { standardRef: { name: 'go-standard' } }, [DEPS]),
@@ -279,7 +279,7 @@ describe('proposalUse', () => {
       want: [['dependencies', []]],
     },
     {
-      name: 'a Crew whose Container is not in the list is not listed: nothing says which Standard it follows',
+      name: 'a Crew whose Unit is not in the list is not listed: nothing says which Standard it follows',
       proposed: [DEPS],
       pairs: [pair('orders-api', PYTHON, [DEPS]), [undefined, pair('orphan', PYTHON, [DEPS])[1]]],
       want: [['dependencies', [['orders-api', []]]]],
@@ -314,7 +314,7 @@ describe('proposalUse', () => {
     it(c.name, () => {
       const got = proposalUse(
         standard('python-standard', c.proposed),
-        c.pairs.flatMap(([container]) => (container ? [container] : [])),
+        c.pairs.flatMap(([unit]) => (unit ? [unit] : [])),
         c.pairs.map(([, crew]) => crew),
       )
       expect(got.map((u) => [u.proposal.name, u.users.map((x) => [x.crew, x.differs.map((d) => d.field)])])).toEqual(
@@ -323,7 +323,7 @@ describe('proposalUse', () => {
     })
   }
 
-  it('counts the Crew of a bundled Container, by the Standard its Bundle expanded to', () => {
+  it('counts the Crew of a bundled Unit, by the Standard its Bundle expanded to', () => {
     const [c, k] = pair('inventory-api', { bundleRef: { name: 'py' } }, [DEPS])
     c.status = { bundle: { name: 'py', framework: 'fastapi', standard: 'python-standard' } }
     expect(proposalUse(standard('python-standard', [DEPS]), [c], [k])[0].users).toEqual([

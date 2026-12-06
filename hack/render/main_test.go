@@ -30,7 +30,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// TestRenderIdentityFlags264 checks that -project and -system reach the
+// TestRenderIdentityFlags264 checks that -project and -problem reach the
 // rendered .thopus.yaml, and that without them it names webshop and shop, as
 // make test-templates expects (#264).
 func TestRenderIdentityFlags264(t *testing.T) {
@@ -40,7 +40,7 @@ func TestRenderIdentityFlags264(t *testing.T) {
 		project, system string
 	}{
 		{"no flags give the defaults", nil, "webshop", "shop"},
-		{"both flags are written", []string{"-project", "customs", "-system", "mcp"}, "customs", "mcp"},
+		{"both flags are written", []string{"-project", "customs", "-problem", "mcp"}, "customs", "mcp"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -55,7 +55,7 @@ func TestRenderIdentityFlags264(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(layer, "hello.txt"), []byte("hello\n"), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			args := append([]string{"-templates", templates, "-out", out, "-container", "checker"}, c.flags...)
+			args := append([]string{"-templates", templates, "-out", out, "-unit", "checker"}, c.flags...)
 			args = append(args, "Framework=tiny")
 			if err := run("render", args, io.Discard, io.Discard); err != nil {
 				t.Fatal(err)
@@ -68,9 +68,9 @@ func TestRenderIdentityFlags264(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if id.Project != c.project || id.SoftwareSystem != c.system || id.Container != "checker" {
+			if id.Project != c.project || id.Problem != c.system || id.Unit != "checker" {
 				t.Errorf("identity = %q/%q/%q, want %q/%q/checker",
-					id.Project, id.SoftwareSystem, id.Container, c.project, c.system)
+					id.Project, id.Problem, id.Unit, c.project, c.system)
 			}
 		})
 	}
@@ -153,7 +153,7 @@ func TestRenderCIImageFlags263(t *testing.T) {
 	}
 }
 
-// TestRenderRefusesBadNames273 checks that a -project, -system or -container
+// TestRenderRefusesBadNames273 checks that a -project, -problem or -unit
 // that is not a DNS label, which the templates would splice raw into YAML,
 // go.mod and TypeScript, is refused with exit 2 and the flag named, before
 // anything is written, and that a valid set of names renders (#273).
@@ -163,14 +163,14 @@ func TestRenderRefusesBadNames273(t *testing.T) {
 		flags []string
 		flag  string // the flag the refusal names; "" renders
 	}{
-		{"valid names render", []string{"-project", "webshop", "-system", "shop-2", "-container", "checker"}, ""},
-		{"a colon and space in -system", []string{"-system", "a: b"}, "-system"},
-		{"a template action in -system", []string{"-system", "{{ .Foo }}"}, "-system"},
-		{"a lone dash in -system", []string{"-system", "-"}, "-system"},
-		{"a newline in -system", []string{"-system", "shop\nkind: Secret"}, "-system"},
+		{"valid names render", []string{"-project", "webshop", "-problem", "shop-2", "-unit", "checker"}, ""},
+		{"a colon and space in -problem", []string{"-problem", "a: b"}, "-problem"},
+		{"a template action in -problem", []string{"-problem", "{{ .Foo }}"}, "-problem"},
+		{"a lone dash in -problem", []string{"-problem", "-"}, "-problem"},
+		{"a newline in -problem", []string{"-problem", "shop\nkind: Secret"}, "-problem"},
 		{"an empty -project", []string{"-project", ""}, "-project"},
-		{"an upper-case -container", []string{"-container", "Checker"}, "-container"},
-		{"a -container longer than 63", []string{"-container", strings.Repeat("a", 64)}, "-container"},
+		{"an upper-case -container", []string{"-unit", "Checker"}, "-unit"},
+		{"a -container longer than 63", []string{"-unit", strings.Repeat("a", 64)}, "-unit"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -181,7 +181,7 @@ func TestRenderRefusesBadNames273(t *testing.T) {
 			if err := os.MkdirAll(layer, 0o755); err != nil {
 				t.Fatal(err)
 			}
-			tmpl := []byte("{{ .Project }}/{{ .SoftwareSystem }}/{{ .Container }}\n")
+			tmpl := []byte("{{ .Project }}/{{ .Problem }}/{{ .Unit }}\n")
 			if err := os.WriteFile(filepath.Join(layer, "names.txt.tmpl"), tmpl, 0o644); err != nil {
 				t.Fatal(err)
 			}

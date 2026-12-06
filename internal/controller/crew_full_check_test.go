@@ -24,7 +24,7 @@ import (
 	. "github.com/onsi/gomega"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
@@ -33,31 +33,31 @@ import (
 // checkBranch is the branch whose push runs v0.1.0's full check.
 const checkBranch = "release-check/v0.1.0"
 
-// beforeReleaseContainer is readyContainer whose repository runs its full
+// beforeReleaseUnit is readyUnit whose repository runs its full
 // check only before a release: it asks for it, its Standard can, and its
 // Standard files were rendered so.
-func beforeReleaseContainer(ns string) {
+func beforeReleaseUnit(ns string) {
 	GinkgoHelper()
-	readyContainer(ns)
+	readyUnit(ns)
 	Eventually(func(g Gomega) {
-		standard := &c4v1beta1.Standard{}
+		standard := &factoryv1beta1.Standard{}
 		g.Expect(k8sClient.Get(ctx, key(ns, "python-strict"), standard)).To(Succeed())
 		standard.Spec.ChecksBeforeRelease = true
 		g.Expect(k8sClient.Update(ctx, standard)).To(Succeed())
 	}).Should(Succeed())
 	Eventually(func(g Gomega) {
-		container := &c4v1beta1.Container{}
-		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-		container.Spec.Checks = c4v1beta1.ChecksBeforeRelease
-		g.Expect(k8sClient.Update(ctx, container)).To(Succeed())
+		unit := &factoryv1beta1.Unit{}
+		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+		unit.Spec.Checks = factoryv1beta1.ChecksBeforeRelease
+		g.Expect(k8sClient.Update(ctx, unit)).To(Succeed())
 	}).Should(Succeed())
 	Eventually(func(g Gomega) {
-		container := &c4v1beta1.Container{}
-		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-		g.Expect(container.Status.Standard).NotTo(BeNil())
-		if container.Status.Standard.Checks != c4v1beta1.ChecksBeforeRelease {
-			container.Status.Standard.Checks = c4v1beta1.ChecksBeforeRelease
-			g.Expect(k8sClient.Status().Update(ctx, container)).To(Succeed())
+		unit := &factoryv1beta1.Unit{}
+		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+		g.Expect(unit.Status.Standard).NotTo(BeNil())
+		if unit.Status.Standard.Checks != factoryv1beta1.ChecksBeforeRelease {
+			unit.Status.Standard.Checks = factoryv1beta1.ChecksBeforeRelease
+			g.Expect(k8sClient.Status().Update(ctx, unit)).To(Succeed())
 		}
 	}).Should(Succeed())
 }
@@ -93,7 +93,7 @@ func releasedCondition(g Gomega, ns, reason string) *metav1.Condition {
 var _ = Describe("Crew release full checks", func() {
 	It("runs the full check at the commit before tagging, tags once it passes and deletes the branch", func() {
 		ns := newProjectNamespace()
-		beforeReleaseContainer(ns)
+		beforeReleaseUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)
@@ -146,7 +146,7 @@ var _ = Describe("Crew release full checks", func() {
 
 	It("reuses a branch already at the commit, and moves one at another", func() {
 		ns := newProjectNamespace()
-		beforeReleaseContainer(ns)
+		beforeReleaseUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		gitFake.PushBranchHead(ns, "orders-api", checkBranch, "5a-older")
@@ -162,7 +162,7 @@ var _ = Describe("Crew release full checks", func() {
 
 	It("tags nothing when the full check fails, and files one issue to fix it in the release", func() {
 		ns := newProjectNamespace()
-		beforeReleaseContainer(ns)
+		beforeReleaseUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		gitFake.SetCommitRuns(ns, "orders-api", "5a-merge", fullCheckRun(ns, 7, "completed", "failure"))
@@ -205,7 +205,7 @@ var _ = Describe("Crew release full checks", func() {
 			fullCheckRun(ns, 7, "completed", "failure"))
 		Expect(gitFake.CloseIssueByHand(ns, "orders-api", filed.Number)).To(Succeed())
 		// The Crew had started a Task on the issue; it ends with it.
-		task := &c4v1beta1.Task{}
+		task := &factoryv1beta1.Task{}
 		Expect(k8sClient.Get(ctx, key(ns, fmt.Sprintf("orders-api-%d", filed.Number)), task)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, task)).To(Succeed())
 		Eventually(func(g Gomega) {
@@ -217,7 +217,7 @@ var _ = Describe("Crew release full checks", func() {
 
 	It("runs a full check cut off at the time limit again once, then files an issue saying it was cut off (#2028)", func() {
 		ns := newProjectNamespace()
-		beforeReleaseContainer(ns)
+		beforeReleaseUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		gitFake.SetCommitRuns(ns, "orders-api", "5a-merge", fullCheckRun(ns, 7, "completed", "cancelled"))
@@ -251,7 +251,7 @@ var _ = Describe("Crew release full checks", func() {
 
 	It("re-runs a held release's failed full check for rerun-release, and tags it once it passes (#2028)", func() {
 		ns := newProjectNamespace()
-		beforeReleaseContainer(ns)
+		beforeReleaseUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		gitFake.SetCommitRuns(ns, "orders-api", "5a-merge", fullCheckRun(ns, 7, "completed", "failure"))
@@ -299,7 +299,7 @@ var _ = Describe("Crew release full checks", func() {
 
 	It("tags the fix's merge without holding it as merged after the prepare issue", func() {
 		ns := newProjectNamespace()
-		beforeReleaseContainer(ns)
+		beforeReleaseUnit(ns)
 		crewAgents(ns, 1)
 		prepare := gitFake.AddIssue(ns, "orders-api", "Prepare v0.1.0", clearIssue, []string{model.LabelRelease})
 		gitFake.SetIssueRelease(ns, "orders-api", prepare, "v0.1.0", releaseDue)
@@ -322,7 +322,7 @@ var _ = Describe("Crew release full checks", func() {
 
 	It("leaves the release to a person when no full check starts within the hour", func() {
 		ns := newProjectNamespace()
-		beforeReleaseContainer(ns)
+		beforeReleaseUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)
@@ -350,9 +350,9 @@ var _ = Describe("Crew release full checks", func() {
 		}, 2*time.Second).Should(Succeed())
 	})
 
-	It("tags an EveryChange Container's release as before, with no full check", func() {
+	It("tags an EveryChange Unit's release as before, with no full check", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)

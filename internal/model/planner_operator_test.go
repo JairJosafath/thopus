@@ -34,18 +34,11 @@ const operatorIdea = "an operator that backs up every PVC labelled `backup: nigh
 // operatorPlan is a planner's plan for operatorIdea: the cue in planner.md
 // makes it an operator on go-kubebuilder.
 const operatorPlan = `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: pvc-backup
-spec:
-  description: Backs up the cluster's labelled volumes every night
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: backup-operator
 spec:
-  softwareSystemRef: {name: pvc-backup}
+  problemRef: {name: pvc-backup}
   description: Watches PVCs labelled backup nightly and backs each one up
   type: operator
   gitProviderRef: {name: gitea}
@@ -117,7 +110,7 @@ func TestGoKubebuilderDescriptionCarriesTheOperatorCue(t *testing.T) {
 }
 
 func TestOperatorIdeaPlansAnOperatorOnGoKubebuilder(t *testing.T) {
-	current := CurrentModel{Namespace: "pvc-backup", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "pvc-backup", Problem: "pvc-backup", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanModelFile:   operatorPlan,
 		PlanChoicesFile: "- Backing up PVCs watches and reconciles cluster objects, so backup-operator is an operator on go-kubebuilder\n",
@@ -131,7 +124,7 @@ func TestOperatorIdeaPlansAnOperatorOnGoKubebuilder(t *testing.T) {
 		t.Fatalf("the operator plan is refused: %v", got)
 	}
 
-	// The same Container as a job or a service is refused: go-kubebuilder
+	// The same Unit as a job or a service is refused: go-kubebuilder
 	// builds operators only.
 	for _, kind := range []string{TypeJob, TypeService} {
 		files[PlanModelFile] = strings.Replace(operatorPlan, "type: operator", "type: "+kind, 1)

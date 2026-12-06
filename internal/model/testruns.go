@@ -74,7 +74,7 @@ const TestRunBranchPrefix = "thopus-env/"
 // host, not an address.
 const testRunScheme = "git:"
 
-// TestRunBranch is the branch of lease id on the Container's Git host, where
+// TestRunBranch is the branch of lease id on the Unit's Git host, where
 // its run pushes test-run requests and the operator their results.
 func TestRunBranch(id string) string { return TestRunBranchPrefix + id }
 

@@ -6,9 +6,9 @@
 {{- $service := or (eq .Type "service") (eq .Type "static-site") -}}
 {{- $job := eq .Type "job" -}}
 {{- $workload := "deployment.yaml" }}{{ if $job }}{{ $workload = "job.yaml" }}{{ end -}}
-# Deploying {{ .Container }} to Kubernetes
+# Deploying {{ .Unit }} to Kubernetes
 
-This folder holds plain Kubernetes manifests for {{ .Container }}, built with
+This folder holds plain Kubernetes manifests for {{ .Unit }}, built with
 kustomize. thopus ships them through an `argoCD` DeployTarget: at each
 release, Argo CD syncs this folder at the release's tag, with the release's
 image. To ship them yourself, point Argo CD, Flux or a pipeline at
@@ -25,7 +25,7 @@ listen on port {{ $port }} and answer `GET {{ $probe }}`. Build it with:
 {{- end }}
 
 ```sh
-docker build -t {{ .Container }}:1.0.0 .
+docker build -t {{ .Unit }}:1.0.0 .
 ```
 
 Each `v*` tag's release builds it too, for `linux/amd64` and `linux/arm64`
@@ -38,18 +38,18 @@ container registry{{ end }}. Nothing emulates the other platform, so the `Docker
 To push one yourself where your cluster can pull it from, for example:
 
 ```sh
-docker tag {{ .Container }}:1.0.0 registry.example.com/{{ .Container }}:1.0.0
-docker push registry.example.com/{{ .Container }}:1.0.0
+docker tag {{ .Unit }}:1.0.0 registry.example.com/{{ .Unit }}:1.0.0
+docker push registry.example.com/{{ .Unit }}:1.0.0
 ```
 
 ## 2. Set the image
 
-`{{ $workload }}` runs the placeholder image `{{ .Container }}:dev`. Point it at
+`{{ $workload }}` runs the placeholder image `{{ .Unit }}:dev`. Point it at
 the image you pushed; this writes an `images` entry into `kustomization.yaml`:
 
 ```sh
 cd deploy/k8s
-kustomize edit set image {{ .Container }}=registry.example.com/{{ .Container }}:1.0.0
+kustomize edit set image {{ .Unit }}=registry.example.com/{{ .Unit }}:1.0.0
 cd -
 ```
 
@@ -66,7 +66,7 @@ kustomize build deploy/k8s
 
 The app verifies a bearer token on every route but its probes, and refuses to
 start without `OIDC_ISSUER` and `OIDC_AUDIENCE`. It reads both from ConfigMap
-`{{ .Container }}-auth` in `auth.yaml`, which ships placeholders: set
+`{{ .Unit }}-auth` in `auth.yaml`, which ships placeholders: set
 `OIDC_ISSUER` to your issuer's URL (the app reads its keys from
 `$OIDC_ISSUER/.well-known/openid-configuration`) and `OIDC_AUDIENCE` to the
 `aud` its tokens carry. Until you do, the app starts and every route but the
@@ -75,11 +75,11 @@ probes answers 503.
 {{- if has .Connectors "postgres" }}
 
 The database and the app read the Postgres password from Secret
-`{{ .Container }}-postgres`, key `password`. Make it once, before the first
+`{{ .Unit }}-postgres`, key `password`. Make it once, before the first
 apply; it is never written in this repository:
 
 ```sh
-kubectl create secret generic {{ .Container }}-postgres --from-literal=password="$(openssl rand -hex 24)"
+kubectl create secret generic {{ .Unit }}-postgres --from-literal=password="$(openssl rand -hex 24)"
 ```
 {{- end }}
 
@@ -87,8 +87,8 @@ kubectl create secret generic {{ .Container }}-postgres --from-literal=password=
 
 ```sh
 kubectl apply -k deploy/k8s
-kubectl wait --for=condition=complete job/{{ .Container }}
-kubectl logs job/{{ .Container }}
+kubectl wait --for=condition=complete job/{{ .Unit }}
+kubectl logs job/{{ .Unit }}
 ```
 
 Add `-n <namespace>` to each, or set `namespace:` in `kustomization.yaml`. A
@@ -96,14 +96,14 @@ Job's template is immutable, so to run it again (a new image, say) delete it
 and apply again; the other objects are unchanged, so apply leaves them alone:
 
 ```sh
-kubectl delete job/{{ .Container }}
+kubectl delete job/{{ .Unit }}
 kubectl apply -k deploy/k8s
 ```
 {{- else }}
 
 ```sh
 kubectl apply -k deploy/k8s
-kubectl rollout status deployment/{{ .Container }}
+kubectl rollout status deployment/{{ .Unit }}
 ```
 
 Add `-n <namespace>` to both, or set `namespace:` in `kustomization.yaml`.
@@ -125,11 +125,11 @@ Add `-n <namespace>` to both, or set `namespace:` in `kustomization.yaml`.
   no privilege escalation.
 {{- end }}
 {{- if $service }}
-- `service.yaml`: Service `{{ .Container }}` on port 80, forwarding to the
+- `service.yaml`: Service `{{ .Unit }}` on port 80, forwarding to the
   container's port `http`.
 {{- end }}
 {{- if eq .Framework "python-fastapi" }}
-- `auth.yaml`: ConfigMap `{{ .Container }}-auth` with `OIDC_ISSUER` and
+- `auth.yaml`: ConfigMap `{{ .Unit }}-auth` with `OIDC_ISSUER` and
   `OIDC_AUDIENCE`, the token issuer and audience the app verifies against,
   which the {{ if $job }}Job{{ else }}Deployment{{ end }} loads through `envFrom`.
 {{- end }}
@@ -141,12 +141,12 @@ Add `-n <namespace>` to both, or set `namespace:` in `kustomization.yaml`.
 {{- range .Connectors }}
 {{- if eq . "postgres" }}
 - `connector-postgres.yaml`: the database, written by the postgres Connector:
-  StatefulSet and Service `{{ $.Container }}-postgres` (one Postgres with its
-  own volume) and ConfigMap `{{ $.Container }}-postgres` with `DATABASE_URL`,
+  StatefulSet and Service `{{ $.Unit }}-postgres` (one Postgres with its
+  own volume) and ConfigMap `{{ $.Unit }}-postgres` with `DATABASE_URL`,
   which the {{ if $job }}Job{{ else }}Deployment{{ end }} loads through `envFrom`. Postgres and the app read the
-  password from Secret `{{ $.Container }}-postgres`.
+  password from Secret `{{ $.Unit }}-postgres`.
 {{- else }}
-- `connector-{{ . }}.yaml`: ConfigMap `{{ $.Container }}-{{ . }}`, the
+- `connector-{{ . }}.yaml`: ConfigMap `{{ $.Unit }}-{{ . }}`, the
   connection settings for {{ . }}, written by its Connector. The
   {{ if $job }}Job{{ else }}Deployment{{ end }} loads it into the container's
   environment through `envFrom`; read the file
@@ -160,11 +160,11 @@ Add `-n <namespace>` to both, or set `namespace:` in `kustomization.yaml`.
 {{ if $job -}}
 The container runs to completion, so it has no port and no probes. Kubernetes
 retries it up to 3 times (`backoffLimit`) when it fails; `kubectl describe
-job/{{ .Container }}` and the pod's logs say why.
+job/{{ .Unit }}` and the pod's logs say why.
 {{- else if $readyz -}}
 The container listens on port {{ $port }}, named `http`. The readiness probe
 asks `GET /readyz`, which runs `SELECT 1` on the database: while the database
-doesn't answer, the pod leaves Service `{{ .Container }}` and gets no traffic,
+doesn't answer, the pod leaves Service `{{ .Unit }}` and gets no traffic,
 and it comes back when the database does. The liveness probe asks
 `GET {{ $probe }}`, which doesn't touch the database, and restarts the container
 when it stops answering (after 10 seconds' grace at start), so a database

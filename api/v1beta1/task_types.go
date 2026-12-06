@@ -21,8 +21,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
-// TaskKind is what a Task does: implement a goal in a Container's repository,
-// plan a round of a Brief, triage an issue, write an issue's spec, or judge
+// TaskKind is what a Task does: implement a goal in a Unit's repository,
+// plan a round of a Problem, triage an issue, write an issue's spec, or judge
 // another Task's finished change for a Scorer.
 // +kubebuilder:validation:Enum=Implement;Plan;Triage;Spec;Score
 type TaskKind string
@@ -46,18 +46,18 @@ const (
 	TaskScore TaskKind = "Score"
 )
 
-// TaskSpec is a goal for one Container, done by an Agent: written here, or in an
-// issue of the Container's repository. A Plan Task is a planning round of a
-// Brief instead: it names the Brief, and the Brief's repository holds the goal.
+// TaskSpec is a goal for one Unit, done by an Agent: written here, or in an
+// issue of the Unit's repository. A Plan Task is a planning round of a
+// Problem instead: it names the Problem, and the Problem's repository holds the goal.
 // +kubebuilder:validation:XValidation:rule="has(self.kind) && self.kind == 'Plan' ? !has(self.issue) : has(self.goal) != has(self.issue)",message="set exactly one of goal and issue; a Plan Task has no issue"
-// +kubebuilder:validation:XValidation:rule="has(self.containerRef) != has(self.briefRef)",message="set exactly one of containerRef and briefRef"
-// +kubebuilder:validation:XValidation:rule="!has(self.briefRef) || (has(self.kind) && self.kind == 'Plan')",message="briefRef needs kind Plan"
-// +kubebuilder:validation:XValidation:rule="!has(self.kind) || self.kind != 'Plan' || has(self.briefRef)",message="a Plan Task needs a briefRef"
+// +kubebuilder:validation:XValidation:rule="has(self.unitRef) != has(self.problemRef)",message="set exactly one of unitRef and problemRef"
+// +kubebuilder:validation:XValidation:rule="!has(self.problemRef) || (has(self.kind) && self.kind == 'Plan')",message="problemRef needs kind Plan"
+// +kubebuilder:validation:XValidation:rule="!has(self.kind) || self.kind != 'Plan' || has(self.problemRef)",message="a Plan Task needs a problemRef"
 // +kubebuilder:validation:XValidation:rule="!has(self.kind) || self.kind != 'Plan' || !has(self.reviewerRef)",message="a Plan Task has no reviewerRef"
 // +kubebuilder:validation:XValidation:rule="!has(self.kind) || self.kind != 'Triage' || has(self.issue)",message="a Triage Task needs an issue"
 // +kubebuilder:validation:XValidation:rule="!has(self.kind) || self.kind != 'Triage' || (!has(self.reviewerRef) && !has(self.allowedProtectedPaths))",message="a Triage Task has no reviewerRef and no allowedProtectedPaths"
 // +kubebuilder:validation:XValidation:rule="!has(self.kind) || self.kind != 'Spec' || (has(self.issue) && !has(self.allowedProtectedPaths))",message="a Spec Task needs an issue and has no allowedProtectedPaths"
-// +kubebuilder:validation:XValidation:rule="has(self.containerRef) == has(oldSelf.containerRef) && has(self.briefRef) == has(oldSelf.briefRef)",message="containerRef and briefRef are immutable; create a new Task"
+// +kubebuilder:validation:XValidation:rule="has(self.unitRef) == has(oldSelf.unitRef) && has(self.problemRef) == has(oldSelf.problemRef)",message="unitRef and problemRef are immutable; create a new Task"
 // +kubebuilder:validation:XValidation:rule="(has(self.kind) ? self.kind : 'Implement') == (has(oldSelf.kind) ? oldSelf.kind : 'Implement')",message="kind is immutable; create a new Task"
 // +kubebuilder:validation:XValidation:rule="has(self.goal) == has(oldSelf.goal) && has(self.issue) == has(oldSelf.issue)",message="goal and issue are immutable; create a new Task"
 // +kubebuilder:validation:XValidation:rule="has(self.reviewerRef) == has(oldSelf.reviewerRef)",message="reviewerRef is immutable"
@@ -66,13 +66,13 @@ const (
 // +kubebuilder:validation:XValidation:rule="!has(self.allowedProtectedPaths) || has(self.issue)",message="allowedProtectedPaths needs an issue"
 // +kubebuilder:validation:XValidation:rule="has(self.allowedProtectedPaths) == has(oldSelf.allowedProtectedPaths)",message="allowedProtectedPaths is immutable"
 // +kubebuilder:validation:XValidation:rule="(has(self.kind) && self.kind == 'Score') == has(self.score)",message="a Score Task needs score, and only a Score Task has one"
-// +kubebuilder:validation:XValidation:rule="!has(self.kind) || self.kind != 'Score' || (has(self.goal) && has(self.containerRef) && !has(self.reviewerRef) && !has(self.verifierRef) && !has(self.allowedProtectedPaths))",message="a Score Task has a goal and a containerRef, and no reviewerRef, verifierRef or allowedProtectedPaths"
+// +kubebuilder:validation:XValidation:rule="!has(self.kind) || self.kind != 'Score' || (has(self.goal) && has(self.unitRef) && !has(self.reviewerRef) && !has(self.verifierRef) && !has(self.allowedProtectedPaths))",message="a Score Task has a goal and a unitRef, and no reviewerRef, verifierRef or allowedProtectedPaths"
 // +kubebuilder:validation:XValidation:rule="has(self.score) == has(oldSelf.score)",message="score is immutable"
 // +kubebuilder:validation:XValidation:rule="!has(self.benchmark) || ((!has(self.kind) || self.kind == 'Implement') && has(self.goal) && !has(self.allowedProtectedPaths))",message="a Benchmark's Task is an Implement Task with a goal and no allowedProtectedPaths"
 // +kubebuilder:validation:XValidation:rule="has(self.benchmark) == has(oldSelf.benchmark)",message="benchmark is immutable"
 type TaskSpec struct {
-	// kind is Implement (the default): implement the goal in the Container's
-	// repository; Plan: plan a round of the Brief named by briefRef; Triage:
+	// kind is Implement (the default): implement the goal in the Unit's
+	// repository; Plan: plan a round of the Problem named by problemRef; Triage:
 	// decide what the issue needs next, which the operator then applies to the
 	// issue; Spec: write the issue's spec, docs/specs/<issue>.md, which
 	// merges after its review point and gives the issue its acceptance
@@ -82,17 +82,17 @@ type TaskSpec struct {
 	// +optional
 	Kind TaskKind `json:"kind,omitempty"`
 
-	// containerRef names the Container to work on; every Task but a Plan Task
+	// unitRef names the Unit to work on; every Task but a Plan Task
 	// has one. It can't change.
-	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="containerRef is immutable"
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="unitRef is immutable"
 	// +optional
-	ContainerRef LocalRef `json:"containerRef,omitzero"`
+	UnitRef LocalRef `json:"unitRef,omitzero"`
 
-	// briefRef names the Brief a Plan Task plans a round of, in place of
-	// containerRef. It can't change.
-	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="briefRef is immutable"
+	// problemRef names the Problem a Plan Task plans a round of, in place of
+	// unitRef. It can't change.
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="problemRef is immutable"
 	// +optional
-	BriefRef *LocalRef `json:"briefRef,omitempty"`
+	ProblemRef *LocalRef `json:"problemRef,omitempty"`
 
 	// agentRef names the Agent that implements the goal, and reviews it when no
 	// reviewerRef is set. It can't change.
@@ -123,7 +123,7 @@ type TaskSpec struct {
 	// +optional
 	Goal string `json:"goal,omitempty"`
 
-	// issue is the number of an issue in the Container's repository whose title
+	// issue is the number of an issue in the Unit's repository whose title
 	// and body are the goal. The operator reads it before each run, labels it with
 	// the Task's progress, and closes it when the Task merges. It can't change.
 	// +kubebuilder:validation:Minimum=1
@@ -988,7 +988,7 @@ type TaskStatus struct {
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced,categories=thopus
 // +kubebuilder:storageversion
-// +kubebuilder:printcolumn:name="Container",type=string,JSONPath=".spec.containerRef.name"
+// +kubebuilder:printcolumn:name="Unit",type=string,JSONPath=".spec.unitRef.name"
 // +kubebuilder:printcolumn:name="Issue",type=integer,JSONPath=".spec.issue"
 // +kubebuilder:printcolumn:name="Phase",type=string,JSONPath=".status.phase"
 // +kubebuilder:printcolumn:name="Round",type=integer,JSONPath=".status.round"
@@ -997,15 +997,15 @@ type TaskStatus struct {
 // +kubebuilder:printcolumn:name="Verified",type=string,JSONPath=".status.verification.verdict",priority=1
 // +kubebuilder:printcolumn:name="PR",type=string,JSONPath=".status.pullRequestURL",priority=1
 // +kubebuilder:printcolumn:name="Kind",type=string,JSONPath=".spec.kind",priority=1
-// +kubebuilder:printcolumn:name="Brief",type=string,JSONPath=".spec.briefRef.name",priority=1
+// +kubebuilder:printcolumn:name="Problem",type=string,JSONPath=".spec.problemRef.name",priority=1
 // +kubebuilder:printcolumn:name="Decision",type=string,JSONPath=".status.triage.decision",priority=1
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
-// Task is a goal for a Container. The operator runs an Agent in a sandbox to
+// Task is a goal for a Unit. The operator runs an Agent in a sandbox to
 // implement it on a branch, opens a pull request, waits for CI, runs the Agent
 // again as reviewer, and merges when both pass; with a verifier, that Agent
 // first builds, starts and checks the approved change. It is owned by its
-// Container. A Plan Task is a planning round of a Brief, owned by the Brief. A Triage Task
+// Unit. A Plan Task is a planning round of a Problem, owned by the Problem. A Triage Task
 // runs a triager on one proposed issue and applies what it decided. A Spec
 // Task writes an issue's spec in a pull request that a person approves.
 type Task struct {
@@ -1015,7 +1015,7 @@ type Task struct {
 	// +optional
 	metav1.ObjectMeta `json:"metadata,omitzero"`
 
-	// spec defines the goal, the Container and the Agent
+	// spec defines the goal, the Unit and the Agent
 	// +required
 	Spec TaskSpec `json:"spec"`
 

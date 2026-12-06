@@ -50,7 +50,7 @@ import type { Construct } from 'constructs';
 import { Alarms } from './alarms';
 import { Backups } from './backups';
 import { DATA_STORES } from './connectors';
-import type { Connect, DataStore } from './connectors';
+import type { Connect, ConnectorStore } from './connectors';
 import { serverAsset } from './server_asset';
 import { TIER_RULES } from './standard';
 import type { Operations, Tier } from './standard';
@@ -144,14 +144,14 @@ export function maxConnections(cluster: DatabaseCluster): number {
 export interface ServiceStackProps extends StackProps {
   /** Where it runs, which decides what it keeps, backs up and how long it keeps its logs. */
   readonly tier: Tier;
-  /** What the Container promises whatever the tier: `OPERATIONS`. */
+  /** What the Unit promises whatever the tier: `OPERATIONS`. */
   readonly operations: Operations;
   /** The data stores it connects the service to: `DATA_STORES` unless a test names others. */
   readonly dataStores?: readonly (readonly [string, Connect])[];
 }
 
 /**
- * The Container's one stack: an internal Application Load Balancer serving
+ * The Unit's one stack: an internal Application Load Balancer serving
  * HTTPS with the certificate the deployer names, in front of an Auto Scaling
  * group of EC2 instances that run the HTTP server in `src/`, keeping items in
  * a DynamoDB table. Every route but `/health` wants an access token of the
@@ -274,7 +274,7 @@ export class ServiceStack extends Stack {
       description: 'The service instances: only the load balancer reaches them.',
       allowAllOutbound: true,
     });
-    // The DataStores the Container's Relationships name, from their
+    // The data stores the Unit's connectorRefs name, from their
     // Connectors: a table or an Aurora cluster each. Each grants the instance
     // role its calls and puts its names in the environment the server's unit
     // is rendered with; a cluster goes in the VPC's isolated subnets and lets
@@ -292,7 +292,7 @@ export class ServiceStack extends Stack {
     const stores = (props.dataStores ?? DATA_STORES).map(
       ([name, connect]) => [name, connect(this, user, rules)] as const,
     );
-    const isTable = (store: DataStore): store is Table => store instanceof Table;
+    const isTable = (store: ConnectorStore): store is Table => store instanceof Table;
     const tables = stores.flatMap(([name, store]) =>
       isTable(store) ? [[name, store] as const] : [],
     );

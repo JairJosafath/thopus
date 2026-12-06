@@ -28,7 +28,7 @@ import (
 // up, or the Task had no issue for a try to come back to. The branch stays, so
 // a person can reopen it (plans/done/abandoned-pull-requests.md).
 
-// IssueTry is one Task at an issue of a Container, failed or not.
+// IssueTry is one Task at an issue of a Unit, failed or not.
 type IssueTry struct {
 	Name string
 	// Created orders the tries; Name breaks a tie.
@@ -52,7 +52,7 @@ type AbandonedPullFacts struct {
 	// PullOpen and PullMerged are the pull request's state on the Git host.
 	PullOpen, PullMerged bool
 	PullRequest          int
-	// Tries are every Task at Issue in the Container, the failed one included.
+	// Tries are every Task at Issue in the Unit, the failed one included.
 	Tries []IssueTry
 }
 

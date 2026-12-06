@@ -1,7 +1,7 @@
 # An AlertSource for the webshop (docs/plans/done/alerts.md): the webshop's
 # Alertmanager posts its alerts to the operator, and each firing alert becomes
-# one kind/bug, source/monitor issue in the repository of the Container it
-# names by the label thopus_container, or else of the one Container that
+# one kind/bug, source/monitor issue in the repository of the Unit it
+# names by the label thopus_unit, or else of the one Unit that
 # deploys to the alert's namespace. The Secret alertmanager-webhook holds,
 # under "token", the bearer token the Alertmanager receiver's
 # http_config.authorization sends. Not in kustomization.yaml: apply it on its
@@ -21,9 +21,9 @@ spec:
   # A Prometheus that relabels carries the namespace under another name,
   # such as exported_namespace.
   namespaceLabel: namespace
-  # Alerts from the payments namespace that name no Container.
+  # Alerts from the payments namespace that name no Unit.
   routes:
-    - container: payments-worker
+    - unit: payments-worker
       namespace: payments
   commentInterval: 1h
   dailyLimit: 5

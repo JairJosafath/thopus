@@ -42,7 +42,7 @@ const (
 	DeployApprovalNone     DeployApproval = "None"
 )
 
-// DeployTargetSpec is a place Containers are shipped to: exactly one member,
+// DeployTargetSpec is a place Units are shipped to: exactly one member,
 // keyed by field name, says which tool owns the place and where in it. Each
 // member is added with the adapter that ships to it (docs/plans/done/deploy.md).
 // +kubebuilder:validation:XValidation:rule="[has(self.github), has(self.gitlab), has(self.argoCD), has(self.cloudFormation)].exists_one(x, x)",message="set exactly one target member: github, gitlab, argoCD or cloudFormation"
@@ -59,15 +59,15 @@ type DeployTargetSpec struct {
 	// +optional
 	GitLab *DeployTargetGitLab `json:"gitlab,omitempty"`
 
-	// argoCD ships each release of a Container with the k8s-manifests
+	// argoCD ships each release of a Unit with the k8s-manifests
 	// Deployment as one Argo CD Application, in the cluster the operator runs
-	// in or, with a kubeconfig in the Secret, another one: the Container's
+	// in or, with a kubeconfig in the Secret, another one: the Unit's
 	// repository at the release tag, its deploy/k8s path and the release's
 	// image; Argo CD rolls it out.
 	// +optional
 	ArgoCD *DeployTargetArgoCD `json:"argoCD,omitempty"`
 
-	// cloudFormation ships each release of an AWS Container, the CDK
+	// cloudFormation ships each release of an AWS Unit, the CDK
 	// assembly its release carries, as CloudFormation stacks in an AWS
 	// account and region, through the roles of the account's CDK bootstrap
 	// (docs/plans/done/aws-deploy.md).
@@ -130,9 +130,9 @@ type DeployTargetGitHub struct {
 	Repository string `json:"repository"`
 
 	// tagPrefix goes before the version in each release's tag. Unset, it is
-	// the Container's name and "-" (orders-cli-v0.1.0), so any number of
-	// Containers share the target; set, it is used as it is for every
-	// Container shipping there, "" giving bare tags (v0.1.0) on a
+	// the Unit's name and "-" (orders-cli-v0.1.0), so any number of
+	// Units share the target; set, it is used as it is for every
+	// Unit shipping there, "" giving bare tags (v0.1.0) on a
 	// repository of one app.
 	// +kubebuilder:validation:MaxLength=40
 	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9._/-]*$`
@@ -159,9 +159,9 @@ type DeployTargetGitHub struct {
 // release's source.
 type DeployTargetSource struct {
 	// path is the folder, such as orders-cli; "." is the whole repository.
-	// Unset, it is the Container's name, so any number of Containers share
+	// Unset, it is the Unit's name, so any number of Units share
 	// the target. The folder is the app's: each release replaces what it
-	// holds, so two Containers shipping to the target need folders apart,
+	// holds, so two Units shipping to the target need folders apart,
 	// neither inside the other.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=100
@@ -201,9 +201,9 @@ type DeployTargetGitLab struct {
 	Project string `json:"project"`
 
 	// tagPrefix goes before the version in each release's tag. Unset, it is
-	// the Container's name and "-" (orders-cli-v0.1.0), so any number of
-	// Containers share the target; set, it is used as it is for every
-	// Container shipping there, "" giving bare tags (v0.1.0) on a project of
+	// the Unit's name and "-" (orders-cli-v0.1.0), so any number of
+	// Units share the target; set, it is used as it is for every
+	// Unit shipping there, "" giving bare tags (v0.1.0) on a project of
 	// one app.
 	// +kubebuilder:validation:MaxLength=40
 	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9._/-]*$`
@@ -239,7 +239,7 @@ type DeployTargetCloudFormation struct {
 }
 
 // DeployTargetArgoCD is an Argo CD whose Applications are the deploys, one
-// per Container: in the operator's cluster, or in the one the Secret's
+// per Unit: in the operator's cluster, or in the one the Secret's
 // kubeconfig names.
 // +kubebuilder:validation:XValidation:rule="!(has(self.imageRegistryInsecure) && self.imageRegistryInsecure) || has(self.imageRegistry)",message="imageRegistryInsecure needs imageRegistry"
 // +kubebuilder:validation:XValidation:rule="!has(self.imageRepositoryLayout) || has(self.imageRegistry)",message="imageRepositoryLayout needs imageRegistry"
@@ -345,7 +345,7 @@ type DeployTargetStatus struct {
 // +kubebuilder:printcolumn:name="Reason",type=string,JSONPath=".status.conditions[?(@.type==\"Ready\")].reason"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
-// DeployTarget is a place Containers run, with the credential the operator
+// DeployTarget is a place Units run, with the credential the operator
 // ships to it with, its tier and whether a person approves each version.
 type DeployTarget struct {
 	metav1.TypeMeta `json:",inline"`

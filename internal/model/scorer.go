@@ -58,16 +58,16 @@ const (
 )
 
 // ScorerSelection is which finished Tasks a Scorer judges; empty lists mean
-// Implement Tasks, of every Container, that merged.
+// Implement Tasks, of every Unit, that merged.
 type ScorerSelection struct {
-	Kinds      []string
-	Containers []string
-	Phases     []string
+	Kinds  []string
+	Units  []string
+	Phases []string
 }
 
 // ScoredTask is a Task as a Scorer selects it.
 type ScoredTask struct {
-	Name, Kind, Container, Phase string
+	Name, Kind, Unit, Phase string
 	// Completed is when it finished; zero while it hasn't.
 	Completed time.Time
 	// Benchmarked means a Benchmark that names the Scorer made it: the Scorer
@@ -76,7 +76,7 @@ type ScoredTask struct {
 }
 
 // ScorerSelects reports whether a Scorer made at created, of selection s,
-// judges t: a finished Task of a kind, Container and outcome it selects that
+// judges t: a finished Task of a kind, Unit and outcome it selects that
 // finished after the Scorer was made. A Score Task is never judged; nor is the
 // history from before the Scorer, which a Benchmark compares instead.
 func ScorerSelects(s ScorerSelection, created time.Time, t ScoredTask) bool {
@@ -95,7 +95,7 @@ func ScorerSelects(s ScorerSelection, created time.Time, t ScoredTask) bool {
 		return slices.Contains([]string{TaskMerged, TaskFailed, TaskApproved}, t.Phase)
 	}
 	return slices.Contains(kinds, kind) && slices.Contains(phases, t.Phase) &&
-		(len(s.Containers) == 0 || slices.Contains(s.Containers, t.Container))
+		(len(s.Units) == 0 || slices.Contains(s.Units, t.Unit))
 }
 
 // ScoreSampled reports whether the Scorer of UID scorer judges Task task, at
@@ -128,11 +128,11 @@ func ScoreTaskName(scorer, task string) string {
 // ScoreEvidence is what a judge is told of the Task it judges, besides the
 // change itself, which it reads in the repository.
 type ScoreEvidence struct {
-	Task, Kind, Container, Phase string
-	Issue                        int
-	IssueTitle                   string
-	Rounds                       int
-	PullRequest                  int
+	Task, Kind, Unit, Phase string
+	Issue                   int
+	IssueTitle              string
+	Rounds                  int
+	PullRequest             int
 	// Commit is the merge commit on the default branch; empty for a Task
 	// that didn't merge. Head and Base are an unmerged change's last commit
 	// and where it branched from, when known.
@@ -146,8 +146,8 @@ type ScoreEvidence struct {
 // the judge reads as data. The criteria go to the judge apart from it.
 func ScoreGoal(e ScoreEvidence) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Task %s (%s) on Container %s ended %s after %d round(s).\n", e.Task, orImplement(e.Kind),
-		e.Container, e.Phase, max(e.Rounds, 1))
+	fmt.Fprintf(&b, "Task %s (%s) on Unit %s ended %s after %d round(s).\n", e.Task, orImplement(e.Kind),
+		e.Unit, e.Phase, max(e.Rounds, 1))
 	if e.Issue > 0 {
 		fmt.Fprintf(&b, "Its issue: #%d %s\n", e.Issue, strings.TrimSpace(e.IssueTitle))
 	}

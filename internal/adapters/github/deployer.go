@@ -200,8 +200,8 @@ func (d *Deployer) packages(t ports.Target) (r oci.Registry, ok bool) {
 
 // imageRepository is where t keeps app's image at its registry.
 func imageRepository(t ports.Target, app string) string {
-	_, container, _ := strings.Cut(app, "/")
-	return model.ImageRepository(t.Settings[model.GitHubSettingRepository], container,
+	_, unit, _ := strings.Cut(app, "/")
+	return model.ImageRepository(t.Settings[model.GitHubSettingRepository], unit,
 		t.Settings[model.GitHubSettingTagPrefix])
 }
 

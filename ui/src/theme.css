@@ -6,7 +6,7 @@
    2. Semantic tokens: the Figma "Color" collection, named as in Figma with the
       slash turned into a dash (bg/surface is --bg-surface). Light on :root,
       Dark redefined below. Components use these.
-   3. App-only tokens Figma does not draw yet: the C4 fills, the diagram's
+   3. App-only tokens Figma does not draw yet: the brand (C4) fills, the diagram's
       canvas and edges, the demo mark. Kept here so there is one system.
 
    Spacing (--space-*), radius (--radius-*) and the type scale (--type-*) are
@@ -155,11 +155,12 @@
   /* Behind a dialog, a drawer or the phone's navigation. */
   --overlay: rgba(16, 24, 40, 0.42);
 
-  /* App-only: the C4 fills follow the usual convention: people dark blue,
-     systems blue, containers a lighter blue, anything outside grey. */
+  /* App-only: the brand fills keep the blues of the C4 levels the factory
+     began with: people dark blue, systems blue, units a lighter blue,
+     anything outside grey. */
   --c4-person: #0b3d73;
   --c4-system: #1459a6;
-  --c4-container: #2862a3;
+  --c4-unit: #2862a3;
   --c4-external: #4d5664;
   --on-c4: #ffffff;
   --on-c4-2: rgba(255, 255, 255, 0.86);
@@ -225,7 +226,7 @@
 
     --c4-person: #11427a;
     --c4-system: #1b5ba3;
-    --c4-container: #2862a3;
+    --c4-unit: #2862a3;
     --c4-external: #525a67;
     --badge-on-c4: #0e1319;
     --canvas: #0f141a;
@@ -284,7 +285,7 @@
 
   --c4-person: #11427a;
   --c4-system: #1b5ba3;
-  --c4-container: #2862a3;
+  --c4-unit: #2862a3;
   --c4-external: #525a67;
   --badge-on-c4: #0e1319;
   --canvas: #0f141a;

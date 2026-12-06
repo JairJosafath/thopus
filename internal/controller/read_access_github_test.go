@@ -22,7 +22,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/adapters/git"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -32,7 +32,7 @@ var _ = Describe("Reading a project's other repositories on GitHub (#418)", func
 	It("gives a run and the CI jobs a credential that reads the project's repositories and writes none", func() {
 		ns := newProjectNamespace()
 		githubOrdersAPI(ns, githubProvider(ns, true))
-		eventuallyOrdersAPI(ns, c4v1beta1.ContainerReady)
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		repo := githubHostOf(ns).Repository("orders-api")
 
 		By("keeping the repository's own THOPUS_READ_TOKEN for its jobs, a token that reads it")

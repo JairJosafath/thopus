@@ -28,7 +28,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // ensureGoCaches (#120): with a class, both claims, as the flags say, made
@@ -36,12 +36,12 @@ import (
 // name someone else made stays.
 func TestEnsureGoCaches(t *testing.T) {
 	scheme := runtime.NewScheme()
-	for _, add := range []func(*runtime.Scheme) error{corev1.AddToScheme, c4v1beta1.AddToScheme} {
+	for _, add := range []func(*runtime.Scheme) error{corev1.AddToScheme, factoryv1beta1.AddToScheme} {
 		if err := add(scheme); err != nil {
 			t.Fatal(err)
 		}
 	}
-	project := &c4v1beta1.Project{ObjectMeta: metav1.ObjectMeta{Name: "shop", Namespace: "shop", UID: "shop-uid"}}
+	project := &factoryv1beta1.Project{ObjectMeta: metav1.ObjectMeta{Name: "shop", Namespace: "shop", UID: "shop-uid"}}
 	ctx := context.Background()
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(project).Build()
 	r := &ProjectReconciler{Client: c, APIReader: c, Scheme: scheme, GoCache: GoCacheClaims{

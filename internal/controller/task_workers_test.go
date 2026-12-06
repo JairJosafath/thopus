@@ -25,7 +25,7 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/ports/contract"
 )
 
@@ -46,7 +46,7 @@ var _ = Describe("The operator's Workers", func() {
 		for range 2 {
 			projects = append(projects, newProjectNamespace())
 		}
-		env := sandboxWorkersEnv(r, func() client.Client { return k8sClient }, func(t *testing.T) *c4v1beta1.Task {
+		env := sandboxWorkersEnv(r, func() client.Client { return k8sClient }, func(t *testing.T) *factoryv1beta1.Task {
 			if len(projects) == 0 {
 				t.Fatal("no project left for another subtest of the contract")
 			}
@@ -74,7 +74,7 @@ var _ = Describe("The operator's Workers", func() {
 		for range 4 {
 			projects = append(projects, newProjectNamespace())
 		}
-		env := sandboxSuspendingEnv(r, func() client.Client { return k8sClient }, func(t *testing.T) *c4v1beta1.Task {
+		env := sandboxSuspendingEnv(r, func() client.Client { return k8sClient }, func(t *testing.T) *factoryv1beta1.Task {
 			if len(projects) == 0 {
 				t.Fatal("no project left for another subtest of the contract")
 			}

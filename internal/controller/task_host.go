@@ -24,8 +24,8 @@ import (
 )
 
 // taskHost is the operator's host for a Task's tick (engine.TaskHost; #336):
-// the Container's Git host as the operator's own account (gitRepo), but for
-// the round's pull request, which the Container's agent bot opens
+// the Unit's Git host as the operator's own account (gitRepo), but for
+// the round's pull request, which the Unit's agent bot opens
 // (agentGitRepo). The implementer's pull requests are its work, and the Git
 // host refuses a review of one's own pull request, so the operator's account
 // could not review them otherwise. The engine's other host calls of the
@@ -33,14 +33,14 @@ import (
 // run again) are the operator's account's.
 type taskHost struct {
 	engine.TaskHost
-	// agent is the Container's repository as its agent bot sees it, read
+	// agent is the Unit's repository as its agent bot sees it, read
 	// when the pull request is opened.
 	agent func(ctx context.Context) (ports.GitHost, ports.Repository, error)
 }
 
 var _ engine.TaskHost = (*taskHost)(nil)
 
-// OpenPullRequest opens the pull request from head as the Container's agent
+// OpenPullRequest opens the pull request from head as the Unit's agent
 // bot, on the repository of repo's name as the bot sees it; an open one from
 // head is returned as it is.
 func (h *taskHost) OpenPullRequest(ctx context.Context, repo ports.Repository, head, base, title,
@@ -54,13 +54,13 @@ func (h *taskHost) OpenPullRequest(ctx context.Context, repo ports.Repository, h
 
 // host resolves the Task's host for the engine, the first time a step it
 // carries needs it (engine.TaskInput.Host): the operator's account on the
-// Container's Git host, and the agent bot's for the pull request.
+// Unit's Git host, and the agent bot's for the pull request.
 func (t *taskTurn) host(ctx context.Context) (engine.TaskHost, ports.Repository, error) {
-	provider, repo, err := t.r.gitRepo(ctx, t.container)
+	provider, repo, err := t.r.gitRepo(ctx, t.unit)
 	if err != nil {
 		return nil, ports.Repository{}, err
 	}
 	return &taskHost{TaskHost: provider, agent: func(ctx context.Context) (ports.GitHost, ports.Repository, error) {
-		return t.r.agentGitRepo(ctx, t.container)
+		return t.r.agentGitRepo(ctx, t.unit)
 	}}, repo, nil
 }

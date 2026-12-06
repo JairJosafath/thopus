@@ -1,7 +1,7 @@
-// Where Containers ship (docs/plans/done/deploy.md, decision 6): a DeployTarget's
-// page (its member, tier, approval, Ready and the Containers that ship to it;
+// Where Units ship (docs/plans/done/deploy.md, decision 6): a DeployTarget's
+// page (its member, tier, approval, Ready and the Units that ship to it;
 // of its credentials only the Secret's name: the UI never reads Secrets), the
-// Project page's list of them, and the Container page's deploys, one per
+// Project page's list of them, and the Unit page's deploys, one per
 // spec.deploy entry: the version running and wanted, phase, health and URL.
 // A version waiting for approval shows the kubectl line that approves it, or
 // with UI actions on an Approve button: one JSON patch of that entry's
@@ -9,9 +9,9 @@
 // server's answer.
 
 import { useContext, useRef, useState, type ReactNode } from 'react'
-import type { ContainerWriter } from '../../k8s/containers'
+import type { UnitWriter } from '../../k8s/units'
 import { unreadOf, type Connection, type StoryData } from '../../k8s/sources'
-import { RESOURCES, type Container, type ContainerDeploy, type DeployTarget } from '../../k8s/types'
+import { RESOURCES, type Unit, type UnitDeploy, type DeployTarget } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import {
   approveCommand,
@@ -35,12 +35,12 @@ import {
 import type { Tone } from '../../model/describe'
 import { SignInLink } from '../Account'
 import { When } from '../bits'
-import { writeError, type WriteError } from '../briefs/errors'
-import { FormError } from '../briefs/PromptForm'
+import { writeError, type WriteError } from '../problems/errors'
+import { FormError } from '../problems/PromptForm'
 import { ExternalLinkIcon } from '../icons'
 import { CommandLine, ObjectHeader } from '../ObjectHeader'
 import { pageHref, projectCrumb } from './links'
-import { ReadProblem } from './ReadProblem'
+import { ReadTrouble } from './ReadTrouble'
 import { compareText } from '../../model/order'
 import { Badge, Button } from '../ui/kit'
 
@@ -75,8 +75,8 @@ function TagsFact({ tagPrefix, children }: { tagPrefix: string | undefined; chil
       <dd>
         {tagPrefix === undefined ? (
           <>
-            <span className="mono">&lt;container&gt;-v1.2.3</span>
-            <span className="muted"> (tagPrefix not set: the Container’s name and -)</span>
+            <span className="mono">&lt;unit&gt;-v1.2.3</span>
+            <span className="muted"> (tagPrefix not set: the Unit’s name and -)</span>
           </>
         ) : (
           <span className="mono">{tagPrefix}v1.2.3</span>
@@ -99,7 +99,7 @@ function SourceFact({ target }: { target: DeployTarget }) {
           <>
             folder <span className="mono">{source.path}</span>, tagged{' '}
             <span className="mono">{source.tagPrefix}v1.2.3</span>
-            {path === undefined ? <span className="muted"> (path not set: each Container’s name)</span> : null}
+            {path === undefined ? <span className="muted"> (path not set: each Unit’s name)</span> : null}
           </>
         ) : (
           <span className="muted">not published: the release only</span>
@@ -124,7 +124,7 @@ function GitHubFacts({ target }: { target: DeployTarget }) {
         <span className="mono">{githubImage(target)}</span>
         <span className="muted small">
           {' '}
-          · copied, for a Container whose release builds an image, when the Secret holds {GITHUB_SECRET_KEYS.packages}
+          · copied, for a Unit whose release builds an image, when the Secret holds {GITHUB_SECRET_KEYS.packages}
         </span>
       </dd>
     </>
@@ -149,8 +149,8 @@ function GitLabFacts({ target }: { target: DeployTarget }) {
         <span className="mono">{gitlabImage(target)}</span>
         <span className="muted small">
           {' '}
-          · copied to the project’s container registry, for a Container whose release builds an image, when the registry
-          is on and the token has api, or read_registry and write_registry
+          · copied to the project’s container registry, for a Unit whose release builds an image, when the registry is
+          on and the token has api, or read_registry and write_registry
           {gitlab.url ? '; the instance names its registry' : ''}
         </span>
       </dd>
@@ -186,7 +186,7 @@ function GitHubKeys() {
  * A DeployTarget's page. It shows the fields it names one by one, never the
  * object whole, and of its credentials only the Secret's name.
  */
-export function DeployTargetPage({ target, containers }: { target: DeployTarget; containers: Container[] }) {
+export function DeployTargetPage({ target, units }: { target: DeployTarget; units: Unit[] }) {
   const ns = target.metadata.namespace ?? ''
   const name = target.metadata.name
   const member = memberOf(target)
@@ -200,13 +200,13 @@ export function DeployTargetPage({ target, containers }: { target: DeployTarget;
         namespace={ns}
         breadcrumb={[projectCrumb(ns)]}
         conditions={target.status?.conditions ?? []}
-        childrenTitle="Containers that ship to it"
-        children={shippingTo(name, containers).map((c) => {
+        childrenTitle="Units that ship to it"
+        children={shippingTo(name, units).map((c) => {
           const deploy = c.status?.deploys?.find((d) => d.target === name)
           return {
-            kind: 'Container',
+            kind: 'Unit',
             name: c.metadata.name,
-            href: pageHref(ns, 'Container', c.metadata.name),
+            href: pageHref(ns, 'Unit', c.metadata.name),
             note: deploy
               ? `${deploy.phase}${deploy.version ? `, runs ${deploy.version}` : ''}`
               : 'no deploy reported yet',
@@ -293,10 +293,10 @@ export function DeployTargetList({ ns, data, connection }: { ns: string; data: S
   return (
     <section className="panel" aria-labelledby="project-deploy-targets">
       <h2 className="panel-title small-title" id="project-deploy-targets">
-        Where its Containers ship
+        Where its Units ship
       </h2>
       {/* A failed re-watch keeps what it had loaded: say the failure, above the list. */}
-      {unread ? <ReadProblem problem={unread} /> : null}
+      {unread ? <ReadTrouble trouble={unread} /> : null}
       {targets.length ? (
         <ul className="deploy-targets">
           {targets.map((t) => {
@@ -324,23 +324,15 @@ export function DeployTargetList({ ns, data, connection }: { ns: string; data: S
   )
 }
 
-/** A Container's deploys, one per spec.deploy entry, with the approval of a version waiting for one. */
-export function ContainerDeploys({
-  container,
-  targets,
-  writer,
-}: {
-  container: Container
-  targets: DeployTarget[]
-  writer: ContainerWriter
-}) {
-  const rows = deploysOf(container)
+/** A Unit's deploys, one per spec.deploy entry, with the approval of a version waiting for one. */
+export function UnitDeploys({ unit, targets, writer }: { unit: Unit; targets: DeployTarget[]; writer: UnitWriter }) {
+  const rows = deploysOf(unit)
   if (!rows.length) return null
-  const ns = container.metadata.namespace ?? ''
-  const newest = container.status?.newestRelease
+  const ns = unit.metadata.namespace ?? ''
+  const newest = unit.status?.newestRelease
   return (
-    <section className="panel" aria-labelledby="container-deploys">
-      <h2 className="panel-title small-title" id="container-deploys">
+    <section className="panel" aria-labelledby="unit-deploys">
+      <h2 className="panel-title small-title" id="unit-deploys">
         Where it ships
       </h2>
       <p className="panel-text">
@@ -358,7 +350,7 @@ export function ContainerDeploys({
           <DeployItem
             key={row.target}
             ns={ns}
-            container={container}
+            unit={unit}
             row={row}
             known={targets.some((t) => t.metadata.name === row.target)}
             writer={writer}
@@ -371,16 +363,16 @@ export function ContainerDeploys({
 
 function DeployItem({
   ns,
-  container,
+  unit,
   row,
   known,
   writer,
 }: {
   ns: string
-  container: Container
+  unit: Unit
   row: DeployRow
   known: boolean
-  writer: ContainerWriter
+  writer: UnitWriter
 }) {
   const s = row.status
   return (
@@ -455,7 +447,7 @@ function DeployItem({
         // Keyed by the version, so a newer one waiting starts afresh, not as approved.
         <Approve
           key={row.awaiting}
-          container={container}
+          unit={unit}
           index={row.index}
           entry={row.entry}
           version={row.awaiting}
@@ -468,30 +460,30 @@ function DeployItem({
 
 /** The approval of the version waiting: a button with actions on, else the kubectl line. */
 function Approve({
-  container,
+  unit,
   index,
   entry,
   version,
   writer,
 }: {
-  container: Container
+  unit: Unit
   index: number
-  entry: ContainerDeploy
+  entry: UnitDeploy
   version: string
-  writer: ContainerWriter
+  writer: UnitWriter
 }) {
   const session = useContext(SessionContext)
   const dialog = useRef<HTMLDialogElement>(null)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<WriteError>()
-  const ns = container.metadata.namespace ?? ''
-  const name = container.metadata.name
+  const ns = unit.metadata.namespace ?? ''
+  const name = unit.metadata.name
   const canWrite = Boolean(session?.actions) && !(session?.mode === 'oidc' && !session.user)
 
   if (!canWrite)
     return (
-      <div className="container-action">
+      <div className="unit-action">
         <p className="panel-text">
           {version} waits for a person’s approval to ship to {entry.target}.{' '}
           {session?.actions ? (
@@ -502,7 +494,7 @@ function Approve({
             'To approve it, run:'
           )}
         </p>
-        <CommandLine command={approveCommand(container, index, entry, version)} />
+        <CommandLine command={approveCommand(unit, index, entry, version)} />
       </div>
     )
 
@@ -527,7 +519,7 @@ function Approve({
 
   const id = `approve-${name}-${entry.target}`
   return (
-    <div className="container-action">
+    <div className="unit-action">
       <p className="panel-text">
         {version} waits for a person’s approval to ship to {entry.target}.
       </p>
@@ -545,7 +537,7 @@ function Approve({
           Ship {version} of {name} to {entry.target}?
         </h2>
         <p className="panel-text">
-          The factory ships it through the target’s own tool once the Container’s spec says it is approved.
+          The factory ships it through the target’s own tool once the Unit’s spec says it is approved.
         </p>
         <div className="form-row dialog-buttons">
           <Button variant="secondary" onClick={() => dialog.current?.close()}>

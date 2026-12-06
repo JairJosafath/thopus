@@ -3,7 +3,7 @@
 {{- /* The Frameworks built for a tier from infra/operations.ts: the three
      Lambda Frameworks, aws-fargate-ts, aws-ec2-ts, aws-queue-ts,
      aws-schedule-ts and aws-event-ts. */ -}}
-{{- /* Whether the Framework, at the version the Container was scaffolded
+{{- /* Whether the Framework, at the version the Unit was scaffolded
      from, has infra/operations.ts: a version from before its step of
      plans/aws-production.md has no tiers, alarms, backups or Powertools
      (#1249). */ -}}
@@ -16,19 +16,19 @@
 {{- $ops := or $tiered (and $site $operations) -}}
 # Agent guide
 
-This repository is {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}, the `{{ .Container }}` {{ if eq .Framework "aws-ec2-ts" }}service of {{ .SoftwareSystem }}: an HTTP
+This repository is {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}, the `{{ .Unit }}` {{ if eq .Framework "aws-ec2-ts" }}service of {{ .Problem }}: an HTTP
 server in TypeScript on EC2 instances in an Auto Scaling group behind an
-internal Application Load Balancer{{ else if eq .Framework "aws-fargate-ts" }}service of {{ .SoftwareSystem }}: an HTTP
+internal Application Load Balancer{{ else if eq .Framework "aws-fargate-ts" }}service of {{ .Problem }}: an HTTP
 service in TypeScript on Node, run as a container on Amazon ECS on Fargate
-behind an Application Load Balancer{{ else if $queue }}worker of {{ .SoftwareSystem }}: an SQS
+behind an Application Load Balancer{{ else if $queue }}worker of {{ .Problem }}: an SQS
 queue with a dead-letter queue, consumed in batches by an AWS Lambda
-function in TypeScript{{ else if $schedule }}job of {{ .SoftwareSystem }}: an EventBridge
+function in TypeScript{{ else if $schedule }}job of {{ .Problem }}: an EventBridge
 Scheduler schedule that invokes an AWS Lambda function in TypeScript, with
-a dead-letter queue for the runs that keep failing{{ else if $event }}worker of {{ .SoftwareSystem }}: an EventBridge
+a dead-letter queue for the runs that keep failing{{ else if $event }}worker of {{ .Problem }}: an EventBridge
 rule on the default event bus that invokes an AWS Lambda function in
-TypeScript, with a dead-letter queue for the events that keep failing{{ else if $site }}static site of {{ .SoftwareSystem }}: a page in
+TypeScript, with a dead-letter queue for the events that keep failing{{ else if $site }}static site of {{ .Problem }}: a page in
 TypeScript, built by Vite, served from a private S3 bucket through a
-CloudFront distribution{{ else }}function of {{ .SoftwareSystem }}: an AWS
+CloudFront distribution{{ else }}function of {{ .Problem }}: an AWS
 Lambda function in {{ if $go }}Go, on the AWS SDK for Go v2,{{ else if $py }}Python, on boto3,{{ else }}TypeScript{{ end }} behind an API Gateway HTTP API{{ end }}{{ if not $site }}, keeping its data
 in DynamoDB{{ end }}, with its infrastructure as a CDK app in `infra/`, scaffolded by
 thopus with the `{{ .Standard }}` Standard. Build it to the rules below. What
@@ -68,7 +68,7 @@ reaches `main` without it passing and a review. Never commit red.
 line, each the arguments the test runner takes after its own{{ if $go }} (`go test
 -race -count=1` in `src/`: a build tag, `-run`, packages){{ else if $py }} (`pytest`: a
 marker, a path){{ else }} (`vitest run`: a project, a path){{ end }}. The file is the
-Container's: a test that runs only under a build tag or a selection gets a
+Unit's: a test that runs only under a build tag or a selection gets a
 line there, never a Makefile change. A test that needs root (iptables, a uid
 switch, a raw socket) skips when it isn't root, fails when it isn't and
 `THOPUS_TEST_ROOT=1` is set, and gets a line that starts with `root`:
@@ -138,7 +138,7 @@ change here.
    what the checks check and which CDK behaviour the app gets: don't loosen them.
 {{- if $ops }}
    `infra/operations.ts` is the factory's: it renders the file from the
-   Container's `spec.operations`. Change it only to what that block says,
+   Unit's `spec.operations`. Change it only to what that block says,
    when an issue changes the block, and never delete it; the stacks read it.
 {{- end }}
 {{- if $py }}
@@ -154,7 +154,7 @@ change here.
    it stays in the pull request as that last commit, and the reviewer judges
    it as a Standard change. A reviewer who finds a protected file the
    change makes stale, without that line, names it as a follow-up. A file the
-   Container owns that the change makes wrong ({{ if has .FrameworkFiles "infra/operations.ts" }}`docs/runbook-resources.md`,
+   Unit owns that the change makes wrong ({{ if has .FrameworkFiles "infra/operations.ts" }}`docs/runbook-resources.md`,
    {{ end }}`README.md`, `CHANGELOG.md`) is updated in the same pull request, and
    is blocking when it isn't.
 
@@ -401,7 +401,7 @@ change here.
     `infra/standard.test.ts` checks both tiers. Nothing at synth reads a
     context value but `tier`, or an environment variable. A change to what
     the stack keeps or alarms on updates `docs/runbook-resources.md` in the
-    same change, as any file of the Container; one to how it keeps the
+    same change, as any file of the Unit; one to how it keeps the
     site's files that `docs/runbook.md` doesn't cover updates that too, as a
     Standard change.
 {{- end }}
@@ -417,7 +417,7 @@ change here.
     both tiers. Nothing at synth reads a context value but `tier`, or an
     environment variable. A change to what the stacks keep or alarm on
     updates `docs/runbook-resources.md` in the same change, as any file of
-    the Container; one to how they keep data that `docs/runbook.md` doesn't
+    the Unit; one to how they keep data that `docs/runbook.md` doesn't
     cover updates that too, as a Standard change.
 {{- end }}
 12. **Releases:** user-visible changes get a `CHANGELOG.md` entry under
@@ -498,11 +498,11 @@ Offline digests (read the one for what you are touching):
   enforce each
 {{ if $tiered -}}
 - `docs/runbook.md`: restoring the data and rolling a deployment back;
-  `docs/runbook-resources.md`, the Container's: what the stacks keep, what
+  `docs/runbook-resources.md`, the Unit's: what the stacks keep, what
   each alarm means and the steps particular to them
 {{ else if and $site $operations -}}
 - `docs/runbook.md`: restoring the site's files and rolling a deployment
-  back; `docs/runbook-resources.md`, the Container's: what the stack keeps
+  back; `docs/runbook-resources.md`, the Unit's: what the stack keeps
   and what each alarm means
 {{ end -}}
 - `docs/style/principles.md`: cross-language principles, with sources

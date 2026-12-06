@@ -49,7 +49,7 @@ export function TaskCard({
       <span className="task-card-name">{task.metadata.name}</span>
       {headline.issue ? <span className="task-card-issue">{headline.text}</span> : null}
       <span className="task-card-sub">
-        {task.metadata.namespace} · {task.spec.containerRef?.name ?? `brief ${task.spec.briefRef?.name ?? ''}`}
+        {task.metadata.namespace} · {task.spec.unitRef?.name ?? `problem ${task.spec.problemRef?.name ?? ''}`}
       </span>
       <span className="task-card-meta">
         {phase === 'Merged' ? (

@@ -28,7 +28,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -45,9 +45,9 @@ const ConditionScheduled = "Scheduled"
 // paused Crew files nothing and passes nothing over. A schedule the Crew's
 // factory.thopus.io/run-schedule annotation names is due now (#72): filed
 // under the same two rules, with the annotation taken off once it is.
-func (r *CrewReconciler) schedule(ctx context.Context, crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus,
+func (r *CrewReconciler) schedule(ctx context.Context, crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus,
 	provider ports.Issues, repo ports.Repository) time.Duration {
-	run := runNow{asked: crew.Annotations[c4v1beta1.AnnotationRunSchedule]}
+	run := runNow{asked: crew.Annotations[factoryv1beta1.AnnotationRunSchedule]}
 	if len(crew.Spec.Schedules) == 0 && run.asked == "" {
 		status.Schedules = nil
 		apimeta.RemoveStatusCondition(&status.Conditions, ConditionScheduled)
@@ -73,14 +73,14 @@ func (r *CrewReconciler) schedule(ctx context.Context, crew *c4v1beta1.Crew, sta
 	}
 
 	var (
-		kept            []c4v1beta1.CrewScheduleStatus
+		kept            []factoryv1beta1.CrewScheduleStatus
 		invalid, failed []string
 		next            time.Time
 	)
 	for _, spec := range crew.Spec.Schedules {
 		s := model.Schedule{Name: spec.Name, Cron: spec.Cron, TimeZone: spec.TimeZone, Goal: spec.Goal}
-		st := c4v1beta1.CrewScheduleStatus{Name: spec.Name, Since: metav1.NewTime(now)}
-		if i := slices.IndexFunc(status.Schedules, func(o c4v1beta1.CrewScheduleStatus) bool { return o.Name == spec.Name }); i >= 0 {
+		st := factoryv1beta1.CrewScheduleStatus{Name: spec.Name, Since: metav1.NewTime(now)}
+		if i := slices.IndexFunc(status.Schedules, func(o factoryv1beta1.CrewScheduleStatus) bool { return o.Name == spec.Name }); i >= 0 {
 			st = status.Schedules[i]
 		}
 		facts := model.ScheduleFacts{Schedule: s, Since: st.Since.Time}
@@ -191,13 +191,13 @@ func (n *runNow) waits() bool { return n.found && !n.filed }
 // dropRunSchedule removes factory.thopus.io/run-schedule once the schedule it
 // names filed its issue: the request is answered. A removal that fails is
 // tried again while the issue is open, when the request files nothing.
-func (r *CrewReconciler) dropRunSchedule(ctx context.Context, crew *c4v1beta1.Crew) {
-	asked, ok := crew.Annotations[c4v1beta1.AnnotationRunSchedule]
+func (r *CrewReconciler) dropRunSchedule(ctx context.Context, crew *factoryv1beta1.Crew) {
+	asked, ok := crew.Annotations[factoryv1beta1.AnnotationRunSchedule]
 	if !ok {
 		return
 	}
 	orig := crew.DeepCopy()
-	delete(crew.Annotations, c4v1beta1.AnnotationRunSchedule)
+	delete(crew.Annotations, factoryv1beta1.AnnotationRunSchedule)
 	if err := r.Patch(ctx, crew, client.MergeFrom(orig)); err != nil {
 		logf.FromContext(ctx).Error(err, "Failed to remove the run-schedule annotation", "schedule", asked)
 		return
@@ -209,7 +209,7 @@ func (r *CrewReconciler) dropRunSchedule(ctx context.Context, crew *c4v1beta1.Cr
 // its is still open, and moves st on either way; filed says it filed one. A
 // failure leaves st as it was, so the next poll tries again; an issue filed
 // whose status write was lost is found open then, and no second one is filed.
-func (r *CrewReconciler) fileScheduled(ctx context.Context, st *c4v1beta1.CrewScheduleStatus, s model.Schedule,
+func (r *CrewReconciler) fileScheduled(ctx context.Context, st *factoryv1beta1.CrewScheduleStatus, s model.Schedule,
 	due, now time.Time, provider ports.Issues, repo ports.Repository,
 	openIssue func(string) (bool, error)) (filed bool, err error) {
 	isOpen, err := openIssue(s.Name)

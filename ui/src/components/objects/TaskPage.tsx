@@ -7,7 +7,7 @@
 // (the timeline and agent runs) and Related (issue, pull request, follow-ups).
 
 import { LABEL_CREW, type Agent, type Task } from '../../k8s/types'
-import { describeUsage, formatTokens } from '../../model/brief'
+import { describeUsage, formatTokens } from '../../model/problem'
 import { plural } from '../../model/describe'
 import { followUpLinks, taskHeadline, taskRoles } from '../../model/factory'
 import { taskNextStep } from '../../model/lifecycle'
@@ -29,8 +29,8 @@ export function TaskPage({ task, agents, tasks = [] }: { task: Task; agents: Age
     (a) => a.metadata.name === task.spec.agentRef.name && (a.metadata.namespace ?? '') === ns,
   )
   const crew = task.metadata.labels?.[LABEL_CREW]
-  const container = task.spec.containerRef?.name
-  const brief = task.spec.briefRef?.name
+  const unit = task.spec.unitRef?.name
+  const problem = task.spec.problemRef?.name
   const limit = implementer?.spec.sessionTokenLimit
   const estimated = (status?.runs ?? []).filter((r) => r.costEstimated).length
   const usage = describeUsage(status?.costMilliUSD, status?.runsWithoutCost, status?.tokens, limit, estimated)
@@ -77,8 +77,8 @@ export function TaskPage({ task, agents, tasks = [] }: { task: Task; agents: Age
         title={headline.text}
         breadcrumb={[
           { label: `Project ${ns}`, href: storyHref(ns) },
-          ...(container ? [{ label: `Container ${container}`, href: pageHref(ns, 'Container', container) }] : []),
-          ...(brief ? [{ label: `Brief ${brief}`, href: pageHref(ns, 'Brief', brief) }] : []),
+          ...(unit ? [{ label: `Unit ${unit}`, href: pageHref(ns, 'Unit', unit) }] : []),
+          ...(problem ? [{ label: `Problem ${problem}`, href: pageHref(ns, 'Problem', problem) }] : []),
           ...(crew ? [{ label: `Crew ${crew}`, href: pageHref(ns, 'Crew', crew) }] : []),
           ...(task.spec.benchmark
             ? [

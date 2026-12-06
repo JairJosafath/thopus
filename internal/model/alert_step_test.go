@@ -24,53 +24,53 @@ import (
 	"time"
 )
 
-func TestAlertContainer(t *testing.T) {
+func TestAlertUnit(t *testing.T) {
 	places := []AlertPlace{
-		{Container: "orders-api", Namespaces: []string{"shop-prod", "shop-staging"}},
-		{Container: "orders-web", Namespaces: []string{"web-prod"}},
-		{Container: "storefront", Namespaces: []string{"shop-staging"}},
-		{Container: "docs"},
+		{Unit: "orders-api", Namespaces: []string{"shop-prod", "shop-staging"}},
+		{Unit: "orders-web", Namespaces: []string{"web-prod"}},
+		{Unit: "storefront", Namespaces: []string{"shop-staging"}},
+		{Unit: "docs"},
 	}
 	routes := []AlertRoute{
-		{Container: "storefront", Namespace: "edge"},
-		{Container: "orders-web", Project: "frontend"},
-		{Container: "gone", Project: "legacy"},
-		{Container: "docs", Namespace: "shop-staging"},
+		{Unit: "storefront", Namespace: "edge"},
+		{Unit: "orders-web", Project: "frontend"},
+		{Unit: "gone", Project: "legacy"},
+		{Unit: "docs", Namespace: "shop-staging"},
 	}
 	for _, tc := range []struct {
-		name      string
-		alert     Alert
-		routes    []AlertRoute
-		container string
-		why       string
+		name   string
+		alert  Alert
+		routes []AlertRoute
+		unit   string
+		why    string
 	}{
-		{"the alert names its Container", Alert{Container: "docs", Namespace: "shop-prod", Project: "frontend"},
+		{"the alert names its Unit", Alert{Unit: "docs", Namespace: "shop-prod", Project: "frontend"},
 			routes, "docs", ""},
-		{"a name that is no Container is not second-guessed",
-			Alert{Container: "payments", Namespace: "shop-prod"}, routes, "",
-			`the alert names Container "payments", which this namespace doesn't hold`},
+		{"a name that is no Unit is not second-guessed",
+			Alert{Unit: "payments", Namespace: "shop-prod"}, routes, "",
+			`the alert names Unit "payments", which this namespace doesn't hold`},
 		{"a route by namespace", Alert{Namespace: "edge"}, routes, "storefront", ""},
 		{"a route by project", Alert{Project: "frontend"}, routes, "orders-web", ""},
 		{"a route comes before the deploy targets", Alert{Namespace: "shop-staging"}, routes, "docs", ""},
-		{"a route to a Container that is gone", Alert{Project: "legacy"}, routes, "",
-			`a route sends the alert to Container "gone", which this namespace doesn't hold`},
-		{"an empty hint matches no route", Alert{}, []AlertRoute{{Container: "docs"}}, "",
-			"the alert names no Container, namespace or project"},
-		{"the one Container that deploys to the namespace", Alert{Namespace: "shop-prod"}, nil, "orders-api", ""},
-		{"two Containers deploy to the namespace", Alert{Namespace: "shop-staging"}, nil, "",
-			`2 Containers deploy to namespace "shop-staging" (orders-api, storefront): the alert has to name ` +
+		{"a route to a Unit that is gone", Alert{Project: "legacy"}, routes, "",
+			`a route sends the alert to Unit "gone", which this namespace doesn't hold`},
+		{"an empty hint matches no route", Alert{}, []AlertRoute{{Unit: "docs"}}, "",
+			"the alert names no Unit, namespace or project"},
+		{"the one Unit that deploys to the namespace", Alert{Namespace: "shop-prod"}, nil, "orders-api", ""},
+		{"two Units deploy to the namespace", Alert{Namespace: "shop-staging"}, nil, "",
+			`2 Units deploy to namespace "shop-staging" (orders-api, storefront): the alert has to name ` +
 				`one, or a route`},
-		{"the project is a Container's name", Alert{Project: "orders-web"}, nil, "orders-web", ""},
+		{"the project is a Unit's name", Alert{Project: "orders-web"}, nil, "orders-web", ""},
 		{"the namespace leads nowhere, the project does", Alert{Namespace: "elsewhere", Project: "docs"}, nil,
 			"docs", ""},
 		{"nothing leads anywhere", Alert{Namespace: "elsewhere", Project: "billing"}, nil, "",
-			`the alert names no Container, and namespace "elsewhere" and project "billing" leads to none`},
-		{"nothing is named", Alert{}, routes, "", "the alert names no Container, namespace or project"},
+			`the alert names no Unit, and namespace "elsewhere" and project "billing" leads to none`},
+		{"nothing is named", Alert{}, routes, "", "the alert names no Unit, namespace or project"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			container, why := AlertContainer(tc.alert, tc.routes, places)
-			if container != tc.container || why != tc.why {
-				t.Errorf("got %q, %q; want %q, %q", container, why, tc.container, tc.why)
+			unit, why := AlertUnit(tc.alert, tc.routes, places)
+			if unit != tc.unit || why != tc.why {
+				t.Errorf("got %q, %q; want %q, %q", unit, why, tc.unit, tc.why)
 			}
 		})
 	}
@@ -83,9 +83,9 @@ func TestAlertStep(t *testing.T) {
 	firing, resolved := Alert{Key: "k1", Name: "HighErrorRate"}, Alert{Key: "k1", Resolved: true}
 	day := AlertDay{Date: today, Filed: 2, LastIssue: 8}
 	full := AlertDay{Date: today, Filed: 5, LastIssue: 11, Folded: 3, FoldReported: 3, FoldReportedAt: earlier}
-	fresh := AlertRecord{Key: "k1", Container: "orders-api", Name: "HighErrorRate", FiledAt: now, LastSeen: now,
+	fresh := AlertRecord{Key: "k1", Unit: "orders-api", Name: "HighErrorRate", FiledAt: now, LastSeen: now,
 		Count: 1, Reported: 1, ReportedAt: now}
-	open := AlertRecord{Key: "k1", Container: "orders-api", Name: "HighErrorRate", Issue: 7, FiledAt: earlier,
+	open := AlertRecord{Key: "k1", Unit: "orders-api", Name: "HighErrorRate", Issue: 7, FiledAt: earlier,
 		LastSeen: earlier, Count: 3, Reported: 1, ReportedAt: earlier}
 	with := func(r AlertRecord, change func(*AlertRecord)) *AlertRecord {
 		change(&r)
@@ -324,7 +324,7 @@ func TestAlertStorm(t *testing.T) {
 
 func TestAlertRecordOwed(t *testing.T) {
 	now := time.Date(2026, 11, 12, 10, 0, 0, 0, time.UTC)
-	rec := AlertRecord{Key: "k1", Container: "orders-api", Issue: 7, FiledAt: now.Add(-3 * time.Hour),
+	rec := AlertRecord{Key: "k1", Unit: "orders-api", Issue: 7, FiledAt: now.Add(-3 * time.Hour),
 		LastSeen: now.Add(-time.Minute), Count: 6, Reported: 2, ReportedAt: now.Add(-time.Hour)}
 	with := func(change func(*AlertRecord)) AlertRecord {
 		r := rec
@@ -563,14 +563,14 @@ func TestAlertStormPastTheRecords(t *testing.T) {
 	var records []AlertRecord
 	days := map[string]AlertDay{}
 	issues := 0
-	deliver := func(container, key string, now time.Time) AlertAction {
+	deliver := func(unit, key string, now time.Time) AlertAction {
 		var rec *AlertRecord
 		for i := range records {
 			if records[i].Key == key {
 				rec = &records[i]
 			}
 		}
-		d := AlertStep(Alert{Key: key}, container, AlertFacts{Record: rec, IssueOpen: true, Day: days[container],
+		d := AlertStep(Alert{Key: key}, unit, AlertFacts{Record: rec, IssueOpen: true, Day: days[unit],
 			Full: AlertRecordsFull(records, now)}, settings, now)
 		if d.Action == AlertFile {
 			issues++
@@ -579,7 +579,7 @@ func TestAlertStormPastTheRecords(t *testing.T) {
 		if d.Action != AlertOverflow {
 			records = PutAlertRecord(records, d.Record)
 		}
-		days[container] = d.Day
+		days[unit] = d.Day
 		return d.Action
 	}
 	for round := range 3 {
@@ -589,7 +589,7 @@ func TestAlertStormPastTheRecords(t *testing.T) {
 	}
 	filed := func() (n int) {
 		for _, r := range records {
-			if !r.Folded && r.Container == "orders-api" {
+			if !r.Folded && r.Unit == "orders-api" {
 				n++
 				if r.Count != 3 {
 					t.Errorf("the filed alert %s counts %d deliveries, want all 3", r.Key, r.Count)
@@ -609,12 +609,12 @@ func TestAlertStormPastTheRecords(t *testing.T) {
 			day.Unrecorded)
 	}
 
-	// Another Container's alert files, and a folded record makes room for
+	// Another Unit's alert files, and a folded record makes room for
 	// it. That alert's next delivery is not folded a second time.
 	later := start.Add(time.Hour)
 	if got := deliver("orders-web", "other", later); got != AlertFile || filed() != DefaultAlertDailyLimit ||
 		len(records) != MaxAlertRecords {
-		t.Errorf("another Container's alert: %s, %d filed records of the storm's, %d records", got, filed(),
+		t.Errorf("another Unit's alert: %s, %d filed records of the storm's, %d records", got, filed(),
 			len(records))
 	}
 	if got := deliver("orders-api", "alert-005", later); got != AlertOverflow || days["orders-api"].Folded != 95 {

@@ -14,9 +14,9 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package model holds the business rules of the C4 story as plain functions over
-// plain values: which catalog choices fit a Container, which Connectors a Container
-// picks up through its Relationships, and how status rolls up.
+// Package model holds the business rules of Problems and their Units as plain
+// functions over plain values: which catalog choices fit a Unit, which
+// Connectors a Unit's scaffold applied, and how status rolls up.
 //
 // It must not import Kubernetes, controller-runtime, net/http or the api package;
 // see docs/architecture.md. Controllers convert resources into these values.
@@ -28,7 +28,7 @@ import (
 	"strings"
 )
 
-// Container types, mirroring the fixed list in the API.
+// Unit types, mirroring the fixed list in the API.
 const (
 	TypeStaticSite = "static-site"
 	TypeService    = "service"
@@ -53,7 +53,7 @@ const (
 	SideDomain = "Domain"
 )
 
-// CatalogEntry is one side of a Container: a pinned template plus the Container
+// CatalogEntry is one side of a Unit: a pinned template plus the Unit
 // types it supports.
 type CatalogEntry struct {
 	Side           string
@@ -73,17 +73,17 @@ type CatalogEntry struct {
 	// ChecksBeforeRelease says a Standard can run the full check only before a
 	// release; false for other sides.
 	ChecksBeforeRelease bool
-	// DeploysItself says a Framework's template is its Container's deployment;
+	// DeploysItself says a Framework's template is its Unit's deployment;
 	// false for other sides.
 	DeploysItself bool
 	// ReadsOperations says a Framework's template renders infra/operations.ts
-	// from a Container's spec.operations; false for other sides.
+	// from a Unit's spec.operations; false for other sides.
 	ReadsOperations bool
 }
 
-// Supports reports whether the entry lists the Container type.
-func (e CatalogEntry) Supports(containerType string) bool {
-	return slices.Contains(e.SupportedTypes, containerType)
+// Supports reports whether the entry lists the Unit type.
+func (e CatalogEntry) Supports(unitType string) bool {
+	return slices.Contains(e.SupportedTypes, unitType)
 }
 
 // Pinned returns the entry as name@ref, the form recorded in scaffoldedFrom.
@@ -91,7 +91,7 @@ func (e CatalogEntry) Pinned() string {
 	return e.Name + "@" + e.TemplateRef
 }
 
-// ChoiceError lists every catalog entry that doesn't support the Container type.
+// ChoiceError lists every catalog entry that doesn't support the Unit type.
 type ChoiceError struct {
 	Type        string
 	Unsupported []CatalogEntry
@@ -109,25 +109,25 @@ func (e *ChoiceError) Error() string {
 	return fmt.Sprintf("%s %s not support %s", joinAnd(names), verb, e.Type)
 }
 
-// CheckChoices returns a *ChoiceError when any entry, including Connectors reached
-// through Relationships, doesn't support the Container type.
-func CheckChoices(containerType string, entries []CatalogEntry) error {
+// CheckChoices returns a *ChoiceError when any entry, including the Connectors
+// the Unit names, doesn't support the Unit type.
+func CheckChoices(unitType string, entries []CatalogEntry) error {
 	var unsupported []CatalogEntry
 	for _, entry := range entries {
 		if entry.Side == SideDomain {
-			continue // what a system is about does not depend on a Container's type
+			continue // what a system is about does not depend on a Unit's type
 		}
-		if !entry.Supports(containerType) {
+		if !entry.Supports(unitType) {
 			unsupported = append(unsupported, entry)
 		}
 	}
 	if len(unsupported) == 0 {
 		return nil
 	}
-	return &ChoiceError{Type: containerType, Unsupported: unsupported}
+	return &ChoiceError{Type: unitType, Unsupported: unsupported}
 }
 
-// FitError says a Standard does not fit the Container's Framework.
+// FitError says a Standard does not fit the Unit's Framework.
 type FitError struct {
 	Standard  string
 	Framework string
@@ -135,14 +135,14 @@ type FitError struct {
 
 func (e *FitError) Error() string {
 	if e.Framework == "" {
-		// Only a Container that adopts its repository names none (#60, #97).
-		return fmt.Sprintf("%s supports only the Frameworks it lists, and the Container names no frameworkRef", e.Standard)
+		// Only a Unit that adopts its repository names none (#60, #97).
+		return fmt.Sprintf("%s supports only the Frameworks it lists, and the Unit names no frameworkRef", e.Standard)
 	}
 	return fmt.Sprintf("%s does not support %s", e.Standard, e.Framework)
 }
 
-// CheckStandard returns a *FitError when a Standard does not list the Container's
-// Framework. A Container without a Standard fits.
+// CheckStandard returns a *FitError when a Standard does not list the Unit's
+// Framework. A Unit without a Standard fits.
 func CheckStandard(framework string, standard *CatalogEntry) error {
 	if standard == nil || slices.Contains(standard.SupportedFrameworks, framework) {
 		return nil
@@ -151,7 +151,7 @@ func CheckStandard(framework string, standard *CatalogEntry) error {
 }
 
 // WiringError says a Connector lists the Frameworks that wire it and the
-// Container's Framework is not among them.
+// Unit's Framework is not among them.
 type WiringError struct {
 	Connector string
 	Framework string
@@ -163,8 +163,8 @@ func (e *WiringError) Error() string {
 }
 
 // CheckWiring returns a *WiringError for the first Connector among entries
-// whose WiredBy is set and doesn't list the Container's Framework. A Connector
-// with no WiredBy takes any Framework. A Container with no Framework, which
+// whose WiredBy is set and doesn't list the Unit's Framework. A Connector
+// with no WiredBy takes any Framework. A Unit with no Framework, which
 // only one that adopts its repository may be (#60), is wired by nothing: the
 // factory renders no Connector into a repository it never scaffolded.
 func CheckWiring(framework string, entries []CatalogEntry) error {
@@ -180,25 +180,25 @@ func CheckWiring(framework string, entries []CatalogEntry) error {
 	return nil
 }
 
-// SelfDeployError says a Container names a Compute, or a Deployment other
+// SelfDeployError says a Unit names a Compute, or a Deployment other
 // than DeploymentGiteaRelease, while its Framework deploys itself.
 type SelfDeployError struct {
 	Framework string
-	// Refs lists the Container's computeRef and deploymentRef that are set, as
+	// Refs lists the Unit's computeRef and deploymentRef that are set, as
 	// "computeRef small".
 	Refs []string
 }
 
 func (e *SelfDeployError) Error() string {
-	return fmt.Sprintf("%s deploys itself: its template's app (on AWS, its CDK app) is the Container's deployment, "+
+	return fmt.Sprintf("%s deploys itself: its template's app (on AWS, its CDK app) is the Unit's deployment, "+
 		"so it takes no Compute and no Deployment but %s, which ships its cloud assembly; remove %s",
 		e.Framework, DeploymentGiteaRelease, joinAnd(e.Refs))
 }
 
 // CheckDeploysItself returns a *SelfDeployError when the Framework deploys
-// itself and the Container names a Compute, or a Deployment other than
+// itself and the Unit names a Compute, or a Deployment other than
 // DeploymentGiteaRelease, each "" when unset. And it refuses
-// DeploymentGiteaRelease for a Container of type typ that is a function,
+// DeploymentGiteaRelease for a Unit of type typ that is a function,
 // service, static-site, worker or job when its Framework doesn't deploy
 // itself: only a self-deploying Framework's make dist writes a release that
 // ships one (#1607, #1773).
@@ -223,25 +223,13 @@ func CheckDeploysItself(framework CatalogEntry, typ, compute, deployment string)
 	return &SelfDeployError{Framework: framework.Name, Refs: refs}
 }
 
-// releasedByCloudAssembly are the Container types DeploymentGiteaRelease
+// releasedByCloudAssembly are the Unit types DeploymentGiteaRelease
 // supports only for a Framework that deploys itself: the AWS types (#1607;
 // worker and job since #1773).
 var releasedByCloudAssembly = []string{TypeFunction, TypeService, TypeStaticSite, TypeWorker, TypeJob}
 
-// Element kinds a Relationship can connect, mirroring the API.
-const (
-	KindPerson         = "Person"
-	KindSoftwareSystem = "SoftwareSystem"
-	KindContainer      = "Container"
-	KindDataStore      = "DataStore"
-)
-
-// SoftwareSystem locations, mirroring the API: an Internal system is one the
-// factory builds, an External one the story only names.
-const (
-	LocationInternal = "Internal"
-	LocationExternal = "External"
-)
+// KindUnit is the Unit's kind.
+const KindUnit = "Unit"
 
 // Ref names a story element.
 type Ref struct {
@@ -251,117 +239,21 @@ type Ref struct {
 
 func (r Ref) String() string { return r.Kind + "/" + r.Name }
 
-// Relationship is a directed link between two elements.
-type Relationship struct {
-	Name   string
-	Source Ref
-	Target Ref
-}
-
-// ChangesScaffold reports whether the link adds anything to a scaffold. In v1 only
-// a Container to DataStore link does: it applies the DataStore's Connector.
-func (r Relationship) ChangesScaffold() bool {
-	return r.Source.Kind == KindContainer && r.Target.Kind == KindDataStore
-}
-
-// AppliedRelationship is a Relationship whose Connector went into a scaffold: the
-// DataStore it pointed at and the Connector that DataStore used. A record from
-// before targets were kept has only a Name.
-type AppliedRelationship struct {
-	Name      string
-	DataStore string
-	Connector string
-}
-
-// String returns the form kept in a commit trailer, such as
-// "orders-api-to-orders-db DataStore/orders-db Connector/postgres".
-func (a AppliedRelationship) String() string {
-	if a.DataStore == "" {
-		return a.Name
+// ConnectorsAddedAfterScaffold are the Connectors a scaffolded Unit names
+// that its scaffold didn't apply, sorted: scaffolding happens once, so they
+// never are. A Unit not scaffolded yet has none.
+func ConnectorsAddedAfterScaffold(scaffolded bool, named, applied []string) []string {
+	if !scaffolded {
+		return nil
 	}
-	return fmt.Sprintf("%s %s/%s Connector/%s", a.Name, KindDataStore, a.DataStore, a.Connector)
-}
-
-// ParseAppliedRelationship reads the String form, and the older name-only form.
-func ParseAppliedRelationship(s string) AppliedRelationship {
-	fields := strings.Fields(s)
-	if len(fields) == 0 {
-		return AppliedRelationship{}
-	}
-	a := AppliedRelationship{Name: fields[0]}
-	for _, f := range fields[1:] {
-		kind, name, _ := strings.Cut(f, "/")
-		switch kind {
-		case KindDataStore:
-			a.DataStore = name
-		case "Connector":
-			a.Connector = name
+	var out []string
+	for _, name := range named {
+		if !slices.Contains(applied, name) && !slices.Contains(out, name) {
+			out = append(out, name)
 		}
 	}
-	return a
-}
-
-// StillApplied reports whether a Relationship that now points at dataStore, whose
-// Connector is connector, is the one recorded as applied: one recreated under the
-// same name with another target is not. A name-only record can't tell, so it
-// matches. An empty connector means the DataStore is gone; it isn't compared.
-func (a AppliedRelationship) StillApplied(dataStore, connector string) bool {
-	if a.DataStore == "" {
-		return true
-	}
-	return a.DataStore == dataStore && (connector == "" || a.Connector == connector)
-}
-
-// Applied is whether a Relationship's Connector went into its source Container's
-// scaffold.
-type Applied int
-
-const (
-	// AppliedWaiting means the Container isn't scaffolded yet.
-	AppliedWaiting Applied = iota
-	// AppliedAtScaffold means the scaffold included the Connector.
-	AppliedAtScaffold
-	// AddedAfterScaffold means the Container was scaffolded without it: the link
-	// came later, or was recreated under the same name with another target.
-	// Scaffolding happens once.
-	AddedAfterScaffold
-)
-
-// ScaffoldedRelationship is what a Relationship's Applied condition depends on.
-type ScaffoldedRelationship struct {
-	// Name is the Relationship's name.
-	Name string
-	// ContainerReady is whether the source Container exists and is scaffolded.
-	ContainerReady bool
-	// AppliedNames are the Relationships the Container recorded as applied.
-	AppliedNames []string
-	// AppliedRecords are the Container's records with targets; a Container
-	// scaffolded before targets were recorded has none.
-	AppliedRecords []AppliedRelationship
-	// DataStore is the Relationship's current target.
-	DataStore string
-	// Connector is that DataStore's Connector, empty when the DataStore is gone.
-	Connector string
-}
-
-// RelationshipApplied decides a Relationship's Applied condition.
-func RelationshipApplied(r ScaffoldedRelationship) Applied {
-	if !r.ContainerReady {
-		return AppliedWaiting
-	}
-	if !slices.Contains(r.AppliedNames, r.Name) {
-		return AddedAfterScaffold
-	}
-	record := AppliedRelationship{Name: r.Name}
-	for _, a := range r.AppliedRecords {
-		if a.Name == r.Name {
-			record = a
-		}
-	}
-	if !record.StillApplied(r.DataStore, r.Connector) {
-		return AddedAfterScaffold
-	}
-	return AppliedAtScaffold
+	slices.Sort(out)
+	return out
 }
 
 // ExistingHistory is what a scaffold does with a repository that already has
@@ -371,27 +263,27 @@ type ExistingHistory int
 const (
 	// HistoryEmpty means the repository is new: scaffold it.
 	HistoryEmpty ExistingHistory = iota
-	// HistoryRecover means the only commit is this Container's own initial
+	// HistoryRecover means the only commit is this Unit's own initial
 	// commit, pushed by an earlier attempt that didn't get to record it.
 	HistoryRecover
 	// HistoryForeign means commits the factory didn't make: it only scaffolds
 	// into a new, empty repository.
 	HistoryForeign
-	// HistoryAdopt means the Container adopts the repository's existing
+	// HistoryAdopt means the Unit adopts the repository's existing
 	// commits: nothing is scaffolded, main is checked and protected.
 	HistoryAdopt
-	// HistoryNothingToAdopt means the Container asked to adopt a repository
+	// HistoryNothingToAdopt means the Unit asked to adopt a repository
 	// that has no commits.
 	HistoryNothingToAdopt
 )
 
 // ScaffoldHistory decides what to do with a repository's history before
 // scaffolding container (project/container). commits is how many commits the
-// repository has, counted up to two; initialFor is the Container the newest
+// repository has, counted up to two; initialFor is the Unit the newest
 // commit's trailers name, empty when the factory didn't make it; adopt is the
-// Container's spec.adopt: it takes over whatever history there is and is never
+// Unit's spec.adopt: it takes over whatever history there is and is never
 // scaffolded.
-func ScaffoldHistory(commits int, initialFor, container string, adopt bool) ExistingHistory {
+func ScaffoldHistory(commits int, initialFor, unit string, adopt bool) ExistingHistory {
 	switch {
 	case adopt && commits > 0:
 		return HistoryAdopt
@@ -399,7 +291,7 @@ func ScaffoldHistory(commits int, initialFor, container string, adopt bool) Exis
 		return HistoryNothingToAdopt
 	case commits == 0:
 		return HistoryEmpty
-	case commits == 1 && initialFor != "" && initialFor == container:
+	case commits == 1 && initialFor != "" && initialFor == unit:
 		return HistoryRecover
 	default:
 		return HistoryForeign
@@ -407,66 +299,29 @@ func ScaffoldHistory(commits int, initialFor, container string, adopt bool) Exis
 }
 
 // ScaffoldedHistory is ScaffoldHistory for a reader that has only the
-// repository to say whether a Container was scaffolded: thopus without a
+// repository to say whether a Unit was scaffolded: thopus without a
 // cluster keeps no status, so the history is its record. commits is how
-// many commits the history read holds; scaffoldFor is the Container named
+// many commits the history read holds; scaffoldFor is the Unit named
 // by the scaffold commit found in it, empty when it holds none. The
 // scaffold is only ever pushed as a repository's first commit, so a
 // history holding container's own scaffold commit reads HistoryRecover
 // however many commits followed it: a Task's merged pull request or a
-// Standard update leaves the Container scaffolded. Every other history
+// Standard update leaves the Unit scaffolded. Every other history
 // reads as ScaffoldHistory reads it. The operator keeps ScaffoldHistory:
 // it reads the history only until its status records the scaffold, when
 // anything past the first commit is foreign.
-func ScaffoldedHistory(commits int, scaffoldFor, container string, adopt bool) ExistingHistory {
-	if !adopt && commits > 0 && scaffoldFor != "" && scaffoldFor == container {
+func ScaffoldedHistory(commits int, scaffoldFor, unit string, adopt bool) ExistingHistory {
+	if !adopt && commits > 0 && scaffoldFor != "" && scaffoldFor == unit {
 		return HistoryRecover
 	}
-	return ScaffoldHistory(commits, "", container, adopt)
+	return ScaffoldHistory(commits, "", unit, adopt)
 }
 
-// DataStoreUse is what a Container picks up from its Relationships to DataStores.
-type DataStoreUse struct {
-	// Connectors are the unique Connector names, sorted. A Connector reached through
-	// two DataStores is applied once.
-	Connectors []string
-	// Relationships are the Relationships that were applied, sorted by name.
-	Relationships []AppliedRelationship
-	// MissingDataStores are DataStores named by a Relationship that don't exist.
-	MissingDataStores []string
-}
-
-// DataStoresUsedBy works out which Connectors a Container picks up. connectorOf maps
-// a DataStore name to its Connector name, for the DataStores that exist.
-func DataStoresUsedBy(container string, rels []Relationship, connectorOf map[string]string) DataStoreUse {
-	var use DataStoreUse
-	for _, rel := range rels {
-		if !rel.ChangesScaffold() || rel.Source.Name != container {
-			continue
-		}
-		connector, ok := connectorOf[rel.Target.Name]
-		if !ok {
-			use.MissingDataStores = append(use.MissingDataStores, rel.Target.Name)
-			continue
-		}
-		use.Relationships = append(use.Relationships,
-			AppliedRelationship{Name: rel.Name, DataStore: rel.Target.Name, Connector: connector})
-		if !slices.Contains(use.Connectors, connector) {
-			use.Connectors = append(use.Connectors, connector)
-		}
-	}
-	slices.Sort(use.Connectors)
-	slices.SortFunc(use.Relationships, func(a, b AppliedRelationship) int { return strings.Compare(a.Name, b.Name) })
-	slices.Sort(use.MissingDataStores)
-	use.MissingDataStores = slices.Compact(use.MissingDataStores)
-	return use
-}
-
-// Summary is the one-line roll-up shown on a SoftwareSystem and a Project, such as
-// "3 of 4 containers Ready, 2 active sessions".
+// Summary is the one-line roll-up of a set of Units, such as
+// "3 of 4 units Ready, 2 active sessions".
 func Summary(ready, total, sessions int) string {
 	return fmt.Sprintf("%d of %d %s Ready, %d active %s",
-		ready, total, plural(total, "container", "containers"),
+		ready, total, plural(total, "unit", "units"),
 		sessions, plural(sessions, "session", "sessions"))
 }
 
@@ -586,15 +441,15 @@ func matchGlob(pattern, s string) bool {
 	return strings.HasSuffix(s, parts[len(parts)-1])
 }
 
-// Protected reports whether a Container's default branch is protected by
+// Protected reports whether a Unit's default branch is protected by
 // required checks, which is where agents may work. A Standard brings CI, so a
-// Container whose main holds one's files has checks to require: hasStandard
-// is false for a Container that adopted its repository and still waits for
+// Unit whose main holds one's files has checks to require: hasStandard
+// is false for a Unit that adopted its repository and still waits for
 // its Standard's files to reach main (#97, NextAdoptionStep), whatever it
-// names. A Container that adopts its repository with no Standard brings its
+// names. A Unit that adopts its repository with no Standard brings its
 // own: it is protected once main's head reports the checks it names
 // (adoptedChecks: its Protected condition, from AdoptedChecks). Any other
-// Container has no checks to require.
+// Unit has no checks to require.
 func Protected(hasStandard, adoptedChecks bool) bool { return hasStandard || adoptedChecks }
 
 // ProjectNotesPath is the project's own word to its agents about its workspace
@@ -602,7 +457,7 @@ func Protected(hasStandard, adoptedChecks bool) bool { return hasStandard || ado
 // protects it, so any issue may change it; the factory writes no such file.
 const ProjectNotesPath = "docs/project-notes.md"
 
-// ReleaseTags is the tag pattern that releases a Container; only the operator's
+// ReleaseTags is the tag pattern that releases a Unit; only the operator's
 // Git user may push such tags, since release jobs hold the signing keys.
 const ReleaseTags = "v*"
 

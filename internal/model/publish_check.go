@@ -62,9 +62,9 @@ type PublishProblem struct {
 func (p PublishProblem) String() string {
 	switch p.Reason {
 	case PublishLicenseMissing:
-		// #1788: the message names the setting, and the one way for a Container
+		// #1788: the message names the setting, and the one way for a Unit
 		// already scaffolded.
-		return "no license: set spec.license on the Project or the Container before it is scaffolded, " +
+		return "no license: set spec.license on the Project or the Unit before it is scaffolded, " +
 			"or commit a non-empty " + orList(licenseNames) + " at the root, the only way once scaffolded"
 	case PublishReadmeMissing:
 		return "no README: add a non-empty " + orList(readmeNames) + " at the root"

@@ -23,7 +23,7 @@ import (
 	"strings"
 )
 
-// A change to a Container's spec.operations after the scaffold reaches its
+// A change to a Unit's spec.operations after the scaffold reaches its
 // repository the way a Standard bump does (plans/aws-production.md, step 12):
 // the operator renders infra/operations.ts again from the block, and only that
 // file, opens a pull request with it, and merges it as admin once CI passes.
@@ -32,7 +32,7 @@ import (
 // only one an operations update writes.
 const OperationsFile = "infra/operations.ts"
 
-// OperationsUpdateFacts is everything the next step of a Container's
+// OperationsUpdateFacts is everything the next step of a Unit's
 // operations update depends on: the block spec.operations resolves to, the one
 // the repository was last rendered with, the update from status, and what the
 // operator read from the Git host so far in this pass. The reads start out
@@ -51,7 +51,7 @@ type OperationsUpdateFacts struct {
 	Checks    string
 	ChecksURL string
 	Contexts  map[string]string
-	// CI is the Container's CI system, whose check contexts main requires.
+	// CI is the Unit's CI system, whose check contexts main requires.
 	CI CI
 	// Files are the paths the pull request changes, nil until read.
 	Files *UpdateFiles
@@ -250,7 +250,7 @@ func OperationsSummary(o Operations) string {
 // infra/operations.ts from the block o, which was rendered from from.
 func OperationsUpdateBody(from, to Operations) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "The operator opened this pull request because the Container's `spec.operations` changed: it "+
+	fmt.Fprintf(&b, "The operator opened this pull request because the Unit's `spec.operations` changed: it "+
 		"renders `%s` again from the block, and changes no other file. It merges once CI passes.\n\n", OperationsFile)
 	fmt.Fprintf(&b, "- from: %s\n- to: %s\n", OperationsSummary(from), OperationsSummary(to))
 	return b.String()

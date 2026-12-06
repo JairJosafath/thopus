@@ -269,7 +269,7 @@ func TestTeamMembersContract(t *testing.T) {
 }
 
 // TestTrackerWithoutTeams covers #153: a tracker without teams gives a port
-// that is no ports.TeamMembers, as the Brief finds the capability by a type
+// that is no ports.TeamMembers, as the Problem finds the capability by a type
 // assertion and fails an entry that names teams there.
 func TestTrackerWithoutTeams(t *testing.T) {
 	tr := fake.NewIssueTracker(fake.WithoutTeams())
@@ -381,13 +381,13 @@ func TestTaskStoreContract(t *testing.T) {
 			store = fake.NewTasks()
 			return store, "orders-api", "web"
 		},
-		Finish: func(t *testing.T, container, task string, failed bool) {
-			got, err := store.Get(container, task)
+		Finish: func(t *testing.T, unit, task string, failed bool) {
+			got, err := store.Get(unit, task)
 			if err != nil {
 				t.Fatal(err)
 			}
 			got.Final, got.Failed = true, failed
-			store.Set(container, got)
+			store.Set(unit, got)
 		},
 	})
 }

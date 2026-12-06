@@ -25,18 +25,11 @@ import (
 // ec2Plan is a planner's plan for a service on EC2 instances: aws-ec2-ts with
 // aws-standard, and no Compute or Deployment (plans/done/aws.md, step 4).
 const ec2Plan = `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: notes
-spec:
-  description: Keeps notes
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: notes-api
 spec:
-  softwareSystemRef: {name: notes}
+  problemRef: {name: notes}
   description: Stores and returns notes over HTTP, on EC2 instances
   type: service
   gitProviderRef: {name: gitea}
@@ -68,7 +61,7 @@ func TestPlannerGuideStatesTheEC2Cue(t *testing.T) {
 }
 
 func TestServicePlansOnAWSEC2TS(t *testing.T) {
-	current := CurrentModel{Namespace: "notes", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "notes", Problem: "notes", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- notes-api runs on EC2, so it is a service on aws-ec2-ts\n",
 		PlanSummaryFile: "Planned a notes API on EC2.\n",

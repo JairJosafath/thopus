@@ -183,7 +183,7 @@ func TestLeaseOf(t *testing.T) {
 			pod: corev1.Pod{Status: corev1.PodStatus{Conditions: []corev1.PodCondition{{Type: corev1.PodScheduled,
 				Status: corev1.ConditionFalse, Message: "0/1 nodes have kvm"}}}}},
 		{name: "pulling in vain", state: model.LeasePending, inMessage: "ImagePullBackOff",
-			pod: corev1.Pod{Status: corev1.PodStatus{ContainerStatuses: []corev1.ContainerStatus{{Name: EnvContainer,
+			pod: corev1.Pod{Status: corev1.PodStatus{ContainerStatuses: []corev1.ContainerStatus{{Name: EnvUnit,
 				State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "ImagePullBackOff"}}}}}}},
 		{name: "running, not ready", state: model.LeasePending,
 			pod: corev1.Pod{Status: corev1.PodStatus{Phase: corev1.PodRunning, PodIP: "10.244.0.7"}}},

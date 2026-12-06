@@ -15,7 +15,7 @@ export interface CrewSummary {
   name: string
   title: string
   description?: string
-  container: string
+  unit: string
   phase?: CrewPhase
   /** spec.paused: it picks up no new issues, though a Task already started runs to its end. */
   paused: boolean
@@ -30,7 +30,7 @@ export interface CrewSummary {
    * Crew's own where the route leaves a role blank (design.md, "Routes by label").
    */
   routes: CrewRouteSummary[]
-  /** The Tasks working on the Container now, one per place in use. */
+  /** The Tasks working on the Unit now, one per place in use. */
   active: { name: string; key: string; issue?: number; headline?: string; found: boolean }[]
   /** Ready issues in pick-up order, and ready ones blocked by open dependencies. */
   ready: number[]
@@ -58,7 +58,7 @@ export function crewSummary(crew: Crew, agents: Agent[], tasks: Task[]): CrewSum
     name: crew.metadata.name,
     title: titleOf(crew),
     description: crew.spec.description?.trim() || undefined,
-    container: crew.spec.containerRef.name,
+    unit: crew.spec.unitRef.name,
     phase: crew.status?.phase,
     paused: Boolean(crew.spec.paused),
     notReady:
@@ -124,7 +124,7 @@ export interface ActiveCrewTask {
   key: string
   name: string
   crew: string
-  container: string
+  unit: string
   issue?: number
   issueTitle?: string
   phase?: TaskPhase
@@ -132,13 +132,13 @@ export interface ActiveCrewTask {
   agent: AgentRole
 }
 
-/** The running Tasks of the Crews of the given Containers, by Container and then issue. */
-export function activeCrewTasks(crews: Crew[], tasks: Task[], agents: Agent[], containers: string[]): ActiveCrewTask[] {
-  const inScope = new Set(containers)
+/** The running Tasks of the Crews of the given Units, by Unit and then issue. */
+export function activeCrewTasks(crews: Crew[], tasks: Task[], agents: Agent[], units: string[]): ActiveCrewTask[] {
+  const inScope = new Set(units)
   const found: ActiveCrewTask[] = []
   for (const crew of crews) {
     const namespace = crew.metadata.namespace ?? ''
-    if (!inScope.has(crew.spec.containerRef.name)) continue
+    if (!inScope.has(crew.spec.unitRef.name)) continue
     for (const name of crew.status?.activeTasks ?? []) {
       const task = tasks.find((t) => t.metadata.name === name && (t.metadata.namespace ?? '') === namespace)
       if (!task) continue
@@ -147,7 +147,7 @@ export function activeCrewTasks(crews: Crew[], tasks: Task[], agents: Agent[], c
         key: `${namespace}/${name}`,
         name,
         crew: crew.metadata.name,
-        container: crew.spec.containerRef.name,
+        unit: crew.spec.unitRef.name,
         issue: task.spec.issue || undefined,
         issueTitle: task.status?.issueTitle?.trim() || undefined,
         phase: task.status?.phase,
@@ -155,7 +155,7 @@ export function activeCrewTasks(crews: Crew[], tasks: Task[], agents: Agent[], c
       })
     }
   }
-  return found.sort((a, b) => compareText(a.container, b.container) || (a.issue ?? 0) - (b.issue ?? 0))
+  return found.sort((a, b) => compareText(a.unit, b.unit) || (a.issue ?? 0) - (b.issue ?? 0))
 }
 
 /**

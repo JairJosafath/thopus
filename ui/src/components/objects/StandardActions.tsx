@@ -1,49 +1,49 @@
 // The Standard page's action, with UI actions on: bump its pinned ref, behind
-// a dialog that names how many Containers will get an update pull request,
-// counted from the Containers the page already reads (plan ui-actions,
+// a dialog that names how many Units will get an update pull request,
+// counted from the Units the page already reads (plan ui-actions,
 // decision 11). In OIDC mode with nobody signed in it says to sign in
 // instead. The ref goes as typed: that it is a tag or commit is the
-// operator's rule (UnpinnedRef, on each Container), and a refused write shows the API server's
+// operator's rule (UnpinnedRef, on each Unit), and a refused write shows the API server's
 // message (design.md, UI actions).
 
 import { useContext, useId, useRef, useState, type FormEvent } from 'react'
 import type { StandardWriter } from '../../k8s/standards'
-import type { Container, Standard } from '../../k8s/types'
+import type { Unit, Standard } from '../../k8s/types'
 import { choicesOf } from '../../model/choices'
 import { SessionContext } from '../../lib/hooks'
 import { SignInLink } from '../Account'
-import { writeError, type WriteError } from '../briefs/errors'
-import { FormError } from '../briefs/PromptForm'
+import { writeError, type WriteError } from '../problems/errors'
+import { FormError } from '../problems/PromptForm'
 import { Button } from '../ui/kit'
 
 /**
- * The Containers on a Standard, split by who gets an update pull request: the
- * Ready ones do (design.md, A Standard's fixes reach its Containers), the
+ * The Units on a Standard, split by who gets an update pull request: the
+ * Ready ones do (design.md, A Standard's fixes reach its Units), the
  * rest don't.
  */
-export function standardUpdates(name: string, containers: Container[]): { ready: string[]; notReady: string[] } {
-  const on = containers.filter((c) => choicesOf(c).standard === name)
+export function standardUpdates(name: string, units: Unit[]): { ready: string[]; notReady: string[] } {
+  const on = units.filter((c) => choicesOf(c).standard === name)
   return {
     ready: on.filter((c) => c.status?.phase === 'Ready').map((c) => c.metadata.name),
     notReady: on.filter((c) => c.status?.phase !== 'Ready').map((c) => c.metadata.name),
   }
 }
 
-const containersWord = (n: number) => (n === 1 ? '1 Container' : `${n} Containers`)
+const unitsWord = (n: number) => (n === 1 ? '1 Unit' : `${n} Units`)
 
 export function StandardActions({
   standard,
-  containers,
+  units,
   writer,
 }: {
   standard: Standard
-  containers: Container[]
+  units: Unit[]
   writer: StandardWriter
 }) {
   const session = useContext(SessionContext)
   if (!session?.actions) return null
   return (
-    <section className="panel container-actions" aria-labelledby="standard-actions">
+    <section className="panel unit-actions" aria-labelledby="standard-actions">
       <h2 className="panel-title small-title" id="standard-actions">
         Act on it
       </h2>
@@ -52,22 +52,14 @@ export function StandardActions({
           Sign in to bump its ref. <SignInLink />
         </p>
       ) : (
-        <BumpRef standard={standard} containers={containers} writer={writer} />
+        <BumpRef standard={standard} units={units} writer={writer} />
       )}
     </section>
   )
 }
 
 /** A ref box and its confirmation dialog, which counts the update pull requests. */
-function BumpRef({
-  standard,
-  containers,
-  writer,
-}: {
-  standard: Standard
-  containers: Container[]
-  writer: StandardWriter
-}) {
+function BumpRef({ standard, units, writer }: { standard: Standard; units: Unit[]; writer: StandardWriter }) {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const current = standard.spec.template.ref
@@ -77,7 +69,7 @@ function BumpRef({
   const [error, setError] = useState<WriteError>()
   const ns = standard.metadata.namespace ?? ''
   const name = standard.metadata.name
-  const { ready, notReady } = standardUpdates(name, containers)
+  const { ready, notReady } = standardUpdates(name, units)
   // The ref as it will be sent: trimmed, and otherwise as typed.
   const next = ref.trim()
 
@@ -102,14 +94,14 @@ function BumpRef({
   }
 
   return (
-    <form className="container-action" onSubmit={open}>
+    <form className="unit-action" onSubmit={open}>
       <h3 className="object-section">
         <label htmlFor={`${id}-ref`}>Bump its ref</label>
       </h3>
       <p className="panel-text">
         Pinned at <span className="mono">{current}</span>. A new tag or commit of{' '}
-        <span className="mono">{standard.spec.template.url}</span> reaches each Ready Container on it as a pull request
-        the factory opens and merges once CI passes.
+        <span className="mono">{standard.spec.template.url}</span> reaches each Ready Unit on it as a pull request the
+        factory opens and merges once CI passes.
       </p>
       <input
         id={`${id}-ref`}
@@ -124,7 +116,7 @@ function BumpRef({
       </Button>
       {sent !== undefined ? (
         <p className="form-done" role="status">
-          Pinned {name} at <span className="mono">{sent}</span>; each Container’s Standard row follows its update.
+          Pinned {name} at <span className="mono">{sent}</span>; each Unit’s Standard row follows its update.
         </p>
       ) : null}
       {error ? <FormError error={error} /> : null}
@@ -135,11 +127,11 @@ function BumpRef({
         <p className="panel-text">
           {ready.length ? (
             <>
-              <strong>{containersWord(ready.length)}</strong> on {name} will get an update pull request:{' '}
+              <strong>{unitsWord(ready.length)}</strong> on {name} will get an update pull request:{' '}
               <span className="mono">{ready.join(', ')}</span>.
             </>
           ) : (
-            <>No Container on {name} is Ready, so none gets an update pull request.</>
+            <>No Unit on {name} is Ready, so none gets an update pull request.</>
           )}
         </p>
         {notReady.length ? (
@@ -148,7 +140,7 @@ function BumpRef({
           </p>
         ) : null}
         <p className="panel-text muted">
-          The factory takes only a tag or a commit: a branch stops each update with UnpinnedRef, shown on its Container.
+          The factory takes only a tag or a commit: a branch stops each update with UnpinnedRef, shown on its Unit.
         </p>
         <div className="form-row dialog-buttons">
           <Button variant="secondary" onClick={() => dialog.current?.close()}>

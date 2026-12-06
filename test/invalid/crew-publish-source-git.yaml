@@ -5,7 +5,7 @@ metadata:
   name: engine
   namespace: webshop
 spec:
-  containerRef:
+  unitRef:
     name: engine
   implementer:
     name: claude-implementer

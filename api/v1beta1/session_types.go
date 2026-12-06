@@ -33,10 +33,10 @@ const (
 
 // SessionSpec defines the desired state of Session.
 type SessionSpec struct {
-	// containerRef names the Container being worked on. It can't change.
-	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="containerRef is immutable"
+	// unitRef names the Unit being worked on. It can't change.
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="unitRef is immutable"
 	// +required
-	ContainerRef LocalRef `json:"containerRef"`
+	UnitRef LocalRef `json:"unitRef"`
 
 	// actor is agent or human. Both are equal in the model.
 	// +required
@@ -77,14 +77,14 @@ type SessionStatus struct {
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced,categories=thopus
 // +kubebuilder:storageversion
-// +kubebuilder:printcolumn:name="Container",type=string,JSONPath=".spec.containerRef.name"
+// +kubebuilder:printcolumn:name="Unit",type=string,JSONPath=".spec.unitRef.name"
 // +kubebuilder:printcolumn:name="Actor",type=string,JSONPath=".spec.actor"
 // +kubebuilder:printcolumn:name="Phase",type=string,JSONPath=".status.phase"
 // +kubebuilder:printcolumn:name="Summary",type=string,JSONPath=".spec.summary"
 // +kubebuilder:printcolumn:name="Heartbeat",type=date,JSONPath=".status.lastHeartbeat"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
-// Session is an agent or human at work in a devcontainer, owned by its Container.
+// Session is an agent or human at work in a devcontainer, owned by its Unit.
 type Session struct {
 	metav1.TypeMeta `json:",inline"`
 

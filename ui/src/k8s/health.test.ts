@@ -27,7 +27,7 @@ describe('HealthSource', () => {
     expect(seen.length).toBe(3)
   })
 
-  it('keeps the last health and reports the problem when a read fails', async () => {
+  it('keeps the last health and reports the trouble when a read fails', async () => {
     const answers = [respond(200, HEALTH), respond(502, { message: 'Cannot reach the Kubernetes API' })]
     const source = new HealthSource('factory/health', { intervalMs: 60_000, fetchImpl: async () => answers.shift()! })
     source.start()
@@ -35,7 +35,7 @@ describe('HealthSource', () => {
     await source.poll()
     expect(source.getSnapshot()).toMatchObject({
       data: HEALTH,
-      connection: { phase: 'reconnecting', problems: [{ code: 502, message: 'Cannot reach the Kubernetes API' }] },
+      connection: { phase: 'reconnecting', troubles: [{ code: 502, message: 'Cannot reach the Kubernetes API' }] },
     })
     source.stop()
   })

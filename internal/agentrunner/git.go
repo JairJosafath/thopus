@@ -76,7 +76,7 @@ func clone(ctx context.Context, job Job, dir string) (*repo, error) {
 		}
 	}
 	if job.Role == RolePlan || job.Role == RoleTriage || job.Role == RoleScore {
-		// Each run plans afresh from the brief on the base branch; a rerun of the
+		// Each run plans afresh from the problem on the base branch; a rerun of the
 		// round replaces the branch. A triage and a judge read the base.
 		if _, err := r.git(ctx, dir, "checkout", "--quiet", "-b", job.Branch, "origin/"+job.Base); err != nil {
 			return nil, err
@@ -316,7 +316,7 @@ func (r *repo) showBase(ctx context.Context, base, path string) string {
 	return out
 }
 
-// cloneRelated clones the related Containers' repositories into root, one folder
+// cloneRelated clones the related Units' repositories into root, one folder
 // each, shallow and without a remote: they are for reading. A repository that
 // can't be cloned is reported, not fatal.
 func cloneRelated(ctx context.Context, job Job, root string) []RelatedRepo {

@@ -305,8 +305,8 @@ export function LoopIcon(props: IconProps) {
   )
 }
 
-/** Figma Icon/lightbulb. Briefs: an idea. */
-export function BriefIcon(props: IconProps) {
+/** Figma Icon/lightbulb. Problems: an idea. */
+export function ProblemIcon(props: IconProps) {
   return (
     <Icon {...props}>
       <path d="M10 9.333c.133-.666.467-1.133 1-1.666.667-.6 1-1.467 1-2.334a4 4 0 0 0-8 0c0 .667.133 1.467 1 2.334.467.466.867 1 1 1.666" />

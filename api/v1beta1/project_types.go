@@ -23,7 +23,7 @@ import (
 
 // ProjectSpec defines the desired state of Project.
 type ProjectSpec struct {
-	// displayName is a human-friendly name for the story.
+	// displayName is a human-friendly name for the project.
 	// +kubebuilder:validation:MaxLength=100
 	// +optional
 	DisplayName string `json:"displayName,omitempty"`
@@ -33,38 +33,47 @@ type ProjectSpec struct {
 	// +optional
 	Description string `json:"description,omitempty"`
 
-	// license is the SPDX id of the license the project's Containers are
+	// license is the SPDX id of the license the project's Units are
 	// scaffolded with: the operator writes its text as each repository's
-	// LICENSE. A Container's own spec.license overrides it. It is read at
-	// scaffold only: changing it later rewrites nothing, and a Container
+	// LICENSE. A Unit's own spec.license overrides it. It is read at
+	// scaffold only: changing it later rewrites nothing, and a Unit
 	// already scaffolded gets its license by a commit. No default: with none
-	// set, a Container is scaffolded without a LICENSE.
+	// set, a Unit is scaffolded without a LICENSE.
 	// +optional
 	License License `json:"license,omitempty"`
+
+	// layout is how the namespace's Problems lay their Units out in
+	// repositories when a Problem sets none: monorepo, the default, or
+	// multirepo.
+	// +optional
+	Layout Layout `json:"layout,omitempty"`
+
+	// preferences are how the person likes solutions built, in plain
+	// sentences, such as "TypeScript for anything with a UI": the planner of
+	// each Problem that states none follows them.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=300
+	// +listType=atomic
+	// +optional
+	Preferences []string `json:"preferences,omitempty"`
 }
+
+// Layout is how a Problem's Units are laid out in repositories.
+// +kubebuilder:validation:Enum=monorepo;multirepo
+type Layout string
+
+// Layouts.
+const (
+	// LayoutMonorepo puts a Problem's Units in one repository, each in its
+	// folder.
+	LayoutMonorepo Layout = "monorepo"
+	// LayoutMultirepo gives each Unit its own repository.
+	LayoutMultirepo Layout = "multirepo"
+)
 
 // ProjectStatus rolls up the state of everything in the project.
 type ProjectStatus struct {
-	// softwareSystems is the number of SoftwareSystems in the project.
-	// +optional
-	SoftwareSystems int32 `json:"softwareSystems"`
-
-	// containers is the number of Containers in the project.
-	// +optional
-	Containers int32 `json:"containers"`
-
-	// readyContainers is the number of Containers in phase Ready.
-	// +optional
-	ReadyContainers int32 `json:"readyContainers"`
-
-	// activeSessions is the number of Active Sessions across all Containers.
-	// +optional
-	ActiveSessions int32 `json:"activeSessions"`
-
-	// summary is a one-line roll-up, such as "3 of 4 containers Ready, 2 active sessions".
-	// +optional
-	Summary string `json:"summary,omitempty"`
-
 	// factory is the operator that last reconciled the Project: its version
 	// and the Helm chart's it was installed with. The UI compares them with
 	// its own.
@@ -94,10 +103,6 @@ type FactoryVersions struct {
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced,categories=thopus
 // +kubebuilder:storageversion
-// +kubebuilder:printcolumn:name="Systems",type=integer,JSONPath=".status.softwareSystems"
-// +kubebuilder:printcolumn:name="Containers",type=integer,JSONPath=".status.containers"
-// +kubebuilder:printcolumn:name="Ready",type=integer,JSONPath=".status.readyContainers"
-// +kubebuilder:printcolumn:name="Sessions",type=integer,JSONPath=".status.activeSessions"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
 // Project is the whole story, one per namespace. Its name equals the namespace.

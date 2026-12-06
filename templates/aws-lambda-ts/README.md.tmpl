@@ -1,9 +1,9 @@
-# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}
+# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
 
-The `{{ .Container }}` function of {{ .SoftwareSystem }}, in project {{ .Project }}: an AWS
+The `{{ .Unit }}` function of {{ .Problem }}, in project {{ .Project }}: an AWS
 Lambda function in TypeScript behind an API Gateway HTTP API, keeping items in
-a DynamoDB table, with its infrastructure as a CDK app. Scaffolded by C4
-Factory.
+a DynamoDB table, with its infrastructure as a CDK app. Scaffolded by
+thopus.
 
 ## The API
 
@@ -45,8 +45,8 @@ The stacks are built for a tier, `production` or `development`, which is the
 place they run, not the code: `make synth` writes both, into
 `cdk.out/production/` and `cdk.out/development/`, and a deploy picks one
 (`cdk deploy -c tier=production --all`; without `-c tier` it is `development`).
-The production stack is `{{ .Container }}`, the development one
-`{{ .Container }}-development`, so a deploy that names no tier never changes
+The production stack is `{{ .Unit }}`, the development one
+`{{ .Unit }}-development`, so a deploy that names no tier never changes
 production.
 Production keeps the tables when the stack goes, protects them and the stack
 from deletion, recovers them to any second of the last 35 days, backs them up
@@ -56,7 +56,7 @@ and have a dashboard.
 
 What the app promises whatever the tier, the backups' retention and copy
 region, the recovery objectives and who the alarms tell, is in
-`infra/operations.ts`, which thopus renders from the Container's
+`infra/operations.ts`, which thopus renders from the Unit's
 `spec.operations`: change the block, and the file follows it. The alert email is the
 stack's `AlertEmail` parameter, which a deploy can set per environment. Each
 stack outputs `EntryPoint`, the API's URL, and `AlarmTopicArn`, the topic its
@@ -78,17 +78,17 @@ owner, with their own credentials.
   the main one: the tables, the function with its log group and role, the
   API with its access log, the alarms (`infra/alarms.ts`) and, in
   production, the backups (`infra/backups.ts`). The stack is named after the
-  package. `infra/operations.ts` holds what the Container promises.
-- `infra/connectors.ts` lists the data stores the Container's Relationships
+  package. `infra/operations.ts` holds what the Unit promises.
+- `infra/connectors.ts` lists the data stores the Unit's connectorRefs
   connect it to, which thopus renders from their Connectors; the stack
   connects each to the function, alarms on it and backs it up.
 {{- if has .Connectors "dynamodb" }} The
-  `dynamodb` DataStore's table is made by `infra/connector_dynamodb.ts`, and
+  `dynamodb` Connector's table is made by `infra/connector_dynamodb.ts`, and
   the function reads its name in `DYNAMODB_TABLE_NAME`. New data goes in that
   table: the `Items` table (`TABLE_NAME`) is the starter's example.
 {{- end }}
 {{- if has .Connectors "rds" }} The
-  `rds` DataStore's Aurora PostgreSQL cluster is made by
+  `rds` Connector's Aurora PostgreSQL cluster is made by
   `infra/connector_rds.ts`, and the function reads `RDS_CLUSTER_ARN`,
   `RDS_SECRET_ARN` and `RDS_DATABASE`. Query it through the Data API:
   `@aws-sdk/client-rds-data`'s

@@ -26,14 +26,14 @@ CloudFormation offline.
   server over HTTP on a loopback port; none calls AWS. On `SIGTERM` the
   server finishes its requests and the process ends.
 - **Operations:** `infra/operations.ts`, rendered from `.Operations` (the
-  Container's `spec.operations` with the factory's defaults), exports one
+  Unit's `spec.operations` with the factory's defaults), exports one
   frozen `OPERATIONS` of the Standard's `Operations` type: `backups`
   (`retentionDays`, `copyToRegion`), `recovery` (`rpo`, `rto`) and `alerts`
   (`email`), each string rendered with `ts`. The factory overwrites it when
   the block changes; it is not a protected path.
 - **Infrastructure:** `infra/stacks.ts` exports `defineStacks(app: App, tier:
   Tier): Stack[]`, which adds one stack named after the package (the
-  Container, and `<name>-development` in development, the Standard's
+  Unit, and `<name>-development` in development, the Standard's
   `stackNameFor`), `infra/service_stack.ts`, built for the tier with the
   Standard's `TIER_RULES`, and in production with `copyToRegion` and backups
   set a second, `<name>-backup-copy` in that region (`infra/backups.ts`'s
@@ -71,7 +71,7 @@ CloudFormation offline.
   than two instances in service, and the table's read and write throttles
   and system errors. In production with `retentionDays` over 0,
   `infra/backups.ts`'s `Backups` keeps daily AWS Backup backups of the
-  stack's table, named by ARN (never by the Container's tag, which the
+  stack's table, named by ARN (never by the Unit's tag, which the
   instances, their volumes and the development stack's table carry too),
   for `retentionDays` in a vault with its own key, copied to `copyToRegion`.
   No X-Ray in either tier. `infra/user_pool.ts`'s `Users` makes the
@@ -101,11 +101,11 @@ CloudFormation offline.
   400, a client that hangs up mid-body is dropped, and a bug in serving one
   request is logged and closes its connection; none ends the process.
 - **Data stores:** `infra/connectors.ts`, rendered from `.Connectors`, exports
-  `DATA_STORES`: one entry per Connector of a DataStore the Container's
-  Relationships name that this Framework knows (`dynamodb`, whose
+  `DATA_STORES`: one entry per Connector the Unit's
+  `connectorRefs` name that this Framework knows (`dynamodb`, whose
   `infra/connector_dynamodb.ts` makes the table, and since v1.4.0 `rds`,
   whose `infra/connector_rds.ts` makes an Aurora Serverless v2 PostgreSQL
-  cluster), and none otherwise. A `DataStore` is a `Table` or a
+  cluster), and none otherwise. A `ConnectorStore` is a `Table` or a
   `DatabaseCluster`. The
   stack calls each entry with a `DataStoreUser` of the instance role and the
   environment the systemd unit is rendered from, and the tier's `TIER_RULES`,
@@ -119,7 +119,7 @@ CloudFormation offline.
   cluster by its CPU (90%) and its connections (nine tenths of what its
   largest capacity allows, `maxConnections`), and the backup plan names
   each by ARN (`Arn`, `DBClusterArn`). The `Items` table stays beside it as the
-  starter's example; the README says new data goes in the DataStore's table.
+  starter's example; the README says new data goes in the Connector's table.
   `infra/connectors.ts` is aws-lambda-ts's.
 - **Writes:** `package.json`, `package-lock.json`, `tsconfig.json`,
   `vitest.config.mts`, `cdk.json`, `src/`, `infra/stacks.ts`,
@@ -127,7 +127,7 @@ CloudFormation offline.
   `infra/server_asset.ts`, `infra/alarms.ts`, `infra/backups.ts`,
   `infra/user_pool.ts`, `infra/connectors.ts`,
   `infra/operations.ts`, `README.md`, `CHANGELOG.md`, `.gitignore`
-- **Package:** `name` is the Container, version `0.0.1`, private and
+- **Package:** `name` is the Unit, version `0.0.1`, private and
   licensed as the repository is scaffolded (`UNLICENSED` with no license, #73), an ES module, `engines.node` `>=22`. The SDK clients are
   `dependencies`, which esbuild bundles into the server; the CDK, CDK Nag,
   `cdk-monitoring-constructs` 10.3.2, tsx and the Standard's tools are
@@ -178,24 +178,24 @@ CloudFormation offline.
   v1.2.0 verifies a Cognito bearer token on every route but `/health`, with
   the stack's own user pool and app client (#1479).
   v1.3.0 renders `infra/connectors.ts` and connects the service to each
-  `dynamodb` DataStore's table through its instance role and the unit's
+  `dynamodb` Connector's table through its instance role and the unit's
   environment, alarming on it and backing it up (#1742).
-  v1.4.0 connects the service to an `rds` DataStore's cluster in its own
+  v1.4.0 connects the service to an `rds` Connector's cluster in its own
   VPC, with the endpoints it needs (#1926).
 - **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
   Go and Node toolchain CI and agents use, with ESLint and Prettier set up.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte. Paths are never rendered, only contents.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 `.Framework`, `.Standard`, `.Compute` and `.Deployment` (empty when none is chosen),
-`.Connectors` (sorted names) and `.Operations` (the Container's
+`.Connectors` (sorted names) and `.Operations` (the Unit's
 `spec.operations`, defaults filled in). Functions: `has`, `snake`, `upper`,
 `lower`, `dart`, `ts` (a TypeScript string literal, quoted as Prettier quotes
 it), plus the `text/template` builtins. `infra/operations.ts.tmpl` is the one

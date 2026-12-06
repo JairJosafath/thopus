@@ -48,10 +48,10 @@ import (
 // The names `kubebuilder init` runs with; replacements turns them into
 // template fields.
 const (
-	placeholderProject   = "placeholder-project"
-	placeholderContainer = "placeholder-container"
-	placeholderDomain    = placeholderProject + ".thopus.local"
-	placeholderRepo      = "thopus.local/" + placeholderProject + "/" + placeholderContainer
+	placeholderProject = "placeholder-project"
+	placeholderUnit    = "placeholder-container"
+	placeholderDomain  = placeholderProject + ".thopus.local"
+	placeholderRepo    = "thopus.local/" + placeholderProject + "/" + placeholderUnit
 )
 
 // initArgs are the arguments of `kubebuilder init`.
@@ -59,7 +59,7 @@ var initArgs = []string{
 	"init", "--plugins", "go/v4",
 	"--domain", placeholderDomain,
 	"--repo", placeholderRepo,
-	"--project-name", placeholderContainer,
+	"--project-name", placeholderUnit,
 }
 
 // owner is who a path `kubebuilder init` writes belongs to.
@@ -125,10 +125,10 @@ var replacements = []struct {
 	{regexp.MustCompile(regexp.QuoteMeta(placeholderRepo)), "{{ .GoModule }}"},
 	{
 		regexp.MustCompile(`[0-9a-f]{8}\.` + regexp.QuoteMeta(placeholderDomain)),
-		"{{ .Container }}.{{ .Project }}.thopus.local",
+		"{{ .Unit }}.{{ .Project }}.thopus.local",
 	},
 	{regexp.MustCompile(placeholderProject), "{{ .Project }}"},
-	{regexp.MustCompile(placeholderContainer), "{{ .Container }}"},
+	{regexp.MustCompile(placeholderUnit), "{{ .Unit }}"},
 }
 
 // copyright is the year kubebuilder writes into the license headers. It is
@@ -179,7 +179,7 @@ var escaper = strings.NewReplacer("{{", `{{"{{"}}`, "}}", `{{"}}"}}`)
 
 // hasPlaceholder says whether data names the placeholder project or container.
 func hasPlaceholder(data []byte) bool {
-	return bytes.Contains(data, []byte(placeholderProject)) || bytes.Contains(data, []byte(placeholderContainer))
+	return bytes.Contains(data, []byte(placeholderProject)) || bytes.Contains(data, []byte(placeholderUnit))
 }
 
 // transform turns one Framework file into its template file: the year fixed,
@@ -311,7 +311,7 @@ func goVersion(gomod []byte) (string, error) {
 const releaseNote = `## Release
 
 ` + "`make dist VERSION=<tag> IMG=<image>`" + ` writes the release files into ` + "`dist/`" + `: the
-manager binaries ` + "`{{ .Container }}_<os>_<arch>`" + ` for Linux, macOS and Windows,
+manager binaries ` + "`{{ .Unit }}_<os>_<arch>`" + ` for Linux, macOS and Windows,
 ` + "`install.yaml`" + ` (the CRDs, RBAC and the manager Deployment, from
 ` + "`make build-installer`" + `, naming the manager image ` + "`IMG`" + `) and ` + "`SHA256SUMS`" + `.
 
@@ -329,8 +329,8 @@ For another registry, build and push the image from a checkout of the tag,
 and write ` + "`install.yaml`" + ` with it set:
 
 ` + "```sh" + `
-make docker-build docker-push IMG=<some-registry>/{{ .Container }}:<tag>
-make build-installer IMG=<some-registry>/{{ .Container }}:<tag>
+make docker-build docker-push IMG=<some-registry>/{{ .Unit }}:<tag>
+make build-installer IMG=<some-registry>/{{ .Unit }}:<tag>
 kubectl apply -f dist/install.yaml
 ` + "```" + `
 
@@ -341,11 +341,11 @@ Without ` + "`IMG`" + `, ` + "`make dist`" + ` names ` + "`controller:<tag>`" + 
 // version. It says what the operator is, what to add first, how to check,
 // run and release it; the make targets are the Standard's, so without one it
 // names the go commands instead.
-const readmeTemplate = `# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}
+const readmeTemplate = `# {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}
 {{ if .Description }}
 {{ .Description }}
 {{ end }}
-The ` + "`{{ .Container }}`" + ` Kubernetes operator of {{ .SoftwareSystem }}, in project
+The ` + "`{{ .Unit }}`" + ` Kubernetes operator of {{ .Problem }}, in project
 {{ .Project }}: a kubebuilder ` + "`go/v4`" + ` project, scaffolded by thopus. It
 needs Go GOVERSION or later (` + "`go.mod`" + `'s ` + "`go`" + ` line); the devcontainer has it,
 with kubebuilder, controller-gen, kustomize and the envtest binaries.

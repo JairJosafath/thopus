@@ -30,7 +30,7 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // #1616: the migrator rewrites what etcd holds at an older version once the
@@ -39,8 +39,8 @@ import (
 // a next version beside it, as the release that brings one will, and moves
 // the storage there.
 var _ = Describe("Storage migrator", func() {
-	const crdName = "people.factory.thopus.io"
-	hub := c4v1beta1.GroupVersion.Version
+	const crdName = "bundles.factory.thopus.io"
+	hub := factoryv1beta1.GroupVersion.Version
 	const next = "v1"
 
 	getCRD := func() *apiextensionsv1.CustomResourceDefinition {
@@ -91,11 +91,12 @@ var _ = Describe("Storage migrator", func() {
 
 		By("storing objects at v1beta1, more than one page's worth")
 		ns := newProjectNamespace()
-		const people = 3
+		const bundles = 3
 		stored := map[string]string{}
-		for i := range people {
-			p := &c4v1beta1.Person{ObjectMeta: metav1.ObjectMeta{GenerateName: "reader-", Namespace: ns},
-				Spec: c4v1beta1.PersonSpec{DisplayName: "Reader"}}
+		for i := range bundles {
+			p := &factoryv1beta1.Bundle{ObjectMeta: metav1.ObjectMeta{GenerateName: "reader-", Namespace: ns},
+				Spec: factoryv1beta1.BundleSpec{DisplayName: "Reader",
+					FrameworkRef: factoryv1beta1.LocalRef{Name: "python-fastapi"}}}
 			Expect(k8sClient.Create(ctx, p)).To(Succeed(), i)
 			stored[p.Name] = p.ResourceVersion
 		}
@@ -115,10 +116,10 @@ var _ = Describe("Storage migrator", func() {
 
 		By("rewriting every object, kept and readable at the next version")
 		var list unstructured.UnstructuredList
-		list.SetAPIVersion(c4v1beta1.GroupVersion.Group + "/" + next)
-		list.SetKind("PersonList")
+		list.SetAPIVersion(factoryv1beta1.GroupVersion.Group + "/" + next)
+		list.SetKind("BundleList")
 		Expect(operator.List(ctx, &list, client.InNamespace(ns))).To(Succeed())
-		Expect(list.Items).To(HaveLen(people))
+		Expect(list.Items).To(HaveLen(bundles))
 		for _, p := range list.Items {
 			name, _, _ := unstructured.NestedString(p.Object, "spec", "displayName")
 			Expect(name).To(Equal("Reader"))

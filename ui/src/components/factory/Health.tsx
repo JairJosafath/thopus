@@ -9,8 +9,8 @@ import type { ComponentHealth, FactoryHealth, FullestNode, NodeHealth, PodHealth
 import { plural } from '../../model/describe'
 import { API_STALL_MS } from '../../model/attention'
 import { formatBytes, formatCpu, formatDuration, percent } from '../../model/format'
-import type { Problem } from '../../k8s/sources'
-import { ReadProblems } from '../Status'
+import type { Trouble } from '../../k8s/sources'
+import { ReadTroubles } from '../Status'
 import './health.css'
 import { When } from '../bits'
 import { Badge } from '../ui/kit'
@@ -26,14 +26,14 @@ const COMPONENT_TONE: Record<ComponentHealth['state'], string> = {
 export function HealthDashboard({
   health,
   loaded,
-  problems = [],
+  troubles = [],
   now,
   slots,
 }: {
   health?: FactoryHealth
   loaded: boolean
   /** The health check that failed; what it read before still shows. */
-  problems?: Problem[]
+  troubles?: Trouble[]
   now: number
   /** The agent slots' panel, beside the charts. */
   slots: ReactNode
@@ -52,8 +52,8 @@ export function HealthDashboard({
             </span>
           ) : null}
         </div>
-        <ReadProblems problems={problems} />
-        {problems.length && !health ? null : reading ? (
+        <ReadTroubles troubles={troubles} />
+        {troubles.length && !health ? null : reading ? (
           <p className="panel-note">Reading the factory’s health…</p>
         ) : (
           <ul className="components">
@@ -68,7 +68,7 @@ export function HealthDashboard({
           Nodes
         </h2>
         {reading ? (
-          <p className="panel-note">{problems.length ? 'Not read.' : 'Reading the nodes’ usage…'}</p>
+          <p className="panel-note">{troubles.length ? 'Not read.' : 'Reading the nodes’ usage…'}</p>
         ) : (
           <>
             {health.nodes.map((node) => (
@@ -89,7 +89,7 @@ export function HealthDashboard({
           Last hour
         </h2>
         {reading ? (
-          <p className="panel-note">{problems.length ? 'Not read.' : 'Reading the last hour…'}</p>
+          <p className="panel-note">{troubles.length ? 'Not read.' : 'Reading the last hour…'}</p>
         ) : (
           <HistoryCharts health={health} now={now} />
         )}

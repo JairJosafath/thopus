@@ -38,7 +38,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/controller-runtime/pkg/source"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -219,7 +219,7 @@ func (a *AlertReceiver) serve(w http.ResponseWriter, req *http.Request) {
 		answerAlert(w, alertBadRequest, http.StatusBadRequest, "could not read the delivery")
 		return
 	}
-	var src c4v1beta1.AlertSource
+	var src factoryv1beta1.AlertSource
 	if err := a.Client.Get(ctx, key, &src); err != nil {
 		if apierrors.IsNotFound(err) {
 			answerAlert(w, alertNotFound, http.StatusNotFound, "no such AlertSource")
@@ -244,7 +244,7 @@ func (a *AlertReceiver) serve(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	alerts, more, err := model.ParseAlerts(typ, req.Header.Get("Sentry-Hook-Resource"), body,
-		model.AlertLabels{Container: src.Spec.ContainerLabel, Namespace: src.Spec.NamespaceLabel})
+		model.AlertLabels{Unit: src.Spec.UnitLabel, Namespace: src.Spec.NamespaceLabel})
 	if err != nil {
 		log.Info("Refused a delivery that isn't the AlertSource's type's shape", "type", typ)
 		// A fixed answer: the parser's words would echo the body back.

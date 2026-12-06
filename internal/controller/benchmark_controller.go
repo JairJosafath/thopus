@@ -34,7 +34,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -63,13 +63,13 @@ type BenchmarkReconciler struct {
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=benchmarks/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=tasks,verbs=get;list;watch;create
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=scorers,verbs=get;list;watch
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers,verbs=get;list;watch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units,verbs=get;list;watch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=gitproviders,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get
 
 // Reconcile takes the Benchmark's next steps and writes how it goes.
 func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	var bench c4v1beta1.Benchmark
+	var bench factoryv1beta1.Benchmark
 	if err := r.Get(ctx, req.NamespacedName, &bench); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
@@ -83,7 +83,7 @@ func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		if reason == model.BenchmarkFinished {
 			state = metav1.ConditionTrue
 		}
-		setCondition(&status.Conditions, bench.Generation, c4v1beta1.ConditionBenchmarkDone, state, reason, message)
+		setCondition(&status.Conditions, bench.Generation, factoryv1beta1.ConditionBenchmarkDone, state, reason, message)
 		if reflect.DeepEqual(status, &bench.Status) {
 			if state == metav1.ConditionTrue {
 				return ctrl.Result{}, nil
@@ -100,15 +100,15 @@ func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		return poll, nil
 	}
 
-	var container c4v1beta1.Container
-	err := r.Get(ctx, client.ObjectKey{Namespace: bench.Namespace, Name: bench.Spec.ContainerRef.Name}, &container)
+	var unit factoryv1beta1.Unit
+	err := r.Get(ctx, client.ObjectKey{Namespace: bench.Namespace, Name: bench.Spec.UnitRef.Name}, &unit)
 	if apierrors.IsNotFound(err) {
-		return done(model.BenchmarkContainerNotFound, "Container "+bench.Spec.ContainerRef.Name+" not found")
+		return done(model.BenchmarkUnitNotFound, "Unit "+bench.Spec.UnitRef.Name+" not found")
 	}
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, bench.Namespace, container.Spec.GitProviderRef.Name)
+	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, bench.Namespace, unit.Spec.GitProviderRef.Name)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -117,12 +117,12 @@ func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		return done(model.BenchmarkIssueUnreadable, problem)
 	}
 
-	var list c4v1beta1.TaskList
+	var list factoryv1beta1.TaskList
 	if err := r.List(ctx, &list, client.InNamespace(bench.Namespace),
 		client.MatchingLabels{LabelBenchmark: bench.Name}); err != nil {
 		return ctrl.Result{}, err
 	}
-	tasks := map[string]*c4v1beta1.Task{}
+	tasks := map[string]*factoryv1beta1.Task{}
 	status.CostMilliUSD = 0
 	active := 0
 	for i := range list.Items {
@@ -160,14 +160,14 @@ func (r *BenchmarkReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 
 // readGoals reads the Benchmark's goals once, an issue as it reads when the
 // Benchmark starts; it says why it couldn't, or "".
-func readGoals(ctx context.Context, bench *c4v1beta1.Benchmark, status *c4v1beta1.BenchmarkStatus,
+func readGoals(ctx context.Context, bench *factoryv1beta1.Benchmark, status *factoryv1beta1.BenchmarkStatus,
 	git gitAccess) string {
 	if len(status.Goals) > 0 {
 		return ""
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, defaultGitTimeout)
 	defer cancel()
-	repo := git.provider.Repository(bench.Spec.ContainerRef.Name)
+	repo := git.provider.Repository(bench.Spec.UnitRef.Name)
 	for _, g := range bench.Spec.Goals {
 		if g.Issue == 0 {
 			status.Goals = append(status.Goals, g.Goal)
@@ -185,8 +185,8 @@ func readGoals(ctx context.Context, bench *c4v1beta1.Benchmark, status *c4v1beta
 
 // startRuns makes the next runs' Tasks, in order, while fewer than parallel
 // run and the budget lasts; it returns how many run.
-func (r *BenchmarkReconciler) startRuns(ctx context.Context, bench *c4v1beta1.Benchmark,
-	status *c4v1beta1.BenchmarkStatus, runs []model.BenchmarkRun, tasks map[string]*c4v1beta1.Task, active int,
+func (r *BenchmarkReconciler) startRuns(ctx context.Context, bench *factoryv1beta1.Benchmark,
+	status *factoryv1beta1.BenchmarkStatus, runs []model.BenchmarkRun, tasks map[string]*factoryv1beta1.Task, active int,
 	overBudget bool) (int, error) {
 	for _, run := range runs {
 		if active >= int(bench.Spec.Parallel) || overBudget {
@@ -199,15 +199,15 @@ func (r *BenchmarkReconciler) startRuns(ctx context.Context, bench *c4v1beta1.Be
 		if err := r.makeTask(ctx, bench, status, run, name); err != nil {
 			return active, err
 		}
-		tasks[name] = &c4v1beta1.Task{}
+		tasks[name] = &factoryv1beta1.Task{}
 		active++
 	}
 	return active, nil
 }
 
 // benchmarkState is the Done condition's reason and message.
-func benchmarkState(bench *c4v1beta1.Benchmark, status *c4v1beta1.BenchmarkStatus, runs []model.BenchmarkRun,
-	tasks map[string]*c4v1beta1.Task, active int, overBudget bool, listed int) (string, string) {
+func benchmarkState(bench *factoryv1beta1.Benchmark, status *factoryv1beta1.BenchmarkStatus, runs []model.BenchmarkRun,
+	tasks map[string]*factoryv1beta1.Task, active int, overBudget bool, listed int) (string, string) {
 	made := 0
 	for _, run := range runs {
 		if _, ok := tasks[model.BenchmarkTaskName(bench.Name, run)]; ok {
@@ -233,9 +233,9 @@ func benchmarkOverBudgetMessage(costMilliUSD int64, budgetUSD, made, runs int) s
 }
 
 // makeTask makes the Task of run, owned by the Benchmark.
-func (r *BenchmarkReconciler) makeTask(ctx context.Context, bench *c4v1beta1.Benchmark,
-	status *c4v1beta1.BenchmarkStatus, run model.BenchmarkRun, name string) error {
-	var variant c4v1beta1.BenchmarkVariant
+func (r *BenchmarkReconciler) makeTask(ctx context.Context, bench *factoryv1beta1.Benchmark,
+	status *factoryv1beta1.BenchmarkStatus, run model.BenchmarkRun, name string) error {
+	var variant factoryv1beta1.BenchmarkVariant
 	for _, v := range bench.Spec.Variants {
 		if v.Name == run.Variant {
 			variant = v
@@ -243,17 +243,17 @@ func (r *BenchmarkReconciler) makeTask(ctx context.Context, bench *c4v1beta1.Ben
 	}
 	labels := projectLabels(bench.Namespace)
 	labels[LabelBenchmark] = bench.Name
-	labels[c4v1beta1.LabelContainer] = bench.Spec.ContainerRef.Name
-	task := &c4v1beta1.Task{
+	labels[factoryv1beta1.LabelUnit] = bench.Spec.UnitRef.Name
+	task := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: bench.Namespace, Name: name, Labels: labels},
-		Spec: c4v1beta1.TaskSpec{
-			Kind:         c4v1beta1.TaskImplement,
-			ContainerRef: bench.Spec.ContainerRef,
-			AgentRef:     variant.ImplementerRef,
-			ReviewerRef:  variant.ReviewerRef,
-			VerifierRef:  variant.VerifierRef,
-			Goal:         status.Goals[run.Goal],
-			Benchmark: &c4v1beta1.TaskBenchmarkSpec{BenchmarkRef: c4v1beta1.LocalRef{Name: bench.Name},
+		Spec: factoryv1beta1.TaskSpec{
+			Kind:        factoryv1beta1.TaskImplement,
+			UnitRef:     bench.Spec.UnitRef,
+			AgentRef:    variant.ImplementerRef,
+			ReviewerRef: variant.ReviewerRef,
+			VerifierRef: variant.VerifierRef,
+			Goal:        status.Goals[run.Goal],
+			Benchmark: &factoryv1beta1.TaskBenchmarkSpec{BenchmarkRef: factoryv1beta1.LocalRef{Name: bench.Name},
 				Variant: run.Variant, Goal: int32(run.Goal), Repetition: int32(run.Repetition),
 				Base: bench.Spec.Base},
 		},
@@ -272,15 +272,15 @@ func (r *BenchmarkReconciler) makeTask(ctx context.Context, bench *c4v1beta1.Ben
 // benchScores are the Score Tasks of the Scorers a Benchmark names, by the
 // Task they judge, and the Scorers that exist.
 type benchScores struct {
-	byTask  map[string][]*c4v1beta1.Task
+	byTask  map[string][]*factoryv1beta1.Task
 	scorers map[string]bool
 }
 
 // scoresOf reads the Score Tasks of the Scorers the Benchmark names.
-func (r *BenchmarkReconciler) scoresOf(ctx context.Context, bench *c4v1beta1.Benchmark) (benchScores, error) {
-	out := benchScores{byTask: map[string][]*c4v1beta1.Task{}, scorers: map[string]bool{}}
+func (r *BenchmarkReconciler) scoresOf(ctx context.Context, bench *factoryv1beta1.Benchmark) (benchScores, error) {
+	out := benchScores{byTask: map[string][]*factoryv1beta1.Task{}, scorers: map[string]bool{}}
 	for _, ref := range bench.Spec.ScorerRefs {
-		var s c4v1beta1.Scorer
+		var s factoryv1beta1.Scorer
 		err := r.Get(ctx, client.ObjectKey{Namespace: bench.Namespace, Name: ref.Name}, &s)
 		if apierrors.IsNotFound(err) {
 			continue
@@ -289,7 +289,7 @@ func (r *BenchmarkReconciler) scoresOf(ctx context.Context, bench *c4v1beta1.Ben
 			return out, err
 		}
 		out.scorers[ref.Name] = true
-		var list c4v1beta1.TaskList
+		var list factoryv1beta1.TaskList
 		if err := r.List(ctx, &list, client.InNamespace(bench.Namespace),
 			client.MatchingLabels{LabelScorer: ref.Name}); err != nil {
 			return out, err
@@ -323,9 +323,9 @@ func (s benchScores) judged(task string) bool {
 
 // cleanUp closes the pull request of each finished Task the Scorers judged and
 // deletes its branch, once, and records it in status.cleaned.
-func (r *BenchmarkReconciler) cleanUp(ctx context.Context, bench *c4v1beta1.Benchmark,
-	status *c4v1beta1.BenchmarkStatus, git gitAccess, tasks []c4v1beta1.Task, scores benchScores) error {
-	repo := git.provider.Repository(bench.Spec.ContainerRef.Name)
+func (r *BenchmarkReconciler) cleanUp(ctx context.Context, bench *factoryv1beta1.Benchmark,
+	status *factoryv1beta1.BenchmarkStatus, git gitAccess, tasks []factoryv1beta1.Task, scores benchScores) error {
+	repo := git.provider.Repository(bench.Spec.UnitRef.Name)
 	for i := range tasks {
 		t := &tasks[i]
 		if !isFinal(t.Status.Phase) || slices.Contains(status.Cleaned, t.Name) || !scores.judged(t.Name) {
@@ -355,12 +355,12 @@ func (r *BenchmarkReconciler) cleanUp(ctx context.Context, bench *c4v1beta1.Benc
 }
 
 // compare writes each variant's results and the comparison.
-func (r *BenchmarkReconciler) compare(bench *c4v1beta1.Benchmark, status *c4v1beta1.BenchmarkStatus,
-	tasks []c4v1beta1.Task, scores benchScores) {
+func (r *BenchmarkReconciler) compare(bench *factoryv1beta1.Benchmark, status *factoryv1beta1.BenchmarkStatus,
+	tasks []factoryv1beta1.Task, scores benchScores) {
 	status.Variants = nil
 	rates := make([]model.VariantRate, 0, len(bench.Spec.Variants))
 	for _, v := range bench.Spec.Variants {
-		vs := c4v1beta1.BenchmarkVariantStatus{Name: v.Name}
+		vs := factoryv1beta1.BenchmarkVariantStatus{Name: v.Name}
 		approved, rounds := 0, 0
 		var minutes, costs []float64
 		criteria := map[[2]string]*model.ScoreCount{}
@@ -375,7 +375,7 @@ func (r *BenchmarkReconciler) compare(bench *c4v1beta1.Benchmark, status *c4v1be
 				continue
 			}
 			vs.Finished++
-			if t.Status.Phase == c4v1beta1.TaskApproved {
+			if t.Status.Phase == factoryv1beta1.TaskApproved {
 				approved++
 			}
 			rounds += int(max(t.Status.Round, 1))
@@ -393,9 +393,9 @@ func (r *BenchmarkReconciler) compare(bench *c4v1beta1.Benchmark, status *c4v1be
 						order = append(order, k)
 					}
 					switch c.Verdict {
-					case c4v1beta1.ScorePass:
+					case factoryv1beta1.ScorePass:
 						criteria[k].Pass++
-					case c4v1beta1.ScoreFail:
+					case factoryv1beta1.ScoreFail:
 						criteria[k].Fail++
 					default:
 						criteria[k].Unclear++
@@ -413,7 +413,7 @@ func (r *BenchmarkReconciler) compare(bench *c4v1beta1.Benchmark, status *c4v1be
 		vs.MedianCostMilliUSD = int64(medianOf(costs))
 		for _, k := range order {
 			c := criteria[k]
-			vs.Criteria = append(vs.Criteria, c4v1beta1.BenchmarkCriterionRate{Scorer: k[0], Criterion: k[1],
+			vs.Criteria = append(vs.Criteria, factoryv1beta1.BenchmarkCriterionRate{Scorer: k[0], Criterion: k[1],
 				Rate: benchRate(model.NewRate(c.Pass, c.Pass+c.Fail)), Unclear: int32(c.Unclear)})
 		}
 		status.Variants = append(status.Variants, vs)
@@ -421,8 +421,8 @@ func (r *BenchmarkReconciler) compare(bench *c4v1beta1.Benchmark, status *c4v1be
 	status.Comparison = model.CompareVariants(rates)
 }
 
-func benchRate(r model.Rate) c4v1beta1.BenchmarkRate {
-	return c4v1beta1.BenchmarkRate{Of: int32(r.N), Percent: int32(r.Percent), Low: int32(r.Low), High: int32(r.High)}
+func benchRate(r model.Rate) factoryv1beta1.BenchmarkRate {
+	return factoryv1beta1.BenchmarkRate{Of: int32(r.N), Percent: int32(r.Percent), Low: int32(r.Low), High: int32(r.High)}
 }
 
 // medianOf is the median of values, 0 for none.
@@ -455,7 +455,7 @@ func (r *BenchmarkReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		if obj.GetLabels()[LabelScorer] == "" {
 			return nil
 		}
-		var benchmarks c4v1beta1.BenchmarkList
+		var benchmarks factoryv1beta1.BenchmarkList
 		if err := mgr.GetClient().List(ctx, &benchmarks, client.InNamespace(obj.GetNamespace())); err != nil {
 			return nil
 		}
@@ -466,8 +466,8 @@ func (r *BenchmarkReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return reqs
 	})
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.Benchmark{}).
-		Watches(&c4v1beta1.Task{}, toBenchmarks).
+		For(&factoryv1beta1.Benchmark{}).
+		Watches(&factoryv1beta1.Task{}, toBenchmarks).
 		Named("benchmark").
 		Complete(r)
 }

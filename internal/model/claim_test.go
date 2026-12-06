@@ -246,7 +246,7 @@ func TestMarkers267(t *testing.T) {
 		"<!-- thopus:merge session=lead-a -->",
 		"<!-- thopus:claim session=lead-a session=lead-b -->",
 		"<!-- thopus:claim session=lead a -->",
-		"<!-- thopus:request brief=shop stage=plan -->",
+		"<!-- thopus:request problem=shop stage=plan -->",
 	} {
 		if m, ok := ParseMarker(HostComment{Body: body}); ok {
 			t.Errorf("%q read as a marker %+v", body, m)

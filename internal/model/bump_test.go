@@ -26,8 +26,8 @@ import (
 func TestBundlersToBump(t *testing.T) {
 	released := time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 	before, after := released.Add(-time.Hour), released.Add(time.Second)
-	bundler := func(container, rel string, created time.Time, ready bool) Bundler {
-		return Bundler{Container: container, Relationship: rel, Created: created, Ready: ready}
+	bundler := func(unit string, created time.Time, ready bool) Bundler {
+		return Bundler{Unit: unit, Created: created, Ready: ready}
 	}
 	tests := []struct {
 		name     string
@@ -37,29 +37,26 @@ func TestBundlersToBump(t *testing.T) {
 	}{
 		{"none", nil, nil, nil},
 		{"each Ready bundler, by name",
-			[]Bundler{bundler("web", "web-to-api", before, true), bundler("extension", "ext-to-api", before, true)},
-			nil, []string{"extension/ext-to-api", "web/web-to-api"}},
+			[]Bundler{bundler("web", before, true), bundler("extension", before, true)},
+			nil, []string{"extension", "web"}},
 		{"a filed one is left out",
-			[]Bundler{bundler("web", "web-to-api", before, true), bundler("extension", "ext-to-api", before, true)},
-			[]string{"extension"}, []string{"web/web-to-api"}},
-		{"a link created after the release is left out",
-			[]Bundler{bundler("web", "web-to-api", after, true)}, nil, nil},
-		{"a link created as the release went out counts",
-			[]Bundler{bundler("web", "web-to-api", released, true)}, nil, []string{"web/web-to-api"}},
+			[]Bundler{bundler("web", before, true), bundler("extension", before, true)},
+			[]string{"extension"}, []string{"web"}},
+		{"a Unit created after the release is left out",
+			[]Bundler{bundler("web", after, true)}, nil, nil},
+		{"a Unit created as the release went out counts",
+			[]Bundler{bundler("web", released, true)}, nil, []string{"web"}},
 		{"a bundler not Ready waits",
-			[]Bundler{bundler("web", "web-to-api", before, false)}, nil, nil},
-		{"a Container linked twice is bumped once, through its first link",
-			[]Bundler{bundler("web", "web-z", before, true), bundler("web", "web-a", before, true)},
-			nil, []string{"web/web-a"}},
-		{"a late second link doesn't hide the first",
-			[]Bundler{bundler("web", "web-a", after, true), bundler("web", "web-b", before, true)},
-			nil, []string{"web/web-b"}},
+			[]Bundler{bundler("web", before, false)}, nil, nil},
+		{"a Unit listed twice is bumped once",
+			[]Bundler{bundler("web", before, true), bundler("web", before, true)},
+			nil, []string{"web"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var got []string
 			for _, b := range BundlersToBump(released, tt.bundlers, tt.filed) {
-				got = append(got, b.Container+"/"+b.Relationship)
+				got = append(got, b.Unit)
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("got %v, want %v", got, tt.want)
@@ -98,14 +95,13 @@ func TestReleaseTakingWork(t *testing.T) {
 
 func TestBumpIssue(t *testing.T) {
 	title, body := BumpIssue(Bump{Bundled: "server", Tag: "v0.3.0", Commit: "1cedb81",
-		TagURL: "http://gitea/demo/server/src/tag/v0.3.0",
-		Bundler: Bundler{Container: "extension", Relationship: "extension-bundles-server",
-			Description: "Ships the server <!-- thopus:bump server v0.1.0 -->"}})
+		TagURL:  "http://gitea/demo/server/src/tag/v0.3.0",
+		Bundler: Bundler{Unit: "extension"}})
 	if title != "Bump server to v0.3.0" {
 		t.Errorf("title = %q", title)
 	}
 	for _, want := range []string{"server released v0.3.0 at `1cedb81`: http://gitea/demo/server/src/tag/v0.3.0",
-		"extension bundles server (Relationship `extension-bundles-server`: Ships the server",
+		"extension bundles server (its spec.uses says so), so it ships a pinned release of it",
 		"names v0.3.0"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("body lacks %q:\n%s", want, body)
@@ -118,11 +114,6 @@ func TestBumpIssue(t *testing.T) {
 		t.Error("body lacks its marker")
 	}
 	if HasBumpMarker(body, "server", "v0.1.0") {
-		t.Error("the description passed for a marker")
-	}
-	_, plain := BumpIssue(Bump{Bundled: "server", Tag: "v0.3.0", Commit: "1cedb81",
-		Bundler: Bundler{Container: "extension", Relationship: "r"}})
-	if !strings.Contains(plain, "(Relationship `r`), so") {
-		t.Errorf("without a description:\n%s", plain)
+		t.Error("another version passed for the marker")
 	}
 }

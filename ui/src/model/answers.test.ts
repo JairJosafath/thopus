@@ -3,7 +3,7 @@ import { answeredWith, failedAnswers, shownAnswer, suggestionAnswers } from './a
 
 describe('the prompt worded for each answer', () => {
   it('takes or skips a reviewer suggestion, naming it and its title', () => {
-    const target = { container: 'orders-api', number: 17, title: 'Reject orders with a negative quantity' }
+    const target = { unit: 'orders-api', number: 17, title: 'Reject orders with a negative quantity' }
     expect(suggestionAnswers(target).map((a) => [a.kind, a.label, a.prompt])).toEqual([
       ['take', 'Take', 'Take suggestion #17 in orders-api: Reject orders with a negative quantity.'],
       ['skip', 'Skip', 'Skip suggestion #17 in orders-api: Reject orders with a negative quantity.'],
@@ -11,7 +11,7 @@ describe('the prompt worded for each answer', () => {
   })
 
   it('retries, closes or waits on a failed issue', () => {
-    const target = { container: 'storefront', number: 3, title: 'Reorder button on past orders' }
+    const target = { unit: 'storefront', number: 3, title: 'Reorder button on past orders' }
     expect(failedAnswers(target).map((a) => [a.kind, a.label, a.prompt])).toEqual([
       ['retry', 'Retry', 'Retry issue #3 in storefront: Reorder button on past orders.'],
       ['close', 'Close', 'Close issue #3 in storefront: Reorder button on past orders.'],
@@ -20,24 +20,21 @@ describe('the prompt worded for each answer', () => {
   })
 
   it('names the item alone when it has no title, and ends a title with one full stop', () => {
-    expect(failedAnswers({ container: 'cli', number: 7 })[0].prompt).toBe('Retry issue #7 in cli.')
-    expect(failedAnswers({ container: 'cli', number: 7, title: '  ' })[0].prompt).toBe('Retry issue #7 in cli.')
-    expect(suggestionAnswers({ container: 'cli', number: 2, title: 'Is it safe? ' })[0].prompt).toBe(
+    expect(failedAnswers({ unit: 'cli', number: 7 })[0].prompt).toBe('Retry issue #7 in cli.')
+    expect(failedAnswers({ unit: 'cli', number: 7, title: '  ' })[0].prompt).toBe('Retry issue #7 in cli.')
+    expect(suggestionAnswers({ unit: 'cli', number: 2, title: 'Is it safe? ' })[0].prompt).toBe(
       'Take suggestion #2 in cli: Is it safe.',
     )
   })
 
   it('says each answer asks the next round, not that it acts now', () => {
-    for (const a of [
-      ...suggestionAnswers({ container: 'a', number: 1 }),
-      ...failedAnswers({ container: 'a', number: 1 }),
-    ])
+    for (const a of [...suggestionAnswers({ unit: 'a', number: 1 }), ...failedAnswers({ unit: 'a', number: 1 })])
       expect(a.explanation).toMatch(/^Ask the next round to /)
   })
 })
 
 describe('answeredWith', () => {
-  const answers = failedAnswers({ container: 'cli', number: 7 })
+  const answers = failedAnswers({ unit: 'cli', number: 7 })
 
   it('finds the answer whose prompt waits for the next round', () => {
     const prompts = [
@@ -57,7 +54,7 @@ describe('answeredWith', () => {
 })
 
 describe('shownAnswer', () => {
-  const answers = failedAnswers({ container: 'cli', number: 7 })
+  const answers = failedAnswers({ unit: 'cli', number: 7 })
   const close = answers.find((a) => a.kind === 'close')!
   const older = (n: number) => Array.from({ length: n }, (_, i) => ({ text: `Prompt ${i}`, planned: true }))
 

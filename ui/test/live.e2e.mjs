@@ -34,24 +34,28 @@ describe('live updates in the browser', () => {
     api = fakeApi(NS)
     const apiUrl = await listen(api.server)
     api.add('projects', { metadata: { name: NS }, spec: { displayName: 'Webshop' } })
-    api.add('people', { metadata: { name: 'customer' }, spec: { displayName: 'Customer' } })
-    api.add('softwaresystems', { metadata: { name: 'webshop-core' }, spec: { displayName: 'Webshop Core' } })
-    api.add('containers', {
+    api.add('problems', {
+      metadata: { name: 'webshop' },
+      spec: { displayName: 'Webshop', idea: 'An online shop' },
+    })
+    api.add('units', {
       metadata: { name: 'orders-api' },
       spec: {
-        softwareSystemRef: { name: 'webshop-core' },
+        problemRef: { name: 'webshop' },
         displayName: 'Orders API',
         type: 'service',
         gitProviderRef: { name: 'gitea' },
         frameworkRef: { name: 'python-fastapi' },
       },
     })
-    api.add('datastores', {
-      metadata: { name: 'orders-db' },
+    api.add('units', {
+      metadata: { name: 'orders-worker' },
       spec: {
-        softwareSystemRef: { name: 'webshop-core' },
-        displayName: 'Orders DB',
-        connectorRef: { name: 'postgres' },
+        problemRef: { name: 'webshop' },
+        displayName: 'Orders Worker',
+        type: 'worker',
+        gitProviderRef: { name: 'gitea' },
+        frameworkRef: { name: 'python-fastapi' },
       },
     })
 
@@ -62,8 +66,8 @@ describe('live updates in the browser', () => {
     page.on('request', (r) => {
       if (new URL(r.url()).pathname.startsWith('/k8s')) requests.push({ url: new URL(r.url()), method: r.method() })
     })
-    await page.goto(`${base}/?view=containers`)
-    await page.locator('[data-node-id="Container/orders-api"]').waitFor()
+    await page.goto(`${base}/?area=story`)
+    await page.locator('[data-unit="orders-api"]').waitFor()
   })
 
   after(async () => {
@@ -74,7 +78,7 @@ describe('live updates in the browser', () => {
     await new Promise((r) => api.server.close(r))
   })
 
-  const card = () => page.locator('[data-node-id="Container/orders-api"]')
+  const card = () => page.locator('[data-unit="orders-api"]')
 
   it('starts from the list, with no status yet', async () => {
     await assert.doesNotReject(card().getByText('No status yet').waitFor({ timeout: 5000 }))
@@ -82,10 +86,10 @@ describe('live updates in the browser', () => {
   })
 
   it('shows a new phase as soon as it is written', async () => {
-    api.modify('containers', {
+    api.modify('units', {
       metadata: { name: 'orders-api' },
       spec: {
-        softwareSystemRef: { name: 'webshop-core' },
+        problemRef: { name: 'webshop' },
         displayName: 'Orders API',
         type: 'service',
         gitProviderRef: { name: 'gitea' },
@@ -101,36 +105,33 @@ describe('live updates in the browser', () => {
       },
     })
     await card().getByText('Ready', { exact: true }).waitFor({ timeout: 5000 })
-    await card().getByText('python-fastapi v1.2.0').waitFor({ timeout: 5000 })
   })
 
   it('shows a Session that starts, and fades it when it goes Stale', async () => {
     const session = {
       metadata: { name: 'orders-api-k7f3q' },
-      spec: { containerRef: { name: 'orders-api' }, actor: 'agent', summary: 'Adding order validation' },
+      spec: { unitRef: { name: 'orders-api' }, actor: 'agent', summary: 'Adding order validation' },
       status: { phase: 'Active', lastHeartbeat: new Date().toISOString() },
     }
     api.add('sessions', session)
-    await card().getByText('1 working').waitFor({ timeout: 5000 })
     await page.locator('.session', { hasText: 'Adding order validation' }).waitFor({ timeout: 5000 })
 
     api.modify('sessions', { ...session, status: { ...session.status, phase: 'Stale' } })
     await page.locator('.session-stale', { hasText: 'Adding order validation' }).waitFor({ timeout: 5000 })
-    await card().getByText('Nobody working').waitFor({ timeout: 5000 })
   })
 
-  it('removes a deleted DataStore', async () => {
-    api.remove('datastores', 'orders-db')
-    await page.locator('[data-node-id="DataStore/orders-db"]').waitFor({ state: 'detached', timeout: 5000 })
+  it('removes a deleted Unit', async () => {
+    api.remove('units', 'orders-worker')
+    await page.locator('[data-unit="orders-worker"]').waitFor({ state: 'detached', timeout: 5000 })
   })
 
   it('recovers from an expired watch by listing again', async () => {
     // A change the browser misses: made while no watch is open.
-    api.expire('containers')
-    api.modify('containers', {
+    api.expire('units')
+    api.modify('units', {
       metadata: { name: 'orders-api' },
       spec: {
-        softwareSystemRef: { name: 'webshop-core' },
+        problemRef: { name: 'webshop' },
         displayName: 'Orders API (v2)',
         type: 'service',
         gitProviderRef: { name: 'gitea' },
@@ -140,8 +141,8 @@ describe('live updates in the browser', () => {
     })
     await card().getByText('Orders API (v2)').waitFor({ timeout: 10000 })
     // And it is watching again afterwards.
-    for (let i = 0; i < 50 && api.watching('containers') === 0; i++) await new Promise((r) => setTimeout(r, 100))
-    assert.ok(api.watching('containers') > 0, 'a new watch is open')
+    for (let i = 0; i < 50 && api.watching('units') === 0; i++) await new Promise((r) => setTimeout(r, 100))
+    assert.ok(api.watching('units') > 0, 'a new watch is open')
   })
 
   it('watches all kinds over a few connections, not one each', () => {
@@ -156,10 +157,10 @@ describe('live updates in the browser', () => {
       RESOURCES.projects,
       RESOURCES.tasks,
       RESOURCES.agents,
-      RESOURCES.containers,
+      RESOURCES.units,
       RESOURCES.sessions,
       RESOURCES.crews,
-      RESOURCES.briefs,
+      RESOURCES.problems,
       RESOURCES.chats,
     ]
     const want = new Set([
@@ -208,7 +209,7 @@ describe('live updates in the browser', () => {
     const res = await page.evaluate(
       async () =>
         (
-          await fetch('k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/containers/orders-api', {
+          await fetch('k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/units/orders-api', {
             method: 'DELETE',
           })
         ).status,

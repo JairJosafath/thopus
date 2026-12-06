@@ -15,7 +15,7 @@ const NOW = Date.parse('2026-10-16T04:00:00Z')
 const story = demoStory(NOW)
 
 function panel(tasks: Task[] = story.tasks, loaded = true) {
-  return renderToStaticMarkup(createElement(MetricsPanel, { tasks, now: NOW, loaded, problems: [] }))
+  return renderToStaticMarkup(createElement(MetricsPanel, { tasks, now: NOW, loaded, troubles: [] }))
 }
 
 const rows = (html: string, caption: string) => {

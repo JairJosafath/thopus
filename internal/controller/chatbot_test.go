@@ -29,7 +29,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/adapters/matrix"
 	"github.com/JairJosafath/thopus/internal/adapters/matrix/matrixtest"
 	"github.com/JairJosafath/thopus/internal/chatbot"
@@ -77,13 +77,13 @@ func chatHosts() map[string]ports.ChatHosts {
 // slackFakeChat is a Slack Chat on chatSlackFake whose app's bot and two
 // tokens are in Secret slack-bot in ns, with people; it returns the Chat,
 // the bot's member ID and its bot token.
-func slackFakeChat(ns string, people ...c4v1beta1.ChatSlackPerson) (*c4v1beta1.Chat, string, string) {
+func slackFakeChat(ns string, people ...factoryv1beta1.ChatSlackPerson) (*factoryv1beta1.Chat, string, string) {
 	GinkgoHelper()
 	bot, token := chatSlackFake.NewUser("bot-" + ns)
 	mustCreate(&corev1.Secret{ObjectMeta: objectMeta(ns, "slack-bot"), Data: map[string][]byte{
 		model.ChatSlackBotTokenKey: []byte(token), model.ChatSlackAppTokenKey: []byte(rand.Text())}})
 	chat := newSlackChat(ns, "chat")
-	chat.Spec.Slack = &c4v1beta1.ChatSlack{People: people}
+	chat.Spec.Slack = &factoryv1beta1.ChatSlack{People: people}
 	return chat, bot, token
 }
 
@@ -97,13 +97,13 @@ func slackFakePosts(channel string) []fake.ChatPost {
 
 // portFakeChat is a Chat on chatPortFake with its bot, whose token is in
 // Secret chat-bot in ns, and the bot's user ID.
-func portFakeChat(ns string, people ...c4v1beta1.ChatPerson) (*c4v1beta1.Chat, string) {
+func portFakeChat(ns string, people ...factoryv1beta1.ChatPerson) (*factoryv1beta1.Chat, string) {
 	GinkgoHelper()
 	bot, token := chatPortFake.NewUser("bot-" + ns)
 	mustCreate(&corev1.Secret{ObjectMeta: objectMeta(ns, "chat-bot"),
 		Data: map[string][]byte{model.ChatTokenKey: []byte(token)}})
-	return &c4v1beta1.Chat{ObjectMeta: objectMeta(ns, "chat"), Spec: c4v1beta1.ChatSpec{
-		Homeserver: chatPortFake.Address(), CredentialsSecretRef: c4v1beta1.LocalRef{Name: "chat-bot"},
+	return &factoryv1beta1.Chat{ObjectMeta: objectMeta(ns, "chat"), Spec: factoryv1beta1.ChatSpec{
+		Homeserver: chatPortFake.Address(), CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "chat-bot"},
 		People: people}}, bot
 }
 
@@ -116,14 +116,14 @@ func portFakePosts(room string) []fake.ChatPost {
 }
 
 // chatPass runs one of bot's passes over chat.
-func chatPass(bot *chatbot.Bot, chat *c4v1beta1.Chat) {
+func chatPass(bot *chatbot.Bot, chat *factoryv1beta1.Chat) {
 	GinkgoHelper()
 	_, err := bot.Reconcile(ctx, ctrl.Request{NamespacedName: key(chat.Namespace, chat.Name)})
 	Expect(err).NotTo(HaveOccurred())
 }
 
 // chatRoom is the ID of chat's room for purpose.
-func chatRoom(chat *c4v1beta1.Chat, purpose model.ChatPurpose) string {
+func chatRoom(chat *factoryv1beta1.Chat, purpose model.ChatPurpose) string {
 	for _, r := range chat.Status.Rooms {
 		if model.ChatPurpose(r.Purpose) == purpose {
 			return r.ID
@@ -213,10 +213,10 @@ var _ = Describe("thopus-chat", func() {
 		orig := chat.DeepCopy()
 		chat.Status.Homeserver = "https://slack.example/api"
 		for _, p := range model.ChatPurposes {
-			chat.Status.Rooms = append(chat.Status.Rooms, c4v1beta1.ChatRoomStatus{
-				Purpose: c4v1beta1.ChatPurpose(p), ID: "C" + strings.ToUpper(string(p))})
+			chat.Status.Rooms = append(chat.Status.Rooms, factoryv1beta1.ChatRoomStatus{
+				Purpose: factoryv1beta1.ChatPurpose(p), ID: "C" + strings.ToUpper(string(p))})
 		}
-		apimeta.SetStatusCondition(&chat.Status.Conditions, metav1.Condition{Type: c4v1beta1.ConditionChatReady,
+		apimeta.SetStatusCondition(&chat.Status.Conditions, metav1.Condition{Type: factoryv1beta1.ConditionChatReady,
 			Status: metav1.ConditionTrue, Reason: model.ChatReady, Message: "ready", ObservedGeneration: chat.Generation})
 		Expect(k8sClient.Status().Patch(ctx, chat, client.MergeFrom(orig))).To(Succeed())
 

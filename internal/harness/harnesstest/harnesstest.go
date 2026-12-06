@@ -37,7 +37,7 @@ import (
 // implementer, a reviewer, a triager, a spec writer and a verifier, each
 // on a model of its own.
 func Project() method.Project {
-	return method.Project{Name: "shop", Host: "github", Crews: []method.Crew{{Name: "orders", Container: "orders-api",
+	return method.Project{Name: "shop", Host: "github", Crews: []method.Crew{{Name: "orders", Unit: "orders-api",
 		Parallel: 2, Agents: []method.Agent{
 			{Name: "builder", Role: model.RoleImplementer, Model: "model-for-building", Description: "Builds."},
 			{Name: "critic", Role: model.RoleReviewer, Model: "model-for-reviewing"},

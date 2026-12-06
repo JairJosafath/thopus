@@ -1,8 +1,8 @@
-// What the object pages list, worked out from status: a Brief's rounds and a
-// Task's steps as a timeline, a Container's Relationships, a Crew's Tasks, a
-// Task's agent runs, and a Brief's planner limit.
+// What the object pages list, worked out from status: a Problem's rounds and a
+// Task's steps as a timeline, the Units and Connectors a Unit names, a Crew's Tasks, a
+// Task's agent runs, and a Problem's planner limit.
 
-import { LABEL_CREW, type Agent, type Brief, type Crew, type Relationship, type Task } from '../../k8s/types'
+import { LABEL_CREW, type Agent, type Problem, type Crew, type Task, type Unit } from '../../k8s/types'
 import { describeTaskPhase } from '../../model/describe'
 import { isFinal, taskHeadline } from '../../model/factory'
 import { runAgentName, runRole, type RunRole } from '../../model/tokens'
@@ -11,9 +11,9 @@ import type { ChildRef, TimelineEntry } from '../ObjectHeader'
 import { pageHref } from './links'
 import { compareText } from '../../model/order'
 
-/** The sessionTokenLimit of the Brief's planner Agent, when known. */
-export function plannerLimit(agents: Agent[], brief: Brief): number | undefined {
-  return agents.find((a) => a.metadata.name === brief.spec.agents?.planner?.name)?.spec.sessionTokenLimit
+/** The sessionTokenLimit of the Problem's planner Agent, when known. */
+export function plannerLimit(agents: Agent[], problem: Problem): number | undefined {
+  return agents.find((a) => a.metadata.name === problem.spec.agents?.planner?.name)?.spec.sessionTokenLimit
 }
 
 const OUTCOMES = {
@@ -23,9 +23,9 @@ const OUTCOMES = {
   RoundFailed: { title: 'failed', tone: 'error' },
 } as const
 
-/** The Brief's rounds, oldest first, as the header's timeline. */
-export function briefTimeline(brief: Brief): TimelineEntry[] {
-  return (brief.status?.history ?? []).map((h) => {
+/** The Problem's rounds, oldest first, as the header's timeline. */
+export function problemTimeline(problem: Problem): TimelineEntry[] {
+  return (problem.status?.history ?? []).map((h) => {
     const outcome = h.outcome ? OUTCOMES[h.outcome] : undefined
     return {
       key: String(h.round),
@@ -36,25 +36,29 @@ export function briefTimeline(brief: Brief): TimelineEntry[] {
   })
 }
 
-/** The Container's Relationships, each with why it is or isn't in the scaffold. */
-export function relationshipsOf(relationships: Relationship[], container: string): ChildRef[] {
-  return relationships
-    .filter(
-      (r) =>
-        (r.spec.source.kind === 'Container' && r.spec.source.name === container) ||
-        (r.spec.target.kind === 'Container' && r.spec.target.name === container),
-    )
-    .map((r) => {
-      const applied = r.status?.conditions?.find((c) => c.type === 'Applied')
-      const other =
-        r.spec.source.kind === 'Container' && r.spec.source.name === container ? r.spec.target : r.spec.source
-      const arrow = other === r.spec.target ? `to ${other.kind} ${other.name}` : `from ${other.kind} ${other.name}`
-      return {
-        kind: 'Relationship',
-        name: r.metadata.name,
-        note: `${arrow} · Applied: ${applied ? `${applied.status}${applied.reason ? `, ${applied.reason}` : ''}` : 'not reported yet'}`,
-      }
-    })
+/**
+ * What a Unit names: the other Units it uses, then its Connectors, each with
+ * whether it went into the scaffold (#499: Connectors and uses replace the
+ * C4 links between elements).
+ */
+export function unitRefsOf(unit: Unit): ChildRef[] {
+  const applied = unit.status?.conditions?.find((c) => c.type === 'Applied')
+  const inScaffold = new Set(unit.status?.appliedConnectors ?? [])
+  const connectorNote = (name: string) => {
+    if (inScaffold.has(name)) return 'in its scaffold'
+    if (!unit.status?.scaffoldedFrom?.length) return 'applied at the scaffold'
+    return applied?.reason === 'AddedAfterScaffold'
+      ? 'added after the scaffold, not applied'
+      : `not in its scaffold${applied?.reason ? ` · ${applied.reason}` : ''}`
+  }
+  return [
+    ...(unit.spec.uses ?? []).map((u) => ({
+      kind: 'Unit',
+      name: u.unit,
+      note: u.bundles ? 'uses it, bundled in its releases' : 'uses it',
+    })),
+    ...(unit.spec.connectorRefs ?? []).map((c) => ({ kind: 'Connector', name: c, note: connectorNote(c) })),
+  ]
 }
 
 /** A Task's status.history, oldest first, as the header's timeline. */

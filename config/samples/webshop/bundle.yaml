@@ -1,6 +1,6 @@
 # A Bundle names the catalog entries a team picked together, from factory.yaml:
-# a Container may name it instead of the four (docs/plans/done/catalog-bundles.md).
-# The webshop's own Containers keep naming their sides.
+# a Unit may name it instead of the four (docs/plans/done/catalog-bundles.md).
+# The webshop's own Units keep naming their sides.
 apiVersion: factory.thopus.io/v1beta1
 kind: Bundle
 metadata:

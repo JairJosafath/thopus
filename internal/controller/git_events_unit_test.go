@@ -20,7 +20,7 @@ import (
 	"slices"
 	"testing"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // A Task is found by its repository, its issue, Standard-change issue and
@@ -28,28 +28,28 @@ import (
 func TestTaskRepositoryKeys(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		task c4v1beta1.Task
+		task factoryv1beta1.Task
 		want []string
 	}{
 		{name: "a Task with nothing yet: its repository (#1221)",
-			task: c4v1beta1.Task{Spec: c4v1beta1.TaskSpec{ContainerRef: c4v1beta1.LocalRef{Name: "orders-api"}}},
+			task: factoryv1beta1.Task{Spec: factoryv1beta1.TaskSpec{UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"}}},
 			want: []string{"orders-api"}},
 		{name: "a Task's issue, pull request, branch and Standard change (#1221)",
-			task: c4v1beta1.Task{
-				Spec: c4v1beta1.TaskSpec{ContainerRef: c4v1beta1.LocalRef{Name: "orders-api"}, Issue: 7},
-				Status: c4v1beta1.TaskStatus{PullRequest: 9, Branch: "thopus/7-health",
-					StandardChange: &c4v1beta1.TaskStandardChange{Issue: 11, Branch: "thopus/7-standard"}}},
+			task: factoryv1beta1.Task{
+				Spec: factoryv1beta1.TaskSpec{UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"}, Issue: 7},
+				Status: factoryv1beta1.TaskStatus{PullRequest: 9, Branch: "thopus/7-health",
+					StandardChange: &factoryv1beta1.TaskStandardChange{Issue: 11, Branch: "thopus/7-standard"}}},
 			want: []string{"orders-api", "orders-api#11", "orders-api#7", "orders-api#9",
 				"orders-api@thopus/7-health", "orders-api@thopus/7-standard"}},
-		{name: "a Plan Task: its Brief's repository (#1221)",
-			task: c4v1beta1.Task{Spec: c4v1beta1.TaskSpec{BriefRef: &c4v1beta1.LocalRef{Name: "cel-lens"}},
-				Status: c4v1beta1.TaskStatus{Branch: "plan/1"}},
-			want: []string{"brief-cel-lens", "brief-cel-lens@plan/1"}},
+		{name: "a Plan Task: its Problem's repository (#1221)",
+			task: factoryv1beta1.Task{Spec: factoryv1beta1.TaskSpec{ProblemRef: &factoryv1beta1.LocalRef{Name: "cel-lens"}},
+				Status: factoryv1beta1.TaskStatus{Branch: "plan/1"}},
+			want: []string{"problem-cel-lens", "problem-cel-lens@plan/1"}},
 		{name: "the same number twice is one key (#1221)",
-			task: c4v1beta1.Task{Spec: c4v1beta1.TaskSpec{ContainerRef: c4v1beta1.LocalRef{Name: "a"}, Issue: 3},
-				Status: c4v1beta1.TaskStatus{PullRequest: 3}},
+			task: factoryv1beta1.Task{Spec: factoryv1beta1.TaskSpec{UnitRef: factoryv1beta1.LocalRef{Name: "a"}, Issue: 3},
+				Status: factoryv1beta1.TaskStatus{PullRequest: 3}},
 			want: []string{"a", "a#3"}},
-		{name: "a Task on neither: no keys (#1221)", task: c4v1beta1.Task{}, want: nil},
+		{name: "a Task on neither: no keys (#1221)", task: factoryv1beta1.Task{}, want: nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := taskRepositoryKeys(&tc.task); !slices.Equal(got, tc.want) {

@@ -268,14 +268,14 @@
   gap: 16px;
 }
 
-/* ContainerActions.tsx: the scaffold retry and its dialog, and the goal box. */
-.container-action + .container-action {
+/* UnitActions.tsx: the scaffold retry and its dialog, and the goal box. */
+.unit-action + .unit-action {
   margin-top: 18px;
   padding-top: 4px;
   border-top: 1px solid var(--border-default);
 }
 
-.container-action textarea.input {
+.unit-action textarea.input {
   margin-top: 8px;
 }
 
@@ -297,7 +297,7 @@
   margin-top: 8px;
 }
 
-.container-action > .button,
+.unit-action > .button,
 .dialog-buttons .button {
   margin-top: 8px;
 }
@@ -372,7 +372,7 @@
   margin-left: 4px;
 }
 
-/* ChecksApplied False on a Container's checks (ContainerChecks). */
+/* ChecksApplied False on a Unit's checks (UnitChecks). */
 .checks-not-applied {
   padding: 6px 10px;
   border-left: 3px solid var(--status-waiting-fg);
@@ -380,7 +380,7 @@
   background: color-mix(in srgb, var(--status-waiting-fg) 10%, transparent);
 }
 
-/* A Container's deploys and a Project's deploy targets (DeployPages.tsx). */
+/* A Unit's deploys and a Project's deploy targets (DeployPages.tsx). */
 .deploys,
 .deploy-targets {
   list-style: none;

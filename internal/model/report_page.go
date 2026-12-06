@@ -345,7 +345,7 @@ func reportPercent(share *float64) string {
 }
 
 // reportMoney writes thousandths of a US dollar as the UI's formatCost does
-// (ui/src/model/brief.ts): dollars and the nearest cent, half a cent going
+// (ui/src/model/problem.ts): dollars and the nearest cent, half a cent going
 // up, and "<$0.01" for a cost under one cent, which is not nothing. The
 // nearest cent is to the number of dollars as the machine holds it, as
 // JavaScript's toFixed takes it: $1.125 is held exactly and prints $1.13,

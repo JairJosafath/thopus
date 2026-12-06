@@ -1,6 +1,6 @@
 # A repository you already have (docs/plans/done/adopt-existing.md, #60): invoices,
 # a Rust service the factory never scaffolded and has no Framework for. The
-# Container adopts it and names nothing from the catalog. Its check is the
+# Unit adopts it and names nothing from the catalog. Its check is the
 # repository's own: the command an agent runs, and the status checks its CI
 # reports, which main will require.
 #
@@ -8,8 +8,8 @@
 # owner says this project may work there:
 #
 #   project: webshop
-#   softwareSystem: billing-core
-#   container: invoices
+#   problem: billing-core
+#   unit: invoices
 #   type: service
 #   scaffoldedFrom: []
 #
@@ -22,7 +22,7 @@
 # Then: kubectl -n webshop get container invoices -o jsonpath='{.status.conditions[?(@.type=="Protected")].message}'
 # says whether main reports the checks named here, or which it reports instead.
 apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: billing-core
 spec:
@@ -30,11 +30,11 @@ spec:
   description: Invoices and payments
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: invoices
 spec:
-  softwareSystemRef:
+  problemRef:
     name: billing-core
   displayName: Invoices
   description: Makes and sends invoices; a Rust service that was here before the factory.

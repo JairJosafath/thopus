@@ -183,14 +183,14 @@ func TestGitHubActionsRow(t *testing.T) {
 	}
 }
 
-// #95: a Container that adopts its repository with no Standard names its own
+// #95: a Unit that adopts its repository with no Standard names its own
 // check contexts, and its workflows may be where the CI system looks second.
 func TestCIForAdopted(t *testing.T) {
 	ci := CI{Name: "someActions", CheckContexts: []string{"check*"}, ProtectedPaths: []string{".ci/"},
 		FallbackPaths: []string{".github/workflows/"}}
 	own := ci.ForAdopted([]string{"ci / test*", "ci / lint*"})
 	if !slices.Equal(own.CheckContexts, []string{"ci / test*", "ci / lint*"}) {
-		t.Errorf("ForAdopted() contexts = %v, want the Container's", own.CheckContexts)
+		t.Errorf("ForAdopted() contexts = %v, want the Unit's", own.CheckContexts)
 	}
 	if got := ci.ForAdopted(nil).CheckContexts; !slices.Equal(got, []string{"check*"}) {
 		t.Errorf("ForAdopted(nil) contexts = %v, want the CI system's", got)
@@ -228,7 +228,7 @@ func TestAdoptedChecks(t *testing.T) {
 			true, "main requires the checks matching check*, which its head reports (check / check (push))"},
 		{"a failed check is still a check: protection is about what reports", []string{"check*"},
 			map[string]string{"check / check (push)": "failure"}, true, ""},
-		{"the Container's own pattern", []string{"ci / test*"},
+		{"the Unit's own pattern", []string{"ci / test*"},
 			map[string]string{"ci / test (push)": "success", "ci / docs (push)": "success"}, true,
 			"its head reports (ci / test (push))"},
 		{"another name than the default", []string{"check*"},

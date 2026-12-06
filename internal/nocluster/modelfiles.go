@@ -56,7 +56,7 @@ import (
 	celconfig "k8s.io/apiserver/pkg/apis/cel"
 	"sigs.k8s.io/yaml"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/config/crd/bases"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
@@ -64,7 +64,7 @@ import (
 
 // The model files, under a project repository's root (decision 2).
 const (
-	// ModelFile is the story: the Project and the kinds a plan writes.
+	// ModelFile is the model: the Project, its Problems and their Units.
 	ModelFile = "model/model.yaml"
 	// SetupFile is what a person makes and no plan writes: the GitProvider,
 	// the catalog entries, the Bundles, and the Crews and their Agents.
@@ -76,7 +76,7 @@ const (
 // storyKinds are the kinds model/model.yaml holds; setupKinds those
 // model/setup.yaml holds.
 var (
-	storyKinds = []string{"Project", "Person", "SoftwareSystem", "Container", "DataStore", "Relationship"}
+	storyKinds = []string{model.KindProject, model.KindProblem, model.KindUnit}
 	setupKinds = []string{"GitProvider", "Framework", "Standard", "Compute", "Deployment", "Connector", "Domain",
 		"Bundle", "Agent", "Crew"}
 )
@@ -85,18 +85,17 @@ var (
 type Model struct {
 	// Project is the Project's name, every object's namespace.
 	Project string
-	// Objects are what a Container's scaffold reads; Objects.Secrets is
+	// Objects are what a Unit's scaffold reads; Objects.Secrets is
 	// empty: the commands fill it with the credential they read.
-	Objects    modelfacts.Objects
-	People     []c4v1beta1.Person
-	Systems    []c4v1beta1.SoftwareSystem
-	Containers []c4v1beta1.Container
+	Objects  modelfacts.Objects
+	Problems []factoryv1beta1.Problem
+	Units    []factoryv1beta1.Unit
 	// Crews and Agents are model/setup.yaml's (docs/plans/lead-runtime.md,
 	// decision 6). Written holds, by "Crew <name>" and "Agent <name>", the
 	// spec fields each document wrote, before defaulting: what a runtime
 	// says it doesn't honour of them (model.NotHonoured).
-	Crews    []c4v1beta1.Crew
-	Agents   []c4v1beta1.Agent
+	Crews    []factoryv1beta1.Crew
+	Agents   []factoryv1beta1.Agent
 	Written  map[string][]string
 	Settings Settings
 }
@@ -207,8 +206,8 @@ func decodeDoc(m *Model, doc []byte, kinds []string) error {
 	}
 	apiVersion, _ := obj["apiVersion"].(string)
 	kind, _ := obj["kind"].(string)
-	if apiVersion != c4v1beta1.GroupVersion.String() {
-		return fmt.Errorf("apiVersion is not %s: the model holds those objects only", c4v1beta1.GroupVersion)
+	if apiVersion != factoryv1beta1.GroupVersion.String() {
+		return fmt.Errorf("apiVersion is not %s: the model holds those objects only", factoryv1beta1.GroupVersion)
 	}
 	if !slices.Contains(kinds, kind) {
 		return fmt.Errorf("kind is a kind this file does not hold: it holds %s", strings.Join(kinds, ", "))
@@ -232,18 +231,12 @@ func decodeDoc(m *Model, doc []byte, kinds []string) error {
 		if m.Objects.Project != nil {
 			return errors.New("a second Project: a model is one project's")
 		}
-		m.Objects.Project = &c4v1beta1.Project{}
+		m.Objects.Project = &factoryv1beta1.Project{}
 		return strict(defaulted, m.Objects.Project)
-	case "Person":
-		return add(&m.People, defaulted)
-	case "SoftwareSystem":
-		return add(&m.Systems, defaulted)
-	case "Container":
-		return add(&m.Containers, defaulted)
-	case "DataStore":
-		return add(&m.Objects.DataStores, defaulted)
-	case "Relationship":
-		return add(&m.Objects.Relationships, defaulted)
+	case model.KindProblem:
+		return add(&m.Problems, defaulted)
+	case "Unit":
+		return add(&m.Units, defaulted)
 	case "GitProvider":
 		return add(&m.Objects.GitProviders, defaulted)
 	case "Framework":
@@ -372,20 +365,11 @@ func setNamespaces(m *Model) error {
 	}
 	o := &m.Objects
 	set("Project", &o.Project.ObjectMeta)
-	for i := range m.People {
-		set("Person", &m.People[i].ObjectMeta)
+	for i := range m.Problems {
+		set(model.KindProblem, &m.Problems[i].ObjectMeta)
 	}
-	for i := range m.Systems {
-		set("SoftwareSystem", &m.Systems[i].ObjectMeta)
-	}
-	for i := range m.Containers {
-		set("Container", &m.Containers[i].ObjectMeta)
-	}
-	for i := range o.DataStores {
-		set("DataStore", &o.DataStores[i].ObjectMeta)
-	}
-	for i := range o.Relationships {
-		set("Relationship", &o.Relationships[i].ObjectMeta)
+	for i := range m.Units {
+		set("Unit", &m.Units[i].ObjectMeta)
 	}
 	for i := range o.GitProviders {
 		set("GitProvider", &o.GitProviders[i].ObjectMeta)
@@ -420,14 +404,14 @@ func setNamespaces(m *Model) error {
 	return err
 }
 
-// checkCrews refuses a Crew whose Container is not in model/model.yaml or
+// checkCrews refuses a Crew whose Unit is not in model/model.yaml or
 // one of whose Agents is not in model/setup.yaml, naming the field.
 func checkCrews(m *Model) error {
 	for _, c := range m.Crews {
 		crew := named("Crew", c.Name)
-		if modelfacts.Find(m.Containers, c.Spec.ContainerRef.Name) == nil {
-			return fmt.Errorf("%s: %s: spec.containerRef names Container %s, which %s does not hold", SetupFile,
-				crew, c.Spec.ContainerRef.Name, ModelFile)
+		if modelfacts.Find(m.Units, c.Spec.UnitRef.Name) == nil {
+			return fmt.Errorf("%s: %s: spec.unitRef names Unit %s, which %s does not hold", SetupFile,
+				crew, c.Spec.UnitRef.Name, ModelFile)
 		}
 		for _, ref := range CrewAgentRefs(&c.Spec) {
 			if modelfacts.Find(m.Agents, ref.Name) == nil {
@@ -447,9 +431,9 @@ type AgentRef struct {
 // CrewAgentRefs are the Agents a Crew names, by field, in the spec's order:
 // its implementer and reviewer, its triager, spec writer and verifier, then
 // its routes'.
-func CrewAgentRefs(spec *c4v1beta1.CrewSpec) []AgentRef {
+func CrewAgentRefs(spec *factoryv1beta1.CrewSpec) []AgentRef {
 	refs := []AgentRef{{"spec.implementer", spec.Implementer.Name}, {"spec.reviewer", spec.Reviewer.Name}}
-	add := func(path string, ref *c4v1beta1.LocalRef) {
+	add := func(path string, ref *factoryv1beta1.LocalRef) {
 		if ref != nil {
 			refs = append(refs, AgentRef{path, ref.Name})
 		}
@@ -585,7 +569,7 @@ var crdSchemas = sync.OnceValues(func() (map[string]crdSchema, error) {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 		for _, v := range crd.Spec.Versions {
-			if v.Name != c4v1beta1.GroupVersion.Version || v.Schema == nil || v.Schema.OpenAPIV3Schema == nil {
+			if v.Name != factoryv1beta1.GroupVersion.Version || v.Schema == nil || v.Schema.OpenAPIV3Schema == nil {
 				continue
 			}
 			var internal apiextensions.JSONSchemaProps

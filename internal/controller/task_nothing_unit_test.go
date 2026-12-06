@@ -19,7 +19,7 @@ package controller
 import (
 	"testing"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -33,9 +33,9 @@ func TestWithoutNothing(t *testing.T) {
 		return model.RunState{Started: true, Done: true,
 			Result: &model.RunResult{Summary: "Looked.\nNothing to do: all is current.", Nothing: "all is current."}}
 	}
-	issue := func(mutate func(*c4v1beta1.Task, *c4v1beta1.TaskStatus)) (*c4v1beta1.Task, *c4v1beta1.TaskStatus) {
-		task := &c4v1beta1.Task{Spec: c4v1beta1.TaskSpec{Issue: 7}}
-		status := &c4v1beta1.TaskStatus{}
+	issue := func(mutate func(*factoryv1beta1.Task, *factoryv1beta1.TaskStatus)) (*factoryv1beta1.Task, *factoryv1beta1.TaskStatus) {
+		task := &factoryv1beta1.Task{Spec: factoryv1beta1.TaskSpec{Issue: 7}}
+		status := &factoryv1beta1.TaskStatus{}
 		if mutate != nil {
 			mutate(task, status)
 		}
@@ -45,11 +45,11 @@ func TestWithoutNothing(t *testing.T) {
 	if got := withoutNothing(task, status, nothing()); got.Result.Nothing != "all is current." || got.Result.Error != "" {
 		t.Errorf("an issue's build lost its nothing to do: %+v", got.Result)
 	}
-	for name, mutate := range map[string]func(*c4v1beta1.Task, *c4v1beta1.TaskStatus){
-		"a Task with no issue":     func(task *c4v1beta1.Task, _ *c4v1beta1.TaskStatus) { task.Spec.Issue = 0 },
-		"a Task with pull request": func(_ *c4v1beta1.Task, status *c4v1beta1.TaskStatus) { status.PullRequest = 12 },
-		"a Benchmark's Task": func(task *c4v1beta1.Task, _ *c4v1beta1.TaskStatus) {
-			task.Spec.Benchmark = &c4v1beta1.TaskBenchmarkSpec{}
+	for name, mutate := range map[string]func(*factoryv1beta1.Task, *factoryv1beta1.TaskStatus){
+		"a Task with no issue":     func(task *factoryv1beta1.Task, _ *factoryv1beta1.TaskStatus) { task.Spec.Issue = 0 },
+		"a Task with pull request": func(_ *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) { status.PullRequest = 12 },
+		"a Benchmark's Task": func(task *factoryv1beta1.Task, _ *factoryv1beta1.TaskStatus) {
+			task.Spec.Benchmark = &factoryv1beta1.TaskBenchmarkSpec{}
 		},
 	} {
 		task, status := issue(mutate)

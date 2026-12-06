@@ -2,7 +2,7 @@
 # Read from the repository: Python.
 # Look at this: .github/workflows/main.yml has no name, so its checks are called after its file as the Git host shows it: they are not in the proposal.
 apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: billing-core
   namespace: billing
@@ -10,12 +10,12 @@ spec:
   displayName: billing-core
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: python-service
   namespace: billing
 spec:
-  softwareSystemRef:
+  problemRef:
     name: billing-core
   displayName: python-service
   type: service
@@ -31,7 +31,7 @@ metadata:
   name: python-service
   namespace: billing
 spec:
-  containerRef:
+  unitRef:
     name: python-service
   implementer:
     name: implementer

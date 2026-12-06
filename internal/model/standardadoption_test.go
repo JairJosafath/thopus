@@ -31,7 +31,7 @@ func TestNextAdoptionStep(t *testing.T) {
 		return &StandardAdoptionInFlight{Name: "python-strict", Version: StandardVersion{Ref: "v1"},
 			PullRequestURL: url, Base: "m1"}
 	}
-	// of is the adoption a, of the Standard name: the Container names
+	// of is the adoption a, of the Standard name: the Unit names
 	// python-strict.
 	of := func(name string, a *StandardAdoptionInFlight) *StandardAdoptionInFlight {
 		a.Name = name
@@ -94,7 +94,7 @@ func TestNextAdoptionStep(t *testing.T) {
 			want: AdoptionStopDiffer,
 			message: "Pull request " + url + " merged, but main holds ci/check.yaml, Makefile with other " +
 				"content than python-strict renders at v1, and python-strict protects them. No agent works on the " +
-				"repository until main holds them as rendered; a change of the Standard's ref or of the Container's " +
+				"repository until main holds them as rendered; a change of the Standard's ref or of the Unit's " +
 				"checks opens a new pull request"},
 		{name: "a closed pull request is compared with main",
 			facts: StandardAdoptionFacts{Adoption: open(), PR: &UpdatePullRequest{Closed: true}},
@@ -104,7 +104,7 @@ func TestNextAdoptionStep(t *testing.T) {
 			want:  AdoptionStopClosed,
 			message: "Pull request " + url + " was closed without merging, so the repository is without " +
 				"ci/check.yaml, AGENTS.md, Makefile as python-strict renders them at v1. No agent works on the " +
-				"repository until main holds them; a change of the Standard's ref or of the Container's checks " +
+				"repository until main holds them; a change of the Standard's ref or of the Unit's checks " +
 				"opens a new pull request"},
 		{name: "closed, and only a file the Standard doesn't protect differs: still closed, a person took none",
 			facts: StandardAdoptionFacts{Adoption: open(), PR: &UpdatePullRequest{Closed: true}, Diff: guideOnly},
@@ -123,14 +123,14 @@ func TestNextAdoptionStep(t *testing.T) {
 			want:  AdoptionStopClosed,
 			message: "Pull request " + url + " was closed without merging, so the repository is without " +
 				"ci/check.yaml, AGENTS.md, Makefile as python-strict renders them at v1. No agent works on the " +
-				"repository until main holds them; a change of the Standard's ref or of the Container's checks " +
+				"repository until main holds them; a change of the Standard's ref or of the Unit's checks " +
 				"opens a new pull request"},
 		{name: "#184 merged and differing, its condition replaced, and main as it was: StandardFilesDiffer again",
 			facts: StandardAdoptionFacts{Adoption: differs(), Main: "m1", Replaced: true, Diff: workflow},
 			want:  AdoptionStopDiffer,
 			message: "Pull request " + url + " merged, but main holds ci/check.yaml, Makefile with other " +
 				"content than python-strict renders at v1, and python-strict protects them. No agent works on the " +
-				"repository until main holds them as rendered; a change of the Standard's ref or of the Container's " +
+				"repository until main holds them as rendered; a change of the Standard's ref or of the Unit's " +
 				"checks opens a new pull request"},
 		{name: "a stopped adoption is compared again once main moved",
 			facts: StandardAdoptionFacts{Adoption: closed(), Main: "m2"}, want: AdoptionCompare, version: v1},
@@ -150,7 +150,7 @@ func TestNextAdoptionStep(t *testing.T) {
 			facts: StandardAdoptionFacts{Adoption: differs(), Main: "m2", Diff: workflow}, want: AdoptionStopDiffer},
 		{name: "a stopped adoption is forgotten when the Standard's ref moves",
 			facts: StandardAdoptionFacts{Target: v2, Adoption: closed(), Main: "m1"}, want: AdoptionForget},
-		{name: "a stopped adoption is forgotten when the Container's checks change",
+		{name: "a stopped adoption is forgotten when the Unit's checks change",
 			facts: StandardAdoptionFacts{Target: StandardVersion{Ref: "v1", Checks: ChecksBeforeRelease},
 				Adoption: differs()},
 			want: AdoptionForget},

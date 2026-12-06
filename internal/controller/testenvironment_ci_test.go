@@ -25,7 +25,7 @@ import (
 	. "github.com/onsi/gomega"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
@@ -37,7 +37,7 @@ const publicGitURL = "https://git.example.com"
 
 // newRemoteCIProvider is newCIProvider whose ci block gives the Git host's
 // public address, publicURL ("" for none).
-func newRemoteCIProvider(ns, publicURL string) *c4v1beta1.GitProvider {
+func newRemoteCIProvider(ns, publicURL string) *factoryv1beta1.GitProvider {
 	GinkgoHelper()
 	provider := newCIProvider(ns)
 	if publicURL != "" {
@@ -48,10 +48,10 @@ func newRemoteCIProvider(ns, publicURL string) *c4v1beta1.GitProvider {
 
 // newCIGPUEnvironment is newGPUEnvironment with a ci block, at most
 // maxLeases leases, its credential valid.
-func newCIGPUEnvironment(ns string, maxLeases int32) *c4v1beta1.TestEnvironment {
+func newCIGPUEnvironment(ns string, maxLeases int32) *factoryv1beta1.TestEnvironment {
 	GinkgoHelper()
 	env := newGPUEnvironment(ns)
-	env.Spec.CI = &c4v1beta1.TestEnvironmentCI{}
+	env.Spec.CI = &factoryv1beta1.TestEnvironmentCI{}
 	env.Spec.Limits.MaxLeases = maxLeases
 	mustCreate(env)
 	gpuCredential(ns, "123456789012")
@@ -60,7 +60,7 @@ func newCIGPUEnvironment(ns string, maxLeases int32) *c4v1beta1.TestEnvironment 
 }
 
 // ciLeases are envAWSFake's leases of env that a CI job's runner holds.
-func ciLeases(env *c4v1beta1.TestEnvironment) []ports.Lease {
+func ciLeases(env *factoryv1beta1.TestEnvironment) []ports.Lease {
 	GinkgoHelper()
 	leases, err := envAWSFake.Leases(ctx, testEnvironment(env, nil))
 	Expect(err).NotTo(HaveOccurred())
@@ -72,12 +72,12 @@ func ciLeases(env *c4v1beta1.TestEnvironment) []ports.Lease {
 
 // ciCondition waits for env's CI condition to have status and reason, and
 // returns it.
-func ciCondition(env *c4v1beta1.TestEnvironment, status metav1.ConditionStatus, reason string) *metav1.Condition {
+func ciCondition(env *factoryv1beta1.TestEnvironment, status metav1.ConditionStatus, reason string) *metav1.Condition {
 	GinkgoHelper()
 	var cond *metav1.Condition
 	Eventually(func(g Gomega) {
 		g.Expect(k8sClient.Get(ctx, key(env.Namespace, env.Name), env)).To(Succeed())
-		cond = condition(env.Status.Conditions, c4v1beta1.ConditionTestEnvironmentCI)
+		cond = condition(env.Status.Conditions, factoryv1beta1.ConditionTestEnvironmentCI)
 		g.Expect(cond).NotTo(BeNil())
 		g.Expect(cond.Reason).To(Equal(reason), cond.Message)
 		g.Expect(cond.Status).To(Equal(status))

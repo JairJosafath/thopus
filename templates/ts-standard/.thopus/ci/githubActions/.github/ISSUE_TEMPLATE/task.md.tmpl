@@ -16,7 +16,7 @@ Size it for one pull request: a few files, one concern.
 
 ## Context
 
-<!-- Why this matters: the need of the system it serves (from the C4 story) and what exists today. -->
+<!-- Why this matters: the need it serves (from its Problem) and what exists today. -->
 
 ## Goal
 

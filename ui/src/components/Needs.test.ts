@@ -1,30 +1,30 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { ContainerWriter } from '../k8s/containers'
+import type { UnitWriter } from '../k8s/units'
 import type { UiSession } from '../k8s/session'
 import { SessionContext } from '../lib/hooks'
 import type { Need } from '../model/needs'
 import { NeedsArea } from './Needs'
 
-const writer: ContainerWriter = {
+const writer: UnitWriter = {
   retry: async () => undefined,
   answerStandard: async () => undefined,
   setChecks: async () => undefined,
   approveDeploy: async () => undefined,
   startTask: async () => 'api-x7k2p',
 }
-const take = 'kubectl -n shop annotate container api factory.thopus.io/standard-take=v3'
-const keep = 'kubectl -n shop annotate container api factory.thopus.io/standard-keep=v3'
+const take = 'kubectl -n shop annotate unit api factory.thopus.io/standard-take=v3'
+const keep = 'kubectl -n shop annotate unit api factory.thopus.io/standard-keep=v3'
 const filesBehind: Need = {
-  key: 'Container/shop/api/StandardFilesBehind',
-  kind: 'Container',
+  key: 'Unit/shop/api/StandardFilesBehind',
+  kind: 'Unit',
   namespace: 'shop',
   name: 'api',
   title: 'has Standard files left out of an update',
   reason: 'FilesBehind',
   message: 'go-standard is at v3, but its updates left out Makefile',
-  place: { label: 'Open it', to: { page: { ns: 'shop', kind: 'Container', name: 'api' } } },
+  place: { label: 'Open it', to: { page: { ns: 'shop', kind: 'Unit', name: 'api' } } },
   links: [],
   standardAnswer: {
     ref: 'v3',
@@ -50,7 +50,7 @@ function render(session: UiSession | undefined, item: Need = filesBehind): strin
     createElement(
       SessionContext.Provider,
       { value: session },
-      createElement(NeedsArea, { items: [item], projects: [], loaded: true, problems: [], setUrl: () => {}, writer }),
+      createElement(NeedsArea, { items: [item], projects: [], loaded: true, troubles: [], setUrl: () => {}, writer }),
     ),
   )
 }

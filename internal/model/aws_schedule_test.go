@@ -25,18 +25,11 @@ import (
 // schedulePlan is a planner's plan for a scheduled job on AWS: a job on
 // aws-schedule-ts with aws-standard, and no Compute or Deployment.
 const schedulePlan = `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: shop
-spec:
-  description: Sells lamps
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: nightly-report
 spec:
-  softwareSystemRef: {name: shop}
+  problemRef: {name: shop}
   description: Every night at three, sums the day's sales on an EventBridge Scheduler schedule
   type: job
   gitProviderRef: {name: gitea}
@@ -87,7 +80,7 @@ func TestPlannerGuideStatesTheAWSScheduleCue(t *testing.T) {
 }
 
 func TestJobPlansOnAWSScheduleTS(t *testing.T) {
-	current := CurrentModel{Namespace: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- nightly-report runs every night on AWS, so it is a job on aws-schedule-ts\n",
 		PlanSummaryFile: "Planned a nightly sales report on EventBridge Scheduler.\n",

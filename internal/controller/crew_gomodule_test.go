@@ -26,7 +26,7 @@ import (
 	eventsv1 "k8s.io/api/events/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -56,9 +56,9 @@ func taggingCrew(ns string) {
 }
 
 var _ = Describe("Crew Go modules", func() {
-	It("publishes a released Go Container's module once", func() {
+	It("publishes a released Go Unit's module once", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		gitFake.SetGoMod(ns, "orders-api", ordersModule(ns))
 		mergedIssue(ns)
@@ -67,7 +67,7 @@ var _ = Describe("Crew Go modules", func() {
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
 			g.Expect(crew.Status.LastRelease).NotTo(BeNil())
-			g.Expect(crew.Status.LastRelease.GoModule).To(Equal(&c4v1beta1.CrewReleaseGoModule{
+			g.Expect(crew.Status.LastRelease.GoModule).To(Equal(&factoryv1beta1.CrewReleaseGoModule{
 				State: "Published", Path: ordersModule(ns), Version: "v0.1.0",
 				Message: "Published " + ordersModule(ns) + " v0.1.0"}))
 			cond := condition(crew.Status.Conditions, ConditionModulePublished)
@@ -90,9 +90,9 @@ var _ = Describe("Crew Go modules", func() {
 		}, 3*time.Second).Should(Succeed())
 	})
 
-	It("skips a released Container with no go.mod", func() {
+	It("skips a released Unit with no go.mod", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		taggingCrew(ns)
@@ -119,7 +119,7 @@ var _ = Describe("Crew Go modules", func() {
 
 	It("reports a v2.0.0 whose module path lacks /v2, once, and publishes nothing", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		gitFake.SetGoMod(ns, "orders-api", ordersModule(ns))
 		mergedIssueIn(ns, "v2.0.0", "5a-merge")
@@ -152,7 +152,7 @@ var _ = Describe("Crew Go modules", func() {
 
 	It("tries a module the Git host failed to take again on the next poll", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		gitFake.SetGoMod(ns, "orders-api", ordersModule(ns))
 		gitFake.FailModulePublishes(ns, "orders-api", 2)
@@ -268,7 +268,7 @@ var _ = Describe("Crew Go modules", func() {
 
 	It("reports a module the Go proxy can't fetch, with one Warning, and asks again every 5 minutes", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		module := "github.com/someone/" + ns
 		gitFake.SetGoMod(ns, "orders-api", module)
@@ -311,7 +311,7 @@ var _ = Describe("Crew Go modules", func() {
 
 	It("checks again an old Published module of a path outside the factory, never checked", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		module := "github.com/someone/" + ns
 		gitFake.SetGoMod(ns, "orders-api", module)
@@ -329,7 +329,7 @@ var _ = Describe("Crew Go modules", func() {
 		goProxyFake.setFound(module, "v0.1.0", false)
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
-			crew.Status.LastRelease.GoModule = &c4v1beta1.CrewReleaseGoModule{State: "Published", Path: module,
+			crew.Status.LastRelease.GoModule = &factoryv1beta1.CrewReleaseGoModule{State: "Published", Path: module,
 				Version: "v0.1.0", Message: "Published " + module + " v0.1.0"}
 			g.Expect(k8sClient.Status().Update(ctx, crew)).To(Succeed())
 		}).Should(Succeed())
@@ -350,20 +350,20 @@ var _ = Describe("Crew Go modules", func() {
 var _ = Describe("Crew Go modules with no Go proxy", func() {
 	It("takes the Crew's source tag for a module in its GitHub folder (--go-proxy=off)", func() {
 		module := "github.com/acme/cel-lens/engine"
-		crew := &c4v1beta1.Crew{Spec: c4v1beta1.CrewSpec{TagReleases: true,
-			PublishReleases: &c4v1beta1.CrewPublishReleases{
-				GitHub: c4v1beta1.CrewPublishGitHub{Repository: "acme/cel-lens"},
-				Source: &c4v1beta1.CrewPublishSource{Path: "engine"}}}}
-		status := &c4v1beta1.CrewStatus{LastRelease: &c4v1beta1.CrewRelease{Tag: "v0.15.1",
-			GoModule: &c4v1beta1.CrewReleaseGoModule{State: "Published", Path: module, Version: "v0.15.1"}}}
+		crew := &factoryv1beta1.Crew{Spec: factoryv1beta1.CrewSpec{TagReleases: true,
+			PublishReleases: &factoryv1beta1.CrewPublishReleases{
+				GitHub: factoryv1beta1.CrewPublishGitHub{Repository: "acme/cel-lens"},
+				Source: &factoryv1beta1.CrewPublishSource{Path: "engine"}}}}
+		status := &factoryv1beta1.CrewStatus{LastRelease: &factoryv1beta1.CrewRelease{Tag: "v0.15.1",
+			GoModule: &factoryv1beta1.CrewReleaseGoModule{State: "Published", Path: module, Version: "v0.15.1"}}}
 		r := &CrewReconciler{}
 
 		r.publishGoModule(ctx, crew, status, nil, ports.Repository{})
 		Expect(status.LastRelease.GoModule.State).To(Equal("Waiting"))
 		Expect(condition(status.Conditions, ConditionModulePublished).Reason).To(Equal("WaitsForRelease"))
 
-		status.LastRelease.Publish = &c4v1beta1.CrewReleasePublish{State: "Published",
-			Source: &c4v1beta1.CrewReleaseSource{Commit: "abc", Tag: "engine/v0.15.1", Private: new(false)}}
+		status.LastRelease.Publish = &factoryv1beta1.CrewReleasePublish{State: "Published",
+			Source: &factoryv1beta1.CrewReleaseSource{Commit: "abc", Tag: "engine/v0.15.1", Private: new(false)}}
 		r.publishGoModule(ctx, crew, status, nil, ports.Repository{})
 		m := status.LastRelease.GoModule
 		Expect(m.State).To(Equal("Published"))

@@ -4,7 +4,7 @@
 import type { GitLink } from '../lib/gitLinks'
 import { ApiError, errorFromResponse } from './watch'
 
-/** How the UI server acts: off (Briefs only), as its service account, or as the person signed in. */
+/** How the UI server acts: off (Problems only), as its service account, or as the person signed in. */
 export type ActionsMode = 'off' | 'service-account' | 'oidc'
 
 /** What GET ui/session answers. Never a token. */

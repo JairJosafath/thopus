@@ -26,7 +26,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -34,12 +34,12 @@ import (
 // reasonBumpFiled is the Event of a filed bump issue.
 const reasonBumpFiled = "BumpFiled"
 
-// fileBumps files a bump issue for the Crew's last release in each Container
-// that bundles its Container and has none yet, once the release's runs have
+// fileBumps files a bump issue for the Crew's last release in each Unit
+// that bundles its Unit and has none yet, once the release's runs have
 // built its files and, when the Crew publishes its releases, the release is
 // published (model.ReleaseBumpable). A failure is logged and tried again on the
 // next poll.
-func (r *CrewReconciler) fileBumps(ctx context.Context, crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus,
+func (r *CrewReconciler) fileBumps(ctx context.Context, crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus,
 	repo ports.Repository) {
 	release := status.LastRelease
 	if release == nil {
@@ -50,57 +50,50 @@ func (r *CrewReconciler) fileBumps(ctx context.Context, crew *c4v1beta1.Crew, st
 		return
 	}
 	log := logf.FromContext(ctx)
-	bundlers, err := r.bundlers(ctx, crew.Namespace, crew.Spec.ContainerRef.Name)
+	bundlers, err := r.bundlers(ctx, crew.Namespace, crew.Spec.UnitRef.Name)
 	if err != nil {
-		log.Error(err, "Failed to read the Containers that bundle this one")
+		log.Error(err, "Failed to read the Units that bundle this one")
 		return
 	}
 	filed := make([]string, 0, len(release.Bumps))
 	for _, b := range release.Bumps {
-		filed = append(filed, b.Container)
+		filed = append(filed, b.Unit)
 	}
 	for _, b := range model.BundlersToBump(release.Time.Time, bundlers, filed) {
-		bump := model.Bump{Bundled: crew.Spec.ContainerRef.Name, Tag: release.Tag, Commit: release.Commit,
+		bump := model.Bump{Bundled: crew.Spec.UnitRef.Name, Tag: release.Tag, Commit: release.Commit,
 			TagURL: repo.WebURL + "/src/tag/" + release.Tag, Bundler: b}
 		issue, isNew, err := r.fileBump(ctx, crew.Namespace, bump)
 		if err != nil {
-			log.Error(err, "Failed to file a bump issue", "bundler", b.Container, "tag", release.Tag)
+			log.Error(err, "Failed to file a bump issue", "bundler", b.Unit, "tag", release.Tag)
 			continue
 		}
-		release.Bumps = append(release.Bumps, c4v1beta1.CrewReleaseBump{Container: b.Container, IssueURL: issue.URL})
+		release.Bumps = append(release.Bumps, factoryv1beta1.CrewReleaseBump{Unit: b.Unit, IssueURL: issue.URL})
 		if isNew {
-			log.Info("Filed a bump issue", "bundler", b.Container, "tag", release.Tag, "issue", issue.URL)
+			log.Info("Filed a bump issue", "bundler", b.Unit, "tag", release.Tag, "issue", issue.URL)
 			if r.Recorder != nil {
 				r.Recorder.Eventf(crew, nil, corev1.EventTypeNormal, reasonBumpFiled, "FileBump",
-					"Filed %s to bump %s to %s in %s", issue.URL, bump.Bundled, release.Tag, b.Container)
+					"Filed %s to bump %s to %s in %s", issue.URL, bump.Bundled, release.Tag, b.Unit)
 			}
 		}
 	}
 }
 
-// bundlers are the Containers that bundle the named one, through a Relationship
-// that says bundles.
+// bundlers are the Units that bundle the named one: their spec.uses names
+// it with bundles set.
 func (r *CrewReconciler) bundlers(ctx context.Context, ns, name string) ([]model.Bundler, error) {
-	var rels c4v1beta1.RelationshipList
-	if err := r.List(ctx, &rels, client.InNamespace(ns),
-		client.MatchingFields{indexElement: elementKey(c4v1beta1.ElementContainer, name)}); err != nil {
+	var users factoryv1beta1.UnitList
+	if err := r.List(ctx, &users, client.InNamespace(ns), client.MatchingFields{indexUses: name}); err != nil {
 		return nil, err
 	}
 	var out []model.Bundler
-	for _, rel := range rels.Items {
-		if !rel.Spec.Bundles || rel.Spec.Source.Kind != c4v1beta1.ElementContainer ||
-			rel.Spec.Target.Kind != c4v1beta1.ElementContainer || rel.Spec.Target.Name != name {
+	for _, u := range users.Items {
+		if !slices.ContainsFunc(u.Spec.Uses, func(use factoryv1beta1.UnitUse) bool {
+			return use.Unit == name && use.Bundles
+		}) {
 			continue
 		}
-		b := model.Bundler{Container: rel.Spec.Source.Name, Relationship: rel.Name,
-			Description: rel.Spec.Description, Created: rel.CreationTimestamp.Time}
-		var source c4v1beta1.Container
-		err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: b.Container}, &source)
-		if client.IgnoreNotFound(err) != nil {
-			return nil, err
-		}
-		b.Ready = err == nil && source.Status.Phase == c4v1beta1.ContainerReady
-		out = append(out, b)
+		out = append(out, model.Bundler{Unit: u.Name, Created: u.CreationTimestamp.Time,
+			Ready: u.Status.Phase == factoryv1beta1.UnitReady})
 	}
 	return out, nil
 }
@@ -110,15 +103,15 @@ func (r *CrewReconciler) bundlers(ctx context.Context, ns, name string) ([]model
 // bundler's first release that can still take work (releaseTakingWork). isNew
 // says it was filed now.
 func (r *CrewReconciler) fileBump(ctx context.Context, ns string, bump model.Bump) (ports.Issue, bool, error) {
-	var bundler c4v1beta1.Container
-	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: bump.Bundler.Container}, &bundler); err != nil {
+	var bundler factoryv1beta1.Unit
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: bump.Bundler.Unit}, &bundler); err != nil {
 		return ports.Issue{}, false, err
 	}
 	provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, ns, bundler.Spec.GitProviderRef.Name)
 	if err != nil {
 		return ports.Issue{}, false, err
 	}
-	repo := provider.Repository(bundler.Name)
+	repo := provider.Repository(bundler.Repository())
 	gitCtx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	l := model.BumpLabel()

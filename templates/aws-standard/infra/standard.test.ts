@@ -85,7 +85,7 @@ const ALARMED_METRICS: Readonly<Record<string, readonly string[]>> = {
     'TargetResponseTime',
   ],
   'AWS::ElasticLoadBalancingV2::TargetGroup': ['UnHealthyHostCount'],
-  // Container Insights counts the running tasks.
+  // Unit Insights counts the running tasks.
   'AWS::ECS::Service': ['CPUUtilization', 'MemoryUtilization', 'RunningTaskCount'],
   // The group's CPU, and its instances in service against its minimum.
   'AWS::AutoScaling::AutoScalingGroup': ['CPUUtilization', 'GroupInServiceInstances'],
@@ -125,7 +125,7 @@ const ARN_ATTRIBUTES: Readonly<Record<string, string>> = {
 };
 
 /** A data store a backup selection names: its logical id, properties and ARN attribute. */
-type DataStore = readonly [id: string, properties: unknown, arnAttribute: string];
+type ConnectorStore = readonly [id: string, properties: unknown, arnAttribute: string];
 
 // The image of the AWS Distro for OpenTelemetry collector, which a task
 // runs beside its app to send the app's traces to X-Ray.
@@ -170,7 +170,7 @@ function isOperations(value: unknown): value is Operations {
 
 /**
  * The block infra/operations.ts holds, which the factory renders from the
- * Container's spec.operations; undefined in a repository scaffolded before
+ * Unit's spec.operations; undefined in a repository scaffolded before
  * it had one, whose stacks promise nothing per tier.
  */
 async function loadOperations(): Promise<Operations | undefined> {
@@ -299,10 +299,10 @@ const SELECT_BY_ARN =
  * tag (`ListOfTags`), a condition, `*` or an ARN written out reaches past
  * the stack: its `<name>-development` stack in the same account carries the
  * same tag and names its tables alike (#1267). A fault of that kind names
- * the fix (`SELECT_BY_ARN`), as a Container scaffolded before #1267 meets it
+ * the fix (`SELECT_BY_ARN`), as a Unit scaffolded before #1267 meets it
  * first on the Standard's update (#1490).
  */
-function selectionFaults(selection: unknown, stores: readonly DataStore[]): string[] {
+function selectionFaults(selection: unknown, stores: readonly ConnectorStore[]): string[] {
   if (!isRecord(selection)) {
     return ['no BackupSelection'];
   }
@@ -310,12 +310,12 @@ function selectionFaults(selection: unknown, stores: readonly DataStore[]): stri
   for (const key of ['ListOfTags', 'Conditions']) {
     if (key in selection) {
       faults.push(
-        `selects by ${key}, which reaches every stack of the Container: ${SELECT_BY_ARN}`,
+        `selects by ${key}, which reaches every stack of the Unit: ${SELECT_BY_ARN}`,
       );
     }
   }
   const named: unknown[] = [selection['Resources'] ?? []].flat();
-  const arnOf = ([id, , attribute]: DataStore): string =>
+  const arnOf = ([id, , attribute]: ConnectorStore): string =>
     JSON.stringify({ 'Fn::GetAtt': [id, attribute] });
   for (const resource of named) {
     if (!stores.some((store) => JSON.stringify(resource) === arnOf(store))) {
@@ -337,10 +337,10 @@ function selectionFaults(selection: unknown, stores: readonly DataStore[]): stri
 }
 
 /** Each data store of `template` a backup selection names: its tables and Aurora clusters. */
-function dataStoresOf(template: Template): DataStore[] {
+function dataStoresOf(template: Template): ConnectorStore[] {
   return Object.entries(ARN_ATTRIBUTES).flatMap(([type, attribute]) =>
     resourcesOf(template, type).map(
-      ([id, store]): DataStore => [id, store.Properties, attribute] as const,
+      ([id, store]): ConnectorStore => [id, store.Properties, attribute] as const,
     ),
   );
 }
@@ -542,14 +542,14 @@ beforeAll(() => {
 
 // The rule a backup selection keeps, case by case: the stack's own data
 // tables and clusters by ARN, never what could reach another stack of the
-// Container.
+// Unit.
 describe('a backup selection', () => {
   const expiring = { TimeToLiveSpecification: { AttributeName: 'expiration', Enabled: true } };
-  const tables: DataStore[] = [
+  const tables: ConnectorStore[] = [
     ['ItemsA1B2', {}, 'Arn'],
     ['IdempotencyC3D4', expiring, 'Arn'],
   ];
-  const stores: DataStore[] = [...tables, ['ClusterE5F6', {}, 'DBClusterArn']];
+  const stores: ConnectorStore[] = [...tables, ['ClusterE5F6', {}, 'DBClusterArn']];
   const arn = (id: string, attribute = 'Arn'): unknown => ({ 'Fn::GetAtt': [id, attribute] });
   const development = 'arn:aws:dynamodb:eu-west-1:123456789012:table/orders-development-Items*';
   const clusterArn = 'arn:aws:rds:eu-west-1:123456789012:cluster:orders-cluster';
@@ -561,7 +561,7 @@ describe('a backup selection', () => {
       [],
     ],
     [
-      "selects the Container's tag alone, which the development stack's tables carry too (#1267)",
+      "selects the Unit's tag alone, which the development stack's tables carry too (#1267)",
       {
         ListOfTags: [
           {
@@ -572,7 +572,7 @@ describe('a backup selection', () => {
         ],
       },
       [
-        `selects by ListOfTags, which reaches every stack of the Container: ${SELECT_BY_ARN}`,
+        `selects by ListOfTags, which reaches every stack of the Unit: ${SELECT_BY_ARN}`,
         'ItemsA1B2 is in no backup selection',
       ],
     ],
@@ -587,7 +587,7 @@ describe('a backup selection', () => {
         },
       },
       [
-        `selects by Conditions, which reaches every stack of the Container: ${SELECT_BY_ARN}`,
+        `selects by Conditions, which reaches every stack of the Unit: ${SELECT_BY_ARN}`,
         `"*" is none of the stack's tables or clusters: ${SELECT_BY_ARN}`,
         'ItemsA1B2 is in no backup selection',
       ],

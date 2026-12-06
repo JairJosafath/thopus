@@ -35,7 +35,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/config"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/taskfacts"
 )
@@ -43,7 +43,7 @@ import (
 const reportUsage = `thopus-session report writes the factory's numbers over a period as one page and
 one JSON document (docs/plans/results-report.md): the Tasks that merged and
 failed, who wrote the code, how long a merged Task took and what it cost, and
-what the Scorers found. It reads the Tasks and Containers of the cluster your
+what the Scorers found. It reads the Tasks and Units of the cluster your
 kubeconfig names, and changes nothing there. Without --namespace that is one
 list of each over the whole cluster, which you must be allowed to make.
 
@@ -93,7 +93,7 @@ func reportMain(args []string, stdout, stderr io.Writer) int {
 	set.StringVar(&f.to, "to", "",
 		"The period's end, RFC 3339, no later than now: the Tasks that finished up to and at it (default: now)")
 	set.StringVar(&f.namespace, "namespace", "",
-		"List the Tasks and Containers of one project's namespace only (default: of the whole cluster, in one "+
+		"List the Tasks and Units of one project's namespace only (default: of the whole cluster, in one "+
 			"list of each, which needs the right to list both in every namespace)")
 	set.StringVar(&f.splitAt, "split-at", "",
 		"Compare the cost per merged Task at this time, RFC 3339, such as when a Standard's new version merged, "+
@@ -131,7 +131,7 @@ func clusterReader() (client.Reader, error) {
 		return nil, fmt.Errorf("no cluster to read the Tasks of: %w", err)
 	}
 	scheme := runtime.NewScheme()
-	if err := c4v1beta1.AddToScheme(scheme); err != nil {
+	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		return nil, err
 	}
 	return client.New(cfg, client.Options{Scheme: scheme})
@@ -175,15 +175,15 @@ func report(ctx context.Context, f reportFlags, open func() (client.Reader, erro
 	if err != nil {
 		return err
 	}
-	var tasks c4v1beta1.TaskList
+	var tasks factoryv1beta1.TaskList
 	if err := reader.List(ctx, &tasks, client.InNamespace(f.namespace)); err != nil {
 		return fmt.Errorf("listing the Tasks: %w", err)
 	}
-	var containers c4v1beta1.ContainerList
-	if err := reader.List(ctx, &containers, client.InNamespace(f.namespace)); err != nil {
-		return fmt.Errorf("listing the Containers, whose repositories the merged Tasks' pull requests are in: %w", err)
+	var units factoryv1beta1.UnitList
+	if err := reader.List(ctx, &units, client.InNamespace(f.namespace)); err != nil {
+		return fmt.Errorf("listing the Units, whose repositories the merged Tasks' pull requests are in: %w", err)
 	}
-	r := model.FactoryReport(period, reportTasks(&tasks, &containers))
+	r := model.FactoryReport(period, reportTasks(&tasks, &units))
 	document, err := r.JSON()
 	if err != nil {
 		return err
@@ -422,29 +422,29 @@ func checkReportDir(dir string) error {
 }
 
 // reportTasks is what the report reads of the Tasks, each with its
-// Container's repository where the Container still says one.
-func reportTasks(tasks *c4v1beta1.TaskList, containers *c4v1beta1.ContainerList) []model.ReportTask {
+// Unit's repository where the Unit still says one.
+func reportTasks(tasks *factoryv1beta1.TaskList, units *factoryv1beta1.UnitList) []model.ReportTask {
 	repositories := map[client.ObjectKey]string{}
-	for i := range containers.Items {
-		c := &containers.Items[i]
+	for i := range units.Items {
+		c := &units.Items[i]
 		repositories[client.ObjectKeyFromObject(c)] = c.Status.RepositoryURL
 	}
 	out := make([]model.ReportTask, 0, len(tasks.Items))
 	for i := range tasks.Items {
 		task := &tasks.Items[i]
 		out = append(out, reportTask(task,
-			repositories[client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.ContainerRef.Name}]))
+			repositories[client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.UnitRef.Name}]))
 	}
 	return out
 }
 
-// reportTask is what the report reads of task, whose Container's repository
+// reportTask is what the report reads of task, whose Unit's repository
 // is at repository. Its metric facts are taskfacts.Metric's, which the
 // operator's Prometheus series read too (#142), so the report and the series
 // count a Task alike; what is added here is what the report alone reads. The
 // report's fixture holds the whole to the UI's numbers
 // (TestReportOfTheFixture).
-func reportTask(task *c4v1beta1.Task, repository string) model.ReportTask {
+func reportTask(task *factoryv1beta1.Task, repository string) model.ReportTask {
 	status := &task.Status
 	t := model.ReportTask{
 		TaskMetricFacts: taskfacts.Metric(task),
@@ -456,7 +456,7 @@ func reportTask(task *c4v1beta1.Task, repository string) model.ReportTask {
 	}
 	// The size is read from the Git host when a Task merges; one that says
 	// nothing was not read, which is not a change of no lines.
-	if size := status.PullRequestSize; size != (c4v1beta1.TaskPullRequestSize{}) {
+	if size := status.PullRequestSize; size != (factoryv1beta1.TaskPullRequestSize{}) {
 		t.Size = &model.ReportSize{Additions: int(size.Additions), Deletions: int(size.Deletions)}
 	}
 	if score := task.Spec.Score; score != nil {

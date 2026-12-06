@@ -27,7 +27,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -38,16 +38,16 @@ const clearIssue = "## Goal\n\nValidate orders.\n\n## Acceptance criteria\n\n- [
 
 // newCrew returns the Crew of orders-api: Agent claude implements, Agent
 // reviewer reviews.
-func newCrew(ns string) *c4v1beta1.Crew {
+func newCrew(ns string) *factoryv1beta1.Crew {
 	return newCrewOf(ns, "orders-api")
 }
 
-// newCrewOf is a Crew named for Container name, on it.
-func newCrewOf(ns, name string) *c4v1beta1.Crew {
-	return &c4v1beta1.Crew{ObjectMeta: objectMeta(ns, name), Spec: c4v1beta1.CrewSpec{
-		ContainerRef: c4v1beta1.LocalRef{Name: name},
-		Implementer:  c4v1beta1.LocalRef{Name: "claude"},
-		Reviewer:     c4v1beta1.LocalRef{Name: "reviewer"},
+// newCrewOf is a Crew named for Unit name, on it.
+func newCrewOf(ns, name string) *factoryv1beta1.Crew {
+	return &factoryv1beta1.Crew{ObjectMeta: objectMeta(ns, name), Spec: factoryv1beta1.CrewSpec{
+		UnitRef:     factoryv1beta1.LocalRef{Name: name},
+		Implementer: factoryv1beta1.LocalRef{Name: "claude"},
+		Reviewer:    factoryv1beta1.LocalRef{Name: "reviewer"},
 	}}
 }
 
@@ -56,38 +56,38 @@ func crewAgents(ns string, rounds int32) {
 	GinkgoHelper()
 	implementer := newAgent(ns, rounds)
 	implementer.Spec.Model = "claude-sonnet-5-5"
-	reviewer := &c4v1beta1.Agent{ObjectMeta: objectMeta(ns, "reviewer"),
-		Spec: c4v1beta1.AgentSpec{Image: "thopus/agent-go:dev", Model: "claude-opus-5-5", MaxRounds: rounds}}
+	reviewer := &factoryv1beta1.Agent{ObjectMeta: objectMeta(ns, "reviewer"),
+		Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-go:dev", Model: "claude-opus-5-5", MaxRounds: rounds}}
 	mustCreate(implementer, reviewer)
 }
 
 func sandboxEnv(g Gomega, ns, name string) []any {
 	sandbox := sandboxExists(g, ns, name)
-	containers, _, _ := unstructured.NestedSlice(sandbox.Object, "spec", "podTemplate", "spec", "containers")
-	g.Expect(containers).To(HaveLen(1))
-	env, _ := containers[0].(map[string]any)["env"].([]any)
+	units, _, _ := unstructured.NestedSlice(sandbox.Object, "spec", "podTemplate", "spec", "containers")
+	g.Expect(units).To(HaveLen(1))
+	env, _ := units[0].(map[string]any)["env"].([]any)
 	return env
 }
 
 // getCrew reads the Crew of orders-api.
-func getCrew(g Gomega, ns string) *c4v1beta1.Crew {
-	crew := &c4v1beta1.Crew{}
+func getCrew(g Gomega, ns string) *factoryv1beta1.Crew {
+	crew := &factoryv1beta1.Crew{}
 	g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), crew)).To(Succeed())
 	return crew
 }
 
 var _ = Describe("Crew", func() {
-	It("keeps its Container for life", func() {
+	It("keeps its Unit for life", func() {
 		ns := newProjectNamespace()
 		crew := newCrew(ns)
 		mustCreate(crew)
-		Expect(patch(crew, func() { crew.Spec.ContainerRef.Name = "cart-api" })).
-			To(MatchError(ContainSubstring("containerRef is immutable")))
+		Expect(patch(crew, func() { crew.Spec.UnitRef.Name = "cart-api" })).
+			To(MatchError(ContainSubstring("unitRef is immutable")))
 	})
 
 	It("turns an issue down once, not again on every poll (#2039)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		// The labels came over from GitHub non-exclusive, so adding
 		// status/needs-human drops nothing by itself.
@@ -107,7 +107,7 @@ var _ = Describe("Crew", func() {
 
 	It("works through ready issues in order, each one reviewed by its own Agent and closed on merge", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		vague := gitFake.AddIssue(ns, "orders-api", "Make it better", "Somehow.", []string{model.LabelReady})
 		blocked := gitFake.AddIssue(ns, "orders-api", "Report invalid orders", clearIssue, []string{model.LabelReady}, "#3")
@@ -119,13 +119,13 @@ var _ = Describe("Crew", func() {
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-3")
 			g.Expect(task.Spec.Issue).To(Equal(int32(first)))
-			g.Expect(task.Spec.ReviewerRef).To(Equal(&c4v1beta1.LocalRef{Name: "reviewer"}))
+			g.Expect(task.Spec.ReviewerRef).To(Equal(&factoryv1beta1.LocalRef{Name: "reviewer"}))
 			g.Expect(task.Labels).To(HaveKeyWithValue(LabelCrew, "orders-api"))
 			crew := getCrew(g, ns)
-			g.Expect(crew.Status.Phase).To(Equal(c4v1beta1.CrewWorking))
+			g.Expect(crew.Status.Phase).To(Equal(factoryv1beta1.CrewWorking))
 			g.Expect(crew.Status.ActiveTasks).To(Equal([]string{"orders-api-3"}))
 			g.Expect(crew.Status.Waiting).To(Equal([]int32{int32(blocked)}))
-			g.Expect(crew.OwnerReferences).To(ContainElement(HaveField("Kind", "Container")))
+			g.Expect(crew.OwnerReferences).To(ContainElement(HaveField("Kind", "Unit")))
 		}).Should(Succeed())
 
 		By("handing an issue without acceptance criteria back to a person")
@@ -174,7 +174,7 @@ var _ = Describe("Crew", func() {
 		By("approving in the Git host, merging, filing the follow-up and closing the issue")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-3")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(task.Status.FollowUps).To(HaveLen(1))
 		}).Should(Succeed())
 		mergeCommit := gitFake.PullRequests(ns, "orders-api")[0].MergeCommit
@@ -221,18 +221,18 @@ var _ = Describe("Crew", func() {
 
 	It("gives a failed issue back, and tries again when it is ready again", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		n := gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		mustCreate(newCrew(ns))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "orders-api-1-r1-implement") }).Should(Succeed())
 		finishSandbox(ns, "orders-api-1-r1-implement", "orders-api-1", nil, "OOMKilled")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "orders-api-1").Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(getTask(g, ns, "orders-api-1").Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 			issue := gitFake.Issue(ns, "orders-api", n)
 			g.Expect(issue.Labels).To(Equal([]string{model.LabelNeedsHuman}))
 			g.Expect(issue.Comments).To(ContainElement(ContainSubstring("Task `orders-api-1` failed")))
-			g.Expect(getCrew(g, ns).Status.Phase).To(Equal(c4v1beta1.CrewIdle))
+			g.Expect(getCrew(g, ns).Status.Phase).To(Equal(factoryv1beta1.CrewIdle))
 		}).Should(Succeed())
 
 		Expect(gitFake.LabelIssue(ns, "orders-api", n, model.LabelReady)).To(Succeed())
@@ -244,7 +244,7 @@ var _ = Describe("Crew", func() {
 	// #474: an approved review's open criteria go to a person as their own issue.
 	It("files the criteria an approved review left open as a by-hand issue for a person, and closes the issue", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		n := gitFake.AddIssue(ns, "orders-api", "Show orders in the README", clearIssue, []string{model.LabelReady})
 		mustCreate(newCrew(ns))
@@ -262,7 +262,7 @@ var _ = Describe("Crew", func() {
 		var byHand string
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(task.Status.ByHand).NotTo(BeEmpty())
 			byHand = task.Status.ByHand
 		}).Should(Succeed())
@@ -290,7 +290,7 @@ var _ = Describe("Crew", func() {
 
 	It("works on several issues at once, each on its own branch", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		first := gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		second := gitFake.AddIssue(ns, "orders-api", "Report invalid orders", clearIssue, []string{model.LabelReady})
@@ -306,12 +306,12 @@ var _ = Describe("Crew", func() {
 			g.Expect(crew.Status.ActiveTasks).To(ConsistOf("orders-api-1", "orders-api-2"))
 			g.Expect(crew.Status.Ready).To(Equal([]int32{3}), "the third waits for a free place")
 		}).Should(Succeed())
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api-3"), &c4v1beta1.Task{}))).To(BeTrue())
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api-3"), &factoryv1beta1.Task{}))).To(BeTrue())
 	})
 
 	It("gives the release due first its places, and the next release the place it can't use", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		later := gitFake.AddIssue(ns, "orders-api", "Price orders", clearIssue, []string{model.LabelReady})
 		sooner := gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
@@ -338,7 +338,7 @@ var _ = Describe("Crew", func() {
 
 	It("sends an approved change that conflicts with main back to its implementer, in the same round", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		n := gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		mustCreate(newCrew(ns))
@@ -355,7 +355,7 @@ var _ = Describe("Crew", func() {
 			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "Good."}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(task.Status.Round).To(Equal(int32(1)), "a conflict with another change costs no round")
 			g.Expect(task.Status.Feedback).To(ContainSubstring("Merge main into your branch"))
 			g.Expect(task.Status.History).To(ContainElement(HaveField("Reason", "ResolvingConflicts")))
@@ -376,7 +376,7 @@ var _ = Describe("Crew", func() {
 			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "Conflicts resolved."}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(task.Status.Round).To(Equal(int32(1)))
 		}, "30s").Should(Succeed())
 		Expect(gitFake.Issue(ns, "orders-api", n).State).To(Equal("closed"))
@@ -385,7 +385,7 @@ var _ = Describe("Crew", func() {
 	// implementedPull runs a Crew's Task to round 1's pull request at sha-1,
 	// its checks not yet in, and returns the pull request.
 	implementedPull := func(ns string) ports.PullRequest {
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		mustCreate(newCrew(ns))
@@ -394,7 +394,7 @@ var _ = Describe("Crew", func() {
 		finishSandbox(ns, "orders-api-1-r1-implement", "orders-api-1", &agentrunner.Result{Role: "implement", Commit: "sha-1"}, "")
 		var pr ports.PullRequest
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "orders-api-1").Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(getTask(g, ns, "orders-api-1").Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			pulls := gitFake.PullRequests(ns, "orders-api")
 			g.Expect(pulls).To(HaveLen(1))
 			pr = pulls[0]
@@ -412,7 +412,7 @@ var _ = Describe("Crew", func() {
 		var head string
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(task.Status.Round).To(Equal(int32(1)), "main moving costs no round")
 			g.Expect(task.Status.MergeWhenChecksPass).To(BeFalse(), "nobody approved it yet")
 			g.Expect(task.Status.Commit).NotTo(Equal("sha-1"))
@@ -437,7 +437,7 @@ var _ = Describe("Crew", func() {
 		gitFake.SetChecks(ns, "orders-api", "sha-1", "success")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(task.Status.Round).To(Equal(int32(1)), "a conflict with main costs no round")
 			g.Expect(task.Status.Feedback).To(Equal(model.ReviewConflictFeedback))
 			g.Expect(task.Status.History).To(ContainElement(HaveField("Reason", "ResolvingConflicts")))
@@ -450,7 +450,7 @@ var _ = Describe("Crew", func() {
 	// approvedBehindMain runs a Crew's Task to its approval while main moved since
 	// its checks ran, and returns the head the operator merged main into.
 	approvedBehindMain := func(ns string) (pr ports.PullRequest, head string) {
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		mustCreate(newCrew(ns))
@@ -467,7 +467,7 @@ var _ = Describe("Crew", func() {
 			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "Good."}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(task.Status.Round).To(Equal(int32(1)), "main moving costs no round")
 			g.Expect(task.Status.MergeWhenChecksPass).To(BeTrue())
 			g.Expect(task.Status.Commit).NotTo(Equal("sha-1"))
@@ -490,7 +490,7 @@ var _ = Describe("Crew", func() {
 		var head string
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(task.Status.Commit).NotTo(Equal(first))
 			g.Expect(task.Status.MergeWhenChecksPass).To(BeTrue())
 			head = task.Status.Commit
@@ -501,7 +501,7 @@ var _ = Describe("Crew", func() {
 		gitFake.SetChecks(ns, "orders-api", head, "success")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(task.Status.Round).To(Equal(int32(1)))
 			g.Expect(task.Status.Review).NotTo(BeNil())
 			g.Expect(task.Status.Review.Verdict).To(Equal(model.VerdictApprove))
@@ -518,7 +518,7 @@ var _ = Describe("Crew", func() {
 		gitFake.SetChecks(ns, "orders-api", head, "failure")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(task.Status.Round).To(Equal(int32(2)))
 			g.Expect(task.Status.MergeWhenChecksPass).To(BeFalse())
 			g.Expect(task.Status.Feedback).To(ContainSubstring("main moved since its checks ran"))
@@ -541,7 +541,7 @@ var _ = Describe("Crew", func() {
 		}, "30s").Should(Succeed())
 		Consistently(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(task.Status.History).NotTo(ContainElement(HaveField("Reason", "ResolvingConflicts")))
 		}, "2s").Should(Succeed())
 
@@ -549,14 +549,14 @@ var _ = Describe("Crew", func() {
 		gitFake.Retest(ns, "orders-api", pr.Number, false)
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(task.Status.Round).To(Equal(int32(1)))
 		}, "30s").Should(Succeed())
 	})
 
 	It("merges an approved change whose implementer, sent to resolve conflicts, finds none", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		mustCreate(newCrew(ns))
@@ -588,14 +588,14 @@ var _ = Describe("Crew", func() {
 			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "Still good."}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(task.Status.Round).To(Equal(int32(1)))
 		}, "30s").Should(Succeed())
 	})
 
 	It("starts nothing while paused", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		crew := newCrew(ns)
@@ -603,22 +603,22 @@ var _ = Describe("Crew", func() {
 		mustCreate(crew)
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
-			g.Expect(crew.Status.Phase).To(Equal(c4v1beta1.CrewPaused))
+			g.Expect(crew.Status.Phase).To(Equal(factoryv1beta1.CrewPaused))
 			g.Expect(crew.Status.Ready).To(Equal([]int32{1}))
 		}).Should(Succeed())
 		Consistently(func() bool {
-			return apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api-1"), &c4v1beta1.Task{}))
+			return apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api-1"), &factoryv1beta1.Task{}))
 		}, "3s").Should(BeTrue())
 	})
 
 	It("refuses a route that names no Agent, and two routes for one label (#1085)", func() {
 		ns := newProjectNamespace()
 		crew := newCrew(ns)
-		crew.Spec.Routes = []c4v1beta1.CrewRoute{{Label: "kind/docs"}}
+		crew.Spec.Routes = []factoryv1beta1.CrewRoute{{Label: "kind/docs"}}
 		Expect(k8sClient.Create(ctx, crew)).To(MatchError(ContainSubstring("a route names an implementer, a reviewer, a verifier or more of them")))
-		haiku := &c4v1beta1.LocalRef{Name: "haiku"}
+		haiku := &factoryv1beta1.LocalRef{Name: "haiku"}
 		crew = newCrew(ns)
-		crew.Spec.Routes = []c4v1beta1.CrewRoute{{Label: "kind/docs", Implementer: haiku}, {Label: "kind/docs", Reviewer: haiku}}
+		crew.Spec.Routes = []factoryv1beta1.CrewRoute{{Label: "kind/docs", Implementer: haiku}, {Label: "kind/docs", Reviewer: haiku}}
 		Expect(k8sClient.Create(ctx, crew)).To(MatchError(ContainSubstring("Duplicate value")))
 	})
 
@@ -634,10 +634,10 @@ var _ = Describe("Crew", func() {
 		// server and means unset (the Task controller's spec shows the cap off);
 		// a manifest that spells taskBudgetUSD: 0 is refused like -1.
 		raw := &unstructured.Unstructured{Object: map[string]any{
-			"apiVersion": c4v1beta1.GroupVersion.String(), "kind": "Crew",
+			"apiVersion": factoryv1beta1.GroupVersion.String(), "kind": "Crew",
 			"metadata": map[string]any{"name": "orders-api", "namespace": ns},
 			"spec": map[string]any{
-				"containerRef":  map[string]any{"name": "orders-api"},
+				"unitRef":       map[string]any{"name": "orders-api"},
 				"implementer":   map[string]any{"name": "claude"},
 				"reviewer":      map[string]any{"name": "reviewer"},
 				"taskBudgetUSD": int64(0),
@@ -650,15 +650,15 @@ var _ = Describe("Crew", func() {
 
 	It("starts a labelled issue's Task on its route's Agent once it exists, and the others on its own (#1085)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		docs := gitFake.AddIssue(ns, "orders-api", "Document orders", clearIssue, []string{model.LabelReady, "kind/docs"})
 		other := gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
 		crew := newCrew(ns)
 		crew.Spec.Parallel = 2
-		crew.Spec.Routes = []c4v1beta1.CrewRoute{
-			{Label: "security", Reviewer: &c4v1beta1.LocalRef{Name: "reviewer"}},
-			{Label: "kind/docs", Implementer: &c4v1beta1.LocalRef{Name: "haiku"}},
+		crew.Spec.Routes = []factoryv1beta1.CrewRoute{
+			{Label: "security", Reviewer: &factoryv1beta1.LocalRef{Name: "reviewer"}},
+			{Label: "kind/docs", Implementer: &factoryv1beta1.LocalRef{Name: "haiku"}},
 		}
 		mustCreate(crew)
 
@@ -669,18 +669,18 @@ var _ = Describe("Crew", func() {
 			g.Expect(cond.Reason).To(Equal("AgentNotFound"))
 			g.Expect(cond.Message).To(Equal("Agent haiku not found"))
 		}).Should(Succeed())
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api-1"), &c4v1beta1.Task{}))).To(BeTrue())
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api-1"), &factoryv1beta1.Task{}))).To(BeTrue())
 
 		By("running the labelled issue on the routed implementer and the Crew's reviewer, the other on the Crew's own")
-		mustCreate(&c4v1beta1.Agent{ObjectMeta: objectMeta(ns, "haiku"),
-			Spec: c4v1beta1.AgentSpec{Image: "thopus/agent-go:dev", Model: "claude-haiku-4-5-20251001", MaxRounds: 2}})
+		mustCreate(&factoryv1beta1.Agent{ObjectMeta: objectMeta(ns, "haiku"),
+			Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-go:dev", Model: "claude-haiku-4-5-20251001", MaxRounds: 2}})
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, fmt.Sprintf("orders-api-%d", docs))
-			g.Expect(task.Spec.AgentRef).To(Equal(c4v1beta1.LocalRef{Name: "haiku"}))
-			g.Expect(task.Spec.ReviewerRef).To(Equal(&c4v1beta1.LocalRef{Name: "reviewer"}))
+			g.Expect(task.Spec.AgentRef).To(Equal(factoryv1beta1.LocalRef{Name: "haiku"}))
+			g.Expect(task.Spec.ReviewerRef).To(Equal(&factoryv1beta1.LocalRef{Name: "reviewer"}))
 			task = getTask(g, ns, fmt.Sprintf("orders-api-%d", other))
-			g.Expect(task.Spec.AgentRef).To(Equal(c4v1beta1.LocalRef{Name: "claude"}))
-			g.Expect(task.Spec.ReviewerRef).To(Equal(&c4v1beta1.LocalRef{Name: "reviewer"}))
+			g.Expect(task.Spec.AgentRef).To(Equal(factoryv1beta1.LocalRef{Name: "claude"}))
+			g.Expect(task.Spec.ReviewerRef).To(Equal(&factoryv1beta1.LocalRef{Name: "reviewer"}))
 		}).Should(Succeed())
 		Eventually(func(g Gomega) {
 			g.Expect(sandboxEnv(g, ns, fmt.Sprintf("orders-api-%d-r1-implement", docs))).To(
@@ -692,11 +692,11 @@ var _ = Describe("Crew", func() {
 
 	It("reviews a labelled issue's Task by its route's reviewer once it exists (#1241)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		security := gitFake.AddIssue(ns, "orders-api", "Check order auth", clearIssue, []string{model.LabelReady, "security"})
 		crew := newCrew(ns)
-		crew.Spec.Routes = []c4v1beta1.CrewRoute{{Label: "security", Reviewer: &c4v1beta1.LocalRef{Name: "auditor"}}}
+		crew.Spec.Routes = []factoryv1beta1.CrewRoute{{Label: "security", Reviewer: &factoryv1beta1.LocalRef{Name: "auditor"}}}
 		mustCreate(crew)
 
 		By("waiting for the reviewer the route names")
@@ -706,21 +706,21 @@ var _ = Describe("Crew", func() {
 			g.Expect(cond.Reason).To(Equal("AgentNotFound"))
 			g.Expect(cond.Message).To(Equal("Agent auditor not found"))
 		}).Should(Succeed())
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, fmt.Sprintf("orders-api-%d", security)), &c4v1beta1.Task{}))).To(BeTrue())
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, fmt.Sprintf("orders-api-%d", security)), &factoryv1beta1.Task{}))).To(BeTrue())
 
 		By("running the labelled issue on the Crew's implementer and the routed reviewer")
-		mustCreate(&c4v1beta1.Agent{ObjectMeta: objectMeta(ns, "auditor"),
-			Spec: c4v1beta1.AgentSpec{Image: "thopus/agent-go:dev", Model: "claude-opus-5-5", MaxRounds: 2}})
+		mustCreate(&factoryv1beta1.Agent{ObjectMeta: objectMeta(ns, "auditor"),
+			Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-go:dev", Model: "claude-opus-5-5", MaxRounds: 2}})
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, fmt.Sprintf("orders-api-%d", security))
-			g.Expect(task.Spec.AgentRef).To(Equal(c4v1beta1.LocalRef{Name: "claude"}))
-			g.Expect(task.Spec.ReviewerRef).To(Equal(&c4v1beta1.LocalRef{Name: "auditor"}))
+			g.Expect(task.Spec.AgentRef).To(Equal(factoryv1beta1.LocalRef{Name: "claude"}))
+			g.Expect(task.Spec.ReviewerRef).To(Equal(&factoryv1beta1.LocalRef{Name: "auditor"}))
 		}).Should(Succeed())
 	})
 
 	It("waits for its Agents", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newCrew(ns))
 		Eventually(func(g Gomega) {
 			cond := condition(getCrew(g, ns).Status.Conditions, ConditionReady)
@@ -732,7 +732,7 @@ var _ = Describe("Crew", func() {
 		crewAgents(ns, 1)
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
-			g.Expect(crew.Status.Phase).To(Equal(c4v1beta1.CrewIdle))
+			g.Expect(crew.Status.Phase).To(Equal(factoryv1beta1.CrewIdle))
 			g.Expect(condition(crew.Status.Conditions, ConditionReady).Status).To(Equal(metav1.ConditionTrue))
 		}).Should(Succeed())
 	})

@@ -1,8 +1,8 @@
 # thopus - AI Agent Guide
 
-thopus is a kubebuilder operator. Users describe software as a C4-style model in
+thopus is a kubebuilder operator. Users describe software as a Problem and the Units that solve it in
 custom resources (group `factory.thopus.io`, version `v1beta1`); the operator scaffolds
-one Git repository per Container from pinned templates, then only reports. Read
+one Git repository per Unit from pinned templates, then only reports. Read
 [docs/design.md](docs/design.md) for the what and why, and
 [docs/architecture.md](docs/architecture.md) for where code goes.
 
@@ -58,12 +58,12 @@ fix the code or propose a change to the design; don't silently diverge. Settled 
 worth repeating:
 - **The CRDs are the truth.** The UI and the Session client enforce nothing; rules
   live in CRD schemas (CEL), the admission policy and the operator.
-- **Scaffold once.** A Container is scaffolded at creation and never scaffolded
+- **Scaffold once.** A Unit is scaffolded at creation and never scaffolded
   again; only its Standard's files follow a bump of the Standard's pinned `ref`,
-  through a pull request the operator opens and merges. Relationships added
-  later show `Applied=False`, reason `AddedAfterScaffold`.
+  through a pull request the operator opens and merges. Connectors a Unit
+  names later show `Applied=False`, reason `AddedAfterScaffold`.
 - **Every file belongs to exactly one layer.** Two layers writing the same path fail
-  the Container, with the path in the message.
+  the Unit, with the path in the message.
 - **Templates are pinned.** A template `ref` is a tag or commit, never a branch.
 - **Children name their parent in `spec`;** the operator sets the ownerReference so
   deletion cascades.

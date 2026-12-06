@@ -30,7 +30,7 @@ import (
 // +kubebuilder:printcolumn:name="Deploys Itself",type=boolean,JSONPath=".spec.deploysItself",priority=1
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
-// Framework is a catalog entry: the language, framework and tooling of a Container.
+// Framework is a catalog entry: the language, framework and tooling of a Unit.
 // It is owned by the Project.
 type Framework struct {
 	metav1.TypeMeta `json:",inline"`
@@ -39,34 +39,34 @@ type Framework struct {
 	// +optional
 	metav1.ObjectMeta `json:"metadata,omitzero"`
 
-	// spec defines the template and the Container types it supports
+	// spec defines the template and the Unit types it supports
 	// +required
 	Spec FrameworkSpec `json:"spec"`
 }
 
-// FrameworkSpec is a catalog entry that can also be its Container's deployment.
+// FrameworkSpec is a catalog entry that can also be its Unit's deployment.
 type FrameworkSpec struct {
 	CatalogEntrySpec `json:",inline"`
 
 	// deploysItself says the template carries its own deployment, such as a
-	// CDK app that builds and runs the Container on AWS. A Container with this
+	// CDK app that builds and runs the Unit on AWS. A Unit with this
 	// Framework takes no Compute and no Deployment but gitea-release, which
 	// ships its cloud assembly; the operator fails one that names another.
 	// +optional
 	DeploysItself bool `json:"deploysItself,omitempty"`
 
 	// readsOperations says the template at spec.template.ref renders
-	// infra/operations.ts from a Container's spec.operations. A Container with
+	// infra/operations.ts from a Unit's spec.operations. A Unit with
 	// a Framework that doesn't gets no OperationsApplied condition, and with a
-	// block set reports it False, NotReadByFramework; a Brief's planner
-	// refuses operations on such a Container.
+	// block set reports it False, NotReadByFramework; a Problem's planner
+	// refuses operations on such a Unit.
 	// +optional
 	ReadsOperations bool `json:"readsOperations,omitempty"`
 
 	// testEnvironments names the TestEnvironments, such as browser, that
-	// the runs of its Containers' Tasks get when the project has them
+	// the runs of its Units' Tasks get when the project has them
 	// (docs/plans/done/test-environments.md, T2). One the project lacks gives the
-	// Container TestEnvironments=False, NotInProject, and the runs go on
+	// Unit TestEnvironments=False, NotInProject, and the runs go on
 	// without it; an issue labelled env/<name> asks for one it can't do
 	// without.
 	// +kubebuilder:validation:MaxItems=8

@@ -12,8 +12,8 @@ unit tests, and one bundled file behind a `bin` entry, packed by `npm pack`.
 - **Writes:** `package.json`, `package-lock.json`, `tsconfig.json`,
   `esbuild.mjs`, `vitest.config.mts`, `src/`, `README.md`, `CHANGELOG.md`,
   `.gitignore`
-- **Package:** `name` is the Container, version `0.0.1`, private and
-  licensed as the repository is scaffolded (`UNLICENSED` with no license, #73), an ES module; `bin` maps the Container's name to
+- **Package:** `name` is the Unit, version `0.0.1`, private and
+  licensed as the repository is scaffolded (`UNLICENSED` with no license, #73), an ES module; `bin` maps the Unit's name to
   `out/cli.js`, `files` packs only that and `CHANGELOG.md`, `engines.node`
   is `>=22`. No `dependencies`: esbuild bundles what the program imports.
 - **Flags:** `-n, --name`, `--version` (prints `<name> <version>` from
@@ -43,13 +43,13 @@ unit tests, and one bundled file behind a `bin` entry, packed by `npm pack`.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte. Paths are never rendered, only contents.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 `.Framework`, `.Standard`, `.Compute` and `.Deployment` (empty when none is chosen),
 and `.Connectors` (sorted names). Functions: `has`, `snake`, `upper`, `lower`, `dart`,
 plus the `text/template` builtins. No TypeScript file is rendered: the program

@@ -104,7 +104,7 @@ func (w *taskWorld) inPlace(pause *string) (inPlaceRuntime, *inPlaceWorkers) {
 	workers := &inPlaceWorkers{Workers: w.rt.Work, fresh: true, resumes: true}
 	rt := inPlaceRuntime{store: w.rt.TaskStore, workers: workers}
 	w.in.Facts = func(_ context.Context, facts model.TaskFacts) (model.TaskFacts, error) {
-		facts.ContainerReady, facts.Protected, facts.Base = true, true, ports.CheckSuccess
+		facts.UnitReady, facts.Protected, facts.Base = true, true, ports.CheckSuccess
 		facts.Pause = *pause
 		return facts, nil
 	}
@@ -258,7 +258,7 @@ func TestTaskTickBringsARunsPauseUpToDate336(t *testing.T) {
 func TestTaskTickWaitsWhereTheWorkersKeepNoRunInPlace336(t *testing.T) {
 	w := newTaskWorld(t)
 	w.in.Facts = func(_ context.Context, facts model.TaskFacts) (model.TaskFacts, error) {
-		facts.ContainerReady, facts.Protected, facts.Base = true, true, ports.CheckSuccess
+		facts.UnitReady, facts.Protected, facts.Base = true, true, ports.CheckSuccess
 		return facts, nil
 	}
 	w.tickOnNoHost(w.rt)
@@ -331,7 +331,7 @@ func TestTaskTickReviewsAgainAnApprovalThatRanOut336(t *testing.T) {
 			}
 		}
 		w.in.Facts = func(_ context.Context, facts model.TaskFacts) (model.TaskFacts, error) {
-			facts.ContainerReady, facts.Protected, facts.Base = true, true, ports.CheckSuccess
+			facts.UnitReady, facts.Protected, facts.Base = true, true, ports.CheckSuccess
 			facts.MergeWaitsForChecks = true
 			return facts, nil
 		}
@@ -351,7 +351,7 @@ func TestTaskTickReviewsAgainAnApprovalThatRanOut336(t *testing.T) {
 		if last := ends[len(ends)-1]; last.Role != model.RoleReviewer || last.Why != "done" {
 			t.Errorf("ending %v: ends = %+v, want the review's turn ended", ending, ends)
 		}
-		comments := w.g.PullComments(owner, container, pr)
+		comments := w.g.PullComments(owner, unit, pr)
 		said2 := strings.Join(comments, "\n")
 		switch {
 		case ending && (len(said) != 1 || said[0] != model.ActionReviewAgain || len(comments) != 0):

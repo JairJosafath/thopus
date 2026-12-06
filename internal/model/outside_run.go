@@ -23,7 +23,7 @@ import (
 
 // The operator's outside path (#308; docs/plans/external-agents.md, step 4):
 // a Crew spot an external Agent fills is offered on the Task's issue, its
-// account given write access to the Container's repository while a Crew
+// account given write access to the Unit's repository while a Crew
 // names it, and every run said to lose what the sandbox gives.
 
 // The reason words of what an outside spot loses, each a row of
@@ -83,7 +83,7 @@ const (
 	// ReasonDoneNotHead is a done whose commit is not the branch's head.
 	ReasonDoneNotHead = "DoneNotHead"
 	// ReasonWaitingForAccess is an outside run whose account's access the
-	// Container's reconciler has not recorded yet.
+	// Unit's reconciler has not recorded yet.
 	ReasonWaitingForAccess = "WaitingForAccess"
 	// ReasonAccountNotInvited is an account given access that has not
 	// accepted its invitation (GitHub).
@@ -101,7 +101,7 @@ const (
 	ReasonOutsideAgents = "OutsideAgents"
 )
 
-// OutsideAccount is an external Agent's account as the Container's
+// OutsideAccount is an external Agent's account as the Unit's
 // reconciler judges it.
 type OutsideAccount struct {
 	Agent   string
@@ -110,9 +110,9 @@ type OutsideAccount struct {
 
 // AccountClaimed says why account, named by agent's spec.external.account,
 // is one the factory may not give: the operator's own (AccountIsOperators),
-// or a Container's bot or another external Agent's (AccountInUse; others
+// or a Unit's bot or another external Agent's (AccountInUse; others
 // are the accounts other Agents of the namespace name, by Agent). Empty for
-// none. project is the Container's namespace, whose bots are
+// none. project is the Unit's namespace, whose bots are
 // AgentUsername's.
 func AccountClaimed(a OutsideAccount, operator, project string, others []OutsideAccount) (reason, message string) {
 	switch {
@@ -120,7 +120,7 @@ func AccountClaimed(a OutsideAccount, operator, project string, others []Outside
 		return ReasonAccountIsOperators, fmt.Sprintf("Agent %s names account %s, the operator's own: no rule "+
 			"of the host would bind it; give the agent an account of its own", a.Agent, a.Account)
 	case FactoryAccount(a.Account, "", project):
-		return ReasonAccountInUse, fmt.Sprintf("Agent %s names account %s, a Container's bot", a.Agent, a.Account)
+		return ReasonAccountInUse, fmt.Sprintf("Agent %s names account %s, a Unit's bot", a.Agent, a.Account)
 	}
 	for _, o := range others {
 		if o.Agent != a.Agent && strings.EqualFold(o.Account, a.Account) {
@@ -153,7 +153,7 @@ func AccessRefused(a OutsideAccount, access string, given bool) (reason, message
 }
 
 // OutsideAccessLeftMessage is the Event of an account whose access the
-// operator could not take away when its Container went.
+// operator could not take away when its Unit went.
 func OutsideAccessLeftMessage(account, repo, why string) string {
 	return fmt.Sprintf("Left account %s's write access to %s: %s. Remove it on the Git host by hand.",
 		account, repo, why)

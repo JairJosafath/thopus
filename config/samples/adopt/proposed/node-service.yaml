@@ -1,7 +1,7 @@
 # node-service, a repository the factory adopts as it is: nothing is scaffolded or rewritten.
 # Read from the repository: JavaScript.
 apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: billing-core
   namespace: billing
@@ -9,12 +9,12 @@ spec:
   displayName: billing-core
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: node-service
   namespace: billing
 spec:
-  softwareSystemRef:
+  problemRef:
     name: billing-core
   displayName: node-service
   type: service
@@ -33,7 +33,7 @@ metadata:
   name: node-service
   namespace: billing
 spec:
-  containerRef:
+  unitRef:
     name: node-service
   implementer:
     name: implementer

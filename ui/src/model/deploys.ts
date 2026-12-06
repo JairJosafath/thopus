@@ -1,9 +1,9 @@
-// Where a Container ships and what runs there (docs/plans/done/deploy.md, decision
-// 6): a DeployTarget's member, tier, approval and Ready, and a Container's
+// Where a Unit ships and what runs there (docs/plans/done/deploy.md, decision
+// 6): a DeployTarget's member, tier, approval and Ready, and a Unit's
 // deploys with the approval a person gives. Pure, and read only from spec and
 // status: the operator decides what ships, and the CRD and RBAC who may approve.
 
-import type { Condition, Container, ContainerDeploy, ContainerDeployStatus, DeployTarget } from '../k8s/types'
+import type { Condition, Unit, UnitDeploy, UnitDeployStatus, DeployTarget } from '../k8s/types'
 import { findCondition } from '../k8s/types'
 import type { Tone } from './describe'
 
@@ -39,7 +39,7 @@ export function memberOf(target: DeployTarget): { member: string; label: string;
 export function sourceOf(target: DeployTarget): { path: string; tagPrefix: string } | undefined {
   const source = target.spec.github?.source ?? target.spec.gitlab?.source
   if (!source) return undefined
-  const path = source.path ?? '<container>'
+  const path = source.path ?? '<unit>'
   const tagPrefix = source.tagPrefix ?? (path === '.' ? '' : `${path}/`)
   return { path, tagPrefix }
 }
@@ -57,7 +57,7 @@ export const GITHUB_SECRET_KEYS = {
 /**
  * The hosts a github target publishes to, as model.GitHubHostsOf builds them:
  * github.com and ghcr.io when url is unset, else the GitHub Enterprise Server
- * at url (its web site) and its registry at containers.<host> (#1809).
+ * at url (its web site) and its registry at units.<host> (#1809).
  * Undefined for another member.
  */
 export function githubHosts(target: DeployTarget): { web: string; registry: string } | undefined {
@@ -65,7 +65,7 @@ export function githubHosts(target: DeployTarget): { web: string; registry: stri
   if (!github) return undefined
   const url = (github.url ?? '').replace(/\/+$/, '')
   if (url === '') return { web: 'https://github.com', registry: 'ghcr.io' }
-  return { web: url, registry: `containers.${url.replace(/^https:\/\//, '')}` }
+  return { web: url, registry: `units.${url.replace(/^https:\/\//, '')}` }
 }
 
 /** The page of a github target's releases on its host: github.com's, or the Enterprise Server's at url (#1809). */
@@ -76,17 +76,17 @@ export function githubReleasesURL(target: DeployTarget): string | undefined {
 }
 
 /**
- * The image a Container's release goes to at a github target's registry:
- * <registry>/owner/name/<container>, lower-cased, or <registry>/owner/name
+ * The image a Unit's release goes to at a github target's registry:
+ * <registry>/owner/name/<unit>, lower-cased, or <registry>/owner/name
  * when the target's tagPrefix is "" (model.GitHubImage); the registry is
  * ghcr.io, or the Enterprise Server's at url (githubHosts). Undefined for
  * another member.
  */
-export function githubImage(target: DeployTarget, container = '<container>'): string | undefined {
+export function githubImage(target: DeployTarget, unit = '<unit>'): string | undefined {
   const github = target.spec.github
   const hosts = githubHosts(target)
   if (!github || !hosts) return undefined
-  const repository = github.tagPrefix === '' ? github.repository : `${github.repository}/${container}`
+  const repository = github.tagPrefix === '' ? github.repository : `${github.repository}/${unit}`
   return `${hosts.registry}/${repository.toLowerCase()}`
 }
 
@@ -125,19 +125,19 @@ export function gitlabReleasesURL(target: DeployTarget): string | undefined {
 }
 
 /**
- * The image a Container's release goes to at a gitlab target: the project's
- * container_registry_image_prefix, <registry>/<project> lower-cased, then
- * /<container>, or the prefix alone when the target's tagPrefix is ""
+ * The image a Unit's release goes to at a gitlab target: the project's
+ * unit_registry_image_prefix, <registry>/<project> lower-cased, then
+ * /<unit>, or the prefix alone when the target's tagPrefix is ""
  * (docs/plans/done/gitlab-deploy.md, decision 5). The registry is
  * registry.gitlab.com for gitlab.com; a self-hosted instance's is shown as
  * <registry>, since only the project tells it. Undefined for another member.
  */
-export function gitlabImage(target: DeployTarget, container = '<container>'): string | undefined {
+export function gitlabImage(target: DeployTarget, unit = '<unit>'): string | undefined {
   const gitlab = target.spec.gitlab
   const hosts = gitlabHosts(target)
   if (!gitlab || !hosts) return undefined
   const prefix = `${hosts.registry ?? '<registry>'}/${gitlab.project.toLowerCase()}`
-  return gitlab.tagPrefix === '' ? prefix : `${prefix}/${container.toLowerCase()}`
+  return gitlab.tagPrefix === '' ? prefix : `${prefix}/${unit.toLowerCase()}`
 }
 
 /** The target's tier as asked; unset is development, the CRD's documented default. */
@@ -163,7 +163,7 @@ export function readinessOf(target: DeployTarget): { label: string; tone: Tone; 
 }
 
 /** How a deploy's phase reads. */
-export function phaseTone(phase: ContainerDeployStatus['phase'] | undefined): Tone {
+export function phaseTone(phase: UnitDeployStatus['phase'] | undefined): Tone {
   switch (phase) {
     case 'Deployed':
       return 'ok'
@@ -179,7 +179,7 @@ export function phaseTone(phase: ContainerDeployStatus['phase'] | undefined): To
 }
 
 /** How a deploy's health reads. */
-export function healthTone(health: ContainerDeployStatus['health'] | undefined): Tone {
+export function healthTone(health: UnitDeployStatus['health'] | undefined): Tone {
   switch (health) {
     case 'Healthy':
       return 'ok'
@@ -192,7 +192,7 @@ export function healthTone(health: ContainerDeployStatus['health'] | undefined):
   }
 }
 
-/** One of a Container's deploys: its spec entry, where it is in the list, and its status. */
+/** One of a Unit's deploys: its spec entry, where it is in the list, and its status. */
 export interface DeployRow {
   target: string
   /** The entry's index in spec.deploy; -1 for a status left over from a removed entry. */
@@ -201,16 +201,16 @@ export interface DeployRow {
   pinned?: string
   approved?: string
   /** The spec.deploy entry as read; none for a status left over from a removed entry. */
-  entry?: ContainerDeploy
-  status?: ContainerDeployStatus
+  entry?: UnitDeploy
+  status?: UnitDeployStatus
   /** The version waiting for a person's approval, when the operator says so. */
   awaiting?: string
 }
 
-/** The Container's deploys, in spec.deploy's order, then any status of an entry since removed. */
-export function deploysOf(container: Container): DeployRow[] {
-  const statuses = container.status?.deploys ?? []
-  const rows: DeployRow[] = (container.spec.deploy ?? []).map((entry, index) => {
+/** The Unit's deploys, in spec.deploy's order, then any status of an entry since removed. */
+export function deploysOf(unit: Unit): DeployRow[] {
+  const statuses = unit.status?.deploys ?? []
+  const rows: DeployRow[] = (unit.spec.deploy ?? []).map((entry, index) => {
     const status = statuses.find((s) => s.target === entry.target)
     return {
       target: entry.target,
@@ -228,14 +228,14 @@ export function deploysOf(container: Container): DeployRow[] {
   return rows
 }
 
-/** The Containers that name the target in spec.deploy. */
-export function shippingTo(target: string, containers: Container[]): Container[] {
-  return containers.filter((c) => c.spec.deploy?.some((d) => d.target === target))
+/** The Units that name the target in spec.deploy. */
+export function shippingTo(target: string, units: Unit[]): Unit[] {
+  return units.filter((c) => c.spec.deploy?.some((d) => d.target === target))
 }
 
 /** A JSON patch operation of the approval. */
 export type ApproveOp =
-  { op: 'test' | 'add'; path: string; value: string } | { op: 'test'; path: string; value: ContainerDeploy }
+  { op: 'test' | 'add'; path: string; value: string } | { op: 'test'; path: string; value: UnitDeploy }
 
 /**
  * The patch that approves `version` at the entry `index` of spec.deploy, read
@@ -248,7 +248,7 @@ export type ApproveOp =
  * first approval someone made since, or any other change to the entry, fails
  * it.
  */
-export function approvePatch(index: number, entry: ContainerDeploy, version: string): ApproveOp[] {
+export function approvePatch(index: number, entry: UnitDeploy, version: string): ApproveOp[] {
   const at = `/spec/deploy/${index}`
   return [
     { op: 'test', path: `${at}/target`, value: entry.target },
@@ -259,9 +259,9 @@ export function approvePatch(index: number, entry: ContainerDeploy, version: str
   ]
 }
 
-/** The kubectl line that approves the version waiting at a Container's entry `index`, read as `entry`. */
-export function approveCommand(container: Container, index: number, entry: ContainerDeploy, version: string): string {
-  const ns = container.metadata.namespace ?? ''
+/** The kubectl line that approves the version waiting at a Unit's entry `index`, read as `entry`. */
+export function approveCommand(unit: Unit, index: number, entry: UnitDeploy, version: string): string {
+  const ns = unit.metadata.namespace ?? ''
   const patch = JSON.stringify(approvePatch(index, entry, version))
-  return `kubectl -n ${ns} patch container ${container.metadata.name} --type=json -p '${patch}'`
+  return `kubectl -n ${ns} patch unit ${unit.metadata.name} --type=json -p '${patch}'`
 }

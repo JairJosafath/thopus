@@ -29,7 +29,7 @@ import (
 // +kubebuilder:printcolumn:name="Ref",type=string,JSONPath=".spec.template.ref"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
-// Deployment is a catalog entry: how a Container ships, as standard files that existing tools pick up.
+// Deployment is a catalog entry: how a Unit ships, as standard files that existing tools pick up.
 // It is owned by the Project.
 type Deployment struct {
 	metav1.TypeMeta `json:",inline"`
@@ -38,7 +38,7 @@ type Deployment struct {
 	// +optional
 	metav1.ObjectMeta `json:"metadata,omitzero"`
 
-	// spec defines the template and the Container types it supports
+	// spec defines the template and the Unit types it supports
 	// +required
 	Spec CatalogEntrySpec `json:"spec"`
 }

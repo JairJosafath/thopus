@@ -23,7 +23,7 @@ import (
 
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -47,19 +47,19 @@ func TestTaskTurnLeavesTheEngineTheTasksOwnEnds336(t *testing.T) {
 	ctx := context.Background()
 	task := workersTask("apps")
 	for _, tc := range []struct {
-		phase  c4v1beta1.TaskPhase
+		phase  factoryv1beta1.TaskPhase
 		role   string
 		action model.TaskAction
 	}{
-		{c4v1beta1.TaskImplementing, model.RoleImplementer, model.ActionPropose},
-		{c4v1beta1.TaskImplementing, model.RoleImplementer, model.ActionDoneByStandardChange},
-		{c4v1beta1.TaskImplementing, model.RoleImplementer, model.ActionNothingToDo},
-		{c4v1beta1.TaskReviewing, model.RoleReviewer, model.ActionAwaitApproval},
-		{c4v1beta1.TaskVerifying, model.RoleVerifier, model.ActionAwaitApproval},
-		{c4v1beta1.TaskBlocked, "", model.ActionResume},
-		{c4v1beta1.TaskAwaitingApproval, "", model.ActionSpecDeclined},
+		{factoryv1beta1.TaskImplementing, model.RoleImplementer, model.ActionPropose},
+		{factoryv1beta1.TaskImplementing, model.RoleImplementer, model.ActionDoneByStandardChange},
+		{factoryv1beta1.TaskImplementing, model.RoleImplementer, model.ActionNothingToDo},
+		{factoryv1beta1.TaskReviewing, model.RoleReviewer, model.ActionAwaitApproval},
+		{factoryv1beta1.TaskVerifying, model.RoleVerifier, model.ActionAwaitApproval},
+		{factoryv1beta1.TaskBlocked, "", model.ActionResume},
+		{factoryv1beta1.TaskAwaitingApproval, "", model.ActionSpecDeclined},
 	} {
-		status := &c4v1beta1.TaskStatus{Phase: tc.phase, Round: 1}
+		status := &factoryv1beta1.TaskStatus{Phase: tc.phase, Round: 1}
 		if tc.role != "" {
 			status.Sandbox = sandboxName(task, status, tc.role)
 		}
@@ -78,7 +78,7 @@ func TestTaskTurnLeavesTheEngineTheTasksOwnEnds336(t *testing.T) {
 func TestTaskTurnProposesAsTheReconciler336(t *testing.T) {
 	ctx := context.Background()
 	task := workersTask("apps") // no Crew: a Standard change needs one
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskImplementing, Round: 1}
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing, Round: 1}
 	turn := &taskTurn{r: &TaskReconciler{}, task: task, status: status}
 	run := model.RunState{Started: true, Done: true, Result: &model.RunResult{Commit: "abc1234",
 		Proposal: &model.Proposal{Branch: "proposal/orders", Paths: []string{"Makefile"}}}}
@@ -106,31 +106,31 @@ func TestTaskTurnSaysWhatATasksOwnEndSays336(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
 	r := &TaskReconciler{Now: func() time.Time { return now }}
-	reason := func(status *c4v1beta1.TaskStatus) string {
+	reason := func(status *factoryv1beta1.TaskStatus) string {
 		if cond := apimeta.FindStatusCondition(status.Conditions, ConditionProgressing); cond != nil {
 			return cond.Reason
 		}
 		return ""
 	}
-	change := &c4v1beta1.TaskStandardChange{Issue: 9, Paths: []string{"Makefile"}}
+	change := &factoryv1beta1.TaskStandardChange{Issue: 9, Paths: []string{"Makefile"}}
 	for _, tc := range []struct {
 		name    string
-		phase   c4v1beta1.TaskPhase
+		phase   factoryv1beta1.TaskPhase
 		decided model.TaskAction
 		done    model.TaskAction
 		reason  string
 		requeue bool
 	}{
-		{"blocked on its change", c4v1beta1.TaskBlocked, model.ActionPropose, model.ActionPropose,
+		{"blocked on its change", factoryv1beta1.TaskBlocked, model.ActionPropose, model.ActionPropose,
 			"WaitingForStandardChange", false},
-		{"resumed", c4v1beta1.TaskImplementing, model.ActionResume, model.ActionResume, "Resumed", false},
-		{"up for a person", c4v1beta1.TaskAwaitingApproval, model.ActionAwaitApproval, model.ActionAwaitApproval,
+		{"resumed", factoryv1beta1.TaskImplementing, model.ActionResume, model.ActionResume, "Resumed", false},
+		{"up for a person", factoryv1beta1.TaskAwaitingApproval, model.ActionAwaitApproval, model.ActionAwaitApproval,
 			model.ReasonAwaitingApproval, true},
-		{"another step", c4v1beta1.TaskImplementing, model.ActionPropose, model.ActionWait, "", false},
+		{"another step", factoryv1beta1.TaskImplementing, model.ActionPropose, model.ActionWait, "", false},
 	} {
 		task := workersTask("apps")
-		status := &c4v1beta1.TaskStatus{Phase: tc.phase, Round: 1, StandardChange: change.DeepCopy(),
-			Approval: &c4v1beta1.TaskApproval{Require: c4v1beta1.ApprovalPerson, ApprovedBy: "ana"}}
+		status := &factoryv1beta1.TaskStatus{Phase: tc.phase, Round: 1, StandardChange: change.DeepCopy(),
+			Approval: &factoryv1beta1.TaskApproval{Require: factoryv1beta1.ApprovalPerson, ApprovedBy: "ana"}}
 		turn := &taskTurn{r: r, task: task, status: status, changes: true,
 			step: model.TaskStep{Action: tc.decided}}
 		turn.changeCarried(ctx, model.TaskStep{Action: tc.done, Message: "said"})

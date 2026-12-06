@@ -68,8 +68,6 @@ export interface ObjectHeaderProps {
   /** displayName, when it differs from the name. */
   title?: string
   phase?: string
-  /** False for an object of a kind with phases that has none itself (a Relationship the factory doesn't apply). */
-  phased?: boolean
   /** Undefined for a kind whose status has no conditions. */
   conditions?: Condition[]
   /** The kind's history, oldest first; undefined for a kind without one. */
@@ -96,7 +94,6 @@ export function ObjectHeader(props: ObjectHeaderProps) {
     breadcrumb,
     title,
     phase,
-    phased = true,
     conditions,
     timeline,
     children,
@@ -108,7 +105,7 @@ export function ObjectHeader(props: ObjectHeaderProps) {
     childrenTab = 'related',
   } = props
   const life = lifecycleOf(kind, phase)
-  const stepper = phased && hasPhases(kind)
+  const stepper = hasPhases(kind)
 
   const childList = (
     <section key="children" className="panel" aria-label={childrenTitle}>

@@ -103,21 +103,21 @@ func TestFailedReason(t *testing.T) {
 
 func TestParsePlanFailedAnswers(t *testing.T) {
 	files := map[string]string{PlanModelFile: happyModel, PlanChoicesFile: "- one\n",
-		PlanFailedFile: "- container: cli\n  issue: 1\n  answer: retry\n  why: The engine's checker is merged.\n" +
-			"  clarify: |\n    Import the checker.\n- container: cli\n  issue: 2\n  answer: close\n  why: Split.\n"}
+		PlanFailedFile: "- unit: cli\n  issue: 1\n  answer: retry\n  why: The engine's checker is merged.\n" +
+			"  clarify: |\n    Import the checker.\n- unit: cli\n  issue: 2\n  answer: close\n  why: Split.\n"}
 	plan, err := ParsePlan(files)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []FailedAnswer{
-		{Container: "cli", Issue: 1, Answer: AnswerRetry, Why: "The engine's checker is merged.", Clarify: "Import the checker.\n"},
-		{Container: "cli", Issue: 2, Answer: AnswerClose, Why: "Split."},
+		{Unit: "cli", Issue: 1, Answer: AnswerRetry, Why: "The engine's checker is merged.", Clarify: "Import the checker.\n"},
+		{Unit: "cli", Issue: 2, Answer: AnswerClose, Why: "Split."},
 	}
 	if !reflect.DeepEqual(plan.FailedAnswers, want) {
 		t.Errorf("answers = %+v, want %+v", plan.FailedAnswers, want)
 	}
 
-	files[PlanFailedFile] = "- container: cli\n  number: 1\n"
+	files[PlanFailedFile] = "- unit: cli\n  number: 1\n"
 	if _, err := ParsePlan(files); err == nil || !strings.Contains(err.Error(), PlanFailedFile) {
 		t.Errorf("an unknown field: err = %v, want one naming %s", err, PlanFailedFile)
 	}
@@ -132,25 +132,25 @@ func TestParsePlanFailedAnswers(t *testing.T) {
 }
 
 // fa is a plan's answer to cli or web's issue number.
-func fa(container string, number int, answer, why, clarify string) FailedAnswer {
-	return FailedAnswer{Container: container, Issue: number, Answer: answer, Why: why, Clarify: clarify}
+func fa(unit string, number int, answer, why, clarify string) FailedAnswer {
+	return FailedAnswer{Unit: unit, Issue: number, Answer: answer, Why: why, Clarify: clarify}
 }
 
 // ask is an ask about cli's issue number recommending r.
 func ask(number int, r *Recommendation) FailedAnswer {
-	return FailedAnswer{Container: "cli", Issue: number, Answer: AnswerAsk, Why: "It needs a paid API key.", Recommend: r}
+	return FailedAnswer{Unit: "cli", Issue: number, Answer: AnswerAsk, Why: "It needs a paid API key.", Recommend: r}
 }
 
 func TestCheckFailedAnswers(t *testing.T) {
 	waiting := []FailedIssue{
-		{Container: "cli", Number: 1, Kind: FailedTask},
-		{Container: "cli", Number: 2, Kind: FailedMerged},
-		{Container: "cli", Number: 3, Kind: FailedExhausted},
-		{Container: "cli", Number: 4, Kind: FailedUnclear, Body: "Add a CLI."},
-		{Container: "cli", Number: 5, Kind: FailedPerson},
-		{Container: "cli", Number: 6, Kind: FailedUnclear, Body: "Add a CLI.\n\n## Acceptance criteria\n\nIt works.\n"},
-		{Container: "cli", Number: 7, Kind: FailedByHand},
-		{Container: "cli", Number: 8, Kind: FailedTask, ProposalGone: "standard/cli-1"},
+		{Unit: "cli", Number: 1, Kind: FailedTask},
+		{Unit: "cli", Number: 2, Kind: FailedMerged},
+		{Unit: "cli", Number: 3, Kind: FailedExhausted},
+		{Unit: "cli", Number: 4, Kind: FailedUnclear, Body: "Add a CLI."},
+		{Unit: "cli", Number: 5, Kind: FailedPerson},
+		{Unit: "cli", Number: 6, Kind: FailedUnclear, Body: "Add a CLI.\n\n## Acceptance criteria\n\nIt works.\n"},
+		{Unit: "cli", Number: 7, Kind: FailedByHand},
+		{Unit: "cli", Number: 8, Kind: FailedTask, ProposalGone: "standard/cli-1"},
 	}
 	const criteria = "Use the engine's checker.\n\n## Acceptance criteria\n\n- [ ] `lens check` uses it\n"
 	tests := []struct {
@@ -172,7 +172,7 @@ func TestCheckFailedAnswers(t *testing.T) {
 		{"close a Standard change whose proposal is gone", []FailedAnswer{fa("cli", 8, AnswerClose, "why", "")}, nil},
 		{"ask recommending a retry of a Standard change whose proposal is gone", []FailedAnswer{
 			ask(8, &Recommendation{Answer: AnswerRetry, Why: "why"})}, []string{"is gone"}},
-		{"another Container's number", []FailedAnswer{fa("web", 1, AnswerClose, "why", "")}, []string{"web#1"}},
+		{"another Unit's number", []FailedAnswer{fa("web", 1, AnswerClose, "why", "")}, []string{"web#1"}},
 		{"answered twice", []FailedAnswer{fa("cli", 1, AnswerClose, "why", ""), fa("cli", 1, AnswerRetry, "why", "")},
 			[]string{"twice"}},
 		{"no why", []FailedAnswer{fa("cli", 1, AnswerRetry, " ", "")}, []string{"no why"}},
@@ -203,14 +203,14 @@ func TestCheckFailedAnswers(t *testing.T) {
 		{"wait with clarify", []FailedAnswer{fa("cli", 1, AnswerWait, "why", "More.")},
 			[]string{"waits on cli#1 with a clarify"}},
 		{"wait with no why", []FailedAnswer{fa("cli", 1, AnswerWait, "", "")}, []string{"no why"}},
-		{"wait with a recommend", []FailedAnswer{{Container: "cli", Issue: 1, Answer: AnswerWait, Why: "why",
+		{"wait with a recommend", []FailedAnswer{{Unit: "cli", Issue: 1, Answer: AnswerWait, Why: "why",
 			Recommend: &Recommendation{Answer: AnswerClose, Why: "why"}}}, []string{"only an ask recommends"}},
 		{"ask with no recommend", []FailedAnswer{ask(1, nil)}, []string{"no recommend"}},
 		{"ask recommending an ask", []FailedAnswer{ask(1, &Recommendation{Answer: AnswerAsk, Why: "why"})},
 			[]string{`recommending "ask"`}},
 		{"ask recommending with no why", []FailedAnswer{ask(1, &Recommendation{Answer: AnswerClose})},
 			[]string{"recommends for cli#1 with no why"}},
-		{"ask with a clarify", []FailedAnswer{{Container: "cli", Issue: 1, Answer: AnswerAsk, Why: "why", Clarify: "More.",
+		{"ask with a clarify", []FailedAnswer{{Unit: "cli", Issue: 1, Answer: AnswerAsk, Why: "why", Clarify: "More.",
 			Recommend: &Recommendation{Answer: AnswerRetry, Why: "why"}}}, []string{"put it in the recommend"}},
 		{"ask recommending a retry of an exhausted issue", []FailedAnswer{
 			ask(3, &Recommendation{Answer: AnswerRetry, Why: "why", Clarify: criteria})},
@@ -241,14 +241,14 @@ func TestClarifiedBody(t *testing.T) {
 	if got := ClarifiedBody("Add a CLI.\n", 2, "  "); got != "Add a CLI.\n" {
 		t.Errorf("no clarification: %q", got)
 	}
-	want := "Add a CLI.\n\n## Clarification (Brief round 2)\n\nImport the checker.\n"
+	want := "Add a CLI.\n\n## Clarification (Problem round 2)\n\nImport the checker.\n"
 	if got := ClarifiedBody("Add a CLI.\n\n", 2, "Import the checker.\n"); got != want {
 		t.Errorf("ClarifiedBody = %q, want %q", got, want)
 	}
 	if got := ClarifiedBody(want, 2, "Import the checker.\n"); got != want {
 		t.Errorf("clarified twice in one round: %q", got)
 	}
-	if got := ClarifiedBody(want, 3, "Use v2."); !strings.HasSuffix(got, "## Clarification (Brief round 3)\n\nUse v2.\n") ||
+	if got := ClarifiedBody(want, 3, "Use v2."); !strings.HasSuffix(got, "## Clarification (Problem round 3)\n\nUse v2.\n") ||
 		!strings.Contains(got, "round 2") {
 		t.Errorf("a later round's clarification: %q", got)
 	}
@@ -258,7 +258,7 @@ func TestClarifiedBody(t *testing.T) {
 func TestCloseRefused(t *testing.T) {
 	comment := CloseRefusedComment(FailedAnswer{Answer: AnswerClose, Why: "The prompt\ndrops it."}, "lens", 91, false,
 		[]string{"#378", "lens/web#2"})
-	for _, s := range []string{"Brief `lens`'s round 91 answered this with close", "it waits on #378, lens/web#2",
+	for _, s := range []string{"Problem `lens`'s round 91 answered this with close", "it waits on #378, lens/web#2",
 		"stays handed back", "The planner: The prompt drops it."} {
 		if !strings.Contains(comment, s) {
 			t.Errorf("CloseRefusedComment() lacks %q:\n%s", s, comment)
@@ -290,7 +290,7 @@ func TestFailedComment(t *testing.T) {
 	prompts := []string{"Try the CLI again now that\nthe checker is merged."}
 	retry := FailedComment(FailedAnswer{Answer: AnswerRetry, Why: "The prompt says so.", Clarify: "Import it."},
 		"lens", 2, false, prompts, []string{"lens-cli#4"})
-	for _, s := range []string{"Tried again for Brief `lens` in round 2", LabelReady, "clarification for round 2",
+	for _, s := range []string{"Tried again for Problem `lens` in round 2", LabelReady, "clarification for round 2",
 		"The planner: The prompt says so.", "> Try the CLI again now that the checker is merged."} {
 		if !strings.Contains(retry, s) {
 			t.Errorf("retry comment lacks %q:\n%s", s, retry)
@@ -301,7 +301,7 @@ func TestFailedComment(t *testing.T) {
 	}
 	closed := FailedComment(FailedAnswer{Answer: AnswerClose, Why: "Split in two."}, "lens", 2, false, prompts,
 		[]string{"lens-cli#4 Parse flags", "lens-cli#5 Print results"})
-	for _, s := range []string{"Closed for Brief `lens` in round 2.", "The planner: Split in two.",
+	for _, s := range []string{"Closed for Problem `lens` in round 2.", "The planner: Split in two.",
 		"- lens-cli#4 Parse flags", "- lens-cli#5 Print results", "> Try the CLI again"} {
 		if !strings.Contains(closed, s) {
 			t.Errorf("close comment lacks %q:\n%s", s, closed)
@@ -309,7 +309,7 @@ func TestFailedComment(t *testing.T) {
 	}
 	tended := FailedComment(FailedAnswer{Answer: AnswerRetry, Why: "The checker is merged now."}, "lens", 3, true,
 		nil, nil)
-	want := "Tried again by Brief `lens` in tending round 3, with no prompt: its autopilot is On. " +
+	want := "Tried again by Problem `lens` in tending round 3, with no prompt: its autopilot is On. " +
 		"The Crew picks it up as " + LabelReady + ".\n\nThe planner: The checker is merged now."
 	if tended != want {
 		t.Errorf("tending comment:\n%s\nwant:\n%s", tended, want)
@@ -318,7 +318,7 @@ func TestFailedComment(t *testing.T) {
 
 // The guide's plan/failed.yaml example parses and is accepted.
 func TestPlannerGuideFailedExample(t *testing.T) {
-	start := strings.Index(plannerGuideText, "- container: cel-lens-cli")
+	start := strings.Index(plannerGuideText, "- unit: cel-lens-cli")
 	end := strings.Index(plannerGuideText[start:], "```")
 	if start < 0 || end < 0 {
 		t.Fatal("PLANNER.md lacks the plan/failed.yaml example")
@@ -328,7 +328,7 @@ func TestPlannerGuideFailedExample(t *testing.T) {
 	if err != nil || len(answers) != 1 {
 		t.Fatalf("parseFailedAnswers(example) = %+v, %v", answers, err)
 	}
-	waiting := []FailedIssue{{Container: "cel-lens-cli", Number: 1, Kind: FailedTask, Body: clearBody}}
+	waiting := []FailedIssue{{Unit: "cel-lens-cli", Number: 1, Kind: FailedTask, Body: clearBody}}
 	if refusals := CheckFailedAnswers(answers, waiting); len(refusals) > 0 {
 		t.Errorf("the example is refused: %v", refusals)
 	}
@@ -336,17 +336,17 @@ func TestPlannerGuideFailedExample(t *testing.T) {
 
 func TestWorkspaceFailed(t *testing.T) {
 	got, err := marshalDocument(workspaceFailed([]FailedIssue{
-		{Container: "web", Number: 2, Title: "Add\nalt text", Kind: FailedPerson, Reason: "Handed back by a person; see the issue.",
+		{Unit: "web", Number: 2, Title: "Add\nalt text", Kind: FailedPerson, Reason: "Handed back by a person; see the issue.",
 			Body: clearBody, URL: "http://gitea/apps/web/issues/2"},
-		{Container: "cli", Number: 1, Title: "The CLI", Kind: FailedTask, Reason: "Task `cli-1` failed:\nno changes",
+		{Unit: "cli", Number: 1, Title: "The CLI", Kind: FailedTask, Reason: "Task `cli-1` failed:\nno changes",
 			Tries: 1, Body: "Add a CLI.\n"},
 	}, nil))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "- container: cli\n  issue: 1\n  title: The CLI\n  kind: failed\n  reason: 'Task `cli-1` failed: no changes'\n" +
+	want := "- unit: cli\n  issue: 1\n  title: The CLI\n  kind: failed\n  reason: 'Task `cli-1` failed: no changes'\n" +
 		"  tries: 1\n  body: Add a CLI.\n" +
-		"- container: web\n  issue: 2\n  title: Add alt text\n  kind: person\n" +
+		"- unit: web\n  issue: 2\n  title: Add alt text\n  kind: person\n" +
 		"  reason: Handed back by a person; see the issue.\n  tries: 0\n  body: |-\n    Add a CLI.\n\n" +
 		"    ## Acceptance criteria\n\n    - [ ] `lens check` prints the result\n"
 	if got != want {
@@ -357,32 +357,32 @@ func TestWorkspaceFailed(t *testing.T) {
 	}
 }
 
-func TestBriefWorkspaceFailed(t *testing.T) {
-	failed := []FailedIssue{{Container: "cli", Number: 1, Title: "The CLI", Kind: FailedTask,
+func TestProblemWorkspaceFailed(t *testing.T) {
+	failed := []FailedIssue{{Unit: "cli", Number: 1, Title: "The CLI", Kind: FailedTask,
 		Reason: "Task `cli-1` failed: no changes", Tries: 1, Body: "Add a CLI.\n"}}
-	files, err := BriefWorkspaceFiles(BriefWorkspace{Brief: "todo", Idea: "A todo list", GitProvider: "gitea",
+	files, err := ProblemWorkspaceFiles(ProblemWorkspace{Problem: "todo", Idea: "A todo list", GitProvider: "gitea",
 		Failed: failed})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(files[WorkspaceFailedFile], "issue: 1") ||
-		!strings.Contains(files[BriefFile], "## Failed issues\n\n1 were handed back") {
-		t.Errorf("%s:\n%s\nbrief.md:\n%s", WorkspaceFailedFile, files[WorkspaceFailedFile], files[BriefFile])
+		!strings.Contains(files[ProblemFile], "## Failed issues\n\n1 were handed back") {
+		t.Errorf("%s:\n%s\nproblem.md:\n%s", WorkspaceFailedFile, files[WorkspaceFailedFile], files[ProblemFile])
 	}
 	if !slices.Contains(WorkspaceFiles, WorkspaceFailedFile) {
 		t.Errorf("WorkspaceFiles lacks %s", WorkspaceFailedFile)
 	}
-	files, err = BriefWorkspaceFiles(BriefWorkspace{Brief: "todo", Idea: "A todo list", GitProvider: "gitea"})
+	files, err = ProblemWorkspaceFiles(ProblemWorkspace{Problem: "todo", Idea: "A todo list", GitProvider: "gitea"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if files[WorkspaceFailedFile] != "[]\n" || strings.Contains(files[BriefFile], "Failed issues") {
-		t.Errorf("with none: %s = %q, brief.md:\n%s", WorkspaceFailedFile, files[WorkspaceFailedFile], files[BriefFile])
+	if files[WorkspaceFailedFile] != "[]\n" || strings.Contains(files[ProblemFile], "Failed issues") {
+		t.Errorf("with none: %s = %q, problem.md:\n%s", WorkspaceFailedFile, files[WorkspaceFailedFile], files[ProblemFile])
 	}
 
 	many := make([]FailedIssue, MaxFailedIssues+3)
 	for i := range many {
-		many[i] = FailedIssue{Container: "cli", Number: len(many) - i, Kind: FailedPerson}
+		many[i] = FailedIssue{Unit: "cli", Number: len(many) - i, Kind: FailedPerson}
 	}
 	out := workspaceFailed(many, nil)
 	if len(out) != MaxFailedIssues || out[0].Issue != 1 || out[len(out)-1].Issue != MaxFailedIssues {
@@ -392,7 +392,7 @@ func TestBriefWorkspaceFailed(t *testing.T) {
 }
 
 func TestFailedMessage(t *testing.T) {
-	cli := FailedIssue{Container: "cli", Number: 1, Title: "The\nCLI", Kind: FailedTask,
+	cli := FailedIssue{Unit: "cli", Number: 1, Title: "The\nCLI", Kind: FailedTask,
 		Reason: "Task `cli-1` failed: Failed after 3 rounds: the agent made no changes."}
 	for _, tc := range []struct {
 		name    string
@@ -403,7 +403,7 @@ func TestFailedMessage(t *testing.T) {
 		{"none", nil, 0, ""},
 		{"one", []FailedIssue{cli}, 1, "Issue cli#1 \"The CLI\" was handed back: Task `cli-1` failed: Failed after 3 " +
 			"rounds: the agent made no changes. Say in a prompt whether to try again."},
-		{"more", []FailedIssue{cli, {Container: "web", Number: 2}}, 3, "Issue cli#1 \"The CLI\" was handed back: " +
+		{"more", []FailedIssue{cli, {Unit: "web", Number: 2}}, 3, "Issue cli#1 \"The CLI\" was handed back: " +
 			"Task `cli-1` failed: Failed after 3 rounds: the agent made no changes; and 2 more. " +
 			"Say in a prompt whether to try again."},
 	} {
@@ -418,7 +418,7 @@ func TestFailedMessage(t *testing.T) {
 func TestPlanTextCutByAComment(t *testing.T) {
 	const full = "Its only change, #136, already shipped in v0.2.0."
 	ask := func(why string) string {
-		return "- container: engine\n  issue: 158\n  answer: ask   # or wait\n  why: It needs you.\n" +
+		return "- unit: engine\n  issue: 158\n  answer: ask   # or wait\n  why: It needs you.\n" +
 			"  recommend:\n    answer: close\n    why: " + why + "\n"
 	}
 	tests := []struct {
@@ -434,7 +434,7 @@ func TestPlanTextCutByAComment(t *testing.T) {
 			`line 7: why: reads only "Its only change,", since YAML takes "#136, already shipped in v0.2.0."`},
 		{"wrapped, whole", ask("Its only change, PR 136,\n      already shipped in v0.2.0."),
 			"Its only change, PR 136, already shipped in v0.2.0.", ""},
-		{"a cut clarify", "- container: engine\n  issue: 158\n  answer: retry\n  why: The prompt says so.\n" +
+		{"a cut clarify", "- unit: engine\n  issue: 158\n  answer: retry\n  why: The prompt says so.\n" +
 			"  clarify: Use the checker, #2 merged it.\n", "", `line 5: clarify: reads only "Use the checker,"`},
 	}
 	for _, tc := range tests {
@@ -454,7 +454,7 @@ func TestPlanTextCutByAComment(t *testing.T) {
 			}
 		})
 	}
-	if _, err := parseAnswers("- {container: a, issue: 1, answer: take, why: x}\n- container: a\n  issue: 2\n" +
+	if _, err := parseAnswers("- {unit: a, issue: 1, answer: take, why: x}\n- unit: a\n  issue: 2\n" +
 		"  why: Done in\n    #4 already.\n  answer: skip\n"); err == nil || !strings.Contains(err.Error(), "line 4: why: reads only \"Done in\"") {
 		t.Errorf("suggestions: err = %v, want the cut why refused", err)
 	}

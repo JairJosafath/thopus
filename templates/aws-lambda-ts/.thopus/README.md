@@ -22,14 +22,14 @@ CloudFormation offline.
   `ItemStore` interface. Tests next to the code (`*.test.ts`) use a fake
   store and a fake document client; none calls AWS.
 - **Operations:** `infra/operations.ts`, rendered from `.Operations` (the
-  Container's `spec.operations` with the factory's defaults), exports one
+  Unit's `spec.operations` with the factory's defaults), exports one
   frozen `OPERATIONS` of the Standard's `Operations` type: `backups`
   (`retentionDays`, `copyToRegion`), `recovery` (`rpo`, `rto`) and `alerts`
   (`email`), each string rendered with `ts`. The factory overwrites it when the block
   changes; it is not a protected path.
 - **Infrastructure:** `infra/stacks.ts` exports `defineStacks(app: App, tier:
   Tier): Stack[]`, which adds one stack named after the package (the
-  Container, and `<name>-development` in development, the Standard's
+  Unit, and `<name>-development` in development, the Standard's
   `stackNameFor`), `infra/api_stack.ts`, built for the tier with the
   Standard's `TIER_RULES`, and in production with `copyToRegion` and backups set a
   second, `<name>-backup-copy` in that region (`infra/backups.ts`'s
@@ -58,17 +58,17 @@ CloudFormation offline.
   daily plan named after the stack keeping `retentionDays` and copying to
   `copyToRegion`'s vault when it is set, and a selection naming the
   `Items` table and each data store's by ARN, never the `Idempotency`
-  table, whose records expire, nor by the Container's tag, which a
+  table, whose records expire, nor by the Unit's tag, which a
   `<name>-development` stack in the same account carries too (#1267) (its
   role's AWS managed policy acknowledged, `AwsSolutions-IAM4`). The stack outputs `EntryPoint` (the API's URL) and
   `AlarmTopicArn`. `infra/api_stack.test.ts` asserts it with
   `Template.fromStack` for both tiers.
 - **Data stores:** `infra/connectors.ts`, rendered from `.Connectors`, exports
-  `DATA_STORES`: one entry per Connector of a DataStore the Container's
-  Relationships name that this Framework knows (`dynamodb`, whose
+  `DATA_STORES`: one entry per Connector the Unit's
+  `connectorRefs` name that this Framework knows (`dynamodb`, whose
   `infra/connector_dynamodb.ts` makes the table, and since v1.5.0 `rds`,
   whose `infra/connector_rds.ts` makes an Aurora Serverless v2 PostgreSQL
-  cluster), and none otherwise. A `DataStore` is a `Table` or a
+  cluster), and none otherwise. A `ConnectorStore` is a `Table` or a
   `DatabaseCluster`. The stack calls each entry with the function and the
   tier's `TIER_RULES`, so the Connector makes its store, grants the function
   its calls and hands it the store's name or ARNs; the stack alarms on a
@@ -81,7 +81,7 @@ CloudFormation offline.
   `infra/api_stack.ts`, `infra/api_stack.test.ts`, `infra/alarms.ts`,
   `infra/backups.ts`, `infra/operations.ts`, `infra/connectors.ts`, `README.md`, `CHANGELOG.md`,
   `.gitignore`
-- **Package:** `name` is the Container, version `0.0.1`, private and
+- **Package:** `name` is the Unit, version `0.0.1`, private and
   licensed as the repository is scaffolded (`UNLICENSED` with no license, #73), an ES module, `engines.node` `>=22`. The SDK clients and
   Powertools' `logger`, `metrics` and `idempotency` 2.36.0 are
   `dependencies`, which esbuild bundles into the function (not the
@@ -111,7 +111,7 @@ CloudFormation offline.
   10.8.1, `aws-cdk` 2.1145.0, `cdk-nag` 3.0.2 and `tsx` 4.23.15. TypeScript
   is 6.0.3 because typescript-eslint 8.71 supports `<6.1.0`.
 - **History:** v1.3.0 (with `aws-standard` v1.17.0) backs up the stack's
-  data tables by ARN instead of everything carrying the Container's tag,
+  data tables by ARN instead of everything carrying the Unit's tag,
   which reached a `<name>-development` stack's tables too (#1267); the `Idempotency` table, whose records expire, is left
   out.
   v1.3.1's README deploys production with `--all`, as a `copyToRegion`
@@ -124,15 +124,15 @@ CloudFormation offline.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte. Paths are never rendered, only contents.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 `.Framework`, `.Standard`, `.Compute` and `.Deployment` (empty when none is chosen),
-`.Connectors` (sorted names) and `.Operations` (the Container's
+`.Connectors` (sorted names) and `.Operations` (the Unit's
 `spec.operations`, defaults filled in). Functions: `has`, `snake`, `upper`,
 `lower`, `dart`, `ts` (a TypeScript string literal, quoted as Prettier
 quotes it), plus the `text/template` builtins. `infra/operations.ts.tmpl` is

@@ -27,17 +27,17 @@ export function SignInLink() {
 export function Account({ onSignOut }: { onSignOut: () => Promise<void> }) {
   const session = useContext(SessionContext)
   const [signingOut, setSigningOut] = useState(false)
-  const [problem, setProblem] = useState<string>()
+  const [trouble, setTrouble] = useState<string>()
   if (session?.mode !== 'oidc') return null
   if (!session.user) return <SignInLink />
 
   async function signOut() {
     setSigningOut(true)
-    setProblem(undefined)
+    setTrouble(undefined)
     try {
       await onSignOut()
     } catch (err) {
-      setProblem(`Sign-out failed: ${err instanceof Error ? err.message : String(err)}`)
+      setTrouble(`Sign-out failed: ${err instanceof Error ? err.message : String(err)}`)
     } finally {
       setSigningOut(false)
     }
@@ -52,9 +52,9 @@ export function Account({ onSignOut }: { onSignOut: () => Promise<void> }) {
       <Button variant="secondary" className="account-signout" onClick={signOut} disabled={signingOut}>
         {signingOut ? 'Signing out…' : 'Sign out'}
       </Button>
-      {problem ? (
-        <span className="account-problem" role="alert">
-          {problem}
+      {trouble ? (
+        <span className="account-trouble" role="alert">
+          {trouble}
         </span>
       ) : null}
     </span>

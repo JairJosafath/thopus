@@ -27,7 +27,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // The claims of a project's two Go build caches (#120). The sandboxes' and
@@ -98,7 +98,7 @@ func goCacheClaim(ns, name string, g GoCacheClaims) *corev1.PersistentVolumeClai
 // of class, size or mode reaches a claim made after it, so deleting a claim
 // takes the new settings. Without a StorageClass the operator deletes the
 // claims it made; a pod still mounting one keeps it until the pod ends.
-func (r *ProjectReconciler) ensureGoCaches(ctx context.Context, project *c4v1beta1.Project) error {
+func (r *ProjectReconciler) ensureGoCaches(ctx context.Context, project *factoryv1beta1.Project) error {
 	for _, name := range []string{SandboxGoCacheClaim, CIGoCacheClaim} {
 		var claim corev1.PersistentVolumeClaim
 		err := r.APIReader.Get(ctx, client.ObjectKey{Namespace: project.Namespace, Name: name}, &claim)

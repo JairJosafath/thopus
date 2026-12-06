@@ -41,12 +41,12 @@ var ChatPurposes = []ChatPurpose{ChatUpdates, ChatGeneral, ChatTriage, ChatSpecs
 // chatTopics are each room's topic: what it holds and what a person says
 // there.
 var chatTopics = map[ChatPurpose]string{
-	ChatUpdates: "Merges, releases, deploys and Brief rounds, batched. Read only.",
-	ChatGeneral: "Ask the factory: status, brief <idea>, prompt <brief>: <text>, pause <brief>, resume <brief>, help.",
+	ChatUpdates: "Merges, releases, deploys and Problem rounds, batched. Read only.",
+	ChatGeneral: "Ask the factory: status, problem <idea>, prompt <problem>: <text>, pause <problem>, resume <problem>, help.",
 	ChatTriage:  "Each triage decision; a parked issue's question as a thread, where your answer goes to the issue.",
 	ChatSpecs:   "A thread per spec waiting for approval: approve, or changes: <text>.",
 	ChatReviews: "A thread per deploy waiting for a person (approve <version>), and each review's verdict.",
-	ChatAlerts:  "Failed deploys and Tasks, a red base, an unhealthy factory part; retry on a failed Container.",
+	ChatAlerts:  "Failed deploys and Tasks, a red base, an unhealthy factory part; retry on a failed Unit.",
 }
 
 // ChatTopic is the topic of the room for purpose p.
@@ -255,10 +255,10 @@ type ChatEventKind string
 // The events thopus-chat posts, by the room the plan's table puts them in.
 const (
 	// updates
-	ChatEventMerged     ChatEventKind = "Merged"
-	ChatEventReleased   ChatEventKind = "Released"
-	ChatEventDeployed   ChatEventKind = "Deployed"
-	ChatEventBriefRound ChatEventKind = "BriefRound"
+	ChatEventMerged       ChatEventKind = "Merged"
+	ChatEventReleased     ChatEventKind = "Released"
+	ChatEventDeployed     ChatEventKind = "Deployed"
+	ChatEventProblemRound ChatEventKind = "ProblemRound"
 	// general
 	ChatEventAnswer ChatEventKind = "Answer"
 	// triage
@@ -273,11 +273,11 @@ const (
 	// a person (#92): a thread that takes approve and changes, as a spec's.
 	ChatEventChangeWaiting ChatEventKind = "ChangeWaiting"
 	// alerts
-	ChatEventDeployFailed    ChatEventKind = "DeployFailed"
-	ChatEventTaskFailed      ChatEventKind = "TaskFailed"
-	ChatEventContainerFailed ChatEventKind = "ContainerFailed"
-	ChatEventBaseRed         ChatEventKind = "BaseRed"
-	ChatEventUnhealthy       ChatEventKind = "Unhealthy"
+	ChatEventDeployFailed ChatEventKind = "DeployFailed"
+	ChatEventTaskFailed   ChatEventKind = "TaskFailed"
+	ChatEventUnitFailed   ChatEventKind = "UnitFailed"
+	ChatEventBaseRed      ChatEventKind = "BaseRed"
+	ChatEventUnhealthy    ChatEventKind = "Unhealthy"
 )
 
 // ChatRoute is where an event goes and how it is posted.
@@ -294,22 +294,22 @@ type ChatRoute struct {
 
 // chatRoutes is the plan's table, event by event.
 var chatRoutes = map[ChatEventKind]ChatRoute{
-	ChatEventMerged:          {Room: ChatUpdates, Digest: true},
-	ChatEventReleased:        {Room: ChatUpdates, Digest: true},
-	ChatEventDeployed:        {Room: ChatUpdates, Digest: true},
-	ChatEventBriefRound:      {Room: ChatUpdates, Digest: true},
-	ChatEventAnswer:          {Room: ChatGeneral},
-	ChatEventTriaged:         {Room: ChatTriage},
-	ChatEventTriageQuestion:  {Room: ChatTriage, Thread: true},
-	ChatEventSpecWaiting:     {Room: ChatSpecs, Thread: true},
-	ChatEventDeployWaiting:   {Room: ChatReviews, Thread: true},
-	ChatEventReviewVerdict:   {Room: ChatReviews},
-	ChatEventChangeWaiting:   {Room: ChatReviews, Thread: true},
-	ChatEventDeployFailed:    {Room: ChatAlerts},
-	ChatEventTaskFailed:      {Room: ChatAlerts},
-	ChatEventContainerFailed: {Room: ChatAlerts, Thread: true},
-	ChatEventBaseRed:         {Room: ChatAlerts},
-	ChatEventUnhealthy:       {Room: ChatAlerts},
+	ChatEventMerged:         {Room: ChatUpdates, Digest: true},
+	ChatEventReleased:       {Room: ChatUpdates, Digest: true},
+	ChatEventDeployed:       {Room: ChatUpdates, Digest: true},
+	ChatEventProblemRound:   {Room: ChatUpdates, Digest: true},
+	ChatEventAnswer:         {Room: ChatGeneral},
+	ChatEventTriaged:        {Room: ChatTriage},
+	ChatEventTriageQuestion: {Room: ChatTriage, Thread: true},
+	ChatEventSpecWaiting:    {Room: ChatSpecs, Thread: true},
+	ChatEventDeployWaiting:  {Room: ChatReviews, Thread: true},
+	ChatEventReviewVerdict:  {Room: ChatReviews},
+	ChatEventChangeWaiting:  {Room: ChatReviews, Thread: true},
+	ChatEventDeployFailed:   {Room: ChatAlerts},
+	ChatEventTaskFailed:     {Room: ChatAlerts},
+	ChatEventUnitFailed:     {Room: ChatAlerts, Thread: true},
+	ChatEventBaseRed:        {Room: ChatAlerts},
+	ChatEventUnhealthy:      {Room: ChatAlerts},
 }
 
 // ChatRouteFor is where an event of kind goes.

@@ -22,7 +22,7 @@ import (
 )
 
 // DeployMemberArgoCD ships each release as one Argo CD Application that
-// points at the Container's repository at the release tag and sets the image;
+// points at the Unit's repository at the release tag and sets the image;
 // Argo CD rolls it out (docs/plans/done/k8s-deploy.md); the member on
 // DeployTargetSpec and its row in deployMembers are #1588's.
 const DeployMemberArgoCD = "argoCD"
@@ -62,7 +62,7 @@ const DeployReasonSyncFailed = "SyncFailed"
 const ArgoCDApplicationNameMax = 63
 
 // ArgoCDApplicationName is the name of app's Application in the target's
-// Argo CD namespace: the Container's namespace and name, joined with a dash,
+// Argo CD namespace: the Unit's namespace and name, joined with a dash,
 // since Applications of every namespace share that one namespace. An error
 // when the joined name is over ArgoCDApplicationNameMax, though each part
 // fits on its own; the error is a DeployNameError.
@@ -70,23 +70,23 @@ func ArgoCDApplicationName(app string) (string, error) {
 	name := strings.Replace(app, "/", "-", 1)
 	if len(name) > ArgoCDApplicationNameMax {
 		return "", &DeployNameError{Message: fmt.Sprintf("the Application name %s is %d characters, over the %d a "+
-			"label value holds: shorten the Container's namespace or name", name, len(name), ArgoCDApplicationNameMax)}
+			"label value holds: shorten the Unit's namespace or name", name, len(name), ArgoCDApplicationNameMax)}
 	}
 	return name, nil
 }
 
 // ArgoCDApplicationConflict says whether app may ship to, or read, the
-// Application whose factory.thopus.io/namespace and factory.thopus.io/container
+// Application whose factory.thopus.io/namespace and factory.thopus.io/unit
 // labels are namespace and container: nil when they name app, or name
-// nothing; else a DeployNameError naming the Container they do name. Two Containers'
+// nothing; else a DeployNameError naming the Unit they do name. Two Units'
 // names can join to the same (a-b/c and a/b-c), and the second must not
 // repoint the first's Application or report its deploy (#1669).
-func ArgoCDApplicationConflict(app, namespace, container string) error {
-	if namespace == "" && container == "" {
+func ArgoCDApplicationConflict(app, namespace, unit string) error {
+	if namespace == "" && unit == "" {
 		return nil
 	}
-	if owner := namespace + "/" + container; owner != app {
-		return &DeployNameError{Message: fmt.Sprintf("belongs to Container %s, whose name joins to the same: "+
+	if owner := namespace + "/" + unit; owner != app {
+		return &DeployNameError{Message: fmt.Sprintf("belongs to Unit %s, whose name joins to the same: "+
 			"rename one of them", owner)}
 	}
 	return nil
