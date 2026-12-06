@@ -622,7 +622,7 @@ jobs:
           $KUBECTL -n webshop wait crew/stand-in-demo --for=jsonpath='{.status.lastRelease.run}'=Succeeded --timeout=60m ||
             { $KUBECTL -n webshop get crew stand-in-demo -o yaml | tail -60; $KUBECTL -n webshop get tasks -o wide; exit 1; }
           $KUBECTL -n webshop get problem stand-in-demo
-          $KUBECTL -n webshop get problem stand-in-demo -o jsonpath='{range .status.apps[*]}{.container}: {.message}{"\n"}{end}'
+          $KUBECTL -n webshop get problem stand-in-demo -o jsonpath='{range .status.apps[*]}{.unit}: {.message}{"\n"}{end}'
           # The guide says the release run put the binaries and SHA256SUMS on
           # the tag's Gitea release.
           tag=$(get crew/stand-in-demo '{.status.lastRelease.tag}')
