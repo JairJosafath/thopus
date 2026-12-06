@@ -31,7 +31,10 @@ needs it, no agent runs it, and no workflow starts Kind except on
 `workflow_dispatch`. What only a real node would catch (Agent Sandbox pods
 running, the fence enforced by a CNI, node and kubelet behaviour, the Gitea
 Actions runner itself) is not tested before release; a customer's issue
-reports it. Test output is the evidence.
+reports it. More than one node is: Verify Release's multinode check
+(`hack/kind-multinode.yaml`, `hack/multinode.sh`, #125) runs the stand-in
+loop on one control-plane and two workers and drains a node under a Task.
+Test output is the evidence.
 
 The e2e suite runs only stand-in agents and needs no model keys: its
 `BeforeSuite` fails if any Agent's harness isn't `stand-in` or any Agent

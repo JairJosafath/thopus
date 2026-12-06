@@ -62,7 +62,10 @@ does what that needs.
   volume can attach: the volume is the sandbox's own, of the cluster's
   default StorageClass unless set, so on node-local storage a run whose node
   is gone can't resume on another ([Agents and Tasks](#agents-and-tasks), "A run
-  continues from a checkpoint"). Not yet tested on more than one node (#125).
+  continues from a checkpoint"). On more than one node, Verify Release's
+  multinode check drains a node under a running Task, which must say its
+  run was interrupted and go on to the app's release
+  ([.github/workflows/verify-release.yml](../.github/workflows/verify-release.yml), #125).
 - **Capacity follows the nodes.** How many agents work at once is a setting
   per node (the operator's `--agent-sandboxes-per-node`: 2 in the chart),
   counted over the nodes an agent sandbox may run on: ready, not cordoned,
@@ -2450,8 +2453,11 @@ part of the factory the change can have broken, and a release runs all of
 them in full before anything ships. Kind is the test rig: a cluster of one
 node on one machine, which exists only when a
 human asks; agents never create, lease or deploy to one. What only a real
-node would catch is not tested before release, and nothing runs the factory
-on more than one node (#125).
+node would catch is not tested before release, but more than one node is:
+Verify Release also runs the stand-in loop on a Kind cluster of one
+control-plane and two workers, Gitea alone on the control-plane, every image
+pulled by the node that runs it, and a node drained under a running Task
+(`hack/kind-multinode.yaml`, `hack/multinode.sh`, #125).
 
 | Tier | Verifies |
 | --- | --- |
@@ -2493,4 +2499,5 @@ The Kind environment, the `config/samples/webshop/` story and the e2e fixture
   guide's "When a node goes away" says what each part's loss costs, and the
   chart offers a database server for Gitea and replicas for the operator
   and the UI, never more than one Gitea pod);
-  no release check runs on more than one node (#125).
+  the one release check on more than one node is Kind's three nodes on one
+  machine, with Kind's node-local storage (#125).
