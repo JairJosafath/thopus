@@ -61,7 +61,7 @@ func (r *UnitReconciler) refreshChecks(ctx context.Context, unit *factoryv1beta1
 	if err == nil {
 		var checks ports.CheckStatus
 		gitCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		repo := provider.Repository(unit.Name)
+		repo := provider.Repository(unit.Repository())
 		checks, err = provider.CombinedStatus(gitCtx, repo, ports.DefaultBranch)
 		if err == nil {
 			status.Checks = &factoryv1beta1.CheckStatus{Commit: checks.Commit, State: checks.State, URL: checks.URL}

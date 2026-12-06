@@ -245,7 +245,7 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 			setCrewPaused(&crew, status, tasks.Items)
 			return ctrl.Result{RequeueAfter: r.poll()}, r.writeStatus(ctx, &crew, status)
 		}
-		host, repo = provider, provider.Repository(unit.Name)
+		host, repo = provider, provider.Repository(unit.Repository())
 	}
 	triage.Repo = repo
 

@@ -226,7 +226,7 @@ func (r *ProblemReconciler) failedToCheck(ctx context.Context, problem *factoryv
 		if err != nil {
 			return nil, err
 		}
-		repo := provider.Repository(c.Name)
+		repo := provider.Repository(c.Repository())
 		issue, err := provider.GetIssue(gitCtx, repo, f.Number)
 		if errors.Is(err, ports.ErrIssueNotFound) {
 			continue
@@ -391,7 +391,7 @@ func (r *ProblemReconciler) openFailed(ctx, gitCtx context.Context, problem *fac
 	if err != nil {
 		return answering{}, false, err
 	}
-	repo := provider.Repository(c.Name)
+	repo := provider.Repository(c.Repository())
 	issue, err := provider.GetIssue(gitCtx, repo, a.Issue)
 	if errors.Is(err, ports.ErrIssueNotFound) {
 		return answering{}, false, nil // deleted on the Git host: nothing waits

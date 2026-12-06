@@ -189,7 +189,8 @@ type UnitSpec struct {
 // UnitPlace is where a Unit's code lives.
 // +kubebuilder:validation:XValidation:rule="!has(self.path) || self.path == ”",message="path must be empty: every Unit sits at its repository's root until units can share a repository"
 type UnitPlace struct {
-	// repository is the Git repository's name. Empty, it is the Unit's name.
+	// repository is the Git repository's name. Empty, it is the Unit's
+	// name, the only one it can have until units can share a repository.
 	// +kubebuilder:validation:MaxLength=100
 	// +kubebuilder:validation:Pattern=`^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$`
 	// +optional
@@ -913,6 +914,7 @@ type UnitStatus struct {
 // +kubebuilder:printcolumn:name="Repository",type=string,JSONPath=".status.repositoryURL",priority=1
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 // +kubebuilder:validation:XValidation:rule="!has(self.spec.uses) || self.spec.uses.all(u, u.unit != self.metadata.name)",message="a Unit can't use itself"
+// +kubebuilder:validation:XValidation:rule="!has(self.spec.place) || !has(self.spec.place.repository) || self.spec.place.repository == '' || self.spec.place.repository == self.metadata.name",message="place.repository is the Unit's name: every Unit has a repository of its own until units can share one"
 
 // Unit is one piece of work agents build: an application with its own
 // repository. It is owned by its Problem and scaffolded exactly once.

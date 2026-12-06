@@ -419,7 +419,7 @@ func (r *ProblemReconciler) readFailedRelease(ctx context.Context, provider inte
 	c *factoryv1beta1.Unit, issue ports.Issue, tasks []model.IssueTask) (*model.FailedRelease, error) {
 	gitCtx, cancel := context.WithTimeout(ctx, problemIssuesTimeout)
 	defer cancel()
-	return failedRelease(gitCtx, provider, provider.Repository(c.Name), issue, tasks)
+	return failedRelease(gitCtx, provider, provider.Repository(c.Repository()), issue, tasks)
 }
 
 // readGoneProposal is goneProposal with the workspace's Git timeout.
@@ -427,7 +427,7 @@ func (r *ProblemReconciler) readGoneProposal(ctx context.Context, provider ports
 	c *factoryv1beta1.Unit, issue ports.Issue) (string, error) {
 	gitCtx, cancel := context.WithTimeout(ctx, problemIssuesTimeout)
 	defer cancel()
-	return goneProposal(gitCtx, provider, provider.Repository(c.Name), issue)
+	return goneProposal(gitCtx, provider, provider.Repository(c.Repository()), issue)
 }
 
 func (r *ProblemReconciler) openIssues(ctx context.Context, providers map[string]interface {
@@ -446,7 +446,7 @@ func (r *ProblemReconciler) openIssues(ctx context.Context, providers map[string
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, problemIssuesTimeout)
 	defer cancel()
-	return provider.ListIssues(gitCtx, provider.Repository(c.Name), "")
+	return provider.ListIssues(gitCtx, provider.Repository(c.Repository()), "")
 }
 
 // problemUnits are the Problem's Units as a plan's objects, and the names of

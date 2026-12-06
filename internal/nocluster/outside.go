@@ -166,7 +166,7 @@ func outsideRepo(ctx context.Context, crew factoryv1beta1.Crew, c unit) (target,
 	if login == "" {
 		return target{}, fmt.Errorf("the Crew %s: the credential names no account", crew.Name)
 	}
-	return target{host: host, repo: host.Repository(c.obj.Name), unit: c.obj.Name, login: login,
+	return target{host: host, repo: host.Repository(c.obj.Repository()), unit: c.obj.Name, login: login,
 		outside: true}, nil
 }
 

@@ -146,7 +146,7 @@ func (u *operationsUpdate) run(ctx, gitCtx context.Context) {
 			if !ok {
 				return
 			}
-			checks, err := git.provider.CombinedStatus(gitCtx, git.provider.Repository(u.unit.Name),
+			checks, err := git.provider.CombinedStatus(gitCtx, git.provider.Repository(u.unit.Repository()),
 				u.status.OperationsUpdate.Commit)
 			if err != nil {
 				u.gitError(ctx, err)
@@ -160,7 +160,7 @@ func (u *operationsUpdate) run(ctx, gitCtx context.Context) {
 			if !ok {
 				return
 			}
-			changed, err := git.provider.PullRequestFiles(gitCtx, git.provider.Repository(u.unit.Name),
+			changed, err := git.provider.PullRequestFiles(gitCtx, git.provider.Repository(u.unit.Repository()),
 				int(u.status.OperationsUpdate.PullRequest))
 			switch {
 			case errors.Is(err, ports.ErrTooManyFiles):
@@ -284,7 +284,7 @@ func (u *operationsUpdate) plan(ctx, gitCtx context.Context) {
 		return
 	}
 	in := modelfacts.ScaffoldInput(u.unit, git.ci, scaffoldedConnectors(u.status), scaffoldedDomains(u.status), recordedChecks(u.status),
-		scaffoldedCIImages(u.status), to, git.provider.Repository(u.unit.Name), license)
+		scaffoldedCIImages(u.status), to, git.provider.Repository(u.unit.Repository()), license)
 	tree, err := scaffold.RenderLayer(in, scaffold.Layer{Side: model.SideFramework, Name: name, Ref: ref, Files: files})
 	if err != nil {
 		stopped(factoryv1beta1.ReasonFailed, fmt.Sprintf("Could not render the Framework %s at %s: %v", name, ref, err))
@@ -300,7 +300,7 @@ func (u *operationsUpdate) plan(ctx, gitCtx context.Context) {
 		return
 	}
 
-	repo := git.provider.Repository(u.unit.Name)
+	repo := git.provider.Repository(u.unit.Repository())
 	current, base, err := git.provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
 		[]string{model.OperationsFile})
 	if err != nil {
@@ -356,7 +356,7 @@ func (u *operationsUpdate) readPullRequest(ctx, gitCtx context.Context, quiet bo
 			u.unit.Spec.GitProviderRef.Name)
 		var pr ports.PullRequest
 		if err == nil {
-			pr, err = git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Name),
+			pr, err = git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Repository()),
 				int(update.PullRequest))
 		}
 		if err != nil {
@@ -370,7 +370,7 @@ func (u *operationsUpdate) readPullRequest(ctx, gitCtx context.Context, quiet bo
 	if !ok {
 		return ports.PullRequest{}, false
 	}
-	pr, err := git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Name), int(update.PullRequest))
+	pr, err := git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Repository()), int(update.PullRequest))
 	if err != nil {
 		u.gitError(ctx, err)
 		return pr, false
@@ -386,7 +386,7 @@ func (u *operationsUpdate) stopClosed(ctx, gitCtx context.Context, message strin
 	update.Stopped = factoryv1beta1.ReasonUpdateClosed
 	u.condition(metav1.ConditionFalse, factoryv1beta1.ReasonUpdateClosed, message)
 	if git, ok := u.access(ctx); ok {
-		if err := git.provider.DeleteBranch(gitCtx, git.provider.Repository(u.unit.Name),
+		if err := git.provider.DeleteBranch(gitCtx, git.provider.Repository(u.unit.Repository()),
 			update.Branch); err != nil {
 			log.Info("Could not delete the branch of a closed operations update", "branch", update.Branch,
 				"error", err.Error())
@@ -408,7 +408,7 @@ func (u *operationsUpdate) forceMerge(ctx, gitCtx context.Context) bool {
 	title := model.OperationsUpdateTitle()
 	message, _ := strings.CutPrefix(scaffold.OperationsMessage(in, scaffoldedOperations(u.unit, u.status)),
 		title+"\n\n")
-	if err := git.provider.ForceMergePullRequest(gitCtx, git.provider.Repository(u.unit.Name),
+	if err := git.provider.ForceMergePullRequest(gitCtx, git.provider.Repository(u.unit.Repository()),
 		int(update.PullRequest), update.Commit, title, message); err != nil {
 		u.gitError(ctx, err)
 		return false
@@ -416,7 +416,7 @@ func (u *operationsUpdate) forceMerge(ctx, gitCtx context.Context) bool {
 	logf.FromContext(ctx).Info("Merged an operations update with the admin override", "url", update.PullRequestURL)
 	// The pull request is read again only to name the commit the merge made; a
 	// failed read leaves it to main's head.
-	pr, err := git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Name), int(update.PullRequest))
+	pr, err := git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Repository()), int(update.PullRequest))
 	if err != nil {
 		logf.FromContext(ctx).Info("Could not read a merged operations update", "url", update.PullRequestURL,
 			"error", err.Error())
@@ -433,7 +433,7 @@ func (u *operationsUpdate) drop(ctx, gitCtx context.Context, why string) bool {
 	if !ok {
 		return false
 	}
-	repo := git.provider.Repository(u.unit.Name)
+	repo := git.provider.Repository(u.unit.Repository())
 	if err := git.provider.ClosePullRequest(gitCtx, repo, int(update.PullRequest)); err != nil {
 		u.gitError(ctx, err)
 		return false
@@ -478,7 +478,7 @@ func (u *operationsUpdate) mainHead(ctx, gitCtx context.Context) string {
 		}
 		git = &access
 	}
-	head, err := git.provider.BranchCommit(gitCtx, git.provider.Repository(u.unit.Name),
+	head, err := git.provider.BranchCommit(gitCtx, git.provider.Repository(u.unit.Repository()),
 		ports.DefaultBranch)
 	if err != nil {
 		logf.FromContext(ctx).Info("Could not read main for a merged operations update", "error", err.Error())

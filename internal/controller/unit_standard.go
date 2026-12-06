@@ -236,7 +236,7 @@ func (u *standardUpdate) read(ctx, gitCtx context.Context, action model.Standard
 	if !ok {
 		return false
 	}
-	repo := git.provider.Repository(u.unit.Name)
+	repo := git.provider.Repository(u.unit.Repository())
 	switch action {
 	case model.StandardReadChecks:
 		checks, err := git.provider.CombinedStatus(gitCtx, repo, u.status.Standard.Update.Commit)
@@ -330,7 +330,7 @@ func (u *standardUpdate) plan(ctx, gitCtx context.Context, standard *factoryv1be
 	// the next update moves the image as any other change of the Standard's.
 	oldImages := scaffoldedCIImages(u.status)
 	in := modelfacts.ScaffoldInput(u.unit, git.ci, scaffoldedConnectors(u.status), scaffoldedDomains(u.status), to.Checks,
-		u.r.ciImages(), scaffoldedOperations(u.unit, u.status), git.provider.Repository(u.unit.Name),
+		u.r.ciImages(), scaffoldedOperations(u.unit, u.status), git.provider.Repository(u.unit.Repository()),
 		license)
 	in.FrameworkFiles, err = u.frameworkFiles(ctx, gitCtx, git)
 	if err != nil {
@@ -395,7 +395,7 @@ func (u *standardUpdate) plan(ctx, gitCtx context.Context, standard *factoryv1be
 		bases[b.Path] = renderAt[key]
 	}
 
-	repo := git.provider.Repository(u.unit.Name)
+	repo := git.provider.Repository(u.unit.Repository())
 	current, base, err := git.provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, renders.Paths(bases))
 	if err != nil {
 		u.gitError(ctx, err)
@@ -526,7 +526,7 @@ func (u *standardUpdate) renders(ctx, gitCtx context.Context, git *gitAccess,
 	}
 	in := modelfacts.ScaffoldInput(u.unit, git.ci, scaffoldedConnectors(u.status), scaffoldedDomains(u.status), recordedChecks(u.status),
 		scaffoldedCIImages(u.status), scaffoldedOperations(u.unit, u.status),
-		git.provider.Repository(u.unit.Name), license)
+		git.provider.Repository(u.unit.Repository()), license)
 	paths, err := u.frameworkFiles(ctx, gitCtx, git)
 	if err != nil {
 		return nil, err
@@ -594,7 +594,7 @@ func (u *standardUpdate) frameworkFiles(ctx, gitCtx context.Context, git *gitAcc
 		}
 		in := modelfacts.ScaffoldInput(u.unit, git.ci, scaffoldedConnectors(u.status), scaffoldedDomains(u.status), recordedChecks(u.status),
 			scaffoldedCIImages(u.status), scaffoldedOperations(u.unit, u.status),
-			git.provider.Repository(u.unit.Name), license)
+			git.provider.Repository(u.unit.Repository()), license)
 		tree, err := scaffold.RenderLayer(in, scaffold.Layer{Side: model.SideFramework, Name: name, Ref: ref,
 			Files: files})
 		if err != nil {
@@ -764,7 +764,7 @@ func (u *standardUpdate) take(ctx, gitCtx context.Context, standard *factoryv1be
 		u.renderFailed(ctx, err)
 		return
 	}
-	repo := git.provider.Repository(u.unit.Name)
+	repo := git.provider.Repository(u.unit.Repository())
 	current, base, err := git.provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, pathsOf(behind))
 	if err != nil {
 		u.answered = false
@@ -817,7 +817,7 @@ func (u *standardUpdate) takeClosed(ctx, gitCtx context.Context) {
 	s := u.status.Standard
 	update := s.Update
 	if git, ok := u.access(ctx); ok {
-		if err := git.provider.DeleteBranch(gitCtx, git.provider.Repository(u.unit.Name),
+		if err := git.provider.DeleteBranch(gitCtx, git.provider.Repository(u.unit.Repository()),
 			update.Branch); err != nil {
 			log.Info("Could not delete the branch of a closed take", "branch", update.Branch, "error", err.Error())
 		}
@@ -937,7 +937,7 @@ func (u *standardUpdate) readPullRequest(ctx, gitCtx context.Context, quiet bool
 			u.unit.Spec.GitProviderRef.Name)
 		var pr ports.PullRequest
 		if err == nil {
-			pr, err = git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Name),
+			pr, err = git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Repository()),
 				int(update.PullRequest))
 		}
 		if err != nil {
@@ -951,7 +951,7 @@ func (u *standardUpdate) readPullRequest(ctx, gitCtx context.Context, quiet bool
 	if !ok {
 		return ports.PullRequest{}, false
 	}
-	pr, err := git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Name), int(update.PullRequest))
+	pr, err := git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Repository()), int(update.PullRequest))
 	if err != nil {
 		u.gitError(ctx, err)
 		return pr, false
@@ -967,7 +967,7 @@ func (u *standardUpdate) stopClosed(ctx, gitCtx context.Context, message string)
 	update.Stopped = factoryv1beta1.ReasonUpdateClosed
 	u.condition(metav1.ConditionFalse, factoryv1beta1.ReasonUpdateClosed, message)
 	if git, ok := u.access(ctx); ok {
-		if err := git.provider.DeleteBranch(gitCtx, git.provider.Repository(u.unit.Name),
+		if err := git.provider.DeleteBranch(gitCtx, git.provider.Repository(u.unit.Repository()),
 			update.Branch); err != nil {
 			log.Info("Could not delete the branch of a closed Standard update", "branch", update.Branch,
 				"error", err.Error())
@@ -985,7 +985,7 @@ func (u *standardUpdate) forceMerge(ctx, gitCtx context.Context, changed []strin
 		return false
 	}
 	title, message := u.mergeMessage()
-	if err := git.provider.ForceMergePullRequest(gitCtx, git.provider.Repository(u.unit.Name),
+	if err := git.provider.ForceMergePullRequest(gitCtx, git.provider.Repository(u.unit.Repository()),
 		int(update.PullRequest), update.Commit, title, message); err != nil {
 		u.gitError(ctx, err)
 		return false
@@ -1019,7 +1019,7 @@ func (u *standardUpdate) drop(ctx, gitCtx context.Context, why string, closed bo
 			return false
 		}
 	}
-	repo := git.provider.Repository(u.unit.Name)
+	repo := git.provider.Repository(u.unit.Repository())
 	if !closed {
 		if err := git.provider.ClosePullRequest(gitCtx, repo, int(update.PullRequest)); err != nil {
 			u.gitError(ctx, err)

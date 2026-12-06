@@ -508,7 +508,7 @@ func (r *UnitReconciler) resolveLicense(ctx context.Context,
 // id, or none from before the identity file, carries none.
 func (r *UnitReconciler) scaffoldedLicense(ctx, gitCtx context.Context, git *gitAccess,
 	unit *factoryv1beta1.Unit) (scaffold.License, error) {
-	files, _, err := git.provider.ReadFiles(gitCtx, git.provider.Repository(unit.Name), ports.DefaultBranch,
+	files, _, err := git.provider.ReadFiles(gitCtx, git.provider.Repository(unit.Repository()), ports.DefaultBranch,
 		[]string{scaffold.IdentityPath})
 	if err != nil {
 		return scaffold.License{}, err

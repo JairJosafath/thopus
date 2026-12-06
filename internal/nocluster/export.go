@@ -80,7 +80,7 @@ func Export(ctx context.Context, env Env, fsys fs.FS, w io.Writer) error {
 	}
 	scaffolded := map[string]bool{}
 	for _, c := range cs {
-		commits, err := c.host.History(ctx, c.host.Repository(c.obj.Name), 1)
+		commits, err := c.host.History(ctx, c.host.Repository(c.obj.Repository()), 1)
 		if err != nil && !errors.Is(err, ports.ErrRepositoryNotFound) {
 			return fmt.Errorf("container %s: %w", c.obj.Name, err)
 		}

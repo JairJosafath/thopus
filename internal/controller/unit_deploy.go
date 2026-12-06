@@ -229,7 +229,7 @@ func (p *deployPass) ship(ctx context.Context, target ports.Target, deployer por
 		if err != nil {
 			return &model.DeployShipFailure{Reason: model.DeployGitHostUnreachable, Detail: err.Error()}
 		}
-		p.provider, p.repo = provider, provider.Repository(p.unit.Name)
+		p.provider, p.repo = provider, provider.Repository(p.unit.Repository())
 	}
 	release, err := p.provider.GetRelease(ctx, p.repo, version)
 	if err != nil {

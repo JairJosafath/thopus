@@ -63,7 +63,7 @@ func (r *UnitReconciler) monitorDeploys(ctx context.Context, unit *factoryv1beta
 			log.Error(err, "Failed to reach the Git host to file a bug for a deploy", "target", d.Target)
 			continue
 		}
-		issue, isNew, err := fileDeployBug(ctx, provider, provider.Repository(unit.Name), report, version, state,
+		issue, isNew, err := fileDeployBug(ctx, provider, provider.Repository(unit.Repository()), report, version, state,
 			time.Now())
 		if err != nil {
 			log.Error(err, "Failed to file a bug for a deploy", "target", d.Target, "version", version, "state", state)

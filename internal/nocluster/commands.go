@@ -257,7 +257,7 @@ func Protect(ctx context.Context, env Env, m *Model) error {
 		return err
 	}
 	for _, c := range cs {
-		if err := protect(ctx, env, m, c, c.host.Repository(c.obj.Name)); err != nil {
+		if err := protect(ctx, env, m, c, c.host.Repository(c.obj.Repository())); err != nil {
 			return fmt.Errorf("unit %s: %w", c.obj.Name, err)
 		}
 	}
@@ -406,7 +406,7 @@ func CrewSetup(m *Model, c *factoryv1beta1.Crew) model.CrewSetup {
 }
 
 func status(ctx context.Context, env Env, c unit) error {
-	repo := c.host.Repository(c.obj.Name)
+	repo := c.host.Repository(c.obj.Repository())
 	h, err := readMain(ctx, c, repo)
 	if errors.Is(err, ports.ErrGitCredentialRefused) {
 		// The adapter's error is left out: it names the clone URL, which may

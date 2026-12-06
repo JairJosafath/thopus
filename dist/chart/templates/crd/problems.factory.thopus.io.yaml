@@ -1059,6 +1059,15 @@ spec:
                 maxItems: 500
                 type: array
                 x-kubernetes-list-type: atomic
+              domains:
+                description: |-
+                  domains are the installed Domains a round picked for the Problem
+                  while spec.domainRefs named none (plan/domains.yaml, #1760). They are
+                  picked once; spec.domainRefs, when set, wins over them.
+                items:
+                  type: string
+                type: array
+                x-kubernetes-list-type: set
               failed:
                 description: |-
                   failed are the issues handed back to a person in the repositories of

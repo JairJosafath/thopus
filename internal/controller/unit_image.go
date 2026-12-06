@@ -150,7 +150,7 @@ func (r *UnitReconciler) pushImage(ctx context.Context, unit *factoryv1beta1.Uni
 		img.Message = err.Error()
 		return img
 	}
-	out, err := provider.PublishImage(ctx, provider.Repository(unit.Name), tag)
+	out, err := provider.PublishImage(ctx, provider.Repository(unit.Repository()), tag)
 	img.Repository, img.Digest, img.Platforms = out.Repository, out.Digest, out.Platforms
 	switch {
 	case err != nil:

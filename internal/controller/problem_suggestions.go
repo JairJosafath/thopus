@@ -136,7 +136,7 @@ func (r *ProblemReconciler) suggestionsToCheck(ctx context.Context, problem *fac
 		if err != nil {
 			return nil, err
 		}
-		repo := provider.Repository(c.Name)
+		repo := provider.Repository(c.Repository())
 		for _, n := range numbers {
 			if listed(c.Name, n) {
 				continue
@@ -204,7 +204,7 @@ func (r *ProblemReconciler) answerSuggestions(ctx context.Context, run *roundApp
 		if err != nil {
 			return took, skipped, err
 		}
-		repo := provider.Repository(c.Name)
+		repo := provider.Repository(c.Repository())
 		issue, err := provider.GetIssue(gitCtx, repo, a.Issue)
 		if errors.Is(err, ports.ErrIssueNotFound) {
 			continue // deleted on the Git host: nothing waits
@@ -261,7 +261,7 @@ func (r *ProblemReconciler) foundMissing(ctx context.Context, problem *factoryv1
 	if err != nil {
 		return "", err
 	}
-	issue, err := provider.GetIssue(ctx, provider.Repository(c.Name), a.Issue)
+	issue, err := provider.GetIssue(ctx, provider.Repository(c.Repository()), a.Issue)
 	if errors.Is(err, ports.ErrIssueNotFound) {
 		return model.FoundGone, nil
 	}

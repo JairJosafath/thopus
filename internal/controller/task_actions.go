@@ -1013,7 +1013,7 @@ func (r *TaskReconciler) agentGitRepo(ctx context.Context, unit *factoryv1beta1.
 	if err != nil {
 		return nil, ports.Repository{}, err
 	}
-	return provider, provider.Repository(unit.Name), nil
+	return provider, provider.Repository(unit.Repository()), nil
 }
 
 // packagesSecrets names the Secrets of the npm registry and PyPI index of a

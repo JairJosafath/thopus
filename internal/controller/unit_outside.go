@@ -145,7 +145,7 @@ func (r *UnitReconciler) outsideAccess(ctx context.Context, unit *factoryv1beta1
 		log.Info("Could not reach the Git host for the outside accounts' access; trying again", "error", err.Error())
 		return ctrl.Result{RequeueAfter: r.checksRecheck()}, nil
 	}
-	provider, repo := git.provider, git.provider.Repository(unit.Name)
+	provider, repo := git.provider, git.provider.Repository(unit.Repository())
 	gitCtx, cancel := context.WithTimeout(ctx, r.scaffoldTimeout())
 	defer cancel()
 	again := false
@@ -354,7 +354,7 @@ func (r *UnitReconciler) releaseOutsideAccess(ctx context.Context,
 	} else {
 		gitCtx, cancel := context.WithTimeout(ctx, r.scaffoldTimeout())
 		defer cancel()
-		repo := git.provider.Repository(unit.Name)
+		repo := git.provider.Repository(unit.Repository())
 		for _, a := range slices.Clone(status.OutsideAccounts) {
 			if ours(a) {
 				if err := git.provider.RemoveAccountAccess(gitCtx, repo, a.Account); err != nil {

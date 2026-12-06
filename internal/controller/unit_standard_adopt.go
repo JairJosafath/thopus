@@ -158,7 +158,7 @@ func (u *standardUpdate) adoptStandard(ctx, gitCtx context.Context, standard *fa
 			if !ok {
 				return false
 			}
-			pr, err := git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Name), int(a.PullRequest))
+			pr, err := git.provider.GetPullRequest(gitCtx, git.provider.Repository(u.unit.Repository()), int(a.PullRequest))
 			switch {
 			case errors.Is(err, ports.ErrPullRequestNotFound):
 				// Gone from the host, as when someone deleted it: it brings
@@ -174,7 +174,7 @@ func (u *standardUpdate) adoptStandard(ctx, gitCtx context.Context, standard *fa
 			if !ok {
 				return false
 			}
-			_, head, err := git.provider.ReadFiles(gitCtx, git.provider.Repository(u.unit.Name),
+			_, head, err := git.provider.ReadFiles(gitCtx, git.provider.Repository(u.unit.Repository()),
 				ports.DefaultBranch, nil)
 			if err != nil {
 				// The adoption stopped: the condition keeps saying why.
@@ -243,7 +243,7 @@ func (u *standardUpdate) compareAdoption(ctx, gitCtx context.Context, standard *
 		u.renderFailed(ctx, err)
 		return adoptionCompared{}, nil, false
 	}
-	onMain, head, err := git.provider.ReadFiles(gitCtx, git.provider.Repository(u.unit.Name),
+	onMain, head, err := git.provider.ReadFiles(gitCtx, git.provider.Repository(u.unit.Repository()),
 		ports.DefaultBranch, rendered.Paths())
 	if err != nil {
 		u.gitError(ctx, err)
@@ -272,7 +272,7 @@ func (u *standardUpdate) openAdoption(ctx, gitCtx context.Context, v model.Stand
 	for _, p := range diff.Paths {
 		files[p] = compared.rendered[p]
 	}
-	repo := git.provider.Repository(u.unit.Name)
+	repo := git.provider.Repository(u.unit.Repository())
 	branch := model.StandardAdoptionBranch(name, v)
 	author := ports.Signature{Name: scaffold.AuthorName, Email: scaffold.AuthorEmail, When: time.Now()}
 	commit, err := git.provider.PushBranch(gitCtx, repo, compared.head, branch, files, nil,
@@ -316,7 +316,7 @@ func (u *standardUpdate) recordAdoption(ctx, gitCtx context.Context, v model.Sta
 		return false
 	}
 	name := u.unit.Choices().Standard
-	if err := protectRepository(gitCtx, u.r.Client, git.provider, git.provider.Repository(u.unit.Name),
+	if err := protectRepository(gitCtx, u.r.Client, git.provider, git.provider.Repository(u.unit.Repository()),
 		u.unit); err != nil {
 		u.gitError(ctx, err)
 		return false
@@ -344,7 +344,7 @@ func (u *standardUpdate) stopAdoption(ctx, gitCtx context.Context, reason, messa
 	if a.Stopped == "" {
 		if reason == factoryv1beta1.ReasonUpdateClosed {
 			if git, ok := u.access(ctx); ok {
-				if err := git.provider.DeleteBranch(gitCtx, git.provider.Repository(u.unit.Name), a.Branch); err != nil {
+				if err := git.provider.DeleteBranch(gitCtx, git.provider.Repository(u.unit.Repository()), a.Branch); err != nil {
 					log.Info("Could not delete the branch of a closed Standard adoption", "branch", a.Branch,
 						"error", err.Error())
 				}
@@ -372,7 +372,7 @@ func (u *standardUpdate) closeAdoption(ctx, gitCtx context.Context) bool {
 		if !ok {
 			return false
 		}
-		repo := git.provider.Repository(u.unit.Name)
+		repo := git.provider.Repository(u.unit.Repository())
 		pr, err := git.provider.GetPullRequest(gitCtx, repo, int(a.PullRequest))
 		switch {
 		case errors.Is(err, ports.ErrPullRequestNotFound):

@@ -136,7 +136,7 @@ func (r *TaskReconciler) waitingPull(ctx context.Context, task *factoryv1beta1.T
 	if err != nil {
 		return err
 	}
-	provider, repo := git.provider, git.provider.Repository(unit.Name)
+	provider, repo := git.provider, git.provider.Repository(unit.Repository())
 	var pr ports.PullRequest
 	if err := r.gitCall(ctx, func(ctx context.Context) (err error) {
 		pr, err = provider.GetPullRequest(ctx, repo, int(status.PullRequest))

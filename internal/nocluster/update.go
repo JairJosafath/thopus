@@ -105,7 +105,7 @@ func updateOne(ctx context.Context, env Env, m *Model, c unit, settings modelfac
 	if standard == nil {
 		return fmt.Errorf("%s has no Standard %s", SetupFile, name)
 	}
-	u := &standardUpdate{env: env, m: m, c: c, settings: settings, repo: c.host.Repository(c.obj.Name),
+	u := &standardUpdate{env: env, m: m, c: c, settings: settings, repo: c.host.Repository(c.obj.Repository()),
 		standard: standard}
 	h, err := readMain(ctx, c, u.repo)
 	if err != nil {

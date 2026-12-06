@@ -507,7 +507,7 @@ func (r *TaskReconciler) baseFacts(ctx context.Context, unit *factoryv1beta1.Uni
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	return engine.ReadBase(gitCtx, git.provider, git.provider.Repository(unit.Name),
+	return engine.ReadBase(gitCtx, git.provider, git.provider.Repository(unit.Repository()),
 		unitCIOf(git.ci, unit).CheckContexts, facts)
 }
 
@@ -531,7 +531,7 @@ func (r *TaskReconciler) checkFacts(ctx context.Context, task *factoryv1beta1.Ta
 	if status.PhaseChangedAt != nil {
 		in.CheckingSince = status.PhaseChangedAt.Time
 	}
-	checks, err := engine.ReadChecks(gitCtx, provider, provider.Repository(unit.Name), in, facts)
+	checks, err := engine.ReadChecks(gitCtx, provider, provider.Repository(unit.Repository()), in, facts)
 	if err != nil {
 		return err
 	}
@@ -945,7 +945,7 @@ func (r *TaskReconciler) gitRepo(ctx context.Context, unit *factoryv1beta1.Unit)
 	if err != nil {
 		return nil, ports.Repository{}, err
 	}
-	return provider, provider.Repository(unit.Name), nil
+	return provider, provider.Repository(unit.Repository()), nil
 }
 
 func (r *TaskReconciler) gitTimeout() time.Duration {

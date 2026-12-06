@@ -185,7 +185,7 @@ func (r *ProblemReconciler) shipUnit(ctx context.Context, problem *factoryv1beta
 	if err != nil {
 		return nil, err
 	}
-	c := &shipUnit{provider: provider, repo: provider.Repository(unit.Name)}
+	c := &shipUnit{provider: provider, repo: provider.Repository(unit.Repository())}
 	var crew factoryv1beta1.Crew
 	err = r.Get(ctx, client.ObjectKey{Namespace: problem.Namespace, Name: name}, &crew)
 	switch {
