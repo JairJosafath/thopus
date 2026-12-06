@@ -2147,7 +2147,7 @@ func TestSliceInPrompt(t *testing.T) {
 }
 
 func TestJobReadsTheContextSlice(t *testing.T) {
-	slice := map[string]string{EnvContextRepository: "http://gitea/tools/problem-shop.git", EnvContextPath: "slices/server.md"}
+	slice := map[string]string{EnvContextRepository: "http://git.example/tools/problem-shop.git", EnvContextPath: "slices/server.md"}
 	job, err := JobFromEnv(env(slice))
 	if err != nil || job.ContextRepository != slice[EnvContextRepository] || job.ContextPath != "slices/server.md" {
 		t.Fatalf("JobFromEnv() = %q %q, %v", job.ContextRepository, job.ContextPath, err)
