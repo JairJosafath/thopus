@@ -20,7 +20,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
+	"strings"
 	"time"
 
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
@@ -48,11 +50,13 @@ func placedUnit(unit, view *factoryv1beta1.Unit) model.PlacedUnit {
 
 // placeConflict is why the Unit can't have its place, given the other Units
 // of its namespace (model.PlaceConflict): its condition's reason and message,
-// "" when it can.
-func (r *UnitReconciler) placeConflict(ctx context.Context, unit, view *factoryv1beta1.Unit) (string, string, error) {
+// "" when it can. waitFor names a Unit that took the repository first and is
+// not scaffolded yet (model.WaitsFor), which the scaffold waits for.
+func (r *UnitReconciler) placeConflict(ctx context.Context, unit, view *factoryv1beta1.Unit) (reason, message,
+	waitFor string, err error) {
 	var units factoryv1beta1.UnitList
 	if err := r.List(ctx, &units, client.InNamespace(unit.Namespace)); err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	others := make([]model.PlacedUnit, 0, len(units.Items))
 	for i := range units.Items {
@@ -63,15 +67,23 @@ func (r *UnitReconciler) placeConflict(ctx context.Context, unit, view *factoryv
 		}
 		others = append(others, placedUnit(o, o))
 	}
-	reason, message := model.PlaceConflict(placedUnit(unit, view), others)
+	self := placedUnit(unit, view)
+	reason, message = model.PlaceConflict(self, others)
 	switch reason {
 	case model.PlaceOverlaps:
 		reason = factoryv1beta1.ReasonPlaceOverlaps
 	case model.StackDiffers:
 		reason = factoryv1beta1.ReasonStackDiffers
 	}
-	return reason, message, nil
+	if unit.Path() != "" {
+		waitFor = model.WaitsFor(self, others)
+	}
+	return reason, message, waitFor, nil
 }
+
+// placeWait is how long a later Unit of a shared repository waits for the
+// one that took it first before it looks again.
+const placeWait = 5 * time.Second
 
 // lostPlace says the Unit failed for its place: it takes no place from a
 // Unit after it.
@@ -293,4 +305,139 @@ func (r *UnitReconciler) repositoryKeeper(ctx context.Context, unit *factoryv1be
 		}
 	}
 	return keeper.Name, nil
+}
+
+// unitView is a Git host as a Unit in a folder of a shared repository sees
+// it (#270). Each issue the Unit files carries the label unit/<name>, and a
+// list of issues holds only those that do, so its Crew, Tasks and planner
+// never take, count or close another Unit's. Its milestones and tags are
+// its folder's: titled and named <path>/<name> on the host, and seen as
+// <name>, so a release v1.2.0 is the milestone and the tag
+// <path>/v1.2.0, beside another Unit's v1.2.0, and the release rules read
+// versions as they do for a Unit at its repository's root.
+type unitView struct {
+	ports.Provider
+	unit, prefix string
+}
+
+// forUnit is p as the Unit sees its repository: unitView for a Unit in a
+// folder, p itself for one at its repository's root.
+func forUnit(p ports.Provider, unit *factoryv1beta1.Unit) ports.Provider {
+	if unit.Path() == "" {
+		return p
+	}
+	if u, ok := p.(unitView); ok {
+		p = u.Provider
+	}
+	return unitView{Provider: p, unit: unit.Name, prefix: model.UnitTagPrefix(unit.Path())}
+}
+
+// own is the host's name of the Unit's milestone or tag name.
+func (u unitView) own(name string) string { return u.prefix + name }
+
+// seen is how the Unit sees the host's milestone or tag name, and whether
+// it is the Unit's at all.
+func (u unitView) seen(name string) (string, bool) {
+	rest, ok := strings.CutPrefix(name, u.prefix)
+	return rest, ok && rest != "" && !strings.Contains(rest, "/")
+}
+
+// ownIssue says the issue is the Unit's, and shows its milestone as the
+// Unit sees it.
+func (u unitView) ownIssue(i *ports.Issue) bool {
+	if title, ok := u.seen(i.MilestoneTitle); ok {
+		i.MilestoneTitle = title
+	} else if i.MilestoneTitle != "" {
+		i.Milestone, i.MilestoneTitle, i.MilestoneDue = 0, "", time.Time{}
+	}
+	return slices.Contains(i.Labels, model.UnitLabel(u.unit))
+}
+
+func (u unitView) CreateIssue(ctx context.Context, repo ports.Repository, title, body string, labels []string,
+	milestone int64) (ports.Issue, error) {
+	l := model.UnitIssueLabel(u.unit)
+	if err := u.EnsureLabels(ctx, repo, []ports.Label{{Name: l.Name, Color: l.Color,
+		Description: l.Description}}); err != nil {
+		return ports.Issue{}, err
+	}
+	if !slices.Contains(labels, l.Name) {
+		labels = append(slices.Clone(labels), l.Name)
+	}
+	issue, err := u.Provider.CreateIssue(ctx, repo, title, body, labels, milestone)
+	u.ownIssue(&issue)
+	return issue, err
+}
+
+func (u unitView) ListIssues(ctx context.Context, repo ports.Repository, label string) ([]ports.Issue, error) {
+	issues, err := u.Provider.ListIssues(ctx, repo, label)
+	return slices.DeleteFunc(issues, func(i ports.Issue) bool { return !u.ownIssue(&i) }), err
+}
+
+func (u unitView) GetIssue(ctx context.Context, repo ports.Repository, number int) (ports.Issue, error) {
+	issue, err := u.Provider.GetIssue(ctx, repo, number)
+	u.ownIssue(&issue)
+	return issue, err
+}
+
+func (u unitView) MilestoneIssues(ctx context.Context, repo ports.Repository, id int64) ([]ports.Issue, error) {
+	issues, err := u.Provider.MilestoneIssues(ctx, repo, id)
+	for i := range issues {
+		u.ownIssue(&issues[i])
+	}
+	return issues, err
+}
+
+func (u unitView) EnsureMilestone(ctx context.Context, repo ports.Repository, title, description string) (int64,
+	error) {
+	return u.Provider.EnsureMilestone(ctx, repo, u.own(title), description)
+}
+
+func (u unitView) CreateMilestone(ctx context.Context, repo ports.Repository, title, description string,
+	due time.Time) (ports.Milestone, error) {
+	m, err := u.Provider.CreateMilestone(ctx, repo, u.own(title), description, due)
+	m.Title, _ = u.seen(m.Title)
+	return m, err
+}
+
+func (u unitView) ListMilestones(ctx context.Context, repo ports.Repository) ([]ports.Milestone, error) {
+	ms, err := u.Provider.ListMilestones(ctx, repo)
+	return u.ownMilestones(ms), err
+}
+
+func (u unitView) ListAllMilestones(ctx context.Context, repo ports.Repository) ([]ports.Milestone, error) {
+	ms, err := u.Provider.ListAllMilestones(ctx, repo)
+	return u.ownMilestones(ms), err
+}
+
+// ownMilestones keeps the Unit's milestones of ms, titled as it sees them.
+func (u unitView) ownMilestones(ms []ports.Milestone) []ports.Milestone {
+	out := ms[:0:0]
+	for _, m := range ms {
+		if title, ok := u.seen(m.Title); ok {
+			m.Title = title
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func (u unitView) GetTag(ctx context.Context, repo ports.Repository, tag string) (string, error) {
+	return u.Provider.GetTag(ctx, repo, u.own(tag))
+}
+
+func (u unitView) CreateTag(ctx context.Context, repo ports.Repository, tag, commit, message string) error {
+	return u.Provider.CreateTag(ctx, repo, u.own(tag), commit, message)
+}
+
+func (u unitView) GetRelease(ctx context.Context, repo ports.Repository, tag string) (*ports.Release, error) {
+	release, err := u.Provider.GetRelease(ctx, repo, u.own(tag))
+	if release != nil {
+		release.Tag, _ = u.seen(release.Tag)
+	}
+	return release, err
+}
+
+func (u unitView) ReadSource(ctx context.Context, repo ports.Repository, tag string,
+	fn func(ports.SourceFile, io.Reader) error) error {
+	return u.Provider.ReadSource(ctx, repo, u.own(tag), fn)
 }

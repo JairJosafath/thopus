@@ -291,7 +291,8 @@ func protect(ctx context.Context, env Env, m *Model, c unit, repo ports.Reposito
 	if name := c.view.Choices().Standard; name != "" {
 		standard = modelfacts.Find(m.Objects.Standards, name)
 	}
-	rule, ok, err := modelfacts.Protection(c.view, c.res.Provider, standard)
+	rule, ok, err := modelfacts.Protection(c.view, c.res.Provider, standard,
+		modelfacts.SharedIdentityPaths(c.obj, m.Units)...)
 	if err != nil {
 		return err
 	}

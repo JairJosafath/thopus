@@ -109,12 +109,20 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 
 	// #270: units that share a repository each have a folder and one stack;
 	// the Unit that took it first keeps it.
-	reason, message, err := r.placeConflict(ctx, unit, view)
+	reason, message, waitFor, err := r.placeConflict(ctx, unit, view)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
 	if reason != "" {
 		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, reason, message)
+	}
+	if waitFor != "" {
+		// The Unit that took the repository first makes it; this one joins
+		// it after, by pull request.
+		r.condition(unit, status, factoryv1beta1.ConditionScaffolded, metav1.ConditionFalse,
+			factoryv1beta1.ReasonWaitingForRepository, fmt.Sprintf("Waits for Unit %s, which takes repository %s first",
+				waitFor, unit.Repository()))
+		return ctrl.Result{RequeueAfter: placeWait}, r.writeStatus(ctx, unit, status)
 	}
 
 	provider, err := r.Git.Provider(modelfacts.Config(res.Provider, res.Credentials))

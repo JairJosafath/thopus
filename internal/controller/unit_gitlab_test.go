@@ -77,7 +77,7 @@ var _ = Describe("A GitProvider of provider gitlab (#299)", func() {
 			&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
 				Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
 			&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.13.0", service)},
+				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service)},
 			newHandProblem(ns, "webshop-core"), unit)
 
 		ready := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
@@ -110,7 +110,7 @@ var _ = Describe("A GitProvider of provider gitlab (#299)", func() {
 			&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
 				Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
 			&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.13.0", service)},
+				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service)},
 			newStandard(ns, "python-strict", "python-fastapi"))
 		m, err := nocluster.Decode(story, setup, nil)
 		Expect(err).NotTo(HaveOccurred())

@@ -92,8 +92,10 @@ func TestGitLabUnitsTakeInEveryWorkflow296(t *testing.T) {
 						t.Errorf("%s: job %q runs on a change and matches none of %v: main would never merge", p, name,
 							gitlab.CheckContexts)
 					}
-					if onTag && (len(job.Rules) != 1 || job.Rules[0].If != "$CI_COMMIT_TAG =~ /^v/") {
-						t.Errorf("%s: job %q runs on %+v, want a v* tag alone", p, name, job.Rules)
+					// A release tag: v*, or <folder>/v* of a Unit in a shared repository (#270).
+					if onTag && (len(job.Rules) != 1 || !slices.Contains([]string{"$CI_COMMIT_TAG =~ /^v/",
+						"$CI_COMMIT_TAG =~ /(^|\\/)v/"}, job.Rules[0].If)) {
+						t.Errorf("%s: job %q runs on %+v, want a release tag alone", p, name, job.Rules)
 					}
 				}
 			}

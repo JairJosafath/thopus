@@ -169,8 +169,8 @@ func TestCatalogEntriesShipGitHubActions300(t *testing.T) {
 				"docker buildx build", "--platform linux/amd64,linux/arm64",
 				"generator=docker/buildkit-syft-scanner:1.9.0@sha256:", "type=provenance,mode=min",
 				`org.opencontainers.image.source=$SOURCE`, `type=oci,dest=$archive`,
-				`${REPOSITORY##*/}-$TAG.oci.tar`, "No Dockerfile at the root",
-				`$API/releases/tags/$TAG`, `.upload_url`, `"$upload?name=$name"`,
+				`${REPOSITORY##*/}-$(printf '%s' "$TAG" | tr / -).oci.tar`, `No Dockerfile in $dir`,
+				`$API/releases/tags/$(jq -rn --arg t "$TAG" '$t | @uri')`, `.upload_url`, `"$upload?name=$name"`,
 			}},
 			tagged: true,
 			guides: []string{"deploy/k8s/README.md"},
@@ -262,7 +262,9 @@ func TestCatalogEntriesShipGitHubActions300(t *testing.T) {
 func checkTriggers(t *testing.T, github model.CI, path string, w releaseWorkflow, tagged bool) {
 	t.Helper()
 	if tagged {
-		if !slices.Equal(w.On.Push.Tags, []string{"v*"}) || len(w.On.Push.Branches) > 0 {
+		// A release tag: v*, and <folder>/v* of a Unit in a shared repository (#270).
+		if !slices.Equal(w.On.Push.Tags, []string{"v*"}) && !slices.Equal(w.On.Push.Tags, []string{"v*", "**/v*"}) ||
+			len(w.On.Push.Branches) > 0 {
 			t.Errorf("%s runs on %+v, want a push of a v* tag alone", path, w.On.Push)
 		}
 		if w.Permissions["contents"] != "write" {

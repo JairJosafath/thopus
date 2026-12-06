@@ -124,6 +124,16 @@ type PlanObject struct {
 	// Uses are the Unit's spec.uses: the other Units it works with. A round
 	// may add one, never take one away or change whether it bundles.
 	Uses []PlanUse
+	// Place is a Unit's spec.place: the repository and the folder of it
+	// its code lives in (#270), nil for a repository of its own named after
+	// it. It is set when the Unit is made and never changed by a round.
+	Place *PlanPlace
+}
+
+// PlanPlace is a Unit's spec.place.
+type PlanPlace struct {
+	Repository string `yaml:"repository"`
+	Path       string `yaml:"path"`
 }
 
 // PlanUse is one entry of a Unit's spec.uses.
@@ -422,6 +432,7 @@ type planUnitSpec struct {
 	Operations     *planOperations `yaml:"operations"`
 	ConnectorRefs  []string        `yaml:"connectorRefs"`
 	Uses           []PlanUse       `yaml:"uses"`
+	Place          *PlanPlace      `yaml:"place"`
 }
 
 type planOperations struct {
@@ -541,7 +552,7 @@ func decodePlanSpec(node *yaml.Node, o *PlanObject) error {
 	o.Bundle, o.Framework, o.Standard = spec.BundleRef.name(), spec.FrameworkRef.Name, spec.StandardRef.name()
 	o.Compute, o.Deployment = spec.ComputeRef.name(), spec.DeploymentRef.name()
 	o.Checks, o.Operations = spec.Checks, spec.Operations.choices()
-	o.Connectors, o.Uses = spec.ConnectorRefs, spec.Uses
+	o.Connectors, o.Uses, o.Place = spec.ConnectorRefs, spec.Uses, spec.Place
 	return nil
 }
 
@@ -761,6 +772,10 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 // is one the Unit could take.
 func checkGrown(current CurrentModel, before, o PlanObject, refuse func(string, string, ...any)) {
 	subject := o.Ref().String()
+	if o.Place != nil && (before.Place == nil || *o.Place != *before.Place) {
+		refuse(subject, "place can't change: a Unit keeps the repository and the folder it was made in, so "+
+			"write it as it is or leave it out")
+	}
 	for _, name := range before.Connectors {
 		if !slices.Contains(o.Connectors, name) {
 			refuse(subject, "connectorRefs drops %q; a plan takes nothing away, so keep it", name)

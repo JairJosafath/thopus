@@ -64,6 +64,9 @@ func StoryObjects(s Story) []model.PlanObject {
 		for _, u := range spec.Uses {
 			obj.Uses = append(obj.Uses, model.PlanUse{Unit: u.Unit, Bundles: u.Bundles})
 		}
+		if p := spec.Place; p != nil {
+			obj.Place = &model.PlanPlace{Repository: p.Repository, Path: p.Path}
+		}
 		out = append(out, obj)
 	}
 	return out
@@ -92,6 +95,9 @@ func StoryObject(ns, problem string, o model.PlanObject) (APIObject, error) {
 			ConnectorRefs:  slices.Clone(o.Connectors),
 			Uses:           unitUses(o.Uses),
 		}}
+	if p := o.Place; p != nil {
+		unit.Spec.Place = &factoryv1beta1.UnitPlace{Repository: p.Repository, Path: p.Path}
+	}
 	return unit, nil
 }
 

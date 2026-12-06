@@ -31,7 +31,6 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
-	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
 // adoptsBare reports whether the Unit adopts its repository with no
@@ -103,12 +102,7 @@ func protection(ctx context.Context, c client.Reader,
 			return model.CI{}, ports.BranchRule{}, fmt.Errorf("listing the Units of repository %s: %w",
 				unit.Repository(), err)
 		}
-		standard = slices.Clone(standard)
-		for i := range units.Items {
-			if u := &units.Items[i]; u.Repository() == unit.Repository() && u.Path() != "" {
-				standard = append(standard, scaffold.UnitIdentityPath(u.Path()))
-			}
-		}
+		standard = append(slices.Clone(standard), modelfacts.SharedIdentityPaths(unit, units.Items)...)
 	}
 	return ci, modelfacts.Rule(ci, standard), nil
 }

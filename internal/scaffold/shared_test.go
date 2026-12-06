@@ -25,8 +25,9 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// sharedLayers are webshopLayers with a Standard keeping a check workflow
-// and a Deployment keeping an image workflow, and a Domain.
+// sharedLayers are webshopLayers with a Standard keeping a check workflow,
+// a Deployment keeping an image workflow and a Compute keeping a workflow of
+// its own, and a Domain.
 func sharedLayers() []Layer {
 	layers := webshopLayers()
 	standard := Layer{Side: model.SideStandard, Name: "python-standard", Ref: "v1.15.0", Files: tree(
@@ -34,8 +35,10 @@ func sharedLayers() []Layer {
 		"AGENTS.md.tmpl", "Unit {{ .Unit }}",
 		".thopus/ci/githubActions/.github/workflows/check.yaml", "name: check",
 	)}
-	layers[2].Files[".thopus/ci/githubActions/.github/workflows/image.yaml.tmpl"] = File{
-		Data: []byte("name: image of {{ .Path }}")}
+	layers[2].Files[".thopus/ci/githubActions/.github/workflows/image.yaml"] = File{
+		Data: []byte("name: image of the folder each tag names")}
+	layers[1].Files[".thopus/ci/githubActions/.github/workflows/metrics.yaml.tmpl"] = File{
+		Data: []byte("name: metrics of {{ .Path }}")}
 	domain := Layer{Side: model.SideDomain, Name: "webshop", Ref: "v1.2.0", Files: tree("README.md", "shops")}
 	return []Layer{layers[0], standard, layers[1], layers[2], layers[3], domain}
 }
@@ -63,7 +66,8 @@ func TestBuildInFolderFirstUnit(t *testing.T) {
 		".devcontainer/compose.yaml",
 		".devcontainer/devcontainer.json",
 		".github/workflows/check.yaml",
-		".github/workflows/orders-api-image.yaml",
+		".github/workflows/image.yaml",
+		".github/workflows/orders-api-metrics.yaml",
 		".thopus.yaml",
 		"AGENTS.md",
 		"GNUmakefile",
@@ -81,8 +85,8 @@ func TestBuildInFolderFirstUnit(t *testing.T) {
 	if got := res.Files.Paths(); !slices.Equal(got, want) {
 		t.Fatalf("paths =\n  %v\nwant\n  %v", got, want)
 	}
-	if got := string(res.Files[".github/workflows/orders-api-image.yaml"].Data); got != "name: image of orders" {
-		t.Errorf("the Unit's workflow renders with its folder: %q", got)
+	if got := string(res.Files[".github/workflows/orders-api-metrics.yaml"].Data); got != "name: metrics of orders" {
+		t.Errorf("the Unit's own workflow renders with its folder: %q", got)
 	}
 	root, err := ParseIdentity(res.Files[IdentityPath].Data)
 	if err != nil {
@@ -114,7 +118,7 @@ func TestBuildInFolderLaterUnit(t *testing.T) {
 		t.Fatalf("BuildInFolder() error = %v", err)
 	}
 	want := []string{
-		".github/workflows/catalog-api-image.yaml",
+		".github/workflows/catalog-api-metrics.yaml",
 		".thopus.yaml",
 		"GNUmakefile",
 		"catalog/.thopus.yaml",

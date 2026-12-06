@@ -158,7 +158,8 @@ func (r *ProblemReconciler) pypiIndex(ctx context.Context, run *roundApply, name
 	if err != nil {
 		return "", err
 	}
-	index := provider.Repository(name).PyPIIndex
+	provider = forUnit(provider, &c)
+	index := provider.Repository(c.Repository()).PyPIIndex
 	run.uses.indexes[name] = index
 	return index, nil
 }
@@ -177,9 +178,10 @@ func (r *ProblemReconciler) roundReleaseTag(ctx context.Context, run *roundApply
 	if err != nil {
 		return "", err
 	}
+	provider = forUnit(provider, &c)
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	milestones, err := provider.ListAllMilestones(gitCtx, provider.Repository(name))
+	milestones, err := provider.ListAllMilestones(gitCtx, provider.Repository(c.Repository()))
 	if err != nil {
 		return "", err
 	}
