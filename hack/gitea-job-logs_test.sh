@@ -17,10 +17,12 @@ G=http://gitea:3000
 mkdir -p "$T/bin" "$T/api"
 # The fake curl: the last argument is the URL; its path under /api/v1/, with
 # / and ? and & as _, names the answer's file; none is a 404. It records the
-# credential it was given.
+# credential it was given on a config on stdin (-K -), and any argument
+# that holds the password.
 cat >"$T/bin/curl" <<EOF
 #!/usr/bin/env bash
-for a; do case \$a in -u) creds=1 ;; *) [ -n "\${creds:-}" ] && { echo "\$a" >>"$T/creds"; creds=; } ;; esac; done
+for a; do case \$a in *s3cret*) echo "\$a" >>"$T/argv-creds" ;; esac; done
+for a; do [ "\$a" = - ] && sed -n 's/^user = "\\(.*\\)"\$/\\1/p' >>"$T/creds"; done
 url=\${!#}
 f="$T/api/\$(sed -e 's|^$G/api/v1/||' -e 's|[/?&=]|_|g' <<<"\$url")"
 [ -f "\$f" ] || { echo "curl: (22) 404" >&2; exit 22; }
@@ -71,6 +73,7 @@ check "the newest MAX_JOBS jobs' logs" "$(cd "$out" && ls ./*.log | sort | tr '\
 check "each log is its last LOG_LINES lines" "$(wc -l <"$out/webshop.orders-cli.9.log"):$(tail -1 "$out/webshop.orders-cli.9.log")" \
   "10:job 9 line 1000"
 check "a job's log as it is" "$(cat "$out/webshop.stand-in-demo.7.log")" "make: *** [Makefile:36: fmt-check] Error 1"
+check "the credential is in no curl argument" "$(cat "$T/argv-creds" 2>/dev/null)" ""
 check "the credential goes to curl, not the files" "$(sort -u "$T/creds"):$(grep -rc s3cret "$out" | grep -vc ':0$')" "admin:s3cret:0"
 
 # A log Gitea doesn't give is said.
