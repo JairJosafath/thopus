@@ -230,6 +230,55 @@ var _ = Describe("Git events", func() {
 		}
 	})
 
+	It("maps a delivery in a repository Units share to the Units whose folders it touches (#270)", func() {
+		ns := newProjectNamespace()
+		createFactory(ns)
+		orders := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		orders.Spec.Place = &factoryv1beta1.UnitPlace{Repository: "shop", Path: "orders"}
+		catalog := newUnit(ns, "catalog-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		catalog.Spec.Place = &factoryv1beta1.UnitPlace{Repository: "shop", Path: "catalog"}
+		issue := newTask(ns, "catalog-3", "")
+		issue.Spec.UnitRef.Name, issue.Spec.Issue = "catalog-api", 3
+		mustCreate(newHandProblem(ns, "webshop-core"), orders, catalog, newCrew(ns), newCrewOf(ns, "catalog-api"),
+			issue)
+		Eventually(func(g Gomega) {
+			var t factoryv1beta1.Task
+			g.Expect(managerClient.Get(ctx, key(ns, "catalog-3"), &t)).To(Succeed())
+			for _, n := range []string{"orders-api", "catalog-api"} {
+				var crew factoryv1beta1.Crew
+				g.Expect(managerClient.Get(ctx, key(ns, n), &crew)).To(Succeed())
+				var u factoryv1beta1.Unit
+				g.Expect(managerClient.Get(ctx, key(ns, n), &u)).To(Succeed())
+			}
+		}).Should(Succeed())
+		names := func(reqs []reconcile.Request) []string {
+			out := make([]string, 0, len(reqs))
+			for _, r := range reqs {
+				out = append(out, r.Name)
+			}
+			return out
+		}
+		push := func(paths ...string) GitEvent {
+			return GitEvent{Namespace: ns, Provider: orders.Spec.GitProviderRef.Name,
+				Event: ports.Event{Repository: "shop", Branch: "main", Paths: paths}}
+		}
+		c := managerClient
+		Expect(names(gitEventUnitRequest(c)(ctx, push("orders/app/main.py")))).To(Equal([]string{"orders-api"}))
+		Expect(names(gitEventCrewRequests(c)(ctx, push("catalog/app/main.py")))).To(Equal([]string{"catalog-api"}))
+		Expect(names(gitEventUnitRequest(c)(ctx, push("Makefile")))).To(Equal([]string{"catalog-api", "orders-api"}),
+			"the root holds what every Unit shares")
+		Expect(names(gitEventUnitRequest(c)(ctx, push()))).To(Equal([]string{"catalog-api", "orders-api"}),
+			"a delivery naming no paths concerns every Unit of the repository")
+		Expect(gitEventUnitRequest(c)(ctx, GitEvent{Namespace: ns, Provider: orders.Spec.GitProviderRef.Name,
+			Event: ports.Event{Repository: "orders-api"}})).To(BeEmpty(), "no Unit's repository is named after it")
+
+		By("finding a Task of a Unit in a shared repository by its issue")
+		Eventually(func() []string {
+			return names(gitEventTaskRequests(c)(ctx, GitEvent{Namespace: ns, Provider: orders.Spec.GitProviderRef.Name,
+				Event: ports.Event{Repository: "shop", Number: 3}}))
+		}).Should(Equal([]string{"catalog-3"}))
+	})
+
 	It("stretches the polls that wait for the host to 10 minutes while deliveries arrive (#1222)", func() {
 		ns := newProjectNamespace()
 		readyUnit(ns)

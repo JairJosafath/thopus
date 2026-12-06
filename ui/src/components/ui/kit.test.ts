@@ -289,7 +289,7 @@ describe('Stage tile', () => {
 
   it.each([false, true])('with onSelect it is a button, pressed when selected (%s)', async (selected) => {
     const onSelect = vi.fn()
-    const el = await render(createElement(StageTile, { step: '1 · Brief', count: 0, selected, onSelect }))
+    const el = await render(createElement(StageTile, { step: '1 · Problem', count: 0, selected, onSelect }))
     const b = el.querySelector('button.stage-tile')!
     expect(b.getAttribute('aria-pressed')).toBe(String(selected))
     expect(b.querySelector('.stage-tile-detail')).toBeNull()

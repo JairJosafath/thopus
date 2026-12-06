@@ -8,6 +8,9 @@
 # platform: the Dockerfile RUNs only in stages FROM --platform=$BUILDPLATFORM.
 # Without a Dockerfile it pushes nothing. Running it again pushes the tag
 # again. .gitlab-ci.yml, which thopus writes, takes this file in.
+# In a repository Units share (#270), a tag <folder>/v1.2.3 releases the Unit
+# in that folder: it builds that folder's Dockerfile and pushes
+# $CI_REGISTRY_IMAGE/<folder>:v1.2.3.
 build-image:
   # The job runs on a runner the project has that runs privileged Docker
   # services, as BuildKit needs: GitLab.com's shared runners do.
@@ -18,13 +21,15 @@ build-image:
     DOCKER_TLS_CERTDIR: /certs
   timeout: 60 minutes
   rules:
-    - if: $CI_COMMIT_TAG =~ /^v/
+    - if: $CI_COMMIT_TAG =~ /(^|\/)v/
   script:
     # The builder is the job's own and goes with it; the SBOM scanner is
     # pinned by digest.
     - |
-      if [ ! -f Dockerfile ]; then
-        echo "No Dockerfile at the root: no image to build, nothing pushed."
+      dir=. image=$CI_REGISTRY_IMAGE version=$CI_COMMIT_TAG
+      case $CI_COMMIT_TAG in */*) dir=${CI_COMMIT_TAG%/*} image=$CI_REGISTRY_IMAGE/${CI_COMMIT_TAG%/*} version=${CI_COMMIT_TAG##*/} ;; esac
+      if [ ! -f "$dir/Dockerfile" ]; then
+        echo "No Dockerfile in $dir: no image to build, nothing pushed."
         exit 0
       fi
       printf '%s' "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
@@ -37,8 +42,8 @@ build-image:
         --attest type=provenance,mode=min \
         --label "org.opencontainers.image.source=$CI_PROJECT_URL" \
         --annotation "index:org.opencontainers.image.source=$CI_PROJECT_URL" \
-        --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG" \
+        --tag "$image:$version" \
         --metadata-file metadata.json \
         --push \
-        .
-      echo "Pushed $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG, index $(sed -n 's/.*"containerimage.digest": *"\([^"]*\)".*/\1/p' metadata.json)"
+        "$dir"
+      echo "Pushed $image:$version, index $(sed -n 's/.*"containerimage.digest": *"\([^"]*\)".*/\1/p' metadata.json)"

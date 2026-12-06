@@ -194,6 +194,7 @@ type giteaDelivery struct {
 	Repository *struct {
 		Name string `json:"name"`
 	} `json:"repository"`
+	Commits []ports.PushedCommit `json:"commits"`
 }
 
 // ParseEvent checks X-Gitea-Signature, the hex HMAC-SHA256 of body under
@@ -236,5 +237,6 @@ func (g *gitea) ParseEvent(header func(string) string, body, secret []byte) (por
 	case d.RefType == "branch":
 		event.Branch = d.Ref
 	}
+	event.Paths = ports.PushedPaths(d.Commits)
 	return event, nil
 }

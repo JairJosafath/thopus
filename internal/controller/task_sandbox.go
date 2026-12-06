@@ -456,6 +456,12 @@ func runEnv(run sandboxRun) []corev1.EnvVar {
 		secretEnv(agentrunner.EnvGitToken, run.gitSecret, "token"),
 		{Name: agentrunner.EnvGitCredentialsDir, Value: agentrunner.GitCredentialsDir},
 	}
+	if run.unit.Path() != "" {
+		// #270: the shared repository's GNUmakefile runs the Standard's
+		// targets in this Unit's folder alone.
+		env = append(env, corev1.EnvVar{Name: agentrunner.EnvUnitPath, Value: run.unit.Path()},
+			corev1.EnvVar{Name: "UNITS", Value: run.unit.Name})
+	}
 	if score := task.Spec.Score; score != nil {
 		// A judge's criteria go apart from the evidence in its goal.
 		criteria, _ := json.Marshal(score.Criteria)

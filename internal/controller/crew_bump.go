@@ -111,6 +111,7 @@ func (r *CrewReconciler) fileBump(ctx context.Context, ns string, bump model.Bum
 	if err != nil {
 		return ports.Issue{}, false, err
 	}
+	provider = forUnit(provider, &bundler)
 	repo := provider.Repository(bundler.Repository())
 	gitCtx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()

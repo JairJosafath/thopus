@@ -289,3 +289,27 @@ func TestTriageTickNeedsATriageStore337(t *testing.T) {
 		t.Error("TriageTick with a triager on a store that keeps no Triage Tasks: no error")
 	}
 }
+
+// #270: in a repository Units share, the Crew takes only its Unit's
+// issues, labelled unit/<name>, and hands no other Unit's back.
+func TestCrewTickSharedRepository270(t *testing.T) {
+	g, repo, rt := crewHost(t)
+	own := g.AddIssue(owner, unit, "Add orders", criteria, []string{model.LabelReady, model.UnitLabel(unit)})
+	g.AddIssue(owner, unit, "Add products", criteria, []string{model.LabelReady, model.UnitLabel("catalog-api")})
+	g.AddIssue(owner, unit, "Unlabelled", "no criteria", []string{model.LabelReady})
+	in := crewInput(repo, 3)
+	in.Shared = true
+	res, err := engine.CrewTick(context.Background(), rt, g, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := started(rt); !slices.Equal(got, []int{own}) {
+		t.Errorf("started %v, want only #%d, the Unit's own", got, own)
+	}
+	if len(res.Step.NotReady) != 0 {
+		t.Errorf("handed back %+v, want none: the unlabelled issue is no Unit's", res.Step.NotReady)
+	}
+	if labels := g.RepoLabels(owner, unit); !slices.Contains(labels, model.UnitLabel(unit)) {
+		t.Errorf("the repository's labels %+v lack %s", labels, model.UnitLabel(unit))
+	}
+}
