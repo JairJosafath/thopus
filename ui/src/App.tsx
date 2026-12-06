@@ -254,8 +254,14 @@ export default function App() {
   const openNewProblem = useCallback(() => setProblemOpen(true), [])
   const primaryAction =
     canCreateProblem && inNamespace(area) ? (
-      <Button className="topbar-action" onClick={openNewProblem}>
-        <PlusIcon size={16} />
+      // Secondary and small, as the UX review's R-007 has it: Primary is the view's own decision.
+      <Button
+        variant="secondary"
+        size="s"
+        className="topbar-action"
+        icon={<PlusIcon size={16} />}
+        onClick={openNewProblem}
+      >
         <span>New problem</span>
       </Button>
     ) : undefined
