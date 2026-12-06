@@ -57,7 +57,7 @@ any Task: the pull request, the checks, the review and the merge.
 | #268 `cmd/thopus`, #294 `thopus mcp` | kept: step 6 teaches `next`, `claim`, `heartbeat`, `done` and `release` to answer an operator's offer (decision 14) |
 | #269 hosts, #292, #293, #295 to #300 | kept as filed; nothing here changes them |
 | #121 the chart's Gitea has no address outside the cluster | kept: once it has one, an agent anywhere reaches the chart's Gitea; nothing here waits for it |
-| #57, #58, #259 | kept: an agent on GitHub waits for #81 (`provider: github`); #58's harnesses run in the sandbox and are entries of the runner's table, where `external` is in the enum and not in that table (step 1); #259, closed since by #301, ships the Standards' `.claude/agents/`, which an outside Claude Code session opened in the Container's worktree finds (no-cluster decision 6) |
+| #57, #58, #259 | kept: an agent on GitHub waits for #81 (`provider: github`); #58's harnesses run in the sandbox and are entries of the runner's table, where `external` is in the enum and not in that table (step 1); #259, closed since by #301, ships the Standards' `.claude/agents/`, which an outside Claude Code session opened in the Unit's worktree finds (no-cluster decision 6) |
 
 ## Decisions, and why
 
@@ -111,7 +111,7 @@ any Task: the pull request, the checks, the review and the merge.
      lease's length it is a Needs-you item and goes on waiting.
    - *Done.* `done` counts once the commit it names is the branch's head.
      The operator then opens the pull request as it does today, as the
-     Container's bot (`task_actions.go:248-262`; decision 12).
+     Unit's bot (`task_actions.go:248-262`; decision 12).
    - *Silent.* When the lease and the grace look past, the operator posts
      an `ended` that says so. It counts only if the host's stamp on it is
      later than the last counted `claim` or `renew` by the lease and the
@@ -176,12 +176,12 @@ any Task: the pull request, the checks, the review and the merge.
 7. **One account per external Agent, named in its spec; the factory gives
    and takes its access.** `external.account` is a login on the Git host.
    While a Crew names the Agent, the operator makes that account a
-   collaborator with write access to the Container's repository, and
+   collaborator with write access to the Unit's repository, and
    takes it away after (decision 13): that is how one agent is revoked,
    on one repository. The token is the account's own, made and revoked on
    the host by its holder. The factory bounds the account, not the token
    (`OwnCredential`). Refused, and no work offered: an account that is
-   the operator's (`AccountIsOperators`), a Container's bot or another
+   the operator's (`AccountIsOperators`), a Unit's bot or another
    Agent's (`AccountInUse`), one that writes the repository some other
    way, as through a team (`AccountAlreadyWrites`: only what the
    operator gave is its to take), or one whose access is administration
@@ -194,7 +194,7 @@ any Task: the pull request, the checks, the review and the merge.
    hour. The ports have no call for a named account, so step 2 adds three.
 8. **Told apart by account, and never counted as a person.** The operator
    acts as the GitProvider's account, an in-cluster agent as the
-   Container's bot (`model.AgentUsername`; on GitHub, the App), an outside
+   Unit's bot (`model.AgentUsername`; on GitHub, the App), an outside
    agent as its own: the host stamps each comment with it. The operator
    takes as a round's change only the commit a counted `done` names. The
    pull request's description names the Agent, its account and
@@ -230,35 +230,35 @@ any Task: the pull request, the checks, the review and the merge.
     the `done` marker: nobody can check it, and the same series feed the
     metrics and the Benchmarks.
 12. **An outside run is prepared as a sandbox run is, less the model
-    credential: the Container's bot and its Git Secret exist before the
+    credential: the Unit's bot and its Git Secret exist before the
     first offer.** Only a sandbox run's preparation makes them today
     (`ensureAgentGit`, `task_actions.go:424`, `:537-549`), and `openPR`
-    signs in with that Secret (`:251`, `:1349`): a Container whose first
+    signs in with that Secret (`:251`, `:1349`): a Unit whose first
     Task ran outside would have no bot to open its pull request. Why the
     bot still opens it: the host refuses a review of one's own pull
     request, and the operator's account reviews (`:1337-1340`). The
     bot's token stays in the cluster.
-13. **The Container records the access, and its reconciler takes it
+13. **The Unit records the access, and its reconciler takes it
     away.** That reconciler gives the access, lists the accounts in
     `status.outsideAccounts`, which it alone writes
     (`container_controller.go:384`), and removes each one no Crew of the
-    Container leads to any more: the spot names another Agent, the Agent
+    Unit leads to any more: the spot names another Agent, the Agent
     is deleted or names another account, or the Crew is deleted. A
-    finalizer holds the Container while one is listed, so deleting the
-    Container removes the access first. It never strands the deletion,
-    by the rule a Brief's bot has (`deleteBot`,
+    finalizer holds the Unit while one is listed, so deleting the
+    Unit removes the access first. It never strands the deletion,
+    by the rule a Problem's bot has (`deleteBot`,
     `brief_workspace.go:195-233`): with the GitProvider or its Secret
     gone there is no host to ask, and the access is left; a host that
     fails is asked again every 30 seconds until the namespace is
     terminating or ten minutes have passed since the deletion (the
-    Brief's `BotDeleteTimeout`, `brief_controller.go:120`), and then the
+    Problem's `BotDeleteTimeout`, `brief_controller.go:120`), and then the
     access is left too. What is left is said in an Event that names the
     account and the repository, `OutsideAccessLeft`: that account writes
     the repository until a person removes it on the host. Why not the
     Agent or the Crew: an Agent has no status and no reconciler
     (`agent_types.go:116-128`), and a Crew has no finalizer and stops at
     `AgentNotFound` first (`crew_controller.go:182-187`). A Task made by
-    hand runs outside only while a Crew of its Container names its Agent
+    hand runs outside only while a Crew of its Unit names its Agent
     in that role, as the Crew is what gives the access; otherwise it
     stops, `ExternalNotAllowed`.
 14. **The operator schedules; an outside agent only answers.** The offer
@@ -314,7 +314,7 @@ Each is a new issue; "tier" is AGENTS.md's. No step needs Kind or e2e.
 | 1. The `external` harness in the API, and where it may stand | the enum value, `spec.external`, decision 5's rules and function; an allowed spot waits, `ExternalNotBuilt`, until step 4 | | tier 4: each CEL rule's failing case (a role outside the enum; an empty `roles`; `external` without the harness and the reverse; each of `image`, `model`, `credentialsSecretRef`, `resources` and `env` beside it; a sandbox Agent without an `image`; a harness changed in place; a lease or a grace outside its bounds); a Crew whose reviewer is external waits `ExternalNotAllowed` and starts no Task, and so do a hand-made Task and one whose external `agentRef` has no `reviewerRef`, where the Agent would review its own work; tier 1: the function's table, a row per role; `TestTheHarnessEnumIsTheRunnersTable` reads the runner's table plus `external`; tier 2: a sample Agent passes `make validate-yaml`; `test/compat` passes |
 | 2. Ports: a named account's access to a repository | GitHost gains reading an account's access (none, read, write, administration; what a host reports above write, Gitea's `owner` included, or in a word the adapter does not know, reads as administration), giving write and removing it; the fake, Gitea and GitHub; the GitProvider's status gains the operator's login | | tier 1: the GitHost contract's new subtests on the fake and `githubtest` (given, read back, removed; an administrator read as one; a level the adapter does not know read as administration; an account that does not exist is an error that names it); tier 3: the same on Gitea, a site administrator included |
 | 3. The markers of an offered run | `internal/model`: a `RunState` from an issue's comments, the branch's head, the two accounts, the lease and a time; and the offer's text, from `internal/method`'s work order | #266, #267 | tier 1: a table row for each sentence of decision 3, a marker from any other account changing nothing, a comment that quotes a marker after other text counting as none, and the `ended` that came too early; the offer holds every part decision 3 names and the loss line, fences the round's feedback as issue text is fenced, and holds nothing of the model's context |
-| 4. The operator offers, waits and ends a run | the controller's outside path for an implementer and a spec writer; the preparation (12); access given, recorded in the Container's `status.outsideAccounts` and removed, with the Container's finalizer (7, 13); `FactoryAccount` and the pull request's line (8); the run's record (11); the condition and the two last lines; `--external-recheck` | 1, 2, 3 | tier 4, on the fake host with a test posting the agent's markers: a Task from offer to merge with no Sandbox made; the first Task of a Container, its implementer outside, gets its pull request opened as the Container's bot; a silent run offered twice more, then a failed round; `done` for a commit that is not the head waits; an outside account's approval leaves a spec waiting for a person; access removed when the Crew stops naming the Agent, when the Agent is deleted, when its account changes, when the Crew is deleted and when the Container is; a Container deleted while the host fails the removal is held and then let go after the timeout, and one whose GitProvider is gone goes at once, each with an `OutsideAccessLeft` Event that names the account; an account that already writes the repository refused, and each other refused account of decision 7; a hand-made Task with no Crew naming its Agent stops |
+| 4. The operator offers, waits and ends a run | the controller's outside path for an implementer and a spec writer; the preparation (12); access given, recorded in the Unit's `status.outsideAccounts` and removed, with the Unit's finalizer (7, 13); `FactoryAccount` and the pull request's line (8); the run's record (11); the condition and the two last lines; `--external-recheck` | 1, 2, 3 | tier 4, on the fake host with a test posting the agent's markers: a Task from offer to merge with no Sandbox made; the first Task of a Unit, its implementer outside, gets its pull request opened as the Unit's bot; a silent run offered twice more, then a failed round; `done` for a commit that is not the head waits; an outside account's approval leaves a spec waiting for a person; access removed when the Crew stops naming the Agent, when the Agent is deleted, when its account changes, when the Crew is deleted and when the Unit is; a Unit deleted while the host fails the removal is held and then let go after the timeout, and one whose GitProvider is gone goes at once, each with an `OutsideAccessLeft` Event that names the account; an account that already writes the repository refused, and each other refused account of decision 7; a hand-made Task with no Crew naming its Agent stops |
 | 5. Who registers | the admission policy of decision 9, in `config/policy` and the chart | 1 | tier 4: a ServiceAccount's write refused, a person's taken, a `delegateOf` naming someone else refused; the operator's write of an ownerReference on an external Agent taken; a writer named `system:admin` taken; tier 2: `make validate-yaml` and the chart's test render it |
 | 6. `thopus` answers an offer | `next`, `claim`, `heartbeat`, `done`, `release` and their MCP tools, for an account that works a Crew's repository (decision 14) | #268, #267, 3; the tools with #294 | tier 1, on the ports' fake, with the operator's login set: `next` lists an unclaimed offer that names the account; a `status/ready` issue is neither listed nor claimed, and no branch is made; a claim on the operator's offer posts one marker; an offer from any other account is refused and posts nothing; `done` names the pushed head |
 | 7. A triager outside | a Triage Task's run from a `done` that carries the decision | 4 | tier 1: the decision parsed by the parser the runner uses, moved to `internal/model`; tier 4: an outside triage applied, and a malformed one refused as today |
@@ -363,7 +363,7 @@ session's (AGENTS.md), are in
   `ExternalNotBuilt` where it may, until step 4 replaces that wait with
   the outside path. Both are the `Progressing` condition, the phase stays
   `Pending`, and the Task wakes on the Agent's change (its watch also
-  reads `verifierRef` now). Neither the Brief, the Scorer nor the
+  reads `verifierRef` now). Neither the Problem, the Scorer nor the
   Benchmark checks: each runs its Agent only through a Task, which stops.
 - **The harness test.** `TestTheHarnessEnumIsTheRunnersTable` reads the
   enum as the runner's table plus `external`, and fails if the runner ever
@@ -407,7 +407,7 @@ Checked first on Gitea 1.27.3, the chart's pin, with `make gitea-local`
 administrator, an administrator of the repository and the account about
 itself, and 403 to anyone else, so the operator, a site administrator,
 asks of anyone. A site administrator reads `owner`, so `admin`; any
-account reads `read` on a public repository, which the Container
+account reads `read` on a public repository, which the Unit
 repositories are, and `none` on a private one. A missing account is 404 to
 the read and 422 to the give and the removal.
 
@@ -445,11 +445,11 @@ plan left open, and why:
   count a second rerun. `thopus` (#310) reads the line as before: the key is
   one more word.
 - **The gate, before the tick.** A Task with an outside spot goes on only
-  when a Crew of its Container names the Agent in that spot (else
-  `ExternalNotAllowed`, which a hand-made Task meets), and the Container
+  when a Crew of its Unit names the Agent in that spot (else
+  `ExternalNotAllowed`, which a hand-made Task meets), and the Unit
   lists the account as `Given`; until then it waits `WaitingForAccess`,
   `AccountNotInvited`, or the refusal's own reason. It wakes on a change to
-  the Container's `outsideAccounts`.
+  the Unit's `outsideAccounts`.
 - **The record.** `status.outsideAccounts` is keyed by Agent, each with its
   account and a state: `Given`, `NotInvited` (given, the host reads none:
   an invitation on GitHub, and the record written just before the give)
@@ -458,8 +458,8 @@ plan left open, and why:
   is never removed on the host. The finalizer `factory.thopus.io/outside-access`
   is on while a `Given` or `NotInvited` entry is listed. Two external
   Agents naming one account are both refused, unless one was given first.
-  Access is given only to a Ready Container's repository, and a Crew that
-  stops `ExternalNotAllowed` gives none. The Container's reconciler now
+  Access is given only to a Ready Unit's repository, and a Crew that
+  stops `ExternalNotAllowed` gives none. The Unit's reconciler now
   watches Agents and hears of a Crew's spec change.
 - **The run's record and cost.** An outside run is recorded in
   `status.runs` with `harness: external`, the Agent, its role and no cost,
@@ -491,7 +491,7 @@ access taken away for each of the five causes, a deletion held while the
 host fails and let go after the timeout, one whose GitProvider is gone let
 go at once, and each refused account), step 1's hand-made Task now stopped
 for want of a Crew, and `Agent slots`. Protected path changed:
-`dist/chart/` (the Container CRD's copy, `values.yaml`'s
+`dist/chart/` (the Unit CRD's copy, `values.yaml`'s
 `externalAgents.recheck`, and the manager's `--external-recheck`).
 
 ## Step 5, as built
@@ -565,7 +565,7 @@ Choices the plan left open, and why:
   then replays the markers with that offer's lease and grace, as the
   operator will.
 - **Which repositories.** The client reads the project repository's
-  model files, as no-cluster's does, and looks at the Containers its Crews
+  model files, as no-cluster's does, and looks at the Units its Crews
   name: the outside agent's person keeps the model (`thopus import` writes
   it from a cluster). On each it reads only the `status/in-progress`
   issues, which the operator labels the Tasks it started; a
@@ -616,7 +616,7 @@ the plan left open, and why:
 - **`ExternalNotBuilt` is gone.** Nothing stops at it any more, so the
   reason left `internal/model` with the stop. A Triage Task with an
   outside triager passes the same gate as an implementer's (a Crew of its
-  Container names it as its triager, the Container lists its account as
+  Unit names it as its triager, the Unit lists its account as
   `Given`), as a Crew gives every outside spot it names access, its
   triager's included.
 - **The triager's turn is the outside Workers' too.** `outsideRole` takes
@@ -668,7 +668,7 @@ path is changed.
 ## Step 8, as built
 
 #312. The UI marks an outside spot; it decides nothing, and shows what the
-Crew, the Container and the Task say. Screenshots, rendered from the UI's
+Crew, the Unit and the Task say. Screenshots, rendered from the UI's
 test fixtures: [312-outside-crew.png](../screenshots/312-outside-crew.png)
 and [312-outside-task.png](../screenshots/312-outside-task.png). Choices
 the plan left open, and why:
@@ -683,7 +683,7 @@ the plan left open, and why:
   and the triager too, the two other spots an external Agent fills, and a
   panel *Outside the cluster* says the `OutsideAgents` condition's message
   as the operator wrote it, each spot with its Agent and account, where
-  the account's access stands from the Container's `status.outsideAccounts`
+  the account's access stands from the Unit's `status.outsideAccounts`
   (given, waiting on its invitation, or refused with the operator's
   message), and the loss table. Before the operator sets the condition the
   panel says so rather than inventing the words.
@@ -727,7 +727,7 @@ main. Choices the plan left open, and why:
   three and says where they come from. The walk (#371) checks they are
   enough.
 - **The agent's model is a copy, with the forwarded address.** `thopus`
-  reads the Crews and Containers from model files, and sends the token
+  reads the Crews and Units from model files, and sends the token
   only to the host it is for (`THOPUS_GIT_HOST`), refusing a GitProvider
   on another. On the chart's Gitea the GitProvider's `url` is the
   in-cluster one, so the guide has the person import the namespace with

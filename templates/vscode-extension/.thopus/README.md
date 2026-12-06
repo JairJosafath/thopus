@@ -15,7 +15,7 @@ run in plain Node.
 - **Package:** `name` is the Unit, `displayName` its display name,
   `publisher` the project, version `0.0.1`, private and licensed as the repository is scaffolded (`UNLICENSED` with no license, #73);
   `engines.vscode` `^1.100.0` with `@types/vscode` 1.100.0. One command,
-  `<container>.sayHello`, under the display name's category; activation is
+  `<unit>.sayHello`, under the display name's category; activation is
   implicit through it.
 - **Build:** `esbuild.mjs` bundles `src/extension.ts` into `out/extension.js`
   (CommonJS, Node 20, `vscode` external); `vscode:prepublish` makes the

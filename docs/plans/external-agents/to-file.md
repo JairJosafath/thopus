@@ -52,10 +52,10 @@ run are the Agent's, which the offer states: the lease a `claim` carries
 - *Giving and taking access.* The record is written before the access is
   given and cleared after it is removed, so a stop between the two leaves
   an account to remove, never one the operator takes for somebody else's.
-  The Container's reconciler hears of a Crew's change only when its last
+  The Unit's reconciler hears of a Crew's change only when its last
   release changed (`container_controller.go:500`, `lastReleaseChanges`);
   it comes to hear of the spots and of the Agents. Its comments say a
-  Container carries no finalizer (`:113-114`, `:175`), and its reconcile
+  Unit carries no finalizer (`:113-114`, `:175`), and its reconcile
   of a deleted one only forgets (`container_controller.go:195-199`). The
   new finalizer goes on before the first account is recorded, as
   `holdForBot` goes before a bot (`brief_workspace.go:165-183`), and

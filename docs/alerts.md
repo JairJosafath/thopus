@@ -3,10 +3,10 @@
 thopus monitors no app itself: it scrapes nothing and holds no alert rules.
 It listens to the tools that do. An alert from Alertmanager, an issue alert
 from Sentry, or a small JSON body from any other tool becomes one `kind/bug`,
-`source/monitor`, `status/proposed` issue in the repository of the Container
+`source/monitor`, `status/proposed` issue in the repository of the Unit
 it concerns, and goes to triage like any issue. The same alert firing again
 is counted on that issue, at most once a `commentInterval`; past
-`dailyLimit` issues a day for a Container the rest are folded into one
+`dailyLimit` issues a day for a Unit the rest are folded into one
 "and N more" on the day's last issue; a resolved alert is said once and
 closes nothing. Why each rule is as it is:
 [plans/done/alerts.md](plans/done/alerts.md).
@@ -14,7 +14,7 @@ closes nothing. Why each rule is as it is:
 This page sets up one sender of each type. It assumes the chart is
 installed as release `thopus` in namespace `thopus-system`
 ([getting-started.md](getting-started.md)), and a Project in namespace
-`webshop` with Container `orders-api`.
+`webshop` with Unit `orders-api`.
 
 ## Where alerts are delivered
 
@@ -123,23 +123,23 @@ spec:
   secretRef:
     name: alertmanager-webhook
   # The label (Alertmanager), tag (Sentry) or field (generic) that names
-  # the Container. Default thopus_container.
-  containerLabel: thopus_container
+  # the Unit. Default thopus_unit.
+  unitLabel: thopus_unit
   # The label that names the namespace an app runs in; a Prometheus that
   # relabels has exported_namespace. Default namespace.
   namespaceLabel: namespace
-  # Where alerts go that name no Container: by namespace or Sentry project.
+  # Where alerts go that name no Unit: by namespace or Sentry project.
   routes:
-    - container: orders-api
+    - unit: orders-api
       namespace: orders
   commentInterval: 1h # the least time between two comments on one alert
-  dailyLimit: 5       # issues a day for one Container; the rest fold
+  dailyLimit: 5       # issues a day for one Unit; the rest fold
 ```
 
-An alert finds its Container in this order: the Container its
-`containerLabel` names; the first route whose `namespace` or `project` is
-the alert's; the one Container whose `spec.deploy` names an Argo CD
-DeployTarget with the alert's namespace as destination; the Container named
+An alert finds its Unit in this order: the Unit its
+`unitLabel` names; the first route whose `namespace` or `project` is
+the alert's; the one Unit whose `spec.deploy` names an Argo CD
+DeployTarget with the alert's namespace as destination; the Unit named
 like its Sentry project. An alert that finds none files nothing and is
 counted in `status.unmatched`, with why.
 
@@ -166,7 +166,7 @@ route:
   routes:
     - receiver: thopus
       matchers:
-        - thopus_container=~".+"
+        - thopus_unit=~".+"
       continue: true
 receivers:
   - name: default
@@ -192,7 +192,7 @@ spec:
   route:
     receiver: thopus
     matchers:
-      - name: thopus_container
+      - name: thopus_unit
         matchType: =~
         value: .+
   receivers:
@@ -213,10 +213,10 @@ namespace>` matcher to every route, so this config only takes alerts labelled
 with its own namespace. For alerts from other namespaces, set
 `alertmanagerConfigMatcherStrategy: None` on the Alertmanager resource.
 
-The route sends thopus the alerts that name a Container. To send alerts by
+The route sends thopus the alerts that name a Unit. To send alerts by
 the namespace their app runs in instead, match on that label (for example
-`namespace="orders"`) and let a route of the AlertSource, or the Container
-that deploys there, take them. An alert rule names its Container with a
+`namespace="orders"`) and let a route of the AlertSource, or the Unit
+that deploys there, take them. An alert rule names its Unit with a
 label:
 
 ```yaml
@@ -224,7 +224,7 @@ label:
   expr: sum(rate(http_requests_total{job="orders-api",code=~"5.."}[5m])) > 1
   for: 10m
   labels:
-    thopus_container: orders-api
+    thopus_unit: orders-api
   annotations:
     summary: orders-api answers 5xx
 ```
@@ -271,10 +271,10 @@ spec:
     name: sentry-webhook
 ```
 
-A Sentry issue is one alert, every event of it the same. Its Container is
-the tag `thopus_container` (`sentry_sdk.set_tag("thopus_container",
+A Sentry issue is one alert, every event of it the same. Its Unit is
+the tag `thopus_unit` (`sentry_sdk.set_tag("thopus_unit",
 "orders-api")`, or the SDK's `initialScope` tags), else a route by the
-project's slug, else the Container named like the project. Every other
+project's slug, else the Unit named like the project. Every other
 webhook Sentry sends is answered 202 and does nothing, so the integration
 never shows as failing.
 
@@ -288,7 +288,7 @@ A tool that can post JSON posts one alert a delivery:
 | `key` | what makes two deliveries the same alert; the title when absent |
 | `status` | `firing` (the default) or `resolved` |
 | `summary`, `description` | text for the issue |
-| `container`, `namespace` | where it goes (or the labels `containerLabel` and `namespaceLabel` name) |
+| `unit`, `namespace` | where it goes (or the labels `unitLabel` and `namespaceLabel` name) |
 | `startsAt`, `endsAt` | RFC 3339 times |
 | `url` | the link back, shown when it is `http` or `https` |
 | `labels`, `annotations` | objects of text |
@@ -310,7 +310,7 @@ spec:
 EOF
 
 key=$(kubectl -n webshop get secret probe-webhook -o jsonpath='{.data.secret}' | base64 -d)
-body='{"title":"Checkout probe fails","key":"checkout-probe","container":"orders-api","summary":"3 failures in a row"}'
+body='{"title":"Checkout probe fails","key":"checkout-probe","unit":"orders-api","summary":"3 failures in a row"}'
 sig=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$key" -r | cut -d' ' -f1)
 curl -sS -i https://alerts.example.com/alerts/webshop/probe \
   -H 'Content-Type: application/json' \
@@ -337,14 +337,14 @@ machine with `kubectl` and no Ingress,
 
 The answer comes before anything is filed, since Sentry gives a webhook one
 second. A 202 for an alert that files no issue means it was counted:
-`status.unmatched` says why one found no Container, and the alert's issue
+`status.unmatched` says why one found no Unit, and the alert's issue
 says how often it fired.
 
 ## The issue
 
 `Alert: <name>`, labelled `kind/bug`, `source/monitor` and
 `status/proposed`, so triage decides and the Crew's approval rules hold.
-The operator's own words come first (the Container, the source, since when,
+The operator's own words come first (the Unit, the source, since when,
 what is deployed where, the link back), then what the alert says, between
 `======== alert ========` and `======== end of alert ========`, in a code
 block. That text comes from the tool, and through it from whatever the app

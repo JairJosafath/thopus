@@ -6,13 +6,13 @@ naming this Connector in its `connectorRefs`.
 - **Supports:** `service`, `worker`, `job`
 - **Writes:** `deploy/k8s/connector-postgres.yaml` and `.env.example`. The
   manifests (since v1.2.0) run the database on Kubernetes, all named
-  `<container>-postgres`: a single-replica StatefulSet of
+  `<unit>-postgres`: a single-replica StatefulSet of
   `postgres:17.11-alpine` pinned by digest (user 70, a 1Gi volume,
   `pg_isready` probes), a headless Service, and a ConfigMap with
   `DATABASE_URL`, loaded by the Deployment layer through `envFrom`.
-- **Password:** from a Secret `<container>-postgres` with key `password`,
+- **Password:** from a Secret `<unit>-postgres` with key `password`,
   which you make before applying (`kubectl create secret generic
-  <container>-postgres --from-literal=password=...`). Postgres reads it as
+  <unit>-postgres --from-literal=password=...`). Postgres reads it as
   `POSTGRES_PASSWORD` and the app as `PGPASSWORD` (k8s-manifests sets it);
   `DATABASE_URL` holds no secret and the repository holds no password.
 - **Devcontainer:** `.thopus/compose.yaml.tmpl` becomes

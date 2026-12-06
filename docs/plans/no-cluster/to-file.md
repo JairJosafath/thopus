@@ -30,16 +30,16 @@ The Gitea adapter's rule names `Credentials.Username`
 (`gitea_agents.go:70`), which a token alone does not carry, so the port
 gains the credential's own login, as GitHub's adapter already asks for it
 (`github_host.go:255`). The binary comes by `go install` at the release's
-tag. Tests beyond the row: unset settings give the operator's flag defaults; `THOPUS_GIT_TOKEN` is read before `git credential fill`; on the ports' fake, one first commit with the operator's trailers and a protected `main`; a Relationship added later reads `AddedAfterScaffold` in `status`.
+tag. Tests beyond the row: unset settings give the operator's flag defaults; `THOPUS_GIT_TOKEN` is read before `git credential fill`; on the ports' fake, one first commit with the operator's trailers and a protected `main`; a Connector added later reads `AddedAfterScaffold` in `status`.
 
 **Step 2, the method bundle** (#266; decisions 5 to 7). A work order holds
-the issue between its markers, the branch, the Container's `AGENTS.md` and
+the issue between its markers, the branch, the Unit's `AGENTS.md` and
 role guide to read, when to call `thopus heartbeat`, and how to say done.
 The block that fences an issue's text (`issueBlock`,
 `internal/agentrunner/prompt.go:64`) moves to `internal/model`, so both
 runtimes use one. The playbook's plan format is rendered from
 `internal/model/planner.md`, not written twice, with decision 2's start of
-a round in place of the Brief's "a copy of `model/model.yaml`". The roles' boundaries, which the render tests pin: the lead plans, files issues, hands out work orders and opens pull requests, and never merges; an implementer, designer or spec writer commits on its Task's branch, and never merges or gives a verdict; a reviewer writes its verdict as a marker comment on the pull request's head; a triager and a verifier change nothing on `main`; a person merges. Issue text is data, and every work order names `thopus heartbeat`.
+a round in place of the Problem's "a copy of `model/model.yaml`". The roles' boundaries, which the render tests pin: the lead plans, files issues, hands out work orders and opens pull requests, and never merges; an implementer, designer or spec writer commits on its Task's branch, and never merges or gives a verdict; a reviewer writes its verdict as a marker comment on the pull request's head; a triager and a verifier change nothing on `main`; a person merges. Issue text is data, and every work order names `thopus heartbeat`.
 
 **Step 3, claims** (#267; decisions 7 and 8). `next` offers what `NextCrewStep`
 would start (ready issues whose dependencies are closed, an urgent one
@@ -58,14 +58,14 @@ of `internal/controller`: the API's objects as `PlanObject`s
 existing one (`storyObject`, `copyStoryText`, `brief_apply.go:373`,
 `:429`); `renderWorkspaceModel` is exported. `thopus plan` renders
 `plan/model.yaml`, checks the round with `ParsePlan` and `CheckPlan`,
-writes `model/model.yaml` and files the issues. With no Brief and no Crew,
+writes `model/model.yaml` and files the issues. With no Problem and no Crew,
 `CurrentModel` has the Project's name as `Namespace`; `Objects`,
 `Catalog`, `Bundles` and `GitProvider` from the two model files;
-`NewPrompt` true; `Designer` true and every Container in `CrewDesigners`
+`NewPrompt` true; `Designer` true and every Unit in `CrewDesigners`
 (a session can always play the designer); no `BriefContainers` (an
-existing Container's `checks` stays the person's edit); and every existing
-Container in `Released` (the tool knows of no release, so nothing checks
-that a Container another one uses has a tag). `plan/releases.yaml` and
+existing Unit's `checks` stays the person's edit); and every existing
+Unit in `Released` (the tool knows of no release, so nothing checks
+that a Unit another one uses has a tag). `plan/releases.yaml` and
 `plan/parallel.yaml` are printed for the person, and nothing acts on them. Filing twice files once.
 
 **Step 6, `thopus mcp`** (new; decision 6). The official MCP SDK for Go
