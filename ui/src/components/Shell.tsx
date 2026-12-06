@@ -61,6 +61,7 @@ import { usePopover } from './ui/popover'
 import { usePaletteShortcut } from './ui/shortcuts'
 import './factory.css'
 import './shell.css'
+import { ButtonLink, Kbd } from './ui/kit'
 
 export interface ShellProps {
   url: UrlState
@@ -296,9 +297,9 @@ export function Shell({
               <span className="search-label" aria-hidden="true">
                 Search or jump
               </span>{' '}
-              <kbd className="kbd search-kbd" aria-hidden="true">
+              <Kbd className="search-kbd" hidden>
                 {onMac() ? '⌘K' : 'Ctrl K'}
-              </kbd>
+              </Kbd>
             </button>
             {fullPage ? null : primaryAction}
             <ThemeToggle />
@@ -520,9 +521,9 @@ function DemoChip() {
           <p>
             <strong>Demo mode.</strong> You are looking at built-in example data, not a cluster. Nothing here is live.
           </p>
-          <a href="?" className="button demo-leave">
+          <ButtonLink href="?" className="demo-leave">
             Leave demo
-          </a>
+          </ButtonLink>
         </div>
       ) : null}
     </div>
