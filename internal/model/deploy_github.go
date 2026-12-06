@@ -211,7 +211,7 @@ func GitHubHostsOf(url string) GitHubHosts {
 // repository to one Container. home is a github target's owner/name
 // (docs/plans/done/github-deploy.md, Decision 5) or a gitlab project's
 // container_registry_image_prefix without its host
-// (docs/plans/gitlab-deploy.md, Decision 5).
+// (docs/plans/done/gitlab-deploy.md, Decision 5).
 func ImageRepository(home, container, tagPrefix string) string {
 	if tagPrefix == "" {
 		return strings.ToLower(home)
@@ -239,7 +239,7 @@ const NothingToPublish = "nothing to publish: no release files, no source, no im
 
 // ReleaseShipmentFacts are what a github or gitlab target could ship of a
 // release of a Container (docs/plans/done/github-deploy.md, Decisions 1 and 2;
-// docs/plans/gitlab-deploy.md, Decision 3).
+// docs/plans/done/gitlab-deploy.md, Decision 3).
 type ReleaseShipmentFacts struct {
 	// Type, Deployment and Framework are the Container's type, Deployment
 	// and Framework.
@@ -255,7 +255,7 @@ type ReleaseShipmentFacts struct {
 	Image bool
 	// TakesImage says the target takes the image: a github target's Secret
 	// holds GitHubSecretPackagesToken; a gitlab target's project registry is
-	// on and its token may write to it (docs/plans/gitlab-deploy.md,
+	// on and its token may write to it (docs/plans/done/gitlab-deploy.md,
 	// Decision 5).
 	TakesImage bool
 }
@@ -277,7 +277,7 @@ type ReleaseShipmentPlan struct {
 // Container's Deployment builds one, it is published and the target takes
 // it. With none of the three, problem is NothingToPublish. Both members share
 // the rule, so a Container ships the same things to either
-// (docs/plans/gitlab-deploy.md, Decision 3).
+// (docs/plans/done/gitlab-deploy.md, Decision 3).
 func ReleaseShipment(f ReleaseShipmentFacts) (plan ReleaseShipmentPlan, problem string) {
 	plan.Source = f.Source
 	for _, name := range f.Files {

@@ -1,4 +1,4 @@
-# The webshop, the reference application (docs/plans/fresh-start.md): a
+# The webshop, the reference application (docs/plans/done/fresh-start.md): a
 # storefront, catalog-api, orders-api and payments-worker in webshop-core, the
 # shop-db DataStore, and a payment provider the story only names. Needs `make
 # gitea seed` first, for the template repositories and Secret

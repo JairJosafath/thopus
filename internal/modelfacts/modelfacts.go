@@ -177,7 +177,7 @@ func Resolve(container *c4v1beta1.Container, system *c4v1beta1.SoftwareSystem, o
 		}
 		res.Entries = append(res.Entries, CatalogEntry(model.SideConnector, connector))
 	}
-	// The system's Domains render last, sorted by name (docs/plans/domains.md).
+	// The system's Domains render last, sorted by name (docs/plans/done/domains.md).
 	for _, name := range DomainNames(system) {
 		domain := Find(objs.Domains, name)
 		if domain == nil {

@@ -1,8 +1,12 @@
 # Plan: build each Container's image on release
 
 GitHub issue #1069, filed by the owner (`source/dev`). Agent: otter-1069. It
-builds on the deploy model of [deploy.md](done/deploy.md) (#1068): CI builds what
+builds on the deploy model of [deploy.md](deploy.md) (#1068): CI builds what
 ships with no deploy credential, and the operator ships it.
+
+**Status (2026-12-06): done.** Steps 1 to 7 are built: `internal/oci`, the
+Gitea adapter's `PublishImage`, `status.image`, the `image` runner,
+`k8s-manifests`' image and an operator's.
 
 ## Goal
 
@@ -28,14 +32,14 @@ image is the one tier only Kind shows.
   `controller:<tag>` (`templates/go-kubebuilder/README.md.tmpl`).
 - **The runners can't build.** The `base` and `go` runners run jobs in host
   mode in an unprivileged pod with no Docker
-  ([ci-runner-isolation.md](done/ci-runner-isolation.md)).
+  ([ci-runner-isolation.md](ci-runner-isolation.md)).
 - **The release workflow is the precedent.** gitea-release's
   `release.yaml` runs `make dist` on the tag and attaches `dist/` to the
   Gitea release with the job's token. The Crew counts a release's runs, and
   the Container keeps `status.newestRelease`, the newest release whose runs
   succeeded.
 - **Publishing is the operator's.** The Go module (`PublishGoModule`) and,
-  per [app-packages.md](done/app-packages.md) (#1229, #1232), the npm and PyPI
+  per [app-packages.md](app-packages.md) (#1229, #1232), the npm and PyPI
   files go from the operator to Gitea's registries with the GitProvider's
   credential, never from CI: no package-write credential in a job, and no
   question of whether Gitea's Actions token may write packages.

@@ -159,7 +159,7 @@ type GitLabProject interface {
 	// TokenScopes returns the scopes of the token the client calls with.
 	TokenScopes(ctx context.Context) ([]string, error)
 	// User returns the username of the token's user: the login at the
-	// project's container registry (docs/plans/gitlab-deploy.md, Decision 5).
+	// project's container registry (docs/plans/done/gitlab-deploy.md, Decision 5).
 	User(ctx context.Context) (string, error)
 	// Release returns the release of tag, nil when there is none. Its Target
 	// is the commit the tag names, Body the description and URL its page.
@@ -282,7 +282,7 @@ func (g *gitlabProject) Project(ctx context.Context) (GitLabProjectInfo, error) 
 }
 
 // TokenScopes reads the token's own record. A 404 there is the token's: GitLab
-// has no record of it (docs/plans/gitlab-deploy.md, Decision 2).
+// has no record of it (docs/plans/done/gitlab-deploy.md, Decision 2).
 func (g *gitlabProject) TokenScopes(ctx context.Context) ([]string, error) {
 	var t struct {
 		Scopes []string `json:"scopes"`

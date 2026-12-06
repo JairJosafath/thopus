@@ -22,7 +22,7 @@ import (
 	"testing"
 )
 
-// TestGitLabHostsOf covers docs/plans/gitlab-deploy.md's Decision 1: unset is
+// TestGitLabHostsOf covers docs/plans/done/gitlab-deploy.md's Decision 1: unset is
 // gitlab.com, a self-hosted instance's API is under its url, a relative URL
 // root included.
 func TestGitLabHostsOf(t *testing.T) {
@@ -46,7 +46,7 @@ func TestGitLabHostsOf(t *testing.T) {
 	}
 }
 
-// TestNextGitLabStep covers docs/plans/gitlab-deploy.md's Decision 3 (#1803):
+// TestNextGitLabStep covers docs/plans/done/gitlab-deploy.md's Decision 3 (#1803):
 // the files go to the package registry first, the release is made last in
 // one call, and a release or tag the factory didn't make is TagTaken.
 func TestNextGitLabStep(t *testing.T) {
@@ -108,7 +108,7 @@ func TestNextGitLabStep(t *testing.T) {
 	}
 }
 
-// TestGitLabDeployState covers docs/plans/gitlab-deploy.md's Decision 3: the
+// TestGitLabDeployState covers docs/plans/done/gitlab-deploy.md's Decision 3: the
 // wanted version's marked release is Deployed, a ship of it under way is
 // Deploying, else the app's newest marked release is what is out.
 func TestGitLabDeployState(t *testing.T) {

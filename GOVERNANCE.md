@@ -12,7 +12,7 @@ the project, people and agents alike, follows the
 
 Until 2026-10-28 a relay of sessions and its maintainer session ran the
 project; since then the factory develops itself
-([docs/plans/self-hosting.md](docs/plans/self-hosting.md)).
+([docs/plans/done/self-hosting.md](docs/plans/done/self-hosting.md)).
 [docs/plans/done/maintainer.md](docs/plans/done/maintainer.md) keeps how it
 was.
 

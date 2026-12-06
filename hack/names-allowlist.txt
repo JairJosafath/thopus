@@ -1,5 +1,5 @@
 # The allow-list of hack/check-names.sh (#395, step 1 of
-# docs/plans/rename-thopus.md): path prefixes that may still say theos. A line
+# docs/plans/done/rename-thopus.md): path prefixes that may still say theos. A line
 # is a prefix of a path, matched as a plain string (docs/results matches
 # docs/results.md and docs/results-v3.md); a # starts a comment.
 #
@@ -10,10 +10,10 @@
 # say theos, the list aside.
 
 # History keeps the old name (decision 3 of the plan): what was true when it
-# was written. So do the plans about the rename itself.
+# was written. So do the plans about the rename itself: rename-thopus.md is
+# under docs/plans/done/ since it was done.
 docs/plans/done/
 docs/design-history.md
 docs/screenshots/
 docs/results
-docs/plans/rename-thopus.md
 docs/plans/open-and-hosted.md

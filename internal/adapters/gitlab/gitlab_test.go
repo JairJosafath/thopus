@@ -269,7 +269,7 @@ func TestGitLabFailures(t *testing.T) {
 
 // A 404 on the token's own record is the token's (an instance or a token
 // with no PAT record): Unauthorized, so Check refuses the credential
-// (docs/plans/gitlab-deploy.md, Decision 2).
+// (docs/plans/done/gitlab-deploy.md, Decision 2).
 func TestGitLabTokenNotFound(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
