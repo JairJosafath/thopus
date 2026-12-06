@@ -3,6 +3,14 @@
 GitHub issue #265, written 2026-11-14. The plan, not the build: every step
 below is an issue to file or reshape.
 
+**Status (2026-12-06): every step is built; it waits only on a person's
+checks.** Steps 1 to 11 are merged and #265 is closed. What is left is
+what only a person can do, each a manual issue under #361: the walk of one
+Task in Claude Code on a laptop and one in a cloud session, which settles
+the guide's *What is not tested yet* ([lead-runtime.md](lead-runtime.md)'s
+step 11, #297); a real GitLab's pipelines (#369); and a hosted Gitea's or
+Forgejo's terms on one person holding three accounts (#377).
+
 ## Goal
 
 One developer or a small team gets what thopus knows (the C4 model, the

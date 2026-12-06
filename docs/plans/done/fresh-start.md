@@ -6,6 +6,17 @@ showed what the process must handle. The owner's words for it: "please
 autonomously make decisions and act during the plan, I do not want to be
 involved, I just want to check when all is done."
 
+**Status (2026-12-06): superseded, moved to done.** What ran it is gone: the
+relay, its maintainer, the step-0 and verifier sessions and their scripts
+(`hack/relay.sh`, `hack/relay-watch.sh`) were retired on 2026-10-28
+([self-hosting.md](self-hosting.md)). What it built stays: the webshop
+sample in `config/samples/webshop` (#1428), `docs/templates.md`'s table
+(#1430) and `docs/design-history.md` (#1431). Its outcome, the webshop as
+the reference app, carries on as ROADMAP's milestone *Reference app: the
+webshop ships* and as [open-and-hosted.md](../open-and-hosted.md) step 3, whose
+Done when builds the webshop through the engine. Not met, and not carried:
+`docs/design.md` under 600 lines.
+
 ## How this plan runs without the owner
 
 There is no orchestrator agent. The relay and its maintainer are the
@@ -148,7 +159,7 @@ the owner's part below is done:
 ```bash
 cd ~/thopus && ./dev run env CLAUDE_CONFIG_DIR="$HOME/.claude" \
   claude -p --permission-mode auto --model opus \
-  "Run step 0 of docs/plans/fresh-start.md, then end. Project commands bare, as the plan says."
+  "Run step 0 of docs/plans/done/fresh-start.md, then end. Project commands bare, as the plan says."
 ```
 
 The session, every command bare:
@@ -225,7 +236,7 @@ closed and #1429 is under *Needs you*:
 ```bash
 cd ~/thopus && THOPUS_HUMAN_CLUSTER=1 ./dev run env CLAUDE_CONFIG_DIR="$HOME/.claude" \
   claude -p --permission-mode auto --model opus \
-  "You are the verifier session of docs/plans/fresh-start.md, step 4, issue #1429. Take it, do what it says, close it when its Done when holds, end."
+  "You are the verifier session of docs/plans/done/fresh-start.md, step 4, issue #1429. Take it, do what it says, close it when its Done when holds, end."
 ```
 
 The session leases a fresh bare pool cluster, installs the newest release

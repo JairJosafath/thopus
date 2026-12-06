@@ -97,7 +97,7 @@ type CrewSpec struct {
 	Paused bool `json:"paused,omitempty"`
 
 	// pauseRuns, with paused, also pauses the Crew's running Tasks at their
-	// next tool boundary (docs/plans/self-hosting.md, step 12): each run saves
+	// next tool boundary (docs/plans/done/self-hosting.md, step 12): each run saves
 	// a clean checkpoint and suspends, with no round or rerun spent and its
 	// cost so far counted. Unset, each paused run resumes where it stopped.
 	// +optional

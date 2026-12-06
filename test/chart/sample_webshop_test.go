@@ -38,7 +38,7 @@ import (
 var webshopGaps = map[string]string{}
 
 // TestWebshopSampleIsTheReferenceApp holds config/samples/webshop to the
-// reference application of docs/plans/fresh-start.md (#1428): four Containers
+// reference application of docs/plans/done/fresh-start.md (#1428): four Containers
 // and a DataStore, each Container's choices in the sample's catalog, and a
 // Brief whose stand-in plan lists them all and changes none of them. The
 // stand-in plans from the catalog alone, so it adds its own Container, named

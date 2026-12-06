@@ -178,7 +178,7 @@ const (
 	PublishUploadAsset PublishAction = "UploadAsset"
 	// PublishCreateRelease creates the release Tag, named Name, with Body, on
 	// the ref Target ("" for the default branch), in one call: GitLab has no
-	// drafts, so it is the last write of a release (docs/plans/gitlab-deploy.md,
+	// drafts, so it is the last write of a release (docs/plans/done/gitlab-deploy.md,
 	// Decision 3).
 	PublishCreateRelease PublishAction = "CreateRelease"
 	// PublishDraft publishes the draft Release, as the repository's Latest
@@ -652,7 +652,7 @@ func ShippedFileName(files []ReleaseAsset, name string) string {
 }
 
 // ImageArchiveSuffix ends the name of the release file that holds the
-// release's image, an OCI image layout tar (docs/plans/images.md).
+// release's image, an OCI image layout tar (docs/plans/done/images.md).
 const ImageArchiveSuffix = ".oci.tar"
 
 // IsImageArchive reports whether a release file is the release's image

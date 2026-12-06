@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# The verifier watch of docs/plans/self-hosting.md. The owner installs it once,
+# The verifier watch of docs/plans/done/self-hosting.md. The owner installs it once,
 # with the plan's one command, as the systemd user timer thopus-verifier,
 # which runs it every hour inside the project environment (./dev run). Each
 # session it starts gets THOPUS_HUMAN_CLUSTER=1: the owner's opt-in for verifier
 # sessions (AGENTS.md, "Agents Never Touch a Cluster"), given by installing
 # the timer (the plan's rule 3).
 #
-#   ./dev run docs/plans/self-hosting/verifier-watch.sh        start the due step's session, if any
-#   ./dev run docs/plans/self-hosting/verifier-watch.sh --due  print the due step's number, if any
+#   ./dev run docs/plans/done/self-hosting/verifier-watch.sh        start the due step's session, if any
+#   ./dev run docs/plans/done/self-hosting/verifier-watch.sh --due  print the due step's number, if any
 #
 # A step is due when it is an open issue titled "Verifier: ..." and every
 # "Depends on #S" in its body is closed; the lowest number goes first. One
@@ -84,7 +84,7 @@ attempts=$(cat "$attempts_file" 2>/dev/null || echo 0)
 if [ "$attempts" -ge "$max_attempts" ]; then
   body=$(mktemp)
   printf '%s\n\n%s\n' \
-    "The verifier watch started $attempts sessions for this step and it is still open, so it stops starting them (docs/plans/self-hosting.md, rule 6). The newest comments above say what stopped each one; the log is .dev/self-hosting-verifier.log on the device." \
+    "The verifier watch started $attempts sessions for this step and it is still open, so it stops starting them (docs/plans/done/self-hosting.md, rule 6). The newest comments above say what stopped each one; the log is .dev/self-hosting-verifier.log on the device." \
     "Agent: self-hosting-verifier-watch" >"$body"
   gh issue comment "$due" -R "$repo" --body-file "$body" >/dev/null || true
   rm -f "$body"
@@ -101,7 +101,7 @@ echo "$(date -Is) #$due: verifier session $((attempts + 1))" >>"$log"
 # .claude/settings.json's allow rules are ignored.
 env -u CLAUDE_CONFIG_DIR THOPUS_HUMAN_CLUSTER=1 \
   claude -p --permission-mode auto --model opus \
-  "You are the verifier session of docs/plans/self-hosting.md for issue #$due. Do its step as the plan says, close the issue when its Done when holds, or comment on it what stopped you, then end. Project commands bare, as the plan says." \
+  "You are the verifier session of docs/plans/done/self-hosting.md for issue #$due. Do its step as the plan says, close the issue when its Done when holds, or comment on it what stopped you, then end. Project commands bare, as the plan says." \
   >>"$log" 2>&1 || echo "$(date -Is) #$due: the session exited $?" >>"$log"
 
 if [ "$(state "$due")" != CLOSED ]; then

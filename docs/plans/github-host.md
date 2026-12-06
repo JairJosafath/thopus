@@ -5,6 +5,14 @@ GitHub issue #57, a step of [open-source-launch.md](open-source-launch.md)
 [done/git-host-ports.md](done/git-host-ports.md), which cut the ports this
 plan fills a second time.
 
+**Status (2026-12-06): every step is built; it waits only on a person's
+check.** All nine steps (#74 to #82, and #418) are merged and #82 is
+closed. What is left is the run against a real organization, #362 (under
+#361): a person makes the test organization and its App
+([open-source-launch.md](open-source-launch.md), the owner's step 7), runs
+`make test-github` and the guide's first app to a merged pull request, and
+then #57 closes.
+
 ## Goal
 
 A `GitProvider` with `provider: github` makes thopus work where most people's

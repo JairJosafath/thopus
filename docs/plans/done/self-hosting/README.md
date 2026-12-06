@@ -15,7 +15,7 @@ These are the things the plan uses and can't make itself:
   checkout works without a prompt.
 - **Docker running, plus Kind, kubectl and Helm** (`./dev setup`).
 - **systemd in WSL, with your user's manager in the `docker` group**
-  ([devices.md](../../dev/devices.md), "The relay watch as a service").
+  ([devices.md](../../../dev/devices.md), "The relay watch as a service").
 
 The script checks all of these, changes nothing, and says how to fix what's
 missing:
@@ -23,7 +23,7 @@ missing:
 ```bash
 cd ~/thopus
 git switch main && git pull --ff-only origin main
-docs/plans/self-hosting/start.sh --check
+docs/plans/done/self-hosting/start.sh --check
 ```
 
 ## 2. Start it
@@ -31,7 +31,7 @@ docs/plans/self-hosting/start.sh --check
 From the same plain shell:
 
 ```bash
-docs/plans/self-hosting/start.sh
+docs/plans/done/self-hosting/start.sh
 ```
 
 It checks again, then:
@@ -68,7 +68,7 @@ needs. The order:
   say what stopped it. Often this is a command auto mode refused, which you
   can run yourself.
 - **Docker Desktop losing its data disk.** Restart it, as today
-  ([devices.md](../../dev/devices.md), "The keeper").
+  ([devices.md](../../../dev/devices.md), "The keeper").
 
 ## Stopping it
 

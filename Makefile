@@ -195,11 +195,11 @@ doc-links: ## Check that every relative link in the Markdown names a file that e
 license-headers: ## Check that every Go file starts with the license header.
 	@hack/check-license-headers.sh
 
-# The rename's ratchet (#395, docs/plans/rename-thopus.md): the old name
+# The rename's ratchet (#395, docs/plans/done/rename-thopus.md): the old name
 # anywhere outside hack/names-allowlist.txt fails. It reads every file,
 # so make check runs it whenever any file changed.
 .PHONY: names
-names: ## Check that the old name is said only in hack/names-allowlist.txt's paths (docs/plans/rename-thopus.md).
+names: ## Check that the old name is said only in hack/names-allowlist.txt's paths (docs/plans/done/rename-thopus.md).
 	@hack/check-names.sh
 
 .PHONY: readers

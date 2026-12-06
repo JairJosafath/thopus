@@ -3,9 +3,13 @@
 GitHub issue #1072, filed by the owner (`source/dev`, priority/2: the
 webshop's path, [fresh-start.md](fresh-start.md) decision 3). Agents:
 otter-1072 (research), heron-1072 (this plan). It builds on the deploy model
-of [deploy.md](done/deploy.md) (#1068) and the release images of
+of [deploy.md](deploy.md) (#1068) and the release images of
 [images.md](images.md) (#1069): CI built the image, the operator pushed it by
 digest, and a DeployTarget's adapter ships each release.
+
+**Status (2026-12-06): done.** Steps 1 to 6 are built:
+`internal/adapters/argocd`, the `argoCD` member, `job` in `k8s-manifests`,
+`config/argocd` in `make e2e`, and another cluster by `kubeconfig`.
 
 ## Goal
 
@@ -32,7 +36,7 @@ the rollout itself is the one tier only Kind shows.
   shipping stays outside the factory. No template renders a `job` for
   Kubernetes. An operator's `install.yaml` is a release file, not in the
   repository at the tag (`/dist/` is gitignored), and the factory never
-  installs it ([design.md](../design.md), "Frameworks").
+  installs it ([design.md](../../design.md), "Frameworks").
 - **The image exists.** Since #1069, `Shipment.Image` is
   `<repository>@<digest>` of the version shipped, on the Git host's
   registry (`gitea.gitea.svc.cluster.local:3000/<owner>/<name>` in the

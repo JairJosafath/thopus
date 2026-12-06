@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# The owner's one command for docs/plans/self-hosting.md, as a script. Run it
+# The owner's one command for docs/plans/done/self-hosting.md, as a script. Run it
 # once, from a plain shell in the main checkout, on the device that runs the
 # relay and the Kind clusters (README.md next to it says what to check first):
 #
-#   docs/plans/self-hosting/start.sh           check what the plan needs, then start it
-#   docs/plans/self-hosting/start.sh --check   only check, change nothing
+#   docs/plans/done/self-hosting/start.sh           check what the plan needs, then start it
+#   docs/plans/done/self-hosting/start.sh --check   only check, change nothing
 #
 # Starting it does three things, each only when the one before it worked:
 #   1. step 0: a headless session files the plan's parent issue and steps,
@@ -27,7 +27,7 @@ check_only=false
 case "${1:-}" in
   "") ;;
   --check) check_only=true ;;
-  *) echo "usage: docs/plans/self-hosting/start.sh [--check]" >&2; exit 64 ;;
+  *) echo "usage: docs/plans/done/self-hosting/start.sh [--check]" >&2; exit 64 ;;
 esac
 
 repo=JairJosafath/thopus
@@ -49,8 +49,8 @@ if [ "$branch" = main ]; then ok "on main"; else
 hack/pull.sh >/dev/null 2>&1 || true
 if [ -z "$(git status --short)" ]; then ok "nothing uncommitted"; else
   bad "uncommitted changes" "commit or stash them: git status --short lists them"; fi
-if [ -f docs/plans/self-hosting.md ]; then ok "the plan is here"; else
-  bad "docs/plans/self-hosting.md is missing" "git pull --ff-only origin main"; fi
+if [ -f docs/plans/done/self-hosting.md ]; then ok "the plan is here"; else
+  bad "docs/plans/done/self-hosting.md is missing" "git pull --ff-only origin main"; fi
 
 # The relay's Claude login: step 0, the relay and the verifier sessions use it.
 if [ -f "$HOME/.claude/.credentials.json" ]; then ok "Claude Code is logged in (~/.claude)"; else
@@ -114,7 +114,7 @@ if [ -n "$parent" ] && gh issue view "$parent" -R "$repo" --json number >/dev/nu
 else
   echo "Starting step 0 (a headless session; it takes a few minutes)..."
   env -u CLAUDE_CONFIG_DIR claude -p --permission-mode auto --model opus \
-    "Run step 0 of docs/plans/self-hosting.md, then end. Project commands bare, as the plan says."
+    "Run step 0 of docs/plans/done/self-hosting.md, then end. Project commands bare, as the plan says."
   parent=$(tr -dc 0-9 <"$parent_file" 2>/dev/null || true)
   if [ -z "$parent" ]; then
     echo "Step 0 ended without filing the plan's parent ($parent_file is empty). Its output is above; nothing else was started." >&2

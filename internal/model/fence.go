@@ -27,7 +27,7 @@ import (
 // cluster (docs/design.md, "The fence" and "The CI fence"). The paths no
 // agent may change, the operator's own files, and the private address
 // ranges HTTPS egress never reaches live here, so one file guards them
-// (docs/plans/self-hosting.md, step 2).
+// (docs/plans/done/self-hosting.md, step 2).
 
 // AgentNeverPaths are the protected paths no agent may change, even through a
 // Standard change: the agents' own rules, the platform's contract, and what
