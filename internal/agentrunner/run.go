@@ -409,6 +409,7 @@ func run(ctx context.Context, job Job, agent Agent, dir string, prog *runProgres
 	}
 	ws := Workspace{Guide: r.showBase(ctx, job.Base, roleGuides[guideFor(job)]), Conflicts: r.conflicts}
 	ws.Related = cloneRelated(ctx, job, filepath.Join(filepath.Dir(dir), "related"))
+	ws.Slice = cloneSlice(ctx, job, filepath.Join(filepath.Dir(dir), "context"))
 	if job.Role == RoleReview {
 		return review(ctx, job, agent, r, ws, prog, result)
 	}

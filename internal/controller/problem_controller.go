@@ -161,6 +161,7 @@ func (r *ProblemReconciler) needsInputRecheck() time.Duration {
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=problems/finalizers,verbs=update
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=gitproviders;agents,verbs=get;list;watch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=projects;units,verbs=get;list;watch;create;update;patch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=crews;tasks,verbs=get;list;watch;create;update;patch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=frameworks;standards;computes;deployments;connectors;bundles,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;create;patch
