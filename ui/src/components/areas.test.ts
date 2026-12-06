@@ -87,11 +87,11 @@ describe('Work', () => {
 
   it('keeps the headline numbers above a one-line Needs a look strip, then its four tabs', async () => {
     const { host } = await render(work())
-    expect(host.querySelector('.stats')?.textContent).toContain('Active tasks')
+    expect(host.querySelector('.work-metrics')?.textContent).toContain('Active tasks')
     const strip = host.querySelector<HTMLElement>('[aria-label="Needs a look"]')!
     const toggle = strip.querySelector('button')!
     expect(toggle.textContent).toMatch(/^Needs a look\d+.+ and \d+ moreShow all$/)
-    expect(host.querySelector('.stats')!.compareDocumentPosition(strip)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(host.querySelector('.work-metrics')!.compareDocumentPosition(strip)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(tabNames().map((t) => t?.replace(/\d+/, ''))).toEqual(['[Board]', 'Crews', 'Releases', 'Time & tokens'])
   })
 

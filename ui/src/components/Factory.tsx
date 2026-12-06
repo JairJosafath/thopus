@@ -10,12 +10,12 @@ import { troublesOf, readOf, type Connection, type FactoryData } from '../k8s/so
 import type { FactoryHealth } from '../k8s/health'
 import { RESOURCES, type Task } from '../k8s/types'
 import { hrefFor, useNow } from '../lib/hooks'
-import { boardColumns, COLUMNS, factoryStats, runningTasks, slotQueue, taskKey } from '../model/factory'
+import { boardColumns, COLUMNS, factoryStats, runningTasks, slotQueue } from '../model/factory'
 import { attention } from '../model/attention'
 import { formatDuration } from '../model/format'
 import { crewSummaries } from '../model/crews'
 import { AttentionPanel } from './factory/Attention'
-import { TaskCard } from './factory/TaskBoard'
+import { TaskBoard } from './factory/TaskBoard'
 import { CrewsPanel } from './factory/Crews'
 import { ReleasesPanel } from './factory/Releases'
 import { MetricsPanel } from './factory/MetricsPanel'
@@ -25,7 +25,7 @@ import { TokensPanel } from './factory/TokensPanel'
 import { PanelState } from './PanelState'
 import { Tabs } from './ui/Tabs'
 import './factory.css'
-import { Badge, type BadgeTone } from './ui/kit'
+import { Badge, MetricCard, type BadgeTone } from './ui/kit'
 
 /** The page of an object, by namespace, kind and name; undefined for a kind without one. */
 export type ObjectHref = (ns: string, kind: string, name: string) => string | undefined
@@ -67,6 +67,7 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
   const crews = useMemo(() => crewSummaries(data.crews, data.agents, data.tasks), [data])
   const running = runningTasks(data.tasks)
   const maxSlots = health?.agents.maxSandboxes
+  const queued = slotQueue(data.tasks).length
   const troubles = (...resources: string[]) => troublesOf(connection, ...resources)
   const read = (...resources: string[]) => readOf(connection, ...resources)
   // The kinds only Needs a look reads: a failure there would hide its items.
@@ -74,44 +75,52 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
 
   return (
     <>
-      <section className="hero">
-        <div className="hero-main">
-          <div className="eyebrow">All projects</div>
-          <h1 className="hero-title">
+      <header className="work-head">
+        <div className="work-head-main">
+          <div className="type-overline work-eyebrow">All projects</div>
+          <h1 className="work-title">
             The factory <OverallBadge health={health} loaded={healthLoaded} />
           </h1>
-          <p className="hero-desc">
-            Its parts, what it is working on, and where the time goes. Tasks from every project, live; health every 10
-            seconds.
+          <p className="work-desc">
+            What it is working on, and where the time goes. Tasks from every project, live; health every 10 seconds.
           </p>
         </div>
-        <dl className="stats">
-          <Stat label="Active tasks" value={stats.active} sub={`of ${stats.total}`} />
-          <Stat
-            label="Agent slots"
-            value={
-              maxSlots === undefined
-                ? '–'
-                : health?.agents.unlimited
-                  ? `${running.length}`
-                  : `${running.length}/${maxSlots}`
-            }
-            sub={slotQueue(data.tasks).length ? `${slotQueue(data.tasks).length} waiting` : undefined}
-            subTone="waiting"
-          />
-          <Stat
-            label="Merged"
-            value={stats.merged}
-            sub={stats.successRate === undefined ? undefined : `${Math.round(stats.successRate * 100)}% of finished`}
-          />
-          <Stat
-            label="Lead time"
-            value={stats.medianLeadMs === undefined ? '–' : formatDuration(stats.medianLeadMs)}
-            sub="median"
-            subTone="muted"
-          />
-        </dl>
-      </section>
+      </header>
+      <div className="work-metrics" role="group" aria-label="The headline numbers">
+        <MetricCard label="Active tasks" value={stats.active} detail={`of ${stats.total} Tasks`} />
+        <MetricCard
+          label="Agent slots"
+          value={
+            maxSlots === undefined
+              ? '–'
+              : health?.agents.unlimited
+                ? `${running.length}`
+                : `${running.length} / ${maxSlots}`
+          }
+          delta={queued ? { text: `${queued} waiting`, tone: 'neutral' } : undefined}
+          detail={
+            maxSlots === undefined
+              ? 'Not read yet'
+              : health?.agents.unlimited
+                ? 'running; no limit is set'
+                : 'running of the most the factory allows'
+          }
+        />
+        <MetricCard
+          label="Merged"
+          value={stats.merged}
+          detail={
+            stats.successRate === undefined
+              ? 'None finished yet'
+              : `${Math.round(stats.successRate * 100)}% of the finished Tasks`
+          }
+        />
+        <MetricCard
+          label="Lead time"
+          value={stats.medianLeadMs === undefined ? '–' : formatDuration(stats.medianLeadMs)}
+          detail="median, from start to merge"
+        />
+      </div>
 
       <div className="work">
         {items.length || attentionTroubles.length ? (
@@ -139,6 +148,12 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
                         Open one for its page.
                       </p>
                     </div>
+                    <p className="board-summary">
+                      {stats.active} active · {running.length} running
+                      {columns.approval.length
+                        ? ` · ${columns.approval.length} ${columns.approval.length === 1 ? 'waits' : 'wait'} on a person`
+                        : ''}
+                    </p>
                   </div>
                   <PanelState
                     loaded={read(RESOURCES.tasks) || data.tasks.length > 0}
@@ -147,26 +162,12 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
                     loading="Loading the Tasks…"
                     emptyText="No Tasks yet. They show up here as soon as one is created."
                   >
-                    <div className="board" role="list">
-                      {COLUMNS.map((col) => (
-                        <div key={col.key} className={`board-col stage-${col.key}`} role="listitem">
-                          <h3 className="board-head">
-                            <span className="stage-swatch" aria-hidden="true" />
-                            {col.label}
-                            <span className="board-count">{columns[col.key].length}</span>
-                          </h3>
-                          {columns[col.key].map((t) => (
-                            <TaskCard
-                              key={taskKey(t)}
-                              task={t}
-                              agent={agentOf(t)}
-                              now={now}
-                              href={pageHref(t.metadata.namespace ?? '', 'Task', t.metadata.name)}
-                            />
-                          ))}
-                        </div>
-                      ))}
-                    </div>
+                    <TaskBoard
+                      columns={columns}
+                      agentOf={agentOf}
+                      now={now}
+                      hrefOf={(t) => pageHref(t.metadata.namespace ?? '', 'Task', t.metadata.name)}
+                    />
                   </PanelState>
                 </section>
               ),
@@ -191,8 +192,9 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
               panel: (
                 <ReleasesPanel
                   crews={data.crews}
+                  units={data.units}
                   loaded={read(RESOURCES.crews)}
-                  troubles={troubles(RESOURCES.crews)}
+                  troubles={troubles(RESOURCES.crews, RESOURCES.units)}
                   pageHref={pageHref}
                 />
               ),
@@ -224,28 +226,6 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
         />
       </div>
     </>
-  )
-}
-
-function Stat({
-  label,
-  value,
-  sub,
-  subTone = 'ok',
-}: {
-  label: string
-  value: string | number
-  sub?: string
-  subTone?: 'ok' | 'waiting' | 'muted'
-}) {
-  return (
-    <div className="stat">
-      <dt>{label}</dt>
-      <dd>
-        {value}
-        {sub ? <span className={`stat-sub stat-sub-${subTone}`}>{sub}</span> : null}
-      </dd>
-    </div>
   )
 }
 

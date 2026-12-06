@@ -306,6 +306,34 @@ describe('the shell', () => {
     await crew.waitFor({ timeout: 10000 })
   })
 
+  it('names the board’s off-screen stages at its edge, and scrolls to them by the cue or the keyboard (#490)', async () => {
+    await page.goto(`${base}/?area=work`)
+    const board = page.getByRole('region', { name: 'Tasks by stage' })
+    await board.locator('a.task-card').first().waitFor({ timeout: 10000 })
+    // At 1440px the nine stages don't fit: the cue names the hidden ones with their counts.
+    const after = page.getByRole('button', { name: /^More stages on the right: / })
+    assert.match(await after.textContent(), /Done \d+/)
+    assert.equal(await page.getByRole('button', { name: /^More stages on the left: / }).count(), 0)
+    const scrolled = () => board.evaluate((el) => el.scrollLeft)
+    /** Waits until the board's scroll position passes `test`. */
+    const scrolledTo = async (test) => {
+      for (let i = 0; i < 50 && !test(await scrolled()); i++) await page.waitForTimeout(100)
+      assert.ok(test(await scrolled()), `the board scrolled to ${await scrolled()}`)
+    }
+    assert.equal(await scrolled(), 0)
+    // The keyboard scrolls the board once it has the focus.
+    await board.focus()
+    // The arrows move it sideways; enough of them scroll the first stage out of view.
+    for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowRight')
+    await scrolledTo((x) => x > 0)
+    await page.getByRole('button', { name: /^More stages on the left: / }).waitFor({ timeout: 5000 })
+    for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowLeft')
+    await scrolledTo((x) => x === 0)
+    // The cue scrolls to the nearest hidden stage.
+    await after.click()
+    await scrolledTo((x) => x > 0)
+  })
+
   it('opens a Task page from a board card in Work, and lists the releases', async () => {
     await page.goto(`${base}/?area=work`)
     // Work's releases are its Releases tab, the board its first (docs/plans/done/ui-shell.md, step 2).
