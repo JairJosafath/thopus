@@ -81,7 +81,7 @@ const eventsHostTimeout = time.Minute
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=gitproviders/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=gitproviders/finalizers,verbs=update
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;create
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers;problems,verbs=get;list;watch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=problems;units,verbs=get;list;watch
 
 // Reconcile records the operator's login on the host in
 // status.operatorLogin (#306), and ensures the GitProvider's event hook:

@@ -318,7 +318,7 @@ func ScaffoldedHistory(commits int, scaffoldFor, unit string, adopt bool) Existi
 }
 
 // Summary is the one-line roll-up shown on a SoftwareSystem and a Project, such as
-// "3 of 4 containers Ready, 2 active sessions".
+// "3 of 4 units Ready, 2 active sessions".
 func Summary(ready, total, sessions int) string {
 	return fmt.Sprintf("%d of %d %s Ready, %d active %s",
 		ready, total, plural(total, "unit", "units"),

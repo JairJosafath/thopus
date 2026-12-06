@@ -75,7 +75,7 @@ type AlertSourceReconciler struct {
 
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=alertsources,verbs=get;list;watch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=alertsources/status,verbs=get;update;patch
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers,verbs=get;list;watch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units,verbs=get;list;watch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=deploytargets,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get
 

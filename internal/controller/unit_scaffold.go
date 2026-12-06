@@ -276,7 +276,7 @@ func (r *UnitReconciler) adopt(ctx, gitCtx context.Context, unit *factoryv1beta1
 	}
 	if id.Project != unit.Namespace || id.Unit != unit.Name {
 		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, factoryv1beta1.ReasonIdentityMismatch,
-			fmt.Sprintf("Repository %s: %s names project %q and container %q, not %s/%s",
+			fmt.Sprintf("Repository %s: %s names project %q and unit %q, not %s/%s",
 				repo.WebURL, scaffold.IdentityPath, id.Project, id.Unit, unit.Namespace, unit.Name))
 	}
 	// The Standard renders with the license the identity records, as a later

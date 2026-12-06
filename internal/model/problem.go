@@ -337,7 +337,7 @@ func parsePlanReleases(s string) ([]string, error) {
 	dec := yaml.NewDecoder(strings.NewReader(s))
 	dec.KnownFields(true)
 	if err := dec.Decode(&releases); err != nil && !errors.Is(err, io.EOF) {
-		return nil, fmt.Errorf("%w; the file holds only containers: [name, ...]", err)
+		return nil, fmt.Errorf("%w; the file holds only units: [name, ...]", err)
 	}
 	names := slices.Clone(releases.Units)
 	slices.Sort(names)

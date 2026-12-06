@@ -122,12 +122,12 @@ type UnitReconciler struct {
 	uids sync.Map
 }
 
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers,verbs=get;list;watch;create;update;patch;delete
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers/status,verbs=get;update;patch
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers/finalizers,verbs=update
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units/status,verbs=get;update;patch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units/finalizers,verbs=update
 
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=gitproviders;frameworks;standards;computes;deployments;connectors;bundles;domains,verbs=get;list;watch
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=relationships;datastores;sessions,verbs=get;list;watch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=sessions,verbs=get;list;watch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=crews;deploytargets;projects;agents,verbs=get;list;watch
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get

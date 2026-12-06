@@ -82,7 +82,7 @@ func Export(ctx context.Context, env Env, fsys fs.FS, w io.Writer) error {
 	for _, c := range cs {
 		commits, err := c.host.History(ctx, c.host.Repository(c.obj.Repository()), 1)
 		if err != nil && !errors.Is(err, ports.ErrRepositoryNotFound) {
-			return fmt.Errorf("container %s: %w", c.obj.Name, err)
+			return fmt.Errorf("unit %s: %w", c.obj.Name, err)
 		}
 		scaffolded[c.obj.Name] = len(commits) > 0
 	}

@@ -474,7 +474,7 @@ func (u *standardUpdate) leftOut(to string, behind []factoryv1beta1.StandardFile
 
 // annotate is the command that annotates the Unit with key=ref.
 func (u *standardUpdate) annotate(key, ref string) string {
-	return fmt.Sprintf("kubectl -n %s annotate container %s %s=%s", u.unit.Namespace, u.unit.Name, key, ref)
+	return fmt.Sprintf("kubectl -n %s annotate unit %s %s=%s", u.unit.Namespace, u.unit.Name, key, ref)
 }
 
 // noLightCheck says why CI can't change to run the full check only before a

@@ -57,7 +57,7 @@ type roundApply struct {
 	// retried and closed count the failed issues the round answered.
 	retried, closed int
 	// refused are the closes of failed issues the Git host refused, as
-	// "container#3 (waits on #4)".
+	// "unit#3 (waits on #4)".
 	refused []string
 	// uses holds what the round's uses: issues wait for, filled once a
 	// reconcile (problem_uses.go).

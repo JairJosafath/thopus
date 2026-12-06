@@ -110,7 +110,7 @@ func parseAnswers(s string) ([]SuggestionAnswer, error) {
 	dec := yaml.NewDecoder(strings.NewReader(s))
 	dec.KnownFields(true)
 	if err := dec.Decode(&answers); err != nil && !errors.Is(err, io.EOF) {
-		return nil, fmt.Errorf("want a list of {container, issue, answer, why, fix, now}: %w", err)
+		return nil, fmt.Errorf("want a list of {unit, issue, answer, why, fix, now}: %w", err)
 	}
 	if err := checkCutText(s); err != nil {
 		return nil, err

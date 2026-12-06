@@ -63,7 +63,7 @@ type BenchmarkReconciler struct {
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=benchmarks/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=tasks,verbs=get;list;watch;create
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=scorers,verbs=get;list;watch
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers,verbs=get;list;watch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units,verbs=get;list;watch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=gitproviders,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get
 

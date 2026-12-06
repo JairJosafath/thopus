@@ -183,7 +183,7 @@ const eventCheckFailsOnBase = "CheckFailsOnBase"
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=tasks,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=tasks/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=tasks/finalizers,verbs=update
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=agents;softwaresystems;problems,verbs=get;list;watch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=agents;problems,verbs=get;list;watch
 // +kubebuilder:rbac:groups=agents.x-k8s.io,resources=sandboxes,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups="",resources=pods,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch

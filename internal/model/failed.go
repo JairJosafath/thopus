@@ -315,7 +315,7 @@ func CloseRefusedComment(a FailedAnswer, problem string, round int, tending bool
 }
 
 // CloseRefused says, for a round's message, which failed issues it answered
-// with a close the Git host refused, each as "container#3 (waits on #4)".
+// with a close the Git host refused, each as "unit#3 (waits on #4)".
 func CloseRefused(refused []string) string {
 	if len(refused) == 0 {
 		return ""
@@ -330,7 +330,7 @@ func parseFailedAnswers(s string) ([]FailedAnswer, error) {
 	dec := yaml.NewDecoder(strings.NewReader(s))
 	dec.KnownFields(true)
 	if err := dec.Decode(&answers); err != nil && !errors.Is(err, io.EOF) {
-		return nil, fmt.Errorf("want a list of {container, issue, answer, why, clarify, recommend}: %w", err)
+		return nil, fmt.Errorf("want a list of {unit, issue, answer, why, clarify, recommend}: %w", err)
 	}
 	if err := checkCutText(s); err != nil {
 		return nil, err

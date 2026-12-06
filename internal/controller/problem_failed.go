@@ -267,7 +267,7 @@ func (r *ProblemReconciler) failedToCheck(ctx context.Context, problem *factoryv
 // Standard change it waits on in either order (#976); one still waiting
 // after them is refused: it gets a comment saying why and stays handed back,
 // and the rest of the round goes on. It returns how many it retried and
-// closed now, and the refused closes as "container#3 (waits on #4)".
+// closed now, and the refused closes as "unit#3 (waits on #4)".
 func (r *ProblemReconciler) answerFailed(ctx context.Context, problem *factoryv1beta1.Problem,
 	answers []model.FailedAnswer) (retried, closed int, refused []string, err error) {
 	if len(answers) == 0 {

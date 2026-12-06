@@ -55,7 +55,7 @@ const historyLimit = 1000
 // the ref the history names.
 func Update(ctx context.Context, env Env, m *Model, opts UpdateOptions) error {
 	if opts.From != "" && opts.Unit == "" {
-		return errors.New("-from names the ref of one Unit's Standard files: pass -container too")
+		return errors.New("-from names the ref of one Unit's Standard files: pass -unit too")
 	}
 	if opts.Unit != "" && modelfacts.Find(m.Units, opts.Unit) == nil {
 		return fmt.Errorf("%s has no Unit %s", ModelFile, opts.Unit)
@@ -73,7 +73,7 @@ func Update(ctx context.Context, env Env, m *Model, opts UpdateOptions) error {
 			continue
 		}
 		if err := updateOne(ctx, env, m, c, settings, opts.From); err != nil {
-			return fmt.Errorf("container %s: %w", c.obj.Name, err)
+			return fmt.Errorf("unit %s: %w", c.obj.Name, err)
 		}
 	}
 	return nil

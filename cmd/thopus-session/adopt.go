@@ -153,7 +153,7 @@ func adopt(f adoptFlags, stdout, stderr io.Writer) error {
 	fmt.Fprintf(&steps, "2. Have the repository in the organization GitProvider %s names, as %s.\n", f.gitProvider,
 		f.name)
 	fmt.Fprintln(&steps, "3. Read the model above, change what is wrong, and apply it: kubectl apply -f model.yaml")
-	fmt.Fprintf(&steps, "4. kubectl -n %s get container %s "+
+	fmt.Fprintf(&steps, "4. kubectl -n %s get unit %s "+
 		"-o jsonpath='{.status.conditions[?(@.type==\"Protected\")].message}'\n"+
 		"   says whether main reports the checks the model names, or which it reports instead. When it reports\n"+
 		"   none, the repository's workflows don't run on this Git host: each job's runs-on must be a label of\n"+

@@ -95,7 +95,7 @@ func FindIdentity(dir string) (string, error) {
 // If someone deletes the Session meanwhile, it registers a new one.
 func Run(ctx context.Context, c client.Client, opts Options) error {
 	if opts.Namespace == "" || opts.Unit == "" {
-		return errors.New("namespace and container are required")
+		return errors.New("namespace and unit are required")
 	}
 	if opts.Heartbeat <= 0 {
 		opts.Heartbeat = DefaultHeartbeat

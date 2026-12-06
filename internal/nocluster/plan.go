@@ -552,7 +552,7 @@ func fileRound(ctx context.Context, env Env, m *Model, files ProjectFiles, plan 
 		}
 		r, err := repoFor(ctx, cs, repos, plan, issue.Unit)
 		if err != nil {
-			return fmt.Errorf("container %s: %w", issue.Unit, err)
+			return fmt.Errorf("unit %s: %w", issue.Unit, err)
 		}
 		waits := r.waits
 		buildsOn := buildsOnFiled(plan.Issues, issue.N, *record)

@@ -143,7 +143,7 @@ type CrewReconciler struct {
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=crews/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=crews/finalizers,verbs=update
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=tasks,verbs=get;list;watch;create
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers;agents;gitproviders;relationships,verbs=get;list;watch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units;agents;gitproviders,verbs=get;list;watch
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get
 

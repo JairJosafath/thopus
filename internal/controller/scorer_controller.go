@@ -62,7 +62,7 @@ type ScorerReconciler struct {
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=tasks,verbs=get;list;watch;create
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=agents,verbs=get;list;watch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=benchmarks,verbs=get;list;watch
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers,verbs=get;list;watch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units,verbs=get;list;watch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=gitproviders,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get
 

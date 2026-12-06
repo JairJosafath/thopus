@@ -247,7 +247,7 @@ func renderProblem(ws ProblemWorkspace) string {
 		}
 		b.WriteString("\nA suggestion is its Unit and number together: the same number in two Units " +
 			"is two suggestions. Match the repository name or address a prompt writes to an entry's " +
-			"`repository` or `url`, and answer that entry's `container` and `issue`. A suggestion a new prompt " +
+			"`repository` or `url`, and answer that entry's `unit` and `issue`. A suggestion a new prompt " +
 			"names that no entry lists, answer `missing`, with why: the operator says on the round what it " +
 			"found. Never write in `choices.md` that a named suggestion is handled.\n")
 	}
