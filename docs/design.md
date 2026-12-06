@@ -1929,7 +1929,7 @@ controllers call, not by one product's API;
   Git host's ports (GitHost, Issues, CI, AgentAccess, Registry, Events)
   have their fake and three adapters, Gitea's, GitLab's (#299) and
   GitHub's (#81), passing their contracts, GitLab's and GitHub's against a
-  fake of their host until a person runs them on a real one (#369, #82):
+  fake of their host until a person runs them on a real one (#369, #362):
   six ports are swappable. No other port is yet.
 
 ## Deploys: each release to its targets
@@ -2248,7 +2248,9 @@ settings; where it doesn't, the Standard arrives as the operator's pull
 request. The person first makes the Secret the GitProvider names, with a
 site administrator's token, and the Agents. Onto
 the chart's own Gitea the histories are pushed, and issues, pull requests
-and claims stay behind. On GitHub the move waits for #81. The other way, a
+and claims stay behind. On GitHub in place, as on GitLab, a GitProvider
+with `provider: github` names the host (#81) and each Container adopts its
+repository. The other way, a
 model exported from a cluster becomes a project repository, once its Crew
 is paused and `main`'s rule names the person's account. A person keeps a
 Container to a Crew or to outside sessions. The label is all that checks
@@ -2332,11 +2334,13 @@ the first offer, waits for the checks, runs the reviewer and merges.
   `external` block, and the block names the person whose delegate the
   Agent is, in the API server's words.
 - **Where the agent reaches the host.** The chart's Gitea answers in the
-  cluster and on a port-forward, which a person runs, and registration is
+  cluster, on a port-forward, which a person runs, and at
+  `gitea.externalURL` where one is set (#121), and registration is
   off there: its site administrator makes the agent's account, and the
   account's holder makes its token, with write on `repository` and on
   `issue`. An agent anywhere else needs a Gitea the user runs at an
-  address it reaches, or GitHub once a GitProvider can name it (#81). The
+  address it reaches, or GitHub, which a GitProvider names with `provider:
+  github` (#81). The
   agent's copy of the model names the host at the address the agent
   reaches it by, as `thopus` sends the token to that host alone.
 
@@ -2491,9 +2495,7 @@ The Kind environment, the `config/samples/webshop/` story and the e2e fixture
   [The CI fence](#the-ci-fence) close, one install is one trust domain.
 - **One node assumed.** The factory is meant for a cluster of many nodes
   ([Why Kubernetes](#why-kubernetes)) and was built on a rig of one. What
-  still assumes one node: the chart's
-  Gitea has no address outside the cluster, so nodes can't pull the images
-  it holds (#121); the chart's Gitea is one pod
+  still assumes one node: the chart's Gitea is one pod
   on a ReadWriteOnce volume, so its node's loss stops the factory until it
   runs again, on another node only with a network StorageClass (#124: the
   guide's "When a node goes away" says what each part's loss costs, and the

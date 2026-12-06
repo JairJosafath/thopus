@@ -12,7 +12,7 @@ order); the format is the harness's. Adding one touches no engine code.
 | --- | --- | --- |
 | 0 | any MCP client: it starts `thopus mcp` and plays one role per session, the work order as its prompt | none |
 | 1 | the lead's files for a project repository (`harness.LeadFiles`): the playbook, a subagent per Agent a Crew names, the MCP config | a package under `internal/harness/` |
-| 2 | headless in an operator's sandbox: thopus-agent runs it for a Task on a cluster (`internal/agentrunner`'s `Harness`, `harness.go`) | `internal/agentrunner/`; folding it into `internal/harness` is #58's |
+| 2 | headless in an operator's sandbox: thopus-agent runs it for a Task on a cluster (`internal/agentrunner`'s `Harness`, `harness.go`) | `internal/agentrunner/`; it is not folded into `internal/harness`, and #58 closed with the two apart |
 
 ## The interface
 

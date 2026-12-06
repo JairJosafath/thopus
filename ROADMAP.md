@@ -5,10 +5,10 @@ This file holds how thopus releases, the outcomes it works towards, and what
 and that role were retired on 2026-10-28, when the factory began to develop
 itself ([docs/plans/self-hosting.md](docs/plans/self-hosting.md)), so where
 this file says "the relay" or "the maintainer" below, read the factory's own
-Crew and the owner's sessions. The live state of
-each outcome, with its issues, is in the
-[milestones](https://github.com/JairJosafath/thopus/milestones); this file
-doesn't copy their issue lists.
+Crew and the owner's sessions. The milestones below were GitHub milestones
+of the archive (c4factory); this repository has none yet, so the table under
+*Milestones are outcomes, not versions* holds each outcome's state, and the
+plans and issues it links hold the work.
 
 ## What the project is for
 
@@ -60,7 +60,8 @@ comes first. The `priority/N` labels say it, 1 picked first:
 
 ## Milestones are outcomes, not versions
 
-Each milestone is a GitHub milestone with a *Done when*. Versions follow from
+Each milestone is an outcome with a *Done when*, a GitHub milestone where
+one exists. Versions follow from
 what lands, so no milestone is tied to a version number. Only work a user of
 the release would notice gets a milestone; work on the relay, `hack/`, the
 skills and the governance files doesn't.
@@ -93,6 +94,12 @@ are merged, with a guide page for each ([Slack](docs/chat-slack.md),
 the real services show is a person's check, tracked in #227, #254, #368 and
 #370. Teams is not planned until someone asks.
 
+Git hosts other than Gitea are built too: GitHub, an organization on
+github.com or a GitHub Enterprise Server with CI on GitHub Actions (#57, all
+nine steps of [docs/plans/github-host.md](docs/plans/github-host.md) merged,
+guide [docs/github.md](docs/github.md)), and GitLab (#299). What only a real
+GitHub organization shows is a person's check, #362.
+
 ## What 1.0 means
 
 1.0 is a promise: what an install builds keeps working across upgrades. It needs
@@ -100,7 +107,9 @@ all of these:
 
 - a written [compatibility promise](docs/design.md#compatibility) for
   `factory.thopus.io`, and a served version past `v1alpha1`: every kind at
-  `v1beta1`, `v1alpha1` dropped before the first release (#1963);
+  `v1beta1`, `v1alpha1` dropped before the first release (#1963); met, the
+  API serves `v1beta1` alone
+  ([docs/plans/done/drop-v1alpha1.md](docs/plans/done/drop-v1alpha1.md));
 - every release checks the upgrade from the previous one;
 - the agent fence closes its known gap: the Claude token never enters the
   sandbox ([docs/design.md](docs/design.md#the-fence)); met 2026-10-22, #1137;
@@ -109,26 +118,26 @@ all of these:
 - an install builds and releases an app from a Brief with only the published
   release and [docs/getting-started.md](docs/getting-started.md).
 
-The owner decided on 2026-11-09 to move towards open source. The licence,
-the repository's visibility and the public packages stay the owner's acts;
+The owner decided on 2026-11-09 to move towards open source. The repository
+is public under the Apache License 2.0 since 2026-11-10, and v0.32.0
+(2026-12-04) is its first release with public packages on GHCR;
 [docs/plans/open-source-launch.md](docs/plans/open-source-launch.md) lists
-them with the work around them (#45).
+what is left of the launch, the owner's acts among it (#45).
 
 ## Later, not scheduled
 
-All four come from [docs/design.md](docs/design.md):
+All three come from [docs/design.md](docs/design.md):
 
 - runtime health of the apps beyond what a deploy target's tool reports
   and the alerts the tools that watch them deliver (built: #64,
   [docs/alerts.md](docs/alerts.md); thopus itself still monitors no app);
-- git providers other than Gitea (GitHub is now planned: #57);
 - short-lived Session tokens;
 - a webhook that refuses an incompatible Container up front.
 
 ## No project board
 
 There is no GitHub Project board. The relay keeps each issue's state in its
-labels, so a board would be a second copy that drifts. The milestones and the
-pinned *Maintainer report* issue already give the overview. A board would also
+labels, so a board would be a second copy that drifts. The milestone table
+above and the issues' labels already give the overview. A board would also
 need the `project` scope on the token, and access is reserved to the owner. If
 the owner wants a board to look at, the maintainer revisits this.

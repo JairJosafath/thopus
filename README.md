@@ -47,24 +47,29 @@ does what that needs.
 - **A run outlives its pod.** A run that a node shutdown or an eviction
   interrupts resumes from its checkpoint, where the checkpoint's volume can
   attach: on node-local storage, a run whose node is gone can't resume on
-  another. Not yet tested on more than one node (#125).
-- **Capacity is a setting.** How many agents work at once is one setting of
-  the operator, and the cluster's nodes are where that many agents find
-  room. Adding nodes adds no agent until the setting is raised (#123).
+  another. Every release checks a drain under a running Task on a cluster
+  of three nodes (#125).
+- **Capacity follows the nodes.** How many agents work at once is a number
+  of slots per node (`agentSandboxes.perNode`, 2 by default) over the nodes
+  a sandbox may run on, so a node added adds agents; an Agent's sandboxes
+  can be placed on a node pool, spot nodes or a sandboxed runtime class
+  (#123).
 - **It installs from a chart,** on a Kubernetes 1.30 or later cluster.
 
 A Kind cluster on one machine is how thopus is tested and the quickest way to
 try it. It is not what thopus is for.
 
 One install is one cluster and one trust domain: no multi-cluster, and no
-high availability of the Git host the chart brings. The test rig has one
-node, so parts of the factory still assume one; each is an issue: the Go
-build caches (#120), the chart's Gitea as a registry and an address (#121),
-the chart's defaults and where agents are placed (#123), the chart's Gitea
-as one pod on one volume, whose node's loss stops the factory (#124; what
-each part's loss costs and what to set is in
-[docs/getting-started.md](docs/getting-started.md#when-a-node-goes-away)),
-and a release check on more than one node (#125).
+high availability of the Git host the chart brings. The test rig began with
+one node, and what assumed one is fixed: the Go build caches are claims any
+node mounts (#120), the chart's Gitea has an address outside the cluster
+(#121), the chart's defaults are an install's and an Agent's sandboxes can
+be placed (#123), and every release runs the stand-in loop on three nodes
+with one drained under a Task (#125). The chart's Gitea is still one pod on
+one volume, whose node's loss stops the factory until it is back (#124;
+what each part's loss costs and what to set is in
+[docs/getting-started.md](docs/getting-started.md#when-a-node-goes-away)).
+A person's run of the three-node check on real storage is #363.
 
 ## Quickstart
 
@@ -84,11 +89,12 @@ Then it opens the UI on <http://localhost:8080>. It needs about 4 CPUs and
 `kind`, `kubectl` and `helm` only when they aren't on your PATH, checked
 against pinned checksums. `hack/quickstart.sh --down` removes all of it.
 
-It installs a published release, and asks for its chart before it makes
-anything. Until a release is on the
-[releases page](https://github.com/JairJosafath/thopus/releases) with public
-packages, it stops there and says so; an account that may read the private
-packages runs it as `GHCR_USER=you GHCR_TOKEN=... hack/quickstart.sh`.
+It installs a published release from the
+[releases page](https://github.com/JairJosafath/thopus/releases), whose chart
+and images on GHCR pull with no login, and asks for its chart before it
+makes anything: when it can't pull it, it stops there and says why. A
+registry of your own that wants a login (`THOPUS_REGISTRY`) takes
+`GHCR_USER=you GHCR_TOKEN=... hack/quickstart.sh`.
 
 [docs/getting-started.md](docs/getting-started.md) goes on from there: the
 install on a cluster of your own, real agents with a Claude token, a model
@@ -226,14 +232,13 @@ them and answers on each ([docs/requests-linear.md](docs/requests-linear.md),
 ## Status
 
 The factory runs end to end: the story model, the
-catalog, scaffolding into Gitea, Sessions, Tasks and Crews that build from
+catalog, scaffolding into Gitea, GitHub or GitLab, Sessions, Tasks and Crews that build from
 issues, Standards that keep their Containers current, and a UI with the story,
 the work and what needs a person. [docs/design.md](docs/design.md) holds the design,
 [docs/results.md](docs/results.md) shows v1 working, with screenshots, and
 [docs/results-v3.md](docs/results-v3.md) the factory watching itself. Those
-runs, and every release's checks, are on a Kind cluster of one node: that is
-the test rig. What still assumes one node is listed under
-[Why Kubernetes](#why-kubernetes).
+runs are on a Kind cluster of one node, the test rig; every release's checks
+add a cluster of three ([Why Kubernetes](#why-kubernetes)).
 
 An install comes from the Helm chart, on a cluster of your own (see
 [docs/getting-started.md](docs/getting-started.md)). Its users build their

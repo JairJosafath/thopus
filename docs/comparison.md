@@ -1,8 +1,9 @@
 # thopus next to Warp's software factory
 
-Last checked: 2026-11-09 (#65). Recheck at each minor release
+Last checked: 2026-11-09 (#65); thopus's column brought up to date with
+main on 2026-12-06. Recheck at each minor release
 ([ROADMAP.md](../ROADMAP.md)); a cell about Warp is only what Warp's own
-pages, or the coverage linked under [Sources](#sources), said on that date.
+pages, or the coverage linked under [Sources](#sources), said on 2026-11-09.
 
 ## What a software factory is
 
@@ -61,13 +62,17 @@ current. [README.md](../README.md#the-loop) draws the loop,
 Each has an issue under #46, and the order is in
 [plans/open-source-launch.md](plans/open-source-launch.md):
 
-1. Beyond Claude Code it runs only Codex, and that one experimental until a
-   real run is recorded; OpenCode and the Gemini CLI wait for theirs (#58).
-2. The one-command first run is a local demo, not yet your own code.
-3. Requests and chat reach it from fewer places: Slack, Linear and Jira are
+1. GitHub is built (#57) and passes its contracts on a fake GitHub, but no
+   one has run it against a real organization yet (#362).
+2. Beyond Claude Code it runs only Codex, and that one experimental until a
+   real run is recorded; OpenCode and the Gemini CLI wait for theirs
+   ([plans/harnesses.md](plans/harnesses.md), steps 6 and 7; #58 closed with
+   them left to a person's recording).
+3. The one-command first run is a local demo, not yet your own code.
+4. Requests and chat reach it from fewer places: Slack, Linear and Jira are
    in (#61), Teams is not, and none of the three is yet checked against the
-   real service (#227, #254, #368).
-4. It publishes no numbers about itself (#66). Warp runs its open-source repository with its own factory in
+   real service (#227, #254, #368, #370).
+5. It publishes no numbers about itself (#66). Warp runs its open-source repository with its own factory in
    public and quotes the share of pull requests merged with no person.
 
 ## Where thopus leads
