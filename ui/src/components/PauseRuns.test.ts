@@ -37,7 +37,14 @@ async function click(node: ReturnType<typeof createElement>, label: string, fetc
   document.body.append(host)
   root = createRoot(host)
   await act(async () => root!.render(node))
-  const button = [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === label)
+  const find = () =>
+    [...host!.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent === label || b.querySelector('.menu-item-label')?.textContent === label,
+    )
+  // A running Problem's pause buttons are in its Pause menu (#489, the UX review's R-006): open it first.
+  const menu = host.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')
+  if (!find() && menu) await act(async () => menu.click())
+  const button = find()
   expect(button, `a button "${label}"`).toBeDefined()
   await act(async () => button!.click())
   expect(fetchImpl).toHaveBeenCalledTimes(1)

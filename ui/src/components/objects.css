@@ -13,6 +13,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-20);
   min-width: 0;
+  /* Its parts lay out by the page's width, which the drawer narrows. */
+  container-type: inline-size;
 }
 
 .object-tabs {
@@ -89,6 +91,41 @@
   display: grid;
   gap: var(--space-4);
   min-width: 0;
+}
+
+/* A head with its own controls (a Problem's Pause menu): the controls at the
+   right of the kind, name and meta, under them on a narrow page. */
+.object-head-with-actions {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.object-head-with-actions > :not(.object-head-actions) {
+  grid-column: 1;
+}
+
+.object-head-actions {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  align-self: start;
+  display: flex;
+  gap: var(--space-8);
+}
+
+@container (max-width: 520px) {
+  .object-head-with-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .object-head-actions {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+.object-meta {
+  font: var(--type-mono-s);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .object-kind {

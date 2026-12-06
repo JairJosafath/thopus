@@ -130,7 +130,7 @@ describe('a refused prompt', () => {
         needsInput: false,
       }),
     )
-    const input = page.querySelector('input')!
+    const input = page.querySelector('textarea')!
     await type(input, 'Only unopened items')
     await submit(page.querySelector('form')!)
     expect(fetchImpl).toHaveBeenCalledTimes(1)

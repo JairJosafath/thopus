@@ -113,3 +113,65 @@ describe('the Problem page in OIDC mode, signed out', () => {
     expect(html).not.toContain('Set parallel')
   })
 })
+
+// #489: the page after Figma's frame 10, the Problem page.
+describe('the Problem page’s layout', () => {
+  const story = demoStory(NOW).problems
+  const of = (name: string) =>
+    render(
+      ACTING,
+      story.find((b) => b.metadata.name === name)!,
+    )
+
+  it('asks the planner’s question in a callout, answered with a Primary Answer that waits for text', () => {
+    const html = of('loyalty-points')
+    expect(html).toContain('aria-label="The planner asks"')
+    expect(html).toContain('Which payment provider pays out redeemed points')
+    expect(html).toMatch(/<label class="visually-hidden" for="[^"]+">Answer problem loyalty-points<\/label>/)
+    expect(html).toMatch(
+      /<button type="submit" class="button button-primary button-small"[^>]*disabled=""[^>]*>.*Answer<\/button>/,
+    )
+    expect(html).toContain('Starts round 2')
+    // Nothing else waits, so no second prompt field to steer it.
+    expect(html).not.toContain('aria-label="Steer it"')
+  })
+
+  it('steers with a Secondary Add while nothing is asked', () => {
+    const html = of('webshop')
+    expect(html).toContain('aria-label="Steer it"')
+    expect(html).toMatch(/<button type="submit" class="button button-secondary button-small"[^>]*>.*Add<\/button>/)
+  })
+
+  it('names the Activity tab Rounds and lists the rounds as timeline events, newest first', () => {
+    const html = of('webshop')
+    expect(html).toMatch(/role="tab"[^>]*>Rounds</)
+    const rounds = [...html.matchAll(/class="event-title">Round (\d+)/g)].map((m) => m[1])
+    expect(rounds).toEqual(['3', '2', '1'])
+    expect(html).toContain('class="event event-agent"')
+  })
+
+  it('says its round, cost and autopilot under its name, and offers one Pause menu while it runs', () => {
+    const html = of('webshop')
+    expect(html).toContain('<p class="object-meta">round 3 · $0.50 · autopilot asks</p>')
+    expect(html).toMatch(/aria-haspopup="menu"[^>]*aria-label="Pause problem webshop"/)
+    expect(html).not.toContain('problem-banner')
+  })
+
+  it('shows a paused Problem’s banner with Resume, and no Pause menu', () => {
+    const html = of('gift-cards')
+    expect(html).toMatch(/class="problem-banner problem-paused" role="status"/)
+    expect(html).toContain('aria-label="Resume problem gift-cards"')
+    expect(html).not.toContain('aria-haspopup="menu"')
+    expect(html).toContain('· paused</p>')
+    // It starts no round while paused, so its prompt waits for the resume.
+    expect(html).toContain('Round 2 takes it once you resume the problem')
+  })
+
+  it('lists what it made with each Unit’s phase, its prompts with the next round marked, its repository and cost', () => {
+    const html = of('webshop')
+    expect(html).toContain('aria-label="What it made"')
+    expect(html).toMatch(/class="problem-made-kind">Unit<\/span><a class="problem-made-name mono"/)
+    expect(html).toContain('next round')
+    expect(html).toContain('aria-label="Repository &amp; cost"')
+  })
+})

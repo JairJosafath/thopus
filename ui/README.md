@@ -68,22 +68,33 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   (degraded or failed deploys with the bug the monitor filed, and how many are
   healthy). The two stages that wait on a person are drawn with a person's
   icon and a dashed border.
-- **Problems** of one project, a grid of cards: a _Describe an app_ card whose _New problem_ opens the form that creates a Problem (an
-  idea and a name, suggested from the idea, and optionally its autopilot mode
-  and how many issues each of its crews works on at once), and a card per
+- **Problems** of one project, a grid of cards: a _Describe an app_ card whose _New problem_ opens the form that creates a Problem
+  (the idea in a composer with its autopilot mode and _Create problem_, ⌘↵ or
+  Ctrl+↵ sending it; a name suggested from the idea; optionally how many issues
+  each of its crews works on at once; and beside them _How it will run_, the
+  stages a Problem goes through, the person's drawn dashed), and a card per
   Problem with its name, phase, idea, what it waits for, its round and cost and
   its latest round in a line, which opens the Problem's page in the drawer.
-  The page has its
-  phase, what it waits for when it needs input, the planner's latest choices,
-  the objects and issues it made, each app's releases (on or off, the
-  latest tag linking to its Gitea release, and where it was published, linking to
-  the GitHub release, and how many issues its crew works on at once), its prompts (those not yet planned marked
-  _next round_), its repository and cost, a field to add a prompt, and a Pause or Resume
-  button that sets `spec.paused` (with `spec.pauseRuns` when its runs are paused
-  too) and a Pause runs or Resume runs button that sets `spec.pauseRuns`; while paused, the card shows its `Paused`
-  condition: which Tasks still run, or that nothing does. The forms check none
-  of the CRD's rules: submit is enabled for any non-empty input, and the API
-  server's message shows as is when it refuses. Only shown in a namespace with a Project.
+  The page ([docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md), wave 3,
+  #489) says its round, cost and autopilot under its name and has one _Pause_
+  menu whose items say what each stops: _Pause_ sets `spec.paused` (running
+  Tasks finish), _Pause runs_ sets `spec.pauseRuns` with it. While paused, a
+  banner under the head shows its `Paused` condition (which Tasks still run,
+  or that nothing does) with _Resume_ (unsetting `spec.pauseRuns` too when its
+  runs are paused) and _Pause runs_ or _Resume runs_. Overview is two columns
+  on a wide page, one in the drawer and on a phone. The main one: the
+  planner's question as a callout with the prompt field to answer it (a
+  Primary _Answer_, off until there is text), what else needs you, its rounds
+  as a timeline, newest first, the planner's latest choices, its issues, each
+  app's releases (on or off, the latest tag linking to its Gitea release, and
+  where it was published, linking to the GitHub release, and how many issues
+  its crew works on at once) and its requests, the prompt field to steer it
+  while nothing is asked, what it is and its settings. The side one: what it
+  made (each Unit with its phase), its prompts (those not yet planned marked
+  _next round_) and its repository and cost. Its tabs are Overview,
+  Conditions, Rounds and Related. The forms check none of the CRD's rules:
+  submit is enabled for any non-empty input, and the API server's message
+  shows as is when it refuses. Only shown in a namespace with a Project.
 - **Story** of one project: its story in one compact row (Problems, plan, model,
   repositories, Tasks and releases, each a link), then a plain list of the
   namespace's Problems ([src/components/ProblemList.tsx](src/components/ProblemList.tsx)),
