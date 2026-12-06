@@ -396,6 +396,9 @@ func (r *UnitReconciler) ready(ctx context.Context, unit *factoryv1beta1.Unit,
 			Checks: factoryv1beta1.ChecksMode(checks), CIImages: ciImagesRecord(images)}
 	}
 	status.AppliedConnectors = slices.Clone(connectors)
+	// The scaffold that just applied them says so at once, not at the next
+	// reconcile.
+	reportConnectorsApplied(unit, status)
 	// The commit an earlier attempt pushed doesn't say its operations, so a
 	// recovered scaffold records the block as it is now.
 	status.Operations = nil

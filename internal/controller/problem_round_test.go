@@ -736,7 +736,7 @@ spec:
 					ContainSubstring("Unit/linter: type can't change")))))
 			g.Expect(b.Status.History).To(ConsistOf(HaveField("Outcome", model.ReasonRoundFailed)))
 		}).Should(Succeed())
-		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "linter"), &factoryv1beta1.Unit{}))).
+		Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "linter"), &factoryv1beta1.Crew{}))).
 			To(BeTrue(), "nothing is applied")
 	})
 

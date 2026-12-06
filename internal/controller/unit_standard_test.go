@@ -121,13 +121,19 @@ func createOnStandard(ns string, refs map[string]scaffold.Tree, checksBeforeRele
 	for ref, tree := range refs {
 		gitFake.AddTemplate(url, ref, tree)
 	}
-	unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+	// A Unit labelled with a Problem is that Problem's, which exists; any
+	// other is the hand-written Problem webshop-core's.
+	problem := labels[factoryv1beta1.LabelProblem]
+	if problem == "" {
+		problem = "webshop-core"
+		mustCreate(newHandProblem(ns, problem))
+	}
+	unit := newUnit(ns, "orders-api", problem, factoryv1beta1.UnitTypeService)
 	unit.Labels = labels
 	unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: updatedStandard}
 	unit.Spec.Checks = checks
 	unit.Spec.ConnectorRefs = []string{"postgres"}
 	mustCreate(
-		newHandProblem(ns, "webshop-core"),
 		&factoryv1beta1.Standard{
 			ObjectMeta: objectMeta(ns, updatedStandard),
 			Spec: factoryv1beta1.StandardSpec{
@@ -326,7 +332,7 @@ var _ = Describe("Unit Standard update", func() {
 		update := openedUpdate(ns, "v1.2.0")
 		Expect(update.Paths).To(Equal([]string{"AGENTS.md", implementer, reviewer}))
 		Expect(update.LeftOut).To(Equal([]string{makefile}))
-		annotate := "kubectl -n " + ns + " annotate container orders-api factory.thopus.io/standard-"
+		annotate := "kubectl -n " + ns + " annotate unit orders-api factory.thopus.io/standard-"
 		_, body := gitFake.PullText(ns, "orders-api", int(update.PullRequest))
 		Expect(body).To(ContainSubstring("- take the Standard's version: `" + annotate + "take=v1.2.0`\n" +
 			"- or keep the repository's: `" + annotate + "keep=v1.2.0`\n"))
