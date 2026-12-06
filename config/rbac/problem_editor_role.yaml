@@ -1,7 +1,7 @@
 # This rule is not used by the project thopus itself.
 # It is provided to allow the cluster admin to help manage permissions for users.
 #
-# Grants permissions to create, update, and delete resources within factory.thopus.io.
+# Grants permissions to create, update, and delete resources within the factory.thopus.io.
 # This role is intended for users who need to manage these resources
 # but should not control RBAC or manage permissions for others.
 
@@ -11,12 +11,12 @@ metadata:
   labels:
     app.kubernetes.io/name: thopus
     app.kubernetes.io/managed-by: kustomize
-  name: container-editor-role
+  name: problem-editor-role
 rules:
 - apiGroups:
   - factory.thopus.io
   resources:
-  - containers
+  - problems
   verbs:
   - create
   - delete
@@ -28,6 +28,6 @@ rules:
 - apiGroups:
   - factory.thopus.io
   resources:
-  - containers/status
+  - problems/status
   verbs:
   - get

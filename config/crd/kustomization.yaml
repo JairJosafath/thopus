@@ -3,12 +3,7 @@
 # It should be run by config/default
 resources:
 - bases/factory.thopus.io_projects.yaml
-- bases/factory.thopus.io_softwaresystems.yaml
-- bases/factory.thopus.io_containers.yaml
-- bases/factory.thopus.io_datastores.yaml
-- bases/factory.thopus.io_relationships.yaml
 - bases/factory.thopus.io_sessions.yaml
-- bases/factory.thopus.io_people.yaml
 - bases/factory.thopus.io_gitproviders.yaml
 - bases/factory.thopus.io_frameworks.yaml
 - bases/factory.thopus.io_computes.yaml
@@ -18,7 +13,6 @@ resources:
 - bases/factory.thopus.io_agents.yaml
 - bases/factory.thopus.io_tasks.yaml
 - bases/factory.thopus.io_crews.yaml
-- bases/factory.thopus.io_briefs.yaml
 - bases/factory.thopus.io_deploytargets.yaml
 - bases/factory.thopus.io_bundles.yaml
 - bases/factory.thopus.io_domains.yaml
@@ -27,6 +21,8 @@ resources:
 - bases/factory.thopus.io_benchmarks.yaml
 - bases/factory.thopus.io_testenvironments.yaml
 - bases/factory.thopus.io_alertsources.yaml
+- bases/factory.thopus.io_units.yaml
+- bases/factory.thopus.io_problems.yaml
 # +kubebuilder:scaffold:crdkustomizeresource
 
 patches:

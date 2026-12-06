@@ -22,6 +22,12 @@ resources:
 # default, aiding admins in cluster management. Those roles are
 # not used by the thopus itself. You can comment the following lines
 # if you do not want those helpers be installed with your Project.
+- problem_admin_role.yaml
+- problem_editor_role.yaml
+- problem_viewer_role.yaml
+- unit_admin_role.yaml
+- unit_editor_role.yaml
+- unit_viewer_role.yaml
 - alertsource_admin_role.yaml
 - alertsource_editor_role.yaml
 - alertsource_viewer_role.yaml
@@ -46,9 +52,6 @@ resources:
 - deploytarget_admin_role.yaml
 - deploytarget_editor_role.yaml
 - deploytarget_viewer_role.yaml
-- brief_admin_role.yaml
-- brief_editor_role.yaml
-- brief_viewer_role.yaml
 - crew_admin_role.yaml
 - crew_editor_role.yaml
 - crew_viewer_role.yaml
@@ -76,24 +79,9 @@ resources:
 - gitprovider_admin_role.yaml
 - gitprovider_editor_role.yaml
 - gitprovider_viewer_role.yaml
-- person_admin_role.yaml
-- person_editor_role.yaml
-- person_viewer_role.yaml
 - session_admin_role.yaml
 - session_editor_role.yaml
 - session_viewer_role.yaml
-- relationship_admin_role.yaml
-- relationship_editor_role.yaml
-- relationship_viewer_role.yaml
-- datastore_admin_role.yaml
-- datastore_editor_role.yaml
-- datastore_viewer_role.yaml
-- container_admin_role.yaml
-- container_editor_role.yaml
-- container_viewer_role.yaml
-- softwaresystem_admin_role.yaml
-- softwaresystem_editor_role.yaml
-- softwaresystem_viewer_role.yaml
 - project_admin_role.yaml
 - project_editor_role.yaml
 - project_viewer_role.yaml
