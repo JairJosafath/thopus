@@ -121,7 +121,7 @@ func InheritedChecks(p TaskProgress, commit string) TaskProgress {
 }
 
 // PlanPushed is the progress of a Plan Task whose planner pushed a plan at
-// commit: it waits for the Brief's verdict on that commit.
+// commit: it waits for the Problem's verdict on that commit.
 func PlanPushed(p TaskProgress, commit string) TaskProgress {
 	p.Commit = commit
 	p.Phase = TaskChecking

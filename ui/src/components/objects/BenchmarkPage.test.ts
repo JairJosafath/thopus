@@ -29,7 +29,7 @@ describe('A Benchmark’s page (measure-and-improve, step 7)', () => {
     const run = (name: string, variant: string, goal: number, repetition: number, of = bench.metadata.name): Task => ({
       metadata: { name, namespace: bench.metadata.namespace },
       spec: {
-        containerRef: { name: 'orders-api' },
+        unitRef: { name: 'orders-api' },
         agentRef: { name: 'claude-implementer' },
         goal: 'x',
         benchmark: { benchmarkRef: { name: of }, variant, goal, repetition, base: bench.spec.base },

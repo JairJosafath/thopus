@@ -20,7 +20,7 @@ import (
 	"context"
 	"slices"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
@@ -39,11 +39,11 @@ type pushSkip struct {
 // head's tree and checks before the merge; nil, so the push run runs, when
 // they can't be read.
 func (r *TaskReconciler) planSkip(ctx context.Context, provider ports.GitHost, repo ports.Repository,
-	status *c4v1beta1.TaskStatus, container *c4v1beta1.Container, behind bool) *pushSkip {
+	status *factoryv1beta1.TaskStatus, unit *factoryv1beta1.Unit, behind bool) *pushSkip {
 	if behind {
 		return nil
 	}
-	ci, err := containerCI(ctx, r.Client, container)
+	ci, err := unitCI(ctx, r.Client, unit)
 	if err != nil {
 		return nil
 	}
@@ -78,7 +78,7 @@ func (r *TaskReconciler) planSkip(ctx context.Context, provider ports.GitHost, r
 // not look green. Best effort: a failure is logged, and the next look at main
 // finds no status.
 func (r *TaskReconciler) carryChecks(ctx context.Context, provider ports.GitHost, repo ports.Repository,
-	status *c4v1beta1.TaskStatus, skip *pushSkip) {
+	status *factoryv1beta1.TaskStatus, skip *pushSkip) {
 	if skip == nil {
 		return
 	}

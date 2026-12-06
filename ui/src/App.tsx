@@ -1,29 +1,28 @@
-// The page: the shell's seven areas (Needs you, Loop, Briefs, Story, Work, Factory
+// The page: the shell's seven areas (Needs you, Loop, Problems, Story, Work, Factory
 // and About) and the object pages, in a drawer over the area or full width, with
 // the sources each one watches. Only what is on screen watches the cluster: the
 // area, the object open over it, and the work of every project, which the
 // sidebar's Needs you count and Search or jump read.
 
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import './app.css'
-import { Briefs } from './components/Briefs'
-import { Diagram } from './components/Diagram'
+import { Problems } from './components/Problems'
+import { ProblemList } from './components/ProblemList'
 import { StoryLine } from './components/StoryLine'
-import { ViewCaption } from './components/ViewCaption'
 import { FactoryPage } from './components/Factory'
-import { PlusIcon, WarningIcon } from './components/icons'
+import { PlusIcon } from './components/icons'
 import { LoopArea } from './components/Loop'
 import { NeedsArea } from './components/Needs'
 import { FactoryArea, Shell } from './components/Shell'
 import { pageHref } from './components/objects/links'
 import { ObjectPage } from './components/objects/ObjectPage'
-import { NewBrief } from './components/briefs/NewBrief'
+import { NewProblem } from './components/problems/NewProblem'
 import { Modal } from './components/ui/Modal'
-import { ProblemsBanner, ReadProblems, WarningsBanner } from './components/Status'
+import { TroublesBanner, ReadTroubles, WarningsBanner } from './components/Status'
 import { PanelState } from './components/PanelState'
-import { DetailsPanel, Legend, PanelToggle, SessionsPanel, StoryWorkspace } from './components/Panels'
-import { LiveBriefWriter, type BriefWriter } from './k8s/briefs'
-import { LiveContainerWriter } from './k8s/containers'
+import { PanelToggle, SessionsPanel, StoryWorkspace } from './components/Panels'
+import { LiveProblemWriter, type ProblemWriter } from './k8s/problems'
+import { LiveUnitWriter } from './k8s/units'
 import { LiveCrewWriter } from './k8s/crews'
 import { LiveStandardWriter } from './k8s/standards'
 import { HealthSource, type FactoryHealth } from './k8s/health'
@@ -37,7 +36,7 @@ import {
   LiveProjectsSource,
   LiveStorySource,
   mergeConnections,
-  problemsOf,
+  troublesOf,
   readOf,
   type Api,
   type FactoryData,
@@ -51,20 +50,13 @@ import { RefreshSession, SessionContext, UrlContext, useSource, useUrlState } fr
 import { STORED_KEYS, useStoredFlag } from './lib/prefs'
 import { areaLabel, inNamespace } from './model/areas'
 import { paletteItems } from './model/search'
-import { plural, titleOf } from './model/describe'
+import { titleOf } from './model/describe'
 import { factoryVersions } from './model/versions'
 import { hasPage } from './model/lifecycle'
 import { activeCrewTasks } from './model/crews'
 import { needs } from './model/needs'
 import { chatOf } from './model/chat'
-import {
-  buildContainerDiagram,
-  buildContextDiagram,
-  containerNodes,
-  systemsForPicker,
-  type DiagramNode,
-  workingNow,
-} from './model/story'
+import { problemGroups, unitCards, workingNow } from './model/units'
 import { compareText } from './model/order'
 
 /**
@@ -72,10 +64,10 @@ import { compareText } from './model/order'
  * All watches of the page share connections through one WatchMux.
  */
 const API: Api = { baseUrl: 'k8s', mux: new WatchMux({ url: 'k8s-watch' }) }
-/** The Brief writes, through the same proxy: create a Brief, add a prompt to one, pause or resume one. */
-const LIVE_WRITER = new LiveBriefWriter(API.baseUrl)
-/** With UI actions on: a Container's scaffold retry, its answer to the Standard's files left out and a Task from a goal. */
-const CONTAINER_WRITER = new LiveContainerWriter(API.baseUrl)
+/** The Problem writes, through the same proxy: create a Problem, add a prompt to one, pause or resume one. */
+const LIVE_WRITER = new LiveProblemWriter(API.baseUrl)
+/** With UI actions on: a Unit's scaffold retry, its answer to the Standard's files left out and a Task from a goal. */
+const UNIT_WRITER = new LiveUnitWriter(API.baseUrl)
 /** A Crew page's writes, taken only with the UI server's actions on. */
 const CREW_WRITER = new LiveCrewWriter(API.baseUrl)
 /** With UI actions on: a Standard's ref bump. */
@@ -85,7 +77,7 @@ const STANDARD_WRITER = new LiveStandardWriter(API.baseUrl)
 class Idle<T> implements Source<T> {
   private readonly snapshot: Snapshot<T>
   constructor(data: T) {
-    this.snapshot = { data, connection: { phase: 'connecting', loaded: false, problems: [] } }
+    this.snapshot = { data, connection: { phase: 'connecting', loaded: false, troubles: [] } }
   }
   subscribe() {
     return () => undefined
@@ -101,33 +93,17 @@ const NO_STORY = new Idle<StoryData>(emptyStory(''))
 const NO_FACTORY = new Idle<FactoryData>(emptyFactory())
 const NO_HEALTH = new Idle<FactoryHealth | undefined>(undefined)
 
-const MemoDiagram = memo(Diagram)
-
-/** The kinds the Story diagram draws, and those of who is working, by their plurals. */
-const DIAGRAM_KINDS = [
-  RESOURCES.projects,
-  RESOURCES.people,
-  RESOURCES.softwareSystems,
-  RESOURCES.containers,
-  RESOURCES.dataStores,
-  RESOURCES.relationships,
-]
-const WORKING_KINDS = [
-  RESOURCES.softwareSystems,
-  RESOURCES.containers,
-  RESOURCES.sessions,
-  RESOURCES.crews,
-  RESOURCES.tasks,
-  RESOURCES.agents,
-]
+/** The kinds the Story's list reads, and those of who is working, by their plurals. */
+const LIST_KINDS = [RESOURCES.projects, RESOURCES.problems, RESOURCES.units]
+const WORKING_KINDS = [RESOURCES.units, RESOURCES.sessions, RESOURCES.crews, RESOURCES.tasks, RESOURCES.agents]
 
 /** The kinds the Loop area's stages read. */
-const LOOP_KINDS = [RESOURCES.briefs, RESOURCES.tasks, RESOURCES.containers, RESOURCES.crews]
+const LOOP_KINDS = [RESOURCES.problems, RESOURCES.tasks, RESOURCES.units, RESOURCES.crews]
 
 export default function App() {
   const [url, setUrl] = useUrlState()
   const demo = url.demo
-  const { module: demoModule, problem: demoProblem } = useDemo(demo)
+  const { module: demoModule, trouble: demoTrouble } = useDemo(demo)
 
   const projectsSource = useMemo<Source<Project[]>>(() => {
     if (!demo) return new LiveProjectsSource(API)
@@ -157,7 +133,7 @@ export default function App() {
   const objectPage = Boolean(url.kind && url.name)
   // An object's full page takes the area's place; in the drawer, the area stays behind it.
   const objectFull = objectPage && Boolean(url.full)
-  // Story, Briefs and Loop show one project; Needs you, Work and Factory every one.
+  // Story, Problems and Loop show one project; Needs you, Work and Factory every one.
   const factoryView = !objectFull && (area === 'work' || area === 'factory')
   const needsView = !objectFull && area === 'needs'
   const storyView = Boolean(objectKind) || (!objectFull && inNamespace(area))
@@ -187,10 +163,10 @@ export default function App() {
   const data = useMemo(() => withPublicLinks(story.data, gitLinks), [story.data, gitLinks])
   const factoryData = useMemo(() => withPublicLinks(factory.data, gitLinks), [factory.data, gitLinks])
   const needItems = useMemo(() => needs(factoryData), [factoryData])
-  // Every list, Briefs and Crews included, so a late one can't hide its items;
+  // Every list, Problems and Crews included, so a late one can't hide its items;
   // a factory that can't be read goes to Story rather than waiting on it.
   const factoryRead = factory.connection.settled ?? factory.connection.loaded
-  const factoryBroken = factory.connection.problems.length > 0 || Boolean(demoProblem)
+  const factoryBroken = factory.connection.troubles.length > 0 || Boolean(demoTrouble)
   // An object's link without an area picks one too, for behind its drawer.
   const pickArea = !url.area && ((factory.connection.loaded && factoryRead) || factoryBroken)
   const firstArea = needItems.length > 0 ? 'needs' : 'story'
@@ -199,12 +175,9 @@ export default function App() {
     if (pickArea) setUrl({ area: firstArea }, true)
   }, [pickArea, firstArea, setUrl])
   // Demo mode writes into its own fixture; live mode through the proxy.
-  const writer: BriefWriter =
+  const writer: ProblemWriter =
     demoModule && storySource instanceof demoModule.DemoStorySource ? storySource : LIVE_WRITER
 
-  const systems = useMemo(() => systemsForPicker(data), [data])
-  const systemName = url.system && systems.some((s) => s.name === url.system) ? url.system : systems[0]?.name
-  const view = url.view
   // A Task, as namespace/name, opens its page.
   const openTask = useCallback(
     (task: string) => {
@@ -214,40 +187,15 @@ export default function App() {
     [setUrl],
   )
 
-  const contextDiagram = useMemo(() => buildContextDiagram(data), [data])
-  const containerDiagram = useMemo(
-    () => (systemName ? buildContainerDiagram(data, systemName) : undefined),
-    [data, systemName],
-  )
-  const diagram = view === 'containers' ? containerDiagram : contextDiagram
-
-  // A selection belongs to one view of one project; switching views drops it.
-  const scope = `${namespace}|${view}|${systemName}`
-  const [selection, setSelection] = useState<{ scope: string; id: string }>()
-  const selectedId = selection?.scope === scope ? selection.id : undefined
-  const selectedNode = diagram?.nodes.find((n) => n.id === selectedId)
-  // The Story's side panel (details, who's working, legend) folds, remembered in this browser.
+  const groups = useMemo(() => problemGroups(data), [data])
+  // The Story's side panel (who's working), remembered in this browser.
   const [panelOpen, setPanelOpen] = useStoredFlag(STORED_KEYS.storyPanel, true)
-  const onSelect = useCallback(
-    (id: string) => {
-      // A box of a kind with a page opens it; any other is selected for its details, in the panel.
-      const node = diagram?.nodes.find((n) => n.id === id)
-      if (node && namespace && hasPage(node.kind)) return setUrl({ ns: namespace, kind: node.kind, name: node.name })
-      setSelection((cur) => (cur?.scope === scope && cur.id === id ? undefined : { scope, id }))
-      if (!panelOpen) setPanelOpen(true)
-    },
-    [scope, diagram, namespace, setUrl, panelOpen, setPanelOpen],
-  )
-  const nodeHref = useMemo(
-    () => (namespace ? (node: DiagramNode) => pageHref(namespace, node.kind, node.name) : undefined),
+  const listHref = useMemo(
+    () => (namespace ? (kind: string, name: string) => pageHref(namespace, kind, name) : undefined),
     [namespace],
   )
-  const openSystem = useCallback((name: string) => setUrl({ view: 'containers', system: name }), [setUrl])
 
-  const sessionContainers = useMemo(
-    () => containerNodes(data, view === 'containers' ? systemName : undefined),
-    [data, view, systemName],
-  )
+  const sessionUnits = useMemo(() => unitCards(data), [data])
 
   const crewTasks = useMemo(
     () =>
@@ -255,9 +203,9 @@ export default function App() {
         data.crews,
         data.tasks,
         data.agents,
-        sessionContainers.map((c) => c.name),
+        sessionUnits.map((c) => c.name),
       ),
-    [data, sessionContainers],
+    [data, sessionUnits],
   )
 
   const project = data.project
@@ -274,11 +222,10 @@ export default function App() {
       : demo || !storyView
         ? projects.connection
         : mergeConnections(projects.connection, story.connection)
-  const connection = demoProblem
-    ? { ...shownConnection, problems: [...shownConnection.problems, demoProblem] }
+  const connection = demoTrouble
+    ? { ...shownConnection, troubles: [...shownConnection.troubles, demoTrouble] }
     : shownConnection
   const noProjects = !demo && projects.connection.loaded && sortedProjects.length === 0
-  const systemTitle = systems.find((s) => s.name === systemName)?.title
 
   const switchable = useMemo(
     () =>
@@ -299,23 +246,23 @@ export default function App() {
     [sortedProjects, storyView, data, factoryData, area],
   )
 
-  // New brief, in a modal: where the Briefs form showed, a namespace with a
-  // Project, from the top bar of the project's areas and from the Briefs area.
-  const [briefOpen, setBriefOpen] = useState(false)
-  const canCreateBrief = Boolean(namespace && data.project)
-  const openNewBrief = useCallback(() => setBriefOpen(true), [])
+  // New problem, in a modal: where the Problems form showed, a namespace with a
+  // Project, from the top bar of the project's areas and from the Problems area.
+  const [problemOpen, setProblemOpen] = useState(false)
+  const canCreateProblem = Boolean(namespace && data.project)
+  const openNewProblem = useCallback(() => setProblemOpen(true), [])
   const primaryAction =
-    canCreateBrief && inNamespace(area) ? (
-      <button type="button" className="button topbar-action" onClick={openNewBrief}>
+    canCreateProblem && inNamespace(area) ? (
+      <button type="button" className="button topbar-action" onClick={openNewProblem}>
         <PlusIcon size={16} />
-        <span>New brief</span>
+        <span>New problem</span>
       </button>
     ) : undefined
 
   const banners = (
     <>
       {/* Each panel says the reads behind it that failed; only demo mode's own failure is the page's. */}
-      <ProblemsBanner problems={demoProblem ? [demoProblem] : []} />
+      <TroublesBanner troubles={demoTrouble ? [demoTrouble] : []} />
       {/* A deprecation the API server put in a Warning header on a list of the model behind the page (#1618); the health read is not one. */}
       <WarningsBanner
         warnings={[
@@ -329,14 +276,14 @@ export default function App() {
   // Every list read or failed: a failed one doesn't hold up the rest of the story.
   const storyRead = story.connection.settled ?? story.connection.loaded
   // The failed reads behind a Story panel.
-  const storyProblems = (...resources: string[]) => problemsOf(story.connection, ...resources)
+  const storyTroubles = (...resources: string[]) => troublesOf(story.connection, ...resources)
   // Without the list of projects there is no project to show.
   const projectsFailed =
-    !namespace && projects.connection.problems.length ? (
+    !namespace && projects.connection.troubles.length ? (
       <div className="shell-page">
         <section className="panel">
           <h1 className="panel-title">Projects</h1>
-          <ReadProblems problems={projects.connection.problems} />
+          <ReadTroubles troubles={projects.connection.troubles} />
         </section>
       </div>
     ) : null
@@ -346,105 +293,42 @@ export default function App() {
     <>
       <ProjectHeader data={data} namespace={namespace} loaded={storyRead} />
       {storyRead ? <StoryLine data={data} /> : null}
-      <nav className="tabs" aria-label="Views">
-        <div className="tablist" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'context'}
-            className="tab"
-            onClick={() => setUrl({ view: 'context' })}
-          >
-            <span className="tab-step">1</span> System context
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'containers'}
-            className="tab"
-            onClick={() => setUrl({ view: 'containers', system: systemName })}
-            disabled={!systems.length}
-          >
-            <span className="tab-step">2</span> Containers
-          </button>
-        </div>
+      <div className="tabs story-bar">
         <div className="tabs-tools">
-          {view === 'containers' && systems.length > 1 ? (
-            <label className="picker">
-              <span className="picker-label">System</span>
-              <select value={systemName} onChange={(e) => setUrl({ view: 'containers', system: e.target.value })}>
-                {systems.map((s) => (
-                  <option key={s.name} value={s.name}>
-                    {s.title} ({plural(s.containers, 'container')})
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
           <PanelToggle open={panelOpen} onToggle={setPanelOpen} />
         </div>
-      </nav>
+      </div>
 
       <StoryWorkspace
         open={panelOpen}
         stage={
-          <section className="stage" aria-label="Diagram">
-            <ViewCaption view={view} systemTitle={systemTitle} />
+          <section className="stage" aria-label="Problems and their units">
+            <div className="view-head">
+              <h2 className="view-title">Problems and their units</h2>
+              <p className="view-caption">
+                Each problem is something to solve; its units are the applications that solve it, each with its own
+                place in Git, started from templates. Open a problem or a unit for its page.
+              </p>
+            </div>
             <PanelState
-              loaded={readOf(story.connection, ...DIAGRAM_KINDS)}
-              problems={storyProblems(...DIAGRAM_KINDS)}
-              empty={!diagram || diagram.nodes.length + (diagram.boundary ? 1 : 0) === 0}
+              loaded={readOf(story.connection, ...LIST_KINDS)}
+              troubles={storyTroubles(...LIST_KINDS)}
+              empty={groups.length === 0}
               loading="Loading the story…"
-              emptyText={
-                view === 'context'
-                  ? 'This project has no people or software systems yet. They appear here as soon as they are added.'
-                  : 'Pick a software system to see its containers.'
-              }
+              emptyText="This project has no problems yet. They appear here as soon as they are added."
             >
-              {diagram ? (
-                <MemoDiagram
-                  diagram={diagram}
-                  selectedId={selectedId}
-                  onSelect={onSelect}
-                  onOpenSystem={view === 'context' ? openSystem : undefined}
-                  nodeHref={nodeHref}
-                  emptyBoundaryText="No containers or data stores in this system yet."
-                />
-              ) : null}
+              <ProblemList groups={groups} pageHref={listHref} />
             </PanelState>
-            {diagram?.looseEnds.length ? (
-              <div className="loose-ends">
-                <h3 className="section-title">
-                  <WarningIcon size={14} /> Not drawn
-                </h3>
-                <ul>
-                  {diagram.looseEnds.map((text) => (
-                    <li key={text}>{text}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
           </section>
         }
         side={
-          <>
-            {selectedNode ? (
-              <DetailsPanel
-                node={selectedNode}
-                data={data}
-                onClose={() => setSelection(undefined)}
-                onOpenSystem={openSystem}
-              />
-            ) : null}
-            <SessionsPanel
-              containers={sessionContainers}
-              tasks={crewTasks}
-              scope={view === 'containers' && systemTitle ? systemTitle : project ? titleOf(project) : 'this project'}
-              loaded={readOf(story.connection, ...WORKING_KINDS)}
-              problems={storyProblems(...WORKING_KINDS)}
-            />
-            <Legend view={view} />
-          </>
+          <SessionsPanel
+            units={sessionUnits}
+            tasks={crewTasks}
+            scope={project ? titleOf(project) : 'this project'}
+            loaded={readOf(story.connection, ...WORKING_KINDS)}
+            troubles={storyTroubles(...WORKING_KINDS)}
+          />
         }
       />
     </>
@@ -464,7 +348,7 @@ export default function App() {
       primaryAction={primaryAction}
       paletteItems={searchItems}
       chat={chatOf(factoryData.chats, namespace)}
-      chatProblems={problemsOf(factory.connection, RESOURCES.chats)}
+      chatTroubles={troublesOf(factory.connection, RESOURCES.chats)}
       areas={{
         needs: (
           <NeedsArea
@@ -472,9 +356,9 @@ export default function App() {
             projects={factoryData.projects}
             // An optional list read late may still add items.
             loaded={factory.connection.loaded && factoryRead}
-            problems={[...factory.connection.problems, ...(factory.connection.unread ?? [])]}
+            troubles={[...factory.connection.troubles, ...(factory.connection.unread ?? [])]}
             setUrl={setUrl}
-            writer={CONTAINER_WRITER}
+            writer={UNIT_WRITER}
           />
         ),
         loop: noProjects ? (
@@ -486,7 +370,7 @@ export default function App() {
               data={data}
               title={project ? titleOf(project) : namespace}
               loaded={readOf(story.connection, ...LOOP_KINDS)}
-              problems={problemsOf(story.connection, ...LOOP_KINDS)}
+              troubles={troublesOf(story.connection, ...LOOP_KINDS)}
               setUrl={setUrl}
             />
           ) : (
@@ -495,19 +379,19 @@ export default function App() {
             </div>
           )))
         ),
-        briefs: noProjects ? (
+        problems: noProjects ? (
           <EmptyProjects />
         ) : (
           (projectsFailed ??
           (namespace ? (
-            <Briefs
-              briefs={data.briefs}
+            <Problems
+              problems={data.problems}
               canCreate={Boolean(data.project)}
-              onNewBrief={openNewBrief}
+              onNewProblem={openNewProblem}
               agents={data.agents}
-              pageHref={(name) => pageHref(namespace, 'Brief', name)!}
-              loaded={readOf(story.connection, RESOURCES.briefs, RESOURCES.projects)}
-              problems={problemsOf(story.connection, RESOURCES.briefs, RESOURCES.projects)}
+              pageHref={(name) => pageHref(namespace, 'Problem', name)!}
+              loaded={readOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
+              troubles={troublesOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
             />
           ) : (
             <div className="placeholder" role="status">
@@ -532,7 +416,7 @@ export default function App() {
             connection={factory.connection}
             health={health.data}
             healthLoaded={health.connection.loaded}
-            healthProblems={health.connection.problems}
+            healthTroubles={health.connection.troubles}
             onSelectTask={openTask}
           />
         ),
@@ -545,7 +429,7 @@ export default function App() {
             data={data}
             connection={story.connection}
             writer={writer}
-            containerWriter={CONTAINER_WRITER}
+            unitWriter={UNIT_WRITER}
             crewWriter={CREW_WRITER}
             standardWriter={STANDARD_WRITER}
           />
@@ -561,15 +445,15 @@ export default function App() {
           {page}
           {namespace ? (
             <Modal
-              open={briefOpen && canCreateBrief}
-              onClose={() => setBriefOpen(false)}
+              open={problemOpen && canCreateProblem}
+              onClose={() => setProblemOpen(false)}
               title="Describe an app"
-              description="A planner agent turns it into software systems, containers, crews and issues, round by round."
+              description="A planner agent turns it into units, crews and issues, round by round."
             >
-              <NewBrief
+              <NewProblem
                 key={namespace}
                 namespace={namespace}
-                taken={data.briefs.map((b) => b.metadata.name)}
+                taken={data.problems.map((b) => b.metadata.name)}
                 writer={writer}
                 bare
               />
@@ -615,37 +499,26 @@ function useSession(demo: boolean): {
 
 function ProjectHeader({ data, namespace, loaded }: { data: StoryData; namespace?: string; loaded: boolean }) {
   const project = data.project
-  const ready = data.containers.filter((c) => c.status?.phase === 'Ready').length
+  const ready = data.units.filter((c) => c.status?.phase === 'Ready').length
   const active = workingNow(data)
-  const summary = project?.status?.summary?.trim()
   return (
     <section className="hero hero-compact">
       <div className="hero-main">
         <div className="eyebrow">Project{namespace ? ` · ${namespace}` : ''}</div>
         <h1 className="hero-title">{project ? titleOf(project) : (namespace ?? 'Loading…')}</h1>
         {project?.spec?.description ? <p className="hero-desc">{project.spec.description}</p> : null}
-        {loaded ? (
-          <p className="hero-summary">
-            <span className="hero-summary-label">Factory report</span>
-            {summary || 'The factory has not summarised this project yet.'}
-          </p>
-        ) : null}
       </div>
       <dl className="stats">
         <div className="stat">
-          <dt>Systems</dt>
-          <dd>{data.systems.length}</dd>
+          <dt>Problems</dt>
+          <dd>{loaded ? data.problems.length : '…'}</dd>
         </div>
         <div className="stat">
-          <dt>Containers</dt>
+          <dt>Units</dt>
           <dd>
-            {data.containers.length}
+            {data.units.length}
             <span className="stat-sub">{ready} ready</span>
           </dd>
-        </div>
-        <div className="stat">
-          <dt>Data stores</dt>
-          <dd>{data.dataStores.length}</dd>
         </div>
         <div className="stat">
           <dt>Working now</dt>

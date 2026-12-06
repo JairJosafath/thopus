@@ -48,7 +48,7 @@ func deployment(t *testing.T, objs map[string]runtime.Object, key string) *appsv
 	return d
 }
 
-// containerEnv is the env entry name of every container and init container
+// unitEnv is the env entry name of every container and init container
 // of d, by container, or nil where it has none.
 func containerEnv(d *appsv1.Deployment, name string) map[string]*corev1.EnvVar {
 	out := map[string]*corev1.EnvVar{}

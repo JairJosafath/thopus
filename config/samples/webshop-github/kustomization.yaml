@@ -12,7 +12,7 @@ resources:
 patches:
 - target:
     group: factory.thopus.io
-    kind: Container
+    kind: Unit
     name: orders-api
   patch: |-
     - op: add

@@ -41,7 +41,7 @@ type AgentSpec struct {
 	// +optional
 	Description string `json:"description,omitempty"`
 
-	// image runs thopus-agent, the agent CLI and the toolchain of the Containers it
+	// image runs thopus-agent, the agent CLI and the toolchain of the Units it
 	// works on. Every Agent but an external one has an image.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=512
@@ -153,7 +153,7 @@ type AgentSpec struct {
 // AgentExternal is how an agent outside the cluster fills a Crew's spot
 // (docs/plans/external-agents.md, decisions 5, 7, 9 and 10).
 type AgentExternal struct {
-	// account is the agent's own login on the Container's Git host, one that does
+	// account is the agent's own login on the Unit's Git host, one that does
 	// not administer the repository. The factory gives it write access to the
 	// repository while a Crew names the Agent, and takes it away after; its token
 	// is its holder's and never enters the cluster.

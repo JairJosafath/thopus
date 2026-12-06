@@ -32,7 +32,7 @@ func domainLayers() []Layer {
 			"README.md", "# Billing\n",
 		)},
 		Layer{Side: model.SideDomain, Name: "webshop", Ref: "v0.1.0", Files: tree(
-			"README.md.tmpl", "# Webshop\n\nFor {{ .Container }}.\n",
+			"README.md.tmpl", "# Webshop\n\nFor {{ .Unit }}.\n",
 			"carts.md", "# Carts\n",
 			".thopus/README.md", "about the template",
 		)},
@@ -106,7 +106,7 @@ func TestBuildDomainFailures(t *testing.T) {
 			name: "a template that renders to no Markdown name",
 			in:   withDomains(ordersAPI, "billing", "webshop"),
 			mutate: func(l []Layer) []Layer {
-				l[5].Files["index.html.tmpl"] = File{Data: []byte("{{ .Container }}")}
+				l[5].Files["index.html.tmpl"] = File{Data: []byte("{{ .Unit }}")}
 				return l
 			},
 			check: func(t *testing.T, err error) {

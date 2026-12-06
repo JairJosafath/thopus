@@ -39,7 +39,7 @@ export function runOf(event: unknown): Run {
 }
 
 /**
- * The job: here it keeps a record of each run, which is where a Container's
+ * The job: here it keeps a record of each run, which is where a Unit's
  * own work goes. Throws `Malformed` for an event that names no run, and what
  * the store throws.
  */

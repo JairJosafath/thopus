@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Brief, Condition, Container, Crew, Project, StandardFile, Task } from '../k8s/types'
+import type { Problem, Condition, Unit, Crew, Project, StandardFile, Task } from '../k8s/types'
 import { byProject, kindCounts, needs, type Need, type NeedsInput } from './needs'
 
 const T = '2026-06-01T10:00:00Z'
@@ -11,16 +11,16 @@ const cond = (type: string, status: Condition['status'], reason: string, message
   lastTransitionTime: T,
 })
 
-const brief = (conditions: Condition[], ns = 'shop'): Brief => ({
+const problem = (conditions: Condition[], ns = 'shop'): Problem => ({
   metadata: { name: 'idea', namespace: ns },
   spec: { idea: 'A shop' },
   status: { conditions },
 })
 
-const container = (status: Container['status']): Container => ({
+const unit = (status: Unit['status']): Unit => ({
   metadata: { name: 'api', namespace: 'shop' },
   spec: {
-    softwareSystemRef: { name: 'store' },
+    problemRef: { name: 'store' },
     type: 'service',
     gitProviderRef: { name: 'gitea' },
     frameworkRef: { name: 'go' },
@@ -30,35 +30,35 @@ const container = (status: Container['status']): Container => ({
 
 const task = (name: string, status: Task['status'], issue = 7, created = T): Task => ({
   metadata: { name, namespace: 'shop', creationTimestamp: created },
-  spec: { containerRef: { name: 'api' }, agentRef: { name: 'claude' }, issue },
+  spec: { unitRef: { name: 'api' }, agentRef: { name: 'claude' }, issue },
   status,
 })
 
 const crew = (status: Crew['status']): Crew => ({
   metadata: { name: 'api', namespace: 'shop' },
-  spec: { containerRef: { name: 'api' }, implementer: { name: 'claude' }, reviewer: { name: 'claude' } },
+  spec: { unitRef: { name: 'api' }, implementer: { name: 'claude' }, reviewer: { name: 'claude' } },
   status,
 })
 
 const input = (part: Partial<NeedsInput>): NeedsInput => ({
   projects: [],
-  briefs: [],
-  containers: [],
+  problems: [],
+  units: [],
   crews: [],
   tasks: [],
   ...part,
 })
 
-/** A Ready Container shipping to deploy, with what its status says of each entry. */
+/** A Ready Unit shipping to deploy, with what its status says of each entry. */
 const deploying = (
-  deploy: NonNullable<Container['spec']['deploy']>,
-  deploys: NonNullable<NonNullable<Container['status']>['deploys']>,
+  deploy: NonNullable<Unit['spec']['deploy']>,
+  deploys: NonNullable<NonNullable<Unit['status']>['deploys']>,
   deployed: Condition,
-): Container => ({
-  ...container({ phase: 'Ready', newestRelease: 'v1.3.0', deploys, conditions: [deployed] }),
-  spec: { ...container(undefined).spec, deploy },
+): Unit => ({
+  ...unit({ phase: 'Ready', newestRelease: 'v1.3.0', deploys, conditions: [deployed] }),
+  spec: { ...unit(undefined).spec, deploy },
 })
-const deployed = (target: string): NonNullable<NonNullable<Container['status']>['deploys']>[number] => ({
+const deployed = (target: string): NonNullable<NonNullable<Unit['status']>['deploys']>[number] => ({
   target,
   version: 'v1.3.0',
   wantedVersion: 'v1.3.0',
@@ -94,20 +94,22 @@ describe('needs', () => {
     }
   }[] = [
     {
-      name: 'a Brief waiting for input',
-      input: input({ briefs: [brief([cond('NeedsInput', 'True', 'PlannerNeedsInput', 'Which payment provider?')])] }),
-      want: { kind: 'Brief', reason: 'PlannerNeedsInput', message: 'Which payment provider?', place: 'Brief' },
-    },
-    {
-      name: 'a Brief with something only the person can decide',
-      input: input({ briefs: [brief([cond('NeedsYou', 'True', 'Waiting', 'Retry api#7? and 2 more')])] }),
-      want: { kind: 'Brief', reason: 'Waiting', message: 'Retry api#7? and 2 more', place: 'Brief' },
-    },
-    {
-      name: 'a Failed Container',
+      name: 'a Problem waiting for input',
       input: input({
-        containers: [
-          container({
+        problems: [problem([cond('NeedsInput', 'True', 'PlannerNeedsInput', 'Which payment provider?')])],
+      }),
+      want: { kind: 'Problem', reason: 'PlannerNeedsInput', message: 'Which payment provider?', place: 'Problem' },
+    },
+    {
+      name: 'a Problem with something only the person can decide',
+      input: input({ problems: [problem([cond('NeedsYou', 'True', 'Waiting', 'Retry api#7? and 2 more')])] }),
+      want: { kind: 'Problem', reason: 'Waiting', message: 'Retry api#7? and 2 more', place: 'Problem' },
+    },
+    {
+      name: 'a Failed Unit',
+      input: input({
+        units: [
+          unit({
             phase: 'Failed',
             ...repo,
             conditions: [
@@ -124,20 +126,20 @@ describe('needs', () => {
         ],
       }),
       want: {
-        kind: 'Container',
+        kind: 'Unit',
         reason: 'ForeignCommits',
         message: 'The repository has commits the factory did not make',
         links: [repo.repositoryURL],
-        command: 'kubectl -n shop annotate container api factory.thopus.io/retry=$(date +%s) --overwrite',
-        place: 'Container',
+        command: 'kubectl -n shop annotate unit api factory.thopus.io/retry=$(date +%s) --overwrite',
+        place: 'Unit',
       },
     },
     {
       // #95: a repository adopted with no Standard, whose main reports none of the checks it names.
-      name: 'an adopted Container whose main isn’t protected',
+      name: 'an adopted Unit whose main isn’t protected',
       input: input({
-        containers: [
-          container({
+        units: [
+          unit({
             phase: 'Ready',
             repositoryURL: 'https://git.example/shop/api',
             conditions: [
@@ -152,18 +154,18 @@ describe('needs', () => {
         ],
       }),
       want: {
-        kind: 'Container',
+        kind: 'Unit',
         reason: 'NoMatchingCheck',
         message: 'main’s head reports no check matching check*; it reports ci / test (push)',
         links: ['https://git.example/shop/api'],
-        place: 'Container',
+        place: 'Unit',
       },
     },
     {
-      name: 'a Container whose Standard update waits on a person',
+      name: 'a Unit whose Standard update waits on a person',
       input: input({
-        containers: [
-          container({
+        units: [
+          unit({
             phase: 'Ready',
             standard: {
               name: 'go-standard',
@@ -175,18 +177,18 @@ describe('needs', () => {
         ],
       }),
       want: {
-        kind: 'Container',
+        kind: 'Unit',
         reason: 'ChecksFailed',
         message: 'CI failed on the update to v2',
         links: ['https://git.example/shop/api/pulls/3'],
-        place: 'Container',
+        place: 'Unit',
       },
     },
     {
-      name: 'a Container with Standard files left out of an update',
+      name: 'a Unit with Standard files left out of an update',
       input: input({
-        containers: [
-          container({
+        units: [
+          unit({
             phase: 'Ready',
             standard: {
               name: 'go-standard',
@@ -204,20 +206,20 @@ describe('needs', () => {
         ],
       }),
       want: {
-        kind: 'Container',
+        kind: 'Unit',
         reason: 'FilesBehind',
         message: 'go-standard is at v3, but its updates left out',
         links: ['https://git.example/shop/api/pulls/3'],
         standardAnswer: {
           ref: 'v3',
-          take: 'kubectl -n shop annotate container api factory.thopus.io/standard-take=v3',
-          keep: 'kubectl -n shop annotate container api factory.thopus.io/standard-keep=v3',
+          take: 'kubectl -n shop annotate unit api factory.thopus.io/standard-take=v3',
+          keep: 'kubectl -n shop annotate unit api factory.thopus.io/standard-keep=v3',
           files: [
             makefileBehind,
             { path: 'check.yaml', ref: 'v2', pullRequestURL: 'https://git.example/shop/api/pulls/3' },
           ],
         },
-        place: 'Container',
+        place: 'Unit',
       },
     },
     {
@@ -259,7 +261,7 @@ describe('needs', () => {
                 cond('NeedsYou', 'True', 'WaitingForApproval', 'The spec of issue #4 passed CI and the reviewer'),
               ],
             }),
-            spec: { kind: 'Spec', containerRef: { name: 'api' }, agentRef: { name: 'claude' }, issue: 4 },
+            spec: { kind: 'Spec', unitRef: { name: 'api' }, agentRef: { name: 'claude' }, issue: 4 },
           },
         ],
       }),
@@ -325,7 +327,7 @@ describe('needs', () => {
     {
       name: 'a Crew whose release is left to a person',
       input: input({
-        containers: [container({ phase: 'Ready', ...repo })],
+        units: [unit({ phase: 'Ready', ...repo })],
         crews: [
           crew({
             conditions: [
@@ -408,9 +410,9 @@ describe('needs', () => {
     },
     // A deploy waiting on a person (#1163, docs/plans/done/deploy.md decision 6).
     {
-      name: 'a Container whose prod deploy waits for approval',
+      name: 'a Unit whose prod deploy waits for approval',
       input: input({
-        containers: [
+        units: [
           deploying(
             [{ target: 'staging' }, { target: 'prod', after: 'staging' }],
             [
@@ -429,18 +431,18 @@ describe('needs', () => {
         ],
       }),
       want: {
-        kind: 'Container',
+        kind: 'Unit',
         reason: 'WaitingForApproval',
         message: approvalMessage,
         command:
-          'kubectl -n shop patch container api --type=json -p \'[{"op":"test","path":"/spec/deploy/1/target","value":"prod"},{"op":"test","path":"/spec/deploy/1","value":{"target":"prod","after":"staging"}},{"op":"add","path":"/spec/deploy/1/approved","value":"v1.3.0"}]\'',
-        place: 'Container',
+          'kubectl -n shop patch unit api --type=json -p \'[{"op":"test","path":"/spec/deploy/1/target","value":"prod"},{"op":"test","path":"/spec/deploy/1","value":{"target":"prod","after":"staging"}},{"op":"add","path":"/spec/deploy/1/approved","value":"v1.3.0"}]\'',
+        place: 'Unit',
       },
     },
     {
-      name: 'a Container whose deploy failed',
+      name: 'a Unit whose deploy failed',
       input: input({
-        containers: [
+        units: [
           deploying(
             [{ target: 'oss' }],
             [
@@ -459,26 +461,24 @@ describe('needs', () => {
         ],
       }),
       want: {
-        kind: 'Container',
+        kind: 'Unit',
         reason: 'TagTaken',
         message: 'Shipping v1.3.0 to oss failed: a release v1.3.0 the factory didn’t make is there',
         links: ['https://github.com/acme/api/releases/tag/v1.3.0'],
-        place: 'Container',
+        place: 'Unit',
       },
     },
     {
-      name: 'a Container whose Deployed waits for approval with no entry saying which',
+      name: 'a Unit whose Deployed waits for approval with no entry saying which',
       input: input({
-        containers: [
-          deploying([{ target: 'prod' }], [], cond('Deployed', 'False', 'WaitingForApproval', approvalMessage)),
-        ],
+        units: [deploying([{ target: 'prod' }], [], cond('Deployed', 'False', 'WaitingForApproval', approvalMessage))],
       }),
-      want: { kind: 'Container', reason: 'WaitingForApproval', message: approvalMessage, place: 'Container' },
+      want: { kind: 'Unit', reason: 'WaitingForApproval', message: approvalMessage, place: 'Unit' },
     },
     {
-      name: 'a Container running degraded at a target',
+      name: 'a Unit running degraded at a target',
       input: input({
-        containers: [
+        units: [
           deploying(
             [{ target: 'prod' }],
             [{ ...deployed('prod'), health: 'Degraded', message: 'prod runs v1.3.0' }],
@@ -486,7 +486,7 @@ describe('needs', () => {
           ),
         ],
       }),
-      want: { kind: 'Container', reason: 'Degraded', message: 'prod runs v1.3.0', place: 'Container' },
+      want: { kind: 'Unit', reason: 'Degraded', message: 'prod runs v1.3.0', place: 'Unit' },
     },
     ...(['InvalidModule', 'NotFetchable'] as const).map((reason) => ({
       name: `a Crew whose Go module is ${reason}`,
@@ -529,7 +529,7 @@ describe('needs', () => {
         pullRequestURL: 'https://git.example/shop/api/pulls/5',
         conditions: [cond('NeedsYou', 'True', 'WaitingForApproval', 'Approve it.')],
       }),
-      spec: { kind, containerRef: { name: 'api' }, agentRef: { name: 'claude' }, issue: 4 },
+      spec: { kind, unitRef: { name: 'api' }, agentRef: { name: 'claude' }, issue: 4 },
     })
     const [spec] = needs(input({ tasks: [waiting('api-4-spec', 'Spec')] }))
     expect([spec.title, spec.links[0].label]).toEqual([
@@ -572,15 +572,15 @@ describe('needs', () => {
     expect(
       needs(
         input({
-          briefs: [
-            brief([
+          problems: [
+            problem([
               cond('Planned', 'True', 'Applied', 'Round 2 applied'),
               cond('NeedsInput', 'False', 'Planned', ''),
               cond('NeedsYou', 'False', 'Nothing', ''),
             ]),
           ],
-          containers: [
-            container({
+          units: [
+            unit({
               phase: 'Ready',
               ...repo,
               conditions: [
@@ -602,22 +602,22 @@ describe('needs', () => {
   })
 
   // #172: the Standard of an adopted repository arrives as a pull request a person merges or
-  // closes (#97); until main holds its files no agent works there, so the Container is listed.
+  // closes (#97); until main holds its files no agent works there, so the Unit is listed.
   describe('a Standard that waits to come into an adopted repository (#172)', () => {
     const pullRequestURL = 'https://git.example/shop/api/pulls/12'
     const open = { name: 'go-standard', ref: 'v1.2.0', pullRequest: 12, pullRequestURL, paths: ['Makefile'] }
     const adopting = (
       reason: string,
       message: string,
-      standardAdoption?: NonNullable<Container['status']>['standardAdoption'],
-    ): Container => ({
-      ...container({
+      standardAdoption?: NonNullable<Unit['status']>['standardAdoption'],
+    ): Unit => ({
+      ...unit({
         phase: 'Ready',
         ...repo,
         standardAdoption,
         conditions: [cond('StandardUpdated', 'False', reason, message)],
       }),
-      spec: { ...container(undefined).spec, adopt: true, standardRef: { name: 'go-standard' } },
+      spec: { ...unit(undefined).spec, adopt: true, standardRef: { name: 'go-standard' } },
     })
 
     it.each([
@@ -641,22 +641,22 @@ describe('needs', () => {
       ],
       [
         'UnsupportedFramework',
-        'standard "go-standard" supports only the Frameworks it lists, and the Container names no frameworkRef',
+        'standard "go-standard" supports only the Frameworks it lists, and the Unit names no frameworkRef',
         undefined,
         [],
       ],
-    ])('lists the Container on %s, in the condition’s words', (reason, message, standardAdoption, links) => {
-      const items = needs(input({ containers: [adopting(reason, message, standardAdoption)] }))
+    ])('lists the Unit on %s, in the condition’s words', (reason, message, standardAdoption, links) => {
+      const items = needs(input({ units: [adopting(reason, message, standardAdoption)] }))
       expect(items).toHaveLength(1)
       expect(items[0]).toMatchObject({
-        key: 'Container|shop|api|StandardWaits',
-        kind: 'Container',
+        key: 'Unit|shop|api|StandardWaits',
+        kind: 'Unit',
         title: 'has a Standard waiting on you',
         reason,
         message,
         since: T,
         links,
-        place: { to: { page: { ns: 'shop', kind: 'Container', name: 'api' } } },
+        place: { to: { page: { ns: 'shop', kind: 'Unit', name: 'api' } } },
       })
       expect(items[0].command).toBe(undefined)
     })
@@ -667,39 +667,39 @@ describe('needs', () => {
       ['UnpinnedRef', 'Standard go-standard: template ref "main" is a branch, not a tag or commit'],
       ['TemplatePathNotFound', 'Standard go-standard: path "go" is not in the template at v1.2.0'],
       ['Failed', 'Could not render the Standard go-standard: template: Makefile:3: unexpected }}'],
-    ])('lists the Container on %s, in the condition’s words, with nothing to open (#183)', (reason, message) => {
-      const items = needs(input({ containers: [adopting(reason, message)] }))
+    ])('lists the Unit on %s, in the condition’s words, with nothing to open (#183)', (reason, message) => {
+      const items = needs(input({ units: [adopting(reason, message)] }))
       expect(items).toHaveLength(1)
       expect(items[0]).toMatchObject({
-        key: 'Container|shop|api|StandardWaits',
-        kind: 'Container',
+        key: 'Unit|shop|api|StandardWaits',
+        kind: 'Unit',
         title: 'has a Standard waiting on you',
         reason,
         message,
         since: T,
         links: [],
-        place: { to: { page: { ns: 'shop', kind: 'Container', name: 'api' } } },
+        place: { to: { page: { ns: 'shop', kind: 'Unit', name: 'api' } } },
       })
       expect(items[0].command).toBe(undefined)
     })
 
     it.each(['NotFound', 'UnpinnedRef', 'TemplatePathNotFound', 'Failed'])(
-      'lists no Container on %s whose Standard is recorded: an update’s rules answer (#183)',
+      'lists no Unit on %s whose Standard is recorded: an update’s rules answer (#183)',
       (reason) => {
         const c = adopting(reason, 'the operator’s words')
-        const recorded: Container = { ...c, status: { ...c.status, standard: { name: 'go-standard', ref: 'v1.2.0' } } }
-        expect(needs(input({ containers: [recorded] }))).toEqual([])
+        const recorded: Unit = { ...c, status: { ...c.status, standard: { name: 'go-standard', ref: 'v1.2.0' } } }
+        expect(needs(input({ units: [recorded] }))).toEqual([])
       },
     )
 
     it('links no pull request that stays open while the Standard doesn’t fit: merging it unblocks nothing', () => {
-      const [item] = needs(input({ containers: [adopting('UnsupportedFramework', 'fits no Framework', open)] }))
+      const [item] = needs(input({ units: [adopting('UnsupportedFramework', 'fits no Framework', open)] }))
       expect(item.reason).toBe('UnsupportedFramework')
       expect(item.links).toEqual([])
     })
 
     it('leaves an ordinary update’s UpdateClosed out, as before', () => {
-      const closed = container({
+      const closed = unit({
         phase: 'Ready',
         ...repo,
         standard: {
@@ -714,25 +714,23 @@ describe('needs', () => {
         },
         conditions: [cond('StandardUpdated', 'False', 'UpdateClosed', 'Pull request 3 was closed without merging')],
       })
-      // The same on a Container that adopted its repository and has its Standard recorded since.
-      const adopted: Container = {
+      // The same on a Unit that adopted its repository and has its Standard recorded since.
+      const adopted: Unit = {
         ...closed,
         spec: { ...closed.spec, adopt: true, standardRef: { name: 'go-standard' } },
       }
-      expect(needs(input({ containers: [closed, adopted] }))).toEqual([])
+      expect(needs(input({ units: [closed, adopted] }))).toEqual([])
     })
 
     it('lists no adoption the factory still works on', () => {
-      expect(needs(input({ containers: [adopting('GitError', 'Talking to Git failed; retrying', open)] }))).toEqual([])
+      expect(needs(input({ units: [adopting('GitError', 'Talking to Git failed; retrying', open)] }))).toEqual([])
     })
   })
 
   it('lists no release or Standard update the factory still works on', () => {
     const items = needs(
       input({
-        containers: [
-          container({ phase: 'Ready', conditions: [cond('StandardUpdated', 'False', 'Updating', 'Waiting for CI')] }),
-        ],
+        units: [unit({ phase: 'Ready', conditions: [cond('StandardUpdated', 'False', 'Updating', 'Waiting for CI')] })],
         crews: [
           crew({ conditions: [cond('Released', 'False', 'WaitsForEarlierRelease', 'v2 waits for v1')] }),
           // The source tag is on its way: GitHub took the release, or the proxy is down for now.
@@ -756,7 +754,7 @@ describe('needs', () => {
         [{ target: 'prod', wantedVersion: 'v1.3.0', phase: 'Waiting', reason, message: 'held', since: T }],
         cond('Deployed', 'False', reason, 'held'),
       )
-      expect(needs(input({ containers: [c] })), reason).toEqual([])
+      expect(needs(input({ units: [c] })), reason).toEqual([])
     }
   })
 
@@ -771,7 +769,7 @@ describe('needs', () => {
       ],
       cond('Deployed', 'False', 'TargetNotReady', 'staging unreachable'),
     )
-    const items = needs(input({ containers: [c] }))
+    const items = needs(input({ units: [c] }))
     expect(items.map((n) => n.title)).toEqual([
       'waits for your approval of v1.3.0 at prod',
       'failed to deploy v1.3.0 to oss',
@@ -794,13 +792,13 @@ describe('needs', () => {
       [waiting('eu'), waiting('us'), { ...deployed('staging'), health: 'Degraded' }],
       cond('Deployed', 'False', 'WaitingForApproval', 'eu waits'),
     )
-    expect(
-      needs(input({ containers: [c] })).map((n) => [n.title, n.command?.match(/deploy\/(\d)\/approved/)?.[1]]),
-    ).toEqual([
-      ['waits for your approval of v1.3.0 at eu', '0'],
-      ['waits for your approval of v1.3.0 at us', '1'],
-      ['runs v1.3.0 degraded at staging', undefined],
-    ])
+    expect(needs(input({ units: [c] })).map((n) => [n.title, n.command?.match(/deploy\/(\d)\/approved/)?.[1]])).toEqual(
+      [
+        ['waits for your approval of v1.3.0 at eu', '0'],
+        ['waits for your approval of v1.3.0 at us', '1'],
+        ['runs v1.3.0 degraded at staging', undefined],
+      ],
+    )
   })
 
   it('drops a Failed Task once a newer Task works its issue', () => {
@@ -840,9 +838,9 @@ describe('needs', () => {
   it('groups items by project, with its display name', () => {
     const items = needs(
       input({
-        briefs: [
-          brief([cond('NeedsInput', 'True', 'PlannerNeedsInput', 'Which?')], 'zoo'),
-          brief([cond('NeedsInput', 'True', 'PlannerNeedsInput', 'Which?')], 'shop'),
+        problems: [
+          problem([cond('NeedsInput', 'True', 'PlannerNeedsInput', 'Which?')], 'zoo'),
+          problem([cond('NeedsInput', 'True', 'PlannerNeedsInput', 'Which?')], 'shop'),
         ],
       }),
     )
@@ -855,8 +853,8 @@ describe('needs', () => {
 
   it('counts the items of each kind that has any, for the filter chips, in a fixed order', () => {
     const item = (kind: Need['kind'], name: string) => ({ kind, name }) as Need
-    expect(kindCounts([item('Task', 'a'), item('Brief', 'b'), item('Task', 'c'), item('Crew', 'd')])).toEqual([
-      { kind: 'Brief', count: 1 },
+    expect(kindCounts([item('Task', 'a'), item('Problem', 'b'), item('Task', 'c'), item('Crew', 'd')])).toEqual([
+      { kind: 'Problem', count: 1 },
       { kind: 'Task', count: 2 },
       { kind: 'Crew', count: 1 },
     ])

@@ -21,11 +21,7 @@ rules:
 - apiGroups: [factory.thopus.io]
   resources:
   - projects
-  - people
-  - softwaresystems
-  - containers
-  - datastores
-  - relationships
+  - units
   - sessions
   - frameworks
   - computes
@@ -38,7 +34,7 @@ rules:
   - agents
   - tasks
   - crews
-  - briefs
+  - problems
   - chats
   - benchmarks
   - testenvironments
@@ -130,30 +126,30 @@ subjects:
 {{- if not $actions }}
 ---
 # With ui.actions.enabled off, the UI's only three writes (ui/server.mjs
-# checks them first): create a Brief, the box for an idea, and patch one to
+# checks them first): create a Problem, the box for an idea, and patch one to
 # append a follow-up prompt or to set spec.paused. Nothing else: no update,
 # delete or status, no other kind.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: {{ include "thopus.uiName" . }}-brief-writer
+  name: {{ include "thopus.uiName" . }}-problem-writer
   labels:
     {{- include "thopus.uiLabels" . | nindent 4 }}
 rules:
 - apiGroups: [factory.thopus.io]
-  resources: [briefs]
+  resources: [problems]
   verbs: [create, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: {{ include "thopus.uiName" . }}-brief-writer
+  name: {{ include "thopus.uiName" . }}-problem-writer
   labels:
     {{- include "thopus.uiLabels" . | nindent 4 }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: {{ include "thopus.uiName" . }}-brief-writer
+  name: {{ include "thopus.uiName" . }}-problem-writer
 subjects:
 - kind: ServiceAccount
   name: {{ include "thopus.uiName" . }}
@@ -161,8 +157,8 @@ subjects:
 {{- else }}
 ---
 # With ui.actions.enabled, the writes of the UI's action table (design.md, UI
-# actions; ui/server.mjs checks each first): create a Brief or a Task, and
-# patch a Brief, a Crew, a Container or a Standard. Nothing else: no update,
+# actions; ui/server.mjs checks each first): create a Problem or a Task, and
+# patch a Problem, a Crew, a Unit or a Standard. Nothing else: no update,
 # delete or status, no other kind.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -172,10 +168,10 @@ metadata:
     {{- include "thopus.uiLabels" . | nindent 4 }}
 rules:
 - apiGroups: [factory.thopus.io]
-  resources: [briefs, tasks]
+  resources: [problems, tasks]
   verbs: [create]
 - apiGroups: [factory.thopus.io]
-  resources: [briefs, crews, containers, standards]
+  resources: [problems, crews, units, standards]
   verbs: [patch]
 {{- if eq $actions "service-account" }}
 ---

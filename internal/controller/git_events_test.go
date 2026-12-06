@@ -33,7 +33,7 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
@@ -79,14 +79,14 @@ func postDelivery(base, ns, name string, body []byte, header http.Header) int {
 
 // registeredSecret waits until gp's hook is registered and returns its
 // delivery Secret's value.
-func registeredSecret(gp *c4v1beta1.GitProvider) string {
+func registeredSecret(gp *factoryv1beta1.GitProvider) string {
 	GinkgoHelper()
-	eventsReason(gp, c4v1beta1.ReasonEventsRegistered)
+	eventsReason(gp, factoryv1beta1.ReasonEventsRegistered)
 	return string(eventsSecret(Default, gp).Data[model.GitEventsSecretKey])
 }
 
 // eventsStatus waits until gp's Events condition has reason and status.
-func eventsStatus(gp *c4v1beta1.GitProvider, status metav1.ConditionStatus, reason string) {
+func eventsStatus(gp *factoryv1beta1.GitProvider, status metav1.ConditionStatus, reason string) {
 	GinkgoHelper()
 	Eventually(func(g Gomega) {
 		cond := eventsCondition(g, gp)
@@ -97,17 +97,17 @@ func eventsStatus(gp *c4v1beta1.GitProvider, status metav1.ConditionStatus, reas
 }
 
 var _ = Describe("Git events", func() {
-	It("reconciles the Container a signed delivery names at once, and nothing for a forged one (#1221)", func() {
+	It("reconciles the Unit a signed delivery names at once, and nothing for a forged one (#1221)", func() {
 		ns := newProjectNamespace()
 		gitFake.SeedRepo(ns, "orders-api", "Initial commit\n")
 		createWebshop(ns)
-		// A Container stopped on foreign commits never polls, so a read of its
+		// A Unit stopped on foreign commits never polls, so a read of its
 		// history is a reconcile something started.
-		container := eventuallyOrdersAPI(ns, c4v1beta1.ContainerFailed)
-		Expect(condition(container.Status.Conditions, c4v1beta1.ConditionScaffolded)).
-			To(HaveField("Reason", c4v1beta1.ReasonForeignCommits))
-		var gp c4v1beta1.GitProvider
-		Expect(k8sClient.Get(ctx, key(ns, container.Spec.GitProviderRef.Name), &gp)).To(Succeed())
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
+		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)).
+			To(HaveField("Reason", factoryv1beta1.ReasonForeignCommits))
+		var gp factoryv1beta1.GitProvider
+		Expect(k8sClient.Get(ctx, key(ns, unit.Spec.GitProviderRef.Name), &gp)).To(Succeed())
 		secret := registeredSecret(&gp)
 		base := gitEventsServer()
 		reads := settledHistoryCount(ns)
@@ -119,46 +119,46 @@ var _ = Describe("Git events", func() {
 		_, unsigned := fakeDelivery(secret, "orders-api", 0)
 		unsigned.Del(fake.SignatureHeader)
 		Expect(postDelivery(base, ns, gp.Name, body, unsigned)).To(Equal(http.StatusUnauthorized))
-		eventsStatus(&gp, metav1.ConditionFalse, c4v1beta1.ReasonEventsRefused)
+		eventsStatus(&gp, metav1.ConditionFalse, factoryv1beta1.ReasonEventsRefused)
 		Consistently(func() int { return gitFake.HistoryCount(ns, "orders-api") }, "2s").Should(Equal(reads))
 
-		By("accepting a signed one with 202, reconciling the Container, and turning Events Receiving")
+		By("accepting a signed one with 202, reconciling the Unit, and turning Events Receiving")
 		body, header = fakeDelivery(secret, "orders-api", 0)
 		Expect(postDelivery(base, ns, gp.Name, body, header)).To(Equal(http.StatusAccepted))
 		Eventually(func() int { return gitFake.HistoryCount(ns, "orders-api") }, "2s").
-			Should(BeNumerically(">", reads), "the delivery did not reconcile the Container")
-		eventsStatus(&gp, metav1.ConditionTrue, c4v1beta1.ReasonEventsReceiving)
+			Should(BeNumerically(">", reads), "the delivery did not reconcile the Unit")
+		eventsStatus(&gp, metav1.ConditionTrue, factoryv1beta1.ReasonEventsReceiving)
 
 		By("turning Events DeliveryRefused again on a forged one after it")
 		body, header = fakeDelivery("not-the-secret", "orders-api", 0)
 		Expect(postDelivery(base, ns, gp.Name, body, header)).To(Equal(http.StatusUnauthorized))
-		eventsStatus(&gp, metav1.ConditionFalse, c4v1beta1.ReasonEventsRefused)
+		eventsStatus(&gp, metav1.ConditionFalse, factoryv1beta1.ReasonEventsRefused)
 	})
 
-	It("maps a delivery to the Brief whose repository it names, on its GitProvider only (#1221)", func() {
+	It("maps a delivery to the Problem whose repository it names, on its GitProvider only (#1221)", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		brief := newBrief(ns, "cel-lens")
-		mustCreate(brief)
-		repo := model.BriefRepository("cel-lens")
-		var gp c4v1beta1.GitProvider
-		Expect(k8sClient.Get(ctx, key(ns, brief.Spec.GitProviderRef.Name), &gp)).To(Succeed())
+		problem := newProblem(ns, "cel-lens")
+		mustCreate(problem)
+		repo := model.ProblemRepository("cel-lens")
+		var gp factoryv1beta1.GitProvider
+		Expect(k8sClient.Get(ctx, key(ns, problem.Spec.GitProviderRef.Name), &gp)).To(Succeed())
 		secret := registeredSecret(&gp)
 		Eventually(func(g Gomega) {
-			g.Expect(managerClient.Get(ctx, key(ns, "cel-lens"), &c4v1beta1.Brief{})).To(Succeed())
+			g.Expect(managerClient.Get(ctx, key(ns, "cel-lens"), &factoryv1beta1.Problem{})).To(Succeed())
 		}).Should(Succeed())
 
-		// A Brief waiting for its planner Agent reads the host every second in
+		// A Problem waiting for its planner Agent reads the host every second in
 		// the suite, so its reconcile is seen through the map, not the host.
 		at := func(provider, repo string) GitEvent {
 			return GitEvent{Namespace: ns, Provider: provider, Event: ports.Event{Repository: repo, Number: 3}}
 		}
 		c := managerClient
-		Expect(gitEventBriefRequest(c)(ctx, at(gp.Name, repo))).
+		Expect(gitEventProblemRequest(c)(ctx, at(gp.Name, repo))).
 			To(Equal([]reconcile.Request{requestFor(ns, "cel-lens")}))
-		Expect(gitEventContainerRequest(c)(ctx, at(gp.Name, repo))).To(BeEmpty())
-		Expect(gitEventBriefRequest(c)(ctx, at("elsewhere", repo))).To(BeEmpty())
-		Expect(gitEventBriefRequest(c)(ctx, at(gp.Name, model.BriefRepository("")))).To(BeEmpty())
+		Expect(gitEventUnitRequest(c)(ctx, at(gp.Name, repo))).To(BeEmpty())
+		Expect(gitEventProblemRequest(c)(ctx, at("elsewhere", repo))).To(BeEmpty())
+		Expect(gitEventProblemRequest(c)(ctx, at(gp.Name, model.ProblemRepository("")))).To(BeEmpty())
 
 		body, header := fakeDelivery(secret, repo, 3)
 		Expect(postDelivery(gitEventsServer(), ns, gp.Name, body, header)).To(Equal(http.StatusAccepted))
@@ -171,18 +171,18 @@ var _ = Describe("Git events", func() {
 		Expect(postDelivery(base, ns, "missing", body, header)).To(Equal(http.StatusNotFound))
 
 		gp := newEventsProvider(ns, noEventsOwnerPrefix+ns)
-		eventsReason(gp, c4v1beta1.ReasonEventsUnsupported)
+		eventsReason(gp, factoryv1beta1.ReasonEventsUnsupported)
 		Expect(postDelivery(base, ns, gp.Name, body, header)).To(Equal(http.StatusNotFound))
 
 		large := []byte(`{"repository":"orders-api","pad":"` + strings.Repeat("x", maxGitEventBody) + `"}`)
 		Expect(postDelivery(base, ns, gp.Name, large, header)).To(Equal(http.StatusRequestEntityTooLarge))
 	})
 
-	It("maps a delivery to the Container, its Crews and the Tasks it names, on its GitProvider only (#1221)", func() {
+	It("maps a delivery to the Unit, its Crews and the Tasks it names, on its GitProvider only (#1221)", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		container := newContainer(ns, "orders-api", "webshop-core", c4v1beta1.ContainerTypeService)
-		mustCreate(newSystem(ns, "webshop-core"), container, newCrew(ns))
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		mustCreate(newHandProblem(ns, "webshop-core"), unit, newCrew(ns))
 		issue := newTask(ns, "issue-7", "")
 		issue.Spec.Issue = 7
 		other := newTask(ns, "issue-8", "")
@@ -191,10 +191,10 @@ var _ = Describe("Git events", func() {
 		// The cache sees the Tasks' issues before the maps read it.
 		Eventually(func(g Gomega) {
 			for _, n := range []string{"issue-7", "issue-8"} {
-				var t c4v1beta1.Task
+				var t factoryv1beta1.Task
 				g.Expect(managerClient.Get(ctx, key(ns, n), &t)).To(Succeed())
 			}
-			var crew c4v1beta1.Crew
+			var crew factoryv1beta1.Crew
 			g.Expect(managerClient.Get(ctx, key(ns, "orders-api"), &crew)).To(Succeed())
 		}).Should(Succeed())
 
@@ -210,82 +210,82 @@ var _ = Describe("Git events", func() {
 			return GitEvent{Namespace: ns, Provider: provider,
 				Event: ports.Event{Repository: repo, Number: number, Kind: fake.EventIssue}}
 		}
-		provider := container.Spec.GitProviderRef.Name
+		provider := unit.Spec.GitProviderRef.Name
 		c := managerClient
-		Expect(names(gitEventContainerRequest(c)(ctx, at(provider, "orders-api", 7)))).To(Equal([]string{"orders-api"}))
+		Expect(names(gitEventUnitRequest(c)(ctx, at(provider, "orders-api", 7)))).To(Equal([]string{"orders-api"}))
 		Expect(names(gitEventCrewRequests(c)(ctx, at(provider, "orders-api", 7)))).To(Equal([]string{"orders-api"}))
 		Eventually(func() []string { return names(gitEventTaskRequests(c)(ctx, at(provider, "orders-api", 7))) }).
 			Should(Equal([]string{"issue-7"}))
 
-		By("enqueuing every unfinished Task of the Container for a delivery that names no number or branch")
+		By("enqueuing every unfinished Task of the Unit for a delivery that names no number or branch")
 		Expect(names(gitEventTaskRequests(c)(ctx, at(provider, "orders-api", 0)))).
 			To(ConsistOf("issue-7", "issue-8"))
 
-		By("enqueuing nothing for another GitProvider's delivery, or a repository no Container or Brief has")
+		By("enqueuing nothing for another GitProvider's delivery, or a repository no Unit or Problem has")
 		for _, e := range []GitEvent{at("elsewhere", "orders-api", 7), at(provider, "unknown", 7)} {
-			Expect(gitEventContainerRequest(c)(ctx, e)).To(BeEmpty())
+			Expect(gitEventUnitRequest(c)(ctx, e)).To(BeEmpty())
 			Expect(gitEventCrewRequests(c)(ctx, e)).To(BeEmpty())
 			Expect(gitEventTaskRequests(c)(ctx, e)).To(BeEmpty())
-			Expect(gitEventBriefRequest(c)(ctx, e)).To(BeEmpty())
+			Expect(gitEventProblemRequest(c)(ctx, e)).To(BeEmpty())
 		}
 	})
 
 	It("stretches the polls that wait for the host to 10 minutes while deliveries arrive (#1222)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		mustCreate(newCrew(ns))
-		var gp c4v1beta1.GitProvider
+		var gp factoryv1beta1.GitProvider
 		Expect(k8sClient.Get(ctx, key(ns, "forge"), &gp)).To(Succeed())
 		secret := registeredSecret(&gp)
-		var container c4v1beta1.Container
-		Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &container)).To(Succeed())
+		var unit factoryv1beta1.Unit
+		Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
 
 		// Reconcilers with the default intervals, not the suite's second.
 		crewR := &CrewReconciler{Client: managerClient, Scheme: scheme.Scheme, APIReader: secretReader{k8sClient},
 			Git: fakeGitClient{gitFake}, Now: crewNow}
 		taskR := &TaskReconciler{Client: managerClient, Now: taskNow}
-		containerR := &ContainerReconciler{Client: managerClient, APIReader: k8sClient, Git: fakeGitClient{gitFake}}
+		unitR := &UnitReconciler{Client: managerClient, APIReader: k8sClient, Git: fakeGitClient{gitFake}}
 		task := newTask(ns, "orders-api-1", "")
 		wait := model.TaskStep{Action: model.ActionWait}
 		// The Crew's requeue, and a Task's waits for checks and for a
-		// Standard change and a Container's for its checks, in a reconcile
+		// Standard change and a Unit's for its checks, in a reconcile
 		// that read the GitProvider as it is now.
-		polls := func(g Gomega) (crew, checks, standard, containerChecks time.Duration) {
+		polls := func(g Gomega) (crew, checks, standard, unitChecks time.Duration) {
 			result, err := crewR.Reconcile(ctx, reconcile.Request{NamespacedName: key(ns, "orders-api")})
 			g.Expect(err).NotTo(HaveOccurred())
 			hostCtx := withHostEvents(ctx, managerClient, ns, gp.Name)
-			checks = taskR.wait(hostCtx, task, &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskChecking}, wait).RequeueAfter
-			standard = taskR.wait(hostCtx, task, &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskBlocked}, wait).RequeueAfter
-			containerChecks = containerR.refreshChecks(hostCtx, &container, container.Status.DeepCopy()).RequeueAfter
-			return result.RequeueAfter, checks, standard, containerChecks
+			checks = taskR.wait(hostCtx, task, &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskChecking}, wait).RequeueAfter
+			standard = taskR.wait(hostCtx, task, &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskBlocked}, wait).RequeueAfter
+			unitChecks = unitR.refreshChecks(hostCtx, &unit, unit.Status.DeepCopy()).RequeueAfter
+			return result.RequeueAfter, checks, standard, unitChecks
 		}
 
 		By("polling at the usual intervals while Events is Registered")
 		Eventually(func(g Gomega) {
-			crew, checks, standard, containerChecks := polls(g)
+			crew, checks, standard, unitChecks := polls(g)
 			g.Expect(crew).To(Equal(time.Minute))
 			g.Expect(checks).To(Equal(15 * time.Second))
 			g.Expect(standard).To(Equal(time.Minute))
-			g.Expect(containerChecks).To(Equal(time.Minute))
+			g.Expect(unitChecks).To(Equal(time.Minute))
 		}).Should(Succeed())
 
 		By("waiting 10 minutes once a verified delivery turns Events Receiving")
 		body, header := fakeDelivery(secret, "orders-api", 0)
 		Expect(postDelivery(gitEventsServer(), ns, gp.Name, body, header)).To(Equal(http.StatusAccepted))
-		eventsStatus(&gp, metav1.ConditionTrue, c4v1beta1.ReasonEventsReceiving)
+		eventsStatus(&gp, metav1.ConditionTrue, factoryv1beta1.ReasonEventsReceiving)
 		Eventually(func(g Gomega) {
-			crew, checks, standard, containerChecks := polls(g)
+			crew, checks, standard, unitChecks := polls(g)
 			g.Expect(crew).To(Equal(10 * time.Minute))
 			g.Expect(checks).To(Equal(10 * time.Minute))
 			g.Expect(standard).To(Equal(10 * time.Minute))
-			g.Expect(containerChecks).To(Equal(10 * time.Minute))
+			g.Expect(unitChecks).To(Equal(10 * time.Minute))
 		}).Should(Succeed())
 
 		By("polling as usual again once a forged delivery turns Events DeliveryRefused")
 		body, header = fakeDelivery("not-the-secret", "orders-api", 0)
 		Expect(postDelivery(gitEventsServer(), ns, gp.Name, body, header)).To(Equal(http.StatusUnauthorized))
-		eventsStatus(&gp, metav1.ConditionFalse, c4v1beta1.ReasonEventsRefused)
+		eventsStatus(&gp, metav1.ConditionFalse, factoryv1beta1.ReasonEventsRefused)
 		Eventually(func(g Gomega) {
 			crew, checks, _, _ := polls(g)
 			g.Expect(crew).To(Equal(time.Minute))

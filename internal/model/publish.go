@@ -30,16 +30,16 @@ import (
 type PublishFacts struct {
 	// Configured says the Crew sets publishReleases.
 	Configured bool
-	// Namespace and Container name the release's Container; Tag is the Crew's
+	// Namespace and Unit name the release's Unit; Tag is the Crew's
 	// tag, and TagPrefix what goes before it on GitHub. App is the app's name
-	// a person reads, the Container's display name or else its name.
-	Namespace, Container, Tag, TagPrefix, App string
+	// a person reads, the Unit's display name or else its name.
+	Namespace, Unit, Tag, TagPrefix, App string
 	// Latest says the release becomes the repository's Latest when published.
 	Latest bool
-	// Repository is the GitHub repository, owner/name. Brief names the Brief
+	// Repository is the GitHub repository, owner/name. Problem names the Problem
 	// whose spec.releases sets it, "" when the Crew's own
 	// spec.publishReleases does.
-	Repository, Brief string
+	Repository, Problem string
 	// Recorded is the repository the Crew published to before
 	// (status.publishTarget), nil when none. Accept is the GitHub id a person
 	// accepts in its place (factory.thopus.io/accept-repository), or "".
@@ -261,7 +261,7 @@ func ReleaseTag(prefix, tag string) string {
 }
 
 // GitLabPackageVersion is the version of the generic package a GitLab
-// release's files go to: the release's tag, so two Containers of one name
+// release's files go to: the release's tag, so two Units of one name
 // that ship one version to one project (their tag prefixes differ) keep
 // their files apart (#1873). GitLab's rule for a version allows only
 // letters, digits, '.', '_', '+' and '-', and a git tag can hold more ('/'
@@ -294,8 +294,8 @@ func ReleaseName(app, tag string) string {
 
 // PublishMarker is the hidden line that ends the body of a release the
 // operator publishes, so a retry finds its draft and knows the release is its own.
-func PublishMarker(namespace, container, tag string) string {
-	return ShipMarker(namespace+"/"+container, tag)
+func PublishMarker(namespace, unit, tag string) string {
+	return ShipMarker(namespace+"/"+unit, tag)
 }
 
 // ShipMarker is PublishMarker of app, namespace/name, at tag.
@@ -372,7 +372,7 @@ func NextPublishStep(f PublishFacts) PublishStep {
 		return PublishStep{Action: PublishReadGitHub}
 	}
 
-	marker := PublishMarker(f.Namespace, f.Container, tag)
+	marker := PublishMarker(f.Namespace, f.Unit, tag)
 	ours := findMarked(f.GitHub.Releases, marker)
 	// The source tag may be the release's own: then the release takes the tag
 	// the source made.
@@ -499,8 +499,8 @@ func NextPublishTarget(f PublishFacts, step PublishStep) (*PublishTarget, bool) 
 
 // setBy names where the target repository is set, for a message.
 func setBy(f PublishFacts) string {
-	if f.Brief != "" {
-		return fmt.Sprintf("Brief %s's spec.releases", f.Brief)
+	if f.Problem != "" {
+		return fmt.Sprintf("Problem %s's spec.releases", f.Problem)
 	}
 	return "the Crew's spec.publishReleases"
 }

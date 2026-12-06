@@ -21,7 +21,7 @@ import (
 
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -36,19 +36,19 @@ import (
 // into the failed round it was before (model.WithoutNothing): a Benchmark's
 // Task, whose change is what is measured; a Task with no issue to close; and
 // one with a pull request, whose branch a reviewer judges as it is.
-func withoutNothing(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, run model.RunState) model.RunState {
+func withoutNothing(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, run model.RunState) model.RunState {
 	return model.WithoutNothing(run, int(task.Spec.Issue), status.PullRequest != 0, task.Spec.Benchmark != nil)
 }
 
 // closeNothing closes the Task's issue with its agent's reason, note, and how
 // to reopen it.
 func (r *TaskReconciler) closeNothing(ctx context.Context, provider ports.Issues, repo ports.Repository,
-	task *c4v1beta1.Task, note string) {
+	task *factoryv1beta1.Task, note string) {
 	logNotes(ctx, task, r.endIssue(ctx, provider, repo, task, model.NothingComment(task.Name, note),
 		"its agent found nothing to do"))
 }
 
 // logNothing says in the log that the Task ended with nothing to do.
-func logNothing(ctx context.Context, task *c4v1beta1.Task, step model.TaskStep) {
+func logNothing(ctx context.Context, task *factoryv1beta1.Task, step model.TaskStep) {
 	logf.FromContext(ctx).Info("Ended Task with nothing to do", "issue", task.Spec.Issue, "why", step.Feedback)
 }

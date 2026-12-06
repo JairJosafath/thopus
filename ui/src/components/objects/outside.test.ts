@@ -8,7 +8,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { CrewWriter } from '../../k8s/crews'
-import type { Agent, Container, Crew, Task, TaskTransition } from '../../k8s/types'
+import type { Agent, Unit, Crew, Task, TaskTransition } from '../../k8s/types'
 import { agentRole } from '../../model/factory'
 import { taskNextStep } from '../../model/lifecycle'
 import { OUTSIDE_LOSSES, OUTSIDE_LOSS_LINE, crewOutside, outsideTurn } from '../../model/outside'
@@ -40,7 +40,7 @@ const agents = [inside, laptop]
 
 const crew: Crew = {
   metadata: { name: 'orders-api', namespace: NS },
-  spec: { containerRef: { name: 'orders-api' }, implementer: { name: 'laptop' }, reviewer: { name: 'reviewer' } },
+  spec: { unitRef: { name: 'orders-api' }, implementer: { name: 'laptop' }, reviewer: { name: 'reviewer' } },
   status: {
     phase: 'Working',
     conditions: [
@@ -54,12 +54,12 @@ const crew: Crew = {
     ],
   },
 }
-const container = (state: 'Given' | 'NotInvited' | 'Refused', reason?: string, message?: string): Container =>
+const unit = (state: 'Given' | 'NotInvited' | 'Refused', reason?: string, message?: string): Unit =>
   ({
     metadata: { name: 'orders-api', namespace: NS },
-    spec: { softwareSystemRef: { name: 'shop' }, type: 'service', gitProviderRef: { name: 'gitea' } },
+    spec: { problemRef: { name: 'shop' }, type: 'service', gitProviderRef: { name: 'gitea' } },
     status: { outsideAccounts: [{ agent: 'laptop', account: 'ada-agent', state, reason, message }] },
-  }) as Container
+  }) as Unit
 const writer = {} as CrewWriter
 
 const step = (phase: TaskTransition['phase'], round: number, reason?: string): TaskTransition => ({
@@ -72,7 +72,7 @@ function task(status: Task['status']): Task {
   return {
     metadata: { name: 'orders-api-7', namespace: NS },
     spec: {
-      containerRef: { name: 'orders-api' },
+      unitRef: { name: 'orders-api' },
       agentRef: { name: 'laptop' },
       reviewerRef: { name: 'reviewer' },
       issue: 7,
@@ -122,13 +122,13 @@ describe('the outside mark on an Agent (#312)', () => {
 })
 
 describe('the Crew’s outside spot (#312)', () => {
-  const render = (c: Crew, containers: Container[] = []) =>
+  const render = (c: Crew, units: Unit[] = []) =>
     renderToStaticMarkup(
-      createElement(CrewPage, { crew: c, agents, tasks: [], containers, standards: [], briefs: [], writer }),
+      createElement(CrewPage, { crew: c, agents, tasks: [], units, standards: [], problems: [], writer }),
     )
 
   it('marks the spot, says the OutsideAgents condition’s words and what each loss is', () => {
-    const html = render(crew, [container('Given')])
+    const html = render(crew, [unit('Given')])
     const t = text(html)
     expect(t).toContain('Outside the cluster')
     expect(html).toContain(`role="note">${CONDITION}</p>`)
@@ -141,16 +141,12 @@ describe('the Crew’s outside spot (#312)', () => {
   })
 
   it('says where the account stands: waiting on its invitation, or refused and why', () => {
-    expect(text(render(crew, [container('NotInvited', 'AccountNotInvited')]))).toContain(
+    expect(text(render(crew, [unit('NotInvited', 'AccountNotInvited')]))).toContain(
       'was given write access and has not accepted the invitation yet (AccountNotInvited)',
     )
     const refused = text(
       render(crew, [
-        container(
-          'Refused',
-          'AccountAdministers',
-          'Agent laptop names account ada-agent, which administers the repository',
-        ),
+        unit('Refused', 'AccountAdministers', 'Agent laptop names account ada-agent, which administers the repository'),
       ]),
     )
     expect(refused).toContain('was refused: no work is offered to it: Agent laptop names account ada-agent')

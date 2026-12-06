@@ -34,7 +34,7 @@ function merged(
   ]
   return {
     metadata: { name, namespace: 'shop', creationTimestamp: at(start) },
-    spec: { containerRef: { name: 'api' }, agentRef: { name: 'implementer' }, issue: 1 },
+    spec: { unitRef: { name: 'api' }, agentRef: { name: 'implementer' }, issue: 1 },
     status: {
       phase: 'Merged',
       round: opts.round ?? 1,

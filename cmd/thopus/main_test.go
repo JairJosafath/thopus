@@ -142,7 +142,7 @@ func TestCommands268(t *testing.T) {
 		}
 	}
 	if pushes := d.hosts.(fakeHosts).git.PushCount(); pushes != 4 {
-		t.Errorf("%d pushes, want one per Container", pushes)
+		t.Errorf("%d pushes, want one per Unit", pushes)
 	}
 	if strings.Contains(out+stderr.String(), token) {
 		t.Error("thopus printed the token")
@@ -150,7 +150,7 @@ func TestCommands268(t *testing.T) {
 }
 
 // #268: thopus status before any scaffold, with no repository on the host
-// yet, says in a plain line that each Container is not scaffolded.
+// yet, says in a plain line that each Unit is not scaffolded.
 func TestStatusOfMissingRepositories268(t *testing.T) {
 	dir := webshopDir(t)
 	d, stdout, stderr := testDeps(t, map[string]string{nocluster.TokenVar: rand.Text(),
@@ -162,7 +162,7 @@ func TestStatusOfMissingRepositories268(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range m.Containers {
+	for _, c := range m.Units {
 		if want := c.Name + ": not scaffolded; thopus scaffold makes "; !strings.Contains(stdout.String(), want) {
 			t.Errorf("status does not say %q:\n%s", want, stdout)
 		}
@@ -270,7 +270,7 @@ func TestCredentialHost268(t *testing.T) {
 				}
 			}
 			if tc.code == 0 && d.hosts.(countingHosts).git.PushCount() != 4 {
-				t.Errorf("%d pushes, want one per Container", d.hosts.(countingHosts).git.PushCount())
+				t.Errorf("%d pushes, want one per Unit", d.hosts.(countingHosts).git.PushCount())
 			}
 		})
 	}
@@ -595,8 +595,8 @@ func TestMoveCommands295(t *testing.T) {
 	}
 	stream := stdout.String()
 	if !strings.Contains(stream, "\n  adopt: true\n") ||
-		!strings.Contains(stderr.String(), "Container orders-api: adopt: true") ||
-		strings.Contains(stream, "Container orders-api: adopt") {
+		!strings.Contains(stderr.String(), "Unit orders-api: adopt: true") ||
+		strings.Contains(stream, "Unit orders-api: adopt") {
 		t.Errorf("thopus export printed:\n%s\nand said:\n%s", stream, stderr)
 	}
 
@@ -620,9 +620,9 @@ func TestMoveCommands295(t *testing.T) {
 	if len(m.Crews) != 4 {
 		t.Errorf("imported %d Crews, want orders-api's and the three export added", len(m.Crews))
 	}
-	for _, c := range m.Containers {
+	for _, c := range m.Units {
 		if !c.Spec.Adopt {
-			t.Errorf("the imported Container %s does not adopt", c.Name)
+			t.Errorf("the imported Unit %s does not adopt", c.Name)
 		}
 	}
 	if !strings.Contains(stdout.String(), "wrote model/model.yaml") ||

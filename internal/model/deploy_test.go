@@ -44,7 +44,7 @@ func TestDeployApproval(t *testing.T) {
 	}
 }
 
-// TestGitHubTagPrefix: unset, a Container's tags carry its name; set, the
+// TestGitHubTagPrefix: unset, a Unit's tags carry its name; set, the
 // prefix is used as it is, "" giving bare tags (#1486).
 func TestGitHubTagPrefix(t *testing.T) {
 	empty, cli := "", "cli/"
@@ -79,39 +79,39 @@ func TestDeployMembers(t *testing.T) {
 	tests := []struct {
 		name      string
 		member    string
-		c         DeployContainer
+		c         DeployUnit
 		wantKeys  []string
 		wantLacks []string
 		wantErr   bool
 	}{
-		// A GitHub release needs nothing of a Container but its releases.
-		{name: "github, a bare Container", member: DeployMemberGitHub, wantKeys: []string{"token"}},
-		{name: "github, with a Deployment", member: DeployMemberGitHub, c: DeployContainer{Deployment: "k8s-manifests"},
+		// A GitHub release needs nothing of a Unit but its releases.
+		{name: "github, a bare Unit", member: DeployMemberGitHub, wantKeys: []string{"token"}},
+		{name: "github, with a Deployment", member: DeployMemberGitHub, c: DeployUnit{Deployment: "k8s-manifests"},
 			wantKeys: []string{"token"}},
-		{name: "github, deploying itself", member: DeployMemberGitHub, c: DeployContainer{DeploysItself: true},
+		{name: "github, deploying itself", member: DeployMemberGitHub, c: DeployUnit{DeploysItself: true},
 			wantKeys: []string{"token"}},
-		// A GitLab release needs nothing of a Container but its releases
+		// A GitLab release needs nothing of a Unit but its releases
 		// either (#1804).
-		{name: "gitlab, a bare Container", member: DeployMemberGitLab, wantKeys: []string{"token"}},
-		{name: "gitlab, deploying itself", member: DeployMemberGitLab, c: DeployContainer{DeploysItself: true},
+		{name: "gitlab, a bare Unit", member: DeployMemberGitLab, wantKeys: []string{"token"}},
+		{name: "gitlab, deploying itself", member: DeployMemberGitLab, c: DeployUnit{DeploysItself: true},
 			wantKeys: []string{"token"}},
-		// An argoCD target needs no Secret and a Container that writes
+		// An argoCD target needs no Secret and a Unit that writes
 		// deploy/k8s/ (#1588).
 		{name: "argoCD, with the Deployment", member: DeployMemberArgoCD,
-			c: DeployContainer{Deployment: DeploymentK8sManifests}},
-		{name: "argoCD, a bare Container", member: DeployMemberArgoCD,
+			c: DeployUnit{Deployment: DeploymentK8sManifests}},
+		{name: "argoCD, a bare Unit", member: DeployMemberArgoCD,
 			wantLacks: []string{"a Deployment that writes deploy/k8s/"}},
-		{name: "argoCD, deploying itself", member: DeployMemberArgoCD, c: DeployContainer{DeploysItself: true},
+		{name: "argoCD, deploying itself", member: DeployMemberArgoCD, c: DeployUnit{DeploysItself: true},
 			wantLacks: []string{"a Deployment that writes deploy/k8s/"}},
 		// A cloudFormation target ships the CDK assembly of a Framework that
 		// deploys itself, carried by a gitea-release release (#1609).
-		{name: "cloudFormation, an AWS Container", member: DeployMemberCloudFormation,
-			c:        DeployContainer{Deployment: DeploymentGiteaRelease, DeploysItself: true},
+		{name: "cloudFormation, an AWS Unit", member: DeployMemberCloudFormation,
+			c:        DeployUnit{Deployment: DeploymentGiteaRelease, DeploysItself: true},
 			wantKeys: []string{"accessKeyId", "secretAccessKey"}},
 		{name: "cloudFormation, without the Deployment", member: DeployMemberCloudFormation,
-			c: DeployContainer{DeploysItself: true}, wantKeys: []string{"accessKeyId", "secretAccessKey"},
+			c: DeployUnit{DeploysItself: true}, wantKeys: []string{"accessKeyId", "secretAccessKey"},
 			wantLacks: []string{"the gitea-release Deployment, whose release carries the CDK assembly"}},
-		{name: "cloudFormation, a bare Container", member: DeployMemberCloudFormation,
+		{name: "cloudFormation, a bare Unit", member: DeployMemberCloudFormation,
 			wantKeys: []string{"accessKeyId", "secretAccessKey"},
 			wantLacks: []string{"a Framework that deploys itself",
 				"the gitea-release Deployment, whose release carries the CDK assembly"}},
@@ -144,16 +144,16 @@ func TestDeployMembers(t *testing.T) {
 
 func TestDeployMemberLacks(t *testing.T) {
 	m := DeployMember{Name: "test", Needs: []DeployNeed{
-		{What: "a Deployment that writes deploy/k8s/", Met: func(c DeployContainer) bool { return c.Deployment != "" }},
-		{What: "a Framework that deploys itself", Met: func(c DeployContainer) bool { return c.DeploysItself }},
+		{What: "a Deployment that writes deploy/k8s/", Met: func(c DeployUnit) bool { return c.Deployment != "" }},
+		{What: "a Framework that deploys itself", Met: func(c DeployUnit) bool { return c.DeploysItself }},
 	}}
 	tests := []struct {
 		name string
-		c    DeployContainer
+		c    DeployUnit
 		want []string
 	}{
-		{name: "has both", c: DeployContainer{Deployment: "k8s-manifests", DeploysItself: true}},
-		{name: "lacks one", c: DeployContainer{DeploysItself: true}, want: []string{"a Deployment that writes deploy/k8s/"}},
+		{name: "has both", c: DeployUnit{Deployment: "k8s-manifests", DeploysItself: true}},
+		{name: "lacks one", c: DeployUnit{DeploysItself: true}, want: []string{"a Deployment that writes deploy/k8s/"}},
 		{name: "lacks both, in the table's order", want: []string{"a Deployment that writes deploy/k8s/",
 			"a Framework that deploys itself"}},
 	}

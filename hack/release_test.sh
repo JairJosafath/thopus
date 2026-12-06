@@ -25,8 +25,8 @@ tree() {
   # The guide's pages (#53): the upgrade's sets VERSION, another sets none.
   printf '## Upgrading\n\n```bash\nVERSION=%s\nhelm upgrade ... --version "$VERSION"\n```\n' "$2" \
     >"$1/docs/getting-started/operations.md"
-  printf '# Briefs\n\nNo VERSION here; VERSION=%s in prose is not a line of its own.\n' "$2" \
-    >"$1/docs/getting-started/briefs.md"
+  printf '# Problems\n\nNo VERSION here; VERSION=%s in prose is not a line of its own.\n' "$2" \
+    >"$1/docs/getting-started/problems.md"
 }
 
 tree "$T/ok" 1.2.0
@@ -55,11 +55,11 @@ sed -i 's/^VERSION=.*/VERSION=1.2.0/' "$T/pages/docs/getting-started/operations.
 ROOT=$T/pages "$RELEASE" --check v1.2.1 2>"$T/err"
 check "--check: a guide page that sets another VERSION is refused (#53)" $? 1
 check "  and named" "$(grep -c '^docs/getting-started/operations.md sets VERSION=1.2.0, not 1.2.1$' "$T/err")" 1
-check "  a page that sets none is not" "$(grep -c 'briefs.md' "$T/err")" 0
+check "  a page that sets none is not" "$(grep -c 'problems.md' "$T/err")" 0
 ROOT=$T/pages "$RELEASE" --bump 1.3.0
 check "--bump: moves the page's VERSION (#53)" "$(grep -c '^VERSION=1.3.0$' "$T/pages/docs/getting-started/operations.md")" 1
 check "  and leaves its other lines" "$(grep -c 'helm upgrade' "$T/pages/docs/getting-started/operations.md")" 1
-check "  and a page without one as it was" "$(grep -c 'VERSION=1.2.1 in prose' "$T/pages/docs/getting-started/briefs.md")" 1
+check "  and a page without one as it was" "$(grep -c 'VERSION=1.2.1 in prose' "$T/pages/docs/getting-started/problems.md")" 1
 ROOT=$T/pages "$RELEASE" --check v1.3.0
 check "  and --check agrees" $? 0
 rm -r "$T/pages/docs/getting-started"

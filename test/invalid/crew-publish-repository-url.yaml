@@ -5,7 +5,7 @@ metadata:
   name: orders-cli
   namespace: webshop
 spec:
-  containerRef:
+  unitRef:
     name: orders-cli
   implementer:
     name: claude-implementer

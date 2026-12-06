@@ -62,9 +62,9 @@ const (
 
 // The pod's parts.
 const (
-	// EnvContainer runs thopus-env serve on the environment's image.
-	EnvContainer = "env"
-	// installContainer copies thopus-env from the tools image.
+	// EnvUnit runs thopus-env serve on the environment's image.
+	EnvUnit = "env"
+	// installUnit copies thopus-env from the tools image.
 	installContainer = "thopus-env"
 	// toolsVolume holds the copy, at toolsMount.
 	toolsVolume = "thopus-env"
@@ -321,7 +321,7 @@ func BuildPod(req ports.LeaseRequest, toolsImage string) (*corev1.Pod, error) {
 				VolumeMounts: []corev1.VolumeMount{tools},
 			}},
 			Containers: []corev1.Container{{
-				Name: EnvContainer, Image: local.Image, ImagePullPolicy: corev1.PullIfNotPresent,
+				Name: EnvUnit, Image: local.Image, ImagePullPolicy: corev1.PullIfNotPresent,
 				// thopus-env is the container's process, whatever the image's
 				// entrypoint, so any image with the tools works.
 				Command: []string{Binary, "serve", "--listen", ":" + strconv.Itoa(model.TestEnvPort), "--work", WorkDir},

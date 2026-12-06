@@ -46,7 +46,7 @@ func trackerGitHub(t *testing.T, token string, app *fakeGitHubApp) (*fakeGitHubI
 }
 
 // TestTrackerReadsWithATokenOrAnApp is the client's half of #1601, which the
-// Brief's envtest proved on this client before #154 put the Secret's keys
+// Problem's envtest proved on this client before #154 put the Secret's keys
 // behind ports.IssueTrackers: a releases entry's Secret with a token reads
 // its repository's issues, and one with a GitHub App's three keys reads them
 // with an installation token minted once and kept across trackers.

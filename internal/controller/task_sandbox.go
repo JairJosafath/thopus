@@ -35,7 +35,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 )
@@ -54,7 +54,7 @@ const (
 	agentSandboxValue = "true"
 )
 
-// agentContainer is the sandbox pod's container that runs thopus-agent.
+// agentUnit is the sandbox pod's container that runs thopus-agent.
 const agentContainer = "agent"
 
 // sandboxGrace is how long a sandbox object outlives its pod's deadline.
@@ -68,13 +68,13 @@ func newSandbox() *unstructured.Unstructured {
 
 // sandboxRun is everything one sandbox run needs.
 type sandboxRun struct {
-	task *c4v1beta1.Task
+	task *factoryv1beta1.Task
 	// status is the Task's status as this step leaves it, not as it was read.
-	status *c4v1beta1.TaskStatus
-	// container is the Container an implement or review run works on; nil for
+	status *factoryv1beta1.TaskStatus
+	// container is the Unit an implement or review run works on; nil for
 	// a plan run.
-	container *c4v1beta1.Container
-	agent     *c4v1beta1.Agent
+	unit      *factoryv1beta1.Unit
+	agent     *factoryv1beta1.Agent
 	name      string
 	role      string
 	repoURL   string
@@ -87,7 +87,7 @@ type sandboxRun struct {
 	goal string
 	// maxRounds is the Task's round limit, from its implementing Agent.
 	maxRounds int32
-	// related are the related Containers' repositories, by Container name.
+	// related are the related Units' repositories, by Unit name.
 	related map[string]string
 	// protectedPaths are the paths the agent must not change.
 	protectedPaths []string
@@ -107,7 +107,7 @@ type sandboxRun struct {
 	// goCache mounts the project's sandbox Go build cache, the claim
 	// SandboxGoCacheClaim the Project reconciler keeps (--go-cache-storage-class).
 	goCache bool
-	// checkCommand, when set, is the check of a repository the Container
+	// checkCommand, when set, is the check of a repository the Unit
 	// adopted with no Standard (its spec.checkCommand, #95); thopus-agent runs
 	// make check without it.
 	checkCommand string
@@ -123,10 +123,10 @@ type sandboxRun struct {
 	// Git host; "" for the host's own, which the agent's Git token serves.
 	npmScope, npmRegistry, pypiIndex string
 	npmSecret, pypiSecret            string
-	// brief is the Brief a plan run plans, and briefRound the Brief's round it
+	// problem is the Problem a plan run plans, and problemRound the Problem's round it
 	// plans: THOPUS_ROUND, while the Task's own round counts the planner's tries.
-	brief      string
-	briefRound int
+	problem      string
+	problemRound int
 	// pullSecrets are the shared pull Secrets the pod lists in imagePullSecrets.
 	pullSecrets []string
 	// modelProxyURL, when set, means the Agent is on the factory's shared token
@@ -167,14 +167,14 @@ func modelProxyEnv(proxyURL, upstream string) []corev1.EnvVar {
 // its credentialsSecretRef names one of the --shared-secret Secrets and the
 // operator runs with --model-proxy-url. A stand-in Agent has no ref; an Agent
 // on a Secret of its own is the project's business.
-func onSharedToken(agent *c4v1beta1.Agent, sharedSecrets []string, modelProxyURL string) bool {
+func onSharedToken(agent *factoryv1beta1.Agent, sharedSecrets []string, modelProxyURL string) bool {
 	ref := agent.Spec.CredentialsSecretRef
 	return ref != nil && modelProxyURL != "" && slices.Contains(sharedSecrets, ref.Name)
 }
 
 // sandboxModelProxy returns the proxy URL a sandbox of the Agent gets, or
 // none for an Agent not on the shared token.
-func (r *TaskReconciler) sandboxModelProxy(agent *c4v1beta1.Agent) string {
+func (r *TaskReconciler) sandboxModelProxy(agent *factoryv1beta1.Agent) string {
 	if onSharedToken(agent, r.SharedSecrets, r.ModelProxyURL) {
 		return r.ModelProxyURL
 	}
@@ -292,14 +292,14 @@ func buildSandbox(run sandboxRun, scheme *runtime.Scheme, now time.Time) (*unstr
 	deadline := int64(timeout.Seconds())
 	no := false
 	labels := map[string]string{
-		LabelTask:              task.Name,
-		c4v1beta1.LabelProject: task.Namespace,
-		LabelAgentSandbox:      "true",
+		LabelTask:                   task.Name,
+		factoryv1beta1.LabelProject: task.Namespace,
+		LabelAgentSandbox:           "true",
 	}
-	if run.brief != "" {
-		labels[c4v1beta1.LabelBrief] = run.brief
+	if run.problem != "" {
+		labels[factoryv1beta1.LabelProblem] = run.problem
 	} else {
-		labels[c4v1beta1.LabelContainer] = run.container.Name
+		labels[factoryv1beta1.LabelUnit] = run.unit.Name
 	}
 	workspace := &corev1.EmptyDirVolumeSource{}
 	if run.workspaceMemory != nil {
@@ -404,7 +404,7 @@ func buildSandbox(run sandboxRun, scheme *runtime.Scheme, now time.Time) (*unstr
 
 // runTimeout is how long one run of the Agent may take: its timeoutMinutes,
 // 45 when unset.
-func runTimeout(agent *c4v1beta1.Agent) time.Duration {
+func runTimeout(agent *factoryv1beta1.Agent) time.Duration {
 	if agent.Spec.TimeoutMinutes <= 0 {
 		return 45 * time.Minute
 	}
@@ -412,17 +412,17 @@ func runTimeout(agent *c4v1beta1.Agent) time.Duration {
 }
 
 // runEnv is the start of a run's environment: what thopus-agent needs to know of
-// the job. A plan run has a Brief in place of a Container, its goal and
-// context; its round is the Brief's.
+// the job. A plan run has a Problem in place of a Unit, its goal and
+// context; its round is the Problem's.
 func runEnv(run sandboxRun) []corev1.EnvVar {
 	task := run.task
-	if run.brief != "" {
+	if run.problem != "" {
 		env := []corev1.EnvVar{
 			{Name: agentrunner.EnvRole, Value: run.role},
 			{Name: agentrunner.EnvRepoURL, Value: run.repoURL},
 			{Name: agentrunner.EnvBranch, Value: run.status.Branch},
 			{Name: agentrunner.EnvBase, Value: "main"},
-			{Name: agentrunner.EnvBrief, Value: run.brief},
+			{Name: agentrunner.EnvProblem, Value: run.problem},
 		}
 		if run.goal != "" {
 			env = append(env, corev1.EnvVar{Name: agentrunner.EnvGoal, Value: run.goal})
@@ -430,7 +430,7 @@ func runEnv(run sandboxRun) []corev1.EnvVar {
 		return append(env,
 			corev1.EnvVar{Name: agentrunner.EnvProject, Value: task.Namespace},
 			corev1.EnvVar{Name: agentrunner.EnvTask, Value: task.Name},
-			corev1.EnvVar{Name: agentrunner.EnvRound, Value: strconv.Itoa(run.briefRound)},
+			corev1.EnvVar{Name: agentrunner.EnvRound, Value: strconv.Itoa(run.problemRound)},
 			corev1.EnvVar{Name: agentrunner.EnvMaxRounds, Value: strconv.Itoa(int(run.maxRounds))},
 			corev1.EnvVar{Name: agentrunner.EnvHarness, Value: harness(run.agent)},
 			secretEnv(agentrunner.EnvGitUsername, run.gitSecret, "username"),
@@ -446,7 +446,7 @@ func runEnv(run sandboxRun) []corev1.EnvVar {
 		{Name: agentrunner.EnvGoal, Value: run.goal},
 		{Name: agentrunner.EnvContext, Value: run.context},
 		{Name: agentrunner.EnvProject, Value: task.Namespace},
-		{Name: agentrunner.EnvContainer, Value: run.container.Name},
+		{Name: agentrunner.EnvUnit, Value: run.unit.Name},
 		{Name: agentrunner.EnvTask, Value: task.Name},
 		{Name: agentrunner.EnvRound, Value: strconv.Itoa(int(run.status.Round))},
 		{Name: agentrunner.EnvMaxRounds, Value: strconv.Itoa(int(run.maxRounds))},
@@ -585,7 +585,7 @@ func runState(ctx context.Context, c client.Client, ns, name, startedOn string) 
 			return state, nil
 		}
 		state.Failure = term.Reason
-		state.Interrupted = state.Interrupted || containerLost(term)
+		state.Interrupted = state.Interrupted || unitLost(term)
 		if term.Reason == "OOMKilled" || ownLimit {
 			state.Interrupted = false
 		}
@@ -623,7 +623,7 @@ func endedAtDeadline(pod *corev1.Pod) bool {
 	}
 	for _, cs := range pod.Status.ContainerStatuses {
 		if term := cs.State.Terminated; cs.Name == agentContainer && term != nil {
-			if containerLost(term) {
+			if unitLost(term) {
 				return false
 			}
 			return model.EndedAtDeadline(deadline, term.FinishedAt.Time)
@@ -632,11 +632,11 @@ func endedAtDeadline(pod *corev1.Pod) bool {
 	return true
 }
 
-// containerLost reports whether the agent container died with its node: the
+// unitLost reports whether the agent container died with its node: the
 // kubelet lost it (ContainerStatusUnknown), or containerd found its exit gone
 // when the node restarted (Unknown, exit code 255, finished when containerd
 // noticed).
-func containerLost(term *corev1.ContainerStateTerminated) bool {
+func unitLost(term *corev1.ContainerStateTerminated) bool {
 	return term.Reason == "ContainerStatusUnknown" || term.Reason == "Unknown"
 }
 
@@ -665,9 +665,9 @@ func parseTime(s string) time.Time {
 }
 
 // harness is the Agent's harness, claude-code when unset.
-func harness(agent *c4v1beta1.Agent) string {
+func harness(agent *factoryv1beta1.Agent) string {
 	if agent.Spec.Harness == "" {
-		return string(c4v1beta1.HarnessClaudeCode)
+		return string(factoryv1beta1.HarnessClaudeCode)
 	}
 	return string(agent.Spec.Harness)
 }

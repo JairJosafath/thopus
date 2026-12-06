@@ -34,7 +34,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
 )
@@ -61,9 +61,9 @@ func (r secretReader) Get(ctx context.Context, key client.ObjectKey, obj client.
 // with files on the Git host, and a Crew that tags it and publishes it to repository
 // with the token in Secret orders-api-github, changed by change when given. It
 // returns the files.
-func publishingCrew(ns, repository string, change ...func(*c4v1beta1.Crew)) []fake.ReleaseFile {
+func publishingCrew(ns, repository string, change ...func(*factoryv1beta1.Crew)) []fake.ReleaseFile {
 	GinkgoHelper()
-	readyContainer(ns)
+	readyUnit(ns)
 	crewAgents(ns, 1)
 	mergedIssue(ns)
 	files := []fake.ReleaseFile{{Name: "orders-api.vsix", Data: []byte("a vsix")}, {Name: "SHA256SUMS", Data: []byte("abc  orders-api.vsix\n")}}
@@ -74,8 +74,8 @@ func publishingCrew(ns, repository string, change ...func(*c4v1beta1.Crew)) []fa
 		Workflow: "release.yaml", Status: "completed", Conclusion: "success"})
 	crew := newCrew(ns)
 	crew.Spec.TagReleases = true
-	crew.Spec.PublishReleases = &c4v1beta1.CrewPublishReleases{GitHub: c4v1beta1.CrewPublishGitHub{
-		Repository: repository, TokenSecretRef: c4v1beta1.LocalRef{Name: "orders-api-github"}}}
+	crew.Spec.PublishReleases = &factoryv1beta1.CrewPublishReleases{GitHub: factoryv1beta1.CrewPublishGitHub{
+		Repository: repository, TokenSecretRef: factoryv1beta1.LocalRef{Name: "orders-api-github"}}}
 	for _, c := range change {
 		c(crew)
 	}
@@ -172,8 +172,8 @@ var _ = Describe("Crew publishing releases", func() {
 	It("needs tagReleases and an owner/name repository", func() {
 		ns := newProjectNamespace()
 		crew := newCrew(ns)
-		crew.Spec.PublishReleases = &c4v1beta1.CrewPublishReleases{GitHub: c4v1beta1.CrewPublishGitHub{
-			Repository: "acme/orders", TokenSecretRef: c4v1beta1.LocalRef{Name: "orders-api-github"}}}
+		crew.Spec.PublishReleases = &factoryv1beta1.CrewPublishReleases{GitHub: factoryv1beta1.CrewPublishGitHub{
+			Repository: "acme/orders", TokenSecretRef: factoryv1beta1.LocalRef{Name: "orders-api-github"}}}
 		Expect(k8sClient.Create(ctx, crew)).To(MatchError(ContainSubstring("publishReleases needs tagReleases")))
 
 		crew.Spec.TagReleases = true
@@ -192,7 +192,7 @@ var _ = Describe("Crew publishing releases", func() {
 		rel := publishedTo(ns, repository, files)
 		Expect(gitFake.ReleaseBody(ns, "orders-api", "v0.1.0")).To(Equal("- Validate orders (#1)\n"),
 			"the notes are written on the Git host too")
-		Expect(rel.Name).To(Equal("orders-api v0.1.0"), "named after the Container, with no display name")
+		Expect(rel.Name).To(Equal("orders-api v0.1.0"), "named after the Unit, with no display name")
 		Expect(rel.makeLatest).To(Equal("true"))
 	})
 
@@ -202,7 +202,7 @@ var _ = Describe("Crew publishing releases", func() {
 		token := rand.Text()
 		githubFake.addRepository(repository, token)
 		mustCreate(publishSecret(ns, token))
-		files := publishingCrew(ns, repository, func(*c4v1beta1.Crew) {
+		files := publishingCrew(ns, repository, func(*factoryv1beta1.Crew) {
 			// Closed by prompt, as not doable: no Task merged it.
 			n := gitFake.AddIssue(ns, "orders-api", "Check the cost of every expression", clearIssue, nil)
 			gitFake.SetIssueRelease(ns, "orders-api", n, "v0.1.0", releaseDue)
@@ -219,16 +219,16 @@ var _ = Describe("Crew publishing releases", func() {
 		token := rand.Text()
 		githubFake.addRepository(repository, token)
 		// No Secret yet, so nothing is drafted before the display name is set.
-		files := publishingCrew(ns, repository, func(crew *c4v1beta1.Crew) {
+		files := publishingCrew(ns, repository, func(crew *factoryv1beta1.Crew) {
 			crew.Spec.PublishReleases.Latest = new(false)
 		})
-		// The Container controller may still be writing orders-api, so the
+		// The Unit controller may still be writing orders-api, so the
 		// Update retries on a conflict (#1518).
 		Eventually(func(g Gomega) {
-			var container c4v1beta1.Container
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &container)).To(Succeed())
-			container.Spec.DisplayName = "Orders API"
-			g.Expect(k8sClient.Update(ctx, &container)).To(Succeed())
+			var unit factoryv1beta1.Unit
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+			unit.Spec.DisplayName = "Orders API"
+			g.Expect(k8sClient.Update(ctx, &unit)).To(Succeed())
 		}).Should(Succeed())
 		publishFailedWith(ns, "SecretMissing", "Secret orders-api-github with the key token (or a GitHub App's appId, installationId, privateKey) is missing")
 
@@ -239,30 +239,30 @@ var _ = Describe("Crew publishing releases", func() {
 		Expect(rel.makeLatest).To(Equal("false"))
 	})
 
-	It("publishes nothing while its target differs from its Brief's, and publishes once they agree (#991)", func() {
+	It("publishes nothing while its target differs from its Problem's, and publishes once they agree (#991)", func() {
 		ns := newProjectNamespace()
 		repository := "acme/" + ns
 		token := rand.Text()
 		githubFake.addRepository(repository, token)
 		mustCreate(publishSecret(ns, token))
-		files := publishingCrew(ns, repository, func(crew *c4v1beta1.Crew) {
-			crew.Labels = map[string]string{c4v1beta1.LabelBrief: "orders"}
-			crew.Annotations = map[string]string{c4v1beta1.AnnotationBriefPublishReleases: `{"github":` +
+		files := publishingCrew(ns, repository, func(crew *factoryv1beta1.Crew) {
+			crew.Labels = map[string]string{factoryv1beta1.LabelProblem: "orders"}
+			crew.Annotations = map[string]string{factoryv1beta1.AnnotationProblemPublishReleases: `{"github":` +
 				`{"repository":"acme/old-orders","tokenSecretRef":{"name":"orders-api-github"}}}`}
 		})
 
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
-			target := condition(crew.Status.Conditions, c4v1beta1.ConditionReleaseTarget)
+			target := condition(crew.Status.Conditions, factoryv1beta1.ConditionReleaseTarget)
 			g.Expect(target).NotTo(BeNil())
 			g.Expect(target.Status).To(Equal(metav1.ConditionFalse))
-			g.Expect(target.Reason).To(Equal("DiffersFromBrief"))
-			g.Expect(target.Message).To(ContainSubstring("points to " + repository + ", but Brief orders's " +
+			g.Expect(target.Reason).To(Equal("DiffersFromProblem"))
+			g.Expect(target.Message).To(ContainSubstring("points to " + repository + ", but Problem orders's " +
 				"spec.releases entry for orders-api says acme/old-orders"))
 			cond := condition(crew.Status.Conditions, ConditionPublished)
 			g.Expect(cond).NotTo(BeNil())
 			g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
-			g.Expect(cond.Reason).To(Equal("TargetDiffersFromBrief"))
+			g.Expect(cond.Reason).To(Equal("TargetDiffersFromProblem"))
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
 			var warnings []eventsv1.Event
@@ -278,19 +278,19 @@ var _ = Describe("Crew publishing releases", func() {
 
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
-			crew.Annotations[c4v1beta1.AnnotationBriefPublishReleases] = publishJSON(crew.Spec.PublishReleases)
+			crew.Annotations[factoryv1beta1.AnnotationProblemPublishReleases] = publishJSON(crew.Spec.PublishReleases)
 			g.Expect(k8sClient.Update(ctx, crew)).To(Succeed())
 		}).Should(Succeed())
 		publishedTo(ns, repository, files)
-		target := condition(getCrew(Default, ns).Status.Conditions, c4v1beta1.ConditionReleaseTarget)
-		Expect(target.Reason).To(Equal("SetByBrief"))
+		target := condition(getCrew(Default, ns).Status.Conditions, factoryv1beta1.ConditionReleaseTarget)
+		Expect(target.Reason).To(Equal("SetByProblem"))
 	})
 
 	It("drops a held release's Pending publish once the hold is settled to publish nowhere (#1021)", func() {
 		ns := newProjectNamespace()
-		publishingCrew(ns, "acme/"+ns, func(crew *c4v1beta1.Crew) {
-			crew.Labels = map[string]string{c4v1beta1.LabelBrief: "orders"}
-			crew.Annotations = map[string]string{c4v1beta1.AnnotationBriefPublishReleases: publishJSON(
+		publishingCrew(ns, "acme/"+ns, func(crew *factoryv1beta1.Crew) {
+			crew.Labels = map[string]string{factoryv1beta1.LabelProblem: "orders"}
+			crew.Annotations = map[string]string{factoryv1beta1.AnnotationProblemPublishReleases: publishJSON(
 				crew.Spec.PublishReleases)}
 			crew.Spec.PublishReleases = nil
 		})
@@ -303,13 +303,13 @@ var _ = Describe("Crew publishing releases", func() {
 			g.Expect(release.Publish.State).To(Equal("Pending"))
 			cond := condition(crew.Status.Conditions, ConditionPublished)
 			g.Expect(cond).NotTo(BeNil())
-			g.Expect(cond.Reason).To(Equal("TargetDiffersFromBrief"))
+			g.Expect(cond.Reason).To(Equal("TargetDiffersFromProblem"))
 		}).Should(Succeed())
 
-		By("removing the Brief's entry")
+		By("removing the Problem's entry")
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
-			delete(crew.Annotations, c4v1beta1.AnnotationBriefPublishReleases)
+			delete(crew.Annotations, factoryv1beta1.AnnotationProblemPublishReleases)
 			g.Expect(k8sClient.Update(ctx, crew)).To(Succeed())
 		}).Should(Succeed())
 		Eventually(func(g Gomega) {
@@ -318,8 +318,8 @@ var _ = Describe("Crew publishing releases", func() {
 			g.Expect(release).NotTo(BeNil())
 			g.Expect(release.Publish).To(BeNil())
 			g.Expect(condition(crew.Status.Conditions, ConditionPublished)).To(BeNil())
-			app := c4v1beta1.BriefApp{Releases: releasesOn,
-				LastRelease: &c4v1beta1.BriefAppRelease{Tag: release.Tag, Run: release.Run}}
+			app := factoryv1beta1.ProblemApp{Releases: releasesOn,
+				LastRelease: &factoryv1beta1.ProblemAppRelease{Tag: release.Tag, Run: release.Run}}
 			g.Expect(appMessage(&app, true)).To(Equal("Released v0.1.0."))
 		}).Should(Succeed())
 	})
@@ -367,7 +367,7 @@ var _ = Describe("Crew publishing releases", func() {
 
 		publishedTo(ns, repository, files)
 		Eventually(func(g Gomega) {
-			g.Expect(getCrew(g, ns).Status.PublishTarget).To(Equal(&c4v1beta1.CrewPublishTarget{
+			g.Expect(getCrew(g, ns).Status.PublishTarget).To(Equal(&factoryv1beta1.CrewPublishTarget{
 				Repository: repository, ID: githubFake.repositoryID(repository)}))
 		}).Should(Succeed())
 	})
@@ -384,7 +384,7 @@ var _ = Describe("Crew publishing releases", func() {
 		publishFailedWith(ns, "SecretMissing", "Secret orders-api-github with the key token (or a GitHub App's appId, installationId, privateKey) is missing")
 		crew := getCrew(Default, ns)
 		orig := crew.DeepCopy()
-		crew.Status.PublishTarget = &c4v1beta1.CrewPublishTarget{Repository: repository, ID: id + 500}
+		crew.Status.PublishTarget = &factoryv1beta1.CrewPublishTarget{Repository: repository, ID: id + 500}
 		Expect(k8sClient.Status().Patch(ctx, crew, client.MergeFrom(orig))).To(Succeed())
 
 		mustCreate(publishSecret(ns, token))
@@ -397,13 +397,13 @@ var _ = Describe("Crew publishing releases", func() {
 
 		crew = getCrew(Default, ns)
 		orig = crew.DeepCopy()
-		crew.Annotations = map[string]string{c4v1beta1.AnnotationAcceptRepository: strconv.FormatInt(id, 10)}
+		crew.Annotations = map[string]string{factoryv1beta1.AnnotationAcceptRepository: strconv.FormatInt(id, 10)}
 		Expect(k8sClient.Patch(ctx, crew, client.MergeFrom(orig))).To(Succeed())
 		publishedTo(ns, repository, files)
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
-			g.Expect(crew.Status.PublishTarget).To(Equal(&c4v1beta1.CrewPublishTarget{Repository: repository, ID: id}))
-			g.Expect(crew.Annotations).NotTo(HaveKey(c4v1beta1.AnnotationAcceptRepository),
+			g.Expect(crew.Status.PublishTarget).To(Equal(&factoryv1beta1.CrewPublishTarget{Repository: repository, ID: id}))
+			g.Expect(crew.Annotations).NotTo(HaveKey(factoryv1beta1.AnnotationAcceptRepository),
 				"the annotation goes once the id is recorded")
 			g.Expect(crewEvents(g, ns)).To(ContainElement(And(HaveField("Type", "Normal"),
 				HaveField("Reason", "PublishRepositoryAccepted"))))

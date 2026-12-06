@@ -1,6 +1,6 @@
 {{- $go := eq .Framework "aws-lambda-go" -}}
 {{- $py := eq .Framework "aws-lambda-py" -}}
-{{- /* Whether the Framework, at the version the Container was scaffolded
+{{- /* Whether the Framework, at the version the Unit was scaffolded
      from, has infra/operations.ts: a version from before its step of
      plans/aws-production.md has no tiers, alarms, backups or Powertools
      (#1249), and gets the digest aws-standard v1.6.0 gave it, below. */ -}}
@@ -33,9 +33,9 @@ _Run and monitor the system, and improve it in small, reversible changes._
   lints every change; nothing here deploys.
 - Observe: structured JSON logs with the request id, a log group per
   container, the load balancer's access logs and the VPC's flow log, each
-  kept for a set time, and Container Insights on the cluster.
+  kept for a set time, and Unit Insights on the cluster.
   - `AwsSolutions-ECS7`: every container logs.
-  - `AwsSolutions-ECS4`: the cluster has Container Insights.
+  - `AwsSolutions-ECS4`: the cluster has Unit Insights.
   - `AwsSolutions-ELB2`: the load balancer has access logs.
   - `AwsSolutions-VPC7`: the VPC has a flow log.
   - `infra/standard.test.ts` checks that every log group has a retention.
@@ -577,7 +577,7 @@ it first, and never with CDK's `autoDeleteObjects`, whose generated
 function's role carries an AWS managed policy (`infra/standard.test.ts`
 finds it on any role, generated or not).
 
-What the Container promises in either tier is `infra/operations.ts`, which
+What the Unit promises in either tier is `infra/operations.ts`, which
 the factory renders from its `spec.operations`; a change to the block is
 written into the file, never the other way.
 
@@ -600,12 +600,12 @@ _Run and monitor the system, and improve it in small, reversible changes._
   lints every change for both tiers; nothing here deploys.
 - Observe (OPS08, REL06): structured JSON logs with the request id, a log
   group per container, the load balancer's access logs and the VPC's flow
-  log, each kept for the tier's time, and Container Insights on the
+  log, each kept for the tier's time, and Unit Insights on the
   cluster. In production, OpenTelemetry traces of every request but the
   health checks, through the AWS Distro for OpenTelemetry collector beside
   the app, in X-Ray.
   - `AwsSolutions-ECS7`: every container logs.
-  - `AwsSolutions-ECS4`: the cluster has Container Insights.
+  - `AwsSolutions-ECS4`: the cluster has Unit Insights.
   - `AwsSolutions-ELB2`: the load balancer has access logs.
   - `AwsSolutions-VPC7`: the VPC has a flow log.
   - `infra/standard.test.ts` checks that every log group keeps the tier's
@@ -639,7 +639,7 @@ _Run and monitor the system, and improve it in small, reversible changes._
   deployment rolls back, and `docs/runbook-resources.md` what the stacks
   keep, what each alarm means and what to do first. A change to what the
   stacks keep or alarm on updates `docs/runbook-resources.md`, the
-  Container's; one to how they keep data, `docs/runbook.md`, as a Standard
+  Unit's; one to how they keep data, `docs/runbook.md`, as a Standard
   change.
 - Tag everything so cost and ownership are traceable: every stack carries
   `thopus:project`, `thopus:system` and `thopus:container`
@@ -908,7 +908,7 @@ it first, and never with CDK's `autoDeleteObjects`, whose generated
 function's role carries an AWS managed policy (`infra/standard.test.ts`
 finds it on any role, generated or not).
 
-What the Container promises in either tier is `infra/operations.ts`, which
+What the Unit promises in either tier is `infra/operations.ts`, which
 the factory renders from its `spec.operations`; a change to the block is
 written into the file, never the other way.
 
@@ -965,7 +965,7 @@ _Run and monitor the system, and improve it in small, reversible changes._
   roll a deployment back, and `docs/runbook-resources.md` what the stacks
   keep, what each alarm means and what to do first. A change to what the
   stacks keep or alarm on updates `docs/runbook-resources.md`, the
-  Container's; one to how they keep data, `docs/runbook.md`, as a Standard
+  Unit's; one to how they keep data, `docs/runbook.md`, as a Standard
   change.
 - Tag everything so cost and ownership are traceable: every stack carries
   `thopus:project`, `thopus:system` and `thopus:container`
@@ -1210,7 +1210,7 @@ it first, and never with CDK's `autoDeleteObjects`, whose generated
 function's role carries an AWS managed policy (`infra/standard.test.ts`
 finds it on any role, generated or not).
 
-What the Container promises in either tier is `infra/operations.ts`, which
+What the Unit promises in either tier is `infra/operations.ts`, which
 the factory renders from its `spec.operations`; a change to the block is
 written into the file, never the other way.
 
@@ -1293,7 +1293,7 @@ _Run and monitor the system, and improve it in small, reversible changes._
   roll a deployment back, and `docs/runbook-resources.md` what the stacks
   keep, what each alarm means and what to do first. A change to what the
   stacks keep or alarm on updates `docs/runbook-resources.md`, the
-  Container's; one to how they keep data, `docs/runbook.md`, as a Standard
+  Unit's; one to how they keep data, `docs/runbook.md`, as a Standard
   change.
 - Tag everything so cost and ownership are traceable: every stack carries
   `thopus:project`, `thopus:system` and `thopus:container`
@@ -1684,7 +1684,7 @@ it first, and never with CDK's `autoDeleteObjects`, whose generated
 function's role carries an AWS managed policy (`infra/standard.test.ts`
 finds it on any role, generated or not).
 
-What the Container promises in either tier is `infra/operations.ts`, which
+What the Unit promises in either tier is `infra/operations.ts`, which
 the factory renders from its `spec.operations`; a change to the block is
 written into the file, never the other way.
 
@@ -1738,7 +1738,7 @@ _Run and monitor the system, and improve it in small, reversible changes._
   back and how to roll a deployment back, and `docs/runbook-resources.md`
   what the stack keeps, what each alarm means and what to do first. A
   change to what the stack keeps or alarms on updates
-  `docs/runbook-resources.md`, the Container's; one to how it keeps the
+  `docs/runbook-resources.md`, the Unit's; one to how it keeps the
   site's files, `docs/runbook.md`, as a Standard change.
 - Tag everything so cost and ownership are traceable: every stack carries
   `thopus:project`, `thopus:system` and `thopus:container`

@@ -24,11 +24,11 @@ import (
 	"testing"
 )
 
-// typeIdentifier matches a named Container type from the API or the model.
-var typeIdentifier = regexp.MustCompile(`\b(ContainerType|model\.Type)(StaticSite|Service|Job|Worker|MobileApp|CLI|Extension)\b`)
+// typeIdentifier matches a named Unit type from the API or the model.
+var typeIdentifier = regexp.MustCompile(`\b(UnitType|model\.Type)(StaticSite|Service|Job|Worker|MobileApp|CLI|Extension)\b`)
 
 // TestOperatorIsTypeNeutral keeps everything type-specific in the catalog: the
-// operator and the scaffold never branch on a Container type, so a new type is an
+// operator and the scaffold never branch on a Unit type, so a new type is an
 // enum value plus templates. See "Types" in the agent factory design.
 func TestOperatorIsTypeNeutral(t *testing.T) {
 	for _, dir := range []string{".", "../scaffold", "../agentrunner"} {
@@ -46,7 +46,7 @@ func TestOperatorIsTypeNeutral(t *testing.T) {
 			}
 			for i, line := range strings.Split(string(data), "\n") {
 				if m := typeIdentifier.FindString(line); m != "" {
-					t.Errorf("%s:%d names the Container type %s; keep type-specific behaviour in the catalog", file, i+1, m)
+					t.Errorf("%s:%d names the Unit type %s; keep type-specific behaviour in the catalog", file, i+1, m)
 				}
 			}
 		}

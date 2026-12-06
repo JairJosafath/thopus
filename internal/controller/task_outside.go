@@ -28,7 +28,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/method"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -45,7 +45,7 @@ import (
 // Every other turn of the Task, its in-cluster reviewer's and verifier's,
 // is a Sandbox as before (taskWorkers routes them). The run is prepared as
 // a sandbox's (runInputs: the Standard on main, the host's rules, the
-// Container's bot and its Git Secret, the issue read), less the model
+// Unit's bot and its Git Secret, the issue read), less the model
 // credential and the test environments, which an outside run has none of.
 // A Triage Task's triager's turn goes the same way (#311): it is readied as
 // a sandbox triage is (prepareKind), its offer names main and the project's
@@ -76,9 +76,9 @@ type outsideHost interface {
 // reconcile on the Git host, for the external Agent agent.
 type outsideWorkers struct {
 	t     *taskTurn
-	agent *c4v1beta1.Agent
+	agent *factoryv1beta1.Agent
 	// host, repo and operator are resolved on first use: the host's view as
-	// the operator, the Container's repository, and the operator's login,
+	// the operator, the Unit's repository, and the operator's login,
 	// whose offers and endeds alone count.
 	host     outsideHost
 	repo     ports.Repository
@@ -94,7 +94,7 @@ var (
 
 // goOutside runs the implementer's turns of the Task outside, for agent: a
 // Triage Task's triager's (outsideRole).
-func (t *taskTurn) goOutside(agent *c4v1beta1.Agent) {
+func (t *taskTurn) goOutside(agent *factoryv1beta1.Agent) {
 	t.outside = &outsideWorkers{t: t, agent: agent}
 }
 
@@ -103,17 +103,17 @@ func (w *outsideWorkers) reach(ctx context.Context) error {
 	if w.host != nil {
 		return nil
 	}
-	r, container := w.t.r, w.t.container
-	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, container.Namespace, container.Spec.GitProviderRef.Name)
+	r, unit := w.t.r, w.t.unit
+	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, unit.Namespace, unit.Spec.GitProviderRef.Name)
 	if err != nil {
 		return err
 	}
 	host, ok := git.provider.(outsideHost)
 	if !ok {
 		return fmt.Errorf("the Git host of GitProvider %s reads no issue comments, which an outside run is read from",
-			container.Spec.GitProviderRef.Name)
+			unit.Spec.GitProviderRef.Name)
 	}
-	w.host, w.repo = host, host.Repository(container.Name)
+	w.host, w.repo = host, host.Repository(unit.Repository())
 	w.operator = cmp.Or(git.gitProvider.Status.OperatorLogin, git.creds.Username)
 	return nil
 }
@@ -239,7 +239,7 @@ func (w *outsideWorkers) Offer(ctx context.Context, order ports.WorkOrder) error
 			envs = append(envs, e.name)
 		}
 	}
-	body := line + "\n\n" + method.OutsideWorkOrder(order, w.t.container.Name, w.account(), w.operator, envs)
+	body := line + "\n\n" + method.OutsideWorkOrder(order, w.t.unit.Name, w.account(), w.operator, envs)
 	if _, err := w.host.PostIssueComment(gitCtx, w.repo, int(w.t.task.Spec.Issue), body); err != nil {
 		return err
 	}
@@ -300,7 +300,7 @@ func (w *outsideWorkers) End(ctx context.Context, task string, round int, role, 
 // countOutsideRun records an outside run that ended: one more run without
 // a cost, and nothing to the Task's cost, so a Crew's taskBudgetUSD never
 // stops it (decision 11).
-func (r *TaskReconciler) countOutsideRun(status *c4v1beta1.TaskStatus, run model.RunState, round int, role string) {
+func (r *TaskReconciler) countOutsideRun(status *factoryv1beta1.TaskStatus, run model.RunState, round int, role string) {
 	_, withoutCost := run.Cost()
 	status.RunsWithoutCost += withoutCost
 	if rec, ok := run.Record(round, "", r.now()); ok {
@@ -310,14 +310,14 @@ func (r *TaskReconciler) countOutsideRun(status *c4v1beta1.TaskStatus, run model
 }
 
 // prepareOutside readies an outside turn: what runInputs readies for a
-// sandbox (the Standard on main, the host's rules, the Container's bot and
+// sandbox (the Standard on main, the host's rules, the Unit's bot and
 // its Git Secret, which opens the pull request, and the issue open), and an
 // issue's first run continues an earlier try's open pull request, as a
 // sandbox's does. No model credential and no test environment: an outside
 // run has neither.
 func (t *taskTurn) prepareOutside(ctx context.Context, order ports.WorkOrder) (bool, error) {
 	r, task, status := t.r, t.task, t.status
-	in, result, err := r.runInputs(ctx, task, status, t.container, t.agents, order.Role)
+	in, result, err := r.runInputs(ctx, task, status, t.unit, t.agents, order.Role)
 	if in == nil {
 		t.result = result
 		return false, err
@@ -353,7 +353,7 @@ func (t *taskTurn) startedOutside(ctx context.Context) {
 		if status.Continues != "" {
 			r.noteContinued(gitCtx, t.in.provider, t.in.repo, task, status)
 		}
-		r.announce(gitCtx, t.in.provider, t.in.repo, task, t.container, t.agents)
+		r.announce(gitCtx, t.in.provider, t.in.repo, task, t.unit, t.agents)
 	}
 	r.progress(task, status, metav1.ConditionTrue, model.ReasonWaitingForAgent, fmt.Sprintf(
 		"Offered to Agent %s (account %s) on issue #%d; waiting for its claim", t.outside.agent.Name,
@@ -386,10 +386,10 @@ func (t *taskTurn) waitedOutside(step model.TaskStep) {
 // before syncOutsideNeedsYou puts it back while the offer still waits: a
 // Triage Task has no other Needs-you item to keep it (syncNeedsYou is an
 // Implement or Spec Task's).
-func clearOutsideNeedsYou(status *c4v1beta1.TaskStatus) {
-	if c := apimeta.FindStatusCondition(status.Conditions, c4v1beta1.ConditionNeedsYou); c != nil &&
+func clearOutsideNeedsYou(status *factoryv1beta1.TaskStatus) {
+	if c := apimeta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionNeedsYou); c != nil &&
 		c.Reason == model.ReasonWaitingForAgent {
-		apimeta.RemoveStatusCondition(&status.Conditions, c4v1beta1.ConditionNeedsYou)
+		apimeta.RemoveStatusCondition(&status.Conditions, factoryv1beta1.ConditionNeedsYou)
 	}
 }
 
@@ -399,7 +399,7 @@ func (t *taskTurn) syncOutsideNeedsYou() {
 	if t.needsYou == "" {
 		return
 	}
-	setCondition(&t.status.Conditions, t.task.Generation, c4v1beta1.ConditionNeedsYou, metav1.ConditionTrue,
+	setCondition(&t.status.Conditions, t.task.Generation, factoryv1beta1.ConditionNeedsYou, metav1.ConditionTrue,
 		model.ReasonWaitingForAgent, t.needsYou)
 }
 
@@ -492,10 +492,10 @@ func (w *taskWorkers) Kept(ctx context.Context, task string, round int) (string,
 
 // outsideAccounts are the accounts container's external Agents work as, for
 // model.FactoryAccount: none's review is a person's (decision 8).
-func outsideAccounts(container *c4v1beta1.Container) []string {
-	out := make([]string, 0, len(container.Status.OutsideAccounts))
-	for _, a := range container.Status.OutsideAccounts {
-		if a.State != c4v1beta1.OutsideAccessRefused {
+func outsideAccounts(unit *factoryv1beta1.Unit) []string {
+	out := make([]string, 0, len(unit.Status.OutsideAccounts))
+	for _, a := range unit.Status.OutsideAccounts {
+		if a.State != factoryv1beta1.OutsideAccessRefused {
 			out = append(out, strings.ToLower(a.Account))
 		}
 	}

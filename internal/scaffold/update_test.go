@@ -192,12 +192,12 @@ func TestRenderLayerRendersLikeBuild(t *testing.T) {
 	}
 }
 
-// checksStandard is a Standard whose CI workflow follows the Container's checks.
+// checksStandard is a Standard whose CI workflow follows the Unit's checks.
 var checksStandard = tree(
 	".gitea/workflows/check.yaml.tmpl", "jobs:\n  check:\n"+
 		"    run: make {{ if eq .Checks \"BeforeRelease\" }}check-light{{ else }}check{{ end }}\n"+
 		"{{- if eq .Checks \"BeforeRelease\" }}\n  full:\n    on: release-check/**\n    run: make check\n{{- end }}\n",
-	"AGENTS.md.tmpl", "{{ .Container }} follows the Standard.\n")
+	"AGENTS.md.tmpl", "{{ .Unit }} follows the Standard.\n")
 
 func TestPlanUpdateBetweenChecksModes(t *testing.T) {
 	render := func(checks string) Tree {
@@ -271,11 +271,11 @@ func TestRenderLayerRefusesOperatorPaths(t *testing.T) {
 }
 
 func TestUpdateMessage(t *testing.T) {
-	in := Input{Project: "tools", SoftwareSystem: "tools", Container: "cel-language-server"}
+	in := Input{Project: "tools", Problem: "tools", Unit: "cel-language-server"}
 	u := Update{Files: tree("AGENTS.md", "x")}
 	want := "Update the Standard go-standard to v1.1.1\n\n" +
-		"Brings the files of go-standard from v1.0.0 to v1.1.1 for Container cel-language-server.\n\n" +
-		"thopus-Container: tools/cel-language-server\n" +
+		"Brings the files of go-standard from v1.0.0 to v1.1.1 for Unit cel-language-server.\n\n" +
+		"thopus-Unit: tools/cel-language-server\n" +
 		"Standard-Update: go-standard@v1.0.0..v1.1.1\n"
 	if got := UpdateMessage(in, "go-standard", model.StandardVersion{Ref: "v1.0.0"}, model.StandardVersion{Ref: "v1.1.1"}, u); got != want {
 		t.Errorf("UpdateMessage() =\n%s\nwant\n%s", got, want)
@@ -283,9 +283,9 @@ func TestUpdateMessage(t *testing.T) {
 
 	u.LeftOut = []string{"Makefile", "docs/style/go.md"}
 	want = "Update the Standard go-standard to v1.1.1\n\n" +
-		"Brings the files of go-standard from v1.0.0 to v1.1.1 for Container cel-language-server.\n" +
+		"Brings the files of go-standard from v1.0.0 to v1.1.1 for Unit cel-language-server.\n" +
 		"Left out, changed in the repository since v1.0.0: Makefile and docs/style/go.md.\n\n" +
-		"thopus-Container: tools/cel-language-server\n" +
+		"thopus-Unit: tools/cel-language-server\n" +
 		"Standard-Update: go-standard@v1.0.0..v1.1.1\n"
 	if got := UpdateMessage(in, "go-standard", model.StandardVersion{Ref: "v1.0.0"}, model.StandardVersion{Ref: "v1.1.1"}, u); got != want {
 		t.Errorf("UpdateMessage() with paths left out =\n%s\nwant\n%s", got, want)
@@ -293,10 +293,10 @@ func TestUpdateMessage(t *testing.T) {
 
 	u.Merged = []string{".gitea/workflows/check.yaml"}
 	want = "Update the Standard go-standard to v1.1.1\n\n" +
-		"Brings the files of go-standard from v1.0.0 to v1.1.1 for Container cel-language-server.\n" +
+		"Brings the files of go-standard from v1.0.0 to v1.1.1 for Unit cel-language-server.\n" +
 		"Merged with the repository's changes since v1.0.0: .gitea/workflows/check.yaml.\n" +
 		"Left out, changed in the repository since v1.0.0: Makefile and docs/style/go.md.\n\n" +
-		"thopus-Container: tools/cel-language-server\n" +
+		"thopus-Unit: tools/cel-language-server\n" +
 		"Standard-Update: go-standard@v1.0.0..v1.1.1\n"
 	if got := UpdateMessage(in, "go-standard", model.StandardVersion{Ref: "v1.0.0"}, model.StandardVersion{Ref: "v1.1.1"}, u); got != want {
 		t.Errorf("UpdateMessage() with paths merged =\n%s\nwant\n%s", got, want)
@@ -305,21 +305,21 @@ func TestUpdateMessage(t *testing.T) {
 
 // #97: the commit that brings a Standard into an adopted repository.
 func TestAdoptionMessage(t *testing.T) {
-	in := Input{Project: "tools", SoftwareSystem: "tools", Container: "cel-language-server"}
+	in := Input{Project: "tools", Problem: "tools", Unit: "cel-language-server"}
 	want := "Bring in the Standard go-standard at v1.1.1\n\n" +
-		"Writes the files of go-standard at v1.1.1 that the repository of Container cel-language-server didn't " +
+		"Writes the files of go-standard at v1.1.1 that the repository of Unit cel-language-server didn't " +
 		"hold as the Standard renders them.\n" +
 		"CI runs the full check on every change.\n\n" +
-		"thopus-Container: tools/cel-language-server\n" +
+		"thopus-Unit: tools/cel-language-server\n" +
 		"Standard-Adoption: go-standard@v1.1.1\n"
 	if got := AdoptionMessage(in, "go-standard", model.StandardVersion{Ref: "v1.1.1"}); got != want {
 		t.Errorf("AdoptionMessage() =\n%s\nwant\n%s", got, want)
 	}
 	want = "Bring in the Standard go-standard at v1.1.1 with the full check before release\n\n" +
-		"Writes the files of go-standard at v1.1.1 that the repository of Container cel-language-server didn't " +
+		"Writes the files of go-standard at v1.1.1 that the repository of Unit cel-language-server didn't " +
 		"hold as the Standard renders them.\n" +
 		"CI runs the full check only before a release.\n\n" +
-		"thopus-Container: tools/cel-language-server\n" +
+		"thopus-Unit: tools/cel-language-server\n" +
 		"Standard-Adoption: go-standard@v1.1.1\n"
 	got := AdoptionMessage(in, "go-standard", model.StandardVersion{Ref: "v1.1.1", Checks: model.ChecksBeforeRelease})
 	if got != want {
@@ -328,12 +328,12 @@ func TestAdoptionMessage(t *testing.T) {
 }
 
 func TestUpdateMessageBetweenChecksModes(t *testing.T) {
-	in := Input{Project: "tools", SoftwareSystem: "tools", Container: "cel-language-server"}
+	in := Input{Project: "tools", Problem: "tools", Unit: "cel-language-server"}
 	u := Update{Files: tree(".gitea/workflows/check.yaml", "x")}
 	want := "Update the Standard go-standard to v1.1.1, with the full check before release\n\n" +
-		"Brings the files of go-standard from v1.0.0 to v1.1.1 for Container cel-language-server.\n" +
+		"Brings the files of go-standard from v1.0.0 to v1.1.1 for Unit cel-language-server.\n" +
 		"CI runs the full check only before a release.\n\n" +
-		"thopus-Container: tools/cel-language-server\n" +
+		"thopus-Unit: tools/cel-language-server\n" +
 		"Standard-Update: go-standard@v1.0.0..v1.1.1\n" +
 		"Checks: EveryChange..BeforeRelease\n"
 	got := UpdateMessage(in, "go-standard", model.StandardVersion{Ref: "v1.0.0"},
@@ -343,9 +343,9 @@ func TestUpdateMessageBetweenChecksModes(t *testing.T) {
 	}
 
 	want = "Update the Standard go-standard to v1.1.1, with the full check on every change\n\n" +
-		"Brings the files of go-standard from v1.1.1 to v1.1.1 for Container cel-language-server.\n" +
+		"Brings the files of go-standard from v1.1.1 to v1.1.1 for Unit cel-language-server.\n" +
 		"CI runs the full check on every change.\n\n" +
-		"thopus-Container: tools/cel-language-server\n" +
+		"thopus-Unit: tools/cel-language-server\n" +
 		"Standard-Update: go-standard@v1.1.1..v1.1.1\n" +
 		"Checks: BeforeRelease..EveryChange\n"
 	got = UpdateMessage(in, "go-standard", model.StandardVersion{Ref: "v1.1.1", Checks: model.ChecksBeforeRelease},
@@ -429,13 +429,13 @@ func TestPlanTake(t *testing.T) {
 }
 
 func TestTakeMessage(t *testing.T) {
-	in := Input{Project: "tools", SoftwareSystem: "tools", Container: "cel-lens-core"}
+	in := Input{Project: "tools", Problem: "tools", Unit: "cel-lens-core"}
 	take := Take{Taken: []model.TakenFile{{Path: ".gitea/workflows/check.yaml"}}}
 	want := "Bring .gitea/workflows/check.yaml up to date with go-standard v1.1.6\n\n" +
-		"Takes the version of go-standard at v1.1.6 of .gitea/workflows/check.yaml for Container cel-lens-core, " +
+		"Takes the version of go-standard at v1.1.6 of .gitea/workflows/check.yaml for Unit cel-lens-core, " +
 		"as a person answered: merged with the repository's changes, the Standard's lines kept where both " +
 		"changed the same ones.\n\n" +
-		"thopus-Container: tools/cel-lens-core\n" +
+		"thopus-Unit: tools/cel-lens-core\n" +
 		"Standard-Take: go-standard@v1.1.6\n"
 	if got := TakeMessage(in, "go-standard", "v1.1.6", take); got != want {
 		t.Errorf("TakeMessage() =\n%s\nwant\n%s", got, want)

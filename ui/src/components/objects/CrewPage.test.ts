@@ -3,14 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { CrewWriter } from '../../k8s/crews'
 import type { UiSession } from '../../k8s/session'
-import type { Agent, Container, Crew, CrewSchedule, Standard } from '../../k8s/types'
+import type { Agent, Unit, Crew, CrewSchedule, Standard } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import { CrewPage } from './CrewPage'
 
 const crew = (run?: 'Failed' | 'Succeeded'): Crew => ({
   metadata: { name: 'orders-api', namespace: 'webshop' },
   spec: {
-    containerRef: { name: 'orders-api' },
+    unitRef: { name: 'orders-api' },
     implementer: { name: 'i' },
     reviewer: { name: 'r' },
     tagReleases: true,
@@ -31,14 +31,14 @@ function render(
   session: UiSession | undefined,
   c: Crew,
   agents: Agent[] = [],
-  containers: Container[] = [],
+  units: Unit[] = [],
   standards: Standard[] = [],
 ): string {
   return renderToStaticMarkup(
     createElement(
       SessionContext.Provider,
       { value: session },
-      createElement(CrewPage, { crew: c, agents, tasks: [], containers, standards, briefs: [], writer }),
+      createElement(CrewPage, { crew: c, agents, tasks: [], units, standards, problems: [], writer }),
     ),
   )
 }
@@ -330,15 +330,15 @@ describe('the Crew page’s schedules', () => {
   })
 })
 
-// #72, step 6: the Crew's page offers the schedules its Container's Standard
+// #72, step 6: the Crew's page offers the schedules its Unit's Standard
 // proposes, and for a name the Crew uses says where its schedule differs.
 describe('the Crew page’s Standard proposals', () => {
   const DEPS: CrewSchedule = { name: 'dependencies', cron: '0 6 * * 1', timeZone: 'UTC', goal: 'Update the deps.' }
   const FLAKES: CrewSchedule = { name: 'flakes', cron: '0 2 * * *', timeZone: 'UTC', goal: 'Find the flaky tests.' }
-  const container: Container = {
+  const unit: Unit = {
     metadata: { name: 'orders-api', namespace: 'webshop' },
     spec: {
-      softwareSystemRef: { name: 'shop' },
+      problemRef: { name: 'shop' },
       type: 'service',
       gitProviderRef: { name: 'gitea' },
       standardRef: { name: 'python-standard' },
@@ -359,14 +359,14 @@ describe('the Crew page’s Standard proposals', () => {
     return c
   }
   const page = (session: UiSession | undefined, c: Crew, proposed?: CrewSchedule[]) =>
-    render(session, c, [], [container], [standard(proposed)])
+    render(session, c, [], [unit], [standard(proposed)])
   /** The proposals panel alone: from its title to the end of its section. */
   const panel = (html: string) => {
     const from = html.indexOf('<section class="panel" aria-labelledby="crew-proposals">')
     return from < 0 ? '' : html.slice(from, html.indexOf('</section>', from))
   }
 
-  it('shows no proposals panel when the Standard proposes nothing, or the Container has no Standard', () => {
+  it('shows no proposals panel when the Standard proposes nothing, or the Unit has no Standard', () => {
     expect(page(ACTING, crew())).not.toContain('Schedules its Standard proposes')
     expect(render(ACTING, crew(), [], [], [standard([DEPS])])).not.toContain('Schedules its Standard proposes')
   })

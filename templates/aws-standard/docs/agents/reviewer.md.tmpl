@@ -3,7 +3,7 @@
 {{- /* The Frameworks built for a tier from infra/operations.ts: the three
      Lambda Frameworks, aws-fargate-ts, aws-ec2-ts, aws-queue-ts,
      aws-schedule-ts and aws-event-ts. */ -}}
-{{- /* Whether the Framework, at the version the Container was scaffolded
+{{- /* Whether the Framework, at the version the Unit was scaffolded
      from, has infra/operations.ts: a version from before its step of
      plans/aws-production.md has no tiers, alarms, backups or Powertools
      (#1249). */ -}}
@@ -15,13 +15,13 @@
 # Reviewer guide
 
 You review one pull request against the issue it closes: its acceptance
-criteria, the diff, CI's result and the C4 context. You judge the change; you
+criteria, the diff, CI's result and the Unit's context. You judge the change; you
 don't rewrite it. Your task prompt says how to give your verdict; this guide
 says what to check.
 
 **Where the work comes from.** Under thopus's operator, the operator gives
-you the issue and the C4 context (the system's needs, this Container, its
-relationships) in your task prompt. Without the operator (a person, or an
+you the issue and the context (this Unit and the Units it uses) in
+your task prompt. Without the operator (a person, or an
 agent they run, working this repository directly), read the issue the pull
 request names, on whichever host holds the repository, and take the context
 from that issue, `README.md` and `docs/`; give the verdict where that person
@@ -392,7 +392,7 @@ A blocking problem is never a follow-up.
 
 ## When CI runs the full check
 
-When `{{ .CI.Dir }}workflows/check.yaml` has a `full` job, the Container's owner chose
+When `{{ .CI.Dir }}workflows/check.yaml` has a `full` job, the Unit's owner chose
 `BeforeRelease`: green CI on the pull request means `make check-light` passed
 (lint and the type or vet checks), not the tests. Take the tests' result
 from the implementer's _How it was checked_ and judge the tests in the diff
@@ -409,7 +409,7 @@ yourself; the full `make check` runs on the release's commit before its tag.
   it stays in the pull request as that last commit, and the reviewer judges
   it as a Standard change. A reviewer who finds a protected file the
   change makes stale, without that line, names it as a follow-up. A file the
-  Container owns that the change makes wrong ({{ if has .FrameworkFiles "infra/operations.ts" }}`docs/runbook-resources.md`,
+  Unit owns that the change makes wrong ({{ if has .FrameworkFiles "infra/operations.ts" }}`docs/runbook-resources.md`,
   {{ end }}`README.md`, `CHANGELOG.md`) is updated in the same pull request, and
   is blocking when it isn't.
 - **In a normal pull request,** don't require a change to a protected file
@@ -469,9 +469,9 @@ yourself; the full `make check` runs on the release's commit before its tag.
   bucket always `RETAIN`, or unversioned in production), a new resource
   without its alarms on the stack's topic, a context value read but `tier`,
   and a change to `infra/operations.ts` that its issue's change to the
-  Container's `spec.operations` doesn't ask for. A change to what the stack
+  Unit's `spec.operations` doesn't ask for. A change to what the stack
   keeps or alarms on without its rows in `docs/runbook-resources.md`, in the
-  same pull request, is blocking: that file is the Container's, and how a
+  same pull request, is blocking: that file is the Unit's, and how a
   person finds the resource in an incident. A change to how the stack keeps
   the site's files that `docs/runbook.md`'s steps don't cover makes the
   runbook stale: *Standard changes* says what to do.
@@ -508,10 +508,10 @@ yourself; the full `make check` runs on the release's commit before its tag.
   `RETAIN`, or never protected), a new {{ if eq .Framework "aws-fargate-ts" }}load balancer, service or table{{ else if eq .Framework "aws-ec2-ts" }}load balancer, group or table{{ else }}function, table or {{ if or $queue $schedule $event }}dead-letter queue{{ else }}API{{ end }}{{ end }} without its
   alarms on the stack's topic, a context value read but `tier`, and a
   change to `infra/operations.ts` that its issue's change to the
-  Container's `spec.operations` doesn't ask for. A change
+  Unit's `spec.operations` doesn't ask for. A change
   to what the stacks keep or alarm on without its rows in
   `docs/runbook-resources.md`, in the same pull request, is blocking: that
-  file is the Container's, and how a person finds the resource in an
+  file is the Unit's, and how a person finds the resource in an
   incident. A change to how the stacks keep data that `docs/runbook.md`'s
   steps don't cover makes the runbook stale: *Standard changes* says what
   to do.

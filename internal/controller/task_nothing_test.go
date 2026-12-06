@@ -23,7 +23,7 @@ import (
 	. "github.com/onsi/gomega"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 )
@@ -40,7 +40,7 @@ var _ = Describe("Task with nothing to do", func() {
 
 	It("closes its issue with the agent's reason and ends done, with no pull request and no reviewer", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		n := gitFake.AddIssue(ns, "orders-api", "Update the modules", clearIssue, []string{model.LabelReady})
 		mustCreate(newCrew(ns))
@@ -50,7 +50,7 @@ var _ = Describe("Task with nothing to do", func() {
 
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).To(And(Not(BeNil()),
 				HaveField("Status", metav1.ConditionTrue), HaveField("Reason", model.ReasonNothingToDo),
 				HaveField("Message", "The agent found the issue needs no change, and it is closed: "+note)))
@@ -79,7 +79,7 @@ var _ = Describe("Task with nothing to do", func() {
 
 	It("lets its release go out at the newest merge: no release waits for a merge there never was", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		n := gitFake.AddIssue(ns, "orders-api", "Update the modules", clearIssue, []string{model.LabelReady})

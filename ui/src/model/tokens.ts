@@ -6,7 +6,7 @@
 // either changes (#1268). Plain functions over Tasks and Agents, tested without React.
 
 import type { Agent, Task, TaskAgentRun, TokenUsage } from '../k8s/types'
-import { formatTokens } from './brief'
+import { formatTokens } from './problem'
 import { plural } from './describe'
 import { findAgent, median, mergedChange, taskHeadline, taskKey } from './factory'
 import { compareText } from './order'

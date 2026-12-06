@@ -24,7 +24,7 @@ import (
 
 	utilyaml "k8s.io/apimachinery/pkg/util/yaml"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 )
 
@@ -66,15 +66,15 @@ func TestTheHarnessEnumIsTheRunnersTable(t *testing.T) {
 		t.Fatal("the Agent CRD has no version")
 	}
 	runner := agentrunner.Harnesses()
-	if slices.Contains(runner, string(c4v1beta1.HarnessExternal)) {
-		t.Errorf("thopus-agent runs %q, which the operator never starts", c4v1beta1.HarnessExternal)
+	if slices.Contains(runner, string(factoryv1beta1.HarnessExternal)) {
+		t.Errorf("thopus-agent runs %q, which the operator never starts", factoryv1beta1.HarnessExternal)
 	}
-	enum := append(slices.Clone(runner), string(c4v1beta1.HarnessExternal))
+	enum := append(slices.Clone(runner), string(factoryv1beta1.HarnessExternal))
 	for _, version := range crd.Spec.Versions {
 		harness := version.Schema.OpenAPIV3Schema.Properties.Spec.Properties.Harness
 		if !slices.Equal(slices.Sorted(slices.Values(harness.Enum)), slices.Sorted(slices.Values(enum))) {
 			t.Errorf("Agent.spec.harness's enum is %q, and should be what thopus-agent runs, %q, and %q",
-				harness.Enum, runner, c4v1beta1.HarnessExternal)
+				harness.Enum, runner, factoryv1beta1.HarnessExternal)
 		}
 		if harness.Default != runner[0] {
 			t.Errorf("Agent.spec.harness defaults to %q, and thopus-agent to %q", harness.Default, runner[0])
@@ -82,13 +82,13 @@ func TestTheHarnessEnumIsTheRunnersTable(t *testing.T) {
 	}
 	// The constants a controller compares with are harnesses too, and the
 	// operator's own default is the runner's.
-	for _, name := range []c4v1beta1.AgentHarness{c4v1beta1.HarnessClaudeCode, c4v1beta1.HarnessStandIn,
-		c4v1beta1.HarnessCodex} {
+	for _, name := range []factoryv1beta1.AgentHarness{factoryv1beta1.HarnessClaudeCode, factoryv1beta1.HarnessStandIn,
+		factoryv1beta1.HarnessCodex} {
 		if !slices.Contains(runner, string(name)) {
 			t.Errorf("the API's harness %q is none thopus-agent runs (%q)", name, runner)
 		}
 	}
-	if got := harness(&c4v1beta1.Agent{}); got != runner[0] {
+	if got := harness(&factoryv1beta1.Agent{}); got != runner[0] {
 		t.Errorf("an Agent that names no harness gets %q from the operator, and %q from thopus-agent", got, runner[0])
 	}
 }

@@ -30,7 +30,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -41,15 +41,15 @@ import (
 // save it when told to stop.
 func TestBuildSandboxHasTheCheckpointVolume(t *testing.T) {
 	scheme := runtime.NewScheme()
-	if err := c4v1beta1.AddToScheme(scheme); err != nil {
+	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
 	}
 	sandbox, err := buildSandbox(sandboxRun{
-		task:      &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-		status:    &c4v1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-		container: &c4v1beta1.Container{ObjectMeta: objectMeta("apps", "image-shrink")},
-		agent:     &c4v1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
-		name:      "add-crop-r1-implement", role: model.RoleImplementer,
+		task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+		status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+		unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+		agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+		name:   "add-crop-r1-implement", role: model.RoleImplementer,
 	}, scheme, time.Now())
 	if err != nil {
 		t.Fatal(err)
@@ -91,7 +91,7 @@ func TestBuildSandboxHasTheCheckpointVolume(t *testing.T) {
 // without a default class still schedules sandbox pods.
 func TestBuildSandboxCheckpointClass(t *testing.T) {
 	scheme := runtime.NewScheme()
-	if err := c4v1beta1.AddToScheme(scheme); err != nil {
+	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
 	}
 	for _, tt := range []struct {
@@ -104,11 +104,11 @@ func TestBuildSandboxCheckpointClass(t *testing.T) {
 	} {
 		t.Run("class "+tt.class, func(t *testing.T) {
 			sandbox, err := buildSandbox(sandboxRun{
-				task:      &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-				status:    &c4v1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-				container: &c4v1beta1.Container{ObjectMeta: objectMeta("apps", "image-shrink")},
-				agent:     &c4v1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
-				name:      "add-crop-r1-implement", role: model.RoleImplementer, checkpointClass: tt.class,
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+				unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+				agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+				name:   "add-crop-r1-implement", role: model.RoleImplementer, checkpointClass: tt.class,
 			}, scheme, time.Now())
 			if err != nil {
 				t.Fatal(err)
@@ -209,7 +209,7 @@ func checkpointScheme(t *testing.T) *runtime.Scheme {
 	if err := corev1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
 	}
-	if err := c4v1beta1.AddToScheme(scheme); err != nil {
+	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
 	}
 	scheme.AddKnownTypeWithName(SandboxGVK, &unstructured.Unstructured{})
@@ -251,8 +251,8 @@ func TestSuspendRunCountsARunOnce(t *testing.T) {
 		}}).Build()
 	now := time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC)
 	r := &TaskReconciler{Client: c, Now: func() time.Time { return now }}
-	task := &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")}
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskImplementing, Round: 1, Sandbox: name, SandboxPod: "pod-1"}
+	task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")}
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing, Round: 1, Sandbox: name, SandboxPod: "pod-1"}
 	workers := r.workers(task, status, nil)
 	why := ports.Suspension{Kind: ports.SuspendInterrupted}
 
@@ -319,7 +319,7 @@ func TestSuspendedRunKnowsWhenItWasSuspended(t *testing.T) {
 func TestWaitForTheAgentLooksAgain(t *testing.T) {
 	now := time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC)
 	r := &TaskReconciler{Now: func() time.Time { return now }}
-	task := &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")}
+	task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")}
 	tests := []struct {
 		name string
 		back time.Duration
@@ -333,7 +333,7 @@ func TestWaitForTheAgentLooksAgain(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskImplementing,
+			status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing,
 				AgentBackAt: &metav1.Time{Time: now.Add(tt.back)}}
 			if got := r.wait(t.Context(), task, status, tt.step); got.RequeueAfter != tt.want {
 				t.Errorf("wait() = %+v, want a requeue after %s", got, tt.want)

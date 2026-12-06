@@ -3,7 +3,7 @@
 {{- /* The Frameworks built for a tier from infra/operations.ts: the three
      Lambda Frameworks, aws-fargate-ts, aws-ec2-ts, aws-queue-ts,
      aws-schedule-ts and aws-event-ts. */ -}}
-{{- /* Whether the Framework, at the version the Container was scaffolded
+{{- /* Whether the Framework, at the version the Unit was scaffolded
      from, has infra/operations.ts: a version from before its step of
      plans/aws-production.md has no tiers, alarms, backups or Powertools
      (#1249). */ -}}
@@ -15,7 +15,7 @@
 {{- /* The tiers and the runbook, for every tiered Framework: the Go notes and the others both say it. */ -}}
 {{- define "operations" }}
 - The stacks take the tier from `defineStacks(app, tier)` and the
-  Container's promises from `infra/operations.ts`. A new resource follows
+  Unit's promises from `infra/operations.ts`. A new resource follows
   `TIER_RULES` as the ones beside it do: a table's removal policy, deletion
   protection and point-in-time recovery by tier, its alarms from the
   stack's `Alarms`{{ if eq .Framework "aws-queue-ts" }}, a queue's dead-letter queue and its depth alarm{{ else if eq .Framework "aws-schedule-ts" }}, a schedule's retry policy, dead-letter queue and group{{ else if eq .Framework "aws-event-ts" }}, a rule target's retry policy and dead-letter queue{{ end }}. `infra/standard.test.ts` checks both tiers. Never read
@@ -26,13 +26,13 @@
   instances hold no data: a feature that keeps a file keeps it in S3 or
   DynamoDB, and the boot script keeps its health wait last, since the
   instance's `cfn-signal` follows it.{{ end }} The factory
-  renders `infra/operations.ts` from the Container's `spec.operations`:
+  renders `infra/operations.ts` from the Unit's `spec.operations`:
   change it only when your issue changes that block, to what the block
   says, and never delete it.
 - A change to what the stacks keep or the alarms they raise (a new table
   or queue, a renamed resource, a new alarm) updates
   `docs/runbook-resources.md` in the same work: that file is the
-  Container's, and its tables are how a person finds the resource in an
+  Unit's, and its tables are how a person finds the resource in an
   incident. A change to how the stacks keep data that `docs/runbook.md`'s
   steps don't cover (a new kind of store, a new key, another backup) also
   updates `docs/runbook.md`, as a Standard change: the runbook is how the
@@ -57,8 +57,8 @@ You implement one issue in this repository, as one pull request.
 checks your work against `docs/agents/reviewer.md`, so read that too.
 
 **Where the work comes from.** Under thopus's operator, the issue is a Gitea
-issue a Task names, the operator gives you the C4 context (the system's
-needs, this Container, its relationships) in your task prompt, and the
+issue a Task names, the operator gives you the context (this Unit and
+the Units it uses) in your task prompt, and the
 related repositories are under `/workspace/related/<name>`. Without the
 operator (a person, or an agent they run, working this repository
 directly), the issue is the one that person names, on whichever host holds
@@ -70,7 +70,7 @@ there are related repositories only where the person points you at them.
 1. **Read the issue.** Goal, every acceptance criterion, Out of scope, Notes.
    The acceptance criteria are the contract: meet each one, add nothing they
    don't ask for. Out of scope stays out.
-2. **Read the context:** the system's needs, this Container, its
+2. **Read the context:** the system's needs, this Unit, its
    relationships. Needs bind every change, even ones the issue doesn't
    repeat (such as "answers within a second" or "keeps orders for seven years").
 3. **Read the related repositories,** if any (above): the parts this issue touches, such as the API that calls this one and
@@ -106,7 +106,7 @@ there are related repositories only where the person points you at them.
   it stays in the pull request as that last commit, and the reviewer judges
   it as a Standard change. A reviewer who finds a protected file the
   change makes stale, without that line, names it as a follow-up. A file the
-  Container owns that the change makes wrong ({{ if has .FrameworkFiles "infra/operations.ts" }}`docs/runbook-resources.md`,
+  Unit owns that the change makes wrong ({{ if has .FrameworkFiles "infra/operations.ts" }}`docs/runbook-resources.md`,
   {{ end }}`README.md`, `CHANGELOG.md`) is updated in the same pull request, and
   is blocking when it isn't.
 - **See each test fail without the change.** Before you commit, put the
@@ -156,7 +156,7 @@ it and reports how it fails; it changes test files only.
 
 ## When CI runs the full check
 
-The Container's owner chooses it (its `checks` setting). When
+The Unit's owner chooses it (its `checks` setting). When
 `{{ .CI.Dir }}workflows/check.yaml` has a `full` job, the choice is `BeforeRelease`:
 CI runs only `make check-light` (lint and the type or vet checks; no
 tests) on your pull request and on `main`, so your own `make check` before every
@@ -325,17 +325,17 @@ that commit as a Standard change. Then:
   removal policy explicit (`RETAIN` for data).
 {{- if and $site $operations }}
 - The stack takes the tier from `defineStacks(app, tier)` and the
-  Container's promises from `infra/operations.ts`. A new resource follows
+  Unit's promises from `infra/operations.ts`. A new resource follows
   `TIER_RULES` as the ones beside it do: a data bucket kept and versioned in
   production, deleted with the stack in development, its alarms from the
   stack's `Alarms`. `infra/standard.test.ts` checks both tiers. Never read
   another context value or an environment variable at synth. The factory
-  renders `infra/operations.ts` from the Container's `spec.operations`:
+  renders `infra/operations.ts` from the Unit's `spec.operations`:
   change it only when your issue changes that block, to what the block
   says, and never delete it.
 - A change to what the stack keeps or the alarms it raises (another
   bucket, a new alarm) updates `docs/runbook-resources.md` in the same
-  work: that file is the Container's. A change to how the stack keeps the
+  work: that file is the Unit's. A change to how the stack keeps the
   site's files that `docs/runbook.md`'s steps don't cover (versions kept
   longer, another kind of store) also updates `docs/runbook.md`, as a
   Standard change: the runbook is how the site comes back.

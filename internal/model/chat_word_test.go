@@ -182,10 +182,10 @@ func TestChatAnswers(t *testing.T) {
 			"Done as ada: approved the spec at def5678; the operator merges it."},
 		{ChatCommand{Kind: ChatCommandChanges}, ChatItem{Commit: "def5678abc"}, "",
 			"Done as ada: asked for changes to the spec at def5678; the next round takes them."},
-		{ChatCommand{Kind: ChatCommandBrief}, ChatItem{}, "brief-x7k2p", "Done as ada: made Brief brief-x7k2p."},
+		{ChatCommand{Kind: ChatCommandProblem}, ChatItem{}, "problem-x7k2p", "Done as ada: made Problem problem-x7k2p."},
 		{ChatCommand{Kind: ChatCommandApproveDeploy, Version: "v1.2.0"}, ChatItem{Target: "prod"}, "",
 			"Done as ada: let v1.2.0 into prod."},
-		{ChatCommand{Kind: ChatCommandRetry}, ChatItem{Name: "api"}, "", "Done as ada: asked Container api to scaffold again."},
+		{ChatCommand{Kind: ChatCommandRetry}, ChatItem{Name: "api"}, "", "Done as ada: asked Unit api to scaffold again."},
 	}
 	for _, tt := range tests {
 		if got := ChatDone(tt.cmd, tt.item, "ada", tt.made); got != tt.want {

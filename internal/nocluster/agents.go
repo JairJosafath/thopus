@@ -26,7 +26,7 @@ import (
 	"slices"
 	"strings"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/harness"
 	"github.com/JairJosafath/thopus/internal/harness/claudecode"
 	"github.com/JairJosafath/thopus/internal/harness/codex"
@@ -46,12 +46,12 @@ func LeadProject(m *Model) method.Project {
 		p.Host = string(m.Objects.GitProviders[0].Spec.Provider)
 	}
 	crews := slices.Clone(m.Crews)
-	slices.SortFunc(crews, func(a, b c4v1beta1.Crew) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(crews, func(a, b factoryv1beta1.Crew) int { return strings.Compare(a.Name, b.Name) })
 	for i := range crews {
 		c := &crews[i]
-		crew := method.Crew{Name: c.Name, Container: c.Spec.ContainerRef.Name, Parallel: int(c.Spec.Parallel),
+		crew := method.Crew{Name: c.Name, Unit: c.Spec.UnitRef.Name, Parallel: int(c.Spec.Parallel),
 			Notes: model.NotHonoured(CrewSetup(m, c), model.LeadCapabilities())}
-		add := func(role string, ref *c4v1beta1.LocalRef) {
+		add := func(role string, ref *factoryv1beta1.LocalRef) {
 			if ref == nil || slices.ContainsFunc(crew.Agents, func(a method.Agent) bool {
 				return a.Name == ref.Name && a.Role == role
 			}) {

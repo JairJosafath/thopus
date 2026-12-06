@@ -23,7 +23,7 @@ import (
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -51,11 +51,11 @@ func hostEvents(ctx context.Context, c client.Reader, namespace, provider string
 	if provider == "" {
 		return false
 	}
-	var gp c4v1beta1.GitProvider
+	var gp factoryv1beta1.GitProvider
 	if err := c.Get(ctx, client.ObjectKey{Namespace: namespace, Name: provider}, &gp); err != nil {
 		return false
 	}
-	return apimeta.IsStatusConditionTrue(gp.Status.Conditions, c4v1beta1.ConditionGitProviderEvents)
+	return apimeta.IsStatusConditionTrue(gp.Status.Conditions, factoryv1beta1.ConditionGitProviderEvents)
 }
 
 // hostRecheck is when a poll that waits for the Git host looks again, d

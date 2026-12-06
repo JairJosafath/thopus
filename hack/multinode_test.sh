@@ -81,7 +81,7 @@ check "and says so" "$?" 0
 
 echo 'sb-0 kind-worker webshop/' >"$T/sandbox"
 "$SCRIPT" drain-under-task "$T/out" >/dev/null 2>&1
-check "no Task's sandbox runs (a Brief's has no Task): fails" "$?" 1
+check "no Task's sandbox runs (a Problem's has no Task): fails" "$?" 1
 
 # placement
 printf 'webshop sb-1 kind-worker Running\nwebshop sb-2 kind-worker2 Succeeded\n' >"$T/pods"

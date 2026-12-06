@@ -30,7 +30,7 @@ import (
 // merges, and the operator copies the spec's criteria into the issue, which is
 // then ready to build and stays open.
 
-// SpecDir is where specs live in a Container's repository.
+// SpecDir is where specs live in a Unit's repository.
 const SpecDir = "docs/specs/"
 
 // Who approves a spec's pull request before it merges, mirroring the API.
@@ -61,8 +61,8 @@ func SpecPath(issue int) string { return SpecDir + strconv.Itoa(issue) + ".md" }
 
 // SpecTaskName names the Spec Task of an issue: <container>-<issue>-spec, with
 // the attempt from the second one on.
-func SpecTaskName(container string, issue, attempt int) string {
-	name := container + "-" + strconv.Itoa(issue) + "-spec"
+func SpecTaskName(unit string, issue, attempt int) string {
+	name := unit + "-" + strconv.Itoa(issue) + "-spec"
 	if attempt > 1 {
 		name += "-" + strconv.Itoa(attempt)
 	}

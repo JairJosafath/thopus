@@ -4,7 +4,7 @@
 # Look at this: No check was found (no Makefile with a check target, and no test command the language's files name): name the command that checks a change in spec.checkCommand.
 # Look at this: It has no workflow under .gitea/workflows/ or .github/workflows/: nothing checks a change, and no agent works on a repository whose main requires no check. Add one first.
 apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: billing-core
   namespace: billing
@@ -12,12 +12,12 @@ spec:
   displayName: billing-core
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: unknown
   namespace: billing
 spec:
-  softwareSystemRef:
+  problemRef:
     name: billing-core
   displayName: unknown
   type: service
@@ -33,7 +33,7 @@ metadata:
   name: unknown
   namespace: billing
 spec:
-  containerRef:
+  unitRef:
     name: unknown
   implementer:
     name: implementer

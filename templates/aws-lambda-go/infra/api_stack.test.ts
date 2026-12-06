@@ -136,7 +136,7 @@ describe('ApiStack', () => {
   });
 
   it('builds each function from its own package, a binary each (#274)', () => {
-    // A module of two programs that differ, as a Container's second function would.
+    // A module of two programs that differ, as a Unit's second function would.
     const src = mkdtempSync(path.join(tmpdir(), 'two-functions-'));
     writeFileSync(path.join(src, 'go.mod'), 'module example.com/two\n\ngo 1.22\n');
     for (const name of ['checker', 'web']) {
@@ -267,7 +267,7 @@ describe('ApiStack', () => {
         BackupPlanRule: [Match.objectLike({ Lifecycle: { DeleteAfterDays: 35 }, CopyActions: [] })],
       },
     });
-    // The data table by ARN, never the Container's tag, which a development
+    // The data table by ARN, never the Unit's tag, which a development
     // stack in the same account carries too (#1267).
     const [data, ...others] = Object.keys(production.findResources('AWS::DynamoDB::Table')).filter(
       (id) => id.startsWith('Items'),

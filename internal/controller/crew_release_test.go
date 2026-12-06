@@ -27,7 +27,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
@@ -62,7 +62,7 @@ func mergedTask(ns, name string, n int, commit string, at time.Time) {
 	GinkgoHelper()
 	// The Task's Agent doesn't exist, so the Task does nothing before it is Merged.
 	task := newTask(ns, name, "")
-	task.Spec.AgentRef = c4v1beta1.LocalRef{Name: "nobody"}
+	task.Spec.AgentRef = factoryv1beta1.LocalRef{Name: "nobody"}
 	task.Spec.Issue = int32(n)
 	mustCreate(task)
 	// Once it waits for its Agent, the Task reconciler writes nothing more.
@@ -74,7 +74,7 @@ func mergedTask(ns, name string, n int, commit string, at time.Time) {
 	Eventually(func(g Gomega) {
 		task := getTask(g, ns, name)
 		completed := metav1.NewTime(at)
-		task.Status.Phase, task.Status.MergeCommit, task.Status.CompletedAt = c4v1beta1.TaskMerged, commit, &completed
+		task.Status.Phase, task.Status.MergeCommit, task.Status.CompletedAt = factoryv1beta1.TaskMerged, commit, &completed
 		// A merged change has its pull request (#220); the host has none of this number.
 		task.Status.PullRequest = int32(900 + n)
 		g.Expect(k8sClient.Status().Update(ctx, task)).To(Succeed())
@@ -90,7 +90,7 @@ func setRerunRelease(ns, value string) {
 		if crew.Annotations == nil {
 			crew.Annotations = map[string]string{}
 		}
-		crew.Annotations[c4v1beta1.AnnotationRerunRelease] = value
+		crew.Annotations[factoryv1beta1.AnnotationRerunRelease] = value
 		g.Expect(k8sClient.Update(ctx, crew)).To(Succeed())
 	}).Should(Succeed())
 }
@@ -111,7 +111,7 @@ func crewEvents(g Gomega, ns string) []eventsv1.Event {
 var _ = Describe("Crew releases", func() {
 	It("tags a done release at its newest merge and closes its milestone", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)
@@ -136,7 +136,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("leaves a release whose tag names another commit to a person, and says so once", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		gitFake.SetTag(ns, "orders-api", "v0.1.0", "5a-other")
@@ -165,7 +165,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("leaves a release whose tag would not come after the previous release's to a person", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		// v0.1.0 went out at the very merge v0.2.0 would be tagged at.
 		shipped := gitFake.AddIssue(ns, "orders-api", "Ship it", clearIssue, nil)
@@ -201,7 +201,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("tags nothing without spec.tagReleases", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		mustCreate(newCrew(ns))
@@ -220,7 +220,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("closes the milestone of a release it tagged once closing works again", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		gitFake.FailCloses(1)
@@ -244,7 +244,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("holds a release until its Task has read its merge commit", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssueAt(ns, "")
 		crew := newCrew(ns)
@@ -273,7 +273,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("releases an issue its Standard change did at the change's merge", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssueAt(ns, "5a-merge")
 		change := getTask(Default, ns, "orders-api-merged").Spec.Issue
@@ -283,7 +283,7 @@ var _ = Describe("Crew releases", func() {
 		mergedTask(ns, "orders-api-done", n, "", time.Now())
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-done")
-			task.Status.StandardChange = &c4v1beta1.TaskStandardChange{Issue: change, Paths: []string{"Makefile"},
+			task.Status.StandardChange = &factoryv1beta1.TaskStandardChange{Issue: change, Paths: []string{"Makefile"},
 				Count: 1}
 			task.Status.Conditions = append(task.Status.Conditions, metav1.Condition{Type: ConditionSucceeded,
 				Status: metav1.ConditionTrue, Reason: reasonDoneByStandardChange, Message: "done",
@@ -304,7 +304,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("drops the Released condition when spec.tagReleases is switched off", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		gitFake.SetTag(ns, "orders-api", "v0.1.0", "5a-other")
@@ -327,7 +327,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("reports a release run that fails, once, and one that a person fixes", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)
@@ -381,7 +381,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("re-runs a failed release run once per rerun-release value", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)
@@ -436,7 +436,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("warns when the host refuses a re-run, and tries again for a new rerun-release value", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)
@@ -482,7 +482,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("keeps a release Failed when the host refuses only some re-runs, and a new value re-runs those", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)
@@ -541,7 +541,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("re-runs nothing for a rerun-release value set on a run that succeeded, and says so", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)
@@ -578,7 +578,7 @@ var _ = Describe("Crew releases", func() {
 
 	It("reports release runs that haven't ended an hour after tagging, once, and their later end", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)
@@ -649,7 +649,7 @@ var _ = Describe("Crew release preparation", func() {
 
 	It("files the prepare issue of a release whose work merged, once", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)
@@ -677,7 +677,7 @@ var _ = Describe("Crew release preparation", func() {
 
 	It("files no prepare issue while a Task is at work, then one listing its work (#956)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		// The next release's fix is in review when v0.1.0 is done; its merge
@@ -685,7 +685,7 @@ var _ = Describe("Crew release preparation", func() {
 		fix := gitFake.AddIssue(ns, "orders-api", "Track orders", clearIssue, nil)
 		gitFake.SetIssueRelease(ns, "orders-api", fix, "v0.2.0", releaseDue.AddDate(0, 0, 7))
 		task := newTask(ns, "orders-api-fix-2", "")
-		task.Spec.AgentRef = c4v1beta1.LocalRef{Name: "nobody"}
+		task.Spec.AgentRef = factoryv1beta1.LocalRef{Name: "nobody"}
 		task.Spec.Issue = int32(fix)
 		mustCreate(task)
 		Eventually(func(g Gomega) {
@@ -695,7 +695,7 @@ var _ = Describe("Crew release preparation", func() {
 		}).Should(Succeed())
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, task.Name)
-			task.Status.Phase = c4v1beta1.TaskReviewing
+			task.Status.Phase = factoryv1beta1.TaskReviewing
 			g.Expect(k8sClient.Status().Update(ctx, task)).To(Succeed())
 		}).Should(Succeed())
 		crew := newCrew(ns)
@@ -712,7 +712,7 @@ var _ = Describe("Crew release preparation", func() {
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
 			g.Expect(prepareIssues(ns)).To(BeEmpty())
-			g.Expect(getTask(g, ns, task.Name).Status.Phase).To(Equal(c4v1beta1.TaskReviewing))
+			g.Expect(getTask(g, ns, task.Name).Status.Phase).To(Equal(factoryv1beta1.TaskReviewing))
 			for _, e := range crewEvents(g, ns) {
 				g.Expect(e.Type).NotTo(Equal("Warning"), "waiting for a Task is no warning")
 			}
@@ -725,7 +725,7 @@ var _ = Describe("Crew release preparation", func() {
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, task.Name)
 			completed := metav1.Now()
-			task.Status.Phase, task.Status.MergeCommit, task.Status.CompletedAt = c4v1beta1.TaskMerged, "fix-merge", &completed
+			task.Status.Phase, task.Status.MergeCommit, task.Status.CompletedAt = factoryv1beta1.TaskMerged, "fix-merge", &completed
 			task.Status.PullRequest = 950 // a merged change has its pull request (#220)
 			g.Expect(k8sClient.Status().Update(ctx, task)).To(Succeed())
 		}).Should(Succeed())
@@ -739,7 +739,7 @@ var _ = Describe("Crew release preparation", func() {
 
 	It("files the prepare issue before it tags, with both switches", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)
@@ -760,7 +760,7 @@ var _ = Describe("Crew release preparation", func() {
 
 	It("starts the prepare issue before the next release's work", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		next := gitFake.AddIssue(ns, "orders-api", "Ship orders", clearIssue, []string{"status/ready"})
@@ -777,7 +777,7 @@ var _ = Describe("Crew release preparation", func() {
 			g.Expect(getTask(g, ns, fmt.Sprintf("orders-api-%d", prepare)).Spec.Issue).To(BeEquivalentTo(prepare))
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
-			var task c4v1beta1.Task
+			var task factoryv1beta1.Task
 			err := k8sClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: fmt.Sprintf("orders-api-%d", next)}, &task)
 			g.Expect(apierrors.IsNotFound(err)).To(BeTrue(), "v0.2.0 waits for v0.1.0's prepare issue")
 		}, 3*time.Second).Should(Succeed())
@@ -785,7 +785,7 @@ var _ = Describe("Crew release preparation", func() {
 
 	It("tags a release whose prepare issue merged after later work, moves that work in, and goes on", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		start := time.Now().Add(-time.Hour)
 		// issue files a closed issue in release, merged at commit minutes after start.
@@ -848,7 +848,7 @@ var _ = Describe("Crew release preparation", func() {
 
 	It("closes a later release left with no issue, untagged", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		start := time.Now().Add(-time.Hour)
 		next := releaseDue.AddDate(0, 0, 7)
@@ -880,7 +880,7 @@ var _ = Describe("Crew release preparation", func() {
 
 	It("closes an empty open release before one with merged work, untagged, and ships the later one (#2025)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		// An earlier round made v0.1.0 and nothing went in; the work went into v0.2.0.
 		gitFake.AddMilestone(ns, "orders-api", "v0.1.0", "An earlier round's", releaseDue)
@@ -904,7 +904,7 @@ var _ = Describe("Crew release preparation", func() {
 
 	It("files nothing without spec.prepareReleases", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		mergedIssue(ns)
 		crew := newCrew(ns)

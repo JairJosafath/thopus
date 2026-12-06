@@ -29,7 +29,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/taskfacts"
@@ -64,18 +64,18 @@ const runOverdueNote = "; its runs have not ended an hour after tagging"
 // with prepareReleases, once the release is done with merged work and has no
 // prepare issue, it files one; with tagReleases, once it is done, it tags the
 // merge commit of its most recently merged issue and closes its milestone,
-// after its full check passed there when the Container's checks are
+// after its full check passed there when the Unit's checks are
 // BeforeRelease. A release that is done but can't go out is a Warning Event,
 // once per release and reason. It returns the prepare issue it filed, as a
 // ready issue, or nil, and the release whose prepare issue waits for the Tasks
 // at work to end, or "".
-func (r *CrewReconciler) tagRelease(ctx context.Context, crew *c4v1beta1.Crew, container *c4v1beta1.Container,
-	status *c4v1beta1.CrewStatus, provider interface {
+func (r *CrewReconciler) tagRelease(ctx context.Context, crew *factoryv1beta1.Crew, unit *factoryv1beta1.Unit,
+	status *factoryv1beta1.CrewStatus, provider interface {
 		ports.GitHost
 		ports.Issues
 		ports.CI
 	}, repo ports.Repository,
-	tasks []c4v1beta1.Task) (*model.Issue, string) {
+	tasks []factoryv1beta1.Task) (*model.Issue, string) {
 	log := logf.FromContext(ctx)
 	gitCtx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
@@ -90,7 +90,7 @@ func (r *CrewReconciler) tagRelease(ctx context.Context, crew *c4v1beta1.Crew, c
 	var carriedInto string
 	if err == nil {
 		step = model.NextRelease(facts)
-		step, filed, carriedInto, err = r.takeStep(gitCtx, crew, container, status, provider, repo, step, facts,
+		step, filed, carriedInto, err = r.takeStep(gitCtx, crew, unit, status, provider, repo, step, facts,
 			titles, milestones)
 	}
 	cadenceStatus(status, facts, step, err == nil)
@@ -110,13 +110,13 @@ func (r *CrewReconciler) tagRelease(ctx context.Context, crew *c4v1beta1.Crew, c
 	}
 	if !crew.Spec.TagReleases {
 		if err != nil {
-			log.Error(err, "Failed to prepare a release", "container", crew.Spec.ContainerRef.Name, "tag", step.Tag)
+			log.Error(err, "Failed to prepare a release", "unit", crew.Spec.UnitRef.Name, "tag", step.Tag)
 		}
 		return nil, preparing
 	}
 	switch {
 	case err != nil:
-		log.Error(err, "Failed to tag a release", "container", crew.Spec.ContainerRef.Name, "tag", step.Tag)
+		log.Error(err, "Failed to tag a release", "unit", crew.Spec.UnitRef.Name, "tag", step.Tag)
 		r.setReleased(crew, status, metav1.ConditionFalse, reasonReleaseGitFailure,
 			"Could not tag the next release: "+err.Error())
 	case step.Cut != nil:
@@ -134,7 +134,7 @@ func (r *CrewReconciler) tagRelease(ctx context.Context, crew *c4v1beta1.Crew, c
 		log.Info("Released milestone", "tag", step.Tag, "commit", step.Commit, "created", step.CreateTag)
 		r.event(crew, corev1.EventTypeNormal, reasonReleased, "TagRelease", message)
 		r.notePublishSkipped(ctx, crew, status.LastRelease)
-		status.LastRelease = &c4v1beta1.CrewRelease{Tag: step.Tag, Commit: step.Commit, Time: metav1.NewTime(r.now()),
+		status.LastRelease = &factoryv1beta1.CrewRelease{Tag: step.Tag, Commit: step.Commit, Time: metav1.NewTime(r.now()),
 			Run: model.RunWaiting}
 		r.releaseSaid.Store(crew.UID, reasonReleased+"\n"+message)
 		r.tagged.Store(crew.UID, step.Tag)
@@ -174,8 +174,8 @@ func (r *CrewReconciler) tagRelease(ctx context.Context, crew *c4v1beta1.Crew, c
 // (cutRelease), or, with tagReleases, tags it (takeReleaseStep). It returns
 // the step as it went, the prepare issue filed and the release a cut
 // carried open issues into.
-func (r *CrewReconciler) takeStep(ctx context.Context, crew *c4v1beta1.Crew, container *c4v1beta1.Container,
-	status *c4v1beta1.CrewStatus, provider interface {
+func (r *CrewReconciler) takeStep(ctx context.Context, crew *factoryv1beta1.Crew, unit *factoryv1beta1.Unit,
+	status *factoryv1beta1.CrewStatus, provider interface {
 		ports.GitHost
 		ports.Issues
 		ports.CI
@@ -189,7 +189,7 @@ func (r *CrewReconciler) takeStep(ctx context.Context, crew *c4v1beta1.Crew, con
 		into, err := cutRelease(ctx, crew, provider, repo, step, milestones)
 		return step, ports.Issue{}, into, err
 	case crew.Spec.TagReleases:
-		step, err := r.takeReleaseStep(ctx, crew, container, status, provider, repo, step,
+		step, err := r.takeReleaseStep(ctx, crew, unit, status, provider, repo, step,
 			milestoneOf(facts, step.Milestone))
 		return step, ports.Issue{}, "", err
 	}
@@ -197,18 +197,18 @@ func (r *CrewReconciler) takeStep(ctx context.Context, crew *c4v1beta1.Crew, con
 }
 
 // takeReleaseStep tags release step's commit when step says so, after its full
-// check passed there when the Container's checks are BeforeRelease, then
+// check passed there when the Unit's checks are BeforeRelease, then
 // deletes the full check's branch and settles the milestones. It returns the
 // step that holds the release instead while its full check hasn't passed.
-func (r *CrewReconciler) takeReleaseStep(ctx context.Context, crew *c4v1beta1.Crew,
-	container *c4v1beta1.Container, status *c4v1beta1.CrewStatus, provider interface {
+func (r *CrewReconciler) takeReleaseStep(ctx context.Context, crew *factoryv1beta1.Crew,
+	unit *factoryv1beta1.Unit, status *factoryv1beta1.CrewStatus, provider interface {
 		ports.GitHost
 		ports.Issues
 		ports.CI
 	},
 	repo ports.Repository, step model.ReleaseStep, release *model.ReleaseMilestone) (model.ReleaseStep, error) {
 	var err error
-	if step.CreateTag && checksBeforeRelease(container) {
+	if step.CreateTag && checksBeforeRelease(unit) {
 		if step, err = r.fullCheck(ctx, crew, status, provider, repo, step, release); err != nil {
 			return step, err
 		}
@@ -239,7 +239,7 @@ func (r *CrewReconciler) takeReleaseStep(ctx context.Context, crew *c4v1beta1.Cr
 
 // endFullCheck deletes the branch of release tag's full check once the tag is
 // made, whoever made it, and forgets the check.
-func endFullCheck(ctx context.Context, status *c4v1beta1.CrewStatus, provider ports.GitHost,
+func endFullCheck(ctx context.Context, status *factoryv1beta1.CrewStatus, provider ports.GitHost,
 	repo ports.Repository, tag string) error {
 	if status.FullCheck == nil || status.FullCheck.Tag != tag {
 		return nil
@@ -333,7 +333,7 @@ func releaseFacts(ctx context.Context, provider interface {
 	ports.GitHost
 	ports.Issues
 }, repo ports.Repository,
-	tasks []c4v1beta1.Task) (model.ReleaseFacts, map[int]string, []ports.Milestone, error) {
+	tasks []factoryv1beta1.Task) (model.ReleaseFacts, map[int]string, []ports.Milestone, error) {
 	var facts model.ReleaseFacts
 	titles := map[int]string{}
 	milestones, err := provider.ListAllMilestones(ctx, repo)
@@ -399,7 +399,7 @@ func releaseFacts(ctx context.Context, provider interface {
 		}
 	}
 	for _, t := range tasks {
-		if !isFinal(t.Status.Phase) && t.Status.Phase != c4v1beta1.TaskBlocked {
+		if !isFinal(t.Status.Phase) && t.Status.Phase != factoryv1beta1.TaskBlocked {
 			facts.Working = append(facts.Working, t.Name)
 		}
 		switch {
@@ -428,16 +428,16 @@ func releaseFacts(ctx context.Context, provider interface {
 // with no change, and no release waits for a merge commit there never was,
 // #72), nor did a Triage Task, which has no pull request. One a Standard change
 // did counts, by the change's record: the release waits for the change's merge.
-func mergedItsIssue(t *c4v1beta1.Task) bool {
+func mergedItsIssue(t *factoryv1beta1.Task) bool {
 	return !isSpec(t) && model.MergedChange(taskfacts.Metric(t))
 }
 
-func (r *CrewReconciler) setReleased(crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus,
+func (r *CrewReconciler) setReleased(crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus,
 	value metav1.ConditionStatus, reason, message string) {
 	setCondition(&status.Conditions, crew.Generation, ConditionReleased, value, reason, message)
 }
 
-func (r *CrewReconciler) event(crew *c4v1beta1.Crew, eventType, reason, action, note string) {
+func (r *CrewReconciler) event(crew *factoryv1beta1.Crew, eventType, reason, action, note string) {
 	if r.Recorder != nil {
 		r.Recorder.Eventf(crew, nil, eventType, reason, action, "%s", note)
 	}
@@ -452,9 +452,9 @@ func (r *CrewReconciler) event(crew *c4v1beta1.Crew, eventType, reason, action, 
 // re-run the Git host refuses is a Warning Event, and a new value tries again:
 // when it refused only some runs, the release stays Failed, and a new value
 // re-runs those.
-func (r *CrewReconciler) rerunRelease(ctx context.Context, crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus,
+func (r *CrewReconciler) rerunRelease(ctx context.Context, crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus,
 	provider ports.CI, repo ports.Repository) {
-	value := crew.Annotations[c4v1beta1.AnnotationRerunRelease]
+	value := crew.Annotations[factoryv1beta1.AnnotationRerunRelease]
 	release := status.LastRelease
 	run := ""
 	if release != nil {
@@ -519,11 +519,11 @@ func (r *CrewReconciler) rerunRelease(ctx context.Context, crew *c4v1beta1.Crew,
 	if err != nil {
 		log.Error(err, "Failed to re-run the release runs", "tag", release.Tag, "rerun", rerun, "refused", refused)
 		note := fmt.Sprintf("Could not re-run the failed runs of %s: %v; set a new %s value to try again",
-			release.Tag, err, c4v1beta1.AnnotationRerunRelease)
+			release.Tag, err, factoryv1beta1.AnnotationRerunRelease)
 		if len(rerun) > 0 {
 			note = fmt.Sprintf("Re-ran %s of %s, but could not re-run %s: %v; set a new %s value to try those again",
 				strings.Join(rerun, ", "), release.Tag, strings.Join(refused, ", "), err,
-				c4v1beta1.AnnotationRerunRelease)
+				factoryv1beta1.AnnotationRerunRelease)
 		}
 		r.event(crew, corev1.EventTypeWarning, reasonReleaseRerunFailed, "RerunRelease", note)
 		return
@@ -545,8 +545,8 @@ func (r *CrewReconciler) rerunRelease(ctx context.Context, crew *c4v1beta1.Crew,
 // the check Rerun, so its issue holds the release no more until it fails
 // again, and is closed if it passes. A re-run the Git host refuses is a
 // Warning Event, and a new value tries again.
-func (r *CrewReconciler) rerunHeldFullCheck(ctx context.Context, crew *c4v1beta1.Crew,
-	check *c4v1beta1.CrewFullCheck, provider ports.CI, repo ports.Repository) {
+func (r *CrewReconciler) rerunHeldFullCheck(ctx context.Context, crew *factoryv1beta1.Crew,
+	check *factoryv1beta1.CrewFullCheck, provider ports.CI, repo ports.Repository) {
 	log := logf.FromContext(ctx)
 	gitCtx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
@@ -562,7 +562,7 @@ func (r *CrewReconciler) rerunHeldFullCheck(ctx context.Context, crew *c4v1beta1
 		log.Error(err, "Failed to re-run the full check", "tag", check.Tag, "rerun", rerun)
 		r.event(crew, corev1.EventTypeWarning, reasonReleaseRerunFailed, "RerunRelease",
 			fmt.Sprintf("Could not re-run the failed full check of %s at %s: %v; set a new %s value to try again",
-				check.Tag, check.Commit, err, c4v1beta1.AnnotationRerunRelease))
+				check.Tag, check.Commit, err, factoryv1beta1.AnnotationRerunRelease))
 		return
 	}
 	if len(rerun) == 0 {
@@ -580,7 +580,7 @@ func (r *CrewReconciler) rerunHeldFullCheck(ctx context.Context, crew *c4v1beta1
 // watchReleaseRun reads how the CI workflow runs on the Crew's last release
 // went, until they all ended well, and reports a run that failed with a Warning
 // Event and one that ended well with a Normal Event, once per change.
-func (r *CrewReconciler) watchReleaseRun(ctx context.Context, crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus,
+func (r *CrewReconciler) watchReleaseRun(ctx context.Context, crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus,
 	provider ports.CI, repo ports.Repository) {
 	release := status.LastRelease
 	if release == nil || release.Run == model.RunSucceeded {
@@ -632,7 +632,7 @@ func (r *CrewReconciler) watchReleaseRun(ctx context.Context, crew *c4v1beta1.Cr
 // Warning Event per release, and while the Released condition names that
 // release, a note on its message until the runs end. The watch carries on, so
 // a later end is reported as usual.
-func (r *CrewReconciler) noteOverdueRun(ctx context.Context, crew *c4v1beta1.Crew, status *c4v1beta1.CrewStatus) {
+func (r *CrewReconciler) noteOverdueRun(ctx context.Context, crew *factoryv1beta1.Crew, status *factoryv1beta1.CrewStatus) {
 	release := status.LastRelease
 	if release == nil {
 		return

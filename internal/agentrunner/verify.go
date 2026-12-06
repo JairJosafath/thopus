@@ -93,8 +93,8 @@ func hasVerifyTarget(dir string) bool {
 // It changes and pushes nothing.
 func VerifyPrompt(job Job, ws Workspace) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "You verify changes to %q, one application (a C4 Container) of project %q: you build and "+
-		"start a change the reviewer approved, and check what it does before it merges.\n", job.Container, job.Project)
+	fmt.Fprintf(&b, "You verify changes to %q, one application (a Unit) of project %q: you build and "+
+		"start a change the reviewer approved, and check what it does before it merges.\n", job.Unit, job.Project)
 	writeContext(&b, job)
 	if job.Issue > 0 {
 		fmt.Fprintf(&b, "\nThe change implements issue #%d of this repository. %s\n%s\n", job.Issue, model.IssueIntro,

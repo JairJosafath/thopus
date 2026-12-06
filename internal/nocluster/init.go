@@ -29,7 +29,7 @@ import (
 	k8svalidation "k8s.io/apimachinery/pkg/util/validation"
 	"sigs.k8s.io/yaml"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/scaffold"
@@ -112,7 +112,7 @@ func Init(ctx context.Context, fetcher modelfacts.TemplateFetcher, opts InitOpti
 		return nil, fmt.Errorf("%s/values.yaml: %w", chartDir, err)
 	}
 
-	gv := c4v1beta1.GroupVersion.String()
+	gv := factoryv1beta1.GroupVersion.String()
 	object := func(kind, name string, spec map[string]any) map[string]any {
 		return map[string]any{"apiVersion": gv, "kind": kind, "metadata": map[string]any{"name": name}, "spec": spec}
 	}
@@ -144,8 +144,7 @@ func Init(ctx context.Context, fetcher modelfacts.TemplateFetcher, opts InitOpti
 	}
 
 	files := map[string][]byte{}
-	if files[ModelFile], err = documents("The story: the Project, and the SoftwareSystems, Containers, DataStores, "+
-		"Relationships and People a plan writes.", story); err != nil {
+	if files[ModelFile], err = documents("The model: the Project, its Problems and their Units, the kind a plan writes.", story); err != nil {
 		return nil, err
 	}
 	if files[SetupFile], err = documents("What a person makes and no plan writes: the GitProvider, the catalog "+
@@ -237,18 +236,18 @@ func (a chartAgents) objects(chart scaffold.Tree, ref string) ([]agentObject, er
 }
 
 // crewTemplate ends the setup file init writes: the Crew that works a
-// Container's issues, left as a comment, as the model has no Container yet
+// Unit's issues, left as a comment, as the model has no Unit yet
 // and a Crew names one.
 var crewTemplate = []byte(`---
-# Once model/model.yaml has a Container, a Crew works its issues: uncomment
-# this and name the Container. thopus status says what of it this runtime
+# Once model/model.yaml has a Unit, a Crew works its issues: uncomment
+# this and name the Unit. thopus status says what of it this runtime
 # does not honour.
 # apiVersion: factory.thopus.io/v1beta1
 # kind: Crew
 # metadata:
 #   name: <container>
 # spec:
-#   containerRef:
+#   unitRef:
 #     name: <container>
 #   implementer:
 #     name: implementer

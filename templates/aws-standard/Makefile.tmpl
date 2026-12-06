@@ -1,5 +1,5 @@
 # The quality contract of this repository. CI runs `make check` on every pull
-# request, or, when the Container's checks are BeforeRelease, `make check-light`
+# request, or, when the Unit's checks are BeforeRelease, `make check-light`
 # there and `make check` before each release; agents and people run
 # `make check` before every commit. `make help` lists the targets.
 #
@@ -10,7 +10,7 @@
 {{- $go := eq .Framework "aws-lambda-go" }}
 {{- $py := eq .Framework "aws-lambda-py" }}
 
-NAME := {{ .Container }}
+NAME := {{ .Unit }}
 BIN := node_modules/.bin
 # cfn-lint, pinned, run through uv like every Python tool on the runner.
 CFN_LINT := uvx cfn-lint==1.57.2
@@ -122,7 +122,7 @@ test: ## Run the unit tests and the stacks' assertions.
 	$(BIN)/vitest run
 {{- end }}
 
-# The extra test sets the Container declares in test-sets.txt, its own file:
+# The extra test sets the Unit declares in test-sets.txt, its own file:
 # one a line, the arguments the test runner takes after its own{{ if $go }}
 # (`go test -race -count=1`, in src/, on ./... when the line names no ./
 # package){{ else if $py }} (`pytest --strict-markers --strict-config`){{ else }} (`vitest run`){{ end }}, such as a build tag or a

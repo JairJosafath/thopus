@@ -9,7 +9,7 @@
 #      gitea/gitea-runner for the shared CI runners, unless RUNNER_SECRET is
 #      empty;
 #   6. with PROJECT_OBJECTS=true (the Helm chart), creates Project PROJECT in
-#      each project's namespace when it has none, so the UI can take a Brief
+#      each project's namespace when it has none, so the UI can take a Problem
 #      there; it never changes or deletes one;
 #   7. with SHARE_SECRETS=true (the Helm chart), labels each project's namespace
 #      factory.thopus.io/shared-secrets=true, which opts it in to the Secrets the
@@ -33,16 +33,16 @@ for var in GITEA_USERNAME GITEA_PASSWORD; do
 done
 TEMPLATES_DIR=${TEMPLATES_DIR:-/templates}
 TEMPLATE_ORG=${TEMPLATE_ORG:-templates}
-# The projects, space-separated: each one's organization holds its Container
+# The projects, space-separated: each one's organization holds its Unit
 # repositories, and its namespace (same name) gets the credentials Secret.
 # PROJECTS="" seeds only the templates, with no kubectl (hack/gitea-local.sh).
 PROJECTS=${PROJECTS-${PROJECT:-webshop}}
 CREDENTIALS_SECRET=${CREDENTIALS_SECRET:-gitea-credentials}
 # Enough to create repositories in an organization and push to them over HTTP;
 # read:user lets the operator (and this script) check the token with GET /user;
-# write:admin lets the operator make each Container's agent bot user; write:issue
+# write:admin lets the operator make each Unit's agent bot user; write:issue
 # lets it label, comment on and close issues, and comment on pull requests;
-# write:package lets it publish a released Container's Go module.
+# write:package lets it publish a released Unit's Go module.
 TOKEN_SCOPES=${TOKEN_SCOPES:-write:admin,write:issue,write:organization,write:package,write:repository,read:user}
 # File mode: each project's credentials go to CREDENTIALS_DIR/PROJECT.env (mode
 # 0600) as THOPUS_GITEA_URL, THOPUS_GITEA_USERNAME, THOPUS_GITEA_TOKEN and
@@ -163,7 +163,7 @@ seed_template() {
   fi
   local empty
   empty=$(jq -r .empty <<<"$BODY")
-  # A template's workflows are for the Containers scaffolded from it, not for the
+  # A template's workflows are for the Units scaffolded from it, not for the
   # template repository itself.
   if [[ $(jq -r .has_actions <<<"$BODY") != false ]]; then
     api PATCH "/repos/$repo" '{"has_actions": false}'
@@ -316,7 +316,7 @@ ensure_runner_token() {
 
 # ensure_project PROJECT: Project PROJECT in namespace PROJECT, named after it
 # (the admission policy's rule), unless the namespace has one. Created, never
-# applied: a Project someone wrote, or a Brief's planner described, stays as is.
+# applied: a Project someone wrote, or a Problem's planner described, stays as is.
 ensure_project() {
   local ns=$1
   if kubectl -n "$ns" get projects.factory.thopus.io "$ns" >/dev/null 2>&1; then
@@ -352,7 +352,7 @@ main() {
   ensure_org "$TEMPLATE_ORG" "Template repositories for the thopus catalog"
   local project
   for project in $PROJECTS; do
-    ensure_org "$project" "Container repositories of project $project"
+    ensure_org "$project" "Unit repositories of project $project"
   done
 
   local name version _

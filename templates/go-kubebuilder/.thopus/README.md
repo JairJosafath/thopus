@@ -20,12 +20,12 @@ A Kubernetes operator in Go 1.26: what `kubebuilder init --plugins go/v4` (kubeb
   modules from repositories, such as `github.com/<owner>/<container>` on
   GitHub, and `thopus.local/<project>/<container>` on a host with a Go
   package registry (`{{ .GoModule }}`, since v1.5.0), so the Project's other
-  Containers can import the operator's `api/` package. Rename it with
+  Units can import the operator's `api/` package. Rename it with
   `go mod edit -module` once the code has another home.
 - **Names:** the domain is `<project>.thopus.local`, one per Project, so two
   operators' API groups stay apart; `PROJECT`'s `projectName`, the `config/` name
   prefix and namespace (`<container>-system`) and the e2e suite's names come from
-  the Container's name; the leader election ID is
+  the Unit's name; the leader election ID is
   `<container>.<project>.thopus.local`. The license header,
   `hack/boilerplate.go.txt`, says `Copyright YEAR.`; the generated Go files say
   `Copyright 2026.`
@@ -59,20 +59,20 @@ A Kubernetes operator in Go 1.26: what `kubebuilder init --plugins go/v4` (kubeb
   `README.md` in place of kubebuilder's, naming `go.mod`'s Go version. It replaces everything here except
   `.thopus/`. To change a file, change the tool, or bump `KUBEBUILDER_VERSION`
   in thopus's `Makefile`, and review the diff.
-- **Every `.go` file is a `.tmpl`**, even without template expressions: C4
-  Factory is a Go module too, and a plain `.go` file here would join it and
+- **Every `.go` file is a `.tmpl`**, even without template expressions:
+  thopus is a Go module too, and a plain `.go` file here would join it and
   break its build. Other files are `.tmpl` only when they name the Project or
-  Container.
+  Unit.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte. Paths are never rendered, only contents.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Description`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Description`, `.Type`, the chosen
 `.Framework`, `.Standard`, `.Compute` and `.Deployment` (empty when none is chosen),
 and `.Connectors` (sorted names). Functions: `has`, `snake`, `upper`, `lower`, `dart`,
 plus the `text/template` builtins.

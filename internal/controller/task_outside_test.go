@@ -28,7 +28,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -46,18 +46,18 @@ const outsideAccount = "outside-dev"
 // outside-dev, maxRounds rounds), the in-cluster reviewer, and the Crew of
 // orders-api with laptop as its implementer and spec writer, and returns the
 // Crew for the test to create.
-func outsideCrew(ns string, rounds int32) *c4v1beta1.Crew {
+func outsideCrew(ns string, rounds int32) *factoryv1beta1.Crew {
 	GinkgoHelper()
-	readyContainer(ns)
+	readyUnit(ns)
 	gitFake.AddAccount(outsideAccount)
-	laptop := externalAgentNamed(ns, "laptop", c4v1beta1.ExternalImplementer, c4v1beta1.ExternalSpecWriter)
+	laptop := externalAgentNamed(ns, "laptop", factoryv1beta1.ExternalImplementer, factoryv1beta1.ExternalSpecWriter)
 	laptop.Spec.External.Account = outsideAccount
 	laptop.Spec.MaxRounds = rounds
-	mustCreate(laptop, &c4v1beta1.Agent{ObjectMeta: objectMeta(ns, "reviewer"),
-		Spec: c4v1beta1.AgentSpec{Image: "thopus/agent-go:dev", MaxRounds: rounds}})
+	mustCreate(laptop, &factoryv1beta1.Agent{ObjectMeta: objectMeta(ns, "reviewer"),
+		Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-go:dev", MaxRounds: rounds}})
 	crew := newCrew(ns)
-	crew.Spec.Implementer = c4v1beta1.LocalRef{Name: "laptop"}
-	crew.Spec.SpecWriter = &c4v1beta1.LocalRef{Name: "laptop"}
+	crew.Spec.Implementer = factoryv1beta1.LocalRef{Name: "laptop"}
+	crew.Spec.SpecWriter = &factoryv1beta1.LocalRef{Name: "laptop"}
 	return crew
 }
 
@@ -83,10 +83,10 @@ func operatorMarkers(g Gomega, ns string, n int, kind string) []string {
 
 // outsideEntry is orders-api's record of Agent agent's account, nil without
 // one.
-func outsideEntry(g Gomega, ns, agent string) *c4v1beta1.ContainerOutsideAccount {
-	container := &c4v1beta1.Container{}
-	g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-	for _, a := range container.Status.OutsideAccounts {
+func outsideEntry(g Gomega, ns, agent string) *factoryv1beta1.UnitOutsideAccount {
+	unit := &factoryv1beta1.Unit{}
+	g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+	for _, a := range unit.Status.OutsideAccounts {
 		if a.Agent == agent {
 			return &a
 		}
@@ -103,11 +103,11 @@ func expectAccessGiven(ns, account string) {
 		entry := outsideEntry(g, ns, agent)
 		g.Expect(entry).NotTo(BeNil())
 		g.Expect(entry.Account).To(Equal(account))
-		g.Expect(entry.State).To(Equal(c4v1beta1.OutsideAccessGiven))
+		g.Expect(entry.State).To(Equal(factoryv1beta1.OutsideAccessGiven))
 		g.Expect(gitFake.Granted(ns, "orders-api", account)).To(BeTrue())
-		container := &c4v1beta1.Container{}
-		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-		g.Expect(controllerutil.ContainsFinalizer(container, outsideAccessFinalizer)).To(BeTrue())
+		unit := &factoryv1beta1.Unit{}
+		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+		g.Expect(controllerutil.ContainsFinalizer(unit, outsideAccessFinalizer)).To(BeTrue())
 	}).Should(Succeed())
 }
 
@@ -117,13 +117,13 @@ func expectAccessGone(ns, agent, account string) {
 	GinkgoHelper()
 	Eventually(func(g Gomega) {
 		g.Expect(gitFake.Granted(ns, "orders-api", account)).To(BeFalse())
-		container := &c4v1beta1.Container{}
-		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-		for _, a := range container.Status.OutsideAccounts {
+		unit := &factoryv1beta1.Unit{}
+		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+		for _, a := range unit.Status.OutsideAccounts {
 			g.Expect(a.Agent).NotTo(Equal(agent))
 		}
-		if len(container.Status.OutsideAccounts) == 0 {
-			g.Expect(controllerutil.ContainsFinalizer(container, outsideAccessFinalizer)).To(BeFalse())
+		if len(unit.Status.OutsideAccounts) == 0 {
+			g.Expect(controllerutil.ContainsFinalizer(unit, outsideAccessFinalizer)).To(BeFalse())
 		}
 	}).Should(Succeed())
 }
@@ -167,7 +167,7 @@ var _ = Describe("A Task outside the cluster", func() {
 		By("making the branch, posting the offer that mentions the account, and waiting for its claim")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(progressOfTask(g, ns, name).Reason).To(Equal(model.ReasonWaitingForAgent))
 			offers := operatorMarkers(g, ns, n, model.MarkerOffer)
 			g.Expect(offers).To(HaveLen(1))
@@ -196,17 +196,17 @@ var _ = Describe("A Task outside the cluster", func() {
 		Consistently(func() []ports.PullRequest { return gitFake.PullRequests(ns, "orders-api") }, "2s").
 			Should(BeEmpty())
 
-		By("opening the pull request as the Container's bot once the commit is the head")
+		By("opening the pull request as the Unit's bot once the commit is the head")
 		gitFake.PushBranchHead(ns, "orders-api", "task/"+name, "abcdef1234567890")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(task.Status.Commit).To(Equal("abcdef1234567890"))
 			g.Expect(task.Status.PullRequest).NotTo(BeZero())
 		}).Should(Succeed())
 		pr := gitFake.PullRequests(ns, "orders-api")[0]
 		Expect(gitFake.PullAuthor(ns, "orders-api", pr.Number)).To(Equal(ns+"-orders-api-agent"),
-			"the first Task of the Container made its bot, which opens the pull request")
+			"the first Task of the Unit made its bot, which opens the pull request")
 		_, body := gitFake.PullText(ns, "orders-api", pr.Number)
 		Expect(body).To(ContainSubstring(model.OutsidePullLine("laptop", outsideAccount)))
 		Expect(body).To(HaveSuffix(model.OutsideLossLine() + "\n"))
@@ -217,7 +217,7 @@ var _ = Describe("A Task outside the cluster", func() {
 		finishSandbox(ns, name+"-r1-review-a1", name,
 			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "Good."}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 		}).Should(Succeed())
 		task := getTask(Default, ns, name)
 		Expect(task.Status.Runs).To(ContainElement(And(HaveField("Harness", model.HarnessExternal),
@@ -256,7 +256,7 @@ var _ = Describe("A Task outside the cluster", func() {
 		}
 		By("failing the round, its last, with no fourth offer")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 		}).Should(Succeed())
 		Expect(operatorMarkers(Default, ns, n, model.MarkerOffer)).To(HaveLen(3))
 		Expect(getTask(Default, ns, name).Status.Runs).To(HaveLen(3))
@@ -280,14 +280,14 @@ var _ = Describe("A Task outside the cluster", func() {
 		Expect(err).NotTo(HaveOccurred())
 		agentSays(ns, n, mustMarker(model.DoneMarker("s1", head, "", "Wrote the spec.")))
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 		}).Should(Succeed())
 		gitFake.SetChecks(ns, "orders-api", head, "success")
 		Eventually(func(g Gomega) { sandboxExists(g, ns, name+"-r1-review-a1") }).Should(Succeed())
 		finishSandbox(ns, name+"-r1-review-a1", name,
 			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "A clear plan."}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(c4v1beta1.TaskAwaitingApproval))
+			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(factoryv1beta1.TaskAwaitingApproval))
 		}).Should(Succeed())
 
 		By("waiting for a person still after the outside account approved it")
@@ -295,7 +295,7 @@ var _ = Describe("A Task outside the cluster", func() {
 		gitFake.AddReview(ns, "orders-api", pr.Number, fake.Review{User: outsideAccount,
 			Event: ports.ReviewApprove, Commit: head})
 		Consistently(func(g Gomega) {
-			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(c4v1beta1.TaskAwaitingApproval))
+			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(factoryv1beta1.TaskAwaitingApproval))
 			g.Expect(gitFake.PullRequests(ns, "orders-api")[0].Merged).To(BeFalse())
 		}, "3s").Should(Succeed())
 
@@ -303,12 +303,12 @@ var _ = Describe("A Task outside the cluster", func() {
 		gitFake.AddReview(ns, "orders-api", pr.Number, fake.Review{User: "ada", Event: ports.ReviewApprove,
 			Commit: head})
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 		}).Should(Succeed())
 	})
 
 	It("takes the access away when the Crew names another Agent, the account changes, the Agent goes and "+
-		"the Container goes", func() {
+		"the Unit goes", func() {
 		ns := newProjectNamespace()
 		crew := outsideCrew(ns, 2)
 		mustCreate(newAgent(ns, 2), crew)
@@ -316,7 +316,7 @@ var _ = Describe("A Task outside the cluster", func() {
 
 		By("moving to the Agent's new account")
 		gitFake.AddAccount("outside-dev-2")
-		laptop := &c4v1beta1.Agent{}
+		laptop := &factoryv1beta1.Agent{}
 		Expect(k8sClient.Get(ctx, key(ns, "laptop"), laptop)).To(Succeed())
 		Expect(patch(laptop, func() { laptop.Spec.External.Account = "outside-dev-2" })).To(Succeed())
 		expectAccessGiven(ns, "outside-dev-2")
@@ -324,46 +324,46 @@ var _ = Describe("A Task outside the cluster", func() {
 
 		By("taking it away when the Crew names other Agents in its spots")
 		Expect(patch(crew, func() {
-			crew.Spec.Implementer = c4v1beta1.LocalRef{Name: "claude"}
+			crew.Spec.Implementer = factoryv1beta1.LocalRef{Name: "claude"}
 			crew.Spec.SpecWriter = nil
 		})).To(Succeed())
 		expectAccessGone(ns, "laptop", "outside-dev-2")
 
 		By("giving it again when the Crew names the Agent, and taking it away when the Agent is deleted")
-		Expect(patch(crew, func() { crew.Spec.Implementer = c4v1beta1.LocalRef{Name: "laptop"} })).To(Succeed())
+		Expect(patch(crew, func() { crew.Spec.Implementer = factoryv1beta1.LocalRef{Name: "laptop"} })).To(Succeed())
 		expectAccessGiven(ns, "outside-dev-2")
 		Expect(k8sClient.Delete(ctx, laptop)).To(Succeed())
 		expectAccessGone(ns, "laptop", "outside-dev-2")
 
-		By("taking it away before the deleted Container goes")
-		again := externalAgentNamed(ns, "laptop", c4v1beta1.ExternalImplementer)
+		By("taking it away before the deleted Unit goes")
+		again := externalAgentNamed(ns, "laptop", factoryv1beta1.ExternalImplementer)
 		again.Spec.External.Account = outsideAccount
 		mustCreate(again)
 		expectAccessGiven(ns, outsideAccount)
-		Expect(k8sClient.Delete(ctx, &c4v1beta1.Container{ObjectMeta: objectMeta(ns, "orders-api")})).To(Succeed())
+		Expect(k8sClient.Delete(ctx, &factoryv1beta1.Unit{ObjectMeta: objectMeta(ns, "orders-api")})).To(Succeed())
 		Eventually(func() bool {
-			return apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api"), &c4v1beta1.Container{}))
+			return apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api"), &factoryv1beta1.Unit{}))
 		}).Should(BeTrue())
 		Expect(gitFake.Granted(ns, "orders-api", outsideAccount)).To(BeFalse())
 	})
 
-	It("holds a deleted Container while the host fails the removal, then leaves the access and lets it go", func() {
+	It("holds a deleted Unit while the host fails the removal, then leaves the access and lets it go", func() {
 		ns := newProjectNamespace()
 		mustCreate(outsideCrew(ns, 2))
 		expectAccessGiven(ns, outsideAccount)
 		gitFake.FailAccessRemoval(errors.New("the host is down"))
 		DeferCleanup(func() { gitFake.FailAccessRemoval(nil) })
 
-		Expect(k8sClient.Delete(ctx, &c4v1beta1.Container{ObjectMeta: objectMeta(ns, "orders-api")})).To(Succeed())
+		Expect(k8sClient.Delete(ctx, &factoryv1beta1.Unit{ObjectMeta: objectMeta(ns, "orders-api")})).To(Succeed())
 		Eventually(func(g Gomega) {
-			g.Expect(containerEvents(g, ns, eventOutsideAccessNotRemoved)).NotTo(BeEmpty())
-			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &c4v1beta1.Container{})).To(Succeed(),
+			g.Expect(unitEvents(g, ns, eventOutsideAccessNotRemoved)).NotTo(BeEmpty())
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &factoryv1beta1.Unit{})).To(Succeed(),
 				"held while the host fails")
 		}).Should(Succeed())
 		Eventually(func(g Gomega) {
-			g.Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api"), &c4v1beta1.Container{}))).
+			g.Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api"), &factoryv1beta1.Unit{}))).
 				To(BeTrue())
-			left := containerEvents(g, ns, eventOutsideAccessLeft)
+			left := unitEvents(g, ns, eventOutsideAccessLeft)
 			g.Expect(left).To(HaveLen(1))
 			g.Expect(left[0].Note).To(ContainSubstring("account " + outsideAccount))
 			g.Expect(left[0].Note).To(ContainSubstring("has waited"))
@@ -371,19 +371,19 @@ var _ = Describe("A Task outside the cluster", func() {
 		Expect(gitFake.Granted(ns, "orders-api", outsideAccount)).To(BeTrue(), "the access is left on the host")
 	})
 
-	It("lets a deleted Container whose GitProvider is gone go at once, leaving the access", func() {
+	It("lets a deleted Unit whose GitProvider is gone go at once, leaving the access", func() {
 		ns := newProjectNamespace()
 		mustCreate(outsideCrew(ns, 2))
 		expectAccessGiven(ns, outsideAccount)
-		container := &c4v1beta1.Container{}
-		Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, &c4v1beta1.GitProvider{
-			ObjectMeta: objectMeta(ns, container.Spec.GitProviderRef.Name)})).To(Succeed())
-		Expect(k8sClient.Delete(ctx, container)).To(Succeed())
+		unit := &factoryv1beta1.Unit{}
+		Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+		Expect(k8sClient.Delete(ctx, &factoryv1beta1.GitProvider{
+			ObjectMeta: objectMeta(ns, unit.Spec.GitProviderRef.Name)})).To(Succeed())
+		Expect(k8sClient.Delete(ctx, unit)).To(Succeed())
 		Eventually(func(g Gomega) {
-			g.Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api"), &c4v1beta1.Container{}))).
+			g.Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key(ns, "orders-api"), &factoryv1beta1.Unit{}))).
 				To(BeTrue())
-			left := containerEvents(g, ns, eventOutsideAccessLeft)
+			left := unitEvents(g, ns, eventOutsideAccessLeft)
 			g.Expect(left).To(HaveLen(1))
 			g.Expect(left[0].Note).To(ContainSubstring("account " + outsideAccount))
 			g.Expect(left[0].Note).To(ContainSubstring("is gone"))
@@ -391,10 +391,10 @@ var _ = Describe("A Task outside the cluster", func() {
 	})
 
 	DescribeTable("refuses an account decision 7 refuses, offering no work",
-		func(setUp func(ns string, laptop *c4v1beta1.Agent), reason string) {
+		func(setUp func(ns string, laptop *factoryv1beta1.Agent), reason string) {
 			ns := newProjectNamespace()
 			crew := outsideCrew(ns, 2)
-			laptop := &c4v1beta1.Agent{}
+			laptop := &factoryv1beta1.Agent{}
 			Expect(k8sClient.Get(ctx, key(ns, "laptop"), laptop)).To(Succeed())
 			setUp(ns, laptop)
 			n := gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, []string{model.LabelReady})
@@ -403,36 +403,36 @@ var _ = Describe("A Task outside the cluster", func() {
 			Eventually(func(g Gomega) {
 				entry := outsideEntry(g, ns, "laptop")
 				g.Expect(entry).NotTo(BeNil())
-				g.Expect(entry.State).To(Equal(c4v1beta1.OutsideAccessRefused))
+				g.Expect(entry.State).To(Equal(factoryv1beta1.OutsideAccessRefused))
 				g.Expect(entry.Reason).To(Equal(reason))
 				g.Expect(progressOfTask(g, ns, name).Reason).To(Equal(reason))
 			}).Should(Succeed())
 			Consistently(func(g Gomega) {
 				g.Expect(operatorMarkers(g, ns, n, model.MarkerOffer)).To(BeEmpty())
-				container := &c4v1beta1.Container{}
-				g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), container)).To(Succeed())
-				g.Expect(controllerutil.ContainsFinalizer(container, outsideAccessFinalizer)).To(BeFalse(),
+				unit := &factoryv1beta1.Unit{}
+				g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+				g.Expect(controllerutil.ContainsFinalizer(unit, outsideAccessFinalizer)).To(BeFalse(),
 					"a refused account holds nothing")
 			}, "2s").Should(Succeed())
 		},
-		Entry("#308 one that already writes the repository, as through a team", func(ns string, _ *c4v1beta1.Agent) {
+		Entry("#308 one that already writes the repository, as through a team", func(ns string, _ *factoryv1beta1.Agent) {
 			gitFake.SetAccess(ns, "orders-api", outsideAccount, "write")
 		}, model.ReasonAccountAlreadyWrites),
-		Entry("#308 one that administers it", func(ns string, _ *c4v1beta1.Agent) {
+		Entry("#308 one that administers it", func(ns string, _ *factoryv1beta1.Agent) {
 			gitFake.SetAccess(ns, "orders-api", outsideAccount, "admin")
 		}, model.ReasonAccountAdministers),
-		Entry("#308 the operator's own", func(_ string, laptop *c4v1beta1.Agent) {
+		Entry("#308 the operator's own", func(_ string, laptop *factoryv1beta1.Agent) {
 			Expect(patch(laptop, func() { laptop.Spec.External.Account = "c4admin" })).To(Succeed())
 		}, model.ReasonAccountIsOperators),
-		Entry("#308 a Container's bot", func(ns string, laptop *c4v1beta1.Agent) {
+		Entry("#308 a Unit's bot", func(ns string, laptop *factoryv1beta1.Agent) {
 			Expect(patch(laptop, func() { laptop.Spec.External.Account = ns + "-orders-api-agent" })).To(Succeed())
 		}, model.ReasonAccountInUse),
-		Entry("#308 another external Agent's", func(ns string, _ *c4v1beta1.Agent) {
-			cloud := externalAgentNamed(ns, "cloud", c4v1beta1.ExternalImplementer)
+		Entry("#308 another external Agent's", func(ns string, _ *factoryv1beta1.Agent) {
+			cloud := externalAgentNamed(ns, "cloud", factoryv1beta1.ExternalImplementer)
 			cloud.Spec.External.Account = outsideAccount
 			mustCreate(cloud)
 		}, model.ReasonAccountInUse),
-		Entry("#308 one the host does not have", func(_ string, laptop *c4v1beta1.Agent) {
+		Entry("#308 one the host does not have", func(_ string, laptop *factoryv1beta1.Agent) {
 			Expect(patch(laptop, func() { laptop.Spec.External.Account = "nobody-here" })).To(Succeed())
 		}, model.ReasonAccountNotFound),
 	)
@@ -452,14 +452,14 @@ func mustMarker(body string, err error) string {
 var _ = Describe("A triager outside the cluster", func() {
 	It("#311 offers the triage on the issue, refuses a malformed decision as today, and applies a good one", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 2)
 		gitFake.AddAccount(outsideAccount)
-		laptop := externalAgentNamed(ns, "laptop", c4v1beta1.ExternalTriager)
+		laptop := externalAgentNamed(ns, "laptop", factoryv1beta1.ExternalTriager)
 		laptop.Spec.External.Account = outsideAccount
 		mustCreate(laptop)
 		crew := newCrew(ns)
-		crew.Spec.Triager = &c4v1beta1.LocalRef{Name: "laptop"}
+		crew.Spec.Triager = &factoryv1beta1.LocalRef{Name: "laptop"}
 		n := gitFake.AddIssue(ns, "orders-api", "Validate orders", "Reject orders that have no lines.",
 			[]string{model.LabelProposed})
 		mustCreate(crew)
@@ -469,8 +469,8 @@ var _ = Describe("A triager outside the cluster", func() {
 		By("offering the triager's turn on main, with no Sandbox and no branch")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
-			g.Expect(task.Spec.Kind).To(Equal(c4v1beta1.TaskTriage))
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Spec.Kind).To(Equal(factoryv1beta1.TaskTriage))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(progressOfTask(g, ns, name).Reason).To(Equal(model.ReasonWaitingForAgent))
 			offers := operatorMarkers(g, ns, n, model.MarkerOffer)
 			g.Expect(offers).To(HaveLen(1))
@@ -492,7 +492,7 @@ var _ = Describe("A triager outside the cluster", func() {
 		agentSays(ns, n, mustMarker(model.DoneMarker("s1", "", "", "It looks small, but I did not decide.")))
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, name)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 			g.Expect(task.Status.Triage).To(BeNil())
 			g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).To(HaveField("Message",
 				"The triage failed: the triager gave no JSON decision"))
@@ -508,7 +508,7 @@ var _ = Describe("A triager outside the cluster", func() {
 		By("offering the Crew's next try, and applying the decision its done carries")
 		again := name + "-2"
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, again).Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(getTask(g, ns, again).Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 			g.Expect(operatorMarkers(g, ns, n, model.MarkerOffer)).To(HaveLen(2))
 		}).Should(Succeed())
 		agentSays(ns, n, mustMarker(model.SessionMarker(model.MarkerClaim, "s2")))
@@ -516,7 +516,7 @@ var _ = Describe("A triager outside the cluster", func() {
 			`{"decision": "ready", "reason": "Small and clear.", "criteria": ["An order without lines is rejected"]}`)))
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, again)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(task.Status.Triage).NotTo(BeNil())
 			g.Expect(task.Status.Triage.Decision).To(Equal(model.TriageReady))
 			g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).To(HaveField("Reason", reasonTriaged))

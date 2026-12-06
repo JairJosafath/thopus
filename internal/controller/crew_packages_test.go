@@ -25,7 +25,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
 )
@@ -45,7 +45,7 @@ var (
 // conclusion; then creates the Crew that tags it.
 func packagedRelease(ns, status, conclusion string, files []fake.ReleaseFile, packages ...fake.Package) {
 	GinkgoHelper()
-	readyContainer(ns)
+	readyUnit(ns)
 	packagedReleaseOf(ns, status, conclusion, files, packages...)
 }
 
@@ -68,16 +68,16 @@ func setNpmScope(ns, scope string) {
 	// The GitProvider's reconciler may write its status meanwhile: a
 	// conflict reads it again.
 	Eventually(func(g Gomega) {
-		provider := &c4v1beta1.GitProvider{}
+		provider := &factoryv1beta1.GitProvider{}
 		g.Expect(k8sClient.Get(ctx, key(ns, "forge"), provider)).To(Succeed())
-		provider.Spec.Packages = &c4v1beta1.PackagesSpec{NPM: &c4v1beta1.NpmPackagesSpec{Scope: scope}}
+		provider.Spec.Packages = &factoryv1beta1.PackagesSpec{NPM: &factoryv1beta1.NpmPackagesSpec{Scope: scope}}
 		g.Expect(k8sClient.Update(ctx, provider)).To(Succeed())
 	}).Should(Succeed())
 }
 
 // releasePackages is the Crew's last release's packages once the state is
 // reached, with the condition's value and reason checked.
-func releasePackages(g Gomega, ns, state string, value metav1.ConditionStatus, reason string) *c4v1beta1.CrewReleasePackages {
+func releasePackages(g Gomega, ns, state string, value metav1.ConditionStatus, reason string) *factoryv1beta1.CrewReleasePackages {
 	crew := getCrew(g, ns)
 	g.Expect(crew.Status.LastRelease).NotTo(BeNil())
 	packages := crew.Status.LastRelease.Packages
@@ -108,7 +108,7 @@ var _ = Describe("Crew release packages", func() {
 		Eventually(func(g Gomega) {
 			packages := releasePackages(g, ns, "Published", metav1.ConditionTrue, "PackagesPublished")
 			g.Expect(packages.Message).To(Equal("Published npm @thopus/orders-api 0.1.0 and PyPI orders-api 0.1.0"))
-			g.Expect(packages.Published).To(Equal([]c4v1beta1.CrewReleasePackage{
+			g.Expect(packages.Published).To(Equal([]factoryv1beta1.CrewReleasePackage{
 				{Ecosystem: "npm", Name: "@thopus/orders-api", Version: "0.1.0"},
 				{Ecosystem: "PyPI", Name: "orders-api", Version: "0.1.0"}}))
 			g.Expect(moduleEvents(g, ns, "PackagePublished")).To(ConsistOf(
@@ -160,7 +160,7 @@ var _ = Describe("Crew release packages", func() {
 			packages := releasePackages(g, ns, "Published", metav1.ConditionTrue, "PackagesPublished")
 			g.Expect(packages.Message).To(Equal("Published PyPI orders-api 0.1.0; left orders-api-0.1.0.tgz alone: " +
 				"orders-api is not under the scope @thopus"))
-			g.Expect(packages.Published).To(Equal([]c4v1beta1.CrewReleasePackage{
+			g.Expect(packages.Published).To(Equal([]factoryv1beta1.CrewReleasePackage{
 				{Ecosystem: "PyPI", Name: "orders-api", Version: "0.1.0"}}))
 			g.Expect(moduleEvents(g, ns, "PackagePublished")).To(HaveLen(1))
 		}).Should(Succeed())
@@ -181,7 +181,7 @@ var _ = Describe("Crew release packages", func() {
 		Eventually(func(g Gomega) {
 			packages := releasePackages(g, ns, "Invalid", metav1.ConditionFalse, "InvalidPackage")
 			g.Expect(packages.Message).To(Equal(message))
-			g.Expect(packages.Published).To(Equal([]c4v1beta1.CrewReleasePackage{
+			g.Expect(packages.Published).To(Equal([]factoryv1beta1.CrewReleasePackage{
 				{Ecosystem: "PyPI", Name: "orders-api", Version: "0.1.0"}}), "the good files are still published")
 			g.Expect(moduleEvents(g, ns, "InvalidPackage")).To(ConsistOf(And(HaveField("Type", "Warning"),
 				HaveField("Note", message))))
@@ -223,7 +223,7 @@ var _ = Describe("Crew release packages", func() {
 
 	It("leaves a tarball outside the GitProvider's scope alone, naming the scope it lacks", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		setNpmScope(ns, "@acme")
 		other := fake.Package{Ecosystem: ports.EcosystemNpm, Name: "@thopus/x", Version: "0.1.0",
 			File: "thopus-x-0.1.0.tgz"}
@@ -243,19 +243,19 @@ var _ = Describe("Crew release packages", func() {
 	})
 	It("publishes to a registry of its own with its Secret's token, and with none without the key (#1729)", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		const npmToken = "npm-publish-token-1729"
 		Expect(k8sClient.Create(ctx, &corev1.Secret{ObjectMeta: objectMeta(ns, "acme-npm"),
 			Data: map[string][]byte{"token": []byte(npmToken), "readToken": []byte("npm-read")}})).To(Succeed())
 		Expect(k8sClient.Create(ctx, &corev1.Secret{ObjectMeta: objectMeta(ns, "acme-pypi"),
 			Data: map[string][]byte{"readToken": []byte("pypi-read")}})).To(Succeed())
-		provider := &c4v1beta1.GitProvider{}
+		provider := &factoryv1beta1.GitProvider{}
 		Expect(k8sClient.Get(ctx, key(ns, "forge"), provider)).To(Succeed())
-		provider.Spec.Packages = &c4v1beta1.PackagesSpec{
-			NPM: &c4v1beta1.NpmPackagesSpec{Scope: "@thopus", Registry: "https://npm.example.com/",
-				CredentialsSecretRef: &c4v1beta1.LocalRef{Name: "acme-npm"}},
-			PyPI: &c4v1beta1.PyPIPackagesSpec{Index: "https://pypi.example.com/simple",
-				Upload: "https://pypi.example.com/legacy/", CredentialsSecretRef: &c4v1beta1.LocalRef{Name: "acme-pypi"}}}
+		provider.Spec.Packages = &factoryv1beta1.PackagesSpec{
+			NPM: &factoryv1beta1.NpmPackagesSpec{Scope: "@thopus", Registry: "https://npm.example.com/",
+				CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-npm"}},
+			PyPI: &factoryv1beta1.PyPIPackagesSpec{Index: "https://pypi.example.com/simple",
+				Upload: "https://pypi.example.com/legacy/", CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-pypi"}}}
 		Expect(k8sClient.Update(ctx, provider)).To(Succeed())
 		packagedReleaseOf(ns, "completed", "success", []fake.ReleaseFile{ordersTarball, ordersWheel}, ordersNpm, ordersPyPI)
 

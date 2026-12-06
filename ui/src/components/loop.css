@@ -93,7 +93,7 @@
   stroke: var(--waiting);
 }
 
-.loop-node-problem .loop-disc {
+.loop-node-trouble .loop-disc {
   fill: var(--error-bg);
   stroke: var(--error);
 }
@@ -197,7 +197,7 @@
   min-width: 0;
 }
 
-.loop-item-problem {
+.loop-item-trouble {
   border-left-color: var(--error);
 }
 
@@ -223,7 +223,7 @@
   overflow-wrap: anywhere;
 }
 
-.loop-item-problem .loop-item-title svg {
+.loop-item-trouble .loop-item-title svg {
   color: var(--error);
   vertical-align: -2px;
 }

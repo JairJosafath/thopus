@@ -1,49 +1,27 @@
-# Who uses what, and what it is made of: the reference application
-# (docs/plans/done/fresh-start.md). A customer uses the storefront, a web app that
-# reads the catalog from catalog-api and orders through orders-api; both keep
-# their data in the shop-db DataStore, a schema each. orders-api starts each
-# payment at the payment provider, an External system the story only names,
-# and payments-worker confirms them there and marks the orders paid.
+# What the shop is made of: the reference application
+# (docs/plans/done/fresh-start.md), a Problem written by hand with its Units.
+# The storefront, a web app, reads the catalog from catalog-api and orders
+# through orders-api; both keep their data in Postgres, a schema each.
+# orders-api starts each payment at the payment provider, a system another
+# company runs, and payments-worker confirms them there and marks the orders
+# paid.
 apiVersion: factory.thopus.io/v1beta1
-kind: Person
-metadata:
-  name: customer
-spec:
-  displayName: Customer
-  description: Someone who buys from the shop.
----
-apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: webshop-core
 spec:
   displayName: Webshop Core
   description: Catalog, cart and ordering
-  # The webshop Domain (factory.yaml): every Container here is scaffolded with
+  # The webshop Domain (factory.yaml): every Unit here is scaffolded with
   # its practices, common mistakes and choices under docs/agents/domain/webshop/.
   domainRefs: [webshop]
-  needs:
-  - Customers can reorder in two clicks
-  - The shop never sees a card number
-  kpis:
-  - Checkout conversion
-  - Orders paid within a minute of checkout
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: payment-provider
-spec:
-  displayName: Payment provider
-  description: Takes card payments on its own page and says whether each one went through.
-  location: External
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: storefront
 spec:
-  softwareSystemRef:
+  problemRef:
     name: webshop-core
   displayName: Storefront
   description: The shop in the browser, to browse, order, pay and reorder.
@@ -62,13 +40,16 @@ spec:
   # (deploytarget-argocd.yaml); status.deploys[] says how far it got.
   deploy:
     - target: kind-cluster
+  uses:
+  - unit: catalog-api
+  - unit: orders-api
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: catalog-api
 spec:
-  softwareSystemRef:
+  problemRef:
     name: webshop-core
   displayName: Catalog API
   description: Serves products, prices and stock, by category and by search.
@@ -87,13 +68,14 @@ spec:
   # (deploytarget-argocd.yaml); status.deploys[] says how far it got.
   deploy:
     - target: kind-cluster
+  connectorRefs: [postgres]
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: orders-api
 spec:
-  softwareSystemRef:
+  problemRef:
     name: webshop-core
   displayName: Orders API
   description: Keeps customers' accounts, takes and tracks carts, orders and reorders, and starts their payments.
@@ -112,15 +94,18 @@ spec:
   # (deploytarget-argocd.yaml); status.deploys[] says how far it got.
   deploy:
     - target: kind-cluster
+  connectorRefs: [postgres]
+  uses:
+  - unit: catalog-api
 ---
 # A worker on Kubernetes: python-cli's worker, a loop that stops cleanly on
 # SIGTERM, in the image k8s-manifests builds, with no Service.
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: payments-worker
 spec:
-  softwareSystemRef:
+  problemRef:
     name: webshop-core
   displayName: Payments worker
   description: Confirms each pending payment with the provider and marks its order paid or failed.
@@ -139,145 +124,5 @@ spec:
   # (deploytarget-argocd.yaml); status.deploys[] says how far it got.
   deploy:
     - target: kind-cluster
----
-apiVersion: factory.thopus.io/v1beta1
-kind: DataStore
-metadata:
-  name: shop-db
-spec:
-  softwareSystemRef:
-    name: webshop-core
-  displayName: Shop DB
-  description: The catalog, accounts, carts and orders, a schema for each API.
-  connectorRef:
-    name: postgres
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: customer-uses-webshop-core
-spec:
-  source:
-    kind: Person
-    name: customer
-  target:
-    kind: SoftwareSystem
-    name: webshop-core
-  description: Browses, orders, pays and reorders
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: customer-uses-storefront
-spec:
-  source:
-    kind: Person
-    name: customer
-  target:
-    kind: Container
-    name: storefront
-  description: Browses, orders and reorders, in the browser
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: storefront-to-catalog-api
-spec:
-  source:
-    kind: Container
-    name: storefront
-  target:
-    kind: Container
-    name: catalog-api
-  description: Reads products, prices and stock (JSON over HTTP)
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: storefront-to-orders-api
-spec:
-  source:
-    kind: Container
-    name: storefront
-  target:
-    kind: Container
-    name: orders-api
-  description: Fills the cart, checks out, lists and repeats orders (JSON over HTTP)
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: orders-api-to-catalog-api
-spec:
-  source:
-    kind: Container
-    name: orders-api
-  target:
-    kind: Container
-    name: catalog-api
-  description: Prices each line at checkout and on reorder
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: catalog-api-to-shop-db
-spec:
-  source:
-    kind: Container
-    name: catalog-api
-  target:
-    kind: DataStore
-    name: shop-db
-  description: Reads and writes the catalog
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: orders-api-to-shop-db
-spec:
-  source:
-    kind: Container
-    name: orders-api
-  target:
-    kind: DataStore
-    name: shop-db
-  description: Reads and writes accounts, carts and orders
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: orders-api-to-payment-provider
-spec:
-  source:
-    kind: Container
-    name: orders-api
-  target:
-    kind: SoftwareSystem
-    name: payment-provider
-  description: Starts a payment for each order and sends the customer to pay
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: payments-worker-to-payment-provider
-spec:
-  source:
-    kind: Container
-    name: payments-worker
-  target:
-    kind: SoftwareSystem
-    name: payment-provider
-  description: Asks whether each pending payment went through
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Relationship
-metadata:
-  name: payments-worker-to-orders-api
-spec:
-  source:
-    kind: Container
-    name: payments-worker
-  target:
-    kind: Container
-    name: orders-api
-  description: Lists pending payments and marks each order paid or failed
+  uses:
+  - unit: orders-api

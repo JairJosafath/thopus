@@ -115,8 +115,8 @@ func TestDecode(t *testing.T) {
 		{"plain", "status", "status"},
 		{"the three entities", "changes: a &lt; b &amp;&amp; c &gt; d", "changes: a < b && c > d"},
 		{"an entity typed, as written", "&amp;lt;b&amp;gt; and &amp;amp;", "&lt;b&gt; and &amp;"},
-		{"a labelled link", "brief a shop like <https://plants.example/a?b=1&amp;c=2|the plant shop>",
-			"brief a shop like the plant shop https://plants.example/a?b=1&c=2"},
+		{"a labelled link", "problem a shop like <https://plants.example/a?b=1&amp;c=2|the plant shop>",
+			"problem a shop like the plant shop https://plants.example/a?b=1&c=2"},
 		{"a bare link, its label the address", "see <https://plants.example/|https://plants.example/>",
 			"see https://plants.example/"},
 		{"a link without a label", "<https://plants.example/>", "https://plants.example/"},
@@ -656,7 +656,7 @@ func TestCatchUpReadsEveryPage(t *testing.T) {
 	for _, text := range []string{"status", "help", "retry"} {
 		missed = append(missed, x.specs+"/"+x.post(t, x.specs, text, ""))
 	}
-	root := x.post(t, x.specs, "brief", "")
+	root := x.post(t, x.specs, "problem", "")
 	missed = append(missed, x.specs+"/"+root)
 	for _, text := range []string{"approve", "changes: more", "approve again"} {
 		missed = append(missed, x.specs+"/"+x.post(t, x.specs, text, root))

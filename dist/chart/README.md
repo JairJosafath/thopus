@@ -1,7 +1,7 @@
 # thopus Helm chart
 
 Installs the whole thopus: the operator, its CRDs and RBAC, the admission
-policy (a Project is named after its namespace), the UI (it writes only Briefs
+policy (a Project is named after its namespace), the UI (it writes only Problems
 unless `ui.actions.enabled` is set), and Gitea,
 seeded with the tagged templates, with its `base`, `go` and `image` CI runners. You
 install [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox)
@@ -39,7 +39,7 @@ Task (#125).
 
 One install is one trust domain: install it on a cluster you own, for people
 you would hand the Claude token to, and never on a shared or production
-cluster. Anyone who can create a Project or a Brief in the cluster, the UI's
+cluster. Anyone who can create a Project or a Problem in the cluster, the UI's
 users included, can have the factory run code: in an agent's sandbox and in
 a CI job. The sandbox holds no Claude token: the model proxy in the release
 namespace adds it to the agent's requests, and the token never enters a
@@ -128,8 +128,8 @@ renders the GitProvider, the catalog and the Agents into ConfigMap
 they keep their UIDs, a running Task keeps its Agent, a field you set that
 the chart doesn't (an Agent's `env`) stays, and a field the chart sets is the
 chart's. One the chart stops rendering stays until you delete it. Describe the
-app in a Brief (the UI's box) and the planner writes the model, or apply your
-own Systems and Containers to `webshop`; either way their repositories appear
+app in a Problem (the UI's box) and the planner writes the model, or apply your
+own Systems and Units to `webshop`; either way their repositories appear
 in Gitea. The admin's password is in
 Secret `gitea/gitea-admin`, which Gitea's pod made with a random password on
 its first start (the chart renders no credential):
@@ -245,7 +245,7 @@ someone else. The operator invites them to the Space and its rooms, and
 they may do. The UI's About page and Settings show the project's Chat, its
 rooms with `matrix.to` links and whether it is `Ready`.
 
-Each post about a Task or a Container links to its page in the UI, at the
+Each post about a Task or a Unit links to its page in the UI, at the
 UI's own address: behind an Ingress its first `ui.allowedHosts`, else the
 port-forward's `http://localhost:8080`, which opens only on the computer
 running that port-forward. To open them from a phone, give an address it
@@ -277,9 +277,9 @@ status, where `thopus-chat` reads it.
 
 ### Requests from Linear and Jira
 
-A Brief's `spec.requestSources` reads the labelled items of a Linear team or
+A Problem's `spec.requestSources` reads the labelled items of a Linear team or
 a Jira Cloud project as requests and answers on each. Each source names a
-Secret in the Brief's namespace that you make (Linear's `token`; Jira's
+Secret in the Problem's namespace that you make (Linear's `token`; Jira's
 `email` and `token`), read by the operator alone; the chart renders none.
 [docs/requests-linear.md](../../docs/requests-linear.md) and
 [docs/requests-jira.md](../../docs/requests-jira.md) make the accounts, list
@@ -460,12 +460,12 @@ has no signature, and the policy refuses it: upgrade first.
 | `ui.replicas` | UI pods (default 1); above 1 they prefer different nodes and get a PodDisruptionBudget of one, so a node's loss leaves the UI serving. Refused with `ui.auth.oidc`'s sign-in, which a pod keeps in its memory ([when a node goes away](../../docs/getting-started/operations.md#when-a-node-goes-away)) |
 | `ui.allowedHosts` | host names the UI answers besides localhost, for an Ingress in front of it; any other Host is refused |
 | `ui.sessionBinaryScheme` | the scheme of the default `sessionBinaryURL` behind an Ingress, `https` by default; set `http` when the Ingress serves no TLS |
-| `ui.actions.enabled` | off by default; on, the UI also sets Brief and Crew settings, re-runs a failed release, retries a scaffold, makes a Task from a goal and bumps a Standard's ref (design.md, *UI actions*). Over port-forward its ServiceAccount makes them; with `ui.allowedHosts` the chart needs `ui.auth.oidc` |
+| `ui.actions.enabled` | off by default; on, the UI also sets Problem and Crew settings, re-runs a failed release, retries a scaffold, makes a Task from a goal and bumps a Standard's ref (design.md, *UI actions*). Over port-forward its ServiceAccount makes them; with `ui.allowedHosts` the chart needs `ui.auth.oidc` |
 | `ui.auth.oidc` | sign-in for the actions: `issuerURL`, `clientID` and `existingSecret` (a Secret you make, key `client-secret` or `existingSecretKey`) required; `redirectURL`, `scopes`, `usernameClaim` (`email`), `usernamePrefix` (`oidc:`), `groupsClaim` (`groups`), `groupsPrefix` (`oidc:`), `actionGroups`. A person signs in from the UI's top bar (**Sign in**, or `/ui/login`) and every write is made as them; the UI's ServiceAccount gets `impersonate` on users and groups ([getting started](../../docs/getting-started/operations.md#ui-actions-behind-an-ingress)) |
 | `ui.components` | the UI health view's components; an empty namespace is the release's |
 | `gitea.enabled` | install Gitea, the seed and the runners (default true); off, `gitProviders` point at a Gitea of your own |
 | `gitea.namespace`, `gitea.createNamespace` | Gitea's namespace (default `gitea`) and whether the chart makes it |
-| `gitea.externalURL` | Gitea's address outside the cluster, `http(s)://host[:port]` with no path (#121): its `ROOT_URL` and `DOMAIN`, so the links Gitea makes and its registry's sign-in use it; the UI links repositories there (`GIT_PUBLIC_URLS`); an `https://` one on 443 is the chart's GitProviders' `ci.giteaActions.publicURL`. The operator, seed and agents keep the in-cluster URL. It must reach Gitea from the cluster's pods too: CI jobs fetch from it, and their fence lets out HTTPS to public addresses only. Nodes pull a Container's image there with an `argoCD` DeployTarget's `imageRegistry` set to its host. Empty (the default): the in-cluster URL only ([getting started](../../docs/getting-started/operations.md#gitea-outside-the-cluster)) |
+| `gitea.externalURL` | Gitea's address outside the cluster, `http(s)://host[:port]` with no path (#121): its `ROOT_URL` and `DOMAIN`, so the links Gitea makes and its registry's sign-in use it; the UI links repositories there (`GIT_PUBLIC_URLS`); an `https://` one on 443 is the chart's GitProviders' `ci.giteaActions.publicURL`. The operator, seed and agents keep the in-cluster URL. It must reach Gitea from the cluster's pods too: CI jobs fetch from it, and their fence lets out HTTPS to public addresses only. Nodes pull a Unit's image there with an `argoCD` DeployTarget's `imageRegistry` set to its host. Empty (the default): the in-cluster URL only ([getting started](../../docs/getting-started/operations.md#gitea-outside-the-cluster)) |
 | `gitea.service.type`, `gitea.service.nodePort`, `gitea.service.annotations` | Service `gitea`'s type, `ClusterIP` (default), `NodePort` or `LoadBalancer`, on port 3000, its node port and annotations |
 | `gitea.ingress.enabled`, `gitea.ingress.className`, `gitea.ingress.annotations`, `gitea.ingress.tlsSecretName` | an Ingress `gitea` for `gitea.externalURL`'s host, every path, to Service `gitea` (default off; needs `externalURL`), with TLS when the address is `https://`; lift the controller's body size limit in `annotations` for image pushes |
 | `gitea.image`, `gitea.resources`, `gitea.persistence`, `gitea.config` | Gitea's image, its share of a node, its volume (ReadWriteOnce: on a node-local StorageClass Gitea never leaves its node; a network one lets it start on another) and extra `GITEA__section__KEY` settings |
@@ -475,7 +475,7 @@ has no signature, and the policy refuses it: upgrade first.
 | `projectNamespaces.create` | make each of `gitea.projects`' namespaces, kept on uninstall, unless it exists and isn't the release's (default on); off, you make them and the seed labels them |
 | `gitea.seed.image`, `gitea.seed.waitSeconds` | the seed Job's image (default tag `Chart.appVersion`) and how long it waits for Gitea |
 | `catalog.enabled`, `catalog.entries` | for each of `gitea.projects`, the catalog entries of the templates the seed pushes (Frameworks, Standards, Compute, Deployments, Connectors, Domains), each pinned to its tag in `templates/versions.txt`; an entry whose folder under `templates/` differs from its name says so with `template` (the Domain `webshop` is `webshop-domain`) (default on) |
-| `catalog.bundles` | with `catalog.enabled`, for each of `gitea.projects`, the Bundles of those entries a Container names with `bundleRef` instead of its four sides: `name` and a Bundle's `spec` (`frameworkRef` required; `standardRef`, `computeRef`, `deploymentRef`); no template and no ref. `make validate-yaml` checks each names entries the chart installs that share a Container type. Default `python-service` (python-fastapi, python-standard, small, k8s-manifests) and `go-cli` (go-cli, go-standard, gitea-release) |
+| `catalog.bundles` | with `catalog.enabled`, for each of `gitea.projects`, the Bundles of those entries a Unit names with `bundleRef` instead of its four sides: `name` and a Bundle's `spec` (`frameworkRef` required; `standardRef`, `computeRef`, `deploymentRef`); no template and no ref. `make validate-yaml` checks each names entries the chart installs that share a Unit type. Default `python-service` (python-fastapi, python-standard, small, k8s-manifests) and `go-cli` (go-cli, go-standard, gitea-release) |
 | `agents.enabled`, `agents.image`, `agents.credentialsSecret` | for each of `gitea.projects`, Agents `planner`, `designer`, `implementer` and `reviewer` on the agent image (default `agent-go`, tag `Chart.appVersion`), reading the Secret you make once in the release's namespace (default `claude-credentials`), which the model proxy reads there; never copied into a project namespace (default on) |
 | `agents.modelProxy` | the model proxy, with `agents.enabled`: the operator image running `/model-proxy` in the release namespace as Service `c4-model-proxy` on 8080, the one place the token is used, mounted from `agents.credentialsSecret` as an optional volume (the proxy is ready before the Secret exists and answers 503 until it does) and reached only by agent sandboxes (a NetworkPolicy); `replicas` (default 2, with a PodDisruptionBudget above 1), `upstream` (default `https://api.anthropic.com`), `upstreams` (named upstreams a request under `/upstreams/<name>/` goes to, each a `name`, `url`, `auth` (`bearer`, `header:<Header>` or `none`) and `key` in `agents.credentialsSecret`; default `openai` and `gemini`, for the Codex and Gemini CLI harnesses; a model you host is one more, [the plan](../../docs/plans/harnesses.md)), `drainSeconds` (default 5) and `resources` ([the plan](../../docs/plans/done/model-proxy.md)) |
 | `testEnvironments.toolsImage` | the image a local TestEnvironment's lease pods copy `thopus-env` from (`--test-environment-tools-image`; default the release's `agent-base`, tag `Chart.appVersion`) |
@@ -493,11 +493,11 @@ has no signature, and the policy refuses it: upgrade first.
 | `gitEvents.enabled`, `gitEvents.port`, `gitEvents.url`, `gitEvents.from` | the receiver of Gitea's event deliveries (default on, port 8082): Service `<release>-git-events`, the manager's `--git-events-bind-address` and `--git-events-url`, a NetworkPolicy letting only `gitEvents.from` (default the pods of `gitea.namespace`) reach the port, and the chart's Gitea allowing webhooks to `gitEvents.url`'s host alone; `url` defaults to `http://<release>-git-events.<release namespace>.svc:<port>`. Off, the operator registers no hook and polls ([Git events](#git-events)) |
 | `alerts.drainTimeout`, `alerts.from`, `alerts.url`, `alerts.ingress.enabled`, `alerts.ingress.className`, `alerts.ingress.host`, `alerts.ingress.annotations`, `alerts.ingress.tlsSecretName` | the receiver of alerts, on the `gitEvents` listener and port at `/alerts/<namespace>/<alertsource>`: the manager's `--alert-drain-timeout` (default `5s`), the NetworkPolicy peers that may reach the port besides `gitEvents.from` (default none), the manager's `--alerts-url`, which AlertSource `status.url` starts with (default `https://<host>` with the Ingress on, else none: the in-cluster address), and an Ingress `<release>-alerts` (default off) serving `/alerts/` alone with TLS for `host`, which needs `alerts.from` to name the Ingress controller's pods ([Alerts](#alerts)) |
 | `chat.enabled` | install `thopus-chat` (default off): Deployment `<release>-chat` on the operator image, with its own ServiceAccount and ClusterRole (read thopus's objects, get Secrets, its own ConfigMaps, impersonate users and groups); `chat.interval` and `chat.resources` |
-| `chat.uiURL` | the UI's address `thopus-chat`'s posts link each Task's and Container's page under (`--ui-url`), http(s) with no user, query or fragment; empty, the UI's own: `<ui.sessionBinaryScheme>://<ui.allowedHosts[0]>` behind an Ingress, else `http://localhost:<ui.service.port>`, which opens only where the port-forward runs; with `ui.enabled` false, no links. Set an address people's phones reach |
+| `chat.uiURL` | the UI's address `thopus-chat`'s posts link each Task's and Unit's page under (`--ui-url`), http(s) with no user, query or fragment; empty, the UI's own: `<ui.sessionBinaryScheme>://<ui.allowedHosts[0]>` behind an Ingress, else `http://localhost:<ui.service.port>`, which opens only where the port-forward runs; with `ui.enabled` false, no links. Set an address people's phones reach |
 | `chat.homeserverURL` | the homeserver of a Chat that names none, the operator's `--chat-homeserver`; empty, the in-cluster one with `chat.homeserver.enabled`, else none |
 | `chat.slack.apiURL` | Slack's Web API, where a Chat with `host: slack` is made and read: the operator's `--chat-slack-api-url`, rendered with or without `chat.enabled`, http(s) with no user, query or fragment; default `https://slack.com/api`, empty the operator's own default ([Chat on Slack](#chat-on-slack)) |
-| `requests.linear.apiURL` | Linear's GraphQL API, where a Brief's Linear request source is read and answered: the operator's `--linear-api-url`, http(s) with no user, query or fragment; default `https://api.linear.app/graphql`, empty the operator's own default ([Requests from Linear and Jira](#requests-from-linear-and-jira)) |
-| `requests.jira.apiURL` | Atlassian's API gateway, where a Brief's Jira request source is read and answered at `<url>/ex/jira/<cloudID>`: the operator's `--jira-api-url`, https only, with no user, query or fragment; default `https://api.atlassian.com`, empty the operator's own default |
+| `requests.linear.apiURL` | Linear's GraphQL API, where a Problem's Linear request source is read and answered: the operator's `--linear-api-url`, http(s) with no user, query or fragment; default `https://api.linear.app/graphql`, empty the operator's own default ([Requests from Linear and Jira](#requests-from-linear-and-jira)) |
+| `requests.jira.apiURL` | Atlassian's API gateway, where a Problem's Jira request source is read and answered at `<url>/ex/jira/<cloudID>`: the operator's `--jira-api-url`, https only, with no user, query or fragment; default `https://api.atlassian.com`, empty the operator's own default |
 | `chat.homeserver.enabled` | with `chat.enabled`, the in-cluster homeserver (default off): Tuwunel as StatefulSet and Service `<release>-matrix` on 8008, federation and registration off; `image` (pinned by `digest`), `serverName` (default `thopus.internal`), `persistence`, `resources`, `config` (more `TUWUNEL_*` settings), `waitSeconds` |
 | `chat.homeserver.bot`, `chat.homeserver.accounts` | the bot's `localpart` (`thopus`) and the Secret its token goes in (`secretName`, `matrix-bot`) in each of `gitea.projects` and `namespaces`; people's accounts by localpart, each with a first password in Secret `<release>-matrix-account-<name>` |
 | `metrics`, `prometheus`, `networkPolicy` | the generated metrics endpoint, ServiceMonitor and NetworkPolicy |
@@ -505,7 +505,7 @@ has no signature, and the policy refuses it: upgrade first.
 
 ### Git providers
 
-Each Project namespace needs a GitProvider: where its Containers' repositories
+Each Project namespace needs a GitProvider: where its Units' repositories
 are created. `gitea.projects` makes them for the release's Gitea; for a Gitea
 of your own (`gitea.enabled=false`), the chart can create them:
 
@@ -537,7 +537,7 @@ that still sets them fails to render and says what to do.
 
 `packages`, optional on a `gitProviders[]` entry and on a `gitea.projects[]`
 object, is the GitProvider's `spec.packages`: the npm scope and registry and
-the PyPI index the agents' pods install from and the published Containers
+the PyPI index the agents' pods install from and the published Units
 publish to. Unset, they are the host's own package registries, read with the
 GitProvider's token. A registry of your own names a Secret you make, with key
 `token` (publishes; only the operator reads it) and, optionally, `readToken`

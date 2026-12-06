@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 // Command thopus-session registers the work in a devcontainer as a Session on its
-// Container, so humans and agents show up in the thopus model.
+// Unit, so humans and agents show up in the thopus model.
 //
 //	thopus-session run    register a Session and keep it alive until stopped
 //	thopus-session start  the same, in the background (for postStartCommand)
@@ -39,11 +39,11 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/sessionclient"
 )
 
-const usage = `thopus-session registers the work in a devcontainer as a Session on its Container.
+const usage = `thopus-session registers the work in a devcontainer as a Session on its Unit.
 
 Usage:
   thopus-session run   [flags]   register a Session and keep it alive until stopped
@@ -68,7 +68,7 @@ func main() {
 	var f flags
 	flag.StringVar(&f.identity, "identity", "",
 		"Path to the repository's .thopus.yaml (default: the nearest one above the working directory)")
-	flag.StringVar(&f.actor, "actor", envOr("THOPUS_SESSION_ACTOR", string(c4v1beta1.ActorHuman)),
+	flag.StringVar(&f.actor, "actor", envOr("THOPUS_SESSION_ACTOR", string(factoryv1beta1.ActorHuman)),
 		"Who is working: agent or human")
 	flag.StringVar(&f.summary, "summary", os.Getenv("THOPUS_SESSION_SUMMARY"), "One line about the work")
 	flag.DurationVar(&f.heartbeat, "heartbeat", sessionclient.DefaultHeartbeat, "How often to report in")
@@ -121,7 +121,7 @@ func run(f flags, log *slog.Logger) error {
 	if err := clientgoscheme.AddToScheme(scheme); err != nil {
 		return err
 	}
-	if err := c4v1beta1.AddToScheme(scheme); err != nil {
+	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		return err
 	}
 	c, err := client.New(cfg, client.Options{Scheme: scheme})
@@ -135,12 +135,12 @@ func run(f flags, log *slog.Logger) error {
 
 func options(f flags, log *slog.Logger) (sessionclient.Options, error) {
 	opts := sessionclient.Options{
-		Actor:     c4v1beta1.Actor(f.actor),
+		Actor:     factoryv1beta1.Actor(f.actor),
 		Summary:   f.summary,
 		Heartbeat: f.heartbeat,
 		Log:       log,
 	}
-	if opts.Actor != c4v1beta1.ActorAgent && opts.Actor != c4v1beta1.ActorHuman {
+	if opts.Actor != factoryv1beta1.ActorAgent && opts.Actor != factoryv1beta1.ActorHuman {
 		return opts, fmt.Errorf("actor must be agent or human, not %q", f.actor)
 	}
 	path := f.identity

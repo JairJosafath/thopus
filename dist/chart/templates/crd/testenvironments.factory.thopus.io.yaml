@@ -629,11 +629,6 @@ spec:
                       type: string
                     commit:
                       type: string
-                    container:
-                      description: |-
-                        container is the Container on whose repository the lease's branch
-                        is.
-                      type: string
                     costMilliUSD:
                       description: costMilliUSD is what the run cost, by the provider's
                         count.
@@ -675,6 +670,11 @@ spec:
                       type: string
                     type:
                       description: type is the test package's type, such as instrumentation.
+                      type: string
+                    unit:
+                      description: |-
+                        unit is the Unit on whose repository the lease's branch
+                        is.
                       type: string
                     url:
                       description: url is the run on the provider's console.

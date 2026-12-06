@@ -31,25 +31,25 @@ import (
 )
 
 const (
-	guideBriefSection = "## Without a token"
-	verifyBriefStep   = "Getting started: a Brief without a token"
+	guideProblemSection = "## Without a token"
+	verifyProblemStep   = "Getting started: a Problem without a token"
 )
 
-// TestVerifyReleaseFollowsTheGuidesBrief holds Verify Release's Brief step to
-// docs/getting-started/quickstart.md's "Without a token" (#1083), so an install's Brief
+// TestVerifyReleaseFollowsTheGuidesProblem holds Verify Release's Problem step to
+// docs/getting-started/quickstart.md's "Without a token" (#1083), so an install's Problem
 // reaches a release with the published chart and the guide alone: the step
 // runs every command of the section, in order, kubectl as $KUBECTL, from the
 // guide's clone; it changes the cluster and Gitea with nothing else; the
-// sample the guide applies is the Brief and the Crew it waits on; and the
+// sample the guide applies is the Problem and the Crew it waits on; and the
 // script parses.
-func TestVerifyReleaseFollowsTheGuidesBrief(t *testing.T) {
+func TestVerifyReleaseFollowsTheGuidesProblem(t *testing.T) {
 	root := filepath.Join("..", "..")
-	commands := guideCommands(t, readFile(t, root, "docs", "getting-started", "quickstart.md"), guideBriefSection)
+	commands := guideCommands(t, readFile(t, root, "docs", "getting-started", "quickstart.md"), guideProblemSection)
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
-	step := verifyReleaseStep(t, workflow, verifyBriefStep)
+	step := verifyReleaseStep(t, workflow, verifyProblemStep)
 	if step.WorkingDirectory != "guide" {
 		t.Errorf("step %q runs in %q; want guide, the guide's clone, where its paths hold",
-			verifyBriefStep, step.WorkingDirectory)
+			verifyProblemStep, step.WorkingDirectory)
 	}
 
 	// A line continued with a backslash is checked whole.
@@ -70,7 +70,7 @@ func TestVerifyReleaseFollowsTheGuidesBrief(t *testing.T) {
 	for _, c := range commands {
 		i := slices.IndexFunc(lines[at:], func(l string) bool { return runs(l, c) })
 		if i < 0 {
-			t.Errorf("step %q doesn't run the guide's %q, as $KUBECTL, after the commands before it", verifyBriefStep, c)
+			t.Errorf("step %q doesn't run the guide's %q, as $KUBECTL, after the commands before it", verifyProblemStep, c)
 			continue
 		}
 		at += i + 1
@@ -78,34 +78,35 @@ func TestVerifyReleaseFollowsTheGuidesBrief(t *testing.T) {
 
 	for _, line := range lines {
 		if strings.Contains(" "+line, " kubectl ") {
-			t.Errorf("step %q runs kubectl itself, not $KUBECTL: %s", verifyBriefStep, line)
+			t.Errorf("step %q runs kubectl itself, not $KUBECTL: %s", verifyProblemStep, line)
 		}
 		if curlWrite.MatchString(line) {
-			t.Errorf("step %q writes to Gitea, which the guide doesn't: %s", verifyBriefStep, line)
+			t.Errorf("step %q writes to Gitea, which the guide doesn't: %s", verifyProblemStep, line)
 		}
 		if !kubectlWrites(line) {
 			continue
 		}
 		if !slices.ContainsFunc(commands, func(c string) bool { return runs(line, c) }) {
 			t.Errorf("step %q changes the cluster with a command the guide's %q doesn't have: %s",
-				verifyBriefStep, guideBriefSection, line)
+				verifyProblemStep, guideProblemSection, line)
 		}
 	}
 
-	var sample, brief, crew string
+	var sample, problem, crew string
 	for _, c := range commands {
 		if m := regexp.MustCompile(`^kubectl apply -f (\S+)$`).FindStringSubmatch(c); m != nil {
 			sample = m[1]
 		}
-		if m := regexp.MustCompile(` wait brief/(\S+) `).FindStringSubmatch(c); m != nil {
-			brief = m[1]
+		if m := regexp.MustCompile(` wait problem/(\S+) `).FindStringSubmatch(c); m != nil {
+			problem = m[1]
 		}
 		if m := regexp.MustCompile(` wait crew/(\S+) `).FindStringSubmatch(c); m != nil {
 			crew = m[1]
 		}
 	}
-	if sample == "" || brief == "" || crew == "" {
-		t.Fatalf("%q applies %q, waits for Brief %q and Crew %q; want all three", guideBriefSection, sample, brief, crew)
+	if sample == "" || problem == "" || crew == "" {
+		t.Fatalf("%q applies %q, waits for Problem %q and Crew %q; want all three",
+			guideProblemSection, sample, problem, crew)
 	}
 	var obj struct {
 		Kind     string `yaml:"kind"`
@@ -117,12 +118,12 @@ func TestVerifyReleaseFollowsTheGuidesBrief(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(readFile(t, root, sample)), &obj); err != nil {
 		t.Fatalf("%s: %v", sample, err)
 	}
-	if obj.Kind != "Brief" || obj.Metadata.Name != brief {
-		t.Errorf("%s is %s %s; the guide waits for Brief %s", sample, obj.Kind, obj.Metadata.Name, brief)
+	if obj.Kind != "Problem" || obj.Metadata.Name != problem {
+		t.Errorf("%s is %s %s; the guide waits for Problem %s", sample, obj.Kind, obj.Metadata.Name, problem)
 	}
-	// The stand-in names its Container, and the Crew with it, after the Brief.
-	if want := strings.TrimPrefix(brief, model.BriefRepository("")); crew != want {
-		t.Errorf("the guide waits for Crew %s; the stand-in names Brief %s's Container and Crew %s", crew, brief, want)
+	// The stand-in names its Unit, and the Crew with it, after the Problem.
+	if want := strings.TrimPrefix(problem, model.ProblemRepository("")); crew != want {
+		t.Errorf("the guide waits for Crew %s; the stand-in names Problem %s's Unit and Crew %s", crew, problem, want)
 	}
 	for _, role := range []string{"planner", "implementer", "reviewer"} {
 		if obj.Spec.Agents[role].Name != "stand-in" {
@@ -133,13 +134,13 @@ func TestVerifyReleaseFollowsTheGuidesBrief(t *testing.T) {
 	bash := exec.Command("bash", "-n")
 	bash.Stdin = strings.NewReader(step.Run)
 	if out, err := bash.CombinedOutput(); err != nil {
-		t.Errorf("step %q doesn't parse: %v\n%s", verifyBriefStep, err, out)
+		t.Errorf("step %q doesn't parse: %v\n%s", verifyProblemStep, err, out)
 	}
 }
 
 // TestStandInReleasesOnTheChartsCatalog holds the guide's "Without a token" to
 // what the stand-in plans on the chart's catalog: the Framework and the
-// Deployment the guide names, and a Container it releases (#1083).
+// Deployment the guide names, and a Unit it releases (#1083).
 func TestStandInReleasesOnTheChartsCatalog(t *testing.T) {
 	root := filepath.Join("..", "..")
 	var values struct {
@@ -163,7 +164,7 @@ func TestStandInReleasesOnTheChartsCatalog(t *testing.T) {
 		catalog = append(catalog, model.CatalogEntry{Side: e.Kind, Name: e.Name, SupportedTypes: e.Spec.SupportedTypes,
 			SupportedFrameworks: e.Spec.SupportedFrameworks, DeploysItself: e.Spec.DeploysItself})
 	}
-	workspace, err := model.BriefWorkspaceFiles(model.BriefWorkspace{Brief: "stand-in-demo", Idea: "A small tool.",
+	workspace, err := model.ProblemWorkspaceFiles(model.ProblemWorkspace{Problem: "stand-in-demo", Idea: "A small tool.",
 		Namespace: "webshop", GitProvider: "gitea", Catalog: catalog})
 	if err != nil {
 		t.Fatal(err)
@@ -176,21 +177,21 @@ func TestStandInReleasesOnTheChartsCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	i := slices.IndexFunc(plan.Objects, func(o model.PlanObject) bool { return o.Kind == model.KindContainer })
+	i := slices.IndexFunc(plan.Objects, func(o model.PlanObject) bool { return o.Kind == model.KindUnit })
 	if i < 0 {
-		t.Fatalf("the stand-in adds no Container on the chart's catalog: %v", files)
+		t.Fatalf("the stand-in adds no Unit on the chart's catalog: %v", files)
 	}
-	container := plan.Objects[i]
-	if container.Deployment == "" || !slices.Contains(plan.Releases, container.Name) {
+	unit := plan.Objects[i]
+	if unit.Deployment == "" || !slices.Contains(plan.Releases, unit.Name) {
 		t.Fatalf("on the chart's catalog the stand-in adds %s on %s with Deployment %q and releases %v; "+
-			"want a Deployment and the Container released",
-			container.Name, container.Framework, container.Deployment, plan.Releases)
+			"want a Deployment and the Unit released",
+			unit.Name, unit.Framework, unit.Deployment, plan.Releases)
 	}
-	section := guideSection(t, readFile(t, root, "docs", "getting-started", "quickstart.md"), guideBriefSection)
-	if says := "`" + container.Framework + "` with\n`" + container.Deployment + "`"; !strings.Contains(section, says) &&
+	section := guideSection(t, readFile(t, root, "docs", "getting-started", "quickstart.md"), guideProblemSection)
+	if says := "`" + unit.Framework + "` with\n`" + unit.Deployment + "`"; !strings.Contains(section, says) &&
 		!strings.Contains(section, strings.ReplaceAll(says, "\n", " ")) {
 		t.Errorf("%q doesn't say the stand-in takes %s with %s, as it does on the chart's catalog",
-			guideBriefSection, container.Framework, container.Deployment)
+			guideProblemSection, unit.Framework, unit.Deployment)
 	}
 }
 
@@ -375,24 +376,24 @@ func readFile(t *testing.T, root string, path ...string) string {
 	return string(data)
 }
 
-// TestVerifyReleaseFailsAStandInThatStoppedReleasing runs the Brief step's
-// script on a stub kubectl whose Brief plans at once and whose Crew lacks
+// TestVerifyReleaseFailsAStandInThatStoppedReleasing runs the Problem step's
+// script on a stub kubectl whose Problem plans at once and whose Crew lacks
 // spec.tagReleases (#1240). Before v0.24.0 the stand-in released nothing, so
 // the step stops at the Crew's first Task and passes; from v0.24.0 on it
 // fails and prints the Crew's spec, so a regression that loses the Crew's
-// tagReleases (the sample, the stand-in's plan or the Brief's Crew settings)
+// tagReleases (the sample, the stand-in's plan or the Problem's Crew settings)
 // can't pass Verify Release at the first Task. A Crew that releases is
 // followed to its release run.
 func TestVerifyReleaseFailsAStandInThatStoppedReleasing(t *testing.T) {
 	root := filepath.Join("..", "..")
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
-	step := verifyReleaseStep(t, workflow, verifyBriefStep)
+	step := verifyReleaseStep(t, workflow, verifyProblemStep)
 	dir := t.TempDir()
 	script := filepath.Join(dir, "step.sh")
 	if err := os.WriteFile(script, []byte(step.Run), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	// The step's reads, answered: the Brief is Planned with Container and Crew
+	// The step's reads, answered: the Problem is Planned with Unit and Crew
 	// stand-in-demo and issue 7, the Crew's tagReleases is $STUB_TAG_RELEASES,
 	// its first Task exists, and its release run has Failed. Writes and waits
 	// succeed silently.
@@ -400,7 +401,7 @@ func TestVerifyReleaseFailsAStandInThatStoppedReleasing(t *testing.T) {
 	if err := os.WriteFile(kubectl, []byte(`#!/usr/bin/env bash
 case "$*" in
   *'{.status.phase}'*) printf Planned ;;
-  *'kind=="Container"'*|*'kind=="Crew"'*) printf stand-in-demo ;;
+  *'kind=="Unit"'*|*'kind=="Crew"'*) printf stand-in-demo ;;
   *'issues[0].number'*) printf 7 ;;
   *'{.spec.tagReleases}'*) printf '%s' "$STUB_TAG_RELEASES" ;;
   *'{.spec}'*) printf '{"repository":"webshop/stand-in-demo","tagReleases":false}' ;;
@@ -411,11 +412,11 @@ esac
 		t.Fatal(err)
 	}
 	guide := filepath.Join(dir, "guide")
-	if err := os.MkdirAll(filepath.Join(guide, "config", "samples", "brief"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(guide, "config", "samples", "problem"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	sample := filepath.Join(guide, "config", "samples", "brief", "stand-in.yaml")
-	if err := os.WriteFile(sample, []byte("kind: Brief\n"), 0o600); err != nil {
+	sample := filepath.Join(guide, "config", "samples", "problem", "stand-in.yaml")
+	if err := os.WriteFile(sample, []byte("kind: Problem\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	cases := []struct {

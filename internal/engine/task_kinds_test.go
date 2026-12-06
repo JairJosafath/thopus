@@ -47,7 +47,7 @@ func (w *taskWorld) ended(round int, role string) bool {
 	return slices.ContainsFunc(w.rt.Work.Ends(), func(e fake.End) bool { return e.Round == round && e.Role == role })
 }
 
-// #336: a Plan Task's planner runs on the Brief round's branch, its pushed
+// #336: a Plan Task's planner runs on the Problem round's branch, its pushed
 // plan waits in Checking for the runtime's check, a refused plan costs a
 // round with the refusals as feedback, and an accepted one ends the Task
 // Merged, PlanAccepted; none of it reaches the host. Before slice 9 the
@@ -86,10 +86,10 @@ func TestTaskTickRunsAPlanTaskToItsRuntimesCheck336(t *testing.T) {
 	}
 	w.want(w.tickWith(nil), model.ActionWait, model.TaskChecking)
 
-	checked, refusals = "sha-p1", "Container/web: type is missing"
+	checked, refusals = "sha-p1", "Unit/web: type is missing"
 	res = w.tickWith(nil)
 	w.want(res, model.ActionRetry, model.TaskImplementing)
-	if res.Record.Progress.Round != 2 || res.Record.Progress.Feedback != "The Brief refused the plan:\n"+refusals {
+	if res.Record.Progress.Round != 2 || res.Record.Progress.Feedback != "The Problem refused the plan:\n"+refusals {
 		t.Fatalf("record %+v, want round 2 with the refusals as feedback", res.Record.Progress)
 	}
 	if !slices.Equal(said, []model.TaskAction{model.ActionRetry}) {
@@ -104,7 +104,7 @@ func TestTaskTickRunsAPlanTaskToItsRuntimesCheck336(t *testing.T) {
 	refusals = ""
 	res = w.tickWith(nil)
 	w.want(res, model.ActionPlanAccepted, model.TaskMerged)
-	if res.Record.Reason != "PlanAccepted" || res.Record.Message != "The Brief accepted the plan" {
+	if res.Record.Reason != "PlanAccepted" || res.Record.Message != "The Problem accepted the plan" {
 		t.Errorf("record %+v, want it ended PlanAccepted", res.Record)
 	}
 }
@@ -225,7 +225,7 @@ func TestTaskTickLeavesATriagesWordsAndDecisionToTheRuntime336(t *testing.T) {
 			w.want(w.tickWith(w.g), model.ActionStartImplement, model.TaskImplementing)
 			w.rt.Work.SetRun(w.in.Task, 1, model.RoleTriager, model.RunState{Started: true, Done: true,
 				Result: tc.result})
-			before := len(w.g.Issue(owner, container, w.in.Issue).Comments)
+			before := len(w.g.Issue(owner, unit, w.in.Issue).Comments)
 			res := w.tickWith(w.g)
 			if res.Record.Progress.Phase != tc.phase {
 				t.Fatalf("record %+v, want %s", res.Record, tc.phase)
@@ -233,7 +233,7 @@ func TestTaskTickLeavesATriagesWordsAndDecisionToTheRuntime336(t *testing.T) {
 			if !slices.Equal(said, tc.said) {
 				t.Errorf("said %v, want %v", said, tc.said)
 			}
-			comments := w.g.Issue(owner, container, w.in.Issue).Comments
+			comments := w.g.Issue(owner, unit, w.in.Issue).Comments
 			switch tc.phase {
 			case model.TaskFailed:
 				if len(comments) != before {

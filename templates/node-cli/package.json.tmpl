@@ -1,12 +1,12 @@
 {
-  "name": "{{ .NpmScope }}/{{ .Container }}",
-  "description": "The {{ .Container }} command-line program of {{ .SoftwareSystem }}.",
+  "name": "{{ .NpmScope }}/{{ .Unit }}",
+  "description": "The {{ .Unit }} command-line program of {{ .Problem }}.",
   "version": "0.0.1",
   "private": true,
   "license": "{{ or .License.ID "UNLICENSED" }}",
   "type": "module",
   "bin": {
-    "{{ .Container }}": "out/cli.js"
+    "{{ .Unit }}": "out/cli.js"
   },
   "files": [
     "out/cli.js",

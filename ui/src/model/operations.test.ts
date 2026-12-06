@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { Condition, Container } from '../k8s/types'
+import type { Condition, Unit } from '../k8s/types'
 import { describeRetention, operationsOf } from './operations'
 
-function container(spec?: Container['spec']['operations'], status?: Container['status'] & object): Container {
+function unit(spec?: Unit['spec']['operations'], status?: Unit['status'] & object): Unit {
   return {
     metadata: { name: 'orders-api', namespace: 'webshop' },
     spec: {
-      softwareSystemRef: { name: 'webshop-core' },
+      problemRef: { name: 'webshop-core' },
       type: 'service',
       gitProviderRef: { name: 'gitea' },
       frameworkRef: { name: 'python-fastapi' },
@@ -16,7 +16,7 @@ function container(spec?: Container['spec']['operations'], status?: Container['s
   }
 }
 
-const values = (c: Container) => Object.fromEntries(operationsOf(c).rows.map((r) => [r.key, r.value]))
+const values = (c: Unit) => Object.fromEntries(operationsOf(c).rows.map((r) => [r.key, r.value]))
 
 describe('describeRetention', () => {
   it('names zero point-in-time recovery only', () => {
@@ -34,9 +34,9 @@ const rendered = {
 
 describe('operationsOf', () => {
   it('shows the spec as written, nothing filled in, before the operator resolves it (#1210)', () => {
-    const view = operationsOf(container())
+    const view = operationsOf(unit())
     expect(view.resolved).toBe(false)
-    expect(values(container())).toEqual({
+    expect(values(unit())).toEqual({
       retention: 'default',
       copy: 'default',
       rpo: 'default',
@@ -48,7 +48,7 @@ describe('operationsOf', () => {
 
   it('shows what the spec sets and marks only the fields left out as defaults', () => {
     const view = operationsOf(
-      container({ backups: { retentionDays: 0, copyToRegion: 'eu-west-1' }, recovery: { rpo: '15m' } }),
+      unit({ backups: { retentionDays: 0, copyToRegion: 'eu-west-1' }, recovery: { rpo: '15m' } }),
     )
     expect(view.resolved).toBe(false)
     expect(view.rows.map((r) => [r.key, r.value, r.isDefault])).toEqual([
@@ -61,7 +61,7 @@ describe('operationsOf', () => {
   })
 
   it('shows status.operations, every field filled in, once the operator resolved it (#1210)', () => {
-    const view = operationsOf(container({ alerts: { email: 'ops@example.com' } }, { operations: rendered }))
+    const view = operationsOf(unit({ alerts: { email: 'ops@example.com' } }, { operations: rendered }))
     expect(view.resolved).toBe(true)
     expect(view.rows.map((r) => [r.key, r.value, r.isDefault])).toEqual([
       ['retention', '35 days', true],
@@ -79,13 +79,13 @@ describe('operationsOf', () => {
       reason: 'ChangedAfterScaffold',
       message: 'spec.operations changed after the scaffold',
     }
-    const c = container({ backups: { retentionDays: 90 } }, { operations: rendered, conditions: [changed] })
+    const c = unit({ backups: { retentionDays: 90 } }, { operations: rendered, conditions: [changed] })
     expect(values(c).retention).toBe('35 days')
     expect(operationsOf(c).rows.some((r) => r.isDefault)).toBe(false)
   })
 
   it('reads an empty region or email written out as left out', () => {
-    const c = container({ backups: { copyToRegion: '' }, alerts: { email: '' } })
+    const c = unit({ backups: { copyToRegion: '' }, alerts: { email: '' } })
     const rows = operationsOf(c).rows
     expect(rows.find((r) => r.key === 'copy')).toMatchObject({ value: 'default', isDefault: true })
     expect(rows.find((r) => r.key === 'alerts')).toMatchObject({ value: 'default', isDefault: true })
@@ -99,8 +99,8 @@ describe('operationsOf', () => {
       message: 'spec.operations changed after the scaffold',
     }
     const ok: Condition = { type: 'OperationsApplied', status: 'True', reason: 'AppliedAtScaffold' }
-    expect(operationsOf(container(undefined, { conditions: [changed] })).notApplied).toEqual(changed)
-    expect(operationsOf(container(undefined, { conditions: [ok] })).notApplied).toBeUndefined()
-    expect(operationsOf(container()).notApplied).toBeUndefined()
+    expect(operationsOf(unit(undefined, { conditions: [changed] })).notApplied).toEqual(changed)
+    expect(operationsOf(unit(undefined, { conditions: [ok] })).notApplied).toBeUndefined()
+    expect(operationsOf(unit()).notApplied).toBeUndefined()
   })
 })

@@ -298,7 +298,7 @@ func TestStandardUpdateNames(t *testing.T) {
 func TestStandardUpdateBody(t *testing.T) {
 	paths := []string{"AGENTS.md", "docs/agents/implementer.md"}
 	closing := "The operator merges this pull request itself once CI passes. " +
-		"Close it to drop the update until the Standard's ref or the Container's checks change again."
+		"Close it to drop the update until the Standard's ref or the Unit's checks change again."
 	for _, tt := range []struct {
 		name    string
 		merged  []string
@@ -379,8 +379,8 @@ func TestStandardUpdateBodyChangingChecks(t *testing.T) {
 }
 
 func TestStandardUpdateBodyLeftOut(t *testing.T) {
-	take := "kubectl -n shop annotate container orders-api factory.thopus.io/standard-take=v1.2.1"
-	keep := "kubectl -n shop annotate container orders-api factory.thopus.io/standard-keep=v1.2.1"
+	take := "kubectl -n shop annotate unit orders-api factory.thopus.io/standard-take=v1.2.1"
+	keep := "kubectl -n shop annotate unit orders-api factory.thopus.io/standard-keep=v1.2.1"
 	makefile := LeftOutFile{Path: "Makefile", Ref: "v1.1.6",
 		Diff: []string{"@@ -1,2 +1,2 @@", " check:", "-\ttrue", "+\tmake lint test"},
 		Take: TakenFile{Path: "Makefile", Dropped: [][]string{{"\tpytest\n"}}}}
@@ -620,7 +620,7 @@ func TestEffectiveChecks(t *testing.T) {
 		{ChecksEveryChange, true, ChecksEveryChange},
 		{ChecksBeforeRelease, false, ChecksEveryChange},
 		{ChecksBeforeRelease, true, ChecksBeforeRelease},
-		// A Container read before the field had a default asks for nothing.
+		// A Unit read before the field had a default asks for nothing.
 		{"", true, ChecksEveryChange},
 	}
 	for _, tt := range tests {

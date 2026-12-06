@@ -1,38 +1,38 @@
 // The pages of the catalog and the Git hosts: a Standard, Compute or
-// Deployment (its template, what it supports, the Containers that name it;
+// Deployment (its template, what it supports, the Units that name it;
 // with UI actions on, a Standard's ref bump, StandardActions; the schedules a
 // Standard proposes and the Crews that use each name, read-only), a Bundle (its
-// four entries, the types they share, the Containers that name it), a Domain
-// (its template, the systems that name it and how many of their Containers
+// four entries, the types they share, the Units that name it), a Domain
+// (its template, the Problems that name it and how many of their Units
 // were scaffolded with it), a GitProvider (where repositories go, and its Secret's name: the UI never
 // reads Secrets), and the Project page's list of them, where a refused read
 // of any of these kinds says so.
 
-import { problemsOf, readOf, unreadOf, type Connection, type StoryData } from '../../k8s/sources'
+import { troublesOf, readOf, unreadOf, type Connection, type StoryData } from '../../k8s/sources'
 import type { ReactNode } from 'react'
 import {
   RESOURCES,
   type Bundle,
   type CatalogEntry,
-  type Container,
+  type Unit,
   type Crew,
   type Domain,
   type GitProvider,
-  type SoftwareSystem,
+  type Problem,
   type Standard,
 } from '../../k8s/types'
 import { bundleEntries, bundleTypes, choicesOf, type BundleSide, type Catalog } from '../../model/choices'
-import { describeContainerType } from '../../model/describe'
+import { describeUnitType } from '../../model/describe'
 import { proposalUse } from '../../model/schedules'
 import { ObjectHeader, type ChildRef } from '../ObjectHeader'
 import { FIELD_NAME, ProposalFacts } from './CrewPage'
 import { pageHref, projectCrumb } from './links'
-import { ReadProblem } from './ReadProblem'
+import { ReadTrouble } from './ReadTrouble'
 
 type CatalogKind = 'Standard' | 'Compute' | 'Deployment'
 
-/** Which Container choice names an entry of each kind: its spec's ref, or what its Bundle expanded to. */
-const REF: Record<CatalogKind | 'Bundle' | 'GitProvider', (c: Container) => string | undefined> = {
+/** Which Unit choice names an entry of each kind: its spec's ref, or what its Bundle expanded to. */
+const REF: Record<CatalogKind | 'Bundle' | 'GitProvider', (c: Unit) => string | undefined> = {
   Standard: (c) => choicesOf(c).standard,
   Compute: (c) => choicesOf(c).compute,
   Deployment: (c) => choicesOf(c).deployment,
@@ -40,14 +40,14 @@ const REF: Record<CatalogKind | 'Bundle' | 'GitProvider', (c: Container) => stri
   GitProvider: (c) => c.spec.gitProviderRef.name,
 }
 
-/** The Containers that name this entry, each linked to its page. */
-function usedBy(kind: CatalogKind | 'Bundle' | 'GitProvider', name: string, containers: Container[]): ChildRef[] {
-  return containers
+/** The Units that name this entry, each linked to its page. */
+function usedBy(kind: CatalogKind | 'Bundle' | 'GitProvider', name: string, units: Unit[]): ChildRef[] {
+  return units
     .filter((c) => REF[kind](c) === name)
     .map((c) => ({
-      kind: 'Container',
+      kind: 'Unit',
       name: c.metadata.name,
-      href: pageHref(c.metadata.namespace ?? '', 'Container', c.metadata.name),
+      href: pageHref(c.metadata.namespace ?? '', 'Unit', c.metadata.name),
       note: c.status?.phase ?? 'no status yet',
     }))
 }
@@ -55,14 +55,14 @@ function usedBy(kind: CatalogKind | 'Bundle' | 'GitProvider', name: string, cont
 export function CatalogPage({
   kind,
   entry,
-  containers,
+  units,
   crews = [],
   connection,
   actions,
 }: {
   kind: CatalogKind
   entry: CatalogEntry | Standard
-  containers: Container[]
+  units: Unit[]
   /** The namespace's Crews: a Standard's page says which of them use a proposal's name. */
   crews?: Crew[]
   /** Says a refused read of the Crews, in the panel that would list them. */
@@ -81,8 +81,8 @@ export function CatalogPage({
         namespace={ns}
         title={entry.spec.displayName}
         breadcrumb={[projectCrumb(ns)]}
-        childrenTitle="Containers that name it"
-        children={usedBy(kind, name, containers)}
+        childrenTitle="Units that name it"
+        children={usedBy(kind, name, units)}
         links={[]}
         sections={{
           overview: (
@@ -105,8 +105,8 @@ export function CatalogPage({
                   ) : null}
                   <dt>Pinned at</dt>
                   <dd className="mono">{entry.spec.template.ref}</dd>
-                  <dt>Container types</dt>
-                  <dd>{entry.spec.supportedTypes.map(describeContainerType).join(', ')}</dd>
+                  <dt>Unit types</dt>
+                  <dd>{entry.spec.supportedTypes.map(describeUnitType).join(', ')}</dd>
                   {standard ? (
                     <>
                       <dt>Frameworks it checks</dt>
@@ -125,7 +125,7 @@ export function CatalogPage({
               </section>
 
               {standard?.spec.schedules?.length ? (
-                <StandardSchedules standard={standard} containers={containers} crews={crews} connection={connection} />
+                <StandardSchedules standard={standard} units={units} crews={crews} connection={connection} />
               ) : null}
             </>
           ),
@@ -142,7 +142,7 @@ function inWords(names: string[]): string {
 
 /**
  * The schedules a Standard proposes, each as the Crew's page words it
- * (ProposalFacts), with the Crews of its Containers that have a schedule of
+ * (ProposalFacts), with the Crews of its Units that have a schedule of
  * that name. Read-only: a proposal is taken on a Crew's page, where the
  * time zone is asked. The name is all that links a Crew's schedule to a
  * proposal, so a row says a Crew has a schedule of the name and whether it
@@ -150,20 +150,20 @@ function inWords(names: string[]): string {
  */
 function StandardSchedules({
   standard,
-  containers,
+  units,
   crews,
   connection,
 }: {
   standard: Standard
-  containers: Container[]
+  units: Unit[]
   crews: Crew[]
   connection?: Connection
 }) {
   const ns = standard.metadata.namespace ?? ''
-  // Which Crews use a name needs both the Crews and the Containers (whose Standard a Crew follows): a read
+  // Which Crews use a name needs both the Crews and the Units (whose Standard a Crew follows): a read
   // still under way or refused would show every proposal as used by none, so say that instead of a count.
-  const needed = [RESOURCES.crews, RESOURCES.containers]
-  const problems = connection ? problemsOf(connection, ...needed) : []
+  const needed = [RESOURCES.crews, RESOURCES.units]
+  const troubles = connection ? troublesOf(connection, ...needed) : []
   const reading = connection ? !readOf(connection, ...needed) : false
   return (
     <section className="panel" aria-labelledby="standard-schedules">
@@ -171,18 +171,18 @@ function StandardSchedules({
         Schedules it proposes
       </h2>
       <p className="panel-text">
-        It proposes these to the Crews of its Containers. A proposal files nothing: a Crew works one once it has a
-        schedule of that name, which is then the Crew’s own to change. A proposal is taken on a Crew’s page.
+        It proposes these to the Crews of its Units. A proposal files nothing: a Crew works one once it has a schedule
+        of that name, which is then the Crew’s own to change. A proposal is taken on a Crew’s page.
       </p>
-      {problems.map((p) => (
-        <ReadProblem key={p.what} problem={p} />
+      {troubles.map((p) => (
+        <ReadTrouble key={p.what} trouble={p} />
       ))}
       <ol className="routes">
-        {proposalUse(standard, containers, crews).map(({ proposal, users }) => (
+        {proposalUse(standard, units, crews).map(({ proposal, users }) => (
           <li key={proposal.name}>
             <ProposalFacts proposal={proposal} zoneNote="A Crew that takes it gives the zone it reads it in." />
-            {problems.length ? null : reading ? (
-              <div className="muted">Reading the Crews and Containers.</div>
+            {troubles.length ? null : reading ? (
+              <div className="muted">Reading the Crews and Units.</div>
             ) : users.length ? (
               <div className="muted">
                 Crews with a schedule of this name:{' '}
@@ -199,7 +199,7 @@ function StandardSchedules({
                 ))}
               </div>
             ) : (
-              <div className="muted">No Crew of its Containers has a schedule of this name.</div>
+              <div className="muted">No Crew of its Units has a schedule of this name.</div>
             )}
           </li>
         ))}
@@ -217,19 +217,19 @@ const SIDE_TITLE: Record<BundleSide, string> = {
 
 /**
  * A Bundle's page: the entries it names, each linked to its page where it has
- * one and said to be missing when the catalog lacks it, the Container types
+ * one and said to be missing when the catalog lacks it, the Unit types
  * every entry supports (computed here, as the operator does), and the
- * Containers that name it. It has no status, so no conditions and no actions.
+ * Units that name it. It has no status, so no conditions and no actions.
  */
 export function BundlePage({
   bundle,
   catalog,
-  containers,
+  units,
   connection,
 }: {
   bundle: Bundle
   catalog: Catalog
-  containers: Container[]
+  units: Unit[]
   connection: Connection
 }) {
   const ns = bundle.metadata.namespace ?? ''
@@ -248,8 +248,8 @@ export function BundlePage({
         namespace={ns}
         title={bundle.spec.displayName}
         breadcrumb={[projectCrumb(ns)]}
-        childrenTitle="Containers that name it"
-        children={usedBy('Bundle', name, containers)}
+        childrenTitle="Units that name it"
+        children={usedBy('Bundle', name, units)}
         links={[]}
         sections={{
           overview: (
@@ -260,7 +260,7 @@ export function BundlePage({
                 </h2>
                 {bundle.spec.description ? <p className="panel-text">{bundle.spec.description}</p> : null}
                 {unread.map((p) => (
-                  <ReadProblem key={p.what} problem={p} />
+                  <ReadTrouble key={p.what} trouble={p} />
                 ))}
                 <dl className="facts">
                   {entries.map(({ side, name: entryName, entry }) => {
@@ -280,14 +280,14 @@ export function BundlePage({
                     )
                   })}
                   <div className="facts-row">
-                    <dt>Container types</dt>
+                    <dt>Unit types</dt>
                     <dd>
                       {types.length ? (
-                        types.map(describeContainerType).join(', ')
+                        types.map(describeUnitType).join(', ')
                       ) : entries.some((e) => !e.entry) ? (
                         <span className="muted">None: an entry is not in the catalog.</span>
                       ) : (
-                        <span className="muted">None: its entries share no Container type.</span>
+                        <span className="muted">None: its entries share no Unit type.</span>
                       )}
                     </dd>
                   </div>
@@ -301,38 +301,30 @@ export function BundlePage({
   )
 }
 
-/** The systems that name this Domain, each with how many of its Containers were scaffolded with it. */
-function namedBy(name: string, systems: SoftwareSystem[], containers: Container[]): ChildRef[] {
-  return systems
-    .filter((s) => s.spec?.domainRefs?.includes(name))
+/** The Problems that name this Domain, each with how many of its Units were scaffolded with it. */
+function namedBy(name: string, problems: Problem[], units: Unit[]): ChildRef[] {
+  return problems
+    .filter((s) => s.spec.domainRefs?.includes(name))
     .map((s) => {
-      const own = containers.filter((c) => c.spec.softwareSystemRef.name === s.metadata.name)
+      const own = units.filter((c) => c.spec.problemRef.name === s.metadata.name)
       const scaffolded = own.filter((c) => c.status?.scaffoldedDomains?.includes(name)).length
       return {
-        kind: 'SoftwareSystem',
+        kind: 'Problem',
         name: s.metadata.name,
-        href: pageHref(s.metadata.namespace ?? '', 'SoftwareSystem', s.metadata.name),
-        note: `${scaffolded} of ${own.length} Containers scaffolded with it`,
+        href: pageHref(s.metadata.namespace ?? '', 'Problem', s.metadata.name),
+        note: `${scaffolded} of ${own.length} Units scaffolded with it`,
       }
     })
 }
 
 /**
- * A Domain's page: its template, and the systems that name it, each noted
- * with how many of its Containers were scaffolded with it. A Domain is
+ * A Domain's page: its template, and the Problems that name it, each noted
+ * with how many of its Units were scaffolded with it. A Domain is
  * rendered once, at the scaffold (docs/plans/done/domains.md, decision 5), so
- * the Container page says which Domains a repository holds, and its
- * DomainsApplied condition says when its system's differ.
+ * the Unit page says which Domains a repository holds, and its
+ * DomainsApplied condition says when its Problem's differ.
  */
-export function DomainPage({
-  domain,
-  systems,
-  containers,
-}: {
-  domain: Domain
-  systems: SoftwareSystem[]
-  containers: Container[]
-}) {
+export function DomainPage({ domain, problems, units }: { domain: Domain; problems: Problem[]; units: Unit[] }) {
   const ns = domain.metadata.namespace ?? ''
   const name = domain.metadata.name
   return (
@@ -343,8 +335,8 @@ export function DomainPage({
         namespace={ns}
         title={domain.spec.displayName}
         breadcrumb={[projectCrumb(ns)]}
-        childrenTitle="Systems that name it"
-        children={namedBy(name, systems, containers)}
+        childrenTitle="Problems that name it"
+        children={namedBy(name, problems, units)}
         links={[]}
         sections={{
           overview: (
@@ -368,7 +360,7 @@ export function DomainPage({
                   <dt>Lands under</dt>
                   <dd>
                     <span className="mono">docs/agents/domain/{name}/</span>
-                    <span className="muted small"> · in each of its systems’ Containers, once, at their scaffold</span>
+                    <span className="muted small"> · in each of its Problems’ Units, once, at their scaffold</span>
                   </dd>
                 </dl>
               </section>
@@ -384,7 +376,7 @@ export function DomainPage({
  * A GitProvider's page. It shows the fields it names one by one, never the
  * object whole, and of its credentials only the Secret's name.
  */
-export function GitProviderPage({ provider, containers }: { provider: GitProvider; containers: Container[] }) {
+export function GitProviderPage({ provider, units }: { provider: GitProvider; units: Unit[] }) {
   const ns = provider.metadata.namespace ?? ''
   const name = provider.metadata.name
   return (
@@ -394,8 +386,8 @@ export function GitProviderPage({ provider, containers }: { provider: GitProvide
         name={name}
         namespace={ns}
         breadcrumb={[projectCrumb(ns)]}
-        childrenTitle="Containers whose repositories it holds"
-        children={usedBy('GitProvider', name, containers)}
+        childrenTitle="Units whose repositories it holds"
+        children={usedBy('GitProvider', name, units)}
         links={[]}
         sections={{
           overview: (
@@ -459,7 +451,7 @@ export function CatalogList({ ns, data, connection }: { ns: string; data: StoryD
               <dt>{title}</dt>
               <dd>
                 {/* A failed re-watch keeps what it had loaded: say the failure, above the list. */}
-                {unread ? <ReadProblem problem={unread} /> : null}
+                {unread ? <ReadTrouble trouble={unread} /> : null}
                 {items.length ? (
                   <ul className="object-list">
                     {items.map((o) => {

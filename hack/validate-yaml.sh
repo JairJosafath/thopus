@@ -29,13 +29,13 @@ done
 "$KUSTOMIZE" build config/samples/first-app-github >"$OUT/kustomize-first-app-github.yaml"
 ref=$(grep -A1 '^  gitProviderRef:$' "$OUT/kustomize-first-app-github.yaml" | sed -n 's/^    name: //p')
 if [ "$ref" != github ]; then
-	echo "config/samples/first-app-github doesn't put Container orders-cli on GitProvider github" >&2
+	echo "config/samples/first-app-github doesn't put Unit orders-cli on GitProvider github" >&2
 	exit 1
 fi
 
 # The webshop sample's orders-api repository, as the operator scaffolds it.
 rm -rf "$OUT/orders-api"
-go run ./hack/render -out "$OUT/orders-api" -type service -container orders-api -display-name "Orders API" \
+go run ./hack/render -out "$OUT/orders-api" -type service -unit orders-api -display-name "Orders API" \
 	Framework=python-fastapi Standard=python-standard Compute=small Deployment=k8s-manifests Connector=postgres >/dev/null
 "$KUSTOMIZE" build "$OUT/orders-api/deploy/k8s" >"$OUT/orders-api.yaml"
 # postgres runs its database next to the app, both reading the password from
@@ -53,13 +53,13 @@ if [ "$refs" != 2 ]; then
 fi
 # A react-vite web app on the same Compute and Deployment, served by nginx.
 rm -rf "$OUT/storefront"
-go run ./hack/render -out "$OUT/storefront" -type static-site -container storefront -display-name "Storefront" \
+go run ./hack/render -out "$OUT/storefront" -type static-site -unit storefront -display-name "Storefront" \
 	Framework=react-vite Standard=ts-standard Compute=small Deployment=k8s-manifests >/dev/null
 "$KUSTOMIZE" build "$OUT/storefront/deploy/k8s" >"$OUT/storefront.yaml"
 # The webshop's payments-worker, a python-cli worker: a Deployment and no
 # Service (#1468).
 rm -rf "$OUT/payments-worker"
-go run ./hack/render -out "$OUT/payments-worker" -type worker -container payments-worker -display-name "Payments worker" \
+go run ./hack/render -out "$OUT/payments-worker" -type worker -unit payments-worker -display-name "Payments worker" \
 	Framework=python-cli Standard=python-standard Compute=small Deployment=k8s-manifests >/dev/null
 "$KUSTOMIZE" build "$OUT/payments-worker/deploy/k8s" >"$OUT/payments-worker.yaml"
 kinds=$(sed -n 's/^kind: //p' "$OUT/payments-worker.yaml" | sort | tr '\n' ' ')
@@ -70,7 +70,7 @@ fi
 # A python-cli job: a Job and nothing else, annotated for Argo CD to recreate
 # it at each release, with small's patch on it (#1587).
 rm -rf "$OUT/nightly-sync"
-go run ./hack/render -out "$OUT/nightly-sync" -type job -container nightly-sync -display-name "Nightly sync" \
+go run ./hack/render -out "$OUT/nightly-sync" -type job -unit nightly-sync -display-name "Nightly sync" \
 	Framework=python-cli Standard=python-standard Compute=small Deployment=k8s-manifests >/dev/null
 "$KUSTOMIZE" build "$OUT/nightly-sync/deploy/k8s" >"$OUT/nightly-sync.yaml"
 kinds=$(sed -n 's/^kind: //p' "$OUT/nightly-sync.yaml" | sort | tr '\n' ' ')
@@ -87,7 +87,7 @@ done
 # A kubebuilder operator with gitea-release: the Framework's config/default,
 # with small's patch on the manager.
 rm -rf "$OUT/backup-operator"
-go run ./hack/render -out "$OUT/backup-operator" -type operator -container backup-operator -display-name "Backup Operator" \
+go run ./hack/render -out "$OUT/backup-operator" -type operator -unit backup-operator -display-name "Backup Operator" \
 	Framework=go-kubebuilder Standard=go-operator-standard Compute=small Deployment=gitea-release >/dev/null
 "$KUSTOMIZE" build "$OUT/backup-operator/config/default" >"$OUT/backup-operator.yaml"
 

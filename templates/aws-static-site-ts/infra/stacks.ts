@@ -7,9 +7,9 @@ import { stackNameFor } from './standard';
 import type { Tier } from './standard';
 
 /**
- * Every stack of this Container for `tier`, added to `app`. `infra/main.ts`
+ * Every stack of this Unit for `tier`, added to `app`. `infra/main.ts`
  * calls it, then applies the Standard's tags and checks to what it returns.
- * The stack is named after the package, which is the Container, and in
+ * The stack is named after the package, which is the Unit, and in
  * development after the tier too. It is in us-east-1 wherever its users
  * are: CloudFront serves from every edge location, and takes its web
  * application firewall and certificate, and reports its metrics, only there.

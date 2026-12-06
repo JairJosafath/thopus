@@ -64,7 +64,7 @@ func (c Client) Tracker(ctx context.Context, source ports.TrackerSource,
 }
 
 // mintReason is the port's reason for a mint that failed with a release
-// reason (#229): a Brief's Requests condition names the port's reasons,
+// reason (#229): a Problem's Requests condition names the port's reasons,
 // whatever the tracker, never the release path's GitHub-named ones. A
 // refused credential stays ReasonUnauthorized, the port's own; a missing
 // repository is ReasonTrackerNotFound; a rate limit, GitHub's own failure

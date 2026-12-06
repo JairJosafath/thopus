@@ -22,8 +22,8 @@ spec:
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
-    - jsonPath: .spec.containerRef.name
-      name: Container
+    - jsonPath: .spec.unitRef.name
+      name: Unit
       type: string
     - jsonPath: .spec.implementer.name
       name: Implementer
@@ -47,10 +47,10 @@ spec:
     schema:
       openAPIV3Schema:
         description: |-
-          Crew is the team of Agents that works on a Container's issues: it picks up
+          Crew is the team of Agents that works on a Unit's issues: it picks up
           issues labelled ready, in order and once their dependencies are closed, and
           starts a Task for each, up to spec.parallel at once. It is owned by its
-          Container.
+          Unit.
         properties:
           apiVersion:
             description: |-
@@ -70,7 +70,7 @@ spec:
           metadata:
             type: object
           spec:
-            description: spec defines the Container and the Agents for each role
+            description: spec defines the Unit and the Agents for each role
             properties:
               approval:
                 description: |-
@@ -143,22 +143,6 @@ spec:
                 maxItems: 16
                 type: array
                 x-kubernetes-list-type: atomic
-              containerRef:
-                description: |-
-                  containerRef names the Container whose repository's issues the Crew works
-                  on. It can't change.
-                properties:
-                  name:
-                    description: name of the referenced object.
-                    maxLength: 253
-                    minLength: 1
-                    type: string
-                required:
-                - name
-                type: object
-                x-kubernetes-validations:
-                - message: containerRef is immutable
-                  rule: self == oldSelf
               description:
                 description: description says what the Crew is for.
                 maxLength: 1000
@@ -295,7 +279,7 @@ spec:
                   tagPrefix:
                     description: |-
                       tagPrefix goes before the Crew's tag on the target, such as "cli-" when
-                      two Containers publish to one repository: cli-v0.2.0.
+                      two Units publish to one repository: cli-v0.2.0.
                     maxLength: 40
                     pattern: ^[A-Za-z0-9._/-]*$
                     type: string
@@ -310,7 +294,7 @@ spec:
                   progress until its cut: the Crew then marks it cut, moves its open
                   issues to the next release, gives a release of fixes alone the next
                   patch title, and tags it as with every Release; meanwhile it keeps
-                  starting Tasks. A Brief writes its own value onto the Crews it made.
+                  starting Tasks. A Problem writes its own value onto the Crews it made.
                 properties:
                   at:
                     default: "18:00"
@@ -517,7 +501,7 @@ spec:
                 type: string
               specWriter:
                 description: |-
-                  specWriter names the Agent that writes the specs of the Container's
+                  specWriter names the Agent that writes the specs of the Unit's
                   issues labelled status/needs-spec: the Crew starts a Spec Task for each
                   as it starts an Implement Task for a ready issue, within parallel and
                   with the same tries. The agent writes docs/specs/<issue>.md in a pull
@@ -553,7 +537,7 @@ spec:
                 type: integer
               triager:
                 description: |-
-                  triager names the Agent that triages the Container's proposed issues:
+                  triager names the Agent that triages the Unit's proposed issues:
                   one at a time, the Crew runs it on an open issue labelled
                   status/proposed, outside the Later milestone, that no Triage Task has
                   decided yet, and labels, comments on or closes the issue as it decides
@@ -568,6 +552,22 @@ spec:
                 required:
                 - name
                 type: object
+              unitRef:
+                description: |-
+                  unitRef names the Unit whose repository's issues the Crew works
+                  on. It can't change.
+                properties:
+                  name:
+                    description: name of the referenced object.
+                    maxLength: 253
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
+                x-kubernetes-validations:
+                - message: unitRef is immutable
+                  rule: self == oldSelf
               verifier:
                 description: |-
                   verifier names the Agent that verifies each issue's change once the
@@ -588,9 +588,9 @@ spec:
                 - name
                 type: object
             required:
-            - containerRef
             - implementer
             - reviewer
+            - unitRef
             type: object
             x-kubernetes-validations:
             - message: 'publishReleases needs tagReleases: only a release the Crew
@@ -606,8 +606,7 @@ spec:
             description: status defines the observed state of Crew
             properties:
               activeTasks:
-                description: activeTasks names the Tasks working on the Container
-                  now.
+                description: activeTasks names the Tasks working on the Unit now.
                 items:
                   type: string
                 maxItems: 10
@@ -691,7 +690,7 @@ spec:
               fullCheck:
                 description: |-
                   fullCheck is the full check of the next release, while it holds the tag:
-                  set when the Container's checks are BeforeRelease and the release is done,
+                  set when the Unit's checks are BeforeRelease and the release is done,
                   until the release is tagged.
                 properties:
                   commit:
@@ -760,26 +759,25 @@ spec:
                 properties:
                   bumps:
                     description: |-
-                      bumps are the bump issues filed for this release, one per Container that
+                      bumps are the bump issues filed for this release, one per Unit that
                       bundles this one.
                     items:
                       description: |-
-                        CrewReleaseBump is a bump issue filed in a Container that bundles the released
+                        CrewReleaseBump is a bump issue filed in a Unit that bundles the released
                         one.
                       properties:
-                        container:
-                          description: container is the Container that bundles the
-                            release.
-                          type: string
                         issueURL:
                           description: issueURL is the bump issue's address.
                           type: string
+                        unit:
+                          description: unit is the Unit that bundles the release.
+                          type: string
                       required:
-                      - container
+                      - unit
                       type: object
                     type: array
                     x-kubernetes-list-map-keys:
-                    - container
+                    - unit
                     x-kubernetes-list-type: map
                   commit:
                     description: commit is the commit the tag names.
@@ -1005,7 +1003,7 @@ spec:
               onboarding:
                 description: |-
                   onboarding is the issue the Crew filed, once, on a repository its
-                  Container adopted with no Standard: write AGENTS.md and say what it
+                  Unit adopted with no Standard: write AGENTS.md and say what it
                   found (docs/design.md, "Adopting a repository"). Unset on any other
                   Crew, and until it is filed.
                 properties:

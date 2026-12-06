@@ -85,7 +85,7 @@ func TestStandardRendersPlan295(t *testing.T) {
 // as a cluster keeps it in status: the scaffold's ref, then each update's,
 // from its commit, a squash list or a pull request's description.
 func TestStandardAt295(t *testing.T) {
-	in := Input{Project: "shop", SoftwareSystem: "core", Container: "orders-api", Standard: "python-standard"}
+	in := Input{Project: "shop", Problem: "core", Unit: "orders-api", Standard: "python-standard"}
 	scaffoldCommit := CommitMessage(in, []string{"python-fastapi@v1.6.0", "python-standard@v1.0.0"}, nil)
 	update := func(from, to model.StandardVersion) string {
 		return UpdateMessage(in, "python-standard", from, to, Update{})
@@ -128,13 +128,13 @@ func TestStandardAt295(t *testing.T) {
 	}
 }
 
-// thopus scaffold and status find the Container's scaffold commit in a
+// thopus scaffold and status find the Unit's scaffold commit in a
 // history a merge has moved on, where the newest commit is a Task's merge
-// or an update's: they read only the newest and refused the Container.
+// or an update's: they read only the newest and refused the Unit.
 func TestScaffoldCommitAfterAMerge(t *testing.T) {
-	in := Input{Project: "shop", SoftwareSystem: "core", Container: "orders-api", Standard: "python-standard"}
+	in := Input{Project: "shop", Problem: "core", Unit: "orders-api", Standard: "python-standard"}
 	scaffoldCommit := CommitMessage(in, []string{"python-fastapi@v1.6.0", "python-standard@v1.0.0"}, nil)
-	other := CommitMessage(Input{Project: "shop", SoftwareSystem: "core", Container: "billing-api"},
+	other := CommitMessage(Input{Project: "shop", Problem: "core", Unit: "billing-api"},
 		[]string{"python-fastapi@v1.6.0"}, nil)
 	update := UpdateMessage(in, "python-standard", model.StandardVersion{Ref: "v1.0.0"},
 		model.StandardVersion{Ref: "v1.1.0"}, Update{})
@@ -148,13 +148,13 @@ func TestScaffoldCommitAfterAMerge(t *testing.T) {
 		{"a merged branch's commit listed after it", []string{"Add orders\n", scaffoldCommit, "Merge (#3)\n"}, true},
 		{"an update after it", []string{scaffoldCommit, update}, true},
 		{"an update alone names no layers", []string{"Import\n", update}, false},
-		{"another Container's scaffold", []string{other, "Add orders (#3)\n"}, false},
+		{"another Unit's scaffold", []string{other, "Add orders (#3)\n"}, false},
 		{"none of ours", []string{"Initial commit\n"}, false},
 		{"no commits", nil, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			info, found := ScaffoldCommit(tc.messages, "shop/orders-api")
-			if found != tc.found || found && (info.Container != "shop/orders-api" || len(info.ScaffoldedFrom) != 2) {
+			if found != tc.found || found && (info.Unit != "shop/orders-api" || len(info.ScaffoldedFrom) != 2) {
 				t.Errorf("ScaffoldCommit = %+v, %v; want found %v", info, found, tc.found)
 			}
 		})

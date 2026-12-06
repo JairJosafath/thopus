@@ -151,7 +151,7 @@ func TestDetectRepositoryEdges(t *testing.T) {
 			t.Errorf("DetectRepository() = %+v, want Go with a note of JavaScript", got)
 		}
 	})
-	t.Run("more checks than a Container names", func(t *testing.T) {
+	t.Run("more checks than a Unit names", func(t *testing.T) {
 		wf := "name: ci\non: pull_request\njobs:\n"
 		for job := range strings.FieldsSeq("a b c d e f g h i j") {
 			wf += "  " + job + ": {}\n"
@@ -176,8 +176,8 @@ func TestAdoptionProposal(t *testing.T) {
 	dir := filepath.Join("..", "..", "config", "samples", "adopt", "proposed")
 	for _, name := range slices.Sorted(maps.Keys(adoptRepos)) {
 		t.Run(name, func(t *testing.T) {
-			manifests, identity := AdoptionProposal(AdoptionInput{Project: "billing", System: "billing-core",
-				Container: name, GitProvider: "git"}, adoptRepos[name].detect())
+			manifests, identity := AdoptionProposal(AdoptionInput{Project: "billing", Problem: "billing-core",
+				Unit: name, GitProvider: "git"}, adoptRepos[name].detect())
 			file := filepath.Join(dir, name+".yaml")
 			if os.Getenv("THOPUS_UPDATE_PROPOSALS") != "" {
 				if err := os.WriteFile(file, []byte(manifests), 0o644); err != nil { //nolint:gosec // a sample, read by all
@@ -191,9 +191,9 @@ func TestAdoptionProposal(t *testing.T) {
 			if manifests != string(want) {
 				t.Errorf("AdoptionProposal() differs from %s; THOPUS_UPDATE_PROPOSALS=1 writes it:\n%s", file, manifests)
 			}
-			if !strings.HasPrefix(identity, "project: billing\nsoftwareSystem: billing-core\ncontainer: "+name+"\ntype: ") ||
+			if !strings.HasPrefix(identity, "project: billing\nproblem: billing-core\nunit: "+name+"\ntype: ") ||
 				!strings.HasSuffix(identity, "\nscaffoldedFrom: []\n") {
-				t.Errorf("identity = %q, want the project, the system, the Container and its type", identity)
+				t.Errorf("identity = %q, want the project, the system, the Unit and its type", identity)
 			}
 		})
 	}

@@ -25,7 +25,7 @@ import (
 	. "github.com/onsi/gomega"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports/fake"
 )
@@ -35,8 +35,8 @@ import (
 var scheduleMonday = time.Date(2030, 1, 7, 6, 0, 0, 0, time.UTC)
 
 // weeklySchedule is due every Monday at 06:00 UTC.
-func weeklySchedule() c4v1beta1.CrewSchedule {
-	return c4v1beta1.CrewSchedule{Name: "dependencies", Cron: "0 6 * * 1",
+func weeklySchedule() factoryv1beta1.CrewSchedule {
+	return factoryv1beta1.CrewSchedule{Name: "dependencies", Cron: "0 6 * * 1",
 		Goal: "Update the dependencies with a new minor or patch version. One pull request."}
 }
 
@@ -52,9 +52,9 @@ func scheduledIssues(ns string) []fake.Issue {
 }
 
 // scheduleStatus is the Crew's status of its schedule name.
-func scheduleStatus(g Gomega, ns, name string) c4v1beta1.CrewScheduleStatus {
+func scheduleStatus(g Gomega, ns, name string) factoryv1beta1.CrewScheduleStatus {
 	crew := getCrew(g, ns)
-	i := slices.IndexFunc(crew.Status.Schedules, func(s c4v1beta1.CrewScheduleStatus) bool { return s.Name == name })
+	i := slices.IndexFunc(crew.Status.Schedules, func(s factoryv1beta1.CrewScheduleStatus) bool { return s.Name == name })
 	g.Expect(i).To(BeNumerically(">=", 0), "status.schedules has no %s: %+v", name, crew.Status.Schedules)
 	return crew.Status.Schedules[i]
 }
@@ -62,11 +62,11 @@ func scheduleStatus(g Gomega, ns, name string) c4v1beta1.CrewScheduleStatus {
 var _ = Describe("Crew schedules (#63)", func() {
 	It("files one issue when a schedule comes due, passes the next time over while it is open, and files again after", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		crewClockAt(scheduleMonday.Add(-time.Hour))
 		crew := newCrew(ns)
-		crew.Spec.Schedules = []c4v1beta1.CrewSchedule{weeklySchedule()}
+		crew.Spec.Schedules = []factoryv1beta1.CrewSchedule{weeklySchedule()}
 		mustCreate(crew)
 
 		By("waiting for Monday at six, saying when that is")
@@ -130,11 +130,11 @@ var _ = Describe("Crew schedules (#63)", func() {
 
 	It("files one issue, not one per time, for the times that passed while the Git host couldn't be read", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		crewClockAt(scheduleMonday.Add(-time.Hour))
 		crew := newCrew(ns)
-		crew.Spec.Schedules = []c4v1beta1.CrewSchedule{weeklySchedule()}
+		crew.Spec.Schedules = []factoryv1beta1.CrewSchedule{weeklySchedule()}
 		mustCreate(crew)
 		Eventually(func(g Gomega) { g.Expect(scheduleStatus(g, ns, "dependencies").Next).NotTo(BeNil()) }).Should(Succeed())
 
@@ -155,11 +155,11 @@ var _ = Describe("Crew schedules (#63)", func() {
 
 	It("files nothing while the Crew is paused, and one issue once it resumes", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		crewClockAt(scheduleMonday.Add(-time.Hour))
 		crew := newCrew(ns)
-		crew.Spec.Schedules = []c4v1beta1.CrewSchedule{weeklySchedule()}
+		crew.Spec.Schedules = []factoryv1beta1.CrewSchedule{weeklySchedule()}
 		crew.Spec.Paused = true
 		mustCreate(crew)
 		Eventually(func(g Gomega) {
@@ -181,13 +181,13 @@ var _ = Describe("Crew schedules (#63)", func() {
 
 	It("says which schedule it can't use, and goes on with the others and with its issues", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		crewClockAt(scheduleMonday.Add(-time.Hour))
 		crew := newCrew(ns)
-		never := c4v1beta1.CrewSchedule{Name: "never", Cron: "0 0 30 2 *", Goal: "Nothing."}
-		nowhere := c4v1beta1.CrewSchedule{Name: "nowhere", Cron: "0 6 * * 1", TimeZone: "Mars/Olympus", Goal: "Nothing."}
-		crew.Spec.Schedules = []c4v1beta1.CrewSchedule{never, weeklySchedule(), nowhere}
+		never := factoryv1beta1.CrewSchedule{Name: "never", Cron: "0 0 30 2 *", Goal: "Nothing."}
+		nowhere := factoryv1beta1.CrewSchedule{Name: "nowhere", Cron: "0 6 * * 1", TimeZone: "Mars/Olympus", Goal: "Nothing."}
+		crew.Spec.Schedules = []factoryv1beta1.CrewSchedule{never, weeklySchedule(), nowhere}
 		mustCreate(crew)
 		Eventually(func(g Gomega) {
 			crew := getCrew(g, ns)
@@ -227,21 +227,21 @@ var _ = Describe("Crew schedules (#63)", func() {
 
 	It("refuses a schedule the CRD can tell is wrong", func() {
 		ns := newProjectNamespace()
-		for why, change := range map[string]func(*c4v1beta1.CrewSchedule){
-			"a cron with names":       func(s *c4v1beta1.CrewSchedule) { s.Cron = "0 6 * * MON" },
-			"a cron of four fields":   func(s *c4v1beta1.CrewSchedule) { s.Cron = "0 6 * *" },
-			"a cron macro":            func(s *c4v1beta1.CrewSchedule) { s.Cron = "@daily" },
-			"no goal":                 func(s *c4v1beta1.CrewSchedule) { s.Goal = "" },
-			"a name that is no label": func(s *c4v1beta1.CrewSchedule) { s.Name = "Weekly Update" },
+		for why, change := range map[string]func(*factoryv1beta1.CrewSchedule){
+			"a cron with names":       func(s *factoryv1beta1.CrewSchedule) { s.Cron = "0 6 * * MON" },
+			"a cron of four fields":   func(s *factoryv1beta1.CrewSchedule) { s.Cron = "0 6 * *" },
+			"a cron macro":            func(s *factoryv1beta1.CrewSchedule) { s.Cron = "@daily" },
+			"no goal":                 func(s *factoryv1beta1.CrewSchedule) { s.Goal = "" },
+			"a name that is no label": func(s *factoryv1beta1.CrewSchedule) { s.Name = "Weekly Update" },
 		} {
 			crew := newCrew(ns)
 			s := weeklySchedule()
 			change(&s)
-			crew.Spec.Schedules = []c4v1beta1.CrewSchedule{s}
+			crew.Spec.Schedules = []factoryv1beta1.CrewSchedule{s}
 			Expect(k8sClient.Create(ctx, crew)).NotTo(Succeed(), why)
 		}
 		crew := newCrew(ns)
-		crew.Spec.Schedules = []c4v1beta1.CrewSchedule{weeklySchedule(), weeklySchedule()}
+		crew.Spec.Schedules = []factoryv1beta1.CrewSchedule{weeklySchedule(), weeklySchedule()}
 		Expect(k8sClient.Create(ctx, crew)).To(MatchError(ContainSubstring("Duplicate value")), "two schedules of one name")
 	})
 })
@@ -254,7 +254,7 @@ func askToRun(ns, name string) {
 		if crew.Annotations == nil {
 			crew.Annotations = map[string]string{}
 		}
-		crew.Annotations[c4v1beta1.AnnotationRunSchedule] = name
+		crew.Annotations[factoryv1beta1.AnnotationRunSchedule] = name
 		g.Expect(k8sClient.Update(ctx, crew)).To(Succeed())
 	}).Should(Succeed())
 }
@@ -269,14 +269,14 @@ var _ = Describe("Crew schedules, run now (#72)", func() {
 	saturday := scheduleMonday.Add(-48 * time.Hour)
 	// scheduled makes orders-api Ready and its Crew, with the weekly schedule,
 	// on a Saturday, and waits until the Crew knows the schedule.
-	scheduled := func(mutate func(*c4v1beta1.Crew)) string {
+	scheduled := func(mutate func(*factoryv1beta1.Crew)) string {
 		GinkgoHelper()
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		crewAgents(ns, 1)
 		crewClockAt(saturday)
 		crew := newCrew(ns)
-		crew.Spec.Schedules = []c4v1beta1.CrewSchedule{weeklySchedule()}
+		crew.Spec.Schedules = []factoryv1beta1.CrewSchedule{weeklySchedule()}
 		if mutate != nil {
 			mutate(crew)
 		}
@@ -303,7 +303,7 @@ var _ = Describe("Crew schedules, run now (#72)", func() {
 			first = issues[0]
 			g.Expect(first.Title).To(Equal("dependencies, 2030-01-05"))
 			g.Expect(first.FiledLabels).To(ConsistOf(model.LabelSchedule, model.LabelReady))
-			g.Expect(getCrew(g, ns).Annotations).NotTo(HaveKey(c4v1beta1.AnnotationRunSchedule))
+			g.Expect(getCrew(g, ns).Annotations).NotTo(HaveKey(factoryv1beta1.AnnotationRunSchedule))
 			st := scheduleStatus(g, ns, "dependencies")
 			g.Expect(st.LastIssue).To(Equal(int32(first.Number)))
 			g.Expect(st.Next.Time).To(BeTemporally("==", scheduleMonday))
@@ -321,7 +321,7 @@ var _ = Describe("Crew schedules, run now (#72)", func() {
 		}).Should(Succeed())
 		Consistently(func(g Gomega) {
 			g.Expect(scheduledIssues(ns)).To(HaveLen(1))
-			g.Expect(getCrew(g, ns).Annotations).To(HaveKeyWithValue(c4v1beta1.AnnotationRunSchedule, "dependencies"))
+			g.Expect(getCrew(g, ns).Annotations).To(HaveKeyWithValue(factoryv1beta1.AnnotationRunSchedule, "dependencies"))
 		}, 2*time.Second).Should(Succeed())
 
 		By("running it once the issue closed")
@@ -331,12 +331,12 @@ var _ = Describe("Crew schedules, run now (#72)", func() {
 			issues := scheduledIssues(ns)
 			g.Expect(issues).To(HaveLen(2))
 			g.Expect(scheduleStatus(g, ns, "dependencies").LastIssue).To(Equal(int32(issues[1].Number)))
-			g.Expect(getCrew(g, ns).Annotations).NotTo(HaveKey(c4v1beta1.AnnotationRunSchedule))
+			g.Expect(getCrew(g, ns).Annotations).NotTo(HaveKey(factoryv1beta1.AnnotationRunSchedule))
 		}).Should(Succeed())
 	})
 
 	It("runs it when a paused Crew resumes", func() {
-		ns := scheduled(func(crew *c4v1beta1.Crew) { crew.Spec.Paused = true })
+		ns := scheduled(func(crew *factoryv1beta1.Crew) { crew.Spec.Paused = true })
 		askToRun(ns, "dependencies")
 		Eventually(func(g Gomega) {
 			g.Expect(scheduledMessage(g, ns)).To(Equal("1 schedule, the next due at 2030-01-07T06:00:00Z; the Crew is " +
@@ -351,7 +351,7 @@ var _ = Describe("Crew schedules, run now (#72)", func() {
 		}).Should(Succeed())
 		Eventually(func(g Gomega) {
 			g.Expect(scheduledIssues(ns)).To(HaveLen(1))
-			g.Expect(getCrew(g, ns).Annotations).NotTo(HaveKey(c4v1beta1.AnnotationRunSchedule))
+			g.Expect(getCrew(g, ns).Annotations).NotTo(HaveKey(factoryv1beta1.AnnotationRunSchedule))
 		}).Should(Succeed())
 	})
 

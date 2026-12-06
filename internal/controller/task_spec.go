@@ -25,7 +25,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -40,47 +40,47 @@ import (
 // open. A pull request a person closes unmerged declines the spec.
 
 // isSpec reports whether t is a Spec Task.
-func isSpec(t *c4v1beta1.Task) bool { return t.Spec.Kind == c4v1beta1.TaskKindSpec }
+func isSpec(t *factoryv1beta1.Task) bool { return t.Spec.Kind == factoryv1beta1.TaskKindSpec }
 
 // sameKind reports whether two Tasks on an issue are tries at the same work:
 // a spec's tries continue and replace only a spec's, a build's only a build's.
-func sameKind(a, b *c4v1beta1.Task) bool { return isSpec(a) == isSpec(b) }
+func sameKind(a, b *factoryv1beta1.Task) bool { return isSpec(a) == isSpec(b) }
 
 // specApproval is who approves the spec of a Task whose Crew says
 // approval: Person unless the Crew says Reviewer.
-func specApproval(approval c4v1beta1.SpecApproval) c4v1beta1.SpecApproval {
-	if approval == c4v1beta1.SpecApprovalReviewer {
+func specApproval(approval factoryv1beta1.SpecApproval) factoryv1beta1.SpecApproval {
+	if approval == factoryv1beta1.SpecApprovalReviewer {
 		return approval
 	}
-	return c4v1beta1.SpecApprovalPerson
+	return factoryv1beta1.SpecApprovalPerson
 }
 
 // specFacts adds what a Spec Task's next step depends on: who approves its
 // spec; once its round's checks passed, why its pull request can't go to
 // review; and, while it waits for its approval, its pull request and what
 // people said of it. It records the spec's file and approval in status.
-func (r *TaskReconciler) specFacts(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, facts *model.TaskFacts) error {
+func (r *TaskReconciler) specFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, facts *model.TaskFacts) error {
 	if !isSpec(task) {
 		return nil
 	}
-	approval := specApproval(c4v1beta1.SpecApproval(facts.SpecApproval))
+	approval := specApproval(factoryv1beta1.SpecApproval(facts.SpecApproval))
 	facts.Spec, facts.SpecApproval = true, string(approval)
 	if status.Spec == nil {
-		status.Spec = &c4v1beta1.TaskSpecResult{}
+		status.Spec = &factoryv1beta1.TaskSpecResult{}
 	}
 	status.Spec.Path, status.Spec.Approval = model.SpecPath(int(task.Spec.Issue)), approval
 	switch {
-	case status.Phase == c4v1beta1.TaskChecking && facts.Checks == ports.CheckSuccess && !status.MergeWhenChecksPass &&
+	case status.Phase == factoryv1beta1.TaskChecking && facts.Checks == ports.CheckSuccess && !status.MergeWhenChecksPass &&
 		status.PullRequest != 0:
-		refusal, err := r.specRefusal(ctx, status, container)
+		refusal, err := r.specRefusal(ctx, status, unit)
 		facts.SpecRefusal = refusal
 		return err
-	case status.Phase == c4v1beta1.TaskAwaitingApproval:
-		if err := r.waitingPull(ctx, task, status, container, facts); err != nil {
+	case status.Phase == factoryv1beta1.TaskAwaitingApproval:
+		if err := r.waitingPull(ctx, task, status, unit, facts); err != nil {
 			return err
 		}
-		if by := facts.WaitingPull.People; by.ApprovedBy != "" && approval == c4v1beta1.SpecApprovalPerson {
+		if by := facts.WaitingPull.People; by.ApprovedBy != "" && approval == factoryv1beta1.SpecApprovalPerson {
 			status.Spec.ApprovedBy, status.Spec.ApprovedInChat = by.ApprovedBy, by.ApprovedInChat
 		}
 	}
@@ -89,9 +89,9 @@ func (r *TaskReconciler) specFacts(ctx context.Context, task *c4v1beta1.Task, st
 
 // specRefusal reads the round's pull request and its spec file on the branch,
 // and says why it can't go to review (model.SpecRefusal).
-func (r *TaskReconciler) specRefusal(ctx context.Context, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container) (string, error) {
-	provider, repo, err := r.gitRepo(ctx, container)
+func (r *TaskReconciler) specRefusal(ctx context.Context, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit) (string, error) {
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		return "", err
 	}
@@ -130,13 +130,13 @@ func (r *TaskReconciler) specRefusal(ctx context.Context, status *c4v1beta1.Task
 // spec-changes annotations, each counted as the person its -by companion
 // names, which the admission policy holds to whoever wrote it
 // (model.ChatSpecVerdict).
-func (r *TaskReconciler) waitingPull(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, facts *model.TaskFacts) error {
-	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, container.Namespace, container.Spec.GitProviderRef.Name)
+func (r *TaskReconciler) waitingPull(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, facts *model.TaskFacts) error {
+	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, unit.Namespace, unit.Spec.GitProviderRef.Name)
 	if err != nil {
 		return err
 	}
-	provider, repo := git.provider, git.provider.Repository(container.Name)
+	provider, repo := git.provider, git.provider.Repository(unit.Repository())
 	var pr ports.PullRequest
 	if err := r.gitCall(ctx, func(ctx context.Context) (err error) {
 		pr, err = provider.GetPullRequest(ctx, repo, int(status.PullRequest))
@@ -164,7 +164,7 @@ func (r *TaskReconciler) waitingPull(ctx context.Context, task *c4v1beta1.Task, 
 			Stale: rv.Stale, Dismissed: rv.Dismissed})
 	}
 	factory := func(user string) bool {
-		return model.FactoryAccount(user, git.creds.Username, container.Namespace, outsideAccounts(container)...)
+		return model.FactoryAccount(user, git.creds.Username, unit.Namespace, outsideAccounts(unit)...)
 	}
 	chat, ignored := model.ChatSpecVerdict(model.ChatWordOf(task.Annotations, model.ChatAnnotationApproveSpec),
 		model.ChatWordOf(task.Annotations, model.ChatAnnotationSpecChanges), status.Commit)
@@ -176,27 +176,27 @@ func (r *TaskReconciler) waitingPull(ctx context.Context, task *c4v1beta1.Task, 
 // syncNeedsYou sets the Task's NeedsYou condition while its spec, or its
 // change its Crew's approval rules hold, waits for a person to approve its
 // pull request, and takes it away once it doesn't.
-func syncNeedsYou(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) {
-	waiting := status.Phase == c4v1beta1.TaskAwaitingApproval
+func syncNeedsYou(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) {
+	waiting := status.Phase == factoryv1beta1.TaskAwaitingApproval
 	message := model.SpecWaitMessage(int(task.Spec.Issue), status.PullRequestURL)
 	if isSpec(task) {
-		waiting = waiting && (status.Spec == nil || status.Spec.Approval != c4v1beta1.SpecApprovalReviewer)
+		waiting = waiting && (status.Spec == nil || status.Spec.Approval != factoryv1beta1.SpecApprovalReviewer)
 	} else {
-		waiting = waiting && status.Approval != nil && status.Approval.Require == c4v1beta1.ApprovalPerson
+		waiting = waiting && status.Approval != nil && status.Approval.Require == factoryv1beta1.ApprovalPerson
 		message = changeWaitMessage(task, status)
 	}
 	if !waiting {
-		apimeta.RemoveStatusCondition(&status.Conditions, c4v1beta1.ConditionNeedsYou)
+		apimeta.RemoveStatusCondition(&status.Conditions, factoryv1beta1.ConditionNeedsYou)
 		return
 	}
-	setCondition(&status.Conditions, task.Generation, c4v1beta1.ConditionNeedsYou, metav1.ConditionTrue,
+	setCondition(&status.Conditions, task.Generation, factoryv1beta1.ConditionNeedsYou, metav1.ConditionTrue,
 		model.ReasonAwaitingApproval, message)
 }
 
 // labelSpecReview labels a spec's issue status/spec-review once its pull
 // request is open.
-func (r *TaskReconciler) labelSpecReview(ctx context.Context, task *c4v1beta1.Task, container *c4v1beta1.Container) {
-	provider, repo, err := r.gitRepo(ctx, container)
+func (r *TaskReconciler) labelSpecReview(ctx context.Context, task *factoryv1beta1.Task, unit *factoryv1beta1.Unit) {
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		logNotes(ctx, task, []error{err})
 		return
@@ -223,7 +223,7 @@ func (r *TaskReconciler) labelSpecReview(ctx context.Context, task *c4v1beta1.Ta
 func (r *TaskReconciler) specMerged(ctx context.Context, provider interface {
 	ports.GitHost
 	ports.Issues
-}, repo ports.Repository, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) error {
+}, repo ports.Repository, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) error {
 	n := int(task.Spec.Issue)
 	path := model.SpecPath(n)
 	var spec string
@@ -266,7 +266,7 @@ func (r *TaskReconciler) specMerged(ctx context.Context, provider interface {
 		applied = plan.Applied
 	}
 	if status.Spec == nil {
-		status.Spec = &c4v1beta1.TaskSpecResult{Path: path}
+		status.Spec = &factoryv1beta1.TaskSpecResult{Path: path}
 	}
 	status.Spec.Criteria, status.Spec.Applied = plan.Criteria, applied
 	logf.FromContext(ctx).Info("Copied the merged spec into its issue", "issue", n, "criteria", len(plan.Criteria),

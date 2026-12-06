@@ -25,7 +25,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -45,14 +45,14 @@ type readTokenSent struct {
 // ensureJobsReadToken keeps, for every GitProvider of the project's
 // namespace whose host mints read credentials and keeps a repository's own
 // Actions secrets (ports.ReadAccess, ports.RepositoryActions), each
-// repository of the project's Containers on it holding a credential that
+// repository of the project's Units on it holding a credential that
 // reads them all, in its THOPUS_READ_TOKEN: one token, minted again once it
 // is within model.TokenRenewBefore of its end, or a repository was added,
 // and set on each repository. What was last set is kept in memory per
 // GitProvider, so a restart mints once more. It returns when to look again:
 // the soonest renewal, zero for none.
-func (r *ProjectReconciler) ensureJobsReadToken(ctx context.Context, project *c4v1beta1.Project,
-	providers []c4v1beta1.GitProvider) (time.Duration, error) {
+func (r *ProjectReconciler) ensureJobsReadToken(ctx context.Context, project *factoryv1beta1.Project,
+	providers []factoryv1beta1.GitProvider) (time.Duration, error) {
 	log := logf.FromContext(ctx)
 	now := time.Now()
 	var again time.Duration

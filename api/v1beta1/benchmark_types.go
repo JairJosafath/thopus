@@ -22,7 +22,7 @@ import (
 )
 
 // BenchmarkGoal is one goal a Benchmark has each variant implement: a goal in
-// plain words, or an issue of the Container's repository, read once when the
+// plain words, or an issue of the Unit's repository, read once when the
 // Benchmark starts.
 // +kubebuilder:validation:XValidation:rule="has(self.goal) != has(self.issue)",message="set exactly one of goal and issue"
 type BenchmarkGoal struct {
@@ -62,9 +62,9 @@ type BenchmarkVariant struct {
 // It labels, closes and comments on no issue, and takes no Crew slot.
 // +kubebuilder:validation:XValidation:rule="self == oldSelf",message="a Benchmark can't change; make a new one"
 type BenchmarkSpec struct {
-	// containerRef names the Container whose repository the goals are built in.
+	// unitRef names the Unit whose repository the goals are built in.
 	// +required
-	ContainerRef LocalRef `json:"containerRef"`
+	UnitRef LocalRef `json:"unitRef"`
 
 	// base is the commit every Task branches from: a full commit, never a
 	// branch, so each variant starts where the others did.
@@ -205,7 +205,7 @@ type BenchmarkStatus struct {
 	Cleaned []string `json:"cleaned,omitempty"`
 
 	// conditions: Done, False while Tasks run (reason Running) or when it stops
-	// starting them (OverBudget, ContainerNotFound, IssueUnreadable), True
+	// starting them (OverBudget, UnitNotFound, IssueUnreadable), True
 	// once every Task finished.
 	// +listType=map
 	// +listMapKey=type
@@ -220,7 +220,7 @@ const ConditionBenchmarkDone = "Done"
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced,categories=thopus
-// +kubebuilder:printcolumn:name="Container",type=string,JSONPath=".spec.containerRef.name"
+// +kubebuilder:printcolumn:name="Unit",type=string,JSONPath=".spec.unitRef.name"
 // +kubebuilder:printcolumn:name="Done",type=string,JSONPath=".status.conditions[?(@.type==\"Done\")].status"
 // +kubebuilder:printcolumn:name="Reason",type=string,JSONPath=".status.conditions[?(@.type==\"Done\")].reason"
 // +kubebuilder:printcolumn:name="Comparison",type=string,JSONPath=".status.comparison",priority=1

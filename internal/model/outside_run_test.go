@@ -23,7 +23,7 @@ import (
 )
 
 // #308: decision 7's refusals of an outside account, each its own reason:
-// the operator's, a Container's bot, another external Agent's; one that
+// the operator's, a Unit's bot, another external Agent's; one that
 // administers the repository, and one that writes it some way the factory
 // did not give. Write access the operator gave is the account's to keep.
 func TestOutsideAccountRefusals308(t *testing.T) {
@@ -37,7 +37,7 @@ func TestOutsideAccountRefusals308(t *testing.T) {
 		{"#308 an account of its own is taken", laptop, []OutsideAccount{laptop}, ""},
 		{"#308 the operator's own account is refused", OutsideAccount{Agent: "laptop", Account: "Thopus"}, nil,
 			ReasonAccountIsOperators},
-		{"#308 a Container's bot is refused", OutsideAccount{Agent: "laptop", Account: "webshop-orders-api-agent"},
+		{"#308 a Unit's bot is refused", OutsideAccount{Agent: "laptop", Account: "webshop-orders-api-agent"},
 			nil, ReasonAccountInUse},
 		{"#308 another external Agent's account is refused", laptop,
 			[]OutsideAccount{laptop, {Agent: "cloud", Account: "OUTSIDE-DEV"}}, ReasonAccountInUse},

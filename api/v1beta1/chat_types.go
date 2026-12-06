@@ -184,7 +184,7 @@ type ChatSlackPerson struct {
 // ChatRooms are the display names of a Chat's rooms, one per purpose.
 // +kubebuilder:validation:XValidation:rule="[self.updates, self.general, self.triage, self.specs, self.reviews, self.alerts].all(n, [self.updates, self.general, self.triage, self.specs, self.reviews, self.alerts].filter(m, m == n).size() == 1)",message="each room needs a name of its own"
 type ChatRooms struct {
-	// updates holds merges, releases, deploys and Brief rounds, batched by
+	// updates holds merges, releases, deploys and Problem rounds, batched by
 	// digestMinutes; nobody gives commands there.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
@@ -192,7 +192,7 @@ type ChatRooms struct {
 	// +optional
 	Updates string `json:"updates,omitempty"`
 
-	// general answers questions and takes status, brief, prompt, pause,
+	// general answers questions and takes status, problem, prompt, pause,
 	// resume and help.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
@@ -225,7 +225,7 @@ type ChatRooms struct {
 	Reviews string `json:"reviews,omitempty"`
 
 	// alerts holds failed deploys and Tasks, a red base and an unhealthy
-	// factory part; retry on a failed Container.
+	// factory part; retry on a failed Unit.
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=255
 	// +kubebuilder:default=alerts

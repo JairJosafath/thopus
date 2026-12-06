@@ -39,7 +39,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -100,7 +100,7 @@ const testEnvReleaseTimeout = 15 * time.Minute
 // testEnvReleaseTimeout, and for an EC2 Mac a host's 24 hours more, since
 // EC2 releases no Mac host within them and a host has no deadline of its
 // own to end at.
-func testEnvReleaseWithin(env *c4v1beta1.TestEnvironment) time.Duration {
+func testEnvReleaseWithin(env *factoryv1beta1.TestEnvironment) time.Duration {
 	if a := env.Spec.AWS; a != nil && model.TestEnvMac(a.InstanceType) {
 		return model.MacHostMinimum + testEnvReleaseTimeout
 	}
@@ -110,7 +110,7 @@ func testEnvReleaseWithin(env *c4v1beta1.TestEnvironment) time.Duration {
 // Reconcile sets Ready, and CredentialsValid for a remote member, returns
 // the orphaned leases and records the live ones and what they cost today.
 func (r *TestEnvironmentReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	var env c4v1beta1.TestEnvironment
+	var env factoryv1beta1.TestEnvironment
 	if err := r.Get(ctx, req.NamespacedName, &env); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
@@ -147,7 +147,7 @@ func (r *TestEnvironmentReconciler) Reconcile(ctx context.Context, req ctrl.Requ
 	if reason == model.TestEnvReady {
 		condition = metav1.ConditionTrue
 	}
-	setCondition(&status.Conditions, env.Generation, c4v1beta1.ConditionTestEnvironmentReady, condition, reason, message)
+	setCondition(&status.Conditions, env.Generation, factoryv1beta1.ConditionTestEnvironmentReady, condition, reason, message)
 
 	if providerErr != nil {
 		logf.FromContext(ctx).Error(providerErr, "Failed to find the test environment's provider", "member", member)
@@ -187,7 +187,7 @@ func (r *TestEnvironmentReconciler) Reconcile(ctx context.Context, req ctrl.Requ
 			return ctrl.Result{}, err
 		}
 	} else {
-		apimeta.RemoveStatusCondition(&status.Conditions, c4v1beta1.ConditionTestEnvironmentCI)
+		apimeta.RemoveStatusCondition(&status.Conditions, factoryv1beta1.ConditionTestEnvironmentCI)
 	}
 	status.SpentToday = spentToday(status.SpentToday, status.Leases, live, r.now())
 	status.Leases = leaseStatus(live)
@@ -201,8 +201,8 @@ func (r *TestEnvironmentReconciler) Reconcile(ctx context.Context, req ctrl.Requ
 // with the member's keys, and its provider takes them in the account the
 // member names. It returns the condition's reason. The Secret's values
 // never reach the condition or the log.
-func (r *TestEnvironmentReconciler) checkCredentials(ctx context.Context, env *c4v1beta1.TestEnvironment,
-	status *c4v1beta1.TestEnvironmentStatus, environment ports.Environment, provider ports.TestEnvironments) string {
+func (r *TestEnvironmentReconciler) checkCredentials(ctx context.Context, env *factoryv1beta1.TestEnvironment,
+	status *factoryv1beta1.TestEnvironmentStatus, environment ports.Environment, provider ports.TestEnvironments) string {
 	secret := testEnvSecretName(env)
 	var missing []string
 	var detail string
@@ -232,12 +232,12 @@ func (r *TestEnvironmentReconciler) checkCredentials(ctx context.Context, env *c
 	if reason == model.TestEnvCredentialsValid {
 		value = metav1.ConditionTrue
 	}
-	if cond := apimeta.FindStatusCondition(status.Conditions, c4v1beta1.ConditionTestEnvironmentCredentialsValid); cond == nil ||
+	if cond := apimeta.FindStatusCondition(status.Conditions, factoryv1beta1.ConditionTestEnvironmentCredentialsValid); cond == nil ||
 		cond.Reason != reason {
 		logf.FromContext(ctx).Info("Checked the test environment's credential", "member", environment.Member,
 			"reason", reason)
 	}
-	setCondition(&status.Conditions, env.Generation, c4v1beta1.ConditionTestEnvironmentCredentialsValid, value, reason,
+	setCondition(&status.Conditions, env.Generation, factoryv1beta1.ConditionTestEnvironmentCredentialsValid, value, reason,
 		model.TestEnvCredentialsMessage(reason, secret, missing, detail))
 	return reason
 }
@@ -247,7 +247,7 @@ func (r *TestEnvironmentReconciler) checkCredentials(ctx context.Context, env *c
 // no provider, no Secret or a credential refused nothing can be returned,
 // and a provider that keeps failing is given up on after
 // testEnvReleaseWithin: the machines left end at their deadline.
-func (r *TestEnvironmentReconciler) release(ctx context.Context, env *c4v1beta1.TestEnvironment,
+func (r *TestEnvironmentReconciler) release(ctx context.Context, env *factoryv1beta1.TestEnvironment,
 	provider ports.TestEnvironments) (ctrl.Result, error) {
 	if !controllerutil.ContainsFinalizer(env, testEnvLeasesFinalizer) {
 		return ctrl.Result{}, nil
@@ -301,7 +301,7 @@ func (r *TestEnvironmentReconciler) release(ctx context.Context, env *c4v1beta1.
 // readiness says whether runs can lease env: a local member's image is
 // pinned and the project's fence for its pods is there; a remote member
 // needs neither (its credential is CredentialsValid's).
-func (r *TestEnvironmentReconciler) readiness(ctx context.Context, env *c4v1beta1.TestEnvironment) (string, string, error) {
+func (r *TestEnvironmentReconciler) readiness(ctx context.Context, env *factoryv1beta1.TestEnvironment) (string, string, error) {
 	if local := env.Spec.Local; local != nil && !model.ImagePinned(local.Image) {
 		return model.TestEnvImageNotPinned, fmt.Sprintf("image %q names no tag or digest, or latest", local.Image), nil
 	}
@@ -350,7 +350,7 @@ func (r *TestEnvironmentReconciler) held(ctx context.Context, reader client.Read
 	if _, _, ok := model.ParseCIHolder(l.Holder); ok {
 		return work.held(l, r.now()), nil
 	}
-	var task c4v1beta1.Task
+	var task factoryv1beta1.Task
 	err := reader.Get(ctx, client.ObjectKey{Namespace: namespace, Name: l.Holder}, &task)
 	if apierrors.IsNotFound(err) {
 		return false, nil
@@ -359,14 +359,14 @@ func (r *TestEnvironmentReconciler) held(ctx context.Context, reader client.Read
 		return false, err
 	}
 	return !isFinal(task.Status.Phase) && slices.ContainsFunc(task.Status.Environments,
-		func(held c4v1beta1.TaskEnvironmentLease) bool { return held.Lease == l.ID }), nil
+		func(held factoryv1beta1.TaskEnvironmentLease) bool { return held.Lease == l.ID }), nil
 }
 
 // spentToday is what the environment's leases cost today: what the leases
 // that ended today cost, and what the live ones cost so far. A lease gone
 // since before is counted at its last cost.
-func spentToday(spent *c4v1beta1.TestEnvironmentSpend, before []c4v1beta1.TestEnvironmentLease, live []ports.Lease,
-	now time.Time) *c4v1beta1.TestEnvironmentSpend {
+func spentToday(spent *factoryv1beta1.TestEnvironmentSpend, before []factoryv1beta1.TestEnvironmentLease, live []ports.Lease,
+	now time.Time) *factoryv1beta1.TestEnvironmentSpend {
 	day := now.UTC().Format(time.DateOnly)
 	var ended, liveCost int64
 	if spent != nil && spent.Day == day {
@@ -383,17 +383,17 @@ func spentToday(spent *c4v1beta1.TestEnvironmentSpend, before []c4v1beta1.TestEn
 	for _, l := range live {
 		liveCost += l.CostMilliUSD
 	}
-	return &c4v1beta1.TestEnvironmentSpend{Day: day, MilliUSD: max(ended, 0) + liveCost}
+	return &factoryv1beta1.TestEnvironmentSpend{Day: day, MilliUSD: max(ended, 0) + liveCost}
 }
 
 // leaseStatus is the live leases as status keeps them.
-func leaseStatus(live []ports.Lease) []c4v1beta1.TestEnvironmentLease {
+func leaseStatus(live []ports.Lease) []factoryv1beta1.TestEnvironmentLease {
 	if len(live) == 0 {
 		return nil
 	}
-	out := make([]c4v1beta1.TestEnvironmentLease, 0, len(live))
+	out := make([]factoryv1beta1.TestEnvironmentLease, 0, len(live))
 	for _, l := range live {
-		lease := c4v1beta1.TestEnvironmentLease{ID: l.ID, Holder: l.Holder, State: l.State, Message: l.Message,
+		lease := factoryv1beta1.TestEnvironmentLease{ID: l.ID, Holder: l.Holder, State: l.State, Message: l.Message,
 			CostMilliUSD: l.CostMilliUSD}
 		if !l.Started.IsZero() {
 			lease.Since = &metav1.Time{Time: l.Started}
@@ -404,7 +404,7 @@ func leaseStatus(live []ports.Lease) []c4v1beta1.TestEnvironmentLease {
 }
 
 // testEnvMember is the name of env's provider member.
-func testEnvMember(env *c4v1beta1.TestEnvironment) string {
+func testEnvMember(env *factoryv1beta1.TestEnvironment) string {
 	switch {
 	case env.Spec.Local != nil:
 		return model.TestEnvMemberLocal
@@ -418,7 +418,7 @@ func testEnvMember(env *c4v1beta1.TestEnvironment) string {
 
 // testEnvSecretName is the Secret a remote member's credential is in, ""
 // for a member that needs none.
-func testEnvSecretName(env *c4v1beta1.TestEnvironment) string {
+func testEnvSecretName(env *factoryv1beta1.TestEnvironment) string {
 	if a := env.Spec.AWS; a != nil {
 		return a.CredentialsSecretRef.Name
 	}
@@ -432,7 +432,7 @@ func testEnvSecretName(env *c4v1beta1.TestEnvironment) string {
 // credential among it, read live from its Secret: the operator caches no
 // Secrets. Secret is nil when the Secret is missing, and never logged or
 // written to a status.
-func providerEnvironment(ctx context.Context, reader client.Reader, env *c4v1beta1.TestEnvironment,
+func providerEnvironment(ctx context.Context, reader client.Reader, env *factoryv1beta1.TestEnvironment,
 	pullSecrets []string) (ports.Environment, error) {
 	out := testEnvironment(env, pullSecrets)
 	name := testEnvSecretName(env)
@@ -457,7 +457,7 @@ func providerEnvironment(ctx context.Context, reader client.Reader, env *c4v1bet
 // testEnvironment is env as its provider reads it, the pull Secrets its
 // pods list among its settings; a remote member's credential is
 // providerEnvironment's.
-func testEnvironment(env *c4v1beta1.TestEnvironment, pullSecrets []string) ports.Environment {
+func testEnvironment(env *factoryv1beta1.TestEnvironment, pullSecrets []string) ports.Environment {
 	out := ports.Environment{Namespace: env.Namespace, Name: env.Name, UID: string(env.UID), Member: testEnvMember(env)}
 	if a := env.Spec.AWS; a != nil {
 		out.AWS = &ports.AWSEnvironment{Region: a.Region, Account: a.Account, InstanceType: a.InstanceType,
@@ -496,8 +496,8 @@ func testEnvironment(env *c4v1beta1.TestEnvironment, pullSecrets []string) ports
 	return out
 }
 
-func (r *TestEnvironmentReconciler) writeStatus(ctx context.Context, env *c4v1beta1.TestEnvironment,
-	status *c4v1beta1.TestEnvironmentStatus) error {
+func (r *TestEnvironmentReconciler) writeStatus(ctx context.Context, env *factoryv1beta1.TestEnvironment,
+	status *factoryv1beta1.TestEnvironmentStatus) error {
 	if equality.Semantic.DeepEqual(&env.Status, status) {
 		return nil
 	}
@@ -540,7 +540,7 @@ func (r *TestEnvironmentReconciler) orphanGrace() time.Duration {
 // wake every environment of the namespace.
 func (r *TestEnvironmentReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	toEnvironments := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
-		var envs c4v1beta1.TestEnvironmentList
+		var envs factoryv1beta1.TestEnvironmentList
 		if err := mgr.GetClient().List(ctx, &envs, client.InNamespace(obj.GetNamespace())); err != nil {
 			return nil
 		}
@@ -554,10 +554,10 @@ func (r *TestEnvironmentReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return obj.GetName() == model.TestEnvNetworkPolicy
 	})
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.TestEnvironment{}).
+		For(&factoryv1beta1.TestEnvironment{}).
 		Owns(&corev1.Pod{}).
 		Watches(&networkingv1.NetworkPolicy{}, toEnvironments, builder.WithPredicates(fence)).
-		Watches(&c4v1beta1.Task{}, toEnvironments, createOrDelete()).
+		Watches(&factoryv1beta1.Task{}, toEnvironments, createOrDelete()).
 		Named("testenvironment").
 		Complete(r)
 }

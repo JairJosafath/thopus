@@ -1,4 +1,4 @@
-// What every stack of this Container gets from the Standard: the tier it is
+// What every stack of this Unit gets from the Standard: the tier it is
 // synthesized for, what that tier means, the tags that say whose it is, and
 // CDK Nag's AWS Solutions and Serverless checks, so an unacknowledged finding
 // fails `cdk synth`. Changing this file is the Standard's job, not a task's.
@@ -37,8 +37,8 @@ import path from 'node:path';
 /** The tags on every stack, and on every resource in it that takes tags. */
 export const STANDARD_TAGS: Readonly<Record<string, string>> = {
   'thopus:project': '{{ .Project }}',
-  'thopus:system': '{{ .SoftwareSystem }}',
-  'thopus:container': '{{ .Container }}',
+  'thopus:system': '{{ .Problem }}',
+  'thopus:container': '{{ .Unit }}',
 };
 
 /**
@@ -98,7 +98,7 @@ export const TIER_RULES: Readonly<Record<Tier, TierRules>> = {
 
 /**
  * The shape of `infra/operations.ts`, which the factory renders from the
- * Container's `spec.operations`: what the app promises whatever tier runs it.
+ * Unit's `spec.operations`: what the app promises whatever tier runs it.
  */
 export interface Operations {
   readonly backups: {

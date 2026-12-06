@@ -4,9 +4,9 @@
 // Agent the Task's current one: a run records neither (#1268), and the note says so.
 
 import { useId, useMemo, useState, type ReactNode } from 'react'
-import type { Problem } from '../../k8s/sources'
+import type { Trouble } from '../../k8s/sources'
 import { RESOURCES, type Agent, type Task } from '../../k8s/types'
-import { formatTokens } from '../../model/brief'
+import { formatTokens } from '../../model/problem'
 import { plural } from '../../model/describe'
 import {
   agentTokens,
@@ -26,13 +26,13 @@ export function TokensPanel({
   tasks,
   agents,
   loaded,
-  problems,
+  troubles,
   pageHref,
 }: {
   tasks: Task[]
   agents: Agent[]
   loaded: boolean
-  problems: Problem[]
+  troubles: Trouble[]
   pageHref: ObjectHref
 }) {
   const all = useMemo(() => agentTokens(tasks, agents), [tasks, agents])
@@ -42,7 +42,7 @@ export function TokensPanel({
   const shown = charted.find((a) => a.key === picked) ?? charted[0]
   const id = useId()
   // An Agent the panel can't find may only be unreadable: the Agents are an optional read.
-  const agentsUnread = problems.some((p) => p.resource === RESOURCES.agents)
+  const agentsUnread = troubles.some((p) => p.resource === RESOURCES.agents)
   const namespaces = new Set(charted.map((a) => a.namespace))
   const label = (a: AgentTokens) =>
     `${a.title}${namespaces.size > 1 ? ` (${a.namespace})` : ''}${a.limit ? ` · limit ${formatTokens(a.limit)}` : ''}`
@@ -56,7 +56,7 @@ export function TokensPanel({
       </p>
       <PanelState
         loaded={loaded}
-        problems={problems}
+        troubles={troubles}
         empty={!charted.length}
         loading="Loading the agent runs…"
         emptyText={

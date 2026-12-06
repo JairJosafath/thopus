@@ -18,7 +18,7 @@ package model
 
 import "golang.org/x/mod/semver"
 
-// The states of a release's image, Container.status.image.state
+// The states of a release's image, Unit.status.image.state
 // (docs/plans/done/images.md, decision 8).
 const (
 	// ImageStatePublished means the owner's registry has the image under the
@@ -31,7 +31,7 @@ const (
 	// ImageStateTagTaken means the tag names another digest in the registry.
 	ImageStateTagTaken = "TagTaken"
 	// ImageStatePushing means the operator is pushing the archive; the push
-	// runs beside the Container's reconciles, which it never holds (#1572).
+	// runs beside the Unit's reconciles, which it never holds (#1572).
 	ImageStatePushing = "Pushing"
 	// ImageStateFailed means the Git host couldn't be reached; it is tried
 	// again each poll.
@@ -64,24 +64,24 @@ const DeploymentHostRelease = DeploymentGiteaRelease
 const FrameworkAWSFargate = "aws-fargate-ts"
 
 // FargateImageMinRef is the first aws-fargate-ts tag whose release workflow
-// builds the image (#1610, with gitea-release v1.7.0). A Container
+// builds the image (#1610, with gitea-release v1.7.0). A Unit
 // scaffolded from an earlier tag never builds one: scaffold once means its
 // workflow stays as it was rendered (#1797).
 const FargateImageMinRef = "v2.0.0"
 
 // imageBuilders are the catalog choices whose release builds an image: a
-// Deployment, and the Framework and Container type it does so for, "" for
+// Deployment, and the Framework and Unit type it does so for, "" for
 // any; and, for a Framework that only came to build one at a tag, that
-// tag, which the Container's scaffolded ref must reach.
+// tag, which the Unit's scaffolded ref must reach.
 var imageBuilders = []struct{ deployment, framework, typ, minRef string }{
 	{DeploymentK8sManifests, "", "", ""},
 	{DeploymentGiteaRelease, "", TypeOperator, ""},
 	{DeploymentGiteaRelease, FrameworkAWSFargate, "", FargateImageMinRef},
 }
 
-// BuildsImage reports whether a release of a Container with Deployment
+// BuildsImage reports whether a release of a Unit with Deployment
 // deployment, Framework framework and type typ builds an image the operator
-// pushes. scaffoldedFrom is the Container's status.scaffoldedFrom, name@ref
+// pushes. scaffoldedFrom is the Unit's status.scaffoldedFrom, name@ref
 // per template: the scaffolded ref decides, not the catalog's current pin,
 // as scaffold once leaves the repository's release workflow as it was
 // rendered (#1797). A Framework ref that is not a semver tag (a commit), or

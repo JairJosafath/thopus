@@ -53,7 +53,7 @@ const (
 	adoptDockerfile  = "Dockerfile"
 )
 
-// maxAdoptContexts is how many check contexts a Container names at most, as
+// maxAdoptContexts is how many check contexts a Unit names at most, as
 // its CRD says.
 const maxAdoptContexts = 8
 
@@ -62,7 +62,7 @@ type RepoFinding struct {
 	// Language is the repository's language, one of the Language constants;
 	// empty when no file at its root names one.
 	Language string
-	// Type is the Container type the repository looks like (service, cli,
+	// Type is the Unit type the repository looks like (service, cli,
 	// static-site); empty when nothing says.
 	Type string
 	// CheckCommand is the command that checks the repository; empty when
@@ -71,7 +71,7 @@ type RepoFinding struct {
 	CheckCommand string
 	NoCheck      bool
 	// CheckContexts are the status checks its workflows report on a pull
-	// request, as patterns a Container's checkContexts takes; empty when it
+	// request, as patterns a Unit's checkContexts takes; empty when it
 	// has no workflow that runs on one.
 	CheckContexts []string
 	// Notes say what the detector could not tell, and what a person should
@@ -298,7 +298,7 @@ func adoptContexts(paths []string, read map[string]string) (contexts, notes []st
 			"a change before it merges. Add \"pull_request\" to the one that tests.", path.Dir(files[0])+"/"))
 	}
 	if len(contexts) > maxAdoptContexts {
-		notes = append(notes, fmt.Sprintf("Its workflows report %d checks on a pull request and a Container names "+
+		notes = append(notes, fmt.Sprintf("Its workflows report %d checks on a pull request and a Unit names "+
 			"at most %d: the proposal has the first %d; keep the ones a change must pass.", len(contexts),
 			maxAdoptContexts, maxAdoptContexts))
 		contexts = contexts[:maxAdoptContexts]
@@ -327,15 +327,15 @@ func runsOnPullRequest(on *yaml.Node) bool {
 
 // AdoptionInput is what a person says of the repository they bring.
 type AdoptionInput struct {
-	// Project is the project's namespace, System its SoftwareSystem and
-	// Container the Container's name, which is the repository's.
-	Project, System, Container string
+	// Project is the project's namespace, Problem the Problem the Unit is
+	// part of and Unit the Unit's name, which is the repository's.
+	Project, Problem, Unit string
 	// GitProvider names the project's GitProvider.
 	GitProvider string
 }
 
 // AdoptionProposal writes what DetectRepository found as the model a person
-// applies: manifests, the SoftwareSystem, the Container adopting the
+// applies: manifests, a hand-written Problem, the Unit adopting the
 // repository and its Crew, as YAML; and identity, the .thopus.yaml to commit
 // to the repository's main first, which is how its owner says the project
 // may work there. The finding's notes are comments at the top.
@@ -346,7 +346,7 @@ func AdoptionProposal(in AdoptionInput, f RepoFinding) (manifests, identity stri
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "# %s, a repository the factory adopts as it is: nothing is scaffolded or rewritten.\n",
-		in.Container)
+		in.Unit)
 	if f.Language != "" {
 		fmt.Fprintf(&b, "# Read from the repository: %s.\n", f.Language)
 	}
@@ -354,7 +354,7 @@ func AdoptionProposal(in AdoptionInput, f RepoFinding) (manifests, identity stri
 		fmt.Fprintf(&b, "# Look at this: %s\n", note)
 	}
 	fmt.Fprintf(&b, `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: %[1]s
   namespace: %[2]s
@@ -362,19 +362,19 @@ spec:
   displayName: %[1]s
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: %[3]s
   namespace: %[2]s
 spec:
-  softwareSystemRef:
+  problemRef:
     name: %[1]s
   displayName: %[3]s
   type: %[4]s
   gitProviderRef:
     name: %[5]s
   adopt: true
-`, in.System, in.Project, in.Container, typ, in.GitProvider)
+`, in.Problem, in.Project, in.Unit, typ, in.GitProvider)
 	if f.CheckCommand != "" {
 		fmt.Fprintf(&b, "  checkCommand: %s\n", f.CheckCommand)
 	}
@@ -393,7 +393,7 @@ metadata:
   name: %[1]s
   namespace: %[2]s
 spec:
-  containerRef:
+  unitRef:
     name: %[1]s
   implementer:
     name: implementer
@@ -401,8 +401,8 @@ spec:
     name: reviewer
   approval:
   - require: Person
-`, in.Container, in.Project)
-	identity = fmt.Sprintf("project: %s\nsoftwareSystem: %s\ncontainer: %s\ntype: %s\nscaffoldedFrom: []\n",
-		in.Project, in.System, in.Container, typ)
+`, in.Unit, in.Project)
+	identity = fmt.Sprintf("project: %s\nproblem: %s\nunit: %s\ntype: %s\nscaffoldedFrom: []\n",
+		in.Project, in.Problem, in.Unit, typ)
 	return b.String(), identity
 }

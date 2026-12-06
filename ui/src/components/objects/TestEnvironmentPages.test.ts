@@ -1,8 +1,8 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { BriefWriter } from '../../k8s/briefs'
-import type { ContainerWriter } from '../../k8s/containers'
+import type { ProblemWriter } from '../../k8s/problems'
+import type { UnitWriter } from '../../k8s/units'
 import type { CrewWriter } from '../../k8s/crews'
 import type { Connection, StoryData } from '../../k8s/sources'
 import type { StandardWriter } from '../../k8s/standards'
@@ -14,7 +14,7 @@ import { ObjectPage } from './ObjectPage'
 import { TaskEnvironments } from './TestEnvironmentPages'
 
 const NOW = Date.parse('2026-11-06T12:00:00Z')
-const LIVE: Connection = { phase: 'live', loaded: true, problems: [] }
+const LIVE: Connection = { phase: 'live', loaded: true, troubles: [] }
 
 beforeAll(() => {
   // The pages link to each other through the URL the shell is on.
@@ -35,8 +35,8 @@ function page(kind: LifecycleKind, name: string, data: StoryData = demoStory(NOW
         name,
         data,
         connection,
-        writer: {} as BriefWriter,
-        containerWriter: {} as ContainerWriter,
+        writer: {} as ProblemWriter,
+        unitWriter: {} as UnitWriter,
         crewWriter: {} as CrewWriter,
         standardWriter: {} as StandardWriter,
       }),
@@ -166,7 +166,7 @@ describe('the Project page’s remote test environments (test-environments, step
     expect(t).toContain('$0.68 · the run on Device Farm failed: 11 passed, 1 failed of 12 tests on 2 devices')
     expect(t).toContain('Its outcome goes on orders-api-24’s pull request once there is one')
     expect(html).toContain('aria-label="Test runs on devices"')
-    expect(html).toContain('href="/?ns=webshop&amp;kind=Container&amp;name=orders-api"')
+    expect(html).toContain('href="/?ns=webshop&amp;kind=Unit&amp;name=orders-api"')
     expect(html).toContain(
       'href="https://us-west-2.console.aws.amazon.com/devicefarm/home?region=us-west-2#/mobile/projects/0b6f3c1e-1d2a-4c5b-9e8f-7a6b5c4d3e2f/runs/9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"',
     )
@@ -339,7 +339,7 @@ describe('a Task’s test environments', () => {
   it('says why its run waits for one, in the operator’s words', () => {
     const waiting: Task = {
       metadata: { name: 'game-7', namespace: 'webshop' },
-      spec: { containerRef: { name: 'game' }, agentRef: { name: 'dev' }, issue: 7 },
+      spec: { unitRef: { name: 'game' }, agentRef: { name: 'dev' }, issue: 7 },
       status: {
         phase: 'Implementing',
         conditions: [

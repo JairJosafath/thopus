@@ -21,7 +21,7 @@ import (
 	"errors"
 	"fmt"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/engine"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
@@ -83,11 +83,11 @@ func Merge(ctx context.Context, env Env, m *Model, task string) (MergeResult, er
 	if err != nil {
 		return res, err
 	}
-	var standard *c4v1beta1.Standard
-	if s := l.container.view.Choices().Standard; s != "" {
+	var standard *factoryv1beta1.Standard
+	if s := l.unit.view.Choices().Standard; s != "" {
 		standard = modelfacts.Find(m.Objects.Standards, s)
 	}
-	rule, _, err := modelfacts.Protection(l.container.view, l.container.res.Provider, standard)
+	rule, _, err := modelfacts.Protection(l.unit.view, l.unit.res.Provider, standard)
 	if err != nil {
 		return res, err
 	}
@@ -96,7 +96,7 @@ func Merge(ctx context.Context, env Env, m *Model, task string) (MergeResult, er
 		return res, err
 	}
 	d := model.DecidePersonMerge(model.PersonMergeFacts{Setting: m.Settings.Merge,
-		Host: string(l.container.res.Provider.Spec.Provider), Accounts: m.Settings.MergeAccounts(""),
+		Host: string(l.unit.res.Provider.Spec.Provider), Accounts: m.Settings.MergeAccounts(""),
 		Open: pr.State == "open" && !pr.Merged, Head: pr.HeadSHA, Comments: comments, Rules: l.rules,
 		Checks: model.BaseState(rule.StatusContexts, checks.State, checks.Contexts), Files: files,
 		Protected: rule.ProtectedPaths})

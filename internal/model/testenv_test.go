@@ -101,7 +101,7 @@ func TestLeaseMayStart(t *testing.T) {
 	}
 }
 
-// A waiting Task's message starts with why, which the Brief's Needs you
+// A waiting Task's message starts with why, which the Problem's Needs you
 // reads (T2).
 func TestEnvironmentWaitMessage(t *testing.T) {
 	msg := EnvironmentWaitMessage(EnvNotInProject, []string{"android", "ios"}, "")

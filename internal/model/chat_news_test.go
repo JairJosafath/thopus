@@ -120,9 +120,9 @@ func TestChatDigest(t *testing.T) {
 			t.Errorf("%s: ChatDigestDue = %t", tt.name, got)
 		}
 	}
-	news := []ChatNews{{Line: "Merged pull request #3 for issue #4"}, {Post: ChatPost{Title: "Brief shop round 2"}}}
+	news := []ChatNews{{Line: "Merged pull request #3 for issue #4"}, {Post: ChatPost{Title: "Problem shop round 2"}}}
 	got := ChatDigest(news)
-	if got.Title != "Updates (2)" || got.Text() != "Updates (2)\n\n• Merged pull request #3 for issue #4\n• Brief shop round 2" {
+	if got.Title != "Updates (2)" || got.Text() != "Updates (2)\n\n• Merged pull request #3 for issue #4\n• Problem shop round 2" {
 		t.Errorf("ChatDigest = %q", got.Text())
 	}
 	many := make([]ChatNews, chatDigestMax+5)
@@ -288,19 +288,19 @@ func TestChatTaskNewsTriage(t *testing.T) {
 	}
 }
 
-// A Container: a failed scaffold's thread, done when Ready; a deploy waiting
+// A Unit: a failed scaffold's thread, done when Ready; a deploy waiting
 // for a person, done when it runs; releases and deploys in the digest.
-func TestChatContainerNews(t *testing.T) {
-	c := ChatContainerView{Name: "api", Phase: "Failed", Message: "two layers write Makefile", NewestRelease: "v1.2.0",
+func TestChatUnitNews(t *testing.T) {
+	c := ChatUnitView{Name: "api", Phase: "Failed", Message: "two layers write Makefile", NewestRelease: "v1.2.0",
 		Deploys: []ChatDeployState{{Target: "prod", Version: "v1.1.0", WantedVersion: "v1.2.0", Phase: "Waiting",
 			Reason: DeployWaitingForApproval}, {Target: "staging", Version: "v1.2.0", WantedVersion: "v1.2.0",
 			Phase: "Deployed"}}}
-	news := ChatContainerNews(c)
+	news := ChatUnitNews(c)
 	byKey := map[string]ChatNews{}
 	for _, n := range news {
 		byKey[n.Key] = n
 	}
-	if n := byKey["ContainerFailed.api"]; !n.Open || !strings.Contains(n.Post.Text(), "two layers write Makefile") {
+	if n := byKey["UnitFailed.api"]; !n.Open || !strings.Contains(n.Post.Text(), "two layers write Makefile") {
 		t.Errorf("failed: %+v", n)
 	}
 	if n := byKey["DeployWaiting.api.prod.v1.2.0"]; !n.Open || n.Item.Target != "prod" ||
@@ -313,19 +313,19 @@ func TestChatContainerNews(t *testing.T) {
 	if n := byKey["Deployed.api.staging.v1.2.0"]; n.Line != "api v1.2.0 runs at staging" {
 		t.Errorf("deployed line: %+v", n)
 	}
-	if n := byKey["Released.api.v1.2.0"]; n.Line != "Container api released v1.2.0" {
+	if n := byKey["Released.api.v1.2.0"]; n.Line != "Unit api released v1.2.0" {
 		t.Errorf("released: %+v", n)
 	}
 	c.Phase = "Ready"
-	if n := ChatContainerNews(c)[0]; n.Open || !n.Done || n.Post.Status != "Scaffolded: Ready." {
+	if n := ChatUnitNews(c)[0]; n.Open || !n.Done || n.Post.Status != "Scaffolded: Ready." {
 		t.Errorf("ready again: %+v", n)
 	}
-	if news := ChatBriefNews(ChatBriefRound{Name: "shop", Round: 2, Phase: "Planning"}); len(news) != 1 ||
-		news[0].Line != "Brief shop is in round 2 (Planning)" || news[0].Key != "BriefRound.shop.2" {
-		t.Errorf("brief: %+v", news)
+	if news := ChatProblemNews(ChatProblemRound{Name: "shop", Round: 2, Phase: "Planning"}); len(news) != 1 ||
+		news[0].Line != "Problem shop is in round 2 (Planning)" || news[0].Key != "ProblemRound.shop.2" {
+		t.Errorf("problem: %+v", news)
 	}
-	if text := ChatStatus(ChatStatusCounts{Tasks: 3, TasksWaiting: 1, Containers: 2, ContainersReady: 1,
-		Briefs: 1}).Text(); !strings.Contains(text, "3 Tasks at work, 1 waiting for a person, 0 failed") {
+	if text := ChatStatus(ChatStatusCounts{Tasks: 3, TasksWaiting: 1, Units: 2, UnitsReady: 1,
+		Problems: 1}).Text(); !strings.Contains(text, "3 Tasks at work, 1 waiting for a person, 0 failed") {
 		t.Errorf("status:\n%s", text)
 	}
 }

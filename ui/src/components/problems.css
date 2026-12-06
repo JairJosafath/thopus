@@ -1,0 +1,545 @@
+/* The Problems view: Problems.tsx and components/problems/. */
+
+.problems-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.problems-grid .panel {
+  padding: 14px 16px 16px;
+}
+
+/* A Problem's card: a few lines, the whole card a link to its page. */
+.problem-card {
+  display: grid;
+  min-width: 0;
+}
+
+.problem-card-link {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+  border-top: 3px solid var(--tone, var(--border));
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.problem-card-link:hover {
+  border-color: var(--border-strong);
+  border-top-color: var(--tone, var(--border-strong));
+  box-shadow: var(--shadow-sm);
+}
+
+.problem-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.problem-card-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problem-card-link:hover .problem-card-name {
+  text-decoration: underline;
+}
+
+.problem-card-head .badge {
+  flex: none;
+}
+
+/* The idea and the latest round in two lines at most, the waits in one. */
+.problem-card-idea,
+.problem-card-round {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.problem-card-round {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.problem-card-round strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.problem-card-waits {
+  overflow: hidden;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problem-card-waits-waiting {
+  color: var(--waiting);
+  background: var(--waiting-bg);
+}
+
+.problem-card-waits-error {
+  color: var(--error);
+  background: var(--error-bg);
+}
+
+.problem-card-meta {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .problem-card-link {
+    transition: none;
+  }
+}
+
+.problem-new {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+.problem-new .panel-title {
+  margin-bottom: 4px;
+}
+
+/* The form in the New problem modal, which has the panel and the title. */
+.problem-new-bare {
+  border: 0;
+}
+
+.problem-new-open {
+  align-self: flex-start;
+}
+
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.field-label {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+textarea.input {
+  resize: vertical;
+  min-height: 84px;
+}
+
+.input.mono {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.input::placeholder {
+  color: var(--text-3);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 0;
+  border-color: transparent;
+}
+
+.input:disabled {
+  opacity: 0.7;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  filter: none;
+}
+
+.button-secondary {
+  margin-top: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.form-row .button {
+  flex: none;
+}
+
+.problem-new .form-row .button {
+  margin-top: 8px;
+}
+
+.form-done {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ok);
+}
+
+.form-error {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--error);
+}
+
+.form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--error-bg);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.form-error svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--error);
+}
+
+.button-small {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.problem-card-meta .sep {
+  margin: 0 5px;
+}
+
+.problem-idea {
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.problem-note {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  border-left: 3px solid var(--tone);
+  background: var(--tone-bg);
+}
+
+.problem-note strong {
+  color: var(--tone);
+}
+
+.problem-note-waiting {
+  --tone: var(--waiting);
+  --tone-bg: var(--waiting-bg);
+}
+
+.problem-note-error {
+  --tone: var(--error);
+  --tone-bg: var(--error-bg);
+}
+
+.problem .section-title {
+  margin: 12px 0 4px;
+}
+
+.problem-list {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.problem-issues,
+.problem-prompts {
+  padding: 0;
+  list-style: none;
+}
+
+.problem-issues li,
+.problem-prompts li {
+  padding: 2px 0;
+}
+
+.problem-issues a {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--link);
+}
+
+.problem-issue-title {
+  color: var(--text-2);
+}
+
+.problem-issue-failed {
+  margin-left: 6px;
+}
+
+.problem-failed-reason {
+  color: var(--error);
+  font-size: 12px;
+}
+
+.problem-apps {
+  padding: 0;
+  list-style: none;
+}
+
+.problem-app {
+  padding: 4px 0;
+}
+
+.problem-app-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.problem-app-head .mono {
+  font-size: 12.5px;
+}
+
+.problem-app-release a,
+.problem-app-release .mono {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.problem-app-release a {
+  color: var(--link);
+}
+
+.problem-app-published {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+a.problem-app-published {
+  color: var(--link);
+}
+
+.problem-app-parallel,
+.problem-app-next {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.problem-app-message {
+  margin: 2px 0 0;
+  color: var(--text-2);
+}
+
+.problem-app-module {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.problem-prompts li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-2);
+}
+
+.problem-prompts li::before {
+  content: '›';
+  color: var(--text-3);
+}
+
+.problem-prompts li > span:first-of-type {
+  flex: 1;
+}
+
+.problem-prompts .pill {
+  flex: none;
+}
+
+.problem-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.problem-chip {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+.problem-chip-kind {
+  font-family: var(--font);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.problem-more > .problem-chips {
+  margin-top: 4px;
+}
+
+.problem-more summary {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--link);
+  cursor: pointer;
+}
+
+.problem-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--link);
+  text-decoration: none;
+}
+
+.problem-repo:hover {
+  text-decoration: underline;
+}
+
+.problem-prompt-form {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.problem-answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.problem-answers .button {
+  margin-top: 0;
+}
+
+.problem-answers .form-error {
+  flex-basis: 100%;
+  margin-top: 2px;
+}
+
+.problem-settings {
+  display: grid;
+  gap: 14px;
+}
+
+.problem-setting {
+  display: grid;
+  gap: 4px;
+}
+
+.problem-setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.problem-setting .button,
+.problem-setting-add .button {
+  margin-top: 0;
+}
+
+.problem-setting-number {
+  max-width: 8em;
+}
+
+.problem-setting-releases li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.problem-setting-add {
+  display: grid;
+  gap: 4px;
+  max-width: 28em;
+  margin-top: 6px;
+}
+
+/* An entry's requests: folded under its line until opened. */
+.problem-setting-requests {
+  flex-basis: 100%;
+}
+
+.problem-setting-requests summary {
+  font-size: 12.5px;
+  color: var(--link);
+  cursor: pointer;
+}

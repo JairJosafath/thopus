@@ -28,7 +28,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/engine"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -39,15 +39,15 @@ import (
 // Sandboxes, as sandboxWorkersEnv: play plays Agent Sandbox and the node,
 // which deletes a suspended Sandbox's pod (Vacate).
 func sandboxSuspendingEnv(r *TaskReconciler, play func() client.Client,
-	newTask func(t *testing.T) *c4v1beta1.Task) contract.SuspendingWorkersEnv {
-	var task *c4v1beta1.Task
-	env := sandboxWorkersEnv(r, play, func(t *testing.T) *c4v1beta1.Task {
+	newTask func(t *testing.T) *factoryv1beta1.Task) contract.SuspendingWorkersEnv {
+	var task *factoryv1beta1.Task
+	env := sandboxWorkersEnv(r, play, func(t *testing.T) *factoryv1beta1.Task {
 		task = newTask(t)
 		return task
 	})
 	return contract.SuspendingWorkersEnv{WorkersEnv: env,
 		Vacate: func(t *testing.T, _ string, round int, role string) {
-			name := sandboxName(task, &c4v1beta1.TaskStatus{Round: int32(round)}, role)
+			name := sandboxName(task, &factoryv1beta1.TaskStatus{Round: int32(round)}, role)
 			pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: task.Namespace, Name: name}}
 			if err := play().Delete(context.Background(), pod, client.GracePeriodSeconds(0)); err != nil &&
 				!apierrors.IsNotFound(err) {
@@ -64,7 +64,7 @@ func TestSandboxWorkersSuspendingContract336(t *testing.T) {
 	var c client.Client
 	r := &TaskReconciler{Scheme: checkpointScheme(t)}
 	contract.SuspendingWorkers(t, sandboxSuspendingEnv(r, func() client.Client { return c },
-		func(t *testing.T) *c4v1beta1.Task {
+		func(t *testing.T) *factoryv1beta1.Task {
 			c = workersClient(t)
 			r.Client, r.APIReader = c, c
 			task := workersTask("apps")
@@ -163,7 +163,7 @@ func TestSandboxWorkersPauseTheCurrentRunAlone336(t *testing.T) {
 	pauseAsked := func() string {
 		annotations, _, _ := unstructured.NestedStringMap(sandboxOf(t, c, name).Object, fieldSpec, "podTemplate",
 			"metadata", "annotations")
-		return annotations[c4v1beta1.AnnotationPause]
+		return annotations[factoryv1beta1.AnnotationPause]
 	}
 	if err := w.AskPause(ctx, w.task.Name, 1, model.RoleReviewer, "the Crew is paused"); err != nil {
 		t.Fatal(err)
@@ -228,7 +228,7 @@ func TestTaskTurnSaysWhatARunKeptInPlaceSays336(t *testing.T) {
 		{model.ActionResumeRun, false, true, "Running", "the step's message in sandbox orders-api-3-1-x"},
 		{model.ActionResumeRun, false, false, "", ""},
 	} {
-		status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskImplementing, Round: 1, Sandbox: "orders-api-3-1-x",
+		status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing, Round: 1, Sandbox: "orders-api-3-1-x",
 			AgentBackAt: &back}
 		step := model.TaskStep{Action: tc.action, Message: "the step's message"}
 		w := &sandboxWorkers{task: task, status: status}

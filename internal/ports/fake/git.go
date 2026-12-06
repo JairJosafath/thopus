@@ -614,7 +614,7 @@ func (g *Git) PushBranchHead(owner, name, branch, sha string) {
 	delete(g.s.agentState().edits, owner+"/"+name+"@"+branch)
 }
 
-// PushPlan pushes files as the plan of a Brief round, as the planner's run
+// PushPlan pushes files as the plan of a Problem round, as the planner's run
 // would: branch plan/<round> is main without its plan/ and with files instead.
 // It returns the branch's head.
 func (g *Git) PushPlan(owner, name string, round int, files scaffold.Tree) string {

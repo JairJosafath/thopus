@@ -23,7 +23,7 @@ import (
 
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 	portsfake "github.com/JairJosafath/thopus/internal/ports/fake"
@@ -36,12 +36,12 @@ import (
 // it as its holder's no more under the running agent.
 func TestLeaseEnvironmentsWaitsUntilANewLeaseIsRecorded(t *testing.T) {
 	ctx := context.Background()
-	scheme := briefScheme(t)
+	scheme := problemScheme(t)
 	ns := "apps"
 	env := newBrowserEnvironment(ns)
-	container := newContainer(ns, "orders-api", "webshop-core", c4v1beta1.ContainerTypeService)
+	unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
 	task := newTask(ns, "pictures-1", "Take the extension's pictures")
-	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(env, container, task).Build()
+	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(env, unit, task).Build()
 	provider := &portsfake.TestEnvironments{}
 	r := &TaskReconciler{Client: c, Scheme: scheme, APIReader: c,
 		TestEnvironments: ports.TestEnvironmentProviders{model.TestEnvMemberLocal: provider}}
@@ -49,7 +49,7 @@ func TestLeaseEnvironmentsWaitsUntilANewLeaseIsRecorded(t *testing.T) {
 	labels := []string{model.LabelReady, "env/browser"}
 	status := task.Status.DeepCopy()
 
-	ready, wait, err := r.leaseEnvironments(ctx, task, status, container, model.RoleImplementer, sandbox, labels)
+	ready, wait, err := r.leaseEnvironments(ctx, task, status, unit, model.RoleImplementer, sandbox, labels)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestLeaseEnvironmentsWaitsUntilANewLeaseIsRecorded(t *testing.T) {
 			res)
 	}
 
-	ready, wait, err = r.leaseEnvironments(ctx, task, status, container, model.RoleImplementer, sandbox, labels)
+	ready, wait, err = r.leaseEnvironments(ctx, task, status, unit, model.RoleImplementer, sandbox, labels)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,21 +84,21 @@ func TestLeaseEnvironmentsWaitsUntilANewLeaseIsRecorded(t *testing.T) {
 // it returns the lease as its holder's no more.
 func TestTestEnvironmentKeepsALeaseItsCacheSeesUnlisted(t *testing.T) {
 	ctx := context.Background()
-	scheme := briefScheme(t)
+	scheme := problemScheme(t)
 	ns := "apps"
 	now := time.Date(2026, 11, 13, 12, 29, 37, 0, time.UTC)
 	const id = "gpu-39ded3f7fe"
 	lease := ports.Lease{ID: id, Holder: "shadows-1", State: model.LeaseReady, Started: now.Add(-time.Hour)}
 
 	stale := newTask(ns, "shadows-1", "")
-	stale.Status.Phase = c4v1beta1.TaskImplementing
+	stale.Status.Phase = factoryv1beta1.TaskImplementing
 	listed := stale.DeepCopy()
-	listed.Status.Environments = []c4v1beta1.TaskEnvironmentLease{{Name: "gpu", Lease: id,
+	listed.Status.Environments = []factoryv1beta1.TaskEnvironmentLease{{Name: "gpu", Lease: id,
 		Sandbox: "shadows-1-r1-implement"}}
 	cache := fake.NewClientBuilder().WithScheme(scheme).WithObjects(stale).WithStatusSubresource(stale).Build()
 	for _, tt := range []struct {
 		name      string
-		apiServer *c4v1beta1.Task
+		apiServer *factoryv1beta1.Task
 		want      bool
 	}{
 		{"the API server's Task lists it", listed, false},

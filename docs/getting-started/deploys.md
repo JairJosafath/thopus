@@ -1,17 +1,17 @@
 # Releases and deploys
 
 Once a Crew merges, its app can be released and shipped. This page
-publishes a Container's releases to GitHub, ships each release to its
+publishes a Unit's releases to GitHub, ships each release to its
 targets (GitHub, Argo CD on a cluster), and says what an app promises about
-its operations. A Brief's apps release as
-[Briefs](briefs.md#release-a-briefs-app) says.
+its operations. A Problem's apps release as
+[Problems](problems.md#release-a-problems-app) says.
 
 ## Publish releases to GitHub
 
 A Crew with `spec.tagReleases` tags each release (a Gitea milestone titled
 `vMAJOR.MINOR.PATCH` with a due date) once its issues are merged, and the tag's
 release run attaches the files to a Gitea release. The run is the workflow of
-the Container's Deployment, `gitea-release` for `orders-cli`; a Container
+the Unit's Deployment, `gitea-release` for `orders-cli`; a Unit
 scaffolded without one gets no run on a tag, and the Crew never publishes its
 releases. Those live in the cluster's Gitea. To have every release also show up on a GitHub repository, with the
 same tag, notes and files, give the Crew that repository and a token for it.
@@ -41,7 +41,7 @@ another file.
    expires every hour and is revoked by uninstalling it. On GitHub, *Settings
    → Developer settings → GitHub Apps → New GitHub App* (an organisation's
    own settings for one it owns): no webhook; *Repository permissions:
-   Contents: Read and write*, plus *Issues: Read and write* if a Brief takes
+   Contents: Read and write*, plus *Issues: Read and write* if a Problem takes
    requests from the repository (*Take requests from its GitHub issues*).
    Generate a private key, then *Install App* on the one repository. The App's
    page shows its *App ID*; the installation's URL ends in its *installation
@@ -83,7 +83,7 @@ published; one tagged before the previous was published leaves that one to
 you, with a Warning Event `ReleaseNotPublished`. Removing `publishReleases`
 stops publishing; what is on GitHub stays.
 
-Each release is named after the app and its version, the Container's
+Each release is named after the app and its version, the Unit's
 `displayName` (else its name) then the tag, such as `Orders CLI v0.2.0`, so a
 repository several apps publish to (each with its own `tagPrefix`) says whose
 each release is. GitHub's Latest goes to the release published last; set
@@ -91,7 +91,7 @@ each release is. GitHub's Latest goes to the release published last; set
 releases take Latest.
 
 **The source.** With `source`, each release also puts the app's source, as of
-its tag, into that folder of the repository: everything the Container's
+its tag, into that folder of the repository: everything the Unit's
 repository holds at the tag but the factory's own files (`AGENTS.md`,
 `docs/agents/`, `.thopus.yaml`, `.devcontainer/`, `.gitea/`). It is one
 commit on the default branch that replaces only the folder, so files removed
@@ -113,7 +113,7 @@ out first and the release's tag names the same commit, so the release's
 protection the token's user can't pass). Apps sharing a repository each take
 their own folder, neither inside the other's; turning `source` on applies from
 the next release, and removing it stops publishing the source, leaving what
-is on GitHub. With UI actions on, the Crew's release settings (and a Brief's
+is on GitHub. With UI actions on, the Crew's release settings (and a Problem's
 *Releases published to GitHub*) set the folder and its tag prefix, showing the
 tag they make, and the Crew's page links the source at its tag and says each
 `Failed` reason in words.
@@ -151,7 +151,7 @@ says what to fix:
 
 ## Ship each release to its targets
 
-A Container names the places its releases ship to in `spec.deploy`, in
+A Unit names the places its releases ship to in `spec.deploy`, in
 order; each is a DeployTarget, a place with its own credential and tier.
 `orders-cli` in [story.yaml](../../config/samples/first-app/story.yaml) names
 `orders-cli-releases`, a GitHub repository whose releases are the deploys:
@@ -181,14 +181,14 @@ spec:
       version: v0.2.0    # pinned: how you roll back
 ```
 
-The list may change at any time; it never scaffolds the Container again,
+The list may change at any time; it never scaffolds the Unit again,
 and removing an entry leaves what runs there alone. A rollout the target's
 tool reports failed isn't tried again until a newer release or a pin.
 
 ```bash
-kubectl -n webshop get container orders-cli -o jsonpath='{.status.deploys}{"\n"}'
-kubectl -n webshop get container orders-cli -o jsonpath='{.status.conditions[?(@.type=="Deployed")]}{"\n"}'
-kubectl -n webshop events --for container/orders-cli
+kubectl -n webshop get unit orders-cli -o jsonpath='{.status.deploys}{"\n"}'
+kubectl -n webshop get unit orders-cli -o jsonpath='{.status.conditions[?(@.type=="Deployed")]}{"\n"}'
+kubectl -n webshop events --for unit/orders-cli
 ```
 
 Each of `status.deploys` says the `version` running, the `wantedVersion`,
@@ -206,7 +206,7 @@ A `github` DeployTarget does more than copy the release. With `source` it
 commits the app's own files at the release's tag into a folder of the
 repository, tagged, and makes the GitHub release of that commit; with a
 `packagesToken` it copies the release's image to GHCR (a `k8s-manifests`
-Container's, or an `operator`'s with `gitea-release`). The
+Unit's, or an `operator`'s with `gitea-release`). The
 overlay [config/samples/webshop-github](../../config/samples/webshop-github/)
 publishes the webshop's `orders-api` that way, after it ships to the Argo
 CD in the cluster:
@@ -244,8 +244,8 @@ CD in the cluster:
      credentialsSecretRef: {name: webshop-github}
    ```
 
-   Unset, the folder is the Container's name and its tag prefix the folder
-   and `/`, so any number of Containers share the target; a `cli` Container
+   Unset, the folder is the Unit's name and its tag prefix the folder
+   and `/`, so any number of Units share the target; a `cli` Unit
    publishes its files to the release as well, and a service with no
    `packagesToken` publishes its source alone.
 
@@ -254,17 +254,17 @@ CD in the cluster:
    (`ghcr.io/your-name/webshop/orders-api@sha256:...`):
 
    ```bash
-   kubectl -n webshop get container orders-api -o jsonpath='{.status.deploys}{"\n"}'
+   kubectl -n webshop get unit orders-api -o jsonpath='{.status.deploys}{"\n"}'
    ```
 
 In the UI, the DeployTarget's page shows the repository, the tags, the
 source's folder and tag prefix, the image's name and the keys the Secret
-takes (never a value: the UI never reads it); the Container's page shows
+takes (never a value: the UI never reads it); the Unit's page shows
 each entry's image.
 
 ## Deploy to a cluster with Argo CD
 
-A Container built with the `k8s-manifests` Deployment (a `service`, `worker`,
+A Unit built with the `k8s-manifests` Deployment (a `service`, `worker`,
 `static-site` or `job`) ships to a Kubernetes cluster through Argo CD. The
 webshop's four services in [story.yaml](../../config/samples/webshop/story.yaml)
 name `kind-cluster`, an `argoCD` DeployTarget that deploys into the cluster
@@ -284,19 +284,19 @@ the factory runs on:
    kustomization applies it. It needs no Secret: the operator writes
    Applications with its own ServiceAccount, and `Ready` says whether Argo
    CD and the project are there.
-3. **The entry.** Each Container names the target in `spec.deploy`, as
-   above. A Container whose Deployment is not `k8s-manifests` (a `cli`, an
+3. **The entry.** Each Unit names the target in `spec.deploy`, as
+   above. A Unit whose Deployment is not `k8s-manifests` (a `cli`, an
    `operator`) gets `Incompatible`.
 
 Once a release's runs succeed, the operator writes one Argo CD Application
-per Container, named after the Container's namespace and name: the
+per Unit, named after the Unit's namespace and name: the
 repository at the release tag, path `deploy/k8s`, the image CI pushed, by
 digest, and automated sync. Argo CD rolls it into `webshop-apps`, and the
 operator reads its sync and health back:
 
 ```bash
 kubectl -n argocd get application webshop-orders-api
-kubectl -n webshop get container orders-api -o jsonpath='{.status.deploys}{"\n"}'
+kubectl -n webshop get unit orders-api -o jsonpath='{.status.deploys}{"\n"}'
 kubectl -n webshop-apps get deployment,service
 ```
 
@@ -306,7 +306,7 @@ a sync Argo CD gives up on is `Failed` with reason `SyncFailed` and Argo CD's
 message. Nothing is written to the repository at deploy; a rollback pins
 `version` in the entry.
 
-The cluster's nodes pull the image from the registry the Container's Git
+The cluster's nodes pull the image from the registry the Unit's Git
 provider serves. In the Kind test rig that is the Gitea in the
 cluster, which the node can't resolve by its Service name, so `make cluster`
 maps it for containerd (`hack/kind.sh registry-hosts`) to the Service's fixed
@@ -318,7 +318,7 @@ pull and the clone need no credential.
 
 ## What an app promises: operations
 
-A Container's optional `spec.operations` says what the app promises wherever
+A Unit's optional `spec.operations` says what the app promises wherever
 it runs: how long its backups are kept (`backups.retentionDays`, 0 for
 point-in-time recovery only) and the second AWS region they are copied to
 (`backups.copyToRegion`), its recovery objectives (`recovery.rpo` and
@@ -327,39 +327,39 @@ point-in-time recovery only) and the second AWS region they are copied to
 the block: today the nine AWS Frameworks (`aws-lambda-ts`, `aws-lambda-go`,
 `aws-lambda-py`, `aws-ec2-ts`, `aws-fargate-ts`, `aws-static-site-ts`,
 `aws-queue-ts`, `aws-schedule-ts` and `aws-event-ts`), none of the
-Kubernetes ones. The webshop's Containers all run on Kubernetes Frameworks,
+Kubernetes ones. The webshop's Units all run on Kubernetes Frameworks,
 so patching the block onto `orders-api` (`python-fastapi`) shows what the
 refusal looks like:
 
 ```bash
-kubectl -n webshop patch container orders-api --type merge \
+kubectl -n webshop patch unit orders-api --type merge \
   -p '{"spec":{"operations":{"recovery":{"rpo":"15m"},"alerts":{"email":"ops@webshop.example"}}}}'
-kubectl -n webshop get container orders-api \
+kubectl -n webshop get unit orders-api \
   -o jsonpath='{.status.conditions[?(@.type=="OperationsApplied")]}{"\n"}'
 ```
 
-The Container's page shows the block, and its `OperationsApplied` condition
+The Unit's page shows the block, and its `OperationsApplied` condition
 is False, reason `NotReadByFramework`, naming `python-fastapi`: the
 repository holds none of it, so file an issue in the app that changes it, or
-leave the block out. A Container on such a Framework shows no
-`OperationsApplied` condition until the block is set, and a Brief's planner
+leave the block out. A Unit on such a Framework shows no
+`OperationsApplied` condition until the block is set, and a Problem's planner
 refuses `operations` on it. Take the block off again and the condition goes
 with it:
 
 ```bash
-kubectl -n webshop patch container orders-api --type json \
+kubectl -n webshop patch unit orders-api --type json \
   -p '[{"op":"remove","path":"/spec/operations"}]'
 ```
 
 Leave out what you don't need to say: the factory fills in 35 days, `1h`,
-`4h`, no copy and nobody told, without writing them into the Container. There
+`4h`, no copy and nobody told, without writing them into the Unit. There
 is no tier: whether the app runs as `production` or `development` is the
 place it is deployed to, and a deploy that says nothing is `development`. A
-Brief's planner writes the block on a Container it makes, from what your idea
+Problem's planner writes the block on a Unit it makes, from what your idea
 states, and never a tier.
 
 On a Framework that reads it, the block renders into the repository when the
-Container is scaffolded, and its `OperationsApplied` condition is True.
+Unit is scaffolded, and its `OperationsApplied` condition is True.
 Change it afterwards and the
 operator renders `infra/operations.ts` again from the new block, opens a
 pull request with that file alone, and merges it once CI passes:
@@ -369,6 +369,6 @@ Failed CI leaves it False, reason `ChecksFailed`, with the pull request;
 re-run CI and it merges. A Framework that says it reads the block but
 renders no `infra/operations.ts` leaves it False, reason
 `ChangedAfterScaffold`: file an issue in the app that changes the file.
-So does a change on a Container that adopted its repository
+So does a change on a Unit that adopted its repository
 (`spec.adopt`), reason `AdoptedRepository`: the factory never scaffolded
 it, so it can't know whether the file there is one it can render again.

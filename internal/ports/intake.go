@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-// Reasons an IssueTracker call fails, as a Brief's Requests condition names
+// Reasons an IssueTracker call fails, as a Problem's Requests condition names
 // them. They are the port's own, whatever tracker is behind it: a credential
 // the tracker refuses is ReasonUnauthorized, and anything no other reason
 // covers ReasonTrackerError.
@@ -131,9 +131,9 @@ const (
 	CloseNotPlanned CloseReason = "not_planned"
 )
 
-// IssueTracker is where a Brief reads requests: the issues of one repository,
+// IssueTracker is where a Problem reads requests: the issues of one repository,
 // team or project on a tracker. It never reads a pull request, and never
-// edits an issue's text. What a Brief relies on of every adapter is the suite
+// edits an issue's text. What a Problem relies on of every adapter is the suite
 // contract.IssueTracker (internal/ports/contract/intake.go), which each
 // adapter's tests run. A tracker that has teams is a TeamMembers too.
 type IssueTracker interface {
@@ -157,9 +157,9 @@ type IssueTracker interface {
 }
 
 // TeamMembers is an optional capability of an IssueTracker: who is in the
-// tracker's teams, which a Brief asks when an entry lets a team's members
+// tracker's teams, which a Problem asks when an entry lets a team's members
 // file requests. A tracker that has teams implements it too; find it with a
-// type assertion. What a Brief relies on of it is the suite
+// type assertion. What a Problem relies on of it is the suite
 // contract.TeamMembers (internal/ports/contract/teammembers.go), which the
 // adapter's tests run beside contract.IssueTracker.
 type TeamMembers interface {
@@ -172,7 +172,7 @@ type TeamMembers interface {
 // IssueReader is an optional capability of an IssueTracker whose list is a
 // search, which may lag behind the issues themselves the way a search index
 // does: an issue closed a minute ago can still be listed (#161). It reads one
-// issue on its own, which never lags, so a Brief can tell an issue it closed
+// issue on its own, which never lags, so a Problem can tell an issue it closed
 // from a new one before it makes a request of it. Find it with a type
 // assertion; a tracker whose list doesn't lag needn't have it.
 type IssueReader interface {
@@ -183,7 +183,7 @@ type IssueReader interface {
 	IssueOpen(ctx context.Context, number int) (bool, error)
 }
 
-// TrackerSource is where a Brief reads requests: a project of a tracker.
+// TrackerSource is where a Problem reads requests: a project of a tracker.
 type TrackerSource struct {
 	// Tracker names the kind of tracker, as IssueTrackers key their
 	// adapters.

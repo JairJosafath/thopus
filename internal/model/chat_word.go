@@ -205,14 +205,14 @@ func ChatRefused(user string, code int, message string) string {
 func ChatDone(cmd ChatCommand, item ChatItem, user, made string) string {
 	var what string
 	switch cmd.Kind {
-	case ChatCommandBrief:
-		what = "made Brief " + made
+	case ChatCommandProblem:
+		what = "made Problem " + made
 	case ChatCommandPrompt:
-		what = "added the prompt to Brief " + cmd.Brief
+		what = "added the prompt to Problem " + cmd.Problem
 	case ChatCommandPause:
-		what = "paused Brief " + cmd.Brief
+		what = "paused Problem " + cmd.Problem
 	case ChatCommandResume:
-		what = "resumed Brief " + cmd.Brief
+		what = "resumed Problem " + cmd.Problem
 	case ChatCommandAnswer:
 		what = "sent your answer; it goes to the issue, which is then triaged again"
 	case ChatCommandApproveSpec:
@@ -229,7 +229,7 @@ func ChatDone(cmd ChatCommand, item ChatItem, user, made string) string {
 	case ChatCommandApproveDeploy:
 		what = fmt.Sprintf("let %s into %s", cmd.Version, item.Target)
 	case ChatCommandRetry:
-		what = "asked Container " + item.Name + " to scaffold again"
+		what = "asked Unit " + item.Name + " to scaffold again"
 	default:
 		what = "done"
 	}

@@ -1,18 +1,18 @@
 // A Crew's writes from its page (design.md, UI actions): pause or resume it or
 // its running Tasks, its parallel and release settings, a re-run of its failed release runs,
 // a run of one of its schedules now, and one more schedule: a proposal of its
-// Container's Standard, taken.
+// Unit's Standard, taken.
 // server.mjs passes on only these requests; the CRD's rules decide whether they
 // are accepted, so this file copies none of them: a refused write shows the API
 // server's message.
 
-import { pausedPatch, pauseRunsPatch } from './briefs'
+import { pausedPatch, pauseRunsPatch } from './problems'
 import {
   RESOURCES,
   findCondition,
   resourcePath,
-  type Brief,
-  type BriefRelease,
+  type Problem,
+  type ProblemRelease,
   type Crew,
   type CrewSchedule,
   type PublishSource,
@@ -25,58 +25,58 @@ export const RERUN_RELEASE = 'factory.thopus.io/rerun-release'
 /** The annotation that asks the operator to run one of the Crew's schedules now; its value is the schedule's name. */
 export const RUN_SCHEDULE = 'factory.thopus.io/run-schedule'
 
-/** The label naming the Brief that made a Crew. */
-export const LABEL_BRIEF = 'factory.thopus.io/brief'
+/** The label naming the Problem that made a Crew. */
+export const LABEL_PROBLEM = 'factory.thopus.io/problem'
 
-/** The annotation holding the release target a Crew's Brief last set on it (docs/plans/done/brief-release-target.md). */
-export const BRIEF_PUBLISH_RELEASES = 'factory.thopus.io/brief-publish-releases'
+/** The annotation holding the release target a Crew's Problem last set on it (docs/plans/done/brief-release-target.md). */
+export const PROBLEM_PUBLISH_RELEASES = 'factory.thopus.io/problem-publish-releases'
 
 /** Where a Crew publishes its releases; undefined publishes nowhere. */
 export type PublishReleases = NonNullable<Crew['spec']['publishReleases']>
 
 /**
- * A Crew whose Brief sets where it publishes, as its ReleaseTarget condition
+ * A Crew whose Problem sets where it publishes, as its ReleaseTarget condition
  * says: `set` while the two agree; `held` while the Crew was changed under the
- * Brief and publishes nothing. `target` is the one the Brief last set,
+ * Problem and publishes nothing. `target` is the one the Problem last set,
  * undefined when it can't be read.
  */
-export interface BriefTarget {
-  brief: string
+export interface ProblemTarget {
+  problem: string
   held: boolean
   target?: PublishReleases
 }
 
-/** Who sets the Crew's release target: its Brief, or undefined for the Crew itself. */
-export function briefTarget(crew: Crew): BriefTarget | undefined {
+/** Who sets the Crew's release target: its Problem, or undefined for the Crew itself. */
+export function problemTarget(crew: Crew): ProblemTarget | undefined {
   const cond = findCondition(crew.status?.conditions, 'ReleaseTarget')
-  const brief = crew.metadata.labels?.[LABEL_BRIEF]
-  if (!cond || !brief) return undefined
+  const problem = crew.metadata.labels?.[LABEL_PROBLEM]
+  if (!cond || !problem) return undefined
   let target: PublishReleases | undefined
   try {
-    const mark = JSON.parse(crew.metadata.annotations?.[BRIEF_PUBLISH_RELEASES] ?? '') as Partial<PublishReleases>
+    const mark = JSON.parse(crew.metadata.annotations?.[PROBLEM_PUBLISH_RELEASES] ?? '') as Partial<PublishReleases>
     if (mark?.github?.repository) target = mark as PublishReleases
   } catch {
     target = undefined
   }
-  return { brief, held: cond.status === 'False', target }
+  return { problem, held: cond.status === 'False', target }
 }
 
 /**
- * The Brief's spec.releases with `container`'s entry set to `publish`, its
+ * The Problem's spec.releases with `unit`'s entry set to `publish`, its
  * requests kept, or without it when `publish` is undefined. Undefined when the
- * Brief has no entry for it.
+ * Problem has no entry for it.
  */
-export function briefReleases(
-  brief: Brief,
-  container: string,
+export function problemReleases(
+  problem: Problem,
+  unit: string,
   publish: PublishReleases | undefined,
-): BriefRelease[] | undefined {
-  const releases = brief.spec.releases ?? []
-  const i = releases.findIndex((r) => r.container === container)
+): ProblemRelease[] | undefined {
+  const releases = problem.spec.releases ?? []
+  const i = releases.findIndex((r) => r.unit === unit)
   if (i < 0) return undefined
   if (!publish) return releases.filter((_, j) => j !== i)
   const { requests } = releases[i]
-  const entry: BriefRelease = { container, ...publish, ...(requests ? { requests } : {}) }
+  const entry: ProblemRelease = { unit, ...publish, ...(requests ? { requests } : {}) }
   return releases.map((r, j) => (j === i ? entry : r))
 }
 

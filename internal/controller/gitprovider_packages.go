@@ -25,7 +25,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -35,13 +35,13 @@ import (
 // The tokens are not here: packagesWithTokens adds the ones that publish.
 // It forwards to modelfacts.Packages and stays as the reconcilers' and their
 // unit tests' name for it, so this part (#268) moves no call site.
-func packagesOf(gp *c4v1beta1.GitProvider) ports.Packages {
+func packagesOf(gp *factoryv1beta1.GitProvider) ports.Packages {
 	return modelfacts.Packages(gp)
 }
 
 // packagesSecrets names the Secrets of a GitProvider's npm registry and
 // PyPI index, "" for one without.
-func packagesSecrets(gp *c4v1beta1.GitProvider) (npm, pypi string) {
+func packagesSecrets(gp *factoryv1beta1.GitProvider) (npm, pypi string) {
 	if gp.Spec.Packages == nil {
 		return "", ""
 	}
@@ -62,7 +62,7 @@ const packagesTokenKey = "token"
 // gp names, read straight from the API server: the Crew publishes with it to
 // a registry on another host (#1729). No Secret, or none with the key, leaves
 // the token "", which publishes with the host's own credentials.
-func packagesWithTokens(ctx context.Context, apiReader client.Reader, gp *c4v1beta1.GitProvider) (
+func packagesWithTokens(ctx context.Context, apiReader client.Reader, gp *factoryv1beta1.GitProvider) (
 	ports.Packages, error) {
 	p := packagesOf(gp)
 	npm, pypi := packagesSecrets(gp)

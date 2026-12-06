@@ -27,10 +27,10 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// A failed issue is one of a Brief's Containers' issues handed back to a
+// A failed issue is one of a Problem's Units' issues handed back to a
 // person (status/needs-human): by a failed Task, by a Crew refusing it, or by
-// a person. The Brief lists it with why, and the person answers it in a prompt:
-// try it again, or close it (plans/brief-failed-issues.md).
+// a person. The Problem lists it with why, and the person answers it in a prompt:
+// try it again, or close it (plans/problem-failed-issues.md).
 
 // The kinds of failed issue, by why it was handed back.
 const (
@@ -53,7 +53,7 @@ const (
 
 // Answers to a failed issue: try it again or close it, or leave it handed
 // back, waiting until something changed or asking the person
-// (plans/done/brief-autopilot.md, decision 6).
+// (plans/done/problem-autopilot.md, decision 6).
 const (
 	AnswerRetry = "retry"
 	AnswerClose = "close"
@@ -61,7 +61,7 @@ const (
 	AnswerAsk   = "ask"
 )
 
-// MaxFailedIssues is how many waiting failed issues a Brief lists, in its
+// MaxFailedIssues is how many waiting failed issues a Problem lists, in its
 // status and its workspace.
 const MaxFailedIssues = 50
 
@@ -80,13 +80,13 @@ const (
 // IsFailedIssue reports whether an open issue is handed back to a person.
 func IsFailedIssue(labels []string) bool { return slices.Contains(labels, LabelNeedsHuman) }
 
-// FailedIssue is a failed issue waiting in a Container's repository.
+// FailedIssue is a failed issue waiting in a Unit's repository.
 type FailedIssue struct {
-	Container string
-	Number    int
-	Title     string
-	URL       string
-	Body      string
+	Unit   string
+	Number int
+	Title  string
+	URL    string
+	Body   string
 	// Kind and Reason say why it was handed back (FailedReason).
 	Kind   string
 	Reason string
@@ -100,7 +100,7 @@ type FailedIssue struct {
 	ProposalGone string
 }
 
-// IssueTask is a Task on a failed issue's Container, as FailedReason sees it.
+// IssueTask is a Task on a failed issue's Unit, as FailedReason sees it.
 type IssueTask struct {
 	Name string
 	// Issue is the Task's issue; 0 for a Task with a written goal.
@@ -123,7 +123,7 @@ type IssueTask struct {
 }
 
 // FailedReason decides why issue number, with labels and body, was handed
-// back, from its Container's Tasks, the first that holds: labelled kind/by-hand
+// back, from its Unit's Tasks, the first that holds: labelled kind/by-hand
 // (byHand, with the whys its body gives); no acceptance criteria (unclear); a
 // Task merged it (merged); MaxIssueAttempts Tasks failed, not counting those
 // TryCounter calls free (exhausted); its
@@ -186,7 +186,7 @@ func FailedReason(number int, labels []string, body string, tasks []IssueTask) (
 	return FailedPerson, "Handed back by a person; see the issue.", tries
 }
 
-// FailedMessage is the sentence a Brief says its failed issues in: the first
+// FailedMessage is the sentence a Problem says its failed issues in: the first
 // of listed and its reason, how many more of waiting there are, and that a
 // prompt answers them. It is empty when none waits.
 func FailedMessage(listed []FailedIssue, waiting int) string {
@@ -194,7 +194,7 @@ func FailedMessage(listed []FailedIssue, waiting int) string {
 		return ""
 	}
 	first := listed[0]
-	msg := fmt.Sprintf("Issue %s#%d %q was handed back: %s", first.Container, first.Number, oneParagraph(first.Title),
+	msg := fmt.Sprintf("Issue %s#%d %q was handed back: %s", first.Unit, first.Number, oneParagraph(first.Title),
 		strings.TrimRight(oneParagraph(first.Reason), "."))
 	if more := waiting - 1; more > 0 {
 		msg += fmt.Sprintf("; and %d more", more)
@@ -213,9 +213,9 @@ func quoted(names []string) string {
 
 // FailedAnswer is a plan's answer to one failed issue.
 type FailedAnswer struct {
-	Container string `yaml:"container"`
-	Issue     int    `yaml:"issue"`
-	Answer    string `yaml:"answer"`
+	Unit   string `yaml:"unit"`
+	Issue  int    `yaml:"issue"`
+	Answer string `yaml:"answer"`
 	// Why says, in plain words, which prompt asked for it and how.
 	Why string `yaml:"why"`
 	// Clarify is appended to a retried issue's body; retry only, optional.
@@ -254,13 +254,13 @@ func clarifiable(body string) bool {
 }
 
 // ClarifiedBody is a retried issue's body: body with clarify appended under a
-// heading naming the Brief's round. The Crew reads the whole of it, so an
+// heading naming the Problem's round. The Crew reads the whole of it, so an
 // unclear issue's acceptance criteria are checked here. A body that has the
 // round's heading already is left as it is, so a try that stops part way
 // doesn't append it twice.
 func ClarifiedBody(body string, round int, clarify string) string {
 	clarify = strings.TrimSpace(clarify)
-	heading := fmt.Sprintf("## Clarification (Brief round %d)", round)
+	heading := fmt.Sprintf("## Clarification (Problem round %d)", round)
 	if clarify == "" || round > 0 && strings.Contains(body, heading) {
 		return body
 	}
@@ -268,14 +268,14 @@ func ClarifiedBody(body string, round int, clarify string) string {
 }
 
 // FailedComment is what the operator writes on a failed issue it answers for
-// Brief brief in round: the answer, the planner's why and the round's
+// Problem problem in round: the answer, the planner's why and the round's
 // prompts, quoted; a close also names the issues the round filed, which may
 // carry its work on. A tending round has no prompt and says so.
-func FailedComment(a FailedAnswer, brief string, round int, tending bool, prompts, filed []string) string {
+func FailedComment(a FailedAnswer, problem string, round int, tending bool, prompts, filed []string) string {
 	var b strings.Builder
-	by := fmt.Sprintf("for Brief `%s` in round %d", brief, round)
+	by := fmt.Sprintf("for Problem `%s` in round %d", problem, round)
 	if tending {
-		by = fmt.Sprintf("by Brief `%s` in tending round %d, with no prompt: its autopilot is On", brief, round)
+		by = fmt.Sprintf("by Problem `%s` in tending round %d, with no prompt: its autopilot is On", problem, round)
 	}
 	if a.Answer == AnswerRetry {
 		fmt.Fprintf(&b, "Tried again %s. The Crew picks it up as %s.", by, LabelReady)
@@ -301,13 +301,13 @@ func FailedComment(a FailedAnswer, brief string, round int, tending bool, prompt
 	return strings.TrimRight(b.String(), "\n")
 }
 
-// CloseRefusedComment is what the operator writes on a failed issue Brief
-// brief's round answered with a close the Git host refused: the issue waits on
+// CloseRefusedComment is what the operator writes on a failed issue Problem
+// problem's round answered with a close the Git host refused: the issue waits on
 // open issues, blockers, the round didn't close. It stays handed back.
-func CloseRefusedComment(a FailedAnswer, brief string, round int, tending bool, blockers []string) string {
-	by := fmt.Sprintf("Brief `%s`'s round %d", brief, round)
+func CloseRefusedComment(a FailedAnswer, problem string, round int, tending bool, blockers []string) string {
+	by := fmt.Sprintf("Problem `%s`'s round %d", problem, round)
 	if tending {
-		by = fmt.Sprintf("Brief `%s`'s tending round %d", brief, round)
+		by = fmt.Sprintf("Problem `%s`'s tending round %d", problem, round)
 	}
 	return fmt.Sprintf("%s answered this with close, but it can't be closed: it waits on %s, which the round "+
 		"didn't close. It stays handed back: close those, or answer it again in a prompt.\n\nThe planner: %s",
@@ -315,7 +315,7 @@ func CloseRefusedComment(a FailedAnswer, brief string, round int, tending bool, 
 }
 
 // CloseRefused says, for a round's message, which failed issues it answered
-// with a close the Git host refused, each as "container#3 (waits on #4)".
+// with a close the Git host refused, each as "unit#3 (waits on #4)".
 func CloseRefused(refused []string) string {
 	if len(refused) == 0 {
 		return ""
@@ -330,7 +330,7 @@ func parseFailedAnswers(s string) ([]FailedAnswer, error) {
 	dec := yaml.NewDecoder(strings.NewReader(s))
 	dec.KnownFields(true)
 	if err := dec.Decode(&answers); err != nil && !errors.Is(err, io.EOF) {
-		return nil, fmt.Errorf("want a list of {container, issue, answer, why, clarify, recommend}: %w", err)
+		return nil, fmt.Errorf("want a list of {unit, issue, answer, why, clarify, recommend}: %w", err)
 	}
 	if err := checkCutText(s); err != nil {
 		return nil, err
@@ -400,8 +400,8 @@ func CheckFailedAnswers(answers []FailedAnswer, waiting []FailedIssue) []Refusal
 	}
 	seen := map[string]bool{}
 	for _, a := range answers {
-		subject := fmt.Sprintf("%s#%d", a.Container, a.Issue)
-		i := slices.IndexFunc(waiting, func(f FailedIssue) bool { return f.Container == a.Container && f.Number == a.Issue })
+		subject := fmt.Sprintf("%s#%d", a.Unit, a.Issue)
+		i := slices.IndexFunc(waiting, func(f FailedIssue) bool { return f.Unit == a.Unit && f.Number == a.Issue })
 		switch {
 		case seen[subject]:
 			refuse("answers %s twice; answer each failed issue once", subject)
@@ -517,14 +517,14 @@ func checkAnswer(answer, clarify string, f FailedIssue, subject string) []string
 }
 
 type failedOut struct {
-	Container string `yaml:"container"`
-	Issue     int    `yaml:"issue"`
-	Title     string `yaml:"title"`
-	Kind      string `yaml:"kind"`
-	Reason    string `yaml:"reason"`
-	Tries     int    `yaml:"tries"`
-	Body      string `yaml:"body"`
-	// Asked and Recommend are an ask's question and what the Brief would do,
+	Unit   string `yaml:"unit"`
+	Issue  int    `yaml:"issue"`
+	Title  string `yaml:"title"`
+	Kind   string `yaml:"kind"`
+	Reason string `yaml:"reason"`
+	Tries  int    `yaml:"tries"`
+	Body   string `yaml:"body"`
+	// Asked and Recommend are an ask's question and what the Problem would do,
 	// so a prompt saying "do what you suggest" is enough.
 	Asked     string          `yaml:"asked,omitempty"`
 	Recommend *Recommendation `yaml:"recommend,omitempty"`
@@ -534,12 +534,12 @@ type failedOut struct {
 }
 
 // workspaceFailed renders model/failed.yaml: the first MaxFailedIssues
-// waiting failed issues, by Container and number, each asked one with its
+// waiting failed issues, by Unit and number, each asked one with its
 // recommendation from tended.
 func workspaceFailed(failed []FailedIssue, tended []TendedIssue) []failedOut {
 	sorted := slices.Clone(failed)
 	slices.SortFunc(sorted, func(a, b FailedIssue) int {
-		if c := strings.Compare(a.Container, b.Container); c != 0 {
+		if c := strings.Compare(a.Unit, b.Unit); c != 0 {
 			return c
 		}
 		return a.Number - b.Number
@@ -547,11 +547,11 @@ func workspaceFailed(failed []FailedIssue, tended []TendedIssue) []failedOut {
 	sorted = sorted[:min(len(sorted), MaxFailedIssues)]
 	out := make([]failedOut, 0, len(sorted))
 	for _, f := range sorted {
-		entry := failedOut{Container: f.Container, Issue: f.Number, Title: oneParagraph(f.Title), Kind: f.Kind,
+		entry := failedOut{Unit: f.Unit, Issue: f.Number, Title: oneParagraph(f.Title), Kind: f.Kind,
 			Reason: oneParagraph(f.Reason), Tries: f.Tries, Body: strings.TrimSpace(f.Body),
 			Release: workspaceRelease(f.Release)}
 		if i := slices.IndexFunc(tended, func(t TendedIssue) bool {
-			return t.Container == f.Container && t.Issue == f.Number && t.Answer == AnswerAsk
+			return t.Unit == f.Unit && t.Issue == f.Number && t.Answer == AnswerAsk
 		}); i >= 0 {
 			entry.Asked = oneParagraph(tended[i].Why)
 			entry.Recommend = tended[i].Recommend
@@ -562,7 +562,7 @@ func workspaceFailed(failed []FailedIssue, tended []TendedIssue) []failedOut {
 }
 
 type tendedOut struct {
-	Container string          `yaml:"container"`
+	Unit      string          `yaml:"unit"`
 	Issue     int             `yaml:"issue"`
 	Round     int             `yaml:"round"`
 	Answer    string          `yaml:"answer"`
@@ -572,12 +572,12 @@ type tendedOut struct {
 }
 
 // workspaceTended renders model/tended.yaml: what rounds answered the failed
-// issues still handed back, by Container and number, so the next prompt
+// issues still handed back, by Unit and number, so the next prompt
 // round can overrule it.
 func workspaceTended(tended []TendedIssue) []tendedOut {
 	sorted := slices.Clone(tended)
 	slices.SortFunc(sorted, func(a, b TendedIssue) int {
-		if c := strings.Compare(a.Container, b.Container); c != 0 {
+		if c := strings.Compare(a.Unit, b.Unit); c != 0 {
 			return c
 		}
 		return a.Issue - b.Issue
@@ -585,7 +585,7 @@ func workspaceTended(tended []TendedIssue) []tendedOut {
 	sorted = sorted[:min(len(sorted), MaxFailedIssues)]
 	out := make([]tendedOut, 0, len(sorted))
 	for _, t := range sorted {
-		out = append(out, tendedOut{t.Container, t.Issue, t.Round, t.Answer, oneParagraph(t.Why), t.Recommend,
+		out = append(out, tendedOut{t.Unit, t.Issue, t.Round, t.Answer, oneParagraph(t.Why), t.Recommend,
 			t.At.UTC().Format(time.RFC3339)})
 	}
 	return out

@@ -186,8 +186,8 @@ func TestModelsHostScaffolds268(t *testing.T) {
 			if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
 				t.Fatalf("#268 %v", err)
 			}
-			if w.git.PushCount() != len(w.m.Containers) {
-				t.Errorf("#268 %d pushes for %d Containers", w.git.PushCount(), len(w.m.Containers))
+			if w.git.PushCount() != len(w.m.Units) {
+				t.Errorf("#268 %d pushes for %d Units", w.git.PushCount(), len(w.m.Units))
 			}
 			for _, cfg := range w.hosts.configs {
 				if got, _ := nocluster.Host(cfg.URL); got != host || cfg.Credentials.Token != w.token {

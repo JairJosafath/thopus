@@ -27,7 +27,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports/contract"
@@ -61,7 +61,7 @@ func TestSandboxWorkersKeepingContract336(t *testing.T) {
 	var c client.Client
 	r := &TaskReconciler{Scheme: checkpointScheme(t)}
 	contract.KeepingWorkers(t, contract.KeepingWorkersEnv{WorkersEnv: sandboxWorkersEnv(r,
-		func() client.Client { return c }, func(t *testing.T) *c4v1beta1.Task {
+		func() client.Client { return c }, func(t *testing.T) *factoryv1beta1.Task {
 			c = workersClient(t)
 			r.Client, r.APIReader = c, c
 			task := workersTask("apps")
@@ -76,7 +76,7 @@ func TestSandboxWorkersKeepingContract336(t *testing.T) {
 // has its pod answer with verdict.
 func reviewed(t *testing.T, w *sandboxWorkers, c client.Client, verdict string) {
 	t.Helper()
-	w.status.Phase, w.status.Round = c4v1beta1.TaskReviewing, 1
+	w.status.Phase, w.status.Round = factoryv1beta1.TaskReviewing, 1
 	review := implementTurn(w)
 	review.Role, review.Agent = model.RoleReviewer, "reviewer"
 	if err := w.Offer(context.Background(), review); err != nil {
@@ -109,22 +109,22 @@ func TestTaskTurnLeavesTheEngineTheMerge336(t *testing.T) {
 	}
 	ctx := context.Background()
 	task := workersTask("apps")
-	reviewing := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskReviewing, Round: 1}
+	reviewing := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskReviewing, Round: 1}
 	review := sandboxName(task, reviewing, model.RoleReviewer)
 	for _, tc := range []struct {
 		name    string
-		phase   c4v1beta1.TaskPhase
+		phase   factoryv1beta1.TaskPhase
 		sandbox string
 	}{
-		{"in review", c4v1beta1.TaskReviewing, review},
-		{"checking, the review kept for the merge", c4v1beta1.TaskChecking, review},
-		{"checking, no run kept", c4v1beta1.TaskChecking, ""},
+		{"in review", factoryv1beta1.TaskReviewing, review},
+		{"checking, the review kept for the merge", factoryv1beta1.TaskChecking, review},
+		{"checking, no run kept", factoryv1beta1.TaskChecking, ""},
 	} {
 		for _, step := range []model.TaskStep{{Action: model.ActionMerge}, {Action: model.ActionUpdateBranch},
 			{Action: model.ActionMerge, Unreviewed: true}} {
 			status := reviewing.DeepCopy()
 			status.Phase, status.Sandbox = tc.phase, tc.sandbox
-			status.Review = &c4v1beta1.TaskReview{Verdict: model.VerdictApprove}
+			status.Review = &factoryv1beta1.TaskReview{Verdict: model.VerdictApprove}
 			turn := &taskTurn{r: &TaskReconciler{}, task: task, status: status}
 			turn.decided(ctx, model.TaskFacts{}, step)
 			if !turn.merges {
@@ -151,7 +151,7 @@ func TestTaskTurnKeepsTheVerdictForTheMerge336(t *testing.T) {
 			err = turn.ending(ctx, model.TaskFacts{}, model.TaskStep{Action: model.ActionUpdateBranch,
 				Message: "Approved, but main moved"})
 		} else {
-			w.task.Spec.Benchmark = &c4v1beta1.TaskBenchmarkSpec{}
+			w.task.Spec.Benchmark = &factoryv1beta1.TaskBenchmarkSpec{}
 			var hold *model.TaskStep
 			hold, err = turn.HoldMerge(ctx, model.TaskFacts{}, model.TaskStep{Action: model.ActionMerge})
 			if hold != nil {
@@ -181,24 +181,24 @@ func TestTaskTurnSaysWhatAMergeSays336(t *testing.T) {
 	earlier := metav1.NewTime(now.Add(-time.Hour))
 	for _, tc := range []struct {
 		name         string
-		phase        c4v1beta1.TaskPhase
+		phase        factoryv1beta1.TaskPhase
 		done         model.TaskStep
 		reason, says string
 		requeue      bool
 	}{
-		{"a branch updated", c4v1beta1.TaskChecking, model.TaskStep{Action: model.ActionUpdateBranch,
+		{"a branch updated", factoryv1beta1.TaskChecking, model.TaskStep{Action: model.ActionUpdateBranch,
 			Message: "main merged in"}, "UpdatingBranch", "main merged in", true},
-		{"a branch the host has not seen updated", c4v1beta1.TaskReviewing,
+		{"a branch the host has not seen updated", factoryv1beta1.TaskReviewing,
 			model.TaskStep{Action: model.ActionWait, Message: "main merged in"}, "", "", true},
-		{"a gated merge waiting for CI", c4v1beta1.TaskReviewing, model.TaskStep{Action: model.ActionWait,
+		{"a gated merge waiting for CI", factoryv1beta1.TaskReviewing, model.TaskStep{Action: model.ActionWait,
 			Reason: reasonWaitingForChecks, Message: "CI runs again"}, reasonWaitingForChecks, "CI runs again", true},
-		{"a conflict with main", c4v1beta1.TaskImplementing, model.TaskStep{Action: model.ActionResolveConflicts,
+		{"a conflict with main", factoryv1beta1.TaskImplementing, model.TaskStep{Action: model.ActionResolveConflicts,
 			Message: "conflicts"}, "ResolvingConflicts", "conflicts", false},
-		{"a branch moved after the review", c4v1beta1.TaskChecking, model.TaskStep{Action: model.ActionMerge},
+		{"a branch moved after the review", factoryv1beta1.TaskChecking, model.TaskStep{Action: model.ActionMerge},
 			"BranchMoved", "The branch moved after the review; checking abc1234", true},
-		{"a merge", c4v1beta1.TaskMerged, model.TaskStep{Action: model.ActionMerge}, "", "", false},
+		{"a merge", factoryv1beta1.TaskMerged, model.TaskStep{Action: model.ActionMerge}, "", "", false},
 	} {
-		status := &c4v1beta1.TaskStatus{Phase: tc.phase, Round: 1, Commit: "abc1234", PhaseChangedAt: &earlier}
+		status := &factoryv1beta1.TaskStatus{Phase: tc.phase, Round: 1, Commit: "abc1234", PhaseChangedAt: &earlier}
 		turn := &taskTurn{r: r, task: task, status: status, merges: true,
 			step: model.TaskStep{Action: model.ActionMerge}}
 		turn.mergeCarried(ctx, tc.done)
@@ -220,7 +220,7 @@ func TestTaskTurnSaysWhatAMergeSays336(t *testing.T) {
 
 	// A failure the engine carried out goes back to a person, as fail does;
 	// a step decided not noted as a merge's (merges) says nothing more here.
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskFailed, Round: 1}
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskFailed, Round: 1}
 	failed := model.TaskStep{Action: model.ActionFail, Reason: "GatedMergeRefused", Message: "refused"}
 	turn := &taskTurn{r: r, task: task, status: status, merges: true, failed: &failed}
 	turn.mergeCarried(ctx, failed)
@@ -228,7 +228,7 @@ func TestTaskTurnSaysWhatAMergeSays336(t *testing.T) {
 		t.Errorf("a failure handed back: conditions %+v, result %+v; want what the end wrote alone",
 			status.Conditions, turn.result)
 	}
-	status = &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskChecking, Round: 1}
+	status = &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskChecking, Round: 1}
 	turn = &taskTurn{r: r, task: task, status: status}
 	turn.mergeCarried(ctx, model.TaskStep{Action: model.ActionUpdateBranch})
 	if len(status.Conditions) != 0 || status.PhaseChangedAt != nil {
@@ -242,7 +242,7 @@ func TestTaskTurnSaysWhatAMergeSays336(t *testing.T) {
 func TestStatusStoreEndsABenchmarksTaskApproved336(t *testing.T) {
 	task := workersTask("apps")
 	now := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskReviewing, Round: 1}
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskReviewing, Round: 1}
 	store := &statusStore{r: &TaskReconciler{Now: func() time.Time { return now }}, task: task, status: status}
 	rec := recordOf(status)
 	end := model.BenchmarkApproved()
@@ -251,7 +251,7 @@ func TestStatusStoreEndsABenchmarksTaskApproved336(t *testing.T) {
 		t.Fatal(err)
 	}
 	cond := apimeta.FindStatusCondition(status.Conditions, ConditionSucceeded)
-	if status.Phase != c4v1beta1.TaskApproved || status.CompletedAt == nil || cond == nil ||
+	if status.Phase != factoryv1beta1.TaskApproved || status.CompletedAt == nil || cond == nil ||
 		cond.Status != metav1.ConditionTrue || cond.Reason != model.TaskApproved || cond.Message != end.Message {
 		t.Errorf("status phase %s, completed %v, Succeeded %+v; want Approved, succeeded", status.Phase,
 			status.CompletedAt, cond)

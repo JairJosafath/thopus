@@ -21,7 +21,7 @@ describe('Scores in the UI (measure-and-improve, step 5)', () => {
   beforeEach(() => vi.stubGlobal('window', { location: { pathname: '/', search: '', hash: '' } }))
 
   it('rates each criterion of each Scorer by configuration', () => {
-    const html = renderToStaticMarkup(createElement(ScoresPanel, { tasks: story.tasks, loaded: true, problems: [] }))
+    const html = renderToStaticMarkup(createElement(ScoresPanel, { tasks: story.tasks, loaded: true, troubles: [] }))
     expect(text(html)).toContain('Scorer tests-and-why · 2 judged')
     const rows = [...html.matchAll(/<tr><th scope="row" class="score-criterion">(.*?)<\/tr>/g)].map((m) =>
       text(m[1]).trim(),
@@ -40,7 +40,7 @@ describe('Scores in the UI (measure-and-improve, step 5)', () => {
   })
 
   it('says when no Scorer judged anything', () => {
-    const html = renderToStaticMarkup(createElement(ScoresPanel, { tasks: [], loaded: true, problems: [] }))
+    const html = renderToStaticMarkup(createElement(ScoresPanel, { tasks: [], loaded: true, troubles: [] }))
     expect(text(html)).toContain('No Scorer has judged a Task yet')
   })
 

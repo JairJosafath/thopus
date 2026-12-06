@@ -37,7 +37,7 @@ import (
 	utilyaml "k8s.io/apimachinery/pkg/util/yaml"
 	"sigs.k8s.io/yaml"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/features"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
@@ -91,7 +91,7 @@ func (f templatesDir) FetchTemplate(_ context.Context, url, ref, dir string, _ *
 	return scaffold.ReadTree(os.DirFS(filepath.Join("..", "..", "templates", name)))
 }
 
-// render is a Container's first commit as the Container reconciler works it
+// render is a Unit's first commit as the Unit reconciler works it
 // out (internal/controller/container_scaffold.go): resolve, check, layers, CI,
 // license and build, on the objects m holds.
 func render(t *testing.T, m *nocluster.Model, name, token string, now time.Time) modelfacts.Render {
@@ -101,16 +101,16 @@ func render(t *testing.T, m *nocluster.Model, name, token string, now time.Time)
 	for _, gp := range objs.GitProviders {
 		objs.Secrets[gp.Spec.CredentialsSecretRef.Name] = ports.Credentials{Token: token}
 	}
-	container := modelfacts.Find(m.Containers, name)
-	system := modelfacts.Find(m.Systems, container.Spec.SoftwareSystemRef.Name)
-	res, missing := modelfacts.Resolve(container, system, objs)
+	unit := modelfacts.Find(m.Units, name)
+	system := modelfacts.Find(m.Problems, unit.Spec.ProblemRef.Name)
+	res, missing := modelfacts.Resolve(unit, system, objs)
 	if len(missing) > 0 {
 		t.Fatalf("missing %v", missing)
 	}
-	if err := modelfacts.Check(container, res); err != nil {
+	if err := modelfacts.Check(unit, res); err != nil {
 		t.Fatal(err)
 	}
-	view := container.DeepCopy()
+	view := unit.DeepCopy()
 	view.Status.Bundle = res.Bundle.DeepCopy()
 	layers, err := modelfacts.FetchLayers(context.Background(), templatesDir{t}, res)
 	if err != nil {
@@ -127,7 +127,7 @@ func render(t *testing.T, m *nocluster.Model, name, token string, now time.Time)
 	// The repository's npm scope is the GitProvider's, the host's own default
 	// when it names none (ports.Repository.NpmScope).
 	out, err := modelfacts.Build(view, res, layers, ci, ports.Repository{NpmScope: modelfacts.Packages(res.Provider).NpmScope},
-		modelfacts.License(container, objs.Project, now), settings)
+		modelfacts.License(unit, objs.Project, now), settings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,24 +138,23 @@ func render(t *testing.T, m *nocluster.Model, name, token string, now time.Time)
 // namespace and defaulted as the API server defaults it.
 func TestDecodeWebshop268(t *testing.T) {
 	m := decode(t, readWebshop(t), "")
-	if m.Project != "webshop" || len(m.Containers) != 4 || len(m.Systems) != 2 || len(m.Objects.GitProviders) != 1 ||
-		len(m.Objects.Relationships) != 10 || len(m.Objects.Bundles) != 1 || len(m.People) != 1 {
-		t.Fatalf("decoded %s: %d Containers, %d systems, %d GitProviders, %d Relationships, %d Bundles, %d People",
-			m.Project, len(m.Containers), len(m.Systems), len(m.Objects.GitProviders), len(m.Objects.Relationships),
-			len(m.Objects.Bundles), len(m.People))
+	if m.Project != "webshop" || len(m.Units) != 4 || len(m.Problems) != 1 || len(m.Objects.GitProviders) != 1 ||
+		len(m.Objects.Bundles) != 1 {
+		t.Fatalf("decoded %s: %d Units, %d Problems, %d GitProviders, %d Bundles",
+			m.Project, len(m.Units), len(m.Problems), len(m.Objects.GitProviders), len(m.Objects.Bundles))
 	}
-	for _, c := range m.Containers {
+	for _, c := range m.Units {
 		if c.Namespace != "webshop" {
-			t.Errorf("Container %s in namespace %q", c.Name, c.Namespace)
+			t.Errorf("Unit %s in namespace %q", c.Name, c.Namespace)
 		}
-		if c.Spec.Checks != c4v1beta1.ChecksMode(model.ChecksEveryChange) {
-			t.Errorf("Container %s: checks %q, want the CRD's default", c.Name, c.Spec.Checks)
+		if c.Spec.Checks != factoryv1beta1.ChecksMode(model.ChecksEveryChange) {
+			t.Errorf("Unit %s: checks %q, want the CRD's default", c.Name, c.Spec.Checks)
 		}
 	}
 }
 
 // #268: a model that leaves a defaulted field out (the GitProvider's
-// provider, a Container's checks) renders the tree of one that spells it.
+// provider, a Unit's checks) renders the tree of one that spells it.
 func TestDefaultedFieldLeftOutRendersTheSame268(t *testing.T) {
 	w := readWebshop(t)
 	provider := string(decode(t, w, "").Objects.GitProviders[0].Spec.Provider)
@@ -168,7 +167,7 @@ func TestDefaultedFieldLeftOutRendersTheSame268(t *testing.T) {
 	token, now := rand.Text(), time.Date(2026, 11, 14, 0, 0, 0, 0, time.UTC)
 	// The settings too: unset, and the operator's flag default spelled.
 	a, b := decode(t, leftOut, ""), decode(t, spelled, "operator:\n  sessionFeature: local\n")
-	if !reflect.DeepEqual(a.Objects.GitProviders, b.Objects.GitProviders) || !reflect.DeepEqual(a.Containers, b.Containers) {
+	if !reflect.DeepEqual(a.Objects.GitProviders, b.Objects.GitProviders) || !reflect.DeepEqual(a.Units, b.Units) {
 		t.Fatal("the defaulted objects differ from the spelled ones")
 	}
 	ra, rb := render(t, a, "orders-api", token, now), render(t, b, "orders-api", token, now)
@@ -258,22 +257,21 @@ func TestDecodeAppliesTheCRDsCreateRules268(t *testing.T) {
 		// The refusal names the field and the rule, never the value.
 		{"#268 a refusal quotes no part of the url", inSetup(providerURL,
 			"url: ftp://webshop:"+password+"@git.example.org\n"), []string{"spec.url", "^https?://"}},
-		{"#268 a template's path has no .. segment", inSetup("  ref: v1.7.0\n", "  ref: v1.7.0\n    path: ../shared\n"),
+		{"#268 a template's path has no .. segment", inSetup("  ref: v1.8.0\n", "  ref: v1.8.0\n    path: ../shared\n"),
 			[]string{"spec.template.path", "path has no . or .. segments"}},
-		{"#268 a template's ref is not empty", inSetup("  ref: v1.7.0\n", "  ref: \"\"\n"),
+		{"#268 a template's ref is not empty", inSetup("  ref: v1.8.0\n", "  ref: \"\"\n"),
 			[]string{"spec.template.ref"}},
-		{"#268 a Container's checks is one the enum lists", inStory("  type: service\n",
+		{"#268 a Unit's checks is one the enum lists", inStory("  type: service\n",
 			"  type: service\n  checks: Sometimes\n"), []string{"spec.checks", `supported values: "EveryChange"`}},
 		{"#268 a display name is at most 100 characters", inSetup("displayName: Python, FastAPI (uv)\n",
 			"displayName: "+strings.Repeat("x", 101)+"\n"), []string{"Framework python-fastapi", "spec.displayName"}},
 		{"#268 a set list holds each value once", inSetup("supportedTypes: [service]\n",
 			"supportedTypes: [service, service]\n"), []string{"spec.supportedTypes", "Duplicate value"}},
-		{"#268 a Relationship does not point to itself", inStory(
-			"  target:\n    kind: SoftwareSystem\n    name: webshop-core\n  description: Browses",
-			"  target:\n    kind: Person\n    name: customer\n  description: Browses"),
-			[]string{"Relationship customer-uses-webshop-core", "a Relationship cannot point to itself"}},
+		{"#268 a Unit doesn't use itself", inStory("  uses:\n  - unit: catalog-api\n",
+			"  uses:\n  - unit: storefront\n"),
+			[]string{"Unit storefront", "a Unit can't use itself"}},
 		{"#268 a name is a DNS subdomain", inStory("  name: orders-api\nspec:\n", "  name: orders_api\nspec:\n"),
-			[]string{"a Container: metadata.name"}},
+			[]string{"a Unit: metadata.name"}},
 		{"#268 the Project's name is its namespace's, a DNS label", inStory("  name: webshop\n", "  name: web.shop\n"),
 			[]string{"Project web.shop", "metadata.namespace"}},
 	}
@@ -326,13 +324,13 @@ func TestDecodeReadsACreateAsTheAPIServer268(t *testing.T) {
 		"and starts their payments.\n"
 	// orders-api's deploy, the last field of its document.
 	const next = "---\n# A worker on Kubernetes"
-	const deploy = "  deploy:\n    - target: kind-cluster\n" + next
-	container := func(t *testing.T, m *nocluster.Model) c4v1beta1.Container {
+	const deploy = "  deploy:\n    - target: kind-cluster\n  connectorRefs: [postgres]\n  uses:\n  - unit: catalog-api\n" + next
+	unit := func(t *testing.T, m *nocluster.Model) factoryv1beta1.Unit {
 		t.Helper()
 		if m == nil {
 			t.Fatal("no model")
 		}
-		return *modelfacts.Find(m.Containers, "orders-api")
+		return *modelfacts.Find(m.Units, "orders-api")
 	}
 	refused := func(t *testing.T, m *nocluster.Model, err error, want ...string) {
 		t.Helper()
@@ -370,7 +368,7 @@ func TestDecodeReadsACreateAsTheAPIServer268(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if got, want := container(t, m), container(t, leftOut); !reflect.DeepEqual(got, want) {
+				if got, want := unit(t, m), unit(t, leftOut); !reflect.DeepEqual(got, want) {
 					t.Errorf("orders-api decoded as %+v, want it as with the fields left out, %+v", got.Spec, want.Spec)
 				}
 			}},
@@ -385,16 +383,16 @@ func TestDecodeReadsACreateAsTheAPIServer268(t *testing.T) {
 				t.Errorf("provider %q, want the CRD's default %q", got, want)
 			}
 		}},
-		{"#268 a required field written as null is refused", inStory(ordersAPI+"  softwareSystemRef:\n    name: "+
-			"webshop-core\n", ordersAPI+"  softwareSystemRef: null\n"), func(t *testing.T, m *nocluster.Model, err error) {
-			refused(t, m, err, "Container orders-api", "spec.softwareSystemRef", "Required value")
+		{"#268 a required field written as null is refused", inStory(ordersAPI+"  problemRef:\n    name: "+
+			"webshop-core\n", ordersAPI+"  problemRef: null\n"), func(t *testing.T, m *nocluster.Model, err error) {
+			refused(t, m, err, "Unit orders-api", "spec.problemRef", "Required value")
 		}},
 		{"#268 a whole number is an integer", inStory(next, "  operations:\n    backups:\n      retentionDays: 7\n"+next),
 			func(t *testing.T, m *nocluster.Model, err error) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if b := container(t, m).Spec.Operations.Backups; b == nil || b.RetentionDays == nil || *b.RetentionDays != 7 {
+				if b := unit(t, m).Spec.Operations.Backups; b == nil || b.RetentionDays == nil || *b.RetentionDays != 7 {
 					t.Errorf("backups %+v, want retentionDays 7", b)
 				}
 			}},
@@ -403,39 +401,36 @@ func TestDecodeReadsACreateAsTheAPIServer268(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if s := container(t, m).Status; !reflect.DeepEqual(s, c4v1beta1.ContainerStatus{}) {
+				if s := unit(t, m).Status; !reflect.DeepEqual(s, factoryv1beta1.UnitStatus{}) {
 					t.Errorf("orders-api's status %+v, want none", s)
 				}
 			}},
 		{"#268 a create reads status strictly before it drops it", inStory(next, "status:\n  bogus: 1\n"+next),
 			func(t *testing.T, m *nocluster.Model, err error) {
-				refused(t, m, err, "Container orders-api", `unknown field "status.bogus"`)
+				refused(t, m, err, "Unit orders-api", `unknown field "status.bogus"`)
 			}},
-		{"#268 a kind with no status subresource has no status", inStory("  description: Someone who buys from the "+
-			"shop.\n", "  description: Someone who buys from the shop.\nstatus:\n  seen: true\n"),
-			func(t *testing.T, m *nocluster.Model, err error) { refused(t, m, err, `"status"`) }},
 		{"#268 a name is used once per kind", webshop{story: w.story + "\n---\napiVersion: factory.thopus.io/v1beta1\n" +
-			"kind: Person\nmetadata:\n  name: customer\nspec:\n  displayName: Another\n", setup: w.setup},
+			"kind: Problem\nmetadata:\n  name: webshop-core\nspec:\n  displayName: Another\n", setup: w.setup},
 			func(t *testing.T, m *nocluster.Model, err error) {
-				refused(t, m, err, "Person customer", "a name is used once per kind")
+				refused(t, m, err, "Problem webshop-core", "a name is used once per kind")
 			}},
 		{"#268 a name may be used by two kinds", webshop{story: w.story + "\n---\napiVersion: factory.thopus.io/v1beta1\n" +
-			"kind: Person\nmetadata:\n  name: orders-api\nspec:\n  displayName: Orders\n", setup: w.setup},
+			"kind: Problem\nmetadata:\n  name: orders-api\nspec:\n  displayName: Orders\n", setup: w.setup},
 			func(t *testing.T, m *nocluster.Model, err error) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if len(m.People) != 2 || modelfacts.Find(m.People, "orders-api") == nil {
-					t.Errorf("decoded %d People", len(m.People))
+				if len(m.Problems) != 2 || modelfacts.Find(m.Problems, "orders-api") == nil {
+					t.Errorf("decoded %d Problems", len(m.Problems))
 				}
 			}},
 		{"#268 metadata.resourceVersion is the API server's", inStory(ordersAPI, "  name: orders-api\n  "+
 			"resourceVersion: \"1\"\nspec:\n"), func(t *testing.T, m *nocluster.Model, err error) {
-			refused(t, m, err, "Container orders-api", "metadata.resourceVersion")
+			refused(t, m, err, "Unit orders-api", "metadata.resourceVersion")
 		}},
 		// The decoder's own refusals name the field and the rule.
 		{"#268 an apiVersion is named, not quoted", webshop{story: w.story + "\n---\napiVersion: " + value +
-			"/v1\nkind: Person\nmetadata: {name: p}\n", setup: w.setup}, func(t *testing.T, m *nocluster.Model, err error) {
+			"/v1\nkind: Unit\nmetadata: {name: p}\n", setup: w.setup}, func(t *testing.T, m *nocluster.Model, err error) {
 			refused(t, m, err, "apiVersion is not factory.thopus.io/v1beta1")
 			quotes(t, err)
 		}},
@@ -446,18 +441,18 @@ func TestDecodeReadsACreateAsTheAPIServer268(t *testing.T) {
 		}},
 		{"#268 a namespace is named, not quoted", inStory(ordersAPI, "  name: orders-api\n  namespace: "+value+
 			"\nspec:\n"), func(t *testing.T, m *nocluster.Model, err error) {
-			refused(t, m, err, "Container orders-api", "metadata.namespace is not the Project's name")
+			refused(t, m, err, "Unit orders-api", "metadata.namespace is not the Project's name")
 			quotes(t, err)
 		}},
-		{"#268 a name the rules refuse is not quoted with a spec refusal", inStory(ordersAPI+"  softwareSystemRef:",
-			"  name: x_"+value+"\nspec:\n  checks: Sometimes\n  softwareSystemRef:"),
+		{"#268 a name the rules refuse is not quoted with a spec refusal", inStory(ordersAPI+"  problemRef:",
+			"  name: x_"+value+"\nspec:\n  checks: Sometimes\n  problemRef:"),
 			func(t *testing.T, m *nocluster.Model, err error) {
-				refused(t, m, err, "a Container: ", "spec.checks")
+				refused(t, m, err, "a Unit: ", "spec.checks")
 				quotes(t, err)
 			}},
 		{"#268 a name the rules refuse is not quoted", inStory(ordersAPI, "  name: x_"+value+"\nspec:\n"),
 			func(t *testing.T, m *nocluster.Model, err error) {
-				refused(t, m, err, "a Container: metadata.name")
+				refused(t, m, err, "a Unit: metadata.name")
 				quotes(t, err)
 			}},
 		{"#268 a GitProvider's name the rules refuse is not quoted", unknownProvider,
@@ -505,7 +500,7 @@ func (s sampleModel) files(t *testing.T) (story, setup []byte) {
 // model file holds.
 func documents(t *testing.T, data []byte, storyOnly bool) []map[string]any {
 	t.Helper()
-	story := []string{"Project", "Person", "SoftwareSystem", "Container", "DataStore", "Relationship"}
+	story := []string{"Project", "Problem", "Unit"}
 	reader := utilyaml.NewYAMLReader(bufio.NewReader(bytes.NewReader(data)))
 	var docs []map[string]any
 	for {
@@ -584,8 +579,8 @@ func TestSampleModelsDecode268(t *testing.T) {
 			t.Errorf("#268 %s: %v", s.name, err)
 			continue
 		}
-		if len(m.Containers)+len(m.Systems) == 0 && s.name != "init" {
-			t.Errorf("#268 %s decoded no SoftwareSystem and no Container", s.name)
+		if len(m.Units)+len(m.Problems) == 0 && s.name != "init" {
+			t.Errorf("#268 %s decoded no Problem and no Unit", s.name)
 		}
 	}
 }

@@ -25,7 +25,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -38,14 +38,14 @@ const defaultPullRequestRecheck = 10 * time.Minute
 // continue it, saying why on it, and records how it ended so the Task stops
 // looking. The branch stays. A Git host that can't be reached is tried again
 // at the next look.
-func (r *TaskReconciler) tendAbandonedPull(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container) ctrl.Result {
+func (r *TaskReconciler) tendAbandonedPull(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit) ctrl.Result {
 	if status.PullRequest == 0 || status.PullRequestEnded != "" {
 		return ctrl.Result{}
 	}
 	log := logf.FromContext(ctx)
 	again := ctrl.Result{RequeueAfter: r.pullRequestRecheck()}
-	facts, err := r.abandonedPullFacts(ctx, task, status, container)
+	facts, err := r.abandonedPullFacts(ctx, task, status, unit)
 	if err != nil {
 		log.Error(err, "Failed to read whether a Failed Task's pull request is still wanted",
 			"pullRequest", status.PullRequest)
@@ -53,7 +53,7 @@ func (r *TaskReconciler) tendAbandonedPull(ctx context.Context, task *c4v1beta1.
 	}
 	end := model.AbandonedPull(facts)
 	if end.Close {
-		provider, repo, err := r.gitRepo(ctx, container)
+		provider, repo, err := r.gitRepo(ctx, unit)
 		if err == nil {
 			n := int(status.PullRequest)
 			if err = r.gitCall(ctx, func(ctx context.Context) error {
@@ -76,11 +76,11 @@ func (r *TaskReconciler) tendAbandonedPull(ctx context.Context, task *c4v1beta1.
 }
 
 // abandonedPullFacts reads the pull request and its issue on the Git host, and
-// the Container's Tasks at the same issue.
-func (r *TaskReconciler) abandonedPullFacts(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container) (model.AbandonedPullFacts, error) {
+// the Unit's Tasks at the same issue.
+func (r *TaskReconciler) abandonedPullFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit) (model.AbandonedPullFacts, error) {
 	facts := model.AbandonedPullFacts{Task: task.Name, Issue: int(task.Spec.Issue), PullRequest: int(status.PullRequest)}
-	provider, repo, err := r.gitRepo(ctx, container)
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		return facts, err
 	}
@@ -110,20 +110,20 @@ func (r *TaskReconciler) abandonedPullFacts(ctx context.Context, task *c4v1beta1
 	}
 	// Read live: a newer try that took this pull request up a moment ago must
 	// keep it, and the cache may not have its status yet.
-	var tasks c4v1beta1.TaskList
+	var tasks factoryv1beta1.TaskList
 	if err := r.APIReader.List(ctx, &tasks, client.InNamespace(task.Namespace)); err != nil {
 		return facts, err
 	}
 	for _, t := range tasks.Items {
-		if t.Spec.ContainerRef.Name != container.Name || t.Spec.Issue != task.Spec.Issue ||
-			t.Spec.Kind == c4v1beta1.TaskPlan || t.Spec.Kind == c4v1beta1.TaskTriage || !sameKind(&t, task) {
+		if t.Spec.UnitRef.Name != unit.Name || t.Spec.Issue != task.Spec.Issue ||
+			t.Spec.Kind == factoryv1beta1.TaskPlan || t.Spec.Kind == factoryv1beta1.TaskTriage || !sameKind(&t, task) {
 			continue
 		}
 		if t.Name == task.Name {
 			t.Status = *status
 		}
 		facts.Tries = append(facts.Tries, model.IssueTry{Name: t.Name, Created: t.CreationTimestamp.Unix(),
-			Final: isFinal(t.Status.Phase), Failed: t.Status.Phase == c4v1beta1.TaskFailed, NoCI: failedNoCI(&t.Status),
+			Final: isFinal(t.Status.Phase), Failed: t.Status.Phase == factoryv1beta1.TaskFailed, NoCI: failedNoCI(&t.Status),
 			Unseen:      failedUnseen(&t.Status),
 			PullRequest: int(t.Status.PullRequest), PullRequestURL: t.Status.PullRequestURL})
 	}

@@ -27,7 +27,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// DefaultBranch is the branch every Container repository starts with and
+// DefaultBranch is the branch every Unit repository starts with and
 // merges into.
 const DefaultBranch = "main"
 

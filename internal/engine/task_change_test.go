@@ -232,7 +232,7 @@ func TestTaskTickEndsATaskWithNothingToDo336(t *testing.T) {
 		if !w.implementEnded(1) {
 			t.Errorf("runtime says %v: the implementer's run was not ended", runtimeSays)
 		}
-		issue := w.g.Issue(owner, container, w.in.Issue)
+		issue := w.g.Issue(owner, unit, w.in.Issue)
 		if closed := issue.State == "closed"; closed == runtimeSays {
 			t.Errorf("runtime says %v: issue closed %v, want it closed by the engine only", runtimeSays, closed)
 		}
@@ -261,7 +261,7 @@ func TestTaskTickEndsATaskWithNothingToDo336(t *testing.T) {
 	if res := w.tick(); res.Step.Action == model.ActionNothingToDo || res.Record.Progress.Phase == model.TaskMerged {
 		t.Errorf("step %+v, record %+v; want round 2's no change failed, not the Task ended", res.Step, res.Record)
 	}
-	if issue := w.g.Issue(owner, container, w.in.Issue); issue.State == "closed" {
+	if issue := w.g.Issue(owner, unit, w.in.Issue); issue.State == "closed" {
 		t.Error("the issue was closed")
 	}
 }
@@ -284,7 +284,7 @@ func TestTaskTickPutsAPullRequestUpForAPersonInTheRuntimesWords336(t *testing.T)
 		if !w.reviewEnded() {
 			t.Errorf("runtime says %v: the review's run was not ended", runtimeSays)
 		}
-		comments := w.g.PullComments(owner, container, pr)
+		comments := w.g.PullComments(owner, unit, pr)
 		if runtimeSays {
 			if len(comments) != 0 || len(*said) != 1 || (*said)[0] != model.ActionAwaitApproval {
 				t.Errorf("comments %q, the runtime said %v; want the runtime's words alone", comments, *said)

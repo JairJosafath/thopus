@@ -37,16 +37,15 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
-	"github.com/JairJosafath/thopus/internal/model"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // ConditionNameMatchesNamespace is False when a Project isn't named after its
 // namespace. The admission policy normally stops that; this is the fallback.
 const ConditionNameMatchesNamespace = "NameMatchesNamespace"
 
-// ProjectReconciler adopts the kinds a Project owns directly (Person,
-// SoftwareSystem, GitProvider, the catalog entries and Agents), gives the namespace the
+// ProjectReconciler adopts the kinds a Project owns directly (a
+// Problem, GitProvider, the catalog entries and Agents), gives the namespace the
 // Session client's ServiceAccount, shares the operator's Secrets into it when it
 // opts in, and rolls up status.
 type ProjectReconciler struct {
@@ -109,13 +108,13 @@ type ProjectReconciler struct {
 // +kubebuilder:rbac:groups="",resources=namespaces,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=persistentvolumeclaims,verbs=get;create;delete
 // +kubebuilder:rbac:groups=networking.k8s.io,resources=networkpolicies,verbs=get;list;watch;create;update;patch;delete
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=people;gitproviders;frameworks;standards;computes;deployments;connectors;domains;bundles;agents,verbs=get;list;watch;update;patch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=gitproviders;frameworks;standards;computes;deployments;connectors;domains;bundles;agents,verbs=get;list;watch;update;patch
 
 // Reconcile adopts the Project's direct children and updates the roll-up.
 func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := logf.FromContext(ctx)
 
-	var project c4v1beta1.Project
+	var project factoryv1beta1.Project
 	err := r.Get(ctx, req.NamespacedName, &project)
 	if apierrors.IsNotFound(err) && req.Name == req.Namespace {
 		// The pool goes with the Project: its pods and their kept records,
@@ -123,7 +122,7 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		if err := r.dropPool(ctx, req.Namespace); err != nil {
 			return ctrl.Result{}, err
 		}
-		// A Brief gets its Project from its first round, whose planner needs
+		// A Problem gets its Project from its first round, whose planner needs
 		// the shared pull Secret, so an opted-in namespace is shared into before.
 		recheck, err := r.shareBeforeProject(ctx, req.Namespace)
 		return ctrl.Result{RequeueAfter: recheck}, err
@@ -185,9 +184,7 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	if ci.recheck > 0 && (recheck == 0 || ci.recheck < recheck) {
 		recheck = ci.recheck
 	}
-	if err := r.rollUp(ctx, &project, status); err != nil {
-		return ctrl.Result{}, err
-	}
+	r.rollUp(status)
 	if err := r.writeStatus(ctx, &project, status); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -200,19 +197,18 @@ func (r *ProjectReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 
 // adoptChildren sets the Project as owner of every kind it owns directly. These
 // kinds have no parent field: the Project is found by namespace.
-func (r *ProjectReconciler) adoptChildren(ctx context.Context, project *c4v1beta1.Project) error {
+func (r *ProjectReconciler) adoptChildren(ctx context.Context, project *factoryv1beta1.Project) error {
 	lists := []client.ObjectList{
-		&c4v1beta1.PersonList{},
-		&c4v1beta1.SoftwareSystemList{},
-		&c4v1beta1.GitProviderList{},
-		&c4v1beta1.FrameworkList{},
-		&c4v1beta1.StandardList{},
-		&c4v1beta1.ComputeList{},
-		&c4v1beta1.DeploymentList{},
-		&c4v1beta1.ConnectorList{},
-		&c4v1beta1.DomainList{},
-		&c4v1beta1.BundleList{},
-		&c4v1beta1.AgentList{},
+		&factoryv1beta1.ProblemList{},
+		&factoryv1beta1.GitProviderList{},
+		&factoryv1beta1.FrameworkList{},
+		&factoryv1beta1.StandardList{},
+		&factoryv1beta1.ComputeList{},
+		&factoryv1beta1.DeploymentList{},
+		&factoryv1beta1.ConnectorList{},
+		&factoryv1beta1.DomainList{},
+		&factoryv1beta1.BundleList{},
+		&factoryv1beta1.AgentList{},
 	}
 	labels := projectLabels(project.Namespace)
 	for _, list := range lists {
@@ -232,36 +228,12 @@ func (r *ProjectReconciler) adoptChildren(ctx context.Context, project *c4v1beta
 	return nil
 }
 
-func (r *ProjectReconciler) rollUp(ctx context.Context, project *c4v1beta1.Project, status *c4v1beta1.ProjectStatus) error {
-	var systems c4v1beta1.SoftwareSystemList
-	if err := r.List(ctx, &systems, client.InNamespace(project.Namespace)); err != nil {
-		return err
-	}
-	var containers c4v1beta1.ContainerList
-	if err := r.List(ctx, &containers, client.InNamespace(project.Namespace)); err != nil {
-		return err
-	}
-	var sessions c4v1beta1.SessionList
-	if err := r.List(ctx, &sessions, client.InNamespace(project.Namespace)); err != nil {
-		return err
-	}
-	ready := 0
-	for _, c := range containers.Items {
-		if c.Status.Phase == c4v1beta1.ContainerReady {
-			ready++
-		}
-	}
-	active := countActive(sessions.Items)
-	status.SoftwareSystems = int32(len(systems.Items))
-	status.Containers = int32(len(containers.Items))
-	status.ReadyContainers = int32(ready)
-	status.ActiveSessions = int32(active)
-	status.Summary = model.Summary(ready, len(containers.Items), active)
-	status.Factory = &c4v1beta1.FactoryVersions{OperatorVersion: r.OperatorVersion, ChartVersion: r.ChartVersion}
-	return nil
+// rollUp writes what the Project reports of the factory itself.
+func (r *ProjectReconciler) rollUp(status *factoryv1beta1.ProjectStatus) {
+	status.Factory = &factoryv1beta1.FactoryVersions{OperatorVersion: r.OperatorVersion, ChartVersion: r.ChartVersion}
 }
 
-func (r *ProjectReconciler) writeStatus(ctx context.Context, project *c4v1beta1.Project, status *c4v1beta1.ProjectStatus) error {
+func (r *ProjectReconciler) writeStatus(ctx context.Context, project *factoryv1beta1.Project, status *factoryv1beta1.ProjectStatus) error {
 	if equality.Semantic.DeepEqual(&project.Status, status) {
 		return nil
 	}
@@ -271,10 +243,10 @@ func (r *ProjectReconciler) writeStatus(ctx context.Context, project *c4v1beta1.
 }
 
 // countActive counts Sessions in phase Active.
-func countActive(sessions []c4v1beta1.Session) int {
+func countActive(sessions []factoryv1beta1.Session) int {
 	n := 0
 	for _, s := range sessions {
-		if s.Status.Phase == c4v1beta1.SessionActive {
+		if s.Status.Phase == factoryv1beta1.SessionActive {
 			n++
 		}
 	}
@@ -300,8 +272,8 @@ func metaItems(list client.ObjectList) ([]client.Object, error) {
 
 // SetupWithManager sets up the controller with the Manager. Anything in the
 // namespace can change the adoption or the roll-up, so it all maps to the Project
-// named after the namespace. Only what adoption and the roll-up read passes:
-// creations and deletions, and a Container or Session changing phase. A
+// named after the namespace. Only what adoption reads passes: creations and
+// deletions. A
 // Namespace maps to the Project named after it when its shared-secrets label
 // changes, or when it is made with it: the reconcile shares into an opted-in
 // namespace that has no Project yet.
@@ -310,31 +282,29 @@ func (r *ProjectReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return []reconcile.Request{requestFor(obj.GetNamespace(), obj.GetNamespace())}
 	})
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.Project{}).
+		For(&factoryv1beta1.Project{}).
 		Owns(&corev1.ServiceAccount{}).
 		Owns(&rbacv1.Role{}).
 		Owns(&rbacv1.RoleBinding{}).
 		Owns(&networkingv1.NetworkPolicy{}).
 		Owns(&corev1.Pod{}).
-		Watches(&c4v1beta1.Person{}, toProject, createOrDelete()).
-		Watches(&c4v1beta1.SoftwareSystem{}, toProject, createOrDelete()).
-		Watches(&c4v1beta1.GitProvider{}, toProject, specChanged()).
-		Watches(&c4v1beta1.Framework{}, toProject, createOrDelete()).
-		Watches(&c4v1beta1.Compute{}, toProject, createOrDelete()).
-		Watches(&c4v1beta1.Deployment{}, toProject, createOrDelete()).
-		Watches(&c4v1beta1.Connector{}, toProject, createOrDelete()).
-		Watches(&c4v1beta1.Domain{}, toProject, createOrDelete()).
-		Watches(&c4v1beta1.Bundle{}, toProject, createOrDelete()).
-		Watches(&c4v1beta1.Standard{}, toProject, createOrDelete()).
-		Watches(&c4v1beta1.Agent{}, toProject, createOrDelete()).
+		Watches(&factoryv1beta1.Problem{}, toProject, createOrDelete()).
+		Watches(&factoryv1beta1.GitProvider{}, toProject, specChanged()).
+		Watches(&factoryv1beta1.Framework{}, toProject, createOrDelete()).
+		Watches(&factoryv1beta1.Compute{}, toProject, createOrDelete()).
+		Watches(&factoryv1beta1.Deployment{}, toProject, createOrDelete()).
+		Watches(&factoryv1beta1.Connector{}, toProject, createOrDelete()).
+		Watches(&factoryv1beta1.Domain{}, toProject, createOrDelete()).
+		Watches(&factoryv1beta1.Bundle{}, toProject, createOrDelete()).
+		Watches(&factoryv1beta1.Standard{}, toProject, createOrDelete()).
+		Watches(&factoryv1beta1.Agent{}, toProject, createOrDelete()).
 		// A local TestEnvironment's ci block keeps a CI runner pool.
-		Watches(&c4v1beta1.TestEnvironment{}, toProject, specChanged()).
-		Watches(&c4v1beta1.Container{}, toProject, containerPhaseChanges()).
-		Watches(&c4v1beta1.Session{}, toProject, sessionPhaseChanges()).
+		Watches(&factoryv1beta1.TestEnvironment{}, toProject, specChanged()).
+		Watches(&factoryv1beta1.Unit{}, toProject, unitPhaseChanges()).
 		WatchesMetadata(&corev1.Namespace{}, handler.EnqueueRequestsFromMapFunc(
 			func(_ context.Context, obj client.Object) []reconcile.Request {
 				return []reconcile.Request{requestFor(obj.GetName(), obj.GetName())}
-			}), labelChanged(c4v1beta1.LabelSharedSecrets)).
+			}), labelChanged(factoryv1beta1.LabelSharedSecrets)).
 		Named("project").
 		Complete(r)
 }

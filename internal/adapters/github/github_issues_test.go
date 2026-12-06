@@ -428,7 +428,7 @@ func TestGitHubIssuesCommentAndClose(t *testing.T) {
 	f, g := newFakeGitHubIssues(t)
 	ctx := context.Background()
 	n := f.open("dark mode", "ada", false)
-	const marker = "<!-- thopus:request brief=shop stage=planned -->"
+	const marker = "<!-- thopus:request problem=shop stage=planned -->"
 
 	found, err := g.FindComment(ctx, n, marker)
 	if err != nil || found != nil {
@@ -460,7 +460,7 @@ func TestGitHubIssuesCommentAndClose(t *testing.T) {
 	if calls := f.takeCalls(); slices.Contains(calls, "GET /user") {
 		t.Errorf("a second FindComment() read the token's account again: %q", calls)
 	}
-	if found, err := g.FindComment(ctx, n, "<!-- thopus:request brief=shop stage=released -->"); err != nil || found != nil {
+	if found, err := g.FindComment(ctx, n, "<!-- thopus:request problem=shop stage=released -->"); err != nil || found != nil {
 		t.Errorf("FindComment(another stage) = %+v, %v; want nil", found, err)
 	}
 
@@ -494,7 +494,7 @@ func TestGitHubIssuesFindCommentStranger(t *testing.T) {
 	f, g := newFakeGitHubIssues(t)
 	ctx := context.Background()
 	n := f.open("dark mode", "ada", false)
-	const marker = "<!-- thopus:request brief=shop stage=declined -->"
+	const marker = "<!-- thopus:request problem=shop stage=declined -->"
 	f.mu.Lock()
 	f.comments[n] = []githubComment{{ID: 1, Body: "Declined.\n\n" + marker, User: githubUser{Login: "a-stranger"}}}
 	f.mu.Unlock()

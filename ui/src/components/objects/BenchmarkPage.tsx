@@ -5,7 +5,7 @@
 
 import type { Benchmark, Task } from '../../k8s/types'
 import { benchmarkRuns, describeBenchmarkRate } from '../../model/benchmark'
-import { formatCost } from '../../model/brief'
+import { formatCost } from '../../model/problem'
 import { describeTaskPhase, plural } from '../../model/describe'
 import { ObjectHeader } from '../ObjectHeader'
 import { pageHref, projectCrumb } from './links'
@@ -32,7 +32,7 @@ export function BenchmarkPage({ bench, tasks }: { bench: Benchmark; tasks: Task[
         namespace={ns}
         breadcrumb={[
           projectCrumb(ns),
-          { label: `Container ${spec.containerRef.name}`, href: pageHref(ns, 'Container', spec.containerRef.name) },
+          { label: `Unit ${spec.unitRef.name}`, href: pageHref(ns, 'Unit', spec.unitRef.name) },
         ]}
         conditions={status?.conditions ?? []}
         childrenTitle="Its runs"

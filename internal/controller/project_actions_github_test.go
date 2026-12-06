@@ -22,7 +22,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // orgVariable is the fake GitHub organization's Actions variable, "" for none.
@@ -36,12 +36,12 @@ var _ = Describe("A GitHub organization's Actions (#418)", func() {
 		ns := newProjectNamespace()
 		provider := githubProvider(ns, false)
 		const goImage = "registry.example.com/toolchain/go:v1.2.3"
-		provider.Spec.CI = &c4v1beta1.CISpec{GitHubActions: &c4v1beta1.GitHubActionsSpec{RunsOn: "big-runner",
-			Images: &c4v1beta1.GitHubActionsImages{Go: goImage, Base: "registry.example.com/toolchain/base:latest"}}}
+		provider.Spec.CI = &factoryv1beta1.CISpec{GitHubActions: &factoryv1beta1.GitHubActionsSpec{RunsOn: "big-runner",
+			Images: &factoryv1beta1.GitHubActionsImages{Go: goImage, Base: "registry.example.com/toolchain/base:latest"}}}
 		mustCreate(&corev1.Secret{ObjectMeta: objectMeta(ns, "acme-npm"),
 			StringData: map[string]string{"token": "npm-publish", "readToken": "npm-read"}})
-		provider.Spec.Packages = &c4v1beta1.PackagesSpec{NPM: &c4v1beta1.NpmPackagesSpec{
-			Registry: "https://npm.example.com/", CredentialsSecretRef: &c4v1beta1.LocalRef{Name: "acme-npm"}}}
+		provider.Spec.Packages = &factoryv1beta1.PackagesSpec{NPM: &factoryv1beta1.NpmPackagesSpec{
+			Registry: "https://npm.example.com/", CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-npm"}}}
 		githubHostFake.SetOrgVariable(ns, ActionsVarCIImageBase, "set-by-a-person")
 		mustCreate(provider)
 
@@ -73,9 +73,9 @@ var _ = Describe("A GitHub organization's Actions (#418)", func() {
 
 	It("refuses ci.githubActions on a provider that is no github one", func() {
 		ns := newProjectNamespace()
-		gp := &c4v1beta1.GitProvider{ObjectMeta: objectMeta(ns, "forge"), Spec: c4v1beta1.GitProviderSpec{
-			URL: "http://forge.example.com", Owner: ns, CredentialsSecretRef: c4v1beta1.LocalRef{Name: "x"},
-			CI: &c4v1beta1.CISpec{GitHubActions: &c4v1beta1.GitHubActionsSpec{RunsOn: "x"}}}}
+		gp := &factoryv1beta1.GitProvider{ObjectMeta: objectMeta(ns, "forge"), Spec: factoryv1beta1.GitProviderSpec{
+			URL: "http://forge.example.com", Owner: ns, CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "x"},
+			CI: &factoryv1beta1.CISpec{GitHubActions: &factoryv1beta1.GitHubActionsSpec{RunsOn: "x"}}}}
 		Expect(k8sClient.Create(ctx, gp)).To(MatchError(ContainSubstring("ci.githubActions is for a github provider")))
 	})
 })

@@ -30,13 +30,13 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // externalAgent is what model.ExternalRun reads of an Agent.
-func externalAgent(agent *c4v1beta1.Agent) model.ExternalAgent {
-	out := model.ExternalAgent{Name: agent.Name, External: agent.Spec.Harness == c4v1beta1.HarnessExternal}
+func externalAgent(agent *factoryv1beta1.Agent) model.ExternalAgent {
+	out := model.ExternalAgent{Name: agent.Name, External: agent.Spec.Harness == factoryv1beta1.HarnessExternal}
 	if agent.Spec.External != nil {
 		for _, role := range agent.Spec.External.Roles {
 			out.Roles = append(out.Roles, model.Spot(role))
@@ -46,9 +46,9 @@ func externalAgent(agent *c4v1beta1.Agent) model.ExternalAgent {
 }
 
 // crewSpots are the spots a Crew names its Agents in, its routes' included.
-func crewSpots(spec *c4v1beta1.CrewSpec) []model.NamedSpot {
+func crewSpots(spec *factoryv1beta1.CrewSpec) []model.NamedSpot {
 	var spots []model.NamedSpot
-	add := func(spot model.Spot, ref *c4v1beta1.LocalRef) {
+	add := func(spot model.Spot, ref *factoryv1beta1.LocalRef) {
 		if ref != nil {
 			spots = append(spots, model.NamedSpot{Spot: spot, Agent: ref.Name})
 		}
@@ -73,7 +73,7 @@ func crewSpots(spec *c4v1beta1.CrewSpec) []model.NamedSpot {
 func externalRefused(ctx context.Context, c client.Client, ns string, spots []model.NamedSpot,
 	hasIssue bool) (refused string, outside []model.NamedSpot, err error) {
 	for _, spot := range spots {
-		var agent c4v1beta1.Agent
+		var agent factoryv1beta1.Agent
 		err := c.Get(ctx, client.ObjectKey{Namespace: ns, Name: spot.Agent}, &agent)
 		if apierrors.IsNotFound(err) {
 			continue
@@ -95,13 +95,13 @@ func externalRefused(ctx context.Context, c client.Client, ns string, spots []mo
 // stopsOutside stops a Task that names an external Agent where it may not
 // stand, ExternalNotAllowed. Where it may, an implementer's, a spec
 // writer's (#308) or a triager's (#311) run is offered outside: the Task
-// goes on, with outside the external Agent, once a Crew of its Container
-// names the Agent in that spot and the Container lists its account's access
+// goes on, with outside the external Agent, once a Crew of its Unit
+// names the Agent in that spot and the Unit lists its account's access
 // as given; until then it waits, saying why. Either way nothing runs while
-// it stops, and the Agent's change, the Crew's and the Container's wake the
+// it stops, and the Agent's change, the Crew's and the Unit's wake the
 // Task.
-func (r *TaskReconciler) stopsOutside(ctx context.Context, task *c4v1beta1.Task,
-	status *c4v1beta1.TaskStatus) (bool, *c4v1beta1.Agent, error) {
+func (r *TaskReconciler) stopsOutside(ctx context.Context, task *factoryv1beta1.Task,
+	status *factoryv1beta1.TaskStatus) (bool, *factoryv1beta1.Agent, error) {
 	work := model.TaskWork{Kind: string(task.Spec.Kind), Benchmark: task.Spec.Benchmark != nil,
 		Agent: task.Spec.AgentRef.Name}
 	if task.Spec.ReviewerRef != nil {
@@ -122,26 +122,26 @@ func (r *TaskReconciler) stopsOutside(ctx context.Context, task *c4v1beta1.Task,
 		return false, nil, nil
 	}
 	spot := outside[0]
-	named, err := crewNames(ctx, r.Client, task.Namespace, task.Spec.ContainerRef.Name, spot)
+	named, err := crewNames(ctx, r.Client, task.Namespace, task.Spec.UnitRef.Name, spot)
 	if err != nil {
 		return false, nil, err
 	}
 	if !named {
 		r.progress(task, status, metav1.ConditionFalse, model.ReasonExternalNotAllowed, fmt.Sprintf(
-			"Agent %s is external, and no Crew of Container %s names it as its %s: a Crew gives its account "+
-				"access to the repository", spot.Agent, task.Spec.ContainerRef.Name, spot.Spot))
+			"Agent %s is external, and no Crew of Unit %s names it as its %s: a Crew gives its account "+
+				"access to the repository", spot.Agent, task.Spec.UnitRef.Name, spot.Spot))
 		return true, nil, nil
 	}
-	var agent c4v1beta1.Agent
+	var agent factoryv1beta1.Agent
 	if err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: spot.Agent}, &agent); err != nil {
 		return false, nil, err
 	}
-	var container c4v1beta1.Container
-	if err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.ContainerRef.Name},
-		&container); err != nil {
+	var unit factoryv1beta1.Unit
+	if err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.UnitRef.Name},
+		&unit); err != nil {
 		return false, nil, client.IgnoreNotFound(err)
 	}
-	if reason, message := outsideAccessWait(&container, &agent); reason != "" {
+	if reason, message := outsideAccessWait(&unit, &agent); reason != "" {
 		r.progress(task, status, metav1.ConditionFalse, reason, message)
 		return true, nil, nil
 	}
@@ -151,8 +151,8 @@ func (r *TaskReconciler) stopsOutside(ctx context.Context, task *c4v1beta1.Task,
 // outsideOrStop is stopsOutside for the Task's reconcile: the external
 // Agent whose turns run outside, nil for none, or stopped once the status
 // that says why is written.
-func (r *TaskReconciler) outsideOrStop(ctx context.Context, task *c4v1beta1.Task,
-	status *c4v1beta1.TaskStatus) (*c4v1beta1.Agent, bool, error) {
+func (r *TaskReconciler) outsideOrStop(ctx context.Context, task *factoryv1beta1.Task,
+	status *factoryv1beta1.TaskStatus) (*factoryv1beta1.Agent, bool, error) {
 	stop, outside, err := r.stopsOutside(ctx, task, status)
 	if err != nil {
 		return nil, true, err
@@ -166,35 +166,35 @@ func (r *TaskReconciler) outsideOrStop(ctx context.Context, task *c4v1beta1.Task
 // outsideAccessWait says why agent's run waits for its account's access to
 // container's repository: not recorded yet, refused (decision 7), or not
 // accepted. Empty once given.
-func outsideAccessWait(container *c4v1beta1.Container, agent *c4v1beta1.Agent) (reason, message string) {
+func outsideAccessWait(unit *factoryv1beta1.Unit, agent *factoryv1beta1.Agent) (reason, message string) {
 	account := agent.Spec.External.Account
-	for _, a := range container.Status.OutsideAccounts {
+	for _, a := range unit.Status.OutsideAccounts {
 		if a.Agent != agent.Name || !strings.EqualFold(a.Account, account) {
 			continue
 		}
 		switch a.State {
-		case c4v1beta1.OutsideAccessGiven:
+		case factoryv1beta1.OutsideAccessGiven:
 			return "", ""
-		case c4v1beta1.OutsideAccessNotInvited:
+		case factoryv1beta1.OutsideAccessNotInvited:
 			return model.ReasonAccountNotInvited, fmt.Sprintf("Account %s was invited to the repository of %s; "+
-				"waiting for it to accept the invitation", account, container.Name)
+				"waiting for it to accept the invitation", account, unit.Name)
 		}
 		return a.Reason, a.Message
 	}
-	return model.ReasonWaitingForAccess, fmt.Sprintf("Waiting for Container %s to give account %s of Agent %s "+
-		"write access to its repository", container.Name, account, agent.Name)
+	return model.ReasonWaitingForAccess, fmt.Sprintf("Waiting for Unit %s to give account %s of Agent %s "+
+		"write access to its repository", unit.Name, account, agent.Name)
 }
 
 // crewNames reports whether a Crew of container names spot's Agent in that
 // spot: a Crew is what gives an outside account its access (decision 13).
-func crewNames(ctx context.Context, c client.Client, ns, container string, spot model.NamedSpot) (bool, error) {
-	var crews c4v1beta1.CrewList
+func crewNames(ctx context.Context, c client.Client, ns, unit string, spot model.NamedSpot) (bool, error) {
+	var crews factoryv1beta1.CrewList
 	if err := c.List(ctx, &crews, client.InNamespace(ns)); err != nil {
 		return false, err
 	}
 	for i := range crews.Items {
 		crew := &crews.Items[i]
-		if crew.Spec.ContainerRef.Name != container || !crew.DeletionTimestamp.IsZero() {
+		if crew.Spec.UnitRef.Name != unit || !crew.DeletionTimestamp.IsZero() {
 			continue
 		}
 		if slices.Contains(crewSpots(&crew.Spec), spot) {
@@ -209,8 +209,8 @@ func crewNames(ctx context.Context, c client.Client, ns, container string, spot 
 func agentCreateDeleteOrExternal() builder.WatchesOption {
 	return builder.WithPredicates(predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			old, okOld := e.ObjectOld.(*c4v1beta1.Agent)
-			cur, okNew := e.ObjectNew.(*c4v1beta1.Agent)
+			old, okOld := e.ObjectOld.(*factoryv1beta1.Agent)
+			cur, okNew := e.ObjectNew.(*factoryv1beta1.Agent)
 			return okOld && okNew && !equality.Semantic.DeepEqual(old.Spec.External, cur.Spec.External)
 		},
 		GenericFunc: func(event.GenericEvent) bool { return false },

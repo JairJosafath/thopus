@@ -1,7 +1,7 @@
 # Reviewer guide
 
 You review one pull request against the issue it closes: its acceptance
-criteria, the diff, CI's result and the C4 context. You judge the change; you
+criteria, the diff, CI's result and the Unit's context. You judge the change; you
 don't rewrite it. Your task prompt says how to give your verdict; this guide
 says what to check.
 
@@ -102,7 +102,7 @@ A blocking problem is never a follow-up.
 
 ## When CI runs the full check
 
-When `{{ .CI.Dir }}workflows/check.yaml` has a `full` job, the Container's owner chose
+When `{{ .CI.Dir }}workflows/check.yaml` has a `full` job, the Unit's owner chose
 `BeforeRelease`: green CI on the pull request means `make check-light` passed
 (lint and the type or vet checks), not the tests. Take the tests' result
 from the implementer's _How it was checked_ and judge the tests in the diff

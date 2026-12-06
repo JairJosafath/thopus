@@ -29,18 +29,18 @@ import (
 // public Go proxy.
 const FactoryModulePrefix = "thopus.local/"
 
-// GoModulePath is the module path a Framework declares for the Container
+// GoModulePath is the module path a Framework declares for the Unit
 // container of project, whose repository is repository: on a host that
 // serves a module from its repository, whose owner's modules are the paths
 // below goPrivate (ports.Repository.GoPrivate, such as github.com/acme), the
 // repository's own path, which is the only place go looks (#418); on any
 // other host thopus.local/<project>/<container>, which the host's Go
 // package registry serves.
-func GoModulePath(goPrivate, project, container, repository string) string {
+func GoModulePath(goPrivate, project, unit, repository string) string {
 	if goPrivate != "" {
 		return strings.TrimSuffix(goPrivate, "/") + "/" + repository
 	}
-	return FactoryModulePrefix + project + "/" + container
+	return FactoryModulePrefix + project + "/" + unit
 }
 
 // underModulePrefix says whether path is prefix or a path below it. Module

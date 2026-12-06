@@ -170,7 +170,7 @@ func TestShipReplacesFile(t *testing.T) {
 	}
 }
 
-// Two Containers of one name, in different Projects and with different tag
+// Two Units of one name, in different Projects and with different tag
 // prefixes, ship one version to one GitLab project: each release links its
 // own files, at its own package version, and State tells them apart (#1873).
 func TestShipTwoAppsOfOneName(t *testing.T) {

@@ -54,9 +54,9 @@ func ImprovementLabel() IssueLabel {
 
 // ScoreRecord is one finished Score as self-improvement reads it.
 type ScoreRecord struct {
-	// Task is the judged Task, Container its Container, PullURL its pull
+	// Task is the judged Task, Unit its Unit, PullURL its pull
 	// request.
-	Task, Container, PullURL string
+	Task, Unit, PullURL string
 	// Config is the judged implementer's configuration key.
 	Config    string
 	Completed time.Time
@@ -65,7 +65,7 @@ type ScoreRecord struct {
 
 // ScoreFailure is one failing verdict an improvement names.
 type ScoreFailure struct {
-	Task, Container, PullURL, Reason string
+	Task, Unit, PullURL, Reason string
 }
 
 // Improvement is a criterion that failed often enough for one configuration
@@ -100,7 +100,7 @@ func ImprovementsDue(criteria []string, scores []ScoreRecord, failures, window i
 			imp := Improvement{Criterion: criterion, Config: config, Window: len(newest)}
 			for _, s := range newest {
 				if i < len(s.Verdicts) && s.Verdicts[i].Verdict == ScoreFail {
-					imp.Failures = append(imp.Failures, ScoreFailure{Task: s.Task, Container: s.Container,
+					imp.Failures = append(imp.Failures, ScoreFailure{Task: s.Task, Unit: s.Unit,
 						PullURL: s.PullURL, Reason: s.Verdicts[i].Reason})
 				}
 			}
@@ -139,7 +139,7 @@ func ImprovementIssue(scorer string, imp Improvement) (title, body string) {
 		if f.PullURL != "" {
 			link = fmt.Sprintf(" ([pull request](%s))", f.PullURL)
 		}
-		fmt.Fprintf(&b, "- Task `%s` on `%s`%s: %s\n", f.Task, f.Container, link, orUnknown(strings.TrimSpace(f.Reason)))
+		fmt.Fprintf(&b, "- Task `%s` on `%s`%s: %s\n", f.Task, f.Unit, link, orUnknown(strings.TrimSpace(f.Reason)))
 	}
 	b.WriteString("\n## Proposal\n\nTell the agents what this criterion asks, where they read it: a line in " +
 		"`docs/project-notes.md`, the project's own word to its agents, or, when every project's agents need it, " +

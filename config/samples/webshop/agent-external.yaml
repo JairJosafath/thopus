@@ -4,7 +4,7 @@
 # resources or env, and may stand only as an implementer, a spec writer or a
 # triager: a Crew that names it as its reviewer or verifier stops,
 # ExternalNotAllowed. The operator gives jane-agent write access to the
-# Container's repository and offers it the Task on the issue, a triager's
+# Unit's repository and offers it the Task on the issue, a triager's
 # included (docs/external-agents.md). Not in this sample's kustomization: a person
 # registers an external Agent by hand, as themselves, and delegateOf must be
 # their own name as the API server knows it (kubectl auth whoami); a

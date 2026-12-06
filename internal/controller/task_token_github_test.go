@@ -25,7 +25,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 )
@@ -34,7 +34,7 @@ var _ = Describe("A running sandbox's token on GitHub (#418)", func() {
 	It("is minted again while the run holds it, in the Secret the sandbox mounts", func() {
 		ns := newProjectNamespace()
 		githubOrdersAPI(ns, githubProvider(ns, true))
-		eventuallyOrdersAPI(ns, c4v1beta1.ContainerReady)
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		mustCreate(newAgent(ns, 1), newTask(ns, "add-crop", "Add crop"))
 		var sandbox *unstructured.Unstructured
 		Eventually(func(g Gomega) { sandbox = sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())

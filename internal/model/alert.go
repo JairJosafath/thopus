@@ -30,8 +30,8 @@ import (
 
 // The alerts of the tools that watch a running app (docs/plans/done/alerts.md):
 // an AlertSource takes their deliveries, and a firing alert becomes a bug in
-// its Container's repository. This file holds the alert every type's
-// delivery is read into, and how an alert finds its Container.
+// its Unit's repository. This file holds the alert every type's
+// delivery is read into, and how an alert finds its Unit.
 
 // The types of an AlertSource: whose deliveries it takes.
 const (
@@ -54,9 +54,9 @@ func AlertsURL(base, namespace, name string) string {
 	return strings.TrimRight(base, "/") + AlertsPath + url.PathEscape(namespace) + "/" + url.PathEscape(name)
 }
 
-// DefaultAlertContainerLabel is the label, tag or field of an alert that
-// names its Container, unless the AlertSource names another (decision 4).
-const DefaultAlertContainerLabel = "thopus_container"
+// DefaultAlertUnitLabel is the label, tag or field of an alert that
+// names its Unit, unless the AlertSource names another (decision 4).
+const DefaultAlertUnitLabel = "thopus_unit"
 
 // DefaultAlertNamespaceLabel is the label of an alert that names the
 // namespace its app runs in, unless the AlertSource names another: the one
@@ -66,15 +66,15 @@ const DefaultAlertContainerLabel = "thopus_container"
 const DefaultAlertNamespaceLabel = "namespace"
 
 // AlertLabels are the names an AlertSource reads an alert by: the label, tag
-// or field that names its Container, and the label that names the namespace
+// or field that names its Unit, and the label that names the namespace
 // its app runs in. An empty one is its default.
 type AlertLabels struct {
-	Container, Namespace string
+	Unit, Namespace string
 }
 
 func (l AlertLabels) withDefaults() AlertLabels {
-	if l.Container == "" {
-		l.Container = DefaultAlertContainerLabel
+	if l.Unit == "" {
+		l.Unit = DefaultAlertUnitLabel
 	}
 	if l.Namespace == "" {
 		l.Namespace = DefaultAlertNamespaceLabel
@@ -105,7 +105,7 @@ const unnamedAlert = "unnamed alert"
 
 // Alert is one alert of a delivery, whatever its sender: what fired, since
 // when, what it says, the link back, whether it fires or resolved, the key
-// that makes two deliveries the same alert, and what names its Container.
+// that makes two deliveries the same alert, and what names its Unit.
 // Every text is cut and cleaned by the parser that made it.
 type Alert struct {
 	// Key makes two deliveries the same alert, within one AlertSource: 24
@@ -126,11 +126,11 @@ type Alert struct {
 	Truncated           int
 	// URL is the link back to the sender's page: http or https, or empty.
 	URL string
-	// Container is the Container the alert names itself, by the
+	// Unit is the Unit the alert names itself, by the
 	// AlertSource's container label. Namespace is where its app runs and
 	// Project the sender's project (Sentry's slug): what leads to a
-	// Container when the alert names none.
-	Container, Namespace, Project string
+	// Unit when the alert names none.
+	Unit, Namespace, Project string
 }
 
 // alertKey is the key of the alert its sender identifies by parts.
@@ -235,49 +235,49 @@ func firstAlertURL(candidates ...string) string {
 }
 
 // AlertRoute is one line of an AlertSource's routes: alerts from Namespace,
-// or of the sender's Project, belong to Container. One of the two is set.
+// or of the sender's Project, belong to Unit. One of the two is set.
 type AlertRoute struct {
-	Container, Namespace, Project string
+	Unit, Namespace, Project string
 }
 
-// AlertPlace is one Container of the AlertSource's namespace and the
+// AlertPlace is one Unit of the AlertSource's namespace and the
 // namespaces its deploy targets put it in.
 type AlertPlace struct {
-	Container  string
+	Unit       string
 	Namespaces []string
 }
 
-// AlertContainer is the Container an alert belongs to, or "" and why it
-// belongs to none (decision 4). In order: the Container the alert names
+// AlertUnit is the Unit an alert belongs to, or "" and why it
+// belongs to none (decision 4). In order: the Unit the alert names
 // itself, which is never second-guessed; the first route its namespace or
-// project matches; the one Container that deploys to its namespace; the
-// Container named as its project. places are the namespace's Containers; a
+// project matches; the one Unit that deploys to its namespace; the
+// Unit named as its project. places are the namespace's Units; a
 // name that is none of them belongs nowhere.
-func AlertContainer(a Alert, routes []AlertRoute, places []AlertPlace) (container, why string) {
+func AlertUnit(a Alert, routes []AlertRoute, places []AlertPlace) (unit, why string) {
 	known := func(name string) bool {
-		return slices.ContainsFunc(places, func(p AlertPlace) bool { return p.Container == name })
+		return slices.ContainsFunc(places, func(p AlertPlace) bool { return p.Unit == name })
 	}
-	if a.Container != "" {
-		if !known(a.Container) {
-			return "", fmt.Sprintf("the alert names Container %q, which this namespace doesn't hold", a.Container)
+	if a.Unit != "" {
+		if !known(a.Unit) {
+			return "", fmt.Sprintf("the alert names Unit %q, which this namespace doesn't hold", a.Unit)
 		}
-		return a.Container, ""
+		return a.Unit, ""
 	}
 	for _, r := range routes {
 		if (r.Namespace == "" || r.Namespace != a.Namespace) && (r.Project == "" || r.Project != a.Project) {
 			continue
 		}
-		if !known(r.Container) {
-			return "", fmt.Sprintf("a route sends the alert to Container %q, which this namespace doesn't hold",
-				r.Container)
+		if !known(r.Unit) {
+			return "", fmt.Sprintf("a route sends the alert to Unit %q, which this namespace doesn't hold",
+				r.Unit)
 		}
-		return r.Container, ""
+		return r.Unit, ""
 	}
 	if a.Namespace != "" {
 		var there []string
 		for _, p := range places {
 			if slices.Contains(p.Namespaces, a.Namespace) {
-				there = append(there, p.Container)
+				there = append(there, p.Unit)
 			}
 		}
 		switch {
@@ -285,7 +285,7 @@ func AlertContainer(a Alert, routes []AlertRoute, places []AlertPlace) (containe
 			return there[0], ""
 		case len(there) > 1:
 			slices.Sort(there)
-			return "", fmt.Sprintf("%d Containers deploy to namespace %q (%s): the alert has to name one, or a route",
+			return "", fmt.Sprintf("%d Units deploy to namespace %q (%s): the alert has to name one, or a route",
 				len(there), a.Namespace, strings.Join(there, ", "))
 		}
 	}
@@ -300,7 +300,7 @@ func AlertContainer(a Alert, routes []AlertRoute, places []AlertPlace) (containe
 		hints = append(hints, fmt.Sprintf("project %q", a.Project))
 	}
 	if len(hints) == 0 {
-		return "", "the alert names no Container, namespace or project"
+		return "", "the alert names no Unit, namespace or project"
 	}
-	return "", "the alert names no Container, and " + strings.Join(hints, " and ") + " leads to none"
+	return "", "the alert names no Unit, and " + strings.Join(hints, " and ") + " leads to none"
 }

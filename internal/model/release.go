@@ -53,7 +53,7 @@ type ReleaseMilestone struct {
 	Cut bool
 }
 
-// MergedTask is a Merged Task on the Crew's Container.
+// MergedTask is a Merged Task on the Crew's Unit.
 type MergedTask struct {
 	Name  string
 	Issue int

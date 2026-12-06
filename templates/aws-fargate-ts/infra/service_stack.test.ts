@@ -520,7 +520,7 @@ describe('ServiceStack', () => {
         BackupPlanRule: [Match.objectLike({ Lifecycle: { DeleteAfterDays: 35 }, CopyActions: [] })],
       },
     });
-    // The data table by ARN, never the Container's tag, which a development
+    // The data table by ARN, never the Unit's tag, which a development
     // stack in the same account carries too (#1267).
     const [data, ...others] = Object.keys(production.findResources('AWS::DynamoDB::Table')).filter(
       (id) => id.startsWith('Items'),
@@ -645,7 +645,7 @@ describe('ServiceStack data stores', () => {
         vpc: network.vpc,
         vpcSubnets: { subnetType: SubnetType.PRIVATE_WITH_EGRESS },
       });
-      cluster.connections.allowDefaultPortFrom(network.connections, 'The Container');
+      cluster.connections.allowDefaultPortFrom(network.connections, 'The Unit');
       return cluster;
     };
     const template = synth('production', {}, {}, [['Store', connect]]);

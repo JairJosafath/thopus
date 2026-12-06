@@ -25,7 +25,7 @@ import (
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -40,23 +40,23 @@ func TestEndedWithNoChange(t *testing.T) {
 			{Type: ConditionSucceeded, Status: metav1.ConditionTrue, Reason: reason}}
 	}
 	for name, c := range map[string]struct {
-		phase      c4v1beta1.TaskPhase
+		phase      factoryv1beta1.TaskPhase
 		conditions []metav1.Condition
 		want       bool
 	}{
-		"nothing to do":                    {c4v1beta1.TaskMerged, succeeded(model.ReasonNothingToDo), true},
-		"merged":                           {c4v1beta1.TaskMerged, succeeded("Merged"), false},
-		"a plan accepted":                  {c4v1beta1.TaskMerged, succeeded("PlanAccepted"), false},
-		"scored":                           {c4v1beta1.TaskMerged, succeeded("Scored"), false},
-		"triaged":                          {c4v1beta1.TaskMerged, succeeded("Triaged"), false},
-		"done by its Standard change":      {c4v1beta1.TaskMerged, succeeded("DoneByStandardChange"), false},
-		"only Progressing says so":         {c4v1beta1.TaskMerged, succeeded("Merged")[:1], false},
-		"no condition at all":              {c4v1beta1.TaskMerged, nil, false},
-		"failed, with the reason":          {c4v1beta1.TaskFailed, succeeded(model.ReasonNothingToDo), false},
-		"not ended yet, whatever it says":  {c4v1beta1.TaskImplementing, succeeded(model.ReasonNothingToDo), false},
+		"nothing to do":                    {factoryv1beta1.TaskMerged, succeeded(model.ReasonNothingToDo), true},
+		"merged":                           {factoryv1beta1.TaskMerged, succeeded("Merged"), false},
+		"a plan accepted":                  {factoryv1beta1.TaskMerged, succeeded("PlanAccepted"), false},
+		"scored":                           {factoryv1beta1.TaskMerged, succeeded("Scored"), false},
+		"triaged":                          {factoryv1beta1.TaskMerged, succeeded("Triaged"), false},
+		"done by its Standard change":      {factoryv1beta1.TaskMerged, succeeded("DoneByStandardChange"), false},
+		"only Progressing says so":         {factoryv1beta1.TaskMerged, succeeded("Merged")[:1], false},
+		"no condition at all":              {factoryv1beta1.TaskMerged, nil, false},
+		"failed, with the reason":          {factoryv1beta1.TaskFailed, succeeded(model.ReasonNothingToDo), false},
+		"not ended yet, whatever it says":  {factoryv1beta1.TaskImplementing, succeeded(model.ReasonNothingToDo), false},
 		"no phase yet, and nothing was it": {"", nil, false},
 	} {
-		task := &c4v1beta1.Task{Status: c4v1beta1.TaskStatus{Phase: c.phase, Conditions: c.conditions}}
+		task := &factoryv1beta1.Task{Status: factoryv1beta1.TaskStatus{Phase: c.phase, Conditions: c.conditions}}
 		if got := EndedWithNoChange(task); got != c.want {
 			t.Errorf("%s: ended with no change = %v, want %v", name, got, c.want)
 		}
@@ -71,14 +71,14 @@ func TestEndedWithNoChange(t *testing.T) {
 // and model.MergedChange counts it by the Standard change's record. Another
 // reason is not, and a Task that says nothing of a Standard change has none.
 func TestMetricOfATaskDoneByItsStandardChange(t *testing.T) {
-	task := func(reason string, pull int32, change *c4v1beta1.TaskStandardChange) *c4v1beta1.Task {
-		return &c4v1beta1.Task{Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskMerged, PullRequest: pull,
+	task := func(reason string, pull int32, change *factoryv1beta1.TaskStandardChange) *factoryv1beta1.Task {
+		return &factoryv1beta1.Task{Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskMerged, PullRequest: pull,
 			StandardChange: change,
 			Conditions:     []metav1.Condition{{Type: ConditionSucceeded, Status: metav1.ConditionTrue, Reason: reason}}}}
 	}
-	change := &c4v1beta1.TaskStandardChange{Issue: 41, Paths: []string{".golangci.yml"}, Count: 1, ResumedRound: 2}
+	change := &factoryv1beta1.TaskStandardChange{Issue: 41, Paths: []string{".golangci.yml"}, Count: 1, ResumedRound: 2}
 	for name, c := range map[string]struct {
-		task   *c4v1beta1.Task
+		task   *factoryv1beta1.Task
 		done   bool
 		issue  int
 		pull   int
@@ -98,7 +98,7 @@ func TestMetricOfATaskDoneByItsStandardChange(t *testing.T) {
 				name, got, c.done, c.issue, c.pull, c.merged)
 		}
 	}
-	if failed := (&c4v1beta1.Task{Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskFailed, Conditions: []metav1.Condition{
+	if failed := (&factoryv1beta1.Task{Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskFailed, Conditions: []metav1.Condition{
 		{Type: ConditionSucceeded, Reason: model.ReasonDoneByStandardChange}}}}); EndedByStandardChange(failed) {
 		t.Error("a Failed Task ended by its Standard change")
 	}
@@ -108,21 +108,21 @@ func TestMetricOfATaskDoneByItsStandardChange(t *testing.T) {
 func TestMetric(t *testing.T) {
 	at := time.Date(2026, 11, 9, 8, 0, 0, 0, time.UTC)
 	commits, cost := int32(2), int64(1250)
-	task := &c4v1beta1.Task{
+	task := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "checkout-1"},
-		Spec: c4v1beta1.TaskSpec{Kind: c4v1beta1.TaskScore, ContainerRef: c4v1beta1.LocalRef{Name: "api"},
-			Benchmark: &c4v1beta1.TaskBenchmarkSpec{}},
-		Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskMerged, Round: 2, CostMilliUSD: 1500, PersonCommits: &commits,
+		Spec: factoryv1beta1.TaskSpec{Kind: factoryv1beta1.TaskScore, UnitRef: factoryv1beta1.LocalRef{Name: "api"},
+			Benchmark: &factoryv1beta1.TaskBenchmarkSpec{}},
+		Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskMerged, Round: 2, CostMilliUSD: 1500, PersonCommits: &commits,
 			Conditions: []metav1.Condition{{Type: ConditionSucceeded, Status: metav1.ConditionTrue, Reason: "Merged"}},
-			History: []c4v1beta1.TaskTransition{{At: metav1.NewTime(at), Phase: c4v1beta1.TaskPending, Reason: "WaitingForSlot"},
-				{At: metav1.NewTime(at.Add(time.Minute)), Phase: c4v1beta1.TaskMerged}},
-			Runs: []c4v1beta1.TaskAgentRun{
+			History: []factoryv1beta1.TaskTransition{{At: metav1.NewTime(at), Phase: factoryv1beta1.TaskPending, Reason: "WaitingForSlot"},
+				{At: metav1.NewTime(at.Add(time.Minute)), Phase: factoryv1beta1.TaskMerged}},
+			Runs: []factoryv1beta1.TaskAgentRun{
 				{Agent: "implementer", Harness: "claude-code", Model: "sonnet", Role: "implement", CostMilliUSD: &cost,
-					Tokens: &c4v1beta1.TokenUsage{Input: 100, Output: 20, CacheRead: 7, CacheWrite: 3}},
+					Tokens: &factoryv1beta1.TokenUsage{Input: 100, Output: 20, CacheRead: 7, CacheWrite: 3}},
 				{Agent: "reviewer", Role: "review"}}},
 	}
 	two := 2
-	want := model.TaskMetricFacts{Namespace: "shop", Container: "api", Kind: "Score", Benchmark: true, Phase: "Merged",
+	want := model.TaskMetricFacts{Namespace: "shop", Unit: "api", Kind: "Score", Benchmark: true, Phase: "Merged",
 		Round: 2, PersonCommits: &two, CostMilliUSD: 1500,
 		History: []model.TaskMetricStep{{At: at, Phase: "Pending", Reason: "WaitingForSlot"},
 			{At: at.Add(time.Minute), Phase: "Merged"}},
@@ -134,33 +134,33 @@ func TestMetric(t *testing.T) {
 		t.Errorf("read as\n%+v, want\n%+v", got, want)
 	}
 
-	bare := func(change func(*c4v1beta1.Task)) model.TaskMetricFacts {
-		task := &c4v1beta1.Task{Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskMerged}}
+	bare := func(change func(*factoryv1beta1.Task)) model.TaskMetricFacts {
+		task := &factoryv1beta1.Task{Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskMerged}}
 		change(task)
 		return Metric(task)
 	}
-	if got := bare(func(*c4v1beta1.Task) {}); got.Kind != "Implement" || got.Benchmark || got.PersonCommits != nil ||
+	if got := bare(func(*factoryv1beta1.Task) {}); got.Kind != "Implement" || got.Benchmark || got.PersonCommits != nil ||
 		got.ApprovedByPerson || got.Unreviewed || got.NoChange || got.History != nil || got.Runs != nil {
 		t.Errorf("a Task that says no more reads as %+v", got)
 	}
 	for name, c := range map[string]struct {
-		change func(*c4v1beta1.Task)
+		change func(*factoryv1beta1.Task)
 		holds  func(model.TaskMetricFacts) bool
 	}{
-		"no review asked and none made: unreviewed": {func(t *c4v1beta1.Task) {
-			t.Status.Approval = &c4v1beta1.TaskApproval{Require: c4v1beta1.ApprovalNone}
+		"no review asked and none made: unreviewed": {func(t *factoryv1beta1.Task) {
+			t.Status.Approval = &factoryv1beta1.TaskApproval{Require: factoryv1beta1.ApprovalNone}
 		}, func(f model.TaskMetricFacts) bool { return f.Unreviewed && !f.ApprovedByPerson }},
-		"no review asked, one made: reviewed": {func(t *c4v1beta1.Task) {
-			t.Status.Approval = &c4v1beta1.TaskApproval{Require: c4v1beta1.ApprovalNone}
-			t.Status.Review = &c4v1beta1.TaskReview{}
+		"no review asked, one made: reviewed": {func(t *factoryv1beta1.Task) {
+			t.Status.Approval = &factoryv1beta1.TaskApproval{Require: factoryv1beta1.ApprovalNone}
+			t.Status.Review = &factoryv1beta1.TaskReview{}
 		}, func(f model.TaskMetricFacts) bool { return !f.Unreviewed }},
-		"a person approved the held change": {func(t *c4v1beta1.Task) {
-			t.Status.Approval = &c4v1beta1.TaskApproval{Require: c4v1beta1.ApprovalPerson, ApprovedBy: "ada"}
+		"a person approved the held change": {func(t *factoryv1beta1.Task) {
+			t.Status.Approval = &factoryv1beta1.TaskApproval{Require: factoryv1beta1.ApprovalPerson, ApprovedBy: "ada"}
 		}, func(f model.TaskMetricFacts) bool { return f.ApprovedByPerson && !f.Unreviewed }},
-		"a person approved the spec": {func(t *c4v1beta1.Task) {
-			t.Status.Spec = &c4v1beta1.TaskSpecResult{ApprovedBy: "ada"}
+		"a person approved the spec": {func(t *factoryv1beta1.Task) {
+			t.Status.Spec = &factoryv1beta1.TaskSpecResult{ApprovedBy: "ada"}
 		}, func(f model.TaskMetricFacts) bool { return f.ApprovedByPerson }},
-		"no person's commit is a count, of none": {func(t *c4v1beta1.Task) { t.Status.PersonCommits = new(int32) },
+		"no person's commit is a count, of none": {func(t *factoryv1beta1.Task) { t.Status.PersonCommits = new(int32) },
 			func(f model.TaskMetricFacts) bool { return f.PersonCommits != nil && *f.PersonCommits == 0 }},
 	} {
 		if got := bare(c.change); !c.holds(got) {

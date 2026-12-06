@@ -1,6 +1,6 @@
 # aws-standard (Standard)
 
-How a program on AWS in a thopus Container (a Lambda function, a service
+How a program on AWS in a thopus Unit (a Lambda function, a service
 on EC2, a container service on Fargate, a static site on S3 and CloudFront, a queue consumer on SQS and Lambda, a scheduled job on EventBridge Scheduler and Lambda or an event consumer on EventBridge and Lambda) is written, checked and reviewed, its code in TypeScript or Go and its CDK app in TypeScript:
 ts-standard's TypeScript rules (typescript-eslint's strictest configs,
 Prettier), go-standard's Go rules for a Go function, CDK Nag's AWS Solutions
@@ -41,7 +41,7 @@ byte for byte.
   `principles.md`, `SOURCES.md` and `docs/well-architected.md`: an EC2
   digest (the server, the network and load balancer, the instances and the
   Auto Scaling group) and a Well-Architected digest for a service on
-  instances. Since v1.2.0 an `aws-lambda-ts` Container's docs no longer say
+  instances. Since v1.2.0 an `aws-lambda-ts` Unit's docs no longer say
   "function" where they mean any code, and every Framework's
   `infra/standard.test.ts` reads tags with extra keys (an Auto Scaling
   group's `PropagateAtLaunch`) and lets a `Deny` statement name every action
@@ -157,7 +157,7 @@ byte for byte.
   docs and rules (`docs/runbook.md`, the tiers, alarms, backups and
   Powertools in `AGENTS.md`, the role guides, `docs/style/aws.md`,
   `SOURCES.md` and `docs/well-architected.md`) render only for a Framework
-  whose files (`.FrameworkFiles`, at the version the Container was
+  whose files (`.FrameworkFiles`, at the version the Unit was
   scaffolded from) include `infra/operations.ts`; a Framework version from
   before it gets the earlier text, and `docs/well-architected.md` the
   digest v1.6.0 wrote for it, so an update of the Standard brings a
@@ -169,11 +169,11 @@ byte for byte.
   at 35 or less that they are a second copy inside point-in-time recovery's
   window; with `copyToRegion` and `retentionDays` 0 it says no copy is made;
   and `infra/standard.test.ts` is in `protectedPaths` (#1266). Since
-  v1.17.0 the test refuses a backup selection by the Container's tag, which
+  v1.17.0 the test refuses a backup selection by the Unit's tag, which
   a `<name>-development` stack in the same account carries too, and takes
   the `Idempotency` table, whose records expire, left out of it; the
   runbook, `docs/style/aws.md` and `docs/well-architected.md` say the plan
-  names the data tables by ARN (#1267). A Container scaffolded from an
+  names the data tables by ARN (#1267). A Unit scaffolded from an
   earlier `aws-lambda-ts`, `aws-lambda-py`, `aws-lambda-go`,
   `aws-queue-ts`, `aws-schedule-ts` or `aws-fargate-ts` fails the test on
   this update until its `infra/backups.ts` names its tables as those
@@ -211,7 +211,7 @@ byte for byte.
   `attrDbClusterArn` selection, the key-of-the-stack encryption rule and
   the secret acknowledgement that landed after v1.21.0 was tagged, and
   its `infra/standard.test.ts` passes a rendered copy's `tsc` under
-  `exactOptionalPropertyTypes` (#1987). Since v1.22.0 a Container with the
+  `exactOptionalPropertyTypes` (#1987). Since v1.22.0 a Unit with the
   `rds` Connector has its runbook restore the cluster to a point in time
   and when it is gone, its AWS digest an _Aurora PostgreSQL_ section, and
   its implementer guide the data rule (`RDS_*`, the Data API or a driver
@@ -405,7 +405,7 @@ byte for byte.
   passes, so the context still reports; any other file, `README.md`
   included, or a first push runs them.
 - **Checks before a release** (`checksBeforeRelease: true`): with the
-  Container's `checks: BeforeRelease`, `check.yaml` renders a `check` job that
+  Unit's `checks: BeforeRelease`, `check.yaml` renders a `check` job that
   runs `make check-light` (`npm ci`, `prettier --check`, `eslint
   --max-warnings 0`, `tsc --noEmit`, and for `aws-lambda-go` the Go module,
   tidy, format, vet and lint checks; no tests, synth or cfn-lint) on pull
@@ -470,7 +470,7 @@ byte for byte.
   implementer guide and the reviewer guide say one rule, word for word, on
   a file a change makes stale: a protected one is edited in a commit of its
   own and moved to a Standard change, never a reason to block a normal pull
-  request; one the Container owns (`docs/runbook-resources.md`, `README.md`,
+  request; one the Unit owns (`docs/runbook-resources.md`, `README.md`,
   `CHANGELOG.md`) is updated in the same pull request. The reviewer guide
   says which checks count as CI, how to review a stacked or older-based
   branch, to revert the code and see each test fail, how to judge security
@@ -512,8 +512,8 @@ byte for byte.
   requires.
 - **Test sets and root tests** (since v1.39.0, part of #303): `make check`
   runs the extra test sets `test-sets.txt` declares, a file the Standard
-  writes and the Container owns: it is not in `protectedPaths`, and a
-  Standard update merges three-way with the Container's lines. A line
+  writes and the Unit owns: it is not in `protectedPaths`, and a
+  Standard update merges three-way with the Unit's lines. A line
   that starts with `root` runs only in `make test-root`, as root, which each
   CI system's job `check (root)` runs, through `sudo -n -E` when the job
   isn't root. The reviewer guide says the root tests run only there.
@@ -564,7 +564,7 @@ byte for byte.
   Frameworks, which `aws-queue-ts`, `aws-schedule-ts` and `aws-event-ts`
   share, one each for `aws-fargate-ts`, `aws-ec2-ts` and
   `aws-static-site-ts`), renders the
-  Container's operations block and says how to restore the items to a point
+  Unit's operations block and says how to restore the items to a point
   in time, from the vault and from the copy, how to bring back a deleted
   table, how to roll a deployment back (for `aws-fargate-ts`, what the
   circuit breaker and the deployment alarms do; for `aws-ec2-ts`, how a
@@ -589,17 +589,17 @@ byte for byte.
   Frameworks, holds what the stack keeps, the alarms table and the steps
   particular to the scaffold's resources (the dead-letter queues, pausing
   the job or the consumer, the traces, the network and what production
-  costs). It is the Container's: it is not in `protectedPaths`, and a
+  costs). It is the Unit's: it is not in `protectedPaths`, and a
   change that adds, renames or removes a resource or an alarm updates it
   in the same pull request. A Standard update that changes it merges
-  three-way with the Container's edits, as for any unprotected file.
+  three-way with the Unit's edits, as for any unprotected file.
 - **Protect:** list `AGENTS.md`, `Makefile`, `eslint.config.mjs`, `.golangci.yml`,
   `ruff.toml`, `mypy.ini`,
   `.prettierrc.json`, `.prettierignore`, `.editorconfig`, `docs/style/`,
   `docs/agents/`, `.claude/agents/`, `.claude/`, `CLAUDE.md`, `.mcp.json` (which
   configure the agents that check a change, so no agent changes them, not even
   through a Standard change, #259), `docs/well-architected.md`, `docs/runbook.md`
-  (never `docs/runbook-resources.md`, the Container's, #276),
+  (never `docs/runbook-resources.md`, the Unit's, #276),
   `infra/main.ts`, `infra/standard.ts` and `infra/standard.test.ts` in the
   catalog entry's
   `protectedPaths`, plus the
@@ -609,15 +609,15 @@ byte for byte.
 
 ## Deploying
 
-A Container on this Standard ships to an AWS account through a
+A Unit on this Standard ships to an AWS account through a
 `cloudFormation` DeployTarget: `region`, and as a guard an optional
 twelve-digit `account` the credential must belong to, with a Secret of
 `accessKeyId`, `secretAccessKey` and an optional `sessionToken`. CI
 synthesizes the CDK app and the release carries the cloud assembly; the
 operator publishes its assets and deploys each stack as one CloudFormation
 change set, through the CDK bootstrap's roles. Its Framework must deploy
-itself and the Container must name the `gitea-release` Deployment; else the
-Container is `Incompatible` on that target.
+itself and the Unit must name the `gitea-release` Deployment; else the
+Unit is `Incompatible` on that target.
 
 **What the factory needs in the account:**
 
@@ -674,7 +674,7 @@ Container is `Incompatible` on that target.
 GuardDuty; Security Hub; AWS Config; AWS Budgets with an alert; and the
 `STANDARD_TAGS` (`thopus:project`, `thopus:system`,
 `thopus:container`) activated as cost allocation tags in Billing. Each
-Container's runbook lists them under *What the account provides*.
+Unit's runbook lists them under *What the account provides*.
 
 **How a person checks the first deploy:**
 
@@ -687,11 +687,11 @@ Container's runbook lists them under *What the account provides*.
    <stack>`, then `describe-change-set`) is `thopus-` and the version, and the
    template and assets are objects in `cdk-hnb659fds-assets-<account>-<region>`.
 3. The app answers at the stack's `EntryPoint` output, which the
-   Container's `status.deploys[]` shows as the URL.
+   Unit's `status.deploys[]` shows as the URL.
 
 ## CI systems
 
-`.thopus/ci/` keeps the files of each CI system, and a Container gets its own
+`.thopus/ci/` keeps the files of each CI system, and a Unit gets its own
 host's: `giteaActions/` writes `.gitea/`, `githubActions/` writes `.github/`
 (the same `make check`, the same issue and pull request templates). On GitHub
 Actions the job is named `check` (and `check (full)` with checks before a
@@ -736,9 +736,9 @@ are always protected there.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; the workflow writes its `${{ }}` expressions as template strings.
 Other files are copied byte for byte. `infra/standard.ts` is the one TypeScript file rendered: it
-holds the tag values (`.Project`, `.SoftwareSystem`, `.Container`).
+holds the tag values (`.Project`, `.Problem`, `.Unit`).

@@ -5,7 +5,7 @@
 #   on: "POD CONTAINER REASON", for a container or init container waiting on
 #   an image it can't pull, one that crash-loops or can't be made, or one
 #   OOMKilled, now or the time before. Exit 1 when it prints any, else 0.
-#   Verify Release's Brief step polls it, so a Task stuck behind such a pod
+#   Verify Release's Problem step polls it, so a Task stuck behind such a pod
 #   fails the step in minutes, not at the job's hour (#477).
 #
 #   Two causes it names, both seen on v0.32.0 (#477):
