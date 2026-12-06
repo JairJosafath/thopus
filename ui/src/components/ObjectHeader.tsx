@@ -308,18 +308,28 @@ function Stepper({ path, exits }: { path: StepView[]; exits: StepView[] }) {
   )
 }
 
-/** Figma's Step: done with a check, the current one with a dot in its tone, the rest with a muted dot. */
+/**
+ * Figma's Step: done with a check, the current one with a dot in its tone, the
+ * rest with a muted dot. A side state the object waits in on the step, such as
+ * a Problem's Needs your input on Planning, is a badge on it (R-024).
+ */
 function Step({ step }: { step: StepView }) {
+  const tone = step.side?.tone ?? step.tone
   return (
     <li
-      className={`step step-${step.state} step-tone-${step.tone}`}
-      title={step.explanation}
+      className={`step step-${step.state} step-tone-${tone}`}
+      title={step.side?.explanation ?? step.explanation}
       aria-current={step.state === 'current' ? 'step' : undefined}
     >
       <span className="step-mark" aria-hidden="true">
         {step.state === 'done' ? <CheckIcon size={12} /> : <span className="step-dot" />}
       </span>
       {step.label}
+      {step.side ? (
+        <Badge tone={step.side.tone} className="step-side">
+          {step.side.label}
+        </Badge>
+      ) : null}
     </li>
   )
 }

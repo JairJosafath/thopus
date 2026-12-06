@@ -112,7 +112,7 @@
 .tokens-legend > span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-4);
 }
 
 .tokens-key {

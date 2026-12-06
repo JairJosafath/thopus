@@ -2,7 +2,7 @@
 // Every view builds its buttons, badges, tabs, keys, actor chips, metric cards
 // and stage tiles from these, so a restyle happens here once. Their colours,
 // spacing and radius are the tokens in theme.css; the classes are in kit.css.
-// docs/plans/ui-overhaul.md lists them with their variants.
+// docs/plans/done/ui-overhaul.md lists them with their variants.
 
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react'
 import type { Tone } from '../../model/describe'

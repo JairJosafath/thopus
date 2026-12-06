@@ -1,7 +1,8 @@
 # The UI overhaul, from the Figma design system
 
 GitHub epic #484; this plan was written with its first wave, #485, on
-2026-12-06.
+2026-12-06, and closed with its last, #496, the same day. Every wave but
+Story's (#493, on hold: the ontology plan replaces the Story area) is built.
 
 ## Goal
 
@@ -13,8 +14,8 @@ the parts every screen is built from; its Screens page restyles the shell and
 each area, denser and calmer.
 
 What does not change: behaviour and names come from
-[docs/design.md](../design.md) (*The UI: areas and object pages*) and
-[ui/README.md](../../ui/README.md). Figma's working names map to the app's:
+[docs/design.md](../../design.md) (*The UI: areas and object pages*) and
+[ui/README.md](../../../ui/README.md). Figma's working names map to the app's:
 *Inbox* is *Needs you*, *Architecture* is *Story*, *Cluster* is *Factory*,
 *Run detail* is the Task page. The UI still reads the resources and enforces
 nothing, demo mode works, both themes and both densities stay, the layout
@@ -35,7 +36,7 @@ An issue starts once everything it needs has merged.
 | 3 | #489 | Problems: the new-problem form and the Problem page (a brief in Figma's working names) | #486 |
 | 3 | #490 | Work: the board and Releases | #486 |
 | 3 | #491 | The Task page timeline | #486 |
-| 3 | #493 | Story | #486 |
+| 3 | #493 | Story (on hold: [ontology.md](../ontology.md) replaces the Story area) | #486 |
 | 3 | #494 | The Search or jump palette | #486 |
 | 4 | #492 | The Factory dashboard (Metric cards) | #490 |
 | 5 | #495 | The Dashboard screen: an Overview area, or Work's head | #488 #490 #492 |
@@ -805,7 +806,7 @@ and the axe page in `test/a11y.e2e.mjs`.
    with the project's areas. It is named *Overview*, as the issue's option
    says, not Figma's *Dashboard*: the Factory area is a dashboard too.
 2. **It replaces Story as where a quiet factory opens.** The ontology plan
-   ([ontology.md](ontology.md), *The UI* and step 7) removes the Story area
+   ([ontology.md](../ontology.md), *The UI* and step 7) removes the Story area
    for the Problem page, so Story can't stay the landing; and a person coming
    back wants the project's state before its parts. Needs you still comes first
    when anything waits.
@@ -829,3 +830,100 @@ and the axe page in `test/a11y.e2e.mjs`.
 8. **The stage rows are the Loop's StageTile**, restyled by `overview.css`,
    not Figma's separate Stage node: R-048 aligned their states, and one
    component keeps the Loop and the Overview from drifting (R-008).
+
+## Wave 6 (#496): the UX review's last findings, contrast, parity and the evidence
+
+### The UX Review page, finding by finding
+
+Every card on Figma's *UX Review* page (42:4) is *Verified*. What each one
+came to in the app:
+
+| Finding | Where it is | In the app |
+| --- | --- | --- |
+| R-001 text/muted, R-002 border/input, R-003 states, R-046 Light margins | all | Built in #485; `contrast.test.ts` (below) now checks every pair |
+| R-007 top-bar action Secondary S, R-011 nav names, R-013 and R-044's scope crumb, R-025 crumb links | shell | Built in #486 |
+| R-012 selected row, R-015 kind chips, R-049 Inbox kinds and Badge glyphs | 01 Inbox | Built in #485 and #487 |
+| R-004 approve with undo, R-014 Request changes, R-054 per-kind hints, R-050 Question pane, R-051 Failed pane | 01 Inbox | **Not taken** (#487, decision 4): the UI does not approve, retry or answer from Needs you; the items carry no spec or retry it could send. The hint row says only the keys that work. |
+| R-008, R-009, R-010, R-016, R-017, R-018 (Dashboard's) | 02 Dashboard | Built in #495; R-010's series are left out, as the resources keep no history |
+| R-019 to R-023 | 09 Loop | Built in #488 |
+| R-006 Pause menu, R-026 Answer, R-027 tabs | 10 Problem | Built in #489 |
+| **R-024** line stepper, *Needs input* as a badge on Planning | 10 Problem | **Built here** (decision 2) |
+| R-028 elapsed time, R-029 verifier as status text | 03 Task | Built in #491; R-028's *Following* pill and R-030's queued message are not, as the UI does not steer a run (#491, decision 2) |
+| R-005 Stop confirmation | 03 Task | **Not taken**: the UI has no Stop (#491, decision 6) |
+| R-031, R-032 | 05 New problem | Built in #489 |
+| R-033 Work's action | 04 Work | Built in #486 |
+| R-034 one id per card, truncation | 04 Work | Built in #490 |
+| R-035 one deploy approval dialog, R-040 Run now confirm | 06, 07 | **Not taken**: the UI writes neither (#490, decision 6); they belong to the wave that builds those writes |
+| R-039 absence in words | 07 Releases | Built in #490 |
+| R-036 Discard undo, R-037 Proposed neutral and edge labels, R-038 zoom | 06 Story | **Not taken**: Story is on hold (#493) |
+| R-041 worst-state header, thresholds | 08 Factory | Built in #492 |
+| R-042, R-043 | 11 Palette | Built in #494 |
+| **R-044** states: Live, Reconnecting, Offline since | 12 / shell | **Built here** (decision 3); skeleton rows, the server's message and truncation were already the app's, permission-denied has no case (the UI holds no per-person rights) |
+| R-045 *Recently cleared* | 12 All clear | **Not taken**: the resources keep no history of cleared items (#487) |
+| R-048 one Stage component | Components | Built in #495 (the Overview reuses the Loop's tile) |
+| **R-018** gaps and radii on the scale | all | **Built here** (decision 4): 32 off-scale values snapped, `scale.test.ts` keeps them there |
+| R-053 shadows on overlays | all | Built in #485 and #486: menu and popover `--shadow-md`, dialog, drawer and palette `--shadow-lg`; checked again here |
+| R-052 IA naming | Flows | The owner's decision; the app follows docs/design.md's names |
+
+### Contrast: `ui/src/contrast.test.ts`
+
+Resolves theme.css in Light and in Dark and checks the audit's pairs and the
+rest the CSS draws: the three text colours on canvas, surface, raised, sunken
+and hover; primary and secondary on bg/selected; action/primary;
+accent/fg on every surface and on accent/bg; each status fg on its bg, on the
+surface and on the canvas; both actors; the demo mark; the C4 fills' text.
+Text needs 4.5:1, and 3:1 for border/input and the focus ring on every
+surface, the selected row's accent bar and the diagram's edges (WCAG 1.4.11).
+All 130 pass; the lowest is text/muted on bg/sunken in Light, 4.89:1, as the
+audit's *After fixes* says. The axe test in `npm run test:e2e` checks the
+rendered pages in both themes on top.
+
+### Light parity at 1440, 1024 and 390
+
+`npm run screenshot:views` gained `--width` and now draws a page of each
+object kind besides the Tasks, every view in both themes. Going through them
+found two things, both at 390:
+
+- **The drawer left a strip of the area beside it** (`min(760px, 94vw)`):
+  on a phone it is now the full width.
+- **Long values ran out of their card**: an image (`ghcr.io/...`), a template
+  URL, a model id. Fact values now break anywhere, the model chip wraps, and
+  an object page's label column is 112px on a phone instead of 180px.
+
+Nothing differed between the themes beyond the colours.
+
+### Decisions, and why
+
+1. **The findings the app can't act on stay out, named above**, rather than
+   drawn as controls that do nothing: the UI's writes are a Problem's
+   (docs/design.md), so approvals, retries, Stop and Discard wait for the
+   waves that add those writes.
+2. **R-024: a side state on a step, not a step.** A lifecycle can name
+   *sides*, phases that hold the object on one of its path's steps; a
+   Problem's NeedsInput sits on Planning. The path marks Planning current with
+   a Waiting badge saying *Needs your input*, and the side exits keep only the
+   real ones (Failed, Hand-written). `lifecycleOf` still reports NeedsInput as
+   the current phase, so the header's badge and *What you do now* are
+   unchanged. Unlike #489's decision 10 this needs no change to the phase:
+   it is how the stepper draws it.
+3. **R-044: Offline after a minute.** The pill says *Reconnecting…* for a
+   short loss, then *Offline since 14:02* in status/error, so a page that has
+   been stale a while does not pass for a live one. The source keeps when the
+   loss began (`Connection.lostAt`); `model/connection.ts` picks the words.
+4. **R-018 in the code: snap and bind.** The Figma file snapped 129 values;
+   the app had 32 off the scale (10, 14, 18, 9, 7, 5, 3, 1px gaps; 10, 9, 5,
+   3, 2px radii). Each became the nearest step as Figma's card says (10 to
+   12, 14 to 12, radius 10 to md 8, 3 to xs 4), written as the token.
+   Paddings and margins are left: R-018 names gaps and radii, and snapping
+   every padding would move every view for no finding.
+5. **The evidence is quantized** to 256 colours, so 126 pictures take 7.5 MB
+   instead of 20; UI screenshots lose nothing visible.
+
+### Evidence
+
+`docs/screenshots/ui-overhaul/496-*`: for each area, Work's tabs, a page of
+each object kind and a Task, before and after at 1440 in both themes, and
+after at 1024 (Light) and 390 (both themes). The Problem page shows
+*loyalty-points* after (it needs input, so R-024 shows) and *stock* before.
+`make check` and `npm run test:e2e` (the axe test included) pass.
+

@@ -1,5 +1,5 @@
 // Search or jump (docs/plans/done/ui-shell.md; restyled after the Figma file's
-// "11 Command palette" in docs/plans/ui-overhaul.md): ⌘K or Ctrl+K anywhere, or /
+// "11 Command palette" in docs/plans/done/ui-overhaul.md): ⌘K or Ctrl+K anywhere, or /
 // when not typing, opens a box that finds an area, a project, any object the
 // page watches and what the page can do here (model/search.ts), in groups:
 // Areas, Projects, Objects, Actions. The arrow keys move through what it found,

@@ -46,10 +46,21 @@ interface StepDef {
   person: string
 }
 
+/** A state of one step of the path, such as a Problem's NeedsInput on Planning. */
+interface SideStateDef extends StepDef {
+  /** The path's step it waits on. */
+  on: string
+}
+
 interface LifecycleDef {
   path: StepDef[]
   /** Phases off the path, such as Failed. */
   exits: StepDef[]
+  /**
+   * Phases that hold the object on a step rather than leave the path: drawn as
+   * a badge on that step, not as a step of their own (the UX review's R-024).
+   */
+  sides?: SideStateDef[]
   /** What moves the object along its path. */
   moves: string
   describe: (phase: string | undefined) => { label: string; tone: Tone; explanation: string }
@@ -94,8 +105,15 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
           'Add a prompt to steer the next round; take or skip suggestions; answer what needs you; pause or resume.',
       },
     ],
+    // The planner asked during a round: the Problem waits on its Planning step (R-024).
+    sides: [
+      {
+        phase: 'NeedsInput',
+        on: 'Planning',
+        person: "Answer the planner's question in a prompt; it starts the next round.",
+      },
+    ],
     exits: [
-      { phase: 'NeedsInput', person: "Answer the planner's question in a prompt; it starts the next round." },
       { phase: 'Failed', person: 'Read why the round failed, then add a prompt; it starts the next round.' },
       { phase: 'HandWritten', person: 'Write its Units by hand: it has no idea, so no planner runs.' },
     ],
@@ -248,6 +266,8 @@ export interface StepView {
   explanation: string
   tone: Tone
   state: StepState
+  /** A side state the object is in on this step, shown as a badge on it (R-024). */
+  side?: { phase: string; label: string; tone: Tone; explanation: string }
 }
 
 export interface LifecycleView {
@@ -267,15 +287,20 @@ export interface LifecycleView {
  */
 export function lifecycleOf(kind: LifecycleKind, phase: string | undefined): LifecycleView {
   const def = LIFECYCLES[kind]
-  const at = def.path.findIndex((s) => s.phase === phase)
+  const side = def.sides?.find((s) => s.phase === phase)
+  const at = def.path.findIndex((s) => s.phase === (side ? side.on : phase))
   const exit = def.exits.find((s) => s.phase === phase)
   const view = (s: StepDef, state: StepState): StepView => ({ phase: s.phase, ...def.describe(s.phase), state })
   const path = def.path.map((s, i) =>
     view(s, at < 0 ? (exit ? 'off' : 'next') : i < at ? 'done' : i === at ? 'current' : 'next'),
   )
+  if (side && at >= 0) path[at] = { ...path[at], side: { phase: side.phase, ...def.describe(side.phase) } }
   const exits = def.exits.map((s) => view(s, s === exit ? 'current' : 'off'))
-  const current = path.find((s) => s.state === 'current') ?? exits.find((s) => s.state === 'current')
-  const step = def.path[at] ?? exit
+  // The phase the object reported: a side state is itself, though the path marks its step.
+  const current = side
+    ? view(side, 'current')
+    : (path.find((s) => s.state === 'current') ?? exits.find((s) => s.state === 'current'))
+  const step = side ?? def.path[at] ?? exit
   return {
     kind,
     path,

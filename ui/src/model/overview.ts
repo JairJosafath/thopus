@@ -1,4 +1,4 @@
-// The Overview area (docs/plans/ui-overhaul.md, wave 5, #495): one project at a
+// The Overview area (docs/plans/done/ui-overhaul.md, wave 5, #495): one project at a
 // glance. These are its pure parts: what waits on a person in the project, the
 // strip's few items, the runs, and the agent slots' meter. The numbers, the
 // loop and the items themselves come from the models Work, the Loop and Needs

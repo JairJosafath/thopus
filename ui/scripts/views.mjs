@@ -12,9 +12,12 @@
 //                     <dir>; exit 1 naming the ones that differ or are
 //                     missing. A page error also exits 1.
 //   --only <prefix>   only the pictures whose name starts with this
+//   --width <px>      the window's width (1440 by default); another width
+//                     adds -<px> to each name, so 1024 and 390 sit beside 1440
 //
-// Views: each area and each Task's page; each one also with every <details>
-// opened, and the areas (and Work's tabs) in the dark theme.
+// Views: each area, Work's tabs past the board, a page of each object kind
+// and each Task's page, in the light and the dark theme; in light, each one
+// also with every <details> opened.
 // Work's tabs past the board are views of their own.
 // Live, the factory's last-hour history is masked: it shows measured times.
 // Needs Chromium once: npx playwright install chromium-headless-shell.
@@ -32,12 +35,23 @@ import { launchChromiumOrExit } from './browser.mjs'
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { compare: { type: 'string' }, only: { type: 'string', default: '' } },
+  options: {
+    compare: { type: 'string' },
+    only: { type: 'string', default: '' },
+    width: { type: 'string', default: '1440' },
+  },
 })
 if (positionals.length !== 1) {
-  console.error('Usage: node scripts/views.mjs <out dir> [--compare <dir>] [--only <prefix>]')
+  console.error('Usage: node scripts/views.mjs <out dir> [--compare <dir>] [--only <prefix>] [--width <px>]')
   process.exit(2)
 }
+const width = Number(values.width)
+if (!Number.isInteger(width) || width < 320) {
+  console.error(`--width must be a whole number of pixels, 320 or more: ${values.width}`)
+  process.exit(2)
+}
+/** The name's suffix for a width other than the default. */
+const widthSuffix = width === 1440 ? '' : `-${width}`
 const out = path.resolve(positionals[0])
 /** The clock of every page and of the fixture. */
 const NOW = Date.parse('2026-06-01T12:00:00Z')
@@ -74,9 +88,21 @@ const tasks = factory.tasks.map((t) => `${t.metadata.namespace}/${t.metadata.nam
 const AREAS = ['needs', 'overview', 'loop', 'problems', 'story', 'work', 'factory', 'about']
 /** Work's tabs past its first, the board, which its area view shows. */
 const WORK_TABS = ['crews', 'releases', 'time']
+/** A page of each object kind besides the Tasks, which all have theirs below. */
+const ns = story.namespace
+const OBJECTS = [
+  // The Problem that waits on a person shows the most: its question and Planning's badge.
+  ['Problem', (story.problems.find((p) => p.status?.phase === 'NeedsInput') ?? story.problems[0]).metadata.name],
+  ['Unit', story.units[0].metadata.name],
+  ['Crew', story.crews[0].metadata.name],
+  ['Project', ns],
+  ['Standard', story.standards[0].metadata.name],
+  ['TestEnvironment', story.testEnvironments[0].metadata.name],
+]
 const views = [
   ...AREAS.map((a) => [a, `area=${a}`]),
   ...WORK_TABS.map((t) => [`work-${t}`, `area=work&tab=${t}`]),
+  ...OBJECTS.map(([kind, name]) => [`${kind.toLowerCase()}-${name}`, `ns=${ns}&kind=${kind}&name=${name}`]),
   ...tasks.map((t) => {
     const [ns, name] = t.split('/')
     return [`task-${ns}-${name}`, `ns=${ns}&kind=Task&name=${name}`]
@@ -90,7 +116,7 @@ try {
   for (const mode of ['demo', 'live']) {
     for (const dark of [false, true]) {
       const context = await browser.newContext({
-        viewport: { width: 1440, height: 900 },
+        viewport: { width, height: 900 },
         colorScheme: dark ? 'dark' : 'light',
         reducedMotion: 'reduce',
       })
@@ -99,7 +125,7 @@ try {
       const errors = []
       page.on('pageerror', (err) => errors.push(err.message))
       const shoot = async (name) => {
-        const file = `${mode}-${dark ? 'dark-' : ''}${name}.png`
+        const file = `${mode}-${dark ? 'dark-' : ''}${name}${widthSuffix}.png`
         if (!file.startsWith(values.only)) return
         await page.evaluate(() => globalThis.document.fonts?.ready)
         await page.waitForTimeout(200)
@@ -109,7 +135,7 @@ try {
         written.push(file)
       }
       await mkdir(out, { recursive: true })
-      for (const [name, query] of dark ? views.slice(0, AREAS.length + WORK_TABS.length) : views) {
+      for (const [name, query] of views) {
         const q = [mode === 'demo' ? 'demo=1' : '', query].filter(Boolean).join('&')
         const base = await freshUi()
         await page.goto(`${base}/${q ? `?${q}` : ''}`, { waitUntil: 'load' })

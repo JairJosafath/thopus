@@ -3,7 +3,7 @@
 // It reads the resources and writes nothing; the two stages that wait on a
 // person are drawn apart, with a person's icon and a dashed border.
 //
-// Built after Figma's 09 Loop (docs/plans/ui-overhaul.md, wave 3, #488): a
+// Built after Figma's 09 Loop (docs/plans/done/ui-overhaul.md, wave 3, #488): a
 // rail of Stage tiles in three phases, Plan, Build and Ship, with the way back
 // from Monitor to Idea as a caption under it, then the selected stage's card.
 // A tile selects its stage, kept in the address as tab=; the Loop opens on the
