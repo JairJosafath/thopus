@@ -1,0 +1,40 @@
+## make check (stopped at validate-yaml: the k8s OpenAPI download got HTTP 403 from this session's network)
+
+make check: FAILED at validate-yaml. 467 files changed since origin/main (b07728e24417); the steps that change selects:
+  manifests generate  ran      53s; Makefile changed
+  fmt                 ran      1s; the 50 packages gta selects; changed: api/v1beta1 cmd config/crd/bases hack/runner-fence hack/template-go-kubebuilder internal/adapters/argocd internal/adapters/cloudformation internal/adapters/gitea internal/adapters/github internal/adapters/github/githubtest internal/adapters/gitlab internal/adapters/gitlab/gitlabtest internal/adapters/matrix/matrixtest internal/agentrunner internal/controller internal/model internal/modelfacts internal/ports internal/scaffold test/chart
+  vet                 ran      2m14s; every package: Makefile changed
+  lint                ran      4m40s; every package: Makefile changed
+  validate-yaml       FAILED   exit 2 after 1m48s; Makefile changed, and 99 more of its inputs
+  test-hack           not run  validate-yaml failed
+  doc-links           not run  validate-yaml failed
+  license-headers     not run  validate-yaml failed
+  readers             not run  validate-yaml failed
+  names               not run  validate-yaml failed
+  ui-test             not run  validate-yaml failed
+  test                not run  validate-yaml failed
+make: *** [Makefile:288: check] Error 2
+exit 2
+
+## The steps after it, one by one
+test-hack exit 2
+doc-links exit 0
+license-headers exit 0
+readers exit 0
+names exit 0
+ui-test exit 2
+test exit 0
+
+(ui-test then failed on prettier for theme.css; fixed and re-run below. test-hack fails at hack/quickstart_test.sh 'nothing was installed' on main too, in this environment.)
+
+## make ui-test, re-run
+ Test Files  78 passed (78)
+      Tests  1396 passed (1396)
+# tests 448
+# pass 448
+# fail 0
+
+## npm run test:e2e (axe included)
+# tests 84
+# pass 84
+# fail 0

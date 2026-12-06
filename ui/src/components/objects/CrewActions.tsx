@@ -30,6 +30,7 @@ import { SignInLink } from '../Account'
 import { writeError, type WriteError } from '../problems/errors'
 import { FormError } from '../problems/PromptForm'
 import '../problems.css'
+import { Button } from '../ui/kit'
 
 /** Says that acting on the Crew needs a person signed in, with the link. */
 export function SignInToAct() {
@@ -69,15 +70,15 @@ export function CrewPauseButton({ crew, writer }: { crew: Crew; writer: CrewWrit
   const name = crew.metadata.name
   return (
     <>
-      <button
-        type="button"
-        className="button button-secondary button-small"
+      <Button
+        variant="secondary"
+        size="s"
         title={paused ? 'Pick up ready issues again' : 'Pick up no new issues; a Task at work runs to its end'}
         disabled={sending}
         onClick={() => run(() => writer.setPaused(ns, name, !paused, Boolean(crew.spec.pauseRuns)))}
       >
         {sending ? (paused ? 'Resuming…' : 'Pausing…') : paused ? 'Resume crew' : 'Pause crew'}
-      </button>
+      </Button>
       {error ? <FormError error={error} /> : null}
     </>
   )
@@ -95,16 +96,16 @@ export function CrewPauseRunsButton({ crew, writer }: { crew: Crew; writer: Crew
   const name = crew.metadata.name
   return (
     <>
-      <button
-        type="button"
-        className="button button-secondary button-small"
+      <Button
+        variant="secondary"
+        size="s"
         title={action.explanation}
         aria-pressed={pauseRuns}
         disabled={sending}
         onClick={() => run(() => writer.setPauseRuns(ns, name, action.pauseRuns))}
       >
         {sending ? (action.pauseRuns ? 'Pausing runs…' : 'Resuming runs…') : action.label}
-      </button>
+      </Button>
       {error ? <FormError error={error} /> : null}
     </>
   )
@@ -151,9 +152,9 @@ export function ParallelForm({ crew, writer }: { crew: Crew; writer: CrewWriter 
           onChange={(e) => setTyped(e.target.value)}
           disabled={sending}
         />
-        <button type="submit" className="button button-secondary" disabled={sending || !changed}>
+        <Button variant="secondary" type="submit" disabled={sending || !changed}>
           {sending ? 'Saving…' : 'Save'}
-        </button>
+        </Button>
         <Done text={done} />
       </div>
       {error ? <FormError error={error} /> : null}
@@ -336,9 +337,9 @@ export function ReleaseForm({
         </div>
       ) : null}
       <div className="form-row">
-        <button type="submit" className="button button-secondary" disabled={sending || (!ops.length && !problemOps)}>
+        <Button variant="secondary" type="submit" disabled={sending || (!ops.length && !problemOps)}>
           {sending ? 'Saving…' : 'Save release settings'}
-        </button>
+        </Button>
         <Done text={done} />
       </div>
       {error ? <FormError error={error} /> : null}
@@ -383,9 +384,8 @@ function HeldTarget({
     <div className="crew-held" role="group" aria-label="Settle the release target">
       <div className="form-row">
         {releases && problem && problemWriter ? (
-          <button
-            type="button"
-            className="button button-secondary"
+          <Button
+            variant="secondary"
             disabled={sending}
             onClick={() =>
               run(
@@ -401,17 +401,16 @@ function HeldTarget({
             {own
               ? `Use the Crew’s target: ${own.github.repository}`
               : `Publish nowhere: remove Problem ${problem.metadata.name}’s entry`}
-          </button>
+          </Button>
         ) : null}
         {back ? (
-          <button
-            type="button"
-            className="button button-secondary"
+          <Button
+            variant="secondary"
             disabled={sending}
             onClick={() => run(() => writer.setReleases(ns, crew.metadata.name, publishPatch(crew, back)), 'Put back')}
           >
             {`Put the Problem’s back: ${back.github.repository}`}
-          </button>
+          </Button>
         ) : null}
         <Done text={done} />
       </div>
@@ -479,9 +478,8 @@ export function RerunButton({ crew, writer }: { crew: Crew; writer: CrewWriter }
   return (
     <div className="crew-rerun">
       <div className="form-row">
-        <button
-          type="button"
-          className="button button-secondary"
+        <Button
+          variant="secondary"
           // Asked once; CrewPage gives a new button when the release's re-run time changes.
           disabled={sending || Boolean(done)}
           onClick={() =>
@@ -492,7 +490,7 @@ export function RerunButton({ crew, writer }: { crew: Crew; writer: CrewWriter }
           }
         >
           {sending ? 'Asking…' : `Re-run ${tag ?? 'the release'}’s failed runs`}
-        </button>
+        </Button>
         <Done text={done} />
       </div>
       {error ? <FormError error={error} /> : null}
@@ -522,9 +520,8 @@ export function RunScheduleButton({
   return (
     <div className="crew-rerun">
       <div className="form-row">
-        <button
-          type="button"
-          className="button button-secondary"
+        <Button
+          variant="secondary"
           disabled={sending || asked || Boolean(done)}
           onClick={() =>
             run(
@@ -534,7 +531,7 @@ export function RunScheduleButton({
           }
         >
           {sending ? 'Asking…' : asked ? 'Asked to run now' : 'Run now'}
-        </button>
+        </Button>
         <Done text={done} />
       </div>
       {error ? <FormError error={error} /> : null}
@@ -633,9 +630,9 @@ export function TakeProposalForm({
           disabled={sending}
         />
         {/* Taken once; the Crew's page lists it under the names in use when the Crew has it. */}
-        <button type="submit" className="button button-secondary" disabled={sending || !given || Boolean(done)}>
+        <Button variant="secondary" type="submit" disabled={sending || !given || Boolean(done)}>
           {sending ? 'Taking…' : `Take ${proposal.name}`}
-        </button>
+        </Button>
         {onTaken ? null : <Done text={done} />}
       </div>
       {error ? <FormError error={error} /> : null}

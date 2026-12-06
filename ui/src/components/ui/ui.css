@@ -54,8 +54,8 @@
   flex-direction: column;
   width: min(560px, 100%);
   max-height: min(88vh, 860px);
-  background: var(--surface);
-  color: var(--text);
+  background: var(--bg-surface);
+  color: var(--text-primary);
   border: 1px solid var(--border-strong);
   border-radius: 14px;
   box-shadow: var(--shadow-lg);
@@ -85,7 +85,7 @@
   margin-top: 4px;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .modal-body {
@@ -100,7 +100,7 @@
   flex-direction: column;
   width: min(760px, 94vw);
   height: 100%;
-  background: var(--bg);
+  background: var(--bg-canvas);
   border-left: 1px solid var(--border-strong);
   box-shadow: var(--shadow-lg);
   outline: none;
@@ -115,15 +115,15 @@
   gap: 12px;
   height: 52px;
   padding: 0 10px 0 20px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-default);
 }
 
 .drawer-label {
   overflow: hidden;
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-3);
+  color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -145,46 +145,47 @@
 
 .tabs-ui-list {
   display: flex;
-  gap: 2px;
+  gap: var(--space-16);
   overflow-x: auto;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-default);
 }
 
+/* A tab, as Figma's Tab: muted, the selected one in the primary text colour over a 2px line. */
 .tabs-ui-tab {
   position: relative;
+  display: inline-flex;
   flex: none;
-  padding: 10px 14px;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-4);
   border: 0;
+  border-bottom: 2px solid transparent;
   background: none;
-  color: var(--text-3);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 550;
+  color: var(--text-muted);
+  font: var(--type-body-s-strong);
   cursor: pointer;
 }
 
 .tabs-ui-tab:hover:not(:disabled) {
-  color: var(--text);
+  color: var(--text-secondary);
+  border-bottom-color: var(--border-strong);
+}
+
+.tabs-ui-tab:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xs);
+  background: var(--bg-hover);
+  box-shadow: var(--focus-ring);
 }
 
 .tabs-ui-tab:disabled {
-  opacity: 0.5;
-  cursor: default;
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .tabs-ui-tab[aria-selected='true'] {
-  color: var(--text);
-}
-
-.tabs-ui-tab[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  right: 10px;
-  bottom: -1px;
-  left: 10px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--link);
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
 }
 
 .tabs-ui-panel {
@@ -207,8 +208,8 @@
   top: calc(100% + 6px);
   z-index: 40;
   padding: 14px 16px;
-  background: var(--surface);
-  color: var(--text-2);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
   border: 1px solid var(--border-strong);
   border-radius: 12px;
   box-shadow: var(--shadow-lg);
@@ -243,7 +244,7 @@
   border: 0;
   border-radius: 8px;
   background: none;
-  color: var(--text);
+  color: var(--text-primary);
   font: inherit;
   font-size: 13.5px;
   text-align: left;
@@ -253,7 +254,7 @@
 
 .menu-item:hover,
 .menu-item:focus-visible {
-  background: var(--surface-2);
+  background: var(--bg-hover);
   outline: none;
 }
 
@@ -265,7 +266,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--link);
+  background: var(--accent-fg);
 }
 
 .menu-item-label {
@@ -275,7 +276,7 @@
 .menu-item-hint {
   font-family: var(--mono);
   font-size: 11.5px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 /* Command palette */
@@ -286,7 +287,7 @@
   width: min(640px, 100%);
   max-height: min(70vh, 620px);
   overflow: hidden;
-  background: var(--surface);
+  background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: 14px;
   box-shadow: var(--shadow-lg);
@@ -299,8 +300,8 @@
   align-items: center;
   gap: 10px;
   padding: 0 14px;
-  color: var(--text-3);
-  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-default);
 }
 
 .palette-input {
@@ -309,7 +310,7 @@
   height: 52px;
   border: 0;
   background: none;
-  color: var(--text);
+  color: var(--text-primary);
   font: inherit;
   font-size: 16px;
   outline: none;
@@ -334,7 +335,7 @@
 }
 
 .palette-option[aria-selected='true'] {
-  background: color-mix(in srgb, var(--link) 14%, transparent);
+  background: color-mix(in srgb, var(--accent-fg) 14%, transparent);
 }
 
 .palette-type {
@@ -343,8 +344,8 @@
   padding: 1px 7px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text-2);
+  background: var(--bg-sunken);
+  color: var(--text-secondary);
   font-size: 11.5px;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -352,25 +353,25 @@
 }
 
 .palette-type-area {
-  background: var(--progress-bg);
-  color: var(--progress);
+  background: var(--status-progress-bg);
+  color: var(--status-progress-fg);
 }
 
 .palette-type-project {
-  background: var(--human-bg);
-  color: var(--human);
+  background: var(--actor-human-bg);
+  color: var(--actor-human-fg);
 }
 
 .palette-label {
   overflow: hidden;
-  color: var(--text);
+  color: var(--text-primary);
   font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .palette-extra {
-  color: var(--text-3);
+  color: var(--text-muted);
   font-weight: 400;
 }
 
@@ -378,14 +379,14 @@
   max-width: 220px;
   overflow: hidden;
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .palette-empty {
   padding: 18px 16px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .palette-foot {
@@ -394,9 +395,9 @@
   align-items: center;
   gap: 4px;
   padding: 8px 14px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-default);
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 /* Settings' choices: a row of segments, one picked. */
@@ -411,21 +412,21 @@
   padding: 0;
   font-size: 13.5px;
   font-weight: 650;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 .setting-hint {
   margin: 2px 0 8px;
   font-size: 12.5px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .segmented {
   display: flex;
   padding: 3px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: 10px;
-  background: var(--surface-2);
+  background: var(--bg-sunken);
 }
 
 .segment {
@@ -448,22 +449,22 @@
   gap: 6px;
   padding: 6px 10px;
   border-radius: 8px;
-  color: var(--text-2);
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 550;
   white-space: nowrap;
 }
 
 .segment input:checked + .segment-face {
-  background: color-mix(in srgb, var(--link) 16%, var(--surface));
-  color: var(--text);
+  background: color-mix(in srgb, var(--accent-fg) 16%, var(--bg-surface));
+  color: var(--text-primary);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--link) 45%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent-fg) 45%, transparent),
     var(--shadow-xs);
 }
 
 .segment input:focus-visible + .segment-face {
-  outline: 2px solid var(--link);
+  outline: 2px solid var(--accent-fg);
   outline-offset: 1px;
 }
 

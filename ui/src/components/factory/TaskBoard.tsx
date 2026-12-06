@@ -2,28 +2,27 @@
 // small timeline, each a link to the Task's page.
 
 import type { Agent, Task } from '../../k8s/types'
-import { CheckIcon, CrossIcon } from '../icons'
 import { agentBackAt, isFinal, stageSince, taskHeadline, taskSegments } from '../../model/factory'
 import { formatClock, formatDuration } from '../../model/format'
 import { When } from '../bits'
+import { Badge } from '../ui/kit'
 
 function ChecksPill({ state }: { state?: string }) {
   if (!state) return null
   const tone = state === 'success' ? 'ok' : state === 'pending' ? 'progress' : 'error'
   return (
-    <span className={`badge badge-sm badge-${tone}`} title={`CI: ${state}`}>
-      {state === 'success' ? <CheckIcon size={11} /> : state === 'pending' ? null : <CrossIcon size={11} />}
+    <Badge tone={tone} title={`CI: ${state}`}>
       CI
-    </span>
+    </Badge>
   )
 }
 
 function VerdictPill({ verdict }: { verdict?: string }) {
   if (!verdict) return null
   return (
-    <span className={`badge badge-sm badge-${verdict === 'approve' ? 'ok' : 'waiting'}`} title={`Review: ${verdict}`}>
+    <Badge tone={verdict === 'approve' ? 'ok' : 'waiting'} title={`Review: ${verdict}`}>
       {verdict === 'approve' ? 'approved' : 'changes'}
-    </span>
+    </Badge>
   )
 }
 
@@ -54,9 +53,9 @@ export function TaskCard({
       </span>
       <span className="task-card-meta">
         {phase === 'Merged' ? (
-          <span className="badge badge-sm badge-ok">Merged</span>
+          <Badge tone="ok">Merged</Badge>
         ) : phase === 'Failed' ? (
-          <span className="badge badge-sm badge-error">Failed</span>
+          <Badge tone="error">Failed</Badge>
         ) : null}
         <span className="task-round">
           round {task.status?.round ?? 0}
@@ -65,12 +64,12 @@ export function TaskCard({
         {!isFinal(phase) ? <ChecksPill state={task.status?.checks?.state} /> : null}
         {!isFinal(phase) ? <VerdictPill verdict={task.status?.review?.verdict} /> : null}
         {back !== undefined ? (
-          <span
-            className="badge badge-sm badge-waiting"
+          <Badge
+            tone="waiting"
             title={`Waiting for the agent: its service is unavailable. Back ${back > now ? `in ${formatDuration(back - now)}` : 'any moment'}.`}
           >
             agent back {formatClock(back, now)}
-          </span>
+          </Badge>
         ) : null}
       </span>
       <span className="task-card-time">

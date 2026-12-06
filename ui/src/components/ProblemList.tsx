@@ -6,6 +6,7 @@ import type { Condition } from '../k8s/types'
 import type { ProblemGroup, UnitRow } from '../model/units'
 import { PhaseBadge } from './bits'
 import { WarningIcon } from './icons'
+import { Badge } from './ui/kit'
 
 /** Whether a Unit's Connectors went into its scaffold, when they didn't. */
 function notApplied(applied: Condition | undefined) {
@@ -38,7 +39,7 @@ function UnitItem({ unit, href }: { unit: UnitRow; href?: string }) {
         )}
         {unit.title !== unit.name ? <span className="mono muted small">{unit.name}</span> : null}
         <span className="unit-row-type muted small">{unit.typeLabel}</span>
-        <PhaseBadge phase={unit.phase} size="sm" />
+        <PhaseBadge phase={unit.phase} />
       </div>
       {unit.description ? <p className="unit-row-text">{unit.description}</p> : null}
       {unit.uses.length || unit.connectors.length ? (
@@ -81,10 +82,9 @@ export function ProblemList({
               <h3 className="problem-group-title">{href ? <a href={href}>{g.title}</a> : g.title}</h3>
               {g.name && g.name !== g.title ? <span className="mono muted small">{g.name}</span> : null}
               {g.phase ? (
-                <span className={`badge badge-${g.phase.tone} badge-sm`} title={g.phase.explanation}>
-                  <span className="badge-dot" aria-hidden="true" />
+                <Badge tone={g.phase.tone} title={g.phase.explanation}>
                   {g.phase.label}
-                </span>
+                </Badge>
               ) : null}
             </div>
             {g.description ? <p className="problem-group-text">{g.description}</p> : null}
