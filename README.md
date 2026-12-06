@@ -276,7 +276,7 @@ CI runners. The chart and images are published to GHCR by a version tag.
 its first app: the install, the agents' Claude token, a model, an Agent and a
 Crew that turn a Gitea issue into a merged pull request.
 [The chart's README](dist/chart/README.md) gives the install sequence, its
-values and how to pull private images.
+values and how to pull the images from a registry of your own.
 
 ## A device without the cluster
 

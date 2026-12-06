@@ -4,7 +4,8 @@
 # its own and never the user's; it asks for the release's chart before it
 # makes anything, and says why when it can't pull it; it uses a cluster that
 # exists; with
-# GHCR_USER and GHCR_TOKEN it logs in and names the pull secret; --down
+# GHCR_USER and GHCR_TOKEN it logs in to THOPUS_REGISTRY's host and names
+# the pull secret, and without them it does neither (#56); --down
 # removes the cluster; --dry-run runs nothing; a download whose sha256 isn't
 # the pinned one installs nothing; and what it pins is what the repository
 # pins: the chart's version, the guide's Agent Sandbox, the Makefile's Helm,
@@ -127,7 +128,7 @@ check "the token is in no output" "$(grep -c t0ken "$T/out")" 0
 check "the login comes before it asks for the chart" \
   "$(grep -v '^docker info$' "$T/log" | sed -n 1,2p | cut -d' ' -f4-5 | tr '\n' ' ')" "registry login show chart "
 
-# #53: a release that isn't published, or packages that are private. The
+# #53: a release that isn't published, or a registry that wants a login. The
 # script says so before it makes anything, with helm's words and its own.
 touch "$T/nochart"
 quick
@@ -135,8 +136,21 @@ check "a chart that can't be pulled ends the script" "$?" 1
 check "nothing was made" "$(grep -vc '^docker info$\|^helm .* show chart ' "$T/log")" 0
 check "it shows helm's words" "$(grep -c 'DENIED: requested access to the resource is denied' "$T/out")" 1
 check "and says the two reasons and what to do" \
-  "$(grep -c "^quickstart: can't pull the chart of thopus $chart_version from ghcr.io/jairjosafath/thopus, and nothing was made. Either that release isn't published there (THOPUS_VERSION picks another), or its packages are private: then GHCR_USER and GHCR_TOKEN" "$T/out")" 1
+  "$(grep -c "^quickstart: can't pull the chart of thopus $chart_version from ghcr.io/jairjosafath/thopus, and nothing was made. Either that release isn't published there (THOPUS_VERSION picks another), or the registry wants a login: then GHCR_USER and GHCR_TOKEN" "$T/out")" 1
+check "it doesn't say the published packages are private (#56)" "$(grep -c private "$T/out")" 0
 rm -f "$T/nochart"
+
+# #56: a registry of your own logs in to its host, not GHCR's.
+: >"$T/log"
+env PATH="$T/fakes:$PATH" HOME="$T/userhome" THOPUS_HOME="$T/home" THOPUS_REGISTRY=registry.example.com/mirror/thopus \
+  GHCR_USER=ada GHCR_TOKEN=t0ken "$QUICK" >"$T/out" 2>&1
+forwarded 8080
+check "with THOPUS_REGISTRY it logs helm in to that registry's host (#56)" \
+  "$(grep -c "^helm $kubeconfig registry login registry.example.com -u ada --password-stdin$" "$T/log")" 1
+check "and the pull secret names that host" \
+  "$(grep -c 'create secret docker-registry ghcr --docker-server=registry.example.com ' "$T/log")" 2
+check "and it pulls the chart from there" \
+  "$(grep -c "upgrade --install thopus oci://registry.example.com/mirror/thopus/charts/thopus " "$T/log")" 1
 
 env THOPUS_PROJECT=shop THOPUS_UI_PORT=9090 THOPUS_VERSION=9.9.9 PATH="$T/fakes:$PATH" THOPUS_HOME="$T/home" "$QUICK" >"$T/out" 2>&1
 forwarded 9090
