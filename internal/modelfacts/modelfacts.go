@@ -356,6 +356,23 @@ func Build(unit *factoryv1beta1.Unit, res Resolved, layers []scaffold.Layer, ci 
 		Message: scaffold.CommitMessage(in, result.ScaffoldedFrom, res.Connectors)}, nil
 }
 
+// BuildInFolder renders the first commit of a shared repository whose first
+// Unit is unit, with root, or, without, what a later Unit's pull request
+// brings into it (scaffold.BuildInFolder). units are the repository's Units,
+// unit among them. The message is the commit's, or the pull request's.
+func BuildInFolder(unit *factoryv1beta1.Unit, res Resolved, layers []scaffold.Layer, ci model.CI,
+	repo ports.Repository, license scaffold.License, settings Settings, units []scaffold.RepositoryUnit,
+	root bool) (Render, error) {
+	in := ScaffoldInput(unit, ci, res.Connectors, res.Domains, res.Checks(unit),
+		settings.CIImages.OrDefault(), Operations(unit), repo, license)
+	result, err := scaffold.BuildInFolder(in, layers, settings.Options, units, root)
+	if err != nil {
+		return Render{}, err
+	}
+	return Render{Input: in, Result: result,
+		Message: scaffold.CommitMessage(in, result.ScaffoldedFrom, res.Connectors)}, nil
+}
+
 // ScaffoldInput is what every template of the Unit renders with. ci is
 // the CI system its repository runs, connectors are the unique Connector
 // names, sorted, checks is when CI runs the full check
@@ -377,6 +394,10 @@ func ScaffoldInput(unit *factoryv1beta1.Unit, ci model.CI, connectors, domains [
 	name := repo.Name
 	if name == "" {
 		name = unit.Name
+	}
+	if p := unit.Path(); p != "" {
+		// Go finds a module in a folder of its repository at that path.
+		name += "/" + p
 	}
 	choices := unit.Choices()
 	return scaffold.Input{
@@ -514,7 +535,7 @@ func Rule(ci model.CI, standardPaths []string) ports.BranchRule {
 // protected by the operator once main reports its own checks, which only it
 // reads.
 func Protection(unit *factoryv1beta1.Unit, gp *factoryv1beta1.GitProvider,
-	standard *factoryv1beta1.Standard) (rule ports.BranchRule, protect bool, err error) {
+	standard *factoryv1beta1.Standard, shared ...string) (rule ports.BranchRule, protect bool, err error) {
 	if !model.Protected(unit.Choices().Standard != "", false) {
 		return ports.BranchRule{}, false, nil
 	}
@@ -526,7 +547,26 @@ func Protection(unit *factoryv1beta1.Unit, gp *factoryv1beta1.GitProvider,
 	if standard != nil {
 		paths = standard.Spec.ProtectedPaths
 	}
-	return Rule(ci, paths), true, nil
+	// #270: shared names SharedIdentityPaths, which the rule keeps too.
+	return Rule(ci, append(slices.Clone(paths), shared...)), true, nil
+}
+
+// SharedIdentityPaths are the .thopus.yaml files of the Units of units that
+// share unit's repository, each in its folder: the operator's files that
+// the repository's one branch rule keeps from agents beside the root's
+// (#270). A Unit at its repository's root has none.
+func SharedIdentityPaths(unit *factoryv1beta1.Unit, units []factoryv1beta1.Unit) []string {
+	if unit.Path() == "" {
+		return nil
+	}
+	var out []string
+	for i := range units {
+		if u := &units[i]; u.Repository() == unit.Repository() && u.Path() != "" {
+			out = append(out, scaffold.UnitIdentityPath(u.Path()))
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 func refName(ref *factoryv1beta1.LocalRef) string {

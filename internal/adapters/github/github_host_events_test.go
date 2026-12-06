@@ -30,6 +30,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -188,7 +189,7 @@ func (x hooked) since(t *testing.T, from int, kind string) []ports.Event {
 func (x hooked) wantOne(t *testing.T, from int, kind string, want ports.Event) {
 	t.Helper()
 	want.Kind = kind
-	if got := x.since(t, from, kind); len(got) != 1 || got[0] != want {
+	if got := x.since(t, from, kind); len(got) != 1 || !reflect.DeepEqual(got[0], want) {
 		t.Errorf("the %s deliveries are %+v, want one, %+v", kind, got, want)
 	}
 }
@@ -292,7 +293,7 @@ func webhookPing(t *testing.T) {
 		t.Fatalf("%d deliveries arrived on making the webhook, want GitHub's ping", len(got))
 	}
 	e, err := x.h.ParseEvent(got[0].Header, got[0].Body, []byte(x.hook.Secret))
-	if want := (ports.Event{Kind: "ping"}); err != nil || e != want {
+	if want := (ports.Event{Kind: "ping"}); err != nil || !reflect.DeepEqual(e, want) {
 		t.Errorf("the ping reads as %+v, %v, want %+v", e, err, want)
 	}
 }
@@ -399,7 +400,7 @@ func userHooks(t *testing.T) {
 		t.Fatalf("%d deliveries arrived for an issue in each repository, want shop's alone", len(got))
 	}
 	e, err := h.ParseEvent(got[0].Header, got[0].Body, []byte(hook.Secret))
-	if want := (ports.Event{Repository: "shop", Number: 1, Kind: "issues"}); err != nil || e != want {
+	if want := (ports.Event{Repository: "shop", Number: 1, Kind: "issues"}); err != nil || !reflect.DeepEqual(e, want) {
 		t.Errorf("the delivery reads as %+v, %v, want %+v", e, err, want)
 	}
 
@@ -606,7 +607,7 @@ func TestParseEvent(t *testing.T) {
 			secret := rand.Text()
 			c.want.Kind = c.kind
 			got, err := h.ParseEvent(signedBy(secret, c.kind, []byte(c.body)), []byte(c.body), []byte(secret))
-			if err != nil || got != c.want {
+			if err != nil || !reflect.DeepEqual(got, c.want) {
 				t.Errorf("ParseEvent() = %+v, %v, want %+v", got, err, c.want)
 			}
 		})

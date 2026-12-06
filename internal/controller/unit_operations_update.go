@@ -301,19 +301,20 @@ func (u *operationsUpdate) plan(ctx, gitCtx context.Context) {
 	}
 
 	repo := git.provider.Repository(u.unit.Repository())
-	current, base, err := git.provider.ReadFiles(gitCtx, repo, ports.DefaultBranch,
-		[]string{model.OperationsFile})
+	// #270: a Unit in a folder has its operations file there.
+	target := unitFile(u.unit, model.OperationsFile)
+	current, base, err := git.provider.ReadFiles(gitCtx, repo, ports.DefaultBranch, []string{target})
 	if err != nil {
 		u.gitError(ctx, err)
 		return
 	}
-	if c, ok := current[model.OperationsFile]; ok && bytes.Equal(c.Data, file.Data) && c.Executable == file.Executable {
+	if c, ok := current[target]; ok && bytes.Equal(c.Data, file.Data) && c.Executable == file.Executable {
 		u.alreadyUpToDate(ctx, to, base)
 		return
 	}
-	branch := model.OperationsUpdateBranch(to)
+	branch := unitBranch(u.unit, model.OperationsUpdateBranch(to))
 	author := ports.Signature{Name: scaffold.AuthorName, Email: scaffold.AuthorEmail, When: time.Now()}
-	commit, err := git.provider.PushBranch(gitCtx, repo, base, branch, scaffold.Tree{model.OperationsFile: file},
+	commit, err := git.provider.PushBranch(gitCtx, repo, base, branch, scaffold.Tree{target: file},
 		nil, scaffold.OperationsMessage(in, from), author)
 	if errors.Is(err, ports.ErrEmptyChange) {
 		// main got there between the read and the push.

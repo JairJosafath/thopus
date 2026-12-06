@@ -30,6 +30,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -104,8 +105,23 @@ func webshopDir(t *testing.T) string {
 	}
 	cat(nocluster.ModelFile, "project.yaml", "story.yaml")
 	cat(nocluster.SetupFile, "factory.yaml", "bundle.yaml")
+	// Each Unit at the root of a repository of its own: the sample puts its
+	// Python Units in folders of one (#270), which internal/nocluster's
+	// tests cover.
+	model := filepath.Join(dir, nocluster.ModelFile)
+	data, err := os.ReadFile(model)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data = atRoots.ReplaceAll(data, nil)
+	if err := os.WriteFile(model, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	return dir
 }
+
+// atRoots matches the place of a Unit in the webshop sample.
+var atRoots = regexp.MustCompile(`(?m)^  place:\n    repository: .*\n    path: .*\n`)
 
 // providerHost is the host of the GitProvider of the model under dir.
 func providerHost(t *testing.T, dir string) string {

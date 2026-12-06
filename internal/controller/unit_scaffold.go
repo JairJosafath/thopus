@@ -107,19 +107,40 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 	gitCtx, cancel := context.WithTimeout(ctx, r.scaffoldTimeout())
 	defer cancel()
 
+	// #270: units that share a repository each have a folder and one stack;
+	// the Unit that took it first keeps it.
+	reason, message, waitFor, err := r.placeConflict(ctx, unit, view)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if reason != "" {
+		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, reason, message)
+	}
+	if waitFor != "" {
+		// The Unit that took the repository first makes it; this one joins
+		// it after, by pull request.
+		r.condition(unit, status, factoryv1beta1.ConditionScaffolded, metav1.ConditionFalse,
+			factoryv1beta1.ReasonWaitingForRepository, fmt.Sprintf("Waits for Unit %s, which takes repository %s first",
+				waitFor, unit.Repository()))
+		return ctrl.Result{RequeueAfter: placeWait}, r.writeStatus(ctx, unit, status)
+	}
+
 	provider, err := r.Git.Provider(modelfacts.Config(res.Provider, res.Credentials))
 	if err != nil {
 		return r.fail(ctx, unit, status, factoryv1beta1.ConditionRepositoryCreated, factoryv1beta1.ReasonFailed,
 			fmt.Sprintf("GitProvider %s: %v", res.Provider.Name, err))
 	}
 
-	repo, err := provider.EnsureRepository(gitCtx, unit.Name, modelfacts.RepoDescription(unit))
+	repo, err := provider.EnsureRepository(gitCtx, unit.Repository(), modelfacts.RepoDescription(unit))
 	if err != nil {
 		return r.retry(ctx, unit, status, factoryv1beta1.ConditionRepositoryCreated, err)
 	}
 	status.RepositoryURL = repo.WebURL
 	r.condition(unit, status, factoryv1beta1.ConditionRepositoryCreated, metav1.ConditionTrue,
 		factoryv1beta1.ReasonCreated, "Repository "+repo.WebURL)
+	if unit.Path() != "" {
+		return r.scaffoldInFolder(ctx, gitCtx, unit, status, res, view, provider, repo, failed)
+	}
 
 	commits, err := provider.History(gitCtx, repo, 2)
 	if err != nil {
@@ -180,20 +201,7 @@ func (r *UnitReconciler) scaffold(ctx context.Context, unit *factoryv1beta1.Unit
 	render, err := modelfacts.Build(view, res, layers, ci, repo, license,
 		modelfacts.Settings{CIImages: r.CIImages, Options: r.ScaffoldOptions})
 	if err != nil {
-		reason := factoryv1beta1.ReasonFailed
-		if _, ok := errors.AsType[*scaffold.ConflictError](err); ok {
-			reason = factoryv1beta1.ReasonLayerConflict
-		}
-		if _, ok := errors.AsType[*scaffold.UnsupportedCIError](err); ok {
-			reason = factoryv1beta1.ReasonUnsupportedCI
-		}
-		if _, ok := errors.AsType[*scaffold.DomainNotMarkdownError](err); ok {
-			reason = factoryv1beta1.ReasonDomainNotMarkdown
-		}
-		if _, ok := errors.AsType[*scaffold.DomainNoReadmeError](err); ok {
-			reason = factoryv1beta1.ReasonDomainNoReadme
-		}
-		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, reason, err.Error())
+		return r.fail(ctx, unit, status, factoryv1beta1.ConditionScaffolded, scaffoldFailure(err), err.Error())
 	}
 
 	if failed {

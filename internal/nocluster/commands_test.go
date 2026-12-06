@@ -123,7 +123,19 @@ type world struct {
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
-	w := &world{m: decode(t, readWebshop(t), ""), git: fake.New(), out: &bytes.Buffer{}, token: rand.Text(),
+	return newWorldOf(t, readWebshop(t))
+}
+
+// newSharedWorld is newWorld on the webshop sample as it is, its Python
+// Units in folders of the shared repository webshop-core (#270).
+func newSharedWorld(t *testing.T) *world {
+	t.Helper()
+	return newWorldOf(t, readSharedWebshop(t))
+}
+
+func newWorldOf(t *testing.T, shop webshop) *world {
+	t.Helper()
+	w := &world{m: decode(t, shop, ""), git: fake.New(), out: &bytes.Buffer{}, token: rand.Text(),
 		now: time.Date(2026, 11, 14, 0, 0, 0, 0, time.UTC), run: &runner{}}
 	w.hosts = &recordingHosts{inner: fakeHosts{w.git}}
 	w.templates = &recordingTemplates{inner: templatesDir{t}}
@@ -160,12 +172,22 @@ func (w *world) repo(name string) fake.Repo { return w.git.Repo(w.provider().Spe
 // templates, as one first commit with the operator's trailers, and puts the
 // operator's rule on main.
 func TestScaffoldIsTheReconcilers268(t *testing.T) {
-	w := newWorld(t)
+	t.Run("each Unit at its repository's root", func(t *testing.T) { scaffoldIsTheReconcilers(t, newWorld(t)) })
+	// #270: the sample as it is, its Python Units in folders of webshop-core.
+	t.Run("the sample's shared repository", func(t *testing.T) { scaffoldIsTheReconcilers(t, newSharedWorld(t)) })
+}
+
+func scaffoldIsTheReconcilers(t *testing.T, w *world) {
+	t.Helper()
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range w.m.Units {
 		t.Run(c.Name, func(t *testing.T) {
+			if c.Path() != "" {
+				inFolderIsTheReconcilers(t, w, &c)
+				return
+			}
 			got := w.repo(c.Name)
 			want := render(t, w.m, c.Name, w.token, w.now)
 			if len(got.Commits) != 1 {
@@ -201,6 +223,44 @@ func TestScaffoldIsTheReconcilers268(t *testing.T) {
 	}
 }
 
+// inFolderIsTheReconcilers checks a Unit the webshop sample places in a
+// folder of the shared repository webshop-core (#270): its folder holds
+// what the reconciler's render puts there, the repository's commits are
+// the first Unit's and a merged scaffold pull request for each later one,
+// and the Unit's release tags are protected under its folder.
+func inFolderIsTheReconcilers(t *testing.T, w *world, c *factoryv1beta1.Unit) {
+	t.Helper()
+	got := w.repo(c.Repository())
+	want := renderInFolder(t, w.m, c.Name, w.token, w.now)
+	folders := 0
+	for _, u := range w.m.Units {
+		if u.Repository() == c.Repository() {
+			folders++
+		}
+	}
+	if len(got.Commits) != folders {
+		t.Errorf("%d commits, want one for each of the %d Units of %s", len(got.Commits), folders, c.Repository())
+	}
+	for _, p := range want.Result.Files.Paths() {
+		if !strings.HasPrefix(p, c.Path()+"/") {
+			continue
+		}
+		if !reflect.DeepEqual(got.Files[p], want.Result.Files[p]) {
+			t.Errorf("%s differs from the reconciler's render", p)
+		}
+	}
+	if !slices.ContainsFunc(got.Commits, func(commit ports.Commit) bool {
+		info, err := scaffold.ParseCommitMessage(commit.Message)
+		return err == nil && info.Unit == "webshop/"+c.Name
+	}) {
+		t.Errorf("no commit of %s carries %s's trailers", c.Repository(), c.Name)
+	}
+	_, tags := w.git.BranchRule(w.provider().Spec.Owner, c.Repository())
+	if !slices.Contains(tags, model.UnitReleaseTags(c.Path())) {
+		t.Errorf("the tags protected are %v, want %s among them", tags, model.UnitReleaseTags(c.Path()))
+	}
+}
+
 // #268: a second scaffold pushes nothing.
 func TestSecondScaffoldPushesNothing268(t *testing.T) {
 	w := newWorld(t)
@@ -208,8 +268,12 @@ func TestSecondScaffoldPushesNothing268(t *testing.T) {
 		t.Fatal(err)
 	}
 	pushes := w.git.PushCount()
-	if pushes != len(w.m.Units) {
-		t.Fatalf("%d pushes for %d Units", pushes, len(w.m.Units))
+	repositories := map[string]bool{}
+	for _, c := range w.m.Units {
+		repositories[c.Repository()] = true
+	}
+	if pushes != len(repositories) {
+		t.Fatalf("%d first commits for %d repositories", pushes, len(repositories))
 	}
 	w.out.Reset()
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
@@ -654,5 +718,68 @@ func TestInitReadsTheHost269(t *testing.T) {
 			!strings.Contains(err.Error(), "GitProvider") {
 			t.Errorf("#269 a GitProvider on %s under provider %s decoded: %v", url, chartHost, err)
 		}
+	}
+}
+
+// #270: thopus scaffold puts the webshop's Python Units into folders of one
+// repository, as the operator does: the first Unit's scaffold is its first
+// commit, each later one's a pull request it merges at once, and a second
+// scaffold pushes nothing.
+func TestScaffoldSharesARepository270(t *testing.T) {
+	ctx := context.Background()
+	w := newWorld(t)
+	folders := map[string]string{"catalog-api": "catalog", "orders-api": "orders", "payments-worker": "payments"}
+	for i := range w.m.Units {
+		if path, ok := folders[w.m.Units[i].Name]; ok {
+			w.m.Units[i].Spec.Place = &factoryv1beta1.UnitPlace{Repository: "shop-python", Path: path}
+		}
+	}
+	if err := nocluster.Scaffold(ctx, w.env, w.m); err != nil {
+		t.Fatal(err)
+	}
+	owner := w.provider().Spec.Owner
+	repo := w.repo("shop-python")
+	if n := len(repo.Commits); n != 3 {
+		t.Fatalf("%d commits on main, want the first Unit's and two merged pull requests", n)
+	}
+	if got := w.git.ForcedMerges(owner, "shop-python"); len(got) != 2 {
+		t.Errorf("forced merges = %v, want two", got)
+	}
+	for _, p := range []string{"catalog/pyproject.toml", "orders/pyproject.toml", "payments/pyproject.toml",
+		"AGENTS.md", "Makefile", scaffold.SharedMakefilePath, "orders/.thopus.yaml"} {
+		if _, ok := repo.Files[p]; !ok {
+			t.Errorf("main has no %s", p)
+		}
+	}
+	root, err := scaffold.ParseIdentity(repo.Files[scaffold.IdentityPath].Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []scaffold.RepositoryUnit{{Name: "catalog-api", Path: "catalog"}, {Name: "orders-api", Path: "orders"},
+		{Name: "payments-worker", Path: "payments"}}
+	if !reflect.DeepEqual(root.Units, want) {
+		t.Errorf("the root names %+v, want %+v", root.Units, want)
+	}
+	if len(w.repo("storefront").Commits) != 1 {
+		t.Error("storefront, at its own repository's root, is scaffolded as before")
+	}
+
+	w.out.Reset()
+	if err := nocluster.Scaffold(ctx, w.env, w.m); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(w.repo("shop-python").Commits); n != 3 {
+		t.Errorf("a second scaffold made %d commits", n-3)
+	}
+	if !strings.Contains(w.out.String(), "orders-api: scaffolded already in orders/") {
+		t.Errorf("the second scaffold said:\n%s", w.out)
+	}
+
+	// A Unit whose folder is inside another's.
+	w.m.Units = append(w.m.Units, *w.m.Units[0].DeepCopy())
+	extra := &w.m.Units[len(w.m.Units)-1]
+	extra.Name, extra.Spec.Place = "zz-admin", &factoryv1beta1.UnitPlace{Repository: "shop-python", Path: "orders/admin"}
+	if err := nocluster.Scaffold(ctx, w.env, w.m); err == nil || !strings.Contains(err.Error(), model.PlaceOverlaps) {
+		t.Errorf("a folder inside another's: %v", err)
 	}
 }

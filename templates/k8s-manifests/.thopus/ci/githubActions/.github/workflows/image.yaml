@@ -9,11 +9,13 @@
 # emulates the other platform: the Dockerfile RUNs only in stages
 # FROM --platform=$BUILDPLATFORM. Without a Dockerfile it attaches nothing.
 # Running it again replaces the file.
+# In a repository Units share (#270), a tag <folder>/v1.2.3 releases the Unit
+# in that folder, whose Dockerfile it builds, into <repository>-<folder>-<tag>.
 name: image
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "**/v*"]
 
 # The job creates the tag's release and attaches the archive to it.
 permissions:
@@ -42,11 +44,13 @@ jobs:
       - name: Build the image
         id: build
         run: |
-          if [ ! -f Dockerfile ]; then
-            echo "No Dockerfile at the root: no image to build, nothing attached."
+          dir=.
+          case $TAG in */*) dir=${TAG%/*} ;; esac
+          if [ ! -f "$dir/Dockerfile" ]; then
+            echo "No Dockerfile in $dir: no image to build, nothing attached."
             exit 0
           fi
-          archive="$RUNNER_TEMP/${REPOSITORY##*/}-$TAG.oci.tar"
+          archive="$RUNNER_TEMP/${REPOSITORY##*/}-$(printf '%s' "$TAG" | tr / -).oci.tar"
           builder=$(docker buildx create --driver docker-container)
           trap 'docker buildx rm "$builder"' EXIT
           docker buildx build \
@@ -58,7 +62,7 @@ jobs:
             --annotation "index:org.opencontainers.image.source=$SOURCE" \
             --output "type=oci,dest=$archive" \
             --metadata-file "$RUNNER_TEMP/metadata.json" \
-            .
+            "$dir"
           echo "Built $(basename "$archive"), index $(jq -r '."containerimage.digest"' "$RUNNER_TEMP/metadata.json")"
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
       # The release's upload address comes with it, so the same steps work on
@@ -69,7 +73,7 @@ jobs:
           ARCHIVE: ${{ steps.build.outputs.archive }}
         run: |
           auth="Authorization: Bearer $TOKEN"
-          release=$(curl -sf -H "$auth" "$API/releases/tags/$TAG" || true)
+          release=$(curl -sf -H "$auth" "$API/releases/tags/$(jq -rn --arg t "$TAG" '$t | @uri')" || true)
           if [ -z "$release" ]; then
             release=$(curl -sS --fail-with-body -X POST -H "$auth" -H "Content-Type: application/json" \
               -d "{\"tag_name\": \"$TAG\", \"name\": \"$TAG\"}" "$API/releases")

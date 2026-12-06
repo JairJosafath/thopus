@@ -4,7 +4,9 @@
 # through orders-api; both keep their data in Postgres, a schema each.
 # orders-api starts each payment at the payment provider, a system another
 # company runs, and payments-worker confirms them there and marks the orders
-# paid.
+# paid. The three Python Units share one repository, webshop-core, each in
+# its folder, with one Standard, one check and one deploy (#270); the
+# storefront, a TypeScript stack, keeps a repository of its own.
 apiVersion: factory.thopus.io/v1beta1
 kind: Problem
 metadata:
@@ -51,6 +53,9 @@ metadata:
 spec:
   problemRef:
     name: webshop-core
+  place:
+    repository: webshop-core
+    path: catalog-api
   displayName: Catalog API
   description: Serves products, prices and stock, by category and by search.
   type: service
@@ -77,6 +82,9 @@ metadata:
 spec:
   problemRef:
     name: webshop-core
+  place:
+    repository: webshop-core
+    path: orders-api
   displayName: Orders API
   description: Keeps customers' accounts, takes and tracks carts, orders and reorders, and starts their payments.
   type: service
@@ -107,6 +115,9 @@ metadata:
 spec:
   problemRef:
     name: webshop-core
+  place:
+    repository: webshop-core
+    path: payments-worker
   displayName: Payments worker
   description: Confirms each pending payment with the provider and marks its order paid or failed.
   type: worker
