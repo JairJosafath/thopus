@@ -1,6 +1,6 @@
 # The open context and each unit's slice
 
-Step 3 of [ontology.md](ontology.md), issue #501 (epic #498). It builds
+Step 3 of the ontology plan (`docs/plans/ontology.md`, from #497), issue #501 (epic #498). It builds
 on step 1 (#499, PR #508): Problems own Units, work kinds name `unitRef`,
 and `unitContext` already reads nothing of a Problem.
 

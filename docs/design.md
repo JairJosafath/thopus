@@ -1579,7 +1579,7 @@ owns its Units: deleting it deletes them.
   Markdown file per thing, with front matter `kind` (any one word: thopus
   knows none), `name` (the file's), `links` (`{to, as}`, to a context file
   or a Unit) and `units` (the Units whose agents need it)
-  ([plans/ontology.md](plans/ontology.md), [plans/open-context.md](plans/open-context.md)).
+  (the ontology plan, `docs/plans/ontology.md` from #497, and [plans/open-context.md](plans/open-context.md)).
   The planner writes what a round adds or rewrites in `plan/context/`;
   the operator checks its form only (the front matter parses, links and
   `units` name a context file or a Unit of the Problem, no file is named
