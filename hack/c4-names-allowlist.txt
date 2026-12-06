@@ -13,9 +13,6 @@ docs/results.md
 # moves to docs/plans/done/ when its last step is built, and this line goes.
 docs/plans/ontology.md
 docs/screenshots/
-# The CRDs as the last release served them, which the compatibility check
-# compares against; the release that follows this change replaces them.
-test/compat/baseline/
 # Release-notes and log fixtures: commit titles and logs of the past.
 hack/testdata/
 hack/release-notes_test.sh
