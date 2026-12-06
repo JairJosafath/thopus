@@ -51,3 +51,13 @@ export function areaLabel(area: Area): string {
 export function inNamespace(area: Area): boolean {
   return area === 'loop' || area === 'problems' || area === 'story'
 }
+
+/**
+ * The breadcrumb's first segment, its scope (the UX review's R-013): the
+ * project for an area of one project, All projects for an area that shows
+ * every project, and none for About, which shows no project.
+ */
+export function crumbScope(area: Area, project?: string): string | undefined {
+  if (area === 'about') return undefined
+  return inNamespace(area) ? project : 'All projects'
+}

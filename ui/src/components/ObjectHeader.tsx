@@ -16,7 +16,7 @@ import { useState, type ReactNode } from 'react'
 import type { Condition } from '../k8s/types'
 import { hasPhases, lifecycleOf, type LifecycleKind, type NextStep, type StepView } from '../model/lifecycle'
 import { ConditionList, When } from './bits'
-import { ExternalLinkIcon } from './icons'
+import { CheckIcon, ExternalLinkIcon } from './icons'
 import { pageHref } from './objects/links'
 import { Tabs, type TabItem } from './ui/Tabs'
 import './objects.css'
@@ -84,6 +84,16 @@ export interface ObjectHeaderProps {
   sections?: Partial<Record<ObjectTab, ReactNode>>
   /** The tab the children go in: Related, or Activity for a Task's agent runs. */
   childrenTab?: ObjectTab
+}
+
+/**
+ * A tab's name. A Status tab that holds only the conditions says Conditions
+ * (the UX review's R-027: a tab's name predicts what it holds); one with the
+ * kind's own status sections too, such as a Unit's checks, stays Status. Its
+ * otab= is status either way.
+ */
+export function tabLabel(tab: ObjectTab, ownStatus: boolean): string {
+  return tab === 'status' && !ownStatus ? 'Conditions' : OBJECT_TABS[tab]
 }
 
 export function ObjectHeader(props: ObjectHeaderProps) {
@@ -190,7 +200,8 @@ export function ObjectHeader(props: ObjectHeaderProps) {
     .filter((t) => own[t].length || sections[t])
     .map((t) => ({
       id: t,
-      label: t === childrenTab && children.length ? `${OBJECT_TABS[t]} (${children.length})` : OBJECT_TABS[t],
+      label: tabLabel(t, Boolean(sections.status)),
+      count: t === childrenTab ? children.length : undefined,
       panel: (
         <div className="object-tab">
           {own[t]}
@@ -199,10 +210,13 @@ export function ObjectHeader(props: ObjectHeaderProps) {
       ),
     }))
 
-  // One region for the object: its header, then its tabs.
+  // One region for the object: its header, then its tabs. The header sits on
+  // the page, as Figma's object pages draw it (03 Run detail, 10 Brief detail):
+  // the parents, the kind in an Overline, the name in Title/L with its phase,
+  // the lifecycle as Steps, then what a person does now.
   return (
     <section className="object-main" aria-label={`${kind} ${name}`}>
-      <div className="panel object-header">
+      <div className="object-header">
         <nav className="crumbs" aria-label="Breadcrumb">
           <ol>
             {breadcrumb.map((c) => (
@@ -213,19 +227,19 @@ export function ObjectHeader(props: ObjectHeaderProps) {
             </li>
           </ol>
         </nav>
-        <div className="panel-head">
-          <div>
-            <div className="eyebrow">
-              {kind} · {namespace}
-            </div>
-            <h1 className="panel-title mono">{name}</h1>
-            {title && title !== name ? <p className="object-title">{title}</p> : null}
+        <div className="object-head">
+          <div className="eyebrow object-kind">
+            {kind} · {namespace}
           </div>
-          {stepper && life.current ? (
-            <Badge tone={life.current.tone} title={life.current.explanation}>
-              {life.current.label}
-            </Badge>
-          ) : null}
+          <div className="object-name-row">
+            <h1 className="object-heading">{name}</h1>
+            {stepper && life.current ? (
+              <Badge tone={life.current.tone} title={life.current.explanation}>
+                {life.current.label}
+              </Badge>
+            ) : null}
+          </div>
+          {title && title !== name ? <p className="object-title">{title}</p> : null}
         </div>
 
         {stepper ? <Stepper path={life.path} exits={life.exits} /> : null}
@@ -273,6 +287,7 @@ function Stepper({ path, exits }: { path: StepView[]; exits: StepView[] }) {
   )
 }
 
+/** Figma's Step: done with a check, the current one with a dot in its tone, the rest with a muted dot. */
 function Step({ step }: { step: StepView }) {
   return (
     <li
@@ -280,7 +295,9 @@ function Step({ step }: { step: StepView }) {
       title={step.explanation}
       aria-current={step.state === 'current' ? 'step' : undefined}
     >
-      <span className="step-dot" aria-hidden="true" />
+      <span className="step-mark" aria-hidden="true">
+        {step.state === 'done' ? <CheckIcon size={12} /> : <span className="step-dot" />}
+      </span>
       {step.label}
     </li>
   )

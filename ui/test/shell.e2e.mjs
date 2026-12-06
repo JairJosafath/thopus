@@ -471,6 +471,43 @@ describe('the shell', () => {
     assert.equal(await currentLabel(), 'Work')
   })
 
+  it('opens the sidebar on a phone from the menu, goes to an area and closes it, and searches from the top bar', async () => {
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await phone.clock.setFixedTime(NOW)
+    phone.on('pageerror', (err) => errors.push(err.message))
+    try {
+      await phone.goto(`${base}/?area=work`)
+      await phone.getByRole('heading', { name: 'Tasks', exact: true }).first().waitFor({ timeout: 10000 })
+      const areas = phone.getByRole('navigation', { name: 'Areas' })
+      // The sidebar hides behind the menu, and its Search or jump with it: the top bar has one.
+      assert.equal(await areas.isVisible(), false)
+      const search = phone.getByRole('button', { name: /^Search or jump / })
+      assert.equal(await search.count(), 1)
+      await search.click()
+      await phone.getByRole('combobox').waitFor({ timeout: 5000 })
+      await phone.keyboard.press('Escape')
+
+      const menu = phone.getByRole('button', { name: 'Open navigation' })
+      await menu.click()
+      const sheet = phone.getByRole('dialog', { name: 'Navigation' })
+      await sheet.waitFor({ timeout: 5000 })
+      assert.equal(await menu.getAttribute('aria-expanded'), 'true')
+      await sheet.getByRole('link', { name: 'Story', exact: true }).click()
+      await phone.getByRole('heading', { name: 'Problems and their units', exact: true }).waitFor({ timeout: 10000 })
+      await sheet.waitFor({ state: 'detached', timeout: 5000 })
+      assert.equal(new URL(phone.url()).searchParams.get('area'), 'story')
+
+      // Esc closes it too, and gives the focus back to the menu button.
+      await menu.click()
+      await sheet.waitFor({ timeout: 5000 })
+      await phone.keyboard.press('Escape')
+      await sheet.waitFor({ state: 'detached', timeout: 5000 })
+      assert.equal(await menu.evaluate((el) => el === globalThis.document.activeElement), true)
+    } finally {
+      await phone.close()
+    }
+  })
+
   it('raises no page error', () => {
     assert.deepEqual(errors, [])
   })

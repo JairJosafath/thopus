@@ -41,6 +41,21 @@ export function versionSkew(v: Pick<Versions, 'ui' | 'operator'>): string | unde
   )
 }
 
+/**
+ * The sidebar foot's short line (Figma's Sidebar, "v0.9.2 · in sync"): the one
+ * version when the UI and the operator agree, both when they differ, and the
+ * UI's alone before a Project reports the operator. `tone` colours
+ * its dot: ok in sync, waiting when they differ, unknown (neutral) before a report.
+ */
+export function versionSummary(v: Pick<Versions, 'ui' | 'operator'>): {
+  text: string
+  tone: 'ok' | 'waiting' | 'unknown'
+} {
+  if (!v.operator) return { text: `UI ${v.ui}`, tone: 'unknown' }
+  if (versionSkew(v)) return { text: `UI ${v.ui} · operator ${v.operator}`, tone: 'waiting' }
+  return { text: `${v.ui} · in sync`, tone: 'ok' }
+}
+
 /** Where the factory's code, docs and releases live. */
 export const REPO_URL = 'https://github.com/JairJosafath/thopus'
 
