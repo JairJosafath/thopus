@@ -21,8 +21,11 @@ What an adopted repository gets, and what it doesn't:
   whose `main` requires its checks, and they can't change the CI workflows,
   `.thopus.yaml` or `.devcontainer/`.
 
-Today the repository lives on the factory's own Git host. Working on GitHub
-in place is [planned](plans/github-host.md).
+The steps below use the factory's own Git host, the chart's Gitea. A
+repository on GitHub is adopted in place, with no move: a GitProvider with
+`provider: github` ([github.md](github.md)) names it, and the Container's
+`spec.adopt` takes it over as it is, with the checks its own workflows
+report (`spec.checkContexts`).
 
 ## 1. Ask the factory what it sees
 

@@ -32,7 +32,7 @@ because the form asks for them.
 | sites_https | MUST | Met | GitHub, `ghcr.io`, all over HTTPS |
 | discussion | MUST | Met | GitHub issues are searchable, addressable and need no proprietary client, and the repository is public |
 | english | MUST | Met | every document, issue and pull request is in English |
-| maintained | MUST | Met | the relay and the maintainer ([GOVERNANCE.md](../GOVERNANCE.md)); releases every few days (v0.23.0, 2026-10-13) |
+| maintained | MUST | Met | the factory's own Crew and the owner's sessions ([GOVERNANCE.md](../GOVERNANCE.md)); releases every few days (v0.32.0, 2026-12-04, the first from this repository; the ones before it were the archive's) |
 
 ## Change control
 
@@ -54,11 +54,11 @@ because the form asks for them.
 | --- | --- | --- | --- |
 | report_process | MUST | Met | the *user report* template, [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | report_tracker | SHOULD | Met | GitHub issues |
-| report_responses | MUST | Met | the maintainer answers each report ([GOVERNANCE.md](../GOVERNANCE.md)); triage runs on every relay pass |
+| report_responses | MUST | Met | the owner's sessions answer each report ([GOVERNANCE.md](../GOVERNANCE.md), "What agents decide"); the factory's triager readies or answers every `status/proposed` issue |
 | enhancement_responses | SHOULD | Met | as above; triage readies or answers every `status/proposed` issue |
 | report_archive | MUST | Met | the GitHub issues are the archive, public with the repository |
 | vulnerability_report_process | MUST | Met | [SECURITY.md](../SECURITY.md), linked from [CONTRIBUTING.md](../CONTRIBUTING.md) |
-| vulnerability_report_private | MUST | **Owner** | [SECURITY.md](../SECURITY.md) names GitHub private vulnerability reporting; the owner turns it on in the repository's settings when it goes public |
+| vulnerability_report_private | MUST | **Owner** | [SECURITY.md](../SECURITY.md) names GitHub private vulnerability reporting; the repository is public since 2026-11-10, and the setting is still off on 2026-12-06: the owner turns it on in the repository's settings. Until then SECURITY.md sends a report to the owner privately, through their GitHub profile |
 | vulnerability_report_response | MUST | Met | [SECURITY.md](../SECURITY.md): an answer within 3 business days, never later than 14. No report yet |
 
 ## Quality
@@ -97,7 +97,7 @@ because the form asks for them.
 | delivery_mitm | MUST | Met | images and the chart from `ghcr.io` over HTTPS; images pinned by digest where the chart or Dockerfile pins them; every released image and the chart signed by digest, keyless with cosign, and checked with `cosign verify` against the *Release* workflow's identity ([docs/getting-started.md](getting-started.md), *Check what you installed*; `hack/verify-signatures.sh`, #51) |
 | delivery_unsigned | MUST | Met | downloaded tools are checked against pinned SHA-256 sums (`hack/testenv.mk`, the Helm download in the `Makefile`), never fetched over HTTP; a release's own files come with a signed `SHA256SUMS` (#1706) and signed build provenance, its images and chart with cosign signatures (#51) |
 | vulnerabilities_fixed_60_days | MUST | Met | `govulncheck ./...` (`make vulncheck`) on 2026-11-13, on Go 1.26.11, finds no vulnerability the code reaches ([docs/screenshots/146-govulncheck.txt](screenshots/146-govulncheck.txt)). Go 1.26.11 (`go.mod`'s `toolchain`, which CI's `setup-go` follows, and the images' builders) came on 2026-11-13 and fixed GO-2026-6859 in `net/http`, an advisory of 2026-11-11 that the code reached. Before it, #1147 fixed the 16 a scan found on 2026-10-15: Go 1.26.9, `golang.org/x/net`, `golang.org/x/crypto`, `google.golang.org/grpc`, `go.opentelemetry.io/otel` and `golang.org/x/image` ([docs/screenshots/1147-govulncheck.txt](screenshots/1147-govulncheck.txt)). Of the two the scan of #146 listed that the code doesn't reach, #170 cleared `golang.org/x/crypto/openpgp` (GO-2026-5932, unmaintained; nothing imports it) by moving `golang.org/x/crypto` to v0.59.0 ([docs/screenshots/170-govulncheck.txt](screenshots/170-govulncheck.txt)). One remains: `github.com/google/cel-go` (fixed in v0.30.0; `k8s.io/apiserver` holds v0.29.2) |
-| vulnerabilities_critical_fixed | SHOULD | Met | the *Vulnerabilities* workflow runs `govulncheck ./...` (`make vulncheck`) on every change to the Go code or the modules and every Monday, and fails on a vulnerability the code reaches; two failed runs on main file an urgent "main is red" issue the relay takes first (#1148, [docs/screenshots/1148-vulncheck-gosec.txt](screenshots/1148-vulncheck-gosec.txt)) |
+| vulnerabilities_critical_fixed | SHOULD | Met | the *Vulnerabilities* workflow runs `govulncheck ./...` (`make vulncheck`) on every change to the Go code or the modules and every Monday, and fails on a vulnerability the code reaches, which shows as a red check on main (#1148; the relay that filed an urgent "main is red" issue for it was retired on 2026-10-28, [docs/screenshots/1148-vulncheck-gosec.txt](screenshots/1148-vulncheck-gosec.txt)) |
 | no_leaked_credentials | MUST | Met | the [`secrets` skill](../.claude/skills/secrets/SKILL.md), `make helm-lint` fails on a rendered Secret, GitGuardian on pull requests, and the *Secrets* workflow: gitleaks (`make secrets-scan`) over every ref's whole history on every pull request and push to main, with the checked false positives in `.gitleaks.toml` (#52, [docs/screenshots/52-gitleaks.txt](screenshots/52-gitleaks.txt)) |
 
 ## Analysis
@@ -143,8 +143,8 @@ the passing badge.
 2. ~~Make the repository public~~: done 2026-11-10 (repo_public, discussion,
    report_archive).
 3. **Turn on private vulnerability reporting** in *Settings → Code security*
-   (vulnerability_report_private), then drop the "while the repository is
-   private" sentence from [SECURITY.md](../SECURITY.md).
+   (vulnerability_report_private); [SECURITY.md](../SECURITY.md) already
+   names the button, and the owner's profile when the button isn't there.
 4. **Register the project on [bestpractices.dev](https://www.bestpractices.dev/)**
    with the owner's GitHub account, answer the form from this page, and answer
    know_secure_design and know_common_errors for themselves.

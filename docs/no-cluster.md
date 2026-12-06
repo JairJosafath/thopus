@@ -402,8 +402,9 @@ pull request, where its four flags equal `model/settings.yaml`'s
 request, as for any adopted repository. A Container with no repository yet
 is scaffolded there. [config/samples/no-cluster-export/webshop.yaml](../config/samples/no-cluster-export/webshop.yaml)
 is the webshop's stream. Issues, pull requests and reviews stay where they
-are. On GitHub the move waits for #81: a cluster refuses `provider:
-github` until then.
+are. On GitHub in place, a GitProvider with `provider: github`
+([github.md](github.md)) names the organization, and each Container adopts
+its repository there.
 
 **From a cluster:**
 

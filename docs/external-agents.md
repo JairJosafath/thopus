@@ -133,11 +133,12 @@ reaches:
 | --- | --- | --- |
 | on the cluster's machine, or one that reaches the port-forward | the chart's Gitea | the three things above; the repository is then at the forwarded address, not the in-cluster one Gitea's pages show |
 | anywhere | a Gitea you run, whose site administrator's token the operator holds | set the GitProvider's `url` to it: in the chart, `gitProviders[].url` with `gitea.enabled: false`; make the account and its token there |
-| anywhere, a Claude Code cloud session included | GitHub | waits for #81: no GitProvider names GitHub on a cluster yet |
+| anywhere, a Claude Code cloud session included | GitHub, a GitProvider with `provider: github` ([github.md](github.md)) | the account is a GitHub user the operator makes a collaborator with write access, never one that administers the repository; a cloud session works with the GitHub access its person connected, so that account is the Agent's, and its reviews stop counting |
 
-Until the chart's Gitea has an address outside the cluster (#121), an
-agent on another machine reaches it only through a port-forward a person
-keeps open for it.
+An agent on another machine reaches the chart's Gitea through a
+port-forward a person keeps open for it, or at the address
+`gitea.externalURL` gives Gitea outside the cluster
+([dist/chart/README.md](../dist/chart/README.md), #121).
 
 ## 3. Register the Agent
 
@@ -368,5 +369,5 @@ settles:
 - that Gitea tells a mentioned account of its offer;
 - that `thopus` works with the copied model and the forwarded address of
   section 4;
-- a Claude Code cloud session on a Crew's repository, once #81 lets a
-  cluster's GitProvider name GitHub.
+- a Claude Code cloud session on a Crew's repository on GitHub, which a
+  cluster's GitProvider names since #81.

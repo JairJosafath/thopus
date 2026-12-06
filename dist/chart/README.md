@@ -26,12 +26,13 @@ each node a sandbox may run on), and `agentSandboxes.placement` or an
 Agent's own fields say which nodes those are. A Kind cluster on one machine is how thopus is
 tested and the quickest way to try it; it is not what thopus is for.
 
-One install is one cluster. The test rig has one node, so parts of
-the chart still assume one, and each is an issue: the Gitea the chart brings has no address
-outside the cluster (#121), and Gitea is one pod on one volume, so its node's loss stops
-the factory (#124): `gitea.persistence.storageClassName`, `gitea.database`,
+One install is one cluster. The Gitea the chart brings gets an address
+outside the cluster with `gitea.externalURL` (#121), and is one pod on one volume, so its
+node's loss stops the factory (#124): `gitea.persistence.storageClassName`, `gitea.database`,
 `manager.replicas` and `ui.replicas` make a node's loss cost less
-([When a node goes away](../../docs/getting-started.md#when-a-node-goes-away)). No release is checked on more than one node (#125).
+([When a node goes away](../../docs/getting-started.md#when-a-node-goes-away)). Every
+release is checked on a Kind cluster of three nodes too, with one drained under a running
+Task (#125).
 [docs/design.md](../../docs/design.md#why-kubernetes) says more.
 
 ## What the factory trusts
