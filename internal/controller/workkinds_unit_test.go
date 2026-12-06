@@ -63,8 +63,10 @@ func TestWorkKindsReadNoProblemNorItsContext(t *testing.T) {
 	if testing.Short() {
 		t.Skip("type-checks the package")
 	}
+	// The package's own syntax and types; its imports' types come from the
+	// build cache's export data, so the load stays light beside the suite.
 	pkgs, err := packages.Load(&packages.Config{Mode: packages.NeedName | packages.NeedTypes | packages.NeedSyntax |
-		packages.NeedTypesInfo | packages.NeedImports | packages.NeedDeps}, ".")
+		packages.NeedTypesInfo, Tests: false}, ".")
 	if err != nil || len(pkgs) != 1 || len(pkgs[0].Errors) > 0 {
 		t.Fatalf("loading the package: %v %v", err, pkgs)
 	}
