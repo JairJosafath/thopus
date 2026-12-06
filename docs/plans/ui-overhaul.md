@@ -303,6 +303,78 @@ Built after Figma's `Sidebar` (9:287), `Sidebar rail`, `Top bar` (9:428),
 10. **The object's name is Title/L in Inter**, not mono, as Figma's object
     pages; the top bar keeps it in mono beside its kind on a full page.
 
+## Wave 3 (#487): Needs you as a queue, a review pane and all clear
+
+Built after Figma's 01 Inbox (11:2), its *Inbox item* (7:198), 01c and 01d
+(the pane for other kinds), 12 Inbox — all clear (35:2992) and the UX Review's
+findings on them. Code: `ui/src/components/Needs.tsx`, `needs.css`, and the
+presentation helpers in `ui/src/model/needlook.ts`; `model/needs.ts`, which
+makes the items, is unchanged.
+
+### What is there to build on
+
+- **The queue**: a group per project (Body/M Strong title, its count in
+  Caption, still folding), each a bordered list on bg/surface, radius lg, of
+  Inbox item rows: 12/16 in, a 32px kind icon on its tone's background
+  (radius md), the kind in Overline, the name in Body/M Strong and what waits,
+  then the reason in Mono/S and since when, and the chip (a `Badge`) at the
+  end. Selected is bg/selected with a 2px accent/fg bar (R-012); hover is
+  bg/hover; focus is an inset ring.
+- **The queue is a listbox per project**: rows are `option`s with
+  `aria-selected`, one tab stop (the selected row), the keys on the queue.
+  Each group is its own listbox so the fold button stays outside it.
+- **The pane**: a sticky card on bg/surface, 20px in: the chip and *Open the
+  <Kind>* on top, the name and what waits in Title/M, kind, namespace and
+  since in Body/S, then *Why* and *Where it is done* under Overline labels.
+- **All clear**: a card with a 56px check on status/ok-bg, *Nothing waits on
+  you* in Title/M, what runs, and *Open Work* (Secondary) and *New problem*
+  (Primary).
+
+### Decisions, and why
+
+1. **The chips and the kind icon are read from what the item says waits**
+   (`needLook`): *Failed* or *Degraded* (error), *Approval*, *Blocked*,
+   *Question* for a Problem, else *Waiting*. Figma's kinds (Spec review,
+   Question, Deploy approval, Failed) are Task and deploy waits the items
+   don't all name; R-015's point, a chip that says the kind of wait rather
+   than "Needs you", holds.
+2. **The kind chips stay as the filter; Figma's tabs (Waiting on you,
+   Running, Blocked, Failed, Done) are left out.** Needs you lists only what
+   waits; Running and Done are Work's, and Blocked and Failed are already
+   chips on the rows.
+3. **Rows hold no buttons** (the issue): Figma's row buttons (*Approve
+   spec*, *Retry*, *Answer*) live in the pane, and only where the UI can do
+   them: the Standard's take and keep with actions on. The rest stay a link
+   or a `kubectl` line, as before; the UI adds no new write here.
+4. **No approve, retry, request-changes form or undo toast** (R-004, R-014,
+   R-054's per-kind hints): the items carry no spec, acceptance criteria or
+   retry the UI can send; those are the Task page's (#491). The hint row says
+   only the keys that work: J K move, ↵ open.
+5. **Figma's Goal, Acceptance criteria and Touches are left out of the
+   pane**: status doesn't hold them for an item. The pane says why in the
+   condition's words.
+6. **Below 1024px the pane is not drawn and a row opens the object page**:
+   the issue asks this of a phone; between 768 and 1024px the pane would be
+   too narrow beside the queue to read. Every item's place is an object page
+   (Problem, Unit, Task and Crew all have one), and the Unit page has the
+   Standard's take and keep.
+7. **Selection is announced by a polite live region** ("Selected Task
+   tickets-4: failed") as well as by `aria-selected`, since a listbox per
+   project crosses listboxes when the keys move between groups. A row's
+   accessible name is its text (WCAG 2.5.3); tests tell rows apart by
+   `data-need`.
+8. **In a row, the reason and the meta are text/secondary on the selected
+   fill**: the amber reason and text/muted fall under 4.5:1 on bg/selected in
+   Light (axe). The pane keeps the amber reason on bg/surface.
+9. **Recently cleared is left out of all clear**: it needs history the
+   resources don't keep. All clear says what runs instead: the Tasks holding
+   an agent slot and the Crews in phase Working.
+10. **New problem in all clear goes to the project's Problems and opens the
+    form there**: Needs you reads no project's story, and the form needs the
+    project's Problems to suggest a name nobody holds.
+11. **The design's top-bar and all-clear action is the app's *New
+    problem*** (#508 made the Problem the kind an idea becomes).
+
 ## Wave 3, Loop (#488): the phase rail
 
 Built after Figma's 09 Loop (33:2556) and the UX Review's findings on it,

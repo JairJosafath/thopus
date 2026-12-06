@@ -219,7 +219,7 @@ describe('Needs you', () => {
       setUrl: () => {},
       writer,
     })
-  const shown = () => [...document.querySelectorAll('.need')].map((n) => n.getAttribute('aria-label'))
+  const shown = () => [...document.querySelectorAll('.need')].map((n) => n.getAttribute('data-need'))
 
   it('has a chip per kind with its count, after All', async () => {
     await render(area())
@@ -272,6 +272,80 @@ describe('Needs you', () => {
     } finally {
       vi.restoreAllMocks()
     }
+  })
+  // #487: the queue selects an item and the review pane beside it shows it.
+  const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+  const selectedName = () => document.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-need')
+  const pane = () => document.querySelector<HTMLElement>('.needs-pane')!
+
+  it('selects the first item, shows it in a labelled pane and says so to a screen reader', async () => {
+    await render(area())
+    expect(selectedName()).toBe(`${items[0].kind} ${items[0].name}`)
+    expect(pane().getAttribute('aria-label')).toBe(`Review ${items[0].kind} ${items[0].name}`)
+    expect(pane().textContent).toContain(items[0].reason)
+    expect(document.querySelector('[role="status"][aria-live="polite"]')!.textContent).toBe(
+      `Selected ${items[0].kind} ${items[0].name}: ${items[0].title}`,
+    )
+    // One tab stop in the queue: the selected row.
+    expect(options().filter((o) => o.tabIndex === 0)).toHaveLength(1)
+  })
+
+  it('selects a row on click, and shows its reason and command in the pane, not the row', async () => {
+    await render(area())
+    const withCommand = items.findIndex((i) => i.command)
+    expect(withCommand).toBeGreaterThan(-1)
+    await act(async () => options()[withCommand].click())
+    expect(selectedName()).toBe(`${items[withCommand].kind} ${items[withCommand].name}`)
+    expect(pane().querySelector('.need-command code')!.textContent).toBe(items[withCommand].command)
+    expect(document.querySelector('.need .need-command, .need button')).toBeNull()
+  })
+
+  it('moves with the arrows and j/k, and opens the item’s page on Enter', async () => {
+    const setUrl = vi.fn()
+    await render(createElement(NeedsArea, { ...area().props, setUrl }))
+    const key = (k: string) =>
+      act(async () => {
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
+      })
+    options()[0].focus()
+    await key('ArrowDown')
+    expect(selectedName()).toBe(`${items[1].kind} ${items[1].name}`)
+    await key('j')
+    expect(selectedName()).toBe(`${items[2].kind} ${items[2].name}`)
+    await key('k')
+    await key('ArrowUp')
+    await key('ArrowUp')
+    expect(selectedName()).toBe(`${items[0].kind} ${items[0].name}`)
+    await key('End')
+    expect(selectedName()).toBe(`${items.at(-1)!.kind} ${items.at(-1)!.name}`)
+    options().at(-1)!.focus()
+    await key('Enter')
+    const last = items.at(-1)!
+    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining('page' in last.place.to ? last.place.to.page : {}))
+  })
+
+  it('says all clear when nothing waits: how much runs, Open Work and New problem', async () => {
+    const onNewProblem = vi.fn()
+    const setUrl = vi.fn()
+    const factory = demoFactory(NOW)
+    await render(
+      createElement(NeedsArea, {
+        ...area().props,
+        items: [],
+        setUrl,
+        tasks: factory.tasks,
+        crews: factory.crews,
+        onNewProblem,
+      }),
+    )
+    const clear = document.querySelector<HTMLElement>('.needs-clear')!
+    expect(clear.querySelector('h2')!.textContent).toBe('Nothing waits on you')
+    expect(clear.textContent).toMatch(/running|Nothing runs right now/)
+    expect(document.querySelector('.needs-pane')).toBeNull()
+    await act(async () => byText<HTMLAnchorElement>('.needs-clear a', /Open Work/).click())
+    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'work' }))
+    await act(async () => byText<HTMLButtonElement>('.needs-clear button', /New problem/).click())
+    expect(onNewProblem).toHaveBeenCalled()
   })
 })
 
