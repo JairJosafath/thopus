@@ -10,11 +10,11 @@
 }
 
 .count-active {
-  color: var(--ok);
+  color: var(--status-ok-fg);
 }
 
 .count-stale {
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .session-group {
@@ -47,9 +47,9 @@
   align-items: start;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
   border-radius: 10px;
-  background: var(--surface);
+  background: var(--bg-surface);
 }
 
 .session-compact {
@@ -57,27 +57,13 @@
   padding: 8px 10px;
 }
 
+/* The actor avatar (ui/kit.tsx), a size up in a session row. */
 .session-avatar {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
+  border-radius: var(--radius-md);
+}
+
+.session-avatar.actor-avatar-human {
   border-radius: 50%;
-}
-
-.session-compact .session-avatar {
-  width: 26px;
-  height: 26px;
-}
-
-.session-avatar-agent {
-  background: var(--agent-bg);
-  color: var(--agent);
-}
-
-.session-avatar-human {
-  background: var(--human-bg);
-  color: var(--human);
 }
 
 .session-body {
@@ -97,7 +83,7 @@
   gap: 2px 5px;
   margin-top: 2px;
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .session-meta .sep {
@@ -109,15 +95,15 @@
 }
 
 .session-phase-Active {
-  color: var(--ok);
+  color: var(--status-ok-fg);
 }
 
 .session-phase-Stale {
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .session-stale {
-  background: var(--surface-2);
+  background: var(--bg-sunken);
   border-style: dashed;
 }
 
@@ -126,7 +112,7 @@
 }
 
 .session-stale .session-summary {
-  color: var(--text-3);
+  color: var(--text-muted);
 }
 
 .session-stale .session-avatar {

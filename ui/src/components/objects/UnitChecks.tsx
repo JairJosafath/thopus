@@ -13,6 +13,7 @@ import { CHECKS_MODES, checksOf, describeChecks } from '../../model/checks'
 import { SignInLink } from '../Account'
 import { writeError, type WriteError } from '../problems/errors'
 import { FormError } from '../problems/PromptForm'
+import { Button } from '../ui/kit'
 
 export function UnitChecks({ unit, writer }: { unit: Unit; writer: UnitWriter }) {
   const session = useContext(SessionContext)
@@ -109,9 +110,9 @@ function ChecksForm({ unit, writer }: { unit: Unit; writer: UnitWriter }) {
             </option>
           ))}
         </select>
-        <button type="submit" className="button button-secondary" disabled={sending || !changed}>
+        <Button variant="secondary" type="submit" disabled={sending || !changed}>
           {sending ? 'Saving…' : 'Save'}
-        </button>
+        </Button>
         {done ? (
           <span className="form-done" role="status">
             {done}

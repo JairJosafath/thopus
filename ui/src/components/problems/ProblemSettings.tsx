@@ -16,6 +16,7 @@ import { REQUEST_MODES, entryWithRequests, requestsSummary, splitNames, withRequ
 import { SignInLink } from '../Account'
 import { FormError } from './PromptForm'
 import { writeError, type WriteError } from './errors'
+import { Button } from '../ui/kit'
 
 const MODES = Object.keys(AUTOPILOT_MODES) as ProblemAutopilot[]
 
@@ -88,17 +89,17 @@ function Autopilot({ problem, act, busy, save, sending }: SettingProps) {
       <span className="field-hint">{hint}</span>
       <div className="problem-setting-row">
         {MODES.map((mode) => (
-          <button
+          <Button
             key={mode}
-            type="button"
-            className={`button button-small${mode === set ? '' : ' button-secondary'}`}
+            size="s"
+            variant={mode === set ? 'primary' : 'secondary'}
             aria-pressed={mode === set}
             title={AUTOPILOT_MODES[mode].explanation}
             disabled={!act || busy || mode === set}
             onClick={() => save(`autopilot-${mode}`, { autopilot: mode })}
           >
             {sending === `autopilot-${mode}` ? 'Setting…' : mode}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -138,9 +139,9 @@ function Parallel({ problem, act, busy, save }: SettingProps) {
             onChange={(e) => setTyped(e.target.value)}
             disabled={busy}
           />
-          <button type="submit" className="button button-secondary" disabled={busy || !typed.trim()}>
+          <Button variant="secondary" type="submit" disabled={busy || !typed.trim()}>
             Set parallel
-          </button>
+          </Button>
         </div>
       ) : null}
     </form>
@@ -181,10 +182,9 @@ function Releases({ problem, act, busy, save, sending }: SettingProps) {
                 {requestsSummary(r.requests)}
               </span>
               {act ? (
-                <button
-                  type="button"
-                  className="button button-secondary button-small"
-                  // The name starts with what the button shows (WCAG 2.5.3, label in name).
+                <Button
+                  variant="secondary"
+                  size="s" // The name starts with what the button shows (WCAG 2.5.3, label in name).
                   aria-label={sending === `remove-${r.unit}` ? undefined : `Stop publishing ${r.unit}`}
                   disabled={busy}
                   onClick={() =>
@@ -195,7 +195,7 @@ function Releases({ problem, act, busy, save, sending }: SettingProps) {
                   }
                 >
                   {sending === `remove-${r.unit}` ? 'Stopping…' : 'Stop publishing'}
-                </button>
+                </Button>
               ) : null}
               {act ? (
                 <EditRequests
@@ -368,9 +368,9 @@ function AddRelease({
       ) : null}
       <RequestsInputs fields={requests} onChange={setRequests} busy={busy} />
       <div className="form-row">
-        <button type="submit" className="button button-secondary" disabled={busy || !picked}>
+        <Button variant="secondary" type="submit" disabled={busy || !picked}>
           Publish its releases
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -489,9 +489,9 @@ function EditRequests({
       <form className="problem-setting-add" onSubmit={submit} aria-label={`Requests of ${release.unit}`}>
         <RequestsInputs fields={fields} onChange={setFields} busy={busy} />
         <div className="form-row">
-          <button type="submit" className="button button-secondary" disabled={busy}>
+          <Button variant="secondary" type="submit" disabled={busy}>
             {sending === what ? 'Setting…' : 'Set requests'}
-          </button>
+          </Button>
         </div>
       </form>
     </details>

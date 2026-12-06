@@ -311,7 +311,7 @@ describe('the Problems area', () => {
     expect(c).toContain(
       '<span class="visually-hidden">Problem </span><span class="problem-card-name mono">webshop</span>',
     )
-    expect(c).toMatch(/<span class="badge-dot" aria-hidden="true"><\/span>Planned<\/span>/)
+    expect(c).toMatch(/<span class="badge badge-ok"[^>]*><svg[^>]*class="badge-glyph">.*?<\/svg>Planned<\/span>/)
   })
 
   it('says what a Problem waits for, its round and cost, and its latest round cut short', () => {
@@ -346,7 +346,7 @@ describe('the Describe an app form', () => {
       }),
     )
     expect(area).toContain('Describe an app')
-    expect(area).toMatch(/<button type="button" class="button problem-new-open">.*New problem<\/button>/)
+    expect(area).toMatch(/<button type="button" class="button button-primary problem-new-open">.*New problem<\/button>/)
     expect(area).not.toContain('<form')
   })
 

@@ -9,6 +9,9 @@
 docs/plans/done/
 docs/design-history.md
 docs/results.md
+# The ontology plan says what the C4 kinds were and what replaces each; it
+# moves to docs/plans/done/ when its last step is built, and this line goes.
+docs/plans/ontology.md
 docs/screenshots/
 # The CRDs as the last release served them, which the compatibility check
 # compares against; the release that follows this change replaces them.

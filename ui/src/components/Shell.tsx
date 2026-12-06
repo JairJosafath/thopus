@@ -21,7 +21,7 @@ import {
   type SidebarState,
   type ThemeChoice,
 } from '../lib/prefs'
-import { AREAS, GROUP_LABELS, groupLabel, inNamespace, type Area, type AreaGroup } from '../model/areas'
+import { AREAS, crumbScope, GROUP_LABELS, inNamespace, type Area, type AreaGroup } from '../model/areas'
 import { absoluteTime, formatDuration } from '../model/format'
 import type { PaletteItem } from '../model/search'
 import { aboutLinks, type Versions } from '../model/versions'
@@ -38,13 +38,12 @@ import {
   ExternalLinkIcon,
   InboxIcon,
   InfoIcon,
-  LogoMark,
   LoopIcon,
   MenuIcon,
   MonitorIcon,
   MoonIcon,
-  PulseIcon,
   SearchIcon,
+  ServerIcon,
   SettingsIcon,
   SidebarIcon,
   StoryIcon,
@@ -61,6 +60,7 @@ import { usePopover } from './ui/popover'
 import { usePaletteShortcut } from './ui/shortcuts'
 import './factory.css'
 import './shell.css'
+import { ButtonLink, Kbd } from './ui/kit'
 
 export interface ShellProps {
   url: UrlState
@@ -108,7 +108,7 @@ const AREA_ICONS: Record<Area, (props: { size?: number }) => ReactNode> = {
   problems: ProblemIcon,
   story: StoryIcon,
   work: BoardIcon,
-  factory: PulseIcon,
+  factory: ServerIcon,
   about: InfoIcon,
 }
 
@@ -183,36 +183,33 @@ export function Shell({
         {...(navShown ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Navigation' } : {})}
       >
         <div className="sidebar-head">
-          <div className="brand">
-            <LogoMark size={22} />
-            <span className="brand-name">thopus</span>
-          </div>
+          {projects.length > 0 ? (
+            <ProjectSwitcher projects={projects} namespace={namespace} onPick={pickProject} />
+          ) : (
+            <div className="brand">
+              <BrandMark />
+              <span className="brand-name">thopus</span>
+            </div>
+          )}
           {phone ? (
             <button
               type="button"
-              className="icon-button"
+              className="icon-button sidebar-close"
               aria-label="Close navigation"
               onClick={() => setNavOpen(false)}
             >
-              <CrossIcon size={18} />
+              <CrossIcon size={16} />
             </button>
-          ) : (
-            <button
-              type="button"
-              className="icon-button sidebar-toggle"
-              aria-label={collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'}
-              title={collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'}
-              aria-expanded={!collapsed}
-              aria-controls="sidebar"
-              onClick={() => setPref('sidebar', collapsed ? 'expanded' : 'collapsed')}
-            >
-              <SidebarIcon size={18} />
-            </button>
-          )}
+          ) : null}
         </div>
-        {projects.length > 0 ? (
-          <ProjectSwitcher projects={projects} namespace={namespace} collapsed={collapsed} onPick={pickProject} />
-        ) : null}
+        <SearchButton
+          className="sidebar-search"
+          title={collapsed ? 'Search or jump' : undefined}
+          onOpen={() => {
+            setNavOpen(false)
+            setPaletteOpen(true)
+          }}
+        />
         <nav className="sidebar-nav" aria-label="Areas">
           {(['needs', 'build', 'operate'] as AreaGroup[]).map((group) => (
             <NavGroup key={group} label={GROUP_LABELS[group]}>
@@ -252,14 +249,27 @@ export function Shell({
                   setSettingsOpen(true)
                 }}
               >
-                <SettingsIcon size={18} />
+                <SettingsIcon size={16} />
                 <span className="nav-label">Settings</span>
               </button>
             </li>
           </ul>
         </nav>
         <footer className="sidebar-foot">
-          <VersionLine versions={versions} />
+          <VersionLine versions={versions} compact />
+          {phone ? null : (
+            <button
+              type="button"
+              className="icon-button sidebar-toggle"
+              aria-label={collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'}
+              title={collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'}
+              aria-expanded={!collapsed}
+              aria-controls="sidebar"
+              onClick={() => setPref('sidebar', collapsed ? 'expanded' : 'collapsed')}
+            >
+              <SidebarIcon size={16} />
+            </button>
+          )}
         </footer>
       </div>
       {navShown ? <div className="nav-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" /> : null}
@@ -274,32 +284,13 @@ export function Shell({
             aria-controls="sidebar"
             onClick={() => setNavOpen(true)}
           >
-            <MenuIcon size={20} />
+            <MenuIcon size={18} />
           </button>
-          <Crumbs
-            area={area}
-            project={inNamespace(area) ? projectTitle : undefined}
-            object={fullPage ? object : undefined}
-          />
+          <Crumbs area={area} project={projectTitle} object={fullPage ? object : undefined} />
           <div className="topbar-tools">
             {url.demo ? <DemoChip /> : null}
             <Freshness connection={connection} scope={scope} />
-            <button
-              type="button"
-              className="search-button"
-              onClick={() => setPaletteOpen(true)}
-              aria-keyshortcuts="Meta+K Control+K /"
-              // The name holds all the button shows, its shortcut too (WCAG 2.5.3, label in name).
-              aria-label={`Search or jump ${onMac() ? '⌘K' : 'Ctrl K'}`}
-            >
-              <SearchIcon size={16} />
-              <span className="search-label" aria-hidden="true">
-                Search or jump
-              </span>{' '}
-              <kbd className="kbd search-kbd" aria-hidden="true">
-                {onMac() ? '⌘K' : 'Ctrl K'}
-              </kbd>
-            </button>
+            <SearchButton className="topbar-search" compact onOpen={() => setPaletteOpen(true)} />
             {fullPage ? null : primaryAction}
             <ThemeToggle />
             <Account onSignOut={onSignOut} />
@@ -318,9 +309,15 @@ export function Shell({
           label={`${object.kind} ${object.name}`}
           contentKey={`${object.ns}/${object.kind}/${object.name}`}
           actions={
-            <a className="drawer-full" href={hrefFor({ ...object, full: true })}>
-              <ExpandIcon size={14} /> Open full page
-            </a>
+            <ButtonLink
+              variant="ghost"
+              size="s"
+              className="drawer-full"
+              href={hrefFor({ ...object, full: true })}
+              icon={<ExpandIcon size={14} />}
+            >
+              Open full page
+            </ButtonLink>
           }
         >
           {objectPage ?? <ObjectPlaceholder {...object} />}
@@ -396,10 +393,10 @@ function NavLink({
           if (!same) onGo()
         }}
       >
-        <Icon size={18} />
+        <Icon size={16} />
         <span className="nav-label">{area.label}</span>
         {count ? (
-          <span className="nav-count">
+          <span className="nav-count count">
             <span className="visually-hidden">, </span>
             {count}
             <span className="visually-hidden"> waiting</span>
@@ -414,12 +411,10 @@ function NavLink({
 function ProjectSwitcher({
   projects,
   namespace,
-  collapsed,
   onPick,
 }: {
   projects: { namespace: string; title: string }[]
   namespace?: string
-  collapsed: boolean
   onPick: (ns: string) => void
 }) {
   const current = projects.find((p) => p.namespace === namespace)
@@ -429,20 +424,18 @@ function ProjectSwitcher({
       <Menu
         label="Projects"
         buttonClassName="project-button"
-        buttonLabel={`Project: ${title}. Switch project`}
-        align="start"
+        // The name is what the button shows, so it holds its visible text (WCAG 2.5.3);
+        // folded to the rail, the text stays for screen readers and the tooltip.
         button={
           <>
-            {/* The initial is drawn by CSS: decoration, and no part of the button's text. */}
-            <span className="project-avatar" aria-hidden="true" data-initial={title.slice(0, 1).toUpperCase()} />
-            {collapsed ? null : (
-              <>
-                <span className="project-text">
-                  <span className="project-eyebrow">Project</span> <span className="project-title">{title}</span>
-                </span>
-                <ChevronDownIcon size={16} />
-              </>
-            )}
+            <BrandMark />
+            <span className="project-text">
+              <span className="visually-hidden">Project: </span>
+              <span className="project-title">{title}</span>{' '}
+              <span className="project-caption">thopus · {namespace ?? 'no project'}</span>
+              <span className="visually-hidden">. Switch project</span>
+            </span>
+            <ChevronDownIcon size={16} />
           </>
         }
         items={projects.map((p) => ({
@@ -457,7 +450,13 @@ function ProjectSwitcher({
   )
 }
 
-/** Where you are: the group or project, the area, and an object's full page. */
+/**
+ * Where you are, as the top bar's breadcrumb (Figma's Top bar, the UX review's
+ * R-013 and R-025): the scope, then the area, then an object's full page. The
+ * scope is the project for an area of one project, All projects for one that
+ * shows every project, and nothing for About. Every segment but the last is a
+ * link where it leads somewhere; the last is where you are.
+ */
 function Crumbs({
   area,
   project,
@@ -468,11 +467,11 @@ function Crumbs({
   object?: { ns?: string; kind: string; name: string }
 }) {
   const label = AREAS.find((a) => a.key === area)!.label
-  const first = project ?? groupLabel(area)
+  const scope = crumbScope(area, project)
   return (
     <nav className="topbar-crumbs" aria-label="You are here">
       <ol>
-        {first ? <li className="crumb crumb-muted">{first}</li> : null}
+        {scope ? <li className="crumb crumb-scope">{scope}</li> : null}
         <li className="crumb">
           {object ? (
             <a href={hrefFor({ area, ...NO_OBJECT })}>{label}</a>
@@ -520,9 +519,9 @@ function DemoChip() {
           <p>
             <strong>Demo mode.</strong> You are looking at built-in example data, not a cluster. Nothing here is live.
           </p>
-          <a href="?" className="button demo-leave">
+          <ButtonLink href="?" className="demo-leave">
             Leave demo
-          </a>
+          </ButtonLink>
         </div>
       ) : null}
     </div>
@@ -572,6 +571,52 @@ function Ago({ at }: { at: number }) {
   )
 }
 
+/** thopus's mark, as Figma's Logo: a "t" on the primary action's colour. Decoration only. */
+function BrandMark() {
+  return <span className="brand-mark" aria-hidden="true" />
+}
+
+/**
+ * Search or jump: in the sidebar under the project, as Figma draws it, with its
+ * shortcut; on a phone, where the sidebar hides, an icon in the top bar.
+ */
+function SearchButton({
+  className,
+  compact,
+  title,
+  onOpen,
+}: {
+  className: string
+  compact?: boolean
+  title?: string
+  onOpen: () => void
+}) {
+  const shortcut = onMac() ? '⌘K' : 'Ctrl K'
+  return (
+    <button
+      type="button"
+      className={`search-button ${className}`}
+      onClick={onOpen}
+      title={title}
+      aria-keyshortcuts="Meta+K Control+K /"
+      // The name holds all the button shows, its shortcut too (WCAG 2.5.3, label in name).
+      aria-label={`Search or jump ${shortcut}`}
+    >
+      <SearchIcon size={16} />
+      {compact ? null : (
+        <>
+          <span className="search-label" aria-hidden="true">
+            Search or jump
+          </span>{' '}
+          <Kbd className="search-kbd" hidden>
+            {shortcut}
+          </Kbd>
+        </>
+      )}
+    </button>
+  )
+}
+
 const THEME_ICONS: Record<ThemeChoice, (props: { size?: number }) => ReactNode> = {
   system: MonitorIcon,
   light: SunIcon,
@@ -594,7 +639,7 @@ export function ThemeToggle() {
       title={label}
       onClick={() => setPref('theme', next)}
     >
-      <Icon size={18} />
+      <Icon size={16} />
     </button>
   )
 }

@@ -1678,12 +1678,13 @@ watches, and enforces nothing: its writes are checked by the API server, whose
 refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
 
 - **The shell** ([plans/done/ui-shell.md](plans/done/ui-shell.md)): a sidebar with
-  the project switcher and the areas (*Needs you* with its count; *Build*;
-  *Operate*; About and Settings at the bottom), folding to icons; a top bar
-  with where you are, a *Demo data* chip in demo mode, freshness, *Search or
-  jump* (⌘K) and the area's one primary action, such as *New problem*, which
-  opens its form in a modal; and a theme (System, Light or Dark) and density
-  kept in the browser only.
+  the project switcher, *Search or jump* (⌘K; in the top bar on a phone) and
+  the areas (*Needs you* with its count; *Build*; *Operate*; About and
+  Settings at the bottom), folding to icons; a top bar with where you are (the
+  project, or *All projects*), a *Demo data* chip in demo mode, freshness and
+  the area's one action, such as *New problem*, which opens its form in a
+  modal; and a theme (System, Light or Dark) and density kept in the browser
+  only.
 - **Seven areas,** each a summary that fits a wide screen, in two or three
   columns, and one column on a phone: *Needs you* (what waits on a person,
   across projects, in groups per project that fold and with chips by kind),
