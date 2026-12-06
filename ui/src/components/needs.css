@@ -1,116 +1,369 @@
-/* The shell's Needs you area (Needs.tsx): a group per project that folds, and
-   its items in two columns on a wide screen. */
+/* The shell's Needs you area (Needs.tsx), after Figma's 01 Inbox and 12 Inbox
+   — all clear (#487): the queue on the left, a group per project that folds,
+   each item an Inbox item row; the review pane on the right; one column below
+   1024px, where a row opens the object page and the pane is not drawn. */
 
-.needs-groups {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+.needs-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-24);
 }
 
-.needs-project {
-  padding: 10px 14px 14px;
-}
-
-.needs-project-title {
-  font-size: 15px;
-  font-weight: 650;
-}
-
-.needs-project-title code {
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 400;
+.needs-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  font: var(--type-caption);
   color: var(--text-muted);
 }
 
-.needs-list {
+.needs-split {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
-  gap: 10px;
-  margin: 8px 0 0;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 460px);
+  gap: var(--space-24);
+  align-items: start;
+}
+
+.needs-queue {
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+.needs-project-title {
+  font: var(--type-body-m-strong);
+  color: var(--text-primary);
+}
+
+.needs-project-title code {
+  font: var(--type-mono-s);
+  color: var(--text-muted);
+}
+
+.needs-project-title .chip-count {
+  background: none;
+  color: var(--text-muted);
+  font: var(--type-caption);
+}
+
+.needs-list {
+  margin: var(--space-8) 0 0;
   padding: 0;
   list-style: none;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
 }
 
 .needs-list[hidden] {
   display: none;
 }
 
+/* Inbox item (Figma 7:198): 12/16 in, a 32px kind icon, title and meta, the chip. */
+
 .need {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
   min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  background: var(--bg-surface);
+  padding: var(--space-12) var(--space-16);
+  cursor: pointer;
+  outline: none;
+}
+
+.need + .need {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.need:hover {
+  background: var(--bg-hover);
+}
+
+/* Selected (R-012): bg/selected and a 2px accent bar, so it doesn't rest on colour alone. */
+.need[aria-selected='true'] {
+  background: var(--bg-selected);
+}
+
+.need[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--accent-fg);
+}
+
+.need:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--border-focus);
+}
+
+.need-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--tone-bg);
+  color: var(--tone);
+}
+
+.need-text {
+  display: grid;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
 }
 
 .need-head {
-  font-size: 14px;
+  font: var(--type-body-m);
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .need-kind {
-  font-size: 12px;
-  font-weight: 600;
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
 .need-name {
-  font-family: var(--mono);
-  font-size: 13px;
+  font: var(--type-body-m-strong);
   color: var(--text-primary);
 }
 
-.need-why {
-  margin-top: 6px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--text-primary);
+.need-meta {
+  font: var(--type-body-s);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .need-reason {
-  font-family: var(--mono);
-  font-size: 12px;
+  font: var(--type-mono-s);
   color: var(--status-waiting-fg);
 }
 
-.need-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 6px;
-  font-size: 13px;
+/* In a row the reason and meta sit on hover and selected fills too: text/secondary keeps 4.5:1 there. */
+.need .need-reason,
+.need[aria-selected='true'] .need-meta {
+  color: var(--text-secondary);
 }
 
-.need-actions a {
+.need-chip {
+  flex: none;
+}
+
+.needs-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin: 0;
+  font: var(--type-body-s);
+  color: var(--text-muted);
+}
+
+.needs-note-icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--status-ok-fg);
+}
+
+/* The review pane: a card that stays in view beside the queue. */
+
+.needs-pane {
+  position: sticky;
+  top: calc(var(--topbar-h, 56px) + var(--space-16));
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+  max-height: calc(100vh - var(--topbar-h, 56px) - var(--space-32));
+  overflow: auto;
+  padding: var(--space-20);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.needs-pane-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.needs-pane-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font: var(--type-body-s-strong);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.needs-pane-open:hover {
+  color: var(--text-primary);
+}
+
+.needs-pane-open:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--focus-ring);
+}
+
+.needs-pane-title {
+  margin: 0;
+  font: var(--type-title-m);
+  letter-spacing: var(--type-title-m-tracking);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.needs-pane-title .need-name {
+  font: inherit;
+}
+
+.needs-pane-meta {
+  margin: calc(-1 * var(--space-8)) 0 0;
+  font: var(--type-body-s);
+  color: var(--text-muted);
+}
+
+.needs-pane-meta code {
+  font: var(--type-mono-s);
+}
+
+.needs-pane-section {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.needs-pane-label {
+  margin: 0;
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.need-why {
+  margin: 0;
+  font: var(--type-body-m);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.needs-pane-links {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-s);
+}
+
+.needs-pane-links a {
   color: var(--accent-fg);
 }
 
 .need-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-8);
 }
 
 .need-command {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-8);
 }
 
 .need-command code {
   flex: 1;
   min-width: 0;
-  padding: 6px 8px;
+  padding: var(--space-6) var(--space-8);
   overflow-x: auto;
-  font-family: var(--mono);
-  font-size: 12px;
+  font: var(--type-mono-s);
   white-space: nowrap;
   background: var(--bg-sunken);
   border: 1px solid var(--border-default);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+}
+
+/* All clear (Figma 12): a check, what runs, and where to go. */
+
+.needs-clear {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-12);
+  padding: var(--space-48) var(--space-24);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  text-align: center;
+}
+
+.needs-clear-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  background: var(--status-ok-bg);
+  color: var(--status-ok-fg);
+}
+
+.needs-clear-title {
+  margin: var(--space-4) 0 0;
+  font: var(--type-title-m);
+  letter-spacing: var(--type-title-m-tracking);
+  color: var(--text-primary);
+}
+
+.needs-clear-text {
+  max-width: 64ch;
+  margin: 0;
+  font: var(--type-body-m);
+  color: var(--text-secondary);
+}
+
+.needs-clear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
+}
+
+[data-density='compact'] .need {
+  padding: var(--space-8) var(--space-12);
+}
+
+[data-density='compact'] .needs-pane {
+  padding: var(--space-16);
+}
+
+/* No room for the pane: one column, a row opens its page, no keys to show. */
+@media (max-width: 1023px) {
+  .needs-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .needs-pane,
+  .needs-keys {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .need {
+    flex-wrap: wrap;
+  }
+
+  .need-chip {
+    margin-left: 44px;
+  }
 }

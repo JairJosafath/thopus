@@ -13,7 +13,10 @@ areas and object pages_ says what it shows and why.
 restyled after the Figma file in [docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md)).
 A sidebar holds the project switcher, _Search or jump_ (⌘K or Ctrl+K, or /
 when not typing: any area, project or object the page watches, by kind, name
-and namespace) and the areas in groups: _Needs you_, with a count of what
+and namespace, and what the page can do there, in groups: Areas, Projects,
+Objects and Actions; in a project's area it searches that project, and Tab
+widens it to all; an action opens its form or the page that confirms it,
+never writing itself) and the areas in groups: _Needs you_, with a count of what
 waits; _Build_: Loop, Problems, Story, Work; _Operate_: Factory; and at the
 bottom About, Settings and the version running. Its button at the foot folds
 it to a rail of icons, remembered in this browser; below 768px it is a drawer
@@ -38,10 +41,11 @@ panel) is remembered in this browser.
 
 The page opens on _Needs you_ when it has items, else on _Story_:
 
-- **Needs you**, across all projects, in a group per project that folds
-  (remembered in this browser), with a chip per kind (Problem, Unit, Task,
-  Crew) and its count to show only those, the items two abreast on a wide
-  screen: what waits on a
+- **Needs you**, across all projects, as a queue and a review pane
+  ([docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md), wave 3). The
+  queue is grouped per project (each group folds, remembered in this browser),
+  with a chip per kind (Problem, Unit, Task, Crew) and its count to show only
+  those: what waits on a
   person, read only from status ([src/model/needs.ts](src/model/needs.ts)): a
   Problem needing input or a decision, a Unit that failed to scaffold or
   whose Standard update pull request waits, one whose Standard waits to come
@@ -50,16 +54,27 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   person's approval, failed or runs degraded (with the `kubectl patch` line
   that approves the version waiting), a Task blocked or failed (until a
   newer Task or a round answers it), a Crew that left a release to a person or
-  whose release run failed. Each item says why in the condition's own words,
-  since when, and where it is done: the object's page, a link out, or a
-  `kubectl` line to copy.
+  whose release run failed. A row says what waits, its reason and since when;
+  the pane beside it (a region named _Review_ and the item) says why in the
+  condition's own words, since when, and where it is done: the object's page,
+  a link out, a `kubectl` line to copy, or the answers the UI sends with
+  actions on. Rows hold no buttons. ↑/↓ or j/k move the selection, which a
+  screen reader hears, and Enter opens the object page; below 1024px, a phone
+  included, a row opens the object page instead. With nothing waiting it says
+  _Nothing waits on you_, how many Tasks run and Crews work, and offers _Open
+  Work_ and _New problem_.
 - **Loop** of one project: its software-development cycle drawn from the
-  resources alone ([src/model/loop.ts](src/model/loop.ts)), read only. A ring
-  of ten stages with a count each and, beside it, the items of the stage a
-  node selects (`tab=`; it opens on the first review that waits on a person
-  and has items, else the first stage with any), linked to their object
-  pages or out to the Git host; on a phone, the ring, a chip per stage, then
-  the stage: _Idea or bug_ (Problems Pending or
+  resources alone ([src/model/loop.ts](src/model/loop.ts)), read only. A rail
+  of ten stage tiles in three phases, _Plan_, _Build_ and _Ship_
+  ([src/model/loopRail.ts](src/model/loopRail.ts)), each with its count, the
+  way back from Monitor to Idea as a caption under it, and below it the items
+  of the stage a tile selects (`tab=`; it opens on the first review that waits
+  on a person and has items, else the first stage with any), linked to their
+  object pages or out to the Git host; an item at a person's stage has a
+  _Review_ button that opens its page over _Needs you_. Where the rail does
+  not fit it scrolls a phase at a time, its right edge fading; a narrow one
+  stacks the phases; on a phone a row of chips, one per stage, stands in for
+  it. The stages: _Idea or bug_ (Problems Pending or
   Planning), _Triage_, _Spec_ (Tasks by `spec.kind` and phase), _Reviewing the
   spec_ (a Spec Task `AwaitingApproval`; person), _Implement_, _Reviewing the
   code_, _Verify_ (Implement Tasks by phase), _Reviewing the product_ (deploys
@@ -67,23 +82,34 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   whose release run is Waiting or Running, deploys on their way) and _Monitor_
   (degraded or failed deploys with the bug the monitor filed, and how many are
   healthy). The two stages that wait on a person are drawn with a person's
-  icon and a dashed border.
-- **Problems** of one project, a grid of cards: a _Describe an app_ card whose _New problem_ opens the form that creates a Problem (an
-  idea and a name, suggested from the idea, and optionally its autopilot mode
-  and how many issues each of its crews works on at once), and a card per
+  icon and a dashed border; a stage with a failing deploy is drawn red.
+- **Problems** of one project, a grid of cards: a _Describe an app_ card whose _New problem_ opens the form that creates a Problem
+  (the idea in a composer with its autopilot mode and _Create problem_, ⌘↵ or
+  Ctrl+↵ sending it; a name suggested from the idea; optionally how many issues
+  each of its crews works on at once; and beside them _How it will run_, the
+  stages a Problem goes through, the person's drawn dashed), and a card per
   Problem with its name, phase, idea, what it waits for, its round and cost and
   its latest round in a line, which opens the Problem's page in the drawer.
-  The page has its
-  phase, what it waits for when it needs input, the planner's latest choices,
-  the objects and issues it made, each app's releases (on or off, the
-  latest tag linking to its Gitea release, and where it was published, linking to
-  the GitHub release, and how many issues its crew works on at once), its prompts (those not yet planned marked
-  _next round_), its repository and cost, a field to add a prompt, and a Pause or Resume
-  button that sets `spec.paused` (with `spec.pauseRuns` when its runs are paused
-  too) and a Pause runs or Resume runs button that sets `spec.pauseRuns`; while paused, the card shows its `Paused`
-  condition: which Tasks still run, or that nothing does. The forms check none
-  of the CRD's rules: submit is enabled for any non-empty input, and the API
-  server's message shows as is when it refuses. Only shown in a namespace with a Project.
+  The page ([docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md), wave 3,
+  #489) says its round, cost and autopilot under its name and has one _Pause_
+  menu whose items say what each stops: _Pause_ sets `spec.paused` (running
+  Tasks finish), _Pause runs_ sets `spec.pauseRuns` with it. While paused, a
+  banner under the head shows its `Paused` condition (which Tasks still run,
+  or that nothing does) with _Resume_ (unsetting `spec.pauseRuns` too when its
+  runs are paused) and _Pause runs_ or _Resume runs_. Overview is two columns
+  on a wide page, one in the drawer and on a phone. The main one: the
+  planner's question as a callout with the prompt field to answer it (a
+  Primary _Answer_, off until there is text), what else needs you, its rounds
+  as a timeline, newest first, the planner's latest choices, its issues, each
+  app's releases (on or off, the latest tag linking to its Gitea release, and
+  where it was published, linking to the GitHub release, and how many issues
+  its crew works on at once) and its requests, the prompt field to steer it
+  while nothing is asked, what it is and its settings. The side one: what it
+  made (each Unit with its phase), its prompts (those not yet planned marked
+  _next round_) and its repository and cost. Its tabs are Overview,
+  Conditions, Rounds and Related. The forms check none of the CRD's rules:
+  submit is enabled for any non-empty input, and the API server's message
+  shows as is when it refuses. Only shown in a namespace with a Project.
 - **Story** of one project: its story in one compact row (Problems, plan, model,
   repositories, Tasks and releases, each a link), then a plain list of the
   namespace's Problems ([src/components/ProblemList.tsx](src/components/ProblemList.tsx)),
@@ -99,12 +125,18 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   that can't pick up issues, which opens to the whole list; then tabs: _Board_
   (the Tasks by stage, each with its timeline), _Crews_ (each with its Agents
   and their models, the Task it works on and its ready and waiting issues),
-  _Releases_, and _Time & tokens_ (where the time goes across Tasks, and what
-  they used). Each Task and Crew opens its page.
-- **Factory**, a dashboard: a card for each part of the factory, healthy or
-  not, with restarts, CPU and memory; each node's usage; the last hour (API
-  server response, and the CPU and memory of all nodes together and of the
-  fullest of them) side by side; the agent slots and who waits for one.
+  _Releases_ (each Crew's last release with its runs, then a column per deploy
+  target its Unit ships to, saying what runs there), and _Time & tokens_
+  (where the time goes across Tasks, and what they used). Each Task and Crew
+  opens its page.
+- **Factory**, a dashboard: a chip with the worst thing the health says
+  (a node or part failing, then warnings: pressure, a degraded part, a node
+  at 85% or more); the last hour as Metric cards (CPU and memory of all
+  nodes together and of the fullest of them, the agent slots, the API
+  server's response), each chart the server's own samples, or words saying
+  why there are none; each node's usage; a card for each part of the
+  factory, healthy or not, with restarts, CPU and memory; the agent slots
+  and who waits for one.
 - **About**: the versions running, and links to the running release's design
   and release notes, and to the repository.
 
@@ -458,8 +490,8 @@ node scripts/screenshot.mjs http://localhost:3000/webshop/orders-api gitea-repo.
 Screenshots every view of the built UI in demo mode and live, against the
 end-to-end test's fake API (`test/fakeApi.mjs`) serving the demo fixture, at a
 fixed clock, so two runs of the same UI give the same pictures: the
-areas and each Task's page; each also with every `<details>`
-open, and the areas in the dark theme. A change that should
+areas, Work's tabs past the board, and each Task's page; each also with every
+`<details>` open, and the areas and Work's tabs in the dark theme. A change that should
 look the same compares its after with its before:
 
 ```

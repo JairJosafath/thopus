@@ -23,12 +23,13 @@ import {
 } from '../lib/prefs'
 import { AREAS, crumbScope, GROUP_LABELS, inNamespace, type Area, type AreaGroup } from '../model/areas'
 import { absoluteTime, formatDuration } from '../model/format'
-import type { PaletteItem } from '../model/search'
+import type { PaletteCommand, PaletteItem } from '../model/search'
 import { aboutLinks, type Versions } from '../model/versions'
 import { Account } from './Account'
 import { ChatPanel } from './ChatPanel'
 import { HealthDashboard } from './factory/Health'
 import { SlotsPanel } from './factory/Slots'
+import { runningTasks, slotQueue } from '../model/factory'
 import {
   BoardIcon,
   ProblemIcon,
@@ -85,6 +86,10 @@ export interface ShellProps {
   primaryAction?: ReactNode
   /** What Search or jump finds. */
   paletteItems: PaletteItem[]
+  /** The objects Search or jump finds are still loading. */
+  paletteLoading?: boolean
+  /** Opens what a Search or jump action names, such as the New problem form. */
+  onPaletteCommand?: (command: PaletteCommand) => void
   /** The project's Chat, on About and in Settings; unset when its namespace has none. */
   chat?: Chat
   /** The failed read of the Chats, if it failed. */
@@ -135,6 +140,8 @@ export function Shell({
   objectPage,
   primaryAction,
   paletteItems,
+  paletteLoading,
+  onPaletteCommand,
   chat,
   chatTroubles,
 }: ShellProps) {
@@ -333,7 +340,10 @@ export function Shell({
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         items={paletteItems}
-        onPick={(item) => go(item.target)}
+        scope={inNamespace(area) && namespace ? { namespace, title: projectTitle ?? namespace } : undefined}
+        loading={paletteLoading}
+        shortcut={onMac() ? '⌘K' : 'Ctrl K'}
+        onPick={(item) => (item.command ? onPaletteCommand?.(item.command) : go(item.target))}
       />
     </div>
   )
@@ -825,21 +835,24 @@ export function FactoryArea({
   onSelectTask: (key: string) => void
 }) {
   const now = useNow()
+  const queue = slotQueue(data.tasks)
+  const oldest = queue.reduce<number | undefined>((most, t) => {
+    const since = Date.parse(t.status?.slotWaitSince ?? '')
+    return Number.isNaN(since) ? most : Math.max(most ?? 0, now - since)
+  }, undefined)
   return (
     <div className="shell-page">
-      <header className="area-head">
-        <div>
-          <h1 className="area-title">Factory</h1>
-          <p className="area-caption">
-            Whether each part of the factory is healthy, the nodes’ usage over the last hour, and the agent slots.
-          </p>
-        </div>
-      </header>
       <HealthDashboard
         health={health}
         loaded={healthLoaded}
         troubles={healthTroubles}
         now={now}
+        slotUse={{
+          loaded: readOf(connection, RESOURCES.tasks),
+          running: runningTasks(data.tasks).length,
+          queued: queue.length,
+          oldestWaitMs: oldest,
+        }}
         slots={
           <SlotsPanel
             tasks={data.tasks}
