@@ -5,10 +5,10 @@ This file holds how thopus releases, the outcomes it works towards, and what
 and that role were retired on 2026-10-28, when the factory began to develop
 itself ([docs/plans/self-hosting.md](docs/plans/self-hosting.md)), so where
 this file says "the relay" or "the maintainer" below, read the factory's own
-Crew and the owner's sessions. The live state of
-each outcome, with its issues, is in the
-[milestones](https://github.com/JairJosafath/thopus/milestones); this file
-doesn't copy their issue lists.
+Crew and the owner's sessions. The milestones below were GitHub milestones
+of the archive (c4factory); this repository has none yet, so the table under
+*Milestones are outcomes, not versions* holds each outcome's state, and the
+plans and issues it links hold the work.
 
 ## What the project is for
 
@@ -60,7 +60,8 @@ comes first. The `priority/N` labels say it, 1 picked first:
 
 ## Milestones are outcomes, not versions
 
-Each milestone is a GitHub milestone with a *Done when*. Versions follow from
+Each milestone is an outcome with a *Done when*, a GitHub milestone where
+one exists. Versions follow from
 what lands, so no milestone is tied to a version number. Only work a user of
 the release would notice gets a milestone; work on the relay, `hack/`, the
 skills and the governance files doesn't.
@@ -136,7 +137,7 @@ All three come from [docs/design.md](docs/design.md):
 ## No project board
 
 There is no GitHub Project board. The relay keeps each issue's state in its
-labels, so a board would be a second copy that drifts. The milestones and the
-pinned *Maintainer report* issue already give the overview. A board would also
+labels, so a board would be a second copy that drifts. The milestone table
+above and the issues' labels already give the overview. A board would also
 need the `project` scope on the token, and access is reserved to the owner. If
 the owner wants a board to look at, the maintainer revisits this.
