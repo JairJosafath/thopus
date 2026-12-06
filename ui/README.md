@@ -3,7 +3,7 @@
 A view of a thopus project, drawn live from the custom resources.
 Milestone 6 in [the MVP plan](../docs/plans/done/mvp-v1.md): someone who has
 never used kubectl can read the story in a browser. It reads everything and,
-with actions off, changes only three things: it creates a Brief from an app
+with actions off, changes only three things: it creates a Problem from an app
 idea, adds a follow-up prompt to one ([docs/plans/done/brief.md](../docs/plans/done/brief.md)),
 and pauses or resumes one or its running Tasks ([docs/plans/done/upgrade-in-place.md](../docs/plans/done/upgrade-in-place.md)).
 With actions on it takes a few more (_Actions_ below). design.md's _The UI:
@@ -11,14 +11,14 @@ areas and object pages_ says what it shows and why.
 
 **The shell** ([docs/plans/done/ui-shell.md](../docs/plans/done/ui-shell.md)). A
 sidebar holds the project switcher and the areas in groups: _Needs you_, with
-a count of what waits; _Build_: Loop, Briefs, Story, Work; _Operate_: Factory;
+a count of what waits; _Build_: Loop, Problems, Story, Work; _Operate_: Factory;
 and at the bottom About, Settings and the versions running. Its button folds it
 to a rail of icons, remembered in this browser; below 768px it is a drawer
 behind the top bar's menu button. The sticky top bar says where you are, shows a
 _Demo data_ chip in demo mode (its popover says what that means and leaves
 it), how fresh the page is, _Search or jump_ (⌘K or Ctrl+K, or / when not
 typing: any area, project or object the page watches, by kind, name and
-namespace), the area's primary action (_New brief_ in the areas of one
+namespace), the area's primary action (_New problem_ in the areas of one
 project, opening the _Describe an app_ form in a modal) and the theme: System,
 Light or Dark, kept in `localStorage` and applied as `data-theme` on `<html>`
 before the first paint. _Settings_ (a modal) also sets the density
@@ -36,11 +36,11 @@ panel) is remembered in this browser.
 The page opens on _Needs you_ when it has items, else on _Story_:
 
 - **Needs you**, across all projects, in a group per project that folds
-  (remembered in this browser), with a chip per kind (Brief, Container, Task,
+  (remembered in this browser), with a chip per kind (Problem, Unit, Task,
   Crew) and its count to show only those, the items two abreast on a wide
   screen: what waits on a
   person, read only from status ([src/model/needs.ts](src/model/needs.ts)): a
-  Brief needing input or a decision, a Container that failed to scaffold or
+  Problem needing input or a decision, a Unit that failed to scaffold or
   whose Standard update pull request waits, one whose Standard waits to come
   into the repository it adopted (or whose Standard is missing, unpinned, has no
   template at its path or fails to render), or one whose deploy waits for a
@@ -56,7 +56,7 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   node selects (`tab=`; it opens on the first review that waits on a person
   and has items, else the first stage with any), linked to their object
   pages or out to the Git host; on a phone, the ring, a chip per stage, then
-  the stage: _Idea or bug_ (Briefs Pending or
+  the stage: _Idea or bug_ (Problems Pending or
   Planning), _Triage_, _Spec_ (Tasks by `spec.kind` and phase), _Reviewing the
   spec_ (a Spec Task `AwaitingApproval`; person), _Implement_, _Reviewing the
   code_, _Verify_ (Implement Tasks by phase), _Reviewing the product_ (deploys
@@ -65,11 +65,11 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   (degraded or failed deploys with the bug the monitor filed, and how many are
   healthy). The two stages that wait on a person are drawn with a person's
   icon and a dashed border.
-- **Briefs** of one project, a grid of cards: a _Describe an app_ card whose _New brief_ opens the form that creates a Brief (an
+- **Problems** of one project, a grid of cards: a _Describe an app_ card whose _New problem_ opens the form that creates a Problem (an
   idea and a name, suggested from the idea, and optionally its autopilot mode
   and how many issues each of its crews works on at once), and a card per
-  Brief with its name, phase, idea, what it waits for, its round and cost and
-  its latest round in a line, which opens the Brief's page in the drawer.
+  Problem with its name, phase, idea, what it waits for, its round and cost and
+  its latest round in a line, which opens the Problem's page in the drawer.
   The page has its
   phase, what it waits for when it needs input, the planner's latest choices,
   the objects and issues it made, each app's releases (on or off, the
@@ -81,19 +81,16 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   condition: which Tasks still run, or that nothing does. The forms check none
   of the CRD's rules: submit is enabled for any non-empty input, and the API
   server's message shows as is when it refuses. Only shown in a namespace with a Project.
-- **Story** of one project: its story in one compact row (Briefs, plan, model,
-  repositories, Tasks and releases, each a link), then two diagrams, which
-  take the width when the side panel is folded (remembered in this browser).
-  **System context** (C4 level 1): the People and SoftwareSystems, the
-  Relationships between them, each system's needs, KPIs and roll-up summary.
-  **Containers** (C4 level 2) of one system: its Containers and DataStores inside
-  a dashed boundary, with the People and other systems they are linked with
-  around it. Each Container shows its phase, repository, the templates it was
-  started from and who is working on it; hover for its checks (conditions) in
-  plain words. A box of a kind with a page opens it; the side panels show
-  the details of any other box, **who's working right now** (the Sessions per
-  Container, agent or human, Active or Stale, with the age of the last
-  heartbeat) and a legend.
+- **Story** of one project: its story in one compact row (Problems, plan, model,
+  repositories, Tasks and releases, each a link), then a plain list of the
+  namespace's Problems ([src/components/ProblemList.tsx](src/components/ProblemList.tsx)),
+  each with its phase (or _Hand-written_, for one without an idea) and its
+  Units: each Unit's display name, name, type and phase, the other Units it
+  uses and its Connectors as plain text (a Connector added after the scaffold
+  marked so), each Problem and Unit a link to its page. Beside it, in a panel
+  that folds (remembered in this browser), **who's working right now** (the
+  Sessions per Unit, agent or human, Active or Stale, with the age of the last
+  heartbeat, and the Crews' running Tasks).
 - **Work**, across all projects: the headline numbers, then one line of what
   needs a look, such as a Task waiting for an unavailable agent or a Crew
   that can't pick up issues, which opens to the whole list; then tabs: _Board_
@@ -108,8 +105,7 @@ The page opens on _Needs you_ when it has items, else on _Story_:
 - **About**: the versions running, and links to the running release's design
   and release notes, and to the repository.
 
-**Object pages.** Brief, Container, Crew, Task, Project, SoftwareSystem,
-Relationship, Session, Standard, Compute, Deployment, Bundle, Domain,
+**Object pages.** Problem, Unit, Crew, Task, Project, Session, Standard, Compute, Deployment, Bundle, Domain,
 GitProvider, DeployTarget, Benchmark and TestEnvironment each have
 a page, which opens in a drawer over the area it was opened from (Esc, × or
 Back closes it; _Open full page_ adds `full=1` for the page at full width), with the same header
@@ -124,14 +120,14 @@ _Activity_ (timeline, rounds and runs) and _Related_ (children and links out).
 The Task page adds its rounds,
 checks, review and agent runs, and the test environments its run holds a lease
 of, those its runs leased, and why its run waits for one; the Crew page its slots, Tasks, routes by label, schedules, the schedules its Standard proposes and last release;
-the Container page, for a Container with a Standard, when CI runs its full
+the Unit page, for a Unit with a Standard, when CI runs its full
 check (`spec.checks`), what its repository runs now and `ChecksApplied` when
 False, with a choice that sets it when actions are on; and where it ships:
 each `spec.deploy` entry's target, the version running and wanted, phase,
 health and URL, and for a version waiting for approval the `kubectl patch`
 line, or with actions on an Approve button. The DeployTarget page shows its
 tool and where (the `github` repository or the `gitlab` project), tier, approval, `Ready` and the
-Containers that ship to it, and of its credentials the Secret's name only; the
+Units that ship to it, and of its credentials the Secret's name only; the
 Project page lists its DeployTargets. The Project page also lists its
 TestEnvironments ([docs/plans/done/test-environments.md](../docs/plans/done/test-environments.md)),
 each with `Ready`, its live leases against `limits.maxLeases` and who holds
@@ -156,7 +152,7 @@ it can make.
 
 Everything updates as the resources change: the browser lists each kind, then
 watches it. The area on screen and the object open over it watch their kinds;
-the work of every project (Tasks, Crews, Containers, Sessions, Agents, Briefs)
+the work of every project (Tasks, Crews, Units, Sessions, Agents, Problems)
 is watched on every area, for the Needs you count and search.
 
 ## Run it
@@ -176,63 +172,64 @@ Without make: `npm ci`, then `kubectl proxy --port 8001` in one terminal and
 
 **Demo mode:** add `?demo=1` to the address (for example
 <http://localhost:5173/?demo=1>) to see a built-in version of the webshop story
-with every state: containers Pending, Scaffolding, Ready and Failed, agent and
-human Sessions, a Stale one, a Relationship added after scaffolding, and Crews
-working on issues, paused and waiting for their Container; and Briefs Planned,
-needing input and Planning. A Brief created or a prompt added there stays in the
+with every state: units Pending, Scaffolding, Ready and Failed, agent and
+human Sessions, a Stale one, a Connector added after scaffolding, and Crews
+working on issues, paused and waiting for their Unit; and Problems Planned,
+needing input and Planning, and one written by hand. A Problem created or a prompt added there stays in the
 page's memory, and one the CRD would refuse is refused there too, by the limits
 in `src/demo/limits.ts` that a test checks against `config/crd/bases/`. It
 needs no cluster and is clearly labelled as demo data.
 
 **The address** says what is on screen, so any page can be bookmarked or
-shared and Back works: `area=needs|briefs|story|work|factory|about`; an
+shared and Back works: `area=needs|problems|story|work|factory|about`; an
 object's page, `ns=<namespace>&kind=<Kind>&name=<name>`; and for Story and
-Briefs `project=<namespace>`, `view=containers` and `system=<name>`.
+Problems `project=<namespace>`.
 `?demo=1&area=work` shows Work with every state. Links from before the areas
 still work: `view=factory` opens Work (with `task=<namespace>/<name>`, that
-Task's page), and `view=`, `system=` or `project=` alone open Story; the page
+Task's page), and `view=`, `system=` or `project=` alone open Story (the
+system context and container views it had are gone: it lists Problems); the page
 rewrites the address to the area's.
 
 ## Read-only but for three writes
 
 The UI enforces nothing; the rules live in the CRDs and the operator. It reads
-every thopus kind and writes only three things: it creates a Brief, it
+every thopus kind and writes only three things: it creates a Problem, it
 appends a prompt to one, and it pauses or resumes one or its running Tasks.
 Three layers keep it that way:
 
 1. The browser sends GET requests to `/k8s/...` and `/k8s-watch`, plus the three
-   writes ([src/k8s/briefs.ts](src/k8s/briefs.ts)).
+   writes ([src/k8s/problems.ts](src/k8s/problems.ts)).
 2. [server.mjs](server.mjs) passes on only GET under `/apis/factory.thopus.io/`,
    and these writes:
-   - `POST .../namespaces/<ns>/briefs`, `Content-Type: application/json`: a
-     Brief, only into a namespace that holds a Project. Only its `name` (or
+   - `POST .../namespaces/<ns>/problems`, `Content-Type: application/json`: a
+     Problem, only into a namespace that holds a Project. Only its `name` (or
      `generateName`) and `spec` go upstream: no labels, annotations or owners.
-   - `PATCH .../namespaces/<ns>/briefs/<name>`, `Content-Type:
+   - `PATCH .../namespaces/<ns>/problems/<name>`, `Content-Type:
 application/json-patch+json`: a patch whose one operation is `add` at
-     `/spec/prompts/-`. When the Brief has no prompts yet, the server sends the
+     `/spec/prompts/-`. When the Problem has no prompts yet, the server sends the
      equivalent `add /spec/prompts`, guarded by a `test` of the
-     resourceVersion it read; a Brief that changed in between is answered
+     resourceVersion it read; a Problem that changed in between is answered
      with `409 Conflict`, and the same request again goes through.
    - the same `PATCH`, an `add` of `true` or `false` at `/spec/paused`, at
-     `/spec/pauseRuns`, or both in one patch: pause or resume a Brief or its
+     `/spec/pauseRuns`, or both in one patch: pause or resume a Problem or its
      running Tasks. The page sends both when it pauses the running Tasks, as the
-     CRD takes `pauseRuns` only with `paused`, and when it resumes a Brief whose
+     CRD takes `pauseRuns` only with `paused`, and when it resumes a Problem whose
      running Tasks are paused.
 
    A write whose `Origin` names another host is refused. Everything else is
    answered with 405 (other methods), 403 (other paths or bodies) or 415
    (another content type). It drops the browser's own headers (cookies,
    `Authorization`, impersonation) and adds its own credentials. Whether a
-   Brief or prompt is valid (lengths, names, append-only prompts) is the CRD's
+   Problem or prompt is valid (lengths, names, append-only prompts) is the CRD's
    to say; the page shows its answer.
 
 3. In the cluster, the ServiceAccount's reader ClusterRole allows only `get`,
-   `list` and `watch` on the `factory.thopus.io` resources (Briefs included), plus
+   `list` and `watch` on the `factory.thopus.io` resources (Problems included), plus
    `get` and `list` on nodes and their `metrics.k8s.io` figures for the health
    summary below, cluster-wide. Pods and theirs it may read only where the
    factory runs: a RoleBinding in each component's namespace, and one the
-   operator makes in each project namespace (`--ui-service-account`). A separate ClusterRole, `thopus-ui-brief-writer`, grants only
-   `create` and `patch` on `briefs`. No Secrets, no other writes.
+   operator makes in each project namespace (`--ui-service-account`). A separate ClusterRole, `thopus-ui-problem-writer`, grants only
+   `create` and `patch` on `problems`. No Secrets, no other writes.
 
 ### Actions: `ui.actions.enabled`
 
@@ -240,19 +237,19 @@ With the chart's `ui.actions.enabled` (off by default; design.md, _UI
 actions_), the server's action table (`ACTIONS` in [server.mjs](server.mjs))
 takes more writes, each one method, path, content type and body shape:
 
-| Kind      | Request              | Fields                                                                                                                                                                                                                                                                                                                                                                                                            |
-| --------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Brief     | `POST`, JSON         | a new Brief, as above                                                                                                                                                                                                                                                                                                                                                                                             |
-| Brief     | `PATCH`, JSON patch  | `add` at `/spec/prompts/-` alone, as above; or `add` of any of `/spec/paused`, `/spec/pauseRuns`, `/spec/autopilot`, `/spec/parallel`, `/spec/releases`; `/spec/releases` only after a `test` of `/metadata/resourceVersion`, and a Brief changed since that version is refused with `409 Conflict`                                                                                                               |
-| Brief     | `PATCH`, JSON patch  | a `test` of one whole `/spec/requestSources/N` entry as the page read it (the server compares it with the stored Brief, and a `409 Conflict` answers a stale page), then `add` or `remove` of that entry's `accepted` and `declined` alone: a list of 1 to 200 different positive integers; no other field, no entry added, removed or moved                                                                      |
-| Crew      | `PATCH`, JSON patch  | `add` of any of `/spec/paused`, `/spec/pauseRuns`, `/spec/parallel`, `/spec/tagReleases`, `/spec/prepareReleases`, `/spec/publishReleases` (or `remove` of it), `/spec/publishReleases` only after a `test` of `/metadata/resourceVersion`, and a Crew changed since that version is refused with `409 Conflict`                                                                                                  |
-| Crew      | `PATCH`, merge patch | one annotation alone: `factory.thopus.io/rerun-release`, or `factory.thopus.io/run-schedule`                                                                                                                                                                                                                                                                                                                      |
-| Crew      | `PATCH`, JSON patch  | one `add` at `/spec/schedules/-` alone, of an object of `name`, `cron`, `timeZone` and `goal`, each a string: a Standard's proposal, taken. For a Crew with no schedules the server sends `add` of the list instead, after a `test` of the `resourceVersion` it read, and answers a Crew that changed in between with `409 Conflict`: the same request again goes through. No schedule is set, changed or removed |
-| Container | `PATCH`, merge patch | one annotation alone: `factory.thopus.io/retry`, or the answer to its Standard's bump, `factory.thopus.io/standard-take` or `factory.thopus.io/standard-keep`                                                                                                                                                                                                                                                     |
-| Container | `PATCH`, JSON patch  | `add` at `/spec/checks`                                                                                                                                                                                                                                                                                                                                                                                           |
-| Container | `PATCH`, JSON patch  | the approval of a deploy: a `test` of `/spec/deploy/N/target` (a string), optionally a `test` of `/spec/deploy/N/approved` as it was, then its one write, `add` of a string at `/spec/deploy/N/approved`, the same N; the tests refuse a list reordered since the page read it, and an approval made since                                                                                                        |
-| Task      | `POST`, JSON         | `spec.kind: Implement` with `containerRef`, `agentRef`, `reviewerRef`, `goal`; only its name and spec go upstream                                                                                                                                                                                                                                                                                                 |
-| Standard  | `PATCH`, JSON patch  | `add` at `/spec/template/ref`                                                                                                                                                                                                                                                                                                                                                                                     |
+| Kind     | Request              | Fields                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Problem  | `POST`, JSON         | a new Problem, as above                                                                                                                                                                                                                                                                                                                                                                                           |
+| Problem  | `PATCH`, JSON patch  | `add` at `/spec/prompts/-` alone, as above; or `add` of any of `/spec/paused`, `/spec/pauseRuns`, `/spec/autopilot`, `/spec/parallel`, `/spec/releases`; `/spec/releases` only after a `test` of `/metadata/resourceVersion`, and a Problem changed since that version is refused with `409 Conflict`                                                                                                             |
+| Problem  | `PATCH`, JSON patch  | a `test` of one whole `/spec/requestSources/N` entry as the page read it (the server compares it with the stored Problem, and a `409 Conflict` answers a stale page), then `add` or `remove` of that entry's `accepted` and `declined` alone: a list of 1 to 200 different positive integers; no other field, no entry added, removed or moved                                                                    |
+| Crew     | `PATCH`, JSON patch  | `add` of any of `/spec/paused`, `/spec/pauseRuns`, `/spec/parallel`, `/spec/tagReleases`, `/spec/prepareReleases`, `/spec/publishReleases` (or `remove` of it), `/spec/publishReleases` only after a `test` of `/metadata/resourceVersion`, and a Crew changed since that version is refused with `409 Conflict`                                                                                                  |
+| Crew     | `PATCH`, merge patch | one annotation alone: `factory.thopus.io/rerun-release`, or `factory.thopus.io/run-schedule`                                                                                                                                                                                                                                                                                                                      |
+| Crew     | `PATCH`, JSON patch  | one `add` at `/spec/schedules/-` alone, of an object of `name`, `cron`, `timeZone` and `goal`, each a string: a Standard's proposal, taken. For a Crew with no schedules the server sends `add` of the list instead, after a `test` of the `resourceVersion` it read, and answers a Crew that changed in between with `409 Conflict`: the same request again goes through. No schedule is set, changed or removed |
+| Unit     | `PATCH`, merge patch | one annotation alone: `factory.thopus.io/retry`, or the answer to its Standard's bump, `factory.thopus.io/standard-take` or `factory.thopus.io/standard-keep`                                                                                                                                                                                                                                                     |
+| Unit     | `PATCH`, JSON patch  | `add` at `/spec/checks`                                                                                                                                                                                                                                                                                                                                                                                           |
+| Unit     | `PATCH`, JSON patch  | the approval of a deploy: a `test` of `/spec/deploy/N/target` (a string), optionally a `test` of `/spec/deploy/N/approved` as it was, then its one write, `add` of a string at `/spec/deploy/N/approved`, the same N; the tests refuse a list reordered since the page read it, and an approval made since                                                                                                        |
+| Task     | `POST`, JSON         | `spec.kind: Implement` with `unitRef`, `agentRef`, `reviewerRef`, `goal`; only its name and spec go upstream                                                                                                                                                                                                                                                                                                      |
+| Standard | `PATCH`, JSON patch  | `add` at `/spec/template/ref`                                                                                                                                                                                                                                                                                                                                                                                     |
 
 The server checks each body's shape and the JSON type of each value, not the
 values: limits and enums are the CRD's, and the API server's refusal comes
@@ -260,8 +257,8 @@ back as-is. The chart sets `UI_ACTIONS` from the values:
 
 - over port-forward (`ui.allowedHosts` empty), `service-account`: the UI's
   ServiceAccount makes the writes, bound to ClusterRole
-  `thopus-ui-actions` (`create` on briefs and tasks, `patch` on briefs,
-  crews, containers and standards) in place of the brief writer;
+  `thopus-ui-actions` (`create` on problems and tasks, `patch` on problems,
+  crews, units and standards) in place of the problem writer;
 - with `ui.auth.oidc`, `oidc`: each write is made as the person signed in
   (below), and the ServiceAccount has no write binding, only `impersonate`
   on users and groups; `ui.auth.oidc.actionGroups` binds
@@ -384,19 +381,18 @@ src/k8s/watch.ts        list-then-watch: NDJSON events, reconnect with backoff, 
 src/k8s/mux.ts          many watches over one connection
 src/k8s/sources.ts      one watcher per kind, combined into a story snapshot
 src/k8s/health.ts       polls /factory/health while Work or Factory is open
-src/k8s/briefs.ts       the three writes: create a Brief, add a prompt, pause or resume it or its running Tasks; a name from the idea
-src/model/story.ts      resources -> diagram model (boxes, arrows, roll-ups)
-src/model/layout.ts     a small layered layout and edge routing
+src/k8s/problems.ts       the three writes: create a Problem, add a prompt, pause or resume it or its running Tasks; a name from the idea
+src/model/units.ts      the Problems with their Units for Story's list, and who works on each Unit
 src/model/describe.ts   plain-language wording for phases, conditions and times
 src/model/factory.ts    Work: stages, timelines, stats, the board and the agent slots
 src/model/needs.ts      the Needs you items, from status
 src/model/lifecycle.ts  each kind's lifecycle and next step, for the object pages
-src/model/brief.ts      a Brief for display: phase, what it waits for, planned and waiting prompts
-src/model/deploys.ts    a DeployTarget's member, tier, approval and Ready; a Container's deploys and the approve patch
+src/model/problem.ts      a Problem for display: phase, what it waits for, planned and waiting prompts
+src/model/deploys.ts    a DeployTarget's member, tier, approval and Ready; a Unit's deploys and the approve patch
 src/model/testenvs.ts   a TestEnvironment's member, Ready, CredentialsValid, CI, leases against its limits, spend against its budget, test runs; a Task's leases
-src/demo/               the demo fixture; in demo mode the Brief writes stay in memory,
+src/demo/               the demo fixture; in demo mode the Problem writes stay in memory,
                         refused by the CRD's limits (limits.ts) as the API server would
-src/components/         the shell (Shell.tsx), the areas, the diagram and side panels;
+src/components/         the shell (Shell.tsx), the areas, Story's list and side panel;
                         objects/ holds the object pages, ObjectHeader.tsx their header
 ```
 
@@ -448,8 +444,8 @@ keep connections open never become "network idle", so the script waits for
 `load`, the selector and fonts, then `--delay` (300 ms by default).
 
 ```
-node scripts/screenshot.mjs 'http://localhost:8080/?area=story&view=containers' ../docs/screenshots/ui-containers.png --full --wait-for .node
-node scripts/screenshot.mjs 'http://localhost:8080/?demo=1' demo-dark.png --full --dark --wait-for .node
+node scripts/screenshot.mjs 'http://localhost:8080/?area=story' ../docs/screenshots/ui-units.png --full --wait-for .unit-row
+node scripts/screenshot.mjs 'http://localhost:8080/?demo=1&area=story' demo-dark.png --full --dark --wait-for .unit-row
 node scripts/screenshot.mjs http://localhost:3000/webshop/orders-api gitea-repo.png
 ```
 
@@ -457,10 +453,9 @@ node scripts/screenshot.mjs http://localhost:3000/webshop/orders-api gitea-repo.
 
 Screenshots every view of the built UI in demo mode and live, against the
 end-to-end test's fake API (`test/fakeApi.mjs`) serving the demo fixture, at a
-fixed clock, so two runs of the same UI give the same pictures: the system
-areas, each system's containers and each Task's page; in Story, every box
-without a page of its own selected in turn; each also with every `<details>`
-open, and the areas and containers in the dark theme. A change that should
+fixed clock, so two runs of the same UI give the same pictures: the
+areas and each Task's page; each also with every `<details>`
+open, and the areas in the dark theme. A change that should
 look the same compares its after with its before:
 
 ```
@@ -502,7 +497,7 @@ or record a terminal with `script`:
 make test 2>&1 | tee /tmp/make-test.txt
 node ui/scripts/term-shot.mjs /tmp/make-test.txt docs/screenshots/make-test.png --title "make test"
 
-kubectl get containers,sessions -n webshop | node ui/scripts/term-shot.mjs - docs/screenshots/kubectl-get.png --title "kubectl get" --no-wrap
+kubectl get units,sessions -n webshop | node ui/scripts/term-shot.mjs - docs/screenshots/kubectl-get.png --title "kubectl get" --no-wrap
 
 script -qc "make e2e" /tmp/e2e.txt >/dev/null
 node ui/scripts/term-shot.mjs /tmp/e2e.txt docs/screenshots/e2e.png --title "make e2e"

@@ -57,16 +57,9 @@ export interface LocalRef {
   name: string
 }
 
-export type ElementKind = 'Person' | 'SoftwareSystem' | 'Container' | 'DataStore'
-
-export interface ElementRef {
-  kind: ElementKind
-  name: string
-}
-
-export type ContainerType =
+export type UnitType =
   'static-site' | 'service' | 'job' | 'worker' | 'mobile-app' | 'cli' | 'extension' | 'operator' | 'function'
-export type ContainerPhase = 'Pending' | 'Scaffolding' | 'Ready' | 'Failed'
+export type UnitPhase = 'Pending' | 'Scaffolding' | 'Ready' | 'Failed'
 export type SessionPhase = 'Active' | 'Stale'
 export type Actor = 'agent' | 'human'
 
@@ -89,50 +82,33 @@ export interface Project extends K8sObject {
   spec?: {
     displayName?: string
     description?: string
-    /** The license its Containers are scaffolded with, unless their own spec.license says otherwise. */
+    /** The license its Units are scaffolded with, unless their own spec.license says otherwise. */
     license?: License
+    /** How the namespace's Problems lay out their Units when a Problem sets none; monorepo when unset. */
+    layout?: Layout
+    /** How the person likes solutions built, in plain sentences; a Problem's planner follows them unless it states its own. */
+    preferences?: string[]
   }
   status?: {
-    softwareSystems?: number
-    containers?: number
-    readyContainers?: number
-    activeSessions?: number
-    summary?: string
     /** The operator that last reconciled the Project, and the chart it was installed with. */
     factory?: { operatorVersion?: string; chartVersion?: string }
     conditions?: Condition[]
   }
 }
 
-export interface Person extends K8sObject {
-  spec?: { displayName?: string; description?: string }
+/** How a Problem's Units are laid out in repositories: one for all, or one each. */
+export type Layout = 'monorepo' | 'multirepo'
+
+/** Another Unit a Unit uses; bundles: it ships inside this one's releases. */
+export interface UnitUse {
+  unit: string
+  bundles?: boolean
 }
 
-export interface SoftwareSystem extends K8sObject {
-  spec?: {
-    /** Internal (the default): the factory builds its Containers. External: the story only names it. */
-    location?: 'Internal' | 'External'
-    displayName?: string
-    description?: string
-    needs?: string[]
-    kpis?: string[]
-    /** The Domains it is about, rendered into each of its Containers at their scaffold. */
-    domainRefs?: string[]
-  }
-  status?: {
-    containers?: number
-    readyContainers?: number
-    dataStores?: number
-    activeSessions?: number
-    summary?: string
-    conditions?: Condition[]
-  }
-}
-
-/** When a Container's CI runs its full check (design.md, Crews and releases, "The full check"). */
+/** When a Unit's CI runs its full check (design.md, Crews and releases, "The full check"). */
 export type ChecksMode = 'EveryChange' | 'BeforeRelease'
 
-/** One of a Standard's files in a Container's repository, at a ref of the Standard. */
+/** One of a Standard's files in a Unit's repository, at a ref of the Standard. */
 export interface StandardFile {
   path: string
   ref: string
@@ -145,9 +121,9 @@ export interface StandardFile {
   change?: string
 }
 
-/** A Container's status.standardAdoption (api/v1beta1 StandardAdoptionStatus). */
+/** A Unit's status.standardAdoption (api/v1beta1 StandardAdoptionStatus). */
 export interface StandardAdoption {
-  /** The Standard the pull request brings; empty reads as the one the Container names. */
+  /** The Standard the pull request brings; empty reads as the one the Unit names. */
   name?: string
   /** The Standard's template ref the pull request brings the files at. */
   ref: string
@@ -168,7 +144,7 @@ export interface StandardAdoption {
   stopped?: string
 }
 
-/** A Container's operations: what its deploy target's backups, recovery and alarms are rendered with. */
+/** A Unit's operations: what its deploy target's backups, recovery and alarms are rendered with. */
 export interface Operations {
   backups?: {
     /** Days of backups kept; 0 is point-in-time recovery only. */
@@ -188,12 +164,19 @@ export interface Operations {
   }
 }
 
-export interface Container extends K8sObject {
+export interface Unit extends K8sObject {
   spec: {
-    softwareSystemRef: LocalRef
+    /** The Problem it is part of, which owns it. */
+    problemRef: LocalRef
+    /** Where its code lives: a repository (its name when unset) and a path in it. */
+    place?: { repository?: string; path?: string }
+    /** The Connectors, by name, whose settings go into its repository at the scaffold. */
+    connectorRefs?: string[]
+    /** The other Units it uses. */
+    uses?: UnitUse[]
     displayName?: string
     description?: string
-    type: ContainerType
+    type: UnitType
     gitProviderRef: LocalRef
     /** Picks the four sides below instead; the API server takes one of bundleRef and frameworkRef. */
     bundleRef?: LocalRef
@@ -212,12 +195,12 @@ export interface Container extends K8sObject {
     /** Backups, recovery and alerts; any field left out takes its default. */
     operations?: Operations
     /** The DeployTargets each release ships to, in order (docs/plans/done/deploy.md). */
-    deploy?: ContainerDeploy[]
+    deploy?: UnitDeploy[]
     /** The license it is scaffolded with, over the Project's; read at the scaffold only (docs/plans/done/license.md). */
     license?: License
   }
   status?: {
-    phase?: ContainerPhase
+    phase?: UnitPhase
     /** The operations infra/operations.ts was last rendered with, every field filled in. */
     operations?: Operations
     /**
@@ -242,9 +225,9 @@ export interface Container extends K8sObject {
     scaffoldedDomains?: string[]
     /** What spec.bundleRef expanded to: the entries' names. */
     bundle?: { name: string; framework: string; standard?: string; compute?: string; deployment?: string }
-    appliedRelationships?: string[]
-    appliedConnectors?: { relationship: string; dataStore: string; connector: string }[]
-    /** The latest CI result on the default branch; only Containers with a Standard have it. */
+    /** The Connectors that went into the scaffold; Applied compares spec.connectorRefs with them. */
+    appliedConnectors?: string[]
+    /** The latest CI result on the default branch; only Units with a Standard have it. */
     checks?: CheckStatus
     /** Which ref of its Standard the repository's Standard files are at, and the update in flight. */
     standard?: {
@@ -287,17 +270,17 @@ export interface Container extends K8sObject {
     /** The newest release whose runs succeeded: the version an unpinned spec.deploy entry follows. */
     newestRelease?: string
     /** What runs at each of spec.deploy's targets, in its order. */
-    deploys?: ContainerDeployStatus[]
+    deploys?: UnitDeployStatus[]
     /** The accounts of the external Agents its Crews name, and the write access the operator gave, waits on or refused. */
-    outsideAccounts?: ContainerOutsideAccount[]
+    outsideAccounts?: UnitOutsideAccount[]
     activeSessions?: number
     observedGeneration?: number
     conditions?: Condition[]
   }
 }
 
-/** An external Agent's account on a Container's repository. */
-export interface ContainerOutsideAccount {
+/** An external Agent's account on a Unit's repository. */
+export interface UnitOutsideAccount {
   agent: string
   account: string
   state: 'Given' | 'NotInvited' | 'Refused'
@@ -306,9 +289,9 @@ export interface ContainerOutsideAccount {
   message?: string
 }
 
-/** One place a Container's releases ship to. */
-export interface ContainerDeploy {
-  /** The DeployTarget, in the Container's namespace. */
+/** One place a Unit's releases ship to. */
+export interface UnitDeploy {
+  /** The DeployTarget, in the Unit's namespace. */
   target: string
   /** An earlier entry's target: a version ships here only once that entry runs it. */
   after?: string
@@ -321,8 +304,8 @@ export interface ContainerDeploy {
 export type DeployPhase = 'Waiting' | 'Deploying' | 'Deployed' | 'Failed'
 export type DeployHealth = 'Healthy' | 'Progressing' | 'Degraded' | 'Unknown'
 
-/** What runs at one of a Container's targets. */
-export interface ContainerDeployStatus {
+/** What runs at one of a Unit's targets. */
+export interface UnitDeployStatus {
   target: string
   /** The version running there, as its tool last reported. */
   version?: string
@@ -339,12 +322,12 @@ export interface ContainerDeployStatus {
   since?: string
   /** The release's image at the target, host/repository@digest, once copied there (a github target's GHCR, a gitlab target's project registry). */
   image?: string
-  /** The bug the operator filed for a degraded or failed deploy of a version, in the Container's repository. */
-  issue?: ContainerDeployIssue
+  /** The bug the operator filed for a degraded or failed deploy of a version, in the Unit's repository. */
+  issue?: UnitDeployIssue
 }
 
-/** A bug the monitor filed for a deploy entry (api's ContainerDeployIssue). */
-export interface ContainerDeployIssue {
+/** A bug the monitor filed for a deploy entry (api's UnitDeployIssue). */
+export interface UnitDeployIssue {
   number: number
   version: string
   state: 'Degraded' | 'Failed'
@@ -352,7 +335,7 @@ export interface ContainerDeployIssue {
 }
 
 /**
- * A place Containers are shipped to: exactly one member says which tool owns
+ * A place Units are shipped to: exactly one member says which tool owns
  * it. Its Secret is named, never read: the UI's proxy serves only
  * factory.thopus.io, so no Secret data reaches the browser.
  */
@@ -361,10 +344,10 @@ export interface DeployTarget extends K8sObject {
     /**
      * Ships each release as a GitHub release of a repository: owner/name, on
      * github.com or, when url is set (https://host, a GitHub Enterprise
-     * Server), on that server, whose registry is containers.<host>;
-     * tagPrefix before each tag (unset: the Container's name and "-");
+     * Server), on that server, whose registry is units.<host>;
+     * tagPrefix before each tag (unset: the Unit's name and "-");
      * latest (default true) whether each release becomes Latest; source, set,
-     * commits the app's files at the tag into path (unset: the Container's
+     * commits the app's files at the tag into path (unset: the Unit's
      * name) under its own tagPrefix (unset: the path and "/").
      */
     github?: {
@@ -454,8 +437,8 @@ export interface TestEnvironmentTestRun {
   lease: string
   /** The Task whose run holds the lease. */
   holder?: string
-  /** The Container on whose repository the lease's branch is. */
-  container?: string
+  /** The Unit on whose repository the lease's branch is. */
+  unit?: string
   /** The request commit on the lease's branch, and the run's commit the app and tests were built from. */
   request: string
   commit?: string
@@ -547,28 +530,9 @@ export interface TestEnvironment extends K8sObject {
   }
 }
 
-export interface DataStore extends K8sObject {
-  spec: {
-    softwareSystemRef: LocalRef
-    displayName?: string
-    description?: string
-    connectorRef: LocalRef
-  }
-  status?: { conditions?: Condition[] }
-}
-
-export interface Relationship extends K8sObject {
-  spec: {
-    source: ElementRef
-    target: ElementRef
-    description?: string
-  }
-  status?: { conditions?: Condition[] }
-}
-
 export interface Session extends K8sObject {
   spec: {
-    containerRef: LocalRef
+    unitRef: LocalRef
     actor: Actor
     summary?: string
   }
@@ -584,11 +548,11 @@ export interface CatalogEntry extends K8sObject {
   spec: {
     displayName?: string
     description?: string
-    supportedTypes: ContainerType[]
+    supportedTypes: UnitType[]
     template: { url: string; ref: string; path?: string }
-    /** A Framework only: its template is its Container's deployment, so it takes no Compute or Deployment. */
+    /** A Framework only: its template is its Unit's deployment, so it takes no Compute or Deployment. */
     deploysItself?: boolean
-    /** A Framework only: its template renders infra/operations.ts from a Container's spec.operations. */
+    /** A Framework only: its template renders infra/operations.ts from a Unit's spec.operations. */
     readsOperations?: boolean
   }
 }
@@ -596,12 +560,12 @@ export interface CatalogEntry extends K8sObject {
 /** A Connector: a catalog entry that may name the Frameworks whose templates wire its files. */
 export interface Connector extends K8sObject {
   spec: CatalogEntry['spec'] & {
-    /** The Frameworks, by name, that wire it; a Container on any other is refused. Unset means no restriction. */
+    /** The Frameworks, by name, that wire it; a Unit on any other is refused. Unset means no restriction. */
     wiredBy?: string[]
   }
 }
 
-/** A Standard: a catalog entry with the coding rules and checks of a Container. */
+/** A Standard: a catalog entry with the coding rules and checks of a Unit. */
 export interface Standard extends K8sObject {
   spec: CatalogEntry['spec'] & {
     /** The Frameworks, by name, whose code it can check. */
@@ -609,7 +573,7 @@ export interface Standard extends K8sObject {
     /** Files agents must not change: a path, or a directory ending in "/". */
     protectedPaths?: string[]
     /**
-     * Recurring goals it proposes to the Crews of its Containers, each in the
+     * Recurring goals it proposes to the Crews of its Units, each in the
      * shape of a Crew's schedule. None runs: a Crew has one once its own
      * spec.schedules holds a schedule of that name.
      */
@@ -618,7 +582,7 @@ export interface Standard extends K8sObject {
 }
 
 /**
- * A Bundle: the four catalog entries a team picked together, which a Container
+ * A Bundle: the four catalog entries a team picked together, which a Unit
  * names instead of the four (docs/plans/done/catalog-bundles.md). It has no status:
  * what it supports is computed from its entries (model/choices.ts).
  */
@@ -635,9 +599,9 @@ export interface Bundle extends K8sObject {
 
 /**
  * A Domain: what a system is about, a template of Markdown rendered into each
- * of the system's Containers once, at their scaffold, under
+ * of the system's Units once, at their scaffold, under
  * docs/agents/domain/<name>/ (docs/plans/done/domains.md). It supports every
- * Container type, so it has no supportedTypes, and it has no status.
+ * Unit type, so it has no supportedTypes, and it has no status.
  */
 export interface Domain extends K8sObject {
   spec: {
@@ -702,11 +666,7 @@ export interface Chat extends K8sObject {
 /** Plural resource names, as used in API paths. */
 export const RESOURCES = {
   projects: 'projects',
-  people: 'people',
-  softwareSystems: 'softwaresystems',
-  containers: 'containers',
-  dataStores: 'datastores',
-  relationships: 'relationships',
+  units: 'units',
   sessions: 'sessions',
   frameworks: 'frameworks',
   connectors: 'connectors',
@@ -720,7 +680,7 @@ export const RESOURCES = {
   tasks: 'tasks',
   agents: 'agents',
   crews: 'crews',
-  briefs: 'briefs',
+  problems: 'problems',
   chats: 'chats',
   benchmarks: 'benchmarks',
   testEnvironments: 'testenvironments',
@@ -806,7 +766,7 @@ export interface BenchmarkRate {
 /** The same goals from one pinned commit under two or more Agent variants (docs/plans/done/measure-and-improve.md). */
 export interface Benchmark extends K8sObject {
   spec: {
-    containerRef: LocalRef
+    unitRef: LocalRef
     base: string
     goals: { goal?: string; issue?: number }[]
     variants: { name: string; implementerRef: LocalRef; reviewerRef?: LocalRef; verifierRef?: LocalRef }[]
@@ -871,22 +831,22 @@ export interface ScoreCriterion {
 export interface Task extends K8sObject {
   spec: {
     /**
-     * Implement (the default), Plan: a planning round of a Brief, Triage: a
+     * Implement (the default), Plan: a planning round of a Problem, Triage: a
      * triager's decision on a proposed issue, Spec: an issue's spec, written
      * in a pull request a person approves, or Score: a Scorer's judge run on
      * another Task's finished change.
      */
     kind?: 'Implement' | 'Plan' | 'Triage' | 'Spec' | 'Score'
-    /** Every Task but a Plan Task names its Container. */
-    containerRef?: LocalRef
-    /** A Plan Task names its Brief in place of a Container. */
-    briefRef?: LocalRef
+    /** Every Task but a Plan Task names its Unit. */
+    unitRef?: LocalRef
+    /** A Plan Task names its Problem in place of a Unit. */
+    problemRef?: LocalRef
     /** Implements the goal, and reviews it when there is no reviewerRef. */
     agentRef: LocalRef
     reviewerRef?: LocalRef
     /** Builds, starts and checks the change once the reviewer approved it, before it merges (phase Verifying). */
     verifierRef?: LocalRef
-    /** A Task has either a goal or an issue of its Container's repository. */
+    /** A Task has either a goal or an issue of its Unit's repository. */
     goal?: string
     issue?: number
     /** The protected paths a gated Task may change. */
@@ -1033,10 +993,10 @@ export interface Agent extends K8sObject {
 
 export type CrewPhase = 'Waiting' | 'Idle' | 'Working' | 'Paused'
 
-/** Who works on a Container's issues: up to spec.parallel Tasks at a time, lowest ready issue first. */
+/** Who works on a Unit's issues: up to spec.parallel Tasks at a time, lowest ready issue first. */
 export interface Crew extends K8sObject {
   spec: {
-    containerRef: LocalRef
+    unitRef: LocalRef
     displayName?: string
     description?: string
     implementer: LocalRef
@@ -1175,8 +1135,8 @@ export interface CrewRelease {
   runURL?: string
   /** When the operator last re-ran the release's failed runs. */
   rerunTime?: string
-  /** The bump issues filed in the Containers that bundle this one. */
-  bumps?: { container: string; issueURL?: string }[]
+  /** The bump issues filed in the Units that bundle this one. */
+  bumps?: { unit: string; issueURL?: string }[]
   publish?: {
     state: 'Pending' | 'Publishing' | 'Published' | 'Failed'
     url?: string
@@ -1194,12 +1154,12 @@ export interface CrewRelease {
   }
 }
 
-export type BriefPhase = 'Pending' | 'Planning' | 'Applying' | 'Planned' | 'NeedsInput' | 'Failed'
+export type ProblemPhase = 'HandWritten' | 'Pending' | 'Planning' | 'Applying' | 'Planned' | 'NeedsInput' | 'Failed'
 
-/** A Container the Brief made, or one spec.releases names, and how its releases go: copied from its Crew. */
-export interface BriefApp {
-  container: string
-  /** The Container's Crew; empty while it has none. */
+/** A Unit the Problem made, or one spec.releases names, and how its releases go: copied from its Crew. */
+export interface ProblemApp {
+  unit: string
+  /** The Unit's Crew; empty while it has none. */
   crew?: string
   /** On when the Crew tags releases. */
   releases: 'On' | 'Off'
@@ -1241,29 +1201,29 @@ export interface BriefApp {
 }
 
 /** Why an issue was handed back: no acceptance criteria, merged already, tried as often as a Crew does, its last Task failed, or a person did. */
-export type BriefFailedKind = 'unclear' | 'merged' | 'exhausted' | 'failed' | 'person' | 'byHand'
+export type ProblemFailedKind = 'unclear' | 'merged' | 'exhausted' | 'failed' | 'person' | 'byHand'
 
-/** An issue handed back to a person in the repository of a Container the Brief made, and why. */
-export interface BriefFailedIssue {
-  container: string
+/** An issue handed back to a person in the repository of a Unit the Problem made, and why. */
+export interface ProblemFailedIssue {
+  unit: string
   number: number
   title?: string
   url?: string
-  kind: BriefFailedKind
+  kind: ProblemFailedKind
   /** Why, in a sentence, such as the failed Task's message. */
   reason?: string
   /** How many Tasks the issue has had. */
   tries?: number
 }
 
-/** A Container whose releases the person asks for, and the GitHub repository they are published to. */
-export interface BriefRelease {
-  /** The Container, a DNS label. */
-  container: string
+/** A Unit whose releases the person asks for, and the GitHub repository they are published to. */
+export interface ProblemRelease {
+  /** The Unit, a DNS label. */
+  unit: string
   github: {
     /** owner/name */
     repository: string
-    /** The Secret in the Brief's namespace with the GitHub token. */
+    /** The Secret in the Problem's namespace with the GitHub token. */
     tokenSecretRef: LocalRef
   }
   tagPrefix?: string
@@ -1271,36 +1231,36 @@ export interface BriefRelease {
   latest?: boolean
   /** The folder its source goes to with each release; unset publishes none. */
   source?: PublishSource
-  /** Whether the Brief takes requests from the repository's GitHub issues, and whose; unset takes none. */
-  requests?: BriefRequests
+  /** Whether the Problem takes requests from the repository's GitHub issues, and whose; unset takes none. */
+  requests?: ProblemRequests
 }
 
-/** How a Brief takes requests: Off reads no issue, Ask waits for a person's yes, On lets each through. */
-export type BriefRequestsMode = 'Off' | 'Ask' | 'On'
+/** How a Problem takes requests: Off reads no issue, Ask waits for a person's yes, On lets each through. */
+export type ProblemRequestsMode = 'Off' | 'Ask' | 'On'
 
 /** Requests from a releases repository's GitHub issues: an open issue of one of authors, or of a member of teams. */
-export interface BriefRequests {
+export interface ProblemRequests {
   /** Unset is Off. */
-  mode?: BriefRequestsMode
+  mode?: ProblemRequestsMode
   /** GitHub logins. */
   authors?: string[]
   /** GitHub teams, org/slug. */
   teams?: string[]
   /** Ask: the issue numbers a person let through. */
   accepted?: number[]
-  /** The issue numbers a person turned down; the Brief says so on each and closes it. */
+  /** The issue numbers a person turned down; the Problem says so on each and closes it. */
   declined?: number[]
 }
 
 /** A Linear team and the label that makes its items requests. */
-export interface BriefLinearSource {
+export interface ProblemLinearSource {
   /** The team's key, the prefix of its items' keys (ENG in ENG-412). */
   team: string
   label: string
 }
 
 /** A Jira Cloud project and the label that makes its items requests. */
-export interface BriefJiraSource {
+export interface ProblemJiraSource {
   /** The https address people open, with no path. */
   site: string
   /** The site's ID at Atlassian. */
@@ -1308,7 +1268,7 @@ export interface BriefJiraSource {
   /** The project's key, the prefix of its items' keys (SHOP in SHOP-412). */
   project: string
   label: string
-  /** How the Brief closes an item, when the site's workflow differs from Jira's defaults. */
+  /** How the Problem closes an item, when the site's workflow differs from Jira's defaults. */
   close?: {
     completed?: { status?: string; resolution?: string }
     notPlanned?: { status?: string; resolution?: string }
@@ -1316,33 +1276,33 @@ export interface BriefJiraSource {
 }
 
 /**
- * A tracker a Brief takes requests from (spec.requestSources): exactly one of
+ * A tracker a Problem takes requests from (spec.requestSources): exactly one of
  * linear and jira. A request from it is named <name>:<key>, such as product:ENG-412.
  */
-export interface BriefRequestSource {
+export interface ProblemRequestSource {
   /** A DNS label. */
   name: string
-  linear?: BriefLinearSource
-  jira?: BriefJiraSource
-  /** The Secret in the Brief's namespace that only the operator reads. */
+  linear?: ProblemLinearSource
+  jira?: ProblemJiraSource
+  /** The Secret in the Problem's namespace that only the operator reads. */
   credentialsSecretRef: LocalRef
   /** Unset is Ask, the CRD's default. */
-  mode?: BriefRequestsMode
+  mode?: ProblemRequestsMode
   /** Ask: the item numbers a person let through (412 for ENG-412). */
   accepted?: number[]
-  /** The item numbers a person turned down; the Brief says so on each and closes it. */
+  /** The item numbers a person turned down; the Problem says so on each and closes it. */
   declined?: number[]
 }
 
 /** How far a request got: waiting for a person (Ask), for a round, in one, and after. */
-export type BriefRequestStage = 'Waiting' | 'Accepted' | 'Planning' | 'Planned' | 'Skipped' | 'Declined' | 'Released'
+export type ProblemRequestStage = 'Waiting' | 'Accepted' | 'Planning' | 'Planned' | 'Skipped' | 'Declined' | 'Released'
 
 /**
  * A GitHub issue, or an item of a spec.requestSources entry, taken as a request,
  * its text as it was when let through, and how far it got. It names either its
  * repository, or its source and key and no repository.
  */
-export interface BriefRequest {
+export interface ProblemRequest {
   /** owner/name on github.com, for a GitHub issue; unset for an item of a source. */
   repository?: string
   /** The name of the spec.requestSources entry the item is from. */
@@ -1357,10 +1317,10 @@ export interface BriefRequest {
   /** Empty while it waits in Ask. */
   body?: string
   url?: string
-  stage: BriefRequestStage
+  stage: ProblemRequestStage
   /** The round that took it; 0 or unset before one did. */
   round?: number
-  /** The issues it became, container#number. */
+  /** The issues it became, unit#number. */
   issues?: string[]
   /** The release its issues are filed in, such as v0.3.0. */
   release?: string
@@ -1369,26 +1329,26 @@ export interface BriefRequest {
   since?: string
 }
 
-/** Whether a Brief tends its handed-back work by itself: Off, Ask (decides and asks you) or On (applies). */
-export type BriefAutopilot = 'Off' | 'Ask' | 'On'
+/** Whether a Problem tends its handed-back work by itself: Off, Ask (decides and asks you) or On (applies). */
+export type ProblemAutopilot = 'Off' | 'Ask' | 'On'
 
-/** What a Brief's item is: a failed issue, a Task, Crew or Container it made, or a request from GitHub. */
-export type BriefItemKind = 'Issue' | 'Task' | 'Crew' | 'Container' | 'Request'
+/** What a Problem's item is: a failed issue, a Task, Crew or Unit it made, or a request from GitHub. */
+export type ProblemItemKind = 'Issue' | 'Task' | 'Crew' | 'Unit' | 'Request'
 
-/** An item the Brief leaves alone for now, as it may heal by itself, and when it acts if it hasn't. */
-export interface BriefHealing {
-  kind: BriefItemKind
-  /** The item's name; container#number for an issue. */
+/** An item the Problem leaves alone for now, as it may heal by itself, and when it acts if it hasn't. */
+export interface ProblemHealing {
+  kind: ProblemItemKind
+  /** The item's name; unit#number for an issue. */
   name: string
   reason?: string
-  /** When the Brief acts if it hasn't healed; unset when it acts only once the item changes. */
+  /** When the Problem acts if it hasn't healed; unset when it acts only once the item changes. */
   actsAt?: string
 }
 
-/** An item only the person can decide: the question, what the Brief would do and why. */
-export interface BriefNeedsYou {
-  kind: BriefItemKind
-  /** The item's name; container#number for an issue, owner/name#number for a request. */
+/** An item only the person can decide: the question, what the Problem would do and why. */
+export interface ProblemNeedsYou {
+  kind: ProblemItemKind
+  /** The item's name; unit#number for an issue, owner/name#number for a request. */
   name: string
   question: string
   recommend?: string
@@ -1396,9 +1356,9 @@ export interface BriefNeedsYou {
   since?: string
 }
 
-/** A failed issue a round answered, as the Brief remembers it. */
-export interface BriefTendedIssue {
-  container: string
+/** A failed issue a round answered, as the Problem remembers it. */
+export interface ProblemTendedIssue {
+  unit: string
   number: number
   answer: 'retry' | 'close' | 'wait' | 'ask'
   why?: string
@@ -1408,11 +1368,23 @@ export interface BriefTendedIssue {
   round: number
 }
 
-/** An app idea in plain words, steered by follow-up prompts; a planner Agent turns it into the model, round by round. */
-export interface Brief extends K8sObject {
+/**
+ * What a person wants solved. With an idea, in plain words and steered by
+ * follow-up prompts, a planner Agent turns it into Units, round by round;
+ * without one it is hand-written: its Units are written by hand and no planner runs.
+ */
+export interface Problem extends K8sObject {
   spec: {
-    /** What the app is for and who uses it; it can't change. */
-    idea: string
+    /** What the app is for and who uses it; it can't change. Unset: hand-written. */
+    idea?: string
+    displayName?: string
+    description?: string
+    /** The Domains it is about, rendered into each of its Units at their scaffold. */
+    domainRefs?: string[]
+    /** How its Units are laid out in repositories; the Project's, else monorepo, when unset. */
+    layout?: Layout
+    /** How the person likes it built, in plain sentences, for its planner. */
+    preferences?: string[]
     /** Follow-ups, oldest first; only ever appended, the oldest planned ones retired by the write that appends to a full list. */
     prompts?: string[]
     /** How many of the oldest prompts were taken out of prompts once planned; only grows. */
@@ -1420,22 +1392,24 @@ export interface Brief extends K8sObject {
     agents?: { planner?: LocalRef; implementer?: LocalRef; reviewer?: LocalRef; designer?: LocalRef }
     gitProviderRef?: LocalRef
     /** Whether it tends its handed-back work by itself; unset is the operator's default. */
-    autopilot?: BriefAutopilot
-    /** How many issues each Crew the Brief made works on at once; unset is the operator's default. */
+    autopilot?: ProblemAutopilot
+    /** How many issues each Crew the Problem made works on at once; unset is the operator's default. */
     parallel?: number
-    /** The Containers whose releases are published to GitHub; each entry turns releases on for its Container's Crew. */
-    releases?: BriefRelease[]
-    /** Trackers the Brief takes requests from, besides the GitHub issues of a releases repository: a Linear team or a Jira project each. */
-    requestSources?: BriefRequestSource[]
-    /** Pauses the Brief and every Crew it made; a Task already started runs to its end. The Paused condition says what still runs. */
+    /** The Units whose releases are published to GitHub; each entry turns releases on for its Unit's Crew. */
+    releases?: ProblemRelease[]
+    /** Trackers the Problem takes requests from, besides the GitHub issues of a releases repository: a Linear team or a Jira project each. */
+    requestSources?: ProblemRequestSource[]
+    /** Pauses the Problem and every Crew it made; a Task already started runs to its end. The Paused condition says what still runs. */
     paused?: boolean
     /** With paused, also pauses running Tasks, its Crews' and its planner's, at their next tool boundary; unset, each resumes where it stopped. */
     pauseRuns?: boolean
   }
   status?: {
-    phase?: BriefPhase
-    /** The mode the Brief runs in, set every reconcile: spec.autopilot, or the operator's default when that is unset. */
-    autopilot?: BriefAutopilot
+    phase?: ProblemPhase
+    /** The Domains it names that exist, by name. */
+    domains?: string[]
+    /** The mode the Problem runs in, set every reconcile: spec.autopilot, or the operator's default when that is unset. */
+    autopilot?: ProblemAutopilot
     /** The round running now or last run; 0 before the first. */
     round?: number
     /** How many of spec.prompts the running or last round took. */
@@ -1444,26 +1418,26 @@ export interface Brief extends K8sObject {
     promptsPlanned?: number
     /** What the planner chose in the last round, in plain words. */
     choices?: string[]
-    /** The objects the Brief made, over all rounds. */
+    /** The objects the Problem made, over all rounds. */
     created?: { kind: string; name: string }[]
-    /** The issues the Brief filed, over all rounds. */
+    /** The issues the Problem filed, over all rounds. */
     issues?: { repository: string; number: number; url?: string; title?: string; round?: number; n?: number }[]
-    /** Reviewers' suggestions waiting in the repositories of the Containers the Brief made: at most 50, by container then number. */
-    suggestions?: { container: string; number: number; title?: string; url?: string; criteria?: boolean }[]
+    /** Reviewers' suggestions waiting in the repositories of the Units the Problem made: at most 50, by unit then number. */
+    suggestions?: { unit: string; number: number; title?: string; url?: string; criteria?: boolean }[]
     /** How many reviewer suggestions wait in all; can exceed the listed ones. */
     suggestionsWaiting?: number
-    /** Issues handed back to a person (status/needs-human) in the repositories of the Containers the Brief made: at most 50, by container then number. */
-    failed?: BriefFailedIssue[]
+    /** Issues handed back to a person (status/needs-human) in the repositories of the Units the Problem made: at most 50, by unit then number. */
+    failed?: ProblemFailedIssue[]
     /** How many failed issues wait for an answer in all; can exceed the listed ones. */
     failedWaiting?: number
-    /** What the Brief made that it leaves alone for now, and when it acts; empty while autopilot is Off. */
-    attention?: BriefHealing[]
+    /** What the Problem made that it leaves alone for now, and when it acts; empty while autopilot is Off. */
+    attention?: ProblemHealing[]
     /** What only the person can decide, oldest first, at most 50; empty while autopilot is Off. */
-    needsYou?: BriefNeedsYou[]
+    needsYou?: ProblemNeedsYou[]
     /** How many items need the person in all; can exceed the listed ones. */
     needsYouWaiting?: number
     /** The GitHub issues taken as requests and still open, oldest first, at most 50. */
-    requests?: BriefRequest[]
+    requests?: ProblemRequest[]
     /** How many requests are open in all; can exceed the listed ones. */
     requestsWaiting?: number
     /**
@@ -1476,12 +1450,12 @@ export interface Brief extends K8sObject {
     /** The requests the running or last round took, owner/name#number. */
     roundRequests?: string[]
     /** The failed issues rounds answered, at most 50. */
-    tended?: BriefTendedIssue[]
+    tended?: ProblemTendedIssue[]
     /** The last tending round: a round with no new prompt that decides the failed issues. */
     tendRound?: number
     lastTendTime?: string
-    /** A line per Container the Brief made, then one per spec.releases entry naming none it made. */
-    apps?: BriefApp[]
+    /** A line per Unit the Problem made, then one per spec.releases entry naming none it made. */
+    apps?: ProblemApp[]
     /** One entry per round, oldest first. */
     history?: {
       round: number
@@ -1499,7 +1473,7 @@ export interface Brief extends K8sObject {
       /** The planner's question, when the round asked for input. */
       needsInput?: string
     }[]
-    /** The Brief's own repository, where every round's plan is kept. */
+    /** The Problem's own repository, where every round's plan is kept. */
     repositoryURL?: string
     /** What planning cost over all rounds, in thousandths of a US dollar. */
     costMilliUSD?: number
@@ -1508,7 +1482,7 @@ export interface Brief extends K8sObject {
     /** What the planner runs used, in tokens, over all rounds. */
     tokens?: TokenUsage
     observedGeneration?: number
-    /** Planned, and NeedsInput: while True, its message says what the Brief waits for; Requests: whether the issues of the repositories that take requests can be read. */
+    /** Planned, and NeedsInput: while True, its message says what the Problem waits for; Requests: whether the issues of the repositories that take requests can be read. */
     conditions?: Condition[]
   }
 }

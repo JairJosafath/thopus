@@ -43,14 +43,13 @@ describe('accessibility of the UI', () => {
     const obj = (kind, name) => [`${kind} ${name}`, `ns=${ns}&kind=${kind}&name=${name}`, 'region']
     pages = [
       ['Needs you', 'area=needs', 'heading'],
-      ['Briefs', 'area=briefs', 'heading'],
-      ['System context: the big picture', 'area=story', 'heading'],
-      ['Containers of Webshop Core', 'area=story&view=containers&system=webshop-core', 'heading'],
+      ['Problems', 'area=problems', 'heading'],
+      ['Problems and their units', 'area=story', 'heading'],
       ['Tasks', 'area=work', 'heading'],
       ['Agent slots', 'area=factory', 'heading'],
       ['About this factory', 'area=about', 'heading'],
-      obj('Brief', story.briefs[0].metadata.name),
-      obj('Container', 'storefront'),
+      obj('Problem', story.problems[0].metadata.name),
+      obj('Unit', 'storefront'),
       obj('Crew', story.crews[0].metadata.name),
       obj('Task', story.tasks[0].metadata.name),
       obj('Project', ns),
@@ -119,8 +118,8 @@ describe('accessibility of the UI', () => {
             if (!el || el === globalThis.document.body) return undefined
             const css = globalThis.getComputedStyle(el)
             const ring = css.outlineStyle !== 'none' && parseFloat(css.outlineWidth) >= 2
-            // A diagram box draws its ring as a box-shadow, or as the stroke of its shape.
-            const drawn = css.boxShadow !== 'none' || el.classList.contains('node')
+            // A control may draw its ring as a box-shadow.
+            const drawn = css.boxShadow !== 'none'
             const id = `${el.tagName.toLowerCase()}${el.className ? `.${String(el.className).split(' ').join('.')}` : ''} "${(el.textContent ?? '').trim().slice(0, 40)}"`
             return { id, marked: ring || drawn }
           })

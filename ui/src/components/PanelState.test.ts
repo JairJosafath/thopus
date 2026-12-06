@@ -2,13 +2,13 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { DEMO_NAMESPACE } from '../demo/fixture'
-import type { Problem } from '../k8s/sources'
+import type { Trouble } from '../k8s/sources'
 import type { Crew } from '../k8s/types'
 import { crewSummaries } from '../model/crews'
 import { CrewsPanel } from './factory/Crews'
 import { PanelState, type PanelStateProps } from './PanelState'
 
-const forbidden: Problem = {
+const forbidden: Trouble = {
   what: 'crews',
   code: 403,
   message: 'crews.factory.thopus.io is forbidden',
@@ -43,7 +43,7 @@ describe('PanelState', () => {
 
   it('says a failed read with its fix instead of loading forever, or calling the panel empty', () => {
     for (const props of [{ loaded: false }, { empty: true }]) {
-      const html = state({ ...props, problems: [forbidden] })
+      const html = state({ ...props, troubles: [forbidden] })
       expect(html).toContain('role="alert"')
       expect(text(html)).toContain('Could not read crews. The UI is not allowed to read these.')
       expect(text(html)).toContain('(403: crews.factory.thopus.io is forbidden)')
@@ -52,7 +52,7 @@ describe('PanelState', () => {
   })
 
   it('keeps what was read before a read failed, under the failure', () => {
-    const html = state({ problems: [forbidden] })
+    const html = state({ troubles: [forbidden] })
     expect(text(html)).toContain('Could not read crews.')
     expect(html.indexOf('Could not read')).toBeLessThan(html.indexOf('the Crews</ul>'))
   })
@@ -70,15 +70,15 @@ describe('PanelState', () => {
 describe('the Crews panel', () => {
   const crew: Crew = {
     metadata: { name: 'orders-api', namespace: DEMO_NAMESPACE },
-    spec: { containerRef: { name: 'orders-api' }, implementer: { name: 'dev' }, reviewer: { name: 'rev' } },
+    spec: { unitRef: { name: 'orders-api' }, implementer: { name: 'dev' }, reviewer: { name: 'rev' } },
   }
-  const render = (crews: Crew[], loaded: boolean, problems?: Problem[]) =>
+  const render = (crews: Crew[], loaded: boolean, troubles?: Trouble[]) =>
     text(
       renderToStaticMarkup(
         createElement(CrewsPanel, {
           crews: crewSummaries(crews, [], []),
           loaded,
-          problems,
+          troubles,
           onSelectTask: () => {},
           pageHref: () => undefined,
         }),

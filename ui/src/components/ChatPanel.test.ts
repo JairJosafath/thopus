@@ -1,13 +1,13 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import type { Problem } from '../k8s/sources'
+import type { Trouble } from '../k8s/sources'
 import type { Chat } from '../k8s/types'
 import { demoFactory } from '../demo/factoryFixture'
 import { chatOf } from '../model/chat'
 import { ChatPanel } from './ChatPanel'
 
-const render = (chat?: Chat, problems?: Problem[]) => renderToStaticMarkup(createElement(ChatPanel, { chat, problems }))
+const render = (chat?: Chat, troubles?: Trouble[]) => renderToStaticMarkup(createElement(ChatPanel, { chat, troubles }))
 
 const webshop: Chat = {
   metadata: { name: 'webshop', namespace: 'webshop' },

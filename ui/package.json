@@ -2,7 +2,7 @@
   "name": "thopus-ui",
   "private": true,
   "version": "0.1.0",
-  "description": "UI for thopus: draws the story from the custom resources, live through watches; with actions off, its only writes create a Brief, add a prompt to one, and pause or resume one.",
+  "description": "UI for thopus: draws the story from the custom resources, live through watches; with actions off, its only writes create a Problem, add a prompt to one, and pause or resume one.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -20,7 +20,7 @@
     "test": "vitest run && node --test test/server.test.mjs test/health.test.mjs test/ansi.test.mjs test/browser.test.mjs test/check-native.test.mjs test/vite-config.test.mjs",
     "test:unit": "vitest run",
     "test:node": "node --test test/server.test.mjs test/health.test.mjs test/ansi.test.mjs test/browser.test.mjs test/check-native.test.mjs test/vite-config.test.mjs",
-    "test:e2e": "npm run build && node --test test/bundle.test.mjs test/live.e2e.mjs test/shell.e2e.mjs test/needs.e2e.mjs test/container-actions.e2e.mjs test/standard-actions.e2e.mjs test/brief-actions.e2e.mjs test/requests.e2e.mjs test/crew.e2e.mjs test/a11y.e2e.mjs test/states.e2e.mjs",
+    "test:e2e": "npm run build && node --test test/bundle.test.mjs test/live.e2e.mjs test/shell.e2e.mjs test/needs.e2e.mjs test/unit-actions.e2e.mjs test/standard-actions.e2e.mjs test/problem-actions.e2e.mjs test/requests.e2e.mjs test/crew.e2e.mjs test/a11y.e2e.mjs test/states.e2e.mjs",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "screenshot": "node scripts/screenshot.mjs",
     "screenshot:views": "npm run build && node scripts/views.mjs",

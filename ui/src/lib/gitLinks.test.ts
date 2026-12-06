@@ -37,7 +37,7 @@ describe('isInClusterURL', () => {
 })
 
 describe('withPublicLinks', () => {
-  const container = {
+  const unit = {
     metadata: { name: 'orders-api' },
     spec: { template: { url: 'http://gitea.gitea.svc.cluster.local:3000/templates/go' } },
     status: {
@@ -48,20 +48,20 @@ describe('withPublicLinks', () => {
   }
 
   it('rewrites the strings that start with the address in each status, and nothing in spec', () => {
-    const data = { containers: [container], project: { status: { url: links[0].from } }, namespace: 'apps' }
+    const data = { units: [unit], project: { status: { url: links[0].from } }, namespace: 'apps' }
     const out = withPublicLinks(data, links)
-    expect(out.containers[0].status.repositoryURL).toBe('https://git.example.com/apps/orders-api')
-    expect(out.containers[0].status.conditions[0].message).toBe(container.status.conditions[0].message)
-    expect(out.containers[0].status.count).toBe(2)
-    expect(out.containers[0].spec).toBe(container.spec)
+    expect(out.units[0].status.repositoryURL).toBe('https://git.example.com/apps/orders-api')
+    expect(out.units[0].status.conditions[0].message).toBe(unit.status.conditions[0].message)
+    expect(out.units[0].status.count).toBe(2)
+    expect(out.units[0].spec).toBe(unit.spec)
     expect(out.project.status.url).toBe('https://git.example.com')
     expect(out.namespace).toBe('apps')
     // The input is not changed.
-    expect(container.status.repositoryURL).toBe('http://gitea.gitea.svc.cluster.local:3000/apps/orders-api')
+    expect(unit.status.repositoryURL).toBe('http://gitea.gitea.svc.cluster.local:3000/apps/orders-api')
   })
 
   it('returns the same data without links', () => {
-    const data = { containers: [container] }
+    const data = { units: [unit] }
     expect(withPublicLinks(data, undefined)).toBe(data)
     expect(withPublicLinks(data, [])).toBe(data)
   })

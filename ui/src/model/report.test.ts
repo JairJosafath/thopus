@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../k8s/types'
-import { formatCost, formatCostChange } from './brief'
+import { formatCost, formatCostChange } from './problem'
 import { factoryStats, median, STAGES, taskSegments, time, timeByStage } from './factory'
 import { factoryMetrics, mergedChange } from './metrics'
 import { scorerRates } from './scores'
@@ -77,7 +77,7 @@ interface Report {
   }[]
   mergedTasks: {
     namespace: string
-    container: string
+    unit: string
     task: string
     pullRequest?: number
     standardChange?: number

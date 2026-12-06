@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LiveBriefWriter } from './briefs'
+import { LiveProblemWriter } from './problems'
 import { fetchSession, needsSignIn, signInHref, signOut } from './session'
 import { ApiError } from './watch'
 
@@ -34,14 +34,14 @@ describe('the UI session', () => {
   })
 
   it('signs in and comes back to the page it left', () => {
-    expect(signInHref('/ui/login', '/?project=shop&view=containers')).toBe(
-      '/ui/login?return=%2F%3Fproject%3Dshop%26view%3Dcontainers',
+    expect(signInHref('/ui/login', '/?project=shop&view=units')).toBe(
+      '/ui/login?return=%2F%3Fproject%3Dshop%26view%3Dunits',
     )
   })
 
   it('takes a 401 as "sign in", and no other refusal', async () => {
     const fetchImpl = async () => new Response(JSON.stringify(UNAUTHORIZED), { status: 401 })
-    const err = await new LiveBriefWriter('k8s', fetchImpl).addPrompt('shop', 'webshop', 'more tests').catch((e) => e)
+    const err = await new LiveProblemWriter('k8s', fetchImpl).addPrompt('shop', 'webshop', 'more tests').catch((e) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect(err.message).toBe(UNAUTHORIZED.message)
     expect(needsSignIn(err)).toBe(true)

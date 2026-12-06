@@ -1,18 +1,18 @@
 // What a person does to a Crew from its page (design.md, UI actions): pause or
 // resume it or its running Tasks, set how many issues it works on at once, its release settings,
 // re-run its last release's failed runs, run one of its schedules now, and
-// take a schedule its Container's Standard proposes. Shown only when the UI server
+// take a schedule its Unit's Standard proposes. Shown only when the UI server
 // takes actions; with OIDC and nobody signed in, a "Sign in" link instead. The
 // API server decides each write; a refusal shows its message. Where a Crew
-// publishes is its Brief's when the Brief sets it: the form changes the
-// Brief's spec.releases entry, and a Crew changed under its Brief gets the two
+// publishes is its Problem's when the Problem sets it: the form changes the
+// Problem's spec.releases entry, and a Crew changed under its Problem gets the two
 // ways to settle it.
 
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import type { BriefWriter } from '../../k8s/briefs'
+import type { ProblemWriter } from '../../k8s/problems'
 import {
-  briefReleases,
-  briefTarget,
+  problemReleases,
+  problemTarget,
   publishPatch,
   publishValue,
   releasePatch,
@@ -20,16 +20,16 @@ import {
   settledEdits,
   sourceTagPrefix,
   takenSchedule,
-  type BriefTarget,
+  type ProblemTarget,
   type CrewReleaseSettings,
   type CrewWriter,
 } from '../../k8s/crews'
-import type { Brief, Crew, CrewSchedule, PublishSource } from '../../k8s/types'
-import { pauseRunsAction } from '../../model/brief'
+import type { Problem, Crew, CrewSchedule, PublishSource } from '../../k8s/types'
+import { pauseRunsAction } from '../../model/problem'
 import { SignInLink } from '../Account'
-import { writeError, type WriteError } from '../briefs/errors'
-import { FormError } from '../briefs/PromptForm'
-import '../briefs.css'
+import { writeError, type WriteError } from '../problems/errors'
+import { FormError } from '../problems/PromptForm'
+import '../problems.css'
 
 /** Says that acting on the Crew needs a person signed in, with the link. */
 export function SignInToAct() {
@@ -165,27 +165,27 @@ export function ParallelForm({ crew, writer }: { crew: Crew; writer: CrewWriter 
  * The release settings: tag, prepare, and where to publish with the name of
  * the Secret that holds the token, and the folder the app's source goes to.
  * The browser never reads that Secret; the person makes it in the Crew's
- * namespace. Save sends only what changed. When the Crew's Brief sets where
+ * namespace. Save sends only what changed. When the Crew's Problem sets where
  * it publishes, the publish fields are its spec.releases entry, saved on
- * `brief`; tag and prepare stay the Crew's. A Crew held because it was
- * changed under its Brief shows the two ways to settle it instead.
+ * `problem`; tag and prepare stay the Crew's. A Crew held because it was
+ * changed under its Problem shows the two ways to settle it instead.
  */
 export function ReleaseForm({
   crew,
   writer,
-  brief,
-  briefWriter,
+  problem,
+  problemWriter,
 }: {
   crew: Crew
   writer: CrewWriter
-  brief?: Brief
-  briefWriter?: BriefWriter
+  problem?: Problem
+  problemWriter?: ProblemWriter
 }) {
   const id = useId()
-  const target = briefTarget(crew)
-  const container = crew.spec.containerRef.name
-  // The Brief's entry, when the page has the Brief and a way to write it.
-  const entry = brief && briefWriter ? brief.spec.releases?.find((r) => r.container === container) : undefined
+  const target = problemTarget(crew)
+  const unit = crew.spec.unitRef.name
+  // The Problem's entry, when the page has the Problem and a way to write it.
+  const entry = problem && problemWriter ? problem.spec.releases?.find((r) => r.unit === unit) : undefined
   // What the person changed; the rest follows the Crew, so a save never writes back a value read earlier.
   const [edits, setEdits] = useState<Partial<CrewReleaseSettings>>({})
   const { sending, error, done, run } = useWrite()
@@ -207,14 +207,14 @@ export function ReleaseForm({
     if ('publish' in next && !('publish' in edits)) setPublishFrom(rv)
     setEdits({ ...edits, ...next })
   }
-  // Publishing is the Crew's own unless its Brief sets it.
+  // Publishing is the Crew's own unless its Problem sets it.
   const own = !target
   const ops = releasePatch(crew, own ? form : { ...form, publish: releaseSettings(crew).publish }, publishFrom)
   const publishChanged =
     JSON.stringify(publishValue(form.publish)) !== JSON.stringify(publishValue(releaseSettings(crew).publish))
-  const briefOps =
-    target && !target.held && entry && brief && publishChanged
-      ? briefReleases(brief, container, publishValue(form.publish))
+  const problemOps =
+    target && !target.held && entry && problem && publishChanged
+      ? problemReleases(problem, unit, publishValue(form.publish))
       : undefined
   const publish: NonNullable<CrewReleaseSettings['publish']> = form.publish ?? {
     repository: '',
@@ -226,15 +226,15 @@ export function ReleaseForm({
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    if (!ops.length && !briefOps) return
+    if (!ops.length && !problemOps) return
     const ns = crew.metadata.namespace ?? ''
     void run(async () => {
       await writer.setReleases(ns, crew.metadata.name, ops)
-      if (briefOps && brief && briefWriter) {
-        await briefWriter.setSettings(ns, brief.metadata.name, {
-          releases: briefOps,
-          // The list is the Brief's as the page shows it now.
-          resourceVersion: brief.metadata.resourceVersion,
+      if (problemOps && problem && problemWriter) {
+        await problemWriter.setSettings(ns, problem.metadata.name, {
+          releases: problemOps,
+          // The list is the Problem's as the page shows it now.
+          resourceVersion: problem.metadata.resourceVersion,
         })
       }
     }, 'Saved')
@@ -257,12 +257,12 @@ export function ReleaseForm({
         onChange={(prepareReleases) => setForm({ prepareReleases })}
       />
       {target ? (
-        <p className="field-hint crew-brief-target">
+        <p className="field-hint crew-problem-target">
           {target.held
-            ? `Where releases go is settled below, with Brief ${target.brief}.`
+            ? `Where releases go is settled below, with Problem ${target.problem}.`
             : entry
-              ? `Brief ${target.brief} sets where releases go: saving changes its spec.releases entry for ${container}. To stop publishing, remove the entry on the Brief.`
-              : `Brief ${target.brief} sets where releases go; change it in the Brief’s spec.releases.`}
+              ? `Problem ${target.problem} sets where releases go: saving changes its spec.releases entry for ${unit}. To stop publishing, remove the entry on the Problem.`
+              : `Problem ${target.problem} sets where releases go; change it in the Problem’s spec.releases.`}
         </p>
       ) : (
         <Check
@@ -336,7 +336,7 @@ export function ReleaseForm({
         </div>
       ) : null}
       <div className="form-row">
-        <button type="submit" className="button button-secondary" disabled={sending || (!ops.length && !briefOps)}>
+        <button type="submit" className="button button-secondary" disabled={sending || (!ops.length && !problemOps)}>
           {sending ? 'Saving…' : 'Save release settings'}
         </button>
         <Done text={done} />
@@ -347,8 +347,8 @@ export function ReleaseForm({
           crew={crew}
           target={target}
           writer={writer}
-          brief={entry ? brief : undefined}
-          briefWriter={briefWriter}
+          problem={entry ? problem : undefined}
+          problemWriter={problemWriter}
         />
       ) : null}
     </form>
@@ -356,33 +356,33 @@ export function ReleaseForm({
 }
 
 /**
- * The two ways to settle a Crew changed under its Brief: take the Crew's
- * target into the Brief's spec.releases entry (removing the entry when the
- * Crew publishes nowhere), or put the Brief's back on the Crew. Each write
+ * The two ways to settle a Crew changed under its Problem: take the Crew's
+ * target into the Problem's spec.releases entry (removing the entry when the
+ * Crew publishes nowhere), or put the Problem's back on the Crew. Each write
  * tests the resourceVersion of what it was worked out from.
  */
 function HeldTarget({
   crew,
   target,
   writer,
-  brief,
-  briefWriter,
+  problem,
+  problemWriter,
 }: {
   crew: Crew
-  target: BriefTarget
+  target: ProblemTarget
   writer: CrewWriter
-  brief?: Brief
-  briefWriter?: BriefWriter
+  problem?: Problem
+  problemWriter?: ProblemWriter
 }) {
   const { sending, error, done, run } = useWrite()
   const ns = crew.metadata.namespace ?? ''
   const own = crew.spec.publishReleases
-  const releases = brief && briefReleases(brief, crew.spec.containerRef.name, own)
+  const releases = problem && problemReleases(problem, crew.spec.unitRef.name, own)
   const back = target.target
   return (
     <div className="crew-held" role="group" aria-label="Settle the release target">
       <div className="form-row">
-        {releases && brief && briefWriter ? (
+        {releases && problem && problemWriter ? (
           <button
             type="button"
             className="button button-secondary"
@@ -390,17 +390,17 @@ function HeldTarget({
             onClick={() =>
               run(
                 () =>
-                  briefWriter.setSettings(ns, brief.metadata.name, {
+                  problemWriter.setSettings(ns, problem.metadata.name, {
                     releases,
-                    resourceVersion: brief.metadata.resourceVersion,
+                    resourceVersion: problem.metadata.resourceVersion,
                   }),
-                `Brief ${brief.metadata.name} takes it`,
+                `Problem ${problem.metadata.name} takes it`,
               )
             }
           >
             {own
               ? `Use the Crew’s target: ${own.github.repository}`
-              : `Publish nowhere: remove Brief ${brief.metadata.name}’s entry`}
+              : `Publish nowhere: remove Problem ${problem.metadata.name}’s entry`}
           </button>
         ) : null}
         {back ? (
@@ -410,7 +410,7 @@ function HeldTarget({
             disabled={sending}
             onClick={() => run(() => writer.setReleases(ns, crew.metadata.name, publishPatch(crew, back)), 'Put back')}
           >
-            {`Put the Brief’s back: ${back.github.repository}`}
+            {`Put the Problem’s back: ${back.github.repository}`}
           </button>
         ) : null}
         <Done text={done} />

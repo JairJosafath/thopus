@@ -6,14 +6,7 @@
 // recorded with harness external. It decides nothing: the operator decides
 // where an Agent may run, and the Crew and the Task say so in their status.
 
-import {
-  findCondition,
-  type Agent,
-  type Container,
-  type Crew,
-  type ContainerOutsideAccount,
-  type Task,
-} from '../k8s/types'
+import { findCondition, type Agent, type Unit, type Crew, type UnitOutsideAccount, type Task } from '../k8s/types'
 
 /** The harness of an Agent outside the cluster, and of the runs it records. */
 export const HARNESS_EXTERNAL = 'external'
@@ -78,16 +71,16 @@ export interface CrewOutside {
   spots: OutsideSpot[]
   /** The OutsideAgents condition's message, the operator's own words; undefined until it sets it. */
   message?: string
-  /** The Container's record of each of these Agents' accounts on the repository. */
-  accounts: ContainerOutsideAccount[]
+  /** The Unit's record of each of these Agents' accounts on the repository. */
+  accounts: UnitOutsideAccount[]
 }
 
 /**
  * The spots of a Crew an external Agent fills, by its spec and the Agents as
- * the UI reads them, with the condition's words and the Container's record
+ * the UI reads them, with the condition's words and the Unit's record
  * of the accounts. Undefined when it has none and no condition says it has.
  */
-export function crewOutside(crew: Crew, agents: Agent[], container?: Container): CrewOutside | undefined {
+export function crewOutside(crew: Crew, agents: Agent[], unit?: Unit): CrewOutside | undefined {
   const ns = crew.metadata.namespace ?? ''
   const external = (name: string) =>
     outsideOf(agents.find((a) => a.metadata.name === name && (!a.metadata.namespace || a.metadata.namespace === ns)))
@@ -106,12 +99,12 @@ export function crewOutside(crew: Crew, agents: Agent[], container?: Container):
   const message = condition?.status === 'True' ? condition.message?.trim() || undefined : undefined
   if (!spots.length && !message) return undefined
   const agentNames = new Set(spots.map((s) => s.agent))
-  const accounts = (container?.status?.outsideAccounts ?? []).filter((a) => agentNames.has(a.agent))
+  const accounts = (unit?.status?.outsideAccounts ?? []).filter((a) => agentNames.has(a.agent))
   return { spots, message, accounts }
 }
 
 /** Where an account's write access stands, in words. */
-export function describeAccess(a: ContainerOutsideAccount): string {
+export function describeAccess(a: UnitOutsideAccount): string {
   switch (a.state) {
     case 'Given':
       return 'has write access to the repository'

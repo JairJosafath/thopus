@@ -1,6 +1,6 @@
 // End-to-end check of a Crew page's actions (design.md, UI actions) against a
 // fake Kubernetes API serving the demo fixture: pause and resume, parallel,
-// the release settings (where it publishes saved on the Brief that sets it,
+// the release settings (where it publishes saved on the Problem that sets it,
 // else on the Crew), the re-run of a failed release run, a write the API
 // refuses showing its message, with OIDC a signed-out page saying to sign
 // in instead of offering the buttons, and its schedules (#144): a proposal of
@@ -41,7 +41,7 @@ describe('a Crew page’s actions', () => {
     namespace = story.namespace
     api = fakeApi(namespace)
     // Story keys that differ from the plural.
-    const PLURAL = { project: RESOURCES.projects, systems: RESOURCES.softwareSystems }
+    const PLURAL = { project: RESOURCES.projects }
     for (const data of [story, demoFactory(NOW)]) {
       for (const [k, v] of Object.entries(data)) {
         const plural = PLURAL[k] ?? RESOURCES[k] ?? (Object.values(RESOURCES).includes(k) ? k : undefined)
@@ -127,27 +127,27 @@ describe('a Crew page’s actions', () => {
     return ops.slice(1)
   }
 
-  // The demo's Brief sets where orders-api publishes (#989), so the page saves the
-  // publish fields on the Brief's spec.releases entry; the operator then writes it
+  // The demo's Problem sets where orders-api publishes (#989), so the page saves the
+  // publish fields on the Problem's spec.releases entry; the operator then writes it
   // onto the Crew with its mark, and with no entry the Crew's target is its own
-  // (internal/controller/brief_release.go, crew_publish.go). The fake API runs no
+  // (internal/controller/problem_release.go, crew_publish.go). The fake API runs no
   // operator: these do its part.
-  const MARK = 'factory.thopus.io/brief-publish-releases'
-  const brief = () => api.get('briefs', 'webshop')
+  const MARK = 'factory.thopus.io/problem-publish-releases'
+  const problem = () => api.get('problems', 'webshop')
   const crewPath = () => `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/crews/${CREW}`
-  const briefPath = () => `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/briefs/webshop`
-  /** The operator writes the Brief's entry onto the Crew, and marks it. */
-  function briefSets(publish) {
+  const problemPath = () => `/apis/factory.thopus.io/v1beta1/namespaces/${namespace}/problems/webshop`
+  /** The operator writes the Problem's entry onto the Crew, and marks it. */
+  function problemSets(publish) {
     const c = structuredClone(crew())
     c.spec.publishReleases = publish
     c.metadata.annotations = { ...c.metadata.annotations, [MARK]: JSON.stringify(publish) }
     api.modify('crews', c)
   }
-  /** The person removes the Brief's entry; the operator drops the mark, and the condition goes. */
-  function briefLetsGo() {
-    const b = structuredClone(brief())
-    b.spec.releases = b.spec.releases.filter((r) => r.container !== CREW)
-    api.modify('briefs', b)
+  /** The person removes the Problem's entry; the operator drops the mark, and the condition goes. */
+  function problemLetsGo() {
+    const b = structuredClone(problem())
+    b.spec.releases = b.spec.releases.filter((r) => r.unit !== CREW)
+    api.modify('problems', b)
     const c = structuredClone(crew())
     delete c.metadata.annotations[MARK]
     c.status.conditions = c.status.conditions.filter((x) => x.type !== 'ReleaseTarget')
@@ -160,42 +160,42 @@ describe('a Crew page’s actions', () => {
     return api.writes.slice(count)
   }
 
-  it('changes the release settings, naming the token Secret only, on the Brief that sets where it publishes', async () => {
+  it('changes the release settings, naming the token Secret only, on the Problem that sets where it publishes', async () => {
     // The last release and its settings are on the page's Activity tab (docs/plans/done/ui-shell.md, step 2).
     await page.getByRole('tab', { name: 'Activity' }).click()
     const form = releaseForm()
-    await form.getByText(`Brief webshop sets where releases go: saving changes its spec.releases entry`).waitFor()
-    assert.equal(await form.getByLabel('Publish releases to GitHub').count(), 0, 'no switch: the Brief publishes it')
+    await form.getByText(`Problem webshop sets where releases go: saving changes its spec.releases entry`).waitFor()
+    assert.equal(await form.getByLabel('Publish releases to GitHub').count(), 0, 'no switch: the Problem publishes it')
     const count = api.writes.length
     await form.getByLabel('Prepare releases').check()
     await form.getByLabel('Token Secret').fill('orders-api-release-token')
     await form.getByRole('button', { name: 'Save release settings' }).click()
-    const [toCrew, toBrief] = await writesAfter(count, 2)
+    const [toCrew, toProblem] = await writesAfter(count, 2)
     const publish = {
       github: { repository: 'webshop-co/orders-api', tokenSecretRef: { name: 'orders-api-release-token' } },
     }
-    // Prepare is the Crew's own; where it publishes is the Brief's entry.
+    // Prepare is the Crew's own; where it publishes is the Problem's entry.
     assert.equal(toCrew.path, crewPath())
     assert.deepEqual(toCrew.body, [{ op: 'add', path: '/spec/prepareReleases', value: true }])
-    assert.equal(toBrief.path, briefPath())
-    assert.deepEqual(tested(toBrief.body), [
-      { op: 'add', path: '/spec/releases', value: [{ container: CREW, ...publish }] },
+    assert.equal(toProblem.path, problemPath())
+    assert.deepEqual(tested(toProblem.body), [
+      { op: 'add', path: '/spec/releases', value: [{ unit: CREW, ...publish }] },
     ])
     assert.equal(crew().spec.prepareReleases, true)
     assert.equal(crew().spec.publishReleases.github.tokenSecretRef.name, 'orders-api-github', 'the operator’s to write')
 
     // Once the operator wrote it, the form follows the Crew again: nothing left to save.
-    briefSets(publish)
+    problemSets(publish)
     await form.getByRole('button', { name: 'Save release settings' }).and(page.locator(':disabled')).waitFor()
     assert.equal(await form.getByLabel('Token Secret').inputValue(), 'orders-api-release-token')
   })
 
   it('changes a release target of the Crew’s own on the Crew, testing its resourceVersion first', async () => {
-    briefLetsGo()
+    problemLetsGo()
     const form = releaseForm()
     const publishing = form.getByLabel('Publish releases to GitHub')
     await publishing.waitFor()
-    assert.equal(await publishing.isChecked(), true, 'it keeps the target the Brief set')
+    assert.equal(await publishing.isChecked(), true, 'it keeps the target the Problem set')
     const count = api.writes.length
     // A switch and the target in one save: the test still leads the patch (thopus#31).
     await form.getByLabel('Prepare releases').uncheck()

@@ -6,21 +6,21 @@
 // news, not a failure: Ready stays True. Nothing when the namespace has no Chat.
 // IDs and names are the Chat's own text, rendered as text.
 
-import type { Problem } from '../k8s/sources'
+import type { Trouble } from '../k8s/sources'
 import type { Chat } from '../k8s/types'
 import { chatSummary, type ChatSummary } from '../model/chat'
 import { ExternalLinkIcon } from './icons'
-import { ReadProblems } from './Status'
+import { ReadTroubles } from './Status'
 
-export function ChatPanel({ chat, problems = [] }: { chat?: Chat; problems?: Problem[] }) {
+export function ChatPanel({ chat, troubles = [] }: { chat?: Chat; troubles?: Trouble[] }) {
   // A cluster without the Chat kind answers 404: it has no Chat to show.
-  const unread = problems.filter((p) => p.code !== 404)
+  const unread = troubles.filter((p) => p.code !== 404)
   if (!chat) {
     if (!unread.length) return null
     return (
       <section className="chat-panel" aria-label="Chat">
         <h2 className="panel-title small-title">Chat</h2>
-        <ReadProblems problems={unread} />
+        <ReadTroubles troubles={unread} />
       </section>
     )
   }

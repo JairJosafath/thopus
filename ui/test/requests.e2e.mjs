@@ -1,4 +1,4 @@
-// End-to-end check of a Brief's requests against a fake Kubernetes API, through
+// End-to-end check of a Problem's requests against a fake Kubernetes API, through
 // the UI server's action table: the page lists status.requests and the
 // Requests condition, Accept and Decline on a request waiting in Ask send the
 // releases list with the number added behind a test of the resourceVersion,
@@ -24,7 +24,7 @@ const NS = 'lens'
 const REPO = 'ada/cel-lens'
 
 const lens = {
-  container: 'cel-lens',
+  unit: 'cel-lens',
   github: { repository: REPO, tokenSecretRef: { name: 'cel-lens-github' } },
   requests: { mode: 'Ask', authors: ['ada'] },
 }
@@ -47,15 +47,15 @@ const waiting = (number, title) => ({
   since: '2026-10-09T10:00:00Z',
 })
 
-const brief = {
+const problem = {
   apiVersion: 'factory.thopus.io/v1beta1',
-  kind: 'Brief',
+  kind: 'Problem',
   metadata: { name: 'lens' },
   spec: { idea: 'A lens on CEL expressions.', releases: [lens] },
   status: {
     phase: 'Planned',
     round: 2,
-    created: [{ kind: 'Container', name: 'cel-lens' }],
+    created: [{ kind: 'Unit', name: 'cel-lens' }],
     requests: [
       request(3, 'Export as PNG', 'Planned', { round: 2, issues: ['cel-lens#7'], release: 'v0.3.0' }),
       request(12, 'Dark mode', 'Waiting'),
@@ -75,7 +75,7 @@ const brief = {
   },
 }
 
-describe('a Brief’s requests in the browser', () => {
+describe('a Problem’s requests in the browser', () => {
   let api
   let ui
   let browser
@@ -88,7 +88,7 @@ describe('a Brief’s requests in the browser', () => {
     api = fakeApi(NS)
     apiUrl = await listen(api.server)
     api.add('projects', { metadata: { name: NS }, spec: { displayName: 'Lens' } })
-    api.add('briefs', structuredClone(brief))
+    api.add('problems', structuredClone(problem))
     ui = createServer({
       distDir: dist,
       upstream: resolveUpstream({ K8S_API: apiUrl }),
@@ -101,8 +101,8 @@ describe('a Brief’s requests in the browser', () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' })
     page = await context.newPage()
     page.on('pageerror', (err) => errors.push(err.message))
-    await page.goto(`${base}/?ns=${NS}&kind=Brief&name=lens`)
-    await page.getByRole('region', { name: 'Brief lens', exact: true }).waitFor({ timeout: 10000 })
+    await page.goto(`${base}/?ns=${NS}&kind=Problem&name=lens`)
+    await page.getByRole('region', { name: 'Problem lens', exact: true }).waitFor({ timeout: 10000 })
   })
 
   after(async () => {
@@ -112,12 +112,12 @@ describe('a Brief’s requests in the browser', () => {
   })
 
   const list = () => page.getByRole('region', { name: 'Requests from GitHub' })
-  const settings = () => page.getByRole('region', { name: 'Settings of brief lens' })
+  const settings = () => page.getByRole('region', { name: 'Settings of problem lens' })
   const button = (name) => page.getByRole('button', { name, exact: true })
 
-  /** The Brief as the fake API has it now. */
+  /** The Problem as the fake API has it now. */
   const current = async () =>
-    (await fetch(`${apiUrl}/apis/factory.thopus.io/v1beta1/namespaces/${NS}/briefs/lens`)).json()
+    (await fetch(`${apiUrl}/apis/factory.thopus.io/v1beta1/namespaces/${NS}/problems/lens`)).json()
 
   /** Clicks, and resolves to the JSON patch the API got for it, without its test of the resourceVersion. */
   async function patchOf(click) {
@@ -127,7 +127,7 @@ describe('a Brief’s requests in the browser', () => {
     const write = api.writes[count]
     assert.ok(write, 'the fake API got no write')
     assert.equal(write.method, 'PATCH')
-    assert.equal(write.path, `/apis/factory.thopus.io/v1beta1/namespaces/${NS}/briefs/lens`)
+    assert.equal(write.path, `/apis/factory.thopus.io/v1beta1/namespaces/${NS}/problems/lens`)
     const [test, ...ops] = write.body
     assert.deepEqual({ ...test, value: undefined }, { op: 'test', path: '/metadata/resourceVersion', value: undefined })
     assert.match(test.value, /^\d+$/)
@@ -146,7 +146,7 @@ describe('a Brief’s requests in the browser', () => {
     )
     if (process.env.THOPUS_UI_SHOTS) {
       await page.waitForTimeout(300)
-      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-brief-requests.png'), fullPage: true })
+      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-problem-requests.png'), fullPage: true })
     }
   })
 
@@ -181,12 +181,12 @@ describe('a Brief’s requests in the browser', () => {
         value: [{ ...lens, requests: { ...lens.requests, accepted: [12], declined: [13] } }],
       },
     ])
-    await page.getByText('Declined; the Brief closes the issue').waitFor({ timeout: 5000 })
+    await page.getByText('Declined; the Problem closes the issue').waitFor({ timeout: 5000 })
   })
 
   it('shows the operator’s next status as it comes', async () => {
     const now = await current()
-    api.modify('briefs', {
+    api.modify('problems', {
       ...now,
       status: {
         ...now.status,
@@ -207,7 +207,7 @@ describe('a Brief’s requests in the browser', () => {
     await list().getByText('2 open').waitFor({ timeout: 5000 })
     await list().getByText('Accepted; it waits for a round to plan it.').waitFor()
     await list().getByText('It can’t read or answer requests (TokenLacksIssues).').waitFor()
-    assert.equal(await page.locator('.brief-needs-you').count(), 0)
+    assert.equal(await page.locator('.problem-needs-you').count(), 0)
   })
 
   it('sets an entry’s requests in the settings, keeping the numbers answered', async () => {
@@ -252,7 +252,7 @@ describe('a Brief’s requests in the browser', () => {
     await alert.waitFor({ timeout: 5000 })
     assert.equal(
       (await alert.textContent()).trim(),
-      'Brief.factory.thopus.io "lens" is invalid: spec.releases[0].requests: Invalid value: "object": requests need authors or teams unless mode is Off',
+      'Problem.factory.thopus.io "lens" is invalid: spec.releases[0].requests: Invalid value: "object": requests need authors or teams unless mode is Off',
     )
     // Nothing changed.
     assert.equal((await current()).spec.releases[0].requests.mode, 'On')
@@ -290,7 +290,7 @@ const sourceWaiting = (key, number, title) => ({
 })
 const feedback = {
   apiVersion: 'factory.thopus.io/v1beta1',
-  kind: 'Brief',
+  kind: 'Problem',
   metadata: { name: 'feedback' },
   spec: { idea: 'A storefront people ask things of.', requestSources: [SOURCE] },
   status: {
@@ -318,7 +318,7 @@ describe('a request source’s requests in the browser (#272)', () => {
     api = fakeApi(NS)
     const apiUrl = await listen(api.server)
     api.add('projects', { metadata: { name: NS }, spec: { displayName: 'Lens' } })
-    api.add('briefs', structuredClone(feedback))
+    api.add('problems', structuredClone(feedback))
     ui = createServer({
       distDir: dist,
       upstream: resolveUpstream({ K8S_API: apiUrl }),
@@ -330,8 +330,8 @@ describe('a request source’s requests in the browser (#272)', () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' })
     page = await context.newPage()
     page.on('pageerror', (err) => errors.push(err.message))
-    await page.goto(`${base}/?ns=${NS}&kind=Brief&name=feedback`)
-    await page.getByRole('region', { name: 'Brief feedback', exact: true }).waitFor({ timeout: 10000 })
+    await page.goto(`${base}/?ns=${NS}&kind=Problem&name=feedback`)
+    await page.getByRole('region', { name: 'Problem feedback', exact: true }).waitFor({ timeout: 10000 })
   })
 
   after(async () => {
@@ -341,7 +341,7 @@ describe('a request source’s requests in the browser (#272)', () => {
   })
 
   const button = (name) => page.getByRole('button', { name, exact: true })
-  const stored = () => api.get('briefs', 'feedback')
+  const stored = () => api.get('problems', 'feedback')
   /** Waits up to 5s for check to hold. */
   const until = async (check) => {
     for (let i = 0; i < 100 && !check(); i++) await new Promise((r) => setTimeout(r, 50))
@@ -354,7 +354,7 @@ describe('a request source’s requests in the browser (#272)', () => {
     for (let i = 0; i < 100 && api.writes.length <= count; i++) await new Promise((r) => setTimeout(r, 50))
     const write = api.writes[count]
     assert.ok(write, 'the fake API got no write')
-    assert.equal(write.path, `/apis/factory.thopus.io/v1beta1/namespaces/${NS}/briefs/feedback`)
+    assert.equal(write.path, `/apis/factory.thopus.io/v1beta1/namespaces/${NS}/problems/feedback`)
     return write.body
   }
 
