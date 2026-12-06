@@ -32,9 +32,9 @@ func sharedLayers() []Layer {
 	standard := Layer{Side: model.SideStandard, Name: "python-standard", Ref: "v1.15.0", Files: tree(
 		"Makefile", "check:\n\tuv sync\n",
 		"AGENTS.md.tmpl", "Unit {{ .Unit }}",
-		".thopus/ci/giteaActions/.gitea/workflows/check.yaml", "name: check",
+		".thopus/ci/githubActions/.github/workflows/check.yaml", "name: check",
 	)}
-	layers[2].Files[".thopus/ci/giteaActions/.gitea/workflows/image.yaml.tmpl"] = File{
+	layers[2].Files[".thopus/ci/githubActions/.github/workflows/image.yaml.tmpl"] = File{
 		Data: []byte("name: image of {{ .Path }}")}
 	domain := Layer{Side: model.SideDomain, Name: "webshop", Ref: "v1.2.0", Files: tree("README.md", "shops")}
 	return []Layer{layers[0], standard, layers[1], layers[2], layers[3], domain}
@@ -43,7 +43,7 @@ func sharedLayers() []Layer {
 func inFolder(unit, dir string) Input {
 	in := ordersAPI
 	in.Unit, in.Path, in.Standard, in.Domains = unit, dir, "python-standard", []string{"webshop"}
-	ci, err := model.CIByName(model.CIGiteaActions)
+	ci, err := model.CIByName(model.CIGitHubActions)
 	if err != nil {
 		panic(err)
 	}
@@ -62,8 +62,8 @@ func TestBuildInFolderFirstUnit(t *testing.T) {
 		".devcontainer/compose.postgres.yaml",
 		".devcontainer/compose.yaml",
 		".devcontainer/devcontainer.json",
-		".gitea/workflows/check.yaml",
-		".gitea/workflows/orders-api-image.yaml",
+		".github/workflows/check.yaml",
+		".github/workflows/orders-api-image.yaml",
 		".thopus.yaml",
 		"AGENTS.md",
 		"GNUmakefile",
@@ -81,7 +81,7 @@ func TestBuildInFolderFirstUnit(t *testing.T) {
 	if got := res.Files.Paths(); !slices.Equal(got, want) {
 		t.Fatalf("paths =\n  %v\nwant\n  %v", got, want)
 	}
-	if got := string(res.Files[".gitea/workflows/orders-api-image.yaml"].Data); got != "name: image of orders" {
+	if got := string(res.Files[".github/workflows/orders-api-image.yaml"].Data); got != "name: image of orders" {
 		t.Errorf("the Unit's workflow renders with its folder: %q", got)
 	}
 	root, err := ParseIdentity(res.Files[IdentityPath].Data)
@@ -114,7 +114,7 @@ func TestBuildInFolderLaterUnit(t *testing.T) {
 		t.Fatalf("BuildInFolder() error = %v", err)
 	}
 	want := []string{
-		".gitea/workflows/catalog-api-image.yaml",
+		".github/workflows/catalog-api-image.yaml",
 		".thopus.yaml",
 		"GNUmakefile",
 		"catalog/.thopus.yaml",
