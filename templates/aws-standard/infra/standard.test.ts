@@ -125,7 +125,7 @@ const ARN_ATTRIBUTES: Readonly<Record<string, string>> = {
 };
 
 /** A data store a backup selection names: its logical id, properties and ARN attribute. */
-type DataStore = readonly [id: string, properties: unknown, arnAttribute: string];
+type ConnectorStore = readonly [id: string, properties: unknown, arnAttribute: string];
 
 // The image of the AWS Distro for OpenTelemetry collector, which a task
 // runs beside its app to send the app's traces to X-Ray.
@@ -302,7 +302,7 @@ const SELECT_BY_ARN =
  * the fix (`SELECT_BY_ARN`), as a Unit scaffolded before #1267 meets it
  * first on the Standard's update (#1490).
  */
-function selectionFaults(selection: unknown, stores: readonly DataStore[]): string[] {
+function selectionFaults(selection: unknown, stores: readonly ConnectorStore[]): string[] {
   if (!isRecord(selection)) {
     return ['no BackupSelection'];
   }
@@ -315,7 +315,7 @@ function selectionFaults(selection: unknown, stores: readonly DataStore[]): stri
     }
   }
   const named: unknown[] = [selection['Resources'] ?? []].flat();
-  const arnOf = ([id, , attribute]: DataStore): string =>
+  const arnOf = ([id, , attribute]: ConnectorStore): string =>
     JSON.stringify({ 'Fn::GetAtt': [id, attribute] });
   for (const resource of named) {
     if (!stores.some((store) => JSON.stringify(resource) === arnOf(store))) {
@@ -337,10 +337,10 @@ function selectionFaults(selection: unknown, stores: readonly DataStore[]): stri
 }
 
 /** Each data store of `template` a backup selection names: its tables and Aurora clusters. */
-function dataStoresOf(template: Template): DataStore[] {
+function dataStoresOf(template: Template): ConnectorStore[] {
   return Object.entries(ARN_ATTRIBUTES).flatMap(([type, attribute]) =>
     resourcesOf(template, type).map(
-      ([id, store]): DataStore => [id, store.Properties, attribute] as const,
+      ([id, store]): ConnectorStore => [id, store.Properties, attribute] as const,
     ),
   );
 }
@@ -545,11 +545,11 @@ beforeAll(() => {
 // Unit.
 describe('a backup selection', () => {
   const expiring = { TimeToLiveSpecification: { AttributeName: 'expiration', Enabled: true } };
-  const tables: DataStore[] = [
+  const tables: ConnectorStore[] = [
     ['ItemsA1B2', {}, 'Arn'],
     ['IdempotencyC3D4', expiring, 'Arn'],
   ];
-  const stores: DataStore[] = [...tables, ['ClusterE5F6', {}, 'DBClusterArn']];
+  const stores: ConnectorStore[] = [...tables, ['ClusterE5F6', {}, 'DBClusterArn']];
   const arn = (id: string, attribute = 'Arn'): unknown => ({ 'Fn::GetAtt': [id, attribute] });
   const development = 'arn:aws:dynamodb:eu-west-1:123456789012:table/orders-development-Items*';
   const clusterArn = 'arn:aws:rds:eu-west-1:123456789012:cluster:orders-cluster';

@@ -70,8 +70,8 @@ var _ = Describe("TemplateSource path", func() {
 	})
 })
 
-var _ = Describe("SoftwareSystem domainRefs", func() {
-	It("names the Domains an Internal system is about", func() {
+var _ = Describe("Problem domainRefs", func() {
+	It("names the Domains a Problem is about", func() {
 		ns := newProjectNamespace()
 		system := newHandProblem(ns, "webshop-core")
 		system.Spec.DomainRefs = []string{"webshop", "loyalty"}

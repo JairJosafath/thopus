@@ -24,7 +24,7 @@ import path from 'node:path';
 import { Alarms } from './alarms';
 import { Backups } from './backups';
 import { DATA_STORES } from './connectors';
-import type { Connect, DataStore } from './connectors';
+import type { Connect, ConnectorStore } from './connectors';
 import { TIER_RULES } from './standard';
 import type { Operations, Tier } from './standard';
 
@@ -235,7 +235,7 @@ export class ApiStack extends Stack {
     const stores = (props.dataStores ?? DATA_STORES).map(
       ([name, connect]) => [name, connect(this, handler, rules)] as const,
     );
-    const isTable = (store: DataStore): store is Table => store instanceof Table;
+    const isTable = (store: ConnectorStore): store is Table => store instanceof Table;
     const tables = stores.flatMap(([name, store]) =>
       isTable(store) ? [[name, store] as const] : [],
     );

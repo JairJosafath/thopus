@@ -59,8 +59,8 @@ A Kubernetes operator in Go 1.26: what `kubebuilder init --plugins go/v4` (kubeb
   `README.md` in place of kubebuilder's, naming `go.mod`'s Go version. It replaces everything here except
   `.thopus/`. To change a file, change the tool, or bump `KUBEBUILDER_VERSION`
   in thopus's `Makefile`, and review the diff.
-- **Every `.go` file is a `.tmpl`**, even without template expressions: C4
-  Factory is a Go module too, and a plain `.go` file here would join it and
+- **Every `.go` file is a `.tmpl`**, even without template expressions:
+  thopus is a Go module too, and a plain `.go` file here would join it and
   break its build. Other files are `.tmpl` only when they name the Project or
   Unit.
 

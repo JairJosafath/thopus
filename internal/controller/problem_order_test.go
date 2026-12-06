@@ -52,14 +52,7 @@ spec:
 // 2 is after the core's issue 1.
 func orderedPlan() scaffold.Tree {
 	return scaffold.Tree{
-		model.PlanModelFile: {Data: []byte(`---
-apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: cel-lens
-spec:
-  displayName: CEL lens
-` + engineUnit("core", "Core") + engineUnit("cli", "CLI"))},
+		model.PlanModelFile: {Data: []byte(engineUnit("core", "Core") + engineUnit("cli", "CLI"))},
 		model.PlanChoicesFile: {Data: []byte("- The CLI runs the core's checker\n")},
 		"plan/issues/01-core.md": {Data: []byte(`---
 title: The checker
@@ -90,7 +83,7 @@ The CLI checks a file with the core's checker.
 }
 
 // orderWait bounds each wait for a round's issues in these specs. One spans the
-// plan Task finished, the plan applied, the SoftwareSystem and both Units
+// plan Task finished, the plan applied, both Units
 // made, scaffolded and Ready, the issues filed and a failed apply retried after
 // its backoff: a chain of reconciles across the Task, Problem, Unit and
 // Project controllers. 10 s ran out on a loaded device (#832) and the suite's

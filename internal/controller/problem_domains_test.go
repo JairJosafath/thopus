@@ -64,7 +64,7 @@ var _ = Describe("Problem rounds with Domains", func() {
 		}
 		planRound(ns, 1, 1, plan)
 
-		By("applying it: the new system names the webshop Domain, the Problem's idea's word, and the summary says so")
+		By("applying it: the Problem takes the webshop Domain, the Problem's idea's word, and the summary says so")
 		Eventually(func(g Gomega) {
 			b := getProblem(g, ns)
 			// The condition first: while the round waits, its message names
@@ -73,12 +73,10 @@ var _ = Describe("Problem rounds with Domains", func() {
 				HaveField("Status", metav1.ConditionTrue), HaveField("Reason", model.ReasonApplied)))
 			g.Expect(b.Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
 		}).Should(Succeed())
-		system := &factoryv1beta1.Problem{}
-		Expect(k8sClient.Get(ctx, key(ns, "cel-lens"), system)).To(Succeed())
-		Expect(system.Spec.DomainRefs).To(Equal([]string{"webshop"}))
 		problem = getProblem(Default, ns)
-		Expect(problem.Status.Created).To(ContainElement(factoryv1beta1.ProblemObject{Kind: "SoftwareSystem", Name: "cel-lens"}))
+		Expect(problem.Status.Domains).To(Equal([]string{"webshop"}), "the plan's pick, in status")
+		Expect(problem.Spec.DomainRefs).To(BeEmpty(), "the operator never writes the spec")
 		Expect(problem.Status.History).To(HaveLen(1))
-		Expect(problem.Status.History[0].Summary).To(ContainSubstring("SoftwareSystem cel-lens is about the one Domain webshop."))
+		Expect(problem.Status.History[0].Summary).To(ContainSubstring("Problem cel-lens is about the one Domain webshop."))
 	})
 })
