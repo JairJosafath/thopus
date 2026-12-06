@@ -178,12 +178,16 @@ for is kept here so the steps' plans start from it.
 - **#53, a first run in ten minutes, into step 4.** In: `hack/quickstart.sh`
   (Docker only, pinned `kind`, `kubectl` and `helm` with checksums, the
   stand-in Brief, the UI forwarded, `--down`) and README's first screen.
-  Open, and step 4's to finish: `docs/getting-started.md` cut into pages
-  (quickstart, a first real app with a model, Briefs, deploys, chat,
-  operations, troubleshooting) with `hack/release.sh` checking the version
-  where it moves; *Verify Release* running the script for each minor; the
-  time from the command to the UI measured on a hosted runner and stated
-  in README; the script working on Linux, macOS and WSL with 8 GiB free,
+  Done (2026-12-06): `docs/getting-started.md` cut into pages, the install
+  on the first and the rest under `docs/getting-started/` (quickstart, a
+  first app with a real agent, Briefs, agents and models, releases and
+  deploys, operations, troubleshooting; chat stays the chart's README's and
+  `docs/chat-slack.md`, as the guide had no chat section of its own), with
+  `hack/release.sh` checking and bumping the `VERSION` of every page that
+  sets one (`hack/release_test.sh`, `test/chart/guide_version_test.go`).
+  Open, and step 4's to finish: *Verify Release* running the script for
+  each minor; the time from the command to the UI measured on a hosted
+  runner and stated in README; the script working on Linux, macOS and WSL with 8 GiB free,
   and the second command that swaps the stand-in for a real agent. The
   run on a real machine stays a person's check, #365.
 

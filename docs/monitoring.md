@@ -57,7 +57,7 @@ sum(thopus_tasks_merged{kind="Implement",code="factory"})
   / sum(thopus_tasks_merged{kind="Implement",code=~"factory|person"})
 ```
 
-And for a Crew that [starts small](getting-started.md#start-small-let-the-factory-merge-only-what-you-are-sure-of),
+And for a Crew that [starts small](getting-started/first-app.md#start-small-let-the-factory-merge-only-what-you-are-sure-of),
 the share of merged changes a person still approves, which is what its
 `approval` rules could hand over next:
 

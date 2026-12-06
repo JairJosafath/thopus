@@ -33,7 +33,7 @@ CONTAINER_TOOL=${CONTAINER_TOOL:-docker}
 # API server and .10 kube-dns). This is the test environment's shortcut: a
 # real cluster pulls from a registry with a real name and TLS, which the
 # chart's gitea.externalURL and a DeployTarget's argoCD.imageRegistry give
-# (docs/getting-started.md, "Gitea outside the cluster", #121).
+# (docs/getting-started/operations.md, "Gitea outside the cluster", #121).
 GITEA_HOST=gitea.gitea.svc.cluster.local:3000
 GITEA_CLUSTER_IP=10.96.0.30
 

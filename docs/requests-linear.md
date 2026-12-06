@@ -8,7 +8,7 @@ account and its key, what the factory writes on your items and who can put
 text before the planner. The decisions behind it are in
 [the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); a Brief's
 requests from GitHub issues are in
-[getting started](getting-started.md#take-requests-from-its-github-issues).
+[getting started](getting-started/briefs.md#take-requests-from-its-github-issues).
 
 ## What the factory does on Linear
 

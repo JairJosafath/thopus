@@ -316,7 +316,8 @@ queue:
   - `test-hack`: everything but `api/`, `cmd/`, `internal/`, `templates/`,
     `test/`, `features/`, `docs/` and `ui/`, since the shell tests read the
     Makefile, the chart, `config/`, `.claude/` and `.github/` as well as
-    `hack/`; plus the files there they read (`docs/getting-started.md`,
+    `hack/`; plus the files there they read (`docs/getting-started.md` and
+    `docs/getting-started/`,
     `docs/dev/testenv.md`, `ui/Dockerfile`, `ui/package.json`,
     `ui/package-lock.json`), and the bash and git versions.
   - `validate-yaml`: `config/`, `dist/`, `api/`, `templates/`,
