@@ -153,6 +153,10 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 		// The Units scaffold with their Problem's Domains (#1760): the
 		// status records them before the round makes any Unit.
 		problem.Status.Domains = slices.Clone(plan.Domains)
+		if err := r.patchStatusLocked(ctx, problem, orig); err != nil {
+			return ctrl.Result{}, err
+		}
+		*orig = *problem.DeepCopy()
 		return ctrl.Result{RequeueAfter: time.Second}, nil
 	}
 	var created []string

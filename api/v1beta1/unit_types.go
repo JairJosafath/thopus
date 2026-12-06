@@ -27,6 +27,7 @@ import (
 // +kubebuilder:validation:XValidation:rule="has(self.bundleRef) == has(oldSelf.bundleRef) && (!has(self.bundleRef) || self.bundleRef == oldSelf.bundleRef)",message="bundleRef is immutable"
 // +kubebuilder:validation:XValidation:rule="(has(self.adopt) && self.adopt) == (has(oldSelf.adopt) && oldSelf.adopt)",message="adopt is immutable"
 // +kubebuilder:validation:XValidation:rule="!(has(self.checkCommand) || has(self.checkContexts)) || (has(self.adopt) && self.adopt && !has(self.standardRef) && !has(self.bundleRef))",message="checkCommand and checkContexts are for a Unit that adopts its repository with no Standard: a Standard brings its own check"
+// +kubebuilder:validation:XValidation:rule="has(self.place) == has(oldSelf.place)",message="place is immutable"
 type UnitSpec struct {
 	// problemRef names the Problem this Unit is part of, which owns it. It
 	// can't change.

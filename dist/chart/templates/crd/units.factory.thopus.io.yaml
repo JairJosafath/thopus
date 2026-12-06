@@ -465,6 +465,8 @@ spec:
                 its repository with no Standard: a Standard brings its own check'
               rule: '!(has(self.checkCommand) || has(self.checkContexts)) || (has(self.adopt)
                 && self.adopt && !has(self.standardRef) && !has(self.bundleRef))'
+            - message: place is immutable
+              rule: has(self.place) == has(oldSelf.place)
           status:
             description: status defines the observed state of Unit
             properties:

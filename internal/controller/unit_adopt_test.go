@@ -314,7 +314,7 @@ var _ = Describe("Unit adoption", func() {
 		createAdoptingWebshop(ns)
 
 		cond := failedAdoption(ns, factoryv1beta1.ReasonIdentityMismatch)
-		Expect(cond.Message).To(ContainSubstring(`names project "other-shop" and container "billing-api", not ` +
+		Expect(cond.Message).To(ContainSubstring(`names project "other-shop" and unit "billing-api", not ` +
 			ns + "/orders-api"))
 	})
 

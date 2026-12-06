@@ -52,7 +52,7 @@ spec:
 // 2 is after the core's issue 1.
 func orderedPlan() scaffold.Tree {
 	return scaffold.Tree{
-		model.PlanModelFile: {Data: []byte(engineUnit("core", "Core") + engineUnit("cli", "CLI"))},
+		model.PlanModelFile:   {Data: []byte(engineUnit("core", "Core") + engineUnit("cli", "CLI"))},
 		model.PlanChoicesFile: {Data: []byte("- The CLI runs the core's checker\n")},
 		"plan/issues/01-core.md": {Data: []byte(`---
 title: The checker

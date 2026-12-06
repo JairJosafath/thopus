@@ -722,7 +722,7 @@ var _ = Describe("Problem releases", func() {
 			entry := linterRelease("acme/cel-lens")
 			entry.Unit = "Linter_CLI"
 			problem.Spec.Releases = []factoryv1beta1.ProblemRelease{entry}
-			Expect(k8sClient.Create(ctx, problem)).To(MatchError(ContainSubstring("container must be a DNS label")))
+			Expect(k8sClient.Create(ctx, problem)).To(MatchError(ContainSubstring("unit must be a DNS label")))
 		})
 
 		It("names a repository as owner/name", func() {
