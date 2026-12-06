@@ -319,10 +319,17 @@ func (r *TaskReconciler) sandboxRunOf(ctx context.Context, task *factoryv1beta1.
 		return sandboxRun{}, err
 	}
 	repo := in.repo
+	// The Task reads only this of its Unit's Problem's context: where the
+	// slice is. The Problem wrote it; the agent reads it.
+	var contextRepo, contextPath string
+	if c := unit.Status.Context; c != nil {
+		contextRepo, contextPath = in.provider.Repository(c.Repository).CloneURL, c.Path
+	}
 	return sandboxRun{
 		task: task, status: status, unit: unit, agent: agent, name: name, role: role,
 		repoURL: repo.CloneURL, gitSecret: in.gitSecret, readSecret: in.readSecret, context: story.Text(), goal: in.goal,
 		maxRounds: agents.implementer.Spec.MaxRounds, related: story.RelatedRepositories(),
+		contextRepo: contextRepo, contextPath: contextPath,
 		protectedPaths: in.protected, allowedPaths: task.Spec.AllowedProtectedPaths, resumed: resumedRun(status),
 		workspaceMemory: r.WorkspaceMemory, checkpointClass: r.CheckpointClass, placement: r.SandboxPlacement,
 		goCache: r.SandboxGoCache, goProxy: repo.GoProxy, goPrivate: repo.GoPrivate, checkCommand: unit.Spec.CheckCommand,

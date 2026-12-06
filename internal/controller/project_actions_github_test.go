@@ -52,10 +52,14 @@ var _ = Describe("A GitHub organization's Actions (#418)", func() {
 		Expect(base).To(BeFalse(), "an image tagged latest is no pinned image")
 
 		By("carrying the GitProvider's own npm registry to every job, its readToken sealed as a secret")
-		Expect(orgVariable(ns, ActionsVarNpmRegistry)).To(Equal("https://npm.example.com/"))
-		token, visibility, _ := githubHostFake.OrgSecret(ns, ActionsSecretNpmToken)
-		Expect(token).To(Equal("npm-read"))
-		Expect(visibility).To(Equal("all"))
+		// The packages' variables and secrets are a step of their own, after
+		// the CI variables: wait for them (#511 saw the check run between).
+		Eventually(func(g Gomega) {
+			g.Expect(orgVariable(ns, ActionsVarNpmRegistry)).To(Equal("https://npm.example.com/"))
+			token, visibility, _ := githubHostFake.OrgSecret(ns, ActionsSecretNpmToken)
+			g.Expect(token).To(Equal("npm-read"))
+			g.Expect(visibility).To(Equal("all"))
+		}).Should(Succeed())
 
 		By("deleting the variable of a field left empty, and leaving them all once the block goes")
 		Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(provider), provider)).To(Succeed())

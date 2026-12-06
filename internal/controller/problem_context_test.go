@@ -1,0 +1,126 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package controller
+
+import (
+	"strings"
+
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/scaffold"
+)
+
+// lintFindings is a context file of a kind thopus never saw, about the
+// linter, linking to rules.
+const lintFindings = `---
+kind: Flibbertigibbet
+name: lint-findings
+links:
+  - {to: rules, as: about}
+  - {to: linter, as: found-by}
+units: [linter]
+---
+Findings name the rule and the line, never the whole file.
+`
+
+const rulesContext = `---
+kind: Concept
+name: rules
+---
+A rule is one CEL expression with a message.
+`
+
+// The open context (docs/plans/ontology.md; #501).
+var _ = Describe("Problem context", func() {
+	var ns string
+	BeforeEach(func() { ns = newProjectNamespace() })
+
+	It("gives a Unit's agents the slice of the context that names it, of a kind thopus never saw (#501)", func() {
+		createFactory(ns)
+		problemAgents(ns, 3)
+		// A Standard, so agents may work on the linter.
+		mustCreate(newStandard(ns, "python-strict", "python-fastapi"), newProblem(ns, "cel-lens"))
+		plan := linterPlan(1)
+		plan[model.PlanModelFile] = scaffold.File{Data: []byte(strings.Replace(linterDocs,
+			"frameworkRef: {name: python-fastapi}", "frameworkRef: {name: python-fastapi}\n  standardRef: {name: python-strict}", 1))}
+		plan["plan/context/lint-findings.md"] = scaffold.File{Data: []byte(lintFindings)}
+		plan["plan/context/rules.md"] = scaffold.File{Data: []byte(rulesContext)}
+		planRound(ns, 1, 1, plan)
+
+		By("applying the round's context to main, with the linter's slice")
+		Eventually(func(g Gomega) {
+			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
+		}).Should(Succeed())
+		main := gitFake.MainFiles(ns, problemRepo)
+		Expect(string(main["context/lint-findings.md"].Data)).To(Equal(lintFindings))
+		Expect(string(main["context/rules.md"].Data)).To(Equal(rulesContext))
+		Expect(string(main["slices/linter.md"].Data)).To(And(ContainSubstring("kind: Flibbertigibbet"),
+			ContainSubstring("Findings name the rule"), ContainSubstring("## context/rules.md"),
+			ContainSubstring("A rule is one CEL expression")))
+
+		By("naming the slice in the Unit's status")
+		unit := &factoryv1beta1.Unit{}
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "linter"), unit)).To(Succeed())
+			g.Expect(unit.Status.Context).To(Equal(&factoryv1beta1.UnitContextStatus{Repository: problemRepo,
+				Path: "slices/linter.md"}))
+		}).Should(Succeed())
+
+		// The round's issue starts the linter's first Task through its Crew. A
+		// second Task made here would wait behind it whenever the Crew is
+		// first (one Task works on a Unit at a time), so the first one is
+		// the implementer looked at.
+		By("pointing the implementer of the round's issue at it")
+		Eventually(func(g Gomega) {
+			g.Expect(sandboxEnv(g, ns, "linter-1-r1-implement")).To(ContainElements(
+				And(HaveKeyWithValue("name", "THOPUS_CONTEXT_REPOSITORY"),
+					HaveKeyWithValue("value", HaveSuffix("/"+problemRepo+".git"))),
+				map[string]any{"name": "THOPUS_CONTEXT_PATH", "value": "slices/linter.md"},
+			))
+		}).Should(Succeed())
+	})
+
+	It("refuses context that links to nothing or names another Problem's Unit, and checks it over main's", func() {
+		createFactory(ns)
+		problemAgents(ns, 3)
+		mustCreate(newProblem(ns, "cel-lens"))
+		bad := linterPlan(1)
+		bad["plan/context/lint-findings.md"] = scaffold.File{Data: []byte(lintFindings)}
+		bad["plan/context/style.md"] = scaffold.File{Data: []byte("---\nkind: Decision\nname: style\nunits: [billing]\n---\n")}
+		planRound(ns, 1, 1, bad)
+		Eventually(func(g Gomega) {
+			task := getTask(g, ns, "cel-lens-plan-1")
+			g.Expect(task.Status.Round).To(Equal(int32(2)))
+			g.Expect(task.Status.Feedback).To(And(
+				ContainSubstring(`plan/context/lint-findings.md: links to "rules", which is neither`),
+				ContainSubstring(`plan/context/style.md: units: names "billing"`)))
+		}).Should(Succeed())
+
+		By("applying the round once its files hold")
+		good := linterPlan(1)
+		good["plan/context/lint-findings.md"] = scaffold.File{Data: []byte(lintFindings)}
+		good["plan/context/rules.md"] = scaffold.File{Data: []byte(rulesContext)}
+		planRound(ns, 1, 2, good)
+		Eventually(func(g Gomega) {
+			g.Expect(getProblem(g, ns).Status.Phase).To(Equal(factoryv1beta1.ProblemPlanned))
+		}).Should(Succeed())
+		Expect(gitFake.MainFiles(ns, problemRepo)).To(HaveKey(model.SlicePath("linter")))
+	})
+})

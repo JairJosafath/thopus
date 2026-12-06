@@ -1,0 +1,116 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package controller
+
+import (
+	"context"
+	"strings"
+
+	"k8s.io/apimachinery/pkg/api/equality"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	logf "sigs.k8s.io/controller-runtime/pkg/log"
+
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/ports"
+	"github.com/JairJosafath/thopus/internal/scaffold"
+)
+
+// The open context (docs/plans/ontology.md, "The open context"): the
+// Problem is the only controller that reads it. It checks a round's
+// context/ files over main's, writes them and each Unit's slice to main
+// with the round's plan, and names the slice in the Unit's status, which
+// is all a Task reads of it.
+
+// mainContext reads the open context on the Problem repository's main.
+func (r *ProblemReconciler) mainContext(ctx context.Context, problem *factoryv1beta1.Problem) ([]model.ContextFile, error) {
+	provider, err := r.problemGit(ctx, problem)
+	if err != nil {
+		return nil, err
+	}
+	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
+	defer cancel()
+	tree, _, err := provider.ReadFiles(gitCtx, provider.Repository(model.ProblemRepository(problem.Name)),
+		ports.DefaultBranch, []string{model.ContextDir + "/"})
+	if err != nil {
+		return nil, err
+	}
+	return model.ParseContextDir(planFiles(tree), model.ContextDir)
+}
+
+// contextChanges are what a round's merge writes and removes of the open
+// context on main besides its plan: the round's context files and every
+// Unit's slice, and the slices no Unit has any more. It returns the slices
+// by Unit.
+func contextChanges(problem string, plan, main scaffold.Tree) (writes scaffold.Tree, removes []string,
+	unitSlices map[string]string, err error) {
+	round, err := model.ParseContextDir(planFiles(plan), model.PlanContextDir)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	onMain, err := model.ParseContextDir(planFiles(main), model.ContextDir)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	writes = scaffold.Tree{}
+	for _, f := range round {
+		writes[model.ContextFilePath(f.Name)] = scaffold.File{Data: []byte(f.Text)}
+	}
+	unitSlices = model.UnitSlices(problem, model.MergeContext(onMain, round))
+	for unit, text := range unitSlices {
+		writes[model.SlicePath(unit)] = scaffold.File{Data: []byte(text)}
+	}
+	for p := range main {
+		if unit, ok := strings.CutPrefix(p, model.SlicesDir+"/"); ok {
+			if _, kept := unitSlices[strings.TrimSuffix(unit, ".md")]; !kept {
+				removes = append(removes, p)
+			}
+		}
+	}
+	return writes, removes, unitSlices, nil
+}
+
+// recordContexts names each of the Problem's Units' slice in its status,
+// and clears it on a Unit no context file names.
+func (r *ProblemReconciler) recordContexts(ctx context.Context, problem *factoryv1beta1.Problem,
+	unitSlices map[string]string) error {
+	var units factoryv1beta1.UnitList
+	if err := r.List(ctx, &units, client.InNamespace(problem.Namespace)); err != nil {
+		return err
+	}
+	for i := range units.Items {
+		unit := &units.Items[i]
+		if unit.Spec.ProblemRef.Name != problem.Name {
+			continue
+		}
+		var want *factoryv1beta1.UnitContextStatus
+		if _, ok := unitSlices[unit.Name]; ok {
+			want = &factoryv1beta1.UnitContextStatus{Repository: model.ProblemRepository(problem.Name),
+				Path: model.SlicePath(unit.Name)}
+		}
+		if equality.Semantic.DeepEqual(unit.Status.Context, want) {
+			continue
+		}
+		orig := unit.DeepCopy()
+		unit.Status.Context = want
+		if err := r.Status().Patch(ctx, unit, client.MergeFrom(orig)); err != nil {
+			return err
+		}
+		logf.FromContext(ctx).Info("Recorded Unit's context", "unit", unit.Name, "slice", want != nil)
+	}
+	return nil
+}
