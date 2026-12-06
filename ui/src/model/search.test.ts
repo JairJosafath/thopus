@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { emptyFactory, emptyStory } from '../k8s/sources'
 import type { Project } from '../k8s/types'
-import { matchPalette, objectTarget, paletteItems, wordScore } from './search'
+import type { Need } from './needs'
+import {
+  groupPalette,
+  matchPalette,
+  matchRanges,
+  objectTarget,
+  paletteActions,
+  paletteItems,
+  wordScore,
+} from './search'
 
 const project = (ns: string, displayName?: string): Project =>
   ({ metadata: { name: ns, namespace: ns }, spec: { displayName } }) as Project
@@ -133,5 +142,86 @@ describe('matching a query', () => {
   it('lists everything in order for an empty query, up to the limit', () => {
     expect(matchPalette('  ', items()).map((i) => i.label)).toEqual(items().map((i) => i.label))
     expect(matchPalette('', items(), 3)).toHaveLength(3)
+  })
+})
+
+describe('the command palette’s groups, highlights and actions (#494)', () => {
+  it('gives an object its namespace and its phase, as its page’s badge says it', () => {
+    const list = paletteItems({
+      projects: [],
+      factory: {
+        ...emptyFactory(),
+        tasks: [{ metadata: { name: 't-1', namespace: 'webshop' }, status: { phase: 'Implementing' } }],
+        units: [{ metadata: { name: 'u', namespace: 'webshop' } }],
+      } as unknown as ReturnType<typeof emptyFactory>,
+      area: 'work',
+    })
+    const task = list.find((i) => i.key === 'object/Task/webshop/t-1')!
+    expect(task.namespace).toBe('webshop')
+    expect(task.status).toEqual({ label: expect.any(String), tone: 'progress' })
+    // Before it reports a phase, no badge.
+    expect(list.find((i) => i.key === 'object/Unit/webshop/u')!.status).toBeUndefined()
+  })
+
+  it('groups the entries as Areas, Projects, Objects and Actions, keeping their order within each', () => {
+    const groups = groupPalette([
+      ...matchPalette('orders', items()),
+      ...paletteActions({ newProblem: { namespace: 'webshop' }, needs: [], acts: false }),
+    ])
+    expect(groups.map((g) => g.label)).toEqual(['Objects', 'Actions'])
+    expect(groups[0].items.map((i) => i.label)).toEqual(matchPalette('orders', items()).map((i) => i.label))
+    expect(groupPalette(items()).map((g) => g.label)).toEqual(['Areas', 'Projects', 'Objects'])
+  })
+
+  it('marks every place a query’s words appear, merged and case-insensitive, and not letters only in order', () => {
+    expect(matchRanges('Add Stripe checkout to payments-api', 'pay')).toEqual([[23, 26]])
+    expect(matchRanges('orders-api-21', 'API 21')).toEqual([
+      [7, 10],
+      [11, 13],
+    ])
+    expect(matchRanges('aaa', 'a aa')).toEqual([[0, 3]])
+    expect(matchRanges('orders-api', 'oapi')).toEqual([])
+    expect(matchRanges('anything', '  ')).toEqual([])
+  })
+
+  const need = (kind: Need['kind'], name: string, what: string, title: string): Need => ({
+    key: `${kind}|webshop|${name}|${what}`,
+    kind,
+    namespace: 'webshop',
+    name,
+    title,
+    reason: '',
+    message: '',
+    place: { label: '', to: { page: { ns: 'webshop', kind, name } } },
+    links: [],
+  })
+  const waiting = [
+    need('Unit', 'payments-api', 'Approve|prod', 'waits for your approval of v2 at prod'),
+    need('Unit', 'storefront', 'Failed', 'failed to scaffold'),
+    need('Unit', 'orders-api', 'StandardFilesBehind', 'has Standard files left out of an update'),
+    need('Crew', 'orders', 'ReleaseRunFailed', 'has a failed release run, v1.2.0'),
+    // Nothing a page writes answers these: no action.
+    need('Task', 'orders-api-21', 'Blocked', 'is blocked'),
+    need('Unit', 'lens-api', 'Degraded|prod', 'runs v1 degraded at prod'),
+  ]
+
+  it('offers New problem where a Project is open, and no write while actions are off', () => {
+    expect(paletteActions({ needs: waiting, acts: false })).toEqual([])
+    const [only] = paletteActions({ newProblem: { namespace: 'webshop' }, needs: waiting, acts: false })
+    expect(only).toMatchObject({ type: 'action', label: 'New problem', command: 'new-problem', namespace: 'webshop' })
+  })
+
+  it('with actions on, lists the writes a page offers, each opening that page to confirm it', () => {
+    const actions = paletteActions({ needs: waiting, acts: true })
+    expect(actions.map((a) => a.label)).toEqual([
+      'Approve the deploy',
+      'Retry the scaffold',
+      'Answer the Standard’s files left out',
+      'Re-run the release',
+    ])
+    expect(actions.every((a) => a.command === undefined)).toBe(true)
+    expect(actions[0].target).toEqual(objectTarget('Unit', 'payments-api', 'webshop'))
+    expect(actions[0].hint).toContain('Unit payments-api waits for your approval of v2 at prod')
+    expect(actions[3].target).toEqual(objectTarget('Crew', 'orders', 'webshop'))
   })
 })
