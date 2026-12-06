@@ -32,7 +32,7 @@ An issue starts once everything it needs has merged.
 | 2 | #486 | The shell, the drawer and the object page header | #485 |
 | 3 | #487 | Needs you: queue, review pane, all clear | #486 |
 | 3 | #488 | Loop: the phase rail (Stage tiles) | #486 |
-| 3 | #489 | Briefs: the New brief form and the Brief page | #486 |
+| 3 | #489 | Problems: the new-problem form and the Problem page (a brief in Figma's working names) | #486 |
 | 3 | #490 | Work: the board and Releases | #486 |
 | 3 | #491 | The Task page timeline | #486 |
 | 3 | #493 | Story | #486 |
@@ -189,8 +189,7 @@ path for path; each component says which Figma icon it is. New ones:
 `LoaderIcon`, `AlertIcon`, `ArrowUpIcon`, `ChevronRightIcon`. The nav's
 icons are Figma's: Needs you `InboxIcon` (inbox), Loop `LoopIcon` (loop),
 Problems `ProblemIcon` (lightbulb), Story `StoryIcon` (network), Work `BoardIcon`
-(kanban), Crews `AgentIcon` (bot), Factory `ServerIcon` in Figma, still
-`PulseIcon` (activity) until the shell (#486) changes it, Releases
+(kanban), Crews `AgentIcon` (bot), Factory `ServerIcon` (server, from #486), Releases
 `RocketIcon`, Settings `SettingsIcon`. Icons Figma has no glyph for (theme,
 panels, the logo, question) stay on a 24px grid, stroked to match.
 
@@ -227,6 +226,82 @@ panels, the logo, question) stay on a 24px grid, stroked to match.
    Banner, Toast, Menu, Text field, Tooltip, Step, Sidebar and Top bar** are
    Components-page parts that belong to one area or the shell; the wave that
    restyles that area builds them, from these tokens.
+
+## Wave 2 (#486): the shell, the drawer and the object header
+
+Built after Figma's `Sidebar` (9:287), `Sidebar rail`, `Top bar` (9:428),
+`Nav item`, `Step`, `Menu` and `Confirm dialog`, and the screens 01 Inbox,
+03 Run detail and 10 (the Problem page, a brief in Figma's working names).
+
+### What is there to build on
+
+- **The sidebar** (`Shell.tsx`, `shell.css`): 240px on bg/surface, 12px in.
+  The project switcher on top (thopus's mark, Figma's Logo: a "t" on
+  action/primary; the project in Body/S Strong over `thopus · <namespace>` in
+  Caption), then *Search or jump* as Figma's sidebar search (bg/canvas,
+  border/input, the shortcut in a Kbd), then the Nav items in their groups
+  (Overline labels), About and Settings at the bottom, and the foot: a dot and
+  the short version line in Mono/S (`versionSummary` in `model/versions.ts`)
+  beside the fold button. Folded, it is Figma's 56px rail of 36px icons.
+- **Nav item** is the `.nav-link` class, not a kit part: only the sidebar
+  uses it. 32px, Body/S Strong in text/secondary, a 16px icon, a count in
+  Caption; Hover on bg/hover, Active (`aria-current`) on bg/selected in
+  text/primary, Focus with the ring.
+- **The top bar**: bg/canvas, 56px, 24px in. The breadcrumb (`crumbScope` in
+  `model/areas.ts` picks its first segment), then the demo chip, freshness
+  (Figma's "● Live" in Caption), the area's action as a Secondary S button,
+  the theme and the account.
+- **The drawer**: a 48px bar on bg/surface (the label in Caption, *Open full
+  page* as a Ghost S button, close), the page on bg/canvas, 24px in.
+- **Modals, menus and popovers** take Figma's surfaces: bg/raised on
+  border/default; a dialog radius lg with the large shadow, a menu radius md,
+  4px in, with the medium shadow and radius-sm items (Body/S Strong over a
+  Caption). The palette is left to #494.
+- **The object header** (`ObjectHeader.tsx`, `objects.css`) sits on the page,
+  not in a card: the parents as Body/S links split by "/", the kind in an
+  Overline, the name in Title/L with its phase badge, the lifecycle as
+  Figma's Steps (done: a check; current: a dot in its tone, Body/S Strong;
+  the rest a muted dot; a short line between two; the side exits after a
+  dashed rule), the moves in Caption, then *What you do now* as a well
+  (amber when it is the person's) with the actions. Tabs carry their count as
+  a `Count`, not "(n)".
+
+### Decisions, and why
+
+1. **Search or jump lives in the sidebar**, as Figma draws it and the UX
+   review's R-002 verified (9:296); on a phone, where the sidebar hides, it is
+   an icon in the top bar. The issue lists it under the top bar too; one
+   control per screen width keeps one tab stop.
+2. **The breadcrumb's first segment is the scope** (R-013 and R-044):
+   the project for Loop, Problems and Story, *All projects* for Needs you,
+   Work and Factory, nothing for About. The sidebar groups (*Build*,
+   *Operate*) left the breadcrumb: they are not places. The project segment
+   is text, not a link: a project has no page of its own in the shell. The
+   area is a link on an object's full page (R-025).
+3. **Figma's Dashboard, Crews and Releases nav items are left out**: the
+   app has no such areas yet (Crews and Releases are Work's tabs); Figma's
+   brief item is the app's Problems. R-011's names are the app's already; R-052
+   is the owner's.
+4. **The fold button moved to the sidebar's foot**, beside the versions:
+   Figma draws no brand row to hold it, and the foot keeps it in one place in
+   both widths.
+5. **The version line is short** ("1.4.0 · in sync", "UI dev" before a
+   Project reports the operator), as Figma's foot; the whole line stays in the
+   tooltip and for screen readers, and the skew warning stays.
+6. **The project button's name is what it shows**, plus "Project:" and
+   ". Switch project" for screen readers, so axe's label-in-name rule holds
+   (WCAG 2.5.3); folded, its text stays visually hidden.
+7. **Factory's nav icon is Figma's server.**
+8. **The actions stay in *What you do now***, not at the header's right as
+   Figma's Pause: some kinds' actions are forms (a Standard's ref bump), and
+   they are the person's step the block describes.
+9. **The Status tab says *Conditions* when that is all it holds** (R-027);
+   a Unit's, which also holds its checks and operations, stays *Status*. Its
+   `otab=` is `status` either way, so links keep working. *Activity* keeps
+   its name: it holds a kind's timeline, rounds or runs, and #489 and #491
+   can name it per kind.
+10. **The object's name is Title/L in Inter**, not mono, as Figma's object
+    pages; the top bar keeps it in mono beside its kind on a full page.
 
 ## Steps after wave 1
 

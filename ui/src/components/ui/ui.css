@@ -47,17 +47,18 @@
   }
 }
 
-/* Modal */
+/* Modal: Figma's Confirm dialog surface, bg/raised on border/default with
+   radius lg and the large shadow, so it lifts off the page (R-053). */
 
 .modal {
   display: flex;
   flex-direction: column;
   width: min(560px, 100%);
   max-height: min(88vh, 860px);
-  background: var(--bg-surface);
+  background: var(--bg-raised);
   color: var(--text-primary);
-  border: 1px solid var(--border-strong);
-  border-radius: 14px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   outline: none;
   animation: rise-in 0.16s ease-out;
@@ -71,29 +72,28 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 14px 4px 20px;
+  gap: var(--space-12);
+  padding: var(--space-20) var(--space-16) var(--space-4) var(--space-24);
 }
 
 .modal-title {
-  font-size: 17px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font: var(--type-title-m);
+  letter-spacing: var(--type-title-m-tracking);
 }
 
 .modal-desc {
-  margin-top: 4px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text-muted);
+  margin-top: var(--space-4);
+  font: var(--type-body-s);
+  color: var(--text-secondary);
 }
 
 .modal-body {
-  padding: 8px 20px 20px;
+  padding: var(--space-8) var(--space-24) var(--space-24);
   overflow-y: auto;
 }
 
-/* Drawer */
+/* Drawer: an object's page over the area, on the canvas colour like a page,
+   its bar on the surface with the full-page link and the close button. */
 
 .drawer {
   display: flex;
@@ -101,7 +101,7 @@
   width: min(760px, 94vw);
   height: 100%;
   background: var(--bg-canvas);
-  border-left: 1px solid var(--border-strong);
+  border-left: 1px solid var(--border-default);
   box-shadow: var(--shadow-lg);
   outline: none;
   animation: slide-in 0.18s ease-out;
@@ -112,17 +112,16 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  height: 52px;
-  padding: 0 10px 0 20px;
+  gap: var(--space-12);
+  height: 48px;
+  padding: 0 var(--space-12) 0 var(--space-24);
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-default);
 }
 
 .drawer-label {
   overflow: hidden;
-  font-size: 13px;
-  font-weight: 600;
+  font: var(--type-caption);
   color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -131,12 +130,12 @@
 .drawer-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-4);
 }
 
 .drawer-body {
   flex: 1;
-  padding: 20px 24px 32px;
+  padding: var(--space-24) var(--space-24) var(--space-32);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -196,7 +195,8 @@
   display: none;
 }
 
-/* Menu and popovers */
+/* Menu and popovers: Figma's Menu, bg/raised on border/default, radius md,
+   4px in, the medium shadow; its items radius sm, Body/S Strong over a Caption. */
 
 .menu {
   position: relative;
@@ -207,23 +207,22 @@
   position: absolute;
   top: calc(100% + 6px);
   z-index: 40;
-  padding: 14px 16px;
-  background: var(--bg-surface);
+  padding: var(--space-12) var(--space-16);
+  background: var(--bg-raised);
   color: var(--text-secondary);
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  box-shadow: var(--shadow-lg);
-  font-size: 13px;
-  line-height: 1.5;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  font: var(--type-body-s);
   white-space: normal;
   animation: rise-in 0.12s ease-out;
 }
 
 .menu-list {
   display: grid;
-  gap: 1px;
+  gap: var(--space-2);
   max-height: 60vh;
-  padding: 5px;
+  padding: var(--space-4);
   overflow-y: auto;
 }
 
@@ -236,46 +235,49 @@
 }
 
 .menu-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  gap: var(--space-2);
   width: 100%;
-  padding: 7px 10px 7px 28px;
+  padding: var(--space-8) var(--space-12) var(--space-8) var(--space-24);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--text-primary);
-  font: inherit;
-  font-size: 13.5px;
+  font: var(--type-body-s);
   text-align: left;
   cursor: pointer;
-  position: relative;
 }
 
-.menu-item:hover,
-.menu-item:focus-visible {
+.menu-item:hover {
   background: var(--bg-hover);
+}
+
+.menu-item:focus-visible {
   outline: none;
+  background: var(--bg-hover);
+  box-shadow: inset 0 0 0 2px var(--border-focus);
 }
 
 .menu-item[aria-checked='true']::before {
   content: '';
   position: absolute;
-  top: 13px;
-  left: 11px;
-  width: 7px;
-  height: 7px;
+  top: 14px;
+  left: 10px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--accent-fg);
 }
 
 .menu-item-label {
-  font-weight: 550;
+  font: var(--type-body-s-strong);
 }
 
 .menu-item-hint {
-  font-family: var(--mono);
-  font-size: 11.5px;
+  font: var(--type-caption);
   color: var(--text-muted);
 }
 
