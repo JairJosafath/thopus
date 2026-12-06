@@ -57,12 +57,17 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   since when, and where it is done: the object's page, a link out, or a
   `kubectl` line to copy.
 - **Loop** of one project: its software-development cycle drawn from the
-  resources alone ([src/model/loop.ts](src/model/loop.ts)), read only. A ring
-  of ten stages with a count each and, beside it, the items of the stage a
-  node selects (`tab=`; it opens on the first review that waits on a person
-  and has items, else the first stage with any), linked to their object
-  pages or out to the Git host; on a phone, the ring, a chip per stage, then
-  the stage: _Idea or bug_ (Problems Pending or
+  resources alone ([src/model/loop.ts](src/model/loop.ts)), read only. A rail
+  of ten stage tiles in three phases, _Plan_, _Build_ and _Ship_
+  ([src/model/loopRail.ts](src/model/loopRail.ts)), each with its count, the
+  way back from Monitor to Idea as a caption under it, and below it the items
+  of the stage a tile selects (`tab=`; it opens on the first review that waits
+  on a person and has items, else the first stage with any), linked to their
+  object pages or out to the Git host; an item at a person's stage has a
+  _Review_ button that opens its page over _Needs you_. Where the rail does
+  not fit it scrolls a phase at a time, its right edge fading; a narrow one
+  stacks the phases; on a phone a row of chips, one per stage, stands in for
+  it. The stages: _Idea or bug_ (Problems Pending or
   Planning), _Triage_, _Spec_ (Tasks by `spec.kind` and phase), _Reviewing the
   spec_ (a Spec Task `AwaitingApproval`; person), _Implement_, _Reviewing the
   code_, _Verify_ (Implement Tasks by phase), _Reviewing the product_ (deploys
@@ -70,7 +75,7 @@ The page opens on _Needs you_ when it has items, else on _Story_:
   whose release run is Waiting or Running, deploys on their way) and _Monitor_
   (degraded or failed deploys with the bug the monitor filed, and how many are
   healthy). The two stages that wait on a person are drawn with a person's
-  icon and a dashed border.
+  icon and a dashed border; a stage with a failing deploy is drawn red.
 - **Problems** of one project, a grid of cards: a _Describe an app_ card whose _New problem_ opens the form that creates a Problem
   (the idea in a composer with its autopilot mode and _Create problem_, ⌘↵ or
   Ctrl+↵ sending it; a name suggested from the idea; optionally how many issues
