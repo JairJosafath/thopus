@@ -11,7 +11,7 @@
 #
 # Not in kustomization.yaml: it needs a real account, a subnet that routes to
 # the internet, and Secret gpu-aws, which its owner creates with a key that
-# may make EC2 machines and read EC2 prices (docs/getting-started.md, "Lease
+# may make EC2 machines and read EC2 prices (docs/getting-started/agents.md, "Lease
 # a GPU machine on AWS"):
 #
 #   kubectl -n webshop create secret generic gpu-aws \

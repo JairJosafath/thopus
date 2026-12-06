@@ -1,4 +1,4 @@
-# invoices' Crew (docs/getting-started.md, "Start small"): on a repository
+# invoices' Crew (docs/getting-started/first-app.md, "Start small"): on a repository
 # that was here before the factory, it merges documentation on CI alone and
 # holds every other change for a person. It starts its first Task once the
 # Container's main is protected (the Container's Protected condition).

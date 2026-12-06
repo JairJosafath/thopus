@@ -200,7 +200,8 @@ tests read it, the readers table in `hack/test-packages.sh`: `templates/`,
 `test/e2e/testdata/`, the CloudFormation adapter's `testdata/`, the report
 fixture the UI's tests share with `internal/model`'s
 (`ui/src/model/testdata/`, #66), the workflows
-and `docs/getting-started.md` (`test/chart`), every Dockerfile and
+and `docs/getting-started.md` with its pages under `docs/getting-started/`
+(`test/chart`), every Dockerfile and
 `.dockerignore` (`cmd`), every Go file (`internal/ports`, whose
 `TestHostNeutral` reads them all), and the `hack/` files Go tests read
 (`hack/seed/`, `hack/boilerplate.go.txt`, `hack/setup.sh`, `hack/release.sh`,
@@ -559,7 +560,7 @@ main merged in by GitHub first). `yolo status` turns the mode off itself when
 the Maintainer report is the only open issue.
 
 The simple path (#1524) needs no switch: a pull request that changes only files
-nothing but the docs read (`docs/` but `docs/getting-started.md`,
+nothing but the docs read (`docs/` but `docs/getting-started.md` and its pages,
 `.claude/skills/`, and `*.md` anywhere but the root README.md and under
 `templates/`, `dist/` or `ui/`), under 200 lines in all, merges through `land`
 without a heavy-job slot or the merge turn, with `make test-hack` only when one
@@ -580,7 +581,9 @@ An owner's session cuts a release with one command
 ([GOVERNANCE.md](../../GOVERNANCE.md), "What agents decide"):
 `hack/release.sh minor`, `patch` or `X.Y.Z`. From origin/main, in a worktree
 of its own, it names the version in `dist/chart/Chart.yaml` and in
-`docs/getting-started.md` (its `VERSION` and the release its prose names),
+`docs/getting-started.md` (its `VERSION` and the release its prose names) and
+in each page under `docs/getting-started/` that sets a `VERSION` (the
+upgrade's),
 merges that bump as a pull request of its own with a merge commit, and pushes
 the tag `vX.Y.Z` on the merge commit, so the guide at a tag installs that
 tag's release (#370). It refuses a version that isn't above the chart's, or

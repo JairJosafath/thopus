@@ -1604,7 +1604,7 @@ MAKE
   check "land: a red make test-hack on the simple path merges nothing (#1524)" "$? $(cat "$T/landed" 2>/dev/null) $(grep -c '#40: make test-hack failed (exit 1)' <<<"$out")" "1  1"
   rm "$T/red"
   g reset -q --hard origin/feat
-  for f in a.go README.md docs/getting-started.md templates/x/README.md ui/README.md dist/chart/README.md; do
+  for f in a.go README.md docs/getting-started.md docs/getting-started/operations.md templates/x/README.md ui/README.md dist/chart/README.md; do
     out=$(simple "$(files docs/design.md "$f")")
     check "land: $f takes the normal path (#1524)" "$? | $(cat "$T/checked") | $(grep -c '^POST .*/issues/7/comments' "$T/calls") | $(cat "$T/landed")" \
       "0 | -C $T/land check | 1 | merge 40 at $(git -C "$T/origin.git" rev-parse feat)"

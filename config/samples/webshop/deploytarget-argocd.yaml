@@ -10,7 +10,7 @@
 # installs Argo CD core and `hack/kind.sh registry-hosts` lets the node pull
 # the image from the in-cluster Gitea; on a real cluster, install Argo CD and
 # point the Container's registry at one with a real name and TLS
-# (docs/getting-started.md, "Deploy to a cluster with Argo CD").
+# (docs/getting-started/deploys.md, "Deploy to a cluster with Argo CD").
 apiVersion: factory.thopus.io/v1beta1
 kind: DeployTarget
 metadata:

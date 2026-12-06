@@ -70,7 +70,7 @@ tier_paths() {
     # too; those scans are below, each with what it reads.
     test-hack)
       printf '%s\n' . ':!api' ':!cmd' ':!internal' ':!templates' ':!test' ':!features' ':!docs' ':!ui' --
-      printf '%s\n' docs/getting-started.md docs/dev/testenv.md docs/monitoring.md \
+      printf '%s\n' docs/getting-started.md docs/getting-started docs/dev/testenv.md docs/monitoring.md \
         internal/model/factory_metrics.go ui/Dockerfile ui/package.json ui/package-lock.json
       ;;
     # The scans (#127): what hack/check-doc-links.sh, hack/check-license-headers.sh,
