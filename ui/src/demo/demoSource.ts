@@ -1,18 +1,18 @@
 // Demo mode's data source: the fixtures, kept "alive" by moving the heartbeat of
 // Active sessions forward every 30 seconds, as a real Session client would. One
 // project: the webshop. The story source also takes the UI's three writes in
-// memory, so the Brief box and its Pause button work without a cluster.
+// memory, so the Problem box and its Pause button work without a cluster.
 
-import { briefManifest, type BriefOptions, type BriefSettings, type BriefWriter } from '../k8s/briefs'
+import { problemManifest, type ProblemOptions, type ProblemSettings, type ProblemWriter } from '../k8s/problems'
 import type { FactoryHealth } from '../k8s/health'
 import type { Connection, FactoryData, Snapshot, Source, StoryData } from '../k8s/sources'
 import type { Condition, Project } from '../k8s/types'
 import type { SourceAnswer } from '../model/requests'
 import { demoFactory, demoHealth } from './factoryFixture'
 import { demoStory } from './fixture'
-import { BRIEF_LIMITS, isBriefName } from './limits'
+import { PROBLEM_LIMITS, isProblemName } from './limits'
 
-const DEMO_CONNECTION: Connection = { phase: 'demo', loaded: true, problems: [] }
+const DEMO_CONNECTION: Connection = { phase: 'demo', loaded: true, troubles: [] }
 const HEARTBEAT_MS = 30_000
 
 class StaticSource<T> implements Source<T> {
@@ -37,7 +37,7 @@ class StaticSource<T> implements Source<T> {
   stop(): void {}
 }
 
-export class DemoStorySource extends StaticSource<StoryData> implements BriefWriter {
+export class DemoStorySource extends StaticSource<StoryData> implements ProblemWriter {
   private timer?: ReturnType<typeof setInterval>
 
   constructor(now = Date.now()) {
@@ -55,46 +55,46 @@ export class DemoStorySource extends StaticSource<StoryData> implements BriefWri
   }
 
   /**
-   * A new Brief shows up as Pending, as the API would answer before the operator
+   * A new Problem shows up as Pending, as the API would answer before the operator
    * picks it up; one the CRD would refuse is refused with a message like the API server's.
    */
-  async create(namespace: string, name: string, idea: string, options?: BriefOptions): Promise<void> {
+  async create(namespace: string, name: string, idea: string, options?: ProblemOptions): Promise<void> {
     const data = this.snapshot.data
-    const invalid = (detail: string) => new Error(`Brief.factory.thopus.io "${name}" is invalid: ${detail}`)
-    if (!isBriefName(name))
+    const invalid = (detail: string) => new Error(`Problem.factory.thopus.io "${name}" is invalid: ${detail}`)
+    if (!isProblemName(name))
       throw invalid(
         `metadata.name: Invalid value: "${name}": a lowercase RFC 1123 subdomain must consist of lower case alphanumeric characters, '-' or '.'`,
       )
-    if (data.briefs.some((b) => b.metadata.name === name))
-      throw new Error(`briefs.factory.thopus.io "${name}" already exists`)
-    const { idea: ideaLimit } = BRIEF_LIMITS
+    if (data.problems.some((b) => b.metadata.name === name))
+      throw new Error(`problems.factory.thopus.io "${name}" already exists`)
+    const { idea: ideaLimit } = PROBLEM_LIMITS
     if (idea.length < ideaLimit.min)
       throw invalid(`spec.idea: Invalid value: "": should be at least ${ideaLimit.min} chars long`)
     if (idea.length > ideaLimit.max) throw invalid(`spec.idea: Too long: may not be more than ${ideaLimit.max} bytes`)
     checkParallel(options?.parallel, invalid)
-    const brief = briefManifest(namespace, name, idea, options)
-    brief.metadata = { ...brief.metadata, uid: `demo-${name}`, creationTimestamp: new Date().toISOString() }
-    brief.status = { phase: 'Pending' }
-    this.update({ ...data, briefs: [...data.briefs, brief] })
+    const problem = problemManifest(namespace, name, idea, options)
+    problem.metadata = { ...problem.metadata, uid: `demo-${name}`, creationTimestamp: new Date().toISOString() }
+    problem.status = { phase: 'Pending' }
+    this.update({ ...data, problems: [...data.problems, problem] })
   }
 
   async addPrompt(_namespace: string, name: string, prompt: string): Promise<void> {
     const data = this.snapshot.data
-    const brief = data.briefs.find((b) => b.metadata.name === name)
-    if (!brief) throw new Error(`briefs.factory.thopus.io "${name}" not found`)
-    const invalid = (detail: string) => new Error(`Brief.factory.thopus.io "${name}" is invalid: ${detail}`)
-    const prompts = brief.spec.prompts ?? []
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const invalid = (detail: string) => new Error(`Problem.factory.thopus.io "${name}" is invalid: ${detail}`)
+    const prompts = problem.spec.prompts ?? []
     const at = `spec.prompts[${prompts.length}]`
-    if (prompt.length < BRIEF_LIMITS.prompt.min)
-      throw invalid(`${at}: Invalid value: "": should be at least ${BRIEF_LIMITS.prompt.min} chars long`)
-    if (prompt.length > BRIEF_LIMITS.prompt.max)
-      throw invalid(`${at}: Too long: may not be more than ${BRIEF_LIMITS.prompt.max} bytes`)
-    if (prompts.length >= BRIEF_LIMITS.prompts)
+    if (prompt.length < PROBLEM_LIMITS.prompt.min)
+      throw invalid(`${at}: Invalid value: "": should be at least ${PROBLEM_LIMITS.prompt.min} chars long`)
+    if (prompt.length > PROBLEM_LIMITS.prompt.max)
+      throw invalid(`${at}: Too long: may not be more than ${PROBLEM_LIMITS.prompt.max} bytes`)
+    if (prompts.length >= PROBLEM_LIMITS.prompts)
       throw invalid(
-        `spec.prompts: Invalid value: a Brief lists at most ${BRIEF_LIMITS.prompts} prompts: in the write that appends, drop the oldest prompts rounds have planned (status.promptsPlanned counts them) and raise promptsRetired by as many`,
+        `spec.prompts: Invalid value: a Problem lists at most ${PROBLEM_LIMITS.prompts} prompts: in the write that appends, drop the oldest prompts rounds have planned (status.promptsPlanned counts them) and raise promptsRetired by as many`,
       )
-    const changed = { ...brief, spec: { ...brief.spec, prompts: [...prompts, prompt] } }
-    this.update({ ...data, briefs: data.briefs.map((b) => (b === brief ? changed : b)) })
+    const changed = { ...problem, spec: { ...problem.spec, prompts: [...prompts, prompt] } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
   /**
@@ -113,51 +113,51 @@ export class DemoStorySource extends StaticSource<StoryData> implements BriefWri
   /** Sets spec.paused and spec.pauseRuns where given, and the Paused condition as the operator would. */
   private pause(name: string, paused: boolean | undefined, pauseRuns: boolean | undefined) {
     const data = this.snapshot.data
-    const brief = data.briefs.find((b) => b.metadata.name === name)
-    if (!brief) throw new Error(`briefs.factory.thopus.io "${name}" not found`)
-    const spec = { ...brief.spec }
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const spec = { ...problem.spec }
     if (paused !== undefined) spec.paused = paused
     if (pauseRuns !== undefined) spec.pauseRuns = pauseRuns
     const condition: Condition = spec.paused
       ? { type: 'Paused', status: 'True', reason: 'Paused', message: 'Paused; nothing is running' }
       : { type: 'Paused', status: 'False', reason: 'Resumed', message: 'Not paused' }
     const conditions = [
-      ...(brief.status?.conditions ?? []).filter((c) => c.type !== 'Paused'),
+      ...(problem.status?.conditions ?? []).filter((c) => c.type !== 'Paused'),
       { ...condition, lastTransitionTime: new Date().toISOString() },
     ]
-    const changed = { ...brief, spec, status: { ...brief.status, conditions } }
-    this.update({ ...data, briefs: data.briefs.map((b) => (b === brief ? changed : b)) })
+    const changed = { ...problem, spec, status: { ...problem.status, conditions } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
   /** Sets the settings given, refusing a parallel the CRD would; the demo has no operator to apply them. */
-  async setSettings(_namespace: string, name: string, settings: BriefSettings): Promise<void> {
+  async setSettings(_namespace: string, name: string, settings: ProblemSettings): Promise<void> {
     const data = this.snapshot.data
-    const brief = data.briefs.find((b) => b.metadata.name === name)
-    if (!brief) throw new Error(`briefs.factory.thopus.io "${name}" not found`)
-    checkParallel(settings.parallel, (detail) => new Error(`Brief.factory.thopus.io "${name}" is invalid: ${detail}`))
-    const spec = { ...brief.spec }
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    checkParallel(settings.parallel, (detail) => new Error(`Problem.factory.thopus.io "${name}" is invalid: ${detail}`))
+    const spec = { ...problem.spec }
     if (settings.autopilot !== undefined) spec.autopilot = settings.autopilot
     if (settings.parallel !== undefined) spec.parallel = settings.parallel as number
     if (settings.releases !== undefined) spec.releases = settings.releases
-    const changed = { ...brief, spec }
-    this.update({ ...data, briefs: data.briefs.map((b) => (b === brief ? changed : b)) })
+    const changed = { ...problem, spec }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
   /** Sets the entry's accepted and declined, as the API would take the patch; the demo has no operator to act on them. */
   async answerSourceRequest(_namespace: string, name: string, answer: SourceAnswer): Promise<void> {
     const data = this.snapshot.data
-    const brief = data.briefs.find((b) => b.metadata.name === name)
-    if (!brief) throw new Error(`briefs.factory.thopus.io "${name}" not found`)
-    const sources = brief.spec.requestSources ?? []
+    const problem = data.problems.find((b) => b.metadata.name === name)
+    if (!problem) throw new Error(`problems.factory.thopus.io "${name}" not found`)
+    const sources = problem.spec.requestSources ?? []
     if (sources[answer.index]?.name !== answer.entry.name) {
-      throw new Error(`Brief.factory.thopus.io "${name}" changed since this page showed it, so nothing was saved`)
+      throw new Error(`Problem.factory.thopus.io "${name}" changed since this page showed it, so nothing was saved`)
     }
     const entry = { ...sources[answer.index], accepted: answer.accepted, declined: answer.declined }
     if (!entry.accepted) delete entry.accepted
     if (!entry.declined) delete entry.declined
     const requestSources = sources.map((s, i) => (i === answer.index ? entry : s))
-    const changed = { ...brief, spec: { ...brief.spec, requestSources } }
-    this.update({ ...data, briefs: data.briefs.map((b) => (b === brief ? changed : b)) })
+    const changed = { ...problem, spec: { ...problem.spec, requestSources } }
+    this.update({ ...data, problems: data.problems.map((b) => (b === problem ? changed : b)) })
   }
 
   private update(data: StoryData): void {
@@ -197,7 +197,7 @@ export class DemoHealthSource extends StaticSource<FactoryHealth | undefined> {
 
 /** Throws as the API server would for a parallel out of the CRD's range; unset passes. */
 function checkParallel(parallel: number | string | undefined, invalid: (detail: string) => Error): void {
-  const { min, max } = BRIEF_LIMITS.parallel
+  const { min, max } = PROBLEM_LIMITS.parallel
   if (
     parallel !== undefined &&
     !(typeof parallel === 'number' && Number.isInteger(parallel) && parallel >= min && parallel <= max)

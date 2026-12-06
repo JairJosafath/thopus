@@ -15,8 +15,8 @@ limitations under the License.
 */
 
 // Package agentrunner is the logic of thopus-agent, the program that runs inside an
-// agent's sandbox. It reads one job from its environment, clones the Container's
-// repository (or, planning, the Brief's) with a token scoped to that
+// agent's sandbox. It reads one job from its environment, clones the Unit's
+// repository (or, planning, the Problem's) with a token scoped to that
 // repository, runs the agent, and returns one Result. It has no Kubernetes credentials: the operator reads the Result from
 // the sandbox pod's termination message.
 //
@@ -37,7 +37,7 @@ import (
 
 // Roles a sandbox can play in a Task round. Verify builds, starts and checks a
 // change the reviewer approved, and pushes nothing. Plan is a Plan Task's
-// round: it plans a Brief in the Brief's repository. Triage is a Triage
+// round: it plans a Problem in the Problem's repository. Triage is a Triage
 // Task's run: it reads the issue and the repository, and pushes nothing.
 // Score is a Score Task's run: it judges a finished change against a
 // Scorer's criteria, and pushes nothing.
@@ -67,13 +67,13 @@ const (
 	EnvGoal        = "THOPUS_GOAL"
 	EnvFeedback    = "THOPUS_FEEDBACK"
 	EnvProject     = "THOPUS_PROJECT"
-	EnvContainer   = "THOPUS_CONTAINER"
+	EnvUnit        = "THOPUS_UNIT"
 	EnvTask        = "THOPUS_TASK"
 	EnvRound       = "THOPUS_ROUND"
 	EnvMaxRounds   = "THOPUS_MAX_ROUNDS"
 	EnvGitUsername = "THOPUS_GIT_USERNAME"
 	EnvGitToken    = "THOPUS_GIT_TOKEN" //nolint:gosec // an environment variable's name
-	// EnvGitCredentialsDir is where the sandbox mounts the Container's agent
+	// EnvGitCredentialsDir is where the sandbox mounts the Unit's agent
 	// Git Secret, its username and token, which the kubelet keeps up to date:
 	// a token the operator mints again during a run reaches it there (#418).
 	EnvGitCredentialsDir = "THOPUS_GIT_CREDENTIALS_DIR" //nolint:gosec // an environment variable's name
@@ -115,11 +115,11 @@ const (
 	// of its own (Agent.spec.upstream, decision 4); set only with
 	// EnvModelBaseURL.
 	EnvModelUpstream = "THOPUS_MODEL_UPSTREAM"
-	// EnvRelated lists the repositories of related Containers, as
+	// EnvRelated lists the repositories of related Units, as
 	// name=url pairs, comma-separated. They are cloned read-only.
 	EnvRelated = "THOPUS_RELATED"
-	// EnvBrief is the Brief a plan run plans.
-	EnvBrief = "THOPUS_BRIEF"
+	// EnvProblem is the Problem a plan run plans.
+	EnvProblem = "THOPUS_PROBLEM"
 	// EnvGoRegistry is the owner's Go package registry, where GoProxy sends
 	// the factory's module paths.
 	EnvGoRegistry = "THOPUS_GO_REGISTRY"
@@ -166,7 +166,7 @@ type TestEnvironment struct {
 const CheckpointDir = "/checkpoint"
 
 // Job is one sandbox run: implement a goal on a branch, review or verify that branch, or
-// plan a round of a Brief on plan/<round>.
+// plan a round of a Problem on plan/<round>.
 type Job struct {
 	Role     string
 	RepoURL  string
@@ -175,11 +175,11 @@ type Job struct {
 	Goal     string
 	Feedback string
 	// Context says what the application is for: its system, description and needs.
-	Context   string
-	Project   string
-	Container string
-	Task      string
-	Round     int
+	Context string
+	Project string
+	Unit    string
+	Task    string
+	Round   int
 	// MaxRounds is the last round the Task gets; 0 when unknown.
 	MaxRounds int
 	Username  string
@@ -194,7 +194,7 @@ type Job struct {
 	// CheckCommand is the quality contract, run in the repository after the agent.
 	CheckCommand []string
 	// ProtectedPaths are the paths the agent must not change, as the operator
-	// computed them for the Container's CI system: the platform's and the
+	// computed them for the Unit's CI system: the platform's and the
 	// Standard's.
 	ProtectedPaths []string
 	// AllowedPaths gate the Task: when set, it may change only these paths.
@@ -214,10 +214,10 @@ type Job struct {
 	// Harness is the agent program, and Model the model it uses (empty: its default).
 	Harness string
 	Model   string
-	// Related are the repositories of related Containers, by Container name.
+	// Related are the repositories of related Units, by Unit name.
 	Related map[string]string
-	// Brief is the Brief a plan run plans; its repository is RepoURL.
-	Brief string
+	// Problem is the Problem a plan run plans; its repository is RepoURL.
+	Problem string
 	// GoRegistry is the owner's Go package registry; empty: no GoProxy.
 	GoRegistry string
 	// NpmScope and NpmRegistry are the owner's npm scope and the registry
@@ -278,24 +278,24 @@ func parseCriteria(criteria string) ([]string, error) {
 // JobFromEnv reads a Job from environment variables.
 func JobFromEnv(getenv func(string) string) (Job, error) {
 	job := Job{
-		Role:      getenv(EnvRole),
-		RepoURL:   getenv(EnvRepoURL),
-		Branch:    getenv(EnvBranch),
-		Base:      getenv(EnvBase),
-		Goal:      getenv(EnvGoal),
-		Feedback:  getenv(EnvFeedback),
-		Context:   getenv(EnvContext),
-		Project:   getenv(EnvProject),
-		Container: getenv(EnvContainer),
-		Task:      getenv(EnvTask),
-		Username:  getenv(EnvGitUsername),
-		Token:     getenv(EnvGitToken),
+		Role:     getenv(EnvRole),
+		RepoURL:  getenv(EnvRepoURL),
+		Branch:   getenv(EnvBranch),
+		Base:     getenv(EnvBase),
+		Goal:     getenv(EnvGoal),
+		Feedback: getenv(EnvFeedback),
+		Context:  getenv(EnvContext),
+		Project:  getenv(EnvProject),
+		Unit:     getenv(EnvUnit),
+		Task:     getenv(EnvTask),
+		Username: getenv(EnvGitUsername),
+		Token:    getenv(EnvGitToken),
 
 		CredentialsDir: getenv(EnvGitCredentialsDir),
 		ReadDir:        getenv(EnvGitReadDir),
 		Harness:        getenv(EnvHarness),
 		Model:          getenv(EnvModel),
-		Brief:          getenv(EnvBrief),
+		Problem:        getenv(EnvProblem),
 		GoRegistry:     getenv(EnvGoRegistry),
 		NpmScope:       getenv(EnvNpmScope),
 		NpmRegistry:    getenv(EnvNpmRegistry),
@@ -409,13 +409,13 @@ func (job *Job) check() error {
 
 	required := map[string]string{
 		EnvRole: job.Role, EnvRepoURL: job.RepoURL, EnvBranch: job.Branch, EnvGoal: job.Goal,
-		EnvContainer: job.Container, EnvGitUsername: job.Username, EnvGitToken: job.Token,
+		EnvUnit: job.Unit, EnvGitUsername: job.Username, EnvGitToken: job.Token,
 	}
 	if job.Role == RolePlan {
-		// The brief repository holds the goal, and a Brief has no Container.
+		// The problem repository holds the goal, and a Problem has no Unit.
 		delete(required, EnvGoal)
-		delete(required, EnvContainer)
-		required[EnvBrief] = job.Brief
+		delete(required, EnvUnit)
+		required[EnvProblem] = job.Problem
 	}
 	var missing []string
 	for name, value := range required {

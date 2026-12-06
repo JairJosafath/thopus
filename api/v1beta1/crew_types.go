@@ -21,18 +21,18 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
-// CrewSpec is who works on a Container's issues: the Agent that implements, the
+// CrewSpec is who works on a Unit's issues: the Agent that implements, the
 // Agent that reviews, the Agents labelled issues go to instead, and whether they
 // pick up ready issues.
 // +kubebuilder:validation:XValidation:rule="!has(self.publishReleases) || (has(self.tagReleases) && self.tagReleases)",message="publishReleases needs tagReleases: only a release the Crew tagged is published"
 // +kubebuilder:validation:XValidation:rule="!has(self.pauseRuns) || !self.pauseRuns || (has(self.paused) && self.paused)",message="pauseRuns needs paused: a Crew pauses its running Tasks only while it picks up no new issue"
 // +kubebuilder:validation:XValidation:rule="!has(self.specApproval) || has(self.specWriter)",message="specApproval needs specWriter"
 type CrewSpec struct {
-	// containerRef names the Container whose repository's issues the Crew works
+	// unitRef names the Unit whose repository's issues the Crew works
 	// on. It can't change.
-	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="containerRef is immutable"
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="unitRef is immutable"
 	// +required
-	ContainerRef LocalRef `json:"containerRef"`
+	UnitRef LocalRef `json:"unitRef"`
 
 	// displayName is a human-friendly name.
 	// +kubebuilder:validation:MaxLength=100
@@ -53,7 +53,7 @@ type CrewSpec struct {
 	// +required
 	Reviewer LocalRef `json:"reviewer"`
 
-	// triager names the Agent that triages the Container's proposed issues:
+	// triager names the Agent that triages the Unit's proposed issues:
 	// one at a time, the Crew runs it on an open issue labelled
 	// status/proposed, outside the Later milestone, that no Triage Task has
 	// decided yet, and labels, comments on or closes the issue as it decides
@@ -62,7 +62,7 @@ type CrewSpec struct {
 	// +optional
 	Triager *LocalRef `json:"triager,omitempty"`
 
-	// specWriter names the Agent that writes the specs of the Container's
+	// specWriter names the Agent that writes the specs of the Unit's
 	// issues labelled status/needs-spec: the Crew starts a Spec Task for each
 	// as it starts an Implement Task for a ready issue, within parallel and
 	// with the same tries. The agent writes docs/specs/<issue>.md in a pull
@@ -143,7 +143,7 @@ type CrewSpec struct {
 	// progress until its cut: the Crew then marks it cut, moves its open
 	// issues to the next release, gives a release of fixes alone the next
 	// patch title, and tags it as with every Release; meanwhile it keeps
-	// starting Tasks. A Brief writes its own value onto the Crews it made.
+	// starting Tasks. A Problem writes its own value onto the Crews it made.
 	// +optional
 	ReleaseCadence *ReleaseCadence `json:"releaseCadence,omitempty"`
 
@@ -282,7 +282,7 @@ type CrewPublishReleases struct {
 	GitHub CrewPublishGitHub `json:"github"`
 
 	// tagPrefix goes before the Crew's tag on the target, such as "cli-" when
-	// two Containers publish to one repository: cli-v0.2.0.
+	// two Units publish to one repository: cli-v0.2.0.
 	// +kubebuilder:validation:MaxLength=40
 	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9._/-]*$`
 	// +optional
@@ -438,10 +438,10 @@ type CrewRelease struct {
 	// +optional
 	RerunTime *metav1.Time `json:"rerunTime,omitempty"`
 
-	// bumps are the bump issues filed for this release, one per Container that
+	// bumps are the bump issues filed for this release, one per Unit that
 	// bundles this one.
 	// +listType=map
-	// +listMapKey=container
+	// +listMapKey=unit
 	// +optional
 	Bumps []CrewReleaseBump `json:"bumps,omitempty"`
 
@@ -581,12 +581,12 @@ type CrewReleaseSource struct {
 	Private *bool `json:"private,omitempty"`
 }
 
-// CrewReleaseBump is a bump issue filed in a Container that bundles the released
+// CrewReleaseBump is a bump issue filed in a Unit that bundles the released
 // one.
 type CrewReleaseBump struct {
-	// container is the Container that bundles the release.
+	// unit is the Unit that bundles the release.
 	// +required
-	Container string `json:"container"`
+	Unit string `json:"unit"`
 
 	// issueURL is the bump issue's address.
 	// +optional
@@ -600,11 +600,11 @@ type CrewPhase string
 // Crew phases.
 const (
 	// CrewWaiting means the Crew can't pick up issues yet, such as while its
-	// Container isn't Ready; the Ready condition says why.
+	// Unit isn't Ready; the Ready condition says why.
 	CrewWaiting CrewPhase = "Waiting"
 	// CrewIdle means no issue is ready to pick up.
 	CrewIdle CrewPhase = "Idle"
-	// CrewWorking means a Task works on one of the Container's issues.
+	// CrewWorking means a Task works on one of the Unit's issues.
 	CrewWorking CrewPhase = "Working"
 	// CrewPaused means spec.paused is set.
 	CrewPaused CrewPhase = "Paused"
@@ -698,7 +698,7 @@ type CrewStatus struct {
 	// +optional
 	Phase CrewPhase `json:"phase,omitempty"`
 
-	// activeTasks names the Tasks working on the Container now.
+	// activeTasks names the Tasks working on the Unit now.
 	// +listType=atomic
 	// +kubebuilder:validation:MaxItems=10
 	// +optional
@@ -722,7 +722,7 @@ type CrewStatus struct {
 	LastRelease *CrewRelease `json:"lastRelease,omitempty"`
 
 	// fullCheck is the full check of the next release, while it holds the tag:
-	// set when the Container's checks are BeforeRelease and the release is done,
+	// set when the Unit's checks are BeforeRelease and the release is done,
 	// until the release is tagged.
 	// +optional
 	FullCheck *CrewFullCheck `json:"fullCheck,omitempty"`
@@ -787,7 +787,7 @@ type CrewStatus struct {
 	Schedules []CrewScheduleStatus `json:"schedules,omitempty"`
 
 	// onboarding is the issue the Crew filed, once, on a repository its
-	// Container adopted with no Standard: write AGENTS.md and say what it
+	// Unit adopted with no Standard: write AGENTS.md and say what it
 	// found (docs/design.md, "Adopting a repository"). Unset on any other
 	// Crew, and until it is filed.
 	// +optional
@@ -810,7 +810,7 @@ type CrewOnboardingStatus struct {
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced,categories=thopus
 // +kubebuilder:storageversion
-// +kubebuilder:printcolumn:name="Container",type=string,JSONPath=".spec.containerRef.name"
+// +kubebuilder:printcolumn:name="Unit",type=string,JSONPath=".spec.unitRef.name"
 // +kubebuilder:printcolumn:name="Implementer",type=string,JSONPath=".spec.implementer.name"
 // +kubebuilder:printcolumn:name="Reviewer",type=string,JSONPath=".spec.reviewer.name"
 // +kubebuilder:printcolumn:name="Phase",type=string,JSONPath=".status.phase"
@@ -818,10 +818,10 @@ type CrewOnboardingStatus struct {
 // +kubebuilder:printcolumn:name="Tasks",type=string,JSONPath=".status.activeTasks"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
-// Crew is the team of Agents that works on a Container's issues: it picks up
+// Crew is the team of Agents that works on a Unit's issues: it picks up
 // issues labelled ready, in order and once their dependencies are closed, and
 // starts a Task for each, up to spec.parallel at once. It is owned by its
-// Container.
+// Unit.
 type Crew struct {
 	metav1.TypeMeta `json:",inline"`
 
@@ -829,7 +829,7 @@ type Crew struct {
 	// +optional
 	metav1.ObjectMeta `json:"metadata,omitzero"`
 
-	// spec defines the Container and the Agents for each role
+	// spec defines the Unit and the Agents for each role
 	// +required
 	Spec CrewSpec `json:"spec"`
 

@@ -28,16 +28,16 @@ export interface BackupsProps {
    * Powertools' idempotency table, whose records expire and need no restore.
    */
   readonly tables: readonly Table[];
-  /** The Aurora clusters the Container's Connectors made, backed up with the tables. */
+  /** The Aurora clusters the Unit's Connectors made, backed up with the tables. */
   readonly clusters?: readonly DatabaseCluster[];
 }
 
 /**
  * Daily AWS Backup backups of the stack's own tables and clusters, named by ARN, in a vault
  * with its own key, kept `retentionDays` and copied to `copyToRegion` when it
- * is set. Not by the Container's tag: every stack of the Container carries it,
+ * is set. Not by the Unit's tag: every stack of the Unit carries it,
  * a `<name>-development` stack in the same account too, and a same-named
- * Container of another System (#1267). Backups are data: the vault and its
+ * Unit of another System (#1267). Backups are data: the vault and its
  * key outlive the stack. No vault lock, which can never be undone: that is
  * the account owner's call.
  */

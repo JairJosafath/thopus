@@ -27,7 +27,7 @@ import path from 'node:path';
 import { Alarms } from './alarms';
 import { Backups } from './backups';
 import { DATA_STORES } from './connectors';
-import type { Connect, DataStore } from './connectors';
+import type { Connect, ConnectorStore } from './connectors';
 import { TIER_RULES } from './standard';
 import type { Operations, Tier } from './standard';
 
@@ -159,14 +159,14 @@ export function maxConnections(cluster: DatabaseCluster): number {
 export interface ApiStackProps extends StackProps {
   /** Where it runs, which decides what it keeps, backs up and traces. */
   readonly tier: Tier;
-  /** What the Container promises whatever the tier: `OPERATIONS`. */
+  /** What the Unit promises whatever the tier: `OPERATIONS`. */
   readonly operations: Operations;
   /** The data stores it connects the function to: `DATA_STORES` unless a test names others. */
   readonly dataStores?: readonly (readonly [string, Connect])[];
 }
 
 /**
- * The Container's one stack: an HTTP API whose routes call a Lambda function
+ * The Unit's one stack: an HTTP API whose routes call a Lambda function
  * that keeps items in a DynamoDB table, and the data stores its Connectors make. Callers sign their requests with IAM
  * (SigV4); the API refuses everyone else. Every part has alarms, to a topic
  * the stack outputs with its URL; production keeps and backs up the data.
@@ -247,12 +247,12 @@ export class ApiStack extends Stack {
       'dynamodb:UpdateItem',
       'dynamodb:DeleteItem',
     );
-    // The DataStores the Container's Relationships name, from their
+    // The data stores the Unit's connectorRefs name, from their
     // Connectors: a table or an Aurora cluster each.
     const stores = (props.dataStores ?? DATA_STORES).map(
       ([name, connect]) => [name, connect(this, handler, rules)] as const,
     );
-    const isTable = (store: DataStore): store is Table => store instanceof Table;
+    const isTable = (store: ConnectorStore): store is Table => store instanceof Table;
     const tables = stores.flatMap(([name, store]) =>
       isTable(store) ? [[name, store] as const] : [],
     );

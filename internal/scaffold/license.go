@@ -26,7 +26,7 @@ import (
 )
 
 // LicensePath is the license file the operator writes at the repository's
-// root when the Container's spec.license, else its Project's, names one. It
+// root when the Unit's spec.license, else its Project's, names one. It
 // is the app's file: a published source carries it, and agents may change it.
 const LicensePath = "LICENSE"
 
@@ -42,11 +42,11 @@ type License struct {
 	Year int
 }
 
-// ResolveLicense is the license a Container is scaffolded with: its own
+// ResolveLicense is the license a Unit is scaffolded with: its own
 // spec.license, else its Project's, the holder the Project's displayName,
 // else its name, and the year of now. With neither id set it is empty.
-func ResolveLicense(containerID, projectID, projectDisplayName, projectName string, now time.Time) License {
-	id := containerID
+func ResolveLicense(unitID, projectID, projectDisplayName, projectName string, now time.Time) License {
+	id := unitID
 	if id == "" {
 		id = projectID
 	}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Brief, BriefRelease, BriefRequestSource } from '../k8s/types'
-import { describeBrief, describeNeedsYou } from './brief'
+import type { Problem, ProblemRelease, ProblemRequestSource } from '../k8s/types'
+import { describeProblem, describeNeedsYou } from './problem'
 import {
   answerRequest,
   answerSourceRequest,
@@ -17,21 +17,21 @@ import {
   withRequests,
 } from './requests'
 
-const lens: BriefRelease = {
-  container: 'cel-lens',
+const lens: ProblemRelease = {
+  unit: 'cel-lens',
   github: { repository: 'ada/cel-lens', tokenSecretRef: { name: 'gh' } },
   requests: { mode: 'Ask', authors: ['ada'], accepted: [3] },
 }
-const cli: BriefRelease = {
-  container: 'cli',
+const cli: ProblemRelease = {
+  unit: 'cli',
   github: { repository: 'ada/cel-lens', tokenSecretRef: { name: 'gh' } },
   tagPrefix: 'cli-',
 }
 
-function brief(status: Brief['status'], releases: BriefRelease[] = [lens]): Brief {
+function problem(status: Problem['status'], releases: ProblemRelease[] = [lens]): Problem {
   return {
     apiVersion: 'factory.thopus.io/v1beta1',
-    kind: 'Brief',
+    kind: 'Problem',
     metadata: { name: 'lens', namespace: 'p', resourceVersion: '7' },
     spec: { idea: 'A lens', releases },
     status,
@@ -56,12 +56,17 @@ describe('describeRequest', () => {
       'unknown',
       'Round 4 skipped it: It is there already.',
     ],
-    [{ stage: 'Declined' as const }, 'Declined', 'unknown', 'Declined; the Brief says so on the issue and closes it.'],
+    [
+      { stage: 'Declined' as const },
+      'Declined',
+      'unknown',
+      'Declined; the Problem says so on the issue and closes it.',
+    ],
     [
       { stage: 'Released' as const, release: 'v0.3.0' },
       'Released',
       'ok',
-      'Shipped in v0.3.0; the Brief says so on the issue and closes it.',
+      'Shipped in v0.3.0; the Problem says so on the issue and closes it.',
     ],
   ])('%o reads as its stage', (more, label, tone, detail) => {
     const view = describeRequest({ ...base, ...more })
@@ -73,7 +78,7 @@ describe('describeRequest', () => {
 describe('describeRequests', () => {
   it('lists the requests, counts the waiting ones and says the condition', () => {
     const view = describeRequests(
-      brief({
+      problem({
         requests: [{ repository: 'ada/cel-lens', number: 12, author: 'a', title: 't', stage: 'Waiting' }],
         requestsWaiting: 60,
         conditions: [
@@ -97,14 +102,14 @@ describe('describeRequests', () => {
   })
 
   it('keeps the settled numbers by repository in lower case', () => {
-    const view = describeRequests(brief({ requestsSettled: [{ repository: 'Ada/CEL-lens', numbers: [1, 2] }] }))
+    const view = describeRequests(problem({ requestsSettled: [{ repository: 'Ada/CEL-lens', numbers: [1, 2] }] }))
     expect(view.settled).toEqual({ 'ada/cel-lens': [1, 2] })
-    expect(describeRequests(brief({})).settled).toEqual({})
+    expect(describeRequests(problem({})).settled).toEqual({})
   })
 
   it('takes none without an entry whose mode reads issues', () => {
-    expect(describeRequests(brief({}, [cli, { ...lens, requests: { mode: 'Off' } }])).taking).toBe(false)
-    expect(describeRequests(brief({}, [cli])).list).toEqual([])
+    expect(describeRequests(problem({}, [cli, { ...lens, requests: { mode: 'Off' } }])).taking).toBe(false)
+    expect(describeRequests(problem({}, [cli])).list).toEqual([])
   })
 })
 
@@ -127,7 +132,7 @@ describe('answerRequest', () => {
   })
 
   it('drops the settled numbers, those of closed issues, from both lists', () => {
-    const full: BriefRelease = {
+    const full: ProblemRelease = {
       ...lens,
       requests: { mode: 'Ask', authors: ['ada'], accepted: [1, 3], declined: [2, 4] },
     }
@@ -138,7 +143,7 @@ describe('answerRequest', () => {
 
   it('answers again once an entry answered 200 requests whose issues closed', () => {
     const answered = Array.from({ length: 200 }, (_, i) => i + 1)
-    const full: BriefRelease = { ...lens, requests: { mode: 'Ask', authors: ['ada'], declined: answered } }
+    const full: ProblemRelease = { ...lens, requests: { mode: 'Ask', authors: ['ada'], declined: answered } }
     const releases = answerRequest([full], 'ada/cel-lens', 201, 'decline', answered)!
     expect(releases[0].requests!.declined).toEqual([201])
   })
@@ -179,7 +184,7 @@ describe('the settings helpers', () => {
   })
 
   it('set or drop an entry’s requests', () => {
-    expect(entryWithRequests(lens, undefined)).toEqual({ container: 'cel-lens', github: lens.github })
+    expect(entryWithRequests(lens, undefined)).toEqual({ unit: 'cel-lens', github: lens.github })
     expect(entryWithRequests(cli, { mode: 'On', authors: ['b'] }).requests).toEqual({ mode: 'On', authors: ['b'] })
   })
 
@@ -220,14 +225,14 @@ describe('a request under Needs you', () => {
   })
 
   it('carries the releases list and resourceVersion the buttons send', () => {
-    const view = describeBrief(brief({}))
+    const view = describeProblem(problem({}))
     expect(view.releases).toEqual([lens])
     expect(view.resourceVersion).toBe('7')
   })
 })
 
 // Requests from a request source (#163): named by their source and key, never by a repository.
-const product: BriefRequestSource = {
+const product: ProblemRequestSource = {
   name: 'product',
   linear: { team: 'ENG', label: 'factory' },
   credentialsSecretRef: { name: 'product-linear' },
@@ -235,17 +240,17 @@ const product: BriefRequestSource = {
   accepted: [409],
   declined: [415],
 }
-const support: BriefRequestSource = {
+const support: ProblemRequestSource = {
   name: 'support',
   jira: { site: 'https://acme.example', cloudID: 'c1', project: 'SHOP', label: 'factory' },
   credentialsSecretRef: { name: 'acme-jira' },
 }
 const item = { source: 'product', key: 'ENG-412', number: 412, title: 'Dark mode', stage: 'Waiting' as const }
 
-function sourced(status: Brief['status'], requestSources = [product, support]): Brief {
+function sourced(status: Problem['status'], requestSources = [product, support]): Problem {
   return {
     apiVersion: 'factory.thopus.io/v1beta1',
-    kind: 'Brief',
+    kind: 'Problem',
     metadata: { name: 'lens', namespace: 'p', resourceVersion: '7' },
     spec: { idea: 'A lens', requestSources },
     status,
@@ -333,7 +338,7 @@ describe('a request from a request source (#163)', () => {
     }
   })
 
-  it('is listed by the Brief, which takes requests from a source that is not Off', () => {
+  it('is listed by the Problem, which takes requests from a source that is not Off', () => {
     const view = describeRequests(
       sourced({ requests: [item], requestSourcesSettled: [{ source: 'product', numbers: [3] }] }),
     )
@@ -345,7 +350,7 @@ describe('a request from a request source (#163)', () => {
     // An unset mode is Ask, the CRD's default.
     expect(describeRequests(sourced({}, [support])).taking).toBe(true)
     // A releases entry alone is no source.
-    expect(describeRequests(brief({})).fromSources).toBe(false)
+    expect(describeRequests(problem({})).fromSources).toBe(false)
   })
 
   it('is named in Needs you by <source>:<key>, with the number of the listed request', () => {
@@ -439,7 +444,7 @@ describe('a request from a request source (#163)', () => {
   })
 
   it('carries the entries the buttons answer', () => {
-    expect(describeBrief(sourced({})).requestSources).toEqual([product, support])
-    expect(describeBrief(brief({})).requestSources).toEqual([])
+    expect(describeProblem(sourced({})).requestSources).toEqual([product, support])
+    expect(describeProblem(problem({})).requestSources).toEqual([])
   })
 })

@@ -5,17 +5,17 @@
 import { useId, useState } from 'react'
 import { ChevronDownIcon, WarningIcon } from '../icons'
 import { attentionKey, type Attention } from '../../model/attention'
-import type { Problem } from '../../k8s/sources'
-import { ReadProblems } from '../Status'
+import type { Trouble } from '../../k8s/sources'
+import { ReadTroubles } from '../Status'
 
 export function AttentionPanel({
   items,
-  problems = [],
+  troubles = [],
   onSelectTask,
 }: {
   items: Attention[]
   /** The failed reads that may hide items. */
-  problems?: Problem[]
+  troubles?: Trouble[]
   onSelectTask: (key: string) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -48,7 +48,7 @@ export function AttentionPanel({
         </button>
       </h2>
       {/* A failed read may hide items: it shows whether the list is open or not. */}
-      <ReadProblems problems={problems} />
+      <ReadTroubles troubles={troubles} />
       <ul className="attention-list" id={id} hidden={!open}>
         {items.map((item) => (
           <li
@@ -65,7 +65,7 @@ export function AttentionPanel({
                 <strong>{item.title}</strong>
               )}
               {item.detail ? <p className="attention-detail">{item.detail}</p> : null}
-              {item.brief ? <p className="attention-detail attention-brief">{item.brief.note}</p> : null}
+              {item.problem ? <p className="attention-detail attention-problem">{item.problem.note}</p> : null}
             </div>
           </li>
         ))}

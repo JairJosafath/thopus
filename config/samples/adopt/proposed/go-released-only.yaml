@@ -2,7 +2,7 @@
 # Read from the repository: Go.
 # Look at this: None of the workflows under .github/workflows/ runs on a pull request: nothing checks a change before it merges. Add "pull_request" to the one that tests.
 apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: billing-core
   namespace: billing
@@ -10,12 +10,12 @@ spec:
   displayName: billing-core
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: go-released-only
   namespace: billing
 spec:
-  softwareSystemRef:
+  problemRef:
     name: billing-core
   displayName: go-released-only
   type: cli
@@ -32,7 +32,7 @@ metadata:
   name: go-released-only
   namespace: billing
 spec:
-  containerRef:
+  unitRef:
     name: go-released-only
   implementer:
     name: implementer

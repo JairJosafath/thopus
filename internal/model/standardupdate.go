@@ -18,7 +18,7 @@ package model
 
 import "fmt"
 
-// StandardUpdateFacts is everything the next step of a Container's Standard
+// StandardUpdateFacts is everything the next step of a Unit's Standard
 // update depends on: the update's state from status, and what the operator read
 // from the Git host so far in this pass. The reads start out unknown; a step
 // that needs one asks for it.
@@ -27,7 +27,7 @@ type StandardUpdateFacts struct {
 	// Standard's template ref.
 	Name, Ref, Target string
 	// Mode is when CI runs the full check as the files were last rendered, and
-	// TargetMode the Container's effective checks (EffectiveChecks). Empty
+	// TargetMode the Unit's effective checks (EffectiveChecks). Empty
 	// reads as ChecksEveryChange.
 	Mode, TargetMode string
 	// Update is the update in flight, or nil.
@@ -39,7 +39,7 @@ type StandardUpdateFacts struct {
 	Checks    string
 	ChecksURL string
 	Contexts  map[string]string
-	// CI is the Container's CI system, whose check contexts main requires.
+	// CI is the Unit's CI system, whose check contexts main requires.
 	CI CI
 	// Files are the paths the pull request changes, nil until read.
 	Files *UpdateFiles
@@ -99,7 +99,7 @@ type StandardAction string
 // Standard update actions.
 const (
 	// StandardNone leaves a stopped update as it is: it waits for the Standard's
-	// ref or the Container's checks to change, and the condition keeps saying
+	// ref or the Unit's checks to change, and the condition keeps saying
 	// why it stopped.
 	StandardNone StandardAction = "None"
 	// StandardReadPR reads the update's pull request into PR.
@@ -116,7 +116,7 @@ const (
 	// TargetMode, and opens the pull request that brings the files from one to
 	// the other.
 	StandardPlan StandardAction = "Plan"
-	// StandardForget forgets a stopped update the Standard or the Container's
+	// StandardForget forgets a stopped update the Standard or the Unit's
 	// checks moved past, or a held one, so it is planned again.
 	StandardForget StandardAction = "Forget"
 	// StandardRecordMerge records the merged pull request: the files are at the

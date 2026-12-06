@@ -24,7 +24,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -42,29 +42,29 @@ const (
 )
 
 // agentName is how comments name an Agent: its name, and its model when set.
-func agentName(agent *c4v1beta1.Agent) string {
+func agentName(agent *factoryv1beta1.Agent) string {
 	if agent.Spec.Model == "" {
 		return "Agent `" + agent.Name + "`"
 	}
 	return fmt.Sprintf("Agent `%s` (%s)", agent.Name, agent.Spec.Model)
 }
 
-// announce marks an issue as taken: in progress, assigned to the Container's
+// announce marks an issue as taken: in progress, assigned to the Unit's
 // agent bot, with a comment naming the Task and its Agents.
 func (r *TaskReconciler) announce(ctx context.Context, provider ports.Issues, repo ports.Repository,
-	task *c4v1beta1.Task, container *c4v1beta1.Container, agents taskAgents) {
+	task *factoryv1beta1.Task, unit *factoryv1beta1.Unit, agents taskAgents) {
 	n := int(task.Spec.Issue)
 	notes := []error{
 		provider.EnsureLabels(ctx, repo, issueLabels()),
 		provider.AddIssueLabel(ctx, repo, n, model.LabelInProgress),
-		provider.AssignIssue(ctx, repo, n, []string{model.AgentUsername(container.Namespace, container.Name)}),
+		provider.AssignIssue(ctx, repo, n, []string{model.AgentUsername(unit.Namespace, unit.Name)}),
 		provider.CommentIssue(ctx, repo, n, announcement(task, agents)),
 	}
 	logNotes(ctx, task, notes)
 }
 
 // announcement is the comment that marks an issue as taken by task.
-func announcement(task *c4v1beta1.Task, agents taskAgents) string {
+func announcement(task *factoryv1beta1.Task, agents taskAgents) string {
 	if isSpec(task) {
 		return fmt.Sprintf("Task `%s` picked this up to write its spec, `%s`: %s writes it, %s reviews it, in up to "+
 			"%d rounds. The spec's pull request then waits for its approval before it merges and its acceptance "+
@@ -87,24 +87,24 @@ func announcement(task *c4v1beta1.Task, agents taskAgents) string {
 // unreviewed commit is still the head and its checks now pass
 // (model.StartsAtReview); empty otherwise.
 func (r *TaskReconciler) continueEarlierTry(ctx context.Context, provider ports.GitHost,
-	repo ports.Repository, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) (string, error) {
-	var list c4v1beta1.TaskList
+	repo ports.Repository, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) (string, error) {
+	var list factoryv1beta1.TaskList
 	if err := r.List(ctx, &list, client.InNamespace(task.Namespace),
-		client.MatchingFields{indexTaskContainer: task.Spec.ContainerRef.Name}); err != nil {
+		client.MatchingFields{indexTaskUnit: task.Spec.UnitRef.Name}); err != nil {
 		return "", err
 	}
 	tries := make([]model.Try, 0, len(list.Items))
-	byName := make(map[string]*c4v1beta1.Task, len(list.Items))
+	byName := make(map[string]*factoryv1beta1.Task, len(list.Items))
 	for i := range list.Items {
 		t := &list.Items[i]
-		if t.Spec.Kind == c4v1beta1.TaskTriage || !sameKind(t, task) {
+		if t.Spec.Kind == factoryv1beta1.TaskTriage || !sameKind(t, task) {
 			// A triage is no try at the issue: it has no pull request; a
 			// spec's try continues only a spec's, a build's only a build's.
 			continue
 		}
 		byName[t.Name] = t
 		tries = append(tries, model.Try{Name: t.Name, Issue: int(t.Spec.Issue), Created: t.CreationTimestamp.Unix(),
-			Failed: t.Status.Phase == c4v1beta1.TaskFailed, PullRequest: int(t.Status.PullRequest)})
+			Failed: t.Status.Phase == factoryv1beta1.TaskFailed, PullRequest: int(t.Status.PullRequest)})
 	}
 	earlier, ok := model.EarlierTry(task.Name, task.CreationTimestamp.Unix(), int(task.Spec.Issue), tries)
 	if !ok {
@@ -147,7 +147,7 @@ func (r *TaskReconciler) continueEarlierTry(ctx context.Context, provider ports.
 }
 
 // tryHistory is a Task's timeline as model.EndedUnreviewed reads it.
-func tryHistory(history []c4v1beta1.TaskTransition) []model.TryStep {
+func tryHistory(history []factoryv1beta1.TaskTransition) []model.TryStep {
 	steps := make([]model.TryStep, len(history))
 	for i, h := range history {
 		steps[i] = model.TryStep{Phase: string(h.Phase), Round: int(h.Round)}
@@ -159,7 +159,7 @@ func tryHistory(history []c4v1beta1.TaskTransition) []model.TryStep {
 // it. The caller posts it once, with the run's new sandbox, so a retry after a
 // failed status write doesn't post it again.
 func (r *TaskReconciler) noteContinued(ctx context.Context, provider ports.GitHost,
-	repo ports.Repository, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) {
+	repo ports.Repository, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) {
 	if err := provider.CommentPullRequest(ctx, repo, int(status.PullRequest), fmt.Sprintf(
 		"Task `%s` continues this pull request, which Task `%s` opened.", task.Name, status.Continues)); err != nil {
 		logf.FromContext(ctx).Info("Could not comment on pull request", "task", task.Name, "error", err.Error())
@@ -167,20 +167,20 @@ func (r *TaskReconciler) noteContinued(ctx context.Context, provider ports.GitHo
 }
 
 // review posts the reviewer's verdict as a review of the round's commit.
-func (r *TaskReconciler) review(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, reviewer *c4v1beta1.Agent, event, summary string) {
-	r.postReview(ctx, task, status, container, event,
+func (r *TaskReconciler) review(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, reviewer *factoryv1beta1.Agent, event, summary string) {
+	r.postReview(ctx, task, status, unit, event,
 		fmt.Sprintf("Review by %s, round %d.\n\n%s", agentName(reviewer), status.Round, summary))
 }
 
 // postReview posts a review of the round's commit on the Task's pull request,
 // if it has one: event, with body.
-func (r *TaskReconciler) postReview(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, event, body string) {
+func (r *TaskReconciler) postReview(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, event, body string) {
 	if status.PullRequest == 0 {
 		return
 	}
-	provider, repo, err := r.gitRepo(ctx, container)
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err == nil {
 		gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 		err = provider.ReviewPullRequest(gitCtx, repo, int(status.PullRequest), status.Commit, event, body)
@@ -198,7 +198,7 @@ func (r *TaskReconciler) closeIssue(ctx context.Context, provider interface {
 	ports.GitHost
 	ports.Issues
 }, repo ports.Repository,
-	task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, reviewer *c4v1beta1.Agent, openBy string,
+	task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, reviewer *factoryv1beta1.Agent, openBy string,
 	followUps []model.FollowUp, open []model.OpenCriterion) []string {
 	n := int(task.Spec.Issue)
 	var filed []string
@@ -295,7 +295,7 @@ func (r *TaskReconciler) closeIssue(ctx context.Context, provider interface {
 // status/needs-human so no Crew picks it, and returns its address. When the
 // Task's status lost the address, the issue is found again by its marker.
 func (r *TaskReconciler) fileByHand(ctx context.Context, provider ports.Issues, repo ports.Repository,
-	task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, by string, open []model.OpenCriterion,
+	task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, by string, open []model.OpenCriterion,
 	milestone int64) (string, error) {
 	var existing []ports.Issue
 	if err := r.gitCall(ctx, func(ctx context.Context) (err error) {
@@ -327,7 +327,7 @@ func (r *TaskReconciler) fileByHand(ctx context.Context, provider ports.Issues, 
 // refused, and labels the issue status/needs-human so a person sees it. It
 // returns the notes' errors.
 func (r *TaskReconciler) endIssue(ctx context.Context, provider ports.Issues, repo ports.Repository,
-	task *c4v1beta1.Task, comment, ended string) []error {
+	task *factoryv1beta1.Task, comment, ended string) []error {
 	n := int(task.Spec.Issue)
 	notes := []error{
 		r.gitCall(ctx, func(ctx context.Context) error {
@@ -352,11 +352,11 @@ func (r *TaskReconciler) endIssue(ctx context.Context, provider ports.Issues, re
 }
 
 // handBack gives a failed Task's issue back to a person, saying why.
-func (r *TaskReconciler) handBack(ctx context.Context, task *c4v1beta1.Task, container *c4v1beta1.Container, why string) {
+func (r *TaskReconciler) handBack(ctx context.Context, task *factoryv1beta1.Task, unit *factoryv1beta1.Unit, why string) {
 	if task.Spec.Issue == 0 {
 		return
 	}
-	provider, repo, err := r.gitRepo(ctx, container)
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		logNotes(ctx, task, []error{err})
 		return
@@ -367,8 +367,8 @@ func (r *TaskReconciler) handBack(ctx context.Context, task *c4v1beta1.Task, con
 		label = model.LabelNeedsSpec
 	}
 	again := fmt.Sprintf("clarify or split the issue and label it %s", label)
-	if brief := container.Labels[c4v1beta1.LabelBrief]; brief != "" {
-		again += fmt.Sprintf(", or say in a prompt on Brief `%s`", brief)
+	if problem := unit.Labels[factoryv1beta1.LabelProblem]; problem != "" {
+		again += fmt.Sprintf(", or say in a prompt on Problem `%s`", problem)
 	}
 	comment := fmt.Sprintf("Task `%s` failed: %s\n\nTo try again, %s; a Crew tries an issue up to %d times.",
 		task.Name, why, again, model.MaxIssueAttempts)
@@ -390,7 +390,7 @@ func (r *TaskReconciler) gitCall(ctx context.Context, call func(context.Context)
 // issueLabels are the factory's issue labels, for the Git host.
 func issueLabels() []ports.Label { return modelfacts.IssueLabels() }
 
-func logNotes(ctx context.Context, task *c4v1beta1.Task, notes []error) {
+func logNotes(ctx context.Context, task *factoryv1beta1.Task, notes []error) {
 	for _, err := range notes {
 		if err != nil {
 			logf.FromContext(ctx).Error(err, "Failed to update the Git host's notes for Task", "task", task.Name)

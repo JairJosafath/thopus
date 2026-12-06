@@ -1,0 +1,694 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package controller
+
+import (
+	"crypto/rand"
+	"encoding/json"
+	"path"
+	"slices"
+	"sync"
+	"time"
+
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+	"go.yaml.in/yaml/v3"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes/scheme"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/internal/modelfacts"
+	"github.com/JairJosafath/thopus/internal/scaffold"
+)
+
+var ordersAPIScaffoldedFrom = []string{
+	"python-fastapi@v1.8.0", "small@v1.3.0", "k8s-manifests@v1.13.0", "postgres@v1.5.0",
+}
+
+// createWebshop creates the sample story in ns: webshop-core with orders-api
+// reading and writing orders-db, and the factory it scaffolds from.
+func createWebshop(ns string) {
+	GinkgoHelper()
+	createWebshopWith(ns, nil)
+}
+
+// createWebshopWith is createWebshop with orders-api changed by mutate first.
+func createWebshopWith(ns string, mutate func(*factoryv1beta1.Unit)) {
+	GinkgoHelper()
+	createWebshopOn(ns, newHandProblem(ns, "webshop-core"), mutate)
+}
+
+// createWebshopOn is createWebshopWith on the given webshop-core system, for a
+// story whose system names Domains.
+func createWebshopOn(ns string, system *factoryv1beta1.Problem, mutate func(*factoryv1beta1.Unit)) {
+	GinkgoHelper()
+	createFactory(ns)
+	unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+	unit.Spec.DisplayName = "Orders API"
+	unit.Spec.ConnectorRefs = []string{"postgres"}
+	if mutate != nil {
+		mutate(unit)
+	}
+	mustCreate(system, unit)
+}
+
+// ordersDBConnector is the Connector the sample's orders-api names.
+const ordersDBConnector = "postgres"
+
+// eventuallyApplied waits for orders-api's Applied condition.
+func eventuallyApplied(ns string, status metav1.ConditionStatus, reason string) {
+	GinkgoHelper()
+	Eventually(func(g Gomega) {
+		var unit factoryv1beta1.Unit
+		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+		cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionApplied)
+		g.Expect(cond).NotTo(BeNil())
+		g.Expect(cond.Status).To(Equal(status))
+		g.Expect(cond.Reason).To(Equal(reason))
+	}).Should(Succeed())
+}
+
+// eventuallyOrdersAPI waits for orders-api to reach a phase and returns it.
+func eventuallyOrdersAPI(ns string, phase factoryv1beta1.UnitPhase) *factoryv1beta1.Unit {
+	GinkgoHelper()
+	var unit factoryv1beta1.Unit
+	Eventually(func(g Gomega) {
+		g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+		g.Expect(unit.Status.Phase).To(Equal(phase))
+	}).Should(Succeed())
+	return &unit
+}
+
+// historySettle is how long settledHistoryCount waits without a read. It
+// is far longer than the reconciles a story's own creation queues take
+// (milliseconds, a second read following another reconcile's status write
+// and live read, which a loaded API server can stretch), and short enough
+// that a reconciler retrying a Failed Unit cannot slip past both it and
+// the 2s the specs then watch the count for, from historySettle to 3s after
+// the last read: a retry every historySettle or less never settles; a fixed
+// period under 3s reads inside the watch; a doubling backoff settles on its
+// first pause longer than historySettle, which is at most twice it, so its
+// next read comes at most 2s after the last read, at most historySettle (1s)
+// into the watch (#238).
+const historySettle = 1 * time.Second
+
+// settledHistoryCount waits until ns/orders-api's history has not been read
+// for historySettle and returns how often it was read. A Failed Unit's
+// creation queues more than one reconcile (the Problem created with it
+// maps to it, then its own Create), and each reads the history once, so the
+// count taken the moment it turns Failed can still move (#64).
+func settledHistoryCount(ns string) int {
+	GinkgoHelper()
+	const repo = "orders-api"
+	reads, since := gitFake.HistoryCount(ns, repo), time.Now()
+	Eventually(func() time.Duration {
+		if n := gitFake.HistoryCount(ns, repo); n != reads {
+			reads, since = n, time.Now()
+		}
+		return time.Since(since)
+	}).WithPolling(10*time.Millisecond).Should(BeNumerically(">=", historySettle),
+		"the history is still read again and again")
+	return reads
+}
+
+// watchUnit records every version of ns/orders-api the API server sends a
+// watch from now on, so a status that lasts a single write is seen, not only
+// what a poll happens to catch (#237). The returned func waits until the
+// watch has seen the live object's version, or a later one, and returns the
+// versions so far, which can include writes after that.
+func watchUnit(ns string) func() []factoryv1beta1.Unit {
+	const name = "orders-api"
+	GinkgoHelper()
+	wc, err := client.NewWithWatch(cfg, client.Options{Scheme: scheme.Scheme})
+	Expect(err).NotTo(HaveOccurred())
+	w, err := wc.Watch(ctx, &factoryv1beta1.UnitList{}, client.InNamespace(ns),
+		client.MatchingFields{"metadata.name": name})
+	Expect(err).NotTo(HaveOccurred())
+	var mu sync.Mutex
+	var versions []factoryv1beta1.Unit
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for event := range w.ResultChan() {
+			if c, ok := event.Object.(*factoryv1beta1.Unit); ok {
+				mu.Lock()
+				versions = append(versions, *c.DeepCopy())
+				mu.Unlock()
+			}
+		}
+	}()
+	DeferCleanup(func() {
+		w.Stop()
+		<-done
+	})
+	return func() []factoryv1beta1.Unit {
+		GinkgoHelper()
+		var live factoryv1beta1.Unit
+		Expect(k8sClient.Get(ctx, key(ns, name), &live)).To(Succeed())
+		// Contain, not end with: a status write landing after the Get above
+		// makes a later version the last, and the live one stays in the list.
+		Eventually(func() []string {
+			mu.Lock()
+			defer mu.Unlock()
+			out := make([]string, 0, len(versions))
+			for _, v := range versions {
+				out = append(out, v.ResourceVersion)
+			}
+			return out
+		}).Should(ContainElement(live.ResourceVersion), "the watch catching up with the live Unit")
+		mu.Lock()
+		defer mu.Unlock()
+		return slices.Clone(versions)
+	}
+}
+
+// phases are the phases the versions pass through, a repeat counted once.
+func phases(versions []factoryv1beta1.Unit) []factoryv1beta1.UnitPhase {
+	var out []factoryv1beta1.UnitPhase
+	for _, v := range versions {
+		if len(out) == 0 || out[len(out)-1] != v.Status.Phase {
+			out = append(out, v.Status.Phase)
+		}
+	}
+	return out
+}
+
+// kustomizationFiles returns the repository paths that deploy/k8s/kustomization.yaml
+// names as resources and patches.
+func kustomizationFiles(files scaffold.Tree) []string {
+	GinkgoHelper()
+	var k struct {
+		Resources []string `yaml:"resources"`
+		Patches   []struct {
+			Path string `yaml:"path"`
+		} `yaml:"patches"`
+	}
+	Expect(yaml.Unmarshal(files["deploy/k8s/kustomization.yaml"].Data, &k)).To(Succeed())
+	out := make([]string, 0, len(k.Resources)+len(k.Patches))
+	for _, r := range k.Resources {
+		out = append(out, path.Join("deploy/k8s", r))
+	}
+	for _, p := range k.Patches {
+		out = append(out, path.Join("deploy/k8s", p.Path))
+	}
+	return out
+}
+
+var _ = Describe("Unit scaffolding", func() {
+	It("scaffolds orders-api from every layer, once", func() {
+		ns := newProjectNamespace()
+		createWebshop(ns)
+
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		Expect(unit.Status.RepositoryURL).To(Equal("http://forge.forge.svc.cluster.local:3000/" + ns + "/orders-api"))
+		Expect(unit.Status.ScaffoldedFrom).To(Equal(ordersAPIScaffoldedFrom))
+		Expect(unit.Status.AppliedConnectors).To(ConsistOf(ordersDBConnector))
+		for _, t := range []string{factoryv1beta1.ConditionReferencesResolved, factoryv1beta1.ConditionChoicesValid,
+			factoryv1beta1.ConditionRepositoryCreated, factoryv1beta1.ConditionScaffolded} {
+			Expect(condition(unit.Status.Conditions, t)).To(HaveField("Status", metav1.ConditionTrue), t)
+		}
+
+		By("pushing the uv project, the manifests and a devcontainer with Postgres")
+		repo := gitFake.Repo(ns, "orders-api")
+		Expect(repo.Commits).To(HaveLen(1))
+		Expect(repo.Commits[0].Message).To(ContainSubstring("thopus-Unit: " + ns + "/orders-api"))
+		Expect(repo.Files).To(HaveKey("pyproject.toml"))
+		Expect(string(repo.Files["pyproject.toml"].Data)).To(ContainSubstring(`name = "orders-api"`))
+		Expect(string(repo.Files["pyproject.toml"].Data)).To(ContainSubstring("psycopg"))
+		Expect(repo.Files).To(HaveKey("app/main.py"))
+		Expect(repo.Files).To(HaveKey("Dockerfile"))
+		Expect(repo.Files).To(HaveKey("deploy/k8s/compute.yaml"))
+		Expect(repo.Files).To(HaveKey("deploy/k8s/service.yaml"))
+		Expect(repo.Files).To(HaveKey("deploy/k8s/connector-postgres.yaml"))
+		Expect(repo.Files).To(HaveKey(".devcontainer/compose.yaml"))
+		Expect(repo.Files).To(HaveKey(".devcontainer/compose.postgres.yaml"))
+		for p := range repo.Files {
+			Expect(p).NotTo(HavePrefix(".thopus/"), "a template's inputs are never pushed")
+		}
+		Expect(repo.Files).NotTo(HaveKey(scaffold.LicensePath), "no license set writes no LICENSE (#1788)")
+
+		var devcontainer map[string]any
+		Expect(json.Unmarshal(repo.Files[".devcontainer/devcontainer.json"].Data, &devcontainer)).To(Succeed())
+		Expect(devcontainer).To(HaveKeyWithValue("name", "Orders API"))
+		Expect(devcontainer).To(HaveKeyWithValue("service", "app"))
+		Expect(devcontainer).To(HaveKeyWithValue("features", HaveKey("./thopus-session")),
+			"the Session client is part of every devcontainer")
+		Expect(repo.Files[".devcontainer/thopus-session/install.sh"].Executable).To(BeTrue())
+
+		identity, err := scaffold.ParseIdentity(repo.Files[scaffold.IdentityPath].Data)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(identity.Project).To(Equal(ns))
+		Expect(identity.Unit).To(Equal("orders-api"))
+
+		By("reporting its Connector applied")
+		eventuallyApplied(ns, metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
+
+		By("a repeat reconcile changing nothing")
+		pushes := gitFake.PushCount()
+		before := unit.Status.DeepCopy()
+		orig := unit.DeepCopy()
+		unit.Annotations = map[string]string{factoryv1beta1.AnnotationRetry: time.Now().String()}
+		Expect(k8sClient.Patch(ctx, unit, client.MergeFrom(orig))).To(Succeed())
+		Consistently(func(g Gomega) {
+			g.Expect(gitFake.PushCount()).To(Equal(pushes))
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+			g.Expect(unit.Status.ScaffoldedFrom).To(Equal(before.ScaffoldedFrom))
+			g.Expect(unit.Status.Conditions).To(Equal(before.Conditions))
+		}).WithTimeout(2 * time.Second).Should(Succeed())
+		Expect(gitFake.Repo(ns, "orders-api").Commits).To(HaveLen(1))
+	})
+
+	It("comes back to a Unit its cache has not seen Ready yet", func() {
+		ns := newProjectNamespace()
+		createWebshop(ns)
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		pushes := gitFake.PushCount()
+
+		// An event queued during the scaffold absorbs the requeue ready asked
+		// for, and its reconcile still reads the Unit as Scaffolding.
+		stale := unit.DeepCopy()
+		stale.Status.Phase = factoryv1beta1.UnitScaffolding
+		r := &UnitReconciler{Client: k8sClient, Scheme: scheme.Scheme, APIReader: k8sClient, Git: fakeGitClient{gitFake},
+			ScaffoldTimeout: testScaffoldTimeout}
+		result, err := r.scaffold(ctx, stale, modelfacts.Resolved{}, stale.Status.DeepCopy())
+		Expect(err).NotTo(HaveOccurred())
+		Expect(result.RequeueAfter).To(BeNumerically(">", 0), "nothing else reconciles a Ready Unit")
+		Expect(gitFake.PushCount()).To(Equal(pushes))
+	})
+
+	It("writes manifests that name only files it wrote, with or without a Compute", func() {
+		ns := newProjectNamespace()
+		createWebshop(ns)
+		catalogAPI := newUnit(ns, "catalog-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		catalogAPI.Spec.ComputeRef = nil
+		mustCreate(catalogAPI)
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "catalog-api"), catalogAPI)).To(Succeed())
+			g.Expect(catalogAPI.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
+		}).Should(Succeed())
+
+		ordersFiles := gitFake.Repo(ns, "orders-api").Files
+		// auth.yaml: python-fastapi's OIDC issuer and audience (#1540).
+		Expect(kustomizationFiles(ordersFiles)).To(ConsistOf("deploy/k8s/deployment.yaml",
+			"deploy/k8s/service.yaml", "deploy/k8s/auth.yaml", "deploy/k8s/connector-postgres.yaml",
+			"deploy/k8s/compute.yaml"))
+		catalogFiles := gitFake.Repo(ns, "catalog-api").Files
+		Expect(kustomizationFiles(catalogFiles)).To(ConsistOf("deploy/k8s/deployment.yaml",
+			"deploy/k8s/service.yaml", "deploy/k8s/auth.yaml"))
+		for _, files := range []scaffold.Tree{ordersFiles, catalogFiles} {
+			for _, p := range kustomizationFiles(files) {
+				Expect(files).To(HaveKey(p))
+			}
+		}
+	})
+
+	It("marks a Connector added after scaffolding as not applied", func() {
+		ns := newProjectNamespace()
+		createFactory(ns)
+		mustCreate(
+			newHandProblem(ns, "webshop-core"),
+			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService),
+		)
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		Expect(unit.Status.ScaffoldedFrom).NotTo(ContainElement("postgres@v1.5.0"))
+		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionApplied)).To(BeNil(), "it names none")
+
+		Expect(patch(unit, func() { unit.Spec.ConnectorRefs = []string{"postgres"} })).To(Succeed())
+		eventuallyApplied(ns, metav1.ConditionFalse, factoryv1beta1.ReasonAddedAfterScaffold)
+		Expect(gitFake.Repo(ns, "orders-api").Commits).To(HaveLen(1), "no second scaffold")
+	})
+
+	It("recognises its own commit from an earlier attempt", func() {
+		ns := newProjectNamespace()
+		in := scaffold.Input{Project: ns, Problem: "webshop-core", Unit: "orders-api"}
+		gitFake.SeedRepo(ns, "orders-api",
+			scaffold.CommitMessage(in, ordersAPIScaffoldedFrom, []string{ordersDBConnector}))
+		pushes := gitFake.PushCount()
+		createWebshop(ns)
+
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		Expect(unit.Status.ScaffoldedFrom).To(Equal(ordersAPIScaffoldedFrom))
+		Expect(unit.Status.AppliedConnectors).To(ConsistOf(ordersDBConnector))
+		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded).Message).
+			To(ContainSubstring("earlier attempt"))
+		Expect(gitFake.PushCount()).To(Equal(pushes))
+	})
+
+	It("counts a Connector its scaffold didn't apply as added after, whatever the Unit names now", func() {
+		ns := newProjectNamespace()
+		createWebshop(ns)
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		Expect(unit.Status.AppliedConnectors).To(ConsistOf(ordersDBConnector))
+		eventuallyApplied(ns, metav1.ConditionTrue, factoryv1beta1.ReasonAppliedAtScaffold)
+
+		Expect(patch(unit, func() { unit.Spec.ConnectorRefs = []string{"postgres", "redis"} })).To(Succeed())
+		eventuallyApplied(ns, metav1.ConditionFalse, factoryv1beta1.ReasonAddedAfterScaffold)
+		Expect(gitFake.Repo(ns, "orders-api").Commits).To(HaveLen(1), "no second scaffold")
+	})
+
+	It("stops when the repository has commits it didn't make", func() {
+		ns := newProjectNamespace()
+		gitFake.SeedRepo(ns, "orders-api", "Initial commit\n")
+		createWebshop(ns)
+
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
+		cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)
+		Expect(cond).NotTo(BeNil())
+		Expect(cond.Reason).To(Equal(factoryv1beta1.ReasonForeignCommits))
+		Expect(cond.Message).To(ContainSubstring("has commits thopus didn't make"))
+
+		By("not trying again on its own")
+		reads := settledHistoryCount(ns)
+		Consistently(func() int { return gitFake.HistoryCount(ns, "orders-api") }, "2s").Should(Equal(reads))
+		Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+		Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitFailed))
+
+		By("not trying again when its Problem or a catalog entry changes only status or metadata")
+		var problem factoryv1beta1.Problem
+		Expect(k8sClient.Get(ctx, key(ns, "webshop-core"), &problem)).To(Succeed())
+		Expect(patch(&problem, func() { metav1.SetMetaDataLabel(&problem.ObjectMeta, "example.com/touched", "yes") })).
+			To(Succeed())
+		var framework factoryv1beta1.Framework
+		Expect(k8sClient.Get(ctx, key(ns, "python-fastapi"), &framework)).To(Succeed())
+		Expect(patch(&framework, func() { metav1.SetMetaDataLabel(&framework.ObjectMeta, "example.com/touched", "yes") })).To(Succeed())
+		Consistently(func() int { return gitFake.HistoryCount(ns, "orders-api") }, "2s").Should(Equal(reads))
+	})
+
+	It("keeps a Failed Unit Failed while events read it again (#237)", func() {
+		ns := newProjectNamespace()
+		gitFake.SeedRepo(ns, "orders-api", "Initial commit\n")
+		createWebshop(ns)
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
+		reads := settledHistoryCount(ns)
+		Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+		failedWith := condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded).DeepCopy()
+		Expect(failedWith).To(HaveField("Reason", factoryv1beta1.ReasonForeignCommits))
+		versions := watchUnit(ns)
+
+		By("events that reconcile it: its retry annotation, set and changed, and a Compute created")
+		readAgain := func() {
+			GinkgoHelper()
+			Eventually(func() int { return gitFake.HistoryCount(ns, "orders-api") }).Should(BeNumerically(">", reads),
+				"the event reconciling the Unit, which reads its history again")
+			reads = settledHistoryCount(ns)
+		}
+		for _, retry := range []string{"1", "2"} {
+			Expect(patch(unit, func() {
+				unit.Annotations = map[string]string{factoryv1beta1.AnnotationRetry: retry}
+			})).To(Succeed())
+			readAgain()
+		}
+		mustCreate(&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "spare"),
+			Spec: newCatalogSpec(templatesURL+"spare-compute", "v1.0.0", factoryv1beta1.UnitTypeService)})
+		readAgain()
+
+		By("every version it passed through being Failed, its condition unchanged")
+		seen := versions()
+		Expect(phases(seen)).To(Equal([]factoryv1beta1.UnitPhase{factoryv1beta1.UnitFailed}),
+			"no status write in between shows Scaffolding")
+		for _, v := range seen {
+			cond := condition(v.Status.Conditions, factoryv1beta1.ConditionScaffolded)
+			Expect(cond).NotTo(BeNil())
+			Expect(cond.Reason).To(Equal(failedWith.Reason))
+			Expect(cond.Message).To(Equal(failedWith.Message))
+			Expect(cond.LastTransitionTime.Equal(&failedWith.LastTransitionTime)).To(BeTrue(),
+				"lastTransitionTime %s moved from %s", cond.LastTransitionTime, failedWith.LastTransitionTime)
+		}
+	})
+
+	It("takes a Failed Unit straight to its new reason when the cause changes (#237)", func() {
+		ns := newProjectNamespace()
+		gitFake.SeedRepo(ns, "orders-api", "Initial commit\n")
+		createWebshop(ns)
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
+		Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)).
+			To(HaveField("Reason", factoryv1beta1.ReasonForeignCommits))
+		settledHistoryCount(ns)
+		versions := watchUnit(ns)
+
+		By("the Framework's template moved to a branch and the repository emptied")
+		var framework factoryv1beta1.Framework
+		Expect(k8sClient.Get(ctx, key(ns, "python-fastapi"), &framework)).To(Succeed())
+		Expect(patch(&framework, func() { framework.Spec.Template.Ref = "main" })).To(Succeed())
+		gitFake.ClearRepo(ns, "orders-api")
+		Expect(patch(unit, func() {
+			unit.Annotations = map[string]string{factoryv1beta1.AnnotationRetry: "1"}
+		})).To(Succeed())
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+			g.Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)).
+				To(HaveField("Reason", factoryv1beta1.ReasonUnpinnedRef))
+		}).Should(Succeed())
+		Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitFailed))
+
+		seen := versions()
+		Expect(phases(seen)).To(Equal([]factoryv1beta1.UnitPhase{factoryv1beta1.UnitFailed}),
+			"the new reason replaces the old one without Scaffolding in between")
+		Expect(condition(seen[len(seen)-1].Status.Conditions, factoryv1beta1.ConditionScaffolded)).
+			To(HaveField("Reason", factoryv1beta1.ReasonUnpinnedRef))
+	})
+
+	It("keeps a Failed Unit Failed, with a GitError condition, while the Git host is down (#237)", func() {
+		ns := newProjectNamespace()
+		gitFake.SeedRepo(ns, "orders-api", "Initial commit\n")
+		createWebshop(ns)
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
+		settledHistoryCount(ns)
+		versions := watchUnit(ns)
+
+		By("a retry while the host doesn't answer")
+		release := gitFake.Hang(ns, "orders-api")
+		DeferCleanup(release)
+		Expect(patch(unit, func() {
+			unit.Annotations = map[string]string{factoryv1beta1.AnnotationRetry: "1"}
+		})).To(Succeed())
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), unit)).To(Succeed())
+			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)
+			g.Expect(cond).To(HaveField("Reason", factoryv1beta1.ReasonGitError))
+			g.Expect(cond.Message).To(ContainSubstring("deadline exceeded"))
+		}).Should(Succeed())
+		Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitFailed))
+		Expect(phases(versions())).To(Equal([]factoryv1beta1.UnitPhase{factoryv1beta1.UnitFailed}),
+			"a Git error that may pass doesn't show Scaffolding either")
+	})
+
+	It("shows Scaffolding the first time, and again once a Failed Unit's cause is gone (#237)", func() {
+		ns := newProjectNamespace()
+		versions := watchUnit(ns)
+		gitFake.SeedRepo(ns, "orders-api", "Initial commit\n")
+		createWebshop(ns)
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
+		first := phases(versions())
+		Expect(first).To(ContainElement(factoryv1beta1.UnitScaffolding))
+		Expect(slices.Index(first, factoryv1beta1.UnitScaffolding)).
+			To(BeNumerically("<", slices.Index(first, factoryv1beta1.UnitFailed)), "Scaffolding before it failed")
+		settledHistoryCount(ns)
+		before := len(versions())
+
+		gitFake.ClearRepo(ns, "orders-api")
+		Expect(patch(unit, func() {
+			unit.Annotations = map[string]string{factoryv1beta1.AnnotationRetry: "1"}
+		})).To(Succeed())
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		Expect(phases(versions()[before-1:])).To(Equal([]factoryv1beta1.UnitPhase{
+			factoryv1beta1.UnitFailed, factoryv1beta1.UnitScaffolding, factoryv1beta1.UnitReady,
+		}), "a Failed Unit that can be scaffolded now shows Scaffolding, then Ready")
+	})
+
+	It("stays Ready when its Problem goes missing", func() {
+		ns := newProjectNamespace()
+		createWebshop(ns)
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		reads := gitFake.HistoryCount(ns, "orders-api")
+
+		// Envtest has no garbage collector, so the Unit outlives its Problem,
+		// as it would after `kubectl delete --cascade=orphan`.
+		Expect(k8sClient.Delete(ctx, newHandProblem(ns, "webshop-core"))).To(Succeed())
+		var unit factoryv1beta1.Unit
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)
+			g.Expect(cond).To(HaveField("Reason", factoryv1beta1.ReasonNotFound))
+		}).Should(Succeed())
+		Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
+
+		By("not scaffolding again when it comes back")
+		mustCreate(newHandProblem(ns, "webshop-core"))
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)
+			g.Expect(cond).To(HaveField("Status", metav1.ConditionTrue))
+		}).Should(Succeed())
+		Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
+		Expect(gitFake.HistoryCount(ns, "orders-api")).To(Equal(reads))
+	})
+
+	It("records a Git host that runs out of time, and tries again", func() {
+		ns := newProjectNamespace()
+		release := gitFake.Hang(ns, "orders-api")
+		DeferCleanup(release)
+		createWebshop(ns)
+
+		Eventually(func(g Gomega) {
+			var unit factoryv1beta1.Unit
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+			cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)
+			g.Expect(cond).To(HaveField("Reason", factoryv1beta1.ReasonGitError))
+			g.Expect(cond.Message).To(ContainSubstring("deadline exceeded"))
+		}).Should(Succeed())
+
+		release()
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+	})
+
+	It("tries a Failed Unit again when the retry annotation changes", func() {
+		ns := newProjectNamespace()
+		gitFake.SeedRepo(ns, "orders-api", "Initial commit\n")
+		createWebshop(ns)
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
+
+		gitFake.ClearRepo(ns, "orders-api")
+		Expect(patch(unit, func() {
+			unit.Annotations = map[string]string{factoryv1beta1.AnnotationRetry: "1"}
+		})).To(Succeed())
+
+		unit = eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		Expect(unit.Status.ScaffoldedFrom).To(Equal(ordersAPIScaffoldedFrom))
+	})
+
+	It("scaffolds npm packages under the GitProvider's spec.packages.npm.scope (#1728)", func() {
+		ns := newProjectNamespace()
+		gitFake.AddTemplate(templatesURL+"scoped-compute", "v1.0.0", scaffold.Tree{
+			"package.json.tmpl": {Data: []byte("{\n  \"name\": \"{{ .NpmScope }}/{{ .Unit }}\"\n}\n")},
+		})
+		createFactory(ns)
+		setNpmScope(ns, "@acme")
+		mustCreate(&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "scoped"),
+			Spec: newCatalogSpec(templatesURL+"scoped-compute", "v1.0.0", factoryv1beta1.UnitTypeService)})
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		unit.Spec.ComputeRef = &factoryv1beta1.LocalRef{Name: "scoped"}
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
+
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		Expect(gitFake.MainFiles(ns, "orders-api")).To(HaveKeyWithValue("package.json",
+			HaveField("Data", BeEquivalentTo("{\n  \"name\": \"@acme/orders-api\"\n}\n"))),
+			"the scaffold's provider Config carries the GitProvider's packages")
+	})
+
+	It("writes LICENSE from the Project's spec.license (#1788)", func() {
+		ns := newProjectNamespace()
+		var project factoryv1beta1.Project
+		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
+		orig := project.DeepCopy()
+		project.Spec.License = "MIT"
+		Expect(k8sClient.Patch(ctx, &project, client.MergeFrom(orig))).To(Succeed())
+		createWebshop(ns)
+
+		eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
+		repo := gitFake.Repo(ns, "orders-api")
+		Expect(repo.Files).To(HaveKey(scaffold.LicensePath))
+		Expect(string(repo.Files[scaffold.LicensePath].Data)).To(ContainSubstring("Copyright (c) %d Test story",
+			time.Now().Year()), "the copyright line names the Project's displayName and the year")
+		identity, err := scaffold.ParseIdentity(repo.Files[scaffold.IdentityPath].Data)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(identity.License).To(Equal("MIT"))
+	})
+
+	It("fails when two layers write the same path, naming it", func() {
+		ns := newProjectNamespace()
+		gitFake.AddTemplate(templatesURL+"clashing-compute", "v1.0.0", scaffold.Tree{
+			"pyproject.toml": {Data: []byte("[project]\n")},
+		})
+		createFactory(ns)
+		mustCreate(&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "clashing"),
+			Spec: newCatalogSpec(templatesURL+"clashing-compute", "v1.0.0", factoryv1beta1.UnitTypeService)})
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		unit.Spec.ComputeRef = &factoryv1beta1.LocalRef{Name: "clashing"}
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
+
+		unit = eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
+		cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)
+		Expect(cond).NotTo(BeNil())
+		Expect(cond.Reason).To(Equal(factoryv1beta1.ReasonLayerConflict))
+		Expect(cond.Message).To(Equal("python-fastapi and clashing both write pyproject.toml"))
+	})
+
+	It("fails a template that has no files for the Git host's CI system, naming the ones it has", func() {
+		ns := newProjectNamespace()
+		gitFake.AddTemplate(templatesURL+"gitlab-compute", "v1.0.0", scaffold.Tree{
+			".thopus/ci/gitlabCI/.gitlab-ci.yml": {Data: []byte("check:\n")},
+		})
+		createFactory(ns)
+		mustCreate(&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "gitlab-only"),
+			Spec: newCatalogSpec(templatesURL+"gitlab-compute", "v1.0.0", factoryv1beta1.UnitTypeService)})
+		unit := newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService)
+		unit.Spec.ComputeRef = &factoryv1beta1.LocalRef{Name: "gitlab-only"}
+		mustCreate(newHandProblem(ns, "webshop-core"), unit)
+
+		unit = eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
+		cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)
+		Expect(cond).NotTo(BeNil())
+		Expect(cond.Reason).To(Equal(factoryv1beta1.ReasonUnsupportedCI))
+		Expect(cond.Message).To(Equal("gitlab-only doesn't support " + defaultCI().Name + "; it supports gitlabCI"))
+	})
+
+	It("fails a template pinned to a branch", func() {
+		ns := newProjectNamespace()
+		createFactory(ns)
+		var framework factoryv1beta1.Framework
+		Expect(k8sClient.Get(ctx, key(ns, "python-fastapi"), &framework)).To(Succeed())
+		Expect(patch(&framework, func() { framework.Spec.Template.Ref = "main" })).To(Succeed())
+		mustCreate(newHandProblem(ns, "webshop-core"),
+			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService))
+
+		unit := eventuallyOrdersAPI(ns, factoryv1beta1.UnitFailed)
+		cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionScaffolded)
+		Expect(cond).NotTo(BeNil())
+		Expect(cond.Reason).To(Equal(factoryv1beta1.ReasonUnpinnedRef))
+		Expect(cond.Message).To(ContainSubstring("Framework python-fastapi"))
+	})
+
+	It("waits for the GitProvider's credentials", func() {
+		ns := newProjectNamespace()
+		createFactory(ns)
+		Expect(k8sClient.Delete(ctx, &corev1.Secret{ObjectMeta: objectMeta(ns, "forge-credentials")})).To(Succeed())
+		mustCreate(newHandProblem(ns, "webshop-core"),
+			newUnit(ns, "orders-api", "webshop-core", factoryv1beta1.UnitTypeService))
+		Eventually(func(g Gomega) {
+			var unit factoryv1beta1.Unit
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitPending))
+			g.Expect(condition(unit.Status.Conditions, factoryv1beta1.ConditionReferencesResolved)).
+				To(HaveField("Message", "Secret forge-credentials not found"))
+		}).Should(Succeed())
+
+		By("scaffolding once the Secret appears, though Secrets aren't watched")
+		mustCreate(&corev1.Secret{
+			ObjectMeta: objectMeta(ns, "forge-credentials"),
+			StringData: map[string]string{"username": "c4admin", "token": rand.Text()},
+		})
+		Eventually(func(g Gomega) {
+			var unit factoryv1beta1.Unit
+			g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+			g.Expect(unit.Status.Phase).To(Equal(factoryv1beta1.UnitReady))
+		}).Should(Succeed())
+	})
+})

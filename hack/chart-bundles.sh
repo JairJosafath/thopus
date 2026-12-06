@@ -2,8 +2,8 @@
 # make validate-yaml: every Bundle the chart renders (values.yaml,
 # catalog.bundles) names entries the chart installs in the same namespace, of
 # the kind its side takes, and they fit together as the operator checks them
-# for a Container (docs/plans/done/catalog-bundles.md, decision 8): the entries
-# share a Container type (the Bundle's computed supportedTypes are not empty),
+# for a Unit (docs/plans/done/catalog-bundles.md, decision 8): the entries
+# share a Unit type (the Bundle's computed supportedTypes are not empty),
 # the Standard supports the Framework, and a Framework that deploys itself
 # comes with no Compute or Deployment. A Bundle that doesn't fails with its
 # namespace, its name and what is wrong; every failing Bundle is reported
@@ -62,7 +62,7 @@ for f in "$@"; do
 			}
 			if (missing) continue
 			if (shared == "") {
-				print who ": its entries share no Container type (" sideTypes(i) ")" > "/dev/stderr"; bad = 1
+				print who ": its entries share no Unit type (" sideTypes(i) ")" > "/dev/stderr"; bad = 1
 			}
 			fw = bref[i, "framework"]; fk = bns[i] SUBSEP "Framework" SUBSEP fw
 			if (bref[i, "standard"] != "") {
@@ -76,7 +76,7 @@ for f in "$@"; do
 			}
 		}
 		if (bad) exit 1
-		print n + 0 " Bundles in " file " name entries the chart installs, each supporting a Container type"
+		print n + 0 " Bundles in " file " name entries the chart installs, each supporting a Unit type"
 	}
 	function has(l, x) { return index(" " l " ", " " x " ") > 0 }
 	function intersect(a, b,   out, parts, j, m) {

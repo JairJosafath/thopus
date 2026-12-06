@@ -38,31 +38,31 @@ func tree(kv ...string) Tree {
 }
 
 var ordersAPI = Input{
-	Project:        "webshop",
-	SoftwareSystem: "webshop-core",
-	Container:      "orders-api",
-	DisplayName:    "Orders API",
-	Type:           "service",
-	Connectors:     []string{"postgres"},
+	Project:     "webshop",
+	Problem:     "webshop-core",
+	Unit:        "orders-api",
+	DisplayName: "Orders API",
+	Type:        "service",
+	Connectors:  []string{"postgres"},
 }
 
 func webshopLayers() []Layer {
 	return []Layer{
 		{Side: model.SideFramework, Name: "python-fastapi", Ref: "v1.2.0", Files: tree(
-			"pyproject.toml.tmpl", `name = "{{ .Container }}"{{ if has .Connectors "postgres" }} # psycopg{{ end }}`,
+			"pyproject.toml.tmpl", `name = "{{ .Unit }}"{{ if has .Connectors "postgres" }} # psycopg{{ end }}`,
 			"app/main.py", "print('{{ not a template }}')",
 			".thopus/devcontainer.json", `{"image": "python:3.12", "features": {"ghcr.io/x/uv:1": {}}, "postCreateCommand": "a && b"}`,
 			".thopus/README.md", "about the template",
 		)},
 		{Side: model.SideCompute, Name: "small", Ref: "v1.0.0", Files: tree(
-			"deploy/k8s/compute.yaml.tmpl", "name: {{ .Container }}",
+			"deploy/k8s/compute.yaml.tmpl", "name: {{ .Unit }}",
 		)},
 		{Side: model.SideDeployment, Name: "k8s-manifests", Ref: "v1.0.0", Files: tree(
 			"Dockerfile", "FROM python",
 			"deploy/k8s/service.yaml.tmpl", `{{ if eq .Type "service" }}kind: Service{{ end }}`,
 		)},
 		{Side: model.SideConnector, Name: "postgres", Ref: "v1.1.0", Files: tree(
-			".thopus/compose.yaml.tmpl", "services:\n  postgres:\n    image: postgres:17\n  app:\n    environment:\n      DB: {{ snake .Container }}\n",
+			".thopus/compose.yaml.tmpl", "services:\n  postgres:\n    image: postgres:17\n  app:\n    environment:\n      DB: {{ snake .Unit }}\n",
 			"deploy/k8s/connector-postgres.yaml", "kind: ConfigMap",
 		)},
 	}
@@ -216,13 +216,13 @@ func TestBuildRejectsBadInput(t *testing.T) {
 		},
 		{
 			name:   "no framework",
-			in:     Input{Container: "x"},
+			in:     Input{Unit: "x"},
 			layers: func() []Layer { return nil },
 			want:   "exactly one Framework",
 		},
 		{
 			name:   "connector layers don't match input",
-			in:     Input{Container: "orders-api", Connectors: []string{"redis"}},
+			in:     Input{Unit: "orders-api", Connectors: []string{"redis"}},
 			layers: webshopLayers,
 			want:   "don't match",
 		},
@@ -368,14 +368,14 @@ func TestIdentityRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Identity{
-		Project: "webshop", SoftwareSystem: "webshop-core", Container: "orders-api", Type: "service",
+		Project: "webshop", Problem: "webshop-core", Unit: "orders-api", Type: "service",
 		ScaffoldedFrom: []string{"python-fastapi@v1.2.0", "small@v1.0.0", "k8s-manifests@v1.0.0", "postgres@v1.1.0"},
 	}
 	if !reflect.DeepEqual(id, want) {
 		t.Errorf("identity = %+v, want %+v", id, want)
 	}
 
-	// A Container with a Standard records its checks; empty reads as EveryChange.
+	// A Unit with a Standard records its checks; empty reads as EveryChange.
 	for checks, want := range map[string]string{"": "EveryChange", "BeforeRelease": "BeforeRelease"} {
 		in := ordersAPI
 		in.Standard, in.Checks = "python-standard", checks
@@ -388,63 +388,56 @@ func TestIdentityRoundTrip(t *testing.T) {
 		}
 	}
 	if _, err := ParseIdentity([]byte("project: webshop\n")); err == nil {
-		t.Error("ParseIdentity accepted a file without container")
+		t.Error("ParseIdentity accepted a file without unit")
 	}
 }
 
 func TestCommitMessageRoundTrip(t *testing.T) {
 	from := []string{"python-fastapi@v1.2.0", "postgres@v1.1.0"}
-	rels := []model.AppliedRelationship{{Name: "orders-api-to-orders-db", DataStore: "orders-db", Connector: "postgres"}}
-	info, err := ParseCommitMessage(CommitMessage(ordersAPI, from, rels))
+	connectors := []string{"postgres"}
+	info, err := ParseCommitMessage(CommitMessage(ordersAPI, from, connectors))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Container != "webshop/orders-api" || !slices.Equal(info.ScaffoldedFrom, from) ||
-		!slices.Equal(info.Relationships, rels) {
+	if info.Unit != "webshop/orders-api" || !slices.Equal(info.ScaffoldedFrom, from) ||
+		!slices.Equal(info.Connectors, connectors) {
 		t.Errorf("info = %+v", info)
 	}
-
-	// A commit made before targets were recorded names only the Relationship.
-	old := strings.Replace(CommitMessage(ordersAPI, from, rels), " DataStore/orders-db Connector/postgres", "", 1)
-	info, err = ParseCommitMessage(old)
-	if err != nil || !slices.Equal(info.Relationships, []model.AppliedRelationship{{Name: "orders-api-to-orders-db"}}) {
-		t.Errorf("info from a name-only commit = %+v, %v", info, err)
-	}
 	if info.Checks != "" {
-		t.Errorf("checks of a Container without a Standard = %q, want none", info.Checks)
+		t.Errorf("checks of a Unit without a Standard = %q, want none", info.Checks)
 	}
 	in := ordersAPI
 	in.Standard, in.Checks = "python-standard", model.ChecksBeforeRelease
-	if info, err := ParseCommitMessage(CommitMessage(in, from, rels)); err != nil || info.Checks != "BeforeRelease" {
+	if info, err := ParseCommitMessage(CommitMessage(in, from, connectors)); err != nil || info.Checks != "BeforeRelease" {
 		t.Errorf("checks = %q, %v, want BeforeRelease", info.Checks, err)
 	}
 	if info.Bundle != nil {
-		t.Errorf("bundle of a Container naming its sides = %+v, want none", info.Bundle)
+		t.Errorf("bundle of a Unit naming its sides = %+v, want none", info.Bundle)
 	}
-	// A bundled Container's commit records the expansion it scaffolded from (#1621).
+	// A bundled Unit's commit records the expansion it scaffolded from (#1621).
 	in.Bundle, in.Framework, in.Compute, in.Deployment = "web-service", "python-fastapi", "small", "k8s-manifests"
 	want := &model.Bundle{Name: "web-service", Framework: "python-fastapi", Standard: "python-standard",
 		Compute: "small", Deployment: "k8s-manifests"}
-	if info, err := ParseCommitMessage(CommitMessage(in, from, rels)); err != nil || !reflect.DeepEqual(info.Bundle, want) {
+	if info, err := ParseCommitMessage(CommitMessage(in, from, connectors)); err != nil || !reflect.DeepEqual(info.Bundle, want) {
 		t.Errorf("bundle = %+v, %v, want %+v", info.Bundle, err, want)
 	}
 	if info.Domains != nil {
-		t.Errorf("domains of a Container whose system names none = %v, want none", info.Domains)
+		t.Errorf("domains of a Unit whose system names none = %v, want none", info.Domains)
 	}
 	// The commit records the Domains by name, so a recovered scaffold knows
 	// them without inferring them from scaffoldedFrom (#1757).
 	in.Domains = []string{"billing", "webshop"}
-	if info, err := ParseCommitMessage(CommitMessage(in, from, rels)); err != nil || !slices.Equal(info.Domains, in.Domains) {
+	if info, err := ParseCommitMessage(CommitMessage(in, from, connectors)); err != nil || !slices.Equal(info.Domains, in.Domains) {
 		t.Errorf("domains = %v, %v, want %v", info.Domains, err, in.Domains)
 	}
 	// #287: the commit names the CI images its Standard's files were
 	// rendered with; one without a Standard names none, and a commit without
 	// them reads as the legacy images.
 	if info.CIImages != nil {
-		t.Errorf("CI images of a Container without a Standard = %+v, want none", info.CIImages)
+		t.Errorf("CI images of a Unit without a Standard = %+v, want none", info.CIImages)
 	}
 	in.CIImages = model.CIImages{Go: "registry.example.com/go:1", Base: "registry.example.com/base:1"}
-	if info, err := ParseCommitMessage(CommitMessage(in, from, rels)); err != nil || info.CIImages == nil ||
+	if info, err := ParseCommitMessage(CommitMessage(in, from, connectors)); err != nil || info.CIImages == nil ||
 		*info.CIImages != in.CIImages || info.RenderedCIImages() != in.CIImages {
 		t.Errorf("#287 CI images = %+v, %v, want %+v", info.CIImages, err, in.CIImages)
 	}
@@ -459,7 +452,7 @@ func TestCommitMessageRoundTrip(t *testing.T) {
 // withStandard puts a Standard layer right after the Framework.
 func withStandard(layers []Layer) []Layer {
 	standard := Layer{Side: model.SideStandard, Name: "python-standard", Ref: "v1.0.0", Files: tree(
-		"AGENTS.md.tmpl", "Rules for {{ .Container }}, checked by {{ .Standard }}",
+		"AGENTS.md.tmpl", "Rules for {{ .Unit }}, checked by {{ .Standard }}",
 		"Makefile", "check:\n\ttrue\n",
 	)}
 	return append([]Layer{layers[0], standard}, layers[1:]...)

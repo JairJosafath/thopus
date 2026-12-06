@@ -1,8 +1,8 @@
 # Agent guide
 
-This repository is {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Container }}{{ end }}, the `{{ .Container }}` {{ if eq .Framework "react-vite" }}web app of {{ .SoftwareSystem }}: a page in React
-and TypeScript, built with Vite{{ else if eq .Framework "node-cli" }}command-line program of {{ .SoftwareSystem }}: a
-command in TypeScript for Node{{ else }}extension of {{ .SoftwareSystem }}: one VS
+This repository is {{ if .DisplayName }}{{ .DisplayName }}{{ else }}{{ .Unit }}{{ end }}, the `{{ .Unit }}` {{ if eq .Framework "react-vite" }}web app of {{ .Problem }}: a page in React
+and TypeScript, built with Vite{{ else if eq .Framework "node-cli" }}command-line program of {{ .Problem }}: a
+command in TypeScript for Node{{ else }}extension of {{ .Problem }}: one VS
 Code extension in TypeScript{{ end }}, scaffolded by thopus with the `{{ .Standard }}`
 Standard. Build it to the rules below. What the {{ if eq .Framework "react-vite" }}app{{ else if eq .Framework "node-cli" }}program{{ else }}extension{{ end }} is for, and what it must
 never do, is in the issue you were given and the system's needs: follow those.
@@ -68,7 +68,7 @@ change here.
   maintained, well-known packages with a licence that fits. A new install
   script needs an `allowScripts` entry in `package.json`: allow it only when the
   package can't work without it.
-- A factory package (another Container of this project, published as
+- A factory package (another Unit of this project, published as
   `{{ .NpmScope }}/<container>`) is added the same way, at an exact version:
   `npm install --save-exact {{ .NpmScope }}/<container>@<version>`. The scope
   routes to the owner's registry through `~/.npmrc`, which your pod and CI
@@ -116,7 +116,7 @@ change here.
    with `node:fs/promises`; paths are resolved from the arguments, never from
    where the program is installed.
 6. **Configuration** comes from flags, then environment variables named after
-   the program (`{{ upper (snake .Container) }}_*`), each listed in the help and the README. Never
+   the program (`{{ upper (snake .Unit) }}_*`), each listed in the help and the README. Never
    print a secret.
 {{- else -}}
 1. **Activation:** the narrowest activation events (`onLanguage:yaml`), never

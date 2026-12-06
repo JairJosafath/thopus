@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 // The CRD as `make manifests` wrote it.
-import briefCRD from '../../../config/crd/bases/factory.thopus.io_briefs.yaml?raw'
-import { BRIEF_LIMITS, isBriefName } from './limits'
+import problemCRD from '../../../config/crd/bases/factory.thopus.io_problems.yaml?raw'
+import { PROBLEM_LIMITS, isProblemName } from './limits'
 
 interface Schema {
   minLength?: number
@@ -15,17 +15,17 @@ interface Schema {
   properties?: Record<string, Schema>
 }
 
-/** The Brief CRD's spec schema. */
-function briefSpec(): Record<string, Schema> {
-  const crd = parse(briefCRD)
+/** The Problem CRD's spec schema. */
+function problemSpec(): Record<string, Schema> {
+  const crd = parse(problemCRD)
   const version = crd.spec.versions.find((v: { name: string }) => v.name === 'v1beta1')
   return version.schema.openAPIV3Schema.properties.spec.properties
 }
 
 describe('the demo limits', () => {
-  const spec = briefSpec()
+  const spec = problemSpec()
 
-  it('match the Brief CRD', () => {
+  it('match the Problem CRD', () => {
     expect({
       idea: { min: spec.idea.minLength, max: spec.idea.maxLength },
       prompt: { min: spec.prompts.items?.minLength, max: spec.prompts.items?.maxLength },
@@ -34,11 +34,11 @@ describe('the demo limits', () => {
         spec.prompts['x-kubernetes-validations']?.map((v) => /^size\(self\) <= (\d+)$/.exec(v.rule)?.[1]).find(Boolean),
       ),
       parallel: { min: spec.parallel.minimum, max: spec.parallel.maximum },
-    }).toEqual(BRIEF_LIMITS)
+    }).toEqual(PROBLEM_LIMITS)
   })
 })
 
-describe('isBriefName', () => {
+describe('isProblemName', () => {
   it.each([
     ['shop', true],
     ['web-shop-2', true],
@@ -52,6 +52,6 @@ describe('isBriefName', () => {
     ['web_shop', false],
     ['', false],
   ])('%j is %s', (name, want) => {
-    expect(isBriefName(name)).toBe(want)
+    expect(isProblemName(name)).toBe(want)
   })
 })

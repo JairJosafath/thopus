@@ -41,13 +41,13 @@ type gitlabJob struct {
 	Script []string `yaml:"script"`
 }
 
-// TestGitLabContainersTakeInEveryWorkflow296 covers #296: every combo
+// TestGitLabUnitsTakeInEveryWorkflow296 covers #296: every combo
 // renders on GitLab CI with the entry file the scaffold writes, GitLab's
 // .gitlab-ci.yml, which takes in every workflow the templates keep under
 // .gitlab/workflows/, the one place GitLab reads them from that two
 // templates can share. No two workflows name one job; a check job reports
 // a context the row requires; a job of a tag runs on a v* tag alone.
-func TestGitLabContainersTakeInEveryWorkflow296(t *testing.T) {
+func TestGitLabUnitsTakeInEveryWorkflow296(t *testing.T) {
 	gitlab, err := model.CIByName(model.CIGitLabCI)
 	if err != nil {
 		t.Fatal(err)
@@ -125,7 +125,7 @@ func TestGitLabContainersTakeInEveryWorkflow296(t *testing.T) {
 // TestGitLabReleaseNamesTheImageItPushed296 covers the release Deployment on GitLab
 // (#296): an operator's release builds the image first, pushes it to the
 // project's own registry, and hands make dist its digest; any other
-// Container's release has no image job; both upload dist/ and link it from
+// Unit's release has no image job; both upload dist/ and link it from
 // the tag's release.
 func TestGitLabReleaseNamesTheImageItPushed296(t *testing.T) {
 	gitlab, err := model.CIByName(model.CIGitLabCI)

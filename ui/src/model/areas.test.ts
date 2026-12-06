@@ -3,12 +3,12 @@ import { AREAS, areaLabel, groupLabel, inNamespace, isArea } from './areas'
 
 describe('areas', () => {
   it('lists the seven areas in the order of the plan', () => {
-    expect(AREAS.map((a) => a.label)).toEqual(['Needs you', 'Loop', 'Briefs', 'Story', 'Work', 'Factory', 'About'])
+    expect(AREAS.map((a) => a.label)).toEqual(['Needs you', 'Loop', 'Problems', 'Story', 'Work', 'Factory', 'About'])
   })
 
   it('reads only known areas from the URL', () => {
     expect(isArea('work')).toBe(true)
-    expect(isArea('containers')).toBe(false)
+    expect(isArea('units')).toBe(false)
     expect(isArea(null)).toBe(false)
   })
 
@@ -16,7 +16,7 @@ describe('areas', () => {
     expect(AREAS.map((a) => `${a.key}:${a.group}`)).toEqual([
       'needs:needs',
       'loop:build',
-      'briefs:build',
+      'problems:build',
       'story:build',
       'work:build',
       'factory:operate',
@@ -32,6 +32,6 @@ describe('areas', () => {
 
   it("names an area, and says which ones show one project's namespace", () => {
     expect(areaLabel('needs')).toBe('Needs you')
-    expect(AREAS.filter((a) => inNamespace(a.key)).map((a) => a.key)).toEqual(['loop', 'briefs', 'story'])
+    expect(AREAS.filter((a) => inNamespace(a.key)).map((a) => a.key)).toEqual(['loop', 'problems', 'story'])
   })
 })

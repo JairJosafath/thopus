@@ -26,54 +26,29 @@ type LocalRef struct {
 	Name string `json:"name"`
 }
 
-// ElementKind is a kind of story element that a Relationship can connect.
-// +kubebuilder:validation:Enum=Person;SoftwareSystem;Container;DataStore
-type ElementKind string
-
-// Story element kinds.
-const (
-	ElementPerson         ElementKind = "Person"
-	ElementSoftwareSystem ElementKind = "SoftwareSystem"
-	ElementContainer      ElementKind = "Container"
-	ElementDataStore      ElementKind = "DataStore"
-)
-
-// ElementRef names a story element in the same namespace.
-type ElementRef struct {
-	// kind of the element.
-	// +required
-	Kind ElementKind `json:"kind"`
-
-	// name of the element.
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:MaxLength=253
-	// +required
-	Name string `json:"name"`
-}
-
 // License is the SPDX id of a license the operator holds the text of, the
-// set a Project's or a Container's spec.license may name. The scaffold writes
+// set a Project's or a Unit's spec.license may name. The scaffold writes
 // that text as the repository's LICENSE (docs/design.md, "Write LICENSE");
 // the schema refuses any other id at admission. Adding one is its text under
 // internal/scaffold/licenses and an entry here.
 // +kubebuilder:validation:Enum=MIT;Apache-2.0;BSD-2-Clause;BSD-3-Clause;ISC;0BSD;MPL-2.0;GPL-2.0-only;GPL-3.0-only;LGPL-3.0-only;AGPL-3.0-only;Unlicense
 type License string
 
-// ContainerType is the fixed list of application shapes a Container can take.
+// UnitType is the fixed list of application shapes a Unit can take.
 // +kubebuilder:validation:Enum=static-site;service;job;worker;mobile-app;cli;extension;operator;function
-type ContainerType string
+type UnitType string
 
-// Container types.
+// Unit types.
 const (
-	ContainerTypeStaticSite ContainerType = "static-site"
-	ContainerTypeService    ContainerType = "service"
-	ContainerTypeJob        ContainerType = "job"
-	ContainerTypeWorker     ContainerType = "worker"
-	ContainerTypeMobileApp  ContainerType = "mobile-app"
-	ContainerTypeCLI        ContainerType = "cli"
-	ContainerTypeExtension  ContainerType = "extension"
-	ContainerTypeOperator   ContainerType = "operator"
-	ContainerTypeFunction   ContainerType = "function"
+	UnitTypeStaticSite UnitType = "static-site"
+	UnitTypeService    UnitType = "service"
+	UnitTypeJob        UnitType = "job"
+	UnitTypeWorker     UnitType = "worker"
+	UnitTypeMobileApp  UnitType = "mobile-app"
+	UnitTypeCLI        UnitType = "cli"
+	UnitTypeExtension  UnitType = "extension"
+	UnitTypeOperator   UnitType = "operator"
+	UnitTypeFunction   UnitType = "function"
 )
 
 // ReleaseCadence is how often a Crew's releases go out
@@ -142,23 +117,23 @@ type TemplateSource struct {
 }
 
 // CatalogEntrySpec is shared by the four catalog kinds: Framework, Compute,
-// Deployment and Connector. Each is one side of a Container.
+// Deployment and Connector. Each is one side of a Unit.
 type CatalogEntrySpec struct {
 	// displayName is a human-friendly name.
 	// +kubebuilder:validation:MaxLength=100
 	// +optional
 	DisplayName string `json:"displayName,omitempty"`
 
-	// description says what this entry adds to a Container.
+	// description says what this entry adds to a Unit.
 	// +kubebuilder:validation:MaxLength=1000
 	// +optional
 	Description string `json:"description,omitempty"`
 
-	// supportedTypes lists the Container types this entry can scaffold.
+	// supportedTypes lists the Unit types this entry can scaffold.
 	// +kubebuilder:validation:MinItems=1
 	// +listType=set
 	// +required
-	SupportedTypes []ContainerType `json:"supportedTypes"`
+	SupportedTypes []UnitType `json:"supportedTypes"`
 
 	// template is the repository and pinned ref to scaffold from.
 	// +required
@@ -169,55 +144,55 @@ type CatalogEntrySpec struct {
 const (
 	// ConditionReferencesResolved is True when every object named in spec exists.
 	ConditionReferencesResolved = "ReferencesResolved"
-	// ConditionChoicesValid is True when every catalog entry supports the Container type.
+	// ConditionChoicesValid is True when every catalog entry supports the Unit type.
 	ConditionChoicesValid = "ChoicesValid"
-	// ConditionRepositoryCreated is True when the Container's repository exists.
+	// ConditionRepositoryCreated is True when the Unit's repository exists.
 	ConditionRepositoryCreated = "RepositoryCreated"
 	// ConditionScaffolded is True when the initial commit is pushed.
 	ConditionScaffolded = "Scaffolded"
-	// ConditionApplied is True when a Relationship's Connector was part of the scaffold.
+	// ConditionApplied is True when every Connector a Unit names was part of its scaffold.
 	ConditionApplied = "Applied"
-	// ConditionStandardUpdated is True when a Container's Standard files are at
+	// ConditionStandardUpdated is True when a Unit's Standard files are at
 	// its Standard's ref; False with reason FilesBehind while some an update
 	// left out wait on a person.
 	ConditionStandardUpdated = "StandardUpdated"
-	// ConditionBundleCurrent is True when a Ready Container's Bundle still
+	// ConditionBundleCurrent is True when a Ready Unit's Bundle still
 	// names the entries it scaffolded from; False with reason BundleChanged
 	// listing the sides that differ, or saying the Bundle is gone. A changed
-	// Bundle is reported, never applied. Absent on a Container naming its sides.
+	// Bundle is reported, never applied. Absent on a Unit naming its sides.
 	ConditionBundleCurrent = "BundleCurrent"
-	// ConditionProtected, on a Container that adopts its repository with no
-	// Standard, is True when the default branch requires the Container's
+	// ConditionProtected, on a Unit that adopts its repository with no
+	// Standard, is True when the default branch requires the Unit's
 	// check contexts, and False, reason NoMatchingCheck, while its head
 	// reports no check for one of them: no agent works on the repository
 	// until it does (docs/design.md, "Adopting a repository").
 	ConditionProtected = "Protected"
 
-	// ConditionChecksApplied is True when a Container's Standard runs its CI's
-	// full check when the Container's spec.checks asks, and its repository's CI
+	// ConditionChecksApplied is True when a Unit's Standard runs its CI's
+	// full check when the Unit's spec.checks asks, and its repository's CI
 	// already does; False with the update in flight or its stop while not.
 	ConditionChecksApplied = "ChecksApplied"
-	// ConditionDomainsApplied is True when a Ready Container's system names the
-	// Domains the Container was scaffolded with; False with reason
+	// ConditionDomainsApplied is True when a Ready Unit's system names the
+	// Domains the Unit was scaffolded with; False with reason
 	// AddedAfterScaffold listing the names added and removed since (a Domain is
 	// written once, at the scaffold). Absent when the system names none and
 	// none was scaffolded.
 	ConditionDomainsApplied = "DomainsApplied"
-	// ConditionOperationsApplied is True when a scaffolded Container's
+	// ConditionOperationsApplied is True when a scaffolded Unit's
 	// spec.operations is the block its repository's infra/operations.ts was
 	// last rendered with; False with reason Updating while the pull request
 	// that renders a changed block waits for CI, or with why it stopped.
 	ConditionOperationsApplied = "OperationsApplied"
-	// ConditionDeployed is True when each entry of a Ready Container's
+	// ConditionDeployed is True when each entry of a Ready Unit's
 	// spec.deploy runs its wanted version; False with the first reason that
 	// holds, in the order of internal/model's DeployedCondition.
 	ConditionDeployed = "Deployed"
-	// ConditionImagePublished is True on a Container whose Deployment builds an
+	// ConditionImagePublished is True on a Unit whose Deployment builds an
 	// image when its newest release's image is pushed to the owner's
 	// registry; False with status.image's state as the reason.
 	ConditionImagePublished = "ImagePublished"
 	// ConditionTestEnvironments is True when the project has every
-	// TestEnvironment a Container's Standard and Framework ask for; False
+	// TestEnvironment a Unit's Standard and Framework ask for; False
 	// with reason NotInProject naming the ones it lacks, whose runs go on
 	// without them. Absent when neither asks for one.
 	ConditionTestEnvironments = "TestEnvironments"
@@ -235,14 +210,14 @@ const (
 	ReasonNotWired             = "NotWired"
 	ReasonCreated              = "Created"
 	ReasonScaffolding          = "Scaffolding"
-	// ReasonSettling: a new Container waits out the scaffold's settle window,
-	// so the Relationships applied with it are there when it scaffolds (#43).
+	// ReasonSettling: a new Unit waits out the scaffold's settle window,
+	// so what is applied with it is there when it scaffolds (#43).
 	ReasonSettling       = "Settling"
 	ReasonScaffolded     = "Scaffolded"
 	ReasonFailed         = "Failed"
 	ReasonGitError       = "GitError"
 	ReasonForeignCommits = "ForeignCommits"
-	// ReasonNothingToAdopt: the Container has spec.adopt set but its
+	// ReasonNothingToAdopt: the Unit has spec.adopt set but its
 	// repository has no commits; there is nothing to take over.
 	ReasonNothingToAdopt = "NothingToAdopt"
 	// ReasonNoDefaultBranch: an adopted repository has commits but no main
@@ -250,20 +225,20 @@ const (
 	// default branch to main before adopting it.
 	ReasonNoDefaultBranch = "NoDefaultBranch"
 	// ReasonIdentityMismatch: an adopted repository's main has no
-	// .thopus.yaml, or one naming another project or Container.
+	// .thopus.yaml, or one naming another project or Unit.
 	ReasonIdentityMismatch = "IdentityMismatch"
 	// ReasonStandardFilesDiffer: the pull request that brought a Standard's
 	// files into an adopted repository merged, and main still holds a file
 	// the Standard protects with other content than the Standard renders for
-	// this Container at its ref (StandardUpdated; #97).
+	// this Unit at its ref (StandardUpdated; #97).
 	ReasonStandardFilesDiffer = "StandardFilesDiffer"
 	// ReasonPullRequestOpen: the pull request that brings a Standard's files
 	// into an adopted repository is open, and waits for a person to merge or
 	// close it (StandardUpdated; #97).
 	ReasonPullRequestOpen = "PullRequestOpen"
 	ReasonLayerConflict   = "LayerConflict"
-	// ReasonBundleChanged: the Bundle a Ready Container scaffolded from now
-	// names other entries, or is gone; the Container keeps what it has.
+	// ReasonBundleChanged: the Bundle a Ready Unit scaffolded from now
+	// names other entries, or is gone; the Unit keeps what it has.
 	ReasonBundleChanged = "BundleChanged"
 	// ReasonDomainNotMarkdown: a Domain's template renders a file that is not
 	// Markdown; a Domain holds only *.md files. The message names the file.
@@ -285,19 +260,16 @@ const (
 	ReasonUpdateClosed         = "UpdateClosed"
 	ReasonUpdateRefused        = "UpdateRefused"
 	ReasonFilesBehind          = "FilesBehind"
-	// ReasonExternalSystem: the Container or DataStore names an External
-	// SoftwareSystem, which the factory never builds.
-	ReasonExternalSystem = "ExternalSystem"
-	// ReasonChecksLeftOut: an update that changes the Container's checks would
+	// ReasonChecksLeftOut: an update that changes the Unit's checks would
 	// leave out a file the change of checks writes, changed in the repository
 	// since, so it isn't opened and the checks stay as they are.
 	ReasonChecksLeftOut = "ChecksLeftOut"
-	// ReasonNoLightCheck: an update that changes the Container's checks to
+	// ReasonNoLightCheck: an update that changes the Unit's checks to
 	// BeforeRelease waits, unopened, because the repository's Makefile has no
 	// check-light target for each change's light check to run; it is planned
 	// again every pass, so adding the target lets it through.
 	ReasonNoLightCheck = "NoLightCheck"
-	// ReasonStandardRunsFullChecks: the Container asks for checks BeforeRelease
+	// ReasonStandardRunsFullChecks: the Unit asks for checks BeforeRelease
 	// and its Standard can't, so CI runs the full check on every change.
 	ReasonStandardRunsFullChecks = "StandardRunsFullChecks"
 	// ReasonEveryChange and ReasonBeforeRelease: ChecksApplied is True, and CI
@@ -305,25 +277,25 @@ const (
 	ReasonEveryChange   = "EveryChange"
 	ReasonBeforeRelease = "BeforeRelease"
 	// ReasonPending: ChecksApplied is False while the Standard update that brings
-	// the Container's checks to its repository hasn't merged yet.
+	// the Unit's checks to its repository hasn't merged yet.
 	ReasonPending = "Pending"
 	// ReasonChangedAfterScaffold: OperationsApplied is False because the
-	// Container's spec.operations changed after its scaffold and the operator
+	// Unit's spec.operations changed after its scaffold and the operator
 	// can't carry the change to its repository: its Framework says it reads
 	// the block but renders no infra/operations.ts. A Task changes the file.
 	ReasonChangedAfterScaffold = "ChangedAfterScaffold"
 	// ReasonAdoptedRepository: OperationsApplied is False because the
-	// Container's spec.operations changed after it adopted its repository
+	// Unit's spec.operations changed after it adopted its repository
 	// (spec.adopt). The factory never scaffolded that repository, so it can't
 	// know whether its infra/operations.ts is one it can render again; a Task
 	// changes the file (#1909).
 	ReasonAdoptedRepository = "AdoptedRepository"
 	// ReasonNotReadByFramework: OperationsApplied is False because
-	// spec.operations is set on a Container whose Framework doesn't read the
+	// spec.operations is set on a Unit whose Framework doesn't read the
 	// block (readsOperations is not set), so its repository has none of it;
-	// a Task changes the repository. A Container scaffolded before the
+	// a Task changes the repository. A Unit scaffolded before the
 	// factory kept the block counts as not read. Without a block, such a
-	// Container has no OperationsApplied condition.
+	// Unit has no OperationsApplied condition.
 	ReasonNotReadByFramework = "NotReadByFramework"
 	// ReasonUpdateMerged: OperationsApplied is True because the operations
 	// update that renders spec.operations into infra/operations.ts merged; the
@@ -333,20 +305,19 @@ const (
 
 // Labels the operator sets so a resource can be found by its ancestors.
 const (
-	LabelProject        = "factory.thopus.io/project"
-	LabelSoftwareSystem = "factory.thopus.io/software-system"
-	LabelContainer      = "factory.thopus.io/container"
-	// LabelBrief names the Brief an object came from.
-	LabelBrief = "factory.thopus.io/brief"
-	// LabelBriefRound is the Brief round an object came from, or a Plan Task plans.
-	LabelBriefRound = "factory.thopus.io/brief-round"
-	// LabelBriefRoundKind on a Plan Task is "tend" when its round is a tending
-	// round: no new prompt, it decides the Brief's failed issues.
-	LabelBriefRoundKind = "factory.thopus.io/brief-round-kind"
+	LabelProject = "factory.thopus.io/project"
+	LabelUnit    = "factory.thopus.io/unit"
+	// LabelProblem names the Problem an object belongs to or came from.
+	LabelProblem = "factory.thopus.io/problem"
+	// LabelProblemRound is the Problem round an object came from, or a Plan Task plans.
+	LabelProblemRound = "factory.thopus.io/problem-round"
+	// LabelProblemRoundKind on a Plan Task is "tend" when its round is a tending
+	// round: no new prompt, it decides the Problem's failed issues.
+	LabelProblemRoundKind = "factory.thopus.io/problem-round-kind"
 )
 
-// BriefRoundKindTend is LabelBriefRoundKind's value on a tending round's Plan Task.
-const BriefRoundKindTend = "tend"
+// ProblemRoundKindTend is LabelProblemRoundKind's value on a tending round's Plan Task.
+const ProblemRoundKindTend = "tend"
 
 // Shared credentials: the operator copies Secrets from its own namespace into
 // the project namespaces that opt in.
@@ -359,22 +330,22 @@ const (
 	LabelSharedFrom = "factory.thopus.io/shared-from"
 )
 
-// The Brief's verdict on a Plan Task's plan, written by the Brief on the Task.
+// The Problem's verdict on a Plan Task's plan, written by the Problem on the Task.
 const (
-	// AnnotationPlanChecked is the commit of the plan the Brief checked.
+	// AnnotationPlanChecked is the commit of the plan the Problem checked.
 	AnnotationPlanChecked = "factory.thopus.io/plan-checked"
-	// AnnotationPlanRefusals are the Brief's reasons for refusing the checked
+	// AnnotationPlanRefusals are the Problem's reasons for refusing the checked
 	// plan; absent when it accepted it.
 	AnnotationPlanRefusals = "factory.thopus.io/plan-refusals"
 )
 
-// AnnotationPausedBy on a Crew says who paused it: PausedByBrief when its
-// Brief did, which then unpauses it on resume. A Crew without it was paused
+// AnnotationPausedBy on a Crew says who paused it: PausedByProblem when its
+// Problem did, which then unpauses it on resume. A Crew without it was paused
 // by hand and stays paused.
 const AnnotationPausedBy = "factory.thopus.io/paused-by"
 
-// PausedByBrief is AnnotationPausedBy's value on a Crew its Brief paused.
-const PausedByBrief = "brief"
+// PausedByProblem is AnnotationPausedBy's value on a Crew its Problem paused.
+const PausedByProblem = "problem"
 
 // AnnotationPause on the pod template of a running Task's Sandbox asks the
 // run to pause at its next tool boundary; its value is the reason. It is the
@@ -383,32 +354,32 @@ const PausedByBrief = "brief"
 // checkpoint (docs/plans/done/self-hosting.md, step 12).
 const AnnotationPause = "factory.thopus.io/pause"
 
-// AnnotationBriefPublishReleases on a Crew a Brief made holds the JSON of the
-// spec.publishReleases its Brief last wrote from a spec.releases entry
-// (docs/plans/done/brief-release-target.md). A Crew whose spec.publishReleases
-// differs from it was changed under the Brief and publishes nothing until the
+// AnnotationProblemPublishReleases on a Crew a Problem made holds the JSON of the
+// spec.publishReleases its Problem last wrote from a spec.releases entry
+// (docs/plans/done/problem-release-target.md). A Crew whose spec.publishReleases
+// differs from it was changed under the Problem and publishes nothing until the
 // two agree. A Crew without it publishes where its own spec says.
-const AnnotationBriefPublishReleases = "factory.thopus.io/brief-publish-releases"
+const AnnotationProblemPublishReleases = "factory.thopus.io/problem-publish-releases"
 
-// ConditionReleaseTarget on a Crew with AnnotationBriefPublishReleases says
-// that its Brief sets where it publishes: True, reason
-// ReasonReleaseTargetSetByBrief, while the two agree; False, reason
-// ReasonReleaseTargetDiffers, while the Crew was changed under the Brief.
+// ConditionReleaseTarget on a Crew with AnnotationProblemPublishReleases says
+// that its Problem sets where it publishes: True, reason
+// ReasonReleaseTargetSetByProblem, while the two agree; False, reason
+// ReasonReleaseTargetDiffers, while the Crew was changed under the Problem.
 const ConditionReleaseTarget = "ReleaseTarget"
 
 // Reasons of ConditionReleaseTarget, and of the Published condition of a
 // held Crew.
 const (
-	ReasonReleaseTargetSetByBrief = "SetByBrief"
-	ReasonReleaseTargetDiffers    = "DiffersFromBrief"
-	ReasonTargetDiffersFromBrief  = "TargetDiffersFromBrief"
+	ReasonReleaseTargetSetByProblem = "SetByProblem"
+	ReasonReleaseTargetDiffers      = "DiffersFromProblem"
+	ReasonTargetDiffersFromProblem  = "TargetDiffersFromProblem"
 )
 
-// AnnotationRetry, set or changed on a Failed Container, makes the operator try
+// AnnotationRetry, set or changed on a Failed Unit, makes the operator try
 // to scaffold it again: after emptying its repository, for example.
 const AnnotationRetry = "factory.thopus.io/retry"
 
-// AnnotationStandardTake and AnnotationStandardKeep, set on a Container to the
+// AnnotationStandardTake and AnnotationStandardKeep, set on a Unit to the
 // Standard ref its files are at, settle the files its Standard updates left
 // out (status.standard.behind): take the Standard's version, or keep the
 // repository's. An answer for another ref is ignored.

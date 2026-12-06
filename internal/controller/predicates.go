@@ -25,7 +25,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // createOrDelete passes only creations and deletions: enough for watches that
@@ -37,16 +37,16 @@ func createOrDelete() builder.WatchesOption {
 	})
 }
 
-// specOrAsked passes a Container's creation, deletion and spec changes, and
+// specOrAsked passes a Unit's creation, deletion and spec changes, and
 // changes to the annotations a person asks with (retry, standard-take and
 // standard-keep), but not the operator's own status and metadata writes: a
-// Failed Container stays failed until one of its inputs changes or someone
+// Failed Unit stays failed until one of its inputs changes or someone
 // asks for a retry.
 func specOrAsked() builder.Predicates {
 	asked := predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			for _, key := range []string{c4v1beta1.AnnotationRetry, c4v1beta1.AnnotationStandardTake,
-				c4v1beta1.AnnotationStandardKeep} {
+			for _, key := range []string{factoryv1beta1.AnnotationRetry, factoryv1beta1.AnnotationStandardTake,
+				factoryv1beta1.AnnotationStandardKeep} {
 				if e.ObjectOld.GetAnnotations()[key] != e.ObjectNew.GetAnnotations()[key] {
 					return true
 				}
@@ -62,8 +62,8 @@ func specOrAsked() builder.Predicates {
 func sessionPhaseChanges() builder.WatchesOption {
 	return builder.WithPredicates(predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			oldSession, ok1 := e.ObjectOld.(*c4v1beta1.Session)
-			newSession, ok2 := e.ObjectNew.(*c4v1beta1.Session)
+			oldSession, ok1 := e.ObjectOld.(*factoryv1beta1.Session)
+			newSession, ok2 := e.ObjectNew.(*factoryv1beta1.Session)
 			return !ok1 || !ok2 || oldSession.Status.Phase != newSession.Status.Phase
 		},
 	})
@@ -75,47 +75,62 @@ func specChanged() builder.WatchesOption {
 	return builder.WithPredicates(predicate.GenerationChangedPredicate{})
 }
 
-// containerPhaseChanges passes a Container's creation, deletion and phase
-// changes: all the Project roll-up reads from it.
-func containerPhaseChanges() builder.WatchesOption {
+// problemDomainsChanged passes a Problem's spec changes and a round
+// recording its Domains (status.domains): its Units scaffold with them and
+// report them.
+func problemDomainsChanged() builder.WatchesOption {
 	return builder.WithPredicates(predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			oldContainer, ok1 := e.ObjectOld.(*c4v1beta1.Container)
-			newContainer, ok2 := e.ObjectNew.(*c4v1beta1.Container)
-			return !ok1 || !ok2 || oldContainer.Status.Phase != newContainer.Status.Phase
+			oldProblem, ok1 := e.ObjectOld.(*factoryv1beta1.Problem)
+			newProblem, ok2 := e.ObjectNew.(*factoryv1beta1.Problem)
+			return !ok1 || !ok2 || oldProblem.Generation != newProblem.Generation ||
+				!slices.Equal(oldProblem.Status.Domains, newProblem.Status.Domains)
 		},
 	})
 }
 
-// containerPhaseOrStandardRecorded passes what containerPhaseChanges passes,
-// and a Container's Standard being recorded (status.standard going from unset
+// unitPhaseChanges passes a Unit's creation, deletion and phase changes:
+// the Project's work on each repository (its read token, #418, and the
+// owner's Actions variables) waits for the Unit's repository.
+func unitPhaseChanges() builder.WatchesOption {
+	return builder.WithPredicates(predicate.Funcs{
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			oldUnit, ok1 := e.ObjectOld.(*factoryv1beta1.Unit)
+			newUnit, ok2 := e.ObjectNew.(*factoryv1beta1.Unit)
+			return !ok1 || !ok2 || oldUnit.Status.Phase != newUnit.Status.Phase
+		},
+	})
+}
+
+// unitPhaseOrStandardRecorded passes what unitPhaseChanges passes, and a
+// Unit's Standard being recorded (status.standard going from unset
 // to set): the Task and the Crew that wait for an adopted repository's
 // Standard to be on main go on then, not at their next timed recheck (#97);
 // and a change to its outside accounts' access (#308).
-func containerPhaseOrStandardRecorded() builder.WatchesOption {
+func unitPhaseOrStandardRecorded() builder.WatchesOption {
 	return builder.WithPredicates(phaseOrStandardRecorded())
 }
 
-// phaseOrStandardRecorded is containerPhaseOrStandardRecorded's predicate.
+// phaseOrStandardRecorded is unitPhaseOrStandardRecorded's predicate.
 func phaseOrStandardRecorded() predicate.Funcs {
 	return predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			oldContainer, ok1 := e.ObjectOld.(*c4v1beta1.Container)
-			newContainer, ok2 := e.ObjectNew.(*c4v1beta1.Container)
-			return !ok1 || !ok2 || oldContainer.Status.Phase != newContainer.Status.Phase ||
-				(oldContainer.Status.Standard == nil && newContainer.Status.Standard != nil) ||
+			oldUnit, ok1 := e.ObjectOld.(*factoryv1beta1.Unit)
+			newUnit, ok2 := e.ObjectNew.(*factoryv1beta1.Unit)
+			return !ok1 || !ok2 || oldUnit.Status.Phase != newUnit.Status.Phase ||
+				(oldUnit.Status.Standard == nil && newUnit.Status.Standard != nil) ||
 				// An outside account given, refused or taken away lets a Task
 				// offer its run outside, or stops it (#308).
-				!slices.Equal(oldContainer.Status.OutsideAccounts, newContainer.Status.OutsideAccounts)
+				!slices.Equal(oldUnit.Status.OutsideAccounts, newUnit.Status.OutsideAccounts)
 		},
 	}
 }
 
-// containerPhaseOrBehindChanges passes what containerPhaseChanges passes, and
-// a change of the Container's Standard files waiting on a person: its Brief
+// unitPhaseOrBehindChanges passes what unitPhaseChanges passes, and
+// a change of the Unit's Standard files waiting on a person: its Problem
 // lists them under Needs you.
-func containerPhaseOrBehindChanges() builder.WatchesOption {
-	behind := func(c *c4v1beta1.Container) string {
+func unitPhaseOrBehindChanges() builder.WatchesOption {
+	behind := func(c *factoryv1beta1.Unit) string {
 		if cond := filesBehind(c); cond != nil {
 			return cond.Message
 		}
@@ -123,21 +138,21 @@ func containerPhaseOrBehindChanges() builder.WatchesOption {
 	}
 	return builder.WithPredicates(predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			oldContainer, ok1 := e.ObjectOld.(*c4v1beta1.Container)
-			newContainer, ok2 := e.ObjectNew.(*c4v1beta1.Container)
-			return !ok1 || !ok2 || oldContainer.Status.Phase != newContainer.Status.Phase ||
-				behind(oldContainer) != behind(newContainer)
+			oldUnit, ok1 := e.ObjectOld.(*factoryv1beta1.Unit)
+			newUnit, ok2 := e.ObjectNew.(*factoryv1beta1.Unit)
+			return !ok1 || !ok2 || oldUnit.Status.Phase != newUnit.Status.Phase ||
+				behind(oldUnit) != behind(newUnit)
 		},
 	})
 }
 
 // taskPhaseChanges passes a Task's creation, deletion and phase changes: a Task
-// finishing lets the next one on its Container start.
+// finishing lets the next one on its Unit start.
 func taskPhaseChanges() builder.Predicates {
 	return builder.WithPredicates(predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			oldTask, ok1 := e.ObjectOld.(*c4v1beta1.Task)
-			newTask, ok2 := e.ObjectNew.(*c4v1beta1.Task)
+			oldTask, ok1 := e.ObjectOld.(*factoryv1beta1.Task)
+			newTask, ok2 := e.ObjectNew.(*factoryv1beta1.Task)
 			return !ok1 || !ok2 || oldTask.Status.Phase != newTask.Status.Phase
 		},
 	})
@@ -151,37 +166,37 @@ func crewBudgetOrPauseChanges() builder.WatchesOption {
 		CreateFunc:  func(event.CreateEvent) bool { return false },
 		GenericFunc: func(event.GenericEvent) bool { return false },
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			oldCrew, ok1 := e.ObjectOld.(*c4v1beta1.Crew)
-			newCrew, ok2 := e.ObjectNew.(*c4v1beta1.Crew)
+			oldCrew, ok1 := e.ObjectOld.(*factoryv1beta1.Crew)
+			newCrew, ok2 := e.ObjectNew.(*factoryv1beta1.Crew)
 			return !ok1 || !ok2 || oldCrew.Spec.TaskBudgetUSD != newCrew.Spec.TaskBudgetUSD ||
 				crewPause(oldCrew) != crewPause(newCrew)
 		},
 	})
 }
 
-// briefPauseChanges passes a change of a Brief's pause of its runs
+// problemPauseChanges passes a change of a Problem's pause of its runs
 // (spec.paused with spec.pauseRuns), which pauses or resumes its planner's.
-func briefPauseChanges() builder.WatchesOption {
+func problemPauseChanges() builder.WatchesOption {
 	return builder.WithPredicates(predicate.Funcs{
 		CreateFunc:  func(event.CreateEvent) bool { return false },
 		DeleteFunc:  func(event.DeleteEvent) bool { return false },
 		GenericFunc: func(event.GenericEvent) bool { return false },
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			oldBrief, ok1 := e.ObjectOld.(*c4v1beta1.Brief)
-			newBrief, ok2 := e.ObjectNew.(*c4v1beta1.Brief)
-			return !ok1 || !ok2 || briefPause(oldBrief) != briefPause(newBrief)
+			oldProblem, ok1 := e.ObjectOld.(*factoryv1beta1.Problem)
+			newProblem, ok2 := e.ObjectNew.(*factoryv1beta1.Problem)
+			return !ok1 || !ok2 || problemPause(oldProblem) != problemPause(newProblem)
 		},
 	})
 }
 
 // taskPhaseOrPausedChanges passes what taskPhaseChanges does, and a change of
-// a Task's Paused condition: a paused Crew or Brief counts the runs still
+// a Task's Paused condition: a paused Crew or Problem counts the runs still
 // stopping.
 func taskPhaseOrPausedChanges() builder.Predicates {
 	return builder.WithPredicates(predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			oldTask, ok1 := e.ObjectOld.(*c4v1beta1.Task)
-			newTask, ok2 := e.ObjectNew.(*c4v1beta1.Task)
+			oldTask, ok1 := e.ObjectOld.(*factoryv1beta1.Task)
+			newTask, ok2 := e.ObjectNew.(*factoryv1beta1.Task)
 			return !ok1 || !ok2 || oldTask.Status.Phase != newTask.Status.Phase ||
 				runsStopped(oldTask) != runsStopped(newTask)
 		},
@@ -217,17 +232,17 @@ func labelChanged(label string) builder.WatchesOption {
 	})
 }
 
-// briefSpecOrOperatorWait passes a Brief's creation, deletion and spec
+// problemSpecOrOperatorWait passes a Problem's creation, deletion and spec
 // changes, and the status write that starts the operator's own wait. A
 // GitProvider or Agent that comes back right after it went may reconcile a
-// copy of the Brief from before that write, see nothing to clear, and write
-// nothing (#783); the write reaching the cache reconciles the Brief again,
+// copy of the Problem from before that write, see nothing to clear, and write
+// nothing (#783); the write reaching the cache reconciles the Problem again,
 // and that reconcile sees the wait.
-func briefSpecOrOperatorWait() builder.Predicates {
+func problemSpecOrOperatorWait() builder.Predicates {
 	return builder.WithPredicates(predicate.Or(predicate.GenerationChangedPredicate{}, startsOperatorWait()))
 }
 
-// startsOperatorWait passes the Brief updates that start the operator's own
+// startsOperatorWait passes the Problem updates that start the operator's own
 // NeedsInput.
 func startsOperatorWait() predicate.Funcs {
 	return predicate.Funcs{
@@ -235,9 +250,9 @@ func startsOperatorWait() predicate.Funcs {
 		DeleteFunc:  func(event.DeleteEvent) bool { return false },
 		GenericFunc: func(event.GenericEvent) bool { return false },
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			oldBrief, ok1 := e.ObjectOld.(*c4v1beta1.Brief)
-			newBrief, ok2 := e.ObjectNew.(*c4v1beta1.Brief)
-			return ok1 && ok2 && !operatorWaits(&oldBrief.Status) && operatorWaits(&newBrief.Status)
+			oldProblem, ok1 := e.ObjectOld.(*factoryv1beta1.Problem)
+			newProblem, ok2 := e.ObjectNew.(*factoryv1beta1.Problem)
+			return ok1 && ok2 && !operatorWaits(&oldProblem.Status) && operatorWaits(&newProblem.Status)
 		},
 	}
 }

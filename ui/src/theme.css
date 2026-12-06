@@ -1,6 +1,6 @@
 /* thopus UI. Colours are tokens on :root, redefined for the dark theme below.
-   The C4 fills follow the usual convention: people dark blue, systems blue,
-   containers a lighter blue, anything outside grey. */
+   The brand fills keep the blues of the C4 levels the factory began with:
+   people dark blue, systems blue, units a lighter blue, anything outside grey. */
 
 :root {
   --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -22,7 +22,7 @@
 
   --c4-person: #0b3d73;
   --c4-system: #1459a6;
-  --c4-container: #2862a3;
+  --c4-unit: #2862a3;
   --c4-external: #4d5664;
   --on-c4: #ffffff;
   --on-c4-2: rgba(255, 255, 255, 0.86);
@@ -84,7 +84,7 @@
 
     --c4-person: #11427a;
     --c4-system: #1b5ba3;
-    --c4-container: #2862a3;
+    --c4-unit: #2862a3;
     --c4-external: #525a67;
     --badge-on-c4: #0e1319;
 
@@ -139,7 +139,7 @@
 
   --c4-person: #11427a;
   --c4-system: #1b5ba3;
-  --c4-container: #2862a3;
+  --c4-unit: #2862a3;
   --c4-external: #525a67;
   --badge-on-c4: #0e1319;
 

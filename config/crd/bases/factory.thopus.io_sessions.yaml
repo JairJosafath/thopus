@@ -17,8 +17,8 @@ spec:
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
-    - jsonPath: .spec.containerRef.name
-      name: Container
+    - jsonPath: .spec.unitRef.name
+      name: Unit
       type: string
     - jsonPath: .spec.actor
       name: Actor
@@ -39,7 +39,7 @@ spec:
     schema:
       openAPIV3Schema:
         description: Session is an agent or human at work in a devcontainer, owned
-          by its Container.
+          by its Unit.
         properties:
           apiVersion:
             description: |-
@@ -67,9 +67,13 @@ spec:
                 - agent
                 - human
                 type: string
-              containerRef:
-                description: containerRef names the Container being worked on. It
-                  can't change.
+              summary:
+                description: summary is a one-line description of the work, such as
+                  "Adding order validation".
+                maxLength: 200
+                type: string
+              unitRef:
+                description: unitRef names the Unit being worked on. It can't change.
                 properties:
                   name:
                     description: name of the referenced object.
@@ -80,16 +84,11 @@ spec:
                 - name
                 type: object
                 x-kubernetes-validations:
-                - message: containerRef is immutable
+                - message: unitRef is immutable
                   rule: self == oldSelf
-              summary:
-                description: summary is a one-line description of the work, such as
-                  "Adding order validation".
-                maxLength: 200
-                type: string
             required:
             - actor
-            - containerRef
+            - unitRef
             type: object
           status:
             description: status defines the observed state of Session

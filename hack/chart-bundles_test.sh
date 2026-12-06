@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for hack/chart-bundles.sh (#1623): a render whose Bundles name entries
 # it installs that fit together passes and says how many; a Bundle naming an
-# entry the chart doesn't install, one whose entries share no Container type,
+# entry the chart doesn't install, one whose entries share no Unit type,
 # one whose Standard doesn't support its Framework, or one that gives a
 # Framework deploying itself a Compute fails, naming the Bundle and what is
 # wrong. Entries live per namespace, as the chart renders them.
@@ -101,9 +101,9 @@ check "it says which namespace lacks it" "$(grep -c 'does not install in apps$' 
 catalog "$T/types.yaml" apps
 bundle "$T/types.yaml" apps go-web framework=go-cli standard=go-standard compute=small deployment=k8s-manifests
 run "$T/types.yaml"
-check "entries sharing no Container type fail" $? 1
+check "entries sharing no Unit type fail" $? 1
 check "it lists each entry's types" \
-	"$(grep -c '^The chart (types.yaml): Bundle apps/go-web: its entries share no Container type (go-cli: cli; go-standard: cli; small: service worker job static-site; k8s-manifests: service worker job static-site)$' "$T/out")" 1
+	"$(grep -c '^The chart (types.yaml): Bundle apps/go-web: its entries share no Unit type (go-cli: cli; go-standard: cli; small: service worker job static-site; k8s-manifests: service worker job static-site)$' "$T/out")" 1
 
 : >"$T/standard.yaml"
 catalog "$T/standard.yaml" apps

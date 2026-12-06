@@ -1,6 +1,6 @@
-# The {{ .Container }} database: a single Postgres, its Service and the app's
+# The {{ .Unit }} database: a single Postgres, its Service and the app's
 # connection settings. Before applying, make the Secret with its password, for example:
-#   kubectl create secret generic {{ .Container }}-postgres --from-literal=password="$(openssl rand -hex 24)"
+#   kubectl create secret generic {{ .Unit }}-postgres --from-literal=password="$(openssl rand -hex 24)"
 # Postgres reads it as POSTGRES_PASSWORD and the app as PGPASSWORD, so the
 # ConfigMap's DATABASE_URL holds no secret. To use a database provisioned
 # elsewhere (a managed service, an operator), drop the StatefulSet and Service
@@ -8,26 +8,26 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ .Container }}-postgres
+  name: {{ .Unit }}-postgres
   labels:
-    app.kubernetes.io/name: {{ .Container }}
-    app.kubernetes.io/part-of: {{ .SoftwareSystem }}
+    app.kubernetes.io/name: {{ .Unit }}
+    app.kubernetes.io/part-of: {{ .Problem }}
 data:
-  DATABASE_URL: postgresql://{{ snake .Container }}@{{ .Container }}-postgres:5432/{{ snake .Container }}
+  DATABASE_URL: postgresql://{{ snake .Unit }}@{{ .Unit }}-postgres:5432/{{ snake .Unit }}
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ .Container }}-postgres
+  name: {{ .Unit }}-postgres
   labels:
-    app.kubernetes.io/name: {{ .Container }}-postgres
+    app.kubernetes.io/name: {{ .Unit }}-postgres
     app.kubernetes.io/component: database
-    app.kubernetes.io/part-of: {{ .SoftwareSystem }}
+    app.kubernetes.io/part-of: {{ .Problem }}
 spec:
   # Headless: the name resolves to the Postgres pod once it is ready.
   clusterIP: None
   selector:
-    app.kubernetes.io/name: {{ .Container }}-postgres
+    app.kubernetes.io/name: {{ .Unit }}-postgres
   ports:
     - name: postgres
       port: 5432
@@ -36,23 +36,23 @@ spec:
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: {{ .Container }}-postgres
+  name: {{ .Unit }}-postgres
   labels:
-    app.kubernetes.io/name: {{ .Container }}-postgres
+    app.kubernetes.io/name: {{ .Unit }}-postgres
     app.kubernetes.io/component: database
-    app.kubernetes.io/part-of: {{ .SoftwareSystem }}
+    app.kubernetes.io/part-of: {{ .Problem }}
 spec:
-  serviceName: {{ .Container }}-postgres
+  serviceName: {{ .Unit }}-postgres
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ .Container }}-postgres
+      app.kubernetes.io/name: {{ .Unit }}-postgres
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: {{ .Container }}-postgres
+        app.kubernetes.io/name: {{ .Unit }}-postgres
         app.kubernetes.io/component: database
-        app.kubernetes.io/part-of: {{ .SoftwareSystem }}
+        app.kubernetes.io/part-of: {{ .Problem }}
     spec:
       # The image's postgres user (uid 70 in the alpine image); fsGroup makes
       # the volume writable for it.
@@ -72,24 +72,24 @@ spec:
               containerPort: 5432
           env:
             - name: POSTGRES_USER
-              value: {{ snake .Container }}
+              value: {{ snake .Unit }}
             - name: POSTGRES_DB
-              value: {{ snake .Container }}
+              value: {{ snake .Unit }}
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Container }}-postgres
+                  name: {{ .Unit }}-postgres
                   key: password
             # A folder inside the volume, since its root may hold lost+found.
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           readinessProbe:
             exec:
-              command: ["pg_isready", "-h", "127.0.0.1", "-U", "{{ snake .Container }}", "-d", "{{ snake .Container }}"]
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "{{ snake .Unit }}", "-d", "{{ snake .Unit }}"]
             periodSeconds: 5
           livenessProbe:
             exec:
-              command: ["pg_isready", "-h", "127.0.0.1", "-U", "{{ snake .Container }}", "-d", "{{ snake .Container }}"]
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "{{ snake .Unit }}", "-d", "{{ snake .Unit }}"]
             initialDelaySeconds: 30
             periodSeconds: 10
           volumeMounts:

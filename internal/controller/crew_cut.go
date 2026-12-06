@@ -26,7 +26,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -42,7 +42,7 @@ const reasonReleaseCut = "ReleaseCut"
 // crewCadence is the cadence the Crew's releases go out on: its
 // spec.releaseCadence while it tags releases, as cutting is part of tagging;
 // every Release otherwise.
-func crewCadence(crew *c4v1beta1.Crew) model.ReleaseCadence {
+func crewCadence(crew *factoryv1beta1.Crew) model.ReleaseCadence {
 	c := crew.Spec.ReleaseCadence
 	if c == nil || !crew.Spec.TagReleases {
 		return model.ReleaseCadence{}
@@ -67,7 +67,7 @@ func crewIssueLabels(cadence model.ReleaseCadence) []ports.Label {
 // the milestones, so a status write lost after a cut cuts nothing again. A
 // Crew that just went on its cadence records now as its last cut: its first
 // cut is the first after it.
-func cutFacts(facts *model.ReleaseFacts, cadence model.ReleaseCadence, status *c4v1beta1.CrewStatus,
+func cutFacts(facts *model.ReleaseFacts, cadence model.ReleaseCadence, status *factoryv1beta1.CrewStatus,
 	milestones []ports.Milestone, now time.Time) {
 	facts.Cadence, facts.Now = cadence, now
 	if !cadence.Cuts() {
@@ -92,7 +92,7 @@ func cutFacts(facts *model.ReleaseFacts, cadence model.ReleaseCadence, status *c
 // marker), else a new one; each issue, a comment before its move, so a
 // failed move is commented again; and, for a release with no merged work,
 // closing it untagged. Each step done is found done again.
-func cutRelease(ctx context.Context, crew *c4v1beta1.Crew, provider ports.Issues, repo ports.Repository,
+func cutRelease(ctx context.Context, crew *factoryv1beta1.Crew, provider ports.Issues, repo ports.Repository,
 	step model.ReleaseStep, milestones []ports.Milestone) (string, error) {
 	log := logf.FromContext(ctx)
 	cut := step.Cut
@@ -143,7 +143,7 @@ func cutRelease(ctx context.Context, crew *c4v1beta1.Crew, provider ports.Issues
 // carryTarget is the release a cut of release title carries its open issues
 // into: the one step.Cut names, else an open one this Crew made at an
 // earlier try of the cut, else a new one, titled and due as step.Cut says.
-func carryTarget(ctx context.Context, crew *c4v1beta1.Crew, provider ports.Issues, repo ports.Repository,
+func carryTarget(ctx context.Context, crew *factoryv1beta1.Crew, provider ports.Issues, repo ports.Repository,
 	step model.ReleaseStep, title string, milestones []ports.Milestone) (int64, string, error) {
 	cut := step.Cut
 	for _, m := range milestones {
@@ -169,7 +169,7 @@ func carryTarget(ctx context.Context, crew *c4v1beta1.Crew, provider ports.Issue
 // hasn't tagged (C10, C12), from the facts as the step left them: a cut
 // made now marks its release, a tag made now ends it. Off a cadence, it
 // clears them.
-func cadenceStatus(status *c4v1beta1.CrewStatus, facts model.ReleaseFacts, step model.ReleaseStep, done bool) {
+func cadenceStatus(status *factoryv1beta1.CrewStatus, facts model.ReleaseFacts, step model.ReleaseStep, done bool) {
 	if !facts.Cadence.Cuts() {
 		status.NextCut, status.LastCut, status.CutRelease = nil, nil, ""
 		return
@@ -195,6 +195,6 @@ func cadenceStatus(status *c4v1beta1.CrewStatus, facts model.ReleaseFacts, step 
 		status.NextCut = nil
 		return
 	}
-	status.NextCut = &c4v1beta1.CrewNextCut{Time: metav1.NewTime(next.At), Release: next.Release,
+	status.NextCut = &factoryv1beta1.CrewNextCut{Time: metav1.NewTime(next.At), Release: next.Release,
 		Merged: int32(next.Merged)}
 }

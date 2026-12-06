@@ -364,10 +364,10 @@ type TestEnvironmentTestRun struct {
 	Lease string `json:"lease"`
 	// +optional
 	Holder string `json:"holder,omitempty"`
-	// container is the Container on whose repository the lease's branch
+	// unit is the Unit on whose repository the lease's branch
 	// is.
 	// +optional
-	Container string `json:"container,omitempty"`
+	Unit string `json:"unit,omitempty"`
 	// request is the request commit on the lease's branch, and commit the
 	// run's commit the app and tests were built from.
 	// +required

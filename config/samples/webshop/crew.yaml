@@ -34,7 +34,7 @@ kind: Crew
 metadata:
   name: orders-api
 spec:
-  containerRef:
+  unitRef:
     name: orders-api
   displayName: Orders API crew
   implementer:

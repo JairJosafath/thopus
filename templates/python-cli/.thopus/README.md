@@ -10,7 +10,7 @@ exits.
 
 - **Supports:** `cli`, `worker` (since v1.1.0), `job` (since v1.2.0)
 - **Layout (`cli`):** `app/cli.py` holds `main(argv=None) -> int`, the entry point
-  `[project.scripts]` maps the Container's name to; it parses, writes results
+  `[project.scripts]` maps the Unit's name to; it parses, writes results
   to stdout and returns the exit code (argparse exits 0 after `--help` and
   `--version`, 2 for a wrong command line). Logic in `app/*.py` modules,
   `app/__main__.py` for `python -m app`, tests in `tests/`.
@@ -43,7 +43,7 @@ exits.
   (`CMD ["python", "-m", "app"]`, user 1000) and runs it without a port, probes
   or Service; v1.9.0 and later run a job's image the same way in a `batch/v1`
   Job.
-- **Package:** `name` is the Container, version `0.1.0`, Python 3.12 or later,
+- **Package:** `name` is the Unit, version `0.1.0`, Python 3.12 or later,
   no dependencies; `uv_build` builds the `app` package from the root. The
   program reads its version from the installed metadata
   (`importlib.metadata`), so `pyproject.toml` is the one place it is set.
@@ -59,7 +59,7 @@ exits.
   `dist/<name>-1.2.3-py3-none-any.whl` and `dist/<name>-1.2.3.tar.gz` (the
   name with `_` for `-`), which gitea-release attaches to the release.
 - **Lock:** `uv.lock.tmpl` is what `uv lock` writes for the rendered project,
-  with only the Container's name templated. After changing the dependencies,
+  with only the Unit's name templated. After changing the dependencies,
   render it (`go run ./hack/render`), run `uv lock`, and template the name
   again; the lock is right when `uv lock --check` passes in a render.
 - **Devcontainer:** `.thopus/devcontainer.json` uses the
@@ -69,14 +69,14 @@ exits.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte. Paths are never rendered, only contents, so the package is `app`
-whatever the Container is called.
+whatever the Unit is called.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 `.Framework`, `.Standard`, `.Compute` and `.Deployment` (empty when none is chosen),
 and `.Connectors` (sorted names). Functions: `has`, `snake`, `upper`, `lower`, `dart`,
 plus the `text/template` builtins.

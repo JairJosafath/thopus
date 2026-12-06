@@ -58,12 +58,12 @@ func TestListAllMilestones(t *testing.T) {
 	h, p := newIssueHost(t)
 	due := time.Date(2026, 10, 12, 23, 59, 59, 0, time.UTC)
 	h.milestones = []hostMilestone{
-		{ID: 1, Title: "v0.1.0", State: "closed", DueOn: &due, Description: "<!-- c4-brief: cel-lens/1 -->"},
+		{ID: 1, Title: "v0.1.0", State: "closed", DueOn: &due, Description: "<!-- c4-problem: cel-lens/1 -->"},
 		{ID: 2, Title: "Later", State: "open"},
 	}
 	got, err := p.ListAllMilestones(context.Background(), p.Repository("orders-api"))
 	want := []ports.Milestone{
-		{ID: 1, Title: "v0.1.0", Due: due, Description: "<!-- c4-brief: cel-lens/1 -->", Closed: true},
+		{ID: 1, Title: "v0.1.0", Due: due, Description: "<!-- c4-problem: cel-lens/1 -->", Closed: true},
 		{ID: 2, Title: "Later"},
 	}
 	if err != nil || len(got) != len(want) {
@@ -114,8 +114,8 @@ func TestCreateMilestone(t *testing.T) {
 	}{{"dated", due}, {"undated", time.Time{}}} {
 		t.Run(tt.name, func(t *testing.T) {
 			h, p := newIssueHost(t)
-			got, err := p.CreateMilestone(ctx, p.Repository("orders-api"), "v0.1.0", "Brief\n<!-- c4-brief: b/1 -->", tt.due)
-			if err != nil || got.ID != 1 || got.Title != "v0.1.0" || got.Description != "Brief\n<!-- c4-brief: b/1 -->" ||
+			got, err := p.CreateMilestone(ctx, p.Repository("orders-api"), "v0.1.0", "Problem\n<!-- c4-problem: b/1 -->", tt.due)
+			if err != nil || got.ID != 1 || got.Title != "v0.1.0" || got.Description != "Problem\n<!-- c4-problem: b/1 -->" ||
 				!got.Due.Equal(tt.due) || got.Closed {
 				t.Fatalf("CreateMilestone() = %+v, %v; want milestone 1, open, due %v", got, err, tt.due)
 			}

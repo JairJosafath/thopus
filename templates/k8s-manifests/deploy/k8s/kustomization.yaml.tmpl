@@ -1,8 +1,8 @@
-# Kubernetes manifests for {{ .Container }}; render them with `kubectl kustomize deploy/k8s`.
+# Kubernetes manifests for {{ .Unit }}; render them with `kubectl kustomize deploy/k8s`.
 # thopus ships them through an `argoCD` DeployTarget: Argo CD syncs this
 # folder at each release's tag with the release's image. To ship them yourself,
 # point the image at what you build from the Dockerfile, for example:
-#   cd deploy/k8s && kustomize edit set image {{ .Container }}=registry.example.com/{{ .Container }}:1.0.0
+#   cd deploy/k8s && kustomize edit set image {{ .Unit }}=registry.example.com/{{ .Unit }}:1.0.0
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

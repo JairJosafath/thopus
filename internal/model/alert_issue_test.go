@@ -28,7 +28,7 @@ func TestAlertIssue(t *testing.T) {
 	alerts := mustAlerts(t, AlertTypeAlertmanager, "", alertFixture(t, "alertmanager-firing.json"), AlertLabels{})
 	at := time.Date(2026, 11, 12, 8, 15, 2, 0, time.UTC)
 	title, body := AlertIssue(alerts[0], AlertIssueFacts{Source: "prometheus", Type: AlertTypeAlertmanager,
-		Container: "orders-api", At: at, Deployed: []AlertDeployed{
+		Unit: "orders-api", At: at, Deployed: []AlertDeployed{
 			{Target: "prod", Version: "v1.4.2", Health: "Healthy"}, {Target: "staging", Version: "v1.5.0"},
 			{Target: "unshipped"}}})
 	if title != "Alert: HighErrorRate" {
@@ -55,7 +55,7 @@ Labels:
   namespace: shop-prod
   service: orders-api
   severity: critical
-  thopus_container: orders-api
+  thopus_unit: orders-api
 Annotations:
   description: orders-api answered 7.4% of its requests with a 5xx over the last 10 minutes. The budget is 1%.
   runbook_url: https://runbooks.example.com/high-error-rate
@@ -79,7 +79,7 @@ Repeats of this alert are counted in comments here. Closing this issue doesn't s
 	}
 
 	_, bare := AlertIssue(Alert{Key: "k", Name: unnamedAlert}, AlertIssueFacts{Source: "probe", Type: AlertTypeGeneric,
-		Container: "docs", At: at})
+		Unit: "docs", At: at})
 	for _, line := range []string{"- Firing since: the alert doesn't say\n",
 		"- Deployed: nothing the operator deployed\n", "Name: unnamed alert\n```\n"} {
 		if !strings.Contains(bare, line) {
@@ -119,7 +119,7 @@ func TestAlertIssueHostile(t *testing.T) {
 	alerts := mustAlerts(t, AlertTypeAlertmanager, "", alertmanagerBody(body), AlertLabels{})
 	a := alerts[0]
 	title, issue := AlertIssue(a, AlertIssueFacts{Source: "prometheus", Type: AlertTypeAlertmanager,
-		Container: "orders-api"})
+		Unit: "orders-api"})
 	if strings.ContainsAny(title, "\n\r") {
 		t.Errorf("title %q is more than a line", title)
 	}
@@ -290,8 +290,8 @@ func TestAlertComments(t *testing.T) {
 	}
 
 	if got, want := AlertFoldComment(AlertFoldReport{More: 40, Date: "2026-11-12"}, "prometheus", AlertSettings{}),
-		"And 40 more alerts fired for this Container on 2026-11-12 and filed no issue: the AlertSource "+
-			"prometheus files at most 5 a day for one Container (`spec.dailyLimit`). Its status counts each "+
+		"And 40 more alerts fired for this Unit on 2026-11-12 and filed no issue: the AlertSource "+
+			"prometheus files at most 5 a day for one Unit (`spec.dailyLimit`). Its status counts each "+
 			"of them."; got != want {
 		t.Errorf("fold:\n got %q\nwant %q", got, want)
 	}
@@ -304,16 +304,16 @@ func TestAlertComments(t *testing.T) {
 	// which is what it can know.
 	if got, want := AlertFoldComment(AlertFoldReport{More: 95, Unrecorded: 150, Date: "2026-11-12"}, "prometheus",
 		AlertSettings{}),
-		"And 95 more alerts fired for this Container on 2026-11-12 and filed no issue: the AlertSource "+
-			"prometheus files at most 5 a day for one Container (`spec.dailyLimit`). Its status counts each "+
+		"And 95 more alerts fired for this Unit on 2026-11-12 and filed no issue: the AlertSource "+
+			"prometheus files at most 5 a day for one Unit (`spec.dailyLimit`). Its status counts each "+
 			"of them. It holds 100 alerts and had no room to remember others: of those it counts the "+
 			"deliveries, 150, and cannot say how many alerts they are."; got != want {
 		t.Errorf("fold past the records:\n got %q\nwant %q", got, want)
 	}
 	if got, want := AlertFoldComment(AlertFoldReport{Unrecorded: 7, Date: "2026-11-12"}, "prometheus",
 		AlertSettings{}),
-		"More alerts fired for this Container on 2026-11-12 and filed no issue: the AlertSource prometheus "+
-			"files at most 5 a day for one Container (`spec.dailyLimit`). Its status holds 100 alerts and had "+
+		"More alerts fired for this Unit on 2026-11-12 and filed no issue: the AlertSource prometheus "+
+			"files at most 5 a day for one Unit (`spec.dailyLimit`). Its status holds 100 alerts and had "+
 			"no room to remember these, so it counts their deliveries, 7, and cannot say how many alerts they "+
 			"are."; got != want {
 		t.Errorf("fold of unrecorded alerts alone:\n got %q\nwant %q", got, want)

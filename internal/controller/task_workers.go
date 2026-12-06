@@ -26,7 +26,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -64,8 +64,8 @@ type sandboxPrepare func(ctx context.Context, order ports.WorkOrder, name string
 // counted).
 type sandboxWorkers struct {
 	r      *TaskReconciler
-	task   *c4v1beta1.Task
-	status *c4v1beta1.TaskStatus
+	task   *factoryv1beta1.Task
+	status *factoryv1beta1.TaskStatus
 	build  sandboxBuild
 	// prepare, when set, readies a turn before it is offered; nil readies
 	// every turn at once.
@@ -94,7 +94,7 @@ var (
 
 // workers returns the Workers of task's reconcile, its status as the
 // reconcile leaves it, its Sandboxes made with build.
-func (r *TaskReconciler) workers(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) workers(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	build sandboxBuild) *sandboxWorkers {
 	return &sandboxWorkers{r: r, task: task, status: status, build: build}
 }
@@ -271,7 +271,7 @@ func (w *sandboxWorkers) End(ctx context.Context, task string, round int, role, 
 		}
 		return w.r.afterStatusWrite(ctx, w.task, endedRun{sandbox: name, round: int32(round)})
 	}
-	var leases []c4v1beta1.TaskEnvironmentLease
+	var leases []factoryv1beta1.TaskEnvironmentLease
 	if name == w.status.Sandbox {
 		ended, err := w.r.recordRun(ctx, w.task, w.status)
 		if err != nil {
@@ -436,7 +436,7 @@ func (w *sandboxWorkers) turn(round int, role string) string {
 // round the status names (#336): one the counters don't name, a status
 // written before they named it so, is the run the reconciler's endRun
 // ends, so the engine ends it, through turn. Empty for none.
-func keptRole(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, round int) string {
+func keptRole(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, round int) string {
 	if status.Sandbox == "" {
 		return ""
 	}

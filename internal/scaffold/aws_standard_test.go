@@ -31,7 +31,7 @@ import (
 )
 
 // aws-standard is a whole TypeScript Standard copied from ts-standard
-// (plans/done/aws.md, retrospective rule 3): a Container has one Standard, so it
+// (plans/done/aws.md, retrospective rule 3): a Unit has one Standard, so it
 // can't sit on top of ts-standard. These tests keep the copy from drifting.
 
 // tsStandardFrameworks is every Framework ts-standard renders for, with its type.
@@ -380,7 +380,7 @@ func staleFileRule(doc string) string {
 // aws-standard's AGENTS.md, implementer guide and reviewer guide say one rule
 // on what a change does with a file it makes stale, word for word: a
 // protected one goes to a Standard change and never blocks a normal pull
-// request, one the Container owns is updated in the same pull request. The
+// request, one the Unit owns is updated in the same pull request. The
 // reviewer guide no longer calls a stale Standard file blocking, says which
 // checks count as CI, and names the review steps the MCP Customs reviews
 // were missing (#282).
@@ -684,7 +684,7 @@ func TestAWSStandardKnowsDurableFunctions275(t *testing.T) {
 
 // TestAWSStandardRunsDeclaredAndRootTestSets303 checks every AWS Framework's
 // render on every CI system and both check modes: make check runs the test
-// sets the Container's test-sets.txt declares (and check-light doesn't), a
+// sets the Unit's test-sets.txt declares (and check-light doesn't), a
 // job named for the check runs make test-root as root, only on the branches
 // that run the tests, and the guides say which tests only that job covers
 // (#303). The Makefile's behaviour was run by hand on a rendered
@@ -724,7 +724,7 @@ func TestAWSStandardRunsDeclaredAndRootTestSets303(t *testing.T) {
 						}
 					}
 					if _, ok := r.Files["test-sets.txt"]; !ok {
-						t.Error("no test-sets.txt, the Container's file the Makefile reads")
+						t.Error("no test-sets.txt, the Unit's file the Makefile reads")
 					}
 					var wf struct {
 						Jobs map[string]struct {

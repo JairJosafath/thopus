@@ -1,8 +1,8 @@
-// What needs attention in the factory: stuck and failed Tasks, Briefs waiting on
+// What needs attention in the factory: stuck and failed Tasks, Problems waiting on
 // the person, unhealthy components and API stalls. Plain functions over
 // resources and the /factory/health summary, so they are tested without React.
 
-import type { Brief, BriefItemKind, Container, Crew, Session, Task } from '../k8s/types'
+import type { Problem, ProblemItemKind, Unit, Crew, Session, Task } from '../k8s/types'
 import { findCondition } from '../k8s/types'
 import type { FactoryHealth } from '../k8s/health'
 import { agentBackAt, currentStage, isFinal, STAGES, stageSince, taskKey, time, type Stage } from './factory'
@@ -37,8 +37,8 @@ export interface Attention {
   detail: string
   /** The Task it is about, if any (namespace/name). */
   task?: string
-  /** The Brief that watches the item, and what it will do about it. */
-  brief?: { name: string; note: string }
+  /** The Problem that watches the item, and what it will do about it. */
+  problem?: { name: string; note: string }
 }
 
 /** Tells items apart: two read errors share a title and differ only in detail. */
@@ -47,44 +47,44 @@ export function attentionKey(item: Attention): string {
 }
 
 /**
- * The Brief that watches a Task, Crew or Container, from its status.attention
+ * The Problem that watches a Task, Crew or Unit, from its status.attention
  * (healing: when it acts) or status.needsYou (on its list); undefined when no
- * Brief in the namespace lists it.
+ * Problem in the namespace lists it.
  */
-export function briefOn(
-  briefs: Brief[],
-  kind: Exclude<BriefItemKind, 'Issue'>,
+export function problemOn(
+  problems: Problem[],
+  kind: Exclude<ProblemItemKind, 'Issue'>,
   namespace: string | undefined,
   name: string,
   now: number,
 ): { name: string; note: string } | undefined {
-  for (const brief of briefs) {
-    if (brief.metadata.namespace !== namespace) continue
-    const briefName = brief.metadata.name
-    if ((brief.status?.needsYou ?? []).some((n) => n.kind === kind && n.name === name)) {
-      return { name: briefName, note: `On Brief ${briefName}’s Needs you list.` }
+  for (const problem of problems) {
+    if (problem.metadata.namespace !== namespace) continue
+    const problemName = problem.metadata.name
+    if ((problem.status?.needsYou ?? []).some((n) => n.kind === kind && n.name === name)) {
+      return { name: problemName, note: `On Problem ${problemName}’s Needs you list.` }
     }
-    const healing = (brief.status?.attention ?? []).find((h) => h.kind === kind && h.name === name)
+    const healing = (problem.status?.attention ?? []).find((h) => h.kind === kind && h.name === name)
     if (healing) {
       const at = time(healing.actsAt)
       return {
-        name: briefName,
+        name: problemName,
         note:
           at === undefined
-            ? `Brief ${briefName} leaves it alone until it changes.`
-            : `Brief ${briefName} acts after ${formatClock(at, now)} if this hasn’t healed.`,
+            ? `Problem ${problemName} leaves it alone until it changes.`
+            : `Problem ${problemName} acts after ${formatClock(at, now)} if this hasn’t healed.`,
       }
     }
   }
   return undefined
 }
 
-/** The Container and issue a Task works, or undefined for a Task with a goal. */
-function issueOf(task: Task): { namespace?: string; container: string; number: number } | undefined {
-  const container = task.spec.containerRef?.name
+/** The Unit and issue a Task works, or undefined for a Task with a goal. */
+function issueOf(task: Task): { namespace?: string; unit: string; number: number } | undefined {
+  const unit = task.spec.unitRef?.name
   const number = task.spec.issue
-  if (!container || number === undefined) return undefined
-  return { namespace: task.metadata.namespace, container, number }
+  if (!unit || number === undefined) return undefined
+  return { namespace: task.metadata.namespace, unit, number }
 }
 
 /** Whether a is newer than b: created later, or at the same second with the later name. */
@@ -96,12 +96,12 @@ function newerTask(a: Task, b: Task): boolean {
 
 /**
  * Whether a failed Task's issue has been answered since it failed, so it no
- * longer needs a look: a newer Task works the same issue of the same Container
- * (a retry or a new attempt, whatever its phase), or a Brief's round answered
+ * longer needs a look: a newer Task works the same issue of the same Unit
+ * (a retry or a new attempt, whatever its phase), or a Problem's round answered
  * the issue with a retry or a close after the Task failed. A Task with a goal
  * has no issue to answer, and an answer of wait or ask still needs the person.
  */
-export function failureAnswered(task: Task, done: number, tasks: Task[], briefs: Brief[]): boolean {
+export function failureAnswered(task: Task, done: number, tasks: Task[], problems: Problem[]): boolean {
   const issue = issueOf(task)
   if (!issue) return false
   const sameIssue = (t: Task) => {
@@ -109,17 +109,17 @@ export function failureAnswered(task: Task, done: number, tasks: Task[], briefs:
     return (
       other !== undefined &&
       other.namespace === issue.namespace &&
-      other.container === issue.container &&
+      other.unit === issue.unit &&
       other.number === issue.number
     )
   }
   if (tasks.some((t) => t !== task && sameIssue(t) && newerTask(t, task))) return true
-  return briefs.some(
+  return problems.some(
     (b) =>
       b.metadata.namespace === issue.namespace &&
       (b.status?.tended ?? []).some(
         (t) =>
-          t.container === issue.container &&
+          t.unit === issue.unit &&
           t.number === issue.number &&
           (t.answer === 'retry' || t.answer === 'close') &&
           (time(t.at) ?? 0) >= done,
@@ -130,15 +130,15 @@ export function failureAnswered(task: Task, done: number, tasks: Task[], briefs:
 /** Everything that needs a look, errors first. */
 export function attention(input: {
   tasks: Task[]
-  containers: Container[]
+  units: Unit[]
   sessions: Session[]
   crews?: Crew[]
-  /** The Briefs, to name the one that watches an item. */
-  briefs?: Brief[]
+  /** The Problems, to name the one that watches an item. */
+  problems?: Problem[]
   health?: FactoryHealth
   now: number
 }): Attention[] {
-  const { tasks, containers, sessions, crews = [], briefs = [], health, now } = input
+  const { tasks, units, sessions, crews = [], problems = [], health, now } = input
   const items: Attention[] = []
 
   if (health) {
@@ -191,14 +191,14 @@ export function attention(input: {
     }
   }
 
-  for (const c of containers) {
+  for (const c of units) {
     if (c.status?.phase !== 'Failed') continue
     const failedCondition = (c.status.conditions ?? []).find((cond) => cond.status === 'False')
     items.push({
       level: 'error',
-      title: `Container ${c.metadata.namespace}/${c.metadata.name} failed`,
+      title: `Unit ${c.metadata.namespace}/${c.metadata.name} failed`,
       detail: failedCondition?.message ?? 'Scaffolding failed.',
-      brief: briefOn(briefs, 'Container', c.metadata.namespace, c.metadata.name, now),
+      problem: problemOn(problems, 'Unit', c.metadata.namespace, c.metadata.name, now),
     })
   }
 
@@ -209,23 +209,23 @@ export function attention(input: {
       level: 'warning',
       title: `Crew ${crew.metadata.namespace}/${crew.metadata.name} can’t pick up issues`,
       detail: ready.message?.trim() || 'Its Ready condition is False.',
-      brief: briefOn(briefs, 'Crew', crew.metadata.namespace, crew.metadata.name, now),
+      problem: problemOn(problems, 'Crew', crew.metadata.namespace, crew.metadata.name, now),
     })
   }
 
   for (const task of tasks) {
     const key = taskKey(task)
-    const brief = briefOn(briefs, 'Task', task.metadata.namespace, task.metadata.name, now)
+    const problem = problemOn(problems, 'Task', task.metadata.namespace, task.metadata.name, now)
     // A Scorer's judge run or a Benchmark's run that failed measures the factory: no alarm.
     if (task.status?.phase === 'Failed' && task.spec.kind !== 'Score' && !task.spec.benchmark) {
       const done = time(task.status.completedAt)
-      if (done !== undefined && now - done < RECENT_FAILURE_MS && !failureAnswered(task, done, tasks, briefs)) {
+      if (done !== undefined && now - done < RECENT_FAILURE_MS && !failureAnswered(task, done, tasks, problems)) {
         items.push({
           level: 'warning',
           title: `Task ${key} failed`,
           detail: findCondition(task.status.conditions, 'Succeeded')?.message ?? 'See the Task.',
           task: key,
-          brief,
+          problem,
         })
       }
       continue
@@ -241,7 +241,7 @@ export function attention(input: {
           findCondition(task.status?.conditions, 'Progressing')?.message ??
           'Its agent’s service is unavailable: a usage limit, an overload or refused credentials.',
         task: key,
-        brief,
+        problem,
       })
       continue
     }
@@ -254,7 +254,7 @@ export function attention(input: {
         title: `Task ${key} has been ${label} for ${formatDuration(now - since)}`,
         detail: findCondition(task.status?.conditions, 'Progressing')?.message ?? '',
         task: key,
-        brief,
+        problem,
       })
     }
   }

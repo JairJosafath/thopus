@@ -656,7 +656,7 @@ func TestLowerCaseTeam(t *testing.T) {
 }
 
 // TestTrackerFromASource covers #161: the operator builds the adapter from a
-// Brief's source, the Secret's key token and its own address for Linear.
+// Problem's source, the Secret's key token and its own address for Linear.
 func TestTrackerFromASource(t *testing.T) {
 	s := lineartest.New(t)
 	s.Team(testTeam)

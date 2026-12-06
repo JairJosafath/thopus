@@ -43,7 +43,7 @@ type sampleObject struct {
 		Name string `yaml:"name"`
 	} `yaml:"metadata"`
 	Spec struct {
-		// A Container's.
+		// A Unit's.
 		Type          string     `yaml:"type"`
 		FrameworkRef  *sampleRef `yaml:"frameworkRef"`
 		StandardRef   *sampleRef `yaml:"standardRef"`
@@ -51,8 +51,8 @@ type sampleObject struct {
 		DeploymentRef *sampleRef `yaml:"deploymentRef"`
 		Checks        string     `yaml:"checks"`
 		// A Crew's.
-		ContainerRef *sampleRef `yaml:"containerRef"`
-		TagReleases  bool       `yaml:"tagReleases"`
+		UnitRef     *sampleRef `yaml:"unitRef"`
+		TagReleases bool       `yaml:"tagReleases"`
 	} `yaml:"spec"`
 }
 
@@ -61,18 +61,18 @@ type sampleRef struct {
 }
 
 // TestSampleCrewsThatTagReleasesGetAReleaseRun holds every Crew of
-// config/samples that tags releases to a Container whose repository, rendered
+// config/samples that tags releases to a Unit whose repository, rendered
 // from templates/ as the operator scaffolds it, has a Gitea workflow that runs
 // on the tag (#1215). Without one a tag starts no run, the release's run stays
 // Waiting, and the Crew never publishes it: first-app's crew-publish.yaml on an
-// orders-cli with no gitea-release did that. The Container is scaffolded once,
+// orders-cli with no gitea-release did that. The Unit is scaffolded once,
 // so the sample has to name the Deployment before the guide applies it.
 func TestSampleCrewsThatTagReleasesGetAReleaseRun(t *testing.T) {
 	root := filepath.Join("..", "..")
-	// Each sample folder is applied on its own, so a Crew's Container is the
+	// Each sample folder is applied on its own, so a Crew's Unit is the
 	// one of its folder.
-	containers := map[string]map[string]sampleObject{}
-	type crew struct{ dir, file, name, container string }
+	units := map[string]map[string]sampleObject{}
+	type crew struct{ dir, file, name, unit string }
 	var crews []crew
 	samples := filepath.Join(root, "config", "samples")
 	err := filepath.WalkDir(samples, func(p string, d fs.DirEntry, err error) error {
@@ -94,13 +94,13 @@ func TestSampleCrewsThatTagReleasesGetAReleaseRun(t *testing.T) {
 				return &fs.PathError{Op: "decode", Path: p, Err: err}
 			}
 			switch {
-			case o.Kind == "Container":
-				if containers[dir] == nil {
-					containers[dir] = map[string]sampleObject{}
+			case o.Kind == "Unit":
+				if units[dir] == nil {
+					units[dir] = map[string]sampleObject{}
 				}
-				containers[dir][o.Metadata.Name] = o
-			case o.Kind == "Crew" && o.Spec.TagReleases && o.Spec.ContainerRef != nil:
-				crews = append(crews, crew{dir, file, o.Metadata.Name, o.Spec.ContainerRef.Name})
+				units[dir][o.Metadata.Name] = o
+			case o.Kind == "Crew" && o.Spec.TagReleases && o.Spec.UnitRef != nil:
+				crews = append(crews, crew{dir, file, o.Metadata.Name, o.Spec.UnitRef.Name})
 			}
 		}
 	})
@@ -117,9 +117,9 @@ func TestSampleCrewsThatTagReleasesGetAReleaseRun(t *testing.T) {
 	}
 	for _, c := range crews {
 		t.Run(c.file, func(t *testing.T) {
-			ctr, ok := containers[c.dir][c.container]
+			ctr, ok := units[c.dir][c.unit]
 			if !ok {
-				t.Fatalf("Crew %s tags releases of Container %s, which no sample in %s makes", c.name, c.container, c.dir)
+				t.Fatalf("Crew %s tags releases of Unit %s, which no sample in %s makes", c.name, c.unit, c.dir)
 			}
 			files := renderSample(t, root, ctr, ci)
 			var runs []string
@@ -132,22 +132,22 @@ func TestSampleCrewsThatTagReleasesGetAReleaseRun(t *testing.T) {
 				}
 			}
 			if len(runs) == 0 {
-				t.Errorf("Crew %s (%s) tags releases of Container %s, but no workflow of its repository runs on tag %s, "+
+				t.Errorf("Crew %s (%s) tags releases of Unit %s, but no workflow of its repository runs on tag %s, "+
 					"so the release's run stays Waiting and is never published: name a Deployment that ships releases, "+
-					"such as deploymentRef: {name: gitea-release}, in the Container (#1215)",
-					c.name, c.file, c.container, sampleTag)
+					"such as deploymentRef: {name: gitea-release}, in the Unit (#1215)",
+					c.name, c.file, c.unit, sampleTag)
 			}
 		})
 	}
 }
 
-// renderSample renders a sample Container's repository from templates/, as
+// renderSample renders a sample Unit's repository from templates/, as
 // the operator scaffolds it with the factory's default operations.
 func renderSample(t *testing.T, root string, ctr sampleObject, ci model.CI) scaffold.Tree {
 	t.Helper()
 	in := scaffold.Input{
-		Project: "webshop", SoftwareSystem: "shop",
-		Container: ctr.Metadata.Name, DisplayName: ctr.Metadata.Name, Type: ctr.Spec.Type,
+		Project: "webshop", Problem: "shop",
+		Unit: ctr.Metadata.Name, DisplayName: ctr.Metadata.Name, Type: ctr.Spec.Type,
 		Checks: ctr.Spec.Checks, CI: ci,
 		Operations: model.ResolveOperations(model.OperationsChoices{}),
 	}
@@ -158,7 +158,7 @@ func renderSample(t *testing.T, root string, ctr sampleObject, ci model.CI) scaf
 		}
 		files, err := scaffold.ReadTree(os.DirFS(filepath.Join(root, "templates", ref.Name)))
 		if err != nil {
-			t.Fatalf("Container %s's %s %s: %v", ctr.Metadata.Name, side, ref.Name, err)
+			t.Fatalf("Unit %s's %s %s: %v", ctr.Metadata.Name, side, ref.Name, err)
 		}
 		layers = append(layers, scaffold.Layer{Side: side, Name: ref.Name, Ref: "local", Files: files})
 		*name = ref.Name
@@ -169,7 +169,7 @@ func renderSample(t *testing.T, root string, ctr sampleObject, ci model.CI) scaf
 	add("Deployment", ctr.Spec.DeploymentRef, &in.Deployment)
 	result, err := scaffold.Build(in, layers, scaffold.Options{})
 	if err != nil {
-		t.Fatalf("render Container %s: %v", ctr.Metadata.Name, err)
+		t.Fatalf("render Unit %s: %v", ctr.Metadata.Name, err)
 	}
 	return result.Files
 }

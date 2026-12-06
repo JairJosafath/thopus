@@ -1,10 +1,10 @@
 # The quality contract of this repository. CI runs `make check` on every pull
-# request, or, when the Container's checks are BeforeRelease, `make check-light`
+# request, or, when the Unit's checks are BeforeRelease, `make check-light`
 # there and `make check` before each release; agents and people run
 # `make check-light` before every commit and `make check` before every push.
 # `make help` lists the targets.
 
-BINARY := {{ .Container }}
+BINARY := {{ .Unit }}
 # The version stamped into binaries: the tag at HEAD, else a describe such as
 # v1.2.0-3-gabc1234 (-dirty with uncommitted changes). Releases pass the tag:
 # make dist VERSION=v1.2.3
@@ -44,7 +44,7 @@ lint: ## Lint with .golangci.yml, failing on any finding.
 test: ## Run the tests with the race detector, never from the cache.
 	go test -race -count=1 ./...
 
-build: ## Build bin/{{ .Container }} for this machine.
+build: ## Build bin/{{ .Unit }} for this machine.
 	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/$(BINARY) .
 
 dist: ## Cross-compile the release binaries and SHA256SUMS into dist/.

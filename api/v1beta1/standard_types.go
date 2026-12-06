@@ -44,16 +44,16 @@ type StandardSpec struct {
 	ProtectedPaths []string `json:"protectedPaths,omitempty"`
 
 	// checksBeforeRelease says the Standard's templates can run the full check
-	// only before a release: a light check on each change when a Container asks
+	// only before a release: a light check on each change when a Unit asks
 	// for checks BeforeRelease, and the full one on a release-check/** branch.
-	// Without it, its Containers run the full check on every change.
+	// Without it, its Units run the full check on every change.
 	// +optional
 	ChecksBeforeRelease bool `json:"checksBeforeRelease,omitempty"`
 
 	// testEnvironments names the TestEnvironments, such as browser, that
-	// the runs of its Containers' Tasks get when the project has them
+	// the runs of its Units' Tasks get when the project has them
 	// (docs/plans/done/test-environments.md, T2). One the project lacks gives the
-	// Container TestEnvironments=False, NotInProject, and the runs go on
+	// Unit TestEnvironments=False, NotInProject, and the runs go on
 	// without it; an issue labelled env/<name> asks for one it can't do
 	// without.
 	// +kubebuilder:validation:MaxItems=8
@@ -63,7 +63,7 @@ type StandardSpec struct {
 	TestEnvironments []string `json:"testEnvironments,omitempty"`
 
 	// schedules are the recurring goals the Standard proposes to the Crews of
-	// its Containers, such as its language's weekly dependency update
+	// its Units, such as its language's weekly dependency update
 	// (docs/design.md, "Schedules"), each in the shape of a Crew's schedule.
 	// A proposal turns nothing on: the operator copies none into a Crew
 	// unasked. A Crew takes one when a person adds it to the Crew's own
@@ -88,7 +88,7 @@ type StandardSpec struct {
 // +kubebuilder:printcolumn:name="Ref",type=string,JSONPath=".spec.template.ref"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
-// Standard is a catalog entry: the coding rules and checks of a Container. It is
+// Standard is a catalog entry: the coding rules and checks of a Unit. It is
 // rendered as a layer right after the Framework. It is owned by the Project.
 type Standard struct {
 	metav1.TypeMeta `json:",inline"`
@@ -97,7 +97,7 @@ type Standard struct {
 	// +optional
 	metav1.ObjectMeta `json:"metadata,omitzero"`
 
-	// spec defines the template, and the Container types and Frameworks it supports
+	// spec defines the template, and the Unit types and Frameworks it supports
 	// +required
 	Spec StandardSpec `json:"spec"`
 }

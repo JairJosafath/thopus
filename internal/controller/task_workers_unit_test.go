@@ -31,7 +31,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -39,20 +39,20 @@ import (
 )
 
 // workersTask is a Task on issue 3 the Workers tests run turns of, in ns.
-func workersTask(ns string) *c4v1beta1.Task {
-	return &c4v1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: model.IssueTaskName("orders-api", 3, 1)},
-		Spec: c4v1beta1.TaskSpec{ContainerRef: c4v1beta1.LocalRef{Name: "orders-api"},
-			AgentRef: c4v1beta1.LocalRef{Name: "implementer"}, Issue: 3}}
+func workersTask(ns string) *factoryv1beta1.Task {
+	return &factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: model.IssueTaskName("orders-api", 3, 1)},
+		Spec: factoryv1beta1.TaskSpec{UnitRef: factoryv1beta1.LocalRef{Name: "orders-api"},
+			AgentRef: factoryv1beta1.LocalRef{Name: "implementer"}, Issue: 3}}
 }
 
 // workersRun is the run a test's turn gets: the Agent the order names, on
-// the Container orders-api, with no checkpoint volume.
-func workersRun(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) sandboxBuild {
+// the Unit orders-api, with no checkpoint volume.
+func workersRun(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) sandboxBuild {
 	return func(_ context.Context, order ports.WorkOrder, name string) (sandboxRun, error) {
 		return sandboxRun{task: task, status: status, name: name, role: order.Role, goal: order.Goal,
-			container: &c4v1beta1.Container{ObjectMeta: metav1.ObjectMeta{Namespace: task.Namespace, Name: "orders-api"}},
-			agent: &c4v1beta1.Agent{ObjectMeta: metav1.ObjectMeta{Namespace: task.Namespace, Name: order.Agent},
-				Spec: c4v1beta1.AgentSpec{Image: "thopus/agent-go:dev"}},
+			unit: &factoryv1beta1.Unit{ObjectMeta: metav1.ObjectMeta{Namespace: task.Namespace, Name: "orders-api"}},
+			agent: &factoryv1beta1.Agent{ObjectMeta: metav1.ObjectMeta{Namespace: task.Namespace, Name: order.Agent},
+				Spec: factoryv1beta1.AgentSpec{Image: "thopus/agent-go:dev"}},
 			repoURL: "https://git.example/apps/orders-api.git", gitSecret: agentGitSecret("orders-api"),
 			maxRounds: 3, checkpointClass: NoCheckpointClass}, nil
 	}
@@ -62,7 +62,7 @@ func workersRun(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) sandboxBuild
 // Workers of a Task newTask makes, on r's client; play plays Agent Sandbox
 // and the node, writing the turns' pods.
 func sandboxWorkersEnv(r *TaskReconciler, play func() client.Client,
-	newTask func(t *testing.T) *c4v1beta1.Task) contract.WorkersEnv {
+	newTask func(t *testing.T) *factoryv1beta1.Task) contract.WorkersEnv {
 	var w *sandboxWorkers
 	return contract.WorkersEnv{
 		New: func(t *testing.T) (ports.Workers, string, int) {
@@ -120,7 +120,7 @@ func workersClient(t *testing.T) client.Client {
 	t.Helper()
 	uids := 0
 	return fake.NewClientBuilder().WithScheme(checkpointScheme(t)).
-		WithStatusSubresource(&c4v1beta1.Task{}, &corev1.Pod{}).
+		WithStatusSubresource(&factoryv1beta1.Task{}, &corev1.Pod{}).
 		WithInterceptorFuncs(interceptor.Funcs{Create: func(ctx context.Context, c client.WithWatch, obj client.Object,
 			opts ...client.CreateOption) error {
 			if obj.GetUID() == "" {
@@ -138,7 +138,7 @@ func workersClient(t *testing.T) client.Client {
 func TestSandboxWorkersContract336(t *testing.T) {
 	var c client.Client
 	r := &TaskReconciler{Scheme: checkpointScheme(t)}
-	contract.Workers(t, sandboxWorkersEnv(r, func() client.Client { return c }, func(t *testing.T) *c4v1beta1.Task {
+	contract.Workers(t, sandboxWorkersEnv(r, func() client.Client { return c }, func(t *testing.T) *factoryv1beta1.Task {
 		c = workersClient(t)
 		r.Client, r.APIReader = c, c
 		task := workersTask("apps")
@@ -190,14 +190,14 @@ func TestSandboxWorkersNameTheTurnAsTheReconciler336(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := w.status.Sandbox
-	if want := sandboxName(w.task, &c4v1beta1.TaskStatus{Round: 1}, model.RoleImplementer); first != want {
+	if want := sandboxName(w.task, &factoryv1beta1.TaskStatus{Round: 1}, model.RoleImplementer); first != want {
 		t.Fatalf("the offered turn's sandbox = %q, want %q", first, want)
 	}
 	w.status.Reruns = 1
 	if err := w.Offer(ctx, order); err != nil {
 		t.Fatal(err)
 	}
-	rerun := sandboxName(w.task, &c4v1beta1.TaskStatus{Round: 1, Reruns: 1}, model.RoleImplementer)
+	rerun := sandboxName(w.task, &factoryv1beta1.TaskStatus{Round: 1, Reruns: 1}, model.RoleImplementer)
 	if w.status.Sandbox != rerun {
 		t.Fatalf("the rerun's sandbox = %q, want %q", w.status.Sandbox, rerun)
 	}
@@ -353,7 +353,7 @@ func TestSandboxWorkersSettleAStatusThatNamesAnotherSandbox336(t *testing.T) {
 func settleALostSandbox(t *testing.T) {
 	ctx := context.Background()
 	w, c := workersOn(t)
-	w.status.Phase, w.status.Round = c4v1beta1.TaskImplementing, 1
+	w.status.Phase, w.status.Round = factoryv1beta1.TaskImplementing, 1
 	if err := w.Offer(ctx, implementTurn(w)); err != nil {
 		t.Fatal(err)
 	}
@@ -382,7 +382,7 @@ func settleALostSandbox(t *testing.T) {
 func settleAStraySandbox(t *testing.T) {
 	ctx := context.Background()
 	w, c := workersOn(t)
-	w.status.Phase, w.status.Round = c4v1beta1.TaskImplementing, 1
+	w.status.Phase, w.status.Round = factoryv1beta1.TaskImplementing, 1
 	if err := w.Offer(ctx, implementTurn(w)); err != nil {
 		t.Fatal(err)
 	}
@@ -415,11 +415,11 @@ func settleNoCurrentTurn(t *testing.T) {
 	}
 	name := w.status.Sandbox
 	w.status.Sandbox = ""
-	w.status.Phase, w.status.Round = c4v1beta1.TaskChecking, 1 // no run of its own
+	w.status.Phase, w.status.Round = factoryv1beta1.TaskChecking, 1 // no run of its own
 	if _, err := w.Run(ctx, w.task.Name, 1, model.RoleImplementer); err != nil {
 		t.Fatal(err)
 	}
-	w.status.Phase, w.status.Round = c4v1beta1.TaskImplementing, 2 // another round's
+	w.status.Phase, w.status.Round = factoryv1beta1.TaskImplementing, 2 // another round's
 	if _, err := w.Run(ctx, w.task.Name, 1, model.RoleImplementer); err != nil {
 		t.Fatal(err)
 	}
@@ -462,7 +462,7 @@ func settleAKeptRun(t *testing.T) {
 	answerPod(t, c, kept, model.RoleReviewer)
 	// Checking with the review kept, on a status whose counters name it no
 	// more: one written before they named it so.
-	w.status.Phase, w.status.Round, w.status.ReviewAttempts = c4v1beta1.TaskChecking, 1, 2
+	w.status.Phase, w.status.Round, w.status.ReviewAttempts = factoryv1beta1.TaskChecking, 1, 2
 	if role, err := w.Kept(ctx, w.task.Name, 1); err != nil || role != model.RoleReviewer {
 		t.Fatalf("Kept(1) = %q, %v; want the reviewer's, the run the status names", role, err)
 	}

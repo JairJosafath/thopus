@@ -276,7 +276,7 @@ func (g *Git) HoldImagePushes(owner, name string) (release func()) {
 	return sync.OnceFunc(func() { close(hold) })
 }
 
-// ImagePushes is how many times the Container asked to push the image
+// ImagePushes is how many times the Unit asked to push the image
 // owner/name@tag.
 func (g *Git) ImagePushes(image string) int {
 	g.s.mu.Lock()

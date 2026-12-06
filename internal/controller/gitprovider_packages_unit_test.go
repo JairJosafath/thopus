@@ -26,32 +26,32 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
 func TestPackagesOf(t *testing.T) {
 	for _, tt := range []struct {
 		name     string
-		packages *c4v1beta1.PackagesSpec
+		packages *factoryv1beta1.PackagesSpec
 		want     ports.Packages
 		npm, py  string
 	}{
 		{name: "none leaves every registry to the host"},
-		{name: "an empty packages too", packages: &c4v1beta1.PackagesSpec{}},
-		{name: "npm alone", packages: &c4v1beta1.PackagesSpec{NPM: &c4v1beta1.NpmPackagesSpec{
-			Scope: "@acme", Registry: "https://npm.example.com/", CredentialsSecretRef: &c4v1beta1.LocalRef{Name: "acme-npm"}}},
+		{name: "an empty packages too", packages: &factoryv1beta1.PackagesSpec{}},
+		{name: "npm alone", packages: &factoryv1beta1.PackagesSpec{NPM: &factoryv1beta1.NpmPackagesSpec{
+			Scope: "@acme", Registry: "https://npm.example.com/", CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-npm"}}},
 			want: ports.Packages{NpmScope: "@acme", NpmRegistry: "https://npm.example.com/"}, npm: "acme-npm"},
-		{name: "pypi alone, without a Secret", packages: &c4v1beta1.PackagesSpec{PyPI: &c4v1beta1.PyPIPackagesSpec{
+		{name: "pypi alone, without a Secret", packages: &factoryv1beta1.PackagesSpec{PyPI: &factoryv1beta1.PyPIPackagesSpec{
 			Index: "https://pypi.example.com/simple", Upload: "https://pypi.example.com/"}},
 			want: ports.Packages{PyPIIndex: "https://pypi.example.com/simple", PyPIUpload: "https://pypi.example.com/"}},
-		{name: "both", packages: &c4v1beta1.PackagesSpec{
-			NPM:  &c4v1beta1.NpmPackagesSpec{Scope: "@acme", CredentialsSecretRef: &c4v1beta1.LocalRef{Name: "acme-npm"}},
-			PyPI: &c4v1beta1.PyPIPackagesSpec{Index: "https://pypi.example.com/simple", CredentialsSecretRef: &c4v1beta1.LocalRef{Name: "acme-pypi"}}},
+		{name: "both", packages: &factoryv1beta1.PackagesSpec{
+			NPM:  &factoryv1beta1.NpmPackagesSpec{Scope: "@acme", CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-npm"}},
+			PyPI: &factoryv1beta1.PyPIPackagesSpec{Index: "https://pypi.example.com/simple", CredentialsSecretRef: &factoryv1beta1.LocalRef{Name: "acme-pypi"}}},
 			want: ports.Packages{NpmScope: "@acme", PyPIIndex: "https://pypi.example.com/simple"}, npm: "acme-npm", py: "acme-pypi"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			gp := &c4v1beta1.GitProvider{}
+			gp := &factoryv1beta1.GitProvider{}
 			gp.Spec.Packages = tt.packages
 			if got := packagesOf(gp); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("packagesOf = %+v, want %+v", got, tt.want)
@@ -88,14 +88,14 @@ func TestPackagesWithTokens(t *testing.T) {
 		{name: "the npm Secret's token on PyPI too", pypi: "acme-npm", want: "npm-publish"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			gp := &c4v1beta1.GitProvider{ObjectMeta: metav1.ObjectMeta{Namespace: "ns"}}
-			gp.Spec.Packages = &c4v1beta1.PackagesSpec{NPM: &c4v1beta1.NpmPackagesSpec{Scope: "@acme"},
-				PyPI: &c4v1beta1.PyPIPackagesSpec{Index: "https://pypi.example.com/simple"}}
+			gp := &factoryv1beta1.GitProvider{ObjectMeta: metav1.ObjectMeta{Namespace: "ns"}}
+			gp.Spec.Packages = &factoryv1beta1.PackagesSpec{NPM: &factoryv1beta1.NpmPackagesSpec{Scope: "@acme"},
+				PyPI: &factoryv1beta1.PyPIPackagesSpec{Index: "https://pypi.example.com/simple"}}
 			if tt.npm != "" {
-				gp.Spec.Packages.NPM.CredentialsSecretRef = &c4v1beta1.LocalRef{Name: tt.npm}
+				gp.Spec.Packages.NPM.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: tt.npm}
 			}
 			if tt.pypi != "" {
-				gp.Spec.Packages.PyPI.CredentialsSecretRef = &c4v1beta1.LocalRef{Name: tt.pypi}
+				gp.Spec.Packages.PyPI.CredentialsSecretRef = &factoryv1beta1.LocalRef{Name: tt.pypi}
 			}
 			got, err := packagesWithTokens(context.Background(), c, gp)
 			if err != nil {

@@ -31,7 +31,7 @@ func TestVerifySteps(t *testing.T) {
 	evidence := "Not met: GET /orders.csv lists every order; `curl -s localhost:8000/orders.csv` printed 404 Not Found."
 	changes := done(&RunResult{Verdict: VerdictChanges, Summary: evidence})
 	task := func(f TaskFacts) TaskFacts {
-		f.Protected, f.ContainerReady, f.Container = true, true, "orders-api"
+		f.Protected, f.UnitReady, f.Unit = true, true, "orders-api"
 		if f.MaxRounds == 0 {
 			f.MaxRounds = 3
 		}
@@ -191,7 +191,7 @@ func TestNextCrewStepVerifier(t *testing.T) {
 	ui := Issue{Number: 4, Body: criteria, Labels: []string{"kind/ui"}}
 	spec := Issue{Number: 5, Body: "Big.", Spec: true, Labels: []string{"kind/ui"}}
 	change := Issue{Number: 6, Body: criteria, StandardChange: true, Labels: []string{"kind/ui"}}
-	got := NextCrewStep("orders-api", CrewFacts{ContainerReady: true, Parallel: 3, Routes: routes,
+	got := NextCrewStep("orders-api", CrewFacts{UnitReady: true, Parallel: 3, Routes: routes,
 		Issues: []Issue{ui, spec, change},
 		Tasks: []CrewTask{{Name: "orders-api-1", Issue: 1, Blocked: true,
 			StandardChange: &IssueChange{Issue: 6, Paths: []string{"Makefile"}}}}})

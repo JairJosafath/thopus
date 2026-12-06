@@ -1,7 +1,7 @@
 # go-cli, a repository the factory adopts as it is: nothing is scaffolded or rewritten.
 # Read from the repository: Go.
 apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: billing-core
   namespace: billing
@@ -9,12 +9,12 @@ spec:
   displayName: billing-core
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: go-cli
   namespace: billing
 spec:
-  softwareSystemRef:
+  problemRef:
     name: billing-core
   displayName: go-cli
   type: cli
@@ -33,7 +33,7 @@ metadata:
   name: go-cli
   namespace: billing
 spec:
-  containerRef:
+  unitRef:
     name: go-cli
   implementer:
     name: implementer

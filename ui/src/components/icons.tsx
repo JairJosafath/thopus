@@ -264,8 +264,8 @@ export function LoopIcon(props: IconProps) {
   )
 }
 
-/** Briefs: an idea written down. */
-export function BriefIcon(props: IconProps) {
+/** Problems: an idea written down. */
+export function ProblemIcon(props: IconProps) {
   return (
     <Icon {...props}>
       <path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />

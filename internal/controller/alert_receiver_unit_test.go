@@ -38,7 +38,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -47,13 +47,13 @@ import (
 func alertUnitSource(t *testing.T) (*AlertReceiver, string, client.Client) {
 	t.Helper()
 	token := rand.Text()
-	src := &c4v1beta1.AlertSource{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "alerts"},
-		Spec: c4v1beta1.AlertSourceSpec{Type: c4v1beta1.AlertSourceGeneric,
-			SecretRef: c4v1beta1.LocalRef{Name: "alerts-webhook"}}}
+	src := &factoryv1beta1.AlertSource{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "alerts"},
+		Spec: factoryv1beta1.AlertSourceSpec{Type: factoryv1beta1.AlertSourceGeneric,
+			SecretRef: factoryv1beta1.LocalRef{Name: "alerts-webhook"}}}
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "alerts-webhook"},
 		Data: map[string][]byte{model.AlertSecretKeyToken: []byte(token)}}
-	c := fake.NewClientBuilder().WithScheme(briefScheme(t)).WithObjects(src, secret).
-		WithStatusSubresource(&c4v1beta1.AlertSource{}).Build()
+	c := fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(src, secret).
+		WithStatusSubresource(&factoryv1beta1.AlertSource{}).Build()
 	return &AlertReceiver{Client: c, APIReader: c}, token, c
 }
 
@@ -126,7 +126,7 @@ func TestAlertReceiverAnswers(t *testing.T) {
 func TestAlertReceiverAnswersABadBodyWithAFixedMessage(t *testing.T) {
 	a, token, _ := alertUnitSource(t)
 	req := httptest.NewRequest(http.MethodPost, model.AlertsURL("", "shop", "alerts"),
-		strings.NewReader(`{"summary":"no title","container":"orders-api"}`))
+		strings.NewReader(`{"summary":"no title","unit":"orders-api"}`))
 	req.Header.Set("Authorization", "Bearer "+token)
 	w := httptest.NewRecorder()
 	a.Handler().ServeHTTP(w, req)
@@ -259,12 +259,12 @@ func TestAlertSourceReceiverOff(t *testing.T) {
 	if _, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: alertUnitKey}); err != nil {
 		t.Fatal(err)
 	}
-	var src c4v1beta1.AlertSource
+	var src factoryv1beta1.AlertSource
 	if err := c.Get(context.Background(), alertUnitKey, &src); err != nil {
 		t.Fatal(err)
 	}
-	cond := apimeta.FindStatusCondition(src.Status.Conditions, c4v1beta1.ConditionAlertSourceReady)
-	if cond == nil || cond.Reason != c4v1beta1.ReasonAlertSourceReceiverOff || src.Status.URL != "" {
+	cond := apimeta.FindStatusCondition(src.Status.Conditions, factoryv1beta1.ConditionAlertSourceReady)
+	if cond == nil || cond.Reason != factoryv1beta1.ReasonAlertSourceReceiverOff || src.Status.URL != "" {
 		t.Errorf("Ready = %+v, url %q; want ReceiverOff and no url", cond, src.Status.URL)
 	}
 }

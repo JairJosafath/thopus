@@ -26,7 +26,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -57,10 +57,10 @@ func (crewRuntime) Capabilities() ports.Capabilities { return operatorCapabiliti
 type crewTaskStore struct {
 	// reader reads the Tasks without the cache: a Task created a moment ago
 	// must count, or the Crew starts two.
-	reader    client.Reader
-	writer    client.Client
-	crew      *c4v1beta1.Crew
-	container *c4v1beta1.Container
+	reader client.Reader
+	writer client.Client
+	crew   *factoryv1beta1.Crew
+	unit   *factoryv1beta1.Unit
 }
 
 var (
@@ -70,14 +70,14 @@ var (
 
 // Tasks are container's Tasks but its Triage Tasks, which the Crew reads
 // apart (triageTasks).
-func (s *crewTaskStore) Tasks(ctx context.Context, container string) ([]model.CrewTask, error) {
-	var tasks c4v1beta1.TaskList
+func (s *crewTaskStore) Tasks(ctx context.Context, unit string) ([]model.CrewTask, error) {
+	var tasks factoryv1beta1.TaskList
 	if err := s.reader.List(ctx, &tasks, client.InNamespace(s.crew.Namespace)); err != nil {
 		return nil, err
 	}
 	var out []model.CrewTask
 	for i := range tasks.Items {
-		if t := &tasks.Items[i]; t.Spec.ContainerRef.Name == container && !isTriage(t) {
+		if t := &tasks.Items[i]; t.Spec.UnitRef.Name == unit && !isTriage(t) {
 			out = append(out, crewTask(t))
 		}
 	}
@@ -86,11 +86,11 @@ func (s *crewTaskStore) Tasks(ctx context.Context, container string) ([]model.Cr
 
 // Start creates the Task the Crew starts for an issue (crewIssueTask); one
 // that exists already is left as it is.
-func (s *crewTaskStore) Start(ctx context.Context, container string, start model.IssueStart) error {
-	if container != s.container.Name {
-		return fmt.Errorf("the Crew %s starts Tasks on %s, not %s", s.crew.Name, s.container.Name, container)
+func (s *crewTaskStore) Start(ctx context.Context, unit string, start model.IssueStart) error {
+	if unit != s.unit.Name {
+		return fmt.Errorf("the Crew %s starts Tasks on %s, not %s", s.crew.Name, s.unit.Name, unit)
 	}
-	task := crewIssueTask(s.crew, s.container, start)
+	task := crewIssueTask(s.crew, s.unit, start)
 	if err := s.writer.Create(ctx, task); err != nil && !apierrors.IsAlreadyExists(err) {
 		return err
 	}
@@ -102,14 +102,14 @@ func (s *crewTaskStore) Start(ctx context.Context, container string, start model
 
 // TriageTasks are container's Triage Tasks, read live as Tasks are
 // (triageTasks).
-func (s *crewTaskStore) TriageTasks(ctx context.Context, container string) ([]model.TriageTask, error) {
-	var tasks c4v1beta1.TaskList
+func (s *crewTaskStore) TriageTasks(ctx context.Context, unit string) ([]model.TriageTask, error) {
+	var tasks factoryv1beta1.TaskList
 	if err := s.reader.List(ctx, &tasks, client.InNamespace(s.crew.Namespace)); err != nil {
 		return nil, err
 	}
-	var on []c4v1beta1.Task
+	var on []factoryv1beta1.Task
 	for _, t := range tasks.Items {
-		if t.Spec.ContainerRef.Name == container {
+		if t.Spec.UnitRef.Name == unit {
 			on = append(on, t)
 		}
 	}
@@ -119,19 +119,19 @@ func (s *crewTaskStore) TriageTasks(ctx context.Context, container string) ([]mo
 
 // StartTriage creates the Triage Task model.NextTriage starts: the Crew's
 // triager on the issue, with no reviewer.
-func (s *crewTaskStore) StartTriage(ctx context.Context, container string, start model.TriageStart,
+func (s *crewTaskStore) StartTriage(ctx context.Context, unit string, start model.TriageStart,
 	triager string) error {
-	if container != s.container.Name {
-		return fmt.Errorf("the Crew %s starts Tasks on %s, not %s", s.crew.Name, s.container.Name, container)
+	if unit != s.unit.Name {
+		return fmt.Errorf("the Crew %s starts Tasks on %s, not %s", s.crew.Name, s.unit.Name, unit)
 	}
-	task := &c4v1beta1.Task{
+	task := &factoryv1beta1.Task{
 		ObjectMeta: metav1.ObjectMeta{Namespace: s.crew.Namespace, Name: start.Task, Labels: map[string]string{
 			LabelCrew: s.crew.Name, LabelIssue: strconv.Itoa(start.Issue)}},
-		Spec: c4v1beta1.TaskSpec{
-			Kind:         c4v1beta1.TaskTriage,
-			ContainerRef: c4v1beta1.LocalRef{Name: container},
-			AgentRef:     c4v1beta1.LocalRef{Name: triager},
-			Issue:        int32(start.Issue),
+		Spec: factoryv1beta1.TaskSpec{
+			Kind:     factoryv1beta1.TaskTriage,
+			UnitRef:  factoryv1beta1.LocalRef{Name: unit},
+			AgentRef: factoryv1beta1.LocalRef{Name: triager},
+			Issue:    int32(start.Issue),
 		},
 	}
 	if err := s.writer.Create(ctx, task); err != nil && !apierrors.IsAlreadyExists(err) {
@@ -144,7 +144,7 @@ func (s *crewTaskStore) StartTriage(ctx context.Context, container string, start
 
 // Progress is the Task's record from its status.
 func (s *crewTaskStore) Progress(ctx context.Context, task string) (ports.TaskRecord, error) {
-	var t c4v1beta1.Task
+	var t factoryv1beta1.Task
 	if err := s.reader.Get(ctx, client.ObjectKey{Namespace: s.crew.Namespace, Name: task}, &t); err != nil {
 		return ports.TaskRecord{}, err
 	}
@@ -153,7 +153,7 @@ func (s *crewTaskStore) Progress(ctx context.Context, task string) (ports.TaskRe
 
 // SaveProgress writes r into the Task's status.
 func (s *crewTaskStore) SaveProgress(ctx context.Context, task string, r ports.TaskRecord) error {
-	var t c4v1beta1.Task
+	var t factoryv1beta1.Task
 	if err := s.reader.Get(ctx, client.ObjectKey{Namespace: s.crew.Namespace, Name: task}, &t); err != nil {
 		return err
 	}

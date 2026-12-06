@@ -44,9 +44,9 @@ spec:
         description: |-
           AlertSource names one sender of alerts, as a GitProvider names one Git
           host: an Alertmanager, a Sentry or any tool that posts JSON. Its firing
-          alerts become bugs in the repositories of the Containers they concern
+          alerts become bugs in the repositories of the Units they concern
           (docs/plans/done/alerts.md). It belongs to the namespace, with no parent, and
-          any number of Containers share it.
+          any number of Units share it.
         properties:
           apiVersion:
             description: |-
@@ -78,19 +78,10 @@ spec:
                 x-kubernetes-validations:
                 - message: commentInterval must be a duration of at least 1m
                   rule: duration(self) >= duration('1m')
-              containerLabel:
-                default: thopus_container
-                description: |-
-                  containerLabel is the label, tag or field of an alert that names its
-                  Container.
-                maxLength: 100
-                minLength: 1
-                pattern: ^[^\p{Z}\p{C}]+$
-                type: string
               dailyLimit:
                 default: 5
                 description: |-
-                  dailyLimit is how many issues the source files for one Container in
+                  dailyLimit is how many issues the source files for one Unit in
                   one UTC day; past it, the day's alerts fold into "and N more".
                 format: int32
                 maximum: 100
@@ -110,21 +101,13 @@ spec:
                 type: string
               routes:
                 description: |-
-                  routes say where alerts go that name no Container: the first whose
+                  routes say where alerts go that name no Unit: the first whose
                   namespace or project is the alert's.
                 items:
                   description: |-
                     AlertSourceRoute sends the alerts of one namespace, or of one project of
-                    the sender, that name no Container to a Container.
+                    the sender, that name no Unit to a Unit.
                   properties:
-                    container:
-                      description: |-
-                        container is the Container of the AlertSource's namespace the alerts
-                        go to.
-                      maxLength: 253
-                      minLength: 1
-                      pattern: ^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$
-                      type: string
                     namespace:
                       description: |-
                         namespace is the namespace an alert's app runs in, as the label
@@ -139,8 +122,16 @@ spec:
                       minLength: 1
                       pattern: ^[^\p{Z}\p{C}]+$
                       type: string
+                    unit:
+                      description: |-
+                        unit is the Unit of the AlertSource's namespace the alerts
+                        go to.
+                      maxLength: 253
+                      minLength: 1
+                      pattern: ^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$
+                      type: string
                   required:
-                  - container
+                  - unit
                   type: object
                   x-kubernetes-validations:
                   - message: a route has exactly one of namespace and project
@@ -176,16 +167,25 @@ spec:
                 - message: 'type is immutable: it decides what makes two deliveries
                     the same alert; make a new AlertSource'
                   rule: self == oldSelf
+              unitLabel:
+                default: thopus_unit
+                description: |-
+                  unitLabel is the label, tag or field of an alert that names its
+                  Unit.
+                maxLength: 100
+                minLength: 1
+                pattern: ^[^\p{Z}\p{C}]+$
+                type: string
             required:
             - secretRef
             - type
             type: object
             x-kubernetes-validations:
-            - message: 'containerLabel and namespaceLabel must differ, their defaults
-                thopus_container and namespace included: one label can''t name both
-                an alert''s Container and its namespace'
-              rule: '(has(self.containerLabel) ? self.containerLabel : ''thopus_container'')
-                != (has(self.namespaceLabel) ? self.namespaceLabel : ''namespace'')'
+            - message: 'unitLabel and namespaceLabel must differ, their defaults thopus_unit
+                and namespace included: one label can''t name both an alert''s Unit
+                and its namespace'
+              rule: '(has(self.unitLabel) ? self.unitLabel : ''thopus_unit'') != (has(self.namespaceLabel)
+                ? self.namespaceLabel : ''namespace'')'
           status:
             description: status defines the observed state of AlertSource
             properties:
@@ -196,10 +196,6 @@ spec:
                     AlertSourceAlert is what the source remembers of one alert: model.AlertRecord
                     field for field.
                   properties:
-                    container:
-                      description: container is the Container the alert belongs to.
-                      maxLength: 253
-                      type: string
                     count:
                       description: count is its firing deliveries since filedAt, the
                         first included.
@@ -249,6 +245,10 @@ spec:
                       description: saidResolved says that what its issue last said
                         was that it resolved.
                       type: boolean
+                    unit:
+                      description: unit is the Unit the alert belongs to.
+                      maxLength: 253
+                      type: string
                   required:
                   - key
                   type: object
@@ -317,12 +317,19 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
-              containers:
-                description: 'containers hold each Container''s day: what it filed
-                  and folded.'
+              deliveries:
+                description: deliveries counts the deliveries taken.
+                format: int64
+                type: integer
+              lastDeliveryTime:
+                description: lastDeliveryTime is when the last delivery was taken.
+                format: date-time
+                type: string
+              units:
+                description: 'units hold each Unit''s day: what it filed and folded.'
                 items:
                   description: |-
-                    AlertSourceContainerDay is what the source keeps of one Container's UTC
+                    AlertSourceUnitDay is what the source keeps of one Unit's UTC
                     day: model.AlertDay field for field.
                   properties:
                     date:
@@ -356,7 +363,7 @@ spec:
                       format: int32
                       type: integer
                     name:
-                      description: name is the Container's.
+                      description: name is the Unit's.
                       maxLength: 253
                       minLength: 1
                       type: string
@@ -373,17 +380,9 @@ spec:
                 x-kubernetes-list-map-keys:
                 - name
                 x-kubernetes-list-type: map
-              deliveries:
-                description: deliveries counts the deliveries taken.
-                format: int64
-                type: integer
-              lastDeliveryTime:
-                description: lastDeliveryTime is when the last delivery was taken.
-                format: date-time
-                type: string
               unmatched:
                 description: |-
-                  unmatched counts the alerts that named no known Container, and says
+                  unmatched counts the alerts that named no known Unit, and says
                   why the last one didn't.
                 properties:
                   count:
@@ -395,7 +394,7 @@ spec:
                     format: date-time
                     type: string
                   message:
-                    description: message says why the last one found no Container.
+                    description: message says why the last one found no Unit.
                     maxLength: 1024
                     type: string
                 type: object

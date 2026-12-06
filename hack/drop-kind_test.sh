@@ -39,7 +39,7 @@ spec:
   provider: github
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: orders-api
 spec:
@@ -51,7 +51,7 @@ check "it exits 0" "$?" 0
 check "GitProvider gitea leaves the stream (#477)" "$(grep -c 'thopus/gitea-runner-go:dev' <<<"$out")" 0
 check "GitProvider github stays" "$(grep -c '^  name: github$' <<<"$out")" 1
 check "the Namespace stays" "$(grep -c '^kind: Namespace$' <<<"$out")" 1
-check "a Container whose spec says kind: GitProvider stays" "$(grep -c '^  name: orders-api$' <<<"$out")" 1
+check "a Unit whose spec says kind: GitProvider stays" "$(grep -c '^  name: orders-api$' <<<"$out")" 1
 check "three documents are left" "$(grep -c '^kind: ' <<<"$out")" 3
 
 out=$("$DROP" GitProvider <"$T/in.yaml")

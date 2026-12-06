@@ -10,11 +10,11 @@ but the probes answers 503 until OIDC_ISSUER names the real issuer (#1540). */ -
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ .Container }}-auth
+  name: {{ .Unit }}-auth
   labels:
-    app.kubernetes.io/name: {{ .Container }}
-    app.kubernetes.io/part-of: {{ .SoftwareSystem }}
+    app.kubernetes.io/name: {{ .Unit }}
+    app.kubernetes.io/part-of: {{ .Problem }}
 data:
   OIDC_ISSUER: https://issuer.example.com
-  OIDC_AUDIENCE: {{ .Container }}
+  OIDC_AUDIENCE: {{ .Unit }}
 {{- end }}

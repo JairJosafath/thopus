@@ -26,7 +26,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/klog/v2"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // SandboxPlacement is where agent sandboxes run (#123): the install's, from
@@ -61,7 +61,7 @@ func ParseSandboxPlacement(text string) (SandboxPlacement, error) {
 
 // forAgent is the placement of agent's sandboxes: each of the Agent's fields
 // that is set replaces the install's.
-func (p SandboxPlacement) forAgent(agent *c4v1beta1.Agent) SandboxPlacement {
+func (p SandboxPlacement) forAgent(agent *factoryv1beta1.Agent) SandboxPlacement {
 	out := p
 	if agent == nil {
 		return out

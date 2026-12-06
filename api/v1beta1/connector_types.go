@@ -21,15 +21,15 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
-// ConnectorSpec is a catalog entry for what a Container needs to talk to a
-// DataStore: a pinned template, the Container types it supports and, when its
+// ConnectorSpec is a catalog entry for what a Unit needs to talk to a
+// Unit naming it in spec.connectorRefs: a pinned template, the Unit types it supports and, when its
 // files only work with code a Framework renders, the Frameworks that wire it.
 type ConnectorSpec struct {
 	CatalogEntrySpec `json:",inline"`
 
 	// wiredBy lists the Frameworks, by name, whose templates call this
-	// Connector's files. When set, a DataStore on this Connector is refused
-	// for a Container whose Framework is not listed (ChoicesValid=False,
+	// Connector's files. When set, a Unit naming this Connector is refused
+	// for a Unit whose Framework is not listed (ChoicesValid=False,
 	// reason NotWired). Unset means no restriction: a Connector whose files
 	// stand alone, such as the cluster's postgres, needs no wiring.
 	// +kubebuilder:validation:MaxItems=64
@@ -46,7 +46,7 @@ type ConnectorSpec struct {
 // +kubebuilder:printcolumn:name="Ref",type=string,JSONPath=".spec.template.ref"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
-// Connector is a catalog entry: what a Container needs to talk to a DataStore, such as Postgres.
+// Connector is a catalog entry: what a Unit needs to keep data in a store, such as Postgres.
 // It is owned by the Project.
 type Connector struct {
 	metav1.TypeMeta `json:",inline"`
@@ -55,7 +55,7 @@ type Connector struct {
 	// +optional
 	metav1.ObjectMeta `json:"metadata,omitzero"`
 
-	// spec defines the template, the Container types it supports and the Frameworks that wire it
+	// spec defines the template, the Unit types it supports and the Frameworks that wire it
 	// +required
 	Spec ConnectorSpec `json:"spec"`
 }

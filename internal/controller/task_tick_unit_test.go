@@ -24,7 +24,7 @@ import (
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/engine"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -37,7 +37,7 @@ func TestStatusStoreKeepsTheReconcilesStatus336(t *testing.T) {
 	ctx := context.Background()
 	task := workersTask("apps")
 	since := metav1.NewTime(time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC))
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskChecking, Round: 2, Commit: "abc1234", PullRequest: 7,
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskChecking, Round: 2, Commit: "abc1234", PullRequest: 7,
 		PullRequestURL: "https://git.example/pulls/7", Summary: "Added the orders.", PhaseChangedAt: &since,
 		Feedback: "Handle an empty order."}
 	r := &TaskReconciler{Now: func() time.Time { return since.Add(time.Hour) }}
@@ -58,7 +58,7 @@ func TestStatusStoreKeepsTheReconcilesStatus336(t *testing.T) {
 	if err := s.SaveProgress(ctx, task.Name, rec); err != nil {
 		t.Fatal(err)
 	}
-	if status.Phase != c4v1beta1.TaskReviewing || status.Round != 2 || status.PullRequest != 7 {
+	if status.Phase != factoryv1beta1.TaskReviewing || status.Round != 2 || status.PullRequest != 7 {
 		t.Errorf("status = %+v, want reviewing round 2 with its pull request", status)
 	}
 	if !status.PhaseChangedAt.Equal(&since) {
@@ -70,7 +70,7 @@ func TestStatusStoreKeepsTheReconcilesStatus336(t *testing.T) {
 		t.Fatal(err)
 	}
 	cond := apimeta.FindStatusCondition(status.Conditions, ConditionSucceeded)
-	if status.Phase != c4v1beta1.TaskFailed || status.CompletedAt == nil || cond == nil ||
+	if status.Phase != factoryv1beta1.TaskFailed || status.CompletedAt == nil || cond == nil ||
 		cond.Status != metav1.ConditionFalse || cond.Reason != "IssueClosed" {
 		t.Errorf("status = %+v, want the Task ended Failed, IssueClosed", status)
 	}
@@ -97,7 +97,7 @@ func TestStatusStoreKeepsTheReconcilesStatus336(t *testing.T) {
 func TestStatusStoreKeepsWhenTheAgentIsBack336(t *testing.T) {
 	ctx := context.Background()
 	task := workersTask("apps")
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskImplementing, Round: 1}
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing, Round: 1}
 	s := &statusStore{r: &TaskReconciler{}, task: task, status: status}
 
 	rec, err := s.Progress(ctx, task.Name)
@@ -145,7 +145,7 @@ func TestSandboxWorkersPrepareAndSayWhatTheyMade336(t *testing.T) {
 	if ready, err := w.Prepare(ctx, order); err != nil || ready {
 		t.Fatalf("Prepare() held = %v, %v; want not ready", ready, err)
 	}
-	if want := sandboxName(w.task, &c4v1beta1.TaskStatus{Round: 1}, model.RoleImplementer); asked != want {
+	if want := sandboxName(w.task, &factoryv1beta1.TaskStatus{Round: 1}, model.RoleImplementer); asked != want {
 		t.Errorf("readied sandbox = %q, want %q, the name the offer gives it", asked, want)
 	}
 	other := order
@@ -197,9 +197,9 @@ func TestTaskTurnLeavesTheEngineTheStarts336(t *testing.T) {
 func TestTaskTurnLeavesTheEngineATurnsEnd336(t *testing.T) {
 	ctx := context.Background()
 	task := workersTask("apps")
-	implementing := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskImplementing, Round: 1, Reruns: 1}
+	implementing := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing, Round: 1, Reruns: 1}
 	current := sandboxName(task, implementing, model.RoleImplementer)
-	for _, sandbox := range []string{current, "", sandboxName(task, &c4v1beta1.TaskStatus{Round: 1},
+	for _, sandbox := range []string{current, "", sandboxName(task, &factoryv1beta1.TaskStatus{Round: 1},
 		model.RoleImplementer)} {
 		status := implementing.DeepCopy()
 		status.Sandbox = sandbox
@@ -235,8 +235,8 @@ func TestTaskTurnLeavesTheEngineATurnsEnd336(t *testing.T) {
 func TestTaskTurnSaysWhatATurnsEndSays336(t *testing.T) {
 	ctx := context.Background()
 	task := workersTask("apps")
-	review := &c4v1beta1.TaskReview{Verdict: model.VerdictApprove, Summary: "Looks right."}
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskChecking, Round: 1, Review: review}
+	review := &factoryv1beta1.TaskReview{Verdict: model.VerdictApprove, Summary: "Looks right."}
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskChecking, Round: 1, Review: review}
 	turn := &taskTurn{r: &TaskReconciler{}, task: task, status: status}
 	conflict := model.ConflictStep(1)
 	if err := turn.ending(ctx, model.TaskFacts{}, conflict); err != nil {
@@ -245,7 +245,7 @@ func TestTaskTurnSaysWhatATurnsEndSays336(t *testing.T) {
 	if status.Review != review {
 		t.Errorf("review = %+v, want the approval kept as the change goes back", status.Review)
 	}
-	status.Verification = &c4v1beta1.TaskVerification{Verdict: model.VerdictApprove}
+	status.Verification = &factoryv1beta1.TaskVerification{Verdict: model.VerdictApprove}
 	if err := turn.ending(ctx, model.TaskFacts{}, model.TaskStep{Action: model.ActionRetry,
 		Unreviewed: true}); err != nil {
 		t.Fatal(err)
@@ -261,7 +261,7 @@ func TestTaskTurnSaysWhatATurnsEndSays336(t *testing.T) {
 		model.ActionRerun: "Interrupted", model.ActionResolveConflicts: "ResolvingConflicts",
 		model.ActionRerunPaused: "Interrupted", model.ActionReviewAgain: "ApprovalEnded",
 	} {
-		status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskImplementing, Round: 1}
+		status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing, Round: 1}
 		step := model.TaskStep{Action: action, Message: "the step's message"}
 		turn := &taskTurn{r: &TaskReconciler{}, task: task, status: status, step: step, endsTurn: true}
 		turn.ended(ctx, model.TaskStep{Action: model.ActionWait, Reason: engine.ReasonOfferHeld})
@@ -292,26 +292,26 @@ func TestTaskTurnSaysWhatAWaitSays336(t *testing.T) {
 	r := &TaskReconciler{}
 	for _, tc := range []struct {
 		name    string
-		phase   c4v1beta1.TaskPhase
+		phase   factoryv1beta1.TaskPhase
 		step    model.TaskStep
 		reason  string
 		requeue time.Duration
 	}{
-		{"working", c4v1beta1.TaskImplementing, model.TaskStep{Action: model.ActionWait,
+		{"working", factoryv1beta1.TaskImplementing, model.TaskStep{Action: model.ActionWait,
 			Message: "The agent is working on round 1"}, "Waiting", 0},
-		{"for the checks", c4v1beta1.TaskChecking, model.TaskStep{Action: model.ActionWait,
+		{"for the checks", factoryv1beta1.TaskChecking, model.TaskStep{Action: model.ActionWait,
 			Message: "Waiting for checks"}, "Waiting", r.checksRecheck()},
-		{"over budget", c4v1beta1.TaskPending, model.TaskStep{Action: model.ActionWait,
+		{"over budget", factoryv1beta1.TaskPending, model.TaskStep{Action: model.ActionWait,
 			Reason: model.ReasonOverBudget, Message: "at the cap"}, model.ReasonOverBudget, 0},
-		{"for a slot", c4v1beta1.TaskPending, model.TaskStep{Action: model.ActionWait, SlotWait: true,
+		{"for a slot", factoryv1beta1.TaskPending, model.TaskStep{Action: model.ActionWait, SlotWait: true,
 			Message: "Waiting for a free agent slot"}, "WaitingForSlot", 0},
-		{"on the Standard change", c4v1beta1.TaskBlocked, model.TaskStep{Action: model.ActionWait,
+		{"on the Standard change", factoryv1beta1.TaskBlocked, model.TaskStep{Action: model.ActionWait,
 			Message: "Waiting for the Standard change"}, "WaitingForStandardChange", r.standardChangeRecheck()},
-		{"for the host to find it merges", c4v1beta1.TaskReviewing, model.TaskStep{Action: model.ActionWait,
+		{"for the host to find it merges", factoryv1beta1.TaskReviewing, model.TaskStep{Action: model.ActionWait,
 			Recheck: true, Unreviewed: true, Message: "waiting"}, "Waiting", r.checksRecheck()},
 	} {
-		status := &c4v1beta1.TaskStatus{Phase: tc.phase, Round: 1,
-			Review: &c4v1beta1.TaskReview{Verdict: model.VerdictApprove}}
+		status := &factoryv1beta1.TaskStatus{Phase: tc.phase, Round: 1,
+			Review: &factoryv1beta1.TaskReview{Verdict: model.VerdictApprove}}
 		turn := &taskTurn{r: r, task: task, status: status}
 		turn.decided(ctx, model.TaskFacts{}, tc.step)
 		turn.waited(ctx, tc.step)
@@ -326,7 +326,7 @@ func TestTaskTurnSaysWhatAWaitSays336(t *testing.T) {
 			t.Errorf("%s: review %+v, want it dropped only for a round no agent judged", tc.name, status.Review)
 		}
 	}
-	status := &c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskPending, Round: 1}
+	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskPending, Round: 1}
 	turn := &taskTurn{r: r, task: task, status: status}
 	turn.decided(ctx, model.TaskFacts{}, model.TaskStep{Action: model.ActionStartImplement})
 	turn.waited(ctx, model.TaskStep{Action: model.ActionWait, Reason: engine.ReasonOfferHeld})

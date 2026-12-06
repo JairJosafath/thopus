@@ -31,7 +31,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/adapters/matrix"
 	"github.com/JairJosafath/thopus/internal/adapters/matrix/matrixtest"
 	"github.com/JairJosafath/thopus/internal/model"
@@ -50,7 +50,7 @@ type world struct {
 	t     *testing.T
 	hs    *matrixtest.Server
 	bot   string
-	chat  *c4v1beta1.Chat
+	chat  *factoryv1beta1.Chat
 	kube  client.Client
 	now   time.Time
 	rooms map[model.ChatPurpose]string
@@ -62,19 +62,19 @@ func newWorld(t *testing.T, objs ...client.Object) *world {
 	bot, token := hs.NewUser("bot")
 	w := &world{t: t, hs: hs, bot: bot, now: time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC),
 		rooms: map[model.ChatPurpose]string{}}
-	w.chat = &c4v1beta1.Chat{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "chat", UID: "chat-uid"},
-		Spec: c4v1beta1.ChatSpec{CredentialsSecretRef: c4v1beta1.LocalRef{Name: "matrix-bot"}, DigestMinutes: 10},
-		Status: c4v1beta1.ChatStatus{Homeserver: hs.URL(), Bot: bot, Conditions: []metav1.Condition{{
-			Type: c4v1beta1.ConditionChatReady, Status: metav1.ConditionTrue, Reason: model.ChatReady,
+	w.chat = &factoryv1beta1.Chat{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "chat", UID: "chat-uid"},
+		Spec: factoryv1beta1.ChatSpec{CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "matrix-bot"}, DigestMinutes: 10},
+		Status: factoryv1beta1.ChatStatus{Homeserver: hs.URL(), Bot: bot, Conditions: []metav1.Condition{{
+			Type: factoryv1beta1.ConditionChatReady, Status: metav1.ConditionTrue, Reason: model.ChatReady,
 			LastTransitionTime: metav1.Now()}}}}
 	for _, p := range model.ChatPurposes {
 		id := hs.CreateRoomAs(bot, "thopus-shop-"+string(p))
 		w.rooms[p] = id
-		w.chat.Status.Rooms = append(w.chat.Status.Rooms, c4v1beta1.ChatRoomStatus{
-			Purpose: c4v1beta1.ChatPurpose(p), ID: id})
+		w.chat.Status.Rooms = append(w.chat.Status.Rooms, factoryv1beta1.ChatRoomStatus{
+			Purpose: factoryv1beta1.ChatPurpose(p), ID: id})
 	}
 	scheme := runtime.NewScheme()
-	for _, add := range []func(*runtime.Scheme) error{clientgoscheme.AddToScheme, c4v1beta1.AddToScheme} {
+	for _, add := range []func(*runtime.Scheme) error{clientgoscheme.AddToScheme, factoryv1beta1.AddToScheme} {
 		if err := add(scheme); err != nil {
 			t.Fatal(err)
 		}
@@ -122,10 +122,10 @@ func (w *world) create(obj client.Object) {
 }
 
 // merged is an Implement Task that merged pull request pr for issue.
-func merged(name string, pr int32) *c4v1beta1.Task {
-	return &c4v1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name},
-		Spec:   c4v1beta1.TaskSpec{Kind: c4v1beta1.TaskImplement, Issue: pr + 10},
-		Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskMerged, PullRequest: pr, IssueTitle: "Change " + name}}
+func merged(name string, pr int32) *factoryv1beta1.Task {
+	return &factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name},
+		Spec:   factoryv1beta1.TaskSpec{Kind: factoryv1beta1.TaskImplement, Issue: pr + 10},
+		Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskMerged, PullRequest: pr, IssueTitle: "Change " + name}}
 }
 
 // The updates room batches its news into one message per digestMinutes,
@@ -180,9 +180,9 @@ func TestDigestBatchesUpdates(t *testing.T) {
 // to try again with backoff; the other rooms' news goes out, and the failed
 // post goes out once the room is back.
 func TestMissingRoomIsRetried(t *testing.T) {
-	failed := &c4v1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "api-6"},
-		Spec:   c4v1beta1.TaskSpec{Kind: c4v1beta1.TaskImplement, Issue: 6},
-		Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskFailed}}
+	failed := &factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "api-6"},
+		Spec:   factoryv1beta1.TaskSpec{Kind: factoryv1beta1.TaskImplement, Issue: 6},
+		Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskFailed}}
 	w := newWorld(t)
 	bot := w.thopusChat()
 	if err := w.pass(bot); err != nil {
@@ -228,9 +228,9 @@ func TestChatNotReadyWaits(t *testing.T) {
 // With the UI's address, a post links to its object's page in the UI, in the
 // Chat's namespace; the formatted body carries it as a link.
 func TestPostsLinkToTheUI(t *testing.T) {
-	failed := &c4v1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "api-6"},
-		Spec:   c4v1beta1.TaskSpec{Kind: c4v1beta1.TaskImplement, Issue: 6},
-		Status: c4v1beta1.TaskStatus{Phase: c4v1beta1.TaskFailed}}
+	failed := &factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "api-6"},
+		Spec:   factoryv1beta1.TaskSpec{Kind: factoryv1beta1.TaskImplement, Issue: 6},
+		Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskFailed}}
 	w := newWorld(t)
 	bot := w.thopusChat()
 	bot.UIURL = "https://thopus.example.com"

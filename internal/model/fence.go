@@ -23,7 +23,7 @@ import (
 	"strings"
 )
 
-// The fence: the rules that keep agents inside their Container and off the
+// The fence: the rules that keep agents inside their Unit and off the
 // cluster (docs/design.md, "The fence" and "The CI fence"). The paths no
 // agent may change, the operator's own files, and the private address
 // ranges HTTPS egress never reaches live here, so one file guards them
@@ -36,11 +36,11 @@ import (
 // agents that check it (#259).
 var AgentNeverPaths = []string{"AGENTS.md", "docs/agents/", ".thopus.yaml", ".claude/", "CLAUDE.md", ".mcp.json"}
 
-// OperatorPaths are the operator's own files in every Container, whatever its
+// OperatorPaths are the operator's own files in every Unit, whatever its
 // CI system: the identity file and the dev container.
 var OperatorPaths = []string{".thopus.yaml", ".devcontainer/"}
 
-// AgentProtectedPaths returns the paths agents may not change in a Container:
+// AgentProtectedPaths returns the paths agents may not change in a Unit:
 // the platform's for its CI system and its Standard's, sorted and without
 // duplicates.
 func AgentProtectedPaths(ci CI, standard []string) []string {
@@ -77,7 +77,7 @@ func neverPathsCode() string {
 	return joinAnd(quoted)
 }
 
-// renderNeverPaths is brief.md's section on the paths no issue may change
+// renderNeverPaths is problem.md's section on the paths no issue may change
 // (docs/plans/done/out-of-reach-asks.md, decision 2).
 func renderNeverPaths() string {
 	return fmt.Sprintf("\n## What no issue can change\n\n%s are the agents' rules and the platform's settings: "+

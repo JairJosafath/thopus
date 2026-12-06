@@ -7,7 +7,7 @@ const criteria = ['Has a test', 'Says why']
 function judged(name: string): Task {
   return {
     metadata: { name, namespace: 'shop', creationTimestamp: '2026-11-05T10:00:00Z' },
-    spec: { containerRef: { name: 'api' }, agentRef: { name: 'implementer' }, goal: 'Build it' },
+    spec: { unitRef: { name: 'api' }, agentRef: { name: 'implementer' }, goal: 'Build it' },
     status: { phase: 'Merged' },
   }
 }
@@ -22,7 +22,7 @@ function score(
     metadata: { name, namespace: 'shop', creationTimestamp: `2026-11-05T11:00:0${name.length % 10}Z` },
     spec: {
       kind: 'Score',
-      containerRef: { name: 'api' },
+      unitRef: { name: 'api' },
       agentRef: { name: 'reviewer' },
       goal: 'evidence',
       score: {

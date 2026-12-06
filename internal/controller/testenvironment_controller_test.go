@@ -27,25 +27,25 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
 // newBrowserEnvironment is a local browser TestEnvironment in ns.
-func newBrowserEnvironment(ns string) *c4v1beta1.TestEnvironment {
-	return &c4v1beta1.TestEnvironment{ObjectMeta: objectMeta(ns, "browser"), Spec: c4v1beta1.TestEnvironmentSpec{
+func newBrowserEnvironment(ns string) *factoryv1beta1.TestEnvironment {
+	return &factoryv1beta1.TestEnvironment{ObjectMeta: objectMeta(ns, "browser"), Spec: factoryv1beta1.TestEnvironmentSpec{
 		Description: "Chromium, Firefox and WebKit with Playwright, and a virtual display",
-		Local:       &c4v1beta1.TestEnvironmentLocal{Image: "ghcr.io/jairjosafath/thopus/env-browser:0.31.0"}}}
+		Local:       &factoryv1beta1.TestEnvironmentLocal{Image: "ghcr.io/jairjosafath/thopus/env-browser:0.31.0"}}}
 }
 
 // testEnvReady waits for env's Ready to have status and reason, and returns it.
-func testEnvReady(env *c4v1beta1.TestEnvironment, status metav1.ConditionStatus, reason string) *metav1.Condition {
+func testEnvReady(env *factoryv1beta1.TestEnvironment, status metav1.ConditionStatus, reason string) *metav1.Condition {
 	GinkgoHelper()
 	var cond *metav1.Condition
 	Eventually(func(g Gomega) {
 		g.Expect(k8sClient.Get(ctx, key(env.Namespace, env.Name), env)).To(Succeed())
-		cond = condition(env.Status.Conditions, c4v1beta1.ConditionTestEnvironmentReady)
+		cond = condition(env.Status.Conditions, factoryv1beta1.ConditionTestEnvironmentReady)
 		g.Expect(cond).NotTo(BeNil())
 		g.Expect(cond.Reason).To(Equal(reason), cond.Message)
 		g.Expect(cond.Status).To(Equal(status))
@@ -90,7 +90,7 @@ var _ = Describe("TestEnvironment", func() {
 			if err := k8sClient.Get(ctx, key(ns, held.Name), held); err != nil {
 				return err
 			}
-			held.Status.Environments = []c4v1beta1.TaskEnvironmentLease{{Name: env.Name, Lease: kept,
+			held.Status.Environments = []factoryv1beta1.TaskEnvironmentLease{{Name: env.Name, Lease: kept,
 				Sandbox: "add-crop-r1-implement"}}
 			return k8sClient.Status().Update(ctx, held)
 		}).Should(Succeed())
@@ -117,54 +117,54 @@ var _ = Describe("TestEnvironment", func() {
 	})
 
 	DescribeTable("refuses a spec its CEL rules or schema reject",
-		func(mutate func(*c4v1beta1.TestEnvironment), message string) {
+		func(mutate func(*factoryv1beta1.TestEnvironment), message string) {
 			env := newBrowserEnvironment(newProjectNamespace())
 			mutate(env)
 			Expect(k8sClient.Create(ctx, env)).To(MatchError(ContainSubstring(message)))
 		},
-		Entry("no member", func(env *c4v1beta1.TestEnvironment) { env.Spec.Local = nil },
+		Entry("no member", func(env *factoryv1beta1.TestEnvironment) { env.Spec.Local = nil },
 			"set exactly one provider member: local"),
-		Entry("an image by latest", func(env *c4v1beta1.TestEnvironment) {
+		Entry("an image by latest", func(env *factoryv1beta1.TestEnvironment) {
 			env.Spec.Local.Image = "mcr.microsoft.com/playwright:latest"
 		}, "image must be pinned"),
-		Entry("an image without a tag or digest", func(env *c4v1beta1.TestEnvironment) {
+		Entry("an image without a tag or digest", func(env *factoryv1beta1.TestEnvironment) {
 			env.Spec.Local.Image = "localhost:5000/env-browser"
 		}, "image must be pinned"),
-		Entry("a device that is no extended resource", func(env *c4v1beta1.TestEnvironment) {
+		Entry("a device that is no extended resource", func(env *factoryv1beta1.TestEnvironment) {
 			env.Spec.Local.Devices = map[corev1.ResourceName]resource.Quantity{corev1.ResourceCPU: resource.MustParse("1")}
 		}, "devices are extended resources"),
-		Entry("a name a job can't ask for", func(env *c4v1beta1.TestEnvironment) {
+		Entry("a name a job can't ask for", func(env *factoryv1beta1.TestEnvironment) {
 			env.Name = "2d-engine"
 		}, "a DNS label of at most 32 characters"),
-		Entry("too many live leases", func(env *c4v1beta1.TestEnvironment) {
+		Entry("too many live leases", func(env *factoryv1beta1.TestEnvironment) {
 			env.Spec.Limits.MaxLeases = 17
 		}, "spec.limits.maxLeases"),
-		Entry("two members", func(env *c4v1beta1.TestEnvironment) {
+		Entry("two members", func(env *factoryv1beta1.TestEnvironment) {
 			env.Spec.AWS = newGPUEnvironment(env.Namespace).Spec.AWS
 		}, "set exactly one provider member: local, aws or deviceFarm"),
-		Entry("an aws member without a budget (step 7)", func(env *c4v1beta1.TestEnvironment) {
+		Entry("an aws member without a budget (step 7)", func(env *factoryv1beta1.TestEnvironment) {
 			env.Spec.Local, env.Spec.AWS = nil, newGPUEnvironment(env.Namespace).Spec.AWS
 		}, "an aws environment needs limits.budgetUSDPerDay"),
-		Entry("a Mac's host settings on a type that is no Mac (step 9)", func(env *c4v1beta1.TestEnvironment) {
+		Entry("a Mac's host settings on a type that is no Mac (step 9)", func(env *factoryv1beta1.TestEnvironment) {
 			*env = *newGPUEnvironment(env.Namespace)
-			env.Spec.AWS.Mac = &c4v1beta1.TestEnvironmentMac{KeepHostHours: 24}
+			env.Spec.AWS.Mac = &factoryv1beta1.TestEnvironmentMac{KeepHostHours: 24}
 		}, "mac is for an EC2 Mac instanceType"),
-		Entry("a Mac host kept less than the 24 hours EC2 bills it for (step 9)", func(env *c4v1beta1.TestEnvironment) {
+		Entry("a Mac host kept less than the 24 hours EC2 bills it for (step 9)", func(env *factoryv1beta1.TestEnvironment) {
 			*env = *newGPUEnvironment(env.Namespace)
 			env.Spec.AWS.InstanceType = "mac2.metal"
-			env.Spec.AWS.Mac = &c4v1beta1.TestEnvironmentMac{KeepHostHours: 12}
+			env.Spec.AWS.Mac = &factoryv1beta1.TestEnvironmentMac{KeepHostHours: 12}
 		}, "spec.aws.mac.keepHostHours"),
-		Entry("an image that is no AMI", func(env *c4v1beta1.TestEnvironment) {
+		Entry("an image that is no AMI", func(env *factoryv1beta1.TestEnvironment) {
 			*env = *newGPUEnvironment(env.Namespace)
 			env.Spec.AWS.ImageID = "ubuntu-24.04"
 		}, "imageId must be an AMI id"),
-		Entry("an aws environment keeping idle CI runners (step 8)", func(env *c4v1beta1.TestEnvironment) {
+		Entry("an aws environment keeping idle CI runners (step 8)", func(env *factoryv1beta1.TestEnvironment) {
 			*env = *newGPUEnvironment(env.Namespace)
-			env.Spec.CI = &c4v1beta1.TestEnvironmentCI{Size: 1}
+			env.Spec.CI = &factoryv1beta1.TestEnvironmentCI{Size: 1}
 		}, "an aws environment's ci leases a machine for each waiting job"),
-		Entry("an aws environment with a CI runner image (step 8)", func(env *c4v1beta1.TestEnvironment) {
+		Entry("an aws environment with a CI runner image (step 8)", func(env *factoryv1beta1.TestEnvironment) {
 			*env = *newGPUEnvironment(env.Namespace)
-			env.Spec.CI = &c4v1beta1.TestEnvironmentCI{RunnerImage: "thopus/ci-runner-base:dev"}
+			env.Spec.CI = &factoryv1beta1.TestEnvironmentCI{RunnerImage: "thopus/ci-runner-base:dev"}
 		}, "takes no ci.runnerImage"),
 	)
 })
@@ -172,13 +172,13 @@ var _ = Describe("TestEnvironment", func() {
 // newGPUEnvironment is an aws TestEnvironment gpu in ns, of account
 // 123456789012, its credential in Secret gpu-aws, with a budget of a dollar
 // a day.
-func newGPUEnvironment(ns string) *c4v1beta1.TestEnvironment {
-	return &c4v1beta1.TestEnvironment{ObjectMeta: objectMeta(ns, "gpu"), Spec: c4v1beta1.TestEnvironmentSpec{
+func newGPUEnvironment(ns string) *factoryv1beta1.TestEnvironment {
+	return &factoryv1beta1.TestEnvironment{ObjectMeta: objectMeta(ns, "gpu"), Spec: factoryv1beta1.TestEnvironmentSpec{
 		Description: "An NVIDIA A10G with Godot and its export templates",
-		AWS: &c4v1beta1.TestEnvironmentAWS{Region: "eu-west-1", Account: "123456789012", InstanceType: "g5.xlarge",
+		AWS: &factoryv1beta1.TestEnvironmentAWS{Region: "eu-west-1", Account: "123456789012", InstanceType: "g5.xlarge",
 			ImageID: "ami-0123456789abcdef0", SubnetID: "subnet-0123456789abcdef0",
-			CredentialsSecretRef: c4v1beta1.LocalRef{Name: "gpu-aws"}},
-		Limits: c4v1beta1.TestEnvironmentLimits{BudgetUSDPerDay: 1}}}
+			CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "gpu-aws"}},
+		Limits: factoryv1beta1.TestEnvironmentLimits{BudgetUSDPerDay: 1}}}
 }
 
 // gpuCredential makes Secret gpu-aws in ns with a new key of account, which
@@ -193,12 +193,12 @@ func gpuCredential(ns, account string) {
 
 // credentialsValid waits for env's CredentialsValid to have status and
 // reason, and returns it.
-func credentialsValid(env *c4v1beta1.TestEnvironment, status metav1.ConditionStatus, reason string) *metav1.Condition {
+func credentialsValid(env *factoryv1beta1.TestEnvironment, status metav1.ConditionStatus, reason string) *metav1.Condition {
 	GinkgoHelper()
 	var cond *metav1.Condition
 	Eventually(func(g Gomega) {
 		g.Expect(k8sClient.Get(ctx, key(env.Namespace, env.Name), env)).To(Succeed())
-		cond = condition(env.Status.Conditions, c4v1beta1.ConditionTestEnvironmentCredentialsValid)
+		cond = condition(env.Status.Conditions, factoryv1beta1.ConditionTestEnvironmentCredentialsValid)
 		g.Expect(cond).NotTo(BeNil())
 		g.Expect(cond.Reason).To(Equal(reason), cond.Message)
 		g.Expect(cond.Status).To(Equal(status))
@@ -213,7 +213,7 @@ var _ = Describe("TestEnvironment on AWS", func() {
 	It("checks its credential: a missing Secret or key, or a key of another account, is CredentialsValid=False, "+
 		"and a run waits until it is valid", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		env := newGPUEnvironment(ns)
 		mustCreate(newAgent(ns, 3), env)
 		cond := credentialsValid(env, metav1.ConditionFalse, model.TestEnvSecretMissing)
@@ -267,7 +267,7 @@ var _ = Describe("TestEnvironment on AWS", func() {
 
 	It("makes a run wait OverBudget past the day's budget, while a run that holds a lease goes on", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		env := newGPUEnvironment(ns)
 		mustCreate(newAgent(ns, 3), env)
 		gpuCredential(ns, "123456789012")

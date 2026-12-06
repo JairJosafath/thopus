@@ -29,23 +29,23 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 const apps = "apps"
 
-// The Standard of the hello Container; its files are hello-html's role guides.
+// The Standard of the hello Unit; its files are hello-html's role guides.
 const standard = "hello-html-standard"
 
-// waitStandardAt waits until the hello Container's Standard files are at ref.
+// waitStandardAt waits until the hello Unit's Standard files are at ref.
 func waitStandardAt(ref string) {
 	GinkgoHelper()
 	Eventually(func(g Gomega) {
-		var c c4v1beta1.Container
+		var c factoryv1beta1.Unit
 		g.Expect(k8s.Get(ctx, key(apps, "hello"), &c)).To(Succeed())
 		g.Expect(c.Status.Standard).NotTo(BeNil())
 		g.Expect(c.Status.Standard.Ref).To(Equal(ref), "status: %+v", c.Status.Standard)
-		cond := meta.FindStatusCondition(c.Status.Conditions, c4v1beta1.ConditionStandardUpdated)
+		cond := meta.FindStatusCondition(c.Status.Conditions, factoryv1beta1.ConditionStandardUpdated)
 		g.Expect(cond).NotTo(BeNil())
 		g.Expect(cond.Status).To(Equal(metav1.ConditionTrue), "%s: %s", cond.Reason, cond.Message)
 	}).WithTimeout(15 * time.Minute).WithPolling(10 * time.Second).Should(Succeed())
@@ -57,21 +57,21 @@ func patchStandardRef(ref string) {
 		"-p", fmt.Sprintf(`{"spec":{"template":{"ref":%q}}}`, ref))
 }
 
-// Three of the four specs, on the fixture's hello Container: scaffolded from
+// Three of the four specs, on the fixture's hello Unit: scaffolded from
 // hello-html and its Standard with main protected, a Task that goes two rounds
 // to a merge with the stand-in agent, and a Standard bump that reaches main.
-// The fourth, a Brief, is in brief_test.go. The e2e target applies
+// The fourth, a Problem, is in problem_test.go. The e2e target applies
 // test/e2e/testdata/apps first.
 var _ = Describe("Hello page", Ordered, ContinueOnFailure, func() {
-	It("scaffolds a Container from hello-html and protects main", func() {
+	It("scaffolds a Unit from hello-html and protects main", func() {
 		Eventually(func(g Gomega) {
-			var list c4v1beta1.ContainerList
+			var list factoryv1beta1.UnitList
 			g.Expect(k8s.List(ctx, &list, client.InNamespace(apps))).To(Succeed())
 			g.Expect(list.Items).To(HaveLen(1))
 			for _, c := range list.Items {
-				g.Expect(c.Status.Phase).To(Equal(c4v1beta1.ContainerReady), c.Name)
+				g.Expect(c.Status.Phase).To(Equal(factoryv1beta1.UnitReady), c.Name)
 				// The refs move (templates/versions.txt), and a cluster kept from
-				// an earlier run holds the hello Container from then.
+				// an earlier run holds the hello Unit from then.
 				g.Expect(c.Status.ScaffoldedFrom).To(HaveExactElements(
 					HavePrefix("hello-html@"), HavePrefix(standard+"@")), c.Name)
 			}
@@ -93,11 +93,11 @@ var _ = Describe("Hello page", Ordered, ContinueOnFailure, func() {
 		kubectl("apply", "-f", "test/e2e/testdata/apps/tasks/stand-in.yaml")
 		DeferCleanup(func() { kubectl("-n", apps, "delete", "task", "stand-in-loop", "--ignore-not-found") })
 
-		var task c4v1beta1.Task
+		var task factoryv1beta1.Task
 		Eventually(func(g Gomega) {
 			g.Expect(k8s.Get(ctx, key(apps, "stand-in-loop"), &task)).To(Succeed())
-			g.Expect(task.Status.Phase).NotTo(Equal(c4v1beta1.TaskFailed), "task: %+v", task.Status)
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).NotTo(Equal(factoryv1beta1.TaskFailed), "task: %+v", task.Status)
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 		}).WithTimeout(40 * time.Minute).WithPolling(15 * time.Second).Should(Succeed())
 		Expect(task.Status.Round).To(Equal(int32(2)), "the stand-in reviewer asks for changes once")
 		Expect(task.Status.Review).To(HaveField("Verdict", "approve"))
@@ -119,7 +119,7 @@ var _ = Describe("Hello page", Ordered, ContinueOnFailure, func() {
 
 	It("carries a Standard bump to main through a pull request it merges", func() {
 		By("waiting until the Standard's files are at the ref the fixture pins")
-		var std c4v1beta1.Standard
+		var std factoryv1beta1.Standard
 		Expect(k8s.Get(ctx, key(apps, standard), &std)).To(Succeed())
 		pinned := std.Spec.Template.Ref
 		waitStandardAt(pinned)

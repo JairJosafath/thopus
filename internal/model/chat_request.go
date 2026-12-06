@@ -51,7 +51,7 @@ const (
 type ChatRequest struct {
 	// Method is POST or PATCH.
 	Method string
-	// Resource is the factory.thopus.io plural: briefs, containers or tasks.
+	// Resource is the factory.thopus.io plural: problems, containers or tasks.
 	Resource string
 	// Name is the object's name; "" for a POST.
 	Name string
@@ -73,7 +73,7 @@ const (
 // person's word on the item (docs/plans/done/chat-matrix.md, "Specs approved
 // from chat").
 const (
-	// ChatAnnotationRetry on a Container scaffolds it again.
+	// ChatAnnotationRetry on a Unit scaffolds it again.
 	ChatAnnotationRetry = "factory.thopus.io/retry"
 	// ChatAnnotationApproveSpec on a Spec Task names the head commit a person
 	// approves.
@@ -104,9 +104,9 @@ var ChatAnnotations = []string{ChatAnnotationApproveSpec, ChatAnnotationSpecChan
 
 // The resources a command writes.
 const (
-	chatBriefs     = "briefs"
-	chatContainers = "containers"
-	chatTasks      = "tasks"
+	chatProblems = "problems"
+	chatUnits    = "units"
+	chatTasks    = "tasks"
 )
 
 // ChatAPIVersion is the version every request's object is at.
@@ -121,8 +121,8 @@ func (r ChatRequest) Path(namespace string) string {
 	return p
 }
 
-// ChatBriefView is what a prompt's write needs of the Brief as just read.
-type ChatBriefView struct {
+// ChatProblemView is what a prompt's write needs of the Problem as just read.
+type ChatProblemView struct {
 	ResourceVersion string
 	Prompts         []string
 	// PromptsRetired is spec.promptsRetired; PromptsPlanned is
@@ -132,7 +132,7 @@ type ChatBriefView struct {
 	PauseRuns bool
 }
 
-// ChatDeployView is one of a Container's spec.deploy entries as just read.
+// ChatDeployView is one of a Unit's spec.deploy entries as just read.
 type ChatDeployView struct {
 	Target, After, Version, Approved string
 }
@@ -153,9 +153,9 @@ type ChatContext struct {
 	Item ChatItem
 	// By is the Kubernetes user the person acts as: the chat annotations name
 	// them in their companion (ChatAnnotationBy).
-	By     string
-	Brief  ChatBriefView
-	Deploy []ChatDeployView
+	By      string
+	Problem ChatProblemView
+	Deploy  []ChatDeployView
 	// Now stamps a retry.
 	Now time.Time
 }
@@ -171,14 +171,14 @@ func ChatCommandRequest(cmd ChatCommand, c ChatContext) (ChatRequest, bool, erro
 	switch cmd.Kind {
 	case ChatCommandStatus, ChatCommandHelp:
 		return ChatRequest{}, false, nil
-	case ChatCommandBrief:
-		req = ChatCreateBrief(cmd.Text)
+	case ChatCommandProblem:
+		req = ChatCreateProblem(cmd.Text)
 	case ChatCommandPrompt:
-		req, err = ChatAppendPrompt(cmd.Brief, c.Brief, cmd.Text)
+		req, err = ChatAppendPrompt(cmd.Problem, c.Problem, cmd.Text)
 	case ChatCommandPause:
-		req = ChatPauseBrief(cmd.Brief, true, false)
+		req = ChatPauseProblem(cmd.Problem, true, false)
 	case ChatCommandResume:
-		req = ChatPauseBrief(cmd.Brief, false, c.Brief.PauseRuns)
+		req = ChatPauseProblem(cmd.Problem, false, c.Problem.PauseRuns)
 	case ChatCommandAnswer:
 		err = chatItemIs(c, ChatEventTriageQuestion, cmd.Kind)
 		req = ChatAnswer(c.Item.Name, cmd.Text, c.By)
@@ -193,8 +193,8 @@ func ChatCommandRequest(cmd ChatCommand, c ChatContext) (ChatRequest, bool, erro
 			req, err = ChatApproveDeploy(c.Item.Name, c.Deploy, c.Item.Target, cmd.Version)
 		}
 	case ChatCommandRetry:
-		err = chatItemIs(c, ChatEventContainerFailed, cmd.Kind)
-		req = ChatRetryContainer(c.Item.Name, c.Now)
+		err = chatItemIs(c, ChatEventUnitFailed, cmd.Kind)
+		req = ChatRetryUnit(c.Item.Name, c.Now)
 	default:
 		return ChatRequest{}, false, fmt.Errorf("%w: no write for command %q", ErrChatInvalidCommand, cmd.Kind)
 	}
@@ -258,22 +258,22 @@ func mustJSON(v any) []byte {
 	return data
 }
 
-// ChatCreateBrief makes a Brief of idea, named by the API server.
-func ChatCreateBrief(idea string) ChatRequest {
-	return ChatRequest{Method: methodPOST, Resource: chatBriefs, ContentType: ChatJSON, Body: mustJSON(map[string]any{
-		"apiVersion": ChatAPIVersion, "kind": "Brief",
-		fieldMetadata: map[string]any{"generateName": "brief-"},
+// ChatCreateProblem makes a Problem of idea, named by the API server.
+func ChatCreateProblem(idea string) ChatRequest {
+	return ChatRequest{Method: methodPOST, Resource: chatProblems, ContentType: ChatJSON, Body: mustJSON(map[string]any{
+		"apiVersion": ChatAPIVersion, "kind": "Problem",
+		fieldMetadata: map[string]any{"generateName": "problem-"},
 		"spec":        map[string]any{"idea": idea},
 	})}
 }
 
-// ChatAppendPrompt appends prompt to Brief name as the UI does
-// (ui/server.mjs, addPrompt): a Brief without prompts gets the list, after a
+// ChatAppendPrompt appends prompt to Problem name as the UI does
+// (ui/server.mjs, addPrompt): a Problem without prompts gets the list, after a
 // test of the resourceVersion just read; a full one retires its oldest
 // planned prompts in the same write, after a test of the list just read
 // (PromptsToRetire); one that can retire none is refused.
-func ChatAppendPrompt(name string, b ChatBriefView, prompt string) (ChatRequest, error) {
-	req := ChatRequest{Method: methodPATCH, Resource: chatBriefs, Name: name, ContentType: ChatJSONPatch}
+func ChatAppendPrompt(name string, b ChatProblemView, prompt string) (ChatRequest, error) {
+	req := ChatRequest{Method: methodPATCH, Resource: chatProblems, Name: name, ContentType: ChatJSONPatch}
 	switch n := len(b.Prompts); {
 	case n == 0:
 		req.Body = mustJSON([]jsonOp{{opTest, "/metadata/resourceVersion", b.ResourceVersion},
@@ -283,7 +283,7 @@ func ChatAppendPrompt(name string, b ChatBriefView, prompt string) (ChatRequest,
 	default:
 		retire := PromptsToRetire(b.PromptsRetired, n, b.PromptsPlanned)
 		if retire == 0 {
-			return ChatRequest{}, fmt.Errorf("%w: Brief %s lists %d prompts, the most it takes, and no round has "+
+			return ChatRequest{}, fmt.Errorf("%w: Problem %s lists %d prompts, the most it takes, and no round has "+
 				"planned enough of them to retire one; wait for its next round", ErrChatInvalidCommand, name, n)
 		}
 		kept := append(slices.Clone(b.Prompts[retire:]), prompt)
@@ -293,19 +293,19 @@ func ChatAppendPrompt(name string, b ChatBriefView, prompt string) (ChatRequest,
 	return req, nil
 }
 
-// chatMaxPrompts is how many prompts a Brief lists at most (spec.prompts'
+// chatMaxPrompts is how many prompts a Problem lists at most (spec.prompts'
 // CEL rule).
 const chatMaxPrompts = 50
 
-// ChatPauseBrief pauses (true) or resumes (false) Brief name as the UI does
-// (ui/src/k8s/briefs.ts, pausedPatch): a resume while its runs are paused
+// ChatPauseProblem pauses (true) or resumes (false) Problem name as the UI does
+// (ui/src/k8s/problems.ts, pausedPatch): a resume while its runs are paused
 // unsets pauseRuns too, as the CRD takes pauseRuns only with paused.
-func ChatPauseBrief(name string, paused, runsPaused bool) ChatRequest {
+func ChatPauseProblem(name string, paused, runsPaused bool) ChatRequest {
 	ops := []jsonOp{{opAdd, "/spec/paused", paused}}
 	if !paused && runsPaused {
 		ops = append(ops, jsonOp{opAdd, "/spec/pauseRuns", false})
 	}
-	return ChatRequest{Method: methodPATCH, Resource: chatBriefs, Name: name, ContentType: ChatJSONPatch, Body: mustJSON(ops)}
+	return ChatRequest{Method: methodPATCH, Resource: chatProblems, Name: name, ContentType: ChatJSONPatch, Body: mustJSON(ops)}
 }
 
 // chatAnnotate is a merge patch setting one annotation.
@@ -314,10 +314,10 @@ func chatAnnotate(resource, name, key, value string) ChatRequest {
 		Body: mustJSON(map[string]any{fieldMetadata: map[string]any{fieldAnnotations: map[string]string{key: value}}})}
 }
 
-// ChatRetryContainer scaffolds Container name again, as the UI's retry
+// ChatRetryUnit scaffolds Unit name again, as the UI's retry
 // does: the retry annotation set to the time, in Unix seconds.
-func ChatRetryContainer(name string, now time.Time) ChatRequest {
-	return chatAnnotate(chatContainers, name, ChatAnnotationRetry, strconv.FormatInt(now.Unix(), 10))
+func ChatRetryUnit(name string, now time.Time) ChatRequest {
+	return chatAnnotate(chatUnits, name, ChatAnnotationRetry, strconv.FormatInt(now.Unix(), 10))
 }
 
 // chatAnnotateBy is a merge patch on Task name setting one of the chat
@@ -352,7 +352,7 @@ func ChatAnswer(name, text, by string) ChatRequest {
 	return chatAnnotateBy(name, ChatAnnotationAnswer, text, by)
 }
 
-// ChatApproveDeploy lets version into Container name's deploy entry for
+// ChatApproveDeploy lets version into Unit name's deploy entry for
 // target, as the UI does (ui/server.mjs, approvesDeploy): a test that the
 // entry still names target, a test of the approval as read (or, without
 // one, of the whole entry, since JSON Patch can't test a missing member),
@@ -360,7 +360,7 @@ func ChatAnswer(name, text, by string) ChatRequest {
 func ChatApproveDeploy(name string, entries []ChatDeployView, target, version string) (ChatRequest, error) {
 	i := slices.IndexFunc(entries, func(e ChatDeployView) bool { return e.Target == target })
 	if i < 0 || i > 99 {
-		return ChatRequest{}, fmt.Errorf("%w: Container %s no longer deploys to %s", ErrChatInvalidCommand, name, target)
+		return ChatRequest{}, fmt.Errorf("%w: Unit %s no longer deploys to %s", ErrChatInvalidCommand, name, target)
 	}
 	e := entries[i]
 	at := fmt.Sprintf("/spec/deploy/%d", i)
@@ -375,7 +375,7 @@ func ChatApproveDeploy(name string, entries []ChatDeployView, target, version st
 		}
 		was = jsonOp{opTest, at, entry}
 	}
-	return ChatRequest{Method: methodPATCH, Resource: chatContainers, Name: name, ContentType: ChatJSONPatch,
+	return ChatRequest{Method: methodPATCH, Resource: chatUnits, Name: name, ContentType: ChatJSONPatch,
 		Body: mustJSON([]jsonOp{{opTest, at + "/target", target}, was, {opAdd, at + "/approved", version}})}, nil
 }
 
@@ -395,17 +395,17 @@ type chatAllowed struct {
 // chatAllowlist is every write a command may become: each is the UI's
 // entry it names, or one of the plan's chat-only annotations, and no wider.
 var chatAllowlist = []chatAllowed{
-	// The UI's "create a Brief", with only a name and an idea.
-	{"create a Brief", methodPOST, chatBriefs, ChatJSON, createsBrief},
+	// The UI's "create a Problem", with only a name and an idea.
+	{"create a Problem", methodPOST, chatProblems, ChatJSON, createsProblem},
 	// The UI's "add a prompt", in the three shapes its addPrompt sends.
-	{"add a prompt to a Brief", methodPATCH, chatBriefs, ChatJSONPatch, appendsPrompt},
-	// The UI's "pause or resume a Brief".
-	{"pause or resume a Brief", methodPATCH, chatBriefs, ChatJSONPatch,
+	{"add a prompt to a Problem", methodPATCH, chatProblems, ChatJSONPatch, appendsPrompt},
+	// The UI's "pause or resume a Problem".
+	{"pause or resume a Problem", methodPATCH, chatProblems, ChatJSONPatch,
 		addsFields(map[string]string{"/spec/paused": jsonBoolean, "/spec/pauseRuns": jsonBoolean})},
-	// The UI's "set annotation factory.thopus.io/retry on a Container".
-	{"retry a Container", methodPATCH, chatContainers, ChatMergePatch, setsAnnotation(ChatAnnotationRetry)},
-	// The UI's "approve a version at one of a Container's spec.deploy entries".
-	{"approve a deploy", methodPATCH, chatContainers, ChatJSONPatch, approvesDeploy},
+	// The UI's "set annotation factory.thopus.io/retry on a Unit".
+	{"retry a Unit", methodPATCH, chatUnits, ChatMergePatch, setsAnnotation(ChatAnnotationRetry)},
+	// The UI's "approve a version at one of a Unit's spec.deploy entries".
+	{"approve a deploy", methodPATCH, chatUnits, ChatJSONPatch, approvesDeploy},
 	// The plan's spec approval, and its changes and triage answer.
 	// Each with its companion naming the writer, which the admission policy
 	// holds to the request's user.
@@ -602,11 +602,11 @@ func setsAnnotationBy(key string) func(any) bool {
 	}
 }
 
-// createsBrief is a new Brief with a generated name or a name, and an idea
+// createsProblem is a new Problem with a generated name or a name, and an idea
 // only.
-func createsBrief(body any) bool {
+func createsProblem(body any) bool {
 	obj, ok := keysAre(body, "apiVersion", "kind", fieldMetadata, "spec")
-	if !ok || obj["apiVersion"] != ChatAPIVersion || obj["kind"] != "Brief" {
+	if !ok || obj["apiVersion"] != ChatAPIVersion || obj["kind"] != "Problem" {
 		return false
 	}
 	meta, okName := keysAre(obj[fieldMetadata], "name")

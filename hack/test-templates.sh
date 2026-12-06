@@ -134,7 +134,7 @@ run_combo() {
 	local type=$1 layers=$2 repo=$dir/$container
 	failed="render"
 	# shellcheck disable=SC2086 # the layers are words
-	(cd "$ROOT" && go run ./hack/render -out "$repo" -type "$type" -container "$container" -display-name "$display" $layers) || return 1
+	(cd "$ROOT" && go run ./hack/render -out "$repo" -type "$type" -unit "$container" -display-name "$display" $layers) || return 1
 	cd "$repo"
 	git init -q -b main && git add -A && git commit -q -m "Scaffold $container" || return 1
 

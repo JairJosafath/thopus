@@ -29,19 +29,19 @@ export function demoFactory(now: number): FactoryData {
   const task = (
     namespace: string,
     name: string,
-    container: string,
+    unit: string,
     agent: string,
     goal: string,
     createdMinutesAgo: number,
     status: Task['status'],
   ): Task => ({
     metadata: { name, namespace, uid: `demo-${name}`, creationTimestamp: at(createdMinutesAgo) },
-    spec: { containerRef: { name: container }, agentRef: { name: agent }, goal },
+    spec: { unitRef: { name: unit }, agentRef: { name: agent }, goal },
     status: { branch: `task/${name}`, ...status },
   })
-  const pr = (namespace: string, container: string, n: number) => ({
+  const pr = (namespace: string, unit: string, n: number) => ({
     pullRequest: n,
-    pullRequestURL: `http://localhost:3000/${namespace}/${container}/pulls/${n}`,
+    pullRequestURL: `http://localhost:3000/${namespace}/${unit}/pulls/${n}`,
   })
 
   const story = demoStory(now)
@@ -98,8 +98,8 @@ export function demoFactory(now: number): FactoryData {
     }),
     task('webshop', 'catalog-seed', 'catalog-api', 'claude', 'Seed the catalog with sample products', 8, {
       phase: 'Pending',
-      conditions: [progressing('Waiting', 'Waiting for Container catalog-api to be Ready')],
-      history: [step(8, 'Pending', 0, 'Waiting', 'Waiting for Container catalog-api to be Ready')],
+      conditions: [progressing('Waiting', 'Waiting for Unit catalog-api to be Ready')],
+      history: [step(8, 'Pending', 0, 'Waiting', 'Waiting for Unit catalog-api to be Ready')],
     }),
   ]
 
@@ -107,10 +107,10 @@ export function demoFactory(now: number): FactoryData {
     projects: [story.project!],
     tasks: [...tasks, ...story.tasks],
     agents: story.agents,
-    containers: story.containers,
+    units: story.units,
     sessions: story.sessions,
     crews: story.crews,
-    briefs: story.briefs,
+    problems: story.problems,
     chats: [demoChat(at(240)), demoSlackChat(at(180))],
   }
 }
@@ -253,7 +253,7 @@ export function demoHealth(now: number): FactoryHealth {
       {
         key: 'operator',
         name: 'Operator',
-        role: 'Scaffolds Containers and runs Tasks',
+        role: 'Scaffolds Units and runs Tasks',
         namespace: 'thopus-system',
         optional: false,
         state: 'ok',
@@ -267,7 +267,7 @@ export function demoHealth(now: number): FactoryHealth {
       {
         key: 'gitea',
         name: 'Gitea',
-        role: 'Git host: templates and Container repositories',
+        role: 'Git host: templates and Unit repositories',
         namespace: 'gitea',
         optional: false,
         state: 'ok',

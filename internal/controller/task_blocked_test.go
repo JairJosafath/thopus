@@ -23,7 +23,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 )
@@ -32,7 +32,7 @@ import (
 var _ = Describe("Task whose agent can't start its issue", func() {
 	It("fails Blocked after one round, with the agent's words on the Task and the issue", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3))
 		n := gitFake.AddIssue(ns, "orders-api", "Use the new engine", clearIssue, []string{model.LabelReady})
 		task := newTask(ns, "orders-api-1", "")
@@ -46,7 +46,7 @@ var _ = Describe("Task whose agent can't start its issue", func() {
 
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 			g.Expect(task.Status.Round).To(Equal(int32(1)), "no more rounds are spent")
 			g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).To(PointTo(MatchFields(IgnoreExtras, Fields{
 				"Status": Equal(metav1.ConditionFalse), "Reason": Equal(model.ReasonBlocked),
@@ -63,7 +63,7 @@ var _ = Describe("Task whose agent can't start its issue", func() {
 	// no blocker, and the try is free once.
 	It("fails IssueUnseen when the agent says it can't see the issue, and says the try is free", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3))
 		n := gitFake.AddIssue(ns, "orders-api", "Locate CEL", clearIssue, []string{model.LabelReady})
 		task := newTask(ns, "orders-api-1", "")
@@ -77,7 +77,7 @@ var _ = Describe("Task whose agent can't start its issue", func() {
 
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 			g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).To(PointTo(MatchFields(IgnoreExtras, Fields{
 				"Reason": Equal(model.ReasonIssueUnseen), "Message": Equal(model.IssueUnseenMessage(note))})))
 			g.Expect(failedUnseen(&task.Status)).To(BeTrue())
@@ -88,7 +88,7 @@ var _ = Describe("Task whose agent can't start its issue", func() {
 
 	It("says a round with no change and no note gave no reason", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 3), newTask(ns, "add-crop", "Add crop"))
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
 		finishSandbox(ns, "add-crop-r1-implement", "add-crop", &agentrunner.Result{Role: "implement",

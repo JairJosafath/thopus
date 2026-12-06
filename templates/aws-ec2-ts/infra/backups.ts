@@ -25,14 +25,14 @@ export interface BackupsProps {
   readonly copyToRegion: string;
   /** The stack's own tables that hold data: the only resources backed up. */
   readonly tables: readonly ITable[];
-  /** The Aurora clusters the Container's Connectors made, backed up with the tables. */
+  /** The Aurora clusters the Unit's Connectors made, backed up with the tables. */
   readonly clusters?: readonly DatabaseCluster[];
 }
 
 /**
  * Daily AWS Backup backups of the stack's own tables and clusters, named by ARN, in a vault
  * with its own key, kept `retentionDays` and copied to `copyToRegion` when it
- * is set. Not by the Container's tag: every stack of the Container carries it,
+ * is set. Not by the Unit's tag: every stack of the Unit carries it,
  * the development one in the same account too, and so do the instances and
  * their volumes, which hold no data (docs/style/aws.md). Backups are data:
  * the vault and its key outlive the stack. No vault lock, which can never be

@@ -49,7 +49,7 @@ git's own credential helper.
 
 ## 2. The project repository and its model
 
-The project repository holds the model; each Container gets a repository
+The project repository holds the model; each Unit gets a repository
 of its own. In a new, empty project repository whose `origin` is on your
 Git host:
 
@@ -57,13 +57,12 @@ Git host:
 thopus init -project shop            # model/model.yaml, model/setup.yaml, model/settings.yaml
 ```
 
-`model/model.yaml` is the story: write the SoftwareSystem, its Containers,
-DataStores and Relationships there, as on a cluster
-([design.md](design.md)), or have a session plan it from an idea with
+`model/model.yaml` is the model: write the Problem and its Units there,
+next to the Project, as on a cluster ([design.md](design.md)), or have a session plan it from an idea with
 `thopus plan` ([section 7](#7-plan-from-an-idea-thopus-plan)). `model/setup.yaml` has the GitProvider, the
 catalog at the release, and two Agents, `implementer` and `reviewer`, on
-`claude-code`. At its end is a Crew left as a comment: once the story has
-a Container, uncomment it and name the Container.
+`claude-code`. At its end is a Crew left as a comment: once the model has
+a Unit, uncomment it and name the Unit.
 
 ```yaml
 apiVersion: factory.thopus.io/v1beta1
@@ -71,7 +70,7 @@ kind: Crew
 metadata:
   name: orders-api
 spec:
-  containerRef:
+  unitRef:
     name: orders-api
   implementer:
     name: implementer
@@ -83,7 +82,7 @@ spec:
 Then:
 
 ```sh
-thopus scaffold     # each Container's repository, its first commit as an operator renders it
+thopus scaffold     # each Unit's repository, its first commit as an operator renders it
 thopus protect      # main takes changes through pull requests that pass the Standard's checks
 thopus agents       # CLAUDE.md, AGENTS.md, .claude/agents/thopus-*.md and .mcp.json
 thopus status       # what is scaffolded, what this runtime doesn't honour, the losses
@@ -102,14 +101,14 @@ subagent, and any other pair of roles needs two Agents. `.mcp.json` starts
 status` names a file that changed by hand. A claim clones a Task's branch
 into `work/<task>`, which ignores itself.
 
-When the Git host answers 401 or 403 for a Container's repository, `status`
-prints `<container>: the host refused the credential for <url>` and goes on
+When the Git host answers 401 or 403 for a Unit's repository, `status`
+prints `<unit>: the host refused the credential for <url>` and goes on
 to the next one: the token is wrong, expired, or may not read that
 repository. A repository the host answers 404 for reads as not scaffolded.
 
 ## 3. One Task in Claude Code on a laptop
 
-File an issue on the Container's repository with an "Acceptance criteria"
+File an issue on the Unit's repository with an "Acceptance criteria"
 checklist and label it `status/ready`. Open Claude Code in the project
 repository and approve the `thopus` MCP server it asks about. Then ask the
 session to work the project: its `AGENTS.md` is the loop.
@@ -121,7 +120,7 @@ session to work the project: its `AGENTS.md` is the loop.
    `thopus-implementer`, and the work order, word for word.
 2. The lead starts the subagent with the work order. The subagent calls
    `thopus_claim` with its own session name, works in `work/<task>`, runs
-   the Container's checks, pushes, and calls `thopus_done` with the commit.
+   the Unit's checks, pushes, and calls `thopus_done` with the commit.
 3. The lead calls `thopus_next`: thopus opens the pull request and waits for
    its checks; once they pass, it offers the review to `thopus-reviewer`,
    which claims it and gives its verdict with `thopus_done`. Checks the
@@ -224,8 +223,8 @@ picks up from the host.
   chmod 0755 /usr/local/bin/thopus
   ```
 
-- **The repositories.** Add the project repository and every Container
-  repository to the session: the subagents clone and push the Containers'.
+- **The repositories.** Add the project repository and every Unit
+  repository to the session: the subagents clone and push the Units'.
 - **Pushing.** The implementer pushes `task/<task>` branches. Push after
   each green check: work that isn't pushed is gone with the container. A
   session that dies runs out its lease, thopus posts `ended`, and the Task is
@@ -274,32 +273,33 @@ account's token, given to the sessions and named in `claimants`, narrows it.
 
 ## 7. Plan from an idea: `thopus plan`
 
-`thopus plan` turns an idea into the model and filed issues, with a Brief's
-plan format and its checks and no Brief, no Crew and no cluster. Tell a
+`thopus plan` turns an idea into the model and filed issues, with a
+planned Problem's plan format and its checks and no planner Task, no Crew
+and no cluster. Tell a
 session the idea and have it play the designer:
 
 ```sh
-thopus plan         # round 1: writes plan/model.yaml, the story of model/model.yaml
+thopus plan         # round 1: writes plan/model.yaml, the Problem's Units of model/model.yaml
 # the session writes the round in plan/:
-#   plan/model.yaml                     the whole story the round leaves
+#   plan/model.yaml                     the whole model the round leaves
 #   plan/choices.md                     one line per choice it made
-#   plan/issues/<nn>-<container>.md     front matter (title, labels, after), then the body
+#   plan/issues/<nn>-<unit>.md          front matter (title, labels, after), then the body
 #   plan/summary.md                     what the round does, in a sentence or two
 thopus plan         # checks the round, writes model/model.yaml, files the issues
-thopus scaffold     # makes the repositories of the round's new Containers
+thopus scaffold     # makes the repositories of the round's new Units
 thopus plan         # files the issues that waited for them
 git add model plan && git commit -m "Round 1" && git push
 thopus plan -new    # once every issue is filed: the next round starts
 ```
 
-The format is the one a Brief's planner writes: *What you write* in [the
+The format is the one a Problem's planner writes: *What you write* in [the
 planner's guide](../internal/model/planner.md). Where the guide names a
-Brief's files, the designer reads `model/setup.yaml` for the catalog and
-the Bundles, and the Containers' repositories for their open issues; an
+Problem's files, the designer reads `model/setup.yaml` for the catalog and
+the Bundles, and the Units' repositories for their open issues; an
 issue's body needs an `## Acceptance criteria` checklist. Run again,
 `thopus plan`:
 
-- refuses a plan with every reason the Brief would give it, prints each as
+- refuses a plan with every reason the Problem would give it, prints each as
   `refused: <object or file>: <reason>`, and writes and files nothing;
 - stops, and files nothing, while `plan/needs-input.md` asks the person
   something;
@@ -308,32 +308,32 @@ issue's body needs an `## Acceptance criteria` checklist. Run again,
   gets only its new `displayName`, `description`, `needs`, `kpis` or
   `checks`, so `adopt`, `license`, `checkCommand`, `deploy` and
   `operations` stay; one it makes is added at the end;
-- files the issues blockers first (`after:`), each into its Container's
+- files the issues blockers first (`after:`), each into its Unit's
   repository once that has its first commit, and records each in
   `plan/filed.yaml`, so a second run files none twice;
 - prints `plan/releases.yaml` and `plan/parallel.yaml`. Nothing acts on
   them: a release is a tag a person pushes, and how many Tasks a Crew runs
   at once is its `parallel` in `model/setup.yaml`.
 
-With no cluster, the round is checked as a Brief's round that takes a new
+With no cluster, the round is checked as a Problem's round that takes a new
 prompt, where a session can always play the designer: a `status/design`
-issue is allowed for every Container, and every existing Container counts
+issue is allowed for every Unit, and every existing Unit counts
 as released, so `uses:` of one is not checked for a tag. An existing
-Container's `checks` stays the person's edit. A new Container goes on the
+Unit's `checks` stays the person's edit. A new Unit goes on the
 GitProvider of `model/setup.yaml`; a model with several, which its
-Containers split between, is refused.
+Units split between, is refused.
 
 ## 8. A Standard's new ref: `thopus update`
 
 When `model/setup.yaml` pins a Standard at a newer ref, say from a new
-thopus release's catalog, bring each Container's files of it there:
+thopus release's catalog, bring each Unit's files of it there:
 
 ```sh
-thopus update                         # every Container whose Standard moved
-thopus update -container orders-api   # one
+thopus update                         # every Unit whose Standard moved
+thopus update -unit orders-api        # one
 ```
 
-For each Container on a Standard, thopus reads the ref its files are at from
+For each Unit on a Standard, thopus reads the ref its files are at from
 `main`'s history: the first commit's `Scaffolded-From` trailer, then each
 later commit's `Standard-Update: <standard>@<from>..<to>`. It renders the
 Standard at both refs and plans the change against `main` with the
@@ -350,7 +350,7 @@ either one reads back, and the next `thopus update` starts from the new ref.
 A squash message you rewrite loses them. Then name the ref yourself:
 
 ```sh
-thopus update -container orders-api -from v1.8.0
+thopus update -unit orders-api -from v1.8.0
 ```
 
 What a cluster keeps in status and thopus does not:
@@ -361,13 +361,13 @@ What a cluster keeps in status and thopus does not:
   writes (`ChecksLeftOut`), or would leave a Makefile with no
   `check-light` target (`NoLightCheck`). thopus says which.
 - The files render with `model/settings.yaml`'s CI images on both sides,
-  and with the Container's `operations` as the model has them now.
+  and with the Unit's `operations` as the model has them now.
 
 ## 9. Move to a cluster and back
 
 A project made here is what an operator with the same settings makes, so
 a cluster takes it over unchanged, and the other way around. Run one or the
-other, never both: a Crew and outside sessions on one Container are two
+other, never both: a Crew and outside sessions on one Unit are two
 schedulers on one queue, and only the `status/` labels keep them apart.
 
 **To a cluster on a Gitea or Forgejo it reaches:**
@@ -388,22 +388,22 @@ schedulers on one queue, and only the `status/` labels keep them apart.
 stream, comments kept, with three changes:
 
 - every object is in the project's namespace;
-- every Container whose repository has commits gets `adopt: true`, so the
+- every Unit whose repository has commits gets `adopt: true`, so the
   operator takes it as it is and scaffolds nothing. `adopt` can't change
-  once the Container is on the cluster, which is why export sets it;
+  once the Unit is on the cluster, which is why export sets it;
 - every Crew holds every change for a person, `approval: [{require:
-  Person}]`, as [adopt.md](adopt.md) starts, and a Container with a
+  Person}]`, as [adopt.md](adopt.md) starts, and a Unit with a
   repository and no Crew gets one on the Agents `implementer` and
   `reviewer`. Loosen it rule by rule once the cluster works.
 
 The operator then adopts each repository: `Ready`, with no commit and no
 pull request, where its four flags equal `model/settings.yaml`'s
 `operator`; where they differ, the Standard's files arrive as its pull
-request, as for any adopted repository. A Container with no repository yet
+request, as for any adopted repository. A Unit with no repository yet
 is scaffolded there. [config/samples/no-cluster-export/webshop.yaml](../config/samples/no-cluster-export/webshop.yaml)
 is the webshop's stream. Issues, pull requests and reviews stay where they
 are. On GitHub in place, a GitProvider with `provider: github`
-([github.md](github.md)) names the organization, and each Container adopts
+([github.md](github.md)) names the organization, and each Unit adopts
 its repository there.
 
 **From a cluster:**
@@ -419,8 +419,8 @@ its repository there.
 
    ```sh
    g=factory.thopus.io   # each kind by its group: deployments alone are another group's
-   kubectl -n shop get projects.$g,people.$g,softwaresystems.$g,containers.$g,datastores.$g,\
-   relationships.$g,gitproviders.$g,frameworks.$g,standards.$g,computes.$g,deployments.$g,\
+   kubectl -n shop get projects.$g,problems.$g,units.$g,\
+   gitproviders.$g,frameworks.$g,standards.$g,computes.$g,deployments.$g,\
    connectors.$g,domains.$g,bundles.$g,agents.$g,crews.$g -o yaml > cluster.yaml
    thopus import -f cluster.yaml     # -force replaces model files already there
    thopus protect                    # main's rule names your account
@@ -429,7 +429,7 @@ its repository there.
 3. Label each issue a Task left `status/in-progress` as `status/ready`.
 
 `thopus import` reads a `List` or a stream of objects, all of one namespace,
-and writes the story's kinds to `model/model.yaml` and the rest, Crews and
+and writes the Project, Problems and Units to `model/model.yaml` and the rest, Crews and
 Agents included, to `model/setup.yaml`. It drops what a cluster adds:
 `status`, the metadata but the name, labels and annotations, and kubectl's
 and thopus's own annotations. It drops a Crew's `paused` and `pauseRuns`:

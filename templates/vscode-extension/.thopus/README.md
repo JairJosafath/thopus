@@ -12,10 +12,10 @@ run in plain Node.
 - **Writes:** `package.json`, `package-lock.json`, `tsconfig.json`,
   `esbuild.mjs`, `vitest.config.mts`, `src/`, `test/vscode.ts`, `.vscodeignore`,
   `README.md`, `CHANGELOG.md`, `.gitignore`
-- **Package:** `name` is the Container, `displayName` its display name,
+- **Package:** `name` is the Unit, `displayName` its display name,
   `publisher` the project, version `0.0.1`, private and licensed as the repository is scaffolded (`UNLICENSED` with no license, #73);
   `engines.vscode` `^1.100.0` with `@types/vscode` 1.100.0. One command,
-  `<container>.sayHello`, under the display name's category; activation is
+  `<unit>.sayHello`, under the display name's category; activation is
   implicit through it.
 - **Build:** `esbuild.mjs` bundles `src/extension.ts` into `out/extension.js`
   (CommonJS, Node 20, `vscode` external); `vscode:prepublish` makes the
@@ -38,13 +38,13 @@ run in plain Node.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix; a `.tmpl` that renders to only whitespace is left out. Other files are copied
 byte for byte. Paths are never rendered, only contents.
 
-Data: `.Project`, `.SoftwareSystem`, `.Container`, `.DisplayName`, `.Type`, the chosen
+Data: `.Project`, `.Problem`, `.Unit`, `.DisplayName`, `.Type`, the chosen
 `.Framework`, `.Standard`, `.Compute` and `.Deployment` (empty when none is chosen),
 and `.Connectors` (sorted names). Functions: `has`, `snake`, `upper`, `lower`, `dart`,
 plus the `text/template` builtins; `package.json.tmpl` quotes the display name

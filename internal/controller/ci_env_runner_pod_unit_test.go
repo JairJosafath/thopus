@@ -25,23 +25,23 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // envRunner is the pool input of test environment android, which asks for
 // KVM, in GitProvider forge's pool.
 func envRunner() runnerPodInput {
-	env := &c4v1beta1.TestEnvironment{ObjectMeta: objectMeta("shop", "android"), Spec: c4v1beta1.TestEnvironmentSpec{
-		Local: &c4v1beta1.TestEnvironmentLocal{Image: "ghcr.io/jairjosafath/thopus/env-android:0.31.0",
+	env := &factoryv1beta1.TestEnvironment{ObjectMeta: objectMeta("shop", "android"), Spec: factoryv1beta1.TestEnvironmentSpec{
+		Local: &factoryv1beta1.TestEnvironmentLocal{Image: "ghcr.io/jairjosafath/thopus/env-android:0.31.0",
 			Resources:        corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("4Gi")}},
 			Devices:          map[corev1.ResourceName]resource.Quantity{"devices.kubevirt.io/kvm": resource.MustParse("1")},
 			RuntimeClassName: "kvm", NodeSelector: map[string]string{"kvm": "true"},
 			Tolerations: []corev1.Toleration{{Key: "kvm", Operator: corev1.TolerationOpExists}}},
-		CI: &c4v1beta1.TestEnvironmentCI{Size: 1}}}
-	provider := &c4v1beta1.GitProvider{ObjectMeta: objectMeta("shop", "forge"),
-		Spec: c4v1beta1.GitProviderSpec{URL: "http://forgejo.forge.svc.cluster.local:3000"}}
-	in, clash := envRunnerPool(provider, []c4v1beta1.CIRunnerSpec{{Label: "base", Image: "thopus/ci-runner-base:dev"}},
+		CI: &factoryv1beta1.TestEnvironmentCI{Size: 1}}}
+	provider := &factoryv1beta1.GitProvider{ObjectMeta: objectMeta("shop", "forge"),
+		Spec: factoryv1beta1.GitProviderSpec{URL: "http://forgejo.forge.svc.cluster.local:3000"}}
+	in, clash := envRunnerPool(provider, []factoryv1beta1.CIRunnerSpec{{Label: "base", Image: "thopus/ci-runner-base:dev"}},
 		env, []string{"ghcr"})
 	if clash != "" {
 		panic(clash)
@@ -88,7 +88,7 @@ func TestBuildEnvRunnerPod(t *testing.T) {
 // Its register init container alone holds the token and copies the runner
 // in; the job's container runs the copy on the environment's image, with
 // its devices, and may not write it.
-func TestBuildEnvRunnerPodContainers(t *testing.T) {
+func TestBuildEnvRunnerPodUnits(t *testing.T) {
 	spec := buildRunnerPod(envRunner()).Spec
 	if len(spec.InitContainers) != 1 {
 		t.Fatalf("init containers %v, want register alone", spec.InitContainers)
@@ -139,11 +139,11 @@ func TestBuildEnvRunnerPodContainers(t *testing.T) {
 // The pool takes the environment's ci.runnerImage, else the first runner's,
 // and a label the ci block names already is a clash (T8).
 func TestEnvRunnerPool(t *testing.T) {
-	env := &c4v1beta1.TestEnvironment{ObjectMeta: objectMeta("shop", "browser"), Spec: c4v1beta1.TestEnvironmentSpec{
-		Local: &c4v1beta1.TestEnvironmentLocal{Image: "env-browser:1"},
-		CI:    &c4v1beta1.TestEnvironmentCI{Size: 2, RunnerImage: "thopus/ci-runner-go:dev"}}}
-	provider := &c4v1beta1.GitProvider{ObjectMeta: objectMeta("shop", "forge")}
-	runners := []c4v1beta1.CIRunnerSpec{{Label: "base", Image: "thopus/ci-runner-base:dev"}}
+	env := &factoryv1beta1.TestEnvironment{ObjectMeta: objectMeta("shop", "browser"), Spec: factoryv1beta1.TestEnvironmentSpec{
+		Local: &factoryv1beta1.TestEnvironmentLocal{Image: "env-browser:1"},
+		CI:    &factoryv1beta1.TestEnvironmentCI{Size: 2, RunnerImage: "thopus/ci-runner-go:dev"}}}
+	provider := &factoryv1beta1.GitProvider{ObjectMeta: objectMeta("shop", "forge")}
+	runners := []factoryv1beta1.CIRunnerSpec{{Label: "base", Image: "thopus/ci-runner-base:dev"}}
 	in, clash := envRunnerPool(provider, runners, env, nil)
 	if clash != "" || in.runner.Image != "thopus/ci-runner-go:dev" || in.runner.Size != 2 || in.runner.Label != "env-browser" {
 		t.Errorf("pool %+v, %q; want the environment's runner image, size 2 and label env-browser", in.runner, clash)
@@ -152,7 +152,7 @@ func TestEnvRunnerPool(t *testing.T) {
 	if in, _ := envRunnerPool(provider, runners, env, nil); in.runner.Image != "thopus/ci-runner-base:dev" {
 		t.Errorf("runner image %q, want the first runner's", in.runner.Image)
 	}
-	clashing := []c4v1beta1.CIRunnerSpec{runners[0], {Label: "env-browser", Image: "x:1"}}
+	clashing := []factoryv1beta1.CIRunnerSpec{runners[0], {Label: "env-browser", Image: "x:1"}}
 	if _, clash := envRunnerPool(provider, clashing, env, nil); clash == "" {
 		t.Error("a label the ci block names too is no clash")
 	}

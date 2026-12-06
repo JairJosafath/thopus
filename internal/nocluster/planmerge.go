@@ -27,7 +27,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
 )
@@ -35,22 +35,42 @@ import (
 // MergePlan is model/model.yaml's text story with a checked plan's objects
 // merged in, object by object (docs/plans/no-cluster.md, decision 2):
 //   - a document the plan leaves alone stays as it is written, byte for byte;
-//   - an object the plan changes gets modelfacts.CopyStoryText, as the Brief
+//   - an object the plan changes gets modelfacts.CopyStoryText, as the Problem
 //     round's patch, and only the spec fields that changed are written into
 //     its document, which keeps every other field (adopt, license,
 //     checkCommand, deploy, operations) and its comments;
 //   - an object the plan creates is modelfacts.StoryObject's, appended as a
 //     new document with the fields it sets.
 //
-// m is story as Decode read it; created and changed are model.PlanDiff's.
-func MergePlan(story []byte, m *Model, created, changed []model.PlanObject) ([]byte, error) {
+// The Domains a plan picks are written into the Problem's spec.domainRefs
+// when it has none: with no cluster, the model files are the only record.
+//
+// m is story as Decode read it; current is what the plan was checked
+// against; created and changed are model.PlanDiff's.
+func MergePlan(story []byte, m *Model, current model.CurrentModel, domains []string,
+	created, changed []model.PlanObject) ([]byte, error) {
 	docs := splitDocuments(story)
+	if len(domains) > 0 && len(current.Domains) == 0 {
+		problem := modelfacts.Find(m.Problems, current.Problem)
+		if problem == nil {
+			return nil, fmt.Errorf("%s holds no Problem %s", ModelFile, current.Problem)
+		}
+		after := problem.DeepCopy()
+		after.Spec.DomainRefs = slices.Clone(domains)
+		i := slices.IndexFunc(docs, func(d document) bool { return d.kind == model.KindProblem && d.name == problem.Name })
+		if i < 0 {
+			return nil, fmt.Errorf("%s has no document of Problem %s", ModelFile, problem.Name)
+		}
+		if err := docs[i].setSpec(problem, after); err != nil {
+			return nil, fmt.Errorf("the Problem %s: %w", problem.Name, err)
+		}
+	}
 	for _, o := range changed {
 		before, err := modelObject(m, o.Ref())
 		if err != nil {
 			return nil, err
 		}
-		desired, err := modelfacts.StoryObject(m.Project, o)
+		desired, err := modelfacts.StoryObject(m.Project, current.Problem, o)
 		if err != nil {
 			return nil, err
 		}
@@ -75,7 +95,7 @@ func MergePlan(story []byte, m *Model, created, changed []model.PlanObject) ([]b
 		out.WriteString("\n")
 	}
 	for _, o := range created {
-		doc, err := newDocument(m.Project, o)
+		doc, err := newDocument(m.Project, current.Problem, o)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", o.Ref(), err)
 		}
@@ -247,8 +267,8 @@ func setKey(m *yaml.Node, key string, v any) error {
 // newDocument is a created object as a model file's document: its
 // apiVersion, kind, name and the spec fields it sets, in the API type's
 // order.
-func newDocument(ns string, o model.PlanObject) ([]byte, error) {
-	obj, err := modelfacts.StoryObject(ns, o)
+func newDocument(ns, problem string, o model.PlanObject) ([]byte, error) {
+	obj, err := modelfacts.StoryObject(ns, problem, o)
 	if err != nil {
 		return nil, err
 	}
@@ -269,7 +289,7 @@ func newDocument(ns string, o model.PlanObject) ([]byte, error) {
 	}
 	str := func(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Tag: tagStr, Value: v} }
 	doc := &yaml.Node{Kind: yaml.MappingNode, Tag: tagMap, Content: []*yaml.Node{
-		str("apiVersion"), str(c4v1beta1.GroupVersion.String()), str("kind"), str(o.Kind),
+		str("apiVersion"), str(factoryv1beta1.GroupVersion.String()), str("kind"), str(o.Kind),
 		str("metadata"), {Kind: yaml.MappingNode, Tag: tagMap, Content: []*yaml.Node{str("name"), str(o.Name)}},
 	}}
 	if len(spec.Content) > 0 && prune(spec.Content[0]) {
@@ -329,21 +349,8 @@ func prune(n *yaml.Node) bool {
 // modelObject is m's object of ref, as Decode read it.
 func modelObject(m *Model, ref model.Ref) (modelfacts.APIObject, error) {
 	var obj modelfacts.APIObject
-	switch ref.Kind {
-	case model.KindProject:
-		if p := m.Objects.Project; p != nil && p.Name == ref.Name {
-			obj = p
-		}
-	case model.KindPerson:
-		obj = found(modelfacts.Find(m.People, ref.Name))
-	case model.KindSoftwareSystem:
-		obj = found(modelfacts.Find(m.Systems, ref.Name))
-	case model.KindContainer:
-		obj = found(modelfacts.Find(m.Containers, ref.Name))
-	case model.KindDataStore:
-		obj = found(modelfacts.Find(m.Objects.DataStores, ref.Name))
-	case model.KindRelationship:
-		obj = found(modelfacts.Find(m.Objects.Relationships, ref.Name))
+	if ref.Kind == model.KindUnit {
+		obj = found(modelfacts.Find(m.Units, ref.Name))
 	}
 	if obj == nil {
 		return nil, fmt.Errorf("%s holds no %s", ModelFile, ref)

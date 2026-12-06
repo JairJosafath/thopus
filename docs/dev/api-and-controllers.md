@@ -73,7 +73,7 @@ per CRD, with `storedVersions`, `storage` and `objects`; a failed pass logs
 // On fields:
 // +kubebuilder:validation:Required
 // +kubebuilder:validation:Enum=static-site;service;job;worker
-// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="softwareSystemRef is immutable"
+// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="problemRef is immutable"
 // +kubebuilder:default="value"
 ```
 
@@ -98,7 +98,7 @@ which fails when a generated file differs from what is committed.
   convenience on top of conditions.
 - **Use predefined types**: `metav1.Time` instead of `string` for dates
 - **Follow K8s API conventions**: Standard field names (`spec`, `status`, `metadata`)
-- **Keep fields minimal.** `displayName` and `description` on every story kind;
+- **Keep fields minimal.** `displayName` and `description` on Problems and Units;
   `metadata.name` is the stable id.
 - **A `DeployTarget` has exactly one member** (CEL), each with its adapter
   ([architecture.md](../architecture.md), Deployer): `github` (`repository`,
@@ -108,7 +108,7 @@ which fails when a generated file differs from what is committed.
   unless the member is argoCD"): `namespace` where Argo CD runs and its
   Applications live (default `argocd`), `project` (default `default`),
   `destination.namespace` (required) and `destination.server` (default
-  `https://kubernetes.default.svc`). Which Containers may name a member is
+  `https://kubernetes.default.svc`). Which Units may name a member is
   `deployMembers` in `internal/model/deploy.go`: `argoCD` needs a Deployment
   that writes `deploy/k8s/`; the rest is `Incompatible`.
 
@@ -129,25 +129,25 @@ the spec that makes it, with `forbidden` in the reconciler's log.
 
 **Implementation rules:**
 - **Idempotent reconciliation**: Safe to run multiple times; a repeat reconcile of a
-  `Ready` Container changes nothing
+  `Ready` Unit changes nothing
 - **Re-fetch before updates**: `r.Get(ctx, req.NamespacedName, obj)` before `r.Update` to avoid conflicts
 - **Structured logging**: `log := log.FromContext(ctx); log.Info("msg", "key", val)`
 - **Owner references**: Enable automatic garbage collection (`SetControllerReference`)
 - **Watch secondary resources**: Use `.Owns()` or `.Watches()`, not just `RequeueAfter`
 - **Thin reconcilers**: Decisions about types, layers and files belong in
   `internal/model` and `internal/scaffold`, not in the controller
-- **Read a Container's catalog choices through `Container.Choices()`**, never
-  `Spec.FrameworkRef` and its siblings: a Container may name a Bundle
+- **Read a Unit's catalog choices through `Unit.Choices()`**, never
+  `Spec.FrameworkRef` and its siblings: a Unit may name a Bundle
   (`spec.bundleRef`), and `Choices()` gives the spec's refs, else the
   expansion in `status.bundle`. Only `resolve` reads the Bundle to expand it,
-  and only until the Container is scaffolded; after that `reportBundleCurrent`
+  and only until the Unit is scaffolded; after that `reportBundleCurrent`
   reads it to report `BundleCurrent`, never to apply it.
-- **A Ready Container only reports.** `resolve` reads the system's
+- **A Ready Unit only reports.** `resolve` reads the Problem's
   `spec.domainRefs` once, for the scaffold; after that `reportDomainsApplied`
-  (`container_domains.go`) compares them with `status.scaffoldedDomains`, the
+  (`unit_domains.go`) compares them with `status.scaffoldedDomains`, the
   names the scaffold recorded (and its commit's `Scaffolded-Domain` trailers,
   for a recovered one), and reports `DomainsApplied`, never rescaffolds. The
-  Standard update renders with those same Domains, not the system's current
+  Standard update renders with those same Domains, not the Problem's current
   ones. They are recorded, never inferred from `scaffoldedFrom`: a changed
   choice or a Domain named like a Connector would be misread.
 
@@ -176,7 +176,6 @@ log.Error(err, "Failed to push initial commit", "container", name)
 - **Kubebuilder Book**: https://book.kubebuilder.io
 - **controller-runtime FAQ**: https://github.com/kubernetes-sigs/controller-runtime/blob/main/FAQ.md
 - **Good Practices**: https://book.kubebuilder.io/reference/good-practices.html
-- **C4 model**: https://c4model.com
 
 ### API Design & Implementation
 - **API Conventions**: https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md
@@ -187,4 +186,4 @@ log.Error(err, "Failed to push initial commit", "container", name)
 ### Tools & Libraries
 - **controller-runtime**: https://github.com/kubernetes-sigs/controller-runtime
 - **Gitea API**: https://docs.gitea.com/development/api-usage
-- **Dev Container features**: https://containers.dev/implementors/features/
+- **Dev Unit features**: https://containers.dev/implementors/features/

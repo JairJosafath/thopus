@@ -24,20 +24,20 @@ import (
 )
 
 // The runtime's ports (docs/plans/lead-runtime.md, decision 3): where a
-// Container's Tasks are kept and who runs a role's turn on one. The operator
+// Unit's Tasks are kept and who runs a role's turn on one. The operator
 // keeps Tasks as objects and runs Sandboxes; the lead runtime keeps them on
 // the Git host, a Task's branch and its issue's markers, and its sessions
 // pull the work. internal/engine calls both the same way.
 
-// TaskStore keeps a Container's Tasks.
+// TaskStore keeps a Unit's Tasks.
 type TaskStore interface {
 	// Tasks are the Tasks on container a Crew counts: every one but a
 	// Triage Task, which the Crew reads apart. A Task just started is among
 	// them.
-	Tasks(ctx context.Context, container string) ([]model.CrewTask, error)
+	Tasks(ctx context.Context, unit string) ([]model.CrewTask, error)
 	// Start starts the Task s names on container. A Task of that name that
 	// exists already is no error, and is left as it is.
-	Start(ctx context.Context, container string, s model.IssueStart) error
+	Start(ctx context.Context, unit string, s model.IssueStart) error
 	// Progress is the record of the Task named task; a Task the store
 	// doesn't hold is an error. A Task just started is Pending, round 0.
 	Progress(ctx context.Context, task string) (TaskRecord, error)
@@ -46,17 +46,17 @@ type TaskStore interface {
 	SaveProgress(ctx context.Context, task string, r TaskRecord) error
 }
 
-// TriageStore is the part of a TaskStore that keeps a Container's Triage
+// TriageStore is the part of a TaskStore that keeps a Unit's Triage
 // Tasks, which a Crew reads apart from its other Tasks (#337): asked for by
 // interface, as the engine's triage tick needs it.
 type TriageStore interface {
 	// TriageTasks are the Triage Tasks on container that model.NextTriage
 	// reads: every one at work, and those that ended whose issue may be
 	// triaged again.
-	TriageTasks(ctx context.Context, container string) ([]model.TriageTask, error)
+	TriageTasks(ctx context.Context, unit string) ([]model.TriageTask, error)
 	// StartTriage starts the Triage Task s names on container, triaged by
 	// the Agent triager. One of that name that exists already is no error.
-	StartTriage(ctx context.Context, container string, s model.TriageStart, triager string) error
+	StartTriage(ctx context.Context, unit string, s model.TriageStart, triager string) error
 }
 
 // TaskRecord is what a TaskStore keeps of a Task's progress: what its
@@ -98,7 +98,7 @@ type Workers interface {
 
 // Preparer is the part of Workers that readies a turn before the engine
 // offers it, asked for by interface (#336). The operator's Sandboxes have
-// it: before an agent gets a sandbox, its credentials and the Container's
+// it: before an agent gets a sandbox, its credentials and the Unit's
 // agent access must exist, the Standard must be on main, the issue must be
 // open and the test environments the run needs leased; a try that
 // continues an earlier one's green commit starts at its review instead.
@@ -168,7 +168,7 @@ type Resumer interface {
 }
 
 // Pauser is the part of Workers that pauses a running turn at the runtime's
-// ask (model.TaskFacts.Pause, a Crew's or Brief's pause), asked for by
+// ask (model.TaskFacts.Pause, a Crew's or Problem's pause), asked for by
 // interface (#336). The engine brings the run's pause up to date on every
 // tick of a phase with a run, before it carries out the step: a run that
 // works is asked to pause at its next tool boundary, or the ask is taken

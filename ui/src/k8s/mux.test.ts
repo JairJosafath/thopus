@@ -37,14 +37,14 @@ describe('WatchMux', () => {
       }) as typeof fetch,
     })
     const signal = new AbortController().signal
-    const a = collect(mux.watch('/apis/factory.thopus.io/v1beta1/namespaces/w/containers', '10', 300, signal))
+    const a = collect(mux.watch('/apis/factory.thopus.io/v1beta1/namespaces/w/units', '10', 300, signal))
     const b = collect(mux.watch('/apis/factory.thopus.io/v1beta1/namespaces/w/sessions', '20', 300, signal))
     await new Promise((r) => setTimeout(r, 20))
 
     expect(urls).toHaveLength(1)
     expect(urls[0].pathname).toBe('/k8s-watch')
     expect(urls[0].searchParams.getAll('w')).toEqual([
-      '/apis/factory.thopus.io/v1beta1/namespaces/w/containers',
+      '/apis/factory.thopus.io/v1beta1/namespaces/w/units',
       '/apis/factory.thopus.io/v1beta1/namespaces/w/sessions',
     ])
     expect(urls[0].searchParams.getAll('rv')).toEqual(['10', '20'])

@@ -248,7 +248,7 @@ func TestTaskTickWithNoHost336(t *testing.T) {
 	w := newTaskWorld(t)
 	ctx := context.Background()
 	w.in.Facts = func(_ context.Context, facts model.TaskFacts) (model.TaskFacts, error) {
-		facts.ContainerReady, facts.Protected, facts.Base = true, true, ports.CheckSuccess
+		facts.UnitReady, facts.Protected, facts.Base = true, true, ports.CheckSuccess
 		return facts, nil
 	}
 	res, err := engine.TaskTick(ctx, w.rt, nil, w.in)
@@ -397,7 +397,7 @@ func TestTaskTickLeavesATurnsWordsToTheRuntime336(t *testing.T) {
 	if ends := w.rt.Work.Ends(); len(ends) != endsAtStart+1 || ends[len(ends)-1].Role != model.RoleReviewer {
 		t.Errorf("ends = %+v, want the review's turn ended", ends)
 	}
-	if comments := w.g.PullComments(owner, container, pr); len(comments) != 0 {
+	if comments := w.g.PullComments(owner, unit, pr); len(comments) != 0 {
 		t.Errorf("pull request comments = %q, want the runtime's words alone", comments)
 	}
 
@@ -415,7 +415,7 @@ func TestTaskTickLeavesATurnsWordsToTheRuntime336(t *testing.T) {
 		t.Fatalf("step %+v, round %d, Ending said %+v; want round 3, said by the runtime", res.Step,
 			res.Record.Progress.Round, said)
 	}
-	for _, c := range w.g.PullComments(owner, container, pr) {
+	for _, c := range w.g.PullComments(owner, unit, pr) {
 		if strings.Contains(c, "asks for changes") || strings.Contains(c, "not accepted") {
 			t.Errorf("the engine said %q, want the runtime's words alone", c)
 		}

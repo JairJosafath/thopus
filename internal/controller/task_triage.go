@@ -26,7 +26,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -38,40 +38,40 @@ const reasonTriaged = "Triaged"
 // reconcileTriage takes the next step of a Triage Task (docs/design.md,
 // "Triage"): one triager run on the issue, on a clone it pushes nothing from,
 // then the operator applies its decision to the issue. Its Crew made the
-// Task; like an Implement Task, it is adopted by its Container.
-func (r *TaskReconciler) reconcileTriage(ctx context.Context, task *c4v1beta1.Task) (ctrl.Result, error) {
+// Task; like an Implement Task, it is adopted by its Unit.
+func (r *TaskReconciler) reconcileTriage(ctx context.Context, task *factoryv1beta1.Task) (ctrl.Result, error) {
 	status := task.Status.DeepCopy()
 	if status.Phase == "" {
-		status.Phase = c4v1beta1.TaskPending
+		status.Phase = factoryv1beta1.TaskPending
 	}
-	var container c4v1beta1.Container
-	err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.ContainerRef.Name}, &container)
+	var unit factoryv1beta1.Unit
+	err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.UnitRef.Name}, &unit)
 	if apierrors.IsNotFound(err) {
-		r.progress(task, status, metav1.ConditionFalse, "ContainerNotFound",
-			"Container "+task.Spec.ContainerRef.Name+" not found")
+		r.progress(task, status, metav1.ConditionFalse, "UnitNotFound",
+			"Unit "+task.Spec.UnitRef.Name+" not found")
 		return ctrl.Result{}, r.writeStatus(ctx, task, status)
 	}
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	ctx = withHostEvents(ctx, r.Client, task.Namespace, container.Spec.GitProviderRef.Name)
+	ctx = withHostEvents(ctx, r.Client, task.Namespace, unit.Spec.GitProviderRef.Name)
 	labels := projectLabels(task.Namespace)
-	labels[c4v1beta1.LabelContainer] = container.Name
-	if err := adopt(ctx, r.Client, r.Scheme, &container, task, labels); err != nil {
+	labels[factoryv1beta1.LabelUnit] = unit.Name
+	if err := adopt(ctx, r.Client, r.Scheme, &unit, task, labels); err != nil {
 		return ctrl.Result{}, err
 	}
 	// Adopting reads the Task back: its status is the newer one (#591).
 	status = task.Status.DeepCopy()
 	if status.Phase == "" {
-		status.Phase = c4v1beta1.TaskPending
+		status.Phase = factoryv1beta1.TaskPending
 	}
 	if isFinal(status.Phase) {
-		if err := r.answerTriage(ctx, task, status, &container); err != nil {
+		if err := r.answerTriage(ctx, task, status, &unit); err != nil {
 			return ctrl.Result{}, err
 		}
 		return ctrl.Result{}, r.writeStatus(ctx, task, status)
 	}
-	var agent c4v1beta1.Agent
+	var agent factoryv1beta1.Agent
 	err = r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.AgentRef.Name}, &agent)
 	if apierrors.IsNotFound(err) {
 		r.progress(task, status, metav1.ConditionFalse, "AgentNotFound", "Agent "+task.Spec.AgentRef.Name+" not found")
@@ -90,7 +90,7 @@ func (r *TaskReconciler) reconcileTriage(ctx context.Context, task *c4v1beta1.Ta
 	// what it says in the status is the reconciler's (task_kinds.go). An
 	// external triager's turn is offered on the issue and read back from
 	// its markers (#311): its done carries the decision.
-	turn := r.newTaskTurn(task, status, &container, taskAgents{implementer: &agent, reviewer: &agent})
+	turn := r.newTaskTurn(task, status, &unit, taskAgents{implementer: &agent, reviewer: &agent})
 	if outside != nil {
 		turn.goOutside(outside)
 	}
@@ -100,11 +100,11 @@ func (r *TaskReconciler) reconcileTriage(ctx context.Context, task *c4v1beta1.Ta
 // triageFacts gathers what a Triage Task's next step depends on: its one
 // run, which the engine's Task tick read through the Task's Workers, the
 // slots, and its Crew's cost cap and pause.
-func (r *TaskReconciler) triageFacts(ctx context.Context, task *c4v1beta1.Task,
-	status *c4v1beta1.TaskStatus, run model.RunState) (model.TaskFacts, error) {
+func (r *TaskReconciler) triageFacts(ctx context.Context, task *factoryv1beta1.Task,
+	status *factoryv1beta1.TaskStatus, run model.RunState) (model.TaskFacts, error) {
 	facts := model.TaskFacts{
 		Phase:     string(status.Phase),
-		Container: task.Spec.ContainerRef.Name,
+		Unit:      task.Spec.UnitRef.Name,
 		Round:     int(status.Round),
 		MaxRounds: 1,
 		Reruns:    int(status.Reruns),
@@ -134,16 +134,16 @@ func (r *TaskReconciler) triageFacts(ctx context.Context, task *c4v1beta1.Task,
 
 // failedTriages counts the failed Triage Tasks of task's issue, task with
 // them.
-func (r *TaskReconciler) failedTriages(ctx context.Context, task *c4v1beta1.Task) (int, error) {
-	var tasks c4v1beta1.TaskList
+func (r *TaskReconciler) failedTriages(ctx context.Context, task *factoryv1beta1.Task) (int, error) {
+	var tasks factoryv1beta1.TaskList
 	if err := r.List(ctx, &tasks, client.InNamespace(task.Namespace),
-		client.MatchingFields{indexTaskContainer: task.Spec.ContainerRef.Name}); err != nil {
+		client.MatchingFields{indexTaskUnit: task.Spec.UnitRef.Name}); err != nil {
 		return 0, err
 	}
 	failed := 1
 	for _, t := range tasks.Items {
-		if t.Name != task.Name && t.Spec.Kind == c4v1beta1.TaskTriage && t.Spec.Issue == task.Spec.Issue &&
-			t.Status.Phase == c4v1beta1.TaskFailed {
+		if t.Name != task.Name && t.Spec.Kind == factoryv1beta1.TaskTriage && t.Spec.Issue == task.Spec.Issue &&
+			t.Status.Phase == factoryv1beta1.TaskFailed {
 			failed++
 		}
 	}
@@ -157,8 +157,8 @@ func (r *TaskReconciler) failedTriages(ctx context.Context, task *c4v1beta1.Task
 // whoever wrote it, and the issue back to status/proposed, which the Crew
 // then triages again, as the Task recorded the answer in status. An answer
 // to no question, or from nobody, is left as it is; one answer is taken.
-func (r *TaskReconciler) answerTriage(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container) error {
+func (r *TaskReconciler) answerTriage(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit) error {
 	if status.Triage == nil {
 		return nil
 	}
@@ -172,7 +172,7 @@ func (r *TaskReconciler) answerTriage(ctx context.Context, task *c4v1beta1.Task,
 	if plan.Answered == "" {
 		return nil
 	}
-	provider, repo, err := r.gitRepo(ctx, container)
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		return err
 	}
@@ -210,11 +210,11 @@ func (r *TaskReconciler) answerTriage(ctx context.Context, task *c4v1beta1.Task,
 }
 
 // isTriage reports whether t is a Triage Task.
-func isTriage(t *c4v1beta1.Task) bool { return t.Spec.Kind == c4v1beta1.TaskTriage }
+func isTriage(t *factoryv1beta1.Task) bool { return t.Spec.Kind == factoryv1beta1.TaskTriage }
 
-// triageTasks are a Crew's Container's Triage Tasks as model.NextTriage
+// triageTasks are a Crew's Unit's Triage Tasks as model.NextTriage
 // reads them, and the rest.
-func triageTasks(tasks []c4v1beta1.Task) (triage []model.TriageTask, rest []c4v1beta1.Task) {
+func triageTasks(tasks []factoryv1beta1.Task) (triage []model.TriageTask, rest []factoryv1beta1.Task) {
 	for i := range tasks {
 		t := &tasks[i]
 		if !isTriage(t) {
@@ -222,7 +222,7 @@ func triageTasks(tasks []c4v1beta1.Task) (triage []model.TriageTask, rest []c4v1
 			continue
 		}
 		triage = append(triage, model.TriageTask{Name: t.Name, Issue: int(t.Spec.Issue),
-			Final: isFinal(t.Status.Phase), Failed: t.Status.Phase == c4v1beta1.TaskFailed,
+			Final: isFinal(t.Status.Phase), Failed: t.Status.Phase == factoryv1beta1.TaskFailed,
 			Answered: t.Status.Triage != nil && t.Status.Triage.AnsweredBy != ""})
 	}
 	slices.SortFunc(triage, func(a, b model.TriageTask) int { return a.Issue - b.Issue })

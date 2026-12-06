@@ -17,7 +17,7 @@ import {
   type TestEnvironmentTestRun,
 } from '../../k8s/types'
 import { useNow } from '../../lib/hooks'
-import { formatCost } from '../../model/brief'
+import { formatCost } from '../../model/problem'
 import type { Tone } from '../../model/describe'
 import {
   AWS_SECRET_KEYS,
@@ -48,7 +48,7 @@ import { ExternalLinkIcon } from '../icons'
 import { CommandLine, ObjectHeader } from '../ObjectHeader'
 import { Badge } from './DeployPages'
 import { pageHref, projectCrumb } from './links'
-import { ReadProblem } from './ReadProblem'
+import { ReadTrouble } from './ReadTrouble'
 import { compareText } from '../../model/order'
 
 /** Who holds a lease: the Task whose run holds it, linked, or the CI runner a remote machine runs one job for. */
@@ -95,7 +95,7 @@ function LeaseLine({ ns, lease, cost }: { ns: string; lease: TestEnvironmentLeas
 
 /**
  * One test run a lease's run asked for: its result, or its state while there
- * is none; the test package's type and commit; the Task and Container; since
+ * is none; the test package's type and commit; the Task and Unit; since
  * when, its cost and the run on the provider's console; its outcome, and
  * whether it still waits to be commented on the Task's pull request.
  */
@@ -118,12 +118,12 @@ function TestRunLine({ ns, run }: { ns: string; run: TestEnvironmentTestRun }) {
           </a>
         </>
       ) : null}
-      {run.container ? (
+      {run.unit ? (
         <>
           {' '}
           on{' '}
-          <a className="mono" href={pageHref(ns, 'Container', run.container)}>
-            {run.container}
+          <a className="mono" href={pageHref(ns, 'Unit', run.unit)}>
+            {run.unit}
           </a>
         </>
       ) : null}
@@ -155,7 +155,7 @@ function TestRunLine({ ns, run }: { ns: string; run: TestEnvironmentTestRun }) {
 }
 
 /** A condition that isn't True, as one line under an environment in the Project page's list. */
-function ProblemLine({
+function TroubleLine({
   what,
   badge,
 }: {
@@ -185,7 +185,7 @@ export function TestEnvironmentList({ ns, data, connection }: { ns: string; data
         Where its runs test
       </h2>
       {/* A failed re-watch keeps what it had loaded: say the failure, above the list. */}
-      {unread ? <ReadProblem problem={unread} /> : null}
+      {unread ? <ReadTrouble trouble={unread} /> : null}
       {envs.length ? (
         <ul className="test-envs">
           {envs.map((env) => {
@@ -210,9 +210,9 @@ export function TestEnvironmentList({ ns, data, connection }: { ns: string; data
                   {count.full ? ', all taken' : ''} · {describeSpend(env, now)} · {describeLimits(env)}
                 </span>
                 {credentials && credentials.tone !== 'ok' && credentials.condition ? (
-                  <ProblemLine what="Credentials" badge={credentials} />
+                  <TroubleLine what="Credentials" badge={credentials} />
                 ) : null}
-                {ci && ci.tone !== 'ok' && ci.condition ? <ProblemLine what="CI" badge={ci} /> : null}
+                {ci && ci.tone !== 'ok' && ci.condition ? <TroubleLine what="CI" badge={ci} /> : null}
                 {env.spec.description ? <div className="panel-text small">{env.spec.description}</div> : null}
                 {leases.length ? (
                   <ul className="object-list test-env-leases">
@@ -481,9 +481,9 @@ export function TestEnvironmentPage({ env }: { env: TestEnvironment }) {
                 {deviceFarm ? (
                   <>
                     <p className="panel-text">
-                      An issue labelled <span className="mono">env/{name}</span>, or a Container whose Standard or
-                      Framework names it, gets a lease for each implementer’s and verifier’s run, which asks for a test
-                      run of an app and its test package over its Git host:
+                      An issue labelled <span className="mono">env/{name}</span>, or a Unit whose Standard or Framework
+                      names it, gets a lease for each implementer’s and verifier’s run, which asks for a test run of an
+                      app and its test package over its Git host:
                     </p>
                     <CommandLine command={`thopus-env test ${name} --type <type> --app <file> --tests <file>`} />
                     <p className="panel-note">
@@ -495,9 +495,8 @@ export function TestEnvironmentPage({ env }: { env: TestEnvironment }) {
                 ) : (
                   <>
                     <p className="panel-text">
-                      An issue labelled <span className="mono">env/{name}</span>, or a Container whose Standard or
-                      Framework names it, gets a lease for each implementer’s and verifier’s run, which runs commands
-                      there:
+                      An issue labelled <span className="mono">env/{name}</span>, or a Unit whose Standard or Framework
+                      names it, gets a lease for each implementer’s and verifier’s run, which runs commands there:
                     </p>
                     <CommandLine command={`thopus-env run ${name} -- <command>`} />
                   </>

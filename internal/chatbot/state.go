@@ -28,7 +28,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -82,7 +82,7 @@ func (s *state) thread(purpose model.ChatPurpose, event string) (model.ChatItem,
 
 // ownedBy reports whether cm belongs to chat: a ConfigMap of a Chat deleted
 // and made again under the same name starts over.
-func ownedBy(cm *corev1.ConfigMap, chat *c4v1beta1.Chat) bool {
+func ownedBy(cm *corev1.ConfigMap, chat *factoryv1beta1.Chat) bool {
 	for _, ref := range cm.OwnerReferences {
 		if ref.UID == chat.UID {
 			return true
@@ -93,7 +93,7 @@ func ownedBy(cm *corev1.ConfigMap, chat *c4v1beta1.Chat) bool {
 
 // loadState reads chat's state from its ConfigMap, live; none, or one of an
 // earlier Chat, is a fresh start.
-func (b *Bot) loadState(ctx context.Context, chat *c4v1beta1.Chat) (*state, error) {
+func (b *Bot) loadState(ctx context.Context, chat *factoryv1beta1.Chat) (*state, error) {
 	st := &state{posted: map[string]*model.ChatPosted{}}
 	var cm corev1.ConfigMap
 	err := b.APIReader.Get(ctx, client.ObjectKey{Namespace: chat.Namespace, Name: StateConfigMap}, &cm)
@@ -129,7 +129,7 @@ func (b *Bot) loadState(ctx context.Context, chat *c4v1beta1.Chat) (*state, erro
 
 // saveState writes st to chat's ConfigMap when it changed, making it, owned
 // by the Chat, the first time.
-func (b *Bot) saveState(ctx context.Context, chat *c4v1beta1.Chat, st *state) error {
+func (b *Bot) saveState(ctx context.Context, chat *factoryv1beta1.Chat, st *state) error {
 	if !st.dirty {
 		return nil
 	}
@@ -147,7 +147,7 @@ func (b *Bot) saveState(ctx context.Context, chat *c4v1beta1.Chat, st *state) er
 		}
 		data[itemPrefix+key] = string(v)
 	}
-	owner := metav1.OwnerReference{APIVersion: c4v1beta1.GroupVersion.String(), Kind: "Chat", Name: chat.Name,
+	owner := metav1.OwnerReference{APIVersion: factoryv1beta1.GroupVersion.String(), Kind: "Chat", Name: chat.Name,
 		UID: chat.UID}
 	if st.cm == nil {
 		cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: chat.Namespace, Name: StateConfigMap,

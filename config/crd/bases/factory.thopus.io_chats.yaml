@@ -194,14 +194,14 @@ spec:
                     default: alerts
                     description: |-
                       alerts holds failed deploys and Tasks, a red base and an unhealthy
-                      factory part; retry on a failed Container.
+                      factory part; retry on a failed Unit.
                     maxLength: 255
                     minLength: 1
                     type: string
                   general:
                     default: general
                     description: |-
-                      general answers questions and takes status, brief, prompt, pause,
+                      general answers questions and takes status, problem, prompt, pause,
                       resume and help.
                     maxLength: 255
                     minLength: 1
@@ -233,7 +233,7 @@ spec:
                   updates:
                     default: updates
                     description: |-
-                      updates holds merges, releases, deploys and Brief rounds, batched by
+                      updates holds merges, releases, deploys and Problem rounds, batched by
                       digestMinutes; nobody gives commands there.
                     maxLength: 255
                     minLength: 1

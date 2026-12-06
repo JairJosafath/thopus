@@ -37,7 +37,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/engine"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -77,8 +77,8 @@ const (
 // DoneByStandardChange: its Standard change merged in its place, and the
 // pull request it opened in an earlier round was closed, so it has no merge
 // commit to wait for and no size that was merged.
-func readsMergedPull(task *c4v1beta1.Task) bool {
-	return task.Status.Phase == c4v1beta1.TaskMerged && task.Status.PullRequest != 0 &&
+func readsMergedPull(task *factoryv1beta1.Task) bool {
+	return task.Status.Phase == factoryv1beta1.TaskMerged && task.Status.PullRequest != 0 &&
 		!taskfacts.EndedByStandardChange(task)
 }
 
@@ -183,14 +183,14 @@ const eventCheckFailsOnBase = "CheckFailsOnBase"
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=tasks,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=tasks/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=tasks/finalizers,verbs=update
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=agents;softwaresystems;briefs,verbs=get;list;watch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=agents;problems,verbs=get;list;watch
 // +kubebuilder:rbac:groups=agents.x-k8s.io,resources=sandboxes,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups="",resources=pods,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;create;update;patch
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 
-// Reconcile takes the next step of a Task: it reads the Task (its Container
+// Reconcile takes the next step of a Task: it reads the Task (its Unit
 // and Agents, or a Plan, Triage or Score Task's own, task_kinds.go), calls
 // engine.TaskTick, which decides and carries out the step, and writes the
 // status (#336). Before the tick it only adopts the Task and tends one that
@@ -200,7 +200,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	ctx = withEndedRuns(ctx)
 	// Read the live Task: steps have side effects (sandboxes, merges), and the cache
 	// can lag behind our own last status write.
-	var task c4v1beta1.Task
+	var task factoryv1beta1.Task
 	if err := r.APIReader.Get(ctx, req.NamespacedName, &task); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
@@ -208,45 +208,45 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return ctrl.Result{}, nil
 	}
 	switch task.Spec.Kind {
-	case c4v1beta1.TaskPlan:
+	case factoryv1beta1.TaskPlan:
 		return r.reconcilePlan(ctx, &task)
-	case c4v1beta1.TaskTriage:
+	case factoryv1beta1.TaskTriage:
 		return r.reconcileTriage(ctx, &task)
-	case c4v1beta1.TaskScore:
+	case factoryv1beta1.TaskScore:
 		return r.reconcileScore(ctx, &task)
 	}
 	status := task.Status.DeepCopy()
 	if status.Phase == "" {
-		status.Phase = c4v1beta1.TaskPending
+		status.Phase = factoryv1beta1.TaskPending
 	}
 
-	var container c4v1beta1.Container
-	err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.ContainerRef.Name}, &container)
+	var unit factoryv1beta1.Unit
+	err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.UnitRef.Name}, &unit)
 	if apierrors.IsNotFound(err) {
-		r.progress(&task, status, metav1.ConditionFalse, "ContainerNotFound",
-			"Container "+task.Spec.ContainerRef.Name+" not found")
+		r.progress(&task, status, metav1.ConditionFalse, "UnitNotFound",
+			"Unit "+task.Spec.UnitRef.Name+" not found")
 		return ctrl.Result{}, r.writeStatus(ctx, &task, status)
 	}
 	if err != nil {
 		return ctrl.Result{}, err
 	}
 	// The waits for the host's checks stretch while its deliveries arrive (#1222).
-	ctx = withHostEvents(ctx, r.Client, task.Namespace, container.Spec.GitProviderRef.Name)
+	ctx = withHostEvents(ctx, r.Client, task.Namespace, unit.Spec.GitProviderRef.Name)
 	labels := projectLabels(task.Namespace)
-	labels[c4v1beta1.LabelContainer] = container.Name
-	if err := adoptTask(ctx, r.Client, r.Scheme, &container, &task, labels); err != nil {
+	labels[factoryv1beta1.LabelUnit] = unit.Name
+	if err := adoptTask(ctx, r.Client, r.Scheme, &unit, &task, labels); err != nil {
 		return ctrl.Result{}, err
 	}
 	// Adopting reads the Task back with a newer resourceVersion: take its status
 	// too, or a status written since the read would be overwritten (#591).
 	status = task.Status.DeepCopy()
 	if status.Phase == "" {
-		status.Phase = c4v1beta1.TaskPending
+		status.Phase = factoryv1beta1.TaskPending
 	}
 	if isFinal(status.Phase) {
 		r.returnFinalLeases(ctx, &task, status)
-		if status.Phase == c4v1beta1.TaskFailed {
-			result := r.tendAbandonedPull(ctx, &task, status, &container)
+		if status.Phase == factoryv1beta1.TaskFailed {
+			result := r.tendAbandonedPull(ctx, &task, status, &unit)
 			return result, r.writeStatus(ctx, &task, status)
 		}
 		if !readsMergedPull(&task) || status.MergeCommit != "" && status.PersonCommits != nil {
@@ -255,7 +255,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		// Merged before the Task recorded merge commits, or pull requests'
 		// sizes, or the read failed: a Crew waits for the merge commit to tag
 		// the release; the size and person commits are for the metrics.
-		provider, repo, err := r.gitRepo(ctx, &container)
+		provider, repo, err := r.gitRepo(ctx, &unit)
 		if err != nil {
 			logf.FromContext(ctx).Error(err, "Failed to reach the Git host for the merged pull request")
 		} else {
@@ -271,7 +271,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return result, r.writeStatus(ctx, &task, status)
 	}
 
-	var agent c4v1beta1.Agent
+	var agent factoryv1beta1.Agent
 	err = r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: task.Spec.AgentRef.Name}, &agent)
 	if apierrors.IsNotFound(err) {
 		r.progress(&task, status, metav1.ConditionFalse, "AgentNotFound", "Agent "+task.Spec.AgentRef.Name+" not found")
@@ -282,13 +282,13 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 	agents := taskAgents{implementer: &agent, reviewer: &agent}
 	for _, role := range []struct {
-		ref   *c4v1beta1.LocalRef
-		agent **c4v1beta1.Agent
+		ref   *factoryv1beta1.LocalRef
+		agent **factoryv1beta1.Agent
 	}{{task.Spec.ReviewerRef, &agents.reviewer}, {task.Spec.VerifierRef, &agents.verifier}} {
 		if role.ref == nil {
 			continue
 		}
-		*role.agent = &c4v1beta1.Agent{}
+		*role.agent = &factoryv1beta1.Agent{}
 		err = r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: role.ref.Name}, *role.agent)
 		if apierrors.IsNotFound(err) {
 			r.progress(&task, status, metav1.ConditionFalse, "AgentNotFound", "Agent "+role.ref.Name+" not found")
@@ -312,7 +312,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	// Task's own ends, the Standard change and a pull request put up for a
 	// person (task_change.go); and a wait, which does nothing. What each says
 	// in the status is the reconciler's, after the tick (task_tick.go).
-	turn := r.newTaskTurn(&task, status, &container, agents)
+	turn := r.newTaskTurn(&task, status, &unit, agents)
 	if outside != nil {
 		turn.goOutside(outside)
 	}
@@ -335,12 +335,12 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return turn.result, err
 	}
 	turn.afterWrite(ctx)
-	return soonerRequeue(turn.result, r.renewRunToken(ctx, status, &container)), nil
+	return soonerRequeue(turn.result, r.renewRunToken(ctx, status, &unit)), nil
 }
 
 // queueForSlot keeps the Task's place in the queue for an agent slot while its
 // step waits for one, and gives it up otherwise.
-func (r *TaskReconciler) queueForSlot(status *c4v1beta1.TaskStatus, step model.TaskStep, result *ctrl.Result) {
+func (r *TaskReconciler) queueForSlot(status *factoryv1beta1.TaskStatus, step model.TaskStep, result *ctrl.Result) {
 	if step.SlotWait {
 		// Queue for a slot. Sandboxes of other Tasks don't wake this one; look again.
 		if status.SlotWaitSince == nil {
@@ -357,18 +357,18 @@ func (r *TaskReconciler) queueForSlot(status *c4v1beta1.TaskStatus, step model.T
 
 // facts gathers what the next step depends on, with run the run of the
 // phase's role.
-func (r *TaskReconciler) facts(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, agent *c4v1beta1.Agent, run model.RunState) (model.TaskFacts, error) {
+func (r *TaskReconciler) facts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, agent *factoryv1beta1.Agent, run model.RunState) (model.TaskFacts, error) {
 	facts := model.TaskFacts{
-		Phase:          string(status.Phase),
-		Container:      container.Name,
-		Round:          int(status.Round),
-		MaxRounds:      int(agent.Spec.MaxRounds),
-		ContainerReady: container.Status.Phase == c4v1beta1.ContainerReady,
+		Phase:     string(status.Phase),
+		Unit:      unit.Name,
+		Round:     int(status.Round),
+		MaxRounds: int(agent.Spec.MaxRounds),
+		UnitReady: unit.Status.Phase == factoryv1beta1.UnitReady,
 		// #97: a Standard an adopted repository hasn't merged yet brings main no
 		// checks: the Task waits for it, as for an adopted repository's own.
-		Protected:      model.Protected(standardOnMain(container), adoptedChecks(container)),
-		Unprotected:    cmp.Or(unprotected(container), standardNotOnMain(container)),
+		Protected:      model.Protected(standardOnMain(unit), adoptedChecks(unit)),
+		Unprotected:    cmp.Or(unprotected(unit), standardNotOnMain(unit)),
 		ReviewAttempts: int(status.ReviewAttempts),
 		ReviewAgains:   int(status.ReviewAgains),
 		Reruns:         int(status.Reruns),
@@ -381,7 +381,7 @@ func (r *TaskReconciler) facts(ctx context.Context, task *c4v1beta1.Task, status
 		AllowedPaths:        task.Spec.AllowedProtectedPaths,
 		Feedback:            status.Feedback,
 	}
-	change, err := r.changeFacts(ctx, task, status, container)
+	change, err := r.changeFacts(ctx, task, status, unit)
 	if err != nil {
 		return facts, err
 	}
@@ -411,7 +411,7 @@ func (r *TaskReconciler) facts(ctx context.Context, task *c4v1beta1.Task, status
 		return facts, err
 	}
 
-	if err := r.turnFacts(ctx, task, status, container, &facts); err != nil {
+	if err := r.turnFacts(ctx, task, status, unit, &facts); err != nil {
 		return facts, err
 	}
 
@@ -419,20 +419,20 @@ func (r *TaskReconciler) facts(ctx context.Context, task *c4v1beta1.Task, status
 	// the Task's Workers (sandboxWorkers.Run, #336).
 	facts.Run = run
 
-	if status.Phase == c4v1beta1.TaskChecking && status.Commit != "" {
-		if err := r.checkFacts(ctx, task, status, container, &facts); err != nil {
+	if status.Phase == factoryv1beta1.TaskChecking && status.Commit != "" {
+		if err := r.checkFacts(ctx, task, status, unit, &facts); err != nil {
 			return facts, err
 		}
 	}
 
-	if err := r.ruleFacts(ctx, task, status, container, rules, &facts); err != nil {
+	if err := r.ruleFacts(ctx, task, status, unit, rules, &facts); err != nil {
 		return facts, err
 	}
-	if err := r.pullFacts(ctx, task, container, status, &facts); err != nil {
+	if err := r.pullFacts(ctx, task, unit, status, &facts); err != nil {
 		return facts, err
 	}
 	r.approvalFacts(ctx, task, status, &facts)
-	if err := r.specFacts(ctx, task, status, container, &facts); err != nil {
+	if err := r.specFacts(ctx, task, status, unit, &facts); err != nil {
 		return facts, err
 	}
 	verifyFacts(task, status, &facts)
@@ -443,13 +443,13 @@ func (r *TaskReconciler) facts(ctx context.Context, task *c4v1beta1.Task, status
 // a Crew's Task stops at the Crew's cost cap (#1893), and its runs pause with
 // the Crew's. It returns the Crew's approval rules, for ruleFacts. A Crew
 // that is gone caps and pauses nothing, and has no rules.
-func (r *TaskReconciler) crewFacts(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) crewFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	facts *model.TaskFacts) ([]model.ApprovalRule, error) {
 	crewName := task.Labels[LabelCrew]
 	if crewName == "" {
 		return nil, nil
 	}
-	var crew c4v1beta1.Crew
+	var crew factoryv1beta1.Crew
 	switch err := r.Get(ctx, types.NamespacedName{Namespace: task.Namespace, Name: crewName}, &crew); {
 	case apierrors.IsNotFound(err):
 	case err != nil:
@@ -465,19 +465,19 @@ func (r *TaskReconciler) crewFacts(ctx context.Context, task *c4v1beta1.Task, st
 }
 
 // turnFacts reads, for a Pending Task, whether an earlier Task on its
-// Container holds it up, and whether main is green to start from. A Crew's
+// Unit holds it up, and whether main is green to start from. A Crew's
 // Tasks leave their concurrency to the Crew, and a Benchmark's to the
 // Benchmark, as they merge nothing; others take turns. A Benchmark's Task
 // starts from its pinned base, not main's head.
-func (r *TaskReconciler) turnFacts(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, facts *model.TaskFacts) error {
-	if status.Phase != c4v1beta1.TaskPending || task.Spec.Benchmark != nil {
+func (r *TaskReconciler) turnFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, facts *model.TaskFacts) error {
+	if status.Phase != factoryv1beta1.TaskPending || task.Spec.Benchmark != nil {
 		return nil
 	}
 	if task.Labels[LabelCrew] == "" {
-		var tasks c4v1beta1.TaskList
+		var tasks factoryv1beta1.TaskList
 		if err := r.List(ctx, &tasks, client.InNamespace(task.Namespace),
-			client.MatchingFields{indexTaskContainer: container.Name}); err != nil {
+			client.MatchingFields{indexTaskUnit: unit.Name}); err != nil {
 			return err
 		}
 		refs := make([]model.TaskRef, 0, len(tasks.Items))
@@ -490,33 +490,33 @@ func (r *TaskReconciler) turnFacts(ctx context.Context, task *c4v1beta1.Task, st
 		}
 		facts.BlockedBy = model.BlockingTask(task.Name, refs)
 	}
-	if facts.Protected && facts.ContainerReady && facts.BlockedBy == "" {
-		return r.baseFacts(ctx, container, facts)
+	if facts.Protected && facts.UnitReady && facts.BlockedBy == "" {
+		return r.baseFacts(ctx, unit, facts)
 	}
 	return nil
 }
 
 // baseFacts reads the CI state of main's head for the checks main requires,
 // before round 1: round 1 starts only on a green base.
-func (r *TaskReconciler) baseFacts(ctx context.Context, container *c4v1beta1.Container,
+func (r *TaskReconciler) baseFacts(ctx context.Context, unit *factoryv1beta1.Unit,
 	facts *model.TaskFacts) error {
-	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, container.Namespace,
-		container.Spec.GitProviderRef.Name)
+	git, err := gitAccessFor(ctx, r.Client, r.APIReader, r.Git, unit.Namespace,
+		unit.Spec.GitProviderRef.Name)
 	if err != nil {
 		return err
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
-	return engine.ReadBase(gitCtx, git.provider, git.provider.Repository(container.Name),
-		containerCIOf(git.ci, container).CheckContexts, facts)
+	return engine.ReadBase(gitCtx, git.provider, git.provider.Repository(unit.Repository()),
+		unitCIOf(git.ci, unit).CheckContexts, facts)
 }
 
 // checkFacts reads the CI result on the round's commit while the Task is
 // Checking: its state and failed log, and the runs at the commit while it
 // waits, or while a failure may still be the one from before a rerun.
-func (r *TaskReconciler) checkFacts(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container, facts *model.TaskFacts) error {
-	provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, task.Namespace, container.Spec.GitProviderRef.Name)
+func (r *TaskReconciler) checkFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit, facts *model.TaskFacts) error {
+	provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, task.Namespace, unit.Spec.GitProviderRef.Name)
 	if err != nil {
 		return err
 	}
@@ -531,11 +531,11 @@ func (r *TaskReconciler) checkFacts(ctx context.Context, task *c4v1beta1.Task, s
 	if status.PhaseChangedAt != nil {
 		in.CheckingSince = status.PhaseChangedAt.Time
 	}
-	checks, err := engine.ReadChecks(gitCtx, provider, provider.Repository(container.Name), in, facts)
+	checks, err := engine.ReadChecks(gitCtx, provider, provider.Repository(unit.Repository()), in, facts)
 	if err != nil {
 		return err
 	}
-	status.Checks = &c4v1beta1.CheckStatus{Commit: checks.Commit, State: checks.State, URL: checks.URL}
+	status.Checks = &factoryv1beta1.CheckStatus{Commit: checks.Commit, State: checks.State, URL: checks.URL}
 	return nil
 }
 
@@ -543,9 +543,9 @@ func (r *TaskReconciler) checkFacts(ctx context.Context, task *c4v1beta1.Task, s
 // ended while its branch, with main merged in, was checked again: a gated
 // merge merges only with the approval of a review run that still lasts. Asked
 // once those checks passed.
-func (r *TaskReconciler) approvalFacts(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) approvalFacts(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	facts *model.TaskFacts) {
-	if len(task.Spec.AllowedProtectedPaths) > 0 && status.Phase == c4v1beta1.TaskChecking &&
+	if len(task.Spec.AllowedProtectedPaths) > 0 && status.Phase == factoryv1beta1.TaskChecking &&
 		status.MergeWhenChecksPass && facts.Checks == ports.CheckSuccess {
 		facts.ApprovalEnded = r.reviewRun(ctx, task, status) == nil
 	}
@@ -572,12 +572,12 @@ func (r *TaskReconciler) runnerPodFate(ctx context.Context, namespace, runner st
 
 // noFreeSlot reports whether the Task must wait for an agent slot: all are taken,
 // or a Task that has waited longer goes first.
-func (r *TaskReconciler) noFreeSlot(ctx context.Context, task *c4v1beta1.Task) (bool, error) {
+func (r *TaskReconciler) noFreeSlot(ctx context.Context, task *factoryv1beta1.Task) (bool, error) {
 	held, err := r.slotHolders(ctx)
 	if err != nil {
 		return false, err
 	}
-	var tasks c4v1beta1.TaskList
+	var tasks factoryv1beta1.TaskList
 	if err := r.List(ctx, &tasks); err != nil {
 		return false, err
 	}
@@ -682,8 +682,8 @@ func waitsSuspended(sandbox *unstructured.Unstructured) bool {
 // and whether the Git host says it merges: an approved change merges only on
 // checks that ran against the main it merges into, and a review starts only
 // on a branch that has main (#303).
-func (r *TaskReconciler) pullFacts(ctx context.Context, task *c4v1beta1.Task, container *c4v1beta1.Container,
-	status *c4v1beta1.TaskStatus, facts *model.TaskFacts) error {
+func (r *TaskReconciler) pullFacts(ctx context.Context, task *factoryv1beta1.Task, unit *factoryv1beta1.Unit,
+	status *factoryv1beta1.TaskStatus, facts *model.TaskFacts) error {
 	if task.Spec.Benchmark != nil {
 		// A Benchmark's Task stays on its pinned base and never merges:
 		// whether main moved, or would conflict, is nothing to it.
@@ -692,7 +692,7 @@ func (r *TaskReconciler) pullFacts(ctx context.Context, task *c4v1beta1.Task, co
 	if !engine.PullWanted(int(status.PullRequest), *facts) {
 		return nil
 	}
-	provider, repo, err := r.gitRepo(ctx, container)
+	provider, repo, err := r.gitRepo(ctx, unit)
 	if err != nil {
 		return err
 	}
@@ -702,13 +702,13 @@ func (r *TaskReconciler) pullFacts(ctx context.Context, task *c4v1beta1.Task, co
 }
 
 // runRole is the role of the sandbox a phase waits on.
-func runRole(phase c4v1beta1.TaskPhase) string {
+func runRole(phase factoryv1beta1.TaskPhase) string {
 	switch phase {
-	case c4v1beta1.TaskImplementing:
+	case factoryv1beta1.TaskImplementing:
 		return model.RoleImplementer
-	case c4v1beta1.TaskReviewing:
+	case factoryv1beta1.TaskReviewing:
 		return model.RoleReviewer
-	case c4v1beta1.TaskVerifying:
+	case factoryv1beta1.TaskVerifying:
 		return model.RoleVerifier
 	}
 	return ""
@@ -717,51 +717,51 @@ func runRole(phase c4v1beta1.TaskPhase) string {
 // taskRunRole is the role whose run task waits on in phase: a Plan, Triage
 // or Score Task's planner, triager or judge while Implementing, else
 // runRole's.
-func taskRunRole(task *c4v1beta1.Task, phase c4v1beta1.TaskPhase) string {
-	if phase == c4v1beta1.TaskImplementing {
+func taskRunRole(task *factoryv1beta1.Task, phase factoryv1beta1.TaskPhase) string {
+	if phase == factoryv1beta1.TaskImplementing {
 		switch task.Spec.Kind {
-		case c4v1beta1.TaskPlan:
+		case factoryv1beta1.TaskPlan:
 			return model.RolePlanner
-		case c4v1beta1.TaskTriage:
+		case factoryv1beta1.TaskTriage:
 			return model.RoleTriager
-		case c4v1beta1.TaskScore:
+		case factoryv1beta1.TaskScore:
 			return model.RoleScorer
 		}
 	}
 	return runRole(phase)
 }
 
-func sandboxName(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, role string) string {
+func sandboxName(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, role string) string {
 	return model.SandboxName(task.Name, int(status.Round), int(status.Restarts), role,
 		int(status.ReviewAttempts+status.ReviewAgains)+1, int(status.Reruns))
 }
 
-// adoptTask has the Container adopt task, unless a Benchmark made it: then it
+// adoptTask has the Unit adopt task, unless a Benchmark made it: then it
 // is its Benchmark's, which gave it these labels.
-func adoptTask(ctx context.Context, c client.Client, scheme *runtime.Scheme, container *c4v1beta1.Container,
-	task *c4v1beta1.Task, labels map[string]string) error {
+func adoptTask(ctx context.Context, c client.Client, scheme *runtime.Scheme, unit *factoryv1beta1.Unit,
+	task *factoryv1beta1.Task, labels map[string]string) error {
 	if task.Spec.Benchmark != nil {
 		return nil
 	}
-	return adopt(ctx, c, scheme, container, task, labels)
+	return adopt(ctx, c, scheme, unit, task, labels)
 }
 
-// pushesNothing reports whether t holds no other Task on its Container up: a
+// pushesNothing reports whether t holds no other Task on its Unit up: a
 // Triage or a Score Task pushes nothing, and a Benchmark's Task merges
 // nothing.
-func pushesNothing(t *c4v1beta1.Task) bool {
-	return t.Spec.Kind == c4v1beta1.TaskTriage || t.Spec.Kind == c4v1beta1.TaskScore || t.Spec.Benchmark != nil
+func pushesNothing(t *factoryv1beta1.Task) bool {
+	return t.Spec.Kind == factoryv1beta1.TaskTriage || t.Spec.Kind == factoryv1beta1.TaskScore || t.Spec.Benchmark != nil
 }
 
-func isFinal(phase c4v1beta1.TaskPhase) bool {
-	return phase == c4v1beta1.TaskMerged || phase == c4v1beta1.TaskFailed || phase == c4v1beta1.TaskApproved
+func isFinal(phase factoryv1beta1.TaskPhase) bool {
+	return phase == factoryv1beta1.TaskMerged || phase == factoryv1beta1.TaskFailed || phase == factoryv1beta1.TaskApproved
 }
 
 // failedNoCI reports whether a Task failed through its CI runner's fault (CI
 // never reported on its commit, or the runner ran out of room), so it costs
 // its issue no try.
-func failedNoCI(status *c4v1beta1.TaskStatus) bool {
-	if status.Phase != c4v1beta1.TaskFailed {
+func failedNoCI(status *factoryv1beta1.TaskStatus) bool {
+	if status.Phase != factoryv1beta1.TaskFailed {
 		return false
 	}
 	cond := meta.FindStatusCondition(status.Conditions, ConditionSucceeded)
@@ -771,8 +771,8 @@ func failedNoCI(status *c4v1beta1.TaskStatus) bool {
 // failedUnseen reports whether a Task failed because its agent said it
 // can't see the issue (model.ReasonIssueUnseen), which model.TryCounter lets
 // cost its issue no try once.
-func failedUnseen(status *c4v1beta1.TaskStatus) bool {
-	if status.Phase != c4v1beta1.TaskFailed {
+func failedUnseen(status *factoryv1beta1.TaskStatus) bool {
+	if status.Phase != factoryv1beta1.TaskFailed {
 		return false
 	}
 	cond := meta.FindStatusCondition(status.Conditions, ConditionSucceeded)
@@ -786,12 +786,12 @@ func (r *TaskReconciler) now() time.Time {
 	return time.Now()
 }
 
-func (r *TaskReconciler) progress(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) progress(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	s metav1.ConditionStatus, reason, message string) {
 	setCondition(&status.Conditions, task.Generation, ConditionProgressing, s, reason, message)
 }
 
-func (r *TaskReconciler) writeStatus(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus) error {
+func (r *TaskReconciler) writeStatus(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus) error {
 	status.ObservedGeneration = task.Generation
 	if status.Phase != task.Status.Phase || status.PhaseChangedAt == nil {
 		now := metav1.NewTime(r.now())
@@ -812,7 +812,7 @@ func (r *TaskReconciler) writeStatus(ctx context.Context, task *c4v1beta1.Task, 
 
 // recordTransition adds the Task's current phase, round and Progressing reason to
 // its timeline when they changed.
-func recordTransition(status *c4v1beta1.TaskStatus, now time.Time) []c4v1beta1.TaskTransition {
+func recordTransition(status *factoryv1beta1.TaskStatus, now time.Time) []factoryv1beta1.TaskTransition {
 	next := model.Transition{At: now, Phase: string(status.Phase), Round: int(status.Round)}
 	if cond := meta.FindStatusCondition(status.Conditions, ConditionProgressing); cond != nil {
 		next.Reason, next.Message = cond.Reason, cond.Message
@@ -826,9 +826,9 @@ func recordTransition(status *c4v1beta1.TaskStatus, now time.Time) []c4v1beta1.T
 	if !added {
 		return status.History
 	}
-	out := make([]c4v1beta1.TaskTransition, 0, len(recorded))
+	out := make([]factoryv1beta1.TaskTransition, 0, len(recorded))
 	for _, tr := range recorded {
-		out = append(out, c4v1beta1.TaskTransition{At: metav1.NewTime(tr.At), Phase: c4v1beta1.TaskPhase(tr.Phase),
+		out = append(out, factoryv1beta1.TaskTransition{At: metav1.NewTime(tr.At), Phase: factoryv1beta1.TaskPhase(tr.Phase),
 			Round: int32(tr.Round), Reason: tr.Reason, Message: tr.Message})
 	}
 	return out
@@ -843,11 +843,11 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}
 		return nil
 	})
-	// A Container becoming Ready, or a Task finishing, can start the Tasks waiting on it.
-	containerTasks := func(ctx context.Context, ns, container string) []reconcile.Request {
-		var tasks c4v1beta1.TaskList
+	// A Unit becoming Ready, or a Task finishing, can start the Tasks waiting on it.
+	unitTasks := func(ctx context.Context, ns, unit string) []reconcile.Request {
+		var tasks factoryv1beta1.TaskList
 		if err := mgr.GetClient().List(ctx, &tasks, client.InNamespace(ns),
-			client.MatchingFields{indexTaskContainer: container}); err != nil {
+			client.MatchingFields{indexTaskUnit: unit}); err != nil {
 			return nil
 		}
 		var reqs []reconcile.Request
@@ -858,21 +858,21 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}
 		return reqs
 	}
-	fromContainer := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
-		return containerTasks(ctx, obj.GetNamespace(), obj.GetName())
+	fromUnit := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
+		return unitTasks(ctx, obj.GetNamespace(), obj.GetName())
 	})
 	fromTask := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
-		task, ok := obj.(*c4v1beta1.Task)
+		task, ok := obj.(*factoryv1beta1.Task)
 		if !ok {
 			return nil
 		}
-		return containerTasks(ctx, task.Namespace, task.Spec.ContainerRef.Name)
+		return unitTasks(ctx, task.Namespace, task.Spec.UnitRef.Name)
 	})
 	// A Crew's cost cap changing, or the Crew going away, resumes its Tasks
 	// waiting at the cap (#1893); a pause of its runs starting or ending
 	// pauses or resumes them.
 	fromCrew := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
-		var tasks c4v1beta1.TaskList
+		var tasks factoryv1beta1.TaskList
 		if err := mgr.GetClient().List(ctx, &tasks, client.InNamespace(obj.GetNamespace()),
 			client.MatchingLabels{LabelCrew: obj.GetName()}); err != nil {
 			return nil
@@ -885,33 +885,33 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}
 		return reqs
 	})
-	// A Brief's pause of its runs starting or ending pauses or resumes its
+	// A Problem's pause of its runs starting or ending pauses or resumes its
 	// planner's.
-	fromBrief := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
-		var tasks c4v1beta1.TaskList
+	fromProblem := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, obj client.Object) []reconcile.Request {
+		var tasks factoryv1beta1.TaskList
 		if err := mgr.GetClient().List(ctx, &tasks, client.InNamespace(obj.GetNamespace()),
-			client.MatchingLabels{c4v1beta1.LabelBrief: obj.GetName()}); err != nil {
+			client.MatchingLabels{factoryv1beta1.LabelProblem: obj.GetName()}); err != nil {
 			return nil
 		}
 		var reqs []reconcile.Request
 		for _, t := range tasks.Items {
-			if t.Spec.Kind == c4v1beta1.TaskPlan && !isFinal(t.Status.Phase) {
+			if t.Spec.Kind == factoryv1beta1.TaskPlan && !isFinal(t.Status.Phase) {
 				reqs = append(reqs, requestFor(t.Namespace, t.Name))
 			}
 		}
 		return reqs
 	})
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&c4v1beta1.Task{}).
+		For(&factoryv1beta1.Task{}).
 		Owns(newSandbox()).
 		Watches(&corev1.Pod{}, podTask, podFinished()).
-		Watches(&c4v1beta1.Container{}, fromContainer, containerPhaseOrStandardRecorded()).
-		Watches(&c4v1beta1.Task{}, fromTask, taskPhaseChanges()).
-		Watches(&c4v1beta1.Crew{}, fromCrew, crewBudgetOrPauseChanges()).
-		Watches(&c4v1beta1.Brief{}, fromBrief, briefPauseChanges()).
-		Watches(&c4v1beta1.Agent{}, handler.EnqueueRequestsFromMapFunc(
+		Watches(&factoryv1beta1.Unit{}, fromUnit, unitPhaseOrStandardRecorded()).
+		Watches(&factoryv1beta1.Task{}, fromTask, taskPhaseChanges()).
+		Watches(&factoryv1beta1.Crew{}, fromCrew, crewBudgetOrPauseChanges()).
+		Watches(&factoryv1beta1.Problem{}, fromProblem, problemPauseChanges()).
+		Watches(&factoryv1beta1.Agent{}, handler.EnqueueRequestsFromMapFunc(
 			func(ctx context.Context, obj client.Object) []reconcile.Request {
-				var tasks c4v1beta1.TaskList
+				var tasks factoryv1beta1.TaskList
 				if err := mgr.GetClient().List(ctx, &tasks, client.InNamespace(obj.GetNamespace())); err != nil {
 					return nil
 				}
@@ -933,19 +933,19 @@ func (r *TaskReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Complete(r)
 }
 
-// gitRepo returns the Provider and repository of a Task's Container.
-func (r *TaskReconciler) gitRepo(ctx context.Context, container *c4v1beta1.Container) (interface {
+// gitRepo returns the Provider and repository of a Task's Unit.
+func (r *TaskReconciler) gitRepo(ctx context.Context, unit *factoryv1beta1.Unit) (interface {
 	ports.GitHost
 	ports.Issues
 	ports.CI
 	ports.AgentAccess
 },
 	ports.Repository, error) {
-	provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, container.Namespace, container.Spec.GitProviderRef.Name)
+	provider, err := providerFor(ctx, r.Client, r.APIReader, r.Git, unit.Namespace, unit.Spec.GitProviderRef.Name)
 	if err != nil {
 		return nil, ports.Repository{}, err
 	}
-	return provider, provider.Repository(container.Name), nil
+	return provider, provider.Repository(unit.Repository()), nil
 }
 
 func (r *TaskReconciler) gitTimeout() time.Duration {

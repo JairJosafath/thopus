@@ -1,4 +1,4 @@
-"""{{ .DisplayName }}: the {{ .Container }} {{ .Type }} of {{ .SoftwareSystem }}."""
+"""{{ .DisplayName }}: the {{ .Unit }} {{ .Type }} of {{ .Problem }}."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -15,8 +15,8 @@ from fastapi import APIRouter, Depends, FastAPI
 from app import auth, logs
 {{- end }}
 
-CONTAINER = "{{ .Container }}"
-SOFTWARE_SYSTEM = "{{ .SoftwareSystem }}"
+UNIT = "{{ .Unit }}"
+PROBLEM = "{{ .Problem }}"
 
 
 @asynccontextmanager
@@ -46,7 +46,7 @@ api = APIRouter(dependencies=[Depends(auth.verified_claims)])
 @api.get("/")
 def root() -> dict[str, str]:
     """Name this container and its software system."""
-    return {"container": CONTAINER, "softwareSystem": SOFTWARE_SYSTEM}
+    return {"unit": UNIT, "problem": PROBLEM}
 
 
 @api.get("/me")

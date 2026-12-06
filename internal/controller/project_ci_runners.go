@@ -38,7 +38,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -100,7 +100,7 @@ func (p *ciPool) backoff(base time.Duration, now time.Time) time.Duration {
 // GitProviders, and an error to retry with when a host gave no token.
 type ciRunners struct {
 	recheck   time.Duration
-	providers []c4v1beta1.GitProvider
+	providers []factoryv1beta1.GitProvider
 	retry     error
 }
 
@@ -108,14 +108,14 @@ type ciRunners struct {
 type poolKey struct{ provider, label string }
 
 // runnerPool is the runners p's ci block keeps, its one member's; nil when
-// it keeps none (c4v1beta1.GitProviderSpec.RunnerPool).
-func runnerPool(p *c4v1beta1.GitProvider) *c4v1beta1.RunnerPoolSpec {
+// it keeps none (factoryv1beta1.GitProviderSpec.RunnerPool).
+func runnerPool(p *factoryv1beta1.GitProvider) *factoryv1beta1.RunnerPoolSpec {
 	return p.Spec.RunnerPool()
 }
 
 // gitNamespacesOf are the in-cluster namespaces of the providers' Git hosts,
 // sorted, each once: what a fenced pod may reach besides DNS and public HTTPS.
-func gitNamespacesOf(providers []c4v1beta1.GitProvider) []string {
+func gitNamespacesOf(providers []factoryv1beta1.GitProvider) []string {
 	var namespaces []string
 	for _, p := range providers {
 		u, err := url.Parse(p.Spec.URL)
@@ -165,9 +165,9 @@ func (r *ProjectReconciler) runnerBackoffBase() time.Duration {
 // returned recheck says when the next record expires or a backoff ends,
 // zero for none, and the namespace's GitProviders are returned for
 // ensurePackagesActions.
-func (r *ProjectReconciler) ensureCIRunners(ctx context.Context, project *c4v1beta1.Project,
-	status *c4v1beta1.ProjectStatus) (ciRunners, error) {
-	var providers c4v1beta1.GitProviderList
+func (r *ProjectReconciler) ensureCIRunners(ctx context.Context, project *factoryv1beta1.Project,
+	status *factoryv1beta1.ProjectStatus) (ciRunners, error) {
+	var providers factoryv1beta1.GitProviderList
 	if err := r.List(ctx, &providers, client.InNamespace(project.Namespace)); err != nil {
 		return ciRunners{}, err
 	}
@@ -268,12 +268,12 @@ func (r *ProjectReconciler) ensureCIRunners(ctx context.Context, project *c4v1be
 // ciEnvironments are the namespace's TestEnvironments with a ci block, a
 // local one's size of 0 included, so the pool trims its idle pods to none;
 // a remote one's label clashes as a local one's does, and it keeps no pod.
-func (r *ProjectReconciler) ciEnvironments(ctx context.Context, ns string) ([]c4v1beta1.TestEnvironment, error) {
-	var list c4v1beta1.TestEnvironmentList
+func (r *ProjectReconciler) ciEnvironments(ctx context.Context, ns string) ([]factoryv1beta1.TestEnvironment, error) {
+	var list factoryv1beta1.TestEnvironmentList
 	if err := r.List(ctx, &list, client.InNamespace(ns)); err != nil {
 		return nil, err
 	}
-	return slices.DeleteFunc(list.Items, func(e c4v1beta1.TestEnvironment) bool {
+	return slices.DeleteFunc(list.Items, func(e factoryv1beta1.TestEnvironment) bool {
 		return e.Spec.CI == nil
 	}), nil
 }
@@ -284,10 +284,10 @@ func (r *ProjectReconciler) ciEnvironments(ctx context.Context, ns string) ([]c4
 // first of runners, p's ci block's, and run the jobs on the environment's
 // image and devices. A label runners names already is a clash, said in the
 // second value.
-func envRunnerPool(p *c4v1beta1.GitProvider, runners []c4v1beta1.CIRunnerSpec, env *c4v1beta1.TestEnvironment,
+func envRunnerPool(p *factoryv1beta1.GitProvider, runners []factoryv1beta1.CIRunnerSpec, env *factoryv1beta1.TestEnvironment,
 	pullSecrets []string) (runnerPodInput, string) {
 	label := model.EnvRunnerLabel(env.Name)
-	if slices.ContainsFunc(runners, func(r c4v1beta1.CIRunnerSpec) bool { return r.Label == label }) {
+	if slices.ContainsFunc(runners, func(r factoryv1beta1.CIRunnerSpec) bool { return r.Label == label }) {
 		return runnerPodInput{}, fmt.Sprintf("%s: label %s is test environment %s's, and its ci block names it too",
 			p.Name, label, env.Name)
 	}
@@ -301,7 +301,7 @@ func envRunnerPool(p *c4v1beta1.GitProvider, runners []c4v1beta1.CIRunnerSpec, e
 	local := env.Spec.Local
 	return runnerPodInput{
 		namespace: env.Namespace, provider: p.Name, gitURL: p.Spec.URL, tokenSecret: ciRunnerTokenSecret(p.Name),
-		runner: c4v1beta1.CIRunnerSpec{Label: label, Image: image, Size: env.Spec.CI.Size,
+		runner: factoryv1beta1.CIRunnerSpec{Label: label, Image: image, Size: env.Spec.CI.Size,
 			Resources: withDevices(local.Resources, local.Devices)},
 		pullSecrets: pullSecrets,
 		env: &envRunnerInput{image: local.Image, runtimeClassName: local.RuntimeClassName,
@@ -481,7 +481,7 @@ func (r *ProjectReconciler) trimPools(ctx context.Context, pools map[poolKey]*ci
 }
 
 // fillPools creates the pods each pool not held is short of, pools in name order.
-func (r *ProjectReconciler) fillPools(ctx context.Context, project *c4v1beta1.Project, pools map[poolKey]*ciPool) error {
+func (r *ProjectReconciler) fillPools(ctx context.Context, project *factoryv1beta1.Project, pools map[poolKey]*ciPool) error {
 	log := logf.FromContext(ctx)
 	for _, key := range sortedPoolKeys(pools) {
 		pool := pools[key]
@@ -574,7 +574,7 @@ func (r *ProjectReconciler) deleteCINetwork(ctx context.Context, ns string) erro
 
 // ensureRunnerTokenSecret writes a GitProvider's runner registration token to
 // the Secret the pool's init containers read.
-func (r *ProjectReconciler) ensureRunnerTokenSecret(ctx context.Context, project *c4v1beta1.Project,
+func (r *ProjectReconciler) ensureRunnerTokenSecret(ctx context.Context, project *factoryv1beta1.Project,
 	provider, token string) error {
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{
 		Name: ciRunnerTokenSecret(provider), Namespace: project.Namespace}}
@@ -586,7 +586,7 @@ func (r *ProjectReconciler) ensureRunnerTokenSecret(ctx context.Context, project
 }
 
 // ensureCINetwork fences the pool's pods and gives them the job.env ConfigMap.
-func (r *ProjectReconciler) ensureCINetwork(ctx context.Context, project *c4v1beta1.Project, gitNamespaces []string) error {
+func (r *ProjectReconciler) ensureCINetwork(ctx context.Context, project *factoryv1beta1.Project, gitNamespaces []string) error {
 	env := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: CIJobEnvConfigMap, Namespace: project.Namespace}}
 	if err := r.createOrUpdateUncached(ctx, env, func() error {
 		env.Labels = projectLabels(project.Namespace)

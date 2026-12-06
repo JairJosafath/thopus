@@ -119,17 +119,17 @@ func HasAlertMarker(body, source, key string) bool {
 	return slices.Contains(outsideAlertData(body), AlertMarker(source, key))
 }
 
-// AlertDeployed is one target a Container's release runs at.
+// AlertDeployed is one target a Unit's release runs at.
 type AlertDeployed struct {
 	Target, Version, Health string
 }
 
 // AlertIssueFacts are what the operator knows of an alert it files.
 type AlertIssueFacts struct {
-	// Source is the AlertSource and Type its type; Container the Container
+	// Source is the AlertSource and Type its type; Unit the Unit
 	// the alert belongs to.
-	Source, Type, Container string
-	// Deployed is what the Container's status says runs where.
+	Source, Type, Unit string
+	// Deployed is what the Unit's status says runs where.
 	Deployed []AlertDeployed
 	// At is when the operator took the delivery.
 	At time.Time
@@ -142,7 +142,7 @@ func AlertIssue(a Alert, f AlertIssueFacts) (title, body string) {
 	title = "Alert: " + alertTitleText(a.Name)
 	var s strings.Builder
 	fmt.Fprintf(&s, "An alert fired for %s. It came through the AlertSource %s (%s).\n\n",
-		alertLine(f.Container, maxAlertHint), alertLine(f.Source, maxAlertHint), alertLine(f.Type, maxAlertHint))
+		alertLine(f.Unit, maxAlertHint), alertLine(f.Source, maxAlertHint), alertLine(f.Type, maxAlertHint))
 	if a.StartsAt.IsZero() {
 		s.WriteString("- Firing since: the alert doesn't say\n")
 	} else {
@@ -282,16 +282,16 @@ func AlertResolvedComment(a Alert, d AlertDecision, now time.Time) string {
 	return s.String()
 }
 
-// AlertFoldComment is the "and N more" of a Container's day, said on the
+// AlertFoldComment is the "and N more" of a Unit's day, said on the
 // last issue the source filed for it that day. It says what status can know:
 // the alerts it remembers, each once, and for the ones it had no room to
 // remember their deliveries, which may be few alerts delivered often.
 func AlertFoldComment(r AlertFoldReport, source string, s AlertSettings) string {
 	s = s.withDefaults()
-	limit := fmt.Sprintf("the AlertSource %s files at most %d a day for one Container (`spec.dailyLimit`).",
+	limit := fmt.Sprintf("the AlertSource %s files at most %d a day for one Unit (`spec.dailyLimit`).",
 		alertLine(source, maxAlertHint), s.DailyLimit)
 	if r.More == 0 {
-		return fmt.Sprintf("More alerts fired for this Container on %s and filed no issue: %s Its status holds "+
+		return fmt.Sprintf("More alerts fired for this Unit on %s and filed no issue: %s Its status holds "+
 			"%d alerts and had no room to remember these, so it counts their deliveries, %d, and cannot say how "+
 			"many alerts they are.", r.Date, limit, MaxAlertRecords, r.Unrecorded)
 	}
@@ -299,7 +299,7 @@ func AlertFoldComment(r AlertFoldReport, source string, s AlertSettings) string 
 	if r.More == 1 {
 		alerts = "alert"
 	}
-	text := fmt.Sprintf("And %d more %s fired for this Container on %s and filed no issue: %s Its status counts "+
+	text := fmt.Sprintf("And %d more %s fired for this Unit on %s and filed no issue: %s Its status counts "+
 		"each of them.", r.More, alerts, r.Date, limit)
 	if r.Unrecorded > 0 {
 		text += fmt.Sprintf(" It holds %d alerts and had no room to remember others: of those it counts the "+

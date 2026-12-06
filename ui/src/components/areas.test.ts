@@ -11,7 +11,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoFactory, demoHealth } from '../demo/factoryFixture'
 import { demoStory } from '../demo/fixture'
-import type { ContainerWriter } from '../k8s/containers'
+import type { UnitWriter } from '../k8s/units'
 import type { FactoryHealth, HealthSample } from '../k8s/health'
 import type { Connection } from '../k8s/sources'
 import { FixedNow, UrlContext, type SetUrl, type UrlState } from '../lib/hooks'
@@ -29,7 +29,7 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const NOW = Date.parse('2026-06-01T12:00:00Z')
-const live: Connection = { phase: 'live', loaded: true, problems: [] }
+const live: Connection = { phase: 'live', loaded: true, troubles: [] }
 
 let root: Root | undefined
 let host: HTMLElement | undefined
@@ -51,7 +51,7 @@ async function render(node: ReactNode, url: Partial<UrlState> = {}) {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  const state: UrlState = { demo: true, view: 'context', ...url }
+  const state: UrlState = { demo: true, ...url }
   await act(async () =>
     root!.render(
       createElement(
@@ -119,7 +119,7 @@ describe('Work', () => {
 
 describe('Loop', () => {
   const loop = () =>
-    createElement(LoopArea, { data: demoStory(NOW), title: 'Webshop', loaded: true, problems: [], setUrl: () => {} })
+    createElement(LoopArea, { data: demoStory(NOW), title: 'Webshop', loaded: true, troubles: [], setUrl: () => {} })
   const current = () => [...document.querySelectorAll('.loop-node[aria-current="true"]')]
 
   it('opens on the first review point with items, its node marked and its items beside the ring', async () => {
@@ -148,7 +148,7 @@ describe('Loop', () => {
 })
 
 describe('Needs you', () => {
-  const writer = {} as ContainerWriter
+  const writer = {} as UnitWriter
   const story = demoStory(NOW)
   const items = needs({ ...story, projects: story.project ? [story.project] : [] })
   const area = () =>
@@ -156,7 +156,7 @@ describe('Needs you', () => {
       items,
       projects: story.project ? [story.project] : [],
       loaded: true,
-      problems: [],
+      troubles: [],
       setUrl: () => {},
       writer,
     })
@@ -175,10 +175,10 @@ describe('Needs you', () => {
 
   it('shows only the items of the chip pressed, and all again from All', async () => {
     await render(area())
-    await act(async () => byText<HTMLButtonElement>('.chips .chip', /^Container/).click())
-    expect(shown().every((s) => s?.startsWith('Container '))).toBe(true)
-    expect(shown().length).toBe(items.filter((i) => i.kind === 'Container').length)
-    expect(byText('.chips .chip', /^Container/).getAttribute('aria-pressed')).toBe('true')
+    await act(async () => byText<HTMLButtonElement>('.chips .chip', /^Unit/).click())
+    expect(shown().every((s) => s?.startsWith('Unit '))).toBe(true)
+    expect(shown().length).toBe(items.filter((i) => i.kind === 'Unit').length)
+    expect(byText('.chips .chip', /^Unit/).getAttribute('aria-pressed')).toBe('true')
     await act(async () => byText<HTMLButtonElement>('.chips .chip', /^All/).click())
     expect(shown()).toHaveLength(items.length)
   })
@@ -217,7 +217,7 @@ describe('Needs you', () => {
 })
 
 function order(kind: string) {
-  return ['Brief', 'Container', 'Task', 'Crew'].indexOf(kind)
+  return ['Problem', 'Unit', 'Task', 'Crew'].indexOf(kind)
 }
 
 describe('Story', () => {
@@ -230,13 +230,13 @@ describe('Story', () => {
       createElement(PanelToggle, { open, onToggle: setOpen }),
       createElement(StoryWorkspace, {
         open,
-        stage: createElement('section', { className: 'stage' }, 'The diagram'),
+        stage: createElement('section', { className: 'stage' }, 'The list'),
         side: createElement('p', null, 'Who’s working'),
       }),
     )
   }
 
-  it('folds the side panel so the diagram takes the width, and remembers it', async () => {
+  it('folds the side panel so the list takes the width, and remembers it', async () => {
     const { host } = await render(createElement(Story))
     const toggle = byText<HTMLButtonElement>('button', 'Hide the panel')
     const panel = host.querySelector<HTMLElement>('#story-panel')!
@@ -262,7 +262,7 @@ describe('Factory', () => {
         connection: live,
         health: demoHealth(NOW),
         healthLoaded: true,
-        healthProblems: [],
+        healthTroubles: [],
         onSelectTask: () => {},
       }),
     )
@@ -285,7 +285,7 @@ describe('Factory', () => {
         connection: live,
         health,
         healthLoaded: true,
-        healthProblems: [],
+        healthTroubles: [],
         onSelectTask: () => {},
       }),
     )

@@ -72,7 +72,7 @@
   font-size: 12.5px;
 }
 
-.account-problem {
+.account-trouble {
   color: var(--error);
   font-size: 12.5px;
 }
@@ -89,39 +89,6 @@
   font-size: 12.5px;
 }
 
-.picker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.picker-label {
-  color: var(--text-3);
-}
-
-.picker select {
-  appearance: none;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text);
-  background-color: var(--surface);
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--text-3) 50%),
-    linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
-  background-position:
-    calc(100% - 15px) 50%,
-    calc(100% - 10px) 50%;
-  background-size: 5px 5px;
-  background-repeat: no-repeat;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  padding: 6px 30px 6px 10px;
-  max-width: 260px;
-  cursor: pointer;
-}
-
 .banner {
   display: flex;
   align-items: flex-start;
@@ -133,19 +100,19 @@
   line-height: 1.45;
 }
 
-.banner-problem {
+.banner-trouble {
   color: var(--text);
   background: var(--error-bg);
   border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
 }
 
-.banner-problem > svg {
+.banner-trouble > svg {
   color: var(--error);
   flex: none;
   margin-top: 2px;
 }
 
-.banner-problem p + p {
+.banner-trouble p + p {
   margin-top: 4px;
 }
 
@@ -201,28 +168,6 @@
   color: var(--text-2);
 }
 
-.hero-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  font-size: 13.5px;
-  color: var(--text-2);
-}
-
-.hero-summary-label {
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-3);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 3px 8px;
-  border-radius: 999px;
-}
-
 .stats {
   display: flex;
   gap: 10px;
@@ -271,62 +216,12 @@
   border-bottom: 1px solid var(--border);
 }
 
-.tablist {
-  display: flex;
-  gap: 4px;
+/* The Story's bar over its list: the panel's toggle, at the end. */
+.story-bar {
+  justify-content: flex-end;
+  padding-top: 8px;
 }
 
-.tab {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: -1px;
-  padding: 12px 14px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 550;
-  color: var(--text-3);
-  cursor: pointer;
-}
-
-.tab:hover:not(:disabled) {
-  color: var(--text);
-}
-
-.tab:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.tab[aria-selected='true'] {
-  color: var(--text);
-  border-bottom-color: var(--c4-system);
-}
-
-.tab-step {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-3);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-}
-
-.tab[aria-selected='true'] .tab-step {
-  color: #fff;
-  background: var(--c4-system);
-  border-color: transparent;
-}
-
-/* The Story's tools beside its views: the system picker and the panel's toggle. */
 .tabs-tools {
   display: flex;
   flex-wrap: wrap;
@@ -373,6 +268,78 @@
   color: var(--text-2);
 }
 
+/* The Story's list: each Problem with its Units (ProblemList.tsx). */
+.problem-groups,
+.unit-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.problem-groups {
+  gap: 18px;
+}
+
+.problem-group + .problem-group {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.problem-group-head,
+.unit-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.problem-group-title {
+  font-size: 15px;
+  font-weight: 620;
+}
+
+.problem-group-text,
+.unit-row-text {
+  max-width: 82ch;
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.unit-rows {
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.unit-row {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.unit-row-title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.unit-row-facts {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 2px 8px;
+  margin: 6px 0 0;
+  font-size: 12.5px;
+}
+
+.unit-row-facts dt {
+  color: var(--text-3);
+}
+
+.unit-row-facts dd {
+  margin: 0;
+}
+
 .placeholder {
   display: grid;
   place-items: center;
@@ -385,31 +352,13 @@
   text-align: center;
 }
 
-.loose-ends {
-  margin-top: 16px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--waiting-bg);
-  font-size: 13px;
-}
-
-.loose-ends .section-title {
-  margin-top: 0;
-  color: var(--waiting);
-}
-
-.loose-ends ul {
-  margin: 0;
-  padding-left: 18px;
-}
-
 .side {
   display: grid;
   gap: 16px;
   min-width: 0;
 }
 
-/* The Story's side panel folded: the diagram takes the width. */
+/* The Story's side panel folded: the list takes the width. */
 .story-workspace.panel-folded {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -418,7 +367,7 @@
   display: none;
 }
 
-/* The Story's project header, kept short so the diagram fills the screen. */
+/* The Story's project header, kept short so the list fills the screen. */
 .hero-compact {
   padding-top: 18px;
   padding-bottom: 14px;
@@ -431,10 +380,6 @@
 
 .hero-compact .hero-desc {
   font-size: 14px;
-}
-
-.hero-compact .hero-summary {
-  margin-top: 6px;
 }
 
 .versions p {
@@ -483,10 +428,6 @@
 }
 
 @media (max-width: 640px) {
-  .picker select {
-    max-width: 150px;
-  }
-
   .hero {
     padding-top: 20px;
   }
@@ -514,11 +455,6 @@
     flex-direction: column;
     gap: 0;
     font-size: 20px;
-  }
-
-  .tab {
-    padding: 10px 8px;
-    font-size: 13.5px;
   }
 
   .workspace {

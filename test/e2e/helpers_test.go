@@ -29,7 +29,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/test/utils"
 )
 
@@ -39,7 +39,7 @@ func key(ns, name string) types.NamespacedName {
 
 func objMeta(ns, name string) metav1.ObjectMeta { return metav1.ObjectMeta{Namespace: ns, Name: name} }
 
-func ref(name string) c4v1beta1.LocalRef { return c4v1beta1.LocalRef{Name: name} }
+func ref(name string) factoryv1beta1.LocalRef { return factoryv1beta1.LocalRef{Name: name} }
 
 // newNamespace creates a namespace for one spec and deletes it afterwards.
 func newNamespace(prefix string) string {

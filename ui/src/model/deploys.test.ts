@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Container, DeployTarget } from '../k8s/types'
+import type { Unit, DeployTarget } from '../k8s/types'
 import {
   approveCommand,
   approvePatch,
@@ -23,18 +23,18 @@ const target = (spec: Partial<DeployTarget['spec']>, status?: DeployTarget['stat
   status,
 })
 
-const container = (deploy: Container['spec']['deploy'], deploys?: NonNullable<Container['status']>['deploys']) =>
+const unit = (deploy: Unit['spec']['deploy'], deploys?: NonNullable<Unit['status']>['deploys']) =>
   ({
     metadata: { name: 'api', namespace: 'shop' },
     spec: {
-      softwareSystemRef: { name: 'store' },
+      problemRef: { name: 'store' },
       type: 'service',
       gitProviderRef: { name: 'gitea' },
       frameworkRef: { name: 'go' },
       deploy,
     },
     status: { deploys },
-  }) as Container
+  }) as Unit
 
 describe('memberOf', () => {
   it('names the github member and its repository', () => {
@@ -100,7 +100,7 @@ describe('readinessOf', () => {
 
 describe('deploysOf', () => {
   it('lists spec.deploy in order with its status, the version awaiting approval, then a status left from a removed entry', () => {
-    const c = container(
+    const c = unit(
       [{ target: 'staging' }, { target: 'prod', after: 'staging', approved: 'v1.2.0' }],
       [
         { target: 'gone', phase: 'Deployed', version: 'v1.0.0' },
@@ -116,17 +116,17 @@ describe('deploysOf', () => {
   })
 
   it('awaits nothing while an entry waits for another reason', () => {
-    const c = container(
+    const c = unit(
       [{ target: 'prod' }],
       [{ target: 'prod', phase: 'Waiting', wantedVersion: 'v1', reason: 'WaitingForPrevious' }],
     )
     expect(deploysOf(c)[0].awaiting).toBeUndefined()
   })
 
-  it('finds the Containers that ship to a target', () => {
-    const a = container([{ target: 'prod' }])
-    const b = container([{ target: 'staging' }])
-    expect(shippingTo('prod', [a, b, container(undefined)])).toEqual([a])
+  it('finds the Units that ship to a target', () => {
+    const a = unit([{ target: 'prod' }])
+    const b = unit([{ target: 'staging' }])
+    expect(shippingTo('prod', [a, b, unit(undefined)])).toEqual([a])
   })
 })
 
@@ -149,20 +149,20 @@ describe('the approval', () => {
 
   it('is the same patch as a kubectl line', () => {
     const entry = { target: 'prod', approved: 'v1.2.0' }
-    const c = container([{ target: 'staging' }, entry])
+    const c = unit([{ target: 'staging' }, entry])
     expect(deploysOf(c)[1].entry).toBe(entry)
     expect(approveCommand(c, 1, entry, 'v1.3.0')).toBe(
-      `kubectl -n shop patch container api --type=json -p '${JSON.stringify(approvePatch(1, entry, 'v1.3.0'))}'`,
+      `kubectl -n shop patch unit api --type=json -p '${JSON.stringify(approvePatch(1, entry, 'v1.3.0'))}'`,
     )
   })
 })
 
 describe('sourceOf and githubImage (#1603)', () => {
-  it('fills the source as the operator does: the Container’s name, the folder and /, nothing for the whole repository', () => {
+  it('fills the source as the operator does: the Unit’s name, the folder and /, nothing for the whole repository', () => {
     expect(sourceOf(target({}))).toBeUndefined()
     expect(sourceOf(target({ github: { repository: 'acme/api', source: {} } }))).toEqual({
-      path: '<container>',
-      tagPrefix: '<container>/',
+      path: '<unit>',
+      tagPrefix: '<unit>/',
     })
     expect(sourceOf(target({ github: { repository: 'acme/api', source: { path: 'cli' } } }))).toEqual({
       path: 'cli',
@@ -173,12 +173,12 @@ describe('sourceOf and githubImage (#1603)', () => {
       tagPrefix: '',
     })
     expect(sourceOf(target({ github: { repository: 'acme/api', source: { tagPrefix: '' } } }))).toEqual({
-      path: '<container>',
+      path: '<unit>',
       tagPrefix: '',
     })
   })
 
-  it('names the GHCR image as model.GitHubImage does: lower-cased, the Container’s name unless tagPrefix is ""', () => {
+  it('names the GHCR image as model.GitHubImage does: lower-cased, the Unit’s name unless tagPrefix is ""', () => {
     expect(githubImage(target({ github: { repository: 'Acme/API' } }), 'Orders')).toBe('ghcr.io/acme/api/orders')
     expect(githubImage(target({ github: { repository: 'acme/api', tagPrefix: 'x-' } }), 'orders')).toBe(
       'ghcr.io/acme/api/orders',
@@ -194,12 +194,12 @@ describe('a GitHub Enterprise Server target (#1809)', () => {
   const ghes = target({ github: { url: 'https://ghe.example.com', repository: 'Acme/API' } })
 
   it('builds the releases link and the registry from url, as model.GitHubHostsOf does', () => {
-    expect(githubHosts(ghes)).toEqual({ web: 'https://ghe.example.com', registry: 'containers.ghe.example.com' })
+    expect(githubHosts(ghes)).toEqual({ web: 'https://ghe.example.com', registry: 'units.ghe.example.com' })
     expect(githubReleasesURL(ghes)).toBe('https://ghe.example.com/Acme/API/releases')
-    expect(githubImage(ghes, 'Orders')).toBe('containers.ghe.example.com/acme/api/orders')
+    expect(githubImage(ghes, 'Orders')).toBe('units.ghe.example.com/acme/api/orders')
     const port = target({ github: { url: 'https://ghe.example.com:8443/', repository: 'acme/api', tagPrefix: '' } })
     expect(githubReleasesURL(port)).toBe('https://ghe.example.com:8443/acme/api/releases')
-    expect(githubImage(port)).toBe('containers.ghe.example.com:8443/acme/api')
+    expect(githubImage(port)).toBe('units.ghe.example.com:8443/acme/api')
   })
 
   it('keeps github.com and ghcr.io while url is unset', () => {
@@ -221,7 +221,7 @@ describe('a gitlab target (#1807)', () => {
     expect(gitlabHosts(t)).toEqual({ web: 'https://gitlab.com', registry: 'registry.gitlab.com' })
     expect(gitlabReleasesURL(t)).toBe('https://gitlab.com/Acme/Apps/API/-/releases')
     expect(gitlabImage(t, 'Orders')).toBe('registry.gitlab.com/acme/apps/api/orders')
-    expect(gitlabImage(t)).toBe('registry.gitlab.com/acme/apps/api/<container>')
+    expect(gitlabImage(t)).toBe('registry.gitlab.com/acme/apps/api/<unit>')
   })
 
   it('publishes to the instance at url, a trailing slash or a relative URL root kept, whose registry only the project tells', () => {
@@ -237,8 +237,8 @@ describe('a gitlab target (#1807)', () => {
   it('reads the source as a github target’s, and none when unset', () => {
     expect(sourceOf(gitlab({ project: 'acme/api' }))).toBeUndefined()
     expect(sourceOf(gitlab({ project: 'acme/api', source: {} }))).toEqual({
-      path: '<container>',
-      tagPrefix: '<container>/',
+      path: '<unit>',
+      tagPrefix: '<unit>/',
     })
     expect(sourceOf(gitlab({ project: 'acme/api', source: { path: '.', tagPrefix: 'src-' } }))).toEqual({
       path: '.',

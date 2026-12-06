@@ -25,7 +25,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -33,7 +33,7 @@ import (
 // a token that failed to.
 const tokenRenewRetry = time.Minute
 
-// renewRunToken mints the Container's agent token again while a sandbox
+// renewRunToken mints the Unit's agent token again while a sandbox
 // of the Task runs, once it is within model.TokenRenewBefore of its end, as
 // a run's start does (ensureAgentGit), and the credential that reads the
 // project's other repositories with it (ensureReadGit): the run reads both
@@ -42,12 +42,12 @@ const tokenRenewRetry = time.Minute
 // look again: at the next renewal, tokenRenewRetry after a failure, zero
 // for no run or tokens that don't run out. An old token stays until no
 // sandbox started before the new one runs, as for any renewal.
-func (r *TaskReconciler) renewRunToken(ctx context.Context, status *c4v1beta1.TaskStatus,
-	container *c4v1beta1.Container) time.Duration {
+func (r *TaskReconciler) renewRunToken(ctx context.Context, status *factoryv1beta1.TaskStatus,
+	unit *factoryv1beta1.Unit) time.Duration {
 	if status.Sandbox == "" || isFinal(status.Phase) {
 		return 0
 	}
-	log := logf.FromContext(ctx).WithValues("container", container.Name, "sandbox", status.Sandbox)
+	log := logf.FromContext(ctx).WithValues("unit", unit.Name, "sandbox", status.Sandbox)
 	now := r.now()
 	var again time.Duration
 	soonest := func(d time.Duration) {
@@ -55,20 +55,20 @@ func (r *TaskReconciler) renewRunToken(ctx context.Context, status *c4v1beta1.Ta
 			again = d
 		}
 	}
-	for _, secret := range []string{agentGitSecret(container.Name), agentReadSecret(container.Name)} {
-		expires, err := r.tokenExpires(ctx, container.Namespace, secret)
+	for _, secret := range []string{agentGitSecret(unit.Name), agentReadSecret(unit.Name)} {
+		expires, err := r.tokenExpires(ctx, unit.Namespace, secret)
 		if err != nil {
 			continue
 		}
 		if model.TokenExpiring(expires, now) {
-			provider, repo, err := r.gitRepo(ctx, container)
-			if err == nil && secret == agentGitSecret(container.Name) {
-				_, err = r.ensureAgentGit(ctx, container, provider, repo)
+			provider, repo, err := r.gitRepo(ctx, unit)
+			if err == nil && secret == agentGitSecret(unit.Name) {
+				_, err = r.ensureAgentGit(ctx, unit, provider, repo)
 			} else if err == nil {
-				_, err = r.ensureReadGit(ctx, container, provider)
+				_, err = r.ensureReadGit(ctx, unit, provider)
 			}
 			if err == nil {
-				expires, err = r.tokenExpires(ctx, container.Namespace, secret)
+				expires, err = r.tokenExpires(ctx, unit.Namespace, secret)
 			}
 			if err != nil {
 				log.Error(err, "Failed to mint a running sandbox's token again; trying again", "secret", secret)

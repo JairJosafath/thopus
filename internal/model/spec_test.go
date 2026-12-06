@@ -227,7 +227,7 @@ func TestSpecSteps(t *testing.T) {
 	done := func(result *RunResult) RunState { return RunState{Started: true, Done: true, Result: result} }
 	approved := done(&RunResult{Verdict: VerdictApprove, Summary: "Clear spec."})
 	spec := func(f TaskFacts) TaskFacts {
-		f.Spec, f.Protected, f.ContainerReady, f.Container = true, true, true, "orders-api"
+		f.Spec, f.Protected, f.UnitReady, f.Unit = true, true, true, "orders-api"
 		if f.MaxRounds == 0 {
 			f.MaxRounds = 3
 		}
@@ -343,39 +343,39 @@ func TestNextCrewStepSpec(t *testing.T) {
 		notReady []IssueRejection
 		message  string
 	}{
-		{"a spec needs no criteria yet", CrewFacts{ContainerReady: true, Issues: []Issue{needsSpec(4)}},
+		{"a spec needs no criteria yet", CrewFacts{UnitReady: true, Issues: []Issue{needsSpec(4)}},
 			[]IssueStart{{Issue: 4, Task: "orders-api-4-spec", Attempt: 1, Spec: true}}, nil,
 			"Starting Task orders-api-4-spec for the spec of issue #4"},
-		{"a route picks the reviewer, never the spec writer", CrewFacts{ContainerReady: true, Routes: routes,
+		{"a route picks the reviewer, never the spec writer", CrewFacts{UnitReady: true, Routes: routes,
 			Issues: []Issue{func() Issue { i := needsSpec(4); i.Labels = []string{"kind/api"}; return i }()}},
 			[]IssueStart{{Issue: 4, Task: "orders-api-4-spec", Attempt: 1, Spec: true, Reviewer: "strict"}}, nil, ""},
-		{"in order with ready issues, within parallel", CrewFacts{ContainerReady: true, Parallel: 1,
+		{"in order with ready issues, within parallel", CrewFacts{UnitReady: true, Parallel: 1,
 			Issues: []Issue{{Number: 5, Body: criteria}, needsSpec(4)}},
 			[]IssueStart{{Issue: 4, Task: "orders-api-4-spec", Attempt: 1, Spec: true}}, nil, ""},
-		{"a second try at the spec", CrewFacts{ContainerReady: true, Issues: []Issue{needsSpec(4)},
+		{"a second try at the spec", CrewFacts{UnitReady: true, Issues: []Issue{needsSpec(4)},
 			Tasks: []CrewTask{{Name: "orders-api-4-spec", Issue: 4, Spec: true, Final: true, Failed: true}}},
 			[]IssueStart{{Issue: 4, Task: "orders-api-4-spec-2", Attempt: 2, Spec: true}}, nil, ""},
-		{"the spec's tries are its own", CrewFacts{ContainerReady: true, Issues: []Issue{needsSpec(4)},
+		{"the spec's tries are its own", CrewFacts{UnitReady: true, Issues: []Issue{needsSpec(4)},
 			Tasks: []CrewTask{{Name: "orders-api-4", Issue: 4, Final: true, Failed: true},
 				{Name: "orders-api-4-2", Issue: 4, Final: true, Failed: true},
 				{Name: "orders-api-4-3", Issue: 4, Final: true, Failed: true}}},
 			[]IssueStart{{Issue: 4, Task: "orders-api-4-spec", Attempt: 1, Spec: true}}, nil, ""},
-		{"three failed specs need a person", CrewFacts{ContainerReady: true, Issues: []Issue{needsSpec(4)},
+		{"three failed specs need a person", CrewFacts{UnitReady: true, Issues: []Issue{needsSpec(4)},
 			Tasks: []CrewTask{{Name: "orders-api-4-spec", Issue: 4, Spec: true, Final: true, Failed: true},
 				{Name: "orders-api-4-spec-2", Issue: 4, Spec: true, Final: true, Failed: true},
 				{Name: "orders-api-4-spec-3", Issue: 4, Spec: true, Final: true, Failed: true}}},
 			nil, []IssueRejection{{Issue: 4, Spec: true, Reason: "Agents tried this issue's spec 3 times (Tasks " +
 				"orders-api-4-spec, orders-api-4-spec-2, orders-api-4-spec-3) and failed each time; it needs a person: " +
 				"split it, clarify it, or do it by hand"}}, ""},
-		{"a merged spec is not written again", CrewFacts{ContainerReady: true, Issues: []Issue{needsSpec(4)},
+		{"a merged spec is not written again", CrewFacts{UnitReady: true, Issues: []Issue{needsSpec(4)},
 			Tasks: []CrewTask{{Name: "orders-api-4-spec", Issue: 4, Spec: true, Final: true}}},
 			nil, []IssueRejection{{Issue: 4, Spec: true, Reason: "Task orders-api-4-spec already merged this " +
 				"issue's spec; label it status/ready to build it, or close it"}}, ""},
-		{"after its spec merged, the issue is built from try 1", CrewFacts{ContainerReady: true,
+		{"after its spec merged, the issue is built from try 1", CrewFacts{UnitReady: true,
 			Issues: []Issue{{Number: 4, Body: criteria}},
 			Tasks:  []CrewTask{{Name: "orders-api-4-spec", Issue: 4, Spec: true, Final: true}}},
 			[]IssueStart{{Issue: 4, Task: "orders-api-4", Attempt: 1}}, nil, ""},
-		{"a spec at work keeps its issue", CrewFacts{ContainerReady: true, Parallel: 2,
+		{"a spec at work keeps its issue", CrewFacts{UnitReady: true, Parallel: 2,
 			Issues: []Issue{needsSpec(4)}, Tasks: []CrewTask{{Name: "orders-api-4-spec", Issue: 4, Spec: true}}},
 			nil, nil, "Task orders-api-4-spec is working on issue #4"},
 	}

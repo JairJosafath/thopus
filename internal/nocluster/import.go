@@ -29,7 +29,7 @@ import (
 	utilyaml "k8s.io/apimachinery/pkg/util/yaml"
 	"sigs.k8s.io/yaml"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // Imported is what Import makes of a cluster's export: the two model files
@@ -66,7 +66,7 @@ func Import(data, settings []byte) (Imported, error) {
 	for _, obj := range objs {
 		apiVersion, _ := obj["apiVersion"].(string)
 		kind, _ := obj["kind"].(string)
-		if apiVersion != c4v1beta1.GroupVersion.String() ||
+		if apiVersion != factoryv1beta1.GroupVersion.String() ||
 			!slices.Contains(storyKinds, kind) && !slices.Contains(setupKinds, kind) {
 			skipped[kind]++
 			continue
@@ -104,7 +104,7 @@ func Import(data, settings []byte) (Imported, error) {
 			skipped[kind], strings.ToLower(cmpKind(kind))))
 	}
 	if _, err := Decode(out.Story, out.Setup, settings); err != nil {
-		return Imported{}, fmt.Errorf("the export does not read as a model (a Crew's Agents, a Container's "+
+		return Imported{}, fmt.Errorf("the export does not read as a model (a Crew's Agents, a Unit's "+
 			"catalog entries and GitProvider are exported with it): %w", err)
 	}
 	return out, nil
@@ -163,7 +163,7 @@ func importObject(obj map[string]any) (map[string]any, string) {
 		kept := map[string]any{}
 		for k, v := range values {
 			if key == "annotations" && (strings.HasPrefix(k, "kubectl.kubernetes.io/") ||
-				strings.HasPrefix(k, c4v1beta1.GroupVersion.Group+"/")) {
+				strings.HasPrefix(k, factoryv1beta1.GroupVersion.Group+"/")) {
 				continue
 			}
 			kept[k] = v

@@ -36,14 +36,14 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/test/e2e/standin"
 )
 
 // Four specs on the hello-html page and stand-in agents, against the Kind
 // cluster that make e2e builds: Gitea seeded, the operator deployed and the
 // fixture in testdata/apps applied. They need no model keys and never touch
-// another cluster: a Container is scaffolded, a Brief plans it, a Task goes two
+// another cluster: a Unit is scaffolded, a Problem plans it, a Task goes two
 // rounds to a merge, and a Standard bump reaches main.
 
 var (
@@ -84,7 +84,7 @@ var _ = BeforeSuite(func() {
 	Expect(err).NotTo(HaveOccurred())
 	scheme := runtime.NewScheme()
 	Expect(clientgoscheme.AddToScheme(scheme)).To(Succeed())
-	Expect(c4v1beta1.AddToScheme(scheme)).To(Succeed())
+	Expect(factoryv1beta1.AddToScheme(scheme)).To(Succeed())
 	k8s, err = client.New(cfg, client.Options{Scheme: scheme})
 	Expect(err).NotTo(HaveOccurred())
 

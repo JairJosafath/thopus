@@ -20,7 +20,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const crew: Crew = {
   metadata: { name: 'orders-api', namespace: 'webshop', resourceVersion: '5' },
-  spec: { containerRef: { name: 'orders-api' }, implementer: { name: 'i' }, reviewer: { name: 'r' } },
+  spec: { unitRef: { name: 'orders-api' }, implementer: { name: 'i' }, reviewer: { name: 'r' } },
 }
 // As the API server stores a proposal that names no zone: with UTC written in.
 const proposal: CrewSchedule = { name: 'dependencies', cron: '0 6 * * 1', timeZone: 'UTC', goal: 'Update the deps.' }

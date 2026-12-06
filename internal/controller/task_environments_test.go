@@ -26,7 +26,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 )
@@ -43,7 +43,7 @@ func envVar(pod corev1.PodSpec, name string) *corev1.EnvVar {
 
 // issueTask is a Task named name on a new issue of orders-api whose labels
 // are labels.
-func issueTask(ns, name string, labels ...string) *c4v1beta1.Task {
+func issueTask(ns, name string, labels ...string) *factoryv1beta1.Task {
 	n := gitFake.AddIssue(ns, "orders-api", "Take the extension's pictures", clearIssue,
 		append([]string{model.LabelReady}, labels...))
 	task := newTask(ns, name, "")
@@ -72,7 +72,7 @@ var _ = Describe("Task with a test environment", func() {
 	It("leases the environment its issue's env/ label asks for, gives the sandbox its variables, "+
 		"returns it when the run ends, and gives the reviewer none", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		env := newBrowserEnvironment(ns)
 		mustCreate(newAgent(ns, 3), env, issueTask(ns, "pictures-1", "env/browser"))
 		const run = "pictures-1-r1-implement"
@@ -110,7 +110,7 @@ var _ = Describe("Task with a test environment", func() {
 			&agentrunner.Result{Role: "implement", Commit: "sha-r1", Summary: "Took the pictures."}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "pictures-1")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 			g.Expect(task.Status.Environments).To(BeEmpty())
 			g.Expect(envFake.Returned()).To(ContainElement(ns + "/" + id))
 		}).Should(Succeed())
@@ -129,7 +129,7 @@ var _ = Describe("Task with a test environment", func() {
 
 	It("returns the lease when the run is suspended, and leases again when it resumes", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		env := newBrowserEnvironment(ns)
 		mustCreate(newAgent(ns, 3), env, issueTask(ns, "add-crop", "env/browser"))
 		const run = "add-crop-r1-implement"
@@ -152,7 +152,7 @@ var _ = Describe("Task with a test environment", func() {
 	It("waits for an environment its issue asks for that the project lacks, at no cost, and starts once one is added",
 		func() {
 			ns := newProjectNamespace()
-			readyContainer(ns)
+			readyUnit(ns)
 			mustCreate(newAgent(ns, 3), issueTask(ns, "android-1", "env/android"))
 			waitingFor(ns, "android-1", model.EnvNotInProject)
 			Consistently(func() bool {
@@ -169,17 +169,17 @@ var _ = Describe("Task with a test environment", func() {
 			}, "20s").Should(Succeed())
 		})
 
-	It("goes on without an environment its Standard asks for that the project lacks, and says so on the Container",
+	It("goes on without an environment its Standard asks for that the project lacks, and says so on the Unit",
 		func() {
 			ns := newProjectNamespace()
-			readyContainer(ns)
-			var standard c4v1beta1.Standard
+			readyUnit(ns)
+			var standard factoryv1beta1.Standard
 			Expect(k8sClient.Get(ctx, key(ns, "python-strict"), &standard)).To(Succeed())
 			Expect(patch(&standard, func() { standard.Spec.TestEnvironments = []string{"godot"} })).To(Succeed())
 			Eventually(func(g Gomega) {
-				var container c4v1beta1.Container
-				g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &container)).To(Succeed())
-				cond := condition(container.Status.Conditions, c4v1beta1.ConditionTestEnvironments)
+				var unit factoryv1beta1.Unit
+				g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+				cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionTestEnvironments)
 				g.Expect(cond).NotTo(BeNil())
 				g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
 				g.Expect(cond.Reason).To(Equal(model.EnvNotInProject))
@@ -199,9 +199,9 @@ var _ = Describe("Task with a test environment", func() {
 			godot.Name = "godot"
 			mustCreate(godot)
 			Eventually(func(g Gomega) {
-				var container c4v1beta1.Container
-				g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &container)).To(Succeed())
-				cond := condition(container.Status.Conditions, c4v1beta1.ConditionTestEnvironments)
+				var unit factoryv1beta1.Unit
+				g.Expect(k8sClient.Get(ctx, key(ns, "orders-api"), &unit)).To(Succeed())
+				cond := condition(unit.Status.Conditions, factoryv1beta1.ConditionTestEnvironments)
 				g.Expect(cond).NotTo(BeNil())
 				g.Expect(cond.Status).To(Equal(metav1.ConditionTrue))
 				g.Expect(cond.Reason).To(Equal(model.EnvPresent))
@@ -210,7 +210,7 @@ var _ = Describe("Task with a test environment", func() {
 
 	It("makes a third run wait at the environment's maxLeases of 2", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		env := newBrowserEnvironment(ns)
 		mustCreate(newAgent(ns, 3), env)
 		// A Crew that is gone holds no turn: the three run side by side.

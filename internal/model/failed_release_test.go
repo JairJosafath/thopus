@@ -70,12 +70,12 @@ func TestCheckFailedAnswersRelease(t *testing.T) {
 	stale := NewFailedRelease("v0.3.0", 158, engineTitles, []int{157, 158}, engineTasks())
 	empty := NewFailedRelease("v0.3.0", 158, map[int]string{136: "Lint rules"}, []int{158}, engineTasks())
 	waiting := []FailedIssue{
-		{Container: "engine", Number: 158, Kind: FailedTask, Release: stale},
-		{Container: "engine", Number: 159, Kind: FailedTask, Release: empty},
-		{Container: "engine", Number: 1, Kind: FailedTask},
+		{Unit: "engine", Number: 158, Kind: FailedTask, Release: stale},
+		{Unit: "engine", Number: 159, Kind: FailedTask, Release: empty},
+		{Unit: "engine", Number: 1, Kind: FailedTask},
 	}
 	answer := func(number int, answer string, r *Recommendation) FailedAnswer {
-		return FailedAnswer{Container: "engine", Issue: number, Answer: answer, Why: "Its only change shipped.",
+		return FailedAnswer{Unit: "engine", Issue: number, Answer: answer, Why: "Its only change shipped.",
 			Recommend: r}
 	}
 	closeIt := &Recommendation{Answer: AnswerClose, Why: "Its only change shipped."}
@@ -113,13 +113,13 @@ func TestCheckFailedAnswersRelease(t *testing.T) {
 
 func TestWorkspaceFailedRelease(t *testing.T) {
 	release := NewFailedRelease("v0.3.0", 158, engineTitles, []int{157, 158}, engineTasks()[:4])
-	got, err := marshalDocument(workspaceFailed([]FailedIssue{{Container: "engine", Number: 158,
+	got, err := marshalDocument(workspaceFailed([]FailedIssue{{Unit: "engine", Number: 158,
 		Title: "Prepare v0.3.0", Kind: FailedTask, Reason: "Task `engine-158` failed: its only change shipped",
 		Tries: 1, Release: release}}, nil))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "- container: engine\n  issue: 158\n  title: Prepare v0.3.0\n  kind: failed\n" +
+	want := "- unit: engine\n  issue: 158\n  title: Prepare v0.3.0\n  kind: failed\n" +
 		"  reason: 'Task `engine-158` failed: its only change shipped'\n  tries: 1\n  body: \"\"\n" +
 		"  release:\n    milestone: v0.3.0\n    stopped: \"2026-10-08T15:36:00Z\"\n    merged:\n" +
 		"        - issue: 136\n          title: Lint rules\n          mergedAt: \"2026-10-08T09:00:00Z\"\n" +

@@ -30,7 +30,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -100,7 +100,7 @@ const (
 
 // runConfigAnnotations are the annotations that record agent's configuration
 // on a run's sandbox.
-func runConfigAnnotations(agent *c4v1beta1.Agent) map[string]string {
+func runConfigAnnotations(agent *factoryv1beta1.Agent) map[string]string {
 	return map[string]string{annotationRunAgent: agent.Name, annotationRunHarness: harness(agent),
 		annotationRunModel: agent.Spec.Model}
 }
@@ -236,7 +236,7 @@ func (r *TaskReconciler) withSuspendedFor(run model.RunState) model.RunState {
 // after the write, is only suspended again, and fresh is false. A run whose
 // agent was unavailable waits until agentBack, when the agent is due back
 // (status.agentBackAt, as an unavailable agent's Task always did).
-func (r *TaskReconciler) suspendCurrent(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
+func (r *TaskReconciler) suspendCurrent(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
 	kind suspendKind, agentBack time.Time) (fresh bool, err error) {
 	run, err := runState(ctx, r.Client, task.Namespace, status.Sandbox, status.SandboxPod)
 	if err != nil {
@@ -274,7 +274,7 @@ func (r *TaskReconciler) suspendCurrent(ctx context.Context, task *c4v1beta1.Tas
 // its Progressing reason, Interrupted, Paused or AgentUnavailable, the last
 // with when the agent is due back, after the engine's tick
 // (taskTurn.keptInPlace).
-func (r *TaskReconciler) runSuspended(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, step model.TaskStep) {
+func (r *TaskReconciler) runSuspended(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, step model.TaskStep) {
 	reason, message := model.ReasonPaused, step.Message
 	switch step.Action {
 	case model.ActionSuspendRun:
@@ -310,7 +310,7 @@ func pauseReason(run model.RunState) string {
 
 // runPod is the pod the sandbox's current run started on: the one the
 // operator saw, or the one there now.
-func runPod(status *c4v1beta1.TaskStatus, run model.RunState) string {
+func runPod(status *factoryv1beta1.TaskStatus, run model.RunState) string {
 	if status.SandboxPod != "" {
 		return status.SandboxPod
 	}
@@ -320,7 +320,7 @@ func runPod(status *c4v1beta1.TaskStatus, run model.RunState) string {
 // runCounted reports whether the sandbox's current run is counted already:
 // its sandbox is suspended, which suspendCurrent counted, or the pod it
 // started on is the one suspendCurrent counted before its suspend failed.
-func runCounted(status *c4v1beta1.TaskStatus, run model.RunState) bool {
+func runCounted(status *factoryv1beta1.TaskStatus, run model.RunState) bool {
 	if run.Suspended {
 		return true
 	}
@@ -381,7 +381,7 @@ func (r *TaskReconciler) podRan(ctx context.Context, sandbox *unstructured.Unstr
 	ended := r.now()
 	for _, cs := range pod.Status.ContainerStatuses {
 		if term := cs.State.Terminated; cs.Name == agentContainer && term != nil {
-			if containerLost(term) {
+			if unitLost(term) {
 				return 0, nil
 			}
 			ended = term.FinishedAt.Time
@@ -391,7 +391,7 @@ func (r *TaskReconciler) podRan(ctx context.Context, sandbox *unstructured.Unstr
 }
 
 // runResumed says in the status that step resumed the Task's run in place.
-func (r *TaskReconciler) runResumed(task *c4v1beta1.Task, status *c4v1beta1.TaskStatus, step model.TaskStep) {
+func (r *TaskReconciler) runResumed(task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus, step model.TaskStep) {
 	r.progress(task, status, metav1.ConditionTrue, "Running", fmt.Sprintf("%s in sandbox %s", step.Message, status.Sandbox))
 }
 
@@ -399,8 +399,8 @@ func (r *TaskReconciler) runResumed(task *c4v1beta1.Task, status *c4v1beta1.Task
 // template, given the run's remaining time. The status, which forgets the
 // old pod, is written first: the new pod must not count as a replacement of
 // it.
-func (r *TaskReconciler) resumeInPlace(ctx context.Context, task *c4v1beta1.Task, status *c4v1beta1.TaskStatus,
-	agent *c4v1beta1.Agent, fresh *unstructured.Unstructured) error {
+func (r *TaskReconciler) resumeInPlace(ctx context.Context, task *factoryv1beta1.Task, status *factoryv1beta1.TaskStatus,
+	agent *factoryv1beta1.Agent, fresh *unstructured.Unstructured) error {
 	sandbox := newSandbox()
 	if err := r.Get(ctx, client.ObjectKey{Namespace: task.Namespace, Name: status.Sandbox}, sandbox); err != nil {
 		return err

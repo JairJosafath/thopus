@@ -36,7 +36,7 @@ func TestBuildsImage(t *testing.T) {
 		{"gitea-release", "aws-lambda-ts", TypeService, nil, false},
 		{"aws-fargate-ts", "aws-fargate-ts", TypeService, nil, false},
 		{"", "", TypeService, nil, false},
-		// #1797: the scaffolded aws-fargate-ts ref decides, as a Container
+		// #1797: the scaffolded aws-fargate-ts ref decides, as a Unit
 		// scaffolded before v2.0.0 has no image job; a commit ref counts as
 		// current, and the other builders don't look at the ref.
 		{"gitea-release", "aws-fargate-ts", TypeService,

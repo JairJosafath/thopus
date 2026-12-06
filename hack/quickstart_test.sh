@@ -9,7 +9,7 @@
 # removes the cluster; --dry-run runs nothing; a download whose sha256 isn't
 # the pinned one installs nothing; and what it pins is what the repository
 # pins: the chart's version, the guide's Agent Sandbox, the Makefile's Helm,
-# the sample's Brief.
+# the sample's Problem.
 # Run: hack/quickstart_test.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -97,8 +97,8 @@ check "it makes the release's and Gitea's namespaces" \
   "$(grep -c "^kubectl $kubeconfig create namespace \(thopus-system\|gitea\) --dry-run=client -o yaml$" "$T/log")" 2
 check "it installs the chart's own version from GHCR, with the project" \
   "$(grep -c "^helm $kubeconfig upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version $chart_version -n thopus-system --wait --timeout 15m --set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi$" "$T/log")" 1
-check "it waits for the Brief's plan" \
-  "$(grep -c "^kubectl $kubeconfig -n webshop wait brief/stand-in-demo --for=jsonpath={.status.phase}=Planned --timeout=15m$" "$T/log")" 1
+check "it waits for the Problem's plan" \
+  "$(grep -c "^kubectl $kubeconfig -n webshop wait problem/stand-in-demo --for=jsonpath={.status.phase}=Planned --timeout=15m$" "$T/log")" 1
 check "it forwards the UI" "$(grep -c "^kubectl $kubeconfig -n thopus-system port-forward svc/thopus-ui 8080:8080$" "$T/log")" 1
 check "every kubectl and helm call names its own kubeconfig" \
   "$(grep '^\(kubectl\|helm\) ' "$T/log" | grep -vc -- "$kubeconfig")" 0
@@ -106,9 +106,9 @@ check "no login and no pull secret without GHCR_USER" "$(grep -c 'registry login
 check "it says where the UI is" "$(grep -c 'http://localhost:8080/?area=work' "$T/out")" 1
 check "and how to remove it" "$(grep -c -- '--down' "$T/out")" 1
 
-# The Brief it applies is the sample's, comments aside.
-sample=$(grep -v '^#' "$ROOT/config/samples/brief/stand-in.yaml")
-check "the Brief is config/samples/brief/stand-in.yaml" "$(grep -v '^kind: Fake$' "$T/applied")" "$sample"
+# The Problem it applies is the sample's, comments aside.
+sample=$(grep -v '^#' "$ROOT/config/samples/problem/stand-in.yaml")
+check "the Problem is config/samples/problem/stand-in.yaml" "$(grep -v '^kind: Fake$' "$T/applied")" "$sample"
 
 echo thopus-quickstart >"$T/clusters"
 quick
@@ -155,7 +155,7 @@ check "and it pulls the chart from there" \
 env THOPUS_PROJECT=shop THOPUS_UI_PORT=9090 THOPUS_VERSION=9.9.9 PATH="$T/fakes:$PATH" THOPUS_HOME="$T/home" "$QUICK" >"$T/out" 2>&1
 forwarded 9090
 check "THOPUS_PROJECT, THOPUS_VERSION and THOPUS_UI_PORT are used" \
-  "$(grep -c -- '--version 9.9.9 .*gitea.projects={shop},agentSandboxes[^ ]*$\|-n shop wait brief\|port-forward svc/thopus-ui 9090:8080$' "$T/log")" 3
+  "$(grep -c -- '--version 9.9.9 .*gitea.projects={shop},agentSandboxes[^ ]*$\|-n shop wait problem\|port-forward svc/thopus-ui 9090:8080$' "$T/log")" 3
 
 quick --down
 check "--down removes the cluster" "$(cat "$T/log")" "kind delete cluster --name thopus-quickstart"

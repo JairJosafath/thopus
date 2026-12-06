@@ -480,8 +480,8 @@ func CadenceDue(open []Release, next time.Time) time.Time {
 	return due
 }
 
-// CadenceSlot is where a Brief's round puts every issue of a released
-// Container under cadence c, at now (C5): the release in progress, the first
+// CadenceSlot is where a Problem's round puts every issue of a released
+// Unit under cadence c, at now (C5): the release in progress, the first
 // open, dated version milestone that can still take work (no prepare issue,
 // not cut), joined (its ID); or, when none is open, a new one titled the next
 // minor after the newest version milestone, v0.1.0 when there is none, due

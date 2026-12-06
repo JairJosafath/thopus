@@ -4,7 +4,7 @@ The smallest possible quality contract, for the end-to-end tests: `make check`
 runs `hello.sh` and expects `hello, world`.
 
 - **Supports:** `cli`; Frameworks: `hello`
-- **Writes:** `Makefile`, and `.gitea/workflows/check.yaml`, `.github/workflows/check.yaml` or (since v1.4.0, #296) `.gitlab/workflows/check.yaml`, by the Container's CI system
+- **Writes:** `Makefile`, and `.gitea/workflows/check.yaml`, `.github/workflows/check.yaml` or (since v1.4.0, #296) `.gitlab/workflows/check.yaml`, by the Unit's CI system
 - **Check contract:** `make check`, which the agents run after each round.
   `.gitea/workflows/check.yaml` runs `sh hello.sh` on a runner labelled `base`
   under the status context `check / check`, which the protected `main` requires
@@ -14,7 +14,7 @@ runs `hello.sh` and expects `hello, world`.
 
 ## CI systems
 
-`.thopus/ci/` keeps the files of each CI system, and a Container gets its own
+`.thopus/ci/` keeps the files of each CI system, and a Unit gets its own
 host's: `giteaActions/` writes `.gitea/`, `githubActions/` writes `.github/`
 (the same `make check`, the same issue and pull request templates). On GitHub
 Actions the job is named `check` (and `check (full)` with checks before a
@@ -34,7 +34,7 @@ there, as `.gitea/` is on Gitea.
 
 ## How a template works
 
-Everything in this repository is copied into the new Container repository at the
+Everything in this repository is copied into the new Unit repository at the
 same path, except `.thopus/`, which is input for the factory. Files ending in
 `.tmpl` are rendered with Go `text/template` (missing keys are errors) and lose the
 suffix. Other files, such as the workflow with its `${{ }}` expressions, are copied

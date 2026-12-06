@@ -82,12 +82,12 @@ m2_policy() {
 }
 
 m2_cascade() {
-    run kubectl -n evidence-cascade get softwaresystems,containers,datastores,relationships
+    run kubectl -n evidence-cascade get problems,units
     echo
     run kubectl -n evidence-cascade delete softwaresystem webshop-core
     sleep 5
     echo
-    run kubectl -n evidence-cascade get softwaresystems,containers,datastores,relationships
+    run kubectl -n evidence-cascade get problems,units
 }
 
 # --- Milestone 3: catalog ----------------------------------------------------
@@ -102,12 +102,12 @@ m3_choices() {
 # --- Milestone 4: scaffolding ------------------------------------------------
 
 m4_container() {
-    run kubectl -n webshop get containers -o wide
+    run kubectl -n webshop get units -o wide
     echo
-    p "kubectl -n webshop get container orders-api -o jsonpath='<conditions, scaffoldedFrom, appliedRelationships>'"
-    kubectl -n webshop get container orders-api -o jsonpath="$conditions"
-    kubectl -n webshop get container orders-api \
-        -o jsonpath='scaffoldedFrom: {.status.scaffoldedFrom}{"\n"}appliedRelationships: {.status.appliedRelationships}{"\n"}'
+    p "kubectl -n webshop get unit orders-api -o jsonpath='<conditions, scaffoldedFrom, appliedConnectors>'"
+    kubectl -n webshop get unit orders-api -o jsonpath="$conditions"
+    kubectl -n webshop get unit orders-api \
+        -o jsonpath='scaffoldedFrom: {.status.scaffoldedFrom}{"\n"}appliedConnectors: {.status.appliedConnectors}{"\n"}'
 }
 
 m4_works() {
@@ -131,7 +131,7 @@ m4_works() {
 m5_active() {
     run kubectl -n webshop get sessions
     echo
-    run kubectl -n webshop get containers,softwaresystems,projects
+    run kubectl -n webshop get units,problems,projects
 }
 
 m5_stale() {
@@ -198,20 +198,20 @@ kind: Project
 metadata: {name: evidence-catalog}
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata: {name: webshop-core}
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata: {name: storefront}
 spec:
-  softwareSystemRef: {name: webshop-core}
+  problemRef: {name: webshop-core}
   displayName: Storefront
   type: static-site
   gitProviderRef: {name: gitea}
   frameworkRef: {name: python-fastapi}
 EOF
-kubectl -n evidence-catalog wait container/storefront --for=jsonpath='{.status.phase}'=Failed --timeout=60s >/dev/null
+kubectl -n evidence-catalog wait unit/storefront --for=jsonpath='{.status.phase}'=Failed --timeout=60s >/dev/null
 shot m3-choices "A static-site that uses python-fastapi" m3_choices
 kubectl delete namespace evidence-catalog --wait=false >/dev/null
 
@@ -241,14 +241,14 @@ echo "==> Milestone 6: UI"
 kubectl -n thopus-ui port-forward svc/thopus-ui 8088:8080 >/dev/null 2>&1 &
 sleep 3
 ui="http://localhost:8088/?project=webshop"
-containers="view=containers&system=webshop-core"
+story="area=story"
 # The watches never go idle, so give the page a moment to list and draw.
 web m6-ui-context "$ui" --width 1440 --height 900 --full --delay 2500 --scale 2
-web m6-ui-containers "$ui&$containers" --width 1440 --height 900 --full --delay 2500 --scale 2
-web m6-ui-containers-dark "$ui&$containers" --width 1440 --height 900 --full --delay 2500 --scale 2 --dark
+web m6-ui-units "$ui&$story" --width 1440 --height 900 --full --delay 2500 --scale 2
+web m6-ui-units-dark "$ui&$story" --width 1440 --height 900 --full --delay 2500 --scale 2 --dark
 # Demo mode shows the states the live sample doesn't: Pending, Scaffolding,
-# Failed, several Sessions, a Relationship added after scaffolding.
-web m6-ui-demo-containers "http://localhost:8088/?demo=1&$containers" --width 1440 --height 900 --full --delay 1500 --scale 2
+# Failed, several Sessions, a Connector added after scaffolding.
+web m6-ui-demo-units "http://localhost:8088/?demo=1&$story" --width 1440 --height 900 --full --delay 1500 --scale 2
 web m6-ui-phone "$ui" --width 390 --height 844 --full --delay 2500 --scale 2
 shot m6-ui-readonly "The UI is read-only" m6_readonly
 

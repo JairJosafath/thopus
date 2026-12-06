@@ -26,7 +26,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -37,10 +37,10 @@ import (
 var _ = Describe("Task on an issue an earlier try left a pull request for", func() {
 	It("continues that branch and pull request, and merges a round with no commit once approved", func() {
 		ns := newProjectNamespace()
-		readyContainer(ns)
+		readyUnit(ns)
 		mustCreate(newAgent(ns, 1))
 		n := gitFake.AddIssue(ns, "orders-api", "Add crop", clearIssue, []string{model.LabelReady})
-		issueTask := func(name string) *c4v1beta1.Task {
+		issueTask := func(name string) *factoryv1beta1.Task {
 			task := newTask(ns, name, "")
 			task.Spec.Issue = int32(n)
 			return task
@@ -57,7 +57,7 @@ var _ = Describe("Task on an issue an earlier try left a pull request for", func
 		finishSandbox(ns, "orders-api-1-r1-review-a1", "orders-api-1", &agentrunner.Result{Role: "review",
 			Verdict: "changes", Summary: "The code is fine; say in the description how to try it."}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "orders-api-1").Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+			g.Expect(getTask(g, ns, "orders-api-1").Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 		}).Should(Succeed())
 		Expect(gitFake.PullRequests(ns, "orders-api")).To(ConsistOf(HaveField("State", "open")))
 
@@ -72,8 +72,8 @@ var _ = Describe("Task on an issue an earlier try left a pull request for", func
 			g.Expect(task.Status.PullRequest).To(Equal(int32(1)))
 			g.Expect(task.Status.Feedback).To(ContainSubstring("say in the description how to try it"))
 		}).Should(Succeed())
-		containers, _, _ := unstructured.NestedSlice(sandbox.Object, "spec", "podTemplate", "spec", "containers")
-		Expect(containers[0].(map[string]any)["env"]).To(ContainElements(
+		units, _, _ := unstructured.NestedSlice(sandbox.Object, "spec", "podTemplate", "spec", "containers")
+		Expect(units[0].(map[string]any)["env"]).To(ContainElements(
 			map[string]any{"name": "THOPUS_BRANCH", "value": "task/orders-api-1"},
 			map[string]any{"name": "THOPUS_PULL_REQUEST", "value": "1"},
 			And(HaveKeyWithValue("name", "THOPUS_FEEDBACK"), HaveKeyWithValue("value", ContainSubstring("how to try it"))),
@@ -89,7 +89,7 @@ var _ = Describe("Task on an issue an earlier try left a pull request for", func
 			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "Complete, and the description says how."}, "")
 		Eventually(func(g Gomega) {
 			task := getTask(g, ns, "orders-api-2")
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 			g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).To(HaveField("Status", metav1.ConditionTrue))
 		}).Should(Succeed())
 		pulls := gitFake.PullRequests(ns, "orders-api")
@@ -142,7 +142,7 @@ var _ = Describe("Task on an issue an earlier try left a pull request for", func
 		n := failTryWithOpenPull(ns)
 		gitFake.FailPullReads(ns, "orders-api", 1, 2)
 		key := client.ObjectKey{Namespace: ns, Name: "orders-api-2"}
-		taskStatusFaults.failNext(key, 2, func(t *c4v1beta1.Task) bool { return t.Status.Sandbox != "" })
+		taskStatusFaults.failNext(key, 2, func(t *factoryv1beta1.Task) bool { return t.Status.Sandbox != "" })
 
 		second := newTask(ns, "orders-api-2", "")
 		second.Spec.Issue = int32(n)
@@ -183,8 +183,8 @@ var _ = Describe("Task on an issue whose earlier try CI never reported on", func
 			ContainSubstring("this try doesn't count towards the limit")))
 		gitFake.SetChecks(ns, "orders-api", "sha-try1", ports.CheckSuccess)
 		taskKey := client.ObjectKey{Namespace: ns, Name: "orders-api-2"}
-		taskStatusFaults.failNext(taskKey, 2, func(t *c4v1beta1.Task) bool {
-			return t.Status.Phase == c4v1beta1.TaskChecking
+		taskStatusFaults.failNext(taskKey, 2, func(t *factoryv1beta1.Task) bool {
+			return t.Status.Phase == factoryv1beta1.TaskChecking
 		})
 
 		second := newTask(ns, "orders-api-2", "")
@@ -200,7 +200,7 @@ var _ = Describe("Task on an issue whose earlier try CI never reported on", func
 		Expect(k8sClient.Get(ctx, key(ns, "orders-api-2-r1-implement"), newSandbox())).NotTo(Succeed(),
 			"no implement run")
 		Expect(getTask(Default, ns, "orders-api-2").Status.History).To(ContainElement(And(
-			HaveField("Phase", c4v1beta1.TaskChecking),
+			HaveField("Phase", factoryv1beta1.TaskChecking),
 			HaveField("Message", ContainSubstring("which Task orders-api-1 pushed and no one reviewed")))))
 		Expect(taskStatusFaults.pending(taskKey)).To(BeZero())
 		Expect(countContaining(gitFake.PullComments(ns, "orders-api", 1),
@@ -212,7 +212,7 @@ var _ = Describe("Task on an issue whose earlier try CI never reported on", func
 		finishSandbox(ns, "orders-api-2-r1-review-a1", "orders-api-2",
 			&agentrunner.Result{Role: "review", Verdict: "approve", Summary: "Complete."}, "")
 		Eventually(func(g Gomega) {
-			g.Expect(getTask(g, ns, "orders-api-2").Status.Phase).To(Equal(c4v1beta1.TaskMerged))
+			g.Expect(getTask(g, ns, "orders-api-2").Status.Phase).To(Equal(factoryv1beta1.TaskMerged))
 		}).Should(Succeed())
 	})
 
@@ -228,7 +228,7 @@ var _ = Describe("Task on an issue whose earlier try CI never reported on", func
 			sandboxExists(g, ns, "orders-api-2-r1-implement")
 			task := getTask(g, ns, "orders-api-2")
 			g.Expect(task.Status.Continues).To(Equal("orders-api-1"))
-			g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskImplementing))
+			g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskImplementing))
 		}).Should(Succeed())
 	})
 })
@@ -248,7 +248,7 @@ func countContaining(comments []string, s string) int {
 // NoCIResult: its run at sha-try1 stays queued with no runner online. Its pull
 // request, number 1, stays open. It returns the issue.
 func failTryNoCI(ns string) int {
-	readyContainer(ns)
+	readyUnit(ns)
 	mustCreate(newAgent(ns, 1))
 	n := gitFake.AddIssue(ns, "orders-api", "Add crop", clearIssue, []string{model.LabelReady})
 	first := newTask(ns, "orders-api-1", "")
@@ -263,12 +263,12 @@ func failTryNoCI(ns string) int {
 	finishSandbox(ns, "orders-api-1-r1-implement", "orders-api-1",
 		&agentrunner.Result{Role: "implement", Commit: "sha-try1", Summary: "Added crop."}, "")
 	Eventually(func(g Gomega) {
-		g.Expect(getTask(g, ns, "orders-api-1").Status.Phase).To(Equal(c4v1beta1.TaskChecking))
+		g.Expect(getTask(g, ns, "orders-api-1").Status.Phase).To(Equal(factoryv1beta1.TaskChecking))
 	}).Should(Succeed())
 	skewTaskClock(45 * time.Minute)
 	Eventually(func(g Gomega) {
 		task := getTask(g, ns, "orders-api-1")
-		g.Expect(task.Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+		g.Expect(task.Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 		g.Expect(condition(task.Status.Conditions, ConditionSucceeded)).To(HaveField("Reason", model.ReasonNoCIResult))
 	}).Should(Succeed())
 	taskSkew.Store(0)
@@ -279,7 +279,7 @@ func failTryNoCI(ns string) int {
 // failTryWithOpenPull fails a first Task on a new issue of orders-api on its
 // checks, leaving its pull request, number 1, open. It returns the issue.
 func failTryWithOpenPull(ns string) int {
-	readyContainer(ns)
+	readyUnit(ns)
 	mustCreate(newAgent(ns, 1))
 	n := gitFake.AddIssue(ns, "orders-api", "Add crop", clearIssue, []string{model.LabelReady})
 	first := newTask(ns, "orders-api-1", "")
@@ -291,7 +291,7 @@ func failTryWithOpenPull(ns string) int {
 	finishSandbox(ns, "orders-api-1-r1-implement", "orders-api-1",
 		&agentrunner.Result{Role: "implement", Commit: "sha-try1", Summary: "Added crop."}, "")
 	Eventually(func(g Gomega) {
-		g.Expect(getTask(g, ns, "orders-api-1").Status.Phase).To(Equal(c4v1beta1.TaskFailed))
+		g.Expect(getTask(g, ns, "orders-api-1").Status.Phase).To(Equal(factoryv1beta1.TaskFailed))
 	}).Should(Succeed())
 	ExpectWithOffset(1, gitFake.PullRequests(ns, "orders-api")).To(ConsistOf(HaveField("State", "open")))
 	return n

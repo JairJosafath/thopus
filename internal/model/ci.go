@@ -23,7 +23,7 @@ import (
 	"strings"
 )
 
-// CI is what a CI system means to a Container: where its files go, the check
+// CI is what a CI system means to a Unit: where its files go, the check
 // contexts a protected default branch requires and the paths the platform
 // protects for it. Each CI system is one row in ciSystems.
 type CI struct {
@@ -65,9 +65,9 @@ func (ci CI) PullRequestTemplate() string {
 	return ci.Dir() + "PULL_REQUEST_TEMPLATE.md"
 }
 
-// ForAdopted is the CI system as a Container that adopts its repository
+// ForAdopted is the CI system as a Unit that adopts its repository
 // with no Standard uses it (docs/plans/done/adopt-existing.md, step 2): the check
-// contexts the Container names, the system's own when it names none, and the
+// contexts the Unit names, the system's own when it names none, and the
 // system's fallback paths protected beside its own, since the repository's
 // workflows may be there.
 func (ci CI) ForAdopted(contexts []string) CI {
@@ -78,7 +78,7 @@ func (ci CI) ForAdopted(contexts []string) CI {
 	return ci
 }
 
-// Reasons of a Container's Protected condition, which one that adopts its
+// Reasons of a Unit's Protected condition, which one that adopts its
 // repository with no Standard has.
 const (
 	// ReasonProtected: main's head reports a check its contexts match, and
@@ -90,12 +90,12 @@ const (
 )
 
 // AdoptedChecks says whether an adopted repository's default branch can be
-// protected by required, the check contexts its Container asks for: its
+// protected by required, the check contexts its Unit asks for: its
 // head, whose checks by context are contexts, reports at least one check
 // that matches each pattern, skipped ones aside. A pattern nothing reports
 // would block every merge, the people's too, so the operator requires none
 // until each has a check. message says which checks main then requires, or
-// what the head reports instead, for the Container's Protected condition.
+// what the head reports instead, for the Unit's Protected condition.
 func AdoptedChecks(required []string, contexts map[string]string) (ok bool, message string) {
 	var missing []string
 	for _, pattern := range required {
@@ -152,7 +152,7 @@ const CIGitLabCI = "gitlabCI"
 // pipeline for each merge request, and one for a push to a branch that has
 // none open or of a tag, with every workflow under .gitlab/workflows/ in it.
 // GitLab reads this one file, so no template writes it: two templates of a
-// Container each keep their workflow beside the other's instead.
+// Unit each keep their workflow beside the other's instead.
 const gitlabEntry = `# Written by thopus when it scaffolded the repository. GitLab CI reads this
 # file alone; the jobs are the templates' workflows under .gitlab/workflows/.
 # A merge request runs a pipeline, and so do main, a branch with no merge
@@ -196,7 +196,7 @@ var ciSystems = map[string]CI{
 		PullTemplate: ".gitlab/merge_request_templates/Default.md"},
 }
 
-// hostCI is each Git host's own CI system, which a Container uses unless its
+// hostCI is each Git host's own CI system, which a Unit uses unless its
 // GitProvider names another.
 var hostCI = map[string]string{"gitea": CIGiteaActions, ProviderGitHub: CIGitHubActions, ProviderGitLab: CIGitLabCI}
 

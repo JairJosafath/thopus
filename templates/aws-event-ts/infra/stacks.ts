@@ -8,9 +8,9 @@ import { stackNameFor, TIER_RULES } from './standard';
 import type { Tier } from './standard';
 
 /**
- * Every stack of this Container for `tier`, added to `app`. `infra/main.ts`
+ * Every stack of this Unit for `tier`, added to `app`. `infra/main.ts`
  * calls it, then applies the Standard's tags and checks to what it returns.
- * The stack is named after the package, which is the Container, and in
+ * The stack is named after the package, which is the Unit, and in
  * development after the tier too. In production with
  * `OPERATIONS.backups.copyToRegion` set, a second stack in that region holds
  * the vault the backups are copied to.
@@ -20,7 +20,7 @@ export function defineStacks(app: App, tier: Tier): Stack[] {
   const { backups } = OPERATIONS;
   const events = new EventStack(app, stackNameFor(name, tier), {
     description: `${packageJson.description} An EventBridge rule invoking a Lambda function, a dead-letter queue and a DynamoDB table.`,
-    // The events' source is the stack's name: the Container's in
+    // The events' source is the stack's name: the Unit's in
     // production, with the tier in development, so a development stack in
     // the production account never consumes production's events.
     source: stackNameFor(name, tier),

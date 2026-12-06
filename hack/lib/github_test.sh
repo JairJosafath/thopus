@@ -977,7 +977,7 @@ PUT $R/issues/123/labels"
     for a in "$@"; do case $a in repos/*) url=$a ;; PATCH) m=$a ;; esac; done
     if [[ " $* " == *" --input - "* ]]; then echo "$m $url $(jq -c . </dev/stdin)" >>"$T/calls"; else echo "$m $url" >>"$T/calls"; fi
     case "$m $url" in
-      "GET $R/milestones?state=open"*) echo '[{"number":1,"title":"Briefs","open_issues":3,"closed_issues":2,"due_on":"2026-10-09T07:00:00Z"},{"number":3,"title":"1.0: a stable API","open_issues":0,"closed_issues":0,"due_on":null}]' ;;
+      "GET $R/milestones?state=open"*) echo '[{"number":1,"title":"Problems","open_issues":3,"closed_issues":2,"due_on":"2026-10-09T07:00:00Z"},{"number":3,"title":"1.0: a stable API","open_issues":0,"closed_issues":0,"due_on":null}]' ;;
     esac
   }
   out=$(gh_milestone 42 '1.0: a stable API' 2>&1)
@@ -987,8 +987,8 @@ PUT $R/issues/123/labels"
   check "milestone: no title clears it" "$out | $(calls)" "milestone #42: cleared | PATCH $R/issues/42 {\"milestone\":null}"
   : >"$T/calls"
   out=$(gh_milestone 42 Upgrades 2>&1)
-  check "milestone: an unknown title fails and sets nothing" "$? $out | $(calls | grep -c PATCH)" '1 github: no open milestone is titled "Upgrades"; open: Briefs, 1.0: a stable API | 0'
-  check "milestones: title, open, closed, due" "$(gh_milestones)" "Briefs	3	2	2026-10-09
+  check "milestone: an unknown title fails and sets nothing" "$? $out | $(calls | grep -c PATCH)" '1 github: no open milestone is titled "Upgrades"; open: Problems, 1.0: a stable API | 0'
+  check "milestones: title, open, closed, due" "$(gh_milestones)" "Problems	3	2	2026-10-09
 1.0: a stable API	0	0	"
   exit $fail
 ) || fail=1
@@ -1197,11 +1197,11 @@ github: refused to close #467: its step #475 is open ("Depends on #475" in #467'
   out=$(PR=$(bugpr 'Closes #5' kind/bug '["hack/lib/github.sh", "hack/lib/github_test.sh"]') gh_merge 17 2>&1)
   check "merge: a bug fix touching a test file merges" "$? $out | $(cat "$T/merged" 2>/dev/null)" "0  | gh pr merge 17 --repo $THOPUS_GITHUB_REPO --merge --match-head-commit h1"
   # The UI's node tests count too (#1203).
-  for f in internal/model/brief_test.go ui/src/brief.test.ts ui/src/Brief.test.tsx ui/test/vite-config.test.mjs ui/src/brief.test.js; do
+  for f in internal/model/brief_test.go ui/src/problem.test.ts ui/src/Problem.test.tsx ui/test/vite-config.test.mjs ui/src/problem.test.js; do
     PR=$(bugpr 'Closes #5' kind/bug "[\"$f\"]") gh_merge 17 >/dev/null 2>&1; check "merge: $f is a test file" $? 0
   done
   rm -f "$T/merged"
-  out=$(PR=$(bugpr 'Closes #5' kind/bug '["internal/model/brief.go", "docs/latest_test.md", "ui/test/fixture.mjs"]') gh_merge 17 2>&1)
+  out=$(PR=$(bugpr 'Closes #5' kind/bug '["internal/model/problem.go", "docs/latest_test.md", "ui/test/fixture.mjs"]') gh_merge 17 2>&1)
   check "merge: a bug fix touching no test file refuses, naming the rule" "$? $out | $(cat "$T/merged" 2>/dev/null)" \
     '1 github: #17 closes #5, a kind/bug issue, but changes no test file (*_test.go, *_test.sh, *.test.ts, *.test.mjs): a bug fix adds a test that failed before the fix and names its issue (AGENTS.md, How to Work); if no test can, say why on a line of the body: No test: <why> | '
   PR=$(bugpr $'Closes #5\n\nNo test: a docs-only fix' kind/bug '["docs/design.md"]') gh_merge 17 >/dev/null 2>&1
@@ -1210,13 +1210,13 @@ github: refused to close #467: its step #475 is open ("Depends on #475" in #467'
   check "merge: No test: with no reason refuses" $? 1
   PR=$(bugpr $'Closes #5\n\nNo test: <why>' kind/bug '["docs/design.md"]') gh_merge 17 >/dev/null 2>&1
   check "merge: No test: <why> copied as it stands refuses (#1211)" $? 1
-  PR=$(bugpr 'Closes #5' kind/bug '["internal/model/brief.go", "internal/model/old_test.go"]' | jq '.files.nodes[1].changeType = "DELETED"') gh_merge 17 >/dev/null 2>&1
+  PR=$(bugpr 'Closes #5' kind/bug '["internal/model/problem.go", "internal/model/old_test.go"]' | jq '.files.nodes[1].changeType = "DELETED"') gh_merge 17 >/dev/null 2>&1
   check "merge: a deleted test file is no test (#1211)" $? 1
   PR=$(bugpr 'Closes #5' kind/bug '["internal/model/old_test.go", "internal/model/new_test.go"]' | jq '.files.nodes[0].changeType = "DELETED"') gh_merge 17 >/dev/null 2>&1
   check "merge: a test file added beside a deleted one is a test" $? 0
   PR=$(bugpr $'Closes #5\n\nWe wrote no test: none' kind/bug '["docs/design.md"]') gh_merge 17 >/dev/null 2>&1
   check "merge: No test: inside a line refuses" $? 1
-  out=$(PR=$(bugpr 'Closes #5' kind/feature '["internal/model/brief.go"]') gh_merge 17 2>&1)
+  out=$(PR=$(bugpr 'Closes #5' kind/feature '["internal/model/problem.go"]') gh_merge 17 2>&1)
   check "merge: a kind/feature pull request needs no test" "$? $out" "0 "
   PR=$(bugpr 'Closes #5' kind/bug '[]' | jq '.files.totalCount = 101') gh_merge 17 >/dev/null 2>&1
   check "merge: more than 100 files is let through" $? 0
@@ -1792,7 +1792,7 @@ MAKE
   # merge in yolo mode: no bug-fix-test gate, no merge turn, behind main is
   # fine; the closing-keyword refusals stay.
   rm -f "$Y/merged"
-  out=$(PR=$(bugpr 'Closes #5' kind/bug '["internal/model/brief.go"]') gh_merge 17 2>&1)
+  out=$(PR=$(bugpr 'Closes #5' kind/bug '["internal/model/problem.go"]') gh_merge 17 2>&1)
   check "merge, yolo: a bug fix without a test merges (#1534)" "$? | $(cat "$Y/merged")" "0 | gh pr merge 17 --repo $THOPUS_GITHUB_REPO --merge --match-head-commit h1"
   rm -f "$Y/merged"
   echo h1 >"$Y/head-16"

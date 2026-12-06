@@ -23,7 +23,7 @@ import (
 )
 
 // A Standard is something an adopted repository grows into
-// (docs/plans/done/adopt-existing.md, decision 7; #97). A Container that adopts
+// (docs/plans/done/adopt-existing.md, decision 7; #97). A Unit that adopts
 // its repository and names a Standard main doesn't hold is Ready on its
 // identity, and the Standard's files arrive as a pull request a person
 // merges or closes. Until main holds the files the Standard protects, the
@@ -34,7 +34,7 @@ import (
 // what the operator read from the Git host so far in this pass. The reads
 // start out unknown; a step that needs one asks for it.
 type StandardAdoptionFacts struct {
-	// Name is the Standard, and Target its template ref with the Container's
+	// Name is the Standard, and Target its template ref with the Unit's
 	// effective checks.
 	Name   string
 	Target StandardVersion
@@ -55,9 +55,9 @@ type StandardAdoptionFacts struct {
 
 // StandardAdoptionInFlight is an adoption's state in status.
 type StandardAdoptionInFlight struct {
-	// Name is the Standard the pull request brings: the Container may name
+	// Name is the Standard the pull request brings: the Unit may name
 	// another one since. Empty, in a status written before the name was
-	// kept, reads as the Standard the Container names.
+	// kept, reads as the Standard the Unit names.
 	Name string
 	// Version is what the pull request renders the Standard's files at.
 	Version        StandardVersion
@@ -107,10 +107,10 @@ const (
 	// holds files the Standard protects with other content.
 	AdoptionStopDiffer AdoptionAction = "StopDiffer"
 	// AdoptionForget forgets a stopped adoption the Standard's ref or the
-	// Container's checks moved past, or one of another Standard than the
-	// Container names now, so the named Standard is planned.
+	// Unit's checks moved past, or one of another Standard than the
+	// Unit names now, so the named Standard is planned.
 	AdoptionForget AdoptionAction = "Forget"
-	// AdoptionClose ends the adoption of another Standard than the Container
+	// AdoptionClose ends the adoption of another Standard than the Unit
 	// names now: it closes the pull request when it is still open, deletes
 	// its branch and forgets the adoption, so the named Standard is planned.
 	AdoptionClose AdoptionAction = "Close"
@@ -137,8 +137,8 @@ type AdoptionStep struct {
 // adoption is compared again when main moved, so files a person brings by
 // hand are found, and when the condition no longer says why it stopped, so
 // the stop writes its reason and message again (#184). It is planned again
-// when the Standard's ref or the Container's checks change. An adoption is
-// for one Standard: when the Container names another, a stopped one is
+// when the Standard's ref or the Unit's checks change. An adoption is
+// for one Standard: when the Unit names another, a stopped one is
 // forgotten and an open one closed, and the named Standard is planned from
 // main as it is.
 func NextAdoptionStep(f StandardAdoptionFacts) AdoptionStep {
@@ -187,13 +187,13 @@ func NextAdoptionStep(f StandardAdoptionFacts) AdoptionStep {
 		return AdoptionStep{Action: AdoptionStopDiffer, Message: fmt.Sprintf(
 			"Pull request %s merged, but main holds %s with other content than %s renders at %s, and %s protects "+
 				"them. No agent works on the repository until main holds them as rendered; a change of the "+
-				"Standard's ref or of the Container's checks opens a new pull request",
+				"Standard's ref or of the Unit's checks opens a new pull request",
 			a.PullRequestURL, strings.Join(f.Diff.Protected, ", "), f.Name, version, f.Name)}
 	}
 	return AdoptionStep{Action: AdoptionStopClosed, Message: fmt.Sprintf(
 		"Pull request %s was closed without merging, so the repository is without %s as %s renders them at %s. "+
 			"No agent works on the repository until main holds them; a change of the Standard's ref or of the "+
-			"Container's checks opens a new pull request",
+			"Unit's checks opens a new pull request",
 		a.PullRequestURL, strings.Join(f.Diff.Paths, ", "), f.Name, version)}
 }
 

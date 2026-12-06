@@ -27,10 +27,10 @@ const cond = (type, status, reason, message, minutesAgo = 30) => ({
 const GIT = 'https://git.example/factory'
 
 const project = (ns, displayName) => ({ metadata: { name: ns, namespace: ns }, spec: { displayName } })
-const container = (ns, name, status) => ({
+const unit = (ns, name, status) => ({
   metadata: { name, namespace: ns },
   spec: {
-    softwareSystemRef: { name: 'store' },
+    problemRef: { name: 'store' },
     type: 'service',
     gitProviderRef: { name: 'gitea' },
     frameworkRef: { name: 'go' },
@@ -44,25 +44,25 @@ function seed(api) {
   add(RESOURCES.projects, project('shop', 'The shop'))
   add(RESOURCES.projects, project('zoo', 'The zoo'))
 
-  add(RESOURCES.briefs, {
+  add(RESOURCES.problems, {
     metadata: { name: 'checkout', namespace: 'shop' },
     spec: { idea: 'A checkout' },
     status: { conditions: [cond('NeedsInput', 'True', 'PlannerNeedsInput', 'Which payment provider should it use?')] },
   })
-  add(RESOURCES.briefs, {
+  add(RESOURCES.problems, {
     metadata: { name: 'loyalty', namespace: 'zoo' },
     spec: { idea: 'Loyalty points' },
     status: { conditions: [cond('NeedsYou', 'True', 'Question', 'Retry tickets#4? It failed twice.', 50)] },
   })
-  add(RESOURCES.briefs, {
+  add(RESOURCES.problems, {
     metadata: { name: 'healthy', namespace: 'shop' },
     spec: { idea: 'Fine' },
     status: { conditions: [cond('Planned', 'True', 'Applied', 'Round 1 applied')] },
   })
 
   add(
-    RESOURCES.containers,
-    container('shop', 'storefront', {
+    RESOURCES.units,
+    unit('shop', 'storefront', {
       phase: 'Failed',
       conditions: [
         cond('Scaffolded', 'False', 'ForeignCommits', 'The repository has commits the factory did not make'),
@@ -70,8 +70,8 @@ function seed(api) {
     }),
   )
   add(
-    RESOURCES.containers,
-    container('shop', 'orders', {
+    RESOURCES.units,
+    unit('shop', 'orders', {
       phase: 'Ready',
       standard: {
         name: 'go-standard',
@@ -84,11 +84,11 @@ function seed(api) {
       ],
     }),
   )
-  add(RESOURCES.containers, container('zoo', 'tickets', { phase: 'Ready', conditions: [] }))
+  add(RESOURCES.units, unit('zoo', 'tickets', { phase: 'Ready', conditions: [] }))
 
   const task = (ns, name, issue, status) => ({
     metadata: { name, namespace: ns, creationTimestamp: at(120) },
-    spec: { containerRef: { name: 'orders' }, agentRef: { name: 'claude' }, issue },
+    spec: { unitRef: { name: 'orders' }, agentRef: { name: 'claude' }, issue },
     status,
   })
   add(
@@ -114,7 +114,7 @@ function seed(api) {
 
   const crew = (ns, name, status) => ({
     metadata: { name, namespace: ns },
-    spec: { containerRef: { name }, implementer: { name: 'claude' }, reviewer: { name: 'claude' } },
+    spec: { unitRef: { name }, implementer: { name: 'claude' }, reviewer: { name: 'claude' } },
     status,
   })
   add(
@@ -203,10 +203,10 @@ describe('Needs you', () => {
     assert.deepEqual(projects, ['The shopshop5', 'The zoozoo3'])
 
     const want = [
-      ['Brief', 'checkout', 'PlannerNeedsInput', 'Which payment provider should it use?'],
-      ['Brief', 'loyalty', 'Question', 'Retry tickets#4? It failed twice.'],
-      ['Container', 'storefront', 'ForeignCommits', 'The repository has commits the factory did not make'],
-      ['Container', 'orders', 'ChecksFailed', 'CI failed on the Standard update to v1.1.0'],
+      ['Problem', 'checkout', 'PlannerNeedsInput', 'Which payment provider should it use?'],
+      ['Problem', 'loyalty', 'Question', 'Retry tickets#4? It failed twice.'],
+      ['Unit', 'storefront', 'ForeignCommits', 'The repository has commits the factory did not make'],
+      ['Unit', 'orders', 'ChecksFailed', 'CI failed on the Standard update to v1.1.0'],
       ['Task', 'orders-12', 'WaitingForStandardChange', 'Waits for #20 to change .golangci.yml'],
       ['Task', 'tickets-4', 'ReviewRejected', 'The reviewer rejected it 3 times'],
       [
@@ -241,7 +241,7 @@ describe('Needs you', () => {
 
   it('links out to where an item is done', async () => {
     const href = (kind, name, label) => item(kind, name).getByRole('link', { name: label }).getAttribute('href')
-    assert.equal(await href('Container', 'orders', /update pull request/), `${GIT}/orders/pulls/3`)
+    assert.equal(await href('Unit', 'orders', /update pull request/), `${GIT}/orders/pulls/3`)
     assert.equal(await href('Task', 'orders-12', /Standard change/), `${GIT}/orders/issues/20`)
     assert.equal(await href('Task', 'tickets-4', /pull request/), `${GIT}/tickets/pulls/6`)
     assert.equal(await href('Crew', 'tickets', /milestones/), `${GIT}/tickets/milestones`)
@@ -249,8 +249,8 @@ describe('Needs you', () => {
   })
 
   it('shows a copyable kubectl line where no page can do it', async () => {
-    const li = item('Container', 'storefront')
-    const line = 'kubectl -n shop annotate container storefront factory.thopus.io/retry=$(date +%s) --overwrite'
+    const li = item('Unit', 'storefront')
+    const line = 'kubectl -n shop annotate unit storefront factory.thopus.io/retry=$(date +%s) --overwrite'
     assert.equal(await li.locator('.need-command code').textContent(), line)
     await li.getByRole('button', { name: 'Copy' }).click()
     await li.getByRole('button', { name: 'Copied' }).waitFor({ timeout: 5000 })
@@ -278,15 +278,15 @@ describe('Needs you', () => {
       /^kubectl -n shop annotate crews\.factory\.thopus\.io orders factory\.thopus\.io\/rerun-release=/,
     )
     await page.goBack()
-    await item('Brief', 'checkout').getByRole('link', { name: 'Open the Brief' }).click()
+    await item('Problem', 'checkout').getByRole('link', { name: 'Open the Problem' }).click()
     await page.getByRole('heading', { name: 'checkout' }).first().waitFor({ timeout: 10000 })
-    const brief = new URL(page.url()).searchParams
-    assert.deepEqual([brief.get('ns'), brief.get('kind'), brief.get('name')], ['shop', 'Brief', 'checkout'])
+    const problem = new URL(page.url()).searchParams
+    assert.deepEqual([problem.get('ns'), problem.get('kind'), problem.get('name')], ['shop', 'Problem', 'checkout'])
   })
 
   it('opens on Story when nothing waits on a person', async () => {
     await page.goto(`${quiet.base}/`)
-    await page.getByRole('heading', { name: 'System context: the big picture' }).waitFor({ timeout: 10000 })
+    await page.getByRole('heading', { name: 'Problems and their units' }).waitFor({ timeout: 10000 })
     assert.equal(new URL(page.url()).searchParams.get('area'), 'story')
     await page.goto(`${quiet.base}/?area=needs`)
     await page.getByText('Nothing waits on you.').waitFor({ timeout: 10000 })

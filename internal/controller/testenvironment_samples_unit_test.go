@@ -27,7 +27,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	"sigs.k8s.io/yaml"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/adapters/localenv"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
@@ -52,7 +52,7 @@ func TestDeviceSamplesReachTheirPods(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var env c4v1beta1.TestEnvironment
+			var env factoryv1beta1.TestEnvironment
 			if err := yaml.UnmarshalStrict(data, &env); err != nil {
 				t.Fatal(err)
 			}
@@ -72,10 +72,10 @@ func TestDeviceSamplesReachTheirPods(t *testing.T) {
 			}
 			// Its CI pool, which the sample leaves at no pod, as a workflow's
 			// runs-on: env-<name> asks for it.
-			env.Spec.CI = &c4v1beta1.TestEnvironmentCI{Size: 1}
-			provider := &c4v1beta1.GitProvider{ObjectMeta: objectMeta("webshop", "git"),
-				Spec: c4v1beta1.GitProviderSpec{URL: "http://git.example:3000"}}
-			in, clash := envRunnerPool(provider, []c4v1beta1.CIRunnerSpec{{Label: "base", Image: "thopus/ci-runner-base:dev"}},
+			env.Spec.CI = &factoryv1beta1.TestEnvironmentCI{Size: 1}
+			provider := &factoryv1beta1.GitProvider{ObjectMeta: objectMeta("webshop", "git"),
+				Spec: factoryv1beta1.GitProviderSpec{URL: "http://git.example:3000"}}
+			in, clash := envRunnerPool(provider, []factoryv1beta1.CIRunnerSpec{{Label: "base", Image: "thopus/ci-runner-base:dev"}},
 				&env, nil)
 			if clash != "" {
 				t.Fatal(clash)

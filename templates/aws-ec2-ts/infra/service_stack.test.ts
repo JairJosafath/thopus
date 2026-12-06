@@ -402,7 +402,7 @@ describe('ServiceStack', () => {
     });
     const [tableId] = onlyOf(production, 'AWS::DynamoDB::Table');
     const [, selection] = onlyOf(production, 'AWS::Backup::BackupSelection');
-    // By ARN, never by the Container's tag, which the instances, their
+    // By ARN, never by the Unit's tag, which the instances, their
     // volumes and the development stack's table carry too.
     expect(selection['Properties']).toEqual({
       BackupPlanId: expect.anything() as unknown,
@@ -500,7 +500,7 @@ describe('ServiceStack data stores', () => {
         vpc: network.vpc,
         vpcSubnets: { subnetType: SubnetType.PRIVATE_ISOLATED },
       });
-      cluster.connections.allowDefaultPortFrom(network.connections, 'The Container');
+      cluster.connections.allowDefaultPortFrom(network.connections, 'The Unit');
       return cluster;
     };
     const template = synth('production', {}, {}, [['Store', connect]]);

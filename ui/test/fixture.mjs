@@ -39,7 +39,7 @@ export async function fixtureApi(now) {
   const story = demoStory(now)
   const api = fakeApi(story.namespace)
   // Story keys that differ from the plural.
-  const PLURAL = { project: RESOURCES.projects, systems: RESOURCES.softwareSystems }
+  const PLURAL = { project: RESOURCES.projects }
   for (const data of [story, demoFactory(now)]) {
     for (const [k, v] of Object.entries(data)) {
       const plural = PLURAL[k] ?? RESOURCES[k] ?? (Object.values(RESOURCES).includes(k) ? k : undefined)

@@ -2,7 +2,7 @@
 # Read from the repository: Python.
 # Look at this: .github/workflows/bad.yml could not be read as YAML: its checks are not in the proposal.
 apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
+kind: Problem
 metadata:
   name: billing-core
   namespace: billing
@@ -10,12 +10,12 @@ spec:
   displayName: billing-core
 ---
 apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: python-cli
   namespace: billing
 spec:
-  softwareSystemRef:
+  problemRef:
     name: billing-core
   displayName: python-cli
   type: cli
@@ -35,7 +35,7 @@ metadata:
   name: python-cli
   namespace: billing
 spec:
-  containerRef:
+  unitRef:
     name: python-cli
   implementer:
     name: implementer

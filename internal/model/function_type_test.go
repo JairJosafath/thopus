@@ -25,18 +25,11 @@ import (
 // functionPlan is a planner's plan for a serverless API on AWS: a function on
 // aws-lambda-ts with aws-standard, and no Compute or Deployment.
 const functionPlan = `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: notes
-spec:
-  description: Keeps notes
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: notes-api
 spec:
-  softwareSystemRef: {name: notes}
+  problemRef: {name: notes}
   description: Stores and returns notes over HTTP, on AWS Lambda
   type: function
   gitProviderRef: {name: gitea}
@@ -48,8 +41,8 @@ spec:
 // layers support it in the chart, the dynamodb (#1117) and rds (#1923) Connectors among them,
 // and gitea-release, which ships its assembly (#1607).
 func TestFunctionTypeIsSupportedByTheAWSLayersOnly(t *testing.T) {
-	if !slices.Contains(containerTypes, TypeFunction) {
-		t.Errorf("containerTypes = %v, want it to hold %q", containerTypes, TypeFunction)
+	if !slices.Contains(unitTypes, TypeFunction) {
+		t.Errorf("unitTypes = %v, want it to hold %q", unitTypes, TypeFunction)
 	}
 	var got []string
 	for _, e := range chartCatalog(t) {
@@ -79,7 +72,7 @@ func TestPlannerGuideStatesTheFunctionCue(t *testing.T) {
 }
 
 func TestFunctionPlansOnTheAWSLambdas(t *testing.T) {
-	current := CurrentModel{Namespace: "notes", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "notes", Problem: "notes", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanModelFile:   functionPlan,
 		PlanChoicesFile: "- notes-api runs on AWS Lambda, so it is a function on aws-lambda-ts\n",

@@ -320,7 +320,7 @@ func TestNextPublishStepSource(t *testing.T) {
 	// read is a release whose runs succeeded, publishing its source to the
 	// folder engine, with every read done and change applied.
 	read := func(change func(*PublishFacts)) PublishFacts {
-		f := PublishFacts{Configured: true, Namespace: "cel-lens", Container: "engine", Tag: "v0.6.1",
+		f := PublishFacts{Configured: true, Namespace: "cel-lens", Unit: "engine", Tag: "v0.6.1",
 			TagPrefix: "core-", App: "CEL engine", Repository: "JairJosafath/cel-lens", Secret: "s",
 			SecretFound: true, Runs: RunSucceeded, Source: &PublishSource{Path: "engine"},
 			HostRelease:  &SourceRelease{Body: "notes\n", Assets: []ReleaseAsset{asset}},
@@ -629,7 +629,7 @@ func TestNextPublishStepSourceRuns(t *testing.T) {
 			var failure *PublishFailure
 			var actions []PublishAction
 			for range 20 {
-				f := PublishFacts{Configured: true, Namespace: "ns", Container: "engine", Tag: "v0.6.1",
+				f := PublishFacts{Configured: true, Namespace: "ns", Unit: "engine", Tag: "v0.6.1",
 					TagPrefix: "core-", Repository: "o/r", Secret: "s", SecretFound: true, Runs: RunSucceeded,
 					Source: &PublishSource{Path: "engine"}, Failure: failure}
 				failure = nil

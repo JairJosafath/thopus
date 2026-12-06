@@ -148,7 +148,7 @@ for ns in $projects; do
     -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.credentialsSecretRef.name}{"\n"}{end}' 2>/dev/null)
   failed_containers=$("${KUBECTL[@]}" -n "$ns" get containers.factory.thopus.io \
     -o jsonpath='{range .items[?(@.status.phase=="Failed")]}{.metadata.name}{" "}{end}' 2>/dev/null | xargs)
-  [[ -n "$failed_containers" ]] && warn "$ns: Failed Containers: $failed_containers"
+  [[ -n "$failed_containers" ]] && warn "$ns: Failed Units: $failed_containers"
   active=$("${KUBECTL[@]}" -n "$ns" get tasks.factory.thopus.io \
     -o jsonpath='{range .items[*]}{.status.phase}{"\n"}{end}' 2>/dev/null | grep -cvE '^(Merged|Failed)$')
   [[ "$active" -gt 0 ]] && ok "$ns: $active active Task(s)"

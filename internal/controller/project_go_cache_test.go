@@ -22,7 +22,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 )
 
 // The suite's operator has --go-cache-storage-class (testGoCacheClass): each
@@ -32,13 +32,13 @@ import (
 var _ = Describe("Project Go cache claims", func() {
 	It("keeps a sandbox claim and a CI claim per project, owned by the Project (#120)", func() {
 		ns := newProjectNamespace()
-		var project c4v1beta1.Project
+		var project factoryv1beta1.Project
 		Expect(k8sClient.Get(ctx, key(ns, ns), &project)).To(Succeed())
 		for _, name := range []string{SandboxGoCacheClaim, CIGoCacheClaim} {
 			var claim corev1.PersistentVolumeClaim
 			Eventually(func() error { return k8sClient.Get(ctx, key(ns, name), &claim) }).Should(Succeed())
 			Expect(controlledBy(&claim, &project)).To(BeTrue(), "claim %s", name)
-			Expect(claim.Labels).To(HaveKeyWithValue(c4v1beta1.LabelProject, ns))
+			Expect(claim.Labels).To(HaveKeyWithValue(factoryv1beta1.LabelProject, ns))
 			Expect(claim.Spec.StorageClassName).To(HaveValue(Equal(testGoCacheClass)))
 			Expect(claim.Spec.AccessModes).To(Equal([]corev1.PersistentVolumeAccessMode{corev1.ReadWriteMany}))
 			Expect(claim.Spec.Resources.Requests[corev1.ResourceStorage]).To(

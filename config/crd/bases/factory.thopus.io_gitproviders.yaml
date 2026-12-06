@@ -274,7 +274,7 @@ spec:
                 type: object
               owner:
                 description: |-
-                  owner is the organization that holds Container repositories: on
+                  owner is the organization that holds Unit repositories: on
                   GitLab, a group (group/subgroup) or the token's user; on GitHub, an
                   organization or the token's user.
                 maxLength: 100

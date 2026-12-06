@@ -1,4 +1,4 @@
-# The CI runner for Container repositories: the Gitea runner on a toolchain image
+# The CI runner for Unit repositories: the Gitea runner on a toolchain image
 # (BASE), running jobs in host mode, so CI checks with exactly the tools the
 # agents use. Jobs pick it with `runs-on: <label>`: `make runner-base` builds it
 # on the minimal image (label base), `make runner-go` on the Go and Node one (label go).

@@ -1,15 +1,15 @@
 # Requests from Jira
 
-A Brief can take requests from a Jira Cloud project: an open item of the
+A Problem can take requests from a Jira Cloud project: an open item of the
 project that carries a label you choose is a request. The factory plans it,
 files the issues it becomes in the Git host, where agents, CI and review
 meet, and answers on the Jira item at each stage. This page says how to make
 the account and its scoped API token, how to find the site's cloud ID, how
 to name the way an item is closed on your site, and who can put text before
 the planner. The decisions behind it are in
-[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); a Brief's
+[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); a Problem's
 requests from GitHub issues are in
-[getting started](getting-started/briefs.md#take-requests-from-its-github-issues).
+[getting started](getting-started/problems.md#take-requests-from-its-github-issues).
 
 Jira Cloud only, by its REST API version 3. Jira Data Center has other auth
 and other search calls, and is not supported.
@@ -17,9 +17,9 @@ and other search calls, and is not supported.
 ## What the factory does on Jira
 
 - **It reads** the project's open items that carry the label, every ten
-  minutes and at once when the Brief's source changes: the search
+  minutes and at once when the Problem's source changes: the search
   `project = "SHOP" AND labels = "factory" AND statusCategory != Done`.
-- **In `Ask`** (the default), each new item waits under the Brief's *Needs
+- **In `Ask`** (the default), each new item waits under the Problem's *Needs
   you* as `<source>:<key>` (`support:SHOP-88`), with its title and its
   reporter's display name and nothing of its description, until a person
   accepts or declines it.
@@ -43,10 +43,10 @@ and other search calls, and is not supported.
 
 **Jira's search lags.** An update shows in search within seconds and
 sometimes after minutes, so an item the factory just closed may still be
-listed. The Brief reads the one item (`GET /issue/{key}`, which doesn't lag)
+listed. The Problem reads the one item (`GET /issue/{key}`, which doesn't lag)
 before it becomes a request, so a closed item a lagging list still shows is
 no new request. What remains: a person who reopens or relabels an item the
-Brief closed waits up to the Brief's next suggestions recheck before it is a
+Problem closed waits up to the Problem's next suggestions recheck before it is a
 request again.
 
 ## 1. The account and its token
@@ -93,7 +93,7 @@ gives two ways:
 
 ## 3. The Secret
 
-In the Brief's namespace, a Secret with the keys `email` and `token`, made
+In the Problem's namespace, a Secret with the keys `email` and `token`, made
 by you; the chart renders none. Only the operator reads it, never an agent,
 CI or `thopus-chat`.
 
@@ -105,7 +105,7 @@ printf 'email=%s\ntoken=%s\n' "$JIRA_EMAIL" "$JIRA_TOKEN" |
 unset JIRA_EMAIL JIRA_TOKEN
 ```
 
-## 4. The Brief's source
+## 4. The Problem's source
 
 ```yaml
 spec:
@@ -121,19 +121,19 @@ spec:
     accepted: [88]                # SHOP-88
 ```
 
-A Brief takes at most ten sources, and one project of one site in one source
+A Problem takes at most ten sources, and one project of one site in one source
 only, so an item is read once. The whole example, with a Linear source
 beside it, is
-[config/samples/brief/request-sources.yaml](../config/samples/brief/request-sources.yaml).
+[config/samples/problem/request-sources.yaml](../config/samples/problem/request-sources.yaml).
 
-With UI actions on, the Brief's page answers a waiting request with
+With UI actions on, the Problem's page answers a waiting request with
 *Accept* and *Decline*; with kubectl, add the number to `accepted` or
 `declined`. Each list holds at most 200 numbers and the operator never
 changes them; once an item is closed and done with, its number is listed in
 `status.requestSourcesSettled` under the source, and can be dropped.
 
 ```bash
-kubectl -n cel-lens get brief cel-lens -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
+kubectl -n cel-lens get problem cel-lens -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
 ```
 
 ## How an item is closed
@@ -162,7 +162,7 @@ of the two ways to close (a status's name is compared without case):
 
 A workflow that offers no transition into Done, a `status` the item can't
 reach, a `resolution` the site doesn't have, or a screen with a required
-field the factory can't fill, is `CannotClose` on the Brief's `Requests`
+field the factory can't fill, is `CannotClose` on the Problem's `Requests`
 condition, with the names the site does offer in the message. The comment is
 still posted; the factory tries the close again at the next suggestions
 recheck.
@@ -195,16 +195,16 @@ project and says nothing more on it.
 
 ## When requests can't be read
 
-The Brief's `Requests` condition says why, naming the source as
+The Problem's `Requests` condition says why, naming the source as
 `request source <name>`. Releases still publish meanwhile.
 
 ```bash
-kubectl -n cel-lens get brief cel-lens -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
+kubectl -n cel-lens get problem cel-lens -o jsonpath='{.status.conditions[?(@.type=="Requests")]}{"\n"}'
 ```
 
 | Reason | What to do |
 | --- | --- |
-| `SecretMissing`, `SecretUnreadable` | Make the Secret with the keys `email` and `token`, in the Brief's namespace. |
+| `SecretMissing`, `SecretUnreadable` | Make the Secret with the keys `email` and `token`, in the Problem's namespace. |
 | `Unauthorized` | Atlassian refused the e-mail and token: a typo, a token expired or revoked, or a `cloudID` of another site. |
 | `TokenLacksIssues` | The token lacks a scope: make one with the three above. |
 | `TrackerNotFound` | No such project, or the account may not browse it. |

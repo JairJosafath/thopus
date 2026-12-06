@@ -25,7 +25,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -35,14 +35,14 @@ import (
 func TestSandboxRecordsItsRunsConfiguration(t *testing.T) {
 	const name = "add-crop-r1-implement"
 	scheme := checkpointScheme(t)
-	opus := &c4v1beta1.Agent{ObjectMeta: objectMeta("apps", "implementer"),
-		Spec: c4v1beta1.AgentSpec{Model: "claude-opus-5-5"}}
+	opus := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "implementer"),
+		Spec: factoryv1beta1.AgentSpec{Model: "claude-opus-5-5"}}
 	built, err := buildSandbox(sandboxRun{
-		task:      &c4v1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
-		status:    &c4v1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
-		container: &c4v1beta1.Container{ObjectMeta: objectMeta("apps", "image-shrink")},
-		agent:     opus,
-		name:      name, role: model.RoleImplementer,
+		task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+		status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+		unit:   &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")},
+		agent:  opus,
+		name:   name, role: model.RoleImplementer,
 	}, scheme, time.Now())
 	if err != nil {
 		t.Fatal(err)
@@ -68,8 +68,8 @@ func TestSandboxRecordsItsRunsConfiguration(t *testing.T) {
 	if err := c.Delete(ctx, pod); err != nil {
 		t.Fatal(err)
 	}
-	sonnet := &c4v1beta1.Agent{ObjectMeta: objectMeta("apps", "implementer"),
-		Spec: c4v1beta1.AgentSpec{Harness: c4v1beta1.HarnessStandIn, Model: "claude-sonnet-5-5"}}
+	sonnet := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "implementer"),
+		Spec: factoryv1beta1.AgentSpec{Harness: factoryv1beta1.HarnessStandIn, Model: "claude-sonnet-5-5"}}
 	r := &TaskReconciler{Client: c, Now: time.Now}
 	if err := r.resumeSandbox(ctx, "apps", name, &sandboxResume{podTemplate: map[string]any{"spec": map[string]any{}},
 		deadline: 30 * time.Minute, config: runConfigAnnotations(sonnet)}); err != nil {

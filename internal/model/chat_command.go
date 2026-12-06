@@ -34,11 +34,11 @@ const (
 	// Every room.
 	ChatCommandHelp ChatCommandKind = "help"
 	// general.
-	ChatCommandStatus ChatCommandKind = "status"
-	ChatCommandBrief  ChatCommandKind = "brief"
-	ChatCommandPrompt ChatCommandKind = "prompt"
-	ChatCommandPause  ChatCommandKind = "pause"
-	ChatCommandResume ChatCommandKind = "resume"
+	ChatCommandStatus  ChatCommandKind = "status"
+	ChatCommandProblem ChatCommandKind = "problem"
+	ChatCommandPrompt  ChatCommandKind = "prompt"
+	ChatCommandPause   ChatCommandKind = "pause"
+	ChatCommandResume  ChatCommandKind = "resume"
 	// A triage thread: a person's answer to a parked issue's question.
 	ChatCommandAnswer ChatCommandKind = "answer"
 	// A specs thread.
@@ -46,7 +46,7 @@ const (
 	ChatCommandChanges     ChatCommandKind = "changes"
 	// A reviews thread on a deploy waiting for a person.
 	ChatCommandApproveDeploy ChatCommandKind = "approve-deploy"
-	// An alerts thread on a failed Container.
+	// An alerts thread on a failed Unit.
 	ChatCommandRetry ChatCommandKind = "retry"
 )
 
@@ -56,9 +56,9 @@ const chatWordApprove = "approve"
 // ChatCommand is a parsed command.
 type ChatCommand struct {
 	Kind ChatCommandKind
-	// Brief names the Brief of prompt, pause and resume.
-	Brief string
-	// Text is a brief's idea, a prompt, an answer or the changes asked for.
+	// Problem names the Problem of prompt, pause and resume.
+	Problem string
+	// Text is a problem's idea, a prompt, an answer or the changes asked for.
 	Text string
 	// Version is the release approve-deploy lets in.
 	Version string
@@ -75,16 +75,16 @@ var ErrChatInvalidCommand = errors.New("invalid command")
 // The CRDs' bounds a command's words are held to before they are sent, so
 // the person hears it in the room's words rather than the API server's.
 const (
-	chatMaxIdea    = 4000 // Brief.spec.idea
-	chatMaxPrompt  = 2000 // each of Brief.spec.prompts
+	chatMaxIdea    = 4000 // Problem.spec.idea
+	chatMaxPrompt  = 2000 // each of Problem.spec.prompts
 	chatMaxAnswer  = 4000 // an answer or the changes asked for
-	chatMaxVersion = 128  // Container.spec.deploy[].approved
+	chatMaxVersion = 128  // Unit.spec.deploy[].approved
 )
 
 // chatName is a Kubernetes object name (a DNS-1123 subdomain).
 var chatName = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`)
 
-// chatVersion is a release tag as Container.spec.deploy[].approved takes it.
+// chatVersion is a release tag as Unit.spec.deploy[].approved takes it.
 var chatVersion = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]*$`)
 
 // chatValidName reports whether name is an object name.
@@ -132,25 +132,25 @@ func parseGeneral(word, rest string) (ChatCommand, error) {
 			return ChatCommand{}, fmt.Errorf("%w: status takes nothing after it", ErrChatInvalidCommand)
 		}
 		return ChatCommand{Kind: ChatCommandStatus}, nil
-	case ChatCommandBrief:
+	case ChatCommandProblem:
 		if rest == "" || len(rest) > chatMaxIdea {
-			return ChatCommand{}, fmt.Errorf("%w: brief <idea>, the idea in 1 to %d characters", ErrChatInvalidCommand,
+			return ChatCommand{}, fmt.Errorf("%w: problem <idea>, the idea in 1 to %d characters", ErrChatInvalidCommand,
 				chatMaxIdea)
 		}
-		return ChatCommand{Kind: ChatCommandBrief, Text: rest}, nil
+		return ChatCommand{Kind: ChatCommandProblem, Text: rest}, nil
 	case ChatCommandPrompt:
 		name, prompt, ok := strings.Cut(rest, ":")
 		name, prompt = strings.TrimSpace(name), strings.TrimSpace(prompt)
 		if !ok || !chatValidName(name) || prompt == "" || len(prompt) > chatMaxPrompt {
-			return ChatCommand{}, fmt.Errorf("%w: prompt <brief>: <text>, the Brief's name and the prompt in 1 to %d "+
+			return ChatCommand{}, fmt.Errorf("%w: prompt <problem>: <text>, the Problem's name and the prompt in 1 to %d "+
 				"characters", ErrChatInvalidCommand, chatMaxPrompt)
 		}
-		return ChatCommand{Kind: ChatCommandPrompt, Brief: name, Text: prompt}, nil
+		return ChatCommand{Kind: ChatCommandPrompt, Problem: name, Text: prompt}, nil
 	case ChatCommandPause, ChatCommandResume:
 		if !chatValidName(rest) {
-			return ChatCommand{}, fmt.Errorf("%w: %s <brief>, the Brief's name", ErrChatInvalidCommand, word)
+			return ChatCommand{}, fmt.Errorf("%w: %s <problem>, the Problem's name", ErrChatInvalidCommand, word)
 		}
-		return ChatCommand{Kind: ChatCommandKind(word), Brief: rest}, nil
+		return ChatCommand{Kind: ChatCommandKind(word), Problem: rest}, nil
 	}
 	return ChatCommand{}, chatUnknown(word, ChatGeneral)
 }
@@ -202,7 +202,7 @@ func parseAlerts(inThread bool, word, rest string) (ChatCommand, error) {
 	case word != string(ChatCommandRetry):
 		return ChatCommand{}, chatUnknown(word, ChatAlerts)
 	case !inThread:
-		return ChatCommand{}, fmt.Errorf("%w: retry in the failed Container's thread", ErrChatInvalidCommand)
+		return ChatCommand{}, fmt.Errorf("%w: retry in the failed Unit's thread", ErrChatInvalidCommand)
 	case rest != "":
 		return ChatCommand{}, fmt.Errorf("%w: retry takes nothing after it", ErrChatInvalidCommand)
 	}
@@ -253,18 +253,18 @@ func stripReplyFallback(body string) string {
 
 // chatHelp are the lines help answers with, by room.
 var chatHelp = map[ChatPurpose][]string{
-	ChatUpdates: {"This room is read only: merges, releases, deploys and Brief rounds. Ask in general."},
+	ChatUpdates: {"This room is read only: merges, releases, deploys and Problem rounds. Ask in general."},
 	ChatGeneral: {
 		"status: what the factory is doing",
-		"brief <idea>: start a Brief from an idea",
-		"prompt <brief>: <text>: add a follow-up to a Brief",
-		"pause <brief>, resume <brief>: stop or restart a Brief's work",
+		"problem <idea>: start a Problem from an idea",
+		"prompt <problem>: <text>: add a follow-up to a Problem",
+		"pause <problem>, resume <problem>: stop or restart a Problem's work",
 	},
 	ChatTriage: {"In a question's thread, your words are your answer: they go to the issue."},
 	ChatSpecs:  {"In a spec's thread: approve, or changes: <text>."},
 	ChatReviews: {"In a deploy's thread: approve <version>.",
 		"In the thread of a change that waits for you: approve, or changes: <text>."},
-	ChatAlerts: {"In a failed Container's thread: retry."},
+	ChatAlerts: {"In a failed Unit's thread: retry."},
 }
 
 // ChatHelp is what help answers in room.

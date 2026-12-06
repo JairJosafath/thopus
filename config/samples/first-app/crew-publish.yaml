@@ -9,7 +9,7 @@ kind: Crew
 metadata:
   name: orders-cli
 spec:
-  containerRef:
+  unitRef:
     name: orders-cli
   displayName: Orders CLI crew
   description: Builds orders-cli issue by issue, and releases it.

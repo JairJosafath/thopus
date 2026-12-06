@@ -22,8 +22,8 @@ spec:
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
-    - jsonPath: .spec.containerRef.name
-      name: Container
+    - jsonPath: .spec.unitRef.name
+      name: Unit
       type: string
     - jsonPath: .status.conditions[?(@.type=="Done")].status
       name: Done
@@ -78,24 +78,12 @@ spec:
                 format: int32
                 minimum: 1
                 type: integer
-              containerRef:
-                description: containerRef names the Container whose repository the
-                  goals are built in.
-                properties:
-                  name:
-                    description: name of the referenced object.
-                    maxLength: 253
-                    minLength: 1
-                    type: string
-                required:
-                - name
-                type: object
               goals:
                 description: goals are what each variant implements.
                 items:
                   description: |-
                     BenchmarkGoal is one goal a Benchmark has each variant implement: a goal in
-                    plain words, or an issue of the Container's repository, read once when the
+                    plain words, or an issue of the Unit's repository, read once when the
                     Benchmark starts.
                   properties:
                     goal:
@@ -149,6 +137,18 @@ spec:
                 maxItems: 5
                 type: array
                 x-kubernetes-list-type: atomic
+              unitRef:
+                description: unitRef names the Unit whose repository the goals are
+                  built in.
+                properties:
+                  name:
+                    description: name of the referenced object.
+                    maxLength: 253
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                type: object
               variants:
                 description: variants are the configurations compared, each named
                   once.
@@ -211,8 +211,8 @@ spec:
             required:
             - base
             - budgetUSD
-            - containerRef
             - goals
+            - unitRef
             - variants
             type: object
             x-kubernetes-validations:
@@ -239,7 +239,7 @@ spec:
               conditions:
                 description: |-
                   conditions: Done, False while Tasks run (reason Running) or when it stops
-                  starting them (OverBudget, ContainerNotFound, IssueUnreadable), True
+                  starting them (OverBudget, UnitNotFound, IssueUnreadable), True
                   once every Task finished.
                 items:
                   description: Condition contains details for one aspect of the current

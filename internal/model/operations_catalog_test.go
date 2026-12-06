@@ -23,7 +23,7 @@ import (
 )
 
 // templateRendersOperations says the Framework's template directory has
-// infra/operations.ts.tmpl, the file a Container's operations block renders to.
+// infra/operations.ts.tmpl, the file a Unit's operations block renders to.
 func templateRendersOperations(t *testing.T, framework string) bool {
 	t.Helper()
 	_, err := os.Stat(filepath.Join("..", "..", "templates", framework, "infra", "operations.ts.tmpl"))
@@ -36,7 +36,7 @@ func templateRendersOperations(t *testing.T, framework string) bool {
 // Every Framework whose template renders infra/operations.ts says so in the
 // chart's values, readsOperations: true, and no other does: without it the
 // operator reports OperationsApplied=False, NotReadByFramework, on every
-// Container with the block, and the planner refuses the block (#1703).
+// Unit with the block, and the planner refuses the block (#1703).
 func TestChartFrameworksWithAnOperationsTemplateReadOperations(t *testing.T) {
 	var frameworks, reading int
 	for _, entry := range chartCatalog(t) {
@@ -59,7 +59,7 @@ func TestChartFrameworksWithAnOperationsTemplateReadOperations(t *testing.T) {
 }
 
 // The planner's workspace catalog carries readsOperations through, so a plan
-// sets operations only on a Container whose Framework renders it (#1703).
+// sets operations only on a Unit whose Framework renders it (#1703).
 func TestWorkspaceCatalogSaysWhichFrameworksReadOperations(t *testing.T) {
 	out := workspaceCatalog(chartCatalog(t), nil)
 	for _, e := range out.Frameworks {

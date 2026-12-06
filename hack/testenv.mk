@@ -210,7 +210,7 @@ RUNNER_IMAGE_IMG ?= thopus/gitea-runner-image:dev
 AGENT_BASE_IMG ?= thopus/agent-base:dev
 
 .PHONY: toolchain-go
-toolchain-go: ## Build the Go, Node and uv toolchain (Go and Python Containers, VS Code extensions, kubebuilder operators), with a warm Go build cache.
+toolchain-go: ## Build the Go, Node and uv toolchain (Go and Python Units, VS Code extensions, kubebuilder operators), with a warm Go build cache.
 	$(CONTAINER_TOOL) build -t $(GO_TOOLCHAIN_IMG) hack/toolchain-go
 
 .PHONY: runner-go
@@ -225,7 +225,7 @@ agent-image-go: ## Build the agent image on the Go and Node toolchain and load i
 	$(call build-load,$(AGENT_GO_IMG),--build-arg BASE=$(GO_TOOLCHAIN_IMG) -f hack/agent/Dockerfile .)
 
 .PHONY: toolchain-base
-toolchain-base: ## Build the minimal toolchain (Node, uv, bash, git, make) the e2e hello-world Container and Python projects use.
+toolchain-base: ## Build the minimal toolchain (Node, uv, bash, git, make) the e2e hello-world Unit and Python projects use.
 	$(CONTAINER_TOOL) build -t $(BASE_TOOLCHAIN_IMG) hack/toolchain-base
 
 .PHONY: runner-base
@@ -268,7 +268,7 @@ agent-sandbox: ## Install Agent Sandbox (config/agent-sandbox, v1.0.4), which ru
 	$(TESTENV_KUBECTL) -n agent-sandbox-system rollout status deployment --timeout=300s
 
 .PHONY: argocd
-argocd: ## Install Argo CD core (config/argocd, v3.5.6), which deploys the webshop's Containers in the cluster.
+argocd: ## Install Argo CD core (config/argocd, v3.5.6), which deploys the webshop's Units in the cluster.
 	$(TESTENV_KUBECTL) apply --server-side -k config/argocd
 	$(TESTENV_KUBECTL) -n argocd rollout status deployment --timeout=300s
 	$(TESTENV_KUBECTL) -n argocd rollout status statefulset --timeout=300s
@@ -289,7 +289,7 @@ claude-secret: ## Store the agents' Claude token once, for every project, from C
 	@KUBECTL="$(TESTENV_KUBECTL)" CLAUDE_TOKEN_FILE="$(CLAUDE_TOKEN_FILE)" hack/claude-secret.sh $(CLAUDE_NAMESPACE)
 
 .PHONY: e2e-apps
-e2e-apps: ## Apply the e2e fixture project: one hello-world Container (test/e2e/testdata/apps).
+e2e-apps: ## Apply the e2e fixture project: one hello-world Unit (test/e2e/testdata/apps).
 	$(TESTENV_KUBECTL) apply -k test/e2e/testdata/apps
 
 .PHONY: metrics-server

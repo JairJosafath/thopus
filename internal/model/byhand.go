@@ -101,7 +101,7 @@ func ByHandIssue(issueTitle string, issue int, pr, task, by string, open []OpenC
 	return title, strings.ReplaceAll(b.String(), "<!--", "&lt;!--") + ByHandMarker(task) + "\n"
 }
 
-// ByHandReason is why a Brief lists a by-hand issue: "Needs a person: " and
+// ByHandReason is why a Problem lists a by-hand issue: "Needs a person: " and
 // the whys its body gives, else a pointer to the issue.
 func ByHandReason(body string) string {
 	var whys []string

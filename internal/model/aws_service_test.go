@@ -25,18 +25,11 @@ import (
 // fargatePlan is a planner's plan for a container service on AWS: a service
 // on aws-fargate-ts with aws-standard, and no Compute or Deployment.
 const fargatePlan = `apiVersion: factory.thopus.io/v1beta1
-kind: SoftwareSystem
-metadata:
-  name: shop
-spec:
-  description: Sells lamps
----
-apiVersion: factory.thopus.io/v1beta1
-kind: Container
+kind: Unit
 metadata:
   name: orders-api
 spec:
-  softwareSystemRef: {name: shop}
+  problemRef: {name: shop}
   description: Stores and returns orders over HTTPS, on ECS on Fargate
   type: service
   gitProviderRef: {name: gitea}
@@ -85,7 +78,7 @@ func TestPlannerGuideStatesTheAWSServiceCue(t *testing.T) {
 }
 
 func TestServicePlansOnAWSFargateTS(t *testing.T) {
-	current := CurrentModel{Namespace: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- orders-api runs on ECS on Fargate, so it is a service on aws-fargate-ts\n",
 		PlanSummaryFile: "Planned an orders API on Fargate.\n",
@@ -147,7 +140,7 @@ func TestCheckDeploysItself(t *testing.T) {
 		"gitea-release for a job that doesn't deploy itself (#1773)": {pythonCLI, "job", "small", "gitea-release",
 			"gitea-release ships a job only for a Framework that deploys itself, its cloud assembly; python-cli doesn't"},
 		"both": {fargate, "service", "small", "k8s-manifests",
-			"aws-fargate-ts deploys itself: its template's app (on AWS, its CDK app) is the Container's deployment, " +
+			"aws-fargate-ts deploys itself: its template's app (on AWS, its CDK app) is the Unit's deployment, " +
 				"so it takes no Compute and no Deployment but gitea-release, which ships its cloud assembly; remove computeRef small and deploymentRef k8s-manifests"},
 	} {
 		err := CheckDeploysItself(c.framework, c.typ, c.compute, c.deployment)
@@ -173,7 +166,7 @@ func TestAWSFrameworksDeployThemselves(t *testing.T) {
 }
 
 func TestPlanRefusesADeploymentForAWSFargateTS(t *testing.T) {
-	current := CurrentModel{Namespace: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
+	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	for name, refs := range map[string]string{
 		"a Compute":    "  computeRef: {name: small}\n",
 		"a Deployment": "  deploymentRef: {name: k8s-manifests}\n",
@@ -188,8 +181,8 @@ func TestPlanRefusesADeploymentForAWSFargateTS(t *testing.T) {
 		}
 		refusals := CheckPlan(plan, current)
 		if !slices.ContainsFunc(refusals, func(r Refusal) bool {
-			return r.Subject == "Container/orders-api" && strings.Contains(r.Reason, "frameworkRef: aws-fargate-ts deploys itself") &&
-				strings.Contains(r.Reason, "its CDK app) is the Container's deployment")
+			return r.Subject == "Unit/orders-api" && strings.Contains(r.Reason, "frameworkRef: aws-fargate-ts deploys itself") &&
+				strings.Contains(r.Reason, "its CDK app) is the Unit's deployment")
 		}) {
 			t.Errorf("the Fargate plan with %s: refusals %v, want one saying aws-fargate-ts deploys itself", name, refusals)
 		}

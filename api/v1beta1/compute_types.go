@@ -29,7 +29,7 @@ import (
 // +kubebuilder:printcolumn:name="Ref",type=string,JSONPath=".spec.template.ref"
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=".metadata.creationTimestamp"
 
-// Compute is a catalog entry: the resource sizing of a Container.
+// Compute is a catalog entry: the resource sizing of a Unit.
 // It is owned by the Project.
 type Compute struct {
 	metav1.TypeMeta `json:",inline"`
@@ -38,7 +38,7 @@ type Compute struct {
 	// +optional
 	metav1.ObjectMeta `json:"metadata,omitzero"`
 
-	// spec defines the template and the Container types it supports
+	// spec defines the template and the Unit types it supports
 	// +required
 	Spec CatalogEntrySpec `json:"spec"`
 }

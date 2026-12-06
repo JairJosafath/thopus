@@ -27,16 +27,16 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// Identity is the content of .thopus.yaml: which Container a repository is.
-// The Session client reads it to register Sessions on the right Container.
+// Identity is the content of .thopus.yaml: which Unit a repository is.
+// The Session client reads it to register Sessions on the right Unit.
 type Identity struct {
 	Project        string   `yaml:"project"`
-	SoftwareSystem string   `yaml:"softwareSystem"`
-	Container      string   `yaml:"container"`
+	Problem        string   `yaml:"problem"`
+	Unit           string   `yaml:"unit"`
 	Type           string   `yaml:"type"`
 	ScaffoldedFrom []string `yaml:"scaffoldedFrom"`
 	// Checks is when CI ran the full check as the Standard's files were
-	// scaffolded: EveryChange or BeforeRelease. Only a Container with a Standard
+	// scaffolded: EveryChange or BeforeRelease. Only a Unit with a Standard
 	// has it.
 	Checks string `yaml:"checks,omitempty"`
 	// License is the SPDX id of the LICENSE the operator wrote, when a
@@ -45,7 +45,7 @@ type Identity struct {
 }
 
 const identityHeader = "# Written once by thopus when this repository was scaffolded.\n" +
-	"# The Session client reads it to find this repository's Container.\n"
+	"# The Session client reads it to find this repository's Unit.\n"
 
 // Marshal returns the identity file's content.
 func (id Identity) Marshal() ([]byte, error) {
@@ -62,21 +62,21 @@ func ParseIdentity(data []byte) (Identity, error) {
 	if err := yaml.Unmarshal(data, &id); err != nil {
 		return Identity{}, fmt.Errorf("parse %s: %w", IdentityPath, err)
 	}
-	if id.Project == "" || id.Container == "" {
-		return Identity{}, fmt.Errorf("parse %s: project and container are required", IdentityPath)
+	if id.Project == "" || id.Unit == "" {
+		return Identity{}, fmt.Errorf("parse %s: project and unit are required", IdentityPath)
 	}
 	return id, nil
 }
 
 // Commit trailers that mark the operator's own initial commit.
 const (
-	trailerContainer    = "thopus-Container"
-	trailerFrom         = "Scaffolded-From"
-	trailerRelationship = "Applied-Relationship"
-	trailerBundle       = "Scaffolded-Bundle"
-	trailerDomain       = "Scaffolded-Domain"
-	trailerCIImageGo    = "Scaffolded-CI-Image-Go"
-	trailerCIImageBase  = "Scaffolded-CI-Image-Base"
+	trailerUnit        = "thopus-Unit"
+	trailerFrom        = "Scaffolded-From"
+	trailerConnector   = "Applied-Connector"
+	trailerBundle      = "Scaffolded-Bundle"
+	trailerDomain      = "Scaffolded-Domain"
+	trailerCIImageGo   = "Scaffolded-CI-Image-Go"
+	trailerCIImageBase = "Scaffolded-CI-Image-Base"
 )
 
 // Author of the initial commit.
@@ -87,17 +87,17 @@ const (
 
 // CommitMessage is the message of the single initial commit. Its trailers let the
 // operator recognise its own commit when it retries, and recover what it recorded.
-func CommitMessage(in Input, scaffoldedFrom []string, relationships []model.AppliedRelationship) string {
+func CommitMessage(in Input, scaffoldedFrom, connectors []string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Scaffold %s\n\n", in.Container)
-	fmt.Fprintf(&b, "Created by thopus for Container %s in SoftwareSystem %s.\n", in.Container, in.SoftwareSystem)
+	fmt.Fprintf(&b, "Scaffold %s\n\n", in.Unit)
+	fmt.Fprintf(&b, "Created by thopus for Unit %s of Problem %s.\n", in.Unit, in.Problem)
 	b.WriteString("Scaffolding happens once; from here on the repository is yours.\n\n")
-	fmt.Fprintf(&b, "%s: %s/%s\n", trailerContainer, in.Project, in.Container)
+	fmt.Fprintf(&b, "%s: %s/%s\n", trailerUnit, in.Project, in.Unit)
 	for _, from := range scaffoldedFrom {
 		fmt.Fprintf(&b, "%s: %s\n", trailerFrom, from)
 	}
-	for _, rel := range relationships {
-		fmt.Fprintf(&b, "%s: %s\n", trailerRelationship, rel)
+	for _, c := range connectors {
+		fmt.Fprintf(&b, "%s: %s\n", trailerConnector, c)
 	}
 	if checks := scaffoldedChecks(in); checks != "" {
 		fmt.Fprintf(&b, "%s: %s\n", trailerChecks, checks)
@@ -120,25 +120,24 @@ func CommitMessage(in Input, scaffoldedFrom []string, relationships []model.Appl
 
 // CommitInfo is what the operator reads back from its own commit.
 type CommitInfo struct {
-	// Container is project/container.
-	Container      string
+	// Unit is project/unit.
+	Unit           string
 	ScaffoldedFrom []string
-	// Relationships are the Relationships whose Connectors were applied. Commits
-	// made before targets were recorded give only their names.
-	Relationships []model.AppliedRelationship
+	// Connectors are the Connectors the scaffold applied.
+	Connectors []string
 	// Checks is when CI runs the full check as the Standard's files were
-	// scaffolded; commits made before it was recorded, or of a Container without
+	// scaffolded; commits made before it was recorded, or of a Unit without
 	// a Standard, leave it empty.
 	Checks string
-	// Bundle is the Bundle the Container's entries were expanded from, as they
-	// were at the scaffold; nil for a Container naming its sides, or a commit
+	// Bundle is the Bundle the Unit's entries were expanded from, as they
+	// were at the scaffold; nil for a Unit naming its sides, or a commit
 	// made before it was recorded.
 	Bundle *model.Bundle
 	// Domains are the Domains the scaffold wrote, by name, sorted; empty for a
-	// Container whose system named none.
+	// Unit whose Problem named none.
 	Domains []string
 	// CIImages are the toolchain images the Standard's files were rendered
-	// with (#287); nil for a Container without a Standard, or a commit made
+	// with (#287); nil for a Unit without a Standard, or a commit made
 	// before they were recorded, which was rendered with
 	// model.LegacyCIImages.
 	CIImages *model.CIImages
@@ -157,12 +156,12 @@ func ParseCommitMessage(msg string) (CommitInfo, error) {
 			continue
 		}
 		switch key {
-		case trailerContainer:
-			info.Container = strings.TrimSpace(value)
+		case trailerUnit:
+			info.Unit = strings.TrimSpace(value)
 		case trailerFrom:
 			info.ScaffoldedFrom = append(info.ScaffoldedFrom, strings.TrimSpace(value))
-		case trailerRelationship:
-			info.Relationships = append(info.Relationships, model.ParseAppliedRelationship(value))
+		case trailerConnector:
+			info.Connectors = append(info.Connectors, strings.TrimSpace(value))
 		case trailerChecks:
 			info.Checks = strings.TrimSpace(value)
 		case trailerBundle:
@@ -176,7 +175,7 @@ func ParseCommitMessage(msg string) (CommitInfo, error) {
 			info.ciImages().Base = strings.TrimSpace(value)
 		}
 	}
-	if info.Container == "" {
+	if info.Unit == "" {
 		return CommitInfo{}, ErrNotOurs
 	}
 	return info, nil
@@ -202,7 +201,7 @@ func (info CommitInfo) RenderedCIImages() model.CIImages {
 }
 
 // scaffoldedChecks is when CI runs the full check as in's Standard files
-// render, or "" for a Container without a Standard.
+// render, or "" for a Unit without a Standard.
 func scaffoldedChecks(in Input) string {
 	if in.Standard == "" {
 		return ""

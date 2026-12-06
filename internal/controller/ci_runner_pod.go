@@ -27,7 +27,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
@@ -70,7 +70,7 @@ const (
 	// CIJobEnvConfigMap holds the variables the runner gives every job
 	// (env_file in hack/runner/config.yaml): the Go caches' paths.
 	CIJobEnvConfigMap = "c4-ci-runner-env"
-	// ciRunnerContainer runs the runner daemon and its jobs.
+	// ciRunnerUnit runs the runner daemon and its jobs.
 	ciRunnerContainer = "runner"
 	// ciGoCacheMount is where a pool pod mounts the project's Go cache.
 	ciGoCacheMount = "/cache/go"
@@ -89,7 +89,7 @@ const CIJobEnv = "GOCACHE=" + ciGoCacheMount + "/build\nGOLANGCI_LINT_CACHE=" + 
 // (--shared-pull-secret), listed as the sandbox pods list them (#2032).
 type runnerPodInput struct {
 	namespace, provider, gitURL, tokenSecret string
-	runner                                   c4v1beta1.CIRunnerSpec
+	runner                                   factoryv1beta1.CIRunnerSpec
 	goCache                                  bool
 	pullSecrets                              []string
 	// env, when set, makes the pod one of a test environment's pool

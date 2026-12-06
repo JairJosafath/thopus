@@ -41,7 +41,7 @@ const HolesNote = "Merged after the last round: every blocking finding is a new 
 // finding does: the next round may close them.
 //
 // Only the build of an issue merges this way: a spec has a person's review
-// point, a Standard change a gated merge, and a plan its Brief. It returns
+// point, a Standard change a gated merge, and a plan its Problem. It returns
 // a copy, and res itself when nothing changes.
 func LastRoundHoles(res *RunResult, round, maxRounds int, build bool) *RunResult {
 	if !HolesOnly(res, round, maxRounds, build) {

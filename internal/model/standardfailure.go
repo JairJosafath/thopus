@@ -22,7 +22,7 @@ import (
 )
 
 // A Standard update whose CI fails is the Crew's to fix: the operator files an
-// issue in the Container's repository, once per target ref
+// issue in the Unit's repository, once per target ref
 // (plans/standard-update-fails.md, decisions 1 and 2).
 
 // StandardFailure is a Standard update whose CI failed.

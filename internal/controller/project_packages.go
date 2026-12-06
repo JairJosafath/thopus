@@ -25,7 +25,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
-	c4v1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
@@ -78,8 +78,8 @@ func (a packagesActions) equal(b packagesActions) bool {
 // spec sends the host nothing; a restart sends it once more. A changed
 // spec.packages reconciles the Project through its GitProvider watch; a
 // changed readToken is applied on the Project's next reconcile.
-func (r *ProjectReconciler) ensurePackagesActions(ctx context.Context, project *c4v1beta1.Project,
-	providers []c4v1beta1.GitProvider) error {
+func (r *ProjectReconciler) ensurePackagesActions(ctx context.Context, project *factoryv1beta1.Project,
+	providers []factoryv1beta1.GitProvider) error {
 	log := logf.FromContext(ctx)
 	for i := range providers {
 		gp := &providers[i]
@@ -124,7 +124,7 @@ func (r *ProjectReconciler) ensurePackagesActions(ctx context.Context, project *
 // default spec.packages, else the three variables from the provider's
 // addresses and each token secret whose Secret has a readToken; and, with
 // spec.ci.githubActions, the THOPUS_CI_* variables it names (ciActionsOf).
-func (r *ProjectReconciler) packagesActionsOf(ctx context.Context, gp *c4v1beta1.GitProvider,
+func (r *ProjectReconciler) packagesActionsOf(ctx context.Context, gp *factoryv1beta1.GitProvider,
 	provider ports.GitHost) (packagesActions, error) {
 	want := packagesActions{variables: map[string]string{}, secrets: map[string]string{}}
 	want.ci = ciActionsOf(ctx, gp, want.variables)
@@ -159,7 +159,7 @@ func (r *ProjectReconciler) readToken(ctx context.Context, ns, name string) (str
 // operator keeps none of them. An image that isn't pinned is left out, so
 // its variable is deleted and the workflow's own pinned image applies, and
 // the log says why.
-func ciActionsOf(ctx context.Context, gp *c4v1beta1.GitProvider, variables map[string]string) bool {
+func ciActionsOf(ctx context.Context, gp *factoryv1beta1.GitProvider, variables map[string]string) bool {
 	if gp.Spec.CI == nil || gp.Spec.CI.GitHubActions == nil {
 		return false
 	}
