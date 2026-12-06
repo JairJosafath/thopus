@@ -19,6 +19,7 @@ package ports
 import (
 	"context"
 	"errors"
+	"slices"
 )
 
 // Events is the optional capability of a GitHost that calls the operator back
@@ -62,6 +63,36 @@ type Event struct {
 	Branch string
 	// Kind is the host's event name, for logs only.
 	Kind string
+	// Paths are the files a push adds, changes or removes, as its delivery
+	// lists them, so an event in a repository Units share reaches only
+	// those whose folders it touches (#270); nil when the delivery lists
+	// none, which concerns every Unit of the repository.
+	Paths []string
+}
+
+// PushedPaths are the paths the commits of a push delivery add, change or
+// remove, sorted and each once: the commits' added, modified and removed
+// lists, which every host the factory knows spells alike. nil when they list none.
+func PushedPaths(commits []PushedCommit) []string {
+	var out []string
+	for _, c := range commits {
+		out = append(out, c.Added...)
+		out = append(out, c.Modified...)
+		out = append(out, c.Removed...)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// PushedCommit is one commit of a push delivery, as the hosts' payloads list
+// what it changed.
+type PushedCommit struct {
+	Added    []string `json:"added"`
+	Modified []string `json:"modified"`
+	Removed  []string `json:"removed"`
 }
 
 // ErrBadSignature is a delivery whose signature is missing or does not match

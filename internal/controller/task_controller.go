@@ -945,6 +945,7 @@ func (r *TaskReconciler) gitRepo(ctx context.Context, unit *factoryv1beta1.Unit)
 	if err != nil {
 		return nil, ports.Repository{}, err
 	}
+	provider = forUnit(provider, unit)
 	return provider, provider.Repository(unit.Repository()), nil
 }
 

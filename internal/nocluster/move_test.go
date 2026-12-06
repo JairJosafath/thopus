@@ -53,8 +53,11 @@ const exportSampleHeader = `# What thopus export prints for the webshop worked w
 // but for payments-worker, and its model files.
 func exportWorld(t *testing.T) (*world, fstest.MapFS) {
 	t.Helper()
-	w := newWorld(t)
-	shop := readWebshop(t)
+	// The sample as it is (#270), but for payments-worker, at the root of a
+	// repository of its own, which the test empties.
+	shop := readSharedWebshop(t)
+	shop.story = strings.Replace(shop.story, "  place:\n    repository: webshop-core\n    path: payments-worker\n", "", 1)
+	w := newWorldOf(t, shop)
 	crew, err := os.ReadFile(filepath.Join("..", "..", "config", "samples", "webshop", "crew.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -100,7 +103,7 @@ func TestExportAdopts295(t *testing.T) {
 	for _, c := range w.m.Units {
 		spec, _ := objs["Unit/"+c.Name]["spec"].(map[string]any)
 		adopt, _ := spec["adopt"].(bool)
-		if want := c.Name != "payments-worker"; adopt != want {
+		if want := c.Name != "payments-worker" && c.Path() == ""; adopt != want {
 			t.Errorf("#295 Unit %s: adopt %v, want %v", c.Name, adopt, want)
 		}
 	}
@@ -121,7 +124,7 @@ func TestExportAdopts295(t *testing.T) {
 	if !strings.Contains(stream.String(), "# The webshop Domain (factory.yaml)") {
 		t.Error("#295 the story's comments are not in the stream")
 	}
-	for _, note := range []string{"Unit orders-api: adopt: true", "Crew catalog-api: added for Unit catalog-api"} {
+	for _, note := range []string{"Unit storefront: adopt: true", "Crew catalog-api: added for Unit catalog-api"} {
 		if !strings.Contains(w.out.String(), note) {
 			t.Errorf("#295 export does not say %q:\n%s", note, w.out)
 		}
@@ -226,7 +229,7 @@ func TestImportReadsAClustersExport295(t *testing.T) {
 	for _, c := range w.m.Units {
 		got := modelfacts.Find(m.Units, c.Name)
 		want := c.Spec.DeepCopy()
-		want.Adopt = c.Name != "payments-worker"
+		want.Adopt = c.Name != "payments-worker" && c.Path() == ""
 		if got == nil || !reflect.DeepEqual(&got.Spec, want) {
 			t.Errorf("#295 Unit %s imported as %+v", c.Name, got)
 		}

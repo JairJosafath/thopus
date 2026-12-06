@@ -103,6 +103,26 @@ func PlaceConflict(self PlacedUnit, others []PlacedUnit) (reason, message string
 	return "", ""
 }
 
+// WaitsFor names the Unit sharing self's repository that took it first and
+// is not scaffolded yet, "" when there is none: a later Unit's scaffold
+// waits for it, so the first Unit makes the repository and the others
+// join it in the order they took it. A Unit at a repository's root waits
+// for none, and others that can't have their place are left out by the
+// caller.
+func WaitsFor(self PlacedUnit, others []PlacedUnit) string {
+	first := ""
+	var at PlacedUnit
+	for _, o := range others {
+		if o.Name == self.Name || o.Repository != self.Repository || o.Scaffolded || !o.before(self) {
+			continue
+		}
+		if first == "" || o.before(at) {
+			first, at = o.Name, o
+		}
+	}
+	return first
+}
+
 // placeName is how a message names a folder of a repository.
 func placeName(path string) string {
 	if path == "" {
@@ -172,6 +192,14 @@ const LabelUnitPrefix = "unit/"
 // repository; its Crew takes only those.
 func UnitLabel(name string) string { return LabelUnitPrefix + name }
 
+// UnitIssueLabel is the label of the Unit named name's issues in a shared
+// repository, for the Git host. It is not exclusive: an issue may be two
+// Units' work.
+func UnitIssueLabel(name string) IssueLabel {
+	return IssueLabel{UnitLabel(name), "#5319e7", "An issue of Unit " + name +
+		", which shares this repository: its Crew takes only these", false}
+}
+
 // IssueUnits are the Units an issue's labels name.
 func IssueUnits(labels []string) []string {
 	var out []string
@@ -192,15 +220,15 @@ func ForUnit(unit string, shared bool, labels []string) bool {
 
 // OutsidePlace are the changed paths outside the folder path, the fence of an
 // agent working a Unit in a folder of a shared repository: it may change only
-// files under its folder, besides what a Standard change allows. A Unit at
-// the root has no such fence.
-func OutsidePlace(changed []string, path string) []string {
+// files under its folder, besides the paths allowed, which a Standard change
+// allows. A Unit at the root has no such fence.
+func OutsidePlace(changed []string, path string, allowed []string) []string {
 	if path == "" {
 		return nil
 	}
 	var out []string
 	for _, p := range changed {
-		if !strings.HasPrefix(p, path+"/") {
+		if !strings.HasPrefix(p, path+"/") && !coveredByAny(allowed, p) {
 			out = append(out, p)
 		}
 	}

@@ -38,7 +38,7 @@ import (
 )
 
 var ordersAPIScaffoldedFrom = []string{
-	"python-fastapi@v1.8.0", "small@v1.3.0", "k8s-manifests@v1.13.0", "postgres@v1.5.0",
+	"python-fastapi@v1.8.0", "small@v1.3.0", "k8s-manifests@v1.14.0", "postgres@v1.5.0",
 }
 
 // createWebshop creates the sample story in ns: webshop-core with orders-api

@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"slices"
@@ -352,14 +353,31 @@ func providerOf(ctx context.Context, apiReader client.Reader, git GitClient,
 // Unit whose repository it names, on this GitProvider, with its Crews
 // and Tasks; or the Problem whose repository it names, with its Plan Tasks.
 
-// gitEventUnit is the Unit whose repository e names, when it is on
-// e's GitProvider.
-func gitEventUnit(ctx context.Context, c client.Reader, e GitEvent) (*factoryv1beta1.Unit, bool) {
-	var unit factoryv1beta1.Unit
-	if err := c.Get(ctx, client.ObjectKey{Namespace: e.Namespace, Name: e.Repository}, &unit); err != nil {
-		return nil, false
+// gitEventUnits are the Units on e's GitProvider whose repository e names:
+// the one at its root, or, in a repository Units share (#270), those whose
+// folders the paths of a push touch (model.UnitsAtPaths), every one of them
+// when e names no paths.
+func gitEventUnits(ctx context.Context, c client.Reader, e GitEvent) []factoryv1beta1.Unit {
+	var units factoryv1beta1.UnitList
+	if err := c.List(ctx, &units, client.InNamespace(e.Namespace)); err != nil {
+		return nil
 	}
-	return &unit, unit.Spec.GitProviderRef.Name == e.Provider
+	folders := map[string]string{}
+	byName := map[string]factoryv1beta1.Unit{}
+	for _, u := range units.Items {
+		if u.Repository() == e.Repository && u.Spec.GitProviderRef.Name == e.Provider {
+			folders[u.Name], byName[u.Name] = u.Path(), u
+		}
+	}
+	names := slices.Sorted(maps.Keys(folders))
+	if len(e.Paths) > 0 {
+		names = model.UnitsAtPaths(folders, e.Paths)
+	}
+	out := make([]factoryv1beta1.Unit, 0, len(names))
+	for _, n := range names {
+		out = append(out, byName[n])
+	}
+	return out
 }
 
 // gitEventProblem is the Problem whose repository e names, when it is on e's
@@ -376,31 +394,30 @@ func gitEventProblem(ctx context.Context, c client.Reader, e GitEvent) (*factory
 	return &problem, problem.Spec.GitProviderRef.Name == e.Provider
 }
 
-// gitEventUnitRequest enqueues the Unit e concerns.
+// gitEventUnitRequest enqueues the Units e concerns.
 func gitEventUnitRequest(c client.Reader) func(context.Context, GitEvent) []reconcile.Request {
 	return func(ctx context.Context, e GitEvent) []reconcile.Request {
-		if unit, ok := gitEventUnit(ctx, c, e); ok {
-			return []reconcile.Request{requestFor(unit.Namespace, unit.Name)}
+		var reqs []reconcile.Request
+		for _, unit := range gitEventUnits(ctx, c, e) {
+			reqs = append(reqs, requestFor(unit.Namespace, unit.Name))
 		}
-		return nil
+		return reqs
 	}
 }
 
-// gitEventCrewRequests enqueues the Crews of the Unit e concerns.
+// gitEventCrewRequests enqueues the Crews of the Units e concerns.
 func gitEventCrewRequests(c client.Reader) func(context.Context, GitEvent) []reconcile.Request {
 	return func(ctx context.Context, e GitEvent) []reconcile.Request {
-		unit, ok := gitEventUnit(ctx, c, e)
-		if !ok {
-			return nil
-		}
-		var crews factoryv1beta1.CrewList
-		if err := c.List(ctx, &crews, client.InNamespace(e.Namespace),
-			client.MatchingFields{indexUnit: unit.Name}); err != nil {
-			return nil
-		}
-		reqs := make([]reconcile.Request, 0, len(crews.Items))
-		for _, crew := range crews.Items {
-			reqs = append(reqs, requestFor(crew.Namespace, crew.Name))
+		var reqs []reconcile.Request
+		for _, unit := range gitEventUnits(ctx, c, e) {
+			var crews factoryv1beta1.CrewList
+			if err := c.List(ctx, &crews, client.InNamespace(e.Namespace),
+				client.MatchingFields{indexUnit: unit.Name}); err != nil {
+				return nil
+			}
+			for _, crew := range crews.Items {
+				reqs = append(reqs, requestFor(crew.Namespace, crew.Name))
+			}
 		}
 		return reqs
 	}
@@ -421,21 +438,30 @@ func gitEventProblemRequest(c client.Reader) func(context.Context, GitEvent) []r
 // whose branch is e.Branch; every unfinished one when e names neither.
 func gitEventTaskRequests(c client.Reader) func(context.Context, GitEvent) []reconcile.Request {
 	return func(ctx context.Context, e GitEvent) []reconcile.Request {
-		_, isUnit := gitEventUnit(ctx, c, e)
-		_, isProblem := gitEventProblem(ctx, c, e)
-		if !isUnit && !isProblem {
+		// A Task is indexed by its Unit's name, or its Problem's repository:
+		// in a repository Units share, the event's keys are each Unit's.
+		var repos []string
+		for _, unit := range gitEventUnits(ctx, c, e) {
+			repos = append(repos, unit.Name)
+		}
+		if _, isProblem := gitEventProblem(ctx, c, e); isProblem {
+			repos = append(repos, e.Repository)
+		}
+		if len(repos) == 0 {
 			return nil
 		}
 		var keys []string
-		if e.Number > 0 {
-			keys = append(keys, taskRepositoryNumber(e.Repository, e.Number))
-		}
-		if e.Branch != "" {
-			keys = append(keys, taskRepositoryBranch(e.Repository, e.Branch))
+		for _, repo := range repos {
+			if e.Number > 0 {
+				keys = append(keys, taskRepositoryNumber(repo, e.Number))
+			}
+			if e.Branch != "" {
+				keys = append(keys, taskRepositoryBranch(repo, e.Branch))
+			}
 		}
 		every := len(keys) == 0
 		if every {
-			keys = []string{e.Repository}
+			keys = repos
 		}
 		seen := map[string]bool{}
 		var reqs []reconcile.Request
@@ -457,8 +483,10 @@ func gitEventTaskRequests(c client.Reader) func(context.Context, GitEvent) []rec
 	}
 }
 
-// taskRepository is the repository a Task works in: its Unit's, or its
-// Problem's for a Plan Task; "" when it names neither.
+// taskRepository is the repository a Task works in, as the index keys it:
+// its Unit's name, which gitEventTaskRequests finds from the Units of an
+// event's repository, or its Problem's repository for a Plan Task; "" when
+// it names neither.
 func taskRepository(t *factoryv1beta1.Task) string {
 	if t.Spec.UnitRef.Name != "" {
 		return t.Spec.UnitRef.Name

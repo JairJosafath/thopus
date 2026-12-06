@@ -33,8 +33,11 @@ import (
 // root's .thopus.yaml naming the Units and the GNUmakefile that runs the
 // Standard's targets in each Unit's folder. Each Unit's Framework, Compute,
 // Deployment and Connectors render under its folder, with its own
-// .thopus.yaml there. A layer's CI workflows are CI's only where CI reads
-// them, at the root: a Unit's own land there as <unit>-<name>.
+// .thopus.yaml there. A layer's CI files are CI's only where CI reads them,
+// at the root: the Deployment's, which every Unit of the repository shares,
+// are the root's like the Standard's, rendered once with the first Unit,
+// so one workflow ships every Unit's release from the folder its tag names;
+// another layer's workflows land there as <unit>-<name>.
 
 // SharedMakefilePath is the GNUmakefile at a shared repository's root. GNU
 // make reads it before the Standard's Makefile, and it runs each target of
@@ -177,6 +180,15 @@ func BuildInFolder(in Input, layers []Layer, opts Options, units []RepositoryUni
 			in.FrameworkFiles = files.Paths()
 		}
 		for _, p := range files.Paths() {
+			ciFile := in.CI.Dir() != "" && strings.HasPrefix(p, in.CI.Dir())
+			if ciFile && layer.Side == model.SideDeployment {
+				if root {
+					if err := add(p, files[p], layer.Name); err != nil {
+						return Result{}, err
+					}
+				}
+				continue
+			}
 			if err := add(placeInFolder(in, p), files[p], layer.Name); err != nil {
 				return Result{}, err
 			}

@@ -74,7 +74,7 @@ func createFactoryAt(ns, frameworkRef string) {
 		&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
 			Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service, worker, job, operator)},
 		&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.13.0", service, worker, job)},
+			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service, worker, job)},
 		&factoryv1beta1.Connector{ObjectMeta: objectMeta(ns, "postgres"),
 			Spec: factoryv1beta1.ConnectorSpec{CatalogEntrySpec: newCatalogSpec(templatesURL+"postgres", "v1.5.0", service, worker)}},
 	)

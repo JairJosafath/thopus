@@ -535,7 +535,7 @@ func Rule(ci model.CI, standardPaths []string) ports.BranchRule {
 // protected by the operator once main reports its own checks, which only it
 // reads.
 func Protection(unit *factoryv1beta1.Unit, gp *factoryv1beta1.GitProvider,
-	standard *factoryv1beta1.Standard) (rule ports.BranchRule, protect bool, err error) {
+	standard *factoryv1beta1.Standard, shared ...string) (rule ports.BranchRule, protect bool, err error) {
 	if !model.Protected(unit.Choices().Standard != "", false) {
 		return ports.BranchRule{}, false, nil
 	}
@@ -547,7 +547,26 @@ func Protection(unit *factoryv1beta1.Unit, gp *factoryv1beta1.GitProvider,
 	if standard != nil {
 		paths = standard.Spec.ProtectedPaths
 	}
-	return Rule(ci, paths), true, nil
+	// #270: shared names SharedIdentityPaths, which the rule keeps too.
+	return Rule(ci, append(slices.Clone(paths), shared...)), true, nil
+}
+
+// SharedIdentityPaths are the .thopus.yaml files of the Units of units that
+// share unit's repository, each in its folder: the operator's files that
+// the repository's one branch rule keeps from agents beside the root's
+// (#270). A Unit at its repository's root has none.
+func SharedIdentityPaths(unit *factoryv1beta1.Unit, units []factoryv1beta1.Unit) []string {
+	if unit.Path() == "" {
+		return nil
+	}
+	var out []string
+	for i := range units {
+		if u := &units[i]; u.Repository() == unit.Repository() && u.Path() != "" {
+			out = append(out, scaffold.UnitIdentityPath(u.Path()))
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 func refName(ref *factoryv1beta1.LocalRef) string {
