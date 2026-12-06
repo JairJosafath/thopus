@@ -199,8 +199,9 @@ license-headers: ## Check that every Go file starts with the license header.
 # anywhere outside hack/names-allowlist.txt fails. It reads every file,
 # so make check runs it whenever any file changed.
 .PHONY: names
-names: ## Check that the old name is said only in hack/names-allowlist.txt's paths (docs/plans/done/rename-thopus.md).
+names: ## Check that the old name is said only in hack/names-allowlist.txt's paths (docs/plans/done/rename-thopus.md), and a C4 kind only in hack/c4-names-allowlist.txt's (#499).
 	@hack/check-names.sh
+	@hack/check-c4-names.sh
 
 .PHONY: readers
 readers: ## Check the table of the files Go tests read (hack/test-packages.sh) against the tests.

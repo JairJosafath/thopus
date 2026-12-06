@@ -70,8 +70,8 @@ make test-gitea          # the Gitea adapter against a local Gitea (make gitea-l
 make test-gitea-kind     # the Gitea adapter against the seeded Gitea of the Kind cluster
 make test-github         # the six contract suites against a real GitHub organization (a person's; THOPUS_GITHUB_ORG and THOPUS_GITHUB_TOKEN)
 make toolchain-base runner-base agent-sandbox agent-image-base  # Minimal toolchain (with uv), CI runner (label base), Agent Sandbox, agent image
-make argocd              # Argo CD core (config/argocd), where the webshop's Containers deploy to
-make e2e-apps            # The e2e fixture project apps: one hello-world Container (test/e2e/testdata/apps)
+make argocd              # Argo CD core (config/argocd), where the webshop's Units deploy to
+make e2e-apps            # The e2e fixture project apps: one hello-world Unit (test/e2e/testdata/apps)
 make toolchain-go runner-go agent-image-go  # Go, Node, uv and kubebuilder toolchain, CI runner (label go) and agent image
 make runner-image        # CI runner (label image): rootless BuildKit, which builds release images
 make claude-secret       # The real agent's token, once for every project, from .dev/secrets/claude-token (devices.md) or CLAUDE_TOKEN=...
@@ -306,7 +306,7 @@ It also fails when a CRD in `dist/chart/templates/crd` differs from
 `config/rbac/role.yaml` (`hack/chart-role.sh`): `make manifests` writes both
 copies, and an API change commits them. The chart's `catalog.bundles` are
 checked too (`hack/chart-bundles.sh`): each Bundle names entries the chart
-installs in its namespace that share a Container type, with a Standard that
+installs in its namespace that share a Unit type, with a Standard that
 supports the Framework. In CI, *Lint* runs `make check-generated`
 after it: a generated file that differs from what is committed fails the job (#1689).
 Every CEL rule has an envtest spec that expects its message: a create-time rule's
@@ -623,7 +623,7 @@ it) and `config/samples/first-app/`, set to the release's agent tag and
 template refs, until `orders-cli` is scaffolded and its Crew is `Idle`; no
 Claude Agent runs, as CI has no Claude token. A tag without `first-app` skips that
 part and says so. Then it follows the guide's *Without a token* command for
-command: a Brief on the chart's Agent `stand-in` plans, its Crew's stand-in
+command: a Problem on the chart's Agent `stand-in` plans, its Crew's stand-in
 Tasks merge the issue and "Prepare v0.1.0", the Crew tags `v0.1.0` and the
 release run puts the binaries and `SHA256SUMS` on the Gitea release, in up to
 75 minutes (#1083). `test/chart/verify_release_guide_test.go` holds that step
