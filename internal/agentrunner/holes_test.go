@@ -26,7 +26,6 @@ import (
 // The runner reports a last round's holes-only request for changes as the
 // approval the operator merges, and leaves every other one as it is (#302).
 func TestLastRoundHoles302(t *testing.T) {
-	t.Parallel()
 	changes := Result{Verdict: model.VerdictChanges, Summary: "Unbounded.",
 		Holes: []model.FollowUp{{Title: "Bound it", Criteria: []string{"At most 100"}}}}
 	last := Job{Role: RoleReview, Round: 3, MaxRounds: 3}

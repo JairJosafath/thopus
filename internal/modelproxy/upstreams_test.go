@@ -73,7 +73,6 @@ func credentials(r *http.Request) []string {
 // path, with that upstream's key the way it takes it, and with nothing the
 // client sent as a credential. No upstream gets another's key.
 func TestNamedUpstreamGetsItsOwnKeyAndNoOther(t *testing.T) {
-	t.Parallel()
 	claudeToken, openAIKey, geminiKey := rand.Text(), rand.Text(), rand.Text()
 	dir := t.TempDir()
 	writeKey(t, dir, OAuthTokenKey, claudeToken, then)
@@ -101,53 +100,43 @@ func TestNamedUpstreamGetsItsOwnKeyAndNoOther(t *testing.T) {
 			[]string{"Authorization: Bearer " + claudeToken}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
 			if status, body := send(t, proxy, tt.path, clientKeys()); status != http.StatusOK {
 				t.Fatalf("status = %d (%s); want 200", status, body)
 			}
-			// Two subtests share the local upstream: each finds its own request.
-			i := slices.IndexFunc(tt.up.requests(), func(r *http.Request) bool {
-				return r.URL.RequestURI() == tt.wantPath
-			})
-			if i < 0 {
-				t.Fatalf("the upstream was never asked for %s", tt.wantPath)
+			got := tt.up.last(t)
+			if got.URL.RequestURI() != tt.wantPath {
+				t.Errorf("the upstream was asked for %s; want %s", got.URL.RequestURI(), tt.wantPath)
 			}
-			got := tt.up.requests()[i]
 			if creds := credentials(got); !slices.Equal(creds, tt.want) {
 				t.Errorf("the upstream got the credentials %q; want %q", creds, tt.want)
 			}
 		})
 	}
-	// The subtests run in parallel, after this function returns: what they
-	// leave is checked once they all ended.
-	t.Cleanup(func() {
-		// Each upstream saw its own requests only, and no other's key in any header.
-		for name, u := range map[string]*upstream{"claude": claude, "openai": openAI, "gemini": gemini, "local": local} {
-			others := map[string][]string{"claude": {openAIKey, geminiKey}, "openai": {claudeToken, geminiKey},
-				"gemini": {claudeToken, openAIKey}, "local": {claudeToken, openAIKey, geminiKey}}[name]
-			for _, r := range u.requests() {
-				for header, values := range r.Header {
-					for _, v := range values {
-						for _, key := range append(others, clientKey, placeholder) {
-							if strings.Contains(v, key) {
-								t.Errorf("upstream %s got a key that isn't its own, in %s", name, header)
-							}
+	// Each upstream saw its own requests only, and no other's key in any header.
+	for name, u := range map[string]*upstream{"claude": claude, "openai": openAI, "gemini": gemini, "local": local} {
+		others := map[string][]string{"claude": {openAIKey, geminiKey}, "openai": {claudeToken, geminiKey},
+			"gemini": {claudeToken, openAIKey}, "local": {claudeToken, openAIKey, geminiKey}}[name]
+		for _, r := range u.requests() {
+			for header, values := range r.Header {
+				for _, v := range values {
+					for _, key := range append(others, clientKey, placeholder) {
+						if strings.Contains(v, key) {
+							t.Errorf("upstream %s got a key that isn't its own, in %s", name, header)
 						}
 					}
 				}
 			}
 		}
-		if n := len(claude.requests()); n != 1 {
-			t.Errorf("the default upstream got %d requests; want the 1 sent to it", n)
-		}
-	})
+	}
+	if n := len(claude.requests()); n != 1 {
+		t.Errorf("the default upstream got %d requests; want the 1 sent to it", n)
+	}
 }
 
 // #58: a name no upstream has is refused, and forwards nothing: not to the
 // default upstream either, which would get another vendor's request with
 // Claude's key.
 func TestUnconfiguredUpstreamIsRefused(t *testing.T) {
-	t.Parallel()
 	dir := t.TempDir()
 	writeKey(t, dir, OAuthTokenKey, rand.Text(), then)
 	claude, openAI := newUpstream(t), newUpstream(t)
@@ -168,7 +157,6 @@ func TestUnconfiguredUpstreamIsRefused(t *testing.T) {
 // #58: a named upstream without its key yet answers 503, as the default
 // one does, and takes the key up when the file arrives, with no restart.
 func TestNamedUpstreamWaitsForItsKey(t *testing.T) {
-	t.Parallel()
 	dir := t.TempDir()
 	writeKey(t, dir, OAuthTokenKey, rand.Text(), then)
 	claude, openAI := newUpstream(t), newUpstream(t)
@@ -192,7 +180,6 @@ func TestNamedUpstreamWaitsForItsKey(t *testing.T) {
 }
 
 func TestParseUpstream(t *testing.T) {
-	t.Parallel()
 	for _, tt := range []struct {
 		spec               string
 		name, url, auth, k string

@@ -78,7 +78,6 @@ func mustURL(t *testing.T, raw string) *url.URL {
 }
 
 func TestGoProxyRoutes(t *testing.T) {
-	t.Parallel()
 	for _, tt := range []struct {
 		name, path   string
 		wantRegistry string // the path the registry is asked; empty: the public proxy is asked
@@ -99,7 +98,6 @@ func TestGoProxyRoutes(t *testing.T) {
 			wantRegistry: "/api/packages/webshop/go/thopus.local/webshop/orders/@v/list"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
 			registry := newUpstream(t, false, http.StatusOK, "v0.1.0\n")
 			public := newUpstream(t, false, http.StatusOK, "v0.2.0\n")
 			proxy := &GoProxy{Registry: mustURL(t, registry.URL+"/api/packages/webshop/go"),
@@ -133,7 +131,6 @@ func TestGoProxyRoutes(t *testing.T) {
 // to direct; the public proxy is never asked. Credentials go to the registry
 // over https only, and never to the public proxy.
 func TestGoProxyMissingFactoryModule(t *testing.T) {
-	t.Parallel()
 	registry := newUpstream(t, true, http.StatusNotFound, "not found")
 	public := newUpstream(t, false, http.StatusOK, "v0.1.0\n")
 	proxy := &GoProxy{Registry: mustURL(t, registry.URL+"/api/packages/webshop/go"),
@@ -168,7 +165,6 @@ func TestGoProxyMissingFactoryModule(t *testing.T) {
 // The go command, given the proxy as GOPROXY, asks the public proxy for public
 // modules and never for the factory's, even for one the registry lacks.
 func TestGoProxyWithTheGoCommand(t *testing.T) {
-	t.Parallel()
 	goBin, err := exec.LookPath("go")
 	if err != nil {
 		t.Skip("no go command")
@@ -208,7 +204,6 @@ func TestGoProxyWithTheGoCommand(t *testing.T) {
 }
 
 func TestNewGoProxy(t *testing.T) {
-	t.Parallel()
 	if p, err := NewGoProxy(Job{}); p != nil || err != nil {
 		t.Errorf("no registry: %v, %v; want no proxy", p, err)
 	}

@@ -26,7 +26,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/JairJosafath/thopus/internal/model"
 )
@@ -34,11 +33,6 @@ import (
 // repo is a clone the runner works in, driven through the git CLI.
 type repo struct {
 	dir string
-	// retries are the waits before each retry of a clone or push that
-	// failed to reach the Git host.
-	retries []time.Duration
-	// env is added to git's environment.
-	env []string
 	// secret is removed from error messages.
 	secret string
 	// start is the work branch's head before this run: the base for a new branch.
@@ -59,8 +53,8 @@ func clone(ctx context.Context, job Job, dir string) (*repo, error) {
 	if remote.Scheme == "http" || remote.Scheme == "https" {
 		remote.User = url.UserPassword(job.Username, job.Token)
 	}
-	r := &repo{dir: dir, secret: job.Token, retries: job.networkRetries(), env: job.gitEnv}
-	if err := retryTransient(ctx, r.retries, func() error {
+	r := &repo{dir: dir, secret: job.Token}
+	if err := retryTransient(ctx, networkRetryDelays, func() error {
 		_, err := r.git(ctx, "", "clone", "--quiet", "--no-tags", remote.String(), dir)
 		return err
 	}); err != nil {
@@ -97,7 +91,7 @@ func clone(ctx context.Context, job Job, dir string) (*repo, error) {
 		r.start, err = r.head(ctx)
 		return r, err
 	}
-	err = retryTransient(ctx, r.retries, func() error {
+	err = retryTransient(ctx, networkRetryDelays, func() error {
 		_, err := r.git(ctx, dir, "ls-remote", "--exit-code", "--heads", "origin", job.Branch)
 		return err
 	})
@@ -225,7 +219,7 @@ func (r *repo) proposeBranch(ctx context.Context, base, branch string, paths []s
 	if err := r.commitStaged(ctx, message); err != nil {
 		return err
 	}
-	if err := retryTransient(ctx, r.retries, func() error {
+	if err := retryTransient(ctx, networkRetryDelays, func() error {
 		_, err := r.git(ctx, r.dir, "push", "--quiet", "--force", "origin", "HEAD:refs/heads/"+branch)
 		return err
 	}); err != nil {
@@ -282,14 +276,14 @@ func (r *repo) keepOnly(ctx context.Context, base, branch, dir, message string) 
 
 // forcePush replaces branch on the remote with HEAD.
 func (r *repo) forcePush(ctx context.Context, branch string) error {
-	return retryTransient(ctx, r.retries, func() error {
+	return retryTransient(ctx, networkRetryDelays, func() error {
 		_, err := r.git(ctx, r.dir, "push", "--quiet", "--force", "origin", "HEAD:refs/heads/"+branch)
 		return err
 	})
 }
 
 func (r *repo) push(ctx context.Context, branch string) error {
-	return retryTransient(ctx, r.retries, func() error {
+	return retryTransient(ctx, networkRetryDelays, func() error {
 		_, err := r.git(ctx, r.dir, "push", "--quiet", "origin", "HEAD:refs/heads/"+branch)
 		return err
 	})
@@ -298,7 +292,7 @@ func (r *repo) push(ctx context.Context, branch string) error {
 func (r *repo) git(ctx context.Context, dir string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", args...) //nolint:gosec // git, with arguments the runner builds
 	cmd.Dir = dir
-	cmd.Env = append(append(cmd.Environ(), "GIT_TERMINAL_PROMPT=0"), r.env...)
+	cmd.Env = append(cmd.Environ(), "GIT_TERMINAL_PROMPT=0")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
@@ -345,8 +339,8 @@ func cloneRelated(ctx context.Context, job Job, root string) []RelatedRepo {
 
 // cloneReadOnly clones url into dir, shallow and without a remote.
 func cloneReadOnly(ctx context.Context, job Job, cloneURL, dir string) error {
-	r := &repo{dir: dir, secret: job.Token, retries: job.networkRetries(), env: job.gitEnv}
-	err := retryTransient(ctx, r.retries, func() error {
+	r := &repo{dir: dir, secret: job.Token}
+	err := retryTransient(ctx, networkRetryDelays, func() error {
 		_, err := r.git(ctx, "", "clone", "--quiet", "--depth", "1", "--no-tags", cloneURL, dir)
 		return err
 	})

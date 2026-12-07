@@ -99,10 +99,13 @@ func periodicClaude(n int, postHook string) int {
 
 // checkpointClock makes thopus-agent's clock one the test sets: base, which the
 // run starts at, plus what set says.
-func checkpointClock(job *Job) (set func(time.Duration)) {
+func checkpointClock(t *testing.T) (set func(time.Duration)) {
+	t.Helper()
 	base := time.Now()
 	var offset atomic.Int64
-	job.now = func() time.Time { return base.Add(time.Duration(offset.Load())) }
+	old := checkpointNow
+	checkpointNow = func() time.Time { return base.Add(time.Duration(offset.Load())) }
+	t.Cleanup(func() { checkpointNow = old })
 	return func(d time.Duration) { offset.Store(int64(d)) }
 }
 
@@ -114,14 +117,14 @@ func checkpointClock(job *Job) (set func(time.Duration)) {
 func periodicRun(t *testing.T, ats []time.Duration) (states []string, result Result, log, checkpoints,
 	origin string) {
 	t.Helper()
+	set := checkpointClock(t)
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	live := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	agent, log := standInAgent(t, "periodic")
 	agent.SessionIDs = true
 	job := testJob(t, url, RoleImplement, 1)
 	job.CheckpointDir, job.Model = live, "claude-opus-5-5"
-	set := checkpointClock(&job)
-	claudeConfig(t, &job, &agent)
 	checkpoints, origin = filepath.Join(t.TempDir(), "checkpoint"), filepath.Join(t.TempDir(), "origin.git")
 
 	states = make([]string, len(ats))
@@ -161,7 +164,6 @@ var periodicAts = []time.Duration{CheckpointEvery / 2, CheckpointEvery - time.Se
 	CheckpointEvery}
 
 func TestPauseGuardSavesAHardCheckpointEveryTenMinutes(t *testing.T) {
-	t.Parallel()
 	states, result, log, checkpoints, origin := periodicRun(t, periodicAts)
 	// The session went on to its end: the run is not paused, and pushed.
 	if result.Error != "" || result.Commit == "" || result.Paused || result.Summary != "Cropped." ||
@@ -219,18 +221,17 @@ func TestPauseGuardSavesAHardCheckpointEveryTenMinutes(t *testing.T) {
 // calls, leaves the next pod that checkpoint: the working tree comes back,
 // and a fresh session gets the job's prompt and the stopped one's note.
 func TestRunGoesOnFromACheckpointSavedBetweenToolCalls(t *testing.T) {
-	t.Parallel()
 	states, _, _, checkpoints, origin := periodicRun(t, periodicAts)
 	var cp checkpoint
 	if err := json.Unmarshal([]byte(states[3]), &cp); err != nil {
 		t.Fatalf("state.json after the last hook = %q: %v", states[3], err)
 	}
 
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	agent, log := standInAgent(t, "record")
 	agent.SessionIDs = true
 	job := testJob(t, origin, RoleImplement, 1)
 	job.CheckpointDir, job.Model = checkpoints, "claude-opus-5-5"
-	claudeConfig(t, &job, &agent)
 	result := Run(context.Background(), job, agent, t.TempDir())
 	if result.Error != "" || result.Commit == "" || result.ResumedFrom != CheckpointHard {
 		t.Fatalf("Run() = %+v, want a pushed commit, resumed from the hard checkpoint", result)
@@ -262,15 +263,14 @@ func TestRunGoesOnFromACheckpointSavedBetweenToolCalls(t *testing.T) {
 // fresh checkpoint. A run with no clone yet saves nothing, and one with no
 // checkpoint directory has no saver.
 func TestPeriodicCheckpointsSaveOnceDue(t *testing.T) {
-	t.Parallel()
 	if p := newPeriodicCheckpoints(Job{}, &runProgress{}, &sessionLog{}, &usageMeter{}); p != nil {
 		t.Errorf("newPeriodicCheckpoints() without a checkpoint directory = %v, want nil", p)
 	}
+	set := checkpointClock(t)
 	ctx := context.Background()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	job := testJob(t, url, RoleImplement, 1)
 	job.CheckpointDir = t.TempDir()
-	set := checkpointClock(&job)
 
 	early := newPeriodicCheckpoints(job, &runProgress{}, &sessionLog{}, &usageMeter{})
 	set(CheckpointEvery)
@@ -323,8 +323,9 @@ func TestPeriodicCheckpointsSaveOnceDue(t *testing.T) {
 // checkpoint, or gets no answer within its bound, and doesn't ask at all
 // when the pause ends the session.
 func TestPauseGuardAllowsWhenTheCheckpointAskFails(t *testing.T) {
-	t.Parallel()
-	const askWait = 300 * time.Millisecond
+	oldWait := askWait
+	askWait = 300 * time.Millisecond
+	t.Cleanup(func() { askWait = oldWait })
 	dir := t.TempDir()
 	// A socket that never answers: the kernel takes the connection, nobody
 	// accepts it.
@@ -333,7 +334,7 @@ func TestPauseGuardAllowsWhenTheCheckpointAskFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = ln.Close() }) // the parallel subtests run after this function returns
+	defer func() { _ = ln.Close() }()
 	paused := filepath.Join(dir, "paused")
 	annotationsFile(t, paused, map[string]string{PauseAnnotation: pauseReasonText})
 
@@ -352,11 +353,9 @@ func TestPauseGuardAllowsWhenTheCheckpointAskFails(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
 			var stdout, stderr bytes.Buffer
 			start := time.Now()
-			code := pauseGuard(tt.args, strings.NewReader(`{"hook_event_name":"PostToolUse"}`), &stdout, &stderr,
-				askWait)
+			code := PauseGuardMain(tt.args, strings.NewReader(`{"hook_event_name":"PostToolUse"}`), &stdout, &stderr)
 			took := time.Since(start)
 			if code != 0 || stdout.String() != tt.want {
 				t.Errorf("pause-guard = %d, %q (stderr %q); want 0, %q", code, stdout.String(), stderr.String(), tt.want)
@@ -371,7 +370,6 @@ func TestPauseGuardAllowsWhenTheCheckpointAskFails(t *testing.T) {
 // #1997: a session with the checkpoint socket alone still gets the
 // pause-guard as its PostToolUse hook, which asks on the socket.
 func TestSessionGuardWithTheCheckpointSocketAlone(t *testing.T) {
-	t.Parallel()
 	g, err := newSessionGuard("thopus-agent", 0, "", true)
 	if err != nil || g == nil {
 		t.Fatalf("newSessionGuard() with the socket alone = %v, %v; want a guard", g, err)
@@ -403,12 +401,11 @@ func TestSessionGuardWithTheCheckpointSocketAlone(t *testing.T) {
 // the agent call in progress that already handed off, not only the calls
 // that returned, so a lost pod's next one doesn't under-count the run's cost.
 func TestPeriodicCheckpointCountsTheCallsHandedOffSessions(t *testing.T) {
-	t.Parallel()
+	set := checkpointClock(t)
 	ctx := context.Background()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	job := testJob(t, url, RoleImplement, 1)
 	job.CheckpointDir = t.TempDir()
-	set := checkpointClock(&job)
 	r, err := clone(ctx, job, filepath.Join(t.TempDir(), "repo"))
 	if err != nil {
 		t.Fatal(err)
@@ -430,7 +427,7 @@ func TestPeriodicCheckpointCountsTheCallsHandedOffSessions(t *testing.T) {
 	stop := p.serve(ctx, socket, Usage{MilliUSD: 3000, Reported: true, Handoffs: []int64{130_500},
 		Tokens: &model.TokenUsage{Input: 5}})
 	set(CheckpointEvery)
-	if err := askCheckpoint(socket, checkpointWait); err != nil {
+	if err := askCheckpoint(socket); err != nil {
 		t.Fatal(err)
 	}
 	stop()
@@ -446,7 +443,6 @@ func TestPeriodicCheckpointCountsTheCallsHandedOffSessions(t *testing.T) {
 // session, so it takes no optional lock: git status doesn't refresh the
 // clone's index, which the agent's own git add or commit would find locked.
 func TestPeriodicCheckpointLeavesTheIndexAlone(t *testing.T) {
-	t.Parallel()
 	ctx := context.Background()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	job := testJob(t, url, RoleImplement, 1)

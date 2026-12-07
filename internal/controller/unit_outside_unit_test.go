@@ -33,6 +33,8 @@ import (
 // nothing on. The record written before the access is given must then
 // fail, or the account is given write access while nothing holds the Unit.
 func TestAnOutsideAccountIsNotRecordedFromAStaleUnit(t *testing.T) {
+	t.Parallel()
+
 	scheme := problemScheme(t)
 	unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api")}
 	controllerutil.AddFinalizer(unit, outsideAccessFinalizer)

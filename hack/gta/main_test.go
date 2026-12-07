@@ -78,8 +78,6 @@ func writeModule(t *testing.T) string {
 // TestRunSelectsWhatAChangeAffects pins the selection make test and make check
 // rest on (#127): gta's, on this module's packages alone, plus the files a
 // package owns.
-//
-//nolint:paralleltest // t.Setenv: gta's go list reads GOWORK and GOFLAGS from the process
 func TestRunSelectsWhatAChangeAffects(t *testing.T) {
 	t.Setenv("GOWORK", "off")
 	t.Setenv("GOFLAGS", "")
@@ -165,7 +163,6 @@ func TestRunSelectsWhatAChangeAffects(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
 			var out bytes.Buffer
 			in := strings.NewReader(strings.Join(tt.changed, "\n") + "\n\n")
 			if err := run("-", in, &out); err != nil {
@@ -185,8 +182,6 @@ func TestRunSelectsWhatAChangeAffects(t *testing.T) {
 
 // TestRunReadsTheListFromAFile checks -changed-files FILE, with an absolute
 // path among the relative ones.
-//
-//nolint:paralleltest // t.Setenv: gta's go list reads GOWORK and GOFLAGS from the process
 func TestRunReadsTheListFromAFile(t *testing.T) {
 	t.Setenv("GOWORK", "off")
 	t.Setenv("GOFLAGS", "")

@@ -64,8 +64,13 @@ const (
 	answerNothing = "nothing to save"
 )
 
-// checkpointEvery is CheckpointEvery.
-var checkpointEvery = CheckpointEvery
+// checkpointEvery, checkpointNow and askWait are CheckpointEvery, the
+// clock and checkpointWait; tests change them.
+var (
+	checkpointEvery = CheckpointEvery
+	checkpointNow   = time.Now
+	askWait         = checkpointWait
+)
 
 // periodicCheckpoints saves a run's hard checkpoint between tool calls. nil
 // saves none: the run has no checkpoint directory.
@@ -92,7 +97,7 @@ func newPeriodicCheckpoints(job Job, prog *runProgress, sessions *sessionLog,
 	if job.CheckpointDir == "" {
 		return nil
 	}
-	return &periodicCheckpoints{job: job, prog: prog, sessions: sessions, meter: meter, last: job.clock(),
+	return &periodicCheckpoints{job: job, prog: prog, sessions: sessions, meter: meter, last: checkpointNow(),
 		call: Usage{Reported: true, Tokens: &model.TokenUsage{}}}
 }
 
@@ -103,7 +108,7 @@ func newPeriodicCheckpoints(job Job, prog *runProgress, sessions *sessionLog,
 func (p *periodicCheckpoints) save(ctx context.Context) string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.job.clock().Sub(p.last) < checkpointEvery {
+	if checkpointNow().Sub(p.last) < checkpointEvery {
 		return answerNotDue
 	}
 	// What this pod's finished agent calls used, and the call in progress's
@@ -122,7 +127,7 @@ func (p *periodicCheckpoints) save(ctx context.Context) string {
 	}
 	saved, err := saveCheckpoint(ctx, p.job, p.prog, p.sessions, result, CheckpointHard, nil)
 	if err != nil || saved {
-		p.last = p.job.clock()
+		p.last = checkpointNow()
 	}
 	if err != nil {
 		slog.Warn("Failed to save a checkpoint between tool calls; the session goes on", "error", err.Error())
@@ -178,10 +183,10 @@ func (p *periodicCheckpoints) serve(ctx context.Context, socket string, call Usa
 }
 
 // askCheckpoint is pause-guard's ask: it connects to thopus-agent's socket and
-// waits, at most wait, for thopus-agent to save the run when it is due.
-func askCheckpoint(socket string, wait time.Duration) error {
-	deadline := time.Now().Add(wait)
-	conn, err := net.DialTimeout("unix", socket, wait)
+// waits, at most askWait, for thopus-agent to save the run when it is due.
+func askCheckpoint(socket string) error {
+	deadline := time.Now().Add(askWait)
+	conn, err := net.DialTimeout("unix", socket, askWait)
 	if err != nil {
 		return fmt.Errorf("asking for a checkpoint: %w", err)
 	}

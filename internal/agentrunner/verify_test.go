@@ -59,7 +59,6 @@ func implemented(t *testing.T, url string) string {
 }
 
 func TestJobFromEnvVerify(t *testing.T) {
-	t.Parallel()
 	job := verifyJob(t, "http://gitea/apps/photo-editor.git", 1)
 	if job.Role != RoleVerify || job.Branch != "task/add-crop" || job.Issue != 4 {
 		t.Errorf("job = role %q, branch %q, issue %d", job.Role, job.Branch, job.Issue)
@@ -71,7 +70,6 @@ func TestJobFromEnvVerify(t *testing.T) {
 // review's format and pushes nothing, whatever it tries (docs/plans/done/sdlc-loop.md,
 // step 4).
 func TestRunVerify(t *testing.T) {
-	t.Parallel()
 	url := bareRepo(t, map[string]string{
 		"AGENTS.md":               "Rules.\n",
 		"README.md":               "Run it with make run.\n",
@@ -131,7 +129,6 @@ func TestRunVerify(t *testing.T) {
 // Without a verify target the verifier starts the change as the README says;
 // the feedback it checks and the last round are said as for a reviewer.
 func TestVerifyPromptWithoutMakeVerify(t *testing.T) {
-	t.Parallel()
 	job := verifyJob(t, "http://gitea/apps/photo-editor.git", 3)
 	job.MaxRounds, job.Feedback = 3, "The verifier asked for changes: the CSV had no header."
 	prompt := VerifyPrompt(job, Workspace{})
@@ -147,7 +144,6 @@ func TestVerifyPromptWithoutMakeVerify(t *testing.T) {
 }
 
 func TestRunVerifyFailures(t *testing.T) {
-	t.Parallel()
 	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n"})
 	implemented(t, url)
 	for _, tt := range []struct{ name, output, want string }{
@@ -155,7 +151,6 @@ func TestRunVerifyFailures(t *testing.T) {
 		{"an unknown verdict", `{"verdict": "maybe", "summary": "?"}`, `unknown verdict "maybe"`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
 			result := Run(context.Background(), verifyJob(t, url, 1), summaryAgent{summary: tt.output}, t.TempDir())
 			if result.Verdict != "" || !strings.Contains(result.Error, tt.want) {
 				t.Errorf("Run() = %+v, want error %q", result, tt.want)
@@ -179,7 +174,6 @@ func TestRunVerifyFailures(t *testing.T) {
 // The stand-in verifier reads STAND-IN.md: it approves what the stand-in
 // implementer wrote, and fails round 1 of an issue that says so.
 func TestRunVerifyStandIn(t *testing.T) {
-	t.Parallel()
 	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n"})
 	implemented(t, url)
 	job := verifyJob(t, url, 1)
@@ -195,7 +189,6 @@ func TestRunVerifyStandIn(t *testing.T) {
 }
 
 func TestHasVerifyTarget(t *testing.T) {
-	t.Parallel()
 	tests := []struct {
 		name, makefile string
 		want           bool
@@ -211,7 +204,6 @@ func TestHasVerifyTarget(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
 			dir := t.TempDir()
 			if err := os.WriteFile(filepath.Join(dir, "Makefile"), []byte(tt.makefile), 0o600); err != nil {
 				t.Fatal(err)

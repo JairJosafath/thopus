@@ -213,7 +213,7 @@ func resumeSession(job Job, cp *checkpoint, agentResumes bool, dir string) strin
 			"now", job.Model)
 		return ""
 	}
-	if err := restoreTranscript(job, cp.SessionID, dir); err != nil {
+	if err := restoreTranscript(job.CheckpointDir, cp.SessionID, dir); err != nil {
 		slog.Warn("Starting a fresh session: the paused session's transcript can't be restored", "error", err.Error())
 		return ""
 	}
@@ -429,9 +429,8 @@ func saveRun(ctx context.Context, job Job, prog *runProgress, sessions *sessionL
 		headline = fmt.Sprintf("The factory paused the previous session (%s) after a tool call.",
 			orDefault(*pauseReason, "no reason given"))
 		if kind == CheckpointHard {
-			_, grace := job.pauseTimes()
 			headline = fmt.Sprintf("The factory paused the previous session (%s), and ended it when it was "+
-				"still busy %s later.", orDefault(*pauseReason, "no reason given"), grace)
+				"still busy %s later.", orDefault(*pauseReason, "no reason given"), pauseGrace)
 		}
 	}
 	cp.Note = endedNote(ctx, r.dir, headline, lastText)
@@ -467,7 +466,7 @@ func saveRun(ctx context.Context, job Job, prog *runProgress, sessions *sessionL
 		return err
 	}
 	if id != "" {
-		if err := copyTranscript(job, id, filepath.Join(job.CheckpointDir, checkpointTranscript)); err != nil {
+		if err := copyTranscript(id, filepath.Join(job.CheckpointDir, checkpointTranscript)); err != nil {
 			slog.Warn("Saving the checkpoint without the session's transcript", "session", id, "error", err.Error())
 		}
 	}
@@ -576,9 +575,9 @@ func (r *repo) gitEnv(ctx context.Context, env []string, args ...string) (string
 
 // copyTranscript copies the Claude Code transcript of session id to dst.
 // Claude Code keeps it as projects/<project>/<id>.jsonl in its config
-// directory: the job's, else CLAUDE_CONFIG_DIR, else ~/.claude.
-func copyTranscript(job Job, id, dst string) error {
-	config, err := claudeConfigDir(job)
+// directory: CLAUDE_CONFIG_DIR, else ~/.claude.
+func copyTranscript(id, dst string) error {
+	config, err := claudeConfigDir()
 	if err != nil {
 		return err
 	}

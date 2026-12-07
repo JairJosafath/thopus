@@ -34,6 +34,8 @@ import (
 // check of it failed at once on `get container`, a kind its chart no longer
 // serves (#477).
 func TestVerifyReleaseReadsKindsTheChartServes(t *testing.T) {
+	t.Parallel()
+
 	root := filepath.Join("..", "..")
 	served := map[string]bool{}
 	for _, k := range []string{"pod", "pods", "secret", "secrets", "deployment", "deployments", "statefulsets",

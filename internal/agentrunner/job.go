@@ -31,7 +31,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/JairJosafath/thopus/internal/model"
 )
@@ -266,55 +265,6 @@ type Job struct {
 	Criteria []string
 	// Environments are the test environments the run leased, by name.
 	Environments []TestEnvironment
-
-	// retryDelays are the waits before each retry of a clone or push that
-	// failed to reach the Git host; nil: networkRetryDelays. Tests set it,
-	// so a run's retries are its own (#537).
-	retryDelays []time.Duration
-	// claudeConfigDir is Claude Code's config directory; empty:
-	// CLAUDE_CONFIG_DIR, else ~/.claude. Tests set it, so a run's
-	// transcripts are its own (#537).
-	claudeConfigDir string
-	// pausePoll and pauseGrace are how often the run reads its pod's
-	// annotations and how long a pause waits for a tool boundary; 0:
-	// defaultPausePoll and PauseGrace. Tests shorten them (#537).
-	pausePoll, pauseGrace time.Duration
-	// now is the clock of the checkpoints between tool calls; nil:
-	// time.Now. Tests set it (#537).
-	now func() time.Time
-	// gitEnv is added to the environment of the run's git; tests name
-	// their own HOME in it (#537).
-	gitEnv []string
-}
-
-// pauseTimes are how often the run reads its pod's annotations, and how long
-// a pause waits for a tool boundary.
-func (j Job) pauseTimes() (poll, grace time.Duration) {
-	poll, grace = defaultPausePoll, PauseGrace
-	if j.pausePoll > 0 {
-		poll = j.pausePoll
-	}
-	if j.pauseGrace > 0 {
-		grace = j.pauseGrace
-	}
-	return poll, grace
-}
-
-// clock is the time of the checkpoints between tool calls.
-func (j Job) clock() time.Time {
-	if j.now != nil {
-		return j.now()
-	}
-	return time.Now()
-}
-
-// networkRetries is how long the run waits before each retry of a clone or
-// push that failed to reach the Git host.
-func (j Job) networkRetries() []time.Duration {
-	if j.retryDelays != nil {
-		return j.retryDelays
-	}
-	return networkRetryDelays
 }
 
 // parseRelated reads the related repositories, name=url pairs,

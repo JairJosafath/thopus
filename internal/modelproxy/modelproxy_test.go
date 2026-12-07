@@ -140,7 +140,6 @@ func send(t *testing.T, proxy *httptest.Server, path string, header http.Header)
 }
 
 func TestReplacesTheClientCredential(t *testing.T) {
-	t.Parallel()
 	token := rand.Text()
 	for _, tt := range []struct {
 		key                string
@@ -150,7 +149,6 @@ func TestReplacesTheClientCredential(t *testing.T) {
 		{key: APIKeyKey, wantKeys: []string{token}},
 	} {
 		t.Run(tt.key, func(t *testing.T) {
-			t.Parallel()
 			dir := t.TempDir()
 			writeKey(t, dir, tt.key, token+"\n", then)
 			up := newUpstream(t)
@@ -171,7 +169,6 @@ func TestReplacesTheClientCredential(t *testing.T) {
 }
 
 func TestMergesTheOAuthBeta(t *testing.T) {
-	t.Parallel()
 	for _, tt := range []struct {
 		name, key  string
 		sent, want []string
@@ -186,7 +183,6 @@ func TestMergesTheOAuthBeta(t *testing.T) {
 		{name: "an API key adds none", key: APIKeyKey},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
 			dir := t.TempDir()
 			writeKey(t, dir, tt.key, rand.Text(), then)
 			up := newUpstream(t)
@@ -207,7 +203,6 @@ func TestMergesTheOAuthBeta(t *testing.T) {
 }
 
 func TestOAuthTokenWinsOverAPIKey(t *testing.T) {
-	t.Parallel()
 	token, key := rand.Text(), rand.Text()
 	dir := t.TempDir()
 	writeKey(t, dir, OAuthTokenKey, token, then)
@@ -250,7 +245,6 @@ func kubeletWrite(t *testing.T, dir, version, token string, mtime time.Time) {
 }
 
 func TestPicksUpARotatedToken(t *testing.T) {
-	t.Parallel()
 	later := then.Add(time.Minute)
 	for _, tt := range []struct {
 		name          string
@@ -268,7 +262,6 @@ func TestPicksUpARotatedToken(t *testing.T) {
 			rotate: func(t *testing.T, dir, token string) { kubeletWrite(t, dir, "v2", token, then) }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
 			old, rotated := rand.Text(), rand.Text()
 			dir := t.TempDir()
 			tt.write(t, dir, old)
@@ -289,7 +282,6 @@ func TestPicksUpARotatedToken(t *testing.T) {
 }
 
 func TestStreamsWithoutBuffering(t *testing.T) {
-	t.Parallel()
 	first := "event: message_start\ndata: {}\n\n"
 	rest := "event: message_stop\ndata: {}\n\n"
 	sse := http.Header{"Content-Type": {"text/event-stream"}}
@@ -311,7 +303,6 @@ func TestStreamsWithoutBuffering(t *testing.T) {
 		{name: "a request body still arriving", header: sse, slow: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
 			release := make(chan struct{})
 			sent := make(chan struct{}) // closed once the upstream has sent first
 			sentFirst := sync.OnceFunc(func() { close(sent) })
@@ -404,7 +395,6 @@ func TestStreamsWithoutBuffering(t *testing.T) {
 }
 
 func TestAnswers503WithoutACredential(t *testing.T) {
-	t.Parallel()
 	for _, tt := range []struct {
 		name  string
 		write func(t *testing.T, dir string)
@@ -416,7 +406,6 @@ func TestAnswers503WithoutACredential(t *testing.T) {
 		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
 			dir := t.TempDir()
 			tt.write(t, dir)
 			up := newUpstream(t)
@@ -455,10 +444,8 @@ func TestAnswers503WithoutACredential(t *testing.T) {
 }
 
 func TestForwardsPathAndQuery(t *testing.T) {
-	t.Parallel()
 	for _, base := range []string{"", "/anthropic"} {
 		t.Run("upstream path "+base, func(t *testing.T) {
-			t.Parallel()
 			dir := t.TempDir()
 			writeKey(t, dir, OAuthTokenKey, rand.Text(), then)
 			up := newUpstream(t)
@@ -505,7 +492,6 @@ func (b *syncBuffer) String() string {
 }
 
 func TestLogsNoCredential(t *testing.T) {
-	t.Parallel()
 	logs := &syncBuffer{}
 	log := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	token, key := rand.Text(), rand.Text()
@@ -548,7 +534,6 @@ func TestLogsNoCredential(t *testing.T) {
 // is ready and says so in its log, and logs the credential's arrival on the
 // next readiness probe, before any request is proxied (#1627).
 func TestReadyWithoutACredentialSaysSo(t *testing.T) {
-	t.Parallel()
 	logs := &syncBuffer{}
 	log := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	dir := t.TempDir()
@@ -581,7 +566,6 @@ func TestReadyWithoutACredentialSaysSo(t *testing.T) {
 // A client's Connection header names the headers a hop drops; naming the
 // credential's must not strip the one the proxy adds.
 func TestConnectionHeaderKeepsTheCredential(t *testing.T) {
-	t.Parallel()
 	token := rand.Text()
 	for _, tt := range []struct {
 		key          string
@@ -592,7 +576,6 @@ func TestConnectionHeaderKeepsTheCredential(t *testing.T) {
 		{key: APIKeyKey, header: "X-Api-Key", want: token},
 	} {
 		t.Run(tt.key, func(t *testing.T) {
-			t.Parallel()
 			dir := t.TempDir()
 			writeKey(t, dir, tt.key, token, then)
 			up := newUpstream(t)
@@ -619,7 +602,6 @@ func TestConnectionHeaderKeepsTheCredential(t *testing.T) {
 // /healthz and the forwarded paths go on being served, so a stopping pod
 // leaves the Service's endpoints before its listener closes (#1135).
 func TestDrainFailsReadinessOnly(t *testing.T) {
-	t.Parallel()
 	dir := t.TempDir()
 	writeKey(t, dir, OAuthTokenKey, rand.Text(), then)
 	up := newUpstream(t)
@@ -650,7 +632,6 @@ func TestDrainFailsReadinessOnly(t *testing.T) {
 // and, once it can be read again with its modification time and size
 // unchanged, 200 with no restart: the failed read isn't cached (#1286).
 func TestRetriesAFailedRead(t *testing.T) {
-	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root reads a file of mode 000")
 	}
@@ -690,10 +671,8 @@ func TestRetriesAFailedRead(t *testing.T) {
 // 502 on every request, and a log that names the file and holds no part of
 // the value (#1286).
 func TestRefusesAValueNoHeaderCanHold(t *testing.T) {
-	t.Parallel()
 	for _, key := range []string{OAuthTokenKey, APIKeyKey} {
 		t.Run(key, func(t *testing.T) {
-			t.Parallel()
 			logs := &syncBuffer{}
 			log := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 			dir := t.TempDir()

@@ -162,7 +162,6 @@ func tcp(port int32) networkingv1.NetworkPolicyPort {
 }
 
 func TestCheck(t *testing.T) {
-	t.Parallel()
 	tokenEnv := corev1.EnvVar{Name: "RUNNER_TOKEN", ValueFrom: &corev1.EnvVarSource{
 		SecretKeyRef: &corev1.SecretKeySelector{
 			LocalObjectReference: corev1.LocalObjectReference{Name: "gitea-runner"}, Key: "token"}}}
@@ -393,7 +392,6 @@ func TestCheck(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
 			var o objects
 			if err := decode(strings.NewReader(fenced), &o); err != nil {
 				t.Fatal(err)
@@ -414,7 +412,6 @@ func TestCheck(t *testing.T) {
 }
 
 func TestDecode(t *testing.T) {
-	t.Parallel()
 	var o objects
 	if err := decode(strings.NewReader(fenced), &o); err != nil {
 		t.Fatal(err)

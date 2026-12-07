@@ -34,7 +34,6 @@ import (
 // rendered .thopus.yaml, and that without them it names webshop and shop, as
 // make test-templates expects (#264).
 func TestRenderIdentityFlags264(t *testing.T) {
-	t.Parallel()
 	cases := []struct {
 		name            string
 		flags           []string
@@ -45,7 +44,6 @@ func TestRenderIdentityFlags264(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
 			out := filepath.Join(t.TempDir(), "app")
 			// A one-file layer of its own: a test that reads the repository's
 			// templates would make this package one of their readers.
@@ -82,7 +80,6 @@ func TestRenderIdentityFlags264(t *testing.T) {
 // exit (main maps errFlags to 2, as the old global flag set did) and that the
 // error is printed once, under the program's name (#264).
 func TestRenderBadFlag264(t *testing.T) {
-	t.Parallel()
 	for _, args := range [][]string{{"-bogus"}, {"-retention-days", "x"}} {
 		var stdout, stderr bytes.Buffer
 		err := run("prog", args, &stdout, &stderr)
@@ -108,7 +105,6 @@ func TestRenderBadFlag264(t *testing.T) {
 // -ci-image-go and -ci-image-base name others, and that an image that isn't
 // pinned is refused (#263).
 func TestRenderCIImageFlags263(t *testing.T) {
-	t.Parallel()
 	defaults := model.DefaultCIImages()
 	cases := []struct {
 		name    string
@@ -124,7 +120,6 @@ func TestRenderCIImageFlags263(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
 			out := filepath.Join(t.TempDir(), "app")
 			// A one-file layer of its own, as in TestRenderIdentityFlags264.
 			templates := t.TempDir()
@@ -163,7 +158,6 @@ func TestRenderCIImageFlags263(t *testing.T) {
 // go.mod and TypeScript, is refused with exit 2 and the flag named, before
 // anything is written, and that a valid set of names renders (#273).
 func TestRenderRefusesBadNames273(t *testing.T) {
-	t.Parallel()
 	cases := []struct {
 		name  string
 		flags []string
@@ -180,7 +174,6 @@ func TestRenderRefusesBadNames273(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
 			out := filepath.Join(t.TempDir(), "app")
 			// A layer of its own that splices the names in, as in TestRenderIdentityFlags264.
 			templates := t.TempDir()
