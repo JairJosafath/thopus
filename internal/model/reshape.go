@@ -661,7 +661,7 @@ func renderReshapes(ws ProblemWorkspace) string {
 			carrying++
 		}
 	}
-	s := fmt.Sprintf("\n## Reshaping\n\nThe Problem's autopilot %s (rule 19).", gate)
+	s := fmt.Sprintf("\n## Reshaping\n\nThe Problem's autopilot %s (rule 20).", gate)
 	if waiting+carrying > 0 {
 		s += fmt.Sprintf(" %s wait for the person and %s are carried out, listed in `%s`.",
 			count(waiting, "reshape"), count(carrying, "reshape"), WorkspaceReshapesFile)

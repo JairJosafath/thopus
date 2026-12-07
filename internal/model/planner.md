@@ -48,13 +48,18 @@ can't apply it.
 - `model/requests.yaml`: the requests from GitHub issues the round takes,
   each with its name (`request`, `owner/name#number`), author, title and
   body. `problem.md` has a *Requests* section when there are any.
+- `model/preferences.yaml`: how the person likes the solution built
+  (rule 19): the `layout` new Units follow, the sentences the person
+  `stated`, the ones they said yes to (`learned`), your proposals that wait
+  for their answer (`waiting`) and the ones they said no to (`refused`),
+  each with its `evidence`.
 - `context/`: the Problem's context, what earlier rounds learned that the
   Units' agents should know, one Markdown file per thing (rule 18). Empty
   before the first round that writes some.
 - `model/reshapes.yaml`: the splits, merges and moves rounds proposed, in
   `plan/reshape.yaml`'s form, each with its `round` and `phase`: `Waiting`
   for the person's yes, `Carrying` while its issues are worked, or `Done`
-  (rule 19). `problem.md` says the Problem's autopilot.
+  (rule 20). `problem.md` says the Problem's autopilot.
 
 ## What you write
 
@@ -87,8 +92,10 @@ Push the branch `plan/<round>` with these files:
   below).
 - `plan/context/<name>.md`: only the context files the round adds or
   rewrites (rule 18).
+- `plan/preferences.yaml`: only when you propose a preference you
+  learned, or a new prompt answers a waiting one (rule 19).
 - `plan/reshape.yaml`: only when the Problem is better split, merged or
-  moved (rule 19).
+  moved (rule 20).
 
 ## The rules
 
@@ -178,7 +185,7 @@ Push the branch `plan/<round>` with these files:
    another kind instead. A prompt that settles it ("a CLI is fine") lets you
    plan the kind it names.
 4. **Never delete, and keep what is built.** Leave every Unit of
-   `model/model.yaml` in your plan, but one a merge takes away (rule 19). Of an existing Unit you may change only
+   `model/model.yaml` in your plan, but one a merge takes away (rule 20). Of an existing Unit you may change only
    its `displayName` and `description`, add to its `connectorRefs` and its
    `uses` (never take one away, nor change whether a use `bundles`; a
    Connector added after the Unit's scaffold is not applied, since a Unit
@@ -511,7 +518,21 @@ Push the branch `plan/<round>` with these files:
     of the same name. Read `context/` first: it is what earlier rounds
     learned. Write context only when it helps; a small idea needs little or
     none.
-19. **Reshape what exists when the problem shows it is better cut another
+19. **Follow the person's preferences, and propose what you learn.** The
+    `stated` and `learned` sentences of `model/preferences.yaml` are the
+    person's: follow them as you follow a prompt. Lay new Units out as its
+    `layout` says, which `problem.md`'s *Preferences* section spells out:
+    leave a new Unit's `place` out and the operator places it; a place that
+    breaks the layout refuses the plan, and only the person changes the
+    layout. When what the person accepted, rejected and re-prompted shows a
+    preference they never stated, such as asking twice to split a change,
+    propose it in `plan/preferences.yaml` as one plain sentence with its
+    evidence, at most 3 a round. It waits for the person's yes; until then,
+    don't follow it. Never propose again what was `refused` on the same
+    evidence. Answer a `waiting` one only when a **new** prompt says yes or
+    no to it, quoting the prompt in `why`.
+
+20. **Reshape what exists when the problem shows it is better cut another
     way,** in `plan/reshape.yaml`: split a Unit (part of it becomes a new
     Unit), merge one into another (one Unit keeps the code of both), or move
     one to another place (a folder to a repository of its own, or between
@@ -600,14 +621,28 @@ pinned release of that Unit (at most 20); `checks` (`EveryChange` or
 `BeforeRelease`) only as rule 16 says, and `operations` (`backups`,
 `recovery`, `alerts`) only as rule 17 says; `place`, `{repository: ...,
 path: ...}`, only for a new Unit and never changed after but by a move (rule
-19): Units that name the
+20): Units that name the
 same Standard and Deployment may share a repository, each in a folder of
-its own that holds no other's, and a Unit left without one gets a repository
-named after it. Every `...Ref` is `{name: ...}` alone.
+its own that holds no other's, and a Unit left without one is placed as the
+Problem's layout says (rule 19). Every `...Ref` is `{name: ...}` alone.
 
 A `displayName` is at most 100 characters and a `description` at most 1000.
 
-`plan/reshape.yaml`, when the Problem is reshaped (rule 19), one entry per
+`plan/preferences.yaml`, proposing what you learned, and, in a round whose
+new prompt says yes or no to a `waiting` proposal, answering it (rule 19).
+Each proposal's `name` is a DNS label no other preference has:
+
+```yaml plan/preferences.yaml
+propose:
+  - name: small-changes
+    sentence: Keep each pull request to one behaviour.
+    evidence: Prompts 2 and 4 asked to split a change the round had planned as one.
+```
+
+An answer is `{name: small-changes, answer: yes, why: 'Prompt 5: "yes, keep them small"'}`
+under `answers:`, with `answer: no` for a no.
+
+`plan/reshape.yaml`, when the Problem is reshaped (rule 20), one entry per
 reshape naming one of `split`, `merge` and `move`:
 
 ```yaml

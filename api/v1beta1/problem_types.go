@@ -61,14 +61,18 @@ type ProblemSpec struct {
 	// +optional
 	DomainRefs []string `json:"domainRefs,omitempty"`
 
-	// layout is how the planner lays the Problem's Units out in
-	// repositories: monorepo or multirepo. Unset is the Project's, else
-	// monorepo. Every Unit sits at a repository's root for now.
+	// layout is how the planner lays the Problem's new Units out in
+	// repositories: monorepo, where Units of one stack share a repository,
+	// each in a folder named after it, or multirepo, where each has a
+	// repository of its own. Unset is the Project's, else monorepo. A plan
+	// whose new Units' places break it fails its round; a Unit made before
+	// keeps its place.
 	// +optional
 	Layout Layout `json:"layout,omitempty"`
 
 	// preferences are how the person likes this solution built, in plain
-	// sentences, for the planner to follow. Unset are the Project's.
+	// sentences, for the planner to follow. Unset are the Project's. The
+	// planner may propose more it learned (status.preferenceProposals).
 	// +kubebuilder:validation:MaxItems=20
 	// +kubebuilder:validation:items:MinLength=1
 	// +kubebuilder:validation:items:MaxLength=300
@@ -637,11 +641,12 @@ type ProblemFailedIssue struct {
 // ProblemHealing is an item the Problem watches and leaves alone for now, as it
 // may heal by itself, and when the Problem acts if it hasn't.
 type ProblemHealing struct {
-	// kind of the item: Issue, Task, Crew, Unit, Request or Reshape. A Request
-	// is answered in spec.releases[].requests or spec.requestSources, and a
-	// Unit whose Standard files an update left out on the Unit,
-	// not by a prompt.
-	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request
+	// kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
+	// Request is answered in spec.releases[].requests or
+	// spec.requestSources, and a Unit whose Standard files an update left
+	// out on the Unit, not by a prompt. A Preference is a preference the
+	// planner learned, answered yes or no in a prompt.
+	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request;Preference
 	// +required
 	Kind string `json:"kind"`
 
@@ -662,14 +667,42 @@ type ProblemHealing struct {
 	ActsAt *metav1.Time `json:"actsAt,omitempty"`
 }
 
+// ProblemPreference is a preference the planner inferred from what the
+// person accepted, rejected and re-prompted.
+type ProblemPreference struct {
+	// name of the preference, as the planner named it.
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Name string `json:"name"`
+
+	// sentence says the preference in plain words.
+	// +kubebuilder:validation:MaxLength=300
+	// +required
+	Sentence string `json:"sentence"`
+
+	// evidence is what the planner inferred it from.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Evidence string `json:"evidence,omitempty"`
+
+	// round is the round that proposed it.
+	// +optional
+	Round int32 `json:"round,omitempty"`
+
+	// proposedAt is when the round that proposed it was applied.
+	// +optional
+	ProposedAt *metav1.Time `json:"proposedAt,omitempty"`
+}
+
 // ProblemNeedsYou is an item only the person can decide: the question, what the
 // Problem would do and why. A prompt answers it.
 type ProblemNeedsYou struct {
-	// kind of the item: Issue, Task, Crew, Unit, Request or Reshape. A Request
-	// is answered in spec.releases[].requests or spec.requestSources, and a
-	// Unit whose Standard files an update left out on the Unit,
-	// not by a prompt.
-	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request;Reshape
+	// kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
+	// Request is answered in spec.releases[].requests or
+	// spec.requestSources, and a Unit whose Standard files an update left
+	// out on the Unit, not by a prompt. A Preference is a preference the
+	// planner learned, answered yes or no in a prompt.
+	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request;Preference;Reshape
 	// +required
 	Kind string `json:"kind"`
 
@@ -1188,6 +1221,31 @@ type ProblemStatus struct {
 	// listed too.
 	// +optional
 	NeedsYouWaiting int32 `json:"needsYouWaiting,omitempty"`
+
+	// learnedPreferences are the preferences the planner proposed and the
+	// person said yes to in a prompt, oldest first. The planner follows them
+	// beside spec.preferences; the person may copy one into the spec to make
+	// it their own.
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=50
+	// +optional
+	LearnedPreferences []ProblemPreference `json:"learnedPreferences,omitempty"`
+
+	// preferenceProposals are the preferences the planner proposed that wait
+	// for the person's yes or no, whatever the autopilot; each is listed under
+	// needsYou.
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=10
+	// +optional
+	PreferenceProposals []ProblemPreference `json:"preferenceProposals,omitempty"`
+
+	// refusedPreferences are the proposals the person said no to, newest
+	// last; the newest 50 are kept. The planner doesn't propose one again on
+	// the same evidence.
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=50
+	// +optional
+	RefusedPreferences []ProblemPreference `json:"refusedPreferences,omitempty"`
 
 	// requests are the GitHub issues of spec.releases repositories and the
 	// items of spec.requestSources taken as requests and still open, oldest

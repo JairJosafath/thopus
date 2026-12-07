@@ -192,9 +192,12 @@ spec:
                   rule: self == oldSelf
               layout:
                 description: |-
-                  layout is how the planner lays the Problem's Units out in
-                  repositories: monorepo or multirepo. Unset is the Project's, else
-                  monorepo. Every Unit sits at a repository's root for now.
+                  layout is how the planner lays the Problem's new Units out in
+                  repositories: monorepo, where Units of one stack share a repository,
+                  each in a folder named after it, or multirepo, where each has a
+                  repository of its own. Unset is the Project's, else monorepo. A plan
+                  whose new Units' places break it fails its round; a Unit made before
+                  keeps its place.
                 enum:
                 - monorepo
                 - multirepo
@@ -227,7 +230,8 @@ spec:
               preferences:
                 description: |-
                   preferences are how the person likes this solution built, in plain
-                  sentences, for the planner to follow. Unset are the Project's.
+                  sentences, for the planner to follow. Unset are the Project's. The
+                  planner may propose more it learned (status.preferenceProposals).
                 items:
                   maxLength: 300
                   minLength: 1
@@ -916,16 +920,18 @@ spec:
                       type: string
                     kind:
                       description: |-
-                        kind of the item: Issue, Task, Crew, Unit, Request or Reshape. A Request
-                        is answered in spec.releases[].requests or spec.requestSources, and a
-                        Unit whose Standard files an update left out on the Unit,
-                        not by a prompt.
+                        kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
+                        Request is answered in spec.releases[].requests or
+                        spec.requestSources, and a Unit whose Standard files an update left
+                        out on the Unit, not by a prompt. A Preference is a preference the
+                        planner learned, answered yes or no in a prompt.
                       enum:
                       - Issue
                       - Task
                       - Crew
                       - Unit
                       - Request
+                      - Preference
                       type: string
                     name:
                       description: |-
@@ -1283,6 +1289,45 @@ spec:
                 description: lastTendTime is when the last tending round started.
                 format: date-time
                 type: string
+              learnedPreferences:
+                description: |-
+                  learnedPreferences are the preferences the planner proposed and the
+                  person said yes to in a prompt, oldest first. The planner follows them
+                  beside spec.preferences; the person may copy one into the spec to make
+                  it their own.
+                items:
+                  description: |-
+                    ProblemPreference is a preference the planner inferred from what the
+                    person accepted, rejected and re-prompted.
+                  properties:
+                    evidence:
+                      description: evidence is what the planner inferred it from.
+                      maxLength: 1000
+                      type: string
+                    name:
+                      description: name of the preference, as the planner named it.
+                      maxLength: 63
+                      type: string
+                    proposedAt:
+                      description: proposedAt is when the round that proposed it was
+                        applied.
+                      format: date-time
+                      type: string
+                    round:
+                      description: round is the round that proposed it.
+                      format: int32
+                      type: integer
+                    sentence:
+                      description: sentence says the preference in plain words.
+                      maxLength: 300
+                      type: string
+                  required:
+                  - name
+                  - sentence
+                  type: object
+                maxItems: 50
+                type: array
+                x-kubernetes-list-type: atomic
               needsYou:
                 description: |-
                   needsYou lists what only the person can decide, oldest first, each
@@ -1295,16 +1340,18 @@ spec:
                   properties:
                     kind:
                       description: |-
-                        kind of the item: Issue, Task, Crew, Unit, Request or Reshape. A Request
-                        is answered in spec.releases[].requests or spec.requestSources, and a
-                        Unit whose Standard files an update left out on the Unit,
-                        not by a prompt.
+                        kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
+                        Request is answered in spec.releases[].requests or
+                        spec.requestSources, and a Unit whose Standard files an update left
+                        out on the Unit, not by a prompt. A Preference is a preference the
+                        planner learned, answered yes or no in a prompt.
                       enum:
                       - Issue
                       - Task
                       - Crew
                       - Unit
                       - Request
+                      - Preference
                       - Reshape
                       type: string
                     name:
@@ -1374,12 +1421,88 @@ spec:
                 - Failed
                 - HandWritten
                 type: string
+              preferenceProposals:
+                description: |-
+                  preferenceProposals are the preferences the planner proposed that wait
+                  for the person's yes or no, whatever the autopilot; each is listed under
+                  needsYou.
+                items:
+                  description: |-
+                    ProblemPreference is a preference the planner inferred from what the
+                    person accepted, rejected and re-prompted.
+                  properties:
+                    evidence:
+                      description: evidence is what the planner inferred it from.
+                      maxLength: 1000
+                      type: string
+                    name:
+                      description: name of the preference, as the planner named it.
+                      maxLength: 63
+                      type: string
+                    proposedAt:
+                      description: proposedAt is when the round that proposed it was
+                        applied.
+                      format: date-time
+                      type: string
+                    round:
+                      description: round is the round that proposed it.
+                      format: int32
+                      type: integer
+                    sentence:
+                      description: sentence says the preference in plain words.
+                      maxLength: 300
+                      type: string
+                  required:
+                  - name
+                  - sentence
+                  type: object
+                maxItems: 10
+                type: array
+                x-kubernetes-list-type: atomic
               promptsPlanned:
                 description: |-
                   promptsPlanned is how many of spec.prompts the last applied round took;
                   the prompts after them wait for the next round.
                 format: int32
                 type: integer
+              refusedPreferences:
+                description: |-
+                  refusedPreferences are the proposals the person said no to, newest
+                  last; the newest 50 are kept. The planner doesn't propose one again on
+                  the same evidence.
+                items:
+                  description: |-
+                    ProblemPreference is a preference the planner inferred from what the
+                    person accepted, rejected and re-prompted.
+                  properties:
+                    evidence:
+                      description: evidence is what the planner inferred it from.
+                      maxLength: 1000
+                      type: string
+                    name:
+                      description: name of the preference, as the planner named it.
+                      maxLength: 63
+                      type: string
+                    proposedAt:
+                      description: proposedAt is when the round that proposed it was
+                        applied.
+                      format: date-time
+                      type: string
+                    round:
+                      description: round is the round that proposed it.
+                      format: int32
+                      type: integer
+                    sentence:
+                      description: sentence says the preference in plain words.
+                      maxLength: 300
+                      type: string
+                  required:
+                  - name
+                  - sentence
+                  type: object
+                maxItems: 50
+                type: array
+                x-kubernetes-list-type: atomic
               repositoryURL:
                 description: |-
                   repositoryURL is the Problem's own repository, where every round's plan

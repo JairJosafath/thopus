@@ -205,6 +205,11 @@ type Plan struct {
 	// Reshapes are reshape.yaml's: the splits, merges and moves the round
 	// proposes (reshape.go).
 	Reshapes []Reshape
+	// Proposals are the preferences the round proposes, and
+	// PreferenceAnswers its answers to waiting ones, from
+	// plan/preferences.yaml (preferences.go).
+	Proposals         []Preference
+	PreferenceAnswers []PreferenceAnswer
 }
 
 // PlanParallel is plan/parallel.yaml: the number a new prompt asked for, and
@@ -287,7 +292,7 @@ func parsePlan(files map[string]string, needModel bool) (Plan, error) {
 		return Plan{}, fmt.Errorf("%s: %w", PlanDomainsFile, err)
 	}
 	plan.Domains = domains
-	if plan.Context, err = ParseContextDir(files, PlanContextDir); err != nil {
+	if err := parsePlanContextAndPreferences(files, &plan); err != nil {
 		return Plan{}, err
 	}
 	if plan.Reshapes, err = parseReshapes(files[PlanReshapeFile]); err != nil {
@@ -351,6 +356,21 @@ func parsePlan(files map[string]string, needModel bool) (Plan, error) {
 		}
 	}
 	return plan, nil
+}
+
+// parsePlanContextAndPreferences reads plan/context/ and
+// plan/preferences.yaml into plan.
+func parsePlanContextAndPreferences(files map[string]string, plan *Plan) error {
+	var err error
+	if plan.Context, err = ParseContextDir(files, PlanContextDir); err != nil {
+		return err
+	}
+	if s, ok := files[PlanPreferencesFile]; ok {
+		if plan.Proposals, plan.PreferenceAnswers, err = parsePlanPreferences(s); err != nil {
+			return fmt.Errorf("%s: %w", PlanPreferencesFile, err)
+		}
+	}
+	return nil
 }
 
 // parsePlanReleases reads releases.yaml, `containers: [name, ...]`, strictly.
@@ -678,6 +698,13 @@ type CurrentModel struct {
 	// Reshapes are the reshapes earlier rounds proposed or carry out, from
 	// the Problem's status.
 	Reshapes []ReshapeRecord
+	// Layout is the layout the Problem's new Units follow: monorepo,
+	// multirepo, or "" for the default, monorepo (preferences.go).
+	Layout string
+	// Preferences are the Problem's learned, waiting and refused
+	// preferences and the stated ones, which a plan's proposals and answers
+	// are checked against.
+	Preferences Preferences
 }
 
 // Refusal is one reason a plan can't be applied, for the planner's next round.
@@ -788,6 +815,8 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 	checkOperations(plan, current, refuse)
 	checkDomains(plan, current, refuse)
 	checkPlanContext(plan, current, refuse)
+	checkLayout(plan, current, refuse)
+	checkPreferences(plan, current, refuse)
 	checkReshapes(plan, current, refuse)
 	return out
 }

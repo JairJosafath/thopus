@@ -7,10 +7,14 @@ owner decided is marked **(owner)**, what this plan chose for them is marked
 filed. Epic #498 holds the steps (#499 to #505).
 
 **Status (2026-12-07):** step 1 is built (#508): Unit and Problem replace
-the C4 kinds on main. Steps 2 (#512) and 3 (#511) are merged. Step 5 is
-built (#503): split, merge and move are planned in `plan/reshape.yaml`,
-gated by the autopilot and carried out by issues; its choices are in
-[reshape.md](reshape.md).
+the C4 kinds on main. Steps 2 (#512) and 3 (#511) are merged.
+Step 6 (#504) is built: `spec.layout` places a round's new Units and
+refuses a plan that breaks it, the stated preferences reach the planner in
+`model/preferences.yaml`, and a learned one waits in
+`status.preferenceProposals` and under `needsYou` until a prompt says yes.
+Step 5 (#503) is built: split, merge and move are planned in
+`plan/reshape.yaml`, gated by the autopilot and carried out by issues; its
+choices are in [reshape.md](reshape.md).
 
 ## Why
 

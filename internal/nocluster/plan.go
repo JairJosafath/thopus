@@ -147,7 +147,12 @@ func CurrentModel(m *Model) (model.CurrentModel, error) {
 		names = append(names, c.Name)
 	}
 	slices.Sort(names)
-	return model.CurrentModel{Namespace: m.Project, Problem: problem.Name,
+	// Without a cluster there is no Project object and no status: the
+	// Problem's own layout and sentences are all the planner follows, and a
+	// learned preference has nowhere to wait (#504).
+	prefs := model.Preferences{Layout: model.Layout(string(problem.Spec.Layout), "")}
+	prefs.Stated, prefs.StatedFrom = model.StatedPreferences(problem.Spec.Preferences, nil)
+	return model.CurrentModel{Namespace: m.Project, Problem: problem.Name, Layout: prefs.Layout, Preferences: prefs,
 		Objects:    modelfacts.StoryObjects(modelfacts.Story{Units: own}),
 		OtherUnits: others, Domains: modelfacts.DomainNames(problem),
 		Catalog: modelfacts.Catalog(m.Objects), Bundles: modelfacts.Bundles(m.Objects.Bundles), GitProvider: gp,
@@ -277,6 +282,7 @@ func applyRound(ctx context.Context, env Env, m *Model, files ProjectFiles, reco
 	if record.Round == 0 {
 		record.Round = 1
 	}
+	plan = model.LayOut(plan, current)
 	if m, err = writeModel(env.Out, m, files, plan, current); err != nil {
 		return err
 	}

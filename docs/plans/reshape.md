@@ -42,7 +42,7 @@ two units without the operator writing code.
    one, names it in the agents' context, and lets a Unit moving between
    folders of one repository change its old folder
    (`THOPUS_MOVED_FROM`).
-6. **Planner**: rule 19 and the format of `plan/reshape.yaml` in
+6. **Planner**: rule 20 and the format of `plan/reshape.yaml` in
    `PLANNER.md`, `model/reshapes.yaml` in the workspace, the autopilot's
    gate in `problem.md`.
 
@@ -102,7 +102,7 @@ two units without the operator writing code.
    does.
 9. **The context may still name a merged Unit**: its code lives on in the
    Unit it went into, and step 3 left context removal out. The planner
-   rewrites the files that name it (rule 19).
+   rewrites the files that name it (rule 20).
 10. **No cluster.** `thopus plan` refuses a plan with `plan/reshape.yaml`:
     the gate and the record are the operator's. A person reshapes by hand
     there.

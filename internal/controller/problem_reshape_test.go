@@ -31,7 +31,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// webshopUnit is a Unit of the webshop in folder name of repository webshop.
+// webshopUnit is a Unit of the webshop in folder name of repository cel-lens.
 func webshopUnit(name string) string {
 	return fmt.Sprintf(`---
 apiVersion: factory.thopus.io/v1beta1
@@ -45,7 +45,7 @@ spec:
   standardRef: {name: python-strict}
   computeRef: {name: small}
   deploymentRef: {name: k8s-manifests}
-  place: {repository: webshop, path: %s}
+  place: {repository: cel-lens, path: %s}
 `, name, name)
 }
 
@@ -72,10 +72,10 @@ func webshopPlan(choice string) scaffold.Tree {
 	}
 }
 
-// webshopFiles are main's files of repository webshop under prefix.
+// webshopFiles are main's files of repository cel-lens under prefix.
 func webshopFiles(ns, prefix string) map[string]string {
 	out := map[string]string{}
-	for path, f := range gitFake.MainFiles(ns, "webshop") {
+	for path, f := range gitFake.MainFiles(ns, "cel-lens") {
 		if strings.HasPrefix(path, prefix) {
 			out[path] = string(f.Data)
 		}
@@ -93,13 +93,14 @@ var _ = Describe("Problem reshape", func() {
 		problemAgents(ns, 3)
 		problem := newProblem(ns, "cel-lens")
 		problem.Spec.Autopilot = model.AutopilotAsk
+		problem.Spec.Layout = factoryv1beta1.LayoutMonorepo
 		mustCreate(newStandard(ns, "python-strict", "python-fastapi"), problem)
 
-		By("round 1 making one Unit, shop, in folder shop of repository webshop")
+		By("round 1 making one Unit, shop, in folder shop of repository cel-lens")
 		planRoundOf(ns, 1, "", webshopPlan("One Unit sells and charges"))
 		eventuallyUnit(ns, "shop", factoryv1beta1.UnitReady)
 		// The shop's agents wrote its payment code.
-		gitFake.CommitToMain(ns, "webshop", scaffold.Tree{
+		gitFake.CommitToMain(ns, "cel-lens", scaffold.Tree{
 			"shop/app/payments.py": {Data: []byte("def charge(order):\n    return order.total\n")}})
 		shopBefore := webshopFiles(ns, "shop/")
 
@@ -133,9 +134,9 @@ var _ = Describe("Problem reshape", func() {
 		planRoundOf(ns, 3, "Yes, split payments out.", split)
 
 		payments := eventuallyUnit(ns, "payments", factoryv1beta1.UnitReady)
-		Expect(payments.Spec.Place).To(Equal(&factoryv1beta1.UnitPlace{Repository: "webshop", Path: "payments"}))
+		Expect(payments.Spec.Place).To(Equal(&factoryv1beta1.UnitPlace{Repository: "cel-lens", Path: "payments"}))
 		Expect(payments.Spec.Reshape).To(Equal(&factoryv1beta1.UnitReshape{Round: 3, Kind: model.ReshapeSplit,
-			From: factoryv1beta1.UnitReshapeSource{Unit: "shop", Repository: "webshop", Path: "shop",
+			From: factoryv1beta1.UnitReshapeSource{Unit: "shop", Repository: "cel-lens", Path: "shop",
 				RepositoryURL: payments.Status.RepositoryURL}}), "the split's part comes from shop's folder")
 		p := getProblem(Default, ns)
 		Expect(p.Status.Reshapes).To(ConsistOf(And(HaveField("Phase", model.ReshapeCarrying),
@@ -143,7 +144,7 @@ var _ = Describe("Problem reshape", func() {
 		Expect(p.Status.NeedsYou).NotTo(ContainElement(HaveField("Kind", model.AttentionReshape)))
 
 		By("filing the code's move as issues, the take-out after the bring-in")
-		issues := gitFake.OpenIssues(ns, "webshop")
+		issues := gitFake.OpenIssues(ns, "cel-lens")
 		bringIn := slices.IndexFunc(issues, func(i fake.Issue) bool { return strings.HasPrefix(i.Title, "Bring") })
 		takeOut := slices.IndexFunc(issues, func(i fake.Issue) bool { return strings.HasPrefix(i.Title, "Take out") })
 		Expect(bringIn).To(BeNumerically(">=", 0))
@@ -164,7 +165,7 @@ var _ = Describe("Problem reshape", func() {
 
 		By("ending the split once the agents' issues are closed")
 		for _, i := range []int{bringIn, takeOut} {
-			Expect(gitFake.CloseIssueByHand(ns, "webshop", issues[i].Number)).To(Succeed())
+			Expect(gitFake.CloseIssueByHand(ns, "cel-lens", issues[i].Number)).To(Succeed())
 		}
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Reshapes).To(ConsistOf(HaveField("Phase", model.ReshapeDone)))
@@ -180,6 +181,7 @@ var _ = Describe("Problem reshape", func() {
 		problemAgents(ns, 3)
 		problem := newProblem(ns, "cel-lens")
 		problem.Spec.Autopilot = model.AutopilotOn
+		problem.Spec.Layout = factoryv1beta1.LayoutMonorepo
 		mustCreate(newStandard(ns, "python-strict", "python-fastapi"), problem)
 		two := webshopPlan("A shop and its payments")
 		two[model.PlanModelFile] = scaffold.File{Data: []byte(webshopUnit("shop") + webshopUnit("payments"))}
@@ -200,15 +202,15 @@ var _ = Describe("Problem reshape", func() {
 		eventuallyUnit(ns, "payments", factoryv1beta1.UnitReady)
 
 		By("deleting payments once the agents' issues are closed")
-		for _, i := range gitFake.OpenIssues(ns, "webshop") {
-			Expect(gitFake.CloseIssueByHand(ns, "webshop", i.Number)).To(Succeed())
+		for _, i := range gitFake.OpenIssues(ns, "cel-lens") {
+			Expect(gitFake.CloseIssueByHand(ns, "cel-lens", i.Number)).To(Succeed())
 		}
 		Eventually(func(g Gomega) {
 			g.Expect(getProblem(g, ns).Status.Reshapes).To(ConsistOf(HaveField("Phase", model.ReshapeDone)))
 			err := k8sClient.Get(ctx, key(ns, "payments"), &factoryv1beta1.Unit{})
 			g.Expect(apierrors.IsNotFound(err)).To(BeTrue())
 		}).Should(Succeed())
-		Expect(gitFake.MainFiles(ns, "webshop")).To(HaveKey("payments/.thopus.yaml"),
+		Expect(gitFake.MainFiles(ns, "cel-lens")).To(HaveKey("payments/.thopus.yaml"),
 			"the repository is kept, its folder the agents' to empty")
 	})
 
