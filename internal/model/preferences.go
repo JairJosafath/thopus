@@ -90,7 +90,7 @@ func Layout(problem, project string) string {
 func StatedPreferences(problem, project []string) (stated []string, from string) {
 	switch {
 	case len(problem) > 0:
-		return slices.Clone(problem), "Problem"
+		return slices.Clone(problem), KindProblem
 	case len(project) > 0:
 		return slices.Clone(project), "Project"
 	}
@@ -219,6 +219,12 @@ func checkPreferences(plan Plan, current CurrentModel, refuse func(string, strin
 			"that the person should copy the ones they keep into spec.preferences", n, MaxLearnedPreferences,
 			PlanChoicesFile)
 	}
+	checkProposals(plan, prefs, refuse)
+	checkPreferenceAnswers(plan, current, refuse)
+}
+
+// checkProposals checks each preference a plan proposes.
+func checkProposals(plan Plan, prefs Preferences, refuse func(string, string, ...any)) {
 	known := func(name string) string {
 		for _, list := range []struct {
 			what  string
@@ -272,6 +278,11 @@ func checkPreferences(plan Plan, current CurrentModel, refuse func(string, strin
 			}
 		}
 	}
+}
+
+// checkPreferenceAnswers checks a plan's answers to waiting proposals.
+func checkPreferenceAnswers(plan Plan, current CurrentModel, refuse func(string, string, ...any)) {
+	prefs := current.Preferences
 	answers := map[string]bool{}
 	for _, a := range plan.PreferenceAnswers {
 		subject := PlanPreferencesFile + " " + a.Name

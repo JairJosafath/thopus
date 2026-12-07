@@ -45,9 +45,9 @@ func TestLayoutDefaultsToMonorepo504(t *testing.T) {
 }
 
 // unitDoc is a plan's Unit on go-service, with extra lines under spec.
-func unitDoc(name, framework, extra string) string {
+func unitDoc(name, extra string) string {
 	return "---\napiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: " + name +
-		"\nspec:\n  type: service\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: " + framework + "}\n" + extra
+		"\nspec:\n  type: service\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: go-service}\n" + extra
 }
 
 func placesOf(plan Plan) map[string]*PlanPlace {
@@ -64,9 +64,9 @@ func TestLayOutPlacesNewUnits504(t *testing.T) {
 		Type: TypeService, GitProvider: "gitea", Framework: "go-service", Standard: "go-standard",
 		Place: &PlanPlace{Repository: "shop-core", Path: "orders"}})
 	files := map[string]string{PlanChoicesFile: "- More\n", PlanModelFile: happyModel +
-		unitDoc("orders", "go-service", "  standardRef: {name: go-standard}\n") +
-		unitDoc("stock", "go-service", "  standardRef: {name: go-standard}\n") +
-		unitDoc("lone", "go-service", "")}
+		unitDoc("orders", "  standardRef: {name: go-standard}\n") +
+		unitDoc("stock", "  standardRef: {name: go-standard}\n") +
+		unitDoc("lone", "")}
 	plan, err := ParsePlan(files)
 	if err != nil {
 		t.Fatal(err)
@@ -99,7 +99,7 @@ func TestLayOutPlacesNewUnits504(t *testing.T) {
 	By := func(problem string, objects ...PlanObject) map[string]*PlanPlace {
 		c := happyCurrent()
 		c.Problem, c.Objects = problem, objects
-		p, err := ParsePlan(map[string]string{PlanChoicesFile: "- One\n", PlanModelFile: unitDoc("api", "go-service", "")})
+		p, err := ParsePlan(map[string]string{PlanChoicesFile: "- One\n", PlanModelFile: unitDoc("api", "")})
 		if err != nil {
 			t.Fatal(err)
 		}

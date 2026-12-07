@@ -115,7 +115,7 @@ func recordPreferences(ctx context.Context, problem *factoryv1beta1.Problem, pla
 // waitingPreferences are the status.needsYou items of the preferences
 // that wait for the person's yes.
 func waitingPreferences(problem *factoryv1beta1.Problem) []model.NeedsYou {
-	var out []model.NeedsYou
+	out := make([]model.NeedsYou, 0, len(problem.Status.PreferenceProposals))
 	for _, p := range modelPreferences(problem.Status.PreferenceProposals) {
 		out = append(out, model.PreferenceNeedsYou(p))
 	}

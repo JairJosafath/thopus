@@ -289,13 +289,8 @@ func parsePlan(files map[string]string, needModel bool) (Plan, error) {
 		return Plan{}, fmt.Errorf("%s: %w", PlanDomainsFile, err)
 	}
 	plan.Domains = domains
-	if plan.Context, err = ParseContextDir(files, PlanContextDir); err != nil {
+	if err := parsePlanContextAndPreferences(files, &plan); err != nil {
 		return Plan{}, err
-	}
-	if s, ok := files[PlanPreferencesFile]; ok {
-		if plan.Proposals, plan.PreferenceAnswers, err = parsePlanPreferences(s); err != nil {
-			return Plan{}, fmt.Errorf("%s: %w", PlanPreferencesFile, err)
-		}
 	}
 	if s, ok := files[PlanParallelFile]; ok {
 		parallel, err := parsePlanParallel(s)
@@ -355,6 +350,21 @@ func parsePlan(files map[string]string, needModel bool) (Plan, error) {
 		}
 	}
 	return plan, nil
+}
+
+// parsePlanContextAndPreferences reads plan/context/ and
+// plan/preferences.yaml into plan.
+func parsePlanContextAndPreferences(files map[string]string, plan *Plan) error {
+	var err error
+	if plan.Context, err = ParseContextDir(files, PlanContextDir); err != nil {
+		return err
+	}
+	if s, ok := files[PlanPreferencesFile]; ok {
+		if plan.Proposals, plan.PreferenceAnswers, err = parsePlanPreferences(s); err != nil {
+			return fmt.Errorf("%s: %w", PlanPreferencesFile, err)
+		}
+	}
+	return nil
 }
 
 // parsePlanReleases reads releases.yaml, `containers: [name, ...]`, strictly.
