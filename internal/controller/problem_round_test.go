@@ -29,7 +29,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/tools/events"
+	recordevents "k8s.io/client-go/tools/events"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -779,7 +779,7 @@ spec:
 		meta.RemoveStatusCondition(&stale.Status.Conditions, factoryv1beta1.ConditionPlanned)
 		stale.ResourceVersion = "1"
 		orig := stale.DeepCopy()
-		recorder := events.NewFakeRecorder(10)
+		recorder := recordevents.NewFakeRecorder(10)
 		r := &ProblemReconciler{Client: k8sClient, APIReader: k8sClient, Recorder: recorder}
 		reconcileCtx := withProblemEvents(ctx)
 		err := r.applyFailed(reconcileCtx, stale, "at Unit/linter", errors.New("exceeded quota: no-units"))
