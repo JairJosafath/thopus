@@ -142,6 +142,20 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	if len(plan.Issues) != len(want) {
 		t.Errorf("the stand-in's plan files %d issues, want one per Unit", len(plan.Issues))
 	}
+	// Under the default layout, monorepo, the operator puts the two Python
+	// Units in one repository and the storefront in its own (#504).
+	places := map[string]string{}
+	for _, o := range model.LayOut(plan, current).Objects {
+		if o.Kind == model.KindUnit && o.Place != nil {
+			places[o.Name] = o.Place.Repository
+		}
+	}
+	web, worker := problem.Metadata.Name+"-web", problem.Metadata.Name+"-worker"
+	if places[problem.Metadata.Name] == "" || places[problem.Metadata.Name] != places[worker] ||
+		places[web] == places[worker] {
+		t.Errorf("laid out in repositories %v, want %s and %s in one and %s in another",
+			places, problem.Metadata.Name, worker, web)
+	}
 }
 
 // TestFirstAppIdeaIsOneUnit (#502): the first-app sample's Unit, said as an

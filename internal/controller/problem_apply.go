@@ -147,6 +147,8 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 		return ctrl.Result{}, nil
 	}
 
+	// The layout gives the new Units the plan leaves without a place theirs.
+	plan = model.LayOut(plan, current)
 	if err := r.applyParallel(ctx, problem, plan); err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "setting the Crews' parallel", err)
 	}
@@ -747,6 +749,7 @@ func (r *ProblemReconciler) roundApplied(ctx context.Context, run *roundApply, t
 	status.Choices = model.ClipList(plan.Choices, 50, 500)
 	status.PromptsPlanned = status.RoundPrompts
 	status.Created = created
+	recordPreferences(ctx, problem, plan, r.now())
 	message := fmt.Sprintf("Applied round %d", status.Round)
 	setCondition(&status.Conditions, problem.Generation, factoryv1beta1.ConditionPlanned, metav1.ConditionTrue,
 		model.ReasonApplied, model.Clip(message+model.CloseRefused(run.refused), 1000))

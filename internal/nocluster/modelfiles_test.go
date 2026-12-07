@@ -56,12 +56,17 @@ func readWebshop(t *testing.T) webshop {
 	t.Helper()
 	shop := readSharedWebshop(t)
 	shop.story = atRoots.ReplaceAllString(shop.story, "")
+	// The Units a plan adds get repositories of their own too (#504).
+	shop.story = strings.Replace(shop.story, "  domainRefs: [webshop]\n",
+		"  domainRefs: [webshop]\n  layout: multirepo\n", 1)
 	return shop
 }
 
 // atRoots matches the place of a Unit in the webshop sample, which puts its
 // Python Units in folders of one repository (#270). Without it each Unit
-// has a repository of its own, which most tests of thopus here are about.
+// has a repository of its own, which most tests of thopus here are about,
+// and readWebshop makes the Problem multirepo, so a Unit a plan adds has
+// one as well.
 var atRoots = regexp.MustCompile(`(?m)^  place:\n    repository: .*\n    path: .*\n`)
 
 // readSharedWebshop is the webshop sample as it is.

@@ -37,7 +37,8 @@ const (
 // WorkspaceFiles are every file ProblemWorkspaceFiles writes, so the operator can
 // read them back to see whether main is already up to date.
 var WorkspaceFiles = []string{ProblemFile, PlannerGuide, WorkspaceModelFile, WorkspaceCatalogFile, WorkspaceUnitsFile,
-	WorkspaceSuggestionsFile, WorkspaceFailedFile, WorkspaceTendedFile, WorkspaceRequestsFile, WorkspaceEnvironmentsFile}
+	WorkspaceSuggestionsFile, WorkspaceFailedFile, WorkspaceTendedFile, WorkspaceRequestsFile, WorkspaceEnvironmentsFile,
+	WorkspacePreferencesFile}
 
 // MaxWorkspaceIssues is how many open issue titles model/units.yaml lists
 // per Unit; the rest are counted, not listed.
@@ -108,6 +109,9 @@ type ProblemWorkspace struct {
 	// Environments are the namespace's TestEnvironments, which an issue asks
 	// for with env/<name> (docs/plans/done/test-environments.md, T13).
 	Environments []WorkspaceEnvironment
+	// Preferences are the layout and the stated, learned, waiting and
+	// refused preferences (preferences.go).
+	Preferences Preferences
 }
 
 // WorkspaceRelease is a spec.releases entry: the person asks for the
@@ -174,7 +178,12 @@ func ProblemWorkspaceFiles(ws ProblemWorkspace) (map[string]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", WorkspaceEnvironmentsFile, err)
 	}
+	preferences, err := marshalDocument(workspacePrefs(ws.Preferences))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", WorkspacePreferencesFile, err)
+	}
 	return map[string]string{
+		WorkspacePreferencesFile:  preferences,
 		ProblemFile:               renderProblem(ws),
 		PlannerGuide:              plannerGuideText,
 		WorkspaceModelFile:        story,
@@ -259,6 +268,7 @@ func renderProblem(ws ProblemWorkspace) string {
 		fmt.Fprintf(&b, "\n## Failed issues\n\n%d were handed back to the person, listed with why in `%s`. "+
 			"Answer one only when a **new** prompt speaks to it.\n", len(ws.Failed), WorkspaceFailedFile)
 	}
+	b.WriteString(renderPreferences(ws.Preferences))
 	fmt.Fprintf(&b, "\n## Git provider\n\nEvery new Unit names `gitProviderRef: {name: %s}`.\n", ws.GitProvider)
 	b.WriteString(renderParallel(ws))
 	b.WriteString(renderCadence(ws))
@@ -374,16 +384,17 @@ type refOut struct {
 
 type unitOut struct {
 	textOut        `yaml:",inline"`
-	ProblemRef     refOut    `yaml:"problemRef"`
-	Type           string    `yaml:"type"`
-	GitProviderRef refOut    `yaml:"gitProviderRef"`
-	BundleRef      *refOut   `yaml:"bundleRef,omitempty"`
-	FrameworkRef   *refOut   `yaml:"frameworkRef,omitempty"`
-	StandardRef    *refOut   `yaml:"standardRef,omitempty"`
-	ComputeRef     *refOut   `yaml:"computeRef,omitempty"`
-	DeploymentRef  *refOut   `yaml:"deploymentRef,omitempty"`
-	ConnectorRefs  []string  `yaml:"connectorRefs,omitempty"`
-	Uses           []PlanUse `yaml:"uses,omitempty"`
+	ProblemRef     refOut     `yaml:"problemRef"`
+	Type           string     `yaml:"type"`
+	GitProviderRef refOut     `yaml:"gitProviderRef"`
+	BundleRef      *refOut    `yaml:"bundleRef,omitempty"`
+	FrameworkRef   *refOut    `yaml:"frameworkRef,omitempty"`
+	StandardRef    *refOut    `yaml:"standardRef,omitempty"`
+	ComputeRef     *refOut    `yaml:"computeRef,omitempty"`
+	DeploymentRef  *refOut    `yaml:"deploymentRef,omitempty"`
+	ConnectorRefs  []string   `yaml:"connectorRefs,omitempty"`
+	Uses           []PlanUse  `yaml:"uses,omitempty"`
+	Place          *PlanPlace `yaml:"place,omitempty"`
 }
 
 func optionalRef(name string) *refOut {
@@ -420,7 +431,7 @@ func RenderWorkspaceModel(objects []PlanObject) (string, error) {
 		case KindUnit:
 			spec := unitOut{textOut: text, ProblemRef: refOut{o.Problem}, Type: o.Type,
 				GitProviderRef: refOut{o.GitProvider}, BundleRef: optionalRef(o.Bundle),
-				ConnectorRefs: o.Connectors, Uses: o.Uses}
+				ConnectorRefs: o.Connectors, Uses: o.Uses, Place: o.Place}
 			if o.Bundle == "" {
 				spec.FrameworkRef, spec.StandardRef = &refOut{o.Framework}, optionalRef(o.Standard)
 				spec.ComputeRef, spec.DeploymentRef = optionalRef(o.Compute), optionalRef(o.Deployment)
