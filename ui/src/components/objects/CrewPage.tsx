@@ -49,7 +49,7 @@ import {
   TakeProposalForm,
   TimeZoneList,
 } from './CrewActions'
-import { pageHref, storyHref } from './links'
+import { pageHref, overviewHref } from './links'
 import { crewTasks } from './rows'
 
 export function CrewPage({
@@ -104,7 +104,7 @@ export function CrewPage({
         namespace={ns}
         title={crew.spec.displayName}
         breadcrumb={[
-          { label: `Project ${ns}`, href: storyHref(ns) },
+          { label: `Project ${ns}`, href: overviewHref(ns) },
           ...(problem ? [{ label: `Problem ${problem}`, href: pageHref(ns, 'Problem', problem) }] : []),
           { label: `Unit ${unitName}`, href: pageHref(ns, 'Unit', unitName) },
           ...(madeBy && madeBy.metadata.name !== problem

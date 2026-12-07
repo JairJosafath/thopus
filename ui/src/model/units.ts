@@ -1,115 +1,111 @@
-// The namespace's Problems, each with its Units, as the Story area lists them;
-// and who works on each Unit. Pure functions, no React.
+// A Problem's Units, grouped by the repository they live in, with what each
+// uses and who works on it (docs/plans/done/ontology.md, "The UI"); and the
+// Sessions on one Unit. Pure functions, no React.
 
-import type { StoryData } from '../k8s/sources'
-import { findCondition, type Condition, type Crew, type Session, type UnitPhase } from '../k8s/types'
-import { describeUnitType, titleOf, type PhaseInfo } from './describe'
-import { activeCrewTasks } from './crews'
-import { describeProblemPhase } from './problem'
+import { findCondition, type Condition, type Problem, type Session, type Unit, type UnitPhase } from '../k8s/types'
+import { describeUnitType, titleOf } from './describe'
 import { compareText, compareTitle } from './order'
 
-/** One Unit in the list: what it is, how far it got, and what it uses. */
+/** Another Unit a Unit uses, and whether it ships inside this one's releases. */
+export interface UnitUseRow {
+  unit: string
+  bundles: boolean
+  /** Whether the used Unit is one of the same Problem's. */
+  inProblem: boolean
+}
+
+/** One Unit of a Problem: what it is, where it lives, how far it got, and what it uses. */
 export interface UnitRow {
   name: string
   title: string
   description?: string
   typeLabel: string
   phase?: UnitPhase
-  /** The other Units it uses, each "name" or "name (bundled)". */
-  uses: string[]
+  /** Its folder in the repository; empty at the repository's root. */
+  path: string
+  /** The other Units it uses. */
+  uses: UnitUseRow[]
+  /** The Units of the Problem that use it. */
+  usedBy: string[]
   /** spec.connectorRefs, by name. */
   connectors: string[]
   /** The Applied condition: whether its Connectors went into its scaffold. */
   applied?: Condition
+  /** Its Sessions that are Active now. */
+  working: number
+  /** How many of the Problem's context files name it. */
+  inContext: number
 }
 
-/** A Problem and its Units; a group without a Problem holds the Units whose Problem is missing. */
-export interface ProblemGroup {
-  /** The Problem's name; unset for the Units whose Problem is missing. */
-  name?: string
-  title: string
-  description?: string
-  /** No idea: no planner runs, its Units are written by hand. */
-  handWritten: boolean
-  phase?: PhaseInfo
+/** A repository and the Problem's Units in it. */
+export interface RepositoryGroup {
+  repository: string
+  /** The repository's web address, once a Unit in it has one. */
+  url?: string
   units: UnitRow[]
 }
 
-function unitRow(unit: StoryData['units'][number]): UnitRow {
-  return {
-    name: unit.metadata.name,
-    title: titleOf(unit),
-    description: unit.spec.description,
-    typeLabel: describeUnitType(unit.spec.type),
-    phase: unit.status?.phase,
-    uses: (unit.spec.uses ?? []).map((u) => (u.bundles ? `${u.unit} (bundled)` : u.unit)),
-    connectors: unit.spec.connectorRefs ?? [],
-    applied: findCondition(unit.status?.conditions, 'Applied'),
-  }
+/** The repository a Unit lives in: spec.place.repository, else its own name. */
+export function repositoryOf(unit: Unit): string {
+  return unit.spec.place?.repository || unit.metadata.name
 }
 
-const byTitle = (a: { title: string; name?: string }, b: { title: string; name?: string }) =>
-  compareTitle(a.title, b.title) || compareText(a.name ?? '', b.name ?? '')
+/** The folder a Unit lives in; empty at the repository's root. */
+export function pathOf(unit: Unit): string {
+  return unit.spec.place?.path ?? ''
+}
+
+/** The Units that name the Problem. */
+export function unitsOf(problem: Problem, units: Unit[]): Unit[] {
+  return units.filter((u) => u.spec.problemRef?.name === problem.metadata.name)
+}
 
 /**
- * The namespace's Problems by title, each with its Units by title; then, last,
- * the Units that name a Problem the namespace doesn't hold.
+ * The Problem's Units by repository: the repository holding the most of them
+ * first, then by name; in each, the Unit at the root first, then by folder.
  */
-export function problemGroups(data: Pick<StoryData, 'problems' | 'units'>): ProblemGroup[] {
-  const names = new Set(data.problems.map((p) => p.metadata.name))
-  const groups: ProblemGroup[] = data.problems
-    .map((p) => ({
-      name: p.metadata.name,
-      title: titleOf(p),
-      description: p.spec.description || p.spec.idea,
-      handWritten: !p.spec.idea,
-      phase: describeProblemPhase(p.status?.phase ?? (p.spec.idea ? undefined : 'HandWritten')),
-      units: data.units
-        .filter((u) => u.spec.problemRef?.name === p.metadata.name)
-        .map(unitRow)
-        .sort(byTitle),
-    }))
-    .sort(byTitle)
-  const orphans = data.units.filter((u) => !names.has(u.spec.problemRef?.name)).map(unitRow)
-  if (orphans.length) {
-    groups.push({ title: 'Units without their Problem', handWritten: false, units: orphans.sort(byTitle) })
+export function repositoryGroups(problem: Problem, units: Unit[], sessions: Session[] = []): RepositoryGroup[] {
+  const own = unitsOf(problem, units)
+  const names = new Set(own.map((u) => u.metadata.name))
+  const named = new Map<string, number>()
+  for (const item of problem.status?.context ?? []) {
+    for (const u of new Set(item.units ?? [])) named.set(u, (named.get(u) ?? 0) + 1)
   }
-  return groups
-}
-
-/** A Unit for the sessions panel: who works on it now. */
-export interface UnitCard {
-  name: string
-  title: string
-  phase?: UnitPhase
-  /** Sessions on this Unit: Active first, then most recent heartbeat. */
-  sessions: Session[]
-}
-
-/** Every Unit of the project, by title, with its Sessions. */
-export function unitCards(data: Pick<StoryData, 'units' | 'sessions'>): UnitCard[] {
-  return data.units
-    .map((u) => ({
+  const usedBy = new Map<string, string[]>()
+  for (const u of own) {
+    for (const use of u.spec.uses ?? []) {
+      usedBy.set(use.unit, [...(usedBy.get(use.unit) ?? []), u.metadata.name])
+    }
+  }
+  const groups = new Map<string, RepositoryGroup>()
+  for (const u of own) {
+    const repository = repositoryOf(u)
+    const group = groups.get(repository) ?? { repository, units: [] }
+    group.url ??= u.status?.repositoryURL
+    group.units.push({
       name: u.metadata.name,
       title: titleOf(u),
+      description: u.spec.description,
+      typeLabel: describeUnitType(u.spec.type),
       phase: u.status?.phase,
-      sessions: sessionsOf(data.sessions, u.metadata.name),
-    }))
-    .sort(byTitle)
-}
-
-/** The Crew of one Unit; should there be several, the first by name. */
-export function crewOf(crews: Crew[], unit: string): Crew | undefined {
-  return crews
-    .filter((c) => c.spec.unitRef?.name === unit)
-    .sort((a, b) => compareText(a.metadata.name, b.metadata.name))[0]
-}
-
-/** How many work on the project now: active Sessions, and the Tasks its Crews are on. */
-export function workingNow(data: StoryData): number {
-  const sessions = data.sessions.filter((s) => s.status?.phase === 'Active').length
-  const units = data.units.map((c) => c.metadata.name)
-  return sessions + activeCrewTasks(data.crews, data.tasks, data.agents, units).length
+      path: pathOf(u),
+      uses: (u.spec.uses ?? []).map((use) => ({
+        unit: use.unit,
+        bundles: Boolean(use.bundles),
+        inProblem: names.has(use.unit),
+      })),
+      usedBy: (usedBy.get(u.metadata.name) ?? []).sort(compareText),
+      connectors: u.spec.connectorRefs ?? [],
+      applied: findCondition(u.status?.conditions, 'Applied'),
+      working: sessions.filter((s) => s.spec.unitRef?.name === u.metadata.name && s.status?.phase === 'Active').length,
+      inContext: named.get(u.metadata.name) ?? 0,
+    })
+    groups.set(repository, group)
+  }
+  for (const g of groups.values()) {
+    g.units.sort((a, b) => compareText(a.path, b.path) || compareTitle(a.title, b.title) || compareText(a.name, b.name))
+  }
+  return [...groups.values()].sort((a, b) => b.units.length - a.units.length || compareText(a.repository, b.repository))
 }
 
 /** Sessions on one Unit: Active first, then the most recent heartbeat. */

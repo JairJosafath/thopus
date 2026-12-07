@@ -1033,6 +1033,72 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              context:
+                description: |-
+                  context is the open context on the Problem repository's main as the
+                  last applied round left it: each file's kind, name, links and Units,
+                  by name, the first 100. The UI draws it as a graph; agents read the
+                  files themselves.
+                items:
+                  description: |-
+                    ProblemContextItem is one file of a Problem's open context as the UI
+                    draws it: its kind, name, links and the Units it names, never its text
+                    (docs/plans/done/ontology.md, "The UI").
+                  properties:
+                    kind:
+                      description: kind is the file's kind, any one word.
+                      maxLength: 63
+                      minLength: 1
+                      type: string
+                    links:
+                      description: links name other context files or Units of the
+                        Problem; the first 20.
+                      items:
+                        description: ProblemContextLink is one link of a context file.
+                        properties:
+                          as:
+                            description: as says how, in a word or a few; empty when
+                              the file says nothing.
+                            maxLength: 63
+                            type: string
+                          to:
+                            description: to is the context file or Unit it links to.
+                            maxLength: 63
+                            minLength: 1
+                            type: string
+                        required:
+                        - to
+                        type: object
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    name:
+                      description: name is the file's name, context/<name>.md.
+                      maxLength: 63
+                      minLength: 1
+                      type: string
+                    units:
+                      description: units are the Units of the Problem it names; the
+                        first 20.
+                      items:
+                        maxLength: 63
+                        type: string
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: atomic
+                  required:
+                  - kind
+                  - name
+                  type: object
+                maxItems: 100
+                type: array
+                x-kubernetes-list-type: atomic
+              contextFiles:
+                description: |-
+                  contextFiles is how many files the context holds, those past the 100
+                  listed too.
+                format: int32
+                type: integer
               costMilliUSD:
                 description: |-
                   costMilliUSD is what the Problem's planning cost over all rounds, in

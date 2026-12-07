@@ -24,7 +24,7 @@ import (
 )
 
 // A Unit's place: the repository its code lives in and the folder of it, ""
-// for the root (docs/plans/ontology.md, step 2; #270). Units that share a
+// for the root (docs/plans/done/ontology.md, step 2; #270). Units that share a
 // repository each have a folder, none inside another's, and one stack: the
 // same Problem, GitProvider, Standard and Deployment, as the Standard
 // renders once, at the repository's root.

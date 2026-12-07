@@ -28,7 +28,7 @@ import (
 	"testing"
 )
 
-// The work kinds know only the Unit they work on (docs/plans/ontology.md,
+// The work kinds know only the Unit they work on (docs/plans/done/ontology.md,
 // goal 2 and the anti-goals; #501): Task, Crew, Session and Benchmark never
 // read a Problem or its open context. Agent has no reconciler. This test
 // type-checks the package's own files, with its imports as empty packages

@@ -1643,7 +1643,7 @@ deleting it deletes them.
   Markdown file per thing, with front matter `kind` (any one word: thopus
   knows none), `name` (the file's), `links` (`{to, as}`, to a context file
   or a Unit) and `units` (the Units whose agents need it)
-  (the ontology plan, `docs/plans/ontology.md` from #497, and [plans/open-context.md](plans/open-context.md)).
+  ([plans/done/ontology.md](plans/done/ontology.md) and [plans/open-context.md](plans/open-context.md)).
   The planner writes what a round adds or rewrites in `plan/context/`;
   the operator checks its form only (the front matter parses, links and
   `units` name a context file or a Unit of the Problem, no file is named
@@ -1652,7 +1652,10 @@ deleting it deletes them.
   Unit's slice to `slices/<unit>.md`: the files that name it and what they
   link to one step away, verbatim. The Problem records the slice in the
   Unit's `status.context` (`{repository, path}`) and clears it when no file
-  names the Unit. **A work kind never reads a Problem or a context file**
+  names the Unit, and records the context's form in its own
+  `status.context` for the UI to draw (each file's kind, name, links and
+  Units, no text; the first 100, with `status.contextFiles` counting all).
+  **A work kind never reads a Problem or a context file**
   (a test walks their reconcilers' calls): a Task reads only its Unit's
   `status.context`, adds that repository to its agents' read credential,
   and the runner clones it read-only and quotes the slice in every role's
@@ -1699,7 +1702,7 @@ deleting it deletes them.
   splits it out and merges the old one away instead. The planner reads the
   reshapes in `model/reshapes.yaml` and the autopilot in `problem.md`;
   `thopus plan` without a cluster refuses a plan that reshapes.
-- **Preferences, stated and learned** (`docs/plans/ontology.md`, step 6;
+- **Preferences, stated and learned** (`docs/plans/done/ontology.md`, step 6;
   #504). What the person states lives in the CRDs: the Problem's
   `spec.layout` and `spec.preferences`, else its Project's, the namespace's
   defaults. They reach the planner as `model/preferences.yaml` and a
@@ -1809,7 +1812,7 @@ deleting it deletes them.
   grow in later rounds; it gives the first-app sample (one Unit) and the
   webshop (several) as the reference sizes. The stand-in follows the same
   rule from words alone: the first-app idea is one Unit, the webshop's three
-  (the ontology plan, `docs/plans/ontology.md`, step 4).
+  (the ontology plan, `docs/plans/done/ontology.md`, step 4).
 
 ## The UI: areas and object pages
 
@@ -1825,7 +1828,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   the area's one action, such as *New problem*, which opens its form in a
   modal; and a theme (System, Light or Dark) and density kept in the browser
   only.
-- **Eight areas,** each a summary that fits a wide screen, in two or three
+- **Seven areas,** each a summary that fits a wide screen, in two or three
   columns, and one column on a phone: *Needs you* (what waits on a person,
   across projects, in groups per project that fold and with chips by kind),
   *Overview* (one project at a glance: what in it waits on you, its headline
@@ -1835,8 +1838,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   drawn apart; `ui/src/model/loop.ts`, from the resources alone; a rail of
   stage tiles in three phases, Plan, Build and Ship, above the stage a tile
   selects, opening on the first review with items),
-  *Problems* (a card per Problem that opens its page), *Story* (a plain list
-  of the Problems and their Units, until the Problem page shows them), *Work* (the
+  *Problems* (a card per Problem that opens its page), *Work* (the
   headline numbers, a one-line *Needs a look*, then tabs: the board of Tasks
   by stage, Crews, releases, time and tokens), *Factory* (a dashboard of the
   health, the last hour and the agent slots) and *About*. It opens on *Needs
@@ -1846,10 +1848,9 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   one project, beside *Needs you* in the sidebar, not the head of *Work*.
   Work is across projects and answers what the factory is doing; the
   dashboard answers how one project is doing, and its loop is one
-  project's, so it sits with the project's areas. It replaces *Story* as the
-  page a quiet factory opens on, since Story gives way to the Problem page
-  ([plans/ontology.md](plans/ontology.md), *The UI*, step 7) and a person
-  coming back wants the project's state before its parts. Top to bottom:
+  project's, so it sits with the project's areas. It is the page a quiet
+  factory opens on, as a person coming back wants the project's state before
+  its parts. Top to bottom:
   what in the project waits on you, the oldest four as a strip, each opening
   its page over *Needs you* (`ui/src/model/overview.ts`); Work's headline
   numbers for the project's Tasks; the Loop's stages in their three phases,
@@ -1867,6 +1868,22 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   (conditions), *Activity* (timeline, rounds, runs) and *Related* (children
   and links). A step the UI can't take shows a link or a `kubectl` line to
   copy.
+- **The Problem page** shows what a Problem is and how it is solved
+  ([plans/done/ontology.md](plans/done/ontology.md), *The UI*; it replaced
+  the Story area and its C4 diagrams). Besides its Overview, Conditions,
+  Rounds and Related, a *Units* tab holds its Units grouped by the repository
+  they live in (`spec.place`), each with its folder, type and phase, the Units
+  it uses and that use it, its Connectors, who works on it now and how many
+  context files name it; a *Context* tab draws its open context as a graph: a
+  node per context file, coloured by its kind, whatever word that is, and a
+  node per Unit the files name or link to, a solid edge per link and a dashed
+  one per Unit a file names. Selecting a node (`node=` in the address) lights
+  its edges and lists its links; the same graph is a list for a reader who
+  doesn't see it. The UI reads the graph from the Problem's
+  `status.context`, which the Problem controller writes each round it applies:
+  each file's kind, name, links and Units, never its text, the first 100 by
+  name, and `status.contextFiles` counts them all. A Unit's page lists the
+  context files that name it, each opening its node in the graph.
 - ***Needs you*** lists what the resources flag (`ui/src/model/needs.ts`),
   each in its condition's own words, every item from `status`, none from
   timing.

@@ -127,6 +127,8 @@ export function demoStory(now: number): StoryData {
         displayName: 'Orders API',
         description: 'Takes and tracks orders.',
         type: 'service',
+        // The webshop's Python units share one repository, each in its folder (docs/plans/done/ontology.md).
+        place: { repository: 'webshop', path: 'orders-api' },
         uses: [{ unit: 'inventory-api' }],
         // redis came after the scaffold: the factory scaffolds once, so it is not applied.
         connectorRefs: ['postgres', 'redis'],
@@ -148,7 +150,7 @@ export function demoStory(now: number): StoryData {
           recovery: { rpo: '15m', rto: '4h' },
           alerts: { email: 'orders-oncall@example.com' },
         },
-        repositoryURL: `${GITEA}/webshop/orders-api`,
+        repositoryURL: `${GITEA}/webshop/webshop`,
         scaffoldedFrom: [
           'python-fastapi@v1.3.0',
           'python-standard@v1.2.0',
@@ -198,7 +200,7 @@ export function demoStory(now: number): StoryData {
         conditions: [
           cond('ReferencesResolved', 'True', 'Resolved', 'All references exist', ago(10700)),
           cond('ChoicesValid', 'True', 'Valid', 'Every catalog entry supports service', ago(10700)),
-          cond('RepositoryCreated', 'True', 'Created', `Created ${GITEA}/webshop/orders-api`, ago(10690)),
+          cond('RepositoryCreated', 'True', 'Created', `Created ${GITEA}/webshop/webshop`, ago(10690)),
           cond('Scaffolded', 'True', 'Scaffolded', 'Pushed the initial commit', ago(10680)),
           cond('DomainsApplied', 'True', 'AppliedAtScaffold', '', ago(10680)),
           cond(
@@ -281,6 +283,7 @@ export function demoStory(now: number): StoryData {
         displayName: 'Order Worker',
         description: 'Sends paid orders to the warehouse.',
         type: 'worker',
+        place: { repository: 'webshop', path: 'order-worker' },
         uses: [{ unit: 'orders-api', bundles: true }],
         connectorRefs: ['postgres'],
         frameworkRef: { name: 'python-fastapi' },
@@ -289,11 +292,11 @@ export function demoStory(now: number): StoryData {
       },
       {
         phase: 'Scaffolding',
-        repositoryURL: `${GITEA}/webshop/order-worker`,
+        repositoryURL: `${GITEA}/webshop/webshop`,
         conditions: [
           cond('ReferencesResolved', 'True', 'Resolved', 'All references exist', ago(40)),
           cond('ChoicesValid', 'True', 'Valid', 'Every catalog entry supports worker', ago(40)),
-          cond('RepositoryCreated', 'True', 'Created', `Created ${GITEA}/webshop/order-worker`, ago(20)),
+          cond('RepositoryCreated', 'True', 'Created', `Created ${GITEA}/webshop/webshop`, ago(20)),
           cond('Scaffolded', 'False', 'Scaffolding', 'Rendering the template layers', ago(20)),
           cond('Applied', 'False', 'WaitingForScaffold', 'Connectors are applied at the scaffold: postgres', ago(20)),
         ],
@@ -1486,6 +1489,57 @@ export function demoStory(now: number): StoryData {
         ],
         lastTendTime: ago(25 * 60),
         tendRound: 3,
+        // Its open context, as the operator records its form after a round (docs/plans/done/ontology.md, "The open context").
+        context: [
+          {
+            kind: 'Actor',
+            name: 'customer',
+            links: [
+              { to: 'cart', as: 'fills' },
+              { to: 'storefront', as: 'browses' },
+            ],
+          },
+          {
+            kind: 'Concept',
+            name: 'cart',
+            links: [
+              { to: 'stock', as: 'reserves' },
+              { to: 'orders-api', as: 'built-by' },
+            ],
+            units: ['orders-api', 'storefront'],
+          },
+          {
+            kind: 'Concept',
+            name: 'stock',
+            links: [{ to: 'warehouse', as: 'counted-in' }],
+            units: ['catalog-api'],
+          },
+          { kind: 'Concept', name: 'past-order', links: [{ to: 'cart', as: 'refills' }], units: ['orders-api'] },
+          {
+            kind: 'ExternalSystem',
+            name: 'payments',
+            links: [{ to: 'orders-api', as: 'charges-for' }],
+            units: ['orders-api', 'order-worker'],
+          },
+          { kind: 'ExternalSystem', name: 'warehouse', links: [{ to: 'order-worker', as: 'ships-for' }] },
+          {
+            kind: 'Decision',
+            name: 'one-click-reorder',
+            links: [
+              { to: 'past-order', as: 'about' },
+              { to: 'storefront', as: 'shown-in' },
+            ],
+            units: ['storefront', 'orders-api'],
+          },
+          {
+            kind: 'Lesson',
+            name: 'cart-api-first',
+            links: [{ to: 'one-click-reorder', as: 'learned-from' }],
+            units: ['storefront'],
+          },
+          { kind: 'Regulation', name: 'gdpr', links: [{ to: 'customer', as: 'protects' }], units: ['orders-api'] },
+        ],
+        contextFiles: 9,
         repositoryURL: `${GITEA_WEB}/webshop/problem-webshop`,
         costMilliUSD: 501,
         tokens: {

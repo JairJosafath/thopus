@@ -710,7 +710,8 @@ func (r *ProblemReconciler) recordIssue(ctx context.Context, run *roundApply, re
 // the earlier round's, with the open context the round writes and every
 // Unit's slice of it: one commit by the operator, pushed without force. A
 // plan main already holds is merged. Then each of the Problem's Units names
-// its slice in its status.
+// its slice in its status, and the Problem's status holds the context's
+// form for the UI.
 func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1beta1.Problem, commit string) error {
 	provider, err := r.problemGit(ctx, problem)
 	if err != nil {
@@ -733,10 +734,12 @@ func (r *ProblemReconciler) mergePlan(ctx context.Context, problem *factoryv1bet
 	if err != nil {
 		return err
 	}
-	writes, removes, unitSlices, err := contextChanges(problem.Name, plan, onMain)
+	writes, removes, unitSlices, merged, err := contextChanges(problem.Name, plan, onMain)
 	if err != nil {
 		return err
 	}
+	// The round's status write records it with the rest of the round.
+	recordContextGraph(&problem.Status, merged)
 	maps.Copy(writes, plan)
 	for p := range onMain {
 		if _, ok := plan[p]; !ok && strings.HasPrefix(p, model.PlanDir+"/") {

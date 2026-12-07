@@ -967,7 +967,7 @@ type UnitStatus struct {
 	// the context files that name the Unit, and what they link to one step
 	// away. The Problem writes it each round; a Unit no context file names
 	// has none. A Task reads only this of the context, and its agents read
-	// the file (docs/plans/ontology.md, "The open context").
+	// the file (docs/plans/done/ontology.md, "The open context").
 	// +optional
 	Context *UnitContextStatus `json:"context,omitempty"`
 

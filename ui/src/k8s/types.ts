@@ -227,6 +227,8 @@ export interface Unit extends K8sObject {
     bundle?: { name: string; framework: string; standard?: string; compute?: string; deployment?: string }
     /** The Connectors that went into the scaffold; Applied compares spec.connectorRefs with them. */
     appliedConnectors?: string[]
+    /** Its slice of its Problem's open context, on that repository's main: what its agents read. */
+    context?: { repository: string; path: string }
     /** The latest CI result on the default branch; only Units with a Standard have it. */
     checks?: CheckStatus
     /** Which ref of its Standard the repository's Standard files are at, and the update in flight. */
@@ -1488,6 +1490,10 @@ export interface Problem extends K8sObject {
       /** The planner's question, when the round asked for input. */
       needsInput?: string
     }[]
+    /** The open context on its repository's main, as the last applied round left it: each file's form, no text; the first 100 by name. */
+    context?: ProblemContextItem[]
+    /** How many files the context holds, those past the 100 listed too. */
+    contextFiles?: number
     /** The Problem's own repository, where every round's plan is kept. */
     repositoryURL?: string
     /** What planning cost over all rounds, in thousandths of a US dollar. */
@@ -1500,6 +1506,15 @@ export interface Problem extends K8sObject {
     /** Planned, and NeedsInput: while True, its message says what the Problem waits for; Requests: whether the issues of the repositories that take requests can be read. */
     conditions?: Condition[]
   }
+}
+
+/** One file of a Problem's open context: its kind (any word), name, links and the Units it names. */
+export interface ProblemContextItem {
+  kind: string
+  name: string
+  /** Other context files or Units of the Problem; as says how. */
+  links?: { to: string; as?: string }[]
+  units?: string[]
 }
 
 /** What agent runs used, in tokens, as the agents reported it; every field is omitted when zero. */

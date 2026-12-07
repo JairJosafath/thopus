@@ -29,7 +29,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// A Problem's preferences (docs/plans/ontology.md, step 6; #504): the
+// A Problem's preferences (docs/plans/done/ontology.md, step 6; #504): the
 // layout and the sentences the person states on the Problem, else on the
 // namespace's Project, and the ones the planner learned, which wait in the
 // status for the person's yes.

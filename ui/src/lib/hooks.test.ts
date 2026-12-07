@@ -10,12 +10,19 @@ describe('parseUrl', () => {
     ['an unknown area', '?area=nowhere', base],
     ['an object page', '?ns=shop&kind=Task&name=api-7', { ...base, ns: 'shop', kind: 'Task', name: 'api-7' }],
     ['demo mode', '?demo=1', { ...base, demo: true }],
-    // Links from before the areas, and from before the Story listed Problems and their Units (#499).
-    ['the system context', '?view=context', { ...base, area: 'story' }],
-    ['the containers', '?view=containers', { ...base, area: 'story' }],
-    ["a system's containers", '?view=containers&system=core', { ...base, area: 'story' }],
-    ['a system alone', '?system=core', { ...base, area: 'story' }],
-    ['a project', '?project=shop', { ...base, area: 'story', project: 'shop' }],
+    // Links from before the areas, from before the Story listed Problems and their Units (#499),
+    // and to the Story, which the Problem page replaced (#505): each opens Problems.
+    ['the system context', '?view=context', { ...base, area: 'problems' }],
+    ['the containers', '?view=containers', { ...base, area: 'problems' }],
+    ["a system's containers", '?view=containers&system=core', { ...base, area: 'problems' }],
+    ['a system alone', '?system=core', { ...base, area: 'problems' }],
+    ['a project', '?project=shop', { ...base, area: 'problems', project: 'shop' }],
+    ['the Story area (#505)', '?area=story&project=shop', { ...base, area: 'problems', project: 'shop' }],
+    [
+      "a node of a Problem's context graph (#505)",
+      '?ns=shop&kind=Problem&name=webshop&otab=context&node=unit:orders-api',
+      { ...base, ns: 'shop', kind: 'Problem', name: 'webshop', otab: 'context', node: 'unit:orders-api' },
+    ],
     ['the factory view', '?view=factory', { ...base, area: 'work' }],
     [
       'a Task in the factory view',
@@ -51,11 +58,12 @@ describe('hrefFor', () => {
   it.each([
     ['', '/'],
     ['?shell=next', '/'],
-    ['?view=context', '/?area=story'],
-    ['?view=containers&system=core', '/?area=story'],
+    ['?view=context', '/?area=problems'],
+    ['?view=containers&system=core', '/?area=problems'],
+    ['?area=story', '/?area=problems'],
     ['?view=factory', '/?area=work'],
     ['?view=factory&task=shop/api-7', '/?area=work&ns=shop&kind=Task&name=api-7'],
-    ['?demo=1&project=shop', '/?demo=1&area=story&project=shop'],
+    ['?demo=1&project=shop', '/?demo=1&area=problems&project=shop'],
   ])('writes %s as %s', (search, want) => {
     at(search)
     expect(hrefFor({})).toBe(want)
@@ -103,6 +111,17 @@ describe('hrefFor', () => {
     expect(mergeUrl(now, { area: 'loop' }).otab).toBe('status')
     expect(mergeUrl(now, { kind: undefined, name: undefined }).otab).toBeUndefined()
     expect(mergeUrl(now, { name: 'api-8' }).otab).toBeUndefined()
+  })
+
+  it("keeps a context graph's node=, only beside its Problem (#505)", () => {
+    at('?area=problems&ns=shop&kind=Problem&name=webshop&otab=context')
+    expect(hrefFor({ node: 'file:cart' })).toBe(
+      '/?area=problems&ns=shop&kind=Problem&name=webshop&otab=context&node=file%3Acart',
+    )
+    const now = parseUrl('?ns=shop&kind=Problem&name=webshop&otab=context&node=file:cart')
+    expect(mergeUrl(now, { otab: 'units' }).node).toBe('file:cart')
+    expect(mergeUrl(now, { name: 'returns' }).node).toBeUndefined()
+    expect(mergeUrl(now, { kind: undefined, name: undefined }).node).toBeUndefined()
   })
 })
 

@@ -27,7 +27,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// A round may reshape what its Problem has (docs/plans/ontology.md, step 5;
+// A round may reshape what its Problem has (docs/plans/done/ontology.md, step 5;
 // docs/plans/reshape.md): split a Unit, merge two, or move one to another
 // place. The plan proposes it in plan/reshape.yaml, the Problem's autopilot
 // gates it, and agents carry it out through the round's issues: the operator

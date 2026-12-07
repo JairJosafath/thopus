@@ -92,17 +92,20 @@ export interface UrlState {
   tab?: string
   /** The object page's tab (Overview, Status, Activity, Related): otab=, only beside an object. */
   otab?: string
+  /** The node selected in a Problem page's context graph: node=unit:<name> or file:<name>, only beside an object. */
+  node?: string
   project?: string
 }
 
-/** The Story's views before it listed Problems and their Units: a link with one opens Story. */
+/** The Story's views before it listed Problems and their Units: a link with one opens Problems, which took its place (#505). */
 const OLD_VIEWS = ['context', 'containers']
 
 /**
  * The URL state of a query string. A link from before the areas (view=,
  * system=, project=, task=) still opens what it showed: the factory view is
- * Work, a Task in it is its page, and the story's views are Story. An area=
- * in the link wins.
+ * Work, a Task in it is its page, and the story's views are Problems, as is
+ * the Story area that showed them until the Problem page replaced it (#505).
+ * Any other area= in the link wins.
  */
 export function parseUrl(search: string): UrlState {
   const params = new URLSearchParams(search)
@@ -111,13 +114,19 @@ export function parseUrl(search: string): UrlState {
   const viewParam = params.get('view') ?? ''
   const state: UrlState = {
     demo: params.get('demo') === '1',
-    area: isArea(params.get('area')) ? (params.get('area') as Area) : undefined,
+    area:
+      params.get('area') === 'story'
+        ? 'problems'
+        : isArea(params.get('area'))
+          ? (params.get('area') as Area)
+          : undefined,
     ns: get('ns'),
     kind: get('kind'),
     name: get('name'),
     full: params.get('full') === '1' || undefined,
     tab: get('tab'),
     otab: get('otab'),
+    node: get('node'),
     project: get('project'),
   }
   if (state.area) return state
@@ -126,7 +135,7 @@ export function parseUrl(search: string): UrlState {
     const task = ns && name && !(state.kind || state.name) ? { ns, kind: 'Task', name } : {}
     return { ...state, ...task, area: 'work' }
   }
-  if (OLD_VIEWS.includes(viewParam) || system || state.project) return { ...state, area: 'story' }
+  if (OLD_VIEWS.includes(viewParam) || system || state.project) return { ...state, area: 'problems' }
   return state
 }
 
@@ -142,7 +151,11 @@ export function mergeUrl(now: UrlState, next: Partial<UrlState>): UrlState {
   const merged = { ...now, ...next }
   const otherObject = merged.ns !== now.ns || merged.kind !== now.kind || merged.name !== now.name
   if (otherObject && !('otab' in next)) merged.otab = undefined
-  if (!(merged.kind && merged.name)) merged.otab = undefined
+  if (otherObject && !('node' in next)) merged.node = undefined
+  if (!(merged.kind && merged.name)) {
+    merged.otab = undefined
+    merged.node = undefined
+  }
   return merged
 }
 
@@ -159,6 +172,7 @@ export function hrefFor(next: Partial<UrlState>): string {
     params.set('name', merged.name)
     if (merged.full) params.set('full', '1')
     if (merged.otab) params.set('otab', merged.otab)
+    if (merged.node) params.set('node', merged.node)
   }
   if (merged.project) params.set('project', merged.project)
   const query = params.toString()

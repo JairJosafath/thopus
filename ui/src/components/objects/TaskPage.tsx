@@ -15,7 +15,7 @@ import { taskNextStep } from '../../model/lifecycle'
 import { AgentName, OutsideLosses, UsageLine, When } from '../bits'
 import { CommandLine, ObjectHeader, type OutLink } from '../ObjectHeader'
 import { ActorChip } from '../ui/kit'
-import { pageHref, storyHref } from './links'
+import { pageHref, overviewHref } from './links'
 import { agentRuns } from './rows'
 import { TaskActivity } from './TaskActivity'
 import { taskEvents } from './taskEvents'
@@ -63,7 +63,7 @@ export function TaskPage({ task, agents, tasks = [] }: { task: Task; agents: Age
         namespace={ns}
         title={headline.text}
         breadcrumb={[
-          { label: `Project ${ns}`, href: storyHref(ns) },
+          { label: `Project ${ns}`, href: overviewHref(ns) },
           ...(unit ? [{ label: `Unit ${unit}`, href: pageHref(ns, 'Unit', unit) }] : []),
           ...(problem ? [{ label: `Problem ${problem}`, href: pageHref(ns, 'Problem', problem) }] : []),
           ...(crew ? [{ label: `Crew ${crew}`, href: pageHref(ns, 'Crew', crew) }] : []),

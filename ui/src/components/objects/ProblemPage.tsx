@@ -8,11 +8,19 @@
 // preferences) and its settings (autopilot, parallel, releases and their
 // requests), which it changes with actions on. The side one: what it made,
 // its prompts (the ones the next round takes marked) and its repository and
-// cost. The Rounds tab holds its whole history, Related its children.
+// cost. The Units tab holds its Units grouped by the repository they live in,
+// with what each uses; the Context tab its open context as a graph
+// (docs/plans/done/ontology.md, "The UI"). The Rounds tab holds its whole
+// history, Related its children.
 
-import { useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import type { ProblemWriter } from '../../k8s/problems'
-import type { Agent, Problem, Unit } from '../../k8s/types'
+import type { Agent, Problem, Session, Unit } from '../../k8s/types'
+import type { Trouble } from '../../k8s/sources'
+import { UrlContext } from '../../lib/hooks'
+import { repositoryGroups, unitsOf } from '../../model/units'
+import { ProblemUnits } from '../problems/ProblemUnits'
+import { ContextGraph } from '../problems/ContextGraph'
 import { describeProblem, type ProblemView } from '../../model/problem'
 import { ProblemBody, PauseMenu, PausedBanner } from '../Problems'
 import { plannerLimit } from './rows'
@@ -24,7 +32,7 @@ import { ProblemRounds } from '../problems/ProblemRounds'
 import { ProblemAside } from '../problems/ProblemAside'
 import { madeBy } from '../problems/made'
 import { problemTimeline } from './rows'
-import { problemsHref, pageHref, storyHref } from './links'
+import { problemsHref, pageHref, overviewHref } from './links'
 import '../problems.css'
 
 /** The header's line of facts: its round, cost and autopilot, and that it is paused. */
@@ -43,12 +51,18 @@ export function ProblemPage({
   problem,
   agents,
   units = [],
+  sessions = [],
+  sessionTroubles = [],
   writer,
 }: {
   problem: Problem
   agents: Agent[]
   /** The namespace's Units: its own are the ones that name it. */
   units?: Unit[]
+  /** The namespace's Sessions: who works on its Units now. */
+  sessions?: Session[]
+  /** Why the Sessions can't be read, if they can't: its Units then say nothing of who works on them. */
+  sessionTroubles?: Trouble[]
   writer: ProblemWriter
 }) {
   const ns = problem.metadata.namespace ?? ''
@@ -56,6 +70,14 @@ export function ProblemPage({
   const made = madeBy(problem, units)
   const spec = problem.spec
   const [pauseError, setPauseError] = useState<WriteError>()
+  const groups = useMemo(() => repositoryGroups(problem, units, sessions), [problem, units, sessions])
+  const unitNames = useMemo(() => unitsOf(problem, units).map((u) => u.metadata.name), [problem, units])
+  const contextFiles = Math.max(problem.status?.contextFiles ?? 0, problem.status?.context?.length ?? 0)
+  // The graph's selected node is the address's node=, so a Unit's page can link to it.
+  const url = useContext(UrlContext)
+  const node = url?.[0].node
+  const selectNode = (id: string | undefined) => url?.[1]({ node: id }, true)
+  const unitHref = (u: string) => pageHref(ns, 'Unit', u)
   return (
     <div className="shell-page object-page">
       <ObjectHeader
@@ -64,7 +86,7 @@ export function ProblemPage({
         namespace={ns}
         title={spec.displayName}
         breadcrumb={[
-          { label: `Project ${ns}`, href: storyHref(ns) },
+          { label: `Project ${ns}`, href: overviewHref(ns) },
           { label: 'Problems', href: problemsHref(ns) },
         ]}
         phase={problem.status?.phase}
@@ -89,7 +111,26 @@ export function ProblemPage({
           </>
         }
         tabLabels={{ activity: 'Rounds' }}
+        tabCounts={{ units: unitNames.length, context: contextFiles }}
         sections={{
+          units: (
+            <ProblemUnits
+              groups={groups}
+              handWritten={view.handWritten}
+              sessionTroubles={sessionTroubles}
+              unitHref={unitHref}
+              onContext={(u) => url?.[1]({ otab: 'context', node: `unit:${u}` }, true)}
+            />
+          ),
+          context: (
+            <ContextGraph
+              problem={problem}
+              units={unitNames}
+              selected={node}
+              onSelect={selectNode}
+              unitHref={unitHref}
+            />
+          ),
           overview: (
             <div className="problem-page-grid">
               <div className="problem-page-main">

@@ -64,7 +64,6 @@ function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellPro
       overview: createElement('h1', null, 'Overview'),
       loop: createElement('h1', null, 'Loop'),
       problems: createElement('h1', null, 'Problems'),
-      story: createElement('h1', null, 'Story'),
       work: createElement('h1', null, 'Work'),
       factory: createElement('h1', null, 'Factory'),
     },
@@ -105,7 +104,7 @@ describe('the sidebar', () => {
     const html = await render(props({ area: 'work' }))
     const nav = html.querySelector('nav[aria-label="Areas"]')!
     const links = [...nav.querySelectorAll('a')].map((a) => a.textContent)
-    expect(links).toEqual(['Needs you, 3 waiting', 'Overview', 'Loop', 'Problems', 'Story', 'Work', 'Factory', 'About'])
+    expect(links).toEqual(['Needs you, 3 waiting', 'Overview', 'Loop', 'Problems', 'Work', 'Factory', 'About'])
     expect([...nav.querySelectorAll('.nav-group-label')].map((g) => g.textContent)).toEqual(['Build', 'Operate'])
     expect(nav.querySelector('[aria-current="page"]')!.textContent).toBe('Work')
     expect(button('Settings')).toBeDefined()
@@ -274,7 +273,7 @@ describe('Search or jump', () => {
   }
   const groupLabels = () => [...document.querySelectorAll('.palette-group-label')].map((g) => g.textContent)
   const optionTexts = () => [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent)
-  const twoProjects = (area: 'story' | 'work', more: Partial<ShellProps> = {}) =>
+  const twoProjects = (area: 'problems' | 'work', more: Partial<ShellProps> = {}) =>
     props(
       { area },
       {
@@ -314,7 +313,7 @@ describe('Search or jump', () => {
   })
 
   it('searches the open project in its areas, and Tab widens it to all projects and back (#494)', async () => {
-    await render(twoProjects('story'))
+    await render(twoProjects('problems'))
     await key('k', { ctrlKey: true }, document.body)
     expect(document.querySelector('.palette-scope')!.textContent).toBe('Webshop')
     const input = await type('lens')
@@ -349,7 +348,7 @@ describe('Search or jump', () => {
 
   it('opens an action’s form without going anywhere, and gives the focus back on closing (#494)', async () => {
     const onPaletteCommand = vi.fn()
-    const p = twoProjects('story', { onPaletteCommand })
+    const p = twoProjects('problems', { onPaletteCommand })
     await render(p)
     const opener = button('Settings') ?? document.querySelector<HTMLButtonElement>('button')!
     opener.focus()

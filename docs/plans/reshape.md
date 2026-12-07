@@ -1,6 +1,6 @@
 # Reshape: split, merge and move through issues
 
-Step 5 of [ontology.md](ontology.md) (#503, epic #498). Built on step 2
+Step 5 of [ontology.md](done/ontology.md) (#503, epic #498). Built on step 2
 (Units share a repository, #512) and step 3 (the open context, #511).
 
 ## Goal

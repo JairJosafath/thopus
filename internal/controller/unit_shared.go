@@ -37,7 +37,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// Units that share a repository (docs/plans/ontology.md, step 2; #270).
+// Units that share a repository (docs/plans/done/ontology.md, step 2; #270).
 
 // placedUnit is the Unit as model.PlaceConflict reads it; view is the Unit
 // as the scaffold reads its choices.

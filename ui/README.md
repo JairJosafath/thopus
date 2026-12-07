@@ -17,7 +17,7 @@ and namespace, and what the page can do there, in groups: Areas, Projects,
 Objects and Actions; in a project's area it searches that project, and Tab
 widens it to all; an action opens its form or the page that confirms it,
 never writing itself) and the areas in groups: _Needs you_, with a count of what
-waits, and _Overview_; _Build_: Loop, Problems, Story, Work; _Operate_: Factory; and at the
+waits, and _Overview_; _Build_: Loop, Problems, Work; _Operate_: Factory; and at the
 bottom About, Settings and the version running. Its button at the foot folds
 it to a rail of icons, remembered in this browser; below 768px it is a drawer
 behind the top bar's menu button, and _Search or jump_ moves to the top bar.
@@ -36,8 +36,8 @@ Each area fits its summary on a wide screen, in a grid of two or three
 columns that falls to one on a phone; what is more sits in a tab, a fold or
 the drawer. An area's tab, and the stage the Loop shows, are the address's
 `tab=`, changed without a history entry so Back still closes the drawer; an
-object page's tab is `otab=`. What folds (a Needs you group, the Story's side
-panel) is remembered in this browser.
+object page's tab is `otab=`. What folds (a Needs you group) is remembered in
+this browser.
 
 The page opens on _Needs you_ when it has items, else on the project's
 _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md), wave 5,
@@ -124,20 +124,25 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   its crew works on at once) and its requests, the prompt field to steer it
   while nothing is asked, what it is and its settings. The side one: what it
   made (each Unit with its phase), its prompts (those not yet planned marked
-  _next round_) and its repository and cost. Its tabs are Overview,
-  Conditions, Rounds and Related. The forms check none of the CRD's rules:
+  _next round_) and its repository and cost. Its tabs are Overview, Units,
+  Context, Conditions, Rounds and Related
+  ([docs/plans/done/ontology.md](../docs/plans/done/ontology.md), _The UI_,
+  #505; they replaced the Story area). _Units_ groups its Units by the
+  repository they live in ([src/model/units.ts](src/model/units.ts)), each with
+  its folder, display name, name, type and phase, the Units it uses and that
+  use it, its Connectors (one added after the scaffold marked so), its Active
+  Sessions and how many context files name it, which opens _Context_ on it.
+  _Context_ draws its open context as a graph from `status.context`
+  ([src/model/contextGraph.ts](src/model/contextGraph.ts)): a node per context
+  file, in its kind's tone whatever word the kind is, and per Unit the files
+  name or link to, in columns, the Units first; a solid edge per link and a
+  dashed one per Unit a file names. A node is a button: selecting it (`node=`
+  in the address) lights its edges with their words and lists its links
+  beside the graph, under it in the drawer; a Unit's opens its page, whose
+  _The context that names it_ links back. Under the graph, the same context
+  as a list. The forms check none of the CRD's rules:
   submit is enabled for any non-empty input, and the API server's message
   shows as is when it refuses. Only shown in a namespace with a Project.
-- **Story** of one project: its story in one compact row (Problems, plan, model,
-  repositories, Tasks and releases, each a link), then a plain list of the
-  namespace's Problems ([src/components/ProblemList.tsx](src/components/ProblemList.tsx)),
-  each with its phase (or _Hand-written_, for one without an idea) and its
-  Units: each Unit's display name, name, type and phase, the other Units it
-  uses and its Connectors as plain text (a Connector added after the scaffold
-  marked so), each Problem and Unit a link to its page. Beside it, in a panel
-  that folds (remembered in this browser), **who's working right now** (the
-  Sessions per Unit, agent or human, Active or Stale, with the age of the last
-  heartbeat, and the Crews' running Tasks).
 - **Work**, across all projects: the headline numbers, then one line of what
   needs a look, such as a Task waiting for an unavailable agent or a Crew
   that can't pick up issues, which opens to the whole list; then tabs: _Board_
@@ -235,14 +240,16 @@ in `src/demo/limits.ts` that a test checks against `config/crd/bases/`. It
 needs no cluster and is clearly labelled as demo data.
 
 **The address** says what is on screen, so any page can be bookmarked or
-shared and Back works: `area=needs|problems|story|work|factory|about`; an
-object's page, `ns=<namespace>&kind=<Kind>&name=<name>`; and for Story and
-Problems `project=<namespace>`.
+shared and Back works: `area=needs|overview|loop|problems|work|factory|about`; an
+object's page, `ns=<namespace>&kind=<Kind>&name=<name>`, its tab `otab=`, and
+on a Problem's Context tab the node selected, `node=unit:<name>` or
+`node=file:<name>`; and for a project's areas `project=<namespace>`.
 `?demo=1&area=work` shows Work with every state. Links from before the areas
 still work: `view=factory` opens Work (with `task=<namespace>/<name>`, that
-Task's page), and `view=`, `system=` or `project=` alone open Story (the
-system context and container views it had are gone: it lists Problems); the page
-rewrites the address to the area's.
+Task's page), and `view=`, `system=` or `project=` alone, and `area=story`,
+open Problems (the Story area and its system context and container views are
+gone: a Problem's page shows its units and context); the page rewrites the
+address to the area's.
 
 ## Read-only but for three writes
 
@@ -436,7 +443,8 @@ src/k8s/mux.ts          many watches over one connection
 src/k8s/sources.ts      one watcher per kind, combined into a story snapshot
 src/k8s/health.ts       polls /factory/health while Work or Factory is open
 src/k8s/problems.ts       the three writes: create a Problem, add a prompt, pause or resume it or its running Tasks; a name from the idea
-src/model/units.ts      the Problems with their Units for Story's list, and who works on each Unit
+src/model/units.ts      a Problem's Units by repository, what each uses, and who works on each
+src/model/contextGraph.ts  a Problem's open context as a graph, laid out in columns
 src/model/describe.ts   plain-language wording for phases, conditions and times
 src/model/factory.ts    Work: stages, timelines, stats, the board and the agent slots
 src/model/needs.ts      the Needs you items, from status
@@ -446,7 +454,7 @@ src/model/deploys.ts    a DeployTarget's member, tier, approval and Ready; a Uni
 src/model/testenvs.ts   a TestEnvironment's member, Ready, CredentialsValid, CI, leases against its limits, spend against its budget, test runs; a Task's leases
 src/demo/               the demo fixture; in demo mode the Problem writes stay in memory,
                         refused by the CRD's limits (limits.ts) as the API server would
-src/components/         the shell (Shell.tsx), the areas, Story's list and side panel;
+src/components/         the shell (Shell.tsx), the areas; problems/ the Problem page's parts;
                         objects/ holds the object pages, ObjectHeader.tsx their header
 ```
 
@@ -498,8 +506,8 @@ keep connections open never become "network idle", so the script waits for
 `load`, the selector and fonts, then `--delay` (300 ms by default).
 
 ```
-node scripts/screenshot.mjs 'http://localhost:8080/?area=story' ../docs/screenshots/ui-units.png --full --wait-for .unit-row
-node scripts/screenshot.mjs 'http://localhost:8080/?demo=1&area=story' demo-dark.png --full --dark --wait-for .unit-row
+node scripts/screenshot.mjs 'http://localhost:8080/?area=problems&ns=webshop&kind=Problem&name=webshop&otab=units&full=1' ../docs/screenshots/ui-units.png --full --wait-for .repo-unit
+node scripts/screenshot.mjs 'http://localhost:8080/?demo=1&ns=webshop&kind=Problem&name=webshop&otab=context&full=1' demo-dark.png --full --dark --wait-for .ctx-node
 node scripts/screenshot.mjs http://localhost:3000/webshop/orders-api gitea-repo.png
 ```
 

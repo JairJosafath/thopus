@@ -5,7 +5,7 @@ import { demoStory } from '../../demo/fixture'
 import type { ProblemWriter } from '../../k8s/problems'
 import type { UiSession } from '../../k8s/session'
 import type { Problem } from '../../k8s/types'
-import { FixedNow, SessionContext } from '../../lib/hooks'
+import { FixedNow, SessionContext, UrlContext } from '../../lib/hooks'
 import { ProblemPage } from './ProblemPage'
 
 const writer: ProblemWriter = {
@@ -173,5 +173,84 @@ describe('the Problem page’s layout', () => {
     expect(html).toMatch(/class="problem-made-kind">Unit<\/span><a class="problem-made-name mono"/)
     expect(html).toContain('next round')
     expect(html).toContain('aria-label="Repository &amp; cost"')
+  })
+})
+
+// The Problem page replaces the Story (docs/plans/done/ontology.md, "The UI"; #505).
+describe('the Problem page’s units and context (#505)', () => {
+  const data = demoStory(NOW)
+  function page(url: Partial<import('../../lib/hooks').UrlState> = {}): string {
+    return renderToStaticMarkup(
+      createElement(
+        UrlContext.Provider,
+        { value: [{ demo: true, ...url }, () => undefined] },
+        createElement(
+          FixedNow.Provider,
+          { value: NOW },
+          createElement(ProblemPage, {
+            problem: webshop,
+            agents: [],
+            units: data.units,
+            sessions: data.sessions,
+            writer,
+          }),
+        ),
+      ),
+    )
+  }
+
+  it('has a Units tab and a Context tab, each with its count', () => {
+    const html = page()
+    expect(html).toMatch(/role="tab"[^>]*>.*?Units.*?<\/button>/)
+    expect(html).toMatch(/role="tab"[^>]*>.*?Context.*?9.*?<\/button>/)
+  })
+
+  it('groups its units by repository, each with its folder and what it uses', () => {
+    const html = page({ otab: 'units' })
+    expect(html).toContain('aria-labelledby="repo-webshop"')
+    expect(html).toMatch(/data-unit="orders-api".*?orders-api\/.*?Uses.*?inventory-api.*?another Problem’s/s)
+    expect(html).toMatch(/data-unit="order-worker".*?ships inside its releases/s)
+    expect(html).toContain('Open in Git')
+  })
+
+  it('draws its context as a graph: a node per file of any kind and per unit it names', () => {
+    const html = page({ otab: 'context' })
+    expect(html).toContain('aria-label="The context of Problem webshop, as a graph"')
+    for (const node of [
+      'Actor customer',
+      'Concept cart',
+      'Regulation gdpr',
+      'Unit orders-api',
+      'Lesson cart-api-first',
+    ])
+      expect(html).toContain(`title="${node}"`)
+    expect(html).toMatch(/data-node="file:warehouse"[^>]*>.*?ExternalSystem.*?warehouse/s)
+    expect(html).toContain('The context as a list')
+    // Nothing selected: no panel beside it.
+    expect(html).not.toContain('Clear the selection')
+  })
+
+  it('lists the selected node’s links beside the graph, a unit’s with its page', () => {
+    const unit = page({ otab: 'context', node: 'unit:storefront' })
+    expect(unit).toMatch(/aria-pressed="true"[^>]*title="Unit storefront"/)
+    expect(unit).toContain('Named by')
+    expect(unit).toContain('Open its page')
+    const file = page({ otab: 'context', node: 'file:cart' })
+    expect(file).toContain('context/cart.md')
+    expect(file).toMatch(/Links to.*?reserves.*?stock/s)
+    expect(file).toMatch(/Linked from.*?refills.*?past-order/s)
+  })
+
+  it('says a hand-written Problem has no context', () => {
+    const html = renderToStaticMarkup(
+      createElement(ProblemPage, {
+        problem: { ...webshop, spec: { layout: 'monorepo' }, status: {} },
+        agents: [],
+        units: [],
+        writer,
+      }),
+    )
+    expect(html).toContain('A hand-written Problem has no planner, so no context.')
+    expect(html).toContain('No units yet: they are written by hand.')
   })
 })

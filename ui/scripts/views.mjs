@@ -85,7 +85,7 @@ function closeUi() {
 
 const tasks = factory.tasks.map((t) => `${t.metadata.namespace}/${t.metadata.name}`)
 /** name -> query string, without demo=1. */
-const AREAS = ['needs', 'overview', 'loop', 'problems', 'story', 'work', 'factory', 'about']
+const AREAS = ['needs', 'overview', 'loop', 'problems', 'work', 'factory', 'about']
 /** Work's tabs past its first, the board, which its area view shows. */
 const WORK_TABS = ['crews', 'releases', 'time']
 /** A page of each object kind besides the Tasks, which all have theirs below. */
@@ -103,6 +103,11 @@ const views = [
   ...AREAS.map((a) => [a, `area=${a}`]),
   ...WORK_TABS.map((t) => [`work-${t}`, `area=work&tab=${t}`]),
   ...OBJECTS.map(([kind, name]) => [`${kind.toLowerCase()}-${name}`, `ns=${ns}&kind=${kind}&name=${name}`]),
+  // The Problem page that replaced the Story (#505): its units by repository, its context as a graph.
+  ['problem-webshop-units', `ns=${ns}&kind=Problem&name=webshop&otab=units&full=1`],
+  ['problem-webshop-context', `ns=${ns}&kind=Problem&name=webshop&otab=context&full=1`],
+  ['problem-webshop-context-cart', `ns=${ns}&kind=Problem&name=webshop&otab=context&node=file:cart&full=1`],
+  ['problem-webshop-context-drawer', `ns=${ns}&kind=Problem&name=webshop&otab=context&node=unit:storefront`],
   ...tasks.map((t) => {
     const [ns, name] = t.split('/')
     return [`task-${ns}-${name}`, `ns=${ns}&kind=Task&name=${name}`]

@@ -30,7 +30,6 @@ import {
   SearchIcon,
   ServerIcon,
   ShieldCheckIcon,
-  StoryIcon,
   TerminalIcon,
   type IconProps,
 } from '../icons'
@@ -63,7 +62,6 @@ const AREA_ICONS: Record<Area, Icon> = {
   overview: DashboardIcon,
   loop: LoopIcon,
   problems: ProblemIcon,
-  story: StoryIcon,
   work: BoardIcon,
   factory: ServerIcon,
   about: InfoIcon,

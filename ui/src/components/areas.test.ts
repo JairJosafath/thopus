@@ -2,7 +2,7 @@
 
 // The areas' layouts (docs/plans/done/ui-shell.md, step 2): Work's Needs a look
 // strip and its tabs, the Loop's stage rail that selects a stage, Needs you's filter
-// chips and folding groups, the Story's side panel that folds, and the Factory
+// chips and folding groups, and the Factory
 // area's dashboard. Each remembers what it should, where it should: the tab or
 // stage in the address, a fold in this browser.
 
@@ -15,14 +15,13 @@ import type { UnitWriter } from '../k8s/units'
 import type { FactoryHealth, HealthSample } from '../k8s/health'
 import type { Connection } from '../k8s/sources'
 import { FixedNow, UrlContext, type SetUrl, type UrlState } from '../lib/hooks'
-import { resetPrefsForTest, STORED_KEYS, useStoredFlag } from '../lib/prefs'
+import { resetPrefsForTest, STORED_KEYS } from '../lib/prefs'
 import { needs } from '../model/needs'
 import { FactoryPage } from './Factory'
 import { LoopArea } from './Loop'
 import { NeedsArea } from './Needs'
 import { OverviewArea } from './Overview'
 import { projectNeeds } from '../model/overview'
-import { PanelToggle, StoryWorkspace } from './Panels'
 import { FactoryArea } from './Shell'
 
 declare global {
@@ -418,40 +417,6 @@ describe('Needs you', () => {
 function order(kind: string) {
   return ['Problem', 'Unit', 'Task', 'Crew'].indexOf(kind)
 }
-
-describe('Story', () => {
-  /** The Story's workspace as App wires it: the toggle and the panel share the remembered flag. */
-  function Story() {
-    const [open, setOpen] = useStoredFlag(STORED_KEYS.storyPanel, true)
-    return createElement(
-      'div',
-      null,
-      createElement(PanelToggle, { open, onToggle: setOpen }),
-      createElement(StoryWorkspace, {
-        open,
-        stage: createElement('section', { className: 'stage' }, 'The list'),
-        side: createElement('p', null, 'Who’s working'),
-      }),
-    )
-  }
-
-  it('folds the side panel so the list takes the width, and remembers it', async () => {
-    const { host } = await render(createElement(Story))
-    const toggle = byText<HTMLButtonElement>('button', 'Hide the panel')
-    const panel = host.querySelector<HTMLElement>('#story-panel')!
-    expect(toggle.getAttribute('aria-controls')).toBe('story-panel')
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(panel.hidden).toBe(false)
-    await act(async () => toggle.click())
-    expect(toggle.textContent).toBe('Show the panel')
-    expect(panel.hidden).toBe(true)
-    expect(host.querySelector('.workspace')!.className).toContain('panel-folded')
-    expect(localStorage.getItem(STORED_KEYS.storyPanel)).toBe('false')
-    await act(async () => root!.unmount())
-    await render(createElement(Story))
-    expect(document.querySelector<HTMLElement>('#story-panel')!.hidden).toBe(true)
-  })
-})
 
 describe('Factory', () => {
   it('lays out the last hour, the nodes, the components and the agent slots as a dashboard (#492)', async () => {

@@ -17,6 +17,7 @@ limitations under the License.
 package model
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -189,4 +190,63 @@ func slicesOf(slice string) []string {
 		}
 	}
 	return out
+}
+
+// The Problem page draws the context from its status (#505): the form of
+// each file, no text, within the status's limits.
+func TestContextGraphKeepsTheFormWithinTheLimits(t *testing.T) {
+	cart := contextFile(t, "context/cart.md", cartContext)
+	stock := contextFile(t, "context/stock.md", "---\nkind: Flibbertigibbet\nname: stock\n"+
+		"links: [{to: cart, as: held-by}, {to: cart, as: held-by}]\nunits: [orders-api, orders-api]\n---\nCounted nightly.\n")
+	tests := []struct {
+		name      string
+		context   []ContextFile
+		wantNames []string
+		wantTotal int
+	}{
+		{name: "empty", context: nil, wantNames: []string{}, wantTotal: 0},
+		{name: "by name", context: []ContextFile{stock, cart}, wantNames: []string{"cart", "stock"}, wantTotal: 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, total := ContextGraph(tt.context)
+			names := []string{}
+			for _, f := range got {
+				names = append(names, f.Name)
+				if f.Text != "" || f.Path != "" {
+					t.Errorf("ContextGraph() kept %s's text or path", f.Name)
+				}
+			}
+			if !slices.Equal(names, tt.wantNames) || total != tt.wantTotal {
+				t.Errorf("ContextGraph() = %v, %d; want %v, %d", names, total, tt.wantNames, tt.wantTotal)
+			}
+		})
+	}
+
+	got, _ := ContextGraph([]ContextFile{cart, stock})
+	if got[0].Kind != "Concept" || len(got[0].Links) != 2 || !slices.Equal(got[0].Units, []string{"orders-api", "storefront"}) {
+		t.Errorf("cart = %+v", got[0])
+	}
+	if len(got[1].Links) != 1 || !slices.Equal(got[1].Units, []string{"orders-api"}) {
+		t.Errorf("stock keeps a link or a Unit named twice once: %+v", got[1])
+	}
+
+	var many []ContextFile
+	big := ContextFile{Kind: strings.Repeat("K", 80), Name: "big"}
+	for i := range 30 {
+		big.Links = append(big.Links, ContextLink{To: fmt.Sprintf("n%d", i)})
+		big.Units = append(big.Units, fmt.Sprintf("u%d", i))
+	}
+	many = append(many, big)
+	for i := range MaxStatusContextFiles + 5 {
+		many = append(many, ContextFile{Kind: "Concept", Name: fmt.Sprintf("c%03d", i)})
+	}
+	got, total := ContextGraph(many)
+	if len(got) != MaxStatusContextFiles || total != MaxStatusContextFiles+6 {
+		t.Errorf("ContextGraph() kept %d of %d", len(got), total)
+	}
+	if got[0].Name != "big" || len(got[0].Kind) > 63 || len(got[0].Links) != MaxStatusContextRefs ||
+		len(got[0].Units) != MaxStatusContextRefs {
+		t.Errorf("big = kind %d bytes, %d links, %d units", len(got[0].Kind), len(got[0].Links), len(got[0].Units))
+	}
 }

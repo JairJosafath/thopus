@@ -83,7 +83,7 @@ func webshopFiles(ns, prefix string) map[string]string {
 	return out
 }
 
-// Reshaping a Problem (docs/plans/ontology.md, step 5; #503).
+// Reshaping a Problem (docs/plans/done/ontology.md, step 5; #503).
 var _ = Describe("Problem reshape", func() {
 	var ns string
 	BeforeEach(func() { ns = newProjectNamespace() })
