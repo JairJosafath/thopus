@@ -40,7 +40,7 @@ const ToolchainRegistry = "ghcr.io/jairjosafath/thopus"
 // status.standard.ciImages records, until a Standard update moves them: a
 // change of the Standard's ref or of the Unit's checks, never a release
 // alone.
-const ToolchainRelease = "0.32.0"
+const ToolchainRelease = "0.33.0"
 
 // legacyToolchainRelease is the release whose toolchain images every render
 // fell back to from #263 until the operator recorded the images it rendered
