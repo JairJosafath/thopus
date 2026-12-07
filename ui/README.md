@@ -10,7 +10,7 @@ With actions on it takes a few more (_Actions_ below). design.md's _The UI:
 areas and object pages_ says what it shows and why.
 
 **The shell** ([docs/plans/done/ui-shell.md](../docs/plans/done/ui-shell.md),
-restyled after the Figma file in [docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md)).
+restyled after the Figma file in [docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md)).
 A sidebar holds the project switcher, _Search or jump_ (⌘K or Ctrl+K, or /
 when not typing: any area, project or object the page watches, by kind, name
 and namespace, and what the page can do there, in groups: Areas, Projects,
@@ -40,11 +40,11 @@ object page's tab is `otab=`. What folds (a Needs you group, the Story's side
 panel) is remembered in this browser.
 
 The page opens on _Needs you_ when it has items, else on the project's
-_Overview_ ([docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md), wave 5,
+_Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md), wave 5,
 #495):
 
 - **Needs you**, across all projects, as a queue and a review pane
-  ([docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md), wave 3). The
+  ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md), wave 3). The
   queue is grouped per project (each group folds, remembered in this browser),
   with a chip per kind (Problem, Unit, Task, Crew) and its count to show only
   those: what waits on a
@@ -108,7 +108,7 @@ _Overview_ ([docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md), wave 5,
   stages a Problem goes through, the person's drawn dashed), and a card per
   Problem with its name, phase, idea, what it waits for, its round and cost and
   its latest round in a line, which opens the Problem's page in the drawer.
-  The page ([docs/plans/ui-overhaul.md](../docs/plans/ui-overhaul.md), wave 3,
+  The page ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md), wave 3,
   #489) says its round, cost and autopilot under its name and has one _Pause_
   menu whose items say what each stops: _Pause_ sets `spec.paused` (running
   Tasks finish), _Pause runs_ sets `spec.pauseRuns` with it. While paused, a
@@ -508,9 +508,9 @@ node scripts/screenshot.mjs http://localhost:3000/webshop/orders-api gitea-repo.
 Screenshots every view of the built UI in demo mode and live, against the
 end-to-end test's fake API (`test/fakeApi.mjs`) serving the demo fixture, at a
 fixed clock, so two runs of the same UI give the same pictures: the
-areas, Work's tabs past the board, and each Task's page; each also with every
-`<details>` open, and the areas and Work's tabs in the dark theme. A change that should
-look the same compares its after with its before:
+areas, Work's tabs past the board, a page of each object kind and each Task's
+page, in the light and the dark theme, and in light each also with every
+`<details>` open. A change that should look the same compares its after with its before:
 
 ```
 npm run screenshot:views -- /tmp/before
@@ -519,7 +519,8 @@ npm run screenshot:views -- /tmp/after --compare /tmp/before
 ```
 
 `--compare` exits 1 naming the pictures that differ; `--only <prefix>` limits
-the run.
+the run; `--width <px>` sets the window's width (1440 by default), adding
+`-<px>` to each name, so a laptop (1024) and a phone (390) sit beside them.
 
 ### What ships: `THOPUS_UI_SHOTS`
 

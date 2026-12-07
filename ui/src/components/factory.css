@@ -36,7 +36,7 @@
   flex: none;
   width: 9px;
   height: 9px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: var(--stage, var(--status-neutral-fg));
 }
 
@@ -74,10 +74,10 @@
 
 .mini-timeline {
   display: flex;
-  gap: 1px;
+  gap: var(--space-2);
   height: 4px;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--bg-sunken);
 }
 
@@ -92,7 +92,7 @@
   height: 14px;
   margin-top: 6px;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--bg-sunken);
 }
 
@@ -123,7 +123,7 @@
 .stage-legend dt {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-8);
   color: var(--text-secondary);
 }
 

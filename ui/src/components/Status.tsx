@@ -1,20 +1,25 @@
 // What the page says about its connection to the cluster: the status pill,
 // and a banner for what could not be read.
 
+import { useEffect, useState } from 'react'
 import type { Connection, Trouble } from '../k8s/sources'
+import { connectionLook, OFFLINE_AFTER_MS } from '../model/connection'
 import { WarningIcon } from './icons'
 import './bits.css'
 
 export function ConnectionStatus({ connection }: { connection: Connection }) {
-  const labels: Record<Connection['phase'], [string, string]> = {
-    demo: ['Demo data', 'Built-in example data, not a cluster'],
-    live: ['Live', 'Watching the cluster: changes show up as they happen'],
-    reconnecting: ['Reconnecting…', 'Lost the connection to the cluster; retrying'],
-    connecting: ['Connecting…', 'Loading the story from the cluster'],
-  }
-  const [label, title] = labels[connection.phase]
+  const { phase, lostAt } = connection
+  // A clock that turns Reconnecting… into Offline since <time> once the loss
+  // has lasted (R-044); nothing ticks while the page is connected.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (lostAt === undefined) return
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, lostAt + OFFLINE_AFTER_MS - Date.now()))
+    return () => clearTimeout(timer)
+  }, [lostAt])
+  const { tone, label, title } = connectionLook(phase, lostAt, Math.max(now, lostAt ?? 0))
   return (
-    <span className={`status status-${connection.phase}`} title={title} role="status">
+    <span className={`status status-${tone}`} title={title} role="status">
       <span className="status-dot" aria-hidden="true" />
       {label}
     </span>

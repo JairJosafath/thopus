@@ -39,7 +39,7 @@
 
 .checks {
   display: grid;
-  gap: 10px;
+  gap: var(--space-12);
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
@@ -49,7 +49,7 @@
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
   align-items: start;
-  gap: 9px;
+  gap: var(--space-8);
 }
 
 .check-icon {
@@ -106,12 +106,14 @@
   display: inline-block;
   margin-left: 6px;
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--bg-sunken);
   color: var(--text-secondary);
   font-family: var(--mono);
   font-size: 11.5px;
-  white-space: nowrap;
+  /* One line where it fits; on a phone it breaks rather than running out (#496). */
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .agent-name {
@@ -123,7 +125,7 @@
   display: inline-block;
   margin-left: 6px;
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--status-waiting-bg);
   color: var(--status-waiting-fg);
   font-size: 11.5px;
