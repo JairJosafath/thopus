@@ -336,7 +336,7 @@ func TestPlannerGuideShowsReshape503(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PLANNER.md's plan/reshape.yaml: %v", err)
 	}
-	var kinds []string
+	kinds := make([]string, 0, len(reshapes))
 	for _, r := range reshapes {
 		kinds = append(kinds, r.Kind)
 	}

@@ -153,11 +153,7 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	run := &roundApply{problem: problem, orig: orig, round: strconv.Itoa(int(problem.Status.Round)),
 		catalog: current.Catalog, bundles: current.Bundles, answers: plan.Requests,
 		requests: roundTook(&problem.Status)}
-	// The round's reshapes are recorded before it changes a Unit, so a
-	// restart carries on what it started (docs/plans/reshape.md).
-	if err := r.recordReshapes(ctx, run, plan, current); err != nil {
-		return ctrl.Result{}, err
-	}
+
 	if len(plan.Domains) > 0 && len(current.Domains) == 0 {
 		// The Units scaffold with their Problem's Domains (#1760): the
 		// status records them before the round makes any Unit.
@@ -168,18 +164,9 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 		*orig = *problem.DeepCopy()
 		return ctrl.Result{RequeueAfter: time.Second}, nil
 	}
-	var created []string
-	for _, o := range model.ApplyOrder(plan.Objects) {
-		isNew, err := r.applyObject(ctx, run, o)
-		if err != nil {
-			return ctrl.Result{}, r.applyFailed(ctx, problem, "at "+o.Ref().String(), err)
-		}
-		if o.Kind == model.KindUnit && (isNew || r.madeByRound(ctx, run, o.Name)) {
-			created = append(created, o.Name)
-		}
-	}
-	if err := r.applyReshapes(ctx, run, model.GoingReshapes(plan, current), current.Objects); err != nil {
-		return ctrl.Result{}, r.applyFailed(ctx, problem, "reshaping the Units", err)
+	created, err := r.applyUnits(ctx, run, plan, current)
+	if err != nil {
+		return ctrl.Result{}, err
 	}
 	released, err := r.releasedUnits(ctx, problem, plan)
 	if err != nil {
@@ -215,6 +202,30 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "merging the plan", err)
 	}
 	return ctrl.Result{}, r.roundApplied(ctx, run, task, plan)
+}
+
+// applyUnits makes and changes the plan's Units, with its reshapes recorded
+// first, so a restart carries on what it started, and applied after
+// (docs/plans/reshape.md). It returns the Units the round made.
+func (r *ProblemReconciler) applyUnits(ctx context.Context, run *roundApply, plan model.Plan,
+	current model.CurrentModel) ([]string, error) {
+	if err := r.recordReshapes(ctx, run, plan, current); err != nil {
+		return nil, err
+	}
+	var created []string
+	for _, o := range model.ApplyOrder(plan.Objects) {
+		isNew, err := r.applyObject(ctx, run, o)
+		if err != nil {
+			return nil, r.applyFailed(ctx, run.problem, "at "+o.Ref().String(), err)
+		}
+		if o.Kind == model.KindUnit && (isNew || r.madeByRound(ctx, run, o.Name)) {
+			created = append(created, o.Name)
+		}
+	}
+	if err := r.applyReshapes(ctx, run, model.GoingReshapes(plan, current), current.Objects); err != nil {
+		return nil, r.applyFailed(ctx, run.problem, "reshaping the Units", err)
+	}
+	return created, nil
 }
 
 // answerFailedAndRequests answers the failed issues the plan answers and
