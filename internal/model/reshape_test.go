@@ -26,7 +26,7 @@ import (
 // one-unit webshop: Unit shop in folder shop of repository webshop.
 
 func shopUnit(name, path string) PlanObject {
-	return PlanObject{Kind: KindUnit, Name: name, Problem: "webshop", Type: TypeService, GitProvider: "gitea",
+	return PlanObject{Kind: KindUnit, Name: name, Problem: "webshop", Type: TypeService, GitProvider: "forge",
 		Framework: "go-service", Place: &PlanPlace{Repository: "webshop", Path: path}}
 }
 
@@ -36,7 +36,7 @@ metadata:
   name: shop
 spec:
   type: service
-  gitProviderRef: {name: gitea}
+  gitProviderRef: {name: forge}
   frameworkRef: {name: go-service}
   place: {repository: webshop, path: shop}
 `
@@ -48,7 +48,7 @@ metadata:
   name: payments
 spec:
   type: service
-  gitProviderRef: {name: gitea}
+  gitProviderRef: {name: forge}
   frameworkRef: {name: go-service}
   place: {repository: webshop, path: payments}
 `
@@ -82,6 +82,7 @@ func webshopCurrent(mode string, newPrompt bool) CurrentModel {
 	c := happyCurrent()
 	c.Problem, c.Namespace = "webshop", "webshop"
 	c.Objects = []PlanObject{shopUnit("shop", "shop")}
+	c.GitProvider = "forge"
 	c.Autopilot, c.NewPrompt, c.Round = mode, newPrompt, 2
 	return c
 }
