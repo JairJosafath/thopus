@@ -178,6 +178,14 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 		return ctrl.Result{}, err
 	}
 	run.released = released
+	// The plan, the context and each Unit's slice go to main, and each Unit
+	// names its slice in its status, before a Crew is made or an issue
+	// filed: a Unit's first Task reads its status.context once, when it
+	// makes its sandbox (#502, the flaky #501 spec). Merging again on a
+	// later reconcile changes nothing.
+	if err := r.mergePlan(ctx, problem, task.Status.Commit); err != nil {
+		return ctrl.Result{}, r.applyFailed(ctx, problem, "merging the plan", err)
+	}
 	waiting, err := r.finishUnits(ctx, run, model.RoundUnits(created, plan.Issues), created, plan.Issues)
 	if err != nil {
 		return ctrl.Result{}, r.applyFailed(ctx, problem, "making the Crews and filing the issues", err)
@@ -202,9 +210,6 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 	}
 	if err := r.answerFailedAndRequests(ctx, run, plan); err != nil {
 		return ctrl.Result{}, err
-	}
-	if err := r.mergePlan(ctx, problem, task.Status.Commit); err != nil {
-		return ctrl.Result{}, r.applyFailed(ctx, problem, "merging the plan", err)
 	}
 	return ctrl.Result{}, r.roundApplied(ctx, run, task, plan)
 }
