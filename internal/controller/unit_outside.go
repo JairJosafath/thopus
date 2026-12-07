@@ -205,7 +205,7 @@ func (r *UnitReconciler) outsideAccess(ctx context.Context, unit *factoryv1beta1
 		}
 		entry.State, entry.Message = factoryv1beta1.OutsideAccessNotInvited, "Giving the account write access"
 		setOutsideAccount(status, entry)
-		if err := r.writeStatus(ctx, unit, status); err != nil {
+		if err := r.recordOutside(ctx, unit, status); err != nil {
 			return ctrl.Result{}, err
 		}
 		if err := provider.GiveWriteAccess(gitCtx, repo, want.Account); err != nil {
@@ -304,6 +304,24 @@ func (r *UnitReconciler) holdForOutside(ctx context.Context, unit *factoryv1beta
 		return err
 	}
 	unit.Finalizers, unit.ResourceVersion = held.Finalizers, held.ResourceVersion
+	return nil
+}
+
+// recordOutside writes the status that lists an account before its access
+// is given, on the Unit's resourceVersion (#535). holdForOutside trusts the
+// Unit it is handed; one read from a cache that has not seen letGo take
+// the finalizer off still shows it, and a record written without the lock
+// would give the access while nothing holds the Unit. With the lock that
+// write conflicts, and the reconcile tries again from a fresh Unit.
+func (r *UnitReconciler) recordOutside(ctx context.Context, unit *factoryv1beta1.Unit,
+	status *factoryv1beta1.UnitStatus) error {
+	status.ObservedGeneration = unit.Generation
+	orig := unit.DeepCopy()
+	unit.Status = *status
+	if err := r.Status().Patch(ctx, unit, client.MergeFromWithOptions(orig, client.MergeFromWithOptimisticLock{})); err != nil {
+		unit.Status = orig.Status
+		return err
+	}
 	return nil
 }
 
