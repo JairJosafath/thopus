@@ -109,7 +109,15 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 		}
 	}
 
-	ws := model.ProblemWorkspace{Problem: problem.Metadata.Name, Idea: problem.Spec.Idea, Namespace: "webshop",
+	webshopStandIn(t, problem.Metadata.Name, problem.Spec.Idea, catalog, wantUnits)
+}
+
+// webshopStandIn runs the stand-in planner on the webshop's idea beside the
+// hand-written Units, others, and checks its plan: it keeps the model, and
+// fits the setup to the idea (#502).
+func webshopStandIn(t *testing.T, name, idea string, catalog []model.CatalogEntry, others []string) {
+	t.Helper()
+	ws := model.ProblemWorkspace{Problem: name, Idea: idea, Namespace: "webshop",
 		GitProvider: "gitea", Catalog: catalog}
 	workspace, err := model.ProblemWorkspaceFiles(ws)
 	if err != nil {
@@ -123,7 +131,7 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParsePlan: %v\n%v", err, files)
 	}
-	current := model.CurrentModel{Namespace: ws.Namespace, Problem: ws.Problem, OtherUnits: wantUnits,
+	current := model.CurrentModel{Namespace: ws.Namespace, Problem: ws.Problem, OtherUnits: others,
 		Catalog: catalog, GitProvider: ws.GitProvider}
 	if refusals := model.CheckPlan(plan, current); len(refusals) > 0 {
 		t.Fatalf("CheckPlan refuses the stand-in's plan: %v\n%s", refusals, files[model.PlanModelFile])
@@ -135,7 +143,7 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	// (a customer browses) and work with an outside system (an external
 	// payment provider), so the stand-in plans a Unit for each beside the
 	// Problem's own; the first-app idea below names neither.
-	want := []string{problem.Metadata.Name, problem.Metadata.Name + "-web", problem.Metadata.Name + "-worker"}
+	want := []string{name, name + "-web", name + "-worker"}
 	if c := webshopNames(plan.Objects, model.KindUnit); !slices.Equal(c, want) {
 		t.Errorf("the stand-in's plan lists Units %v, want its own %v", c, want)
 	}
@@ -150,11 +158,11 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 			places[o.Name] = o.Place.Repository
 		}
 	}
-	web, worker := problem.Metadata.Name+"-web", problem.Metadata.Name+"-worker"
-	if places[problem.Metadata.Name] == "" || places[problem.Metadata.Name] != places[worker] ||
+	web, worker := name+"-web", name+"-worker"
+	if places[name] == "" || places[name] != places[worker] ||
 		places[web] == places[worker] {
 		t.Errorf("laid out in repositories %v, want %s and %s in one and %s in another",
-			places, problem.Metadata.Name, worker, web)
+			places, name, worker, web)
 	}
 }
 
