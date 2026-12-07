@@ -346,6 +346,17 @@ jobs:
           wait "$helm_pid"
           $KUBECTL get pods -A -o wide
 
+      # A Unit was a Container before v0.33.0, which replaced the C4 kinds
+      # with no migration (#499): the steps below name the installed release's
+      # kind, unit, or container for an older one. v0.33.0's check failed on
+      # `get container`, a kind its chart no longer serves (#477).
+      - name: Name the release's Unit kind
+        run: |
+          kind=unit
+          $KUBECTL get crd units.factory.thopus.io >/dev/null 2>&1 || kind=container
+          echo "UNIT_KIND=$kind" >>"$GITHUB_ENV"
+          echo "$FROM's Unit kind: $kind"
+
       - name: Wait for the seed, the runners, the manager and the UI
         run: |
           $KUBECTL -n thopus-system rollout status deployment/thopus-controller-manager --timeout=300s
@@ -395,11 +406,11 @@ jobs:
             $KUBECTL apply -k config/samples
           fi
           for i in $(seq 1 60); do
-            phase=$($KUBECTL -n webshop get container orders-api -o jsonpath='{.status.phase}')
+            phase=$($KUBECTL -n webshop get "$UNIT_KIND" orders-api -o jsonpath='{.status.phase}')
             [ "$phase" = Ready ] || [ "$phase" = Failed ] && break
             sleep 5
           done
-          $KUBECTL -n webshop get container orders-api -o wide
+          $KUBECTL -n webshop get "$UNIT_KIND" orders-api -o wide
           [ "$phase" = Ready ]
           user=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.username}' | base64 -d)
           pass=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.password}' | base64 -d)
@@ -454,8 +465,8 @@ jobs:
             exit 1
           fi
           $KUBECTL apply -k "$samples"
-          $KUBECTL -n webshop wait container/orders-cli --for=jsonpath='{.status.phase}'=Ready --timeout=5m ||
-            { $KUBECTL -n webshop describe container orders-cli | tail -30; exit 1; }
+          $KUBECTL -n webshop wait "$UNIT_KIND/orders-cli" --for=jsonpath='{.status.phase}'=Ready --timeout=5m ||
+            { $KUBECTL -n webshop describe "$UNIT_KIND" orders-cli | tail -30; exit 1; }
           user=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.username}' | base64 -d)
           pass=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.password}' | base64 -d)
           # Gitea may list a repository pushed a moment ago as empty.
@@ -532,16 +543,16 @@ jobs:
             { $KUBECTL -n webshop get problem stand-in-demo -o yaml | tail -40; exit 1; }
           $KUBECTL -n webshop get thopus
           get problem/stand-in-demo '{range .status.choices[*]}- {@}{"\n"}{end}'
-          container=$(get problem/stand-in-demo '{.status.created[?(@.kind=="Unit")].name}')
+          unit=$(get problem/stand-in-demo '{.status.created[?(@.kind=="Unit")].name}')
           crew=$(get problem/stand-in-demo '{.status.created[?(@.kind=="Crew")].name}')
           issue=$(get problem/stand-in-demo '{.status.issues[0].number}')
           # The guide's commands name them after the Problem, as the stand-in does.
-          if [ "$container $crew" != "stand-in-demo stand-in-demo" ]; then
-            echo "::error::Problem stand-in-demo made Unit $container and Crew $crew; the guide waits on stand-in-demo"
+          if [ "$unit $crew" != "stand-in-demo stand-in-demo" ]; then
+            echo "::error::Problem stand-in-demo made Unit $unit and Crew $crew; the guide waits on stand-in-demo"
             exit 1
           fi
-          $KUBECTL -n webshop wait "container/$container" --for=jsonpath='{.status.phase}'=Ready --timeout=5m ||
-            { $KUBECTL -n webshop describe container "$container" | tail -30; exit 1; }
+          $KUBECTL -n webshop wait "${UNIT_KIND:-unit}/$unit" --for=jsonpath='{.status.phase}'=Ready --timeout=5m ||
+            { $KUBECTL -n webshop describe "${UNIT_KIND:-unit}" "$unit" | tail -30; exit 1; }
           # v0.24.0's stand-in is the first that releases. Before it, the Crew
           # starting a Task for the Problem's issue is as far as the check goes;
           # from it on, a Crew without tagReleases is the regression this step
@@ -635,15 +646,15 @@ jobs:
           user=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.username}' | base64 -d)
           pass=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.password}' | base64 -d)
           echo "::add-mask::$pass"
-          curl -fsS -u "$user:$pass" "http://localhost:$GITEA_PORT/api/v1/repos/webshop/$container/releases/tags/$tag" \
+          curl -fsS -u "$user:$pass" "http://localhost:$GITEA_PORT/api/v1/repos/webshop/$unit/releases/tags/$tag" \
             >"$RUNNER_TEMP/problem-release.json"
           files=$(jq -r '.assets[].name' "$RUNNER_TEMP/problem-release.json")
           echo "$files"
           if ! grep -qx SHA256SUMS <<<"$files" || [ "$(wc -l <<<"$files")" -lt 2 ]; then
-            echo "::error::The Gitea release $tag of webshop/$container has no binaries and SHA256SUMS"
+            echo "::error::The Gitea release $tag of webshop/$unit has no binaries and SHA256SUMS"
             exit 1
           fi
-          report "Problem stand-in-demo released $container $tag on Gitea, with $(wc -l <<<"$files") files" \
+          report "Problem stand-in-demo released $unit $tag on Gitea, with $(wc -l <<<"$files") files" \
             "($(paste -sd ' ' <<<"$files"))."
 
       # The drain above ended: its node was drained under a running Task, the
@@ -820,15 +831,15 @@ jobs:
           $KUBECTL get events -A --sort-by=.lastTimestamp >events.txt 2>&1 || true
           $KUBECTL top node >top.txt 2>&1 || true
           $KUBECTL -n webshop get projects,gitproviders,problems,units -o wide >webshop.txt 2>&1 || true
-          $KUBECTL -n webshop get container orders-api -o yaml >orders-api.yaml 2>&1 || true
+          $KUBECTL -n webshop get "${UNIT_KIND:-unit}" orders-api -o yaml >orders-api.yaml 2>&1 || true
           if [ "$GUIDE" = run ]; then
             $KUBECTL -n webshop get agents,crews -o wide >first-app.txt 2>&1 || true
-            $KUBECTL -n webshop get container orders-cli -o yaml >orders-cli.yaml 2>&1 || true
+            $KUBECTL -n webshop get "${UNIT_KIND:-unit}" orders-cli -o yaml >orders-cli.yaml 2>&1 || true
             $KUBECTL -n webshop get crew orders-cli -o yaml >crew-orders-cli.yaml 2>&1 || true
             cp "$RUNNER_TEMP/first-app.diff" first-app.diff 2>/dev/null || true
           fi
           if [ "$CHECK" != upgrade ] && [ "$GUIDE" = run ]; then
-            $KUBECTL -n webshop get problems,containers,crews,tasks -o wide >problem.txt 2>&1 || true
+            $KUBECTL -n webshop get "problems,${UNIT_KIND:-unit}s,crews,tasks" -o wide >problem.txt 2>&1 || true
             $KUBECTL -n webshop get problem stand-in-demo -o yaml >problem-stand-in-demo.yaml 2>&1 || true
             $KUBECTL -n webshop get crew stand-in-demo -o yaml >crew-stand-in-demo.yaml 2>&1 || true
             cp "$RUNNER_TEMP/problem-release.json" problem-release.json 2>/dev/null || true
