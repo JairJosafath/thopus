@@ -357,6 +357,7 @@ func TestSandboxWorkersSettleAStatusThatNamesAnotherSandbox336(t *testing.T) {
 // settleALostSandbox: the current turn's Sandbox a status lost is named
 // again when its run is read, and its end counts and records it.
 func settleALostSandbox(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w, c := workersOn(t)
 	w.status.Phase, w.status.Round = factoryv1beta1.TaskImplementing, 1
@@ -386,6 +387,7 @@ func settleALostSandbox(t *testing.T) {
 // settleAStraySandbox: a run the status names, which the counters don't,
 // is ended before the current turn's Sandbox is named.
 func settleAStraySandbox(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w, c := workersOn(t)
 	w.status.Phase, w.status.Round = factoryv1beta1.TaskImplementing, 1
@@ -414,6 +416,7 @@ func settleAStraySandbox(t *testing.T) {
 // settleNoCurrentTurn: a Sandbox of another round's turn, or of a phase
 // with no run, or one being deleted, is not named.
 func settleNoCurrentTurn(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w, c := workersOn(t)
 	if err := w.Offer(ctx, implementTurn(w)); err != nil {
@@ -457,6 +460,7 @@ func settleNoCurrentTurn(t *testing.T) {
 // settleAKeptRun: in a phase with no run, the run kept is the Sandbox the
 // status names, whatever the counters say, and the engine's end ends it.
 func settleAKeptRun(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w, c := workersOn(t)
 	review := ports.WorkOrder{Task: w.task.Name, Issue: 3, Branch: model.TaskBranch(w.task.Name), Round: 1,

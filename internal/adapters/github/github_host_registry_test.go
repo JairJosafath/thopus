@@ -284,6 +284,7 @@ func TestImagesOnGitHub(t *testing.T) {
 	})
 
 	t.Run("an installation token is no credential for the registry", func(t *testing.T) {
+		t.Parallel()
 		f := newFenced(t)
 		creds, err := f.h.EnsureAgentAccess(f.ctx, f.repo, "agent")
 		if err != nil {
@@ -472,6 +473,7 @@ func TestPackagesOnGitHub(t *testing.T) {
 }
 
 func ownNpm(t *testing.T) {
+	t.Parallel()
 	r := newReleased(t, ports.Packages{}, scaffold.Tree{noReadme: {Data: []byte("hello\n")}})
 	if _, err := r.h.PublishReleasePackages(r.ctx, r.repo, "v9.9.9"); !errors.Is(err, ports.ErrNoRelease) {
 		t.Errorf("PublishReleasePackages() of a tag with no release gave %v, want ErrNoRelease", err)
@@ -523,6 +525,7 @@ func ownNpm(t *testing.T) {
 }
 
 func pythonIndex(t *testing.T) {
+	t.Parallel()
 	files := scaffold.Tree{noReadme: {Data: []byte("hello\n")}}
 	r := newReleased(t, ports.Packages{}, files)
 	r.gh.AddReleaseAsset("acme", "orders", releasedTag, ordersWheel, wheel(t, "orders", "1.0.0"))
@@ -556,6 +559,7 @@ func pythonIndex(t *testing.T) {
 }
 
 func otherNpm(t *testing.T) {
+	t.Parallel()
 	other := newElsewhere(t)
 	r := newReleased(t, ports.Packages{NpmScope: "@shop", NpmRegistry: other.srv.URL},
 		scaffold.Tree{noReadme: {Data: []byte("hello\n")}})

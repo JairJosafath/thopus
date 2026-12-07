@@ -51,10 +51,11 @@ func TestGiteaIntegration(t *testing.T) {
 	}
 	creds := ports.Credentials{Username: os.Getenv("THOPUS_GITEA_USERNAME"), Token: os.Getenv("THOPUS_GITEA_TOKEN")}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
+	t.Cleanup(cancel) // the parallel subtests run after this function returns
 	client := Client{}
 
 	t.Run("fetches a seeded template at its tag", func(t *testing.T) {
+		t.Parallel()
 		// The tag comes from templates/versions.txt, the one the seed pushes: a
 		// pinned tag went stale on a bump and reddened main (#1651).
 		tree, err := (git.Client{}).FetchTemplate(ctx, base+"/templates/python-fastapi", pinnedTemplateTag(t, "python-fastapi"), "", nil)
@@ -72,6 +73,7 @@ func TestGiteaIntegration(t *testing.T) {
 	})
 
 	t.Run("creates, fills and reads a repository", func(t *testing.T) {
+		t.Parallel()
 		p, err := client.Provider(ports.Config{URL: base, Owner: "webshop", Credentials: creds})
 		if err != nil {
 			t.Fatal(err)
@@ -101,6 +103,7 @@ func TestGiteaIntegration(t *testing.T) {
 	})
 
 	t.Run("gives a bot a repository and deletes it", func(t *testing.T) {
+		t.Parallel()
 		p, err := client.Provider(ports.Config{URL: base, Owner: "webshop", Credentials: creds})
 		if err != nil {
 			t.Fatal(err)

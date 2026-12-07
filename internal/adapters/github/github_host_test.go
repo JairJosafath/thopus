@@ -166,9 +166,13 @@ func TestGitHostOnGitHub(t *testing.T) {
 		}
 	})
 
-	if calls := gh.Unserved(); len(calls) > 0 {
-		t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
-	}
+	// The subtests run in parallel, after this function returns: what they
+	// leave is checked once they all ended.
+	t.Cleanup(func() {
+		if calls := gh.Unserved(); len(calls) > 0 {
+			t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
+		}
+	})
 }
 
 // TestGitHostRefsOnGitHub covers the default branch's pushes before any
@@ -241,9 +245,13 @@ func TestGitHostRefsOnGitHub(t *testing.T) {
 		}
 	})
 
-	if calls := gh.Unserved(); len(calls) > 0 {
-		t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
-	}
+	// The subtests run in parallel, after this function returns: what they
+	// leave is checked once they all ended.
+	t.Cleanup(func() {
+		if calls := gh.Unserved(); len(calls) > 0 {
+			t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
+		}
+	})
 }
 
 // TestIssuesContract covers #76: the GitHub adapter passes the Issues
@@ -302,24 +310,36 @@ func TestIssuesContract(t *testing.T) {
 func TestIssuesOnGitHub(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	gh := githubtest.New(t, "ada", hostToken)
-	gh.AddOrg("acme")
-	h, err := (Client{}).Host(ports.Config{URL: gh.URL(), Owner: "acme", Credentials: ports.Credentials{Token: hostToken}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	repo, err := h.EnsureRepository(ctx, "shop", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	labels := []ports.Label{{Name: "status/ready", Color: "#0e8a16", Description: "Ready", Exclusive: true},
-		{Name: "status/doing", Color: "#fbca04", Exclusive: true}, {Name: "kind/bug", Color: "#d73a4a", Description: "A bug"}}
-	if err := h.EnsureLabels(ctx, repo, labels); err != nil {
-		t.Fatal(err)
+	// Each subtest has a fake GitHub of its own: one counts the issues, one
+	// changes the labels.
+	shop := func(t *testing.T) (*githubtest.Server, Host, ports.Repository, []ports.Label) {
+		t.Helper()
+		gh := githubtest.New(t, "ada", hostToken)
+		gh.AddOrg("acme")
+		h, err := (Client{}).Host(ports.Config{URL: gh.URL(), Owner: "acme", Credentials: ports.Credentials{Token: hostToken}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		repo, err := h.EnsureRepository(ctx, "shop", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		labels := []ports.Label{{Name: "status/ready", Color: "#0e8a16", Description: "Ready", Exclusive: true},
+			{Name: "status/doing", Color: "#fbca04", Exclusive: true}, {Name: "kind/bug", Color: "#d73a4a", Description: "A bug"}}
+		if err := h.EnsureLabels(ctx, repo, labels); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if calls := gh.Unserved(); len(calls) > 0 {
+				t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
+			}
+		})
+		return gh, h, repo, labels
 	}
 
 	t.Run("lists leave pull requests out and read every page", func(t *testing.T) {
 		t.Parallel()
+		gh, h, repo, _ := shop(t)
 		gh.AddPullRequest("acme", "shop", "A pull request")
 		for n := range 130 {
 			if _, err := h.CreateIssue(ctx, repo, fmt.Sprintf("Issue %d", n), "", []string{"kind/bug"}, 0); err != nil {
@@ -336,6 +356,7 @@ func TestIssuesOnGitHub(t *testing.T) {
 
 	t.Run("an exclusive label replaces its scope's others and keeps the rest; a plain one adds", func(t *testing.T) {
 		t.Parallel()
+		_, h, repo, _ := shop(t)
 		issue, err := h.CreateIssue(ctx, repo, "Labelled", "", []string{"status/ready", "kind/bug"}, 0)
 		if err != nil {
 			t.Fatal(err)
@@ -353,6 +374,7 @@ func TestIssuesOnGitHub(t *testing.T) {
 
 	t.Run("a label a person described keeps their words when its scope turns exclusive", func(t *testing.T) {
 		t.Parallel()
+		_, h, repo, labels := shop(t)
 		labels[2].Exclusive = true
 		if err := h.EnsureLabels(ctx, repo, labels); err != nil {
 			t.Fatal(err)
@@ -372,10 +394,6 @@ func TestIssuesOnGitHub(t *testing.T) {
 			t.Error("a label without a scope is exclusive")
 		}
 	})
-
-	if calls := gh.Unserved(); len(calls) > 0 {
-		t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
-	}
 }
 
 // TestIssueNotesOnGitHub covers what a comment, an assignment and a
@@ -436,9 +454,13 @@ func TestIssueNotesOnGitHub(t *testing.T) {
 		}
 	})
 
-	if calls := gh.Unserved(); len(calls) > 0 {
-		t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
-	}
+	// The subtests run in parallel, after this function returns: what they
+	// leave is checked once they all ended.
+	t.Cleanup(func() {
+		if calls := gh.Unserved(); len(calls) > 0 {
+			t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
+		}
+	})
 }
 
 func sortedCopy(in []string) []string {

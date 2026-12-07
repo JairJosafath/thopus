@@ -49,7 +49,7 @@ func TestGiteaPackagesIntegration(t *testing.T) {
 	}
 	creds := ports.Credentials{Username: os.Getenv("THOPUS_GITEA_USERNAME"), Token: os.Getenv("THOPUS_GITEA_TOKEN")}
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
-	defer cancel()
+	t.Cleanup(cancel) // the parallel subtests run after this function returns
 
 	p, err := Client{}.Provider(ports.Config{URL: base, Owner: "webshop", Credentials: creds})
 	if err != nil {
@@ -114,6 +114,7 @@ func TestGiteaPackagesIntegration(t *testing.T) {
 	checkPackages(t, got, want)
 
 	t.Run("npm installs it", func(t *testing.T) {
+		t.Parallel()
 		npmBin, err := exec.LookPath("npm")
 		if err != nil {
 			t.Skip("npm is not on PATH; the install check needs it (#1702)")
@@ -155,6 +156,7 @@ func TestGiteaPackagesIntegration(t *testing.T) {
 	})
 
 	t.Run("uv installs it", func(t *testing.T) {
+		t.Parallel()
 		uvBin, err := exec.LookPath("uv")
 		if err != nil {
 			t.Skip("uv is not on PATH; the install check needs it (#1702)")

@@ -408,6 +408,7 @@ func TestPublishReleasePackages(t *testing.T) {
 	})
 
 	t.Run("no release is ErrNoRelease", func(t *testing.T) {
+		t.Parallel()
 		_, p := newPackageHost(t, "v0.1.0", nil, ports.Packages{})
 		_, err := p.PublishReleasePackages(ctx, p.Repository("shop"), "v0.2.0")
 		if !errors.Is(err, ports.ErrNoRelease) {

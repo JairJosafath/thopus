@@ -833,6 +833,8 @@ func params(ps []types.Parameter) map[string]string {
 
 // The target's credential is the only one used: no environment, shared
 // config file or instance role leaks in.
+//
+//nolint:paralleltest // t.Setenv: it shows AWS credentials in the process environment are ignored
 func TestTargetConfigUsesOnlyTheSecret(t *testing.T) {
 	t.Setenv("AWS_ACCESS_KEY_ID", "AKIAFROMENV")
 	t.Setenv("AWS_REGION", "us-east-1")

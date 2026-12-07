@@ -522,13 +522,17 @@ func TestCredentials(t *testing.T) {
 			}
 		})
 	}
-	if n := w.aws.count("RunInstances"); n != 0 {
-		t.Errorf("RunInstances called %d times with a refused credential", n)
-	}
-	w.aws.down = true
-	if err := w.p.CheckCredentials(ctx, good); !errors.Is(err, ports.ErrUnreachable) {
-		t.Errorf("CheckCredentials with AWS down = %v, want unreachable", err)
-	}
+	// The subtests run in parallel, after this function returns: what they
+	// leave is checked once they all ended.
+	t.Cleanup(func() {
+		if n := w.aws.count("RunInstances"); n != 0 {
+			t.Errorf("RunInstances called %d times with a refused credential", n)
+		}
+		w.aws.down = true
+		if err := w.p.CheckCredentials(ctx, good); !errors.Is(err, ports.ErrUnreachable) {
+			t.Errorf("CheckCredentials with AWS down = %v, want unreachable", err)
+		}
+	})
 }
 
 // After a restart the operator finds its machines by their tags; a second

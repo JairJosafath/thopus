@@ -31,13 +31,20 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// TestGitHubDeployerImage: with a packagesToken, the github member copies
-// the release's image to GHCR as a ship step, by digest, before the release
-// goes out, names it in the notes and reports it; a repeat copies nothing,
-// another digest under the tag is TagTaken, and without the token no image
-// is copied and the release ships (#1600).
-func TestGitHubDeployerImage(t *testing.T) {
-	t.Parallel()
+// githubImageRig is the adapter on a fake GitHub with two fake registries:
+// owner holds the images a release built, ghcr is GitHub's. Each subtest
+// has its own, so the writes it counts are its own (#537).
+type githubImageRig struct {
+	ctx    context.Context
+	ghcr   *fakeRegistry
+	gh     *fakeGitHub
+	d      *githubdeploy.Deployer
+	pushed func(t *testing.T, app, version string) (ports.Shipment, string)
+	target func(repository, tagPrefix string, packages bool) ports.Target
+}
+
+func newGitHubImageRig(t *testing.T) githubImageRig {
+	t.Helper()
 	ctx := context.Background()
 	owner, ghcr := newFakeRegistry(), newFakeRegistry()
 	t.Cleanup(owner.server.Close)
@@ -74,8 +81,21 @@ func TestGitHubDeployerImage(t *testing.T) {
 				model.GitHubSettingTagPrefix: tagPrefix}}
 	}
 
+	return githubImageRig{ctx: ctx, ghcr: ghcr, gh: gh, d: d, pushed: pushed, target: target}
+}
+
+// TestGitHubDeployerImage: with a packagesToken, the github member copies
+// the release's image to GHCR as a ship step, by digest, before the release
+// goes out, names it in the notes and reports it; a repeat copies nothing,
+// another digest under the tag is TagTaken, and without the token no image
+// is copied and the release ships (#1600).
+func TestGitHubDeployerImage(t *testing.T) {
+	t.Parallel()
 	t.Run("the image reaches GHCR by digest, the notes name it and State reports it", func(t *testing.T) {
 		t.Parallel()
+		r := newGitHubImageRig(t)
+		ctx, d, gh, ghcr := r.ctx, r.d, r.gh, r.ghcr
+		pushed, target := r.pushed, r.target
 		tg := target("Acme/Shop", "orders-api-", true)
 		s, digest := pushed(t, "ns/orders-api", "v1.0.0")
 		shipUntilDeployed(t, d, tg, s)
@@ -108,6 +128,10 @@ func TestGitHubDeployerImage(t *testing.T) {
 	})
 
 	t.Run("an empty tagPrefix gives the image the repository's name", func(t *testing.T) {
+		t.Parallel()
+		r := newGitHubImageRig(t)
+		ctx, d, ghcr := r.ctx, r.d, r.ghcr
+		pushed, target := r.pushed, r.target
 		tg := target("acme/orders-web", "", true)
 		s, digest := pushed(t, "ns/orders-web", "v2.0.0")
 		shipUntilDeployed(t, d, tg, s)
@@ -118,6 +142,10 @@ func TestGitHubDeployerImage(t *testing.T) {
 	})
 
 	t.Run("another digest under the tag is TagTaken, naming the image", func(t *testing.T) {
+		t.Parallel()
+		r := newGitHubImageRig(t)
+		ctx, d, gh, ghcr := r.ctx, r.d, r.gh, r.ghcr
+		pushed, target := r.pushed, r.target
 		tg := target("acme/billing", "billing-", true)
 		other, _ := pushed(t, "ns/billing-old", "v1.0.0")
 		if err := other.CopyImage(ctx, ports.ImageRegistry{Host: ghcr.host}, "acme/billing/billing", "v1.0.0"); err != nil {
@@ -135,6 +163,10 @@ func TestGitHubDeployerImage(t *testing.T) {
 	})
 
 	t.Run("without a packagesToken no image is copied and the release ships", func(t *testing.T) {
+		t.Parallel()
+		r := newGitHubImageRig(t)
+		ctx, d, ghcr := r.ctx, r.d, r.ghcr
+		pushed, target := r.pushed, r.target
 		tg := target("acme/stock", "stock-", false)
 		s, _ := pushed(t, "ns/stock", "v1.0.0")
 		s.Files = []ports.File{{Name: "stock.tar.gz", Size: 3,
@@ -153,6 +185,10 @@ func TestGitHubDeployerImage(t *testing.T) {
 	})
 
 	t.Run("a copy that fails to write is unreachable", func(t *testing.T) {
+		t.Parallel()
+		r := newGitHubImageRig(t)
+		ctx, d := r.ctx, r.d
+		pushed, target := r.pushed, r.target
 		tg := target("acme/refused", "x-", true)
 		s, _ := pushed(t, "ns/refused", "v1.0.0")
 		s.CopyImage = func(context.Context, ports.ImageRegistry, string, string) error {

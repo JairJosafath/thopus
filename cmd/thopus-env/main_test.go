@@ -95,6 +95,8 @@ func runIn(t *testing.T, folder, url, token, script string) (int, string, string
 // command in the folder it was called from, streams its output, brings
 // back the file it changed and the one it added, the ignored ones it made
 // left out, and passes its exit code (T4).
+//
+//nolint:paralleltest // t.Chdir and t.Setenv: thopus-env works in the cwd, serve hides THOPUS_ENV_TOKEN
 func TestRunSendsTheTreeAndBringsBackChanges(t *testing.T) {
 	repo := gitRepo(t)
 	url, token, _ := environment(t)
@@ -140,6 +142,8 @@ exit 3`)
 }
 
 // Each run gets the tree it sends, nothing a run before left in /work.
+//
+//nolint:paralleltest // t.Chdir: thopus-env runs git in the working directory
 func TestRunStartsOnAFreshTree(t *testing.T) {
 	repo := gitRepo(t)
 	url, token, _ := environment(t)
@@ -154,6 +158,8 @@ func TestRunStartsOnAFreshTree(t *testing.T) {
 }
 
 // The environment takes runs with its lease's token alone (T5).
+//
+//nolint:paralleltest // t.Chdir: thopus-env runs git in the working directory
 func TestRunRefusesAWrongToken(t *testing.T) {
 	repo := gitRepo(t)
 	url, _, work := environment(t)
@@ -173,6 +179,8 @@ func TestRunRefusesAWrongToken(t *testing.T) {
 // makes, at an address the certificate doesn't name; a run that pins that
 // certificate (THOPUS_ENV_<NAME>_CA) reaches it, and one that pins another,
 // or none, sends it nothing (T4, T5).
+//
+//nolint:paralleltest // t.Chdir: thopus-env runs git in the working directory
 func TestRunPinsARemoteEnvironmentsCertificate(t *testing.T) {
 	repo := gitRepo(t)
 	token, work := rand.Text(), t.TempDir()
@@ -256,6 +264,8 @@ func TestClientVerifiesThePinnedCertificate(t *testing.T) {
 
 // A tree over the cap is refused before it is sent, and the environment
 // refuses one too (T4).
+//
+//nolint:paralleltest // t.Chdir: thopus-env runs git in the working directory
 func TestRunRefusesATreeOverTheCap(t *testing.T) {
 	repo := gitRepo(t)
 	url, token, _ := environment(t)

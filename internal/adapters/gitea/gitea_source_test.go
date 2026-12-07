@@ -135,6 +135,7 @@ func TestReadSource(t *testing.T) {
 	})
 
 	t.Run("a submodule fails the read", func(t *testing.T) {
+		t.Parallel()
 		p := archiveHost(t, sourceZip(t, []sourceEntry{
 			{name: "core/", attrs: dir},
 			{name: "core/a"},
@@ -152,6 +153,7 @@ func TestReadSource(t *testing.T) {
 	})
 
 	t.Run("an error from fn stops the read", func(t *testing.T) {
+		t.Parallel()
 		p := archiveHost(t, sourceZip(t, []sourceEntry{
 			{name: "core/a"}, {name: "core/b"},
 		}))

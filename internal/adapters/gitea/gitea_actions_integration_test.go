@@ -43,7 +43,7 @@ func TestGiteaActionsIntegration(t *testing.T) {
 	}
 	creds := ports.Credentials{Username: os.Getenv("THOPUS_GITEA_USERNAME"), Token: os.Getenv("THOPUS_GITEA_TOKEN")}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
+	t.Cleanup(cancel) // the parallel subtests run after this function returns
 
 	org := fmt.Sprintf("it-actions-%d", time.Now().UnixNano())
 	createOrg(t, base, org, creds.Token)
@@ -56,7 +56,7 @@ func TestGiteaActionsIntegration(t *testing.T) {
 		t.Fatalf("%T has no OwnerActions", p)
 	}
 	api := strings.TrimSuffix(base, "/") + "/api/v1/orgs/" + org + "/actions/"
-	get := func(target string, out any) int {
+	get := func(t *testing.T, target string, out any) int {
 		t.Helper()
 		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, api+target, nil)
 		req.Header.Set("Authorization", "token "+creds.Token)
@@ -74,6 +74,7 @@ func TestGiteaActionsIntegration(t *testing.T) {
 	}
 
 	t.Run("a variable is created, updated and deleted", func(t *testing.T) {
+		t.Parallel()
 		var variable struct {
 			Data string `json:"data"`
 		}
@@ -81,7 +82,7 @@ func TestGiteaActionsIntegration(t *testing.T) {
 			if err := actions.SetActionsVariable(ctx, "THOPUS_NPM_SCOPE", value); err != nil {
 				t.Fatalf("SetActionsVariable #%d: %v", i+1, err)
 			}
-			if status := get("variables/THOPUS_NPM_SCOPE", &variable); status != http.StatusOK || variable.Data != value {
+			if status := get(t, "variables/THOPUS_NPM_SCOPE", &variable); status != http.StatusOK || variable.Data != value {
 				t.Fatalf("after SetActionsVariable #%d, GET: HTTP %d, data %q; want %q", i+1, status, variable.Data, value)
 			}
 		}
@@ -90,17 +91,18 @@ func TestGiteaActionsIntegration(t *testing.T) {
 				t.Fatalf("DeleteActionsVariable #%d: %v", i+1, err)
 			}
 		}
-		if status := get("variables/THOPUS_NPM_SCOPE", nil); status != http.StatusNotFound {
+		if status := get(t, "variables/THOPUS_NPM_SCOPE", nil); status != http.StatusNotFound {
 			t.Errorf("after the delete, GET: HTTP %d, want 404", status)
 		}
 	})
 
 	t.Run("a secret is created, updated and deleted", func(t *testing.T) {
+		t.Parallel()
 		names := func() []string {
 			var secrets []struct {
 				Name string `json:"name"`
 			}
-			if status := get("secrets", &secrets); status != http.StatusOK {
+			if status := get(t, "secrets", &secrets); status != http.StatusOK {
 				t.Fatalf("GET secrets: HTTP %d", status)
 			}
 			out := make([]string, 0, len(secrets))

@@ -346,11 +346,15 @@ func TestScaffoldWritesNoListedObject314(t *testing.T) {
 			}
 		})
 	}
-	_ = modelfacts.Catalog(s.objs)
-	_ = modelfacts.Bundles(s.objs.Bundles)
-	if !reflect.DeepEqual(s.objs, before) {
-		t.Error("the scaffold wrote to an object it was given; the reconciler's lists share them with the cache")
-	}
+	// The subtests run in parallel, after this function returns: what they
+	// leave is checked once they all ended.
+	t.Cleanup(func() {
+		_ = modelfacts.Catalog(s.objs)
+		_ = modelfacts.Bundles(s.objs.Bundles)
+		if !reflect.DeepEqual(s.objs, before) {
+			t.Error("the scaffold wrote to an object it was given; the reconciler's lists share them with the cache")
+		}
+	})
 }
 
 // #268: a Unit without a Standard has no checks to require, so its

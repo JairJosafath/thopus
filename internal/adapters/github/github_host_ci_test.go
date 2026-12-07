@@ -80,10 +80,19 @@ func TestCIContract(t *testing.T) {
 // run's jobs, the failed ones run again, and the log a check links to.
 func TestActionsOnGitHub(t *testing.T) {
 	t.Parallel()
-	s := newShop(t)
-	t.Run("the runs of a commit and of a tag, newest first, each with its workflow and ref", s.runs)
-	t.Run("a run's jobs, and its failed ones run again as a new attempt", s.jobs)
-	t.Run("the log of the job a check links to", s.logs)
+	for _, tc := range []struct {
+		name string
+		run  func(shop, *testing.T)
+	}{
+		{"the runs of a commit and of a tag, newest first, each with its workflow and ref", shop.runs},
+		{"a run's jobs, and its failed ones run again as a new attempt", shop.jobs},
+		{"the log of the job a check links to", shop.logs},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tc.run(newShop(t), t)
+		})
+	}
 }
 
 func (s shop) runs(t *testing.T) {

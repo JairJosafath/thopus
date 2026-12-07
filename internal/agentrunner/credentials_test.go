@@ -123,17 +123,16 @@ func writeCredentials(t *testing.T, dir, username, token string) {
 // mounted Secret has now there; once the first token is gone, git still
 // fetches and pushes with the second.
 func TestWatchCredentials418(t *testing.T) {
+	t.Parallel()
 	gh := newGitHost(t)
 	ctx := context.Background()
 	shop := gh.repository(t, "acme", "shop")
 	gh.take("first-token")
 
 	home, creds := t.TempDir(), t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	writeCredentials(t, creds, "shop-agent", "first-token")
 	job := Job{Role: RoleImplement, RepoURL: shop, Branch: "thopus/task-1", Base: "main",
-		Username: "shop-agent", Token: "first-token", CredentialsDir: creds}
+		Username: "shop-agent", Token: "first-token", CredentialsDir: creds, gitEnv: homeEnv(home)}
 	if err := WriteNetrc(home, job); err != nil {
 		t.Fatal(err)
 	}
@@ -180,6 +179,7 @@ func TestWatchCredentials418(t *testing.T) {
 	} {
 		cmd := exec.CommandContext(ctx, "git", args...)
 		cmd.Dir = dir
+		cmd.Env = append(cmd.Environ(), job.gitEnv...)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("git %s with the second token: %v: %s", strings.Join(args, " "), err, out)
 		}
@@ -209,6 +209,7 @@ func TestReadCredentials418(t *testing.T) {
 // owner's other repositories with it and the job's own repository with
 // .netrc's, the agent's; a read credential minted again replaces it.
 func TestReadAccess418(t *testing.T) {
+	t.Parallel()
 	gh := newGitHost(t)
 	ctx := context.Background()
 	repos := map[string]string{"shop": gh.repository(t, "acme", "shop"), "lib": gh.repository(t, "acme", "lib")}
@@ -216,8 +217,6 @@ func TestReadAccess418(t *testing.T) {
 	gh.take("read-token")
 
 	home, creds, read := t.TempDir(), t.TempDir(), t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	writeCredentials(t, creds, "shop-agent", "agent-token")
 	writeCredentials(t, read, "shop-reader", "read-token")
 	job := Job{Role: RoleImplement, RepoURL: repos["shop"], Branch: "task/x", Base: "main",
@@ -233,7 +232,9 @@ func TestReadAccess418(t *testing.T) {
 	}
 	gitOut := func(args ...string) string {
 		t.Helper()
-		out, err := exec.CommandContext(ctx, "git", args...).CombinedOutput()
+		cmd := exec.CommandContext(ctx, "git", args...)
+		cmd.Env = append(cmd.Environ(), homeEnv(home)...)
+		out, err := cmd.CombinedOutput()
 		if err != nil {
 			t.Fatalf("git %s: %v: %s", strings.Join(args, " "), err, out)
 		}
@@ -271,4 +272,10 @@ func TestReadAccess418(t *testing.T) {
 	// Neither token in .netrc nor the first read token works: only the read
 	// config's second token clones lib.
 	gitOut("clone", "-q", repos["lib"], filepath.Join(t.TempDir(), "lib"))
+}
+
+// homeEnv is git's environment with home as its HOME and no system config,
+// so a test's git reads the test's .netrc and .gitconfig alone (#537).
+func homeEnv(home string) []string {
+	return []string{"HOME=" + home, "GIT_CONFIG_NOSYSTEM=1"}
 }

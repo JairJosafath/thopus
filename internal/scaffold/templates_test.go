@@ -30,6 +30,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"go.yaml.in/yaml/v3"
@@ -1321,7 +1322,18 @@ func TestStandardsCIWriteTheRegistryCredentials(t *testing.T) {
 				gated  bool
 			}{"release": {"make dist", false}}},
 	}
+	// The subtests run in parallel and record each step; the steps are
+	// compared once they all ended.
+	var mu sync.Mutex
 	runs := map[string]string{}
+	const reference = "ts-standard/check"
+	t.Cleanup(func() {
+		for name, run := range runs {
+			if run != runs[reference] {
+				t.Errorf("%s's credentials step differs from %s's:\n%s", name, reference, run)
+			}
+		}
+	})
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -1348,7 +1360,9 @@ func TestStandardsCIWriteTheRegistryCredentials(t *testing.T) {
 						if gated := step.If == "steps.changes.outputs.code == 'true'"; gated != want.gated {
 							t.Errorf("job %s: if %q; want gated %v", name, step.If, want.gated)
 						}
+						mu.Lock()
 						runs[c.name+"/"+name] = step.Run
+						mu.Unlock()
 					}
 					if strings.Contains(step.Run, want.before) {
 						installed = i
@@ -1360,12 +1374,6 @@ func TestStandardsCIWriteTheRegistryCredentials(t *testing.T) {
 				}
 			}
 		})
-	}
-	const reference = "ts-standard/check"
-	for name, run := range runs {
-		if run != runs[reference] {
-			t.Errorf("%s's credentials step differs from %s's:\n%s", name, reference, run)
-		}
 	}
 	// The step under bash, as the runner runs it (#1696): ~/.netrc names the
 	// index's host without the port, which uv, pip and requests match on;
@@ -1382,8 +1390,29 @@ func TestStandardsCIWriteTheRegistryCredentials(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
+			// The reference's step, rendered here: the subtests above that
+			// record it run in parallel with this one.
+			var step string
+			for _, ref := range cases {
+				if ref.name+"/check" != reference {
+					continue
+				}
+				_, result := renderComboChecks(t, ref.typ, ref.sides, "BeforeRelease")
+				var w workflow
+				if err := yaml.Unmarshal(result.Files[ref.file].Data, &w); err != nil {
+					t.Fatal(err)
+				}
+				for _, s := range w.Jobs["check"].Steps {
+					if s.Name == "Credentials for the package registries" {
+						step = s.Run
+					}
+				}
+			}
+			if step == "" {
+				t.Fatalf("%s has no credentials step", reference)
+			}
 			home := t.TempDir()
-			cmd := exec.Command("bash", "-euo", "pipefail", "-c", runs[reference])
+			cmd := exec.Command("bash", "-euo", "pipefail", "-c", step)
 			cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + home, "SERVER=" + server,
 				"OWNER=webshop", "ACTOR=runner", "TOKEN=tok", "PYPI_TOKEN=" + c.pypiToken}
 			if out, err := cmd.CombinedOutput(); err != nil {

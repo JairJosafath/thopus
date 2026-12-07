@@ -537,6 +537,8 @@ func TestReportLeavesNoHalfAReport(t *testing.T) {
 // have and a word after the flags exit 2, a name that is none exits 1 before
 // any cluster is asked for, and a good name exits 1 where the cluster is
 // asked for (this test has none to give).
+//
+//nolint:paralleltest // t.Setenv: KUBECONFIG keeps controller-runtime off the machine's own cluster
 func TestReportMain(t *testing.T) {
 	t.Setenv("KUBECONFIG", filepath.Join(t.TempDir(), "none"))
 	dir := t.TempDir()

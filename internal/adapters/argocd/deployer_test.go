@@ -313,6 +313,8 @@ func logging(ctx context.Context) (context.Context, *int) {
 // ErrArtifactMissing, a missing Argo CD namespace refused by Ship and State
 // alike, each faked status as State reports it, and Check on a project that
 // isn't there.
+//
+//nolint:paralleltest // a sequence on one Application: Ship writes it, then each subtest reads or changes it
 func TestDeployer(t *testing.T) {
 	t.Parallel()
 	c := startAPIServer(t)
@@ -328,7 +330,6 @@ func TestDeployer(t *testing.T) {
 	s := shipment("v1.2.0")
 
 	t.Run("Ship writes the Application and logs it", func(t *testing.T) {
-		t.Parallel()
 		ctx, lines := logging(ctx)
 		if err := d.Ship(ctx, tt, s); err != nil {
 			t.Fatalf("Ship() = %v", err)
@@ -341,7 +342,6 @@ func TestDeployer(t *testing.T) {
 	})
 
 	t.Run("a repeat applies nothing and logs nothing at Info (#1668)", func(t *testing.T) {
-		t.Parallel()
 		before := getApplication(t, c)
 		ctx, lines := logging(ctx)
 		if err := d.Ship(ctx, tt, s); err != nil {
@@ -361,7 +361,6 @@ func TestDeployer(t *testing.T) {
 	refusals(t, c, d, tt, s)
 
 	t.Run("State ignores the wanted version", func(t *testing.T) {
-		t.Parallel()
 		st, err := d.State(ctx, tt, s.App, "v0.9.0")
 		if err != nil || st.Version != "v1.2.0" || st.Phase != ports.PhaseDeploying || st.Health != ports.HealthUnknown {
 			t.Errorf("State() before any sync = %+v, %v; want v1.2.0 Deploying, health Unknown", st, err)
@@ -399,7 +398,6 @@ func TestDeployer(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
 			app := getApplication(t, c)
 			setStatus(app, tc.status)
 			if err := c.Update(ctx, app); err != nil {
@@ -413,7 +411,6 @@ func TestDeployer(t *testing.T) {
 	}
 
 	t.Run("a repeat after a status change still applies nothing", func(t *testing.T) {
-		t.Parallel()
 		// Argo CD wrote status with its own manager; our apply owns none of
 		// it and changes nothing.
 		before := getApplication(t, c)
@@ -434,7 +431,6 @@ func TestDeployer(t *testing.T) {
 	})
 
 	t.Run("Check on a project that isn't there is ErrCredentialRefused", func(t *testing.T) {
-		t.Parallel()
 		err := d.Check(ctx, tt)
 		if !errors.Is(err, ports.ErrCredentialRefused) || !strings.Contains(err.Error(), "project default doesn't exist in namespace argocd") {
 			t.Errorf("Check() = %v, want ErrCredentialRefused: project default doesn't exist in namespace argocd", err)

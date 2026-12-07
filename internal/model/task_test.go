@@ -1942,8 +1942,9 @@ func TestKilledRunsFailureIsNotRead(t *testing.T) {
 		})
 	}
 
-	f.ChecksRerunEnded = true
-	if got := NextTaskStep(f); got.Action != ActionRetry {
+	ended := f // the subtests read f once this function returned
+	ended.ChecksRerunEnded = true
+	if got := NextTaskStep(ended); got.Action != ActionRetry {
 		t.Errorf("the rerun's own failure: NextTaskStep() = %+v, want ActionRetry", got)
 	}
 }

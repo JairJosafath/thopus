@@ -205,9 +205,13 @@ func TestAgentAccessStateOnGitHub(t *testing.T) {
 			}
 		})
 	}
-	if calls := gh.Unserved(); len(calls) > 0 {
-		t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
-	}
+	// The subtests run in parallel, after this function returns: what they
+	// leave is checked once they all ended.
+	t.Cleanup(func() {
+		if calls := gh.Unserved(); len(calls) > 0 {
+			t.Errorf("the adapter made calls the fake GitHub doesn't serve: %q", calls)
+		}
+	})
 }
 
 // fenced is the shop with its main protected, its release tags the
@@ -265,14 +269,23 @@ func (f fenced) mint(t *testing.T) (ports.Credentials, *host) {
 // repository, and what holds it on GitHub.
 func TestAgentFenceOnGitHub(t *testing.T) {
 	t.Parallel()
-	f := newFenced(t)
-	t.Run("the credential is the App's, for the agent, for an hour", f.credential)
-	t.Run("it pushes its branch, opens its pull request and reads its issue, and writes no issue", f.works)
-	t.Run("it can't merge its pull request, which the operator reviews and merges", f.merges)
-	t.Run("it can't write main or a release tag over the API either", f.refs)
-	t.Run("it can't change a workflow, on any branch", f.workflows)
-	t.Run("it reaches no other repository", f.otherRepository)
-	t.Run("it can't touch the rulesets, the kept rule or a check's status", f.settings)
+	for _, tc := range []struct {
+		name string
+		run  func(fenced, *testing.T)
+	}{
+		{"the credential is the App's, for the agent, for an hour", fenced.credential},
+		{"it pushes its branch, opens its pull request and reads its issue, and writes no issue", fenced.works},
+		{"it can't merge its pull request, which the operator reviews and merges", fenced.merges},
+		{"it can't write main or a release tag over the API either", fenced.refs},
+		{"it can't change a workflow, on any branch", fenced.workflows},
+		{"it reaches no other repository", fenced.otherRepository},
+		{"it can't touch the rulesets, the kept rule or a check's status", fenced.settings},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tc.run(newFenced(t), t)
+		})
+	}
 }
 
 func (f fenced) credential(t *testing.T) {
@@ -446,11 +459,20 @@ func (f fenced) settings(t *testing.T) {
 // the last, and what the App must be to mint one.
 func TestAgentTokensOnGitHub(t *testing.T) {
 	t.Parallel()
-	f := newFenced(t)
-	t.Run("a second token leaves the first to a run that holds it, until the old ones are revoked", f.rotates)
-	t.Run("removing the access revokes every token of the agent, and no other agent's", f.removes)
-	t.Run("an App that is not installed, or was given too little, mints nothing", f.cannotMint)
-	t.Run("a token that may do more than was asked is no agent's token", widerTokens)
+	for _, tc := range []struct {
+		name string
+		run  func(fenced, *testing.T)
+	}{
+		{"a second token leaves the first to a run that holds it, until the old ones are revoked", fenced.rotates},
+		{"removing the access revokes every token of the agent, and no other agent's", fenced.removes},
+		{"an App that is not installed, or was given too little, mints nothing", fenced.cannotMint},
+		{"a token that may do more than was asked is no agent's token", func(_ fenced, t *testing.T) { widerTokens(t) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tc.run(newFenced(t), t)
+		})
+	}
 }
 
 // usable says whether GitHub still takes creds for a push of a branch of

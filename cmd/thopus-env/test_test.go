@@ -140,6 +140,8 @@ func apks(t *testing.T, work string) []string {
 // and its index as they were; it writes the operator's answer, the report
 // and the artifacts, into test-runs/<name>/, prints the summary and exits
 // 1 when a test failed (T12, step 10).
+//
+//nolint:paralleltest // t.Chdir and testRunPoll: thopus-env runs git in the working directory
 func TestTestAsksOverTheGitHost(t *testing.T) {
 	testRunPoll = 10 * time.Millisecond
 	work, host := hostedRepo(t)
@@ -200,6 +202,8 @@ func TestTestAsksOverTheGitHost(t *testing.T) {
 
 // A request the lease's token didn't sign is answered with nothing run,
 // and thopus-env says why and exits 125.
+//
+//nolint:paralleltest // t.Chdir and testRunPoll: thopus-env runs git in the working directory
 func TestTestOfAnotherLeasesTokenRunsNothing(t *testing.T) {
 	testRunPoll = 10 * time.Millisecond
 	work, host := hostedRepo(t)
@@ -218,6 +222,8 @@ func TestTestOfAnotherLeasesTokenRunsNothing(t *testing.T) {
 // test refuses what it can't ask for before it pushes anything: an
 // environment that runs commands, none leased, a type it doesn't know, a
 // file of the wrong kind.
+//
+//nolint:paralleltest // t.Chdir and testRunPoll: thopus-env runs git in the working directory
 func TestTestRefusesWhatItCantAskFor(t *testing.T) {
 	work, host := hostedRepo(t)
 	lease := model.LeaseID("devices", "add-share-sheet-r1-implement")

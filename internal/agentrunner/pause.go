@@ -65,12 +65,8 @@ const podAnnotationsFile = "annotations"
 // it ends the session: so thopus-agent tells a paused session from one that ended.
 const pausedFile = "PAUSED"
 
-// pauseGrace and pausePoll are PauseGrace and how often thopus-agent reads the
-// annotations; tests shorten them.
-var (
-	pauseGrace = PauseGrace
-	pausePoll  = 5 * time.Second
-)
+// defaultPausePoll is how often thopus-agent reads the annotations.
+const defaultPausePoll = 5 * time.Second
 
 // errPaused is an agent call the pause ended, or one thopus-agent didn't start
 // because of it.
@@ -138,6 +134,12 @@ func parseAnnotations(data []byte) map[string]string {
 // for it (periodic.go). It allows what it can't judge: a broken guard never
 // stops an agent.
 func PauseGuardMain(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	return pauseGuard(args, stdin, stdout, stderr, checkpointWait)
+}
+
+// pauseGuard is PauseGuardMain, waiting at most wait for a checkpoint it
+// asks for.
+func pauseGuard(args []string, stdin io.Reader, stdout, stderr io.Writer, wait time.Duration) int {
 	flags := flag.NewFlagSet(PauseGuardCommand, flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	annotations := flags.String("annotations", "",
@@ -146,7 +148,7 @@ func PauseGuardMain(args []string, stdin io.Reader, stdout, stderr io.Writer) in
 	checkpoint := flags.String("checkpoint", "", "the socket thopus-agent saves a checkpoint on when asked")
 	err := flags.Parse(args)
 	if err == nil {
-		err = guardPause(stdin, stdout, *annotations, *stopped, *checkpoint)
+		err = guardPause(stdin, stdout, *annotations, *stopped, *checkpoint, wait)
 	}
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "thopus-agent %s: %v\n", PauseGuardCommand, err)
@@ -154,7 +156,7 @@ func PauseGuardMain(args []string, stdin io.Reader, stdout, stderr io.Writer) in
 	return 0
 }
 
-func guardPause(stdin io.Reader, stdout io.Writer, annotations, stopped, checkpoint string) error {
+func guardPause(stdin io.Reader, stdout io.Writer, annotations, stopped, checkpoint string, wait time.Duration) error {
 	// Claude Code writes the hook's input whether it is read or not.
 	_, _ = io.Copy(io.Discard, stdin)
 	var reason string
@@ -167,7 +169,7 @@ func guardPause(stdin io.Reader, stdout io.Writer, annotations, stopped, checkpo
 			return nil
 		}
 		// A session the pause ends gets its clean checkpoint instead.
-		return askCheckpoint(checkpoint)
+		return askCheckpoint(checkpoint, wait)
 	}
 	if stopped != "" {
 		if err := os.WriteFile(stopped, []byte(reason), 0o600); err != nil {
@@ -178,11 +180,13 @@ func guardPause(stdin io.Reader, stdout io.Writer, annotations, stopped, checkpo
 }
 
 // pauseWatch is a run's view of the pause: it reads the annotations every
-// pausePoll and when an agent call or check asks. A request stays for the
+// every and when an agent call or check asks. A request stays for the
 // rest of the run. With it, the checks' context ends at once, and the run's
-// context pauseGrace later. A nil pauseWatch never pauses.
+// context grace later. A nil pauseWatch never pauses.
 type pauseWatch struct {
-	file string
+	file  string
+	every time.Duration
+	grace time.Duration
 
 	mu        sync.Mutex
 	requested bool
@@ -192,7 +196,7 @@ type pauseWatch struct {
 	done bool
 	// pauseChecks and endRun cancel the checks' context and the run's.
 	pauseChecks, endRun context.CancelFunc
-	grace               *time.Timer
+	graceTimer          *time.Timer
 }
 
 // newPauseWatch watches the job's pod annotations; nil without PodInfoDir.
@@ -200,7 +204,8 @@ func newPauseWatch(job Job) *pauseWatch {
 	if job.PodInfoDir == "" {
 		return nil
 	}
-	return &pauseWatch{file: filepath.Join(job.PodInfoDir, podAnnotationsFile)}
+	poll, grace := job.pauseTimes()
+	return &pauseWatch{file: filepath.Join(job.PodInfoDir, podAnnotationsFile), every: poll, grace: grace}
 }
 
 // start watches until stop. The run's context ends with ctx or when the
@@ -211,7 +216,7 @@ func (w *pauseWatch) start(ctx context.Context) (run, checks context.Context, st
 	}
 	run, w.endRun = context.WithCancel(ctx)
 	checks, w.pauseChecks = context.WithCancel(run)
-	ticker := time.NewTicker(pausePoll)
+	ticker := time.NewTicker(w.every)
 	quit := make(chan struct{})
 	go func() {
 		for {
@@ -231,8 +236,8 @@ func (w *pauseWatch) start(ctx context.Context) (run, checks context.Context, st
 			w.mu.Lock()
 			defer w.mu.Unlock()
 			w.done = true
-			if w.grace != nil {
-				w.grace.Stop()
+			if w.graceTimer != nil {
+				w.graceTimer.Stop()
 			}
 		})
 	}
@@ -260,18 +265,18 @@ func (w *pauseWatch) request(reason string) {
 		return
 	}
 	w.requested, w.reason = true, reason
-	slog.Info("Pausing at the next tool boundary", "reason", reason, "grace", pauseGrace.String())
+	slog.Info("Pausing at the next tool boundary", "reason", reason, "grace", w.grace.String())
 	if w.pauseChecks != nil {
 		w.pauseChecks()
 	}
-	w.grace = time.AfterFunc(pauseGrace, func() {
+	w.graceTimer = time.AfterFunc(w.grace, func() {
 		w.mu.Lock()
 		defer w.mu.Unlock()
 		if w.done {
 			return
 		}
 		w.hard = true
-		slog.Warn("Ending the run: it is still busy past the pause's grace", "grace", pauseGrace.String())
+		slog.Warn("Ending the run: it is still busy past the pause's grace", "grace", w.grace.String())
 		if w.endRun != nil {
 			w.endRun()
 		}
@@ -363,9 +368,12 @@ func claudeProject(dir string) string {
 	return regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(dir, "-")
 }
 
-// claudeConfigDir is Claude Code's config directory: CLAUDE_CONFIG_DIR, else
-// ~/.claude.
-func claudeConfigDir() (string, error) {
+// claudeConfigDir is Claude Code's config directory: the job's, else
+// CLAUDE_CONFIG_DIR, else ~/.claude.
+func claudeConfigDir(job Job) (string, error) {
+	if job.claudeConfigDir != "" {
+		return job.claudeConfigDir, nil
+	}
 	if config := os.Getenv("CLAUDE_CONFIG_DIR"); config != "" {
 		return config, nil
 	}
@@ -378,7 +386,8 @@ func claudeConfigDir() (string, error) {
 
 // restoreTranscript puts the checkpoint's transcript of session id where
 // Claude Code looks for it when a session in dir is resumed.
-func restoreTranscript(checkpointDir, id, dir string) error {
+func restoreTranscript(job Job, id, dir string) error {
+	checkpointDir := job.CheckpointDir
 	if id == "" || filepath.Base(id) != id || strings.HasPrefix(id, ".") {
 		return fmt.Errorf("the checkpoint's session ID %q is not a file name", id)
 	}
@@ -386,7 +395,7 @@ func restoreTranscript(checkpointDir, id, dir string) error {
 	if err != nil {
 		return err
 	}
-	config, err := claudeConfigDir()
+	config, err := claudeConfigDir(job)
 	if err != nil {
 		return err
 	}

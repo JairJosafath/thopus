@@ -23,6 +23,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/moby/patternmatcher"
@@ -67,7 +68,14 @@ func TestDockerContextHasEmbeddedFiles(t *testing.T) {
 	}
 
 	checked := map[string]bool{}
-	embedded := 0
+	// The subtests run in parallel and count what they find; the count is
+	// read once they all ended.
+	var embedded atomic.Int64
+	t.Cleanup(func() {
+		if embedded.Load() == 0 {
+			t.Error("go list found no embedded files; the test no longer sees the //go:embed directives")
+		}
+	})
 	for _, dockerfile := range dockerfiles {
 		rel, _ := filepath.Rel(root, dockerfile)
 		data, err := os.ReadFile(dockerfile)
@@ -90,6 +98,7 @@ func TestDockerContextHasEmbeddedFiles(t *testing.T) {
 			continue
 		}
 		t.Run(filepath.ToSlash(rel), func(t *testing.T) {
+			t.Parallel()
 			ignore := dockerfile + ".dockerignore"
 			if _, err := os.Stat(ignore); err != nil {
 				ignore = filepath.Join(root, ".dockerignore")
@@ -98,7 +107,7 @@ func TestDockerContextHasEmbeddedFiles(t *testing.T) {
 			pm := readIgnore(t, ignore)
 			for _, targets := range builds {
 				for _, file := range embedFiles(t, root, targets) {
-					embedded++
+					embedded.Add(1)
 					excluded, err := pm.MatchesOrParentMatches(file)
 					if err != nil {
 						t.Fatal(err)
@@ -111,9 +120,6 @@ func TestDockerContextHasEmbeddedFiles(t *testing.T) {
 			}
 		})
 		checked[filepath.ToSlash(rel)] = true
-	}
-	if embedded == 0 {
-		t.Fatal("go list found no embedded files; the test no longer sees the //go:embed directives")
 	}
 	for _, want := range []string{"Dockerfile", "ui/Dockerfile", "hack/agent/Dockerfile", "hack/session/Dockerfile"} {
 		if !checked[want] {

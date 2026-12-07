@@ -212,6 +212,7 @@ func TestEventsOnGitHub(t *testing.T) {
 }
 
 func webhookAsks(t *testing.T) {
+	t.Parallel()
 	x := newHooked(t)
 	hooks := x.gh.OrgWebhooks("acme")
 	if len(hooks) != 1 {
@@ -242,6 +243,7 @@ func webhookAsks(t *testing.T) {
 }
 
 func webhookHeals(t *testing.T) {
+	t.Parallel()
 	x := newHooked(t)
 	made := x.gh.OrgWebhooks("acme")[0]
 	// Somebody turns it off, narrows it and gives it a secret of their own.
@@ -269,6 +271,7 @@ func webhookHeals(t *testing.T) {
 }
 
 func webhookDuplicates(t *testing.T) {
+	t.Parallel()
 	x := newHooked(t)
 	const builds = "https://ci.example.com/hooks/build"
 	for _, at := range []string{"https://old.example.com" + eventsPath, builds,
@@ -289,6 +292,7 @@ func webhookDuplicates(t *testing.T) {
 }
 
 func webhookPing(t *testing.T) {
+	t.Parallel()
 	x := newHooked(t)
 	got := x.rcv.received()
 	if len(got) != 1 || got[0].Header("X-GitHub-Event") != "ping" {
@@ -301,6 +305,7 @@ func webhookPing(t *testing.T) {
 }
 
 func webhookDelivers(t *testing.T) {
+	t.Parallel()
 	x := newHooked(t)
 	const branch, tag = "feature", "v1.0.0"
 
@@ -358,6 +363,7 @@ func webhookDelivers(t *testing.T) {
 // token's own account. The webhook is each named repository's, of those
 // that exist.
 func userHooks(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gh := githubtest.New(t, "ada", hostToken)
 	h, err := (Client{}).Host(ports.Config{URL: gh.URL(), Owner: "ada", Credentials: ports.Credentials{Token: hostToken}})
@@ -422,6 +428,7 @@ func userHooks(t *testing.T) {
 }
 
 func noHooks(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gh := githubtest.New(t, "ada", hostToken)
 	hook := ports.EventHook{URL: "https://factory.example.com" + eventsPath, Secret: rand.Text(),

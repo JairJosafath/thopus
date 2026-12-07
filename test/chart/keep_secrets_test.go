@@ -64,6 +64,7 @@ const (
 	chartDir   = "../../dist/chart"
 )
 
+//nolint:paralleltest // the subtests set the same two Secrets in the Gitea namespace of one API server
 func TestKeepSecretsHook(t *testing.T) {
 	t.Parallel()
 	helm := os.Getenv("HELM")
@@ -121,7 +122,6 @@ func TestKeepSecretsHook(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Run("an install renders no hook", func(t *testing.T) {
-		t.Parallel()
 		makeSecrets(ctx, t, cs, map[string]string{"gitea-admin": release, "gitea-runner": release})
 		if out := render(t, false); out != "" {
 			t.Errorf("helm template renders %s on an install:\n%s", keepSource, out)
@@ -129,7 +129,6 @@ func TestKeepSecretsHook(t *testing.T) {
 	})
 
 	t.Run("an upgrade over Secrets Gitea's pod made renders no hook", func(t *testing.T) {
-		t.Parallel()
 		makeSecrets(ctx, t, cs, nil)
 		if out := render(t, true); out != "" {
 			t.Errorf("helm template renders %s with no Helm-owned Secret:\n%s", keepSource, out)

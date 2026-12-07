@@ -203,6 +203,7 @@ func TestParseAlertmanagerRefused(t *testing.T) {
 	})
 
 	t.Run("#64: a count of truncated alerts that is no count", func(t *testing.T) {
+		t.Parallel()
 		many := make([]string, 0, 150)
 		for i := range 150 {
 			many = append(many, fmt.Sprintf(`{"labels":{"alertname":"A%d"}}`, i))
@@ -219,6 +220,7 @@ func TestParseAlertmanagerRefused(t *testing.T) {
 	})
 
 	t.Run("more alerts than are read", func(t *testing.T) {
+		t.Parallel()
 		many := make([]string, 0, 150)
 		for i := range 150 {
 			many = append(many, fmt.Sprintf(`{"labels":{"alertname":"A%d"}}`, i))

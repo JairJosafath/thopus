@@ -54,7 +54,7 @@ func alertUnitSource(t *testing.T) (*AlertReceiver, string, client.Client) {
 		Data: map[string][]byte{model.AlertSecretKeyToken: []byte(token)}}
 	c := fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(src, secret).
 		WithStatusSubresource(&factoryv1beta1.AlertSource{}).Build()
-	return &AlertReceiver{Client: c, APIReader: c}, token, c
+	return &AlertReceiver{Client: c, APIReader: c, Deliveries: newAlertDeliveries()}, token, c
 }
 
 var alertUnitKey = types.NamespacedName{Namespace: "shop", Name: "alerts"}
@@ -76,7 +76,7 @@ func TestAlertReceiverAnswers(t *testing.T) {
 	a, token, _ := alertUnitSource(t)
 	h := a.Handler()
 	path := model.AlertsURL("", "shop", "alerts")
-	unauthorized := testutil.ToFloat64(alertDeliveries.WithLabelValues(alertUnauthorized))
+	unauthorized := testutil.ToFloat64(a.Deliveries.WithLabelValues(alertUnauthorized))
 	for _, tc := range []struct {
 		name, path, token, body string
 		want                    int
@@ -97,30 +97,34 @@ func TestAlertReceiverAnswers(t *testing.T) {
 			}
 		})
 	}
-	if got := testutil.ToFloat64(alertDeliveries.WithLabelValues(alertUnauthorized)) - unauthorized; got != 2 {
-		t.Errorf("unauthorized deliveries counted = %v, want 2", got)
-	}
-	first, counts := a.peek(alertUnitKey)
-	if first == nil || first.Name != "Disk full" || counts.Deliveries != 1 {
-		t.Fatalf("inbox = %+v, %+v; want the one signed delivery", first, counts)
-	}
-
-	// The inbox holds at most maxInboxAlerts: past it the sender retries.
-	for i := 1; i < maxInboxAlerts; i++ {
-		if !a.put(alertUnitKey, []model.Alert{{Key: fmt.Sprint(i)}}, 0) {
-			t.Fatalf("put %d refused", i)
+	// The subtests run in parallel, after this function returns: what they
+	// leave is checked once they all ended.
+	t.Cleanup(func() {
+		if got := testutil.ToFloat64(a.Deliveries.WithLabelValues(alertUnauthorized)) - unauthorized; got != 2 {
+			t.Errorf("unauthorized deliveries counted = %v, want 2", got)
 		}
-	}
-	if got := postAlert(h, path, token, `{"title":"one too many"}`); got != http.StatusServiceUnavailable {
-		t.Errorf("a delivery to a full inbox: status = %d, want 503", got)
-	}
-	a.mu.Lock()
-	a.closed = true
-	a.mu.Unlock()
-	a.forget(alertUnitKey)
-	if got := postAlert(h, path, token, `{"title":"Disk full"}`); got != http.StatusServiceUnavailable {
-		t.Errorf("a delivery once the receiver stopped: status = %d, want 503", got)
-	}
+		first, counts := a.peek(alertUnitKey)
+		if first == nil || first.Name != "Disk full" || counts.Deliveries != 1 {
+			t.Fatalf("inbox = %+v, %+v; want the one signed delivery", first, counts)
+		}
+
+		// The inbox holds at most maxInboxAlerts: past it the sender retries.
+		for i := 1; i < maxInboxAlerts; i++ {
+			if !a.put(alertUnitKey, []model.Alert{{Key: fmt.Sprint(i)}}, 0) {
+				t.Fatalf("put %d refused", i)
+			}
+		}
+		if got := postAlert(h, path, token, `{"title":"one too many"}`); got != http.StatusServiceUnavailable {
+			t.Errorf("a delivery to a full inbox: status = %d, want 503", got)
+		}
+		a.mu.Lock()
+		a.closed = true
+		a.mu.Unlock()
+		a.forget(alertUnitKey)
+		if got := postAlert(h, path, token, `{"title":"Disk full"}`); got != http.StatusServiceUnavailable {
+			t.Errorf("a delivery once the receiver stopped: status = %d, want 503", got)
+		}
+	})
 }
 
 // A body that isn't the type's shape is answered with a fixed message: the
@@ -197,7 +201,7 @@ func TestAlertReceiverStops(t *testing.T) {
 			defer stop()
 			a.SignalContext = signal
 			a.put(alertUnitKey, []model.Alert{{Key: "a"}, {Key: "b"}}, 0)
-			before := testutil.ToFloat64(alertDeliveries.WithLabelValues(alertDropped))
+			before := testutil.ToFloat64(a.Deliveries.WithLabelValues(alertDropped))
 			run, cancel := context.WithCancel(context.Background())
 			if tc.signal {
 				stop()
@@ -206,7 +210,7 @@ func TestAlertReceiverStops(t *testing.T) {
 			if err := a.Start(run); err != nil {
 				t.Fatal(err)
 			}
-			if got := testutil.ToFloat64(alertDeliveries.WithLabelValues(alertDropped)) - before; got != tc.dropped {
+			if got := testutil.ToFloat64(a.Deliveries.WithLabelValues(alertDropped)) - before; got != tc.dropped {
 				t.Errorf("dropped = %v, want %v", got, tc.dropped)
 			}
 			if q, _ := a.peek(alertUnitKey); q != nil {

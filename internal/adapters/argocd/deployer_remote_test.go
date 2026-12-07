@@ -250,6 +250,7 @@ func TestCopyImage(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+			s := s // its own CopyImage: the subtests run in parallel
 			s.CopyImage = tc.copy
 			_, err := copyImage(context.Background(), tt, cfg, s)
 			if tc.wantKind != nil && !errors.Is(err, tc.wantKind) {
@@ -272,6 +273,8 @@ func TestCopyImage(t *testing.T) {
 	}
 
 	t.Run("copies under the path with the Secret's login", func(t *testing.T) {
+		t.Parallel()
+		s := s
 		var got ports.ImageRegistry
 		var gotRepo, gotTag string
 		s.CopyImage = func(_ context.Context, to ports.ImageRegistry, repository, tag string) error {
@@ -292,6 +295,8 @@ func TestCopyImage(t *testing.T) {
 	})
 
 	t.Run("plain HTTP and the flat layout (#1770)", func(t *testing.T) {
+		t.Parallel()
+		s := s
 		lab := remoteTarget("argocd", nil)
 		lab.Settings[model.ArgoCDSettingImageRegistry] = "registry.lab:5000"
 		lab.Settings[model.ArgoCDSettingImageRegistryInsecure] = "true"

@@ -241,6 +241,8 @@ func TestBranchRulesetsOnGitHub(t *testing.T) {
 
 // TestProtectOnGitHub covers #75: what ProtectBranch and ProtectTags leave on
 // GitHub, again and for a second branch, and who may.
+//
+//nolint:paralleltest // a sequence: each subtest protects on top of the rules the one before it left
 func TestProtectOnGitHub(t *testing.T) {
 	t.Parallel()
 	s := newShop(t)
@@ -269,7 +271,6 @@ func TestProtectOnGitHub(t *testing.T) {
 	}
 
 	t.Run("a second rule replaces the first in the one ruleset and in the variable", func(t *testing.T) {
-		t.Parallel()
 		if err := s.h.ProtectBranch(s.ctx, s.repo, ports.DefaultBranch, second); err != nil {
 			t.Fatal(err)
 		}
@@ -285,7 +286,6 @@ func TestProtectOnGitHub(t *testing.T) {
 	})
 
 	t.Run("a second branch and the tags get rulesets of their own, once", func(t *testing.T) {
-		t.Parallel()
 		for range 2 {
 			if err := s.h.ProtectBranch(s.ctx, s.repo, "release", release); err != nil {
 				t.Fatal(err)
@@ -309,7 +309,6 @@ func TestProtectOnGitHub(t *testing.T) {
 	})
 
 	t.Run("the rule read back is the one protected, and none for a branch never fenced", func(t *testing.T) {
-		t.Parallel()
 		got, err := s.h.(*host).branchRule(s.ctx, s.repo, ports.DefaultBranch)
 		want := ports.BranchRule{StatusContexts: second.StatusContexts, ProtectedPaths: second.ProtectedPaths}
 		if err != nil || !reflect.DeepEqual(got, want) {
@@ -321,7 +320,6 @@ func TestProtectOnGitHub(t *testing.T) {
 	})
 
 	t.Run("an account that administers nothing can't fence a branch", func(t *testing.T) {
-		t.Parallel()
 		before := s.gh.Rulesets("acme", "shop")
 		grace := s.as(t, "grace")
 		err := grace.ProtectBranch(s.ctx, s.repo, "task/a", ports.BranchRule{})
@@ -337,50 +335,84 @@ func TestProtectOnGitHub(t *testing.T) {
 	})
 }
 
+// protectedShop is the shop with main under mergeRule.
+func protectedShop(t *testing.T) shop {
+	t.Helper()
+	s := newShop(t)
+	if err := s.h.ProtectBranch(s.ctx, s.repo, ports.DefaultBranch, mergeRule); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
 // TestMergeRuleOnGitHub covers #75: GitHub holds no pull request to a
 // branch's protected paths or to checks named by a pattern, and lets the
 // operator past its own ruleset, so MergePullRequest checks the rule itself
 // and ForceMergePullRequest doesn't.
 func TestMergeRuleOnGitHub(t *testing.T) {
 	t.Parallel()
-	s := newShop(t)
-	if err := s.h.ProtectBranch(s.ctx, s.repo, ports.DefaultBranch, mergeRule); err != nil {
-		t.Fatal(err)
+	for _, tc := range []struct {
+		name string
+		run  func(shop, *testing.T)
+	}{
+		{"a check must have passed on the head: none, a running one and a failed one refuse", shop.mergeNeedsCheck},
+		{"a commit status passes a rule as a check run does", shop.mergeTakesStatus},
+		{"a protected path refuses, by name, a rename's old path too; a forced merge goes through", shop.mergeRefusesProtectedPath},
+		{"a forced merge needs no check either, and still the head it was given", shop.forcedMerge},
+		// Anyone with write access sets an Actions variable through GitHub's
+		// API; only an administrator a ruleset, whose name says which rule holds.
+		{"a rule someone weakened or removed refuses the merge until the branch is protected again", shop.tamperedRule},
+		{"a branch never protected merges unchecked", shop.unprotectedBranch},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tc.run(protectedShop(t), t)
+		})
 	}
-	t.Run("a check must have passed on the head: none, a running one and a failed one refuse", s.mergeNeedsCheck)
-	t.Run("a commit status passes a rule as a check run does", s.mergeTakesStatus)
-	t.Run("a protected path refuses, by name, a rename's old path too; a forced merge goes through", s.mergeRefusesProtectedPath)
-	t.Run("a forced merge needs no check either, and still the head it was given", s.forcedMerge)
-	// Anyone with write access sets an Actions variable through GitHub's
-	// API; only an administrator a ruleset, whose name says which rule holds.
-	t.Run("a rule someone weakened or removed refuses the merge until the branch is protected again", s.tamperedRule)
-	t.Run("a branch never protected merges unchecked", s.unprotectedBranch)
 }
 
 // TestPullRequestsOnGitHub covers #75: reviews, comments, a branch behind
 // its base, a pull request's size and commits, and closing one.
 func TestPullRequestsOnGitHub(t *testing.T) {
 	t.Parallel()
-	s := newShop(t)
-	t.Run("reviews: who, what, of which commit; stale, dismissed and unsent ones", s.reviews)
-	t.Run("a comment lands on the pull request", s.comment)
-	t.Run("its size, behind its base until updated, its commits before and after the merge", s.sizeBehindCommits)
-	t.Run("a closed pull request is closed, not merged, and its branch opens a new one", s.closed)
-	t.Run("a branch with nothing its base lacks opens none, with GitHub's words", s.emptyBranch)
-	t.Run("a pull request the repository lacks is not found, whatever is asked of it", s.missingPull)
+	for _, tc := range []struct {
+		name string
+		run  func(shop, *testing.T)
+	}{
+		{"reviews: who, what, of which commit; stale, dismissed and unsent ones", shop.reviews},
+		{"a comment lands on the pull request", shop.comment},
+		{"its size, behind its base until updated, its commits before and after the merge", shop.sizeBehindCommits},
+		{"a closed pull request is closed, not merged, and its branch opens a new one", shop.closed},
+		{"a branch with nothing its base lacks opens none, with GitHub's words", shop.emptyBranch},
+		{"a pull request the repository lacks is not found, whatever is asked of it", shop.missingPull},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tc.run(newShop(t), t)
+		})
+	}
 }
 
 // TestStatusesOnGitHub covers #75: commit statuses and check runs read as
 // one list of checks by context.
 func TestStatusesOnGitHub(t *testing.T) {
 	t.Parallel()
-	s := newShop(t)
-	t.Run("a check run's state: pending until done, then its conclusion", s.checkRunStates)
-	t.Run("the worst check decides, and its page is the one to open", s.worstCheck)
-	t.Run("the latest status and run of a context count, by branch as by commit", s.latestCheck)
-	t.Run("a description longer than GitHub takes is cut, not refused", s.longDescription)
-	t.Run("more checks than a page are all read", s.manyChecks)
-	t.Run("a commit the repository lacks is an error", s.missingCommit)
+	for _, tc := range []struct {
+		name string
+		run  func(shop, *testing.T)
+	}{
+		{"a check run's state: pending until done, then its conclusion", shop.checkRunStates},
+		{"the worst check decides, and its page is the one to open", shop.worstCheck},
+		{"the latest status and run of a context count, by branch as by commit", shop.latestCheck},
+		{"a description longer than GitHub takes is cut, not refused", shop.longDescription},
+		{"more checks than a page are all read", shop.manyChecks},
+		{"a commit the repository lacks is an error", shop.missingCommit},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tc.run(newShop(t), t)
+		})
+	}
 }
 
 // TestReleasesOnGitHub covers #75: a draft release, an asset that is not the
@@ -389,10 +421,19 @@ func TestReleasesOnGitHub(t *testing.T) {
 	t.Parallel()
 	s := newShop(t)
 
-	t.Run("a draft has no tag yet and is found all the same", func(t *testing.T) {
+	// draft is a shop of its own with a draft release v2.0.0.
+	draft := func(t *testing.T) shop {
+		t.Helper()
+		s := newShop(t)
 		if err := s.gh.AddRelease("acme", "shop", "v2.0.0", s.head, "Soon", "app.tar.gz", "the app", true); err != nil {
 			t.Fatal(err)
 		}
+		return s
+	}
+
+	t.Run("a draft has no tag yet and is found all the same", func(t *testing.T) {
+		t.Parallel()
+		s := draft(t)
 		rel, err := s.h.GetRelease(s.ctx, s.repo, "v2.0.0")
 		if err != nil || rel == nil || !rel.Draft || rel.Tag != "v2.0.0" || rel.Body != "Soon" || len(rel.Assets) != 1 {
 			t.Fatalf("GetRelease() of a draft = %+v, %v", rel, err)
@@ -407,6 +448,7 @@ func TestReleasesOnGitHub(t *testing.T) {
 
 	t.Run("an asset that is not the size its release says is refused", func(t *testing.T) {
 		t.Parallel()
+		s := draft(t)
 		rel, err := s.h.GetRelease(s.ctx, s.repo, "v2.0.0")
 		if err != nil || rel == nil {
 			t.Fatal(rel, err)
@@ -426,6 +468,7 @@ func TestReleasesOnGitHub(t *testing.T) {
 	})
 
 	t.Run("a body that is short or long of its size fails as it is read", func(t *testing.T) {
+		t.Parallel()
 		for name, tt := range map[string]struct {
 			sent string
 			size int64

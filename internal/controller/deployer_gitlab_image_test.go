@@ -101,13 +101,13 @@ func (r *gitlabImageRig) target(path, tagPrefix string) (*gitlabtest.Project, po
 
 func TestGitLabDeployerImage(t *testing.T) {
 	t.Parallel()
-	r := newGitLabImageRig(t)
-	ctx, d, reg := r.ctx, r.d, r.reg
-	pushed, target := r.pushed, r.target
 
 	t.Run("the image reaches the project's registry by digest, the release names it and State reports it",
 		func(t *testing.T) {
 			t.Parallel()
+			r := newGitLabImageRig(t)
+			ctx, d, reg := r.ctx, r.d, r.reg
+			pushed, target := r.pushed, r.target
 			p, tg := target("Acme/Shop", "orders-api-")
 			s, digest := pushed(t, "ns/orders-api", "v1.0.0")
 			shipUntilDeployed(t, d, tg, s)
@@ -141,6 +141,10 @@ func TestGitLabDeployerImage(t *testing.T) {
 		})
 
 	t.Run("an empty tagPrefix gives the image the project's path", func(t *testing.T) {
+		t.Parallel()
+		r := newGitLabImageRig(t)
+		ctx, d, reg := r.ctx, r.d, r.reg
+		pushed, target := r.pushed, r.target
 		_, tg := target("acme/orders-web", "")
 		s, digest := pushed(t, "ns/orders-web", "v2.0.0")
 		shipUntilDeployed(t, d, tg, s)
@@ -164,6 +168,9 @@ func TestGitLabDeployerImage(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+			r := newGitLabImageRig(t)
+			ctx, d, reg := r.ctx, r.d, r.reg
+			pushed, target := r.pushed, r.target
 			p, tg := target(tc.project, tc.app+"-")
 			p.Scopes = tc.scopes
 			s, digest := pushed(t, "ns/"+tc.app, "v1.0.0")
@@ -179,6 +186,10 @@ func TestGitLabDeployerImage(t *testing.T) {
 	}
 
 	t.Run("another digest under the tag is TagTaken, naming the image", func(t *testing.T) {
+		t.Parallel()
+		r := newGitLabImageRig(t)
+		ctx, d, reg := r.ctx, r.d, r.reg
+		pushed, target := r.pushed, r.target
 		p, tg := target("acme/billing", "billing-")
 		other, _ := pushed(t, "ns/billing-old", "v1.0.0")
 		if err := other.CopyImage(ctx, ports.ImageRegistry{Host: reg.host}, "acme/billing/billing", "v1.0.0"); err != nil {
@@ -196,6 +207,10 @@ func TestGitLabDeployerImage(t *testing.T) {
 	})
 
 	t.Run("a copy that fails to write is unreachable", func(t *testing.T) {
+		t.Parallel()
+		r := newGitLabImageRig(t)
+		ctx, d := r.ctx, r.d
+		pushed, target := r.pushed, r.target
 		_, tg := target("acme/refused", "x-")
 		s, _ := pushed(t, "ns/refused", "v1.0.0")
 		s.CopyImage = func(context.Context, ports.ImageRegistry, string, string) error {
@@ -211,12 +226,12 @@ func TestGitLabDeployerImage(t *testing.T) {
 // image: the project doesn't take it, or there is nothing to ship at all.
 func TestGitLabDeployerImageSkipped(t *testing.T) {
 	t.Parallel()
-	r := newGitLabImageRig(t)
-	ctx, d, reg := r.ctx, r.d, r.reg
-	pushed, withFile, target := r.pushed, r.withFile, r.target
 
 	t.Run("a project with its registry off ships without an image", func(t *testing.T) {
 		t.Parallel()
+		r := newGitLabImageRig(t)
+		ctx, d, reg := r.ctx, r.d, r.reg
+		pushed, withFile, target := r.pushed, r.withFile, r.target
 		p, tg := target("acme/stock", "stock-")
 		p.RegistryEnabled = false
 		s, _ := pushed(t, "ns/stock", "v1.0.0")
@@ -234,6 +249,9 @@ func TestGitLabDeployerImageSkipped(t *testing.T) {
 	t.Run("a project whose registry prefix names no path ships without an image (review of #1806)",
 		func(t *testing.T) {
 			t.Parallel()
+			r := newGitLabImageRig(t)
+			ctx, d, reg := r.ctx, r.d, r.reg
+			pushed, withFile, target := r.pushed, r.withFile, r.target
 			p, tg := target("acme/ledger", "ledger-")
 			p.RegistryHost = "" // the prefix is "/acme/ledger": no host, as an instance without a registry gives
 			s, _ := pushed(t, "ns/ledger", "v1.0.0")
@@ -253,6 +271,9 @@ func TestGitLabDeployerImageSkipped(t *testing.T) {
 
 	t.Run("a shipment with nothing to publish fails before GitLab is asked (review of #1806)", func(t *testing.T) {
 		t.Parallel()
+		r := newGitLabImageRig(t)
+		ctx, d := r.ctx, r.d
+		target := r.target
 		_, tg := target("acme/empty", "empty-")
 		tg.Secret[model.GitLabSecretToken] = []byte("glpat-wrong")
 		s := ports.Shipment{App: "ns/empty", DisplayName: "Empty", Version: "v1.0.0",
@@ -280,12 +301,15 @@ func TestGitLabDeployerImageSkipped(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+			r := newGitLabImageRig(t)
+			ctx, d, reg := r.ctx, r.d, r.reg
+			pushed, withFile, target := r.pushed, r.withFile, r.target
 			p, tg := target(tc.project, tc.app+"-")
 			p.Scopes = tc.scopes
 			s, _ := pushed(t, "ns/"+tc.app, "v1.0.0")
 			puts := reg.puts.Load()
 			var logged strings.Builder
-			ctx := logr.NewContext(ctx, funcr.New(func(prefix, args string) {
+			ctx = logr.NewContext(ctx, funcr.New(func(prefix, args string) {
 				logged.WriteString(prefix + " " + args + "\n")
 			}, funcr.Options{}))
 			shipUntilDeployedIn(ctx, t, d, tg, withFile(s))

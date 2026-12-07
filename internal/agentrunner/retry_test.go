@@ -92,13 +92,11 @@ func TestNetworkRetryWaitsOutAGiteaRestart(t *testing.T) {
 }
 
 func TestRunWithTheGitHostUnreachableIsInterrupted(t *testing.T) {
-	delays := networkRetryDelays
-	networkRetryDelays = []time.Duration{time.Millisecond}
-	t.Cleanup(func() { networkRetryDelays = delays })
-
+	t.Parallel()
 	// Nothing listens on port 1: the clone can't connect.
-	got := Run(context.Background(), testJob(t, "http://127.0.0.1:1/apps/photo-editor.git", RoleImplement, 1),
-		failingAgent{err: errors.New("never runs")}, t.TempDir())
+	job := testJob(t, "http://127.0.0.1:1/apps/photo-editor.git", RoleImplement, 1)
+	job.retryDelays = []time.Duration{time.Millisecond}
+	got := Run(context.Background(), job, failingAgent{err: errors.New("never runs")}, t.TempDir())
 	if !got.Interrupted || got.Unavailable || !unreachableHost(got.Error) {
 		t.Errorf("Run() = %+v, want an interrupted run whose Git host stayed unreachable", got)
 	}

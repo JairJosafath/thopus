@@ -283,6 +283,7 @@ func TestGitHubDeployerRollback(t *testing.T) {
 
 	t.Run("a pin to an older release on a target that never takes Latest is Deployed at once (#1445)",
 		func(t *testing.T) {
+			t.Parallel()
 			gh.addRepository("acme/orders-lib", "t0ken")
 			target := ports.Target{Name: "ns/lib", Member: model.DeployMemberGitHub,
 				Settings: map[string]string{model.GitHubSettingRepository: "acme/orders-lib",

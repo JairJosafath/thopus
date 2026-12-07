@@ -430,6 +430,7 @@ func TestStandardUpdateBodyLeftOut(t *testing.T) {
 	}
 
 	t.Run("a long diff is cut", func(t *testing.T) {
+		t.Parallel()
 		diff := make([]string, 0, 300)
 		diff = append(diff, "@@ -1,300 +1,300 @@")
 		for n := range 299 {
@@ -443,6 +444,7 @@ func TestStandardUpdateBodyLeftOut(t *testing.T) {
 	})
 
 	t.Run("a body past its bound names the rest", func(t *testing.T) {
+		t.Parallel()
 		files := make([]LeftOutFile, 0, 40)
 		for n := range 40 {
 			diff := make([]string, 0, 200)
@@ -464,6 +466,7 @@ func TestStandardUpdateBodyLeftOut(t *testing.T) {
 	})
 
 	t.Run("a body past its bound names as many files as fit", func(t *testing.T) {
+		t.Parallel()
 		files := make([]LeftOutFile, 0, 3000)
 		for n := range 3000 {
 			files = append(files, LeftOutFile{Path: fmt.Sprintf("docs/a-long-directory-name/file-%d.md", n), Ref: "v1.1.6",
@@ -480,6 +483,7 @@ func TestStandardUpdateBodyLeftOut(t *testing.T) {
 	})
 
 	t.Run("a body with thousands of files keeps every section within its bound", func(t *testing.T) {
+		t.Parallel()
 		many := func(dir string) []string {
 			paths := make([]string, 0, 3000)
 			for n := range 3000 {

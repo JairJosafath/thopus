@@ -139,6 +139,7 @@ func TestBuildWritesLicense(t *testing.T) {
 	})
 
 	t.Run("a layer writing LICENSE while a license is set fails with the path", func(t *testing.T) {
+		t.Parallel()
 		in := ordersAPI
 		in.License = License{ID: "MIT", Holder: "Webshop", Year: 2026}
 		layers := webshopLayers()
@@ -153,6 +154,7 @@ func TestBuildWritesLicense(t *testing.T) {
 	})
 
 	t.Run("an id without a text fails", func(t *testing.T) {
+		t.Parallel()
 		in := ordersAPI
 		in.License = License{ID: "WTFPL", Holder: "Webshop", Year: 2026}
 		if _, err := Build(in, webshopLayers(), Options{}); err == nil || !strings.Contains(err.Error(), "WTFPL") {
