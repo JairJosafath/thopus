@@ -9,7 +9,10 @@ name: Verify Release
 # highest published release below this one, hack/previous-release.sh: a tag
 # whose release failed is skipped) the same way and then `helm upgrade`s it to
 # this one, as an install that already runs a release would. The first release
-# has no previous one: the upgrade is skipped and says so. "multinode" is
+# has no previous one: the upgrade is skipped and says so, as it is when an API
+# break lies between the two (test/compat/breaks.txt, hack/upgrade-break.sh:
+# a release the owner let break the API with no migration, such as v0.33.0,
+# #477); a from given by hand is checked all the same. "multinode" is
 # install on a Kind cluster of one control-plane and two workers
 # (hack/kind-multinode.yaml, #125): the chart's Gitea alone on the
 # control-plane, so no sandbox or CI job runs on its node; no image is
@@ -101,9 +104,24 @@ jobs:
             prev=$FROM_INPUT skipped=
             [ "$prev" != "$TAG" ] || echo "::notice::from is $TAG itself: the upgrade check upgrades $TAG to $TAG"
           fi
+          # No install upgrades across an API break the owner made with no
+          # migration (test/compat/breaks.txt): v0.33.0 replaced the C4
+          # kinds, so v0.32.0's Crews lost their Container and its check
+          # failed on them (#477). A from given by hand is checked as given.
+          nopath=
+          if [ -n "$prev" ] && [ -z "$FROM_INPUT" ]; then
+            brk=$(hack/upgrade-break.sh "$prev" "$TAG")
+            if [ -n "$brk" ]; then
+              nopath="$TAG has no upgrade path from $prev: ${brk%% *} broke the API with no migration (${brk#* })"
+              prev=
+            fi
+          fi
           checks=$(jq -cn --arg tag "$TAG" '[{check: "install", from: $tag, name: "Install the release on Kind"},
             {check: "multinode", from: $tag, name: "Install the release on three Kind nodes"}]')
-          if [ -z "$prev" ]; then
+          if [ -n "$nopath" ]; then
+            echo "::notice::$nopath, so the upgrade check is skipped"
+            echo "$nopath: the upgrade check is skipped (test/compat/breaks.txt)." >>"$GITHUB_STEP_SUMMARY"
+          elif [ -z "$prev" ]; then
             echo "::notice::$TAG is the first release: there is no published one before it to upgrade from, so the upgrade check is skipped"
             echo "No release before $TAG: the upgrade check is skipped." >>"$GITHUB_STEP_SUMMARY"
           else

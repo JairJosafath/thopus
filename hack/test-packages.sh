@@ -81,7 +81,8 @@ say() { echo "make test: $*" >&2; }
 # the agent image's harness lockfile its Dockerfile copies:
 # TestDockerContextHasCopiedFiles. The
 # tests of test/chart read the Release and Verify Release workflows, the
-# guide and the UI's Dockerfile; those of internal/model the CloudFormation
+# guide, the UI's Dockerfile and the API breaks Verify Release upgrades no
+# install across (#477); those of internal/model the CloudFormation
 # adapter's testdata and the report fixture the UI's tests share with them
 # (#66), which cmd/thopus-session's read too, for thopus-session report's
 # mapping, and test/e2e/standin the e2e fixtures. internal/scaffold's read
@@ -112,6 +113,9 @@ declare -A readers=(
   [hack/drop-kind.sh]="test/chart"
   [hack/stuck-pods.sh]="test/chart"
   [hack/gitea-job-logs.sh]="test/chart"
+  [hack/previous-release.sh]="test/chart"
+  [hack/upgrade-break.sh]="test/chart"
+  [test/compat/breaks.txt]="test/chart"
   [hack/boilerplate.go.txt]="hack/template-go-kubebuilder internal/scaffold"
   [hack/toolchain-go/Dockerfile]="cmd internal/scaffold"
   [Makefile]="internal/scaffold"
