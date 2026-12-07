@@ -2621,6 +2621,14 @@ not in the schema: a reason may be renamed or removed, and the release that
 does it lists the pull request under *Changed*, marked Breaking, by its title,
 so the title of such a pull request names the old and the new reason.
 
+**A break by the owner's word** is the one exception: a release the owner lets
+break these rules with no migration names itself in `test/compat/breaks.txt`
+with why, and no install upgrades across it. v0.33.0 is one: Unit and
+Problem replaced the C4 kinds, deleted, not converted
+([plans/done/ontology.md](plans/done/ontology.md), "Non-goals"). Verify
+Release checks no upgrade across a break (`hack/upgrade-break.sh`, #477); it
+checks the next release's upgrade from the break on.
+
 **Across versions** ([plans/done/api-versions.md](plans/done/api-versions.md), #1082).
 `v1alpha1` was dropped before the first release without the 90 days
 below ([plans/done/drop-v1alpha1.md](plans/done/drop-v1alpha1.md), #1963):

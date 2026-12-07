@@ -1,0 +1,8 @@
+# Releases that broke the API by the owner's word, with no migration: an
+# install of a release below one can't upgrade to it or past it, so Verify
+# Release checks no upgrade across one (docs/design.md, "Compatibility";
+# hack/upgrade-break.sh). One a line: the release, then why, as its release
+# notes say. A pull request that breaks the API this way adds the next
+# release's line here, where review sees it.
+
+v0.33.0  Unit and Problem replace the C4 kinds with no migration (#499, #508)
