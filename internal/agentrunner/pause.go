@@ -179,14 +179,15 @@ func guardPause(stdin io.Reader, stdout io.Writer, annotations, stopped, checkpo
 	return json.NewEncoder(stdout).Encode(map[string]any{"continue": false, "stopReason": pauseStopReason(reason)})
 }
 
-// pauseWatch is a run's view of the pause: it reads the annotations every
-// every and when an agent call or check asks. A request stays for the
-// rest of the run. With it, the checks' context ends at once, and the run's
-// context grace later. A nil pauseWatch never pauses.
+// pauseWatch is a run's view of the pause: it reads the annotations once
+// each interval of every, and when an agent call or check asks. A request
+// stays for the rest of the run. With it, the checks' context ends at once,
+// and the run's context grace later. A nil pauseWatch never pauses.
 type pauseWatch struct {
-	file  string
-	every time.Duration
-	grace time.Duration
+	file string
+	// every is how often it reads the annotations; grace how long a pause
+	// waits for a tool boundary.
+	every, grace time.Duration
 
 	mu        sync.Mutex
 	requested bool

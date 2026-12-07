@@ -33,7 +33,7 @@ func TestCronNext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	at := func(loc *time.Location, s string) time.Time {
+	at := func(t *testing.T, loc *time.Location, s string) time.Time {
 		t.Helper()
 		v, err := time.ParseInLocation("2006-01-02 15:04", s, loc)
 		if err != nil {
@@ -73,8 +73,8 @@ func TestCronNext(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, ok := cron.Next(at(tt.loc, tt.after), tt.loc)
-			if want := at(tt.loc, tt.want); !ok || !got.Equal(want) {
+			got, ok := cron.Next(at(t, tt.loc, tt.after), tt.loc)
+			if want := at(t, tt.loc, tt.want); !ok || !got.Equal(want) {
 				t.Errorf("Next(%s) = %s, %v; want %s", tt.after, got.Format("2006-01-02 15:04 MST"), ok, want.Format("2006-01-02 15:04 MST"))
 			}
 		})

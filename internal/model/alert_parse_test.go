@@ -458,7 +458,7 @@ func sentryAlertBody(event string) []byte {
 
 func TestParseSentryShapes(t *testing.T) {
 	t.Parallel()
-	one := func(resource string, body []byte) Alert {
+	one := func(t *testing.T, resource string, body []byte) Alert {
 		t.Helper()
 		alerts, err := ParseSentry(resource, body, AlertLabels{})
 		if err != nil || len(alerts) != 1 {
@@ -466,26 +466,26 @@ func TestParseSentryShapes(t *testing.T) {
 		}
 		return alerts[0]
 	}
-	recorded := one(SentryResourceIssueAlert, alertFixture(t, "sentry-issue-alert.json"))
+	recorded := one(t, SentryResourceIssueAlert, alertFixture(t, "sentry-issue-alert.json"))
 
 	t.Run("every event of an issue is the same alert", func(t *testing.T) {
 		t.Parallel()
-		other := one(SentryResourceIssueAlert, sentryAlertBody(`"issue_id":1117540176,"title":"another title",
+		other := one(t, SentryResourceIssueAlert, sentryAlertBody(`"issue_id":1117540176,"title":"another title",
 			"event_id":"ffff","url":"https://sentry.io/api/0/projects/test-org/other/events/ffff/"`))
 		if other.Key != recorded.Key {
 			t.Errorf("key %q, want the issue's %q whatever the event, title and the id's JSON type",
 				other.Key, recorded.Key)
 		}
-		if next := one(SentryResourceIssueAlert, sentryAlertBody(`"issue_id":"1117540177"`)); next.Key == recorded.Key {
+		if next := one(t, SentryResourceIssueAlert, sentryAlertBody(`"issue_id":"1117540177"`)); next.Key == recorded.Key {
 			t.Error("another issue has the same key")
 		}
 	})
 
 	t.Run("an event that names no issue is told apart by project and title", func(t *testing.T) {
 		t.Parallel()
-		a := one(SentryResourceIssueAlert, sentryAlertBody(`"title":"T","project":7`))
-		b := one(SentryResourceIssueAlert, sentryAlertBody(`"title":"T","project":7,"event_id":"x"`))
-		c := one(SentryResourceIssueAlert, sentryAlertBody(`"title":"U","project":7`))
+		a := one(t, SentryResourceIssueAlert, sentryAlertBody(`"title":"T","project":7`))
+		b := one(t, SentryResourceIssueAlert, sentryAlertBody(`"title":"T","project":7,"event_id":"x"`))
+		c := one(t, SentryResourceIssueAlert, sentryAlertBody(`"title":"U","project":7`))
 		if a.Key != b.Key || a.Key == c.Key || a.Project != "7" {
 			t.Errorf("keys %q, %q, %q and project %q", a.Key, b.Key, c.Key, a.Project)
 		}
@@ -536,7 +536,7 @@ func TestParseSentryShapes(t *testing.T) {
 
 	t.Run("fields of the wrong type are missing fields", func(t *testing.T) {
 		t.Parallel()
-		a := one(SentryResourceIssueAlert, sentryAlertBody(`"issue_id":{"a":1},"title":["x"],"tags":"none",
+		a := one(t, SentryResourceIssueAlert, sentryAlertBody(`"issue_id":{"a":1},"title":["x"],"tags":"none",
 			"url":7,"web_url":null,"datetime":true,"timestamp":"1e400","project":{"slug":"p"},"culprit":false`))
 		if a.Name != unnamedAlert || a.URL != "" || !a.StartsAt.IsZero() || a.Labels != nil || a.Project != "" ||
 			a.Summary != "false" {

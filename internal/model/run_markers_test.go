@@ -450,7 +450,7 @@ func TestOutsideTriage311(t *testing.T) {
 		t.Fatal(err)
 	}
 	rules := OutsideRules(operator, account, time.Hour, 5*time.Minute)
-	read := func(author, text string) RunState {
+	read := func(t *testing.T, author, text string) RunState {
 		t.Helper()
 		claim := marker(t, MarkerClaim, "s1")
 		done, err := DoneMarker("s1", "", "", text)
@@ -471,7 +471,7 @@ func TestOutsideTriage311(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			run := read(account, text)
+			run := read(t, account, text)
 			if !run.Done || run.Interrupted || run.Result == nil || run.Result.Role != RoleTriager {
 				t.Fatalf("#311 the outside triager's done reads %+v", run)
 			}
@@ -488,7 +488,7 @@ func TestOutsideTriage311(t *testing.T) {
 			}
 		})
 	}
-	if run := read("someone-else", `{"decision": "ready", "reason": "r", "criteria": ["c"]}`); run.Done {
+	if run := read(t, "someone-else", `{"decision": "ready", "reason": "r", "criteria": ["c"]}`); run.Done {
 		t.Errorf("#311 a done from another account counted: %+v", run.Result)
 	}
 }
