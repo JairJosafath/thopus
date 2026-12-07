@@ -23,6 +23,9 @@ import (
 	"time"
 )
 
+// shopGit is the GitProvider of happyCurrent's Units.
+var shopGit = happyCurrent().GitProvider
+
 func TestLayoutDefaultsToMonorepo504(t *testing.T) {
 	for _, tc := range []struct{ problem, project, want string }{
 		{"", "", LayoutMonorepo},
@@ -47,7 +50,7 @@ func TestLayoutDefaultsToMonorepo504(t *testing.T) {
 // unitDoc is a plan's Unit on go-service, with extra lines under spec.
 func unitDoc(name, extra string) string {
 	return "---\napiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: " + name +
-		"\nspec:\n  type: service\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: go-service}\n" + extra
+		"\nspec:\n  type: service\n  gitProviderRef: {name: " + shopGit + "}\n  frameworkRef: {name: go-service}\n" + extra
 }
 
 func placesOf(plan Plan) map[string]*PlanPlace {
@@ -61,7 +64,7 @@ func placesOf(plan Plan) map[string]*PlanPlace {
 func TestLayOutPlacesNewUnits504(t *testing.T) {
 	current := happyCurrent()
 	current.Objects = append(current.Objects, PlanObject{Kind: KindUnit, Name: "orders", Problem: "shop",
-		Type: TypeService, GitProvider: "gitea", Framework: "go-service", Standard: "go-standard",
+		Type: TypeService, GitProvider: shopGit, Framework: "go-service", Standard: "go-standard",
 		Place: &PlanPlace{Repository: "shop-core", Path: "orders"}})
 	files := map[string]string{PlanChoicesFile: "- More\n", PlanModelFile: happyModel +
 		unitDoc("orders", "  standardRef: {name: go-standard}\n") +
@@ -130,12 +133,12 @@ func TestCheckPlanRefusesPlacesThatBreakTheLayout504(t *testing.T) {
 			current := happyCurrent()
 			current.Layout = tc.layout
 			current.Objects = append(current.Objects, PlanObject{Kind: KindUnit, Name: "site", Problem: "shop",
-				Type: TypeStaticSite, GitProvider: "gitea", Framework: "react-site", Standard: "web-standard",
+				Type: TypeStaticSite, GitProvider: shopGit, Framework: "react-site", Standard: "web-standard",
 				Place: &PlanPlace{Repository: "shop", Path: "site"}})
 			files := happyFiles()
 			files[PlanModelFile] = strings.Replace(happyModel, "  uses:\n", tc.place+"  uses:\n", 1) +
 				"---\napiVersion: factory.thopus.io/v1beta1\nkind: Unit\nmetadata:\n  name: site\nspec:\n" +
-				"  type: static-site\n  gitProviderRef: {name: gitea}\n  frameworkRef: {name: react-site}\n" +
+				"  type: static-site\n  gitProviderRef: {name: " + shopGit + "}\n  frameworkRef: {name: react-site}\n" +
 				"  standardRef: {name: web-standard}\n"
 			plan, err := ParsePlan(files)
 			if err != nil {
@@ -279,10 +282,10 @@ func TestApplyPreferencesLearnsOnlyAYes504(t *testing.T) {
 }
 
 func TestWorkspaceGivesThePlannerItsPreferences504(t *testing.T) {
-	ws := ProblemWorkspace{Problem: "shop", Idea: "A shop.", GitProvider: "gitea",
+	ws := ProblemWorkspace{Problem: "shop", Idea: "A shop.", GitProvider: shopGit,
 		Preferences: Preferences{Layout: LayoutMultirepo, LayoutFrom: "Problem", Stated: []string{"Go."},
 			StatedFrom: "Project", Waiting: []Preference{{Name: "small", Sentence: "Small PRs.", Evidence: "x", Round: 2}}},
-		Objects: []PlanObject{{Kind: KindUnit, Name: "api", Problem: "shop", Type: TypeService, GitProvider: "gitea",
+		Objects: []PlanObject{{Kind: KindUnit, Name: "api", Problem: "shop", Type: TypeService, GitProvider: shopGit,
 			Framework: "go-service", Place: &PlanPlace{Repository: "shop", Path: "api"}}}}
 	files, err := ProblemWorkspaceFiles(ws)
 	if err != nil {
