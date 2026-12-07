@@ -484,6 +484,9 @@ var _ = BeforeSuite(func() {
 			return webhookServer.StartedChecker()(nil)
 		}
 	}).WithTimeout(time.Minute).Should(Succeed())
+
+	By("waiting for the admission policies to be active, by dry runs (#531)")
+	waitForAdmissionPolicies()
 })
 
 // setupReconcilers registers every reconciler the way cmd/main.go does.
