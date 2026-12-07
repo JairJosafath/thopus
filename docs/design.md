@@ -1625,7 +1625,7 @@ deleting it deletes them.
 - **The operator checks and applies the plan.** A plan writes only Units
   that name this Problem and installed entries that fit, changes only the
   text of what exists and grows only its `connectorRefs` and `uses`, and
-  deletes nothing; else the next round gets the reasons. A plan's Unit may name a Bundle instead
+  deletes nothing but by a merge (below); else the next round gets the reasons. A plan's Unit may name a Bundle instead
   of the four sides; the check expands it as the operator would, so a Bundle
   that doesn't support the type fails the round with the message the
   Unit would show, and the Unit is created on the Bundle. The operator makes a Crew per new Unit
@@ -1656,8 +1656,49 @@ deleting it deletes them.
   (a test walks their reconcilers' calls): a Task reads only its Unit's
   `status.context`, adds that repository to its agents' read credential,
   and the runner clones it read-only and quotes the slice in every role's
-  prompt. A round adds or rewrites context and removes none; removal comes
-  with reshape.
+  prompt. A round adds or rewrites context and removes none; a Unit a
+  merge took away stays a name the context may use.
+- **Reshaping a Problem: split, merge and move through issues**
+  ([plans/reshape.md](plans/reshape.md)). A round may propose in
+  `plan/reshape.yaml` to split a Unit (`split`, `into` a new Unit), merge one
+  into another (`merge`, `into` the one that keeps) or move one (`move`,
+  `to` a new place), each with its `why`. The Problem's autopilot gates it:
+  `On` carries it out in its round; `Ask` records it `Waiting` in
+  `status.reshapes` and under `status.needsYou` with the planner's reason,
+  and carries it out in a later round whose new prompt (the person's yes)
+  proposes it again, a new prompt that doesn't dropping it; `Off` carries it
+  out only in a round with a new prompt, and refuses it otherwise. A
+  waiting reshape's plan leaves its Units as they are. One that goes ahead
+  is carried out by the plan's Units and issues, never by the operator
+  writing code: a split writes its new Unit with a place of its own, an
+  issue on it that brings its part over and one on the split Unit, `after:`
+  it, that takes the part out; a merge leaves the merged Unit out of
+  `plan/model.yaml`, with the same two issues the other way round; a move
+  writes the Unit's new place and an issue that copies its code there and
+  takes it out of the old one. The operator records it `Carrying` before it
+  changes a Unit, then sets the Unit's `spec.reshape` (`round`, `kind` and
+  `from`, the Unit and place the code comes from): a split's new Unit, a
+  merge's kept Unit or the moved Unit. **A move keeps the Unit** (name,
+  labels, bot, Crew, images, deploys, release line): its `spec.place` changes,
+  which CEL allows only together with a `spec.reshape` of kind `Move` naming
+  a new round, and the operator scaffolds the new place once, as it
+  scaffolds a new Unit (`Scaffolded=False`, `Moving`, until
+  `status.scaffoldedPlace` is the new place), before its issues are filed
+  there. **A split makes a new Unit** that takes its part over by its issue;
+  **a merge deletes one Unit**, the only deletion a round makes, once its
+  issues are closed. A Task reads only its Unit's `spec.reshape`: its
+  agents may read `from`'s repository (cloned read-only beside their own
+  when it is another), the context they get says where the code is, and a
+  Unit moving between folders of one repository may change its old folder
+  too. Once every issue of the round on the reshape's Units is closed the
+  reshape is `Done`, a merge's Unit deleted and the others' `spec.reshape`
+  cleared; repositories and folders are kept, as they are when a Unit is
+  deleted. A Unit takes part in one reshape at a time. A Unit at a
+  repository's root moves only to another repository, and a Unit that
+  shares its repository moves only to another folder of it: the planner
+  splits it out and merges the old one away instead. The planner reads the
+  reshapes in `model/reshapes.yaml` and the autopilot in `problem.md`;
+  `thopus plan` without a cluster refuses a plan that reshapes.
 - **Preferences, stated and learned** (`docs/plans/ontology.md`, step 6;
   #504). What the person states lives in the CRDs: the Problem's
   `spec.layout` and `spec.preferences`, else its Project's, the namespace's

@@ -32,13 +32,15 @@ const (
 	WorkspaceModelFile   = "model/model.yaml"
 	WorkspaceCatalogFile = "model/catalog.yaml"
 	WorkspaceUnitsFile   = "model/units.yaml"
+	// WorkspaceReshapesFile lists the reshapes rounds proposed (reshape.go).
+	WorkspaceReshapesFile = "model/reshapes.yaml"
 )
 
 // WorkspaceFiles are every file ProblemWorkspaceFiles writes, so the operator can
 // read them back to see whether main is already up to date.
 var WorkspaceFiles = []string{ProblemFile, PlannerGuide, WorkspaceModelFile, WorkspaceCatalogFile, WorkspaceUnitsFile,
 	WorkspaceSuggestionsFile, WorkspaceFailedFile, WorkspaceTendedFile, WorkspaceRequestsFile, WorkspaceEnvironmentsFile,
-	WorkspacePreferencesFile}
+	WorkspaceReshapesFile, WorkspacePreferencesFile}
 
 // MaxWorkspaceIssues is how many open issue titles model/units.yaml lists
 // per Unit; the rest are counted, not listed.
@@ -109,6 +111,10 @@ type ProblemWorkspace struct {
 	// Environments are the namespace's TestEnvironments, which an issue asks
 	// for with env/<name> (docs/plans/done/test-environments.md, T13).
 	Environments []WorkspaceEnvironment
+	// Autopilot is the Problem's mode, which gates a reshape; Reshapes are
+	// the reshapes rounds proposed (reshape.go).
+	Autopilot string
+	Reshapes  []ReshapeRecord
 	// Preferences are the layout and the stated, learned, waiting and
 	// refused preferences (preferences.go).
 	Preferences Preferences
@@ -178,12 +184,17 @@ func ProblemWorkspaceFiles(ws ProblemWorkspace) (map[string]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", WorkspaceEnvironmentsFile, err)
 	}
+	reshapes, err := WorkspaceReshapes(ws.Reshapes)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", WorkspaceReshapesFile, err)
+	}
 	preferences, err := marshalDocument(workspacePrefs(ws.Preferences))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", WorkspacePreferencesFile, err)
 	}
 	return map[string]string{
 		WorkspacePreferencesFile:  preferences,
+		WorkspaceReshapesFile:     reshapes,
 		ProblemFile:               renderProblem(ws),
 		PlannerGuide:              plannerGuideText,
 		WorkspaceModelFile:        story,
@@ -271,6 +282,7 @@ func renderProblem(ws ProblemWorkspace) string {
 	b.WriteString(renderPreferences(ws.Preferences))
 	fmt.Fprintf(&b, "\n## Git provider\n\nEvery new Unit names `gitProviderRef: {name: %s}`.\n", ws.GitProvider)
 	b.WriteString(renderParallel(ws))
+	b.WriteString(renderReshapes(ws))
 	b.WriteString(renderCadence(ws))
 	b.WriteString(renderNeverPaths())
 	if len(ws.Releases) > 0 {

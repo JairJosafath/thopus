@@ -925,7 +925,7 @@ spec:
                       type: string
                     kind:
                       description: |-
-                        kind of the item: Issue, Task, Crew, Unit, Request or Preference. A
+                        kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
                         Request is answered in spec.releases[].requests or
                         spec.requestSources, and a Unit whose Standard files an update left
                         out on the Unit, not by a prompt. A Preference is a preference the
@@ -1345,7 +1345,7 @@ spec:
                   properties:
                     kind:
                       description: |-
-                        kind of the item: Issue, Task, Crew, Unit, Request or Preference. A
+                        kind of the item: Issue, Task, Crew, Unit, Request, Preference or Reshape. A
                         Request is answered in spec.releases[].requests or
                         spec.requestSources, and a Unit whose Standard files an update left
                         out on the Unit, not by a prompt. A Preference is a preference the
@@ -1357,6 +1357,7 @@ spec:
                       - Unit
                       - Request
                       - Preference
+                      - Reshape
                       type: string
                     name:
                       description: |-
@@ -1714,6 +1715,95 @@ spec:
                   listed too.
                 format: int32
                 type: integer
+              reshapes:
+                description: |-
+                  reshapes are the splits, merges and moves rounds proposed, waiting
+                  for the person or being carried out, and the last ones done; at most 20.
+                items:
+                  description: |-
+                    ProblemReshape is a split, merge or move a round proposed (docs/design.md,
+                    "Reshaping a Problem").
+                  properties:
+                    into:
+                      description: into is a split's new Unit, or the Unit a merge
+                        keeps.
+                      maxLength: 253
+                      type: string
+                    issues:
+                      description: |-
+                        issues are the round's issues that carry it out, by their number in
+                        the plan (n); filed, they are in status.issues.
+                      items:
+                        format: int32
+                        type: integer
+                      maxItems: 10
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    kind:
+                      description: kind is Split, Merge or Move.
+                      enum:
+                      - Split
+                      - Merge
+                      - Move
+                      type: string
+                    phase:
+                      description: |-
+                        phase is Waiting (for the person's yes, under Needs you), Carrying
+                        (its Units are changed and its issues filed) or Done (its issues are
+                        closed, and a merge's Unit is deleted).
+                      enum:
+                      - Waiting
+                      - Carrying
+                      - Done
+                      type: string
+                    round:
+                      description: round is the round that proposed it, or that carries
+                        it out.
+                      format: int32
+                      minimum: 1
+                      type: integer
+                    since:
+                      description: since is when it entered its phase.
+                      format: date-time
+                      type: string
+                    to:
+                      description: to is a move's new place.
+                      properties:
+                        path:
+                          description: |-
+                            path is the folder of the repository the Unit's code is in, such as
+                            services/orders; empty is the repository's root, which a Unit then
+                            has to itself. Each part is lower case letters, digits and dashes.
+                            The Unit's releases are tagged <path>/vX.Y.Z, a root Unit's vX.Y.Z.
+                          maxLength: 200
+                          pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(/[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)?$
+                          type: string
+                        repository:
+                          description: |-
+                            repository is the Git repository's name. Empty, it is the Unit's
+                            name. Units with a path may share one.
+                          maxLength: 100
+                          pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$
+                          type: string
+                      type: object
+                    unit:
+                      description: unit is the Unit split, merged away or moved.
+                      maxLength: 253
+                      minLength: 1
+                      type: string
+                    why:
+                      description: why the planner proposed it.
+                      maxLength: 1000
+                      type: string
+                  required:
+                  - kind
+                  - phase
+                  - round
+                  - unit
+                  type: object
+                maxItems: 20
+                type: array
+                x-kubernetes-list-type: atomic
               round:
                 description: |-
                   round is the number of the round running now or last run; 0 before the

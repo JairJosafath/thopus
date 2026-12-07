@@ -463,6 +463,9 @@ func runEnv(run sandboxRun) []corev1.EnvVar {
 		env = append(env, corev1.EnvVar{Name: agentrunner.EnvUnitPath, Value: run.unit.Path()},
 			corev1.EnvVar{Name: "UNITS", Value: run.unit.Name})
 	}
+	if from := movedFrom(run.unit); from != "" {
+		env = append(env, corev1.EnvVar{Name: agentrunner.EnvMovedFrom, Value: from})
+	}
 	if score := task.Spec.Score; score != nil {
 		// A judge's criteria go apart from the evidence in its goal.
 		criteria, _ := json.Marshal(score.Criteria)
@@ -752,4 +755,14 @@ func secretFiles(name, secret string) corev1.Volume {
 		Items: []corev1.KeyToPath{{Key: gitSecretUsernameKey, Path: gitSecretUsernameKey},
 			{Key: gitSecretTokenKey, Path: gitSecretTokenKey}},
 	}}}
+}
+
+// movedFrom is the folder a move took the Unit from in its own repository,
+// which its agents may change to take the code out; "" for none.
+func movedFrom(unit *factoryv1beta1.Unit) string {
+	r := unit.Spec.Reshape
+	if r == nil || r.Kind != model.ReshapeMove || r.From.Repository != unit.Repository() {
+		return ""
+	}
+	return r.From.Path
 }

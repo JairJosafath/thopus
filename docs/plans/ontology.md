@@ -6,15 +6,17 @@ owner decided is marked **(owner)**, what this plan chose for them is marked
 **(call)** with its reason, so either can be changed before a step is
 filed. Epic #498 holds the steps (#499 to #505).
 
-**Status (2026-12-06):** step 1 is built (#508): Unit and Problem replace
-the C4 kinds on main. Steps 2 (#512) and 3 (#511) are in review; the API
-break waits for the owner's refresh of `test/compat/baseline` (#499).
+**Status (2026-12-07):** step 1 is built (#508): Unit and Problem replace
+the C4 kinds on main. Steps 2 (#512) and 3 (#511) are merged.
 Step 4 is built (#502): `PLANNER.md` starts lean, and the stand-in plans
 the first-app idea as one Unit and the webshop's as three.
 Step 6 (#504) is built: `spec.layout` places a round's new Units and
 refuses a plan that breaks it, the stated preferences reach the planner in
 `model/preferences.yaml`, and a learned one waits in
 `status.preferenceProposals` and under `needsYou` until a prompt says yes.
+Step 5 (#503) is built: split, merge and move are planned in
+`plan/reshape.yaml`, gated by the autopilot and carried out by issues; its
+choices are in [reshape.md](reshape.md).
 
 ## Why
 

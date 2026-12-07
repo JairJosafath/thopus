@@ -230,6 +230,13 @@ func checkPlanContext(plan Plan, current CurrentModel, refuse func(string, strin
 			units = append(units, o.Name)
 		}
 	}
+	// A merged Unit's code lives on in the one it went into: the context
+	// may still name it.
+	for _, name := range append(mergingAway(plan, current), formerUnits(current)...) {
+		if !slices.Contains(units, name) {
+			units = append(units, name)
+		}
+	}
 	for _, r := range CheckContext(MergeContext(current.Context, plan.Context), units) {
 		refuse(r.Subject, "%s", r.Reason)
 	}

@@ -723,7 +723,7 @@ func checkSplit(job Job, split model.ChangeSplit) error {
 	}
 	// #270: in a repository Units share, the Unit's folder is the fence;
 	// a Standard change's protected paths are outside it and still proposed.
-	if outside := model.OutsidePlace(split.Task, job.UnitPath, job.AllowedPaths); len(outside) > 0 {
+	if outside := model.OutsidePlace(split.Task, job.UnitPath, placeAllowance(job)); len(outside) > 0 {
 		return errors.New(model.PlaceRefusal(outside, job.UnitPath))
 	}
 	if n := len(split.Proposal); n > model.MaxProposalPaths {
@@ -821,4 +821,14 @@ func runCheck(ctx context.Context, job Job, dir string) (string, error) {
 func firstLine(s string) string {
 	line, _, _ := strings.Cut(strings.TrimSpace(s), "\n")
 	return shorten(line, 72)
+}
+
+// placeAllowance is what the fence by folder lets a Task change outside its
+// Unit's folder: a Standard change's allowed paths, and a moving Unit's old
+// folder (docs/plans/reshape.md).
+func placeAllowance(job Job) []string {
+	if job.MovedFrom == "" {
+		return job.AllowedPaths
+	}
+	return append(slices.Clone(job.AllowedPaths), job.MovedFrom+"/")
 }

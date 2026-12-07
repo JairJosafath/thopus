@@ -397,6 +397,7 @@ func (r *UnitReconciler) ready(ctx context.Context, unit *factoryv1beta1.Unit,
 	connectors []string, checks string, images model.CIImages, readsOperations bool,
 	message string) (ctrl.Result, error) {
 	status.Phase = factoryv1beta1.UnitReady
+	status.ScaffoldedPlace = &factoryv1beta1.UnitPlace{Repository: unit.Repository(), Path: unit.Path()}
 	status.ScaffoldedFrom = from
 	status.ScaffoldedDomains = domains
 	if standard != "" && standardRef != "" {
@@ -549,4 +550,19 @@ func withBundle(unit *factoryv1beta1.Unit, bundle *factoryv1beta1.UnitBundleStat
 	view := unit.DeepCopy()
 	view.Status.Bundle = bundle.DeepCopy()
 	return view
+}
+
+// movedSince reports whether a move changed the Unit's place since status
+// records its scaffold.
+func movedSince(unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus) bool {
+	p := status.ScaffoldedPlace
+	return p != nil && (p.Repository != unit.Repository() || p.Path != unit.Path())
+}
+
+// reshapeRound is the round of the reshape the Unit names, 0 for none.
+func reshapeRound(unit *factoryv1beta1.Unit) int32 {
+	if unit.Spec.Reshape == nil {
+		return 0
+	}
+	return unit.Spec.Reshape.Round
 }

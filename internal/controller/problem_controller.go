@@ -269,6 +269,13 @@ func (r *ProblemReconciler) reconcileProblem(ctx context.Context, problem, orig 
 			result = sooner(result, tendResult)
 		}
 	}
+	if err == nil {
+		// A reshape whose issues are closed is done, a merge's Unit deleted.
+		if reshapeErr := r.finishReshapes(ctx, problem); reshapeErr != nil {
+			logf.FromContext(ctx).Info("Could not finish a reshape", "error", reshapeErr.Error())
+			syncErr = errors.Join(syncErr, reshapeErr)
+		}
+	}
 	if apps, appsErr := r.listApps(ctx, problem); appsErr == nil {
 		problem.Status.Apps = apps
 	} else if err == nil {

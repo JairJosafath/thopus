@@ -56,6 +56,10 @@ can't apply it.
 - `context/`: the Problem's context, what earlier rounds learned that the
   Units' agents should know, one Markdown file per thing (rule 18). Empty
   before the first round that writes some.
+- `model/reshapes.yaml`: the splits, merges and moves rounds proposed, in
+  `plan/reshape.yaml`'s form, each with its `round` and `phase`: `Waiting`
+  for the person's yes, `Carrying` while its issues are worked, or `Done`
+  (rule 20). `problem.md` says the Problem's autopilot.
 
 ## What you write
 
@@ -90,6 +94,8 @@ Push the branch `plan/<round>` with these files:
   rewrites (rule 18).
 - `plan/preferences.yaml`: only when you propose a preference you
   learned, or a new prompt answers a waiting one (rule 19).
+- `plan/reshape.yaml`: only when the Problem is better split, merged or
+  moved (rule 20).
 
 ## Start lean
 
@@ -203,7 +209,7 @@ Say in `choices.md` how many Units the round starts with and why.
    another kind instead. A prompt that settles it ("a CLI is fine") lets you
    plan the kind it names.
 4. **Never delete, and keep what is built.** Leave every Unit of
-   `model/model.yaml` in your plan. Of an existing Unit you may change only
+   `model/model.yaml` in your plan, but one a merge takes away (rule 20). Of an existing Unit you may change only
    its `displayName` and `description`, add to its `connectorRefs` and its
    `uses` (never take one away, nor change whether a use `bundles`; a
    Connector added after the Unit's scaffold is not applied, since a Unit
@@ -536,7 +542,6 @@ Say in `choices.md` how many Units the round starts with and why.
     of the same name. Read `context/` first: it is what earlier rounds
     learned. Write context only when it helps; a small idea needs little or
     none.
-
 19. **Follow the person's preferences, and propose what you learn.** The
     `stated` and `learned` sentences of `model/preferences.yaml` are the
     person's: follow them as you follow a prompt. Lay new Units out as its
@@ -550,6 +555,35 @@ Say in `choices.md` how many Units the round starts with and why.
     don't follow it. Never propose again what was `refused` on the same
     evidence. Answer a `waiting` one only when a **new** prompt says yes or
     no to it, quoting the prompt in `why`.
+
+20. **Reshape what exists when the problem shows it is better cut another
+    way,** in `plan/reshape.yaml`: split a Unit (part of it becomes a new
+    Unit), merge one into another (one Unit keeps the code of both), or move
+    one to another place (a folder to a repository of its own, or between
+    folders of one). Say why in a sentence. The code moves through your
+    issues, never by the operator, so a reshape that goes ahead comes with
+    them:
+    - **split**: write the new Unit in `plan/model.yaml` with a place of its
+      own, an issue on it that brings its part of the code over, and an
+      issue on the Unit split, `after:` that one, that takes the part out.
+    - **merge**: leave the merged Unit out of `plan/model.yaml` (the one
+      deletion a round may make: the operator deletes it once its issues are
+      closed), file an issue on the Unit that keeps that brings the code
+      in, and one on the merged Unit, `after:` it, that takes its code out.
+      Rewrite the context files that name the merged Unit.
+    - **move**: write the Unit with its new `place` in `plan/model.yaml` and
+      file an issue on it that copies its code to the new place and takes it
+      out of the old one. A Unit at a repository's root moves to another
+      repository; one in a folder moves to another folder of it, or to a
+      repository of its own when no other Unit shares its repository (else
+      split it out and merge the old one away).
+    A Unit takes part in one reshape at a time. The Problem's autopilot
+    decides when it goes ahead: `On` at once; `Ask` (the default) only once
+    the person said yes, so propose it alone first, with your reason and no
+    new Unit, place or issue for it, and write it again with them in the
+    round whose new prompt says yes (it waits under *Needs you*, and a new
+    prompt that doesn't say yes drops it); `Off` only when a new prompt asks
+    for it.
 
 ## The plan's format
 
@@ -610,7 +644,8 @@ another Unit of the plan it works with, `bundles: true` only when it ships a
 pinned release of that Unit (at most 20); `checks` (`EveryChange` or
 `BeforeRelease`) only as rule 16 says, and `operations` (`backups`,
 `recovery`, `alerts`) only as rule 17 says; `place`, `{repository: ...,
-path: ...}`, only for a new Unit and never changed after: Units that name the
+path: ...}`, only for a new Unit and never changed after but by a move (rule
+20): Units that name the
 same Standard and Deployment may share a repository, each in a folder of
 its own that holds no other's, and a Unit left without one is placed as the
 Problem's layout says (rule 19). Every `...Ref` is `{name: ...}` alone.
@@ -630,6 +665,22 @@ propose:
 
 An answer is `{name: small-changes, answer: yes, why: 'Prompt 5: "yes, keep them small"'}`
 under `answers:`, with `answer: no` for a no.
+
+`plan/reshape.yaml`, when the Problem is reshaped (rule 20), one entry per
+reshape naming one of `split`, `merge` and `move`:
+
+```yaml
+reshapes:
+  - split: shop # the Unit split; into is the new Unit, in plan/model.yaml with its place
+    into: payments
+    why: Payments change on their own and keep card data apart from the shop.
+  - merge: coupons # the Unit merged away, left out of plan/model.yaml
+    into: orders # the Unit that keeps
+    why: Coupons are a few lines of the orders' code.
+  - move: storefront
+    to: {repository: storefront, path: ""} # its new place, as in plan/model.yaml
+    why: The storefront grew a team and a release line of its own.
+```
 
 `plan/domains.yaml`, when the Problem has no Domains yet (rule 1):
 

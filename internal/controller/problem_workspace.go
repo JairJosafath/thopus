@@ -304,6 +304,8 @@ func (r *ProblemReconciler) gatherWorkspace(ctx context.Context, problem *factor
 		Cadence:             problemModelCadence(problem),
 		PromptParallel:      status.Parallel,
 		PromptParallelRound: status.ParallelRound,
+		Autopilot:           model.AutopilotMode(problem.Spec.Autopilot),
+		Reshapes:            modelReshapes(status),
 	}
 	if !ws.Tending {
 		ws.Requests = model.WorkspaceRequests(modelRequests(status.Requests), status.RoundRequests, roundRuns)

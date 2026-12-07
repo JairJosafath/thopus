@@ -2131,6 +2131,38 @@ func TestRunImplementKeepsToTheUnitsFolder270(t *testing.T) {
 	})
 }
 
+// #503: a Unit moving between folders of its repository may take its code
+// out of the old folder too, and nothing else outside its new one.
+func TestRunImplementMayEmptyTheMovedFromFolder503(t *testing.T) {
+	ctx := context.Background()
+	t.Run("the old folder", func(t *testing.T) {
+		url := standardRepo(t)
+		job := standardJob(t, url)
+		job.UnitPath, job.MovedFrom = "store", "orders"
+		agent := filesAgent{files: map[string]string{"store/app.py": "x\n", "orders/app.py": "moved\n"}, summary: "Done."}
+		if got := Run(ctx, job, agent, t.TempDir()); got.Error != "" || got.Commit == "" {
+			t.Fatalf("Run() = %+v", got)
+		}
+	})
+	t.Run("another folder", func(t *testing.T) {
+		url := standardRepo(t)
+		job := standardJob(t, url)
+		job.UnitPath, job.MovedFrom = "store", "orders"
+		agent := filesAgent{files: map[string]string{"store/app.py": "x\n", "catalog/app.py": "y\n"}, summary: "Done."}
+		got := Run(ctx, job, agent, t.TempDir())
+		if !model.IsScopeRefusal(got.Error) || !strings.Contains(got.Error, "catalog/app.py, outside store/") {
+			t.Errorf("Error = %q", got.Error)
+		}
+	})
+	t.Run("the prompt names it", func(t *testing.T) {
+		job := standardJob(t, standardRepo(t))
+		job.UnitPath, job.MovedFrom = "store", "orders"
+		if p := ImplementPrompt(job, Workspace{}); !strings.Contains(p, "moving here from orders/") {
+			t.Errorf("prompt lacks the old folder:\n%s", p)
+		}
+	})
+}
+
 // A context kind thopus never saw reaches the agent as the planner wrote
 // it: the runner clones the Unit's slice and the prompt holds it (#501).
 func TestRunGivesTheAgentItsUnitsSliceOfTheContext(t *testing.T) {

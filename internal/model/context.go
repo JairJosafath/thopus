@@ -52,6 +52,52 @@ type ContextUse struct {
 type UnitContext struct {
 	Unit ContextUnit
 	Uses []ContextUse
+	// Reshape is the reshape the Unit takes part in now, nil for none.
+	Reshape *ContextReshape
+}
+
+// ContextReshape is a reshape of its Problem the Unit takes part in: where
+// the code it takes comes from (docs/plans/reshape.md).
+type ContextReshape struct {
+	// Kind is ReshapeSplit, ReshapeMerge or ReshapeMove.
+	Kind string
+	// From is the Unit the code comes from; Place where it is.
+	From  string
+	Place PlanPlace
+	// Shared says the code is in the Unit's own repository: the agent's
+	// clone holds it.
+	Shared bool
+	// RepositoryURL is the repository the code is in, when it is another.
+	RepositoryURL string
+}
+
+// relatedName is the name the source's repository is cloned under.
+func (r ContextReshape) relatedName() string {
+	if r.Kind == ReshapeMove {
+		return r.From + "-before-move"
+	}
+	return r.From
+}
+
+// text says the reshape to the agent in a sentence.
+func (r ContextReshape) text() string {
+	where := PlaceString(r.Place)
+	switch {
+	case r.Shared && r.Place.Path != "":
+		where = r.Place.Path + "/ of this repository"
+	case r.RepositoryURL != "":
+		where += ", cloned read-only beside this one as " + r.relatedName()
+	}
+	switch r.Kind {
+	case ReshapeSplit:
+		return fmt.Sprintf("This application was split out of Unit %s, whose code is in %s: an issue "+
+			"brings its part over, and an issue on %s takes it out there.", r.From, where, r.From)
+	case ReshapeMerge:
+		return fmt.Sprintf("Unit %s is being merged into this application; its code is in %s: an issue "+
+			"brings it over, and %s is deleted once its issues are closed.", r.From, where, r.From)
+	}
+	return fmt.Sprintf("This application is moving here from %s: an issue copies its code over and takes "+
+		"it out there.", where)
 }
 
 // Text is the context as agents read it.
@@ -81,6 +127,9 @@ func (c UnitContext) Text() string {
 			fmt.Fprintf(&b, " Repository: %s", use.RepositoryURL)
 		}
 	}
+	if c.Reshape != nil {
+		b.WriteString("\nReshape: " + c.Reshape.text())
+	}
 	return b.String()
 }
 
@@ -92,6 +141,9 @@ func (c UnitContext) RelatedRepositories() map[string]string {
 		if use.RepositoryURL != "" {
 			repos[use.Unit.Name] = use.RepositoryURL
 		}
+	}
+	if r := c.Reshape; r != nil && !r.Shared && r.RepositoryURL != "" {
+		repos[r.relatedName()] = r.RepositoryURL
 	}
 	return repos
 }

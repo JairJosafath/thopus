@@ -255,6 +255,9 @@ const (
 	// ReasonWaitingForRepository: the Unit's scaffold waits for a Unit that
 	// took their shared repository first and is not scaffolded yet (#270).
 	ReasonWaitingForRepository = "WaitingForRepository"
+	// ReasonMoving: a move a Problem's round asked for changed the Unit's
+	// place, and the operator scaffolds the new place (docs/plans/reshape.md).
+	ReasonMoving = "Moving"
 	// ReasonBundleChanged: the Bundle a Ready Unit scaffolded from now
 	// names other entries, or is gone; the Unit keeps what it has.
 	ReasonBundleChanged = "BundleChanged"

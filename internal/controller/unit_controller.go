@@ -254,6 +254,16 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 	status := observe()
 
+	// Scaffolding happens once per place: a move a Problem's round asked
+	// for scaffolds the new place, as any new Unit's (docs/plans/reshape.md).
+	if status.Phase == factoryv1beta1.UnitReady && movedSince(&unit, status) {
+		status.Phase = factoryv1beta1.UnitScaffolding
+		r.condition(&unit, status, factoryv1beta1.ConditionScaffolded, metav1.ConditionFalse,
+			factoryv1beta1.ReasonMoving, fmt.Sprintf("Moved to %s by round %d of Problem %s; scaffolding the new place",
+				unit.PlaceString(), reshapeRound(&unit), unit.Spec.ProblemRef.Name))
+		log.Info("Scaffolding a moved Unit's new place", "place", unit.PlaceString())
+		return ctrl.Result{RequeueAfter: time.Second}, r.writeStatus(ctx, &unit, status)
+	}
 	// Scaffolding happens once. After that the factory only reports.
 	if status.Phase == factoryv1beta1.UnitReady {
 		setCondition(&status.Conditions, unit.Generation, factoryv1beta1.ConditionReferencesResolved,
