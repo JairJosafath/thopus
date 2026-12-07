@@ -113,6 +113,7 @@ declare -A readers=(
   [hack/drop-kind.sh]="test/chart"
   [hack/stuck-pods.sh]="test/chart"
   [hack/gitea-job-logs.sh]="test/chart"
+  [hack/previous-release.sh]="test/chart"
   [hack/upgrade-break.sh]="test/chart"
   [test/compat/breaks.txt]="test/chart"
   [hack/boilerplate.go.txt]="hack/template-go-kubebuilder internal/scaffold"
