@@ -36,7 +36,7 @@ An issue starts once everything it needs has merged.
 | 3 | #489 | Problems: the new-problem form and the Problem page (a brief in Figma's working names) | #486 |
 | 3 | #490 | Work: the board and Releases | #486 |
 | 3 | #491 | The Task page timeline | #486 |
-| 3 | #493 | Story (on hold: [ontology.md](../ontology.md) replaces the Story area) | #486 |
+| 3 | #493 | Story (on hold: [ontology.md](ontology.md) replaces the Story area) | #486 |
 | 3 | #494 | The Search or jump palette | #486 |
 | 4 | #492 | The Factory dashboard (Metric cards) | #490 |
 | 5 | #495 | The Dashboard screen: an Overview area, or Work's head | #488 #490 #492 |
@@ -806,7 +806,7 @@ and the axe page in `test/a11y.e2e.mjs`.
    with the project's areas. It is named *Overview*, as the issue's option
    says, not Figma's *Dashboard*: the Factory area is a dashboard too.
 2. **It replaces Story as where a quiet factory opens.** The ontology plan
-   ([ontology.md](../ontology.md), *The UI* and step 7) removes the Story area
+   ([ontology.md](ontology.md), *The UI* and step 7) removes the Story area
    for the Problem page, so Story can't stay the landing; and a person coming
    back wants the project's state before its parts. Needs you still comes first
    when anything waits.

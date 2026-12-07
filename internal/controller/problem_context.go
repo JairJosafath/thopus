@@ -87,8 +87,8 @@ func contextChanges(problem string, plan, main scaffold.Tree) (writes scaffold.T
 
 // recordContextGraph puts the context's form in the Problem's status, for
 // the UI to draw (#505): each file's kind, name, links and Units, no text.
-func recordContextGraph(status *factoryv1beta1.ProblemStatus, context []model.ContextFile) {
-	graph, total := model.ContextGraph(context)
+func recordContextGraph(status *factoryv1beta1.ProblemStatus, files []model.ContextFile) {
+	graph, total := model.ContextGraph(files)
 	status.Context = nil
 	for _, f := range graph {
 		item := factoryv1beta1.ProblemContextItem{Kind: f.Kind, Name: f.Name, Units: f.Units}

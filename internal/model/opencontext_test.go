@@ -231,7 +231,7 @@ func TestContextGraphKeepsTheFormWithinTheLimits(t *testing.T) {
 		t.Errorf("stock keeps a link or a Unit named twice once: %+v", got[1])
 	}
 
-	var many []ContextFile
+	many := make([]ContextFile, 0, MaxStatusContextFiles+6)
 	big := ContextFile{Kind: strings.Repeat("K", 80), Name: "big"}
 	for i := range 30 {
 		big.Links = append(big.Links, ContextLink{To: fmt.Sprintf("n%d", i)})
