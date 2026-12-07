@@ -56,6 +56,32 @@ func (a taskAgents) forRole(role string) *factoryv1beta1.Agent {
 	return a.implementer
 }
 
+// reread reads the Agents again, into the same objects, from c. The
+// reconcile reads them before the facts a run starts or resumes on (the
+// checks passed, the old pod gone): an Agent changed in between, a change
+// the cache had before those facts, would otherwise start the run on the
+// Agent as it was (#533). An Agent deleted since keeps its first read; the
+// next reconcile says it is gone.
+func (a taskAgents) reread(ctx context.Context, c client.Reader) error {
+	seen := map[*factoryv1beta1.Agent]bool{}
+	for _, agent := range []*factoryv1beta1.Agent{a.implementer, a.reviewer, a.verifier} {
+		if agent == nil || seen[agent] {
+			continue
+		}
+		seen[agent] = true
+		fresh := &factoryv1beta1.Agent{}
+		err := c.Get(ctx, client.ObjectKeyFromObject(agent), fresh)
+		if apierrors.IsNotFound(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		*agent = *fresh
+	}
+	return nil
+}
+
 // startRole is the role of the run a start action starts.
 func startRole(action model.TaskAction) string {
 	switch action {

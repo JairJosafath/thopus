@@ -530,7 +530,7 @@ func setupReconcilers(mgr ctrl.Manager) error {
 			Deployers:      deployers, DeployMembers: testDeployMember,
 			DeployPoll: time.Second, GitEvents: gitEvents, OutsideAccessTimeout: testBotDeleteTimeout},
 		&SessionReconciler{Client: c, Scheme: s, StaleAfter: testStaleAfter},
-		&TaskReconciler{Client: taskStatusFaults.wrap(c), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake}, ChecksRecheck: time.Second, SecretRecheck: time.Second,
+		&TaskReconciler{Client: taskAgentReads.wrap(taskStatusFaults.wrap(c)), Scheme: s, APIReader: mgr.GetAPIReader(), Git: fakeGitClient{gitFake}, ChecksRecheck: time.Second, SecretRecheck: time.Second,
 			StandardChangeRecheck: time.Second, PullRequestRecheck: time.Second, Recorder: mgr.GetEventRecorder("task"),
 			SharedSecrets: []string{sharedToken}, SourceNamespace: operatorNamespace, ModelProxyURL: testModelProxyURL,
 			Prices: testPrices, Now: taskNow, GitEvents: gitEvents,
