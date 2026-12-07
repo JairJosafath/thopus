@@ -41,8 +41,8 @@ var webshopGaps = map[string]string{}
 // reference application of docs/plans/done/fresh-start.md (#1428): a
 // hand-written Problem and its four Units, each Unit's choices in the
 // sample's catalog, and a planned Problem beside it whose stand-in plan
-// leaves the hand-written Units alone: it plans from the catalog alone, so
-// it adds one Unit of its own, named after the Problem.
+// leaves the hand-written Units alone: it plans from the catalog and the
+// idea's words, so it adds Units of its own, named after the Problem.
 func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	dir := filepath.Join("..", "..", "config", "samples", "webshop")
 	read := func(name string) []byte {
@@ -109,7 +109,15 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 		}
 	}
 
-	ws := model.ProblemWorkspace{Problem: problem.Metadata.Name, Idea: problem.Spec.Idea, Namespace: "webshop",
+	webshopStandIn(t, problem.Metadata.Name, problem.Spec.Idea, catalog, wantUnits)
+}
+
+// webshopStandIn runs the stand-in planner on the webshop's idea beside the
+// hand-written Units, others, and checks its plan: it keeps the model, and
+// fits the setup to the idea (#502).
+func webshopStandIn(t *testing.T, name, idea string, catalog []model.CatalogEntry, others []string) {
+	t.Helper()
+	ws := model.ProblemWorkspace{Problem: name, Idea: idea, Namespace: "webshop",
 		GitProvider: "gitea", Catalog: catalog}
 	workspace, err := model.ProblemWorkspaceFiles(ws)
 	if err != nil {
@@ -123,7 +131,7 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParsePlan: %v\n%v", err, files)
 	}
-	current := model.CurrentModel{Namespace: ws.Namespace, Problem: ws.Problem, OtherUnits: wantUnits,
+	current := model.CurrentModel{Namespace: ws.Namespace, Problem: ws.Problem, OtherUnits: others,
 		Catalog: catalog, GitProvider: ws.GitProvider}
 	if refusals := model.CheckPlan(plan, current); len(refusals) > 0 {
 		t.Fatalf("CheckPlan refuses the stand-in's plan: %v\n%s", refusals, files[model.PlanModelFile])
@@ -131,8 +139,82 @@ func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
 	if _, changed := model.PlanDiff(plan, current); len(changed) > 0 {
 		t.Errorf("the plan changes %v, want the model kept", changed)
 	}
-	if c := webshopNames(plan.Objects, model.KindUnit); !slices.Equal(c, []string{problem.Metadata.Name}) {
-		t.Errorf("the stand-in's plan lists Units %v, want only its own, %s", c, problem.Metadata.Name)
+	// #502: the setup fits the problem. The webshop's idea names a screen
+	// (a customer browses) and work with an outside system (an external
+	// payment provider), so the stand-in plans a Unit for each beside the
+	// Problem's own; the first-app idea below names neither.
+	want := []string{name, name + "-web", name + "-worker"}
+	if c := webshopNames(plan.Objects, model.KindUnit); !slices.Equal(c, want) {
+		t.Errorf("the stand-in's plan lists Units %v, want its own %v", c, want)
+	}
+	if len(plan.Issues) != len(want) {
+		t.Errorf("the stand-in's plan files %d issues, want one per Unit", len(plan.Issues))
+	}
+	// Under the default layout, monorepo, the operator puts the two Python
+	// Units in one repository and the storefront in its own (#504).
+	places := map[string]string{}
+	for _, o := range model.LayOut(plan, current).Objects {
+		if o.Kind == model.KindUnit && o.Place != nil {
+			places[o.Name] = o.Place.Repository
+		}
+	}
+	web, worker := name+"-web", name+"-worker"
+	if places[name] == "" || places[name] != places[worker] ||
+		places[web] == places[worker] {
+		t.Errorf("laid out in repositories %v, want %s and %s in one and %s in another",
+			places, name, worker, web)
+	}
+}
+
+// TestFirstAppIdeaIsOneUnit (#502): the first-app sample's Unit, said as an
+// idea, is one Unit in the stand-in's plan, on the webshop sample's
+// catalog: a one-line idea takes no more objects than the sample has.
+func TestFirstAppIdeaIsOneUnit(t *testing.T) {
+	read := func(path ...string) []byte {
+		t.Helper()
+		data, err := os.ReadFile(filepath.Join(append([]string{"..", "..", "config", "samples"}, path...)...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	firstApp := withoutDeploy(t, read("first-app", "story.yaml"))
+	story, err := model.ParsePlan(map[string]string{model.PlanModelFile: string(firstApp)})
+	if err != nil {
+		t.Fatalf("first-app/story.yaml: %v", err)
+	}
+	var idea string
+	for _, o := range story.Objects {
+		if o.Kind == model.KindUnit {
+			if idea != "" {
+				t.Fatalf("first-app/story.yaml has more than one Unit")
+			}
+			idea = o.Description
+		}
+	}
+	if idea == "" {
+		t.Fatal("first-app/story.yaml has no Unit with a description")
+	}
+	catalog := webshopCatalog(t, read("webshop", "factory.yaml"))
+	workspace, err := model.ProblemWorkspaceFiles(model.ProblemWorkspace{Problem: "orders", Idea: idea,
+		Namespace: "webshop", GitProvider: "forge", Catalog: catalog})
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := model.StandInPlan(workspace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := model.ParsePlan(files)
+	if err != nil {
+		t.Fatalf("ParsePlan: %v\n%v", err, files)
+	}
+	current := model.CurrentModel{Namespace: "webshop", Problem: "orders", Catalog: catalog, GitProvider: "forge"}
+	if refusals := model.CheckPlan(plan, current); len(refusals) > 0 {
+		t.Fatalf("CheckPlan refuses the stand-in's plan: %v\n%s", refusals, files[model.PlanModelFile])
+	}
+	if c := webshopNames(plan.Objects, model.KindUnit); !slices.Equal(c, []string{"orders"}) {
+		t.Errorf("the idea %q plans Units %v, want one, orders", idea, c)
 	}
 }
 

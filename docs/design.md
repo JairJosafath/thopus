@@ -1799,7 +1799,17 @@ deleting it deletes them.
 - **Its status tells the story:** each round's summary for the person, its
   choices, cost and tokens, what it made, and each app's latest release.
   Deleting a Problem deletes its Git host bot, keeping repository and model. A
-  planner with `harness: stand-in` plans from the catalog alone, for tests.
+  planner with `harness: stand-in` plans from the catalog alone, for tests,
+  with a Unit more only for a screen or work with an outside system the
+  idea's words name.
+- **The setup fits the problem, and starts lean.** The planner sizes the
+  setup; nothing in the operator does. `PLANNER.md` tells it to start with
+  one Unit unless the idea names separate deployables, users or stacks, to
+  add Domains, test environments and `uses` only when a need shows, and to
+  grow in later rounds; it gives the first-app sample (one Unit) and the
+  webshop (several) as the reference sizes. The stand-in follows the same
+  rule from words alone: the first-app idea is one Unit, the webshop's three
+  (the ontology plan, `docs/plans/ontology.md`, step 4).
 
 ## The UI: areas and object pages
 

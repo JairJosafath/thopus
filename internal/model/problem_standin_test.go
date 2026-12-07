@@ -17,6 +17,7 @@ limitations under the License.
 package model
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -346,5 +347,114 @@ func TestStandInPlanTending(t *testing.T) {
 	}
 	if len(plan.FailedAnswers) != 0 || plan.Summary != StandInTendSummary {
 		t.Errorf("plan = %+v, want no answers and the stand-in's summary", plan)
+	}
+}
+
+// #502: the stand-in starts lean. The first-app idea (the first-app sample's
+// one Unit, orders-cli, said as an idea) becomes one Unit; the webshop idea
+// (config/samples/webshop/problem.yaml) becomes several, one per deployable
+// part it names, each on the catalog's choice for its type, each with its own
+// first issue, and each released when a Deployment ships it.
+func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
+	// The webshop sample's catalog (config/samples/webshop/factory.yaml), and a
+	// worker Framework that deploys itself, which the stand-in never takes for a
+	// part. The workspace sorts it, so the first Unit is python-cli's first
+	// type a Deployment ships, a job, as before #502.
+	catalog := []CatalogEntry{
+		{Side: SideFramework, Name: "python-fastapi", SupportedTypes: []string{TypeService}},
+		{Side: SideFramework, Name: "react-vite", SupportedTypes: []string{TypeStaticSite}},
+		{Side: SideFramework, Name: "python-cli", SupportedTypes: []string{TypeCLI, TypeWorker, TypeJob}},
+		{Side: SideFramework, Name: "aws-queue-ts", SupportedTypes: []string{TypeWorker}, DeploysItself: true},
+		{Side: SideStandard, Name: "ts-standard", SupportedTypes: []string{TypeStaticSite, TypeCLI},
+			SupportedFrameworks: []string{"react-vite"}},
+		{Side: SideStandard, Name: "python-standard", SupportedTypes: []string{TypeService, TypeCLI, TypeWorker, TypeJob},
+			SupportedFrameworks: []string{"python-fastapi", "python-cli"}},
+		{Side: SideDeployment, Name: "k8s-manifests",
+			SupportedTypes: []string{TypeService, TypeWorker, TypeJob, TypeStaticSite}},
+	}
+	unit := func(name, kind, framework, standard string) PlanObject {
+		return PlanObject{Kind: KindUnit, Name: name, Problem: "shop", Type: kind, GitProvider: "forge",
+			Framework: framework, Standard: standard, Deployment: "k8s-manifests"}
+	}
+	const firstApp = "A command-line tool for the shop's staff to work with orders."
+	const webshop = "Webshop is an online shop for a small business that sells home goods. A customer " +
+		"browses the products by category or by searching, and sees each one's price and whether it is in " +
+		"stock. They put products in a cart, change the amounts, and check out as a guest or signed in. They " +
+		"pay by card through an external payment provider, on the provider's own page, so the shop never " +
+		"sees a card number."
+	cases := []struct {
+		name    string
+		idea    string
+		catalog []CatalogEntry
+		units   []PlanObject
+	}{
+		{name: "the first-app idea: one Unit", idea: firstApp, catalog: catalog,
+			units: []PlanObject{unit("shop", TypeJob, "python-cli", "python-standard")}},
+		{name: "the webshop idea: a Unit per deployable part", idea: webshop, catalog: catalog,
+			units: []PlanObject{
+				unit("shop", TypeJob, "python-cli", "python-standard"),
+				unit("shop-web", TypeStaticSite, "react-vite", "ts-standard"),
+				unit("shop-worker", TypeWorker, "python-cli", "python-standard"),
+			}},
+		{
+			// A part the catalog can't build as another type stays in the first
+			// Unit: lean, not refused.
+			name: "the webshop idea, a catalog with no screen and no worker: one Unit", idea: webshop,
+			catalog: []CatalogEntry{catalog[0], catalog[3], catalog[5], catalog[6]},
+			units:   []PlanObject{unit("shop", TypeService, "python-fastapi", "python-standard")},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ws := ProblemWorkspace{Problem: "shop", GitProvider: "forge", Idea: tc.idea, Catalog: tc.catalog}
+			workspace, err := ProblemWorkspaceFiles(ws)
+			if err != nil {
+				t.Fatal(err)
+			}
+			files, err := StandInPlan(workspace)
+			if err != nil {
+				t.Fatal(err)
+			}
+			plan, err := ParsePlan(files)
+			if err != nil {
+				t.Fatalf("ParsePlan: %v\n%v", err, files)
+			}
+			current := CurrentModel{Problem: "shop", Catalog: tc.catalog, GitProvider: "forge", NewPrompt: true}
+			if refusals := CheckPlan(plan, current); len(refusals) > 0 {
+				t.Fatalf("CheckPlan refuses the stand-in's plan: %v\n%s", refusals, files[PlanModelFile])
+			}
+			created, _ := PlanDiff(plan, current)
+			var got, names, issues []string
+			for _, o := range created {
+				o.APIVersion = ""
+				got = append(got, fmt.Sprintf("%+v", o))
+			}
+			var want []string
+			for _, u := range tc.units {
+				want = append(want, fmt.Sprintf("%+v", u))
+				names = append(names, u.Name)
+				issues = append(issues, u.Name+": Stand-in: start shop")
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("Units\n got %v\nwant %v", got, want)
+			}
+			for _, i := range plan.Issues {
+				got := i.Unit + ": " + i.Title
+				if !slices.Contains(issues, got) {
+					t.Errorf("issue %q, want one start issue per Unit %q", got, issues)
+				}
+			}
+			if len(plan.Issues) != len(tc.units) {
+				t.Errorf("%d issues, want one per Unit", len(plan.Issues))
+			}
+			if !slices.Equal(plan.Releases, names) {
+				t.Errorf("releases %q, want every Unit, %q", plan.Releases, names)
+			}
+			if lean := len(tc.units) == 1; lean != slices.ContainsFunc(plan.Choices, func(c string) bool {
+				return strings.Contains(c, "starts the Problem lean, with one Unit")
+			}) {
+				t.Errorf("choices %q: want them to say it starts lean exactly when it makes one Unit", plan.Choices)
+			}
+		})
 	}
 }
