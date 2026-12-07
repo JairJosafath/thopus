@@ -1,4 +1,4 @@
-// The Overview area (docs/plans/ui-overhaul.md, wave 5, #495): one project at a
+// The Overview area (docs/plans/done/ui-overhaul.md, wave 5, #495): one project at a
 // glance, after Figma's 02 Dashboard and its UX review (R-008, R-009, R-010,
 // R-016, R-017). Read only. Under the head, what waits on you in the project as
 // a strip (R-009), then the headline numbers as Work draws them, the loop now

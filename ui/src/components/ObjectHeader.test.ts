@@ -185,3 +185,16 @@ describe("an object page's tabs", () => {
     expect(panels(html)[3].text).toContain('Issue #21')
   })
 })
+
+describe('ObjectHeader for a Problem that needs your input (#496, R-024)', () => {
+  const html = render(failed, { kind: 'Problem', name: 'loyalty-points', phase: 'NeedsInput', conditions: [] })
+
+  it('marks Planning current, with Needs your input as a badge on it, not as a step of its own', () => {
+    const path = /<ol class="stepper-path"[^]*?<\/ol>/.exec(html)![0]
+    expect(path).toMatch(
+      /<li class="step step-current step-tone-waiting"[^>]*aria-current="step"[^]*?Planning[^]*?badge-waiting[^]*?Needs your input/,
+    )
+    const exits = /<ol class="stepper-exits"[^]*?<\/ol>/.exec(html)![0]
+    expect(exits).not.toContain('Needs your input')
+  })
+})

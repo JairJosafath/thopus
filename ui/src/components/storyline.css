@@ -20,12 +20,12 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
-  gap: 1px 6px;
+  gap: var(--space-2) 6px;
   height: 100%;
   padding: 6px 10px 7px;
   border: 1px solid var(--border-default);
   border-top: 3px solid var(--tone, var(--border-default));
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--bg-surface);
   box-shadow: var(--shadow-xs);
   color: var(--text-primary);

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-// The design kit (docs/plans/ui-overhaul.md, #485): one table per primitive of
+// The design kit (docs/plans/done/ui-overhaul.md, #485): one table per primitive of
 // the Figma Components page, each row a variant or a state, and what it draws.
 
 import { act, createElement, type ReactNode } from 'react'

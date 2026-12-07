@@ -90,11 +90,23 @@ export interface Connection {
    * deprecated version (#1618). The page shows them in a banner.
    */
   warnings?: string[]
+  /**
+   * While `reconnecting`: when the connection was lost, in ms since the epoch,
+   * so the page can say "Offline since 14:02" once the loss lasts (R-044, #496).
+   */
+  lostAt?: number
 }
 
 /** The strings, each once, in first-seen order. */
 function distinct(values: string[]): string[] {
   return [...new Set(values)]
+}
+
+/** The earlier of two times, either of which may be unset. */
+function earliest(a: number | undefined, b: number | undefined): number | undefined {
+  if (a === undefined) return b
+  if (b === undefined) return a
+  return Math.min(a, b)
 }
 
 /** Two sources shown as one: the less connected phase, and both sets of troubles. */
@@ -108,7 +120,14 @@ export function mergeConnections(a: Connection, b: Connection): Connection {
     waiting: a.waiting && b.waiting ? [...a.waiting, ...b.waiting] : undefined,
     updatedAt: Math.max(a.updatedAt ?? 0, b.updatedAt ?? 0) || undefined,
     warnings: distinct([...(a.warnings ?? []), ...(b.warnings ?? [])]),
+    lostAt: earliest(a.lostAt, b.lostAt),
   }
+}
+
+/** When a connection in `phase` lost the cluster, given the snapshot before: kept while it stays lost. */
+export function lostSince(phase: Connection['phase'], before: Connection, now: number): number | undefined {
+  if (phase !== 'reconnecting') return undefined
+  return before.phase === 'reconnecting' && before.lostAt !== undefined ? before.lostAt : now
 }
 
 export interface Snapshot<T> {
@@ -249,9 +268,14 @@ abstract class WatchingSource<T> implements Source<T> {
     )
     // Only news from a live connection counts as an update; a retry is none.
     const live = connection.phase === 'live' && !connection.troubles.length
+    const now = Date.now()
     this.snapshot = {
       data: this.build(),
-      connection: { ...connection, updatedAt: live ? Date.now() : this.snapshot.connection.updatedAt },
+      connection: {
+        ...connection,
+        updatedAt: live ? now : this.snapshot.connection.updatedAt,
+        lostAt: lostSince(connection.phase, this.snapshot.connection, now),
+      },
     }
     for (const listener of this.listeners) listener()
   }

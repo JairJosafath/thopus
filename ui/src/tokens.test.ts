@@ -1,5 +1,5 @@
 // The tokens in theme.css agree with the Figma file's Foundations (#485,
-// docs/plans/ui-overhaul.md): each semantic colour resolves, in Light and in
+// docs/plans/done/ui-overhaul.md): each semantic colour resolves, in Light and in
 // Dark, to the value the Figma "Color" collection gives it, and spacing and
 // radius have Figma's steps. FIGMA below is copied from the file's variables.
 
