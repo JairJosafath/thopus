@@ -70,7 +70,8 @@ func TestVerifyReleaseReadsKindsTheChartServes(t *testing.T) {
 		}
 	}
 	if !served["unit"] || served["container"] {
-		t.Fatalf("main's CRDs serve unit %v and container %v; this test expects the Unit alone", served["unit"], served["container"])
+		t.Fatalf("main's CRDs serve unit %v and container %v; this test expects the Unit alone",
+			served["unit"], served["container"])
 	}
 
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
