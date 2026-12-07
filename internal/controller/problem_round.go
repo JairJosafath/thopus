@@ -688,6 +688,53 @@ func (r *ProblemReconciler) event(problem *factoryv1beta1.Problem, eventType, re
 	}
 }
 
+// problemEventsKey keys the Events a Reconcile decided on from the Problem it
+// read, which finishReconcile emits once the status that records them is
+// written.
+type problemEventsKey struct{}
+
+// problemEvent is one Event waiting for the Problem's status write.
+type problemEvent struct{ eventType, reason, action, note string }
+
+// withProblemEvents gives ctx a place for the Events eventAfterStatusWrite
+// holds back.
+func withProblemEvents(ctx context.Context) context.Context {
+	return context.WithValue(ctx, problemEventsKey{}, &[]problemEvent{})
+}
+
+// eventAfterStatusWrite emits an Event decided from the status the reconcile
+// read, once finishReconcile wrote the status that records it, or now
+// outside a Reconcile. A reconcile that read a stale Problem writes nothing,
+// so it sends nothing an earlier reconcile already sent (#532).
+func (r *ProblemReconciler) eventAfterStatusWrite(ctx context.Context, problem *factoryv1beta1.Problem,
+	eventType, reason, action, note string) {
+	if pending, ok := ctx.Value(problemEventsKey{}).(*[]problemEvent); ok {
+		*pending = append(*pending, problemEvent{eventType, reason, action, note})
+		return
+	}
+	r.event(problem, eventType, reason, action, note)
+}
+
+// emitHeldEvents emits the Events held back since the last status write;
+// dropHeldEvents forgets them, when the write was refused.
+func (r *ProblemReconciler) emitHeldEvents(ctx context.Context, problem *factoryv1beta1.Problem) {
+	for _, e := range takeHeldEvents(ctx) {
+		r.event(problem, e.eventType, e.reason, e.action, e.note)
+	}
+}
+
+func dropHeldEvents(ctx context.Context) { takeHeldEvents(ctx) }
+
+func takeHeldEvents(ctx context.Context) []problemEvent {
+	pending, ok := ctx.Value(problemEventsKey{}).(*[]problemEvent)
+	if !ok {
+		return nil
+	}
+	held := *pending
+	*pending = nil
+	return held
+}
+
 // problemAuthor signs the operator's commits on a problem repository.
 func problemAuthor() ports.Signature {
 	return ports.Signature{Name: scaffold.AuthorName, Email: scaffold.AuthorEmail, When: time.Now()}

@@ -252,7 +252,7 @@ func (r *ProblemReconciler) answerFailedAndRequests(ctx context.Context, run *ro
 // applyFailed says why applying the round stopped, so the Problem never looks
 // busy without a reason (#371): its Planned condition, reason ApplyFailed,
 // names where and the error, and an ApplyFailed Event says it once per
-// message. It returns err, wrapped, for the reconcile to try again; the
+// message, once the status that records it is written (#532). It returns err, wrapped, for the reconcile to try again; the
 // Problem stays Applying until a try gets past it. The operator's own
 // NeedsInput and a stale Problem are left to finishReconcile. A tending
 // round says it in the Event alone and leaves Planned as it is.
@@ -274,7 +274,10 @@ func (r *ProblemReconciler) applyFailed(ctx context.Context, problem *factoryv1b
 	if cond == nil || cond.Reason != model.ReasonApplyFailed || cond.Message != message {
 		logf.FromContext(ctx).Info("Could not apply the round", "round", problem.Status.Round, "where", where,
 			"error", err.Error())
-		r.event(problem, corev1.EventTypeWarning, eventApplyFailed, "Apply", message)
+		// The condition is decided from a read that may be stale: the Event
+		// waits for the status write that records it, which the optimistic
+		// lock refuses to a stale read, so it goes once per message (#532).
+		r.eventAfterStatusWrite(ctx, problem, corev1.EventTypeWarning, eventApplyFailed, "Apply", message)
 	}
 	setCondition(&problem.Status.Conditions, problem.Generation, factoryv1beta1.ConditionPlanned, metav1.ConditionFalse,
 		model.ReasonApplyFailed, message)
