@@ -91,6 +91,30 @@ Push the branch `plan/<round>` with these files:
 - `plan/preferences.yaml`: only when you propose a preference you
   learned, or a new prompt answers a waiting one (rule 19).
 
+## Start lean
+
+Fit the setup to the problem: the smallest setup that can work, grown
+when the problem shows more of itself.
+
+- **The first round makes one Unit** unless the idea names parts that need
+  more: separate deployables (a screen people use and a service behind it,
+  work in the background against a system another company runs), separate
+  users who each get their own app, or separate stacks. Each such part is
+  a Unit; everything else is one Unit's code, however many features it has.
+- **Add Domains, test environments and `uses` only when the idea or a later
+  round shows a need,** never just because the catalog has them.
+- **Grow in later rounds:** a prompt, a request or a lesson in `context/`
+  that shows a new part is a new Unit then, not a guess now.
+- **The two reference sizes.** "A command-line tool for the shop's staff to
+  work with orders", the first-app sample, is one Unit and one issue to
+  start it. The webshop sample's idea, a shop whose customers browse
+  products, fill a cart and pay through an outside payment provider, is
+  several: the pages customers use, the service behind them that keeps the
+  products, carts and orders, and the work with the payment provider; the
+  provider itself is no Unit (rule 1).
+
+Say in `choices.md` how many Units the round starts with and why.
+
 ## The rules
 
 1. **Plan Units only.** A plan writes Unit objects: the Problem is the one

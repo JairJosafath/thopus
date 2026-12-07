@@ -321,3 +321,22 @@ func TestPlannerGuideShowsContext(t *testing.T) {
 		}
 	}
 }
+
+// #502: the guide tells the planner to start lean and gives the two reference
+// sizes, the first-app sample (one Unit) and the webshop (several).
+func TestPlannerGuideStartsLean(t *testing.T) {
+	guide := strings.Join(strings.Fields(plannerGuideText), " ")
+	for _, want := range []string{"## Start lean",
+		"**The first round makes one Unit** unless the idea names parts that need more",
+		"**Add Domains, test environments and `uses` only when the idea or a later round shows a need,**",
+		"**The two reference sizes.**", "the first-app sample, is one Unit",
+		"The webshop sample's idea", "is several",
+		"Say in `choices.md` how many Units the round starts with and why."} {
+		if !strings.Contains(guide, want) {
+			t.Errorf("PLANNER.md doesn't say %q", want)
+		}
+	}
+	if strings.Index(guide, "## Start lean") > strings.Index(guide, "## The rules") {
+		t.Error("PLANNER.md says to start lean after its rules, want it before them")
+	}
+}
