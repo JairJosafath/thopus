@@ -133,6 +133,10 @@ How to work:
 			"  change files only there. The root and the other folders are theirs and the Standard's.\n",
 			job.Unit, job.UnitPath)
 	}
+	if job.MovedFrom != "" {
+		fmt.Fprintf(&b, "- %s is moving here from %s/: you may change files there too, to take its code out\n"+
+			"  once the issue has it copied to %s/.\n", job.Unit, job.MovedFrom, job.UnitPath)
+	}
 	check := strings.Join(job.CheckCommand, " ")
 	gated := len(job.AllowedPaths) > 0
 	switch {

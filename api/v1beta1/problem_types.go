@@ -511,6 +511,58 @@ type ProblemIssue struct {
 	N int32 `json:"n,omitempty"`
 }
 
+// ProblemReshape is a split, merge or move a round proposed (docs/design.md,
+// "Reshaping a Problem").
+type ProblemReshape struct {
+	// kind is Split, Merge or Move.
+	// +kubebuilder:validation:Enum=Split;Merge;Move
+	// +required
+	Kind string `json:"kind"`
+
+	// unit is the Unit split, merged away or moved.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Unit string `json:"unit"`
+
+	// into is a split's new Unit, or the Unit a merge keeps.
+	// +kubebuilder:validation:MaxLength=253
+	// +optional
+	Into string `json:"into,omitempty"`
+
+	// to is a move's new place.
+	// +optional
+	To *UnitPlace `json:"to,omitempty"`
+
+	// why the planner proposed it.
+	// +kubebuilder:validation:MaxLength=1000
+	// +optional
+	Why string `json:"why,omitempty"`
+
+	// round is the round that proposed it, or that carries it out.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	Round int32 `json:"round"`
+
+	// phase is Waiting (for the person's yes, under Needs you), Carrying
+	// (its Units are changed and its issues filed) or Done (its issues are
+	// closed, and a merge's Unit is deleted).
+	// +kubebuilder:validation:Enum=Waiting;Carrying;Done
+	// +required
+	Phase string `json:"phase"`
+
+	// issues are the round's issues that carry it out, by their number in
+	// the plan (n); filed, they are in status.issues.
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=10
+	// +optional
+	Issues []int32 `json:"issues,omitempty"`
+
+	// since is when it entered its phase.
+	// +optional
+	Since *metav1.Time `json:"since,omitempty"`
+}
+
 // ProblemSuggestion is a reviewer's suggestion waiting in the repository of a
 // Unit the Problem made, for the person to answer in a prompt.
 type ProblemSuggestion struct {
@@ -585,7 +637,7 @@ type ProblemFailedIssue struct {
 // ProblemHealing is an item the Problem watches and leaves alone for now, as it
 // may heal by itself, and when the Problem acts if it hasn't.
 type ProblemHealing struct {
-	// kind of the item: Issue, Task, Crew, Unit or Request. A Request
+	// kind of the item: Issue, Task, Crew, Unit, Request or Reshape. A Request
 	// is answered in spec.releases[].requests or spec.requestSources, and a
 	// Unit whose Standard files an update left out on the Unit,
 	// not by a prompt.
@@ -613,11 +665,11 @@ type ProblemHealing struct {
 // ProblemNeedsYou is an item only the person can decide: the question, what the
 // Problem would do and why. A prompt answers it.
 type ProblemNeedsYou struct {
-	// kind of the item: Issue, Task, Crew, Unit or Request. A Request
+	// kind of the item: Issue, Task, Crew, Unit, Request or Reshape. A Request
 	// is answered in spec.releases[].requests or spec.requestSources, and a
 	// Unit whose Standard files an update left out on the Unit,
 	// not by a prompt.
-	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request
+	// +kubebuilder:validation:Enum=Issue;Task;Crew;Unit;Request;Reshape
 	// +required
 	Kind string `json:"kind"`
 
@@ -1081,6 +1133,13 @@ type ProblemStatus struct {
 	// +kubebuilder:validation:MaxItems=500
 	// +optional
 	Issues []ProblemIssue `json:"issues,omitempty"`
+
+	// reshapes are the splits, merges and moves rounds proposed, waiting
+	// for the person or being carried out, and the last ones done; at most 20.
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=20
+	// +optional
+	Reshapes []ProblemReshape `json:"reshapes,omitempty"`
 
 	// suggestions are the reviewers' suggestions waiting in the repositories
 	// of the Units the Problem made, oldest first; at most 50. A prompt

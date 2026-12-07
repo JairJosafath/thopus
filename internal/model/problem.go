@@ -202,6 +202,9 @@ type Plan struct {
 	// Context are the context files the round adds or rewrites, from
 	// plan/context/ (opencontext.go).
 	Context []ContextFile
+	// Reshapes are reshape.yaml's: the splits, merges and moves the round
+	// proposes (reshape.go).
+	Reshapes []Reshape
 }
 
 // PlanParallel is plan/parallel.yaml: the number a new prompt asked for, and
@@ -286,6 +289,9 @@ func parsePlan(files map[string]string, needModel bool) (Plan, error) {
 	plan.Domains = domains
 	if plan.Context, err = ParseContextDir(files, PlanContextDir); err != nil {
 		return Plan{}, err
+	}
+	if plan.Reshapes, err = parseReshapes(files[PlanReshapeFile]); err != nil {
+		return Plan{}, fmt.Errorf("%s: %w", PlanReshapeFile, err)
 	}
 	if s, ok := files[PlanParallelFile]; ok {
 		parallel, err := parsePlanParallel(s)
@@ -665,6 +671,13 @@ type CurrentModel struct {
 	// Context is the Problem's open context on main, context/: a round's
 	// files are checked over it.
 	Context []ContextFile
+	// Autopilot is the Problem's mode, which gates a reshape.
+	Autopilot string
+	// Round is the number of the round the plan is for.
+	Round int
+	// Reshapes are the reshapes earlier rounds proposed or carry out, from
+	// the Problem's status.
+	Reshapes []ReshapeRecord
 }
 
 // Refusal is one reason a plan can't be applied, for the planner's next round.
@@ -684,7 +697,7 @@ func PlanDiff(plan Plan, current CurrentModel) (created, changed []PlanObject) {
 		switch {
 		case !ok:
 			created = append(created, o)
-		case !sameObject(before, o) || checksChange(before, o):
+		case !sameObject(before, o) || checksChange(before, o) || placeChange(before, o):
 			changed = append(changed, o)
 		}
 	}
@@ -735,8 +748,9 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 		}
 		checkUnitUses(plan, o, refuse)
 	}
+	away := mergingAway(plan, current)
 	for _, o := range current.Objects {
-		if !seen[o.Ref()] {
+		if !seen[o.Ref()] && !slices.Contains(away, o.Name) {
 			refuse(o.Ref().String(), "is a Unit of the Problem but not in %s; a plan deletes nothing, so keep it "+
 				"there unchanged", PlanModelFile)
 		}
@@ -752,7 +766,7 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 					field[0], was, field[1])
 			}
 		}
-		checkGrown(current, before, o, refuse)
+		checkGrown(current, GoingReshapes(plan, current), before, o, refuse)
 	}
 	for _, o := range created {
 		checkCreated(plan, current, o, refuse)
@@ -774,17 +788,20 @@ func CheckPlan(plan Plan, current CurrentModel) []Refusal {
 	checkOperations(plan, current, refuse)
 	checkDomains(plan, current, refuse)
 	checkPlanContext(plan, current, refuse)
+	checkReshapes(plan, current, refuse)
 	return out
 }
 
 // checkGrown checks what a plan adds to an existing Unit: connectorRefs and
 // uses only grow, a use keeps whether it bundles, and each Connector added
 // is one the Unit could take.
-func checkGrown(current CurrentModel, before, o PlanObject, refuse func(string, string, ...any)) {
+func checkGrown(current CurrentModel, goes []Reshape, before, o PlanObject, refuse func(string, string, ...any)) {
 	subject := o.Ref().String()
-	if o.Place != nil && (before.Place == nil || *o.Place != *before.Place) {
+	if placeChange(before, o) && !slices.ContainsFunc(goes, func(r Reshape) bool {
+		return r.Kind == ReshapeMove && r.Unit == o.Name && *r.To == UnitPlaceOf(o)
+	}) {
 		refuse(subject, "place can't change: a Unit keeps the repository and the folder it was made in, so "+
-			"write it as it is or leave it out")
+			"write it as it is or leave it out, or move it in %s", PlanReshapeFile)
 	}
 	for _, name := range before.Connectors {
 		if !slices.Contains(o.Connectors, name) {
@@ -1036,6 +1053,9 @@ var unitTypes = []string{TypeStaticSite, TypeService, TypeJob, TypeWorker, TypeM
 func checkPlanIssue(plan Plan, current CurrentModel, issue PlanIssue, refuse func(string, string, ...any)) {
 	checkNeverPaths(issue, refuse)
 	unit, ok := findObject(plan.Objects, Ref{KindUnit, issue.Unit})
+	if !ok && slices.Contains(mergingAway(plan, current), issue.Unit) {
+		unit, ok = findObject(current.Objects, Ref{KindUnit, issue.Unit})
+	}
 	if !ok {
 		refuse(issue.File, "is for Unit %q, which is not in the namespace or the plan", issue.Unit)
 		return
@@ -1323,6 +1343,12 @@ func lockedField(o PlanObject, name string) string {
 		}
 	}
 	return ""
+}
+
+// placeChange reports whether a plan's Unit writes a place other than the
+// one it has; a plan may leave its place out.
+func placeChange(before, o PlanObject) bool {
+	return o.Place != nil && UnitPlaceOf(o) != UnitPlaceOf(before)
 }
 
 func sameObject(a, b PlanObject) bool {

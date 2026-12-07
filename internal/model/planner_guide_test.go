@@ -321,3 +321,32 @@ func TestPlannerGuideShowsContext(t *testing.T) {
 		}
 	}
 }
+
+// reshapeExample is PLANNER.md's example of plan/reshape.yaml.
+var reshapeExample = regexp.MustCompile("(?ms)^```yaml\n(reshapes:\n.*?)^```$")
+
+// #503: the guide shows a split, a merge and a move in the form the
+// operator reads, and says how each goes ahead.
+func TestPlannerGuideShowsReshape503(t *testing.T) {
+	m := reshapeExample.FindStringSubmatch(plannerGuideText)
+	if m == nil {
+		t.Fatal("PLANNER.md has no example of plan/reshape.yaml")
+	}
+	reshapes, err := parseReshapes(m[1])
+	if err != nil {
+		t.Fatalf("PLANNER.md's plan/reshape.yaml: %v", err)
+	}
+	var kinds []string
+	for _, r := range reshapes {
+		kinds = append(kinds, r.Kind)
+	}
+	if strings.Join(kinds, ",") != "Split,Merge,Move" {
+		t.Fatalf("the example reshapes %v, want a split, a merge and a move", kinds)
+	}
+	for _, want := range []string{"`plan/reshape.yaml`", "`model/reshapes.yaml`", "`Ask` (the default)",
+		"`Off` only when a new prompt", "never by the operator"} {
+		if !strings.Contains(plannerGuideText, want) {
+			t.Errorf("PLANNER.md lacks %q", want)
+		}
+	}
+}

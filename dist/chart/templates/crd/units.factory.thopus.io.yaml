@@ -350,7 +350,9 @@ spec:
                   at its root. Units that share a repository each have a folder of their
                   own, none inside another's, and name the same Problem, GitProvider,
                   Standard and Deployment: the operator fails a later one that doesn't,
-                  PlaceOverlaps or StackDiffers. It can't change.
+                  PlaceOverlaps or StackDiffers. It changes only by a move a round of
+                  its Problem asked for, together with reshape (docs/design.md,
+                  "Reshaping a Problem").
                 properties:
                   path:
                     description: |-
@@ -369,9 +371,6 @@ spec:
                     pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$
                     type: string
                 type: object
-                x-kubernetes-validations:
-                - message: place is immutable
-                  rule: self == oldSelf
               problemRef:
                 description: |-
                   problemRef names the Problem this Unit is part of, which owns it. It
@@ -388,6 +387,66 @@ spec:
                 x-kubernetes-validations:
                 - message: problemRef is immutable
                   rule: self == oldSelf
+              reshape:
+                description: |-
+                  reshape is the reshape of its Problem this Unit is part of now, set
+                  by the Problem's round that carries it out: a split's new Unit, a
+                  merge's Unit that keeps, or a moved Unit. Its agents may read the
+                  place the code comes from, and a moved Unit's agents may change its
+                  old folder in the same repository. The Problem clears it once the
+                  reshape's issues are closed.
+                properties:
+                  from:
+                    description: from is where the code comes from.
+                    properties:
+                      path:
+                        description: path is the folder of it, empty for its root.
+                        maxLength: 200
+                        type: string
+                      repository:
+                        description: repository is the name of the Git repository
+                          the code is in.
+                        maxLength: 100
+                        minLength: 1
+                        type: string
+                      repositoryURL:
+                        description: |-
+                          repositoryURL is the repository's web address, which agents clone
+                          read-only when it is not their own.
+                        maxLength: 500
+                        type: string
+                      unit:
+                        description: |-
+                          unit is the Unit the code comes from: the one split or merged away,
+                          or this one for a move.
+                        maxLength: 253
+                        minLength: 1
+                        type: string
+                    required:
+                    - repository
+                    - unit
+                    type: object
+                  kind:
+                    description: |-
+                      kind is Split (this Unit is the new one, and takes its part from
+                      from), Merge (this Unit keeps, and takes in from's code) or Move
+                      (this Unit moved from from's place).
+                    enum:
+                    - Split
+                    - Merge
+                    - Move
+                    type: string
+                  round:
+                    description: round is the Problem's round that carries the reshape
+                      out.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                required:
+                - from
+                - kind
+                - round
+                type: object
               standardRef:
                 description: |-
                   standardRef names the Standard catalog entry: coding rules, checks and CI. It
@@ -468,8 +527,14 @@ spec:
                 its repository with no Standard: a Standard brings its own check'
               rule: '!(has(self.checkCommand) || has(self.checkContexts)) || (has(self.adopt)
                 && self.adopt && !has(self.standardRef) && !has(self.bundleRef))'
-            - message: place is immutable
-              rule: has(self.place) == has(oldSelf.place)
+            - message: 'place is immutable: only a move a Problem''s round asked for
+                (reshape, kind Move, a new round) changes it'
+              rule: (has(self.place) == has(oldSelf.place) && (!has(self.place) ||
+                self.place == oldSelf.place)) || (has(self.reshape) && self.reshape.kind
+                == 'Move' && (!has(oldSelf.reshape) || self.reshape.round != oldSelf.reshape.round))
+            - message: reshape.round can't go back
+              rule: '!has(self.reshape) || !has(oldSelf.reshape) || self.reshape.round
+                >= oldSelf.reshape.round'
           status:
             description: status defines the observed state of Unit
             properties:
@@ -1012,6 +1077,29 @@ spec:
                   type: string
                 type: array
                 x-kubernetes-list-type: atomic
+              scaffoldedPlace:
+                description: |-
+                  scaffoldedPlace is the place the Unit was last scaffolded in. When a
+                  move changes spec.place, the operator scaffolds the new place once,
+                  as it scaffolds a new Unit, and records it here.
+                properties:
+                  path:
+                    description: |-
+                      path is the folder of the repository the Unit's code is in, such as
+                      services/orders; empty is the repository's root, which a Unit then
+                      has to itself. Each part is lower case letters, digits and dashes.
+                      The Unit's releases are tagged <path>/vX.Y.Z, a root Unit's vX.Y.Z.
+                    maxLength: 200
+                    pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(/[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)?$
+                    type: string
+                  repository:
+                    description: |-
+                      repository is the Git repository's name. Empty, it is the Unit's
+                      name. Units with a path may share one.
+                    maxLength: 100
+                    pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?)?$
+                    type: string
+                type: object
               standard:
                 description: |-
                   standard says which ref of its Standard the repository's Standard files are

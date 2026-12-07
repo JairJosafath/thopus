@@ -381,7 +381,9 @@ func planFiles(tree scaffold.Tree) map[string]string {
 func (r *ProblemReconciler) currentModel(ctx context.Context, problem *factoryv1beta1.Problem) (model.CurrentModel, error) {
 	current := model.CurrentModel{Namespace: problem.Namespace, Problem: problem.Name,
 		GitProvider: problem.Spec.GitProviderRef.Name, NewPrompt: newPrompt(&problem.Status),
-		SpecParallel: problem.Spec.Parallel, Domains: modelfacts.DomainNames(problem)}
+		SpecParallel: problem.Spec.Parallel, Domains: modelfacts.DomainNames(problem),
+		Autopilot: model.AutopilotMode(problem.Spec.Autopilot), Round: int(problem.Status.Round),
+		Reshapes: modelReshapes(&problem.Status)}
 	var err error
 	if current.Objects, current.OtherUnits, err = problemUnits(ctx, r.Client, problem); err != nil {
 		return current, err

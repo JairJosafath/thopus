@@ -256,6 +256,11 @@ func applyRound(ctx context.Context, env Env, m *Model, files ProjectFiles, reco
 		return fmt.Errorf("nothing written or filed: %s asks the person: %s; answer it, remove the file and "+
 			"run thopus plan again", model.PlanNeedsInputFile, plan.NeedsInput)
 	}
+	if len(plan.Reshapes) > 0 {
+		// The reshape's gate and its record are the operator's (docs/plans/reshape.md).
+		return fmt.Errorf("nothing written or filed: %s reshapes the Problem, which only the operator carries "+
+			"out; leave it out, and reshape by hand or on a cluster", model.PlanReshapeFile)
+	}
 	current, err := CurrentModel(m)
 	if err != nil {
 		return err

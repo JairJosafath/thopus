@@ -27,7 +27,8 @@ import (
 // +kubebuilder:validation:XValidation:rule="has(self.bundleRef) == has(oldSelf.bundleRef) && (!has(self.bundleRef) || self.bundleRef == oldSelf.bundleRef)",message="bundleRef is immutable"
 // +kubebuilder:validation:XValidation:rule="(has(self.adopt) && self.adopt) == (has(oldSelf.adopt) && oldSelf.adopt)",message="adopt is immutable"
 // +kubebuilder:validation:XValidation:rule="!(has(self.checkCommand) || has(self.checkContexts)) || (has(self.adopt) && self.adopt && !has(self.standardRef) && !has(self.bundleRef))",message="checkCommand and checkContexts are for a Unit that adopts its repository with no Standard: a Standard brings its own check"
-// +kubebuilder:validation:XValidation:rule="has(self.place) == has(oldSelf.place)",message="place is immutable"
+// +kubebuilder:validation:XValidation:rule="(has(self.place) == has(oldSelf.place) && (!has(self.place) || self.place == oldSelf.place)) || (has(self.reshape) && self.reshape.kind == 'Move' && (!has(oldSelf.reshape) || self.reshape.round != oldSelf.reshape.round))",message="place is immutable: only a move a Problem's round asked for (reshape, kind Move, a new round) changes it"
+// +kubebuilder:validation:XValidation:rule="!has(self.reshape) || !has(oldSelf.reshape) || self.reshape.round >= oldSelf.reshape.round",message="reshape.round can't go back"
 type UnitSpec struct {
 	// problemRef names the Problem this Unit is part of, which owns it. It
 	// can't change.
@@ -40,10 +41,20 @@ type UnitSpec struct {
 	// at its root. Units that share a repository each have a folder of their
 	// own, none inside another's, and name the same Problem, GitProvider,
 	// Standard and Deployment: the operator fails a later one that doesn't,
-	// PlaceOverlaps or StackDiffers. It can't change.
-	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="place is immutable"
+	// PlaceOverlaps or StackDiffers. It changes only by a move a round of
+	// its Problem asked for, together with reshape (docs/design.md,
+	// "Reshaping a Problem").
 	// +optional
 	Place *UnitPlace `json:"place,omitempty"`
+
+	// reshape is the reshape of its Problem this Unit is part of now, set
+	// by the Problem's round that carries it out: a split's new Unit, a
+	// merge's Unit that keeps, or a moved Unit. Its agents may read the
+	// place the code comes from, and a moved Unit's agents may change its
+	// old folder in the same repository. The Problem clears it once the
+	// reshape's issues are closed.
+	// +optional
+	Reshape *UnitReshape `json:"reshape,omitempty"`
 
 	// connectorRefs name the Connectors the Unit is scaffolded with, such as
 	// postgres: each one's template is a layer of the scaffold. One added
@@ -207,6 +218,52 @@ type UnitPlace struct {
 	// +kubebuilder:validation:Pattern=`^([a-z0-9]([-a-z0-9]*[a-z0-9])?(/[a-z0-9]([-a-z0-9]*[a-z0-9])?)*)?$`
 	// +optional
 	Path string `json:"path,omitempty"`
+}
+
+// UnitReshape is one reshape of a Problem, as one of its Units takes part.
+type UnitReshape struct {
+	// round is the Problem's round that carries the reshape out.
+	// +kubebuilder:validation:Minimum=1
+	// +required
+	Round int32 `json:"round"`
+
+	// kind is Split (this Unit is the new one, and takes its part from
+	// from), Merge (this Unit keeps, and takes in from's code) or Move
+	// (this Unit moved from from's place).
+	// +kubebuilder:validation:Enum=Split;Merge;Move
+	// +required
+	Kind string `json:"kind"`
+
+	// from is where the code comes from.
+	// +required
+	From UnitReshapeSource `json:"from"`
+}
+
+// UnitReshapeSource is the place a reshape's code comes from.
+type UnitReshapeSource struct {
+	// unit is the Unit the code comes from: the one split or merged away,
+	// or this one for a move.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
+	// +required
+	Unit string `json:"unit"`
+
+	// repository is the name of the Git repository the code is in.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=100
+	// +required
+	Repository string `json:"repository"`
+
+	// path is the folder of it, empty for its root.
+	// +kubebuilder:validation:MaxLength=200
+	// +optional
+	Path string `json:"path,omitempty"`
+
+	// repositoryURL is the repository's web address, which agents clone
+	// read-only when it is not their own.
+	// +kubebuilder:validation:MaxLength=500
+	// +optional
+	RepositoryURL string `json:"repositoryURL,omitempty"`
 }
 
 // UnitUse is another Unit a Unit works with.
@@ -819,6 +876,12 @@ type UnitStatus struct {
 	// +optional
 	ScaffoldedDomains []string `json:"scaffoldedDomains,omitempty"`
 
+	// scaffoldedPlace is the place the Unit was last scaffolded in. When a
+	// move changes spec.place, the operator scaffolds the new place once,
+	// as it scaffolds a new Unit, and records it here.
+	// +optional
+	ScaffoldedPlace *UnitPlace `json:"scaffoldedPlace,omitempty"`
+
 	// keepsRepositoryRoot is true for the Unit whose scaffold made its shared
 	// repository: its Standard updates keep the Standard's files at the
 	// root, which every Unit of the repository shares (#270).
@@ -969,6 +1032,23 @@ func init() {
 		s.AddKnownTypes(SchemeGroupVersion, &Unit{}, &UnitList{})
 		return nil
 	})
+}
+
+// Moving reports whether a move changed the Unit's place since it was
+// last scaffolded: the operator scaffolds the new place before anything
+// works there.
+func (c *Unit) Moving() bool {
+	p := c.Status.ScaffoldedPlace
+	return p != nil && (p.Repository != c.Repository() || p.Path != c.Path())
+}
+
+// PlaceString is the Unit's place as a person reads it: its repository, and
+// its folder after a slash.
+func (c *Unit) PlaceString() string {
+	if c.Path() == "" {
+		return c.Repository()
+	}
+	return c.Repository() + "/" + c.Path()
 }
 
 // UnitChoices are the catalog entries a Unit picked, by name, ""
