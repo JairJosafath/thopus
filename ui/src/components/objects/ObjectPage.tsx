@@ -99,7 +99,18 @@ function pageFor(
   switch (kind) {
     case 'Problem': {
       const problem = named(data.problems)
-      return problem && <ProblemPage problem={problem} agents={data.agents} units={data.units} writer={writer} />
+      return (
+        problem && (
+          <ProblemPage
+            problem={problem}
+            agents={data.agents}
+            units={data.units}
+            sessions={data.sessions}
+            sessionTroubles={troublesOf(connection, RESOURCES.sessions)}
+            writer={writer}
+          />
+        )
+      )
     }
     case 'Unit': {
       const unit = named(data.units)
@@ -108,6 +119,7 @@ function pageFor(
           <UnitPage
             key={`${data.namespace}/${name}`}
             unit={unit}
+            problem={data.problems.find((p) => p.metadata.name === unit.spec.problemRef?.name)}
             sessions={data.sessions}
             frameworks={data.frameworks}
             crews={data.crews}

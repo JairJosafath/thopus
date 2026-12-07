@@ -4,16 +4,21 @@
 import { hrefFor } from '../../lib/hooks'
 import { hasPage } from '../../model/lifecycle'
 
-const NO_OBJECT = { ns: undefined, kind: undefined, name: undefined }
+const NO_OBJECT = { ns: undefined, kind: undefined, name: undefined, node: undefined }
+
+/** A Problem's page on its Context tab, with a node of its graph selected: unit:<name> or file:<name>. */
+export function contextHref(ns: string, problem: string, node?: string): string {
+  return hrefFor({ ns, kind: 'Problem', name: problem, otab: 'context', node })
+}
 
 /** The object's page, when its kind has one. */
 export function pageHref(ns: string, kind: string, name: string): string | undefined {
   return hasPage(kind) ? hrefFor({ ns, kind, name }) : undefined
 }
 
-/** The project's story: its Problems and their Units. */
-export function storyHref(project: string): string {
-  return hrefFor({ ...NO_OBJECT, area: 'story', project })
+/** The project's Overview, its home. */
+export function overviewHref(project: string): string {
+  return hrefFor({ ...NO_OBJECT, area: 'overview', project })
 }
 
 /** The project's Problems. */

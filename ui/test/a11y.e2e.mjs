@@ -49,11 +49,13 @@ describe('accessibility of the UI', () => {
       ['Loop', 'area=loop', 'heading'],
       ['Loop', 'area=loop&tab=monitor', 'heading'],
       ['Problems', 'area=problems', 'heading'],
-      ['Problems and their units', 'area=story', 'heading'],
       ['Tasks', 'area=work', 'heading'],
       ['Agent slots', 'area=factory', 'heading'],
       ['About this factory', 'area=about', 'heading'],
       obj('Problem', story.problems[0].metadata.name),
+      // The Problem page that replaced the Story (#505): its units by repository, and its context as a graph.
+      ['Problem webshop', `ns=${ns}&kind=Problem&name=webshop&otab=units`, 'region'],
+      ['Problem webshop', `ns=${ns}&kind=Problem&name=webshop&otab=context&node=file:cart`, 'region'],
       obj('Unit', 'storefront'),
       obj('Crew', story.crews[0].metadata.name),
       obj('Task', story.tasks[0].metadata.name),
@@ -116,11 +118,8 @@ describe('accessibility of the UI', () => {
       const page = await context.newPage()
       await page.clock.setFixedTime(NOW)
       try {
-        await page.goto(`${base}/?area=story`)
-        await page
-          .getByRole('heading', { name: 'Problems and their units', exact: true })
-          .first()
-          .waitFor({ timeout: 10000 })
+        await page.goto(`${base}/?area=problems`)
+        await page.getByRole('heading', { name: 'Problems', exact: true }).first().waitFor({ timeout: 10000 })
         await page.keyboard.press('Control+k')
         await page.getByRole('dialog', { name: 'Search or jump' }).waitFor({ timeout: 5000 })
         await page.keyboard.type('a')

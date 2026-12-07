@@ -1,0 +1,425 @@
+/* The Problem page's Units and Context tabs (ProblemUnits.tsx, ContextGraph.tsx;
+   docs/plans/done/ontology.md, "The UI"), on the overhaul's tokens: a repository
+   is a panel, a Unit a row in it; the context a graph on the canvas, a node
+   per file coloured by its kind, with a panel for the selected node. */
+
+/* Units, by repository */
+.repo-groups {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.repo-groups > .view-caption {
+  margin: 0;
+}
+
+.repo-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  padding-bottom: var(--space-12);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.repo-group-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--type-title-m);
+  letter-spacing: var(--type-title-m-tracking);
+  color: var(--text-primary);
+}
+
+.repo-group-overline {
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.repo-group-count {
+  font: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+.repo-group-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+  font: var(--type-body-s-strong);
+}
+
+.repo-units {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.repo-unit {
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}
+
+.repo-unit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6) var(--space-8);
+}
+
+.repo-unit-path {
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-xs);
+  background: var(--bg-sunken);
+  font: var(--type-mono-s-strong);
+  color: var(--text-secondary);
+}
+
+.repo-unit-title {
+  font: var(--type-body-m-strong);
+}
+
+.repo-unit-type {
+  font: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+.repo-unit-text {
+  max-width: 82ch;
+  margin: var(--space-4) 0 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.repo-unit-facts {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: var(--space-4) var(--space-8);
+  margin: var(--space-8) 0 0;
+  font: var(--type-body-s);
+}
+
+.repo-unit-facts dt {
+  color: var(--text-muted);
+}
+
+.repo-unit-facts dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.repo-unit-uses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The context */
+.ctx {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.ctx-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+}
+
+.ctx-head .view-caption {
+  margin: 0;
+}
+
+.ctx-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+.ctx-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.ctx-legend-count {
+  color: var(--text-muted);
+}
+
+.ctx-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: var(--tone-fg);
+}
+
+.ctx-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+  align-items: start;
+}
+
+/* The selected node's panel sits beside the graph where there is room (the
+   full page), and under it in the drawer and on a phone. */
+@container (min-width: 960px) {
+  .ctx-body-selected {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  }
+}
+
+.ctx-canvas {
+  overflow: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.ctx-col-head {
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  fill: var(--text-muted);
+}
+
+/* A kind's tone: the overhaul's semantic pairs, so each reads in both themes. */
+.ctx-unit {
+  --tone-fg: var(--text-primary);
+  --tone-bg: var(--bg-surface);
+  --tone-border: var(--border-strong);
+}
+
+.ctx-tone-0 {
+  --tone-fg: var(--accent-fg);
+  --tone-bg: var(--accent-bg);
+  --tone-border: var(--accent-fg);
+}
+
+.ctx-tone-1 {
+  --tone-fg: var(--actor-agent-fg);
+  --tone-bg: var(--actor-agent-bg);
+  --tone-border: var(--actor-agent-fg);
+}
+
+.ctx-tone-2 {
+  --tone-fg: var(--actor-human-fg);
+  --tone-bg: var(--actor-human-bg);
+  --tone-border: var(--actor-human-fg);
+}
+
+.ctx-tone-3 {
+  --tone-fg: var(--status-ok-fg);
+  --tone-bg: var(--status-ok-bg);
+  --tone-border: var(--status-ok-fg);
+}
+
+.ctx-tone-4 {
+  --tone-fg: var(--status-waiting-fg);
+  --tone-bg: var(--status-waiting-bg);
+  --tone-border: var(--status-waiting-fg);
+}
+
+.ctx-tone-5 {
+  --tone-fg: var(--status-neutral-fg);
+  --tone-bg: var(--status-neutral-bg);
+  --tone-border: var(--border-strong);
+}
+
+.ctx-plane {
+  position: relative;
+}
+
+.ctx-svg {
+  position: absolute;
+  inset: 0;
+}
+
+/* A node: a button over the edges, its kind's bar at its start. */
+.ctx-node {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-12) 0 var(--space-20);
+  border: 1px solid var(--tone-border);
+  border-radius: var(--radius-md);
+  background: var(--tone-bg);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.ctx-node::before {
+  content: '';
+  position: absolute;
+  top: var(--space-8);
+  bottom: var(--space-8);
+  left: var(--space-8);
+  width: 4px;
+  border-radius: 2px;
+  background: var(--tone-fg);
+}
+
+.ctx-unit {
+  border-width: 1.5px;
+}
+
+.ctx-node:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.ctx-node:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.ctx-node-selected {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 1.5px var(--border-focus);
+}
+
+.ctx-node-kind,
+.ctx-node-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ctx-node-kind {
+  font: var(--type-caption);
+  color: var(--tone-fg);
+}
+
+.ctx-node-name {
+  font: var(--type-mono-s-strong);
+  color: var(--text-primary);
+}
+
+.ctx-edge {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.25;
+}
+
+.ctx-edge-names {
+  stroke-dasharray: 4 4;
+}
+
+.ctx-edge-on {
+  stroke: var(--edge-active);
+  stroke-width: 2;
+}
+
+.ctx-arrow {
+  fill: var(--edge);
+}
+
+.ctx-arrow-on {
+  fill: var(--edge-active);
+}
+
+.ctx-edge-label {
+  font: var(--type-caption);
+  fill: var(--text-secondary);
+  paint-order: stroke;
+  stroke: var(--canvas);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.ctx-dim {
+  opacity: 0.28;
+}
+
+.ctx-details {
+  display: grid;
+  gap: var(--space-8);
+  align-content: start;
+}
+
+.ctx-details-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.ctx-details-name {
+  margin: 0;
+  font: var(--type-title-s);
+  font-family: var(--mono);
+  color: var(--text-primary);
+}
+
+.ctx-details p {
+  margin: 0;
+}
+
+.ctx-details-section {
+  margin: var(--space-8) 0 0;
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ctx-kind-chip {
+  padding: var(--space-2) var(--space-8);
+  border: 1px solid var(--tone-border);
+  border-radius: var(--radius-full);
+  background: var(--tone-bg);
+  font: var(--type-caption);
+  color: var(--tone-fg);
+}
+
+.ctx-detail-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-s);
+}
+
+.ctx-detail-word {
+  margin-right: var(--space-6);
+  color: var(--text-secondary);
+}
+
+.ctx-list {
+  font: var(--type-body-s);
+  color: var(--text-primary);
+}
+
+.ctx-list summary {
+  cursor: pointer;
+  font: var(--type-body-s-strong);
+  color: var(--text-secondary);
+}
+
+.ctx-list ul {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-8) 0 0;
+  padding-left: var(--space-16);
+}

@@ -142,20 +142,6 @@
   margin-top: 4px;
 }
 
-.hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px 32px;
-  padding: 28px var(--gutter) 22px;
-}
-
-.hero-main {
-  min-width: 0;
-  flex: 1 1 420px;
-}
-
 .eyebrow {
   font-size: 11.5px;
   font-weight: 600;
@@ -164,190 +150,12 @@
   color: var(--text-muted);
 }
 
-.hero-title {
-  margin: 4px 0 6px;
-  font-size: 30px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-.hero-desc {
-  max-width: 64ch;
-  font-size: 15px;
-  color: var(--text-secondary);
-}
-
-.stats {
-  display: flex;
-  gap: var(--space-12);
-  margin: 0;
-}
-
-.stat {
-  min-width: 108px;
-  padding: 10px 16px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  box-shadow: var(--shadow-xs);
-}
-
-.stat dt {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.stat dd {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 2px 0 0;
-  font-size: 24px;
-  font-weight: 620;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-
-.stat-sub {
-  font-size: 12px;
-  font-weight: 550;
-  color: var(--status-ok-fg);
-  letter-spacing: 0;
-}
-
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 0 var(--gutter);
-  border-bottom: 1px solid var(--border-default);
-}
-
-/* The Story's bar over its list: the panel's toggle, at the end. */
-.story-bar {
-  justify-content: flex-end;
-  padding-top: 8px;
-}
-
-.tabs-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 8px;
-}
-
-.panel-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 348px;
-  align-items: start;
-  gap: 20px;
-  padding: 20px var(--gutter) 0;
-  flex: 1;
-}
-
-.stage {
-  min-width: 0;
-  padding: 20px 20px 22px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: 16px;
-  box-shadow: var(--shadow-xs);
-}
-
-.view-title {
-  font-size: 17px;
-  font-weight: 620;
-  letter-spacing: -0.01em;
-}
-
 .view-caption {
   max-width: 82ch;
   margin: 6px 0 16px;
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--text-secondary);
-}
-
-/* The Story's list: each Problem with its Units (ProblemList.tsx). */
-.problem-groups,
-.unit-rows {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.problem-groups {
-  gap: var(--space-16);
-}
-
-.problem-group + .problem-group {
-  padding-top: 16px;
-  border-top: 1px solid var(--border-default);
-}
-
-.problem-group-head,
-.unit-row-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.problem-group-title {
-  font-size: 15px;
-  font-weight: 620;
-}
-
-.problem-group-text,
-.unit-row-text {
-  max-width: 82ch;
-  margin: 4px 0 0;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text-secondary);
-}
-
-.unit-rows {
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.unit-row {
-  padding: 10px 12px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-}
-
-.unit-row-title {
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.unit-row-facts {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 2px 8px;
-  margin: 6px 0 0;
-  font-size: 12.5px;
-}
-
-.unit-row-facts dt {
-  color: var(--text-muted);
-}
-
-.unit-row-facts dd {
-  margin: 0;
 }
 
 .placeholder {
@@ -360,36 +168,6 @@
   color: var(--text-muted);
   font-size: 14px;
   text-align: center;
-}
-
-.side {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-
-/* The Story's side panel folded: the list takes the width. */
-.story-workspace.panel-folded {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.side[hidden] {
-  display: none;
-}
-
-/* The Story's project header, kept short so the list fills the screen. */
-.hero-compact {
-  padding-top: 18px;
-  padding-bottom: 14px;
-}
-
-.hero-compact .hero-title {
-  margin: 2px 0 4px;
-  font-size: 24px;
-}
-
-.hero-compact .hero-desc {
-  font-size: 14px;
 }
 
 .versions p {
@@ -425,57 +203,4 @@
   color: var(--text-secondary);
   font-size: 15px;
   line-height: 1.55;
-}
-
-@media (max-width: 1180px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .side {
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .hero {
-    padding-top: 20px;
-  }
-
-  .hero-main {
-    flex-basis: 100%;
-  }
-
-  .hero-title {
-    font-size: 24px;
-  }
-
-  .stats {
-    width: 100%;
-    gap: 8px;
-  }
-
-  .stat {
-    flex: 1;
-    min-width: 0;
-    padding: 8px 10px;
-  }
-
-  .stat dd {
-    flex-direction: column;
-    gap: 0;
-    font-size: 20px;
-  }
-
-  .workspace {
-    padding-top: 14px;
-  }
-
-  .stage {
-    padding: 14px;
-  }
-
-  .side {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

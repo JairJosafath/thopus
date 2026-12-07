@@ -47,7 +47,7 @@ name: rules
 A rule is one CEL expression with a message.
 `
 
-// The open context (docs/plans/ontology.md; #501).
+// The open context (docs/plans/done/ontology.md; #501).
 var _ = Describe("Problem context", func() {
 	var ns string
 	BeforeEach(func() { ns = newProjectNamespace() })
@@ -74,6 +74,17 @@ var _ = Describe("Problem context", func() {
 		Expect(string(main["slices/linter.md"].Data)).To(And(ContainSubstring("kind: Flibbertigibbet"),
 			ContainSubstring("Findings name the rule"), ContainSubstring("## context/rules.md"),
 			ContainSubstring("A rule is one CEL expression")))
+
+		By("recording the context's form in the Problem's status, for the UI to draw (#505)")
+		Eventually(func(g Gomega) {
+			status := getProblem(g, ns).Status
+			g.Expect(status.ContextFiles).To(Equal(int32(2)))
+			g.Expect(status.Context).To(Equal([]factoryv1beta1.ProblemContextItem{
+				{Kind: "Flibbertigibbet", Name: "lint-findings", Units: []string{"linter"},
+					Links: []factoryv1beta1.ProblemContextLink{{To: "rules", As: "about"}, {To: "linter", As: "found-by"}}},
+				{Kind: "Concept", Name: "rules"},
+			}))
+		}).Should(Succeed())
 
 		By("naming the slice in the Unit's status")
 		unit := &factoryv1beta1.Unit{}

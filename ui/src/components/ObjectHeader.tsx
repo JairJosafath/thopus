@@ -23,10 +23,13 @@ import './objects.css'
 import { Badge, Button } from './ui/kit'
 
 /** An object page's tabs, in their order. */
-export type ObjectTab = 'overview' | 'status' | 'activity' | 'related'
+export type ObjectTab = 'overview' | 'units' | 'context' | 'status' | 'activity' | 'related'
 
 const OBJECT_TABS: Record<ObjectTab, string> = {
   overview: 'Overview',
+  // A Problem's own (docs/plans/done/ontology.md, "The UI"): its Units by repository, and its open context.
+  units: 'Units',
+  context: 'Context',
   status: 'Status',
   activity: 'Activity',
   related: 'Related',
@@ -175,6 +178,8 @@ export function ObjectHeader(props: ObjectHeaderProps) {
   ) : null
   const own: Record<ObjectTab, ReactNode[]> = {
     overview: [],
+    units: [],
+    context: [],
     status: conditions
       ? [
           <section key="conditions" className="panel" aria-label="Conditions">

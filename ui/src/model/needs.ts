@@ -148,8 +148,8 @@ function problemNeeds(problem: Problem): Need[] {
 function unitNeeds(c: Unit): Need[] {
   const ns = c.metadata.namespace ?? ''
   const place = placeOf('Unit', ns, c.metadata.name, {
-    label: 'Find it in Story',
-    to: { area: 'story', project: ns },
+    label: 'Find it in Problems',
+    to: { area: 'problems', project: ns },
   })
   const items: Need[] = []
   if (c.status?.phase === 'Failed') {

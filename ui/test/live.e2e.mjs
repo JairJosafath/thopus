@@ -66,7 +66,8 @@ describe('live updates in the browser', () => {
     page.on('request', (r) => {
       if (new URL(r.url()).pathname.startsWith('/k8s')) requests.push({ url: new URL(r.url()), method: r.method() })
     })
-    await page.goto(`${base}/?area=story`)
+    // The Problem page's Units tab, which replaced the Story's list (#505).
+    await page.goto(`${base}/?area=problems&ns=${NS}&kind=Problem&name=webshop&full=1&otab=units`)
     await page.locator('[data-unit="orders-api"]').waitFor()
   })
 
@@ -107,17 +108,17 @@ describe('live updates in the browser', () => {
     await card().getByText('Ready', { exact: true }).waitFor({ timeout: 5000 })
   })
 
-  it('shows a Session that starts, and fades it when it goes Stale', async () => {
+  it('counts a Session that starts as working now, and no more once it goes Stale', async () => {
     const session = {
       metadata: { name: 'orders-api-k7f3q' },
       spec: { unitRef: { name: 'orders-api' }, actor: 'agent', summary: 'Adding order validation' },
       status: { phase: 'Active', lastHeartbeat: new Date().toISOString() },
     }
     api.add('sessions', session)
-    await page.locator('.session', { hasText: 'Adding order validation' }).waitFor({ timeout: 5000 })
+    await card().getByText('1 session', { exact: true }).waitFor({ timeout: 5000 })
 
     api.modify('sessions', { ...session, status: { ...session.status, phase: 'Stale' } })
-    await page.locator('.session-stale', { hasText: 'Adding order validation' }).waitFor({ timeout: 5000 })
+    await card().getByText('Nobody', { exact: true }).waitFor({ timeout: 5000 })
   })
 
   it('removes a deleted Unit', async () => {

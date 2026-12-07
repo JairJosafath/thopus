@@ -1,6 +1,6 @@
 # The ontology engine replaces C4
 
-Step 3 of [open-and-hosted.md](open-and-hosted.md). Written 2026-12-06 from
+Step 3 of [open-and-hosted.md](../open-and-hosted.md). Written 2026-12-06 from
 a design discussion the owner ran in an orchestration session; what the
 owner decided is marked **(owner)**, what this plan chose for them is marked
 **(call)** with its reason, so either can be changed before a step is
@@ -16,7 +16,11 @@ refuses a plan that breaks it, the stated preferences reach the planner in
 `status.preferenceProposals` and under `needsYou` until a prompt says yes.
 Step 5 (#503) is built: split, merge and move are planned in
 `plan/reshape.yaml`, gated by the autopilot and carried out by issues; its
-choices are in [reshape.md](reshape.md).
+choices are in [reshape.md](../reshape.md).
+Step 7 (#505) is built, the last: the Story area is gone, and the Problem
+page has a Units tab (its Units by repository, with what each uses) and a
+Context tab (its open context as a graph), in both themes; its choices are
+under *The UI* below. The plan is done.
 
 ## Why
 
@@ -294,6 +298,44 @@ linking to the context that names it. It is built with the UI overhaul's
 tokens and primitives (#484), after the overhaul lands; #493 is on hold
 for it.
 
+Built in step 7 (#505), with these choices:
+
+- **The graph comes from the Problem's status (call: the UI reads only the
+  resources).** The context lives in Git, which the UI never reads, so the
+  Problem controller records its form in `status.context` when it merges a
+  round: each file's kind, name, first 20 links and first 20 Units, never
+  its text, the first 100 files by name, and `status.contextFiles` counts
+  them all. Agents still read the files; the status is only what the UI
+  draws. An API change, so this step refreshed the compatibility baseline.
+- **Two tabs on the Problem page, not a new area (call).** *Units* and
+  *Context* sit between Overview and Conditions; the Story area and its
+  address go, and an old `area=story` link opens *Problems*, a project's
+  objects without a page open its *Overview*.
+- **Units by repository.** A panel per repository (`spec.place`, else the
+  Unit's own name), the one holding the most units first; in it, the Unit at
+  the root first, then by folder. Each Unit says its folder, type and phase,
+  what it uses (another Problem's Unit said so), what of the Problem uses it,
+  its Connectors, who works on it now (Active Sessions; nothing claimed when
+  Sessions can't be read) and how many context files name it, which opens
+  the Context tab on it. The Story's side panel of who's working went with
+  the area: Overview and Work show the runs.
+- **The graph's layout (call).** Columns, the Units first, then a block per
+  kind, the kind with the most files first, small kinds stacked in one
+  column; a column holds as many nodes as the Units' column, a third of the
+  files, at least 4 and at most 8. Each block orders its nodes by the mean
+  row of what they share an edge with before them, so links run short. A
+  kind takes the next of six tones (the overhaul's accent, agent, human, ok,
+  waiting and neutral pairs) in column order, so neighbouring kinds differ
+  in both themes; a Unit is drawn neutral. A link is a solid edge, a Unit a
+  file names without a link a dashed one.
+- **Selecting a node** (a button; `node=` in the address, so a link opens
+  it) lights its edges with their words and lists its links beside the graph
+  on the full page, under it in the drawer. Words show only on the selected
+  node's edges: drawn all at once they cover each other. The same context is
+  a list under the graph, for a reader who doesn't see it.
+- **A Unit's page** lists the context files that name it, each opening its
+  node, and says which slice its agents read.
+
 ### Without a cluster
 
 `model/model.yaml` holds the Problem and its Units, not C4 kinds;
@@ -304,7 +346,7 @@ in a Problem's. `thopus plan` applies rounds the way the operator does, and
 ## Steps
 
 Each step is a pull request that passes `make check` on its own, stacked on
-the one before, and changes [docs/design.md](../design.md) and the docs for
+the one before, and changes [docs/design.md](../../design.md) and the docs for
 its part. Protected paths a step changes are named in its pull request.
 
 | Step | Needs | Done when |
@@ -328,7 +370,7 @@ and its builder may split it further if each part stays green.
 - The stand-in runs, at the tiers agents may run: a one-line idea becomes
   one unit; the webshop becomes several units, its Python ones in one
   repository; a one-unit webshop is reshaped into two.
-- Done when, from [open-and-hosted.md](open-and-hosted.md): the C4 kinds
+- Done when, from [open-and-hosted.md](../open-and-hosted.md): the C4 kinds
   are gone from main, the webshop is built through the engine, and several
   units share a repository.
 

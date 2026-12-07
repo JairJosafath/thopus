@@ -2,17 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { AREAS, areaLabel, crumbScope, groupLabel, inNamespace, isArea } from './areas'
 
 describe('areas', () => {
-  it('lists the eight areas in the order of the plan', () => {
-    expect(AREAS.map((a) => a.label)).toEqual([
-      'Needs you',
-      'Overview',
-      'Loop',
-      'Problems',
-      'Story',
-      'Work',
-      'Factory',
-      'About',
-    ])
+  it('lists the seven areas in the order of the plan', () => {
+    expect(AREAS.map((a) => a.label)).toEqual(['Needs you', 'Overview', 'Loop', 'Problems', 'Work', 'Factory', 'About'])
   })
 
   it('reads only known areas from the URL', () => {
@@ -27,7 +18,6 @@ describe('areas', () => {
       'overview:needs',
       'loop:build',
       'problems:build',
-      'story:build',
       'work:build',
       'factory:operate',
       'about:bottom',
@@ -42,11 +32,11 @@ describe('areas', () => {
 
   it("names an area, and says which ones show one project's namespace", () => {
     expect(areaLabel('needs')).toBe('Needs you')
-    expect(AREAS.filter((a) => inNamespace(a.key)).map((a) => a.key)).toEqual(['overview', 'loop', 'problems', 'story'])
+    expect(AREAS.filter((a) => inNamespace(a.key)).map((a) => a.key)).toEqual(['overview', 'loop', 'problems'])
   })
 
   it('scopes the breadcrumb: the project, All projects, or nothing for About (R-013)', () => {
-    expect(crumbScope('story', 'Webshop')).toBe('Webshop')
+    expect(crumbScope('problems', 'Webshop')).toBe('Webshop')
     expect(crumbScope('overview', 'Webshop')).toBe('Webshop')
     expect(crumbScope('loop', undefined)).toBeUndefined()
     expect(crumbScope('needs', 'Webshop')).toBe('All projects')

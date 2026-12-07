@@ -40,7 +40,7 @@ Three outcomes, in this order, after theos is renamed thopus:
 - A first run takes a cluster, or the no-cluster path from a Claude Code
   session ([no-cluster.md](no-cluster.md)). `hack/quickstart.sh` is in; the
   ten-minute first run of the launch plan is not measured yet.
-- The ontology engine is planned in [ontology.md](ontology.md), written
+- The ontology engine is planned in [ontology.md](done/ontology.md), written
   2026-12-06 after the discussion the owner asked for. What was decided
   before it stands: it replaces C4 directly, with no C4 objects generated
   as a step between, and how a unit of work maps to a repository or a
@@ -150,7 +150,7 @@ this table holds what this plan needs from it.
 | --- | --- | --- |
 | 1. This plan, and the note on the launch plan's decision 8 | | merged |
 | 2. The rename to thopus, plan [rename-thopus.md](done/rename-thopus.md), #394: **done**, all eight steps (#405, #434 to #437 and #438; the owner's step 8, #402, moved the running factory); #394 and #402 are closed | the owner's steps 1 and 2: the domain the API group goes under, and where the repository lives | see *The rename* below |
-| 3. The ontology engine, plan [ontology.md](ontology.md) | step 2 | the C4 kinds are gone from main, the webshop, the reference app, is built through the engine, and several units of one system can share a repository (#270, below) |
+| 3. The ontology engine, plan [ontology.md](done/ontology.md) | step 2 | the C4 kinds are gone from main, the webshop, the reference app, is built through the engine, and several units of one system can share a repository (#270, below) |
 | 4. A first run in five minutes | step 3; the launch plan's steps for the owner that a stranger's install waits on (the release tag, the public packages) | one command on a machine with Docker that never ran thopus ends, within five minutes, in a running thopus that has taken an idea to a merged change on the stand-in agent, with no key; the same command with a model key does it with a real agent. It takes over what is open of #53, whose ten minutes it replaces; see below |
 | 5. What is open and what is paid, written down | step 2 | README and GOVERNANCE.md say decisions 1 and 2 in a few lines, and `TRADEMARK.md` says who may use the name thopus for what; an owner's session writes them (licensing, trade marks and governance are reserved) |
 | 6. A cluster for one customer, plan `hosted-dedicated.md` | steps 3 and 4; the owner's steps 1 to 3 | one command and a values file make a customer's install; an upgrade, a backup and a restore are written procedures; single sign-on works with the customer's provider; what one customer costs a month is measured |
@@ -255,7 +255,7 @@ Only the owner can do these
 ## Not in this plan
 
 - The ontology engine's design, and the Unit that replaced the Container
-  kind: [ontology.md](ontology.md) has them.
+  kind: [ontology.md](done/ontology.md) has them.
 - How tenants are kept apart on shared nodes.
 - The prices, and what a plan includes.
 

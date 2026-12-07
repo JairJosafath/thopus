@@ -138,10 +138,9 @@ export function useMediaQuery(query: string): boolean {
   )
 }
 
-/** What else the page keeps in this browser: the Needs you groups folded, and the Story's side panel. */
+/** What else the page keeps in this browser: the Needs you groups folded. */
 export const STORED_KEYS = {
   needsFolded: 'thopus.needs.folded',
-  storyPanel: 'thopus.story.panel',
 }
 
 /**
@@ -165,7 +164,7 @@ export function useStoredSet(key: string): [ReadonlySet<string>, (name: string, 
   return [set, toggle]
 }
 
-/** A yes or no kept in this browser under `key`, such as the Story's side panel folded. */
+/** A yes or no kept in this browser under `key`. */
 export function useStoredFlag(key: string, fallback: boolean): [boolean, (on: boolean) => void] {
   const [flag, setFlag] = useState(() => {
     const stored = readStored(key)

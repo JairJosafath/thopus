@@ -148,3 +148,29 @@ describe('a Unit whose Standard waits to come into the repository it adopted (#1
     expect(t).not.toMatch(/then retry/)
   })
 })
+
+// A Unit's page links to the context that names it (docs/plans/done/ontology.md, "The UI"; #505).
+describe('a Unit’s context (#505)', () => {
+  it('lists the files of its Problem’s context that name it, each opening its node in the graph', () => {
+    const data = demoStory(NOW)
+    data.units.find((u) => u.metadata.name === 'storefront')!.status!.context = {
+      repository: 'problem-webshop',
+      path: 'slices/storefront.md',
+    }
+    const markup = unitMarkup('storefront', data)
+    const t = unitPage('storefront', data)
+    expect(t).toMatch(/The context that names it Concept cart Decision one-click-reorder Lesson cart-api-first/)
+    expect(t).toContain('its agents read slices/storefront.md in problem-webshop')
+    expect(hrefs(markup)).toEqual(
+      expect.arrayContaining([
+        '/?ns=webshop&amp;kind=Problem&amp;name=webshop&amp;otab=context&amp;node=file%3Acart',
+        '/?ns=webshop&amp;kind=Problem&amp;name=webshop&amp;otab=context&amp;node=unit%3Astorefront',
+      ]),
+    )
+  })
+
+  it('says when nothing names it', () => {
+    const data = demoStory(NOW)
+    expect(unitPage('inventory-api', data)).toMatch(/No file of Problem stock’s context names it|can’t be read/)
+  })
+})

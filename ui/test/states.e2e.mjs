@@ -108,14 +108,17 @@ describe('the shell with refused reads', () => {
     assert.equal(await panel('Agent slots').getByText('No sandbox is running.').count(), 0)
   })
 
-  it('says it beside the list in Story, which still shows', async () => {
-    await page.goto(`${base}/?area=story`)
-    await page.getByRole('region', { name: 'Who is working right now' }).getByRole('alert').waitFor({ timeout: 10000 })
-    const working = await page.getByRole('region', { name: 'Who is working right now' }).textContent()
-    for (const what of ['sessions', 'crews', 'tasks']) assert.match(working, new RegExp(`Could not read ${what}\\.`))
-    await page.locator('[data-unit]').first().waitFor({ timeout: 5000 })
+  it("says it over a Problem's units, which still show, and claims nobody's working (#505)", async () => {
+    await page.goto(`${base}/?ns=webshop&kind=Problem&name=webshop&otab=units&full=1`)
+    const problem = page.getByRole('region', { name: 'Problem webshop', exact: true })
+    await problem
+      .getByRole('alert')
+      .getByText(/Could not read sessions\./)
+      .waitFor({ timeout: 10000 })
+    await problem.locator('[data-unit]').first().waitFor({ timeout: 5000 })
+    assert.equal(await problem.getByText('Working now').count(), 0)
     assert.equal(await page.locator('.banner-trouble').count(), 0)
-    await shot('ui-states-story-refused.png')
+    await shot('ui-states-problem-units-refused.png')
   })
 
   it('had no page errors', () => {

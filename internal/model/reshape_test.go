@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-// The reshape tests (docs/plans/ontology.md, step 5; #503) work on a
+// The reshape tests (docs/plans/done/ontology.md, step 5; #503) work on a
 // one-unit webshop: Unit shop in folder shop of repository webshop.
 
 func shopUnit(name, path string) PlanObject {

@@ -68,13 +68,13 @@ const FACTORY_LISTS: [string, (d: FactoryData) => K8sObject[]][] = [
 
 /**
  * Where an object goes: its page in the drawer, for a kind with one; any
- * other kind, such as a Connector, to its project's Story; an Agent to Work,
+ * other kind, such as a Connector, to its project's Overview; an Agent to Work,
  * where its Crew shows it.
  */
 export function objectTarget(kind: string, name: string, ns: string): Partial<UrlState> {
   if (hasPage(kind)) return { ns, kind, name, full: undefined }
   if (kind === 'Agent') return { ...NO_OBJECT, area: 'work', tab: undefined }
-  return { ...NO_OBJECT, area: 'story', project: ns, tab: undefined }
+  return { ...NO_OBJECT, area: 'overview', project: ns, tab: undefined }
 }
 
 /** Every entry: the areas, the projects, then each object of the story and the factory once. */
@@ -92,7 +92,7 @@ export function paletteItems(input: {
     hint: a.about,
     target: { ...NO_OBJECT, area: a.key, tab: undefined },
   }))
-  const projectArea: Area = input.area === 'loop' || input.area === 'problems' ? input.area : 'story'
+  const projectArea: Area = input.area === 'loop' || input.area === 'problems' ? input.area : 'overview'
   for (const p of input.projects) {
     const ns = p.metadata.namespace ?? p.metadata.name
     items.push({

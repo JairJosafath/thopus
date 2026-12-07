@@ -30,7 +30,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// The open context (docs/plans/ontology.md, "The open context"): the
+// The open context (docs/plans/done/ontology.md, "The open context"): the
 // Problem is the only controller that reads it. It checks a round's
 // context/ files over main's, writes them and each Unit's slice to main
 // with the round's plan, and names the slice in the Unit's status, which
@@ -55,22 +55,23 @@ func (r *ProblemReconciler) mainContext(ctx context.Context, problem *factoryv1b
 // contextChanges are what a round's merge writes and removes of the open
 // context on main besides its plan: the round's context files and every
 // Unit's slice, and the slices no Unit has any more. It returns the slices
-// by Unit.
+// by Unit, and the whole context as main holds it after the merge.
 func contextChanges(problem string, plan, main scaffold.Tree) (writes scaffold.Tree, removes []string,
-	unitSlices map[string]string, err error) {
+	unitSlices map[string]string, merged []model.ContextFile, err error) {
 	round, err := model.ParseContextDir(planFiles(plan), model.PlanContextDir)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	onMain, err := model.ParseContextDir(planFiles(main), model.ContextDir)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	writes = scaffold.Tree{}
 	for _, f := range round {
 		writes[model.ContextFilePath(f.Name)] = scaffold.File{Data: []byte(f.Text)}
 	}
-	unitSlices = model.UnitSlices(problem, model.MergeContext(onMain, round))
+	merged = model.MergeContext(onMain, round)
+	unitSlices = model.UnitSlices(problem, merged)
 	for unit, text := range unitSlices {
 		writes[model.SlicePath(unit)] = scaffold.File{Data: []byte(text)}
 	}
@@ -81,7 +82,22 @@ func contextChanges(problem string, plan, main scaffold.Tree) (writes scaffold.T
 			}
 		}
 	}
-	return writes, removes, unitSlices, nil
+	return writes, removes, unitSlices, merged, nil
+}
+
+// recordContextGraph puts the context's form in the Problem's status, for
+// the UI to draw (#505): each file's kind, name, links and Units, no text.
+func recordContextGraph(status *factoryv1beta1.ProblemStatus, files []model.ContextFile) {
+	graph, total := model.ContextGraph(files)
+	status.Context = nil
+	for _, f := range graph {
+		item := factoryv1beta1.ProblemContextItem{Kind: f.Kind, Name: f.Name, Units: f.Units}
+		for _, l := range f.Links {
+			item.Links = append(item.Links, factoryv1beta1.ProblemContextLink{To: l.To, As: l.As})
+		}
+		status.Context = append(status.Context, item)
+	}
+	status.ContextFiles = int32(total)
 }
 
 // recordContexts names each of the Problem's Units' slice in its status,

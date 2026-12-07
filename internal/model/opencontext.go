@@ -28,7 +28,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// The open context (docs/plans/ontology.md, "The open context"): what a
+// The open context (docs/plans/done/ontology.md, "The open context"): what a
 // Problem knows that thopus doesn't act on, one Markdown file per thing,
 // of any kind, in the Problem's repository. The operator checks its form
 // only, and gives each Unit's agents the slice that names their Unit. No
@@ -288,4 +288,42 @@ func UnitSlices(problem string, context []ContextFile) map[string]string {
 
 func writeSliceFile(b *strings.Builder, f ContextFile) {
 	fmt.Fprintf(b, "\n## %s\n\n%s\n", ContextFilePath(f.Name), strings.TrimRight(f.Text, "\n"))
+}
+
+// Limits on the context a Problem's status shows.
+const (
+	// MaxStatusContextFiles is how many context files the status lists.
+	MaxStatusContextFiles = 100
+	// MaxStatusContextRefs is how many links, and how many Units, the status
+	// keeps of one file.
+	MaxStatusContextRefs = 20
+	// maxStatusContextWord is the longest kind, link or Unit name it keeps.
+	maxStatusContextWord = 63
+)
+
+// ContextGraph is the context as a Problem's status shows it, for the UI to
+// draw: the first MaxStatusContextFiles files by name, each with its kind,
+// name, first links and first Units, and no text; and how many files there
+// are in all. A link or a Unit named twice is kept once.
+func ContextGraph(context []ContextFile) ([]ContextFile, int) {
+	sorted := slices.Clone(context)
+	slices.SortFunc(sorted, func(a, b ContextFile) int { return strings.Compare(a.Name, b.Name) })
+	out := make([]ContextFile, 0, min(len(sorted), MaxStatusContextFiles))
+	for _, f := range sorted[:min(len(sorted), MaxStatusContextFiles)] {
+		item := ContextFile{Kind: clip(f.Kind, maxStatusContextWord), Name: f.Name}
+		for _, l := range f.Links {
+			l = ContextLink{To: clip(l.To, maxStatusContextWord), As: clip(l.As, maxStatusContextWord)}
+			if len(item.Links) < MaxStatusContextRefs && !slices.Contains(item.Links, l) {
+				item.Links = append(item.Links, l)
+			}
+		}
+		for _, u := range f.Units {
+			u = clip(u, maxStatusContextWord)
+			if u != "" && len(item.Units) < MaxStatusContextRefs && !slices.Contains(item.Units, u) {
+				item.Units = append(item.Units, u)
+			}
+		}
+		out = append(out, item)
+	}
+	return out, len(context)
 }

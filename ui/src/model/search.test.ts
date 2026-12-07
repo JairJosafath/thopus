@@ -41,12 +41,11 @@ const labels = (query: string) => matchPalette(query, items()).map((i) => i.labe
 describe('the command palette’s entries', () => {
   it('lists the areas, the projects, then every object once', () => {
     const all = items()
-    expect(all.slice(0, 8).map((i) => i.label)).toEqual([
+    expect(all.slice(0, 7).map((i) => i.label)).toEqual([
       'Needs you',
       'Overview',
       'Loop',
       'Problems',
-      'Story',
       'Work',
       'Factory',
       'About',
@@ -67,7 +66,7 @@ describe('the command palette’s entries', () => {
     ])
   })
 
-  it('goes to an object’s page in the drawer, a project’s Story, or the area that draws the kind', () => {
+  it('goes to an object’s page in the drawer, a project’s Overview, or the area that draws the kind', () => {
     expect(objectTarget('Task', 'orders-api-21', 'webshop')).toEqual({
       ns: 'webshop',
       kind: 'Task',
@@ -75,14 +74,14 @@ describe('the command palette’s entries', () => {
       full: undefined,
     })
     expect(objectTarget('Connector', 'postgres', 'webshop')).toMatchObject({
-      area: 'story',
+      area: 'overview',
       project: 'webshop',
       kind: undefined,
     })
     expect(objectTarget('Agent', 'implementer', 'webshop')).toMatchObject({ area: 'work', kind: undefined })
     const lens = items().find((i) => i.key === 'project/lens')!
-    // From Work, an area of every project, a project opens its Story.
-    expect(lens.target).toMatchObject({ area: 'story', project: 'lens', kind: undefined })
+    // From Work, an area of every project, a project opens its Overview.
+    expect(lens.target).toMatchObject({ area: 'overview', project: 'lens', kind: undefined })
     const loop = items().find((i) => i.key === 'area/loop')!
     expect(loop.target).toMatchObject({ area: 'loop', kind: undefined, name: undefined, tab: undefined })
   })

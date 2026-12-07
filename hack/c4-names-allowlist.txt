@@ -9,9 +9,6 @@
 docs/plans/done/
 docs/design-history.md
 docs/results.md
-# The ontology plan says what the C4 kinds were and what replaces each; it
-# moves to docs/plans/done/ when its last step is built, and this line goes.
-docs/plans/ontology.md
 docs/screenshots/
 # Release-notes and log fixtures: commit titles and logs of the past.
 hack/testdata/

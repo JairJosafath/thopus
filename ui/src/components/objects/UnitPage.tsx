@@ -17,7 +17,7 @@
 
 import { useContext } from 'react'
 import type { UnitWriter } from '../../k8s/units'
-import type { CatalogEntry, Unit, Crew, DeployTarget, Domain, Project, Session } from '../../k8s/types'
+import type { CatalogEntry, Unit, Crew, DeployTarget, Domain, Problem, Project, Session } from '../../k8s/types'
 import { choicesOf } from '../../model/choices'
 import { describeUnitType, splitTemplateRef } from '../../model/describe'
 import {
@@ -38,11 +38,12 @@ import { UnitChecks } from './UnitChecks'
 import { UnitOperations } from './UnitOperations'
 import { UnitDeploys } from './DeployPages'
 import { unitRefsOf } from './rows'
-import { pageHref, storyHref } from './links'
+import { contextHref, pageHref, overviewHref } from './links'
 import '../problems.css'
 
 export function UnitPage({
   unit,
+  problem: problemObject,
   sessions,
   frameworks,
   crews,
@@ -52,6 +53,8 @@ export function UnitPage({
   writer,
 }: {
   unit: Unit
+  /** Its Problem, for the context that names it; unset while it can't be read. */
+  problem?: Problem
   sessions: Session[]
   frameworks: CatalogEntry[]
   crews: Crew[]
@@ -107,7 +110,7 @@ export function UnitPage({
         namespace={ns}
         title={unit.spec.displayName}
         breadcrumb={[
-          { label: `Project ${ns}`, href: storyHref(ns) },
+          { label: `Project ${ns}`, href: overviewHref(ns) },
           { label: `Problem ${problem}`, href: pageHref(ns, 'Problem', problem) },
         ]}
         phase={status?.phase}
@@ -273,6 +276,8 @@ export function UnitPage({
               </section>
 
               <UnitDeploys unit={unit} targets={deployTargets} writer={writer} />
+
+              <UnitContext ns={ns} unit={unit} problem={problemObject} />
             </>
           ),
           status: (
@@ -338,5 +343,51 @@ export function UnitPage({
         }}
       />
     </div>
+  )
+}
+
+/**
+ * The context that names the Unit (docs/plans/done/ontology.md, "The UI"): the
+ * files of its Problem's open context whose units name it, each linking to
+ * its node in the Problem's graph, and the slice its agents read.
+ */
+function UnitContext({ ns, unit, problem }: { ns: string; unit: Unit; problem?: Problem }) {
+  const name = unit.metadata.name
+  const problemName = unit.spec.problemRef.name
+  const files = (problem?.status?.context ?? []).filter((f) => f.units?.includes(name))
+  const slice = unit.status?.context
+  return (
+    <section className="panel" aria-labelledby="unit-context">
+      <h2 className="panel-title small-title" id="unit-context">
+        The context that names it
+      </h2>
+      {files.length ? (
+        <ul className="object-list">
+          {files.map((f) => (
+            <li key={f.name}>
+              <span className="muted small">{f.kind}</span>{' '}
+              <a className="mono" href={contextHref(ns, problemName, `file:${f.name}`)}>
+                {f.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="panel-text muted">
+          {problem ? `No file of Problem ${problemName}’s context names it.` : `Problem ${problemName} can’t be read.`}
+        </p>
+      )}
+      <p className="panel-text">
+        <a href={contextHref(ns, problemName, files.length ? `unit:${name}` : undefined)}>
+          See it in {problemName}’s context
+        </a>
+        {slice ? (
+          <span className="muted small">
+            {' '}
+            · its agents read <span className="mono">{slice.path}</span> in {slice.repository}
+          </span>
+        ) : null}
+      </p>
+    </section>
   )
 }

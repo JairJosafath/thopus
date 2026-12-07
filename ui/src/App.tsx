@@ -1,5 +1,5 @@
-// The page: the shell's eight areas (Needs you, Overview, Loop, Problems, Story,
-// Work, Factory and About) and the object pages, in a drawer over the area or full width, with
+// The page: the shell's seven areas (Needs you, Overview, Loop, Problems, Work,
+// Factory and About) and the object pages, in a drawer over the area or full width, with
 // the sources each one watches. Only what is on screen watches the cluster: the
 // area, the object open over it, and the work of every project, which the
 // sidebar's Needs you count and Search or jump read.
@@ -7,8 +7,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import './app.css'
 import { Problems } from './components/Problems'
-import { ProblemList } from './components/ProblemList'
-import { StoryLine } from './components/StoryLine'
 import { FactoryPage } from './components/Factory'
 import { PlusIcon } from './components/icons'
 import { LoopArea } from './components/Loop'
@@ -20,8 +18,6 @@ import { ObjectPage } from './components/objects/ObjectPage'
 import { NewProblem } from './components/problems/NewProblem'
 import { Modal } from './components/ui/Modal'
 import { TroublesBanner, ReadTroubles, WarningsBanner } from './components/Status'
-import { PanelState } from './components/PanelState'
-import { PanelToggle, SessionsPanel, StoryWorkspace } from './components/Panels'
 import { LiveProblemWriter, type ProblemWriter } from './k8s/problems'
 import { LiveUnitWriter } from './k8s/units'
 import { LiveCrewWriter } from './k8s/crews'
@@ -48,17 +44,14 @@ import {
 import { GROUP, RESOURCES, VERSION, type Project } from './k8s/types'
 import { useDemo } from './lib/demo'
 import { RefreshSession, SessionContext, UrlContext, useSource, useUrlState } from './lib/hooks'
-import { STORED_KEYS, useStoredFlag } from './lib/prefs'
 import { areaLabel, inNamespace } from './model/areas'
 import { paletteActions, paletteItems } from './model/search'
 import { titleOf } from './model/describe'
 import { factoryVersions } from './model/versions'
 import { hasPage } from './model/lifecycle'
-import { activeCrewTasks } from './model/crews'
 import { needs } from './model/needs'
 import { projectNeeds } from './model/overview'
 import { chatOf } from './model/chat'
-import { problemGroups, unitCards, workingNow } from './model/units'
 import { compareText } from './model/order'
 import { Button } from './components/ui/kit'
 
@@ -95,10 +88,6 @@ const NO_PROJECTS = new Idle<Project[]>([])
 const NO_STORY = new Idle<StoryData>(emptyStory(''))
 const NO_FACTORY = new Idle<FactoryData>(emptyFactory())
 const NO_HEALTH = new Idle<FactoryHealth | undefined>(undefined)
-
-/** The kinds the Story's list reads, and those of who is working, by their plurals. */
-const LIST_KINDS = [RESOURCES.projects, RESOURCES.problems, RESOURCES.units]
-const WORKING_KINDS = [RESOURCES.units, RESOURCES.sessions, RESOURCES.crews, RESOURCES.tasks, RESOURCES.agents]
 
 /** The kinds the Loop area's stages read. */
 const LOOP_KINDS = [RESOURCES.problems, RESOURCES.tasks, RESOURCES.units, RESOURCES.crews]
@@ -139,7 +128,7 @@ export default function App() {
   const objectPage = Boolean(url.kind && url.name)
   // An object's full page takes the area's place; in the drawer, the area stays behind it.
   const objectFull = objectPage && Boolean(url.full)
-  // Overview, Story, Problems and Loop show one project; Needs you, Work and Factory every one.
+  // Overview, Problems and Loop show one project; Needs you, Work and Factory every one.
   const factoryView = !objectFull && (area === 'work' || area === 'factory')
   // The Overview also reads the factory's health, for the agent slots.
   const overviewView = !objectFull && area === 'overview'
@@ -193,27 +182,6 @@ export default function App() {
       if (name) setUrl({ ns, kind: 'Task', name })
     },
     [setUrl],
-  )
-
-  const groups = useMemo(() => problemGroups(data), [data])
-  // The Story's side panel (who's working), remembered in this browser.
-  const [panelOpen, setPanelOpen] = useStoredFlag(STORED_KEYS.storyPanel, true)
-  const listHref = useMemo(
-    () => (namespace ? (kind: string, name: string) => pageHref(namespace, kind, name) : undefined),
-    [namespace],
-  )
-
-  const sessionUnits = useMemo(() => unitCards(data), [data])
-
-  const crewTasks = useMemo(
-    () =>
-      activeCrewTasks(
-        data.crews,
-        data.tasks,
-        data.agents,
-        sessionUnits.map((c) => c.name),
-      ),
-    [data, sessionUnits],
   )
 
   const project = data.project
@@ -298,10 +266,6 @@ export default function App() {
       />
     </>
   )
-  // Every list read or failed: a failed one doesn't hold up the rest of the story.
-  const storyRead = story.connection.settled ?? story.connection.loaded
-  // The failed reads behind a Story panel.
-  const storyTroubles = (...resources: string[]) => troublesOf(story.connection, ...resources)
   // Without the list of projects there is no project to show.
   const projectsFailed =
     !namespace && projects.connection.troubles.length ? (
@@ -312,52 +276,6 @@ export default function App() {
         </section>
       </div>
     ) : null
-  const storyBody = noProjects ? (
-    <EmptyProjects />
-  ) : (
-    <>
-      <ProjectHeader data={data} namespace={namespace} loaded={storyRead} />
-      {storyRead ? <StoryLine data={data} /> : null}
-      <div className="tabs story-bar">
-        <div className="tabs-tools">
-          <PanelToggle open={panelOpen} onToggle={setPanelOpen} />
-        </div>
-      </div>
-
-      <StoryWorkspace
-        open={panelOpen}
-        stage={
-          <section className="stage" aria-label="Problems and their units">
-            <div className="view-head">
-              <h2 className="view-title">Problems and their units</h2>
-              <p className="view-caption">
-                Each problem is something to solve; its units are the applications that solve it, each with its own
-                place in Git, started from templates. Open a problem or a unit for its page.
-              </p>
-            </div>
-            <PanelState
-              loaded={readOf(story.connection, ...LIST_KINDS)}
-              troubles={storyTroubles(...LIST_KINDS)}
-              empty={groups.length === 0}
-              loading="Loading the story…"
-              emptyText="This project has no problems yet. They appear here as soon as they are added."
-            >
-              <ProblemList groups={groups} pageHref={listHref} />
-            </PanelState>
-          </section>
-        }
-        side={
-          <SessionsPanel
-            units={sessionUnits}
-            tasks={crewTasks}
-            scope={project ? titleOf(project) : 'this project'}
-            loaded={readOf(story.connection, ...WORKING_KINDS)}
-            troubles={storyTroubles(...WORKING_KINDS)}
-          />
-        }
-      />
-    </>
-  )
   const page = (
     <Shell
       url={url}
@@ -460,7 +378,6 @@ export default function App() {
             </div>
           )))
         ),
-        story: projectsFailed ?? storyBody,
         work: (
           <FactoryPage
             data={factoryData}
@@ -557,38 +474,6 @@ function useSession(demo: boolean): {
     setSession({ ...session, user: null })
   }, [session])
   return { session: demo ? undefined : session, onSignOut, refresh }
-}
-
-function ProjectHeader({ data, namespace, loaded }: { data: StoryData; namespace?: string; loaded: boolean }) {
-  const project = data.project
-  const ready = data.units.filter((c) => c.status?.phase === 'Ready').length
-  const active = workingNow(data)
-  return (
-    <section className="hero hero-compact">
-      <div className="hero-main">
-        <div className="eyebrow">Project{namespace ? ` · ${namespace}` : ''}</div>
-        <h1 className="hero-title">{project ? titleOf(project) : (namespace ?? 'Loading…')}</h1>
-        {project?.spec?.description ? <p className="hero-desc">{project.spec.description}</p> : null}
-      </div>
-      <dl className="stats">
-        <div className="stat">
-          <dt>Problems</dt>
-          <dd>{loaded ? data.problems.length : '…'}</dd>
-        </div>
-        <div className="stat">
-          <dt>Units</dt>
-          <dd>
-            {data.units.length}
-            <span className="stat-sub">{ready} ready</span>
-          </dd>
-        </div>
-        <div className="stat">
-          <dt>Working now</dt>
-          <dd>{active}</dd>
-        </div>
-      </dl>
-    </section>
-  )
 }
 
 function EmptyProjects() {

@@ -23,7 +23,6 @@ const AREAS = [
   ['Needs you', 'needs', 'Needs you'],
   ['Overview', 'overview', 'Waiting on you'],
   ['Problems', 'problems', 'Problems'],
-  ['Story', 'story', 'Problems and their units'],
   ['Work', 'work', 'Tasks'],
   ['Factory', 'factory', 'Agent slots'],
   ['About', 'about', 'About this factory'],
@@ -87,7 +86,7 @@ describe('the shell', () => {
     await fresh.getByText('Live').waitFor({ timeout: 5000 })
     await fresh.getByText(/^Updated /).waitFor({ timeout: 5000 })
     await fresh.getByText('All namespaces').waitFor({ timeout: 5000 })
-    await page.goto(`${base}/?area=story`)
+    await page.goto(`${base}/?area=problems`)
     await page.locator('.freshness').getByText(`Namespace ${namespace}`).waitFor({ timeout: 5000 })
   })
 
@@ -396,33 +395,42 @@ describe('the shell', () => {
     assert.ok(params.get('kind') && params.get('name'), 'an object page is open')
   })
 
-  it('tells the story in one line, and opens a page from the list of Problems and their units', async () => {
-    await page.goto(`${base}/?area=story`)
-    const line = page.getByRole('navigation', { name: 'The project’s story' })
-    await line.getByText('Releases').waitFor({ timeout: 10000 })
-    assert.deepEqual(await line.locator('.storyline-label').allTextContents(), [
-      'Problems',
-      'Plan',
-      'Model',
-      'Repositories',
-      'Tasks',
-      'Releases',
-    ])
-    // A Problem's link opens its page; Back returns to the list.
-    await page.locator('[data-problem="webshop"] .problem-group-title a').click()
-    await page.getByRole('region', { name: 'Problem webshop', exact: true }).waitFor({ timeout: 10000 })
-    await page.goBack()
-    await heading('Problems and their units').waitFor({ timeout: 10000 })
+  it("opens a Problem's page from Problems: its units by repository, and its context as a graph (#505)", async () => {
+    await page.goto(`${base}/?area=problems`)
+    await page.locator('a.problem-card-link', { hasText: 'webshop' }).first().click()
+    const problem = page.getByRole('region', { name: 'Problem webshop', exact: true })
+    await problem.waitFor({ timeout: 10000 })
 
-    // A unit's link opens the Unit's page.
-    await page.locator('[data-unit="orders-api"] a.unit-row-title').click()
+    // Units: grouped by the repository they share, each with its folder.
+    await problem.getByRole('tab', { name: /^Units/ }).click()
+    const shared = problem.getByRole('region', { name: /Repository\s*webshop/ })
+    await shared.waitFor({ timeout: 10000 })
+    await shared.locator('[data-unit="orders-api"]').getByText('orders-api/', { exact: true }).waitFor()
+    await shared.locator('[data-unit="order-worker"]').waitFor()
+    assert.equal(new URL(page.url()).searchParams.get('otab'), 'units')
+
+    // Context: a node per file of any kind; selecting one lists its links, and a Unit's opens its page.
+    await problem.getByRole('tab', { name: /^Context/ }).click()
+    const graph = problem.getByRole('group', { name: 'The context of Problem webshop, as a graph' })
+    await graph.waitFor({ timeout: 10000 })
+    await graph.getByRole('button', { name: 'Regulation gdpr', exact: true }).waitFor()
+    await graph.getByRole('button', { name: 'Concept cart', exact: true }).click()
+    const details = problem.getByRole('complementary', { name: 'Concept cart' })
+    await details.getByText('reserves').waitFor({ timeout: 5000 })
+    assert.equal(new URL(page.url()).searchParams.get('node'), 'file:cart')
+    await details.getByRole('button', { name: 'orders-api', exact: true }).click()
+    const unitDetails = problem.getByRole('complementary', { name: 'Unit orders-api' })
+    await unitDetails.getByRole('link', { name: 'Open its page' }).click()
     const unit = page.getByRole('region', { name: 'Unit orders-api', exact: true })
     await unit.waitFor({ timeout: 10000 })
-    const params = new URL(page.url()).searchParams
-    assert.deepEqual(
-      [params.get('area'), params.get('ns'), params.get('kind'), params.get('name')],
-      ['story', namespace, 'Unit', 'orders-api'],
-    )
+
+    // The Unit's page links back to its node in the graph.
+    await unit.getByRole('link', { name: 'See it in webshop’s context' }).click()
+    await graph.getByRole('button', { name: 'Unit orders-api', pressed: true }).waitFor({ timeout: 10000 })
+    if (process.env.THOPUS_UI_SHOTS) {
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-problem-context.png') })
+    }
   })
 
   it('gives a paused Crew the patch that resumes it', async () => {
@@ -504,12 +512,13 @@ describe('the shell', () => {
   })
 
   it('opens each area by its default link, and the links from before the areas', async () => {
-    const list = 'Problems and their units'
     const LINKS = [
       ...AREAS.map(([label, area, title]) => [`?area=${area}`, area, label, title]),
-      ['?view=context', 'story', 'Story', list],
-      ['?view=containers', 'story', 'Story', list],
-      ['?system=webshop-core', 'story', 'Story', list],
+      // The Story's views and the Story itself open Problems, whose pages replaced them (#505).
+      ['?view=context', 'problems', 'Problems', 'Problems'],
+      ['?view=containers', 'problems', 'Problems', 'Problems'],
+      ['?system=webshop-core', 'problems', 'Problems', 'Problems'],
+      ['?area=story', 'problems', 'Problems', 'Problems'],
       ['?view=factory', 'work', 'Work', 'Tasks'],
     ]
     for (const [query, area, label, title] of LINKS) {
@@ -534,8 +543,8 @@ describe('the shell', () => {
   })
 
   it('searches the open project with ⌘K, widens with Tab, keeps the focus inside and gives it back (#494)', async () => {
-    await page.goto(`${base}/?area=story`)
-    await heading('Problems and their units').waitFor({ timeout: 10000 })
+    await page.goto(`${base}/?area=problems`)
+    await heading('Problems').waitFor({ timeout: 10000 })
     const opener = page.getByRole('button', { name: /^Search or jump / }).first()
     await opener.focus()
     await page.keyboard.press('Control+k')
@@ -593,10 +602,10 @@ describe('the shell', () => {
       const sheet = phone.getByRole('dialog', { name: 'Navigation' })
       await sheet.waitFor({ timeout: 5000 })
       assert.equal(await menu.getAttribute('aria-expanded'), 'true')
-      await sheet.getByRole('link', { name: 'Story', exact: true }).click()
-      await phone.getByRole('heading', { name: 'Problems and their units', exact: true }).waitFor({ timeout: 10000 })
+      await sheet.getByRole('link', { name: 'Problems', exact: true }).click()
+      await phone.getByRole('heading', { name: 'Problems', exact: true }).first().waitFor({ timeout: 10000 })
       await sheet.waitFor({ state: 'detached', timeout: 5000 })
-      assert.equal(new URL(phone.url()).searchParams.get('area'), 'story')
+      assert.equal(new URL(phone.url()).searchParams.get('area'), 'problems')
 
       // Esc closes it too, and gives the focus back to the menu button.
       await menu.click()

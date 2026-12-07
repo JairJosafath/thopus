@@ -32,7 +32,7 @@ const smallChanges = `propose:
     evidence: Prompts 1 and 2 asked to split a change the round had planned as one.
 `
 
-// Step 6 of docs/plans/ontology.md (#504): preferences, stated and learned.
+// Step 6 of docs/plans/done/ontology.md (#504): preferences, stated and learned.
 var _ = Describe("Problem preferences", func() {
 	var ns string
 	BeforeEach(func() { ns = newProjectNamespace() })

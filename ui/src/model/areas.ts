@@ -2,7 +2,7 @@
 // order in the navigation, their names, what each one is about, and the
 // sidebar's group they sit in (docs/plans/done/ui-shell.md).
 
-export type Area = 'needs' | 'overview' | 'loop' | 'problems' | 'story' | 'work' | 'factory' | 'about'
+export type Area = 'needs' | 'overview' | 'loop' | 'problems' | 'work' | 'factory' | 'about'
 
 /** The sidebar's groups: Needs you and Overview, Build, Operate, and About at the bottom. */
 export type AreaGroup = 'needs' | 'build' | 'operate' | 'bottom'
@@ -28,11 +28,10 @@ export const AREAS: { key: Area; label: string; about: string; group: AreaGroup 
     about: "The project's software-development cycle, from an idea or a bug to a monitored release",
     group: 'build',
   },
-  { key: 'problems', label: 'Problems', about: "The project's ideas, their plans and prompts", group: 'build' },
   {
-    key: 'story',
-    label: 'Story',
-    about: "The project's Problems and the units that solve them",
+    key: 'problems',
+    label: 'Problems',
+    about: "The project's ideas, the units that solve them and their context",
     group: 'build',
   },
   { key: 'work', label: 'Work', about: 'Crews and their Tasks, across projects', group: 'build' },
@@ -55,7 +54,7 @@ export function areaLabel(area: Area): string {
 
 /** Whether the area shows one project's namespace; the others show every namespace, or none. */
 export function inNamespace(area: Area): boolean {
-  return area === 'overview' || area === 'loop' || area === 'problems' || area === 'story'
+  return area === 'overview' || area === 'loop' || area === 'problems'
 }
 
 /**

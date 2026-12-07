@@ -48,7 +48,6 @@ import {
   ServerIcon,
   SettingsIcon,
   SidebarIcon,
-  StoryIcon,
   SunIcon,
 } from './icons'
 import { ConnectionStatus } from './Status'
@@ -69,7 +68,7 @@ export interface ShellProps {
   area: Area
   setUrl: SetUrl
   connection: Connection
-  /** The project's namespace the Loop, Problems and Story areas show. */
+  /** The project's namespace the Overview, Loop and Problems areas show. */
   namespace?: string
   versions: Versions
   onSignOut: () => Promise<void>
@@ -80,7 +79,7 @@ export interface ShellProps {
   /** The trouble and warning banners. */
   banners: ReactNode
   /** What each area but About shows. */
-  areas: Record<'needs' | 'overview' | 'loop' | 'problems' | 'story' | 'work' | 'factory', ReactNode>
+  areas: Record<'needs' | 'overview' | 'loop' | 'problems' | 'work' | 'factory', ReactNode>
   /** The object page the URL names, for kinds that have one. */
   objectPage?: ReactNode
   /** The area's one primary action, such as New problem, in the top bar. */
@@ -113,7 +112,6 @@ const AREA_ICONS: Record<Area, (props: { size?: number }) => ReactNode> = {
   overview: DashboardIcon,
   loop: LoopIcon,
   problems: ProblemIcon,
-  story: StoryIcon,
   work: BoardIcon,
   factory: ServerIcon,
   about: InfoIcon,

@@ -694,6 +694,50 @@ type ProblemPreference struct {
 	ProposedAt *metav1.Time `json:"proposedAt,omitempty"`
 }
 
+// ProblemContextItem is one file of a Problem's open context as the UI
+// draws it: its kind, name, links and the Units it names, never its text
+// (docs/plans/done/ontology.md, "The UI").
+type ProblemContextItem struct {
+	// kind is the file's kind, any one word.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Kind string `json:"kind"`
+
+	// name is the file's name, context/<name>.md.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	Name string `json:"name"`
+
+	// links name other context files or Units of the Problem; the first 20.
+	// +kubebuilder:validation:MaxItems=20
+	// +listType=atomic
+	// +optional
+	Links []ProblemContextLink `json:"links,omitempty"`
+
+	// units are the Units of the Problem it names; the first 20.
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=63
+	// +listType=atomic
+	// +optional
+	Units []string `json:"units,omitempty"`
+}
+
+// ProblemContextLink is one link of a context file.
+type ProblemContextLink struct {
+	// to is the context file or Unit it links to.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	// +required
+	To string `json:"to"`
+
+	// as says how, in a word or a few; empty when the file says nothing.
+	// +kubebuilder:validation:MaxLength=63
+	// +optional
+	As string `json:"as,omitempty"`
+}
+
 // ProblemNeedsYou is an item only the person can decide: the question, what the
 // Problem would do and why. A prompt answers it.
 type ProblemNeedsYou struct {
@@ -1246,6 +1290,20 @@ type ProblemStatus struct {
 	// +kubebuilder:validation:MaxItems=50
 	// +optional
 	RefusedPreferences []ProblemPreference `json:"refusedPreferences,omitempty"`
+
+	// context is the open context on the Problem repository's main as the
+	// last applied round left it: each file's kind, name, links and Units,
+	// by name, the first 100. The UI draws it as a graph; agents read the
+	// files themselves.
+	// +kubebuilder:validation:MaxItems=100
+	// +listType=atomic
+	// +optional
+	Context []ProblemContextItem `json:"context,omitempty"`
+
+	// contextFiles is how many files the context holds, those past the 100
+	// listed too.
+	// +optional
+	ContextFiles int32 `json:"contextFiles,omitempty"`
 
 	// requests are the GitHub issues of spec.releases repositories and the
 	// items of spec.requestSources taken as requests and still open, oldest

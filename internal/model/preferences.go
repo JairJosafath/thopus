@@ -28,7 +28,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Preferences, stated and learned (docs/plans/ontology.md, step 6; #504).
+// Preferences, stated and learned (docs/plans/done/ontology.md, step 6; #504).
 // What the person states lives on the Problem (or the Project, the
 // namespace's defaults): the layout, which thopus acts on, and plain
 // sentences the planner follows. What the planner infers it proposes in
@@ -396,7 +396,7 @@ func stack(o PlanObject, bundles []Bundle) [3]string {
 }
 
 // LayOut gives each Unit the plan creates without a place the place its
-// Problem's layout says (docs/plans/ontology.md, Preferences): with
+// Problem's layout says (docs/plans/done/ontology.md, Preferences): with
 // multirepo, a repository of its own at the root, which is no place; with
 // monorepo, a folder named after it in the repository of the plan's Units
 // of its stack that sit in folders, else in a repository named after the

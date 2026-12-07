@@ -315,18 +315,6 @@ export function ProblemIcon(props: IconProps) {
   )
 }
 
-/** Figma Icon/network. Story: the model's boxes and lines. */
-export function StoryIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <rect x="10.667" y="10.667" width="4" height="4" rx="0.667" />
-      <rect x="1.333" y="10.667" width="4" height="4" rx="0.667" />
-      <rect x="6" y="1.333" width="4" height="4" rx="0.667" />
-      <path d="M3.333 10.667v-2A.667.667 0 0 1 4 8h8a.667.667 0 0 1 .667.667v2M8 8V5.333" />
-    </Icon>
-  )
-}
-
 /** Figma Icon/kanban. Work: a board of columns. */
 export function BoardIcon(props: IconProps) {
   return (

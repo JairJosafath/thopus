@@ -27,7 +27,7 @@ import (
 )
 
 // A shared repository holds several Units, each in a folder of its own
-// (docs/plans/ontology.md, step 2; #270). Its root is one layer: the
+// (docs/plans/done/ontology.md, step 2; #270). Its root is one layer: the
 // Standard, which every Unit of it names, rendered once, its Domains, the
 // dev container, the license, and the operator's repository files, the
 // root's .thopus.yaml naming the Units and the GNUmakefile that runs the
