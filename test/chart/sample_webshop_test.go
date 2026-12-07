@@ -175,7 +175,7 @@ func TestFirstAppIdeaIsOneUnit(t *testing.T) {
 	}
 	catalog := webshopCatalog(t, read("webshop", "factory.yaml"))
 	workspace, err := model.ProblemWorkspaceFiles(model.ProblemWorkspace{Problem: "orders", Idea: idea,
-		Namespace: "webshop", GitProvider: "gitea", Catalog: catalog})
+		Namespace: "webshop", GitProvider: "forge", Catalog: catalog})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestFirstAppIdeaIsOneUnit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParsePlan: %v\n%v", err, files)
 	}
-	current := model.CurrentModel{Namespace: "webshop", Problem: "orders", Catalog: catalog, GitProvider: "gitea"}
+	current := model.CurrentModel{Namespace: "webshop", Problem: "orders", Catalog: catalog, GitProvider: "forge"}
 	if refusals := model.CheckPlan(plan, current); len(refusals) > 0 {
 		t.Fatalf("CheckPlan refuses the stand-in's plan: %v\n%s", refusals, files[model.PlanModelFile])
 	}

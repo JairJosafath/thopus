@@ -373,7 +373,7 @@ func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
 			SupportedTypes: []string{TypeService, TypeWorker, TypeJob, TypeStaticSite}},
 	}
 	unit := func(name, kind, framework, standard string) PlanObject {
-		return PlanObject{Kind: KindUnit, Name: name, Problem: "shop", Type: kind, GitProvider: "gitea",
+		return PlanObject{Kind: KindUnit, Name: name, Problem: "shop", Type: kind, GitProvider: "forge",
 			Framework: framework, Standard: standard, Deployment: "k8s-manifests"}
 	}
 	const firstApp = "A command-line tool for the shop's staff to work with orders."
@@ -406,7 +406,7 @@ func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ws := ProblemWorkspace{Problem: "shop", GitProvider: "gitea", Idea: tc.idea, Catalog: tc.catalog}
+			ws := ProblemWorkspace{Problem: "shop", GitProvider: "forge", Idea: tc.idea, Catalog: tc.catalog}
 			workspace, err := ProblemWorkspaceFiles(ws)
 			if err != nil {
 				t.Fatal(err)
@@ -419,7 +419,7 @@ func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ParsePlan: %v\n%v", err, files)
 			}
-			current := CurrentModel{Problem: "shop", Catalog: tc.catalog, GitProvider: "gitea", NewPrompt: true}
+			current := CurrentModel{Problem: "shop", Catalog: tc.catalog, GitProvider: "forge", NewPrompt: true}
 			if refusals := CheckPlan(plan, current); len(refusals) > 0 {
 				t.Fatalf("CheckPlan refuses the stand-in's plan: %v\n%s", refusals, files[PlanModelFile])
 			}
