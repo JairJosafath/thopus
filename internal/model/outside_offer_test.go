@@ -36,6 +36,7 @@ func outsideOffer(t *testing.T, account string) string {
 // operator's offer naming its account, the lease and the grace that offer
 // states, and whether the offer is open to claim.
 func TestReadOutsideOffer310(t *testing.T) {
+	t.Parallel()
 	m := runMarkers{t}
 	offer := hostAt(1, runOperator, 0, outsideOffer(t, runAgent))
 	claim := hostAt(2, runAgent, 1, m.session(MarkerClaim, "s1", ""))
@@ -80,6 +81,7 @@ func TestReadOutsideOffer310(t *testing.T) {
 			want{named: true, open: true, lease: 30 * time.Minute}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			o := ReadOutsideOffer(tc.comments, runOperator, runAgent)
 			got := want{named: o.Named, open: o.Open(hostAt(0, "", tc.at, "").Created), lease: o.Rules.Lease,
 				holder: o.Claim.Session}
@@ -93,6 +95,7 @@ func TestReadOutsideOffer310(t *testing.T) {
 // #310: an offer's lease and grace out of decision 10's bounds are read as
 // the defaults, and OutsideOfferMarker refuses to write them.
 func TestOutsideOfferBounds310(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ lease, grace int }{{9, 5}, {1441, 5}, {60, 0}, {60, 61}} {
 		if _, err := OutsideOfferMarker("web-12", 1, RoleImplementer, "claude", runAgent,
 			time.Duration(c.lease)*time.Minute, time.Duration(c.grace)*time.Minute); err == nil {

@@ -27,6 +27,7 @@ import (
 // The shards split the suite by top-level container, evenly, each container
 // in exactly one shard, and skip what the preview would not run (#1283).
 func TestShardFocus(t *testing.T) {
+	t.Parallel()
 	spec := func(unit, line int, state types.SpecState) SpecReport {
 		return SpecReport{
 			LeafNodeType:                types.NodeTypeIt,

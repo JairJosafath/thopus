@@ -32,6 +32,7 @@ import (
 // own. People post, edit, join and hold aliases on the homeserver itself,
 // not through the adapter.
 func TestChatHostContract(t *testing.T) {
+	t.Parallel()
 	contract.ChatHost(t, contract.ChatHostEnv{
 		New: func(t *testing.T) contract.ChatServer {
 			t.Helper()

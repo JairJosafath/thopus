@@ -24,6 +24,7 @@ import (
 )
 
 func TestStandardChange(t *testing.T) {
+	t.Parallel()
 	text := func(s string) File { return File{Data: []byte(s)} }
 	// numbered is lines first to last, "1\n" to "<last>\n".
 	numbered := func(first, last int) string {
@@ -125,6 +126,7 @@ func TestStandardChange(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			p := tt.base.Paths()
 			if len(p) == 0 {
 				p = tt.next.Paths()
@@ -141,6 +143,7 @@ func TestStandardChange(t *testing.T) {
 }
 
 func TestStandardChangeTooLarge(t *testing.T) {
+	t.Parallel()
 	var a, b strings.Builder
 	for n := range 3000 {
 		fmt.Fprintf(&a, "a%d\n", n)

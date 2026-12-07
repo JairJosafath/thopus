@@ -38,6 +38,7 @@ import (
 // in the other's, online once it has called Gitea and offline until then.
 // Like TestGiteaIntegration; the organizations and runners go when it ends.
 func TestGiteaRunnersIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")

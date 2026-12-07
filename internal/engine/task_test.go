@@ -127,6 +127,7 @@ func (w *taskWorld) want(res engine.TaskResult, action model.TaskAction, phase s
 // #334: one Task from its start to a pull request that waits for a person,
 // then, merged by the person, Merged with its issue closed.
 func TestTaskTickToAPerson334(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	w.want(w.tick(), model.ActionStartImplement, model.TaskImplementing)
 	offers := w.rt.Work.Offers()
@@ -184,6 +185,7 @@ func TestTaskTickToAPerson334(t *testing.T) {
 // #334: a requested change starts round 2 with the reviewer's feedback,
 // said on the pull request.
 func TestTaskTickRound2334(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	w.tick()
 	commit := w.implement(1)
@@ -214,6 +216,7 @@ func TestTaskTickRound2334(t *testing.T) {
 // #334: a claim past its lease is ended by the engine, and the turn is
 // offered again on its branch, the rerun counted.
 func TestTaskTickLeaseRunsOut334(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	w.tick()
 	w.rt.Work.SetRun(w.in.Task, 1, model.RoleImplementer, model.RunState{Started: true,
@@ -235,6 +238,7 @@ func TestTaskTickLeaseRunsOut334(t *testing.T) {
 
 // #334: a runtime that merges merges an approved change itself.
 func TestTaskTickMerges334(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	w.rt.Caps = model.OperatorCapabilities()
 	w.tick()
@@ -252,6 +256,7 @@ func TestTaskTickMerges334(t *testing.T) {
 // #266: an offer carries the work order's text the runtime renders, from the
 // Task's issue as its goal.
 func TestTaskTickRendersTheWorkOrder266(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	w.in.Goal = "Issue #1: Add orders"
 	w.in.OrderText = func(o model.WorkOrder) string {

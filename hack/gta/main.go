@@ -63,6 +63,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/digitalocean/gta"
 )
@@ -124,6 +125,16 @@ func readFiles(r io.Reader) ([]string, error) {
 	return files, sc.Err()
 }
 
+// packagerMu serializes gta.NewPackager, which sets go/build's process-wide
+// build.Default.BuildTags: the tests run affected in parallel (#537).
+var packagerMu sync.Mutex
+
+func newPackager() gta.Packager {
+	packagerMu.Lock()
+	defer packagerMu.Unlock()
+	return gta.NewPackager([]string{"./..."}, nil)
+}
+
 // affected asks gta which packages of the module in the working directory the
 // changed files (absolute paths) affect, and returns a "changed PKG" or
 // "dependent PKG" line for each that still exists, sorted by import path.
@@ -132,7 +143,7 @@ func affected(files []string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	packager := owner{Packager: gta.NewPackager([]string{"./..."}, nil), root: root}
+	packager := owner{Packager: newPackager(), root: root}
 	g, err := gta.New(gta.SetDiffer(gta.NewFileDiffer(files)), gta.SetPackager(packager))
 	if err != nil {
 		return nil, err

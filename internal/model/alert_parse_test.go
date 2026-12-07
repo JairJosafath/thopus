@@ -49,6 +49,7 @@ func mustAlerts(t *testing.T, typ, resource string, body []byte, labels AlertLab
 }
 
 func TestParseAlertmanager(t *testing.T) {
+	t.Parallel()
 	alerts, more, err := ParseAlertmanager(alertFixture(t, "alertmanager-firing.json"), AlertLabels{})
 	if err != nil || more != 0 {
 		t.Fatalf("more %d, err %v", more, err)
@@ -105,6 +106,7 @@ func TestParseAlertmanager(t *testing.T) {
 }
 
 func TestParseAlertmanagerUnitLabel(t *testing.T) {
+	t.Parallel()
 	alerts := mustAlerts(t, AlertTypeAlertmanager, "", alertFixture(t, "alertmanager-firing.json"),
 		AlertLabels{Unit: "service"})
 	if alerts[0].Unit != "orders-api" || alerts[1].Unit != "storefront" {
@@ -116,6 +118,7 @@ func TestParseAlertmanagerUnitLabel(t *testing.T) {
 // alert's namespace is the AlertSource's to say, as the one that names its
 // Unit is. A Prometheus that relabels has it as exported_namespace.
 func TestParseAlertsNamespaceLabel(t *testing.T) {
+	t.Parallel()
 	names := AlertLabels{Namespace: "exported_namespace"}
 	for _, tc := range []struct {
 		name, typ, body string
@@ -149,6 +152,7 @@ func alertmanagerBody(alerts ...string) []byte {
 }
 
 func TestParseAlertmanagerKeys(t *testing.T) {
+	t.Parallel()
 	key := func(alert string) string {
 		t.Helper()
 		alerts, _, err := ParseAlertmanager(alertmanagerBody(alert), AlertLabels{})
@@ -180,7 +184,9 @@ func TestParseAlertmanagerKeys(t *testing.T) {
 }
 
 func TestParseAlertmanagerRefused(t *testing.T) {
+	t.Parallel()
 	t.Run("what is not its body", func(t *testing.T) {
+		t.Parallel()
 		for name, body := range map[string]string{
 			"not JSON":             `<html>`,
 			"empty":                ``,
@@ -197,6 +203,7 @@ func TestParseAlertmanagerRefused(t *testing.T) {
 	})
 
 	t.Run("#64: a count of truncated alerts that is no count", func(t *testing.T) {
+		t.Parallel()
 		many := make([]string, 0, 150)
 		for i := range 150 {
 			many = append(many, fmt.Sprintf(`{"labels":{"alertname":"A%d"}}`, i))
@@ -213,6 +220,7 @@ func TestParseAlertmanagerRefused(t *testing.T) {
 	})
 
 	t.Run("more alerts than are read", func(t *testing.T) {
+		t.Parallel()
 		many := make([]string, 0, 150)
 		for i := range 150 {
 			many = append(many, fmt.Sprintf(`{"labels":{"alertname":"A%d"}}`, i))
@@ -225,6 +233,7 @@ func TestParseAlertmanagerRefused(t *testing.T) {
 }
 
 func TestParseAlertmanagerHugeAndMissing(t *testing.T) {
+	t.Parallel()
 	huge := strings.Repeat("A", 1<<20)
 	labels := map[string]string{}
 	for i := range 60 {
@@ -235,6 +244,7 @@ func TestParseAlertmanagerHugeAndMissing(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Run("huge fields are cut", func(t *testing.T) {
+		t.Parallel()
 		body := alertmanagerBody(
 			`{"labels":{"alertname":"` + huge + `","thopus_unit":"` + huge + `","namespace":"` + huge + `"},
 			  "annotations":{"summary":"` + huge + `","description":"` + huge + `"},"generatorURL":"http://p/` + huge + `"}`,
@@ -266,6 +276,7 @@ func TestParseAlertmanagerHugeAndMissing(t *testing.T) {
 	})
 
 	t.Run("missing fields and labels past the limit", func(t *testing.T) {
+		t.Parallel()
 		alerts, _, err := ParseAlertmanager(alertmanagerBody(`{}`, string(manyLabels)), AlertLabels{})
 		if err != nil || len(alerts) != 2 {
 			t.Fatalf("%d alerts, err %v", len(alerts), err)
@@ -283,7 +294,9 @@ func TestParseAlertmanagerHugeAndMissing(t *testing.T) {
 }
 
 func TestParseAlertmanagerHiddenText(t *testing.T) {
+	t.Parallel()
 	t.Run("text that hides or breaks out", func(t *testing.T) {
+		t.Parallel()
 		// A right-to-left override and a zero-width space: what hides text.
 		hidden := string([]rune{0x202e, 0x200b})
 		body := alertmanagerBody(`{"labels":{"alertname":"Disk\nfull\u0000` + hidden + ` \t now","na\nme":"v\r\nw"},
@@ -317,6 +330,7 @@ func TestParseAlertmanagerHiddenText(t *testing.T) {
 // TestAlertTime is the time a delivery says: RFC 3339, and nothing before
 // 1970, which is how senders write "not yet" and "never".
 func TestAlertTime(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]time.Time{
 		"2026-11-12T08:14:30.123Z":  time.Date(2026, 11, 12, 8, 14, 30, 123000000, time.UTC),
 		"2026-11-12T09:00:00+01:00": time.Date(2026, 11, 12, 8, 0, 0, 0, time.UTC),
@@ -336,6 +350,7 @@ func TestAlertTime(t *testing.T) {
 // TestParseAlertmanagerStatus: an alert that says no status of its own has
 // its delivery's.
 func TestParseAlertmanagerStatus(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, delivery, alert string
 		resolved              bool
@@ -359,6 +374,7 @@ func TestParseAlertmanagerStatus(t *testing.T) {
 }
 
 func TestAlertURL(t *testing.T) {
+	t.Parallel()
 	for in, ok := range map[string]bool{
 		"https://sentry.io/organizations/o/issues/1/?a=b&c=%20d#e": true,
 		"http://prometheus:9090/graph":                             true,
@@ -394,6 +410,7 @@ func TestAlertURL(t *testing.T) {
 }
 
 func TestParseSentry(t *testing.T) {
+	t.Parallel()
 	alerts, err := ParseSentry(SentryResourceIssueAlert, alertFixture(t, "sentry-issue-alert.json"), AlertLabels{})
 	if err != nil || len(alerts) != 1 {
 		t.Fatalf("alerts %+v, err %v", alerts, err)
@@ -440,7 +457,8 @@ func sentryAlertBody(event string) []byte {
 }
 
 func TestParseSentryShapes(t *testing.T) {
-	one := func(resource string, body []byte) Alert {
+	t.Parallel()
+	one := func(t *testing.T, resource string, body []byte) Alert {
 		t.Helper()
 		alerts, err := ParseSentry(resource, body, AlertLabels{})
 		if err != nil || len(alerts) != 1 {
@@ -448,30 +466,33 @@ func TestParseSentryShapes(t *testing.T) {
 		}
 		return alerts[0]
 	}
-	recorded := one(SentryResourceIssueAlert, alertFixture(t, "sentry-issue-alert.json"))
+	recorded := one(t, SentryResourceIssueAlert, alertFixture(t, "sentry-issue-alert.json"))
 
 	t.Run("every event of an issue is the same alert", func(t *testing.T) {
-		other := one(SentryResourceIssueAlert, sentryAlertBody(`"issue_id":1117540176,"title":"another title",
+		t.Parallel()
+		other := one(t, SentryResourceIssueAlert, sentryAlertBody(`"issue_id":1117540176,"title":"another title",
 			"event_id":"ffff","url":"https://sentry.io/api/0/projects/test-org/other/events/ffff/"`))
 		if other.Key != recorded.Key {
 			t.Errorf("key %q, want the issue's %q whatever the event, title and the id's JSON type",
 				other.Key, recorded.Key)
 		}
-		if next := one(SentryResourceIssueAlert, sentryAlertBody(`"issue_id":"1117540177"`)); next.Key == recorded.Key {
+		if next := one(t, SentryResourceIssueAlert, sentryAlertBody(`"issue_id":"1117540177"`)); next.Key == recorded.Key {
 			t.Error("another issue has the same key")
 		}
 	})
 
 	t.Run("an event that names no issue is told apart by project and title", func(t *testing.T) {
-		a := one(SentryResourceIssueAlert, sentryAlertBody(`"title":"T","project":7`))
-		b := one(SentryResourceIssueAlert, sentryAlertBody(`"title":"T","project":7,"event_id":"x"`))
-		c := one(SentryResourceIssueAlert, sentryAlertBody(`"title":"U","project":7`))
+		t.Parallel()
+		a := one(t, SentryResourceIssueAlert, sentryAlertBody(`"title":"T","project":7`))
+		b := one(t, SentryResourceIssueAlert, sentryAlertBody(`"title":"T","project":7,"event_id":"x"`))
+		c := one(t, SentryResourceIssueAlert, sentryAlertBody(`"title":"U","project":7`))
 		if a.Key != b.Key || a.Key == c.Key || a.Project != "7" {
 			t.Errorf("keys %q, %q, %q and project %q", a.Key, b.Key, c.Key, a.Project)
 		}
 	})
 
 	t.Run("tags as objects, and a tag that names the Unit", func(t *testing.T) {
+		t.Parallel()
 		a, err := ParseSentry(SentryResourceIssueAlert, sentryAlertBody(`"issue_id":"1",
 			"tags":[{"key":"app","value":"orders-web"},["level","error"],["odd"],7,{"value":"keyless"}],
 			"timestamp":1794473917.391,"message":"boom"`), AlertLabels{Unit: "app"})
@@ -491,6 +512,7 @@ func TestParseSentryShapes(t *testing.T) {
 	// project leads to its Unit. Alertmanager and generic alerts read the
 	// namespace label; Sentry must not.
 	t.Run("a Sentry alert names no namespace (#186)", func(t *testing.T) {
+		t.Parallel()
 		for name, tc := range map[string]struct {
 			tag    string
 			labels AlertLabels
@@ -513,7 +535,8 @@ func TestParseSentryShapes(t *testing.T) {
 	})
 
 	t.Run("fields of the wrong type are missing fields", func(t *testing.T) {
-		a := one(SentryResourceIssueAlert, sentryAlertBody(`"issue_id":{"a":1},"title":["x"],"tags":"none",
+		t.Parallel()
+		a := one(t, SentryResourceIssueAlert, sentryAlertBody(`"issue_id":{"a":1},"title":["x"],"tags":"none",
 			"url":7,"web_url":null,"datetime":true,"timestamp":"1e400","project":{"slug":"p"},"culprit":false`))
 		if a.Name != unnamedAlert || a.URL != "" || !a.StartsAt.IsZero() || a.Labels != nil || a.Project != "" ||
 			a.Summary != "false" {
@@ -522,6 +545,7 @@ func TestParseSentryShapes(t *testing.T) {
 	})
 
 	t.Run("what is no alert", func(t *testing.T) {
+		t.Parallel()
 		resolved := alertFixture(t, "sentry-issue-resolved.json")
 		for name, tc := range map[string]struct {
 			resource string
@@ -547,6 +571,7 @@ func TestParseSentryShapes(t *testing.T) {
 }
 
 func TestParseGenericAlert(t *testing.T) {
+	t.Parallel()
 	alerts, err := ParseGenericAlert(alertFixture(t, "generic-firing.json"), AlertLabels{})
 	if err != nil || len(alerts) != 1 {
 		t.Fatalf("alerts %+v, err %v", alerts, err)
@@ -607,6 +632,7 @@ func TestParseGenericAlert(t *testing.T) {
 }
 
 func TestParseAlerts(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		typ, resource, fixture string
 		alerts                 int

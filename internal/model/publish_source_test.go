@@ -54,6 +54,7 @@ func engineSource() []SourceFile {
 }
 
 func TestFactoryOwnPaths(t *testing.T) {
+	t.Parallel()
 	// #259: the agents' Claude Code configuration is the factory's too.
 	want := []string{".claude/", ".devcontainer/", ".gitea/", ".mcp.json", ".thopus.yaml", "AGENTS.md", "CLAUDE.md", "docs/agents/"}
 	if got := FactoryOwnPaths(giteaActions); !slices.Equal(got, want) {
@@ -62,6 +63,7 @@ func TestFactoryOwnPaths(t *testing.T) {
 }
 
 func TestBlobSHA(t *testing.T) {
+	t.Parallel()
 	for content, want := range map[string]string{
 		"package engine\n": engineGo, "#!/bin/sh\necho hi\n": runSh, "engine.go": linkBlob, "": emptyBlob,
 		"module github.com/JairJosafath/cel-lens/engine\n": goModBlob,
@@ -83,6 +85,7 @@ func TestBlobSHA(t *testing.T) {
 }
 
 func TestTreeSHA(t *testing.T) {
+	t.Parallel()
 	got, err := TreeSHA(engineSource())
 	if err != nil || got != sourceTree {
 		t.Errorf("TreeSHA(engine) = %s, %v, want %s", got, err, sourceTree)
@@ -126,6 +129,7 @@ func TestTreeSHA(t *testing.T) {
 }
 
 func TestNewSource(t *testing.T) {
+	t.Parallel()
 	own := []SourceFile{
 		{Path: "AGENTS.md", Mode: ModeFile, Blob: runSh},
 		{Path: "docs/agents/coder.md", Mode: ModeFile, Blob: runSh},
@@ -164,6 +168,7 @@ func TestNewSource(t *testing.T) {
 // #259: the files that configure the factory's agents are not the app's, the
 // user's own included, as a user's AGENTS.md already was not.
 func TestNewSourceLeavesOutAgentConfiguration(t *testing.T) {
+	t.Parallel()
 	files := []SourceFile{
 		{Path: "CLAUDE.md", Mode: ModeFile, Blob: runSh},
 		{Path: ".mcp.json", Mode: ModeFile, Blob: runSh},
@@ -181,6 +186,7 @@ func TestNewSourceLeavesOutAgentConfiguration(t *testing.T) {
 }
 
 func TestSourceTag(t *testing.T) {
+	t.Parallel()
 	core, none := "core-", ""
 	tests := []struct {
 		source PublishSource
@@ -216,6 +222,7 @@ func TestSourceTag(t *testing.T) {
 }
 
 func TestFoldersOverlap(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		a, b string
 		want bool
@@ -251,6 +258,7 @@ func TestFoldersOverlap(t *testing.T) {
 }
 
 func TestGoInstallProblem(t *testing.T) {
+	t.Parallel()
 	const repo = "JairJosafath/cel-lens"
 	tests := []struct {
 		name, path, module, tag string
@@ -291,6 +299,7 @@ func TestGoInstallProblem(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := GoInstallProblem(repo, tt.path, tt.module, tt.tag)
 			if (tt.want == "") != (got == "") || !strings.Contains(got, tt.want) {
 				t.Errorf("GoInstallProblem = %q, want %q", got, tt.want)
@@ -300,6 +309,7 @@ func TestGoInstallProblem(t *testing.T) {
 }
 
 func TestNextPublishStepSource(t *testing.T) {
+	t.Parallel()
 	const (
 		tag       = "core-v0.6.1"
 		sourceTag = "engine/v0.6.1"
@@ -479,6 +489,7 @@ func TestNextPublishStepSource(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextPublishStep(tt.facts)
 			if !strings.Contains(got.Message, tt.message) {
 				t.Errorf("message = %q, want it to contain %q", got.Message, tt.message)
@@ -575,6 +586,7 @@ func (r *fakeSourceRepo) read() *GitHubSource {
 // of both sides, from nothing on GitHub and from every half-done state, and
 // with another app's commit landing first.
 func TestNextPublishStepSourceRuns(t *testing.T) {
+	t.Parallel()
 	src, err := NewSource(giteaActions, engineSource(), "github.com/o/r/engine")
 	if err != nil {
 		t.Fatal(err)
@@ -622,6 +634,7 @@ func TestNextPublishStepSourceRuns(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			r := &fakeSourceRepo{commits: map[string]fakeSourceCommit{}, tags: map[string]string{}, race: tt.race}
 			// The head's folder holds an older engine.go.
 			r.head = r.commit("", cmdTree, []string{engineGo})
@@ -682,6 +695,7 @@ func TestNextPublishStepSourceRuns(t *testing.T) {
 // NextSourceStep is the source rule the github adapter asks (#1598): it reads
 // GitHub first, then commits the folder, then tags the commit.
 func TestNextSourceStep(t *testing.T) {
+	t.Parallel()
 	files := &ReleaseSource{Files: []SourceFile{{Path: "main.go", Mode: "100644", Size: 3, Blob: "b1"}}, Tree: "t1"}
 	s := SourceShip{Source: PublishSource{Path: "."}, Files: files, Repository: "o/r", App: "shop",
 		Owner: "ns/api", Tag: "v1.0.0", ReleaseTag: "api-v1.0.0"}

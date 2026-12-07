@@ -22,6 +22,7 @@ import (
 )
 
 func TestThopusSession(t *testing.T) {
+	t.Parallel()
 	tree, err := ThopusSession()
 	if err != nil {
 		t.Fatal(err)
@@ -48,6 +49,7 @@ func TestThopusSession(t *testing.T) {
 }
 
 func TestScaffoldOptions(t *testing.T) {
+	t.Parallel()
 	local, err := ScaffoldOptions(SessionFeatureLocal, "http://example.com/thopus-session-${arch}")
 	if err != nil {
 		t.Fatal(err)

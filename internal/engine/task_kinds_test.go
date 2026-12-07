@@ -54,6 +54,7 @@ func (w *taskWorld) ended(round int, role string) bool {
 // engine offered a Plan Task's round to its implementer, on the Task's
 // branch, and waited NotBuilt where the plan was pushed and accepted.
 func TestTaskTickRunsAPlanTaskToItsRuntimesCheck336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	w.in.Plan, w.in.Branch, w.in.Issue = true, model.PlanBranch(2), 0
 	var checked, refusals string
@@ -116,6 +117,7 @@ func TestTaskTickRunsAPlanTaskToItsRuntimesCheck336(t *testing.T) {
 // 9 the engine offered a Score Task's round to its implementer and waited
 // NotBuilt where the verdicts came.
 func TestTaskTickEndsAScoreTaskWithItsJudgesVerdicts336(t *testing.T) {
+	t.Parallel()
 	criteria := []string{"It validates orders.", "It logs.", "It is fast."}
 	verdicts := []model.ScoreCriterion{{Criterion: criteria[0], Verdict: model.ScorePass},
 		{Criterion: criteria[1], Verdict: model.ScoreFail, Reason: "No logs."}}
@@ -137,6 +139,7 @@ func TestTaskTickEndsAScoreTaskWithItsJudgesVerdicts336(t *testing.T) {
 			said: []model.TaskAction{model.ActionFail}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			w := newTaskWorld(t)
 			w.in.Score, w.in.Judged, w.in.ScoreCriteria, w.in.Issue, w.in.MaxRounds = true, "add-orders", criteria, 0, 3
 			w.in.Facts = func(_ context.Context, facts model.TaskFacts) (model.TaskFacts, error) { return facts, nil }
@@ -185,6 +188,7 @@ func TestTaskTickEndsAScoreTaskWithItsJudgesVerdicts336(t *testing.T) {
 // and what the tick applied of it before the Task ends. Before slice 9 the
 // engine commented a triage's failure itself, whatever the runtime said.
 func TestTaskTickLeavesATriagesWordsAndDecisionToTheRuntime336(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		result *model.RunResult
@@ -197,6 +201,7 @@ func TestTaskTickLeavesATriagesWordsAndDecisionToTheRuntime336(t *testing.T) {
 			Reason: "Clear.", Criteria: []string{"It validates orders."}}}, phase: model.TaskMerged},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			w := newTaskWorld(t)
 			w.in.Triage = true
 			w.in.Facts = func(_ context.Context, facts model.TaskFacts) (model.TaskFacts, error) { return facts, nil }

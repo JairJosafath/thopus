@@ -38,6 +38,7 @@ spec:
 `
 
 func TestAWSEventTSIsAWorkerFrameworkOfAWSStandard(t *testing.T) {
+	t.Parallel()
 	var event, standard *CatalogEntry
 	entries := chartCatalog(t)
 	for i := range entries {
@@ -66,6 +67,7 @@ func TestAWSEventTSIsAWorkerFrameworkOfAWSStandard(t *testing.T) {
 }
 
 func TestPlannerGuideStatesTheAWSEventCue(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"An idea that reacts to events on AWS, names an EventBridge rule or event bus (not a rule on a schedule or EventBridge Scheduler, which is the `job` above), or consumes events another service puts on an event bus is a `worker`",
@@ -80,6 +82,7 @@ func TestPlannerGuideStatesTheAWSEventCue(t *testing.T) {
 }
 
 func TestEventConsumerPlansOnAWSEventTS(t *testing.T) {
+	t.Parallel()
 	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- order-events consumes EventBridge events on AWS, so it is a worker on aws-event-ts\n",

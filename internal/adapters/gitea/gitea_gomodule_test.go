@@ -73,6 +73,7 @@ func zipNames(t *testing.T, data []byte) []string {
 const coreGoMod = "module thopus.local/cel-lens/cel-lens-core\n\ngo 1.24\n"
 
 func TestRepackModule(t *testing.T) {
+	t.Parallel()
 	mod := module.Version{Path: "thopus.local/cel-lens/cel-lens-core", Version: "v0.1.0"}
 	for _, tt := range []struct {
 		name    string
@@ -101,6 +102,7 @@ func TestRepackModule(t *testing.T) {
 		invalid: "a:b.go",
 	}} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			data := archiveZip(t, "cel-lens-core", tt.files)
 			archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 			if err != nil {
@@ -191,10 +193,12 @@ func newGoRegistry(t *testing.T) (*goRegistry, ports.Provider) {
 }
 
 func TestPublishGoModule(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	const modPath = "thopus.local/cel-lens/cel-lens-core"
 
 	t.Run("publishes the module at the tag", func(t *testing.T) {
+		t.Parallel()
 		h, p := newGoRegistry(t)
 		got, err := p.PublishGoModule(ctx, p.Repository("cel-lens-core"), "v0.1.0")
 		want := ports.GoModule{Outcome: ports.GoModulePublished, Path: modPath, Version: "v0.1.0"}
@@ -260,6 +264,7 @@ func TestPublishGoModule(t *testing.T) {
 		archive: true,
 	}} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h, p := newGoRegistry(t)
 			tt.setup(h)
 			got, err := p.PublishGoModule(ctx, p.Repository("cel-lens-core"), tt.tag)
@@ -287,6 +292,7 @@ func TestPublishGoModule(t *testing.T) {
 	}
 
 	t.Run("a failed read is an error", func(t *testing.T) {
+		t.Parallel()
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusInternalServerError)
 		}))

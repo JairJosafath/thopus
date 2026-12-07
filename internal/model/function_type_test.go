@@ -41,6 +41,7 @@ spec:
 // layers support it in the chart, the dynamodb (#1117) and rds (#1923) Connectors among them,
 // and gitea-release, which ships its assembly (#1607).
 func TestFunctionTypeIsSupportedByTheAWSLayersOnly(t *testing.T) {
+	t.Parallel()
 	if !slices.Contains(unitTypes, TypeFunction) {
 		t.Errorf("unitTypes = %v, want it to hold %q", unitTypes, TypeFunction)
 	}
@@ -57,6 +58,7 @@ func TestFunctionTypeIsSupportedByTheAWSLayersOnly(t *testing.T) {
 }
 
 func TestPlannerGuideStatesTheFunctionCue(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"An idea that asks for AWS Lambda, or serverless on AWS, is a `function`",
@@ -72,6 +74,7 @@ func TestPlannerGuideStatesTheFunctionCue(t *testing.T) {
 }
 
 func TestFunctionPlansOnTheAWSLambdas(t *testing.T) {
+	t.Parallel()
 	current := CurrentModel{Namespace: "notes", Problem: "notes", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanModelFile:   functionPlan,

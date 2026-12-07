@@ -24,6 +24,7 @@ import (
 // The UI's address for thopus-chat's links: none, or an http(s) base the
 // page's query can follow.
 func TestChatUIURL(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		raw, want string
 		ok        bool
@@ -54,6 +55,7 @@ func TestChatUIURL(t *testing.T) {
 // An object's page is the UI's ?ns=&kind=&name=, escaped; none without the
 // UI's address.
 func TestChatPageURL(t *testing.T) {
+	t.Parallel()
 	if got := ChatPageURL("https://thopus.example.com", "shop", "Task", "api-4"); got !=
 		"https://thopus.example.com/?kind=Task&name=api-4&ns=shop" {
 		t.Errorf("page = %q", got)
@@ -73,6 +75,7 @@ func TestChatPageURL(t *testing.T) {
 // A Task's and a Unit's posts link to their pages in the UI, after the
 // Git host's links; without the UI's address they link as before.
 func TestChatNewsLinksToTheUI(t *testing.T) {
+	t.Parallel()
 	page := "https://thopus.example.com/?kind=Task&name=api-6&ns=shop"
 	failed := ChatTaskView{Name: "api-6", Kind: "Implement", Phase: "Failed", Issue: 6, IssueURL: "http://git/api/issues/6",
 		Message: "Out of rounds", PageURL: page}

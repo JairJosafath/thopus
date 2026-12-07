@@ -97,6 +97,7 @@ func checkFiles(t *testing.T, files map[string]string, current CurrentModel) str
 }
 
 func TestParseReshapes(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, file, want string
 		kinds            []string
@@ -114,6 +115,7 @@ func TestParseReshapes(t *testing.T) {
 			want: "field keep not found"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got, err := parseReshapes(tc.file)
 			if tc.want != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -136,6 +138,7 @@ func TestParseReshapes(t *testing.T) {
 }
 
 func TestReshapeGate(t *testing.T) {
+	t.Parallel()
 	split := Reshape{Kind: ReshapeSplit, Unit: "shop", Into: "payments", Why: "x"}
 	waiting := []ReshapeRecord{{Reshape: split, Round: 1, Phase: ReshapeWaiting}}
 	for _, tc := range []struct {
@@ -156,6 +159,7 @@ func TestReshapeGate(t *testing.T) {
 			[]ReshapeRecord{{Reshape: split, Round: 2, Phase: ReshapeCarrying}}, GateGo},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			g := ReshapeGate{Mode: tc.mode, NewPrompt: tc.newPrompt, Round: 2, Records: tc.records}
 			if got := g.Decide(split); got != tc.want {
 				t.Fatalf("Decide = %s, want %s", got, tc.want)
@@ -167,6 +171,7 @@ func TestReshapeGate(t *testing.T) {
 // #503: the round that splits a one-unit webshop in two is a plan of Units
 // and issues; nothing in it is code the operator writes.
 func TestCheckPlanSplitsAOneUnitWebshop503(t *testing.T) {
+	t.Parallel()
 	if got := checkFiles(t, splitFiles(), webshopCurrent(AutopilotOn, true)); got != "" {
 		t.Fatalf("the split is refused: %s", got)
 	}
@@ -185,6 +190,7 @@ func TestCheckPlanSplitsAOneUnitWebshop503(t *testing.T) {
 }
 
 func TestCheckPlanReshapes(t *testing.T) {
+	t.Parallel()
 	on := webshopCurrent(AutopilotOn, true)
 	twoUnits := webshopCurrent(AutopilotOn, true)
 	twoUnits.Objects = append(twoUnits.Objects, shopUnit("legacy", "legacy"))
@@ -234,6 +240,7 @@ func TestCheckPlanReshapes(t *testing.T) {
 		}(), want: "is still being reshaped"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			files := splitFiles()
 			if tc.edit != nil {
 				tc.edit(files)
@@ -253,6 +260,7 @@ func TestCheckPlanReshapes(t *testing.T) {
 }
 
 func TestCheckPlanMerge(t *testing.T) {
+	t.Parallel()
 	current := webshopCurrent(AutopilotOn, true)
 	current.Objects = append(current.Objects, shopUnit("payments", "payments"))
 	files := map[string]string{
@@ -285,6 +293,7 @@ func TestCheckPlanMerge(t *testing.T) {
 }
 
 func TestCheckPlanMove(t *testing.T) {
+	t.Parallel()
 	moveTo := func(repo, path string) map[string]string {
 		place := "{repository: " + repo + ", path: \"" + path + "\"}"
 		return map[string]string{
@@ -331,6 +340,7 @@ func TestCheckPlanMove(t *testing.T) {
 		}(), want: "place can't change"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := checkFiles(t, tc.files, tc.current)
 			if tc.want == "" {
 				if got != "" {
@@ -346,6 +356,7 @@ func TestCheckPlanMove(t *testing.T) {
 }
 
 func TestNextReshapes(t *testing.T) {
+	t.Parallel()
 	split := Reshape{Kind: ReshapeSplit, Unit: "shop", Into: "payments", Why: "apart"}
 	at := time.Unix(100, 0)
 	waitingPlan, _ := ParsePlan(map[string]string{PlanModelFile: shopModel, PlanReshapeFile: splitReshape,
@@ -389,6 +400,7 @@ func TestNextReshapes(t *testing.T) {
 }
 
 func TestReshapeFinished(t *testing.T) {
+	t.Parallel()
 	if ReshapeFinished([]ReshapeIssue{{N: 1, Filed: true, Closed: true}, {N: 2, Filed: true}}) {
 		t.Fatal("finished with an issue open")
 	}
@@ -401,6 +413,7 @@ func TestReshapeFinished(t *testing.T) {
 }
 
 func TestWorkspaceReshapes(t *testing.T) {
+	t.Parallel()
 	out, err := WorkspaceReshapes([]ReshapeRecord{{Reshape: Reshape{Kind: ReshapeSplit, Unit: "shop",
 		Into: "payments", Why: "apart"}, Round: 2, Phase: ReshapeWaiting}})
 	if err != nil {

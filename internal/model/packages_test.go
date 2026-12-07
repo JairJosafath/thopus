@@ -23,6 +23,7 @@ import (
 )
 
 func TestDecidePackages(t *testing.T) {
+	t.Parallel()
 	npm := ReleasePackage{Outcome: PackagePublished, Ecosystem: "npm", Name: "@thopus/orders-api",
 		Version: "0.1.0", File: "thopus-orders-api-0.1.0.tgz"}
 	wheel := ReleasePackage{Outcome: PackagePublished, Ecosystem: "PyPI", Name: "orders-api", Version: "0.1.0",
@@ -87,6 +88,7 @@ func TestDecidePackages(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			d := DecidePackages(tt.facts)
 			if d.State != tt.state || d.Done != tt.done || d.Reason != tt.reason {
 				t.Fatalf("got state %q done %v reason %q, want %q %v %q", d.State, d.Done, d.Reason,

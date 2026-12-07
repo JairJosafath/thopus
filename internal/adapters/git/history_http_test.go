@@ -37,6 +37,7 @@ import (
 // The repositories are served by git http-backend; the refusals by a
 // handler that answers as a host does, below /unauthorized and /forbidden.
 func TestHistoryOverHTTP319(t *testing.T) {
+	t.Parallel()
 	backend, err := exec.LookPath("git")
 	if err != nil {
 		t.Fatalf("git http-backend serves the repositories: %v", err)
@@ -83,6 +84,7 @@ func TestHistoryOverHTTP319(t *testing.T) {
 		{"a repository that answers gives its commits", "/answers.git", nil, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			commits, err := History(context.Background(), srv.URL+tc.path, creds, 5)
 			if tc.wantErr != nil {
 				if !errors.Is(err, tc.wantErr) {

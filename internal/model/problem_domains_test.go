@@ -25,6 +25,7 @@ import (
 // #1760: plan/domains.yaml names the Problem's Domains, from the catalog's
 // installed Domains, only while the Problem has none.
 func TestCheckPlanDomains(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		// file is plan/domains.yaml, "" for none.
@@ -51,6 +52,7 @@ func TestCheckPlanDomains(t *testing.T) {
 				"Domains are picked once; a later Domain is a person's edit, so leave the file out"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			files := happyFiles()
 			if tc.file != "" {
 				files[PlanDomainsFile] = tc.file
@@ -81,6 +83,7 @@ func TestCheckPlanDomains(t *testing.T) {
 // #1760: a Domain gone between the plan check and apply is missing from the
 // catalog; a Problem that has its Domains asks for none.
 func TestMissingCatalogDomains(t *testing.T) {
+	t.Parallel()
 	files := happyFiles()
 	files[PlanDomainsFile] = "domains: [webshop, catalog]\n"
 	plan, err := ParsePlan(files)

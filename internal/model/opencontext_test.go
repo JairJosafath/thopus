@@ -45,6 +45,7 @@ func contextFile(t *testing.T, path, text string) ContextFile {
 }
 
 func TestParseContextFile(t *testing.T) {
+	t.Parallel()
 	f := contextFile(t, "plan/context/cart.md", cartContext)
 	if f.Kind != "Concept" || f.Name != "cart" || f.Text != cartContext ||
 		!slices.Equal(f.Units, []string{"orders-api", "storefront"}) ||
@@ -70,6 +71,7 @@ func TestParseContextFile(t *testing.T) {
 		{"too long", "context/cart.md", "---\nkind: Concept\nname: cart\n---\n" + strings.Repeat("x", MaxContextFileBytes), "at most"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if _, err := ParseContextFile(tc.path, tc.text); err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Errorf("ParseContextFile() = %v, want %q", err, tc.want)
 			}
@@ -78,6 +80,7 @@ func TestParseContextFile(t *testing.T) {
 }
 
 func TestParsePlanReadsItsContext(t *testing.T) {
+	t.Parallel()
 	plan, err := ParsePlan(map[string]string{PlanModelFile: "", "plan/context/cart.md": cartContext,
 		"plan/context/.keep": "", "context/old.md": "not the plan's"})
 	if err != nil || len(plan.Context) != 1 || plan.Context[0].Name != "cart" {
@@ -90,6 +93,7 @@ func TestParsePlanReadsItsContext(t *testing.T) {
 }
 
 func TestCheckContext(t *testing.T) {
+	t.Parallel()
 	units := []string{"orders-api", "storefront"}
 	stock := "---\nkind: Concept\nname: stock\n---\n"
 	for _, tc := range []struct {
@@ -106,6 +110,7 @@ func TestCheckContext(t *testing.T) {
 			[]string{"context/storefront.md: is named like Unit storefront"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			files, err := ParseContextDir(tc.files, ContextDir)
 			if err != nil {
 				t.Fatal(err)
@@ -127,6 +132,7 @@ func TestCheckContext(t *testing.T) {
 }
 
 func TestCheckPlanChecksTheContextOverMain(t *testing.T) {
+	t.Parallel()
 	plan := Plan{Objects: []PlanObject{{Kind: KindUnit, Name: "orders-api"}, {Kind: KindUnit, Name: "storefront"}},
 		Context: []ContextFile{contextFile(t, "plan/context/cart.md", cartContext)}}
 	var refusals []Refusal
@@ -144,6 +150,7 @@ func TestCheckPlanChecksTheContextOverMain(t *testing.T) {
 }
 
 func TestMergeContextRewritesByName(t *testing.T) {
+	t.Parallel()
 	old := contextFile(t, "context/cart.md", "---\nkind: Concept\nname: cart\n---\nOld.\n")
 	stock := contextFile(t, "context/stock.md", "---\nkind: Concept\nname: stock\n---\n")
 	merged := MergeContext([]ContextFile{stock, old}, []ContextFile{contextFile(t, "plan/context/cart.md", cartContext)})
@@ -154,6 +161,7 @@ func TestMergeContextRewritesByName(t *testing.T) {
 
 // A kind thopus never saw goes into the slice as written (#501).
 func TestUnitSlicesHoldWhatNamesTheUnitAndOneStepAway(t *testing.T) {
+	t.Parallel()
 	files, err := ParseContextDir(map[string]string{
 		"context/cart.md":      cartContext,
 		"context/stock.md":     "---\nkind: Flibbertigibbet\nname: stock\nlinks: [{to: warehouse, as: kept-in}]\n---\nStock is counted nightly.\n",
@@ -195,6 +203,7 @@ func slicesOf(slice string) []string {
 // The Problem page draws the context from its status (#505): the form of
 // each file, no text, within the status's limits.
 func TestContextGraphKeepsTheFormWithinTheLimits(t *testing.T) {
+	t.Parallel()
 	cart := contextFile(t, "context/cart.md", cartContext)
 	stock := contextFile(t, "context/stock.md", "---\nkind: Flibbertigibbet\nname: stock\n"+
 		"links: [{to: cart, as: held-by}, {to: cart, as: held-by}]\nunits: [orders-api, orders-api]\n---\nCounted nightly.\n")
@@ -209,6 +218,7 @@ func TestContextGraphKeepsTheFormWithinTheLimits(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, total := ContextGraph(tt.context)
 			names := []string{}
 			for _, f := range got {

@@ -27,6 +27,7 @@ import (
 )
 
 func TestGitHostContract(t *testing.T) {
+	t.Parallel()
 	g := fake.New()
 	owners := 0
 	// statuses are the states SetStatus reported, by owner/name@commit and
@@ -83,6 +84,7 @@ func combined(contexts map[string]string) string {
 // #269: the ports' fake holds a project without a cluster: it passes
 // contract.NoCluster, a token alone whose account the host knows.
 func TestNoClusterContract(t *testing.T) {
+	t.Parallel()
 	g, owners := fake.New(), 0
 	statuses := map[string]map[string]string{}
 	token := rand.Text()

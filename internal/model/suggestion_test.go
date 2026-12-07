@@ -24,6 +24,7 @@ import (
 )
 
 func TestIsSuggestion(t *testing.T) {
+	t.Parallel()
 	filed := FollowUpIssue(FollowUp{Title: "Reject control characters", Body: "Todo text takes them.",
 		Criteria: []string{"A todo with a control character is refused"}}, "Agent `reviewer`",
 		"http://gitea/apps/todo/pulls/4", 3, "todo-3")
@@ -42,6 +43,7 @@ func TestIsSuggestion(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := IsSuggestion(tc.labels, tc.body); got != tc.want {
 				t.Errorf("IsSuggestion = %v, want %v", got, tc.want)
 			}
@@ -50,6 +52,7 @@ func TestIsSuggestion(t *testing.T) {
 }
 
 func TestParsePlanAnswers(t *testing.T) {
+	t.Parallel()
 	files := map[string]string{PlanModelFile: happyModel, PlanChoicesFile: "- one\n",
 		PlanSuggestionsFile: "- unit: todo\n  issue: 5\n  answer: take\n  why: The prompt takes input safety.\n"}
 	plan, err := ParsePlan(files)
@@ -76,6 +79,7 @@ func TestParsePlanAnswers(t *testing.T) {
 }
 
 func TestCheckAnswers(t *testing.T) {
+	t.Parallel()
 	waiting := []Suggestion{
 		{Unit: "todo", Number: 5, Title: "Reject control characters", Criteria: true},
 		{Unit: "todo", Number: 6, Title: "Think about caching"},
@@ -118,6 +122,7 @@ func TestCheckAnswers(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := CheckAnswers(tc.answers, waiting)
 			if len(got) != len(tc.want) {
 				t.Fatalf("refusals = %v, want %d", got, len(tc.want))
@@ -141,6 +146,7 @@ func manyAnswers(n int) []SuggestionAnswer {
 }
 
 func TestSuggestionComment(t *testing.T) {
+	t.Parallel()
 	prompts := []string{"Take the reviewer's suggestions about input safety,\nskip the rest."}
 	take := SuggestionComment(SuggestionAnswer{"todo", 5, AnswerTake, "The prompt takes input safety.", false, false}, "todo", 2, prompts)
 	for _, want := range []string{"Taken for Problem `todo` in round 2", LabelReady, "The planner: The prompt takes input safety.",
@@ -156,6 +162,7 @@ func TestSuggestionComment(t *testing.T) {
 }
 
 func TestWorkspaceSuggestions(t *testing.T) {
+	t.Parallel()
 	ws := ProblemWorkspace{Problem: "todo", Idea: "A todo list", GitProvider: "gitea", Suggestions: []Suggestion{
 		{Unit: "web", Repository: "web", Number: 2, Title: "Add\nalt text", URL: "http://gitea/apps/web/issues/2",
 			Criteria: true},
@@ -189,6 +196,7 @@ func TestWorkspaceSuggestions(t *testing.T) {
 // suggestions wait across two Units, more than the status lists, and the
 // workspace lists every one, telling the same number in each apart.
 func TestWorkspaceSuggestionsPastTheStatus(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name      string
 		engine    int // suggestions waiting in each
@@ -201,6 +209,7 @@ func TestWorkspaceSuggestionsPastTheStatus(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			var waiting []Suggestion
 			add := func(unit string, n int) {
 				for i := range n {
@@ -247,6 +256,7 @@ func TestWorkspaceSuggestionsPastTheStatus(t *testing.T) {
 }
 
 func TestUnansweredLine(t *testing.T) {
+	t.Parallel()
 	suggestion := "Do this.\n\nSuggested by reviewer-1 while reviewing PR #3 for #2 (Task `todo-2`)."
 	a := SuggestionAnswer{Unit: "cel-lens-vscode", Issue: 385, Answer: AnswerMissing}
 	tests := []struct {
@@ -264,6 +274,7 @@ func TestUnansweredLine(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := UnansweredLine(a, FoundIssue(tc.exists, tc.open, tc.labels, suggestion))
 			if !strings.HasPrefix(got, "A prompt named cel-lens-vscode#385, which ") || !strings.Contains(got, tc.want) {
 				t.Errorf("line = %q, want one containing %q", got, tc.want)

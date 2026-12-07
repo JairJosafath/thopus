@@ -45,6 +45,7 @@ import (
 // goes on to the next proxy. Uploading needs the admin's password: the seeded
 // token has no package scope. Like TestGiteaIntegration.
 func TestGiteaGoProxyIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -60,7 +61,7 @@ func TestGiteaGoProxyIntegration(t *testing.T) {
 	creds := ports.Credentials{Username: os.Getenv("THOPUS_GITEA_USERNAME"), Token: os.Getenv("THOPUS_GITEA_TOKEN")}
 	admin := ports.Credentials{Username: creds.Username, Token: password}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
+	t.Cleanup(cancel) // the parallel subtests run after this function returns
 	p, err := Client{}.Provider(ports.Config{URL: base, Owner: "webshop", Credentials: creds})
 	if err != nil {
 		t.Fatal(err)
@@ -85,6 +86,7 @@ func TestGiteaGoProxyIntegration(t *testing.T) {
 	})
 
 	t.Run("the registry answers the agent", func(t *testing.T) {
+		t.Parallel()
 		for _, tt := range []struct {
 			module string
 			want   int
@@ -128,6 +130,7 @@ func TestGiteaGoProxyIntegration(t *testing.T) {
 		repo ports.Repository
 	}{{"over http", repo}, {"over https, with the .netrc", tlsRepo}} {
 		t.Run("the go command fetches through it "+tt.name, func(t *testing.T) {
+			t.Parallel()
 			home := t.TempDir()
 			if err := agentrunner.WriteNetrc(home, agentrunner.Job{
 				RepoURL: tt.repo.CloneURL, Username: bot.Username, Token: bot.Token,
@@ -167,6 +170,7 @@ func TestGiteaGoProxyIntegration(t *testing.T) {
 	// modules to the registry and nothing of them to the public proxy, here a
 	// fake that records what it is asked.
 	t.Run("the go command fetches through thopus-agent's proxy", func(t *testing.T) {
+		t.Parallel()
 		var leaked atomic.Int32
 		public := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if strings.Contains(r.URL.Path, "thopus.local") {

@@ -269,14 +269,23 @@ func workersEnv(newWorld func(*testing.T) *world) contract.WorkersEnv {
 
 // #335: the lead runtime's TaskStore and Workers keep the contracts the
 // engine relies on, on the ports' fake.
-func TestTaskStoreContract(t *testing.T) { contract.TaskStore(t, taskStoreEnv(fakeWorld)) }
+func TestTaskStoreContract(t *testing.T) {
+	t.Parallel()
+	contract.TaskStore(t, taskStoreEnv(fakeWorld))
+}
 
-func TestWorkersContract(t *testing.T) { contract.Workers(t, workersEnv(fakeWorld)) }
+func TestWorkersContract(t *testing.T) { t.Parallel(); contract.Workers(t, workersEnv(fakeWorld)) }
 
 // #335: and on GitHub's REST API, the fake GitHub.
-func TestTaskStoreContractGitHub(t *testing.T) { contract.TaskStore(t, taskStoreEnv(gitHubWorld)) }
+func TestTaskStoreContractGitHub(t *testing.T) {
+	t.Parallel()
+	contract.TaskStore(t, taskStoreEnv(gitHubWorld))
+}
 
-func TestWorkersContractGitHub(t *testing.T) { contract.Workers(t, workersEnv(gitHubWorld)) }
+func TestWorkersContractGitHub(t *testing.T) {
+	t.Parallel()
+	contract.Workers(t, workersEnv(gitHubWorld))
+}
 
 // crewTick runs one Crew tick with the lead runtime.
 func (w *world) crewTick(parallel int) engine.CrewResult {
@@ -292,6 +301,7 @@ func (w *world) crewTick(parallel int) engine.CrewResult {
 // #335: two leads racing to start one issue start it once: one branch, one
 // Task, one first progress.
 func TestRacingStartsStartOnce335(t *testing.T) {
+	t.Parallel()
 	w := fakeWorld(t)
 	start := model.IssueStart{Issue: 1, Task: model.IssueTaskName(unit, 1, 1), Attempt: 1}
 	var wg sync.WaitGroup
@@ -319,6 +329,7 @@ func TestRacingStartsStartOnce335(t *testing.T) {
 // #335: a task/ branch left with no offer, the engine's own start that
 // stopped halfway, gets its offer on the next tick.
 func TestStartLeftHalfwayGetsItsOffer335(t *testing.T) {
+	t.Parallel()
 	w := fakeWorld(t)
 	ctx := context.Background()
 	task := model.IssueTaskName(unit, 1, 1)
@@ -361,6 +372,7 @@ func (w *world) taskTick(task string) engine.TaskResult {
 // person, to Merged with the issue closed; the sessions are this test,
 // posting their markers.
 func TestOneTaskEndToEnd335(t *testing.T) {
+	t.Parallel()
 	w := fakeWorld(t)
 	ctx := context.Background()
 	res := w.crewTick(1)

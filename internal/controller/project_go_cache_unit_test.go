@@ -35,6 +35,7 @@ import (
 // once; without one, the claims the Project owns go, and a claim of the same
 // name someone else made stays.
 func TestEnsureGoCaches(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	for _, add := range []func(*runtime.Scheme) error{corev1.AddToScheme, factoryv1beta1.AddToScheme} {
 		if err := add(scheme); err != nil {
@@ -101,6 +102,7 @@ func TestEnsureGoCaches(t *testing.T) {
 }
 
 func TestParseGoCacheAccessMode(t *testing.T) {
+	t.Parallel()
 	for in, ok := range map[string]bool{"ReadWriteMany": true, "ReadWriteOnce": true,
 		"ReadWriteOncePod": false, "ReadOnlyMany": false, "": false, "rwx": false} {
 		if _, err := ParseGoCacheAccessMode(in); (err == nil) != ok {

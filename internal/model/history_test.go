@@ -23,6 +23,7 @@ import (
 )
 
 func TestRecordTransition(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 10, 1, 9, 0, 0, 0, time.UTC)
 	at := func(m int) time.Time { return t0.Add(time.Duration(m) * time.Minute) }
 	waiting := Transition{At: at(0), Phase: TaskPending, Reason: "Waiting", Message: "Waiting for a free agent slot"}
@@ -52,6 +53,7 @@ func TestRecordTransition(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, added := RecordTransition(tt.history, tt.next)
 			if added != (len(got) > len(tt.history)) {
 				t.Errorf("added = %v with %d transitions before and %d after", added, len(tt.history), len(got))
@@ -68,6 +70,7 @@ func TestRecordTransition(t *testing.T) {
 }
 
 func TestRecordTransitionKeepsTheNewest(t *testing.T) {
+	t.Parallel()
 	var history []Transition
 	t0 := time.Date(2026, 10, 1, 9, 0, 0, 0, time.UTC)
 	for i := range MaxTransitions + 10 {
@@ -83,6 +86,7 @@ func TestRecordTransitionKeepsTheNewest(t *testing.T) {
 }
 
 func TestRecordTransitionShortensTheMessage(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("é", MaxTransitionMessage+50)
 	got, _ := RecordTransition(nil, Transition{Phase: TaskFailed, Reason: "RoundsExhausted", Message: long})
 	if n := len([]rune(got[0].Message)); n != MaxTransitionMessage {
@@ -94,6 +98,7 @@ func TestRecordTransitionShortensTheMessage(t *testing.T) {
 }
 
 func TestRecordTransitionDoesNotChangeItsInput(t *testing.T) {
+	t.Parallel()
 	history := make([]Transition, 1, 4)
 	history[0] = Transition{Phase: TaskPending, Reason: "Waiting"}
 	_, _ = RecordTransition(history, Transition{Phase: TaskImplementing, Reason: "Running"})
@@ -103,6 +108,7 @@ func TestRecordTransitionDoesNotChangeItsInput(t *testing.T) {
 }
 
 func TestRecordTransitionAtTheCapSaysItAdded(t *testing.T) {
+	t.Parallel()
 	history := make([]Transition, MaxTransitions)
 	for i := range history {
 		history[i] = Transition{Phase: TaskImplementing, Round: i + 1, Reason: "Running"}

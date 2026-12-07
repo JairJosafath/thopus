@@ -27,6 +27,7 @@ import (
 // argument a request could turn into an option or a path out of its root
 // (#398, CodeQL's command and path injection alerts on this file).
 func TestRefusedInputs(t *testing.T) {
+	t.Parallel()
 	names := []struct {
 		name string
 		ok   bool
@@ -86,6 +87,7 @@ func TestRefusedInputs(t *testing.T) {
 // TestRefusedRequests: the routes that take a name or a ref answer a bad
 // one with GitHub's own errors before git or the disk sees it (#398).
 func TestRefusedRequests(t *testing.T) {
+	t.Parallel()
 	s := New(t, "ada", "token")
 	call := func(method, path, body string) int {
 		t.Helper()

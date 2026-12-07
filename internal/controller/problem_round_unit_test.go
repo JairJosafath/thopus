@@ -57,6 +57,7 @@ func problemScheme(t *testing.T) *runtime.Scheme {
 // and the project namespace needs only the label; without it, the project
 // namespace needs a copy, and the message says the copy is on its way.
 func TestMissingAgentSecretSaysWhereTheTokenGoes(t *testing.T) {
+	t.Parallel()
 	const (
 		ns     = "shop"
 		source = "thopus-system"
@@ -115,6 +116,7 @@ func TestMissingAgentSecretSaysWhereTheTokenGoes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			namespace := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}
 			if tt.labeled {
 				namespace.Labels = map[string]string{factoryv1beta1.LabelSharedSecrets: sharedSecretsOptIn}
@@ -154,6 +156,7 @@ func TestMissingAgentSecretSaysWhereTheTokenGoes(t *testing.T) {
 // A reconcile on a stale copy of the Problem must not start a round, nor write
 // the stale status over the newer one.
 func TestStartRoundOnAStaleProblemWritesNothing(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens"),
 		Spec: factoryv1beta1.ProblemSpec{Idea: "A linter.", Agents: factoryv1beta1.ProblemAgents{
@@ -206,6 +209,7 @@ func TestStartRoundOnAStaleProblemWritesNothing(t *testing.T) {
 // The operator's own wait shows over the planner's question; once it ends,
 // the question is open again until a new round answers it.
 func TestClearOperatorNeedsInputRestoresThePlannersQuestion(t *testing.T) {
+	t.Parallel()
 	problem := &factoryv1beta1.Problem{}
 	problem.Status.Round = 2
 	problem.Status.History = []factoryv1beta1.ProblemRound{
@@ -232,6 +236,7 @@ func TestClearOperatorNeedsInputRestoresThePlannersQuestion(t *testing.T) {
 // #540: a reconcile on a copy of the Problem from before its round was applied
 // must not fail the round again, over the newer status that says it applied.
 func TestEndingARoundOnAStaleProblemWritesNothing(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens"),
 		Spec: factoryv1beta1.ProblemSpec{Idea: "A linter."}}
@@ -356,6 +361,7 @@ func staleRequestsOff(t *testing.T) (c client.Client, r *ProblemReconciler, stal
 // status.requests over the newer status and leave the request in needsYou;
 // it writes nothing and reads the Problem again, and that read drops both.
 func TestTurningRequestsOffOnAStaleProblemLeavesNoRequestInNeedsYou(t *testing.T) {
+	t.Parallel()
 	c, r, stale, orig := staleRequestsOff(t)
 	ctx := context.Background()
 	key := client.ObjectKeyFromObject(stale)
@@ -385,6 +391,7 @@ func TestTurningRequestsOffOnAStaleProblemLeavesNoRequestInNeedsYou(t *testing.T
 // cleared) over the newer status, and hand writeStatus a version that already
 // holds it, so the lock there let the half-write through. It writes nothing.
 func TestRecordingAnIssueOnAStaleProblemWritesNothing(t *testing.T) {
+	t.Parallel()
 	c, r, stale, orig := staleRequestsOff(t)
 	ctx := context.Background()
 	run := &roundApply{problem: stale, orig: orig}
@@ -441,6 +448,7 @@ func issueRound(t *testing.T, funcs interceptor.Funcs) (c client.Client, r *Prob
 // and an issue filed from the stale copy could not be recorded, so it would
 // stay open and ready, unrecorded.
 func TestARoundOnAStaleProblemFilesNoIssue(t *testing.T) {
+	t.Parallel()
 	c, r, git, key, ready, issues := issueRound(t, interceptor.Funcs{})
 	ctx := context.Background()
 	stale := readProblem(t, c, key)
@@ -462,6 +470,7 @@ func TestARoundOnAStaleProblemFilesNoIssue(t *testing.T) {
 // it does not file the issue twice: the next reconcile finds the filed issue
 // by its marker and records it.
 func TestARefusedIssueRecordFilesTheIssueOnce(t *testing.T) {
+	t.Parallel()
 	changed := false
 	c, r, git, key, ready, issues := issueRound(t, interceptor.Funcs{SubResourcePatch: func(ctx context.Context,
 		c client.Client, sub string, obj client.Object, patch client.Patch,
@@ -534,6 +543,7 @@ func heldProblem(t *testing.T, objs ...client.Object) (c client.Client, r *Probl
 // #199: the status patch locks on the version this reconcile last wrote:
 // putting the finalizer on is the reconcile's own write, not a stale copy.
 func TestWriteStatusLocksOnTheVersionTheReconcileLastWrote(t *testing.T) {
+	t.Parallel()
 	c, r, problem, orig := heldProblem(t)
 	problem.Status.Phase = factoryv1beta1.ProblemPlanning
 	if err := r.writeStatus(context.Background(), problem, orig); err != nil {
@@ -548,6 +558,7 @@ func TestWriteStatusLocksOnTheVersionTheReconcileLastWrote(t *testing.T) {
 // #199: starting a round locks on the version this reconcile last wrote too,
 // so the first reconcile of a Problem doesn't conflict with its own finalizer.
 func TestStartRoundLocksOnTheVersionTheReconcileLastWrote(t *testing.T) {
+	t.Parallel()
 	c, r, problem, orig := heldProblem(t, &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "planner")},
 		&factoryv1beta1.Framework{ObjectMeta: objectMeta("apps", "python-fastapi")})
 	if err := r.startRound(context.Background(), problem, orig, false); err != nil {
@@ -561,6 +572,7 @@ func TestStartRoundLocksOnTheVersionTheReconcileLastWrote(t *testing.T) {
 // #199: putting the finalizer on a stale Problem writes nothing: the version it
 // would hand the status patch would hold changes the reconcile never saw.
 func TestHoldForBotOnAStaleProblemWritesNothing(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens"), Spec: factoryv1beta1.ProblemSpec{Idea: "A linter."}}
 	c := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(&factoryv1beta1.Problem{}).
@@ -594,6 +606,7 @@ func TestHoldForBotOnAStaleProblemWritesNothing(t *testing.T) {
 
 // A Problem round takes what its Plan Task used, and the Problem adds its rounds up.
 func TestRecordRoundAddsUpTheTokens(t *testing.T) {
+	t.Parallel()
 	status := &factoryv1beta1.ProblemStatus{Round: 1}
 	plan := func(tokens *factoryv1beta1.TokenUsage) *factoryv1beta1.Task {
 		return &factoryv1beta1.Task{Status: factoryv1beta1.TaskStatus{Tokens: tokens}}
@@ -622,6 +635,7 @@ func TestRecordRoundAddsUpTheTokens(t *testing.T) {
 // Only the status write that starts the operator's own wait reconciles a
 // Problem again (#783), not the planner's question nor the wait ending.
 func TestStartsOperatorWaitPassesOnlyTheWaitStarting(t *testing.T) {
+	t.Parallel()
 	problem := func(reason string) *factoryv1beta1.Problem {
 		b := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens")}
 		if reason != "" {
@@ -656,6 +670,7 @@ func TestStartsOperatorWaitPassesOnlyTheWaitStarting(t *testing.T) {
 // object the first made meets AlreadyExists while the cache's list doesn't
 // show it yet. Status.Created still names the object (#1870).
 func TestCreatedNamesAnObjectAnEarlierReconcileMade(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "cel-lens")}
 	c := fake.NewClientBuilder().WithScheme(scheme).

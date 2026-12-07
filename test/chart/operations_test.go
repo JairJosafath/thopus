@@ -29,6 +29,7 @@ import (
 // the operator reports OperationsApplied=False, NotReadByFramework, on every
 // Unit on it with the block, and the planner refuses the block (#1703).
 func TestSeedCatalogSaysWhichFrameworksReadOperations(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	var frameworks, reading int
 	for _, o := range decodeObjects(t, renderCatalog(t.Context(), t, helm, "test").objects) {

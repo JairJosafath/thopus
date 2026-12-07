@@ -37,6 +37,7 @@ const noJobRunners = "a project's own runners are optional on GitHub, whose host
 // against the fake GitHub, but for the runners a project registers for one
 // job, which GitHub Actions doesn't need.
 func TestCIContract(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	orgs := 0
 	contract.CI(t, contract.CIEnv{
@@ -78,10 +79,20 @@ func TestCIContract(t *testing.T) {
 // TestActionsOnGitHub covers #78: the runs of a commit and of a tag, a
 // run's jobs, the failed ones run again, and the log a check links to.
 func TestActionsOnGitHub(t *testing.T) {
-	s := newShop(t)
-	t.Run("the runs of a commit and of a tag, newest first, each with its workflow and ref", s.runs)
-	t.Run("a run's jobs, and its failed ones run again as a new attempt", s.jobs)
-	t.Run("the log of the job a check links to", s.logs)
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		run  func(shop, *testing.T)
+	}{
+		{"the runs of a commit and of a tag, newest first, each with its workflow and ref", shop.runs},
+		{"a run's jobs, and its failed ones run again as a new attempt", shop.jobs},
+		{"the log of the job a check links to", shop.logs},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tc.run(newShop(t), t)
+		})
+	}
 }
 
 func (s shop) runs(t *testing.T) {

@@ -24,6 +24,7 @@ import (
 // #337 (#311): the triager's parser is the model's, the one both the
 // operator's runner and the lead runtime's done marker read with.
 func TestParseTriage337(t *testing.T) {
+	t.Parallel()
 	d, err := ParseTriage("Thinking {not json}\n" + `{"decision": "Park", "reason": "Unclear.", "question": "Which?"}` + "\n")
 	if err != nil || d.Decision != TriagePark || d.Question != "Which?" {
 		t.Errorf("ParseTriage() = %+v, %v", d, err)
@@ -43,6 +44,7 @@ func TestParseTriage337(t *testing.T) {
 
 // #337: the reviewer's and the verifier's parser is the model's too.
 func TestParseVerdict337(t *testing.T) {
+	t.Parallel()
 	v, err := ParseVerdict(`{"verdict": "Approve", "summary": " Fine. ", "open": [{"criterion": " On a phone ", "why": "no phone"}],`+
 		` "followUps": [{"title": "Later", "criteria": [" a ", "", "b", "c", "d"]}, {"title": ""}]}`, "verifier")
 	if err != nil || v.Verdict != VerdictApprove || v.Summary != "Fine." || len(v.Open) != 1 ||

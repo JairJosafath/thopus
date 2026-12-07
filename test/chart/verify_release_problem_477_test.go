@@ -32,6 +32,7 @@ import (
 // default of every Day at 18:00 UTC, v0.1.0 waited for 18:00 and Verify
 // Release's hour-long wait for the release run could never end.
 func TestStandInProblemReleasesOnTheMerge(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..")
 	sample := filepath.Join("config", "samples", "problem", "stand-in.yaml")
 	var problem struct {
@@ -66,6 +67,7 @@ func TestStandInProblemReleasesOnTheMerge(t *testing.T) {
 // app ever ended. The step drops it with hack/drop-kind.sh, from the guide's
 // clone, as the release's checkout has no such script.
 func TestVerifyReleaseKeepsTheChartsGitProvider(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..")
 	samples := readFile(t, root, "config", "samples", "webshop", "factory.yaml")
 	if !strings.Contains(samples, "kind: GitProvider") || !strings.Contains(samples, "gitea-runner-go:dev") {
@@ -94,6 +96,7 @@ func TestVerifyReleaseKeepsTheChartsGitProvider(t *testing.T) {
 // hack/stuck-pods.sh, from the guide's clone, while it waits for the release
 // run, and prints the Tasks' and the pods' state when it gives up.
 func TestVerifyReleaseProblemFailsFastWhenStuck(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..")
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
 	step := verifyReleaseStep(t, workflow, verifyProblemStep)
@@ -117,6 +120,7 @@ func TestVerifyReleaseProblemFailsFastWhenStuck(t *testing.T) {
 // each project repository's default branch with its statuses, and the
 // failed jobs' logs, bounded.
 func TestVerifyReleaseSavesGiteaJobLogs(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..")
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
 	step := verifyReleaseStep(t, workflow, "Collect the evidence")

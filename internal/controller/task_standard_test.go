@@ -963,6 +963,7 @@ func (p *gateProvider) ForceMergePullRequest(_ context.Context, _ ports.Reposito
 }
 
 func TestGatedMergeMergesNothingItCouldNotCheck(t *testing.T) {
+	t.Parallel()
 	makefile := []string{"Makefile"}
 	approved := &factoryv1beta1.TaskReview{Verdict: model.VerdictApprove}
 	for _, tt := range []struct {
@@ -993,6 +994,7 @@ func TestGatedMergeMergesNothingItCouldNotCheck(t *testing.T) {
 			refusal: "verdict"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			p := tt.provider
 			task := &factoryv1beta1.Task{Spec: factoryv1beta1.TaskSpec{Issue: 2, AllowedProtectedPaths: makefile}}
 			status := &factoryv1beta1.TaskStatus{Commit: "sha-1", PullRequest: 1, Review: tt.review}
@@ -1029,6 +1031,7 @@ func TestGatedMergeMergesNothingItCouldNotCheck(t *testing.T) {
 }
 
 func TestStandardChangeToReuse(t *testing.T) {
+	t.Parallel()
 	const branch = "standard/orders-api-1"
 	marker := model.ProposalMarker(branch)
 	issues := []ports.Issue{
@@ -1049,6 +1052,7 @@ func TestStandardChangeToReuse(t *testing.T) {
 		{name: "none: no issues"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, ok := standardChangeToReuse(tt.issues, branch, tt.skip)
 			if tt.want == 0 && ok {
 				t.Errorf("reuses #%d, want none", got.Number)
@@ -1061,6 +1065,7 @@ func TestStandardChangeToReuse(t *testing.T) {
 }
 
 func TestResumedRun(t *testing.T) {
+	t.Parallel()
 	resumedIn := func(round int32) *factoryv1beta1.TaskStandardChange {
 		return &factoryv1beta1.TaskStandardChange{Issue: 2, Count: 1, ResumedRound: round}
 	}
@@ -1081,6 +1086,7 @@ func TestResumedRun(t *testing.T) {
 			Round: 1}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := resumedRun(&tt.status); got != tt.want {
 				t.Errorf("resumedRun() = %v, want %v", got, tt.want)
 			}
@@ -1089,6 +1095,7 @@ func TestResumedRun(t *testing.T) {
 }
 
 func TestPullBodyNamesAStandardChangesExtras(t *testing.T) {
+	t.Parallel()
 	agents := taskAgents{implementer: &factoryv1beta1.Agent{}, reviewer: &factoryv1beta1.Agent{}}
 	task := &factoryv1beta1.Task{Spec: factoryv1beta1.TaskSpec{Issue: 53, AllowedProtectedPaths: []string{"Makefile"}}}
 	body := pullBody(task, agents, 1, "Renamed the dist outputs.", []string{"release_test.go"})

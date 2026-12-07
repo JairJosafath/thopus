@@ -64,6 +64,7 @@ func (r *secretReads) Get(ctx context.Context, k client.ObjectKey, obj client.Ob
 // and an address is HostNotSupported: no Secret is read, no host built, and
 // it is not polled, since spec.host never changes.
 func TestChatOnAHostWithoutAnAdapter(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	chat := &factoryv1beta1.Chat{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "chat", Generation: 1},
 		Spec: factoryv1beta1.ChatSpec{Host: factoryv1beta1.ChatHostSlack, CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "slack-bot"}}}
@@ -267,6 +268,7 @@ func (x *slackWorkspaceChat) channel(t *testing.T, chat *factoryv1beta1.Chat, pu
 // Before, the channel found without its topic was Created, the controller
 // forgot status.invited, and six invites put ada back into general.
 func TestSlackChatPullsNobodyBack(t *testing.T) {
+	t.Parallel()
 	x := newSlackWorkspaceChat(t)
 	chat := x.ready(t)
 	general := x.channel(t, chat, model.ChatGeneral)
@@ -300,6 +302,7 @@ func TestSlackChatPullsNobodyBack(t *testing.T) {
 // topic and the bot its one member, puts the topic back and invites ada to
 // alerts, and to alerts alone: she left general, and stays out of it.
 func TestSlackChatInvitesToAChannelLeftHalfMade(t *testing.T) {
+	t.Parallel()
 	x := newSlackWorkspaceChat(t)
 	chat := x.ready(t)
 	general, alerts := x.channel(t, chat, model.ChatGeneral), x.channel(t, chat, model.ChatAlerts)
@@ -339,6 +342,7 @@ func TestSlackChatInvitesToAChannelLeftHalfMade(t *testing.T) {
 // channel's ID after the failed pass, the next reconcile found the channel
 // by it, not Created, and bob was never invited to it.
 func TestSlackChatInvitesToAChannelRemadeAfterAFailedInvite(t *testing.T) {
+	t.Parallel()
 	x := newSlackWorkspaceChat(t, "bob")
 	bob := x.others[0]
 	chat := x.ready(t)
@@ -416,6 +420,7 @@ func (x *matrixHomeserverChat) members(t *testing.T, room string) map[string]str
 // room found by it was not Created, and bob was never invited to it. The
 // first case passed before too; it guards the room made in one pass.
 func TestMatrixChatInvitesToARoomMadeAgain(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name       string
 		failInvite bool
@@ -424,6 +429,7 @@ func TestMatrixChatInvitesToARoomMadeAgain(t *testing.T) {
 		{"made again, an invite failing partway", true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			x := newMatrixHomeserverChat(t)
 			chat := x.ready(t)
 			general, triage := roomID(chat, model.ChatGeneral), roomID(chat, model.ChatTriage)
@@ -464,6 +470,7 @@ func TestMatrixChatInvitesToARoomMadeAgain(t *testing.T) {
 // were refused and to the new one, and pulls nobody back: ada stays out of
 // general.
 func TestSlackChatRemadeChannelWithARefusedPerson(t *testing.T) {
+	t.Parallel()
 	x := newSlackWorkspaceChat(t, "bob")
 	bob, ghost := x.others[0], "U0GHOST00"
 	var chat factoryv1beta1.Chat
@@ -604,6 +611,7 @@ func (x *slackWorkspaceChat) addPerson(t *testing.T, id, user string) {
 // alerts he joins status.invited, still out of general. Before, he was
 // asked to every channel each minute, and general pulled him back.
 func TestSlackChatRefusedInOneChannel(t *testing.T) {
+	t.Parallel()
 	x := newSlackWorkspaceChat(t)
 	rf := x.refusing()
 	first := x.ready(t)
@@ -673,6 +681,7 @@ func TestSlackChatRefusedInOneChannel(t *testing.T) {
 // pulls him back. Before, the refusal dropped bob from status.invited, and
 // the pass after his account came back invited him to every channel.
 func TestSlackChatRemadeChannelRefusingAnInvitedPerson(t *testing.T) {
+	t.Parallel()
 	x := newSlackWorkspaceChat(t, "bob")
 	bob := x.others[0]
 	rf := x.refusing()
@@ -718,6 +727,7 @@ func TestSlackChatRemadeChannelRefusingAnInvitedPerson(t *testing.T) {
 // the Chat's generation, so the last pass's True is not read as current;
 // the next pass that reaches the invites sets it True again.
 func TestChatInvitedNotCheckedAfterAFailedPass(t *testing.T) {
+	t.Parallel()
 	x := newSlackWorkspaceChat(t)
 	chat := x.ready(t)
 	if c := apimeta.FindStatusCondition(chat.Status.Conditions, factoryv1beta1.ConditionChatInvited); c == nil ||

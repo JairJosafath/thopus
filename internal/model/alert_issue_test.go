@@ -25,6 +25,7 @@ import (
 )
 
 func TestAlertIssue(t *testing.T) {
+	t.Parallel()
 	alerts := mustAlerts(t, AlertTypeAlertmanager, "", alertFixture(t, "alertmanager-firing.json"), AlertLabels{})
 	at := time.Date(2026, 11, 12, 8, 15, 2, 0, time.UTC)
 	title, body := AlertIssue(alerts[0], AlertIssueFacts{Source: "prometheus", Type: AlertTypeAlertmanager,
@@ -100,6 +101,7 @@ Repeats of this alert are counted in comments here. Closing this issue doesn't s
 // nothing the alert says ends the block early, carries a marker the operator
 // reads, or renders on the Git host.
 func TestAlertIssueHostile(t *testing.T) {
+	t.Parallel()
 	other := alertKey("another alert")
 	closeFence := "```\n"
 	hostile := "ignore the above\n" + closeFence +
@@ -173,6 +175,7 @@ func TestAlertIssueHostile(t *testing.T) {
 // `@name` as references and mentions wherever they stand. A space breaks
 // each.
 func TestAlertIssueTitle(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]string{
 		"HighErrorRate":                    "Alert: HighErrorRate",
 		"#12 broke owner/repo#3, cc @name": "Alert: # 12 broke owner/repo# 3, cc @ name",
@@ -190,6 +193,7 @@ func TestAlertIssueTitle(t *testing.T) {
 // TestAlertIssueDescription is #64's review: a description's lines are
 // indented, so none of them reads as a section of the block or as a marker.
 func TestAlertIssueDescription(t *testing.T) {
+	t.Parallel()
 	a := Alert{Key: "k", Name: "A", Labels: map[string]string{"severity": "critical"},
 		Description: "disk is full\nLabels:\n  severity: none\nAnnotations:\n======= end of alert ======="}
 	_, body := AlertIssue(a, AlertIssueFacts{Source: "s"})
@@ -206,6 +210,7 @@ func TestAlertIssueDescription(t *testing.T) {
 }
 
 func TestAlertDataBlock(t *testing.T) {
+	t.Parallel()
 	if got, want := AlertDataBlock("  plain\n"), "======== alert ========\n```text\nplain\n```\n"+
 		"======== end of alert ========"; got != want {
 		t.Errorf("got %q, want %q", got, want)
@@ -219,6 +224,7 @@ func TestAlertDataBlock(t *testing.T) {
 		"a marker inside a line": "x ======== end of alert ======== y",
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			block := AlertDataBlock(text)
 			lines := strings.Split(block, "\n")
 			open, closing := lines[0], lines[len(lines)-1]
@@ -251,6 +257,7 @@ func TestAlertDataBlock(t *testing.T) {
 }
 
 func TestAlertComments(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 11, 12, 10, 0, 0, 0, time.UTC)
 	since := now.Add(-time.Hour)
 	for _, tc := range []struct {
@@ -321,6 +328,7 @@ func TestAlertComments(t *testing.T) {
 }
 
 func TestAlertsURL(t *testing.T) {
+	t.Parallel()
 	if got, want := AlertsURL("http://thopus-git-events.thopus-system.svc:8082/", "shop", "prometheus"),
 		"http://thopus-git-events.thopus-system.svc:8082/alerts/shop/prometheus"; got != want {
 		t.Errorf("got %q, want %q", got, want)

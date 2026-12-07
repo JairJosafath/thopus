@@ -24,6 +24,7 @@ import (
 // #98: a Crew files one issue, once, on a repository it adopted with no
 // Standard, and only where agents may work.
 func TestFilesOnboarding(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		facts OnboardingFacts
@@ -43,6 +44,7 @@ func TestFilesOnboarding(t *testing.T) {
 }
 
 func TestOnboardingIssue(t *testing.T) {
+	t.Parallel()
 	title, body := OnboardingIssue(false)
 	if title != "Write AGENTS.md for this repository, and say what you found" {
 		t.Errorf("title = %q", title)

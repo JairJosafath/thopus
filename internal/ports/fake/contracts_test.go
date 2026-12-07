@@ -39,6 +39,7 @@ func newOwner(g *fake.Git, owners *int) *fake.Git {
 }
 
 func TestIssuesContract(t *testing.T) {
+	t.Parallel()
 	g, owners := fake.New(), 0
 	contract.Issues(t, contract.IssuesEnv{
 		New: func(*testing.T) (ports.GitHost, ports.Issues) {
@@ -50,6 +51,7 @@ func TestIssuesContract(t *testing.T) {
 }
 
 func TestCIContract(t *testing.T) {
+	t.Parallel()
 	g, owners := fake.New(), 0
 	contract.CI(t, contract.CIEnv{
 		New: func(*testing.T) (ports.GitHost, ports.CI) {
@@ -69,6 +71,7 @@ func TestCIContract(t *testing.T) {
 }
 
 func TestAgentAccessContract(t *testing.T) {
+	t.Parallel()
 	g, owners := fake.New(), 0
 	contract.AgentAccess(t, contract.AgentAccessEnv{
 		New: func(*testing.T) (ports.GitHost, ports.AgentAccess) {
@@ -84,6 +87,7 @@ func TestAgentAccessContract(t *testing.T) {
 }
 
 func TestRegistryContract(t *testing.T) {
+	t.Parallel()
 	g, owners := fake.New(), 0
 	contract.Registry(t, contract.RegistryEnv{
 		New: func(*testing.T) (ports.GitHost, ports.Registry) {
@@ -157,6 +161,7 @@ func chatServer(t *testing.T, h *fake.ChatHost) contract.ChatServer {
 // suite shaped as a host with Spaces and a display name per room, as
 // Matrix is, and doesn't need to skip anything.
 func TestChatHostContract(t *testing.T) {
+	t.Parallel()
 	contract.ChatHost(t, contract.ChatHostEnv{
 		New:    func(t *testing.T) contract.ChatServer { return chatServer(t, fake.NewChatHost()) },
 		Cannot: map[string]string{},
@@ -167,6 +172,7 @@ func TestChatHostContract(t *testing.T) {
 // no Space and a channel's one name, the fake skips the two subtests of
 // decision 22 in docs/plans/done/requests-and-chat.md and runs the rest.
 func TestChatHostContractWithoutSpaces(t *testing.T) {
+	t.Parallel()
 	contract.ChatHost(t, contract.ChatHostEnv{
 		New: func(t *testing.T) contract.ChatServer {
 			return chatServer(t, fake.NewChatHost(fake.WithoutSpaces(), fake.OneNamePerRoom(), fake.MemberIDs()))
@@ -187,6 +193,7 @@ const trackerProject = "acme/shop"
 // IssueTracker suite, each subtest on a tracker of its own, and skips
 // nothing.
 func TestIssueTrackerContract(t *testing.T) {
+	t.Parallel()
 	contract.IssueTracker(t, contract.IssueTrackerEnv{
 		New: func(*testing.T) contract.TrackerHost {
 			tr := fake.NewIssueTracker()
@@ -238,6 +245,7 @@ func TestIssueTrackerContract(t *testing.T) {
 // TestTeamMembersContract covers #153: the fake tracker has teams, so its
 // port is a ports.TeamMembers and passes that capability's suite.
 func TestTeamMembersContract(t *testing.T) {
+	t.Parallel()
 	contract.TeamMembers(t, contract.TeamMembersEnv{
 		New: func(t *testing.T) contract.TeamsHost {
 			t.Helper()
@@ -272,6 +280,7 @@ func TestTeamMembersContract(t *testing.T) {
 // that is no ports.TeamMembers, as the Problem finds the capability by a type
 // assertion and fails an entry that names teams there.
 func TestTrackerWithoutTeams(t *testing.T) {
+	t.Parallel()
 	tr := fake.NewIssueTracker(fake.WithoutTeams())
 	tr.Project(trackerProject)
 	port := tr.For(trackerProject, tr.Account("thopus-bot", fake.TrackerAccess{Issues: true, Members: true}))
@@ -289,6 +298,7 @@ func TestTrackerWithoutTeams(t *testing.T) {
 // no adapter, and a Secret without the credential, fail with the port's
 // errors.
 func TestIssueTrackersBuildForASource(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	tr := fake.NewIssueTracker()
 	tr.Project(trackerProject)
@@ -326,6 +336,7 @@ func TestIssueTrackersBuildForASource(t *testing.T) {
 // listing an issue closed, as Jira's search index can for minutes; IssueOpen
 // reads the issue on its own and says it is closed, unlabelled or not there.
 func TestLaggingListAndIssueOpen(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	tr := fake.NewIssueTracker()
 	tr.Project(trackerProject)
@@ -375,6 +386,7 @@ func TestLaggingListAndIssueOpen(t *testing.T) {
 }
 
 func TestTaskStoreContract(t *testing.T) {
+	t.Parallel()
 	var store *fake.Tasks
 	contract.TaskStore(t, contract.TaskStoreEnv{
 		New: func(*testing.T) (ports.TaskStore, string, string) {
@@ -393,6 +405,7 @@ func TestTaskStoreContract(t *testing.T) {
 }
 
 func TestIssueCommentsContract(t *testing.T) {
+	t.Parallel()
 	g, owners := fake.New(), 0
 	contract.IssueComments(t, contract.IssueCommentsEnv{
 		New: func(*testing.T) (ports.GitHost, ports.Issues) {
@@ -403,6 +416,7 @@ func TestIssueCommentsContract(t *testing.T) {
 }
 
 func TestWorkersContract(t *testing.T) {
+	t.Parallel()
 	var w *fake.Workers
 	contract.Workers(t, contract.WorkersEnv{
 		New: func(*testing.T) (ports.Workers, string, int) {

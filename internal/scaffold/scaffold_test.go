@@ -69,6 +69,7 @@ func webshopLayers() []Layer {
 }
 
 func TestBuildRendersLayers(t *testing.T) {
+	t.Parallel()
 	res, err := Build(ordersAPI, webshopLayers(), Options{})
 	if err != nil {
 		t.Fatalf("Build() error = %v", err)
@@ -110,6 +111,7 @@ func TestBuildRendersLayers(t *testing.T) {
 }
 
 func TestBuildIsDeterministic(t *testing.T) {
+	t.Parallel()
 	a, err := Build(ordersAPI, webshopLayers(), Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -124,6 +126,7 @@ func TestBuildIsDeterministic(t *testing.T) {
 }
 
 func TestBuildLeavesOutWhitespaceOnlyTemplates(t *testing.T) {
+	t.Parallel()
 	worker := ordersAPI
 	worker.Type = "worker"
 	res, err := Build(worker, webshopLayers(), Options{})
@@ -136,6 +139,7 @@ func TestBuildLeavesOutWhitespaceOnlyTemplates(t *testing.T) {
 }
 
 func TestBuildConflicts(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		mutate func([]Layer) []Layer
@@ -176,6 +180,7 @@ func TestBuildConflicts(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			_, err := Build(ordersAPI, tt.mutate(webshopLayers()), Options{})
 			if _, ok := errors.AsType[*ConflictError](err); !ok {
 				t.Fatalf("Build() error = %v, want *ConflictError", err)
@@ -188,6 +193,7 @@ func TestBuildConflicts(t *testing.T) {
 }
 
 func TestBuildRejectsBadInput(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		in     Input
@@ -279,6 +285,7 @@ func TestBuildRejectsBadInput(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			_, err := Build(tt.in, tt.layers(), Options{})
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("Build() error = %v, want it to contain %q", err, tt.want)
@@ -288,6 +295,7 @@ func TestBuildRejectsBadInput(t *testing.T) {
 }
 
 func TestDevcontainerWithConnectorsUsesCompose(t *testing.T) {
+	t.Parallel()
 	res, err := Build(ordersAPI, webshopLayers(), Options{
 		Features:          map[string]any{"./thopus-session": map[string]any{}},
 		DevcontainerFiles: tree("thopus-session/install.sh", "#!/bin/sh"),
@@ -340,6 +348,7 @@ func TestDevcontainerWithConnectorsUsesCompose(t *testing.T) {
 }
 
 func TestDevcontainerWithoutConnectorsUsesImage(t *testing.T) {
+	t.Parallel()
 	in := ordersAPI
 	in.Connectors = nil
 	res, err := Build(in, webshopLayers()[:3], Options{})
@@ -359,6 +368,7 @@ func TestDevcontainerWithoutConnectorsUsesImage(t *testing.T) {
 }
 
 func TestIdentityRoundTrip(t *testing.T) {
+	t.Parallel()
 	res, err := Build(ordersAPI, webshopLayers(), Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -393,6 +403,7 @@ func TestIdentityRoundTrip(t *testing.T) {
 }
 
 func TestCommitMessageRoundTrip(t *testing.T) {
+	t.Parallel()
 	from := []string{"python-fastapi@v1.2.0", "postgres@v1.1.0"}
 	connectors := []string{"postgres"}
 	info, err := ParseCommitMessage(CommitMessage(ordersAPI, from, connectors))
@@ -459,6 +470,7 @@ func withStandard(layers []Layer) []Layer {
 }
 
 func TestBuildRendersStandardSecond(t *testing.T) {
+	t.Parallel()
 	in := ordersAPI
 	in.Standard = "python-standard"
 	result, err := Build(in, withStandard(webshopLayers()), Options{})
@@ -477,6 +489,7 @@ func TestBuildRendersStandardSecond(t *testing.T) {
 // A Standard tells what the Framework it renders for has from the paths the
 // Framework rendered, and the Framework itself sees none (#1249).
 func TestBuildTellsLaterLayersTheFrameworksFiles(t *testing.T) {
+	t.Parallel()
 	layers := withStandard(webshopLayers())
 	layers[0].Files["framework.txt.tmpl"] = File{Data: []byte(`{{ len .FrameworkFiles }}`)}
 	layers[1].Files["standard.txt.tmpl"] = File{Data: []byte(
@@ -496,6 +509,7 @@ func TestBuildTellsLaterLayersTheFrameworksFiles(t *testing.T) {
 }
 
 func TestBuildStandardConflictsWithFramework(t *testing.T) {
+	t.Parallel()
 	layers := withStandard(webshopLayers())
 	layers[1].Files["pyproject.toml"] = File{Data: []byte("x")}
 	_, err := Build(ordersAPI, layers, Options{})
@@ -505,6 +519,7 @@ func TestBuildStandardConflictsWithFramework(t *testing.T) {
 }
 
 func TestBuildRejectsStandardBeforeFramework(t *testing.T) {
+	t.Parallel()
 	layers := withStandard(webshopLayers())
 	layers[0], layers[1] = layers[1], layers[0]
 	_, err := Build(ordersAPI, layers, Options{})
@@ -514,6 +529,7 @@ func TestBuildRejectsStandardBeforeFramework(t *testing.T) {
 }
 
 func TestTSString(t *testing.T) {
+	t.Parallel()
 	tests := []struct{ in, want string }{
 		{"ops@example.com", `'ops@example.com'`},
 		{"", `''`},
@@ -531,6 +547,7 @@ func TestTSString(t *testing.T) {
 }
 
 func TestDartString(t *testing.T) {
+	t.Parallel()
 	tests := []struct{ in, want string }{
 		{"Photo Editor", `'Photo Editor'`},
 		{"Rick's Editor", `"Rick's Editor"`},

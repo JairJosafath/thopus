@@ -48,12 +48,14 @@ type gitlabJob struct {
 // templates can share. No two workflows name one job; a check job reports
 // a context the row requires; a job of a tag runs on a v* tag alone.
 func TestGitLabUnitsTakeInEveryWorkflow296(t *testing.T) {
+	t.Parallel()
 	gitlab, err := model.CIByName(model.CIGitLabCI)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range templateCombos {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			in, layers := loadCombo(t, c.typ, c.layers, model.ChecksBeforeRelease)
 			in.CI = gitlab
 			result, err := Build(in, layers, Options{})
@@ -130,6 +132,7 @@ func TestGitLabUnitsTakeInEveryWorkflow296(t *testing.T) {
 // Unit's release has no image job; both upload dist/ and link it from
 // the tag's release.
 func TestGitLabReleaseNamesTheImageItPushed296(t *testing.T) {
+	t.Parallel()
 	gitlab, err := model.CIByName(model.CIGitLabCI)
 	if err != nil {
 		t.Fatal(err)
@@ -146,6 +149,7 @@ func TestGitLabReleaseNamesTheImageItPushed296(t *testing.T) {
 			{model.SideDeployment, model.DeploymentGiteaRelease}}, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			in, layers := loadCombo(t, c.typ, c.layers, "")
 			in.CI = gitlab
 			result, err := Build(in, layers, Options{})
@@ -188,6 +192,7 @@ func TestGitLabReleaseNamesTheImageItPushed296(t *testing.T) {
 // pins each entry #296 gave GitLab CI's files at the version that brought
 // them, or later: the seed tags only the versions it lists.
 func TestCatalogPinsCarryTheirGitLabCI296(t *testing.T) {
+	t.Parallel()
 	versions, err := os.ReadFile(filepath.Join(templatesDir, "versions.txt"))
 	if err != nil {
 		t.Fatal(err)

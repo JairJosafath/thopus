@@ -38,6 +38,7 @@ import (
 // the pods of the environment's CI pool as the samples give them, each
 // device both requested and limited, as an extended resource must be.
 func TestDeviceSamplesReachTheirPods(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		file         string
 		name         string
@@ -48,6 +49,7 @@ func TestDeviceSamplesReachTheirPods(t *testing.T) {
 		{file: "testenvironment-godot.yaml", name: "godot", device: "nvidia.com/gpu", runtimeClass: "nvidia"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			data, err := os.ReadFile(filepath.Join("..", "..", "config", "samples", "webshop", tt.file))
 			if err != nil {
 				t.Fatal(err)

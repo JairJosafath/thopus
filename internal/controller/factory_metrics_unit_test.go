@@ -37,6 +37,7 @@ import (
 // manager's registry gives the factory's numbers from the Tasks that exist,
 // and a second scrape (or a restarted manager's first) gives the same ones.
 func TestFactoryMetricsServesTheTasksNumbers(t *testing.T) {
+	t.Parallel()
 	t0 := metav1.NewTime(time.Date(2026, 11, 9, 8, 0, 0, 0, time.UTC))
 	later := func(minutes int) metav1.Time { return metav1.NewTime(t0.Add(time.Duration(minutes) * time.Minute)) }
 	none := int32(0)
@@ -140,6 +141,7 @@ thopus_agent_runs_tokens{agent="implementer",harness="claude-code",model="claude
 // record of it. The report's test (TestReportReadsATaskAsTheSeriesDo and
 // TestReportOfTheFixture, cmd/thopus-session) agrees on the fixture's Tasks.
 func TestFactoryMetricsCountAChangeByHowTheTaskEnded(t *testing.T) {
+	t.Parallel()
 	ended := func(name, reason string, pull int32, change *factoryv1beta1.TaskStandardChange) *factoryv1beta1.Task {
 		return &factoryv1beta1.Task{
 			ObjectMeta: metav1.ObjectMeta{Namespace: "webshop", Name: name},

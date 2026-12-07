@@ -50,6 +50,19 @@ needs a cluster or the network; `make test-hack` runs them all at once
 `hack/` joins it by its name alone; keep it free of a real cluster and the
 network.
 
+## Every test runs in parallel
+
+Every Go test and subtest calls `t.Parallel()`, and the `paralleltest`
+linter in `make lint` keeps it so (#537). A test stays sequential only when
+it checks a sequence where order matters, or when it needs process-wide state
+that can't be made its own without a large change to the code it tests (a
+working directory, an environment variable a library reads); then a
+`//nolint:paralleltest // <why>` above it says which. A seam a test needs (a
+clock, a retry delay, a config directory, a metric) is a field or argument
+the test sets, not a package variable it swaps. Parallel subtests run after
+their parent returns: what the parent checks once they ran goes in
+`t.Cleanup`, and what it closes or cancels for them too, never in a `defer`.
+
 ## Testing & Development
 
 ```bash

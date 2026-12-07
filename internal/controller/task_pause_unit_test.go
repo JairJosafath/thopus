@@ -38,6 +38,7 @@ import (
 // Step 12 of docs/plans/done/self-hosting.md: every sandbox pod sees its own
 // annotations at agentrunner.PodInfoDir, one file, through the downward API.
 func TestBuildSandboxMountsItsAnnotations(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -98,6 +99,7 @@ func pausedSandbox(t *testing.T, name, reason string) (*unstructured.Unstructure
 // suspended with no resume spent; its sandbox is marked paused and loses its
 // shutdown time, which its resume sets again.
 func TestPausedRunSuspendsAndResumes(t *testing.T) {
+	t.Parallel()
 	const name, reason = "add-crop-r1-implement", "Crew linter paused its runs"
 	sandbox, pod := pausedSandbox(t, name, reason)
 	c := fake.NewClientBuilder().WithScheme(checkpointScheme(t)).WithObjects(sandbox, pod).Build()
@@ -143,6 +145,7 @@ func TestPausedRunSuspendsAndResumes(t *testing.T) {
 
 // suspendSandbox and resumeSandbox mark and unmark a paused run's sandbox.
 func TestSuspendSandboxMarksAPausedRun(t *testing.T) {
+	t.Parallel()
 	const name, reason = "add-crop-r1-implement", "Problem cel-lens paused its runs"
 	sandbox, pod := pausedSandbox(t, name, reason)
 	c := fake.NewClientBuilder().WithScheme(checkpointScheme(t)).WithObjects(sandbox, pod).Build()
@@ -212,6 +215,7 @@ func TestSuspendSandboxMarksAPausedRun(t *testing.T) {
 // annotation, takes it back when the pause ends, and changes nothing else
 // under the running agent.
 func TestAskPauseChangesOnlyTheAnnotation(t *testing.T) {
+	t.Parallel()
 	scheme := checkpointScheme(t)
 	built, err := buildSandbox(sandboxRun{
 		task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
@@ -264,6 +268,7 @@ func TestAskPauseChangesOnlyTheAnnotation(t *testing.T) {
 // A suspended run whose resume a pause holds loses its sandbox's shutdown
 // time, so the pause can last past it.
 func TestHoldSandboxDropsTheShutdownTime(t *testing.T) {
+	t.Parallel()
 	sandbox, _ := interruptedSandbox("add-crop-r1-implement")
 	_ = unstructured.SetNestedField(sandbox.Object, operatingModeSuspended, "spec", "operatingMode")
 	_ = unstructured.SetNestedField(sandbox.Object, "2026-11-02T11:00:00Z", "spec", "shutdownTime")
@@ -286,6 +291,7 @@ func TestHoldSandboxDropsTheShutdownTime(t *testing.T) {
 // The Paused condition a Crew or Problem sets counts the Tasks not final, and,
 // when it pauses their runs too, only those whose Paused condition isn't True.
 func TestPausedConditionMessage(t *testing.T) {
+	t.Parallel()
 	task := func(name string, phase factoryv1beta1.TaskPhase, stopped bool) *factoryv1beta1.Task {
 		t := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", name)}
 		t.Status.Phase = phase
@@ -308,6 +314,7 @@ func TestPausedConditionMessage(t *testing.T) {
 // Tasks its pause stops: those of a Crew paused by hand without pauseRuns,
 // which the Problem leaves as it is, run to their end and never stop.
 func TestProblemPausedCountsOnlyTheRunsItStops(t *testing.T) {
+	t.Parallel()
 	problem := &factoryv1beta1.Problem{ObjectMeta: objectMeta("apps", "shop"),
 		Spec: factoryv1beta1.ProblemSpec{Paused: true, PauseRuns: true}}
 	crew := func(name string, byProblem bool) *factoryv1beta1.Crew {

@@ -24,6 +24,7 @@ import (
 // #1222: while deliveries arrive the polls that wait for the host stretch to
 // EventsFallbackPoll, and never shorten.
 func TestHostRecheck(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		d      time.Duration
@@ -37,6 +38,7 @@ func TestHostRecheck(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := HostRecheck(tt.d, tt.events); got != tt.want {
 				t.Errorf("HostRecheck(%s, %t) = %s, want %s", tt.d, tt.events, got, tt.want)
 			}
@@ -45,6 +47,7 @@ func TestHostRecheck(t *testing.T) {
 }
 
 func TestGitEventsURL(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		base, namespace, name, want string
 	}{
@@ -63,6 +66,7 @@ func TestGitEventsURL(t *testing.T) {
 }
 
 func TestGitEventsSecretName(t *testing.T) {
+	t.Parallel()
 	if got, want := GitEventsSecretName("git"), "git-git-events"; got != want {
 		t.Errorf("GitEventsSecretName(git) = %q, want %q", got, want)
 	}

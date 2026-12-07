@@ -82,6 +82,7 @@ func chartCatalog(t *testing.T) []CatalogEntry {
 }
 
 func TestPlannerGuideStatesTheOperatorCue(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"An idea that extends Kubernetes, or watches and reconciles cluster objects, is an `operator`",
@@ -95,6 +96,7 @@ func TestPlannerGuideStatesTheOperatorCue(t *testing.T) {
 }
 
 func TestGoKubebuilderDescriptionCarriesTheOperatorCue(t *testing.T) {
+	t.Parallel()
 	for _, e := range chartCatalog(t) {
 		if e.Side != SideFramework || e.Name != "go-kubebuilder" {
 			continue
@@ -110,6 +112,7 @@ func TestGoKubebuilderDescriptionCarriesTheOperatorCue(t *testing.T) {
 }
 
 func TestOperatorIdeaPlansAnOperatorOnGoKubebuilder(t *testing.T) {
+	t.Parallel()
 	current := CurrentModel{Namespace: "pvc-backup", Problem: "pvc-backup", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanModelFile:   operatorPlan,
@@ -142,6 +145,7 @@ func TestOperatorIdeaPlansAnOperatorOnGoKubebuilder(t *testing.T) {
 // neither the platform, nor the never-paths, nor a Standard of the chart's
 // catalog protects them.
 func TestProjectNotesUnprotected(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(chartValues)
 	if err != nil {
 		t.Fatal(err)

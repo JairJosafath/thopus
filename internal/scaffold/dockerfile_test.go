@@ -35,6 +35,7 @@ var crossBuildPending = map[string]string{}
 // linux/arm64 with no emulation, so a RUN in a stage not built on
 // $BUILDPLATFORM would fail the release (docs/plans/done/images.md, decision 3).
 func TestDockerfilesRunOnlyOnTheBuildPlatform(t *testing.T) {
+	t.Parallel()
 	seen := 0
 	for _, c := range templateCombos {
 		layers, result := renderCombo(t, c.typ, c.layers)
@@ -59,6 +60,7 @@ func TestDockerfilesRunOnlyOnTheBuildPlatform(t *testing.T) {
 }
 
 func TestRunsOnTargetPlatform(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, dockerfile string
 		want             []string // the errors, in order
@@ -101,6 +103,7 @@ RUN true
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			var got []string
 			for _, err := range runsOnTargetPlatform(c.dockerfile) {
 				got = append(got, err.Error())

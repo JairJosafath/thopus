@@ -76,6 +76,7 @@ type uiRender struct {
 // off and on, over port-forward and with ui.auth.oidc, and asserts the UI's
 // write rules and bindings exactly (design.md, UI actions).
 func TestUIActionsGrantExactlyTheTable(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	problemWriter := []rbacv1.PolicyRule{{
 		APIGroups: []string{c4Group}, Resources: []string{"problems"}, Verbs: []string{"create", "patch"},
@@ -164,6 +165,7 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			got := renderUI(t, helm, c.sets...)
 			if !reflect.DeepEqual(got.writes, c.want.writes) {
 				t.Errorf("write rules:\n got %+v\nwant %+v", got.writes, c.want.writes)
@@ -184,6 +186,7 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 // TestUIActionsBehindAnIngressNeedOIDC: ui.actions.enabled with
 // ui.allowedHosts and no ui.auth.oidc fails the render, naming ui.auth.oidc.
 func TestUIActionsBehindAnIngressNeedOIDC(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out, err := helmTemplate(helm, uiActionsOn, uiIngress)
 	if err == nil {
@@ -197,10 +200,12 @@ func TestUIActionsBehindAnIngressNeedOIDC(t *testing.T) {
 // TestUIOIDCNeedsItsSettings: ui.auth.oidc without issuerURL, clientID or
 // existingSecret fails the render, naming the missing one.
 func TestUIOIDCNeedsItsSettings(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	for i, set := range uiAuthOIDC {
 		field, _, _ := strings.Cut(set, "=")
 		t.Run(field, func(t *testing.T) {
+			t.Parallel()
 			others := slices.Delete(slices.Clone(uiAuthOIDC), i, i+1)
 			out, err := helmTemplate(helm, append([]string{uiActionsOn, uiIngress}, others...)...)
 			if err == nil {
@@ -216,6 +221,7 @@ func TestUIOIDCNeedsItsSettings(t *testing.T) {
 // TestUIOIDCNeedsAnHTTPSIssuer: the UI reads the issuer's keys from
 // issuerURL, so plain http fails the render.
 func TestUIOIDCNeedsAnHTTPSIssuer(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out, err := helmTemplate(helm, withOIDC("ui.auth.oidc.issuerURL=http://issuer.example")...)
 	if err == nil {
@@ -229,6 +235,7 @@ func TestUIOIDCNeedsAnHTTPSIssuer(t *testing.T) {
 // TestUIOIDCSettings: the UI server gets ui.auth.oidc as OIDC_* variables,
 // the defaults where unset, and an empty prefix stays empty.
 func TestUIOIDCSettings(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	values := func(r uiRender) map[string]string {
 		out := map[string]string{}
@@ -275,6 +282,7 @@ func TestUIOIDCSettings(t *testing.T) {
 // server only from the Secret existingSecret names, never as a value, even
 // when someone puts one in values.
 func TestUIOIDCNeverRendersTheClientSecret(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	secret := rand.Text()
 	sets := withOIDC("ui.auth.oidc.clientSecret="+secret, "ui.auth.oidc.existingSecretKey=secret")

@@ -59,6 +59,7 @@ type modelProxyObjects struct {
 // TestModelProxyChart checks the chart's model proxy: the Deployment, Service
 // and NetworkPolicy render with agents.enabled, and nothing of it without.
 func TestModelProxyChart(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out, err := exec.Command(helm, "template", release, chartDir, "--namespace", releaseNS).Output()
 	if err != nil {
@@ -79,6 +80,7 @@ func TestModelProxyChart(t *testing.T) {
 
 // TestModelProxyKustomize checks config/model-proxy's files the same way.
 func TestModelProxyKustomize(t *testing.T) {
+	t.Parallel()
 	var manifests []byte
 	for _, f := range []string{"deployment.yaml", "service.yaml", "networkpolicy.yaml"} {
 		b, err := os.ReadFile(filepath.Join("..", "..", "config", "model-proxy", f))
@@ -235,6 +237,7 @@ const managerModelProxyArg = "--model-proxy-url="
 // is: the chart passes --model-proxy-url with agents.enabled and not without,
 // and config/manager passes it too.
 func TestModelProxyManagerFlag(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out, err := exec.Command(helm, "template", release, chartDir, "--namespace", releaseNS).Output()
 	if err != nil {
@@ -338,6 +341,7 @@ func modelProxyNamedUpstreams(t *testing.T, where string, manifests []byte, name
 // with no key; and a name or URL the proxy would refuse fails the render
 // instead of a pod that never starts.
 func TestModelProxyNamedUpstreams(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out, err := exec.Command(helm, "template", release, chartDir, "--namespace", releaseNS).Output()
 	if err != nil {

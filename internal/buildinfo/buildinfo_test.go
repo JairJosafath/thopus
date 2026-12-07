@@ -23,6 +23,7 @@ import (
 )
 
 func TestVersionIsDevUnlessStamped(t *testing.T) {
+	t.Parallel()
 	if Version != DevVersion {
 		t.Errorf("Version = %q in a build that set nothing; want %q", Version, DevVersion)
 	}
@@ -31,6 +32,7 @@ func TestVersionIsDevUnlessStamped(t *testing.T) {
 // TestLdflagsStampVersion builds a program with the flag the operator's
 // Dockerfile passes and checks it reports the stamped version.
 func TestLdflagsStampVersion(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("builds a binary")
 	}

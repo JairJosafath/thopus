@@ -34,6 +34,7 @@ var guidedStandards = []string{"go-standard", "go-operator-standard", "ts-standa
 // Unit's system names Domains (docs/plans/done/domains.md, decision 4);
 // without them both render as before, to the byte (#1758).
 func TestStandardsPointAtTheDomains(t *testing.T) {
+	t.Parallel()
 	const section = "## The domains\n"
 	guides := map[string][]string{
 		"AGENTS.md": {
@@ -50,6 +51,7 @@ func TestStandardsPointAtTheDomains(t *testing.T) {
 	}
 	for _, standard := range guidedStandards {
 		t.Run(standard, func(t *testing.T) {
+			t.Parallel()
 			typ, sides := standardCombo(t, standard)
 			// The combo's own Domain (the webshop's, #1759) would be a third
 			// one; the guides are rendered without, then with the two below.

@@ -90,6 +90,7 @@ func (w *taskWorld) implementEnded(round int) bool {
 // proposal the Proposer refuses fails the Task in the runtime's words, and
 // one whose issue closed ends it with nothing said.
 func TestTaskTickBlocksATaskOnTheStandardChangeItsRuntimeFiles336(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		out    engine.Proposed
@@ -106,6 +107,7 @@ func TestTaskTickBlocksATaskOnTheStandardChangeItsRuntimeFiles336(t *testing.T) 
 			phase: model.TaskFailed, reason: "IssueClosed"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			w := newTaskWorld(t)
 			ctx := context.Background()
 			w.want(w.tick(), model.ActionStartImplement, model.TaskImplementing)
@@ -149,6 +151,7 @@ func TestTaskTickBlocksATaskOnTheStandardChangeItsRuntimeFiles336(t *testing.T) 
 // #336: without a Proposer the Standard change is not built: its steps wait,
 // saying so, and the run is left as it is, as every runtime did before.
 func TestTaskTickWaitsOnAStandardChangeWhereNoRuntimeFilesOne336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	w.want(w.tick(), model.ActionStartImplement, model.TaskImplementing)
 	w.setImplement(proposal)
@@ -176,6 +179,7 @@ func TestTaskTickWaitsOnAStandardChangeWhereNoRuntimeFilesOne336(t *testing.T) {
 // runtime's words; the round's next run is offered, and one that finds
 // nothing beyond main ends the Task Merged, done by the change.
 func TestTaskTickResumesAndEndsATaskByItsStandardChange336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	w.want(w.tick(), model.ActionStartImplement, model.TaskImplementing)
 	w.in.Proposer = &proposer{store: w.rt.TaskStore, task: w.in.Task}
@@ -214,6 +218,7 @@ func TestTaskTickResumesAndEndsATaskByItsStandardChange336(t *testing.T) {
 // step says. Before, the engine waited there, not built. A "nothing to do"
 // on a branch with a pull request is the round with no change it was (#72).
 func TestTaskTickEndsATaskWithNothingToDo336(t *testing.T) {
+	t.Parallel()
 	nothing := model.RunState{Started: true, Done: true, Result: &model.RunResult{
 		Summary: "Looked.\nNothing to do: all is current.", Nothing: "all is current."}}
 	for _, runtimeSays := range []bool{false, true} {
@@ -271,6 +276,7 @@ func TestTaskTickEndsATaskWithNothingToDo336(t *testing.T) {
 // no comment of its own; the approving run ends and the Task waits, as
 // before.
 func TestTaskTickPutsAPullRequestUpForAPersonInTheRuntimesWords336(t *testing.T) {
+	t.Parallel()
 	for _, runtimeSays := range []bool{false, true} {
 		w := newTaskWorld(t)
 		rt := mergingRuntime{store: w.rt.TaskStore, workers: w.rt.Work, merges: true}

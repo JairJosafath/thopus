@@ -40,6 +40,7 @@ func triageJob(t *testing.T, url string) Job {
 }
 
 func TestJobFromEnvTriage(t *testing.T) {
+	t.Parallel()
 	job := triageJob(t, "http://gitea/apps/photo-editor.git")
 	if job.Role != RoleTriage || job.Branch != triageBranch || job.Issue != 4 {
 		t.Errorf("job = role %q, branch %q, issue %d", job.Role, job.Branch, job.Issue)
@@ -67,6 +68,7 @@ func (a pushingAgent) Run(ctx context.Context, dir, _ string) (string, error) {
 }
 
 func TestRunTriage(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n", "docs/agents/triager.md": "Prefer spec for APIs.\n"})
 	agent := &recordingAgent{next: pushingAgent{output: "Looked.\n" +
 		`{"decision": "Ready", "reason": "Clear.", "criteria": ["- [ ] Rejects an empty order", ""]}`}}
@@ -98,12 +100,14 @@ func TestRunTriage(t *testing.T) {
 }
 
 func TestRunTriageFailures(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n"})
 	for _, tt := range []struct{ name, output, want string }{
 		{"no JSON", "I think it is fine.", "the triager gave no JSON decision"},
 		{"an unknown decision", `{"decision": "wontfix", "reason": "no"}`, `unknown decision "wontfix"`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			result := Run(context.Background(), triageJob(t, url), pushingAgent{output: tt.output}, t.TempDir())
 			if result.Triage != nil || !strings.Contains(result.Error, tt.want) {
 				t.Errorf("Run() = %+v, want error %q", result, tt.want)
@@ -113,6 +117,7 @@ func TestRunTriageFailures(t *testing.T) {
 }
 
 func TestRunTriageStandIn(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n"})
 	job := triageJob(t, url)
 	job.Goal = "Issue #4: Again\n\nstand-in: duplicate of #2"
@@ -124,6 +129,7 @@ func TestRunTriageStandIn(t *testing.T) {
 }
 
 func TestEncodeKeepsATriageInTheMessage(t *testing.T) {
+	t.Parallel()
 	criteria := make([]string, model.MaxTriageCriteria)
 	for i := range criteria {
 		criteria[i] = strings.Repeat("a criterion with \"quotes\" ", 20)

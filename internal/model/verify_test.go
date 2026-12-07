@@ -26,6 +26,7 @@ import (
 // A Task with a verifier has its approved change built, started and checked
 // against its criteria before it merges (docs/plans/done/sdlc-loop.md, step 4).
 func TestVerifySteps(t *testing.T) {
+	t.Parallel()
 	done := func(result *RunResult) RunState { return RunState{Started: true, Done: true, Result: result} }
 	approved := done(&RunResult{Verdict: VerdictApprove, Summary: "Every criterion met."})
 	evidence := "Not met: GET /orders.csv lists every order; `curl -s localhost:8000/orders.csv` printed 404 Not Found."
@@ -91,6 +92,7 @@ func TestVerifySteps(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || !strings.Contains(got.Message, tt.message) || got.Reason != tt.reason {
 				t.Errorf("NextTaskStep() = %+v, want %s with %q, reason %q", got, tt.want, tt.message, tt.reason)
@@ -109,6 +111,7 @@ func TestVerifySteps(t *testing.T) {
 }
 
 func TestVerifyProgress(t *testing.T) {
+	t.Parallel()
 	p := VerifyChange(TaskProgress{Phase: TaskReviewing, Round: 2, ReviewAttempts: 2, Commit: "abc"})
 	if p.Phase != TaskVerifying || p.Round != 2 || p.ReviewAttempts != 0 || p.Commit != "abc" {
 		t.Errorf("VerifyChange() = %+v, want Verifying in round 2, its attempts counted afresh", p)
@@ -127,6 +130,7 @@ func TestVerifyProgress(t *testing.T) {
 }
 
 func TestOpenCriteria(t *testing.T) {
+	t.Parallel()
 	review := []OpenCriterion{{Criterion: "A screenshot of the dashboard", Why: "No browser."}}
 	verify := []OpenCriterion{{Criterion: "a screenshot  of the Dashboard", Why: "No display."},
 		{Criterion: "The email reaches a real inbox", Why: "No mail account."}, {Criterion: " "}}
@@ -140,6 +144,7 @@ func TestOpenCriteria(t *testing.T) {
 }
 
 func TestStandInVerify(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, issue string
 		round       int
@@ -157,6 +162,7 @@ func TestStandInVerify(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			verdict, summary := StandInVerify(tt.issue, tt.round, tt.standIn)
 			if verdict != tt.verdict || !strings.Contains(summary, tt.summary) {
 				t.Errorf("StandInVerify() = %q, %q; want %q with %q", verdict, summary, tt.verdict, tt.summary)
@@ -166,6 +172,7 @@ func TestStandInVerify(t *testing.T) {
 }
 
 func TestRouteVerifier(t *testing.T) {
+	t.Parallel()
 	routes := []AgentRoute{{Label: "kind/docs", Implementer: "haiku"}, {Label: "kind/ui", Verifier: "browser"},
 		{Label: "kind/web", Verifier: "chrome"}}
 	tests := []struct {
@@ -187,6 +194,7 @@ func TestRouteVerifier(t *testing.T) {
 // A route's verifier goes with the issue's Task; a spec and a Standard change
 // get none.
 func TestNextCrewStepVerifier(t *testing.T) {
+	t.Parallel()
 	routes := []AgentRoute{{Label: "kind/ui", Verifier: "browser"}}
 	ui := Issue{Number: 4, Body: criteria, Labels: []string{"kind/ui"}}
 	spec := Issue{Number: 5, Body: "Big.", Spec: true, Labels: []string{"kind/ui"}}

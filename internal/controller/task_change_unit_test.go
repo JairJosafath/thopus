@@ -34,6 +34,7 @@ import (
 // was asked to carry each out, and declined where the engine acted on the
 // run the reconciler would.)
 func TestTaskTurnLeavesTheEngineTheTasksOwnEnds336(t *testing.T) {
+	t.Parallel()
 	for action, engines := range map[model.TaskAction]bool{
 		model.ActionPropose: true, model.ActionResume: true, model.ActionDoneByStandardChange: true,
 		model.ActionNothingToDo: true, model.ActionAwaitApproval: true, model.ActionSpecDeclined: true,
@@ -76,6 +77,7 @@ func TestTaskTurnLeavesTheEngineTheTasksOwnEnds336(t *testing.T) {
 // (model.ProposeRefusal), the failure the engine carries out, and errs on a
 // run that reported none.
 func TestTaskTurnProposesAsTheReconciler336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	task := workersTask("apps") // no Crew: a Standard change needs one
 	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing, Round: 1}
@@ -103,6 +105,7 @@ func TestTaskTurnProposesAsTheReconciler336(t *testing.T) {
 // pull request put up for a person waits for them, an earlier head's
 // approval dropped, and looks again; another step says nothing here.
 func TestTaskTurnSaysWhatATasksOwnEndSays336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	now := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
 	r := &TaskReconciler{Now: func() time.Time { return now }}

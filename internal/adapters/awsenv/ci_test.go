@@ -53,6 +53,7 @@ func ciRequest(env ports.Environment) ports.LeaseRequest {
 // only then, and shuts down once it exits; it downloads both checked
 // against SHA256SUMS (step 8).
 func TestRunnerUserData(t *testing.T) {
+	t.Parallel()
 	token, runner := rand.Text(), jobRunner()
 	script, err := RunnerUserData(toolsURL, runnerURL, token, runner, 44*time.Minute+30*time.Second)
 	if err != nil {
@@ -129,6 +130,7 @@ func TestRunnerUserData(t *testing.T) {
 // A machine that runs a CI job is fenced and tagged as any lease's: only
 // its user data differs, and its holder is the runner (step 8).
 func TestRunnerLaunchInputIsFenced(t *testing.T) {
+	t.Parallel()
 	req := ciRequest(newWorld().gpu())
 	now := time.Date(2026, 11, 6, 9, 0, 0, 0, time.UTC)
 	in, err := RunnerLaunchInput(req, jobRunner(), "sg-0123456789abcdef0", 1_006_000, toolsURL, runnerURL, now)
@@ -157,6 +159,7 @@ func TestRunnerLaunchInputIsFenced(t *testing.T) {
 // with the runner as its holder, terminated on Return; without a runner
 // address it starts nothing (step 8).
 func TestLeaseRunner(t *testing.T) {
+	t.Parallel()
 	w := newWorld()
 	env := w.gpu()
 	req := ciRequest(env)

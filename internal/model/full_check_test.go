@@ -25,6 +25,7 @@ import (
 )
 
 func TestFullCheckGate(t *testing.T) {
+	t.Parallel()
 	started := time.Date(2026, 10, 12, 9, 0, 0, 0, time.UTC)
 	full := func(id int64, status, conclusion string) ReleaseRun {
 		return ReleaseRun{ID: id, Workflow: "check.yaml", Status: status, Conclusion: conclusion,
@@ -55,6 +56,7 @@ func TestFullCheckGate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, run := FullCheckGate(tt.runs, started, started.Add(tt.after))
 			if got != tt.want || run.ID != tt.wantRun {
 				t.Errorf("FullCheckGate() = %s, run %d; want %s, run %d", got, run.ID, tt.want, tt.wantRun)
@@ -64,6 +66,7 @@ func TestFullCheckGate(t *testing.T) {
 }
 
 func TestFullCheckIssue(t *testing.T) {
+	t.Parallel()
 	title, body := FullCheckIssue("v0.2.0", "694db57", ReleaseRun{Workflow: "check.yaml", Conclusion: "failure",
 		URL: "http://gitea/webshop/orders-api/actions/runs/9"}, false, 0)
 	if title != "Full check fails for v0.2.0" {
@@ -87,6 +90,7 @@ func TestFullCheckIssue(t *testing.T) {
 }
 
 func TestFullCheckFiled(t *testing.T) {
+	t.Parallel()
 	m := ReleaseMilestone{FullChecks: []FullCheckFix{{Issue: 9, Commit: "c3"}}}
 	if !FullCheckFiled(m, "c3") || FullCheckFiled(m, "c9") {
 		t.Errorf("FullCheckFiled() = %v for c3, %v for c9; want true, false", FullCheckFiled(m, "c3"),
@@ -95,6 +99,7 @@ func TestFullCheckFiled(t *testing.T) {
 }
 
 func TestNextReleaseFullCheckFix(t *testing.T) {
+	t.Parallel()
 	day := func(d int) time.Time { return time.Date(2026, 10, d, 0, 0, 0, 0, time.UTC) }
 	merged := func(issue int, commit string, at int) MergedTask {
 		return MergedTask{Name: "t-" + commit, Issue: issue, Commit: commit, At: day(at)}
@@ -120,6 +125,7 @@ func TestNextReleaseFullCheckFix(t *testing.T) {
 }
 
 func TestFullCheckMessage(t *testing.T) {
+	t.Parallel()
 	run := ReleaseRun{URL: "http://gitea/runs/9"}
 	for _, tt := range []struct {
 		reason string
@@ -139,6 +145,7 @@ func TestFullCheckMessage(t *testing.T) {
 }
 
 func TestFullCheckCutOff(t *testing.T) {
+	t.Parallel()
 	const ended = "2026-10-12T09:00:00.1234567Z 🏁  Job failed"
 	const cut = "2026-10-12T09:00:00.1234567Z go test ./..."
 	tests := []struct {
@@ -159,6 +166,7 @@ func TestFullCheckCutOff(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := FullCheckCutOff(ReleaseRun{Conclusion: tt.conclusion}, tt.jobs); got != tt.want {
 				t.Errorf("FullCheckCutOff() = %v, want %v", got, tt.want)
 			}
@@ -167,6 +175,7 @@ func TestFullCheckCutOff(t *testing.T) {
 }
 
 func TestFullCheckFailure(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name   string
 		cutOff bool
@@ -184,6 +193,7 @@ func TestFullCheckFailure(t *testing.T) {
 }
 
 func TestFullCheckIssueCutOff(t *testing.T) {
+	t.Parallel()
 	run := ReleaseRun{Workflow: "check.yaml", Conclusion: "cancelled", URL: "http://gitea/runs/9"}
 	_, body := FullCheckIssue("v0.2.0", "694db57", run, true, 1)
 	for _, want := range []string{"was cut off at 694db57", "check.yaml ended cancelled, http://gitea/runs/9",
@@ -207,6 +217,7 @@ func TestFullCheckIssueCutOff(t *testing.T) {
 }
 
 func TestNextReleaseFullCheckRerun(t *testing.T) {
+	t.Parallel()
 	day := func(d int) time.Time { return time.Date(2026, 10, d, 0, 0, 0, 0, time.UTC) }
 	release := ReleaseMilestone{ID: 2, Release: Release{Title: "v0.2.0", Due: day(12)}, Open: []int{9},
 		Closed: []int{1}, FullChecks: []FullCheckFix{{Issue: 9, Commit: "c1"}}}

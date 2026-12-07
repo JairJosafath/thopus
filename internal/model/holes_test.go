@@ -25,6 +25,7 @@ import (
 // holes merges the change and files them ready; any defect the change adds
 // or makes worse fails it to a person.
 func TestLastRoundHoles302(t *testing.T) {
+	t.Parallel()
 	done := func(r RunResult) RunState { return RunState{Started: true, Done: true, Result: &r} }
 	hole := FollowUp{Title: "Bound the results", Body: "main has no bound either.", Criteria: []string{"At most 100"}}
 	suggestion := FollowUp{Title: "Tidy the docs"}
@@ -69,6 +70,7 @@ func TestLastRoundHoles302(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want {
 				t.Fatalf("NextTaskStep() = %s (%s), want %s", got.Action, got.Message, tt.want)
@@ -120,6 +122,7 @@ func TestLastRoundHoles302(t *testing.T) {
 }
 
 func TestParseVerdictHoles302(t *testing.T) {
+	t.Parallel()
 	v, err := ParseVerdict(`{"verdict": "changes", "summary": "x", "introduced": [" a ", ""],`+
 		` "holes": [{"title": " H1 ", "criteria": ["c"], "hole": true}, {"title": "no criteria"}, {"title": "H2",`+
 		` "criteria": ["c"]}, {"title": "H3", "criteria": ["c"]}, {"title": "H4", "criteria": ["c"]}],`+

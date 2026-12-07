@@ -24,6 +24,7 @@ import (
 )
 
 func TestUpdateFileAfter(t *testing.T) {
+	t.Parallel()
 	current := Tree{"Makefile": {Data: []byte("check:\n")}}
 	for _, tc := range []struct {
 		name string
@@ -36,6 +37,7 @@ func TestUpdateFileAfter(t *testing.T) {
 		{"removed", Update{Removes: []string{"Makefile"}}, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := string(tc.plan.FileAfter(current, "Makefile")); got != tc.want {
 				t.Errorf("FileAfter = %q, want %q", got, tc.want)
 			}
@@ -47,6 +49,7 @@ func TestUpdateFileAfter(t *testing.T) {
 // checks back when a file it writes is left out, and when the Makefile it
 // leaves has no light check.
 func TestStandardRendersPlan295(t *testing.T) {
+	t.Parallel()
 	every := model.StandardVersion{Ref: "v1", Checks: model.ChecksEveryChange}
 	before := model.StandardVersion{Ref: "v2", Checks: model.ChecksBeforeRelease}
 	for _, tc := range []struct {
@@ -71,6 +74,7 @@ func TestStandardRendersPlan295(t *testing.T) {
 			current: tree("Makefile", "check:\n"), files: []string{"Makefile"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			p := tc.r.Plan(tc.current, nil)
 			if !slices.Equal(p.ChecksLeftOut, tc.checksLeftOut) || p.NoLightCheck != tc.noLightCheck ||
 				!slices.Equal(p.Files.Paths(), tc.files) {
@@ -85,6 +89,7 @@ func TestStandardRendersPlan295(t *testing.T) {
 // as a cluster keeps it in status: the scaffold's ref, then each update's,
 // from its commit, a squash list or a pull request's description.
 func TestStandardAt295(t *testing.T) {
+	t.Parallel()
 	in := Input{Project: "shop", Problem: "core", Unit: "orders-api", Standard: "python-standard"}
 	scaffoldCommit := CommitMessage(in, []string{"python-fastapi@v1.6.0", "python-standard@v1.0.0"}, nil)
 	update := func(from, to model.StandardVersion) string {
@@ -120,6 +125,7 @@ func TestStandardAt295(t *testing.T) {
 			model.StandardVersion{}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got, found := StandardAt(tc.messages, "python-standard")
 			if got != tc.want || found != tc.found {
 				t.Errorf("#295 StandardAt = %+v, %v; want %+v, %v", got, found, tc.want, tc.found)
@@ -132,6 +138,7 @@ func TestStandardAt295(t *testing.T) {
 // history a merge has moved on, where the newest commit is a Task's merge
 // or an update's: they read only the newest and refused the Unit.
 func TestScaffoldCommitAfterAMerge(t *testing.T) {
+	t.Parallel()
 	in := Input{Project: "shop", Problem: "core", Unit: "orders-api", Standard: "python-standard"}
 	scaffoldCommit := CommitMessage(in, []string{"python-fastapi@v1.6.0", "python-standard@v1.0.0"}, nil)
 	other := CommitMessage(Input{Project: "shop", Problem: "core", Unit: "billing-api"},
@@ -153,6 +160,7 @@ func TestScaffoldCommitAfterAMerge(t *testing.T) {
 		{"no commits", nil, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			info, found := ScaffoldCommit(tc.messages, "shop/orders-api")
 			if found != tc.found || found && (info.Unit != "shop/orders-api" || len(info.ScaffoldedFrom) != 2) {
 				t.Errorf("ScaffoldCommit = %+v, %v; want found %v", info, found, tc.found)

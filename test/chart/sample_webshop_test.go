@@ -44,6 +44,7 @@ var webshopGaps = map[string]string{}
 // leaves the hand-written Units alone: it plans from the catalog and the
 // idea's words, so it adds Units of its own, named after the Problem.
 func TestWebshopSampleIsTheReferenceApp(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join("..", "..", "config", "samples", "webshop")
 	read := func(name string) []byte {
 		t.Helper()
@@ -170,6 +171,7 @@ func webshopStandIn(t *testing.T, name, idea string, catalog []model.CatalogEntr
 // idea, is one Unit in the stand-in's plan, on the webshop sample's
 // catalog: a one-line idea takes no more objects than the sample has.
 func TestFirstAppIdeaIsOneUnit(t *testing.T) {
+	t.Parallel()
 	read := func(path ...string) []byte {
 		t.Helper()
 		data, err := os.ReadFile(filepath.Join(append([]string{"..", "..", "config", "samples"}, path...)...))

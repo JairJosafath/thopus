@@ -41,6 +41,7 @@ func endedTaskOf(name string, kind factoryv1beta1.TaskKind, reason string, pull 
 // waits for the merge of those Tasks, its notes list their issues, and a failed
 // issue is "already merged" by one of them. A table of how a Task ends.
 func TestMergedChangePlacesAgree220(t *testing.T) {
+	t.Parallel()
 	change := &factoryv1beta1.TaskStandardChange{Issue: 41}
 	for _, tc := range []struct {
 		name string
@@ -73,6 +74,7 @@ func TestMergedChangePlacesAgree220(t *testing.T) {
 // A Triage Task ends Merged with an issue and no pull request, and a merged spec
 // leaves its issue to be built: neither merged the issue (#220).
 func TestTriageAndSpecMergedNoIssue220(t *testing.T) {
+	t.Parallel()
 	for _, task := range []factoryv1beta1.Task{
 		endedTaskOf("triage", factoryv1beta1.TaskTriage, "Triaged", 0, nil),
 		endedTaskOf("spec", factoryv1beta1.TaskKindSpec, "Merged", 6, nil),
@@ -91,6 +93,7 @@ func TestTriageAndSpecMergedNoIssue220(t *testing.T) {
 // earlier round, and would ask the host about it every minute, then hour, for a
 // merge commit it never had (#220).
 func TestReadsMergedPull220(t *testing.T) {
+	t.Parallel()
 	change := &factoryv1beta1.TaskStandardChange{Issue: 41}
 	working := endedTaskOf("d", "", "Merged", 3, nil)
 	working.Status.Phase = factoryv1beta1.TaskReviewing

@@ -26,6 +26,7 @@ import (
 )
 
 func TestParseUpstream(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		raw string
 		ok  bool
@@ -47,6 +48,7 @@ func TestParseUpstream(t *testing.T) {
 // keeps the listener open for the drain period, so a request made while the
 // Service's endpoints still name the pod is served, not refused (#1135).
 func TestServeDrainsBeforeShutdown(t *testing.T) {
+	t.Parallel()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

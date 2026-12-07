@@ -46,6 +46,7 @@ const runnersSource = "templates/gitea/runners.yaml"
 // the image the shared runner of that label runs, and the go one with the
 // Go cache.
 func TestGitProvidersCarryRunnerPool(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	labels := checkLabels(t)
 	if len(labels) == 0 {

@@ -141,6 +141,7 @@ func providerHost(t *testing.T, dir string) string {
 // the host THOPUS_GIT_HOST names, which no output carries; a second
 // scaffold pushes nothing.
 func TestCommands268(t *testing.T) {
+	t.Parallel()
 	token := rand.Text()
 	dir := webshopDir(t)
 	d, stdout, stderr := testDeps(t, map[string]string{nocluster.TokenVar: token,
@@ -168,6 +169,7 @@ func TestCommands268(t *testing.T) {
 // #268: thopus status before any scaffold, with no repository on the host
 // yet, says in a plain line that each Unit is not scaffolded.
 func TestStatusOfMissingRepositories268(t *testing.T) {
+	t.Parallel()
 	dir := webshopDir(t)
 	d, stdout, stderr := testDeps(t, map[string]string{nocluster.TokenVar: rand.Text(),
 		nocluster.HostVar: "http://" + providerHost(t, dir)})
@@ -222,6 +224,7 @@ func (h countingHosts) GitHost(cfg ports.Config) (ports.GitHost, error) {
 // protect and status refuse before any request, naming THOPUS_GIT_HOST and
 // where the credential's host came from, and print no token.
 func TestCredentialHost268(t *testing.T) {
+	t.Parallel()
 	dir := webshopDir(t)
 	host := providerHost(t, dir)
 	for name, tc := range map[string]struct {
@@ -245,6 +248,7 @@ func TestCredentialHost268(t *testing.T) {
 			helper: true},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			token := rand.Text()
 			vars := map[string]string{nocluster.TokenVar: token}
 			if tc.helper {
@@ -309,6 +313,7 @@ func (f recordingTemplates) FetchTemplate(ctx context.Context, url, ref, dir str
 // a file url, a path, an ssh url or the scp form is refused when the model
 // files are read, before any template is fetched or any host reached.
 func TestTemplateURLIsHTTPSOrHTTP268(t *testing.T) {
+	t.Parallel()
 	m, err := nocluster.Read(os.DirFS(webshopDir(t)))
 	if err != nil {
 		t.Fatal(err)
@@ -318,6 +323,7 @@ func TestTemplateURLIsHTTPSOrHTTP268(t *testing.T) {
 	for _, form := range []string{"file:///srv/templates/python-fastapi", "/srv/templates/python-fastapi",
 		"ssh://git@templates.example/python-fastapi", "git@templates.example:python-fastapi"} {
 		t.Run("#268 "+form, func(t *testing.T) {
+			t.Parallel()
 			dir := webshopDir(t)
 			host := providerHost(t, dir)
 			setupPath := filepath.Join(dir, nocluster.SetupFile)
@@ -362,6 +368,7 @@ func TestTemplateURLIsHTTPSOrHTTP268(t *testing.T) {
 // #268: init writes the three model files once, with the release's tag a
 // build names or -ref.
 func TestInit268(t *testing.T) {
+	t.Parallel()
 	d, stdout, stderr := testDeps(t, map[string]string{nocluster.TokenVar: rand.Text()})
 	dir := t.TempDir()
 	args := []string{"init", "-C", dir, "-project", "shop", "-remote", "https://github.com/acme/thopus-shop.git"}
@@ -410,6 +417,7 @@ func (r *recordingRunner) Run(_ context.Context, _, name string, args ...string)
 // #268: init checks the project name, a DNS label, before it reads origin's
 // address or anything else.
 func TestInitChecksTheProjectNameFirst268(t *testing.T) {
+	t.Parallel()
 	d, _, stderr := testDeps(t, nil)
 	rec := &recordingRunner{}
 	d.runner = rec
@@ -430,6 +438,7 @@ func TestInitChecksTheProjectNameFirst268(t *testing.T) {
 // cmd/main.go does for the operator, and links no controller-runtime and no
 // client-go (docs/architecture.md).
 func TestImports(t *testing.T) {
+	t.Parallel()
 	const module = "github.com/JairJosafath/thopus/"
 	pkg, err := build.ImportDir(".", 0)
 	if err != nil {
@@ -461,6 +470,7 @@ func TestImports(t *testing.T) {
 // host and port the request began on: a redirect to another host is not
 // followed with the credential, whichever redirect status the host answers.
 func TestRedirectToAnotherHost268(t *testing.T) {
+	t.Parallel()
 	token := rand.Text()
 	var reached, carried atomic.Int32
 	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -510,6 +520,7 @@ func TestRedirectToAnotherHost268(t *testing.T) {
 // request began on; a hop to http from https on the same host, to another
 // port, to another name of the machine or to a host outside ASCII is not.
 func TestSameOrigin268(t *testing.T) {
+	t.Parallel()
 	via := func(raw string) []*http.Request {
 		req, err := http.NewRequest(http.MethodGet, raw, nil)
 		if err != nil {
@@ -542,6 +553,7 @@ func TestSameOrigin268(t *testing.T) {
 // #293: thopus plan starts a round in the project repository under -C, and
 // run again applies it; a round with no change and no issue needs no host.
 func TestPlan293(t *testing.T) {
+	t.Parallel()
 	dir := webshopDir(t)
 	d, stdout, stderr := testDeps(t, nil)
 	if code := run(context.Background(), []string{"plan", "-C", dir}, d); code != 0 {
@@ -575,6 +587,7 @@ func TestPlan293(t *testing.T) {
 // standard output and what it changed on standard error, and import writes
 // the model files from it, refusing to replace them without -force.
 func TestMoveCommands295(t *testing.T) {
+	t.Parallel()
 	token := rand.Text()
 	dir := webshopDir(t)
 	// The webshop's Agents and its Crew, which a cluster's export holds too.

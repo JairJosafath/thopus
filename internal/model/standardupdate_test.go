@@ -22,6 +22,7 @@ import (
 )
 
 func TestNextStandardStep(t *testing.T) {
+	t.Parallel()
 	const url = "http://gitea/webshop/orders-api/pulls/3"
 	running := func() *StandardUpdateInFlight {
 		return &StandardUpdateInFlight{Ref: "v2", PullRequest: 3, PullRequestURL: url,
@@ -231,6 +232,7 @@ func TestNextStandardStep(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextStandardStep(tt.facts)
 			if got.Action != tt.want {
 				t.Fatalf("NextStandardStep() = %s (%q), want %s", got.Action, got.Message, tt.want)

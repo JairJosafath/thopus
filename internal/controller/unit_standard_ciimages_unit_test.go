@@ -212,11 +212,13 @@ func checkImages(check []byte) []string {
 // an ordinary Standard change, not reported as the repository's own, not
 // left out and never with two images; a release alone changes nothing.
 func TestStandardUpdateRendersWithTheRecordedCIImages284(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	// R2 changes the line next to the image's, as a template edit of the job does.
 	templates := ciStandardTemplates(t, map[string][2]string{"R2": {"timeout-minutes: 60", "timeout-minutes: 45"}})
 
 	t.Run("#284 a release alone plans no update", func(t *testing.T) {
+		t.Parallel()
 		c := newCIUpdate(t, templates, ciImagesRecord(imagesA))
 		c.host.main = c.scaffolded(imagesA)
 		u := c.pass(imagesB)
@@ -243,6 +245,7 @@ func TestStandardUpdateRendersWithTheRecordedCIImages284(t *testing.T) {
 		{"#284 an empty record reads as the legacy images", nil, model.LegacyCIImages()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			c := newCIUpdate(t, templates, tc.recorded)
 			c.host.main = c.scaffolded(tc.main)
 			c.standard.Spec.Template.Ref = "R2"
@@ -278,6 +281,7 @@ func TestStandardUpdateRendersWithTheRecordedCIImages284(t *testing.T) {
 	}
 
 	t.Run("#284 a change of checks writes the check with one image", func(t *testing.T) {
+		t.Parallel()
 		c := newCIUpdate(t, templates, ciImagesRecord(imagesA))
 		c.host.main = c.scaffolded(imagesA)
 		c.unit.Spec.Checks = factoryv1beta1.ChecksBeforeRelease
@@ -305,6 +309,7 @@ func TestStandardUpdateRendersWithTheRecordedCIImages284(t *testing.T) {
 // behind through the update to R2 under images B, it merges cleanly into the
 // update to R3 under images C, with C alone.
 func TestStandardFileBehindKeepsItsCIImages284(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	const comment = "# A newer push to a pull request or a branch ends the run of the older one."
 	// R2 changes a line the repository changed too; R3 takes the change back.
@@ -366,6 +371,7 @@ func TestStandardFileBehindKeepsItsCIImages284(t *testing.T) {
 // rendered, CI images included, so a later operator release finds main
 // unchanged; a new adoption renders with the operator's images.
 func TestStandardAdoptionComparesWithItsCIImages284(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	templates := ciStandardTemplates(t, nil)
 	for _, tc := range []struct {
@@ -378,6 +384,7 @@ func TestStandardAdoptionComparesWithItsCIImages284(t *testing.T) {
 		{"#284 a new adoption renders with the operator's", nil, []string{ciCheckFile}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			c := newCIUpdate(t, templates, nil)
 			c.unit.Spec.Adopt = true
 			c.status.Standard, c.status.StandardAdoption = nil, tc.adoption
@@ -413,6 +420,7 @@ func TestStandardAdoptionComparesWithItsCIImages284(t *testing.T) {
 // check cleanly with B alone. A commit without the images reads as the
 // legacy ones.
 func TestRecoveredScaffoldRecordsItsCommitsCIImages287(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	templates := ciStandardTemplates(t, map[string][2]string{"R2": {"timeout-minutes: 60", "timeout-minutes: 45"}})
 	for _, tc := range []struct {
@@ -424,6 +432,7 @@ func TestRecoveredScaffoldRecordsItsCommitsCIImages287(t *testing.T) {
 		{"#287 a commit without them reads as the legacy images", model.LegacyCIImages(), false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			c := newCIUpdate(t, templates, nil)
 			c.status = &factoryv1beta1.UnitStatus{}
 			in := scaffold.Input{Project: "webshop", Problem: "webshop-core", Unit: "orders-api",
@@ -479,6 +488,7 @@ func TestRecoveredScaffoldRecordsItsCommitsCIImages287(t *testing.T) {
 // images A by the update to R2 under B and kept there, it merges into the
 // update to R3 under C, with C alone.
 func TestKeptStandardFileKeepsItsCIImages287(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	const comment = "# A newer push to a pull request or a branch ends the run of the older one."
 	templates := ciStandardTemplates(t, map[string][2]string{

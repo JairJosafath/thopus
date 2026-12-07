@@ -200,6 +200,7 @@ func setStatus(app *unstructured.Unstructured, s status) {
 // against envtest with Argo CD's CRDs and a fake Argo CD that syncs what
 // Ship applies.
 func TestDeployerContract(t *testing.T) {
+	t.Parallel()
 	c := startAPIServer(t)
 	argo := newFakeArgoCD(c)
 	namespaces := 0
@@ -312,7 +313,10 @@ func logging(ctx context.Context) (context.Context, *int) {
 // ErrArtifactMissing, a missing Argo CD namespace refused by Ship and State
 // alike, each faked status as State reports it, and Check on a project that
 // isn't there.
+//
+//nolint:paralleltest // a sequence on one Application: Ship writes it, then each subtest reads or changes it
 func TestDeployer(t *testing.T) {
+	t.Parallel()
 	c := startAPIServer(t)
 	ctx := context.Background()
 	d := New(c)
@@ -552,6 +556,7 @@ func refusals(t *testing.T, c client.Client, d *Deployer, tt ports.Target, s por
 // would: a cluster without Argo CD's CRDs, a credential forbidden to read
 // AppProjects, and a call that didn't reach it.
 func TestCheckErrors(t *testing.T) {
+	t.Parallel()
 	projects := schema.GroupResource{Group: "argoproj.io", Resource: "appprojects"}
 	cases := []struct {
 		name string
@@ -574,6 +579,7 @@ func TestCheckErrors(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			c := fake.NewClientBuilder().WithInterceptorFuncs(interceptor.Funcs{
 				Get: func(context.Context, client.WithWatch, client.ObjectKey, client.Object, ...client.GetOption) error {
 					return tc.err

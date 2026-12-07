@@ -110,6 +110,7 @@ func posts(s site, method, suffix string) int {
 // /rest/api/3/..., as the account of the e-mail address and the token
 // (Atlassian's page on API tokens), and none to the site.
 func TestAddressHoldsTheCloudID(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	n := s.file(titleDarkMode, "")
 	if _, err := s.tr.Comment(context.Background(), n, answer); err != nil {
@@ -139,6 +140,7 @@ func TestAddressHoldsTheCloudID(t *testing.T) {
 // TestDefaultAddress: the address is Atlassian's gateway unless it is given,
 // and the cloud ID is in it either way.
 func TestDefaultAddress(t *testing.T) {
+	t.Parallel()
 	const cloud = "00000000-0000-4000-8000-000000000000"
 	for address, want := range map[string]string{
 		"":                           "https://api.atlassian.com/ex/jira/" + cloud + "/rest/api/3",
@@ -164,6 +166,7 @@ func TestDefaultAddress(t *testing.T) {
 // TestConfigRefused: what the adapter is not built for is refused before a
 // call is made.
 func TestConfigRefused(t *testing.T) {
+	t.Parallel()
 	good := Config{Site: jiratest.SiteURL, CloudID: "abc-123", Project: testProject, Label: testLabel,
 		Email: "a@b.test", Token: rand.Text()}
 	for name, change := range map[string]func(*Config){
@@ -199,6 +202,7 @@ func TestConfigRefused(t *testing.T) {
 // is the digits of the key, the adapter writes the key itself, and the
 // item's ID, which is another number, is never taken for it.
 func TestNumbersAreTheKeysDigits(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	for i := range 12 {
 		s.file(fmt.Sprintf("Request %d", i+1), "")
@@ -232,6 +236,7 @@ func TestNumbersAreTheKeysDigits(t *testing.T) {
 // a key that does not parse, it fails the list with the key in the message,
 // and never reaches the API as a number that wrapped.
 func TestKeyNumberMustFitInt32(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		key  string
 		want int
@@ -267,6 +272,7 @@ func TestKeyNumberMustFitInt32(t *testing.T) {
 // TestETag covers #157 (decision 18): Jira has no conditional list, so the
 // ETag is the adapter's own, a hash of the open items' IDs and update times.
 func TestETag(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t)
 	a, b := s.file(titleDarkMode, "Why."), s.file(titleExport, "")
@@ -319,6 +325,7 @@ func TestETag(t *testing.T) {
 // TestETagOfAnEmptyList: a project without requests has an ETag as well, and
 // the first request changes it.
 func TestETagOfAnEmptyList(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t)
 	empty, err := s.tr.ListOpenIssues(ctx, "")
@@ -338,6 +345,7 @@ func TestETagOfAnEmptyList(t *testing.T) {
 // off is no longer listed, an item with another label, or in another
 // project, never is, and the label put back is listed again.
 func TestLabelTakenOff(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	s.Project("OPS")
 	a, b := s.file(titleDarkMode, ""), s.file(titleExport, "")
@@ -359,6 +367,7 @@ func TestLabelTakenOff(t *testing.T) {
 // label; one done, unlabelled, moved to another project or never filed isn't,
 // with no error.
 func TestIssueOpen(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t)
 	s.Project("OPS")
@@ -397,6 +406,7 @@ func TestIssueOpen(t *testing.T) {
 // what Jira returned with its own: IssueNotFound for every call that names
 // an item, and nothing written to the item.
 func TestMovedItem(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t)
 	s.Project("OPS")
@@ -430,6 +440,7 @@ func TestMovedItem(t *testing.T) {
 // came in by e-mail or a service desk, or that an automation made, may have
 // no reporter, or one that is not a person.
 func TestNoAuthor(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	file := func(reporter, creator jiratest.Maker) int {
 		return s.File(jiratest.Item{Project: testProject, Title: "T", Labels: []string{testLabel}, Reporter: reporter,
@@ -467,6 +478,7 @@ func TestNoAuthor(t *testing.T) {
 // Atlassian's document format is listed as text, and an item without one has
 // an empty body.
 func TestDescriptionIsFlattened(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	doc := json.RawMessage(`{"version":1,"type":"doc","content":[
 		{"type":"heading","attrs":{"level":3},"content":[{"type":"text","text":"Why"}]},
@@ -490,6 +502,7 @@ func TestDescriptionIsFlattened(t *testing.T) {
 
 // TestCreatedIsRead: Jira writes a time with an offset that has no colon.
 func TestCreatedIsRead(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	s.file(titleDarkMode, "")
 	list, err := s.tr.ListOpenIssues(context.Background(), "")
@@ -515,6 +528,7 @@ func TestCreatedIsRead(t *testing.T) {
 // full, in order, and a thread with more comments than a page holds is read
 // to its last comment.
 func TestPaging(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t)
 	s.PageSize(2)
@@ -546,6 +560,7 @@ func TestPaging(t *testing.T) {
 // Its page is the item's on the site. The marker is its last line, which
 // shows, since Jira has no hidden text.
 func TestComments(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t)
 	n := s.file(titleDarkMode, "")
@@ -576,6 +591,7 @@ func TestComments(t *testing.T) {
 // hold the marker, the earlier one is the one found, since the comments are
 // read oldest first.
 func TestFindCommentTakesTheEarliest(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t)
 	n := s.file(titleDarkMode, "")
@@ -595,6 +611,7 @@ func TestFindCommentTakesTheEarliest(t *testing.T) {
 // TestAccountIsReadOnce: the credential's own account is asked for once and
 // kept, since it is what an own comment is told from a stranger's by.
 func TestAccountIsReadOnce(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t)
 	n := s.file(titleDarkMode, "")
@@ -614,6 +631,7 @@ func TestAccountIsReadOnce(t *testing.T) {
 // named as one that lacks it, with the scope in the message where it is the
 // account's.
 func TestScopes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t)
 	n := s.file(titleDarkMode, "")
@@ -636,6 +654,7 @@ func TestScopes(t *testing.T) {
 
 // TestFailures: how Jira's refusals are named, past the suite's six.
 func TestFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t)
 	n := s.file(titleDarkMode, "")
@@ -677,6 +696,7 @@ func closes(t *testing.T, s site, tr ports.IssueTracker, n int, reason ports.Clo
 // transition into a status of category Done, with the resolution Done for
 // completed and Won't Do for not planned, which a standard site has.
 func TestCloseCompletedAndNotPlanned(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	a, b := s.file(titleDarkMode, ""), s.file(titleExport, "")
 	got := closes(t, s, s.tr, a, ports.CloseCompleted)
@@ -707,6 +727,7 @@ func withClosed() jiratest.Workflow {
 // default status is the first of category Done the item offers a transition
 // into.
 func TestCloseStatusAndResolutionNamed(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	s.SetWorkflow(testProject, withClosed())
 	for _, tt := range []struct {
@@ -726,6 +747,7 @@ func TestCloseStatusAndResolutionNamed(t *testing.T) {
 			"Done", "Done"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			tr := tracker(t, s.Server, testProject, s.creds, func(c *Config) { c.Close = tt.closing })
 			n := s.file(titleDarkMode, "")
 			got := closes(t, s, tr, n, tt.reason)
@@ -741,6 +763,7 @@ func TestCloseStatusAndResolutionNamed(t *testing.T) {
 // team-managed project has no resolution to send, and one whose screen
 // requires it gets the default.
 func TestResolutionSentOnlyWhereTheScreenTakesOne(t *testing.T) {
+	t.Parallel()
 	for name, tt := range map[string]struct {
 		workflow jiratest.Workflow
 		closing  Closing
@@ -752,6 +775,7 @@ func TestResolutionSentOnlyWhereTheScreenTakesOne(t *testing.T) {
 		"a required resolution gets the one named": {requiring(), Closing{Completed: Outcome{Resolution: "Duplicate"}}, "Duplicate"},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			s := newSite(t, func(c *Config) { c.Close = tt.closing })
 			s.SetWorkflow(testProject, tt.workflow)
 			n := s.file(titleDarkMode, "")
@@ -776,6 +800,7 @@ func requiring() jiratest.Workflow {
 // CannotClose, with the names the site does offer in the message. The item
 // is left as it was, and the factory can still comment on it.
 func TestCannotClose(t *testing.T) {
+	t.Parallel()
 	older := jiratest.Classic()
 	older.Resolutions = []string{"Fixed", "Won't Fix"}
 	noDone := jiratest.Classic()
@@ -806,6 +831,7 @@ func TestCannotClose(t *testing.T) {
 		"a workflow that refuses":        {refuses, Closing{}, ports.CloseCompleted, []string{"Add a fix version first."}},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			ctx := context.Background()
 			s := newSite(t, func(c *Config) { c.Close = tt.closing })
 			s.SetWorkflow(testProject, tt.workflow)
@@ -835,6 +861,7 @@ func TestCannotClose(t *testing.T) {
 // closed is what the Problem asked for. CloseIssue returns no error, the item
 // keeps its resolution, and no transition is made.
 func TestClosedItemStaysClosed(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := newSite(t)
 	byPerson, byFactory := s.file(titleDarkMode, ""), s.file(titleExport, "")
@@ -865,6 +892,7 @@ func TestClosedItemStaysClosed(t *testing.T) {
 // TestBadReasonCallsNothing: a reason that is not
 // one of the two is refused before any call to Jira.
 func TestBadReasonCallsNothing(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	n := s.file(titleDarkMode, "")
 	before := len(s.Requests())
@@ -880,6 +908,7 @@ func TestBadReasonCallsNothing(t *testing.T) {
 // Problem's source, the Secret's two keys and its own gateway address, and
 // the source's close settings reach the close.
 func TestTrackerFromASource(t *testing.T) {
+	t.Parallel()
 	s := newSite(t)
 	s.SetWorkflow(testProject, withClosed())
 	source := ports.TrackerSource{Tracker: "jira", Project: testProject, Label: testLabel, Site: jiratest.SiteURL,

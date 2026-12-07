@@ -83,6 +83,7 @@ func renderWorkflow(t *testing.T, standard, checks string) workflow {
 // became a template, byte for byte: a Standard bump changes nothing for an
 // app that didn't choose.
 func TestStandardsRenderEveryChangeAsBefore(t *testing.T) {
+	t.Parallel()
 	for _, standard := range checksBeforeReleaseStandards {
 		want, err := os.ReadFile(filepath.Join("testdata", "check-every-change", standard+".yaml"))
 		if err != nil {
@@ -101,10 +102,12 @@ func TestStandardsRenderEveryChangeAsBefore(t *testing.T) {
 // runs make check on a push to release-check/**, whatever the push changes,
 // with the same setup as check.
 func TestStandardsRenderBeforeRelease(t *testing.T) {
+	t.Parallel()
 	const onRelease = "startsWith(gitea.ref, 'refs/heads/release-check/')"
 	const skip = "steps.changes.outputs.code == 'true'"
 	for _, standard := range checksBeforeReleaseStandards {
 		t.Run(standard, func(t *testing.T) {
+			t.Parallel()
 			w := renderWorkflow(t, standard, model.ChecksBeforeRelease)
 			if got := w.On["push"].Branches; !slices.Equal(got, []string{"main", "release-check/**"}) {
 				t.Errorf("push branches %v; want main and release-check/**", got)
@@ -159,6 +162,7 @@ func lastLine(s string) string {
 // Each Standard's Makefile, in every combination it is rendered in, has
 // check-light: a part of check without its test suites.
 func TestStandardsHaveACheckLight(t *testing.T) {
+	t.Parallel()
 	prereqs := func(makefile, target string) []string {
 		m := regexp.MustCompile(`(?m)^` + target + `:([^#\n]*)`).FindStringSubmatch(makefile)
 		if m == nil {

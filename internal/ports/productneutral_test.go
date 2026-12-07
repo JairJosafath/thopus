@@ -64,6 +64,7 @@ var productNeutralFiles = []string{
 // the chat port and their suites name no product, in a type, a reason or a
 // comment.
 func TestProductNeutral(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)
@@ -128,6 +129,7 @@ func namedProducts(file, text string) []string {
 // type, a reason and a comment, whatever its case, and nothing in a port
 // that says tracker.
 func TestNamedProducts(t *testing.T) {
+	t.Parallel()
 	// The names are put together here, so that this file can't trip a guard
 	// that counts one of them.
 	hub, lab := "Git"+"Hub", "Git"+"Lab"
@@ -163,6 +165,7 @@ func TestNamedProducts(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := namedProducts("p.go", tt.text)
 			if len(got) != len(tt.want) {
 				t.Fatalf("namedProducts() = %q, want %d messages", got, len(tt.want))

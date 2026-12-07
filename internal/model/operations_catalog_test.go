@@ -38,6 +38,7 @@ func templateRendersOperations(t *testing.T, framework string) bool {
 // operator reports OperationsApplied=False, NotReadByFramework, on every
 // Unit with the block, and the planner refuses the block (#1703).
 func TestChartFrameworksWithAnOperationsTemplateReadOperations(t *testing.T) {
+	t.Parallel()
 	var frameworks, reading int
 	for _, entry := range chartCatalog(t) {
 		if entry.Side != SideFramework {
@@ -61,6 +62,7 @@ func TestChartFrameworksWithAnOperationsTemplateReadOperations(t *testing.T) {
 // The planner's workspace catalog carries readsOperations through, so a plan
 // sets operations only on a Unit whose Framework renders it (#1703).
 func TestWorkspaceCatalogSaysWhichFrameworksReadOperations(t *testing.T) {
+	t.Parallel()
 	out := workspaceCatalog(chartCatalog(t), nil)
 	for _, e := range out.Frameworks {
 		if want := templateRendersOperations(t, e.Name); e.ReadsOperations != want {

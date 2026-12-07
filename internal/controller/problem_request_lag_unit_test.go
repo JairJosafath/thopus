@@ -104,6 +104,7 @@ func (w lagWorld) read(r *ProblemReconciler, known []model.Request, now time.Tim
 // round: not after a restart, which forgets what the Problem closed, and not
 // after a lag longer than the recheck.
 func TestAClosedItemTheSearchStillListsIsNoNewRequest(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 11, 13, 9, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
 		name     string
@@ -114,6 +115,7 @@ func TestAClosedItemTheSearchStillListsIsNoNewRequest(t *testing.T) {
 		{"Ask with the number still accepted (#161)", model.RequestsAsk, true},
 	} {
 		t.Run(tc.name+": after a restart", func(t *testing.T) {
+			t.Parallel()
 			w := newLagWorld(t, tc.mode)
 			closed, open := w.file("Skipped"), w.file("New")
 			if tc.accepted {
@@ -136,6 +138,7 @@ func TestAClosedItemTheSearchStillListsIsNoNewRequest(t *testing.T) {
 		})
 
 		t.Run(tc.name+": after a lag longer than the recheck", func(t *testing.T) {
+			t.Parallel()
 			w := newLagWorld(t, tc.mode)
 			n := w.file("Skipped")
 			if tc.accepted {
@@ -177,6 +180,7 @@ func TestAClosedItemTheSearchStillListsIsNoNewRequest(t *testing.T) {
 // tried again, nor its source read again, on every reconcile, but once per
 // suggestions recheck; the Requests condition says why all along.
 func TestACloseTheWorkflowRefusesWaitsForTheRecheck(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 11, 13, 9, 0, 0, 0, time.UTC)
 	w := newLagWorld(t, model.RequestsAsk)
 	n := w.file("Skipped")
@@ -254,6 +258,7 @@ func (f failingReader) IssueOpen(ctx context.Context, number int) (bool, error) 
 // why all along. A rate limit ends the pass's reads of items: the rest wait
 // for the recheck with it.
 func TestAFailedReadOfAnItemWaitsForTheRecheck(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 11, 13, 9, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
 		name string
@@ -269,6 +274,7 @@ func TestAFailedReadOfAnItemWaitsForTheRecheck(t *testing.T) {
 		{"a read of one item that fails waits alone (#245)", 1, ports.ReasonTrackerError, 3, []int{0, 2}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			w := newLagWorld(t, model.RequestsOn)
 			items := []int{w.file("One"), w.file("Two"), w.file("Three")}
 			refuse := map[int]string{0: tc.reason}
@@ -312,6 +318,7 @@ func TestAFailedReadOfAnItemWaitsForTheRecheck(t *testing.T) {
 // and its held close goes with it. Labelled again, and declined again, it is
 // closed on the next read, not left until the old refusal's recheck.
 func TestAHeldCloseGoesWithItsRequest(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 11, 13, 9, 0, 0, 0, time.UTC)
 	w := newLagWorld(t, model.RequestsAsk)
 	src := &w.problem.Spec.RequestSources[0]
@@ -364,6 +371,7 @@ func TestAHeldCloseGoesWithItsRequest(t *testing.T) {
 // nothing listed, leaves the held close of the first, which is not tried
 // again before its recheck.
 func TestAHeldCloseStaysWithItsOwnSource(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 11, 13, 9, 0, 0, 0, time.UTC)
 	tr := fake.NewIssueTracker()
 	tr.Project("ENG")

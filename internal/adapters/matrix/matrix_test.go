@@ -70,6 +70,7 @@ func space(t *testing.T, c *Client) (ports.ChatRoom, []ports.ChatRoom) {
 // linked both ways, with their aliases; a second pass finds them by ID or
 // by alias and makes nothing.
 func TestEnsureRoomMakesSpaceAndRoomsOnce(t *testing.T) {
+	t.Parallel()
 	c, hs, me := bot(t)
 	ctx := context.Background()
 	sp, rooms := space(t, c)
@@ -128,6 +129,7 @@ func TestEnsureRoomMakesSpaceAndRoomsOnce(t *testing.T) {
 
 // An alias held by a room the bot is not in is never taken over.
 func TestEnsureRoomAliasTaken(t *testing.T) {
+	t.Parallel()
 	c, hs, _ := bot(t)
 	stranger, _ := hs.NewUser("mallory")
 	hs.CreateRoomAs(stranger, "thopus-shop-general")
@@ -149,6 +151,7 @@ func TestEnsureRoomAliasTaken(t *testing.T) {
 }
 
 func TestInvite(t *testing.T) {
+	t.Parallel()
 	c, hs, _ := bot(t)
 	ctx := context.Background()
 	sp, _ := space(t, c)
@@ -195,6 +198,7 @@ func TestInvite(t *testing.T) {
 // an invite refuse the person alone (a ChatInviteRefusedError), and which
 // say the host could not be reached or took no token.
 func TestInviteRefusedOrUnreachable(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		status       int
 		code         string
@@ -221,6 +225,7 @@ func TestInviteRefusedOrUnreachable(t *testing.T) {
 		{status: http.StatusUnauthorized, code: "M_UNKNOWN_TOKEN", tokenRefused: true},
 	} {
 		t.Run(fmt.Sprintf("%d %s %s", tt.status, tt.code, tt.membership), func(t *testing.T) {
+			t.Parallel()
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 				if tt.membership != "" && strings.Contains(r.URL.Path, "/state/m.room.member/") {
@@ -254,6 +259,7 @@ func TestInviteRefusedOrUnreachable(t *testing.T) {
 // Send, Reply, Edit and React write the events Matrix clients read: a
 // notice with its HTML, a thread reply, a replacement and an annotation.
 func TestSendThreadEditReact(t *testing.T) {
+	t.Parallel()
 	c, hs, me := bot(t)
 	ctx := context.Background()
 	_, rooms := space(t, c)
@@ -308,6 +314,7 @@ func TestSendThreadEditReact(t *testing.T) {
 // thread roots and edits, and none of the bot's own; the next sync starts
 // where it left off.
 func TestSyncSince(t *testing.T) {
+	t.Parallel()
 	c, hs, _ := bot(t)
 	ctx := context.Background()
 	_, rooms := space(t, c)
@@ -351,6 +358,7 @@ func TestSyncSince(t *testing.T) {
 
 // An edit is read as its new text and the event it replaces.
 func TestSyncReadsEdits(t *testing.T) {
+	t.Parallel()
 	c, hs, _ := bot(t)
 	ctx := context.Background()
 	_, rooms := space(t, c)
@@ -389,6 +397,7 @@ func withoutTime(events []ports.ChatEvent) []ports.ChatEvent {
 // again with the same transaction ID, so a message is posted once; past the
 // retries it is an error.
 func TestRateLimitRetried(t *testing.T) {
+	t.Parallel()
 	c, hs, _ := bot(t)
 	ctx := context.Background()
 	_, rooms := space(t, c)
@@ -422,6 +431,7 @@ func TestRateLimitRetried(t *testing.T) {
 }
 
 func TestCredentialRefused(t *testing.T) {
+	t.Parallel()
 	hs := matrixtest.New(t)
 	unknown := rand.Text()
 	c, err := New(ports.ChatConfig{Address: hs.URL(), Token: unknown})

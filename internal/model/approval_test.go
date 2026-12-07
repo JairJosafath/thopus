@@ -31,6 +31,7 @@ var approvalExample = []ApprovalRule{
 }
 
 func TestMatchesPath(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		pattern, file string
 		want          bool
@@ -57,6 +58,7 @@ func TestMatchesPath(t *testing.T) {
 }
 
 func TestApprovalFor(t *testing.T) {
+	t.Parallel()
 	startSmall := []ApprovalRule{
 		{Paths: []string{"docs/", "*.md"}, Require: ApprovalNone},
 		{Require: ApprovalPerson},
@@ -126,6 +128,7 @@ func TestApprovalFor(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := ApprovalFor(tt.rules, tt.change)
 			if got.Require != tt.require || got.Rule != tt.rule || !strings.Contains(got.Why, tt.why) {
 				t.Errorf("ApprovalFor() = %+v, want %s by rule %d with %q", got, tt.require, tt.rule, tt.why)
@@ -135,6 +138,7 @@ func TestApprovalFor(t *testing.T) {
 }
 
 func TestApprovalRulesKey(t *testing.T) {
+	t.Parallel()
 	if key := ApprovalRulesKey(nil); key != "" {
 		t.Errorf("ApprovalRulesKey(nil) = %q, want none", key)
 	}
@@ -164,6 +168,7 @@ func TestApprovalRulesKey(t *testing.T) {
 }
 
 func TestApprovalNote(t *testing.T) {
+	t.Parallel()
 	person := ApprovalNeed{Require: ApprovalPerson, Why: "approval rule 1 (paths db/) asks for a person for db/x"}
 	none := ApprovalNeed{Require: ApprovalNone, Why: "approval rule 2 (labels kind/docs) asks for no review"}
 	tests := []struct {
@@ -189,6 +194,7 @@ func TestApprovalNote(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := ApprovalNote(tt.need, tt.by, tt.inChat, tt.reviewed)
 			if tt.wantNoNote != (got == "") || !strings.Contains(got, tt.want) {
 				t.Errorf("ApprovalNote() = %q, want %q", got, tt.want)
@@ -200,6 +206,7 @@ func TestApprovalNote(t *testing.T) {
 // A change's steps under its Crew's approval rules (#62): the wait comes
 // after the agents, and None skips them.
 func TestApprovalSteps(t *testing.T) {
+	t.Parallel()
 	done := func(result *RunResult) RunState { return RunState{Started: true, Done: true, Result: result} }
 	approved := done(&RunResult{Verdict: VerdictApprove, Summary: "Good."})
 	person := ApprovalNeed{Require: ApprovalPerson, Rule: 1, Why: "approval rule 1 (paths db/) asks for a person for db/x"}
@@ -284,6 +291,7 @@ func TestApprovalSteps(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || !strings.Contains(got.Message, tt.message) || got.Reason != tt.reason ||
 				got.Unreviewed != tt.unreviewed {
@@ -307,6 +315,7 @@ func TestApprovalSteps(t *testing.T) {
 
 // #92: the reviewer may raise what a change needs, never lower it.
 func TestRaisedByReviewer(t *testing.T) {
+	t.Parallel()
 	reviewer := ApprovalNeed{Require: ApprovalReviewer, Why: "no approval rule matches app.py"}
 	person := ApprovalNeed{Require: ApprovalPerson, Rule: 1, Why: "approval rule 1 (paths migrations/) asks for a person"}
 	none := ApprovalNeed{Require: ApprovalNone, Rule: 2, Why: "approval rule 2 (paths docs/) asks for no review"}
@@ -329,6 +338,7 @@ func TestRaisedByReviewer(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, raised := RaisedByReviewer(tt.need, tt.risk)
 			if got != tt.want || raised != got.Raised {
 				t.Errorf("RaisedByReviewer() = %+v, %v; want %+v", got, raised, tt.want)

@@ -27,6 +27,7 @@ import (
 // A round takes the requests let through; one that ends without applying
 // hands them back, and they start no round by themselves.
 func TestTakeAndReleaseRequests(t *testing.T) {
+	t.Parallel()
 	status := &factoryv1beta1.ProblemStatus{Round: 3, Requests: []factoryv1beta1.ProblemRequest{
 		{Repository: "o/r", Number: 1, Stage: model.RequestAccepted},
 		{Repository: "o/r", Number: 2, Stage: model.RequestWaiting},

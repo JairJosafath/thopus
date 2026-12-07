@@ -25,6 +25,7 @@ import (
 // and another provider under either is refused; any other address takes the
 // provider a person names, never one guessed from its name.
 func TestCheckAddressProvider269(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, hostname, provider string
 		// wantErr holds what the refusal says, or "" for none.
@@ -40,6 +41,7 @@ func TestCheckAddressProvider269(t *testing.T) {
 		{"#269 a subdomain of github.com is not github.com", "gist.github.com", "forgejo", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			err := CheckAddressProvider(tc.hostname, tc.provider)
 			switch {
 			case tc.wantErr == "" && err != nil:

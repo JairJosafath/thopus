@@ -31,6 +31,7 @@ func readyFacts() DeployFacts {
 }
 
 func TestNextDeploy(t *testing.T) {
+	t.Parallel()
 	deployed := func(target, version string) *DeployReport {
 		return &DeployReport{Target: target, Version: version, WantedVersion: version, Phase: DeployPhaseDeployed,
 			Health: DeployHealthHealthy}
@@ -233,6 +234,7 @@ func TestNextDeploy(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			f := readyFacts()
 			if tt.change != nil {
 				tt.change(&f)
@@ -254,6 +256,7 @@ func TestNextDeploy(t *testing.T) {
 }
 
 func TestDeployReadsState(t *testing.T) {
+	t.Parallel()
 	f := readyFacts()
 	if !DeployReadsState(f) {
 		t.Error("a ready entry with a release reads no state")
@@ -273,6 +276,7 @@ func TestDeployReadsState(t *testing.T) {
 }
 
 func TestDeployedCondition(t *testing.T) {
+	t.Parallel()
 	step := func(target, cause, message string) DeployStep {
 		return DeployStep{Report: DeployReport{Target: target, Version: "v1", Message: message}, Cause: cause}
 	}
@@ -302,6 +306,7 @@ func TestDeployedCondition(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			ok, reason, message := DeployedCondition(tt.steps)
 			if ok != tt.ok || reason != tt.reason || message != tt.message {
 				t.Errorf("DeployedCondition() = %v, %q, %q; want %v, %q, %q", ok, reason, message, tt.ok,
@@ -312,6 +317,7 @@ func TestDeployedCondition(t *testing.T) {
 }
 
 func TestDeployEvent(t *testing.T) {
+	t.Parallel()
 	report := func(phase, reason, version, wanted string) DeployReport {
 		return DeployReport{Target: "prod", Phase: phase, Reason: reason, Version: version, WantedVersion: wanted}
 	}
@@ -342,6 +348,7 @@ func TestDeployEvent(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			reason, said := DeployEvent(tt.prev, tt.next)
 			if reason != tt.reason || (reason == "") != (said == "") || !strings.Contains(said, tt.wantSaidIn) {
 				t.Errorf("DeployEvent() = %q, %q; want %q", reason, said, tt.reason)

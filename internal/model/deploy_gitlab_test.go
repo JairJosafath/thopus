@@ -26,6 +26,7 @@ import (
 // gitlab.com, a self-hosted instance's API is under its url, a relative URL
 // root included.
 func TestGitLabHostsOf(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, url string
 		want      GitLabHosts
@@ -39,6 +40,7 @@ func TestGitLabHostsOf(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := GitLabHostsOf(tt.url); got != tt.want {
 				t.Errorf("GitLabHostsOf(%q) = %+v, want %+v", tt.url, got, tt.want)
 			}
@@ -50,6 +52,7 @@ func TestGitLabHostsOf(t *testing.T) {
 // the files go to the package registry first, the release is made last in
 // one call, and a release or tag the factory didn't make is TagTaken.
 func TestNextGitLabStep(t *testing.T) {
+	t.Parallel()
 	const app, tag, commit = "ns/orders-cli", "orders-cli-v1.0.0", "abc123"
 	marker := ShipMarker(app, tag)
 	bin := ReleaseAsset{ID: 7, Name: "app_linux_amd64.tar.gz", Size: 100}
@@ -101,6 +104,7 @@ func TestNextGitLabStep(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := NextGitLabStep(tt.r, tt.have); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("NextGitLabStep() = %+v, want %+v", got, tt.want)
 			}
@@ -112,6 +116,7 @@ func TestNextGitLabStep(t *testing.T) {
 // wanted version's marked release is Deployed, a ship of it under way is
 // Deploying, else the app's newest marked release is what is out.
 func TestGitLabDeployState(t *testing.T) {
+	t.Parallel()
 	const app, prefix = "ns/orders-cli", "cli/"
 	release := func(tag, body string) TargetRelease {
 		return TargetRelease{TagName: tag, Body: body, URL: "https://gitlab.com/acme/orders/-/releases/" + tag}
@@ -150,6 +155,7 @@ func TestGitLabDeployState(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			tt.f.App, tt.f.TagPrefix = app, prefix
 			if got := GitLabDeployState(tt.f); got != tt.want {
 				t.Errorf("GitLabDeployState() = %+v, want %+v", got, tt.want)
@@ -159,6 +165,7 @@ func TestGitLabDeployState(t *testing.T) {
 }
 
 func TestGitLabSourceURL(t *testing.T) {
+	t.Parallel()
 	if got := GitLabSourceURL("", "acme/orders", "orders-api", "orders-api/v1.0.0"); got !=
 		"https://gitlab.com/acme/orders/-/tree/orders-api/v1.0.0/orders-api" {
 		t.Errorf("gitlab.com: %s", got)
@@ -175,6 +182,7 @@ func TestGitLabSourceURL(t *testing.T) {
 // path whose mode differs, since the Commits API reads the mode on chmod
 // alone.
 func TestGitLabSourceActions(t *testing.T) {
+	t.Parallel()
 	a := SourceFile{Path: "a.go", Mode: ModeFile, Blob: BlobSHA([]byte("a"))}
 	b := SourceFile{Path: "cmd/b.go", Mode: ModeFile, Blob: BlobSHA([]byte("b"))}
 	b2 := SourceFile{Path: "cmd/b.go", Mode: ModeFile, Blob: BlobSHA([]byte("b2"))}
@@ -200,6 +208,7 @@ func TestGitLabSourceActions(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := GitLabSourceActions(tt.want, tt.have); !reflect.DeepEqual(got, tt.actions) {
 				t.Errorf("got %v, want %v", got, tt.actions)
 			}
@@ -211,6 +220,7 @@ func TestGitLabSourceActions(t *testing.T) {
 // SourceUnsupported before any read (#1805), the done URL is GitLab's, and
 // no step carries the go install warning.
 func TestNextGitLabSourceStep(t *testing.T) {
+	t.Parallel()
 	a := SourceFile{Path: "a.go", Mode: ModeFile, Size: 1, Blob: BlobSHA([]byte("a"))}
 	files, err := NewSource(CI{}, []SourceFile{a}, "")
 	if err != nil {

@@ -38,6 +38,7 @@ spec:
 `
 
 func TestAWSStandardSupportsTheEC2Framework(t *testing.T) {
+	t.Parallel()
 	for _, e := range chartCatalog(t) {
 		if e.Name == "aws-ec2-ts" && !slices.Equal(e.SupportedTypes, []string{TypeService}) {
 			t.Errorf("aws-ec2-ts supports %v, want only %q", e.SupportedTypes, TypeService)
@@ -49,6 +50,7 @@ func TestAWSStandardSupportsTheEC2Framework(t *testing.T) {
 }
 
 func TestPlannerGuideStatesTheEC2Cue(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"An idea that asks for EC2, virtual machines or servers you run on AWS is a `service`",
@@ -61,6 +63,7 @@ func TestPlannerGuideStatesTheEC2Cue(t *testing.T) {
 }
 
 func TestServicePlansOnAWSEC2TS(t *testing.T) {
+	t.Parallel()
 	current := CurrentModel{Namespace: "notes", Problem: "notes", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- notes-api runs on EC2, so it is a service on aws-ec2-ts\n",

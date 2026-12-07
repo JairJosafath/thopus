@@ -25,6 +25,7 @@ import (
 // #2037: a blocked note that says the agent can't see its issue is the
 // runner's fault, not a blocker; a note on what the issue waits on is not one.
 func TestIssueUnseen(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		note string
 		want bool
@@ -55,6 +56,7 @@ func TestIssueUnseen(t *testing.T) {
 // #2037: the first Task on an issue whose agent couldn't see it costs no try;
 // any more do, so a runner that never shows the issue can't loop.
 func TestTryCounter(t *testing.T) {
+	t.Parallel()
 	var c TryCounter
 	got := []bool{c.Costs(true, false), c.Costs(false, true), c.Costs(false, true), c.Costs(false, false)}
 	if want := []bool{false, false, true, true}; !slices.Equal(got, want) {
@@ -63,6 +65,7 @@ func TestTryCounter(t *testing.T) {
 }
 
 func TestBlockedNote(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("waiting on engine ", 100)
 	tests := []struct {
 		name, summary, want string
@@ -100,6 +103,7 @@ func TestBlockedNote(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := BlockedNote(tt.summary)
 			if got != tt.want {
 				t.Errorf("BlockedNote(%q) = %q, want %q", tt.summary, got, tt.want)
@@ -115,6 +119,7 @@ func TestBlockedNote(t *testing.T) {
 }
 
 func TestClipWordsFromEnd(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, s string
 		n       int
@@ -131,6 +136,7 @@ func TestClipWordsFromEnd(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := ClipWordsFromEnd(tt.s, tt.n)
 			if got != tt.want {
 				t.Errorf("ClipWordsFromEnd(%q, %d) = %q, want %q", tt.s, tt.n, got, tt.want)
@@ -145,6 +151,7 @@ func TestClipWordsFromEnd(t *testing.T) {
 // #72: "nothing to do" is a result an agent states with its reason; a
 // summary that only says so, with no reason, is not one.
 func TestNothingNote(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, summary, want string
 	}{
@@ -164,6 +171,7 @@ func TestNothingNote(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := NothingNote(tt.summary); got != tt.want {
 				t.Errorf("NothingNote() = %q, want %q", got, tt.want)
 			}
@@ -181,6 +189,7 @@ func TestNothingNote(t *testing.T) {
 }
 
 func TestNoChangeError(t *testing.T) {
+	t.Parallel()
 	if got := NoChangeError(" \n "); got != NoChangeNoReason {
 		t.Errorf("empty summary: %q, want NoChangeNoReason", got)
 	}

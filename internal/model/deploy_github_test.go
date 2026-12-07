@@ -25,6 +25,7 @@ import (
 // (#1445, #1485): the wanted version's marked release decides, and Latest
 // moves back on a rollback only when another of the app's releases holds it.
 func TestGitHubDeployState(t *testing.T) {
+	t.Parallel()
 	const app = "ns/orders-cli"
 	release := func(id int64, tag string, draft bool, body string) TargetRelease {
 		return TargetRelease{ID: id, TagName: tag, Draft: draft, Body: body,
@@ -97,6 +98,7 @@ func TestGitHubDeployState(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			tt.f.App, tt.f.TakesLatest = app, !tt.noLatest
 			if !tt.bare {
 				tt.f.TagPrefix = "cli/"
@@ -109,6 +111,7 @@ func TestGitHubDeployState(t *testing.T) {
 }
 
 func TestGitHubReadsLatest(t *testing.T) {
+	t.Parallel()
 	const app = "ns/orders-cli"
 	published := TargetRelease{ID: 1, TagName: "v1.0.0", Body: ShipMarker(app, "v1.0.0")}
 	draft := TargetRelease{ID: 2, TagName: "v1.1.0", Draft: true, Body: ShipMarker(app, "v1.1.0")}
@@ -128,6 +131,7 @@ func TestGitHubReadsLatest(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := GitHubReadsLatest(tt.f); got != tt.want {
 				t.Errorf("GitHubReadsLatest() = %v, want %v", got, tt.want)
 			}
@@ -136,6 +140,7 @@ func TestGitHubReadsLatest(t *testing.T) {
 }
 
 func TestImageRepository(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, home, unit, tagPrefix, want string
 	}{
@@ -148,6 +153,7 @@ func TestImageRepository(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ImageRepository(tt.home, tt.unit, tt.tagPrefix); got != tt.want {
 				t.Errorf("ImageRepository(%q, %q, %q) = %q, want %q", tt.home, tt.unit, tt.tagPrefix, got,
 					tt.want)
@@ -159,6 +165,7 @@ func TestImageRepository(t *testing.T) {
 // #1605: a github target's url moves its API, uploads, site and registry to
 // the GitHub Enterprise Server; unset, they are github.com's and GHCR.
 func TestGitHubHostsOf(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		url  string
 		want GitHubHosts
@@ -179,6 +186,7 @@ func TestGitHubHostsOf(t *testing.T) {
 }
 
 func TestGitHubImageNotes(t *testing.T) {
+	t.Parallel()
 	const image = "ghcr.io/acme/shop/orders-api@sha256:abc"
 	tests := []struct {
 		name, notes, image, want string
@@ -190,6 +198,7 @@ func TestGitHubImageNotes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := GitHubImageNotes(tt.notes, tt.image); got != tt.want {
 				t.Errorf("GitHubImageNotes(%q, %q) = %q, want %q", tt.notes, tt.image, got, tt.want)
 			}
@@ -203,6 +212,7 @@ func TestGitHubImageNotes(t *testing.T) {
 // its Deployment builds one, and a release with none of the three is
 // ArtifactMissing.
 func TestReleaseShipment(t *testing.T) {
+	t.Parallel()
 	types := []string{TypeStaticSite, TypeService, TypeJob, TypeWorker, TypeMobileApp, TypeCLI, TypeExtension,
 		TypeOperator, TypeFunction}
 	deployments := []string{"", DeploymentK8sManifests, DeploymentGiteaRelease}
@@ -286,6 +296,7 @@ func TestReleaseShipment(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, problem := ReleaseShipment(tt.f)
 			if problem != tt.wantProblem {
 				t.Errorf("problem = %q, want %q", problem, tt.wantProblem)

@@ -51,6 +51,7 @@ func jobRunners(t *testing.T, handler http.HandlerFunc) ports.JobRunners {
 // WaitingJobs lists the organization's queued jobs a runner of the labels
 // could take, every page of them, oldest first (step 8).
 func TestWaitingJobs(t *testing.T) {
+	t.Parallel()
 	job := func(id int64, status string, labels ...string) string {
 		l, _ := json.Marshal(labels)
 		return fmt.Sprintf(`{"id":%d,"run_id":%d,"name":"check","status":%q,"labels":%s,"created_at":"2026-11-06T10:00:00Z",`+
@@ -110,6 +111,7 @@ func TestWaitingJobs(t *testing.T) {
 // token's call, and hands the machine the runner's own token alone (step
 // 8).
 func TestRegisterJobRunner(t *testing.T) {
+	t.Parallel()
 	var calls []string
 	var registered map[string]any
 	p := jobRunners(t, func(w http.ResponseWriter, r *http.Request) {

@@ -28,10 +28,12 @@ import (
 // GitProvider, and packages lands under spec as given; an entry without it
 // renders no spec.packages.
 func TestGitProvidersRenderPackages(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	ctx := t.Context()
 
 	t.Run("gitea.projects", func(t *testing.T) {
+		t.Parallel()
 		r := render(ctx, t, helm, catalogConfigMap, []string{catalogSource, seedSource},
 			"gitea.projects[0]="+project,
 			"gitea.projects[1].name=shop", "gitea.projects[1].packages.npm.scope=@acme",
@@ -55,6 +57,7 @@ func TestGitProvidersRenderPackages(t *testing.T) {
 	})
 
 	t.Run("gitProviders", func(t *testing.T) {
+		t.Parallel()
 		r := renderGitProviders(ctx, t, helm, "http://git.example:3000",
 			"gitProviders[1].packages.pypi.index=https://pypi.example/simple")
 		providers := gitProvidersOf(t, r.objects)

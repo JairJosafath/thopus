@@ -109,6 +109,7 @@ func planSpecTags() []string {
 }
 
 func TestPlannerGuideExamplePassesThePlanCheck(t *testing.T) {
+	t.Parallel()
 	files := guideExampleFiles(t, plannerGuideText)
 	if reason := checkGuideExample(files); reason != "" {
 		t.Fatalf("the example plan of PLANNER.md is refused:\n%s", reason)
@@ -122,6 +123,7 @@ func TestPlannerGuideExamplePassesThePlanCheck(t *testing.T) {
 }
 
 func TestPlannerGuideExampleOrdersItsIssues(t *testing.T) {
+	t.Parallel()
 	plan, err := ParsePlan(guideExampleFiles(t, plannerGuideText))
 	if err != nil {
 		t.Fatal(err)
@@ -142,6 +144,7 @@ func TestPlannerGuideExampleOrdersItsIssues(t *testing.T) {
 }
 
 func TestPlannerGuideShowsUses(t *testing.T) {
+	t.Parallel()
 	for _, want := range []string{"uses: [cel-lens-core]", "go get it at that version.",
 		"npm install --save-exact", "uv add"} {
 		if !strings.Contains(plannerGuideText, want) {
@@ -161,6 +164,7 @@ func TestPlannerGuideShowsUses(t *testing.T) {
 }
 
 func TestPlannerGuideExampleHasEveryField(t *testing.T) {
+	t.Parallel()
 	model := guideExampleFiles(t, plannerGuideText)[PlanModelFile]
 	for _, tag := range planSpecTags() {
 		if !regexp.MustCompile(`(?m)^\s+` + tag + `:|[{,] ?` + tag + `:`).MatchString(model) {
@@ -170,6 +174,7 @@ func TestPlannerGuideExampleHasEveryField(t *testing.T) {
 }
 
 func TestPlannerGuideExampleWithARenamedFieldIsRefused(t *testing.T) {
+	t.Parallel()
 	files := guideExampleFiles(t, plannerGuideText)
 	for _, tag := range planSpecTags() {
 		renamed := maps.Clone(files)
@@ -186,6 +191,7 @@ func TestPlannerGuideExampleWithARenamedFieldIsRefused(t *testing.T) {
 }
 
 func TestPlannerGuideGivesAgentsOnlyCriteriaTheyCanMeet(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"**Give agents only criteria they can meet.**",
@@ -211,6 +217,7 @@ func TestPlannerGuideGivesAgentsOnlyCriteriaTheyCanMeet(t *testing.T) {
 }
 
 func TestPlannerGuideAsksForNoTestThatStartsADesktopApp(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"**No test starts a desktop app.**",
@@ -230,6 +237,7 @@ func TestPlannerGuideAsksForNoTestThatStartsADesktopApp(t *testing.T) {
 // a cadence, how to mark it, and that a tending round marks nothing
 // (docs/plans/done/release-cadence.md, C8, C9).
 func TestPlannerGuideSaysWhatIsBigger(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"`release: now` (rule 9)",
@@ -249,6 +257,7 @@ func TestPlannerGuideSaysWhatIsBigger(t *testing.T) {
 }
 
 func TestPlannerGuideLeavesReleasingToTheFactory(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"**The factory makes the releases; plan only what goes in them.**",
@@ -270,6 +279,7 @@ func TestPlannerGuideLeavesReleasingToTheFactory(t *testing.T) {
 // that a system someone else runs is no Unit, which the factory never builds
 // (#1150), and how a round names the Problem's Domains (#1760).
 func TestPlannerGuideSaysAnOutsideSystemIsNoUnit(t *testing.T) {
+	t.Parallel()
 	for _, want := range []string{"is no Unit: the factory builds nothing for it",
 		"write `plan/domains.yaml`", "A Problem's Domains are picked once"} {
 		if !strings.Contains(strings.Join(strings.Fields(plannerGuideText), " "), want) {
@@ -281,6 +291,7 @@ func TestPlannerGuideSaysAnOutsideSystemIsNoUnit(t *testing.T) {
 // #1622: the guide tells the planner to prefer a Bundle of catalog.yaml, and
 // its example plan has a Unit on one and one on the sides.
 func TestPlannerGuidePrefersABundle(t *testing.T) {
+	t.Parallel()
 	for _, want := range []string{"**Use only the listed catalog, and prefer a Bundle.**",
 		"Its `bundles` list the namespace's", "`bundleRef` and none of `frameworkRef`",
 		"either `bundleRef` (rule 2) or `frameworkRef`", "never both"} {
@@ -311,6 +322,7 @@ func TestPlannerGuidePrefersABundle(t *testing.T) {
 
 // The guide's example writes context the plan check takes (#501).
 func TestPlannerGuideShowsContext(t *testing.T) {
+	t.Parallel()
 	plan, err := ParsePlan(guideExampleFiles(t, plannerGuideText))
 	if err != nil || len(plan.Context) == 0 {
 		t.Fatalf("PLANNER.md's example plan has no context: %v", err)
@@ -328,6 +340,7 @@ var reshapeExample = regexp.MustCompile("(?ms)^```yaml\n(reshapes:\n.*?)^```$")
 // #503: the guide shows a split, a merge and a move in the form the
 // operator reads, and says how each goes ahead.
 func TestPlannerGuideShowsReshape503(t *testing.T) {
+	t.Parallel()
 	m := reshapeExample.FindStringSubmatch(plannerGuideText)
 	if m == nil {
 		t.Fatal("PLANNER.md has no example of plan/reshape.yaml")
@@ -354,6 +367,7 @@ func TestPlannerGuideShowsReshape503(t *testing.T) {
 // #502: the guide tells the planner to start lean and gives the two reference
 // sizes, the first-app sample (one Unit) and the webshop (several).
 func TestPlannerGuideStartsLean(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, want := range []string{"## Start lean",
 		"**The first round makes one Unit** unless the idea names parts that need more",

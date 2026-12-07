@@ -48,6 +48,7 @@ func checkSteps(t *testing.T, standard, checks string) []checkStep {
 // after it depend on its answer, so the job, and the required "check" context,
 // always reports, whichever check it runs.
 func TestStandardChecksShareTheSkipStep(t *testing.T) {
+	t.Parallel()
 	var want checkStep
 	for _, standard := range skippingStandards {
 		for _, checks := range []string{model.ChecksEveryChange, model.ChecksBeforeRelease} {
@@ -95,6 +96,7 @@ func equalEnv(a, b map[string]string) bool {
 // checks it out the way the workflow does (one commit deep) and reads the
 // step's answer.
 func TestStandardCheckSkipsChangesThatTouchNoCode(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("no git")
 	}
@@ -142,6 +144,7 @@ func TestStandardCheckSkipsChangesThatTouchNoCode(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			root := t.TempDir()
 			origin := filepath.Join(root, "origin")
 			git(t, root, "init", "-q", "-b", "main", origin)

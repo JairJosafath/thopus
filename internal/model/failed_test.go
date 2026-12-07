@@ -27,6 +27,7 @@ import (
 const clearBody = "Add a CLI.\n\n## Acceptance criteria\n\n- [ ] `lens check` prints the result\n"
 
 func TestIsFailedIssue(t *testing.T) {
+	t.Parallel()
 	if !IsFailedIssue([]string{"kind/feature", LabelNeedsHuman}) {
 		t.Error("an issue labelled needs-human is not failed")
 	}
@@ -36,6 +37,7 @@ func TestIsFailedIssue(t *testing.T) {
 }
 
 func TestFailedReason(t *testing.T) {
+	t.Parallel()
 	at := func(m int) time.Time { return time.Date(2026, 10, 7, 12, m, 0, 0, time.UTC) }
 	failed := func(name string, m int, msg string) IssueTask {
 		return IssueTask{Name: name, Issue: 1, Failed: true, Message: msg, Created: at(m)}
@@ -85,6 +87,7 @@ func TestFailedReason(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			kind, reason, tries := FailedReason(1, tc.labels, tc.body, tc.tasks)
 			if kind != tc.kind || tries != tc.tries {
 				t.Errorf("kind, tries = %s, %d; want %s, %d (reason %q)", kind, tries, tc.kind, tc.tries, reason)
@@ -102,6 +105,7 @@ func TestFailedReason(t *testing.T) {
 }
 
 func TestParsePlanFailedAnswers(t *testing.T) {
+	t.Parallel()
 	files := map[string]string{PlanModelFile: happyModel, PlanChoicesFile: "- one\n",
 		PlanFailedFile: "- unit: cli\n  issue: 1\n  answer: retry\n  why: The engine's checker is merged.\n" +
 			"  clarify: |\n    Import the checker.\n- unit: cli\n  issue: 2\n  answer: close\n  why: Split.\n"}
@@ -142,6 +146,7 @@ func ask(number int, r *Recommendation) FailedAnswer {
 }
 
 func TestCheckFailedAnswers(t *testing.T) {
+	t.Parallel()
 	waiting := []FailedIssue{
 		{Unit: "cli", Number: 1, Kind: FailedTask},
 		{Unit: "cli", Number: 2, Kind: FailedMerged},
@@ -224,6 +229,7 @@ func TestCheckFailedAnswers(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := CheckFailedAnswers(tc.answers, waiting)
 			if len(got) != len(tc.want) {
 				t.Fatalf("refusals = %v, want %d", got, len(tc.want))
@@ -238,6 +244,7 @@ func TestCheckFailedAnswers(t *testing.T) {
 }
 
 func TestClarifiedBody(t *testing.T) {
+	t.Parallel()
 	if got := ClarifiedBody("Add a CLI.\n", 2, "  "); got != "Add a CLI.\n" {
 		t.Errorf("no clarification: %q", got)
 	}
@@ -256,6 +263,7 @@ func TestClarifiedBody(t *testing.T) {
 
 // #976: a close the Git host refuses for an open dependency says so.
 func TestCloseRefused(t *testing.T) {
+	t.Parallel()
 	comment := CloseRefusedComment(FailedAnswer{Answer: AnswerClose, Why: "The prompt\ndrops it."}, "lens", 91, false,
 		[]string{"#378", "lens/web#2"})
 	for _, s := range []string{"Problem `lens`'s round 91 answered this with close", "it waits on #378, lens/web#2",
@@ -287,6 +295,7 @@ func TestCloseRefused(t *testing.T) {
 }
 
 func TestFailedComment(t *testing.T) {
+	t.Parallel()
 	prompts := []string{"Try the CLI again now that\nthe checker is merged."}
 	retry := FailedComment(FailedAnswer{Answer: AnswerRetry, Why: "The prompt says so.", Clarify: "Import it."},
 		"lens", 2, false, prompts, []string{"lens-cli#4"})
@@ -318,6 +327,7 @@ func TestFailedComment(t *testing.T) {
 
 // The guide's plan/failed.yaml example parses and is accepted.
 func TestPlannerGuideFailedExample(t *testing.T) {
+	t.Parallel()
 	start := strings.Index(plannerGuideText, "- unit: cel-lens-cli")
 	end := strings.Index(plannerGuideText[start:], "```")
 	if start < 0 || end < 0 {
@@ -335,6 +345,7 @@ func TestPlannerGuideFailedExample(t *testing.T) {
 }
 
 func TestWorkspaceFailed(t *testing.T) {
+	t.Parallel()
 	got, err := marshalDocument(workspaceFailed([]FailedIssue{
 		{Unit: "web", Number: 2, Title: "Add\nalt text", Kind: FailedPerson, Reason: "Handed back by a person; see the issue.",
 			Body: clearBody, URL: "http://gitea/apps/web/issues/2"},
@@ -358,6 +369,7 @@ func TestWorkspaceFailed(t *testing.T) {
 }
 
 func TestProblemWorkspaceFailed(t *testing.T) {
+	t.Parallel()
 	failed := []FailedIssue{{Unit: "cli", Number: 1, Title: "The CLI", Kind: FailedTask,
 		Reason: "Task `cli-1` failed: no changes", Tries: 1, Body: "Add a CLI.\n"}}
 	files, err := ProblemWorkspaceFiles(ProblemWorkspace{Problem: "todo", Idea: "A todo list", GitProvider: "gitea",
@@ -392,6 +404,7 @@ func TestProblemWorkspaceFailed(t *testing.T) {
 }
 
 func TestFailedMessage(t *testing.T) {
+	t.Parallel()
 	cli := FailedIssue{Unit: "cli", Number: 1, Title: "The\nCLI", Kind: FailedTask,
 		Reason: "Task `cli-1` failed: Failed after 3 rounds: the agent made no changes."}
 	for _, tc := range []struct {
@@ -416,6 +429,7 @@ func TestFailedMessage(t *testing.T) {
 // An unquoted why or clarify with " #" in it is cut there, as YAML reads the
 // rest as a comment; the plan is refused rather than the text shortened (#630).
 func TestPlanTextCutByAComment(t *testing.T) {
+	t.Parallel()
 	const full = "Its only change, #136, already shipped in v0.2.0."
 	ask := func(why string) string {
 		return "- unit: engine\n  issue: 158\n  answer: ask   # or wait\n  why: It needs you.\n" +
@@ -439,6 +453,7 @@ func TestPlanTextCutByAComment(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			plan, err := ParseTendPlan(map[string]string{PlanFailedFile: tc.failed})
 			if tc.refused != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.refused) {

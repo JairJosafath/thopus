@@ -39,6 +39,7 @@ spec:
 `
 
 func TestAWSStandardSupportsTheStaticSiteFramework(t *testing.T) {
+	t.Parallel()
 	var site, standard *CatalogEntry
 	for _, e := range chartCatalog(t) {
 		switch e.Side + " " + e.Name {
@@ -63,6 +64,7 @@ func TestAWSStandardSupportsTheStaticSiteFramework(t *testing.T) {
 }
 
 func TestPlannerGuideStatesTheStaticSiteOnAWSCue(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"An idea that asks for a website or web page on AWS, S3 or CloudFront is a `static-site`",
@@ -75,6 +77,7 @@ func TestPlannerGuideStatesTheStaticSiteOnAWSCue(t *testing.T) {
 }
 
 func TestStaticSitePlansOnAWSStaticSiteTS(t *testing.T) {
+	t.Parallel()
 	current := CurrentModel{Namespace: "bakery", Problem: "bakery", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- bakery-site is a website on CloudFront, so it is a static-site on aws-static-site-ts\n",

@@ -18,6 +18,8 @@ linters:
     - modernize
     - misspell
     - nakedret
+    # Every test runs in parallel; one that must not says why (#537).
+    - paralleltest
     - prealloc
     - revive
     - staticcheck

@@ -42,6 +42,7 @@ const minProbeTimeout = 5
 // TestProbesWaitForABusyHost fails when a probe of the controller-manager or
 // the UI, in the chart or in config/, waits less than minProbeTimeout.
 func TestProbesWaitForABusyHost(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out, err := exec.Command(helm, "template", release, chartDir, "--namespace", releaseNS).Output()
 	if err != nil {

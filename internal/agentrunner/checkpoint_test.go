@@ -23,11 +23,9 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 )
@@ -56,25 +54,27 @@ func hangingClaude(n int) int {
 }
 
 // interruptedRun runs an implement job on a stand-in Claude Code that hangs
-// mid-session, and sends thopus-agent's process SIGTERM, as the kubelet does when
-// it stops the sandbox's pod. It returns the repository, the checkpoint
-// directory, the stand-in's log directory and the result.
+// mid-session, and ends its context, as thopus-agent's SIGTERM handler does
+// when the kubelet stops the sandbox's pod. It returns the repository, the
+// checkpoint directory, the stand-in's log directory and the result. It
+// cancels the context rather than signal the test binary, which would end
+// every other test's run too (#537).
 func interruptedRun(t *testing.T) (url, checkpoints, log string, result Result) {
 	t.Helper()
 	url = bareRepo(t, map[string]string{"README.md": "hi\n"})
 	checkpoints = t.TempDir()
-	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	agent, log := standInAgent(t, "hang")
 	agent.SessionIDs = true
 	job := testJob(t, url, RoleImplement, 1)
 	job.CheckpointDir, job.Model = checkpoints, "claude-opus-5-5"
+	claudeConfig(t, &job, &agent)
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
+	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 	go func() {
 		for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); {
 			if _, err := os.Stat(filepath.Join(log, "started-1")); err == nil {
-				_ = syscall.Kill(os.Getpid(), syscall.SIGTERM)
+				stop()
 				return
 			}
 			time.Sleep(20 * time.Millisecond)
@@ -111,6 +111,7 @@ func writeCheckpoint(t *testing.T, dir string, cp checkpoint) {
 // Step 11 of docs/plans/done/self-hosting.md: SIGTERM mid-session ends the session
 // as before, then leaves a hard checkpoint of the run, and pushes nothing.
 func TestSIGTERMMidSessionLeavesAHardCheckpoint(t *testing.T) {
+	t.Parallel()
 	url, checkpoints, log, result := interruptedRun(t)
 	if !result.Interrupted || result.Commit != "" || result.ResumedFrom != "" {
 		t.Errorf("Run() = %+v, want an interrupted run that pushed nothing", result)
@@ -191,6 +192,7 @@ func (a stoppedWorkAgent) Run(ctx context.Context, dir, prompt string) (string, 
 }
 
 func TestRunGoesOnFromAHardCheckpoint(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		// edit changes the saved checkpoint before the next pod starts.
@@ -214,6 +216,7 @@ func TestRunGoesOnFromAHardCheckpoint(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			url, checkpoints, _, _ := interruptedRun(t)
 			if tt.edit != nil {
 				cp := readCheckpoint(t, checkpoints)
@@ -267,6 +270,7 @@ func TestRunGoesOnFromAHardCheckpoint(t *testing.T) {
 }
 
 func TestCheckpointAddsThePodsUsageToTheRuns(t *testing.T) {
+	t.Parallel()
 	cost := func(n int64) *int64 { return &n }
 	from := &checkpoint{Handoffs: []int64{120000}, CostMilliUSD: cost(300)}
 	var cp checkpoint
@@ -285,6 +289,7 @@ func TestCheckpointAddsThePodsUsageToTheRuns(t *testing.T) {
 // and left the tree clean), git refuses an empty bundle; it then holds that
 // commit alone, and a fresh clone still restores from it.
 func TestCheckpointBundleOfACommitTheRemoteHas(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	dir := filepath.Join(t.TempDir(), "repo")
 	if out, err := exec.Command("git", "clone", "--quiet", url, dir).CombinedOutput(); err != nil {

@@ -24,6 +24,7 @@ import (
 // TestArgoCDRepoURL covers docs/plans/done/k8s-deploy.md's decision 9 (#1590): the
 // Git host's address as the other cluster sees it replaces the clone URL's.
 func TestArgoCDRepoURL(t *testing.T) {
+	t.Parallel()
 	clone := "http://gitea-http.gitea.svc.cluster.local:3000/acme/orders-api.git"
 	tests := []struct {
 		name, gitURL, want, wantErr string
@@ -37,6 +38,7 @@ func TestArgoCDRepoURL(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, err := ArgoCDRepoURL(clone, tt.gitURL)
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -55,6 +57,7 @@ func TestArgoCDRepoURL(t *testing.T) {
 // repository and digest below the imageRegistry, path included, under the
 // nested layout, and only its name under the flat one (#1770).
 func TestArgoCDImageCopyOf(t *testing.T) {
+	t.Parallel()
 	const image = "gitea.gitea.svc.cluster.local:3000/acme/orders-api@sha256:abc"
 	tests := []struct {
 		name, image, registry, layout string
@@ -86,6 +89,7 @@ func TestArgoCDImageCopyOf(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, err := ArgoCDImageCopyOf(tt.image, tt.registry, tt.layout)
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {

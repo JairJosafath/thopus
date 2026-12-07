@@ -36,6 +36,7 @@ var commands = map[string]func(context.Context, nocluster.Env, *nocluster.Model)
 // scheme's default port left out. A scheme, userinfo or port never makes
 // another host the same one.
 func TestHost268(t *testing.T) {
+	t.Parallel()
 	for raw, want := range map[string]string{
 		"git.example.com":                            "git.example.com",
 		"https://git.example.com":                    "git.example.com",
@@ -73,6 +74,7 @@ func TestHost268(t *testing.T) {
 // like the credential's host are refused the same way; one holding the
 // credential's host as its user is refused for holding a user.
 func TestOtherHostRefused268(t *testing.T) {
+	t.Parallel()
 	for _, from := range []string{"THOPUS_GIT_TOKEN", "git credential fill"} {
 		for _, url := range []string{
 			"https://git.example.org",
@@ -83,6 +85,7 @@ func TestOtherHostRefused268(t *testing.T) {
 		} {
 			for name, command := range commands {
 				t.Run(from+" "+url+" "+name, func(t *testing.T) {
+					t.Parallel()
 					w := newWorld(t)
 					host, _ := nocluster.Host(w.vars[nocluster.HostVar])
 					hostname, _, _ := strings.Cut(host, ":")
@@ -125,6 +128,7 @@ func TestOtherHostRefused268(t *testing.T) {
 // remote; with neither, each command refuses before any request, saying to
 // set THOPUS_GIT_HOST, and git credential fill is never asked.
 func TestNoCredentialHost268(t *testing.T) {
+	t.Parallel()
 	for name, command := range commands {
 		w := newWorld(t)
 		delete(w.vars, nocluster.HostVar)
@@ -150,6 +154,7 @@ func TestNoCredentialHost268(t *testing.T) {
 // the credential reaches that host only; git credential fill is asked for
 // that host alone.
 func TestModelsHostScaffolds268(t *testing.T) {
+	t.Parallel()
 	for name, set := range map[string]func(w *world, host string){
 		"THOPUS_GIT_HOST": func(*world, string) {},
 		"THOPUS_GIT_HOST in upper case": func(w *world, host string) {
@@ -173,6 +178,7 @@ func TestModelsHostScaffolds268(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			w := newWorld(t)
 			sample, err := nocluster.Host(w.provider().Spec.URL)
 			if err != nil {
@@ -209,6 +215,7 @@ func TestModelsHostScaffolds268(t *testing.T) {
 // #268: a template on another host than the credential's is fetched
 // without it; one on the credential's host gets it.
 func TestTemplateOnAnotherHost268(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	host, _ := nocluster.Host(w.vars[nocluster.HostVar])
 	moved := "https://templates.example.org/" + w.m.Objects.Frameworks[0].Name
@@ -261,6 +268,7 @@ func TestTemplateOnAnotherHost268(t *testing.T) {
 // credential's host whose url holds a user is fetched without it, while
 // the other templates on that host get it.
 func TestScaffoldFetchesThroughTemplatesFor268(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	host, _ := nocluster.Host(w.vars[nocluster.HostVar])
 	withUser := "http://" + w.provider().Spec.Owner + "@" + host + "/templates/" + w.m.Objects.Frameworks[0].Name
@@ -290,6 +298,7 @@ func TestScaffoldFetchesThroughTemplatesFor268(t *testing.T) {
 // refuses a THOPUS_GIT_HOST with a user or password in it, or an origin
 // remote naming no host, quoting neither.
 func TestCredentialHost268(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	secret := rand.Text()
 	env := func(host string) func(string) string {
@@ -370,6 +379,7 @@ func sentNothing(t *testing.T, w *world, err error, secrets ...string) {
 // its lower case and the name a resolver dials can differ. Its xn-- form
 // is a host like any other.
 func TestHostOutsideASCII268(t *testing.T) {
+	t.Parallel()
 	for _, raw := range []string{"https://GİT.example.com", "https://Kitchen.example",
 		"https://G%C4%B0T.example.com", "https://ｇit.example.com", "https://git.example.com。",
 		"gİt.example.com"} {
@@ -387,11 +397,13 @@ func TestHostOutsideASCII268(t *testing.T) {
 // credential fill alike: no GitHost built, no template fetched, git
 // credential fill never asked.
 func TestHostOutsideASCIIRefused268(t *testing.T) {
+	t.Parallel()
 	for _, from := range []string{nocluster.TokenVar, "git credential fill"} {
 		for _, form := range []string{"İ", "%C4%B0"} {
 			for _, in := range []string{"url", nocluster.HostVar} {
 				for name, command := range commands {
 					t.Run(from+" "+form+" "+in+" "+name, func(t *testing.T) {
+						t.Parallel()
 						w := newWorld(t)
 						if in == nocluster.HostVar {
 							w.vars[nocluster.HostVar] = strings.ReplaceAll(w.vars[nocluster.HostVar], "i", form)
@@ -420,6 +432,7 @@ func TestHostOutsideASCIIRefused268(t *testing.T) {
 // GitProvider url on http without that, or on any other scheme, is refused
 // before any request, naming THOPUS_GIT_HOST=http:// as the way.
 func TestSchemeOfTheCredential268(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	for name, set := range map[string]func(w *world, host, hostname string){
 		"#268 http with a bare THOPUS_GIT_HOST": func(w *world, host, _ string) {
@@ -522,6 +535,7 @@ func TestSchemeOfTheCredential268(t *testing.T) {
 // request, without reading the origin remote. Without the token, git
 // credential fill is asked for the origin remote's host.
 func TestTokenNeedsItsHost268(t *testing.T) {
+	t.Parallel()
 	for name, command := range commands {
 		w := newWorld(t)
 		host, _ := nocluster.Host(w.provider().Spec.URL)
@@ -553,6 +567,7 @@ func TestTokenNeedsItsHost268(t *testing.T) {
 // #268: a GitProvider url holding a user or password is refused before any
 // request, quoting neither: a credential never sits in a model file.
 func TestUserInfoInTheURLRefused268(t *testing.T) {
+	t.Parallel()
 	for name, command := range commands {
 		w := newWorld(t)
 		secret := rand.Text()
@@ -569,6 +584,7 @@ func TestUserInfoInTheURLRefused268(t *testing.T) {
 // for any: a second GitProvider on another host refuses the command before
 // the helper is asked for the first.
 func TestEveryProviderCheckedFirst268(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	delete(w.vars, nocluster.TokenVar)
 	w.run.out = "password=" + w.token + "\n"

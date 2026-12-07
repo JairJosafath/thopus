@@ -22,6 +22,7 @@ import (
 )
 
 func TestUnitContextText(t *testing.T) {
+	t.Parallel()
 	c := UnitContext{
 		Unit: ContextUnit{Name: "vscode-extension", DisplayName: "Tools for VS Code", Type: "extension",
 			Description: "CEL in the editor."},
@@ -44,6 +45,7 @@ Uses:
 }
 
 func TestUnitContextTextMinimal(t *testing.T) {
+	t.Parallel()
 	c := UnitContext{Unit: ContextUnit{Name: "app", Type: "service"}}
 	if got, want := c.Text(), "Application: app (service)"; got != want {
 		t.Errorf("Text() = %q, want %q", got, want)

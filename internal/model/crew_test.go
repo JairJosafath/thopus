@@ -26,6 +26,7 @@ import (
 const criteria = "## Goal\n\nDo it.\n\n## Acceptance criteria\n\n- [ ] It works\n"
 
 func TestMissingAcceptanceCriteria(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, body, want string
 	}{
@@ -41,6 +42,7 @@ func TestMissingAcceptanceCriteria(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := MissingAcceptanceCriteria(tt.body)
 			if got != "" {
 				// The refusal shows a checklist that would pass, so a person fixes it in one go.
@@ -57,6 +59,7 @@ func TestMissingAcceptanceCriteria(t *testing.T) {
 }
 
 func TestNextCrewStep(t *testing.T) {
+	t.Parallel()
 	ready := func(n int, blockers ...string) Issue {
 		return Issue{Number: n, Title: "Issue", Body: criteria, OpenBlockers: blockers}
 	}
@@ -374,6 +377,7 @@ func TestNextCrewStep(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextCrewStep("cel-ls", tt.facts)
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("NextCrewStep()\n got %+v\nwant %+v", got, tt.want)
@@ -383,6 +387,7 @@ func TestNextCrewStep(t *testing.T) {
 }
 
 func TestRouteAgents(t *testing.T) {
+	t.Parallel()
 	routes := []AgentRoute{
 		{Label: "security", Reviewer: "opus"},
 		{Label: "kind/docs", Implementer: "haiku", Reviewer: "sonnet"},
@@ -402,6 +407,7 @@ func TestRouteAgents(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			implementer, reviewer := RouteAgents(routes, tt.labels)
 			if implementer != tt.implementer || reviewer != tt.reviewer {
 				t.Errorf("RouteAgents(%v) = %q, %q, want %q, %q", tt.labels, implementer, reviewer,
@@ -415,6 +421,7 @@ func TestRouteAgents(t *testing.T) {
 }
 
 func TestIssueTaskName(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("c", 60)
 	tests := []struct {
 		unit           string
@@ -433,6 +440,7 @@ func TestIssueTaskName(t *testing.T) {
 }
 
 func TestIssueGoal(t *testing.T) {
+	t.Parallel()
 	got := IssueGoal(3, "Locate CEL in YAML", "## Goal\nFind it.\n")
 	want := "Issue #3: Locate CEL in YAML\n\n## Goal\nFind it."
 	if got != want {

@@ -62,6 +62,7 @@ var contextAPI = []string{"ContextDir", "PlanContextDir", "SlicesDir", "ContextF
 	"SlicePath"}
 
 func TestWorkKindsReadNoProblemNorItsContext(t *testing.T) {
+	t.Parallel()
 	entries, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatal(err)
@@ -112,6 +113,7 @@ func TestWorkKindsReadNoProblemNorItsContext(t *testing.T) {
 // The guard sees through a chain of calls, and a field of a Problem's type
 // (#501).
 func TestWorkKindsGuardFollowsCalls(t *testing.T) {
+	t.Parallel()
 	src := `package p
 import api "example.com/x/api/v1beta1"
 type R struct{ p *api.Problem }

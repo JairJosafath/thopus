@@ -30,6 +30,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"go.yaml.in/yaml/v3"
@@ -324,8 +325,10 @@ var templateCombos = []struct {
 }
 
 func TestEveryTemplateRenders(t *testing.T) {
+	t.Parallel()
 	for _, c := range templateCombos {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			layers, result := renderCombo(t, c.typ, c.layers)
 			for _, p := range result.Files.Paths() {
 				if ext := path.Ext(p); ext != ".yaml" && ext != ".yml" {
@@ -345,6 +348,7 @@ func TestEveryTemplateRenders(t *testing.T) {
 // python-fastapi's Deployment loads OIDC_ISSUER and OIDC_AUDIENCE from
 // ConfigMap <container>-auth, which only python-fastapi gets (#1540).
 func TestK8sManifestsFollowsTheFramework(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		framework, typ string
 		standard       string
@@ -384,6 +388,7 @@ func TestK8sManifestsFollowsTheFramework(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(strings.TrimSuffix(c.framework+"+"+c.connector, "+"), func(t *testing.T) {
+			t.Parallel()
 			sides := []side{{model.SideFramework, c.framework}}
 			if c.standard != "" {
 				sides = append(sides, side{model.SideStandard, c.standard})
@@ -434,6 +439,7 @@ func TestK8sManifestsFollowsTheFramework(t *testing.T) {
 // app/db.py, a /readyz that runs SELECT 1, its tests and psycopg's pool only
 // when the Unit has the postgres Connector (#1472).
 func TestFastAPIConnectsOnlyWithPostgres(t *testing.T) {
+	t.Parallel()
 	files := map[string][]string{
 		"app/db.py":          {"ConnectionPool(", `"SELECT 1"`, "PGPASSWORD"},
 		"app/main.py":        {"db.open_pool()", `@app.get("/readyz")`, "db.ping(pool)", "status_code = 503"},
@@ -469,6 +475,7 @@ func TestFastAPIConnectsOnlyWithPostgres(t *testing.T) {
 // postgres Connector, writes app/logs.py, installs its request logger and
 // carries the tests that show one JSON line per request (#1473).
 func TestFastAPILogsJSONLines(t *testing.T) {
+	t.Parallel()
 	files := map[string][]string{
 		"app/logs.py":        {"class JSONFormatter", `"LOG_LEVEL"`, `REQUEST_ID_HEADER = "X-Request-Id"`, "access.disabled = True", "request.url.path"},
 		"app/main.py":        {"logs.configure()", `app.middleware("http")(logs.log_request)`},
@@ -490,6 +497,7 @@ func TestFastAPILogsJSONLines(t *testing.T) {
 // postgres, writes app/auth.py, puts every route but the probes behind it,
 // refuses to start without an issuer and tests the token cases (#1474).
 func TestFastAPIVerifiesABearerJWT(t *testing.T) {
+	t.Parallel()
 	files := map[string][]string{
 		"app/auth.py":        {`ALGORITHMS = ["RS256", "ES256"]`, `"WWW-Authenticate": "Bearer"`, "OIDC_ISSUER", "OIDC_AUDIENCE", "AUTH_DISABLED"},
 		"app/main.py":        {"api = APIRouter(dependencies=[Depends(auth.verified_claims)])", "app.state.verifier = auth.from_env()", `@app.get("/healthz")`, "app.include_router(api)"},
@@ -522,6 +530,7 @@ func TestFastAPIVerifiesABearerJWT(t *testing.T) {
 // the Deployment; the kustomization lists it, and small's compute.yaml
 // patches the Job.
 func TestK8sManifestsRunsAJob(t *testing.T) {
+	t.Parallel()
 	var combo []side
 	for _, c := range templateCombos {
 		if c.name == "python job on kubernetes" {
@@ -572,6 +581,7 @@ func TestK8sManifestsRunsAJob(t *testing.T) {
 }
 
 func TestK8sManifestsBuildsItsImageOnRelease(t *testing.T) {
+	t.Parallel()
 	_, result := renderCombo(t, "service", []side{
 		{model.SideFramework, "python-fastapi"},
 		{model.SideDeployment, "k8s-manifests"},
@@ -593,6 +603,7 @@ func TestK8sManifestsBuildsItsImageOnRelease(t *testing.T) {
 // the root builds the folder a <folder>/vX.Y.Z tag names, on each CI
 // system, and finds the tag's release by its escaped name.
 func TestK8sManifestsBuildsTheTaggedFolder270(t *testing.T) {
+	t.Parallel()
 	for ci, want := range map[string][]string{
 		model.CIGitHubActions: {`tags: ["v*", "**/v*"]`, `case $TAG in */*) dir=${TAG%/*} ;; esac`,
 			`if [ ! -f "$dir/Dockerfile" ]; then`, `"$dir"`, `$(jq -rn --arg t "$TAG" '$t | @uri')`},
@@ -631,6 +642,7 @@ func TestK8sManifestsBuildsTheTaggedFolder270(t *testing.T) {
 // registry in make dist's IMG, and that a CLI's release has no image job
 // (#1458).
 func TestGiteaReleaseBuildsAnOperatorsImage(t *testing.T) {
+	t.Parallel()
 	const workflow = ".gitea/workflows/release.yaml"
 	_, result := renderCombo(t, "operator", []side{
 		{model.SideFramework, "go-kubebuilder"},
@@ -725,6 +737,7 @@ func TestGiteaReleaseBuildsAnOperatorsImage(t *testing.T) {
 // whose cache a pull request's job writes: the signed release files must not
 // link what a job planted there (#1141). The image job stays on image.
 func TestGiteaReleaseRunsOnGoRelease(t *testing.T) {
+	t.Parallel()
 	const workflow = ".gitea/workflows/release.yaml"
 	var n int
 	for _, c := range templateCombos {
@@ -733,6 +746,7 @@ func TestGiteaReleaseRunsOnGoRelease(t *testing.T) {
 		}
 		n++
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			_, result := renderCombo(t, c.typ, c.layers)
 			f, ok := result.Files[workflow]
 			if !ok {
@@ -767,6 +781,7 @@ func TestGiteaReleaseRunsOnGoRelease(t *testing.T) {
 // host's ROOT_URL stays out of the image host, the repository is lowercased,
 // and a digest that is not sha256: plus 64 hex fails the step before make.
 func TestGiteaReleaseNamesTheImageAsTheOperatorPushesIt(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("sh"); err != nil {
 		t.Skip("no sh")
 	}
@@ -840,6 +855,7 @@ func TestGiteaReleaseNamesTheImageAsTheOperatorPushesIt(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			dir := t.TempDir()
 			bin := filepath.Join(dir, "bin")
 			got := filepath.Join(dir, "make.args")
@@ -903,6 +919,7 @@ func TestGiteaReleaseNamesTheImageAsTheOperatorPushesIt(t *testing.T) {
 // apply the manifests, for the Unit, with the files the other layers
 // wrote and the Framework's port and probes.
 func TestK8sManifestsWritesItsREADME(t *testing.T) {
+	t.Parallel()
 	cases := map[string]struct {
 		want  []string
 		never []string
@@ -973,6 +990,7 @@ func TestK8sManifestsWritesItsREADME(t *testing.T) {
 		}
 		delete(cases, c.name)
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			_, result := renderCombo(t, c.typ, c.layers)
 			readme, ok := result.Files["deploy/k8s/README.md"]
 			if !ok {
@@ -996,6 +1014,7 @@ func TestK8sManifestsWritesItsREADME(t *testing.T) {
 // how to check it with make dist and what to do when a run fails, with the
 // version file the Standard's make dist checks the tag against.
 func TestGiteaReleaseWritesReleasingGuide(t *testing.T) {
+	t.Parallel()
 	common := []string{
 		"# Releasing sample-app",
 		"git tag v0.2.0",
@@ -1048,6 +1067,7 @@ func TestGiteaReleaseWritesReleasingGuide(t *testing.T) {
 		}
 		delete(cases, c.name)
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			_, result := renderCombo(t, c.typ, c.layers)
 			f, ok := result.Files["RELEASING.md"]
 			if !ok {
@@ -1073,12 +1093,14 @@ func TestGiteaReleaseWritesReleasingGuide(t *testing.T) {
 // fails". Every Framework's render is checked: python-cli's and go-cli's go
 // unchecked by a Standard, and the operator's adds an item.
 func TestGiteaReleaseGuideSeparatesLooseListItems(t *testing.T) {
+	t.Parallel()
 	watch := regexp.MustCompile("may push `v\\*` tags\\.\\n\\n[34]\\. Watch the run")
 	for _, c := range templateCombos {
 		if !slices.ContainsFunc(c.layers, func(s side) bool { return s.Name == "gitea-release" }) {
 			continue
 		}
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			_, result := renderCombo(t, c.typ, c.layers)
 			f, ok := result.Files["RELEASING.md"]
 			if !ok {
@@ -1116,6 +1138,7 @@ func TestGiteaReleaseGuideSeparatesLooseListItems(t *testing.T) {
 // GOPROXY list of the registry, then the public proxy, would ask the public one
 // for a module the registry lacks: the go command goes on after a 404.
 func TestGoStandardCIKeepsFactoryModulesOffPublicProxies(t *testing.T) {
+	t.Parallel()
 	_, result := renderCombo(t, "cli", []side{
 		{model.SideFramework, "go-cli"},
 		{model.SideStandard, "go-standard"},
@@ -1171,8 +1194,10 @@ func TestGoStandardCIKeepsFactoryModulesOffPublicProxies(t *testing.T) {
 // and ts-standard's `make dist` help name that file, never the unscoped
 // <container>-<version>.tgz (#1695).
 func TestNodeCLINamesItsPackageUnderTheScope(t *testing.T) {
+	t.Parallel()
 	for _, scope := range []string{"@thopus", "@acme"} {
 		t.Run(scope, func(t *testing.T) {
+			t.Parallel()
 			in, layers := loadCombo(t, "cli", []side{
 				{model.SideFramework, "node-cli"},
 				{model.SideStandard, "ts-standard"},
@@ -1232,6 +1257,7 @@ func TestNodeCLINamesItsPackageUnderTheScope(t *testing.T) {
 // before the step that installs (#1231). The step is one text in all four,
 // and run under bash it names the index's host without its port (#1696).
 func TestStandardsCIWriteTheRegistryCredentials(t *testing.T) {
+	t.Parallel()
 	type workflow struct {
 		Jobs map[string]struct {
 			Steps []struct {
@@ -1296,9 +1322,21 @@ func TestStandardsCIWriteTheRegistryCredentials(t *testing.T) {
 				gated  bool
 			}{"release": {"make dist", false}}},
 	}
+	// The subtests run in parallel and record each step; the steps are
+	// compared once they all ended.
+	var mu sync.Mutex
 	runs := map[string]string{}
+	const reference = "ts-standard/check"
+	t.Cleanup(func() {
+		for name, run := range runs {
+			if run != runs[reference] {
+				t.Errorf("%s's credentials step differs from %s's:\n%s", name, reference, run)
+			}
+		}
+	})
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			_, result := renderComboChecks(t, c.typ, c.sides, "BeforeRelease")
 			var w workflow
 			if err := yaml.Unmarshal(result.Files[c.file].Data, &w); err != nil {
@@ -1322,7 +1360,9 @@ func TestStandardsCIWriteTheRegistryCredentials(t *testing.T) {
 						if gated := step.If == "steps.changes.outputs.code == 'true'"; gated != want.gated {
 							t.Errorf("job %s: if %q; want gated %v", name, step.If, want.gated)
 						}
+						mu.Lock()
 						runs[c.name+"/"+name] = step.Run
+						mu.Unlock()
 					}
 					if strings.Contains(step.Run, want.before) {
 						installed = i
@@ -1334,12 +1374,6 @@ func TestStandardsCIWriteTheRegistryCredentials(t *testing.T) {
 				}
 			}
 		})
-	}
-	const reference = "ts-standard/check"
-	for name, run := range runs {
-		if run != runs[reference] {
-			t.Errorf("%s's credentials step differs from %s's:\n%s", name, reference, run)
-		}
 	}
 	// The step under bash, as the runner runs it (#1696): ~/.netrc names the
 	// index's host without the port, which uv, pip and requests match on;
@@ -1355,8 +1389,30 @@ func TestStandardsCIWriteTheRegistryCredentials(t *testing.T) {
 		{"THOPUS_PYPI_TOKEN", "pypi-tok", "machine gitea.gitea.svc.cluster.local\nlogin __token__\npassword pypi-tok\n"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			// The reference's step, rendered here: the subtests above that
+			// record it run in parallel with this one.
+			var step string
+			for _, ref := range cases {
+				if ref.name+"/check" != reference {
+					continue
+				}
+				_, result := renderComboChecks(t, ref.typ, ref.sides, "BeforeRelease")
+				var w workflow
+				if err := yaml.Unmarshal(result.Files[ref.file].Data, &w); err != nil {
+					t.Fatal(err)
+				}
+				for _, s := range w.Jobs["check"].Steps {
+					if s.Name == "Credentials for the package registries" {
+						step = s.Run
+					}
+				}
+			}
+			if step == "" {
+				t.Fatalf("%s has no credentials step", reference)
+			}
 			home := t.TempDir()
-			cmd := exec.Command("bash", "-euo", "pipefail", "-c", runs[reference])
+			cmd := exec.Command("bash", "-euo", "pipefail", "-c", step)
 			cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + home, "SERVER=" + server,
 				"OWNER=webshop", "ACTOR=runner", "TOKEN=tok", "PYPI_TOKEN=" + c.pypiToken}
 			if out, err := cmd.CombinedOutput(); err != nil {
@@ -1463,6 +1519,7 @@ func loadCombo(t *testing.T, typ string, sides []side, checks string) (Input, []
 // TestEveryTemplateHasACombo fails when a folder in templates/ is rendered by
 // no row of templateCombos, so a new template can't go untested.
 func TestEveryTemplateHasACombo(t *testing.T) {
+	t.Parallel()
 	entries, err := os.ReadDir(templatesDir)
 	if err != nil {
 		t.Fatal(err)
@@ -1511,6 +1568,7 @@ func ownerOf(layers []Layer, p string) string {
 // guides for a vscode-extension: the sandbox and CI can't start VS Code, so no
 // test does (#602).
 func TestVSCodeExtensionGuidesAskForNoTestThatStartsVSCode(t *testing.T) {
+	t.Parallel()
 	_, result := renderCombo(t, "extension", []side{
 		{model.SideFramework, "vscode-extension"},
 		{model.SideStandard, "ts-standard"},
@@ -1536,6 +1594,7 @@ func TestVSCodeExtensionGuidesAskForNoTestThatStartsVSCode(t *testing.T) {
 // moves (the seed only warns), so a factory seeded at v1.4.0 kept the broken
 // job (#1652).
 func TestGiteaReleasePinHoldsItsReleaseJobFixes(t *testing.T) {
+	t.Parallel()
 	versions, err := os.ReadFile(filepath.Join(templatesDir, "versions.txt"))
 	if err != nil {
 		t.Fatal(err)
@@ -1559,6 +1618,7 @@ func TestGiteaReleasePinHoldsItsReleaseJobFixes(t *testing.T) {
 // --platform on its first FROM, which BuildKit refuses, and the -prefixed
 // build line then exited 0 having pushed nothing.
 func TestOperatorStandardDockerBuildxUsesTheDockerfile(t *testing.T) {
+	t.Parallel()
 	_, result := renderCombo(t, "operator", []side{
 		{model.SideFramework, "go-kubebuilder"},
 		{model.SideStandard, "go-operator-standard"},
@@ -1596,6 +1656,7 @@ func TestOperatorStandardDockerBuildxUsesTheDockerfile(t *testing.T) {
 // recipe with a stand-in container tool: the builder goes whether the build
 // fails or not, and a failed build still fails the target.
 func TestOperatorStandardDockerBuildxRemovesTheBuilder(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("make"); err != nil {
 		t.Skip("make not on PATH")
 	}
@@ -1615,6 +1676,7 @@ func TestOperatorStandardDockerBuildxRemovesTheBuilder(t *testing.T) {
 		{"good build", 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			dir := t.TempDir()
 			if err := os.WriteFile(filepath.Join(dir, "Makefile"), f.Data, 0o644); err != nil {
 				t.Fatal(err)
@@ -1654,6 +1716,7 @@ func TestOperatorStandardDockerBuildxRemovesTheBuilder(t *testing.T) {
 // keeps its GitHub Actions check (#300) and its GitLab CI one (#296), which
 // this repository never gets.
 func TestFactorySelfWritesItsCheckAsIs(t *testing.T) {
+	t.Parallel()
 	const workflow = ".gitea/workflows/check.yaml"
 	layers, result := renderCombo(t, "operator", []side{
 		{model.SideFramework, "go-kubebuilder"},
@@ -1712,6 +1775,7 @@ func domainName(folder string) string { return strings.TrimSuffix(folder, domain
 // as the Domain of a Unit, every file lands under
 // docs/agents/domain/<name>/ (#1759).
 func TestDomainTemplatesHaveTheShape(t *testing.T) {
+	t.Parallel()
 	entries, err := os.ReadDir(templatesDir)
 	if err != nil {
 		t.Fatal(err)
@@ -1724,6 +1788,7 @@ func TestDomainTemplatesHaveTheShape(t *testing.T) {
 		}
 		found++
 		t.Run(e.Name(), func(t *testing.T) {
+			t.Parallel()
 			files, err := ReadTree(os.DirFS(filepath.Join(templatesDir, e.Name())))
 			if err != nil {
 				t.Fatal(err)

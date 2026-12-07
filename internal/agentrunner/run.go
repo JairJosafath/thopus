@@ -305,7 +305,7 @@ var stopGrace = 2 * time.Second
 // (checkpoint.go). Between tool calls, a run saves a hard checkpoint every
 // CheckpointEvery and goes on, for a pod lost with no warning (periodic.go). A run the factory pauses stops at its next tool boundary
 // or step, saves a clean checkpoint (a hard one when it is still busy
-// pauseGrace later), and reports Paused (pause.go). A run whose agent's
+// pause's grace later), and reports Paused (pause.go). A run whose agent's
 // service was unavailable saves a clean checkpoint before it reports
 // Unavailable, to go on from when the agent is back; one thopus-agent was told to
 // stop is interrupted instead, whatever the agent printed.

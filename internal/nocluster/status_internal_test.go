@@ -21,6 +21,7 @@ import "testing"
 // #319: the line for a refused credential names the repository's URL with no
 // user name or password in it.
 func TestWithoutUserinfo319(t *testing.T) {
+	t.Parallel()
 	for raw, want := range map[string]string{
 		"https://git.example.com/apps/api":                    "https://git.example.com/apps/api",
 		"https://someone:a-password@git.example.com/apps/api": "https://git.example.com/apps/api",

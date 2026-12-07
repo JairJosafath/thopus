@@ -29,6 +29,7 @@ import (
 // Each event kind goes to the room the plan's table names, as a digest, a
 // live item (a thread) or a plain message.
 func TestChatRouteFor(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		kind ChatEventKind
 		want ChatRoute
@@ -75,6 +76,7 @@ func TestChatRouteFor(t *testing.T) {
 }
 
 func TestChatNames(t *testing.T) {
+	t.Parallel()
 	if got := ChatAliasPrefix("webshop", ""); got != "thopus-webshop" {
 		t.Errorf("ChatAliasPrefix = %q", got)
 	}
@@ -96,6 +98,7 @@ func TestChatNames(t *testing.T) {
 }
 
 func TestChatReadyMessage(t *testing.T) {
+	t.Parallel()
 	c := ChatCheck{Chat: "chat", Secret: "matrix-bot", Homeserver: "https://matrix.example", Space: "#thopus-shop:example",
 		Alias: "#thopus-shop-general:example", Rooms: 6, People: 1, Other: "first", Detail: "M_UNKNOWN_TOKEN"}
 	for reason, want := range map[string]string{
@@ -156,6 +159,7 @@ func TestChatReadyMessage(t *testing.T) {
 // is named with the host's code, in the field of the Chat's host, and the
 // rest are counted.
 func TestChatInvitedMessage(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, reason, want string
 		c                  ChatCheck
@@ -176,6 +180,7 @@ func TestChatInvitedMessage(t *testing.T) {
 				Refused: []ChatRefusal{{Person: "U0000002", Code: "user_not_found"}, {Person: "U0000004"}}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ChatInvitedReason(tt.c.Refused); got != tt.reason {
 				t.Errorf("ChatInvitedReason = %s, want %s", got, tt.reason)
 			}
@@ -189,6 +194,7 @@ func TestChatInvitedMessage(t *testing.T) {
 // TestChatInviteNotCheckedMessage covers #251: a pass that ends before the
 // invites says so on Invited, with Ready's reason, never the old verdict.
 func TestChatInviteNotCheckedMessage(t *testing.T) {
+	t.Parallel()
 	want := "The invites were not checked: the last pass ended before them, the Chat not Ready (Unreachable)"
 	if got := ChatInviteNotCheckedMessage(ChatUnreachable); got != want {
 		t.Errorf("ChatInviteNotCheckedMessage = %q, want %q", got, want)
@@ -198,6 +204,7 @@ func TestChatInviteNotCheckedMessage(t *testing.T) {
 // A post's every field is shown as written: HTML in a title, a question or
 // a code line is escaped, and only an http or https link is a link.
 func TestChatPostHTML(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		post ChatPost
@@ -237,6 +244,7 @@ func TestChatPostHTML(t *testing.T) {
 // escaped in every field, so text that looks like a link, a mention or an
 // entity is shown as written, and only an http or https link is a link.
 func TestChatPostMrkdwn(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		post ChatPost
@@ -306,6 +314,7 @@ func TestChatPostMrkdwn(t *testing.T) {
 }
 
 func TestChatPostText(t *testing.T) {
+	t.Parallel()
 	post := ChatPost{Title: "Deploy waiting", Status: "api v1.2.0 to production",
 		Body:  []string{"<b>not markup</b>"},
 		Links: []ChatLink{{"Open in the UI", "https://ui.example/?kind=Unit"}, {"bad", "javascript:x"}},
@@ -321,6 +330,7 @@ func TestChatPostText(t *testing.T) {
 }
 
 func TestParseChatCommand(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		room     ChatPurpose
 		inThread bool
@@ -434,6 +444,7 @@ func jsonEqual(t *testing.T, got []byte, want string) bool {
 // Every command becomes exactly the one request the allowlist takes for it,
 // and a command that writes nothing becomes none.
 func TestChatCommandRequest(t *testing.T) {
+	t.Parallel()
 	now := time.Unix(1762300000, 0)
 	full := make([]string, 50)
 	for i := range full {
@@ -575,6 +586,7 @@ func TestChatCommandRequest(t *testing.T) {
 // Unit no longer has, or a full Problem that can retire nothing writes
 // nothing.
 func TestChatCommandRequestRefuses(t *testing.T) {
+	t.Parallel()
 	full := make([]string, 50)
 	for i := range full {
 		full[i] = "p"
@@ -620,6 +632,7 @@ func TestChatCommandRequestRefuses(t *testing.T) {
 // Anything but the allowlist's requests is refused: other kinds, methods,
 // fields, annotations and shapes, and bodies a server could read otherwise.
 func TestCheckChatRequestRefuses(t *testing.T) {
+	t.Parallel()
 	merge := func(res, name, body string) ChatRequest {
 		return ChatRequest{Method: "PATCH", Resource: res, Name: name, ContentType: ChatMergePatch, Body: []byte(body)}
 	}
@@ -710,6 +723,7 @@ func TestCheckChatRequestRefuses(t *testing.T) {
 }
 
 func TestParseChatSpecChanges(t *testing.T) {
+	t.Parallel()
 	commit, text, ok := ParseChatSpecChanges("abc123 name the tokens: all of them")
 	if !ok || commit != "abc123" || text != "name the tokens: all of them" {
 		t.Errorf("ParseChatSpecChanges = %q, %q, %t", commit, text, ok)

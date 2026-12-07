@@ -291,6 +291,7 @@ const testMarker = "<!-- thopus: shop/cel-lens v0.2.0 -->"
 // draft, upload, list, replace an asset, find the draft by its marker, publish.
 // Every call it makes must stay under /repos/{owner}/{repo}/releases.
 func TestGitHubReleasesPublish(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHub(t)
 	ctx := context.Background()
 
@@ -426,6 +427,7 @@ func listReleases(t *testing.T, g ports.ReleaseTarget, id int64) {
 // TestGitHubReleasesTarget sets the commit a draft's tag is created at: none,
 // the default branch's head; one at creation; and one by a later PATCH.
 func TestGitHubReleasesTarget(t *testing.T) {
+	t.Parallel()
 	_, g := newFakeGitHub(t)
 	ctx := context.Background()
 	draft, err := g.CreateDraft(ctx, "v0.2.0", "v0.2.0", testMarker, "")
@@ -453,6 +455,7 @@ func TestGitHubReleasesTarget(t *testing.T) {
 // outside /repos/{owner}/{repo}/releases, /repos/{owner}/{repo}/git/ and GET
 // /repos/{owner}/{repo}: the fake every other test uses must catch it.
 func TestGitHubReleasesStayInTheirCalls(t *testing.T) {
+	t.Parallel()
 	_, g := newFakeGitHub(t)
 	gh := g.(*githubReleases)
 	repo := "/repos/" + fakeGitHubRepo
@@ -501,6 +504,7 @@ func TestGitHubReleasesStayInTheirCalls(t *testing.T) {
 }
 
 func TestGitHubReleasesFindRelease(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHub(t)
 	ctx := context.Background()
 	// Someone else's release of the tag, then more than a page of others before
@@ -533,6 +537,7 @@ func TestGitHubReleasesFindRelease(t *testing.T) {
 
 // TestGitHubReleasesFailures maps GitHub's refusals to the plan's reasons.
 func TestGitHubReleasesFailures(t *testing.T) {
+	t.Parallel()
 	type response struct {
 		status  int
 		headers map[string]string
@@ -560,6 +565,7 @@ func TestGitHubReleasesFailures(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			f, g := newFakeGitHub(t)
 			f.fail = func(w http.ResponseWriter) {
 				for k, v := range tt.resp.headers {
@@ -610,6 +616,7 @@ func TestGitHubReleasesFailures(t *testing.T) {
 }
 
 func TestGitHubReleasesNetworkError(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.NotFoundHandler())
 	srv.Close()
 	g, err := Client{}.GitHubReleases(ports.GitHubConfig{Repository: fakeGitHubRepo, Token: rand.Text(),
@@ -626,6 +633,7 @@ func TestGitHubReleasesNetworkError(t *testing.T) {
 }
 
 func TestGitHubReleasesConfig(t *testing.T) {
+	t.Parallel()
 	for _, cfg := range []ports.GitHubConfig{
 		{Repository: "cel-lens", Token: "t"},
 		{Repository: "acme/cel-lens/extra", Token: "t"},
@@ -651,6 +659,7 @@ func TestGitHubReleasesConfig(t *testing.T) {
 // GitHub never finished, an empty file, a size that is unknown or wrong, and
 // more than a page of them.
 func TestGitHubReleasesAssets(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHub(t)
 	ctx := context.Background()
 	draft, err := g.CreateDraft(ctx, "v0.2.0", "v0.2.0", testMarker, "")

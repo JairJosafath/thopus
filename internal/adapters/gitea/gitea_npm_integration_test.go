@@ -45,13 +45,14 @@ import (
 // sends the agent's token. Like TestGiteaIntegration; the publish runs
 // without npm, and only the install subtests skip (#1702).
 func TestGiteaNpmIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
 	}
 	creds := ports.Credentials{Username: os.Getenv("THOPUS_GITEA_USERNAME"), Token: os.Getenv("THOPUS_GITEA_TOKEN")}
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
-	defer cancel()
+	t.Cleanup(cancel) // the parallel subtests run after this function returns
 
 	p, err := Client{}.Provider(ports.Config{URL: base, Owner: "webshop", Credentials: creds})
 	if err != nil {
@@ -130,6 +131,7 @@ func TestGiteaNpmIntegration(t *testing.T) {
 		repo ports.Repository
 	}{{"over http", repo}, {"over https", tlsRepo}} {
 		t.Run("npm installs it as the agent "+tt.name, func(t *testing.T) {
+			t.Parallel()
 			npmBin, err := exec.LookPath("npm")
 			if err != nil {
 				t.Skip("npm is not on PATH; the install check needs it (#1702)")

@@ -23,6 +23,7 @@ import "testing"
 // DoneByStandardChange keeps the pull request of its round 1, which was
 // closed, and the message names the Standard change.
 func TestChatTaskNewsMergedChange(t *testing.T) {
+	t.Parallel()
 	base := ChatTaskView{Name: "api-9", Kind: "Implement", Phase: "Merged", Round: 2, Issue: 9, PullRequest: 12}
 	cases := map[string]struct {
 		edit func(*ChatTaskView)
@@ -37,6 +38,7 @@ func TestChatTaskNewsMergedChange(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			v := base
 			c.edit(&v)
 			n, ok := newsByEvent(ChatTaskNews(v))[ChatEventMerged]

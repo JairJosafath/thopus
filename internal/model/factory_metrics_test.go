@@ -38,6 +38,7 @@ func family(t *testing.T, families []MetricFamily, name string) MetricFamily {
 // TestFactoryMetrics covers #59: the factory's numbers as metric families,
 // computed from the Tasks that exist.
 func TestFactoryMetrics(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 11, 9, 8, 0, 0, 0, time.UTC)
 	at := func(minutes int) time.Time { return t0.Add(time.Duration(minutes) * time.Minute) }
 	zero, two := 0, 2
@@ -126,6 +127,7 @@ func TestFactoryMetrics(t *testing.T) {
 	}
 	for _, tt := range samples {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			f := family(t, got, tt.family)
 			if !reflect.DeepEqual(f.Samples, tt.want) {
 				t.Errorf("%s:\n got %v\nwant %v", tt.family, f.Samples, tt.want)
@@ -184,6 +186,7 @@ func TestFactoryMetrics(t *testing.T) {
 	}
 	for _, tt := range histograms {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if tt.got.Count != tt.wantCount || tt.got.Sum != tt.wantSum {
 				t.Errorf("got count %d sum %v, want count %d sum %v", tt.got.Count, tt.got.Sum, tt.wantCount, tt.wantSum)
 			}
@@ -200,6 +203,7 @@ func TestFactoryMetrics(t *testing.T) {
 	}
 
 	t.Run("a running Task has no whole time and no rounds yet", func(t *testing.T) {
+		t.Parallel()
 		for _, name := range []string{MetricTaskSeconds, MetricTaskRounds} {
 			for _, h := range family(t, got, name).Histograms {
 				if h.Values[2] == TaskReviewing || h.Values[2] == TaskAwaitingApproval || h.Values[2] == TaskPending {
@@ -209,12 +213,14 @@ func TestFactoryMetrics(t *testing.T) {
 		}
 	})
 	t.Run("the same Tasks in another order give the same families", func(t *testing.T) {
+		t.Parallel()
 		again := FactoryMetrics([]TaskMetricFacts{fresh, benchmark, waiting, running, failed, unread, byPerson, merged})
 		if !reflect.DeepEqual(got, again) {
 			t.Error("the families depend on the Tasks' order")
 		}
 	})
 	t.Run("no Tasks give every family, empty", func(t *testing.T) {
+		t.Parallel()
 		for _, f := range FactoryMetrics(nil) {
 			if len(f.Samples)+len(f.Histograms) != 0 {
 				t.Errorf("%s has values with no Tasks", f.Name)
@@ -226,6 +232,7 @@ func TestFactoryMetrics(t *testing.T) {
 // #92: who let a merged change in is a label of its own, so a team whose
 // Crew holds changes for a person sees the share it could hand over.
 func TestFactoryMetricsApproved(t *testing.T) {
+	t.Parallel()
 	merged := func(kind string, mutate func(*TaskMetricFacts)) TaskMetricFacts {
 		f := TaskMetricFacts{Namespace: "webshop", Unit: "orders-api", Kind: kind, Phase: TaskMerged, PullRequest: 3}
 		if mutate != nil {

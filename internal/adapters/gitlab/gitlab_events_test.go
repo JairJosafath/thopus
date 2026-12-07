@@ -77,6 +77,7 @@ func (l *listener) received() []contract.Delivery {
 // Webhooks sign, and a wrong secret, a changed body or no signature
 // refused.
 func TestEventsContract299(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	contract.Events(t, contract.EventsEnv{
 		New: func(t *testing.T) ports.GitHost { return clusterHost(t, gl) },
@@ -94,6 +95,7 @@ func TestEventsContract299(t *testing.T) {
 // #299: where the group holds no webhook (GitLab's free tier), each
 // repository the operator works in that exists gets its own, and no other.
 func TestEventsWithoutGroupHooks299(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	gl.NoGroupHooks()
@@ -136,6 +138,7 @@ func TestEventsWithoutGroupHooks299(t *testing.T) {
 // webhook events page shapes them, cut down to what names it; signed as
 // Standard Webhooks sign.
 func TestParseEvent299(t *testing.T) {
+	t.Parallel()
 	h := &host{owner: "acme"}
 	const secret = eventSecret
 	for _, c := range []struct {

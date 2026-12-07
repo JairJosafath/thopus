@@ -27,6 +27,7 @@ import (
 // integer, as on the API server: a CEL rule on an integer field holds for a
 // value within it and refuses one beyond it.
 func TestIntegersReachTheRulesAsIntegers268(t *testing.T) {
+	t.Parallel()
 	schema := &apiextensions.JSONSchemaProps{Type: "object", Properties: map[string]apiextensions.JSONSchemaProps{
 		"spec": {Type: "object", Properties: map[string]apiextensions.JSONSchemaProps{
 			"size": {Type: "integer"},

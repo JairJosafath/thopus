@@ -22,6 +22,7 @@ import (
 )
 
 func TestParsePrice(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		spec  string
 		model string
@@ -54,6 +55,7 @@ func TestParsePrice(t *testing.T) {
 }
 
 func TestPricesEstimate(t *testing.T) {
+	t.Parallel()
 	prices := Prices{"gpt-5.1-codex": {Input: 1.25, Output: 10, CacheRead: 0.125, CacheWrite: 2}}
 	tokens := TokenUsage{Input: 200_000, Output: 30_000, CacheRead: 1_000_000, CacheWrite: 10_000}
 	// 0.25 + 0.30 + 0.125 + 0.02 dollars.
@@ -77,6 +79,7 @@ func TestPricesEstimate(t *testing.T) {
 // its model and says it was estimated; a reported cost, a run without
 // tokens and a model with no price are left alone (#58).
 func TestRunStatePriced(t *testing.T) {
+	t.Parallel()
 	prices := Prices{"gpt-5.1-codex": {Input: 1, Output: 10}}
 	tokens := &TokenUsage{Input: 1_000_000, Output: 100_000}
 	run := func(model string, res *RunResult) RunState {
@@ -100,6 +103,7 @@ func TestRunStatePriced(t *testing.T) {
 		{name: "not started: nothing", run: RunState{Config: RunConfig{Model: "gpt-5.1-codex"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			before := tc.run.Result
 			var was RunResult
 			if before != nil {

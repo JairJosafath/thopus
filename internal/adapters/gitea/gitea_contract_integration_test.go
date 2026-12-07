@@ -37,6 +37,7 @@ import (
 // TestGitHostContractIntegration runs the GitHost contract suite on the seeded
 // Gitea, each subtest in an organization of its own, like TestGiteaIntegration.
 func TestGitHostContractIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -158,6 +159,7 @@ func giteaAccounts(base, token string) contract.AccountsEnv {
 // listener of the subtest's own; the listener's second address is localhost
 // for 127.0.0.1, which the local Gitea's webhook settings let it reach.
 func TestEventsContractIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")

@@ -56,6 +56,7 @@ func fenceScheme(t *testing.T) *runtime.Scheme {
 }
 
 func TestBuildSandboxPodHasNoClusterAccess(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 	for _, tt := range []struct {
 		name         string
@@ -66,6 +67,7 @@ func TestBuildSandboxPodHasNoClusterAccess(t *testing.T) {
 		{name: "45 minutes when the Agent sets none", wantDeadline: 2700},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			sandbox, err := buildSandbox(sandboxRun{
 				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
 				status: &factoryv1beta1.TaskStatus{Round: 1},
@@ -108,6 +110,7 @@ func TestBuildSandboxPodHasNoClusterAccess(t *testing.T) {
 }
 
 func TestAgentNetworkFence(t *testing.T) {
+	t.Parallel()
 	scheme := fenceScheme(t)
 	project := &factoryv1beta1.Project{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "apps", UID: "project-1"}}
 	provider := func(name, url string) *factoryv1beta1.GitProvider {
@@ -245,6 +248,7 @@ func TestAgentNetworkFence(t *testing.T) {
 // project's agent sandboxes on thopus-env's port, and lets out only cluster
 // DNS and public HTTPS: no Git host, no model proxy, no private range.
 func TestTestEnvironmentFence(t *testing.T) {
+	t.Parallel()
 	scheme := fenceScheme(t)
 	project := &factoryv1beta1.Project{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "apps", UID: "project-1"}}
 	forge := &factoryv1beta1.GitProvider{ObjectMeta: objectMeta("apps", "forge"),

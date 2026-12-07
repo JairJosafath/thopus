@@ -35,6 +35,7 @@ import (
 // asked for (#58). external is in the enum and not in the table: the
 // operator runs nothing for it (#305).
 func TestTheHarnessEnumIsTheRunnersTable(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(filepath.Join("..", "..", "config", "crd", "bases", "factory.thopus.io_agents.yaml"))
 	if err != nil {
 		t.Fatal(err)

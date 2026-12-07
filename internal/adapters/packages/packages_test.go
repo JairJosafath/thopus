@@ -40,6 +40,7 @@ import (
 // TestSdistDir checks which top directory makes a tar's PKG-INFO an sdist's:
 // <name>-<version>, in any spelling of the name and form of the version (#1701).
 func TestSdistDir(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		dir, name, version string
 		want               bool
@@ -115,6 +116,7 @@ func published(t *testing.T, tarball []byte) (document []byte, registry string) 
 // published with, byte for byte. It is marshalled whole and the tarball
 // streamed into its place, so this is what keeps the two halves a document.
 func TestNpmPublishDocument(t *testing.T) {
+	t.Parallel()
 	tarball := npmPack(t, `{"name":"@acme/orders","version":"1.0.0","description":"Orders"}`)
 	document, registry := published(t, tarball)
 	sha512sum, sha1sum := sha512.Sum512(tarball), sha1.Sum(tarball) //nolint:gosec // npm's shasum
@@ -134,6 +136,7 @@ func TestNpmPublishDocument(t *testing.T) {
 // and the document's own field names included, the document stays one JSON
 // value whose attachment is the tarball.
 func TestNpmPublishDocumentQuotes(t *testing.T) {
+	t.Parallel()
 	tarball := npmPack(t, `{"name":"@acme/orders","version":"1.0.0",`+
 		`"description":"says \"cut here\", then \"data\":\" and \"}}}"}`)
 	document, _ := published(t, tarball)

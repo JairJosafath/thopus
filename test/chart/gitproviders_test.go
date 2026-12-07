@@ -43,6 +43,7 @@ const (
 // person set. A GitProvider an older chart made as a Helm hook is taken over,
 // not re-created.
 func TestGitProvidersApplyInPlace(t *testing.T) {
+	t.Parallel()
 	helm, env, assets := startEnv(t)
 	cs := kubernetes.NewForConfigOrDie(env.Config)
 	dyn := dynamic.NewForConfigOrDie(env.Config)

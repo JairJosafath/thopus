@@ -84,11 +84,17 @@ const (
 // alerts an inbox held when the operator stopped, by result "dropped". A
 // delivery nobody authenticated is counted here alone: it writes nothing to
 // the API server.
-var alertDeliveries = prometheus.NewCounterVec(prometheus.CounterOpts{
-	Name: "thopus_alert_deliveries_total",
-	Help: "Deliveries to an AlertSource, by result; result=\"dropped\" counts the alerts taken and never filed " +
-		"because the operator stopped first.",
-}, []string{"result"})
+var alertDeliveries = newAlertDeliveries()
+
+// newAlertDeliveries is a counter of deliveries by result: the operator
+// registers one, a test gives each receiver its own.
+func newAlertDeliveries() *prometheus.CounterVec {
+	return prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "thopus_alert_deliveries_total",
+		Help: "Deliveries to an AlertSource, by result; result=\"dropped\" counts the alerts taken and never filed " +
+			"because the operator stopped first.",
+	}, []string{"result"})
+}
 
 func init() {
 	ctrlmetrics.Registry.MustRegister(alertDeliveries)
@@ -145,6 +151,10 @@ type AlertReceiver struct {
 	DrainTimeout time.Duration
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+	// Deliveries counts the deliveries by result; nil means
+	// thopus_alert_deliveries_total, the operator's metric. Tests give each
+	// receiver its own, so they count side by side (#537).
+	Deliveries *prometheus.CounterVec
 
 	mu      sync.Mutex
 	inboxes map[types.NamespacedName]*alertInbox
@@ -187,9 +197,17 @@ func (a *AlertReceiver) Handler() http.Handler {
 	return mux
 }
 
+// deliveries is the counter of deliveries by result.
+func (a *AlertReceiver) deliveries() *prometheus.CounterVec {
+	if a.Deliveries != nil {
+		return a.Deliveries
+	}
+	return alertDeliveries
+}
+
 // answerAlert counts a delivery by result and answers it.
-func answerAlert(w http.ResponseWriter, result string, status int, message string) {
-	alertDeliveries.WithLabelValues(result).Inc()
+func (a *AlertReceiver) answerAlert(w http.ResponseWriter, result string, status int, message string) {
+	a.deliveries().WithLabelValues(result).Inc()
 	if status == http.StatusAccepted {
 		w.WriteHeader(status)
 		return
@@ -207,40 +225,40 @@ func (a *AlertReceiver) serve(w http.ResponseWriter, req *http.Request) {
 	key := types.NamespacedName{Namespace: req.PathValue("namespace"), Name: req.PathValue("name")}
 	log := logf.FromContext(ctx).WithName("alerts").WithValues("alertsource", key.String())
 	if a.isClosed() {
-		answerAlert(w, alertUnavailable, http.StatusServiceUnavailable, "the operator is stopping; deliver again")
+		a.answerAlert(w, alertUnavailable, http.StatusServiceUnavailable, "the operator is stopping; deliver again")
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, req.Body, maxAlertBody))
 	if err != nil {
 		if errors.As(err, new(*http.MaxBytesError)) {
-			answerAlert(w, alertTooLarge, http.StatusRequestEntityTooLarge, "the delivery is larger than 1 MiB")
+			a.answerAlert(w, alertTooLarge, http.StatusRequestEntityTooLarge, "the delivery is larger than 1 MiB")
 			return
 		}
-		answerAlert(w, alertBadRequest, http.StatusBadRequest, "could not read the delivery")
+		a.answerAlert(w, alertBadRequest, http.StatusBadRequest, "could not read the delivery")
 		return
 	}
 	var src factoryv1beta1.AlertSource
 	if err := a.Client.Get(ctx, key, &src); err != nil {
 		if apierrors.IsNotFound(err) {
-			answerAlert(w, alertNotFound, http.StatusNotFound, "no such AlertSource")
+			a.answerAlert(w, alertNotFound, http.StatusNotFound, "no such AlertSource")
 			return
 		}
 		log.Error(err, "Could not read the AlertSource of a delivery")
-		answerAlert(w, alertUnavailable, http.StatusServiceUnavailable, "could not read the AlertSource")
+		a.answerAlert(w, alertUnavailable, http.StatusServiceUnavailable, "could not read the AlertSource")
 		return
 	}
 	var secret corev1.Secret
 	err = a.APIReader.Get(ctx, client.ObjectKey{Namespace: src.Namespace, Name: src.Spec.SecretRef.Name}, &secret)
 	if err != nil && !apierrors.IsNotFound(err) {
 		log.Error(err, "Could not read the AlertSource's Secret")
-		answerAlert(w, alertUnavailable, http.StatusServiceUnavailable, "could not read the AlertSource's Secret")
+		a.answerAlert(w, alertUnavailable, http.StatusServiceUnavailable, "could not read the AlertSource's Secret")
 		return
 	}
 	typ := string(src.Spec.Type)
 	if !model.AlertDeliveryAuthentic(typ, secret.Data, req.Header.Get, body) {
 		log.Info("Refused a delivery that doesn't carry what the AlertSource's Secret checks", "remote",
 			req.RemoteAddr)
-		answerAlert(w, alertUnauthorized, http.StatusUnauthorized, "the delivery's credential is missing or wrong")
+		a.answerAlert(w, alertUnauthorized, http.StatusUnauthorized, "the delivery's credential is missing or wrong")
 		return
 	}
 	alerts, more, err := model.ParseAlerts(typ, req.Header.Get("Sentry-Hook-Resource"), body,
@@ -248,18 +266,18 @@ func (a *AlertReceiver) serve(w http.ResponseWriter, req *http.Request) {
 	if err != nil {
 		log.Info("Refused a delivery that isn't the AlertSource's type's shape", "type", typ)
 		// A fixed answer: the parser's words would echo the body back.
-		answerAlert(w, alertBadRequest, http.StatusBadRequest, "the delivery is not a "+typ+" body")
+		a.answerAlert(w, alertBadRequest, http.StatusBadRequest, "the delivery is not a "+typ+" body")
 		return
 	}
 	if !a.put(key, alerts, more) {
 		log.Info("Refused a delivery: the AlertSource's inbox is full or the operator is stopping",
 			"alerts", len(alerts))
-		answerAlert(w, alertUnavailable, http.StatusServiceUnavailable, "the inbox is full; deliver again later")
+		a.answerAlert(w, alertUnavailable, http.StatusServiceUnavailable, "the inbox is full; deliver again later")
 		return
 	}
 	log.V(1).Info("Took a delivery", "alerts", len(alerts), "unread", more)
 	a.notify(key)
-	answerAlert(w, alertAccepted, http.StatusAccepted, "")
+	a.answerAlert(w, alertAccepted, http.StatusAccepted, "")
 }
 
 func (a *AlertReceiver) isClosed() bool {
@@ -444,7 +462,7 @@ func (a *AlertReceiver) drop(ctx context.Context) {
 		if len(in.alerts) == 0 {
 			continue
 		}
-		alertDeliveries.WithLabelValues(alertDropped).Add(float64(len(in.alerts)))
+		a.deliveries().WithLabelValues(alertDropped).Add(float64(len(in.alerts)))
 		logf.FromContext(ctx).WithName("alerts").Info("Dropped the alerts an AlertSource's inbox held",
 			"alertsource", key.String(), "count", len(in.alerts))
 	}

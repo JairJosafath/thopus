@@ -34,6 +34,7 @@ import (
 // token, no ServiceAccount token, never restarted, named after the pod so the
 // job's runner_name finds it, the project's own Go cache when the label has one.
 func TestBuildRunnerPod(t *testing.T) {
+	t.Parallel()
 	in := runnerPodInput{namespace: "shop", provider: "forge", gitURL: "http://forge.forge.svc.cluster.local:3000",
 		tokenSecret: ciRunnerTokenSecret("forge"),
 		runner:      factoryv1beta1.CIRunnerSpec{Label: "go", Image: "thopus/runner-go:dev", Size: 1, GoCache: true},
@@ -84,6 +85,7 @@ func TestBuildRunnerPod(t *testing.T) {
 // The Go cache is the project's own CI claim, never a node directory (#120);
 // without --go-cache-storage-class or the label's goCache, no cache and no job.env.
 func TestBuildRunnerPodGoCache(t *testing.T) {
+	t.Parallel()
 	in := runnerPodInput{namespace: "shop", provider: "forge", tokenSecret: ciRunnerTokenSecret("forge"),
 		runner:  factoryv1beta1.CIRunnerSpec{Label: "go", Image: "thopus/runner-go:dev", GoCache: true},
 		goCache: true}
@@ -120,6 +122,7 @@ func TestBuildRunnerPodGoCache(t *testing.T) {
 // without --shared-pull-secret: it runs as the namespace's default
 // ServiceAccount, which names none, so private images never pulled (#2032).
 func TestBuildRunnerPodSharedPullSecrets(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name    string
 		secrets []string
@@ -130,6 +133,7 @@ func TestBuildRunnerPodSharedPullSecrets(t *testing.T) {
 			want: []corev1.LocalObjectReference{{Name: "ghcr"}, {Name: "quay"}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			in := runnerPodInput{namespace: "cel-lens", provider: "forge", tokenSecret: ciRunnerTokenSecret("forge"),
 				runner:      factoryv1beta1.CIRunnerSpec{Label: "go", Image: "ghcr.io/jairjosafath/thopus/runner-go:0.30.0"},
 				pullSecrets: tt.secrets}
@@ -145,6 +149,7 @@ func TestBuildRunnerPodSharedPullSecrets(t *testing.T) {
 // an emptyDir of its own, seeded from the image's warm cache, which the jobs
 // reach through the same job.env as the go pods'.
 func TestBuildRunnerPodGoReleaseMountsNoNodeCache(t *testing.T) {
+	t.Parallel()
 	in := runnerPodInput{namespace: "shop", provider: "forge", tokenSecret: ciRunnerTokenSecret("forge"),
 		runner:  factoryv1beta1.CIRunnerSpec{Label: "go-release", Image: "thopus/runner-go:dev", FreshGoCache: true},
 		goCache: true}
@@ -204,6 +209,7 @@ func hasMount(c corev1.Container, path string) bool {
 // Who cancelled a job (#1261, folded into #1140): a pod whose runner ended on
 // its own was not told to stop; one deleted, disrupted or killed before was.
 func TestRunnerPodFate(t *testing.T) {
+	t.Parallel()
 	now := metav1.NewTime(time.Date(2026, 10, 22, 9, 0, 0, 0, time.UTC))
 	runner := func(exit int32) []corev1.ContainerStatus {
 		return []corev1.ContainerStatus{{Name: ciRunnerContainer, State: corev1.ContainerState{
@@ -237,6 +243,7 @@ func TestRunnerPodFate(t *testing.T) {
 // A pool pod that failed on its own names how, so the pool backs off from it;
 // one that ended its job, still runs or is being deleted is no failure (#1699).
 func TestRunnerPodFailure(t *testing.T) {
+	t.Parallel()
 	now := metav1.NewTime(time.Date(2026, 10, 22, 9, 0, 0, 0, time.UTC))
 	exited := func(name string, exit int32) []corev1.ContainerStatus {
 		return []corev1.ContainerStatus{{Name: name, State: corev1.ContainerState{
@@ -270,6 +277,7 @@ func TestRunnerPodFailure(t *testing.T) {
 
 // The pool's wait doubles per failure in a row, capped at MaxRunnerBackoff (#1699).
 func TestRunnerBackoff(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		base time.Duration
 		n    int
@@ -290,6 +298,7 @@ func TestRunnerBackoff(t *testing.T) {
 // The pool counts its failures since its last ended job, and waits from the
 // newest (#1699).
 func TestCIPoolBackoff(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 10, 22, 9, 0, 0, 0, time.UTC)
 	ago := func(d time.Duration) time.Time { return now.Add(-d) }
 	for _, tc := range []struct {
@@ -314,6 +323,7 @@ func TestCIPoolBackoff(t *testing.T) {
 
 // Both fences share one egress: DNS, the Git hosts' namespaces, public HTTPS.
 func TestFenceEgress(t *testing.T) {
+	t.Parallel()
 	egress := fenceEgress(nil, []string{"forge", "gitlab"})
 	if len(egress) != 4 {
 		t.Fatalf("%d rules, want DNS, public HTTPS and one per Git namespace", len(egress))
@@ -332,6 +342,7 @@ func TestFenceEgress(t *testing.T) {
 // and the rule holds copies of the peers, so a policy edited in place leaves
 // the reconciler's --cluster-dns alone (#1257, review).
 func TestFenceEgressDNSPeers(t *testing.T) {
+	t.Parallel()
 	want, _ := ClusterDNSPeers(nil)
 	for _, dns := range [][]networkingv1.NetworkPolicyPeer{nil, {}} {
 		if got := fenceEgress(dns, nil)[0].To; !reflect.DeepEqual(got, want) {

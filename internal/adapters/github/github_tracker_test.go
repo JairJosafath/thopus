@@ -51,6 +51,7 @@ func trackerGitHub(t *testing.T, token string, app *fakeGitHubApp) (*fakeGitHubI
 // its repository's issues, and one with a GitHub App's three keys reads them
 // with an installation token minted once and kept across trackers.
 func TestTrackerReadsWithATokenOrAnApp(t *testing.T) {
+	t.Parallel()
 	key, pemKey := appKey(t, false)
 	app := &fakeGitHubApp{appID: "88", installation: "5001", public: &key.PublicKey, now: time.Now}
 	// The App's first mint is the token the repository takes.
@@ -88,6 +89,7 @@ func TestTrackerReadsWithATokenOrAnApp(t *testing.T) {
 // TestTrackerWithoutACredential: a Secret with no token and not the App's
 // three keys, or none at all, says which keys it takes and calls nobody.
 func TestTrackerWithoutACredential(t *testing.T) {
+	t.Parallel()
 	_, pemKey := appKey(t, false)
 	for name, secret := range map[string]map[string][]byte{
 		"no Secret":   nil,
@@ -96,6 +98,7 @@ func TestTrackerWithoutACredential(t *testing.T) {
 		"half an App": {"appId": []byte("88"), "privateKey": pemKey},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			tracker, err := Client{}.Tracker(context.Background(),
 				ports.TrackerSource{Tracker: model.TrackerGitHub, Address: "http://127.0.0.1:1", Project: fakeGitHubRepo},
 				secret)
@@ -114,6 +117,7 @@ func TestTrackerWithoutACredential(t *testing.T) {
 // TestTrackerRefusedMint: a mint GitHub refuses is the port's error, with
 // the reason, status and message the mint failed with.
 func TestTrackerRefusedMint(t *testing.T) {
+	t.Parallel()
 	key, pemKey := appKey(t, false)
 	app := &fakeGitHubApp{appID: "88", installation: "5001", public: &key.PublicKey, now: time.Now}
 	_, url := trackerGitHub(t, rand.Text(), app)
@@ -131,6 +135,7 @@ func TestTrackerRefusedMint(t *testing.T) {
 // TestMintReason covers #229: a mint that fails while a tracker is built
 // names the port's reason, never the release path's GitHub-named one.
 func TestMintReason(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		mint   ports.ReleaseError
@@ -153,6 +158,7 @@ func TestMintReason(t *testing.T) {
 			Status: http.StatusRequestEntityTooLarge}, ports.ReasonTrackerError},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := mintReason(&tc.mint); got != tc.reason {
 				t.Errorf("mintReason(%s, %d) = %s, want %s", tc.mint.Reason, tc.mint.Status, got, tc.reason)
 			}
@@ -163,6 +169,7 @@ func TestMintReason(t *testing.T) {
 // TestTrackerMintGitHubFails covers #229: a mint GitHub answers with its
 // own failure is ReasonTrackerUnavailable, not GitHubError.
 func TestTrackerMintGitHubFails(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, `{"message":"down"}`, http.StatusServiceUnavailable)
 	}))

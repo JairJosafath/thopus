@@ -29,6 +29,7 @@ var t0 = time.Date(2026, 10, 7, 12, 0, 0, 0, time.UTC)
 func hours(h float64) time.Time { return t0.Add(time.Duration(h * float64(time.Hour))) }
 
 func TestAutopilotMode(t *testing.T) {
+	t.Parallel()
 	if AutopilotMode("") != AutopilotAsk {
 		t.Errorf("unset = %s, want %s", AutopilotMode(""), AutopilotAsk)
 	}
@@ -41,6 +42,7 @@ func TestAutopilotMode(t *testing.T) {
 
 // Each row of the heal-window table, inside its window and past it.
 func TestProblemAttentionHealWindows(t *testing.T) {
+	t.Parallel()
 	type want struct {
 		healing bool
 		actsAt  time.Time // when healing
@@ -203,6 +205,7 @@ func TestProblemAttentionHealWindows(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			a := ProblemAttention(tc.facts, tc.now)
 			switch {
 			case tc.want.healing:
@@ -237,6 +240,7 @@ func TestProblemAttentionHealWindows(t *testing.T) {
 
 // A by-hand issue is the person's: under Needs you, never due.
 func TestProblemAttentionByHand(t *testing.T) {
+	t.Parallel()
 	a := ProblemAttention(AttentionFacts{Failed: []FailedIssue{{Unit: "web", Number: 3, Title: "Screenshot",
 		Kind: FailedByHand, Reason: "Needs a screenshot of the store page."}}}, t0)
 	if len(a.Due) != 0 || len(a.NeedsYou) != 1 || a.NeedsYou[0].Name != "web#3" ||
@@ -246,6 +250,7 @@ func TestProblemAttentionByHand(t *testing.T) {
 }
 
 func TestProblemAttentionIgnores(t *testing.T) {
+	t.Parallel()
 	a := ProblemAttention(AttentionFacts{Units: []WatchedUnit{{Name: "cli", Phase: "Ready"}}}, t0)
 	if len(a.Healing)+len(a.NeedsYou)+len(a.Due) != 0 {
 		t.Errorf("a ready Unit: %+v", a)
@@ -255,6 +260,7 @@ func TestProblemAttentionIgnores(t *testing.T) {
 // A failed issue a round answered is due again only when its tries grow or
 // its wait lapses (decision 7).
 func TestProblemAttentionAnswered(t *testing.T) {
+	t.Parallel()
 	issue := FailedIssue{Unit: "cli", Number: 1, Title: "The CLI", Kind: FailedTask, Tries: 1,
 		Reason: "Task `cli-1` failed"}
 	tended := func(answer string, tries int, r *Recommendation) []TendedIssue {
@@ -290,6 +296,7 @@ func TestProblemAttentionAnswered(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			tc.facts.Failed = []FailedIssue{issue}
 			a := ProblemAttention(tc.facts, tc.now)
 			if (len(a.Due) == 1) != tc.due || (len(a.Healing) == 1) != tc.healing || (len(a.NeedsYou) > 0) != (tc.needs != nil) {
@@ -309,6 +316,7 @@ func TestProblemAttentionAnswered(t *testing.T) {
 }
 
 func TestProblemAttentionNeedsYouOrderAndLimit(t *testing.T) {
+	t.Parallel()
 	units := make([]WatchedUnit, 0, MaxNeedsYou+5)
 	for i := range MaxNeedsYou + 5 {
 		units = append(units, WatchedUnit{Name: "c", Phase: "Failed",
@@ -321,6 +329,7 @@ func TestProblemAttentionNeedsYouOrderAndLimit(t *testing.T) {
 }
 
 func TestStartsTend(t *testing.T) {
+	t.Parallel()
 	ready := TendFacts{Mode: AutopilotOn, Round: 2, RoundOver: true, Due: 1}
 	tests := []struct {
 		name string
@@ -353,6 +362,7 @@ func TestStartsTend(t *testing.T) {
 // An issue is answered once per failure: once a round answered it, it is not
 // due, so no second round starts, until its tries grow or its wait lapses.
 func TestTendAnsweredOnce(t *testing.T) {
+	t.Parallel()
 	failed := []FailedIssue{{Unit: "cli", Number: 1, Kind: FailedTask, Tries: 1}}
 	due := ProblemAttention(AttentionFacts{Failed: failed}, t0).Due
 	facts := TendFacts{Mode: AutopilotOn, Round: 2, RoundOver: true, Due: len(due)}
@@ -384,6 +394,7 @@ func TestTendAnsweredOnce(t *testing.T) {
 }
 
 func TestTendAnswers(t *testing.T) {
+	t.Parallel()
 	due := []FailedIssue{{Unit: "cli", Number: 1}, {Unit: "cli", Number: 2}, {Unit: "cli", Number: 3}}
 	answers := []FailedAnswer{
 		fa("cli", 1, AnswerRetry, "The checker is merged.", "Import it."),
@@ -415,6 +426,7 @@ func TestTendAnswers(t *testing.T) {
 }
 
 func TestTended(t *testing.T) {
+	t.Parallel()
 	failed := []FailedIssue{{Unit: "web", Number: 2, Tries: 2}, {Unit: "cli", Number: 1, Tries: 1}}
 	earlier := []TendedIssue{
 		{Unit: "cli", Issue: 1, Answer: AnswerAsk, At: hours(-5), Round: 1},
@@ -433,6 +445,7 @@ func TestTended(t *testing.T) {
 }
 
 func TestProblemWorkspaceTending(t *testing.T) {
+	t.Parallel()
 	failed := []FailedIssue{{Unit: "cli", Number: 1, Title: "The CLI", Kind: FailedTask, Tries: 1, Body: "Add a CLI.\n"},
 		{Unit: "cli", Number: 2, Title: "Docs", Kind: FailedPerson}}
 	tended := []TendedIssue{
@@ -476,6 +489,7 @@ func TestProblemWorkspaceTending(t *testing.T) {
 }
 
 func TestFailedAnswerRetriesAndApplies(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		a                FailedAnswer
 		retries, applies bool
@@ -494,6 +508,7 @@ func TestFailedAnswerRetriesAndApplies(t *testing.T) {
 }
 
 func TestParseTendPlan(t *testing.T) {
+	t.Parallel()
 	files := map[string]string{
 		PlanFailedFile:          "- {unit: api, issue: 3, answer: close, why: Split in two.}\n",
 		PlanSummaryFile:         "Split the API's flags issue in two.\n",
@@ -527,6 +542,7 @@ func TestParseTendPlan(t *testing.T) {
 }
 
 func TestTendSummaryAndCounts(t *testing.T) {
+	t.Parallel()
 	answers := []FailedAnswer{
 		{Unit: "cli", Issue: 1, Answer: AnswerRetry, Why: "The engine is merged now"},
 		{Unit: "cli", Issue: 2, Answer: AnswerWait, Why: "The engine has no release yet."},
@@ -552,6 +568,7 @@ func TestTendSummaryAndCounts(t *testing.T) {
 // and waits, whatever summary.md says, so it agrees with the counts and with
 // Needs you (#872).
 func TestTendSummaryInAsk(t *testing.T) {
+	t.Parallel()
 	planned := []FailedAnswer{
 		{Unit: "ext", Issue: 299, Answer: AnswerRetry, Why: "Fetch the engine from Gitea as CI does."},
 		{Unit: "ext", Issue: 353, Answer: AnswerClose, Why: "It is filed again, split."},
@@ -580,6 +597,7 @@ func TestTendSummaryInAsk(t *testing.T) {
 }
 
 func TestNeedsYouMessage(t *testing.T) {
+	t.Parallel()
 	listed := []NeedsYou{{Question: "Crew `x` can't start.", Recommend: "Create it."}, {Question: "Another."}}
 	if got := NeedsYouMessage(listed, 3); got != "Crew `x` can't start. Create it. (2 more)" {
 		t.Errorf("message = %q", got)

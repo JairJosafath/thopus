@@ -28,6 +28,7 @@ import (
 // Each --cluster-dns entry is a namespace and pod labels or a private address
 // block (#1257).
 func TestParseClusterDNS(t *testing.T) {
+	t.Parallel()
 	labels := func(ns string, pods map[string]string) networkingv1.NetworkPolicyPeer {
 		return networkingv1.NetworkPolicyPeer{
 			NamespaceSelector: &metav1.LabelSelector{MatchLabels: map[string]string{"kubernetes.io/metadata.name": ns}},

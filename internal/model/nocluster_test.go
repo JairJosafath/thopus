@@ -25,6 +25,7 @@ import (
 // #268: the losses thopus status prints, by host and by whose credential the
 // sessions hold (docs/plans/no-cluster.md, the loss table).
 func TestNoClusterLosses(t *testing.T) {
+	t.Parallel()
 	always := []string{LossNoFence, LossOwnModelCredential, LossNoCheckpoint, LossCostUnreported, LossPersonMerges}
 	cases := []struct {
 		name  string
@@ -44,6 +45,7 @@ func TestNoClusterLosses(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			var got []string
 			for _, l := range NoClusterLosses(c.host, c.owner) {
 				if l.Says == "" {

@@ -31,6 +31,7 @@ var checkpointClassFlag = regexp.MustCompile(`(?m)^\s*- --sandbox-checkpoint-sto
 // class, or none, which gives sandboxes no checkpoint volume, reaches the
 // operator.
 func TestChartSetsTheCheckpointClass(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	for _, c := range []struct {
 		name, set, want string
@@ -40,6 +41,7 @@ func TestChartSetsTheCheckpointClass(t *testing.T) {
 		{"none: no checkpoint volume", "checkpointStorageClass=none", "none"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			args := []string{"template", release, chartDir, "--namespace", releaseNS,
 				"--show-only", "templates/manager/manager.yaml"}
 			if c.set != "" {

@@ -29,6 +29,7 @@ import (
 // write: maintain reads as administration and triage as read
 // (docs/plans/external-agents.md, decision 7).
 func TestAccountAccessReadsTheRole306(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gh := githubtest.New(t, "ada", hostToken)
 	gh.AddOrg("acme")

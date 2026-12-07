@@ -26,6 +26,7 @@ import (
 // author's, green checks and no protected path; #298: merge: rules wants
 // three accounts and a host that holds the protected paths.
 func TestDecidePersonMerge292(t *testing.T) {
+	t.Parallel()
 	m := runMarkers{t}
 	const head, older = "4f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39", "0123456789abcdef0123456789abcdef01234567"
 	owner, stranger := "shop-owner", "drive-by"
@@ -123,6 +124,7 @@ func TestDecidePersonMerge292(t *testing.T) {
 		}, ReasonProtectedPaths},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			f := base
 			tt.change(&f)
 			got := DecidePersonMerge(f)
@@ -135,6 +137,7 @@ func TestDecidePersonMerge292(t *testing.T) {
 
 // #292: what a refusal names of the protected paths.
 func TestProtectedTouched292(t *testing.T) {
+	t.Parallel()
 	got := ProtectedTouched([]string{"a.go", "AGENTS.md", "docs/x.md", ".claude/agents/r.md"},
 		[]string{"AGENTS.md", ".claude/", "*.lock"})
 	if strings.Join(got, " ") != "AGENTS.md .claude/agents/r.md" {

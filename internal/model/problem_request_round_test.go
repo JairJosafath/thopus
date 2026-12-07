@@ -24,6 +24,7 @@ import (
 )
 
 func TestTakenAndNewRequests(t *testing.T) {
+	t.Parallel()
 	requests := []Request{
 		{Repository: "o/r", Number: 1, Stage: RequestAccepted},
 		{Repository: "o/r", Number: 2, Stage: RequestWaiting},
@@ -51,6 +52,7 @@ func TestTakenAndNewRequests(t *testing.T) {
 		{"both left by a round that asked for input", []string{"o/r#1", "o/r#4"}, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := NewRequests(requests, tc.last); got != tc.want {
 				t.Errorf("NewRequests = %d, want %d", got, tc.want)
 			}
@@ -69,6 +71,7 @@ func TestTakenAndNewRequests(t *testing.T) {
 // #160: a round names a source's item source:key, so an item and a GitHub
 // issue of one number are two requests.
 func TestRoundRequestsFromASource(t *testing.T) {
+	t.Parallel()
 	requests := []Request{
 		{Repository: "o/r", Number: 412, Stage: RequestAccepted},
 		{Source: "product", Key: "ENG-412", Number: 412, Stage: RequestAccepted},
@@ -87,6 +90,7 @@ func TestRoundRequestsFromASource(t *testing.T) {
 }
 
 func TestParsePlanRequests(t *testing.T) {
+	t.Parallel()
 	files := map[string]string{
 		PlanModelFile: "",
 		PlanRequestsFile: `- request: o/r#1
@@ -113,6 +117,7 @@ func TestParsePlanRequests(t *testing.T) {
 		"a why cut by a hash": "- request: o/r#1\n  answer: skip\n  why: Done in #5 already\n",
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			_, err := ParsePlan(map[string]string{PlanModelFile: "", PlanRequestsFile: bad})
 			if err == nil || !strings.Contains(err.Error(), PlanRequestsFile) {
 				t.Errorf("ParsePlan = %v, want an error naming %s", err, PlanRequestsFile)
@@ -125,6 +130,7 @@ func TestParsePlanRequests(t *testing.T) {
 }
 
 func TestCheckRequestAnswers(t *testing.T) {
+	t.Parallel()
 	issues := []PlanIssue{{N: 1, Unit: "cli"}, {N: 2, Unit: "cli"}}
 	took := []string{"o/r#1", "o/r#2", "o/r#3"}
 	open := []string{"o/r#1", "o/r#2"} // #3 was closed on GitHub during the round
@@ -162,6 +168,7 @@ func TestCheckRequestAnswers(t *testing.T) {
 			[]string{"with a why of 501 bytes"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			refusals := CheckRequestAnswers(tc.answers, took, open, issues)
 			if len(refusals) != len(tc.want) {
 				t.Fatalf("refusals %v, want %d: %q", refusals, len(tc.want), tc.want)
@@ -176,6 +183,7 @@ func TestCheckRequestAnswers(t *testing.T) {
 }
 
 func TestRequestIssues(t *testing.T) {
+	t.Parallel()
 	issues := []PlanIssue{{N: 1, Unit: "cli"}, {N: 2, Unit: "api"}, {N: 3, Unit: "cli"}}
 	got := RequestIssues(RequestAnswer{Request: "o/r#1", Answer: AnswerTake, Issues: []int{2, 1, 3, 1}}, issues,
 		map[int]int{1: 14, 2: 7})
@@ -187,6 +195,7 @@ func TestRequestIssues(t *testing.T) {
 // The workspace lists the round's requests for the planner, and problem.md
 // says what they are and where to answer them.
 func TestProblemWorkspaceRequests(t *testing.T) {
+	t.Parallel()
 	ws := ProblemWorkspace{Problem: "lens", GitProvider: "gitea", Idea: "A linter.", IdeaPlanned: true,
 		Requests: []Request{{Repository: "acme/lens", Number: 12, Author: "ada", Title: "Dark theme",
 			Body: "Please add a dark theme.\n"}}}
@@ -219,6 +228,7 @@ func TestProblemWorkspaceRequests(t *testing.T) {
 // #160: model/requests.yaml names a source's item by its source and key, with
 // no repository, and leaves the author out when the tracker names nobody.
 func TestProblemWorkspaceRequestsFromASource(t *testing.T) {
+	t.Parallel()
 	ws := ProblemWorkspace{Problem: "lens", Idea: "A linter.", IdeaPlanned: true,
 		Requests: []Request{
 			{Source: "product", Key: "ENG-412", Number: 412, Author: "Ada Lovelace", Title: "Dark theme",
@@ -241,6 +251,7 @@ func TestProblemWorkspaceRequestsFromASource(t *testing.T) {
 // The stand-in planner files an issue per request and takes it, and skips
 // what it has no Unit or no room for; CheckRequestAnswers takes its plan.
 func TestStandInPlanRequests(t *testing.T) {
+	t.Parallel()
 	catalog := []CatalogEntry{{Side: SideFramework, Name: "go-cli", SupportedTypes: []string{TypeCLI}}}
 	lend := PlanObject{Kind: KindUnit, Name: "lend", Problem: "lend", Type: TypeCLI,
 		GitProvider: "gitea", Framework: "go-cli"}
@@ -282,6 +293,7 @@ func TestStandInPlanRequests(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			tc.ws.Problem, tc.ws.GitProvider, tc.ws.Catalog, tc.ws.Idea = "lend", "gitea", catalog, "Lend tools."
 			workspace, err := ProblemWorkspaceFiles(tc.ws)
 			if err != nil {
@@ -331,6 +343,7 @@ func TestStandInPlanRequests(t *testing.T) {
 // by whoever made the item, whose name is a field of model/requests.yaml
 // and nothing more (decision 15).
 func TestProblemMdNamesASourcesRequestBySourceAndKey(t *testing.T) {
+	t.Parallel()
 	ws := ProblemWorkspace{Problem: "lens", Idea: "A linter.", IdeaPlanned: true,
 		Requests: []Request{
 			{Repository: "acme/lens", Number: 12, Author: "ada", Title: "Dark theme", Body: "Please."},

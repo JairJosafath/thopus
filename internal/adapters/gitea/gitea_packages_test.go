@@ -27,6 +27,7 @@ import (
 // GitProvider's own when Config names them (#1229, decision 5 of
 // docs/plans/done/app-packages.md).
 func TestRepositoryPackageRegistries(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name     string
 		packages ports.Packages
@@ -59,6 +60,7 @@ func TestRepositoryPackageRegistries(t *testing.T) {
 		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			p, err := Client{}.Provider(ports.Config{URL: "https://git.example.com/", Owner: "webshop", Packages: tt.packages})
 			if err != nil {
 				t.Fatal(err)

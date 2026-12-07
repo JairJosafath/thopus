@@ -36,6 +36,7 @@ import (
 // A Merged Task whose merge commit can't be read tries each minute at first,
 // then each hour: a pull request that is gone mustn't cost a request a minute.
 func TestMergeCommitRetryAfter(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 	at := func(ago time.Duration) *metav1.Time { m := metav1.NewTime(now.Add(-ago)); return &m }
 	for _, tc := range []struct {
@@ -58,6 +59,7 @@ func TestMergeCommitRetryAfter(t *testing.T) {
 // reconciler keeps the review's Sandbox through the branch's update, and keep
 // the contract internal/engine relies on of Workers that do.
 func TestSandboxWorkersKeepingContract336(t *testing.T) {
+	t.Parallel()
 	var c client.Client
 	r := &TaskReconciler{Scheme: checkpointScheme(t)}
 	contract.KeepingWorkers(t, contract.KeepingWorkersEnv{WorkersEnv: sandboxWorkersEnv(r,
@@ -98,6 +100,7 @@ func reviewed(t *testing.T, w *sandboxWorkers, c client.Client, verdict string) 
 // the merge, the reconciler told the step notes it; a round no agent judged
 // drops an earlier verdict first, as apply did.
 func TestTaskTurnLeavesTheEngineTheMerge336(t *testing.T) {
+	t.Parallel()
 	for action, engines := range map[model.TaskAction]bool{
 		model.ActionMerge: true, model.ActionUpdateBranch: true, model.ActionOpenPR: false,
 		model.ActionPropose: false, model.ActionResume: false, model.ActionDoneByStandardChange: false,
@@ -141,6 +144,7 @@ func TestTaskTurnLeavesTheEngineTheMerge336(t *testing.T) {
 // verdict in the status before its run ends, as merge and updateBranch do:
 // a Benchmark's Task's hold, and an update's words (ending).
 func TestTaskTurnKeepsTheVerdictForTheMerge336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	for _, what := range []string{"a Benchmark's hold", "an update"} {
 		w, c := workersOn(t)
@@ -173,6 +177,7 @@ func TestTaskTurnKeepsTheVerdictForTheMerge336(t *testing.T) {
 // #336: what a merge or a branch's update the engine carried out says is the
 // reconciler's, after the tick, as apply's merge and updateBranch said it.
 func TestTaskTurnSaysWhatAMergeSays336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	task := workersTask("apps")
 	task.Spec.Issue = 0 // no issue to hand back
@@ -240,6 +245,7 @@ func TestTaskTurnSaysWhatAMergeSays336(t *testing.T) {
 // #336: a Benchmark's Task the engine ends Approved is finished as merge
 // finished it: Approved, succeeded, its completion stamped.
 func TestStatusStoreEndsABenchmarksTaskApproved336(t *testing.T) {
+	t.Parallel()
 	task := workersTask("apps")
 	now := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
 	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskReviewing, Round: 1}

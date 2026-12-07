@@ -31,6 +31,7 @@ import (
 // decision 7, #58): none by default, and each entry one --model-price flag the
 // manager parses to the price it was given, a missing cache price as 0.
 func TestModelPrices(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out, err := exec.Command(helm, "template", release, chartDir, "--namespace", releaseNS).Output()
 	if err != nil {

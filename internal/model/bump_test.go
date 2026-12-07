@@ -24,6 +24,7 @@ import (
 )
 
 func TestBundlersToBump(t *testing.T) {
+	t.Parallel()
 	released := time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 	before, after := released.Add(-time.Hour), released.Add(time.Second)
 	bundler := func(unit string, created time.Time, ready bool) Bundler {
@@ -54,6 +55,7 @@ func TestBundlersToBump(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			var got []string
 			for _, b := range BundlersToBump(released, tt.bundlers, tt.filed) {
 				got = append(got, b.Unit)
@@ -66,6 +68,7 @@ func TestBundlersToBump(t *testing.T) {
 }
 
 func TestReleaseTakingWork(t *testing.T) {
+	t.Parallel()
 	day := func(d int) time.Time { return time.Date(2026, 10, d, 0, 0, 0, 0, time.UTC) }
 	m := func(id int64, title string, due time.Time) ReleaseMilestone {
 		return ReleaseMilestone{ID: id, Release: Release{Title: title, Due: due}}
@@ -94,6 +97,7 @@ func TestReleaseTakingWork(t *testing.T) {
 }
 
 func TestBumpIssue(t *testing.T) {
+	t.Parallel()
 	title, body := BumpIssue(Bump{Bundled: "server", Tag: "v0.3.0", Commit: "1cedb81",
 		TagURL:  "http://gitea/demo/server/src/tag/v0.3.0",
 		Bundler: Bundler{Unit: "extension"}})

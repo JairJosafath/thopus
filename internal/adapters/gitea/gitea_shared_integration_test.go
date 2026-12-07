@@ -39,6 +39,7 @@ import (
 // tag in its folder is the operator's to push. Skipped unless
 // THOPUS_GITEA_URL is set (make test-gitea).
 func TestGiteaSharedRepositoryIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")

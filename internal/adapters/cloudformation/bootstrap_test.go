@@ -28,6 +28,7 @@ import (
 // The embedded bootstrap template is at least as new as every stack the
 // fixtures' assemblies require (#1608).
 func TestBootstrapTemplateCoversFixtures(t *testing.T) {
+	t.Parallel()
 	body, version, err := bootstrapTemplate()
 	if err != nil {
 		t.Fatal(err)

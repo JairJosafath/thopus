@@ -99,6 +99,7 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 }
 
 func TestRunRegistersHeartbeatsAndDeletes(t *testing.T) {
+	t.Parallel()
 	c := startAPIServer(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -140,6 +141,7 @@ func TestRunRegistersHeartbeatsAndDeletes(t *testing.T) {
 }
 
 func TestRunRegistersAgainWhenDeleted(t *testing.T) {
+	t.Parallel()
 	c := startAPIServer(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
@@ -172,6 +174,7 @@ func TestRunRegistersAgainWhenDeleted(t *testing.T) {
 }
 
 func TestFindIdentity(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	identity := filepath.Join(root, ".thopus.yaml")
 	if err := os.WriteFile(identity, []byte("project: webshop\nunit: orders-api\n"), 0o644); err != nil {

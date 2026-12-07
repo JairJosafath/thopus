@@ -199,6 +199,7 @@ const managerUser = "system:serviceaccount:system:controller-manager"
 // runs the contract as a subtest of suiteT (task_workers_test.go, #336).
 var suiteT *testing.T
 
+//nolint:paralleltest // the Ginkgo suite's entry: Ginkgo runs its specs in processes of its own (make test shards them)
 func TestControllers(t *testing.T) {
 	suiteT = t
 	RegisterFailHandler(Fail)

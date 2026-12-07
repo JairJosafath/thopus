@@ -147,6 +147,7 @@ func (h *imageHost) release(files map[string][]byte) {
 // #1573: the image-path rule lives in Repository alone; the controller and
 // the fakes ask it instead of restating it.
 func TestRepositoryImageRepository(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		repo ports.Repository
@@ -164,6 +165,7 @@ func TestRepositoryImageRepository(t *testing.T) {
 }
 
 func TestPublishImage(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	h, p, host := newImageHost(t)
 	repo := p.Repository("orders-api")
@@ -218,6 +220,7 @@ func TestPublishImage(t *testing.T) {
 }
 
 func TestPublishImageOutcomes(t *testing.T) {
+	t.Parallel()
 	archive, _ := ocitest.TwoPlatforms(t)
 	var noIndex bytes.Buffer
 	tw := tar.NewWriter(&noIndex)
@@ -240,6 +243,7 @@ func TestPublishImageOutcomes(t *testing.T) {
 			"a.oci.tar: invalid image archive: no index.json"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h, p, _ := newImageHost(t)
 			h.release(tt.files)
 			got, err := p.PublishImage(context.Background(), p.Repository("orders-api"), "v1.0.0")
@@ -256,6 +260,7 @@ func TestPublishImageOutcomes(t *testing.T) {
 // A registry that refuses the credential is the host's failure, retried,
 // not an outcome of the archive.
 func TestPublishImageRefusedIsAnError(t *testing.T) {
+	t.Parallel()
 	h, _, host := newImageHost(t)
 	archive, _ := ocitest.TwoPlatforms(t)
 	h.release(map[string][]byte{"orders-api-v1.0.0.oci.tar": archive})

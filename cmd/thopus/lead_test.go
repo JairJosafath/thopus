@@ -199,6 +199,7 @@ func checkResults(t *testing.T, texts []string, token, payload string) {
 // waiting for a person, calling each tool; every result fences the issue's
 // text and none carries the credential.
 func TestMCPTakesATaskToAPerson294(t *testing.T) {
+	t.Parallel()
 	w := newLeadWorld(t)
 	token, dir, d, host, repo, issue, runner := w.token, w.dir, w.d, w.host, w.repo, w.issue, w.runner
 	const payload = leadPayload
@@ -365,6 +366,7 @@ func (w *leadWorld) approve(t *testing.T) (task string, pull int, head string) {
 // approved one with green checks, whereupon thopus next ends the Task Merged
 // and closes its issue.
 func TestMerge292(t *testing.T) {
+	t.Parallel()
 	w := newLeadWorld(t)
 	task, pull, head := w.approve(t)
 
@@ -425,6 +427,7 @@ func TestMerge292(t *testing.T) {
 // main, as a Triage Task has no branch; its done carries the decision; and
 // the next thopus next applies it, after which the Crew builds the issue.
 func TestLeadTriages337(t *testing.T) {
+	t.Parallel()
 	w := newLeadWorld(t)
 	setup := filepath.Join(w.dir, nocluster.SetupFile)
 	data, err := os.ReadFile(setup)
@@ -494,6 +497,7 @@ func (w *leadWorld) as(t *testing.T, login string) *fake.Git {
 // account away from a terminal, merges what the host's rule passes. With
 // one account for all three, protect refuses, OneIdentity.
 func TestRulesMerge298(t *testing.T) {
+	t.Parallel()
 	w := newLeadWorld(t)
 	rule := w.protectByRules(t)
 

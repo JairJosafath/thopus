@@ -28,6 +28,7 @@ import (
 
 // A later release whose publishing failed doesn't hide one that went out.
 func TestNotePublished(t *testing.T) {
+	t.Parallel()
 	r := &ProblemReconciler{}
 	problem := &factoryv1beta1.Problem{ObjectMeta: metav1.ObjectMeta{Namespace: "ns", Name: "cel-lens"}}
 	release := func(tag, state string) *factoryv1beta1.CrewRelease {
@@ -57,6 +58,7 @@ func TestNotePublished(t *testing.T) {
 // request became, as the Task that merged its work recorded it; an issue no
 // Task merged, a failed Task's and another Unit's are not named.
 func TestMergedPulls(t *testing.T) {
+	t.Parallel()
 	problem := &factoryv1beta1.Problem{Status: factoryv1beta1.ProblemStatus{Issues: []factoryv1beta1.ProblemIssue{
 		{Repository: "cel-lens/linter", Number: 4, URL: "https://git.test/cel-lens/linter/issues/4"},
 		{Repository: "cel-lens/linter", Number: 5, URL: "https://git.test/cel-lens/linter/issues/5"},

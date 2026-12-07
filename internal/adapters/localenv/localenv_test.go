@@ -71,6 +71,7 @@ func leasePod(t *testing.T) (ports.LeaseRequest, *corev1.Pod) {
 // the lease's deadline, carries the label the project's policy selects, and
 // is owned by its TestEnvironment.
 func TestBuildPodIsFenced(t *testing.T) {
+	t.Parallel()
 	_, pod := leasePod(t)
 	spec := pod.Spec
 	if spec.AutomountServiceAccountToken == nil || *spec.AutomountServiceAccountToken {
@@ -106,6 +107,7 @@ func TestBuildPodIsFenced(t *testing.T) {
 // serves on the environment's image, not privileged, with the lease's token
 // from its own Secret alone (T4, T5).
 func TestBuildPodRunsThopusEnv(t *testing.T) {
+	t.Parallel()
 	req, pod := leasePod(t)
 	spec := pod.Spec
 	if len(spec.InitContainers) != 1 || spec.InitContainers[0].Image != toolsImage ||
@@ -139,6 +141,7 @@ func TestBuildPodRunsThopusEnv(t *testing.T) {
 // The pod requests and is limited to its devices, beside the member's
 // resources, and is placed as the member says (T7).
 func TestBuildPodPlacesAndRequestsDevices(t *testing.T) {
+	t.Parallel()
 	req, pod := leasePod(t)
 	spec, local := pod.Spec, req.Env.Local
 	if spec.RuntimeClassName == nil || *spec.RuntimeClassName != "kvm" ||
@@ -169,6 +172,7 @@ func TestBuildPodPlacesAndRequestsDevices(t *testing.T) {
 
 // What a lease pod says of its lease.
 func TestLeaseOf(t *testing.T) {
+	t.Parallel()
 	ready := []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}}
 	now := metav1.Now()
 	for _, tt := range []struct {
@@ -201,6 +205,7 @@ func TestLeaseOf(t *testing.T) {
 			Status: corev1.PodStatus{Phase: corev1.PodRunning, PodIP: "10.244.0.7", Conditions: ready}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			tt.pod.Name = "browser-0123456789"
 			l := leaseOf(&tt.pod)
 			if l.State != tt.state || l.Endpoint != tt.endpoint || l.ID != tt.pod.Name {
@@ -219,6 +224,7 @@ func TestLeaseOf(t *testing.T) {
 // envtest runs no kubelet, so the suite's Ready and Fail write the pod's
 // status as one would.
 func TestTestEnvironmentsContractOnEnvtest(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
 		t.Skip("KUBEBUILDER_ASSETS not set; run with make test")
 	}

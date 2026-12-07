@@ -31,6 +31,7 @@ import (
 // run's Input is what wasn't cached, and its largest prompt the turn's whole
 // input (#58).
 func TestCodexTokens(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(filepath.Join("testdata", "harness", HarnessCodex, "change.jsonl"))
 	if err != nil {
 		t.Fatal(err)
@@ -57,6 +58,7 @@ not json
 // with a placeholder key; one with its own key keeps it, and one without the
 // proxy is left alone (docs/plans/harnesses.md, decisions 4 and 5).
 func TestCodexProxyEnv(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		vars map[string]string
@@ -71,6 +73,7 @@ func TestCodexProxyEnv(t *testing.T) {
 			envOpenAIAPIKey: "sk-own"}, []string{"OPENAI_BASE_URL=http://p:8080/upstreams/openai"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := codexProxyEnv(func(name string) string { return tc.vars[name] })
 			if !slices.Equal(got, tc.want) {
 				t.Errorf("codexProxyEnv = %q, want %q", got, tc.want)
@@ -92,6 +95,7 @@ func TestCodexProxyEnv(t *testing.T) {
 // What Codex and OpenAI say when the service is down, and words of the
 // agent's own that only look like it (#58).
 func TestCodexUnavailable(t *testing.T) {
+	t.Parallel()
 	for _, s := range []string{
 		"exceeded retry limit, last status: 429 Too Many Requests",
 		"unexpected status 503 Service Unavailable: upstream connect error",
@@ -121,6 +125,7 @@ func TestCodexUnavailable(t *testing.T) {
 // A Codex run with no completed turn and no failure is an error, not an
 // empty answer.
 func TestCodexWithoutATurn(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	script := filepath.Join(dir, "codex")
 	body := "#!/bin/sh\ncat >/dev/null\necho '{\"type\":\"thread.started\",\"thread_id\":\"t\"}'\n"
@@ -138,8 +143,10 @@ func TestCodexWithoutATurn(t *testing.T) {
 // (docs/plans/harnesses.md, decision 11). A harness with none is skipped:
 // it is experimental, held by its documentation's examples alone.
 func TestRecordedRuns(t *testing.T) {
+	t.Parallel()
 	for _, h := range harnesses {
 		t.Run(h.Name, func(t *testing.T) {
+			t.Parallel()
 			if _, err := os.Stat(filepath.Join("testdata", "harness", h.Name, "recorded")); err != nil {
 				t.Skipf("no recorded run of %s: the record-harness script records one", h.Name)
 			}
@@ -165,6 +172,7 @@ func TestRecordedRuns(t *testing.T) {
 // Claude Code goes to the proxy's Anthropic path the operator sets, unless
 // its Agent names an upstream of its own (#58, step 5).
 func TestClaudeProxyEnv(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		vars map[string]string
@@ -176,6 +184,7 @@ func TestClaudeProxyEnv(t *testing.T) {
 			[]string{"ANTHROPIC_BASE_URL=http://p:8080/upstreams/litellm"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			env := func(name string) string { return tc.vars[name] }
 			if got := claudeProxyEnv(env); !slices.Equal(got, tc.want) {
 				t.Errorf("claudeProxyEnv = %q, want %q", got, tc.want)

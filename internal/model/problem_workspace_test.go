@@ -34,6 +34,7 @@ func workspaceFiles(t *testing.T, ws ProblemWorkspace) map[string]string {
 }
 
 func TestProblemWorkspaceFilesPaths(t *testing.T) {
+	t.Parallel()
 	files := workspaceFiles(t, ProblemWorkspace{Problem: "cel-lens", Idea: "A linter.", GitProvider: "gitea"})
 	paths := make([]string, 0, len(files))
 	for p := range files {
@@ -53,6 +54,7 @@ func TestProblemWorkspaceFilesPaths(t *testing.T) {
 // name, each with the label an issue asks for it with and the one a
 // workflow runs on it with (docs/plans/done/test-environments.md, T13).
 func TestProblemWorkspaceEnvironments(t *testing.T) {
+	t.Parallel()
 	files := workspaceFiles(t, ProblemWorkspace{Problem: "ext", Environments: []WorkspaceEnvironment{
 		{Name: "godot", Description: "Godot 4 on a GPU"},
 		{Name: "browser", Description: "Chromium with Playwright;\nrun headed programs under xvfb-run -a."},
@@ -69,6 +71,7 @@ func TestProblemWorkspaceEnvironments(t *testing.T) {
 }
 
 func TestProblemWorkspaceProblem(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		ws   ProblemWorkspace
@@ -129,6 +132,7 @@ func TestProblemWorkspaceProblem(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := workspaceFiles(t, tc.ws)[ProblemFile]
 			for _, s := range tc.want {
 				if !strings.Contains(got, s) {
@@ -149,6 +153,7 @@ func TestProblemWorkspaceProblem(t *testing.T) {
 // problem.md names each path no issue may change, and where agents' notes go
 // instead (docs/plans/done/out-of-reach-asks.md).
 func TestProblemWorkspaceProblemNamesWhatNoIssueCanChange(t *testing.T) {
+	t.Parallel()
 	problem := renderProblem(ProblemWorkspace{Problem: "b", Idea: "Idea."})
 	_, section, ok := strings.Cut(problem, "\n## What no issue can change\n")
 	if !ok {
@@ -163,6 +168,7 @@ func TestProblemWorkspaceProblemNamesWhatNoIssueCanChange(t *testing.T) {
 }
 
 func TestProblemWorkspaceModelRoundTrip(t *testing.T) {
+	t.Parallel()
 	objects, err := parsePlanModel(happyModel + `---
 apiVersion: factory.thopus.io/v1beta1
 kind: Unit
@@ -234,6 +240,7 @@ spec:
 }
 
 func TestProblemWorkspaceCatalog(t *testing.T) {
+	t.Parallel()
 	catalog := []CatalogEntry{
 		{Side: SideFramework, Name: "python-fastapi", SupportedTypes: []string{"worker", "service"}},
 		{Side: SideFramework, Name: "go-service", Description: " A Go service. ", SupportedTypes: []string{"service"},
@@ -315,6 +322,7 @@ bundles: []
 }
 
 func TestProblemWorkspaceUnits(t *testing.T) {
+	t.Parallel()
 	many := make([]WorkspaceIssue, MaxWorkspaceIssues+2)
 	for i := range many {
 		many[i] = WorkspaceIssue{Number: len(many) - i, Title: fmt.Sprintf("issue %d", len(many)-i)}
@@ -358,6 +366,7 @@ func TestProblemWorkspaceUnits(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := workspaceFiles(t, ProblemWorkspace{Units: tc.units})[WorkspaceUnitsFile]
 			for _, s := range tc.want {
 				if !strings.Contains(got, s) {
@@ -375,6 +384,7 @@ func TestProblemWorkspaceUnits(t *testing.T) {
 
 // PLANNER.md says what #278 asks of the planner.
 func TestPlannerGuide(t *testing.T) {
+	t.Parallel()
 	for _, s := range []string{
 		"Plan Units only.",
 		"Use only the listed catalog",
@@ -393,6 +403,7 @@ func TestPlannerGuide(t *testing.T) {
 // PLANNER.md says what #399 asks of the planner: the idea picks the kind of
 // app, and a kind the catalog can't build is a question, not another kind.
 func TestPlannerGuideChoosesTheKindOfAppByTheIdea(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, s := range []string{
 		"Choose the kind of app by the idea, not by the catalog",
@@ -412,6 +423,7 @@ func TestPlannerGuideChoosesTheKindOfAppByTheIdea(t *testing.T) {
 // TestPlannerGuideWritesPlanAPIVersion holds every apiVersion the planner's
 // guide shows to PlanAPIVersion, what the planner writes (#1617).
 func TestPlannerGuideWritesPlanAPIVersion(t *testing.T) {
+	t.Parallel()
 	found := 0
 	for i, line := range strings.Split(plannerGuideText, "\n") {
 		if !strings.Contains(line, "apiVersion: ") {
@@ -428,6 +440,7 @@ func TestPlannerGuideWritesPlanAPIVersion(t *testing.T) {
 }
 
 func TestRenderCadence(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		cadence ReleaseCadence
 		want    string

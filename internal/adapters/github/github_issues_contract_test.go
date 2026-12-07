@@ -31,6 +31,7 @@ import (
 // each subtest on a repository of its own. People file, edit, close and
 // comment on the fake itself, not through the client.
 func TestIssueTrackerContract(t *testing.T) {
+	t.Parallel()
 	contract.IssueTracker(t, contract.IssueTrackerEnv{
 		New: func(t *testing.T) contract.TrackerHost {
 			t.Helper()
@@ -75,6 +76,7 @@ func TestIssueTrackerContract(t *testing.T) {
 // client is a ports.TeamMembers and passes that capability's contract on the
 // same fake GitHub. People join teams and are invited on the fake itself.
 func TestTeamMembersContract(t *testing.T) {
+	t.Parallel()
 	contract.TeamMembers(t, contract.TeamMembersEnv{
 		New: func(t *testing.T) contract.TeamsHost {
 			t.Helper()

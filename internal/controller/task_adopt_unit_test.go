@@ -35,6 +35,7 @@ import (
 // so a status computed from the first read would pass the optimistic lock and
 // overwrite the newer one.
 func TestAdoptingATaskKeepsAStatusWrittenSinceTheRead(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "merged-one"), Spec: factoryv1beta1.TaskSpec{
 		UnitRef:  factoryv1beta1.LocalRef{Name: "orders-api"},

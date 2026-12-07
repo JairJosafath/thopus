@@ -25,6 +25,7 @@ import (
 // to (#263): a tag that doesn't move or a digest, nothing a workflow's quoted
 // expression can't hold.
 func TestPinnedImageProblem263(t *testing.T) {
+	t.Parallel()
 	digest := "@sha256:" + strings.Repeat("0f", 32)
 	cases := []struct {
 		image string
@@ -57,6 +58,7 @@ func TestPinnedImageProblem263(t *testing.T) {
 // of [A-Za-z0-9_][A-Za-z0-9_.-]{0,127} or a sha256 digest, and no tag that
 // moves.
 func TestPinnedImageProblemGrammar284(t *testing.T) {
+	t.Parallel()
 	digest := "@sha256:" + strings.Repeat("ab", 32)
 	cases := []struct {
 		name, image string
@@ -99,6 +101,7 @@ func TestPinnedImageProblemGrammar284(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			got := PinnedImageProblem(c.image)
 			if c.want == "" && got != "" || c.want != "" && !strings.Contains(got, c.want) {
 				t.Errorf("PinnedImageProblem(%q) = %q, want %q", c.image, got, c.want)
@@ -110,6 +113,7 @@ func TestPinnedImageProblemGrammar284(t *testing.T) {
 // TestDefaultCIImages263 checks that the fallback images are the release's
 // own toolchain images, pinned, and that OrDefault fills only what is empty.
 func TestDefaultCIImages263(t *testing.T) {
+	t.Parallel()
 	d := DefaultCIImages()
 	for name, image := range map[string]string{"go": d.Go, "base": d.Base} {
 		if want := ToolchainRegistry + "/" + name + ":" + ToolchainRelease; image != want {
@@ -132,6 +136,7 @@ func TestDefaultCIImages263(t *testing.T) {
 // the #263 default images, fixed at release 0.32.0 whatever ToolchainRelease
 // moves to, and that OrLegacy fills only what is empty.
 func TestLegacyCIImages284(t *testing.T) {
+	t.Parallel()
 	want := CIImages{Go: "ghcr.io/jairjosafath/thopus/go:0.32.0", Base: "ghcr.io/jairjosafath/thopus/base:0.32.0"}
 	if got := LegacyCIImages(); got != want {
 		t.Errorf("LegacyCIImages() = %+v, want %+v", got, want)
@@ -149,6 +154,7 @@ func TestLegacyCIImages284(t *testing.T) {
 // hack/render are given: an empty image is the default, and the first image
 // that isn't pinned is named by its toolchain.
 func TestCIImagesProblem284(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name   string
 		images CIImages
@@ -165,6 +171,7 @@ func TestCIImagesProblem284(t *testing.T) {
 		{"both wrong names go first", CIImages{Go: "a:b:c", Base: "b:latest"}, `go: "a:b:c" is not an image reference`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			got := c.images.Problem()
 			if c.want == "" && got != "" || c.want != "" && !strings.HasPrefix(got, c.want) {
 				t.Errorf("%+v.Problem() = %q, want it to start with %q", c.images, got, c.want)

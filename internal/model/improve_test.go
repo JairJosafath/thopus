@@ -25,6 +25,7 @@ import (
 // measure-and-improve, step 7: a criterion that failed often enough among the
 // newest Scores of one configuration is due an issue.
 func TestImprovementsDue(t *testing.T) {
+	t.Parallel()
 	criteria := []string{"Has a test", "Says why"}
 	t0 := time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC)
 	score := (func(task, config string, hours int, first, second string) ScoreRecord {
@@ -59,6 +60,7 @@ func TestImprovementsDue(t *testing.T) {
 
 // The issue says what fails, why, what to change, and carries its marker.
 func TestImprovementIssue(t *testing.T) {
+	t.Parallel()
 	imp := Improvement{Criterion: "Has a test", Config: "claude-code · sonnet", Window: 3, Failures: []ScoreFailure{
 		{Task: "api-4", Unit: "api", PullURL: "http://git/api/pulls/3", Reason: "No test."},
 		{Task: "api-5", Unit: "api"},

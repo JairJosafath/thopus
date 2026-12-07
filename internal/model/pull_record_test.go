@@ -21,6 +21,7 @@ import "testing"
 // measure-and-improve, decision 3: a person's commit is any commit on the
 // pull request that isn't an agent's or a merge.
 func TestPersonCommits(t *testing.T) {
+	t.Parallel()
 	agent := AgentEmail(AgentUsername("shop", "api"))
 	tests := []struct {
 		name    string
@@ -47,6 +48,7 @@ func TestPersonCommits(t *testing.T) {
 // measure-and-improve, decision 4: sizes split at 100, 500 and 1000 changed
 // lines.
 func TestChangeSize(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		add, del int
 		want     string

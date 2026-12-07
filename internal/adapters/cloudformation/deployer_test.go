@@ -172,6 +172,7 @@ func role(a *fakeAccount, kind string) string {
 }
 
 func TestDeployerContract(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	accounts := map[string]*fakeAccount{}
 	keys := 0
@@ -203,6 +204,7 @@ func TestDeployerContract(t *testing.T) {
 // bootstrap first, and shipping it again starts nothing (#1608); Fargate's
 // with its image (#1610).
 func TestShipEachFramework(t *testing.T) {
+	t.Parallel()
 	cases := map[string]struct {
 		stack, url string
 		image      bool
@@ -217,6 +219,7 @@ func TestShipEachFramework(t *testing.T) {
 		files := fixtureFiles(t, framework)
 		for _, tier := range []string{"development", "production"} {
 			t.Run(framework+"/"+tier, func(t *testing.T) {
+				t.Parallel()
 				w := newWorld(t)
 				a, tt := w.account("AKIAUSER", tier, true)
 				tt.Parameters = map[string]string{"CertificateArn": "arn:aws:acm:eu-west-1:1:certificate/x",
@@ -270,6 +273,7 @@ func TestShipEachFramework(t *testing.T) {
 // Publishing puts only the assets S3 lacks, as the file-publishing role,
 // and the template is one of them (#1608).
 func TestShipPublishesMissingAssets(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := fixtureFiles(t, "aws-lambda-ts")
@@ -303,6 +307,7 @@ func TestShipPublishesMissingAssets(t *testing.T) {
 // role, the three capabilities, the parameters and tags, made by the
 // deploy role (#1608).
 func TestShipChangeSet(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := fixtureFiles(t, "aws-lambda-ts")
@@ -354,6 +359,7 @@ func TestShipChangeSet(t *testing.T) {
 // Each execution's ClientRequestToken carries its version and a suffix of
 // its change set's id, so shipping a version again is told apart (#1608).
 func TestShipToken(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := fixtureFiles(t, "aws-lambda-ts")
@@ -389,6 +395,7 @@ func TestShipToken(t *testing.T) {
 // An update that rolled back reports its version Failed, reason RolledBack,
 // not the version still running (#1608).
 func TestStateRolledBack(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := fixtureFiles(t, "aws-lambda-ts")
@@ -413,6 +420,7 @@ func TestStateRolledBack(t *testing.T) {
 // A first create that rolled back can't be updated: Ship says to delete the
 // stack, a failure, and deletes nothing (#1608).
 func TestShipRollbackComplete(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := fixtureFiles(t, "aws-lambda-ts")
@@ -442,6 +450,7 @@ func isPortError(err error) bool {
 // A stack tagged for another app is left alone: StackTaken, a plain
 // failure (#1608).
 func TestShipStackTaken(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	a.stacks["price-fn"] = &fakeStack{name: "price-fn", id: "stack/price-fn/1", status: "UPDATE_COMPLETE",
@@ -462,6 +471,7 @@ func TestShipStackTaken(t *testing.T) {
 // The bootstrap is created from the embedded template when the account has
 // none; Ship waits for it, then ships (#1608).
 func TestShipBootstrapCreated(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.account("AKIAUSER", "production", true)
 	files := fixtureFiles(t, "aws-lambda-ts")
@@ -493,6 +503,7 @@ func TestShipBootstrapCreated(t *testing.T) {
 // An outdated bootstrap is updated, keeping its parameters, a scoped
 // execution policy above all (#1608).
 func TestShipBootstrapOutdated(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.account("AKIAUSER", "production", true)
 	scoped := "arn:aws:iam::" + a.id + ":policy/scoped"
@@ -526,9 +537,11 @@ func TestShipBootstrapOutdated(t *testing.T) {
 // A credential that may not bootstrap, or a CDKToolkit that failed, is
 // ErrPrerequisiteMissing with the command the account's owner runs (#1608).
 func TestShipBootstrapRefused(t *testing.T) {
+	t.Parallel()
 	files := fixtureFiles(t, "aws-lambda-ts")
 	ctx := context.Background()
 	t.Run("may not", func(t *testing.T) {
+		t.Parallel()
 		w := newWorld(t)
 		a, tt := w.account("AKIAUSER", "production", false)
 		err := w.d.Ship(ctx, tt, shipment("aws-lambda-ts", "v1.0.0", files))
@@ -540,6 +553,7 @@ func TestShipBootstrapRefused(t *testing.T) {
 	for _, status := range []string{"UPDATE_ROLLBACK_FAILED", "ROLLBACK_COMPLETE", "ROLLBACK_FAILED",
 		"UPDATE_FAILED", "DELETE_FAILED"} {
 		t.Run("failed "+status, func(t *testing.T) {
+			t.Parallel()
 			w := newWorld(t)
 			a, tt := w.account("AKIAUSER", "production", true)
 			w.aws.bootstrap(a, 5, nil)
@@ -555,6 +569,7 @@ func TestShipBootstrapRefused(t *testing.T) {
 // A CDKToolkit whose last update rolled back runs its old version and takes
 // an update, not a person (#1608).
 func TestShipBootstrapAfterRolledBackUpdate(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.account("AKIAUSER", "production", true)
 	w.aws.bootstrap(a, 5, map[string]string{executionPoliciesParam: "arn:aws:iam::aws:policy/AdministratorAccess"})
@@ -572,6 +587,7 @@ func TestShipBootstrapAfterRolledBackUpdate(t *testing.T) {
 // The factory's own update of CDKToolkit that rolled back is
 // ErrPrerequisiteMissing, not taken again on every poll (#1608).
 func TestShipBootstrapOwnUpdateRolledBack(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.account("AKIAUSER", "production", true)
 	w.aws.bootstrap(a, 5, map[string]string{executionPoliciesParam: "arn:aws:iam::aws:policy/AdministratorAccess"})
@@ -595,6 +611,7 @@ func TestShipBootstrapOwnUpdateRolledBack(t *testing.T) {
 // ErrPrerequisiteMissing naming it, before anything is published; given, it
 // reaches the change set (#1608).
 func TestShipParameters(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := fixtureFiles(t, "aws-ec2-ts")
@@ -619,6 +636,7 @@ func TestShipParameters(t *testing.T) {
 
 // An empty change set is deleted and counts as deployed: nothing executes.
 func TestShipEmptyChangeSet(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := fixtureFiles(t, "aws-lambda-ts")
@@ -634,6 +652,7 @@ func TestShipEmptyChangeSet(t *testing.T) {
 
 // A release without its assembly's files is ErrArtifactMissing.
 func TestShipArtifactMissing(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	_, tt := w.bootstrapped()
 	files := slices.DeleteFunc(fixtureFiles(t, "aws-lambda-ts"), func(f ports.File) bool {
@@ -656,6 +675,7 @@ func TestShipArtifactMissing(t *testing.T) {
 // and a release without one is ErrArtifactMissing before anything is
 // published (#1610).
 func TestShipImage(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := fixtureFiles(t, "aws-fargate-ts")
@@ -691,6 +711,7 @@ func TestShipImage(t *testing.T) {
 // refuses the credential, with the read the credential lacks named, and the
 // deploy is not retried as unreachable; nothing is published.
 func TestShipImageReadRefused(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := fixtureFiles(t, "aws-fargate-ts")
@@ -714,6 +735,7 @@ func TestShipImageReadRefused(t *testing.T) {
 }
 
 func TestCheck(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.account("AKIAUSER", "production", false)
 	ctx := context.Background()
@@ -762,6 +784,7 @@ func (e apiStatusErr) ErrorMessage() string          { return e.code }
 func (e apiStatusErr) ErrorFault() smithy.ErrorFault { return smithy.FaultUnknown }
 
 func TestPortError(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		err  error
 		want error
@@ -791,6 +814,7 @@ func TestPortError(t *testing.T) {
 }
 
 func TestSessionName(t *testing.T) {
+	t.Parallel()
 	if got := sessionName("webshop/aws prod"); got != "thopus-webshop-aws-prod" {
 		t.Errorf("sessionName = %q", got)
 	}
@@ -809,6 +833,8 @@ func params(ps []types.Parameter) map[string]string {
 
 // The target's credential is the only one used: no environment, shared
 // config file or instance role leaks in.
+//
+//nolint:paralleltest // t.Setenv: it shows AWS credentials in the process environment are ignored
 func TestTargetConfigUsesOnlyTheSecret(t *testing.T) {
 	t.Setenv("AWS_ACCESS_KEY_ID", "AKIAFROMENV")
 	t.Setenv("AWS_REGION", "us-east-1")
@@ -868,6 +894,7 @@ func editedFiles(t *testing.T, framework string, edit func(artifacts map[string]
 // A two-stack assembly isn't Deployed while only its first stack runs the
 // version: State says Deploying until the second does too (#1608).
 func TestStateMultiStack(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := editedFiles(t, "aws-lambda-ts", func(arts map[string]map[string]any) {
@@ -904,6 +931,7 @@ func TestStateMultiStack(t *testing.T) {
 // After an update rolls back, wanting the version it rolled back to is
 // Deployed at once: its empty change set and State agree (#1608).
 func TestStateRolledBackToWanted(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := fixtureFiles(t, "aws-lambda-ts")
@@ -936,6 +964,7 @@ func TestStateRolledBackToWanted(t *testing.T) {
 // A stack whose environment names another region than the target's is
 // refused, naming both, before anything is touched (#1608).
 func TestShipOtherRegion(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	files := editedFiles(t, "aws-lambda-ts", func(arts map[string]map[string]any) {
@@ -953,6 +982,7 @@ func TestShipOtherRegion(t *testing.T) {
 
 // Ship waits a few seconds at most for a change set (#1608).
 func TestShipChangeSetWaitIsShort(t *testing.T) {
+	t.Parallel()
 	d := New(nil)
 	if wait := time.Duration(d.polls) * d.delay; wait > 5*time.Second {
 		t.Errorf("Ship waits up to %s for a change set, want at most 5s", wait)
@@ -962,6 +992,7 @@ func TestShipChangeSetWaitIsShort(t *testing.T) {
 // A change set not ready when Ship stops waiting is executed by a later
 // Ship, by its name, not made again (#1608).
 func TestShipChangeSetContinues(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	a, tt := w.bootstrapped()
 	w.d.polls = 0
@@ -983,6 +1014,7 @@ func TestShipChangeSetContinues(t *testing.T) {
 // A release file that fails to open or read is ErrUnreachable, retried, not
 // a failed deploy (#1608).
 func TestShipReleaseFileUnreadable(t *testing.T) {
+	t.Parallel()
 	broken := errors.New("connection reset by peer")
 	for name, open := range map[string]func(context.Context) (io.ReadCloser, int64, error){
 		"open": func(context.Context) (io.ReadCloser, int64, error) { return nil, 0, broken },
@@ -991,6 +1023,7 @@ func TestShipReleaseFileUnreadable(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			w := newWorld(t)
 			_, tt := w.bootstrapped()
 			files := fixtureFiles(t, "aws-lambda-ts")

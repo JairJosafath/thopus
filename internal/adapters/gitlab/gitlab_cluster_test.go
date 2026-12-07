@@ -77,6 +77,7 @@ func gitHostEnv(gl *gitlabtest.Host) contract.GitHostEnv {
 // the rule included; a rule with mergers is refused, ErrRuleNotHeld, as
 // GitLab's free tier holds no paths at another account's merge.
 func TestGitHostContract299(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	contract.GitHost(t, gitHostEnv(gl))
 	if calls := gl.Unserved(); len(calls) > 0 {
@@ -94,6 +95,7 @@ func clusterHost(t *testing.T, gl *gitlabtest.Host) *host {
 // branch of its own project and no other, never main once main is
 // protected, and is refused once revoked.
 func TestAgentAccessContract299(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	contract.AgentAccess(t, contract.AgentAccessEnv{
 		New: func(t *testing.T) (ports.GitHost, ports.AgentAccess) {
@@ -115,6 +117,7 @@ func TestAgentAccessContract299(t *testing.T) {
 // #299: where GitLab makes no project access token (gitlab.com's free
 // tier), the agents get none, and the error says why.
 func TestNoProjectAccessTokens299(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	gl.NoProjectTokens()
@@ -133,6 +136,7 @@ func TestNoProjectAccessTokens299(t *testing.T) {
 // #299: an agent's token expires two days on, as a date, which the
 // credential says.
 func TestAgentTokenExpires299(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	h := clusterHost(t, gl)
@@ -150,6 +154,7 @@ func TestAgentTokenExpires299(t *testing.T) {
 // #299: CommitTree reads a merged merge request's head after its branch
 // went with the merge, from the ref GitLab keeps of it.
 func TestCommitTreeOfAMergedHead299(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	h := clusterHost(t, gl)
@@ -186,6 +191,7 @@ func TestCommitTreeOfAMergedHead299(t *testing.T) {
 // pipeline for, and a job that sent no log line has none, ErrNoCILog.
 // GitLab's or the owner's runners take the jobs, none the factory keeps.
 func TestCIContract299(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	contract.CI(t, contract.CIEnv{
 		New: func(t *testing.T) (ports.GitHost, ports.CI) {
@@ -218,6 +224,7 @@ func TestCIContract299(t *testing.T) {
 // it, a tag's is among the tag's runs, its jobs name their runner, a
 // retry runs the failed jobs again, and a job's log is its trace.
 func TestPipelinesAreRuns299(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	h := clusterHost(t, gl)
@@ -275,8 +282,10 @@ func TestPipelinesAreRuns299(t *testing.T) {
 // the tag is the publication, and the module's path must be the
 // project's, under the instance's path.
 func TestRegistryContract299(t *testing.T) {
+	t.Parallel()
 	for _, root := range []string{"", "/gitlab"} {
 		t.Run("under "+root+"/", func(t *testing.T) {
+			t.Parallel()
 			gl := gitlabtest.NewHostUnder(t, root, hostLogin, hostToken)
 			contract.Registry(t, contract.RegistryEnv{
 				New: func(t *testing.T) (ports.GitHost, ports.Registry) {
@@ -305,6 +314,7 @@ func TestRegistryContract299(t *testing.T) {
 // GitLab says it is, once; its digest is read back, and it is copied to
 // another registry by its digest.
 func TestImagesOnGitLab299(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	reg := httptest.NewServer(registry.New(registry.Logger(log.New(io.Discard, "", 0))))
@@ -349,6 +359,7 @@ func TestImagesOnGitLab299(t *testing.T) {
 // #299: the registry Repository names without asking: gitlab.com's, and
 // registry.<host> on a self-managed instance.
 func TestImageRegistryOf299(t *testing.T) {
+	t.Parallel()
 	for at, want := range map[string]string{"": "registry.gitlab.com/acme",
 		"https://git.example.com/gitlab": "registry.git.example.com/acme"} {
 		h, err := (Client{}).Host(ports.Config{URL: at, Owner: "Acme", Credentials: ports.Credentials{Token: "t"}})

@@ -61,6 +61,7 @@ func annotationsFile(t *testing.T, path string, annotations map[string]string) {
 }
 
 func TestPauseGuard(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	unpaused := filepath.Join(dir, "unpaused")
 	annotationsFile(t, unpaused, map[string]string{"factory.thopus.io/task": "add-crop"})
@@ -81,6 +82,7 @@ func TestPauseGuard(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			stopped := filepath.Join(t.TempDir(), pausedFile)
 			var stdout, stderr bytes.Buffer
 			code := PauseGuardMain([]string{"--annotations", tt.annotations, "--stopped", stopped},
@@ -100,6 +102,7 @@ func TestPauseGuard(t *testing.T) {
 }
 
 func TestParseAnnotations(t *testing.T) {
+	t.Parallel()
 	got := parseAnnotations([]byte("a=\"1\"\n" + PauseAnnotation + "=\"line one\\nline \\\"two\\\"\"\nbroken\nb=unquoted\n"))
 	if got["a"] != "1" || got[PauseAnnotation] != "line one\nline \"two\"" || len(got) != 2 {
 		t.Errorf("parseAnnotations() = %q, want a and the Go-quoted pause", got)
@@ -172,12 +175,17 @@ func pausingClaude(mode string, n int, postHook string) int {
 	return 1
 }
 
-// shortPause makes the pause's poll and grace fit a test.
-func shortPause(t *testing.T, grace time.Duration) {
+// shortPause makes the job's pause poll and grace fit a test.
+func shortPause(job *Job, grace time.Duration) {
+	job.pausePoll, job.pauseGrace = 20*time.Millisecond, grace
+}
+
+// claudeConfig gives the job and its stand-in Claude Code a config directory
+// of their own, so runs in parallel don't share one (#537).
+func claudeConfig(t *testing.T, job *Job, agent *ClaudeAgent) {
 	t.Helper()
-	oldPoll, oldGrace := pausePoll, pauseGrace
-	pausePoll, pauseGrace = 20*time.Millisecond, grace
-	t.Cleanup(func() { pausePoll, pauseGrace = oldPoll, oldGrace })
+	job.claudeConfigDir = t.TempDir()
+	agent.Env = append(agent.Env, "CLAUDE_CONFIG_DIR="+job.claudeConfigDir)
 }
 
 // waitFor waits for path to exist.
@@ -199,14 +207,14 @@ func waitFor(t *testing.T, path string) {
 // took before the pause was asked, and the result.
 func pausedRun(t *testing.T, mode string, grace time.Duration) (url, checkpoints, log string, asked int, result Result) {
 	t.Helper()
-	shortPause(t, grace)
 	url = bareRepo(t, map[string]string{"README.md": "hi\n"})
 	checkpoints = t.TempDir()
-	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	agent, log := standInAgent(t, mode)
 	agent.SessionIDs = true
 	job := testJob(t, url, RoleImplement, 1)
 	job.CheckpointDir, job.Model, job.PodInfoDir = checkpoints, "claude-opus-5-5", t.TempDir()
+	shortPause(&job, grace)
+	claudeConfig(t, &job, &agent)
 	annotations := filepath.Join(job.PodInfoDir, podAnnotationsFile)
 	others := map[string]string{"factory.thopus.io/task": "add-crop"}
 	annotationsFile(t, annotations, others)
@@ -231,6 +239,7 @@ func pausedRun(t *testing.T, mode string, grace time.Duration) (url, checkpoints
 }
 
 func TestPauseEndsTheSessionAtAToolBoundaryWithACleanCheckpoint(t *testing.T) {
+	t.Parallel()
 	url, checkpoints, log, asked, result := pausedRun(t, "pause", time.Minute)
 	if !result.Paused || result.PauseReason != pauseReasonText || result.Error != "" || result.Interrupted ||
 		result.Commit != "" {
@@ -266,6 +275,7 @@ func TestPauseEndsTheSessionAtAToolBoundaryWithACleanCheckpoint(t *testing.T) {
 }
 
 func TestPauseGraceEndsABusySessionWithAHardCheckpoint(t *testing.T) {
+	t.Parallel()
 	_, checkpoints, _, _, result := pausedRun(t, "pause-busy", 300*time.Millisecond)
 	if !result.Paused || result.PauseReason != pauseReasonText || result.Error != "" || result.Interrupted {
 		t.Fatalf("Run() = %+v, want a run paused for %q", result, pauseReasonText)
@@ -280,6 +290,7 @@ func TestPauseGraceEndsABusySessionWithAHardCheckpoint(t *testing.T) {
 }
 
 func TestPausedRunResumes(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		// mode and grace make the pause clean or hard.
@@ -301,17 +312,18 @@ func TestPausedRunResumes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			url, checkpoints, _, _, paused := pausedRun(t, tt.mode, tt.grace)
 			if !paused.Paused {
 				t.Fatalf("Run() = %+v, want it paused", paused)
 			}
 			cp := readCheckpoint(t, checkpoints)
 			// The resumed pod is fresh: Claude Code's config directory is empty.
-			t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 			agent, log := standInAgent(t, "record")
 			agent.SessionIDs = true
 			job := testJob(t, url, RoleImplement, 1)
 			job.CheckpointDir, job.Model, job.PodInfoDir = checkpoints, tt.model, t.TempDir()
+			claudeConfig(t, &job, &agent)
 			result := Run(context.Background(), job, agent, t.TempDir())
 			if result.Error != "" || result.Commit == "" || result.Paused || result.ResumedFrom != cp.Kind {
 				t.Fatalf("Run() = %+v, want a pushed commit, resumed from %s", result, cp.Kind)
@@ -352,13 +364,14 @@ const standInLimitReset = 4102444800
 // so its transcript is whole. The resumed run goes on in the same session
 // on the same model, and in a fresh one told why on another.
 func TestUnavailableAgentSavesACheckpointBeforeItReports(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	checkpoints := t.TempDir()
-	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	agent, log := standInAgent(t, "limit")
 	agent.SessionIDs = true
 	job := testJob(t, url, RoleImplement, 1)
 	job.CheckpointDir, job.Model = checkpoints, "claude-opus-5-5"
+	claudeConfig(t, &job, &agent)
 	result := Run(context.Background(), job, agent, t.TempDir())
 	if !result.Unavailable || result.RetryAt == nil || result.RetryAt.Unix() != standInLimitReset ||
 		result.Checkpoint != CheckpointClean || result.Interrupted || result.Commit != "" {
@@ -385,6 +398,7 @@ func TestUnavailableAgentSavesACheckpointBeforeItReports(t *testing.T) {
 	}
 
 	t.Run("the same model: --resume", func(t *testing.T) {
+		t.Parallel()
 		args, prompt := resumeUnavailable(t, url, checkpoints, "claude-opus-5-5")
 		if !strings.Contains(args, "--resume\n"+cp.SessionID) ||
 			!strings.HasPrefix(prompt, "Your service was unavailable (") ||
@@ -393,6 +407,7 @@ func TestUnavailableAgentSavesACheckpointBeforeItReports(t *testing.T) {
 		}
 	})
 	t.Run("another model: the note", func(t *testing.T) {
+		t.Parallel()
 		args, prompt := resumeUnavailable(t, url, checkpoints, "claude-sonnet-5")
 		if strings.Contains(args, "--resume") || !strings.Contains(prompt, "The agent's service was unavailable (") {
 			t.Errorf("the session ran with %q and prompt %q, want a fresh session told why", args, prompt)
@@ -418,6 +433,7 @@ func (a *scriptedAgent) Run(_ context.Context, dir, prompt string) (string, erro
 // checkpoint at the check; the resumed run's first fix session, a fresh
 // one, is told why the earlier one stopped.
 func TestUnavailableDuringTheCheckFixTellsTheResumedFix(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	checkpoints := t.TempDir()
 	job := testJob(t, url, RoleImplement, 1)
@@ -470,11 +486,11 @@ func resumeUnavailable(t *testing.T, url, checkpoints, onModel string) (args, pr
 		t.Fatal(err)
 	}
 	url = "file://" + origin
-	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	agent, log := standInAgent(t, "record")
 	agent.SessionIDs = true
 	job := testJob(t, url, RoleImplement, 1)
 	job.CheckpointDir, job.Model = saved, onModel
+	claudeConfig(t, &job, &agent)
 	resumed := Run(context.Background(), job, agent, t.TempDir())
 	if resumed.Error != "" || resumed.Commit == "" || resumed.ResumedFrom != CheckpointClean {
 		t.Fatalf("Run() = %+v, want a pushed commit, resumed from the clean checkpoint", resumed)
@@ -486,13 +502,14 @@ func resumeUnavailable(t *testing.T, url, checkpoints, onModel string) (args, pr
 // A pause asked while the check runs kills the check; the run stops with a
 // clean checkpoint at its check, which runs again on resume.
 func TestPauseKillsARunningCheckThatRunsAgainOnResume(t *testing.T) {
-	shortPause(t, time.Minute)
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	checkpoints, marker := t.TempDir(), filepath.Join(t.TempDir(), "check-started")
 	// The check's sleep is its child: killing the shell alone would leave it
 	// holding the output open.
 	job := testJob(t, url, RoleImplement, 1, "sh", "-c", "touch "+marker+"; sleep 30; true")
 	job.CheckpointDir, job.PodInfoDir = checkpoints, t.TempDir()
+	shortPause(&job, time.Minute)
 	go func() {
 		waitFor(t, marker)
 		annotationsFile(t, filepath.Join(job.PodInfoDir, podAnnotationsFile), map[string]string{PauseAnnotation: "drain"})
@@ -522,6 +539,7 @@ func TestPauseKillsARunningCheckThatRunsAgainOnResume(t *testing.T) {
 // Between agent calls thopus-agent stops at its next one: a pause asked before
 // the run's session starts it not.
 func TestPauseBeforeTheSessionStartsNone(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	job := testJob(t, url, RoleImplement, 1)
 	job.CheckpointDir, job.PodInfoDir = t.TempDir(), t.TempDir()
@@ -540,17 +558,18 @@ func TestPauseBeforeTheSessionStartsNone(t *testing.T) {
 // A checkpoint's session ID names the transcript file Claude Code resumes:
 // one that isn't a plain file name restores nothing.
 func TestRestoreTranscriptTakesAFileName(t *testing.T) {
-	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
+	t.Parallel()
 	checkpoints := t.TempDir()
+	job := Job{CheckpointDir: checkpoints, claudeConfigDir: t.TempDir()}
 	if err := os.WriteFile(filepath.Join(checkpoints, checkpointTranscript), []byte("{}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"", "../escape", "a/b", ".hidden"} {
-		if err := restoreTranscript(checkpoints, id, t.TempDir()); err == nil {
+		if err := restoreTranscript(job, id, t.TempDir()); err == nil {
 			t.Errorf("restoreTranscript(%q) = nil, want an error", id)
 		}
 	}
-	if err := restoreTranscript(checkpoints, "0b6f0f9e-5c1a-4d4e-9c2b-1f2e3d4c5b6a", t.TempDir()); err != nil {
+	if err := restoreTranscript(job, "0b6f0f9e-5c1a-4d4e-9c2b-1f2e3d4c5b6a", t.TempDir()); err != nil {
 		t.Errorf("restoreTranscript() of a session ID = %v, want it restored", err)
 	}
 }
@@ -559,6 +578,7 @@ func TestRestoreTranscriptTakesAFileName(t *testing.T) {
 // agent call keeps the stopped session's kind and model (#1995): a hard
 // session, or one on another model, is not resumed with --resume later.
 func TestPauseBeforeTheResumedSessionKeepsItsKindAndModel(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		mode  string
@@ -575,6 +595,7 @@ func TestPauseBeforeTheResumedSessionKeepsItsKindAndModel(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			url, checkpoints, _, _, paused := pausedRun(t, tt.mode, tt.grace)
 			if !paused.Paused {
 				t.Fatalf("Run() = %+v, want it paused", paused)
@@ -585,12 +606,12 @@ func TestPauseBeforeTheResumedSessionKeepsItsKindAndModel(t *testing.T) {
 			// first run's short grace would end the restore itself on a
 			// loaded machine (Gitea run 20): no session runs here, so the
 			// grace only has to outlast the restore.
-			shortPause(t, time.Minute)
-			t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 			agent, log := standInAgent(t, "record")
 			agent.SessionIDs = true
 			job := testJob(t, url, RoleImplement, 1)
 			job.CheckpointDir, job.Model, job.PodInfoDir = checkpoints, tt.model, t.TempDir()
+			shortPause(&job, time.Minute)
+			claudeConfig(t, &job, &agent)
 			annotationsFile(t, filepath.Join(job.PodInfoDir, podAnnotationsFile), map[string]string{PauseAnnotation: "drain"})
 			result := Run(context.Background(), job, agent, t.TempDir())
 			if !result.Paused || len(prompts(t, log)) != 0 {
@@ -604,10 +625,10 @@ func TestPauseBeforeTheResumedSessionKeepsItsKindAndModel(t *testing.T) {
 			}
 
 			// Resumed again: --resume only for a clean session on its model.
-			t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 			agent, log = standInAgent(t, "record")
 			agent.SessionIDs = true
 			job.PodInfoDir = t.TempDir()
+			claudeConfig(t, &job, &agent)
 			result = Run(context.Background(), job, agent, t.TempDir())
 			if result.Error != "" || result.Commit == "" || result.Paused {
 				t.Fatalf("Run() = %+v, want a pushed commit", result)
@@ -624,11 +645,12 @@ func TestPauseBeforeTheResumedSessionKeepsItsKindAndModel(t *testing.T) {
 // check too (#1995): the run stops with a clean checkpoint, not blocked, and
 // the check runs again on resume.
 func TestPauseKillsTheBaseCheckOfABlockedSession(t *testing.T) {
-	shortPause(t, time.Minute)
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	checkpoints, marker := t.TempDir(), filepath.Join(t.TempDir(), "base-check-started")
 	job := testJob(t, url, RoleImplement, 1, "sh", "-c", "touch "+marker+"; sleep 15; true")
 	job.CheckpointDir, job.PodInfoDir = checkpoints, t.TempDir()
+	shortPause(&job, time.Minute)
 	go func() {
 		waitFor(t, marker)
 		annotationsFile(t, filepath.Join(job.PodInfoDir, podAnnotationsFile), map[string]string{PauseAnnotation: "drain"})

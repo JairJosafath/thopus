@@ -27,6 +27,7 @@ import (
 // has no Space, the bot token and the app-level token, and mrkdwn
 // (docs/plans/done/requests-and-chat.md, decisions 5 and 9).
 func TestChatSystems(t *testing.T) {
+	t.Parallel()
 	if got := ChatSystemNames(); !slices.Equal(got, []string{ChatMatrix, ChatSlack}) {
 		t.Errorf("ChatSystemNames() = %q, want matrix and slack", got)
 	}
@@ -61,6 +62,7 @@ func TestChatSystems(t *testing.T) {
 // Matrix, as one written before spec.host is; one that names a host is on
 // it.
 func TestChatHostName(t *testing.T) {
+	t.Parallel()
 	for host, want := range map[string]string{"": ChatMatrix, ChatMatrix: ChatMatrix, ChatSlack: ChatSlack} {
 		if got := ChatHostName(host); got != want {
 			t.Errorf("ChatHostName(%q) = %q, want %q", host, got, want)
@@ -71,6 +73,7 @@ func TestChatHostName(t *testing.T) {
 // TestChatSystemFormat covers #152: a post is formatted in the host's markup,
 // and a host that reads plain text alone gets none.
 func TestChatSystemFormat(t *testing.T) {
+	t.Parallel()
 	p := ChatPost{Title: "Spec: dark mode", Status: "Waiting for approval"}
 	for _, tt := range []struct {
 		markup, want string

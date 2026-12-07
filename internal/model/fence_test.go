@@ -25,6 +25,7 @@ import (
 )
 
 func TestAgentProtectedPaths(t *testing.T) {
+	t.Parallel()
 	got := AgentProtectedPaths(giteaActions, []string{"Makefile", ".gitea/", "docs/style/"})
 	want := []string{".devcontainer/", ".gitea/", ".thopus.yaml", "Makefile", "docs/style/"}
 	if !slices.Equal(got, want) {
@@ -43,6 +44,7 @@ func TestAgentProtectedPaths(t *testing.T) {
 // A cluster DNS address block (#1257) is one inside the private ranges the
 // fences keep HTTPS from; a public resolver or anywhere is not.
 func TestPrivateBlock(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		cidr string
 		want bool
@@ -65,6 +67,7 @@ func TestPrivateBlock(t *testing.T) {
 }
 
 func TestNeverPathNamed(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ text, want string }{
 		{"Add a note to AGENTS.md", "AGENTS.md"},
 		{"Add a note to AGENTS.md.", "AGENTS.md"},
@@ -94,6 +97,7 @@ func TestNeverPathNamed(t *testing.T) {
 }
 
 func TestWithoutNeverPaths(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ text, want string }{
 		{"Add CI note to `./AGENTS.md`", "Add CI note to a protected file"},
 		{"Edit docs/agents/x.md and `.thopus.yaml`.", "Edit a protected file and a protected file."},
@@ -109,6 +113,7 @@ func TestWithoutNeverPaths(t *testing.T) {
 // Standard to the fence of docs/plans/done/self-hosting.md, decision 5: its
 // protectedPaths are the table's rows, in the table's order (#1890).
 func TestFactorySelfProtectedPathsAreTheFence(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(chartValues)
 	if err != nil {
 		t.Fatal(err)

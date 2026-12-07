@@ -24,6 +24,7 @@ import (
 // TestFlattenADF covers #157: a description in Atlassian's document format
 // is flattened to text by a pure function that never fails.
 func TestFlattenADF(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		doc  string
@@ -92,6 +93,7 @@ func TestFlattenADF(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := FlattenADF(json.RawMessage(tt.doc)); got != tt.want {
 				t.Errorf("FlattenADF() = %q, want %q", got, tt.want)
 			}
@@ -105,6 +107,7 @@ func TestFlattenADF(t *testing.T) {
 // TestADFDocumentRoundTrips: a comment is written one paragraph to a line,
 // and reads back as it was written, empty lines included.
 func TestADFDocumentRoundTrips(t *testing.T) {
+	t.Parallel()
 	for _, text := range []string{"", "one", "one\ntwo", "Planned as: dark mode\n\n<!-- marker -->", "a\n\n\nb", "trailing\n"} {
 		raw, err := json.Marshal(adfDocument(text))
 		if err != nil {

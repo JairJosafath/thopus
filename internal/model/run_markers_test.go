@@ -123,6 +123,7 @@ func checkRun(t *testing.T, run RunState, w runWant) {
 // #307: a row for each sentence of external-agents.md's decision 3, with
 // an outside agent's account apart from the operator's.
 func TestRunFromMarkers307(t *testing.T) {
+	t.Parallel()
 	m := runMarkers{t}
 	rules := ClaimRules{Lease: ClaimLease, Grace: ClaimGrace, Claimants: []string{runAgent},
 		Engine: []string{runOperator}}
@@ -217,6 +218,7 @@ func TestRunFromMarkers307(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			f := RunFacts{Comments: c.comments, Head: runHead, Rules: rules,
 				Now: claimT0.Add(time.Duration(c.now) * time.Minute)}
 			checkRun(t, RunFromMarkers(f), c.want)
@@ -226,6 +228,7 @@ func TestRunFromMarkers307(t *testing.T) {
 
 // #307: a marker from any other account changes nothing, whatever it says.
 func TestRunStrangers307(t *testing.T) {
+	t.Parallel()
 	m := runMarkers{t}
 	rules := ClaimRules{Lease: ClaimLease, Grace: ClaimGrace, Claimants: []string{runAgent},
 		Engine: []string{runOperator}}
@@ -250,6 +253,7 @@ func TestRunStrangers307(t *testing.T) {
 // one login: an offer or an ended counts by its kind and claimants, a
 // session's marker by its session name.
 func TestRunSharedAccount307(t *testing.T) {
+	t.Parallel()
 	m := runMarkers{t}
 	const login = "jair"
 	rules := DefaultClaimRules(login)
@@ -282,6 +286,7 @@ func TestRunSharedAccount307(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			run := RunFromMarkers(RunFacts{Comments: c.comments, Head: runHead, Rules: rules,
 				Now: claimT0.Add(time.Duration(c.now) * time.Minute)})
 			checkRun(t, run, c.want)
@@ -295,6 +300,7 @@ func TestRunSharedAccount307(t *testing.T) {
 // #307: a reviewer's done carries its verdict, a triager's its decision in
 // one json block; the offer names the run's round, role and agent.
 func TestRunAnswers307(t *testing.T) {
+	t.Parallel()
 	m := runMarkers{t}
 	const login = "jair"
 	rules := DefaultClaimRules(login)
@@ -332,6 +338,7 @@ func TestRunAnswers307(t *testing.T) {
 // #337: a triager's, a reviewer's and a verifier's done are read by the
 // runner's parsers (ParseTriage, ParseVerdict).
 func TestRunAnswers337(t *testing.T) {
+	t.Parallel()
 	m := runMarkers{t}
 	const login = "jair"
 	rules := DefaultClaimRules(login)
@@ -385,6 +392,7 @@ func TestRunAnswers337(t *testing.T) {
 // counted ended reads as interrupted with no checkpoint, so the run is
 // offered again on its branch, twice in a round.
 func TestRunAfterInterruption307(t *testing.T) {
+	t.Parallel()
 	m := runMarkers{t}
 	const login = "jair"
 	run := RunFromMarkers(RunFacts{Head: runHead, Rules: DefaultClaimRules(login), Now: claimT0.Add(70 * time.Minute),
@@ -403,6 +411,7 @@ func TestRunAfterInterruption307(t *testing.T) {
 // #335: the lead runtime's progress marker is the engine's: a session
 // can't post one, and no run reads it, as if it weren't there.
 func TestProgressMarkerChangesNoRun335(t *testing.T) {
+	t.Parallel()
 	m := runMarkers{t}
 	if _, err := SessionMarker(MarkerProgress, "s1"); err == nil {
 		t.Error("a session posted a progress marker")
@@ -433,6 +442,7 @@ func TestProgressMarkerChangesNoRun335(t *testing.T) {
 // decision, or the same error, from the same text. Only the account's done
 // counts, and a triage pushes nothing, so its done counts with no branch.
 func TestOutsideTriage311(t *testing.T) {
+	t.Parallel()
 	const operator, account = "thopus", "outside-dev"
 	offer, err := OutsideTurnMarker("orders-api-4-triage", 1, "orders-api-4-triage-r1-triage", RoleTriager,
 		"laptop", account, time.Hour, 5*time.Minute)
@@ -440,7 +450,7 @@ func TestOutsideTriage311(t *testing.T) {
 		t.Fatal(err)
 	}
 	rules := OutsideRules(operator, account, time.Hour, 5*time.Minute)
-	read := func(author, text string) RunState {
+	read := func(t *testing.T, author, text string) RunState {
 		t.Helper()
 		claim := marker(t, MarkerClaim, "s1")
 		done, err := DoneMarker("s1", "", "", text)
@@ -460,7 +470,8 @@ func TestOutsideTriage311(t *testing.T) {
 		"no decision":      "It looks small, but I did not decide.",
 	} {
 		t.Run(name, func(t *testing.T) {
-			run := read(account, text)
+			t.Parallel()
+			run := read(t, account, text)
 			if !run.Done || run.Interrupted || run.Result == nil || run.Result.Role != RoleTriager {
 				t.Fatalf("#311 the outside triager's done reads %+v", run)
 			}
@@ -477,7 +488,7 @@ func TestOutsideTriage311(t *testing.T) {
 			}
 		})
 	}
-	if run := read("someone-else", `{"decision": "ready", "reason": "r", "criteria": ["c"]}`); run.Done {
+	if run := read(t, "someone-else", `{"decision": "ready", "reason": "r", "criteria": ["c"]}`); run.Done {
 		t.Errorf("#311 a done from another account counted: %+v", run.Result)
 	}
 }

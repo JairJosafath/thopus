@@ -26,6 +26,7 @@ import (
 )
 
 func TestPlanUpdate(t *testing.T) {
+	t.Parallel()
 	script := func(data string, executable bool) Tree {
 		return Tree{"run.sh": File{Data: []byte(data), Executable: executable}}
 	}
@@ -141,6 +142,7 @@ func TestPlanUpdate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := PlanUpdate(tt.old, tt.next, tt.current, tt.behind); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("PlanUpdate() = %+v, want %+v", got, tt.want)
 			}
@@ -149,6 +151,7 @@ func TestPlanUpdate(t *testing.T) {
 }
 
 func TestUpdatePathsAndEmpty(t *testing.T) {
+	t.Parallel()
 	u := Update{Files: tree("d", "x", "b", "x"), Removes: []string{"a", "c"}, LeftOut: []string{"e"}}
 	if got, want := u.Paths(), []string{"a", "b", "c", "d"}; !slices.Equal(got, want) {
 		t.Errorf("Paths() = %v, want %v", got, want)
@@ -164,6 +167,7 @@ func TestUpdatePathsAndEmpty(t *testing.T) {
 		{name: "a remove", u: Update{Removes: []string{"Makefile"}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := tt.u.Empty(); got != tt.want {
 				t.Errorf("Empty() = %v, want %v", got, tt.want)
 			}
@@ -172,6 +176,7 @@ func TestUpdatePathsAndEmpty(t *testing.T) {
 }
 
 func TestRenderLayerRendersLikeBuild(t *testing.T) {
+	t.Parallel()
 	layers := webshopLayers()
 	got, err := RenderLayer(ordersAPI, layers[0])
 	if err != nil {
@@ -200,6 +205,7 @@ var checksStandard = tree(
 	"AGENTS.md.tmpl", "{{ .Unit }} follows the Standard.\n")
 
 func TestPlanUpdateBetweenChecksModes(t *testing.T) {
+	t.Parallel()
 	render := func(checks string) Tree {
 		in := ordersAPI
 		in.Standard, in.Checks = "go-standard", checks
@@ -234,6 +240,7 @@ func TestPlanUpdateBetweenChecksModes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := PlanUpdate(tt.old, tt.next, tt.current, nil)
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("PlanUpdate() = %+v, want %+v", got, tt.want)
@@ -243,6 +250,7 @@ func TestPlanUpdateBetweenChecksModes(t *testing.T) {
 }
 
 func TestChangedPaths(t *testing.T) {
+	t.Parallel()
 	a := tree("same", "x", "changed", "a", "removed", "r")
 	b := tree("same", "x", "changed", "b", "added", "n")
 	b["mode"], a["mode"] = File{Data: []byte("m"), Executable: true}, File{Data: []byte("m")}
@@ -252,11 +260,13 @@ func TestChangedPaths(t *testing.T) {
 }
 
 func TestRenderLayerRefusesOperatorPaths(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ path, want string }{
 		{".devcontainer/devcontainer.json", "python-standard and the operator both write .devcontainer/devcontainer.json"},
 		{".thopus.yaml", "python-standard and the operator both write .thopus.yaml"},
 	} {
 		t.Run(tt.path, func(t *testing.T) {
+			t.Parallel()
 			layer := withStandard(webshopLayers())[1]
 			layer.Files[tt.path] = File{Data: []byte("x")}
 			_, err := RenderLayer(ordersAPI, layer)
@@ -271,6 +281,7 @@ func TestRenderLayerRefusesOperatorPaths(t *testing.T) {
 }
 
 func TestUpdateMessage(t *testing.T) {
+	t.Parallel()
 	in := Input{Project: "tools", Problem: "tools", Unit: "cel-language-server"}
 	u := Update{Files: tree("AGENTS.md", "x")}
 	want := "Update the Standard go-standard to v1.1.1\n\n" +
@@ -305,6 +316,7 @@ func TestUpdateMessage(t *testing.T) {
 
 // #97: the commit that brings a Standard into an adopted repository.
 func TestAdoptionMessage(t *testing.T) {
+	t.Parallel()
 	in := Input{Project: "tools", Problem: "tools", Unit: "cel-language-server"}
 	want := "Bring in the Standard go-standard at v1.1.1\n\n" +
 		"Writes the files of go-standard at v1.1.1 that the repository of Unit cel-language-server didn't " +
@@ -328,6 +340,7 @@ func TestAdoptionMessage(t *testing.T) {
 }
 
 func TestUpdateMessageBetweenChecksModes(t *testing.T) {
+	t.Parallel()
 	in := Input{Project: "tools", Problem: "tools", Unit: "cel-language-server"}
 	u := Update{Files: tree(".gitea/workflows/check.yaml", "x")}
 	want := "Update the Standard go-standard to v1.1.1, with the full check before release\n\n" +
@@ -356,6 +369,7 @@ func TestUpdateMessageBetweenChecksModes(t *testing.T) {
 }
 
 func TestJoinAnd(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		items []string
 		want  string
@@ -372,6 +386,7 @@ func TestJoinAnd(t *testing.T) {
 }
 
 func TestPlanTake(t *testing.T) {
+	t.Parallel()
 	base := "one\ntwo\nthree\nfour\n"
 	tests := []struct {
 		name          string
@@ -411,6 +426,7 @@ func TestPlanTake(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := PlanTake(tt.behind, tt.next, tt.current)
 			if !reflect.DeepEqual(got.Files, tt.wantFiles) {
 				t.Errorf("Files = %v, want %v", got.Files, tt.wantFiles)
@@ -429,6 +445,7 @@ func TestPlanTake(t *testing.T) {
 }
 
 func TestTakeMessage(t *testing.T) {
+	t.Parallel()
 	in := Input{Project: "tools", Problem: "tools", Unit: "cel-lens-core"}
 	take := Take{Taken: []model.TakenFile{{Path: ".gitea/workflows/check.yaml"}}}
 	want := "Bring .gitea/workflows/check.yaml up to date with go-standard v1.1.6\n\n" +

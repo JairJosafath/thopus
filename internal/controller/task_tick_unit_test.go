@@ -34,6 +34,7 @@ import (
 // record reads from it and saves into it, a final phase ends the Task as the
 // reconciler ends one, and another Task, a list or a start is refused.
 func TestStatusStoreKeepsTheReconcilesStatus336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	task := workersTask("apps")
 	since := metav1.NewTime(time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC))
@@ -95,6 +96,7 @@ func TestStatusStoreKeepsTheReconcilesStatus336(t *testing.T) {
 // turn is due back is kept in status.agentBackAt and read back, and forgotten
 // once the record has none.
 func TestStatusStoreKeepsWhenTheAgentIsBack336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	task := workersTask("apps")
 	status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing, Round: 1}
@@ -131,6 +133,7 @@ func TestStatusStoreKeepsWhenTheAgentIsBack336(t *testing.T) {
 // which Sandbox an offer made: the reconcile's first-run comments go with a
 // Sandbox an offer made, never with one an offer found made (#906).
 func TestSandboxWorkersPrepareAndSayWhatTheyMade336(t *testing.T) {
+	t.Parallel()
 	w, _ := workersOn(t)
 	ctx := context.Background()
 	order := implementTurn(w)
@@ -176,6 +179,7 @@ func TestSandboxWorkersPrepareAndSayWhatTheyMade336(t *testing.T) {
 // #336: the reconciler carries out every step but a turn's start, which it
 // leaves to the engine to offer through the Workers.
 func TestTaskTurnLeavesTheEngineTheStarts336(t *testing.T) {
+	t.Parallel()
 	for action, engines := range map[model.TaskAction]bool{
 		model.ActionStartImplement: true, model.ActionStartReview: true, model.ActionStartVerify: true,
 		model.ActionWait: false, model.ActionOpenPR: false, model.ActionRerun: false, model.ActionRetry: false,
@@ -195,6 +199,7 @@ func TestTaskTurnLeavesTheEngineTheStarts336(t *testing.T) {
 // (TestSandboxWorkersSettleAStatusThatNamesAnotherSandbox336). Before slice
 // 8 such a status was apply's (endsAsTheEngine), and these rows said so.
 func TestTaskTurnLeavesTheEngineATurnsEnd336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	task := workersTask("apps")
 	implementing := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing, Round: 1, Reruns: 1}
@@ -233,6 +238,7 @@ func TestTaskTurnLeavesTheEngineATurnsEnd336(t *testing.T) {
 // the step's Progressing reason, as apply's own turn ends did (turnEnded),
 // and nothing when the tick carried out another step.
 func TestTaskTurnSaysWhatATurnsEndSays336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	task := workersTask("apps")
 	review := &factoryv1beta1.TaskReview{Verdict: model.VerdictApprove, Summary: "Looks right."}
@@ -287,6 +293,7 @@ func TestTaskTurnSaysWhatATurnsEndSays336(t *testing.T) {
 // for a wait the tick turned another step into (an offer held), which says
 // its own.
 func TestTaskTurnSaysWhatAWaitSays336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	task := workersTask("apps")
 	r := &TaskReconciler{}

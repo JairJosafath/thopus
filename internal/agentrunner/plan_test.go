@@ -41,6 +41,7 @@ func planEnv(overrides map[string]string) func(string) string {
 }
 
 func TestJobFromEnvPlan(t *testing.T) {
+	t.Parallel()
 	job, err := JobFromEnv(planEnv(map[string]string{EnvRound: "3"}))
 	if err != nil {
 		t.Fatalf("JobFromEnv() error = %v", err)
@@ -63,6 +64,7 @@ func TestJobFromEnvPlan(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if _, err := JobFromEnv(planEnv(tt.env)); err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("JobFromEnv() error = %v, want %q", err, tt.want)
 			}
@@ -132,6 +134,7 @@ func planFiles(t *testing.T, url, branch string) map[string]string {
 }
 
 func TestRunPlanPushesOnlyThePlan(t *testing.T) {
+	t.Parallel()
 	url := problemRepo(t)
 	agent := &recordingAgent{next: filesAgent{summary: "One CLI and one issue.", files: map[string]string{
 		model.PlanChoicesFile:   "- A CLI, since the idea is a tool.\n",
@@ -179,6 +182,7 @@ func TestRunPlanPushesOnlyThePlan(t *testing.T) {
 }
 
 func TestRunPlanStandIn(t *testing.T) {
+	t.Parallel()
 	workspace, err := model.ProblemWorkspaceFiles(model.ProblemWorkspace{
 		Problem: "notes", Idea: "Notes for a team.", GitProvider: "gitea",
 		Catalog: []model.CatalogEntry{{Side: model.SideFramework, Name: "go-cli", SupportedTypes: []string{model.TypeCLI}}},
@@ -207,8 +211,10 @@ func TestRunPlanStandIn(t *testing.T) {
 }
 
 func TestRunPlanFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	t.Run("no plan", func(t *testing.T) {
+		t.Parallel()
 		url := problemRepo(t)
 		result := Run(ctx, planJob(t, url, 1), filesAgent{files: map[string]string{"notes.md": "x"}}, t.TempDir())
 		if !strings.Contains(result.Error, "the planner wrote no plan") || branchHead(t, url, "plan/1") != "" {
@@ -216,6 +222,7 @@ func TestRunPlanFailures(t *testing.T) {
 		}
 	})
 	t.Run("no guide", func(t *testing.T) {
+		t.Parallel()
 		url := bareRepo(t, map[string]string{model.ProblemFile: "An idea.\n"})
 		result := Run(ctx, planJob(t, url, 1), FakeAgent{Role: RolePlan, Round: 1}, t.TempDir())
 		if !strings.Contains(result.Error, "no PLANNER.md on main") {
@@ -223,6 +230,7 @@ func TestRunPlanFailures(t *testing.T) {
 		}
 	})
 	t.Run("agent fails", func(t *testing.T) {
+		t.Parallel()
 		url := problemRepo(t)
 		result := Run(ctx, planJob(t, url, 1), failingAgent{err: errors.New("claude ended with an error")}, t.TempDir())
 		if !strings.Contains(result.Error, "claude ended with an error") || result.Commit != "" {
@@ -232,6 +240,7 @@ func TestRunPlanFailures(t *testing.T) {
 }
 
 func TestPlanPrompt(t *testing.T) {
+	t.Parallel()
 	job := Job{Role: RolePlan, Problem: "cel-lens", Project: "apps", Branch: "plan/3", Round: 3, MaxRounds: 3,
 		Feedback: "Unit/cli: catalog entry go-cli does not exist"}
 	prompt := PlanPrompt(job, "The guide.", "The idea.")
@@ -245,6 +254,7 @@ func TestPlanPrompt(t *testing.T) {
 
 // A tending round's planner writes only its answers, the summary and new issues.
 func TestPlanPromptTending(t *testing.T) {
+	t.Parallel()
 	job := Job{Role: RolePlan, Problem: "cel-lens", Project: "apps", Branch: "plan/4", Round: 1}
 	prompt := PlanPrompt(job, "The guide.", "# Problem\n\n"+model.TendingHeading+"\n\nNo new prompt.\n")
 	for _, want := range []string{"tending round", model.WorkspaceFailedFile, model.PlanFailedFile,

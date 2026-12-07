@@ -40,6 +40,7 @@ func specJob(t *testing.T, url, role string) Job {
 }
 
 func TestJobFromEnvSpec(t *testing.T) {
+	t.Parallel()
 	url := "http://gitea/apps/photo-editor.git"
 	if job := specJob(t, url, RoleImplement); job.SpecPath != "docs/specs/4.md" {
 		t.Errorf("SpecPath = %q", job.SpecPath)
@@ -76,6 +77,7 @@ func (a specAgent) Run(_ context.Context, dir, _ string) (string, error) {
 // A Spec Task's implement run writes the spec and pushes it, with the spec
 // writer's prompt and guide (docs/plans/done/sdlc-loop.md, step 3).
 func TestRunSpec(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n", "docs/agents/spec-writer.md": "Keep specs short.\n",
 		"docs/agents/implementer.md": "Write tests.\n"})
 	spec := model.StandInSpec(4, "Issue #4: Export orders")
@@ -102,6 +104,7 @@ func TestRunSpec(t *testing.T) {
 // A spec round that changes anything beside its spec file is refused, and
 // nothing is pushed (docs/plans/done/sdlc-loop.md, step 3).
 func TestRunSpecRefusesOtherFiles(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n"})
 	agent := specAgent{files: map[string]string{"docs/specs/4.md": model.StandInSpec(4, "Export"),
 		"app/export.py": "print()\n"}}
@@ -119,6 +122,7 @@ func TestRunSpecRefusesOtherFiles(t *testing.T) {
 }
 
 func TestRunSpecStandIn(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n"})
 	job := specJob(t, url, RoleImplement)
 	result := Run(context.Background(), job, FakeAgent{Role: RoleImplement, Round: 1, Goal: job.Goal, Issue: 4,
@@ -134,6 +138,7 @@ func TestRunSpecStandIn(t *testing.T) {
 
 // A Spec Task's reviewer judges the spec as a plan, not code.
 func TestRunSpecReview(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n"})
 	if r := Run(context.Background(), specJob(t, url, RoleImplement), specAgent{files: map[string]string{
 		"docs/specs/4.md": model.StandInSpec(4, "Export")}}, t.TempDir()); r.Error != "" {
