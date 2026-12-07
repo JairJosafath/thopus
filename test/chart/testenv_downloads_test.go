@@ -39,6 +39,7 @@ var testEnvDownloadFlag = regexp.MustCompile(`(?m)^\s*- --test-environment-(tool
 // build of each, thopus-env's for Linux and macOS, and lists them in
 // SHA256SUMS.
 func TestReleaseAttachesWhatRemoteMachinesDownload(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	const version = "1.2.3"
 	dir := t.TempDir()

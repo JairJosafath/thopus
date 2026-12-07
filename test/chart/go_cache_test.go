@@ -101,6 +101,7 @@ func goCacheVolume(t *testing.T, deploy *appsv1.Deployment) corev1.Volume {
 // shared go runner keeps its cache in an emptyDir; goCache.storageClass gives
 // the operator's claims and the runner a claim of its own in that class.
 func TestChartGoCaches(t *testing.T) {
+	t.Parallel()
 	out, err := renderChart(t)
 	if err != nil {
 		t.Fatalf("helm template: %v\n%s", err, out)

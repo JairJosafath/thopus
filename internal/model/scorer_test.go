@@ -24,6 +24,7 @@ import (
 
 // measure-and-improve, step 4: which finished Tasks a Scorer judges.
 func TestScorerSelects(t *testing.T) {
+	t.Parallel()
 	made := time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC)
 	after, before := made.Add(time.Hour), made.Add(-time.Hour)
 	merged := ScoredTask{Name: "api-4", Kind: "Implement", Unit: "api", Phase: TaskMerged, Completed: after}
@@ -67,6 +68,7 @@ func TestScorerSelects(t *testing.T) {
 
 // The sample is the same every time, and near its percent.
 func TestScoreSampled(t *testing.T) {
+	t.Parallel()
 	if ScoreSampled("uid", "api-4", 0) || !ScoreSampled("uid", "api-4", 100) {
 		t.Error("0% judges some, or 100% not all")
 	}
@@ -90,6 +92,7 @@ func TestScoreSampled(t *testing.T) {
 // A Score Task's name is one per Scorer and Task, short enough for its
 // sandbox's.
 func TestScoreTaskName(t *testing.T) {
+	t.Parallel()
 	if got := ScoreTaskName("tests", "add-crop"); got != "tests-add-crop" {
 		t.Errorf("name = %q", got)
 	}
@@ -105,6 +108,7 @@ func TestScoreTaskName(t *testing.T) {
 
 // The evidence says what the Task did and where the change is.
 func TestScoreGoal(t *testing.T) {
+	t.Parallel()
 	two := 2
 	goal := ScoreGoal(ScoreEvidence{Task: "api-4", Unit: "api", Phase: TaskMerged, Issue: 4,
 		IssueTitle: "Export orders", Rounds: 2, PullRequest: 9, Commit: "abc123", Summary: "Added /export.",
@@ -137,6 +141,7 @@ func TestScoreGoal(t *testing.T) {
 
 // A judge's verdicts: one per criterion, in order, what it skipped Unclear.
 func TestParseScore(t *testing.T) {
+	t.Parallel()
 	criteria := []string{"Has a test", "Says why", "Is small"}
 	out := "I read it.\n{\"note\": 1}\n" +
 		`{"verdicts": [{"criterion": 2, "verdict": "FAIL", "reason": "No body."}, ` +
@@ -171,6 +176,7 @@ func TestParseScore(t *testing.T) {
 // The Scorer counts each criterion's verdicts, and stops at its cap or
 // budget.
 func TestTallyScoresAndLimits(t *testing.T) {
+	t.Parallel()
 	criteria := []string{"Has a test", "Says why"}
 	got := TallyScores(criteria, [][]ScoreCriterion{
 		{{Verdict: ScorePass}, {Verdict: ScoreFail}},
@@ -205,6 +211,7 @@ func TestTallyScoresAndLimits(t *testing.T) {
 // operator's reconcile said it: a verdict past the criteria counts none, and
 // any verdict but Pass and Fail is unclear.
 func TestScoredMessage336(t *testing.T) {
+	t.Parallel()
 	criteria := []string{"It validates orders.", "It logs.", "It is fast."}
 	for _, tc := range []struct {
 		name     string

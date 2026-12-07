@@ -26,6 +26,7 @@ import (
 // A word from chat counts only for the head commit and only as the person
 // its -by companion names; anything else is said in the wait's message.
 func TestChatSpecVerdict(t *testing.T) {
+	t.Parallel()
 	const head = "def5678abc"
 	tests := []struct {
 		name             string
@@ -64,6 +65,7 @@ func TestChatSpecVerdict(t *testing.T) {
 }
 
 func TestCombineVerdicts(t *testing.T) {
+	t.Parallel()
 	hostApproved, hostChanges := PersonVerdict{ApprovedBy: "ada"}, PersonVerdict{ChangesBy: "ada", Changes: "x"}
 	chatApproved := PersonVerdict{ApprovedBy: "bob", ApprovedInChat: true}
 	chatChanges := PersonVerdict{ChangesBy: "bob", Changes: "y", ChangesInChat: true}
@@ -88,6 +90,7 @@ func TestCombineVerdicts(t *testing.T) {
 }
 
 func TestPlanChatAnswer(t *testing.T) {
+	t.Parallel()
 	answer := ChatWord{Value: "Under 200 ms at p95.", By: "ada@example.com"}
 	parked := TriageIssue{Number: 4, Labels: []string{LabelNeedsHuman}}
 	tests := []struct {
@@ -126,6 +129,7 @@ func TestPlanChatAnswer(t *testing.T) {
 
 // Only a Chat's people are obeyed, matched on their exact Matrix ID.
 func TestChatPersonFor(t *testing.T) {
+	t.Parallel()
 	people := []ChatPerson{{ID: "@ada:example.org", User: "ada@example.com", Groups: []string{"shop"}},
 		{ID: "@nobody:example.org"}}
 	tests := []struct {
@@ -155,6 +159,7 @@ func TestChatPersonFor(t *testing.T) {
 // What thopus-chat answers: a stranger's refusal in one line, the API
 // server's refusal with its words, and what was done as whom.
 func TestChatAnswers(t *testing.T) {
+	t.Parallel()
 	refusal := ChatStrangerRefusal("@mallory:example.org", "webshop", "spec.people")
 	if strings.Contains(refusal, "\n") || !strings.Contains(refusal, "@mallory:example.org is not one of Chat "+
 		"webshop's people, so nothing was done") || !strings.HasSuffix(refusal, "adds you to its spec.people") {

@@ -63,6 +63,7 @@ func registryHost(t *testing.T, gh *githubtest.Server, owner string, packages po
 // own. A module is served from its repository, so its path is the
 // repository's and nothing is uploaded.
 func TestRegistryContract(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	orgs := 0
 	contract.Registry(t, contract.RegistryEnv{
@@ -99,6 +100,7 @@ func moduleHost(t *testing.T, gh *githubtest.Server) string {
 // and on an Enterprise Server, and the npm scope rule: GitHub's registry
 // takes the owner's scope alone, another registry any.
 func TestPackagePlaces(t *testing.T) {
+	t.Parallel()
 	const enterprise = "https://github.example.com"
 	for _, c := range []struct {
 		name          string
@@ -140,6 +142,7 @@ func TestPackagePlaces(t *testing.T) {
 			images: "containers.github.example.com/acme", scope: "@acme", npm: enterprise + "/_registry/npm/"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			h, err := (Client{}).Host(ports.Config{URL: c.url, Owner: c.owner, Packages: c.set,
 				Credentials: ports.Credentials{Token: hostToken}})
 			if len(c.refusedNaming) > 0 {
@@ -171,6 +174,7 @@ func TestPackagePlaces(t *testing.T) {
 		})
 	}
 	t.Run("the Python index is the one the GitProvider names", func(t *testing.T) {
+		t.Parallel()
 		set := ports.Packages{PyPIIndex: "https://pypi.example.com/simple", PyPIUpload: "https://pypi.example.com/legacy"}
 		h, err := (Client{}).Host(ports.Config{Owner: "acme", Packages: set, Credentials: ports.Credentials{Token: hostToken}})
 		if err != nil {
@@ -221,6 +225,7 @@ func newReleased(t *testing.T, packages ports.Packages, files scaffold.Tree) rel
 // TestImagesOnGitHub covers #80: a release's image archive goes to the
 // container registry once, by digest, and is copied from there.
 func TestImagesOnGitHub(t *testing.T) {
+	t.Parallel()
 	archive, digest := ocitest.TwoPlatforms(t)
 	r := newReleased(t, ports.Packages{}, scaffold.Tree{shopReadme: {Data: []byte("hello\n")}})
 	instance := strings.TrimPrefix(r.gh.URL(), "http://")
@@ -247,6 +252,7 @@ func TestImagesOnGitHub(t *testing.T) {
 	}
 
 	t.Run("copies the image to another registry by its digest", func(t *testing.T) {
+		t.Parallel()
 		elsewhere := httptest.NewServer(registry.New(registry.Logger(log.New(io.Discard, "", 0))))
 		t.Cleanup(elsewhere.Close)
 		to := ports.ImageRegistry{Host: strings.TrimPrefix(elsewhere.URL, "http://"), Insecure: true}
@@ -268,6 +274,7 @@ func TestImagesOnGitHub(t *testing.T) {
 	})
 
 	t.Run("a second archive on the release is an outcome that names both", func(t *testing.T) {
+		t.Parallel()
 		r.gh.AddReleaseAsset("acme", "orders", releasedTag, "worker.oci.tar", archive)
 		got, err := r.h.PublishImage(r.ctx, r.repo, releasedTag)
 		if err != nil || got.Outcome != ports.ImageInvalid || !strings.Contains(got.Reason, "orders.oci.tar") ||
@@ -302,6 +309,7 @@ func sameImage(a, b ports.Image) bool {
 // repository, so publishing one uploads nothing and says what go would
 // find: the module, or why not.
 func TestGoModulesOnGitHub(t *testing.T) {
+	t.Parallel()
 	goMod := func(path string) scaffold.Tree {
 		return scaffold.Tree{"go.mod": {Data: []byte("module " + path + "\n\ngo 1.24\n")}}
 	}
@@ -328,6 +336,7 @@ func TestGoModulesOnGitHub(t *testing.T) {
 			want: ports.GoModuleInvalid, reason: "not a canonical semantic version"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			gh := githubtest.New(t, "ada", hostToken)
 			gh.AddOrg("acme")
 			own := moduleHost(t, gh) + "/acme/orders"
@@ -456,6 +465,7 @@ const (
 // Python packages go where the GitProvider says, and nowhere without that;
 // and the operator's token goes to GitHub's own registry alone.
 func TestPackagesOnGitHub(t *testing.T) {
+	t.Parallel()
 	t.Run("npm packages are published once, under the owner's scope, naming the repository", ownNpm)
 	t.Run("a Python package has nowhere to go until the GitProvider names an index", pythonIndex)
 	t.Run("a registry that is not GitHub's never sees the operator's token", otherNpm)

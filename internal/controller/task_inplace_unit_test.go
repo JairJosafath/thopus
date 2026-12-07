@@ -61,6 +61,7 @@ func sandboxSuspendingEnv(r *TaskReconciler, play func() client.Client,
 // controller-runtime's fake client here, and in envtest under the
 // operator's role (task_workers_test.go).
 func TestSandboxWorkersSuspendingContract336(t *testing.T) {
+	t.Parallel()
 	var c client.Client
 	r := &TaskReconciler{Scheme: checkpointScheme(t)}
 	contract.SuspendingWorkers(t, sandboxSuspendingEnv(r, func() client.Client { return c },
@@ -91,6 +92,7 @@ func sandboxOf(t *testing.T, c client.Client, name string) *unstructured.Unstruc
 // run is suspended or resumed, as suspendRun and resumeRun act on the
 // status's Sandbox alone.
 func TestSandboxWorkersSuspendAndResumeTheCurrentRunAlone336(t *testing.T) {
+	t.Parallel()
 	w, c := workersOn(t)
 	ctx := context.Background()
 	order := implementTurn(w)
@@ -154,6 +156,7 @@ func TestSandboxWorkersSuspendAndResumeTheCurrentRunAlone336(t *testing.T) {
 // the pause annotation on its pod template asked and taken back, and the
 // shutdown time of a suspended one a pause holds taken off.
 func TestSandboxWorkersPauseTheCurrentRunAlone336(t *testing.T) {
+	t.Parallel()
 	w, c := workersOn(t)
 	ctx := context.Background()
 	if err := w.Offer(ctx, implementTurn(w)); err != nil {
@@ -203,6 +206,7 @@ func TestSandboxWorkersPauseTheCurrentRunAlone336(t *testing.T) {
 // with when an agent is due back, and Running for a resume; nothing for a
 // suspend that was not fresh, a held resume or another step.
 func TestTaskTurnSaysWhatARunKeptInPlaceSays336(t *testing.T) {
+	t.Parallel()
 	task := workersTask("apps")
 	for action, ends := range map[model.TaskAction]bool{
 		model.ActionSuspendRun: true, model.ActionPauseRun: true, model.ActionSuspendForAgent: true,

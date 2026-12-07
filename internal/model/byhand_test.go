@@ -33,6 +33,7 @@ var byHandBody = func() string {
 }()
 
 func TestByHandIssue(t *testing.T) {
+	t.Parallel()
 	title, body := ByHandIssue("  README shows\nthe hover ", 4, "http://gitea/tools/cel-lens/pulls/9", "cel-lens-4",
 		"Agent `reviewer`", []OpenCriterion{
 			{Criterion: "The README has a\nscreenshot of the hover", Why: "No desktop editor in the sandbox."},
@@ -69,6 +70,7 @@ func TestByHandIssue(t *testing.T) {
 }
 
 func TestByHandReason(t *testing.T) {
+	t.Parallel()
 	if got, want := ByHandReason(byHandBody), "Needs a person: No desktop editor in the sandbox; no phone."; got != want {
 		t.Errorf("ByHandReason = %q, want %q", got, want)
 	}
@@ -84,6 +86,7 @@ func TestByHandReason(t *testing.T) {
 // and a criterion left open with no why is filed with one that says so,
 // never bare (docs/plans/done/test-environments.md, T13).
 func TestByHandIssueNamesTheTestEnvironments(t *testing.T) {
+	t.Parallel()
 	_, body := ByHandIssue("Pictures", 4, "pr-9", "ext-4", "Agent `reviewer`", []OpenCriterion{
 		{Criterion: "The README has a picture of the editor"},
 		{Criterion: "It runs on an iPhone", Why: "No iPhone here."},

@@ -27,6 +27,7 @@ import (
 var shopGit = happyCurrent().GitProvider
 
 func TestLayoutDefaultsToMonorepo504(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ problem, project, want string }{
 		{"", "", LayoutMonorepo},
 		{"", LayoutMultirepo, LayoutMultirepo},
@@ -62,6 +63,7 @@ func placesOf(plan Plan) map[string]*PlanPlace {
 }
 
 func TestLayOutPlacesNewUnits504(t *testing.T) {
+	t.Parallel()
 	current := happyCurrent()
 	current.Objects = append(current.Objects, PlanObject{Kind: KindUnit, Name: "orders", Problem: "shop",
 		Type: TypeService, GitProvider: shopGit, Framework: "go-service", Standard: "go-standard",
@@ -117,6 +119,7 @@ func TestLayOutPlacesNewUnits504(t *testing.T) {
 }
 
 func TestCheckPlanRefusesPlacesThatBreakTheLayout504(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, layout, place, want string
 	}{
@@ -130,6 +133,7 @@ func TestCheckPlanRefusesPlacesThatBreakTheLayout504(t *testing.T) {
 		{"monorepo folder", LayoutMonorepo, "  place: {repository: shop, path: web}\n", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			current := happyCurrent()
 			current.Layout = tc.layout
 			current.Objects = append(current.Objects, PlanObject{Kind: KindUnit, Name: "site", Problem: "shop",
@@ -153,6 +157,7 @@ func TestCheckPlanRefusesPlacesThatBreakTheLayout504(t *testing.T) {
 }
 
 func TestParsePlanPreferences504(t *testing.T) {
+	t.Parallel()
 	files := happyFiles()
 	files[PlanPreferencesFile] = `propose:
   - name: small-changes
@@ -191,6 +196,7 @@ answers:
 }
 
 func TestCheckPlanPreferences504(t *testing.T) {
+	t.Parallel()
 	waiting := Preference{Name: "small-changes", Sentence: "Keep pull requests small.", Evidence: "Prompt 2."}
 	refused := Preference{Name: "no-docs", Sentence: "Skip the docs.", Evidence: "Prompt 1 dropped the docs issue."}
 	learned := Preference{Name: "test-first", Sentence: "Write the test first.", Evidence: "Prompt 1."}
@@ -226,6 +232,7 @@ func TestCheckPlanPreferences504(t *testing.T) {
 				"c: has no sentence", "d: has no evidence"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			files := happyFiles()
 			files[PlanPreferencesFile] = tc.file
 			plan, err := ParsePlan(files)
@@ -250,6 +257,7 @@ func TestCheckPlanPreferences504(t *testing.T) {
 }
 
 func TestApplyPreferencesLearnsOnlyAYes504(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
 	a := Preference{Name: "a", Sentence: "A.", Evidence: "1."}
 	b := Preference{Name: "b", Sentence: "B.", Evidence: "2."}
@@ -282,6 +290,7 @@ func TestApplyPreferencesLearnsOnlyAYes504(t *testing.T) {
 }
 
 func TestWorkspaceGivesThePlannerItsPreferences504(t *testing.T) {
+	t.Parallel()
 	ws := ProblemWorkspace{Problem: "shop", Idea: "A shop.", GitProvider: shopGit,
 		Preferences: Preferences{Layout: LayoutMultirepo, LayoutFrom: "Problem", Stated: []string{"Go."},
 			StatedFrom: "Project", Waiting: []Preference{{Name: "small", Sentence: "Small PRs.", Evidence: "x", Round: 2}}},

@@ -85,6 +85,7 @@ func started(rt *fake.Runtime) []int {
 
 // #332: a ready issue with acceptance criteria starts a Task in the store.
 func TestCrewTickStarts332(t *testing.T) {
+	t.Parallel()
 	g, repo, rt := crewHost(t)
 	n := g.AddIssue(owner, unit, "Add orders", criteria, []string{model.LabelReady})
 	res := tick(t, rt, g, repo, 1)
@@ -103,6 +104,7 @@ func TestCrewTickStarts332(t *testing.T) {
 // #332: parallel caps the Tasks at work, across ticks; the issue left over
 // waits for a free place.
 func TestCrewTickParallel332(t *testing.T) {
+	t.Parallel()
 	g, repo, rt := crewHost(t)
 	issues := make([]int, 0, 3)
 	for _, title := range []string{"one", "two", "three"} {
@@ -136,6 +138,7 @@ func TestCrewTickParallel332(t *testing.T) {
 
 // #332: an issue whose dependency is open waits, and starts nothing.
 func TestCrewTickBlocked332(t *testing.T) {
+	t.Parallel()
 	g, repo, rt := crewHost(t)
 	blocker := g.AddIssue(owner, unit, "First", "", nil)
 	n := g.AddIssue(owner, unit, "Then", criteria, []string{model.LabelReady})
@@ -151,6 +154,7 @@ func TestCrewTickBlocked332(t *testing.T) {
 // #332: an issue with no acceptance criteria goes back to a person:
 // status/needs-human with the reason, out of status/ready.
 func TestCrewTickHandsBack332(t *testing.T) {
+	t.Parallel()
 	g, repo, rt := crewHost(t)
 	n := g.AddIssue(owner, unit, "Vague", "Make it better.", []string{model.LabelReady})
 	res := tick(t, rt, g, repo, 1)
@@ -174,6 +178,7 @@ func TestCrewTickHandsBack332(t *testing.T) {
 // #332: a second tick on the same facts starts nothing new, though the host
 // still labels the issue ready, as a Task started a moment ago finds it.
 func TestCrewTickRepeats332(t *testing.T) {
+	t.Parallel()
 	g, repo, rt := crewHost(t)
 	g.AddIssue(owner, unit, "Add orders", criteria, []string{model.LabelReady})
 	tick(t, rt, g, repo, 3)
@@ -189,6 +194,7 @@ func TestCrewTickRepeats332(t *testing.T) {
 // #332: while the Unit isn't Ready nothing is read, the host may be
 // nil, and Before doesn't run; the store's Tasks are still counted.
 func TestCrewTickUnitNotReady332(t *testing.T) {
+	t.Parallel()
 	rt := fake.NewRuntime()
 	rt.TaskStore.Set(unit, model.CrewTask{Name: unit + "-1", Issue: 1})
 	in := crewInput(ports.Repository{}, 1)
@@ -206,6 +212,7 @@ func TestCrewTickUnitNotReady332(t *testing.T) {
 // #332: Before adds to the facts the decision takes, as the operator's
 // releases add the prepare issue they file.
 func TestCrewTickBefore332(t *testing.T) {
+	t.Parallel()
 	g, repo, rt := crewHost(t)
 	in := crewInput(repo, 1)
 	in.Before = func(_ context.Context, f *model.CrewFacts) {
@@ -223,6 +230,7 @@ func TestCrewTickBefore332(t *testing.T) {
 // #332: a host that fails to list the issues is a HostError, and starts
 // nothing; a store that fails to start is the store's error.
 func TestCrewTickErrors332(t *testing.T) {
+	t.Parallel()
 	g, repo, rt := crewHost(t)
 	g.AddIssue(owner, unit, "Add orders", criteria, []string{model.LabelReady})
 	down := errors.New("host down")
@@ -249,6 +257,7 @@ func TestCrewTickErrors332(t *testing.T) {
 // depends on nothing of controller-runtime, client-go, the API's types or
 // net/http.
 func TestImports(t *testing.T) {
+	t.Parallel()
 	const module = "github.com/JairJosafath/thopus/"
 	pkg, err := build.ImportDir(".", 0)
 	if err != nil {
@@ -279,6 +288,7 @@ func TestImports(t *testing.T) {
 // #337: a triage tick on a store that keeps no Triage Tasks does nothing
 // for a Crew without a triager, and is refused for one with.
 func TestTriageTickNeedsATriageStore337(t *testing.T) {
+	t.Parallel()
 	rt := fake.NewRuntime()
 	if step, err := engine.TriageTick(context.Background(), rt, nil, engine.TriageInput{Unit: unit}); err != nil ||
 		step.Start != nil || step.Active != "" {
@@ -293,6 +303,7 @@ func TestTriageTickNeedsATriageStore337(t *testing.T) {
 // #270: in a repository Units share, the Crew takes only its Unit's
 // issues, labelled unit/<name>, and hands no other Unit's back.
 func TestCrewTickSharedRepository270(t *testing.T) {
+	t.Parallel()
 	g, repo, rt := crewHost(t)
 	own := g.AddIssue(owner, unit, "Add orders", criteria, []string{model.LabelReady, model.UnitLabel(unit)})
 	g.AddIssue(owner, unit, "Add products", criteria, []string{model.LabelReady, model.UnitLabel("catalog-api")})

@@ -27,6 +27,7 @@ import (
 // frame logs one more, with the running count and how many were dropped
 // since the line before. Every frame is still counted.
 func TestUnreadableFrameLogIsRateLimited(t *testing.T) {
+	t.Parallel()
 	f := newFeed()
 	defer f.close()
 	logs := &logCapture{}

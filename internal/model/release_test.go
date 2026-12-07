@@ -39,6 +39,7 @@ func wantEveryRelease(t *testing.T, facts ReleaseFacts, want ReleaseStep) {
 }
 
 func TestIsReleaseTitle(t *testing.T) {
+	t.Parallel()
 	for title, want := range map[string]bool{
 		"v0.2.0": true, "v10.0.12": true,
 		"0.2.0": false, "v0.2": false, "v0.2.0-rc1": false, "Later": false, "v0.2.0 ": false, "v01.2.3": false,
@@ -50,6 +51,7 @@ func TestIsReleaseTitle(t *testing.T) {
 }
 
 func TestNextRelease(t *testing.T) {
+	t.Parallel()
 	day := func(d int) time.Time { return time.Date(2026, 10, d, 0, 0, 0, 0, time.UTC) }
 	milestone := func(id int64, title string, due int, open, closed []int) ReleaseMilestone {
 		return ReleaseMilestone{ID: id, Release: Release{Title: title, Due: day(due)}, Open: open, Closed: closed}
@@ -289,6 +291,7 @@ func TestNextRelease(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			wantEveryRelease(t, tt.facts, tt.want)
 			if got := NextRelease(tt.facts); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("NextRelease() = %+v, want %+v", got, tt.want)
@@ -298,6 +301,7 @@ func TestNextRelease(t *testing.T) {
 }
 
 func TestPreviousReleases(t *testing.T) {
+	t.Parallel()
 	day := func(d int) time.Time { return time.Date(2026, 10, d, 0, 0, 0, 0, time.UTC) }
 	v010, v020, v040 := Release{"v0.1.0", day(5)}, Release{"v0.2.0", day(12)}, Release{"v0.4.0", day(26)}
 	open := []ReleaseMilestone{{Release: Release{"v0.3.0", day(19)}}}
@@ -314,6 +318,7 @@ func TestPreviousReleases(t *testing.T) {
 }
 
 func TestNextReleasePrepares(t *testing.T) {
+	t.Parallel()
 	day := func(d int) time.Time { return time.Date(2026, 10, d, 0, 0, 0, 0, time.UTC) }
 	release := func(open, closed, prepared []int) ReleaseMilestone {
 		return ReleaseMilestone{ID: 2, Release: Release{Title: "v0.2.0", Due: day(12)}, Open: open, Closed: closed,
@@ -415,6 +420,7 @@ func TestNextReleasePrepares(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			wantEveryRelease(t, tt.facts, tt.want)
 			if got := NextRelease(tt.facts); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("NextRelease() = %+v, want %+v", got, tt.want)
@@ -424,6 +430,7 @@ func TestNextReleasePrepares(t *testing.T) {
 }
 
 func TestPrepareIssue(t *testing.T) {
+	t.Parallel()
 	title, body := PrepareIssue("v0.2.0", []int{3, 1}, map[int]string{1: "Add a greeting", 3: "Say it in Dutch"})
 	if title != "Prepare v0.2.0" {
 		t.Errorf("title = %q", title)
@@ -444,6 +451,7 @@ func TestPrepareIssue(t *testing.T) {
 }
 
 func TestReleaseRunResult(t *testing.T) {
+	t.Parallel()
 	queued := ReleaseRun{Workflow: "release.yaml", Status: "queued", URL: "/runs/5"}
 	running := ReleaseRun{Workflow: "release.yaml", Status: "in_progress", URL: "/runs/5"}
 	passed := ReleaseRun{Workflow: "release.yaml", Status: "completed", Conclusion: "success", URL: "/runs/5"}
@@ -470,6 +478,7 @@ func TestReleaseRunResult(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			result, run := ReleaseRunResult(tt.runs)
 			if result != tt.wantResult || run != tt.wantRun {
 				t.Errorf("ReleaseRunResult() = %s, %+v; want %s, %+v", result, run, tt.wantResult, tt.wantRun)
@@ -479,6 +488,7 @@ func TestReleaseRunResult(t *testing.T) {
 }
 
 func TestFailedReleaseRuns(t *testing.T) {
+	t.Parallel()
 	passed := ReleaseRun{ID: 5, Workflow: "release.yaml", Status: "completed", Conclusion: "success"}
 	failed := ReleaseRun{ID: 7, Workflow: "release.yaml", Status: "completed", Conclusion: "failure"}
 	cancelled := ReleaseRun{ID: 8, Workflow: "notes.yaml", Status: "completed", Conclusion: "cancelled"}
@@ -498,6 +508,7 @@ func TestFailedReleaseRuns(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := FailedReleaseRuns(tt.runs); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("FailedReleaseRuns() = %+v; want %+v", got, tt.want)
 			}
@@ -506,6 +517,7 @@ func TestFailedReleaseRuns(t *testing.T) {
 }
 
 func TestReleaseRerun(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, value, answered, run, fullCheck string
 		want                                  string
@@ -526,6 +538,7 @@ func TestReleaseRerun(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ReleaseRerun(tt.value, tt.answered, tt.run, tt.fullCheck); got != tt.want {
 				t.Errorf("ReleaseRerun(%q, %q, %q, %q) = %q; want %q", tt.value, tt.answered, tt.run,
 					tt.fullCheck, got, tt.want)
@@ -535,6 +548,7 @@ func TestReleaseRerun(t *testing.T) {
 }
 
 func TestReleaseRunLate(t *testing.T) {
+	t.Parallel()
 	tagged := time.Date(2026, 10, 6, 1, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name   string
@@ -550,6 +564,7 @@ func TestReleaseRunLate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ReleaseRunLate(tt.result, tagged, tagged.Add(tt.after)); got != tt.want {
 				t.Errorf("ReleaseRunLate(%s, +%s) = %v; want %v", tt.result, tt.after, got, tt.want)
 			}
@@ -558,6 +573,7 @@ func TestReleaseRunLate(t *testing.T) {
 }
 
 func TestReleaseBumpable(t *testing.T) {
+	t.Parallel()
 	tagged := time.Date(2026, 10, 6, 1, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name   string
@@ -577,6 +593,7 @@ func TestReleaseBumpable(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ReleaseBumpable(tt.result, false, false, tagged, tagged.Add(tt.after)); got != tt.want {
 				t.Errorf("ReleaseBumpable(%q, +%s) = %v; want %v", tt.result, tt.after, got, tt.want)
 			}
@@ -585,6 +602,7 @@ func TestReleaseBumpable(t *testing.T) {
 }
 
 func TestReleaseBumpablePublished(t *testing.T) {
+	t.Parallel()
 	tagged := time.Date(2026, 10, 6, 1, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name      string
@@ -601,6 +619,7 @@ func TestReleaseBumpablePublished(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ReleaseBumpable(tt.result, true, tt.published, tagged, tagged.Add(tt.after)); got != tt.want {
 				t.Errorf("ReleaseBumpable(%q, published %v, +%s) = %v; want %v",
 					tt.result, tt.published, tt.after, got, tt.want)
@@ -610,6 +629,7 @@ func TestReleaseBumpablePublished(t *testing.T) {
 }
 
 func TestReleasedMessage(t *testing.T) {
+	t.Parallel()
 	step := ReleaseStep{Tag: "v0.1.3", Commit: "c135"}
 	if got, want := ReleasedMessage(step), "Released v0.1.3 at c135"; got != want {
 		t.Errorf("ReleasedMessage() = %q, want %q", got, want)

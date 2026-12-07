@@ -114,6 +114,7 @@ func mustRender(t *testing.T, helm string, sets ...string) []byte {
 // TestChatChartIsOffByDefault: without chat.enabled nothing of Chat renders,
 // and the operator has no --chat-homeserver.
 func TestChatChartIsOffByDefault(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out := mustRender(t, helm)
 	for key := range objects(t, out) {
@@ -130,6 +131,7 @@ func TestChatChartIsOffByDefault(t *testing.T) {
 // thopus-chat on the operator image, as its own ServiceAccount, bound to a
 // ClusterRole whose rules are config/chat/rbac.yaml's.
 func TestChatChartRunsThopusChatWithConfigChatsRBAC(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out := mustRender(t, helm, chatOn)
 	objs := objects(t, out)
@@ -225,6 +227,7 @@ func chatArg(t *testing.T, where string, manifests []byte, prefix string) string
 // an Ingress its first allowed host, else the port-forward's localhost; with
 // the UI off, none.
 func TestChatChartLinksToTheUI(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	const uiURLArg = "--ui-url="
 	for _, tt := range []struct {
@@ -256,6 +259,7 @@ var pinned = regexp.MustCompile(`^[^@]+:[^@]+@sha256:[0-9a-f]{64}$`)
 // cluster; the operator's --chat-homeserver is its Service; and the accounts
 // Job runs files/matrix-accounts.sh for the bot's namespaces and the people.
 func TestChatChartHomeserver(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out := mustRender(t, helm, chatOn, homeserverOn, "chat.homeserver.serverName=chat.example.internal",
 		"chat.homeserver.persistence.storageClassName=fast", "chat.homeserver.accounts={ada,grace}",
@@ -371,6 +375,7 @@ func checkAccountsJob(t *testing.T, objs map[string]runtime.Object, url string) 
 
 // TestChatChartRefuses: settings the chart can't honour fail the render.
 func TestChatChartRefuses(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	for _, sets := range [][]string{
 		{homeserverOn},

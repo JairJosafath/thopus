@@ -23,6 +23,7 @@ import (
 )
 
 func TestWriteNetrc(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, repoURL, pypiIndex, pypiToken, want string
 	}{
@@ -56,6 +57,7 @@ func TestWriteNetrc(t *testing.T) {
 			"machine git.example.com\nlogin image-shrink-agent\npassword " + gitToken + "\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			home := t.TempDir()
 			path := filepath.Join(home, ".netrc")
 			// One the image left, readable by all, is replaced with the agent's own.
@@ -85,6 +87,7 @@ func TestWriteNetrc(t *testing.T) {
 	}
 
 	t.Run("none without a host or credentials", func(t *testing.T) {
+		t.Parallel()
 		home := t.TempDir()
 		for _, job := range []Job{
 			{RepoURL: "/srv/git/image-shrink.git", Username: "bot", Token: gitToken},

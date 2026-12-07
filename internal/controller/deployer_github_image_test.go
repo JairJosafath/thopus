@@ -37,6 +37,7 @@ import (
 // another digest under the tag is TagTaken, and without the token no image
 // is copied and the release ships (#1600).
 func TestGitHubDeployerImage(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	owner, ghcr := newFakeRegistry(), newFakeRegistry()
 	t.Cleanup(owner.server.Close)
@@ -74,6 +75,7 @@ func TestGitHubDeployerImage(t *testing.T) {
 	}
 
 	t.Run("the image reaches GHCR by digest, the notes name it and State reports it", func(t *testing.T) {
+		t.Parallel()
 		tg := target("Acme/Shop", "orders-api-", true)
 		s, digest := pushed(t, "ns/orders-api", "v1.0.0")
 		shipUntilDeployed(t, d, tg, s)

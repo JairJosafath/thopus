@@ -24,6 +24,7 @@ import (
 
 // TestSourceName maps the names GitHub gives uploaded files back to the Git host's.
 func TestSourceName(t *testing.T) {
+	t.Parallel()
 	hosted := &model.SourceRelease{Assets: []model.ReleaseAsset{{Name: "cel lens.vsix"},
 		{Name: "orders-cli_1.0+linux.tar.gz"}, {Name: "SHA256SUMS"}}}
 	for name, want := range map[string]string{

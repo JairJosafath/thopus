@@ -86,6 +86,7 @@ func statusHost(t *testing.T) (ports.GitHost, *[]map[string]string) {
 
 // #2060: a merge commit carries the head's checks.
 func TestCommitStatusesAndTree(t *testing.T) {
+	t.Parallel()
 	p, posts := statusHost(t)
 	repo := p.Repository("orders")
 	ctx := context.Background()

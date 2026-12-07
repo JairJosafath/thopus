@@ -30,6 +30,7 @@ import (
 // closed is refused, theirs alone, with CodeUserNotFound, and taken again
 // after Reactivate.
 func TestChatHostDeactivate(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	h := fake.NewChatHost(fake.MemberIDs())
 	_, token := h.NewUser("bot")
@@ -50,6 +51,7 @@ func TestChatHostDeactivate(t *testing.T) {
 // RefuseIn refuses a person's invite in one room alone, with the code it
 // is given, as Slack refuses a single-channel guest (#251), until lifted.
 func TestChatHostRefuseIn(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	h := fake.NewChatHost(fake.MemberIDs())
 	_, token := h.NewUser("bot")
@@ -72,6 +74,7 @@ func TestChatHostRefuseIn(t *testing.T) {
 // message's ID is its room's alone, a Sync with a wait wakes for a message,
 // and a host without Spaces is never made to hold one.
 func TestChatHostOwnWays(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	h := fake.NewChatHost()
 	_, token := h.NewUser("bot")
@@ -128,6 +131,7 @@ func TestChatHostOwnWays(t *testing.T) {
 // speaks as the same bot, and a ChatHost For built counts as open until
 // its Close, after which it takes no call (#234).
 func TestChatHostShapedAsSlack(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	h := fake.NewChatHost(fake.WithoutSpaces(), fake.OneNamePerRoom(), fake.MemberIDs())
 	botID, token := h.NewUser("bot")

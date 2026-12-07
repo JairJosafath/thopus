@@ -151,6 +151,7 @@ func (s shop) passed(sha string) {
 // TestBranchRulesetsOnGitHub covers #75: the ruleset the adapter makes of
 // each BranchRule, and of a tag pattern.
 func TestBranchRulesetsOnGitHub(t *testing.T) {
+	t.Parallel()
 	checked := ports.BranchRule{StatusContexts: []string{checkAny}, ProtectedPaths: []string{".github/", "Makefile"}}
 	pushes := checked
 	pushes.OperatorPushes = true
@@ -165,6 +166,7 @@ func TestBranchRulesetsOnGitHub(t *testing.T) {
 		{"so does one with nothing else", ports.BranchRule{OperatorPushes: true}, bypassAlways},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := branchRuleset("main", tt.rule)
 			digest, named := ruleDigest(got.Name, "main")
 			want := ruleset{Name: "thopus: main (rule " + digest + ")", Target: "branch", Enforcement: "active",
@@ -181,6 +183,7 @@ func TestBranchRulesetsOnGitHub(t *testing.T) {
 	}
 
 	t.Run("the name carries the rule's checks and paths, not who pushes", func(t *testing.T) {
+		t.Parallel()
 		name := func(rule ports.BranchRule) string { return branchRuleset("main", rule).Name }
 		if name(checked) != name(pushes) {
 			t.Errorf("%q and %q differ, and the rule a merge is held to is the same", name(checked), name(pushes))
@@ -217,6 +220,7 @@ func TestBranchRulesetsOnGitHub(t *testing.T) {
 	})
 
 	t.Run("a tag pattern is the operator's to make, move and delete", func(t *testing.T) {
+		t.Parallel()
 		want := ruleset{Name: "thopus: tags v*", Target: "tag", Enforcement: "active",
 			Conditions:   rulesetConditions{RefName: refNames{Include: []string{"refs/tags/v*"}, Exclude: []string{}}},
 			BypassActors: []bypassActor{{ActorID: 5, ActorType: "RepositoryRole", BypassMode: bypassAlways}},
@@ -227,6 +231,7 @@ func TestBranchRulesetsOnGitHub(t *testing.T) {
 	})
 
 	t.Run("GitHub takes lists, never null", func(t *testing.T) {
+		t.Parallel()
 		data, err := json.Marshal(branchRuleset("main", ports.BranchRule{}))
 		if err != nil || strings.Contains(string(data), "null") {
 			t.Errorf("the ruleset is sent as %s, %v", data, err)
@@ -237,6 +242,7 @@ func TestBranchRulesetsOnGitHub(t *testing.T) {
 // TestProtectOnGitHub covers #75: what ProtectBranch and ProtectTags leave on
 // GitHub, again and for a second branch, and who may.
 func TestProtectOnGitHub(t *testing.T) {
+	t.Parallel()
 	s := newShop(t)
 	first := ports.BranchRule{StatusContexts: []string{checkAny}}
 	second := ports.BranchRule{StatusContexts: []string{checkAny}, ProtectedPaths: []string{"docs/"}, OperatorPushes: true}
@@ -263,6 +269,7 @@ func TestProtectOnGitHub(t *testing.T) {
 	}
 
 	t.Run("a second rule replaces the first in the one ruleset and in the variable", func(t *testing.T) {
+		t.Parallel()
 		if err := s.h.ProtectBranch(s.ctx, s.repo, ports.DefaultBranch, second); err != nil {
 			t.Fatal(err)
 		}
@@ -278,6 +285,7 @@ func TestProtectOnGitHub(t *testing.T) {
 	})
 
 	t.Run("a second branch and the tags get rulesets of their own, once", func(t *testing.T) {
+		t.Parallel()
 		for range 2 {
 			if err := s.h.ProtectBranch(s.ctx, s.repo, "release", release); err != nil {
 				t.Fatal(err)
@@ -301,6 +309,7 @@ func TestProtectOnGitHub(t *testing.T) {
 	})
 
 	t.Run("the rule read back is the one protected, and none for a branch never fenced", func(t *testing.T) {
+		t.Parallel()
 		got, err := s.h.(*host).branchRule(s.ctx, s.repo, ports.DefaultBranch)
 		want := ports.BranchRule{StatusContexts: second.StatusContexts, ProtectedPaths: second.ProtectedPaths}
 		if err != nil || !reflect.DeepEqual(got, want) {
@@ -312,6 +321,7 @@ func TestProtectOnGitHub(t *testing.T) {
 	})
 
 	t.Run("an account that administers nothing can't fence a branch", func(t *testing.T) {
+		t.Parallel()
 		before := s.gh.Rulesets("acme", "shop")
 		grace := s.as(t, "grace")
 		err := grace.ProtectBranch(s.ctx, s.repo, "task/a", ports.BranchRule{})
@@ -332,6 +342,7 @@ func TestProtectOnGitHub(t *testing.T) {
 // operator past its own ruleset, so MergePullRequest checks the rule itself
 // and ForceMergePullRequest doesn't.
 func TestMergeRuleOnGitHub(t *testing.T) {
+	t.Parallel()
 	s := newShop(t)
 	if err := s.h.ProtectBranch(s.ctx, s.repo, ports.DefaultBranch, mergeRule); err != nil {
 		t.Fatal(err)
@@ -349,6 +360,7 @@ func TestMergeRuleOnGitHub(t *testing.T) {
 // TestPullRequestsOnGitHub covers #75: reviews, comments, a branch behind
 // its base, a pull request's size and commits, and closing one.
 func TestPullRequestsOnGitHub(t *testing.T) {
+	t.Parallel()
 	s := newShop(t)
 	t.Run("reviews: who, what, of which commit; stale, dismissed and unsent ones", s.reviews)
 	t.Run("a comment lands on the pull request", s.comment)
@@ -361,6 +373,7 @@ func TestPullRequestsOnGitHub(t *testing.T) {
 // TestStatusesOnGitHub covers #75: commit statuses and check runs read as
 // one list of checks by context.
 func TestStatusesOnGitHub(t *testing.T) {
+	t.Parallel()
 	s := newShop(t)
 	t.Run("a check run's state: pending until done, then its conclusion", s.checkRunStates)
 	t.Run("the worst check decides, and its page is the one to open", s.worstCheck)
@@ -373,6 +386,7 @@ func TestStatusesOnGitHub(t *testing.T) {
 // TestReleasesOnGitHub covers #75: a draft release, an asset that is not the
 // size its release says, and the source of a tag the repository lacks.
 func TestReleasesOnGitHub(t *testing.T) {
+	t.Parallel()
 	s := newShop(t)
 
 	t.Run("a draft has no tag yet and is found all the same", func(t *testing.T) {
@@ -392,6 +406,7 @@ func TestReleasesOnGitHub(t *testing.T) {
 	})
 
 	t.Run("an asset that is not the size its release says is refused", func(t *testing.T) {
+		t.Parallel()
 		rel, err := s.h.GetRelease(s.ctx, s.repo, "v2.0.0")
 		if err != nil || rel == nil {
 			t.Fatal(rel, err)
@@ -427,6 +442,7 @@ func TestReleasesOnGitHub(t *testing.T) {
 	})
 
 	t.Run("notes of a release GitHub lacks, and the source of a tag it lacks, fail with its words", func(t *testing.T) {
+		t.Parallel()
 		if err := s.h.SetReleaseBody(s.ctx, s.repo, 999999, "Notes"); err == nil || !strings.Contains(err.Error(), "HTTP 404") {
 			t.Errorf("SetReleaseBody() of a missing release = %v, want the 404", err)
 		}

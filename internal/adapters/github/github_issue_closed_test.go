@@ -25,6 +25,7 @@ import (
 // An alert's rule needs when its issue was closed (#64, docs/plans/done/alerts.md,
 // decision 8): GitHub says it in closed_at, null while the issue is open.
 func TestIssueClosedAt(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, body string
 		want       time.Time
@@ -34,6 +35,7 @@ func TestIssueClosedAt(t *testing.T) {
 		{"open", `{"number":3,"state":"open","closed_at":null}`, time.Time{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			var issue ghIssue
 			if err := json.Unmarshal([]byte(tc.body), &issue); err != nil {
 				t.Fatal(err)

@@ -25,6 +25,7 @@ import (
 )
 
 func TestStartsRound(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		facts ProblemRoundFacts
@@ -54,6 +55,7 @@ func TestStartsRound(t *testing.T) {
 			Paused: true}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := StartsRound(tc.facts); got != tc.want {
 				t.Errorf("StartsRound(%+v) = %v, want %v", tc.facts, got, tc.want)
 			}
@@ -62,6 +64,7 @@ func TestStartsRound(t *testing.T) {
 }
 
 func TestProblemPausedMessage(t *testing.T) {
+	t.Parallel()
 	many := make([]string, 22)
 	for i := range many {
 		many[i] = fmt.Sprintf("t%d", i)
@@ -82,6 +85,7 @@ func TestProblemPausedMessage(t *testing.T) {
 }
 
 func TestRunsPausedMessage(t *testing.T) {
+	t.Parallel()
 	many := make([]string, 21)
 	for i := range many {
 		many[i] = fmt.Sprintf("t%d", i)
@@ -102,6 +106,7 @@ func TestRunsPausedMessage(t *testing.T) {
 }
 
 func TestProblemPhaseOf(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		facts ProblemRoundFacts
@@ -122,6 +127,7 @@ func TestProblemPhaseOf(t *testing.T) {
 		{"failed", ProblemRoundFacts{Round: 1, RoundOver: true, Outcome: ReasonRoundFailed}, ProblemFailed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ProblemPhaseOf(tc.facts); got != tc.want {
 				t.Errorf("ProblemPhaseOf(%+v) = %q, want %q", tc.facts, got, tc.want)
 			}
@@ -130,6 +136,7 @@ func TestProblemPhaseOf(t *testing.T) {
 }
 
 func TestProblemIssueLabels(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		labels []string
@@ -143,6 +150,7 @@ func TestProblemIssueLabels(t *testing.T) {
 		{"by hand, for a person", []string{"status/ready", LabelByHand}, []string{LabelNeedsHuman, LabelByHand}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ProblemIssueLabels(tc.labels); !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("ProblemIssueLabels(%q) = %q, want %q", tc.labels, got, tc.want)
 			}
@@ -151,6 +159,7 @@ func TestProblemIssueLabels(t *testing.T) {
 }
 
 func TestApplyOrder(t *testing.T) {
+	t.Parallel()
 	plan, err := ParsePlan(happyFiles())
 	if err != nil {
 		t.Fatal(err)
@@ -175,6 +184,7 @@ func TestApplyOrder(t *testing.T) {
 }
 
 func TestRoundUnits(t *testing.T) {
+	t.Parallel()
 	issues := []PlanIssue{{N: 1, Unit: "web"}, {N: 2, Unit: "api"}, {N: 3, Unit: "web"}}
 	for _, tc := range []struct {
 		name    string
@@ -188,6 +198,7 @@ func TestRoundUnits(t *testing.T) {
 		{"issues for existing Units only", nil, issues, []string{"web", "api"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := RoundUnits(tc.created, tc.issues); !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("RoundUnits = %q, want %q", got, tc.want)
 			}
@@ -199,6 +210,7 @@ func TestRoundUnits(t *testing.T) {
 }
 
 func TestMissingCatalog(t *testing.T) {
+	t.Parallel()
 	plan, err := ParsePlan(happyFiles())
 	if err != nil {
 		t.Fatal(err)
@@ -238,6 +250,7 @@ func TestMissingCatalog(t *testing.T) {
 }
 
 func TestRefusalTextAndKeepNewest(t *testing.T) {
+	t.Parallel()
 	got := RefusalText([]Refusal{{"Unit/web", "type is missing"}, {PlanChoicesFile, "is empty"}})
 	if want := "Unit/web: type is missing\nplan/choices.md: is empty"; got != want {
 		t.Errorf("RefusalText = %q, want %q", got, want)
@@ -251,6 +264,7 @@ func TestRefusalTextAndKeepNewest(t *testing.T) {
 }
 
 func TestClip(t *testing.T) {
+	t.Parallel()
 	if got := Clip("héllo", 2); got != "h" {
 		t.Errorf("Clip cut a character: %q", got)
 	}
@@ -263,6 +277,7 @@ func TestClip(t *testing.T) {
 }
 
 func TestClipSentences(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, s string
 		n       int
@@ -277,6 +292,7 @@ func TestClipSentences(t *testing.T) {
 		{"never past n, on a character", "héé", 4, "h…"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := ClipSentences(tc.s, tc.n)
 			if got != tc.want || len(got) > tc.n {
 				t.Errorf("ClipSentences(%q, %d) = %q, want %q", tc.s, tc.n, got, tc.want)
@@ -286,6 +302,7 @@ func TestClipSentences(t *testing.T) {
 }
 
 func TestWorkspacePrompts(t *testing.T) {
+	t.Parallel()
 	prompts := []string{"one", "two", "three"}
 	for _, tc := range []struct {
 		name         string
@@ -299,6 +316,7 @@ func TestWorkspacePrompts(t *testing.T) {
 		{"during a round that took them all", 3, true, prompts},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := WorkspacePrompts(prompts, tc.roundPrompts, tc.runs); !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("WorkspacePrompts = %q, want %q", got, tc.want)
 			}
@@ -307,6 +325,7 @@ func TestWorkspacePrompts(t *testing.T) {
 }
 
 func TestIdeaPlanned(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		outcomes []string
@@ -321,6 +340,7 @@ func TestIdeaPlanned(t *testing.T) {
 		{"tending rounds only, the applied one gone from the history", []string{ReasonTended, ReasonRoundFailed}, 0, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := IdeaPlanned(tc.outcomes, tc.planned); got != tc.want {
 				t.Errorf("IdeaPlanned(%q, %d) = %v, want %v", tc.outcomes, tc.planned, got, tc.want)
 			}

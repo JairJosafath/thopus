@@ -20,6 +20,7 @@ import "testing"
 
 // #180: the Benchmark's over-budget message writes the budget as it writes the cost.
 func TestBenchmarkOverBudgetMessage(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		cost         int64
 		budget, a, b int

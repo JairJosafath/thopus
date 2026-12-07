@@ -43,6 +43,7 @@ func marker(t *testing.T, kind, session string) string {
 // #267: the claim table, a row per sentence of the issue (no-cluster.md
 // decision 8, with lead-runtime.md decisions 5 and 10).
 func TestNextClaim267(t *testing.T) {
+	t.Parallel()
 	const me, other, stranger = "thopus-bot", "thopus-bot", "drive-by"
 	offer := "<!-- thopus:offer role=implementer round=1 task=web-12 -->\n\nThe work order."
 	claim := func(s string) string { return marker(t, MarkerClaim, s) }
@@ -103,6 +104,7 @@ func TestNextClaim267(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			f := ClaimFacts{Branch: c.branch, Comments: c.comments, Now: claimT0.Add(time.Duration(c.now) * time.Minute)}
 			d, err := NextClaim(f, rules, me, c.session)
 			if err != nil {
@@ -134,6 +136,7 @@ func TestNextClaim267(t *testing.T) {
 // #267: a session that posted a claim reads the issue back and works only
 // if the markers name it; the host's stamps decide a race, never a clock.
 func TestClaimReadBack267(t *testing.T) {
+	t.Parallel()
 	const me = "thopus-bot"
 	offer := "<!-- thopus:offer task=web-12 -->"
 	claim := func(s string) string { return marker(t, MarkerClaim, s) }
@@ -159,6 +162,7 @@ func TestClaimReadBack267(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			got := ClaimOf(c.comments, rules)
 			if !got.Names(me, c.winner) {
 				t.Errorf("the markers name %q, want %q", got.Session, c.winner)
@@ -185,6 +189,7 @@ func TestClaimReadBack267(t *testing.T) {
 // login counts, compared without case, and the lease and the grace are 60
 // and 5 minutes.
 func TestClaimRules267(t *testing.T) {
+	t.Parallel()
 	r := DefaultClaimRules("Thopus-Bot")
 	if r.Lease != 60*time.Minute || r.Grace != 5*time.Minute {
 		t.Errorf("default lease %s and grace %s", r.Lease, r.Grace)
@@ -208,6 +213,7 @@ func TestClaimRules267(t *testing.T) {
 // offer; a task/ branch with no offer and no pull request is its own start
 // that stopped halfway, which the next tick finishes.
 func TestNextStart267(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name                   string
 		branch, offered, pullR bool
@@ -228,6 +234,7 @@ func TestNextStart267(t *testing.T) {
 // #267: the marker grammar. A marker is a whole comment that begins with
 // its marker line, which reads back as it was written.
 func TestMarkers267(t *testing.T) {
+	t.Parallel()
 	line, err := MarkerLine(MarkerOffer, map[string]string{"task": "web-12", "round": "2", "role": "implementer"})
 	if err != nil {
 		t.Fatal(err)

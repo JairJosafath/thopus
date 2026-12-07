@@ -263,6 +263,7 @@ func TestRunGoesOnFromACheckpointSavedBetweenToolCalls(t *testing.T) {
 // fresh checkpoint. A run with no clone yet saves nothing, and one with no
 // checkpoint directory has no saver.
 func TestPeriodicCheckpointsSaveOnceDue(t *testing.T) {
+	t.Parallel()
 	if p := newPeriodicCheckpoints(Job{}, &runProgress{}, &sessionLog{}, &usageMeter{}); p != nil {
 		t.Errorf("newPeriodicCheckpoints() without a checkpoint directory = %v, want nil", p)
 	}
@@ -370,6 +371,7 @@ func TestPauseGuardAllowsWhenTheCheckpointAskFails(t *testing.T) {
 // #1997: a session with the checkpoint socket alone still gets the
 // pause-guard as its PostToolUse hook, which asks on the socket.
 func TestSessionGuardWithTheCheckpointSocketAlone(t *testing.T) {
+	t.Parallel()
 	g, err := newSessionGuard("thopus-agent", 0, "", true)
 	if err != nil || g == nil {
 		t.Fatalf("newSessionGuard() with the socket alone = %v, %v; want a guard", g, err)
@@ -401,6 +403,7 @@ func TestSessionGuardWithTheCheckpointSocketAlone(t *testing.T) {
 // the agent call in progress that already handed off, not only the calls
 // that returned, so a lost pod's next one doesn't under-count the run's cost.
 func TestPeriodicCheckpointCountsTheCallsHandedOffSessions(t *testing.T) {
+	t.Parallel()
 	set := checkpointClock(t)
 	ctx := context.Background()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
@@ -443,6 +446,7 @@ func TestPeriodicCheckpointCountsTheCallsHandedOffSessions(t *testing.T) {
 // session, so it takes no optional lock: git status doesn't refresh the
 // clone's index, which the agent's own git add or commit would find locked.
 func TestPeriodicCheckpointLeavesTheIndexAlone(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	job := testJob(t, url, RoleImplement, 1)

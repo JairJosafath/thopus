@@ -26,6 +26,7 @@ import (
 )
 
 func TestParsePlanReleases(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		file  *string
@@ -44,6 +45,7 @@ func TestParsePlanReleases(t *testing.T) {
 		{name: "not YAML is refused", file: new("units: [web\n"), error: "units: [name, ...]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			files := happyFiles()
 			if tc.file != nil {
 				files[PlanReleasesFile] = *tc.file
@@ -67,6 +69,7 @@ func TestParsePlanReleases(t *testing.T) {
 }
 
 func TestCheckPlanReleases(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		releases []string
@@ -80,6 +83,7 @@ func TestCheckPlanReleases(t *testing.T) {
 		{name: "the Problem is not a Unit", releases: []string{"shop"}, refused: []string{"shop"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			files := happyFiles()
 			if tc.releases != nil {
 				files[PlanReleasesFile] = "units: [" + strings.Join(tc.releases, ", ") + "]\n"
@@ -108,6 +112,7 @@ func TestCheckPlanReleases(t *testing.T) {
 }
 
 func TestPlannerGuideExampleReleasesItsIssuesUnit(t *testing.T) {
+	t.Parallel()
 	files := guideExampleFiles(t, plannerGuideText)
 	plan, err := ParsePlan(files)
 	if err != nil {
@@ -133,6 +138,7 @@ func TestPlannerGuideExampleReleasesItsIssuesUnit(t *testing.T) {
 }
 
 func TestReleaseMilestoneTitle(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		titles []string
@@ -156,6 +162,7 @@ func TestReleaseMilestoneTitle(t *testing.T) {
 		{"a version too large to tag is ignored", []string{"v0.2.0", "v0.99999999999999999999.0"}, false, "v0.3.0"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := ReleaseMilestoneTitle(tc.titles, tc.fixes)
 			if got != tc.want {
 				t.Fatalf("ReleaseMilestoneTitle(%q, %t) = %s, want %s", tc.titles, tc.fixes, got, tc.want)
@@ -171,6 +178,7 @@ func TestReleaseMilestoneTitle(t *testing.T) {
 }
 
 func TestReleaseMilestoneDueAt(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 10, 8, 20, 0, 0, 0, time.UTC)
 	week := now.Add(ReleaseMilestoneDue)
 	for _, tc := range []struct {
@@ -189,6 +197,7 @@ func TestReleaseMilestoneDueAt(t *testing.T) {
 			[]Release{{"Later", week.Add(time.Hour)}, {"v0.1.0", time.Time{}}}, week},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ReleaseMilestoneDueAt(tc.open, now); !got.Equal(tc.want) {
 				t.Fatalf("ReleaseMilestoneDueAt = %s, want %s", got, tc.want)
 			}
@@ -197,6 +206,7 @@ func TestReleaseMilestoneDueAt(t *testing.T) {
 }
 
 func TestReleaseMilestoneMarker(t *testing.T) {
+	t.Parallel()
 	if got, want := ReleaseMilestoneMarker("sprout", 2), "<!-- c4-problem: sprout/2 -->"; got != want {
 		t.Fatalf("marker = %q, want %q", got, want)
 	}
@@ -218,6 +228,7 @@ func TestReleaseMilestoneMarker(t *testing.T) {
 		{"no description", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := HasReleaseMilestoneMarker(tc.description, "sprout", 2); got != tc.want {
 				t.Fatalf("HasReleaseMilestoneMarker(%q) = %v, want %v", tc.description, got, tc.want)
 			}
@@ -226,6 +237,7 @@ func TestReleaseMilestoneMarker(t *testing.T) {
 }
 
 func TestStrayWork(t *testing.T) {
+	t.Parallel()
 	issues := []OpenIssue{
 		{Number: 3, Labels: []string{LabelReady}},
 		{Number: 10, Labels: []string{LabelInProgress, "kind/feature"}},
@@ -246,6 +258,7 @@ func TestStrayWork(t *testing.T) {
 }
 
 func TestIsFix(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		labels []string
@@ -259,6 +272,7 @@ func TestIsFix(t *testing.T) {
 		{"a test done by hand", []string{LabelByHand, "kind/test"}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := IsFix(tc.labels); got != tc.want {
 				t.Fatalf("IsFix(%v) = %v, want %v", tc.labels, got, tc.want)
 			}
@@ -267,6 +281,7 @@ func TestIsFix(t *testing.T) {
 }
 
 func TestPatchSlot(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 10, 12, 12, 0, 0, 0, time.UTC)
 	day := func(n int) time.Time { return now.Add(time.Duration(n) * 24 * time.Hour) }
 	m := func(id int64, title string, due time.Time) ReleaseMilestone {
@@ -321,6 +336,7 @@ func TestPatchSlot(t *testing.T) {
 			Slot{Title: "v0.13.1", Due: day(7)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := PatchSlot(tc.milestones, now)
 			if got.ID != tc.want.ID || got.Title != tc.want.Title || !got.Due.Equal(tc.want.Due) {
 				t.Fatalf("PatchSlot = %+v, want %+v", got, tc.want)
@@ -330,6 +346,7 @@ func TestPatchSlot(t *testing.T) {
 }
 
 func TestPatchMilestoneMarker(t *testing.T) {
+	t.Parallel()
 	if got, want := PatchMilestoneMarker("sprout", 2), "<!-- c4-problem: sprout/2 fixes -->"; got != want {
 		t.Fatalf("marker = %q, want %q", got, want)
 	}
@@ -349,6 +366,7 @@ func TestPatchMilestoneMarker(t *testing.T) {
 		{"the marker indented", "Text.\n  <!-- c4-problem: sprout/2 fixes -->  \n", true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := HasPatchMilestoneMarker(tc.description, "sprout", 2); got != tc.patch {
 				t.Errorf("HasPatchMilestoneMarker = %v, want %v", got, tc.patch)
 			}
@@ -360,6 +378,7 @@ func TestPatchMilestoneMarker(t *testing.T) {
 }
 
 func TestEmptyReleaseToJoin(t *testing.T) {
+	t.Parallel()
 	due := time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC)
 	m := func(id int64, title string, closed bool, issues ...int) ReleaseMilestone {
 		return ReleaseMilestone{ID: id, Release: Release{Title: title, Due: due}, MilestoneClosed: closed, Open: issues}
@@ -398,6 +417,7 @@ func TestEmptyReleaseToJoin(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			var got int64
 			if join := EmptyReleaseToJoin(tt.milestones, tt.made); join != nil {
 				got = join.ID
@@ -410,6 +430,7 @@ func TestEmptyReleaseToJoin(t *testing.T) {
 }
 
 func TestHasAnyReleaseMilestoneMarker(t *testing.T) {
+	t.Parallel()
 	for description, want := range map[string]bool{
 		ReleaseMilestoneDescription("b", 3):                          true,
 		ReleaseMilestoneDescription("other", 3):                      false,
@@ -426,6 +447,7 @@ func TestHasAnyReleaseMilestoneMarker(t *testing.T) {
 }
 
 func TestAddMarker(t *testing.T) {
+	t.Parallel()
 	marker := ReleaseMilestoneMarker("b", 4)
 	for _, tt := range []struct{ in, want string }{
 		{"", marker + "\n"},

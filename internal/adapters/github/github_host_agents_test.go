@@ -83,6 +83,7 @@ func pushAs(as ports.Credentials, repo ports.Repository, base, branch string, fi
 // account that administers each organization, and a GitHub App installed on
 // it mints the agents' credentials.
 func TestAgentAccessContract(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	orgs := 0
 	contract.AgentAccess(t, contract.AgentAccessEnv{
@@ -114,6 +115,7 @@ func TestAgentAccessContract(t *testing.T) {
 // TestAgentTokenRequest covers #77: a run's token is asked for one
 // repository and three permissions, and nothing else.
 func TestAgentTokenRequest(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		repo ports.Repository
 		want string
@@ -146,6 +148,7 @@ func TestAgentTokenRequest(t *testing.T) {
 // NeedsGitHubApp: the provider scaffolds and reads issues, and no agent
 // gets a credential.
 func TestAgentAccessStateOnGitHub(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	gh.AddOrg("acme")
 	whole, _ := agentsSecret(gh, "acme", agentPermissions())
@@ -181,6 +184,7 @@ func TestAgentAccessStateOnGitHub(t *testing.T) {
 		}), true, ports.ReasonAgentAccessAvailable, "Agents get a credential"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h, err := (Client{}).Host(ports.Config{URL: gh.URL(), Owner: "acme",
 				Credentials: ports.Credentials{Token: hostToken}, Secret: tt.secret})
 			if err != nil {
@@ -260,6 +264,7 @@ func (f fenced) mint(t *testing.T) (ports.Credentials, *host) {
 // TestAgentFenceOnGitHub covers #77: what an agent's token does in its
 // repository, and what holds it on GitHub.
 func TestAgentFenceOnGitHub(t *testing.T) {
+	t.Parallel()
 	f := newFenced(t)
 	t.Run("the credential is the App's, for the agent, for an hour", f.credential)
 	t.Run("it pushes its branch, opens its pull request and reads its issue, and writes no issue", f.works)
@@ -440,6 +445,7 @@ func (f fenced) settings(t *testing.T) {
 // TestAgentTokensOnGitHub covers #77: an agent's tokens from the first to
 // the last, and what the App must be to mint one.
 func TestAgentTokensOnGitHub(t *testing.T) {
+	t.Parallel()
 	f := newFenced(t)
 	t.Run("a second token leaves the first to a run that holds it, until the old ones are revoked", f.rotates)
 	t.Run("removing the access revokes every token of the agent, and no other agent's", f.removes)

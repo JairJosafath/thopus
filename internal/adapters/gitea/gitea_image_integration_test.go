@@ -42,6 +42,7 @@ import (
 // owner's container registry, reads it back by digest and publishes it
 // again as a no-op, like TestGiteaIntegration.
 func TestGiteaImageIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")

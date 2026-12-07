@@ -29,6 +29,7 @@ import (
 )
 
 func TestParseSandboxPlacement(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, text string
 		want       SandboxPlacement
@@ -47,6 +48,7 @@ func TestParseSandboxPlacement(t *testing.T) {
 		{name: "two objects", text: `{} {}`, wantErr: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, err := ParseSandboxPlacement(tt.text)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("err %v, want error %v", err, tt.wantErr)
@@ -61,6 +63,7 @@ func TestParseSandboxPlacement(t *testing.T) {
 // TestBuildSandboxPlacement: the sandbox pod carries where it runs, the
 // install's unless the Agent says, field by field (#123).
 func TestBuildSandboxPlacement(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -97,6 +100,7 @@ func TestBuildSandboxPlacement(t *testing.T) {
 				RuntimeClassName: new("gvisor")}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			agent := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude"), Spec: tt.agent}
 			agent.Spec.Image = "thopus/agent-go:dev"
 			run := sandboxRun{
@@ -133,6 +137,7 @@ func TestBuildSandboxPlacement(t *testing.T) {
 }
 
 func TestSandboxPlacementFits(t *testing.T) {
+	t.Parallel()
 	node := func(labels map[string]string, taints ...corev1.Taint) *corev1.Node {
 		return &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "n", Labels: labels},
 			Spec: corev1.NodeSpec{Taints: taints}, Status: corev1.NodeStatus{
@@ -169,6 +174,7 @@ func TestSandboxPlacementFits(t *testing.T) {
 		{name: "a taint not tolerated", placement: placement, node: node(agents, spot, controlPlane)},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := tt.placement.fits(tt.node); got != tt.want {
 				t.Errorf("fits %v, want %v", got, tt.want)
 			}

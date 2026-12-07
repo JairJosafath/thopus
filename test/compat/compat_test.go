@@ -298,6 +298,7 @@ func parseDropped(text string) map[string]bool {
 // TestCRDsKeepTheLastRelease holds config/crd/bases to the promise against the
 // last release's CRDs.
 func TestCRDsKeepTheLastRelease(t *testing.T) {
+	t.Parallel()
 	base := readCRDs(t, "baseline")
 	cur := readCRDs(t, filepath.Join("..", "..", "config", "crd", "bases"))
 	if breaks := compareCRDs(base, cur, readDropped(t, "dropped.txt")); len(breaks) > 0 {
@@ -319,6 +320,7 @@ func parseSchema(t *testing.T, y string) *schema {
 }
 
 func TestCompareSchema(t *testing.T) {
+	t.Parallel()
 	const base = `
 type: object
 properties:
@@ -462,6 +464,7 @@ properties:
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			var got []string
 			compareSchema("", parseSchema(t, base), parseSchema(t, c.cur), &got)
 			if !slices.Equal(got, c.want) {
@@ -476,6 +479,7 @@ properties:
 // or unknown fields no longer kept, each break the promise; an added default
 // is left to review.
 func TestCompareSchemaDefaults(t *testing.T) {
+	t.Parallel()
 	const base = `
 type: object
 properties:
@@ -580,6 +584,7 @@ properties:
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			var got []string
 			compareSchema("", parseSchema(t, base), parseSchema(t, c.cur), &got)
 			if !slices.Equal(got, c.want) {
@@ -590,6 +595,7 @@ properties:
 }
 
 func TestCompareCRDs(t *testing.T) {
+	t.Parallel()
 	version := func(name string, served bool) string {
 		return fmt.Sprintf(`{name: %s, served: %t, schema: {openAPIV3Schema: {type: object}}}`, name, served)
 	}
@@ -632,6 +638,7 @@ func TestCompareCRDs(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			if got := compareCRDs(base, c.cur, dropped[c.name]); !slices.Equal(got, c.want) {
 				t.Errorf("got %q, want %q", got, c.want)
 			}
@@ -643,6 +650,7 @@ func TestCompareCRDs(t *testing.T) {
 // a line naming a version the tree still serves, or one the baseline never
 // served, is stale (#1616).
 func TestDroppedNamesOnlyDroppedVersions(t *testing.T) {
+	t.Parallel()
 	base := readCRDs(t, "baseline")
 	cur := readCRDs(t, filepath.Join("..", "..", "config", "crd", "bases"))
 	if stale := staleDropped(base, cur, readDropped(t, "dropped.txt")); len(stale) > 0 {
@@ -651,6 +659,7 @@ func TestDroppedNamesOnlyDroppedVersions(t *testing.T) {
 }
 
 func TestStaleDropped(t *testing.T) {
+	t.Parallel()
 	version := func(name string, served bool) crdVersion {
 		return crdVersion{Name: name, Served: served}
 	}

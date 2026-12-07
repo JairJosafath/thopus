@@ -26,6 +26,7 @@ import (
 // the Standard change's merge, which its record in status names, and not its
 // own pull request, which an earlier round closed.
 func TestMergedChange(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		facts TaskMetricFacts
 		want  bool
@@ -72,6 +73,7 @@ func TestMergedChange(t *testing.T) {
 // before, a Task done by its Standard change and one whose only pull request
 // an earlier round closed. The report lists them in the order they merged, then by name.
 func TestSeriesAndReportCountTheSameMergedChanges(t *testing.T) {
+	t.Parallel()
 	merged := func(name string, mutate func(*ReportTask)) ReportTask {
 		task := mergedTask(10)
 		task.Name = name

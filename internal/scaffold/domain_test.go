@@ -45,6 +45,7 @@ func withDomains(in Input, domains ...string) Input {
 }
 
 func TestBuildDomainsLandUnderTheirDirectory(t *testing.T) {
+	t.Parallel()
 	res, err := Build(withDomains(ordersAPI, "billing", "webshop"), domainLayers(), Options{})
 	if err != nil {
 		t.Fatalf("Build() error = %v", err)
@@ -76,6 +77,7 @@ func TestBuildDomainsLandUnderTheirDirectory(t *testing.T) {
 }
 
 func TestBuildDomainFailures(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		in     Input
@@ -198,6 +200,7 @@ func TestBuildDomainFailures(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			_, err := Build(tt.in, tt.mutate(domainLayers()), Options{})
 			tt.check(t, err)
 		})

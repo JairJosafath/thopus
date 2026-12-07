@@ -29,6 +29,7 @@ import (
 // Release refuses a tag other than the chart's version, so a bump that misses
 // the guide fails here first.
 func TestGuideInstallsTheChartVersion(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..")
 	chart, err := os.ReadFile(filepath.Join(root, "dist", "chart", "Chart.yaml"))
 	if err != nil {

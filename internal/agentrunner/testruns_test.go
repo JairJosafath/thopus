@@ -25,6 +25,7 @@ import (
 // is told to run its test packages there with thopus-env test, not commands
 // with thopus-env run (docs/plans/done/test-environments.md, T12, step 10).
 func TestPromptsListTestRunEnvironments(t *testing.T) {
+	t.Parallel()
 	job, err := JobFromEnv(env(map[string]string{EnvEnvironments: `[{"name":"devices",` +
 		`"description":"Pixel 8 and Galaxy S24 on AWS Device Farm","testRuns":true}]`}))
 	if err != nil {

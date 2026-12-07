@@ -82,6 +82,7 @@ func (w *farmWorld) lease(t *testing.T, req ports.LeaseRequest) ports.Lease {
 // its branch, Failed once its device pool is gone; Return takes the tag
 // off, and Leases lists the environment's.
 func TestDeviceFarmContract(t *testing.T) {
+	t.Parallel()
 	w := newFarmWorld(t)
 	contract.TestEnvironments(t, contract.TestEnvironmentsEnv{
 		Provider:    w.p,
@@ -96,6 +97,7 @@ func TestDeviceFarmContract(t *testing.T) {
 // A lease is Ready at once at its branch, where its run asks for test runs
 // (T12), and passes its deadline.
 func TestDeviceFarmLeaseIsItsBranch(t *testing.T) {
+	t.Parallel()
 	w := newFarmWorld(t)
 	env := w.devices()
 	req := request(env, "add-share-sheet-r1-implement")
@@ -129,6 +131,7 @@ func testRunRequest(lease string) ports.TestRunRequest {
 // its screenshots and logs, its video left on the console, and costs its
 // metered minutes (T12, step 10).
 func TestDeviceFarmRunsATestPackage(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newFarmWorld(t)
 	env := w.devices()
@@ -184,6 +187,7 @@ func TestDeviceFarmRunsATestPackage(t *testing.T) {
 
 // Artifacts come back within the caps; the rest are listed, left out.
 func TestDeviceFarmArtifactsAreCapped(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newFarmWorld(t)
 	env := w.devices()
@@ -229,6 +233,7 @@ func TestDeviceFarmArtifactsAreCapped(t *testing.T) {
 
 // An app Device Farm can't read ends the run, Errored, with its message.
 func TestDeviceFarmUploadRefused(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newFarmWorld(t)
 	env := w.devices()
@@ -252,6 +257,7 @@ func TestDeviceFarmUploadRefused(t *testing.T) {
 // Return stops the runs its lease left going and takes the lease's tag
 // off.
 func TestDeviceFarmReturnStopsTheLeasesRuns(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newFarmWorld(t)
 	env := w.devices()
@@ -281,6 +287,7 @@ func TestDeviceFarmReturnStopsTheLeasesRuns(t *testing.T) {
 // A credential of another account, or one AWS doesn't know, is refused
 // before any lease; the environment's pool is read with it.
 func TestDeviceFarmCredentials(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newFarmWorld(t)
 	good := w.devices()
@@ -310,6 +317,7 @@ func TestDeviceFarmCredentials(t *testing.T) {
 
 // Device Farm answers in us-west-2 alone: the SDK's clients ask it there.
 func TestAWSDeviceFarmClientsAreInUSWest2(t *testing.T) {
+	t.Parallel()
 	cfg, err := config(ports.Environment{AWS: &ports.AWSEnvironment{Region: model.DeviceFarmRegion},
 		Member: model.TestEnvMemberDeviceFarm, Secret: map[string][]byte{"accessKeyId": []byte("k"),
 			"secretAccessKey": []byte("s")}})

@@ -48,6 +48,7 @@ func (f *failOnce) RoundTrip(r *http.Request) (*http.Response, error) {
 // returned the channel as found before and nobody was invited. A channel
 // with its topic is found as it is.
 func TestEnsureRoomFinishesAChannelLeftWithoutItsTopic(t *testing.T) {
+	t.Parallel()
 	w := newWorkspace(t, WithHTTPClient(&http.Client{Transport: &failOnce{method: "conversations.setTopic"}}))
 	spec := ports.ChatRoomSpec{Alias: aliasSpecs, Topic: "A thread per spec waiting for approval"}
 	if _, err := w.c.EnsureRoom(t.Context(), spec); err == nil {
@@ -91,6 +92,7 @@ func TestEnsureRoomFinishesAChannelLeftWithoutItsTopic(t *testing.T) {
 // back into it. Before, it was Created, and the Chat controller invited
 // every person to all six channels, ada again into a channel she left.
 func TestEnsureRoomPutsBackATopicEmptiedByHand(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	bob := x.ws.NewUser("bob")
 	if err := x.c.Invite(t.Context(), x.specs, bob); err != nil {
@@ -143,6 +145,7 @@ func (a *answerMembers) RoundTrip(r *http.Request) (*http.Response, error) {
 // an error failed EnsureRoom, which left the Chat not Ready over a channel
 // that was fine, and a listing without the bot read as the bot alone.
 func TestEnsureRoomDoubtsTheMembersCall(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name   string
 		status int
@@ -154,6 +157,7 @@ func TestEnsureRoomDoubtsTheMembersCall(t *testing.T) {
 		{"a listing without the bot", http.StatusOK, `{"ok":true,"members":[]}`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			x := newRooms(t)
 			c := client(t, x.ws, x.botToken, x.appToken,
 				WithHTTPClient(&http.Client{Transport: &answerMembers{status: tt.status, body: tt.body}}))

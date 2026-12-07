@@ -80,6 +80,7 @@ func shipment(files ...ports.File) ports.Shipment {
 // each target a fresh project, a wrong token refused, a deploy a marked
 // release.
 func TestDeployerContract(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.New(t)
 	byPath := map[string]*gitlabtest.Project{}
 	target := func(token string) ports.Target {
@@ -100,6 +101,7 @@ func TestDeployerContract(t *testing.T) {
 // A token without the api scope can't make a release: Check refuses the
 // credential, naming the scope (docs/plans/done/gitlab-deploy.md, Decision 2).
 func TestCheckScopes(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
 	p.Scopes = []string{"read_api", "write_registry"}
@@ -113,6 +115,7 @@ func TestCheckScopes(t *testing.T) {
 // with reason TagTaken, neither unreachable nor a refused credential, and
 // nothing is written.
 func TestShipTagTaken(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
 	p.AddRelease("cli/v1.0.0", "someone else's release")
@@ -132,6 +135,7 @@ func TestShipTagTaken(t *testing.T) {
 // A package file of another size than the release's is deleted and uploaded
 // again before the release is made, and a release half shipped is Deploying.
 func TestShipReplacesFile(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
@@ -174,6 +178,7 @@ func TestShipReplacesFile(t *testing.T) {
 // prefixes, ship one version to one GitLab project: each release links its
 // own files, at its own package version, and State tells them apart (#1873).
 func TestShipTwoAppsOfOneName(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.New(t)
 	a, p := newTarget(gl, "t0ken")
@@ -228,6 +233,7 @@ func TestShipTwoAppsOfOneName(t *testing.T) {
 // The package registry being off fails the entry with GitLab's message, not
 // unreachable, so it isn't retried forever.
 func TestShipPackagesOff(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
 	p.PackagesEnabled = false
@@ -241,6 +247,7 @@ func TestShipPackagesOff(t *testing.T) {
 // A tag at another commit than the shipment's source commit, with no release,
 // is someone else's too: TagTaken, and nothing is written.
 func TestShipTagAtAnotherCommit(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
 	p.SetTag("cli/v1.0.0", strings.Repeat("a", 40))
@@ -281,6 +288,7 @@ func (r racingProjects) GitLab(cfg GitLabConfig) (GitLabProject, error) {
 // A release made since Ship read the tag (a second reconcile) answers 409:
 // Ship finds it there and is done, and the entry doesn't fail.
 func TestShipReleaseRace(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
@@ -299,6 +307,7 @@ func TestShipReleaseRace(t *testing.T) {
 // An empty project has no default branch, so there is no commit to tag: Ship
 // fails the entry saying so, not a 422 that reads as nothing.
 func TestShipEmptyProject(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
@@ -321,6 +330,7 @@ func TestShipEmptyProject(t *testing.T) {
 // A Secret without the token refuses the credential; a project setting that
 // isn't a full path is the target's mistake, not the credential's.
 func TestCheckConfig(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.New(t)
 	tg, _ := newTarget(gl, "t0ken")
@@ -392,6 +402,7 @@ func shipAll(t *testing.T, d *Deployer, tg ports.Target, p *gitlabtest.Project, 
 // Decision 4). The next release's commit updates and deletes, and State
 // reports the folder at its tag.
 func TestShipSource(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
@@ -455,6 +466,7 @@ func TestShipSource(t *testing.T) {
 // source commit fails BranchMoved, as GitHub's path does, so the next poll
 // decides again; the stale change is not written over it.
 func TestShipSourceBranchMoved(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
@@ -497,6 +509,7 @@ func TestShipSourceBranchMoved(t *testing.T) {
 // every poll failed BranchMoved. Each action names its file's own last
 // commit instead, and the fake applies GitLab's per-file rule.
 func TestShipSourceAfterOutsideCommit(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
@@ -547,6 +560,7 @@ func TestShipSourceAfterOutsideCommit(t *testing.T) {
 // refuses on one that exists; each file's own last commit, as its
 // last_commit_id, is what tells GitLab the actions are stale.
 func TestShipSourceOnExistingBranch(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
@@ -605,6 +619,7 @@ func TestShipSourceOnExistingBranch(t *testing.T) {
 // The fake refuses start_sha and start_branch on a branch that exists, as
 // GitLab does: they start a new branch (#1979).
 func TestFakeStartSHAOnExistingBranch(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
@@ -635,6 +650,7 @@ func TestFakeStartSHAOnExistingBranch(t *testing.T) {
 // touched the file, not the branch's head (#1950). A head that left the file
 // alone is refused, the file's own last commit accepted.
 func TestFakeLastCommitIDIsPerFile(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
@@ -673,6 +689,7 @@ func TestFakeLastCommitIDIsPerFile(t *testing.T) {
 // A source with a symlink fails SourceUnsupported, naming it, before
 // anything is written: GitLab's Commits API carries none (#1805).
 func TestShipSourceSymlink(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
 	tg.Settings[model.GitHubSettingSourcePath] = "orders-api"
@@ -691,6 +708,7 @@ func TestShipSourceSymlink(t *testing.T) {
 // Without a source folder the shipment's source is ignored: the release goes
 // on the default branch and no commit is made.
 func TestShipNoSourceSetting(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.New(t)
 	tg, p := newTarget(gl, "t0ken")
 	s := shipment(file("orders-cli_linux.tar.gz", "bin"))
@@ -709,6 +727,7 @@ func TestShipNoSourceSetting(t *testing.T) {
 // URLs the release links and the release's page sit under it. The fake
 // serves nothing outside the root, so a ship that dropped it would fail.
 func TestShipUnderRoot(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewUnder(t, "/gitlab")
 	if !strings.HasSuffix(gl.URL(), "/gitlab") {

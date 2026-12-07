@@ -56,6 +56,7 @@ func inFolder(unit, dir string) Input {
 }
 
 func TestBuildInFolderFirstUnit(t *testing.T) {
+	t.Parallel()
 	units := []RepositoryUnit{{Name: "orders-api", Path: "orders"}}
 	res, err := BuildInFolder(inFolder("orders-api", "orders"), sharedLayers(), Options{}, units, true)
 	if err != nil {
@@ -112,6 +113,7 @@ func TestBuildInFolderFirstUnit(t *testing.T) {
 }
 
 func TestBuildInFolderLaterUnit(t *testing.T) {
+	t.Parallel()
 	units := []RepositoryUnit{{Name: "orders-api", Path: "orders"}, {Name: "catalog-api", Path: "catalog"}}
 	res, err := BuildInFolder(inFolder("catalog-api", "catalog"), sharedLayers(), Options{}, units, false)
 	if err != nil {
@@ -146,12 +148,14 @@ func TestBuildInFolderLaterUnit(t *testing.T) {
 }
 
 func TestBuildInFolderNeedsAFolder(t *testing.T) {
+	t.Parallel()
 	if _, err := BuildInFolder(inFolder("orders-api", ""), sharedLayers(), Options{}, nil, true); err == nil {
 		t.Error("BuildInFolder() of a Unit at the root: want an error")
 	}
 }
 
 func TestBuildInFolderConflict(t *testing.T) {
+	t.Parallel()
 	layers := sharedLayers()
 	// The Standard writes the Unit's root identity path: two owners.
 	layers[1].Files["GNUmakefile"] = File{Data: []byte("x")}
@@ -163,6 +167,7 @@ func TestBuildInFolderConflict(t *testing.T) {
 }
 
 func TestParseIdentityOfASharedRoot(t *testing.T) {
+	t.Parallel()
 	if _, err := ParseIdentity([]byte("project: p\nunits:\n- {name: a, path: a}\n")); err != nil {
 		t.Errorf("a root naming units: %v", err)
 	}

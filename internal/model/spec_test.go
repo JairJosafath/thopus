@@ -28,6 +28,7 @@ const goodSpec = "# Export orders\n\n## Problem\n\nPeople copy orders by hand.\n
 	"\nNot a criterion.\n\n## Notes\n\n- [ ] not one either\n"
 
 func TestSpecNames(t *testing.T) {
+	t.Parallel()
 	if got := SpecPath(12); got != "docs/specs/12.md" {
 		t.Errorf("SpecPath(12) = %q", got)
 	}
@@ -45,6 +46,7 @@ func TestSpecNames(t *testing.T) {
 }
 
 func TestSpecCriteria(t *testing.T) {
+	t.Parallel()
 	want := []string{"GET /orders.csv returns every order", "An empty shop gives a header only"}
 	if got := SpecCriteria(goodSpec); !slices.Equal(got, want) {
 		t.Errorf("SpecCriteria() = %q, want %q", got, want)
@@ -61,6 +63,7 @@ func TestSpecCriteria(t *testing.T) {
 // A spec round's pull request goes to review only with the spec file alone,
 // and criteria in it (docs/plans/done/sdlc-loop.md, step 3).
 func TestSpecRefusal(t *testing.T) {
+	t.Parallel()
 	const path = "docs/specs/12.md"
 	tests := []struct {
 		name    string
@@ -82,6 +85,7 @@ func TestSpecRefusal(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := SpecRefusal(path, tt.changed, tt.spec, tt.found)
 			if tt.want == "" && got != "" || !strings.Contains(got, tt.want) {
 				t.Errorf("SpecRefusal() = %q, want %q", got, tt.want)
@@ -94,6 +98,7 @@ func TestSpecRefusal(t *testing.T) {
 }
 
 func TestFactoryAccount(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		user string
 		want bool
@@ -117,6 +122,7 @@ func TestFactoryAccount(t *testing.T) {
 // factory's own, a stale, dismissed or older one; a person's later request
 // for changes takes their approval back and outweighs another's.
 func TestPersonReviews(t *testing.T) {
+	t.Parallel()
 	factory := func(user string) bool { return FactoryAccount(user, "thopus", "webshop") }
 	approve := func(user, commit string) PullReview {
 		return PullReview{User: user, State: reviewApproved, Commit: commit, Body: "Fine."}
@@ -151,6 +157,7 @@ func TestPersonReviews(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := PersonReviews(tt.reviews, factory, "c2"); got != tt.want {
 				t.Errorf("PersonReviews() = %+v, want %+v", got, tt.want)
 			}
@@ -159,6 +166,7 @@ func TestPersonReviews(t *testing.T) {
 }
 
 func TestWithSpecCriteria(t *testing.T) {
+	t.Parallel()
 	const url = "http://gitea/webshop/orders-api/src/branch/main/docs/specs/4.md"
 	criteria := []string{"It exports", "It is tested"}
 	section := "From the spec [docs/specs/4.md](" + url + ").\n\n- [ ] It exports\n- [ ] It is tested\n"
@@ -173,6 +181,7 @@ func TestWithSpecCriteria(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := WithSpecCriteria(tt.body, "docs/specs/4.md", url, criteria)
 			if got != tt.want {
 				t.Errorf("WithSpecCriteria() =\n%q\nwant\n%q", got, tt.want)
@@ -190,6 +199,7 @@ func TestWithSpecCriteria(t *testing.T) {
 // What the operator does to the issue once its spec merged: criteria in,
 // status/ready, open (docs/plans/done/sdlc-loop.md, step 3).
 func TestPlanSpecMerged(t *testing.T) {
+	t.Parallel()
 	const (
 		path = "docs/specs/4.md"
 		url  = "http://gitea/webshop/orders-api/src/branch/main/docs/specs/4.md"
@@ -224,6 +234,7 @@ func TestPlanSpecMerged(t *testing.T) {
 // The spec's steps through the implement flow and its review point
 // (docs/plans/done/sdlc-loop.md, step 3).
 func TestSpecSteps(t *testing.T) {
+	t.Parallel()
 	done := func(result *RunResult) RunState { return RunState{Started: true, Done: true, Result: result} }
 	approved := done(&RunResult{Verdict: VerdictApprove, Summary: "Clear spec."})
 	spec := func(f TaskFacts) TaskFacts {
@@ -300,6 +311,7 @@ func TestSpecSteps(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || !strings.Contains(got.Message, tt.message) || got.Reason != tt.reason {
 				t.Errorf("NextTaskStep() = %+v, want %s with %q, reason %q", got, tt.want, tt.message, tt.reason)
@@ -321,6 +333,7 @@ func TestSpecSteps(t *testing.T) {
 }
 
 func TestStandInSpec(t *testing.T) {
+	t.Parallel()
 	spec := StandInSpec(4, "Issue #4: Export orders\n\nstand-in: spec")
 	if got := SpecRefusal("docs/specs/4.md", []string{"docs/specs/4.md"}, spec, true); got != "" {
 		t.Errorf("the stand-in spec is refused: %s\n%s", got, spec)
@@ -334,6 +347,7 @@ func TestStandInSpec(t *testing.T) {
 // status/needs-spec as it starts an Implement Task for a ready one: in order,
 // within parallel, with tries of its own (docs/plans/done/sdlc-loop.md, step 3).
 func TestNextCrewStepSpec(t *testing.T) {
+	t.Parallel()
 	needsSpec := func(n int) Issue { return Issue{Number: n, Title: "Export orders", Body: "Big.", Spec: true} }
 	routes := []AgentRoute{{Label: "kind/api", Implementer: "opus", Reviewer: "strict"}}
 	tests := []struct {
@@ -381,6 +395,7 @@ func TestNextCrewStepSpec(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextCrewStep("orders-api", tt.facts)
 			if !slices.EqualFunc(got.Start, tt.start, func(a, b IssueStart) bool {
 				return a.Issue == b.Issue && a.Task == b.Task && a.Attempt == b.Attempt && a.Spec == b.Spec &&

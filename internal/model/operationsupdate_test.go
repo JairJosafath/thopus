@@ -22,6 +22,7 @@ import (
 )
 
 func TestNextOperationsStep(t *testing.T) {
+	t.Parallel()
 	const url = "http://gitea/webshop/orders-api/pulls/3"
 	scaffolded := ResolveOperations(OperationsChoices{})
 	changed := ResolveOperations(OperationsChoices{RPO: "5m"})
@@ -154,6 +155,7 @@ func TestNextOperationsStep(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextOperationsStep(tt.facts)
 			if got.Action != tt.want {
 				t.Fatalf("action = %s (%q), want %s", got.Action, got.Message, tt.want)
@@ -172,6 +174,7 @@ func TestNextOperationsStep(t *testing.T) {
 }
 
 func TestOperationsUpdateBranch(t *testing.T) {
+	t.Parallel()
 	a, b := ResolveOperations(OperationsChoices{}), ResolveOperations(OperationsChoices{RPO: "5m"})
 	if OperationsUpdateBranch(a) == OperationsUpdateBranch(b) {
 		t.Errorf("two blocks share the branch %s", OperationsUpdateBranch(a))
@@ -183,6 +186,7 @@ func TestOperationsUpdateBranch(t *testing.T) {
 }
 
 func TestOperationsUpdateBody(t *testing.T) {
+	t.Parallel()
 	from := ResolveOperations(OperationsChoices{})
 	to := ResolveOperations(OperationsChoices{RPO: "5m", Email: "ops@example.com"})
 	body := OperationsUpdateBody(from, to)

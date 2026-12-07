@@ -30,6 +30,7 @@ import (
 // binding there renders in the chart, named after the release, with the same
 // spec.
 func TestAdmissionPoliciesAreConfigs(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	chart := objects(t, mustRender(t, helm))
 	files, err := filepath.Glob(filepath.Join("..", "..", "config", "policy", "*_policy.yaml"))

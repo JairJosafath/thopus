@@ -24,6 +24,7 @@ import (
 // TestTokenExpiring81: an agent's token that runs out is minted again once
 // it has less than TokenRenewBefore left; one that never runs out never is.
 func TestTokenExpiring81(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
 	at := func(d time.Duration) string { return now.Add(d).Format(time.RFC3339) }
 	tests := []struct {
@@ -41,6 +42,7 @@ func TestTokenExpiring81(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := TokenExpiring(tt.expires, now); got != tt.want {
 				t.Errorf("TokenExpiring(%q) = %v, want %v", tt.expires, got, tt.want)
 			}
@@ -50,6 +52,7 @@ func TestTokenExpiring81(t *testing.T) {
 
 // TestMissingCapabilities81: what a host lacks is named, own runners first.
 func TestMissingCapabilities81(t *testing.T) {
+	t.Parallel()
 	if got := MissingCapabilities(HostCapabilities{OwnRunners: true, PyPI: true}); len(got) != 0 {
 		t.Errorf("a host with both lacks %q, want nothing", got)
 	}
@@ -61,6 +64,7 @@ func TestMissingCapabilities81(t *testing.T) {
 
 // TestProviderURL81: only a github provider has a default address.
 func TestProviderURL81(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ provider, url, want string }{
 		{ProviderGitHub, "", GitHubWeb},
 		{ProviderGitHub, "https://ghe.example.com", "https://ghe.example.com"},
@@ -78,6 +82,7 @@ func TestProviderURL81(t *testing.T) {
 // Task looks again; one that lives until revoked, or whose end doesn't
 // parse, has no such time.
 func TestTokenRenewAt418(t *testing.T) {
+	t.Parallel()
 	at, ok := TokenRenewAt("2026-12-04T13:00:00Z")
 	if want := time.Date(2026, 12, 4, 12, 15, 0, 0, time.UTC); !ok || !at.Equal(want) {
 		t.Errorf("TokenRenewAt = %v, %v; want %v", at, ok, want)

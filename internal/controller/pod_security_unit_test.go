@@ -83,6 +83,7 @@ func plainSandboxPodSpec(t *testing.T, goCache bool) *corev1.PodSpec {
 // hostPath volume, which the caches were, is the first thing baseline refuses.
 // The check is the API server's own, k8s.io/pod-security-admission.
 func TestProjectPodsPassPodSecurityBaseline(t *testing.T) {
+	t.Parallel()
 	runner := func(label string, goCache, fresh bool) *corev1.PodSpec {
 		return &buildRunnerPod(runnerPodInput{namespace: "shop", provider: "forge", tokenSecret: ciRunnerTokenSecret("forge"),
 			runner:  factoryv1beta1.CIRunnerSpec{Label: label, Image: "thopus/runner-go:dev", GoCache: !fresh, FreshGoCache: fresh},
@@ -96,6 +97,7 @@ func TestProjectPodsPassPodSecurityBaseline(t *testing.T) {
 		"a go-release pool pod, its fresh cache": runner("go-release", true, true),
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			if refused := podSecurityRefusals(t, psaapi.LevelBaseline, spec); len(refused) != 0 {
 				t.Errorf("Pod Security baseline refuses it: %v", refused)
 			}
@@ -114,6 +116,7 @@ func TestProjectPodsPassPodSecurityBaseline(t *testing.T) {
 // The check above sees what #120 was about: the sandbox cache as it was, a
 // directory on the node, is refused at baseline.
 func TestPodSecurityBaselineRefusesTheOldNodeCache(t *testing.T) {
+	t.Parallel()
 	spec := plainSandboxPodSpec(t, false)
 	dirOrCreate := corev1.HostPathDirectoryOrCreate
 	spec.Volumes = append(spec.Volumes, corev1.Volume{Name: goCacheVolume, VolumeSource: corev1.VolumeSource{

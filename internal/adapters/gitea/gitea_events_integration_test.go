@@ -54,6 +54,7 @@ type delivery struct {
 // THOPUS_GITEA_EVENTS_CAPTURE=1 writes one delivery of each kind to
 // testdata/events, which TestParseEvent reads.
 func TestGiteaEventsIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")

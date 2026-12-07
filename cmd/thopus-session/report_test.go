@@ -131,6 +131,7 @@ func written(t *testing.T, dir, name string) (page, document []byte) {
 // read through the command, the fixture's Tasks give its report.json and its
 // page byte for byte, in a directory the command made.
 func TestReportOfTheFixture(t *testing.T) {
+	t.Parallel()
 	cluster := newCluster(t, fixtureTasks(t))
 	dir := filepath.Join(t.TempDir(), "site", "numbers")
 	writeReportBefore(t, dir, "earlier", reportFixtureEarlier, reportFixtureFrom)
@@ -164,6 +165,7 @@ func TestReportOfTheFixture(t *testing.T) {
 // a reader has the pull request's address; a Unit that is gone, or has
 // no repository yet, leaves it out, and the numbers are the same either way.
 func TestReportAddsEachUnitsRepository(t *testing.T) {
+	t.Parallel()
 	tasks := fixtureTasks(t)
 	var want model.Report
 	raw, err := os.ReadFile(filepath.Join(reportFixture, "report.json"))
@@ -231,6 +233,7 @@ func TestReportAddsEachUnitsRepository(t *testing.T) {
 // that ends before it begins or after now, and a directory that can't be one
 // each fail with the cluster unopened and no file made.
 func TestReportChecksBeforeItReadsOrWrites(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	file := filepath.Join(root, "a-file")
 	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
@@ -302,6 +305,7 @@ func TestReportChecksBeforeItReadsOrWrites(t *testing.T) {
 // one begins; with none there it is every Task before, a first report has
 // none, and two that end there are an error before the cluster is read.
 func TestReportFindsTheReportBefore(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		from    string
 		reports [][3]string // name, from, to
@@ -369,6 +373,7 @@ func TestReportFindsTheReportBefore(t *testing.T) {
 // it with the ones that began work after it, over this period and the one
 // before, and says so.
 func TestReportSplitsAtANamedPoint(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	writeReportBefore(t, dir, "earlier", reportFixtureEarlier, reportFixtureFrom)
 	var stdout bytes.Buffer
@@ -403,6 +408,7 @@ func TestReportSplitsAtANamedPoint(t *testing.T) {
 // The period defaults to everything up to now, and --namespace reads one
 // project only.
 func TestReportDefaultsAndNamespace(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 11, 13, 9, 0, 0, 500, time.UTC)
 	merged := func(namespace, name string, at time.Time) factoryv1beta1.Task {
 		done := metav1.NewTime(at)
@@ -448,6 +454,7 @@ func TestReportDefaultsAndNamespace(t *testing.T) {
 
 // A report written again replaces the one before it, both files.
 func TestReportWritesOverTheReportBefore(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	for _, stale := range []string{"report.md", "report.json"} {
 		if err := os.WriteFile(filepath.Join(dir, stale), []byte("stale"), 0o600); err != nil {
@@ -473,6 +480,7 @@ func TestReportWritesOverTheReportBefore(t *testing.T) {
 // were written in a map's order, so the new document stood beside the old
 // page in most runs.
 func TestReportLeavesNoHalfAReport(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct {
 		late   bool
 		opened int
@@ -567,6 +575,7 @@ func TestReportMain(t *testing.T) {
 // was not read, and a Score with no verdicts yet. The metric facts are
 // taskfacts.Metric's (#142), whose own table holds them (internal/taskfacts).
 func TestReportTask(t *testing.T) {
+	t.Parallel()
 	task := func(change func(*factoryv1beta1.Task)) model.ReportTask {
 		task := &factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: "shop", Name: "checkout-1"},
 			Spec:   factoryv1beta1.TaskSpec{UnitRef: factoryv1beta1.LocalRef{Name: "api"}},
@@ -626,6 +635,7 @@ func TestReportTask(t *testing.T) {
 // mapping that took any Succeeded=True for "no change" then gives another
 // report (TestReportOfTheFixture).
 func TestReportReadsATaskAsTheSeriesDo(t *testing.T) {
+	t.Parallel()
 	reasons := map[string]int{}
 	tasks := fixtureTasks(t)
 	for i := range tasks.Items {

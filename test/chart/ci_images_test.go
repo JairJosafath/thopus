@@ -38,6 +38,7 @@ var ciImageFlag = regexp.MustCompile(`(?m)^\s*- --ci-image-(go|base)=(\S+)$`)
 // user's replace them, and an empty repository leaves the flag out. Every
 // image it renders is pinned, as the operator requires at startup.
 func TestChartNamesTheCIImages284(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	const version = "1.2.3"
 	dir := t.TempDir()
@@ -78,6 +79,7 @@ func TestChartNamesTheCIImages284(t *testing.T) {
 			map[string]string{"go": model.ToolchainRegistry + "/go:9.9.9@" + digest286, "base": defaults.Base}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			args := make([]string, 0, 7+2*len(c.sets))
 			args = append(args, "template", release, c.chart, "--namespace", releaseNS,
 				"--show-only", "templates/manager/manager.yaml")
@@ -113,6 +115,7 @@ const digest286 = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef012345
 // the operator crash-looping: a tag or a digest without a repository, each
 // tag that moves, a malformed tag or digest, and a digest named twice.
 func TestChartRefusesAnUnpinnedCIImage286(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	type refusal struct {
 		name string
@@ -141,6 +144,7 @@ func TestChartRefusesAnUnpinnedCIImage286(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run("#286 "+c.name, func(t *testing.T) {
+			t.Parallel()
 			args := []string{"template", release, chartDir, "--namespace", releaseNS,
 				"--show-only", "templates/manager/manager.yaml"}
 			for _, s := range c.sets {

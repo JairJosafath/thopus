@@ -40,10 +40,12 @@ import (
 // keeps CI files keeps them for every system, and a repository gets no file
 // in another system's folder.
 func TestEveryComboBuildsOnEveryCISystem300(t *testing.T) {
+	t.Parallel()
 	systems := model.CINames()
 	for _, c := range templateCombos {
 		for _, system := range systems {
 			t.Run(c.name+" on "+system, func(t *testing.T) {
+				t.Parallel()
 				in, layers := loadCombo(t, c.typ, c.layers, "")
 				ci, err := model.CIByName(system)
 				if err != nil {
@@ -120,6 +122,7 @@ func (w releaseWorkflow) runs(job string) string {
 // action is pinned to a commit, no file reads Gitea's expressions, and the
 // guides a release writes name .github/, not .gitea/.
 func TestCatalogEntriesShipGitHubActions300(t *testing.T) {
+	t.Parallel()
 	github, err := model.CIByName(model.CIGitHubActions)
 	if err != nil {
 		t.Fatal(err)
@@ -216,6 +219,7 @@ func TestCatalogEntriesShipGitHubActions300(t *testing.T) {
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			in, layers := loadCombo(t, c.typ, c.sides, "")
 			in.CI = github
 			result, err := Build(in, layers, Options{})
@@ -324,6 +328,7 @@ func checkGitHubJob(t *testing.T, path string, w releaseWorkflow, id, image stri
 // script as every Standard's check, which TestGitHubJobsFindTheOwnersPackages
 // runs, before make dist.
 func TestGitHubReleaseFindsTheOwnersPackages300(t *testing.T) {
+	t.Parallel()
 	github, err := model.CIByName(model.CIGitHubActions)
 	if err != nil {
 		t.Fatal(err)
@@ -362,6 +367,7 @@ func TestGitHubReleaseFindsTheOwnersPackages300(t *testing.T) {
 // pins each entry #300 gave GitHub Actions' files at the version that brought
 // them, or later: the seed tags only the versions it lists.
 func TestCatalogPinsCarryTheirGitHubActions300(t *testing.T) {
+	t.Parallel()
 	versions, err := os.ReadFile(filepath.Join(templatesDir, "versions.txt"))
 	if err != nil {
 		t.Fatal(err)
@@ -399,6 +405,7 @@ func TestCatalogPinsCarryTheirGitHubActions300(t *testing.T) {
 // built: GHCR answers alike for an image that is not there and one the token
 // may not read.
 func TestGitHubReleaseNamesTheImageAsTheOperatorPushesIt300(t *testing.T) {
+	t.Parallel()
 	for _, tool := range []string{"sh", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("no %s", tool)
@@ -467,6 +474,7 @@ func TestGitHubReleaseNamesTheImageAsTheOperatorPushesIt300(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			dir := t.TempDir()
 			bin := filepath.Join(dir, "bin")
 			got := filepath.Join(dir, "make.args")

@@ -40,6 +40,7 @@ var sessionFlag = regexp.MustCompile(`(?m)^\s*- --session-binary-url=(\S+)$`)
 // an empty one sets no flag. Both sources publish SHA256SUMS next to the
 // binaries, which the feature verifies the download against (#1175).
 func TestReleasedChartNamesItsSessionClient(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	const version = "1.2.3"
 	dir := t.TempDir()
@@ -68,6 +69,7 @@ func TestReleasedChartNamesItsSessionClient(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			args := []string{"template", release, pkg, "--namespace", releaseNS, "--show-only", manager}
 			for _, s := range c.set {
 				args = append(args, "--set", s)

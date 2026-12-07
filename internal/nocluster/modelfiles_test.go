@@ -178,6 +178,7 @@ func renderWith(t *testing.T, m *nocluster.Model, name, token string, now time.T
 // #268: the webshop sample's files decode, each object in the Project's
 // namespace and defaulted as the API server defaults it.
 func TestDecodeWebshop268(t *testing.T) {
+	t.Parallel()
 	m := decode(t, readWebshop(t), "")
 	if m.Project != "webshop" || len(m.Units) != 4 || len(m.Problems) != 1 || len(m.Objects.GitProviders) != 1 ||
 		len(m.Objects.Bundles) != 1 {
@@ -197,6 +198,7 @@ func TestDecodeWebshop268(t *testing.T) {
 // #268: a model that leaves a defaulted field out (the GitProvider's
 // provider, a Unit's checks) renders the tree of one that spells it.
 func TestDefaultedFieldLeftOutRendersTheSame268(t *testing.T) {
+	t.Parallel()
 	w := readWebshop(t)
 	provider := string(decode(t, w, "").Objects.GitProviders[0].Spec.Provider)
 	leftOut := webshop{story: w.story, setup: strings.Replace(w.setup, "\n  provider: "+provider+"\n", "\n", 1)}
@@ -219,6 +221,7 @@ func TestDefaultedFieldLeftOutRendersTheSame268(t *testing.T) {
 
 // #268: the decode is strict and holds each kind in its file.
 func TestDecodeRefuses268(t *testing.T) {
+	t.Parallel()
 	w := readWebshop(t)
 	cases := []struct {
 		name  string
@@ -237,6 +240,7 @@ func TestDecodeRefuses268(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			_, err := nocluster.Decode([]byte(c.files.story), []byte(c.files.setup), nil)
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("err = %v, want one saying %s", err, c.want)
@@ -259,6 +263,7 @@ func TestDecodeRefuses268(t *testing.T) {
 // embedded schemas by the API server's own validators: a model file the API
 // server would refuse at create is refused, naming the field and the rule.
 func TestDecodeAppliesTheCRDsCreateRules268(t *testing.T) {
+	t.Parallel()
 	w := readWebshop(t)
 	inSetup := func(old, new string) webshop {
 		if !strings.Contains(w.setup, old) {
@@ -318,6 +323,7 @@ func TestDecodeAppliesTheCRDsCreateRules268(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			_, err := nocluster.Decode([]byte(c.files.story), []byte(c.files.setup), nil)
 			if err == nil {
 				t.Fatalf("decoded; want it refused saying %q", c.want)
@@ -350,6 +356,7 @@ func TestDecodeAppliesTheCRDsCreateRules268(t *testing.T) {
 // status is not set by a create, a name is used once per kind, and the
 // decoder's own refusals name the field and the rule, never the value.
 func TestDecodeReadsACreateAsTheAPIServer268(t *testing.T) {
+	t.Parallel()
 	w := readWebshop(t)
 	replace := func(s, old, new string) string {
 		t.Helper()
@@ -504,6 +511,7 @@ func TestDecodeReadsACreateAsTheAPIServer268(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			m, err := nocluster.Decode([]byte(c.files.story), []byte(c.files.setup), nil)
 			c.check(t, m, err)
 		})
@@ -613,6 +621,7 @@ func sampleModels(t *testing.T) []sampleModel {
 
 // #268: every model the repository ships decodes.
 func TestSampleModelsDecode268(t *testing.T) {
+	t.Parallel()
 	for _, s := range sampleModels(t) {
 		story, setup := s.files(t)
 		m, err := nocluster.Decode(story, setup, s.settings)
@@ -678,8 +687,10 @@ func withField(t *testing.T, doc map[string]any, field []any, null bool) map[str
 // null decodes to what the model with that field left out decodes to, and
 // is refused where leaving it out is (a required field).
 func TestNullIsLeftOut268(t *testing.T) {
+	t.Parallel()
 	for _, s := range sampleModels(t) {
 		t.Run(s.name, func(t *testing.T) {
+			t.Parallel()
 			decoded, refused := 0, 0
 			for f, docs := range [][]map[string]any{s.story, s.setup} {
 				for i, doc := range docs {
@@ -724,6 +735,7 @@ func TestNullIsLeftOut268(t *testing.T) {
 // #268: unset settings give the operator's flag defaults, and a key no step
 // reads yet is refused.
 func TestSettings268(t *testing.T) {
+	t.Parallel()
 	s, err := nocluster.DecodeSettings(nil, "webshop")
 	if err != nil {
 		t.Fatal(err)
@@ -767,6 +779,7 @@ func TestSettings268(t *testing.T) {
 // defaults with the credential's login, or as set; a lease that is no
 // positive duration is refused.
 func TestClaimSettings294(t *testing.T) {
+	t.Parallel()
 	s, err := nocluster.DecodeSettings(nil, "webshop")
 	if err != nil {
 		t.Fatal(err)
@@ -796,6 +809,7 @@ func TestClaimSettings294(t *testing.T) {
 // types, the model files' decoder and the business rules, with nothing of
 // controller-runtime, client-go or an adapter below it (docs/architecture.md).
 func TestImports(t *testing.T) {
+	t.Parallel()
 	checkImports(t, ".", "internal/nocluster", func(p string) bool {
 		return oneOf(p, "api/v1beta1", "config/crd/bases", "features", "internal/model", "internal/modelfacts",
 			"internal/ports", "internal/scaffold", "internal/method", "internal/harness",

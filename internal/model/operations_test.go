@@ -27,6 +27,7 @@ import (
 )
 
 func TestResolveOperations(t *testing.T) {
+	t.Parallel()
 	days := func(n int32) *int32 { return &n }
 	defaults := Operations{
 		Backups:  OperationsBackups{RetentionDays: 35},
@@ -50,6 +51,7 @@ func TestResolveOperations(t *testing.T) {
 		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ResolveOperations(tt.in); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("ResolveOperations(%+v) = %+v, want %+v", tt.in, got, tt.want)
 			}
@@ -58,6 +60,7 @@ func TestResolveOperations(t *testing.T) {
 }
 
 func TestOperationsProblems(t *testing.T) {
+	t.Parallel()
 	days := func(n int32) *int32 { return &n }
 	for _, tt := range []struct {
 		name string
@@ -88,6 +91,7 @@ func TestOperationsProblems(t *testing.T) {
 		}, nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := OperationsProblems(tt.in)
 			if len(got) != len(tt.want) {
 				t.Fatalf("OperationsProblems(%+v) = %q, want one per %q", tt.in, got, tt.want)
@@ -105,6 +109,7 @@ func TestOperationsProblems(t *testing.T) {
 // lengths and range to the Unit CRD's markers, so the plan check refuses
 // what the API server would (#1210).
 func TestOperationsPatternsMatchTheCRD(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile(filepath.Join("..", "..", "config", "crd", "bases", "factory.thopus.io_units.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -156,6 +161,7 @@ func TestOperationsPatternsMatchTheCRD(t *testing.T) {
 
 // An RPO of 0 is valid, and the Standard reads it as under a day (#1266).
 func TestZeroRPO(t *testing.T) {
+	t.Parallel()
 	for rpo, want := range map[string]bool{
 		"0m": true, "0h": true, "0d": true, "00m": true,
 		"1h": false, "10m": false, "05m": false, "": false, "0": false, "m": false,

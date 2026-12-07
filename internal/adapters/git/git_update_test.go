@@ -137,6 +137,7 @@ func branchAt(t *testing.T, dir, branch string) (*object.Commit, scaffold.Tree) 
 }
 
 func TestReadFiles(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir, first := scaffolded(t, scaffold.Tree{
 		"AGENTS.md":                  {Data: []byte("# agents\n")},
@@ -186,6 +187,7 @@ func TestReadFiles(t *testing.T) {
 // An empty repository has no branch to read: ErrBranchNotFound, as on a
 // branch that isn't there (#1170).
 func TestReadFilesEmptyRepository(t *testing.T) {
+	t.Parallel()
 	_, _, err := localGit{}.ReadFiles(context.Background(), ports.Repository{CloneURL: bareRepo(t)},
 		ports.DefaultBranch, []string{"AGENTS.md"})
 	if !errors.Is(err, ports.ErrBranchNotFound) {
@@ -194,6 +196,7 @@ func TestReadFilesEmptyRepository(t *testing.T) {
 }
 
 func TestReadFilesDirectory(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir, _ := scaffolded(t, scaffold.Tree{
 		"problem.md":              {Data: []byte("# problem\n")},
@@ -227,6 +230,7 @@ func TestReadFilesDirectory(t *testing.T) {
 }
 
 func TestPushBranch(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir, base := scaffolded(t, scaffold.Tree{
 		"README.md":           {Data: []byte("# app\n")},
@@ -304,6 +308,7 @@ func TestPushBranch(t *testing.T) {
 // main moved on since the update read it: the commit still builds on the base
 // it read, so the pull request shows only the update's own change.
 func TestPushBranchOnOlderBase(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir, base := scaffolded(t, scaffold.Tree{
 		"README.md": {Data: []byte("# app\n")},
@@ -334,6 +339,7 @@ func TestPushBranchOnOlderBase(t *testing.T) {
 }
 
 func TestPushBranchReplacesBranch(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir, base := scaffolded(t, scaffold.Tree{"AGENTS.md": {Data: []byte("# agents v1\n")}})
 	p := localGit{}
@@ -367,6 +373,7 @@ func TestPushBranchReplacesBranch(t *testing.T) {
 }
 
 func TestPushBranchRefuses(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	agents := scaffold.Tree{"AGENTS.md": {Data: []byte("# agents v1\n")}}
 	dir, base := scaffolded(t, agents)
@@ -391,6 +398,7 @@ func TestPushBranchRefuses(t *testing.T) {
 			files: scaffold.Tree{"../x": {Data: []byte("x")}}, want: "invalid path"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			_, err := localGit{}.PushBranch(ctx, ports.Repository{CloneURL: dir}, tt.base, tt.branch, tt.files,
 				tt.removes, "Update", updateAuthor)
 			if err == nil {
@@ -413,6 +421,7 @@ func TestPushBranchRefuses(t *testing.T) {
 }
 
 func TestPushDefaultBranch(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	agents := scaffold.Tree{"AGENTS.md": {Data: []byte("# agents v1\n")}}
 	dir, base := scaffolded(t, agents)

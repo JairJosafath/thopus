@@ -31,6 +31,7 @@ var typeIdentifier = regexp.MustCompile(`\b(UnitType|model\.Type)(StaticSite|Ser
 // operator and the scaffold never branch on a Unit type, so a new type is an
 // enum value plus templates. See "Types" in the agent factory design.
 func TestOperatorIsTypeNeutral(t *testing.T) {
+	t.Parallel()
 	for _, dir := range []string{".", "../scaffold", "../agentrunner"} {
 		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 		if err != nil {

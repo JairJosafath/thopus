@@ -27,6 +27,7 @@ import (
 // A Crew's Implement Tasks name its verifier, or their route's; a spec and a
 // Standard change name none (docs/plans/done/sdlc-loop.md, step 4).
 func TestCrewIssueTaskVerifier(t *testing.T) {
+	t.Parallel()
 	unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api")}
 	withVerifier := newCrew("apps")
 	withVerifier.Spec.Verifier = &factoryv1beta1.LocalRef{Name: "verifier"}
@@ -50,6 +51,7 @@ func TestCrewIssueTaskVerifier(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := crewIssueTask(tt.crew, unit, tt.start).Spec.VerifierRef; !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("verifierRef = %+v, want %+v", got, tt.want)
 			}
@@ -66,6 +68,7 @@ func TestCrewIssueTaskVerifier(t *testing.T) {
 // The verifier's verdict goes into status once its run gave one, whatever
 // step follows; nothing else does.
 func TestVerifyFacts(t *testing.T) {
+	t.Parallel()
 	verified := &factoryv1beta1.Task{Spec: factoryv1beta1.TaskSpec{VerifierRef: &factoryv1beta1.LocalRef{Name: "verifier"}}}
 	done := model.RunState{Started: true, Done: true, Result: &model.RunResult{Verdict: model.VerdictChanges,
 		Summary: "curl printed 404.", Open: []model.OpenCriterion{{Criterion: "x"}}}}
@@ -86,6 +89,7 @@ func TestVerifyFacts(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			status := &factoryv1beta1.TaskStatus{Phase: tt.phase, Commit: "sha-1"}
 			facts := model.TaskFacts{Run: tt.run}
 			verifyFacts(tt.task, status, &facts)
@@ -105,6 +109,7 @@ func TestVerifyFacts(t *testing.T) {
 // status, the review run having ended, and the verifier's open criteria
 // after them, once each.
 func TestMergeFindings(t *testing.T) {
+	t.Parallel()
 	reviewer := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "reviewer")}
 	verifier := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "verifier")}
 	agents := taskAgents{implementer: reviewer, reviewer: reviewer, verifier: verifier}

@@ -124,6 +124,7 @@ func remoteTarget(namespace string, kubeconfig []byte) ports.Target {
 // the copy of the image at the target's imageRegistry and the repository at
 // its gitURL, and nothing is on the operator's cluster (#1590).
 func TestDeployerContractOnAnotherCluster(t *testing.T) {
+	t.Parallel()
 	local := startAPIServer(t)
 	remoteC, kubeconfig := startRemote(t)
 	argo := newFakeArgoCD(remoteC)
@@ -217,6 +218,7 @@ func TestDeployerContractOnAnotherCluster(t *testing.T) {
 // imageRegistry's path, tagged the version, with the Secret's login (#1590),
 // over TLS and nested unless the target says otherwise (#1770).
 func TestCopyImage(t *testing.T) {
+	t.Parallel()
 	tt := remoteTarget("argocd", nil)
 	cfg := read(tt)
 	s := shipment("v1.2.0")
@@ -247,6 +249,7 @@ func TestCopyImage(t *testing.T) {
 		}, wantKind: ports.ErrUnreachable},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			s.CopyImage = tc.copy
 			_, err := copyImage(context.Background(), tt, cfg, s)
 			if tc.wantKind != nil && !errors.Is(err, tc.wantKind) {
@@ -317,6 +320,7 @@ func TestCopyImage(t *testing.T) {
 // Secret gives everything inline; a plugin or a file path would run or read
 // in the operator's pod (#1590).
 func TestRestConfigRefusesWhatRunsInTheOperator(t *testing.T) {
+	t.Parallel()
 	kubeconfig := func(cluster, user string) []byte {
 		return []byte("apiVersion: v1\nkind: Config\ncurrent-context: c\n" +
 			"clusters:\n- name: c\n  cluster:\n    server: https://remote.example:6443\n" + cluster +
@@ -338,6 +342,7 @@ func TestRestConfigRefusesWhatRunsInTheOperator(t *testing.T) {
 			user: "    token: abc\n", want: "certificate-authority-data"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			cfg, err := restConfig(kubeconfig(tc.cluster, tc.user))
 			if tc.want == "" {
 				if err != nil || cfg.Host != "https://remote.example:6443" {

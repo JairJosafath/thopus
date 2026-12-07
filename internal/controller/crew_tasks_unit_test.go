@@ -32,6 +32,7 @@ import (
 // contract internal/engine relies on, as the fake does. A Triage Task on
 // the Unit is not among its Tasks: the Crew reads them apart.
 func TestCrewTaskStoreContract(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	var c client.Client
 	contract.TaskStore(t, contract.TaskStoreEnv{

@@ -22,6 +22,7 @@ import (
 )
 
 func TestTestEnvMac(t *testing.T) {
+	t.Parallel()
 	for typ, want := range map[string]bool{"mac2.metal": true, "mac1.metal": true, "mac2-m2pro.metal": true,
 		"g5.xlarge": false, "m7i.large": false, "": false} {
 		if got := TestEnvMac(typ); got != want {
@@ -38,6 +39,7 @@ func TestTestEnvMac(t *testing.T) {
 // CI runs on an aws machine per job, never on an EC2 Mac nor Device Farm
 // (steps 8 to 10).
 func TestTestEnvRemoteCI(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		member, instanceType string
 		want                 bool
@@ -52,6 +54,7 @@ func TestTestEnvRemoteCI(t *testing.T) {
 }
 
 func TestKeepHost(t *testing.T) {
+	t.Parallel()
 	for hours, want := range map[int]time.Duration{0: 24 * time.Hour, 24: 24 * time.Hour, 48: 48 * time.Hour,
 		12: 24 * time.Hour, -1: 24 * time.Hour} {
 		if got := KeepHost(hours); got != want {
@@ -65,6 +68,7 @@ func TestKeepHost(t *testing.T) {
 // nothing until the kept time is over, and a lease held past it pays for
 // its time past it (T11).
 func TestHostLeaseBilled(t *testing.T) {
+	t.Parallel()
 	allocated := time.Date(2026, 11, 6, 9, 0, 0, 0, time.UTC)
 	paidUntil := allocated.Add(24 * time.Hour)
 	at := func(h float64) time.Time { return allocated.Add(time.Duration(h * float64(time.Hour))) }
@@ -83,6 +87,7 @@ func TestHostLeaseBilled(t *testing.T) {
 		{"a clock before the start", 0, at(30), at(29), 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := HostLeaseBilled(tt.upfront, tt.started, paidUntil, tt.now); got != tt.want {
 				t.Errorf("HostLeaseBilled = %v, want %v", got, tt.want)
 			}

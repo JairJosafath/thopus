@@ -267,6 +267,7 @@ func TestRunGoesOnFromAHardCheckpoint(t *testing.T) {
 }
 
 func TestCheckpointAddsThePodsUsageToTheRuns(t *testing.T) {
+	t.Parallel()
 	cost := func(n int64) *int64 { return &n }
 	from := &checkpoint{Handoffs: []int64{120000}, CostMilliUSD: cost(300)}
 	var cp checkpoint
@@ -285,6 +286,7 @@ func TestCheckpointAddsThePodsUsageToTheRuns(t *testing.T) {
 // and left the tree clean), git refuses an empty bundle; it then holds that
 // commit alone, and a fresh clone still restores from it.
 func TestCheckpointBundleOfACommitTheRemoteHas(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	dir := filepath.Join(t.TempDir(), "repo")
 	if out, err := exec.Command("git", "clone", "--quiet", url, dir).CombinedOutput(); err != nil {

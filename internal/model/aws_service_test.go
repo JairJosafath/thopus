@@ -40,6 +40,7 @@ spec:
 // The PaaS Framework (plans/done/aws.md, step 3): aws-fargate-ts builds services,
 // and aws-standard fits it and aws-lambda-ts alike.
 func TestAWSFargateTSIsAServiceFrameworkOfAWSStandard(t *testing.T) {
+	t.Parallel()
 	var fargate, standard *CatalogEntry
 	entries := chartCatalog(t)
 	for i := range entries {
@@ -65,6 +66,7 @@ func TestAWSFargateTSIsAServiceFrameworkOfAWSStandard(t *testing.T) {
 }
 
 func TestPlannerGuideStatesTheAWSServiceCue(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"An idea that asks for a container service on AWS, ECS or Fargate is a `service`",
@@ -78,6 +80,7 @@ func TestPlannerGuideStatesTheAWSServiceCue(t *testing.T) {
 }
 
 func TestServicePlansOnAWSFargateTS(t *testing.T) {
+	t.Parallel()
 	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- orders-api runs on ECS on Fargate, so it is a service on aws-fargate-ts\n",
@@ -111,6 +114,7 @@ func TestServicePlansOnAWSFargateTS(t *testing.T) {
 }
 
 func TestCheckDeploysItself(t *testing.T) {
+	t.Parallel()
 	fargate := CatalogEntry{Side: SideFramework, Name: "aws-fargate-ts", DeploysItself: true}
 	fastapi := CatalogEntry{Side: SideFramework, Name: "python-fastapi"}
 	reactVite := CatalogEntry{Side: SideFramework, Name: "react-vite"}
@@ -155,6 +159,7 @@ func TestCheckDeploysItself(t *testing.T) {
 
 // Every AWS Framework is its own deployment (plans/done/aws.md, decision 4).
 func TestAWSFrameworksDeployThemselves(t *testing.T) {
+	t.Parallel()
 	for _, entry := range chartCatalog(t) {
 		if entry.Side != SideFramework {
 			continue
@@ -166,6 +171,7 @@ func TestAWSFrameworksDeployThemselves(t *testing.T) {
 }
 
 func TestPlanRefusesADeploymentForAWSFargateTS(t *testing.T) {
+	t.Parallel()
 	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	for name, refs := range map[string]string{
 		"a Compute":    "  computeRef: {name: small}\n",
@@ -190,6 +196,7 @@ func TestPlanRefusesADeploymentForAWSFargateTS(t *testing.T) {
 }
 
 func TestWorkspaceCatalogSaysWhichFrameworksDeployThemselves(t *testing.T) {
+	t.Parallel()
 	out := workspaceCatalog(chartCatalog(t), nil)
 	for _, e := range out.Frameworks {
 		if want := strings.HasPrefix(e.Name, "aws-"); e.DeploysItself != want {

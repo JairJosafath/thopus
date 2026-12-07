@@ -776,6 +776,7 @@ func unlistFramework(ns string) func() {
 // #97: no agent works on an adopted repository whose Standard isn't on main:
 // main has none of the Standard's checks to be protected by.
 func TestNoAgentWorksUntilTheStandardIsOnMain(t *testing.T) {
+	t.Parallel()
 	adopting := func(mutate func(*factoryv1beta1.Unit)) *factoryv1beta1.Unit {
 		c := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api"),
 			Spec:   factoryv1beta1.UnitSpec{Adopt: true, StandardRef: &factoryv1beta1.LocalRef{Name: "python-strict"}},
@@ -815,6 +816,7 @@ func TestNoAgentWorksUntilTheStandardIsOnMain(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := standardOnMain(tt.unit); got != tt.onMain {
 				t.Errorf("standardOnMain() = %v, want %v", got, tt.onMain)
 			}
@@ -829,6 +831,7 @@ func TestNoAgentWorksUntilTheStandardIsOnMain(t *testing.T) {
 // status. Nothing else reconciles such a Unit, so a pass that could not
 // close the pull request asks for the next one and leaves the condition.
 func TestDropStandardAdoption(t *testing.T) {
+	t.Parallel()
 	const open = "Pull request http://git.example/apps/orders-api/pulls/1 brings the files"
 	adoption := &factoryv1beta1.StandardAdoptionStatus{Name: "python-strict", Ref: "v1.0.0", PullRequest: 1}
 	tests := []struct {
@@ -843,6 +846,7 @@ func TestDropStandardAdoption(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			r := &UnitReconciler{}
 			unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api"),
 				Spec: factoryv1beta1.UnitSpec{Adopt: true}}
@@ -874,6 +878,7 @@ func TestDropStandardAdoption(t *testing.T) {
 // while the host delivers nothing; the log says so once per message, as the
 // condition does.
 func TestStandardFitsLogsARefusalOnce(t *testing.T) {
+	t.Parallel()
 	const refusal = "python-strict does not support go-cli"
 	standard := &factoryv1beta1.Standard{ObjectMeta: objectMeta("apps", "python-strict"),
 		Spec: factoryv1beta1.StandardSpec{SupportedFrameworks: []string{"python-fastapi"}}}
@@ -894,6 +899,7 @@ func TestStandardFitsLogsARefusalOnce(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api"),
 				Spec: factoryv1beta1.UnitSpec{Adopt: true, FrameworkRef: factoryv1beta1.LocalRef{Name: "go-cli"},
 					StandardRef: &factoryv1beta1.LocalRef{Name: standard.Name}},

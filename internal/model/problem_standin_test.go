@@ -25,6 +25,7 @@ import (
 )
 
 func TestStandInPlan(t *testing.T) {
+	t.Parallel()
 	withStandard := []CatalogEntry{
 		{Side: SideFramework, Name: "zeta-service", SupportedTypes: []string{TypeService}},
 		{Side: SideFramework, Name: "hello", SupportedTypes: []string{TypeWorker, TypeCLI}},
@@ -222,6 +223,7 @@ func TestStandInPlan(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			tc.ws.Problem, tc.ws.GitProvider = "lend", "gitea"
 			workspace, err := ProblemWorkspaceFiles(tc.ws)
 			if err != nil {
@@ -291,6 +293,7 @@ func TestStandInPlan(t *testing.T) {
 // A Problem named problem-x plans its idea as Unit x; a later prompt round
 // files the prompt for x, not for the model's first Unit.
 func TestStandInPlanProblemNamedProblem(t *testing.T) {
+	t.Parallel()
 	catalog := []CatalogEntry{{Side: SideFramework, Name: "go-cli", SupportedTypes: []string{TypeCLI}}}
 	objects := []PlanObject{
 		{Kind: KindUnit, Name: "api", Problem: "lend", Type: TypeCLI, GitProvider: "gitea", Framework: "go-cli"},
@@ -331,6 +334,7 @@ func TestStandInPlanProblemNamedProblem(t *testing.T) {
 // In a tending round the stand-in decides nothing, and the plan is a tending
 // round's.
 func TestStandInPlanTending(t *testing.T) {
+	t.Parallel()
 	workspace, err := ProblemWorkspaceFiles(ProblemWorkspace{Problem: "lens", GitProvider: "gitea", Idea: "A linter.",
 		IdeaPlanned: true, Tending: true,
 		Failed: []FailedIssue{{Unit: "cli", Number: 1, Title: "Flags", Kind: FailedTask, Tries: 1}}})
@@ -356,6 +360,7 @@ func TestStandInPlanTending(t *testing.T) {
 // part it names, each on the catalog's choice for its type, each with its own
 // first issue, and each released when a Deployment ships it.
 func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
+	t.Parallel()
 	// The webshop sample's catalog (config/samples/webshop/factory.yaml), and a
 	// worker Framework that deploys itself, which the stand-in never takes for a
 	// part. The workspace sorts it, so the first Unit is python-cli's first
@@ -406,6 +411,7 @@ func TestStandInPlanFitsTheSetupToTheProblem(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			ws := ProblemWorkspace{Problem: "shop", GitProvider: "forge", Idea: tc.idea, Catalog: tc.catalog}
 			workspace, err := ProblemWorkspaceFiles(ws)
 			if err != nil {

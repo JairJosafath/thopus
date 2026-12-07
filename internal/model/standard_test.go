@@ -26,6 +26,7 @@ import (
 )
 
 func TestSplitChange(t *testing.T) {
+	t.Parallel()
 	std := AgentProtectedPaths(giteaActions, []string{"AGENTS.md", "Makefile", "docs/agents/"})
 	for _, tt := range []struct {
 		name                      string
@@ -60,6 +61,7 @@ func TestSplitChange(t *testing.T) {
 				Refused: []string{".claude/agents/review-security.md", ".claude/settings.json", "CLAUDE.md", ".mcp.json"}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := SplitChange(tt.changed, tt.protected, tt.allow, tt.canPropose); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("SplitChange = %+v, want %+v", got, tt.want)
 			}
@@ -68,6 +70,7 @@ func TestSplitChange(t *testing.T) {
 }
 
 func TestEligibleAllowance(t *testing.T) {
+	t.Parallel()
 	got := EligibleAllowance([]string{"Makefile", "AGENTS.md", "docs/agents/x.md", ".thopus.yaml", ".gitea/workflows/check.yaml"})
 	want := []string{"Makefile", ".gitea/workflows/check.yaml"}
 	if !reflect.DeepEqual(got, want) {
@@ -85,6 +88,7 @@ func TestEligibleAllowance(t *testing.T) {
 }
 
 func TestProposalNames(t *testing.T) {
+	t.Parallel()
 	if got := ProposalBranch("vscode-extension-4-2"); got != "standard/vscode-extension-4-2" {
 		t.Errorf("ProposalBranch = %q", got)
 	}
@@ -95,6 +99,7 @@ func TestProposalNames(t *testing.T) {
 }
 
 func TestProposalReason(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ name, summary, want string }{
 		{"marker", "Did X.\nStandard change: make dist must build the packages.\nIt calls npm run dist.",
 			"make dist must build the packages.\nIt calls npm run dist."},
@@ -102,6 +107,7 @@ func TestProposalReason(t *testing.T) {
 		{"trimmed", "  Did X.\n", "Did X."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ProposalReason(tt.summary); got != tt.want {
 				t.Errorf("ProposalReason = %q, want %q", got, tt.want)
 			}
@@ -110,6 +116,7 @@ func TestProposalReason(t *testing.T) {
 }
 
 func TestStandardChangeIssue(t *testing.T) {
+	t.Parallel()
 	p := Proposal{Branch: "standard/vscode-extension-4-2", Paths: []string{"Makefile"}, Reason: "make dist must build the packages"}
 	title, body := StandardChangeIssue(4, "vscode-extension-4-2", p)
 	if title != "Standard change for #4: Makefile" {
@@ -133,6 +140,7 @@ func TestStandardChangeIssue(t *testing.T) {
 // The Git host stores at most 255 bytes of title: a long list of paths becomes the
 // first path and how many more, and the body keeps them all.
 func TestStandardChangeIssueTitleFits(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("d/", 127) + "x" // 255 bytes, under the 256-byte path cap
 	many := make([]string, 20)
 	for i := range many {
@@ -153,6 +161,7 @@ func TestStandardChangeIssueTitleFits(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			title, body := StandardChangeIssue(4, "t", Proposal{Branch: "standard/t", Paths: tt.paths, Reason: "r"})
 			if len(title) > 255 || !utf8.ValidString(title) || !strings.HasPrefix(title, "Standard change for #4: ") {
 				t.Errorf("title = %q (%d bytes), want a valid one of at most 255", title, len(title))
@@ -175,6 +184,7 @@ func TestStandardChangeIssueTitleFits(t *testing.T) {
 // The operator finds its issue again by the marker, so only the marker it wrote
 // may be in the body: what the agent wrote can't name another branch.
 func TestStandardChangeIssueCarriesOnlyItsMarker(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name   string
 		reason string
@@ -187,6 +197,7 @@ func TestStandardChangeIssueCarriesOnlyItsMarker(t *testing.T) {
 		{name: "a path with a comment", reason: "make dist must build", paths: []string{".gitea/<!--x-->.yaml"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			p := Proposal{Branch: "standard/orders-api-1", Paths: tt.paths, Reason: tt.reason}
 			_, body := StandardChangeIssue(1, "orders-api-1", p)
 			if n := strings.Count(body, "<!--"); n != 1 {
@@ -203,6 +214,7 @@ func TestStandardChangeIssueCarriesOnlyItsMarker(t *testing.T) {
 }
 
 func TestHasProposalMarker(t *testing.T) {
+	t.Parallel()
 	marker := ProposalMarker("standard/orders-api-1")
 	for _, tt := range []struct {
 		name, body string
@@ -216,6 +228,7 @@ func TestHasProposalMarker(t *testing.T) {
 		{name: "no marker", body: "Why\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := HasProposalMarker(tt.body, "standard/orders-api-1"); got != tt.want {
 				t.Errorf("HasProposalMarker = %v, want %v", got, tt.want)
 			}
@@ -224,6 +237,7 @@ func TestHasProposalMarker(t *testing.T) {
 }
 
 func TestProposalBranchOf(t *testing.T) {
+	t.Parallel()
 	marker := ProposalMarker("standard/orders-api-1")
 	for _, tt := range []struct {
 		name, body, want string
@@ -240,6 +254,7 @@ func TestProposalBranchOf(t *testing.T) {
 		{name: "no marker", body: "Why\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ProposalBranchOf(tt.body); got != tt.want {
 				t.Errorf("ProposalBranchOf = %q, want %q", got, tt.want)
 			}
@@ -248,6 +263,7 @@ func TestProposalBranchOf(t *testing.T) {
 }
 
 func TestStandardChangeLabel(t *testing.T) {
+	t.Parallel()
 	l := StandardChangeLabel()
 	if l.Name != LabelStandardChange || l.Color != "#5319e7" || l.Exclusive || l.Description == "" {
 		t.Errorf("StandardChangeLabel = %+v", l)
@@ -255,6 +271,7 @@ func TestStandardChangeLabel(t *testing.T) {
 }
 
 func TestStandardUpdateNames(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ name, ref, want string }{
 		{"go-standard", "v1.1.1", "standard-update/go-standard-v1.1.1"},
 		{"go-standard", "release/v1.1.1+build_2", "standard-update/go-standard-release-v1.1.1-build_2"},
@@ -296,6 +313,7 @@ func TestStandardUpdateNames(t *testing.T) {
 }
 
 func TestStandardUpdateBody(t *testing.T) {
+	t.Parallel()
 	paths := []string{"AGENTS.md", "docs/agents/implementer.md"}
 	closing := "The operator merges this pull request itself once CI passes. " +
 		"Close it to drop the update until the Standard's ref or the Unit's checks change again."
@@ -310,6 +328,7 @@ func TestStandardUpdateBody(t *testing.T) {
 		{name: "a file merged", merged: []string{"AGENTS.md"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			body := StandardUpdateBody("go-standard", StandardVersion{Ref: "v1.0.0"}, StandardVersion{Ref: "v1.1.1"},
 				paths, tt.merged, tt.leftOut)
 			if strings.Contains(body, "full check") {
@@ -348,6 +367,7 @@ func TestStandardUpdateBody(t *testing.T) {
 // #295: the pull request thopus update opens says who opened it and that a
 // person merges it, and names no command for the files it leaves out.
 func TestPersonStandardUpdateBody295(t *testing.T) {
+	t.Parallel()
 	leftOut := LeftOut{Files: []LeftOutFile{{Path: "Makefile", Ref: "v1.0.0"}}}
 	body := PersonStandardUpdateBody("go-standard", StandardVersion{Ref: "v1.0.0"}, StandardVersion{Ref: "v1.1.1"},
 		[]string{"AGENTS.md"}, nil, leftOut)
@@ -370,6 +390,7 @@ func TestPersonStandardUpdateBody295(t *testing.T) {
 }
 
 func TestStandardUpdateBodyChangingChecks(t *testing.T) {
+	t.Parallel()
 	body := StandardUpdateBody("go-standard", StandardVersion{Ref: "v1.1.1"},
 		StandardVersion{Ref: "v1.1.1", Checks: ChecksBeforeRelease}, []string{".gitea/workflows/check.yaml"}, nil, LeftOut{})
 	want := "from `v1.1.1` to `v1.1.1`, and CI from running the full check on every change to running it before release.\n"
@@ -379,6 +400,7 @@ func TestStandardUpdateBodyChangingChecks(t *testing.T) {
 }
 
 func TestStandardUpdateBodyLeftOut(t *testing.T) {
+	t.Parallel()
 	take := "kubectl -n shop annotate unit orders-api factory.thopus.io/standard-take=v1.2.1"
 	keep := "kubectl -n shop annotate unit orders-api factory.thopus.io/standard-keep=v1.2.1"
 	makefile := LeftOutFile{Path: "Makefile", Ref: "v1.1.6",
@@ -486,6 +508,7 @@ func TestStandardUpdateBodyLeftOut(t *testing.T) {
 }
 
 func TestBehindChanges(t *testing.T) {
+	t.Parallel()
 	makefile := LeftOutFile{Path: "Makefile", Ref: "v1.1.6",
 		Diff: []string{"@@ -1,2 +1,2 @@", " check:", "-\ttrue", "+\tmake lint test"},
 		Take: TakenFile{Path: "Makefile", Dropped: [][]string{{"\tpytest\n"}, {"\tmypy\r\n"}}}}
@@ -506,6 +529,7 @@ func TestBehindChanges(t *testing.T) {
 	}
 
 	t.Run("a long change is cut at a line", func(t *testing.T) {
+		t.Parallel()
 		diff := make([]string, 0, 300)
 		diff = append(diff, "@@ -1,300 +1,300 @@")
 		for n := range 299 {
@@ -523,6 +547,7 @@ func TestBehindChanges(t *testing.T) {
 	})
 
 	t.Run("one line past the bound is cut at a character", func(t *testing.T) {
+		t.Parallel()
 		got := BehindChanges("v1.2.1", []LeftOutFile{{Path: "f", Ref: "v1.1.6", Note: strings.Repeat("é", 3000)}})["f"]
 		if len(got) > maxBehindChange || !utf8.ValidString(got) || !strings.HasPrefix(got, "éé") ||
 			!strings.HasSuffix(got, "\n… 2 more lines not shown") {
@@ -531,6 +556,7 @@ func TestBehindChanges(t *testing.T) {
 	})
 
 	t.Run("only the first files carry their change", func(t *testing.T) {
+		t.Parallel()
 		files := make([]LeftOutFile, 0, 20)
 		for n := range 20 {
 			files = append(files, LeftOutFile{Path: fmt.Sprintf("f%02d", n), Ref: "v1.1.6",
@@ -547,6 +573,7 @@ func TestBehindChanges(t *testing.T) {
 }
 
 func TestStandardUpdateRefusal(t *testing.T) {
+	t.Parallel()
 	planned := []string{"AGENTS.md", "docs/agents/implementer.md"}
 	ci := map[string]string{"check / check (pull_request)": "success"}
 	tests := []struct {
@@ -583,6 +610,7 @@ func TestStandardUpdateRefusal(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := StandardUpdateRefusal(giteaActions, tt.checks, tt.contexts, tt.changed, tt.planned); got != tt.want {
 				t.Errorf("StandardUpdateRefusal() = %q, want %q", got, tt.want)
 			}
@@ -591,6 +619,7 @@ func TestStandardUpdateRefusal(t *testing.T) {
 }
 
 func TestScaffoldedRef(t *testing.T) {
+	t.Parallel()
 	from := []string{"go-gin@v1.2.0", "go-standard-strict@v2.0.0", "go-standard@v1.0.0", "postgres@v1.1.0"}
 	for _, tt := range []struct {
 		name string
@@ -611,6 +640,7 @@ func TestScaffoldedRef(t *testing.T) {
 }
 
 func TestEffectiveChecks(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		asked       string
 		standardCan bool
@@ -631,6 +661,7 @@ func TestEffectiveChecks(t *testing.T) {
 }
 
 func TestStandardTakeBranchAndTitle(t *testing.T) {
+	t.Parallel()
 	if got, want := StandardTakeBranch("go-standard", "v1.2.0+b/1"), "standard-take/go-standard-v1.2.0-b-1"; got != want {
 		t.Errorf("StandardTakeBranch() = %q, want %q", got, want)
 	}
@@ -650,6 +681,7 @@ func TestStandardTakeBranchAndTitle(t *testing.T) {
 }
 
 func TestStandardTakeBody(t *testing.T) {
+	t.Parallel()
 	many := make([]string, 150)
 	for i := range many {
 		many[i] = fmt.Sprintf("line %d\n", i)

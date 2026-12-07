@@ -19,6 +19,7 @@ package ports
 import "testing"
 
 func TestSameHost(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		a, b string
 		want bool
@@ -36,6 +37,7 @@ func TestSameHost(t *testing.T) {
 }
 
 func TestFileURL(t *testing.T) {
+	t.Parallel()
 	for _, web := range []string{"http://gitea:3000/webshop/orders-api", "http://gitea:3000/webshop/orders-api/"} {
 		repo := Repository{WebURL: web}
 		if got, want := repo.FileURL("docs/specs/12.md"),

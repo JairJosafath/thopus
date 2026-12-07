@@ -25,6 +25,7 @@ import (
 
 // An item's key is stable, a ConfigMap key, and long ones stay apart.
 func TestChatItemKey(t *testing.T) {
+	t.Parallel()
 	if got := ChatItemKey(ChatEventSpecWaiting, "api-4-spec"); got != "SpecWaiting.api-4-spec" {
 		t.Errorf("key = %q", got)
 	}
@@ -49,6 +50,7 @@ func TestChatItemKey(t *testing.T) {
 // needs a decision again; plain and digest news once; the first pass tells
 // no history.
 func TestChatNextPost(t *testing.T) {
+	t.Parallel()
 	waiting := ChatNews{Key: "SpecWaiting.a", Event: ChatEventSpecWaiting, Open: true,
 		Post: ChatPost{Title: "Spec of issue #4", Status: "Waits for your approval"}}
 	moved := waiting
@@ -96,6 +98,7 @@ func TestChatNextPost(t *testing.T) {
 
 // The updates digest batches its news into one message per window.
 func TestChatDigest(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC)
 	window := 10 * time.Minute
 	tests := []struct {
@@ -145,6 +148,7 @@ func newsByEvent(news []ChatNews) map[ChatEventKind]ChatNews {
 // A Spec Task's thread: open while it waits, its item the head commit,
 // edited as it moves and done once merged or failed.
 func TestChatTaskNewsSpec(t *testing.T) {
+	t.Parallel()
 	spec := ChatTaskView{Name: "api-4-spec", Kind: "Spec", Phase: "AwaitingApproval", Round: 1, Issue: 4,
 		IssueTitle: "Export orders", PullRequest: 3, PullURL: "http://git/api/pulls/3", Commit: "def5678abc",
 		SpecApproval: "Person"}
@@ -181,6 +185,7 @@ func TestChatTaskNewsSpec(t *testing.T) {
 // reviews when it waits, which follows the Task until it ends; a change that
 // never waits gets none.
 func TestChatTaskNewsChange(t *testing.T) {
+	t.Parallel()
 	change := ChatTaskView{Name: "api-9", Kind: "Implement", Phase: "Reviewing", Round: 1, Issue: 9,
 		IssueTitle: "Add the invoices table", PullRequest: 12, PullURL: "http://git/api/pulls/12", Commit: "def5678abc",
 		ApprovalReason: "approval rule 1 (paths migrations/) asks for a person for migrations/001.sql"}
@@ -251,6 +256,7 @@ func TestChatTaskNewsChange(t *testing.T) {
 // A Triage Task: a parked issue's question is a thread until answered; any
 // other decision a post.
 func TestChatTaskNewsTriage(t *testing.T) {
+	t.Parallel()
 	parked := ChatTaskView{Name: "api-4-triage", Kind: "Triage", Phase: "Merged", Issue: 4,
 		Triage: &ChatTriageView{Decision: TriagePark, Reason: "No target.", Question: "How fast?",
 			Applied: "Labelled status/needs-human and asked its question"}}
@@ -291,6 +297,7 @@ func TestChatTaskNewsTriage(t *testing.T) {
 // A Unit: a failed scaffold's thread, done when Ready; a deploy waiting
 // for a person, done when it runs; releases and deploys in the digest.
 func TestChatUnitNews(t *testing.T) {
+	t.Parallel()
 	c := ChatUnitView{Name: "api", Phase: "Failed", Message: "two layers write Makefile", NewestRelease: "v1.2.0",
 		Deploys: []ChatDeployState{{Target: "prod", Version: "v1.1.0", WantedVersion: "v1.2.0", Phase: "Waiting",
 			Reason: DeployWaitingForApproval}, {Target: "staging", Version: "v1.2.0", WantedVersion: "v1.2.0",

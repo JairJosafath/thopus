@@ -45,6 +45,7 @@ import (
 // goes on to the next proxy. Uploading needs the admin's password: the seeded
 // token has no package scope. Like TestGiteaIntegration.
 func TestGiteaGoProxyIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -128,6 +129,7 @@ func TestGiteaGoProxyIntegration(t *testing.T) {
 		repo ports.Repository
 	}{{"over http", repo}, {"over https, with the .netrc", tlsRepo}} {
 		t.Run("the go command fetches through it "+tt.name, func(t *testing.T) {
+			t.Parallel()
 			home := t.TempDir()
 			if err := agentrunner.WriteNetrc(home, agentrunner.Job{
 				RepoURL: tt.repo.CloneURL, Username: bot.Username, Token: bot.Token,

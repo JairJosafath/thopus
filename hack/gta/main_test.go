@@ -163,6 +163,7 @@ func TestRunSelectsWhatAChangeAffects(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			var out bytes.Buffer
 			in := strings.NewReader(strings.Join(tt.changed, "\n") + "\n\n")
 			if err := run("-", in, &out); err != nil {

@@ -69,8 +69,10 @@ func noClusterEnv(gl *gitlabtest.Host) contract.NoClusterEnv {
 // its host and on one under a path, as a self-managed GitLab may be: the
 // instance's address is the GitProvider's url, gitlab.com only its default.
 func TestNoClusterContract296(t *testing.T) {
+	t.Parallel()
 	for _, root := range []string{"", "/gitlab"} {
 		t.Run("under "+root+"/", func(t *testing.T) {
+			t.Parallel()
 			gl := gitlabtest.NewHostUnder(t, root, hostLogin, hostToken)
 			contract.NoCluster(t, noClusterEnv(gl))
 			if calls := gl.Unserved(); len(calls) > 0 {
@@ -83,6 +85,7 @@ func TestNoClusterContract296(t *testing.T) {
 // #296: beyond NoCluster's subset, the GitLab adapter passes the whole
 // Issues contract, milestones included, and IssueComments'.
 func TestIssuesContract296(t *testing.T) {
+	t.Parallel()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	env := noClusterEnv(gl)
 	issues := func(t *testing.T) (ports.GitHost, ports.Issues) {
@@ -101,6 +104,7 @@ func TestIssuesContract296(t *testing.T) {
 // nothing; a rule with checks makes the project merge only a merge request
 // whose pipeline passed.
 func TestProtectBranchHoldsWhatGitLabCan296(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	h := noClusterEnv(gl).New(t)
@@ -123,6 +127,7 @@ func TestProtectBranchHoldsWhatGitLabCan296(t *testing.T) {
 // GetIssue reads them off, EditIssueBody keeps them, and an issue whose
 // dependency is open stays open.
 func TestDependenciesOutliveAnEditedBody296(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	h := noClusterEnv(gl).New(t)
@@ -160,6 +165,7 @@ func TestDependenciesOutliveAnEditedBody296(t *testing.T) {
 // #296: the adapter takes gitlab.com when the GitProvider names no url, and
 // refuses an address that is none.
 func TestHostAddress296(t *testing.T) {
+	t.Parallel()
 	h, err := (Client{}).Host(ports.Config{Owner: "acme", Credentials: ports.Credentials{Token: "t"}})
 	if err != nil {
 		t.Fatal(err)
@@ -189,6 +195,7 @@ func TestHostAddress296(t *testing.T) {
 // #296: the fake hands git no name a request could turn into an option or a
 // path outside its own directories (CodeQL's command built from a request).
 func TestFakeRefusesNamesGitWouldMisread296(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
 	h := noClusterEnv(gl).New(t)
@@ -213,6 +220,7 @@ func TestFakeRefusesNamesGitWouldMisread296(t *testing.T) {
 // its limit; a count past 32 bits reads as none (CodeQL's conversion of an
 // integer to a smaller type, into the Task's int32 status).
 func TestMergeRequestChangesCount296(t *testing.T) {
+	t.Parallel()
 	for count, want := range map[string]int{"3": 3, "1000+": 1000, "": 0, "99999999999": 0} {
 		if got := (mergeRequestBody{ChangesCount: count}).pullRequest().ChangedFiles; got != want {
 			t.Errorf("changes_count %q read as %d, want %d", count, got, want)

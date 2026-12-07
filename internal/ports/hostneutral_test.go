@@ -162,6 +162,7 @@ var giteaAllowlist = map[string]int{
 // outside the Gitea adapter, no Go file names Gitea more often than its
 // allowlist entry, and no entry is above its file's count (#1172).
 func TestHostNeutral(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)
@@ -238,6 +239,7 @@ func checkGitea(counts, allow map[string]int) []string {
 }
 
 func TestCheckGitea(t *testing.T) {
+	t.Parallel()
 	allow := map[string]int{"a.go": 2, "b.go": 1}
 	tests := []struct {
 		name   string
@@ -254,6 +256,7 @@ func TestCheckGitea(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := checkGitea(tt.counts, allow)
 			if len(got) != len(tt.want) {
 				t.Fatalf("checkGitea = %q, want %d messages", got, len(tt.want))

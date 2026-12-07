@@ -82,8 +82,10 @@ func keepsCIFiles(l Layer) bool {
 // the CI files among them at the root, and every template that keeps CI files
 // writes a workflow under .gitea/workflows/.
 func TestTemplatesRenderTheirCIFilesForGiteaActions(t *testing.T) {
+	t.Parallel()
 	for _, c := range templateCombos {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			in, layers := loadCombo(t, c.typ, c.layers, "")
 			got, err := Build(in, layers, Options{})
 			if err != nil {
@@ -124,8 +126,10 @@ func TestTemplatesRenderTheirCIFilesForGiteaActions(t *testing.T) {
 // TestTemplatesRefuseACISystemTheyDontSupport renders every combo for a CI
 // system no template has files for: the first layer with CI files fails it.
 func TestTemplatesRefuseACISystemTheyDontSupport(t *testing.T) {
+	t.Parallel()
 	for _, c := range templateCombos {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			in, layers := loadCombo(t, c.typ, c.layers, "")
 			in.CI = otherCI
 			var first string
@@ -158,6 +162,7 @@ func TestTemplatesRefuseACISystemTheyDontSupport(t *testing.T) {
 // TestTemplatesKeepingCIFiles names the templates that keep CI files, so one
 // that writes a CI system's files outside .thopus/ci/ can't go unnoticed.
 func TestTemplatesKeepingCIFiles(t *testing.T) {
+	t.Parallel()
 	want := []string{"aws-standard", "factory-self", "gitea-release", "go-operator-standard", "go-standard", "hello-html",
 		"hello-standard", "k8s-manifests", "python-standard", "ts-standard"}
 	var got []string
@@ -182,6 +187,7 @@ func TestTemplatesKeepingCIFiles(t *testing.T) {
 }
 
 func TestRenderLayerCI(t *testing.T) {
+	t.Parallel()
 	gitea := giteaActions(t)
 	files := tree(
 		"Makefile", "check:",
@@ -225,6 +231,7 @@ func TestRenderLayerCI(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			in := ordersAPI
 			in.CI = tt.ci
 			got, err := RenderLayer(in, Layer{Side: model.SideStandard, Name: "std", Ref: "v1", Files: tt.files})
@@ -325,6 +332,7 @@ var pinnedAction = regexp.MustCompile(`^[\w.-]+/[\w./-]+@[0-9a-f]{40}$`)
 // the system's row requires, and nothing outside the paths the row keeps
 // from agents.
 func TestStandardsRenderForEveryCISystem(t *testing.T) {
+	t.Parallel()
 	systems := model.CINames()
 	if len(systems) < 2 {
 		t.Fatalf("the factory knows the CI systems %v, want more than one", systems)
@@ -343,6 +351,7 @@ func TestStandardsRenderForEveryCISystem(t *testing.T) {
 		for _, system := range systems {
 			for _, checks := range []string{model.ChecksEveryChange, model.ChecksBeforeRelease} {
 				t.Run(standard+" on "+system+" with "+checks, func(t *testing.T) {
+					t.Parallel()
 					in, layers := loadCombo(t, typ, sides, checks)
 					ci, err := model.CIByName(system)
 					if err != nil {

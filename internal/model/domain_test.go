@@ -22,6 +22,7 @@ import (
 )
 
 func TestDomainsDiff(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name         string
 		have, wanted []string
@@ -37,6 +38,7 @@ func TestDomainsDiff(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			added, removed := DomainsDiff(tt.have, tt.wanted)
 			if !slices.Equal(added, tt.added) || !slices.Equal(removed, tt.removed) {
 				t.Errorf("DomainsDiff() = %v, %v; want %v, %v", added, removed, tt.added, tt.removed)
@@ -48,6 +50,7 @@ func TestDomainsDiff(t *testing.T) {
 // #42: an adoption renders the Standard with the Domains the repository was
 // scaffolded with, failing that the system's, failing that none.
 func TestAdoptionDomains(t *testing.T) {
+	t.Parallel()
 	catalog := []string{"church-ops", "webshop", "postgres-docs"}
 	isDomain := func(name string) bool { return slices.Contains(catalog, name) }
 	tests := []struct {
@@ -76,6 +79,7 @@ func TestAdoptionDomains(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := AdoptionDomains(tt.scaffoldedFrom, isDomain, tt.system)
 			if !slices.EqualFunc(got, tt.want, slices.Equal[[]string]) {
 				t.Errorf("AdoptionDomains() = %q, want %q", got, tt.want)

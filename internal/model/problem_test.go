@@ -108,6 +108,7 @@ func happyCurrent() CurrentModel {
 }
 
 func TestParsePlan(t *testing.T) {
+	t.Parallel()
 	plan, err := ParsePlan(happyFiles())
 	if err != nil {
 		t.Fatal(err)
@@ -147,6 +148,7 @@ func TestParsePlan(t *testing.T) {
 
 // TestParsePlanDomainsFile: plan/domains.yaml names the Problem's Domains (#1760).
 func TestParsePlanDomainsFile(t *testing.T) {
+	t.Parallel()
 	files := happyFiles()
 	files[PlanDomainsFile] = "domains: [webshop]\n"
 	plan, err := ParsePlan(files)
@@ -163,6 +165,7 @@ func TestParsePlanDomainsFile(t *testing.T) {
 }
 
 func TestRoundSummary(t *testing.T) {
+	t.Parallel()
 	plan, err := ParsePlan(happyFiles())
 	if err != nil {
 		t.Fatal(err)
@@ -185,6 +188,7 @@ func TestRoundSummary(t *testing.T) {
 			"Asked for input before planning."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := RoundSummary(tc.plan); got != tc.want {
 				t.Errorf("RoundSummary = %q, want %q", got, tc.want)
 			}
@@ -193,6 +197,7 @@ func TestRoundSummary(t *testing.T) {
 }
 
 func TestParsePlanNeedsInput(t *testing.T) {
+	t.Parallel()
 	plan, err := ParsePlan(map[string]string{PlanNeedsInputFile: "  Which payment provider?\n"})
 	if err != nil {
 		t.Fatal(err)
@@ -203,6 +208,7 @@ func TestParsePlanNeedsInput(t *testing.T) {
 }
 
 func TestParsePlanErrors(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		files map[string]string
@@ -234,6 +240,7 @@ func TestParsePlanErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			_, err := ParsePlan(tt.files)
 			if err == nil || !strings.HasPrefix(err.Error(), tt.want) {
 				t.Errorf("err = %v, want one naming %s", err, tt.want)
@@ -243,6 +250,7 @@ func TestParsePlanErrors(t *testing.T) {
 }
 
 func TestCheckPlan(t *testing.T) {
+	t.Parallel()
 	object := func(p *Plan, ref string) *PlanObject {
 		for i, o := range p.Objects {
 			if o.Ref().String() == ref {
@@ -628,6 +636,7 @@ func TestCheckPlan(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			plan, err := ParsePlan(happyFiles())
 			if err != nil {
 				t.Fatal(err)
@@ -653,6 +662,7 @@ func TestCheckPlan(t *testing.T) {
 }
 
 func TestParsePlanAfter(t *testing.T) {
+	t.Parallel()
 	files := happyFiles()
 	files["plan/issues/01-web.md"] = strings.Replace(readyIssue, "labels: [kind/feature]\n",
 		"labels: [kind/feature]\nafter: [2]\n", 1)
@@ -684,6 +694,7 @@ func TestParsePlanAfter(t *testing.T) {
 }
 
 func TestFilingOrder(t *testing.T) {
+	t.Parallel()
 	issue := func(n int, unit string, after ...int) PlanIssue {
 		return PlanIssue{N: n, Unit: unit, After: after}
 	}
@@ -704,6 +715,7 @@ func TestFilingOrder(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := FilingOrder(tt.issues)
 			ns := make([]int, len(got))
 			for i, issue := range got {
@@ -741,6 +753,7 @@ func slicesDelete(objects []PlanObject, ref string) []PlanObject {
 }
 
 func TestPlanDiff(t *testing.T) {
+	t.Parallel()
 	plan, err := ParsePlan(happyFiles())
 	if err != nil {
 		t.Fatal(err)
@@ -762,6 +775,7 @@ func TestPlanDiff(t *testing.T) {
 }
 
 func TestRoundPrompts(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name    string
 		prompts []string
@@ -778,6 +792,7 @@ func TestRoundPrompts(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := RoundPrompts(tt.prompts, tt.planned); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("got %v, want %v", got, tt.want)
 			}
@@ -802,6 +817,7 @@ func TestRoundPrompts(t *testing.T) {
 }
 
 func TestParsePlanUses(t *testing.T) {
+	t.Parallel()
 	files := happyFiles()
 	files["plan/issues/01-web.md"] = strings.Replace(readyIssue, "labels: [kind/feature]\n",
 		"labels: [kind/feature]\nuses: [api, \" core \"]\n", 1)
@@ -823,6 +839,7 @@ func TestParsePlanUses(t *testing.T) {
 }
 
 func TestProblemIssueBodyUsing(t *testing.T) {
+	t.Parallel()
 	issue := PlanIssue{N: 3, Body: "## Goal\n\nCheck a file."}
 	got := ProblemIssueBodyUsing(issue, "cel-lens", 1,
 		[]BuildsOn{{Repository: "shop/core", Number: 2, Title: "The checker"}},
@@ -842,6 +859,7 @@ func TestProblemIssueBodyUsing(t *testing.T) {
 // app's AGENTS.md has an agent run; the npm scope and the PyPI index are the
 // GitProvider's settings, so the line takes them as published.
 func TestUsesLine(t *testing.T) {
+	t.Parallel()
 	index := "https://gitea.example/api/packages/shop/pypi/simple"
 	tests := []struct {
 		name string
@@ -862,6 +880,7 @@ func TestUsesLine(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := UsesLine(tt.pkg); got != tt.want {
 				t.Errorf("UsesLine\n%q\nwant\n%q", got, tt.want)
 			}
@@ -872,6 +891,7 @@ func TestUsesLine(t *testing.T) {
 // #1233: a settled release that published nothing keeps the issue waiting,
 // and the message says why on both sides.
 func TestUsesNothingPublished(t *testing.T) {
+	t.Parallel()
 	got := UsesNothingPublished("core", "v0.1.0", "v0.1.0 has no go.mod at the repository's root",
 		"v0.1.0 attached no npm tarball, wheel or sdist; no package to publish")
 	want := "core, whose release v0.1.0 published nothing other apps install: v0.1.0 has no go.mod at the " +
@@ -882,6 +902,7 @@ func TestUsesNothingPublished(t *testing.T) {
 }
 
 func TestProblemIssueBodyBuildsOn(t *testing.T) {
+	t.Parallel()
 	issue := PlanIssue{N: 3, Body: "## Goal\n\nCheck a file."}
 	got := ProblemIssueBody(issue, "cel-lens", 1,
 		BuildsOn{Repository: "shop/core", Number: 2, Title: "The checker"},
@@ -902,6 +923,7 @@ func TestProblemIssueBodyBuildsOn(t *testing.T) {
 }
 
 func TestIssueMarker(t *testing.T) {
+	t.Parallel()
 	if got := IssueMarker("cel-lens", 2, 3); got != "<!-- c4-problem: cel-lens/2/3 -->" {
 		t.Errorf("marker %q", got)
 	}
@@ -924,6 +946,7 @@ func TestIssueMarker(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := HasIssueMarker(tt.body, tt.problem, tt.round, tt.n); got != tt.wanted {
 				t.Errorf("got %v, want %v in %q", got, tt.wanted, tt.body)
 			}
@@ -934,9 +957,11 @@ func TestIssueMarker(t *testing.T) {
 // TestSpecLimitsMatchTheCRDs holds the plan check's limits to the CRDs' own,
 // both ways, so a marker changed in api/v1beta1 can't drift from them (#382).
 func TestSpecLimitsMatchTheCRDs(t *testing.T) {
+	t.Parallel()
 	plural := map[string]string{KindUnit: "units"}
 	for _, kind := range planKinds {
 		t.Run(kind, func(t *testing.T) {
+			t.Parallel()
 			data, err := os.ReadFile(filepath.Join("..", "..", "config", "crd", "bases", "factory.thopus.io_"+plural[kind]+".yaml"))
 			if err != nil {
 				t.Fatal(err)
@@ -992,6 +1017,7 @@ func TestSpecLimitsMatchTheCRDs(t *testing.T) {
 }
 
 func TestPromptsToRetire(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name                     string
 		retired, listed, planned int
@@ -1006,6 +1032,7 @@ func TestPromptsToRetire(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := PromptsToRetire(tt.retired, tt.listed, tt.planned); got != tt.want {
 				t.Errorf("got %d, want %d", got, tt.want)
 			}
@@ -1014,6 +1041,7 @@ func TestPromptsToRetire(t *testing.T) {
 }
 
 func TestPlacedPrompts(t *testing.T) {
+	t.Parallel()
 	if got, want := PlacedPrompts(2, []string{"c", "d"}), []string{"", "", "c", "d"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}

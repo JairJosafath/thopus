@@ -22,6 +22,7 @@ import (
 )
 
 func TestStandardFailureIssue(t *testing.T) {
+	t.Parallel()
 	failure := StandardFailure{Standard: "aws-standard", Ref: "v1.17.0", Checks: "failure",
 		ChecksURL: "https://git.example/acme/orders/actions/runs/7", Branch: "thopus/standard-v1.17.0",
 		PullRequestURL: "https://git.example/acme/orders/pulls/12", Commit: "abc123"}
@@ -64,6 +65,7 @@ func TestStandardFailureIssue(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			f := tt.failure(failure)
 			title, body := StandardFailureIssue(f)
 			if title != tt.wantTitle {
@@ -90,6 +92,7 @@ func TestStandardFailureIssue(t *testing.T) {
 }
 
 func TestStandardFailureDue(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, filed, ref string
 		want             bool
@@ -100,6 +103,7 @@ func TestStandardFailureDue(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := StandardFailureDue(tt.filed, tt.ref); got != tt.want {
 				t.Errorf("StandardFailureDue(%q, %q) = %v, want %v", tt.filed, tt.ref, got, tt.want)
 			}

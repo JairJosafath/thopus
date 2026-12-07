@@ -22,6 +22,7 @@ import (
 )
 
 func TestMakeTargets(t *testing.T) {
+	t.Parallel()
 	makefile := "# A Makefile: check-light is in a comment\n" +
 		"BINARY := app\n" +
 		"FLAGS = -ldflags=-X:main\n" +
@@ -42,6 +43,7 @@ func TestMakeTargets(t *testing.T) {
 }
 
 func TestHasLightCheck(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		makefile string
@@ -61,6 +63,7 @@ func TestHasLightCheck(t *testing.T) {
 		{"no Makefile", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := HasLightCheck([]byte(tc.makefile)); got != tc.want {
 				t.Errorf("HasLightCheck = %v, want %v", got, tc.want)
 			}

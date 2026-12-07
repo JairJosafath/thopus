@@ -32,6 +32,7 @@ import (
 // A merged pull request's size and its commits, for the factory's metrics
 // (docs/plans/done/measure-and-improve.md, decisions 3 and 4).
 func TestPullRequestSizeAndCommits(t *testing.T) {
+	t.Parallel()
 	const repo = "/api/v1/repos/apps/photo-editor"
 	var queries []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

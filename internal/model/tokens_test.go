@@ -24,6 +24,7 @@ import (
 )
 
 func TestRunStateTokens(t *testing.T) {
+	t.Parallel()
 	used := &TokenUsage{Input: 1, Output: 2, CacheRead: 3, CacheWrite: 4, LargestSession: 8}
 	tests := []struct {
 		name string
@@ -44,6 +45,7 @@ func TestRunStateTokens(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := tt.run.Tokens(); got != tt.want {
 				t.Errorf("Tokens() = %+v, want %+v", got, tt.want)
 			}
@@ -52,6 +54,7 @@ func TestRunStateTokens(t *testing.T) {
 }
 
 func TestTokenUsageAdd(t *testing.T) {
+	t.Parallel()
 	sum := TokenUsage{Input: 1, Output: 2, CacheRead: 3, CacheWrite: 4, LargestSession: 140, RunsWithout: 1}
 	sum.Add(TokenUsage{Input: 10, Output: 20, CacheRead: 30, CacheWrite: 40, LargestSession: 90, SessionHandoffs: 2})
 	want := TokenUsage{Input: 11, Output: 22, CacheRead: 33, CacheWrite: 44, LargestSession: 140, RunsWithout: 1,
@@ -62,6 +65,7 @@ func TestTokenUsageAdd(t *testing.T) {
 }
 
 func TestHandoffNote(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		round int
 		role  string
@@ -80,6 +84,7 @@ func TestHandoffNote(t *testing.T) {
 }
 
 func TestRunRecord(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 10, 9, 3, 0, 0, 0, time.UTC)
 	if _, ok := (RunState{}).Record(1, "add-crop-r1-implement", at); ok {
 		t.Error("a sandbox that is gone has a record")
@@ -123,6 +128,7 @@ func TestRunRecord(t *testing.T) {
 // past its turn in a phase with no run (the operator's Workers) from an
 // earlier round's.
 func TestSandboxRound336(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]int{
 		"add-crop-r1-implement":      1,
 		"add-crop-r12-review-a2":     12,
@@ -140,6 +146,7 @@ func TestSandboxRound336(t *testing.T) {
 }
 
 func TestSandboxRole(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]string{
 		"add-crop-r1-implement":    RoleImplementer,
 		"add-crop-r1-implement-x2": RoleImplementer,

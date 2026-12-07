@@ -101,6 +101,7 @@ func readAll(ctx context.Context, p ports.Provider, tag string) ([]readFile, err
 }
 
 func TestReadSource(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	const (
 		dir        = 0x10
@@ -109,6 +110,7 @@ func TestReadSource(t *testing.T) {
 	)
 
 	t.Run("each file with its mode and content", func(t *testing.T) {
+		t.Parallel()
 		p := archiveHost(t, sourceZip(t, []sourceEntry{
 			{name: "cel-lens-core-v0.1.0/", attrs: dir},
 			{name: "cel-lens-core-v0.1.0/README.md", content: "# Core\n"},
@@ -175,6 +177,7 @@ func TestReadSource(t *testing.T) {
 		{"a device", sourceEntry{name: "core/dev", attrs: 0o020644 << 16}, "neither a file nor a symlink"},
 	} {
 		t.Run(tt.name+" fails the read", func(t *testing.T) {
+			t.Parallel()
 			p := archiveHost(t, sourceZip(t, []sourceEntry{tt.entry}))
 			_, err := readAll(ctx, p, "v0.1.0")
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
@@ -184,6 +187,7 @@ func TestReadSource(t *testing.T) {
 	}
 
 	t.Run("a content that isn't what the header says fails as it is read", func(t *testing.T) {
+		t.Parallel()
 		archive := sourceZip(t, []sourceEntry{{name: "core/a", content: "hello"}})
 		// Flip a byte of the deflated content, so its checksum no longer matches.
 		r, _ := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
@@ -196,6 +200,7 @@ func TestReadSource(t *testing.T) {
 	})
 
 	t.Run("a tag Gitea lacks is an error", func(t *testing.T) {
+		t.Parallel()
 		p := archiveHost(t, sourceZip(t, nil))
 		if _, err := readAll(ctx, p, "v9.9.9"); err == nil || !strings.Contains(err.Error(), "HTTP 404") {
 			t.Errorf("ReadSource() = %v, want the 404", err)

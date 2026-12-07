@@ -40,6 +40,7 @@ func reshapedUnit(kind, from, repository, path, url string) *factoryv1beta1.Unit
 // #503: a moving Unit's agents may change its old folder only when it is
 // in the same repository; a split's or a merge's never.
 func TestMovedFrom503(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		unit *factoryv1beta1.Unit
@@ -59,6 +60,7 @@ func TestMovedFrom503(t *testing.T) {
 // #503: a Unit's agents read where a reshape's code comes from: in their own
 // clone, or another repository cloned beside it.
 func TestUnitContextNamesTheReshape503(t *testing.T) {
+	t.Parallel()
 	c := fake.NewClientBuilder().WithScheme(problemScheme(t)).Build()
 	same := unitContext(context.Background(), c, reshapedUnit(model.ReshapeSplit, "catalog", "shop", "catalog", "w"))
 	if len(same.RelatedRepositories()) != 0 {

@@ -422,6 +422,7 @@ func (h *issueHost) milestoneIssues(t *testing.T, r *http.Request) []giteaIssue 
 // A migration brings labels over non-exclusive; EnsureLabels makes them match
 // what is asked for, and leaves matching ones alone (#2039).
 func TestEnsureLabelsMakesExclusiveMatch(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -443,6 +444,7 @@ func TestEnsureLabelsMakesExclusiveMatch(t *testing.T) {
 }
 
 func TestIssues(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -521,6 +523,7 @@ func TestIssues(t *testing.T) {
 // Gitea takes two labels with one name, and then filters issues by neither, so
 // each label must still be made once.
 func TestEnsureLabelsConcurrently(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	var labels []giteaLabel
 	listing, both := 0, make(chan struct{})
@@ -576,9 +579,11 @@ func TestEnsureLabelsConcurrently(t *testing.T) {
 }
 
 func TestEnsureMilestone(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	t.Run("creates the milestone once", func(t *testing.T) {
+		t.Parallel()
 		h, p := newIssueHost(t)
 		repo := p.Repository("orders-api")
 		first, err := p.EnsureMilestone(ctx, repo, "Later", "Not part of any release")
@@ -596,6 +601,7 @@ func TestEnsureMilestone(t *testing.T) {
 	})
 
 	t.Run("finds a closed milestone by its exact title, without creating or reopening it", func(t *testing.T) {
+		t.Parallel()
 		h, p := newIssueHost(t)
 		h.milestones = []hostMilestone{
 			{ID: 1, Title: "Later release", State: "open"},
@@ -611,6 +617,7 @@ func TestEnsureMilestone(t *testing.T) {
 }
 
 func TestCreateIssueMilestone(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -629,6 +636,7 @@ func TestCreateIssueMilestone(t *testing.T) {
 }
 
 func TestEditIssueBody(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -650,6 +658,7 @@ func TestEditIssueBody(t *testing.T) {
 }
 
 func TestSetIssueMilestone(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -668,6 +677,7 @@ func TestSetIssueMilestone(t *testing.T) {
 }
 
 func TestOpenBlockers(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -692,6 +702,7 @@ func TestOpenBlockers(t *testing.T) {
 // CloseIssue says so with ErrOpenDependencies, and closes it once the
 // dependency is closed.
 func TestCloseIssueWithOpenDependencies(t *testing.T) {
+	t.Parallel()
 	_, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -718,6 +729,7 @@ func TestCloseIssueWithOpenDependencies(t *testing.T) {
 }
 
 func TestReviewPullRequest(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	err := p.ReviewPullRequest(context.Background(), p.Repository("orders-api"), 4, "abc", ports.ReviewRequestChanges, "Test it")
 	want := []map[string]string{{"event": "REQUEST_CHANGES", "body": "Test it", "commit_id": "abc", "pull": "4"}}
@@ -727,6 +739,7 @@ func TestReviewPullRequest(t *testing.T) {
 }
 
 func TestPullRequestReviews(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	review := func(login, state, commit string, stale, dismissed bool) map[string]any {
 		return map[string]any{"id": 1, "user": map[string]any{"login": login}, "state": state, "commit_id": commit,
@@ -769,6 +782,7 @@ func TestPullRequestReviews(t *testing.T) {
 }
 
 func TestAddIssueDependency(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo, engine := p.Repository("orders-api"), p.Repository("orders-engine")
@@ -796,6 +810,7 @@ func TestAddIssueDependency(t *testing.T) {
 }
 
 func TestGetIssueMilestone(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -810,6 +825,7 @@ func TestGetIssueMilestone(t *testing.T) {
 }
 
 func TestIssueMilestone(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, milestone string
 		want            ports.Issue
@@ -821,6 +837,7 @@ func TestIssueMilestone(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			var i giteaIssue
 			if err := json.Unmarshal([]byte(`{"number": 3, "milestone": `+tt.milestone+`}`), &i); err != nil {
 				t.Fatal(err)

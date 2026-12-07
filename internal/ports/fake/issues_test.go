@@ -32,6 +32,7 @@ import (
 // as over HTTP, where a caller reading the labels and a reconciler relabeling the
 // issue never shared a slice (#1820).
 func TestIssuesHandOutACopyOfTheLabels(t *testing.T) {
+	t.Parallel()
 	git := fake.New()
 	provider := git
 	repo := ports.Repository{Owner: "tools", Name: "cel-lens"}
@@ -81,6 +82,7 @@ func TestIssuesHandOutACopyOfTheLabels(t *testing.T) {
 // The fake lists a pull request's reviews with who submitted each: the
 // operator's own, and a person's (docs/plans/done/sdlc-loop.md, step 3).
 func TestPullRequestReviews(t *testing.T) {
+	t.Parallel()
 	git := fake.New()
 	repo := ports.Repository{Owner: "tools", Name: "cel-lens"}
 	ctx := context.Background()
@@ -112,6 +114,7 @@ func TestPullRequestReviews(t *testing.T) {
 // A closed issue's ClosedAt is on the clock the test gave the fake, so a spec
 // that moves its clock sees the issue closed when it says (#64).
 func TestCloseIssueStampsTheFakesClock(t *testing.T) {
+	t.Parallel()
 	git := fake.New()
 	repo := ports.Repository{Owner: "shop", Name: "orders-api"}
 	at := time.Date(2026, 3, 1, 23, 59, 0, 0, time.UTC)

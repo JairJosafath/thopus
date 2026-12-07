@@ -44,6 +44,7 @@ import (
 //
 //	THOPUS_GITEA_URL=http://localhost:3000 THOPUS_GITEA_TOKEN=... go test ./internal/adapters/gitea/ -run Integration
 func TestGiteaIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -171,6 +172,7 @@ func pinnedTemplateTag(t *testing.T, template string) string {
 // TestGiteaTemplatesIntegration checks that the seeded Gitea has every template
 // the catalog pins, at its tag, like TestGiteaIntegration.
 func TestGiteaTemplatesIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -196,6 +198,7 @@ func TestGiteaTemplatesIntegration(t *testing.T) {
 // TestGiteaChecksIntegration protects a branch and reads the checks on it against
 // the seeded Gitea, like TestGiteaIntegration.
 func TestGiteaChecksIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -262,6 +265,7 @@ func TestGiteaChecksIntegration(t *testing.T) {
 // Gitea and reads its run and the runners, like TestGiteaIntegration. The
 // local Gitea has Actions on and no runner, so the run stays queued.
 func TestGiteaCommitRunsIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -332,6 +336,7 @@ func TestGiteaCommitRunsIntegration(t *testing.T) {
 // moved reads as behind, and that updating it merges the base in, or fails with
 // ErrConflict when they conflict, like TestGiteaIntegration.
 func TestGiteaPullRequestUpdateIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -448,6 +453,7 @@ func TestGiteaPullRequestUpdateIntegration(t *testing.T) {
 // a person's approval, never the operator's own (docs/plans/done/sdlc-loop.md,
 // step 3).
 func TestGiteaPullRequestReviewsIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -504,6 +510,7 @@ func TestGiteaPullRequestReviewsIntegration(t *testing.T) {
 // TestGiteaIssuesIntegration runs the issue flow against the seeded Gitea, like
 // TestGiteaIntegration.
 func TestGiteaIssuesIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -580,6 +587,7 @@ func TestGiteaIssuesIntegration(t *testing.T) {
 // issue of another repository against the seeded Gitea, like
 // TestGiteaIntegration: a CLI's issue on its engine's.
 func TestGiteaCrossRepositoryDependencyIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -623,6 +631,7 @@ func TestGiteaCrossRepositoryDependencyIntegration(t *testing.T) {
 // TestGiteaReleasesIntegration reads a release, streams its asset and sets its
 // notes against the seeded Gitea, like TestGiteaIntegration.
 func TestGiteaReleasesIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -694,6 +703,7 @@ func TestGiteaReleasesIntegration(t *testing.T) {
 }
 
 func TestGiteaMilestonesIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")
@@ -893,6 +903,7 @@ func deleteRepo(t *testing.T, base, owner, name, token string) {
 // seeded Gitea's registry and fetches it with the go command through that
 // registry alone, like TestGiteaIntegration.
 func TestGiteaGoModuleIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")

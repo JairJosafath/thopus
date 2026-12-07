@@ -68,6 +68,7 @@ type sampleRef struct {
 // orders-cli with no gitea-release did that. The Unit is scaffolded once,
 // so the sample has to name the Deployment before the guide applies it.
 func TestSampleCrewsThatTagReleasesGetAReleaseRun(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..")
 	// Each sample folder is applied on its own, so a Crew's Unit is the
 	// one of its folder.
@@ -117,6 +118,7 @@ func TestSampleCrewsThatTagReleasesGetAReleaseRun(t *testing.T) {
 	}
 	for _, c := range crews {
 		t.Run(c.file, func(t *testing.T) {
+			t.Parallel()
 			ctr, ok := units[c.dir][c.unit]
 			if !ok {
 				t.Fatalf("Crew %s tags releases of Unit %s, which no sample in %s makes", c.name, c.unit, c.dir)

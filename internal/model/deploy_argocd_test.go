@@ -26,6 +26,7 @@ import (
 // the Application's sync, operation and health decide, the wanted version
 // plays no part.
 func TestArgoCDDeployState(t *testing.T) {
+	t.Parallel()
 	// app's operation is the wanted tag's, v1.1.0; opAt moves it to another.
 	app := func(sync, syncedRev, health, healthMsg, op, opMsg string) ArgoCDAppFacts {
 		return ArgoCDAppFacts{Exists: true, TargetRevision: "v1.1.0", SyncStatus: sync, SyncedRevision: syncedRev,
@@ -96,6 +97,7 @@ func TestArgoCDDeployState(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ArgoCDDeployState(tt.f); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("ArgoCDDeployState() = %+v, want %+v", got, tt.want)
 			}
@@ -104,6 +106,7 @@ func TestArgoCDDeployState(t *testing.T) {
 }
 
 func TestArgoCDApplicationName(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, app, want, err string
 	}{
@@ -116,6 +119,7 @@ func TestArgoCDApplicationName(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, err := ArgoCDApplicationName(tt.app)
 			if got != tt.want {
 				t.Errorf("ArgoCDApplicationName(%q) = %q, want %q", tt.app, got, tt.want)
@@ -128,6 +132,7 @@ func TestArgoCDApplicationName(t *testing.T) {
 }
 
 func TestArgoCDApplicationConflict(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, app, namespace, unit, err string
 	}{
@@ -140,6 +145,7 @@ func TestArgoCDApplicationConflict(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			err := ArgoCDApplicationConflict(tt.app, tt.namespace, tt.unit)
 			if (err == nil) != (tt.err == "") || (err != nil && !strings.Contains(err.Error(), tt.err)) {
 				t.Errorf("ArgoCDApplicationConflict(%q, %q, %q) = %v, want %q", tt.app, tt.namespace, tt.unit, err, tt.err)

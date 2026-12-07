@@ -357,10 +357,12 @@ func outcomes(pkgs []ports.Package) []string {
 // TestPublishReleasePackages checks PublishReleasePackages against a fake
 // Gitea (#1229, decisions 2 to 5 of docs/plans/done/app-packages.md).
 func TestPublishReleasePackages(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	ui, _, _, release := shopRelease(t)
 
 	t.Run("a repeat publishes nothing", func(t *testing.T) {
+		t.Parallel()
 		h, p := newPackageHost(t, "v0.1.0", release, ports.Packages{})
 		h.npmVersions["@thopus/shop-ui"] = []string{"0.0.9", "0.1.0"}
 		h.pypiFiles["shop-api"] = []string{"shop_api-0.1.0-py3-none-any.whl", "shop_api-0.1.0.tar.gz"}
@@ -377,6 +379,7 @@ func TestPublishReleasePackages(t *testing.T) {
 	})
 
 	t.Run("a version published meanwhile exists", func(t *testing.T) {
+		t.Parallel()
 		h, p := newPackageHost(t, "v0.1.0", release, ports.Packages{})
 		h.conflict = true
 		got, err := p.PublishReleasePackages(ctx, p.Repository("shop"), "v0.1.0")
@@ -389,6 +392,7 @@ func TestPublishReleasePackages(t *testing.T) {
 	})
 
 	t.Run("only the wheel of a version is missing", func(t *testing.T) {
+		t.Parallel()
 		h, p := newPackageHost(t, "v0.1.0", release, ports.Packages{})
 		h.pypiFiles["shop-api"] = []string{"shop_api-0.1.0.tar.gz"}
 		got, err := p.PublishReleasePackages(ctx, p.Repository("shop"), "v0.1.0")
@@ -412,6 +416,7 @@ func TestPublishReleasePackages(t *testing.T) {
 	})
 
 	t.Run("a failing registry is an error", func(t *testing.T) {
+		t.Parallel()
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if strings.HasPrefix(r.URL.Path, "/api/v1/repos/webshop/shop/releases/tags/") {
 				_, _ = fmt.Fprintf(w, `{"id":7,"tag_name":"v0.1.0","assets":[{"id":1,"name":"shop-ui-0.1.0.tgz","size":%d,"uuid":"u"}]}`, len(ui))
@@ -454,6 +459,7 @@ func shopRelease(t *testing.T) (ui, whl, sd []byte, release []testAsset) {
 // the npm publish document with its tarball streamed, and the PyPI upload
 // form twine sends, one per file (#1229).
 func TestPublishReleasePackagesUploads(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	ui, whl, sd, release := shopRelease(t)
 	h, p := newPackageHost(t, "v0.1.0", release, ports.Packages{})
@@ -560,6 +566,7 @@ func checkPyPIUploads(t *testing.T, h *packageHost, whl, sd []byte) {
 // not errors: an unscoped name, a version that isn't the tag's, PEP 440
 // normalisation, and a release with no package file (#1229).
 func TestPublishReleasePackagesOutcomes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	for _, tt := range []struct {
 		name   string
@@ -618,6 +625,7 @@ func TestPublishReleasePackagesOutcomes(t *testing.T) {
 		want: nil,
 	}} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h, p := newPackageHost(t, tt.tag, tt.assets, ports.Packages{})
 			got, err := p.PublishReleasePackages(ctx, p.Repository("shop"), tt.tag)
 			if err != nil {
@@ -642,6 +650,7 @@ func TestPublishReleasePackagesOutcomes(t *testing.T) {
 // is left alone, uploads go to the custom URLs with their own tokens, and the
 // host's credentials never leave the host.
 func TestPublishReleasePackagesCustomRegistry(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	assets := []testAsset{
 		{"shop-ui-0.1.0.tgz", npmTarball(t, "@acme/shop-ui", "0.1.0")},
@@ -659,6 +668,7 @@ func TestPublishReleasePackagesCustomRegistry(t *testing.T) {
 		{"without tokens the custom registry gets no credentials", false, "", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			custom, customURL := newCustomRegistry(t)
 			packages := ports.Packages{NpmScope: "@acme", NpmRegistry: customURL + "/npm/", PyPIIndex: customURL + "/pypi/simple",
 				PyPIUpload: customURL + "/pypi"}

@@ -25,6 +25,7 @@ import (
 )
 
 func TestAlertUnit(t *testing.T) {
+	t.Parallel()
 	places := []AlertPlace{
 		{Unit: "orders-api", Namespaces: []string{"shop-prod", "shop-staging"}},
 		{Unit: "orders-web", Namespaces: []string{"web-prod"}},
@@ -68,6 +69,7 @@ func TestAlertUnit(t *testing.T) {
 		{"nothing is named", Alert{}, routes, "", "the alert names no Unit, namespace or project"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			unit, why := AlertUnit(tc.alert, tc.routes, places)
 			if unit != tc.unit || why != tc.why {
 				t.Errorf("got %q, %q; want %q, %q", unit, why, tc.unit, tc.why)
@@ -77,6 +79,7 @@ func TestAlertUnit(t *testing.T) {
 }
 
 func TestAlertStep(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 11, 12, 10, 0, 0, 0, time.UTC)
 	today, yesterday, tomorrow := "2026-11-12", now.Add(-24*time.Hour), now.Add(24*time.Hour)
 	earlier := now.Add(-2 * time.Hour)
@@ -240,6 +243,7 @@ func TestAlertStep(t *testing.T) {
 			AlertDecision{Action: AlertIgnore}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := AlertStep(tc.alert, "orders-api", tc.facts, tc.settings, now)
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("\n got %+v\nwant %+v", got, tc.want)
@@ -256,6 +260,7 @@ func TestAlertStep(t *testing.T) {
 // TestAlertStorm is the issue's promise: a storm becomes the day's limit of
 // issues and one "and N more", never an issue for each alert.
 func TestAlertStorm(t *testing.T) {
+	t.Parallel()
 	start := time.Date(2026, 11, 12, 23, 0, 0, 0, time.UTC)
 	settings := AlertSettings{}
 	var records []AlertRecord
@@ -323,6 +328,7 @@ func TestAlertStorm(t *testing.T) {
 }
 
 func TestAlertRecordOwed(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 11, 12, 10, 0, 0, 0, time.UTC)
 	rec := AlertRecord{Key: "k1", Unit: "orders-api", Issue: 7, FiledAt: now.Add(-3 * time.Hour),
 		LastSeen: now.Add(-time.Minute), Count: 6, Reported: 2, ReportedAt: now.Add(-time.Hour)}
@@ -369,6 +375,7 @@ func TestAlertRecordOwed(t *testing.T) {
 				Record: said(with(func(r *AlertRecord) { r.Resolved = true }), true)}, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got, wait := AlertRecordOwed(tc.rec, tc.open, tc.settings, now)
 			if !reflect.DeepEqual(got, tc.want) || wait != tc.wait {
 				t.Errorf("\n got %+v, %v\nwant %+v, %v", got, wait, tc.want, tc.wait)
@@ -381,6 +388,7 @@ func TestAlertRecordOwed(t *testing.T) {
 // minutes for a day: its issue gets at most two comments an interval, one of
 // the count and one that it resolved.
 func TestAlertCommentsKeepTheirInterval(t *testing.T) {
+	t.Parallel()
 	start := time.Date(2026, 11, 12, 0, 0, 0, 0, time.UTC)
 	settings := AlertSettings{}
 	first := AlertStep(Alert{Key: "k"}, "orders-api", AlertFacts{}, settings, start).Filed(7)
@@ -414,6 +422,7 @@ func TestAlertCommentsKeepTheirInterval(t *testing.T) {
 }
 
 func TestAlertDayOwed(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 11, 12, 10, 0, 0, 0, time.UTC)
 	day := AlertDay{Date: "2026-11-12", Filed: 5, LastIssue: 11, Folded: 40, FoldReported: 1,
 		FoldReportedAt: now.Add(-time.Hour)}
@@ -467,6 +476,7 @@ func TestAlertDayOwed(t *testing.T) {
 				Day: said(with(func(d *AlertDay) { d.Date = "2026-11-11" }))}, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got, wait := AlertDayOwed(tc.day, tc.settings, now)
 			if !reflect.DeepEqual(got, tc.want) || wait != tc.wait {
 				t.Errorf("\n got %+v, %v\nwant %+v, %v", got, wait, tc.want, tc.wait)
@@ -476,6 +486,7 @@ func TestAlertDayOwed(t *testing.T) {
 }
 
 func TestPutAlertRecord(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 11, 12, 10, 0, 0, 0, time.UTC)
 	var records []AlertRecord
 	for i := range MaxAlertRecords {
@@ -558,6 +569,7 @@ func TestPutAlertRecord(t *testing.T) {
 // filed keep their records, and so their counts, and no alert is folded into
 // the day's count twice: past the records the day counts deliveries.
 func TestAlertStormPastTheRecords(t *testing.T) {
+	t.Parallel()
 	start := time.Date(2026, 11, 12, 8, 0, 0, 0, time.UTC)
 	settings := AlertSettings{}
 	var records []AlertRecord

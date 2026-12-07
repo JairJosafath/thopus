@@ -32,6 +32,7 @@ import (
 // opens) for all its repositories, deletes both, and deleting one that is
 // gone is no error.
 func TestOwnerActions418(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	gh.AddOrg("acme")
 	h, err := (Client{}).Host(ports.Config{URL: gh.URL(), Owner: "acme", Credentials: ports.Credentials{Token: hostToken}})
@@ -80,6 +81,7 @@ func TestOwnerActions418(t *testing.T) {
 // no Actions of its own, which every call says with ports.ErrNoOwnerActions;
 // an organization whose Actions the token may not manage says what it needs.
 func TestOwnerActionsOfAPersonalAccount418(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	h, err := (Client{}).Host(ports.Config{URL: gh.URL(), Owner: "ada", Credentials: ports.Credentials{Token: hostToken}})
 	if err != nil {
@@ -111,6 +113,7 @@ func TestOwnerActionsOfAPersonalAccount418(t *testing.T) {
 // TestSealSecret418 covers #418: a secret sealed for a key is one only its
 // private key opens, and a key that is no Curve25519 key is refused.
 func TestSealSecret418(t *testing.T) {
+	t.Parallel()
 	if _, err := sealSecret("bm90IGEga2V5", "x"); err == nil {
 		t.Error("sealed a secret for a key of 9 bytes")
 	}

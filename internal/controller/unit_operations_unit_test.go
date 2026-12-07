@@ -26,6 +26,7 @@ import (
 )
 
 func TestOperationsStatusRoundTrips(t *testing.T) {
+	t.Parallel()
 	days := int32(0)
 	unit := &factoryv1beta1.Unit{Spec: factoryv1beta1.UnitSpec{Operations: &factoryv1beta1.OperationsSpec{
 		Backups: &factoryv1beta1.OperationsBackups{RetentionDays: &days, CopyToRegion: "eu-west-1"},
@@ -41,6 +42,7 @@ func TestOperationsStatusRoundTrips(t *testing.T) {
 }
 
 func TestReportOperationsApplied(t *testing.T) {
+	t.Parallel()
 	rpo := func(s string) *factoryv1beta1.OperationsSpec {
 		return &factoryv1beta1.OperationsSpec{Recovery: &factoryv1beta1.OperationsRecovery{RPO: s}}
 	}
@@ -74,6 +76,7 @@ func TestReportOperationsApplied(t *testing.T) {
 			factoryv1beta1.ReasonNotReadByFramework},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			unit := &factoryv1beta1.Unit{Spec: factoryv1beta1.UnitSpec{Operations: tt.spec,
 				FrameworkRef: factoryv1beta1.LocalRef{Name: "go-cli"}}}
 			status := &factoryv1beta1.UnitStatus{Phase: tt.phase, Operations: tt.recorded}
@@ -101,6 +104,7 @@ func TestReportOperationsApplied(t *testing.T) {
 }
 
 func TestOperationsInFlight(t *testing.T) {
+	t.Parallel()
 	block := func(rpo string) *factoryv1beta1.OperationsSpec {
 		return operationsStatus(specOperations(&factoryv1beta1.Unit{Spec: factoryv1beta1.UnitSpec{
 			Operations: &factoryv1beta1.OperationsSpec{Recovery: &factoryv1beta1.OperationsRecovery{RPO: rpo}}}}))
@@ -137,6 +141,7 @@ func TestOperationsInFlight(t *testing.T) {
 			Stopped: factoryv1beta1.ReasonChangedAfterScaffold}, block("1h"), false, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			status := &factoryv1beta1.UnitStatus{Phase: factoryv1beta1.UnitReady, Operations: tt.recorded,
 				OperationsUpdate: tt.update}
 			if got := operationsInFlight(status); got != tt.want {

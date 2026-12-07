@@ -100,12 +100,14 @@ func (r *gitlabImageRig) target(path, tagPrefix string) (*gitlabtest.Project, po
 }
 
 func TestGitLabDeployerImage(t *testing.T) {
+	t.Parallel()
 	r := newGitLabImageRig(t)
 	ctx, d, reg := r.ctx, r.d, r.reg
 	pushed, target := r.pushed, r.target
 
 	t.Run("the image reaches the project's registry by digest, the release names it and State reports it",
 		func(t *testing.T) {
+			t.Parallel()
 			p, tg := target("Acme/Shop", "orders-api-")
 			s, digest := pushed(t, "ns/orders-api", "v1.0.0")
 			shipUntilDeployed(t, d, tg, s)
@@ -161,6 +163,7 @@ func TestGitLabDeployerImage(t *testing.T) {
 			app: "toll", scopes: []string{"read_api", "read_registry", "write_registry"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			p, tg := target(tc.project, tc.app+"-")
 			p.Scopes = tc.scopes
 			s, digest := pushed(t, "ns/"+tc.app, "v1.0.0")
@@ -207,11 +210,13 @@ func TestGitLabDeployerImage(t *testing.T) {
 // TestGitLabDeployerImageSkipped is the releases that ship without their
 // image: the project doesn't take it, or there is nothing to ship at all.
 func TestGitLabDeployerImageSkipped(t *testing.T) {
+	t.Parallel()
 	r := newGitLabImageRig(t)
 	ctx, d, reg := r.ctx, r.d, r.reg
 	pushed, withFile, target := r.pushed, r.withFile, r.target
 
 	t.Run("a project with its registry off ships without an image", func(t *testing.T) {
+		t.Parallel()
 		p, tg := target("acme/stock", "stock-")
 		p.RegistryEnabled = false
 		s, _ := pushed(t, "ns/stock", "v1.0.0")
@@ -228,6 +233,7 @@ func TestGitLabDeployerImageSkipped(t *testing.T) {
 
 	t.Run("a project whose registry prefix names no path ships without an image (review of #1806)",
 		func(t *testing.T) {
+			t.Parallel()
 			p, tg := target("acme/ledger", "ledger-")
 			p.RegistryHost = "" // the prefix is "/acme/ledger": no host, as an instance without a registry gives
 			s, _ := pushed(t, "ns/ledger", "v1.0.0")
@@ -246,6 +252,7 @@ func TestGitLabDeployerImageSkipped(t *testing.T) {
 		})
 
 	t.Run("a shipment with nothing to publish fails before GitLab is asked (review of #1806)", func(t *testing.T) {
+		t.Parallel()
 		_, tg := target("acme/empty", "empty-")
 		tg.Secret[model.GitLabSecretToken] = []byte("glpat-wrong")
 		s := ports.Shipment{App: "ns/empty", DisplayName: "Empty", Version: "v1.0.0",
@@ -272,6 +279,7 @@ func TestGitLabDeployerImageSkipped(t *testing.T) {
 			scopes: []string{"read_api"}, missing: "read_registry and write_registry"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			p, tg := target(tc.project, tc.app+"-")
 			p.Scopes = tc.scopes
 			s, _ := pushed(t, "ns/"+tc.app, "v1.0.0")

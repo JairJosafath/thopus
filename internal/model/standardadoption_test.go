@@ -24,6 +24,7 @@ import (
 // #97: a Standard whose files differ arrives as a pull request a person
 // merges or closes.
 func TestNextAdoptionStep(t *testing.T) {
+	t.Parallel()
 	const url = "http://git.example/webshop/orders-api/pulls/1"
 	v1 := StandardVersion{Ref: "v1", Checks: ChecksEveryChange}
 	v2 := StandardVersion{Ref: "v2", Checks: ChecksEveryChange}
@@ -179,6 +180,7 @@ func TestNextAdoptionStep(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			f := tt.facts
 			f.Name = "python-strict"
 			if f.Target.Ref == "" {
@@ -199,6 +201,7 @@ func TestNextAdoptionStep(t *testing.T) {
 }
 
 func TestClosestRender(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		differ []int
@@ -214,6 +217,7 @@ func TestClosestRender(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ClosestRender(tt.differ); got != tt.want {
 				t.Errorf("ClosestRender(%v) = %d, want %d", tt.differ, got, tt.want)
 			}
@@ -222,6 +226,7 @@ func TestClosestRender(t *testing.T) {
 }
 
 func TestStandardAdoptionPullRequest(t *testing.T) {
+	t.Parallel()
 	v := StandardVersion{Ref: "release/1.0", Checks: ChecksBeforeRelease}
 	if got, want := StandardAdoptionBranch("python-strict", v), "standard-adopt/python-strict-release-1.0-before-release"; got != want {
 		t.Errorf("StandardAdoptionBranch() = %q, want %q", got, want)

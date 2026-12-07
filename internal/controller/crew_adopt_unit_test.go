@@ -34,6 +34,7 @@ import (
 // The adoption's patch reads the Crew back, release included; a status
 // computed from the first read would patch the release away.
 func TestAdoptingACrewKeepsAReleaseWrittenSinceTheRead(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	crew := newCrew("apps") // its Agents are missing: a step writes AgentNotFound
 	unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api")}

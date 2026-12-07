@@ -28,6 +28,7 @@ import (
 // The fake keeps each owner's runners apart, as TestGiteaRunnersIntegration
 // shows Gitea does.
 func TestGitKeepsOwnersRunnersApart(t *testing.T) {
+	t.Parallel()
 	g := fake.New()
 	ctx := context.Background()
 	owner := func(name string) ports.OwnerRunners {

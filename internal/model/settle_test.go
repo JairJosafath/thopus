@@ -24,6 +24,7 @@ import (
 // #43: a Unit waits out the settle window after its creation, so the
 // Connectors and the Problem applied with it count at the scaffold.
 func TestSettleLeft(t *testing.T) {
+	t.Parallel()
 	created := time.Date(2026, 11, 9, 5, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name   string
@@ -42,6 +43,7 @@ func TestSettleLeft(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := SettleLeft(created, tt.now, tt.settle); got != tt.want {
 				t.Errorf("SettleLeft() = %v, want %v", got, tt.want)
 			}

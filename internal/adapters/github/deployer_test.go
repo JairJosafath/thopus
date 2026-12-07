@@ -30,6 +30,7 @@ import (
 // the host's side, a SourceError that portError passes through, not GitHub
 // unreachable.
 func TestUploadBlobsFilesGone(t *testing.T) {
+	t.Parallel()
 	s := ports.Shipment{Version: "v1.0.0",
 		ReadSource: func(context.Context, func(string, int64, io.Reader) error) error { return nil }}
 	err := portError(uploadBlobs(context.Background(), nil, s,
@@ -45,6 +46,7 @@ func TestUploadBlobsFilesGone(t *testing.T) {
 // #1605: images go to the registry of the target's GitHub Enterprise Server,
 // GHCR without url, and the Deployer's own registry, a test's, over both.
 func TestRegistryOf(t *testing.T) {
+	t.Parallel()
 	ghe := ports.Target{Settings: map[string]string{model.GitHubSettingURL: "https://ghe.example.com"}}
 	if got := New(nil).registryOf(ghe); got != "containers.ghe.example.com" {
 		t.Errorf("registryOf(ghe) = %q", got)

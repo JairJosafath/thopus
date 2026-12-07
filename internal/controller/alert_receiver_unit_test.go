@@ -72,6 +72,7 @@ func postAlert(h http.Handler, path, token, body string) int {
 }
 
 func TestAlertReceiverAnswers(t *testing.T) {
+	t.Parallel()
 	a, token, _ := alertUnitSource(t)
 	h := a.Handler()
 	path := model.AlertsURL("", "shop", "alerts")
@@ -90,6 +91,7 @@ func TestAlertReceiverAnswers(t *testing.T) {
 		{"a signed delivery", path, token, `{"title":"Disk full"}`, http.StatusAccepted},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := postAlert(h, tc.path, tc.token, tc.body); got != tc.want {
 				t.Errorf("status = %d, want %d", got, tc.want)
 			}
@@ -124,6 +126,7 @@ func TestAlertReceiverAnswers(t *testing.T) {
 // A body that isn't the type's shape is answered with a fixed message: the
 // parser's words would echo what the body held (#64).
 func TestAlertReceiverAnswersABadBodyWithAFixedMessage(t *testing.T) {
+	t.Parallel()
 	a, token, _ := alertUnitSource(t)
 	req := httptest.NewRequest(http.MethodPost, model.AlertsURL("", "shop", "alerts"),
 		strings.NewReader(`{"summary":"no title","unit":"orders-api"}`))
@@ -164,6 +167,7 @@ func takeInbox(a *AlertReceiver, key types.NamespacedName) {
 }
 
 func TestAlertReceiverStops(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		signal  bool
@@ -176,6 +180,7 @@ func TestAlertReceiverStops(t *testing.T) {
 		{"on leadership lost it drains nothing", false, 0, 2, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			a, _, _ := alertUnitSource(t)
 			var calls atomic.Int32
 			var drained atomic.Bool
@@ -220,6 +225,7 @@ func TestAlertReceiverStops(t *testing.T) {
 // The inbox is shared by the handler's goroutines and the drains: under
 // -race, deliveries and drains side by side lose no alert.
 func TestAlertReceiverInboxRace(t *testing.T) {
+	t.Parallel()
 	a, token, _ := alertUnitSource(t)
 	h := a.Handler()
 	path := model.AlertsURL("", "shop", "alerts")
@@ -254,6 +260,7 @@ func TestAlertReceiverInboxRace(t *testing.T) {
 
 // A build whose listener is off takes no deliveries: its sources say so.
 func TestAlertSourceReceiverOff(t *testing.T) {
+	t.Parallel()
 	_, _, c := alertUnitSource(t)
 	r := &AlertSourceReconciler{Client: c, APIReader: c}
 	if _, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: alertUnitKey}); err != nil {

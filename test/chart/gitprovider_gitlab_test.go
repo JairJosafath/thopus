@@ -36,6 +36,7 @@ import (
 // and no pool of the chart's runners, which GitLab's jobs never reach: they
 // run on GitLab's runners. The default entry beside it keeps its pool.
 func TestGitLabProviderHasNoRunnerPool299(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	args := []string{"template", release, chartDir, "--namespace", releaseNS, "--show-only", gitProvidersSource,
 		"--set", "gitProviders[0].namespace=" + project, "--set", "gitProviders[0].name=gitlab",

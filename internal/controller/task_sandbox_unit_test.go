@@ -40,6 +40,7 @@ import (
 )
 
 func TestBuildSandboxWorkspace(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -54,6 +55,7 @@ func TestBuildSandboxWorkspace(t *testing.T) {
 		{name: "in memory when asked, capped", memory: &size, wantMedium: corev1.StorageMediumMemory},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			run := sandboxRun{
 				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
 				status: &factoryv1beta1.TaskStatus{Round: 1},
@@ -83,6 +85,7 @@ func TestBuildSandboxWorkspace(t *testing.T) {
 }
 
 func TestBuildSandboxGoCache(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -95,6 +98,7 @@ func TestBuildSandboxGoCache(t *testing.T) {
 		{name: "the project's sandbox claim when set (#120)", cache: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			agent := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")}
 			agent.Spec.Image = "thopus/agent-go:dev"
 			agent.Spec.Env = []corev1.EnvVar{{Name: "GOCACHE", Value: "/agent/own"}}
@@ -166,6 +170,7 @@ func TestBuildSandboxGoCache(t *testing.T) {
 }
 
 func TestRunStateReadsOnlyItsSandboxsPod(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := corev1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -184,6 +189,7 @@ func TestRunStateReadsOnlyItsSandboxsPod(t *testing.T) {
 		{name: "the pod of an earlier sandbox with this name", podOwner: "sandbox-1"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			sandbox := newSandbox()
 			sandbox.SetNamespace("apps")
 			sandbox.SetName("add-crop-r1-implement")
@@ -212,6 +218,7 @@ func TestRunStateReadsOnlyItsSandboxsPod(t *testing.T) {
 }
 
 func TestRunStateTellsAReplacedPod(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := corev1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -231,6 +238,7 @@ func TestRunStateTellsAReplacedPod(t *testing.T) {
 		{name: "no pod yet"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			sandbox := newSandbox()
 			sandbox.SetNamespace("apps")
 			sandbox.SetName("add-crop-r1-implement")
@@ -259,6 +267,7 @@ func TestRunStateTellsAReplacedPod(t *testing.T) {
 }
 
 func TestRunStateTellsAnInterruptedRun(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := corev1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -295,6 +304,7 @@ func TestRunStateTellsAnInterruptedRun(t *testing.T) {
 			term: corev1.ContainerStateTerminated{Reason: "OOMKilled", ExitCode: 137}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			sandbox := newSandbox()
 			sandbox.SetNamespace("apps")
 			sandbox.SetName("add-crop-r1-implement")
@@ -320,6 +330,7 @@ func TestRunStateTellsAnInterruptedRun(t *testing.T) {
 }
 
 func TestRunStateTellsAClusterOutage(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := corev1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -356,6 +367,7 @@ func TestRunStateTellsAClusterOutage(t *testing.T) {
 			failure: "Error (exit code 143)"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			sandbox := newSandbox()
 			sandbox.SetNamespace("apps")
 			sandbox.SetName("add-crop-r1-review-a1")
@@ -388,6 +400,7 @@ func TestRunStateTellsAClusterOutage(t *testing.T) {
 }
 
 func TestRunStateTellsADeadlineAcrossAnOutage(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := corev1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -428,6 +441,7 @@ func TestRunStateTellsADeadlineAcrossAnOutage(t *testing.T) {
 				FinishedAt: metav1.NewTime(deadline.Add(-20 * time.Minute))}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			sandbox := newSandbox()
 			sandbox.SetNamespace("apps")
 			sandbox.SetName("add-crop-r1-implement")
@@ -456,6 +470,7 @@ func TestRunStateTellsADeadlineAcrossAnOutage(t *testing.T) {
 }
 
 func TestBuildSandboxStandardChangeEnv(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -478,6 +493,7 @@ func TestBuildSandboxStandardChangeEnv(t *testing.T) {
 			want: map[string]string{agentrunner.EnvAllowedPaths: "", agentrunner.EnvResumed: ""}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")}
 			task.Spec.Issue, task.Spec.AllowedProtectedPaths = 2, tt.allowed
 			run := sandboxRun{
@@ -515,6 +531,7 @@ func TestBuildSandboxStandardChangeEnv(t *testing.T) {
 }
 
 func TestRunStateReadsTheProposal(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := corev1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -564,6 +581,7 @@ func envNames(env []corev1.EnvVar) []string {
 }
 
 func TestBuildSandboxImplementEnv(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -595,6 +613,7 @@ func TestBuildSandboxImplementEnv(t *testing.T) {
 // it would ask for a factory module the registry lacks. The Agent's own setting
 // comes last, so it wins.
 func TestBuildSandboxGoProxy(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -623,6 +642,7 @@ func TestBuildSandboxGoProxy(t *testing.T) {
 			}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			// The fake host lays out its registries as the in-cluster host does.
 			provider := portsfake.New().For(ports.Config{URL: tt.url, Owner: "apps",
 				Credentials: ports.Credentials{Token: "t"}})
@@ -660,6 +680,7 @@ func TestBuildSandboxGoProxy(t *testing.T) {
 // proxy of ours, so go fetches them with the Git credential in ~/.netrc. A
 // host with neither gets nothing.
 func TestBuildSandboxGoModules(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -682,6 +703,7 @@ func TestBuildSandboxGoModules(t *testing.T) {
 		{name: "a host with neither"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			sandbox, err := buildSandbox(sandboxRun{
 				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
 				status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
@@ -713,6 +735,7 @@ func TestBuildSandboxGoModules(t *testing.T) {
 // its scope and URLs, and its Secrets' readToken as the token envs, optional
 // so a Secret without one still runs the pod.
 func TestBuildSandboxPackages(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -746,6 +769,7 @@ func TestBuildSandboxPackages(t *testing.T) {
 			}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			provider := portsfake.New().For(ports.Config{URL: tt.url, Owner: "apps",
 				Credentials: ports.Credentials{Token: "t"}, Packages: tt.packages})
 			repo := provider.Repository("image-shrink")
@@ -778,6 +802,7 @@ func TestBuildSandboxPackages(t *testing.T) {
 	// The planner's pod gets none, as with Go: task_plan.go passes no
 	// package field (TestBuildSandboxPlanEnv has its whole env).
 	t.Run("the planner", func(t *testing.T) {
+		t.Parallel()
 		sandbox, err := buildSandbox(sandboxRun{
 			task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "cel-lens-plan-4")},
 			status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "plan/4"},
@@ -798,6 +823,7 @@ func TestBuildSandboxPackages(t *testing.T) {
 }
 
 func TestBuildSandboxPlanEnv(t *testing.T) {
+	t.Parallel()
 	if model.RolePlanner != agentrunner.RolePlan {
 		t.Fatalf("model.RolePlanner = %q, but thopus-agent plans as %q", model.RolePlanner, agentrunner.RolePlan)
 	}
@@ -850,6 +876,7 @@ func TestBuildSandboxPlanEnv(t *testing.T) {
 			}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "cel-lens-plan-4")}
 			task.Spec.Goal = tt.goal
 			agent := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "planner")}
@@ -878,6 +905,7 @@ func TestBuildSandboxPlanEnv(t *testing.T) {
 }
 
 func TestBuildSandboxSharedPullSecrets(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -908,6 +936,7 @@ func TestBuildSandboxSharedPullSecrets(t *testing.T) {
 			want: []corev1.LocalObjectReference{{Name: "ghcr"}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			run := tt.run
 			run.pullSecrets = tt.secrets
 			sandbox, err := buildSandbox(run, scheme, time.Now())
@@ -926,6 +955,7 @@ func TestBuildSandboxSharedPullSecrets(t *testing.T) {
 // address and the placeholder; on a Secret of its own, the Secret as env; a
 // stand-in, nothing (#1136).
 func TestBuildSandboxModelProxy(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -953,6 +983,7 @@ func TestBuildSandboxModelProxy(t *testing.T) {
 			wantFrom: "claude-credentials"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			sandbox, err := buildSandbox(sandboxRun{
 				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
 				status: &factoryv1beta1.TaskStatus{Round: 1},
@@ -1011,6 +1042,7 @@ func TestBuildSandboxModelProxy(t *testing.T) {
 // one, and their names and descriptions for the prompt
 // (docs/plans/done/test-environments.md, T4 and T13); a run with none gets none.
 func TestBuildSandboxTestEnvironments(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)

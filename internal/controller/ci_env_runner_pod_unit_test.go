@@ -55,6 +55,7 @@ func envRunner() runnerPodInput {
 // runner in; the jobs run on the environment's image, with its devices, as
 // the copied runner, with no ServiceAccount token, not privileged.
 func TestBuildEnvRunnerPod(t *testing.T) {
+	t.Parallel()
 	pod := buildRunnerPod(envRunner())
 	if pod.GenerateName != "ci-forge-env-android-" || pod.Labels[LabelCILabel] != model.EnvRunnerLabel("android") {
 		t.Errorf("named %q, label %q; want the env-android pool's", pod.GenerateName, pod.Labels[LabelCILabel])
@@ -89,6 +90,7 @@ func TestBuildEnvRunnerPod(t *testing.T) {
 // in; the job's container runs the copy on the environment's image, with
 // its devices, and may not write it.
 func TestBuildEnvRunnerPodUnits(t *testing.T) {
+	t.Parallel()
 	spec := buildRunnerPod(envRunner()).Spec
 	if len(spec.InitContainers) != 1 {
 		t.Fatalf("init containers %v, want register alone", spec.InitContainers)
@@ -139,6 +141,7 @@ func TestBuildEnvRunnerPodUnits(t *testing.T) {
 // The pool takes the environment's ci.runnerImage, else the first runner's,
 // and a label the ci block names already is a clash (T8).
 func TestEnvRunnerPool(t *testing.T) {
+	t.Parallel()
 	env := &factoryv1beta1.TestEnvironment{ObjectMeta: objectMeta("shop", "browser"), Spec: factoryv1beta1.TestEnvironmentSpec{
 		Local: &factoryv1beta1.TestEnvironmentLocal{Image: "env-browser:1"},
 		CI:    &factoryv1beta1.TestEnvironmentCI{Size: 2, RunnerImage: "thopus/ci-runner-go:dev"}}}

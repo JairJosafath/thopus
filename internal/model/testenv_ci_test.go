@@ -26,6 +26,7 @@ import (
 // A CI lease's holder names its runner on its GitProvider, and no Task's
 // name reads as one (step 8).
 func TestCIHolder(t *testing.T) {
+	t.Parallel()
 	holder := CIHolder("git.example.com", 42)
 	if holder != "ci/git.example.com/42" {
 		t.Errorf("CIHolder = %q", holder)
@@ -44,6 +45,7 @@ func TestCIHolder(t *testing.T) {
 // A CI lease's ID is a DNS label of the environment's, one per environment,
 // provider, job and count, so leases and their runners never share a name.
 func TestCILeaseID(t *testing.T) {
+	t.Parallel()
 	label := regexp.MustCompile(`^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$`)
 	longest := strings.Repeat("e", 32)
 	id := CILeaseID(longest, "uid-1", "git", 7, 0)
@@ -72,6 +74,7 @@ func TestCILeaseID(t *testing.T) {
 // while one waits, or starts within the grace; it is returned once its job
 // ended or nothing waits for it.
 func TestCILeaseHeld(t *testing.T) {
+	t.Parallel()
 	young, old := time.Minute, CIStartGrace+time.Minute
 	for _, tt := range []struct {
 		name    string
@@ -99,6 +102,7 @@ func TestCILeaseHeld(t *testing.T) {
 // A remote machine reaches the Git host only at a public https:// address
 // on port 443; an in-cluster one, the chart's default, turns remote CI off.
 func TestRemoteRunnerAddress(t *testing.T) {
+	t.Parallel()
 	const inCluster = "http://git.git.svc.cluster.local:3000"
 	for _, tt := range []struct {
 		name, url, publicURL string

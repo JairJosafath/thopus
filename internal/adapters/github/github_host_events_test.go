@@ -80,6 +80,7 @@ func (l *listener) received() []contract.Delivery {
 // contract against the fake GitHub, each subtest in an organization of its
 // own, whose webhook delivers to a listener of the subtest's own.
 func TestEventsContract(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	orgs := 0
 	contract.Events(t, contract.EventsEnv{
@@ -199,6 +200,7 @@ func (x hooked) wantOne(t *testing.T, from int, kind string, want ports.Event) {
 // back, the others' webhooks left alone, GitHub's ping, the deliveries the
 // contract doesn't cause, and an owner that is a user's account or neither.
 func TestEventsOnGitHub(t *testing.T) {
+	t.Parallel()
 	t.Run("the webhook asks for the events the operator reconciles on, as JSON", webhookAsks)
 	t.Run("it puts back what somebody changed on the webhook", webhookHeals)
 	t.Run("it removes its duplicates and leaves the others' webhooks alone", webhookDuplicates)
@@ -478,6 +480,7 @@ func signedBy(secret, kind string, body []byte) func(string) string {
 // TestParseEventSignature covers #79: the signature ParseEvent checks is
 // the one GitHub documents, and no other header or form of it passes.
 func TestParseEventSignature(t *testing.T) {
+	t.Parallel()
 	h, err := (Client{}).Host(ports.Config{Owner: "acme", Credentials: ports.Credentials{Token: hostToken}})
 	if err != nil {
 		t.Fatal(err)
@@ -516,6 +519,7 @@ func TestParseEventSignature(t *testing.T) {
 // fields that say what a delivery concerns and those beside them a reader
 // could take for them; where a case changes an example, its name says so.
 func TestParseEvent(t *testing.T) {
+	t.Parallel()
 	h, err := (Client{}).Host(ports.Config{Owner: "Codertocat", Credentials: ports.Credentials{Token: hostToken}})
 	if err != nil {
 		t.Fatal(err)
@@ -601,6 +605,7 @@ func TestParseEvent(t *testing.T) {
 			ports.Event{}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			if !json.Valid([]byte(c.body)) {
 				t.Fatalf("the payload is no JSON: %s", c.body)
 			}

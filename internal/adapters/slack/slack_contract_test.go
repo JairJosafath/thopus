@@ -58,6 +58,7 @@ func client(t *testing.T, ws *slacktest.Server, botToken, appToken string, opts 
 // with the two skips of decision 22. People post, edit and squat on a name
 // in the workspace itself, not through the adapter.
 func TestChatHostContract(t *testing.T) {
+	t.Parallel()
 	contract.ChatHost(t, contract.ChatHostEnv{
 		New: func(t *testing.T) contract.ChatServer {
 			t.Helper()

@@ -117,6 +117,7 @@ func (w *world) bump(t *testing.T, ref string) {
 // message and opened under its title, the description a person's with the
 // update's trailers.
 func TestUpdatePlansWhatTheOperatorPlans295(t *testing.T) {
+	t.Parallel()
 	w, p := updateWorld(t)
 	ctx := context.Background()
 	owner := w.provider().Spec.Owner
@@ -227,6 +228,7 @@ func resolved(t *testing.T, m *nocluster.Model, name, token string) modelfacts.R
 // pull request's description gives, the next update starts at its ref; one
 // at the Standard's ref opens nothing.
 func TestUpdateReadsTheRefBack295(t *testing.T) {
+	t.Parallel()
 	w, _ := updateWorld(t)
 	ctx := context.Background()
 	owner := w.provider().Spec.Owner
@@ -285,6 +287,7 @@ func TestUpdateReadsTheRefBack295(t *testing.T) {
 // #295: a Standard the history names no ref of is not updated unless -from
 // names one, and -from takes -container.
 func TestUpdateWithoutARef295(t *testing.T) {
+	t.Parallel()
 	w, _ := updateWorld(t)
 	ctx := context.Background()
 	owner := w.provider().Spec.Owner

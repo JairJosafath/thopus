@@ -27,6 +27,7 @@ import (
 )
 
 func TestTestEnvironmentsContract(t *testing.T) {
+	t.Parallel()
 	for _, hold := range []bool{false, true} {
 		f := &fake.TestEnvironments{Hold: hold}
 		envs := 0
@@ -45,6 +46,6 @@ func TestTestEnvironmentsContract(t *testing.T) {
 			env.Ready = func(_ *testing.T, e ports.Environment, id string) { f.Ready(e, id) }
 			name = "held"
 		}
-		t.Run(name, func(t *testing.T) { contract.TestEnvironments(t, env) })
+		t.Run(name, func(t *testing.T) { t.Parallel(); contract.TestEnvironments(t, env) })
 	}
 }

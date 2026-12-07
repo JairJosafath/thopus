@@ -42,6 +42,7 @@ import (
 // publish runs with or without the tools; only an install subtest skips when
 // its tool is not on PATH, and says so (#1702).
 func TestGiteaPackagesIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")

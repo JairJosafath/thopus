@@ -34,6 +34,7 @@ import (
 // condition's reason is NothingToDo (#72): every other reason the operator
 // writes there is a Task that ended done another way.
 func TestEndedWithNoChange(t *testing.T) {
+	t.Parallel()
 	succeeded := func(reason string) []metav1.Condition {
 		return []metav1.Condition{
 			{Type: "Progressing", Status: metav1.ConditionFalse, Reason: model.ReasonNothingToDo},
@@ -71,6 +72,7 @@ func TestEndedWithNoChange(t *testing.T) {
 // and model.MergedChange counts it by the Standard change's record. Another
 // reason is not, and a Task that says nothing of a Standard change has none.
 func TestMetricOfATaskDoneByItsStandardChange(t *testing.T) {
+	t.Parallel()
 	task := func(reason string, pull int32, change *factoryv1beta1.TaskStandardChange) *factoryv1beta1.Task {
 		return &factoryv1beta1.Task{Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskMerged, PullRequest: pull,
 			StandardChange: change,
@@ -106,6 +108,7 @@ func TestMetricOfATaskDoneByItsStandardChange(t *testing.T) {
 
 // #142: every fact the numbers read, from a Task that says each of them.
 func TestMetric(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 11, 9, 8, 0, 0, 0, time.UTC)
 	commits, cost := int32(2), int64(1250)
 	task := &factoryv1beta1.Task{
@@ -174,6 +177,7 @@ func TestMetric(t *testing.T) {
 // apimachinery and the business rules: nothing of controller-runtime or
 // client-go, and no other package of the module.
 func TestImports(t *testing.T) {
+	t.Parallel()
 	const module = "github.com/JairJosafath/thopus/"
 	pkg, err := build.ImportDir(".", 0)
 	if err != nil {

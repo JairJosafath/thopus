@@ -73,6 +73,7 @@ func credentials(r *http.Request) []string {
 // path, with that upstream's key the way it takes it, and with nothing the
 // client sent as a credential. No upstream gets another's key.
 func TestNamedUpstreamGetsItsOwnKeyAndNoOther(t *testing.T) {
+	t.Parallel()
 	claudeToken, openAIKey, geminiKey := rand.Text(), rand.Text(), rand.Text()
 	dir := t.TempDir()
 	writeKey(t, dir, OAuthTokenKey, claudeToken, then)
@@ -100,6 +101,7 @@ func TestNamedUpstreamGetsItsOwnKeyAndNoOther(t *testing.T) {
 			[]string{"Authorization: Bearer " + claudeToken}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if status, body := send(t, proxy, tt.path, clientKeys()); status != http.StatusOK {
 				t.Fatalf("status = %d (%s); want 200", status, body)
 			}
@@ -137,6 +139,7 @@ func TestNamedUpstreamGetsItsOwnKeyAndNoOther(t *testing.T) {
 // default upstream either, which would get another vendor's request with
 // Claude's key.
 func TestUnconfiguredUpstreamIsRefused(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	writeKey(t, dir, OAuthTokenKey, rand.Text(), then)
 	claude, openAI := newUpstream(t), newUpstream(t)
@@ -157,6 +160,7 @@ func TestUnconfiguredUpstreamIsRefused(t *testing.T) {
 // #58: a named upstream without its key yet answers 503, as the default
 // one does, and takes the key up when the file arrives, with no restart.
 func TestNamedUpstreamWaitsForItsKey(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	writeKey(t, dir, OAuthTokenKey, rand.Text(), then)
 	claude, openAI := newUpstream(t), newUpstream(t)
@@ -180,6 +184,7 @@ func TestNamedUpstreamWaitsForItsKey(t *testing.T) {
 }
 
 func TestParseUpstream(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		spec               string
 		name, url, auth, k string

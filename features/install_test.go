@@ -59,6 +59,7 @@ exit 1
 // Release workflow's, or the download is refused too; without cosign, or
 // without a signature at the origin, a notice says it wasn't checked (#1706).
 func TestInstallVerifiesTheDownload(t *testing.T) {
+	t.Parallel()
 	tools := t.TempDir()
 	for _, tool := range installTools {
 		p, err := exec.LookPath(tool)
@@ -98,6 +99,7 @@ func TestInstallVerifiesTheDownload(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				serve := map[string]string{
 					"/downloads/thopus-session-linux-amd64": binary,

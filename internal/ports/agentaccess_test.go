@@ -44,6 +44,7 @@ func (c checked) CheckAgentAccess() error { return c.err }
 // agent access. A host that can't say always mints; one that says it can't
 // gives its own reason, and any other failure of the check is CheckFailed.
 func TestAgentAccessState(t *testing.T) {
+	t.Parallel()
 	needsApp := &AgentAccessUnavailable{Reason: "NeedsGitHubApp", Message: "The Secret holds no App."}
 	for _, tt := range []struct {
 		name      string
@@ -63,6 +64,7 @@ func TestAgentAccessState(t *testing.T) {
 			"no route to host"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			available, reason, message := AgentAccessState(tt.access)
 			if available != tt.available || reason != tt.reason || message != tt.message {
 				t.Errorf("AgentAccessState() = %v, %s, %q; want %v, %s, %q", available, reason, message, tt.available,

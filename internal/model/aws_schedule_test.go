@@ -38,6 +38,7 @@ spec:
 `
 
 func TestAWSScheduleTSIsAJobFrameworkOfAWSStandard(t *testing.T) {
+	t.Parallel()
 	var schedule, standard *CatalogEntry
 	entries := chartCatalog(t)
 	for i := range entries {
@@ -66,6 +67,7 @@ func TestAWSScheduleTSIsAJobFrameworkOfAWSStandard(t *testing.T) {
 }
 
 func TestPlannerGuideStatesTheAWSScheduleCue(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"An idea that runs on a schedule on AWS (every night, every hour, a cron, EventBridge Scheduler) is a `job`",
@@ -80,6 +82,7 @@ func TestPlannerGuideStatesTheAWSScheduleCue(t *testing.T) {
 }
 
 func TestJobPlansOnAWSScheduleTS(t *testing.T) {
+	t.Parallel()
 	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- nightly-report runs every night on AWS, so it is a job on aws-schedule-ts\n",

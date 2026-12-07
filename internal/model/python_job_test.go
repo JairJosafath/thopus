@@ -38,6 +38,7 @@ spec:
 // #1595: k8s-manifests renders a Job, and python-cli is the Framework that
 // runs one; the chart's catalog takes a python-cli job with python-standard.
 func TestJobPlansOnPythonCLIOnKubernetes(t *testing.T) {
+	t.Parallel()
 	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	plan, err := ParsePlan(map[string]string{
 		PlanModelFile:   pythonJobPlan,

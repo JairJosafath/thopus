@@ -24,6 +24,7 @@ import (
 // TestTreeSub reads a template in a subdirectory of its repository (#35):
 // only the files below the path, by their paths relative to it.
 func TestTreeSub(t *testing.T) {
+	t.Parallel()
 	repo := tree(
 		"CLAUDE.md", "# church-ops",
 		"model/system.yaml", "kind: Problem",
@@ -47,6 +48,7 @@ func TestTreeSub(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, ok := repo.Sub(tt.dir)
 			if ok != tt.wantOK || !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("Sub(%q) = %v, %v; want %v, %v", tt.dir, got.Paths(), ok, tt.want.Paths(), tt.wantOK)

@@ -228,6 +228,7 @@ func TestRunPinsARemoteEnvironmentsCertificate(t *testing.T) {
 // certificate is the only root, checked for the one name it carries, not
 // skipped and redone by hand (CodeQL go/disabled-certificate-check, alert 27).
 func TestClientVerifiesThePinnedCertificate(t *testing.T) {
+	t.Parallel()
 	pinned, _, err := model.TestEnvCertificate(rand.Text())
 	if err != nil {
 		t.Fatal(err)
@@ -289,6 +290,7 @@ func TestRunRefusesATreeOverTheCap(t *testing.T) {
 
 // A tree that names a path outside it is refused, and nothing is written.
 func TestServeRefusesAPathOutsideTheTree(t *testing.T) {
+	t.Parallel()
 	token, parent := rand.Text(), t.TempDir()
 	work := filepath.Join(parent, "work")
 	if err := os.Mkdir(work, 0o755); err != nil {
@@ -321,6 +323,7 @@ func TestServeRefusesAPathOutsideTheTree(t *testing.T) {
 
 // A run with no lease for the environment says which variables it lacks.
 func TestRunWithoutALease(t *testing.T) {
+	t.Parallel()
 	var stdout, stderr bytes.Buffer
 	code := mainWith([]string{"run", "android", "--", "true"}, &stdout, &stderr, func(string) string { return "" })
 	if code != exitFailed || !strings.Contains(stderr.String(), "THOPUS_ENV_ANDROID_URL") {
@@ -331,6 +334,7 @@ func TestRunWithoutALease(t *testing.T) {
 // serve answers its readiness probe without a token, and won't start
 // without one.
 func TestServeHealthAndToken(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(&server{token: rand.Text(), work: t.TempDir()})
 	defer srv.Close()
 	resp, err := http.Get(srv.URL + "/healthz")
@@ -351,6 +355,7 @@ func TestServeHealthAndToken(t *testing.T) {
 // install copies the binary, executable, where the lease pod's init
 // container says.
 func TestInstall(t *testing.T) {
+	t.Parallel()
 	to := filepath.Join(t.TempDir(), "bin", "thopus-env")
 	var stderr bytes.Buffer
 	if code := mainWith([]string{"install", to}, &stderr, &stderr, os.Getenv); code != 0 {

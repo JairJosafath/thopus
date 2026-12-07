@@ -40,6 +40,7 @@ import (
 // volume, mounted where thopus-agent saves the run, and gives thopus-agent a minute to
 // save it when told to stop.
 func TestBuildSandboxHasTheCheckpointVolume(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -90,6 +91,7 @@ func TestBuildSandboxHasTheCheckpointVolume(t *testing.T) {
 // a name that class, and none gives the sandbox no volume, so a cluster
 // without a default class still schedules sandbox pods.
 func TestBuildSandboxCheckpointClass(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -103,6 +105,7 @@ func TestBuildSandboxCheckpointClass(t *testing.T) {
 		{class: NoCheckpointClass},
 	} {
 		t.Run("class "+tt.class, func(t *testing.T) {
+			t.Parallel()
 			sandbox, err := buildSandbox(sandboxRun{
 				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
 				status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
@@ -141,6 +144,7 @@ func TestBuildSandboxCheckpointClass(t *testing.T) {
 }
 
 func TestRunStateTellsACheckpointAndASuspension(t *testing.T) {
+	t.Parallel()
 	scheme := runtime.NewScheme()
 	if err := corev1.AddToScheme(scheme); err != nil {
 		t.Fatal(err)
@@ -184,6 +188,7 @@ func TestRunStateTellsACheckpointAndASuspension(t *testing.T) {
 			want: model.RunState{Started: true, Checkpoint: true, Suspended: true}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			objects := []client.Object{tt.sandbox}
 			if tt.withPod {
 				objects = append(objects, podOn(tt.sandbox))
@@ -238,6 +243,7 @@ func interruptedSandbox(name string) (*unstructured.Unstructured, *corev1.Pod) {
 // it now (#336, slice 9): the second suspend is not fresh, so the engine
 // counts no second resume.
 func TestSuspendRunCountsARunOnce(t *testing.T) {
+	t.Parallel()
 	const name = "add-crop-r1-implement"
 	sandbox, pod := interruptedSandbox(name)
 	failPatch := true
@@ -291,6 +297,7 @@ func TestSuspendRunCountsARunOnce(t *testing.T) {
 // The review of step 11: a suspended sandbox's run knows how long it has been
 // suspended, so it waits model.MaxSuspendWait at most for its old pod to go.
 func TestSuspendedRunKnowsWhenItWasSuspended(t *testing.T) {
+	t.Parallel()
 	const name = "add-crop-r1-implement"
 	sandbox, pod := interruptedSandbox(name)
 	suspendedAt := time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC)
@@ -317,6 +324,7 @@ func TestSuspendedRunKnowsWhenItWasSuspended(t *testing.T) {
 // would be none. One whose wait has a reason of its own (a pause, the cost
 // cap) is woken by that.
 func TestWaitForTheAgentLooksAgain(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC)
 	r := &TaskReconciler{Now: func() time.Time { return now }}
 	task := &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")}
@@ -333,6 +341,7 @@ func TestWaitForTheAgentLooksAgain(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			status := &factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskImplementing,
 				AgentBackAt: &metav1.Time{Time: now.Add(tt.back)}}
 			if got := r.wait(t.Context(), task, status, tt.step); got.RequeueAfter != tt.want {

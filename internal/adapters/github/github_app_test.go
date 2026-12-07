@@ -132,8 +132,10 @@ func appKey(t *testing.T, pkcs8 bool) (*rsa.PrivateKey, []byte) {
 }
 
 func TestGitHubTokenMintsAndKeepsAnAppToken(t *testing.T) {
+	t.Parallel()
 	for _, pkcs8 := range []bool{false, true} {
 		t.Run(fmt.Sprintf("pkcs8=%v", pkcs8), func(t *testing.T) {
+			t.Parallel()
 			key, pemKey := appKey(t, pkcs8)
 			clock := time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
 			now := func() time.Time { return clock }
@@ -171,6 +173,7 @@ func TestGitHubTokenMintsAndKeepsAnAppToken(t *testing.T) {
 // organisation gives a token that reaches no other repository, and each
 // repository of the installation gets its own token.
 func TestGitHubTokenIsScopedToTheRepository(t *testing.T) {
+	t.Parallel()
 	key, pemKey := appKey(t, false)
 	clock := time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
 	now := func() time.Time { return clock }
@@ -205,6 +208,7 @@ func TestGitHubTokenIsScopedToTheRepository(t *testing.T) {
 // expired goes when the next one is kept, so a rotated key or a deleted
 // target leaves nothing behind for good.
 func TestGitHubTokenEvictsExpiredTokens(t *testing.T) {
+	t.Parallel()
 	key, pemKey := appKey(t, false)
 	clock := time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
 	now := func() time.Time { return clock }
@@ -237,6 +241,7 @@ func TestGitHubTokenEvictsExpiredTokens(t *testing.T) {
 }
 
 func TestGitHubTokenRefusedMint(t *testing.T) {
+	t.Parallel()
 	key, pemKey := appKey(t, false)
 	other, _ := appKey(t, false)
 	for _, tc := range []struct {
@@ -254,6 +259,7 @@ func TestGitHubTokenRefusedMint(t *testing.T) {
 		{"repository without a name", "1234", "5678", pemKey, &key.PublicKey, "acme", `repository "acme" is not owner/name`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			app := &fakeGitHubApp{appID: "1234", installation: "5678", public: tc.public, now: time.Now}
 			server := httptest.NewServer(app)
 			t.Cleanup(server.Close)
@@ -272,6 +278,7 @@ func TestGitHubTokenRefusedMint(t *testing.T) {
 }
 
 func TestGitHubTokenWithoutAnApp(t *testing.T) {
+	t.Parallel()
 	_, pemKey := appKey(t, false)
 	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
@@ -289,6 +296,7 @@ func TestGitHubTokenWithoutAnApp(t *testing.T) {
 		{"nothing", nil, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got, err := Client{}.GitHubToken(context.Background(), server.URL, "acme/shop", tc.secret)
 			if err != nil || got != tc.want {
 				t.Errorf("GitHubToken() = %q, %v; want %q", got, err, tc.want)

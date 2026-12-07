@@ -37,6 +37,7 @@ import (
 // make helm-lint renders it with the chart's own Git host off, and make
 // validate-yaml checks it against the CRD.
 func TestGitHubProviderHasNoURLNorPool81(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	args := []string{"template", release, chartDir, "--namespace", releaseNS,
 		"--show-only", gitProvidersSource,

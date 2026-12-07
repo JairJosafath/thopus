@@ -30,9 +30,9 @@ import (
 )
 
 // #338: both harnesses built conform.
-func TestClaudeCode338(t *testing.T) { harnesstest.Run(t, claudecode.Harness{}) }
+func TestClaudeCode338(t *testing.T) { t.Parallel(); harnesstest.Run(t, claudecode.Harness{}) }
 
-func TestCodex338(t *testing.T) { harnesstest.Run(t, codex.Harness{}) }
+func TestCodex338(t *testing.T) { t.Parallel(); harnesstest.Run(t, codex.Harness{}) }
 
 // loose is Claude Code with the reviewer's boundary dropped: it gives the
 // reviewer Claude Code's implementer tools, or drops its boundaries.
@@ -63,6 +63,7 @@ func (l loose) Render(p method.Project) ([]harness.File, error) {
 // #338: a harness that drops the reviewer's boundary fails the suite, by its
 // grants or by its text.
 func TestDroppedBoundaryFails338(t *testing.T) {
+	t.Parallel()
 	for name, h := range map[string]loose{"the reviewer writes": {grants: true},
 		"the reviewer's boundaries are gone": {dropText: true}} {
 		problems := harnesstest.Check(h)
@@ -74,6 +75,7 @@ func TestDroppedBoundaryFails338(t *testing.T) {
 
 // #338: Codex's files, as its documentation says it reads them.
 func TestCodexFiles338(t *testing.T) {
+	t.Parallel()
 	files, err := codex.Harness{}.Render(harnesstest.Project())
 	if err != nil {
 		t.Fatal(err)
@@ -100,6 +102,7 @@ func TestCodexFiles338(t *testing.T) {
 // #337: a harness that lets the triager or the verifier change files fails
 // the suite: they change nothing on main.
 func TestTriagerAndVerifierChangeNothing337(t *testing.T) {
+	t.Parallel()
 	problems := strings.Join(harnesstest.Check(loose{grants: true}), "\n")
 	for _, role := range []string{"triager", "verifier"} {
 		if !strings.Contains(problems, "the "+role+" may start agents") {

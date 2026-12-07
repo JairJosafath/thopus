@@ -152,6 +152,7 @@ func find[T any, PT interface {
 // #268: modelfacts gives the webshop sample's orders-api its tree from the
 // objects alone; TestWebshopOrdersAPIRule gives its rule.
 func TestWebshopOrdersAPITree(t *testing.T) {
+	t.Parallel()
 	token := rand.Text()
 	s := readSample(t, token)
 	unit := find(t, s.units, "orders-api")
@@ -216,6 +217,7 @@ func TestWebshopOrdersAPITree(t *testing.T) {
 
 // #268: the rule the webshop sample's orders-api's main is protected with.
 func TestWebshopOrdersAPIRule(t *testing.T) {
+	t.Parallel()
 	s := readSample(t, rand.Text())
 	unit := find(t, s.units, "orders-api")
 	provider := find(t, s.objs.GitProviders, unit.Spec.GitProviderRef.Name)
@@ -250,6 +252,7 @@ func TestWebshopOrdersAPIRule(t *testing.T) {
 // #268: what is missing is named in the order the scaffold reads it, a
 // GitProvider's Secret too.
 func TestResolveNamesWhatIsMissing(t *testing.T) {
+	t.Parallel()
 	s := readSample(t, rand.Text())
 	s.objs.Secrets = nil
 	s.objs.Connectors = nil
@@ -301,12 +304,14 @@ func copyObjects(objs modelfacts.Objects) modelfacts.Objects {
 // Provider's config and the rule), done for each of the webshop sample's
 // Units, leaves every object as it was read.
 func TestScaffoldWritesNoListedObject314(t *testing.T) {
+	t.Parallel()
 	s := readSample(t, rand.Text())
 	before := copyObjects(s.objs)
 	now := time.Date(2026, 11, 14, 0, 0, 0, 0, time.UTC)
 	for i := range s.units {
 		unit := &s.units[i]
 		t.Run(unit.Name, func(t *testing.T) {
+			t.Parallel()
 			system := find(t, s.systems, unit.Spec.ProblemRef.Name)
 			res, missing := modelfacts.Resolve(unit, system, s.objs)
 			if len(missing) > 0 {
@@ -351,6 +356,7 @@ func TestScaffoldWritesNoListedObject314(t *testing.T) {
 // #268: a Unit without a Standard has no checks to require, so its
 // main is not protected.
 func TestNoStandardNoRule(t *testing.T) {
+	t.Parallel()
 	s := readSample(t, rand.Text())
 	unit := find(t, s.units, "orders-api").DeepCopy()
 	unit.Spec.StandardRef = nil
@@ -364,6 +370,7 @@ func TestNoStandardNoRule(t *testing.T) {
 // apimachinery, the business rules and the ports, with nothing of
 // controller-runtime or client-go below it.
 func TestImports(t *testing.T) {
+	t.Parallel()
 	const module = "github.com/JairJosafath/thopus/"
 	pkg, err := build.ImportDir(".", 0)
 	if err != nil {

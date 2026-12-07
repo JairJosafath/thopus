@@ -31,6 +31,7 @@ import (
 // whatever the Project chose, and with no license at all, where the factory
 // picks none.
 func TestOperatorHeadersNameTheScaffoldsLicense(t *testing.T) {
+	t.Parallel()
 	const (
 		boilerplate = "hack/boilerplate.go.txt"
 		apache      = "Licensed under the Apache License, Version 2.0"
@@ -50,6 +51,7 @@ func TestOperatorHeadersNameTheScaffoldsLicense(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			in, layers := loadCombo(t, "operator", []side{
 				{model.SideFramework, "go-kubebuilder"},
 				{model.SideStandard, "go-operator-standard"},

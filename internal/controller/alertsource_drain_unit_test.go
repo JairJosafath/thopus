@@ -142,6 +142,7 @@ func countSaid(comments []string, said string) int {
 // the settled day, so the next pass doesn't say it again (#64, decision 11).
 // No poll runs beside this drain, so only take's own settle can say it.
 func TestAlertDrainSaysYesterdaysFoldOnceAcrossAFailedStep(t *testing.T) {
+	t.Parallel()
 	u := newAlertDrainUnit(t)
 	day0 := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
 	u.clockAt(day0)
@@ -198,6 +199,7 @@ func TestAlertDrainSaysYesterdaysFoldOnceAcrossAFailedStep(t *testing.T) {
 // The clock is read for each alert a drain takes: one taken after midnight
 // counts on its own day, not on the day the drain began (#64).
 func TestAlertDrainCountsAnAlertTakenAfterMidnightOnItsDay(t *testing.T) {
+	t.Parallel()
 	u := newAlertDrainUnit(t)
 	late := time.Date(2026, 3, 1, 23, 59, 59, 0, time.UTC)
 	next := late.Add(2 * time.Second)
@@ -227,6 +229,7 @@ func TestAlertDrainCountsAnAlertTakenAfterMidnightOnItsDay(t *testing.T) {
 // after the last alert is taken makes the pass say that day's fold at its
 // end, not a pass later (#64).
 func TestAlertDrainSaysTheFoldOfADayThatEndedWhileTheDrainRan(t *testing.T) {
+	t.Parallel()
 	u := newAlertDrainUnit(t)
 	late := time.Date(2026, 3, 1, 23, 59, 59, 0, time.UTC)
 	u.clockAt(late.Add(-10 * time.Second))

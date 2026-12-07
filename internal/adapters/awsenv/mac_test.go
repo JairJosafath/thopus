@@ -54,6 +54,7 @@ func (w *world) mac(keepHours int) ports.Environment {
 // The contract every provider meets (T6), on a fake EC2 with a Mac's
 // dedicated hosts.
 func TestMacTestEnvironmentsContract(t *testing.T) {
+	t.Parallel()
 	w := newWorld()
 	contract.TestEnvironments(t, contract.TestEnvironmentsEnv{
 		Provider:    w.p,
@@ -68,6 +69,7 @@ func TestMacTestEnvironmentsContract(t *testing.T) {
 // tagged with the host, the end of its kept time and what of it the lease
 // carries (T11).
 func TestMacLaunchInputIsPlacedOnTheHost(t *testing.T) {
+	t.Parallel()
 	req := request(newWorld().mac(0), "add-share-sheet-r1-implement")
 	now := time.Date(2026, 11, 6, 9, 0, 0, 0, time.UTC)
 	in, err := MacLaunchInput(req, "sg-0123456789abcdef0", "h-0123456789abcdef0", 650_000, 24*time.Hour,
@@ -105,6 +107,7 @@ func TestMacLaunchInputIsPlacedOnTheHost(t *testing.T) {
 // lease waits while the host is scrubbed after the last machine, rather
 // than allocating another for 24 hours more (T11, step 9).
 func TestMacHostIsReusedAcrossLeases(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld()
 	env := w.mac(0)
@@ -159,6 +162,7 @@ func TestMacHostIsReusedAcrossLeases(t *testing.T) {
 // A lease allocates a host when every host kept is busy, and the oldest
 // free one is taken after.
 func TestMacAllocatesAHostWhenEveryHostIsBusy(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld()
 	env := w.mac(0)
@@ -190,6 +194,7 @@ func TestMacAllocatesAHostWhenEveryHostIsBusy(t *testing.T) {
 // once no machine is on it, on the poll that lists the leases; a lease past
 // a host's kept time allocates another (T11, step 9).
 func TestMacHostIsKeptForKeepHostHoursThenReleased(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld()
 	env := w.mac(48)
@@ -245,6 +250,7 @@ func TestMacHostIsKeptForKeepHostHoursThenReleased(t *testing.T) {
 // first on it, from its start; a lease on a host kept costs nothing until
 // the kept time is over, and its time past it after (T10, T11).
 func TestMacLeaseCostCountsTheHostsMinimum(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld()
 	env := w.mac(0)
@@ -290,6 +296,7 @@ func TestMacLeaseCostCountsTheHostsMinimum(t *testing.T) {
 // A Mac needs thopus-env's darwin build: a download address that names no
 // ${os} fails the lease before any host is allocated.
 func TestMacNeedsTheDarwinBuild(t *testing.T) {
+	t.Parallel()
 	w := newWorld()
 	w.p.toolsURL = "https://github.com/JairJosafath/thopus/releases/download/v0.31.0/thopus-env-linux-${arch}"
 	env := w.mac(0)
@@ -309,6 +316,7 @@ func TestMacNeedsTheDarwinBuild(t *testing.T) {
 // Deleting a Mac environment releases its hosts, which EC2 refuses within
 // 24 hours of their allocation: Release says when, and is asked again.
 func TestReleaseReleasesTheMacHosts(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld()
 	env := w.mac(0)
@@ -339,6 +347,7 @@ func TestReleaseReleasesTheMacHosts(t *testing.T) {
 // A Mac machine's lease, read back after a restart, keeps its cost: the
 // host's tags are on the machine.
 func TestMacLeaseCostSurvivesARestart(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld()
 	env := w.mac(0)

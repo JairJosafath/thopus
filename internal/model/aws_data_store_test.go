@@ -38,6 +38,7 @@ func dataStoreOn(connector, _, _ string) string {
 // Lambda or a task wires the dynamodb Connector, the planner names the Connector
 // on it for an AWS Unit that keeps data, and still none for a static site.
 func TestPlannerGuidePlansADynamoDBConnectorForAnAWSUnit(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"An AWS Unit that keeps data (orders, notes, anything it reads back later) names the `dynamodb` Connector in its `connectorRefs`",
@@ -92,9 +93,11 @@ func checkConnectorPlan(t *testing.T, namespace, model string) []Refusal {
 // every AWS Framework the Connector supports, and not on aws-static-site-ts,
 // whose type the Connector doesn't support (#1743).
 func TestAWSPlansWithADynamoDBConnectorValidate(t *testing.T) {
+	t.Parallel()
 
 	for name, tc := range awsConnectorPlans {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			model := tc.plan + dynamodbConnector(tc.namespace, tc.unit)
 			if got := checkConnectorPlan(t, tc.namespace, model); got != nil {
 				t.Errorf("the %s plan with a dynamodb Connector is refused: %v", name, got)
@@ -102,6 +105,7 @@ func TestAWSPlansWithADynamoDBConnectorValidate(t *testing.T) {
 		})
 	}
 	t.Run("aws-static-site-ts", func(t *testing.T) {
+		t.Parallel()
 		got := checkConnectorPlan(t, "bakery", staticSitePlan+dynamodbConnector("bakery", "bakery-site"))
 		found := false
 		for _, r := range got {
@@ -117,6 +121,7 @@ func TestAWSPlansWithADynamoDBConnectorValidate(t *testing.T) {
 // aws-* Frameworks and on postgres in the cluster, one Connector on the one
 // the Unit's Framework takes.
 func TestPlannerGuidePlansARelationalConnectorOnTheOneItsFrameworkTakes(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"goes on `rds` instead of `dynamodb` on the `aws-*` Frameworks and on `postgres` in the cluster",
@@ -134,8 +139,10 @@ func TestPlannerGuidePlansARelationalConnectorOnTheOneItsFrameworkTakes(t *testi
 // Framework with a Lambda or a task, and on postgres in the cluster; rds on a
 // cluster Framework is refused, since nothing there wires it (#1927).
 func TestPlansWithARelationalConnectorValidate(t *testing.T) {
+	t.Parallel()
 	for name, tc := range awsConnectorPlans {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			model := tc.plan + dataStoreOn("rds", tc.namespace, tc.unit)
 			if got := checkConnectorPlan(t, tc.namespace, model); got != nil {
 				t.Errorf("the %s plan with an rds Connector is refused: %v", name, got)
@@ -143,12 +150,14 @@ func TestPlansWithARelationalConnectorValidate(t *testing.T) {
 		})
 	}
 	t.Run("python-cli with postgres", func(t *testing.T) {
+		t.Parallel()
 		model := pythonJobPlan + dataStoreOn("postgres", "shop", "nightly-report")
 		if got := checkConnectorPlan(t, "shop", model); got != nil {
 			t.Errorf("the cluster job with a postgres Connector is refused: %v", got)
 		}
 	})
 	t.Run("python-cli with rds", func(t *testing.T) {
+		t.Parallel()
 		got := checkConnectorPlan(t, "shop", pythonJobPlan+dataStoreOn("rds", "shop", "nightly-report"))
 		found := false
 		for _, r := range got {

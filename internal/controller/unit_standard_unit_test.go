@@ -34,6 +34,7 @@ import (
 )
 
 func TestScaffoldedConnectors(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name    string
 		applied []string
@@ -44,6 +45,7 @@ func TestScaffoldedConnectors(t *testing.T) {
 			"postgres"}, want: []string{"kafka", "postgres", "redis"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := scaffoldedConnectors(&factoryv1beta1.UnitStatus{AppliedConnectors: tt.applied})
 			if !slices.Equal(got, tt.want) {
 				t.Errorf("scaffoldedConnectors() = %q, want %q", got, tt.want)
@@ -58,6 +60,7 @@ func TestScaffoldedConnectors(t *testing.T) {
 }
 
 func TestScaffoldInput(t *testing.T) {
+	t.Parallel()
 	unit := &factoryv1beta1.Unit{
 		ObjectMeta: objectMeta("webshop", "orders-api"),
 		Spec: factoryv1beta1.UnitSpec{
@@ -137,6 +140,7 @@ func TestScaffoldInput(t *testing.T) {
 // with one, so a repository falls back to the chart's registry, not to the
 // fixed GHCR name; with none given it falls back to the release's.
 func TestScaffoldedGitHubCheckRunsInTheOperatorsImage284(t *testing.T) {
+	t.Parallel()
 	github, err := model.CIByName(model.CIGitHubActions)
 	if err != nil {
 		t.Fatal(err)
@@ -160,6 +164,7 @@ func TestScaffoldedGitHubCheckRunsInTheOperatorsImage284(t *testing.T) {
 			{"none given", model.CIImages{}, model.DefaultCIImages()},
 		} {
 			t.Run(standard.name+", "+c.name, func(t *testing.T) {
+				t.Parallel()
 				unit := &factoryv1beta1.Unit{
 					ObjectMeta: objectMeta("webshop", "orders-api"),
 					Spec: factoryv1beta1.UnitSpec{
@@ -191,6 +196,7 @@ func TestScaffoldedGitHubCheckRunsInTheOperatorsImage284(t *testing.T) {
 }
 
 func TestNoLightCheck(t *testing.T) {
+	t.Parallel()
 	const tail = ", which make check-light on each change needs; CI keeps running the full check on every change " +
 		"until the Makefile has one"
 	const head = "CI can't change to run the full check only before a release: the repository's Makefile "
@@ -212,6 +218,7 @@ func TestNoLightCheck(t *testing.T) {
 			"is left out of this go-standard update and has no check-light target"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := noLightCheck(tc.s, tc.plan); got != head+tc.want+tail {
 				t.Errorf("noLightCheck =\n%s\nwant\n%s", got, head+tc.want+tail)
 			}
@@ -224,6 +231,7 @@ func TestNoLightCheck(t *testing.T) {
 // passed them: the bump pull request's files name the same Domains the
 // repository's docs/agents/domain/ holds (#1757, #1935).
 func TestStandardUpdateRendersWithScaffoldedDomains(t *testing.T) {
+	t.Parallel()
 	ci, err := model.HostCI(string(factoryv1beta1.GitProviderDefault))
 	if err != nil {
 		t.Fatal(err)
@@ -251,6 +259,7 @@ func TestStandardUpdateRendersWithScaffoldedDomains(t *testing.T) {
 			agents: "# Orders API\nThis system is about billing, webshop.\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			u := &standardUpdate{
 				r:      &UnitReconciler{},
 				unit:   unit,

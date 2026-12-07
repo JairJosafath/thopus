@@ -24,6 +24,7 @@ import (
 // measure-and-improve, step 6: the runs go repetition by repetition, so a
 // Benchmark stopped early compared its variants on the same goals.
 func TestBenchmarkRuns(t *testing.T) {
+	t.Parallel()
 	got := BenchmarkRuns(2, []string{"a", "b"}, 2)
 	want := []BenchmarkRun{
 		{"a", 0, 1}, {"b", 0, 1}, {"a", 1, 1}, {"b", 1, 1},
@@ -48,6 +49,7 @@ func TestBenchmarkRuns(t *testing.T) {
 
 // The 95% Wilson interval, against published values.
 func TestWilson(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		k, n        int
 		lo, hi, pct int
@@ -68,6 +70,7 @@ func TestWilson(t *testing.T) {
 
 // One variant is ahead only when the intervals don't overlap.
 func TestCompareVariants(t *testing.T) {
+	t.Parallel()
 	if got := CompareVariants([]VariantRate{{"a", NewRate(0, 0)}, {"b", NewRate(0, 0)}}); got != "No run has finished yet." {
 		t.Errorf("nothing finished: %q", got)
 	}

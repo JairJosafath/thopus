@@ -35,6 +35,7 @@ import (
 // readiness probe, a Service of the name DATABASE_URL uses, and the password
 // only from Secret <container>-postgres, for the database and for the app.
 func TestPostgresRunsOnKubernetes(t *testing.T) {
+	t.Parallel()
 	_, result := renderCombo(t, "service", []side{
 		{model.SideFramework, "python-fastapi"},
 		{model.SideCompute, "small"},
@@ -64,6 +65,7 @@ func TestPostgresRunsOnKubernetes(t *testing.T) {
 
 // TestPasswordLiteralsFindsThem checks the check above can fail (#1471).
 func TestPasswordLiteralsFindsThem(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, manifest string
 		want           bool
@@ -76,6 +78,7 @@ func TestPasswordLiteralsFindsThem(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			found, err := passwordLiterals([]byte(c.manifest))
 			if err != nil {
 				t.Fatal(err)

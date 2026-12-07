@@ -31,6 +31,7 @@ import (
 // repositories reads each of them, writes none, and reaches no repository
 // it doesn't name; it runs out within the hour.
 func TestReadAccess418(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	gh.AddOrg("acme")
 	secret, _ := agentsSecret(gh, "acme", agentPermissions())
@@ -82,6 +83,7 @@ func TestReadAccess418(t *testing.T) {
 // TestRepositoryActionsSecret418 covers #418: a repository's own secret is
 // sealed with the repository's key, made and then replaced.
 func TestRepositoryActionsSecret418(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	gh.AddOrg("acme")
 	h, err := (Client{}).Host(ports.Config{URL: gh.URL(), Owner: "acme", Credentials: ports.Credentials{Token: hostToken}})

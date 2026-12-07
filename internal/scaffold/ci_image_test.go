@@ -50,6 +50,7 @@ type imageJobs struct {
 // no image in the input, as hack/render and the operator do, and with images
 // named, which the render takes instead.
 func TestGitHubCheckFallsBackToAPinnedImage263(t *testing.T) {
+	t.Parallel()
 	github, err := model.CIByName(model.CIGitHubActions)
 	if err != nil {
 		t.Fatal(err)
@@ -69,6 +70,7 @@ func TestGitHubCheckFallsBackToAPinnedImage263(t *testing.T) {
 				{"images named", named, named},
 			} {
 				t.Run(standard+" with "+checks+", "+c.name, func(t *testing.T) {
+					t.Parallel()
 					in, layers := loadCombo(t, typ, sides, checks)
 					in.CI, in.CIImages = github, c.images
 					layer := layers[slices.IndexFunc(layers, func(l Layer) bool { return l.Name == standard })]

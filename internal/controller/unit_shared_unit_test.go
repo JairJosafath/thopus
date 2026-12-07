@@ -33,6 +33,7 @@ import (
 // milestones and tags only, and files them under its label and folder, so
 // two Units' v1.0.0 stand side by side as orders/v1.0.0 and catalog/v1.0.0.
 func TestUnitViewOfASharedRepository270(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	const owner = "shop"
 	host := portsfake.New()

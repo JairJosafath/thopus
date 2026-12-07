@@ -60,6 +60,7 @@ func (l *logCapture) text() string {
 // (subtype file_share) is a person's message, so a command typed with a
 // file is read; the other subtypes stay dropped.
 func TestFileShareIsAMessage(t *testing.T) {
+	t.Parallel()
 	event := func(subtype string) event {
 		return event{Type: "message", Subtype: subtype, Channel: "C0000001", User: "U0000001", Text: "approve",
 			TS: "1700000000.000100"}
@@ -90,6 +91,7 @@ func TestFileShareIsAMessage(t *testing.T) {
 // parse is dropped with a log line and a count, and the line holds no part
 // of the frame; the socket goes on.
 func TestUnreadableFrameIsLoggedAndCounted(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	logs := &logCapture{}
 	ctx := logr.NewContext(t.Context(), logs.logger())
@@ -140,6 +142,7 @@ func TestUnreadableFrameIsLoggedAndCounted(t *testing.T) {
 // TestSocketOriginHasNoPath covers #234: the Origin of the socket's
 // handshake is the scheme and host of the API address, not the address.
 func TestSocketOriginHasNoPath(t *testing.T) {
+	t.Parallel()
 	x := newWorkspace(t)
 	if _, err := x.c.Sync(t.Context(), "", 0); err != nil {
 		t.Fatal(err)
@@ -191,6 +194,7 @@ func formsOf(t *testing.T) (*Client, func() url.Values) {
 // of one too long for blocks does the same. An edit has to clear what the
 // message held, so it sends the empty array.
 func TestPostWithoutMrkdwnSendsNoBlocks(t *testing.T) {
+	t.Parallel()
 	c, last := formsOf(t)
 	ctx := t.Context()
 	tooLong := strings.Repeat("a", maxSectionText*(maxBlocks+1))
@@ -232,6 +236,7 @@ func TestPostWithoutMrkdwnSendsNoBlocks(t *testing.T) {
 // request, not a token Slack refuses; the other codes of a refused token
 // stay refused, which #251's per-invitee classification relies on.
 func TestMissingArgsIsNoRefusedToken(t *testing.T) {
+	t.Parallel()
 	for code, refused := range map[string]bool{"missing_args": false, "invalid_auth": true, "not_authed": true,
 		"account_inactive": true, "token_revoked": true, "token_expired": true, "not_allowed_token_type": true,
 		"channel_not_found": false} {
@@ -259,6 +264,7 @@ func TestMissingArgsIsNoRefusedToken(t *testing.T) {
 // TestRetryAfterIsClamped covers #234: a Retry-After of more seconds than a
 // time.Duration holds is clamped, never overflowed into a negative wait.
 func TestRetryAfterIsClamped(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		header string
 		want   time.Duration
@@ -298,6 +304,7 @@ func fill(f *feed, from, n int) {
 // maxBuffered messages, an add drops the oldest without copying the
 // buffer, which was an allocation of the whole buffer on every add.
 func TestFullBufferDoesNotCloneOnEveryAdd(t *testing.T) {
+	t.Parallel()
 	f := newFeed()
 	defer f.close()
 	fill(f, 0, maxBuffered)
@@ -328,6 +335,7 @@ func TestFullBufferDoesNotCloneOnEveryAdd(t *testing.T) {
 // the buffer dropped reads from the oldest message kept, and Sync logs how
 // many messages it missed.
 func TestReaderToldWhenMessagesWereLost(t *testing.T) {
+	t.Parallel()
 	x := newWorkspace(t)
 	logs := &logCapture{}
 	ctx := logr.NewContext(t.Context(), logs.logger())

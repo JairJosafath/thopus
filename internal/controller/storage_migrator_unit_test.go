@@ -38,10 +38,12 @@ import (
 // rewrites a CRD at strategy None against a real API server; with every kind
 // at v1beta1 alone (#1963), envtest has no conversion webhook to wait on.
 func TestStorageMigratorWaitsForTheWebhookOnlyWhereItConverts(t *testing.T) {
+	t.Parallel()
 	for strategy, wantAsked := range map[apiextensionsv1.ConversionStrategyType]int{
 		apiextensionsv1.WebhookConverter: 3, apiextensionsv1.NoneConverter: 0,
 	} {
 		t.Run(string(strategy), func(t *testing.T) {
+			t.Parallel()
 			ctx := context.Background()
 			crd := &apiextensionsv1.CustomResourceDefinition{
 				ObjectMeta: metav1.ObjectMeta{Name: "people.factory.thopus.io"},

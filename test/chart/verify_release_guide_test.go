@@ -43,6 +43,7 @@ const (
 // sample the guide applies is the Problem and the Crew it waits on; and the
 // script parses.
 func TestVerifyReleaseFollowsTheGuidesProblem(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..")
 	commands := guideCommands(t, readFile(t, root, "docs", "getting-started", "quickstart.md"), guideProblemSection)
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
@@ -142,6 +143,7 @@ func TestVerifyReleaseFollowsTheGuidesProblem(t *testing.T) {
 // what the stand-in plans on the chart's catalog: the Framework and the
 // Deployment the guide names, and a Unit it releases (#1083).
 func TestStandInReleasesOnTheChartsCatalog(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..")
 	var values struct {
 		Catalog struct {
@@ -202,6 +204,7 @@ func TestStandInReleasesOnTheChartsCatalog(t *testing.T) {
 // for loops included; one that did failed v0.24.0's check once the
 // operator's copy was there first (#1271).
 func TestVerifyReleaseMakesNoSharedPullSecret(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..")
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
 	install := verifyReleaseStep(t, workflow, "Install the chart")
@@ -385,6 +388,7 @@ func readFile(t *testing.T, root string, path ...string) string {
 // can't pass Verify Release at the first Task. A Crew that releases is
 // followed to its release run.
 func TestVerifyReleaseFailsAStandInThatStoppedReleasing(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..")
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
 	step := verifyReleaseStep(t, workflow, verifyProblemStep)
@@ -433,6 +437,7 @@ esac
 	}
 	for _, c := range cases {
 		t.Run(c.tag+"/tagReleases="+c.tagReleases, func(t *testing.T) {
+			t.Parallel()
 			cmd := exec.Command("bash", "-eo", "pipefail", script)
 			cmd.Dir = guide
 			cmd.Env = append(os.Environ(), "KUBECTL="+kubectl, "TAG="+c.tag, "RUNNER_TEMP="+t.TempDir(),

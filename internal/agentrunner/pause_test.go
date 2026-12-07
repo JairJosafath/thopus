@@ -61,6 +61,7 @@ func annotationsFile(t *testing.T, path string, annotations map[string]string) {
 }
 
 func TestPauseGuard(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	unpaused := filepath.Join(dir, "unpaused")
 	annotationsFile(t, unpaused, map[string]string{"factory.thopus.io/task": "add-crop"})
@@ -81,6 +82,7 @@ func TestPauseGuard(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			stopped := filepath.Join(t.TempDir(), pausedFile)
 			var stdout, stderr bytes.Buffer
 			code := PauseGuardMain([]string{"--annotations", tt.annotations, "--stopped", stopped},
@@ -100,6 +102,7 @@ func TestPauseGuard(t *testing.T) {
 }
 
 func TestParseAnnotations(t *testing.T) {
+	t.Parallel()
 	got := parseAnnotations([]byte("a=\"1\"\n" + PauseAnnotation + "=\"line one\\nline \\\"two\\\"\"\nbroken\nb=unquoted\n"))
 	if got["a"] != "1" || got[PauseAnnotation] != "line one\nline \"two\"" || len(got) != 2 {
 		t.Errorf("parseAnnotations() = %q, want a and the Go-quoted pause", got)
@@ -418,6 +421,7 @@ func (a *scriptedAgent) Run(_ context.Context, dir, prompt string) (string, erro
 // checkpoint at the check; the resumed run's first fix session, a fresh
 // one, is told why the earlier one stopped.
 func TestUnavailableDuringTheCheckFixTellsTheResumedFix(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	checkpoints := t.TempDir()
 	job := testJob(t, url, RoleImplement, 1)
@@ -486,6 +490,7 @@ func resumeUnavailable(t *testing.T, url, checkpoints, onModel string) (args, pr
 // A pause asked while the check runs kills the check; the run stops with a
 // clean checkpoint at its check, which runs again on resume.
 func TestPauseKillsARunningCheckThatRunsAgainOnResume(t *testing.T) {
+	t.Parallel()
 	shortPause(t, time.Minute)
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	checkpoints, marker := t.TempDir(), filepath.Join(t.TempDir(), "check-started")
@@ -522,6 +527,7 @@ func TestPauseKillsARunningCheckThatRunsAgainOnResume(t *testing.T) {
 // Between agent calls thopus-agent stops at its next one: a pause asked before
 // the run's session starts it not.
 func TestPauseBeforeTheSessionStartsNone(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	job := testJob(t, url, RoleImplement, 1)
 	job.CheckpointDir, job.PodInfoDir = t.TempDir(), t.TempDir()
@@ -624,6 +630,7 @@ func TestPauseBeforeTheResumedSessionKeepsItsKindAndModel(t *testing.T) {
 // check too (#1995): the run stops with a clean checkpoint, not blocked, and
 // the check runs again on resume.
 func TestPauseKillsTheBaseCheckOfABlockedSession(t *testing.T) {
+	t.Parallel()
 	shortPause(t, time.Minute)
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	checkpoints, marker := t.TempDir(), filepath.Join(t.TempDir(), "base-check-started")

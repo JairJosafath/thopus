@@ -87,6 +87,7 @@ func standInCLI(t *testing.T, h Harness, scene string, code int) (agent Agent, a
 // the CLI's words; and an unavailable service is told from the agent's own
 // failure.
 func TestEveryHarnessMeetsTheContract(t *testing.T) {
+	t.Parallel()
 	const prompt = "Add the handler.\nRead AGENTS.md first."
 	for _, h := range harnesses {
 		c, ok := harnessContracts[h.Name]
@@ -95,6 +96,7 @@ func TestEveryHarnessMeetsTheContract(t *testing.T) {
 			continue
 		}
 		t.Run(h.Name, func(t *testing.T) {
+			t.Parallel()
 			if !c.cli {
 				scriptedContract(t, h)
 				return
@@ -200,6 +202,7 @@ func containsRun(s, run []string) bool {
 // AgentFor picks what thopus-agent picked before the table (#58, step 1):
 // nothing a sandbox runs changed.
 func TestAgentFor(t *testing.T) {
+	t.Parallel()
 	env := func(vars map[string]string) func(string) string {
 		return func(name string) string { return vars[name] }
 	}
@@ -232,6 +235,7 @@ func TestAgentFor(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			job := job
 			job.Harness = tt.harness
 			got := AgentFor(job, env(tt.vars), tt.self)
@@ -243,6 +247,7 @@ func TestAgentFor(t *testing.T) {
 }
 
 func TestJobFromEnvRefusesAHarnessThatIsNone(t *testing.T) {
+	t.Parallel()
 	vars := map[string]string{EnvRole: RoleImplement, EnvRepoURL: "http://git/o/r.git", EnvBranch: "task/1",
 		EnvGoal: "g", EnvHarness: "copilot"}
 	_, err := JobFromEnv(func(name string) string { return vars[name] })

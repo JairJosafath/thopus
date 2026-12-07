@@ -23,6 +23,7 @@ import (
 )
 
 func TestNormalTriage(t *testing.T) {
+	t.Parallel()
 	got := NormalTriage(Triage{Decision: " Ready ", Reason: " clear ",
 		Criteria: []string{"- [ ] Rejects an empty order", "", "* [x]  A test\ncovers it ", "[ ] plain box", "  "}})
 	want := Triage{Decision: TriageReady, Reason: "clear",
@@ -51,6 +52,7 @@ func TestNormalTriage(t *testing.T) {
 
 // #92: a triager's risk is "high" or nothing, whatever it wrote.
 func TestNormalTriageRisk(t *testing.T) {
+	t.Parallel()
 	for risk, want := range map[string]string{"high": RiskHigh, " High ": RiskHigh, "HIGH": RiskHigh,
 		"": "", "low": "", "medium": "", "very high": "", "none": ""} {
 		if got := NormalTriage(Triage{Decision: TriageReady, Risk: risk}).Risk; got != want {
@@ -60,6 +62,7 @@ func TestNormalTriageRisk(t *testing.T) {
 }
 
 func TestTriageProblem(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		d    Triage
@@ -78,6 +81,7 @@ func TestTriageProblem(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := TriageProblem(7, tt.d)
 			if tt.want == "" && got != "" || tt.want != "" && !strings.Contains(got, tt.want) {
 				t.Errorf("TriageProblem() = %q, want %q", got, tt.want)
@@ -91,6 +95,7 @@ const riskComment = "\n\nLabelled risk/high: a mistake in this change would be c
 	"asks of the change is the Crew's to say, in an approval rule that names the label."
 
 func TestPlanTriage(t *testing.T) {
+	t.Parallel()
 	proposed := []string{LabelProposed, "kind/bug"}
 	open := func(body string) TriageIssue { return TriageIssue{Number: 7, Body: body, Labels: proposed} }
 	ready := Triage{Decision: TriageReady, Reason: "Clear enough.", Criteria: []string{"Rejects an empty order"}}
@@ -170,6 +175,7 @@ func TestPlanTriage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := PlanTriage("api-7-triage", tt.issue, tt.d)
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("PlanTriage() =\n%+v\nwant\n%+v", got, tt.want)
@@ -179,6 +185,7 @@ func TestPlanTriage(t *testing.T) {
 }
 
 func TestWithAcceptanceCriteria(t *testing.T) {
+	t.Parallel()
 	two := []string{"Rejects an empty order", "A test covers it"}
 	tests := []struct {
 		name, body, want string
@@ -195,6 +202,7 @@ func TestWithAcceptanceCriteria(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := WithAcceptanceCriteria(tt.body, two)
 			if got != tt.want {
 				t.Errorf("WithAcceptanceCriteria() = %q, want %q", got, tt.want)
@@ -208,6 +216,7 @@ func TestWithAcceptanceCriteria(t *testing.T) {
 }
 
 func TestTriageFailedComment(t *testing.T) {
+	t.Parallel()
 	if got := TriageFailedComment("api-7-triage", "no decision", 1); !strings.Contains(got,
 		"stays status/proposed; the Crew triages it again (try 1 of 3 failed)") {
 		t.Errorf("TriageFailedComment() = %q", got)
@@ -219,6 +228,7 @@ func TestTriageFailedComment(t *testing.T) {
 }
 
 func TestNextTriage(t *testing.T) {
+	t.Parallel()
 	on := func(proposed []ProposedIssue, tasks ...TriageTask) TriageFacts {
 		return TriageFacts{On: true, UnitReady: true, Proposed: proposed, Tasks: tasks}
 	}
@@ -256,6 +266,7 @@ func TestNextTriage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTriage("api", tt.facts)
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("NextTriage() = %+v, want %+v", got, tt.want)
@@ -265,6 +276,7 @@ func TestNextTriage(t *testing.T) {
 }
 
 func TestCrewStepAddTriage(t *testing.T) {
+	t.Parallel()
 	idle := CrewStep{Phase: CrewIdle, Message: "No ready issues"}
 	idle.AddTriage(TriageStep{Start: &TriageStart{Issue: 4, Task: "api-4-triage"}})
 	if idle.Phase != CrewWorking || idle.Message != "No ready issues; starting Triage Task api-4-triage for issue #4" {
@@ -283,6 +295,7 @@ func TestCrewStepAddTriage(t *testing.T) {
 }
 
 func TestTriageStep(t *testing.T) {
+	t.Parallel()
 	done := func(result *RunResult) RunState { return RunState{Started: true, Done: true, Result: result} }
 	ready := &Triage{Decision: "Ready", Reason: "clear", Criteria: []string{"It works"}}
 	tests := []struct {
@@ -316,6 +329,7 @@ func TestTriageStep(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || !strings.Contains(got.Message, tt.message) {
 				t.Errorf("NextTaskStep() = %+v, want %s with %q", got, tt.want, tt.message)
@@ -325,6 +339,7 @@ func TestTriageStep(t *testing.T) {
 }
 
 func TestStandInTriage(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		issue string
 		want  string

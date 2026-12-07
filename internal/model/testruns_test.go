@@ -22,6 +22,7 @@ import (
 )
 
 func TestTestRunBranch(t *testing.T) {
+	t.Parallel()
 	id := LeaseID("devices", "add-share-sheet-r1-implement")
 	if got := TestRunEndpoint(id); got != "git:thopus-env/"+id {
 		t.Errorf("TestRunEndpoint = %q", got)
@@ -44,6 +45,7 @@ func TestTestRunBranch(t *testing.T) {
 // request whose MAC the lease's token makes over everything it asks for,
 // and whose files are the ones it names (T12, T5).
 func TestCheckTestRun(t *testing.T) {
+	t.Parallel()
 	const token, lease, commit = "K4GK5QSQHY34QRMZKSABRKPR27", "devices-0123456789", "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567"
 	app, tests := []byte("an app"), []byte("its tests")
 	good := NewTestRunRequest(token, lease, commit, "instrumentation", "app-debug.apk", app, "app-debug-androidTest.apk", tests)
@@ -69,6 +71,7 @@ func TestCheckTestRun(t *testing.T) {
 		{"no commit", func(r *TestRunRequest, _, _ *[]byte, _ *string) { r.Commit = "HEAD" }, "is no commit"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			r, a, b, tok := good, app, tests, token
 			tt.mutate(&r, &a, &b, &tok)
 			if err := CheckTestRun(tok, lease, r, a, b); err == nil || !strings.Contains(err.Error(), tt.says) {
@@ -79,6 +82,7 @@ func TestCheckTestRun(t *testing.T) {
 }
 
 func TestCheckTestRunFiles(t *testing.T) {
+	t.Parallel()
 	if err := CheckTestRunFiles("xctest", "Shop.ipa", 10, "ShopTests.zip", 10); err != nil {
 		t.Errorf("an XCTest run = %v", err)
 	}
@@ -104,6 +108,7 @@ func TestCheckTestRunFiles(t *testing.T) {
 }
 
 func TestDeviceFarmCostMilliUSD(t *testing.T) {
+	t.Parallel()
 	for minutes, want := range map[float64]int64{0: 0, -1: 0, 1: 170, 12.5: 2125, 0.001: 1} {
 		if got := DeviceFarmCostMilliUSD(minutes); got != want {
 			t.Errorf("DeviceFarmCostMilliUSD(%v) = %d, want %d", minutes, got, want)
@@ -112,6 +117,7 @@ func TestDeviceFarmCostMilliUSD(t *testing.T) {
 }
 
 func TestTestRunResultOf(t *testing.T) {
+	t.Parallel()
 	for word, want := range map[string]string{"PASSED": TestRunPassed, "FAILED": TestRunFailed, "WARNED": TestRunWarned,
 		"ERRORED": TestRunErrored, "STOPPED": TestRunStopped, "SKIPPED": TestRunSkipped, "PENDING": "", "": "",
 		"SOMETHING_NEW": TestRunErrored} {
@@ -124,6 +130,7 @@ func TestTestRunResultOf(t *testing.T) {
 // A report reads the same where the agent and the reviewer see it: the
 // outcome, each device and each test that didn't pass.
 func TestTestRunSummary(t *testing.T) {
+	t.Parallel()
 	r := TestRunReport{Environment: "devices", Commit: "0a1b2c3d4e5f60718293", Type: "instrumentation",
 		Result: TestRunFailed, URL: "https://us-west-2.console.aws.amazon.com/devicefarm/home#/mobile/projects/p/runs/r",
 		Counters: TestRunCounters{Total: 13, Passed: 12, Failed: 1},
@@ -164,6 +171,7 @@ func TestTestRunSummary(t *testing.T) {
 }
 
 func TestTestEnvRemoteMembers(t *testing.T) {
+	t.Parallel()
 	for member, want := range map[string]bool{TestEnvMemberAWS: true, TestEnvMemberDeviceFarm: true,
 		TestEnvMemberLocal: false} {
 		if TestEnvRemote(member) != want {

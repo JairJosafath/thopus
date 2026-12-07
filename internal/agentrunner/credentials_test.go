@@ -190,6 +190,7 @@ func TestWatchCredentials418(t *testing.T) {
 // or empty) is no credential, and the files' trailing newlines are not
 // part of it.
 func TestReadCredentials418(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if _, _, ok := ReadCredentials(dir); ok {
 		t.Error("read credentials from an empty folder")

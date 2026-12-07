@@ -36,6 +36,7 @@ import (
 // deleting either twice is no error. Like TestGiteaIntegration; the
 // organization goes when the test ends.
 func TestGiteaActionsIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")

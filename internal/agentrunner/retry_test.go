@@ -24,6 +24,7 @@ import (
 )
 
 func TestTransientGitError(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		msg  string
 		want bool
@@ -46,6 +47,7 @@ func TestTransientGitError(t *testing.T) {
 }
 
 func TestRetryTransient(t *testing.T) {
+	t.Parallel()
 	delays := []time.Duration{time.Millisecond, time.Millisecond}
 	unreachable := errors.New("fatal: unable to access 'http://gitea/x/': Couldn't connect to server")
 
@@ -78,6 +80,7 @@ func TestRetryTransient(t *testing.T) {
 }
 
 func TestNetworkRetryWaitsOutAGiteaRestart(t *testing.T) {
+	t.Parallel()
 	// A Gitea pod restarting on a pulled image takes a few minutes.
 	var total time.Duration
 	for _, d := range networkRetryDelays {

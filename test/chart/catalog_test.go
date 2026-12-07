@@ -56,6 +56,7 @@ const (
 // chart doesn't. A GitProvider an older chart made as a Helm hook is taken
 // over, not re-created.
 func TestSeedAppliesTheCatalogInPlace(t *testing.T) {
+	t.Parallel()
 	helm, env, assets := startEnv(t)
 	cs := kubernetes.NewForConfigOrDie(env.Config)
 	dyn := dynamic.NewForConfigOrDie(env.Config)
@@ -358,6 +359,7 @@ func getObject(
 // TestSeedImageHasCatalogScript checks that the seed image puts catalog.sh
 // next to the seed, where seed.sh calls it, and that its build context lets it in.
 func TestSeedImageHasCatalogScript(t *testing.T) {
+	t.Parallel()
 	for file, want := range map[string]string{
 		"Dockerfile":              "COPY --chmod=0755 hack/seed/catalog.sh /usr/local/bin/catalog.sh\n",
 		"Dockerfile.dockerignore": "!hack/seed/catalog.sh\n",

@@ -41,6 +41,7 @@ var hostToken = rand.Text()
 // of its own. A check is reported as Actions reports a job, a check run, and
 // a release is made as a release run makes it.
 func TestGitHostContract(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	orgs := 0
 	contract.GitHost(t, contract.GitHostEnv{
@@ -85,12 +86,14 @@ func TestGitHostContract(t *testing.T) {
 // where the API is, a user's own repositories, an owner that is neither, and
 // a wrong token.
 func TestGitHostOnGitHub(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gh := githubtest.New(t, "ada", hostToken)
 	gh.AddOrg("acme")
 	creds := ports.Credentials{Token: hostToken}
 
 	t.Run("github.com's API is api.github.com, an Enterprise Server's is under /api/v3", func(t *testing.T) {
+		t.Parallel()
 		for url, want := range map[string]string{
 			"":                           "https://api.github.com",
 			"https://github.com":         "https://api.github.com",
@@ -116,6 +119,7 @@ func TestGitHostOnGitHub(t *testing.T) {
 	})
 
 	t.Run("an owner and a token are required", func(t *testing.T) {
+		t.Parallel()
 		if _, err := (Client{}).GitHost(ports.Config{Credentials: creds}); err == nil {
 			t.Error("no owner went through")
 		}
@@ -125,6 +129,7 @@ func TestGitHostOnGitHub(t *testing.T) {
 	})
 
 	t.Run("the token's user gets a repository of its own", func(t *testing.T) {
+		t.Parallel()
 		h, err := (Client{}).GitHost(ports.Config{URL: gh.URL(), Owner: "ada", Credentials: creds})
 		if err != nil {
 			t.Fatal(err)
@@ -139,6 +144,7 @@ func TestGitHostOnGitHub(t *testing.T) {
 	})
 
 	t.Run("an owner that is neither an organization nor the token's user is refused, saying so", func(t *testing.T) {
+		t.Parallel()
 		h, _ := (Client{}).GitHost(ports.Config{URL: gh.URL(), Owner: "someone-else", Credentials: creds})
 		_, err := h.EnsureRepository(ctx, "notes", "")
 		if err == nil || !strings.Contains(err.Error(), "someone-else is neither an organization the token may "+
@@ -152,6 +158,7 @@ func TestGitHostOnGitHub(t *testing.T) {
 	})
 
 	t.Run("a wrong token fails with GitHub's words", func(t *testing.T) {
+		t.Parallel()
 		h, _ := (Client{}).GitHost(ports.Config{URL: gh.URL(), Owner: "acme",
 			Credentials: ports.Credentials{Token: "wrong"}})
 		if _, err := h.EnsureRepository(ctx, "shop", ""); err == nil || !strings.Contains(err.Error(), "Bad credentials") {
@@ -167,6 +174,7 @@ func TestGitHostOnGitHub(t *testing.T) {
 // TestGitHostRefsOnGitHub covers the default branch's pushes before any
 // rule, a commit's tree and annotated tags (#74).
 func TestGitHostRefsOnGitHub(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gh := githubtest.New(t, "ada", hostToken)
 	gh.AddOrg("acme")
@@ -186,6 +194,7 @@ func TestGitHostRefsOnGitHub(t *testing.T) {
 	}
 
 	t.Run("pushes the default branch: on its head, not on a moved base, not an empty change", func(t *testing.T) {
+		t.Parallel()
 		sha, err := h.PushDefaultBranch(ctx, repo, head, scaffold.Tree{"a.txt": {Data: []byte("a\n")}}, nil, "Add a.txt", author)
 		if err != nil {
 			t.Fatal(err)
@@ -204,6 +213,7 @@ func TestGitHostRefsOnGitHub(t *testing.T) {
 	})
 
 	t.Run("a commit's tree, and none for a commit it doesn't have", func(t *testing.T) {
+		t.Parallel()
 		tree, err := h.CommitTree(ctx, repo, head)
 		if err != nil || len(tree) != 40 || tree == head {
 			t.Errorf("CommitTree() = %q, %v; want a tree's id", tree, err)
@@ -214,6 +224,7 @@ func TestGitHostRefsOnGitHub(t *testing.T) {
 	})
 
 	t.Run("a tag is annotated, names its commit and is never moved", func(t *testing.T) {
+		t.Parallel()
 		if err := h.CreateTag(ctx, repo, "v1.0.0", head, "Release v1.0.0"); err != nil {
 			t.Fatal(err)
 		}
@@ -241,6 +252,7 @@ func TestGitHostRefsOnGitHub(t *testing.T) {
 // #335: the issue comments the lead runtime's markers are, as GitHub
 // stamps them, every page of them.
 func TestIssueCommentsContract(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	orgs := 0
 	contract.IssueComments(t, contract.IssueCommentsEnv{
@@ -262,6 +274,7 @@ func TestIssueCommentsContract(t *testing.T) {
 }
 
 func TestIssuesContract(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	orgs := 0
 	contract.Issues(t, contract.IssuesEnv{
@@ -287,6 +300,7 @@ func TestIssuesContract(t *testing.T) {
 // can't see (#76): pull requests among the issues, lists longer than a page,
 // and the note that marks an exclusive label.
 func TestIssuesOnGitHub(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gh := githubtest.New(t, "ada", hostToken)
 	gh.AddOrg("acme")
@@ -305,6 +319,7 @@ func TestIssuesOnGitHub(t *testing.T) {
 	}
 
 	t.Run("lists leave pull requests out and read every page", func(t *testing.T) {
+		t.Parallel()
 		gh.AddPullRequest("acme", "shop", "A pull request")
 		for n := range 130 {
 			if _, err := h.CreateIssue(ctx, repo, fmt.Sprintf("Issue %d", n), "", []string{"kind/bug"}, 0); err != nil {
@@ -320,6 +335,7 @@ func TestIssuesOnGitHub(t *testing.T) {
 	})
 
 	t.Run("an exclusive label replaces its scope's others and keeps the rest; a plain one adds", func(t *testing.T) {
+		t.Parallel()
 		issue, err := h.CreateIssue(ctx, repo, "Labelled", "", []string{"status/ready", "kind/bug"}, 0)
 		if err != nil {
 			t.Fatal(err)
@@ -336,6 +352,7 @@ func TestIssuesOnGitHub(t *testing.T) {
 	})
 
 	t.Run("a label a person described keeps their words when its scope turns exclusive", func(t *testing.T) {
+		t.Parallel()
 		labels[2].Exclusive = true
 		if err := h.EnsureLabels(ctx, repo, labels); err != nil {
 			t.Fatal(err)
@@ -364,6 +381,7 @@ func TestIssuesOnGitHub(t *testing.T) {
 // TestIssueNotesOnGitHub covers what a comment, an assignment and a
 // milestone's edits leave on the host (#76).
 func TestIssueNotesOnGitHub(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	gh := githubtest.New(t, "ada", hostToken)
 	gh.AddOrg("acme")
@@ -377,6 +395,7 @@ func TestIssueNotesOnGitHub(t *testing.T) {
 	}
 
 	t.Run("a comment and an assignment reach the issue", func(t *testing.T) {
+		t.Parallel()
 		issue, err := h.CreateIssue(ctx, repo, "Talked about", "", nil, 0)
 		if err != nil {
 			t.Fatal(err)
@@ -402,6 +421,7 @@ func TestIssueNotesOnGitHub(t *testing.T) {
 	})
 
 	t.Run("a milestone's description and title change, its due date stays", func(t *testing.T) {
+		t.Parallel()
 		due := time.Date(2030, 1, 7, 12, 0, 0, 0, time.UTC)
 		made, err := h.CreateMilestone(ctx, repo, "v0.1.0", "First", due)
 		if err != nil {
@@ -431,6 +451,7 @@ func sortedCopy(in []string) []string {
 // contract.NoCluster against the fake GitHub, each subtest in an
 // organization of its own, a check reported as Actions reports a job.
 func TestNoClusterContract(t *testing.T) {
+	t.Parallel()
 	gh := githubtest.New(t, "ada", hostToken)
 	orgs := 0
 	contract.NoCluster(t, contract.NoClusterEnv{

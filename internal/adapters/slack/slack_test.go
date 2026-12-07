@@ -111,6 +111,7 @@ func wantIDs(t *testing.T, what string, events []ports.ChatEvent, want ...string
 // TestDecode covers #155: what Slack sends is read as its writer typed it
 // (decision 6): the entities last, so one typed in the text makes no link.
 func TestDecode(t *testing.T) {
+	t.Parallel()
 	tests := []struct{ name, in, want string }{
 		{"plain", "status", "status"},
 		{"the three entities", "changes: a &lt; b &amp;&amp; c &gt; d", "changes: a < b && c > d"},
@@ -138,6 +139,7 @@ func TestDecode(t *testing.T) {
 // TestSyncDecodesText covers #155: a person's message reaches the port as
 // they typed it, the entities, a labelled link and a mention decoded.
 func TestSyncDecodesText(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	since := sync0(t, x.c, "").Next
 	x.post(t, x.specs, "changes: a &lt; b, see <https://docs.example/a?x=1&amp;y=2|the doc>, ask <@"+x.ada+">", "")
@@ -152,6 +154,7 @@ func TestSyncDecodesText(t *testing.T) {
 // Sync, never opens a socket (decision 7); the first Sync opens one, and
 // the next uses it.
 func TestSocketOpenedBySyncAlone(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	ctx := t.Context()
 	id, err := x.c.Send(ctx, x.specs, ports.ChatMessage{Text: "Spec: dark mode"})
@@ -181,6 +184,7 @@ func TestSocketOpenedBySyncAlone(t *testing.T) {
 // TestSyncDropsDeliverySentTwice covers #155: an envelope Slack sends again
 // with an event_id already seen is acknowledged and dropped (decision 8).
 func TestSyncDropsDeliverySentTwice(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	since := sync0(t, x.c, "").Next
 	said := x.post(t, x.specs, "approve", "")
@@ -196,6 +200,7 @@ func TestSyncDropsDeliverySentTwice(t *testing.T) {
 // that arrives after a newer one is still read once, since a token is a
 // position in the buffer and not a time (decision 8).
 func TestSyncReadsALateMessage(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	since := sync0(t, x.c, "").Next
 	older, deliver, err := x.ws.PostHeld(x.alerts, x.ada, "retry", "")
@@ -223,6 +228,7 @@ func TestSyncReadsALateMessage(t *testing.T) {
 // each reader gets every message once, each Sync a channel's oldest first.
 // Slack promises no order of delivery, so two Syncs may not be in order.
 func TestSyncReadersWithTheirOwnSince(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	bob := x.ws.NewUser("bob")
 	for _, room := range []string{x.specs, x.alerts} {
@@ -335,6 +341,7 @@ func syncUntil(t *testing.T, c *Client, since string, n int) ([]ports.ChatEvent,
 // then reaches it and is read once, and a Sync does not wait behind the
 // redial while the old socket serves.
 func TestSyncDialsAgainAfterDisconnect(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	since := sync0(t, x.c, "").Next
 	before := x.post(t, x.specs, "status", "")
@@ -381,6 +388,7 @@ func TestSyncDialsAgainAfterDisconnect(t *testing.T) {
 // never from before the buffer's floor, so a message the token had read
 // before a restart does not come again (the review's B1).
 func TestReopenAfterARestartReadsNothingTwice(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	since := sync0(t, x.c, "").Next
 	said := x.post(t, x.specs, "approve", "")
@@ -415,6 +423,7 @@ func TestReopenAfterARestartReadsNothingTwice(t *testing.T) {
 // other Chat, whose first Sync came after it, is not given it (the
 // re-review's N-a).
 func TestForeignTokenWhileAnEventIsOnItsWay(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	since := sync0(t, x.c, "").Next
 	x.post(t, x.specs, "status", "")
@@ -489,6 +498,7 @@ func answerOf(ch <-chan ports.ChatSync, release func()) ports.ChatSync {
 // so a newer token of before the restart, on the same Client, is not given
 // again what it read then (the re-review's R1).
 func TestSyncDuringTheFirstCatchUpWaitsForIt(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	older := sync0(t, x.c, "").Next
 	said := x.post(t, x.specs, "approve", "")
@@ -506,6 +516,7 @@ func TestSyncDuringTheFirstCatchUpWaitsForIt(t *testing.T) {
 // rooms stand once it is read: the fresh Chat is not given what was said
 // before (the re-review's R1).
 func TestFirstSyncDuringTheFirstCatchUp(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	older := sync0(t, x.c, "").Next
 	said := x.post(t, x.specs, "approve", "")
@@ -548,6 +559,7 @@ func reopenWaits(t *testing.T, x rooms, c *Client, since string) ports.ChatSync 
 // so a fresh Chat's first Sync during the next reopen's catch-up waits for
 // it (the confirming review's C1).
 func TestSocketDropsDuringItsCatchUp(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	older := sync0(t, x.c, "").Next
 	said := x.post(t, x.specs, "approve", "")
@@ -566,6 +578,7 @@ func TestSocketDropsDuringItsCatchUp(t *testing.T) {
 // Sync while a redial after Slack's disconnect holds the dial (the
 // confirming review's N1).
 func TestSyncDuringAReopensCatchUpWaitsForIt(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	since := sync0(t, x.c, "").Next
 	x.ws.Disconnect("")
@@ -589,6 +602,7 @@ func TestSyncDuringAReopensCatchUpWaitsForIt(t *testing.T) {
 // during the next reopen's catch-up waits for it (the confirming review's
 // N1).
 func TestFailedRedialCatchUpLeavesNoSocketCaught(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	since := sync0(t, x.c, "").Next
 	x.ws.Revoke(x.botToken, "groups:read")
@@ -605,6 +619,7 @@ func TestFailedRedialCatchUpLeavesNoSocketCaught(t *testing.T) {
 // reported by the socket's host, never by its address, whose ticket is the
 // one-use credential of the app's event stream (the review's S3).
 func TestSocketDialErrorHoldsNoTicket(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	x.ws.RefuseDials(1)
 	_, err := x.c.Sync(t.Context(), "", 0)
@@ -623,6 +638,7 @@ func TestSocketDialErrorHoldsNoTicket(t *testing.T) {
 // delivered is dropped by that ID alone, even where its message's key would
 // not drop it (decision 8).
 func TestReceiveDropsAnEventIDSeen(t *testing.T) {
+	t.Parallel()
 	c, err := New(ports.ChatConfig{Address: "http://slack.invalid/api", Token: rand.Text()})
 	if err != nil {
 		t.Fatal(err)
@@ -646,6 +662,7 @@ func TestReceiveDropsAnEventIDSeen(t *testing.T) {
 // TestCatchUpReadsEveryPage covers #155: the catch-up reads every page of
 // the bot's channels, of a channel's history and of a thread's replies.
 func TestCatchUpReadsEveryPage(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	since := sync0(t, x.c, "").Next
 	x.c.Close()
@@ -674,6 +691,7 @@ func TestCatchUpReadsEveryPage(t *testing.T) {
 // without a word is opened again by the next Sync, which reads what was
 // said while it was closed.
 func TestSyncOpensAgainAfterTheSocketDrops(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	since := sync0(t, x.c, "").Next
 	x.ws.Disconnect("")
@@ -691,6 +709,7 @@ func TestSyncOpensAgainAfterTheSocketDrops(t *testing.T) {
 // each channel's history and the replies of its threads after the token's
 // time, and nothing the token had read, nor the bot's own.
 func TestSyncCatchesUpAfterARestart(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	ctx := t.Context()
 	since := sync0(t, x.c, "").Next
@@ -738,6 +757,7 @@ func TestSyncCatchesUpAfterARestart(t *testing.T) {
 // channel the bot is not in, is a ChatAliasTakenError naming it
 // (decision 4).
 func TestEnsureRoomNameTaken(t *testing.T) {
+	t.Parallel()
 	w := newWorkspace(t)
 	w.ws.Squat(aliasSpecs)
 	_, err := w.c.EnsureRoom(t.Context(), ports.ChatRoomSpec{Alias: aliasSpecs, Name: "specs"})
@@ -755,6 +775,7 @@ func TestEnsureRoomNameTaken(t *testing.T) {
 // ports.ErrChatScopeMissing, naming the scope (decision 9), for the bot
 // token and for the app-level token.
 func TestScopeMissing(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		scope string
 		call  func(ctx context.Context, x rooms) error
@@ -792,6 +813,7 @@ func TestScopeMissing(t *testing.T) {
 		}},
 	} {
 		t.Run(tt.scope, func(t *testing.T) {
+			t.Parallel()
 			x := newRooms(t)
 			x.ws.Revoke(x.botToken, tt.scope)
 			x.ws.Revoke(x.appToken, tt.scope)
@@ -816,6 +838,7 @@ func newWorkspaceClient(x rooms) *Client {
 // TestCredentialRefused covers #155: a token Slack doesn't know is
 // ports.ErrChatCredentialRefused, for Sync too.
 func TestCredentialRefused(t *testing.T) {
+	t.Parallel()
 	w := newWorkspace(t)
 	refused := client(t, w.ws, "x"+w.botToken, w.appToken)
 	if _, err := refused.Sync(t.Context(), "", 0); !errors.Is(err, ports.ErrChatCredentialRefused) {
@@ -833,6 +856,7 @@ func TestCredentialRefused(t *testing.T) {
 // TestReactNeedsAName covers #155: a key the adapter has no emoji name for
 // is an error, never a guess, and reaches no Slack call.
 func TestReactNeedsAName(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	id, err := x.c.Send(t.Context(), x.specs, ports.ChatMessage{Text: "Spec"})
 	if err != nil {
@@ -860,6 +884,7 @@ func TestReactNeedsAName(t *testing.T) {
 // breaks where it is longer than a block takes; an edit without mrkdwn
 // leaves no blocks.
 func TestPostIsMrkdwn(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	post := model.ChatPost{Title: "Spec: a < b", Body: []string{strings.Repeat("word ", 500),
 		strings.Repeat("more ", 500)}, Links: []model.ChatLink{{Text: "UI", URL: "https://ui.example/?a=1&b=2"}}}
@@ -902,6 +927,7 @@ func TestPostIsMrkdwn(t *testing.T) {
 // mrkdwn is verbatim, so that Slack reads no mention and no channel in them
 // (the review's S2).
 func TestPostMentionsNobody(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	post := model.ChatPost{Title: "@channel urgent: @here, @everyone, see #general"}
 	if _, err := x.c.Send(t.Context(), x.specs, ports.ChatMessage{Text: post.Text(),
@@ -929,6 +955,7 @@ func TestPostMentionsNobody(t *testing.T) {
 // refuses a section whose mrkdwn is not verbatim, which the adapter must
 // never send, and takes the same section verbatim (the re-review's N-d).
 func TestFakeRefusesASectionNotVerbatim(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	section := func(verbatim bool) url.Values {
 		blocks, err := json.Marshal([]map[string]any{{"type": "section",
@@ -949,6 +976,7 @@ func TestFakeRefusesASectionNotVerbatim(t *testing.T) {
 // TestRateLimited covers #155: a 429 is made again after the wait Slack
 // asks for.
 func TestRateLimited(t *testing.T) {
+	t.Parallel()
 	w := newWorkspace(t, WithRetries(3, time.Second))
 	w.ws.RateLimit(2)
 	if _, err := w.c.WhoAmI(t.Context()); err != nil {
@@ -965,6 +993,7 @@ func TestRateLimited(t *testing.T) {
 // or took no token. A member ID the workspace has no member for is
 // user_not_found, as on Slack.
 func TestInviteRefusedOrUnreachable(t *testing.T) {
+	t.Parallel()
 	x := newRooms(t)
 	ghost := "U0GHOST00"
 	err := x.c.Invite(t.Context(), x.specs, ghost)
@@ -1005,6 +1034,7 @@ func TestInviteRefusedOrUnreachable(t *testing.T) {
 		{status: http.StatusServiceUnavailable, code: "user_not_found"},
 	} {
 		t.Run(fmt.Sprintf("%d %s", tt.status, tt.code), func(t *testing.T) {
+			t.Parallel()
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(tt.status)

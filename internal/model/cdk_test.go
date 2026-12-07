@@ -37,6 +37,7 @@ func cdkReader(framework string) func(string) ([]byte, error) {
 // TestParseCDKAssembly reads the trimmed make dist of each AWS Framework at
 // both tiers (docs/plans/done/aws-deploy.md, decision 10).
 func TestParseCDKAssembly(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		framework, stack, asset string
 		// missing are the template's parameters with no default.
@@ -56,6 +57,7 @@ func TestParseCDKAssembly(t *testing.T) {
 	for _, tt := range tests {
 		for _, tier := range []string{DeployTierDevelopment, DeployTierProduction} {
 			t.Run(tt.framework+"/"+tier, func(t *testing.T) {
+				t.Parallel()
 				a, err := ParseCDKAssembly(tier, cdkReader(tt.framework))
 				if err != nil {
 					t.Fatal(err)
@@ -134,6 +136,7 @@ func checkCDKAssets(t *testing.T, env CDKEnv, framework, asset string, s CDKStac
 }
 
 func TestParseCDKAssemblyErrors(t *testing.T) {
+	t.Parallel()
 	files := map[string]string{
 		"production.manifest.json": `{"artifacts":{
 			"b":{"type":"aws:cloudformation:stack","environment":"aws://111122223333/us-east-2",
@@ -191,6 +194,7 @@ func TestParseCDKAssemblyErrors(t *testing.T) {
 }
 
 func TestCDKEnv(t *testing.T) {
+	t.Parallel()
 	cn := CDKEnv{Partition: "aws-cn", Account: "1", Region: "cn-north-1"}
 	if got := cn.Substitute("arn:${AWS::Partition}:iam::${AWS::AccountId}:role/r-${AWS::Region}"); got != "arn:aws-cn:iam::1:role/r-cn-north-1" {
 		t.Errorf("Substitute = %s", got)
@@ -213,6 +217,7 @@ func TestCDKEnv(t *testing.T) {
 // a Fargate stack's image goes to the bootstrap's ECR repository of its
 // qualifier, tagged the digest's hex, as the image-publishing role.
 func TestCDKImageCopy(t *testing.T) {
+	t.Parallel()
 	for param, want := range map[string]string{"": CDKDefaultQualifier,
 		"/cdk-bootstrap/hnb659fds/version": "hnb659fds", "/cdk-bootstrap/custom1/version": "custom1"} {
 		if got, err := CDKQualifier(param); err != nil || got != want {
@@ -257,6 +262,7 @@ func TestCDKImageCopy(t *testing.T) {
 }
 
 func TestCDKChangeSetParameters(t *testing.T) {
+	t.Parallel()
 	params := []CDKParameter{{Name: "AlertEmail", HasDefault: true}, {Name: "BootstrapVersion", HasDefault: true},
 		{Name: "CertificateArn"}, {Name: "Other"}}
 	set, missing := CDKChangeSetParameters(params,
@@ -268,6 +274,7 @@ func TestCDKChangeSetParameters(t *testing.T) {
 }
 
 func TestCloudFormationStackTags(t *testing.T) {
+	t.Parallel()
 	got := CloudFormationStackTags(map[string]string{"thopus:container": "search", CloudFormationTagVersion: "old"},
 		"ns/search", "production", "v1.0.0", 2)
 	want := map[string]string{"thopus:container": "search", "thopus.io/app": "ns/search",
@@ -289,6 +296,7 @@ func TestCloudFormationStackTags(t *testing.T) {
 }
 
 func TestCDKToken(t *testing.T) {
+	t.Parallel()
 	for _, v := range []string{"v1.2.3", "1.0.0-rc.1+build", "-x--y-", ".", "V9_ü", "a-2e"} {
 		tok, err := CDKClientRequestToken(v, "0a1b2c3d")
 		if err != nil {
@@ -351,6 +359,7 @@ func cfnPattern(s string, name bool) bool {
 // TestCloudFormationDeployState covers docs/plans/done/aws-deploy.md, decision 7:
 // the newest event's token gives the version, the stack status the phase.
 func TestCloudFormationDeployState(t *testing.T) {
+	t.Parallel()
 	tok := func(v string) string {
 		s, err := CDKClientRequestToken(v, "0a1b2c3d")
 		if err != nil {
@@ -481,6 +490,7 @@ func TestCloudFormationDeployState(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := CloudFormationDeployState(tt.stacks, tt.wanted); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("got %+v\nwant %+v", got, tt.want)
 			}

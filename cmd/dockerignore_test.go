@@ -40,6 +40,7 @@ var goBuild = regexp.MustCompile(`\bgo build\b([^;&|\n]*)`)
 // go.mod) from the repository root, against its Dockerfile.dockerignore or
 // else the root .dockerignore, and matches with the library Docker itself uses.
 func TestDockerContextHasEmbeddedFiles(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatal(err)
@@ -194,6 +195,7 @@ func embedFiles(t *testing.T, root string, targets []string) []string {
 // its own, NAME.dockerignore, which Docker reads only for a build from the
 // root with -f; a source that is a folder or a pattern is left out.
 func TestDockerContextHasCopiedFiles(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatal(err)
