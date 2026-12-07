@@ -64,7 +64,7 @@ const (
 	chartDir   = "../../dist/chart"
 )
 
-//nolint:paralleltest // the subtests set the same two Secrets in the Gitea namespace of one API server
+//nolint:paralleltest // the subtests set the same two Secrets in one namespace of one API server
 func TestKeepSecretsHook(t *testing.T) {
 	t.Parallel()
 	helm := os.Getenv("HELM")
