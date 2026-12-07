@@ -33,7 +33,7 @@
 set -euo pipefail
 
 # The release this script installs. hack/release.sh bumps it with the chart.
-VERSION=${THOPUS_VERSION:-0.32.0}
+VERSION=${THOPUS_VERSION:-0.33.0}
 THOPUS_HOME=${THOPUS_HOME:-$HOME/.thopus}
 CLUSTER=${THOPUS_CLUSTER_NAME:-thopus-quickstart}
 PROJECT=${THOPUS_PROJECT:-webshop}
