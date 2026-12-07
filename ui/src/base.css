@@ -242,7 +242,7 @@ p {
 .facts {
   display: grid;
   grid-template-columns: 100px minmax(0, 1fr);
-  gap: 9px 12px;
+  gap: var(--space-8) 12px;
   margin: 14px 0 0;
   font-size: 13px;
 }
@@ -254,6 +254,9 @@ p {
 .facts dd {
   min-width: 0;
   margin: 0;
+  /* A long image, URL or model name breaks rather than running past the card
+     on a phone (#496). */
+  overflow-wrap: anywhere;
 }
 
 /* A Crew's routes by label, in the order the operator tries them. */

@@ -653,7 +653,7 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 10px 24px;
+  gap: var(--space-12) 24px;
   margin-bottom: 14px;
 }
 
@@ -905,7 +905,7 @@
 
 [data-density='compact'] .side,
 [data-density='compact'] .shell-columns {
-  gap: 10px;
+  gap: var(--space-12);
 }
 
 [data-density='compact'] .shell-page {
@@ -913,7 +913,7 @@
 }
 
 [data-density='compact'] .facts {
-  gap: 6px 10px;
+  gap: 6px var(--space-12);
 }
 
 [data-density='compact'] .nav-link {
@@ -931,7 +931,7 @@
 [data-density='compact'] .dash,
 [data-density='compact'] .work,
 [data-density='compact'] .object-tab {
-  gap: 10px;
+  gap: var(--space-12);
 }
 
 [data-density='compact'] .area-head {
