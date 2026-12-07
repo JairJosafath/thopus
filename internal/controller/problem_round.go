@@ -409,6 +409,10 @@ func (r *ProblemReconciler) currentModel(ctx context.Context, problem *factoryv1
 	for _, c := range units.Items {
 		current.ProblemUnits = append(current.ProblemUnits, c.Name)
 	}
+	if current.Preferences, err = r.problemPreferences(ctx, problem); err != nil {
+		return current, err
+	}
+	current.Layout = current.Preferences.Layout
 	return current, nil
 }
 

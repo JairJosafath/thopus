@@ -256,6 +256,8 @@ func (r *ProblemReconciler) tend(ctx context.Context, problem *factoryv1beta1.Pr
 		return att, time.Time{}, err
 	}
 	att = model.WithNeedsYou(att, behind)
+	// A learned preference waits for the person's yes whatever the mode.
+	att = model.WithNeedsYou(att, waitingPreferences(problem))
 	held, err := r.heldTargets(ctx, problem)
 	if err != nil {
 		return att, time.Time{}, err

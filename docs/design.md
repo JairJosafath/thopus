@@ -1608,8 +1608,8 @@ no planner and no repository, and its phase is `HandWritten`. Whether it has
 an idea is fixed at creation (CEL), and prompts, releases and request
 sources need one. A Problem names the Domains it is about in
 `spec.domainRefs`, and may carry `displayName`, `description`, a `layout`
-(`monorepo` or `multirepo`) and `preferences` for later steps to read. It
-owns its Units: deleting it deletes them.
+(`monorepo` or `multirepo`) and `preferences` (below). It owns its Units:
+deleting it deletes them.
 
 - **One more writer of the model.** `spec.idea` is immutable; `spec.prompts`
   lists at most 50 follow-ups, and appending to a full list retires the
@@ -1658,6 +1658,31 @@ owns its Units: deleting it deletes them.
   and the runner clones it read-only and quotes the slice in every role's
   prompt. A round adds or rewrites context and removes none; removal comes
   with reshape.
+- **Preferences, stated and learned** (`docs/plans/ontology.md`, step 6;
+  #504). What the person states lives in the CRDs: the Problem's
+  `spec.layout` and `spec.preferences`, else its Project's, the namespace's
+  defaults. They reach the planner as `model/preferences.yaml` and a
+  *Preferences* section of `problem.md`. **The layout is typed because
+  thopus acts on it:** `monorepo`, the default, puts the Problem's new Units
+  of one stack (GitProvider, Standard, Deployment) in one repository, each
+  in a folder named after it: beside the Units of its stack already in
+  folders, else in a repository named after the Problem, else, when that
+  holds another stack, `<problem>-<unit>`. `multirepo` gives each new Unit
+  a repository of its own. A new Unit the plan leaves without a `place`
+  gets the layout's; a plan that gives one a place that breaks the layout
+  (a root under monorepo, a folder under multirepo, or a repository other
+  than its stack's) is refused. A Unit made before keeps its place. The
+  sentences are plain text the planner follows. **A learned preference
+  waits for the person's yes:** a round may propose up to three in
+  `plan/preferences.yaml`, each a sentence and its evidence; they wait in
+  `status.preferenceProposals`, each listed under `status.needsYou` (kind
+  `Preference`) whatever the autopilot. Only a round that takes a new prompt
+  may answer one, `yes` or `no` with the prompt quoted: a yes moves it to
+  `status.learnedPreferences`, which the planner reads beside the stated
+  ones, a no to `status.refusedPreferences` (the newest 50), and a proposal
+  resting on a refused one's evidence is refused. The layout changes only
+  when the person changes it. Without a cluster, `thopus plan` follows the
+  Problem's layout and sentences and keeps no learned ones.
 - **One app uses another's release, never its branch.** An issue's `uses:`
   names a related Unit; it turns ready once that app's release has
   settled and published something other apps install, a Go module, an npm

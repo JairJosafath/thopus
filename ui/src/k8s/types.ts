@@ -1332,8 +1332,17 @@ export interface ProblemRequest {
 /** Whether a Problem tends its handed-back work by itself: Off, Ask (decides and asks you) or On (applies). */
 export type ProblemAutopilot = 'Off' | 'Ask' | 'On'
 
-/** What a Problem's item is: a failed issue, a Task, Crew or Unit it made, or a request from GitHub. */
-export type ProblemItemKind = 'Issue' | 'Task' | 'Crew' | 'Unit' | 'Request'
+/** What a Problem's item is: a failed issue, a Task, Crew or Unit it made, a request from GitHub, or a preference the planner learned. */
+export type ProblemItemKind = 'Issue' | 'Task' | 'Crew' | 'Unit' | 'Request' | 'Preference'
+
+/** A preference the planner inferred from what the person accepted, rejected and re-prompted. */
+export interface ProblemPreference {
+  name: string
+  sentence: string
+  evidence?: string
+  round?: number
+  proposedAt?: string
+}
 
 /** An item the Problem leaves alone for now, as it may heal by itself, and when it acts if it hasn't. */
 export interface ProblemHealing {
@@ -1436,6 +1445,12 @@ export interface Problem extends K8sObject {
     needsYou?: ProblemNeedsYou[]
     /** How many items need the person in all; can exceed the listed ones. */
     needsYouWaiting?: number
+    /** The preferences the planner proposed and the person said yes to, oldest first. */
+    learnedPreferences?: ProblemPreference[]
+    /** The preferences the planner proposed that wait for the person's yes or no. */
+    preferenceProposals?: ProblemPreference[]
+    /** The proposals the person said no to, newest last. */
+    refusedPreferences?: ProblemPreference[]
     /** The GitHub issues taken as requests and still open, oldest first, at most 50. */
     requests?: ProblemRequest[]
     /** How many requests are open in all; can exceed the listed ones. */
