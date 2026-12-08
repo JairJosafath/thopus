@@ -80,6 +80,20 @@ _Shipped_ (#573). The breadcrumb and the drawer say _App_ (and _Part_) where
 they said _Problem_ (and _Unit_). With Advanced on, the Problem's full page
 shows instead.
 
+**Search or jump by role** (UI v2, step 9, #575). With a role chosen, the
+palette lists _Places_: the role's own places first, then every other role's,
+then today's areas no place opens (Overview, Loop, About); a place is
+also found by its area's old name (_needs_ finds _Decisions_, _work_ finds _Agents & models_). Its groups
+come in the role's order (the idea owner's apps and parts, the approver's
+actions and what waits on a person, the operator's crews, agents and tasks;
+the projects last), and among the entries a query finds, the role's own win a
+tie of kind of match ([src/model/search.ts](src/model/search.ts)). Outside
+Advanced an object is named in `words.ts`'s words (_App checkout_, _Part
+orders-api_) and a kind without a word (a Standard, a Compute, ...) is not
+found; with Advanced on, kinds and the Kubernetes area are. Every entry lands
+on a page the navigation also reaches (D4); answering a question in words is
+a later plan (decision 12).
+
 Each area fits its summary on a wide screen, in a grid of two or three
 columns that falls to one on a phone; what is more sits in a tab, a fold or
 the drawer. An area's tab, and the stage the Loop shows, are the address's
