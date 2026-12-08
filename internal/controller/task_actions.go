@@ -262,6 +262,9 @@ type runInput struct {
 	goal       string
 	// labels are the issue's, which may ask for test environments.
 	labels []string
+	// others are a triager's view of the repository's other issues
+	// (model.TriageOthers); nil for any other role.
+	others []model.TriageOther
 }
 
 // runInputs makes sure the Agent's credentials and the Unit's agent Git
@@ -362,7 +365,7 @@ func (r *TaskReconciler) sandboxRunOf(ctx context.Context, task *factoryv1beta1.
 		npmScope: repo.NpmScope, npmRegistry: repo.NpmRegistry, pypiIndex: repo.PyPIIndex,
 		npmSecret: npmSecret, pypiSecret: pypiSecret,
 		pullSecrets: r.SharedPullSecrets, modelProxyURL: r.sandboxModelProxy(agent),
-		environments: envs,
+		environments: envs, otherIssues: in.others,
 	}, nil
 }
 
@@ -823,7 +826,7 @@ func (r *TaskReconciler) dropRun(ctx context.Context, task *factoryv1beta1.Task,
 func runRecord(rec model.RunRecord) factoryv1beta1.TaskAgentRun {
 	out := factoryv1beta1.TaskAgentRun{Round: int32(rec.Round), Role: rec.Role, Sandbox: rec.Sandbox,
 		Agent: rec.Config.Agent, Harness: rec.Config.Harness, Model: rec.Config.Model,
-		EndedAt: metav1.NewTime(rec.EndedAt), SessionHandoffs: rec.SessionHandoffs,
+		Approach: rec.Config.Approach, EndedAt: metav1.NewTime(rec.EndedAt), SessionHandoffs: rec.SessionHandoffs,
 		Tokens: addTokens(nil, rec.Tokens)}
 	if c := rec.Context; c != nil {
 		out.Context = new(factoryv1beta1.TaskRunContext(*c))

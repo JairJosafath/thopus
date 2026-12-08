@@ -31,6 +31,7 @@ import (
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/engine"
 	"github.com/JairJosafath/thopus/internal/model"
+	"github.com/JairJosafath/thopus/internal/ports"
 )
 
 // The Plan, Triage and Score Tasks' reconciles on the engine's Task tick
@@ -180,9 +181,39 @@ func (t *taskTurn) prepareKind(ctx context.Context, role string, offer bool) (bo
 		if envs, err = listedEnvironments(ctx, r.Client, task.Namespace); err != nil {
 			return false, err
 		}
+		// And the repository's other issues, which a duplicate names one of
+		// (#556).
+		if in.others, err = r.otherIssues(ctx, in, int(task.Spec.Issue)); err != nil {
+			return false, err
+		}
 	}
 	t.in, t.envs = in, envs
 	return true, nil
+}
+
+// otherIssues reads the repository's open and recently closed issues, as
+// the triager of issue sees them (model.TriageOthers).
+func (r *TaskReconciler) otherIssues(ctx context.Context, in *runInput, issue int) ([]model.TriageOther, error) {
+	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
+	defer cancel()
+	open, err := in.provider.ListIssues(gitCtx, in.repo, "")
+	if err != nil {
+		return nil, err
+	}
+	closed, err := in.provider.ListClosedIssues(gitCtx, in.repo, model.MaxTriageOthers)
+	if err != nil {
+		return nil, err
+	}
+	return model.TriageOthers(issue, triageOthersOf(open), triageOthersOf(closed)), nil
+}
+
+// triageOthersOf is issues by number and title.
+func triageOthersOf(issues []ports.Issue) []model.TriageOther {
+	out := make([]model.TriageOther, 0, len(issues))
+	for _, i := range issues {
+		out = append(out, model.TriageOther{Number: i.Number, Title: i.Title})
+	}
+	return out
 }
 
 // buildKind is the Sandbox of a Plan, Triage or Score Task's offered or

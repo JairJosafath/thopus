@@ -115,6 +115,9 @@ const (
 	// EnvHarness and EnvModel say which agent program runs, with which model.
 	EnvHarness = "THOPUS_HARNESS"
 	EnvModel   = "THOPUS_MODEL"
+	// EnvApproach is the Agent's approach: how the harness is run for the
+	// role (model.Approaches); empty is the default.
+	EnvApproach = "THOPUS_APPROACH"
 	// EnvModelBaseURL is the model proxy's URL, set by the operator for a
 	// sandbox on the shared key, whatever its harness; each harness turns it
 	// into its CLI's own setting (docs/plans/harnesses.md, decision 4).
@@ -165,6 +168,10 @@ const (
 	// thopus-env run reaches each at THOPUS_ENV_<NAME>_URL
 	// (docs/plans/done/test-environments.md, T4 and T13).
 	EnvEnvironments = "THOPUS_ENVIRONMENTS"
+	// EnvIssues are the repository's other issues a triager compares the
+	// issue with, a JSON array of {"number", "title", "closed"}
+	// (model.TriageOthers): a "duplicate" names one of them.
+	EnvIssues = "THOPUS_ISSUES"
 )
 
 // TestEnvironment is a test environment a run leased, as the prompt names it.
@@ -235,6 +242,8 @@ type Job struct {
 	// Harness is the agent program, and Model the model it uses (empty: its default).
 	Harness string
 	Model   string
+	// Approach is how the harness is run for the role (model.Approaches).
+	Approach string
 	// Related are the repositories of related Units, by Unit name.
 	Related map[string]string
 	// ContextRepository and ContextPath are where the Unit's slice of its
@@ -265,6 +274,9 @@ type Job struct {
 	Criteria []string
 	// Environments are the test environments the run leased, by name.
 	Environments []TestEnvironment
+	// Issues are a triage run's view of the repository's other issues,
+	// open and recently closed; empty for any other role.
+	Issues []model.TriageOther
 }
 
 // parseRelated reads the related repositories, name=url pairs,
@@ -300,6 +312,42 @@ func parseCriteria(criteria string) ([]string, error) {
 	return out, nil
 }
 
+// defaultHarness names the default harness and approach for a job that
+// names none, and refuses a harness thopus-agent lacks or an approach its
+// harness doesn't honour.
+func (job *Job) defaultHarness() error {
+	if job.Harness == "" {
+		job.Harness = harnesses[0].Name
+	}
+	h, ok := harnessOf(job.Harness)
+	if !ok {
+		return fmt.Errorf("%s=%q: want %s", EnvHarness, job.Harness, oneOf(Harnesses()))
+	}
+	if job.Approach == "" {
+		job.Approach = model.ApproachDefault
+	}
+	if !slices.Contains(h.approaches(), job.Approach) {
+		return fmt.Errorf("%s=%q: the harness %s takes %s", EnvApproach, job.Approach, h.Name, oneOf(h.approaches()))
+	}
+	return nil
+}
+
+// parseLists reads the run's JSON lists into job: the test environments it
+// leased and a triager's other issues; none when unset.
+func parseLists(getenv func(string) string, job *Job) error {
+	if envs := getenv(EnvEnvironments); envs != "" {
+		if err := json.Unmarshal([]byte(envs), &job.Environments); err != nil {
+			return fmt.Errorf("%s is not a JSON array of test environments: %w", EnvEnvironments, err)
+		}
+	}
+	if issues := getenv(EnvIssues); issues != "" {
+		if err := json.Unmarshal([]byte(issues), &job.Issues); err != nil {
+			return fmt.Errorf("%s is not a JSON array of issues: %w", EnvIssues, err)
+		}
+	}
+	return nil
+}
+
 // JobFromEnv reads a Job from environment variables.
 func JobFromEnv(getenv func(string) string) (Job, error) {
 	job := Job{
@@ -320,6 +368,7 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		ReadDir:        getenv(EnvGitReadDir),
 		Harness:        getenv(EnvHarness),
 		Model:          getenv(EnvModel),
+		Approach:       getenv(EnvApproach),
 		Problem:        getenv(EnvProblem),
 		GoRegistry:     getenv(EnvGoRegistry),
 		NpmScope:       getenv(EnvNpmScope),
@@ -348,11 +397,8 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 			return Job{}, fmt.Errorf("%s=%q is not true or false", EnvResumed, resumed)
 		}
 	}
-	if job.Harness == "" {
-		job.Harness = harnesses[0].Name
-	}
-	if _, ok := harnessOf(job.Harness); !ok {
-		return Job{}, fmt.Errorf("%s=%q: want %s", EnvHarness, job.Harness, oneOf(Harnesses()))
+	if err := job.defaultHarness(); err != nil {
+		return Job{}, err
 	}
 	if issue := getenv(EnvIssue); issue != "" {
 		n, err := strconv.Atoi(issue)
@@ -384,10 +430,8 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		return Job{}, err
 	}
 	job.Criteria = criteria
-	if envs := getenv(EnvEnvironments); envs != "" {
-		if err := json.Unmarshal([]byte(envs), &job.Environments); err != nil {
-			return Job{}, fmt.Errorf("%s is not a JSON array of test environments: %w", EnvEnvironments, err)
-		}
+	if err := parseLists(getenv, &job); err != nil {
+		return Job{}, err
 	}
 	job.CheckCommand = strings.Fields(getenv(EnvCheckCommand))
 	if len(job.CheckCommand) == 0 {

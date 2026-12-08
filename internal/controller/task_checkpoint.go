@@ -88,28 +88,32 @@ const annotationPausedRun = "factory.thopus.io/paused-run"
 // then, counting no resume (step 13 of docs/plans/done/self-hosting.md).
 const annotationAgentBack = "factory.thopus.io/agent-back-at"
 
-// annotationRunAgent, annotationRunHarness and annotationRunModel on a
-// Sandbox are the Agent configuration its run runs on: set when it is made
+// annotationRunAgent, annotationRunHarness, annotationRunModel and
+// annotationRunApproach on a Sandbox are the Agent configuration its run runs on: set when it is made
 // and again when it resumes on the current Agent, and copied into the run's
 // record when it ends (docs/plans/done/measure-and-improve.md, decision 2).
 const (
 	annotationRunAgent   = "factory.thopus.io/run-agent"
 	annotationRunHarness = "factory.thopus.io/run-harness"
 	annotationRunModel   = "factory.thopus.io/run-model"
+	// annotationRunApproach is the Agent's approach
+	// (docs/plans/harness-choice.md, step 2).
+	annotationRunApproach = "factory.thopus.io/run-approach"
 )
 
 // runConfigAnnotations are the annotations that record agent's configuration
 // on a run's sandbox.
 func runConfigAnnotations(agent *factoryv1beta1.Agent) map[string]string {
 	return map[string]string{annotationRunAgent: agent.Name, annotationRunHarness: harness(agent),
-		annotationRunModel: agent.Spec.Model}
+		annotationRunModel: agent.Spec.Model, annotationRunApproach: approach(agent)}
 }
 
 // runConfigOf is the Agent configuration sandbox records; zero for one made
 // before it was recorded.
 func runConfigOf(sandbox *unstructured.Unstructured) model.RunConfig {
 	a := sandbox.GetAnnotations()
-	return model.RunConfig{Agent: a[annotationRunAgent], Harness: a[annotationRunHarness], Model: a[annotationRunModel]}
+	return model.RunConfig{Agent: a[annotationRunAgent], Harness: a[annotationRunHarness], Model: a[annotationRunModel],
+		Approach: a[annotationRunApproach]}
 }
 
 // suspension is why a run's sandbox is suspended, when its run was not

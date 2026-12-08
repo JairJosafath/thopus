@@ -32,7 +32,7 @@ import (
 //
 //	GET, POST   /repos/{o}/{r}/labels                     a label's name is unique without case
 //	GET, PATCH  /repos/{o}/{r}/labels/{name}
-//	GET, POST   /repos/{o}/{r}/issues                     ?state=open|closed|all, labels=a,b, milestone=N, page, per_page
+//	GET, POST   /repos/{o}/{r}/issues                     ?state=open|closed|all, labels=a,b, milestone=N, direction=desc, page, per_page
 //	GET, PATCH  /repos/{o}/{r}/issues/{n}                 state, body, milestone (null takes it out), assignees
 //	GET, POST   /repos/{o}/{r}/issues/{n}/comments               GET: page, per_page
 //	POST, PUT   /repos/{o}/{r}/issues/{n}/labels          add to the issue's labels; replace them
@@ -335,6 +335,9 @@ func (s *Server) issuesList(w http.ResponseWriter, r *http.Request, kept *repo) 
 				continue
 			}
 			listed = append(listed, s.issueJSON(kept, i))
+		}
+		if q.Get("direction") == "desc" {
+			slices.Reverse(listed) // newest filed first
 		}
 		reply(w, http.StatusOK, page(q, listed))
 	case http.MethodPost:

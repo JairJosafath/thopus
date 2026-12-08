@@ -48,9 +48,9 @@ func TestSandboxRecordsItsRunsConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := model.RunConfig{Agent: "implementer", Harness: "claude-code", Model: "claude-opus-5-5"}
+	want := model.RunConfig{Agent: "implementer", Harness: "claude-code", Model: "claude-opus-5-5", Approach: "default"}
 	if got := runConfigOf(built); got != want {
-		t.Errorf("a new sandbox records %+v, want %+v (the harness unset is claude-code)", got, want)
+		t.Errorf("a new sandbox records %+v, want %+v (the harness unset is claude-code, the approach default)", got, want)
 	}
 
 	// A suspended run resumes on the Agent as it is now.
@@ -70,7 +70,8 @@ func TestSandboxRecordsItsRunsConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 	sonnet := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "implementer"),
-		Spec: factoryv1beta1.AgentSpec{Harness: factoryv1beta1.HarnessStandIn, Model: "claude-sonnet-5-5"}}
+		Spec: factoryv1beta1.AgentSpec{Harness: factoryv1beta1.HarnessStandIn, Model: "claude-sonnet-5-5",
+			Approach: factoryv1beta1.ApproachLean}}
 	r := &TaskReconciler{Client: c, Now: time.Now}
 	if err := r.resumeSandbox(ctx, "apps", name, &sandboxResume{podTemplate: map[string]any{"spec": map[string]any{}},
 		deadline: 30 * time.Minute, config: runConfigAnnotations(sonnet)}); err != nil {
@@ -80,7 +81,7 @@ func TestSandboxRecordsItsRunsConfiguration(t *testing.T) {
 	if err := c.Get(ctx, client.ObjectKey{Namespace: "apps", Name: name}, got); err != nil {
 		t.Fatal(err)
 	}
-	resumed := model.RunConfig{Agent: "implementer", Harness: "stand-in", Model: "claude-sonnet-5-5"}
+	resumed := model.RunConfig{Agent: "implementer", Harness: "stand-in", Model: "claude-sonnet-5-5", Approach: "lean"}
 	if cfg := runConfigOf(got); cfg != resumed {
 		t.Errorf("a resumed sandbox records %+v, want the Agent it resumed on, %+v", cfg, resumed)
 	}

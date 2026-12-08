@@ -88,6 +88,10 @@ type Issues interface {
 	// ListIssues returns the open issues of repo labelled label, or all of them
 	// when label is "", without pull requests.
 	ListIssues(ctx context.Context, repo Repository, label string) ([]Issue, error)
+	// ListClosedIssues returns up to limit of repo's closed issues, the
+	// newest filed first, without pull requests. It reads one page: a host
+	// that serves fewer than limit a page returns that many.
+	ListClosedIssues(ctx context.Context, repo Repository, limit int) ([]Issue, error)
 	// GetIssue reads one issue; ErrIssueNotFound when there is none.
 	GetIssue(ctx context.Context, repo Repository, number int) (Issue, error)
 	// OpenBlockers returns the open issues an issue depends on: "#3" in the same

@@ -700,9 +700,15 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   check the name against the proxy's. Only Claude Code keeps sessions: the others run one
   session to its end, with no session handoff and no pause between tool
   calls ([plans/harnesses.md](plans/harnesses.md)). A Standard ships `docs/agents/implementer.md` and `reviewer.md`,
-  and may ship `verifier.md`, read from the base branch so a change can't
-  rewrite its own review. go-standard, go-operator-standard, ts-standard,
-  python-standard and aws-standard also ship the roles' Claude Code
+  and may ship a guide for each other role: `triager.md`, `verifier.md`,
+  `spec-writer.md` and `spec-reviewer.md`. Each is read from the base
+  branch so a change can't rewrite its own review; a Spec Task's review
+  reads `spec-reviewer.md`, never the code reviewer's guide. go-standard,
+  go-operator-standard, ts-standard, python-standard and aws-standard ship
+  all six, the four newer ones 1-3 KB on what the role needs to know of
+  the stack: what is ready or needs a spec and what is high-risk, how to
+  start the Unit for its verifier (none has a `make verify`), and what a
+  spec in the stack settles. They also ship the roles' Claude Code
   subagents in `.claude/agents/` (three reviewer lenses, an explorer and a
   test writer); the guides say when to delegate, and the role's decision is
   never delegated. Those Standards protect `.claude/`, `CLAUDE.md` and
@@ -711,6 +717,27 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   criterion and may name up to three follow-ups, filed `status/proposed` in
   the *Later* milestone, and sorts its blocking findings into `introduced`
   and `holes` (above).
+- **An approach says how the harness runs for its role.** An Agent's
+  `approach` is `default` (the default) or `lean`, named recipes in
+  `model.Approaches`, never free-form flags, so no Agent can pass a CLI flag
+  around the fence. `default` is what the harness does on its own: every
+  built-in tool, and every setting source and MCP server it finds, so a
+  person's `CLAUDE.md`, `.claude/settings.json`, `.claude/agents`,
+  `.claude/skills` and `.mcp.json` in the Unit's repository reach every
+  role. `lean` offers each role only the tools its work needs: the triager
+  reads (Read, Grep, Glob); the reviewer, spec reviewer, verifier and judge
+  read and run commands and edit no file; the planner edits and runs
+  nothing; the implementer and spec writer have both; no role has the web
+  tools. It loads only the repository's project settings, so `CLAUDE.md`,
+  `.claude/settings.json`, `.claude/agents` and `.claude/skills` still
+  reach the roles, and no MCP server, the repository's `.mcp.json` included
+  (Claude Code: `--tools`, `--setting-sources project`,
+  `--strict-mcp-config`). An Agent is one role's, so a lean triager and a
+  default implementer are two Agents. `lean` is for `claude-code` and
+  `stand-in`; the Agent's CEL refuses it on `codex`, until a recorded run
+  shows how to narrow Codex, and on an external Agent, which the factory
+  doesn't run. The sandbox gets it as `THOPUS_APPROACH`, and the run records
+  it ([plans/harness-choice.md](plans/harness-choice.md)).
 - **Context comes from the model:** the Unit itself, the Units it uses
   (`spec.uses`, saying which it bundles), read-only clones of their
   repositories, and `docs/project-notes.md`, the project's own word to its
@@ -1060,9 +1087,12 @@ run (`OverBudget`) until the cap is raised, and unset means no cap.
   Task (`kind: Triage`) at a time for the lowest open `status/proposed`
   issue outside the `Later` milestone that no Triage Task has decided. The
   triager reads the issue, as data like every agent, and a clone of main it
-  pushes nothing from, and reports one decision: `ready` with an
+  pushes nothing from. Beside the issue its prompt lists, as data between
+  markers, the repository's other issues by number and title: the open ones,
+  then the newest closed ones, at most 100 with room kept for 30 closed
+  (#556). It reports one decision: `ready` with an
   *Acceptance criteria* checklist, `spec`, `park` with the question a person
-  must answer, or `duplicate` of an issue it names. The operator comments the
+  must answer, or `duplicate` of one of the listed issues it names. The operator comments the
   reason and acts: `ready` writes the checklist into a body that has none and
   labels `status/ready`; `spec` labels `status/needs-spec`; `park` labels
   `status/needs-human` and asks the question; `duplicate` closes the issue.
@@ -1100,7 +1130,9 @@ run (`OverBudget`) until the cap is raised, and unset means no cap.
   round's checks pass, for a pull request with another file or a spec
   without criteria, as a scope refusal: two in a row stop the Task. The pull
   request is titled `Spec: <issue title>`, doesn't close the issue, and the
-  issue is labelled `status/spec-review`. Once CI and the reviewer pass it,
+  issue is labelled `status/spec-review`. Its reviewer judges the spec as a
+  plan, with the spec reviewer's prompt and a Standard's
+  `docs/agents/spec-reviewer.md`. Once CI and the reviewer pass it,
   the Task waits at its review point, phase `AwaitingApproval`, with a
   `NeedsYou` condition and the reviewer's approval on the pull request; it
   takes no place from `parallel` meanwhile. `spec.specApproval: Person` (the
@@ -1378,8 +1410,9 @@ Built as [plans/done/measure-and-improve.md](plans/done/measure-and-improve.md).
 model, a route, a Standard's agent guide, `docs/project-notes.md`) should
 be judged by numbers the factory keeps itself.
 
-- **The record is on the Task.** Each run records the Agent, harness and
-  model that ran it (`status.runs[].agent`, `harness`, `model`, copied onto
+- **The record is on the Task.** Each run records the Agent, harness,
+  model and approach that ran it (`status.runs[].agent`, `harness`, `model`,
+  `approach`, copied onto
   its Sandbox as `factory.thopus.io/run-*` annotations when it is made or
   resumes); a merged Task records how many of its pull request's commits a
   person wrote (`status.personCommits`: any not by an agent's

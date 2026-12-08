@@ -139,6 +139,9 @@ type sandboxRun struct {
 	// environments are the Ready leases of the test environments the run
 	// needs (docs/plans/done/test-environments.md, T4).
 	environments []runEnvironment
+	// otherIssues are the repository's other issues a triager compares its
+	// issue with (#556); nil for any other run.
+	otherIssues []model.TriageOther
 }
 
 // What a sandbox on the shared token gets instead of the token: Claude Code
@@ -197,7 +200,7 @@ const (
 func buildSandbox(run sandboxRun, scheme *runtime.Scheme, now time.Time) (*unstructured.Unstructured, error) {
 	task, agent := run.task, run.agent
 	timeout := runTimeout(agent)
-	env := runEnv(run)
+	env := append(runEnv(run), corev1.EnvVar{Name: agentrunner.EnvApproach, Value: approach(agent)})
 	if agent.Spec.Model != "" {
 		env = append(env, corev1.EnvVar{Name: agentrunner.EnvModel, Value: agent.Spec.Model})
 	}
@@ -466,6 +469,12 @@ func runEnv(run sandboxRun) []corev1.EnvVar {
 	if from := movedFrom(run.unit); from != "" {
 		env = append(env, corev1.EnvVar{Name: agentrunner.EnvMovedFrom, Value: from})
 	}
+	if run.otherIssues != nil {
+		// The triager's list of the repository's other issues, which its
+		// prompt quotes as data (#556).
+		issues, _ := json.Marshal(run.otherIssues)
+		env = append(env, corev1.EnvVar{Name: agentrunner.EnvIssues, Value: string(issues)})
+	}
 	if score := task.Spec.Score; score != nil {
 		// A judge's criteria go apart from the evidence in its goal.
 		criteria, _ := json.Marshal(score.Criteria)
@@ -681,6 +690,14 @@ func harness(agent *factoryv1beta1.Agent) string {
 		return string(factoryv1beta1.HarnessClaudeCode)
 	}
 	return string(agent.Spec.Harness)
+}
+
+// approach returns the Agent's approach, defaulting to the harness's own way.
+func approach(agent *factoryv1beta1.Agent) string {
+	if agent.Spec.Approach == "" {
+		return string(factoryv1beta1.ApproachDefault)
+	}
+	return string(agent.Spec.Approach)
 }
 
 // readOnlyEnv names what a run reads beside its repository: the related

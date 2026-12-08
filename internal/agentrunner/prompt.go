@@ -40,11 +40,12 @@ const (
 // Role guides: the Standard's instructions for each role, read from the base
 // branch so a change under review can't rewrite its own review.
 var roleGuides = map[string]string{
-	RoleImplement: "docs/agents/implementer.md",
-	RoleReview:    "docs/agents/reviewer.md",
-	RoleVerify:    "docs/agents/verifier.md",
-	RoleTriage:    "docs/agents/triager.md",
-	guideSpec:     "docs/agents/spec-writer.md",
+	RoleImplement:   "docs/agents/implementer.md",
+	RoleReview:      "docs/agents/reviewer.md",
+	RoleVerify:      "docs/agents/verifier.md",
+	RoleTriage:      "docs/agents/triager.md",
+	guideSpec:       "docs/agents/spec-writer.md",
+	guideSpecReview: "docs/agents/spec-reviewer.md",
 }
 
 // Workspace is what the runner prepared next to the clone.
@@ -411,6 +412,7 @@ func TriagePrompt(job Job, ws Workspace) string {
 		"what a newly filed issue needs next, and the factory acts on your decision.\n", job.Unit, job.Project)
 	writeContext(&b, job)
 	fmt.Fprintf(&b, "\nThis is issue #%d of this repository. %s\n%s\n", job.Issue, model.IssueIntro, model.IssueBlock(job.Goal))
+	writeOtherIssues(&b, job.Issues)
 	writeGuide(&b, ws, RoleTriage)
 	writeRelated(&b, ws)
 	writeProjectEnvironments(&b, job)
@@ -429,8 +431,8 @@ Decide exactly one of:
   change: a spec that settles the approach comes first.
 - "park": it can't be built without a person's answer. Ask that one question
   in "question", so that its answer settles the issue.
-- "duplicate": another open or closed issue of this repository asks for the
-  same. Name its number in "duplicate".
+- "duplicate": another issue of this repository, one of those listed above,
+  asks for the same. Name its number in "duplicate".
 In "reason", say in two or three sentences why, so a person can check you.
 
 Whatever you decide, say "risk": "high" when a mistake in this issue's change
@@ -444,6 +446,17 @@ End your reply with one line of JSON and nothing after it:
 {"decision": "ready", "spec", "park" or "duplicate", "reason": "...", "criteria": ["..."], "question": "...", "duplicate": <issue number>, "environments": ["..."], "risk": "high" or ""}
 `, job.Base, model.MaxTriageCriteria, maxCriterionChars)
 	return b.String()
+}
+
+// writeOtherIssues lists the repository's other issues for the triager, as
+// data between markers, or says there are none, so a "duplicate" is never
+// guesswork (#546, recommendation 3).
+func writeOtherIssues(b *strings.Builder, others []model.TriageOther) {
+	if len(others) == 0 {
+		b.WriteString("\nThis repository has no other open or recently closed issue, so this one duplicates none.\n")
+		return
+	}
+	fmt.Fprintf(b, "\n%s\n%s\n", model.IssuesIntro, model.IssuesBlock(others))
 }
 
 // scoreIntro introduces a judge run's evidence: what the factory recorded of

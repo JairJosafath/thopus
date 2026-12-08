@@ -84,7 +84,7 @@ func (h *host) runs(ctx context.Context, repo ports.Repository, commit string, q
 	what := "listing the workflow runs of " + commit + " in " + repo.Owner + "/" + repo.Name
 	for page := 1; page <= maxRunPages; page++ {
 		query.Set("head_sha", commit)
-		query.Set("per_page", "100")
+		query.Set(queryPerPage, "100")
 		query.Set("page", strconv.Itoa(page))
 		status, data, err := h.do(ctx, http.MethodGet, h.repoPath(repo)+"/actions/runs?"+query.Encode(), nil)
 		if err != nil {
@@ -192,7 +192,7 @@ func (h *host) RunJobs(ctx context.Context, repo ports.Repository, id int64) ([]
 func (h *host) listIn(ctx context.Context, at string, query url.Values, key string) ([]json.RawMessage, error) {
 	var out []json.RawMessage
 	for page := 1; page <= maxRunPages; page++ {
-		query.Set("per_page", "100")
+		query.Set(queryPerPage, "100")
 		query.Set("page", strconv.Itoa(page))
 		status, data, err := h.do(ctx, http.MethodGet, at+"?"+query.Encode(), nil)
 		if err != nil {

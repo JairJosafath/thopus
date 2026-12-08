@@ -339,6 +339,26 @@ func (g *Git) ListIssues(_ context.Context, repo ports.Repository, label string)
 	return out, nil
 }
 
+// ListClosedIssues returns up to limit of repo's closed issues, the newest
+// filed (the highest number) first.
+func (g *Git) ListClosedIssues(_ context.Context, repo ports.Repository, limit int) ([]ports.Issue, error) {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	if err := g.s.issueState().listErrs[repo.Owner+"/"+repo.Name]; err != nil {
+		return nil, err
+	}
+	var out []ports.Issue
+	for _, i := range g.s.issueState().issues[repo.Owner+"/"+repo.Name] {
+		if i.State != stateOpen {
+			issue := i.Issue
+			issue.Labels = slices.Clone(i.Labels)
+			out = append(out, issue)
+		}
+	}
+	slices.SortFunc(out, func(a, b ports.Issue) int { return b.Number - a.Number })
+	return out[:min(len(out), max(limit, 0))], nil
+}
+
 func (g *Git) GetIssue(_ context.Context, repo ports.Repository, number int) (ports.Issue, error) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()

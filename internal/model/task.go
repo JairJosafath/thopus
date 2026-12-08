@@ -264,13 +264,16 @@ type RunState struct {
 }
 
 // RunConfig is the Agent configuration an agent run ran on: the Agent's name,
-// harness and model, copied when its sandbox is made or resumed, so a later
+// harness, model and approach, copied when its sandbox is made or resumed, so a later
 // change to the Agent doesn't rewrite the run's record
 // (docs/plans/done/measure-and-improve.md, decision 2).
 type RunConfig struct {
 	Agent   string
 	Harness string
 	Model   string
+	// Approach is the Agent's approach (Approaches); empty for a run
+	// recorded before approaches, or one the factory didn't run.
+	Approach string
 }
 
 // Cost is what a run adds to its Task's cost: what its agent reported, or one

@@ -373,6 +373,11 @@ func (u unitView) ListIssues(ctx context.Context, repo ports.Repository, label s
 	return slices.DeleteFunc(issues, func(i ports.Issue) bool { return !u.ownIssue(&i) }), err
 }
 
+func (u unitView) ListClosedIssues(ctx context.Context, repo ports.Repository, limit int) ([]ports.Issue, error) {
+	issues, err := u.Provider.ListClosedIssues(ctx, repo, limit)
+	return slices.DeleteFunc(issues, func(i ports.Issue) bool { return !u.ownIssue(&i) }), err
+}
+
 func (u unitView) GetIssue(ctx context.Context, repo ports.Repository, number int) (ports.Issue, error) {
 	issue, err := u.Provider.GetIssue(ctx, repo, number)
 	u.ownIssue(&issue)

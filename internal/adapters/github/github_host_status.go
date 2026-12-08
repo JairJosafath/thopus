@@ -71,7 +71,7 @@ const maxStatusPages = 10
 func (h *host) checkRuns(ctx context.Context, repo ports.Repository, ref string) ([]ghCheckRun, error) {
 	var runs []ghCheckRun
 	for page := 1; page <= maxStatusPages; page++ {
-		query := url.Values{"per_page": {"100"}, "page": {strconv.Itoa(page)}, "filter": {"latest"}}
+		query := url.Values{queryPerPage: {"100"}, "page": {strconv.Itoa(page)}, "filter": {"latest"}}
 		status, data, err := h.do(ctx, http.MethodGet,
 			h.repoPath(repo)+"/commits/"+pathEscapeRef(ref)+"/check-runs?"+query.Encode(), nil)
 		if err != nil {
@@ -102,7 +102,7 @@ func (h *host) combined(ctx context.Context, repo ports.Repository, ref string) 
 	var sha string
 	var statuses []ghStatus
 	for page := 1; page <= maxStatusPages; page++ {
-		query := url.Values{"per_page": {"100"}, "page": {strconv.Itoa(page)}}
+		query := url.Values{queryPerPage: {"100"}, "page": {strconv.Itoa(page)}}
 		status, data, err := h.do(ctx, http.MethodGet,
 			h.repoPath(repo)+"/commits/"+pathEscapeRef(ref)+"/status?"+query.Encode(), nil)
 		if err != nil {

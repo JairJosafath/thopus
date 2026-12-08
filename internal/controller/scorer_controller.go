@@ -374,7 +374,8 @@ func conditionMessageOf(conds []metav1.Condition, typ string) string {
 func implementerConfig(t *factoryv1beta1.Task) factoryv1beta1.TaskRunConfig {
 	for _, run := range slices.Backward(t.Status.Runs) {
 		if run.Role == model.RoleImplementer && run.Harness != "" {
-			return factoryv1beta1.TaskRunConfig{Agent: run.Agent, Harness: run.Harness, Model: run.Model}
+			return factoryv1beta1.TaskRunConfig{Agent: run.Agent, Harness: run.Harness, Model: run.Model,
+				Approach: run.Approach}
 		}
 	}
 	return factoryv1beta1.TaskRunConfig{}

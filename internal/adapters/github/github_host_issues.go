@@ -59,7 +59,7 @@ func (h *host) list(ctx context.Context, path string, query url.Values) ([]json.
 	if query == nil {
 		query = url.Values{}
 	}
-	query.Set("per_page", "100")
+	query.Set(queryPerPage, "100")
 	var all []json.RawMessage
 	for page := 1; page <= maxPages; page++ {
 		query.Set("page", strconv.Itoa(page))
@@ -123,6 +123,8 @@ type ghIssue struct {
 const (
 	stateOpen  = "open"
 	queryState = "state"
+	// queryPerPage is a listing's page size.
+	queryPerPage = "per_page"
 )
 
 func (i ghIssue) issue() ports.Issue {
@@ -210,6 +212,36 @@ func (h *host) ListIssues(ctx context.Context, repo ports.Repository, label stri
 		query.Set("labels", label)
 	}
 	return h.listIssues(ctx, repo, query)
+}
+
+// ListClosedIssues returns up to limit of repo's closed issues, the newest
+// filed first, without pull requests, from one page of at most 100.
+func (h *host) ListClosedIssues(ctx context.Context, repo ports.Repository, limit int) ([]ports.Issue, error) {
+	if limit < 1 {
+		return nil, nil
+	}
+	path := h.repoPath(repo) + "/issues"
+	query := url.Values{queryState: {stateClosed}, "sort": {"created"}, "direction": {"desc"},
+		queryPerPage: {strconv.Itoa(min(limit, 100))}}
+	status, data, err := h.do(ctx, http.MethodGet, path+"?"+query.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	if status != http.StatusOK {
+		return nil, failed("listing the closed issues of "+path, status, data)
+	}
+	var raw []ghIssue
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, fmt.Errorf("github: listing the closed issues of %s: %w", path, err)
+	}
+	out := make([]ports.Issue, 0, len(raw))
+	for _, i := range raw {
+		// GitHub lists pull requests among the issues.
+		if i.PullRequest == nil {
+			out = append(out, i.issue())
+		}
+	}
+	return out, nil
 }
 
 func (h *host) listIssues(ctx context.Context, repo ports.Repository, query url.Values) ([]ports.Issue, error) {
