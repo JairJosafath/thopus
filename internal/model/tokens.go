@@ -40,6 +40,10 @@ type TokenUsage struct {
 	SessionHandoffs int32 `json:"sessionHandoffs,omitempty"`
 }
 
+// Total is every token the sessions used: input, output, and the prompt
+// tokens read from and written to the cache.
+func (t TokenUsage) Total() int64 { return t.Input + t.Output + t.CacheRead + t.CacheWrite }
+
 // Add adds o to t: the counts add up, the largest session is the larger one.
 func (t *TokenUsage) Add(o TokenUsage) {
 	t.Input += o.Input

@@ -52,6 +52,13 @@ var roleGuides = map[string]string{
 type Workspace struct {
 	// Guide is the role guide from the base branch; empty when the Standard has none.
 	Guide string
+	// AgentsGuide is AGENTS.md from the base branch, trimmed to the role's
+	// sections, when the approach inlines it (model.Approach); empty asks
+	// the agent to read it.
+	AgentsGuide string
+	// SliceLimit caps how many bytes of the slice the prompt quotes, when
+	// the approach caps it below maxSliceInPrompt; 0 is maxSliceInPrompt.
+	SliceLimit int
 	// Related are the related Units' repositories, cloned read-only.
 	Related []RelatedRepo
 	// Slice is the Unit's slice of its Problem's open context; nil when the
@@ -126,7 +133,7 @@ How to work:
 - %s%s.
 - `+projectNotes+`
 - You are on branch %s, which starts from %s. Stay on it.
-`, followAgents(job), styleClause(ws), job.Branch, job.Base)
+`, followAgents(job, ws), styleClause(ws), job.Branch, job.Base)
 	if job.Issue == 0 {
 		fmt.Fprintf(&b, "  Do not push, and do not change %s.\n", strings.Join(protectedList(job), ", "))
 	} else {
@@ -379,7 +386,7 @@ empty for them.
 
 End your reply with one line of JSON and nothing after it:
 {"decision": "ready", "spec", "park" or "duplicate", "reason": "...", "criteria": ["..."], "question": "...", "duplicate": <issue number>, "environments": ["..."], "risk": "high" or ""}
-`, job.Base, model.MaxTriageCriteria, maxCriterionChars, readAgentsAnd(job))
+`, job.Base, model.MaxTriageCriteria, maxCriterionChars, readAgentsAnd(job, ws))
 	return b.String()
 }
 
@@ -410,6 +417,7 @@ func ScorePrompt(job Job, ws Workspace) string {
 		"nothing about the change: judge it as it is.\n", job.Unit, job.Project)
 	writeContext(&b, job)
 	fmt.Fprintf(&b, "\n%s\n%s\n", scoreIntro, model.IssueBlock(job.Goal))
+	writeAgentsGuide(&b, ws)
 	writeRelated(&b, ws)
 	b.WriteString("\nThe criteria:\n")
 	for i, c := range job.Criteria {
@@ -486,8 +494,19 @@ func writeContext(b *strings.Builder, job Job) {
 }
 
 func writeGuide(b *strings.Builder, ws Workspace, role string) {
+	writeAgentsGuide(b, ws)
 	if ws.Guide != "" {
 		fmt.Fprintf(b, "\nYour role guide (%s, as on the base branch):\n%s\n", roleGuides[role], strings.TrimSpace(ws.Guide))
+	}
+}
+
+// writeAgentsGuide quotes AGENTS.md, as on the base branch, when the
+// approach inlines it: the agent needs no turn to read it, and a branch
+// can't rewrite it (#546, recommendation 5).
+func writeAgentsGuide(b *strings.Builder, ws Workspace) {
+	if ws.AgentsGuide != "" {
+		fmt.Fprintf(b, "\n%s, as on the base branch, with the sections your role uses (the file has them all):\n%s\n",
+			model.AgentsGuidePath, strings.TrimSpace(ws.AgentsGuide))
 	}
 }
 
@@ -613,8 +632,13 @@ func loadsAgents(job Job) bool {
 	return ok && h.LoadsAgentsGuide
 }
 
-// followAgents is how a prompt has the agent take AGENTS.md first.
-func followAgents(job Job) string {
+// followAgents is how a prompt has the agent take AGENTS.md first: quoted
+// when the approach inlines it (writeAgentsGuide), loaded when the harness
+// loads it, else read.
+func followAgents(job Job, ws Workspace) string {
+	if ws.AgentsGuide != "" {
+		return "AGENTS.md is quoted above, as on the base branch: follow it, and don't read it again"
+	}
 	if loadsAgents(job) {
 		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself): follow it, " +
 			"and don't read it again"
@@ -624,7 +648,10 @@ func followAgents(job Job) string {
 
 // readAgentsAnd starts "<...> the code and the docs": a read of AGENTS.md
 // with them, or, when the harness has loaded it, a reminder that it has.
-func readAgentsAnd(job Job) string {
+func readAgentsAnd(job Job, ws Workspace) string {
+	if ws.AgentsGuide != "" {
+		return "AGENTS.md is quoted above. Read"
+	}
 	if loadsAgents(job) {
 		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself). Read"
 	}
@@ -643,6 +670,10 @@ func styleClause(ws Workspace) string {
 // reviewRules tells the reviewer where the rules the code must follow are.
 func reviewRules(job Job, ws Workspace) string {
 	switch {
+	case ws.AgentsGuide != "" && len(ws.Style) > 0:
+		return "AGENTS.md, quoted above, and " + proseList(ws.Style) + " hold the rules the code must follow."
+	case ws.AgentsGuide != "":
+		return "AGENTS.md, quoted above, holds the rules the code must follow."
 	case loadsAgents(job) && len(ws.Style) > 0:
 		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself); it and " +
 			proseList(ws.Style) + " hold the rules the code must follow."
@@ -697,9 +728,13 @@ func writeSlice(b *strings.Builder, ws Workspace) {
 		return
 	}
 	text := strings.TrimSpace(ws.Slice.Text)
+	limit := maxSliceInPrompt
+	if ws.SliceLimit > 0 && ws.SliceLimit < limit {
+		limit = ws.SliceLimit
+	}
 	clipped := ""
-	if len(text) > maxSliceInPrompt {
-		text, clipped = strings.ToValidUTF8(text[:maxSliceInPrompt], ""), " It is longer than this prompt holds: read the rest there."
+	if len(text) > limit {
+		text, clipped = strings.ToValidUTF8(text[:limit], ""), " It is longer than this prompt holds: read the rest there."
 	}
 	fmt.Fprintf(b, "\nThe context of this application, read-only, in %s: what the planner knows that names it, "+
 		"and what that links to.%s\n%s\n", ws.Slice.File, clipped, text)

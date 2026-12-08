@@ -127,7 +127,7 @@ a line %[7]q followed by what it waits on and why, in at most five sentences.
 When you are done, reply with a summary of the approach the spec takes, at most
 ten lines.
 `, job.Branch, job.Base, job.SpecPath, maxSpecCriteriaAsked, maxCriterionChars,
-		strings.Join(job.CheckCommand, " "), model.BlockedPrefix, readAgentsAnd(job))
+		strings.Join(job.CheckCommand, " "), model.BlockedPrefix, readAgentsAnd(job, ws))
 	return b.String()
 }
 
@@ -171,13 +171,17 @@ summary and approve.
 
 End your reply with one line of JSON and nothing after it:
 {"verdict": "approve" or "changes", "summary": "<what is good, and every change required, concretely>"}
-`, job.SpecPath, job.Branch, job.Base, maxSpecCriteriaAsked, specReviewRead(job))
+`, job.SpecPath, job.Branch, job.Base, maxSpecCriteriaAsked, specReviewRead(job, ws))
 	return b.String()
 }
 
 // specReviewRead is what the spec reviewer reads first: AGENTS.md, unless the
-// harness has loaded it, and the code the spec plans to change.
-func specReviewRead(job Job) string {
+// prompt quotes it or the harness has loaded it, and the code the spec plans
+// to change.
+func specReviewRead(job Job, ws Workspace) string {
+	if ws.AgentsGuide != "" {
+		return "AGENTS.md is quoted above. Read the code the spec plans to change."
+	}
 	if loadsAgents(job) {
 		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself). Read the code " +
 			"the spec plans to change."

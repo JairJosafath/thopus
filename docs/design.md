@@ -755,7 +755,13 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   reads and writes, how an issue is written, the paths no issue may change)
   and how failed issues are answered, about 15 KB of 45, and is told the rest
   is in the file; a round with a new prompt gets it whole, as under
-  `default`. An Agent is one role's, so a lean triager and a
+  `default`. Every lean role's prompt quotes `AGENTS.md` from the base
+  branch instead of asking the agent to read it, without the sections the
+  role doesn't use (`model.TrimAgentsGuide`): the *Review rules* reach only
+  the reviewer and the judge, and the triager and the verifier get no
+  *Lints* or *Style guides*. It quotes 4 KB of the Unit's slice of the open
+  context, with its path, to the reviewer, the verifier and the judge,
+  where `default` quotes 16 KB to every role. An Agent is one role's, so a lean triager and a
   default implementer are two Agents. `lean` is for `claude-code` and
   `stand-in`; the Agent's CEL refuses it on `codex`, until a recorded run
   shows how to narrow Codex, and on an external Agent, which the factory
@@ -1554,10 +1560,21 @@ be judged by numbers the factory keeps itself.
   names (`scorerRefs`) judge every finished run, whatever their sample and
   selection, on `git diff <base> <head>`; once they have, the Benchmark
   closes the run's pull request and deletes its branch. Its status gives
-  each variant's approval rate, mean rounds, median minutes and cost, and
-  each Scorer criterion's pass rate, each rate with its 95% Wilson
-  interval, and says "no clear difference" rather than pick a winner while
-  the intervals overlap, which its page in the UI shows. Neither its runs
+  each variant's approval rate and each Scorer criterion's pass rate, each
+  with its 95% Wilson interval, its mean rounds, and its minutes, cost and
+  tokens a finished Task, each a median with a distribution-free 95%
+  interval from order statistics (`{median, low, high, of}`; below six
+  Tasks the whole range, which no comparison rests on). Per role
+  (implement, review, verify) it gives the Agent, harness, approach and
+  model most of the role's runs recorded, the median first turn with its
+  interval, about how much of it was the harness's own (the overhead), and
+  the median tokens a run. A variant that differs from another only in
+  `approach` is how a person weighs `lean` against `default`. Its
+  `comparison` names a variant ahead on approval or a criterion, or
+  faster, cheaper, leaner, or with a smaller first turn for a role, only
+  when the intervals part, medians from six finished Tasks a variant,
+  and says "no clear difference" while they overlap, which its page in
+  the UI shows. Neither its runs
   nor the judge runs alarm anyone: the Chat and the Needs-you list leave
   them out.
 - **Self-improvement files an issue, never a change.** With

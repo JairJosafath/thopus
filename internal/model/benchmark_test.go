@@ -68,20 +68,9 @@ func TestWilson(t *testing.T) {
 	}
 }
 
-// One variant is ahead only when the intervals don't overlap.
-func TestCompareVariants(t *testing.T) {
+// The pull request says it never merges.
+func TestBenchmarkPullTitle(t *testing.T) {
 	t.Parallel()
-	if got := CompareVariants([]VariantRate{{"a", NewRate(0, 0)}, {"b", NewRate(0, 0)}}); got != "No run has finished yet." {
-		t.Errorf("nothing finished: %q", got)
-	}
-	close := CompareVariants([]VariantRate{{"a", NewRate(4, 5)}, {"b", NewRate(2, 5)}})
-	if close != "No clear difference at 10 finished runs: the approval rates' 95% intervals overlap." {
-		t.Errorf("overlapping: %q", close)
-	}
-	apart := CompareVariants([]VariantRate{{"a", NewRate(18, 20)}, {"b", NewRate(2, 20)}})
-	if !strings.HasPrefix(apart, "Approval rate: a (90%, 70 to 97%) is ahead of b (10%, 3 to 30%)") {
-		t.Errorf("apart: %q", apart)
-	}
 	if !strings.Contains(BenchmarkPullTitle("cmp", "fast", 0, 2, "Add crop"), "(never merges)") {
 		t.Error("the pull request's title doesn't say it never merges")
 	}

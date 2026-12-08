@@ -338,6 +338,7 @@ Benchmark.
        `factory.thopus.io/run-approach` and a Score Task's
        `spec.score.config.approach`, all optional and additive.
 3. **#551: Lean context: `AGENTS.md` inlined and trimmed, the slice capped.**
+   *Done.*
    - **What.** `model.TrimAgentsGuide(role, text)` drops the sections a
      role doesn't use, by heading. Under `lean` the runner reads
      `AGENTS.md` from the base branch, as it does the role guide, and
@@ -348,6 +349,39 @@ Benchmark.
      *Review rules*. A default prompt is unchanged byte for byte.
    - **Tests.** Tier 1: `internal/model` table tests on the aws and ts
      Standards' rendered `AGENTS.md`; prompt tests per role and approach.
+   - **As built.**
+     - **The recipe.** `model.Approach` gains `InlineAgentsGuide` and
+       `SliceLimits` (per role); lean sets both. `TrimAgentsGuide` drops a
+       `## ` section by the start of its heading, never a `#` line inside a
+       fenced block, and keeps every heading it doesn't know, so a section a
+       Standard adds reaches every role.
+     - **Who gets what.** *Review rules*: the reviewer and the judge. *Lints*
+       and *Style guides*: every role but the triager and the verifier, who
+       write and judge no code (#546). *Workflow*: every role but the
+       triager, who makes no change. The opening, *The one rule*, *The
+       domains*, *Tools* and *kubebuilder* go to every role. On the aws
+       Standard's renders a lean verifier's `AGENTS.md` is about 4.4 KB of
+       12.4-14.4 KB, a triager's about 2 KB; on ts 2 KB and 0.8 KB of 6.5 KB
+       ([evidence](../screenshots/harness-choice-lean-context.txt)).
+     - **The judge** gets `AGENTS.md` too, *Review rules* included: a
+       Scorer's criterion may ask whether the change follows them. Its
+       prompt asked for no read before, and still doesn't.
+     - **The slice.** 4 KB for the reviewer, verifier and judge, with the
+       file's path and "read the rest there", as the 16 KB cap already says.
+       The spec reviewer keeps the whole slice with the spec writer: a spec
+       settles the approach, and the slice is what the planner knows of it.
+     - **No `AGENTS.md` on the base** (an adopted repository before its
+       onboarding issue merges) leaves the prompt asking for the read, as
+       under `default`.
+     - **The rendered-Standards test** lives in `internal/scaffold`
+       (`TestTrimAgentsGuideOnTheStandards`), the package that renders, since
+       `internal/model` can't import it; `internal/model` holds the table
+       test on a fixture (`TestTrimAgentsGuide`). It also fails if a
+       Standard renames a heading the table names.
+     - **Default byte for byte.** Every role's prompt under `default` was
+       written out on main and on this branch and compared: identical
+       (evidence above). `TestPromptsPerRoleAndApproach` holds the default's
+       sentences and its 16 KB slice.
 4. **#552: Lean planner: the planner's guide split by round.** *Done.*
    - **What.** `internal/model/planner.md` becomes a core part and a part
      per round kind. A lean tending round gets the core and the
@@ -514,7 +548,7 @@ Benchmark.
      - A triager outside the cluster gets no list in its work order: it
        reads the issue tracker itself.
 9. **#557: The Benchmark compares cost, time, tokens and context, with
-   intervals.**
+   intervals.** *Built.*
    - **What.** `model.MedianInterval`, and the comparison of decision 8
      over approval, criteria, minutes, cost and tokens. The variant status
      fields of decision 9, with each role's config read from its runs. A
@@ -526,6 +560,39 @@ Benchmark.
    - **Tests.** Tier 1: table tests of the interval, including n < 6, and
      of the comparison. Tier 2: the sample. Tier 4: an envtest of the
      two-variant Benchmark.
+   - **Built, and the choices made.**
+     - **No comparison below six.** Under six values the interval is the
+       whole range, whose coverage falls short of 95% (94% at five, 75% at
+       three, none at one). The comparison names a variant faster, cheaper,
+       leaner or with a smaller first turn only when both medians rest on
+       at least six values (`model.MedianMinRuns`), and says so in the
+       sentence while either has fewer. The status still gives the range.
+     - **The interval's rank.** `model.MedianInterval` takes the k-th
+       smallest and largest value, k the largest with
+       P(Binomial(n, 1/2) < k) at most 2.5%: the extremes from 6 to 8
+       values, the second from 9 to 11, the third from 12 to 14. A table
+       test holds it to those ranks.
+     - **What counts.** A Task's tokens count only when every run reported
+       them (`runsWithout` 0), so a partial sum never reads as leaner; a
+       cost counts when above zero, as before; minutes are creation to end.
+       A role's first turn counts the runs that reported one (a run's first
+       main session, decision 6), and its tokens the runs that reported
+       theirs.
+     - **A role's configuration** is the one most of its runs recorded, the
+       first seen on a tie: an Agent edited mid-Benchmark leaves its runs
+       their own record.
+     - **First turns are compared too**, per role, in the same sentence:
+       that is where a lean approach's saving shows first.
+     - **The sentence** keeps to the field's 1000 bytes, cut between
+       findings with " ...". The old approval-only sentence is gone;
+       nothing parsed it.
+     - **The stand-in** still reports no tokens (it spends none). The
+       envtest fakes each run's tokens and reports the stand-in's own
+       context for a smaller lean prompt; on the stand-in in a cluster a
+       variant's tokens read as not reported.
+     - **Kept fields.** `medianMinutes` and `medianCostMilliUSD` are set
+       from the same medians, marked superseded. The UI reads them until
+       step 10 shows the new fields.
 10. **#558: The pages show the choice and the numbers.**
     - **What.**
       - Agent page: harness and approach.
