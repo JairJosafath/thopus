@@ -173,7 +173,8 @@ export default function App() {
   // What waits on a person in the open project, for its Problem cards: the list Needs you counts (#568).
   const storyDecisions = useMemo(() => decisions(data), [data])
   const factoryData = useMemo(() => withPublicLinks(factory.data, gitLinks), [factory.data, gitLinks])
-  // Every decision across projects: Decisions lists them, and the rest count them as needs (#568, #569).
+  // Every decision across projects: Decisions lists them, Search or jump ranks what they are about first
+  // for the approver (#575), and the rest count them as needs (#568, #569).
   const factoryDecisions = useMemo(() => decisions(factoryData), [factoryData])
   const needItems = useMemo(() => factoryDecisions.map(needOf), [factoryDecisions])
   // Every list, Problems and Crews included, so a late one can't hide its items;
@@ -236,6 +237,7 @@ export default function App() {
   const openNewProblem = useCallback(() => setProblemOpen(true), [])
   // Search or jump's Actions: New problem in a project's areas, and with actions
   // on, the writes a page offers for what waits on a person (each opens its page).
+  // The role's own places, objects and actions rank first (#575).
   const acts = Boolean(session?.actions) && !(session?.mode === 'oidc' && !session.user)
   const searchItems = useMemo(
     () => [
@@ -245,14 +247,31 @@ export default function App() {
         factory: factoryData,
         area,
         advanced,
+        role: prefs.role,
+        decisions: factoryDecisions,
       }),
       ...paletteActions({
         newProblem: canCreateProblem && inNamespace(area) && namespace ? { namespace } : undefined,
         needs: needItems,
         acts,
+        advanced,
+        role: prefs.role,
       }),
     ],
-    [sortedProjects, storyView, data, factoryData, area, advanced, canCreateProblem, namespace, needItems, acts],
+    [
+      sortedProjects,
+      storyView,
+      data,
+      factoryData,
+      area,
+      advanced,
+      prefs.role,
+      factoryDecisions,
+      canCreateProblem,
+      namespace,
+      needItems,
+      acts,
+    ],
   )
   const searchLoading =
     (!factory.connection.loaded && !factory.connection.troubles.length) ||
