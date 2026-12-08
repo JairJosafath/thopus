@@ -663,10 +663,11 @@ describe('the shell', () => {
         assert.equal(await marked(), place)
       }
 
-      // The operator's other places are Work's tabs.
+      // The operator's other places are areas of their own (#571).
       const nav = roles.getByRole('navigation', { name: 'Areas' })
       await nav.getByRole('link', { name: 'Cost & performance' }).click()
-      await roles.waitForURL(/tab=time/, { timeout: 10000 })
+      await roles.waitForURL(/area=cost/, { timeout: 10000 })
+      await roles.getByRole('heading', { name: 'Where the time goes', exact: true }).waitFor({ timeout: 10000 })
       assert.equal(await marked(), 'Cost & performance')
       assert.equal(await nav.getByRole('link', { name: 'Kubernetes' }).count(), 0)
 
