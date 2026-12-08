@@ -1,0 +1,50 @@
+Harness choice, step 3 (#551): lean context. Evidence from tests, 2026-12-08.
+
+1. A default prompt is unchanged byte for byte.
+
+Every role's prompt (implement, review, verify, triage, score, spec,
+spec-review) was written to a file from one Job and Workspace (issue, round 2
+feedback, a role guide, a 24 KB slice, a related repository), first on main at
+4d0c8eb, then on this branch, and compared:
+
+  $ diff -r before/ after/ && echo IDENTICAL
+  IDENTICAL
+
+2. AGENTS.md as each lean role gets it, in bytes, on every Framework's render
+   of the aws and ts Standards (model.TrimAgentsGuide; the reviewer and the
+   judge get the whole file).
+
+| Standard | render | whole (reviewer, judge) | implementer, spec writer, spec reviewer | verifier | triager |
+| --- | --- | --- | --- | --- | --- |
+| aws-standard | aws lambda function | 12412 | 6675 | 4332 | 1880 |
+| aws-standard | aws ec2 service | 12809 | 6783 | 4379 | 1927 |
+| aws-standard | aws fargate service | 12889 | 6905 | 4521 | 2069 |
+| aws-standard | aws lambda function in go | 14380 | 8342 | 5673 | 3204 |
+| aws-standard | aws python lambda function | 13463 | 7480 | 4749 | 2145 |
+| aws-standard | aws queue consumer | 12600 | 6705 | 4361 | 1909 |
+| aws-standard | aws scheduled job | 12825 | 6753 | 4400 | 1948 |
+| aws-standard | aws event consumer | 12878 | 6755 | 4416 | 1964 |
+| aws-standard | aws static site | 12055 | 6768 | 4480 | 2028 |
+| ts-standard | vscode extension | 6689 | 3832 | 1994 | 771 |
+| ts-standard | react web app | 6487 | 3853 | 1988 | 768 |
+| ts-standard | node cli | 6723 | 3839 | 1991 | 768 |
+
+(The with-dynamodb and with-rds renders of each aws Framework are the same
+sizes as the plain one.)
+
+3. The tests (make test):
+
+  internal/model       TestTrimAgentsGuide, TestTrimAgentsGuideKeepsWhatTheRoleUses,
+                       TestApproachSliceLimit
+  internal/scaffold    TestTrimAgentsGuideOnTheStandards (every aws-standard and
+                       ts-standard row of templateCombos)
+  internal/agentrunner TestPromptsPerRoleAndApproach (7 roles x 2 approaches:
+                       AGENTS.md quoted or read, Review rules, slice 16 KB or 4 KB),
+                       TestLeanRunQuotesAGENTSFromTheBase (a lean verifier's prompt
+                       holds the base's AGENTS.md without its Review rules; a branch
+                       that rewrote AGENTS.md is not quoted; a base without
+                       AGENTS.md leaves the read)
+
+  ok  	github.com/JairJosafath/thopus/internal/model
+  ok  	github.com/JairJosafath/thopus/internal/scaffold
+  ok  	github.com/JairJosafath/thopus/internal/agentrunner

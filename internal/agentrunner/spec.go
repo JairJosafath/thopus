@@ -103,7 +103,7 @@ func SpecPrompt(job Job, ws Workspace) string {
 	writeRelated(&b, ws)
 	fmt.Fprintf(&b, `
 How to work:
-- Read AGENTS.md, the code and the docs as much as you need to plan the issue.
+- `+readAgents(ws, "Read AGENTS.md, the code and the docs", "AGENTS.md is quoted above. Read the code and the docs")+` as much as you need to plan the issue.
 - `+projectNotes+`
 - You are on branch %[1]s, which starts from %[2]s. Stay on it. Do not push.
 - Write the spec in %[3]s, and change no other file: no code, test or doc
@@ -152,7 +152,7 @@ func SpecReviewPrompt(job Job, ws Workspace) string {
 	fmt.Fprintf(&b, `
 The spec is %[1]s on the current branch, %[2]s. See the change with:
 git diff origin/%[3]s...HEAD
-Read AGENTS.md and the code it plans to change. `+projectNotes+`
+`+readAgents(ws, "Read AGENTS.md and the code it plans to change.", "Read the code it plans to change; AGENTS.md is quoted above.")+` `+projectNotes+`
 You may read and run anything in the repository, but do not change files.
 
 Approve only if the issue could be built from the spec as it is:

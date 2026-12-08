@@ -732,7 +732,13 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   `.claude/settings.json`, `.claude/agents` and `.claude/skills` still
   reach the roles, and no MCP server, the repository's `.mcp.json` included
   (Claude Code: `--tools`, `--setting-sources project`,
-  `--strict-mcp-config`). An Agent is one role's, so a lean triager and a
+  `--strict-mcp-config`). Under `lean` the prompt quotes `AGENTS.md` from
+  the base branch instead of asking the agent to read it, without the
+  sections the role doesn't use (`model.TrimAgentsGuide`): the *Review
+  rules* reach only the reviewer and the judge, and the triager and the
+  verifier get no *Lints* or *Style guides*. It quotes 4 KB of the Unit's
+  slice of the open context, with its path, to the reviewer, the verifier
+  and the judge, where `default` quotes 16 KB to every role. An Agent is one role's, so a lean triager and a
   default implementer are two Agents. `lean` is for `claude-code` and
   `stand-in`; the Agent's CEL refuses it on `codex`, until a recorded run
   shows how to narrow Codex, and on an external Agent, which the factory

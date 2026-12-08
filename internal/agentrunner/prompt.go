@@ -52,6 +52,13 @@ var roleGuides = map[string]string{
 type Workspace struct {
 	// Guide is the role guide from the base branch; empty when the Standard has none.
 	Guide string
+	// AgentsGuide is AGENTS.md from the base branch, trimmed to the role's
+	// sections, when the approach inlines it (model.Approach); empty asks
+	// the agent to read it.
+	AgentsGuide string
+	// SliceLimit caps how many bytes of the slice the prompt quotes, when
+	// the approach caps it below maxSliceInPrompt; 0 is maxSliceInPrompt.
+	SliceLimit int
 	// Related are the related Units' repositories, cloned read-only.
 	Related []RelatedRepo
 	// Slice is the Unit's slice of its Problem's open context; nil when the
@@ -120,7 +127,7 @@ func ImplementPrompt(job Job, ws Workspace) string {
 	writeEnvironments(&b, job)
 	fmt.Fprintf(&b, `
 How to work:
-- Read AGENTS.md first and follow it; the rules in docs/style/ apply.
+- `+readAgents(ws, "Read AGENTS.md first and follow it", "Follow AGENTS.md, quoted above")+`; the rules in docs/style/ apply.
 - `+projectNotes+`
 - You are on branch %s, which starts from %s. Stay on it.
 `, job.Branch, job.Base)
@@ -277,7 +284,7 @@ func ReviewPrompt(job Job, ws Workspace) string {
 	}
 	fmt.Fprintf(&b, `
 The change is on the current branch, %[1]s. See it with: git diff origin/%[2]s...HEAD
-Read AGENTS.md and docs/style/ for the rules the code must follow.
+`+readAgents(ws, "Read AGENTS.md and docs/style/", "Read AGENTS.md, quoted above, and docs/style/")+` for the rules the code must follow.
 `+projectNotes+`
 You may read and run anything in the repository, including %[3]q, but do not change files.
 %[2]s was green in CI when this Task started, and CI runs %[3]q on this head
@@ -417,8 +424,7 @@ func TriagePrompt(job Job, ws Workspace) string {
 	writeRelated(&b, ws)
 	writeProjectEnvironments(&b, job)
 	fmt.Fprintf(&b, `
-The repository is checked out at %[1]s. Read AGENTS.md, the code and the docs as
-much as you need to judge the issue. `+projectNotes+`
+The repository is checked out at %[1]s. `+readAgents(ws, "Read AGENTS.md, the code and the docs as\nmuch as you need", "AGENTS.md is quoted above. Read the code and\nthe docs as much as you need")+` to judge the issue. `+projectNotes+`
 Change nothing and push nothing: you only decide.
 
 Decide exactly one of:
@@ -475,6 +481,7 @@ func ScorePrompt(job Job, ws Workspace) string {
 		"nothing about the change: judge it as it is.\n", job.Unit, job.Project)
 	writeContext(&b, job)
 	fmt.Fprintf(&b, "\n%s\n%s\n", scoreIntro, model.IssueBlock(job.Goal))
+	writeAgentsGuide(&b, ws)
 	writeRelated(&b, ws)
 	b.WriteString("\nThe criteria:\n")
 	for i, c := range job.Criteria {
@@ -542,9 +549,29 @@ func writeContext(b *strings.Builder, job Job) {
 }
 
 func writeGuide(b *strings.Builder, ws Workspace, role string) {
+	writeAgentsGuide(b, ws)
 	if ws.Guide != "" {
 		fmt.Fprintf(b, "\nYour role guide (%s, as on the base branch):\n%s\n", roleGuides[role], strings.TrimSpace(ws.Guide))
 	}
+}
+
+// writeAgentsGuide quotes AGENTS.md, as on the base branch, when the
+// approach inlines it: the agent needs no turn to read it, and a branch
+// can't rewrite it (#546, recommendation 5).
+func writeAgentsGuide(b *strings.Builder, ws Workspace) {
+	if ws.AgentsGuide != "" {
+		fmt.Fprintf(b, "\n%s, as on the base branch, with the sections your role uses (the file has them all):\n%s\n",
+			model.AgentsGuidePath, strings.TrimSpace(ws.AgentsGuide))
+	}
+}
+
+// readAgents is the prompt's word on AGENTS.md: read is what it says when
+// the agent reads the file itself, quoted when the prompt quotes it.
+func readAgents(ws Workspace, read, quoted string) string {
+	if ws.AgentsGuide != "" {
+		return quoted
+	}
+	return read
 }
 
 // writeImages lists the images the change adds or changes, so the reviewer
@@ -698,9 +725,13 @@ func writeSlice(b *strings.Builder, ws Workspace) {
 		return
 	}
 	text := strings.TrimSpace(ws.Slice.Text)
+	limit := maxSliceInPrompt
+	if ws.SliceLimit > 0 && ws.SliceLimit < limit {
+		limit = ws.SliceLimit
+	}
 	clipped := ""
-	if len(text) > maxSliceInPrompt {
-		text, clipped = strings.ToValidUTF8(text[:maxSliceInPrompt], ""), " It is longer than this prompt holds: read the rest there."
+	if len(text) > limit {
+		text, clipped = strings.ToValidUTF8(text[:limit], ""), " It is longer than this prompt holds: read the rest there."
 	}
 	fmt.Fprintf(b, "\nThe context of this application, read-only, in %s: what the planner knows that names it, "+
 		"and what that links to.%s\n%s\n", ws.Slice.File, clipped, text)

@@ -416,6 +416,7 @@ func run(ctx context.Context, job Job, agent Agent, dir string, prog *runProgres
 		return plan(ctx, job, agent, r, prog, result)
 	}
 	ws := Workspace{Guide: r.showBase(ctx, job.Base, roleGuides[guideFor(job)]), Conflicts: r.conflicts}
+	leanContext(ctx, job, r, &ws)
 	ws.Related = cloneRelated(ctx, job, filepath.Join(filepath.Dir(dir), "related"))
 	ws.Slice = cloneSlice(ctx, job, filepath.Join(filepath.Dir(dir), "context"))
 	if job.Role == RoleReview {
@@ -431,6 +432,19 @@ func run(ctx context.Context, job Job, agent Agent, dir string, prog *runProgres
 		return score(ctx, job, agent, r, ws, prog, result)
 	}
 	return implement(ctx, job, agent, r, ws, prog, result)
+}
+
+// leanContext fills in what the job's approach puts in the prompt beyond
+// the default's (docs/plans/harness-choice.md, step 3): AGENTS.md from the
+// base branch, trimmed to the role's sections, and the cap on the slice. A
+// base without AGENTS.md leaves the prompt asking the agent to read it.
+func leanContext(ctx context.Context, job Job, r *repo, ws *Workspace) {
+	approach, _ := model.ApproachOf(job.Approach)
+	role := model.ApproachRole(job.Role, job.SpecPath != "")
+	if approach.InlineAgentsGuide {
+		ws.AgentsGuide = model.TrimAgentsGuide(role, r.showBase(ctx, job.Base, model.AgentsGuidePath))
+	}
+	ws.SliceLimit = approach.SliceLimit(role)
 }
 
 func implement(ctx context.Context, job Job, agent Agent, r *repo, ws Workspace, prog *runProgress,
