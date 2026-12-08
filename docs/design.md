@@ -40,7 +40,7 @@ once ([Why Kubernetes](#why-kubernetes)).
 | Catalog | Framework, Standard, Compute, Deployment, Connector and Domain entries per namespace, each a template repository at a pinned tag or commit, never a branch. A Bundle names one Framework, Standard, Compute and Deployment as a team's choice; a Unit or the planner names it instead of the four, the operator expands it until the scaffold and pins it there, and `status.bundle` says what it expanded to ([plans/done/catalog-bundles.md](plans/done/catalog-bundles.md), #1092). |
 | Scaffolding | Once, at creation. Afterwards only the Standard's files and the AWS operations block follow, through pull requests the operator opens and merges. |
 | Shipping | CI builds with no deploy credential; the operator hands each release to the tool that owns the target. Monitoring the apps is left to existing tools, whose alerts file bugs. |
-| Where it runs | One Kubernetes cluster per install, of any number of nodes. Kind on one machine is the test rig and a way to try it, never the purpose ([Why Kubernetes](#why-kubernetes)). For one developer or a small team, the same method with no cluster, in a Claude Code session: scaffolding built, the rest being built ([Without a cluster](#without-a-cluster)). |
+| Where it runs | One Kubernetes cluster per install, of any number of nodes. Kind on one machine is the test rig and a way to try it, never the purpose ([Why Kubernetes](#why-kubernetes)). thopus runs on Kubernetes only: the mode that ran it from a Claude Code session with no cluster was removed (#545). A person's own agent can still fill a Crew's spot from outside the cluster ([Agents outside the cluster](#agents-outside-the-cluster)). |
 
 ### Why Kubernetes
 
@@ -236,9 +236,6 @@ repository's root has it to itself.
   one image workflow builds the folder a `<path>/v*` tag names (v1.14.0).
 - **The planner** may give a new Unit a `place` in `plan/model.yaml`; a
   round never changes an existing Unit's.
-
-`thopus scaffold` does the same without a cluster; with no creation times,
-the Unit whose name sorts first takes a repository first.
 
 **Connectors and uses.** A Unit names the Connectors it uses in
 `spec.connectorRefs` (a set, at most 10) and the other Units it uses in
@@ -1723,8 +1720,7 @@ deleting it deletes them.
   repository's root moves only to another repository, and a Unit that
   shares its repository moves only to another folder of it: the planner
   splits it out and merges the old one away instead. The planner reads the
-  reshapes in `model/reshapes.yaml` and the autopilot in `problem.md`;
-  `thopus plan` without a cluster refuses a plan that reshapes.
+  reshapes in `model/reshapes.yaml` and the autopilot in `problem.md`.
 - **Preferences, stated and learned** (`docs/plans/done/ontology.md`, step 6;
   #504). What the person states lives in the CRDs: the Problem's
   `spec.layout` and `spec.preferences`, else its Project's, the namespace's
@@ -1748,8 +1744,7 @@ deleting it deletes them.
   `status.learnedPreferences`, which the planner reads beside the stated
   ones, a no to `status.refusedPreferences` (the newest 50), and a proposal
   resting on a refused one's evidence is refused. The layout changes only
-  when the person changes it. Without a cluster, `thopus plan` follows the
-  Problem's layout and sentences and keeps no learned ones.
+  when the person changes it.
 - **One app uses another's release, never its branch.** An issue's `uses:`
   names a related Unit; it turns ready once that app's release has
   settled and published something other apps install, a Go module, an npm
@@ -2370,134 +2365,6 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
   role, which reads tags as well as pushes (the copy resolves its tag
   first; a role without `ecr:BatchGetImage` refuses the credential, #1877).
 
-## Without a cluster
-
-*Built* (#265, [plans/no-cluster.md](plans/no-cluster.md); for Claude
-Code, #331, [plans/lead-runtime.md](plans/lead-runtime.md));
-[no-cluster.md](no-cluster.md) is the guide. A person's walk of one Task
-in Claude Code is #297.
-
-thopus has two **runtimes**, named by who drives. In the `operator` runtime
-thopus's reconcilers start the agents on a cluster. In the `lead` runtime an
-agent session drives and calls thopus, wherever the session runs: a laptop,
-a desktop app or a Claude Code cloud session. Which agent tool does a role's
-work is the Agent's **harness**, on either runtime. Without a cluster there
-is no operator, no sandbox and no chart: a binary, `thopus`, runs the same
-rules (`internal/model`, `internal/scaffold`) against the same Git host
-ports, from a terminal or as an MCP server, and the person's own agent
-sessions do the work.
-
-- **One engine.** `internal/engine` reads the facts through ports, calls
-  the decision functions (`NextCrewStep`, `NextTaskStep`) and carries out
-  the step through ports. The operator calls it on each reconcile, `thopus`
-  on each command. The two runtimes differ only in their adapters: a Task
-  is a Task object with a Sandbox for the operator, and a branch with its
-  issue's markers for the lead runtime.
-
-- **One model, in the CRDs' types.** In the project's repository
-  (`thopus-<project>` unless set), `model/model.yaml` holds the Project,
-  its Problem and its Units, and
-  `model/setup.yaml` the GitProvider, the catalog entries, the Bundles,
-  and the Crews and their Agents:
-  all whole `factory.thopus.io/v1beta1` manifests, given the CRDs' defaults
-  and decoded strictly. A plan round is rendered from the model in the
-  plan's format and merged back object by object, so what a plan can't
-  write (`adopt`, a license, a deploy) stays. The host, its owner, the
-  registries and the npm scope are the GitProvider's fields; templates are
-  catalog entries at pinned refs. `model/settings.yaml` holds what no CRD
-  does, and is the one file with a format of its own. A cluster takes
-  these manifests only where it can host: its `provider` is `gitea` alone
-  today.
-- **The same repositories.** `thopus scaffold` renders a Unit's
-  repository through the function the operator calls, once, with the same
-  `.thopus.yaml` and the same first commit: what an operator with the same
-  settings scaffolds. The settings are the operator's scaffold flags (the
-  Session client's feature, the CI images), kept in `model/settings.yaml`
-  with the flags' defaults. A Unit repository holds nothing that says
-  which runtime made it.
-- **The project repository is the lead's seat.** A lead session plays the
-  operator's and the planner's part there: it reads the model, plans in the
-  Problem's plan format, files the issues and hands each to a role. The
-  method bundle (the lead playbook and a work order per role) is rendered
-  into that repository from one source, for Claude Code's subagents, for
-  tools that read `AGENTS.md`, and as tools of the MCP server. The
-  Standard's `AGENTS.md` and role guides in each Unit repository stay
-  what a role reads about the stack, and a work order names them. A
-  runtime without subagents plays one role per session, and a review is
-  always a fresh one.
-- **The Crew is read in both runtimes.** `model/setup.yaml` holds the
-  Crews and Agents. The lead runtime honours a Crew's implementer,
-  reviewer, routes, `parallel` and `paused`, and an Agent's `model` and
-  `maxRounds`. `thopus status` names every other field it was given, with
-  its reason word.
-- **The Git host coordinates.** thopus starts a Task by creating its
-  branch, the operator's `task/<unit>-<issue>`, which the host lets
-  one caller do, and by posting an `offer` marker; a session claims the
-  offer. Marker comments that are never edited carry the lease, read by
-  the times the host stamped on them: a claim that ran out is offered again
-  on its branch. `status/in-progress` shows the Task to people and to a
-  Crew. Markers count only from the accounts the project names. A `task/`
-  branch with no offer is thopus's own start that stopped halfway, and the
-  next command posts the offer. Sessions in any tool work one repository
-  at once this way, and all state is on the host, so a cloud session that
-  goes away loses only what it didn't push.
-- **A person merges.** Either with `thopus merge` from their terminal,
-  which merges through the host adapter and wants an approving verdict
-  from a session other than the author's, or in the host's pages. Agents
-  merge under the host's rules with `merge: rules`: the branch rule then
-  asks for one approval by the reviewing account and lets the merging
-  account merge, and binds both, so the host holds the review, the checks
-  and the protected paths at that merge; a reviewer's approving verdict
-  is also its approval on the host, and the lead runs `thopus merge` as
-  the merging account. It is for Gitea and Forgejo, where the host holds
-  the protected paths, and for a project with three accounts of the
-  person's, named in `model/settings.yaml`: their own, one that opens and
-  merges pull requests (`mergeAccount`), and one that reviews
-  (`reviewAccount`). With fewer it is refused, `OneIdentity`; on GitHub,
-  where no branch rule holds a path, `HostHoldsNoPaths`. What changes a
-  protected path a person still merges.
-
-What the Git host still holds, for an account its rule binds: `main` takes
-no push and a change arrives as a pull request; on Gitea and Forgejo, also
-the Standard's required checks and the protected paths. The account that
-protected `main` can merge past the checks and the paths, and by default
-the agents' sessions hold that account's credential. What the mode is
-without, each under the reason word `thopus status` prints:
-
-| Reason | Without a cluster |
-| --- | --- |
-| `NoFence` | no NetworkPolicy, tokenless pod or deadline: the runtime's own sandbox is all there is |
-| `OwnModelCredential` | no model proxy: the runtime holds its own key |
-| `NoCheckpoint` | no resume or pause: a dead session's commits stay on its branch for the next claim |
-| `CostUnreported` | no cost, tokens, metrics, Scorers or Benchmarks: the record is the issue and its pull request |
-| `PersonMerges` | no operator merges: a person does |
-| `AgentHoldsOwnerCredential` | the agents act with the person's credential until a second account's is given: they can merge past a branch rule, change or remove it, and reach every repository that credential does |
-| `ReviewNotEnforced` | no host is asked for a review: `thopus merge` wants a verdict from another session, and a session's name is its own word |
-| `ChecksByMerge`, `ProtectedPathsByMerge` | on GitHub the host holds neither: `thopus merge` does, or the eye of the person who merges in the host's pages |
-| `NoSandbox`, `NoScheduler`, `HarnessNotBuilt` | a Crew's or an Agent's field the lead runtime doesn't honour, named field by field ([plans/lead-runtime.md](plans/lead-runtime.md), decision 6) |
-| `RulesNotValidated` | the CRDs' create-time rules are checked here; the admission policy, the rules that compare an update with the object before it and the GitProvider provider enum (the host is checked by thopus itself) run only once the model reaches a cluster |
-
-A Crew's schedules, releases and budget, Problems' rounds, deploys, test
-environments, chat and the UI need the cluster.
-
-**Between the two.** A project made without a cluster is adopted by a
-cluster as any repository is ([adopt.md](adopt.md)): `thopus export` prints
-the model with `adopt: true` and a Crew that holds every change for a
-person. On a Gitea or Forgejo the cluster reaches, the issues stay, and
-the repositories need no commit where the cluster renders with the same
-settings; where it doesn't, the Standard arrives as the operator's pull
-request. The person first makes the Secret the GitProvider names, with a
-site administrator's token, and the Agents. Onto
-the chart's own Gitea the histories are pushed, and issues, pull requests
-and claims stay behind. On GitHub in place, as on GitLab, a GitProvider
-with `provider: github` names the host (#81) and each Unit adopts its
-repository. The other way, a
-model exported from a cluster becomes a project repository, once its Crew
-is paused and `main`'s rule names the person's account. A person keeps a
-Unit to a Crew or to outside sessions. The label is all that checks
-it: a Crew starts only `status/ready` issues, and a session never takes a
-`status/in-progress` issue that has no counted marker.
-
 ## Agents outside the cluster
 
 *Built for an implementer, a spec writer and a triager* (#260, #305 to
@@ -2517,23 +2384,24 @@ the first offer, waits for the checks, runs the reviewer and merges.
 - **The Git host is the only channel.** The operator creates the Task's
   branch and posts the work order on the issue: the Agent and its account,
   the branch, the role, the round's feedback, the guides to read and the
-  lease. The agent answers with the marker comments of *Without a
-  cluster*: it claims the run, renews its lease, and ends with `done` and
-  the commit it pushed, or with `blocked`, `nothing` or `release`. Markers
-  count only from the Agent's account, and the work order only from the
-  operator's. A marker is a whole comment that begins with its marker
+  lease. The agent answers with marker comments, which are never edited
+  and are read by the times the host stamped on them: it claims the run,
+  renews its lease, and ends with `done` and the commit it pushed, or with
+  `blocked`, `nothing` or `release`. Markers count only from the Agent's
+  account, and the work order only from the operator's. A marker is a whole comment that begins with its marker
   line; a comment that quotes one is none. An outside agent holds no
   credential of the cluster.
 - **The operator schedules, the agent answers.** The work order is a
   counted marker: its first line names the Task, the round, the role, the
   Agent, the account, the lease and the grace, and the text after it
-  mentions the account. `thopus`, told the operator's login
-  (`THOPUS_OPERATOR`, which the GitProvider's `status.operatorLogin`
-  holds), lists and claims only an issue whose last offer from that login
+  mentions the account. `thopus`, the agent's client, reads the Crews,
+  Units and GitProviders from what `kubectl get -o yaml` printed of the
+  project's namespace and, told the operator's login (`THOPUS_OPERATOR`,
+  which the GitProvider's `status.operatorLogin` holds), lists and claims only an issue whose last offer from that login
   names the credential's account, with a claim on the branch as it is: it
   runs no tick, makes no branch and never takes a `status/ready` issue,
   which is the Crew's to start. An implementer's `done` names the
-  branch's head, and `thopus merge` merges nothing there. Nothing but the
+  branch's head, and the operator merges. Nothing but the
   client makes an agent check the offer's author (`OfferIsAComment`).
 - **What the Task shows.** It waits `WaitingForAccess` until the account
   has its access, `WaitingForAgent` while the offer is unclaimed,

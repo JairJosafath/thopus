@@ -167,3 +167,18 @@ func isPathByte(c byte) bool {
 	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' ||
 		c == '_' || c == '-' || c == '.' || c == '/'
 }
+
+// ProtectedTouched are the files that protected names: a path itself, a
+// folder's (ending in "/") files, or a glob's matches (*, any run of
+// characters).
+func ProtectedTouched(files, protected []string) []string {
+	var out []string
+	for _, f := range files {
+		if slices.ContainsFunc(protected, func(p string) bool {
+			return f == p || strings.HasSuffix(p, "/") && strings.HasPrefix(f, p) || matchGlob(p, f)
+		}) {
+			out = append(out, f)
+		}
+	}
+	return out
+}

@@ -31,7 +31,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// The operator's Workers (docs/plans/lead-runtime.md, decision 3; #336): a
+// The operator's Workers (docs/plans/done/lead-runtime.md, decision 3; #336): a
 // turn is a Sandbox, which thopus pushes the work to. Offer makes the
 // Sandbox (buildSandbox), Run reads it and its pod (runState) as the
 // reconciler reads its run, and End deletes it once the Task's status that

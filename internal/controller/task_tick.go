@@ -32,7 +32,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// A Task's reconcile on the engine's Task tick (docs/plans/lead-runtime.md,
+// A Task's reconcile on the engine's Task tick (docs/plans/done/lead-runtime.md,
 // step 12; #336). The tick reads the Task's record from the reconcile's
 // status (statusStore), its run through the Task's Workers (sandboxWorkers),
 // and the rest of its facts from the reconciler (TaskReconciler.facts); it

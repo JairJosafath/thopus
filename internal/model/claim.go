@@ -25,16 +25,15 @@ import (
 	"time"
 )
 
-// A claim on the Git host (#267; docs/plans/no-cluster.md, decision 8, with
-// docs/plans/lead-runtime.md, decisions 5 and 10). thopus makes the lock: the
+// A claim on the Git host (#267; docs/plans/done/no-cluster.md, decision 8, with
+// docs/plans/done/lead-runtime.md, decisions 5 and 10). thopus makes the lock: the
 // engine creates a Task's branch, task/<container>-<issue>, and posts an
 // offer marker on its issue. A session never creates a branch; it claims
 // the offer. The lease is the issue's marker comments, each a new comment
 // and never edited, ordered by the host's creation stamp and then its ID:
 // every time compared is the host's, never a session's clock.
 
-// The marker kinds of a run, one grammar for both runtimes
-// (docs/plans/external-agents.md, decision 3). offer and ended are the
+// The marker kinds of a run (docs/plans/external-agents.md, decision 3). offer and ended are the
 // engine's; the rest are a session's.
 const (
 	// MarkerOffer is the engine's: the work is offered on the Task's branch.
@@ -55,10 +54,6 @@ const (
 	// MarkerEnded is the engine's: the run is over, and its later markers
 	// count for nothing.
 	MarkerEnded = "ended"
-	// MarkerProgress is the engine's in the lead runtime: a Task's progress
-	// as its last transition left it (docs/plans/lead-runtime.md, decision
-	// 4). No run reads it.
-	MarkerProgress = "progress"
 )
 
 // ClaimLease is how long a claim or a renew holds the work from its
@@ -75,7 +70,7 @@ const markerPrefix = "<!-- thopus:"
 
 var (
 	markerKinds = []string{MarkerOffer, MarkerClaim, MarkerRenew, MarkerRelease, MarkerDone, MarkerBlocked,
-		MarkerNothing, MarkerEnded, MarkerProgress}
+		MarkerNothing, MarkerEnded}
 	// markerLine is a whole marker line: its kind and its key=value words.
 	markerLine = regexp.MustCompile(`^<!-- thopus:([a-z]+)((?: [a-z][a-zA-Z]*=[^\s=]+)*) -->$`)
 	// markerKey is a key of a marker line's key=value words.
@@ -129,7 +124,7 @@ func MarkerLine(kind string, attrs map[string]string) (string, error) {
 // SessionMarker is the comment a session posts to claim, renew or release
 // the work: one marker line naming it.
 func SessionMarker(kind, session string) (string, error) {
-	if kind == MarkerOffer || kind == MarkerEnded || kind == MarkerProgress {
+	if kind == MarkerOffer || kind == MarkerEnded {
 		return "", fmt.Errorf("an %s marker is the engine's, not a session's", kind)
 	}
 	if err := CheckSessionName(session); err != nil {
@@ -176,17 +171,10 @@ type ClaimRules struct {
 	Grace     time.Duration
 	Claimants []string
 	// Engine are the accounts whose offer and ended markers count: the
-	// operator's login for an outside agent. Empty, as in the lead runtime,
-	// where thopus and the sessions share one account, it is Claimants, and an
-	// offer or an ended counts by its kind.
+	// operator's login for an outside agent. Empty, where the engine and the
+	// sessions share one account, it is Claimants, and an offer or an ended
+	// counts by its kind.
 	Engine []string
-}
-
-// DefaultClaimRules are the rules when no setting says otherwise: the
-// default lease and grace, and only the credential's own login, login,
-// counting.
-func DefaultClaimRules(login string) ClaimRules {
-	return ClaimRules{Lease: ClaimLease, Grace: ClaimGrace, Claimants: []string{login}}
 }
 
 // counts reports whether a marker by author counts: logins are compared as
@@ -249,36 +237,6 @@ func (c Claim) Names(account, session string) bool {
 //     (RunFromMarkers).
 func ClaimOf(comments []HostComment, rules ClaimRules) Claim {
 	return replayMarkers(comments, rules).claim
-}
-
-// StartStep is what the engine does next to start a Task for an issue.
-type StartStep string
-
-const (
-	// StartCreateBranch: no Task branch yet; create it. The host lets one
-	// creation through, so two leads start a Task once.
-	StartCreateBranch StartStep = "CreateBranch"
-	// StartPostOffer: the branch is there with no offer and no pull
-	// request, the engine's own start that stopped halfway; post the offer.
-	StartPostOffer StartStep = "PostOffer"
-	// StartDone: the Task is started; its offer or its pull request is up.
-	StartDone StartStep = "Started"
-)
-
-// NextStart is the engine's next step in starting a Task: from whether its
-// branch exists, whether a counted offer is on its issue, and whether a
-// pull request is open from the branch. A task/ branch is thopus's alone, so
-// one with no offer and no pull request is always its own start, never a
-// lock for a person to clear.
-func NextStart(branch, offered, pullRequest bool) StartStep {
-	switch {
-	case offered || pullRequest:
-		return StartDone
-	case branch:
-		return StartPostOffer
-	default:
-		return StartCreateBranch
-	}
 }
 
 // ClaimStep is what a session's claim, or any later thopus call of the

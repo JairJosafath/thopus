@@ -386,9 +386,7 @@ func checkCI(in Input, layer Layer) error {
 // CheckCI is the scaffold's rule on a template's CI files: files, a
 // template's own, keep files for CI systems under .thopus/ci/ but none for
 // ci, the Unit's CI system, is an UnsupportedCIError naming the layer
-// name. A template without .thopus/ci/ works with any CI system. thopus init
-// asks it of each catalog entry, so it writes none that would fail the
-// scaffold on its host (#269).
+// name. A template without .thopus/ci/ works with any CI system (#269).
 func CheckCI(name string, files Tree, ci string) error {
 	var supported []string
 	for _, p := range files.Paths() {

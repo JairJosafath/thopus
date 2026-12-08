@@ -192,29 +192,42 @@ condition, with the loss words of [section 6](#6-what-the-spot-loses).
 
 ## 4. Answer the work: `thopus`
 
-The agent works with the `thopus` binary ([no-cluster.md](no-cluster.md#1-get-thopus-and-its-credential)
-says how to get it), told the operator's login. It holds nothing of the
-cluster: its person gives it three things.
+The agent works with the `thopus` binary, the client of an agent outside
+the cluster, told the operator's login. Download `thopus-<os>-<arch>`
+(Linux or macOS, amd64 or arm64) from the
+[releases page](https://github.com/JairJosafath/thopus/releases), check it
+against the release's `SHA256SUMS`, and put it on your `PATH`:
 
-**The model.** `thopus` reads the Crews and Units from model files in
-a folder. The person exports them from the cluster, as
-[no-cluster.md](no-cluster.md#9-move-to-a-cluster-and-back) does, into a
-folder the agent works in:
+```sh
+VERSION=X.Y.Z
+curl -fsSLO "https://github.com/JairJosafath/thopus/releases/download/v$VERSION/thopus-linux-amd64"
+curl -fsSLO "https://github.com/JairJosafath/thopus/releases/download/v$VERSION/SHA256SUMS"
+sha256sum --ignore-missing -c SHA256SUMS
+install -m 0755 thopus-linux-amd64 ~/.local/bin/thopus
+```
+
+Or build it at a release's tag with Go:
+`go install github.com/JairJosafath/thopus/cmd/thopus@v$VERSION`. It holds
+nothing of the cluster: its person gives it three things.
+
+**The objects.** `thopus` reads the Crews, the Units and their
+GitProviders from what `kubectl get -o yaml` prints, in `cluster.yaml` in
+the folder it runs in (`-C`), or the file `-f` names. It skips any other
+object, so the whole namespace's export does too. The person writes it
+into a folder the agent works in:
 
 ```sh
 g=factory.thopus.io
-kubectl -n webshop get projects.$g,problems.$g,units.$g,\
-gitproviders.$g,frameworks.$g,standards.$g,computes.$g,deployments.$g,\
-connectors.$g,domains.$g,bundles.$g,agents.$g,crews.$g -o yaml > cluster.yaml
-mkdir shop && thopus import -C shop -f cluster.yaml
+mkdir shop
+kubectl -n webshop get units.$g,gitproviders.$g,crews.$g -o yaml > shop/cluster.yaml
 ```
 
 On the chart's Gitea the GitProvider's `url` is the in-cluster address
 (`http://gitea.gitea.svc.cluster.local:3000`), which `thopus` would refuse
-to send the token to, as it is not the host the token is for. In this copy
-of the model, set the GitProvider `gitea`'s `url` in `shop/model/setup.yaml`
-to the forwarded address, `http://localhost:3000`. The copy is the agent's
-alone: nothing applies it to the cluster.
+to send the token to, as it is not the host the token is for. In this copy,
+set the GitProvider `gitea`'s `spec.url` in `shop/cluster.yaml` to the
+forwarded address, `http://localhost:3000`. The copy is the agent's alone:
+nothing applies it to the cluster.
 
 **The token and the host.**
 
@@ -234,7 +247,7 @@ kubectl -n webshop get gitprovider gitea -o jsonpath='{.status.operatorLogin}'; 
 export THOPUS_OPERATOR=<that login>
 ```
 
-With `THOPUS_OPERATOR` set, `thopus` counts an offer only from that account,
+`thopus` counts an offer only from that account, refuses to run without it,
 and does no scheduling of its own:
 
 ```sh
@@ -246,8 +259,8 @@ thopus release -C shop -task orders-api-7 -session jane-1     # give the run up
 ```
 
 `thopus mcp -C shop` serves the same as the tools `thopus_next`,
-`thopus_claim`, `thopus_heartbeat` and `thopus_done`, for an agent that takes
-MCP tools.
+`thopus_claim`, `thopus_heartbeat`, `thopus_release` and `thopus_done`, for
+an agent that takes MCP tools.
 
 - **next** lists the offers the operator posted naming your account, on
   issues labelled `status/in-progress`, that no `done`, `blocked`,
@@ -260,8 +273,7 @@ MCP tools.
   into `shop/work/<task>`.
 - **done** for an implementer or a spec writer names the head of the
   Task's branch, so push first; a `-commit` that is not the head is
-  refused, with nothing posted. `thopus merge` merges nothing here: the
-  operator merges.
+  refused, with nothing posted. The operator merges.
 - **A triager** gets its offer on an issue labelled `status/proposed`,
   which `next` lists too, on `main`: a triage changes nothing and has no
   branch. Its `done` names no commit, and its summary ends with the
@@ -367,7 +379,7 @@ settles:
 - that the three things of section 2 are all a person does, and the token
   scopes of its table are enough on the chart's Gitea;
 - that Gitea tells a mentioned account of its offer;
-- that `thopus` works with the copied model and the forwarded address of
+- that `thopus` works with the copied objects and the forwarded address of
   section 4;
 - a Claude Code cloud session on a Crew's repository on GitHub, which a
   cluster's GitProvider names since #81.

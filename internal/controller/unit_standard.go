@@ -352,8 +352,7 @@ func (u *standardUpdate) plan(ctx, gitCtx context.Context, standard *factoryv1be
 		u.renderFailed(ctx, err)
 		return
 	}
-	// #295: the renders and the plan are scaffold's, which thopus update calls
-	// too.
+	// #295: the renders and the plan are scaffold's.
 	renderFailed := func(err error) {
 		v := to
 		if re, ok := errors.AsType[*scaffold.StandardRenderError](err); ok {

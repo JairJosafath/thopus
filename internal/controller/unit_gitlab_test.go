@@ -17,21 +17,16 @@ limitations under the License.
 package controller
 
 import (
-	"bytes"
-	"context"
-	"net/url"
-	"testing/fstest"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/adapters/gitlab"
-	"github.com/JairJosafath/thopus/internal/nocluster"
+	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
@@ -93,7 +88,7 @@ var _ = Describe("A GitProvider of provider gitlab (#299)", func() {
 		}).Should(ContainElement(ports.DefaultBranch))
 	})
 
-	It("adopts in place a project thopus scaffolded on GitLab without a cluster, pushing nothing", func() {
+	It("adopts a repository that exists on GitLab, pushing nothing", func() {
 		ns := newProjectNamespace()
 		provider := gitlabProvider(ns)
 		service := factoryv1beta1.UnitTypeService
@@ -101,44 +96,28 @@ var _ = Describe("A GitProvider of provider gitlab (#299)", func() {
 		unit.Spec.GitProviderRef = factoryv1beta1.LocalRef{Name: "gitlab"}
 		unit.Spec.DisplayName = "Orders API"
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
-		story := modelFile(
-			&factoryv1beta1.Project{ObjectMeta: objectMeta(ns, ns), Spec: factoryv1beta1.ProjectSpec{DisplayName: "Test story"}},
-			newHandProblem(ns, "webshop-core"), unit)
-		setup := modelFile(provider,
-			&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
-				Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.8.0", service)},
-			&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
-				Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
-			&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service)},
-			newStandard(ns, "python-strict", "python-fastapi"))
-		m, err := nocluster.Decode(story, setup, nil)
-		Expect(err).NotTo(HaveOccurred())
-		at, err := url.Parse(gitlabHostFake.URL())
-		Expect(err).NotTo(HaveOccurred())
-
-		var out bytes.Buffer
-		env := nocluster.Env{Hosts: suiteHosts{}, Templates: gitFake, Out: &out, Now: time.Now,
-			CredentialHost: func(context.Context) (nocluster.Bound, error) {
-				return nocluster.Bound{Host: at.Host, HTTP: true, From: "the spec"}, nil
-			},
-			Credential: func(context.Context, nocluster.Bound, string) (ports.Credentials, error) {
-				return ports.Credentials{Username: gitlabHostLogin, Token: gitlabHostToken}, nil
-			}}
-		Expect(nocluster.Scaffold(ctx, env, m)).To(Succeed(), out.String())
+		project := &factoryv1beta1.Project{}
+		Expect(k8sClient.Get(ctx, key(ns, ns), project)).To(Succeed())
+		problem := newHandProblem(ns, "webshop-core")
+		framework := &factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
+			Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.8.0", service)}
+		compute := &factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
+			Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)}
+		deployment := &factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
+			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service)}
+		standard := newStandard(ns, "python-strict", "python-fastapi")
 		h := gitlabHostOf(ns)
+		pushRendered(h, unit, problem, modelfacts.Objects{Project: project,
+			GitProviders: []factoryv1beta1.GitProvider{*provider}, Frameworks: []factoryv1beta1.Framework{*framework},
+			Standards: []factoryv1beta1.Standard{*standard}, Computes: []factoryv1beta1.Compute{*compute},
+			Deployments: []factoryv1beta1.Deployment{*deployment},
+			Secrets:     map[string]ports.Credentials{provider.Spec.CredentialsSecretRef.Name: {Username: gitlabHostLogin, Token: gitlabHostToken}}})
 		repo := h.Repository("orders-api")
 		history, err := h.History(ctx, repo, 10)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(history).To(HaveLen(1))
-
-		var stream bytes.Buffer
-		Expect(nocluster.Export(ctx, env, fstest.MapFS{nocluster.ModelFile: {Data: story},
-			nocluster.SetupFile: {Data: setup}}, &stream)).To(Succeed())
-		exported := applyStream(stream.Bytes())
-		Expect(exported).To(HaveKey("orders-api"))
-		adopt, _, _ := unstructured.NestedBool(exported["orders-api"].Object, "spec", "adopt")
-		Expect(adopt).To(BeTrue(), "export sets adopt on a Unit whose project has commits")
+		unit.Spec.Adopt = true
+		mustCreate(provider, framework, compute, deployment, standard, problem, unit)
 
 		ready := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		cond := condition(ready.Status.Conditions, factoryv1beta1.ConditionScaffolded)

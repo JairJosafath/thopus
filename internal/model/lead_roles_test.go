@@ -42,28 +42,6 @@ func TestTaskNameKind337(t *testing.T) {
 	}
 }
 
-// #337: a Triage Task read from its issue's progress; one that decided on
-// an issue proposed again was sent back by a person, and decided nothing.
-func TestHostTriageTask337(t *testing.T) {
-	t.Parallel()
-	for phase, want := range map[string]TriageTask{
-		TaskPending:      {Name: "t", Issue: 4},
-		TaskImplementing: {Name: "t", Issue: 4},
-		TaskFailed:       {Name: "t", Issue: 4, Final: true, Failed: true},
-		TaskMerged:       {Name: "t", Issue: 4, Final: true, Answered: true},
-	} {
-		if got := HostTriageTask("t", 4, phase); got != want {
-			t.Errorf("HostTriageTask(%s) = %+v, want %+v", phase, got, want)
-		}
-	}
-	// So NextTriage triages the issue again, and gives the next try a name of its own.
-	step := NextTriage("orders-api", TriageFacts{On: true, UnitReady: true,
-		Proposed: []ProposedIssue{{Number: 4}}, Tasks: []TriageTask{HostTriageTask("orders-api-4-triage", 4, TaskMerged)}})
-	if step.Start == nil || step.Start.Task != "orders-api-4-triage-2" {
-		t.Errorf("NextTriage = %+v, want try 2", step)
-	}
-}
-
 // #337: what an approving review and verification leave for the merge.
 func TestKeepFindings337(t *testing.T) {
 	t.Parallel()
@@ -91,7 +69,7 @@ func TestKeepFindings337(t *testing.T) {
 // #337: thopus's own accounts, whose review is no person's.
 func TestClaimRulesOurs337(t *testing.T) {
 	t.Parallel()
-	r := DefaultClaimRules("Jair")
+	r := defaultClaimRules("Jair")
 	r.Engine = []string{"thopus-bot"}
 	for user, want := range map[string]bool{"jair": true, "THOPUS-BOT": true, "ada": false} {
 		if got := r.Ours(user); got != want {

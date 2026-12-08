@@ -37,24 +37,29 @@ const (
 	hostToken = "glpat-ada"
 )
 
-// noClusterEnv is contract.NoCluster's environment on gl, each host in a
-// group of its own, a check reported as a GitLab job reports one.
-func noClusterEnv(gl *gitlabtest.Host) contract.NoClusterEnv {
-	newHost := func(t *testing.T) Host {
-		t.Helper()
-		group := fmt.Sprintf("no-cluster-%d", groups.Add(1))
-		gl.AddGroup(group)
-		h, err := (Client{}).Host(ports.Config{Kind: "gitlab", URL: gl.URL(), Owner: group,
-			Credentials: ports.Credentials{Token: hostToken}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return h
-	}
-	return contract.NoClusterEnv{
-		New:      func(t *testing.T) contract.NoClusterHost { return newHost(t) },
-		Login:    hostLogin,
-		Assignee: hostLogin,
+// hostEnv builds the hosts under test on a fake GitLab.
+type hostEnv struct {
+	// New returns the host of a fresh group that holds no project.
+	New func(t *testing.T) Host
+	// SetStatus reports state for check context on commit, as a GitLab job
+	// reports one.
+	SetStatus func(t *testing.T, repo ports.Repository, commit, context, state string)
+}
+
+// newHostEnv is the hosts on gl, each in a group of its own.
+func newHostEnv(gl *gitlabtest.Host) hostEnv {
+	return hostEnv{
+		New: func(t *testing.T) Host {
+			t.Helper()
+			group := fmt.Sprintf("group-%d", groups.Add(1))
+			gl.AddGroup(group)
+			h, err := (Client{}).Host(ports.Config{Kind: "gitlab", URL: gl.URL(), Owner: group,
+				Credentials: ports.Credentials{Token: hostToken}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return h
+		},
 		SetStatus: func(t *testing.T, repo ports.Repository, commit, context, state string) {
 			t.Helper()
 			status := map[string]string{ports.CheckSuccess: "success", ports.CheckFailure: "failed",
@@ -64,30 +69,31 @@ func noClusterEnv(gl *gitlabtest.Host) contract.NoClusterEnv {
 	}
 }
 
-// #296: the GitLab adapter holds a project without a cluster: it passes
-// contract.NoCluster against the fake GitLab, on an instance at the root of
-// its host and on one under a path, as a self-managed GitLab may be: the
-// instance's address is the GitProvider's url, gitlab.com only its default.
-func TestNoClusterContract296(t *testing.T) {
+// #296: the instance's address is the GitProvider's url, gitlab.com only its
+// default: on an instance under a path, as a self-managed GitLab may be,
+// the GitLab adapter passes the GitHost, Issues and IssueComments
+// contracts as at the root of its host.
+func TestUnderAPath296(t *testing.T) {
 	t.Parallel()
-	for _, root := range []string{"", "/gitlab"} {
-		t.Run("under "+root+"/", func(t *testing.T) {
-			t.Parallel()
-			gl := gitlabtest.NewHostUnder(t, root, hostLogin, hostToken)
-			contract.NoCluster(t, noClusterEnv(gl))
-			if calls := gl.Unserved(); len(calls) > 0 {
-				t.Errorf("the adapter made calls the fake GitLab doesn't serve: %q", calls)
-			}
-		})
+	gl := gitlabtest.NewHostUnder(t, "/gitlab", hostLogin, hostToken)
+	contract.GitHost(t, gitHostEnv(gl))
+	issues := func(t *testing.T) (ports.GitHost, ports.Issues) {
+		h := newHostEnv(gl).New(t)
+		return h, h
+	}
+	contract.Issues(t, contract.IssuesEnv{New: issues, Assignee: hostLogin})
+	contract.IssueComments(t, contract.IssueCommentsEnv{New: issues})
+	if calls := gl.Unserved(); len(calls) > 0 {
+		t.Errorf("the adapter made calls the fake GitLab doesn't serve: %q", calls)
 	}
 }
 
-// #296: beyond NoCluster's subset, the GitLab adapter passes the whole
-// Issues contract, milestones included, and IssueComments'.
+// #296: the GitLab adapter passes the whole Issues contract, milestones
+// included, and IssueComments'.
 func TestIssuesContract296(t *testing.T) {
 	t.Parallel()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
-	env := noClusterEnv(gl)
+	env := newHostEnv(gl)
 	issues := func(t *testing.T) (ports.GitHost, ports.Issues) {
 		h := env.New(t)
 		return h, h
@@ -99,23 +105,16 @@ func TestIssuesContract296(t *testing.T) {
 	}
 }
 
-// #296: GitLab's protected branches hold no paths and let no other account
-// merge, so a rule that would is refused, ErrRuleNotHeld, and changes
-// nothing; a rule with checks makes the project merge only a merge request
-// whose pipeline passed.
+// #296: a rule with checks and paths makes the project merge only a merge
+// request whose pipeline passed.
 func TestProtectBranchHoldsWhatGitLabCan296(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
-	h := noClusterEnv(gl).New(t)
+	h := newHostEnv(gl).New(t)
 	repo, err := h.EnsureRepository(ctx, "rules", "")
 	if err != nil {
 		t.Fatal(err)
-	}
-	err = h.ProtectBranch(ctx, repo, ports.DefaultBranch, ports.BranchRule{ProtectedPaths: []string{"docs/"},
-		RequiredApprovals: 1, Mergers: []string{"merger"}})
-	if !errors.Is(err, ports.ErrRuleNotHeld) {
-		t.Errorf("ProtectBranch() of a rule with mergers = %v, want ErrRuleNotHeld", err)
 	}
 	if err := h.ProtectBranch(ctx, repo, ports.DefaultBranch, ports.BranchRule{StatusContexts: []string{"check*"},
 		ProtectedPaths: []string{"docs/"}}); err != nil {
@@ -130,7 +129,7 @@ func TestDependenciesOutliveAnEditedBody296(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
-	h := noClusterEnv(gl).New(t)
+	h := newHostEnv(gl).New(t)
 	repo, err := h.EnsureRepository(ctx, "deps", "")
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +197,7 @@ func TestFakeRefusesNamesGitWouldMisread296(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
-	h := noClusterEnv(gl).New(t)
+	h := newHostEnv(gl).New(t)
 	if _, err := h.EnsureRepository(ctx, "../escape", ""); err == nil {
 		t.Error("EnsureRepository(../escape) went through")
 	}

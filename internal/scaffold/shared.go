@@ -280,7 +280,7 @@ func SharedRoot(onMain Tree, project, problem string) (Identity, error) {
 
 // ScaffoldPullRequest is the title and description of the pull request
 // that brings a later Unit into its folder of a shared repository, which
-// the operator, or thopus scaffold, merges at once.
+// the operator merges at once.
 func ScaffoldPullRequest(in Input) (title, body string) {
 	title = fmt.Sprintf("Scaffold %s in %s/", in.Unit, in.Path)
 	body = fmt.Sprintf("thopus scaffolds Unit %s of Problem %s into its folder %s/ of this shared repository, "+

@@ -88,7 +88,7 @@ func TestIssuesContractIntegration(t *testing.T) {
 	})
 }
 
-// #335: the issue comments the lead runtime's markers are, as Gitea
+// #335: the issue comments an external Agent's markers are, as Gitea
 // stamps them.
 func TestIssueCommentsContractIntegration(t *testing.T) {
 	t.Parallel()
@@ -238,30 +238,6 @@ func TestRegistryContractIntegration(t *testing.T) {
 					_ = resp.Body.Close()
 				}
 			})
-		},
-	})
-}
-
-// #269: Gitea holds a project without a cluster: it passes
-// contract.NoCluster, each subtest in an organization of its own.
-func TestNoClusterContractIntegration(t *testing.T) {
-	t.Parallel()
-	e := newContractEnv(t)
-	contract.NoCluster(t, contract.NoClusterEnv{
-		New: func(t *testing.T) contract.NoClusterHost {
-			p := e.provider(t)
-			h, ok := p.(contract.NoClusterHost)
-			if !ok {
-				t.Fatalf("%T reaches no issue comments", p)
-			}
-			return h
-		},
-		Login:    e.creds.Username,
-		Assignee: e.creds.Username,
-		SetStatus: func(t *testing.T, repo ports.Repository, commit, context, state string) {
-			giteaJSON(t, e.base, e.creds.Token, http.MethodPost,
-				fmt.Sprintf("/api/v1/repos/%s/%s/statuses/%s", repo.Owner, repo.Name, commit),
-				map[string]string{"state": state, "context": context}, nil)
 		},
 	})
 }

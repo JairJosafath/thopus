@@ -55,8 +55,8 @@ A work kind's controller never reads a Problem or a context file.
    use the model's context API, and only the named functions of the Plan
    Task (the Problem's own planner run) and of a Problem's pause may use
    the Problem type.
-7. **No-cluster**: `thopus plan` is left for step 4, which reworks the
-   stand-in planner; the model functions it will call are the operator's.
+7. **No-cluster**: dropped with the no-cluster mode on 2026-12-08 (#545):
+   there is no `thopus plan` any more.
 
 ## Done when
 

@@ -17,9 +17,9 @@ limitations under the License.
 // Package modelfacts turns a project's API objects into the plain values the
 // business rules take: what a Unit's scaffold resolves to, its layers,
 // what its templates render with, and the rule its main is protected by. The
-// Unit reconciler and the thopus binary call the same functions on the
-// objects each read, from the cluster or from the model files, so a scaffold
-// without a cluster is the operator's (docs/plans/no-cluster.md, decision 4).
+// Unit reconciler calls them on the objects it read; the thopus binary, an
+// outside agent's client, finds a Unit's GitProvider and its address with
+// them.
 // It reads nothing itself, and imports no controller-runtime, no client-go
 // and no adapter.
 package modelfacts
@@ -520,35 +520,10 @@ func RepoDescription(unit *factoryv1beta1.Unit) string {
 // and the paths no agent may change, the platform's for ci and
 // standardPaths, its Standard's (model.AgentProtectedPaths). It is the one
 // place the rule is built: the operator's protectRepository and
-// protectAdopted put what it returns, and Protection returns it (#268).
+// protectAdopted put what it returns.
 func Rule(ci model.CI, standardPaths []string) ports.BranchRule {
 	return ports.BranchRule{StatusContexts: ci.CheckContexts,
 		ProtectedPaths: model.AgentProtectedPaths(ci, standardPaths)}
-}
-
-// Protection is the rule a scaffolded Unit's main is protected with, as
-// the operator's protectRepository puts it: Rule for its GitProvider's CI
-// system and its Standard's protected paths; the release tags
-// (model.ReleaseTags) stay the protecting account's. protect is false for a
-// Unit without a Standard, which has no checks to require
-// (model.Protected): one that adopts its repository with no Standard is
-// protected by the operator once main reports its own checks, which only it
-// reads.
-func Protection(unit *factoryv1beta1.Unit, gp *factoryv1beta1.GitProvider,
-	standard *factoryv1beta1.Standard, shared ...string) (rule ports.BranchRule, protect bool, err error) {
-	if !model.Protected(unit.Choices().Standard != "", false) {
-		return ports.BranchRule{}, false, nil
-	}
-	ci, err := CI(gp)
-	if err != nil {
-		return ports.BranchRule{}, false, err
-	}
-	var paths []string
-	if standard != nil {
-		paths = standard.Spec.ProtectedPaths
-	}
-	// #270: shared names SharedIdentityPaths, which the rule keeps too.
-	return Rule(ci, append(slices.Clone(paths), shared...)), true, nil
 }
 
 // SharedIdentityPaths are the .thopus.yaml files of the Units of units that
