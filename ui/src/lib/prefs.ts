@@ -1,33 +1,50 @@
 // The person's own choices for this browser (docs/plans/done/ui-shell.md): the theme,
-// the density and whether the sidebar opens expanded. They live in localStorage,
-// every read and write wrapped so a browser that refuses storage (a private
-// window, blocked site data) still gets the page and the choice for this visit.
-// index.html applies the stored theme and density before the first paint.
+// the density, whether the sidebar opens expanded, the role (model/roles.ts)
+// and Advanced mode (docs/plans/ui-v2-roles.md, decision 9; #567). They live in
+// localStorage, every read and write wrapped so a browser that refuses storage
+// (a private window, blocked site data) still gets the page and the choice for
+// this visit. index.html applies the stored theme, density, role and Advanced
+// mode before the first paint. None is enforced: anyone picks any role and
+// turns Advanced on (D6).
 
 import { useCallback, useState, useSyncExternalStore } from 'react'
+import { ROLE_CHOICES, type RoleChoice } from '../model/roles'
 
 export type ThemeChoice = 'system' | 'light' | 'dark'
 export type Density = 'comfortable' | 'compact'
 export type SidebarState = 'expanded' | 'collapsed'
+/** Advanced mode: Kubernetes in the UI (D1). */
+export type AdvancedState = 'off' | 'on'
 
 export interface Prefs {
   theme: ThemeChoice
   density: Density
   sidebar: SidebarState
+  role: RoleChoice
+  advanced: AdvancedState
 }
 
-/** The storage keys; index.html's inline script reads the first two by the same names. */
+/** The storage keys; index.html's inline script reads all but the sidebar's by the same names. */
 export const PREF_KEYS: Record<keyof Prefs, string> = {
   theme: 'thopus.theme',
   density: 'thopus.density',
   sidebar: 'thopus.sidebar',
+  role: 'thopus.role',
+  advanced: 'thopus.advanced',
 }
 
 export const THEMES: ThemeChoice[] = ['system', 'light', 'dark']
 const DENSITIES: Density[] = ['comfortable', 'compact']
 const SIDEBARS: SidebarState[] = ['expanded', 'collapsed']
+const ADVANCED: AdvancedState[] = ['off', 'on']
 
-export const DEFAULT_PREFS: Prefs = { theme: 'system', density: 'comfortable', sidebar: 'expanded' }
+export const DEFAULT_PREFS: Prefs = {
+  theme: 'system',
+  density: 'comfortable',
+  sidebar: 'expanded',
+  role: 'unset',
+  advanced: 'off',
+}
 
 /** A stored value, or null when there is none or storage refuses. */
 export function readStored(key: string): string | null {
@@ -58,13 +75,20 @@ export function readPrefs(): Prefs {
     theme: oneOf(readStored(PREF_KEYS.theme), THEMES, DEFAULT_PREFS.theme),
     density: oneOf(readStored(PREF_KEYS.density), DENSITIES, DEFAULT_PREFS.density),
     sidebar: oneOf(readStored(PREF_KEYS.sidebar), SIDEBARS, DEFAULT_PREFS.sidebar),
+    role: oneOf(readStored(PREF_KEYS.role), ROLE_CHOICES, DEFAULT_PREFS.role),
+    advanced: oneOf(readStored(PREF_KEYS.advanced), ADVANCED, DEFAULT_PREFS.advanced),
   }
 }
 
-/** Puts the theme and density on <html>, where theme.css and the density rules read them. */
+/**
+ * Puts the theme, density, role and Advanced mode on <html>, where theme.css
+ * and the density rules read them, and later steps' styles may.
+ */
 export function applyPrefs(prefs: Prefs, root: HTMLElement = document.documentElement): void {
   root.setAttribute('data-theme', prefs.theme)
   root.setAttribute('data-density', prefs.density)
+  root.setAttribute('data-role', prefs.role)
+  root.setAttribute('data-advanced', prefs.advanced)
 }
 
 /** The theme the page shows: System follows the device's colour scheme. */
@@ -112,6 +136,20 @@ export function resetPrefsForTest(): void {
 
 export function usePrefs(): Prefs {
   return useSyncExternalStore(store.subscribe, store.get, () => DEFAULT_PREFS)
+}
+
+/** Whether Advanced mode is on, and its switch: what later steps read to show Kubernetes (D1). */
+export function useAdvanced(): [boolean, (on: boolean) => void] {
+  const { advanced } = usePrefs()
+  const set = useCallback((on: boolean) => setPref('advanced', on ? 'on' : 'off'), [])
+  return [advanced === 'on', set]
+}
+
+/** The role chosen in this browser, and its switch. */
+export function useRole(): [RoleChoice, (role: RoleChoice) => void] {
+  const { role } = usePrefs()
+  const set = useCallback((next: RoleChoice) => setPref('role', next), [])
+  return [role, set]
 }
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'

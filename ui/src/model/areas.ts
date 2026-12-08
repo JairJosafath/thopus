@@ -1,16 +1,21 @@
 // The shell's areas (docs/plans/done/ui-lifecycle.md, decisions 1 and 2): their
 // order in the navigation, their names, what each one is about, and the
-// sidebar's group they sit in (docs/plans/done/ui-shell.md).
+// sidebar's group they sit in (docs/plans/done/ui-shell.md). Each role's own
+// navigation maps its places onto these areas (model/roles.ts; epic #566).
 
-export type Area = 'needs' | 'overview' | 'loop' | 'problems' | 'work' | 'factory' | 'about'
+export type Area = 'needs' | 'overview' | 'loop' | 'problems' | 'work' | 'factory' | 'kubernetes' | 'about'
 
-/** The sidebar's groups: Needs you and Overview, Build, Operate, and About at the bottom. */
-export type AreaGroup = 'needs' | 'build' | 'operate' | 'bottom'
+/**
+ * The sidebar's groups: Needs you and Overview, Build, Operate, and About at
+ * the bottom; Kubernetes sits in Advanced, shown only in Advanced mode.
+ */
+export type AreaGroup = 'needs' | 'build' | 'operate' | 'advanced' | 'bottom'
 
 export const GROUP_LABELS: Record<AreaGroup, string | undefined> = {
   needs: undefined,
   build: 'Build',
   operate: 'Operate',
+  advanced: 'Advanced',
   bottom: undefined,
 }
 
@@ -36,6 +41,12 @@ export const AREAS: { key: Area; label: string; about: string; group: AreaGroup 
   },
   { key: 'work', label: 'Work', about: 'Crews and their Tasks, across projects', group: 'build' },
   { key: 'factory', label: 'Factory', about: "The factory's health and agent slots", group: 'operate' },
+  {
+    key: 'kubernetes',
+    label: 'Kubernetes',
+    about: "The project's custom resources by kind, each opening its object page",
+    group: 'advanced',
+  },
   { key: 'about', label: 'About', about: 'Versions, docs and release notes', group: 'bottom' },
 ]
 
@@ -54,7 +65,12 @@ export function areaLabel(area: Area): string {
 
 /** Whether the area shows one project's namespace; the others show every namespace, or none. */
 export function inNamespace(area: Area): boolean {
-  return area === 'overview' || area === 'loop' || area === 'problems'
+  return area === 'overview' || area === 'loop' || area === 'problems' || area === 'kubernetes'
+}
+
+/** Whether the area belongs to Advanced mode (D1): out of the navigation and search while it is off. */
+export function isAdvanced(area: Area): boolean {
+  return AREAS.find((a) => a.key === area)!.group === 'advanced'
 }
 
 /**

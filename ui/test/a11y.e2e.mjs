@@ -107,6 +107,40 @@ describe('accessibility of the UI', () => {
     })
   }
 
+  it("has no WCAG 2.1 AA violation in each role's sidebar and in Advanced ▸ Kubernetes, in either theme (#567)", async () => {
+    const found = []
+    for (const theme of ['light', 'dark'])
+      for (const [role, query, name] of [
+        ['owner', 'area=problems', 'Problems'],
+        ['approver', 'area=needs', 'Needs you'],
+        ['operator', 'area=kubernetes', 'Advanced'],
+      ]) {
+        const context = await browser.newContext({
+          viewport: { width: 1440, height: 900 },
+          reducedMotion: 'reduce',
+          colorScheme: theme,
+        })
+        await context.addInitScript(
+          ([r]) => {
+            globalThis.localStorage.setItem('thopus.role', r)
+            globalThis.localStorage.setItem('thopus.advanced', 'on')
+          },
+          [role],
+        )
+        const page = await context.newPage()
+        await page.clock.setFixedTime(NOW)
+        try {
+          await page.goto(`${base}/?${query}`)
+          await page.getByText(name, { exact: true }).first().waitFor({ timeout: 10000 })
+          const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze()
+          if (violations.length) found.push(`${theme} ${role} ${query}:\n${describeViolations(violations)}`)
+        } finally {
+          await context.close()
+        }
+      }
+    assert.equal(found.length, 0, `axe found violations:\n${found.join('\n\n')}`)
+  })
+
   it('has no WCAG 2.1 AA violation in the open Search or jump, in either theme (#494)', async () => {
     const found = []
     for (const theme of ['light', 'dark']) {

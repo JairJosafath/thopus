@@ -8,21 +8,29 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>thopus</title>
     <script>
-      // The theme and density chosen in this browser (src/lib/prefs.ts), before the first paint.
+      // The theme, density, role and Advanced mode chosen in this browser (src/lib/prefs.ts), before the first paint.
       ;(function () {
         var root = document.documentElement
         var theme = 'system'
         var density = 'comfortable'
+        var role = 'unset'
+        var advanced = 'off'
         try {
           var t = window.localStorage.getItem('thopus.theme')
           var d = window.localStorage.getItem('thopus.density')
+          var r = window.localStorage.getItem('thopus.role')
+          var a = window.localStorage.getItem('thopus.advanced')
           if (t === 'light' || t === 'dark') theme = t
           if (d === 'compact') density = d
+          if (r === 'owner' || r === 'approver' || r === 'operator' || r === 'later') role = r
+          if (a === 'on') advanced = a
         } catch (e) {
           // Storage refused: the defaults.
         }
         root.setAttribute('data-theme', theme)
         root.setAttribute('data-density', density)
+        root.setAttribute('data-role', role)
+        root.setAttribute('data-advanced', advanced)
       })()
     </script>
   </head>

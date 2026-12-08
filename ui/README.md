@@ -28,9 +28,35 @@ it), how fresh the page is, the area's action (_New problem_ in the areas of
 one project, opening the _Describe an app_ form in a modal) and the theme: System,
 Light or Dark, kept in `localStorage` and applied as `data-theme` on `<html>`
 before the first paint. _Settings_ (a modal) also sets the density
-(`data-density`) and how the sidebar opens. The dialogs, the drawer, tabs,
+(`data-density`), how the sidebar opens and Advanced mode. The dialogs, the drawer, tabs,
 menus and the palette are one set of primitives in
 [src/components/ui/](src/components/ui/).
+
+**Roles** (UI v2, step 1, #567; the plan is `docs/plans/ui-v2-roles.md`,
+epic #566). At the top of the sidebar, under the project, a role switcher picks
+_Idea owner_, _Approver_ or _Operator_ ([src/model/roles.ts](src/model/roles.ts)).
+Each role has its own sidebar list and lands on its first place, its home,
+mapped onto today's areas until the homes are built: the idea owner's _My apps_
+(Problems), the approver's _Decisions_ (Needs you), the operator's _Health_
+(Factory), _Agents & models_ (Work's Crews tab) and _Cost & performance_
+(Work's Time & tokens tab). About and Settings stay for all; the other areas
+stay reachable by address and Search or jump, and the breadcrumb and the page's
+title use the role's word for the place. The role is kept in `localStorage`
+(`thopus.role`) and put on `<html>` as `data-role` before the first paint;
+the first visit asks which role in a row above the area (_Not now_ keeps
+today's areas and stops asking). Anyone picks any role (D6). **Advanced mode**,
+_Settings_' last switch, per browser and open to anyone (`thopus.advanced`,
+`data-advanced` on `<html>`, and `useAdvanced()` in
+[src/lib/prefs.ts](src/lib/prefs.ts) for later steps), is where Kubernetes
+shows: with it on, the operator's sidebar (and today's areas, before a role is
+picked) gains _Advanced ▸ Kubernetes_ (`area=kubernetes`), the project's custom
+resources by kind, each opening its object page; opened by address with it
+off, the area says it is part of Advanced mode and turns it on. Search or jump
+lists it only with Advanced on. **Words**: [src/model/words.ts](src/model/words.ts)
+is one table from kind and field to the product's words (a Problem is an
+_app_, a Unit a _part_, a Problem's open context _what thopus knows_, _Needs
+you_ is _Decisions_); the shell uses it now, and every later step asks it
+rather than naming a kind outside Advanced.
 
 Each area fits its summary on a wide screen, in a grid of two or three
 columns that falls to one on a phone; what is more sits in a tab, a fold or

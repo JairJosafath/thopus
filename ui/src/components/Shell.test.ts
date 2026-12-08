@@ -160,7 +160,7 @@ describe('the sidebar', () => {
     })
   })
 
-  it('opens Settings with the theme, the density and the sidebar', async () => {
+  it('opens Settings with the theme, the density, the sidebar and Advanced mode', async () => {
     await render(props({}))
     await act(async () => button('Settings')!.click())
     const dialog = document.querySelector('[role="dialog"]')!
@@ -169,11 +169,134 @@ describe('the sidebar', () => {
       'Appearance',
       'Density',
       'Sidebar',
+      'Advanced mode',
     ])
     const compact = dialog.querySelector<HTMLInputElement>('input[name="density"][value="compact"]')!
     await act(async () => compact.click())
     expect(document.documentElement.getAttribute('data-density')).toBe('compact')
     expect(localStorage.getItem(PREF_KEYS.density)).toBe('compact')
+  })
+})
+
+describe('the roles (#567)', () => {
+  const navLinks = (html: HTMLElement) =>
+    [...html.querySelectorAll('nav[aria-label="Areas"] a')].map((a) => a.querySelector('.nav-label')!.textContent)
+  const crumb = (html: HTMLElement) => html.querySelector('.topbar-crumbs [aria-current="page"]')!.textContent
+
+  it("lists each role's own places, marks the one on screen and names it in the breadcrumb", async () => {
+    localStorage.setItem(PREF_KEYS.role, 'approver')
+    const html = await render(props({ area: 'needs' }))
+    expect(navLinks(html)).toEqual(['Decisions', 'About'])
+    expect(html.querySelector('nav[aria-label="Areas"] [aria-current="page"]')!.textContent).toBe(
+      'Decisions, 3 waiting',
+    )
+    expect(crumb(html)).toBe('Decisions')
+    await act(async () => root!.unmount())
+
+    resetPrefsForTest()
+    localStorage.setItem(PREF_KEYS.role, 'operator')
+    const operator = await render(props({ area: 'work', tab: 'time' }))
+    expect(navLinks(operator)).toEqual(['Health', 'Agents & models', 'Cost & performance', 'About'])
+    expect(operator.querySelector('nav[aria-label="Areas"] [aria-current="page"]')!.textContent).toBe(
+      'Cost & performance',
+    )
+    expect(crumb(operator)).toBe('Cost & performance')
+    const agents = [...operator.querySelectorAll('nav[aria-label="Areas"] a')].find(
+      (a) => a.textContent === 'Agents & models',
+    )!
+    expect(agents.getAttribute('href')).toContain('area=work')
+    expect(agents.getAttribute('href')).toContain('tab=crews')
+    await act(async () => root!.unmount())
+
+    resetPrefsForTest()
+    localStorage.setItem(PREF_KEYS.role, 'owner')
+    const owner = await render(props({ area: 'problems' }))
+    expect(navLinks(owner)).toEqual(['My apps', 'About'])
+    expect(crumb(owner)).toBe('My apps')
+  })
+
+  it('switches role from the top of the sidebar, keeps it in this browser and lands on its home', async () => {
+    localStorage.setItem(PREF_KEYS.role, 'approver')
+    const p = props({ area: 'needs' })
+    const html = await render(p)
+    const switcher = html.querySelector<HTMLButtonElement>('.sidebar .role-button')!
+    // At the top: before Search or jump and the navigation.
+    expect(switcher.compareDocumentPosition(html.querySelector('.sidebar-search')!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(switcher.textContent).toContain('Approver')
+    await act(async () => switcher.click())
+    const operator = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((i) =>
+      i.textContent?.startsWith('Operator'),
+    )!
+    await act(async () => operator.click())
+    expect(localStorage.getItem(PREF_KEYS.role)).toBe('operator')
+    expect(document.documentElement.getAttribute('data-role')).toBe('operator')
+    expect(p.setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'factory', tab: undefined }))
+    expect(navLinks(html)).toEqual(['Health', 'Agents & models', 'Cost & performance', 'About'])
+  })
+
+  it("asks the first visit which role, once; until then the sidebar lists today's areas", async () => {
+    const p = props({ area: 'needs' })
+    const html = await render(p)
+    const question = () => html.querySelector('.role-question')
+    expect(question()).not.toBeNull()
+    expect(navLinks(html)).toEqual(['Needs you', 'Overview', 'Loop', 'Problems', 'Work', 'Factory', 'About'])
+    expect([...question()!.querySelectorAll('.role-choice-name')].map((n) => n.textContent)).toEqual([
+      'Idea owner',
+      'Approver',
+      'Operator',
+    ])
+    await act(async () => button('Not now')!.click())
+    expect(question()).toBeNull()
+    expect(localStorage.getItem(PREF_KEYS.role)).toBe('later')
+
+    // Put off, it is not asked again.
+    await act(async () => root!.unmount())
+    resetPrefsForTest()
+    const again = await render(props({ area: 'needs' }))
+    expect(again.querySelector('.role-question')).toBeNull()
+  })
+
+  it('takes the role picked in the question to its home', async () => {
+    const p = props({ area: 'needs' })
+    const html = await render(p)
+    const owner = [...html.querySelectorAll<HTMLButtonElement>('.role-choice')].find((b) =>
+      b.textContent?.startsWith('Idea owner'),
+    )!
+    await act(async () => owner.click())
+    expect(localStorage.getItem(PREF_KEYS.role)).toBe('owner')
+    expect(p.setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'problems' }))
+    expect(html.querySelector('.role-question')).toBeNull()
+  })
+
+  it('hides Advanced ▸ Kubernetes while Advanced mode is off, and shows it once it is on', async () => {
+    localStorage.setItem(PREF_KEYS.role, 'operator')
+    const html = await render(props({ area: 'factory' }))
+    expect(navLinks(html)).not.toContain('Kubernetes')
+    expect([...html.querySelectorAll('.nav-group-label')].map((g) => g.textContent)).not.toContain('Advanced')
+
+    await act(async () => button('Settings')!.click())
+    const on = document.querySelector<HTMLInputElement>('input[name="advanced"][value="on"]')!
+    await act(async () => on.click())
+    expect(localStorage.getItem(PREF_KEYS.advanced)).toBe('on')
+    expect(document.documentElement.getAttribute('data-advanced')).toBe('on')
+    expect(navLinks(html)).toEqual(['Health', 'Agents & models', 'Cost & performance', 'Kubernetes', 'About'])
+    expect([...html.querySelectorAll('.nav-group-label')].map((g) => g.textContent)).toEqual(['Advanced'])
+  })
+
+  it('says Kubernetes is part of Advanced mode when its address is opened with it off', async () => {
+    localStorage.setItem(PREF_KEYS.role, 'operator')
+    const html = await render(
+      props(
+        { area: 'kubernetes' },
+        { areas: { ...props({}).areas, kubernetes: createElement('h1', null, 'Objects') } },
+      ),
+    )
+    expect(html.querySelector('main')!.textContent).toContain('It is part of Advanced mode')
+    expect(html.querySelector('main h1')!.textContent).toBe('Kubernetes')
+    await act(async () => button('Turn on Advanced mode')!.click())
+    expect(html.querySelector('main h1')!.textContent).toBe('Objects')
   })
 })
 

@@ -159,6 +159,175 @@
   flex: none;
 }
 
+/* The role switcher (docs/plans/ui-v2-roles.md, decision 9; #567): under the
+   project, the role chosen and what it switches to. */
+.role-switcher .menu {
+  width: 100%;
+}
+
+.role-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.role-button:hover {
+  background: var(--bg-hover);
+}
+
+.role-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.role-button > svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.role-text {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.role-caption {
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
+.role-title {
+  overflow: hidden;
+  font: var(--type-body-s-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role-switcher .menu-list {
+  width: 100%;
+  min-width: 220px;
+}
+
+/* The first visit's question: which role, once. */
+.role-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+  margin: var(--space-16) var(--space-24) 0;
+  padding: var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.role-question-head {
+  flex: 1 1 240px;
+}
+
+.role-question-title {
+  margin: 0;
+  font: var(--type-body-s-strong);
+  color: var(--text-primary);
+}
+
+.role-question-hint {
+  margin: var(--space-4) 0 0;
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
+.role-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 220px;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.role-choice:hover {
+  background: var(--bg-hover);
+}
+
+.role-choice:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.role-choice-name {
+  font: var(--type-body-s-strong);
+}
+
+.role-choice-about {
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
+/* Advanced ▸ Kubernetes: a project's objects by kind. */
+.kubernetes-head {
+  margin-bottom: var(--space-16);
+}
+
+.kubernetes-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-16);
+}
+
+.kubernetes-objects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kubernetes-objects li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.kubernetes-objects a {
+  overflow-wrap: anywhere;
+}
+
+.kubernetes-title {
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
 /* Search or jump: Figma's sidebar search (9:296), a field on the canvas colour
    with the input's border, the shortcut at its end. */
 .search-button {
@@ -359,6 +528,7 @@
 
 .sidebar-collapsed .brand-name,
 .sidebar-collapsed .project-text,
+.sidebar-collapsed .role-text,
 .sidebar-collapsed .nav-label,
 .sidebar-collapsed .nav-group-label,
 .sidebar-collapsed .search-label,
@@ -374,8 +544,24 @@
   white-space: nowrap;
 }
 
-.sidebar-collapsed .project-button > svg {
+.sidebar-collapsed .project-button > svg,
+.sidebar-collapsed .role-button > svg:last-child {
   display: none;
+}
+
+.sidebar-collapsed .role-button {
+  justify-content: center;
+  width: 36px;
+  min-height: 36px;
+  padding: var(--space-6);
+  border-color: transparent;
+}
+
+.sidebar-collapsed .role-switcher .menu-list {
+  top: 0;
+  left: calc(100% + 8px);
+  width: auto;
+  min-width: 220px;
 }
 
 .sidebar-collapsed .sidebar-head,
@@ -790,6 +976,19 @@
 }
 
 /* A phone: the sidebar is a drawer behind the menu button. */
+@media (max-width: 767px) {
+  .role-question {
+    margin: var(--space-12) var(--space-16) 0;
+  }
+
+  .role-choices,
+  .role-choices li,
+  .role-choice {
+    width: 100%;
+    max-width: none;
+  }
+}
+
 @media (max-width: 767px) {
   .shell,
   .shell.sidebar-collapsed {
