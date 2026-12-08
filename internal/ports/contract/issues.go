@@ -210,6 +210,21 @@ func (s issuesSuite) files(t *testing.T) {
 		t.Errorf("GetIssue() of a closed issue = %+v, want closed", got)
 	}
 	wantNumbers("", a.Number)
+
+	// #556: the closed issues, newest filed first, as many as asked for.
+	c := must(issues.CreateIssue(s.ctx, repo, "C", "Body C", nil, 0))(t)
+	if err := issues.CloseIssue(s.ctx, repo, c.Number); err != nil {
+		t.Fatal(err)
+	}
+	for limit, want := range map[int][]int{10: {c.Number, b.Number}, 1: {c.Number}, 0: nil} {
+		closed := must(issues.ListClosedIssues(s.ctx, repo, limit))(t)
+		if got := numbersOf(closed); !slices.Equal(got, want) {
+			t.Errorf("ListClosedIssues(%d) lists %v, want %v", limit, got, want)
+		}
+		if len(closed) > 0 && (closed[0].Title != "C" || closed[0].State != issueClosed) {
+			t.Errorf("ListClosedIssues(%d) = %+v, want C closed first", limit, closed)
+		}
+	}
 }
 
 func (s issuesSuite) dependencies(t *testing.T) {

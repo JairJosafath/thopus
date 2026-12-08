@@ -244,6 +244,30 @@ func (g *gitea) ListIssues(ctx context.Context, repo ports.Repository, label str
 	return issues, nil
 }
 
+// ListClosedIssues returns up to limit of repo's closed issues, the newest
+// filed first (Gitea's order), without pull requests, from one page.
+func (g *gitea) ListClosedIssues(ctx context.Context, repo ports.Repository, limit int) ([]ports.Issue, error) {
+	if limit < 1 {
+		return nil, nil
+	}
+	query := issueQuery("closed", 1)
+	query.Set("limit", strconv.Itoa(min(limit, issuePageSize)))
+	status, data, err := g.do(ctx, http.MethodGet, "/api/v1/repos/"+repoPath(repo)+"/issues?"+query.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	var batch []giteaIssue
+	if status != http.StatusOK || json.Unmarshal(data, &batch) != nil {
+		return nil, fmt.Errorf("gitea: listing the closed issues of %s failed (HTTP %d): %s", repoPath(repo), status,
+			apiMessage(data))
+	}
+	issues := make([]ports.Issue, 0, len(batch))
+	for _, i := range batch {
+		issues = append(issues, i.issue())
+	}
+	return issues, nil
+}
+
 // GetIssue reads one issue.
 func (g *gitea) GetIssue(ctx context.Context, repo ports.Repository, number int) (ports.Issue, error) {
 	status, data, err := g.do(ctx, http.MethodGet, issuePath(repo, number), nil)

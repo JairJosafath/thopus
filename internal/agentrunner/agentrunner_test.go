@@ -100,6 +100,7 @@ func TestJobFromEnv(t *testing.T) {
 		{"bad resumed", map[string]string{EnvResumed: "maybe"}, "THOPUS_RESUMED"},
 		{"bad session limit", map[string]string{EnvSessionTokenLimit: "lots"}, "not a number of tokens"},
 		{"bad test environments", map[string]string{EnvEnvironments: "browser"}, "THOPUS_ENVIRONMENTS"},
+		{"bad issues", map[string]string{EnvIssues: "#3 Add search"}, "THOPUS_ISSUES"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -193,6 +194,40 @@ func TestPromptsNeverLeaveAnEnvironmentsCriterionOpen(t *testing.T) {
 	d, err := model.ParseTriage(`{"decision": "ready", "reason": "Clear.", "environments": ["browser"]}`)
 	if err != nil || len(d.Environments) != 1 || d.Environments[0] != "browser" {
 		t.Errorf("ParseTriage = %+v, %v; want the environments", d, err)
+	}
+}
+
+// #556: the triager sees the repository's other issues, as data between
+// markers, so a "duplicate" names one of them; with none, it is told so.
+func TestTriagePromptListsTheOtherIssues(t *testing.T) {
+	t.Parallel()
+	job, err := JobFromEnv(env(map[string]string{EnvIssue: "4",
+		EnvIssues: `[{"number":7,"title":"Search the catalogue"},{"number":2,"title":"Sort orders","closed":true}]`}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prompt := TriagePrompt(job, Workspace{})
+	block := model.IssuesBlock(job.Issues)
+	for _, want := range []string{model.IssuesIntro, block, "#7 Search the catalogue", "#2 (closed) Sort orders",
+		"one of those listed above"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("triage prompt lacks %q", want)
+		}
+	}
+	if !strings.HasPrefix(block, "======== issues ========\n") || !strings.HasSuffix(block, "\n======== end of issues ========") {
+		t.Errorf("the issues are not between the markers:\n%s", block)
+	}
+	if strings.Index(prompt, model.IssueBlock(job.Goal)) > strings.Index(prompt, block) {
+		t.Error("the other issues come before the issue")
+	}
+
+	none, err := JobFromEnv(env(map[string]string{EnvIssue: "4"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	prompt = TriagePrompt(none, Workspace{})
+	if !strings.Contains(prompt, "no other open or recently closed issue") || strings.Contains(prompt, "== issues ==") {
+		t.Errorf("a triager of a repository with no other issue isn't told so:\n%s", prompt)
 	}
 }
 

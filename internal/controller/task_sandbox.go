@@ -139,6 +139,9 @@ type sandboxRun struct {
 	// environments are the Ready leases of the test environments the run
 	// needs (docs/plans/done/test-environments.md, T4).
 	environments []runEnvironment
+	// otherIssues are the repository's other issues a triager compares its
+	// issue with (#556); nil for any other run.
+	otherIssues []model.TriageOther
 }
 
 // What a sandbox on the shared token gets instead of the token: Claude Code
@@ -465,6 +468,12 @@ func runEnv(run sandboxRun) []corev1.EnvVar {
 	}
 	if from := movedFrom(run.unit); from != "" {
 		env = append(env, corev1.EnvVar{Name: agentrunner.EnvMovedFrom, Value: from})
+	}
+	if run.otherIssues != nil {
+		// The triager's list of the repository's other issues, which its
+		// prompt quotes as data (#556).
+		issues, _ := json.Marshal(run.otherIssues)
+		env = append(env, corev1.EnvVar{Name: agentrunner.EnvIssues, Value: string(issues)})
 	}
 	if score := task.Spec.Score; score != nil {
 		// A judge's criteria go apart from the evidence in its goal.

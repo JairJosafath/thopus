@@ -162,6 +162,28 @@ func (h *host) ListIssues(ctx context.Context, repo ports.Repository, label stri
 	return h.listIssues(ctx, "listing the issues of "+repo.Owner+"/"+repo.Name, projectPath(repo)+"/issues", query)
 }
 
+// ListClosedIssues returns up to limit of repo's closed issues, the newest
+// filed first, from one page of at most 100. GitLab lists merge requests
+// apart.
+func (h *host) ListClosedIssues(ctx context.Context, repo ports.Repository, limit int) ([]ports.Issue, error) {
+	if limit < 1 {
+		return nil, nil
+	}
+	what := "listing the closed issues of " + repo.Owner + "/" + repo.Name
+	query := url.Values{keyState: {"closed"}, "order_by": {"created_at"}, "sort": {"desc"},
+		"per_page": {strconv.Itoa(min(limit, 100))}, "page": {"1"}}
+	var bodies []issueBody
+	if _, err := h.call(ctx, what, http.MethodGet, projectPath(repo)+"/issues?"+query.Encode(), nil, &bodies,
+		http.StatusOK); err != nil {
+		return nil, err
+	}
+	out := make([]ports.Issue, 0, len(bodies))
+	for _, b := range bodies {
+		out = append(out, b.issue())
+	}
+	return out, nil
+}
+
 // CreateIssue files an issue with labels, in milestone, or none when 0.
 func (h *host) CreateIssue(ctx context.Context, repo ports.Repository, title, body string, labels []string,
 	milestone int64) (ports.Issue, error) {
