@@ -1,0 +1,38 @@
+# Verifier guide
+
+`{{ .Unit }}` is a Kubernetes operator. The sandbox has no cluster, and
+you never create or touch one: `make run`, `make install`, `make deploy`
+and `make test-e2e` are not yours. What runs here is envtest: a real API
+server and etcd, with the reconcilers running against them.
+
+## Start it
+
+The Makefile has no `verify` target. `make test` downloads the envtest
+binaries and runs every suite. Run the specs a criterion lives in on
+their own, with Ginkgo's focus:
+
+```sh
+make test
+KUBEBUILDER_ASSETS="$(make -s --no-print-directory setup-envtest)" \
+  go test ./internal/controller/... -v -ginkgo.focus "<words of the spec>"
+```
+
+## Exercise each criterion
+
+- Find the envtest spec that applies the object a criterion names and
+  checks what the criterion says: the status condition, the child object,
+  the event, the refusal of a bad object. Run it focused and keep the
+  command and the lines that show the result.
+- A criterion about the API (a field, a default, a validation message)
+  is also in the generated CRD under `config/crd/bases/`: quote its
+  schema lines.
+- A criterion about permissions is in the generated
+  `config/rbac/role.yaml`: quote the rule.
+- A criterion no spec exercises has no evidence: it is not met, and the
+  required change is the spec that shows it.
+
+## What stays open
+
+What only a real cluster shows: pods and images, the metrics endpoint,
+leader election, upgrading live objects, and anything on a cloud
+provider.

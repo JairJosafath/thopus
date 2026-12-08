@@ -168,6 +168,10 @@ const (
 	// thopus-env run reaches each at THOPUS_ENV_<NAME>_URL
 	// (docs/plans/done/test-environments.md, T4 and T13).
 	EnvEnvironments = "THOPUS_ENVIRONMENTS"
+	// EnvIssues are the repository's other issues a triager compares the
+	// issue with, a JSON array of {"number", "title", "closed"}
+	// (model.TriageOthers): a "duplicate" names one of them.
+	EnvIssues = "THOPUS_ISSUES"
 )
 
 // TestEnvironment is a test environment a run leased, as the prompt names it.
@@ -270,6 +274,9 @@ type Job struct {
 	Criteria []string
 	// Environments are the test environments the run leased, by name.
 	Environments []TestEnvironment
+	// Issues are a triage run's view of the repository's other issues,
+	// open and recently closed; empty for any other role.
+	Issues []model.TriageOther
 }
 
 // parseRelated reads the related repositories, name=url pairs,
@@ -321,6 +328,22 @@ func (job *Job) defaultHarness() error {
 	}
 	if !slices.Contains(h.approaches(), job.Approach) {
 		return fmt.Errorf("%s=%q: the harness %s takes %s", EnvApproach, job.Approach, h.Name, oneOf(h.approaches()))
+	}
+	return nil
+}
+
+// parseLists reads the run's JSON lists into job: the test environments it
+// leased and a triager's other issues; none when unset.
+func parseLists(getenv func(string) string, job *Job) error {
+	if envs := getenv(EnvEnvironments); envs != "" {
+		if err := json.Unmarshal([]byte(envs), &job.Environments); err != nil {
+			return fmt.Errorf("%s is not a JSON array of test environments: %w", EnvEnvironments, err)
+		}
+	}
+	if issues := getenv(EnvIssues); issues != "" {
+		if err := json.Unmarshal([]byte(issues), &job.Issues); err != nil {
+			return fmt.Errorf("%s is not a JSON array of issues: %w", EnvIssues, err)
+		}
 	}
 	return nil
 }
@@ -407,10 +430,8 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		return Job{}, err
 	}
 	job.Criteria = criteria
-	if envs := getenv(EnvEnvironments); envs != "" {
-		if err := json.Unmarshal([]byte(envs), &job.Environments); err != nil {
-			return Job{}, fmt.Errorf("%s is not a JSON array of test environments: %w", EnvEnvironments, err)
-		}
+	if err := parseLists(getenv, &job); err != nil {
+		return Job{}, err
 	}
 	job.CheckCommand = strings.Fields(getenv(EnvCheckCommand))
 	if len(job.CheckCommand) == 0 {

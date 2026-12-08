@@ -1,0 +1,45 @@
+{{- $api := eq .Framework "python-fastapi" -}}
+# Spec writer guide
+
+`{{ .Unit }}` is {{ if $api }}an HTTP API on FastAPI{{ else if eq .Type "worker" }}a long-running worker{{ else if eq .Type "job" }}a job that runs once{{ else }}a command-line program{{ end }}, in Python. Its spec settles what
+{{ if $api }}a caller sends and gets back{{ else }}it is given and what it does{{ end }}, before anyone writes code.
+
+## What the Approach settles
+
+{{ if $api -}}
+- **The routes:** each method and path, the Pydantic models of its
+  request and response, every status code it answers and why, and
+  whether it sits on the protected `api` router (it should, unless it is
+  a probe).
+- **Data:** each table or column it adds or changes, how the change
+  reaches a database that already has data, and what happens to existing
+  rows. A change to a response others parse says how they carry on.
+- **Errors:** the `detail` a caller gets for each bad request.
+{{- else if eq .Type "cli" -}}
+- **The command line:** every new option or subcommand, with its long
+  name, default and help line; what it prints on stdout and stderr; the
+  exit code of each outcome.
+- **Errors:** the one-line message for each bad input.
+- **Compatibility:** whether an existing option, output or exit code
+  changes, and what a script that relies on it does instead.
+{{- else -}}
+- **The work:** what {{ if eq .Type "worker" }}one round{{ else }}a run{{ end }} reads, does and writes, and why doing it
+  twice is safe.
+- **Failure:** what is logged, and {{ if eq .Type "worker" }}how the next round retries{{ else }}the exit code{{ end }}.
+- **Settings:** each environment variable, with its default, and which
+  ones are secret (never logged).
+- **Stopping:** {{ if eq .Type "worker" }}what a round does when SIGTERM comes, so it finishes within
+  the grace period{{ else }}that it ends on its own, and how long a run may take{{ end }}.
+{{- end }}
+- **Modules:** the module under `app/` that owns the logic, its typed
+  functions, and what is injected so tests need no network.
+- **Packages:** a new one only when the standard library can't do it,
+  named with why (`uv add`).
+- **Tests:** the pytest case each criterion gets, and what it fakes
+  (time, the network, the store) so no test waits or calls out.
+
+## Acceptance criteria
+
+Each names {{ if $api }}a request and its answer: method, path, status and body{{ else }}how it is run and what it prints, logs or exits with{{ end }}. The
+reviewer checks them in the pull request; the verifier runs them. Leave
+out what the Standard holds: formatting, ruff, strict mypy.

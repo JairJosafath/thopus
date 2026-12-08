@@ -1,0 +1,55 @@
+{{- $go := eq .Framework "aws-lambda-go" -}}
+{{- $py := eq .Framework "aws-lambda-py" -}}
+{{- $site := eq .Framework "aws-static-site-ts" -}}
+{{- $http := eq .Framework "aws-lambda-ts" "aws-lambda-py" "aws-ec2-ts" "aws-fargate-ts" -}}
+# Verifier guide
+
+`{{ .Unit }}` runs on AWS, and the sandbox has no account: no command here
+deploys, calls AWS or needs credentials. The Makefile has no `verify`
+target. You verify what runs without AWS: the code, and the stacks as
+`cdk synth` writes them.
+
+## Start it
+
+```sh
+make deps
+make synth        # cdk.out/production/ and cdk.out/development/
+{{- if $site }}
+npm run build && npx vite preview --port 4173 --strictPort &
+curl -s http://localhost:4173/
+{{- end }}
+```
+
+## Exercise each criterion
+
+{{ if $site -}}
+- Drive the page the preview serves as a user would: with a headless
+  browser when the sandbox has one, scripted outside the repository; else
+  the served HTML and `dist/` are your evidence, and a criterion only a
+  browser shows stays open. Stop the preview server before you reply.
+{{- else -}}
+{{ if $go -}}
+- Run the tests that hold a criterion on their own, and keep their
+  output: `cd src && go test -race -count=1 -run <name> -v`. The tests
+  call the code with an event and a fake store, as the criterion's
+  caller would.
+{{- else -}}
+- The code takes {{ if $http }}a request{{ else }}an event{{ end }} and a store; the tests' fake stores show
+  how. Call it with the {{ if $http }}request{{ else }}event{{ end }} a criterion names from a script outside the
+  repository (`{{ if $py }}PYTHONPATH=. uv run python <script>{{ else }}npx tsx <script>{{ end }}`), and keep what it returned or stored.
+- Run the tests that hold a criterion on their own
+  (`{{ if $py }}uv run pytest -k <name> -v{{ else }}npx vitest run <file> -t <name>{{ end }}`), and keep their output.
+{{- end }}
+{{- end }}
+- A criterion about the infrastructure (a timeout, an alarm, a policy,
+  a tier's retention) is in the synthesized templates: quote the
+  resource's lines from `cdk.out/<tier>/*.template.json`, with `jq`.
+- Try one bad input beside the good ones: {{ if $site }}an empty field, a long
+  string, a page that doesn't exist. The page must stay usable{{ else }}a malformed {{ if $http }}request{{ else }}event{{ end }}, a missing
+  field. An unhandled exception is a required change{{ end }}.
+
+## What stays open
+
+What only an account shows: a deploy, {{ if $site }}CloudFront's caching, the firewall{{ else }}real latency, cold starts{{ end }}, IAM at
+run time, alarms firing. Leave it open unless a test environment this run
+leased can run it.

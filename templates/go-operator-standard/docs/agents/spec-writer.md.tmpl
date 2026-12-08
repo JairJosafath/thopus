@@ -1,0 +1,32 @@
+# Spec writer guide
+
+`{{ .Unit }}` is a Kubernetes operator. Its spec settles the API and the
+reconcile loop, the parts that are hardest to change once users have
+objects.
+
+## What the Approach settles
+
+- **The API:** the group, version and kind; each new `spec` field with
+  its Go type, JSON name, default and `+kubebuilder:validation` markers or
+  CEL rule, with the message a user sees; each new `status` field and
+  condition, with its type and reasons. `spec` is what the user wants,
+  `status` what the operator saw.
+- **Compatibility:** within a served version, fields are only added, and
+  optional. A rename, a removal or a changed meaning is a new version and
+  a conversion: say which.
+- **The reconcile loop:** what it reads, what it creates and owns (with
+  ownerReferences, so deletion cascades), what it writes to status, when
+  it requeues, and what makes it idempotent. A finalizer only for what
+  lives outside the cluster.
+- **RBAC:** the `+kubebuilder:rbac` markers the change needs, each verb
+  and resource, and nothing wider.
+- **Scaffolding:** a new kind or webhook comes from `kubebuilder create`;
+  name the command.
+- **Tests:** the envtest spec each criterion gets: the object applied and
+  what is checked, and each CEL rule's failing case.
+
+## Acceptance criteria
+
+Each names an object and the operator's answer, such as "a Widget
+without `size` is refused with 'size is required'". The reviewer checks
+them in the pull request; the verifier runs their envtest specs.

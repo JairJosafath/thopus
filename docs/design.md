@@ -700,9 +700,15 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   check the name against the proxy's. Only Claude Code keeps sessions: the others run one
   session to its end, with no session handoff and no pause between tool
   calls ([plans/harnesses.md](plans/harnesses.md)). A Standard ships `docs/agents/implementer.md` and `reviewer.md`,
-  and may ship `verifier.md`, read from the base branch so a change can't
-  rewrite its own review. go-standard, go-operator-standard, ts-standard,
-  python-standard and aws-standard also ship the roles' Claude Code
+  and may ship a guide for each other role: `triager.md`, `verifier.md`,
+  `spec-writer.md` and `spec-reviewer.md`. Each is read from the base
+  branch so a change can't rewrite its own review; a Spec Task's review
+  reads `spec-reviewer.md`, never the code reviewer's guide. go-standard,
+  go-operator-standard, ts-standard, python-standard and aws-standard ship
+  all six, the four newer ones 1-3 KB on what the role needs to know of
+  the stack: what is ready or needs a spec and what is high-risk, how to
+  start the Unit for its verifier (none has a `make verify`), and what a
+  spec in the stack settles. They also ship the roles' Claude Code
   subagents in `.claude/agents/` (three reviewer lenses, an explorer and a
   test writer); the guides say when to delegate, and the role's decision is
   never delegated. Those Standards protect `.claude/`, `CLAUDE.md` and
@@ -1081,9 +1087,12 @@ run (`OverBudget`) until the cap is raised, and unset means no cap.
   Task (`kind: Triage`) at a time for the lowest open `status/proposed`
   issue outside the `Later` milestone that no Triage Task has decided. The
   triager reads the issue, as data like every agent, and a clone of main it
-  pushes nothing from, and reports one decision: `ready` with an
+  pushes nothing from. Beside the issue its prompt lists, as data between
+  markers, the repository's other issues by number and title: the open ones,
+  then the newest closed ones, at most 100 with room kept for 30 closed
+  (#556). It reports one decision: `ready` with an
   *Acceptance criteria* checklist, `spec`, `park` with the question a person
-  must answer, or `duplicate` of an issue it names. The operator comments the
+  must answer, or `duplicate` of one of the listed issues it names. The operator comments the
   reason and acts: `ready` writes the checklist into a body that has none and
   labels `status/ready`; `spec` labels `status/needs-spec`; `park` labels
   `status/needs-human` and asks the question; `duplicate` closes the issue.
@@ -1121,7 +1130,9 @@ run (`OverBudget`) until the cap is raised, and unset means no cap.
   round's checks pass, for a pull request with another file or a spec
   without criteria, as a scope refusal: two in a row stop the Task. The pull
   request is titled `Spec: <issue title>`, doesn't close the issue, and the
-  issue is labelled `status/spec-review`. Once CI and the reviewer pass it,
+  issue is labelled `status/spec-review`. Its reviewer judges the spec as a
+  plan, with the spec reviewer's prompt and a Standard's
+  `docs/agents/spec-reviewer.md`. Once CI and the reviewer pass it,
   the Task waits at its review point, phase `AwaitingApproval`, with a
   `NeedsYou` condition and the reviewer's approval on the pull request; it
   takes no place from `parallel` meanwhile. `spec.specApproval: Person` (the

@@ -378,6 +378,23 @@ Benchmark.
    - **Tests.** Tier 1: the scaffold's table tests that each Standard
      renders the four files; the prompt test of the spec review's guide.
      Tier 2: `make validate-yaml` for the templates' samples.
+   - **Status.** Done (#554):
+     - The guides branch on the Unit's Framework (and, for python-cli, its
+       type: command, worker or job), so each render speaks of its own
+       stack. `TestStandardsWriteEveryRoleGuide` renders every
+       `templateCombos` row of each Standard and holds each guide to 1-3 KB.
+     - No Standard has a `make verify` target, so each verifier guide says
+       how to start the Unit and what stays open: envtest for the operator
+       (no cluster), `cdk synth` and the code without AWS for aws, the
+       built bundle or `vite preview` for the web apps.
+     - The guides hold stack knowledge only. The rules the prompts already
+       state (change nothing, the verdict's JSON, the protected files) stay
+       in the prompts, so step 7 has nothing new to remove.
+     - `AGENTS.md`'s *Workflow* now points at "the file in `docs/agents/`
+       named after your role" instead of naming two of the six.
+     - The Standards are bumped: go-standard, ts-standard and
+       python-standard v1.16.0, go-operator-standard v1.13.0, aws-standard
+       v1.41.0.
 7. **#555: One style file, and no rule said twice.**
    - **What.** The prompts name `docs/style/principles.md` and the
      framework's file instead of "the rules in `docs/style/`". The
@@ -389,7 +406,7 @@ Benchmark.
    - **Tests.** Tier 1: a test that the prompt's rule paragraphs are absent
      from every Standard's rendered guides; prompt tests per harness and
      framework.
-8. **#556: The triager sees the repository's issues.**
+8. **#556: The triager sees the repository's issues.** *Done.*
    - **What.** The controller lists the repository's open and recently
      closed issues (number and title, at most 100, with the existing
      `ListIssues` port, and a closed filter if the port lacks one) into the
@@ -399,6 +416,22 @@ Benchmark.
    - **Tests.** Tier 1: the prompt test. Tier 4: an envtest on the fake Git
      host, the job carries the list. Tier 3: `make test-gitea` if the port
      gains the filter.
+   - **Built, and the choices it made.**
+     - The port gained `ListClosedIssues(repo, limit)`: closed issues, the
+       newest filed first, from one page. Every host orders by when an issue
+       was filed; none of them orders by when it was closed. Gitea serves 50
+       a page, so on Gitea the closed half holds at most 50.
+     - `model.TriageOthers` picks the list: the open issues, then the
+       closed, each newest first, without the issue itself, at most 100,
+       with room kept for 30 closed ones, since a duplicate is often of
+       something done. Titles are one line of at most 200 bytes.
+     - It travels as `THOPUS_ISSUES` (JSON) and the prompt quotes it between
+       `issues` markers that grow as the issue's do. With no other issue the
+       prompt says so, so "duplicate" is never a guess.
+     - On a repository Units share, the list is the Unit's issues, as every
+       other listing through the Unit's view is.
+     - A triager outside the cluster gets no list in its work order: it
+       reads the issue tracker itself.
 9. **#557: The Benchmark compares cost, time, tokens and context, with
    intervals.**
    - **What.** `model.MedianInterval`, and the comparison of decision 8
