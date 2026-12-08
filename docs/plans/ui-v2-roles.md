@@ -1,6 +1,6 @@
 # UI v2: a home per role, intent first
 
-Written 2026-12-08 from main at f44aacc, after v0.33.0, from a design
+GitHub epic #566. Written 2026-12-08 from main at f44aacc, after v0.33.0, from a design
 discussion the owner ran in an orchestration session. Decisions marked
 **(owner)** are the owner's; **(call)** is this plan's, with its reason.
 The research behind it: [docs/ux-research/](../ux-research/) (the audit of
@@ -84,16 +84,16 @@ A step starts once everything it needs has merged. Each is one issue.
 
 | Wave | Step | What | Needs |
 | --- | --- | --- | --- |
-| 1 | 1 | Shell: roles, role navigation, Advanced mode, `words.ts` | nothing |
-| 1 | 2 | One list of decisions: `model/decisions.ts` replaces the three counts | nothing |
-| 2 | 3 | Approver home: *Decisions*, queue and evidence pane | 1, 2 |
-| 2 | 4 | Idea owner home: *My apps* and the app page as a story | 1, 2 |
-| 2 | 5 | Operator home: *Health*, *Agents & models*, *Cost & performance* | 1 |
-| 3 | 6 | Kubernetes only in Advanced: the sweep of every other page | 3, 4, 5 |
-| 3 | 7 | *Shipped*: what is live and what changed | 4 |
-| 3 | 8 | Decide in place: approve a spec or held change with OIDC | 3 |
-| 3 | 9 | ⌘K by role, in product words | 1 |
-| 4 | 10 | Retire Overview, Loop and Work from the navigation; evidence | all |
+| 1 | 1 (#567) | Shell: roles, role navigation, Advanced mode, `words.ts` | nothing |
+| 1 | 2 (#568) | One list of decisions: `model/decisions.ts` replaces the three counts | nothing |
+| 2 | 3 (#569) | Approver home: *Decisions*, queue and evidence pane | 1, 2 |
+| 2 | 4 (#570) | Idea owner home: *My apps* and the app page as a story | 1, 2 |
+| 2 | 5 (#571) | Operator home: *Health*, *Agents & models*, *Cost & performance* | 1 |
+| 3 | 6 (#572) | Kubernetes only in Advanced: the sweep of every other page | 3, 4, 5 |
+| 3 | 7 (#573) | *Shipped*: what is live and what changed | 4 |
+| 3 | 8 (#574) | Decide in place: approve a spec or held change with OIDC | 3 |
+| 3 | 9 (#575) | ⌘K by role, in product words | 1 |
+| 4 | 10 (#576) | Retire Overview, Loop and Work from the navigation; evidence | all |
 
 ## Done when
 
