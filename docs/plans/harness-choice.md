@@ -265,12 +265,12 @@ Its eleven recommendations are mapped to steps under
 
 ## Steps
 
-Each is one issue under #547, one builder and one pull request with
+Each is one issue under #547 (#549 to #559), one builder and one pull request with
 `make check`. Each adds its part to `docs/design.md`: *Agents and Tasks*
 for the approach, and *Measuring the factory* for the measure and the
 Benchmark.
 
-1. **Measure each run's context.**
+1. **#549: Measure each run's context.**
    - **What.** thopus-agent's Claude parser reads the `system`/`init` line
      (tools, MCP servers, version) and the main session's first assistant
      turn's usage. It reports them beside the usage it already reports. The
@@ -283,7 +283,7 @@ Benchmark.
      fixtures (first turn, subagent lines ignored, a stream without an init
      line). Tier 4: an envtest on the stand-in, the run's context kept on
      the Task.
-2. **The approach: `Agent.spec.approach` and lean's tools and settings.**
+2. **#550: The approach: `Agent.spec.approach` and lean's tools and settings.**
    - **API.** The enum (`default`, `lean`; default `default`) and the CEL
      rule of decision 3.
    - **The recipe.** `model.Approaches`, with the tools per role that
@@ -300,7 +300,7 @@ Benchmark.
      the sandbox's env. Tier 4: the CEL rule's failing case (`lean` on
      `codex`); a run records its approach and keeps it after the Agent
      changes.
-3. **Lean context: `AGENTS.md` inlined and trimmed, the slice capped.**
+3. **#551: Lean context: `AGENTS.md` inlined and trimmed, the slice capped.**
    - **What.** `model.TrimAgentsGuide(role, text)` drops the sections a
      role doesn't use, by heading. Under `lean` the runner reads
      `AGENTS.md` from the base branch, as it does the role guide, and
@@ -311,7 +311,7 @@ Benchmark.
      *Review rules*. A default prompt is unchanged byte for byte.
    - **Tests.** Tier 1: `internal/model` table tests on the aws and ts
      Standards' rendered `AGENTS.md`; prompt tests per role and approach.
-4. **Lean planner: the planner's guide split by round.**
+4. **#552: Lean planner: the planner's guide split by round.**
    - **What.** `internal/model/planner.md` becomes a core part and a part
      per round kind. A lean tending round gets the core and the
      failed-issue part. `default` gets the parts joined.
@@ -319,7 +319,7 @@ Benchmark.
      tending round's prompt is at least 8 KB smaller.
    - **Tests.** Tier 1: `internal/model` tests on the parts; `PlanPrompt`
      per round kind and approach.
-5. **Lean sessions: fix and send-back sessions resume.**
+5. **#553: Lean sessions: fix and send-back sessions resume.**
    - **What.** Under `lean`, a fix or send-back session in the same
      sandbox run resumes the round's session (`--resume`) with only the
      failure. It does so only when the model is unchanged and the session
@@ -330,7 +330,7 @@ Benchmark.
      prompt, as today.
    - **Tests.** Tier 1: the commands and prompts on the stand-in CLI;
      `default` unchanged.
-6. **Role guides for the triager, verifier, spec writer and spec
+6. **#554: Role guides for the triager, verifier, spec writer and spec
    reviewer.**
    - **What.** `docs/agents/{triager,verifier,spec-writer,spec-reviewer}.md`
      in the ts, go, go-operator, python and aws Standards, 1-3 KB each, on
@@ -341,7 +341,7 @@ Benchmark.
    - **Tests.** Tier 1: the scaffold's table tests that each Standard
      renders the four files; the prompt test of the spec review's guide.
      Tier 2: `make validate-yaml` for the templates' samples.
-7. **One style file, and no rule said twice.**
+7. **#555: One style file, and no rule said twice.**
    - **What.** The prompts name `docs/style/principles.md` and the
      framework's file instead of "the rules in `docs/style/`". The
      protected-files, Standard-change and "when CI runs the full check"
@@ -352,7 +352,7 @@ Benchmark.
    - **Tests.** Tier 1: a test that the prompt's rule paragraphs are absent
      from every Standard's rendered guides; prompt tests per harness and
      framework.
-8. **The triager sees the repository's issues.**
+8. **#556: The triager sees the repository's issues.**
    - **What.** The controller lists the repository's open and recently
      closed issues (number and title, at most 100, with the existing
      `ListIssues` port, and a closed filter if the port lacks one) into the
@@ -362,7 +362,7 @@ Benchmark.
    - **Tests.** Tier 1: the prompt test. Tier 4: an envtest on the fake Git
      host, the job carries the list. Tier 3: `make test-gitea` if the port
      gains the filter.
-9. **The Benchmark compares cost, time, tokens and context, with
+9. **#557: The Benchmark compares cost, time, tokens and context, with
    intervals.**
    - **What.** `model.MedianInterval`, and the comparison of decision 8
      over approval, criteria, minutes, cost and tokens. The variant status
@@ -375,7 +375,7 @@ Benchmark.
    - **Tests.** Tier 1: table tests of the interval, including n < 6, and
      of the comparison. Tier 2: the sample. Tier 4: an envtest of the
      two-variant Benchmark.
-10. **The pages show the choice and the numbers.**
+10. **#558: The pages show the choice and the numbers.**
     - **What.**
       - Agent page: harness and approach.
       - Task page: each run's approach and context, "about" on the
@@ -393,7 +393,7 @@ Benchmark.
     - **Tests.** `make ui-test`: model and component tests. Tier 1: the Go
       report's fixture test. Screenshots in `docs/screenshots/` from the
       demo.
-11. **Start a Benchmark from the UI.**
+11. **#559: Start a Benchmark from the UI.**
     - **What.** On a Unit's page, behind `ui.actions`:
       - pick 2-4 variants from the namespace's Agents (each an implementer,
         an optional reviewer and verifier);
