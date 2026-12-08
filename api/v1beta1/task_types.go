@@ -501,6 +501,47 @@ type TaskAgentRun struct {
 	// +kubebuilder:validation:MaxItems=8
 	// +optional
 	SessionHandoffs []int64 `json:"sessionHandoffs,omitempty"`
+
+	// context is what the run's first main session held before its agent did
+	// anything, as the harness's own output said; unset when the agent said
+	// none of it (Codex, a custom command) or the run went on from a
+	// checkpoint.
+	// +optional
+	Context *TaskRunContext `json:"context,omitempty"`
+}
+
+// TaskRunContext is what an agent run's first main session held before the
+// agent did anything: the fixed overhead of its role, harness and approach
+// (docs/plans/harness-choice.md, decision 6). The first turn is measured; the
+// harness's own share of it, firstTurnTokens less promptBytes/4, is an
+// estimate.
+type TaskRunContext struct {
+	// firstTurnTokens is the prompt of the session's first assistant turn:
+	// input plus cache read plus cache write; unset when the harness
+	// reported no turn.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	FirstTurnTokens int64 `json:"firstTurnTokens,omitempty"`
+
+	// promptBytes is the size of the prompt thopus-agent wrote to the agent.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	PromptBytes int64 `json:"promptBytes,omitempty"`
+
+	// tools is how many tools the harness offered the session.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Tools int32 `json:"tools,omitempty"`
+
+	// mcpServers is how many MCP servers the harness offered the session.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	MCPServers int32 `json:"mcpServers,omitempty"`
+
+	// harnessVersion is the harness's version, as it reported it.
+	// +kubebuilder:validation:MaxLength=64
+	// +optional
+	HarnessVersion string `json:"harnessVersion,omitempty"`
 }
 
 // Triage decisions a triager reports.

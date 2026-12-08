@@ -82,7 +82,7 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 		APIGroups: []string{c4Group}, Resources: []string{"problems"}, Verbs: []string{"create", "patch"},
 	}}
 	actions := []rbacv1.PolicyRule{
-		{APIGroups: []string{c4Group}, Resources: []string{"problems", "tasks"}, Verbs: []string{"create"}},
+		{APIGroups: []string{c4Group}, Resources: []string{"problems", "tasks", "benchmarks"}, Verbs: []string{"create"}},
 		{
 			APIGroups: []string{c4Group},
 			Resources: []string{"problems", "crews", "units", "standards"},

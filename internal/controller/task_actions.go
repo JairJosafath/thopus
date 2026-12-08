@@ -825,6 +825,9 @@ func runRecord(rec model.RunRecord) factoryv1beta1.TaskAgentRun {
 		Agent: rec.Config.Agent, Harness: rec.Config.Harness, Model: rec.Config.Model,
 		Approach: rec.Config.Approach, EndedAt: metav1.NewTime(rec.EndedAt), SessionHandoffs: rec.SessionHandoffs,
 		Tokens: addTokens(nil, rec.Tokens)}
+	if c := rec.Context; c != nil {
+		out.Context = new(factoryv1beta1.TaskRunContext(*c))
+	}
 	if rec.CostReported {
 		out.CostMilliUSD = &rec.CostMilliUSD
 		out.CostEstimated = rec.CostEstimated

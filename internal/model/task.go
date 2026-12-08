@@ -142,6 +142,9 @@ type RunResult struct {
 	// SessionHandoffs are the sizes, in tokens, at which the run's agent
 	// sessions handed off to fresh ones.
 	SessionHandoffs []int64
+	// Context is what the run's first main session held; nil when the agent
+	// didn't say (RunContext).
+	Context *RunContext
 	// Role is the sandbox's role as thopus-agent reported it: implement, review or plan.
 	Role string
 	// Paused means the run stopped because the factory asked it to (its

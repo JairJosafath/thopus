@@ -81,7 +81,7 @@ stays paused.
 
 Off by default, the UI's actions (a Problem's and a Crew's settings, a release
 re-run, a scaffold retry, a Unit's checks and its answer to a Standard's
-bump, a Task from a goal, a Standard's `ref`) are made as
+bump, a Task from a goal, a Benchmark, a Standard's `ref`) are made as
 the UI's ServiceAccount over port-forward, with `ui.actions.enabled: true`
 alone. Behind an Ingress a person signs in with OIDC, and every write is made
 as them, so your cluster's RBAC decides who does what.

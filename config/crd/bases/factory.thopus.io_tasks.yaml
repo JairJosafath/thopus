@@ -936,6 +936,45 @@ spec:
                         the factory didn't run.
                       maxLength: 32
                       type: string
+                    context:
+                      description: |-
+                        context is what the run's first main session held before its agent did
+                        anything, as the harness's own output said; unset when the agent said
+                        none of it (Codex, a custom command) or the run went on from a
+                        checkpoint.
+                      properties:
+                        firstTurnTokens:
+                          description: |-
+                            firstTurnTokens is the prompt of the session's first assistant turn:
+                            input plus cache read plus cache write; unset when the harness
+                            reported no turn.
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        harnessVersion:
+                          description: harnessVersion is the harness's version, as
+                            it reported it.
+                          maxLength: 64
+                          type: string
+                        mcpServers:
+                          description: mcpServers is how many MCP servers the harness
+                            offered the session.
+                          format: int32
+                          minimum: 0
+                          type: integer
+                        promptBytes:
+                          description: promptBytes is the size of the prompt thopus-agent
+                            wrote to the agent.
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        tools:
+                          description: tools is how many tools the harness offered
+                            the session.
+                          format: int32
+                          minimum: 0
+                          type: integer
+                      type: object
                     costEstimated:
                       description: |-
                         costEstimated means the agent reported tokens and no cost, and

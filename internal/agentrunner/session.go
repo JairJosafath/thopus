@@ -235,6 +235,11 @@ func (a ClaudeAgent) runSessions(ctx context.Context, dir, prompt string) (strin
 		stopCheckpoints := a.checkpoints.serve(ctx, guard.checkpointSocket(), sofar)
 		s := a.runSession(ctx, dir, next, guard, resume.id)
 		stopCheckpoints()
+		if len(total.Handoffs) == 0 {
+			// The first session's context is the call's; a fresh one after a
+			// handoff starts from a note.
+			total.Context = s.usage.Context
+		}
 		resume.id = ""
 		total.MilliUSD += s.usage.MilliUSD
 		total.Reported = total.Reported && s.usage.Reported

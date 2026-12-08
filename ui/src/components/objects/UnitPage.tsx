@@ -8,7 +8,7 @@
 // where it ships and what runs there (UnitDeploys, which approves a
 // version waiting with UI actions on);
 // with UI actions on, a scaffold retry, an answer to the Standard's files left
-// out and a Task from a goal (UnitActions). The files left out show what
+// out, a Task from a goal and a Benchmark of the namespace's Agents (UnitActions). The files left out show what
 // the Standard changed in each, beside the take and keep buttons, or on their
 // own when nobody here may answer them. Its tabs: Overview (the actions, what
 // it is made from, where it ships), Status (conditions, checks, operations and
@@ -17,7 +17,7 @@
 
 import { useContext } from 'react'
 import type { UnitWriter } from '../../k8s/units'
-import type { CatalogEntry, Unit, Crew, DeployTarget, Domain, Problem, Project, Session } from '../../k8s/types'
+import type { Agent, CatalogEntry, Unit, Crew, DeployTarget, Domain, Problem, Project, Session } from '../../k8s/types'
 import { choicesOf } from '../../model/choices'
 import { describeUnitType, splitTemplateRef } from '../../model/describe'
 import {
@@ -47,6 +47,7 @@ export function UnitPage({
   sessions,
   frameworks,
   crews,
+  agents,
   deployTargets,
   domains,
   project,
@@ -58,6 +59,8 @@ export function UnitPage({
   sessions: Session[]
   frameworks: CatalogEntry[]
   crews: Crew[]
+  /** The Agents a Benchmark started here picks its variants from. */
+  agents: Agent[]
   deployTargets: DeployTarget[]
   /** The catalog's Domains, for their pinned refs; the ones in the repository are status.scaffoldedDomains. */
   domains: Domain[]
@@ -122,7 +125,12 @@ export function UnitPage({
         sections={{
           overview: (
             <>
-              <UnitActions unit={unit} crew={crews.find((c) => c.spec.unitRef.name === name)} writer={writer} />
+              <UnitActions
+                unit={unit}
+                crew={crews.find((c) => c.spec.unitRef.name === name)}
+                agents={agents}
+                writer={writer}
+              />
 
               {behind.length && !answersLeftOut(session, unit) ? (
                 <section className="panel" aria-labelledby="unit-left-out">

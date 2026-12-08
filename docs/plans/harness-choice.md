@@ -270,7 +270,7 @@ Each is one issue under #547 (#549 to #559), one builder and one pull request wi
 for the approach, and *Measuring the factory* for the measure and the
 Benchmark.
 
-1. **#549: Measure each run's context.**
+1. **#549: Measure each run's context.** *Built.*
    - **What.** thopus-agent's Claude parser reads the `system`/`init` line
      (tools, MCP servers, version) and the main session's first assistant
      turn's usage. It reports them beside the usage it already reports. The
@@ -283,6 +283,20 @@ Benchmark.
      fixtures (first turn, subagent lines ignored, a stream without an init
      line). Tier 4: an envtest on the stand-in, the run's context kept on
      the Task.
+   - **Built, and the choices made.**
+     - `tools` and `mcpServers` are counts, not names: the Benchmark and
+       the pages compare sizes, and a count fits the termination message
+       whatever a Unit's `.mcp.json` names.
+     - Only the run's first agent call counts, and in it the first session.
+       A fix or send-back call, a session after a handoff, a resumed
+       session (`--resume`) and a run that went on from a checkpoint report
+       none, since their first turn is not the role's fixed overhead.
+     - `model.RunContext.Overhead` is the estimate (first turn less
+       `promptBytes`/4, never below zero), for steps 9 and 10.
+     - The stand-in reports 18000 tokens of overhead, 12 tools and version
+       `stand-in`, and a first turn of that plus its prompt's bytes/4, so a
+       smaller prompt under `lean` (step 2) shows as a smaller first turn.
+       It still reports no cost and no tokens.
 2. **#550: The approach: `Agent.spec.approach` and lean's tools and settings.**
    *Done.*
    - **API.** The enum (`default`, `lean`; default `default`) and the CEL
@@ -429,6 +443,27 @@ Benchmark.
     - **Tests.** `make ui-test`: the form's model and the server's
       allowlist tests. Tier 4 isn't needed: the CRD's CEL already refuses
       a bad Benchmark, and tier 2 holds the form's output against the CRD.
+    - **Status: done** (#559).
+      - **The base** is the Unit's `status.checks.commit`, the commit of
+        the latest CI result on main, which the operator reads from main's
+        head. A Unit that reports none (no Standard) gets no form, and a
+        sentence saying why: the page never sends a branch, and the server
+        refuses anything but 40 lowercase hex.
+      - **Variants** are named after their implementer (lowercased, cut to
+        16 characters, made unique with `-2`), so the form has no name to
+        type and the CRD's pattern always holds. The pickers list the
+        Unit's namespace's Agents with their harness and model.
+      - **Goals** are one box each, up to ten: `12` or `#12` is that issue,
+        anything else the goal in words; blank boxes are dropped.
+      - **No Scorers.** The issue names no Scorer, and the allowlist takes
+        only the fields it names, so `scorerRefs` is refused. A Benchmark
+        to be judged by Scorers is still `kubectl apply`.
+      - **The form judges nothing:** a missing implementer, no goal or a
+        budget that is not a whole number goes as it is (the budget left
+        out), and the server's or the CRD's refusal shows.
+      - **Tier 2:** `test/e2e/testdata/ui-benchmark.yaml` is what the form
+        makes from a filled-in form (`benchmarkForm.test.ts` holds the two
+        equal), and `make validate-yaml` holds it to the CRD.
 
 **Order and what runs in parallel.**
 

@@ -3,10 +3,12 @@
 // Standard's files left out through factory.thopus.io/standard-take or
 // factory.thopus.io/standard-keep, set when CI runs the full check (spec.checks),
 // approve the version waiting at one of its deploy targets (spec.deploy[i].approved),
-// and start a Task from a goal with the Unit's Crew. server.mjs passes on
+// start a Task from a goal with the Unit's Crew, and start a Benchmark on it
+// (docs/plans/harness-choice.md, step 11). server.mjs passes on
 // exactly these requests; the CRDs decide the rest, so a refused write shows
 // the API server's message and nothing here copies their rules.
 
+import type { NewBenchmark } from '../model/benchmarkForm'
 import { approvePatch } from '../model/deploys'
 import {
   GROUP,
@@ -15,6 +17,7 @@ import {
   RESOURCES,
   type ChecksMode,
   type UnitDeploy,
+  type Benchmark,
   type Crew,
   type Task,
 } from './types'
@@ -100,6 +103,8 @@ export interface UnitWriter {
   approveDeploy(namespace: string, name: string, index: number, entry: UnitDeploy, version: string): Promise<void>
   /** Resolves to the new Task's name. */
   startTask(namespace: string, unit: string, crew: Crew, goal: string): Promise<string>
+  /** Creates the Benchmark (model/benchmarkForm's benchmarkManifest); resolves to its name. */
+  startBenchmark(benchmark: NewBenchmark): Promise<string>
 }
 
 /** Writes through the /k8s proxy, relative to the page like the watches. */
@@ -175,6 +180,17 @@ export class LiveUnitWriter implements UnitWriter {
     })
     const task = (await res.json()) as Task
     return task.metadata.name
+  }
+
+  async startBenchmark(benchmark: NewBenchmark): Promise<string> {
+    const path = resourcePath(RESOURCES.benchmarks, benchmark.metadata.namespace)
+    const res = await this.send(`${this.baseUrl}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(benchmark),
+    })
+    const created = (await res.json()) as Benchmark
+    return created.metadata.name
   }
 
   private async send(url: string, init: RequestInit): Promise<Response> {
