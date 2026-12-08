@@ -128,15 +128,16 @@ var _ = Describe("Benchmark", func() {
 			b := getBenchmark(g, ns, "cmp")
 			g.Expect(b.Status.Cleaned).To(ConsistOf(slow, fast))
 			g.Expect(done(b)).To(And(HaveField("Status", metav1.ConditionTrue), HaveField("Reason", model.BenchmarkFinished)))
-			g.Expect(b.Status.Comparison).To(Equal(
-				"No clear difference at 2 finished runs: the approval rates' 95% intervals overlap."))
+			g.Expect(b.Status.Comparison).To(Equal("No clear difference at 2 finished runs: the 95% intervals " +
+				"overlap. Minutes, cost, tokens and first turns are compared from 6 finished runs a variant."))
 			g.Expect(b.Status.Variants).To(HaveLen(2))
 			g.Expect(b.Status.Variants[0]).To(And(HaveField("Name", "slow"), HaveField("Finished", int32(1)),
 				HaveField("Approval", factoryv1beta1.BenchmarkRate{Of: 1, Percent: 100, Low: 21, High: 100}),
 				HaveField("Criteria", ConsistOf(HaveField("Rate", HaveField("Percent", int32(100)))))))
 			g.Expect(b.Status.Variants[1]).To(And(HaveField("Name", "fast"),
 				HaveField("Approval", factoryv1beta1.BenchmarkRate{Of: 1, Percent: 0, Low: 0, High: 79}),
-				HaveField("MedianCostMilliUSD", int64(400))))
+				HaveField("MedianCostMilliUSD", int64(400)),
+				HaveField("CostMilliUSD", factoryv1beta1.BenchmarkMedian{Of: 1, Median: 400, Low: 400, High: 400})))
 		}).Should(Succeed())
 		Expect(gitFake.BranchExists(ns, "orders-api", "task/"+slow)).To(BeFalse())
 		Expect(gitFake.BranchExists(ns, "orders-api", "task/"+fast)).To(BeFalse())
@@ -144,6 +145,106 @@ var _ = Describe("Benchmark", func() {
 			Expect(pr.State).To(Equal(stateClosed))
 			Expect(pr.Merged).To(BeFalse())
 		}
+	})
+
+	// #557 (docs/plans/harness-choice.md, step 9): two variants that differ
+	// only in approach, on the stand-in. Each reports its tokens and each
+	// role's first turn; the lean one is called leaner only once six runs a
+	// variant have parted the intervals.
+	It("compares a default and a lean variant's tokens and first turns, leaner only when the intervals part", func() {
+		ns := newProjectNamespace()
+		readyUnit(ns)
+		base := gitFake.MainHead(ns, "orders-api").Hash
+		standIn := func(name string, approach factoryv1beta1.AgentApproach) *factoryv1beta1.Agent {
+			a := agentNamed(ns, name, 1)
+			a.Spec.Harness, a.Spec.Approach = factoryv1beta1.HarnessStandIn, approach
+			return a
+		}
+		mustCreate(standIn("implementer", factoryv1beta1.ApproachDefault),
+			standIn("implementer-lean", factoryv1beta1.ApproachLean),
+			newBenchmark(ns, "lean", base, func(b *factoryv1beta1.Benchmark) {
+				b.Spec.Goals = []factoryv1beta1.BenchmarkGoal{{Goal: "Add crop"}, {Goal: "Add resize"}}
+				b.Spec.Variants = []factoryv1beta1.BenchmarkVariant{
+					{Name: "default", ImplementerRef: factoryv1beta1.LocalRef{Name: "implementer"}},
+					{Name: "lean", ImplementerRef: factoryv1beta1.LocalRef{Name: "implementer-lean"}},
+				}
+				b.Spec.Repetitions, b.Spec.Parallel, b.Spec.BudgetUSD = 3, 4, 5
+			}))
+		// The stand-in's first turn is its fixed overhead and the prompt at
+		// bytes/4: lean's smaller prompt, a smaller first turn. Its tokens
+		// are a Task's, faked here as the stand-in spends none.
+		prompt := map[string]int{"default": 48000, "lean": 8000}
+		tokens := map[string]int64{"default": 200000, "lean": 100000}
+		approve := func(run model.BenchmarkRun, i int) {
+			name := model.BenchmarkTaskName("lean", run)
+			sha := "sha-" + name
+			Eventually(func(g Gomega) { sandboxExists(g, ns, name+"-r1-implement") }).Should(Succeed())
+			gitFake.PushBranchHead(ns, "orders-api", "task/"+name, sha)
+			finishSandbox(ns, name+"-r1-implement", name, &agentrunner.Result{Role: "implement", Commit: sha,
+				Context: agentrunner.StandInContext(prompt[run.Variant] + 400*i),
+				Tokens:  &model.TokenUsage{Input: tokens[run.Variant] + int64(1000*i), Output: 2000}}, "")
+			gitFake.SetChecks(ns, "orders-api", sha, "success")
+			Eventually(func(g Gomega) { sandboxExists(g, ns, name+"-r1-review-a1") }).Should(Succeed())
+			finishSandbox(ns, name+"-r1-review-a1", name, &agentrunner.Result{Role: "review", Verdict: "approve",
+				Summary: "Good.", Context: agentrunner.StandInContext(prompt[run.Variant] / 2),
+				Tokens: &model.TokenUsage{Input: 30000, Output: 1000}}, "")
+			Eventually(func(g Gomega) {
+				g.Expect(getTask(g, ns, name).Status.Phase).To(Equal(factoryv1beta1.TaskApproved))
+			}).Should(Succeed())
+		}
+		runs := model.BenchmarkRuns(2, []string{"default", "lean"}, 3)
+		Expect(runs).To(HaveLen(12))
+
+		By("saying no clear difference while each variant has fewer than six runs, though their numbers part")
+		for i, run := range runs[:2] {
+			approve(run, i)
+		}
+		Eventually(func(g Gomega) {
+			b := getBenchmark(g, ns, "lean")
+			g.Expect(b.Status.Variants).To(HaveLen(2))
+			g.Expect(b.Status.Variants[1].Tokens).To(Equal(factoryv1beta1.BenchmarkMedian{Of: 1,
+				Median: 134000, Low: 134000, High: 134000}))
+			g.Expect(b.Status.Comparison).To(HavePrefix("No clear difference at 2 finished runs"))
+			g.Expect(b.Status.Comparison).NotTo(ContainSubstring("leaner"))
+		}).Should(Succeed())
+
+		By("calling lean leaner, and its first turns smaller, once six runs a variant part the intervals")
+		for i, run := range runs[2:] {
+			approve(run, i+2)
+		}
+		Eventually(func(g Gomega) {
+			b := getBenchmark(g, ns, "lean")
+			g.Expect(done(b)).To(HaveField("Status", metav1.ConditionTrue))
+			def, lean := b.Status.Variants[0], b.Status.Variants[1]
+			g.Expect(def).To(And(HaveField("Name", "default"), HaveField("Finished", int32(6)),
+				HaveField("Tokens", HaveField("Of", int32(6))), HaveField("Roles", HaveLen(2))))
+			g.Expect(lean).To(And(HaveField("Name", "lean"), HaveField("Finished", int32(6)),
+				HaveField("Tokens", HaveField("Of", int32(6))), HaveField("Minutes", HaveField("Of", int32(6)))))
+			// Six runs: the interval is the extremes. Lean's implement runs
+			// were runs 1, 3, 5, 7, 9 and 11 (i), each 1000 tokens and a
+			// 400-byte prompt more than the last.
+			g.Expect(lean.Tokens).To(Equal(factoryv1beta1.BenchmarkMedian{Of: 6, Median: 139000,
+				Low: 134000, High: 144000}))
+			g.Expect(lean.Roles).To(HaveLen(2))
+			impl := lean.Roles[0]
+			g.Expect(impl).To(And(HaveField("Role", "implement"), HaveField("Agent", "implementer-lean"),
+				HaveField("Harness", "stand-in"), HaveField("Approach", "lean"), HaveField("Runs", int32(6))))
+			g.Expect(impl.FirstTurnTokens).To(Equal(factoryv1beta1.BenchmarkMedian{Of: 6, Median: 20600,
+				Low: 20100, High: 21100}))
+			g.Expect(impl.OverheadTokens).To(Equal(int64(agentrunner.StandInOverheadTokens)))
+			g.Expect(impl.Tokens).To(HaveField("Median", int64(108000)))
+			g.Expect(lean.Roles[1]).To(And(HaveField("Role", "review"), HaveField("Approach", "lean"),
+				HaveField("FirstTurnTokens", HaveField("Median", int64(19000)))))
+			g.Expect(def.Roles[0]).To(And(HaveField("Approach", "default"),
+				HaveField("FirstTurnTokens", HaveField("Median", int64(30500)))))
+			g.Expect(b.Status.Comparison).To(And(
+				ContainSubstring("tokens: lean (139000 tokens, 134000 to 144000 tokens) is leaner than default "+
+					"(238000 tokens, 233000 to 243000 tokens)"),
+				ContainSubstring("implement's first turn: lean (20600 tokens, 20100 to 21100 tokens) is smaller than "+
+					"default"),
+				ContainSubstring("review's first turn: lean"),
+				Not(ContainSubstring("approval:")), Not(ContainSubstring("than lean"))))
+		}).Should(Succeed())
 	})
 
 	It("starts no run past its budget", func() {

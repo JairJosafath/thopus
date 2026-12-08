@@ -108,38 +108,6 @@ func NewRate(k, n int) Rate {
 	return r
 }
 
-// VariantRate is a variant's approval rate.
-type VariantRate struct {
-	Name string
-	Rate Rate
-}
-
-// CompareVariants says in a sentence what the variants' approval rates show:
-// one is ahead of another only when their intervals don't overlap; else no
-// clear difference, at how many runs. Nothing finished says so.
-func CompareVariants(variants []VariantRate) string {
-	runs := 0
-	for _, v := range variants {
-		runs += v.Rate.N
-	}
-	if runs == 0 {
-		return "No run has finished yet."
-	}
-	var ahead []string
-	for _, a := range variants {
-		for _, b := range variants {
-			if a.Rate.N > 0 && b.Rate.N > 0 && a.Name != b.Name && a.Rate.Low > b.Rate.High {
-				ahead = append(ahead, fmt.Sprintf("%s (%d%%, %d to %d%%) is ahead of %s (%d%%, %d to %d%%)", a.Name,
-					a.Rate.Percent, a.Rate.Low, a.Rate.High, b.Name, b.Rate.Percent, b.Rate.Low, b.Rate.High))
-			}
-		}
-	}
-	if len(ahead) > 0 {
-		return "Approval rate: " + strings.Join(ahead, "; ") + ", their 95% intervals apart."
-	}
-	return fmt.Sprintf("No clear difference at %d finished runs: the approval rates' 95%% intervals overlap.", runs)
-}
-
 // The reasons of a Benchmark's Done condition.
 const (
 	BenchmarkRunning         = "Running"
