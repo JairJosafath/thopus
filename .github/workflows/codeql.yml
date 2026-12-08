@@ -5,6 +5,11 @@ name: CodeQL
 # change them, so a finding answers before a change lands, and every Monday,
 # so a new query finds what is already there. Its alerts are under the
 # repository's Security tab, and a pull request shows the ones it brings.
+# Each job scans only when the change touches its own language (or this
+# file): a pull request or push that changes only the UI skips the Go scan,
+# and one that changes only Go skips the TypeScript scan. The job still
+# runs and passes, so both stay required checks; the schedule and a manual
+# run always scan both.
 on:
   push:
     branches: [main]
@@ -48,8 +53,33 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+
+      - name: Check whether Go code changed
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A pull request's checkout is its merge commit, whose first parent
+          # is main; a push is compared with main's head before it. Anything
+          # else (the schedule, a manual run, a new branch) scans.
+          base=
+          if [ "$EVENT" = pull_request ]; then
+            base=HEAD^1
+          elif [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ] &&
+            git fetch --quiet --depth=1 origin "$BEFORE"; then
+            base=$BEFORE
+          fi
+          if [ -z "$base" ] || git diff --name-only "$base" HEAD | grep -qE '(\.go$|^go\.(mod|sum)$|^\.github/workflows/codeql\.yml$)'; then
+            echo "scan=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "scan=false" >>"$GITHUB_OUTPUT"
+            echo "No Go code changed; skipping the scan." >>"$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Setup Go
+        if: steps.changed.outputs.scan == 'true'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -57,12 +87,14 @@ jobs:
           cache: ${{ runner.environment == 'github-hosted' }}
 
       - name: Start CodeQL for Go
+        if: steps.changed.outputs.scan == 'true'
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: go
           build-mode: autobuild
 
       - name: Analyze the Go code
+        if: steps.changed.outputs.scan == 'true'
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:go
@@ -79,14 +111,40 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+
+      - name: Check whether UI code changed
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A pull request's checkout is its merge commit, whose first parent
+          # is main; a push is compared with main's head before it. Anything
+          # else (the schedule, a manual run, a new branch) scans.
+          base=
+          if [ "$EVENT" = pull_request ]; then
+            base=HEAD^1
+          elif [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ] &&
+            git fetch --quiet --depth=1 origin "$BEFORE"; then
+            base=$BEFORE
+          fi
+          if [ -z "$base" ] || git diff --name-only "$base" HEAD | grep -qE '(^ui/|^\.github/workflows/codeql\.yml$)'; then
+            echo "scan=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "scan=false" >>"$GITHUB_OUTPUT"
+            echo "No UI code changed; skipping the scan." >>"$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Start CodeQL for TypeScript
+        if: steps.changed.outputs.scan == 'true'
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: javascript-typescript
           build-mode: none
 
       - name: Analyze the UI's code
+        if: steps.changed.outputs.scan == 'true'
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:javascript-typescript
