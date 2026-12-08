@@ -172,6 +172,7 @@ func (r *ProblemReconciler) needsInputRecheck() time.Duration {
 // of its rounds, and deletes its bot when the Problem goes (B16). A missing GitProvider, credentials Secret, Agent or catalog
 // entry sets NeedsInput, naming it, and nothing is applied while it lasts.
 func (r *ProblemReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	ctx = withProblemEvents(ctx)
 	var problem factoryv1beta1.Problem
 	if err := r.Get(ctx, req.NamespacedName, &problem); err != nil {
 		if apierrors.IsNotFound(err) {
@@ -206,6 +207,7 @@ func planned(problem *factoryv1beta1.Problem) bool { return problem.Spec.Idea !=
 func (r *ProblemReconciler) finishReconcile(ctx context.Context, problem, orig *factoryv1beta1.Problem,
 	result ctrl.Result, err error) (ctrl.Result, error) {
 	if errors.Is(err, errStaleProblem) {
+		dropHeldEvents(ctx)
 		logf.FromContext(ctx).V(1).Info("Problem changed since it was read; reading it again")
 		return ctrl.Result{RequeueAfter: staleProblemRetry}, nil
 	}
@@ -217,12 +219,16 @@ func (r *ProblemReconciler) finishReconcile(ctx context.Context, problem, orig *
 	}
 	r.setPhase(ctx, problem)
 	if patchErr := r.writeStatus(ctx, problem, orig); patchErr != nil {
+		// The status that records the held Events wasn't written: the
+		// next reconcile decides them again from what it reads.
+		dropHeldEvents(ctx)
 		if errors.Is(patchErr, errStaleProblem) {
 			logf.FromContext(ctx).V(1).Info("Problem changed since it was read; reading it again")
 			return ctrl.Result{RequeueAfter: staleProblemRetry}, nil
 		}
 		return ctrl.Result{}, patchErr
 	}
+	r.emitHeldEvents(ctx, problem)
 	return result, err
 }
 
