@@ -1,0 +1,448 @@
+# Harness choice: harnesses, approaches, and benchmarks that decide
+
+GitHub issue #547. Written 2026-12-08 from main at 5928606. It builds on
+[harnesses.md](harnesses.md) (#58, which made the harness table), on
+[done/measure-and-improve.md](done/measure-and-improve.md) (Scorers and
+Benchmarks) and on #546, the report on what fills each agent's context.
+
+## Goal
+
+A user picks, for each Agent, the agent program it runs (the **harness**)
+and how that program is run for its role (the **approach**), and decides
+between choices on numbers: a Benchmark runs the same work under two or
+more choices and reports quality, cost, time, tokens and each role's fixed
+context overhead, measured from the harness's own output, each with its
+uncertainty. #546's findings are the first approach besides the harness's
+own defaults, `lean`.
+
+## Where we stand (main at 5928606)
+
+**Harnesses.**
+
+- `Agent.spec.harness` is `claude-code` (the default), `codex`
+  (experimental: built from its documentation, no recorded run), `stand-in`
+  or `external` (`api/v1beta1/agent_types.go`). `internal/agentrunner/harness.go`
+  is the table thopus-agent picks from, and a test holds the table, the
+  enum and the runner's check to each other
+  (`TestTheHarnessEnumIsTheRunnersTable`).
+- OpenCode and the Gemini CLI wait for a person's recorded run
+  ([harnesses.md](harnesses.md), steps 6 and 7, decision 11). That still
+  holds, and this plan adds no harness. Each new harness is an entry in
+  that table.
+- `internal/harness/` (`claudecode`, `codex`, `harnesstest`) is the lead
+  runtime's: the files a person's own Claude Code session gets in the
+  no-cluster mode. #545 removes that mode, and `internal/harness/` with it.
+  One part of it is worth keeping: `claudecode.roleTools`, the tools per
+  role (#337). Step 2 rebuilds it in `internal/model` for the operator's
+  runner.
+
+**How the operator runs a harness today.** Every role runs Claude Code the
+same way (`internal/agentrunner/claude.go`):
+
+```
+claude -p --dangerously-skip-permissions --output-format stream-json --verbose \
+  [--model M] (--session-id ID | --resume ID) [--settings guard.json]
+```
+
+It gets the full default system prompt and every built-in tool, including
+the web tools. It loads the Unit repository's project settings,
+`.claude/agents`, `.claude/skills` and `.mcp.json`. The roles differ only in
+the prompt the operator writes. Codex runs `codex exec --json
+--dangerously-bypass-approvals-and-sandbox --skip-git-repo-check` for every
+role and loads `AGENTS.md` by itself, which the prompt then asks it to read
+again.
+
+**What #546 found.** The environment is clean (no user config, plugins,
+memory or MCP servers in the image), but the harness is untuned:
+
+- read-only roles (triager, reviewer, verifier, judge) can edit files;
+- every role carries every tool's schema, an estimated 15-25k tokens of
+  system prompt and tools that no run has measured;
+- three roles get no role guide from any Standard, and the spec reviewer
+  gets the code reviewer's;
+- the planner inlines a 45 KB guide, all of it even on a tending round;
+- `AGENTS.md` and `docs/style/` cost read turns and are read whole;
+- the triager is asked to find duplicates with no list of issues;
+- fix and send-back sessions start fresh and pay all of that again.
+
+Its eleven recommendations are mapped to steps under
+*#546's recommendations* below.
+
+**Benchmarks and Scorers** ([done/measure-and-improve.md](done/measure-and-improve.md)):
+
+- **Benchmark.** A `Benchmark` runs the same goals from one pinned commit
+  under two to four variants. Each variant is an implementer, a reviewer
+  and an optional verifier Agent, repeated, in parallel, within a budget.
+  Its Implement Tasks end `Approved` instead of merging.
+- **Benchmark status.** For each variant: the approval rate (95% Wilson
+  interval), mean rounds, median minutes, median cost, and each named
+  Scorer criterion's pass rate. Its `comparison` says "no clear difference"
+  while the intervals overlap.
+- **Scorers and the record.** A Scorer's judge writes a verdict per
+  criterion as a Score Task. Each run records its `agent`, `harness` and
+  `model` (`status.runs[]`), and its tokens, including `largestSession`,
+  but not how the harness was run or what its first turn held.
+- **What a Benchmark lacks.** It reports no tokens, no spread for cost or
+  time, and nothing per role.
+- **The UI.** The Benchmark page (`ui/src/components/objects/BenchmarkPage.tsx`)
+  shows each variant's rates. The UI can't create a Benchmark: it is
+  `kubectl apply` of YAML such as
+  `config/samples/webshop/benchmark-harnesses.yaml`.
+
+**What's missing**, then:
+
+- a choice of approach, in the API, that the runner honours per role;
+- a measure of each role's fixed context;
+- a Benchmark that compares cost, time and tokens with their uncertainty,
+  and context per role;
+- pages that show the choice and the numbers;
+- a way to start a comparison without writing YAML.
+
+## Decisions, and why
+
+1. **An approach is a named recipe, `Agent.spec.approach`, not free-form
+   flags.**
+   - **The values.** An enum, `default` (what the harness does on its own:
+     today's behaviour) or `lean` (#546's findings). The default is
+     `default`, so no install changes.
+   - **Where the recipe lives.** Each value is an entry in
+     `model.Approaches` (`internal/model`). The entry says, per role and
+     harness-neutrally:
+     - the tool classes: read, write, shell, web, subagents;
+     - which setting sources and MCP servers load;
+     - which context is inlined, and how much of the open-context slice is
+       given.
+     The runner turns the entry into the harness's flags.
+   - **Why named and not free-form.** Free-form CLI flags would let an
+     Agent's author pass `--mcp-config`, `--add-dir` or `--settings` into a
+     sandbox, around the fence. A named recipe is reviewed code that holds
+     the fence.
+   - **Adding an approach.** A new one is an enum value and a table entry,
+     a compatible change. A test holds the enum, the table and the runner
+     to each other, as it does the harness table.
+2. **Per role means per Agent.** A Crew already names an Agent per role
+   (implementer, reviewer, triager, spec writer, verifier), and a Scorer
+   names its judge. A user who wants a lean triager and a default
+   implementer names two Agents.
+   - **Why.** An approach that varied by role inside one Agent would need a
+     map on the Agent and a second source for each run's record. The Agent
+     the run ran as already is that record.
+   - **Role-aware recipes.** `lean` itself is role-aware: its triager gets
+     read tools, its implementer write tools.
+3. **An approach a harness can't honour is refused at admission.** CEL
+   allows `lean` with `claude-code` and `stand-in` only. The stand-in
+   records it and scripts a smaller first turn, so envtest can see a
+   difference.
+   - **Codex** stays `default` until a recorded run shows how its tools and
+     project docs can be narrowed (harnesses.md, decision 11).
+   - **External Agents** take no approach: the factory runs nothing for
+     them.
+4. **`lean` on Claude Code is these flags and this context.**
+   - **Tools per role.** `--tools` with the role's classes:
+     - triager: Read, Grep, Glob;
+     - reviewer, verifier and judge: no Edit, Write or NotebookEdit;
+     - planner: no Bash;
+     - every role: no WebSearch or WebFetch.
+     If the pinned CLI lacks `--tools`, step 2 uses `--disallowedTools`
+     with the rest. `--allowedTools` would do nothing: it is a permission
+     list, and `--dangerously-skip-permissions` grants everything anyway.
+   - **What it loads.** `--setting-sources project` and
+     `--strict-mcp-config` with no `--mcp-config`. The Unit's `CLAUDE.md`
+     and `.claude/agents` still load. Its `.mcp.json` doesn't, and no
+     `~/.claude` can leak in.
+   - **`AGENTS.md`.** It is inlined from the base branch, trimmed by role:
+     its *Review rules* go to the reviewer and the judge only.
+   - **The open-context slice.** It is capped at 4 KB for the reviewer,
+     verifier and judge.
+   - **The planner's guide.** It is split by round kind.
+   - **Fix and send-back sessions** resume the round's session instead of
+     starting a fresh one.
+   - **What `default` keeps.** All of today's behaviour, so a benchmark can
+     show what lean costs or saves. The design says that under `default` a
+     person's `.mcp.json` and `.claude/settings.json` in the Unit's
+     repository reach every role, and under `lean` only `CLAUDE.md`,
+     `.claude/settings.json` and `.claude/agents` do.
+5. **A fix to what every prompt says is not an approach.** Some of #546's
+   findings are plain defects of the prompt, whatever the harness is told:
+   - the triager's missing list of issues;
+   - the missing role guides, and the spec reviewer handed the code
+     reviewer's guide;
+   - "the rules in `docs/style/` apply" over three framework files;
+   - rules said three times;
+   - Codex asked to read an `AGENTS.md` it loaded already.
+
+   They are fixed for every approach. An approach is a choice someone could
+   reasonably make either way; a defect is not.
+6. **The fixed overhead is measured from the first turn.**
+   - **What thopus-agent records.** For each run's first main session:
+     - `firstTurnTokens`: the prompt of its first assistant turn, input
+       plus cache read plus cache write, from stream-json's usage;
+     - `promptBytes`: the size of the prompt it wrote to stdin;
+     - from stream-json's `system`/`init` line, how many tools and MCP
+       servers the harness offered, and the harness's version.
+   - **Where it lands.** `status.runs[].context`.
+   - **What is measured and what is estimated.** The first turn is
+     measured. The overhead, `firstTurnTokens` less the prompt, is an
+     estimate, because the prompt's tokens are taken as bytes/4. The pages
+     say "about".
+   - **Why a Benchmark can compare it anyway.** On the same goal under the
+     same approach the prompt is the same, so a difference in
+     `firstTurnTokens` between harness versions or settings is exact.
+   - **Across approaches.** Lean's prompt carries `AGENTS.md`, so it is
+     larger. The Benchmark sets the total tokens of each Task beside the
+     first turn, so a saved read turn shows where it is paid.
+   - **Codex.** It reports usage per `exec`, not per model call, so its
+     first turn is "not reported", never zero.
+7. **A Benchmark variant stays a set of Agents.** The Benchmark spec doesn't
+   change.
+   - **Why.** Comparing `default` with `lean` is two Agents that differ
+     only in `approach`, as comparing harnesses is today. An approach
+     override on the variant would make one Agent mean two things, and
+     each run's record (the approach on the run) needs one source.
+   - **Roles.** The roles a Benchmark compares are the ones its Tasks run:
+     implementer, reviewer, verifier. The judge is the Scorer's and the same
+     for every variant.
+   - **Roles no Benchmark runs.** The triager's, spec writer's and
+     planner's overhead is measured on every real run and shown per role,
+     harness and approach in the Work area.
+8. **Cost, time and tokens are compared on medians with an interval.**
+   - **The interval.** Each variant's median minutes, cost and tokens per
+     Task comes with a distribution-free 95% interval for the median, from
+     order statistics: `model.MedianInterval`, the binomial counterpart of
+     the Wilson interval the rates use. Below six Tasks it is the whole
+     range, and says so.
+   - **The comparison.** It names a variant cheaper, faster or leaner only
+     when its interval is wholly below the other's. Otherwise it says "no
+     clear difference at N runs", as the rates already do.
+   - **Why not more statistics.** Mann-Whitney or a bootstrap would be
+     more machinery for 2 to 50 Tasks a variant, and less plain to read on
+     a page.
+9. **The Benchmark status adds and keeps.** v1beta1 is served, and
+   `test/compat` holds old fields.
+   - **Added per variant:**
+     - `minutes`, `costMilliUSD` and `tokens`, each `{median, low, high,
+       of}`;
+     - `roles`: one entry per role, with the Agent, harness, approach and
+       model that ran it, its runs, the median `firstTurnTokens` with its
+       interval, the median overhead and the median tokens.
+   - **Kept:** `medianMinutes` and `medianCostMilliUSD`, set from the same
+     numbers and marked superseded in their comments.
+   - **Removed:** nothing.
+10. **The UI starts a Benchmark behind `ui.actions`, and edits no Agent.**
+    - **The action.** One allowlisted `POST` of a Benchmark from a Unit's
+      page:
+      - the base is main's head as the page read it, sent as the commit;
+      - goals in plain words or issue numbers;
+      - two to four variants picked from existing Agents;
+      - repetitions, parallel and a required budget.
+    - **What stays out of reach.** Creating or editing an Agent, so a lean
+      variant is an Agent someone applied; the design's UI actions say
+      "editing the model" is out of reach, and an Agent's credentials and
+      image are the cluster's to decide.
+    - **Samples.** The samples ship a `default` and a `lean` Agent per role
+      to compare.
+11. **The default stays `default` until numbers say otherwise.** Flipping
+    the API's default to `lean` changes every install's agents. It is a
+    later change, made on a Benchmark's result that a person ran on a real
+    model, and written in the design with the numbers. No agent runs a real
+    model, so no step here flips it.
+
+## #546's recommendations
+
+| # | Recommendation | Where |
+| --- | --- | --- |
+| 1 | Tools per role | step 2, as `lean` (decision 4) |
+| 2 | Pin setting sources, strict MCP; decide what reaches agents | step 2, as `lean`; the decision is decision 4 |
+| 3 | The triager's list of issues | step 8, for every approach |
+| 4 | Split the planner's guide | step 4, as `lean` |
+| 5 | Inline `AGENTS.md`, trimmed per role | step 3, as `lean` |
+| 6 | The missing role guides; the spec reviewer's own guide | step 6, for every approach |
+| 7 | Name the one style file | step 7, for every approach |
+| 8 | Remove the prompt and guide duplication | step 7, for every approach, with Codex's double `AGENTS.md` |
+| 9 | Resume instead of a fresh session | step 5, as `lean` |
+| 10 | Measure the fixed overhead per role | step 1 |
+| 11 | Cap the open-context slice per role | step 3, as `lean` |
+
+## Steps
+
+Each is one issue under #547 (#549 to #559), one builder and one pull request with
+`make check`. Each adds its part to `docs/design.md`: *Agents and Tasks*
+for the approach, and *Measuring the factory* for the measure and the
+Benchmark.
+
+1. **#549: Measure each run's context.**
+   - **What.** thopus-agent's Claude parser reads the `system`/`init` line
+     (tools, MCP servers, version) and the main session's first assistant
+     turn's usage. It reports them beside the usage it already reports. The
+     operator keeps them as `status.runs[].context` (`firstTurnTokens`,
+     `promptBytes`, `tools`, `mcpServers`, `harnessVersion`). Codex reports
+     none; the stand-in scripts fixed values.
+   - **Done.** A Task's run carries its context. A run whose agent said
+     nothing has none, not zeros.
+   - **Tests.** Tier 1: `internal/agentrunner` table tests on stream-json
+     fixtures (first turn, subagent lines ignored, a stream without an init
+     line). Tier 4: an envtest on the stand-in, the run's context kept on
+     the Task.
+2. **#550: The approach: `Agent.spec.approach` and lean's tools and settings.**
+   - **API.** The enum (`default`, `lean`; default `default`) and the CEL
+     rule of decision 3.
+   - **The recipe.** `model.Approaches`, with the tools per role that
+     `internal/harness/claudecode.roleTools` held, rebuilt in
+     `internal/model` (#545 removes the lead runtime).
+   - **The operator** passes `THOPUS_APPROACH`. A run records its approach:
+     annotation `factory.thopus.io/run-approach`, `status.runs[].approach`
+     and `TaskRunConfig.approach`.
+   - **The runner** under `lean` passes `--tools`, `--setting-sources
+     project` and `--strict-mcp-config`.
+   - **Done.** A lean triager's command offers only Read, Grep and Glob. A
+     default Agent's command is what it is today.
+   - **Tests.** Tier 1: the command per role and approach as a table test,
+     the sandbox's env. Tier 4: the CEL rule's failing case (`lean` on
+     `codex`); a run records its approach and keeps it after the Agent
+     changes.
+3. **#551: Lean context: `AGENTS.md` inlined and trimmed, the slice capped.**
+   - **What.** `model.TrimAgentsGuide(role, text)` drops the sections a
+     role doesn't use, by heading. Under `lean` the runner reads
+     `AGENTS.md` from the base branch, as it does the role guide, and
+     inlines it, and the prompt stops asking for the read. The slice is
+     capped at 4 KB for the reviewer, verifier and judge, with its path for
+     the rest.
+   - **Done.** A lean verifier's prompt holds `AGENTS.md` without its
+     *Review rules*. A default prompt is unchanged byte for byte.
+   - **Tests.** Tier 1: `internal/model` table tests on the aws and ts
+     Standards' rendered `AGENTS.md`; prompt tests per role and approach.
+4. **#552: Lean planner: the planner's guide split by round.**
+   - **What.** `internal/model/planner.md` becomes a core part and a part
+     per round kind. A lean tending round gets the core and the
+     failed-issue part. `default` gets the parts joined.
+   - **Done.** The joined parts equal today's guide byte for byte. A lean
+     tending round's prompt is at least 8 KB smaller.
+   - **Tests.** Tier 1: `internal/model` tests on the parts; `PlanPrompt`
+     per round kind and approach.
+5. **#553: Lean sessions: fix and send-back sessions resume.**
+   - **What.** Under `lean`, a fix or send-back session in the same
+     sandbox run resumes the round's session (`--resume`) with only the
+     failure. It does so only when the model is unchanged and the session
+     wasn't handed off for size. The session already holds the issue, so
+     #25 holds.
+   - **Done.** A lean fix session's command resumes and its prompt is the
+     failure alone. A default one is a fresh session with the round's
+     prompt, as today.
+   - **Tests.** Tier 1: the commands and prompts on the stand-in CLI;
+     `default` unchanged.
+6. **#554: Role guides for the triager, verifier, spec writer and spec
+   reviewer.**
+   - **What.** `docs/agents/{triager,verifier,spec-writer,spec-reviewer}.md`
+     in the ts, go, go-operator, python and aws Standards, 1-3 KB each, on
+     what that role needs to know of the stack. `roleGuides` hands a Spec
+     Task's review `spec-reviewer.md`.
+   - **Done.** Every role of every Standard has its guide, and the spec
+     reviewer no longer gets `reviewer.md`.
+   - **Tests.** Tier 1: the scaffold's table tests that each Standard
+     renders the four files; the prompt test of the spec review's guide.
+     Tier 2: `make validate-yaml` for the templates' samples.
+7. **#555: One style file, and no rule said twice.**
+   - **What.** The prompts name `docs/style/principles.md` and the
+     framework's file instead of "the rules in `docs/style/`". The
+     protected-files, Standard-change and "when CI runs the full check"
+     rules stay in the prompt alone, and the Standards' guides and
+     `AGENTS.md` refer to them. Under Codex, which loads `AGENTS.md` by
+     itself, the prompt says it is already loaded.
+   - **Done.** No rule text appears in both a prompt and a template.
+   - **Tests.** Tier 1: a test that the prompt's rule paragraphs are absent
+     from every Standard's rendered guides; prompt tests per harness and
+     framework.
+8. **#556: The triager sees the repository's issues.**
+   - **What.** The controller lists the repository's open and recently
+     closed issues (number and title, at most 100, with the existing
+     `ListIssues` port, and a closed filter if the port lacks one) into the
+     triage job. `TriagePrompt` quotes them between the data markers.
+   - **Done.** A triage prompt lists the other issues, and "duplicate"
+     names one of them.
+   - **Tests.** Tier 1: the prompt test. Tier 4: an envtest on the fake Git
+     host, the job carries the list. Tier 3: `make test-gitea` if the port
+     gains the filter.
+9. **#557: The Benchmark compares cost, time, tokens and context, with
+   intervals.**
+   - **What.** `model.MedianInterval`, and the comparison of decision 8
+     over approval, criteria, minutes, cost and tokens. The variant status
+     fields of decision 9, with each role's config read from its runs. A
+     sample, `config/samples/webshop/benchmark-approaches.yaml`: a
+     `default` and a `lean` implementer and reviewer.
+   - **Done.** A Benchmark of two variants on the stand-in that differ only
+     in approach reports both variants' tokens and each role's first turn,
+     and calls the lean one leaner only when the intervals part.
+   - **Tests.** Tier 1: table tests of the interval, including n < 6, and
+     of the comparison. Tier 2: the sample. Tier 4: an envtest of the
+     two-variant Benchmark.
+10. **#558: The pages show the choice and the numbers.**
+    - **What.**
+      - Agent page: harness and approach.
+      - Task page: each run's approach and context, "about" on the
+        overhead.
+      - Benchmark page: per variant, quality (approval, criteria), cost,
+        minutes and tokens with their intervals, and a table per role of
+        first turn, overhead and tokens.
+      - Work area: groups by approach as well as harness and model, and
+        adds *Context per role*, the median first turn per role, harness
+        and approach over real runs.
+      - `FactoryReport` and the release report group by approach too,
+        held by the shared fixture.
+    - **Done.** The demo's Benchmark shows a default and a lean variant
+      with all of it.
+    - **Tests.** `make ui-test`: model and component tests. Tier 1: the Go
+      report's fixture test. Screenshots in `docs/screenshots/` from the
+      demo.
+11. **#559: Start a Benchmark from the UI.**
+    - **What.** On a Unit's page, behind `ui.actions`:
+      - pick 2-4 variants from the namespace's Agents (each an implementer,
+        an optional reviewer and verifier);
+      - give goals and the budget;
+      - the base is the commit the page read for main.
+      One `POST` in `ui/server.mjs`'s allowlist, every other field refused,
+      and the row in the design's *UI actions*.
+    - **Done.** The form creates a valid Benchmark. The server refuses any
+      other field, a branch as base, or a missing budget.
+    - **Tests.** `make ui-test`: the form's model and the server's
+      allowlist tests. Tier 4 isn't needed: the CRD's CEL already refuses
+      a bad Benchmark, and tier 2 holds the form's output against the CRD.
+
+**Order and what runs in parallel.**
+
+- **From the start:** steps 1, 2, 6, 8 and 11 need nothing of each other.
+- **After step 2:** steps 3, 4 and 5, in parallel with each other.
+- **After step 6:** step 7, since both change the Standards' guides.
+- **After steps 1 and 2:** step 9.
+- **After step 9:** step 10.
+
+Steps 1 and 2 both add to `TaskAgentRun` and `claude.go`. The second to
+merge takes main in. That is a small conflict, not a reason to wait.
+
+## Done when
+
+- Every step is merged with `make check`, and the design says what main
+  does.
+- A user can:
+  - set `approach: lean` on an Agent;
+  - run the sample Benchmark of `default` against `lean`;
+  - read on the Benchmark page, and in its status, each variant's quality,
+    cost, time and tokens with intervals, and each role's first turn and
+    overhead.
+- Each of #546's recommendations is built, or refused with the reason, in
+  the step that takes it.
+
+## Not tested, and who can
+
+No agent runs a real model or a cluster. Everything here is held by the
+stand-in, stream-json fixtures and envtest.
+
+- **The `--tools` flag.** Whether the pinned Claude Code (2.1.333) honours
+  `--tools` and `--setting-sources` as documented is held by its
+  documentation until a person runs a lean Task. Step 2 records which flag
+  it used and why.
+- **The real overhead.** The size of Claude Code's real system prompt and
+  tools, the 15-25k #546 estimated, is a number only a person's run gives.
+  Step 1 makes every run give it.
+- **The numbers that would flip the default.** A person with a cluster and
+  a key runs `config/samples/webshop/benchmark-approaches.yaml` at a cost.
+  Its result is what decision 11 waits for.
