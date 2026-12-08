@@ -156,46 +156,44 @@ it and reports how it fails; it changes test files only.
 
 ## When CI runs the full check
 
-The Unit's owner chooses it (its `checks` setting). When
-`{{ .CI.Dir }}workflows/check.yaml` has a `full` job, the choice is `BeforeRelease`:
-CI runs only `make check-light` (lint and the type or vet checks; no
-tests) on your pull request and on `main`, so your own `make check` before every
-commit is the only full check your change gets until a release. The full
-`make check` runs on a push to `release-check/vX.Y.Z` at the commit a release
-will be tagged at, and a release is tagged only once that `full` job passes. If
-you are asked to tag a release by hand, push that branch at the commit first,
-wait for `check / full (push)` to pass, then tag the commit and delete the
-branch; never tag a commit whose `full` job failed. Without a `full` job, CI runs
+Under thopus's operator, your task prompt says what CI runs on your change;
+it wins over this guide. Without the operator: when
+`{{ .CI.Dir }}workflows/check.yaml` has a `full` job, the Unit's owner chose
+`BeforeRelease`, and CI gives each pull request and `main` only
+`make check-light`, never the tests, so your own `make check` before every
+commit is all the testing your change gets until a release. The full
+`make check` runs on a push to `release-check/vX.Y.Z` at the release's own
+commit, and the tag waits for its `full` job. If you are asked to tag a
+release by hand, push that branch at the commit first, wait for
+`check / full (push)` to pass, then tag the commit and delete the branch;
+never tag a commit whose `full` job failed. Without a `full` job, CI runs
 `make check` on every change.
 
 ## Standard changes
 
-If the issue truly needs a change to a protected file, make it in the same
-work. Under thopus's operator, the factory moves that edit to a proposal
-branch and files a separate Task that reviews and merges it. Without the
-operator nothing moves it: the Standard change rides in your pull request,
-as its last commit, with the summary line below, and the reviewer judges
-that commit as a Standard change. Then:
+When the issue can't be done without a change to a protected file, make it in
+the same work. Under thopus's operator, your task prompt says how that edit
+moves to a Standard change of its own and what one may do; it wins over this
+guide. Without the operator nothing moves it: the Standard change rides in
+your pull request, as its last commit, with the summary line below, and the
+reviewer judges that commit as a Standard change. Either way:
 
-- The protected change merges first, so what a check runs in it must work
-  on `main` without the rest of your work. Never have it call a file only
-  your branch has; use a hook that does nothing until the rest lands, such
-  as a `Makefile` target that calls `npm run dist --if-present`, or an npm
-  script that runs an optional step only when it exists.
-- The rest of your work merges after it and may rely on it.
+- What a check runs in the protected change works on `main` alone, since it
+  merges first and the rest of your work after it. Never have it call a file
+  only your branch has: a `Makefile` target that calls
+  `npm run dist --if-present`, or an npm script that runs an optional step
+  only when it exists, waits for the rest without failing.
 - Put the protected edit in a commit of its own, last on your branch, that
   touches only protected files, so it moves without the rest.
 - A Standard change that only documents ({{ if has .FrameworkFiles "infra/operations.ts" }}a step in `docs/runbook.md`, {{ end }}a line
   of a digest) may describe what the rest of your work adds: no check reads
-  it, and the rest merges right after it. Anything a check runs must work on
-  `main` alone.
-- End your summary with a line: `Standard change: <why the issue needs it>`.
-- Never change `AGENTS.md`, `docs/agents/`, `.thopus.yaml`, `.claude/`,
-  `CLAUDE.md` or `.mcp.json`. No Standard change can.
-- When your own issue is the Standard change, change the paths the issue names.
-  Change another file only where `make check` fails without it, such as a test
-  that checks what those paths produce; change no other protected file, and do
-  not propose another Standard change.
+  it, and the rest merges right after it.
+- The summary's last line is `Standard change: <why the issue needs it>`.
+- `AGENTS.md`, `docs/agents/`, `.thopus.yaml`, `.claude/`, `CLAUDE.md` and
+  `.mcp.json` never change; no Standard change touches them.
+- When your own issue is the Standard change, change the paths the issue
+  names, and another file only where `make check` fails without it; touch no
+  other protected file, and propose no further Standard change.
 
 {{ if eq .Framework "aws-lambda-go" -}}
 ## Go and AWS notes

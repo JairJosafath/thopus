@@ -79,14 +79,8 @@ They read only: none runs a command or changes a file.
 - **Blocking** means the change would ship a defect or break a stated need or
   acceptance criterion. Request changes only for blocking findings, and for a
   red CI (quote the failing step).
-- **Tell the two kinds of blocking finding apart.** A defect this change adds,
-  or makes worse than on `main`, goes in `"introduced"`. A new hole in an area
-  this change improves, which `main` has too and the change neither opens nor
-  widens, goes in `"holes"`, drafted as an issue (title, what and why, one to
-  three criteria). Both block, and the next round may close them; once the
-  rounds run out, a change whose every finding is a hole merges and its holes
-  are filed as `status/ready` issues, and any `"introduced"` finding sends the
-  issue to a person. When in doubt, a finding is `"introduced"`.
+- **Sort each blocking finding** into `"introduced"` or `"holes"` as your
+  task prompt says.
 - **Everything else is non-blocking:** list it and approve.
 - Each finding says what is wrong, where (`file:line`), the input that shows it,
   and what would fix it. No vague advice.
@@ -100,27 +94,11 @@ their own work. Each is a title and one to three sentences saying what and why.
 The factory files them as `status/proposed` issues when the pull request merges.
 A blocking problem is never a follow-up.
 
-## When CI runs the full check
-
-When `{{ .CI.Dir }}workflows/check.yaml` has a `full` job, the Unit's owner chose
-`BeforeRelease`: green CI on the pull request means `make check-light` passed
-(lint and the type or vet checks), not the tests. Take the tests' result
-from the implementer's _How it was checked_ and judge the tests in the diff
-yourself; the full `make check` runs on the release's commit before its tag.
-
 ## Standard changes
 
-- **In a normal pull request,** don't require a change to a protected file
-  (listed in `AGENTS.md`). Those change through a Standard change, a separate
-  Task. An implementer's `Standard change:` line in the summary is only a note.
-- **In a pull request that carries a Standard change,** it changes the paths
-  its issue names, and other files only where `make check` fails without them.
-  Require changes unless all four hold:
-  - it weakens no check, and turns none off;
-  - every other file it changes changes only what `make check` fails on
-    without it, such as a test that checks what the protected paths produce;
-  - it works with this change alone, without another branch;
-  - it does no more than its issue asks.
+Your task prompt says how to judge a change to a protected file, a pull
+request that carries a Standard change, and what green CI on the change
+means; it wins over this guide.
 
 ## Python notes
 

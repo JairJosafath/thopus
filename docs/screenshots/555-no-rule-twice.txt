@@ -1,0 +1,38 @@
+# #555: no rule of the prompt restated in a Standard
+# TestNoPromptRuleInAStandard on main's templates (before this change): 86 renders fail; the shared 8-word runs, most frequent first:
+    172 without it such as a test that checks
+    172 it such as a test that checks what
+     86 your work merges after it and may rely
+     86 your summary with a line standard change why
+     86 works with this change alone without another branch
+     86 work merges after it and may rely on
+     86 with a line standard change why the issue
+     86 whose every finding is a hole merges and
+     86 use a hook that does nothing until the
+     86 until the rest lands such as a makefile
+     86 unless all four hold it weakens no check
+     86 this change adds or makes worse than on
+     86 the rounds run out a change whose every
+     86 the rest of your work merges after it
+     86 the rest lands such as a makefile target
+     86 the commit a release will be tagged at
+     86 that does nothing until the rest lands such
+     86 take the tests result from the implementer s
+     86 summary with a line standard change why the
+     86 standard change why the issue needs it never
+     86 run out a change whose every finding is
+     86 rounds run out a change whose every finding
+     86 rest of your work merges after it and
+     86 rest lands such as a makefile target that
+     86 require changes unless all four hold it weakens
+
+# After:
+ok  	github.com/JairJosafath/thopus/internal/scaffold	1.117s
+--- PASS: TestPromptsNameTheStyleFilesAndAgentsPerHarness (0.00s)
+--- PASS: TestPromptsStateTheSharedRules (0.00s)
+--- PASS: TestJobFromEnvChecks (0.00s)
+--- PASS: TestPromptsSayWhatCIRuns (0.00s)
+--- PASS: TestStyleFilesComeFromTheBase (0.45s)
+ok  	github.com/JairJosafath/thopus/internal/agentrunner	0.484s
+--- PASS: TestStyleGuides (0.00s)
+ok  	github.com/JairJosafath/thopus/internal/model	0.054s
