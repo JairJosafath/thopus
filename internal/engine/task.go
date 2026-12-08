@@ -113,7 +113,7 @@ type TaskInput struct {
 	// Crew (a Standard change, slots, budgets, pauses, a person's approval
 	// and rules, the runner pods' fate), and stays the operator's: no other
 	// runtime reads them, so no port of their own is built for them
-	// (docs/plans/lead-runtime.md, decision 11; #336). It gets the facts
+	// (docs/plans/done/lead-runtime.md, decision 11; #336). It gets the facts
 	// from the record and the run the Workers read back, and returns what is
 	// decided on.
 	Facts func(ctx context.Context, facts model.TaskFacts) (model.TaskFacts, error)
@@ -134,8 +134,7 @@ type TaskInput struct {
 	// back, and what the runtime keeps of the run before it goes: the
 	// runtime's voice on the host. The operator posts as each Agent's own
 	// account, and keeps the review and the verification on the Task's
-	// status (#336); that stays the operator's until a second runtime needs
-	// to speak as a role (docs/plans/lead-runtime.md, decision 11). With
+	// status (#336; docs/plans/done/lead-runtime.md, decision 11). With
 	// Ending set, the engine reaches the host for none of these steps'
 	// words. A failure's record is read back from the store after it, as
 	// the runtime may keep there why it failed.
@@ -938,7 +937,7 @@ func (t *taskTick) end(ctx context.Context, role string, e model.TaskEnd) error 
 // reviewer's request for changes as a review, any other reason as a
 // comment. A host that refuses the review, as one does of an account's own
 // pull request where thopus and the sessions share one account
-// (docs/plans/lead-runtime.md, decision 10), gets the verdict as a comment.
+// (docs/plans/done/lead-runtime.md, decision 10), gets the verdict as a comment.
 func (t *taskTick) commentRound(ctx context.Context, facts model.TaskFacts, step model.TaskStep) {
 	if t.rec.PullRequest == 0 {
 		return

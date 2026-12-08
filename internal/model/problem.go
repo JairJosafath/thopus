@@ -939,6 +939,12 @@ type specLimit struct {
 	value func(PlanObject) any
 }
 
+// The JSON names of the fields every kind's spec may have.
+const (
+	fieldDisplayName = "displayName"
+	fieldDescription = "description"
+)
+
 // specLimits are the limits of kind's spec, as its CRD's markers in
 // api/v1beta1 set them; a test holds the two together.
 func specLimits(kind string) []specLimit {

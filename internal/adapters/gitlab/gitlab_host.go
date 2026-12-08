@@ -35,10 +35,8 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// The GitLab side of the Git host ports: every one of them, for a cluster's
-// operator (#299), and contract.NoCluster's subset of GitHost, Issues and
-// IssueComments for a project without a cluster (docs/plans/no-cluster.md,
-// step 9; #296), which the one adapter serves alike. Repositories are
+// The GitLab side of the Git host ports, every one of them, for a cluster's
+// operator (#299; #296). Repositories are
 // projects of the owner's namespace, a group or the token's user; pull
 // requests are merge requests, numbered by their iid; issues are numbered
 // by theirs. Git goes over HTTPS as here, the rest through the REST API at

@@ -32,7 +32,7 @@ import (
 )
 
 // operatorCapabilities is what the operator runtime does: everything a Crew
-// and its Agents ask (docs/plans/lead-runtime.md, decision 6).
+// and its Agents ask (docs/plans/done/lead-runtime.md, decision 6).
 var operatorCapabilities = model.OperatorCapabilities()
 
 // crewRuntime is the operator's ports.Runtime for one Crew's reconcile: the

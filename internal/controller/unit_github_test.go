@@ -17,17 +17,13 @@ limitations under the License.
 package controller
 
 import (
-	"bytes"
-	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/pem"
-	"net/url"
 	"strconv"
 	"strings"
 	"sync"
-	"testing/fstest"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -35,14 +31,14 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
+	"github.com/JairJosafath/thopus/features"
 	"github.com/JairJosafath/thopus/internal/adapters/git"
 	githubdeploy "github.com/JairJosafath/thopus/internal/adapters/github"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
 	"github.com/JairJosafath/thopus/internal/model"
-	"github.com/JairJosafath/thopus/internal/nocluster"
+	"github.com/JairJosafath/thopus/internal/modelfacts"
 	"github.com/JairJosafath/thopus/internal/ports"
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
@@ -83,6 +79,30 @@ func githubProvider(ns string, withApp bool) *factoryv1beta1.GitProvider {
 	return &factoryv1beta1.GitProvider{ObjectMeta: objectMeta(ns, "github"),
 		Spec: factoryv1beta1.GitProviderSpec{Provider: factoryv1beta1.GitProviderGitHub, URL: githubHostFake.URL(), Owner: ns,
 			CredentialsSecretRef: factoryv1beta1.LocalRef{Name: "github-credentials"}}}
+}
+
+// pushRendered pushes, as the initial commit of unit's repository on host,
+// the files the factory renders for unit from objs: a repository that
+// exists before its Unit, for the Unit to adopt.
+func pushRendered(host ports.GitHost, unit *factoryv1beta1.Unit, problem *factoryv1beta1.Problem,
+	objs modelfacts.Objects) {
+	GinkgoHelper()
+	res, missing := modelfacts.Resolve(unit, problem, objs)
+	Expect(missing).To(BeEmpty())
+	repo, err := host.EnsureRepository(ctx, unit.Repository(), modelfacts.RepoDescription(unit))
+	Expect(err).NotTo(HaveOccurred())
+	layers, err := modelfacts.FetchLayers(ctx, gitFake, res)
+	Expect(err).NotTo(HaveOccurred())
+	ci, err := modelfacts.CI(res.Provider)
+	Expect(err).NotTo(HaveOccurred())
+	opts, err := features.ScaffoldOptions("", "")
+	Expect(err).NotTo(HaveOccurred())
+	render, err := modelfacts.Build(unit, res, layers, ci, repo, modelfacts.License(unit, objs.Project, time.Now()),
+		modelfacts.Settings{Options: opts})
+	Expect(err).NotTo(HaveOccurred())
+	_, err = host.PushInitialCommit(ctx, repo, render.Result.Files, render.Message,
+		ports.Signature{Name: scaffold.AuthorName, Email: scaffold.AuthorEmail, When: time.Now()})
+	Expect(err).NotTo(HaveOccurred())
 }
 
 // githubHostOf is the GitHub adapter's GitHost of ns's organization.
@@ -237,44 +257,28 @@ var _ = Describe("A GitProvider of provider github (#81)", func() {
 		unit.Spec.GitProviderRef = factoryv1beta1.LocalRef{Name: "github"}
 		unit.Spec.DisplayName = "Orders API"
 		unit.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: "python-strict"}
-		story := modelFile(
-			&factoryv1beta1.Project{ObjectMeta: objectMeta(ns, ns), Spec: factoryv1beta1.ProjectSpec{DisplayName: "Test story"}},
-			newHandProblem(ns, "webshop-core"), unit)
-		setup := modelFile(provider,
-			&factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
-				Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.8.0", service)},
-			&factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
-				Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)},
-			&factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
-				Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service)},
-			newStandard(ns, "python-strict", "python-fastapi"))
-		m, err := nocluster.Decode(story, setup, nil)
-		Expect(err).NotTo(HaveOccurred())
-		at, err := url.Parse(githubHostFake.URL())
-		Expect(err).NotTo(HaveOccurred())
-
-		var out bytes.Buffer
-		env := nocluster.Env{Hosts: suiteHosts{}, Templates: gitFake, Out: &out, Now: time.Now,
-			CredentialHost: func(context.Context) (nocluster.Bound, error) {
-				return nocluster.Bound{Host: at.Host, HTTP: true, From: "the spec"}, nil
-			},
-			Credential: func(context.Context, nocluster.Bound, string) (ports.Credentials, error) {
-				return ports.Credentials{Username: githubHostLogin, Token: githubHostToken}, nil
-			}}
-		Expect(nocluster.Scaffold(ctx, env, m)).To(Succeed(), out.String())
+		project := &factoryv1beta1.Project{}
+		Expect(k8sClient.Get(ctx, key(ns, ns), project)).To(Succeed())
+		problem := newHandProblem(ns, "webshop-core")
+		framework := &factoryv1beta1.Framework{ObjectMeta: objectMeta(ns, "python-fastapi"),
+			Spec: newFrameworkSpec(templatesURL+"python-fastapi", "v1.8.0", service)}
+		compute := &factoryv1beta1.Compute{ObjectMeta: objectMeta(ns, "small"),
+			Spec: newCatalogSpec(templatesURL+"small", "v1.3.0", service)}
+		deployment := &factoryv1beta1.Deployment{ObjectMeta: objectMeta(ns, "k8s-manifests"),
+			Spec: newCatalogSpec(templatesURL+"k8s-manifests", "v1.14.0", service)}
+		standard := newStandard(ns, "python-strict", "python-fastapi")
 		h := githubHostOf(ns)
+		pushRendered(h, unit, problem, modelfacts.Objects{Project: project,
+			GitProviders: []factoryv1beta1.GitProvider{*provider}, Frameworks: []factoryv1beta1.Framework{*framework},
+			Standards: []factoryv1beta1.Standard{*standard}, Computes: []factoryv1beta1.Compute{*compute},
+			Deployments: []factoryv1beta1.Deployment{*deployment},
+			Secrets:     map[string]ports.Credentials{provider.Spec.CredentialsSecretRef.Name: {Username: githubHostLogin, Token: githubHostToken}}})
 		repo := h.Repository("orders-api")
 		history, err := h.History(ctx, repo, 10)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(history).To(HaveLen(1))
-
-		var stream bytes.Buffer
-		Expect(nocluster.Export(ctx, env, fstest.MapFS{nocluster.ModelFile: {Data: story},
-			nocluster.SetupFile: {Data: setup}}, &stream)).To(Succeed())
-		exported := applyStream(stream.Bytes())
-		Expect(exported).To(HaveKey("orders-api"))
-		adopt, _, _ := unstructured.NestedBool(exported["orders-api"].Object, "spec", "adopt")
-		Expect(adopt).To(BeTrue(), "export sets adopt on a Unit whose repository has commits")
+		unit.Spec.Adopt = true
+		mustCreate(provider, framework, compute, deployment, standard, problem, unit)
 
 		ready := eventuallyOrdersAPI(ns, factoryv1beta1.UnitReady)
 		cond := condition(ready.Status.Conditions, factoryv1beta1.ConditionScaffolded)

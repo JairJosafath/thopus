@@ -21,8 +21,8 @@ import (
 	"testing"
 )
 
-// #337 (#311): the triager's parser is the model's, the one both the
-// operator's runner and the lead runtime's done marker read with.
+// #337 (#311): the triager's parser is the model's, the one the operator's
+// runner and an outside triager's done marker read with.
 func TestParseTriage337(t *testing.T) {
 	t.Parallel()
 	d, err := ParseTriage("Thinking {not json}\n" + `{"decision": "Park", "reason": "Unclear.", "question": "Which?"}` + "\n")

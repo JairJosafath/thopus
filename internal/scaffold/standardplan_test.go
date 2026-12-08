@@ -45,7 +45,7 @@ func TestUpdateFileAfter(t *testing.T) {
 	}
 }
 
-// #295: the plan the operator and thopus update share holds a change of
+// #295: the plan of a Standard's update holds a change of
 // checks back when a file it writes is left out, and when the Makefile it
 // leaves has no light check.
 func TestStandardRendersPlan295(t *testing.T) {
@@ -80,90 +80,6 @@ func TestStandardRendersPlan295(t *testing.T) {
 				!slices.Equal(p.Files.Paths(), tc.files) {
 				t.Errorf("#295 plan: checks left out %v, no light check %v, files %v; want %v, %v, %v",
 					p.ChecksLeftOut, p.NoLightCheck, p.Files.Paths(), tc.checksLeftOut, tc.noLightCheck, tc.files)
-			}
-		})
-	}
-}
-
-// #295: the version a Standard's files are at reads back from the history
-// as a cluster keeps it in status: the scaffold's ref, then each update's,
-// from its commit, a squash list or a pull request's description.
-func TestStandardAt295(t *testing.T) {
-	t.Parallel()
-	in := Input{Project: "shop", Problem: "core", Unit: "orders-api", Standard: "python-standard"}
-	scaffoldCommit := CommitMessage(in, []string{"python-fastapi@v1.6.0", "python-standard@v1.0.0"}, nil)
-	update := func(from, to model.StandardVersion) string {
-		return UpdateMessage(in, "python-standard", from, to, Update{})
-	}
-	v := func(ref, checks string) model.StandardVersion { return model.StandardVersion{Ref: ref, Checks: checks} }
-	every, before := model.ChecksEveryChange, model.ChecksBeforeRelease
-	for _, tc := range []struct {
-		name     string
-		messages []string
-		want     model.StandardVersion
-		found    bool
-	}{
-		{"the scaffold alone", []string{scaffoldCommit}, v("v1.0.0", every), true},
-		{"a Task's merge after it", []string{scaffoldCommit, "Add orders (#3)\n\ntask/orders-api-3\n"},
-			v("v1.0.0", every), true},
-		{"an update's commit", []string{scaffoldCommit, update(v("v1.0.0", ""), v("v1.1.0", ""))},
-			v("v1.1.0", every), true},
-		{"two updates, the newest last", []string{scaffoldCommit, update(v("v1.0.0", ""), v("v1.1.0", "")),
-			update(v("v1.1.0", ""), v("v1.2.0", before))}, v("v1.2.0", before), true},
-		{"a squash list", []string{scaffoldCommit, "Update python-standard (#7)\n\n* " +
-			update(v("v1.0.0", ""), v("v1.1.0", "")) + "\n* Keep our Makefile target\n"}, v("v1.1.0", every), true},
-		{"a pull request's description", []string{scaffoldCommit, "Bring python-standard to v1.1.0 (#7)\n\n" +
-			"The pull request's words.\n\n" + UpdateTrailers("python-standard", v("v1.0.0", every),
-			v("v1.1.0", before))}, v("v1.1.0", before), true},
-		{"another Standard's update", []string{scaffoldCommit, UpdateMessage(in, "go-standard", v("v1", ""),
-			v("v2", ""), Update{})}, v("v1.0.0", every), true},
-		{"a take moves nothing", []string{scaffoldCommit, TakeMessage(in, "python-standard", "v0.9.0",
-			Take{Taken: []model.TakenFile{{Path: "Makefile"}}})}, v("v1.0.0", every), true},
-		{"an adoption", []string{"Import\n", AdoptionMessage(in, "python-standard", v("v1.3.0", ""))},
-			v("v1.3.0", every), true},
-		{"not part of the scaffold", []string{CommitMessage(in, []string{"python-fastapi@v1.6.0"}, nil)},
-			model.StandardVersion{}, false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			got, found := StandardAt(tc.messages, "python-standard")
-			if got != tc.want || found != tc.found {
-				t.Errorf("#295 StandardAt = %+v, %v; want %+v, %v", got, found, tc.want, tc.found)
-			}
-		})
-	}
-}
-
-// thopus scaffold and status find the Unit's scaffold commit in a
-// history a merge has moved on, where the newest commit is a Task's merge
-// or an update's: they read only the newest and refused the Unit.
-func TestScaffoldCommitAfterAMerge(t *testing.T) {
-	t.Parallel()
-	in := Input{Project: "shop", Problem: "core", Unit: "orders-api", Standard: "python-standard"}
-	scaffoldCommit := CommitMessage(in, []string{"python-fastapi@v1.6.0", "python-standard@v1.0.0"}, nil)
-	other := CommitMessage(Input{Project: "shop", Problem: "core", Unit: "billing-api"},
-		[]string{"python-fastapi@v1.6.0"}, nil)
-	update := UpdateMessage(in, "python-standard", model.StandardVersion{Ref: "v1.0.0"},
-		model.StandardVersion{Ref: "v1.1.0"}, Update{})
-	for _, tc := range []struct {
-		name     string
-		messages []string
-		found    bool
-	}{
-		{"the scaffold alone", []string{scaffoldCommit}, true},
-		{"a Task's merge after it", []string{scaffoldCommit, "Add orders (#3)\n\ntask/orders-api-3\n"}, true},
-		{"a merged branch's commit listed after it", []string{"Add orders\n", scaffoldCommit, "Merge (#3)\n"}, true},
-		{"an update after it", []string{scaffoldCommit, update}, true},
-		{"an update alone names no layers", []string{"Import\n", update}, false},
-		{"another Unit's scaffold", []string{other, "Add orders (#3)\n"}, false},
-		{"none of ours", []string{"Initial commit\n"}, false},
-		{"no commits", nil, false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			info, found := ScaffoldCommit(tc.messages, "shop/orders-api")
-			if found != tc.found || found && (info.Unit != "shop/orders-api" || len(info.ScaffoldedFrom) != 2) {
-				t.Errorf("ScaffoldCommit = %+v, %v; want found %v", info, found, tc.found)
 			}
 		})
 	}

@@ -22,11 +22,11 @@ import (
 	"strings"
 )
 
-// The triager, the spec writer and the verifier in the lead runtime (#337;
-// docs/plans/lead-runtime.md, step 13). Their decisions are the operator's
+// The triager, the spec writer and the verifier on the Git host (#337;
+// docs/plans/done/lead-runtime.md, step 13). Their decisions are the operator's
 // (NextTriage, PlanTriage, the spec's and the verification's steps of
-// NextTaskStep, PlanSpecMerged); what is the lead runtime's alone is how
-// it reads them back from the Git host.
+// NextTaskStep, PlanSpecMerged); a Task's name says which kind it is, as
+// an outside agent's client reads it (#311).
 
 // The kinds of Task a name says, besides an issue's build.
 const (
@@ -54,18 +54,6 @@ func TaskNameKind(unit, name string) string {
 		return ""
 	}
 	return m[2]
-}
-
-// HostTriageTask is a Triage Task as the lead runtime reads it from its
-// issue's progress, phase its last one: Final once Merged or Failed. The
-// lead reads the Triage Tasks of the issues labelled status/proposed, so
-// one that decided was sent back by a person who labelled the issue
-// status/proposed again: it decided nothing, as a park a person answered
-// from chat decides nothing on a cluster (Answered).
-func HostTriageTask(name string, issue int, phase string) TriageTask {
-	final := phase == TaskMerged || phase == TaskFailed
-	failed := phase == TaskFailed
-	return TriageTask{Name: name, Issue: issue, Final: final, Failed: failed, Answered: final && !failed}
 }
 
 // Ours reports whether user is one of the accounts thopus and its sessions
