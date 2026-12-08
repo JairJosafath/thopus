@@ -76,13 +76,14 @@ Against the period before (earlier): the Tasks that finished after 2026-09-06 12
 | L (500 to 999) | no cost reported | $9.00 over 1 | – |
 | XL (1000 or more) | no cost reported | $20.00 over 1 | – |
 
-| Harness and model | Merged | No commit by a person | Reported a cost | Median cost | Median time to merge |
+| Harness, model and approach | Merged | No commit by a person | Reported a cost | Median cost | Median time to merge |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| claude-code · sonnet | 6 | 5 of 5 | 5 | $0.80 | 23m |
+| claude-code · sonnet | 5 | 4 of 4 | 4 | $0.85 | 24m |
 | claude-code · opus | 3 | 1 of 3 | 3 | $3.00 | 3h 35m |
 | claude-code · Opus | 1 | 1 of 1 | 1 | $1.13 | 42m |
 | claude-code · default model | 1 | 1 of 1 | 1 | $9.00 | 1d 1h |
 | claude-code · haiku | 1 | 1 of 1 | 1 | $0.40 | 32m |
+| claude-code · sonnet · lean | 1 | 1 of 1 | 1 | $0.30 | 14m |
 | not recorded | 2 | 1 of 1 | 1 | $0.50 | 5h 57m |
 
 | Agent | Merged | No commit by a person | Reported a cost | Median cost | Median time to merge |
@@ -105,10 +106,10 @@ Against the period before (earlier): the Tasks that finished after 2026-09-06 12
 
 7 Scores on the criteria of generation 2. A rate is the passes out of the passes and fails; an unclear verdict is said apart.
 
-| Criterion | All | claude-code · sonnet | claude-code · Opus | claude-code · default model | claude-code · opus | not recorded |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| The change does what the issue asks | 71% (5 of 7) | 67% (2 of 3) | 100% (1 of 1) | 100% (1 of 1) | 100% (1 of 1) | 0% (0 of 1) |
-| New behaviour has a test | 50% (3 of 6), 1 unclear | 33% (1 of 3) | 100% (1 of 1) | 0% (0 of 1) | –, 1 unclear | 100% (1 of 1) |
+| Criterion | All | claude-code · sonnet | claude-code · Opus | claude-code · default model | claude-code · opus | claude-code · sonnet · lean | not recorded |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| The change does what the issue asks | 71% (5 of 7) | 50% (1 of 2) | 100% (1 of 1) | 100% (1 of 1) | 100% (1 of 1) | 100% (1 of 1) | 0% (0 of 1) |
+| New behaviour has a test | 50% (3 of 6), 1 unclear | 0% (0 of 2) | 100% (1 of 1) | 0% (0 of 1) | –, 1 unclear | 100% (1 of 1) | 100% (1 of 1) |
 
 ## What these numbers don't show
 

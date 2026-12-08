@@ -149,6 +149,9 @@ type TaskMetricStep struct {
 // TaskMetricRun is one ended agent run.
 type TaskMetricRun struct {
 	Agent, Harness, Model, Role string
+	// Approach is the Agent's approach the run recorded (Agent.spec.approach);
+	// empty for a run from before approaches, which ran the default way.
+	Approach string
 	// CostMilliUSD is nil when the agent reported no cost.
 	CostMilliUSD *int64
 	Input, Output,

@@ -732,6 +732,8 @@ export interface TaskAgentRun {
   /** external for a run outside the cluster, which records no cost. */
   harness?: string
   model?: string
+  /** The Agent's approach (default or lean); omitted for a run from before approaches, or one the factory didn't run. */
+  approach?: string
   /** When the Task saw the run end. */
   endedAt: string
   /** What the run cost, in thousandths of a US dollar; omitted when the agent didn't say and its model has no price. */
@@ -741,6 +743,24 @@ export interface TaskAgentRun {
   tokens?: TokenUsage
   /** The sizes, in tokens, at which the run's sessions handed off to fresh ones. */
   sessionHandoffs?: number[]
+  /** What its first main session held before the agent did anything; omitted when the harness said none of it. */
+  context?: TaskRunContext
+}
+
+/**
+ * What an agent run's first main session held before its agent did anything
+ * (docs/plans/harness-choice.md, decision 6): the first turn is measured, and
+ * the harness's own share of it, firstTurnTokens less promptBytes/4, an estimate.
+ */
+export interface TaskRunContext {
+  /** The prompt of the session's first assistant turn: input, cache read and cache write. */
+  firstTurnTokens?: number
+  /** The size of the prompt thopus-agent wrote to the agent. */
+  promptBytes?: number
+  /** How many tools and MCP servers the harness offered. */
+  tools?: number
+  mcpServers?: number
+  harnessVersion?: string
 }
 
 export interface CheckStatus {
@@ -756,6 +776,32 @@ export const LABEL_ISSUE = 'factory.thopus.io/issue'
 
 /** Who approves a spec's pull request: a person on the Git host, or the reviewer Agent alone. */
 export type SpecApproval = 'Person' | 'Reviewer'
+
+/**
+ * A median with its distribution-free 95% interval (docs/plans/harness-choice.md,
+ * decision 8): below six values (of) the interval is the whole range.
+ */
+export interface BenchmarkMedian {
+  of?: number
+  median?: number
+  low?: number
+  high?: number
+}
+
+/** What a variant's runs of one role came to: what they ran on, its first turn, about its overhead, and its tokens. */
+export interface BenchmarkRole {
+  /** implement, review or verify. */
+  role: string
+  agent?: string
+  harness?: string
+  approach?: string
+  model?: string
+  runs?: number
+  firstTurnTokens?: BenchmarkMedian
+  /** About how much of the median first turn was the harness's own: an estimate. */
+  overheadTokens?: number
+  tokens?: BenchmarkMedian
+}
 
 /** A share with its 95% Wilson interval, in whole percent. */
 export interface BenchmarkRate {
@@ -786,8 +832,14 @@ export interface Benchmark extends K8sObject {
       finished?: number
       approval?: BenchmarkRate
       meanRounds?: string
+      /** Superseded by minutes, and kept. */
       medianMinutes?: number
+      /** Superseded by costMilliUSD, and kept. */
       medianCostMilliUSD?: number
+      minutes?: BenchmarkMedian
+      costMilliUSD?: BenchmarkMedian
+      tokens?: BenchmarkMedian
+      roles?: BenchmarkRole[]
       criteria?: { scorer: string; criterion: string; rate?: BenchmarkRate; unclear?: number }[]
     }[]
     comparison?: string
@@ -809,6 +861,7 @@ export interface RunConfig {
   agent?: string
   harness?: string
   model?: string
+  approach?: string
 }
 
 /** What a Score Task judges (docs/plans/done/measure-and-improve.md). */
@@ -972,6 +1025,9 @@ export interface AgentExternal {
   graceMinutes?: number
 }
 
+/** How an Agent's harness is run for its role (docs/plans/harness-choice.md). */
+export type AgentApproach = 'default' | 'lean'
+
 export interface Agent extends K8sObject {
   spec: {
     displayName?: string
@@ -984,6 +1040,11 @@ export interface Agent extends K8sObject {
     upstream?: string
     /** Set exactly when the harness is external. */
     external?: AgentExternal
+    /**
+     * How the harness is run for its role: default (every tool, setting source and MCP server it finds) or lean (each
+     * role only the tools it needs, the project's settings, no MCP server); the API server defaults it to default.
+     */
+    approach?: AgentApproach
     /** Such as claude-sonnet-5-5; empty means the harness's default. */
     model?: string
     maxRounds?: number
