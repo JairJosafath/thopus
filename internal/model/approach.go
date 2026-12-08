@@ -83,6 +83,10 @@ type Approach struct {
 	ProjectSettingsOnly bool
 	// NoMCP loads no MCP server, the repository's own included.
 	NoMCP bool
+	// SplitPlannerGuide gives the planner only the parts of its guide its
+	// round needs (PlannerGuideFor): a tending round gets the core and the
+	// failed-issue part.
+	SplitPlannerGuide bool
 	// InlineAgentsGuide puts the repository's AGENTS.md, as on the base
 	// branch and trimmed to the role's sections (TrimAgentsGuide), in the
 	// prompt, instead of asking the agent to read it.
@@ -128,8 +132,8 @@ var leanTools = map[string][]ToolClass{
 // each other.
 var Approaches = []Approach{
 	{Name: ApproachDefault},
-	{Name: ApproachLean, Tools: leanTools, ProjectSettingsOnly: true, NoMCP: true, InlineAgentsGuide: true,
-		SliceLimits: leanSliceLimits},
+	{Name: ApproachLean, Tools: leanTools, ProjectSettingsOnly: true, NoMCP: true, SplitPlannerGuide: true,
+		InlineAgentsGuide: true, SliceLimits: leanSliceLimits},
 }
 
 // ApproachOf returns the approach of that name; "" is the default.

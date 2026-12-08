@@ -503,7 +503,9 @@ End your reply with one line of JSON and nothing after it:
 }
 
 // PlanPrompt is what the planner is asked to do: guide is PLANNER.md and problem
-// problem.md, both as on the problem repository's base branch.
+// problem.md, both as on the problem repository's base branch. Under an
+// approach that splits the guide, a tending round gets only the guide's parts
+// it needs (model.PlannerGuideFor).
 func PlanPrompt(job Job, guide, problem string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "You are the planner of problem %q in project %q. You turn a person's idea, and their "+
@@ -512,7 +514,14 @@ func PlanPrompt(job Job, guide, problem string) string {
 	fmt.Fprintf(&b, "\nThis repository is the problem's workspace: %s holds the idea and the prompts, model/ "+
 		"what the project holds now and the catalog it can use. Read them, and change nothing outside %s/.\n",
 		model.ProblemFile, model.PlanDir)
-	fmt.Fprintf(&b, "\nYour guide (%s):\n%s\n", model.PlannerGuide, strings.TrimSpace(guide))
+	tending := model.IsTendingProblem(problem)
+	approach, _ := model.ApproachOf(job.Approach)
+	if part, cut := approach.PlannerGuideFor(guide, tending); cut {
+		fmt.Fprintf(&b, "\nYour guide (%s), the parts a tending round needs; the rest of it is in the file:\n%s\n",
+			model.PlannerGuide, strings.TrimSpace(part))
+	} else {
+		fmt.Fprintf(&b, "\nYour guide (%s):\n%s\n", model.PlannerGuide, strings.TrimSpace(guide))
+	}
 	fmt.Fprintf(&b, "\nThe problem (%s):\n%s\n", model.ProblemFile, strings.TrimSpace(problem))
 	if job.Feedback != "" {
 		fmt.Fprintf(&b, "\nThis is round %d. The previous plan was refused. Address every one of these reasons:\n%s\n",
@@ -521,7 +530,7 @@ func PlanPrompt(job Job, guide, problem string) string {
 	if job.MaxRounds > 0 && job.Round >= job.MaxRounds {
 		b.WriteString("\nThis is the last round: a plan refused now ends the problem's round with nothing applied.\n")
 	}
-	if model.IsTendingProblem(problem) {
+	if tending {
 		fmt.Fprintf(&b, `
 This is a tending round: there is no new prompt. Decide the failed issues in
 %[1]s as the guide says, writing only %[2]s, %[3]s and, to split an issue you

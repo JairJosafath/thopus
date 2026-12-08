@@ -382,7 +382,7 @@ Benchmark.
        written out on main and on this branch and compared: identical
        (evidence above). `TestPromptsPerRoleAndApproach` holds the default's
        sentences and its 16 KB slice.
-4. **#552: Lean planner: the planner's guide split by round.**
+4. **#552: Lean planner: the planner's guide split by round.** *Done.*
    - **What.** `internal/model/planner.md` becomes a core part and a part
      per round kind. A lean tending round gets the core and the
      failed-issue part. `default` gets the parts joined.
@@ -390,6 +390,32 @@ Benchmark.
      tending round's prompt is at least 8 KB smaller.
    - **Tests.** Tier 1: `internal/model` tests on the parts; `PlanPrompt`
      per round kind and approach.
+   - **Built, and the choices made.**
+     - **The guide stays one file.** `planner.md` is not cut into files: a
+       person reads and edits the guide whole, the operator still writes it
+       whole as `PLANNER.md`, and other steps' edits to it don't conflict
+       with a move. `model.plannerCuts` names the first line of each part
+       (a heading or a rule's start), and `model.PlannerGuideParts` cuts the
+       text there, so the joined parts are the guide byte for byte by
+       construction. A cut that an edit breaks (missing, twice, out of
+       order) fails `TestPlannerGuideCutsMatchOnce`.
+     - **Three parts.** `core`: the intro, *What you read*, *What you
+       write*, the rules' heading, rule 6 (ready issues: a tending round may
+       split an issue) and rule 15 (no issue may change the agents' rules).
+       `failed`: rules 11 and 12. `prompt`: the rest (*Start lean*, the
+       story's rules, *The plan's format*). A tending round takes `core`
+       and `failed`; a round with a new prompt takes all three, since a
+       prompt may answer failed issues too.
+     - **The recipe.** `Approach.SplitPlannerGuide`, true for `lean`. The
+       runner still reads `PLANNER.md` from the base branch and cuts that
+       text, so a branch can't rewrite it; a guide the cuts don't fit (an
+       older operator's) is given whole.
+     - **The prompt** says the guide holds "the parts a tending round
+       needs; the rest of it is in the file", so the planner can read the
+       rest from the workspace. A default prompt, and a lean round with a
+       new prompt, are what they were byte for byte.
+     - **The size.** A lean tending round's guide is 15,465 bytes of
+       45,227: about 29.8 KB, some 7.4k tokens, less per tending session.
 5. **#553: Lean sessions: fix and send-back sessions resume.**
    - **What.** Under `lean`, a fix or send-back session in the same
      sandbox run resumes the round's session (`--resume`) with only the
