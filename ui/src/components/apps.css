@@ -235,3 +235,151 @@
   font: var(--type-body-s);
   color: var(--text-secondary);
 }
+
+/* Shipped (#573): what of each app is live and what changed (Shipped.tsx). */
+.shipped-apps {
+  display: grid;
+  gap: var(--space-16);
+  max-width: 960px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shipped-app {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16);
+}
+
+.shipped-app-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.shipped-app-head h2 a {
+  color: inherit;
+}
+
+.shipped-ask {
+  font: var(--type-body-s-strong);
+}
+
+.shipped-releases {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shipped-release {
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.shipped-release-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-12);
+}
+
+.shipped-version {
+  margin: 0;
+  font: var(--type-title-s);
+  letter-spacing: var(--type-title-s-tracking);
+}
+
+.shipped-tag {
+  font-family: var(--mono);
+}
+
+.shipped-places {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shipped-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+  min-width: 0;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font: var(--type-body-s);
+}
+
+/* Production looks different from routine (research note §6). */
+.shipped-place-production {
+  border-color: color-mix(in srgb, var(--status-error-fg) 40%, transparent);
+  border-left-width: 3px;
+}
+
+.shipped-place-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font: var(--type-body-s-strong);
+}
+
+.shipped-open {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.tone-text-waiting {
+  color: var(--status-waiting-fg);
+}
+
+.tone-text-progress {
+  color: var(--status-progress-fg);
+}
+
+.tone-text-error {
+  color: var(--status-error-fg);
+}
+
+.tone-text-ok,
+.tone-text-unknown {
+  color: var(--text-secondary);
+}
+
+.shipped-changes {
+  display: grid;
+  gap: var(--space-4);
+  font: var(--type-body-s);
+}
+
+.shipped-changes p,
+.shipped-change-list {
+  margin: 0;
+}
+
+.shipped-change-list {
+  padding-left: var(--space-20);
+}
+
+.shipped-not-yet {
+  margin-top: var(--space-16);
+}
+
+/* The app page's Live now: sentences only. */
+.app-live-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-left: var(--space-20);
+  font: var(--type-body-s);
+}

@@ -59,6 +59,7 @@ import {
   MenuIcon,
   MonitorIcon,
   MoonIcon,
+  RocketIcon,
   SearchIcon,
   SettingsIcon,
   SidebarIcon,
@@ -138,6 +139,7 @@ const AREA_ICONS: Record<Area, (props: { size?: number }) => ReactNode> = {
 /** The icons of the roles' places that are not one of today's areas. */
 const PLACE_ICONS: Record<string, (props: { size?: number }) => ReactNode> = {
   apps: ProblemIcon,
+  shipped: RocketIcon,
   decisions: InboxIcon,
   health: PulseIcon,
   agents: AgentIcon,

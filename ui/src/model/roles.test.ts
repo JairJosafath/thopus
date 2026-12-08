@@ -10,7 +10,7 @@ const labels = (role: RoleChoice, advanced: boolean) =>
 
 describe('the roles (#567)', () => {
   it.each([
-    ['owner', [['', ['My apps']]], 'problems', undefined],
+    ['owner', [['', ['My apps', 'Shipped']]], 'problems', undefined],
     ['approver', [['', ['Decisions']]], 'decisions', undefined],
     ['operator', [['', ['Health', 'Agents & models', 'Cost & performance']]], 'health', undefined],
   ] as const)('%s: its navigation and home', (role, nav, area, tab) => {
@@ -64,6 +64,9 @@ describe('the roles (#567)', () => {
   it("names where you are in the role's words, else the area's", () => {
     expect(placeLabel('approver', false, 'decisions')).toBe('Decisions')
     expect(placeLabel('owner', false, 'problems')).toBe('My apps')
+    // Shipped is the Problems area's shipped tab, drawn for the idea owner (#573).
+    expect(placeLabel('owner', false, 'problems', 'shipped')).toBe('Shipped')
+    expect(currentPlace(navigationOf('owner', false), 'problems', 'shipped')?.key).toBe('shipped')
     expect(placeLabel('owner', false, 'loop')).toBe('Loop')
     expect(placeLabel('unset', false, 'decisions')).toBe('Decisions')
   })

@@ -36,6 +36,8 @@ export const FIELD_WORDS: Readonly<Record<string, string>> = {
 export const WORDS = {
   decisions: 'Decisions',
   myApps: `My ${KIND_WORDS.Problem.many}`,
+  // What of each app is live and what changed (#573).
+  shipped: 'Shipped',
   newApp: `New ${KIND_WORDS.Problem.one}`,
   health: 'Health',
   agentsAndModels: 'Agents & models',

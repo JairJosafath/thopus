@@ -1957,7 +1957,17 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   planner and asks for a change, then the story so far, its rounds in words,
   in six controls at most; *Parts of your app*, *What thopus knows* and
   *Settings* (autopilot, parallel, publishing) are tabs of their own. With
-  Advanced on, the Problem's full page shows.
+  Advanced on, the Problem's full page shows. **Shipped** (#573), the idea
+  owner's second place (the Problems area's `shipped` tab), lists what of
+  each app is live, newest first (`ui/src/model/shipped.ts`): each version a
+  Unit's `status.deploys[]` says runs somewhere, where (production marked),
+  how its tool reports it, what comes next there, its address and the bug
+  filed for it, and what changed in it. A release keeps no notes, so what
+  changed is the requests filed in it (`status.requests[].release`), else,
+  for the release its Crew cut last, the issues merged before the cut, else
+  a link to its release page. *Ask for a change* opens the app page's
+  prompt field. The app page's Story tab says the same in sentences, *Live
+  now*, with no control of its own.
 - **Nine areas,** each a summary that fits a wide screen, in two or three
   columns, and one column on a phone: *Decisions* (what waits on a person,
   across projects, in groups per app that fold and with chips by kind of

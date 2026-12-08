@@ -306,7 +306,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'owner',
       false,
       [
-        'Places: My apps | Decisions | Health | Agents & models | Cost & performance | Overview | Loop | About',
+        'Places: My apps | Shipped | Decisions | Health | Agents & models | Cost & performance | Overview | Loop | About',
         'Apps, parts and work: App checkout | Part orders-api | Part storefront | Crew orders | Agent implementer | Task orders-api-21',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',
@@ -316,7 +316,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'owner',
       true,
       [
-        'Places: My apps | Decisions | Health | Agents & models | Cost & performance | Kubernetes | Overview | Loop | About',
+        'Places: My apps | Shipped | Decisions | Health | Agents & models | Cost & performance | Kubernetes | Overview | Loop | About',
         'Objects: Problem checkout | Unit orders-api | Unit storefront | Crew orders | Agent implementer | Task orders-api-21 | Standard go-service',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',
@@ -326,7 +326,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'approver',
       false,
       [
-        'Places: Decisions | My apps | Health | Agents & models | Cost & performance | Overview | Loop | About',
+        'Places: Decisions | My apps | Shipped | Health | Agents & models | Cost & performance | Overview | Loop | About',
         'Actions: Retry the scaffold | New app',
         // What waits on a person first: the part that failed to scaffold.
         'Apps, parts and work: Part storefront | App checkout | Part orders-api | Crew orders | Agent implementer | Task orders-api-21',
@@ -337,7 +337,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'approver',
       true,
       [
-        'Places: Decisions | My apps | Health | Agents & models | Cost & performance | Kubernetes | Overview | Loop | About',
+        'Places: Decisions | My apps | Shipped | Health | Agents & models | Cost & performance | Kubernetes | Overview | Loop | About',
         'Actions: Retry the scaffold | New app',
         'Objects: Unit storefront | Problem checkout | Unit orders-api | Crew orders | Agent implementer | Task orders-api-21 | Standard go-service',
         'Projects: Webshop',
@@ -347,7 +347,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'operator',
       false,
       [
-        'Places: Health | Agents & models | Cost & performance | My apps | Decisions | Overview | Loop | About',
+        'Places: Health | Agents & models | Cost & performance | My apps | Shipped | Decisions | Overview | Loop | About',
         'Apps, parts and work: Crew orders | Agent implementer | Task orders-api-21 | App checkout | Part orders-api | Part storefront',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',
@@ -357,7 +357,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'operator',
       true,
       [
-        'Places: Health | Agents & models | Cost & performance | Kubernetes | My apps | Decisions | Overview | Loop | About',
+        'Places: Health | Agents & models | Cost & performance | Kubernetes | My apps | Shipped | Decisions | Overview | Loop | About',
         'Objects: Crew orders | Agent implementer | Task orders-api-21 | Standard go-service | Problem checkout | Unit orders-api | Unit storefront',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',

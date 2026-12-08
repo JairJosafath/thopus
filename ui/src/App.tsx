@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import './app.css'
 import { Problems } from './components/Problems'
 import { MyApps } from './components/MyApps'
+import { Shipped } from './components/Shipped'
 import { AgentsArea, CostArea, HealthArea } from './components/Operator'
 import { PlusIcon } from './components/icons'
 import { LoopArea } from './components/Loop'
@@ -101,6 +102,8 @@ const NO_HEALTH = new Idle<FactoryHealth | undefined>(undefined)
 const LOOP_KINDS = [RESOURCES.problems, RESOURCES.tasks, RESOURCES.units, RESOURCES.crews]
 /** The kinds the Overview reads: the loop's, and the Agents it counts. */
 const OVERVIEW_KINDS = [...LOOP_KINDS, RESOURCES.agents]
+/** What Shipped reads (#573): the apps, their parts and where they ship, and the work that changed them. */
+const SHIPPED_KINDS = [...LOOP_KINDS, RESOURCES.deployTargets]
 
 export default function App() {
   const [url, setUrl] = useUrlState()
@@ -413,7 +416,18 @@ export default function App() {
         ) : (
           (projectsFailed ??
           (namespace ? (
-            role === 'owner' ? (
+            role === 'owner' && url.tab === 'shipped' ? (
+              <Shipped
+                problems={data.problems}
+                units={data.units}
+                crews={data.crews}
+                tasks={data.tasks}
+                deployTargets={data.deployTargets}
+                pageHref={(name) => pageHref(namespace, 'Problem', name)!}
+                loaded={readOf(story.connection, ...SHIPPED_KINDS)}
+                troubles={troublesOf(story.connection, ...SHIPPED_KINDS)}
+              />
+            ) : role === 'owner' ? (
               <MyApps
                 problems={data.problems}
                 // The one list Decisions shows and counts (#569): each card names its app's first.

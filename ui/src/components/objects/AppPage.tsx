@@ -70,8 +70,8 @@ export function AppPage({
   /** Why the sessions can't be read, if they can't: its parts then say nothing of who works on them. */
   sessionTroubles?: Trouble[]
   /**
-   * What is live and what changed (#573, Shipped): drawn on the Story tab
-   * between what waits on the owner and the story so far. Not built yet.
+   * What is live (#573, Shipped's LiveNow): drawn on the Story tab between
+   * what waits on the owner and the story so far, in sentences only.
    */
   shipped?: ReactNode
 }) {
@@ -277,7 +277,7 @@ function StoryTab({
         </section>
       ) : null}
 
-      {/* #573 (Shipped): what is live and what changed goes here. */}
+      {/* What is live (#573): Shipped's LiveNow, sentences only. */}
       {shipped}
 
       <section className="panel problem-card-panel app-so-far" aria-label="The story so far">

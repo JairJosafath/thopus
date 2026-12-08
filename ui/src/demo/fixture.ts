@@ -1452,6 +1452,21 @@ export function demoStory(now: number): StoryData {
             title: 'Escape the product names on the list page',
           },
         ],
+        // A customer's request, planned in round 2 and filed in release v0.2.0, which staging runs (Shipped, #573).
+        requests: [
+          {
+            repository: 'webshop-co/orders-api',
+            number: 7,
+            author: 'kim-shop',
+            title: 'Let me order again what I bought last time',
+            url: 'https://github.com/webshop-co/orders-api/issues/7',
+            stage: 'Released',
+            round: 2,
+            issues: ['orders-api#16'],
+            release: 'v0.2.0',
+            since: ago(3 * 3600),
+          },
+        ],
         // orders-api releases and publishes them to GitHub, where its token was refused; storefront's are off.
         apps: [
           {
