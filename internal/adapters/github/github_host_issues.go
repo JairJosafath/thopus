@@ -59,7 +59,7 @@ func (h *host) list(ctx context.Context, path string, query url.Values) ([]json.
 	if query == nil {
 		query = url.Values{}
 	}
-	query.Set("per_page", "100")
+	query.Set(queryPerPage, "100")
 	var all []json.RawMessage
 	for page := 1; page <= maxPages; page++ {
 		query.Set("page", strconv.Itoa(page))
@@ -123,6 +123,8 @@ type ghIssue struct {
 const (
 	stateOpen  = "open"
 	queryState = "state"
+	// queryPerPage is a listing's page size.
+	queryPerPage = "per_page"
 )
 
 func (i ghIssue) issue() ports.Issue {
@@ -220,7 +222,7 @@ func (h *host) ListClosedIssues(ctx context.Context, repo ports.Repository, limi
 	}
 	path := h.repoPath(repo) + "/issues"
 	query := url.Values{queryState: {stateClosed}, "sort": {"created"}, "direction": {"desc"},
-		"per_page": {strconv.Itoa(min(limit, 100))}}
+		queryPerPage: {strconv.Itoa(min(limit, 100))}}
 	status, data, err := h.do(ctx, http.MethodGet, path+"?"+query.Encode(), nil)
 	if err != nil {
 		return nil, err
