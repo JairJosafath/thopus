@@ -155,7 +155,7 @@ func TestCheck268(t *testing.T) {
 		}
 	}
 	other := factoryv1beta1.GitProvider{}
-	other.Name, other.Spec.Provider, other.Spec.URL = "elsewhere", "gitea", "https://git.example.org"
+	other.Name, other.Spec.Provider, other.Spec.URL = "elsewhere", "github", "https://git.example.org"
 	if err := outside.CheckHosts(b, []factoryv1beta1.GitProvider{other}); err == nil ||
 		!strings.Contains(err.Error(), "GitProvider elsewhere") {
 		t.Errorf("#268 CheckHosts with a GitProvider on another host: %v", err)
@@ -207,19 +207,19 @@ items:
 apiVersion: factory.thopus.io/v1beta1
 kind: Unit
 metadata: {name: u}
-spec: {gitProviderRef: {name: gitea}}
+spec: {gitProviderRef: {name: forge}}
 ---
 apiVersion: factory.thopus.io/v1beta1
 kind: GitProviderList
 items:
-- {apiVersion: factory.thopus.io/v1beta1, kind: GitProvider, metadata: {name: gitea}, spec: {url: "http://localhost:3000"}}
+- {apiVersion: factory.thopus.io/v1beta1, kind: GitProvider, metadata: {name: forge}, spec: {url: "http://localhost:3000"}}
 `
 	objs, err := outside.ReadObjects([]byte(list + "---\n" + stream))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(objs.Crews) != 1 || objs.Crews[0].Name != "c" || objs.Crews[0].Spec.UnitRef.Name != "u" ||
-		len(objs.Units) != 1 || objs.Units[0].Spec.GitProviderRef.Name != "gitea" ||
+		len(objs.Units) != 1 || objs.Units[0].Spec.GitProviderRef.Name != "forge" ||
 		len(objs.GitProviders) != 1 || objs.GitProviders[0].Spec.URL != "http://localhost:3000" {
 		t.Errorf("ReadObjects = %+v", objs)
 	}

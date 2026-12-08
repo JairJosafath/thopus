@@ -51,7 +51,7 @@ const (
 
 // hostURL is the GitProvider's url in the world: the machine itself, which
 // the credential may reach over http, as a port-forward of the chart's
-// Gitea is.
+// Git host is.
 const hostURL = "http://localhost:3000"
 
 // payload is the start of the world's issues: words a result must carry
@@ -151,19 +151,19 @@ items:
   spec: {statement: Sell things.}
 - apiVersion: factory.thopus.io/v1beta1
   kind: GitProvider
-  metadata: {name: gitea, namespace: webshop}
+  metadata: {name: forge, namespace: webshop}
   spec:
-    provider: gitea
+    provider: forgejo
     url: ` + url + `
     owner: ` + owner + `
-    credentialsSecretRef: {name: gitea-credentials}
+    credentialsSecretRef: {name: forge-credentials}
   status: {operatorLogin: ` + outsideOperator + `}
 - apiVersion: factory.thopus.io/v1beta1
   kind: Unit
   metadata: {name: orders-api, namespace: webshop}
   spec:
     problemRef: {name: webshop}
-    gitProviderRef: {name: gitea}
+    gitProviderRef: {name: forge}
     type: service
 - apiVersion: factory.thopus.io/v1beta1
   kind: Crew
