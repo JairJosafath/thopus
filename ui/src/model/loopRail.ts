@@ -29,8 +29,3 @@ export function stageDetail(stage: LoopStage): string | undefined {
   if (stage.person && stage.count > 0) return 'waits on you'
   return undefined
 }
-
-/** How many items wait on a person: the two review points' counts. */
-export function waitingOnPerson(stages: LoopStage[]): number {
-  return stages.filter((s) => s.person).reduce((sum, s) => sum + s.count, 0)
-}

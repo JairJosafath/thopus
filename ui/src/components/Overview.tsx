@@ -12,10 +12,10 @@ import type { Trouble } from '../k8s/sources'
 import type { Task } from '../k8s/types'
 import { hrefFor, useNow, type UrlState } from '../lib/hooks'
 import { plural } from '../model/describe'
+import { waitingLine } from '../model/decisions'
 import { currentStage, taskHeadline, taskKey } from '../model/factory'
 import { formatDuration } from '../model/format'
 import { loopStages, type LoopInput, type StageKey } from '../model/loop'
-import { waitingOnPerson } from '../model/loopRail'
 import type { Need } from '../model/needs'
 import { projectRuns, slotMeter, STRIP_ITEMS, type Run } from '../model/overview'
 import { cardStatus } from './factory/board'
@@ -64,7 +64,8 @@ export function OverviewArea({
 }: OverviewProps) {
   const now = useNow()
   const stages = loopStages(data)
-  const waiting = waitingOnPerson(stages)
+  // The project's one count of what waits on a person: the items of the strip (decisions.ts, #568).
+  const waiting = needs.length
   const runs = projectRuns(data.tasks)
   const meter = slotMeter(health?.agents, allTasks, data.tasks, now)
   const go = (next: Partial<UrlState>) => (e: MouseEvent) => {
@@ -92,9 +93,7 @@ export function OverviewArea({
             <h2 className="type-title-s" id="overview-loop">
               The loop, now
             </h2>
-            <span className="type-caption overview-sub">
-              {waiting ? `${waiting} wait${waiting === 1 ? 's' : ''} on you` : 'nothing waits on you'}
-            </span>
+            <span className="type-caption overview-sub">{waitingLine(waiting)}</span>
             <ButtonLink
               variant="ghost"
               size="s"

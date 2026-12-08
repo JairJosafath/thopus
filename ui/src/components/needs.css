@@ -147,9 +147,13 @@
   color: var(--status-waiting-fg);
 }
 
-/* In a row the reason and meta sit on hover and selected fills too: text/secondary keeps 4.5:1 there. */
+/* In a row the reason, meta and kind sit on hover and selected fills too: text/secondary keeps 4.5:1 there
+   (text/muted is 4.29:1 on neutral-200, which axe found under the drawer, #568). */
 .need .need-reason,
-.need[aria-selected='true'] .need-meta {
+.need:hover .need-meta,
+.need:hover .need-kind,
+.need[aria-selected='true'] .need-meta,
+.need[aria-selected='true'] .need-kind {
   color: var(--text-secondary);
 }
 

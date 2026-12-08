@@ -2022,9 +2022,24 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   (Work's numbers, the Scorers' table, the report) is named
   `harness · model`, and `harness · model · lean` for an approach other than
   the default, so a configuration keeps the name it had before approaches.
-- ***Needs you*** lists what the resources flag (`ui/src/model/needs.ts`),
-  each in its condition's own words, every item from `status`, none from
-  timing.
+- ***Needs you*** lists what waits on a person from one list of decisions,
+  `ui/src/model/decisions.ts` (#568), every item from `status`, none from
+  timing: the planner's question, a spec at its review point and a change
+  its approval rules hold (a Task `AwaitingApproval`, whatever `NeedsYou`
+  says yet), a deploy to approve (a production one marked apart, by its
+  DeployTarget's tier; a target the UI can't read counts as production), a
+  reviewer's suggestion, a failed issue (from `status.needsYou`, or from
+  `status.failed` with autopilot `Off`), a learned preference, a reshape and
+  a request, each entry of a Problem's `status.needsYou` its own decision,
+  and the Unit, Task and Crew troubles a person fixes. A Problem's entry
+  naming a Task, Crew or Unit with a decision of its own is that decision.
+  Each has its kind, app, title in product words, since when, risk,
+  evidence (links and fields the resources hold), one verb and where it is
+  done, in the UI or in words; the condition's reason and message and any
+  `kubectl` line are for Advanced only. *Needs you* (`ui/src/model/needs.ts`
+  is its view), the Overview's strip and caption, the Loop's two person
+  stages and caption, and a Problem card's count read the same list, so they
+  give one count.
 - **Versions** of the UI, operator, chart and CRD API at the foot of the
   sidebar; a UI and an operator of different versions get a warning.
 - **The factory's health** comes from the UI server (`GET /factory/health`,

@@ -9,6 +9,7 @@ import { useState, type ReactNode } from 'react'
 import type { ProblemWriter } from '../k8s/problems'
 import type { Trouble } from '../k8s/sources'
 import type { Agent, Problem } from '../k8s/types'
+import { appDecisions, decisions as decisionsOf, type Decision } from '../model/decisions'
 import { describeProblem, pauseAction, pauseRunsAction, sortProblems, type ProblemView } from '../model/problem'
 import { When } from './bits'
 import { ChevronDownIcon, ExternalLinkIcon, LoaderIcon, PauseIcon, PlusIcon } from './icons'
@@ -34,8 +35,14 @@ export function Problems({
   pageHref,
   loaded = true,
   troubles,
+  decisions,
 }: {
   problems: Problem[]
+  /**
+   * What waits on a person in the project (decisions.ts, #568), so a card
+   * counts what Needs you counts for its app; unset, the Problems' own.
+   */
+  decisions?: Decision[]
   /** The Problems and the Project have loaded; unset where the caller waits for them. */
   loaded?: boolean
   /** The failed reads of Problems and the Project. */
@@ -51,6 +58,7 @@ export function Problems({
 }) {
   if (loaded && !troubles?.length && !canCreate && !problems.length) return null
   const sorted = sortProblems(problems)
+  const waiting = decisions ?? decisionsOf({ problems, units: [], crews: [], tasks: [] })
   return (
     <section className="shell-page problems" aria-labelledby="problems-title">
       <header className="area-head">
@@ -84,6 +92,7 @@ export function Problems({
               problem={b}
               plannerLimit={plannerLimit(agents, b)}
               href={pageHref(b.metadata.name)}
+              waiting={appDecisions(waiting, b.metadata.namespace ?? '', b.metadata.name).length}
             />
           ))}
         </ul>
@@ -101,15 +110,18 @@ function ProblemCard({
   problem,
   plannerLimit,
   href,
+  waiting,
 }: {
   problem: Problem
   plannerLimit?: number
+  /** How many decisions of its app wait on a person. */
+  waiting: number
   /** The Problem's page. */
   href: string
 }) {
   const view = describeProblem(problem, plannerLimit)
   const latest = view.rounds[0]
-  const waits = waitsFor(view)
+  const waits = waitsFor(view, waiting)
   return (
     <li className={`problem-card tone-${view.phase.tone}`}>
       {/* The card's text names the link (WCAG 2.5.3, label in name); what isn't shown, that it is a Problem, is
@@ -159,11 +171,17 @@ function ProblemCard({
   )
 }
 
-/** What a Problem waits for, in a line: a person, its pause, or a failed round; nothing while it gets on. */
-function waitsFor(view: ProblemView): { text: string; tone: 'waiting' | 'error' } | undefined {
+/**
+ * What a Problem waits for, in a line: a person, its pause, or a failed round;
+ * nothing while it gets on. The count is its app's decisions, as Needs you
+ * counts them (#568), the planner's question first when it asks one.
+ */
+function waitsFor(view: ProblemView, waiting: number): { text: string; tone: 'waiting' | 'error' } | undefined {
   if (view.paused) return { text: view.pausedNote ?? 'Paused', tone: 'waiting' }
-  if (view.needsInput) return { text: `Waits for your answer: ${view.needsInput}`, tone: 'waiting' }
-  if (view.needsYouWaiting) return { text: `${view.needsYouWaiting} waiting for you`, tone: 'waiting' }
+  if (view.needsInput && waiting <= 1) return { text: `Waits for your answer: ${view.needsInput}`, tone: 'waiting' }
+  if (view.needsInput)
+    return { text: `${waiting} waiting for you, first your answer: ${view.needsInput}`, tone: 'waiting' }
+  if (waiting) return { text: `${waiting} waiting for you`, tone: 'waiting' }
   if (view.failure) return { text: `The last round failed: ${view.failure}`, tone: 'error' }
   return undefined
 }

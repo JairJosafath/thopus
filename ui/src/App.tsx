@@ -53,6 +53,7 @@ import { paletteActions, paletteItems } from './model/search'
 import { titleOf } from './model/describe'
 import { factoryVersions } from './model/versions'
 import { hasPage } from './model/lifecycle'
+import { decisions } from './model/decisions'
 import { needs } from './model/needs'
 import { projectNeeds } from './model/overview'
 import { chatOf } from './model/chat'
@@ -167,6 +168,8 @@ export default function App() {
   // Repository, issue and pull request links open at the Git host's public address, when it has one (#121).
   const gitLinks = session?.gitLinks
   const data = useMemo(() => withPublicLinks(story.data, gitLinks), [story.data, gitLinks])
+  // What waits on a person in the open project, for its Problem cards: the list Needs you counts (#568).
+  const storyDecisions = useMemo(() => decisions(data), [data])
   const factoryData = useMemo(() => withPublicLinks(factory.data, gitLinks), [factory.data, gitLinks])
   const needItems = useMemo(() => needs(factoryData), [factoryData])
   // Every list, Problems and Crews included, so a late one can't hide its items;
@@ -381,6 +384,7 @@ export default function App() {
               onNewProblem={openNewProblem}
               agents={data.agents}
               pageHref={(name) => pageHref(namespace, 'Problem', name)!}
+              decisions={storyDecisions}
               loaded={readOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
               troubles={troublesOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
             />

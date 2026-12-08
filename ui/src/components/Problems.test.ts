@@ -316,7 +316,8 @@ describe('the Problems area', () => {
 
   it('says what a Problem waits for, its round and cost, and its latest round cut short', () => {
     const c = card('webshop')
-    expect(c).toContain('1 waiting for you')
+    // Its suggestions and its failed issue, as Needs you lists them (#568): not the 1 of status.needsYouWaiting.
+    expect(c).toContain('3 waiting for you')
     expect(c).toMatch(/Round 3<span class="sep">·<\/span><span title="What planning cost over all rounds">\$0\.50/)
     expect(c).toMatch(/class="problem-card-round" title="[^"]+"><strong>Round 3 · Tended:<\/strong>/)
     expect(card('loyalty-points')).toContain('Waits for your answer: ')
