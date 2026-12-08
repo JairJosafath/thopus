@@ -717,6 +717,27 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   criterion and may name up to three follow-ups, filed `status/proposed` in
   the *Later* milestone, and sorts its blocking findings into `introduced`
   and `holes` (above).
+- **An approach says how the harness runs for its role.** An Agent's
+  `approach` is `default` (the default) or `lean`, named recipes in
+  `model.Approaches`, never free-form flags, so no Agent can pass a CLI flag
+  around the fence. `default` is what the harness does on its own: every
+  built-in tool, and every setting source and MCP server it finds, so a
+  person's `CLAUDE.md`, `.claude/settings.json`, `.claude/agents`,
+  `.claude/skills` and `.mcp.json` in the Unit's repository reach every
+  role. `lean` offers each role only the tools its work needs: the triager
+  reads (Read, Grep, Glob); the reviewer, spec reviewer, verifier and judge
+  read and run commands and edit no file; the planner edits and runs
+  nothing; the implementer and spec writer have both; no role has the web
+  tools. It loads only the repository's project settings, so `CLAUDE.md`,
+  `.claude/settings.json`, `.claude/agents` and `.claude/skills` still
+  reach the roles, and no MCP server, the repository's `.mcp.json` included
+  (Claude Code: `--tools`, `--setting-sources project`,
+  `--strict-mcp-config`). An Agent is one role's, so a lean triager and a
+  default implementer are two Agents. `lean` is for `claude-code` and
+  `stand-in`; the Agent's CEL refuses it on `codex`, until a recorded run
+  shows how to narrow Codex, and on an external Agent, which the factory
+  doesn't run. The sandbox gets it as `THOPUS_APPROACH`, and the run records
+  it ([plans/harness-choice.md](plans/harness-choice.md)).
 - **Context comes from the model:** the Unit itself, the Units it uses
   (`spec.uses`, saying which it bundles), read-only clones of their
   repositories, and `docs/project-notes.md`, the project's own word to its
@@ -1389,8 +1410,9 @@ Built as [plans/done/measure-and-improve.md](plans/done/measure-and-improve.md).
 model, a route, a Standard's agent guide, `docs/project-notes.md`) should
 be judged by numbers the factory keeps itself.
 
-- **The record is on the Task.** Each run records the Agent, harness and
-  model that ran it (`status.runs[].agent`, `harness`, `model`, copied onto
+- **The record is on the Task.** Each run records the Agent, harness,
+  model and approach that ran it (`status.runs[].agent`, `harness`, `model`,
+  `approach`, copied onto
   its Sandbox as `factory.thopus.io/run-*` annotations when it is made or
   resumes); a merged Task records how many of its pull request's commits a
   person wrote (`status.personCommits`: any not by an agent's

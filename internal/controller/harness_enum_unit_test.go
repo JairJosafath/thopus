@@ -20,12 +20,14 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	utilyaml "k8s.io/apimachinery/pkg/util/yaml"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/agentrunner"
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // The harnesses are listed three times: Agent.spec.harness's enum in the
@@ -91,5 +93,85 @@ func TestTheHarnessEnumIsTheRunnersTable(t *testing.T) {
 	}
 	if got := harness(&factoryv1beta1.Agent{}); got != runner[0] {
 		t.Errorf("an Agent that names no harness gets %q from the operator, and %q from thopus-agent", got, runner[0])
+	}
+}
+
+// TestTheApproachEnumIsTheModelsTable holds Agent.spec.approach to
+// model.Approaches, and the CRD's rule on it to the harnesses thopus-agent
+// lets take more than the default (docs/plans/harness-choice.md, decisions
+// 1 and 3): a new approach, or a harness that takes one, fails here until
+// the enum, the rule and the table agree.
+func TestTheApproachEnumIsTheModelsTable(t *testing.T) {
+	t.Parallel()
+	data, err := os.ReadFile(filepath.Join("..", "..", "config", "crd", "bases", "factory.thopus.io_agents.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var crd struct {
+		Spec struct {
+			Versions []struct {
+				Schema struct {
+					OpenAPIV3Schema struct {
+						Properties struct {
+							Spec struct {
+								Properties struct {
+									Approach struct {
+										Default string   `json:"default"`
+										Enum    []string `json:"enum"`
+									} `json:"approach"`
+								} `json:"properties"`
+								Validations []struct {
+									Rule string `json:"rule"`
+								} `json:"x-kubernetes-validations"`
+							} `json:"spec"`
+						} `json:"properties"`
+					} `json:"openAPIV3Schema"`
+				} `json:"schema"`
+			} `json:"versions"`
+		} `json:"spec"`
+	}
+	if err := utilyaml.Unmarshal(data, &crd); err != nil {
+		t.Fatal(err)
+	}
+	if len(crd.Spec.Versions) == 0 {
+		t.Fatal("the Agent CRD has no version")
+	}
+	names := model.ApproachNames()
+	var beyondDefault []string
+	for h, approaches := range agentrunner.HarnessApproaches() {
+		for _, a := range approaches {
+			if !slices.Contains(names, a) {
+				t.Errorf("thopus-agent's %s takes %q, which is no approach", h, a)
+			}
+		}
+		if len(approaches) > 1 {
+			beyondDefault = append(beyondDefault, h)
+		}
+	}
+	for _, version := range crd.Spec.Versions {
+		spec := version.Schema.OpenAPIV3Schema.Properties.Spec
+		approach := spec.Properties.Approach
+		if !slices.Equal(approach.Enum, names) {
+			t.Errorf("Agent.spec.approach's enum is %q, and model.Approaches %q", approach.Enum, names)
+		}
+		if approach.Default != model.ApproachDefault || string(factoryv1beta1.ApproachDefault) != model.ApproachDefault {
+			t.Errorf("Agent.spec.approach defaults to %q, and model.Approaches to %q", approach.Default, model.ApproachDefault)
+		}
+		var rule string
+		for _, v := range spec.Validations {
+			if strings.Contains(v.Rule, "self.approach") {
+				rule = v.Rule
+			}
+		}
+		for _, h := range agentrunner.Harnesses() {
+			allowed := strings.Contains(rule, "self.harness == '"+h+"'")
+			if want := slices.Contains(beyondDefault, h); allowed != want {
+				t.Errorf("the rule on approach %q lets %s take more than the default: %v; thopus-agent: %v",
+					rule, h, allowed, want)
+			}
+		}
+	}
+	if got := approach(&factoryv1beta1.Agent{}); got != model.ApproachDefault {
+		t.Errorf("an Agent that names no approach gets %q from the operator", got)
 	}
 }

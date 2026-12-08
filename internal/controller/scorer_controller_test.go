@@ -89,7 +89,8 @@ var _ = Describe("Scorer", func() {
 			g.Expect(score.Spec.Kind).To(Equal(factoryv1beta1.TaskScore))
 			g.Expect(score.Spec.Score.TaskRef.Name).To(Equal("add-crop"))
 			g.Expect(score.Spec.Score.Criteria).To(Equal(criteria))
-			g.Expect(score.Spec.Score.Config).To(Equal(factoryv1beta1.TaskRunConfig{Agent: "claude", Harness: "claude-code"}))
+			g.Expect(score.Spec.Score.Config).To(Equal(factoryv1beta1.TaskRunConfig{Agent: "claude", Harness: "claude-code",
+				Approach: "default"}))
 			g.Expect(score.Spec.Goal).To(ContainSubstring("Task add-crop (Implement) on Unit orders-api ended Merged"))
 			g.Expect(score.Spec.Goal).To(ContainSubstring("The implementer's summary: Did add-crop."))
 			g.Expect(score.OwnerReferences).To(ContainElement(HaveField("Kind", "Scorer")))

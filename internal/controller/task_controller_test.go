@@ -566,12 +566,12 @@ var _ = Describe("Task", func() {
 		const sonnet = "claude-sonnet-5-5"
 		Expect(runs).To(Equal([]factoryv1beta1.TaskAgentRun{
 			{Round: 1, Role: "implement", Sandbox: "add-crop-r1-implement", Agent: "claude", Harness: "claude-code",
-				CostMilliUSD: new(int64(312)),
-				Tokens:       &factoryv1beta1.TokenUsage{Input: 10, Output: 2000, CacheRead: 90000, CacheWrite: 30000, LargestSession: 140000}},
+				Approach: "default", CostMilliUSD: new(int64(312)),
+				Tokens: &factoryv1beta1.TokenUsage{Input: 10, Output: 2000, CacheRead: 90000, CacheWrite: 30000, LargestSession: 140000}},
 			{Round: 1, Role: "review", Sandbox: "add-crop-r1-review-a1", Agent: "claude", Harness: "claude-code",
-				Model: sonnet, Tokens: &factoryv1beta1.TokenUsage{RunsWithout: 1}},
+				Approach: "default", Model: sonnet, Tokens: &factoryv1beta1.TokenUsage{RunsWithout: 1}},
 			{Round: 2, Role: "implement", Sandbox: "add-crop-r2-implement", Agent: "claude", Harness: "claude-code",
-				Model: sonnet, CostMilliUSD: new(int64(100)),
+				Approach: "default", Model: sonnet, CostMilliUSD: new(int64(100)),
 				Tokens: &factoryv1beta1.TokenUsage{Input: 5, Output: 1000, CacheRead: 40000, CacheWrite: 8000,
 					LargestSession: 60000, SessionHandoffs: 2},
 				SessionHandoffs: []int64{134000, 141200}},

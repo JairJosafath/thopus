@@ -598,7 +598,7 @@ func TestBuildSandboxImplementEnv(t *testing.T) {
 	}
 	want := []string{"THOPUS_ROLE", "THOPUS_REPO_URL", "THOPUS_BRANCH", "THOPUS_BASE", "THOPUS_GOAL", "THOPUS_CONTEXT", "THOPUS_PROJECT",
 		"THOPUS_UNIT", "THOPUS_TASK", "THOPUS_ROUND", "THOPUS_MAX_ROUNDS", "THOPUS_HARNESS", "THOPUS_PROTECTED_PATHS",
-		"THOPUS_GIT_USERNAME", "THOPUS_GIT_TOKEN", "THOPUS_GIT_CREDENTIALS_DIR", "THOPUS_CHECKPOINT_DIR"}
+		"THOPUS_GIT_USERNAME", "THOPUS_GIT_TOKEN", "THOPUS_GIT_CREDENTIALS_DIR", "THOPUS_APPROACH", "THOPUS_CHECKPOINT_DIR"}
 	if got := envNames(podOf(t, sandbox).Containers[0].Env); !reflect.DeepEqual(got, want) {
 		t.Errorf("env %v, want %v", got, want)
 	}
@@ -849,6 +849,7 @@ func TestBuildSandboxPlanEnv(t *testing.T) {
 			secretEnv("THOPUS_GIT_USERNAME", "problem-cel-lens-git", "username"),
 			secretEnv("THOPUS_GIT_TOKEN", "problem-cel-lens-git", "token"),
 			{Name: "THOPUS_GIT_CREDENTIALS_DIR", Value: "/etc/thopus-agent/git"},
+			{Name: "THOPUS_APPROACH", Value: "default"},
 			{Name: "THOPUS_MODEL", Value: "opus"},
 			{Name: "THOPUS_AGENT_SESSION_TOKEN_LIMIT", Value: "130000"},
 			{Name: "THOPUS_CHECKPOINT_DIR", Value: "/checkpoint"},
@@ -869,6 +870,7 @@ func TestBuildSandboxPlanEnv(t *testing.T) {
 				secretEnv("THOPUS_GIT_USERNAME", "problem-cel-lens-git", "username"),
 				secretEnv("THOPUS_GIT_TOKEN", "problem-cel-lens-git", "token"),
 				{Name: "THOPUS_GIT_CREDENTIALS_DIR", Value: "/etc/thopus-agent/git"},
+				{Name: "THOPUS_APPROACH", Value: "default"},
 				{Name: "THOPUS_MODEL", Value: "opus"},
 				{Name: "THOPUS_AGENT_SESSION_TOKEN_LIMIT", Value: "130000"},
 				{Name: "THOPUS_CHECKPOINT_DIR", Value: "/checkpoint"},

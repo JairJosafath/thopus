@@ -298,6 +298,7 @@ Benchmark.
        smaller prompt under `lean` (step 2) shows as a smaller first turn.
        It still reports no cost and no tokens.
 2. **#550: The approach: `Agent.spec.approach` and lean's tools and settings.**
+   *Done.*
    - **API.** The enum (`default`, `lean`; default `default`) and the CEL
      rule of decision 3.
    - **The recipe.** `model.Approaches`, with the tools per role that
@@ -314,6 +315,28 @@ Benchmark.
      the sandbox's env. Tier 4: the CEL rule's failing case (`lean` on
      `codex`); a run records its approach and keeps it after the Agent
      changes.
+   - **As built.**
+     - **The flag.** `--tools`, an allow list. The pinned CLI (2.1.333)
+       has it: run with a dummy key against no server, its stream-json
+       `init` line lists exactly the tools `--tools` names (`Read,Grep,Glob`
+       gives `Glob, Grep, Read`), and `mcp_servers` is empty under
+       `--strict-mcp-config`. It reports the subagent tool `Agent` as
+       `Task`. Without `--tools` that CLI offers no Grep or Glob in `-p`
+       mode, but a long list of session tools (cron, worktrees, plugins,
+       messages, web), which lean drops.
+     - **The tool classes** are Claude Code's tools in
+       `internal/agentrunner` (`claudeTools`): read is Read, Grep, Glob;
+       write is Edit, Write, NotebookEdit; shell is Bash with Monitor and
+       TaskStop, which watch and stop what Bash starts in the background;
+       subagents is Agent with Skill, the repository's own helpers; web is
+       WebFetch, WebSearch.
+     - **The judge** reads and runs commands (`git show`), as the
+       reviewer. A role the recipe doesn't name gets read alone.
+     - **The stand-in** takes `lean` and records it; the smaller first
+       turn it scripts under `lean` waits for step 1's context record.
+     - **The record.** `status.runs[].approach`, the sandbox's
+       `factory.thopus.io/run-approach` and a Score Task's
+       `spec.score.config.approach`, all optional and additive.
 3. **#551: Lean context: `AGENTS.md` inlined and trimmed, the slice capped.**
    - **What.** `model.TrimAgentsGuide(role, text)` drops the sections a
      role doesn't use, by heading. Under `lean` the runner reads
