@@ -179,16 +179,20 @@ func (t *taskTurn) input(ctx context.Context) engine.TaskInput {
 }
 
 // readFacts reads the Task's facts as the reconciler does, with the run the
-// tick read through the Workers.
+// tick read through the Workers, and then reads the Task's Agents again.
 func (t *taskTurn) readFacts(ctx context.Context, facts model.TaskFacts) (model.TaskFacts, error) {
+	var read model.TaskFacts
+	var err error
 	if t.isKind() {
-		read, err := t.kindFacts(ctx, facts.Run)
-		t.facts = read
+		read, err = t.kindFacts(ctx, facts.Run)
+	} else {
+		read, err = t.r.facts(ctx, t.task, t.status, t.unit, t.agents.implementer, facts.Run)
+	}
+	t.facts = read
+	if err != nil {
 		return read, err
 	}
-	read, err := t.r.facts(ctx, t.task, t.status, t.unit, t.agents.implementer, facts.Run)
-	t.facts = read
-	return read, err
+	return read, t.agents.reread(ctx, t.r.Client)
 }
 
 // offers reports whether the engine carries out action: a turn's start,
