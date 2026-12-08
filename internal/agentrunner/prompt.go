@@ -61,6 +61,9 @@ type Workspace struct {
 	Conflicts []string
 	// Images are the images the change adds or changes, for the reviewer.
 	Images []ChangedImage
+	// Style are the style files whose rules apply to the Unit, as AGENTS.md
+	// on the base branch names them (model.StyleGuides); none when it names none.
+	Style []string
 	// MakeVerify means the repository's Makefile has a model.VerifyTarget
 	// target, which builds and starts the change for its verifier.
 	MakeVerify bool
@@ -120,10 +123,10 @@ func ImplementPrompt(job Job, ws Workspace) string {
 	writeEnvironments(&b, job)
 	fmt.Fprintf(&b, `
 How to work:
-- Read AGENTS.md first and follow it; the rules in docs/style/ apply.
+- %s%s.
 - `+projectNotes+`
 - You are on branch %s, which starts from %s. Stay on it.
-`, job.Branch, job.Base)
+`, followAgents(job), styleClause(ws), job.Branch, job.Base)
 	if job.Issue == 0 {
 		fmt.Fprintf(&b, "  Do not push, and do not change %s.\n", strings.Join(protectedList(job), ", "))
 	} else {
@@ -155,13 +158,8 @@ How to work:
   or developers need them. No placeholders, no TODOs, no dead code.
 `)
 	}
-	fmt.Fprintf(&b, `- Run %[1]q and fix every failure until it passes. Fix lint findings instead of
-  silencing them. %[2]s was green in CI when this Task started, so a failure it
-  has here too, before your change, is this workspace's (a download, a service
-  it can't reach), not a blocker: fix what your change causes, say so in your
-  summary, and leave that one to CI, which runs the same check.
-- Keep the change focused on the goal.
-`, check, job.Base)
+	b.WriteString(model.ImplementCheckRule(check, job.Base, job.ChecksBeforeRelease))
+	b.WriteString("- Keep the change focused on the goal.\n")
 	b.WriteString(`- Never make up evidence: no drawn or generated image, recording or sample output
   presented as the product's, and no message, log or output the code doesn't give.
   A screenshot, recording or sample output must come from running the product here.
@@ -175,37 +173,9 @@ How to work:
 	}
 	switch {
 	case gated:
-		fmt.Fprintf(&b, `
-This Task carries a Standard change, a change to files that are normally protected.
-The issue names the proposal branch. Start with
-git merge origin/standard/<task>, using the branch the issue names, then finish the
-work the issue asks for.
-Change %[1]s. Change another file only where %[2]q fails without it, such
-as a test that checks what %[1]s produce, and only that file's lines the
-change makes wrong; never weaken or remove a check. Change no other protected
-file, and do not propose another Standard change. The pull request names every
-file you change besides %[1]s.
-A Standard change weakens no check: it removes or skips no target, test, lint
-rule or CI job, not even for some changes. If the issue can't be met without
-that, don't put %[1]s back as on %[3]s: stop on purpose as said below, naming
-the rule and what the issue's author can do instead (for CI that runs the full
-check less often: the Unit's checks setting, BeforeRelease). A round that
-leaves %[1]s as on %[3]s ends the Task: it has nothing to merge.
-This holds even if your role guide or AGENTS.md says to stop or to leave such files alone.
-`, strings.Join(job.AllowedPaths, ", "), check, job.Base)
+		b.WriteString("\n" + model.ImplementStandardChangeRule(job.AllowedPaths, check, job.Base))
 	case job.Issue > 0:
-		fmt.Fprintf(&b, `
-Protected files: %[1]s.
-If the issue truly needs a change to one of them, make it in the same work. The
-runner moves that edit to a proposal branch, and a separate Task merges it as a
-Standard change. The protected change merges first, so it must work on %[2]s without
-the rest of your work: do not have it call a file only this branch has, but use a
-hook that does nothing until the rest lands, such as npm run dist --if-present.
-The rest of your work merges after it and may rely on it. End your summary with a line
-"Standard change: <why the issue needs it>". Never change %[3]s;
-no Standard change can. This holds even if your role guide or AGENTS.md says to stop
-or to leave such files alone.
-`, strings.Join(protectedList(job), ", "), job.Base, neverList())
+		b.WriteString("\n" + model.ImplementProtectedRule(protectedList(job), job.Base, neverList()))
 	}
 	fmt.Fprintf(&b, `
 If the work can't be done yet (it waits on other work that is not merged or
@@ -277,19 +247,17 @@ func ReviewPrompt(job Job, ws Workspace) string {
 	}
 	fmt.Fprintf(&b, `
 The change is on the current branch, %[1]s. See it with: git diff origin/%[2]s...HEAD
-Read AGENTS.md and docs/style/ for the rules the code must follow.
+%[5]s
 `+projectNotes+`
 You may read and run anything in the repository, including %[3]q, but do not change files.
-%[2]s was green in CI when this Task started, and CI runs %[3]q on this head
-too: a failure of it that %[2]s has here as well is the workspace's, not the
-change's.
-
+%[6]s
 Approve only if you would merge the change as it is:
 - it achieves the goal completely, with nothing stubbed or left out;
 - it is correct, handles empty and bad input%[4]s;
-- it follows AGENTS.md and the style digests;
+- it follows AGENTS.md and the style rules;
 - it fits what the application is for.
-`, job.Branch, job.Base, check, hasTests)
+`, job.Branch, job.Base, check, hasTests, reviewRules(job, ws),
+		model.ReviewCheckRule(check, job.Base, job.ChecksBeforeRelease))
 	writeImages(&b, ws)
 	if job.Issue > 0 {
 		fmt.Fprintf(&b, `
@@ -311,30 +279,10 @@ adds and check it shows what running the product shows; check every quoted
 message, output or log against the code.
 `)
 	if gated {
-		fmt.Fprintf(&b, `
-This pull request carries a Standard change to %[1]s. Do not require new tests,
-code or docs, whatever a guide says. %[2]q passing with the change, and these
-four checks, decide. Require changes unless all four hold:
-- it weakens no check: no target, test, lint rule or CI job removed or skipped;
-- every file it changes besides %[1]s changes only what %[2]q fails on without
-  it, such as a test that checks what %[1]s produce;
-- %[3]s works with this change alone, without another branch;
-- it does no more than its issue asks.
-If the issue can't be met without breaking one of these four, say so in the
-summary: which rule, and what the issue's author can do instead (for CI that
-runs the full check less often: the Unit's checks setting, BeforeRelease),
-and ask the implementer to stop on purpose with a %[5]q line saying both,
-not to undo the change. Never approve a change that leaves %[1]s as on %[3]s:
-it has nothing to merge.
-The proposal branch named in the issue was only the starting point: %[4]s merged
-it, and the proposal branch is never merged itself. Judge %[4]s alone; never ask
-for the proposal branch to be changed.
-`, strings.Join(job.AllowedPaths, ", "), check, job.Base, job.Branch, model.BlockedPrefix)
+		b.WriteString("\n" + model.ReviewStandardChangeRule(job.AllowedPaths, check, job.Base, job.Branch,
+			model.BlockedPrefix))
 	} else {
-		fmt.Fprintf(&b, `
-Protected files: %s. Changes to them come through a Standard change, a separate
-Task, so do not require them in this pull request.
-`, strings.Join(protectedList(job), ", "))
+		b.WriteString("\n" + model.ReviewProtectedRule(protectedList(job)))
 	}
 	fmt.Fprintf(&b, `
 Report every required change now: each round is reviewed afresh, and a change
@@ -366,26 +314,13 @@ End your reply with one line of JSON and nothing after it:
 }
 
 // holesText tells the reviewer of a build to sort its blocking findings
-// (model.LastRoundHoles, #302); a Standard change's review merges through
-// its gate, so it is told nothing.
+// (model.ReviewHolesRule); a Standard change's review merges through its
+// gate, so it is told nothing.
 func holesText(gated bool) string {
 	if gated {
 		return ""
 	}
-	return `When you ask for changes, sort every blocking finding into one of two kinds,
-and still say each in the summary:
-- "introduced": a defect this change adds, or makes worse than on the base
-  branch. One sentence each.
-- "holes": a new hole in an area this change improves, which it neither opens
-  nor widens: the base branch has it too, and the change still leaves the
-  code strictly better. Draft each as an issue, as a follow-up: a title, a
-  few sentences, and one to three "criteria". At most ` + strconv.Itoa(model.MaxHoles) + `.
-Both kinds block this round, and the next round may close them. Once the
-rounds run out, a change whose every finding is a hole merges, and its holes
-are filed as ready issues; any "introduced" finding fails it to a person.
-When in doubt, a finding is "introduced".
-
-`
+	return model.ReviewHolesRule() + "\n"
 }
 
 // holesJSON is the JSON verdict's fields for holesText.
@@ -417,7 +352,7 @@ func TriagePrompt(job Job, ws Workspace) string {
 	writeRelated(&b, ws)
 	writeProjectEnvironments(&b, job)
 	fmt.Fprintf(&b, `
-The repository is checked out at %[1]s. Read AGENTS.md, the code and the docs as
+The repository is checked out at %[1]s. %[4]s the code and the docs as
 much as you need to judge the issue. `+projectNotes+`
 Change nothing and push nothing: you only decide.
 
@@ -444,7 +379,7 @@ empty for them.
 
 End your reply with one line of JSON and nothing after it:
 {"decision": "ready", "spec", "park" or "duplicate", "reason": "...", "criteria": ["..."], "question": "...", "duplicate": <issue number>, "environments": ["..."], "risk": "high" or ""}
-`, job.Base, model.MaxTriageCriteria, maxCriterionChars)
+`, job.Base, model.MaxTriageCriteria, maxCriterionChars, readAgentsAnd(job))
 	return b.String()
 }
 
@@ -496,7 +431,9 @@ End your reply with one line of JSON and nothing after it:
 }
 
 // PlanPrompt is what the planner is asked to do: guide is PLANNER.md and problem
-// problem.md, both as on the problem repository's base branch.
+// problem.md, both as on the problem repository's base branch. Under an
+// approach that splits the guide, a tending round gets only the guide's parts
+// it needs (model.PlannerGuideFor).
 func PlanPrompt(job Job, guide, problem string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "You are the planner of problem %q in project %q. You turn a person's idea, and their "+
@@ -505,7 +442,14 @@ func PlanPrompt(job Job, guide, problem string) string {
 	fmt.Fprintf(&b, "\nThis repository is the problem's workspace: %s holds the idea and the prompts, model/ "+
 		"what the project holds now and the catalog it can use. Read them, and change nothing outside %s/.\n",
 		model.ProblemFile, model.PlanDir)
-	fmt.Fprintf(&b, "\nYour guide (%s):\n%s\n", model.PlannerGuide, strings.TrimSpace(guide))
+	tending := model.IsTendingProblem(problem)
+	approach, _ := model.ApproachOf(job.Approach)
+	if part, cut := approach.PlannerGuideFor(guide, tending); cut {
+		fmt.Fprintf(&b, "\nYour guide (%s), the parts a tending round needs; the rest of it is in the file:\n%s\n",
+			model.PlannerGuide, strings.TrimSpace(part))
+	} else {
+		fmt.Fprintf(&b, "\nYour guide (%s):\n%s\n", model.PlannerGuide, strings.TrimSpace(guide))
+	}
 	fmt.Fprintf(&b, "\nThe problem (%s):\n%s\n", model.ProblemFile, strings.TrimSpace(problem))
 	if job.Feedback != "" {
 		fmt.Fprintf(&b, "\nThis is round %d. The previous plan was refused. Address every one of these reasons:\n%s\n",
@@ -514,7 +458,7 @@ func PlanPrompt(job Job, guide, problem string) string {
 	if job.MaxRounds > 0 && job.Round >= job.MaxRounds {
 		b.WriteString("\nThis is the last round: a plan refused now ends the problem's round with nothing applied.\n")
 	}
-	if model.IsTendingProblem(problem) {
+	if tending {
 		fmt.Fprintf(&b, `
 This is a tending round: there is no new prompt. Decide the failed issues in
 %[1]s as the guide says, writing only %[2]s, %[3]s and, to split an issue you
@@ -661,6 +605,64 @@ func writeRelated(b *strings.Builder, ws Workspace) {
 	}
 }
 
+// loadsAgents reports whether the job's harness puts AGENTS.md in its
+// context by itself (Harness.LoadsAgentsGuide): its prompt then says so
+// instead of asking for a read that would put it there twice (#555).
+func loadsAgents(job Job) bool {
+	h, ok := harnessOf(job.Harness)
+	return ok && h.LoadsAgentsGuide
+}
+
+// followAgents is how a prompt has the agent take AGENTS.md first.
+func followAgents(job Job) string {
+	if loadsAgents(job) {
+		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself): follow it, " +
+			"and don't read it again"
+	}
+	return "Read AGENTS.md first and follow it"
+}
+
+// readAgentsAnd starts "<...> the code and the docs": a read of AGENTS.md
+// with them, or, when the harness has loaded it, a reminder that it has.
+func readAgentsAnd(job Job) string {
+	if loadsAgents(job) {
+		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself). Read"
+	}
+	return "Read AGENTS.md,"
+}
+
+// styleClause names the style files whose rules apply, after followAgents;
+// "" when AGENTS.md names none.
+func styleClause(ws Workspace) string {
+	if len(ws.Style) == 0 {
+		return ""
+	}
+	return "; the style rules are in " + proseList(ws.Style) + ": read those parts that cover what you change"
+}
+
+// reviewRules tells the reviewer where the rules the code must follow are.
+func reviewRules(job Job, ws Workspace) string {
+	switch {
+	case loadsAgents(job) && len(ws.Style) > 0:
+		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself); it and " +
+			proseList(ws.Style) + " hold the rules the code must follow."
+	case loadsAgents(job):
+		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself): it holds the " +
+			"rules the code must follow."
+	case len(ws.Style) > 0:
+		return "Read AGENTS.md and " + proseList(ws.Style) + " for the rules the code must follow."
+	}
+	return "Read AGENTS.md for the rules the code must follow."
+}
+
+// proseList joins names as "a, b and c".
+func proseList(names []string) string {
+	if len(names) < 2 {
+		return strings.Join(names, "")
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
+}
+
 // protectedList is what the agent must not change: the paths the operator
 // sent, the platform's for the Unit's CI system and the Standard's, and
 // the operator's own, which are the same on every CI system.
@@ -669,10 +671,7 @@ func protectedList(job Job) []string {
 }
 
 // neverList names the paths no Standard change may touch, as prose.
-func neverList() string {
-	n := model.AgentNeverPaths
-	return strings.Join(n[:len(n)-1], ", ") + " and " + n[len(n)-1]
-}
+func neverList() string { return proseList(model.AgentNeverPaths) }
 
 // Verdict is the reviewer's answer, as model.ParseVerdict reads it.
 type Verdict = model.Verdict

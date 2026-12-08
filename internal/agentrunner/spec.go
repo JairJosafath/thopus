@@ -103,7 +103,7 @@ func SpecPrompt(job Job, ws Workspace) string {
 	writeRelated(&b, ws)
 	fmt.Fprintf(&b, `
 How to work:
-- Read AGENTS.md, the code and the docs as much as you need to plan the issue.
+- %[8]s the code and the docs as much as you need to plan the issue.
 - `+projectNotes+`
 - You are on branch %[1]s, which starts from %[2]s. Stay on it. Do not push.
 - Write the spec in %[3]s, and change no other file: no code, test or doc
@@ -127,7 +127,7 @@ a line %[7]q followed by what it waits on and why, in at most five sentences.
 When you are done, reply with a summary of the approach the spec takes, at most
 ten lines.
 `, job.Branch, job.Base, job.SpecPath, maxSpecCriteriaAsked, maxCriterionChars,
-		strings.Join(job.CheckCommand, " "), model.BlockedPrefix)
+		strings.Join(job.CheckCommand, " "), model.BlockedPrefix, readAgentsAnd(job))
 	return b.String()
 }
 
@@ -152,7 +152,7 @@ func SpecReviewPrompt(job Job, ws Workspace) string {
 	fmt.Fprintf(&b, `
 The spec is %[1]s on the current branch, %[2]s. See the change with:
 git diff origin/%[3]s...HEAD
-Read AGENTS.md and the code it plans to change. `+projectNotes+`
+%[5]s `+projectNotes+`
 You may read and run anything in the repository, but do not change files.
 
 Approve only if the issue could be built from the spec as it is:
@@ -171,6 +171,16 @@ summary and approve.
 
 End your reply with one line of JSON and nothing after it:
 {"verdict": "approve" or "changes", "summary": "<what is good, and every change required, concretely>"}
-`, job.SpecPath, job.Branch, job.Base, maxSpecCriteriaAsked)
+`, job.SpecPath, job.Branch, job.Base, maxSpecCriteriaAsked, specReviewRead(job))
 	return b.String()
+}
+
+// specReviewRead is what the spec reviewer reads first: AGENTS.md, unless the
+// harness has loaded it, and the code the spec plans to change.
+func specReviewRead(job Job) string {
+	if loadsAgents(job) {
+		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself). Read the code " +
+			"the spec plans to change."
+	}
+	return "Read AGENTS.md and the code it plans to change."
 }

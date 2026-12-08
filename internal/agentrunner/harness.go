@@ -61,6 +61,10 @@ type Harness struct {
 	// service, not the agent, can't go on, and when it is back, if it said.
 	// Such a run costs no round. Nil: never.
 	Unavailable func(output string, now time.Time) (bool, time.Time)
+	// LoadsAgentsGuide means the harness puts the repository's AGENTS.md in
+	// its context by itself, so a prompt says it is loaded instead of asking
+	// for the read (#555).
+	LoadsAgentsGuide bool
 	// Approaches are the approaches (model.Approaches) the harness honours;
 	// nil honours the default alone. The Agent CRD's rule on approach must
 	// allow no more (docs/plans/harness-choice.md, decision 3).

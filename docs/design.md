@@ -719,6 +719,22 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   criterion and may name up to three follow-ups, filed `status/proposed` in
   the *Later* milestone, and sorts its blocking findings into `introduced`
   and `holes` (above).
+- **The prompt alone states the factory's rules** (#555): how a protected
+  file changes, what a Standard change may do, what CI runs on a change and
+  how a reviewer sorts its findings live in `internal/model`'s prompt rules,
+  and the Standards' `AGENTS.md` and role guides refer to the prompt
+  instead of restating them, with only their stack's part (the hook a
+  protected change calls until the rest lands). A test renders every
+  Standard and fails on eight words in a row of a rule. The prompt says
+  what CI runs from the Unit's checks as its repository's CI applies them
+  (`status.standard.checks`, sent as `THOPUS_CHECKS`): under `BeforeRelease`
+  the implementer's own run is the change's only full check until a release.
+  Each prompt names the style files `AGENTS.md`'s *Style guides* section
+  lists on the base branch, its language's, its framework's and
+  `principles.md`, never all of `docs/style/`. Under a harness that loads
+  `AGENTS.md` by itself (Codex), the prompt says it is loaded instead of
+  asking for the read. aws-standard still states its rules for a person
+  working without the operator, marked as such.
 - **An approach says how the harness runs for its role.** An Agent's
   `approach` is `default` (the default) or `lean`, named recipes in
   `model.Approaches`, never free-form flags, so no Agent can pass a CLI flag
@@ -734,7 +750,12 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   `.claude/settings.json`, `.claude/agents` and `.claude/skills` still
   reach the roles, and no MCP server, the repository's `.mcp.json` included
   (Claude Code: `--tools`, `--setting-sources project`,
-  `--strict-mcp-config`). An Agent is one role's, so a lean triager and a
+  `--strict-mcp-config`). Under `lean` a tending round's planner gets only
+  the parts of its guide (`PLANNER.md`) that round needs: the core (what it
+  reads and writes, how an issue is written, the paths no issue may change)
+  and how failed issues are answered, about 15 KB of 45, and is told the rest
+  is in the file; a round with a new prompt gets it whole, as under
+  `default`. An Agent is one role's, so a lean triager and a
   default implementer are two Agents. `lean` is for `claude-code` and
   `stand-in`; the Agent's CEL refuses it on `codex`, until a recorded run
   shows how to narrow Codex, and on an external Agent, which the factory

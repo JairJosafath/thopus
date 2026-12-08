@@ -121,7 +121,7 @@ func VerifyPrompt(job Job, ws Workspace) string {
 	fmt.Fprintf(&b, `
 The change is on the current branch, %[1]s; the reviewer read its code and
 approved it. See it with: git diff origin/%[2]s...HEAD
-Read AGENTS.md first. `+projectNotes+`
+%[4]s. `+projectNotes+`
 %[3]s
 Then exercise each acceptance criterion of the issue, one by one, against what
 runs: call its API, run its commands, read what it prints and logs, as someone
@@ -148,6 +148,6 @@ criteria the change is for.
 
 End your reply with one line of JSON and nothing after it:
 {"verdict": "approve" or "changes", "summary": "<each criterion: met, not met or open, with the command and what it printed>", "open": [{"criterion": "...", "why": "..."}]}
-`, job.Branch, job.Base, start)
+`, job.Branch, job.Base, start, followAgents(job))
 	return b.String()
 }

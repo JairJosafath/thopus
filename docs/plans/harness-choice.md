@@ -348,7 +348,7 @@ Benchmark.
      *Review rules*. A default prompt is unchanged byte for byte.
    - **Tests.** Tier 1: `internal/model` table tests on the aws and ts
      Standards' rendered `AGENTS.md`; prompt tests per role and approach.
-4. **#552: Lean planner: the planner's guide split by round.**
+4. **#552: Lean planner: the planner's guide split by round.** *Done.*
    - **What.** `internal/model/planner.md` becomes a core part and a part
      per round kind. A lean tending round gets the core and the
      failed-issue part. `default` gets the parts joined.
@@ -356,6 +356,32 @@ Benchmark.
      tending round's prompt is at least 8 KB smaller.
    - **Tests.** Tier 1: `internal/model` tests on the parts; `PlanPrompt`
      per round kind and approach.
+   - **Built, and the choices made.**
+     - **The guide stays one file.** `planner.md` is not cut into files: a
+       person reads and edits the guide whole, the operator still writes it
+       whole as `PLANNER.md`, and other steps' edits to it don't conflict
+       with a move. `model.plannerCuts` names the first line of each part
+       (a heading or a rule's start), and `model.PlannerGuideParts` cuts the
+       text there, so the joined parts are the guide byte for byte by
+       construction. A cut that an edit breaks (missing, twice, out of
+       order) fails `TestPlannerGuideCutsMatchOnce`.
+     - **Three parts.** `core`: the intro, *What you read*, *What you
+       write*, the rules' heading, rule 6 (ready issues: a tending round may
+       split an issue) and rule 15 (no issue may change the agents' rules).
+       `failed`: rules 11 and 12. `prompt`: the rest (*Start lean*, the
+       story's rules, *The plan's format*). A tending round takes `core`
+       and `failed`; a round with a new prompt takes all three, since a
+       prompt may answer failed issues too.
+     - **The recipe.** `Approach.SplitPlannerGuide`, true for `lean`. The
+       runner still reads `PLANNER.md` from the base branch and cuts that
+       text, so a branch can't rewrite it; a guide the cuts don't fit (an
+       older operator's) is given whole.
+     - **The prompt** says the guide holds "the parts a tending round
+       needs; the rest of it is in the file", so the planner can read the
+       rest from the workspace. A default prompt, and a lean round with a
+       new prompt, are what they were byte for byte.
+     - **The size.** A lean tending round's guide is 15,465 bytes of
+       45,227: about 29.8 KB, some 7.4k tokens, less per tending session.
 5. **#553: Lean sessions: fix and send-back sessions resume.** *Done.*
    - **What.** Under `lean`, a fix or send-back session in the same
      sandbox run resumes the round's session (`--resume`) with only the
@@ -418,7 +444,7 @@ Benchmark.
      - The Standards are bumped: go-standard, ts-standard and
        python-standard v1.16.0, go-operator-standard v1.13.0, aws-standard
        v1.41.0.
-7. **#555: One style file, and no rule said twice.**
+7. **#555: One style file, and no rule said twice.** *Done.*
    - **What.** The prompts name `docs/style/principles.md` and the
      framework's file instead of "the rules in `docs/style/`". The
      protected-files, Standard-change and "when CI runs the full check"
@@ -429,6 +455,38 @@ Benchmark.
    - **Tests.** Tier 1: a test that the prompt's rule paragraphs are absent
      from every Standard's rendered guides; prompt tests per harness and
      framework.
+   - **Built, and the choices it made.**
+     - The rule paragraphs moved to `internal/model/prompt_rules.go`, which
+       the runner's prompts call and `model.PromptRules` lists with
+       placeholders. scaffold's `TestNoPromptRuleInAStandard` renders every
+       combination of every Standard, with either checks setting, and fails
+       when `AGENTS.md`, a role guide or a subagent shares eight words in a
+       row with a rule. It failed on 86 renders before the templates
+       changed. The reviewer's `introduced`/`holes` rule counts as one too.
+     - "The style files" are what `AGENTS.md`'s *Style guides* section lists
+       on the base branch (`model.StyleGuides`), without `SOURCES.md`: the
+       Standard renders that list for the Unit's language and framework, so
+       the operator learns no Standard's layout. For ts that is
+       `typescript.md`, the framework's file and `principles.md`; for aws,
+       also `aws.md`. A Unit whose `AGENTS.md` lists none gets no style line.
+     - "When CI runs the full check" needed the prompt to know the Unit's
+       checks: the operator sends `THOPUS_CHECKS=BeforeRelease` when the
+       repository's CI runs only the light check (`status.standard.checks`),
+       and the implementer's and reviewer's prompts say so. The guides'
+       "tag a release by hand" steps went with the section: the Crew tags.
+     - The prompt's hook example is now generic (a `Makefile` target that
+       skips a step whose file isn't there yet), and each guide names its
+       stack's, the only part of *Standard changes* a guide keeps.
+     - `AGENTS.md`'s *Workflow* item 6 says the prompt lists the protected
+       files and keeps who owns which.
+     - aws-standard keeps its rules for a person or agent working without
+       the operator (#277's `TestAWSStandardGuidesHoldWithoutTheOperator277`),
+       now marked "Without the operator", and says the prompt wins under it.
+     - `Harness.LoadsAgentsGuide` marks Codex; its prompts say `AGENTS.md`
+       is loaded and ask for no read.
+     - The Standards are bumped: go-standard, ts-standard and
+       python-standard v1.17.0, go-operator-standard v1.14.0, aws-standard
+       v1.42.0.
 8. **#556: The triager sees the repository's issues.** *Done.*
    - **What.** The controller lists the repository's open and recently
      closed issues (number and title, at most 100, with the existing

@@ -469,6 +469,11 @@ func runEnv(run sandboxRun) []corev1.EnvVar {
 	if from := movedFrom(run.unit); from != "" {
 		env = append(env, corev1.EnvVar{Name: agentrunner.EnvMovedFrom, Value: from})
 	}
+	if recordedChecks(&run.unit.Status) == model.ChecksBeforeRelease {
+		// CI runs only the light check on a change, as the repository's
+		// files were last rendered: the prompts say so (#555).
+		env = append(env, corev1.EnvVar{Name: agentrunner.EnvChecks, Value: model.ChecksBeforeRelease})
+	}
 	if run.otherIssues != nil {
 		// The triager's list of the repository's other issues, which its
 		// prompt quotes as data (#556).

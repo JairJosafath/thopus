@@ -257,3 +257,56 @@ func TestPlanPromptTending(t *testing.T) {
 		t.Errorf("a tending round's prompt asks for %s:\n%s", model.PlanModelFile, prompt)
 	}
 }
+
+// PlanPrompt per round kind and approach (#552): only a lean tending round's
+// guide is cut, to the core and the failed-issue part, at least 8 KB less; every
+// other prompt carries the guide whole, as before.
+func TestPlanPromptByRoundAndApproach(t *testing.T) {
+	t.Parallel()
+	guide := model.PlannerGuideText()
+	tending := "# Problem\n\n" + model.TendingHeading + "\n\nNo new prompt.\n"
+	idea := "# Problem\n\nA todo list.\n"
+	prompt := func(approach, problem string) string {
+		return PlanPrompt(Job{Role: RolePlan, Problem: "p", Project: "apps", Branch: "plan/2", Round: 1,
+			Approach: approach}, guide, problem)
+	}
+	whole := strings.TrimSpace(guide)
+	for _, tc := range []struct {
+		name, approach, problem string
+		cut                     bool
+	}{
+		{name: "default prompt round", approach: model.ApproachDefault, problem: idea},
+		{name: "unset approach, tending round", approach: "", problem: tending},
+		{name: "default tending round", approach: model.ApproachDefault, problem: tending},
+		{name: "lean prompt round", approach: model.ApproachLean, problem: idea},
+		{name: "lean tending round", approach: model.ApproachLean, problem: tending, cut: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got := prompt(tc.approach, tc.problem)
+			if !tc.cut {
+				if !strings.Contains(got, "Your guide ("+model.PlannerGuide+"):\n"+whole+"\n") {
+					t.Error("the prompt lacks the whole guide")
+				}
+				if want := prompt("", tc.problem); got != want {
+					t.Error("the prompt differs from the default's")
+				}
+				return
+			}
+			if saved := len(prompt(model.ApproachDefault, tc.problem)) - len(got); saved < 8*1024 {
+				t.Errorf("a lean tending round's prompt is %d bytes smaller, want at least 8 KB", saved)
+			}
+			for _, want := range []string{"the parts a tending round needs; the rest of it is in the file",
+				"12. **A tending round has no new prompt.**", "6. **Write ready issues.**", "This is a tending round"} {
+				if !strings.Contains(got, want) {
+					t.Errorf("PlanPrompt() lacks %q", want)
+				}
+			}
+			for _, not := range []string{"## Start lean", "## The plan's format"} {
+				if strings.Contains(got, not) {
+					t.Errorf("PlanPrompt() holds %q", not)
+				}
+			}
+		})
+	}
+}

@@ -89,6 +89,10 @@ type Approach struct {
 	// resumes only a session it can (one with an ID, not handed off for
 	// size, in the same sandbox run); else it starts a fresh one.
 	ResumeSessions bool
+	// SplitPlannerGuide gives the planner only the parts of its guide its
+	// round needs (PlannerGuideFor): a tending round gets the core and the
+	// failed-issue part.
+	SplitPlannerGuide bool
 }
 
 // leanTools are lean's tools per role: the tools #337 gave the lead
@@ -112,7 +116,8 @@ var leanTools = map[string][]ToolClass{
 // each other.
 var Approaches = []Approach{
 	{Name: ApproachDefault},
-	{Name: ApproachLean, Tools: leanTools, ProjectSettingsOnly: true, NoMCP: true, ResumeSessions: true},
+	{Name: ApproachLean, Tools: leanTools, ProjectSettingsOnly: true, NoMCP: true, SplitPlannerGuide: true,
+		ResumeSessions: true},
 }
 
 // ApproachOf returns the approach of that name; "" is the default.
