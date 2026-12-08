@@ -1,0 +1,13 @@
+# Subtest: the idea owner’s home: My apps and the app page (\#570)
+    ok 1 - lands on My apps: a card per app with its status sentence, and New idea its one primary action
+    ok 2 - describes an idea and sees it on My apps
+    ok 3 - opens an app’s page and answers the planner in the one prompt field
+    ok 4 - holds six controls at most on loyalty-points’s first tab, and no kind name
+    ok 5 - holds six controls at most on webshop’s first tab, and no kind name
+    ok 6 - holds six controls at most on product-feedback’s first tab, and no kind name
+    ok 7 - holds six controls at most on gift-cards’s first tab, and no kind name
+    ok 8 - holds six controls at most on stock’s first tab, and no kind name
+    ok 9 - shows the Problem’s full page with Advanced mode on
+# tests 9
+# pass 9
+# fail 0

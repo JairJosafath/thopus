@@ -158,7 +158,7 @@ describe('the shell', () => {
 
   it('opens an object in the drawer over the area, full width on request, and Esc leaves the area', async () => {
     await page.goto(`${base}/?area=agents&tab=work&ns=${namespace}&kind=Unit&name=orders-api`)
-    const drawer = page.getByRole('dialog', { name: 'Part orders-api' })
+    const drawer = page.getByRole('dialog', { name: 'Unit orders-api' })
     await drawer.getByRole('heading', { name: 'orders-api' }).waitFor({ timeout: 10000 })
     // The area stays behind it, and current.
     assert.equal(await currentLabel(), 'Agents & models')
@@ -637,7 +637,7 @@ describe('the shell', () => {
       const question = roles.getByRole('region', { name: 'What do you come to thopus for?' })
       await question.waitFor({ timeout: 10000 })
       await question.getByRole('button', { name: /^Idea owner/ }).click()
-      await roles.getByRole('heading', { name: 'Problems', exact: true }).first().waitFor({ timeout: 10000 })
+      await roles.getByRole('heading', { name: 'My apps', exact: true }).first().waitFor({ timeout: 10000 })
       assert.equal(homeOf().get('area'), 'problems')
       assert.equal(await marked(), 'My apps')
       assert.equal(await question.count(), 0)
@@ -645,7 +645,7 @@ describe('the shell', () => {
 
       // A reload keeps the role, and opens on its home without asking again.
       await roles.goto(`${base}/`)
-      await roles.getByRole('heading', { name: 'Problems', exact: true }).first().waitFor({ timeout: 10000 })
+      await roles.getByRole('heading', { name: 'My apps', exact: true }).first().waitFor({ timeout: 10000 })
       assert.equal(homeOf().get('area'), 'problems')
       assert.equal(await question.count(), 0)
 
