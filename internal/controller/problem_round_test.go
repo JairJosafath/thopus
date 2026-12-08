@@ -17,6 +17,7 @@ limitations under the License.
 package controller
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -25,8 +26,11 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	eventsv1 "k8s.io/api/events/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	recordevents "k8s.io/client-go/tools/events"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
@@ -768,6 +772,23 @@ spec:
 		Consistently(func(g Gomega) {
 			g.Expect(problemEventNotes(g, ns, "ApplyFailed")).To(HaveLen(1), "one Event while the message holds")
 		}, "2s").Should(Succeed())
+
+		By("a reconcile reading a cached Problem that doesn't show the ApplyFailed condition yet (#532)")
+		stale := getProblem(Default, ns)
+		planned := *condition(stale.Status.Conditions, factoryv1beta1.ConditionPlanned)
+		meta.RemoveStatusCondition(&stale.Status.Conditions, factoryv1beta1.ConditionPlanned)
+		stale.ResourceVersion = "1"
+		orig := stale.DeepCopy()
+		recorder := recordevents.NewFakeRecorder(10)
+		r := &ProblemReconciler{Client: k8sClient, APIReader: k8sClient, Recorder: recorder}
+		reconcileCtx := withProblemEvents(ctx)
+		err := r.applyFailed(reconcileCtx, stale, "at Unit/linter", errors.New("exceeded quota: no-units"))
+		Expect(err).To(HaveOccurred())
+		_, err = r.finishReconcile(reconcileCtx, stale, orig, ctrl.Result{}, err)
+		Expect(err).NotTo(HaveOccurred(), "a stale Problem is read again, not failed")
+		Expect(recorder.Events).To(BeEmpty(), "the stale reconcile's status write is refused, and its Event with it")
+		Expect(condition(getProblem(Default, ns).Status.Conditions, factoryv1beta1.ConditionPlanned)).
+			To(HaveField("Message", planned.Message))
 	})
 
 	It("finishes a round a restart left halfway, with no duplicate issue or Crew", func() {

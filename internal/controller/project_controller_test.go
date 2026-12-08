@@ -33,10 +33,10 @@ var _ = Describe("Project", func() {
 		ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{GenerateName: "story-"}}
 		Expect(k8sClient.Create(ctx, ns)).To(Succeed())
 
-		// The policy takes a moment to become active after it is created.
-		Eventually(func() error {
-			return k8sClient.Create(ctx, &factoryv1beta1.Project{ObjectMeta: objectMeta(ns.Name, "not-the-namespace")})
-		}).Should(MatchError(ContainSubstring("a Project must be named after its namespace")))
+		// A dry run, so a refusal that failed stores nothing (#531); the
+		// suite waited for the policy to be active.
+		Expect(k8sClient.Create(ctx, &factoryv1beta1.Project{ObjectMeta: objectMeta(ns.Name, "not-the-namespace")},
+			client.DryRunAll)).To(MatchError(ContainSubstring("a Project must be named after its namespace")))
 
 		Expect(k8sClient.Create(ctx, &factoryv1beta1.Project{ObjectMeta: objectMeta(ns.Name, ns.Name)})).To(Succeed())
 	})

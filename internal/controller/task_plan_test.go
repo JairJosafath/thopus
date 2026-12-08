@@ -17,6 +17,8 @@ limitations under the License.
 package controller
 
 import (
+	"context"
+
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	corev1 "k8s.io/api/core/v1"
@@ -227,21 +229,32 @@ var _ = Describe("Plan Task run", func() {
 		}, "20s").Should(Succeed())
 
 		By("resuming it with the planner's new image once the pod is gone")
-		var agent factoryv1beta1.Agent
-		Expect(k8sClient.Get(ctx, key(ns, "planner"), &agent)).To(Succeed())
-		Expect(patch(&agent, func() { agent.Spec.Image = "thopus/agent-go:new" })).To(Succeed())
 		// #214, for the planner: the Agent and the pod reach the operator's
-		// cache through separate informers, in no set order. The pod deleted
-		// at once woke the Task before its cache had the new Agent, and the
-		// run resumed with thopus/agent-go:dev on CI: wait for the operator to
-		// see the new image first.
-		Eventually(func(g Gomega) {
-			var cached factoryv1beta1.Agent
-			g.Expect(managerClient.Get(ctx, key(ns, "planner"), &cached)).To(Succeed())
-			g.Expect(cached.Spec.Image).To(Equal("thopus/agent-go:new"))
-		}).Should(Succeed())
-		Expect(k8sClient.Delete(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name}},
-			client.GracePeriodSeconds(0))).To(Succeed())
+		// cache through separate informers, in no set order, so the spec
+		// changes the Agent and waits for the cache to have it before it
+		// deletes the pod. #533: both happen inside a reconcile, right after
+		// it read the Agent, as they could in one already under way; the run
+		// it resumes once the pod is gone still gets the new image.
+		changed := taskAgentReads.afterNext(key(ns, "planner"), func(ctx context.Context) error {
+			var agent factoryv1beta1.Agent
+			if err := k8sClient.Get(ctx, key(ns, "planner"), &agent); err != nil {
+				return err
+			}
+			if err := patch(&agent, func() { agent.Spec.Image = "thopus/agent-go:new" }); err != nil {
+				return err
+			}
+			if err := untilCached(ctx, agentCached(key(ns, "planner"), func(a *factoryv1beta1.Agent) bool {
+				return a.Spec.Image == "thopus/agent-go:new"
+			})); err != nil {
+				return err
+			}
+			pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name}}
+			if err := k8sClient.Delete(ctx, pod, client.GracePeriodSeconds(0)); err != nil {
+				return err
+			}
+			return untilCached(ctx, goneFromCache(pod))
+		})
+		Eventually(changed, "20s").Should(Receive(BeNil()))
 		Eventually(func(g Gomega) {
 			sandbox := sandboxExists(g, ns, name)
 			mode, _, _ := unstructured.NestedString(sandbox.Object, "spec", "operatingMode")

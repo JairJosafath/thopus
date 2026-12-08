@@ -143,16 +143,16 @@ func chatWord(task *factoryv1beta1.Task, key, value, by string) func() {
 
 // wordAs writes one chat annotation and its -by on a copy of task, as c's
 // user.
-func wordAs(c client.Client, task *factoryv1beta1.Task, key, value, by string) error {
+func wordAs(c client.Client, task *factoryv1beta1.Task, key, value, by string, opts ...client.PatchOption) error {
 	t := task.DeepCopy()
-	return patchAs(c, t, chatWord(t, key, value, by))
+	return patchAs(c, t, chatWord(t, key, value, by), opts...)
 }
 
 // patchAs sends obj's change by mutate as a merge patch, as c's user.
-func patchAs(c client.Client, obj client.Object, mutate func()) error {
+func patchAs(c client.Client, obj client.Object, mutate func(), opts ...client.PatchOption) error {
 	orig, _ := obj.DeepCopyObject().(client.Object)
 	mutate()
-	return c.Patch(ctx, obj, client.MergeFrom(orig))
+	return c.Patch(ctx, obj, client.MergeFrom(orig), opts...)
 }
 
 // The admission policies that keep a person's word from chat the person's
@@ -167,7 +167,9 @@ var _ = Describe("Chat admission policies", func() {
 
 		By("refusing an admin who maps someone else")
 		chat := newChat(ns, "chat", "matrix-bot", adaEntry)
-		Eventually(func() error { return k8sClient.Create(ctx, chat.DeepCopy()) }).Should(MatchError(And(
+		// A dry run, so a refusal that failed stores nothing to clash with
+		// the Chat made below (#531); the suite waited for the policy.
+		Expect(k8sClient.Create(ctx, chat.DeepCopy(), client.DryRunAll)).To(MatchError(And(
 			ContainSubstring("spec.people may name only the writer, admin"),
 			ContainSubstring("@ada:example.org as "+ada))))
 
@@ -210,7 +212,9 @@ var _ = Describe("Chat admission policies", func() {
 		chat.Spec.Slack = &factoryv1beta1.ChatSlack{People: []factoryv1beta1.ChatSlackPerson{adaEntry}}
 
 		By("refusing an admin who maps someone else")
-		Eventually(func() error { return k8sClient.Create(ctx, chat.DeepCopy()) }).Should(MatchError(And(
+		// A dry run, so a refusal that failed stores nothing to clash with
+		// the Chat made below (#531); the suite waited for the policy.
+		Expect(k8sClient.Create(ctx, chat.DeepCopy(), client.DryRunAll)).To(MatchError(And(
 			ContainSubstring("spec.slack.people may name only the writer, admin"),
 			ContainSubstring("U0ADA as "+ada))))
 
@@ -253,16 +257,15 @@ var _ = Describe("Chat admission policies", func() {
 
 		By("refusing the operator's ServiceAccount")
 		operator := asUser(managerUser)
-		Eventually(func() error {
-			return wordAs(operator, task, approve, "abc", managerUser)
-		}).Should(MatchError(ContainSubstring(managerUser + " may not write factory.thopus.io/approve-spec")))
+		// Dry runs, so a refusal that failed leaves no word on the Task (#531).
+		Expect(wordAs(operator, task, approve, "abc", managerUser, client.DryRunAll)).
+			To(MatchError(ContainSubstring(managerUser + " may not write factory.thopus.io/approve-spec")))
 
 		By("refusing thopus-chat's ServiceAccount acting as itself, even were it let write Tasks")
 		grant(chatUser, roleTaskWord)
 		DeferCleanup(revoke, chatUser, roleTaskWord)
-		Eventually(func() error {
-			return wordAs(asUser(chatUser), task, approve, "abc", chatUser)
-		}).Should(MatchError(ContainSubstring(chatUser + " may not write factory.thopus.io/approve-spec")))
+		Expect(wordAs(asUser(chatUser), task, approve, "abc", chatUser, client.DryRunAll)).
+			To(MatchError(ContainSubstring(chatUser + " may not write factory.thopus.io/approve-spec")))
 
 		By("refusing a person who names nobody, or someone else")
 		person := asUser(ada)

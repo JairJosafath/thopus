@@ -17,6 +17,7 @@ limitations under the License.
 package controller
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
@@ -488,25 +489,35 @@ var _ = Describe("Task", func() {
 		}).Should(Succeed())
 
 		By("changing the Agent's model while the checks run: the next runs are on it, the ended one keeps its own")
-		var agent factoryv1beta1.Agent
-		Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: "claude"}, &agent)).To(Succeed())
-		// A merge patch, not an Update of the read: the operator writes the
-		// Agent too, and a stale resourceVersion would conflict (thopus#27).
-		before := agent.DeepCopy()
-		agent.Spec.Model = "claude-sonnet-5-5"
-		Expect(k8sClient.Patch(ctx, &agent, client.MergeFrom(before))).To(Succeed())
-		// The review's sandbox records the Agent as the operator's cache has it
-		// when it makes the sandbox. Passing the checks before the cache saw
-		// the patch started the review on the Agent without a model, and the
-		// spec then failed on main (#70): wait for the operator to see it.
-		Eventually(func(g Gomega) {
-			var seen factoryv1beta1.Agent
-			g.Expect(managerClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: "claude"}, &seen)).To(Succeed())
-			g.Expect(seen.Spec.Model).To(Equal("claude-sonnet-5-5"))
-		}).Should(Succeed())
+		// #533: the change and the checks passing happen inside a reconcile,
+		// right after it read the Agent, as they could in one already under
+		// way when the spec waited for the operator's cache (#70). The review
+		// it starts on those checks still runs on the changed Agent.
+		agentKey := client.ObjectKey{Namespace: ns, Name: "claude"}
+		changed := taskAgentReads.afterNext(agentKey, func(ctx context.Context) error {
+			var agent factoryv1beta1.Agent
+			if err := k8sClient.Get(ctx, agentKey, &agent); err != nil {
+				return err
+			}
+			// A merge patch, not an Update of the read: the operator writes
+			// the Agent too, and a stale resourceVersion would conflict
+			// (thopus#27).
+			before := agent.DeepCopy()
+			agent.Spec.Model = "claude-sonnet-5-5"
+			if err := k8sClient.Patch(ctx, &agent, client.MergeFrom(before)); err != nil {
+				return err
+			}
+			if err := untilCached(ctx, agentCached(agentKey, func(a *factoryv1beta1.Agent) bool {
+				return a.Spec.Model == "claude-sonnet-5-5"
+			})); err != nil {
+				return err
+			}
+			gitFake.SetChecks(ns, "orders-api", "sha-r1", "success")
+			return nil
+		})
+		Eventually(changed, "20s").Should(Receive(BeNil()))
 
 		By("counting a review whose agent didn't report its cost")
-		gitFake.SetChecks(ns, "orders-api", "sha-r1", "success")
 		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-review-a1") }).Should(Succeed())
 		finishSandbox(ns, "add-crop-r1-review-a1", "add-crop",
 			&agentrunner.Result{Role: "review", Verdict: "changes", Summary: "Test an empty image."}, "")
@@ -1076,7 +1087,8 @@ var _ = Describe("Task with an interrupted run", func() {
 		// #214: the Agent and the pod reach the operator's cache through
 		// separate informers, in no set order. A pod deleted at once could
 		// wake the Task before its cache has the new Agent; the run resumed
-		// then with the image the Agent had.
+		// then with the image the Agent had. A reconcile under way already
+		// reads its Agents again after it sees the pod gone (#533).
 		Eventually(func(g Gomega) {
 			var cached factoryv1beta1.Agent
 			g.Expect(managerClient.Get(ctx, key(ns, "claude"), &cached)).To(Succeed())
@@ -1276,6 +1288,21 @@ var _ = Describe("Task with an unavailable agent", func() {
 		}, "20s").Should(Succeed())
 
 		By("waiting, suspended, for the agent once the pod went")
+		// The Agent changes while the old pod is there, and the operator's
+		// cache has it before the pod goes: the resume, which waits for the
+		// pod to be gone, reads its Agents after that (#533), not at the
+		// RetryAt a slow run could reach before a later change.
+		Eventually(func(g Gomega) {
+			var agent factoryv1beta1.Agent
+			g.Expect(k8sClient.Get(ctx, key(ns, "claude"), &agent)).To(Succeed())
+			agent.Spec.Image = "thopus/agent-go:new"
+			g.Expect(k8sClient.Update(ctx, &agent)).To(Succeed())
+		}).Should(Succeed())
+		Eventually(func(g Gomega) {
+			var cached factoryv1beta1.Agent
+			g.Expect(managerClient.Get(ctx, key(ns, "claude"), &cached)).To(Succeed())
+			g.Expect(cached.Spec.Image).To(Equal("thopus/agent-go:new"))
+		}).Should(Succeed())
 		deletePod(ns, name)
 		Eventually(func(g Gomega) {
 			cond := condition(getTask(g, ns, "add-crop").Status.Conditions, ConditionProgressing)
@@ -1286,12 +1313,6 @@ var _ = Describe("Task with an unavailable agent", func() {
 		Consistently(func(g Gomega) {
 			g.Expect(sandboxMode(g, ns, name)).To(Equal(operatingModeSuspended))
 		}, "2s").Should(Succeed())
-		Eventually(func(g Gomega) {
-			var agent factoryv1beta1.Agent
-			g.Expect(k8sClient.Get(ctx, key(ns, "claude"), &agent)).To(Succeed())
-			agent.Spec.Image = "thopus/agent-go:new"
-			g.Expect(k8sClient.Update(ctx, &agent)).To(Succeed())
-		}).Should(Succeed())
 
 		By("resuming it in place at RetryAt with the current Agent")
 		Eventually(func(g Gomega) {
