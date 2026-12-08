@@ -40,10 +40,9 @@ change here.
    `make manifests generate` and commit what they write.
 6. `make check`, then commit with a Conventional Commit message
    (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`).
-7. `AGENTS.md`, `docs/agents/`, `.thopus.yaml`, `.claude/`, `CLAUDE.md` and `.mcp.json`
-   never change: they configure the agents that check a change. Other protected files
-   change only through a Standard change (see your role guide), never in a normal pull
-   request. `.devcontainer/`, `.thopus.yaml` and `{{ .CI.Dir }}` belong to the platform.
+7. Your task prompt lists the protected files, and says how one changes and
+   which never do. `AGENTS.md`, `docs/agents/`, `.thopus.yaml`, `.claude/`,
+   `CLAUDE.md` and `.mcp.json` configure the agents that check a change. `.devcontainer/`, `.thopus.yaml` and `{{ .CI.Dir }}` belong to the platform.
    `Makefile`, `.golangci.yml`, `.editorconfig`, `AGENTS.md`, `docs/style/`,
    `docs/agents/` and `.claude/agents/` belong to the Standard and change with its
    release. A person changes `CLAUDE.md`, `.mcp.json` and the rest of `.claude/`; no

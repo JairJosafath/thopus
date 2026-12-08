@@ -4,8 +4,10 @@ Harness choice, step 3 (#551): lean context. Evidence from tests, 2026-12-08.
 
 Every role's prompt (implement, review, verify, triage, score, spec,
 spec-review) was written to a file from one Job and Workspace (issue, round 2
-feedback, a role guide, a 24 KB slice, a related repository), first on main at
-4d0c8eb, then on this branch, and compared:
+feedback, a role guide, a 24 KB slice, a related repository), under the
+claude-code and the codex harness, with and without style files (28 prompts),
+first on main at 810d5ad (with #552 and #555 merged), then on this branch, and
+compared:
 
   $ diff -r before/ after/ && echo IDENTICAL
   IDENTICAL

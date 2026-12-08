@@ -33,12 +33,12 @@ const leanAgentsGuide = "# Agent guide\n\nThis repository is shop.\n\n## The one
 // The prompt's sentence on AGENTS.md, per role, when the agent reads it
 // and when the prompt quotes it.
 var agentsSentences = map[string][2]string{
-	"implement":   {"Read AGENTS.md first and follow it", "Follow AGENTS.md, quoted above"},
-	"review":      {"Read AGENTS.md and docs/style/", "Read AGENTS.md, quoted above, and docs/style/"},
-	"verify":      {"Read AGENTS.md first.", "Follow AGENTS.md, quoted above."},
-	"triage":      {"Read AGENTS.md, the code and the docs as\nmuch as you need", "AGENTS.md is quoted above."},
-	"spec":        {"Read AGENTS.md, the code and the docs", "AGENTS.md is quoted above."},
-	"spec-review": {"Read AGENTS.md and the code it plans to change.", "AGENTS.md is quoted above."},
+	"implement":   {"Read AGENTS.md first and follow it", "AGENTS.md is quoted above, as on the base branch: follow it"},
+	"review":      {"Read AGENTS.md for the rules", "AGENTS.md, quoted above, holds the rules"},
+	"verify":      {"Read AGENTS.md first and follow it", "AGENTS.md is quoted above, as on the base branch: follow it"},
+	"triage":      {"Read AGENTS.md, the code and the docs", "AGENTS.md is quoted above. Read the code and the docs"},
+	"spec":        {"Read AGENTS.md, the code and the docs", "AGENTS.md is quoted above. Read the code and the docs"},
+	"spec-review": {"Read AGENTS.md and the code it plans to change.", "AGENTS.md is quoted above. Read the code"},
 	"score":       {"", ""},
 }
 
@@ -160,7 +160,7 @@ func TestLeanRunQuotesAGENTSFromTheBase(t *testing.T) {
 	job.Approach, job.Issue, job.Goal = model.ApproachLean, 7, "Add a cart."
 	agent := &promptAgent{reply: `{"verdict": "approve", "summary": "ok"}`}
 	Run(ctx, job, agent, t.TempDir())
-	if !strings.Contains(agent.prompt, "Read AGENTS.md first.") {
+	if !strings.Contains(agent.prompt, "Read AGENTS.md first and follow it.") {
 		t.Errorf("a lean verifier on a base without AGENTS.md isn't asked to read it:\n%s", agent.prompt)
 	}
 }
