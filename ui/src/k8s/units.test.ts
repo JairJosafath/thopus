@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { LiveUnitWriter, STALE_APPROVAL, checksPatch, retryPatch, standardAnswerPatch, taskManifest } from './units'
 import type { Crew } from './types'
+import { benchmarkManifest, emptyBenchmarkForm } from '../model/benchmarkForm'
 
 function respond(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -145,6 +146,25 @@ describe('LiveUnitWriter', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(taskManifest('webshop', 'orders-api', crew, 'Add paging')),
+    })
+  })
+
+  it('creates the Benchmark the form made and resolves to its name (#559)', async () => {
+    const fetchImpl = vi.fn(async () => respond(201, { metadata: { name: 'orders-api-b4n7q' } }))
+    const bench = benchmarkManifest('webshop', 'orders-api', 'a'.repeat(40), {
+      ...emptyBenchmarkForm(),
+      variants: [
+        { implementer: 'claude', reviewer: '', verifier: '' },
+        { implementer: 'claude-lean', reviewer: 'reviewer-lean', verifier: '' },
+      ],
+      goals: ['Add paging'],
+      budgetUSD: '20',
+    })
+    expect(await new LiveUnitWriter('k8s', fetchImpl).startBenchmark(bench)).toBe('orders-api-b4n7q')
+    expect(fetchImpl).toHaveBeenCalledWith('k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/benchmarks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(bench),
     })
   })
 

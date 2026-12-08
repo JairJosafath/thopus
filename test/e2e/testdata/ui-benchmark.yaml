@@ -1,0 +1,26 @@
+# The Benchmark the Unit page's "Start a Benchmark" form makes (#559), named as
+# the API server would name it: ui/src/model/benchmarkForm.test.ts holds the
+# form's output to this file, and make validate-yaml holds this file to the
+# Benchmark CRD. JSON, which is YAML, so the UI's test reads it without a parser.
+{
+  "apiVersion": "factory.thopus.io/v1beta1",
+  "kind": "Benchmark",
+  "metadata": { "name": "orders-api-b4n7q", "namespace": "webshop" },
+  "spec": {
+    "unitRef": { "name": "orders-api" },
+    "base": "0123456789abcdef0123456789abcdef01234567",
+    "goals": [{ "goal": "Add pagination to GET /orders" }, { "issue": 12 }],
+    "variants": [
+      { "name": "claude", "implementerRef": { "name": "claude" } },
+      {
+        "name": "claude-lean",
+        "implementerRef": { "name": "claude-lean" },
+        "reviewerRef": { "name": "reviewer-lean" },
+        "verifierRef": { "name": "verifier" }
+      }
+    ],
+    "repetitions": 3,
+    "parallel": 2,
+    "budgetUSD": 20
+  }
+}

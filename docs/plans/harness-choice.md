@@ -406,6 +406,27 @@ Benchmark.
     - **Tests.** `make ui-test`: the form's model and the server's
       allowlist tests. Tier 4 isn't needed: the CRD's CEL already refuses
       a bad Benchmark, and tier 2 holds the form's output against the CRD.
+    - **Status: done** (#559).
+      - **The base** is the Unit's `status.checks.commit`, the commit of
+        the latest CI result on main, which the operator reads from main's
+        head. A Unit that reports none (no Standard) gets no form, and a
+        sentence saying why: the page never sends a branch, and the server
+        refuses anything but 40 lowercase hex.
+      - **Variants** are named after their implementer (lowercased, cut to
+        16 characters, made unique with `-2`), so the form has no name to
+        type and the CRD's pattern always holds. The pickers list the
+        Unit's namespace's Agents with their harness and model.
+      - **Goals** are one box each, up to ten: `12` or `#12` is that issue,
+        anything else the goal in words; blank boxes are dropped.
+      - **No Scorers.** The issue names no Scorer, and the allowlist takes
+        only the fields it names, so `scorerRefs` is refused. A Benchmark
+        to be judged by Scorers is still `kubectl apply`.
+      - **The form judges nothing:** a missing implementer, no goal or a
+        budget that is not a whole number goes as it is (the budget left
+        out), and the server's or the CRD's refusal shows.
+      - **Tier 2:** `test/e2e/testdata/ui-benchmark.yaml` is what the form
+        makes from a filled-in form (`benchmarkForm.test.ts` holds the two
+        equal), and `make validate-yaml` holds it to the CRD.
 
 **Order and what runs in parallel.**
 

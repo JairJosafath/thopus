@@ -1917,6 +1917,7 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
+| Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and makes or changes none |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
 
 Over `kubectl port-forward` the writes are the UI ServiceAccount's. Behind an
@@ -1924,7 +1925,9 @@ Ingress a person signs in with OIDC (code flow with PKCE) and every write
 impersonates them, with prefixed names and groups, so the cluster's RBAC
 decides; the chart refuses actions behind an Ingress without OIDC. The browser
 never sees a token. Out of reach: deletes, Secrets, the Git host and editing
-the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)).
+the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)), Agents
+included: a Benchmark started from the UI compares Agents someone applied
+([plans/harness-choice.md](plans/harness-choice.md), decision 10).
 
 ## Chat: the factory in chat
 

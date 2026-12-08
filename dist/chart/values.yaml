@@ -483,7 +483,8 @@ ui:
 
   ## The UI's actions (docs/design.md, UI actions): with enabled, the UI also
   ## sets a Problem's and a Crew's settings, re-runs a failed release, retries a
-  ## Unit's scaffold, makes a Task from a goal and bumps a Standard's ref.
+  ## Unit's scaffold, makes a Task from a goal, starts a Benchmark of existing
+  ## Agents and bumps a Standard's ref.
   ## Off, it only makes a Problem, adds a prompt to one and pauses or resumes it.
   ## Over port-forward (allowedHosts empty) the UI's ServiceAccount makes the
   ## writes, through ClusterRole <release>-ui-actions. With allowedHosts the
