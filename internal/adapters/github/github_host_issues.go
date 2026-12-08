@@ -220,7 +220,7 @@ func (h *host) ListClosedIssues(ctx context.Context, repo ports.Repository, limi
 	}
 	path := h.repoPath(repo) + "/issues"
 	query := url.Values{queryState: {stateClosed}, "sort": {"created"}, "direction": {"desc"},
-		"per_page": {strconv.Itoa(min(limit, 100))}, "page": {"1"}}
+		"per_page": {strconv.Itoa(min(limit, 100))}}
 	status, data, err := h.do(ctx, http.MethodGet, path+"?"+query.Encode(), nil)
 	if err != nil {
 		return nil, err

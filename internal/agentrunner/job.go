@@ -307,6 +307,22 @@ func parseCriteria(criteria string) ([]string, error) {
 	return out, nil
 }
 
+// parseLists reads the run's JSON lists into job: the test environments it
+// leased and a triager's other issues; none when unset.
+func parseLists(getenv func(string) string, job *Job) error {
+	if envs := getenv(EnvEnvironments); envs != "" {
+		if err := json.Unmarshal([]byte(envs), &job.Environments); err != nil {
+			return fmt.Errorf("%s is not a JSON array of test environments: %w", EnvEnvironments, err)
+		}
+	}
+	if issues := getenv(EnvIssues); issues != "" {
+		if err := json.Unmarshal([]byte(issues), &job.Issues); err != nil {
+			return fmt.Errorf("%s is not a JSON array of issues: %w", EnvIssues, err)
+		}
+	}
+	return nil
+}
+
 // JobFromEnv reads a Job from environment variables.
 func JobFromEnv(getenv func(string) string) (Job, error) {
 	job := Job{
@@ -391,15 +407,8 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		return Job{}, err
 	}
 	job.Criteria = criteria
-	if envs := getenv(EnvEnvironments); envs != "" {
-		if err := json.Unmarshal([]byte(envs), &job.Environments); err != nil {
-			return Job{}, fmt.Errorf("%s is not a JSON array of test environments: %w", EnvEnvironments, err)
-		}
-	}
-	if issues := getenv(EnvIssues); issues != "" {
-		if err := json.Unmarshal([]byte(issues), &job.Issues); err != nil {
-			return Job{}, fmt.Errorf("%s is not a JSON array of issues: %w", EnvIssues, err)
-		}
+	if err := parseLists(getenv, &job); err != nil {
+		return Job{}, err
 	}
 	job.CheckCommand = strings.Fields(getenv(EnvCheckCommand))
 	if len(job.CheckCommand) == 0 {
