@@ -17,7 +17,8 @@ import { hrefFor, UrlContext, type UrlState } from '../lib/hooks'
 import { plural } from '../model/describe'
 import { hasPage } from '../model/lifecycle'
 import { loopStages, selectedStage, type LoopInput, type LoopItem, type LoopStage, type StageKey } from '../model/loop'
-import { PHASES, stageDetail, stageTone, TASK_STAGES, waitingOnPerson } from '../model/loopRail'
+import { decisions, waitingLine } from '../model/decisions'
+import { PHASES, stageDetail, stageTone, TASK_STAGES } from '../model/loopRail'
 import {
   AgentIcon,
   ChevronRightIcon,
@@ -59,7 +60,9 @@ export function LoopArea({
   // Selecting a stage keeps it in the address without a history entry, as a tab does.
   const select = (key: StageKey) => (url ? url[1]({ tab: key }, true) : setOwn(key))
   const inFlight = stages.reduce((sum, s) => sum + s.count, 0)
-  const waiting = waitingOnPerson(stages)
+  // What waits on a person in the project, as Needs you counts it (decisions.ts, #568), not only the two
+  // review points the rail draws.
+  const waiting = decisions(data).length
   // The selected stage's tile and chip in view, where the rail or the chips scroll.
   const area = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -74,7 +77,7 @@ export function LoopArea({
           <h1 className="area-title">Loop</h1>
           <p className="area-caption">
             {title}, from an idea or a bug to a monitored release, as the resources say it · {inFlight} in flight
-            {waiting ? ` · ${waiting} wait${waiting === 1 ? 's' : ''} on you` : ''}
+            {waiting ? ` · ${waitingLine(waiting)}` : ''}
           </p>
         </div>
       </header>

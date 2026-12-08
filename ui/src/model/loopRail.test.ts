@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { demoStory } from '../demo/fixture'
 import { loopStages, type LoopItem, type LoopStage, type StageKey } from './loop'
-import { PHASES, stageDetail, stageTone, waitingOnPerson } from './loopRail'
+import { PHASES, stageDetail, stageTone } from './loopRail'
 
 const item = (trouble?: boolean): LoopItem => ({
   key: 'k',
@@ -48,14 +47,5 @@ describe('the rail', () => {
   it.each(cases)('%s', (_, s, tone, detail) => {
     expect(stageTone(s)).toBe(tone)
     expect(stageDetail(s)).toBe(detail)
-  })
-
-  it('counts what waits on a person over the two review points', () => {
-    const stages = loopStages(demoStory(Date.parse('2026-06-01T12:00:00Z')))
-    const want = stages
-      .filter((s) => s.key === 'specReview' || s.key === 'productReview')
-      .reduce((n, s) => n + s.count, 0)
-    expect(waitingOnPerson(stages)).toBe(want)
-    expect(waitingOnPerson(stages)).toBeGreaterThan(0)
   })
 })
