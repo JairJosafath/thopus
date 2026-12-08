@@ -208,31 +208,31 @@ describe('the Problem page’s units and context (#505)', () => {
   it('groups its units by repository, each with its folder and what it uses', () => {
     const html = page({ otab: 'units' })
     expect(html).toContain('aria-labelledby="repo-webshop"')
-    expect(html).toMatch(/data-unit="orders-api".*?orders-api\/.*?Uses.*?inventory-api.*?another Problem’s/s)
+    expect(html).toMatch(/data-unit="orders-api".*?orders-api\/.*?Uses.*?inventory-api.*?another app’s/s)
     expect(html).toMatch(/data-unit="order-worker".*?ships inside its releases/s)
     expect(html).toContain('Open in Git')
   })
 
   it('draws its context as a graph: a node per file of any kind and per unit it names', () => {
     const html = page({ otab: 'context' })
-    expect(html).toContain('aria-label="The context of Problem webshop, as a graph"')
+    expect(html).toContain('aria-label="What thopus knows about webshop, as a graph"')
     for (const node of [
       'Actor customer',
       'Concept cart',
       'Regulation gdpr',
-      'Unit orders-api',
+      'Part orders-api',
       'Lesson cart-api-first',
     ])
       expect(html).toContain(`title="${node}"`)
     expect(html).toMatch(/data-node="file:warehouse"[^>]*>.*?ExternalSystem.*?warehouse/s)
-    expect(html).toContain('The context as a list')
+    expect(html).toContain('What thopus knows, as a list')
     // Nothing selected: no panel beside it.
     expect(html).not.toContain('Clear the selection')
   })
 
   it('lists the selected node’s links beside the graph, a unit’s with its page', () => {
     const unit = page({ otab: 'context', node: 'unit:storefront' })
-    expect(unit).toMatch(/aria-pressed="true"[^>]*title="Unit storefront"/)
+    expect(unit).toMatch(/aria-pressed="true"[^>]*title="Part storefront"/)
     expect(unit).toContain('Named by')
     expect(unit).toContain('Open its page')
     const file = page({ otab: 'context', node: 'file:cart' })
@@ -250,7 +250,7 @@ describe('the Problem page’s units and context (#505)', () => {
         writer,
       }),
     )
-    expect(html).toContain('A hand-written Problem has no planner, so no context.')
-    expect(html).toContain('No units yet: they are written by hand.')
+    expect(html).toContain('A hand-written app has no planner, so thopus knows nothing of it.')
+    expect(html).toContain('No parts yet: they are written by hand.')
   })
 })

@@ -35,7 +35,7 @@ import {
   type Place,
   type Role,
 } from '../model/roles'
-import { WORDS } from '../model/words'
+import { capitalized, kindWord, WORDS } from '../model/words'
 import { absoluteTime, formatDuration } from '../model/format'
 import type { PaletteCommand, PaletteItem } from '../model/search'
 import { aboutLinks, type Versions } from '../model/versions'
@@ -186,6 +186,10 @@ export function Shell({
   usePaletteShortcut(() => setPaletteOpen(true))
 
   const object = url.kind && url.name ? { ns: url.ns, kind: url.kind, name: url.name } : undefined
+  // The idea owner reads a Problem as an app (#570): the breadcrumb and the drawer say so, outside Advanced mode.
+  const objectWord = object && prefs.role === 'owner' && !advanced ? kindWord(object.kind) : undefined
+  const objectKind = objectWord ? capitalized(objectWord) : object?.kind
+  const objectLabel = object ? `${objectKind} ${object.name}` : ''
   const fullPage = Boolean(object && url.full)
   const collapsed = !phone && prefs.sidebar === 'collapsed'
   const scope = fullPage ? object!.ns : inNamespace(area) ? namespace : area === 'about' ? undefined : ''
@@ -340,7 +344,7 @@ export function Shell({
             area={area}
             label={placeLabel(prefs.role, advanced, area, url.tab)}
             project={projectTitle}
-            object={fullPage ? object : undefined}
+            object={fullPage && object ? { ...object, kind: objectKind ?? object.kind } : undefined}
           />
           <div className="topbar-tools">
             {url.demo ? <DemoChip /> : null}
@@ -362,7 +366,7 @@ export function Shell({
         <Drawer
           open
           onClose={closeObject}
-          label={`${object.kind} ${object.name}`}
+          label={objectLabel}
           contentKey={`${object.ns}/${object.kind}/${object.name}`}
           actions={
             <ButtonLink

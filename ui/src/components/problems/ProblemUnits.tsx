@@ -81,7 +81,7 @@ function UnitItem({
                   <li key={u.unit}>
                     <UnitLink name={u.unit} href={u.inProblem ? unitHref(u.unit) : undefined} />
                     {u.bundles ? <span className="muted small"> · ships inside its releases</span> : null}
-                    {u.inProblem ? null : <span className="muted small"> · another Problem’s</span>}
+                    {u.inProblem ? null : <span className="muted small"> · another app’s</span>}
                   </li>
                 ))}
               </ul>
@@ -153,9 +153,9 @@ export function ProblemUnits({
 }) {
   if (!groups.length) {
     return (
-      <section className="panel" aria-label="Its units">
+      <section className="panel" aria-label="Its parts">
         <p className="muted">
-          {handWritten ? 'No units yet: they are written by hand.' : 'No units yet: its planner makes them.'}
+          {handWritten ? 'No parts yet: they are written by hand.' : 'No parts yet: its planner makes them.'}
         </p>
       </section>
     )
@@ -164,8 +164,8 @@ export function ProblemUnits({
   return (
     <div className="repo-groups">
       <p className="view-caption">
-        {count} {count === 1 ? 'unit' : 'units'} in {groups.length}{' '}
-        {groups.length === 1 ? 'repository' : 'repositories'}. Units that share a repository share its stack, each in
+        {count} {count === 1 ? 'part' : 'parts'} in {groups.length}{' '}
+        {groups.length === 1 ? 'repository' : 'repositories'}. Parts that share a repository share its stack, each in
         its own folder.
       </p>
       <ReadTroubles troubles={sessionTroubles} />
@@ -177,7 +177,7 @@ export function ProblemUnits({
               <span className="mono">{g.repository}</span>
             </h2>
             <span className="repo-group-count">
-              {g.units.length} {g.units.length === 1 ? 'unit' : 'units'}
+              {g.units.length} {g.units.length === 1 ? 'part' : 'parts'}
             </span>
             {g.url ? (
               <a className="repo-group-link" href={g.url} target="_blank" rel="noreferrer">

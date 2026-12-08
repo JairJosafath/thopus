@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import './app.css'
 import { Problems } from './components/Problems'
+import { MyApps } from './components/MyApps'
 import { AgentsArea, CostArea, HealthArea } from './components/Operator'
 import { PlusIcon } from './components/icons'
 import { LoopArea } from './components/Loop'
@@ -59,6 +60,7 @@ import { needs } from './model/needs'
 import { projectNeeds } from './model/overview'
 import { chatOf } from './model/chat'
 import { compareText } from './model/order'
+import { capitalized, KIND_WORDS } from './model/words'
 import { Button } from './components/ui/kit'
 
 /**
@@ -201,7 +203,14 @@ export default function App() {
   )
 
   const project = data.project
-  const pageTitle = `${objectPage ? `${url.kind} ${url.name}` : placeLabel(prefs.role, advanced, area, url.tab)}${demo ? ' (demo)' : ''} · thopus`
+  // The idea owner reads apps, not Problems (#570): My apps is their home and a Problem's page their app page,
+  // until Advanced mode shows the Problem's full page.
+  const ownerViews = role === 'owner' && !advanced
+  const objectTitle =
+    ownerViews && url.kind === 'Problem'
+      ? `${capitalized(KIND_WORDS.Problem.one)} ${url.name}`
+      : `${url.kind} ${url.name}`
+  const pageTitle = `${objectPage ? objectTitle : placeLabel(prefs.role, advanced, area, url.tab)}${demo ? ' (demo)' : ''} · thopus`
   useEffect(() => {
     document.title = pageTitle
   }, [pageTitle])
@@ -255,8 +264,9 @@ export default function App() {
   const searchLoading =
     (!factory.connection.loaded && !factory.connection.troubles.length) ||
     (storyView && Boolean(namespace) && !story.connection.loaded && !story.connection.troubles.length)
+  // My apps has its own primary action, New idea: the top bar's would be a second.
   const primaryAction =
-    canCreateProblem && inNamespace(area) ? (
+    canCreateProblem && inNamespace(area) && !(role === 'owner' && area === 'problems') ? (
       // Secondary and small, as the UX review's R-007 has it: Primary is the view's own decision.
       <Button
         variant="secondary"
@@ -380,16 +390,30 @@ export default function App() {
         ) : (
           (projectsFailed ??
           (namespace ? (
-            <Problems
-              problems={data.problems}
-              canCreate={Boolean(data.project)}
-              onNewProblem={openNewProblem}
-              agents={data.agents}
-              pageHref={(name) => pageHref(namespace, 'Problem', name)!}
-              decisions={storyDecisions}
-              loaded={readOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
-              troubles={troublesOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
-            />
+            role === 'owner' ? (
+              <MyApps
+                problems={data.problems}
+                decisions={storyDecisions}
+                units={data.units}
+                tasks={data.tasks}
+                canCreate={Boolean(data.project)}
+                onNewIdea={openNewProblem}
+                pageHref={(name) => pageHref(namespace, 'Problem', name)!}
+                loaded={readOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
+                troubles={troublesOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
+              />
+            ) : (
+              <Problems
+                problems={data.problems}
+                canCreate={Boolean(data.project)}
+                onNewProblem={openNewProblem}
+                agents={data.agents}
+                pageHref={(name) => pageHref(namespace, 'Problem', name)!}
+                decisions={storyDecisions}
+                loaded={readOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
+                troubles={troublesOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
+              />
+            )
           ) : (
             <div className="placeholder" role="status">
               Loading the projects…
@@ -455,6 +479,7 @@ export default function App() {
             unitWriter={UNIT_WRITER}
             crewWriter={CREW_WRITER}
             standardWriter={STANDARD_WRITER}
+            appPage={ownerViews}
           />
         ) : undefined
       }

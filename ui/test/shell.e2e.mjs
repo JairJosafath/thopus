@@ -158,7 +158,7 @@ describe('the shell', () => {
 
   it('opens an object in the drawer over the area, full width on request, and Esc leaves the area', async () => {
     await page.goto(`${base}/?area=agents&tab=work&ns=${namespace}&kind=Unit&name=orders-api`)
-    const drawer = page.getByRole('dialog', { name: 'Unit orders-api' })
+    const drawer = page.getByRole('dialog', { name: 'Part orders-api' })
     await drawer.getByRole('heading', { name: 'orders-api' }).waitFor({ timeout: 10000 })
     // The area stays behind it, and current.
     assert.equal(await currentLabel(), 'Agents & models')
@@ -412,7 +412,7 @@ describe('the shell', () => {
 
     // Context: a node per file of any kind; selecting one lists its links, and a Unit's opens its page.
     await problem.getByRole('tab', { name: /^Context/ }).click()
-    const graph = problem.getByRole('group', { name: 'The context of Problem webshop, as a graph' })
+    const graph = problem.getByRole('group', { name: 'What thopus knows about webshop, as a graph' })
     await graph.waitFor({ timeout: 10000 })
     await graph.getByRole('button', { name: 'Regulation gdpr', exact: true }).waitFor()
     await graph.getByRole('button', { name: 'Concept cart', exact: true }).click()
@@ -420,14 +420,14 @@ describe('the shell', () => {
     await details.getByText('reserves').waitFor({ timeout: 5000 })
     assert.equal(new URL(page.url()).searchParams.get('node'), 'file:cart')
     await details.getByRole('button', { name: 'orders-api', exact: true }).click()
-    const unitDetails = problem.getByRole('complementary', { name: 'Unit orders-api' })
+    const unitDetails = problem.getByRole('complementary', { name: 'Part orders-api' })
     await unitDetails.getByRole('link', { name: 'Open its page' }).click()
     const unit = page.getByRole('region', { name: 'Unit orders-api', exact: true })
     await unit.waitFor({ timeout: 10000 })
 
     // The Unit's page links back to its node in the graph.
     await unit.getByRole('link', { name: 'See it in webshop’s context' }).click()
-    await graph.getByRole('button', { name: 'Unit orders-api', pressed: true }).waitFor({ timeout: 10000 })
+    await graph.getByRole('button', { name: 'Part orders-api', pressed: true }).waitFor({ timeout: 10000 })
     if (process.env.THOPUS_UI_SHOTS) {
       await page.waitForTimeout(300)
       await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-problem-context.png') })

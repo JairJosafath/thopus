@@ -2,9 +2,10 @@
 // and 9; #567). Three people use thopus: the idea owner, the approver and the
 // operator. Each has a sidebar list of its own places and a home, the first of
 // them. Anyone picks any role (D6): it is a browser preference, like the theme.
-// Until the homes are built (#569, #570), each place is one of today's areas,
-// with a tab where the place is one of an area's tabs; the operator's are
-// areas of their own (#571).
+// Each place is one of today's areas, with a tab where the place is one of an
+// area's tabs: the idea owner's My apps is the Problems area, drawn for that
+// role (#570); the approver's Decisions is Needs you until #569 builds it; the
+// operator's are areas of their own (#571).
 
 import { AREAS, GROUP_LABELS, areaLabel, type Area, type AreaGroup } from './areas'
 import { WORDS } from './words'

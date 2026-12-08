@@ -39,7 +39,7 @@ function Legend({ graph }: { graph: Graph }) {
         return (
           <li key={c.kind} className={`ctx-legend-item ${toneClass({ unit: c.unit, tone })}`}>
             <span className="ctx-swatch" aria-hidden="true" />
-            {c.unit ? 'Units' : c.kind} <span className="ctx-legend-count">{c.count}</span>
+            {c.unit ? 'Parts' : c.kind} <span className="ctx-legend-count">{c.count}</span>
           </li>
         )
       })}
@@ -53,7 +53,7 @@ function Legend({ graph }: { graph: Graph }) {
         <svg width="28" height="8" aria-hidden="true">
           <line x1="0" y1="4" x2="28" y2="4" className="ctx-edge ctx-edge-names" />
         </svg>
-        names the unit
+        names the part
       </li>
     </ul>
   )
@@ -78,19 +78,19 @@ function Details({
       <button type="button" className="link-button mono" onClick={() => onSelect(other.id)}>
         {other.name}
       </button>
-      <span className="muted small"> · {other.unit ? 'Unit' : other.kind}</span>
+      <span className="muted small"> · {other.unit ? 'Part' : other.kind}</span>
     </li>
   )
   return (
-    <aside className="panel ctx-details" aria-label={`${node.kind} ${node.name}`}>
+    <aside className="panel ctx-details" aria-label={`${node.unit ? 'Part' : node.kind} ${node.name}`}>
       <div className="ctx-details-head">
-        <span className={`ctx-kind-chip ${toneClass(node)}`}>{node.unit ? 'Unit' : node.kind}</span>
+        <span className={`ctx-kind-chip ${toneClass(node)}`}>{node.unit ? 'Part' : node.kind}</span>
         <h3 className="ctx-details-name mono">{node.name}</h3>
       </div>
       <p className="muted small">
         {node.unit
-          ? 'A unit of this Problem: its agents get the context files that name it, and what those link to.'
-          : `context/${node.name}.md, in the Problem’s repository.`}
+          ? 'A part of this app: its agents get the context files that name it, and what those link to.'
+          : `context/${node.name}.md, in the app’s repository.`}
       </p>
       {href ? (
         <p>
@@ -143,12 +143,12 @@ export function ContextGraph({
   const repo = problem.status?.repositoryURL
   if (!graph.nodes.length) {
     return (
-      <section className="panel" aria-label="The context">
-        <h2 className="object-section">The context</h2>
+      <section className="panel" aria-label="What thopus knows">
+        <h2 className="object-section">What thopus knows</h2>
         <p className="muted">
           {problem.spec.idea
-            ? 'No context yet: its planner writes it, a file per thing it learns about the problem, and agents get the part that names their unit.'
-            : 'A hand-written Problem has no planner, so no context.'}
+            ? 'Nothing yet: its planner writes it down, a file per thing it learns about the app, and agents get the files that name their part.'
+            : 'A hand-written app has no planner, so thopus knows nothing of it.'}
         </p>
       </section>
     )
@@ -174,7 +174,7 @@ export function ContextGraph({
         <p className="view-caption">
           {graph.shown} context {graph.shown === 1 ? 'file' : 'files'} of {kinds} {kinds === 1 ? 'kind' : 'kinds'}
           {graph.total > graph.shown ? `, of ${graph.total} in all` : ''}. A kind is any word its planner writes; agents
-          get the files that name their unit and what those link to. Select a node for its links.
+          get the files that name their part and what those link to. Select a node for its links.
         </p>
         {repo ? (
           <a className="repo-group-link" href={repo} target="_blank" rel="noreferrer">
@@ -192,7 +192,7 @@ export function ContextGraph({
             className="ctx-plane"
             style={{ width: graph.width + 64, height: graph.height }}
             role="group"
-            aria-label={`The context of Problem ${problem.metadata.name}, as a graph`}
+            aria-label={`What thopus knows about ${problem.metadata.name}, as a graph`}
           >
             <svg className="ctx-svg" width={graph.width + 64} height={graph.height} aria-hidden="true">
               {graph.columns.map((c, i) =>
@@ -269,12 +269,12 @@ export function ContextGraph({
                   className={cls}
                   style={{ left: n.x, top: n.y, width: NODE_W, height: NODE_H }}
                   aria-pressed={n.id === selected}
-                  title={`${n.unit ? 'Unit' : n.kind} ${n.name}`}
+                  title={`${n.unit ? 'Part' : n.kind} ${n.name}`}
                   onClick={() => onSelect(selected === n.id ? undefined : n.id)}
                   onKeyDown={onKey}
                   data-node={n.id}
                 >
-                  <span className="ctx-node-kind">{n.unit ? 'Unit' : n.kind}</span>{' '}
+                  <span className="ctx-node-kind">{n.unit ? 'Part' : n.kind}</span>{' '}
                   <span className="ctx-node-name mono">{n.name}</span>
                 </button>
               )
@@ -284,7 +284,7 @@ export function ContextGraph({
         {node ? <Details graph={graph} node={node} unitHref={unitHref} onSelect={onSelect} /> : null}
       </div>
       <details className="ctx-list">
-        <summary>The context as a list</summary>
+        <summary>What thopus knows, as a list</summary>
         <ul>
           {graph.nodes
             .filter((n) => !n.unit)

@@ -1,0 +1,237 @@
+/* The idea owner's views (#570): My apps (MyApps.tsx) and the app page (objects/AppPage.tsx). */
+
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-card {
+  display: grid;
+  min-width: 0;
+}
+
+/* The whole card is a link to the app's page. */
+.app-card-link {
+  display: grid;
+  align-content: start;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-16);
+  color: var(--text-primary);
+  text-decoration: none;
+  border-radius: var(--radius-lg);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.app-card-link:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.app-card-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.app-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.app-card-name {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--type-title-s);
+  letter-spacing: var(--type-title-s-tracking);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-card-link:hover .app-card-name {
+  text-decoration: underline;
+}
+
+.app-card-head .badge {
+  flex: none;
+}
+
+/* What it does now and what that means, in three lines at most. */
+.app-card-now {
+  display: -webkit-box;
+  overflow: hidden;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.app-card-now strong {
+  font: var(--type-body-s-strong);
+  color: var(--text-primary);
+}
+
+.app-card-next,
+.app-next {
+  font: var(--type-body-s);
+  color: var(--text-primary);
+}
+
+/* What waits on the owner stands out in the waiting tone. */
+.app-card-next-yours,
+.app-next-yours {
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--status-waiting-bg);
+  color: var(--status-waiting-fg);
+}
+
+.app-card-label {
+  margin-right: var(--space-4);
+  font: var(--type-overline);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+}
+
+.app-card-cost,
+.app-cost {
+  font: var(--type-caption);
+  color: var(--text-muted);
+}
+
+.apps-empty {
+  max-width: 60ch;
+}
+
+/* The app page's head: the breadcrumb, the name with Pause, then the story in three lines. */
+.app-head {
+  display: grid;
+  gap: var(--space-8);
+  margin-bottom: var(--space-16);
+}
+
+.app-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+}
+
+.app-status {
+  max-width: 80ch;
+  margin: 0;
+  font: var(--type-body-m);
+  color: var(--text-secondary);
+}
+
+.app-status strong {
+  font: var(--type-body-m-strong);
+  color: var(--text-primary);
+}
+
+.app-next,
+.app-cost {
+  margin: 0;
+}
+
+.app-next {
+  justify-self: start;
+  max-width: 80ch;
+}
+
+/* The Story tab: what waits on the owner, the prompt field, the story so far. */
+.app-story {
+  display: grid;
+  gap: var(--space-16);
+  max-width: 880px;
+}
+
+.app-pinned {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border: 1px solid color-mix(in srgb, var(--status-waiting-fg) 45%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--status-waiting-bg);
+  color: var(--text-primary);
+}
+
+.app-pinned-all {
+  margin-left: auto;
+  font: var(--type-body-s-strong);
+}
+
+.app-decision {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.app-decision p {
+  margin: 0;
+}
+
+.app-risk {
+  margin-right: var(--space-8);
+}
+
+.app-evidence {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  font: var(--type-body-s);
+}
+
+.app-evidence div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+}
+
+.app-evidence dt {
+  color: var(--text-secondary);
+}
+
+.app-evidence dd {
+  margin: 0;
+}
+
+.app-rounds {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-round {
+  padding-left: var(--space-12);
+  border-left: 2px solid var(--border-default);
+  font: var(--type-body-s);
+}
+
+.app-round-waiting {
+  border-left-color: var(--status-waiting-fg);
+}
+
+.app-round-error {
+  border-left-color: var(--status-error-fg);
+}
+
+.app-round-ok {
+  border-left-color: var(--status-ok-fg);
+}
+
+.app-idea {
+  margin: var(--space-12) 0 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
