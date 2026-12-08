@@ -371,6 +371,7 @@ export function demoStory(now: number): StoryData {
         description: 'Implements one issue at a time, test first, until make check passes.',
         image: 'thopus/agent-python:dev',
         harness: 'claude-code',
+        approach: 'default',
         model: 'claude-sonnet-5-5',
         maxRounds: 3,
         sessionTokenLimit: 130_000,
@@ -386,6 +387,42 @@ export function demoStory(now: number): StoryData {
         description: 'Reviews each round against the issue’s acceptance criteria and the Standard’s checklist.',
         image: 'thopus/agent-python:dev',
         harness: 'claude-code',
+        approach: 'default',
+        model: 'claude-opus-5-5',
+        maxRounds: 3,
+        sessionTokenLimit: 130_000,
+        timeoutMinutes: 45,
+      },
+    },
+    // The lean pair the approaches Benchmark compares (config/samples/webshop/benchmark-approaches.yaml):
+    // the same harness and models, each role offered only its tools (docs/plans/harness-choice.md).
+    {
+      apiVersion: API_VERSION,
+      kind: 'Agent',
+      metadata: meta('implementer-lean', created),
+      spec: {
+        displayName: 'Claude Code, Sonnet (lean implementer)',
+        description:
+          'Implements one issue at a time, test first, until make check passes, with only an implementer’s tools.',
+        image: 'thopus/agent-python:dev',
+        harness: 'claude-code',
+        approach: 'lean',
+        model: 'claude-sonnet-5-5',
+        maxRounds: 3,
+        sessionTokenLimit: 130_000,
+        timeoutMinutes: 90,
+      },
+    },
+    {
+      apiVersion: API_VERSION,
+      kind: 'Agent',
+      metadata: meta('reviewer-lean', created),
+      spec: {
+        displayName: 'Claude Code, Opus (lean reviewer)',
+        description: 'Reviews each round against the issue’s acceptance criteria, with only a reviewer’s tools.',
+        image: 'thopus/agent-python:dev',
+        harness: 'claude-code',
+        approach: 'lean',
         model: 'claude-opus-5-5',
         maxRounds: 3,
         sessionTokenLimit: 130_000,
@@ -393,6 +430,28 @@ export function demoStory(now: number): StoryData {
       },
     },
   ]
+
+  // What a run's first session held before its agent did anything, as Claude Code's
+  // stream-json reported it (docs/plans/harness-choice.md, decision 6).
+  const firstTurn = (firstTurnTokens: number, promptBytes: number, tools: number, mcpServers = 0) => ({
+    firstTurnTokens,
+    promptBytes,
+    tools,
+    mcpServers,
+    harnessVersion: '2.1.333',
+  })
+  const implementerRan = {
+    agent: 'claude-implementer',
+    harness: 'claude-code',
+    model: 'claude-sonnet-5-5',
+    approach: 'default',
+  }
+  const reviewerRan = {
+    agent: 'claude-reviewer',
+    harness: 'claude-code',
+    model: 'claude-opus-5-5',
+    approach: 'default',
+  }
 
   const at = (minutesAgo: number) => ago(minutesAgo * 60)
   const step = (minutesAgo: number, phase: TaskPhase, round: number, reason: string, message = ''): TaskTransition => ({
@@ -477,9 +536,8 @@ export function demoStory(now: number): StoryData {
           round: 1,
           role: 'implement',
           sandbox: 'orders-api-10-r1-implement',
-          agent: 'claude-implementer',
-          harness: 'claude-code',
-          model: 'claude-sonnet-5-5',
+          ...implementerRan,
+          context: firstTurn(31_600, 10_400, 19, 1),
           endedAt: at(126),
           costMilliUSD: 1_090,
           tokens: { input: 6_100, output: 33_000, cacheRead: 1_520_000, cacheWrite: 141_000, largestSession: 88_000 },
@@ -488,6 +546,8 @@ export function demoStory(now: number): StoryData {
           round: 1,
           role: 'review',
           sandbox: 'orders-api-10-r1-review-a1',
+          ...reviewerRan,
+          context: firstTurn(29_700, 6_200, 19, 1),
           endedAt: at(118),
           costMilliUSD: 290,
           tokens: { input: 2_300, output: 8_000, cacheRead: 390_000, cacheWrite: 35_000, largestSession: 41_000 },
@@ -517,9 +577,8 @@ export function demoStory(now: number): StoryData {
           round: 1,
           role: 'implement',
           sandbox: 'orders-api-11-r1-implement',
-          agent: 'claude-implementer',
-          harness: 'claude-code',
-          model: 'claude-sonnet-5-5',
+          ...implementerRan,
+          context: firstTurn(31_200, 9_800, 19, 1),
           endedAt: at(104),
           costMilliUSD: 1_020,
           tokens: { input: 5_000, output: 31_000, cacheRead: 1_500_000, cacheWrite: 130_000, largestSession: 96_000 },
@@ -528,6 +587,8 @@ export function demoStory(now: number): StoryData {
           round: 1,
           role: 'review',
           sandbox: 'orders-api-11-r1-review-a1',
+          ...reviewerRan,
+          context: firstTurn(29_900, 6_600, 19, 1),
           endedAt: at(97),
           costMilliUSD: 360,
           tokens: { input: 2_200, output: 9_000, cacheRead: 480_000, cacheWrite: 40_000, largestSession: 52_000 },
@@ -536,9 +597,8 @@ export function demoStory(now: number): StoryData {
           round: 2,
           role: 'implement',
           sandbox: 'orders-api-11-r2-implement',
-          agent: 'claude-implementer',
-          harness: 'claude-code',
-          model: 'claude-sonnet-5-5',
+          ...implementerRan,
+          context: firstTurn(32_400, 12_900, 19, 1),
           endedAt: at(91),
           costMilliUSD: 1_240,
           tokens: { input: 6_000, output: 34_000, cacheRead: 1_750_000, cacheWrite: 150_000, largestSession: 117_000 },
@@ -547,6 +607,8 @@ export function demoStory(now: number): StoryData {
           round: 2,
           role: 'review',
           sandbox: 'orders-api-11-r2-review-a1',
+          ...reviewerRan,
+          context: firstTurn(30_100, 7_000, 19, 1),
           endedAt: at(85),
           costMilliUSD: 320,
           tokens: { input: 2_000, output: 9_000, cacheRead: 390_000, cacheWrite: 32_000, largestSession: 47_000 },
@@ -829,6 +891,9 @@ export function demoStory(now: number): StoryData {
       { verdict: 'Fail', reason: 'The description lists the endpoint and its fields, but not why.' },
     ]),
   )
+
+  // The approaches Benchmark's pinned commit (config/samples/webshop/benchmark-approaches.yaml).
+  const approachesBase = '5c2d8e0a1b3f4c6d7e8f9a0b1c2d3e4f5a6b7c8d'
 
   // What the Python Standard proposes to the Crews of its Units (#144), as
   // the API server stores it: UTC written into a proposal that names no zone.
@@ -1785,6 +1850,129 @@ export function demoStory(now: number): StoryData {
         ],
         comparison: 'No clear difference at 12 finished runs: the approval rates’ 95% intervals overlap.',
         conditions: [cond('Done', 'True', 'Finished', 'No clear difference at 12 finished runs', at(300))],
+      },
+    },
+    // A finished Benchmark of two approaches (config/samples/webshop/benchmark-approaches.yaml,
+    // docs/plans/harness-choice.md, step 9): the same harness and models, run the default way and lean.
+    {
+      apiVersion: API_VERSION,
+      kind: 'Benchmark',
+      metadata: meta('implementer-approaches', at(420)),
+      spec: {
+        unitRef: { name: 'orders-api' },
+        base: approachesBase,
+        goals: [
+          {
+            goal: 'Add GET /orders/{id}/receipt, returning the order’s lines, totals and payment as JSON, with a test for an order that doesn’t exist.',
+          },
+          { issue: 12 },
+        ],
+        variants: [
+          { name: 'default', implementerRef: { name: 'claude-implementer' }, reviewerRef: { name: 'claude-reviewer' } },
+          { name: 'lean', implementerRef: { name: 'implementer-lean' }, reviewerRef: { name: 'reviewer-lean' } },
+        ],
+        repetitions: 3,
+        scorerRefs: [{ name: 'tests-and-why' }],
+        parallel: 2,
+        budgetUSD: 30,
+      },
+      status: {
+        goals: [
+          'Add GET /orders/{id}/receipt, returning the order’s lines, totals and payment as JSON, with a test for an order that doesn’t exist.',
+          'Issue #12: Show the delivery estimate on an order',
+        ],
+        costMilliUSD: 16_940,
+        variants: [
+          {
+            name: 'default',
+            tasks: 6,
+            finished: 6,
+            approval: { of: 6, percent: 83, low: 44, high: 97 },
+            meanRounds: '1.3',
+            medianMinutes: 29,
+            medianCostMilliUSD: 1_510,
+            minutes: { of: 6, median: 29, low: 21, high: 41 },
+            costMilliUSD: { of: 6, median: 1_510, low: 1_280, high: 2_430 },
+            tokens: { of: 6, median: 2_310_000, low: 1_860_000, high: 3_420_000 },
+            roles: [
+              {
+                role: 'implement',
+                agent: 'claude-implementer',
+                harness: 'claude-code',
+                approach: 'default',
+                model: 'claude-sonnet-5-5',
+                runs: 8,
+                firstTurnTokens: { of: 8, median: 31_500, low: 30_900, high: 32_600 },
+                overheadTokens: 28_800,
+                tokens: { of: 8, median: 1_720_000, low: 1_390_000, high: 2_310_000 },
+              },
+              {
+                role: 'review',
+                agent: 'claude-reviewer',
+                harness: 'claude-code',
+                approach: 'default',
+                model: 'claude-opus-5-5',
+                runs: 8,
+                firstTurnTokens: { of: 8, median: 29_700, low: 29_300, high: 30_400 },
+                overheadTokens: 28_100,
+                tokens: { of: 8, median: 438_000, low: 360_000, high: 520_000 },
+              },
+            ],
+            criteria: [
+              {
+                scorer: 'tests-and-why',
+                criterion: 'The change has a test that fails without it.',
+                rate: { of: 6, percent: 83, low: 44, high: 97 },
+              },
+            ],
+          },
+          {
+            name: 'lean',
+            tasks: 6,
+            finished: 6,
+            approval: { of: 6, percent: 83, low: 44, high: 97 },
+            meanRounds: '1.2',
+            medianMinutes: 26,
+            medianCostMilliUSD: 1_200,
+            minutes: { of: 6, median: 26, low: 19, high: 38 },
+            costMilliUSD: { of: 6, median: 1_200, low: 980, high: 1_950 },
+            tokens: { of: 6, median: 1_640_000, low: 1_290_000, high: 2_480_000 },
+            roles: [
+              {
+                role: 'implement',
+                agent: 'implementer-lean',
+                harness: 'claude-code',
+                approach: 'lean',
+                model: 'claude-sonnet-5-5',
+                runs: 7,
+                firstTurnTokens: { of: 7, median: 14_300, low: 13_800, high: 15_100 },
+                overheadTokens: 8_700,
+                tokens: { of: 7, median: 1_290_000, low: 1_010_000, high: 1_840_000 },
+              },
+              {
+                role: 'review',
+                agent: 'reviewer-lean',
+                harness: 'claude-code',
+                approach: 'lean',
+                model: 'claude-opus-5-5',
+                runs: 7,
+                firstTurnTokens: { of: 7, median: 11_800, low: 11_500, high: 12_300 },
+                overheadTokens: 8_000,
+                tokens: { of: 7, median: 305_000, low: 250_000, high: 372_000 },
+              },
+            ],
+            criteria: [
+              {
+                scorer: 'tests-and-why',
+                criterion: 'The change has a test that fails without it.',
+                rate: { of: 6, percent: 83, low: 44, high: 97 },
+              },
+            ],
+          },
+        ],
+        comparison:
+          "implement's first turn: lean (14300 tokens, 13800 to 15100 tokens) is smaller than default (31500 tokens, 30900 to 32600 tokens); review's first turn: lean (11800 tokens, 11500 to 12300 tokens) is smaller than default (29700 tokens, 29300 to 30400 tokens), their 95% intervals apart.",
+        conditions: [cond('Done', 'True', 'Finished', 'lean’s first turns are smaller than default’s', at(200))],
       },
     },
   ]
