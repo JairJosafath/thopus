@@ -502,7 +502,7 @@ func TestOutsideTools310(t *testing.T) {
 		slices.ContainsFunc(names, func(n string) bool { return strings.Contains(n, "merge") }) {
 		t.Fatalf("tools %v, want %v and no merge", names, want)
 	}
-	var texts []string
+	texts := make([]string, 0, 5)
 	var next outside.NextResult
 	texts = append(texts, call(t, s, "thopus_next", nil, &next))
 	if len(next.Offers) != 1 || next.Offers[0].Task != ours {

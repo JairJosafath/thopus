@@ -16,8 +16,6 @@ limitations under the License.
 
 package model
 
-import ()
-
 // The providers of the Git hosts whose address names one, as a
 // GitProvider's spec.provider spells them.
 const (

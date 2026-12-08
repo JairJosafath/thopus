@@ -78,7 +78,8 @@ func TestObjectsFile(t *testing.T) {
 	}
 	for body, want := range map[string]string{
 		"apiVersion: v1\nkind: List\nitems: []\n": "no Crew",
-		"apiVersion: factory.thopus.io/v1beta1\nkind: Crew\nmetadata:\n  name: c\nspec:\n  unitRef:\n    name: gone\n": "no Unit gone",
+		"apiVersion: factory.thopus.io/v1beta1\nkind: Crew\nmetadata:\n  name: c\n" +
+			"spec:\n  unitRef:\n    name: gone\n": "no Unit gone",
 	} {
 		if err := os.WriteFile(filepath.Join(w.dir, objectsFile), []byte(body), 0o600); err != nil {
 			t.Fatal(err)
