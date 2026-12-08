@@ -85,9 +85,9 @@ describe('the shell with refused reads', () => {
     await shot('ui-states-work-refused.png')
   })
 
-  it('says it in Needs you, which a refused kind may hide items from', async () => {
-    await page.goto(`${base}/?area=needs`)
-    const needs = page.getByRole('region', { name: 'Needs you' })
+  it('says it in Decisions, which a refused kind may hide decisions from', async () => {
+    await page.goto(`${base}/?area=decisions`)
+    const needs = page.getByRole('region', { name: 'Decisions' })
     // The refused reads land one by one: wait for each in the alert, not for its first.
     for (const what of ['tasks', 'sessions', 'crews'])
       await needs

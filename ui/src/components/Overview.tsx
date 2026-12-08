@@ -124,10 +124,10 @@ type Go = (next: Partial<UrlState>) => (e: MouseEvent) => void
 
 /**
  * What waits on you, first and full width (R-009): the oldest few items, each
- * with its look and age, opening its page over Needs you; then Open Needs you.
+ * with its look and age, opening its page over Decisions; then Open Decisions.
  */
 function WaitingStrip({ items, loaded, go }: { items: Need[]; loaded: boolean; go: Go }) {
-  const needsArea = { ...PLACE_ONLY, area: 'needs' as const, tab: undefined }
+  const needsArea = { ...PLACE_ONLY, area: 'decisions' as const, tab: undefined }
   const rest = items.length - STRIP_ITEMS
   return (
     <section
@@ -147,14 +147,14 @@ function WaitingStrip({ items, loaded, go }: { items: Need[]; loaded: boolean; g
           href={hrefFor(needsArea)}
           onClick={go(needsArea)}
         >
-          Open Needs you
+          Open Decisions
         </ButtonLink>
       </div>
       {items.length ? (
         <ul className="overview-waits">
           {items.slice(0, STRIP_ITEMS).map((item) => {
             const look = lookOf(item)
-            const to = { ...PLACE_ONLY, area: 'needs' as const, tab: undefined, ...placeUrl(item.place.to) }
+            const to = { ...PLACE_ONLY, area: 'decisions' as const, tab: undefined, ...placeUrl(item.place.to) }
             return (
               <li key={item.key} className={`overview-wait tone-${look.tone}`} data-need={item.key}>
                 <span className="overview-wait-icon" aria-hidden="true">
@@ -176,7 +176,7 @@ function WaitingStrip({ items, loaded, go }: { items: Need[]; loaded: boolean; g
               </li>
             )
           })}
-          {rest > 0 ? <li className="overview-wait-rest type-caption">and {rest} more in Needs you</li> : null}
+          {rest > 0 ? <li className="overview-wait-rest type-caption">and {rest} more in Decisions</li> : null}
         </ul>
       ) : !loaded ? (
         <p className="overview-clear" role="status">

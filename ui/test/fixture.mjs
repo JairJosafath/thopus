@@ -32,15 +32,18 @@ export async function loadFixture() {
 /**
  * A fake API (test/fakeApi.mjs) holding the demo fixture at `now`, the
  * project and the factory both, and the story the fixture made, for the
- * names a test opens.
+ * names a test opens. `change`, when given, changes the story and the factory
+ * each before they are served (a test's own decisions, #569).
  */
-export async function fixtureApi(now) {
+export async function fixtureApi(now, change) {
   const { demoStory, demoFactory } = await loadFixture()
   const story = demoStory(now)
   const api = fakeApi(story.namespace)
   // Story keys that differ from the plural.
   const PLURAL = { project: RESOURCES.projects }
-  for (const data of [story, demoFactory(now)]) {
+  const factory = demoFactory(now)
+  if (change) for (const data of [story, factory]) change(data)
+  for (const data of [story, factory]) {
     for (const [k, v] of Object.entries(data)) {
       const plural = PLURAL[k] ?? RESOURCES[k] ?? (Object.values(RESOURCES).includes(k) ? k : undefined)
       if (!plural || !v) continue

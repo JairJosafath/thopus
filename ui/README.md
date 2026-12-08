@@ -16,7 +16,7 @@ when not typing: any area, project or object the page watches, by kind, name
 and namespace, and what the page can do there, in groups: Areas, Projects,
 Objects and Actions; in a project's area it searches that project, and Tab
 widens it to all; an action opens its form or the page that confirms it,
-never writing itself) and the areas in groups: _Needs you_, with a count of what
+never writing itself) and the areas in groups: _Decisions_, with a count of what
 waits, and _Overview_; _Build_: Loop, Problems; _Operate_: Health, Agents & models,
 Cost & performance; and at the
 bottom About, Settings and the version running. Its button at the foot folds
@@ -38,7 +38,7 @@ epic #566). At the top of the sidebar, under the project, a role switcher picks
 _Idea owner_, _Approver_ or _Operator_ ([src/model/roles.ts](src/model/roles.ts)).
 Each role has its own sidebar list and lands on its first place, its home,
 mapped onto today's areas until the homes are built: the idea owner's _My apps_
-(Problems), the approver's _Decisions_ (Needs you); the operator's _Health_,
+(Problems), the approver's _Decisions_ (#569); the operator's _Health_,
 _Agents & models_ and _Cost & performance_ are areas of their own (#571). About and Settings stay for all; the other areas
 stay reachable by address and Search or jump, and the breadcrumb and the page's
 title use the role's word for the place. The role is kept in `localStorage`
@@ -76,18 +76,21 @@ Each area fits its summary on a wide screen, in a grid of two or three
 columns that falls to one on a phone; what is more sits in a tab, a fold or
 the drawer. An area's tab, and the stage the Loop shows, are the address's
 `tab=`, changed without a history entry so Back still closes the drawer; an
-object page's tab is `otab=`. What folds (a Needs you group) is remembered in
+object page's tab is `otab=`. What folds (a Decisions group) is remembered in
 this browser.
 
-The page opens on _Needs you_ when it has items, else on the project's
+Without a role the page opens on _Decisions_ when it has items, else on the project's
 _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md), wave 5,
 #495):
 
-- **Needs you**, across all projects, as a queue and a review pane
-  ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md), wave 3). The
-  queue is grouped per project (each group folds, remembered in this browser),
-  with a chip per kind (Problem, Unit, Task, Crew) and its count to show only
-  those: what waits on a
+- **Decisions**, the approver's home (UI v2, step 3, #569;
+  [src/components/Decisions.tsx](src/components/Decisions.tsx) and
+  [src/model/decisionView.ts](src/model/decisionView.ts)), which replaced
+  _Needs you_ (`area=needs` opens it), across all projects, as a queue and a
+  pane. The queue is grouped per app (each group folds, remembered in this
+  browser), with a chip per kind of decision (Questions, Specs, Held changes,
+  Deploys, Suggestions, Failed issues, Preferences, Reshapes, Requests, Other
+  questions, To fix) and its count to show only those: what waits on a
   person, read only from status, one row per decision in
   [src/model/decisions.ts](src/model/decisions.ts) (#568), the list the
   Overview strip, the Loop and a Problem card count too: a
@@ -101,20 +104,28 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   person's approval, failed or runs degraded (with the `kubectl patch` line
   that approves the version waiting), a Task blocked or failed (until a
   newer Task or a round answers it), a Crew that left a release to a person or
-  whose release run failed. A row says what waits, its reason and since when;
-  the pane beside it (a region named _Review_ and the item) says why in the
-  condition's own words, since when, and where it is done: the object's page,
-  a link out, a `kubectl` line to copy, or the answers the UI sends with
-  actions on. Rows hold no buttons. ↑/↓ or j/k move the selection, which a
-  screen reader hears, and Enter opens the object page; below 1024px, a phone
-  included, a row opens the object page instead. With nothing waiting it says
-  _Nothing waits on you_, how many Tasks run and Crews work, and offers _Open
-  Work_ and _New problem_.
+  whose release run failed. A row says what waits in product words and since
+  when, with a chip of its kind (_Production_ for a production deploy, whose
+  row and pane carry an error bar). The pane beside it (a region named
+  _Decide:_ and the title) shows the evidence the resources hold (fields,
+  lists such as a spec's acceptance criteria, links out), then **one primary
+  action** named for what it does and at most one secondary, which link to
+  where it is done today (the Git host's pull request, or the page in the UI
+  where a prompt or, with actions on, a button does it), and says so in
+  words. Approving in place is step 8 (#574). The Standard's files left out
+  keep their take and keep buttons with actions on. Advanced mode adds the
+  resource, the condition's reason and message and the `kubectl` line to
+  copy; without it none shows. Rows hold no buttons. ↑/↓ or j/k move the
+  selection (the address's `tab=`), which a screen reader hears, and Enter
+  opens the decision's page; below 1024px, a phone included, a row opens the
+  pane as a page of its own, which Back or _All decisions_ leaves. With
+  nothing waiting it says _Nothing waits on you_, how much work runs, and
+  offers _See the work in progress_ and _New app_.
 - **Overview** of one project, after Figma's 02 Dashboard: _How <project> is
   doing_, then, first and full width, _Waiting on you_: what in the project
   waits on a person, the oldest four as a strip (each with its look from Needs
-  you and its age, opening its page over _Needs you_), the rest counted, and
-  _Open Needs you_; with nothing waiting it says so. Then Work's headline
+  you and its age, opening its page over _Decisions_), the rest counted, and
+  _Open Decisions_; with nothing waiting it says so. Then Work's headline
   numbers as Metric cards for the project's Tasks (its _Agent slots_ card
   counts the project's running Tasks against the factory's limit); _The loop,
   now_, the Loop's rail with each phase a column of short stage rows, a stage
@@ -134,14 +145,14 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   of the stage a tile selects (`tab=`; it opens on the first review that waits
   on a person and has items, else the first stage with any), linked to their
   object pages or out to the Git host; an item at a person's stage has a
-  _Review_ button that opens its page over _Needs you_. Where the rail does
+  _Review_ button that opens its page over _Decisions_. Where the rail does
   not fit it scrolls a phase at a time, its right edge fading; a narrow one
   stacks the phases; on a phone a row of chips, one per stage, stands in for
   it. The stages: _Idea or bug_ (Problems Pending or
   Planning), _Triage_, _Spec_ (Tasks by `spec.kind` and phase), _Reviewing the
   spec_ (a Spec Task `AwaitingApproval`; person), _Implement_, _Reviewing the
   code_, _Verify_ (Implement Tasks by phase), _Reviewing the product_ (deploys
-  waiting for approval, the same logic as _Needs you_; person), _Ship_ (Crews
+  waiting for approval, the same logic as _Decisions_; person), _Ship_ (Crews
   whose release run is Waiting or Running, deploys on their way) and _Monitor_
   (degraded or failed deploys with the bug the monitor filed, and how many are
   healthy). The two stages that wait on a person are drawn with a person's
@@ -271,7 +282,7 @@ writes it can make.
 Everything updates as the resources change: the browser lists each kind, then
 watches it. The area on screen and the object open over it watch their kinds;
 the work of every project (Tasks, Crews, Units, Sessions, Agents, Problems)
-is watched on every area, for the Needs you count and search.
+is watched on every area, for the Decisions count and search.
 
 ## Run it
 
@@ -512,7 +523,8 @@ src/model/describe.ts   plain-language wording for phases, conditions and times
 src/model/factory.ts    the work: stages, timelines, stats, the board and the agent slots
 src/model/operatorHealth.ts  the operator's homes: Health's sentence, stuck list and healthy line, the slots' one number, the agents' and cost sentences
 src/model/decisions.ts  the one list of what waits on a person, from status, in product words
-src/model/needs.ts      the Needs you items: a view of decisions.ts
+src/model/decisionView.ts  Decisions' view: one primary action per kind, where it is done, groups by app
+src/model/needs.ts      the Overview strip's items: a view of decisions.ts
 src/model/lifecycle.ts  each kind's lifecycle and next step, for the object pages
 src/model/problem.ts      a Problem for display: phase, what it waits for, planned and waiting prompts
 src/model/deploys.ts    a DeployTarget's member, tier, approval and Ready; a Unit's deploys and the approve patch
@@ -599,7 +611,7 @@ the run; `--width <px>` sets the window's width (1440 by default), adding
 
 The end-to-end tests save the pictures in `docs/screenshots/` that show what
 ships: each area (`ui-shell-*.png`), each object page (`ui-object-*.png`),
-_Needs you_, the version line with and without a skew, the actions' dialogs and
+_Decisions_ (`ui-decisions*.png`), the version line with and without a skew, the actions' dialogs and
 the refused reads. Set `THOPUS_UI_SHOTS` to the directory:
 
 ```

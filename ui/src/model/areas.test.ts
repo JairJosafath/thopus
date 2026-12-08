@@ -12,9 +12,9 @@ import {
 } from './areas'
 
 describe('areas', () => {
-  it('lists the nine areas in the order of the plan, Kubernetes for Advanced mode (#567, #571)', () => {
+  it('lists the nine areas in the order of the plan, Kubernetes for Advanced mode (#567, #569, #571)', () => {
     expect(AREAS.map((a) => a.label)).toEqual([
-      'Needs you',
+      'Decisions',
       'Overview',
       'Loop',
       'Problems',
@@ -32,13 +32,17 @@ describe('areas', () => {
     expect(isArea('work')).toBe(false)
     expect(isAreaLink('work')).toBe(true)
     expect(isAreaLink('factory')).toBe(true)
+    // #569: Needs you's address is an old one now; it opens Decisions.
+    expect(isArea('needs')).toBe(false)
+    expect(isAreaLink('needs')).toBe(true)
+    expect(redirectArea('needs', 'whatever')).toEqual({ area: 'decisions', tab: undefined })
     expect(isArea('units')).toBe(false)
     expect(isArea(null)).toBe(false)
   })
 
-  it('sits each area in its sidebar group: Needs you and Overview, Build, Operate, About at the bottom', () => {
+  it('sits each area in its sidebar group: Decisions and Overview, Build, Operate, About at the bottom', () => {
     expect(AREAS.map((a) => `${a.key}:${a.group}`)).toEqual([
-      'needs:needs',
+      'decisions:needs',
       'overview:needs',
       'loop:build',
       'problems:build',
@@ -48,7 +52,7 @@ describe('areas', () => {
       'kubernetes:advanced',
       'about:bottom',
     ])
-    expect([groupLabel('loop'), groupLabel('health'), groupLabel('needs'), groupLabel('about')]).toEqual([
+    expect([groupLabel('loop'), groupLabel('health'), groupLabel('decisions'), groupLabel('about')]).toEqual([
       'Build',
       'Operate',
       undefined,
@@ -57,7 +61,7 @@ describe('areas', () => {
   })
 
   it("names an area, and says which ones show one project's namespace", () => {
-    expect(areaLabel('needs')).toBe('Needs you')
+    expect(areaLabel('decisions')).toBe('Decisions')
     expect(AREAS.filter((a) => inNamespace(a.key)).map((a) => a.key)).toEqual([
       'overview',
       'loop',
@@ -70,7 +74,7 @@ describe('areas', () => {
     expect(crumbScope('problems', 'Webshop')).toBe('Webshop')
     expect(crumbScope('overview', 'Webshop')).toBe('Webshop')
     expect(crumbScope('loop', undefined)).toBeUndefined()
-    expect(crumbScope('needs', 'Webshop')).toBe('All projects')
+    expect(crumbScope('decisions', 'Webshop')).toBe('All projects')
     expect(crumbScope('agents', 'Webshop')).toBe('All projects')
     expect(crumbScope('health', 'Webshop')).toBe('All projects')
     expect(crumbScope('about', 'Webshop')).toBeUndefined()

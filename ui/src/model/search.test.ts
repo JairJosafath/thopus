@@ -46,7 +46,7 @@ describe('the command palette’s entries', () => {
   it('lists the areas, the projects, then every object once', () => {
     const all = items()
     expect(all.slice(0, 8).map((i) => i.label)).toEqual([
-      'Needs you',
+      'Decisions',
       'Overview',
       'Loop',
       'Problems',
@@ -280,7 +280,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
   const found = (query: string, role: RoleChoice, advanced: boolean) =>
     matchPalette(query, entries(role, advanced)).map((i) => i.label)
 
-  const today = ['Needs you', 'Overview', 'Loop', 'Problems', 'Health', 'Agents & models', 'Cost & performance']
+  const today = ['Decisions', 'Overview', 'Loop', 'Problems', 'Health', 'Agents & models', 'Cost & performance']
   it.each<[RoleChoice, boolean, string[]]>([
     [
       'unset',
