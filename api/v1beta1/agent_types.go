@@ -30,6 +30,7 @@ import (
 // +kubebuilder:validation:XValidation:rule="!has(self.harness) || self.harness != 'external' || (!has(self.nodeSelector) && !has(self.tolerations) && !has(self.affinity) && !has(self.runtimeClassName))",message="an external Agent has no nodeSelector, tolerations, affinity or runtimeClassName: the factory runs no sandbox for it"
 // +kubebuilder:validation:XValidation:rule="!has(self.upstream) || !has(self.harness) || (self.harness != 'stand-in' && self.harness != 'external')",message="upstream names the model proxy's upstream a harness calls; the stand-in and an external Agent call none"
 // +kubebuilder:validation:XValidation:rule="(has(self.harness) && self.harness == 'external') == (has(oldSelf.harness) && oldSelf.harness == 'external')",message="harness can't change to or from external; create a new Agent"
+// +kubebuilder:validation:XValidation:rule="!has(self.approach) || self.approach == 'default' || !has(self.harness) || self.harness == 'claude-code' || self.harness == 'stand-in'",message="approach lean is for harness claude-code or stand-in: codex keeps its default until a recorded run shows how to narrow it, and an external Agent takes no approach"
 type AgentSpec struct {
 	// displayName is a human-friendly name.
 	// +kubebuilder:validation:MaxLength=100
@@ -58,6 +59,18 @@ type AgentSpec struct {
 	// +kubebuilder:default=claude-code
 	// +optional
 	Harness AgentHarness `json:"harness,omitempty"`
+
+	// approach is how the harness is run for its role: default (what the
+	// harness does on its own: every tool, and every setting source and MCP
+	// server it finds) or lean (each role offered only the tools it needs,
+	// the triager reading alone and the roles that give a verdict writing no
+	// file, no web tools, and only the repository's project settings, with no
+	// MCP server). lean is for claude-code and stand-in
+	// (docs/plans/harness-choice.md, decisions 1 to 4).
+	// +kubebuilder:validation:Enum=default;lean
+	// +kubebuilder:default=default
+	// +optional
+	Approach AgentApproach `json:"approach,omitempty"`
 
 	// model is the model the harness uses, such as claude-sonnet-5-5; empty means
 	// the harness's default. Pick it for the role: a strong model reviews.
@@ -208,6 +221,15 @@ const (
 	ExternalTriager     ExternalRole = "triager"
 )
 
+// AgentApproach is how an Agent's harness is run for its role.
+type AgentApproach string
+
+// Agent approaches.
+const (
+	ApproachDefault AgentApproach = "default"
+	ApproachLean    AgentApproach = "lean"
+)
+
 // AgentHarness is the agent program an Agent runs.
 type AgentHarness string
 
@@ -227,6 +249,7 @@ const (
 // +kubebuilder:storageversion
 // +kubebuilder:printcolumn:name="Display Name",type=string,JSONPath=".spec.displayName"
 // +kubebuilder:printcolumn:name="Harness",type=string,JSONPath=".spec.harness"
+// +kubebuilder:printcolumn:name="Approach",type=string,JSONPath=".spec.approach",priority=1
 // +kubebuilder:printcolumn:name="Model",type=string,JSONPath=".spec.model"
 // +kubebuilder:printcolumn:name="Image",type=string,JSONPath=".spec.image"
 // +kubebuilder:printcolumn:name="Rounds",type=integer,JSONPath=".spec.maxRounds"

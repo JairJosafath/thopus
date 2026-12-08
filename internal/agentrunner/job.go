@@ -115,6 +115,9 @@ const (
 	// EnvHarness and EnvModel say which agent program runs, with which model.
 	EnvHarness = "THOPUS_HARNESS"
 	EnvModel   = "THOPUS_MODEL"
+	// EnvApproach is the Agent's approach: how the harness is run for the
+	// role (model.Approaches); empty is the default.
+	EnvApproach = "THOPUS_APPROACH"
 	// EnvModelBaseURL is the model proxy's URL, set by the operator for a
 	// sandbox on the shared key, whatever its harness; each harness turns it
 	// into its CLI's own setting (docs/plans/harnesses.md, decision 4).
@@ -246,6 +249,8 @@ type Job struct {
 	// Harness is the agent program, and Model the model it uses (empty: its default).
 	Harness string
 	Model   string
+	// Approach is how the harness is run for the role (model.Approaches).
+	Approach string
 	// Related are the repositories of related Units, by Unit name.
 	Related map[string]string
 	// ContextRepository and ContextPath are where the Unit's slice of its
@@ -314,6 +319,26 @@ func parseCriteria(criteria string) ([]string, error) {
 	return out, nil
 }
 
+// defaultHarness names the default harness and approach for a job that
+// names none, and refuses a harness thopus-agent lacks or an approach its
+// harness doesn't honour.
+func (job *Job) defaultHarness() error {
+	if job.Harness == "" {
+		job.Harness = harnesses[0].Name
+	}
+	h, ok := harnessOf(job.Harness)
+	if !ok {
+		return fmt.Errorf("%s=%q: want %s", EnvHarness, job.Harness, oneOf(Harnesses()))
+	}
+	if job.Approach == "" {
+		job.Approach = model.ApproachDefault
+	}
+	if !slices.Contains(h.approaches(), job.Approach) {
+		return fmt.Errorf("%s=%q: the harness %s takes %s", EnvApproach, job.Approach, h.Name, oneOf(h.approaches()))
+	}
+	return nil
+}
+
 // parseLists reads the run's JSON lists into job: the test environments it
 // leased and a triager's other issues; none when unset.
 func parseLists(getenv func(string) string, job *Job) error {
@@ -350,6 +375,7 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 		ReadDir:        getenv(EnvGitReadDir),
 		Harness:        getenv(EnvHarness),
 		Model:          getenv(EnvModel),
+		Approach:       getenv(EnvApproach),
 		Problem:        getenv(EnvProblem),
 		GoRegistry:     getenv(EnvGoRegistry),
 		NpmScope:       getenv(EnvNpmScope),
@@ -382,11 +408,8 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 	if job.ChecksBeforeRelease, err = parseChecks(getenv(EnvChecks)); err != nil {
 		return Job{}, err
 	}
-	if job.Harness == "" {
-		job.Harness = harnesses[0].Name
-	}
-	if _, ok := harnessOf(job.Harness); !ok {
-		return Job{}, fmt.Errorf("%s=%q: want %s", EnvHarness, job.Harness, oneOf(Harnesses()))
+	if err := job.defaultHarness(); err != nil {
+		return Job{}, err
 	}
 	if issue := getenv(EnvIssue); issue != "" {
 		n, err := strconv.Atoi(issue)

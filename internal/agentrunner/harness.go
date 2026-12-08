@@ -20,6 +20,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/JairJosafath/thopus/internal/model"
 )
 
 // Harnesses: the agent programs thopus-agent can run, by the names
@@ -63,6 +65,27 @@ type Harness struct {
 	// its context by itself, so a prompt says it is loaded instead of asking
 	// for the read (#555).
 	LoadsAgentsGuide bool
+	// Approaches are the approaches (model.Approaches) the harness honours;
+	// nil honours the default alone. The Agent CRD's rule on approach must
+	// allow no more (docs/plans/harness-choice.md, decision 3).
+	Approaches []string
+}
+
+// approaches returns the approaches the harness honours.
+func (h Harness) approaches() []string {
+	if len(h.Approaches) == 0 {
+		return []string{model.ApproachDefault}
+	}
+	return h.Approaches
+}
+
+// HarnessApproaches returns, by harness, the approaches it honours.
+func HarnessApproaches() map[string][]string {
+	out := make(map[string][]string, len(harnesses))
+	for _, h := range harnesses {
+		out[h.Name] = h.approaches()
+	}
+	return out
 }
 
 // harnesses is every harness, the default first. A new one is an entry
@@ -78,7 +101,7 @@ var harnesses = []Harness{claudeCode, standIn, codex}
 var claudeCode = Harness{
 	Name: HarnessClaudeCode,
 	Agent: func(job Job, env func(string) string, self string) Agent {
-		agent := ClaudeAgent{Model: job.Model, Env: claudeProxyEnv(env)}
+		agent := ClaudeAgent{Model: job.Model, Env: claudeProxyEnv(env), Flags: claudeApproachFlags(job)}
 		if command := strings.Fields(env(EnvAgentCommand)); len(command) > 0 {
 			agent.Command = command
 			return agent
@@ -92,6 +115,7 @@ var claudeCode = Harness{
 		return agent
 	},
 	Unavailable: claudeUnavailable,
+	Approaches:  []string{model.ApproachDefault, model.ApproachLean},
 }
 
 // claudeProxyEnv sends Claude Code to the Agent's own upstream of the model
@@ -115,6 +139,9 @@ var standIn = Harness{
 		return FakeAgent{Role: job.Role, Round: job.Round, Goal: job.Goal, Issue: job.Issue,
 			Criteria: job.Criteria, Spec: job.SpecPath, ChangesFirst: changesFirst, FollowUp: followUp}
 	},
+	// The stand-in runs no program; it takes lean so that tests and demos
+	// can compare an approach without a model.
+	Approaches: []string{model.ApproachDefault, model.ApproachLean},
 }
 
 // Harnesses returns every harness's name, the default first.

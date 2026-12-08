@@ -826,7 +826,7 @@ func (r *TaskReconciler) dropRun(ctx context.Context, task *factoryv1beta1.Task,
 func runRecord(rec model.RunRecord) factoryv1beta1.TaskAgentRun {
 	out := factoryv1beta1.TaskAgentRun{Round: int32(rec.Round), Role: rec.Role, Sandbox: rec.Sandbox,
 		Agent: rec.Config.Agent, Harness: rec.Config.Harness, Model: rec.Config.Model,
-		EndedAt: metav1.NewTime(rec.EndedAt), SessionHandoffs: rec.SessionHandoffs,
+		Approach: rec.Config.Approach, EndedAt: metav1.NewTime(rec.EndedAt), SessionHandoffs: rec.SessionHandoffs,
 		Tokens: addTokens(nil, rec.Tokens)}
 	if c := rec.Context; c != nil {
 		out.Context = new(factoryv1beta1.TaskRunContext(*c))
