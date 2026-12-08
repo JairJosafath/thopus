@@ -27,15 +27,23 @@ import (
 // implement run writes a spec, not code.
 const guideSpec = "spec"
 
+// guideSpecReview keys the spec reviewer's role guide in roleGuides: a Spec
+// Task's review judges a spec, so the code reviewer's guide is not its own
+// (#546, #554).
+const guideSpecReview = "spec-review"
+
 // maxSpecCriteriaAsked is how many acceptance criteria the spec writer is
 // asked for at most.
 const maxSpecCriteriaAsked = 10
 
 // guideFor is the role guide a run reads: the spec writer's for a Spec Task's
-// implement run, else its role's.
+// implement run, the spec reviewer's for its review, else its role's.
 func guideFor(job Job) string {
 	if job.SpecPath != "" && job.Role == RoleImplement {
 		return guideSpec
+	}
+	if job.SpecPath != "" && job.Role == RoleReview {
+		return guideSpecReview
 	}
 	return job.Role
 }
@@ -139,7 +147,7 @@ func SpecReviewPrompt(job Job, ws Workspace) string {
 	if job.MaxRounds > 0 && job.Round >= job.MaxRounds {
 		b.WriteString("\nThis is the last round: asking for changes fails the task and nothing is merged.\n")
 	}
-	writeGuide(&b, ws, RoleReview)
+	writeGuide(&b, ws, guideSpecReview)
 	writeRelated(&b, ws)
 	fmt.Fprintf(&b, `
 The spec is %[1]s on the current branch, %[2]s. See the change with:
