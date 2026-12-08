@@ -19,6 +19,7 @@ package model
 import (
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"go.yaml.in/yaml/v3"
@@ -178,4 +179,14 @@ func TestFactorySelfProtectedPathsAreTheFence(t *testing.T) {
 		return
 	}
 	t.Fatalf("%s has no Standard factory-self", chartValues)
+}
+
+// #292: the files a change touches that protected paths name.
+func TestProtectedTouched292(t *testing.T) {
+	t.Parallel()
+	got := ProtectedTouched([]string{"a.go", "AGENTS.md", "docs/x.md", ".claude/agents/r.md"},
+		[]string{"AGENTS.md", ".claude/", "*.lock"})
+	if strings.Join(got, " ") != "AGENTS.md .claude/agents/r.md" {
+		t.Errorf("touched %v", got)
+	}
 }

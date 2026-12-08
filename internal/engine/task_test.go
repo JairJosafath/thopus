@@ -49,7 +49,7 @@ func newTaskWorld(t *testing.T) *taskWorld {
 	ctx := context.Background()
 	g, repo, rt := crewHost(t)
 	rt.Work = fake.NewWorkers()
-	rt.Caps = model.LeadCapabilities()
+	rt.Caps = model.Capabilities{} // a person merges, so a Task stops before its merge
 	author := ports.Signature{Name: "thopus", Email: "thopus@example.com", When: time.Now()}
 	head, err := g.PushInitialCommit(ctx, repo, scaffold.Tree{"README.md": scaffold.File{Data: []byte("hi\n")}},
 		"Scaffold", author)

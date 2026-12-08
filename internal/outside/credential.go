@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package nocluster
+package outside
 
 import (
 	"bufio"
@@ -29,7 +29,7 @@ import (
 )
 
 // TokenVar is the environment variable thopus reads a Git host's token from
-// before it asks git credential fill (decision 9).
+// before it asks git credential fill.
 const TokenVar = "THOPUS_GIT_TOKEN" //nolint:gosec // the variable's name
 
 // Runner runs a command with stdin and returns what it wrote to stdout.

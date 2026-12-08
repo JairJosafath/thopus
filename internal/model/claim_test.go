@@ -49,7 +49,7 @@ func TestNextClaim267(t *testing.T) {
 	claim := func(s string) string { return marker(t, MarkerClaim, s) }
 	renew := func(s string) string { return marker(t, MarkerRenew, s) }
 	release := func(s string) string { return marker(t, MarkerRelease, s) }
-	rules := DefaultClaimRules(me)
+	rules := defaultClaimRules(me)
 
 	cases := []struct {
 		name     string
@@ -140,7 +140,7 @@ func TestClaimReadBack267(t *testing.T) {
 	const me = "thopus-bot"
 	offer := "<!-- thopus:offer task=web-12 -->"
 	claim := func(s string) string { return marker(t, MarkerClaim, s) }
-	rules := DefaultClaimRules(me)
+	rules := defaultClaimRules(me)
 	cases := []struct {
 		name     string
 		comments []HostComment
@@ -190,7 +190,7 @@ func TestClaimReadBack267(t *testing.T) {
 // and 5 minutes.
 func TestClaimRules267(t *testing.T) {
 	t.Parallel()
-	r := DefaultClaimRules("Thopus-Bot")
+	r := defaultClaimRules("Thopus-Bot")
 	if r.Lease != 60*time.Minute || r.Grace != 5*time.Minute {
 		t.Errorf("default lease %s and grace %s", r.Lease, r.Grace)
 	}
@@ -206,28 +206,6 @@ func TestClaimRules267(t *testing.T) {
 		hostAt(3, "lead-1", 2, marker(t, MarkerRenew, "a"))}, two)
 	if !got.Names("lead-2", "a") || !got.Until.Equal(claimT0.Add(11*time.Minute)) {
 		t.Errorf("a renew of the same session name from another account extended %+v", got)
-	}
-}
-
-// #267: thopus makes the lock. The engine creates the branch, then posts the
-// offer; a task/ branch with no offer and no pull request is its own start
-// that stopped halfway, which the next tick finishes.
-func TestNextStart267(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name                   string
-		branch, offered, pullR bool
-		want                   StartStep
-	}{
-		{"#267 no branch: create it", false, false, false, StartCreateBranch},
-		{"#267 a branch with no offer and no pull request: post the offer", true, false, false, StartPostOffer},
-		{"#267 offered: started", true, true, false, StartDone},
-		{"#267 a pull request is open: started", true, false, true, StartDone},
-	}
-	for _, c := range cases {
-		if got := NextStart(c.branch, c.offered, c.pullR); got != c.want {
-			t.Errorf("%s: %s, want %s", c.name, got, c.want)
-		}
 	}
 }
 
@@ -276,7 +254,13 @@ func TestMarkers267(t *testing.T) {
 	if _, err := MarkerLine(MarkerClaim, map[string]string{"Session": "a"}); err == nil {
 		t.Error("an upper-case key was taken")
 	}
-	if _, err := NextClaim(ClaimFacts{}, DefaultClaimRules("me"), "me", "lead a"); err == nil {
+	if _, err := NextClaim(ClaimFacts{}, defaultClaimRules("me"), "me", "lead a"); err == nil {
 		t.Error("NextClaim took a session name of two words")
 	}
+}
+
+// defaultClaimRules are the default lease and grace, with only login's
+// markers counting.
+func defaultClaimRules(login string) ClaimRules {
+	return ClaimRules{Lease: ClaimLease, Grace: ClaimGrace, Claimants: []string{login}}
 }

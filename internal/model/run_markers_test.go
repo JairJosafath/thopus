@@ -256,7 +256,7 @@ func TestRunSharedAccount307(t *testing.T) {
 	t.Parallel()
 	m := runMarkers{t}
 	const login = "jair"
-	rules := DefaultClaimRules(login)
+	rules := defaultClaimRules(login)
 	offer := hostAt(1, login, 0, m.offer(RoleImplementer))
 	claim := hostAt(2, login, 1, m.session(MarkerClaim, "lead-a", ""))
 	cases := []struct {
@@ -303,7 +303,7 @@ func TestRunAnswers307(t *testing.T) {
 	t.Parallel()
 	m := runMarkers{t}
 	const login = "jair"
-	rules := DefaultClaimRules(login)
+	rules := defaultClaimRules(login)
 	answer := func(role, body string) RunState {
 		t.Helper()
 		return RunFromMarkers(RunFacts{Head: runHead, Rules: rules, Now: claimT0.Add(10 * time.Minute),
@@ -341,7 +341,7 @@ func TestRunAnswers337(t *testing.T) {
 	t.Parallel()
 	m := runMarkers{t}
 	const login = "jair"
-	rules := DefaultClaimRules(login)
+	rules := defaultClaimRules(login)
 	answer := func(role, body string) RunState {
 		t.Helper()
 		return RunFromMarkers(RunFacts{Head: runHead, Rules: rules, Now: claimT0.Add(10 * time.Minute),
@@ -395,7 +395,7 @@ func TestRunAfterInterruption307(t *testing.T) {
 	t.Parallel()
 	m := runMarkers{t}
 	const login = "jair"
-	run := RunFromMarkers(RunFacts{Head: runHead, Rules: DefaultClaimRules(login), Now: claimT0.Add(70 * time.Minute),
+	run := RunFromMarkers(RunFacts{Head: runHead, Rules: defaultClaimRules(login), Now: claimT0.Add(70 * time.Minute),
 		Comments: []HostComment{hostAt(1, login, 0, m.offer(RoleImplementer)),
 			hostAt(2, login, 1, m.session(MarkerClaim, "lead-a", "")), hostAt(3, login, 66, m.ended(EndSilent))}})
 	for reruns, want := range []Interruption{InterruptionRerun, InterruptionRerun, InterruptionNone} {
@@ -420,7 +420,7 @@ func TestProgressMarkerChangesNoRun335(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rules := DefaultClaimRules(runAgent)
+	rules := defaultClaimRules(runAgent)
 	offer := hostAt(1, runAgent, 0, m.offer(RoleImplementer))
 	claim := hostAt(2, runAgent, 1, m.session(MarkerClaim, "s1", ""))
 	progress := hostAt(3, runAgent, 2, line+"\n\n```json\n{}\n```\n")

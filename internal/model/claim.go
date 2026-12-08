@@ -182,13 +182,6 @@ type ClaimRules struct {
 	Engine []string
 }
 
-// DefaultClaimRules are the rules when no setting says otherwise: the
-// default lease and grace, and only the credential's own login, login,
-// counting.
-func DefaultClaimRules(login string) ClaimRules {
-	return ClaimRules{Lease: ClaimLease, Grace: ClaimGrace, Claimants: []string{login}}
-}
-
 // counts reports whether a marker by author counts: logins are compared as
 // the hosts do, without case.
 func (r ClaimRules) counts(author string) bool { return loginIn(r.Claimants, author) }
@@ -249,36 +242,6 @@ func (c Claim) Names(account, session string) bool {
 //     (RunFromMarkers).
 func ClaimOf(comments []HostComment, rules ClaimRules) Claim {
 	return replayMarkers(comments, rules).claim
-}
-
-// StartStep is what the engine does next to start a Task for an issue.
-type StartStep string
-
-const (
-	// StartCreateBranch: no Task branch yet; create it. The host lets one
-	// creation through, so two leads start a Task once.
-	StartCreateBranch StartStep = "CreateBranch"
-	// StartPostOffer: the branch is there with no offer and no pull
-	// request, the engine's own start that stopped halfway; post the offer.
-	StartPostOffer StartStep = "PostOffer"
-	// StartDone: the Task is started; its offer or its pull request is up.
-	StartDone StartStep = "Started"
-)
-
-// NextStart is the engine's next step in starting a Task: from whether its
-// branch exists, whether a counted offer is on its issue, and whether a
-// pull request is open from the branch. A task/ branch is thopus's alone, so
-// one with no offer and no pull request is always its own start, never a
-// lock for a person to clear.
-func NextStart(branch, offered, pullRequest bool) StartStep {
-	switch {
-	case offered || pullRequest:
-		return StartDone
-	case branch:
-		return StartPostOffer
-	default:
-		return StartCreateBranch
-	}
 }
 
 // ClaimStep is what a session's claim, or any later thopus call of the

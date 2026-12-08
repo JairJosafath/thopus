@@ -8,7 +8,7 @@ name: Release
 # the thopus-session binaries, thopus-env's and thopus's for Linux and macOS, the Gitea
 # runner a remote test environment's CI machine runs, their SHA256SUMS and its keyless cosign
 # signature, SHA256SUMS.sigstore.json, for a chart whose UI is off
-# (#1079, #1175, #1706; thopus, the binary a project runs with no cluster, #318); with the UI on, a scaffolded devcontainer downloads its
+# (#1079, #1175, #1706; thopus, the client an external Agent runs outside the cluster, #310); with the UI on, a scaffolded devcontainer downloads its
 # Session client from the UI image, which carries the same files under
 # /downloads/ (#1151).
 # Every pushed image and the chart are signed by digest, keyless with cosign,
@@ -217,8 +217,8 @@ jobs:
       # job downloads, testEnvironments.runnerURL (step 8): the version
       # hack/runner/Dockerfile pins, checked against the sums pinned there
       # before it is attached. thopus goes with them too, stamped with the
-      # release's version so its init pins this release's catalog: a Claude Code
-      # cloud session's setup script downloads it (docs/no-cluster.md, #318).
+      # release's version: the client an external Agent's person downloads
+      # (docs/external-agents.md, #310).
       - name: Build the Session client, thopus-env and thopus, and fetch the Gitea runner
         run: |
           for arch in amd64 arm64; do

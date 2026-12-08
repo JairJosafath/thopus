@@ -14,10 +14,9 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package nocluster
+package outside
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net"
@@ -27,14 +26,11 @@ import (
 
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
-	"github.com/JairJosafath/thopus/internal/ports"
-	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// HostVar names the one Git host the credential is sent to (#268). Unset,
-// the host is the project repository's origin remote's. Both are set
-// outside the project repository's files, which anyone who changes the
-// model can change.
+// HostVar names the one Git host the credential is sent to (#268). It is
+// set outside the objects file, which the agent's person copies from the
+// cluster and anyone may edit.
 const HostVar = "THOPUS_GIT_HOST"
 
 // defaultPorts are the ports a URL of each scheme names by leaving its port out.
@@ -83,19 +79,16 @@ func Host(raw string) (string, error) {
 	return net.JoinHostPort(hostname, port), nil
 }
 
-// Bound is the one place the credential is for (#268): the host, whether
-// it may go over http, and where the person set it. CredentialHost reads
-// it from outside the project repository's files.
+// Bound is the one place the credential is for (#268): the host, and
+// whether it may go over http. CredentialHost reads it from outside the
+// objects file.
 type Bound struct {
 	// Host is the host, in Host's form.
 	Host string
 	// HTTP is set when the person's own setting says http: THOPUS_GIT_HOST
-	// spelling http://, or an http origin remote. Without it the
-	// credential goes over https only, unless Host is the machine itself.
+	// spelling http://. Without it the credential goes over https only,
+	// unless Host is the machine itself.
 	HTTP bool
-	// From says where Host came from, for the refusals: THOPUS_GIT_HOST, or
-	// the origin remote of the -C directory.
-	From string
 }
 
 // overHTTP reports whether the credential may go to b over http: the
@@ -113,45 +106,25 @@ func (b Bound) overHTTP() bool {
 }
 
 // CredentialHost is the one place the credential is for: THOPUS_GIT_HOST
-// from getenv, else the host of the origin remote of the project
-// repository at dir, read through run. THOPUS_GIT_TOKEN, a token for no
-// host in particular, needs THOPUS_GIT_HOST beside it; the origin remote
-// names the host git credential fill is asked for only. The credential
-// goes over http only when THOPUS_GIT_HOST or the origin remote says http,
-// or to the machine itself. Nothing in the model sets or widens it. With
-// no host, it refuses, before any request, saying to set THOPUS_GIT_HOST.
-func CredentialHost(ctx context.Context, getenv func(string) string, run Runner, dir string) (Bound, error) {
-	if set := getenv(HostVar); set != "" {
-		if strings.Contains(set, "@") {
-			return Bound{}, fmt.Errorf("%s holds a user or password; it names the Git host only", HostVar)
-		}
-		host, err := Host(set)
-		if err != nil {
-			return Bound{}, fmt.Errorf("%s %w; set it to the Git host the model is on, such as git.example.com",
-				HostVar, err)
-		}
-		scheme, _, spelt := strings.Cut(strings.TrimSpace(set), "://")
-		return Bound{Host: host, HTTP: spelt && strings.EqualFold(scheme, schemeHTTP), From: HostVar}, nil
+// from getenv. The credential goes over http only when it says http, or
+// to the machine itself. Nothing in the objects file sets or widens it.
+// Unset, it refuses before any request, saying to set it.
+func CredentialHost(getenv func(string) string) (Bound, error) {
+	set := getenv(HostVar)
+	if set == "" {
+		return Bound{}, fmt.Errorf("no Git host to send the credential to: set %s to the Git host the Unit's "+
+			"repositories are on, such as http://localhost:3000", HostVar)
 	}
-	if getenv(TokenVar) != "" {
-		return Bound{}, fmt.Errorf("%s is sent only to %s: set %s to the host the token is for", TokenVar, HostVar,
-			HostVar)
+	if strings.Contains(set, "@") {
+		return Bound{}, fmt.Errorf("%s holds a user or password; it names the Git host only", HostVar)
 	}
-	out, err := run.Run(ctx, "", "git", "-C", dir, "remote", "get-url", "origin")
-	if err != nil || strings.TrimSpace(string(out)) == "" {
-		return Bound{}, fmt.Errorf("no Git host to send the credential to: set %s to the host the model is on, or "+
-			"run thopus in a project repository whose origin remote is on it", HostVar)
-	}
-	scheme, hostname, _, err := parseRemote(strings.TrimSpace(string(out)))
+	host, err := Host(set)
 	if err != nil {
-		return Bound{}, fmt.Errorf("reading the origin remote: %w; set %s to the Git host the model is on", err,
-			HostVar)
+		return Bound{}, fmt.Errorf("%s %w; set it to the Git host the Units' repositories are on, such as "+
+			"git.example.com", HostVar, err)
 	}
-	host, err := Host(scheme + "://" + hostname)
-	if err != nil {
-		return Bound{}, fmt.Errorf("the origin remote %w; set %s to the Git host the model is on", err, HostVar)
-	}
-	return Bound{Host: host, HTTP: scheme == schemeHTTP, From: "the origin remote of " + dir}, nil
+	scheme, _, spelt := strings.Cut(strings.TrimSpace(set), "://")
+	return Bound{Host: host, HTTP: spelt && strings.EqualFold(scheme, schemeHTTP)}, nil
 }
 
 // CheckHosts refuses, before any request and before git credential fill is
@@ -178,7 +151,7 @@ func (b Bound) Check(hostURL string) error {
 	}
 	if u.User != nil {
 		return errors.New("its url holds a user or password; thopus reads the credential from " + TokenVar +
-			" or git credential fill, never from a model file")
+			" or git credential fill, never from the objects file")
 	}
 	got, err := Host(hostURL)
 	if err != nil {
@@ -191,7 +164,8 @@ func (b Bound) Check(hostURL string) error {
 			set = schemeHTTP + "://" + got
 		}
 		return fmt.Errorf("its url is on %s, and the credential is for %s, from %s; thopus sends the credential "+
-			"only to the host it is for. If the model is on %s, set %s=%s", got, b.Host, b.From, got, HostVar, set)
+			"only to the host it is for. If the repositories are on %s, set %s=%s", got, b.Host, HostVar, got,
+			HostVar, set)
 	}
 	switch {
 	case scheme == schemeHTTPS, scheme == schemeHTTP && b.overHTTP():
@@ -203,24 +177,4 @@ func (b Bound) Check(hostURL string) error {
 		return fmt.Errorf("its url's scheme is %s; thopus reaches a Git host over https, or http where %s says so",
 			scheme, HostVar)
 	}
-}
-
-// TemplatesFor gives a template fetch the credential only where it may go
-// (Bound.Check): a template on any other host, or on http where b allows
-// https only, pinned and public, is fetched without it.
-func TemplatesFor(b Bound, fetcher modelfacts.TemplateFetcher) modelfacts.TemplateFetcher {
-	return hostTemplates{bound: b, fetcher: fetcher}
-}
-
-type hostTemplates struct {
-	bound   Bound
-	fetcher modelfacts.TemplateFetcher
-}
-
-func (t hostTemplates) FetchTemplate(ctx context.Context, templateURL, ref, dir string,
-	creds *ports.Credentials) (scaffold.Tree, error) {
-	if t.bound.Check(templateURL) != nil {
-		creds = nil
-	}
-	return t.fetcher.FetchTemplate(ctx, templateURL, ref, dir, creds)
 }

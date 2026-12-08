@@ -206,9 +206,7 @@ type Keeper interface {
 // WorkOrder is the turn Workers.Offer offers.
 type WorkOrder = model.WorkOrder
 
-// Capabilities is what a runtime does of what a Crew and its Agents ask
-// (docs/plans/lead-runtime.md, decision 6): model.NotHonoured names each
-// field a runtime without one does not honour, with its reason word.
+// Capabilities is what a runtime does: whether it merges an approved Task.
 type Capabilities = model.Capabilities
 
 // Runtime is one runtime: where its Tasks are kept, who runs their turns,

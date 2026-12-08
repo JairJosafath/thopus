@@ -381,16 +381,6 @@ func StandardUpdateBody(name string, from, to StandardVersion, paths, merged []s
 		name, from, to, paths, merged, leftOut)
 }
 
-// PersonStandardUpdateBody is the description of the pull request thopus
-// update opens with no cluster (#295): the operator's, opened by thopus
-// update and merged by a person. Its leftOut names no command: with no
-// cluster nothing takes or keeps a file left out.
-func PersonStandardUpdateBody(name string, from, to StandardVersion, paths, merged []string, leftOut LeftOut) string {
-	return standardUpdateBody("thopus update", "A person merges this pull request on the host's pages once CI "+
-		"passes: thopus merges no Standard update. Close it to drop the update; thopus update opens it again "+
-		"while the Standard's ref is ahead of the repository's files.\n", name, from, to, paths, merged, leftOut)
-}
-
 // standardUpdateBody is an update's description, opened by opener and
 // closed with closing.
 func standardUpdateBody(opener, closing, name string, from, to StandardVersion, paths, merged []string,

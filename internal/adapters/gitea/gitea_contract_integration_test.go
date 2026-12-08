@@ -73,20 +73,6 @@ func TestGitHostContractIntegration(t *testing.T) {
 			"reads a level it does not know as administration": "Gitea answers only its own words; " +
 				"TestAccountAccessReadsAnUnknownWordAsAdministration306 sends another",
 		},
-		// #298: two users of the person's, each a collaborator with write
-		// access and a token of its own, as merge: rules wants.
-		MergeAccounts: func(t *testing.T, h ports.GitHost, repo ports.Repository) (ports.GitHost, ports.GitHost) {
-			as := func(role string) ports.GitHost {
-				user := fmt.Sprintf("it-%s-%d", role, time.Now().UnixNano())
-				account := accountWithWrite(t, base, creds.Token, repo, user)
-				p, err := (Client{}).Provider(ports.Config{URL: base, Owner: repo.Owner, Credentials: account})
-				if err != nil {
-					t.Fatal(err)
-				}
-				return p
-			}
-			return as("author"), as("reviewer")
-		},
 	})
 }
 

@@ -27,11 +27,14 @@ import (
 // names it, and every run said to lose what the sandbox gives.
 
 // The reason words of what an outside spot loses, each a row of
-// docs/plans/external-agents.md's loss table; NoFence, OwnModelCredential,
-// NoCheckpoint and CostUnreported are no-cluster's words (LossNoFence...).
+// docs/plans/external-agents.md's loss table.
 const (
-	LossOwnCredential   = "OwnCredential" //nolint:gosec // a reason word
-	LossOfferIsAComment = "OfferIsAComment"
+	LossNoFence            = "NoFence"
+	LossOwnModelCredential = "OwnModelCredential" //nolint:gosec // a reason word
+	LossNoCheckpoint       = "NoCheckpoint"
+	LossCostUnreported     = "CostUnreported"
+	LossOwnCredential      = "OwnCredential" //nolint:gosec // a reason word
+	LossOfferIsAComment    = "OfferIsAComment"
 )
 
 // OutsideLoss is one thing the sandbox gives that an outside spot loses: its
