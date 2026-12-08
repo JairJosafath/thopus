@@ -93,7 +93,11 @@ export function scorerRates(tasks: Task[]): ScorerRates[] {
     for (const t of scored) {
       const config = configKey(
         t.spec.score?.config?.harness
-          ? { harness: t.spec.score.config.harness, model: t.spec.score.config.model ?? '' }
+          ? {
+              harness: t.spec.score.config.harness,
+              model: t.spec.score.config.model ?? '',
+              approach: t.spec.score.config.approach ?? '',
+            }
           : undefined,
       )
       counts.set(config, (counts.get(config) ?? 0) + 1)

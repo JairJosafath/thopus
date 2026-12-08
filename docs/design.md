@@ -609,7 +609,9 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   with no change and neither line fails with the end of the agent's summary.
   When the check fails on the base too, the implementer is sent back once
   first, in a fresh session whose prompt is the round's own, the issue
-  included, then its first answer and the base's failure (#2037). A note
+  included, then its first answer and the base's failure (#2037); under
+  `lean`, the round's session is resumed instead and told the failure
+  alone (below). A note
   that says the agent can't see the issue (`model.IssueUnseen`: the issue or
   its text, not given, available or seen) fails reason `IssueUnseen`
   instead: the factory gave it the issue, so the first such Task on an issue
@@ -717,6 +719,22 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   criterion and may name up to three follow-ups, filed `status/proposed` in
   the *Later* milestone, and sorts its blocking findings into `introduced`
   and `holes` (above).
+- **The prompt alone states the factory's rules** (#555): how a protected
+  file changes, what a Standard change may do, what CI runs on a change and
+  how a reviewer sorts its findings live in `internal/model`'s prompt rules,
+  and the Standards' `AGENTS.md` and role guides refer to the prompt
+  instead of restating them, with only their stack's part (the hook a
+  protected change calls until the rest lands). A test renders every
+  Standard and fails on eight words in a row of a rule. The prompt says
+  what CI runs from the Unit's checks as its repository's CI applies them
+  (`status.standard.checks`, sent as `THOPUS_CHECKS`): under `BeforeRelease`
+  the implementer's own run is the change's only full check until a release.
+  Each prompt names the style files `AGENTS.md`'s *Style guides* section
+  lists on the base branch, its language's, its framework's and
+  `principles.md`, never all of `docs/style/`. Under a harness that loads
+  `AGENTS.md` by itself (Codex), the prompt says it is loaded instead of
+  asking for the read. aws-standard still states its rules for a person
+  working without the operator, marked as such.
 - **An approach says how the harness runs for its role.** An Agent's
   `approach` is `default` (the default) or `lean`, named recipes in
   `model.Approaches`, never free-form flags, so no Agent can pass a CLI flag
@@ -732,12 +750,31 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   `.claude/settings.json`, `.claude/agents` and `.claude/skills` still
   reach the roles, and no MCP server, the repository's `.mcp.json` included
   (Claude Code: `--tools`, `--setting-sources project`,
-  `--strict-mcp-config`). An Agent is one role's, so a lean triager and a
+  `--strict-mcp-config`). Under `lean` a tending round's planner gets only
+  the parts of its guide (`PLANNER.md`) that round needs: the core (what it
+  reads and writes, how an issue is written, the paths no issue may change)
+  and how failed issues are answered, about 15 KB of 45, and is told the rest
+  is in the file; a round with a new prompt gets it whole, as under
+  `default`. Every lean role's prompt quotes `AGENTS.md` from the base
+  branch instead of asking the agent to read it, without the sections the
+  role doesn't use (`model.TrimAgentsGuide`): the *Review rules* reach only
+  the reviewer and the judge, and the triager and the verifier get no
+  *Lints* or *Style guides*. It quotes 4 KB of the Unit's slice of the open
+  context, with its path, to the reviewer, the verifier and the judge,
+  where `default` quotes 16 KB to every role. An Agent is one role's, so a lean triager and a
   default implementer are two Agents. `lean` is for `claude-code` and
   `stand-in`; the Agent's CEL refuses it on `codex`, until a recorded run
   shows how to narrow Codex, and on an external Agent, which the factory
-  doesn't run. The sandbox gets it as `THOPUS_APPROACH`, and the run records
-  it ([plans/harness-choice.md](plans/harness-choice.md)).
+  doesn't run. Under `lean`, a fix or send-back session resumes the
+  round's session (Claude Code's `--resume`) and is told only the failure,
+  since that session holds the round's prompt and the issue already (#25);
+  under `default` each is a fresh session with the round's prompt again. It
+  resumes only a session of the same sandbox run that has an ID and didn't
+  hand off for size (a run that went on from a checkpoint at its check, and
+  any run after a handoff, start fresh), and starts a fresh one when Claude
+  Code no longer has the session. The sandbox gets the approach as
+  `THOPUS_APPROACH`, and the run records it
+  ([plans/harness-choice.md](plans/harness-choice.md)).
 - **Context comes from the model:** the Unit itself, the Units it uses
   (`spec.uses`, saying which it bundles), read-only clones of their
   repositories, and `docs/project-notes.md`, the project's own word to its
@@ -1469,7 +1506,9 @@ be judged by numbers the factory keeps itself.
   failed by reason and ended with no change, the shares merged with no person's commit, on a person's approval
   and in the first round, the median and 90th percentile of the lead times
   and of each stage, cost per merged Task by size and by harness, model and
-  Agent, and each Scorer's pass rates. The rules are `internal/model`'s
+  approach (`harness · model · lean` for an approach other than the
+  default) and by Agent, and each Scorer's pass rates by the same
+  configurations. The rules are `internal/model`'s
   (`FactoryReport`), the UI's written again in Go and held to them by one
   fixture both sides' tests read; the command only maps a Task to what the
   rules read, and the same fixture, decoded as the API's typed Tasks, holds
@@ -1523,10 +1562,21 @@ be judged by numbers the factory keeps itself.
   names (`scorerRefs`) judge every finished run, whatever their sample and
   selection, on `git diff <base> <head>`; once they have, the Benchmark
   closes the run's pull request and deletes its branch. Its status gives
-  each variant's approval rate, mean rounds, median minutes and cost, and
-  each Scorer criterion's pass rate, each rate with its 95% Wilson
-  interval, and says "no clear difference" rather than pick a winner while
-  the intervals overlap, which its page in the UI shows. Neither its runs
+  each variant's approval rate and each Scorer criterion's pass rate, each
+  with its 95% Wilson interval, its mean rounds, and its minutes, cost and
+  tokens a finished Task, each a median with a distribution-free 95%
+  interval from order statistics (`{median, low, high, of}`; below six
+  Tasks the whole range, which no comparison rests on). Per role
+  (implement, review, verify) it gives the Agent, harness, approach and
+  model most of the role's runs recorded, the median first turn with its
+  interval, about how much of it was the harness's own (the overhead), and
+  the median tokens a run. A variant that differs from another only in
+  `approach` is how a person weighs `lean` against `default`. Its
+  `comparison` names a variant ahead on approval or a criterion, or
+  faster, cheaper, leaner, or with a smaller first turn for a role, only
+  when the intervals part, medians from six finished Tasks a variant,
+  and says "no clear difference" while they overlap, which its page in
+  the UI shows. Neither its runs
   nor the judge runs alarm anyone: the Chat and the Needs-you list leave
   them out.
 - **Self-improvement files an issue, never a change.** With
@@ -1878,8 +1928,25 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   project, or *All projects*), a *Demo data* chip in demo mode, freshness and
   the area's one action, such as *New problem*, which opens its form in a
   modal; and a theme (System, Light or Dark) and density kept in the browser
-  only.
-- **Seven areas,** each a summary that fits a wide screen, in two or three
+  only. **Roles** (UI v2, step 1, #567; epic #566): three people use the
+  UI, the *Idea owner*, the *Approver* and the *Operator*, and the sidebar's
+  top has a role switcher. Each role has its own places and lands on the
+  first, its home: the idea owner *My apps* (the Problems area for now), the
+  approver *Decisions* (Needs you), the operator *Health* (Factory), *Agents &
+  models* and *Cost & performance* (Work's Crews and Time & tokens tabs);
+  About and Settings stay for all, and the other areas stay reachable by
+  address and *Search or jump*. The role is a browser preference like the
+  theme, applied before the first paint; the first visit asks which, once
+  (*Not now* keeps today's areas), and nothing enforces it: anyone picks any
+  role. **Advanced mode**, a switch in Settings, per browser and open to
+  anyone, is where Kubernetes shows (kinds, conditions, namespaces, `kubectl`
+  lines): with it on, the operator's sidebar gains *Advanced ▸ Kubernetes*,
+  a project's custom resources by kind, each opening its object page. One
+  table, `ui/src/model/words.ts`, holds the product's words for kinds and
+  fields (a Problem is an *app*, a Unit a *part*, the open context *what
+  thopus knows*, *Needs you* is *Decisions*), so a page outside Advanced asks
+  it rather than naming a kind.
+- **Eight areas,** each a summary that fits a wide screen, in two or three
   columns, and one column on a phone: *Needs you* (what waits on a person,
   across projects, in groups per project that fold and with chips by kind),
   *Overview* (one project at a glance: what in it waits on you, its headline
@@ -1892,8 +1959,10 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   *Problems* (a card per Problem that opens its page), *Work* (the
   headline numbers, a one-line *Needs a look*, then tabs: the board of Tasks
   by stage, Crews, releases, time and tokens), *Factory* (a dashboard of the
-  health, the last hour and the agent slots) and *About*. It opens on *Needs
-  you* when it has items, else on the project's *Overview*. An area's tab or the Loop's stage is
+  health, the last hour and the agent slots), *Kubernetes* (Advanced mode
+  only) and *About*. Without a role it opens on *Needs
+  you* when it has items, else on the project's *Overview*; with one, on the
+  role's home. An area's tab or the Loop's stage is
   `tab=` in the address; a fold is kept in the browser only.
 - ***Overview*** (#495, after the Figma file's *02 Dashboard*) is an area of
   one project, beside *Needs you* in the sidebar, not the head of *Work*.
@@ -1935,6 +2004,24 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   each file's kind, name, links and Units, never its text, the first 100 by
   name, and `status.contextFiles` counts them all. A Unit's page lists the
   context files that name it, each opening its node in the graph.
+- **The harness, the approach and their numbers**
+  ([plans/harness-choice.md](plans/harness-choice.md), step 10). An *Agent*
+  has a page: its harness, its approach and what that means, its model,
+  image and limits, the Tasks it runs and its runs' median first turn per
+  role. A *Task*'s Activity gives each run its approach and its context: the
+  first turn in tokens, measured, and "about" how many of them were the
+  harness's own, an estimate (decision 6), with the tools, MCP servers and
+  harness version the run reported. A *Benchmark*'s page gives each variant
+  its approval, criteria, minutes, cost and tokens, each median with its 95%
+  interval ("the whole range" below six values), and a table per role of
+  what each variant ran on, its first turn, about its overhead, and its
+  tokens a run; a status from before intervals shows its kept medians
+  without one. *Work*'s *Time & tokens* adds *Context per role*: the median
+  first turn and overhead per role, harness and approach over the factory's
+  real runs, a Benchmark's left to its page. A configuration everywhere
+  (Work's numbers, the Scorers' table, the report) is named
+  `harness · model`, and `harness · model · lean` for an approach other than
+  the default, so a configuration keeps the name it had before approaches.
 - ***Needs you*** lists what waits on a person from one list of decisions,
   `ui/src/model/decisions.ts` (#568), every item from `status`, none from
   timing: the planner's question, a spec at its review point and a change

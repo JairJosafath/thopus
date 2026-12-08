@@ -56,10 +56,9 @@ change here.
 4. Make the smallest change that meets every criterion. One concern per commit.
 5. `make check-light` and the changed packages' tests, then commit with a Conventional Commit message
    (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`). `make check` before you push.
-6. `AGENTS.md`, `docs/agents/`, `.thopus.yaml`, `.claude/`, `CLAUDE.md` and `.mcp.json`
-   never change: they configure the agents that check a change. Other protected files
-   change only through a Standard change (see your role guide), never in a normal pull
-   request. `.devcontainer/`, `.thopus.yaml` and `{{ .CI.Dir }}` belong to the platform.
+6. Your task prompt lists the protected files, and says how one changes and
+   which never do. `AGENTS.md`, `docs/agents/`, `.thopus.yaml`, `.claude/`,
+   `CLAUDE.md` and `.mcp.json` configure the agents that check a change. `.devcontainer/`, `.thopus.yaml` and `{{ .CI.Dir }}` belong to the platform.
    `Makefile`, `.golangci.yml`, `.editorconfig`, `AGENTS.md`, `docs/style/`,
    `docs/agents/` and `.claude/agents/` belong to the Standard and change with its
    release. A person changes `CLAUDE.md`, `.mcp.json` and the rest of `.claude/`; no

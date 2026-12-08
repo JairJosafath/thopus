@@ -55,11 +55,17 @@ export function CrewPhaseBadge({ phase }: { phase: CrewPhase | undefined }) {
   )
 }
 
-/** An Agent's name with the model it runs, such as "Claude Code, Sonnet" claude-sonnet-5-5. */
-export function AgentName({ role }: { role: AgentRole }) {
+/** An Agent's name with the model it runs, such as "Claude Code, Sonnet" claude-sonnet-5-5; a link to its page when given. */
+export function AgentName({ role, href }: { role: AgentRole; href?: string }) {
   return (
     <span className="agent-name">
-      <span title={role.found ? role.name : `Agent ${role.name} was not found`}>{role.title}</span>
+      {href && role.found ? (
+        <a href={href} title={role.name}>
+          {role.title}
+        </a>
+      ) : (
+        <span title={role.found ? role.name : `Agent ${role.name} was not found`}>{role.title}</span>
+      )}
       {role.model ? <span className="model">{role.model}</span> : null}
       {role.outside ? <OutsideMark account={role.outside.account} /> : null}
     </span>

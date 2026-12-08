@@ -1,11 +1,20 @@
 // A Benchmark's page (docs/plans/done/measure-and-improve.md, step 7): what it
-// compares and from where, each variant's approval rate, rounds, time and
-// cost, its Scorers' criteria by variant, every rate with its 95% interval,
-// and the comparison in a sentence; its runs link to their Tasks.
+// compares and from where, each variant's approval rate, rounds, time, cost
+// and tokens, its Scorers' criteria by variant, every rate and median with its
+// 95% interval, a table per role of each variant's first turn, overhead and
+// tokens (docs/plans/harness-choice.md, step 10), and the comparison in a
+// sentence; its runs link to their Tasks.
 
 import type { Benchmark, Task } from '../../k8s/types'
-import { benchmarkRuns, describeBenchmarkRate } from '../../model/benchmark'
-import { formatCost } from '../../model/problem'
+import {
+  benchmarkRoleTables,
+  benchmarkRuns,
+  describeBenchmarkRate,
+  describeMedian,
+  variantCost,
+  variantMinutes,
+} from '../../model/benchmark'
+import { formatCost, formatTokens } from '../../model/problem'
 import { describeTaskPhase, plural } from '../../model/describe'
 import { ObjectHeader } from '../ObjectHeader'
 import { pageHref, projectCrumb } from './links'
@@ -23,6 +32,7 @@ export function BenchmarkPage({ bench, tasks }: { bench: Benchmark; tasks: Task[
       variants.flatMap((v) => v.criteria ?? []).map((c) => [`${c.scorer}\u0000${c.criterion}`, c] as const),
     ).values(),
   ]
+  const roleTables = benchmarkRoleTables(variants)
   const goals = status?.goals?.length ? status.goals : spec.goals.map((g) => g.goal ?? `Issue #${g.issue}`)
   return (
     <div className="shell-page object-page">
@@ -62,6 +72,7 @@ export function BenchmarkPage({ bench, tasks }: { bench: Benchmark; tasks: Task[
                         <th scope="col">Rounds</th>
                         <th scope="col">Time</th>
                         <th scope="col">Cost</th>
+                        <th scope="col">Tokens</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -73,8 +84,15 @@ export function BenchmarkPage({ bench, tasks }: { bench: Benchmark; tasks: Task[
                           </td>
                           <td>{describeBenchmarkRate(v.approval)}</td>
                           <td title="On average">{v.meanRounds ?? '–'}</td>
-                          <td title="The median">{v.medianMinutes ? `${v.medianMinutes} min` : '–'}</td>
-                          <td title="The median">{v.medianCostMilliUSD ? formatCost(v.medianCostMilliUSD) : '–'}</td>
+                          <td title="The median a Task, from creation to end, with its 95% interval">
+                            {variantMinutes(v)}
+                          </td>
+                          <td title="The median a Task, over those with a cost, with its 95% interval">
+                            {variantCost(v)}
+                          </td>
+                          <td title="The median a Task, over those whose every run reported its tokens, with its 95% interval">
+                            {describeMedian(v.tokens, formatTokens)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -116,10 +134,55 @@ export function BenchmarkPage({ bench, tasks }: { bench: Benchmark; tasks: Task[
                   </div>
                 ) : null}
                 <p className="panel-note">
-                  A variant is ahead only when its 95% interval is wholly above another’s. Its runs never merge: an
-                  approved one ends Approved.
+                  A variant is ahead only when its 95% interval is wholly above another’s, and faster, cheaper or leaner
+                  only when its median’s is wholly below, from six finished runs each; below six an interval is the
+                  whole range. Its runs never merge: an approved one ends Approved.
                 </p>
               </section>
+              {roleTables.length ? (
+                <section className="panel" aria-labelledby="benchmark-roles">
+                  <h2 className="panel-title small-title" id="benchmark-roles">
+                    Each role’s context
+                  </h2>
+                  {roleTables.map((t) => (
+                    <div className="tokens-table-wrap" key={t.role}>
+                      <table className="tokens-table">
+                        <caption>{t.label}</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Variant</th>
+                            <th scope="col">Ran on</th>
+                            <th scope="col">Runs</th>
+                            <th scope="col">First turn</th>
+                            <th scope="col">Overhead</th>
+                            <th scope="col">Tokens a run</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {t.rows.map((r) => (
+                            <tr key={r.variant}>
+                              <th scope="row">{r.variant}</th>
+                              <td>{r.ranOn}</td>
+                              <td>{r.runs}</td>
+                              <td title="The median first turn, with its 95% interval">{r.firstTurn}</td>
+                              <td title="The median first turn less the prompt at four bytes a token: an estimate">
+                                {r.overhead}
+                              </td>
+                              <td title="The median, with its 95% interval">{r.tokens}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+                  <p className="panel-note">
+                    The first turn is what a run’s first session held before its agent did anything: measured, from the
+                    harness’s own report. The overhead is about how much of it was the harness’s own (its system prompt
+                    and tools): the first turn less the prompt, at four bytes a token, so an estimate. On the same goal
+                    the prompt is the same, so a difference of first turns between variants is exact.
+                  </p>
+                </section>
+              ) : null}
               <section className="panel" aria-labelledby="benchmark-what">
                 <h2 className="panel-title small-title" id="benchmark-what">
                   What it compares

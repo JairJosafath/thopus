@@ -10,7 +10,7 @@ import { useNow } from '../../lib/hooks'
 import { formatCost, formatTokens } from '../../model/problem'
 import { plural } from '../../model/describe'
 import { followUpLinks } from '../../model/factory'
-import { describeHandoffs, totalTokens } from '../../model/tokens'
+import { describeHandoffs, describeRunContext, totalTokens } from '../../model/tokens'
 import { OutsideMark, When } from '../bits'
 import {
   AlertIcon,
@@ -128,8 +128,10 @@ function RunBody({ event: e, task, agents }: { event: TaskEvent; task: Task; age
     ?.account
   const recorded = r.recorded ? task.status?.runs?.[r.n - 1] : undefined
   const tokens = totalTokens(recorded?.tokens)
+  const context = describeRunContext(recorded?.context)
   const used = [
     recorded?.model,
+    recorded?.approach ? `${recorded.approach} approach` : undefined,
     tokens ? `${formatTokens(tokens)} tokens` : undefined,
     recorded?.costMilliUSD !== undefined ? formatCost(recorded.costMilliUSD) : undefined,
   ].filter(Boolean)
@@ -145,6 +147,14 @@ function RunBody({ event: e, task, agents }: { event: TaskEvent; task: Task; age
         {r.handoffs?.length ? ` · ${describeHandoffs(r.handoffs)}` : ''}
       </p>
       {used.length ? <code className="task-event-code">{used.join(' · ')}</code> : null}
+      {context ? (
+        <p
+          className="task-event-text muted small"
+          title="What its first session held before the agent did anything. The first turn is measured; the harness’s own share is the first turn less the prompt at four bytes a token, an estimate."
+        >
+          Context: {context}
+        </p>
+      ) : null}
     </>
   )
 }

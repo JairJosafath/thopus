@@ -171,17 +171,17 @@ function CrewOverview({
         <dl className="facts">
           <dt>Implements</dt>
           <dd>
-            <AgentName role={summary.implementer} />
+            <AgentName role={summary.implementer} href={pageHref(ns, 'Agent', summary.implementer.name)} />
           </dd>
           <dt>Reviews</dt>
           <dd>
-            <AgentName role={summary.reviewer} />
+            <AgentName role={summary.reviewer} href={pageHref(ns, 'Agent', summary.reviewer.name)} />
           </dd>
           {specWriter ? (
             <>
               <dt>Writes specs</dt>
               <dd>
-                <AgentName role={specWriter} />
+                <AgentName role={specWriter} href={pageHref(ns, 'Agent', specWriter.name)} />
               </dd>
             </>
           ) : null}
@@ -189,7 +189,7 @@ function CrewOverview({
             <>
               <dt>Triages</dt>
               <dd>
-                <AgentName role={triager} />
+                <AgentName role={triager} href={pageHref(ns, 'Agent', triager.name)} />
               </dd>
             </>
           ) : null}

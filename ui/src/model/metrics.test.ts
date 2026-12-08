@@ -74,11 +74,27 @@ describe('How well it works (measure-and-improve, step 3)', () => {
 
   it("groups a Task by its implementer's configuration, its newest implement run's", () => {
     const t = merged('a', { harness: 'claude-code', model: 'sonnet' })
-    expect(implementerConfig(t)).toEqual({ harness: 'claude-code', model: 'sonnet' })
+    expect(implementerConfig(t)).toEqual({ harness: 'claude-code', model: 'sonnet', approach: '' })
     expect(configKey(implementerConfig(t))).toBe('claude-code · sonnet')
     expect(configKey({ harness: 'claude-code', model: '' })).toBe('claude-code · default model')
     expect(implementerConfig(merged('b'))).toBeUndefined()
     expect(configKey(undefined)).toBe(NOT_RECORDED)
+  })
+
+  // #558: an approach other than the default is a configuration of its own; the default keeps the old name.
+  it('names a lean implementer apart, and the default way as before approaches', () => {
+    expect(configKey({ harness: 'claude-code', model: 'sonnet', approach: 'lean' })).toBe('claude-code · sonnet · lean')
+    expect(configKey({ harness: 'claude-code', model: '', approach: 'lean' })).toBe(
+      'claude-code · default model · lean',
+    )
+    expect(configKey({ harness: 'claude-code', model: 'sonnet', approach: 'default' })).toBe('claude-code · sonnet')
+    const lean = merged('lean', { harness: 'claude-code', model: 'sonnet' })
+    const runs = lean.status?.runs ?? []
+    lean.status = { ...lean.status, runs: runs.map((r) => ({ ...r, approach: 'lean' })) }
+    const keys = factoryMetrics([merged('a', { harness: 'claude-code', model: 'sonnet' }), lean], NOW, 7).byConfig.map(
+      (r) => r.key,
+    )
+    expect(keys).toEqual(['claude-code · sonnet', 'claude-code · sonnet · lean'])
   })
 
   it('counts the Tasks merged in the period, and none outside it nor unmerged', () => {

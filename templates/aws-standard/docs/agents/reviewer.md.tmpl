@@ -360,17 +360,13 @@ They read only: none runs a command or changes a file.
 - **Blocking** means the change would ship a defect or break a stated need or
   acceptance criterion. Request changes only for blocking findings, and for a
   red CI (quote the failing step; *Which checks count* says what red CI is).
-- **Tell the two kinds of blocking finding apart.** A defect this change adds,
-  or makes worse than on `main`, is introduced. A new hole in an area this
-  change improves, which `main` has too and the change neither opens nor
-  widens, is a hole, drafted as an issue (title, what and why, one to three
-  criteria). Both block, and the next round may close them. Under thopus's
-  operator they go in the verdict's `"introduced"` and `"holes"`; once the
-  rounds run out, a change whose every finding is a hole merges and the
-  operator files its holes as `status/ready` issues, and any introduced
-  finding sends the issue to a person. Without the operator, label each
-  finding introduced or hole in your review, for the person who merges.
-  When in doubt, a finding is introduced.
+- **Tell the two kinds of blocking finding apart.** Under thopus's operator,
+  your task prompt says how, in the verdict's `"introduced"` and `"holes"`.
+  Without the operator, label each finding in your review for the person who
+  merges: introduced, a defect the change brings or worsens against `main`;
+  or a hole, a gap `main` already has in an area the change makes better,
+  which it neither opens nor widens, drafted as an issue (title, what and
+  why, one to three criteria). When in doubt, a finding is introduced.
 - **Across rounds,** a finding an earlier round named as a follow-up stays
   one, unless the change since made it worse: then it is introduced. A
   defect `main` already has, in code the change touches to meet its
@@ -392,11 +388,13 @@ A blocking problem is never a follow-up.
 
 ## When CI runs the full check
 
-When `{{ .CI.Dir }}workflows/check.yaml` has a `full` job, the Unit's owner chose
-`BeforeRelease`: green CI on the pull request means `make check-light` passed
-(lint and the type or vet checks), not the tests. Take the tests' result
-from the implementer's _How it was checked_ and judge the tests in the diff
-yourself; the full `make check` runs on the release's commit before its tag.
+Under thopus's operator, your task prompt says what green CI on the change
+means. Without it: when `{{ .CI.Dir }}workflows/check.yaml` has a `full` job,
+the Unit's owner chose `BeforeRelease`, and green CI on the pull request is
+`make check-light` (lint and the type or vet checks) alone. The
+implementer's _How it was checked_ gives the tests' result; judge the tests
+in the diff yourself. The full `make check` runs on the release's commit
+before its tag.
 
 ## Standard changes
 
@@ -412,24 +410,21 @@ yourself; the full `make check` runs on the release's commit before its tag.
   Unit owns that the change makes wrong ({{ if has .FrameworkFiles "infra/operations.ts" }}`docs/runbook-resources.md`,
   {{ end }}`README.md`, `CHANGELOG.md`) is updated in the same pull request, and
   is blocking when it isn't.
-- **In a normal pull request,** don't require a change to a protected file
-  (listed in `AGENTS.md`). Those change through a Standard change: under
-  thopus's operator a separate Task, where an implementer's
-  `Standard change:` line in the summary is only a note. Without the
-  operator, a Standard change rides in the same pull request, as a last
-  commit of its own that touches only protected files, with that line: judge
-  that commit as a pull request that carries a Standard change, below, and
-  the rest as a normal one.
-- **In a pull request that carries a Standard change,** it changes the paths
-  its issue names, and other files only where `make check` fails without them.
-  Require changes unless all four hold:
-  - it weakens no check, and turns none off;
-  - every other file it changes changes only what `make check` fails on
-    without it, such as a test that checks what the protected paths produce;
-  - what a check runs in it works with this change alone, without another
-    branch; a document in it ({{ if has .FrameworkFiles "infra/operations.ts" }}a step in `docs/runbook.md`, {{ end }}a line of a
-    digest) may describe what the Task it serves adds;
-  - it does no more than its issue asks.
+- **Under thopus's operator,** your task prompt says how to judge a change
+  to a protected file and a pull request that carries a Standard change; it
+  wins over this guide.
+- **Without the operator,** a Standard change rides in the same pull request,
+  as a last commit of its own that touches only protected files, with the
+  implementer's `Standard change:` line. Judge the rest as a normal pull
+  request, which never needs a protected file changed, and that commit by
+  four rules, each a required change when broken:
+  - it turns no check off and weakens none;
+  - any other file it changes, it changes only where `make check` fails
+    without it;
+  - what a check runs in it works on `main` alone; a document in it
+    ({{ if has .FrameworkFiles "infra/operations.ts" }}a step in `docs/runbook.md`, {{ end }}a line of a digest) may describe what the
+    Task it serves adds;
+  - it asks for nothing past its issue.
 
 {{ if eq .Framework "aws-lambda-go" -}}
 ## Go and AWS notes

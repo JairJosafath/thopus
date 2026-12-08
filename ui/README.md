@@ -28,9 +28,35 @@ it), how fresh the page is, the area's action (_New problem_ in the areas of
 one project, opening the _Describe an app_ form in a modal) and the theme: System,
 Light or Dark, kept in `localStorage` and applied as `data-theme` on `<html>`
 before the first paint. _Settings_ (a modal) also sets the density
-(`data-density`) and how the sidebar opens. The dialogs, the drawer, tabs,
+(`data-density`), how the sidebar opens and Advanced mode. The dialogs, the drawer, tabs,
 menus and the palette are one set of primitives in
 [src/components/ui/](src/components/ui/).
+
+**Roles** (UI v2, step 1, #567; the plan is `docs/plans/ui-v2-roles.md`,
+epic #566). At the top of the sidebar, under the project, a role switcher picks
+_Idea owner_, _Approver_ or _Operator_ ([src/model/roles.ts](src/model/roles.ts)).
+Each role has its own sidebar list and lands on its first place, its home,
+mapped onto today's areas until the homes are built: the idea owner's _My apps_
+(Problems), the approver's _Decisions_ (Needs you), the operator's _Health_
+(Factory), _Agents & models_ (Work's Crews tab) and _Cost & performance_
+(Work's Time & tokens tab). About and Settings stay for all; the other areas
+stay reachable by address and Search or jump, and the breadcrumb and the page's
+title use the role's word for the place. The role is kept in `localStorage`
+(`thopus.role`) and put on `<html>` as `data-role` before the first paint;
+the first visit asks which role in a row above the area (_Not now_ keeps
+today's areas and stops asking). Anyone picks any role (D6). **Advanced mode**,
+_Settings_' last switch, per browser and open to anyone (`thopus.advanced`,
+`data-advanced` on `<html>`, and `useAdvanced()` in
+[src/lib/prefs.ts](src/lib/prefs.ts) for later steps), is where Kubernetes
+shows: with it on, the operator's sidebar (and today's areas, before a role is
+picked) gains _Advanced ▸ Kubernetes_ (`area=kubernetes`), the project's custom
+resources by kind, each opening its object page; opened by address with it
+off, the area says it is part of Advanced mode and turns it on. Search or jump
+lists it only with Advanced on. **Words**: [src/model/words.ts](src/model/words.ts)
+is one table from kind and field to the product's words (a Problem is an
+_app_, a Unit a _part_, a Problem's open context _what thopus knows_, _Needs
+you_ is _Decisions_); the shell uses it now, and every later step asks it
+rather than naming a kind outside Advanced.
 
 Each area fits its summary on a wide screen, in a grid of two or three
 columns that falls to one on a phone; what is more sits in a tab, a fold or
@@ -155,8 +181,11 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   and their models, the Task it works on and its ready and waiting issues),
   _Releases_ (each Crew's last release with its runs, then a column per deploy
   target its Unit ships to, saying what runs there), and _Time & tokens_
-  (where the time goes across Tasks, and what they used). Each Task and Crew
-  opens its page.
+  (where the time goes across Tasks, and what they used, by harness, model
+  and approach; and _Context per role_, each role's median first turn and
+  about how much of it was the harness's own, by harness and approach, a
+  Benchmark's runs left to its page; [docs/plans/harness-choice.md](../docs/plans/harness-choice.md),
+  step 10). Each Task and Crew opens its page.
 - **Factory**, a dashboard: a chip with the worst thing the health says
   (a node or part failing, then warnings: pressure, a degraded part, a node
   at 85% or more); the last hour as Metric cards (CPU and memory of all
@@ -169,7 +198,7 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   and release notes, and to the repository.
 
 **Object pages.** Problem, Unit, Crew, Task, Project, Session, Standard, Compute, Deployment, Bundle, Domain,
-GitProvider, DeployTarget, Benchmark and TestEnvironment each have
+GitProvider, DeployTarget, Benchmark, TestEnvironment and Agent each have
 a page, which opens in a drawer over the area it was opened from (Esc, × or
 Back closes it; _Open full page_ adds `full=1` for the page at full width), with the same header
 ([src/components/ObjectHeader.tsx](src/components/ObjectHeader.tsx)): kind,
@@ -181,8 +210,13 @@ sections follow as tabs, as the kind has them (`otab=`; another object opens
 on its first): _Overview_ (the kind's own sections), _Status_ (conditions),
 _Activity_ (timeline, rounds and runs) and _Related_ (children and links out).
 The Task page adds its rounds,
-checks, review and agent runs, and the test environments its run holds a lease
+checks, review and agent runs (each with its approach, and its context: its
+first turn and about how much of it was the harness's own), and the test environments its run holds a lease
 of, those its runs leased, and why its run waits for one; the Crew page its slots, Tasks, routes by label, schedules, the schedules its Standard proposes and last release;
+the Agent page its harness, approach, model,
+image and limits, the Tasks it runs and its runs' first turns by role; the
+Benchmark page each variant's quality, minutes, cost and tokens with their
+95% intervals and a table per role of first turn, overhead and tokens;
 the Unit page, for a Unit with a Standard, when CI runs its full
 check (`spec.checks`), what its repository runs now and `ChecksApplied` when
 False, with a choice that sets it when actions are on; and where it ships:

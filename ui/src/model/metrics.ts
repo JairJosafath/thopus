@@ -3,7 +3,7 @@
 // how long each stage of a merged Task took and what a merged Task cost by its
 // size, for every Task and per Agent configuration. Plain functions over Tasks,
 // tested without React; the numbers come from what each Task records (each
-// run's Agent, harness and model; personCommits; pullRequestSize).
+// run's Agent, harness, model and approach; personCommits; pullRequestSize).
 
 import type { Task, TaskAgentRun } from '../k8s/types'
 import { mergedChange, median, time } from './factory'
@@ -31,18 +31,28 @@ export function changeSize(additions = 0, deletions = 0): Size {
   return 'XL'
 }
 
-/** What a merged Task's implementer ran on: its harness and model, from its last implement run that recorded them. */
+/** What a merged Task's implementer ran on: its harness, model and approach, from its last implement run that recorded them. */
 export interface RunConfig {
   harness: string
   /** Empty for the harness's default model. */
   model: string
+  /** Empty, or default, for the default approach: a run from before approaches ran that way. */
+  approach?: string
 }
 
 /** The configuration key of the Tasks whose runs recorded none. */
 export const NOT_RECORDED = 'not recorded'
 
+/**
+ * A configuration's name: "claude-code · opus", "claude-code · default model",
+ * and " · lean" after it for an approach other than the default
+ * (docs/plans/harness-choice.md, step 10), so a configuration keeps the name it
+ * had before approaches. internal/model's ReportConfigKey is the same rule.
+ */
 export function configKey(config: RunConfig | undefined): string {
-  return config ? `${config.harness} · ${config.model || 'default model'}` : NOT_RECORDED
+  if (!config) return NOT_RECORDED
+  const key = `${config.harness} · ${config.model || 'default model'}`
+  return config.approach && config.approach !== 'default' ? `${key} · ${config.approach}` : key
 }
 
 /** The implementer's configuration a Task ran on: its newest implement run's that recorded one. */
@@ -50,7 +60,8 @@ export function implementerConfig(task: Task): RunConfig | undefined {
   const runs: TaskAgentRun[] = task.status?.runs ?? []
   for (let i = runs.length - 1; i >= 0; i--) {
     const run = runs[i]
-    if (run.role === 'implement' && run.harness) return { harness: run.harness, model: run.model ?? '' }
+    if (run.role === 'implement' && run.harness)
+      return { harness: run.harness, model: run.model ?? '', approach: run.approach ?? '' }
   }
   return undefined
 }

@@ -72,7 +72,8 @@
             "agent": "implementer",
             "endedAt": "2026-11-04T12:00:00Z",
             "harness": "claude-code",
-            "model": "sonnet"
+            "model": "sonnet",
+            "approach": "default"
           },
           {
             "round": 1,
@@ -80,7 +81,8 @@
             "agent": "reviewer",
             "endedAt": "2026-11-04T12:00:00Z",
             "harness": "claude-code",
-            "model": "opus"
+            "model": "opus",
+            "approach": "default"
           }
         ],
         "conditions": [
@@ -819,7 +821,8 @@
             "agent": "implementer",
             "endedAt": "2026-10-11T12:00:00Z",
             "harness": "claude-code",
-            "model": "sonnet"
+            "model": "sonnet",
+            "approach": "lean"
           },
           {
             "round": 1,
@@ -827,7 +830,8 @@
             "agent": "reviewer",
             "endedAt": "2026-10-11T12:00:00Z",
             "harness": "claude-code",
-            "model": "opus"
+            "model": "opus",
+            "approach": "lean"
           }
         ],
         "conditions": [
@@ -2458,7 +2462,8 @@
           ],
           "config": {
             "harness": "claude-code",
-            "model": "sonnet"
+            "model": "sonnet",
+            "approach": "lean"
           }
         }
       },

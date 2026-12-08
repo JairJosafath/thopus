@@ -260,6 +260,7 @@ func (a ClaudeAgent) runSessions(ctx context.Context, dir, prompt string) (strin
 			return s.answer, total, s.err
 		}
 		total.Handoffs = append(total.Handoffs, s.size)
+		a.sessions.handedOff()
 		next = handoffPrompt(prompt, note)
 	}
 }

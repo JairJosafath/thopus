@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { demoStory } from '../demo/fixture'
 import type { Agent, Task, TaskAgentRun } from '../k8s/types'
-import { agentTokens, describeRun, outcomeRows, spreadInRounds, tokenAxis, totalTokens, type RunPoint } from './tokens'
+import {
+  agentTokens,
+  contextOverhead,
+  describeRun,
+  describeRunContext,
+  outcomeRows,
+  spreadInRounds,
+  tokenAxis,
+  totalTokens,
+  type RunPoint,
+} from './tokens'
 
 const agent = (name: string, sessionTokenLimit?: number, namespace = 'shop'): Agent => ({
   apiVersion: 'factory.thopus.io/v1beta1',
@@ -352,5 +362,25 @@ describe('describeRun', () => {
     expect(describeRun({ ...point, headline: '', outcome: 'merged', total: 1_200_000 }, 40_000)).toBe(
       't · round 2, review · largest 40k · 1.2M tokens in all · the Task merged after 2 rounds',
     )
+  })
+})
+
+// #558: the harness-choice plan's decision 6, as internal/model's RunContext.Overhead.
+describe('a run’s context', () => {
+  it('takes the first turn less the prompt at four bytes a token, never below zero, and none without a first turn', () => {
+    expect(contextOverhead({ firstTurnTokens: 31_600, promptBytes: 10_403 })).toBe(31_600 - 2_600)
+    expect(contextOverhead({ firstTurnTokens: 1_000, promptBytes: 40_000 })).toBe(0)
+    expect(contextOverhead({ promptBytes: 9_000, tools: 12 })).toBeUndefined()
+    expect(contextOverhead(undefined)).toBeUndefined()
+  })
+
+  it('says the first turn, about its overhead, the tools and the version', () => {
+    expect(describeRunContext({ firstTurnTokens: 31_600, promptBytes: 10_400, tools: 19, mcpServers: 1 })).toBe(
+      'first turn 31,600 tokens, about 29,000 of them the harness’s own · 19 tools, 1 MCP server',
+    )
+    expect(describeRunContext({ tools: 7, harnessVersion: '2.1.333' })).toBe(
+      'no first turn reported · 7 tools, 0 MCP servers · version 2.1.333',
+    )
+    expect(describeRunContext(undefined)).toBeUndefined()
   })
 })

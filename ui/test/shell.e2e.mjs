@@ -618,6 +618,66 @@ describe('the shell', () => {
     }
   })
 
+  it('picks each role and lands on its home, kept across a reload (#567)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    const roles = await context.newPage()
+    await roles.clock.setFixedTime(NOW)
+    roles.on('pageerror', (err) => errors.push(err.message))
+    const marked = () =>
+      roles.getByRole('navigation', { name: 'Areas' }).locator('[aria-current="page"] .nav-label').textContent()
+    const homeOf = () => new URL(roles.url()).searchParams
+    try {
+      // The first visit asks which role, once.
+      await roles.goto(`${base}/`)
+      const question = roles.getByRole('region', { name: 'What do you come to thopus for?' })
+      await question.waitFor({ timeout: 10000 })
+      await question.getByRole('button', { name: /^Idea owner/ }).click()
+      await roles.getByRole('heading', { name: 'Problems', exact: true }).first().waitFor({ timeout: 10000 })
+      assert.equal(homeOf().get('area'), 'problems')
+      assert.equal(await marked(), 'My apps')
+      assert.equal(await question.count(), 0)
+      assert.match(await roles.title(), /^My apps · thopus$/)
+
+      // A reload keeps the role, and opens on its home without asking again.
+      await roles.goto(`${base}/`)
+      await roles.getByRole('heading', { name: 'Problems', exact: true }).first().waitFor({ timeout: 10000 })
+      assert.equal(homeOf().get('area'), 'problems')
+      assert.equal(await question.count(), 0)
+
+      // The switcher at the top of the sidebar picks the others.
+      const homes = [
+        ['Approver', 'needs', null, 'Needs you', 'Decisions'],
+        ['Operator', 'factory', null, 'Agent slots', 'Health'],
+      ]
+      for (const [role, area, tab, title, place] of homes) {
+        await roles.getByRole('button', { name: /^Role / }).click()
+        await roles.getByRole('menuitemradio', { name: new RegExp(`^${role}`) }).click()
+        await roles.getByRole('heading', { name: title, exact: true }).first().waitFor({ timeout: 10000 })
+        assert.equal(homeOf().get('area'), area)
+        assert.equal(homeOf().get('tab'), tab)
+        assert.equal(await marked(), place)
+      }
+
+      // The operator's other places are Work's tabs.
+      const nav = roles.getByRole('navigation', { name: 'Areas' })
+      await nav.getByRole('link', { name: 'Cost & performance' }).click()
+      await roles.waitForURL(/tab=time/, { timeout: 10000 })
+      assert.equal(await marked(), 'Cost & performance')
+      assert.equal(await nav.getByRole('link', { name: 'Kubernetes' }).count(), 0)
+
+      // Advanced mode, in Settings, adds Advanced ▸ Kubernetes.
+      await nav.getByRole('button', { name: 'Settings' }).click()
+      await roles.getByRole('dialog', { name: 'Settings' }).getByRole('radio', { name: 'On', exact: true }).check()
+      await roles.keyboard.press('Escape')
+      await nav.getByRole('link', { name: 'Kubernetes' }).click()
+      await roles.getByRole('heading', { name: /^Kubernetes objects of / }).waitFor({ timeout: 10000 })
+      assert.equal(homeOf().get('area'), 'kubernetes')
+      assert.equal(await roles.evaluate(() => globalThis.document.documentElement.dataset.advanced), 'on')
+    } finally {
+      await context.close()
+    }
+  })
+
   it('raises no page error', () => {
     assert.deepEqual(errors, [])
   })

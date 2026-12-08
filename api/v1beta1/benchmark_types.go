@@ -145,6 +145,69 @@ type BenchmarkCriterionRate struct {
 	Unclear int32 `json:"unclear,omitempty"`
 }
 
+// BenchmarkMedian is a median with its distribution-free 95% interval, from
+// order statistics (docs/plans/harness-choice.md, decision 8). Below six
+// values (of) the interval is the whole range: low and high are the smallest
+// and the largest, and no comparison rests on it.
+type BenchmarkMedian struct {
+	// of is how many values it is the median of.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Of int32 `json:"of,omitempty"`
+	// median, low and high are the median and its interval.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Median int64 `json:"median,omitempty"`
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Low int64 `json:"low,omitempty"`
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	High int64 `json:"high,omitempty"`
+}
+
+// BenchmarkRoleStatus is what a variant's agent runs of one role came to
+// (docs/plans/harness-choice.md, decision 9): the configuration they ran
+// on, read from the runs, and the role's fixed context and tokens.
+type BenchmarkRoleStatus struct {
+	// role is the runs' role: implement, review or verify.
+	// +kubebuilder:validation:MaxLength=32
+	// +required
+	Role string `json:"role"`
+	// agent, harness, approach and model are what most of the role's runs
+	// ran on, as each run recorded it.
+	// +kubebuilder:validation:MaxLength=253
+	// +optional
+	Agent string `json:"agent,omitempty"`
+	// +kubebuilder:validation:MaxLength=32
+	// +optional
+	Harness string `json:"harness,omitempty"`
+	// +kubebuilder:validation:MaxLength=32
+	// +optional
+	Approach string `json:"approach,omitempty"`
+	// +kubebuilder:validation:MaxLength=100
+	// +optional
+	Model string `json:"model,omitempty"`
+	// runs counts the role's agent runs in the variant's finished Tasks.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	Runs int32 `json:"runs,omitempty"`
+	// firstTurnTokens is the median first turn of the runs that reported
+	// one (a run's first main session), with its interval.
+	// +optional
+	FirstTurnTokens BenchmarkMedian `json:"firstTurnTokens,omitzero"`
+	// overheadTokens is about how many tokens of the median first turn were
+	// the harness's own: the median of firstTurnTokens less the prompt's
+	// bytes/4, an estimate.
+	// +kubebuilder:validation:Minimum=0
+	// +optional
+	OverheadTokens int64 `json:"overheadTokens,omitempty"`
+	// tokens is the median tokens a run, of the runs whose agent reported
+	// them, with its interval.
+	// +optional
+	Tokens BenchmarkMedian `json:"tokens,omitzero"`
+}
+
 // BenchmarkVariantStatus is what one variant's Tasks came to.
 type BenchmarkVariantStatus struct {
 	// +required
@@ -157,15 +220,35 @@ type BenchmarkVariantStatus struct {
 	// approval is approved out of finished.
 	// +optional
 	Approval BenchmarkRate `json:"approval,omitzero"`
-	// meanRounds, medianMinutes and medianCostMilliUSD are over its finished
-	// Tasks.
+	// meanRounds is over its finished Tasks.
 	// +kubebuilder:validation:MaxLength=16
 	// +optional
 	MeanRounds string `json:"meanRounds,omitempty"`
+	// medianMinutes is minutes' median; superseded by minutes, and kept.
 	// +optional
 	MedianMinutes int32 `json:"medianMinutes,omitempty"`
+	// medianCostMilliUSD is costMilliUSD's median; superseded by
+	// costMilliUSD, and kept.
 	// +optional
 	MedianCostMilliUSD int64 `json:"medianCostMilliUSD,omitempty"`
+	// minutes is how long its finished Tasks took, from creation to end,
+	// in whole minutes: the median and its 95% interval.
+	// +optional
+	Minutes BenchmarkMedian `json:"minutes,omitzero"`
+	// costMilliUSD is what its finished Tasks cost, in thousandths of a US
+	// dollar, over those with a cost: the median and its 95% interval.
+	// +optional
+	CostMilliUSD BenchmarkMedian `json:"costMilliUSD,omitzero"`
+	// tokens is the tokens its finished Tasks' agents used, over the Tasks
+	// whose every run reported them: the median and its 95% interval.
+	// +optional
+	Tokens BenchmarkMedian `json:"tokens,omitzero"`
+	// roles are its Tasks' agent runs by role: implement, review, verify.
+	// +listType=map
+	// +listMapKey=role
+	// +kubebuilder:validation:MaxItems=8
+	// +optional
+	Roles []BenchmarkRoleStatus `json:"roles,omitempty"`
 	// criteria are its Scorers' pass rates.
 	// +listType=atomic
 	// +kubebuilder:validation:MaxItems=100
@@ -192,7 +275,9 @@ type BenchmarkStatus struct {
 	Variants []BenchmarkVariantStatus `json:"variants,omitempty"`
 
 	// comparison says in a sentence what the results show: a variant ahead
-	// only when the intervals don't overlap, else no clear difference.
+	// on approval or a criterion, or faster, cheaper, leaner or with a
+	// smaller first turn for a role, only when the intervals don't overlap
+	// (medians from six finished runs a variant), else no clear difference.
 	// +kubebuilder:validation:MaxLength=1000
 	// +optional
 	Comparison string `json:"comparison,omitempty"`

@@ -30,6 +30,11 @@ import { time } from './factory'
 import { hasPage, STANDARD_FIX_REASONS, standardKeepCommand, standardTakeCommand, standardWaits } from './lifecycle'
 import type { NeedKind, Place } from './needs'
 import { compareText } from './order'
+import { capitalized, KIND_WORDS } from './words'
+
+/** The product's words for a Problem and a Unit (words.ts). */
+const APP = KIND_WORDS.Problem.one
+const PART = KIND_WORDS.Unit.one
 
 /** What kind of decision it is: what the person is asked to settle. */
 export type DecisionKind =
@@ -245,7 +250,7 @@ function field(label: string, value: string | number | undefined): { label: stri
 /** In a prompt on the app's page: every Problem takes prompts, with the UI's actions on or off. */
 const IN_A_PROMPT = (label: string): Decision['done'] => ({
   inUI: { label, needsActions: false },
-  elsewhere: 'In a prompt on the app’s page, or in chat',
+  elsewhere: `In a prompt on the ${APP}’s page, or in chat`,
 })
 
 // --- Problems ---------------------------------------------------------------
@@ -333,7 +338,7 @@ function problemDecisions(problem: Problem, own: Decision[], ctx: Ctx): Decision
       advanced: { reason: 'Suggestion', message: `${s.unit}#${s.number}${s.title ? ` ${s.title}` : ''}` },
       evidence: {
         links: s.url ? [{ label: `Suggestion #${s.number}`, url: s.url }] : [],
-        fields: [...field('Part', part), ...field('Suggestion', s.title)],
+        fields: [...field(capitalized(PART), part), ...field('Suggestion', s.title)],
       },
       verb: 'Decide',
       done: IN_A_PROMPT('Take or skip'),
@@ -354,7 +359,7 @@ function problemDecisions(problem: Problem, own: Decision[], ctx: Ctx): Decision
         advanced: { reason: f.kind, message: f.reason ?? '' },
         evidence: {
           links: f.url ? [{ label: `Issue #${f.number}`, url: f.url }] : [],
-          fields: [...field('Part', part), ...field('Why it failed', f.reason), ...field('Tries', f.tries)],
+          fields: [...field(capitalized(PART), part), ...field('Why it failed', f.reason), ...field('Tries', f.tries)],
         },
         verb: 'Decide',
         done: IN_A_PROMPT('Retry, close or wait'),
@@ -444,7 +449,7 @@ function needsYouDecision(
         verb: 'Decide',
         done: {
           inUI: { label: 'Accept or decline', needsActions: true },
-          elsewhere: 'In a prompt on the app’s page, or in the tracker',
+          elsewhere: `In a prompt on the ${APP}’s page, or in the tracker`,
         },
       }
     }
@@ -663,7 +668,7 @@ function deployDecisions(
         verb: 'Approve',
         done: {
           inUI: { label: 'Approve the deploy', needsActions: true },
-          elsewhere: 'On the part’s page once actions are on; Advanced shows the command',
+          elsewhere: `On the ${PART}’s page once actions are on; Advanced shows the command`,
         },
       })
     }
@@ -697,7 +702,7 @@ function deployDecisions(
       ...why(deployed, held),
       evidence: NO_EVIDENCE(),
       verb: approval ? 'Approve' : 'Fix',
-      done: { elsewhere: approval ? 'On the part’s page once actions are on' : 'Where it deploys to' },
+      done: { elsewhere: approval ? `On the ${PART}’s page once actions are on` : 'Where it deploys to' },
     })
   }
   for (const row of rows) {
@@ -811,7 +816,7 @@ function taskDecisions(task: Task, input: DecisionsInput, ctx: Ctx): Decision[] 
         ...why(findCondition(s.conditions, 'Succeeded'), 'Failed'),
         evidence: { links, fields: field('Last summary', s.summary) },
         verb: 'Decide',
-        done: { elsewhere: 'In a prompt on the app’s page: retry, close or wait' },
+        done: { elsewhere: `In a prompt on the ${APP}’s page: retry, close or wait` },
       },
     ]
   }

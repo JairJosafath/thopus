@@ -338,6 +338,7 @@ Benchmark.
        `factory.thopus.io/run-approach` and a Score Task's
        `spec.score.config.approach`, all optional and additive.
 3. **#551: Lean context: `AGENTS.md` inlined and trimmed, the slice capped.**
+   *Done.*
    - **What.** `model.TrimAgentsGuide(role, text)` drops the sections a
      role doesn't use, by heading. Under `lean` the runner reads
      `AGENTS.md` from the base branch, as it does the role guide, and
@@ -348,7 +349,40 @@ Benchmark.
      *Review rules*. A default prompt is unchanged byte for byte.
    - **Tests.** Tier 1: `internal/model` table tests on the aws and ts
      Standards' rendered `AGENTS.md`; prompt tests per role and approach.
-4. **#552: Lean planner: the planner's guide split by round.**
+   - **As built.**
+     - **The recipe.** `model.Approach` gains `InlineAgentsGuide` and
+       `SliceLimits` (per role); lean sets both. `TrimAgentsGuide` drops a
+       `## ` section by the start of its heading, never a `#` line inside a
+       fenced block, and keeps every heading it doesn't know, so a section a
+       Standard adds reaches every role.
+     - **Who gets what.** *Review rules*: the reviewer and the judge. *Lints*
+       and *Style guides*: every role but the triager and the verifier, who
+       write and judge no code (#546). *Workflow*: every role but the
+       triager, who makes no change. The opening, *The one rule*, *The
+       domains*, *Tools* and *kubebuilder* go to every role. On the aws
+       Standard's renders a lean verifier's `AGENTS.md` is about 4.4 KB of
+       12.4-14.4 KB, a triager's about 2 KB; on ts 2 KB and 0.8 KB of 6.5 KB
+       ([evidence](../screenshots/harness-choice-lean-context.txt)).
+     - **The judge** gets `AGENTS.md` too, *Review rules* included: a
+       Scorer's criterion may ask whether the change follows them. Its
+       prompt asked for no read before, and still doesn't.
+     - **The slice.** 4 KB for the reviewer, verifier and judge, with the
+       file's path and "read the rest there", as the 16 KB cap already says.
+       The spec reviewer keeps the whole slice with the spec writer: a spec
+       settles the approach, and the slice is what the planner knows of it.
+     - **No `AGENTS.md` on the base** (an adopted repository before its
+       onboarding issue merges) leaves the prompt asking for the read, as
+       under `default`.
+     - **The rendered-Standards test** lives in `internal/scaffold`
+       (`TestTrimAgentsGuideOnTheStandards`), the package that renders, since
+       `internal/model` can't import it; `internal/model` holds the table
+       test on a fixture (`TestTrimAgentsGuide`). It also fails if a
+       Standard renames a heading the table names.
+     - **Default byte for byte.** Every role's prompt under `default` was
+       written out on main and on this branch and compared: identical
+       (evidence above). `TestPromptsPerRoleAndApproach` holds the default's
+       sentences and its 16 KB slice.
+4. **#552: Lean planner: the planner's guide split by round.** *Done.*
    - **What.** `internal/model/planner.md` becomes a core part and a part
      per round kind. A lean tending round gets the core and the
      failed-issue part. `default` gets the parts joined.
@@ -356,7 +390,33 @@ Benchmark.
      tending round's prompt is at least 8 KB smaller.
    - **Tests.** Tier 1: `internal/model` tests on the parts; `PlanPrompt`
      per round kind and approach.
-5. **#553: Lean sessions: fix and send-back sessions resume.**
+   - **Built, and the choices made.**
+     - **The guide stays one file.** `planner.md` is not cut into files: a
+       person reads and edits the guide whole, the operator still writes it
+       whole as `PLANNER.md`, and other steps' edits to it don't conflict
+       with a move. `model.plannerCuts` names the first line of each part
+       (a heading or a rule's start), and `model.PlannerGuideParts` cuts the
+       text there, so the joined parts are the guide byte for byte by
+       construction. A cut that an edit breaks (missing, twice, out of
+       order) fails `TestPlannerGuideCutsMatchOnce`.
+     - **Three parts.** `core`: the intro, *What you read*, *What you
+       write*, the rules' heading, rule 6 (ready issues: a tending round may
+       split an issue) and rule 15 (no issue may change the agents' rules).
+       `failed`: rules 11 and 12. `prompt`: the rest (*Start lean*, the
+       story's rules, *The plan's format*). A tending round takes `core`
+       and `failed`; a round with a new prompt takes all three, since a
+       prompt may answer failed issues too.
+     - **The recipe.** `Approach.SplitPlannerGuide`, true for `lean`. The
+       runner still reads `PLANNER.md` from the base branch and cuts that
+       text, so a branch can't rewrite it; a guide the cuts don't fit (an
+       older operator's) is given whole.
+     - **The prompt** says the guide holds "the parts a tending round
+       needs; the rest of it is in the file", so the planner can read the
+       rest from the workspace. A default prompt, and a lean round with a
+       new prompt, are what they were byte for byte.
+     - **The size.** A lean tending round's guide is 15,465 bytes of
+       45,227: about 29.8 KB, some 7.4k tokens, less per tending session.
+5. **#553: Lean sessions: fix and send-back sessions resume.** *Done.*
    - **What.** Under `lean`, a fix or send-back session in the same
      sandbox run resumes the round's session (`--resume`) with only the
      failure. It does so only when the model is unchanged and the session
@@ -367,6 +427,29 @@ Benchmark.
      prompt, as today.
    - **Tests.** Tier 1: the commands and prompts on the stand-in CLI;
      `default` unchanged.
+   - **Built** (#553), and the choices made.
+     - **The recipe.** `model.Approach.ResumeSessions`, set on `lean`, so
+       the runner asks the recipe, not the approach's name.
+     - **Which session.** The round's newest session, kept by the run's
+       session log: the round's, or the fix session before, which resumed
+       it and kept its ID. Any handoff in the run makes every later session
+       fresh: a session past its limit would be past it again.
+     - **The model** is the job's for a whole sandbox run, and a session
+       resumed from a checkpoint was on it already (`resumeSession`), so
+       no further check is needed. A run that went on from a checkpoint
+       at its check started no session in this pod: its fixes are fresh.
+     - **The prompts.** A resumed fix is told the failure alone, the text
+       a fresh fix gets after the round's prompt. A resumed send-back is
+       told that it stopped with a `Blocked:` line and why that is not a
+       reason, without quoting its own answer back. A session after a
+       handoff from a resumed one gets the fresh prompt.
+     - **A forgotten session.** When Claude Code answers "no conversation
+       found", the runner starts a fresh session with the round's prompt,
+       as the pause's resume does.
+     - **Tests.** `TestLaterSessionsOfARound` (the stand-in CLI's
+       arguments and prompts per approach, fix and send-back, and the
+       forgotten session) and `TestRoundSession` (default, an agent that
+       can't resume, no session yet, a handoff).
 6. **#554: Role guides for the triager, verifier, spec writer and spec
    reviewer.**
    - **What.** `docs/agents/{triager,verifier,spec-writer,spec-reviewer}.md`
@@ -395,7 +478,7 @@ Benchmark.
      - The Standards are bumped: go-standard, ts-standard and
        python-standard v1.16.0, go-operator-standard v1.13.0, aws-standard
        v1.41.0.
-7. **#555: One style file, and no rule said twice.**
+7. **#555: One style file, and no rule said twice.** *Done.*
    - **What.** The prompts name `docs/style/principles.md` and the
      framework's file instead of "the rules in `docs/style/`". The
      protected-files, Standard-change and "when CI runs the full check"
@@ -406,6 +489,38 @@ Benchmark.
    - **Tests.** Tier 1: a test that the prompt's rule paragraphs are absent
      from every Standard's rendered guides; prompt tests per harness and
      framework.
+   - **Built, and the choices it made.**
+     - The rule paragraphs moved to `internal/model/prompt_rules.go`, which
+       the runner's prompts call and `model.PromptRules` lists with
+       placeholders. scaffold's `TestNoPromptRuleInAStandard` renders every
+       combination of every Standard, with either checks setting, and fails
+       when `AGENTS.md`, a role guide or a subagent shares eight words in a
+       row with a rule. It failed on 86 renders before the templates
+       changed. The reviewer's `introduced`/`holes` rule counts as one too.
+     - "The style files" are what `AGENTS.md`'s *Style guides* section lists
+       on the base branch (`model.StyleGuides`), without `SOURCES.md`: the
+       Standard renders that list for the Unit's language and framework, so
+       the operator learns no Standard's layout. For ts that is
+       `typescript.md`, the framework's file and `principles.md`; for aws,
+       also `aws.md`. A Unit whose `AGENTS.md` lists none gets no style line.
+     - "When CI runs the full check" needed the prompt to know the Unit's
+       checks: the operator sends `THOPUS_CHECKS=BeforeRelease` when the
+       repository's CI runs only the light check (`status.standard.checks`),
+       and the implementer's and reviewer's prompts say so. The guides'
+       "tag a release by hand" steps went with the section: the Crew tags.
+     - The prompt's hook example is now generic (a `Makefile` target that
+       skips a step whose file isn't there yet), and each guide names its
+       stack's, the only part of *Standard changes* a guide keeps.
+     - `AGENTS.md`'s *Workflow* item 6 says the prompt lists the protected
+       files and keeps who owns which.
+     - aws-standard keeps its rules for a person or agent working without
+       the operator (#277's `TestAWSStandardGuidesHoldWithoutTheOperator277`),
+       now marked "Without the operator", and says the prompt wins under it.
+     - `Harness.LoadsAgentsGuide` marks Codex; its prompts say `AGENTS.md`
+       is loaded and ask for no read.
+     - The Standards are bumped: go-standard, ts-standard and
+       python-standard v1.17.0, go-operator-standard v1.14.0, aws-standard
+       v1.42.0.
 8. **#556: The triager sees the repository's issues.** *Done.*
    - **What.** The controller lists the repository's open and recently
      closed issues (number and title, at most 100, with the existing
@@ -433,7 +548,7 @@ Benchmark.
      - A triager outside the cluster gets no list in its work order: it
        reads the issue tracker itself.
 9. **#557: The Benchmark compares cost, time, tokens and context, with
-   intervals.**
+   intervals.** *Built.*
    - **What.** `model.MedianInterval`, and the comparison of decision 8
      over approval, criteria, minutes, cost and tokens. The variant status
      fields of decision 9, with each role's config read from its runs. A
@@ -445,7 +560,40 @@ Benchmark.
    - **Tests.** Tier 1: table tests of the interval, including n < 6, and
      of the comparison. Tier 2: the sample. Tier 4: an envtest of the
      two-variant Benchmark.
-10. **#558: The pages show the choice and the numbers.**
+   - **Built, and the choices made.**
+     - **No comparison below six.** Under six values the interval is the
+       whole range, whose coverage falls short of 95% (94% at five, 75% at
+       three, none at one). The comparison names a variant faster, cheaper,
+       leaner or with a smaller first turn only when both medians rest on
+       at least six values (`model.MedianMinRuns`), and says so in the
+       sentence while either has fewer. The status still gives the range.
+     - **The interval's rank.** `model.MedianInterval` takes the k-th
+       smallest and largest value, k the largest with
+       P(Binomial(n, 1/2) < k) at most 2.5%: the extremes from 6 to 8
+       values, the second from 9 to 11, the third from 12 to 14. A table
+       test holds it to those ranks.
+     - **What counts.** A Task's tokens count only when every run reported
+       them (`runsWithout` 0), so a partial sum never reads as leaner; a
+       cost counts when above zero, as before; minutes are creation to end.
+       A role's first turn counts the runs that reported one (a run's first
+       main session, decision 6), and its tokens the runs that reported
+       theirs.
+     - **A role's configuration** is the one most of its runs recorded, the
+       first seen on a tie: an Agent edited mid-Benchmark leaves its runs
+       their own record.
+     - **First turns are compared too**, per role, in the same sentence:
+       that is where a lean approach's saving shows first.
+     - **The sentence** keeps to the field's 1000 bytes, cut between
+       findings with " ...". The old approval-only sentence is gone;
+       nothing parsed it.
+     - **The stand-in** still reports no tokens (it spends none). The
+       envtest fakes each run's tokens and reports the stand-in's own
+       context for a smaller lean prompt; on the stand-in in a cluster a
+       variant's tokens read as not reported.
+     - **Kept fields.** `medianMinutes` and `medianCostMilliUSD` are set
+       from the same medians, marked superseded. The UI reads them until
+       step 10 shows the new fields.
+10. **#558: The pages show the choice and the numbers.** *Done.*
     - **What.**
       - Agent page: harness and approach.
       - Task page: each run's approach and context, "about" on the
@@ -463,6 +611,48 @@ Benchmark.
     - **Tests.** `make ui-test`: model and component tests. Tier 1: the Go
       report's fixture test. Screenshots in `docs/screenshots/` from the
       demo.
+    - **Built, and the choices made.**
+      - **An Agent page.** The UI had none (an Agent opened Work), so step
+        10 adds one, phaseless: harness (with "the default" when unset),
+        approach and what it means, model, image, limits, the Tasks it
+        implements, reviews or verifies, and its runs' first turns by role.
+        The Crew page's Agents link to it, and search opens it.
+      - **A configuration's name** is `harness · model`, and
+        `harness · model · lean` for an approach other than the default, in
+        the UI's `configKey` and Go's `ReportConfigKey` alike. The default,
+        and a run from before approaches (no approach recorded), add
+        nothing, so the names and groups of every earlier report hold. The
+        report's table is headed *Harness, model and approach*.
+      - **The shared fixture** gains a lean run (`docs-19`, a group of its
+        own), a run that says `default` (`checkout-11`, still sonnet's) and
+        a lean Score (`score-quality-12`); `TestFactoryReportFixture` and
+        `report.test.ts` hold both sides to them.
+      - **"Real runs"** in *Context per role* are the factory's own work: a
+        Benchmark's Tasks are left out, as decision 7 leaves the roles a
+        Benchmark runs to its page. Stand-in runs stay, under their
+        harness's name. The panel is over every Task the page holds, not a
+        period: a role's first turn changes with a harness version, which
+        each row names (the newest reported), not with the week.
+      - **First turns are written in full** ("14,300 (13,800 to 15,100, of
+        7)"): `formatTokens`' "14k" hid intervals that move by hundreds.
+        Tokens a Task or a run keep "1.7M".
+      - **A median below six values** says "the whole range of N", as the
+        status's interval is.
+      - **A status from before step 9** has no intervals: the page shows
+        its kept `medianMinutes` and `medianCostMilliUSD` without one, and
+        "–" for tokens. The demo keeps one such Benchmark beside the new
+        `implementer-approaches`.
+      - **The demo** adds the lean pair (`implementer-lean`,
+        `reviewer-lean`), the approaches Benchmark with both variants'
+        roles, and context on the real runs of `orders-api-10` and `-11`.
+        It adds no Benchmark run Tasks: they would show in the tokens chart
+        as still going (a Benchmark's runs end Approved), which is not this
+        step's to change.
+    - **Evidence.** `docs/screenshots/ui-benchmark-approaches.png`,
+      `ui-agent-lean.png`, `ui-agent-default.png`,
+      `ui-task-run-context.png`, `ui-work-context-per-role.png`, each with
+      a `-dark` twin, from the demo.
+
 11. **#559: Start a Benchmark from the UI.**
     - **What.** On a Unit's page, behind `ui.actions`:
       - pick 2-4 variants from the namespace's Agents (each an implementer,

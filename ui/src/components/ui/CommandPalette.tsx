@@ -64,6 +64,7 @@ const AREA_ICONS: Record<Area, Icon> = {
   problems: ProblemIcon,
   work: BoardIcon,
   factory: ServerIcon,
+  kubernetes: CodeIcon,
   about: InfoIcon,
 }
 

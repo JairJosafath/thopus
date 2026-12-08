@@ -461,7 +461,8 @@ func reportTask(task *factoryv1beta1.Task, repository string) model.ReportTask {
 	}
 	if score := task.Spec.Score; score != nil {
 		t.Score = &model.ReportScore{Scorer: score.ScorerRef.Name, Generation: score.ScorerGeneration,
-			Criteria: score.Criteria, Harness: score.Config.Harness, Model: score.Config.Model}
+			Criteria: score.Criteria, Harness: score.Config.Harness, Model: score.Config.Model,
+			Approach: score.Config.Approach}
 		for _, c := range status.Score.Criteria {
 			t.Score.Verdicts = append(t.Score.Verdicts, model.ScoreCriterion{Criterion: c.Criterion,
 				Verdict: string(c.Verdict), Reason: c.Reason})
