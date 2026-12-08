@@ -11,10 +11,18 @@ export interface Noun {
   many: string
 }
 
-/** The kinds a person meets outside Advanced, by kind name. Later steps add rows. */
+/**
+ * The kinds a person meets outside Advanced, by kind name. Later steps add rows.
+ * A crew of agents, its tasks and a person's session are the product's own
+ * words (design.md); the other kinds show only in Advanced.
+ */
 export const KIND_WORDS: Readonly<Record<string, Noun>> = {
   Problem: { one: 'app', many: 'apps' },
   Unit: { one: 'part', many: 'parts' },
+  Crew: { one: 'crew', many: 'crews' },
+  Agent: { one: 'agent', many: 'agents' },
+  Task: { one: 'task', many: 'tasks' },
+  Session: { one: 'session', many: 'sessions' },
 }
 
 /** Fields a person meets outside Advanced, by `Kind.path`. */
@@ -26,6 +34,7 @@ export const FIELD_WORDS: Readonly<Record<string, string>> = {
 export const WORDS = {
   decisions: 'Decisions',
   myApps: `My ${KIND_WORDS.Problem.many}`,
+  newApp: `New ${KIND_WORDS.Problem.one}`,
   health: 'Health',
   agentsAndModels: 'Agents & models',
   costAndPerformance: 'Cost & performance',

@@ -7,11 +7,25 @@
 // project's area it searches that project's objects; Tab widens it to all
 // projects and back. It never writes: an action opens the page or form that
 // asks for the confirmation.
+//
+// By role (docs/plans/ui-v2-roles.md, decision 12; #575): with a role chosen
+// in this browser, its places, objects and actions come first and its groups
+// in its order (model/search.ts), named in the product's words; kinds and
+// Advanced's areas only with Advanced mode on. It stays a layer: every entry
+// lands on a page the navigation also reaches (D4).
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { usePrefs } from '../../lib/prefs'
 import type { Area } from '../../model/areas'
-import { groupPalette, matchPalette, matchRanges, type PaletteItem } from '../../model/search'
+import {
+  groupPalette,
+  matchPalette,
+  matchRanges,
+  paletteGroups,
+  paletteSearches,
+  type PaletteItem,
+} from '../../model/search'
 import {
   AgentIcon,
   BoardIcon,
@@ -91,13 +105,13 @@ function iconOf(item: PaletteItem): Icon {
 
 /** The row's title: an object's name, else its label. */
 function titleOf(item: PaletteItem): string {
-  return item.type === 'object' && item.kind ? item.label.slice(item.kind.length + 1) : item.label
+  return item.name ?? item.label
 }
 
-/** The row's description: an object's kind, display name and namespace; else its hint. */
+/** The row's description: an object's noun (its kind only in Advanced), display name and namespace; else its hint. */
 function metaOf(item: PaletteItem): string {
   if (item.type !== 'object') return item.hint
-  return [item.kind, item.extra, item.hint].filter(Boolean).join(' · ')
+  return [item.noun ?? item.kind, item.extra, item.hint].filter(Boolean).join(' · ')
 }
 
 /** The text with the query's words marked. */
@@ -127,6 +141,9 @@ function PaletteBox({ onClose, items, onPick, scope, loading, shortcut = '⌘K' 
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const [wide, setWide] = useState(false)
+  const { role, advanced } = usePrefs()
+  const order = useMemo(() => paletteGroups(role, advanced === 'on'), [role, advanced])
+  const searches = paletteSearches(role, advanced === 'on')
   useLayer(true, ref, onClose, { initialFocus: input })
   const scoped = scope && !wide ? scope : undefined
   const groups = useMemo(() => {
@@ -144,8 +161,8 @@ function PaletteBox({ onClose, items, onPick, scope, loading, shortcut = '⌘K' 
         shown.filter((i) => i.type === 'action'),
       ),
     ]
-    return groupPalette(found)
-  }, [items, query, scoped])
+    return groupPalette(found, order)
+  }, [items, query, scoped, order])
   const found = useMemo(() => groups.flatMap((g) => g.items), [groups])
   const current = Math.min(active, Math.max(found.length - 1, 0))
 
@@ -202,8 +219,8 @@ function PaletteBox({ onClose, items, onPick, scope, loading, shortcut = '⌘K' 
             aria-controls={`${id}-list`}
             aria-autocomplete="list"
             aria-activedescendant={found.length ? `${id}-opt-${current}` : undefined}
-            aria-label={`Search areas, projects, objects and actions in ${where}`}
-            placeholder="Search areas, projects, objects and actions…"
+            aria-label={`Search ${searches} in ${where}`}
+            placeholder={`Search ${searches}…`}
             spellCheck={false}
             autoComplete="off"
             value={query}

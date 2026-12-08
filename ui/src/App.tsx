@@ -229,6 +229,7 @@ export default function App() {
   const openNewProblem = useCallback(() => setProblemOpen(true), [])
   // Search or jump's Actions: New problem in a project's areas, and with actions
   // on, the writes a page offers for what waits on a person (each opens its page).
+  // The role's own places, objects and actions rank first (#575).
   const acts = Boolean(session?.actions) && !(session?.mode === 'oidc' && !session.user)
   const searchItems = useMemo(
     () => [
@@ -238,14 +239,30 @@ export default function App() {
         factory: factoryData,
         area,
         advanced,
+        role: prefs.role,
+        needs: needItems,
       }),
       ...paletteActions({
         newProblem: canCreateProblem && inNamespace(area) && namespace ? { namespace } : undefined,
         needs: needItems,
         acts,
+        advanced,
+        role: prefs.role,
       }),
     ],
-    [sortedProjects, storyView, data, factoryData, area, advanced, canCreateProblem, namespace, needItems, acts],
+    [
+      sortedProjects,
+      storyView,
+      data,
+      factoryData,
+      area,
+      advanced,
+      prefs.role,
+      canCreateProblem,
+      namespace,
+      needItems,
+      acts,
+    ],
   )
   const searchLoading =
     (!factory.connection.loaded && !factory.connection.troubles.length) ||

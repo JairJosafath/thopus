@@ -421,9 +421,9 @@ describe('Search or jump', () => {
   it('shows what it finds in groups, the query marked and an object’s status (#494)', async () => {
     await render(twoProjects('work'))
     await key('k', { ctrlKey: true }, document.body)
-    expect(groupLabels()).toEqual(['Areas', 'Projects', 'Objects', 'Actions'])
+    expect(groupLabels()).toEqual(['Areas', 'Projects', 'Apps, parts and work', 'Actions'])
     await type('api')
-    expect(groupLabels()).toEqual(['Objects'])
+    expect(groupLabels()).toEqual(['Apps, parts and work'])
     const row = document.querySelector('[role="option"]')!
     expect(row.querySelector('.palette-label')!.textContent).toBe('lens-api-3')
     expect([...document.querySelectorAll('.palette-mark')].map((m) => m.textContent)).toContain('api')
@@ -432,7 +432,7 @@ describe('Search or jump', () => {
     expect(orders.querySelector('.badge')).not.toBeNull()
     // The listbox holds its options in labelled groups.
     const group = document.querySelector('[role="listbox"] [role="group"]')!
-    expect(document.getElementById(group.getAttribute('aria-labelledby')!)!.textContent).toBe('Objects')
+    expect(document.getElementById(group.getAttribute('aria-labelledby')!)!.textContent).toBe('Apps, parts and work')
   })
 
   it('searches the open project in its areas, and Tab widens it to all projects and back (#494)', async () => {
@@ -469,6 +469,47 @@ describe('Search or jump', () => {
     expect(document.querySelector('.palette-empty')).toBeNull()
   })
 
+  it('puts the role’s places and its groups first, in its words, and kinds only in Advanced (#575)', async () => {
+    localStorage.setItem(PREF_KEYS.role, 'approver')
+    const items = (advanced: boolean) =>
+      props(
+        { area: 'work' },
+        {
+          paletteItems: [
+            ...paletteItems({
+              projects: [project] as never,
+              factory: {
+                ...emptyFactory(),
+                tasks: [{ metadata: { name: 'orders-api-21', namespace: 'webshop' } }],
+              } as never,
+              area: 'work',
+              advanced,
+              role: 'approver',
+            }),
+            ...paletteActions({ newProblem: { namespace: 'webshop' }, needs: [], acts: false, role: 'approver' }),
+          ],
+        },
+      )
+    await render(items(false))
+    await key('k', { ctrlKey: true }, document.body)
+    expect(groupLabels()).toEqual(['Places', 'Actions', 'Apps, parts and work', 'Projects'])
+    expect(optionTexts()[0]).toContain('Decisions')
+    const input = document.querySelector<HTMLInputElement>('input[role="combobox"]')!
+    expect(input.placeholder).toBe('Search places, actions, apps, parts and work, projects…')
+    await key('Escape', {}, input)
+    await act(async () => root!.unmount())
+
+    resetPrefsForTest()
+    localStorage.setItem(PREF_KEYS.role, 'approver')
+    localStorage.setItem(PREF_KEYS.advanced, 'on')
+    await render(items(true))
+    await key('k', { ctrlKey: true }, document.body)
+    expect(groupLabels()).toEqual(['Places', 'Actions', 'Objects', 'Projects'])
+    await type('orders')
+    const row = document.querySelector('[role="option"]')!
+    expect(row.querySelector('.palette-meta')!.textContent).toBe('Task · webshop')
+  })
+
   it('opens an action’s form without going anywhere, and gives the focus back on closing (#494)', async () => {
     const onPaletteCommand = vi.fn()
     const p = twoProjects('problems', { onPaletteCommand })
@@ -477,7 +518,7 @@ describe('Search or jump', () => {
     opener.focus()
     await key('k', { ctrlKey: true }, opener)
     const input = await type('new prob')
-    expect(optionTexts()[0]).toContain('New problem')
+    expect(optionTexts()[0]).toContain('New app')
     await key('Enter', {}, input)
     expect(onPaletteCommand).toHaveBeenCalledWith('new-problem')
     expect(p.setUrl).not.toHaveBeenCalled()

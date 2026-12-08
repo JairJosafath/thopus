@@ -9,12 +9,15 @@ describe('the words table (#567)', () => {
     ['Problem', 2, 'apps'],
     ['Unit', 1, 'part'],
     ['Unit', 0, 'parts'],
+    ['Crew', 1, 'crew'],
+    ['Task', 2, 'tasks'],
   ] as const)('calls %s ×%d "%s"', (kind, n, word) => {
     expect(kindWord(kind, n)).toBe(word)
   })
 
   it('has no word for a kind only Advanced shows', () => {
     expect(kindWord('Sandbox')).toBeUndefined()
+    expect(kindWord('Standard')).toBeUndefined()
     expect(fieldWord('Unit', 'spec.template')).toBeUndefined()
   })
 
