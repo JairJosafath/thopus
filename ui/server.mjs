@@ -27,7 +27,9 @@
 // files left out (take or keep), a Task from a goal, a Benchmark and a
 // Standard's ref.
 // With UI_ACTIONS=oidc every write needs a person signed in, and is made as them: Impersonate-User and Impersonate-Group, names the
-// server takes from their ID token. Reads stay the UI's own.
+// server takes from their ID token. Reads stay the UI's own. With it alone the
+// table also takes a person's word on a Task that waits for them: approve its
+// spec or held change, or ask for changes (#574).
 // Every other method on /k8s gets 405, every other write 403. The browser's
 // own headers (cookies, Authorization, impersonation) never go upstream.
 //
@@ -677,6 +679,71 @@ function createsBenchmark(body, namespace) {
   return created
 }
 
+/**
+ * The two words a person says of a Task that waits for them (design.md,
+ * Spec): approve the commit it waits at, or ask for changes to it. The
+ * admission policy (config/policy/task_chat_annotations_policy.yaml) takes
+ * each only from a person, never a system: identity such as this UI's
+ * ServiceAccount, and only with its -by naming the writer; the operator
+ * counts it as that person's (model.ChatSpecVerdict).
+ */
+const APPROVE_SPEC = 'factory.thopus.io/approve-spec'
+const SPEC_CHANGES = 'factory.thopus.io/spec-changes'
+/** A commit as status.commit holds it: full, SHA-1 or SHA-256. */
+const TASK_COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
+/** Most characters of the changes a person asks for, as for an idea. */
+const MAX_CHANGES = 4000
+
+/**
+ * A merge patch of exactly one of the two words on a Task, its value
+ * well-formed: a full commit for an approval; a full commit, one space and
+ * the changes (not blank, at most MAX_CHANGES characters) for a request for
+ * changes. No -by: the server names the writer itself. Returns { key,
+ * commit, value }, or undefined.
+ */
+function setsTaskWord(body) {
+  for (const key of [APPROVE_SPEC, SPEC_CHANGES]) {
+    const patch = setsAnnotation(key)(body)
+    if (!patch) continue
+    const value = patch.metadata.annotations[key]
+    if (key === APPROVE_SPEC) return TASK_COMMIT.test(value) ? { key, commit: value, value } : undefined
+    const space = value.indexOf(' ')
+    const commit = value.slice(0, space)
+    const text = value.slice(space + 1)
+    const ok = space > 0 && TASK_COMMIT.test(commit) && text.trim() !== '' && text.length <= MAX_CHANGES
+    return ok ? { key, commit, value } : undefined
+  }
+  return undefined
+}
+
+/**
+ * Writes a person's word on a Task, as them: only for someone signed in, and
+ * only while the Task waits for a person at the commit the word names, which
+ * the server reads first, so a page that showed an older round is refused as
+ * a Conflict rather than leave a word the operator ignores. The patch
+ * carries the word and its -by, the user the write impersonates, which the
+ * admission policy holds it to.
+ */
+async function writeTaskWord({ res, upstream, log, apiPath, namespace, name, body: word, as }) {
+  if (!as) return sendStatus(res, 403, 'Forbidden', 'Only a person signed in approves or asks for changes')
+  const current = await requestJson(upstream, apiPath)
+  if (current.status !== 200) return send(res, current.status, `${JSON.stringify(current.body)}\n`, JSON_TYPE)
+  const status = current.body?.status ?? {}
+  if (status.phase !== 'AwaitingApproval' || status.commit !== word.commit) {
+    return sendStatus(
+      res,
+      409,
+      'Conflict',
+      `Task ${namespace}/${name} no longer waits for a person at commit ${word.commit.slice(0, 7)}, ` +
+        'so nothing was saved: look at it as it is now',
+    )
+  }
+  const what = word.key === APPROVE_SPEC ? 'Approving' : 'Asking for changes to'
+  log(`${what} Task ${namespace}/${name} at ${word.commit.slice(0, 7)}${by(as)}`)
+  const patch = { metadata: { annotations: { [word.key]: word.value, [`${word.key}-by`]: as.user } } }
+  return forwardWrite(res, upstream, 'PATCH', apiPath, MERGE_PATCH, patch, as)
+}
+
 const ACTIONS = [
   {
     what: 'create a Problem',
@@ -809,6 +876,18 @@ const ACTIONS = [
   },
   {
     what:
+      `approve a spec or a held change on a Task that waits for a person, or ask for changes (annotation ` +
+      `${APPROVE_SPEC}: the commit the Task waits at, or ${SPEC_CHANGES}: that commit, a space and the changes; ` +
+      'the server adds its -by, the person signed in), only with OIDC',
+    oidcOnly: true,
+    method: 'PATCH',
+    path: resourcePath('tasks', true),
+    type: MERGE_PATCH,
+    check: setsTaskWord,
+    write: writeTaskWord,
+  },
+  {
+    what:
       'create a Benchmark with only unitRef, base (a full commit), goals (each a goal or an issue), variants ' +
       '(each a name, an implementerRef and an optional reviewerRef and verifierRef), repetitions, parallel and ' +
       'budgetUSD, which it needs',
@@ -826,9 +905,12 @@ const ACTIONS = [
   },
 ]
 
-/** The table's entries in force: all with actions on, else the `always` ones. */
+/**
+ * The table's entries in force: all with actions on, else the `always` ones;
+ * an `oidcOnly` one only with OIDC, where the write is a person's.
+ */
 export function actionTable(actions) {
-  return ACTIONS.filter((entry) => (actions ? !entry.offOnly : entry.always))
+  return ACTIONS.filter((entry) => (actions ? !entry.offOnly && (!entry.oidcOnly || actions === 'oidc') : entry.always))
 }
 
 /**

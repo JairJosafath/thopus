@@ -775,6 +775,7 @@ export function demoStory(now: number): StoryData {
     loopTask('orders-api', 21, 'Let a customer cancel an unshipped order', 70, 'Spec', {
       phase: 'AwaitingApproval',
       round: 1,
+      commit: '9c1f0d7e4b2a5c8d3e6f1a0b7c4d2e9f8a5b3c1d',
       summary: 'Cancel only while the order has not left the warehouse; refund through the payment provider.',
       ...pr('orders-api', 9),
       conditions: [

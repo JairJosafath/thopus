@@ -112,7 +112,12 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   action** named for what it does and at most one secondary, which link to
   where it is done today (the Git host's pull request, or the page in the UI
   where a prompt or, with actions on, a button does it), and says so in
-  words. Approving in place is step 8 (#574). The Standard's files left out
+  words. With actions on and a person signed in with OIDC, a spec or a held
+  change is decided in place (#574): _Approve spec_ or _Approve change_
+  writes their approval of the commit it waits at, _Ask for changes_ opens a
+  box for their words, both as them ([src/k8s/tasks.ts](src/k8s/tasks.ts));
+  with OIDC and nobody signed in the pane links to the Git host and asks
+  them to sign in. The Standard's files left out
   keep their take and keep buttons with actions on. Advanced mode adds the
   resource, the condition's reason and message and the `kubectl` line to
   copy; without it none shows. Rows hold no buttons. ↑/↓ or j/k move the

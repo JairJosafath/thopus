@@ -6,7 +6,17 @@ import { describe, expect, it } from 'vitest'
 import { demoFactory } from '../demo/factoryFixture'
 import { demoStory } from '../demo/fixture'
 import { decisions, DECISION_KINDS, type Decision, type DecisionKind } from './decisions'
-import { actionsOf, byApp, kindFilters, kindLabel, placeLabel, runningSentence, toneOf } from './decisionView'
+import type { UiSession } from '../k8s/session'
+import {
+  actionsOf,
+  byApp,
+  inPlaceOf,
+  kindFilters,
+  kindLabel,
+  placeLabel,
+  runningSentence,
+  toneOf,
+} from './decisionView'
 
 const NOW = Date.parse('2026-06-01T12:00:00Z')
 
@@ -117,5 +127,31 @@ describe('the queue: by app, filtered by kind of decision (#569)', () => {
     const factory = demoFactory(NOW)
     expect(runningSentence([], [])).toBe('Nothing runs right now.')
     expect(runningSentence(factory.tasks, factory.crews)).not.toMatch(/\b(Task|Crew)s?\b/)
+  })
+})
+
+describe('inPlaceOf: a spec or a held change is decided in place only by a person signed in with OIDC (#574)', () => {
+  const AT = '9c1f0d7e4b2a5c8d3e6f1a0b7c4d2e9f8a5b3c1d'
+  const off = { actions: false, mode: 'off', user: null } as UiSession
+  const serviceAccount: UiSession = { actions: true, mode: 'service-account', user: null }
+  const signedOut: UiSession = { actions: true, mode: 'oidc', user: null, login: '/ui/login' }
+  const signedIn: UiSession = { actions: true, mode: 'oidc', user: { name: 'oidc:ada@example.com', groups: [] } }
+  it.each<[string, Decision, UiSession | undefined, 'decide' | 'signIn' | 'link']>([
+    ['a spec, signed in', decision('specReview', { awaitsAt: AT }), signedIn, 'decide'],
+    ['a held change, signed in', decision('heldChange', { awaitsAt: AT }), signedIn, 'decide'],
+    ['a spec, nobody signed in', decision('specReview', { awaitsAt: AT }), signedOut, 'signIn'],
+    ['a spec, actions as the ServiceAccount', decision('specReview', { awaitsAt: AT }), serviceAccount, 'link'],
+    ['a spec, actions off', decision('specReview', { awaitsAt: AT }), off, 'link'],
+    ['a spec, no session answer', decision('specReview', { awaitsAt: AT }), undefined, 'link'],
+    ['a spec whose commit status names not', decision('specReview'), signedIn, 'link'],
+    ['a deploy, signed in', decision('deploy', { awaitsAt: AT }), signedIn, 'link'],
+    ['a question, signed in', decision('question', { awaitsAt: AT }), signedIn, 'link'],
+  ])('%s', (_, d, session, want) => {
+    expect(inPlaceOf(d, session)).toBe(want)
+  })
+
+  it('takes the commit a waiting spec is at from its status', () => {
+    const spec = decisions(demoStory(NOW)).find((d) => d.kind === 'specReview')
+    expect(spec?.awaitsAt).toBe(AT)
   })
 })
