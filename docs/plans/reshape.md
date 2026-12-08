@@ -103,9 +103,8 @@ two units without the operator writing code.
 9. **The context may still name a merged Unit**: its code lives on in the
    Unit it went into, and step 3 left context removal out. The planner
    rewrites the files that name it (rule 20).
-10. **No cluster.** `thopus plan` refuses a plan with `plan/reshape.yaml`:
-    the gate and the record are the operator's. A person reshapes by hand
-    there.
+10. **No cluster.** Dropped on 2026-12-08 with the no-cluster mode (#545):
+    there is no `thopus plan` any more, and a reshape is the operator's.
 
 ## How we know it's done
 

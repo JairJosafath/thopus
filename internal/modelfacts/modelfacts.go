@@ -17,9 +17,9 @@ limitations under the License.
 // Package modelfacts turns a project's API objects into the plain values the
 // business rules take: what a Unit's scaffold resolves to, its layers,
 // what its templates render with, and the rule its main is protected by. The
-// Unit reconciler and the thopus binary call the same functions on the
-// objects each read, from the cluster or from the model files, so a scaffold
-// without a cluster is the operator's (docs/plans/no-cluster.md, decision 4).
+// Unit reconciler calls them on the objects it read; the thopus binary, an
+// outside agent's client, finds a Unit's GitProvider and its address with
+// them.
 // It reads nothing itself, and imports no controller-runtime, no client-go
 // and no adapter.
 package modelfacts

@@ -1,5 +1,7 @@
 # thopus in a Claude Code session: the lead runtime
 
+**Dropped on 2026-12-08 (#545):** the owner removed the no-cluster mode, so thopus runs on Kubernetes only. This plan is kept as history; what it says was true when it was written.
+
 GitHub issue #331, written 2026-11-24 in the owner's session. The plan, not
 the build: each step below is an issue.
 
@@ -22,9 +24,9 @@ way a Crew does on the cluster:
 The session is the lead. thopus says what is next, each role is a Claude
 Code subagent, and a person merges.
 
-[![thopus's lead runtime: one model in YAML, one engine, and two runtimes, the operator on a cluster and the lead in a Claude Code session, both on the Git host](../images/lead-runtime.png)](../images/lead-runtime.svg)
+[![thopus's lead runtime: one model in YAML, one engine, and two runtimes, the operator on a cluster and the lead in a Claude Code session, both on the Git host](../../images/lead-runtime.png)](../../images/lead-runtime.svg)
 
-The board's source is [images/lead-runtime.excalidraw](../images/lead-runtime.excalidraw).
+The board's source is [images/lead-runtime.excalidraw](../../images/lead-runtime.excalidraw).
 Its icons are from theSVG (github.com/JairJosafath/thesvg).
 
 Other harnesses (Codex, Kimi Code, OpenCode, Gemini CLI) are kept in the
@@ -39,7 +41,7 @@ client gets the work tools with no adapter.
   them cluster-only. Decisions 1 to 3 and 9 to 12, the loss table and steps
   1, 4 and 7 to 11 stand. The table under
   [What this changes](#what-this-changes) lists each change.
-- **It takes up [external-agents.md](external-agents.md)'s markers.** Both
+- **It takes up [external-agents.md](../external-agents.md)'s markers.** Both
   runtimes use one grammar: `offer`, `claim`, `renew`, `release`, `done`,
   `blocked`, `nothing`, `ended`. In the lead runtime thopus posts the
   `offer` and the `ended`, as the operator does for an outside agent.
@@ -558,7 +560,7 @@ Choices the plan left open:
 Linux and macOS, amd64 and arm64, stamped with the release's version so
 `thopus init` pins that release's catalog, and attaches it with the other
 binaries in `SHA256SUMS` (#318); the README names the download and
-`go install`. [no-cluster.md](../no-cluster.md) is the guide (#297): getting
+`go install`. `docs/no-cluster.md` (removed by #545) is the guide (#297): getting
 thopus and its credential, `init`, `scaffold`, `protect`, `agents`, one Task
 on a laptop and in a cloud session, one lead per project, and each reason
 word `thopus status` prints. A person's walk of one Task in each, with the
@@ -1108,7 +1110,7 @@ unchanged. Choices the plan left open:
   person closed by the time it merges is declined, `SpecDeclined`, as the
   design and the wait for a person have it, where the engine ended it
   `PullRequestClosed` (`TestTaskTickDeclinesASpecWhosePullRequestClosed336`).
-  [no-cluster.md](../no-cluster.md) says both.
+  `docs/no-cluster.md` (removed by #545) says both.
 - **What stays in `apply`, and why.** Its `merge` and `updateBranch` stay for
   a status that names a Sandbox the counters don't name, as slice 5's steps
   do. The Standard change (Propose, Resume, DoneByStandardChange) and
@@ -1207,7 +1209,7 @@ Task envtest spec passes unchanged. Choices the plan left open:
   `nothing` marker on a branch with a pull request now fails the round, where
   it would have ended the Task. No `thopus_*` tool posts a `nothing` marker
   yet, so a session reaches this only by posting the marker itself;
-  [no-cluster.md](../no-cluster.md) says it. The engine's own AwaitApproval and
+  `docs/no-cluster.md` (removed by #545) says it. The engine's own AwaitApproval and
   SpecDeclined are unchanged.
 - **A person's approval and rules and budgets have no steps left to move**:
   the approval rules are the operator's facts (`TaskFacts.Approval`, which
@@ -1395,7 +1397,7 @@ the plan left open:
   triage's failure needs no host. The engine's own words (the comment with
   `TaskInput.TriageFailed`) stay the lead runtime's, which gives no
   `Ending`; its behaviour is unchanged, and
-  [no-cluster.md](../no-cluster.md) is unchanged. A judge run's failure
+  `docs/no-cluster.md` (removed by #545) is unchanged. A judge run's failure
   keeps every criterion Unclear with why; a Plan Task's keeps the feedback
   for its Problem; neither has a pull request or hands an issue back.
 - **The triager's decision is applied by the engine's `triaged`**, which
@@ -1429,7 +1431,7 @@ the plan left open:
   `TestTaskTickEndsAScoreTaskWithItsJudgesVerdicts336` and
   `TestTaskTickLeavesATriagesWordsAndDecisionToTheRuntime336` in the
   engine, each of which failed before
-  ([evidence](../screenshots/336-slice9-kinds-before.txt): a Plan's and
+  ([evidence](../../screenshots/336-slice9-kinds-before.txt): a Plan's and
   a Score's round offered to the implementer on the Task's branch, a
   triage's failure commented by the engine, its decision kept nowhere);
   `TestScoredMessage336` in the model; `TestTaskTurnKeepsWhatAKindsRunDecided336`,
@@ -1543,7 +1545,7 @@ closes it. Choices the plan left open:
   `statusStore` keeping and forgetting `AgentBack` as `contract.TaskStore`
   asks of `crewTaskStore`, which no test of `statusStore` read. It passes
   as written: the two stores share `recordOf` and `setRecord`.
-- Verified on this slice ([evidence](../screenshots/336-slice10-check.txt)):
+- Verified on this slice ([evidence](../../screenshots/336-slice10-check.txt)):
   the unit tests, lint (0 issues), the full envtest suite and `make
   check`, which ran every step this change selects and passed;
   validate-yaml and ui-test were skipped, as none of their inputs changed.
@@ -1620,7 +1622,7 @@ roles are built; none is left `RoleNotBuilt`. Choices the plan left open:
   method's and harnesses' rows; tier 4, the Crew's triage specs unchanged.
 
 **Step 14 as built** (`internal/harness/harnesstest`, `internal/harness/codex`,
-[harness-authoring.md](../harness-authoring.md)). Choices the plan left open:
+`docs/harness-authoring.md` (removed by #545)). Choices the plan left open:
 - The harness is the lead's tool, which the person picks: `thopus agents
   -harness codex`, Claude Code by default. `Agent.spec.harness` stays the
   program an operator's sandbox runs (`claude-code`, `stand-in`): a Codex

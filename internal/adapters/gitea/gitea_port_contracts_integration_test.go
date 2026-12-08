@@ -88,7 +88,7 @@ func TestIssuesContractIntegration(t *testing.T) {
 	})
 }
 
-// #335: the issue comments the lead runtime's markers are, as Gitea
+// #335: the issue comments an external Agent's markers are, as Gitea
 // stamps them.
 func TestIssueCommentsContractIntegration(t *testing.T) {
 	t.Parallel()

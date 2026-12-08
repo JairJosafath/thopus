@@ -145,7 +145,7 @@ const (
 const CIGitHubActions = "githubActions"
 
 // CIGitLabCI names GitLab CI/CD, the CI system of a GitLab host
-// (docs/plans/no-cluster.md, step 9; #296).
+// (#296, #299).
 const CIGitLabCI = "gitlabCI"
 
 // gitlabEntry is the .gitlab-ci.yml the scaffold writes for GitLab CI: a

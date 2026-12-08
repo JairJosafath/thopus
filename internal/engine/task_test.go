@@ -34,7 +34,7 @@ import (
 const check = "check"
 
 // taskWorld is one Task on the fakes: the host with its repository and
-// issue, a runtime that merges nothing (the lead runtime's), and the
+// issue, a runtime that merges nothing, so a Task stops before its merge, and the
 // Crew tick's start of the Task.
 type taskWorld struct {
 	t    *testing.T

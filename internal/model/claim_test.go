@@ -40,8 +40,9 @@ func marker(t *testing.T, kind, session string) string {
 	return body
 }
 
-// #267: the claim table, a row per sentence of the issue (no-cluster.md
-// decision 8, with lead-runtime.md decisions 5 and 10).
+// #267: the claim table, a row per sentence of the issue
+// (docs/plans/done/no-cluster.md decision 8, with
+// docs/plans/done/lead-runtime.md decisions 5 and 10).
 func TestNextClaim267(t *testing.T) {
 	t.Parallel()
 	const me, other, stranger = "thopus-bot", "thopus-bot", "drive-by"

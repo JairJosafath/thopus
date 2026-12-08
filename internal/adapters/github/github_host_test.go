@@ -257,7 +257,7 @@ func TestGitHostRefsOnGitHub(t *testing.T) {
 // TestIssuesContract covers #76: the GitHub adapter passes the Issues
 // contract against the fake GitHub, exclusive labels and refused closes
 // emulated.
-// #335: the issue comments the lead runtime's markers are, as GitHub
+// #335: the issue comments an external Agent's markers are, as GitHub
 // stamps them, every page of them.
 func TestIssueCommentsContract(t *testing.T) {
 	t.Parallel()

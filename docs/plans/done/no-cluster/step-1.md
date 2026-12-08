@@ -1,5 +1,7 @@
 # Step 1 of no-cluster: the build
 
+**Dropped on 2026-12-08 (#545):** the owner removed the no-cluster mode, so thopus runs on Kubernetes only. This plan is kept as history; what it says was true when it was written.
+
 The build note for step 1 of [the plan](../no-cluster.md) (#268): `thopus
 init`, `scaffold`, `protect` and `status`. The design is the plan's
 decisions 1 to 4, 9 and 12 and [to-file.md](to-file.md)'s "Step 1"; this

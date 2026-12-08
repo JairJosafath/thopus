@@ -34,7 +34,7 @@ import (
 )
 
 // The Plan, Triage and Score Tasks' reconciles on the engine's Task tick
-// (docs/plans/lead-runtime.md, step 12, slice 9; #336). Each is one run of
+// (docs/plans/done/lead-runtime.md, step 12, slice 9; #336). Each is one run of
 // one role (the planner's, the triager's, the judge's) on the same
 // Workers as a build's turns (sandboxWorkers), readied and built its own
 // way (prepareKind, buildKind): a plan run on the Problem's repository with

@@ -22,11 +22,11 @@ import (
 	"strings"
 )
 
-// The triager, the spec writer and the verifier in the lead runtime (#337;
-// docs/plans/lead-runtime.md, step 13). Their decisions are the operator's
+// The triager, the spec writer and the verifier on the Git host (#337;
+// docs/plans/done/lead-runtime.md, step 13). Their decisions are the operator's
 // (NextTriage, PlanTriage, the spec's and the verification's steps of
-// NextTaskStep, PlanSpecMerged); what is the lead runtime's alone is how
-// it reads them back from the Git host.
+// NextTaskStep, PlanSpecMerged); a Task's name says which kind it is, as
+// an outside agent's client reads it (#311).
 
 // The kinds of Task a name says, besides an issue's build.
 const (

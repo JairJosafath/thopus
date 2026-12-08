@@ -39,8 +39,8 @@ type IssueCommentsEnv struct {
 // pageComments is more comments than one page of any host's listing holds.
 const pageComments = 105
 
-// IssueComments states what the lead runtime relies on of an
-// IssueComments (docs/plans/lead-runtime.md, decision 4): a comment posted
+// IssueComments states what the markers of an external Agent's run rely on
+// of an IssueComments (docs/plans/done/lead-runtime.md, decision 4): a comment posted
 // comes back with an ID, the credential's login as its author and the
 // host's stamp; the issue's comments are listed oldest first, those
 // CommentIssue made among them, every one past a page; and an issue the

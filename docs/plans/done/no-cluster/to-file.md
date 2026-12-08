@@ -1,5 +1,7 @@
 # thopus without a cluster: what each issue is filed with
 
+**Dropped on 2026-12-08 (#545):** the owner removed the no-cluster mode, so thopus runs on Kubernetes only. This plan is kept as history; what it says was true when it was written.
+
 The step-level text of [the plan](../no-cluster.md), for #265. A step's
 issue is filed or reshaped with its row of the plan's table (its tests),
 the decisions it builds, and its paragraph here. Code is cited as it is on

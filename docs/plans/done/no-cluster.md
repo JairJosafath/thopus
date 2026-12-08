@@ -1,5 +1,7 @@
 # thopus without a cluster
 
+**Dropped on 2026-12-08 (#545):** the owner removed the no-cluster mode, so thopus runs on Kubernetes only. This plan is kept as history; what it says was true when it was written.
+
 GitHub issue #265, written 2026-11-14. The plan, not the build: every step
 below is an issue to file or reshape.
 
@@ -51,7 +53,7 @@ cluster made can be worked without one.
 | #268 the CLI and MCP server | step 1; `agents` is step 2, claims step 3, `plan` step 5, `mcp` step 6 | the model is three files under `model/` in a project repository, not `.thopus.yaml` (2); ChatGPT is not a listed MCP client (6) |
 | #269 any Git provider | step 8; GitLab without a cluster is step 9 | the credential is `THOPUS_GIT_TOKEN` or `git credential fill`, not each host's CLI (9); GitLab as a cluster's host gets an issue of its own (#299, built), and Bitbucket is not planned (11) |
 | #270 Units in one repository | out of scope | it changes the model for the cluster too and needs its own plan |
-| #260 an agent outside the cluster | kept | its plan, [external-agents.md](external-agents.md), reuses the markers, lease and work order of steps 2 and 3 |
+| #260 an agent outside the cluster | kept | its plan, [external-agents.md](../external-agents.md), reuses the markers, lease and work order of steps 2 and 3 |
 | #259 subagents per role | kept as filed | step 2 writes role subagents in the project repository and changes none of its files |
 | #57 GitHub as a host, #58 more harnesses | kept | no-cluster uses #57's adapter as it is, and only a move to a cluster on GitHub needs #81; #58 is about a sandbox, and shares the rule that `AGENTS.md` is the one guide |
 
@@ -135,7 +137,7 @@ Code is cited as it is on main at fa3c409.
    documentation:
    - Claude Code reads `AGENTS.md` by itself only with no `CLAUDE.md` in
      the working directory or above, so `CLAUDE.md` stays, as an import
-     (decision 8 of [harnesses.md](harnesses.md)), and the work order
+     (decision 8 of [harnesses.md](../harnesses.md)), and the work order
      names a Unit worktree's `AGENTS.md`.
    - It finds project subagents by walking up from the working directory,
      and a subagent may spawn its own: a Standard's lens subagents (#259)
@@ -176,7 +178,7 @@ Code is cited as it is on main at fa3c409.
      nothing and takes another issue.
    - *Counted markers, none alive* (run out, released, or an operator's
      work order nobody claimed yet:
-     [external-agents.md](external-agents.md), decision 14): a takeover.
+     [external-agents.md](../external-agents.md), decision 14): a takeover.
      The session posts a `claim`, reads the issue until its own comment
      shows, and works only if the markers name it, on the branch as it is.
    - *No counted marker:* no comment has a time to compare, so the branch
@@ -299,7 +301,7 @@ merge past both on either host.
 
 `thopus export` prints the two model files as one stream, with `adopt: true`
 on every Unit that has a repository (`adopt` is immutable) and a Crew
-that holds every change for a person, as [adopt.md](../adopt.md)'s model
+that holds every change for a person, as [adopt.md](../../adopt.md)'s model
 does. `thopus import` reads a model exported with `kubectl get -o yaml` and
 writes the project repository.
 
@@ -379,7 +381,7 @@ Each is an issue; "tier" is AGENTS.md's. No step needs Kind or `make e2e`.
   indent; the playbook does not name `thopus plan` and `thopus mcp` has no
   plan tool, so a session is told to run it, as the guide says; the
   designer reads the planner's guide, whose Problem-only files it does not
-  get. Evidence: [no-cluster-plan-293.txt](../screenshots/no-cluster-plan-293.txt).
+  get. Evidence: [no-cluster-plan-293.txt](../../screenshots/no-cluster-plan-293.txt).
 
 **Step 7 as built** (`internal/scaffold/standardplan.go`,
 `standardhistory.go`, `internal/nocluster/update.go`, `export.go`,
@@ -435,7 +437,7 @@ Each is an issue; "tier" is AGENTS.md's. No step needs Kind or `make e2e`.
   left for an issue of its own: `thopus scaffold` and `thopus status` read
   a repository with more than its first commit as one thopus didn't make
   (they ask `model.ScaffoldHistory`, the operator's rule before its first
-  scaffold), so after a merge the first refuses that Unit. Evidence: [no-cluster-move-295.txt](../screenshots/no-cluster-move-295.txt).
+  scaffold), so after a merge the first refuses that Unit. Evidence: [no-cluster-move-295.txt](../../screenshots/no-cluster-move-295.txt).
 - Fixed since: `thopus scaffold`, `status` and `update` read main's history
   as #295 does (`readMain`: up to 1000 commits) and find the Unit's
   scaffold commit by its trailers (`scaffold.ScaffoldCommit`), not by
@@ -490,7 +492,7 @@ Each is an issue; "tier" is AGENTS.md's. No step needs Kind or `make e2e`.
   clone of the thopus repository.
 - Not here: GitLab (#296 without a cluster, #299 for a cluster),
   Bitbucket (decision 11), and the guide's page per host (step 10).
-  Evidence: [no-cluster-hosts-269.txt](../screenshots/no-cluster-hosts-269.txt).
+  Evidence: [no-cluster-hosts-269.txt](../../screenshots/no-cluster-hosts-269.txt).
 
 **Step 9 as built** (`internal/adapters/gitlab/gitlab_host*.go`,
 `internal/adapters/gitlab/gitlabtest/host*.go`, `internal/model/ci.go`,
@@ -576,7 +578,7 @@ Choices the plan left open:
   validate-yaml` with the new pins. Not tested before release: a real
   GitLab, its pipelines and its job token's reach to the release and
   package APIs, #369 under #361. Evidence:
-  [no-cluster-gitlab-296.txt](../screenshots/no-cluster-gitlab-296.txt).
+  [no-cluster-gitlab-296.txt](../../screenshots/no-cluster-gitlab-296.txt).
 
 **Step 11 as built** (`internal/ports/githost.go`, `internal/adapters/gitea/gitea_agents.go`,
 `internal/adapters/github/github_host_rules.go`, `internal/model/person_merge.go`,
@@ -632,7 +634,7 @@ Choices the plan left open:
   evidence. Not read: what a hosted Gitea's or Forgejo's terms say of one
   person holding three accounts; codeberg.org and about.gitea.com were not
   reachable from the session that built this, so it is a manual check,
-  #377 under #361. Evidence: [rules-merge-298.txt](../screenshots/rules-merge-298.txt).
+  #377 under #361. Evidence: [rules-merge-298.txt](../../screenshots/rules-merge-298.txt).
 
 **CI files for the catalog entries that shipped Gitea's alone, as built**
 (#300; `templates/*/.thopus/ci/githubActions/`,
@@ -682,7 +684,7 @@ Gitea Actions is byte for byte what it was (every combo of
   `TestCatalogPinsCarryTheirGitHubActions300` for the bumps; factory-self
   joined `standardsWithCI`. Tier 2: `make validate-yaml` with the chart's
   new pins. Not tested before release: a run on GitHub's runners, #375
-  under #361. Evidence: [300-github-ci.txt](../screenshots/300-github-ci.txt).
+  under #361. Evidence: [300-github-ci.txt](../../screenshots/300-github-ci.txt).
 
 **#299, as built** (`internal/adapters/gitlab/gitlab_host_*.go`,
 `internal/adapters/gitlab/gitlabtest/host_cluster.go`, `cmd/main.go`,
@@ -791,7 +793,7 @@ Choices the issue left open:
   the npm publish at the project's endpoint, on no fake yet; a Crew taking
   an issue to a merged merge request on GitLab, which needs no more of the
   adapter than the contracts hold. Evidence:
-  [no-cluster-gitlab-cluster-299.txt](../screenshots/no-cluster-gitlab-cluster-299.txt).
+  [no-cluster-gitlab-cluster-299.txt](../../screenshots/no-cluster-gitlab-cluster-299.txt).
 
 **To file.** Steps 4, 5, 6, 7, 9, 10 and 11, and one issue beside them:
 "GitLab as a Git host for the cluster" (#299, built), to follow #57 ("CI files for the

@@ -19,9 +19,11 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"go/build"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -161,5 +163,36 @@ func TestSameOrigin268(t *testing.T) {
 	long := slices.Repeat(first, maxRedirects)
 	if err := sameOrigin(via("https://git.example.com/x")[0], long); err == nil {
 		t.Errorf("#268 a redirect after %d: followed", maxRedirects)
+	}
+}
+
+// #268: cmd/thopus wires the host adapters onto internal/outside, as only
+// cmd/main.go does for the operator, and links no controller-runtime and no
+// client-go (docs/architecture.md).
+func TestImports(t *testing.T) {
+	t.Parallel()
+	const module = "github.com/JairJosafath/thopus/"
+	pkg, err := build.ImportDir(".", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range pkg.Imports {
+		switch rel := strings.TrimPrefix(p, module); {
+		case rel == "internal/buildinfo", rel == "internal/outside", rel == "internal/ports", rel == "internal/model":
+		// The host adapters and plain Git; an adapter that needs a cluster
+		// (client-go) fails the dependency check below.
+		case strings.HasPrefix(rel, "internal/adapters/"):
+		case strings.HasPrefix(p, module), strings.Contains(p, "k8s.io/"):
+			t.Errorf("cmd/thopus imports %s", p)
+		}
+	}
+	out, err := exec.Command("go", "list", "-deps", ".").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for dep := range strings.FieldsSeq(string(out)) {
+		if strings.HasPrefix(dep, "sigs.k8s.io/controller-runtime") || strings.HasPrefix(dep, "k8s.io/client-go") {
+			t.Errorf("cmd/thopus depends on %s", dep)
+		}
 	}
 }

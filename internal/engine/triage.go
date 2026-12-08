@@ -96,7 +96,6 @@ func ProposedIssues(ctx context.Context, host ports.Issues, repo ports.Repositor
 // and the risk's labels, then the status label, last, so a write that
 // fails before it is tried again on an issue still status/proposed. A host
 // that won't close an issue with open dependencies leaves it open, said.
-// Both runtimes call it.
 func ApplyTriageActions(ctx context.Context, host ports.Issues, repo ports.Repository, number int,
 	actions model.TriageActions) (string, error) {
 	applied := actions.Applied

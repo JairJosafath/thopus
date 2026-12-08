@@ -23,11 +23,10 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// The runtime's ports (docs/plans/lead-runtime.md, decision 3): where a
+// The runtime's ports (docs/plans/done/lead-runtime.md, decision 3): where a
 // Unit's Tasks are kept and who runs a role's turn on one. The operator
-// keeps Tasks as objects and runs Sandboxes; the lead runtime keeps them on
-// the Git host, a Task's branch and its issue's markers, and its sessions
-// pull the work. internal/engine calls both the same way.
+// keeps Tasks as objects and runs Sandboxes; internal/engine calls them
+// through these ports, and its tests on the fakes.
 
 // TaskStore keeps a Unit's Tasks.
 type TaskStore interface {

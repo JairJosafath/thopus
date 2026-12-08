@@ -23,7 +23,7 @@ invitation: until then the read says none and the Task waits,
 `AccountNotInvited`. The GitProvider's status gains the operator's own
 login, which step 6's client is told. Whichever of step 2 and #268 lands
 first adds the port's call for the credential's own login
-([no-cluster/to-file.md](../no-cluster/to-file.md), step 1), and the other
+([no-cluster/to-file.md](../done/no-cluster/to-file.md), step 1), and the other
 uses it. Checked first, on a real Gitea at the version the chart pins
 (`dist/chart/values.yaml:587`): what the call for an account's access
 answers, to whom, and what it says of a site administrator.
@@ -145,4 +145,4 @@ Nothing was run against a host or an agent.
   session works a Crew's repository: a person's walk (step 9), the
   second once #81. `thopus next` does not rest on the first.
 - The order of an issue's comments, and that a list is whole: #267's
-  ([no-cluster.md](../no-cluster.md), *Not tested*).
+  ([no-cluster.md](../done/no-cluster.md), *Not tested*).
