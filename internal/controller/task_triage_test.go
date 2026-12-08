@@ -17,6 +17,7 @@ limitations under the License.
 package controller
 
 import (
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -343,9 +344,20 @@ var _ = Describe("Crew triage", func() {
 		}, "2s").Should(Succeed())
 	})
 
-	It("closes a duplicate, naming its original", func() {
+	// #556: the triager sees the repository's other issues, open and closed,
+	// and a duplicate names one of them.
+	It("shows the triager the other issues, and closes a duplicate, naming its original", func() {
 		original := gitFake.AddIssue(ns, "orders-api", "Validate orders", clearIssue, nil)
+		done := gitFake.AddIssue(ns, "orders-api", "Price orders", "Done.", nil)
+		Expect(gitFake.CloseIssueByHand(ns, "orders-api", done)).To(Succeed())
 		n, name := triageOne("Check orders.")
+		pod := sandboxPodSpec(Default, sandboxExists(Default, ns, name+"-r1-triage"))
+		listed := envVar(pod, agentrunner.EnvIssues)
+		Expect(listed).NotTo(BeNil(), "the triager is given the other issues")
+		var others []model.TriageOther
+		Expect(json.Unmarshal([]byte(listed.Value), &others)).To(Succeed())
+		Expect(others).To(Equal([]model.TriageOther{{Number: original, Title: "Validate orders"},
+			{Number: done, Title: "Price orders", Closed: true}}), "the open, then the closed, without issue #%d", n)
 		finishSandbox(ns, name+"-r1-triage", name, triageResult(model.Triage{Decision: model.TriageDuplicate,
 			Reason: "Same ask.", Duplicate: original}), "")
 		Eventually(func(g Gomega) {

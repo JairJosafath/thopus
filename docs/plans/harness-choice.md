@@ -366,7 +366,7 @@ Benchmark.
    - **Tests.** Tier 1: a test that the prompt's rule paragraphs are absent
      from every Standard's rendered guides; prompt tests per harness and
      framework.
-8. **#556: The triager sees the repository's issues.**
+8. **#556: The triager sees the repository's issues.** *Done.*
    - **What.** The controller lists the repository's open and recently
      closed issues (number and title, at most 100, with the existing
      `ListIssues` port, and a closed filter if the port lacks one) into the
@@ -376,6 +376,22 @@ Benchmark.
    - **Tests.** Tier 1: the prompt test. Tier 4: an envtest on the fake Git
      host, the job carries the list. Tier 3: `make test-gitea` if the port
      gains the filter.
+   - **Built, and the choices it made.**
+     - The port gained `ListClosedIssues(repo, limit)`: closed issues, the
+       newest filed first, from one page. Every host orders by when an issue
+       was filed; none of them orders by when it was closed. Gitea serves 50
+       a page, so on Gitea the closed half holds at most 50.
+     - `model.TriageOthers` picks the list: the open issues, then the
+       closed, each newest first, without the issue itself, at most 100,
+       with room kept for 30 closed ones, since a duplicate is often of
+       something done. Titles are one line of at most 200 bytes.
+     - It travels as `THOPUS_ISSUES` (JSON) and the prompt quotes it between
+       `issues` markers that grow as the issue's do. With no other issue the
+       prompt says so, so "duplicate" is never a guess.
+     - On a repository Units share, the list is the Unit's issues, as every
+       other listing through the Unit's view is.
+     - A triager outside the cluster gets no list in its work order: it
+       reads the issue tracker itself.
 9. **#557: The Benchmark compares cost, time, tokens and context, with
    intervals.**
    - **What.** `model.MedianInterval`, and the comparison of decision 8

@@ -29,7 +29,8 @@ import (
 // /notes and /milestones document them:
 //
 //	GET, POST .../labels; PUT .../labels/:id        list, make one (409 when there), change its description
-//	GET, POST .../issues; GET, PUT .../issues/:iid  list (state, labels: every one), file; read, 404 without it;
+//	GET, POST .../issues; GET, PUT .../issues/:iid  list (state, labels: every one, sort=desc newest first),
+//	                                                 file; read, 404 without it;
 //	                                                 change title, description, labels (add_labels,
 //	                                                 remove_labels), assignee_ids, milestone_id, state_event
 //	GET, POST .../issues/:iid/notes                 comments, sort=asc oldest first; comment
@@ -191,6 +192,9 @@ func (h *Host) issuesAPI(w http.ResponseWriter, r *http.Request, p *hostProject,
 					continue
 				}
 				out = append(out, h.issueJSON(p, i))
+			}
+			if q.Get("sort") == "desc" {
+				slices.Reverse(out) // newest filed first, as order_by=created_at asks
 			}
 			page(w, r, out)
 		case http.MethodPost:

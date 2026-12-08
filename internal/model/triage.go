@@ -48,6 +48,53 @@ const (
 	maxTriageText      = 1900
 )
 
+// TriageOther is another issue of the repository, as the triager is shown
+// it beside the issue it triages, so that a "duplicate" names one of them
+// (#546, recommendation 3).
+type TriageOther struct {
+	Number int    `json:"number"`
+	Title  string `json:"title"`
+	Closed bool   `json:"closed,omitempty"`
+}
+
+// Bounds of the list of other issues a triager sees: it travels in the
+// sandbox's environment and in the prompt, at about 6 KB.
+const (
+	// MaxTriageOthers is how many other issues the triager sees.
+	MaxTriageOthers = 100
+	// minTriageClosed is how many of them closed issues keep even when the
+	// open ones would fill the list: a duplicate is often of one done.
+	minTriageClosed = 30
+	// maxTriageTitle bounds a title, in bytes.
+	maxTriageTitle = 200
+)
+
+// TriageOthers is the list of other issues the triager of issue sees: the
+// open ones, then the closed ones, each newest first, without issue itself
+// and with each issue once; each title on one line and bounded; at most
+// MaxTriageOthers, of which up to minTriageClosed are kept for closed ones.
+func TriageOthers(issue int, open, closed []TriageOther) []TriageOther {
+	seen := map[int]bool{issue: true}
+	pick := func(list []TriageOther, isClosed bool) []TriageOther {
+		var out []TriageOther
+		for _, o := range list {
+			if o.Number < 1 || seen[o.Number] {
+				continue
+			}
+			seen[o.Number] = true
+			out = append(out, TriageOther{Number: o.Number, Closed: isClosed,
+				Title: clip(strings.Join(strings.Fields(o.Title), " "), maxTriageTitle)})
+		}
+		slices.SortFunc(out, func(a, b TriageOther) int { return b.Number - a.Number })
+		return out
+	}
+	opened := pick(open, false)
+	done := pick(closed, true)
+	opened = opened[:min(len(opened), MaxTriageOthers-min(len(done), minTriageClosed))]
+	done = done[:min(len(done), MaxTriageOthers-len(opened))]
+	return append(opened, done...)
+}
+
 // Triage is what a triager decided about an issue: one Decision and its
 // Reason, with the Criteria of a ready one, the Question a person must answer
 // for a parked one, and the issue a duplicate one duplicates.

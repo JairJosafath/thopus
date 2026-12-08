@@ -1060,9 +1060,12 @@ run (`OverBudget`) until the cap is raised, and unset means no cap.
   Task (`kind: Triage`) at a time for the lowest open `status/proposed`
   issue outside the `Later` milestone that no Triage Task has decided. The
   triager reads the issue, as data like every agent, and a clone of main it
-  pushes nothing from, and reports one decision: `ready` with an
+  pushes nothing from. Beside the issue its prompt lists, as data between
+  markers, the repository's other issues by number and title: the open ones,
+  then the newest closed ones, at most 100 with room kept for 30 closed
+  (#556). It reports one decision: `ready` with an
   *Acceptance criteria* checklist, `spec`, `park` with the question a person
-  must answer, or `duplicate` of an issue it names. The operator comments the
+  must answer, or `duplicate` of one of the listed issues it names. The operator comments the
   reason and acts: `ready` writes the checklist into a body that has none and
   labels `status/ready`; `spec` labels `status/needs-spec`; `park` labels
   `status/needs-human` and asks the question; `duplicate` closes the issue.
