@@ -153,6 +153,10 @@ func (a ClaudeAgent) runSession(ctx context.Context, dir, prompt string, guard *
 	output := stdout.buf.String()
 	out, ok, streamed := parseClaudeOutput(stdout.buf.Bytes())
 	s.size, s.lastText = out.mainSession, out.lastText
+	if resume == "" {
+		// A resumed session's first turn holds the session it goes on with.
+		s.usage.Context = out.context(len(prompt))
+	}
 	a.sessions.ended(s.lastText)
 	if reason, paused := guard.paused(); paused {
 		// pause-guard ended it after a tool: what it used counts, its answer doesn't.
@@ -216,6 +220,40 @@ type claudeResult struct {
 	// turns adds up the stream's turns: what a session that ended without a
 	// result line used.
 	turns model.TokenUsage
+	// init is the main session's system/init line; nil without one.
+	init *claudeInit
+	// firstTurn is the prompt of the main session's first assistant turn;
+	// zero without one.
+	firstTurn int64
+}
+
+// claudeInit is what a stream's system/init line says of the session: the
+// tools and MCP servers the CLI offers it, and the CLI's version.
+type claudeInit struct {
+	Tools      []string `json:"tools"`
+	MCPServers []struct {
+		Name string `json:"name"`
+	} `json:"mcp_servers"`
+	Version string `json:"claude_code_version"`
+}
+
+// maxHarnessVersion bounds the version a run records: the Task's status
+// holds at most 64 characters.
+const maxHarnessVersion = 64
+
+// context is what the main session held before it did anything, with a
+// prompt of promptBytes; nil when the stream had neither an init line nor
+// a first turn.
+func (r claudeResult) context(promptBytes int) *model.RunContext {
+	if r.init == nil && r.firstTurn == 0 {
+		return nil
+	}
+	c := &model.RunContext{FirstTurnTokens: r.firstTurn, PromptBytes: int64(promptBytes)}
+	if r.init != nil {
+		c.Tools, c.MCPServers = int32(len(r.init.Tools)), int32(len(r.init.MCPServers))
+		c.HarnessVersion = shorten(r.init.Version, maxHarnessVersion)
+	}
+	return c
 }
 
 type claudeUsage struct {
@@ -241,7 +279,9 @@ type claudeLine struct {
 	Type string `json:"type"`
 	// ParentToolUseID is set on a subagent's lines: the tool call that started it.
 	ParentToolUseID string `json:"parent_tool_use_id"`
-	Message         *struct {
+	// claudeInit is set on a system/init line.
+	claudeInit
+	Message *struct {
 		ID      string       `json:"id"`
 		Usage   *claudeUsage `json:"usage"`
 		Content []struct {
@@ -265,6 +305,8 @@ func parseClaudeOutput(stdout []byte) (out claudeResult, ok, streamed bool) {
 	// message's usage.
 	turns := map[string]claudeUsage{}
 	lastText := ""
+	var init *claudeInit
+	firstTurn := int64(0)
 	n := 0
 	for raw := range bytes.SplitSeq(stdout, []byte("\n")) {
 		n++
@@ -279,6 +321,9 @@ func parseClaudeOutput(stdout []byte) (out claudeResult, ok, streamed bool) {
 				continue
 			}
 			if u := line.Message.Usage; u != nil {
+				if line.ParentToolUseID == "" && firstTurn == 0 {
+					firstTurn = u.prompt()
+				}
 				sessions[line.ParentToolUseID] = max(sessions[line.ParentToolUseID], u.prompt())
 				turns[orDefault(line.Message.ID, strconv.Itoa(n))] = *u
 			}
@@ -287,10 +332,15 @@ func parseClaudeOutput(stdout []byte) (out claudeResult, ok, streamed bool) {
 					lastText = c.Text
 				}
 			}
+		case "system":
+			if line.Subtype == "init" && line.ParentToolUseID == "" && init == nil {
+				init = new(line.claudeInit)
+			}
 		case "result":
 			out, found = line.claudeResult, true
 		}
 	}
+	out.init, out.firstTurn = init, firstTurn
 	for _, size := range sessions {
 		out.largestSession = max(out.largestSession, size)
 	}
