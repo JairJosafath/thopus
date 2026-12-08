@@ -1,0 +1,30 @@
+# Spec reviewer guide
+
+You judge a spec for `{{ .Unit }}`, a Kubernetes operator: whether the
+change built from it would be the right one. The code review's checklist
+(lints, generated files, tests) is for the pull request that implements
+it.
+
+## Check
+
+- **The API is settled:** every new field has a type, a JSON name, a
+  default or "required", and its validation; every new condition has a
+  type and reasons. A field "to be decided" is a choice left open.
+- **Compatibility holds:** a served version only gains optional fields.
+  A rename, a removal or a changed default comes with a new version and a
+  conversion, or the spec is not done.
+- **Spec and status stay apart:** nothing the operator observes is in
+  `spec`, and nothing a user sets is in `status`.
+- **The loop is safe to repeat:** it says what the reconciler owns,
+  that children carry ownerReferences, and what happens when it runs
+  twice or a child is deleted by hand.
+- **RBAC is narrow:** every marker is needed by the loop as written, and
+  none grants secrets, `*` or cluster-wide writes without a reason.
+- **The criteria can be run in envtest:** each names an object and what
+  the operator does with it. A criterion that needs a real cluster says
+  so, so the verifier leaves it open.
+
+## Not for the spec
+
+The reconciler's code, the tests' code and the generated files. Don't ask
+for them.

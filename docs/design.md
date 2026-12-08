@@ -700,9 +700,15 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   check the name against the proxy's. Only Claude Code keeps sessions: the others run one
   session to its end, with no session handoff and no pause between tool
   calls ([plans/harnesses.md](plans/harnesses.md)). A Standard ships `docs/agents/implementer.md` and `reviewer.md`,
-  and may ship `verifier.md`, read from the base branch so a change can't
-  rewrite its own review. go-standard, go-operator-standard, ts-standard,
-  python-standard and aws-standard also ship the roles' Claude Code
+  and may ship a guide for each other role: `triager.md`, `verifier.md`,
+  `spec-writer.md` and `spec-reviewer.md`. Each is read from the base
+  branch so a change can't rewrite its own review; a Spec Task's review
+  reads `spec-reviewer.md`, never the code reviewer's guide. go-standard,
+  go-operator-standard, ts-standard, python-standard and aws-standard ship
+  all six, the four newer ones 1-3 KB on what the role needs to know of
+  the stack: what is ready or needs a spec and what is high-risk, how to
+  start the Unit for its verifier (none has a `make verify`), and what a
+  spec in the stack settles. They also ship the roles' Claude Code
   subagents in `.claude/agents/` (three reviewer lenses, an explorer and a
   test writer); the guides say when to delegate, and the role's decision is
   never delegated. Those Standards protect `.claude/`, `CLAUDE.md` and
@@ -1103,7 +1109,9 @@ run (`OverBudget`) until the cap is raised, and unset means no cap.
   round's checks pass, for a pull request with another file or a spec
   without criteria, as a scope refusal: two in a row stop the Task. The pull
   request is titled `Spec: <issue title>`, doesn't close the issue, and the
-  issue is labelled `status/spec-review`. Once CI and the reviewer pass it,
+  issue is labelled `status/spec-review`. Its reviewer judges the spec as a
+  plan, with the spec reviewer's prompt and a Standard's
+  `docs/agents/spec-reviewer.md`. Once CI and the reviewer pass it,
   the Task waits at its review point, phase `AwaitingApproval`, with a
   `NeedsYou` condition and the reviewer's approval on the pull request; it
   takes no place from `parallel` meanwhile. `spec.specApproval: Person` (the

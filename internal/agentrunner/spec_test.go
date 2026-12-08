@@ -132,9 +132,11 @@ func TestRunSpecStandIn(t *testing.T) {
 	}
 }
 
-// A Spec Task's reviewer judges the spec as a plan, not code.
+// A Spec Task's reviewer judges the spec as a plan, not code, with the spec
+// reviewer's guide and never the code reviewer's (#554).
 func TestRunSpecReview(t *testing.T) {
-	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n"})
+	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n", "docs/agents/reviewer.md": "Run the linters.\n",
+		"docs/agents/spec-reviewer.md": "Check each criterion is testable.\n"})
 	if r := Run(context.Background(), specJob(t, url, RoleImplement), specAgent{files: map[string]string{
 		"docs/specs/4.md": model.StandInSpec(4, "Export")}}, t.TempDir()); r.Error != "" {
 		t.Fatalf("implement = %+v", r)
@@ -145,9 +147,13 @@ func TestRunSpecReview(t *testing.T) {
 		t.Fatalf("review = %+v", result)
 	}
 	for _, want := range []string{"You review a spec", "The spec is docs/specs/4.md", "issue #4",
-		"Approve only if the issue could be built from the spec", "A person approves the spec after you"} {
+		"Approve only if the issue could be built from the spec", "A person approves the spec after you",
+		"Check each criterion is testable.", "docs/agents/spec-reviewer.md"} {
 		if !strings.Contains(agent.prompt, want) {
 			t.Errorf("prompt lacks %q:\n%s", want, agent.prompt)
 		}
+	}
+	if strings.Contains(agent.prompt, "Run the linters.") || strings.Contains(agent.prompt, "docs/agents/reviewer.md") {
+		t.Error("the spec reviewer got the code reviewer's guide")
 	}
 }

@@ -40,11 +40,12 @@ const (
 // Role guides: the Standard's instructions for each role, read from the base
 // branch so a change under review can't rewrite its own review.
 var roleGuides = map[string]string{
-	RoleImplement: "docs/agents/implementer.md",
-	RoleReview:    "docs/agents/reviewer.md",
-	RoleVerify:    "docs/agents/verifier.md",
-	RoleTriage:    "docs/agents/triager.md",
-	guideSpec:     "docs/agents/spec-writer.md",
+	RoleImplement:   "docs/agents/implementer.md",
+	RoleReview:      "docs/agents/reviewer.md",
+	RoleVerify:      "docs/agents/verifier.md",
+	RoleTriage:      "docs/agents/triager.md",
+	guideSpec:       "docs/agents/spec-writer.md",
+	guideSpecReview: "docs/agents/spec-reviewer.md",
 }
 
 // Workspace is what the runner prepared next to the clone.

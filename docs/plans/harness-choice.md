@@ -355,6 +355,23 @@ Benchmark.
    - **Tests.** Tier 1: the scaffold's table tests that each Standard
      renders the four files; the prompt test of the spec review's guide.
      Tier 2: `make validate-yaml` for the templates' samples.
+   - **Status.** Done (#554):
+     - The guides branch on the Unit's Framework (and, for python-cli, its
+       type: command, worker or job), so each render speaks of its own
+       stack. `TestStandardsWriteEveryRoleGuide` renders every
+       `templateCombos` row of each Standard and holds each guide to 1-3 KB.
+     - No Standard has a `make verify` target, so each verifier guide says
+       how to start the Unit and what stays open: envtest for the operator
+       (no cluster), `cdk synth` and the code without AWS for aws, the
+       built bundle or `vite preview` for the web apps.
+     - The guides hold stack knowledge only. The rules the prompts already
+       state (change nothing, the verdict's JSON, the protected files) stay
+       in the prompts, so step 7 has nothing new to remove.
+     - `AGENTS.md`'s *Workflow* now points at "the file in `docs/agents/`
+       named after your role" instead of naming two of the six.
+     - The Standards are bumped: go-standard, ts-standard and
+       python-standard v1.16.0, go-operator-standard v1.13.0, aws-standard
+       v1.41.0.
 7. **#555: One style file, and no rule said twice.**
    - **What.** The prompts name `docs/style/principles.md` and the
      framework's file instead of "the rules in `docs/style/`". The

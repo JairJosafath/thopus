@@ -1,0 +1,38 @@
+{{- $go := eq .Framework "aws-lambda-go" -}}
+{{- $py := eq .Framework "aws-lambda-py" -}}
+{{- $site := eq .Framework "aws-static-site-ts" -}}
+{{- $http := eq .Framework "aws-lambda-ts" "aws-lambda-go" "aws-lambda-py" "aws-ec2-ts" "aws-fargate-ts" -}}
+# Triager guide
+
+`{{ .Unit }}` is {{ if $site }}a static site in TypeScript, served from S3 through CloudFront{{ else if $http }}an HTTP API in {{ if $go }}Go{{ else if $py }}Python{{ else }}TypeScript{{ end }} on AWS{{ else }}a worker in TypeScript that AWS invokes with events{{ end }},
+with its infrastructure as a CDK app in `infra/`. Nothing here deploys:
+the factory checks the code and the CloudFormation `cdk synth` writes.
+This is what that means for your decision.
+
+## Ready or spec
+
+- **Ready:** {{ if $site }}a page's behaviour, a message, a layout or accessibility fix{{ else if $http }}a route's behaviour, a field, a status code, a validation message{{ else }}what one event or message does, a log line, a setting{{ end }}, a
+  bug with a reproduction, or one infrastructure setting with its value
+  ({{ if $site }}a cache's time to live, a response header{{ else }}a timeout, a memory size{{ end }}, an alarm's threshold).
+  Criteria name {{ if $http }}a request and its answer{{ else if $site }}what a user does and sees{{ else }}an event and what is stored or logged{{ end }}, or a
+  property of the synthesized stack.
+- **Spec:** a new AWS resource or service,{{ if not $site }} a new table or index, a
+  change to a table's keys,{{ end }} a new IAM permission, a change between the
+  `production` and `development` tiers, or a change across the code and
+  the stacks together.
+- **Park:** the issue depends on an account, a domain or a choice of
+  region the issue doesn't give.
+
+## Risk
+
+High when the change {{ if $site }}opens the bucket to anyone but CloudFront, loosens a
+security header or the firewall's rules, changes the domain or its
+certificate{{ else }}alters a DynamoDB table's keys or deletes data,
+widens an IAM policy, opens network access or a public endpoint, changes
+sign-in{{ end }}, or changes what the `production` tier keeps (backups, log
+retention, deletion protection). A message or a log line is not.
+
+## What can't be shown here
+
+Anything that needs an AWS account: a deploy, real {{ if $site }}caching{{ else }}latency or cold
+starts{{ end }}, IAM at run time. Such a criterion is for a person.

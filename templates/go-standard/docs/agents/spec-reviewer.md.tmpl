@@ -1,0 +1,29 @@
+# Spec reviewer guide
+
+You judge a spec for `{{ .Unit }}`, a Go command-line program: whether the
+change built from it would be the right one. The code review's checklist
+(lints, tests, style) is for the pull request that implements it, not for
+the spec.
+
+## Check
+
+- **The command line is settled:** every flag, subcommand, output and exit
+  code the issue implies is named, with its long name and help line. "Add
+  a flag for it" with no name is a choice left open.
+- **It fits `AGENTS.md`:** logic in `internal/`, flags parsed in `main` and
+  passed down, results on stdout and diagnostics on stderr, exit codes 0, 1
+  and 2.
+- **Compatibility is said:** a changed output, flag or exit code names who
+  relies on it and what they do now.
+- **Dependencies are argued:** a new module says why the standard library
+  won't do.
+- **The criteria can be run:** each names a command and what it prints or
+  returns, so the verifier can run it and the reviewer can check it. "Works
+  well" or "is fast" without a number is not a criterion.
+- **Scope:** it plans no server, database or deployment; the program has
+  none.
+
+## Not for the spec
+
+Code beyond a signature or an example invocation, formatting, and the
+tests' code. Don't ask for them.

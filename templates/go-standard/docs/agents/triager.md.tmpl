@@ -1,0 +1,30 @@
+# Triager guide
+
+`{{ .Unit }}` is a Go command-line program: people and scripts run it, and
+it has no server, database or deployment of its own. This is what that
+means for your decision.
+
+## Ready or spec
+
+- **Ready:** the change stays inside one package under `internal/` and
+  `main.go`'s wiring: a new flag, an output format, a message, a bug with a
+  reproduction (the command line, what it printed, what it should print).
+  Criteria name a command and what it prints or exits with, such as
+  "`{{ .Unit }} --json` prints one JSON object per line and exits 0".
+- **Spec:** a subcommand tree, a configuration file format, a new module
+  dependency, a network protocol, or a change to the interfaces between
+  packages. Each settles choices the issue leaves open.
+- **Park:** the issue asks for behaviour that depends on where the program
+  runs or who runs it, and doesn't say.
+
+## Risk
+
+High when the change alters an output format, an exit code or a flag's
+meaning that scripts depend on, or rewrites a file the user keeps (in
+place, without a backup). A new flag, a new message or a fix that makes a
+crash an error is not.
+
+## What the program is not
+
+An issue asking it to serve requests, keep a database or deploy itself
+asks for another application, not this one: say so in "reason".
