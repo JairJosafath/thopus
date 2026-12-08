@@ -148,6 +148,6 @@ criteria the change is for.
 
 End your reply with one line of JSON and nothing after it:
 {"verdict": "approve" or "changes", "summary": "<each criterion: met, not met or open, with the command and what it printed>", "open": [{"criterion": "...", "why": "..."}]}
-`, job.Branch, job.Base, start, followAgents(job))
+`, job.Branch, job.Base, start, followAgents(job, ws))
 	return b.String()
 }

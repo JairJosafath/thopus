@@ -753,7 +753,13 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   reads and writes, how an issue is written, the paths no issue may change)
   and how failed issues are answered, about 15 KB of 45, and is told the rest
   is in the file; a round with a new prompt gets it whole, as under
-  `default`. An Agent is one role's, so a lean triager and a
+  `default`. Every lean role's prompt quotes `AGENTS.md` from the base
+  branch instead of asking the agent to read it, without the sections the
+  role doesn't use (`model.TrimAgentsGuide`): the *Review rules* reach only
+  the reviewer and the judge, and the triager and the verifier get no
+  *Lints* or *Style guides*. It quotes 4 KB of the Unit's slice of the open
+  context, with its path, to the reviewer, the verifier and the judge,
+  where `default` quotes 16 KB to every role. An Agent is one role's, so a lean triager and a
   default implementer are two Agents. `lean` is for `claude-code` and
   `stand-in`; the Agent's CEL refuses it on `codex`, until a recorded run
   shows how to narrow Codex, and on an external Agent, which the factory

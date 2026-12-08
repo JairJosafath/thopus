@@ -87,6 +87,28 @@ type Approach struct {
 	// round needs (PlannerGuideFor): a tending round gets the core and the
 	// failed-issue part.
 	SplitPlannerGuide bool
+	// InlineAgentsGuide puts the repository's AGENTS.md, as on the base
+	// branch and trimmed to the role's sections (TrimAgentsGuide), in the
+	// prompt, instead of asking the agent to read it.
+	InlineAgentsGuide bool
+	// SliceLimits caps, per role, how many bytes of the Unit's slice of its
+	// Problem's open context the prompt quotes; the agent reads the rest in
+	// the file. A role it lacks gets the runner's own cap.
+	SliceLimits map[string]int
+}
+
+// LeanSliceLimit is how much of the open-context slice lean quotes to the
+// roles that judge a change, which rarely need it (#546, recommendation 11).
+const LeanSliceLimit = 4 << 10
+
+// leanSliceLimits are lean's slice caps per role: the reviewer, verifier
+// and judge judge a change against its issue, so the slice's start and its
+// path are enough. The implementer, spec writer, spec reviewer and triager
+// decide what to build, or whether, and get the whole slice.
+var leanSliceLimits = map[string]int{
+	RoleReviewer: LeanSliceLimit,
+	RoleVerifier: LeanSliceLimit,
+	RoleScorer:   LeanSliceLimit,
 }
 
 // leanTools are lean's tools per role: the tools #337 gave the lead
@@ -110,7 +132,8 @@ var leanTools = map[string][]ToolClass{
 // each other.
 var Approaches = []Approach{
 	{Name: ApproachDefault},
-	{Name: ApproachLean, Tools: leanTools, ProjectSettingsOnly: true, NoMCP: true, SplitPlannerGuide: true},
+	{Name: ApproachLean, Tools: leanTools, ProjectSettingsOnly: true, NoMCP: true, SplitPlannerGuide: true,
+		InlineAgentsGuide: true, SliceLimits: leanSliceLimits},
 }
 
 // ApproachOf returns the approach of that name; "" is the default.
@@ -146,4 +169,10 @@ func (a Approach) ToolsFor(role string) ([]ToolClass, bool) {
 		return []ToolClass{ToolsRead}, true
 	}
 	return slices.Clone(tools), true
+}
+
+// SliceLimit returns the most bytes of the open-context slice role's prompt
+// quotes under the approach; 0 leaves it to the runner.
+func (a Approach) SliceLimit(role string) int {
+	return a.SliceLimits[role]
 }
