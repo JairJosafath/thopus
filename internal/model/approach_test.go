@@ -75,6 +75,9 @@ func TestLeanToolsPerRole(t *testing.T) {
 		t.Errorf("lean loads more than the project's settings: %+v", lean)
 	}
 	def, _ := ApproachOf(ApproachDefault)
+	if !lean.ResumeSessions || def.ResumeSessions {
+		t.Errorf("lean resumes sessions %v, default %v; want lean alone (#553)", lean.ResumeSessions, def.ResumeSessions)
+	}
 	if tools, narrowed := def.ToolsFor(RoleTriager); narrowed || tools != nil {
 		t.Errorf("default narrows the triager's tools to %q", tools)
 	}

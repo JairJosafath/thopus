@@ -173,6 +173,8 @@ func standInClaude(mode string) int {
 		return pausingClaude(mode, n, postHook)
 	case "periodic":
 		return periodicClaude(n, postHook)
+	case "fix", "fix-blocked", "fix-forgets":
+		return resumingClaude(mode, n)
 	}
 	transcript := filepath.Join(dir, fmt.Sprintf("transcript-%d.jsonl", n))
 	runHook := func(tool, file string) string {

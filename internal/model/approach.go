@@ -83,6 +83,12 @@ type Approach struct {
 	ProjectSettingsOnly bool
 	// NoMCP loads no MCP server, the repository's own included.
 	NoMCP bool
+	// ResumeSessions has a later session of a round, a fix of the check or
+	// a send-back, resume the round's session with only what it is for,
+	// instead of a fresh session told the round's prompt again. The runner
+	// resumes only a session it can (one with an ID, not handed off for
+	// size, in the same sandbox run); else it starts a fresh one.
+	ResumeSessions bool
 	// SplitPlannerGuide gives the planner only the parts of its guide its
 	// round needs (PlannerGuideFor): a tending round gets the core and the
 	// failed-issue part.
@@ -133,7 +139,7 @@ var leanTools = map[string][]ToolClass{
 var Approaches = []Approach{
 	{Name: ApproachDefault},
 	{Name: ApproachLean, Tools: leanTools, ProjectSettingsOnly: true, NoMCP: true, SplitPlannerGuide: true,
-		InlineAgentsGuide: true, SliceLimits: leanSliceLimits},
+		InlineAgentsGuide: true, SliceLimits: leanSliceLimits, ResumeSessions: true},
 }
 
 // ApproachOf returns the approach of that name; "" is the default.

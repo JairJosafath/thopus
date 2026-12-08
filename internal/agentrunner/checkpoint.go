@@ -151,6 +151,9 @@ type runProgress struct {
 	resume    string
 	// checks is the context of the run's checks: it ends at the pause.
 	checks context.Context
+	// sessions is the run's sessions, the one a later session of the round
+	// resumes (laterSession).
+	sessions *sessionLog
 }
 
 // resumesAt reports whether the run went on from a checkpoint at step.
@@ -220,11 +223,38 @@ func resumeSession(job Job, cp *checkpoint, agentResumes bool, dir string) strin
 	return cp.SessionID
 }
 
-// sessionLog records the agent's newest session: its ID and last words.
+// sessionLog records the agent's newest session, its ID and last words, and
+// how often the run's sessions handed off for size.
 type sessionLog struct {
 	mu       sync.Mutex
 	id       string
 	lastText string
+	handoffs int
+}
+
+// handedOff records that a session handed off to a fresh one for size.
+func (l *sessionLog) handedOff() {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.handoffs++
+}
+
+// resumable is the newest session's ID, for a later session of the round to
+// resume; "" when no session has an ID, or one handed off for size: a
+// session past its limit would be past it again.
+func (l *sessionLog) resumable() string {
+	if l == nil {
+		return ""
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.handoffs > 0 {
+		return ""
+	}
+	return l.id
 }
 
 func (l *sessionLog) started(id string) {
