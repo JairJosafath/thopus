@@ -5,7 +5,7 @@
 // agentRef/reviewerRef: a run records neither, so past runs are rejudged when
 // either changes (#1268). Plain functions over Tasks and Agents, tested without React.
 
-import type { Agent, Task, TaskAgentRun, TokenUsage } from '../k8s/types'
+import type { Agent, Task, TaskAgentRun, TaskRunContext, TokenUsage } from '../k8s/types'
 import { formatTokens } from './problem'
 import { plural } from './describe'
 import { findAgent, median, mergedChange, taskHeadline, taskKey } from './factory'
@@ -273,4 +273,41 @@ export function describeRun(p: RunPoint, limit: number | undefined): string {
   ]
     .filter(Boolean)
     .join(' · ')
+}
+
+/** The prompt's tokens are taken as its bytes over this (internal/model's promptBytesPerToken). */
+export const PROMPT_BYTES_PER_TOKEN = 4
+
+/**
+ * About how many tokens of a run's first turn were the harness's own, its
+ * system prompt and tools: the first turn less the prompt at four bytes a
+ * token, never below zero (internal/model's RunContext.Overhead). An
+ * estimate; undefined when the first turn wasn't reported.
+ */
+export function contextOverhead(context: TaskRunContext | undefined): number | undefined {
+  const first = context?.firstTurnTokens ?? 0
+  if (first <= 0) return undefined
+  return Math.max(first - Math.trunc((context?.promptBytes ?? 0) / PROMPT_BYTES_PER_TOKEN), 0)
+}
+
+/**
+ * A run's context in words (docs/plans/harness-choice.md, decision 6): "first
+ * turn 31,600 tokens, about 29,000 of them the harness's own · 19 tools, 1 MCP
+ * server · version 2.1.333". The first turn is measured and the overhead an
+ * estimate, so the page says "about". Undefined when the run reported none.
+ */
+export function describeRunContext(context: TaskRunContext | undefined): string | undefined {
+  if (!context) return undefined
+  const n = (v: number) => v.toLocaleString('en-US')
+  const overhead = contextOverhead(context)
+  const parts = [
+    context.firstTurnTokens
+      ? `first turn ${n(context.firstTurnTokens)} tokens, about ${n(overhead ?? 0)} of them the harness’s own`
+      : 'no first turn reported',
+    context.tools !== undefined || context.mcpServers !== undefined
+      ? `${plural(context.tools ?? 0, 'tool')}, ${plural(context.mcpServers ?? 0, 'MCP server')}`
+      : undefined,
+    context.harnessVersion ? `version ${context.harnessVersion}` : undefined,
+  ]
+  return parts.filter(Boolean).join(' · ')
 }

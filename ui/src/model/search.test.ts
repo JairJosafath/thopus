@@ -78,7 +78,13 @@ describe('the command palette’s entries', () => {
       project: 'webshop',
       kind: undefined,
     })
-    expect(objectTarget('Agent', 'implementer', 'webshop')).toMatchObject({ area: 'work', kind: undefined })
+    // #558: an Agent has a page of its own: its harness and approach.
+    expect(objectTarget('Agent', 'implementer', 'webshop')).toEqual({
+      ns: 'webshop',
+      kind: 'Agent',
+      name: 'implementer',
+      full: undefined,
+    })
     const lens = items().find((i) => i.key === 'project/lens')!
     // From Work, an area of every project, a project opens its Overview.
     expect(lens.target).toMatchObject({ area: 'overview', project: 'lens', kind: undefined })

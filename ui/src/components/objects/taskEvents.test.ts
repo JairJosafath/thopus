@@ -165,6 +165,34 @@ describe('the Activity tab', () => {
     expect(words).toContain('Filed #15')
   })
 
+  // #558: each run's approach and context, its overhead an estimate the page says "about" of.
+  it('shows a run’s approach and its first turn, about how much of it was the harness’s own', () => {
+    const t = task({
+      phase: 'Merged',
+      round: 1,
+      history: [step(0, 'Implementing', 1, 'Running'), step(30, 'Merged', 1, 'Merged')],
+      runs: [
+        {
+          round: 1,
+          role: 'implement',
+          endedAt: at(20),
+          model: 'sonnet',
+          approach: 'lean',
+          context: { firstTurnTokens: 14_300, promptBytes: 22_400, tools: 7, harnessVersion: '2.1.333' },
+        },
+        { round: 1, role: 'review', endedAt: at(25), model: 'opus', approach: 'default' },
+      ],
+    })
+    const words = text(renderToStaticMarkup(createElement(TaskActivity, { task: t, agents: [] })))
+    expect(words).toContain('sonnet · lean approach')
+    expect(words).toContain(
+      'Context: first turn 14,300 tokens, about 8,700 of them the harness’s own · 7 tools, 0 MCP servers · version 2.1.333',
+    )
+    // A run that reported no context says none; the approach still shows.
+    expect(words).toContain('opus · default approach')
+    expect(words.match(/Context:/g)).toHaveLength(1)
+  })
+
   it('says a verifier that has not run as status text, not a link (UX review)', () => {
     const t = task({ phase: 'Reviewing', round: 1 }, { verifierRef: { name: 'checker' } })
     const html = renderToStaticMarkup(createElement(TaskActivity, { task: t, agents: [] }))

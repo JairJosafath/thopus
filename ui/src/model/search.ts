@@ -67,13 +67,11 @@ const FACTORY_LISTS: [string, (d: FactoryData) => K8sObject[]][] = [
 ]
 
 /**
- * Where an object goes: its page in the drawer, for a kind with one; any
- * other kind, such as a Connector, to its project's Overview; an Agent to Work,
- * where its Crew shows it.
+ * Where an object goes: its page in the drawer, for a kind with one, an Agent
+ * among them; any other kind, such as a Connector, to its project's Overview.
  */
 export function objectTarget(kind: string, name: string, ns: string): Partial<UrlState> {
   if (hasPage(kind)) return { ns, kind, name, full: undefined }
-  if (kind === 'Agent') return { ...NO_OBJECT, area: 'work', tab: undefined }
   return { ...NO_OBJECT, area: 'overview', project: ns, tab: undefined }
 }
 

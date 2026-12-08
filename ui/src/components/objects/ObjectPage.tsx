@@ -10,6 +10,7 @@ import { RESOURCES, type K8sObject } from '../../k8s/types'
 import { troublesOf, type Connection, type StoryData } from '../../k8s/sources'
 import type { LifecycleKind } from '../../model/lifecycle'
 import { ProblemPage } from './ProblemPage'
+import { AgentPage } from './AgentPage'
 import { BundlePage, CatalogPage, DomainPage, GitProviderPage } from './CatalogPages'
 import { UnitPage } from './UnitPage'
 import { DeployTargetPage } from './DeployPages'
@@ -39,6 +40,7 @@ const WHERE: Record<LifecycleKind, { list: (d: StoryData) => K8sObject[]; resour
   DeployTarget: { list: (d) => d.deployTargets, resource: RESOURCES.deployTargets },
   Benchmark: { list: (d) => d.benchmarks, resource: RESOURCES.benchmarks },
   TestEnvironment: { list: (d) => d.testEnvironments, resource: RESOURCES.testEnvironments },
+  Agent: { list: (d) => d.agents, resource: RESOURCES.agents },
 }
 
 export function ObjectPage({
@@ -149,6 +151,10 @@ function pageFor(
           />
         )
       )
+    }
+    case 'Agent': {
+      const agent = named(data.agents)
+      return agent && <AgentPage agent={agent} tasks={data.tasks} />
     }
     case 'Task': {
       const task = named(data.tasks)

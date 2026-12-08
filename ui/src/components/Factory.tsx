@@ -18,6 +18,7 @@ import { AttentionPanel } from './factory/Attention'
 import { TaskBoard } from './factory/TaskBoard'
 import { CrewsPanel } from './factory/Crews'
 import { ReleasesPanel } from './factory/Releases'
+import { ContextPanel } from './factory/ContextPanel'
 import { MetricsPanel } from './factory/MetricsPanel'
 import { ScoresPanel } from './factory/ScoresPanel'
 import { TimePanel } from './factory/TimePanel'
@@ -182,6 +183,11 @@ export function FactoryPage({ data, connection, health, healthLoaded, onSelectTa
                     loaded={read(RESOURCES.tasks, RESOURCES.agents)}
                     troubles={troubles(RESOURCES.tasks, RESOURCES.agents)}
                     pageHref={pageHref}
+                  />
+                  <ContextPanel
+                    tasks={data.tasks}
+                    loaded={read(RESOURCES.tasks)}
+                    troubles={troubles(RESOURCES.tasks)}
                   />
                 </div>
               ),
