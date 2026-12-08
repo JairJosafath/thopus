@@ -197,7 +197,7 @@ const (
 func buildSandbox(run sandboxRun, scheme *runtime.Scheme, now time.Time) (*unstructured.Unstructured, error) {
 	task, agent := run.task, run.agent
 	timeout := runTimeout(agent)
-	env := runEnv(run)
+	env := append(runEnv(run), corev1.EnvVar{Name: agentrunner.EnvApproach, Value: approach(agent)})
 	if agent.Spec.Model != "" {
 		env = append(env, corev1.EnvVar{Name: agentrunner.EnvModel, Value: agent.Spec.Model})
 	}
@@ -680,6 +680,14 @@ func harness(agent *factoryv1beta1.Agent) string {
 		return string(factoryv1beta1.HarnessClaudeCode)
 	}
 	return string(agent.Spec.Harness)
+}
+
+// approach returns the Agent's approach, defaulting to the harness's own way.
+func approach(agent *factoryv1beta1.Agent) string {
+	if agent.Spec.Approach == "" {
+		return string(factoryv1beta1.ApproachDefault)
+	}
+	return string(agent.Spec.Approach)
 }
 
 // readOnlyEnv names what a run reads beside its repository: the related

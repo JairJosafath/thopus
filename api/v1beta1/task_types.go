@@ -220,6 +220,9 @@ type TaskRunConfig struct {
 	// +kubebuilder:validation:MaxLength=100
 	// +optional
 	Model string `json:"model,omitempty"`
+	// +kubebuilder:validation:MaxLength=32
+	// +optional
+	Approach string `json:"approach,omitempty"`
 }
 
 // ScoreVerdict is a judge's verdict on a criterion.
@@ -463,6 +466,13 @@ type TaskAgentRun struct {
 	// +kubebuilder:validation:MaxLength=100
 	// +optional
 	Model string `json:"model,omitempty"`
+
+	// approach is the Agent's approach the run ran on (Agent.spec.approach),
+	// copied as agent is; empty for a run recorded before approaches, or one
+	// the factory didn't run.
+	// +kubebuilder:validation:MaxLength=32
+	// +optional
+	Approach string `json:"approach,omitempty"`
 
 	// endedAt is when the Task saw the run end.
 	// +required

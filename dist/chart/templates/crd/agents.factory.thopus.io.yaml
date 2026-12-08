@@ -29,6 +29,10 @@ spec:
     - jsonPath: .spec.harness
       name: Harness
       type: string
+    - jsonPath: .spec.approach
+      name: Approach
+      priority: 1
+      type: string
     - jsonPath: .spec.model
       name: Model
       type: string
@@ -982,6 +986,20 @@ spec:
                         x-kubernetes-list-type: atomic
                     type: object
                 type: object
+              approach:
+                default: default
+                description: |-
+                  approach is how the harness is run for its role: default (what the
+                  harness does on its own: every tool, and every setting source and MCP
+                  server it finds) or lean (each role offered only the tools it needs,
+                  the triager reading alone and the roles that give a verdict writing no
+                  file, no web tools, and only the repository's project settings, with no
+                  MCP server). lean is for claude-code and stand-in
+                  (docs/plans/harness-choice.md, decisions 1 to 4).
+                enum:
+                - default
+                - lean
+                type: string
               credentialsSecretRef:
                 description: |-
                   credentialsSecretRef names the Secret with the agent's model credentials, such
@@ -1438,6 +1456,11 @@ spec:
             - message: harness can't change to or from external; create a new Agent
               rule: (has(self.harness) && self.harness == 'external') == (has(oldSelf.harness)
                 && oldSelf.harness == 'external')
+            - message: 'approach lean is for harness claude-code or stand-in: codex
+                keeps its default until a recorded run shows how to narrow it, and
+                an external Agent takes no approach'
+              rule: '!has(self.approach) || self.approach == ''default'' || !has(self.harness)
+                || self.harness == ''claude-code'' || self.harness == ''stand-in'''
         required:
         - spec
         type: object

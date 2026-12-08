@@ -258,6 +258,9 @@ spec:
                       agent:
                         maxLength: 253
                         type: string
+                      approach:
+                        maxLength: 32
+                        type: string
                       harness:
                         maxLength: 32
                         type: string
@@ -930,6 +933,13 @@ spec:
                         (docs/plans/done/measure-and-improve.md, decision 2); empty for runs from
                         before it was recorded.
                       maxLength: 253
+                      type: string
+                    approach:
+                      description: |-
+                        approach is the Agent's approach the run ran on (Agent.spec.approach),
+                        copied as agent is; empty for a run recorded before approaches, or one
+                        the factory didn't run.
+                      maxLength: 32
                       type: string
                     costEstimated:
                       description: |-

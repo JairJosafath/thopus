@@ -43,6 +43,9 @@ type ClaudeAgent struct {
 	Env []string
 	// Model is passed with --model; empty leaves the CLI's default.
 	Model string
+	// Flags are the job's approach as Claude Code's flags
+	// (claudeApproachFlags), passed to every session; none for the default.
+	Flags []string
 	// SessionTokenLimit, with Guard, hands a session whose context passes it
 	// to a fresh one (session.go); zero runs one session to its end.
 	SessionTokenLimit int64
@@ -79,6 +82,48 @@ var DefaultClaudeCommand = []string{
 	"claude", "-p", "--dangerously-skip-permissions", "--output-format", "stream-json", "--verbose",
 }
 
+// claudeTools are Claude Code's built-in tools by tool class. The names are
+// those of --tools in the pinned CLI (2.1.333), whose init line, with
+// --tools naming them, offers exactly these; it reports Agent as Task.
+// Monitor and TaskStop watch and stop the commands Bash starts in the
+// background, and Skill runs the repository's skills, as Agent its subagents.
+var claudeTools = map[model.ToolClass][]string{
+	model.ToolsRead:      {"Read", "Grep", "Glob"},
+	model.ToolsWrite:     {"Edit", "Write", "NotebookEdit"},
+	model.ToolsShell:     {"Bash", "Monitor", "TaskStop"},
+	model.ToolsWeb:       {"WebFetch", "WebSearch"},
+	model.ToolsSubagents: {"Agent", "Skill"},
+}
+
+// claudeApproachFlags turns the job's approach into Claude Code's flags:
+// --tools with the role's tools (an allow list: --allowedTools would grant
+// permissions, which --dangerously-skip-permissions grants already),
+// --setting-sources project, so no user or local settings load, and
+// --strict-mcp-config with no --mcp-config, so no MCP server does, the
+// repository's .mcp.json included. The default adds none: Claude Code
+// runs as it does on its own (docs/plans/harness-choice.md, decision 4).
+func claudeApproachFlags(job Job) []string {
+	approach, ok := model.ApproachOf(job.Approach)
+	if !ok {
+		return nil
+	}
+	var flags []string
+	if classes, narrowed := approach.ToolsFor(model.ApproachRole(job.Role, job.SpecPath != "")); narrowed {
+		var tools []string
+		for _, class := range classes {
+			tools = append(tools, claudeTools[class]...)
+		}
+		flags = append(flags, "--tools", strings.Join(tools, ","))
+	}
+	if approach.ProjectSettingsOnly {
+		flags = append(flags, "--setting-sources", "project")
+	}
+	if approach.NoMCP {
+		flags = append(flags, "--strict-mcp-config")
+	}
+	return flags
+}
+
 // Run runs the agent in dir and returns its final answer.
 func (a ClaudeAgent) Run(ctx context.Context, dir, prompt string) (string, error) {
 	answer, _, err := a.RunReportingUsage(ctx, dir, prompt)
@@ -110,6 +155,9 @@ func (a ClaudeAgent) runSession(ctx context.Context, dir, prompt string, guard *
 	}
 	if a.Model != "" {
 		command = append(slices.Clone(command), "--model", a.Model)
+	}
+	if len(a.Flags) > 0 {
+		command = append(slices.Clone(command), a.Flags...)
 	}
 	switch {
 	case resume != "":
