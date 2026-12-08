@@ -297,9 +297,18 @@ describe("The report's numbers are the UI's (#66)", () => {
       ]),
     )
     expect(m.byConfig.length).toBeGreaterThan(2)
-    // Three configurations merged one Task each: their names' code points decide, a capital first.
+    // Four configurations merged one Task each: their names' code points decide, a capital first.
     const one = report.byConfig.filter((g) => g.merged === 1 && g.key !== 'not recorded').map((g) => g.key)
-    expect(one).toEqual(['claude-code · Opus', 'claude-code · default model', 'claude-code · haiku'])
+    expect(one).toEqual([
+      'claude-code · Opus',
+      'claude-code · default model',
+      'claude-code · haiku',
+      'claude-code · sonnet · lean',
+    ])
+    // #558: docs-19 ran lean, a configuration of its own; checkout-11 ran the default way, sonnet's as before approaches.
+    expect(named('docs-19').status?.runs?.[0].approach).toBe('lean')
+    expect(named('checkout-11').status?.runs?.[0].approach).toBe('default')
+    expect(report.byConfig.find((g) => g.key === 'claude-code · sonnet')?.merged).toBe(5)
     // catalog-17 began on sonnet and merged on opus: its newest implement run is the one it counts under.
     const implemented = (named('catalog-17').status?.runs ?? []).filter((r) => r.role === 'implement')
     expect([implemented[0].model, implemented[implemented.length - 1].model]).toEqual(['sonnet', 'opus'])
@@ -321,6 +330,8 @@ describe("The report's numbers are the UI's (#66)", () => {
       })
     })
     expect(rates.length).toBeGreaterThan(1)
+    // A lean implementer is judged apart (#558).
+    expect(report.scorers[1].configs).toContain('claude-code · sonnet · lean')
     // Three configurations were judged once each: the same order of names.
     expect(report.scorers[1].configs.slice(1, 4)).toEqual([
       'claude-code · Opus',

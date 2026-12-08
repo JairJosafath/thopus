@@ -1506,7 +1506,9 @@ be judged by numbers the factory keeps itself.
   failed by reason and ended with no change, the shares merged with no person's commit, on a person's approval
   and in the first round, the median and 90th percentile of the lead times
   and of each stage, cost per merged Task by size and by harness, model and
-  Agent, and each Scorer's pass rates. The rules are `internal/model`'s
+  approach (`harness · model · lean` for an approach other than the
+  default) and by Agent, and each Scorer's pass rates by the same
+  configurations. The rules are `internal/model`'s
   (`FactoryReport`), the UI's written again in Go and held to them by one
   fixture both sides' tests read; the command only maps a Task to what the
   rules read, and the same fixture, decoded as the API's typed Tasks, holds
@@ -1983,6 +1985,24 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   each file's kind, name, links and Units, never its text, the first 100 by
   name, and `status.contextFiles` counts them all. A Unit's page lists the
   context files that name it, each opening its node in the graph.
+- **The harness, the approach and their numbers**
+  ([plans/harness-choice.md](plans/harness-choice.md), step 10). An *Agent*
+  has a page: its harness, its approach and what that means, its model,
+  image and limits, the Tasks it runs and its runs' median first turn per
+  role. A *Task*'s Activity gives each run its approach and its context: the
+  first turn in tokens, measured, and "about" how many of them were the
+  harness's own, an estimate (decision 6), with the tools, MCP servers and
+  harness version the run reported. A *Benchmark*'s page gives each variant
+  its approval, criteria, minutes, cost and tokens, each median with its 95%
+  interval ("the whole range" below six values), and a table per role of
+  what each variant ran on, its first turn, about its overhead, and its
+  tokens a run; a status from before intervals shows its kept medians
+  without one. *Work*'s *Time & tokens* adds *Context per role*: the median
+  first turn and overhead per role, harness and approach over the factory's
+  real runs, a Benchmark's left to its page. A configuration everywhere
+  (Work's numbers, the Scorers' table, the report) is named
+  `harness · model`, and `harness · model · lean` for an approach other than
+  the default, so a configuration keeps the name it had before approaches.
 - ***Needs you*** lists what the resources flag (`ui/src/model/needs.ts`),
   each in its condition's own words, every item from `status`, none from
   timing.

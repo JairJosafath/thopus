@@ -102,7 +102,7 @@ func Metric(task *factoryv1beta1.Task) model.TaskMetricFacts {
 	}
 	for _, run := range status.Runs {
 		r := model.TaskMetricRun{Agent: run.Agent, Harness: run.Harness, Model: run.Model, Role: run.Role,
-			CostMilliUSD: run.CostMilliUSD}
+			Approach: run.Approach, CostMilliUSD: run.CostMilliUSD}
 		if t := run.Tokens; t != nil {
 			r.Input, r.Output, r.CacheRead, r.CacheWrite = t.Input, t.Output, t.CacheRead, t.CacheWrite
 		}

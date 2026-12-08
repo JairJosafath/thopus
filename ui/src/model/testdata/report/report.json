@@ -228,17 +228,17 @@
   "byConfig": [
     {
       "key": "claude-code · sonnet",
-      "merged": 6,
+      "merged": 5,
       "noPersonCommit": {
-        "tasks": 5,
-        "of": 5,
+        "tasks": 4,
+        "of": 4,
         "share": 1
       },
       "cost": {
-        "tasks": 5,
-        "medianMilliUSD": 800
+        "tasks": 4,
+        "medianMilliUSD": 850
       },
-      "toMergeSeconds": 1380
+      "toMergeSeconds": 1440
     },
     {
       "key": "claude-code · opus",
@@ -295,6 +295,20 @@
         "medianMilliUSD": 400
       },
       "toMergeSeconds": 1920
+    },
+    {
+      "key": "claude-code · sonnet · lean",
+      "merged": 1,
+      "noPersonCommit": {
+        "tasks": 1,
+        "of": 1,
+        "share": 1
+      },
+      "cost": {
+        "tasks": 1,
+        "medianMilliUSD": 300
+      },
+      "toMergeSeconds": 840
     },
     {
       "key": "not recorded",
@@ -393,6 +407,7 @@
         "claude-code · Opus",
         "claude-code · default model",
         "claude-code · opus",
+        "claude-code · sonnet · lean",
         "not recorded"
       ],
       "criteria": [
@@ -407,10 +422,10 @@
           "byConfig": [
             {
               "config": "claude-code · sonnet",
-              "pass": 2,
+              "pass": 1,
               "fail": 1,
               "unclear": 0,
-              "rate": 0.6666666666666666
+              "rate": 0.5
             },
             {
               "config": "claude-code · Opus",
@@ -428,6 +443,13 @@
             },
             {
               "config": "claude-code · opus",
+              "pass": 1,
+              "fail": 0,
+              "unclear": 0,
+              "rate": 1
+            },
+            {
+              "config": "claude-code · sonnet · lean",
               "pass": 1,
               "fail": 0,
               "unclear": 0,
@@ -453,10 +475,10 @@
           "byConfig": [
             {
               "config": "claude-code · sonnet",
-              "pass": 1,
+              "pass": 0,
               "fail": 2,
               "unclear": 0,
-              "rate": 0.3333333333333333
+              "rate": 0
             },
             {
               "config": "claude-code · Opus",
@@ -477,6 +499,13 @@
               "pass": 0,
               "fail": 0,
               "unclear": 1
+            },
+            {
+              "config": "claude-code · sonnet · lean",
+              "pass": 1,
+              "fail": 0,
+              "unclear": 0,
+              "rate": 1
             },
             {
               "config": "not recorded",

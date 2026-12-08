@@ -39,6 +39,7 @@ export type LifecycleKind =
   | 'DeployTarget'
   | 'Benchmark'
   | 'TestEnvironment'
+  | 'Agent'
 
 interface StepDef {
   phase: string
@@ -240,6 +241,10 @@ const LIFECYCLES: Record<LifecycleKind, LifecycleDef> = {
   DeployTarget: phaseless(
     'A place Units ship to. The factory checks the credential of the Secret it names, and ships each release of the Units that name it, through the tool that owns the place.',
     'Nothing while it is Ready. Otherwise its Ready condition says what to fix: the Secret it names, in the cluster, or what the target refused.',
+  ),
+  Agent: phaseless(
+    'Crews, Problems and Benchmarks name it. Each of its runs records the harness, model and approach it ran on, so a change reaches only the runs that start after it.',
+    'Nothing here: the UI edits no Agent. To change how it runs, apply a changed one in the cluster; to compare two, start a Benchmark from a Unit’s page.',
   ),
   TestEnvironment: phaseless(
     'Tools the agents’ runs and CI lease. A run of an issue labelled env/<name>, or of a Unit whose Standard or Framework names it, takes a lease before its sandbox and returns it when it ends or is suspended; the provider ends a lease past its time.',

@@ -593,7 +593,7 @@ Benchmark.
      - **Kept fields.** `medianMinutes` and `medianCostMilliUSD` are set
        from the same medians, marked superseded. The UI reads them until
        step 10 shows the new fields.
-10. **#558: The pages show the choice and the numbers.**
+10. **#558: The pages show the choice and the numbers.** *Done.*
     - **What.**
       - Agent page: harness and approach.
       - Task page: each run's approach and context, "about" on the
@@ -611,6 +611,48 @@ Benchmark.
     - **Tests.** `make ui-test`: model and component tests. Tier 1: the Go
       report's fixture test. Screenshots in `docs/screenshots/` from the
       demo.
+    - **Built, and the choices made.**
+      - **An Agent page.** The UI had none (an Agent opened Work), so step
+        10 adds one, phaseless: harness (with "the default" when unset),
+        approach and what it means, model, image, limits, the Tasks it
+        implements, reviews or verifies, and its runs' first turns by role.
+        The Crew page's Agents link to it, and search opens it.
+      - **A configuration's name** is `harness · model`, and
+        `harness · model · lean` for an approach other than the default, in
+        the UI's `configKey` and Go's `ReportConfigKey` alike. The default,
+        and a run from before approaches (no approach recorded), add
+        nothing, so the names and groups of every earlier report hold. The
+        report's table is headed *Harness, model and approach*.
+      - **The shared fixture** gains a lean run (`docs-19`, a group of its
+        own), a run that says `default` (`checkout-11`, still sonnet's) and
+        a lean Score (`score-quality-12`); `TestFactoryReportFixture` and
+        `report.test.ts` hold both sides to them.
+      - **"Real runs"** in *Context per role* are the factory's own work: a
+        Benchmark's Tasks are left out, as decision 7 leaves the roles a
+        Benchmark runs to its page. Stand-in runs stay, under their
+        harness's name. The panel is over every Task the page holds, not a
+        period: a role's first turn changes with a harness version, which
+        each row names (the newest reported), not with the week.
+      - **First turns are written in full** ("14,300 (13,800 to 15,100, of
+        7)"): `formatTokens`' "14k" hid intervals that move by hundreds.
+        Tokens a Task or a run keep "1.7M".
+      - **A median below six values** says "the whole range of N", as the
+        status's interval is.
+      - **A status from before step 9** has no intervals: the page shows
+        its kept `medianMinutes` and `medianCostMilliUSD` without one, and
+        "–" for tokens. The demo keeps one such Benchmark beside the new
+        `implementer-approaches`.
+      - **The demo** adds the lean pair (`implementer-lean`,
+        `reviewer-lean`), the approaches Benchmark with both variants'
+        roles, and context on the real runs of `orders-api-10` and `-11`.
+        It adds no Benchmark run Tasks: they would show in the tokens chart
+        as still going (a Benchmark's runs end Approved), which is not this
+        step's to change.
+    - **Evidence.** `docs/screenshots/ui-benchmark-approaches.png`,
+      `ui-agent-lean.png`, `ui-agent-default.png`,
+      `ui-task-run-context.png`, `ui-work-context-per-role.png`, each with
+      a `-dark` twin, from the demo.
+
 11. **#559: Start a Benchmark from the UI.**
     - **What.** On a Unit's page, behind `ui.actions`:
       - pick 2-4 variants from the namespace's Agents (each an implementer,

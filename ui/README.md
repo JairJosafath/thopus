@@ -150,8 +150,11 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   and their models, the Task it works on and its ready and waiting issues),
   _Releases_ (each Crew's last release with its runs, then a column per deploy
   target its Unit ships to, saying what runs there), and _Time & tokens_
-  (where the time goes across Tasks, and what they used). Each Task and Crew
-  opens its page.
+  (where the time goes across Tasks, and what they used, by harness, model
+  and approach; and _Context per role_, each role's median first turn and
+  about how much of it was the harness's own, by harness and approach, a
+  Benchmark's runs left to its page; [docs/plans/harness-choice.md](../docs/plans/harness-choice.md),
+  step 10). Each Task and Crew opens its page.
 - **Factory**, a dashboard: a chip with the worst thing the health says
   (a node or part failing, then warnings: pressure, a degraded part, a node
   at 85% or more); the last hour as Metric cards (CPU and memory of all
@@ -164,7 +167,7 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   and release notes, and to the repository.
 
 **Object pages.** Problem, Unit, Crew, Task, Project, Session, Standard, Compute, Deployment, Bundle, Domain,
-GitProvider, DeployTarget, Benchmark and TestEnvironment each have
+GitProvider, DeployTarget, Benchmark, TestEnvironment and Agent each have
 a page, which opens in a drawer over the area it was opened from (Esc, × or
 Back closes it; _Open full page_ adds `full=1` for the page at full width), with the same header
 ([src/components/ObjectHeader.tsx](src/components/ObjectHeader.tsx)): kind,
@@ -176,8 +179,13 @@ sections follow as tabs, as the kind has them (`otab=`; another object opens
 on its first): _Overview_ (the kind's own sections), _Status_ (conditions),
 _Activity_ (timeline, rounds and runs) and _Related_ (children and links out).
 The Task page adds its rounds,
-checks, review and agent runs, and the test environments its run holds a lease
+checks, review and agent runs (each with its approach, and its context: its
+first turn and about how much of it was the harness's own), and the test environments its run holds a lease
 of, those its runs leased, and why its run waits for one; the Crew page its slots, Tasks, routes by label, schedules, the schedules its Standard proposes and last release;
+the Agent page its harness, approach, model,
+image and limits, the Tasks it runs and its runs' first turns by role; the
+Benchmark page each variant's quality, minutes, cost and tokens with their
+95% intervals and a table per role of first turn, overhead and tokens;
 the Unit page, for a Unit with a Standard, when CI runs its full
 check (`spec.checks`), what its repository runs now and `ChecksApplied` when
 False, with a choice that sets it when actions are on; and where it ships:

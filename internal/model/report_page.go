@@ -188,7 +188,7 @@ func (r Report) Markdown() (string, error) {
 		table("| "+title+" | Merged | No commit by a person | Reported a cost | Median cost | Median time to merge |",
 			"| --- | ---: | ---: | ---: | ---: | ---: |", out)
 	}
-	groups("Harness and model", r.ByConfig)
+	groups("Harness, model and approach", r.ByConfig)
 	groups("Agent", r.ByAgent)
 
 	line("## What the Scorers found")

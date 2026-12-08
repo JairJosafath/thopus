@@ -64,7 +64,7 @@ type fixtureTask struct {
 			ScorerRef        struct{ Name string }
 			ScorerGeneration int64
 			Criteria         []string
-			Config           struct{ Harness, Model string }
+			Config           struct{ Harness, Model, Approach string }
 		}
 	}
 	Status struct {
@@ -85,8 +85,8 @@ type fixtureTask struct {
 			Phase, Reason string
 		}
 		Runs []struct {
-			Agent, Harness, Model, Role string
-			CostMilliUSD                *int64
+			Agent, Harness, Model, Role, Approach string
+			CostMilliUSD                          *int64
 		}
 	}
 }
@@ -123,14 +123,14 @@ func (f fixtureTask) reportTask() ReportTask {
 	}
 	for _, r := range f.Status.Runs {
 		t.Runs = append(t.Runs, TaskMetricRun{Agent: r.Agent, Harness: r.Harness, Model: r.Model, Role: r.Role,
-			CostMilliUSD: r.CostMilliUSD})
+			Approach: r.Approach, CostMilliUSD: r.CostMilliUSD})
 	}
 	if s := f.Status.PullRequestSize; s != nil {
 		t.Size = &ReportSize{Additions: s.Additions, Deletions: s.Deletions}
 	}
 	if s := f.Spec.Score; s != nil {
 		t.Score = &ReportScore{Scorer: s.ScorerRef.Name, Generation: s.ScorerGeneration, Criteria: s.Criteria,
-			Harness: s.Config.Harness, Model: s.Config.Model, Verdicts: f.Status.Score.Criteria}
+			Harness: s.Config.Harness, Model: s.Config.Model, Approach: s.Config.Approach, Verdicts: f.Status.Score.Criteria}
 	}
 	return t
 }
@@ -219,10 +219,13 @@ func TestFactoryReportFixture(t *testing.T) {
 	for _, g := range r.ByConfig {
 		keys = append(keys, g.Key)
 	}
+	// docs-19 ran lean, a configuration of its own (#558); checkout-11 says
+	// default, which is sonnet's as a run from before approaches is.
 	if want := []string{"claude-code · sonnet", "claude-code · opus", "claude-code · Opus",
-		"claude-code · default model", "claude-code · haiku", ReportNotRecorded}; !reflect.DeepEqual(keys, want) {
-		t.Errorf("by harness and model = %q, want %q: catalog-17 under its newest run's opus, and the three "+
-			"with one Task each by their code points", keys, want)
+		"claude-code · default model", "claude-code · haiku", "claude-code · sonnet · lean",
+		ReportNotRecorded}; !reflect.DeepEqual(keys, want) {
+		t.Errorf("by harness, model and approach = %q, want %q: catalog-17 under its newest run's opus, and the "+
+			"four with one Task each by their code points", keys, want)
 	}
 	if got := r.Cost.Tasks; got != 12 {
 		t.Errorf("%d merged Tasks reported a cost, want 12: checkout-18's cost of 0 is none", got)
@@ -651,7 +654,7 @@ func TestFactoryReportCost(t *testing.T) {
 	// zero is none reported: sonnet's median is over two of its three.
 	if got, want := groups(r.ByConfig), []group{{"claude-code · sonnet", 3, 2, 1000}, {"claude-code · default model", 1, 1, 4000},
 		{"claude-code · opus", 1, 1, 9000}, {ReportNotRecorded, 1, 1, 100}}; !reflect.DeepEqual(got, want) {
-		t.Errorf("by harness and model = %v, want %v", got, want)
+		t.Errorf("by harness, model and approach = %v, want %v", got, want)
 	}
 	if got, want := groups(r.ByAgent), []group{{"junior", 3, 2, 1000}, {"senior", 2, 2, 6500},
 		{ReportNotRecorded, 1, 1, 100}}; !reflect.DeepEqual(got, want) {
@@ -758,8 +761,10 @@ func TestReportPage(t *testing.T) {
 		"an image":          {reportCell(`![x](https://example.com/p.png)`), `!\[x\](https://example.com/p.png)`},
 		"emphasis":          {reportCell(`*all* of __it__ ~~now~~`), `\*all\* of \_\_it\_\_ \~\~now\~\~`},
 		"plain text":        {reportCell("claude-code · opus (4.5), 100% + more: yes/no #1"), "claude-code · opus (4.5), 100% + more: yes/no #1"},
-		"default model":     {ReportConfigKey("claude-code", ""), "claude-code · default model"},
-		"no harness":        {ReportConfigKey("", "opus"), ReportNotRecorded},
+		"default model":     {ReportConfigKey("claude-code", "", ""), "claude-code · default model"},
+		"no harness":        {ReportConfigKey("", "opus", "lean"), ReportNotRecorded},
+		"lean":              {ReportConfigKey("claude-code", "opus", ApproachLean), "claude-code · opus · lean"},
+		"the default way":   {ReportConfigKey("claude-code", "opus", ApproachDefault), "claude-code · opus"},
 		"a time, in UTC":    {reportTime("2026-11-05T14:00:00+02:00"), "2026-11-05 12:00 UTC"},
 		"the period's line": {strings.Split(reportPage(t, FactoryReport(ReportPeriod{Name: "v1", To: reportTo}, nil)), "\n")[2], "The Tasks that finished up to 2026-11-05 12:00 UTC, counted from what each Task records. The same numbers as JSON: [v1.json](v1.json)."},
 		"a name's heading":  {strings.Split(reportPage(t, FactoryReport(ReportPeriod{Name: "v1._rc_", To: reportTo}, nil)), "\n")[0], `# The factory's numbers: v1.\_rc\_`},

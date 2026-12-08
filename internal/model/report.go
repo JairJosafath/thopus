@@ -65,9 +65,9 @@ type ReportScore struct {
 	Scorer     string
 	Generation int64
 	Criteria   []string
-	// Harness and Model are the judged Task's implementer's; Harness is empty
-	// when its runs recorded none.
-	Harness, Model string
+	// Harness, Model and Approach are the judged Task's implementer's;
+	// Harness is empty when its runs recorded none.
+	Harness, Model, Approach string
 	// Verdicts is empty until the judge reported.
 	Verdicts []ScoreCriterion
 }
@@ -154,8 +154,8 @@ type Report struct {
 	// Comparison sets the cost per merged Task beside the period before's, or
 	// beside the Tasks before a named point; absent for a first report.
 	Comparison *ReportComparison `json:"comparison,omitempty"`
-	// ByConfig groups the merged Tasks by the harness and model that
-	// implemented them, ByAgent by the Agent; the most merged first and the
+	// ByConfig groups the merged Tasks by the harness, model and approach
+	// that implemented them, ByAgent by the Agent; the most merged first and the
 	// ones that recorded none last.
 	ByConfig []ReportGroup `json:"byConfig"`
 	ByAgent  []ReportGroup `json:"byAgent"`
@@ -315,17 +315,21 @@ const taskKindScore = "Score"
 // no Agent, as the UI's "not recorded" does.
 const ReportNotRecorded = "not recorded"
 
-// ReportConfigKey names a harness and model as the UI does: "claude-code ·
-// opus", "claude-code · default model" for the harness's own, and
-// ReportNotRecorded without a harness.
-func ReportConfigKey(harness, model string) string {
-	switch {
-	case harness == "":
+// ReportConfigKey names a harness, model and approach as the UI does:
+// "claude-code · opus", "claude-code · default model" for the harness's own,
+// "claude-code · opus · lean" for an approach other than the default
+// (docs/plans/harness-choice.md, step 10), and ReportNotRecorded without a
+// harness. The default approach, and a run from before approaches, adds
+// nothing, so a configuration keeps the key it had before approaches.
+func ReportConfigKey(harness, model, approach string) string {
+	if harness == "" {
 		return ReportNotRecorded
-	case model == "":
-		return harness + " · default model"
 	}
-	return harness + " · " + model
+	key := harness + " · " + cmp.Or(model, "default model")
+	if approach != "" && approach != ApproachDefault {
+		key += " · " + approach
+	}
+	return key
 }
 
 // The lead times' keys.
@@ -471,7 +475,7 @@ func FactoryReport(period ReportPeriod, tasks []ReportTask) Report {
 	}
 	r.ByConfig = reportGroups(merged, func(t ReportTask) string {
 		run := reportImplementer(t)
-		return ReportConfigKey(run.Harness, run.Model)
+		return ReportConfigKey(run.Harness, run.Model, run.Approach)
 	})
 	r.ByAgent = reportGroups(merged, func(t ReportTask) string {
 		return cmp.Or(reportImplementer(t).Agent, ReportNotRecorded)
@@ -825,7 +829,7 @@ func reportScorers(period ReportPeriod, tasks []ReportTask) []ReportScorer {
 			if every == nil {
 				criteria = t.Score.Criteria
 			}
-			config := ReportConfigKey(t.Score.Harness, t.Score.Model)
+			config := ReportConfigKey(t.Score.Harness, t.Score.Model, t.Score.Approach)
 			scores[config] = append(scores[config], t.Score.Verdicts)
 			every = append(every, t.Score.Verdicts)
 		}
