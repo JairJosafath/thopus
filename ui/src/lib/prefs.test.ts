@@ -13,13 +13,16 @@ import indexHtml from '../../index.html?raw'
 import { ThemeToggle } from '../components/Shell'
 import {
   applyPrefs,
+  DEFAULT_PREFS,
   nextTheme,
   PREF_KEYS,
   readPrefs,
   resetPrefsForTest,
   resolveTheme,
   setPref,
+  useAdvanced,
   usePrefersDark,
+  useRole,
 } from './prefs'
 
 declare global {
@@ -65,6 +68,8 @@ beforeEach(() => {
   resetPrefsForTest()
   document.documentElement.removeAttribute('data-theme')
   document.documentElement.removeAttribute('data-density')
+  document.documentElement.removeAttribute('data-role')
+  document.documentElement.removeAttribute('data-advanced')
 })
 
 afterEach(async () => {
@@ -76,8 +81,14 @@ afterEach(async () => {
 })
 
 describe('the theme choice', () => {
-  it('defaults to System, comfortable and an expanded sidebar', () => {
-    expect(readPrefs()).toEqual({ theme: 'system', density: 'comfortable', sidebar: 'expanded' })
+  it('defaults to System, comfortable, an expanded sidebar, no role yet and Advanced off', () => {
+    expect(readPrefs()).toEqual({
+      theme: 'system',
+      density: 'comfortable',
+      sidebar: 'expanded',
+      role: 'unset',
+      advanced: 'off',
+    })
   })
 
   it('is stored, read back and applied on <html>', () => {
@@ -95,11 +106,13 @@ describe('the theme choice', () => {
   it('ignores a stored value it does not know', () => {
     localStorage.setItem(PREF_KEYS.theme, 'sepia')
     localStorage.setItem(PREF_KEYS.sidebar, 'sideways')
-    expect(readPrefs()).toEqual({ theme: 'system', density: 'comfortable', sidebar: 'expanded' })
+    localStorage.setItem(PREF_KEYS.role, 'admin')
+    localStorage.setItem(PREF_KEYS.advanced, 'yes')
+    expect(readPrefs()).toEqual(DEFAULT_PREFS)
   })
 
   it('applies System as data-theme="system", which theme.css leaves to the media query', () => {
-    applyPrefs({ theme: 'system', density: 'comfortable', sidebar: 'expanded' })
+    applyPrefs({ ...DEFAULT_PREFS, theme: 'system' })
     expect(document.documentElement.getAttribute('data-theme')).toBe('system')
   })
 
@@ -134,8 +147,52 @@ describe('the theme choice', () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
       throw new DOMException('denied', 'SecurityError')
     })
-    expect(readPrefs()).toEqual({ theme: 'system', density: 'comfortable', sidebar: 'expanded' })
+    expect(readPrefs()).toEqual(DEFAULT_PREFS)
     expect(() => setPref('sidebar', 'collapsed')).not.toThrow()
+  })
+})
+
+describe('the role and Advanced mode (#567)', () => {
+  it('keep the role across a reload, on <html> as data-role', () => {
+    setPref('role', 'approver')
+    expect(localStorage.getItem('thopus.role')).toBe('approver')
+    expect(document.documentElement.getAttribute('data-role')).toBe('approver')
+    // A reload reads storage afresh.
+    resetPrefsForTest()
+    expect(readPrefs().role).toBe('approver')
+    applyPrefs(readPrefs())
+    expect(document.documentElement.getAttribute('data-role')).toBe('approver')
+  })
+
+  it('keep Advanced mode across a reload, on <html> as data-advanced', () => {
+    setPref('advanced', 'on')
+    expect(localStorage.getItem('thopus.advanced')).toBe('on')
+    expect(document.documentElement.getAttribute('data-advanced')).toBe('on')
+    resetPrefsForTest()
+    expect(readPrefs().advanced).toBe('on')
+  })
+
+  it('are read and switched through useRole and useAdvanced', async () => {
+    let role: ReturnType<typeof useRole> | undefined
+    let advanced: ReturnType<typeof useAdvanced> | undefined
+    function Probe() {
+      role = useRole()
+      advanced = useAdvanced()
+      return null
+    }
+    await render(createElement(Probe))
+    expect(role![0]).toBe('unset')
+    expect(advanced![0]).toBe(false)
+    await act(async () => {
+      role![1]('operator')
+      advanced![1](true)
+    })
+    expect(role![0]).toBe('operator')
+    expect(advanced![0]).toBe(true)
+    expect(document.documentElement.getAttribute('data-advanced')).toBe('on')
+    await act(async () => advanced![1](false))
+    expect(advanced![0]).toBe(false)
+    expect(localStorage.getItem('thopus.advanced')).toBe('off')
   })
 })
 
@@ -197,10 +254,14 @@ describe('theme.css', () => {
 })
 
 describe('index.html', () => {
-  it('applies the stored theme and density before the first paint, by the same keys, in a try', () => {
+  it('applies the stored theme, density, role and Advanced mode before the first paint, by the same keys, in a try', () => {
     const script = indexHtml.slice(indexHtml.indexOf('<script>'), indexHtml.indexOf('</script>'))
     expect(script).toContain(`getItem('${PREF_KEYS.theme}')`)
     expect(script).toContain(`getItem('${PREF_KEYS.density}')`)
+    expect(script).toContain(`getItem('${PREF_KEYS.role}')`)
+    expect(script).toContain(`getItem('${PREF_KEYS.advanced}')`)
+    expect(script).toContain("setAttribute('data-role', role)")
+    expect(script).toContain("setAttribute('data-advanced', advanced)")
     expect(script).toMatch(/try \{[\s\S]*getItem[\s\S]*\} catch/)
     expect(script).toContain("setAttribute('data-theme', theme)")
   })

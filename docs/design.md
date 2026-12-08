@@ -1928,8 +1928,25 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   project, or *All projects*), a *Demo data* chip in demo mode, freshness and
   the area's one action, such as *New problem*, which opens its form in a
   modal; and a theme (System, Light or Dark) and density kept in the browser
-  only.
-- **Seven areas,** each a summary that fits a wide screen, in two or three
+  only. **Roles** (UI v2, step 1, #567; epic #566): three people use the
+  UI, the *Idea owner*, the *Approver* and the *Operator*, and the sidebar's
+  top has a role switcher. Each role has its own places and lands on the
+  first, its home: the idea owner *My apps* (the Problems area for now), the
+  approver *Decisions* (Needs you), the operator *Health* (Factory), *Agents &
+  models* and *Cost & performance* (Work's Crews and Time & tokens tabs);
+  About and Settings stay for all, and the other areas stay reachable by
+  address and *Search or jump*. The role is a browser preference like the
+  theme, applied before the first paint; the first visit asks which, once
+  (*Not now* keeps today's areas), and nothing enforces it: anyone picks any
+  role. **Advanced mode**, a switch in Settings, per browser and open to
+  anyone, is where Kubernetes shows (kinds, conditions, namespaces, `kubectl`
+  lines): with it on, the operator's sidebar gains *Advanced ▸ Kubernetes*,
+  a project's custom resources by kind, each opening its object page. One
+  table, `ui/src/model/words.ts`, holds the product's words for kinds and
+  fields (a Problem is an *app*, a Unit a *part*, the open context *what
+  thopus knows*, *Needs you* is *Decisions*), so a page outside Advanced asks
+  it rather than naming a kind.
+- **Eight areas,** each a summary that fits a wide screen, in two or three
   columns, and one column on a phone: *Needs you* (what waits on a person,
   across projects, in groups per project that fold and with chips by kind),
   *Overview* (one project at a glance: what in it waits on you, its headline
@@ -1942,8 +1959,10 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   *Problems* (a card per Problem that opens its page), *Work* (the
   headline numbers, a one-line *Needs a look*, then tabs: the board of Tasks
   by stage, Crews, releases, time and tokens), *Factory* (a dashboard of the
-  health, the last hour and the agent slots) and *About*. It opens on *Needs
-  you* when it has items, else on the project's *Overview*. An area's tab or the Loop's stage is
+  health, the last hour and the agent slots), *Kubernetes* (Advanced mode
+  only) and *About*. Without a role it opens on *Needs
+  you* when it has items, else on the project's *Overview*; with one, on the
+  role's home. An area's tab or the Loop's stage is
   `tab=` in the address; a fold is kept in the browser only.
 - ***Overview*** (#495, after the Figma file's *02 Dashboard*) is an area of
   one project, beside *Needs you* in the sidebar, not the head of *Work*.

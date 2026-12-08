@@ -1,0 +1,107 @@
+# cd ui && npm run test:e2e (#567), 2026-12-08
+    ok 1 - has no WCAG 2.1 AA violation in the light theme
+    ok 2 - has no WCAG 2.1 AA violation in the dark theme
+    ok 3 - has no WCAG 2.1 AA violation in each role's sidebar and in Advanced ▸ Kubernetes, in either theme (\#567)
+    ok 4 - has no WCAG 2.1 AA violation in the open Search or jump, in either theme (\#494)
+    ok 5 - shows where the focus is on everything the keyboard reaches
+ok 1 - accessibility of the UI
+    ok 1 - keeps the demo fixture out of the main chunk, and loads it as a chunk of its own
+ok 2 - the build
+    ok 1 - pauses and resumes the Crew
+    ok 2 - sets how many issues it works on at once, and shows the API server’s refusal
+    ok 3 - changes the release settings, naming the token Secret only, on the Problem that sets where it publishes
+    ok 4 - changes a release target of the Crew’s own on the Crew, testing its resourceVersion first
+    ok 5 - shows the API server’s message when the release settings break a rule
+    ok 6 - offers a re-run only once the release run failed, and asks the operator for it
+    ok 7 - says to sign in, instead of offering the buttons, when nobody is signed in with OIDC
+    ok 8 - takes a proposal of its Standard in the time zone typed: one append, the row gone and the panel saying so
+    ok 9 - takes the first schedule of a Crew that has none, again after the Crew changed under the first try
+    ok 10 - asks the operator to run a schedule now, and offers it again once its issue is filed
+ok 3 - a Crew page’s actions
+    ok 1 - starts from the list, with no status yet
+    ok 2 - shows a new phase as soon as it is written
+    ok 3 - counts a Session that starts as working now, and no more once it goes Stale
+    ok 4 - removes a deleted Unit
+    ok 5 - recovers from an expired watch by listing again
+    ok 6 - watches all kinds over a few connections, not one each
+    ok 7 - shows the versions in the footer, and warns when the operator is another release
+    ok 8 - never sends anything but GET
+ok 4 - live updates in the browser
+    ok 1 - opens on Needs you and lists one item of each kind, by project
+    ok 2 - links out to where an item is done
+    ok 3 - shows a copyable kubectl line where no page can do it
+    ok 4 - opens the place in the UI where an item is seen
+    ok 5 - moves the selection with the keys, says it to a screen reader, and opens the page on Enter
+    ok 6 - opens the object page from a row on a phone, where the pane has no room
+    ok 7 - opens on the project's Overview when nothing waits on a person, and Needs you says all clear (\#495)
+    ok 8 - raises no page error
+ok 5 - Needs you
+    ok 1 - sets the autopilot mode, and shows the new one pressed
+    ok 2 - sets parallel
+    ok 3 - publishes an app’s releases, and stops, keeping the other apps’ entries
+    ok 4 - shows the API server’s message when it refuses a setting
+    ok 5 - answers with one click: Take orders-api \#17
+    ok 6 - answers with one click: Skip storefront \#4
+    ok 7 - answers with one click: Retry storefront \#3
+    ok 8 - answers with one click: Close orders-api \#15
+    ok 9 - offers the answers again once a round took the prompt, and waits
+    ok 10 - shows the API server’s message when it refuses an answer
+    ok 11 - adds a prompt from the composer with Ctrl+Enter
+    ok 12 - pauses from the Pause menu, then resumes from the paused banner
+    ok 13 - says to sign in, signed out in OIDC mode, instead of offering an answer or a setting
+    ok 14 - raises no page error
+ok 6 - the Problem page’s actions
+    ok 1 - lists the requests, each with its stage
+    ok 2 - has no WCAG 2.1 AA violation, with the requests settings open
+    ok 3 - accepts a request by adding its number to accepted
+    ok 4 - declines one by adding its number to declined
+    ok 5 - shows the operator’s next status as it comes
+    ok 6 - sets an entry’s requests in the settings, keeping the numbers answered
+    ok 7 - shows the API server’s message when it refuses requests
+    ok 8 - raises no page error
+ok 7 - a Problem’s requests in the browser
+    ok 1 - accepts an item: its first accepted goes behind a test of the generation, and is stored
+    ok 2 - declines another, testing the list it has, and keeps the label with & as it was
+    ok 3 - raises no page error
+ok 8 - a request source’s requests in the browser (\#272)
+    ok 1 - opens on Needs you while something waits on a person, with the freshness line
+    ok 2 - opens each area by its link, and goes back with Back
+    ok 3 - says every namespace in Work, and none in About
+    ok 4 - reaches every area by keyboard
+    ok 5 - shows the versions and where to read about them in About
+    ok 6 - opens an object in the drawer over the area, full width on request, and Esc leaves the area
+    ok 7 - opens a Problem page from its card, and a Unit page from what the Problem made
+    ok 8 - opens a Ready Unit page with its Connectors and templates
+    ok 9 - opens a Crew page from Work, and a Task page from the Crew
+    ok 10 - names the board’s off-screen stages at its edge, and scrolls to them by the cue or the keyboard (\#490)
+    ok 11 - opens a Task page from a board card in Work, and lists the releases
+    ok 12 - shows the project at a glance in Overview, and opens the Loop on a stage and an item over Needs you (\#495)
+    ok 13 - opens a Problem's page from Problems: its units by repository, and its context as a graph (\#505)
+    ok 14 - gives a paused Crew the patch that resumes it
+    ok 15 - opens a read-only page of each remaining kind
+    ok 16 - walks from a Unit to its Standard, and up to the Project
+    ok 17 - shows a GitProvider’s Secret by name, and never reads a Secret
+    ok 18 - says a refused read of an optional kind in its panel
+    ok 19 - opens each area by its default link, and the links from before the areas
+    ok 20 - searches the open project with ⌘K, widens with Tab, keeps the focus inside and gives it back (\#494)
+    ok 21 - opens the sidebar on a phone from the menu, goes to an area and closes it, and searches from the top bar
+    ok 22 - picks each role and lands on its home, kept across a reload (\#567)
+    ok 23 - raises no page error
+ok 9 - the shell
+    ok 1 - over port-forward, as the UI’s service account
+    ok 2 - behind an Ingress, with OIDC and nobody signed in
+ok 10 - the Standard page’s ref bump
+    ok 1 - says each refused kind in the Work panel that shows it, and no banner
+    ok 2 - says it in Needs you, which a refused kind may hide items from
+    ok 3 - says it in Agent slots, and still shows the health beside it
+    ok 4 - says it over a Problem's units, which still show, and claims nobody's working (\#505)
+    ok 5 - had no page errors
+ok 11 - the shell with refused reads
+    ok 1 - over port-forward, as the UI’s service account
+    ok 2 - a Benchmark from the Unit page (\#559)
+    ok 3 - behind an Ingress, with OIDC and nobody signed in
+ok 12 - the Unit page’s actions
+# tests 97
+# pass 97
+# fail 0
+# cancelled 0

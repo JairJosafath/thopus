@@ -1,5 +1,6 @@
-// The page: the shell's seven areas (Needs you, Overview, Loop, Problems, Work,
-// Factory and About) and the object pages, in a drawer over the area or full width, with
+// The page: the shell's areas (Needs you, Overview, Loop, Problems, Work,
+// Factory, Kubernetes in Advanced mode, and About), which each role's places
+// open (model/roles.ts), and the object pages, in a drawer over the area or full width, with
 // the sources each one watches. Only what is on screen watches the cluster: the
 // area, the object open over it, and the work of every project, which the
 // sidebar's Needs you count and Search or jump read.
@@ -13,6 +14,7 @@ import { LoopArea } from './components/Loop'
 import { NeedsArea } from './components/Needs'
 import { OverviewArea } from './components/Overview'
 import { FactoryArea, Shell } from './components/Shell'
+import { KubernetesArea } from './components/Kubernetes'
 import { pageHref } from './components/objects/links'
 import { ObjectPage } from './components/objects/ObjectPage'
 import { NewProblem } from './components/problems/NewProblem'
@@ -44,7 +46,9 @@ import {
 import { GROUP, RESOURCES, VERSION, type Project } from './k8s/types'
 import { useDemo } from './lib/demo'
 import { RefreshSession, SessionContext, UrlContext, useSource, useUrlState } from './lib/hooks'
-import { areaLabel, inNamespace } from './model/areas'
+import { inNamespace } from './model/areas'
+import { homeOf, isRole, placeLabel } from './model/roles'
+import { usePrefs } from './lib/prefs'
 import { paletteActions, paletteItems } from './model/search'
 import { titleOf } from './model/describe'
 import { factoryVersions } from './model/versions'
@@ -121,10 +125,15 @@ export default function App() {
     () => factoryVersions(sortedProjects, __C4_UI_VERSION__, `${GROUP}/${VERSION}`),
     [sortedProjects],
   )
-  // Without an area, the shell opens on Needs you while it loads, then stays
-  // there if anything waits on a person, else goes to the project's Overview
-  // (the effect below; docs/plans/done/ui-overhaul.md, wave 5).
-  const area = url.area ?? 'needs'
+  // Without an area, the shell opens on the role's home (#567). Before a role
+  // is chosen, it opens on Needs you while it loads, then stays there if
+  // anything waits on a person, else goes to the project's Overview (the effect
+  // below; docs/plans/done/ui-overhaul.md, wave 5).
+  const prefs = usePrefs()
+  const role = isRole(prefs.role) ? prefs.role : undefined
+  const advanced = prefs.advanced === 'on'
+  const home = role ? homeOf(role) : undefined
+  const area = url.area ?? home?.area ?? 'needs'
   const objectPage = Boolean(url.kind && url.name)
   // An object's full page takes the area's place; in the drawer, the area stays behind it.
   const objectFull = objectPage && Boolean(url.full)
@@ -165,12 +174,14 @@ export default function App() {
   const factoryRead = factory.connection.settled ?? factory.connection.loaded
   const factoryBroken = factory.connection.troubles.length > 0 || Boolean(demoTrouble)
   // An object's link without an area picks one too, for behind its drawer.
-  const pickArea = !url.area && ((factory.connection.loaded && factoryRead) || factoryBroken)
-  const firstArea = needItems.length > 0 ? 'needs' : 'overview'
+  // A role's home needs nothing loaded.
+  const pickArea = !url.area && (Boolean(home) || (factory.connection.loaded && factoryRead) || factoryBroken)
+  const firstArea = home?.area ?? (needItems.length > 0 ? 'needs' : 'overview')
+  const firstTab = home?.tab
   useEffect(() => {
     // Once, so the area doesn't change under the person as items come and go.
-    if (pickArea) setUrl({ area: firstArea }, true)
-  }, [pickArea, firstArea, setUrl])
+    if (pickArea) setUrl(firstTab ? { area: firstArea, tab: firstTab } : { area: firstArea }, true)
+  }, [pickArea, firstArea, firstTab, setUrl])
   // Demo mode writes into its own fixture; live mode through the proxy.
   const writer: ProblemWriter =
     demoModule && storySource instanceof demoModule.DemoStorySource ? storySource : LIVE_WRITER
@@ -185,7 +196,7 @@ export default function App() {
   )
 
   const project = data.project
-  const pageTitle = `${objectPage ? `${url.kind} ${url.name}` : areaLabel(area)}${demo ? ' (demo)' : ''} · thopus`
+  const pageTitle = `${objectPage ? `${url.kind} ${url.name}` : placeLabel(prefs.role, advanced, area, url.tab)}${demo ? ' (demo)' : ''} · thopus`
   useEffect(() => {
     document.title = pageTitle
   }, [pageTitle])
@@ -226,6 +237,7 @@ export default function App() {
         story: storyView ? data : undefined,
         factory: factoryData,
         area,
+        advanced,
       }),
       ...paletteActions({
         newProblem: canCreateProblem && inNamespace(area) && namespace ? { namespace } : undefined,
@@ -233,7 +245,7 @@ export default function App() {
         acts,
       }),
     ],
-    [sortedProjects, storyView, data, factoryData, area, canCreateProblem, namespace, needItems, acts],
+    [sortedProjects, storyView, data, factoryData, area, advanced, canCreateProblem, namespace, needItems, acts],
   )
   const searchLoading =
     (!factory.connection.loaded && !factory.connection.troubles.length) ||
@@ -371,6 +383,23 @@ export default function App() {
               pageHref={(name) => pageHref(namespace, 'Problem', name)!}
               loaded={readOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
               troubles={troublesOf(story.connection, RESOURCES.problems, RESOURCES.projects)}
+            />
+          ) : (
+            <div className="placeholder" role="status">
+              Loading the projects…
+            </div>
+          )))
+        ),
+        kubernetes: noProjects ? (
+          <EmptyProjects />
+        ) : (
+          (projectsFailed ??
+          (namespace ? (
+            <KubernetesArea
+              title={project ? titleOf(project) : namespace}
+              data={data}
+              loaded={story.connection.loaded}
+              troubles={story.connection.troubles}
             />
           ) : (
             <div className="placeholder" role="status">

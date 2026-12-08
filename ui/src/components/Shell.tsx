@@ -1,5 +1,6 @@
-// The page's shell (docs/plans/done/ui-shell.md, step 1): a sidebar with the areas,
-// the project switcher, About, Settings and the versions running; a top bar
+// The page's shell (docs/plans/done/ui-shell.md, step 1): a sidebar with the role
+// switcher and the role's places (docs/plans/ui-v2-roles.md, step 1; #567), the
+// project switcher, About, Settings and the versions running; a top bar
 // with where you are, the demo chip, how fresh the page is, search, the area's
 // primary action and the theme; the area on screen; and an object's page in a
 // drawer over it, or full width.
@@ -14,14 +15,28 @@ import {
   resolveTheme,
   setPref,
   THEME_LABELS,
+  useAdvanced,
   usePrefersDark,
   usePrefs,
   useMediaQuery,
   type Density,
   type SidebarState,
   type ThemeChoice,
+  type AdvancedState,
 } from '../lib/prefs'
-import { AREAS, crumbScope, GROUP_LABELS, inNamespace, type Area, type AreaGroup } from '../model/areas'
+import { AREAS, crumbScope, inNamespace, type Area } from '../model/areas'
+import {
+  currentPlace,
+  homeOf,
+  isRole,
+  navigationOf,
+  placeLabel,
+  ROLE_ABOUT,
+  ROLES,
+  type Place,
+  type Role,
+} from '../model/roles'
+import { WORDS } from '../model/words'
 import { absoluteTime, formatDuration } from '../model/format'
 import type { PaletteCommand, PaletteItem } from '../model/search'
 import { aboutLinks, type Versions } from '../model/versions'
@@ -31,8 +46,13 @@ import { HealthDashboard } from './factory/Health'
 import { SlotsPanel } from './factory/Slots'
 import { runningTasks, slotQueue } from '../model/factory'
 import {
+  AgentIcon,
   BoardIcon,
+  CodeIcon,
+  CoinsIcon,
   DashboardIcon,
+  HumanIcon,
+  PulseIcon,
   ProblemIcon,
   ChevronDownIcon,
   CrossIcon,
@@ -61,7 +81,7 @@ import { usePopover } from './ui/popover'
 import { usePaletteShortcut } from './ui/shortcuts'
 import './factory.css'
 import './shell.css'
-import { ButtonLink, Kbd } from './ui/kit'
+import { Button, ButtonLink, Kbd } from './ui/kit'
 
 export interface ShellProps {
   url: UrlState
@@ -78,8 +98,8 @@ export interface ShellProps {
   needsCount?: number
   /** The trouble and warning banners. */
   banners: ReactNode
-  /** What each area but About shows. */
-  areas: Record<'needs' | 'overview' | 'loop' | 'problems' | 'work' | 'factory', ReactNode>
+  /** What each area but About shows; Kubernetes, for Advanced mode, may be left out. */
+  areas: Record<'needs' | 'overview' | 'loop' | 'problems' | 'work' | 'factory', ReactNode> & { kubernetes?: ReactNode }
   /** The object page the URL names, for kinds that have one. */
   objectPage?: ReactNode
   /** The area's one primary action, such as New problem, in the top bar. */
@@ -114,7 +134,17 @@ const AREA_ICONS: Record<Area, (props: { size?: number }) => ReactNode> = {
   problems: ProblemIcon,
   work: BoardIcon,
   factory: ServerIcon,
+  kubernetes: CodeIcon,
   about: InfoIcon,
+}
+
+/** The icons of the roles' places that are not one of today's areas. */
+const PLACE_ICONS: Record<string, (props: { size?: number }) => ReactNode> = {
+  apps: ProblemIcon,
+  decisions: InboxIcon,
+  health: PulseIcon,
+  agents: AgentIcon,
+  cost: CoinsIcon,
 }
 
 /** Below this width the sidebar is a drawer behind the menu button. */
@@ -146,6 +176,9 @@ export function Shell({
   chatTroubles,
 }: ShellProps) {
   const prefs = usePrefs()
+  const [advanced] = useAdvanced()
+  const groups = navigationOf(prefs.role, advanced)
+  const here = currentPlace(groups, area, url.tab)
   const phone = useMediaQuery(PHONE)
   const [navOpen, setNavOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -168,11 +201,23 @@ export function Shell({
   }
   const closeObject = () => setUrl(NO_OBJECT)
   const pickProject = (ns: string) => go({ ...AREA_ONLY, project: ns, area: inNamespace(area) ? area : 'overview' })
+  // A role chosen, from the switcher or the first visit's question, lands on its home.
+  const pickRole = (role: Role) => {
+    setPref('role', role)
+    const home = homeOf(role)
+    go({ ...AREA_ONLY, area: home.area, tab: home.tab })
+  }
 
   const body = fullPage ? (
     (objectPage ?? <ObjectPlaceholder {...object!} />)
   ) : area === 'about' ? (
     <AboutArea versions={versions} chat={chat} chatTroubles={chatTroubles} />
+  ) : area === 'kubernetes' ? (
+    advanced ? (
+      areas.kubernetes
+    ) : (
+      <AdvancedOff onTurnOn={() => setPref('advanced', 'on')} />
+    )
   ) : (
     areas[area]
   )
@@ -209,6 +254,7 @@ export function Shell({
             </button>
           ) : null}
         </div>
+        <RoleSwitcher role={isRole(prefs.role) ? prefs.role : undefined} onPick={pickRole} />
         <SearchButton
           className="sidebar-search"
           title={collapsed ? 'Search or jump' : undefined}
@@ -218,18 +264,18 @@ export function Shell({
           }}
         />
         <nav className="sidebar-nav" aria-label="Areas">
-          {(['needs', 'build', 'operate'] as AreaGroup[]).map((group) => (
-            <NavGroup key={group} label={GROUP_LABELS[group]}>
-              {AREAS.filter((a) => a.group === group).map((a) => (
+          {groups.map((group, i) => (
+            <NavGroup key={group.label ?? i} label={group.label}>
+              {group.places.map((p) => (
                 <NavLink
-                  key={a.key}
-                  area={a}
-                  current={a.key === area}
+                  key={p.key}
+                  place={p}
+                  current={p === here}
                   fullPage={fullPage}
-                  count={a.key === 'needs' ? needsCount : undefined}
+                  count={p.area === 'needs' ? needsCount : undefined}
                   collapsed={collapsed}
-                  onGo={() => go({ area: a.key, ...AREA_ONLY })}
-                  same={a.key === area && !object}
+                  onGo={() => go({ ...AREA_ONLY, area: p.area, tab: p.tab })}
+                  same={p === here && !object && (p.tab === undefined || p.tab === url.tab)}
                 />
               ))}
             </NavGroup>
@@ -238,7 +284,7 @@ export function Shell({
             {AREAS.filter((a) => a.group === 'bottom').map((a) => (
               <NavLink
                 key={a.key}
-                area={a}
+                place={{ key: a.key, label: a.label, about: a.about, area: a.key }}
                 current={a.key === area}
                 fullPage={fullPage}
                 collapsed={collapsed}
@@ -293,7 +339,12 @@ export function Shell({
           >
             <MenuIcon size={18} />
           </button>
-          <Crumbs area={area} project={projectTitle} object={fullPage ? object : undefined} />
+          <Crumbs
+            area={area}
+            label={placeLabel(prefs.role, advanced, area, url.tab)}
+            project={projectTitle}
+            object={fullPage ? object : undefined}
+          />
           <div className="topbar-tools">
             {url.demo ? <DemoChip /> : null}
             <Freshness connection={connection} scope={scope} />
@@ -304,6 +355,7 @@ export function Shell({
           </div>
         </header>
         {banners}
+        {prefs.role === 'unset' ? <RoleQuestion onPick={pickRole} onLater={() => setPref('role', 'later')} /> : null}
         <main id="content" className={`content${fullPage ? ' content-object' : ''}`} tabIndex={-1}>
           {body}
         </main>
@@ -371,7 +423,7 @@ function NavGroup({ label, children }: { label?: string; children: ReactNode }) 
 }
 
 function NavLink({
-  area,
+  place,
   current,
   fullPage,
   count,
@@ -379,7 +431,7 @@ function NavLink({
   onGo,
   same,
 }: {
-  area: (typeof AREAS)[number]
+  place: Place
   current: boolean
   fullPage: boolean
   count?: number
@@ -388,13 +440,13 @@ function NavLink({
   /** The area is on screen with nothing over it: a click adds no history entry. */
   same: boolean
 }) {
-  const Icon = AREA_ICONS[area.key]
+  const Icon = PLACE_ICONS[place.key] ?? AREA_ICONS[place.area]
   return (
     <li>
       <a
         className="nav-link"
-        href={hrefFor({ area: area.key, ...AREA_ONLY })}
-        title={collapsed ? area.label : area.about}
+        href={hrefFor({ ...AREA_ONLY, area: place.area, tab: place.tab })}
+        title={collapsed ? place.label : place.about}
         // The area under an object's full page is where you are, not the page itself.
         aria-current={current ? (fullPage ? 'true' : 'page') : undefined}
         onClick={(e) => {
@@ -404,7 +456,7 @@ function NavLink({
         }}
       >
         <Icon size={16} />
-        <span className="nav-label">{area.label}</span>
+        <span className="nav-label">{place.label}</span>
         {count ? (
           <span className="nav-count count">
             <span className="visually-hidden">, </span>
@@ -414,6 +466,91 @@ function NavLink({
         ) : null}
       </a>
     </li>
+  )
+}
+
+/**
+ * The role switcher, at the top of the sidebar under the project (decision 9):
+ * the three roles, each with what it is for; picking one opens its home.
+ * Anyone picks any role (D6).
+ */
+function RoleSwitcher({ role, onPick }: { role?: Role; onPick: (role: Role) => void }) {
+  const shown = role ? WORDS.roles[role] : 'Pick a role'
+  return (
+    <div className="role-switcher">
+      <Menu
+        label="Roles"
+        buttonClassName="role-button"
+        button={
+          <>
+            <HumanIcon size={16} />
+            <span className="role-text">
+              <span className="role-caption">{WORDS.role}</span> <span className="role-title">{shown}</span>
+              <span className="visually-hidden">. Switch role</span>
+            </span>
+            <ChevronDownIcon size={16} />
+          </>
+        }
+        items={ROLES.map((r) => ({
+          id: r,
+          label: WORDS.roles[r],
+          hint: ROLE_ABOUT[r],
+          checked: r === role,
+          onSelect: () => onPick(r),
+        }))}
+      />
+    </div>
+  )
+}
+
+/**
+ * The first visit's question (decision 9): which role, once. Until it is
+ * answered, or put off with Not now, the sidebar lists today's areas.
+ */
+function RoleQuestion({ onPick, onLater }: { onPick: (role: Role) => void; onLater: () => void }) {
+  const id = useId()
+  return (
+    <section className="role-question" aria-labelledby={id}>
+      <div className="role-question-head">
+        <p className="role-question-title" id={id}>
+          What do you come to thopus for?
+        </p>
+        <p className="role-question-hint">
+          Each role has its own places and home. Anyone can take any role and switch at the top of the sidebar.
+        </p>
+      </div>
+      <ul className="role-choices">
+        {ROLES.map((r) => (
+          <li key={r}>
+            <button type="button" className="role-choice" onClick={() => onPick(r)}>
+              <span className="role-choice-name">{WORDS.roles[r]}</span>
+              <span className="role-choice-about">{ROLE_ABOUT[r]}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Button variant="ghost" size="s" className="role-later" onClick={onLater}>
+        Not now
+      </Button>
+    </section>
+  )
+}
+
+/** Advanced ▸ Kubernetes by address while Advanced mode is off: says so, and turns it on (D1, D6). */
+function AdvancedOff({ onTurnOn }: { onTurnOn: () => void }) {
+  return (
+    <div className="shell-page">
+      <section className="panel">
+        <h1 className="panel-title">{WORDS.kubernetes}</h1>
+        <p className="panel-text">
+          This page shows the factory&apos;s Kubernetes objects. It is part of {WORDS.advancedMode}, which is off in
+          this browser. Anyone can turn it on, here or in Settings.
+        </p>
+        <Button variant="secondary" size="s" onClick={onTurnOn}>
+          Turn on {WORDS.advancedMode}
+        </Button>
+      </section>
+    </div>
   )
 }
 
@@ -469,14 +606,16 @@ function ProjectSwitcher({
  */
 function Crumbs({
   area,
+  label,
   project,
   object,
 }: {
   area: Area
+  /** The role's word for the place, such as Decisions, else the area's name. */
+  label: string
   project?: string
   object?: { ns?: string; kind: string; name: string }
 }) {
-  const label = AREAS.find((a) => a.key === area)!.label
   const scope = crumbScope(area, project)
   return (
     <nav className="topbar-crumbs" aria-label="You are here">
@@ -697,7 +836,10 @@ function Segmented<T extends string>({
   )
 }
 
-/** Settings: the theme, the density and how the sidebar opens, kept in this browser; and the project's Chat, read only. */
+/**
+ * Settings: the theme, the density, how the sidebar opens and Advanced mode,
+ * kept in this browser; and the project's Chat, read only.
+ */
 export function SettingsModal({
   open,
   onClose,
@@ -746,6 +888,17 @@ export function SettingsModal({
           { value: 'collapsed', label: 'Icons only' },
         ]}
         onChange={(v) => setPref('sidebar', v)}
+      />
+      <Segmented<AdvancedState>
+        legend={WORDS.advancedMode}
+        hint="Shows Kubernetes: the Operator's navigation gains Advanced ▸ Kubernetes. Open to anyone."
+        name="advanced"
+        value={prefs.advanced}
+        options={[
+          { value: 'off', label: 'Off' },
+          { value: 'on', label: 'On' },
+        ]}
+        onChange={(v) => setPref('advanced', v)}
       />
       <ChatPanel chat={chat} troubles={chatTroubles} />
     </Modal>

@@ -1,0 +1,58 @@
+// The product's words (docs/plans/ui-v2-roles.md, decision 8; epic #566): one
+// table from the factory's kinds and fields to the words a person reads. A
+// Problem is an app, a Unit a part of it, a Problem's open context what thopus
+// knows, and Needs you is Decisions. Kind names, condition reasons and spec. or
+// status. fields show only in Advanced mode (D1), so every page outside it asks
+// this table, and a later rename is one change here.
+
+/** A thing's word, for one and for many. */
+export interface Noun {
+  one: string
+  many: string
+}
+
+/** The kinds a person meets outside Advanced, by kind name. Later steps add rows. */
+export const KIND_WORDS: Readonly<Record<string, Noun>> = {
+  Problem: { one: 'app', many: 'apps' },
+  Unit: { one: 'part', many: 'parts' },
+}
+
+/** Fields a person meets outside Advanced, by `Kind.path`. */
+export const FIELD_WORDS: Readonly<Record<string, string>> = {
+  'Problem.status.context': 'what thopus knows',
+}
+
+/** The places and controls of the shell: the roles, their navigation and Advanced mode. */
+export const WORDS = {
+  decisions: 'Decisions',
+  myApps: `My ${KIND_WORDS.Problem.many}`,
+  health: 'Health',
+  agentsAndModels: 'Agents & models',
+  costAndPerformance: 'Cost & performance',
+  advanced: 'Advanced',
+  kubernetes: 'Kubernetes',
+  advancedMode: 'Advanced mode',
+  role: 'Role',
+  roles: {
+    owner: 'Idea owner',
+    approver: 'Approver',
+    operator: 'Operator',
+  },
+} as const
+
+/** A kind's word, one or many by `count`; undefined for a kind that has none yet, which only Advanced shows. */
+export function kindWord(kind: string, count = 1): string | undefined {
+  const noun = KIND_WORDS[kind]
+  if (!noun) return undefined
+  return count === 1 ? noun.one : noun.many
+}
+
+/** A field's word, such as `fieldWord('Problem', 'status.context')`; undefined for one only Advanced shows. */
+export function fieldWord(kind: string, path: string): string | undefined {
+  return FIELD_WORDS[`${kind}.${path}`]
+}
+
+/** The word with its first letter in capitals, to start a sentence or a label. */
+export function capitalized(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1)
+}

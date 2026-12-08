@@ -6,7 +6,7 @@
 import type { FactoryData, StoryData } from '../k8s/sources'
 import type { K8sObject, Project } from '../k8s/types'
 import type { UrlState } from '../lib/hooks'
-import { AREAS, type Area } from './areas'
+import { AREAS, isAdvanced, type Area } from './areas'
 import { titleOf, type Tone } from './describe'
 import { hasPage, hasPhases, lifecycleOf } from './lifecycle'
 import type { Need } from './needs'
@@ -41,7 +41,7 @@ export interface PaletteItem {
 const NO_OBJECT: Partial<UrlState> = { ns: undefined, kind: undefined, name: undefined, full: undefined }
 
 /** The kinds the page watches, where each one is in the data. */
-const STORY_LISTS: [string, (d: StoryData) => K8sObject[]][] = [
+export const STORY_LISTS: [string, (d: StoryData) => K8sObject[]][] = [
   ['Problem', (d) => d.problems],
   ['Unit', (d) => d.units],
   ['Crew', (d) => d.crews],
@@ -82,8 +82,10 @@ export function paletteItems(input: {
   factory?: FactoryData
   /** The area on screen: a project picked from an area of one project stays in it. */
   area: Area
+  /** Advanced mode on: its areas, such as Kubernetes, are found too (D1). */
+  advanced?: boolean
 }): PaletteItem[] {
-  const items: PaletteItem[] = AREAS.map((a) => ({
+  const items: PaletteItem[] = AREAS.filter((a) => input.advanced || !isAdvanced(a.key)).map((a) => ({
     key: `area/${a.key}`,
     type: 'area',
     label: a.label,
@@ -129,7 +131,7 @@ export function paletteItems(input: {
 }
 
 /** An object's phase as its page's badge says it; none for a kind without phases or before it reports one. */
-function statusOf(kind: string, obj: K8sObject): PaletteItem['status'] {
+export function statusOf(kind: string, obj: K8sObject): PaletteItem['status'] {
   if (!hasPage(kind) || !hasPhases(kind)) return undefined
   const phase = (obj as { status?: { phase?: string } }).status?.phase
   const current = phase ? lifecycleOf(kind, phase).current : undefined
