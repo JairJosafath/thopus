@@ -31,8 +31,7 @@ import (
 // A run kept in place (#336): suspended, resumed and paused through the
 // optional parts of Workers the engine asks for by interface
 // (ports.Suspender, ports.Resumer, ports.Pauser), as the operator's
-// Sandboxes do. Workers without them, the lead runtime's and the fakes',
-// wait there, not built.
+// Sandboxes do. Workers without them, the fakes', wait there, not built.
 
 // suspension is one Suspend the engine asked for.
 type suspension struct {
@@ -256,8 +255,7 @@ func TestTaskTickBringsARunsPauseUpToDate336(t *testing.T) {
 	}
 }
 
-// #336: Workers that keep no run in place, as the lead runtime's and the
-// fakes' keep none, wait on a suspend or a resume, saying it is not built,
+// #336: Workers that keep no run in place, as the fakes' keep none, wait on a suspend or a resume, saying it is not built,
 // and count nothing.
 func TestTaskTickWaitsWhereTheWorkersKeepNoRunInPlace336(t *testing.T) {
 	t.Parallel()

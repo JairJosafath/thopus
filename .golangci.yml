@@ -76,8 +76,8 @@ linters:
               desc: taskfacts must not depend on controllers (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/internal/adapters
               desc: taskfacts must not depend on adapters (docs/architecture.md)
-        # internal/modelfacts is what the operator and the thopus binary both
-        # link (docs/plans/no-cluster.md, decision 4; #268): the API's types,
+        # internal/modelfacts is what the operator and the thopus binary, an
+        # outside agent's client, both link (#268): the API's types,
         # apimachinery, the business rules and the ports, and nothing of
         # controller-runtime, client-go, the controllers or the adapters.
         modelfacts-stays-light:
@@ -85,9 +85,9 @@ linters:
             - "**/internal/modelfacts/**"
           deny:
             - pkg: sigs.k8s.io/controller-runtime
-              desc: modelfacts is linked by the thopus binary, which runs without a cluster; it must not import controller-runtime (docs/architecture.md)
+              desc: modelfacts is linked by the thopus binary, which runs outside the cluster; it must not import controller-runtime (docs/architecture.md)
             - pkg: k8s.io/client-go
-              desc: modelfacts is linked by the thopus binary, which runs without a cluster; it must not import client-go (docs/architecture.md)
+              desc: modelfacts is linked by the thopus binary, which runs outside the cluster; it must not import client-go (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/internal/controller
               desc: modelfacts must not depend on controllers (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/internal/adapters
@@ -96,37 +96,36 @@ linters:
               desc: modelfacts takes the ports; the fake is for tests (docs/architecture.md)
             - pkg: k8s.io/api/
               desc: modelfacts reads the API's own types and apimachinery, not Kubernetes' built-in kinds (docs/architecture.md)
-        # internal/nocluster is the thopus binary's commands on the ports and
-        # the model files' decoder (docs/plans/no-cluster.md, decision 4;
-        # #268): the API's types, apimachinery, the API server's defaulting
-        # and validation of the embedded CRDs, modelfacts and the business rules, and
-        # nothing of controller-runtime, client-go, the controllers or the
-        # adapters; its tests run the commands on the ports' fake.
-        nocluster-runs-on-ports:
+        # internal/outside is the thopus binary's client of an agent outside
+        # the cluster (docs/external-agents.md; #310): the API's types,
+        # apimachinery, modelfacts and the business rules, and nothing of
+        # controller-runtime, client-go, the controllers or the adapters; its
+        # tests run on the ports' fake.
+        outside-runs-on-ports:
           files:
-            - "**/internal/nocluster/**"
+            - "**/internal/outside/**"
           deny:
             - pkg: sigs.k8s.io/controller-runtime
-              desc: nocluster is the thopus binary's, which runs without a cluster; it must not import controller-runtime (docs/architecture.md)
+              desc: outside is the thopus binary's, which an agent outside the cluster runs; it must not import controller-runtime (docs/architecture.md)
             - pkg: k8s.io/client-go
-              desc: nocluster is the thopus binary's, which runs without a cluster; it must not import client-go (docs/architecture.md)
+              desc: outside is the thopus binary's, which an agent outside the cluster runs; it must not import client-go (docs/architecture.md)
             - pkg: k8s.io/api/
-              desc: nocluster reads the API's own types, not Kubernetes' built-in kinds (docs/architecture.md)
+              desc: outside reads the API's own types, not Kubernetes' built-in kinds (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/internal/controller
-              desc: nocluster must not depend on controllers (docs/architecture.md)
+              desc: outside must not depend on controllers (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/internal/adapters
-              desc: nocluster runs on ports; only cmd/thopus builds adapters (docs/architecture.md)
+              desc: outside runs on ports; only cmd/thopus builds adapters (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/cmd
               desc: nothing imports an entry point (docs/architecture.md)
-        nocluster-takes-ports:
+        outside-takes-ports:
           files:
-            - "**/internal/nocluster/**"
+            - "**/internal/outside/**"
             - "!$test"
           deny:
             - pkg: github.com/JairJosafath/thopus/internal/ports/fake
-              desc: nocluster takes the ports; its tests wire the fake (docs/architecture.md)
-        # internal/engine is the one copy of the loops both runtimes run
-        # (docs/plans/lead-runtime.md, decision 2; #332): the business rules
+              desc: outside takes the ports; its tests wire the fake (docs/architecture.md)
+        # internal/engine is the operator's Crew and Task loops (#332): the
+        # business rules
         # and the ports, and nothing of Kubernetes, the API's types, net/http,
         # the controllers or the adapters; its tests run on the ports' fake.
         engine-runs-on-ports:
@@ -134,7 +133,7 @@ linters:
             - "**/internal/engine/**"
           deny:
             - pkg: k8s.io
-              desc: the engine is linked by the thopus binary, which runs without a cluster; it must not import Kubernetes (docs/architecture.md)
+              desc: the engine runs on the ports; it must not import Kubernetes (docs/architecture.md)
             - pkg: sigs.k8s.io
               desc: the engine must not import controller-runtime (docs/architecture.md)
             - pkg: net/http
@@ -144,7 +143,7 @@ linters:
             - pkg: github.com/JairJosafath/thopus/internal/controller
               desc: the engine must not depend on controllers; the operator calls it (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/internal/adapters
-              desc: the engine runs on ports; the runtimes build the adapters (docs/architecture.md)
+              desc: the engine runs on ports; the operator builds the adapters (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/cmd
               desc: nothing imports an entry point (docs/architecture.md)
         engine-takes-ports:
@@ -154,51 +153,21 @@ linters:
           deny:
             - pkg: github.com/JairJosafath/thopus/internal/ports/fake
               desc: the engine takes the ports; its tests wire the fake (docs/architecture.md)
-        # internal/adapters/hostrun is the lead runtime on the Git host
-        # (docs/plans/lead-runtime.md, decisions 3 to 5; #335): the ports and
-        # the business rules, and nothing of Kubernetes, the API's types,
-        # net/http, the engine, the controllers or another adapter; its tests
-        # run the engine on the ports' fake and the fake GitHub.
-        hostrun-runs-on-ports:
-          files:
-            - "**/internal/adapters/hostrun/**"
-            - "!$test"
-          deny:
-            - pkg: k8s.io
-              desc: the lead runtime runs without a cluster; it must not import Kubernetes (docs/architecture.md)
-            - pkg: sigs.k8s.io
-              desc: the lead runtime must not import controller-runtime (docs/architecture.md)
-            - pkg: net/http
-              desc: hostrun reaches the host through the ports; the host adapters speak HTTP (docs/architecture.md)
-            - pkg: github.com/JairJosafath/thopus/api
-              desc: hostrun takes plain values (docs/architecture.md)
-            - pkg: github.com/JairJosafath/thopus/internal/engine
-              desc: the engine calls the runtime's ports, not the other way (docs/architecture.md)
-            - pkg: github.com/JairJosafath/thopus/internal/controller
-              desc: hostrun must not depend on controllers (docs/architecture.md)
-            - pkg: github.com/JairJosafath/thopus/internal/adapters/gitea
-              desc: hostrun runs on any host's ports; cmd/thopus builds the host adapter (docs/architecture.md)
-            - pkg: github.com/JairJosafath/thopus/internal/adapters/github
-              desc: hostrun runs on any host's ports; cmd/thopus builds the host adapter (docs/architecture.md)
-            - pkg: github.com/JairJosafath/thopus/internal/ports/fake
-              desc: hostrun takes the ports; its tests wire the fake (docs/architecture.md)
-        # internal/method is the lead runtime's content and internal/harness
-        # the harnesses that render it (docs/plans/lead-runtime.md, decision 7;
-        # #266): pure renderings of the business rules, with no I/O of their
-        # own but a harness's read of the files it wrote.
-        method-and-harness-are-pure:
+        # internal/method is the operator's work order to an external Agent
+        # (docs/external-agents.md; #308): a pure rendering of the business
+        # rules, with no I/O of its own.
+        method-is-pure:
           files:
             - "**/internal/method/**"
-            - "**/internal/harness/**"
           deny:
             - pkg: k8s.io
-              desc: the lead's files are rendered without a cluster; no Kubernetes (docs/architecture.md)
+              desc: the work order is a rendering; no Kubernetes (docs/architecture.md)
             - pkg: sigs.k8s.io/controller-runtime
-              desc: the lead's files are rendered without a cluster (docs/architecture.md)
+              desc: the work order is a rendering (docs/architecture.md)
             - pkg: net/http
               desc: rendering does no I/O (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/api
-              desc: the content takes the business rules' values; nocluster reads the model (docs/architecture.md)
+              desc: the content takes the business rules' values (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/internal/controller
               desc: the content must not depend on controllers (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/internal/adapters
@@ -207,24 +176,18 @@ linters:
               desc: the engine decides; the content says what it decided (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/internal/ports
               desc: the content reaches no port (docs/architecture.md)
-        method-is-below-the-harness:
-          files:
-            - "**/internal/method/**"
-          deny:
-            - pkg: github.com/JairJosafath/thopus/internal/harness
-              desc: a harness renders method's content, not the other way (docs/architecture.md)
-        # cmd/thopus wires the host adapters onto internal/nocluster, as
+        # cmd/thopus wires the host adapters onto internal/outside, as
         # cmd/main.go does for the operator, and links no Kubernetes client.
-        thopus-binary-has-no-cluster:
+        thopus-binary-links-no-cluster:
           files:
             - "**/cmd/thopus/**"
           deny:
             - pkg: sigs.k8s.io/controller-runtime
-              desc: the thopus binary runs without a cluster; it must not import controller-runtime (docs/architecture.md)
+              desc: the thopus binary runs outside the cluster; it must not import controller-runtime (docs/architecture.md)
             - pkg: k8s.io/client-go
-              desc: the thopus binary runs without a cluster; it must not import client-go (docs/architecture.md)
+              desc: the thopus binary runs outside the cluster; it must not import client-go (docs/architecture.md)
             - pkg: github.com/JairJosafath/thopus/internal/controller
-              desc: the thopus binary runs no reconciler; it calls internal/nocluster (docs/architecture.md)
+              desc: the thopus binary runs no reconciler; it calls internal/outside (docs/architecture.md)
         # Argo CD's adapter talks to the cluster; the Git host's, the
         # releases', the chat's, Linear's and Jira's adapters don't.
         adapters-stay-out-of-kubernetes:

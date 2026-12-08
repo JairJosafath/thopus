@@ -27,12 +27,34 @@ import (
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/modelfacts"
+	"github.com/JairJosafath/thopus/internal/ports"
 	portsfake "github.com/JairJosafath/thopus/internal/ports/fake"
 )
 
-// #268: the operator and the thopus binary protect main with one rule. What
-// protectRepository puts on main is what modelfacts.Protection returns for
-// the same objects, so the two cannot drift.
+// wantProtection is the rule a scaffolded Unit's main is protected with:
+// modelfacts.Rule for its GitProvider's CI system and its Standard's
+// protected paths; protect is false for a Unit without a Standard, which
+// has no checks to require (model.Protected).
+func wantProtection(t *testing.T, unit *factoryv1beta1.Unit, gp *factoryv1beta1.GitProvider,
+	standard *factoryv1beta1.Standard) (rule ports.BranchRule, protect bool) {
+	t.Helper()
+	if !model.Protected(unit.Choices().Standard != "", false) {
+		return ports.BranchRule{}, false
+	}
+	ci, err := modelfacts.CI(gp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var paths []string
+	if standard != nil {
+		paths = standard.Spec.ProtectedPaths
+	}
+	return modelfacts.Rule(ci, paths), true
+}
+
+// #268: what protectRepository puts on main is modelfacts.Rule of the
+// Unit's GitProvider and Standard, with the release tags the protecting
+// account's.
 func TestProtectRepositoryPutsModelfactsRule(t *testing.T) {
 	t.Parallel()
 	const ns = "apps"
@@ -73,13 +95,10 @@ func TestProtectRepositoryPutsModelfactsRule(t *testing.T) {
 			if err := protectRepository(context.Background(), c, git, repo, tc.unit); err != nil {
 				t.Fatal(err)
 			}
-			want, protect, err := modelfacts.Protection(tc.unit, provider, tc.standard)
-			if err != nil {
-				t.Fatal(err)
-			}
+			want, protect := wantProtection(t, tc.unit, provider, tc.standard)
 			got, tags := git.BranchRule(repo.Owner, repo.Name)
 			if !reflect.DeepEqual(got, want) {
-				t.Errorf("the operator put %+v on main, modelfacts.Protection gives %+v", got, want)
+				t.Errorf("the operator put %+v on main, modelfacts.Rule gives %+v", got, want)
 			}
 			var wantTags []string
 			if protect {

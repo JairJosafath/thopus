@@ -25,10 +25,10 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// The host side of a Task (docs/plans/lead-runtime.md, decision 11; #334):
+// The host side of a Task (docs/plans/done/lead-runtime.md, decision 11; #334):
 // what a Task's facts read of the Git host, its pull request, its checks
-// and main's, and the host's half of its actions. Both runtimes call these:
-// the operator's Task reconciler and the engine's TaskTick.
+// and main's, and the host's half of its actions. The operator's Task
+// reconciler and the engine's TaskTick call these.
 
 // Logger is where the engine says what it could not read and goes on
 // without; a logr.Logger is one.

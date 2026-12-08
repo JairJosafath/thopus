@@ -90,10 +90,10 @@ say() { echo "make test: $*" >&2; }
 # and the Makefile's golangci-lint pin
 # (#278).
 declare -A readers=(
-  [templates]="hack/template-go-kubebuilder cmd/thopus internal/controller internal/adapters/gitea internal/model internal/modelfacts internal/nocluster internal/scaffold test/chart"
-  [config]="cmd/thopus internal/controller internal/model internal/modelfacts internal/nocluster internal/sessionclient test/chart test/compat"
+  [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/model internal/modelfacts internal/scaffold test/chart"
+  [config]="internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
   [api]="internal/scaffold"
-  [dist]="cmd/thopus internal/model internal/nocluster internal/scaffold test/chart"
+  [dist]="internal/model internal/scaffold test/chart"
   [test/crds]="internal/controller internal/adapters/argocd"
   [test/e2e/testdata]="test/e2e/standin"
   [internal/adapters/cloudformation/testdata]="internal/model"

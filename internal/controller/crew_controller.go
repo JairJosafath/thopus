@@ -251,7 +251,7 @@ func (r *CrewReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 	triage.Repo = repo
 
-	// The Crew tick is the engine's (docs/plans/lead-runtime.md, step 1):
+	// The Crew tick is the engine's (docs/plans/done/lead-runtime.md, step 1):
 	// the Tasks, the ready issues, the decision, the hand-backs and the
 	// starts. Releases, schedules and onboarding stay here.
 	rt := crewRuntime{store: &crewTaskStore{reader: r.APIReader, writer: r.Client, crew: &crew,

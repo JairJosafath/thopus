@@ -1,5 +1,4 @@
-# GitLab as the webshop's Git host (#299, docs/plans/no-cluster.md, "#299,
-# as built"): a GitProvider of provider gitlab scaffolds a Unit as a
+# GitLab as the webshop's Git host (#299): a GitProvider of provider gitlab scaffolds a Unit as a
 # project of the group your-group, its pipeline GitLab CI's, and the Crew's
 # agents push with project access tokens of their project. url is gitlab.com
 # or a self-managed GitLab's address, a path under it included. A Unit

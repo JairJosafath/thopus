@@ -263,7 +263,7 @@ func TestProtectBranchCreatesThenUpdates(t *testing.T) {
 	}
 }
 
-// #268: a credential of a token alone, as no-cluster mode reads one, says
+// #268: a credential of a token alone says
 // nobody's name, so the rule names the account Gitea says the token is of,
 // and the Secret's username is never asked for.
 func TestProtectWithATokenAloneNamesItsAccount(t *testing.T) {

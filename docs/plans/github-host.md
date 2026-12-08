@@ -190,7 +190,7 @@ token-only provider scaffolds and starts no Task
   rule on the spec requires it for every other provider ("url is
   required: only a github provider has a default"); `model.ProviderURL`
   (through `modelfacts.URL`) fills it in wherever the controllers and the
-  no-cluster commands read the address. The chart renders no `url` for a
+  no-cluster commands (removed by #545) read the address. The chart renders no `url` for a
   github entry that gives none.
 - **The Secret is checked by the adapter, not by CEL.** The issue asked
   for "a token, or an App, one or the other" in CEL; a GitProvider's CEL

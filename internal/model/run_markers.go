@@ -26,7 +26,7 @@ import (
 )
 
 // A run on the Git host (#307; docs/plans/external-agents.md, decision 3;
-// docs/plans/lead-runtime.md, decision 10). The engine offers a run and
+// docs/plans/done/lead-runtime.md, decision 10). The engine offers a run and
 // ends it; a session claims, renews, releases and answers it with done,
 // blocked or nothing. RunFromMarkers reads the markers as the RunState the
 // Task's decision takes, as the operator reads a Sandbox's pod, so
@@ -58,8 +58,8 @@ const minCommitPrefix = 7
 
 // WorkOrder is one role's turn on a Task, as the engine offers it: the
 // round of Task, the role and the Agent that plays it, and the text that
-// tells it what to do (#266). The operator's Workers make a sandbox of it;
-// the lead runtime's post it as an offer (OfferMarker) that a session pulls.
+// tells it what to do (#266). The operator's Workers make a sandbox of it,
+// or post it as an offer to an external Agent (OutsideOfferMarker).
 type WorkOrder struct {
 	Task string
 	// Issue is the Task's issue, Branch the branch its work goes on.

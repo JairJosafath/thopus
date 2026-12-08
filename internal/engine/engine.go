@@ -14,12 +14,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// Package engine is the one copy of the loops both runtimes run
-// (docs/plans/lead-runtime.md, decision 2): a tick reads the facts through
+// Package engine is the operator's Crew and Task loops
+// (docs/plans/done/lead-runtime.md, decision 2): a tick reads the facts through
 // the ports, calls the business rules' decision and carries out its step
-// through the ports. The operator calls a tick from a reconcile; the lead
-// runtime from a thopus command. Each tick starts from what the store and
-// the Git host hold, so a runtime that stops loses nothing.
+// through the ports. The operator calls a tick from a reconcile. Each tick
+// starts from what the store and the Git host hold, so an operator that
+// stops loses nothing.
 //
 // The engine imports internal/model and internal/ports alone: no
 // Kubernetes, no controller-runtime, no net/http, no API types

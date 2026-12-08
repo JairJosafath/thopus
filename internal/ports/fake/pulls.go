@@ -20,7 +20,6 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"path"
 	"slices"
 	"strings"
 
@@ -197,18 +196,10 @@ func (g *Git) merge(repo ports.Repository, number int, headSHA, title, message s
 		return fmt.Errorf("pull request %d: %s may not merge past the rule", number, g.who())
 	case force:
 		s.forced[key] = append(s.forced[key], number)
-	case g.bound(key) && !slices.Contains(rule.Mergers, g.who()):
+	case g.bound(key):
 		return fmt.Errorf("pull request %d: %s may not merge into a protected branch", number, g.who())
 	case touchesProtected(s.pullFiles(key, number, pr.Head), rule.ProtectedPaths):
 		return fmt.Errorf("pull request %d changes protected files", number)
-	case g.bound(key) && !checksPassed(s.checks[key+"@"+pr.HeadSHA], rule.StatusContexts):
-		// The protecting account's merges keep what they were: the
-		// operator checks the checks itself before it merges.
-		return fmt.Errorf("pull request %d: the checks %q have not passed on %s", number, rule.StatusContexts,
-			pr.HeadSHA)
-	case g.s.approvals(key, number, pr.HeadSHA, rule) < rule.RequiredApprovals:
-		return fmt.Errorf("pull request %d has fewer than the %d approvals the rule asks for", number,
-			rule.RequiredApprovals)
 	}
 	pr.Merged, pr.State = true, stateClosed
 	if edits, ok := s.edits[key+"@"+pr.Head]; ok {
@@ -223,41 +214,6 @@ func (g *Git) merge(repo ports.Repository, number int, headSHA, title, message s
 	}
 	g.s.deliver(repo, EventPullRequest, number)
 	return nil
-}
-
-// checksPassed reports whether every check whose context matches one of
-// globs passed in status, and one did; true when globs names none.
-func checksPassed(status ports.CheckStatus, globs []string) bool {
-	if len(globs) == 0 {
-		return true
-	}
-	matched := false
-	for name, state := range status.Contexts {
-		if !slices.ContainsFunc(globs, func(glob string) bool { ok, _ := path.Match(glob, name); return ok }) {
-			continue
-		}
-		if state != ports.CheckSuccess {
-			return false
-		}
-		matched = true
-	}
-	return matched
-}
-
-// approvals counts the accounts that approved pull request number of key on
-// head, as a host counts them under rule: not its author, only rule's
-// Approvers when it names any, and no stale or dismissed review (#298).
-func (s *state) approvals(key string, number int, head string, rule ports.BranchRule) int {
-	pull := fmt.Sprintf("%s#%d", key, number)
-	author := s.agentState().authors[pull]
-	approved := map[string]bool{}
-	for _, r := range s.issueState().reviews[pull] {
-		if r.Event == ports.ReviewApprove && r.Commit == head && !r.Stale && !r.Dismissed && r.User != author &&
-			(len(rule.Approvers) == 0 || slices.Contains(rule.Approvers, r.User)) {
-			approved[r.User] = true
-		}
-	}
-	return len(approved)
 }
 
 // UpdatePullRequest merges main into a pull request's branch: a new head that

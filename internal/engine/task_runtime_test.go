@@ -291,9 +291,8 @@ func actions(steps []model.TaskAction) []string {
 // #336: Workers that ready a turn (ports.Preparer) have a restarted turn
 // offered by a later tick: the restart ends the run and saves, and the next
 // tick decides the turn's start again and readies it first, as the
-// operator's start's gates run for the new Sandbox. The lead runtime's
-// Workers ready nothing, and offer it in the same tick
-// (TestTaskTickLeaseRunsOut334).
+// operator's start's gates run for the new Sandbox. Workers that ready
+// nothing offer it in the same tick (TestTaskTickLeaseRunsOut334).
 func TestTaskTickRestartsOnALaterTickWhereTheWorkersReadyTurns336(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

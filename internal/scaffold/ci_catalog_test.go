@@ -34,7 +34,7 @@ import (
 
 // TestEveryComboBuildsOnEveryCISystem300 covers #300: every combination of
 // templates/ builds on every CI system the factory knows, so no catalog
-// entry, and none `thopus init` writes, ends a Unit in
+// entry ends a Unit in
 // UnsupportedCIError. Before #300 hello-html, k8s-manifests, gitea-release
 // and factory-self kept Gitea Actions' files alone. Every template that
 // keeps CI files keeps them for every system, and a repository gets no file
