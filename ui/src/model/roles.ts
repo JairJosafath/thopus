@@ -2,7 +2,7 @@
 // and 9; #567). Three people use thopus: the idea owner, the approver and the
 // operator. Each has a sidebar list of its own places and a home, the first of
 // them. Anyone picks any role (D6): it is a browser preference, like the theme.
-// Until the homes are built (#569, #570), each place is one of today's areas,
+// Until the homes are built (#570), each place is one of today's areas,
 // with a tab where the place is one of an area's tabs; the operator's are
 // areas of their own (#571).
 
@@ -59,8 +59,8 @@ export const PLACES = {
   decisions: {
     key: 'decisions',
     label: WORDS.decisions,
-    about: 'Every decision that waits on a person, across projects',
-    area: 'needs',
+    about: 'Every decision that waits on a person, across projects, with its evidence',
+    area: 'decisions',
   },
   health: {
     key: 'health',

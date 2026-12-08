@@ -88,12 +88,12 @@ export interface ShellProps {
   onSignOut: () => Promise<void>
   /** The projects to switch between, oldest first. */
   projects: { namespace: string; title: string }[]
-  /** How many things wait on a person, once known: the count beside Needs you. */
+  /** How many things wait on a person, once known: the count beside Decisions. */
   needsCount?: number
   /** The trouble and warning banners. */
   banners: ReactNode
   /** What each area but About shows; Kubernetes, for Advanced mode, may be left out. */
-  areas: Record<'needs' | 'overview' | 'loop' | 'problems' | 'health' | 'agents' | 'cost', ReactNode> & {
+  areas: Record<'decisions' | 'overview' | 'loop' | 'problems' | 'health' | 'agents' | 'cost', ReactNode> & {
     kubernetes?: ReactNode
   }
   /** The object page the URL names, for kinds that have one. */
@@ -124,7 +124,7 @@ const AREA_ONLY: Partial<UrlState> = {
 const NO_OBJECT: Partial<UrlState> = { ns: undefined, kind: undefined, name: undefined, full: undefined }
 
 const AREA_ICONS: Record<Area, (props: { size?: number }) => ReactNode> = {
-  needs: InboxIcon,
+  decisions: InboxIcon,
   overview: DashboardIcon,
   loop: LoopIcon,
   problems: ProblemIcon,
@@ -269,7 +269,7 @@ export function Shell({
                   place={p}
                   current={p === here}
                   fullPage={fullPage}
-                  count={p.area === 'needs' ? needsCount : undefined}
+                  count={p.area === 'decisions' ? needsCount : undefined}
                   collapsed={collapsed}
                   onGo={() => go({ ...AREA_ONLY, area: p.area, tab: p.tab })}
                   same={p === here && !object && (p.tab === undefined || p.tab === url.tab)}

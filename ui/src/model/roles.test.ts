@@ -11,7 +11,7 @@ const labels = (role: RoleChoice, advanced: boolean) =>
 describe('the roles (#567)', () => {
   it.each([
     ['owner', [['', ['My apps']]], 'problems', undefined],
-    ['approver', [['', ['Decisions']]], 'needs', undefined],
+    ['approver', [['', ['Decisions']]], 'decisions', undefined],
     ['operator', [['', ['Health', 'Agents & models', 'Cost & performance']]], 'health', undefined],
   ] as const)('%s: its navigation and home', (role, nav, area, tab) => {
     expect(labels(role, false)).toEqual(nav)
@@ -45,7 +45,7 @@ describe('the roles (#567)', () => {
   it("lists today's areas before a role is chosen, or when the question is put off", () => {
     for (const role of ['unset', 'later'] as const)
       expect(labels(role, false)).toEqual([
-        ['', ['Needs you', 'Overview']],
+        ['', ['Decisions', 'Overview']],
         ['Build', ['Loop', 'Problems']],
         ['Operate', ['Health', 'Agents & models', 'Cost & performance']],
       ])
@@ -62,10 +62,10 @@ describe('the roles (#567)', () => {
   })
 
   it("names where you are in the role's words, else the area's", () => {
-    expect(placeLabel('approver', false, 'needs')).toBe('Decisions')
+    expect(placeLabel('approver', false, 'decisions')).toBe('Decisions')
     expect(placeLabel('owner', false, 'problems')).toBe('My apps')
     expect(placeLabel('owner', false, 'loop')).toBe('Loop')
-    expect(placeLabel('unset', false, 'needs')).toBe('Needs you')
+    expect(placeLabel('unset', false, 'decisions')).toBe('Decisions')
   })
 
   it('knows its roles', () => {

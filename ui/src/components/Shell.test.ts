@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 // The shell (docs/plans/done/ui-shell.md, step 1): the sidebar's areas with the
-// Needs you count, folded to icons and remembered per browser; the demo chip;
+// Decisions count, folded to icons and remembered per browser; the demo chip;
 // Search or jump from ⌘K / Ctrl+K or /; the area's primary action; an object's
 // page in the drawer over the area; and About with what the footer said.
 
@@ -48,7 +48,7 @@ const chat: Chat = {
 const project = { metadata: { name: 'webshop', namespace: 'webshop' }, spec: { displayName: 'Webshop' } }
 
 function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellProps {
-  const area = redirectArea(url.area ?? 'needs').area
+  const area = redirectArea(url.area ?? 'decisions').area
   return {
     url: { demo: false, ...url },
     area,
@@ -61,7 +61,7 @@ function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellPro
     needsCount: 3,
     banners: null,
     areas: {
-      needs: createElement('h1', null, 'Needs you'),
+      decisions: createElement('h1', null, 'Decisions'),
       overview: createElement('h1', null, 'Overview'),
       loop: createElement('h1', null, 'Loop'),
       problems: createElement('h1', null, 'Problems'),
@@ -102,12 +102,12 @@ async function key(k: string, init: KeyboardEventInit = {}, target: Element = do
 }
 
 describe('the sidebar', () => {
-  it('lists the areas in their groups, the current one marked, with the Needs you count in its name', async () => {
+  it('lists the areas in their groups, the current one marked, with the Decisions count in its name', async () => {
     const html = await render(props({ area: 'agents' }))
     const nav = html.querySelector('nav[aria-label="Areas"]')!
     const links = [...nav.querySelectorAll('a')].map((a) => a.textContent)
     expect(links).toEqual([
-      'Needs you, 3 waiting',
+      'Decisions, 3 waiting',
       'Overview',
       'Loop',
       'Problems',
@@ -198,7 +198,7 @@ describe('the roles (#567)', () => {
 
   it("lists each role's own places, marks the one on screen and names it in the breadcrumb", async () => {
     localStorage.setItem(PREF_KEYS.role, 'approver')
-    const html = await render(props({ area: 'needs' }))
+    const html = await render(props({ area: 'decisions' }))
     expect(navLinks(html)).toEqual(['Decisions', 'About'])
     expect(html.querySelector('nav[aria-label="Areas"] [aria-current="page"]')!.textContent).toBe(
       'Decisions, 3 waiting',
@@ -230,7 +230,7 @@ describe('the roles (#567)', () => {
 
   it('switches role from the top of the sidebar, keeps it in this browser and lands on its home', async () => {
     localStorage.setItem(PREF_KEYS.role, 'approver')
-    const p = props({ area: 'needs' })
+    const p = props({ area: 'decisions' })
     const html = await render(p)
     const switcher = html.querySelector<HTMLButtonElement>('.sidebar .role-button')!
     // At the top: before Search or jump and the navigation.
@@ -250,12 +250,12 @@ describe('the roles (#567)', () => {
   })
 
   it("asks the first visit which role, once; until then the sidebar lists today's areas", async () => {
-    const p = props({ area: 'needs' })
+    const p = props({ area: 'decisions' })
     const html = await render(p)
     const question = () => html.querySelector('.role-question')
     expect(question()).not.toBeNull()
     expect(navLinks(html)).toEqual([
-      'Needs you',
+      'Decisions',
       'Overview',
       'Loop',
       'Problems',
@@ -276,12 +276,12 @@ describe('the roles (#567)', () => {
     // Put off, it is not asked again.
     await act(async () => root!.unmount())
     resetPrefsForTest()
-    const again = await render(props({ area: 'needs' }))
+    const again = await render(props({ area: 'decisions' }))
     expect(again.querySelector('.role-question')).toBeNull()
   })
 
   it('takes the role picked in the question to its home', async () => {
-    const p = props({ area: 'needs' })
+    const p = props({ area: 'decisions' })
     const html = await render(p)
     const owner = [...html.querySelectorAll<HTMLButtonElement>('.role-choice')].find((b) =>
       b.textContent?.startsWith('Idea owner'),
@@ -324,7 +324,7 @@ describe('the roles (#567)', () => {
 
 describe('the top bar', () => {
   it('says demo data in a chip, whose popover explains it and leaves demo mode', async () => {
-    const html = await render(props({ area: 'needs', demo: true }, { connection: { ...live, phase: 'demo' } }))
+    const html = await render(props({ area: 'decisions', demo: true }, { connection: { ...live, phase: 'demo' } }))
     const chip = button('Demo data')!
     expect(chip.getAttribute('title')).toMatch(/not a cluster/)
     expect(html.querySelector('.banner-demo')).toBeNull()
@@ -347,8 +347,8 @@ describe('the top bar', () => {
   })
 
   it('scopes the breadcrumb: All projects for an area across projects, nothing for About (R-013)', async () => {
-    const html = await render(props({ area: 'needs' }))
-    expect(html.querySelector('.topbar-crumbs')!.textContent).toBe('All projectsNeeds you')
+    const html = await render(props({ area: 'decisions' }))
+    expect(html.querySelector('.topbar-crumbs')!.textContent).toBe('All projectsDecisions')
     await rerender(props({ area: 'about' }))
     expect(html.querySelector('.topbar-crumbs')!.textContent).toBe('About')
   })
@@ -393,7 +393,7 @@ describe('Search or jump', () => {
     await key('k', { metaKey: true }, document.body)
     const input = document.querySelector<HTMLInputElement>('input[role="combobox"]')!
     const selected = () => document.querySelector('[role="option"][aria-selected="true"]')!.textContent
-    expect(selected()).toContain('Needs you')
+    expect(selected()).toContain('Decisions')
     await key('ArrowDown', {}, input)
     expect(selected()).toContain('Overview')
     await key('ArrowUp', {}, input)

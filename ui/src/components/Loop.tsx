@@ -241,7 +241,7 @@ const KIND_ICONS: Record<LoopItem['kind'], (p: { size?: number }) => ReactNode> 
 /**
  * One item of the stage, as an Inbox item: its kind's icon, its title linked to
  * its page, the kind, name and where it is. At a person's stage a badge says so,
- * and Review opens its page over Needs you, where what the person does next is.
+ * and Review opens its page over Decisions, where what the person does next is.
  */
 function Item({
   item,
@@ -257,7 +257,7 @@ function Item({
   setUrl: (next: Partial<UrlState>) => void
 }) {
   const open = { ...PLACE_ONLY, ns: item.page.ns, kind: item.page.kind, name: item.page.name }
-  const review = { ...open, area: 'needs' as const, tab: undefined }
+  const review = { ...open, area: 'decisions' as const, tab: undefined }
   const linked = hasPage(item.page.kind)
   const Icon = KIND_ICONS[item.kind]
   const go = (next: Partial<UrlState>) => (e: MouseEvent) => {

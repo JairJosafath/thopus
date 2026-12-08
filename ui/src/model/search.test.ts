@@ -42,7 +42,7 @@ describe('the command palette’s entries', () => {
   it('lists the areas, the projects, then every object once', () => {
     const all = items()
     expect(all.slice(0, 8).map((i) => i.label)).toEqual([
-      'Needs you',
+      'Decisions',
       'Overview',
       'Loop',
       'Problems',

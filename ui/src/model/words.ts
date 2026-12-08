@@ -43,6 +43,24 @@ export const WORDS = {
   },
 } as const
 
+/**
+ * The kinds of decision (decisions.ts), as the approver's Decisions names them:
+ * a row's chip says one, a filter chip many (#569). Keyed by DecisionKind.
+ */
+export const DECISION_WORDS: Readonly<Record<string, Noun>> = {
+  question: { one: 'Question', many: 'Questions' },
+  specReview: { one: 'Spec', many: 'Specs' },
+  heldChange: { one: 'Held change', many: 'Held changes' },
+  deploy: { one: 'Deploy', many: 'Deploys' },
+  suggestion: { one: 'Suggestion', many: 'Suggestions' },
+  failedIssue: { one: 'Failed issue', many: 'Failed issues' },
+  preference: { one: 'Preference', many: 'Preferences' },
+  reshape: { one: 'Reshape', many: 'Reshapes' },
+  request: { one: 'Request', many: 'Requests' },
+  problemItem: { one: 'Question', many: 'Other questions' },
+  trouble: { one: 'To fix', many: 'To fix' },
+}
+
 /** A kind's word, one or many by `count`; undefined for a kind that has none yet, which only Advanced shows. */
 export function kindWord(kind: string, count = 1): string | undefined {
   const noun = KIND_WORDS[kind]

@@ -1,16 +1,17 @@
-/* The shell's Needs you area (Needs.tsx), after Figma's 01 Inbox and 12 Inbox
-   — all clear (#487): the queue on the left, a group per project that folds,
-   each item an Inbox item row; the review pane on the right; one column below
-   1024px, where a row opens the object page and the pane is not drawn. */
+/* The approver's Decisions (Decisions.tsx, #569), grown from Needs you's
+   queue and review pane (Figma's 01 Inbox and 12 Inbox — all clear, #487):
+   the queue on the left, a group per app that folds, each decision a row;
+   the pane with its evidence and one primary action on the right; one column
+   below 1024px, where a row opens the pane as a page of its own. */
 
-.needs-tools {
+.decisions-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8) var(--space-24);
 }
 
-.needs-keys {
+.decisions-keys {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
@@ -19,36 +20,36 @@
   color: var(--text-muted);
 }
 
-.needs-split {
+.decisions-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(340px, 460px);
   gap: var(--space-24);
   align-items: start;
 }
 
-.needs-queue {
+.decisions-queue {
   display: grid;
   gap: var(--space-16);
   min-width: 0;
 }
 
-.needs-project-title {
+.decisions-app-title {
   font: var(--type-body-m-strong);
   color: var(--text-primary);
 }
 
-.needs-project-title code {
-  font: var(--type-mono-s);
+.decisions-app-project {
+  font: var(--type-body-s);
   color: var(--text-muted);
 }
 
-.needs-project-title .chip-count {
+.decisions-app-title .chip-count {
   background: none;
   color: var(--text-muted);
   font: var(--type-caption);
 }
 
-.needs-list {
+.decisions-list {
   margin: var(--space-8) 0 0;
   padding: 0;
   list-style: none;
@@ -58,13 +59,13 @@
   background: var(--bg-surface);
 }
 
-.needs-list[hidden] {
+.decisions-list[hidden] {
   display: none;
 }
 
 /* Inbox item (Figma 7:198): 12/16 in, a 32px kind icon, title and meta, the chip. */
 
-.need {
+.decision {
   position: relative;
   display: flex;
   align-items: center;
@@ -75,20 +76,20 @@
   outline: none;
 }
 
-.need + .need {
+.decision + .decision {
   border-top: 1px solid var(--border-subtle);
 }
 
-.need:hover {
+.decision:hover {
   background: var(--bg-hover);
 }
 
 /* Selected (R-012): bg/selected and a 2px accent bar, so it doesn't rest on colour alone. */
-.need[aria-selected='true'] {
+.decision[aria-selected='true'] {
   background: var(--bg-selected);
 }
 
-.need[aria-selected='true']::before {
+.decision[aria-selected='true']::before {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
@@ -96,11 +97,11 @@
   background: var(--accent-fg);
 }
 
-.need:focus-visible {
+.decision:focus-visible {
   box-shadow: inset 0 0 0 2px var(--border-focus);
 }
 
-.need-icon {
+.decision-icon {
   flex: none;
   display: grid;
   place-items: center;
@@ -111,57 +112,57 @@
   color: var(--tone);
 }
 
-.need-text {
+.decision-text {
   display: grid;
   gap: var(--space-2);
   flex: 1;
   min-width: 0;
 }
 
-.need-head {
+.decision-head {
   font: var(--type-body-m);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
-.need-kind {
+.decision-kind {
   font: var(--type-overline);
   letter-spacing: var(--type-overline-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
-.need-name {
+.decision-name {
   font: var(--type-body-m-strong);
   color: var(--text-primary);
 }
 
-.need-meta {
+.decision-meta {
   font: var(--type-body-s);
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
 
-.need-reason {
+.decision-reason {
   font: var(--type-mono-s);
   color: var(--status-waiting-fg);
 }
 
 /* In a row the reason, meta and kind sit on hover and selected fills too: text/secondary keeps 4.5:1 there
    (text/muted is 4.29:1 on neutral-200, which axe found under the drawer, #568). */
-.need .need-reason,
-.need:hover .need-meta,
-.need:hover .need-kind,
-.need[aria-selected='true'] .need-meta,
-.need[aria-selected='true'] .need-kind {
+.decision .decision-reason,
+.decision:hover .decision-meta,
+.decision:hover .decision-kind,
+.decision[aria-selected='true'] .decision-meta,
+.decision[aria-selected='true'] .decision-kind {
   color: var(--text-secondary);
 }
 
-.need-chip {
+.decision-chip {
   flex: none;
 }
 
-.needs-note {
+.decisions-note {
   display: flex;
   align-items: flex-start;
   gap: var(--space-8);
@@ -170,7 +171,7 @@
   color: var(--text-muted);
 }
 
-.needs-note-icon {
+.decisions-note-icon {
   flex: none;
   margin-top: 1px;
   color: var(--status-ok-fg);
@@ -178,7 +179,7 @@
 
 /* The review pane: a card that stays in view beside the queue. */
 
-.needs-pane {
+.decisions-pane {
   position: sticky;
   top: calc(var(--topbar-h, 56px) + var(--space-16));
   display: grid;
@@ -192,14 +193,14 @@
   background: var(--bg-surface);
 }
 
-.needs-pane-top {
+.decisions-pane-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
 }
 
-.needs-pane-open {
+.decisions-pane-open {
   display: inline-flex;
   align-items: center;
   gap: var(--space-6);
@@ -208,17 +209,17 @@
   text-decoration: none;
 }
 
-.needs-pane-open:hover {
+.decisions-pane-open:hover {
   color: var(--text-primary);
 }
 
-.needs-pane-open:focus-visible {
+.decisions-pane-open:focus-visible {
   outline: none;
   border-radius: var(--radius-xs);
   box-shadow: var(--focus-ring);
 }
 
-.needs-pane-title {
+.decisions-pane-title {
   margin: 0;
   font: var(--type-title-m);
   letter-spacing: var(--type-title-m-tracking);
@@ -226,26 +227,26 @@
   overflow-wrap: anywhere;
 }
 
-.needs-pane-title .need-name {
+.decisions-pane-title .decision-name {
   font: inherit;
 }
 
-.needs-pane-meta {
+.decisions-pane-meta {
   margin: calc(-1 * var(--space-8)) 0 0;
   font: var(--type-body-s);
   color: var(--text-muted);
 }
 
-.needs-pane-meta code {
+.decisions-pane-meta code {
   font: var(--type-mono-s);
 }
 
-.needs-pane-section {
+.decisions-pane-section {
   display: grid;
   gap: var(--space-8);
 }
 
-.needs-pane-label {
+.decisions-pane-label {
   margin: 0;
   font: var(--type-overline);
   letter-spacing: var(--type-overline-tracking);
@@ -253,14 +254,14 @@
   color: var(--text-muted);
 }
 
-.need-why {
+.decision-why {
   margin: 0;
   font: var(--type-body-m);
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
-.needs-pane-links {
+.decisions-pane-links {
   display: grid;
   gap: var(--space-4);
   margin: 0;
@@ -269,23 +270,23 @@
   font: var(--type-body-s);
 }
 
-.needs-pane-links a {
+.decisions-pane-links a {
   color: var(--accent-fg);
 }
 
-.need-buttons {
+.decision-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
 }
 
-.need-command {
+.decision-command {
   display: flex;
   align-items: center;
   gap: var(--space-8);
 }
 
-.need-command code {
+.decision-command code {
   flex: 1;
   min-width: 0;
   padding: var(--space-6) var(--space-8);
@@ -299,7 +300,7 @@
 
 /* All clear (Figma 12): a check, what runs, and where to go. */
 
-.needs-clear {
+.decisions-clear {
   display: grid;
   justify-items: center;
   gap: var(--space-12);
@@ -310,7 +311,7 @@
   text-align: center;
 }
 
-.needs-clear-mark {
+.decisions-clear-mark {
   display: grid;
   place-items: center;
   width: 56px;
@@ -320,21 +321,21 @@
   color: var(--status-ok-fg);
 }
 
-.needs-clear-title {
+.decisions-clear-title {
   margin: var(--space-4) 0 0;
   font: var(--type-title-m);
   letter-spacing: var(--type-title-m-tracking);
   color: var(--text-primary);
 }
 
-.needs-clear-text {
+.decisions-clear-text {
   max-width: 64ch;
   margin: 0;
   font: var(--type-body-m);
   color: var(--text-secondary);
 }
 
-.needs-clear-actions {
+.decisions-clear-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -342,32 +343,155 @@
   margin-top: var(--space-4);
 }
 
-[data-density='compact'] .need {
+[data-density='compact'] .decision {
   padding: var(--space-8) var(--space-12);
 }
 
-[data-density='compact'] .needs-pane {
+[data-density='compact'] .decisions-pane {
   padding: var(--space-16);
 }
 
 /* No room for the pane: one column, a row opens its page, no keys to show. */
 @media (max-width: 1023px) {
-  .needs-split {
+  .decisions-split {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .needs-pane,
-  .needs-keys {
+  .decisions-keys {
     display: none;
+  }
+
+  /* The pane as a page of its own: in the flow, the whole width. */
+  .decisions-page .decisions-pane {
+    position: static;
+    max-height: none;
   }
 }
 
 @media (max-width: 560px) {
-  .need {
+  .decision {
     flex-wrap: wrap;
   }
 
-  .need-chip {
+  .decision-chip {
     margin-left: 44px;
+  }
+}
+
+/* A decision's own parts (#569). */
+
+.decision-head {
+  color: var(--text-primary);
+}
+
+/* Production looks different (principle P10): an error bar on its row and its pane. */
+.decision.decision-production::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 3px;
+  background: var(--status-error-fg);
+}
+
+.decisions-pane-production {
+  border-color: var(--status-error-fg);
+  box-shadow: inset 0 3px 0 var(--status-error-fg);
+}
+
+.decisions-production {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--status-error-bg);
+  color: var(--text-primary);
+  font: var(--type-body-m);
+}
+
+.decisions-production-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--status-error-fg);
+}
+
+.decisions-fields {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.decisions-fields div {
+  display: grid;
+  grid-template-columns: minmax(96px, 30%) minmax(0, 1fr);
+  gap: var(--space-12);
+}
+
+.decisions-fields dt {
+  font: var(--type-body-s);
+  color: var(--text-muted);
+}
+
+.decisions-fields dd {
+  margin: 0;
+  font: var(--type-body-m);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.decisions-evidence-list h4 {
+  margin: 0;
+  font: var(--type-body-s-strong);
+  color: var(--text-secondary);
+}
+
+.decisions-evidence-list ul {
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-20);
+  font: var(--type-body-m);
+  color: var(--text-primary);
+}
+
+.decisions-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.decisions-where {
+  margin: 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+}
+
+.decisions-where-label {
+  font: var(--type-body-s-strong);
+}
+
+.decisions-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-12);
+  font: var(--type-body-s-strong);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.decisions-back:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--focus-ring);
+}
+
+.decisions-back-icon {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 560px) {
+  .decisions-fields div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
   }
 }

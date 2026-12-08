@@ -16,6 +16,7 @@ import type {
   Condition,
   Crew,
   DeployTarget,
+  OpenCriterion,
   Problem,
   ProblemNeedsYou,
   Project,
@@ -95,7 +96,12 @@ export interface Decision {
   /** A production deploy looks different from routine (research note, principle: production looks different). */
   risk: 'production' | 'routine'
   /** What the person decides from: links to the Git host or a tracker, and fields the resources hold. */
-  evidence: { links: { label: string; url: string }[]; fields: { label: string; value: string }[] }
+  evidence: {
+    links: { label: string; url: string }[]
+    fields: { label: string; value: string }[]
+    /** Lists the resources hold, such as a spec's acceptance criteria; set only when one has items. */
+    lists?: { label: string; items: string[] }[]
+  }
   /** The one primary action, as a verb: Answer, Review, Approve, Decide, Retry, Fix. */
   verb: string
   /**
@@ -427,6 +433,14 @@ function needsYouDecision(
         ...common,
         kind: 'reshape',
         title: `Reshape ${part}?`,
+        evidence: {
+          links: [],
+          fields: [
+            ...field('The plan', entry.question),
+            ...field('It recommends', entry.recommend),
+            ...field('Why', entry.why),
+          ],
+        },
         phrase: `proposes to reshape ${entry.name}`,
         verb: 'Decide',
         done: IN_A_PROMPT('Say yes in a prompt'),
@@ -657,12 +671,19 @@ function deployDecisions(
         ...e,
         advanced: { ...e.advanced, command: approveCommand(c, row.index, approval.entry, approval.awaiting) },
         evidence: {
-          links: link(row),
+          links: [...link(row), ...releaseLink(c, approval.awaiting)],
           fields: [
             ...field('Version', approval.awaiting),
             ...field('Where', row.target),
             ...field('Runs there now', row.status?.version),
+            ...field(
+              'What changes',
+              row.status?.version
+                ? `From ${row.status.version} to ${approval.awaiting}`
+                : `${approval.awaiting} is its first version there`,
+            ),
             ...field('Risk', risk === 'production' ? 'Production' : 'Routine'),
+            ...(risk === 'production' ? field('Who it affects', `Everyone who uses ${part} at ${row.target}`) : []),
           ],
         },
         verb: 'Approve',
@@ -793,9 +814,14 @@ function taskDecisions(task: Task, input: DecisionsInput, ctx: Ctx): Decision[] 
           ],
           fields: [
             ...field('Summary', s.summary),
+            ...(spec ? [] : approvalFields(s.approval)),
             ...field('Reviewer', s.review?.summary),
             ...field('Verifier', s.verification?.summary),
           ],
+          ...criteriaLists(spec ? s.spec?.criteria : undefined, [
+            ...(s.review?.open ?? []),
+            ...(s.verification?.open ?? []),
+          ]),
         },
         verb: spec ? 'Review' : 'Approve',
         done: { elsewhere: 'Approve the pull request on the Git host, or in chat' },
@@ -901,4 +927,38 @@ function crewDecisions(crew: Crew, ctx: Ctx): Decision[] {
     })
   }
   return items
+}
+
+// --- Evidence helpers ---------------------------------------------------------
+
+/** The release page of a version, on the part's repository, when it has one. */
+function releaseLink(unit: Unit, version: string): { label: string; url: string }[] {
+  const repo = unit.status?.repositoryURL
+  return repo ? [{ label: `Release ${version}`, url: `${repo.replace(/\/$/, '')}/releases/tag/${version}` }] : []
+}
+
+/** Why a held change waits for a person: the approval rule that holds it, or the reviewer that raised it. */
+function approvalFields(approval: NonNullable<Task['status']>['approval']): { label: string; value: string }[] {
+  if (!approval) return []
+  const rule = approval.raisedByReviewer
+    ? 'The reviewer called it high-risk and asked for a person'
+    : approval.rule !== undefined
+      ? `Approval rule ${approval.rule + 1} asks for a person${approval.reason ? `: ${approval.reason}` : ''}`
+      : approval.reason
+  return field('Why it is held', rule)
+}
+
+/** A spec's acceptance criteria, and the criteria the reviewer or verifier left open for a person. */
+function criteriaLists(
+  criteria: string[] | undefined,
+  open: OpenCriterion[],
+): { lists?: { label: string; items: string[] }[] } {
+  const lists = [
+    { label: 'Acceptance criteria', items: (criteria ?? []).filter(Boolean) },
+    {
+      label: 'Left open for you',
+      items: open.flatMap((o) => (o.criterion ? [o.why ? `${o.criterion} (${o.why})` : o.criterion] : [])),
+    },
+  ].filter((l) => l.items.length)
+  return lists.length ? { lists } : {}
 }
