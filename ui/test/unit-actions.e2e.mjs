@@ -1,6 +1,7 @@
 // The Unit page's actions in the browser (design.md, UI actions): the
-// scaffold retry behind its dialog, a Task from a goal, when CI runs the full
-// check, a write the API server refuses, and in OIDC mode with nobody signed in, a page that says to
+// scaffold retry behind its dialog, a Task from a goal, a Benchmark of the
+// namespace's Agents (#559), when CI runs the full check, a write the API
+// server refuses, a Benchmark the UI server refuses without a budget, and in OIDC mode with nobody signed in, a page that says to
 // sign in. A fake Kubernetes API, server.mjs with actions on in front of it,
 // and the built UI in Chromium.
 //
@@ -19,6 +20,7 @@ import { fakeApi, listen } from './fakeApi.mjs'
 const NS = 'webshop'
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
 const REPO = 'http://gitea.example/webshop/orders-api'
+const MAIN = '0123456789abcdef0123456789abcdef01234567'
 
 function seed(api) {
   api.add('projects', { metadata: { name: NS }, spec: { displayName: 'Webshop' } })
@@ -38,6 +40,7 @@ function seed(api) {
       phase: 'Failed',
       repositoryURL: REPO,
       standard: { name: 'python-standard', ref: 'v1.0.0', checks: 'EveryChange' },
+      checks: { commit: MAIN, state: 'success' },
       conditions: [
         { type: 'RepositoryCreated', status: 'True', reason: 'Created' },
         {
@@ -49,6 +52,13 @@ function seed(api) {
       ],
     },
   })
+  for (const [name, harness] of [
+    ['claude', 'claude-code'],
+    ['claude-lean', 'claude-code'],
+    ['codex', 'codex'],
+  ]) {
+    api.add('agents', { metadata: { name }, spec: { harness } })
+  }
   api.add('crews', {
     metadata: { name: 'orders-api' },
     spec: { unitRef: { name: 'orders-api' }, implementer: { name: 'claude' }, reviewer: { name: 'codex' } },
@@ -188,6 +198,70 @@ describe('the Unit page’s actions', () => {
     })
   })
 
+  describe('a Benchmark from the Unit page (#559)', () => {
+    let env
+    let page
+    const form = () => page.locator('form.benchmark-form')
+    const variant = (n) => form().getByRole('group', { name: `Variant ${n}` })
+
+    before(async () => {
+      env = await start('service-account')
+      page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
+      await page.goto(`${env.base}/?project=${NS}&ns=${NS}&kind=Unit&name=orders-api`)
+      await form().waitFor({ timeout: 10000 })
+    })
+    after(async () => {
+      await page?.close()
+      if (env) await stop(env)
+    })
+
+    it('refuses it without a budget at the UI server, and the page says what it takes', async () => {
+      env.api.writes.length = 0
+      await variant('variant-1').getByLabel('Implements').selectOption('claude')
+      await variant('claude').waitFor({ timeout: 5000 })
+      await variant('variant-2').getByLabel('Implements').selectOption('claude-lean')
+      await form().getByLabel('Goal 1').fill('Add pagination to GET /orders')
+      await form().getByLabel('Budget, US dollars').fill('')
+      await form().getByRole('button', { name: 'Start the Benchmark' }).click()
+      await form().getByRole('alert').getByText('budgetUSD, which it needs').waitFor({ timeout: 5000 })
+      assert.deepEqual(env.api.writes, [])
+    })
+
+    it('starts it from main’s head with the Agents picked, and links to it', async () => {
+      env.api.writes.length = 0
+      await variant('claude-lean').getByLabel('Reviews').selectOption('codex')
+      await form().getByRole('button', { name: 'Add a goal' }).click()
+      await form().getByLabel('Goal 2').fill('#12')
+      await form().getByLabel('Budget, US dollars').fill('20')
+      await form().getByRole('button', { name: 'Start the Benchmark' }).click()
+      const link = form().getByRole('status').getByRole('link')
+      await link.waitFor({ timeout: 5000 })
+      const name = await link.textContent()
+      assert.match(name, /^orders-api-/)
+      const href = new URL(await link.getAttribute('href'), env.base).searchParams
+      assert.deepEqual([href.get('ns'), href.get('kind'), href.get('name')], [NS, 'Benchmark', name])
+      assert.equal(env.api.writes.length, 1)
+      const [w] = env.api.writes
+      assert.equal(w.method, 'POST')
+      assert.equal(w.path, `/apis/factory.thopus.io/v1beta1/namespaces/${NS}/benchmarks`)
+      assert.deepEqual(w.body.spec, {
+        unitRef: { name: 'orders-api' },
+        base: MAIN,
+        goals: [{ goal: 'Add pagination to GET /orders' }, { issue: 12 }],
+        variants: [
+          { name: 'claude', implementerRef: { name: 'claude' } },
+          { name: 'claude-lean', implementerRef: { name: 'claude-lean' }, reviewerRef: { name: 'codex' } },
+        ],
+        repetitions: 3,
+        parallel: 1,
+        budgetUSD: 20,
+      })
+      // The form starts over for the next one.
+      assert.equal(await form().getByLabel('Goal 1').inputValue(), '')
+      await shot(page, 'ui-unit-benchmark-started.png')
+    })
+  })
+
   describe('behind an Ingress, with OIDC and nobody signed in', () => {
     let env
     let page
@@ -204,7 +278,9 @@ describe('the Unit page’s actions', () => {
     it('says to sign in instead of offering the buttons', async () => {
       await page.goto(`${env.base}/?project=${NS}&ns=${NS}&kind=Unit&name=orders-api`)
       const panel = page.getByRole('region', { name: 'Act on it' })
-      await panel.getByText('Sign in to retry its scaffold or start a Task on it.').waitFor({ timeout: 10000 })
+      await panel
+        .getByText('Sign in to retry its scaffold or start a Task or a Benchmark on it.')
+        .waitFor({ timeout: 10000 })
       const signIn = new URL(await panel.getByRole('link', { name: 'Sign in' }).getAttribute('href'), env.base)
       assert.equal(signIn.pathname, '/ui/login')
       assert.match(signIn.searchParams.get('return'), /kind=Unit&name=orders-api/)

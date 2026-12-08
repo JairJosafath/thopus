@@ -695,6 +695,41 @@ describe('server.mjs', () => {
         goal: 'Add pagination',
       },
     }
+    // A Benchmark as the Unit page's form makes it (#559): two variants of picked Agents, a goal and an issue.
+    const bench = {
+      apiVersion: 'factory.thopus.io/v1beta1',
+      kind: 'Benchmark',
+      metadata: { generateName: 'orders-api-', labels: { x: 'y' } },
+      spec: {
+        unitRef: { name: 'orders-api' },
+        base: '0123456789abcdef0123456789abcdef01234567',
+        goals: [{ goal: 'Add pagination' }, { issue: 12 }],
+        variants: [
+          { name: 'claude', implementerRef: { name: 'claude' } },
+          {
+            name: 'claude-lean',
+            implementerRef: { name: 'claude-lean' },
+            reviewerRef: { name: 'reviewer-lean' },
+            verifierRef: { name: 'verifier' },
+          },
+        ],
+        repetitions: 3,
+        parallel: 2,
+        budgetUSD: 20,
+      },
+    }
+    const minimalBench = {
+      unitRef: { name: 'orders-api' },
+      base: bench.spec.base,
+      goals: [{ goal: 'x' }],
+      variants: [
+        { name: 'a', implementerRef: { name: 'a' } },
+        { name: 'b', implementerRef: { name: 'b' } },
+      ],
+      budgetUSD: 5,
+    }
+    const benchSpec = (spec) => ({ ...bench, spec: { ...bench.spec, ...spec } })
+    const variant2 = (v) => benchSpec({ variants: [bench.spec.variants[0], { ...bench.spec.variants[1], ...v }] })
 
     before(async () => {
       actionServer = createServer({
@@ -710,7 +745,7 @@ describe('server.mjs', () => {
     it('says on /ui/session that actions are on, made as the ServiceAccount, with every write', async () => {
       const answer = await (await fetch(`${actionBase}/ui/session`)).json()
       assert.deepEqual([answer.actions, answer.mode, answer.user], [true, 'service-account', null])
-      assert.equal(answer.writes.length, 15)
+      assert.equal(answer.writes.length, 16)
       assert.ok(!JSON.stringify(answer).includes(browserToken))
     })
 
@@ -818,6 +853,26 @@ describe('server.mjs', () => {
         { ...task, metadata: { generateName: 'orders-api-', namespace: 'webshop' } },
       ],
       ["a Standard's ref", 'PATCH', '/standards/go-service', JP, [add('/spec/template/ref', 'v1.4.0')]],
+      [
+        'a Benchmark from the form, with only its name and spec (#559)',
+        'POST',
+        '/benchmarks',
+        'application/json',
+        bench,
+        { ...bench, metadata: { generateName: 'orders-api-', namespace: 'webshop' } },
+      ],
+      [
+        'a Benchmark with only what it needs: no repetitions, parallel, reviewer or verifier (#559)',
+        'POST',
+        '/benchmarks',
+        'application/json',
+        {
+          ...bench,
+          metadata: { generateName: 'orders-api-' },
+          spec: minimalBench,
+        },
+        { ...bench, metadata: { generateName: 'orders-api-', namespace: 'webshop' }, spec: minimalBench },
+      ],
     ]
     for (const [what, method, p, type, body, sent = body] of accepted) {
       it(`takes ${what}, and sends exactly that as the UI`, async () => {
@@ -1629,6 +1684,35 @@ describe('server.mjs', () => {
         { ...task, metadata: { namespace: 'kube-system' } },
         403,
       ],
+      // A Benchmark: the form's fields only, a full commit as base and a budget, always (#559).
+      ...[
+        ['with no budget', benchSpec({ budgetUSD: undefined })],
+        ['with a budget as a string', benchSpec({ budgetUSD: '20' })],
+        ['with a budget of 2.5', benchSpec({ budgetUSD: 2.5 })],
+        ['with a branch as base', benchSpec({ base: 'main' })],
+        ['with a tag as base', benchSpec({ base: 'v1.2.0' })],
+        ['with a short commit as base', benchSpec({ base: '0123456' })],
+        ['with an upper-case commit as base', benchSpec({ base: 'ABCDEF0123456789ABCDEF0123456789ABCDEF01' })],
+        ['with no base', benchSpec({ base: undefined })],
+        ['with scorers', benchSpec({ scorerRefs: [{ name: 'quality' }] })],
+        ['with another spec field', benchSpec({ agent: { harness: 'codex' } })],
+        ['with a unitRef carrying more', benchSpec({ unitRef: { name: 'orders-api', namespace: 'x' } })],
+        ['with goals not a list', benchSpec({ goals: { goal: 'x' } })],
+        ['with a goal and an issue in one', benchSpec({ goals: [{ goal: 'x', issue: 1 }] })],
+        ['with a goal of another field', benchSpec({ goals: [{ prompt: 'x' }] })],
+        ['with an issue as a string', benchSpec({ goals: [{ issue: '12' }] })],
+        ['with variants not a list', benchSpec({ variants: { a: {} } })],
+        ['with a variant of another field', variant2({ agent: { image: 'evil' } })],
+        ['with a variant without an implementer', variant2({ implementerRef: undefined })],
+        ['with a variant whose implementer is a whole Agent', variant2({ implementerRef: { name: 'x', image: 'y' } })],
+        ['with a variant whose reviewer is a string', variant2({ reviewerRef: 'reviewer' })],
+        ['with a variant without a name', variant2({ name: undefined })],
+        ['with repetitions as a string', benchSpec({ repetitions: '3' })],
+        ['with parallel as a number with a fraction', benchSpec({ parallel: 1.5 })],
+        ['in another namespace', { ...bench, metadata: { namespace: 'kube-system' } }],
+        ['of another kind', { ...bench, kind: 'Agent' }],
+      ].map(([how, body]) => [`a Benchmark ${how}`, 'POST', '/benchmarks', 'application/json', body, 403]),
+      ['a Benchmark as a merge patch', 'PATCH', '/benchmarks/b1', MP, { spec: { budgetUSD: 1 } }, 405],
       ['a Crew posted as a Task', 'POST', '/tasks', 'application/json', { ...task, kind: 'Crew' }, 403],
       // Other patch operations.
       [

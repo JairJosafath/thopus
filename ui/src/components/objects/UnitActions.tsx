@@ -1,14 +1,15 @@
 // The Unit page's actions, with UI actions on: retry a Failed scaffold,
 // behind a dialog that says to empty the repository first, take or keep the
-// Standard's files its updates left out, and start a Task from a goal with the
-// Unit's Crew. In OIDC mode with nobody signed in it
+// Standard's files its updates left out, start a Task from a goal with the
+// Unit's Crew, and start a Benchmark of the namespace's Agents on it
+// (BenchmarkForm). In OIDC mode with nobody signed in it
 // says to sign in instead. Each write shows the API server's message when it
 // refuses one; nothing here judges a value (design.md, UI actions).
 
 import { useContext, useId, useRef, useState, type FormEvent } from 'react'
 import type { UnitWriter, StandardAnswer } from '../../k8s/units'
 import type { UiSession } from '../../k8s/session'
-import type { Unit, Crew } from '../../k8s/types'
+import type { Agent, Unit, Crew } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import { SignInLink } from '../Account'
 import { writeError, type WriteError } from '../problems/errors'
@@ -17,8 +18,20 @@ import { LeftOutFiles } from '../bits'
 import { ExternalLinkIcon } from '../icons'
 import { pageHref } from './links'
 import { Button } from '../ui/kit'
+import { BenchmarkForm } from './BenchmarkForm'
 
-export function UnitActions({ unit, crew, writer }: { unit: Unit; crew: Crew | undefined; writer: UnitWriter }) {
+export function UnitActions({
+  unit,
+  crew,
+  agents,
+  writer,
+}: {
+  unit: Unit
+  crew: Crew | undefined
+  /** The Agents a Benchmark's variants are picked from; the form takes its namespace's. */
+  agents: Agent[]
+  writer: UnitWriter
+}) {
   const session = useContext(SessionContext)
   if (!session?.actions) return null
   const failed = unit.status?.phase === 'Failed'
@@ -26,7 +39,7 @@ export function UnitActions({ unit, crew, writer }: { unit: Unit; crew: Crew | u
   const asks = [
     failed ? 'retry its scaffold' : '',
     behind ? 'take or keep its Standard’s files left out' : '',
-    'start a Task on it',
+    'start a Task or a Benchmark on it',
   ].filter(Boolean)
   return (
     <section className="panel unit-actions" aria-labelledby="unit-actions">
@@ -42,6 +55,7 @@ export function UnitActions({ unit, crew, writer }: { unit: Unit; crew: Crew | u
           {failed ? <RetryScaffold unit={unit} writer={writer} /> : null}
           {behind ? <StandardFilesBehind unit={unit} writer={writer} /> : null}
           <TaskFromGoal unit={unit} crew={crew} writer={writer} />
+          <BenchmarkForm unit={unit} agents={agents} writer={writer} />
         </>
       )}
     </section>

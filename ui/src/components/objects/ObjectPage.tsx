@@ -123,6 +123,7 @@ function pageFor(
             sessions={data.sessions}
             frameworks={data.frameworks}
             crews={data.crews}
+            agents={data.agents}
             deployTargets={data.deployTargets}
             domains={data.domains}
             project={data.project}

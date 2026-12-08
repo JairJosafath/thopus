@@ -399,6 +399,31 @@
   margin-top: 8px;
 }
 
+/* BenchmarkForm.tsx: each variant's three pickers in a box of their own (#559). */
+.benchmark-variant {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.benchmark-variant legend {
+  padding: 0 4px;
+  color: var(--text-primary);
+}
+
+.benchmark-form > .button {
+  margin-top: 8px;
+  margin-right: 8px;
+}
+
+.benchmark-form .form-row {
+  margin-top: 12px;
+  align-items: flex-start;
+}
+
 .object-page .facts {
   grid-template-columns: 180px minmax(0, 1fr);
 }

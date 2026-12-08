@@ -157,9 +157,9 @@ subjects:
 {{- else }}
 ---
 # With ui.actions.enabled, the writes of the UI's action table (design.md, UI
-# actions; ui/server.mjs checks each first): create a Problem or a Task, and
-# patch a Problem, a Crew, a Unit or a Standard. Nothing else: no update,
-# delete or status, no other kind.
+# actions; ui/server.mjs checks each first): create a Problem, a Task or a
+# Benchmark, and patch a Problem, a Crew, a Unit or a Standard. Nothing else:
+# no update, delete or status, no other kind.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -168,7 +168,7 @@ metadata:
     {{- include "thopus.uiLabels" . | nindent 4 }}
 rules:
 - apiGroups: [factory.thopus.io]
-  resources: [problems, tasks]
+  resources: [problems, tasks, benchmarks]
   verbs: [create]
 - apiGroups: [factory.thopus.io]
   resources: [problems, crews, units, standards]

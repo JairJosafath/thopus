@@ -34,6 +34,7 @@ const writer: UnitWriter = {
   approveDeploy: async () => undefined,
   answerStandard: async () => undefined,
   startTask: async () => 'orders-api-x7k2p',
+  startBenchmark: async () => 'orders-api-b4n7q',
 }
 const serviceAccount: UiSession = { actions: true, mode: 'service-account', user: null }
 const signedOut: UiSession = { actions: true, mode: 'oidc', user: null, login: '/ui/login', logout: '/ui/logout' }
