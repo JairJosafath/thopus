@@ -19,8 +19,9 @@ decide.
 - **Safe by construction.** What an agent can reach, change and spend is
   enforced by the cluster and the Git host, not by the agent's good will
   ([the fence](#security-model-the-fence)).
-- **Two ways to run it.** A Kubernetes operator installed from a Helm chart,
-  or the `thopus` CLI inside Claude Code with no cluster at all.
+- **Runs on Kubernetes.** An operator installed from a Helm chart; a
+  person's own agent can still fill a Crew's spot from outside the cluster
+  ([external agents](docs/external-agents.md)).
 
 ```sh
 curl -fsSLO https://github.com/JairJosafath/thopus/releases/latest/download/quickstart.sh
@@ -31,7 +32,7 @@ bash quickstart.sh   # a local Kind cluster where a token-free stand-in runs the
 
 [What it does](#what-it-does) ·
 [How it works](#how-it-works) ·
-[Two ways to run it](#two-ways-to-run-it) ·
+[Where it runs](#where-it-runs) ·
 [Quickstart](#quickstart) ·
 [Templates and Standards](#templates-and-standards) ·
 [Integrations](#integrations) ·
@@ -96,18 +97,7 @@ spec:
 The design is in [docs/design.md](docs/design.md); where code goes is in
 [docs/architecture.md](docs/architecture.md).
 
-## Two ways to run it
-
-| | On Kubernetes | No cluster, in Claude Code |
-| --- | --- | --- |
-| What runs | the operator, the UI, the chat bot and the model proxy, from the Helm chart; optionally Gitea and its CI runners | the `thopus` binary as an MCP server in a Claude Code session, on a laptop or on the web |
-| Who works | Agents in sandbox pods, many at once, behind the fence | the session is the lead; Claude Code subagents play the roles |
-| Who merges | the operator, once CI, the reviewer and the verifier pass and your approval rules allow | you, with `thopus merge` or on the host's pages |
-| State | custom resources in the cluster | branches, labels and markers on the Git host |
-| Also has | releases, deploys, alerts, schedules, chat, Benchmarks, test environments | `thopus plan`, `thopus update`; `thopus export` and `import` move a project to a cluster and back |
-| Guide | [getting-started.md](docs/getting-started.md) | [no-cluster.md](docs/no-cluster.md) |
-
-### On Kubernetes
+## Where it runs
 
 [![What runs where: you write the model; in your cluster the operator, UI, chat bot and model proxy run in thopus-system, Gitea optionally in its own namespace, and each project's namespace holds the model, the agent sandboxes behind the fence and CI and test pods; outside are the Git host, model APIs, deploy targets and request and alert sources](docs/images/where-it-runs.png)](docs/images/where-it-runs.svg)
 
@@ -119,20 +109,6 @@ by a drain resumes from its checkpoint; NetworkPolicies keep agents in. It
 installs on Kubernetes 1.30 or later. One install is one cluster and one
 trust domain; the chart's Gitea is a single pod on one volume
 ([what each part's loss costs](docs/getting-started/operations.md#when-a-node-goes-away)).
-
-### No cluster: thopus in Claude Code
-
-[![The no-cluster loop: in a Claude Code session the lead asks the thopus MCP server what is next and starts a subagent per role; thopus talks to the Git host, where all state lives; subagents push; you merge](docs/images/no-cluster.png)](docs/images/no-cluster.svg)
-
-The `thopus` binary runs the same Crew and Task engine the operator runs,
-one tick per call, against GitHub, GitLab, Gitea or Forgejo. `thopus init`
-writes the model, `thopus scaffold` makes the repositories, `thopus agents`
-writes the lead's playbook, the role subagents and `.mcp.json`, and the
-session takes it from there. What it gives up next to a cluster (no
-sandbox, no fence, no scheduler) is listed by `thopus status`. Get it from
-the [latest release](https://github.com/JairJosafath/thopus/releases/latest)
-(`thopus-<os>-<arch>` for Linux or macOS, with `SHA256SUMS`) or with
-`go install github.com/JairJosafath/thopus/cmd/thopus@<tag>`.
 
 ## Quickstart
 
@@ -164,7 +140,6 @@ Next:
   [releases and deploys](docs/getting-started/deploys.md). [dist/chart/README.md](dist/chart/README.md) has every value.
 - [docs/github.md](docs/github.md): the factory on your GitHub organization.
 - [docs/adopt.md](docs/adopt.md): a Crew on a repository you already have.
-- [docs/no-cluster.md](docs/no-cluster.md): no cluster, in Claude Code.
 
 ## Templates and Standards
 
@@ -192,7 +167,7 @@ thopus develops itself under.
 | --- | --- | --- |
 | Git host | Gitea or Forgejo (in the chart, or your own), GitHub (github.com and Enterprise Server, token or GitHub App), GitLab (gitlab.com and self-managed) | [github.md](docs/github.md) |
 | CI | Gitea Actions (runners in the chart), GitHub Actions, GitLab CI | written by each template |
-| Agent harness | Claude Code; OpenAI Codex CLI (experimental); a scripted stand-in for demos and tests; an external agent such as a teammate's own Claude Code | [harness-authoring.md](docs/harness-authoring.md), [external-agents.md](docs/external-agents.md) |
+| Agent harness | Claude Code; OpenAI Codex CLI (experimental); a scripted stand-in for demos and tests; an external agent such as a teammate's own Claude Code | [external-agents.md](docs/external-agents.md) |
 | Models | Anthropic by default; OpenAI, Gemini or a model you host (Ollama, vLLM, LiteLLM) as named upstreams of the model proxy | [dist/chart/README.md](dist/chart/README.md) |
 | Deploy targets | GitHub releases, GitLab releases, Argo CD, AWS CloudFormation (CDK) | [deploys.md](docs/getting-started/deploys.md) |
 | Requests | issues on the Git host, Linear, Jira Cloud | [requests-linear.md](docs/requests-linear.md), [requests-jira.md](docs/requests-jira.md) |
@@ -261,8 +236,8 @@ thopus is pre-1.0 and released often; the latest release is on the
 runs end to end on Gitea, and every release runs it on a Kind cluster of
 three nodes with one drained under a Task. Not yet proven against the real
 services: a GitHub organization (#362), GitLab pipelines (#369), Slack,
-Linear and Jira, a recorded Codex run, and a person's walk of the no-cluster
-mode in Claude Code (#297). Tests run against fakes of each, and
+Linear and Jira, a recorded Codex run, and a person's walk of an external
+Agent on a cluster (#371). Tests run against fakes of each, and
 [docs/comparison.md](docs/comparison.md#where-thopus-is-behind) keeps the list.
 
 ## Documentation
@@ -270,14 +245,12 @@ mode in Claude Code (#297). Tests run against fakes of each, and
 | Read | For |
 | --- | --- |
 | [docs/getting-started.md](docs/getting-started.md) and [its pages](docs/getting-started/) | installing the release, your first app, Problems, agents, deploys, operations, troubleshooting |
-| [docs/no-cluster.md](docs/no-cluster.md) | thopus in Claude Code, with no cluster |
 | [docs/design.md](docs/design.md) | the spec: what the factory does and why |
 | [docs/architecture.md](docs/architecture.md) | the code layers, the ports and where state lives |
 | [docs/templates.md](docs/templates.md), [docs/template-authoring.md](docs/template-authoring.md) | the catalog, and writing your own template |
 | [docs/github.md](docs/github.md), [docs/adopt.md](docs/adopt.md), [docs/external-agents.md](docs/external-agents.md) | GitHub, existing repositories, agents outside the cluster |
 | [docs/alerts.md](docs/alerts.md), [docs/monitoring.md](docs/monitoring.md) | alerts from your apps, and watching the factory |
 | [docs/chat-slack.md](docs/chat-slack.md), [docs/requests-linear.md](docs/requests-linear.md), [docs/requests-jira.md](docs/requests-jira.md) | Slack, Linear and Jira |
-| [docs/harness-authoring.md](docs/harness-authoring.md) | adding an agent harness |
 | [dist/chart/README.md](dist/chart/README.md), [ui/README.md](ui/README.md) | the Helm chart's values, and the UI |
 | [docs/results.md](docs/results.md), [docs/results-v3.md](docs/results-v3.md), [docs/design-history.md](docs/design-history.md) | earlier results and the design as it grew |
 

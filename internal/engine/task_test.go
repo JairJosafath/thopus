@@ -34,7 +34,7 @@ import (
 const check = "check"
 
 // taskWorld is one Task on the fakes: the host with its repository and
-// issue, a runtime that merges nothing (the lead runtime's), and the
+// issue, a runtime that merges nothing, so a Task stops before its merge, and the
 // Crew tick's start of the Task.
 type taskWorld struct {
 	t    *testing.T
@@ -49,7 +49,7 @@ func newTaskWorld(t *testing.T) *taskWorld {
 	ctx := context.Background()
 	g, repo, rt := crewHost(t)
 	rt.Work = fake.NewWorkers()
-	rt.Caps = model.LeadCapabilities()
+	rt.Caps = model.Capabilities{} // a person merges, so a Task stops before its merge
 	author := ports.Signature{Name: "thopus", Email: "thopus@example.com", When: time.Now()}
 	head, err := g.PushInitialCommit(ctx, repo, scaffold.Tree{"README.md": scaffold.File{Data: []byte("hi\n")}},
 		"Scaffold", author)

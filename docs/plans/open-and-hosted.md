@@ -37,8 +37,9 @@ Three outcomes, in this order, after theos is renamed thopus:
 - One install has one owner. The design has no tenant: a Project is a
   namespace, and agents run a customer's code in sandboxes on the install's
   own nodes. Two customers on one install is not something theos does today.
-- A first run takes a cluster, or the no-cluster path from a Claude Code
-  session ([no-cluster.md](no-cluster.md)). `hack/quickstart.sh` is in; the
+- A first run takes a cluster: the no-cluster path from a Claude Code
+  session ([no-cluster.md](done/no-cluster.md)) was removed by #545.
+  `hack/quickstart.sh` is in; the
   ten-minute first run of the launch plan is not measured yet.
 - The ontology engine is planned in [ontology.md](done/ontology.md), written
   2026-12-06 after the discussion the owner asked for. What was decided

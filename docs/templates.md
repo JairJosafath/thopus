@@ -355,7 +355,7 @@ a job, a Job instead of the Deployment).
   gets `.gitlab/workflows/image.yaml`, which `.gitlab-ci.yml` takes in: the
   job `build-image`, on a `v*` tag, builds the same way on a Docker-in-Docker
   service and pushes the image to the project's own container registry as
-  `$CI_REGISTRY_IMAGE:<tag>`, as no operator does without a cluster
+  `$CI_REGISTRY_IMAGE:<tag>`
   (`TestGitLabContainersTakeInEveryWorkflow296`).
   Since v1.14.0 (#270), in a repository Units share, the one workflow, at
   the root, also builds on a `<folder>/v*` tag: the Dockerfile of that

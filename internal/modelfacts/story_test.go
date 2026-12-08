@@ -57,8 +57,8 @@ func TestStoryObjectWritesOnlyThePlannedOperations(t *testing.T) {
 }
 
 // #293: a plan's Unit, made into the API's and read back as a plan's, is
-// the Unit it was: thopus plan and the Problem round write and read the
-// Units through these two functions.
+// the Unit it was: the Problem round writes and reads the Units through
+// these two functions.
 func TestStoryObjectsReadBackStoryObject293(t *testing.T) {
 	t.Parallel()
 	objects := []model.PlanObject{

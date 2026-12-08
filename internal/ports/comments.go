@@ -33,8 +33,8 @@ type IssueComment struct {
 
 // IssueComments is an optional part of Issues: an issue's comments read
 // with the host's IDs, authors and stamps, and a comment posted and read
-// back as the host stamped it. The lead runtime's markers are such
-// comments (docs/plans/lead-runtime.md, decision 4): a claim's lease is read
+// back as the host stamped it. The markers of an external Agent's offers
+// and claims are such comments (docs/plans/done/lead-runtime.md, decision 4): a claim's lease is read
 // by the host's stamps, never a session's clock. Asked for by interface.
 type IssueComments interface {
 	// ListIssueComments returns the comments of an issue or a pull request,

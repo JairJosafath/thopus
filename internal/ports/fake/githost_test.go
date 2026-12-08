@@ -56,16 +56,6 @@ func TestGitHostContract(t *testing.T) {
 			g.SetRelease(repo.Owner, repo.Name, tag, body, fake.ReleaseFile{Name: asset, Data: []byte(content)})
 		},
 		Accounts: fakeAccounts(g),
-		// #298: two more accounts of the person's, by their tokens alone.
-		MergeAccounts: func(_ *testing.T, _ ports.GitHost, repo ports.Repository) (ports.GitHost, ports.GitHost) {
-			as := func(login string) ports.GitHost {
-				token := rand.Text()
-				g.SetLogin(token, login)
-				return g.For(ports.Config{URL: "http://host.test", Owner: repo.Owner,
-					Credentials: ports.Credentials{Token: token}})
-			}
-			return as("contract-author"), as("contract-reviewer")
-		},
 	})
 }
 
@@ -79,33 +69,6 @@ func combined(contexts map[string]string) string {
 		}
 	}
 	return ports.CheckSuccess
-}
-
-// #269: the ports' fake holds a project without a cluster: it passes
-// contract.NoCluster, a token alone whose account the host knows.
-func TestNoClusterContract(t *testing.T) {
-	t.Parallel()
-	g, owners := fake.New(), 0
-	statuses := map[string]map[string]string{}
-	token := rand.Text()
-	g.SetLogin(token, "contract-person")
-	contract.NoCluster(t, contract.NoClusterEnv{
-		New: func(*testing.T) contract.NoClusterHost {
-			owners++
-			return g.For(ports.Config{URL: "http://host.test", Owner: fmt.Sprintf("no-cluster-%d", owners),
-				Credentials: ports.Credentials{Token: token}})
-		},
-		Login:    "contract-person",
-		Assignee: "contract-person",
-		SetStatus: func(_ *testing.T, repo ports.Repository, commit, context, state string) {
-			key := repo.Owner + "/" + repo.Name + "@" + commit
-			if statuses[key] == nil {
-				statuses[key] = map[string]string{}
-			}
-			statuses[key][context] = state
-			g.SetCheckContexts(repo.Owner, repo.Name, commit, combined(statuses[key]), statuses[key])
-		},
-	})
 }
 
 // fakeAccounts is the GitHost contract's AccountsEnv on g (#306): fresh

@@ -23,11 +23,10 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// The runtime's ports (docs/plans/lead-runtime.md, decision 3): where a
+// The runtime's ports (docs/plans/done/lead-runtime.md, decision 3): where a
 // Unit's Tasks are kept and who runs a role's turn on one. The operator
-// keeps Tasks as objects and runs Sandboxes; the lead runtime keeps them on
-// the Git host, a Task's branch and its issue's markers, and its sessions
-// pull the work. internal/engine calls both the same way.
+// keeps Tasks as objects and runs Sandboxes; internal/engine calls them
+// through these ports, and its tests on the fakes.
 
 // TaskStore keeps a Unit's Tasks.
 type TaskStore interface {
@@ -206,9 +205,7 @@ type Keeper interface {
 // WorkOrder is the turn Workers.Offer offers.
 type WorkOrder = model.WorkOrder
 
-// Capabilities is what a runtime does of what a Crew and its Agents ask
-// (docs/plans/lead-runtime.md, decision 6): model.NotHonoured names each
-// field a runtime without one does not honour, with its reason word.
+// Capabilities is what a runtime does: whether it merges an approved Task.
 type Capabilities = model.Capabilities
 
 // Runtime is one runtime: where its Tasks are kept, who runs their turns,

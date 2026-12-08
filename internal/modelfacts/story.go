@@ -29,11 +29,9 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// A plan's objects there and back (docs/plans/no-cluster.md, decision 4;
-// #293): the Problem reconciler and thopus plan read a Problem's Units
-// as model.PlanObjects with StoryObjects, and turn a plan's object into the
-// API's with StoryObject and CopyStoryText, so a plan applied without a
-// cluster changes what the operator's round would.
+// A plan's objects there and back (#293): the Problem reconciler reads a
+// Problem's Units as model.PlanObjects with StoryObjects, and turns a plan's
+// object into the API's with StoryObject and CopyStoryText.
 
 // APIObject is one of the API's objects: the method set of
 // controller-runtime's client.Object, which this package does not import.
