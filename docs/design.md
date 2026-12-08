@@ -1399,6 +1399,29 @@ be judged by numbers the factory keeps itself.
   `internal/model`, so they are gauges, a restart counts nothing twice, and
   keeping history is the Prometheus's job (#59). The chart installs a
   Grafana dashboard and alert rules on them, each behind a value.
+- **Each run records what its context started with** (#549,
+  [plans/harness-choice.md](plans/harness-choice.md), decision 6). thopus-agent
+  reads the harness's own output for the run's first main session and
+  reports it with the run's tokens; the Task keeps it as
+  `status.runs[].context`:
+  - `firstTurnTokens`: the prompt of the session's first assistant turn,
+    input plus cache read plus cache write, from Claude Code's stream-json
+    usage. Subagents' turns don't count.
+  - `promptBytes`: the size of the prompt thopus-agent wrote to the agent.
+  - `tools`, `mcpServers` and `harnessVersion`: how many tools and MCP
+    servers the harness offered the session, and its version, from
+    stream-json's `system`/`init` line.
+
+  The first turn is measured; the harness's own share of it, its system
+  prompt and tool schemas, is `firstTurnTokens` less `promptBytes`/4, an
+  estimate (`model.RunContext.Overhead`), so a page says "about". Only the
+  run's first session counts: a fix session, a session after a handoff, a
+  resumed session and a run that went on from a checkpoint report none of
+  their own, since their first turn is not the role's fixed overhead. A run
+  whose agent said none of it has no `context`, never one of zeros. Codex
+  reports usage per `exec`, not per model call, so its runs have none; the
+  stand-in reports a scripted one (18000 tokens of overhead, 12 tools,
+  version `stand-in`) and a first turn that grows with its prompt.
 - **A release publishes the numbers** (#66, [plans/results-report.md](plans/results-report.md)).
   `thopus-session report --name <tag> [--from <time>] [--to <time>]` reads
   the Tasks and Units of the cluster its kubeconfig names, changes

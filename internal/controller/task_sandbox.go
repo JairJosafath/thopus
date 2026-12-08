@@ -589,6 +589,7 @@ func runState(ctx context.Context, c client.Client, ns, name, startedOn string) 
 				state.Result.CostMilliUSD, state.Result.CostReported = *result.CostMilliUSD, true
 			}
 			state.Result.Tokens, state.Result.SessionHandoffs = result.Tokens, result.SessionHandoffs
+			state.Result.Context = result.Context
 			state.Result.Role = result.Role
 			state.Result.Paused, state.Result.PauseReason = result.Paused, result.PauseReason
 			state.Result.Checkpoint = result.Checkpoint != ""

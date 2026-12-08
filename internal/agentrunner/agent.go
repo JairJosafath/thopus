@@ -38,6 +38,9 @@ type Usage struct {
 	Tokens *model.TokenUsage
 	// Handoffs are the sizes at which the call's sessions handed off to fresh ones.
 	Handoffs []int64
+	// Context is what the call's first main session held before the agent did
+	// anything; nil when the agent didn't say, or the session was resumed.
+	Context *model.RunContext
 }
 
 // UsageReporter is an Agent that says what each call cost and used. The calls
@@ -57,15 +60,23 @@ type usageMeter struct {
 	tokensUnreported bool
 	// handoffs are the sizes at which the calls' sessions handed off.
 	handoffs []int64
+	// context is the first call's Usage.Context: the run's first main
+	// session's. A later call's isn't the run's fixed overhead, so it is not
+	// taken when the first said none.
+	context *model.RunContext
+	called  bool
 }
 
 func (m *usageMeter) Run(ctx context.Context, dir, prompt string) (string, error) {
 	reporter, ok := m.agent.(UsageReporter)
 	if !ok {
-		m.unreported, m.tokensUnreported = true, true
+		m.unreported, m.tokensUnreported, m.called = true, true, true
 		return m.agent.Run(ctx, dir, prompt)
 	}
 	answer, usage, err := reporter.RunReportingUsage(ctx, dir, prompt)
+	if !m.called {
+		m.called, m.context = true, usage.Context
+	}
 	m.milliUSD += usage.MilliUSD
 	m.unreported = m.unreported || !usage.Reported
 	m.handoffs = append(m.handoffs, usage.Handoffs...)
