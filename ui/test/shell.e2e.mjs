@@ -412,7 +412,7 @@ describe('the shell', () => {
 
     // Context: a node per file of any kind; selecting one lists its links, and a Unit's opens its page.
     await problem.getByRole('tab', { name: /^Context/ }).click()
-    const graph = problem.getByRole('group', { name: 'The context of Problem webshop, as a graph' })
+    const graph = problem.getByRole('group', { name: 'What thopus knows about webshop, as a graph' })
     await graph.waitFor({ timeout: 10000 })
     await graph.getByRole('button', { name: 'Regulation gdpr', exact: true }).waitFor()
     await graph.getByRole('button', { name: 'Concept cart', exact: true }).click()
@@ -420,14 +420,14 @@ describe('the shell', () => {
     await details.getByText('reserves').waitFor({ timeout: 5000 })
     assert.equal(new URL(page.url()).searchParams.get('node'), 'file:cart')
     await details.getByRole('button', { name: 'orders-api', exact: true }).click()
-    const unitDetails = problem.getByRole('complementary', { name: 'Unit orders-api' })
+    const unitDetails = problem.getByRole('complementary', { name: 'Part orders-api' })
     await unitDetails.getByRole('link', { name: 'Open its page' }).click()
     const unit = page.getByRole('region', { name: 'Unit orders-api', exact: true })
     await unit.waitFor({ timeout: 10000 })
 
     // The Unit's page links back to its node in the graph.
     await unit.getByRole('link', { name: 'See it in webshop’s context' }).click()
-    await graph.getByRole('button', { name: 'Unit orders-api', pressed: true }).waitFor({ timeout: 10000 })
+    await graph.getByRole('button', { name: 'Part orders-api', pressed: true }).waitFor({ timeout: 10000 })
     if (process.env.THOPUS_UI_SHOTS) {
       await page.waitForTimeout(300)
       await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-problem-context.png') })
@@ -637,7 +637,7 @@ describe('the shell', () => {
       const question = roles.getByRole('region', { name: 'What do you come to thopus for?' })
       await question.waitFor({ timeout: 10000 })
       await question.getByRole('button', { name: /^Idea owner/ }).click()
-      await roles.getByRole('heading', { name: 'Problems', exact: true }).first().waitFor({ timeout: 10000 })
+      await roles.getByRole('heading', { name: 'My apps', exact: true }).first().waitFor({ timeout: 10000 })
       assert.equal(homeOf().get('area'), 'problems')
       assert.equal(await marked(), 'My apps')
       assert.equal(await question.count(), 0)
@@ -645,7 +645,7 @@ describe('the shell', () => {
 
       // A reload keeps the role, and opens on its home without asking again.
       await roles.goto(`${base}/`)
-      await roles.getByRole('heading', { name: 'Problems', exact: true }).first().waitFor({ timeout: 10000 })
+      await roles.getByRole('heading', { name: 'My apps', exact: true }).first().waitFor({ timeout: 10000 })
       assert.equal(homeOf().get('area'), 'problems')
       assert.equal(await question.count(), 0)
 

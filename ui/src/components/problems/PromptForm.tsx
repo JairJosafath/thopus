@@ -39,6 +39,7 @@ export function PromptForm({
   needsInput,
   round = 0,
   paused = false,
+  app,
 }: {
   namespace: string
   name: string
@@ -48,6 +49,12 @@ export function PromptForm({
   round?: number
   /** A paused Problem starts no round: its next round takes the prompt once it is resumed. */
   paused?: boolean
+  /**
+   * On the idea owner's app page (#570): the app's name as they read it. The
+   * field then answers the planner and asks for a change in one, in the
+   * product's words, and its button is the page's primary action.
+   */
+  app?: string
 }) {
   const id = useId()
   const [prompt, setPrompt] = useState('')
@@ -76,7 +83,13 @@ export function PromptForm({
   return (
     <form className="problem-prompt-form" onSubmit={submit}>
       <label className="visually-hidden" htmlFor={`${id}-prompt`}>
-        {needsInput ? `Answer problem ${name}` : `Add a prompt to problem ${name}`}
+        {app
+          ? needsInput
+            ? `Answer the planner about ${app}`
+            : `Ask for a change to ${app}`
+          : needsInput
+            ? `Answer problem ${name}`
+            : `Add a prompt to problem ${name}`}
       </label>
       <div className="composer">
         <textarea
@@ -88,7 +101,9 @@ export function PromptForm({
           placeholder={
             needsInput
               ? `Answer the planner. Your answer is added as a prompt for round ${round + 1}…`
-              : 'Add a prompt to steer it…'
+              : app
+                ? 'Ask for a change, or answer what waits on you, in your own words…'
+                : 'Add a prompt to steer it…'
           }
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={(e) => {
@@ -102,20 +117,22 @@ export function PromptForm({
         <div className="composer-foot">
           <Kbd hidden>⌘↵</Kbd>
           <Button
-            variant={needsInput ? 'primary' : 'secondary'}
+            variant={needsInput || app ? 'primary' : 'secondary'}
             size="s"
             type="submit"
             icon={<ArrowUpIcon size={14} />}
             loading={sending}
             disabled={!prompt.trim()}
           >
-            {needsInput ? 'Answer' : 'Add'}
+            {needsInput ? 'Answer' : app ? 'Ask' : 'Add'}
           </Button>
         </div>
       </div>
       <p className="composer-hint" id={`${id}-hint`}>
-        {paused ? `Round ${round + 1} takes it once you resume the problem` : `Starts round ${round + 1}`} · ⌘↵ or
-        Ctrl+↵ sends
+        {paused
+          ? `Round ${round + 1} takes it once you resume the ${app ? 'app' : 'problem'}`
+          : `Starts round ${round + 1}`}{' '}
+        · ⌘↵ or Ctrl+↵ sends
       </p>
       {error ? <FormError error={error} /> : null}
     </form>

@@ -20,7 +20,16 @@ import { Button } from '../ui/kit'
 
 const MODES = Object.keys(AUTOPILOT_MODES) as ProblemAutopilot[]
 
-export function ProblemSettings({ problem, writer }: { problem: Problem; writer: ProblemWriter }) {
+export function ProblemSettings({
+  problem,
+  writer,
+  app,
+}: {
+  problem: Problem
+  writer: ProblemWriter
+  /** On the idea owner's app page (#570): the app's name, and the page says why it can't change them in plain words. */
+  app?: string
+}) {
   const session = useContext(SessionContext)
   const can = canWrite(session, 'setting')
   const name = problem.metadata.name
@@ -46,11 +55,15 @@ export function ProblemSettings({ problem, writer }: { problem: Problem; writer:
   const act = can === 'act'
   const busy = sending !== undefined
   return (
-    <section className="panel problem-settings" aria-label={`Settings of problem ${name}`}>
+    <section className="panel problem-settings" aria-label={app ? `Settings of ${app}` : `Settings of problem ${name}`}>
       <h2 className="panel-title small-title">Settings</h2>
       {can === 'signIn' ? (
         <p className="field-hint">
           <SignInLink /> to change these settings.
+        </p>
+      ) : can === 'off' && app ? (
+        <p className="field-hint">
+          This page changes these only once whoever runs thopus turns its actions on; until then, ask them to.
         </p>
       ) : can === 'off' ? (
         <p className="field-hint">

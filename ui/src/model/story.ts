@@ -1,0 +1,242 @@
+// An app's story for its idea owner (docs/plans/ui-v2-roles.md, step 4, #570):
+// what it does now, what that means, and what comes next, as three sentences
+// in the product's words (words.ts), never a kind name, a condition reason or
+// a field (D1); the decision pinned on top of its page, read from the one list
+// of decisions (decisions.ts, #568), the planner's question first; one cost
+// line; and its rounds in words. My apps' cards and the app page both say it,
+// so they agree.
+
+import type { Problem, Task, Unit } from '../k8s/types'
+import { appDecisions, DECISION_KINDS, type Decision } from './decisions'
+import { plural, titleOf, type Tone } from './describe'
+import { describeProblem, formatCost, type ProblemRoundView } from './problem'
+import { unitsOf } from './units'
+import { KIND_WORDS } from './words'
+
+const PART = KIND_WORDS.Unit
+
+/** What an app is doing, in three sentences, and what waits on its owner. */
+export interface AppStory {
+  /** The app's name as its owner reads it: its display name, else its name. */
+  title: string
+  /** What it does now: "The planner is working on round 2." */
+  now: string
+  /** What that means: "It turns your idea and your requests into a plan." */
+  means: string
+  /** What comes next: the pinned decision, or what happens by itself. */
+  next: string
+  /** Whether what comes next waits on the owner. */
+  yours: boolean
+  tone: Tone
+  /** The decision pinned on top of the app page: the planner's question first, else the oldest. */
+  pinned?: Decision
+  /** How many decisions of the app wait on a person: the count Decisions gives it. */
+  waiting: number
+  /** One cost line: "$4.12 so far", or "Nothing spent yet". */
+  cost: string
+  /** Its rounds, newest first, each a sentence. */
+  rounds: StoryRound[]
+  /** Its idea as its owner wrote it; empty for a hand-written app. */
+  idea: string
+  /** Its parts, and how many are ready. */
+  parts: { all: number; ready: number }
+  /** Whether a prompt reaches a planner: a hand-written app has none. */
+  steerable: boolean
+  paused: boolean
+}
+
+export interface StoryRound {
+  round: number
+  /** "Round 2: Planned the reorder button." */
+  line: string
+  tone: Tone
+}
+
+export interface StoryInput {
+  /** Every decision of the project (decisions.ts); the app's are picked out. */
+  decisions: Decision[]
+  /** The project's parts: the app's are the ones that name it. */
+  units: Unit[]
+  /** The project's work: what the app's runs cost is added to what its planning cost. */
+  tasks: Task[]
+}
+
+/** The story of one app. */
+export function appStory(problem: Problem, input: StoryInput): AppStory {
+  const view = describeProblem(problem)
+  const ns = problem.metadata.namespace ?? ''
+  const mine = appDecisions(input.decisions, ns, problem.metadata.name)
+  // The planner's question leads, as answering it lets the app go on; then the
+  // kinds in Decisions' order, the daily ones first, each oldest first.
+  const pinned = [...mine].sort((a, b) => DECISION_KINDS.indexOf(a.kind) - DECISION_KINDS.indexOf(b.kind))[0]
+  const parts = unitsOf(problem, input.units)
+  const ready = parts.filter((u) => u.status?.phase === 'Ready').length
+  const base = {
+    title: titleOf(problem),
+    pinned,
+    waiting: mine.length,
+    cost: costLine(problem, input.units, input.tasks),
+    rounds: view.rounds.map(storyRound),
+    idea: view.idea,
+    parts: { all: parts.length, ready },
+    steerable: !view.handWritten,
+    paused: view.paused,
+  }
+  const said = phaseStory(problem, view.round, view.needsInput, parts.length, ready, view.waitingPrompts)
+  // What waits on the owner comes next, whatever the phase; a paused app waits for them to resume it.
+  if (view.paused) {
+    return {
+      ...base,
+      now: 'Paused.',
+      means: view.pauseRuns
+        ? 'It starts nothing new, and its running work is paused too.'
+        : 'It starts nothing new; work already running finishes.',
+      next: pinned ? `Resume it when you are ready. Then: ${lower(pinned.title)}.` : 'Resume it when you are ready.',
+      yours: true,
+      tone: 'waiting',
+    }
+  }
+  if (pinned && pinned.kind !== 'question') {
+    return {
+      ...base,
+      ...said,
+      next: mine.length > 1 ? `${pinned.title}, and ${plural(mine.length - 1, 'more decision')}.` : `${pinned.title}.`,
+      yours: true,
+      tone: said.tone === 'error' ? 'error' : 'waiting',
+    }
+  }
+  return { ...base, ...said, yours: said.yours || Boolean(pinned) }
+}
+
+/** A title inside a sentence: its first letter small. */
+function lower(s: string): string {
+  return s.charAt(0).toLowerCase() + s.slice(1)
+}
+
+/** The three sentences of a phase, before what waits on the owner. */
+function phaseStory(
+  problem: Problem,
+  round: number,
+  question: string | undefined,
+  parts: number,
+  ready: number,
+  waitingPrompts: number,
+): Pick<AppStory, 'now' | 'means' | 'next' | 'yours' | 'tone'> {
+  const next = round + 1
+  switch (problem.status?.phase) {
+    case 'HandWritten':
+      return {
+        now: 'Written by hand.',
+        means: `No planner works on it: people write it and its ${PART.many}.`,
+        next: 'Nothing waits on you here.',
+        yours: false,
+        tone: 'ok',
+      }
+    case 'Pending':
+      return {
+        now: 'Waiting for its first round.',
+        means: `A planner agent turns your idea into ${PART.many} and the work to build them.`,
+        next: 'Nothing to do: the first round starts by itself.',
+        yours: false,
+        tone: 'progress',
+      }
+    case 'Planning':
+      return {
+        now: `The planner is working on round ${round || 1}.`,
+        means: 'It turns your idea and what you asked for into a plan.',
+        next: 'Nothing to do now: this page says when it needs you.',
+        yours: false,
+        tone: 'progress',
+      }
+    case 'Applying':
+      return {
+        now: `thopus is setting up what round ${round} planned.`,
+        means: `It makes the ${PART.many}, the crews and the work the plan names.`,
+        next: 'Nothing to do now: the crews start on the work by themselves.',
+        yours: false,
+        tone: 'progress',
+      }
+    case 'NeedsInput':
+      return {
+        now: 'The planner has a question for you.',
+        means: question ?? 'It can’t go on until you answer.',
+        next: `Answer it: your answer starts round ${next}.`,
+        yours: true,
+        tone: 'waiting',
+      }
+    case 'Failed':
+      return {
+        now: `Round ${round || 1} failed.`,
+        means: 'The planner could not finish its plan, so nothing changed.',
+        next: 'Ask for a change to try again.',
+        yours: true,
+        tone: 'error',
+      }
+    case 'Planned': {
+      const built = parts
+        ? ready === parts
+          ? parts === 1
+            ? `its ${PART.one} is ready`
+            : `all ${parts} ${PART.many} are ready`
+          : `${ready} of ${plural(parts, PART.one, PART.many)} ready`
+        : `no ${PART.many} yet`
+      return {
+        now: `Round ${round} is planned: ${built}.`,
+        means: waitingPrompts
+          ? `What you asked for last waits for round ${next}, which starts by itself.`
+          : 'The crews build it, issue by issue, and ship what passes review.',
+        next: waitingPrompts
+          ? `Nothing to do: round ${next} starts by itself.`
+          : 'Nothing waits on you. Ask for a change any time.',
+        yours: false,
+        tone: 'ok',
+      }
+    }
+    default:
+      return {
+        now: 'Not looked at yet.',
+        means: 'thopus has not reported on it yet; it does within a minute.',
+        next: 'Nothing to do yet.',
+        yours: false,
+        tone: 'unknown',
+      }
+  }
+}
+
+/** A round in a sentence: how it ended, then what it did. */
+function storyRound(r: ProblemRoundView): StoryRound {
+  const ending: Record<string, { said: string; tone: Tone }> = {
+    Applied: { said: 'planned', tone: 'ok' },
+    Tended: { said: 'looked after its work', tone: 'ok' },
+    PlannerNeedsInput: { said: 'asked you a question', tone: 'waiting' },
+    RoundFailed: { said: 'failed', tone: 'error' },
+  }
+  const how = r.ending ? ending[r.ending] : undefined
+  const what = r.summary ?? r.question
+  const line = [`Round ${r.round}`, how?.said].filter(Boolean).join(' ')
+  return { round: r.round, line: what ? `${line}: ${what}` : `${line}.`, tone: how?.tone ?? 'progress' }
+}
+
+/**
+ * What the app cost so far, in one line: its planning and the agent runs of
+ * its work (the work that names it, or one of its parts). One line per app,
+ * as the design review settled for the idea owner.
+ */
+export function costLine(problem: Problem, units: Unit[], tasks: Task[]): string {
+  const milli = appCostMilliUSD(problem, units, tasks)
+  return milli ? `${formatCost(milli)} so far` : 'Nothing spent yet'
+}
+
+/** What planning and the app's work cost, in thousandths of a US dollar. */
+export function appCostMilliUSD(problem: Problem, units: Unit[], tasks: Task[]): number {
+  const ns = problem.metadata.namespace ?? ''
+  const name = problem.metadata.name
+  const parts = new Set(unitsOf(problem, units).map((u) => u.metadata.name))
+  const work = tasks.filter(
+    (t) =>
+      (t.metadata.namespace ?? '') === ns &&
+      (t.spec.problemRef?.name === name || (t.spec.unitRef?.name !== undefined && parts.has(t.spec.unitRef.name))),
+  )
+  const runs = work.flatMap((t) => t.status?.runs ?? []).reduce((sum, r) => sum + (r.costMilliUSD ?? 0), 0)
+  return (problem.status?.costMilliUSD ?? 0) + runs
+}
