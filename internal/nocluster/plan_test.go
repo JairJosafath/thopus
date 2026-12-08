@@ -152,6 +152,7 @@ func withPlanlessFields(t *testing.T) string {
 // a new prompt, a designer for every Unit, no Unit the Problem made
 // and every Unit released.
 func TestCurrentModel293(t *testing.T) {
+	t.Parallel()
 	m := decode(t, readWebshop(t), "")
 	current, err := nocluster.CurrentModel(m)
 	if err != nil {
@@ -182,6 +183,7 @@ func TestCurrentModel293(t *testing.T) {
 // deploy still plans: thopus plan starts a round from it, and the copy it
 // writes, applied as it is, is no change and no refusal.
 func TestModelWithPlanlessFieldsStillPlans293(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	story := withPlanlessFields(t)
 	p := newProject(story, readWebshop(t).setup)
@@ -204,6 +206,7 @@ func TestModelWithPlanlessFieldsStillPlans293(t *testing.T) {
 // #293: a refused plan files nothing, writes nothing, and prints each of
 // CheckPlan's refusals.
 func TestRefusedPlanFilesNothing293(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
 		t.Fatal(err)
@@ -266,6 +269,7 @@ func TestRefusedPlanFilesNothing293(t *testing.T) {
 // and keeps adopt, license, checkCommand, deploy and its comments, and a
 // created one is a new document the model files read.
 func TestAppliedPlanKeepsWhatAPlanCantWrite293(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	story := withPlanlessFields(t)
 	p := newProject(story, readWebshop(t).setup)
@@ -359,6 +363,7 @@ spec:
 // first commit; an issue of a Unit not yet scaffolded waits. Filing
 // twice files once, even when the record lost an issue filed before.
 func TestPlanFilesInFilingOrder293(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
 		t.Fatal(err)
@@ -455,6 +460,7 @@ func TestPlanFilesInFilingOrder293(t *testing.T) {
 // #293: thopus plan -new leaves a round only once every issue is filed, then
 // starts the next, whose issues carry its number.
 func TestPlanNew293(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
 		t.Fatal(err)
@@ -505,6 +511,7 @@ func TestPlanNew293(t *testing.T) {
 // #293: a plan that makes a Unit with every field it writes is merged into
 // model/model.yaml as a document the model files read back as the plan.
 func TestPlanCreatesEveryKind293(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	p := newProject(readWebshop(t).story, readWebshop(t).setup)
 	p.startRound(t, w)
@@ -544,6 +551,7 @@ func TestPlanCreatesEveryKind293(t *testing.T) {
 // on the one every Unit names; several the Units split between
 // are refused.
 func TestPlanGitProvider293(t *testing.T) {
+	t.Parallel()
 	m := decode(t, readWebshop(t), "")
 	first := m.Objects.GitProviders[0].Name
 	second := m.Objects.GitProviders[0].DeepCopy()

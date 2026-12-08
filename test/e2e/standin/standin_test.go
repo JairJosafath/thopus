@@ -39,6 +39,7 @@ func agent(name string, harness factoryv1beta1.AgentHarness,
 }
 
 func TestCheck(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name  string
 		agent factoryv1beta1.Agent
@@ -58,6 +59,7 @@ func TestCheck(t *testing.T) {
 		}), "agent env: env CLAUDE_CODE_OAUTH_TOKEN references the Secret claude"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			err := Check([]factoryv1beta1.Agent{c.agent})
 			switch {
 			case c.want == "" && err != nil:
@@ -72,6 +74,7 @@ func TestCheck(t *testing.T) {
 // TestFixture runs the guard over the e2e fixture, as the suite's BeforeSuite
 // does, so a fixture change that breaks it fails make test first.
 func TestFixture(t *testing.T) {
+	t.Parallel()
 	agents, err := Agents("../testdata/apps")
 	if err != nil {
 		t.Fatal(err)
@@ -85,6 +88,7 @@ func TestFixture(t *testing.T) {
 }
 
 func TestAgentsReadsOnlyAgents(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	yaml := `apiVersion: factory.thopus.io/v1beta1
 kind: Framework

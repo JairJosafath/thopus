@@ -105,6 +105,7 @@ func chartGiteaPublicURL(t *testing.T, objs map[string]runtime.Object) string {
 }
 
 func TestGiteaAddressDefaultsToInCluster(t *testing.T) {
+	t.Parallel()
 	a := renderGiteaAddress(t)
 	if a.domain != "gitea.gitea.svc.cluster.local" || a.rootURL != giteaInCluster+"/" {
 		t.Errorf("Gitea's DOMAIN, ROOT_URL = %q, %q; want the in-cluster name and URL", a.domain, a.rootURL)
@@ -124,6 +125,7 @@ func TestGiteaAddressDefaultsToInCluster(t *testing.T) {
 }
 
 func TestGiteaExternalAddress(t *testing.T) {
+	t.Parallel()
 	a := renderGiteaAddress(t, "gitea.externalURL=https://git.example.com/", "gitea.ingress.enabled=true",
 		"gitea.ingress.className=nginx", "gitea.ingress.tlsSecretName=git-tls")
 	if a.domain != "git.example.com" || a.rootURL != "https://git.example.com/" {
@@ -157,6 +159,7 @@ func TestGiteaExternalAddress(t *testing.T) {
 // remote test environment's machine reaches https on 443 only. Its port
 // stays out of DOMAIN, and the Ingress has no TLS.
 func TestGiteaExternalAddressOverHTTP(t *testing.T) {
+	t.Parallel()
 	for _, url := range []string{"http://git.lab.example:8080", "https://git.lab.example:8443"} {
 		a := renderGiteaAddress(t, "gitea.externalURL="+url, "gitea.ingress.enabled=true",
 			"gitea.service.type=NodePort", "gitea.service.nodePort=30300")
@@ -180,6 +183,7 @@ func TestGiteaExternalAddressOverHTTP(t *testing.T) {
 }
 
 func TestGiteaAddressRefusesWhatCannotWork(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	for _, c := range []struct{ set, want string }{
 		{"gitea.externalURL=https://git.example.com/gitea", "gitea.externalURL"},

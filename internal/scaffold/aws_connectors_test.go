@@ -55,6 +55,7 @@ func renderAWS(t *testing.T, typ, framework string, connectors ...string) Result
 }
 
 func TestDynamoDBConnectorConnectsToAWSLambdaTS(t *testing.T) {
+	t.Parallel()
 	result := renderLambda(t, "dynamodb")
 	for _, path := range []string{"infra/connector_dynamodb.ts", "infra/connector_dynamodb.test.ts"} {
 		if _, ok := result.Files[path]; !ok {
@@ -101,6 +102,7 @@ func TestDynamoDBConnectorConnectsToAWSLambdaTS(t *testing.T) {
 // file and aws-lambda-ts wires it, alone and beside dynamodb (#1923,
 // docs/plans/done/aws-rds.md).
 func TestRDSConnectorConnectsToAWSLambdaTS(t *testing.T) {
+	t.Parallel()
 	result := renderLambda(t, "rds")
 	for _, path := range []string{"infra/connector_rds.ts", "infra/connector_rds.test.ts"} {
 		if _, ok := result.Files[path]; !ok {
@@ -163,8 +165,10 @@ func TestRDSConnectorConnectsToAWSLambdaTS(t *testing.T) {
 // wire the rds Connector as aws-lambda-ts does, alone and beside dynamodb
 // (#1924, docs/plans/done/aws-rds.md).
 func TestRDSConnectorConnectsToAWSLambdaPyAndGo(t *testing.T) {
+	t.Parallel()
 	for _, framework := range []string{"aws-lambda-py", "aws-lambda-go"} {
 		t.Run(framework, func(t *testing.T) {
+			t.Parallel()
 			result := renderAWS(t, model.TypeFunction, framework, "rds")
 			for _, path := range []string{"infra/connector_rds.ts", "infra/connector_rds.test.ts"} {
 				if _, ok := result.Files[path]; !ok {
@@ -230,11 +234,13 @@ func TestRDSConnectorConnectsToAWSLambdaPyAndGo(t *testing.T) {
 // the rds Connector with their own VPC and security group, alone and beside
 // dynamodb (#1926, docs/plans/done/aws-rds.md).
 func TestRDSConnectorConnectsToAWSServices(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ framework, group string }{
 		{"aws-fargate-ts", "serviceSecurityGroup"},
 		{"aws-ec2-ts", "instanceSecurityGroup"},
 	} {
 		t.Run(tc.framework, func(t *testing.T) {
+			t.Parallel()
 			result := renderAWS(t, model.TypeService, tc.framework, "rds")
 			for _, path := range []string{"infra/connector_rds.ts", "infra/connector_rds.test.ts"} {
 				if _, ok := result.Files[path]; !ok {
@@ -309,6 +315,7 @@ func TestRDSConnectorConnectsToAWSServices(t *testing.T) {
 // TestRDSConnectorFailsAFrameworkThatDoesNotWireIt: as dynamodb's guard, the
 // rds Connector's file refuses a Framework with no infra/connectors.ts (#1923).
 func TestRDSConnectorFailsAFrameworkThatDoesNotWireIt(t *testing.T) {
+	t.Parallel()
 	in, layers := loadCombo(t, model.TypeFunction, []side{
 		{model.SideFramework, "aws-lambda-ts"},
 		{model.SideStandard, "aws-standard"},
@@ -342,6 +349,7 @@ func TestRDSConnectorFailsAFrameworkThatDoesNotWireIt(t *testing.T) {
 // Framework, through the fail template function (#1739, decision 3 of
 // docs/plans/done/aws-data-stores.md).
 func TestDynamoDBConnectorFailsAFrameworkThatDoesNotWireIt(t *testing.T) {
+	t.Parallel()
 	in, layers := loadCombo(t, model.TypeFunction, []side{
 		{model.SideFramework, "aws-lambda-ts"},
 		{model.SideStandard, "aws-standard"},
@@ -371,6 +379,7 @@ func TestDynamoDBConnectorFailsAFrameworkThatDoesNotWireIt(t *testing.T) {
 }
 
 func TestAWSLambdaTSWithoutConnectorsHasNoDataStores(t *testing.T) {
+	t.Parallel()
 	result := renderLambda(t)
 	if _, ok := result.Files["infra/connector_dynamodb.ts"]; ok {
 		t.Error("aws-lambda-ts alone writes infra/connector_dynamodb.ts")
@@ -387,8 +396,10 @@ func TestAWSLambdaTSWithoutConnectorsHasNoDataStores(t *testing.T) {
 // aws-lambda-py and aws-lambda-go wire the Connector as aws-lambda-ts does
 // (#1740): infra/connectors.ts lists it with it, and nothing without it.
 func TestDynamoDBConnectorConnectsToOtherAWSLambdas(t *testing.T) {
+	t.Parallel()
 	for _, framework := range []string{"aws-lambda-py", "aws-lambda-go"} {
 		t.Run(framework, func(t *testing.T) {
+			t.Parallel()
 			with := renderAWS(t, model.TypeFunction, framework, "dynamodb")
 			if _, ok := with.Files["infra/connector_dynamodb.ts"]; !ok {
 				t.Error("the dynamodb Connector writes no infra/connector_dynamodb.ts")
@@ -426,6 +437,7 @@ func TestDynamoDBConnectorConnectsToOtherAWSLambdas(t *testing.T) {
 // real one) fails with the Connector's own message, as a function one does
 // (#1742).
 func TestDynamoDBConnectorFailsAServiceFrameworkThatDoesNotWireIt(t *testing.T) {
+	t.Parallel()
 	in, layers := loadCombo(t, model.TypeService, []side{
 		{model.SideFramework, "python-fastapi"},
 		{model.SideStandard, "python-standard"},
@@ -450,12 +462,14 @@ func TestDynamoDBConnectorFailsAServiceFrameworkThatDoesNotWireIt(t *testing.T) 
 // Connector as aws-lambda-ts does (#1741): infra/connectors.ts lists it with
 // it, and nothing without it.
 func TestDynamoDBConnectorConnectsToAWSWorkersAndJobs(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ typ, framework string }{
 		{model.TypeWorker, "aws-queue-ts"},
 		{model.TypeWorker, "aws-event-ts"},
 		{model.TypeJob, "aws-schedule-ts"},
 	} {
 		t.Run(tc.framework, func(t *testing.T) {
+			t.Parallel()
 			with := renderAWS(t, tc.typ, tc.framework, "dynamodb")
 			if _, ok := with.Files["infra/connector_dynamodb.ts"]; !ok {
 				t.Error("the dynamodb Connector writes no infra/connector_dynamodb.ts")
@@ -492,12 +506,14 @@ func TestDynamoDBConnectorConnectsToAWSWorkersAndJobs(t *testing.T) {
 // TestRDSConnectorConnectsToAWSWorkersAndJobs: aws-queue-ts, aws-event-ts and
 // aws-schedule-ts wire the rds Connector, alone and beside dynamodb (#1925).
 func TestRDSConnectorConnectsToAWSWorkersAndJobs(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ typ, framework string }{
 		{model.TypeWorker, "aws-queue-ts"},
 		{model.TypeWorker, "aws-event-ts"},
 		{model.TypeJob, "aws-schedule-ts"},
 	} {
 		t.Run(tc.framework, func(t *testing.T) {
+			t.Parallel()
 			with := renderAWS(t, tc.typ, tc.framework, "rds")
 			if _, ok := with.Files["infra/connector_rds.ts"]; !ok {
 				t.Error("the rds Connector writes no infra/connector_rds.ts")
@@ -540,6 +556,7 @@ func TestRDSConnectorConnectsToAWSWorkersAndJobs(t *testing.T) {
 // A worker Framework that renders no infra/connectors.ts (go-cli, a real one)
 // fails with the Connector's own message, as a function one does (#1741).
 func TestDynamoDBConnectorFailsAWorkerFrameworkThatDoesNotWireIt(t *testing.T) {
+	t.Parallel()
 	in, layers := loadCombo(t, model.TypeWorker, []side{
 		{model.SideFramework, "go-cli"},
 		{model.SideStandard, "go-standard"},
@@ -565,6 +582,7 @@ func TestDynamoDBConnectorFailsAWorkerFrameworkThatDoesNotWireIt(t *testing.T) {
 // guard's message, and an AWS Framework with postgres, whose StatefulSet a
 // CDK app never runs, with the postgres guard's.
 func TestEachRelationalConnectorFailsTheOtherPlace(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		typ, framework, standard, connector, path string
 		want                                      []string
@@ -577,6 +595,7 @@ func TestEachRelationalConnectorFailsTheOtherPlace(t *testing.T) {
 			[]string{"aws-fargate-ts", "infra/connectors.ts", "use the rds Connector"}},
 	} {
 		t.Run(tc.framework+" with "+tc.connector, func(t *testing.T) {
+			t.Parallel()
 			in, layers := loadCombo(t, tc.typ, []side{
 				{model.SideFramework, tc.framework},
 				{model.SideStandard, tc.standard},
@@ -616,6 +635,7 @@ func TestEachRelationalConnectorFailsTheOtherPlace(t *testing.T) {
 // AWS digest has the relational rules and its implementer guide the data
 // rule, in every Framework that wires it; without it, none of them (#1927).
 func TestAWSStandardSaysHowToRestoreAndQueryTheRDSCluster(t *testing.T) {
+	t.Parallel()
 	says := map[string][]string{
 		"docs/runbook.md":            {"## Restore the database to a point in time", "## The database is gone", "restore-db-cluster-to-point-in-time"},
 		"docs/style/aws.md":          {"## Aurora PostgreSQL", "`RDS_SECRET_ARN`", "never SQL built from strings"},
@@ -632,6 +652,7 @@ func TestAWSStandardSaysHowToRestoreAndQueryTheRDSCluster(t *testing.T) {
 		{model.TypeService, "aws-ec2-ts"},
 	} {
 		t.Run(tc.framework, func(t *testing.T) {
+			t.Parallel()
 			with := renderAWS(t, tc.typ, tc.framework, "rds")
 			without := renderAWS(t, tc.typ, tc.framework)
 			for path, wants := range says {

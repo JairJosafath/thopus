@@ -34,6 +34,7 @@ func mustCI(name string) CI {
 }
 
 func TestHostCI(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		host                string
 		wantName            string
@@ -54,6 +55,7 @@ func TestHostCI(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.host, func(t *testing.T) {
+			t.Parallel()
 			ci, err := HostCI(tt.host)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("HostCI(%q) error = %v, want error %v", tt.host, err, tt.wantErr)
@@ -74,6 +76,7 @@ func TestHostCI(t *testing.T) {
 // #78: CINames lists every CI system of the table, sorted, each by the name
 // CIByName finds it under.
 func TestCINames(t *testing.T) {
+	t.Parallel()
 	names := CINames()
 	if len(names) != len(ciSystems) || !slices.IsSorted(names) {
 		t.Fatalf("CINames() = %v, want the %d systems of the table, sorted", names, len(ciSystems))
@@ -86,6 +89,7 @@ func TestCINames(t *testing.T) {
 }
 
 func TestCIByNameUnknown(t *testing.T) {
+	t.Parallel()
 	if _, err := CIByName("jenkins"); err == nil {
 		t.Error("CIByName(jenkins) = nil error, want unknown")
 	}
@@ -94,6 +98,7 @@ func TestCIByNameUnknown(t *testing.T) {
 // TestCIRulesTakeTheCI shows the merge rules read the check contexts and the
 // protected paths from the CI system they are given, not from Gitea Actions.
 func TestCIRulesTakeTheCI(t *testing.T) {
+	t.Parallel()
 	other := CI{Name: "other", CheckContexts: []string{"build"}, ProtectedPaths: []string{".other-ci.yml"}}
 	passing := map[string]string{"build": "success"}
 	giteaPassing := map[string]string{"check / check (pull_request)": "success"}
@@ -110,6 +115,7 @@ func TestCIRulesTakeTheCI(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := StandardUpdateRefusal(tt.ci, checkSuccess, tt.contexts, []string{"Makefile"},
 				[]string{"Makefile"}); got != tt.want {
 				t.Errorf("StandardUpdateRefusal() = %q, want %q", got, tt.want)
@@ -134,6 +140,7 @@ func TestCIRulesTakeTheCI(t *testing.T) {
 // under .github/ is the platform's: no agent changes a workflow, an issue
 // template or the code owners there.
 func TestGitHubActionsRow(t *testing.T) {
+	t.Parallel()
 	ci := mustCI(CIGitHubActions)
 	tests := []struct {
 		name     string
@@ -150,6 +157,7 @@ func TestGitHubActionsRow(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := GatedMergeRefusal(ci, checkSuccess, tt.contexts, VerdictApprove, []string{"Makefile"},
 				[]string{"Makefile"}, AgentProtectedPaths(ci, []string{"Makefile"}))
 			if got != tt.want {
@@ -186,6 +194,7 @@ func TestGitHubActionsRow(t *testing.T) {
 // #95: a Unit that adopts its repository with no Standard names its own
 // check contexts, and its workflows may be where the CI system looks second.
 func TestCIForAdopted(t *testing.T) {
+	t.Parallel()
 	ci := CI{Name: "someActions", CheckContexts: []string{"check*"}, ProtectedPaths: []string{".ci/"},
 		FallbackPaths: []string{".github/workflows/"}}
 	own := ci.ForAdopted([]string{"ci / test*", "ci / lint*"})
@@ -217,6 +226,7 @@ func TestCIForAdopted(t *testing.T) {
 }
 
 func TestAdoptedChecks(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		required []string
@@ -247,6 +257,7 @@ func TestAdoptedChecks(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			ok, message := AdoptedChecks(tt.required, tt.contexts)
 			if ok != tt.ok || !strings.Contains(message, tt.message) {
 				t.Errorf("AdoptedChecks() = %v, %q, want %v with %q", ok, message, tt.ok, tt.message)
@@ -256,6 +267,7 @@ func TestAdoptedChecks(t *testing.T) {
 }
 
 func TestProtected(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name                    string
 		standard, adoptedChecks bool

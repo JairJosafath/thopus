@@ -80,6 +80,7 @@ func wantReason(t *testing.T, what string, err error, reason string) {
 // TestETag covers #156 (decision 18): Linear has no conditional list, so the
 // adapter's ETag is a hash of the open items' IDs and update times.
 func TestETag(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	ctx := context.Background()
 	first := w.request("Dark mode")
@@ -139,6 +140,7 @@ func TestETag(t *testing.T) {
 // first state of type completed, or of type canceled for not planned, and a
 // closed item closed again with the other reason moves to the other state.
 func TestClosesIntoTheFirstStateOfItsType(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := lineartest.New(t)
 	// Their order in the workflow is their position, not their ID or name.
@@ -175,6 +177,7 @@ func TestClosesIntoTheFirstStateOfItsType(t *testing.T) {
 // TestClosesWhereLinearHasNoStateOfTheType: a workflow without the state of
 // the type to move to fails with TrackerError, the item left where it is.
 func TestClosesWhereLinearHasNoStateOfTheType(t *testing.T) {
+	t.Parallel()
 	s := lineartest.New(t)
 	s.Team("BAR", lineartest.State{Name: "Todo", Type: lineartest.Unstarted, Position: 1},
 		lineartest.State{Name: "Done", Type: lineartest.Completed, Position: 2})
@@ -196,6 +199,7 @@ func TestClosesWhereLinearHasNoStateOfTheType(t *testing.T) {
 // TestDuplicateIsNotPlanned: an item a person marked a duplicate is closed,
 // and closed as not planned; closing it as completed moves it.
 func TestDuplicateIsNotPlanned(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld(t)
 	n := w.request("Dark mode")
@@ -214,6 +218,7 @@ func TestDuplicateIsNotPlanned(t *testing.T) {
 // TestBadReasonCallsNothing: a reason that isn't one of the two is refused
 // before Linear is asked anything.
 func TestBadReasonCallsNothing(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	n := w.request("Dark mode")
 	if err := w.tracker.CloseIssue(context.Background(), n, "duplicate"); err == nil {
@@ -228,6 +233,7 @@ func TestBadReasonCallsNothing(t *testing.T) {
 // off is no longer listed, one whose state is closed isn't either, and the
 // label put back lists it again.
 func TestLabelTakenOff(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.Team("OPS")
 	a, b := w.request("A"), w.request("B")
@@ -260,6 +266,7 @@ func TestLabelTakenOff(t *testing.T) {
 // while it is in an open state and carries the label; one closed, unlabelled,
 // moved to another team or never filed isn't, with no error.
 func TestIssueOpen(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld(t)
 	w.Team("OPS")
@@ -290,6 +297,7 @@ func TestIssueOpen(t *testing.T) {
 // had before it moved to another team, with the item, which is that team's
 // now. The factory must neither comment on it nor close it.
 func TestMovedItem(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld(t)
 	w.Team("OPS")
@@ -338,6 +346,7 @@ func TestMovedItem(t *testing.T) {
 // item, on one line of at most 100 characters; for an item with no person as
 // its creator, what Linear gives for who or what made it, else nothing.
 func TestAuthor(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	file := func(by lineartest.Maker) int {
 		return w.File(lineartest.Item{Team: testTeam, Title: "Dark mode", Labels: []string{testLabel}, By: by})
@@ -376,6 +385,7 @@ func TestAuthor(t *testing.T) {
 // number, which isn't consecutive, the adapter writes the key itself, and a
 // call names the item by that key, a comment going to it by its ID.
 func TestKeys(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld(t)
 	w.Skip(testTeam, 411)
@@ -427,6 +437,7 @@ func TestKeys(t *testing.T) {
 // scheme before it, which is how Linear's GraphQL page has a personal key
 // sent; "Bearer" is an OAuth token's.
 func TestKeyIsSentAsItIs(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.request("Dark mode")
 	w.listed(t)
@@ -440,6 +451,7 @@ func TestKeyIsSentAsItIs(t *testing.T) {
 // comes back whole and oldest first, and a comment is found past the first
 // page, the first of the account's own with the marker.
 func TestPages(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld(t)
 	const total = 2*pageSize + 30
@@ -487,6 +499,7 @@ func TestPages(t *testing.T) {
 // TestComment: what is returned is the comment Linear made, by its ID, with
 // the display name of the token's account and its page.
 func TestComment(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	n := w.request("Dark mode")
 	got, err := w.tracker.Comment(context.Background(), n, "Planned.\n\n"+marker)
@@ -500,6 +513,7 @@ func TestComment(t *testing.T) {
 // says nothing, by the status. The codes are from memory of Linear's own
 // answers: its reference lists none.
 func TestFailures(t *testing.T) {
+	t.Parallel()
 	json := func(status int, body string) func(http.ResponseWriter) {
 		return func(w http.ResponseWriter) {
 			w.Header().Set("Content-Type", "application/json")
@@ -544,6 +558,7 @@ func TestFailures(t *testing.T) {
 			ports.ReasonTrackerError, ports.ReasonTrackerError},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { tt.reply(w) }))
 			defer srv.Close()
 			tr, err := Client{}.Issues(Config{Team: testTeam, Label: testLabel, Token: rand.Text(), APIURL: srv.URL})
@@ -580,6 +595,7 @@ func TestFailures(t *testing.T) {
 
 // TestConfig: what Issues refuses, and Linear's own address as its default.
 func TestConfig(t *testing.T) {
+	t.Parallel()
 	token := rand.Text()
 	for name, cfg := range map[string]Config{
 		"no team":                    {Label: testLabel, Token: token},
@@ -606,6 +622,7 @@ func TestConfig(t *testing.T) {
 // TestOperations: each query is the operation its name says, which the fake
 // Linear answers by.
 func TestOperations(t *testing.T) {
+	t.Parallel()
 	for op, text := range map[string]string{opOpenIssues: queryOpenIssues, opOpenStamps: queryOpenStamps,
 		opIssue: queryIssue, opIssueOpen: queryIssueOpen, opComments: queryComments, opComment: mutationComment,
 		opCloseTarget: queryCloseTarget, opMove: mutationMove} {
@@ -619,6 +636,7 @@ func TestOperations(t *testing.T) {
 }
 
 func TestOneLine(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		in    string
 		limit int
@@ -643,6 +661,7 @@ func TestOneLine(t *testing.T) {
 // TestLowerCaseTeam covers #156: a team configured as "eng" lists and reads
 // the items of ENG, as Linear's filter compares the key case-sensitively.
 func TestLowerCaseTeam(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	n := w.request("Dark mode")
 	tr := tracker(t, w.Server, strings.ToLower(testTeam), w.token)
@@ -658,6 +677,7 @@ func TestLowerCaseTeam(t *testing.T) {
 // TestTrackerFromASource covers #161: the operator builds the adapter from a
 // Problem's source, the Secret's key token and its own address for Linear.
 func TestTrackerFromASource(t *testing.T) {
+	t.Parallel()
 	s := lineartest.New(t)
 	s.Team(testTeam)
 	token := s.Account(testAccount)

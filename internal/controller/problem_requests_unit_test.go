@@ -45,6 +45,7 @@ func (f *teamsTracker) TeamMember(_ context.Context, team, login string) (bool, 
 // entry names teams, so nobody is let in or turned away on a guess, and is
 // not asked at all when it names none.
 func TestInTeams(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	teams := []string{"acme/maintainers", "acme/support"}
 

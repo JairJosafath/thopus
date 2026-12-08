@@ -44,6 +44,7 @@ func lastFlags(args []string) map[string]string {
 // rig's four sandboxes in memory; placement reaches the operator as a flag it
 // parses; and a flag in manager.args still wins.
 func TestChartAgentSandboxes(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	flags := func(sets ...string) map[string]string {
 		t.Helper()

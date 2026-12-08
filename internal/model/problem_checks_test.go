@@ -49,6 +49,7 @@ func planUnit(plan Plan, name string) PlanObject {
 }
 
 func TestParsePlanChecks(t *testing.T) {
+	t.Parallel()
 	plan := withChecks(t, "api", "BeforeRelease")
 	if got := planUnit(plan, "api").Checks; got != ChecksBeforeRelease {
 		t.Errorf("api's checks = %q, want %q", got, ChecksBeforeRelease)
@@ -59,6 +60,7 @@ func TestParsePlanChecks(t *testing.T) {
 }
 
 func TestCheckPlanChecks(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name      string
 		unit      string
@@ -92,6 +94,7 @@ func TestCheckPlanChecks(t *testing.T) {
 			refused: []string{`checks is "beforeRelease"`}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			plan := withChecks(t, tc.unit, tc.checks)
 			current := happyCurrent()
 			current.Objects[0].Checks = tc.before
@@ -118,6 +121,7 @@ func TestCheckPlanChecks(t *testing.T) {
 }
 
 func TestChecksNotes(t *testing.T) {
+	t.Parallel()
 	catalog := happyCurrent().Catalog // web-standard can't run the full check only before a release
 	for _, tc := range []struct {
 		name   string
@@ -142,6 +146,7 @@ func TestChecksNotes(t *testing.T) {
 				"only before a release, so its CI runs it on every change."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			plan := withChecks(t, tc.unit, tc.checks, tc.bundle)
 			entries := append([]CatalogEntry(nil), catalog...)
 			for i := range entries {
@@ -163,6 +168,7 @@ func TestChecksNotes(t *testing.T) {
 
 // A long summary is clipped so the notes still fit the history.
 func TestAppliedRoundSummaryKeepsTheNotes(t *testing.T) {
+	t.Parallel()
 	plan := withChecks(t, "web", "BeforeRelease")
 	plan.Summary = strings.Repeat("The shop grows a lot. ", 100)
 	got := AppliedRoundSummary(plan, happyCurrent().Catalog, nil)
@@ -178,6 +184,7 @@ func TestAppliedRoundSummaryKeepsTheNotes(t *testing.T) {
 // units.yaml and catalog.yaml; model.yaml leaves checks out, so a copy
 // of it keeps a Unit's setting.
 func TestProblemWorkspaceShowsChecks(t *testing.T) {
+	t.Parallel()
 	current := happyCurrent()
 	current.Objects[0].Checks = ChecksBeforeRelease
 	catalog := current.Catalog
@@ -205,6 +212,7 @@ func TestProblemWorkspaceShowsChecks(t *testing.T) {
 }
 
 func TestPlannerGuideNamesChecks(t *testing.T) {
+	t.Parallel()
 	for _, want := range []string{"checks: BeforeRelease", "checksBeforeRelease", "(`checks`)"} {
 		if !strings.Contains(plannerGuideText, want) {
 			t.Errorf("PLANNER.md doesn't say %q", want)

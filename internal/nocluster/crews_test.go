@@ -49,6 +49,7 @@ func jsonFields(t reflect.Type) []string {
 // AgentSpec, and none for a field they lack: a field added to either fails
 // here until someone decides whether each runtime honours it.
 func TestEveryFieldHasARow333(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		spec reflect.Type
 		rows map[string]string
@@ -87,6 +88,7 @@ func withCrew(t *testing.T) webshop {
 // #333: model/setup.yaml holds Crews and Agents, decoded as the other kinds,
 // with what each document wrote.
 func TestDecodeCrews333(t *testing.T) {
+	t.Parallel()
 	m := decode(t, withCrew(t), "")
 	if len(m.Crews) != 1 || len(m.Agents) != 2 || m.Crews[0].Namespace != "webshop" {
 		t.Fatalf("Crews %+v, %d Agents", m.Crews, len(m.Agents))
@@ -104,6 +106,7 @@ func TestDecodeCrews333(t *testing.T) {
 // #333: a Crew naming a Unit or an Agent the model files don't hold is
 // refused, naming the field.
 func TestDecodeRefusesACrewsMissingRefs333(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, from, to, want string
 	}{
@@ -116,6 +119,7 @@ func TestDecodeRefusesACrewsMissingRefs333(t *testing.T) {
 			"Crew orders-api: spec.routes[0].implementer names Agent writer"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			w := withCrew(t)
 			if !strings.Contains(w.setup, tt.from) {
 				t.Fatalf("the sample has no %q", tt.from)
@@ -133,6 +137,7 @@ func TestDecodeRefusesACrewsMissingRefs333(t *testing.T) {
 // that the lead runtime does not honour, with its reason word, and each
 // Unit no Crew works.
 func TestStatusNamesWhatIsNotHonoured333(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.m = decode(t, withCrew(t), "")
 	if err := nocluster.Status(context.Background(), w.env, w.m); err != nil {
@@ -162,6 +167,7 @@ func TestStatusNamesWhatIsNotHonoured333(t *testing.T) {
 // the release's agent image, and a Crew to uncomment once the model has a
 // Unit; the file decodes, and so does the Crew once uncommented.
 func TestInitWritesAgents333(t *testing.T) {
+	t.Parallel()
 	const thopusURL, tag = "https://github.com/JairJosafath/thopus", "v0.9.0"
 	files, err := nocluster.Init(context.Background(), chartFetcher{t: t, url: thopusURL, ref: tag},
 		nocluster.InitOptions{Project: "shop", Remote: "git@github.com:acme/thopus-shop.git", ThopusURL: thopusURL,
@@ -208,6 +214,7 @@ func TestInitWritesAgents333(t *testing.T) {
 // that's gone. Nothing goes into a Unit repository: the files are the
 // project repository's.
 func TestAgents266(t *testing.T) {
+	t.Parallel()
 	m := decode(t, withCrew(t), "")
 	dir := t.TempDir()
 	write := func(path string, data []byte) error {
@@ -264,6 +271,7 @@ func TestAgents266(t *testing.T) {
 
 // #266: with no Crew there is nothing for a lead to hand out.
 func TestAgentsNeedACrew266(t *testing.T) {
+	t.Parallel()
 	err := nocluster.Agents(&bytes.Buffer{}, decode(t, readWebshop(t), ""), "", os.DirFS(t.TempDir()),
 		func(string, []byte) error { return nil })
 	if err == nil || !strings.Contains(err.Error(), "holds no Crew") {
@@ -274,6 +282,7 @@ func TestAgentsNeedACrew266(t *testing.T) {
 // #338: thopus agents -harness codex writes Codex's files; status checks the
 // files of the harness the project has; an unknown harness is refused.
 func TestAgentsCodex338(t *testing.T) {
+	t.Parallel()
 	m := decode(t, withCrew(t), "")
 	dir := t.TempDir()
 	write := func(path string, data []byte) error {
@@ -332,6 +341,7 @@ func withAllRoles(t *testing.T) webshop {
 // #337: the lead runtime honours a Crew's triager, spec writer, spec
 // approval and verifier: thopus status names none of them.
 func TestStatusHonoursEveryRole337(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.m = decode(t, withAllRoles(t), "")
 	if err := nocluster.Status(context.Background(), w.env, w.m); err != nil {
@@ -354,6 +364,7 @@ func TestStatusHonoursEveryRole337(t *testing.T) {
 // boundaries in its one subagent; the triager has no tool that writes or
 // runs a command, the verifier no tool that writes.
 func TestAgentsForEveryRole337(t *testing.T) {
+	t.Parallel()
 	files, err := nocluster.AgentFiles(decode(t, withAllRoles(t), ""), "")
 	if err != nil {
 		t.Fatal(err)

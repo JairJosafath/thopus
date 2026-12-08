@@ -45,6 +45,7 @@ var engineTitles = map[int]string{136: "Lint rules", 147: "Fix the parser", 148:
 	157: "Prepare v0.3.0"}
 
 func TestNewFailedRelease(t *testing.T) {
+	t.Parallel()
 	got := NewFailedRelease("v0.3.0", 158, engineTitles, []int{157, 158}, engineTasks())
 	want := &FailedRelease{Milestone: "v0.3.0", Stopped: at(15, 36), Merged: []ReleaseMerge{
 		{136, "Lint rules", at(9, 0)}, {148, "Fix the\nlexer", at(16, 13)}, {147, "Fix the parser", at(16, 14)},
@@ -67,6 +68,7 @@ func TestNewFailedRelease(t *testing.T) {
 }
 
 func TestCheckFailedAnswersRelease(t *testing.T) {
+	t.Parallel()
 	stale := NewFailedRelease("v0.3.0", 158, engineTitles, []int{157, 158}, engineTasks())
 	empty := NewFailedRelease("v0.3.0", 158, map[int]string{136: "Lint rules"}, []int{158}, engineTasks())
 	waiting := []FailedIssue{
@@ -98,6 +100,7 @@ func TestCheckFailedAnswersRelease(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got := CheckFailedAnswers(tc.answers, waiting)
 			if len(got) != len(tc.want) {
 				t.Fatalf("CheckFailedAnswers() = %v, want %d refusals", got, len(tc.want))
@@ -112,6 +115,7 @@ func TestCheckFailedAnswersRelease(t *testing.T) {
 }
 
 func TestWorkspaceFailedRelease(t *testing.T) {
+	t.Parallel()
 	release := NewFailedRelease("v0.3.0", 158, engineTitles, []int{157, 158}, engineTasks()[:4])
 	got, err := marshalDocument(workspaceFailed([]FailedIssue{{Unit: "engine", Number: 158,
 		Title: "Prepare v0.3.0", Kind: FailedTask, Reason: "Task `engine-158` failed: its only change shipped",

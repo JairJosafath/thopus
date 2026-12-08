@@ -28,6 +28,7 @@ import (
 // #97: the Task and the Crew that wait for an adopted repository's Standard
 // are woken when it is recorded, which changes no phase.
 func TestPhaseOrStandardRecorded(t *testing.T) {
+	t.Parallel()
 	ready := func(mutate func(*factoryv1beta1.UnitStatus)) *factoryv1beta1.Unit {
 		c := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api"),
 			Status: factoryv1beta1.UnitStatus{Phase: factoryv1beta1.UnitReady}}
@@ -60,6 +61,7 @@ func TestPhaseOrStandardRecorded(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := phaseOrStandardRecorded().Update(event.UpdateEvent{ObjectOld: tt.old, ObjectNew: tt.new})
 			if got != tt.want {
 				t.Errorf("Update() = %v, want %v", got, tt.want)

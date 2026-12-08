@@ -45,6 +45,7 @@ func ownerRunners(t *testing.T, handler http.HandlerFunc) ports.OwnerRunners {
 }
 
 func TestRunnerRegistrationToken(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name      string
 		status    int
@@ -59,6 +60,7 @@ func TestRunnerRegistrationToken(t *testing.T) {
 		{name: "no token", status: http.StatusOK, body: `{}`, wantErr: "no token"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			var calls []string
 			p := ownerRunners(t, func(w http.ResponseWriter, r *http.Request) {
 				calls = append(calls, r.Method+" "+r.URL.Path+" "+r.Header.Get("Authorization"))
@@ -82,6 +84,7 @@ func TestRunnerRegistrationToken(t *testing.T) {
 }
 
 func TestRunners(t *testing.T) {
+	t.Parallel()
 	page := func(n int, from int) string {
 		runners := make([]string, 0, n)
 		for i := range n {
@@ -122,6 +125,7 @@ func TestRunners(t *testing.T) {
 		{name: "not JSON", pages: map[string]string{"1": `<html>`}, wantErr: "listing the runners"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			var pages []string
 			p := ownerRunners(t, func(w http.ResponseWriter, r *http.Request) {
 				if r.Method != http.MethodGet || r.URL.Path != "/api/v1/orgs/webshop/actions/runners" {
@@ -172,6 +176,7 @@ func TestRunners(t *testing.T) {
 }
 
 func TestDeleteRunner(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		status  int
@@ -182,6 +187,7 @@ func TestDeleteRunner(t *testing.T) {
 		{name: "not its owner", status: http.StatusForbidden, wantErr: "deleting runner 7 of \"webshop\" failed (HTTP 403)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			var calls []string
 			p := ownerRunners(t, func(w http.ResponseWriter, r *http.Request) {
 				calls = append(calls, r.Method+" "+r.URL.Path)

@@ -25,6 +25,7 @@ import (
 )
 
 func TestIsRequest(t *testing.T) {
+	t.Parallel()
 	authors := []string{"ada", "A-Colleague"}
 	members := []string{"team-mate"}
 	tests := []struct {
@@ -42,6 +43,7 @@ func TestIsRequest(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := IsRequest(tc.issue, authors, members); got != tc.want {
 				t.Errorf("IsRequest = %v, want %v", got, tc.want)
 			}
@@ -53,6 +55,7 @@ func TestIsRequest(t *testing.T) {
 }
 
 func TestRequestBody(t *testing.T) {
+	t.Parallel()
 	short := "Please add a dark theme. It hurts my eyes."
 	if got := RequestBody("  " + short + "\n"); got != short {
 		t.Errorf("RequestBody(short) = %q, want %q", got, short)
@@ -69,6 +72,7 @@ func TestRequestBody(t *testing.T) {
 }
 
 func TestRequestName(t *testing.T) {
+	t.Parallel()
 	if got := RequestName("ada/cel-lens", 12); got != "ada/cel-lens#12" {
 		t.Errorf("RequestName = %q", got)
 	}
@@ -85,6 +89,7 @@ func TestRequestName(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := tc.r.Name(); got != tc.want {
 				t.Errorf("Name = %q, want %q", got, tc.want)
 			}
@@ -93,6 +98,7 @@ func TestRequestName(t *testing.T) {
 }
 
 func TestRequestStage(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		facts RequestFacts
@@ -119,6 +125,7 @@ func TestRequestStage(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := RequestStage(tc.facts); got != tc.want {
 				t.Errorf("RequestStage = %q, want %q", got, tc.want)
 			}
@@ -127,6 +134,7 @@ func TestRequestStage(t *testing.T) {
 }
 
 func TestRequestCommentStage(t *testing.T) {
+	t.Parallel()
 	want := map[string]string{
 		RequestWaiting: "", RequestAccepted: "", RequestPlanning: "",
 		RequestPlanned: CommentPlanned, RequestSkipped: CommentPlanned,
@@ -140,6 +148,7 @@ func TestRequestCommentStage(t *testing.T) {
 }
 
 func TestRequestComments(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		got  string
@@ -206,6 +215,7 @@ func TestRequestComments(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if tc.got != tc.want {
 				t.Errorf("comment =\n%s\nwant\n%s", tc.got, tc.want)
 			}
@@ -218,6 +228,7 @@ func TestRequestComments(t *testing.T) {
 }
 
 func TestHasRequestComment(t *testing.T) {
+	t.Parallel()
 	planned := PlannedComment("cel-lens", []PlannedIssue{{Title: "Add a dark theme"}}, "v0.3.0")
 	tests := []struct {
 		name     string
@@ -237,6 +248,7 @@ func TestHasRequestComment(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := HasRequestComment(tc.comments, tc.problem, tc.stage); got != tc.want {
 				t.Errorf("HasRequestComment = %v, want %v", got, tc.want)
 			}
@@ -245,6 +257,7 @@ func TestHasRequestComment(t *testing.T) {
 }
 
 func TestReadRequests(t *testing.T) {
+	t.Parallel()
 	repo := "ada/cel-lens"
 	then := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 	now := then.Add(time.Hour)
@@ -306,6 +319,7 @@ func TestReadRequests(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ReadRequests(tc.known, tc.read, now); !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("ReadRequests =\n%+v\nwant\n%+v", got, tc.want)
 			}
@@ -317,6 +331,7 @@ func TestReadRequests(t *testing.T) {
 // request has, can go; an open issue's number, a request's and another
 // repository's request don't count.
 func TestSettledAnswers(t *testing.T) {
+	t.Parallel()
 	repo := "ada/cel-lens"
 	open := []RequestIssue{{Number: 5}, {Number: 9}}
 	tests := []struct {
@@ -335,6 +350,7 @@ func TestSettledAnswers(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			read := RequestsRead{Repository: repo, Mode: RequestsAsk, Accepted: tt.accepted, Declined: tt.declined,
 				Open: open}
 			if got := SettledAnswers(read, tt.requests); !slices.Equal(got, tt.want) {
@@ -347,6 +363,7 @@ func TestSettledAnswers(t *testing.T) {
 // TestSettledAnswersOver200: an entry that answered 200 requests whose issues
 // closed has them all settled, so dropping them leaves room for the next.
 func TestSettledAnswersOver200(t *testing.T) {
+	t.Parallel()
 	read := RequestsRead{Repository: "o/r", Mode: RequestsAsk, Open: []RequestIssue{{Number: 200}}}
 	for n := int32(1); n <= 200; n++ {
 		read.Accepted = append(read.Accepted, n)
@@ -358,6 +375,7 @@ func TestSettledAnswersOver200(t *testing.T) {
 }
 
 func TestListRequests(t *testing.T) {
+	t.Parallel()
 	then := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 	all := []Request{
 		{Repository: "b/b", Number: 1, Since: then},
@@ -384,6 +402,7 @@ func TestListRequests(t *testing.T) {
 }
 
 func TestRequestNeedsYou(t *testing.T) {
+	t.Parallel()
 	r := Request{Repository: "ada/cel-lens", Number: 12, Author: "ada", Title: "Dark theme",
 		Body: "secret words", Since: time.Unix(5, 0)}
 	n := RequestNeedsYou(r)
@@ -404,6 +423,7 @@ func TestRequestNeedsYou(t *testing.T) {
 // #160: a request source's item is named source:key in needsYou, and one
 // whose tracker names no author is asked about without "by".
 func TestRequestNeedsYouFromASource(t *testing.T) {
+	t.Parallel()
 	since := time.Unix(5, 0)
 	tests := []struct {
 		name                string
@@ -424,6 +444,7 @@ func TestRequestNeedsYouFromASource(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			tc.r.Since = since
 			n := RequestNeedsYou(tc.r)
 			if n.Kind != AttentionRequest || n.Name != tc.r.Name() || !n.Since.Equal(since) {
@@ -440,6 +461,7 @@ func TestRequestNeedsYouFromASource(t *testing.T) {
 }
 
 func TestWithNeedsYou(t *testing.T) {
+	t.Parallel()
 	at := func(s int64) time.Time { return time.Unix(s, 0) }
 	a := Attention{NeedsYou: []NeedsYou{{Name: "x", Since: at(1)}, {Name: "z", Since: at(3)}}, Waiting: 2}
 	got := WithNeedsYou(a, []NeedsYou{{Name: "y", Since: at(2)}})
@@ -458,6 +480,7 @@ func TestWithNeedsYou(t *testing.T) {
 }
 
 func TestRequestShipped(t *testing.T) {
+	t.Parallel()
 	published := func(milestone, tag string) ShipIssue {
 		return ShipIssue{URL: "http://gitea/linter/issues/1", Closed: true, Milestone: milestone, Publishes: true,
 			LastTag: tag, LastPublished: true, LastURL: "https://github.com/o/r/releases/tag/" + tag}
@@ -498,6 +521,7 @@ func TestRequestShipped(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			got, ok := RequestShipped(tc.issues)
 			if ok != tc.ok || !slices.Equal(got, tc.want) {
 				t.Errorf("RequestShipped = %v, %v; want %v, %v", got, ok, tc.want, tc.ok)
@@ -512,6 +536,7 @@ func TestRequestShipped(t *testing.T) {
 // taking the label off, which lists it no more, drops it, a round's
 // included; and a GitHub repository's requests are not the source's.
 func TestReadRequestsFromASource(t *testing.T) {
+	t.Parallel()
 	then := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	now := then.Add(time.Hour)
 	item := RequestIssue{Number: 412, Key: "ENG-412", Author: "Ada  Lovelace\n", Title: "Dark theme",
@@ -557,6 +582,7 @@ func TestReadRequestsFromASource(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ReadRequests(tc.known, tc.read, now); !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("ReadRequests =\n%+v\nwant\n%+v", got, tc.want)
 			}
@@ -572,6 +598,7 @@ func TestReadRequestsFromASource(t *testing.T) {
 // TestSettledAnswersOfASource covers #161: a source's settled numbers are
 // its own, whatever a repository's requests hold.
 func TestSettledAnswersOfASource(t *testing.T) {
+	t.Parallel()
 	read := RequestsRead{Source: "product", Mode: RequestsAsk, Accepted: []int32{4, 5, 6}, Declined: []int32{9},
 		Open: []RequestIssue{{Number: 5, Key: "ENG-5"}}}
 	requests := []Request{{Source: "product", Key: "ENG-6", Number: 6}, {Repository: "ada/cel-lens", Number: 4},
@@ -584,6 +611,7 @@ func TestSettledAnswersOfASource(t *testing.T) {
 // TestRequestedLine covers #161: an issue a round files for a request links
 // the request back, for every source, GitHub included.
 func TestRequestedLine(t *testing.T) {
+	t.Parallel()
 	gh := Request{Repository: "ada/cel-lens", Number: 12, URL: "https://github.com/ada/cel-lens/issues/12"}
 	item := Request{Source: "product", Key: "ENG-412", Number: 412, URL: "https://linear.app/acme/issue/ENG-412"}
 	for _, tc := range []struct {

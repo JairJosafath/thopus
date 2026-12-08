@@ -362,6 +362,7 @@ func (g *fakeGit) seed(files map[string]string) (commit, tree string) {
 // SourceTarget method is walked, and each request is a Git Data call or the
 // default branch's.
 func TestGitHubSource(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHub(t)
 	ctx := context.Background()
 	head, headTree := f.git.seed(map[string]string{
@@ -526,6 +527,7 @@ func entryNames(tree ports.GitTree) []string {
 const fakeGitHubRepoID = 4242
 
 func TestGitHubRepository(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHub(t)
 	f.git.seed(map[string]string{"README.md": "the repo"})
 	got, err := g.Repository(context.Background())
@@ -538,6 +540,7 @@ func TestGitHubRepository(t *testing.T) {
 // A renamed repository's old name redirects to it by id, as GitHub's API
 // does: the client follows, and reads the new name and the same id.
 func TestGitHubRepositoryRenamed(t *testing.T) {
+	t.Parallel()
 	token := rand.Text()
 	var paths []string
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -572,6 +575,7 @@ func TestGitHubRepositoryRenamed(t *testing.T) {
 
 // TestGitHubSourcePrivate reads a private repository as private.
 func TestGitHubSourcePrivate(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHub(t)
 	if read, err := g.Repository(context.Background()); err != nil || read.Private {
 		t.Errorf("Repository() of a public repository = %+v, %v; want it public", read, err)
@@ -583,6 +587,7 @@ func TestGitHubSourcePrivate(t *testing.T) {
 }
 
 func TestGitHubSourceAnnotatedTag(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHub(t)
 	head, tree := f.git.seed(map[string]string{"a": "a"})
 	tagSHA := gitHash("tag", []byte("object "+head))
@@ -603,6 +608,7 @@ func TestGitHubSourceAnnotatedTag(t *testing.T) {
 // TestGitHubSourceInputs refuses what can't be a ref or an object before any
 // request is made.
 func TestGitHubSourceInputs(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHub(t)
 	f.git.seed(map[string]string{"a": "a"})
 	ctx := context.Background()
@@ -642,6 +648,7 @@ func (r failingReader) Read([]byte) (int, error) {
 // SourceTooLarge before any request, an unknown one is refused, a file
 // shorter than its size fails, and an empty one is a blob.
 func TestGitHubSourceBlobs(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHub(t)
 	f.git.seed(map[string]string{"a": "a"})
 	ctx := context.Background()
@@ -675,6 +682,7 @@ func TestGitHubSourceBlobs(t *testing.T) {
 // plan's reasons: a protected branch, a blob GitHub finds too large, an empty
 // repository, and those every call shares.
 func TestGitHubSourceFailures(t *testing.T) {
+	t.Parallel()
 	sha := strings.Repeat("a", 40)
 	tests := []struct {
 		name   string
@@ -695,6 +703,7 @@ func TestGitHubSourceFailures(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			f, g := newFakeGitHub(t)
 			f.fail = func(w http.ResponseWriter) { f.reply(w, tt.status, tt.body) }
 			ctx := context.Background()

@@ -27,6 +27,7 @@ import (
 // anywhere else, it is refused, and an Agent that is not external never runs
 // outside.
 func TestExternalRun(t *testing.T) {
+	t.Parallel()
 	every := ExternalAgent{Name: "laptop", External: true,
 		Roles: []Spot{SpotImplementer, SpotSpecWriter, SpotTriager}}
 	implementerOnly := ExternalAgent{Name: "laptop", External: true, Roles: []Spot{SpotImplementer}}
@@ -56,6 +57,7 @@ func TestExternalRun(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			outside, refused := ExternalRun(tt.spot, tt.agent, tt.hasIssue)
 			if outside != tt.outside {
 				t.Errorf("outside = %v, want %v", outside, tt.outside)
@@ -74,6 +76,7 @@ func TestExternalRun(t *testing.T) {
 // Spec Task without a reviewerRef reviews its own work, so it stands in the
 // reviewer's spot as well.
 func TestTaskSpots(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		task TaskWork
@@ -95,6 +98,7 @@ func TestTaskSpots(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := TaskSpots(tt.task); !slices.Equal(got, tt.want) {
 				t.Errorf("TaskSpots = %v, want %v", got, tt.want)
 			}

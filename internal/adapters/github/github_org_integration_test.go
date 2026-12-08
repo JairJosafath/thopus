@@ -185,6 +185,8 @@ func (e orgEnv) host(t *testing.T, secret map[string][]byte) Host {
 // organization. A check is a commit status, which any token may set (a
 // check run only an App may), and the adapter reads both as one list. A
 // release is made as the release run makes one.
+//
+//nolint:paralleltest // the contract suites share one test organization's repositories: they run in turn
 func TestGitHostContractIntegration(t *testing.T) {
 	e := newOrgEnv(t)
 	accounts, cannot := e.accounts()
@@ -286,6 +288,8 @@ func (e orgEnv) accounts() (contract.AccountsEnv, map[string]string) {
 
 // TestIssuesContractIntegration runs the Issues contract on the test
 // organization, the operator's own account the assignee.
+//
+//nolint:paralleltest // the contract suites share one test organization's repositories: they run in turn
 func TestIssuesContractIntegration(t *testing.T) {
 	e := newOrgEnv(t)
 	contract.Issues(t, contract.IssuesEnv{
@@ -303,6 +307,8 @@ const noRunnerLabel = "thopus-contract-no-runner"
 
 // TestCIContractIntegration runs the CI contract on the test organization.
 // The job that sent no log is one queued for a runner nobody has.
+//
+//nolint:paralleltest // the contract suites share one test organization's repositories: they run in turn
 func TestCIContractIntegration(t *testing.T) {
 	e := newOrgEnv(t)
 	contract.CI(t, contract.CIEnv{
@@ -364,6 +370,8 @@ func (e orgEnv) queuedJob(t *testing.T, h ports.GitHost, repo ports.Repository) 
 // TestAgentAccessContractIntegration runs the AgentAccess contract on the
 // test organization, the agents' App the environment names minting the
 // credentials and the pushes going over Git as a sandbox's do.
+//
+//nolint:paralleltest // the contract suites share one test organization's repositories: they run in turn
 func TestAgentAccessContractIntegration(t *testing.T) {
 	e := newOrgEnv(t)
 	id, keyFile := os.Getenv("THOPUS_GITHUB_APP_ID"), os.Getenv("THOPUS_GITHUB_APP_KEY_FILE")
@@ -394,6 +402,8 @@ func TestAgentAccessContractIntegration(t *testing.T) {
 // TestRegistryContractIntegration runs the Registry contract on the test
 // organization: a Go module is served from its repository, whose path it
 // takes, and nothing is uploaded.
+//
+//nolint:paralleltest // the contract suites share one test organization's repositories: they run in turn
 func TestRegistryContractIntegration(t *testing.T) {
 	e := newOrgEnv(t)
 	contract.Registry(t, contract.RegistryEnv{
@@ -415,6 +425,8 @@ const noReceiver = "GitHub delivers only to an address it can reach: THOPUS_GITH
 // organization. Its hook delivers to a listener on THOPUS_GITHUB_HOOK_PORT
 // that the two public bases reach; without them, only the hook's own
 // subtest runs, its URLs on example.com and example.org.
+//
+//nolint:paralleltest // the contract suites share one test organization's repositories: they run in turn
 func TestEventsContractIntegration(t *testing.T) {
 	e := newOrgEnv(t)
 	bases, port := strings.Fields(os.Getenv("THOPUS_GITHUB_HOOK_BASES")), os.Getenv("THOPUS_GITHUB_HOOK_PORT")
@@ -533,6 +545,8 @@ func publicListener(t *testing.T, port string, bases [2]string) func() []contrac
 // organization shows before a person spends a run on it. The suites that
 // need what only a real GitHub does (Actions running a workflow, a
 // release's upload host) run on a real organization alone.
+//
+//nolint:paralleltest // t.Setenv names the fake organization; its last subtest checks what the suites before it left
 func TestOrgHarness82(t *testing.T) {
 	gh := githubtest.New(t, "ada", hostToken)
 	gh.AddOrg("thopus-test")

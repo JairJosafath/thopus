@@ -31,6 +31,7 @@ import (
 )
 
 func TestPackagesOf(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name     string
 		packages *factoryv1beta1.PackagesSpec
@@ -51,6 +52,7 @@ func TestPackagesOf(t *testing.T) {
 			want: ports.Packages{NpmScope: "@acme", PyPIIndex: "https://pypi.example.com/simple"}, npm: "acme-npm", py: "acme-pypi"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			gp := &factoryv1beta1.GitProvider{}
 			gp.Spec.Packages = tt.packages
 			if got := packagesOf(gp); !reflect.DeepEqual(got, tt.want) {
@@ -66,6 +68,7 @@ func TestPackagesOf(t *testing.T) {
 // The Crew publishes with each registry Secret's token, and with none when the
 // Secret or its token key is missing (#1729).
 func TestPackagesWithTokens(t *testing.T) {
+	t.Parallel()
 	secret := func(name string, data map[string]string) *corev1.Secret {
 		s := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "ns", Name: name}, Data: map[string][]byte{}}
 		for k, v := range data {
@@ -88,6 +91,7 @@ func TestPackagesWithTokens(t *testing.T) {
 		{name: "the npm Secret's token on PyPI too", pypi: "acme-npm", want: "npm-publish"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			gp := &factoryv1beta1.GitProvider{ObjectMeta: metav1.ObjectMeta{Namespace: "ns"}}
 			gp.Spec.Packages = &factoryv1beta1.PackagesSpec{NPM: &factoryv1beta1.NpmPackagesSpec{Scope: "@acme"},
 				PyPI: &factoryv1beta1.PyPIPackagesSpec{Index: "https://pypi.example.com/simple"}}

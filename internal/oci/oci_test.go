@@ -211,6 +211,7 @@ func stream(t *testing.T, entries []entry) io.Reader {
 }
 
 func TestPushTwoPlatformIndexFromAStream(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	reg := newRegistry(t, nil)
 	idx := twoPlatforms(t)
@@ -257,6 +258,7 @@ func assertSameIndex(t *testing.T, r Registry, repository string, idx v1.ImageIn
 }
 
 func TestPushRepeatUploadsNoBlob(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	reg := newRegistry(t, nil)
 	entries := layout(t, twoPlatforms(t))
@@ -275,6 +277,7 @@ func TestPushRepeatUploadsNoBlob(t *testing.T) {
 }
 
 func TestPushNeverMovesATag(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	reg := newRegistry(t, nil)
 	entries := layout(t, twoPlatforms(t))
@@ -301,6 +304,7 @@ func TestPushNeverMovesATag(t *testing.T) {
 }
 
 func TestPushRefusesAnInvalidArchive(t *testing.T) {
+	t.Parallel()
 	big := platformImage(t, "amd64", 1024)
 	big = mutate.Annotations(big, map[string]string{"padding": strings.Repeat("x", MaxManifestSize)}).(v1.Image)
 	oversized := addPlatforms(t, big, platformImage(t, "arm64", 1024))
@@ -365,6 +369,7 @@ func TestPushRefusesAnInvalidArchive(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			ctx := context.Background()
 			reg := newRegistry(t, nil)
 			idx := tt.idx
@@ -409,6 +414,7 @@ func corrupt(t *testing.T, entries []entry, h v1.Hash) []entry {
 }
 
 func TestResolveATagAndAMissingTag(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	reg := newRegistry(t, nil)
 	pushed := must(Push(ctx, reg.Registry, "shop/web", "v1.0.0", stream(t, layout(t, twoPlatforms(t)))))
@@ -425,6 +431,7 @@ func TestResolveATagAndAMissingTag(t *testing.T) {
 }
 
 func TestCopyKeepsTheDigestAndTheAttestations(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	from := newRegistry(t, nil)
 	to := newRegistry(t, bearer)
@@ -445,6 +452,7 @@ func TestCopyKeepsTheDigestAndTheAttestations(t *testing.T) {
 // a registry whose tags are immutable takes it, and a tag naming another
 // image is ErrTagTaken with nothing written.
 func TestCopyNeverMovesATag(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	from, to := newRegistry(t, nil), newRegistry(t, nil)
 	first := must(Push(ctx, from.Registry, "shop/web", "v1.0.0", stream(t, layout(t, twoPlatforms(t)))))
@@ -474,6 +482,7 @@ func TestCopyNeverMovesATag(t *testing.T) {
 }
 
 func TestARegistryThatAsksForABearerToken(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	reg := newRegistry(t, bearer)
 	entries := layout(t, twoPlatforms(t))
@@ -491,6 +500,7 @@ func TestARegistryThatAsksForABearerToken(t *testing.T) {
 
 // The root goes up once, under its tag: index, two images, an attestation.
 func TestPushPutsEachManifestOnce(t *testing.T) {
+	t.Parallel()
 	reg := newRegistry(t, nil)
 	must(Push(context.Background(), reg.Registry, "shop/web", "v1.0.0", stream(t, layout(t, twoPlatforms(t)))))
 	if n := reg.puts.Load(); n != 4 {
@@ -500,6 +510,7 @@ func TestPushPutsEachManifestOnce(t *testing.T) {
 
 // BuildKit names the root in index.json once per image name it is given.
 func TestPushTakesARootNamedTwice(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	reg := newRegistry(t, nil)
 	idx := twoPlatforms(t)
@@ -518,6 +529,7 @@ func TestPushTakesARootNamedTwice(t *testing.T) {
 // A stream cut between entries is the reader's error, which a retry may
 // not see, never ErrInvalid.
 func TestPushACutStreamIsNotInvalid(t *testing.T) {
+	t.Parallel()
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
 	for _, e := range layout(t, twoPlatforms(t))[:2] {
@@ -558,6 +570,7 @@ func pushOnly(next http.Handler) http.Handler {
 // refusal naming the read the credential lacks, nothing written: it is no
 // transient failure, as the tag-never-moves rule (#1770) needs the read.
 func TestCopyNamesAMissingReadPermission(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	from, to := newRegistry(t, nil), newRegistry(t, pushOnly)
 	pushed := must(Push(ctx, from.Registry, "shop/web", "v1.0.0", stream(t, layout(t, twoPlatforms(t)))))

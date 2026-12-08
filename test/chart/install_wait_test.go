@@ -37,6 +37,7 @@ import (
 // resources are ready, or would pass its progress deadline before the Job
 // may end. The seed's RUNNER_SECRET is the Secret the shared runners read.
 func TestInstallWaitEndsForTheRunners(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out, err := exec.Command(helm, "template", release, chartDir, "--namespace", releaseNS).Output()
 	if err != nil {

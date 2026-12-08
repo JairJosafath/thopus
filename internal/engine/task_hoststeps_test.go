@@ -67,6 +67,7 @@ func (w *taskWorld) checkingPushedAgain() string {
 // operator runs them: the step is the rerun's, the record waits for their
 // result, and nothing more is due.
 func TestTaskTickRerunsTheChecksOfACommitPushedAgain336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	w.checkingPushedAgain()
 	res := w.tick()
@@ -84,6 +85,7 @@ func TestTaskTickRerunsTheChecksOfACommitPushedAgain336(t *testing.T) {
 // failure read as it stands (a wait that reads the checks at once), and any
 // other check fails the Task at no try, as the operator's rerunChecks did.
 func TestTaskTickReadsAFailureWithNoRunToRunAgain336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	commit := w.checkingPushedAgain()
 	w.g.SetCommitRuns(owner, unit, commit, ports.WorkflowRun{ID: failedRun, Workflow: "ci", Event: "push",
@@ -117,6 +119,7 @@ func TestTaskTickReadsAFailureWithNoRunToRunAgain336(t *testing.T) {
 // and looks again (Recheck), as the Git host runs a run's jobs again only
 // once it ended.
 func TestTaskTickWaitsForTheRunsBeforeARerun336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	commit := w.checkingPushedAgain()
 	// The facts read the run ended; the host has a run at the commit running
@@ -144,8 +147,10 @@ func TestTaskTickWaitsForTheRunsBeforeARerun336(t *testing.T) {
 // engine then ends; else the engine says it on the pull request and hands
 // the issue back.
 func TestTaskTickFailsWhereTheHostRefusesARerun336(t *testing.T) {
+	t.Parallel()
 	for _, words := range []string{"the engine's", "the runtime's"} {
 		t.Run(words, func(t *testing.T) {
+			t.Parallel()
 			w := newTaskWorld(t)
 			ctx := context.Background()
 			w.checkingPushedAgain()
@@ -201,6 +206,7 @@ func TestTaskTickFailsWhereTheHostRefusesARerun336(t *testing.T) {
 // #336: the round's pull request is the runtime's to write where it writes
 // one (Pull): the branch it is opened from, its title and its description.
 func TestTaskTickOpensThePullRequestTheRuntimeWrites336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	var asked []model.TaskFacts
 	w.in.Pull = func(facts model.TaskFacts) engine.PullDraft {
@@ -224,6 +230,7 @@ func TestTaskTickOpensThePullRequestTheRuntimeWrites336(t *testing.T) {
 // #336: a tick given no host reaches it through Host only for a step that
 // needs it, once, and on the repository Host names.
 func TestTaskTickReachesTheHostOnlyForAStepThatNeedsIt336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	ctx := context.Background()
 	reached := 0
@@ -260,6 +267,7 @@ func TestTaskTickReachesTheHostOnlyForAStepThatNeedsIt336(t *testing.T) {
 // agent in the record (AgentBack); once it is due back the turn is offered
 // again, which forgets when.
 func TestTaskTickWaitsForAnUnavailableAgent336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	w.tick()
 	back := w.in.Now.Add(30 * time.Minute).Truncate(time.Second)

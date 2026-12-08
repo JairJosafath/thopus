@@ -73,6 +73,7 @@ var awsFrameworks = []side{
 }
 
 func TestAWSStandardKeepsTSStandardsSharedFiles(t *testing.T) {
+	t.Parallel()
 	ts := make([]Result, 0, len(tsStandardFrameworks))
 	for _, f := range tsStandardFrameworks {
 		_, r := renderCombo(t, f.Side, []side{{model.SideFramework, f.Name}, {model.SideStandard, "ts-standard"}})
@@ -89,6 +90,7 @@ func TestAWSStandardKeepsTSStandardsSharedFiles(t *testing.T) {
 		})
 		for _, s := range awsStandardShared {
 			t.Run(framework+"/"+s.path, func(t *testing.T) {
+				t.Parallel()
 				got, ok := aws.Files[s.path]
 				if !ok {
 					t.Fatalf("aws-standard writes no %s", s.path)
@@ -125,6 +127,7 @@ func TestAWSStandardKeepsTSStandardsSharedFiles(t *testing.T) {
 var awsStandardGoShared = []string{".golangci.yml", "docs/style/go.md"}
 
 func TestAWSStandardKeepsGoStandardsFilesForGo(t *testing.T) {
+	t.Parallel()
 	_, goStd := renderCombo(t, "cli", []side{{model.SideFramework, "go-cli"}, {model.SideStandard, "go-standard"}})
 	_, goAWS := renderCombo(t, model.TypeFunction, []side{
 		{model.SideFramework, "aws-lambda-go"},
@@ -189,6 +192,7 @@ func sharedLines(renders [][]string) []string {
 // SOURCES.md names the ts-standard version its shared files were copied from,
 // and the go-standard version its Go files were.
 func TestAWSStandardNamesTheTSStandardItCopies(t *testing.T) {
+	t.Parallel()
 	src, err := os.ReadFile(filepath.Join(templatesDir, "aws-standard", "docs", "style", "SOURCES.md.tmpl"))
 	if err != nil {
 		t.Fatal(err)
@@ -213,6 +217,7 @@ const (
 // byte and its python.md's general sections, and writes none of them for
 // aws-lambda-ts.
 func TestAWSStandardKeepsPythonStandardsRules(t *testing.T) {
+	t.Parallel()
 	_, py := renderCombo(t, "cli", []side{{model.SideFramework, "python-cli"}, {model.SideStandard, "python-standard"}})
 	_, aws := renderCombo(t, model.TypeFunction, []side{
 		{model.SideFramework, "aws-lambda-py"},
@@ -252,6 +257,7 @@ func TestAWSStandardKeepsPythonStandardsRules(t *testing.T) {
 // SOURCES.md names the python-standard version its Python rules came from:
 // the one templates/versions.txt pins.
 func TestAWSStandardNamesThePythonStandardItCopies(t *testing.T) {
+	t.Parallel()
 	src, err := os.ReadFile(filepath.Join(templatesDir, "aws-standard", "docs", "style", "SOURCES.md.tmpl"))
 	if err != nil {
 		t.Fatal(err)
@@ -277,6 +283,7 @@ func TestAWSStandardNamesThePythonStandardItCopies(t *testing.T) {
 // the three Lambda Frameworks share the digest of the tiers, and only the
 // TypeScript and Python ones have Powertools: there is none for Go.
 func TestAWSStandardWellArchitectedFitsTheLanguage(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		framework string
 		want      []string
@@ -308,6 +315,7 @@ func TestAWSStandardWellArchitectedFitsTheLanguage(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.framework, func(t *testing.T) {
+			t.Parallel()
 			typ := types[c.framework]
 			_, r := renderCombo(t, typ, []side{{model.SideFramework, c.framework}, {model.SideStandard, "aws-standard"}})
 			f, ok := r.Files["docs/well-architected.md"]
@@ -334,8 +342,10 @@ func TestAWSStandardWellArchitectedFitsTheLanguage(t *testing.T) {
 // that the digest no longer leaves to review what a Serverless rule checks
 // (#1112).
 func TestAWSStandardRunsServerlessChecks(t *testing.T) {
+	t.Parallel()
 	for _, fw := range awsFrameworks {
 		t.Run(fw.Name, func(t *testing.T) {
+			t.Parallel()
 			_, r := renderCombo(t, fw.Side, []side{{model.SideFramework, fw.Name}, {model.SideStandard, "aws-standard"}})
 			standard := string(r.Files["infra/standard.ts"].Data)
 			for _, w := range []string{"new ServerlessChecks(app)", "carriesOperations()", "'Serverless-LambdaDLQ'"} {
@@ -385,6 +395,7 @@ func staleFileRule(doc string) string {
 // checks count as CI, and names the review steps the MCP Customs reviews
 // were missing (#282).
 func TestAWSStandardGuidesAgreeOnStaleFiles282(t *testing.T) {
+	t.Parallel()
 	reviewerSays := []string{
 		"## The diff you review", "git diff origin/<base>...HEAD", "stacked pull",
 		"## Which checks count", "workflows/check.yaml", "GitGuardian", "docs/project-notes.md",
@@ -397,6 +408,7 @@ func TestAWSStandardGuidesAgreeOnStaleFiles282(t *testing.T) {
 	}
 	for _, f := range awsFrameworks {
 		t.Run(f.Name, func(t *testing.T) {
+			t.Parallel()
 			r := renderAWS(t, f.Side, f.Name)
 			var want string
 			for _, path := range []string{"AGENTS.md", "docs/agents/implementer.md", "docs/agents/reviewer.md"} {
@@ -486,6 +498,7 @@ func guideSentences(doc string) []string {
 // reviewer guide points there; the pull request template's stack sections
 // apply only when the change touches the stack (#277).
 func TestAWSStandardGuidesHoldWithoutTheOperator277(t *testing.T) {
+	t.Parallel()
 	guideSays := map[string][]string{
 		"AGENTS.md": {
 			"Without thopus's operator nothing moves it",
@@ -531,6 +544,7 @@ func TestAWSStandardGuidesHoldWithoutTheOperator277(t *testing.T) {
 	}
 	for _, f := range awsFrameworks {
 		t.Run(f.Name, func(t *testing.T) {
+			t.Parallel()
 			r := renderAWS(t, f.Side, f.Name)
 			for path, says := range guideSays {
 				doc := string(r.Files[path].Data)
@@ -566,6 +580,7 @@ func TestAWSStandardGuidesHoldWithoutTheOperator277(t *testing.T) {
 // reviewer guide's adversarial section for security code holds code to both
 // and to the domain's common mistakes (#320).
 func TestAWSStandardRulesOnHostsAndFetches320(t *testing.T) {
+	t.Parallel()
 	says := map[string][]string{
 		"AGENTS.md": {
 			"15. **Host names and what tools fetch:**", "lowercased and loses one trailing dot",
@@ -582,6 +597,7 @@ func TestAWSStandardRulesOnHostsAndFetches320(t *testing.T) {
 	}
 	for _, f := range awsFrameworks {
 		t.Run(f.Name, func(t *testing.T) {
+			t.Parallel()
 			r := renderAWS(t, f.Side, f.Name)
 			for path, want := range says {
 				doc := strings.Join(strings.Fields(string(r.Files[path].Data)), " ")
@@ -602,6 +618,7 @@ func TestAWSStandardRulesOnHostsAndFetches320(t *testing.T) {
 // (#283). The construct's behaviour is tested by infra/standard.test.ts in
 // every AWS combo of make test-templates.
 func TestAWSStandardEmptiesDevelopmentBuckets283(t *testing.T) {
+	t.Parallel()
 	says := map[string][]string{
 		"infra/standard.ts": {
 			"export class BucketEmptier extends Construct", "emptyOnDelete(bucket: Bucket): void",
@@ -621,6 +638,7 @@ func TestAWSStandardEmptiesDevelopmentBuckets283(t *testing.T) {
 	}
 	for _, f := range awsFrameworks {
 		t.Run(f.Name, func(t *testing.T) {
+			t.Parallel()
 			r := renderAWS(t, f.Side, f.Name)
 			for path, want := range says {
 				doc := strings.Join(strings.Fields(string(r.Files[path].Data)), " ")
@@ -642,6 +660,7 @@ func TestAWSStandardEmptiesDevelopmentBuckets283(t *testing.T) {
 // Framework's does (#275). infra/standard.test.ts tests the grant in every
 // AWS combo of make test-templates.
 func TestAWSStandardKnowsDurableFunctions275(t *testing.T) {
+	t.Parallel()
 	everywhere := map[string][]string{
 		"infra/standard.ts": {
 			"export function grantDurableExecution(fn: LambdaFunction): Policy",
@@ -664,6 +683,7 @@ func TestAWSStandardKnowsDurableFunctions275(t *testing.T) {
 	}
 	for _, f := range awsFrameworks {
 		t.Run(f.Name, func(t *testing.T) {
+			t.Parallel()
 			r := renderAWS(t, f.Side, f.Name)
 			lambda := !slices.Contains([]string{"aws-fargate-ts", "aws-ec2-ts", "aws-static-site-ts"}, f.Name)
 			check := func(says map[string][]string, want bool) {
@@ -691,10 +711,12 @@ func TestAWSStandardKnowsDurableFunctions275(t *testing.T) {
 // aws-lambda-go: a build-tagged set, a root set with THOPUS_TEST_ROOT=1, a
 // glob left unexpanded and a failing set stopping make.
 func TestAWSStandardRunsDeclaredAndRootTestSets303(t *testing.T) {
+	t.Parallel()
 	for _, f := range awsFrameworks {
 		for _, ciName := range model.CINames() {
 			for _, checks := range []string{"", "BeforeRelease"} {
 				t.Run(f.Name+"/"+ciName+"/"+checks, func(t *testing.T) {
+					t.Parallel()
 					in, layers := loadCombo(t, f.Side, []side{
 						{model.SideFramework, f.Name},
 						{model.SideStandard, "aws-standard"},

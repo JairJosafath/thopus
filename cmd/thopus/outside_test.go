@@ -96,6 +96,7 @@ func (w *leadWorld) comments(t *testing.T, task string) []string {
 // posts one marker and holds for the offer's lease; done names the pushed
 // head, and refuses a commit that is not it.
 func TestOutsideClient310(t *testing.T) {
+	t.Parallel()
 	w := outsideWorld(t)
 	ctx := context.Background()
 	ready := model.IssueTaskName("orders-api", w.issue, 0)
@@ -222,6 +223,7 @@ func (w *leadWorld) checkDone(t *testing.T, ours string) {
 // on main with no branch made, and done posts the decision in its text
 // and names no commit.
 func TestOutsideTriage311(t *testing.T) {
+	t.Parallel()
 	w := outsideWorld(t)
 	ctx := context.Background()
 	issue := w.g.AddIssue(w.owner, "orders-api", "Export orders", "As CSV.", []string{model.LabelProposed})
@@ -264,6 +266,7 @@ func TestOutsideTriage311(t *testing.T) {
 
 // #310: the MCP tools answer the operator's offer as the commands do.
 func TestOutsideTools310(t *testing.T) {
+	t.Parallel()
 	w := outsideWorld(t)
 	ours := w.offerAs(t, outsideOperator, outsideAccount, "Ship orders")
 	s := mcpClient(t, w.d, w.dir)

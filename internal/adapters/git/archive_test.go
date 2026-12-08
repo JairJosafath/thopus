@@ -73,6 +73,7 @@ func archive(t *testing.T, entries ...entry) []*zip.File {
 // a path git can't hold fail the read; fn's error stops it and comes back as
 // it is.
 func TestReadArchive(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	files := archive(t,
 		entry{name: "acme-app-0123abc/"},
@@ -129,6 +130,7 @@ func TestReadArchive(t *testing.T) {
 			"has a path git can't hold"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			err := ReadArchive(ctx, tt.in, func(ports.SourceFile, io.Reader) error { return nil })
 			if !errors.Is(err, ErrArchive) || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("ReadArchive() = %v, want ErrArchive saying %q", err, tt.want)

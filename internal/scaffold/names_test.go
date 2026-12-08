@@ -29,6 +29,7 @@ import (
 // file is .thopus.yaml, a template's inputs sit under .thopus/ and are never
 // copied, the commit is thopus's, and the fence protects the identity file.
 func TestWritesThopusNames(t *testing.T) {
+	t.Parallel()
 	res, err := Build(ordersAPI, webshopLayers(), Options{})
 	if err != nil {
 		t.Fatalf("Build() error = %v", err)

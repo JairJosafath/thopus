@@ -37,6 +37,7 @@ import (
 // content, and fails on a submodule. The repository is pushed with the git command, as the factory's own
 // writes can't make a symlink. Like TestGiteaIntegration.
 func TestGiteaSourceIntegration(t *testing.T) {
+	t.Parallel()
 	base := os.Getenv("THOPUS_GITEA_URL")
 	if base == "" {
 		t.Skip("THOPUS_GITEA_URL not set")

@@ -18,6 +18,8 @@ linters:
     - modernize
     - misspell
     - nakedret
+    # Every test runs in parallel; one that must not says why (#537).
+    - paralleltest
     - prealloc
     - revive
     - staticcheck
@@ -377,6 +379,12 @@ linters:
       - linters:
           - gosec
         path: _test\.go
+      # The runner, the model proxy and hack/ are protected paths of the
+      # factory-self Standard: their tests go parallel in a change of the
+      # owner's, not an agent's (#537).
+      - linters:
+          - paralleltest
+        path: ^(internal/agentrunner|internal/modelproxy|hack)/
     paths:
       - third_party$
       - builtin$

@@ -28,6 +28,7 @@ import (
 // UNLICENSED, npm's word for "no license granted", when none is set. They
 // said UNLICENSED whatever the Project chose, beside an MIT LICENSE.
 func TestNodeManifestsNameTheScaffoldsLicense(t *testing.T) {
+	t.Parallel()
 	withManifest, err := filepath.Glob(filepath.Join(templatesDir, "*", "package.json.tmpl"))
 	if err != nil {
 		t.Fatal(err)
@@ -66,6 +67,7 @@ func TestNodeManifestsNameTheScaffoldsLicense(t *testing.T) {
 				covered = append(covered, in.Framework)
 			}
 			t.Run(combo.name+"/"+l.name, func(t *testing.T) {
+				t.Parallel()
 				var pkg struct {
 					License string `json:"license"`
 				}

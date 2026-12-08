@@ -28,6 +28,7 @@ import (
 // TestEventsContract runs the Events contract suite on the fake, whose
 // deliveries arrive in its outbox.
 func TestEventsContract(t *testing.T) {
+	t.Parallel()
 	g := fake.New()
 	owners := 0
 	owner := func(h ports.GitHost) string { return h.Repository("any").Owner }

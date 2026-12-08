@@ -28,6 +28,7 @@ import (
 )
 
 func TestStoryObjectWritesOnlyThePlannedOperations(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name string
 		in   *model.OperationsChoices
@@ -41,6 +42,7 @@ func TestStoryObjectWritesOnlyThePlannedOperations(t *testing.T) {
 				Alerts: &factoryv1beta1.OperationsAlerts{Email: "a@b.io"}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			obj, err := modelfacts.StoryObject("shop", "core", model.PlanObject{Kind: model.KindUnit, Name: "api",
 				Operations: tt.in})
 			if err != nil {
@@ -58,6 +60,7 @@ func TestStoryObjectWritesOnlyThePlannedOperations(t *testing.T) {
 // the Unit it was: thopus plan and the Problem round write and read the
 // Units through these two functions.
 func TestStoryObjectsReadBackStoryObject293(t *testing.T) {
+	t.Parallel()
 	objects := []model.PlanObject{
 		{Kind: model.KindUnit, Name: "web", Problem: "core", Type: model.TypeStaticSite,
 			GitProvider: "forge", Framework: "astro", Standard: "ts", Checks: model.ChecksBeforeRelease,
@@ -93,6 +96,7 @@ func TestStoryObjectsReadBackStoryObject293(t *testing.T) {
 // connectorRefs and uses a plan grows; a Unit's adopt, license,
 // checkCommand, deploy and operations stay as they are.
 func TestCopyStoryTextKeepsWhatAPlanCantWrite293(t *testing.T) {
+	t.Parallel()
 	ops := &factoryv1beta1.OperationsSpec{Alerts: &factoryv1beta1.OperationsAlerts{Email: "ops@shop.io"}}
 	existing := &factoryv1beta1.Unit{Spec: factoryv1beta1.UnitSpec{DisplayName: "Web", Description: "old",
 		Adopt: true, License: "MIT", CheckCommand: "make check", Checks: factoryv1beta1.ChecksMode(model.ChecksEveryChange),

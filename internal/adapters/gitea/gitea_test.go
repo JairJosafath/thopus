@@ -60,8 +60,10 @@ func fakeGitea(t *testing.T, token string, createStatus int, createBody string) 
 }
 
 func TestEnsureRepository(t *testing.T) {
+	t.Parallel()
 	for _, status := range []int{http.StatusCreated, http.StatusConflict} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
+			t.Parallel()
 			token := rand.Text()
 			srv, calls := fakeGitea(t, token, status, `{}`)
 			p, err := Client{}.Provider(ports.Config{URL: srv.URL + "/", Owner: "webshop", Credentials: ports.Credentials{Token: token}})
@@ -83,6 +85,7 @@ func TestEnsureRepository(t *testing.T) {
 }
 
 func TestEnsureRepositoryErrors(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		status int
 		body   string
@@ -94,6 +97,7 @@ func TestEnsureRepositoryErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(http.StatusText(tt.status), func(t *testing.T) {
+			t.Parallel()
 			token := rand.Text()
 			srv, _ := fakeGitea(t, token, tt.status, tt.body)
 			p, err := Client{}.Provider(ports.Config{URL: srv.URL, Owner: "webshop", Credentials: ports.Credentials{Token: token}})
@@ -109,6 +113,7 @@ func TestEnsureRepositoryErrors(t *testing.T) {
 }
 
 func TestProviderConfig(t *testing.T) {
+	t.Parallel()
 	if _, err := (Client{}).Provider(ports.Config{Kind: "github", URL: "https://github.com", Owner: "x"}); err == nil {
 		t.Error("an unsupported provider was accepted")
 	}
@@ -121,6 +126,7 @@ func TestProviderConfig(t *testing.T) {
 }
 
 func TestRepositoryGoProxy(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ url, want string }{
 		{"http://gitea.gitea.svc.cluster.local:3000", "http://gitea.gitea.svc.cluster.local:3000/api/packages/apps/go"},
 		{"https://git.example.com/gitea/", "https://git.example.com/gitea/api/packages/apps/go"},

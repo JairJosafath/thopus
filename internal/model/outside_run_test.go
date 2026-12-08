@@ -27,6 +27,7 @@ import (
 // administers the repository, and one that writes it some way the factory
 // did not give. Write access the operator gave is the account's to keep.
 func TestOutsideAccountRefusals308(t *testing.T) {
+	t.Parallel()
 	laptop := OutsideAccount{Agent: "laptop", Account: "outside-dev"}
 	for _, tc := range []struct {
 		name    string
@@ -43,6 +44,7 @@ func TestOutsideAccountRefusals308(t *testing.T) {
 			[]OutsideAccount{laptop, {Agent: "cloud", Account: "OUTSIDE-DEV"}}, ReasonAccountInUse},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			reason, message := AccountClaimed(tc.account, "thopus", "webshop", tc.others)
 			if reason != tc.want || (reason != "" && !strings.Contains(message, tc.account.Account)) {
 				t.Errorf("AccountClaimed = %q, %q; want %q naming the account", reason, message, tc.want)
@@ -71,6 +73,7 @@ func TestOutsideAccountRefusals308(t *testing.T) {
 // #308: an external Agent's account is one of the factory's, so its review
 // is no person's (decision 8); an empty operator names nobody.
 func TestFactoryAccountOutside308(t *testing.T) {
+	t.Parallel()
 	if !FactoryAccount("Outside-Dev", "thopus", "webshop", "outside-dev") {
 		t.Error("#308 an external Agent's account is not the factory's")
 	}
@@ -85,6 +88,7 @@ func TestFactoryAccountOutside308(t *testing.T) {
 // #308: the operator's offer names its turn, so a turn offered again after
 // an ended run is a run of its own, and a client of #310 still reads it.
 func TestOutsideTurnMarker308(t *testing.T) {
+	t.Parallel()
 	line, err := OutsideTurnMarker("web-12", 1, "web-12-r1-implement-x1", RoleImplementer, "claude", runAgent,
 		30*time.Minute, 2*time.Minute)
 	if err != nil {
@@ -104,6 +108,7 @@ func TestOutsideTurnMarker308(t *testing.T) {
 // #308: the loss line is the table's words in order, and the wait says what
 // the markers say.
 func TestOutsideWords308(t *testing.T) {
+	t.Parallel()
 	if got, want := OutsideLossLine(), "Outside the cluster: NoFence, OwnModelCredential, NoCheckpoint, "+
 		"CostUnreported, OwnCredential, OfferIsAComment."; got != want {
 		t.Errorf("#308 OutsideLossLine = %q, want %q", got, want)

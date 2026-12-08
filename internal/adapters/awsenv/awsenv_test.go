@@ -143,6 +143,7 @@ func (w *world) get(t *testing.T, env ports.Environment, id string) ports.Lease 
 // it runs and thopus-env answers, Failed once it stopped; Return terminates
 // it, and Leases finds the environment's machines by tag.
 func TestTestEnvironmentsContract(t *testing.T) {
+	t.Parallel()
 	w := newWorld()
 	contract.TestEnvironments(t, contract.TestEnvironmentsEnv{
 		Provider:    w.p,
@@ -172,6 +173,7 @@ func launchInput(t *testing.T) (ports.LeaseRequest, *ec2.RunInstancesInput) {
 // tags, no IPv6, until the provider turns it off; shutting down terminates
 // it.
 func TestLaunchInputIsFenced(t *testing.T) {
+	t.Parallel()
 	_, in := launchInput(t)
 	if in.IamInstanceProfile != nil {
 		t.Errorf("IamInstanceProfile %+v, want none: the machine gets no role", in.IamInstanceProfile)
@@ -214,6 +216,7 @@ func TestLaunchInputIsFenced(t *testing.T) {
 // thopus-env serves with; the user data holds the lease's token and none of
 // the credential (T9, T11).
 func TestLaunchInputTagsTheLease(t *testing.T) {
+	t.Parallel()
 	req, in := launchInput(t)
 	env := req.Env
 	pin, _ := model.TestEnvKeyPin(req.Token)
@@ -249,6 +252,7 @@ func TestLaunchInputTagsTheLease(t *testing.T) {
 // (step 9: shasum, launchd and a work folder off the read-only root); it
 // takes no address the shell could read as more than one (T11).
 func TestUserData(t *testing.T) {
+	t.Parallel()
 	token := rand.Text()
 	script, err := UserData(toolsURL, token, 44*time.Minute+30*time.Second)
 	if err != nil {
@@ -331,6 +335,7 @@ func TestUserData(t *testing.T) {
 // addresses, out; the new group's allow-all egress revoked. A rule added by
 // hand is revoked on the next launch (T5).
 func TestSecurityGroupIsTheFence(t *testing.T) {
+	t.Parallel()
 	w := newWorld()
 	env := w.gpu()
 	w.lease(t, request(env, "add-shadows-r1-implement"))
@@ -394,6 +399,7 @@ func sameRules(a, b []rule) bool {
 // lease's key, and the lease is Ready only once that applied: no run reaches
 // a machine whose metadata service is on (T5).
 func TestMetadataServiceIsOffBeforeReady(t *testing.T) {
+	t.Parallel()
 	w := newWorld()
 	env := w.gpu()
 	req := request(env, "add-shadows-r1-implement")
@@ -446,6 +452,7 @@ func TestMetadataServiceIsOffBeforeReady(t *testing.T) {
 // A lease costs the price it was launched at for the time it has run, a
 // minute at least; the Price List is read once per type (T10).
 func TestCostAccruesByTime(t *testing.T) {
+	t.Parallel()
 	w := newWorld()
 	env := w.gpu()
 	req := request(env, "add-shadows-r1-implement")
@@ -476,6 +483,7 @@ func TestCostAccruesByTime(t *testing.T) {
 // lacks a key is refused before any machine starts (T9); an AWS that can't
 // be reached is unreachable.
 func TestCredentials(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld()
 	good := w.gpu()
@@ -498,6 +506,7 @@ func TestCredentials(t *testing.T) {
 		{"a Secret without secretAccessKey", noSecret, "lacks secretAccessKey"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			err := w.p.CheckCredentials(ctx, tt.env)
 			if !errors.Is(err, ports.ErrCredentialRefused) || !strings.Contains(err.Error(), tt.says) {
 				t.Errorf("CheckCredentials = %v, want refused, saying %q", err, tt.says)
@@ -513,19 +522,24 @@ func TestCredentials(t *testing.T) {
 			}
 		})
 	}
-	if n := w.aws.count("RunInstances"); n != 0 {
-		t.Errorf("RunInstances called %d times with a refused credential", n)
-	}
-	w.aws.down = true
-	if err := w.p.CheckCredentials(ctx, good); !errors.Is(err, ports.ErrUnreachable) {
-		t.Errorf("CheckCredentials with AWS down = %v, want unreachable", err)
-	}
+	// The subtests run in parallel, after this function returns: what they
+	// leave is checked once they all ended.
+	t.Cleanup(func() {
+		if n := w.aws.count("RunInstances"); n != 0 {
+			t.Errorf("RunInstances called %d times with a refused credential", n)
+		}
+		w.aws.down = true
+		if err := w.p.CheckCredentials(ctx, good); !errors.Is(err, ports.ErrUnreachable) {
+			t.Errorf("CheckCredentials with AWS down = %v, want unreachable", err)
+		}
+	})
 }
 
 // After a restart the operator finds its machines by their tags; a second
 // machine of one lease, which a lost RunInstances answer would leave, is
 // terminated (T11).
 func TestLeasesFindsMachinesByTag(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld()
 	env := w.gpu()
@@ -565,6 +579,7 @@ func TestLeasesFindsMachinesByTag(t *testing.T) {
 // A launch AWS refuses on its own grounds, such as no capacity, is a Failed
 // lease with AWS's message, which the run waits on and takes again.
 func TestLaunchFailureIsAFailedLease(t *testing.T) {
+	t.Parallel()
 	w := newWorld()
 	env := w.gpu()
 	w.aws.launchError = apiErr("InsufficientInstanceCapacity",
@@ -582,6 +597,7 @@ func TestLaunchFailureIsAFailedLease(t *testing.T) {
 // A machine past its lease's deadline is Failed; it shuts itself down then
 // too, which terminates it.
 func TestPastTheDeadline(t *testing.T) {
+	t.Parallel()
 	w := newWorld()
 	env := w.gpu()
 	req := request(env, "add-shadows-r1-implement")
@@ -599,6 +615,7 @@ func TestPastTheDeadline(t *testing.T) {
 // Release deletes the environment's security group once no machine is in
 // it; while one shuts down AWS refuses, and Release is asked again.
 func TestReleaseDeletesTheGroup(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld()
 	env := w.gpu()
@@ -626,6 +643,7 @@ func TestReleaseDeletesTheGroup(t *testing.T) {
 
 // What a machine says of its lease.
 func TestLeaseOf(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 11, 6, 10, 0, 0, 0, time.UTC)
 	on := &types.InstanceMetadataOptionsResponse{HttpEndpoint: types.InstanceMetadataEndpointStateEnabled,
 		State: types.InstanceMetadataOptionsStateApplied}
@@ -659,6 +677,7 @@ func TestLeaseOf(t *testing.T) {
 		{name: "shutting down", state: types.InstanceStateNameShuttingDown, want: model.LeaseEnded},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			deadline := tt.deadline
 			if deadline == "" {
 				deadline = "2026-11-06T12:00:00Z"
@@ -684,6 +703,7 @@ func TestLeaseOf(t *testing.T) {
 
 // The Price List's on-demand price, in millionths of a dollar, rounded up.
 func TestOnDemandHourly(t *testing.T) {
+	t.Parallel()
 	got, err := onDemandHourly(priceList(gpuType, gpuPrice))
 	if err != nil || got != 1_006_000 {
 		t.Errorf("onDemandHourly = %d, %v; want 1006000", got, err)
@@ -710,6 +730,7 @@ func TestOnDemandHourly(t *testing.T) {
 // The probe takes an answer only from the lease's own thopus-env: the
 // certificate its token makes, whatever address it answers on.
 func TestPinnedProbe(t *testing.T) {
+	t.Parallel()
 	token := rand.Text()
 	serve := func(t *testing.T, token string) string {
 		t.Helper()
@@ -789,6 +810,7 @@ func TestPinnedProbe(t *testing.T) {
 // The Price List answers in us-east-1 for every region: the SDK's clients
 // ask it there, and EC2 in the environment's region.
 func TestAWSClientsAskThePriceListInUSEast1(t *testing.T) {
+	t.Parallel()
 	c := AWSClients(aws.Config{Region: region})
 	if got := c.Pricing.(*pricing.Client).Options().Region; got != pricingRegion {
 		t.Errorf("the Price List's region %q, want %q", got, pricingRegion)

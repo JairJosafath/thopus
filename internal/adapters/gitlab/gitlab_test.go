@@ -51,6 +51,7 @@ func gitlabReason(t *testing.T, err error, reason string) *ports.ReleaseError {
 // TestGitLabSequence drives the client against the fake through a release's
 // whole ship: read, upload, replace, release, and the refusals.
 func TestGitLabSequence(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	srv := gitlabtest.New(t)
 	fp := srv.AddProject("shop/sub/web", "tok")
@@ -208,6 +209,7 @@ func gitlabRefusals(t *testing.T, srv *gitlabtest.Server, gl gitlab.GitLabProjec
 }
 
 func TestGitLabConfig(t *testing.T) {
+	t.Parallel()
 	for _, cfg := range []gitlab.GitLabConfig{
 		{Project: "web", Token: "t"},
 		{Project: "group/", Token: "t"},
@@ -229,6 +231,7 @@ func TestGitLabConfig(t *testing.T) {
 // pass, an object message reads as its fields, and a 404 under a relative URL
 // root still knows the project.
 func TestGitLabFailures(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	cases := []struct {
 		status int
@@ -271,6 +274,7 @@ func TestGitLabFailures(t *testing.T) {
 // with no PAT record): Unauthorized, so Check refuses the credential
 // (docs/plans/done/gitlab-deploy.md, Decision 2).
 func TestGitLabTokenNotFound(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		_, _ = w.Write([]byte(`{"message":"404 Not Found"}`))
@@ -296,6 +300,7 @@ type countingCloser struct {
 func (c *countingCloser) Close() error { c.closes++; return nil }
 
 func TestGitLabUploadEmptyFile(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	srv := gitlabtest.New(t)
 	fp := srv.AddProject("shop/web", "tok")
@@ -318,6 +323,7 @@ func TestGitLabUploadEmptyFile(t *testing.T) {
 // TestGitLabHosts: the API base is the model's rule, so a url with spaces or
 // a trailing slash reads the same as the links Ship writes.
 func TestGitLabHosts(t *testing.T) {
+	t.Parallel()
 	var path string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path = r.URL.EscapedPath()
@@ -336,6 +342,7 @@ func TestGitLabHosts(t *testing.T) {
 // TestGitLabSource drives the source calls against the fake: the branch's
 // head, a commit through the Commits API, the tree it leaves, and its tag.
 func TestGitLabSource(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	srv := gitlabtest.New(t)
 	fp := srv.AddProject("shop/web", "tok")

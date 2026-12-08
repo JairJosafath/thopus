@@ -25,6 +25,7 @@ import (
 // and AgentSpec has a row is internal/nocluster's test, which sees the API
 // (TestEveryFieldHasARow333).
 func TestFieldRows333(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		field, crew, agent string
 	}{
@@ -53,6 +54,7 @@ func TestFieldRows333(t *testing.T) {
 
 // #333: what each runtime says of a Crew and its Agents.
 func TestNotHonoured333(t *testing.T) {
+	t.Parallel()
 	crew := CrewSetup{Name: "orders", Fields: []string{"unitRef", "implementer", "reviewer", "schedules",
 		"verifier", "parallel", "taskBudgetUSD", "approval"},
 		Agents: []AgentSetup{
@@ -79,6 +81,7 @@ func TestNotHonoured333(t *testing.T) {
 		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NotHonoured(crew, tt.caps)
 			for i := range got {
 				if got[i].Says == "" {
@@ -102,6 +105,7 @@ func TestNotHonoured333(t *testing.T) {
 
 // #333: a note as thopus status prints it.
 func TestFieldNoteLine333(t *testing.T) {
+	t.Parallel()
 	got := FieldNoteLine(FieldNote{Object: "Agent reviewer", Field: "spec.image", Reason: ReasonNoSandbox,
 		Says: "no sandbox"})
 	if want := "Agent reviewer: spec.image: NoSandbox: no sandbox"; got != want {

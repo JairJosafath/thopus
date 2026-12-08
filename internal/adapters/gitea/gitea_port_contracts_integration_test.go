@@ -77,6 +77,7 @@ func (e contractEnv) provider(t *testing.T) ports.Provider {
 }
 
 func TestIssuesContractIntegration(t *testing.T) {
+	t.Parallel()
 	e := newContractEnv(t)
 	contract.Issues(t, contract.IssuesEnv{
 		New: func(t *testing.T) (ports.GitHost, ports.Issues) {
@@ -90,6 +91,7 @@ func TestIssuesContractIntegration(t *testing.T) {
 // #335: the issue comments the lead runtime's markers are, as Gitea
 // stamps them.
 func TestIssueCommentsContractIntegration(t *testing.T) {
+	t.Parallel()
 	e := newContractEnv(t)
 	contract.IssueComments(t, contract.IssueCommentsEnv{
 		New: func(t *testing.T) (ports.GitHost, ports.Issues) {
@@ -104,6 +106,7 @@ func TestIssueCommentsContractIntegration(t *testing.T) {
 const contractRunnerLabel = "thopus-contract"
 
 func TestCIContractIntegration(t *testing.T) {
+	t.Parallel()
 	e := newContractEnv(t)
 	contract.CI(t, contract.CIEnv{
 		New: func(t *testing.T) (ports.GitHost, ports.CI) {
@@ -192,6 +195,7 @@ func TestCIContractIntegration(t *testing.T) {
 }
 
 func TestAgentAccessContractIntegration(t *testing.T) {
+	t.Parallel()
 	e := newContractEnv(t)
 	contract.AgentAccess(t, contract.AgentAccessEnv{
 		New: func(t *testing.T) (ports.GitHost, ports.AgentAccess) {
@@ -216,6 +220,7 @@ func TestAgentAccessContractIntegration(t *testing.T) {
 }
 
 func TestRegistryContractIntegration(t *testing.T) {
+	t.Parallel()
 	e := newContractEnv(t)
 	contract.Registry(t, contract.RegistryEnv{
 		New: func(t *testing.T) (ports.GitHost, ports.Registry) {
@@ -240,6 +245,7 @@ func TestRegistryContractIntegration(t *testing.T) {
 // #269: Gitea holds a project without a cluster: it passes
 // contract.NoCluster, each subtest in an organization of its own.
 func TestNoClusterContractIntegration(t *testing.T) {
+	t.Parallel()
 	e := newContractEnv(t)
 	contract.NoCluster(t, contract.NoClusterEnv{
 		New: func(t *testing.T) contract.NoClusterHost {

@@ -131,6 +131,7 @@ func merged(name string, pr int32) *factoryv1beta1.Task {
 // The updates room batches its news into one message per digestMinutes,
 // and a restart posts none of it again.
 func TestDigestBatchesUpdates(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t, merged("old", 1))
 	if err := w.pass(w.thopusChat()); err != nil {
 		t.Fatal(err)
@@ -180,6 +181,7 @@ func TestDigestBatchesUpdates(t *testing.T) {
 // to try again with backoff; the other rooms' news goes out, and the failed
 // post goes out once the room is back.
 func TestMissingRoomIsRetried(t *testing.T) {
+	t.Parallel()
 	failed := &factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "api-6"},
 		Spec:   factoryv1beta1.TaskSpec{Kind: factoryv1beta1.TaskImplement, Issue: 6},
 		Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskFailed}}
@@ -209,6 +211,7 @@ func TestMissingRoomIsRetried(t *testing.T) {
 
 // A Chat whose rooms the operator hasn't made is left for later.
 func TestChatNotReadyWaits(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.chat.Status.Conditions[0].Status = metav1.ConditionFalse
 	if err := w.kube.Update(context.Background(), w.chat); err != nil {
@@ -228,6 +231,7 @@ func TestChatNotReadyWaits(t *testing.T) {
 // With the UI's address, a post links to its object's page in the UI, in the
 // Chat's namespace; the formatted body carries it as a link.
 func TestPostsLinkToTheUI(t *testing.T) {
+	t.Parallel()
 	failed := &factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "api-6"},
 		Spec:   factoryv1beta1.TaskSpec{Kind: factoryv1beta1.TaskImplement, Issue: 6},
 		Status: factoryv1beta1.TaskStatus{Phase: factoryv1beta1.TaskFailed}}

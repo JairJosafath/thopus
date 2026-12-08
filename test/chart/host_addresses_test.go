@@ -38,6 +38,7 @@ var hostAddresses = []struct{ value, flag, def string }{
 // TestHostAddressesDefaultToTheFlags: the default chart gives the operator
 // each address, the one its flag defaults to, whether or not chat is on.
 func TestHostAddressesDefaultToTheFlags(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	for _, sets := range [][]string{nil, {chatOn}} {
 		out := mustRender(t, helm, sets...)
@@ -52,6 +53,7 @@ func TestHostAddressesDefaultToTheFlags(t *testing.T) {
 // TestHostAddressesAreSettings: each value sets its flag, and an empty one
 // leaves the flag out, so the operator's own default holds.
 func TestHostAddressesAreSettings(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	for _, h := range hostAddresses {
 		url := "https://proxy.example.com/" + strings.Split(h.value, ".")[1]
@@ -69,6 +71,7 @@ func TestHostAddressesAreSettings(t *testing.T) {
 // TestHostAddressesRefuse: an address the operator would refuse fails the
 // render, and Jira's token never goes over http.
 func TestHostAddressesRefuse(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	for _, set := range []string{
 		"chat.slack.apiURL=slack.com/api",

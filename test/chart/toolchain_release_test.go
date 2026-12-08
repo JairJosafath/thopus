@@ -30,6 +30,7 @@ import (
 // chart's own (#284): the release script bumps both at once, so one that lags
 // was moved by hand, and one ahead names images not published yet.
 func TestToolchainReleaseIsPublished263(t *testing.T) {
+	t.Parallel()
 	chart, err := os.ReadFile(filepath.Join("..", "..", "dist", "chart", "Chart.yaml"))
 	if err != nil {
 		t.Fatal(err)

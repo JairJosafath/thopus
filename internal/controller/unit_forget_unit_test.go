@@ -32,6 +32,7 @@ import (
 // #1571: a Unit that is being deleted leaves nothing behind in the
 // reconciler's per-UID maps; another Unit's entries stay.
 func TestReconcilingADeletedUnitForgetsItsEntries(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	now := metav1.Now()
 	unit := &factoryv1beta1.Unit{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "orders-api",
@@ -83,6 +84,7 @@ func TestReconcilingADeletedUnitForgetsItsEntries(t *testing.T) {
 // next reconcile, whose Get is NotFound with no UID; the reconciler still
 // forgets its entries, and another Unit's stay.
 func TestReconcilingAUnitGoneWithoutAFinalizerForgetsItsEntries(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	unit := &factoryv1beta1.Unit{ObjectMeta: metav1.ObjectMeta{Namespace: "apps", Name: "orders-api",
 		UID: types.UID("uid-orders")}}

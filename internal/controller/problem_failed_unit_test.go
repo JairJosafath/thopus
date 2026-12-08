@@ -27,6 +27,7 @@ import (
 
 // A Task that failed Blocked lists its issue as kind blocked (#492).
 func TestIssueTasksMarksBlocked(t *testing.T) {
+	t.Parallel()
 	task := func(name string, phase factoryv1beta1.TaskPhase, reason string) factoryv1beta1.Task {
 		tk := factoryv1beta1.Task{ObjectMeta: metav1.ObjectMeta{Name: name}}
 		tk.Spec.Issue, tk.Spec.UnitRef.Name = 1, "cli"

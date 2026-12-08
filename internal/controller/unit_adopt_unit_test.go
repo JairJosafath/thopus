@@ -32,6 +32,7 @@ import (
 // stays. The adoption's patch reads the Unit back, status included; a
 // status computed from the first read would patch the newer one away.
 func TestAdoptingAUnitKeepsAStatusWrittenSinceTheRead(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	system := newHandProblem("apps", "shop")
 	// The reconcile finds no GitProvider: it writes Pending and stops.

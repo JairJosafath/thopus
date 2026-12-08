@@ -87,6 +87,7 @@ func served(t *testing.T, w *WebhookCert) *x509.Certificate {
 // there is none, reuses it while it has over 30 days left, and re-issues it
 // under the same CA when it doesn't.
 func TestWebhookCertIssuesReusesAndReissues(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	now := webhookCertStart
 	c := fake.NewClientBuilder().WithScheme(webhookCertScheme(t)).Build()
@@ -160,6 +161,7 @@ func TestWebhookCertIssuesReusesAndReissues(t *testing.T) {
 // #1614: a certificate for another Service is re-issued, and a replica that
 // loses the race to create the Secret serves the winner's.
 func TestWebhookCertReissuesForAnotherHostAndTakesTheFirstReplicas(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	now := webhookCertStart
 	c := fake.NewClientBuilder().WithScheme(webhookCertScheme(t)).Build()
@@ -204,6 +206,7 @@ func TestWebhookCertReissuesForAnotherHostAndTakesTheFirstReplicas(t *testing.T)
 // strategy None is left alone, since the API server refuses a webhook stanza
 // beside it.
 func TestWebhookCertPatchesTheCAIntoWebhookCRDs(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	now := webhookCertStart
 	webhookCRD := &apiextensionsv1.CustomResourceDefinition{}
@@ -250,6 +253,7 @@ func TestWebhookCertPatchesTheCAIntoWebhookCRDs(t *testing.T) {
 // conversion hooks and their check here: a hooked kind needs the mark too,
 // since strategy None runs no hook.
 func TestConversionMarkFollowsTheShapes(t *testing.T) {
+	t.Parallel()
 	files, err := filepath.Glob(filepath.Join("..", "..", "config", "crd", "bases", "factory.thopus.io_*.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -324,6 +328,7 @@ func shapeOf(t *testing.T, s *apiextensionsv1.CustomResourceValidation) map[stri
 // #1830: a field named description is part of the shape; only the doc
 // comments are not.
 func TestShapeOfKeepsAFieldNamedDescription(t *testing.T) {
+	t.Parallel()
 	schema := func(fieldType, doc string) *apiextensionsv1.CustomResourceValidation {
 		return &apiextensionsv1.CustomResourceValidation{OpenAPIV3Schema: &apiextensionsv1.JSONSchemaProps{
 			Type: "object", Description: doc,
@@ -349,6 +354,7 @@ func TestShapeOfKeepsAFieldNamedDescription(t *testing.T) {
 // storage migration cover every kind; a kind served at one version, as every
 // kind is today (#1963), is read, found at strategy None and left alone.
 func TestWebhookCRDsAreEveryCRD(t *testing.T) {
+	t.Parallel()
 	files, err := filepath.Glob(filepath.Join("..", "..", "config", "crd", "bases", "factory.thopus.io_*.yaml"))
 	if err != nil {
 		t.Fatal(err)

@@ -272,6 +272,7 @@ func numbers(issues []ports.TrackerIssue) []int {
 // with the ETag and gets a 304, then sees a new issue and a closed one. Each
 // issue's Key is GitHub's "#number" (#151).
 func TestGitHubIssuesList(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHubIssues(t)
 	ctx := context.Background()
 
@@ -322,6 +323,7 @@ func TestGitHubIssuesList(t *testing.T) {
 // TestGitHubIssuesListPages pages through more issues than one page holds. Such
 // a list has no ETag, since page 1's doesn't cover the rest.
 func TestGitHubIssuesListPages(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHubIssues(t)
 	ctx := context.Background()
 	var want []int
@@ -380,6 +382,7 @@ func teamMembers(t *testing.T, tracker ports.IssueTracker) ports.TeamMembers {
 }
 
 func TestGitHubIssuesTeamMember(t *testing.T) {
+	t.Parallel()
 	f, tracker := newFakeGitHubIssues(t)
 	g := teamMembers(t, tracker)
 	ctx := context.Background()
@@ -425,6 +428,7 @@ func TestGitHubIssuesTeamMember(t *testing.T) {
 // comment's ID is a string, the number its page's URL ends in, in decimal
 // (#151).
 func TestGitHubIssuesCommentAndClose(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHubIssues(t)
 	ctx := context.Background()
 	n := f.open("dark mode", "ada", false)
@@ -491,6 +495,7 @@ func TestGitHubIssuesCommentAndClose(t *testing.T) {
 // TestGitHubIssuesFindCommentStranger ignores a marker in a comment by anyone
 // but the token's own account, and finds the factory's after it.
 func TestGitHubIssuesFindCommentStranger(t *testing.T) {
+	t.Parallel()
 	f, g := newFakeGitHubIssues(t)
 	ctx := context.Background()
 	n := f.open("dark mode", "ada", false)
@@ -516,6 +521,7 @@ func TestGitHubIssuesFindCommentStranger(t *testing.T) {
 // TestGitHubIssuesFailures answers every call with one response and checks the
 // reason each call fails with.
 func TestGitHubIssuesFailures(t *testing.T) {
+	t.Parallel()
 	type response struct {
 		status  int
 		headers map[string]string
@@ -543,6 +549,7 @@ func TestGitHubIssuesFailures(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			f, g := newFakeGitHubIssues(t)
 			f.fail = func(w http.ResponseWriter, _ *http.Request) {
 				for k, v := range tt.resp.headers {
@@ -603,6 +610,7 @@ func TestGitHubIssuesFailures(t *testing.T) {
 }
 
 func TestGitHubIssuesNetworkError(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.NotFoundHandler())
 	srv.Close()
 	g, err := Client{}.GitHubIssues(ports.GitHubConfig{Repository: fakeGitHubRepo, Token: rand.Text(), APIURL: srv.URL})
@@ -625,6 +633,7 @@ func TestGitHubIssuesNetworkError(t *testing.T) {
 }
 
 func TestGitHubIssuesConfig(t *testing.T) {
+	t.Parallel()
 	for _, cfg := range []ports.GitHubConfig{
 		{Repository: "cel-lens", Token: "t"},
 		{Repository: "acme/cel-lens"},

@@ -64,7 +64,9 @@ const (
 	chartDir   = "../../dist/chart"
 )
 
+//nolint:paralleltest // the subtests set the same two Secrets in one namespace of one API server
 func TestKeepSecretsHook(t *testing.T) {
+	t.Parallel()
 	helm := os.Getenv("HELM")
 	if helm == "" {
 		helm = filepath.Join("..", "..", "bin", "helm")
@@ -193,6 +195,7 @@ func TestKeepSecretsHook(t *testing.T) {
 // TestSeedImageRunsTheHook checks that the image the hook's Job runs, the
 // seed's, still has the kubectl its script calls.
 func TestSeedImageRunsTheHook(t *testing.T) {
+	t.Parallel()
 	dockerfile, err := os.ReadFile(filepath.Join("..", "..", "hack", "seed", "Dockerfile"))
 	if err != nil {
 		t.Fatal(err)

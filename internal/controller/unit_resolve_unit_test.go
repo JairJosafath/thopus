@@ -33,6 +33,7 @@ import (
 // before the cache holds them. The scaffold happens once, so a Unit not yet
 // scaffolded reads its Problem from the API server and sees them.
 func TestUnitReadsTheDomainsTheCacheDoesNotHoldYet(t *testing.T) {
+	t.Parallel()
 	scheme := problemScheme(t)
 	stale := newHandProblem("apps", "webshop-core")
 	fresh := stale.DeepCopy()

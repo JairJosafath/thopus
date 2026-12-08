@@ -50,6 +50,7 @@ const (
 )
 
 func TestGitEventsChart(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	out := mustRender(t, helm, "gitea.projects={apps}")
 	objs := objects(t, out)
@@ -121,6 +122,7 @@ func TestGitEventsChart(t *testing.T) {
 // port, config/default's Service and NetworkPolicy, and config/gitea's
 // allow-list.
 func TestGitEventsKustomize(t *testing.T) {
+	t.Parallel()
 	read := func(path ...string) []byte {
 		b, err := os.ReadFile(filepath.Join(append([]string{"..", ".."}, path...)...))
 		if err != nil {

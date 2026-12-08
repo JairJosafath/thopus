@@ -89,6 +89,7 @@ var adoptRepos = map[string]adoptRepo{
 }
 
 func TestAdoptionReads(t *testing.T) {
+	t.Parallel()
 	paths := []string{"README.md", "Makefile", "docs/Makefile", "go.mod", "sub/go.mod", "package.json",
 		".github/workflows/ci.yml", ".github/workflows/nested/x.yml", ".github/dependabot.yml",
 		adoptOwnWorkflows + "check.yaml", adoptOwnWorkflows + "notes.md"}
@@ -99,6 +100,7 @@ func TestAdoptionReads(t *testing.T) {
 }
 
 func TestDetectRepository(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		repo     string
 		language string
@@ -125,6 +127,7 @@ func TestDetectRepository(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.repo, func(t *testing.T) {
+			t.Parallel()
 			got := adoptRepos[tt.repo].detect()
 			if got.Language != tt.language || got.Type != tt.typ || got.CheckCommand != tt.check ||
 				got.NoCheck != tt.noCheck || !slices.Equal(got.CheckContexts, tt.contexts) {
@@ -145,13 +148,16 @@ func TestDetectRepository(t *testing.T) {
 }
 
 func TestDetectRepositoryEdges(t *testing.T) {
+	t.Parallel()
 	t.Run("two languages: the first decides, the other is said", func(t *testing.T) {
+		t.Parallel()
 		got := adoptRepo{"go.mod": "", "main.go": "", "package.json": "{}", "Makefile": "check:\n"}.detect()
 		if got.Language != LanguageGo || !strings.Contains(strings.Join(got.Notes, "\n"), "It also has JavaScript") {
 			t.Errorf("DetectRepository() = %+v, want Go with a note of JavaScript", got)
 		}
 	})
 	t.Run("more checks than a Unit names", func(t *testing.T) {
+		t.Parallel()
 		wf := "name: ci\non: pull_request\njobs:\n"
 		for job := range strings.FieldsSeq("a b c d e f g h i j") {
 			wf += "  " + job + ": {}\n"
@@ -162,6 +168,7 @@ func TestDetectRepositoryEdges(t *testing.T) {
 		}
 	})
 	t.Run("a Makefile without a check target is no check", func(t *testing.T) {
+		t.Parallel()
 		got := adoptRepo{"Makefile": "checks:\n\ttrue\nprecheck:\n\ttrue\n"}.detect()
 		if !got.NoCheck {
 			t.Errorf("DetectRepository() = %+v, want no check", got)
@@ -173,9 +180,11 @@ func TestDetectRepositoryEdges(t *testing.T) {
 // config/samples/adopt/proposed, which make validate-yaml holds to the CRDs
 // and their create-time rules. THOPUS_UPDATE_PROPOSALS=1 writes them.
 func TestAdoptionProposal(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join("..", "..", "config", "samples", "adopt", "proposed")
 	for _, name := range slices.Sorted(maps.Keys(adoptRepos)) {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			manifests, identity := AdoptionProposal(AdoptionInput{Project: "billing", Problem: "billing-core",
 				Unit: name, GitProvider: "git"}, adoptRepos[name].detect())
 			file := filepath.Join(dir, name+".yaml")

@@ -19,6 +19,7 @@ package model
 import "testing"
 
 func TestBuildsImage(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		deployment, framework, typ string
 		scaffoldedFrom             []string
@@ -56,6 +57,7 @@ func TestBuildsImage(t *testing.T) {
 }
 
 func TestImageSettled(t *testing.T) {
+	t.Parallel()
 	for state, want := range map[string]bool{
 		ImageStatePublished: true, ImageStateNoImage: true, ImageStateInvalid: true, ImageStateTagTaken: true,
 		ImageStatePushing: false, ImageStateFailed: false,
@@ -67,6 +69,7 @@ func TestImageSettled(t *testing.T) {
 }
 
 func TestImageEvent(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name                           string
 		prevTag, prevState, tag, state string
@@ -89,6 +92,7 @@ func TestImageEvent(t *testing.T) {
 		{"failed", "", "", "v1.0.0", ImageStateFailed, "", false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			reason, warning := ImageEvent(tt.prevTag, tt.prevState, tt.tag, tt.state)
 			if reason != tt.reason || warning != tt.warning {
 				t.Errorf("ImageEvent() = %q, %v; want %q, %v", reason, warning, tt.reason, tt.warning)

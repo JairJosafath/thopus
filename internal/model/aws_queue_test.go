@@ -39,6 +39,7 @@ spec:
 `
 
 func TestAWSQueueTSIsAWorkerFrameworkOfAWSStandard(t *testing.T) {
+	t.Parallel()
 	var queue, standard *CatalogEntry
 	entries := chartCatalog(t)
 	for i := range entries {
@@ -67,6 +68,7 @@ func TestAWSQueueTSIsAWorkerFrameworkOfAWSStandard(t *testing.T) {
 }
 
 func TestPlannerGuideStatesTheAWSQueueCue(t *testing.T) {
+	t.Parallel()
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"An idea that consumes a queue on AWS, names SQS, or works through messages in the background on AWS is a `worker`",
@@ -80,6 +82,7 @@ func TestPlannerGuideStatesTheAWSQueueCue(t *testing.T) {
 }
 
 func TestWorkerPlansOnAWSQueueTS(t *testing.T) {
+	t.Parallel()
 	current := CurrentModel{Namespace: "shop", Problem: "shop", Catalog: chartCatalog(t), GitProvider: "gitea"}
 	files := map[string]string{
 		PlanChoicesFile: "- stock-updates consumes an SQS queue, so it is a worker on aws-queue-ts\n",

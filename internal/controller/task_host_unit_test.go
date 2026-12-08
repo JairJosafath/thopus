@@ -48,6 +48,7 @@ func hostOn(g *fake.Git, owner string) *taskHost {
 // #336: the operator's Task host keeps the host's contracts (GitHost, Issues
 // and CI) on the fake host, its pull requests opened as the agent bot.
 func TestTaskHostKeepsTheHostContracts336(t *testing.T) {
+	t.Parallel()
 	g, owners := fake.New(), 0
 	owner := func() *taskHost {
 		owners++
@@ -113,6 +114,7 @@ func worstState(contexts map[string]string) string {
 // apply's openPR did, so the operator's own account can review it;
 // the host's other calls are the operator's account's.
 func TestTaskHostOpensThePullRequestAsTheAgent336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	g := fake.New()
 	h := hostOn(g, "apps")
@@ -152,6 +154,7 @@ func TestTaskHostOpensThePullRequestAsTheAgent336(t *testing.T) {
 // pull request; a round no agent judged drops an earlier verdict first, as
 // apply did.
 func TestTaskTurnLeavesTheEngineTheHostSteps336(t *testing.T) {
+	t.Parallel()
 	for action, engines := range map[model.TaskAction]bool{
 		model.ActionOpenPR: true, model.ActionRerunChecks: true, model.ActionFail: true,
 		model.ActionMerge: false, model.ActionUpdateBranch: false, model.ActionWait: false,
@@ -180,6 +183,7 @@ func TestTaskTurnLeavesTheEngineTheHostSteps336(t *testing.T) {
 // status write, and a failure's words before the run ends, its issue handed
 // back once the Task failed.
 func TestTaskTurnSaysWhatAHostStepSays336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	task := workersTask("apps")
 	now := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
@@ -268,6 +272,7 @@ func TestTaskTurnSaysWhatAHostStepSays336(t *testing.T) {
 // the Task waits for the agent until the record's agentBackAt, and looks
 // again then, as apply's did.
 func TestTaskTurnSaysWhenTheAgentIsBack336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	now := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
 	back := now.Add(30 * time.Minute)

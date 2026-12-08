@@ -22,6 +22,7 @@ import (
 )
 
 func TestStandardBehindNeedsYou(t *testing.T) {
+	t.Parallel()
 	b := StandardBehind{Unit: "cel-lens-core", Standard: "go-standard", Ref: "v1.2.0",
 		Files: []BehindFile{{".gitea/workflows/check.yaml", "v1.1.6"}, {"Makefile", "v1.2.0"}},
 		Take:  "factory.thopus.io/standard-take=v1.2.0", Since: time.Unix(5, 0)}

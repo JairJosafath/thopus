@@ -133,6 +133,7 @@ func (w *taskWorld) setImplement(run model.RunState) {
 // turn a new run of its role would get; a resume the Workers hold waits, as
 // a held offer does. No host is reached.
 func TestTaskTickSuspendsAndResumesARunInPlace336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	pause := ""
 	rt, workers := w.inPlace(&pause)
@@ -188,6 +189,7 @@ func TestTaskTickSuspendsAndResumesARunInPlace336(t *testing.T) {
 // unavailable, are suspended in place with no resume counted; the agent's
 // is told when it is due back.
 func TestTaskTickSuspendsAPausedRunAndOneWaitingForItsAgent336(t *testing.T) {
+	t.Parallel()
 	back := time.Now().Add(time.Hour).Truncate(time.Second)
 	for _, tc := range []struct {
 		name   string
@@ -205,6 +207,7 @@ func TestTaskTickSuspendsAPausedRunAndOneWaitingForItsAgent336(t *testing.T) {
 		action: model.ActionSuspendForAgent, why: ports.Suspension{Kind: ports.SuspendForAgent, AgentBack: back},
 	}} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			w := newTaskWorld(t)
 			pause := ""
 			rt, workers := w.inPlace(&pause)
@@ -227,6 +230,7 @@ func TestTaskTickSuspendsAPausedRunAndOneWaitingForItsAgent336(t *testing.T) {
 // runtime's pause, and the ask taken back once it ends; a suspended run
 // whose resume a pause holds is held.
 func TestTaskTickBringsARunsPauseUpToDate336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	pause := ""
 	rt, workers := w.inPlace(&pause)
@@ -256,6 +260,7 @@ func TestTaskTickBringsARunsPauseUpToDate336(t *testing.T) {
 // fakes' keep none, wait on a suspend or a resume, saying it is not built,
 // and count nothing.
 func TestTaskTickWaitsWhereTheWorkersKeepNoRunInPlace336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	w.in.Facts = func(_ context.Context, facts model.TaskFacts) (model.TaskFacts, error) {
 		facts.UnitReady, facts.Protected, facts.Base = true, true, ports.CheckSuccess
@@ -288,6 +293,7 @@ func TestTaskTickWaitsWhereTheWorkersKeepNoRunInPlace336(t *testing.T) {
 // again with no rerun spent: a restart of its own name (Restarts). On the
 // fakes, which ready nothing, it is offered in the same tick.
 func TestTaskTickRerunsAPausedRunThatCantResume336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	pause := ""
 	rt, workers := w.inPlace(&pause)
@@ -315,6 +321,7 @@ func TestTaskTickRerunsAPausedRunThatCantResume336(t *testing.T) {
 // to its checks with no try spent, and the engine says why on the pull
 // request, or the runtime does where it says a turn's end (Ending).
 func TestTaskTickReviewsAgainAnApprovalThatRanOut336(t *testing.T) {
+	t.Parallel()
 	for _, ending := range []bool{false, true} {
 		w := newTaskWorld(t)
 		w.tick()

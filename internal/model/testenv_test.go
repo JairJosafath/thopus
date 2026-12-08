@@ -27,6 +27,7 @@ import (
 // Only the implementer's and verifier's runs lease; a spec writer, the
 // reviewer, the triager and the planner never do (T3).
 func TestLeasesEnvironments(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		role string
 		spec bool
@@ -49,6 +50,7 @@ func TestLeasesEnvironments(t *testing.T) {
 // and its Standard and Framework ask for; one its issue asks for that the
 // project lacks makes it wait, one its Standard asks for is skipped (T2).
 func TestEnvironmentsOf(t *testing.T) {
+	t.Parallel()
 	required := EnvironmentsLabelled([]string{"status/ready", "env/browser", "env/android", "env/browser", "env/"})
 	if !reflect.DeepEqual(required, []string{"android", "browser"}) {
 		t.Fatalf("EnvironmentsLabelled = %v, want android and browser", required)
@@ -81,6 +83,7 @@ func TestEnvironmentsOf(t *testing.T) {
 
 // At maxLeases a run waits; past the day's budget no lease starts (T10).
 func TestLeaseMayStart(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name          string
 		live, max     int
@@ -104,6 +107,7 @@ func TestLeaseMayStart(t *testing.T) {
 // A waiting Task's message starts with why, which the Problem's Needs you
 // reads (T2).
 func TestEnvironmentWaitMessage(t *testing.T) {
+	t.Parallel()
 	msg := EnvironmentWaitMessage(EnvNotInProject, []string{"android", "ios"}, "")
 	if !strings.HasPrefix(msg, EnvNotInProject+": ") || !strings.Contains(msg, "`env/android` and `env/ios`") {
 		t.Errorf("message %q, want it to start NotInProject and name the labels", msg)
@@ -115,6 +119,7 @@ func TestEnvironmentWaitMessage(t *testing.T) {
 }
 
 func TestTestEnvVar(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ name, suffix, want string }{
 		{"browser", TestEnvURL, "THOPUS_ENV_BROWSER_URL"},
 		{"android-34", TestEnvToken, "THOPUS_ENV_ANDROID_34_TOKEN"},
@@ -128,6 +133,7 @@ func TestTestEnvVar(t *testing.T) {
 
 // ImagePinned mirrors the TestEnvironment's CEL rule on local.image (T7).
 func TestImagePinned(t *testing.T) {
+	t.Parallel()
 	digest := "@sha256:" + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	for _, tt := range []struct {
 		image string
@@ -153,6 +159,7 @@ func TestImagePinned(t *testing.T) {
 // A lease's ID is the same for the same run and environment, differs for
 // another of either, and is a DNS label a pod can be named (T6, T7).
 func TestLeaseID(t *testing.T) {
+	t.Parallel()
 	label := regexp.MustCompile(`^[a-z]([-a-z0-9]{0,61}[a-z0-9])?$`)
 	a := LeaseID("browser", "add-crop-r1-implement")
 	if a != LeaseID("browser", "add-crop-r1-implement") {
@@ -172,6 +179,7 @@ func TestLeaseID(t *testing.T) {
 }
 
 func TestLeaseDeadline(t *testing.T) {
+	t.Parallel()
 	if got := LeaseDeadline(0); got != 180*time.Minute {
 		t.Errorf("LeaseDeadline(0) = %v, want the default 180m", got)
 	}
@@ -183,6 +191,7 @@ func TestLeaseDeadline(t *testing.T) {
 // A lease its holder doesn't list is returned once it is older than the
 // grace, so one just taken and not yet recorded stays.
 func TestOrphanLease(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 11, 6, 12, 0, 0, 0, time.UTC)
 	for _, tt := range []struct {
 		name    string

@@ -29,6 +29,7 @@ import (
 // change, a Task with no issue has none to close, and a branch with a pull
 // request is a reviewer's to judge.
 func TestWithoutNothing(t *testing.T) {
+	t.Parallel()
 	nothing := func() model.RunState {
 		return model.RunState{Started: true, Done: true,
 			Result: &model.RunResult{Summary: "Looked.\nNothing to do: all is current.", Nothing: "all is current."}}

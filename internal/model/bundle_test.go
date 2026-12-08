@@ -23,6 +23,7 @@ import (
 )
 
 func TestBundleChoices(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		bundle Bundle
@@ -40,6 +41,7 @@ func TestBundleChoices(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := BundleChoices(tt.bundle); !slices.Equal(got, tt.want) {
 				t.Errorf("BundleChoices() = %v, want %v", got, tt.want)
 			}
@@ -48,6 +50,7 @@ func TestBundleChoices(t *testing.T) {
 }
 
 func TestBundleSupportedTypes(t *testing.T) {
+	t.Parallel()
 	fastapi := entry(SideFramework, "python-fastapi", TypeService, TypeWorker)
 	standard := entry(SideStandard, "python-standard", TypeService, TypeWorker, TypeJob, TypeCLI)
 	small := entry(SideCompute, "small", TypeService, TypeWorker, TypeJob)
@@ -72,6 +75,7 @@ func TestBundleSupportedTypes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := BundleSupportedTypes(tt.entries); !slices.Equal(got, tt.want) {
 				t.Errorf("BundleSupportedTypes() = %v, want %v", got, tt.want)
 			}
@@ -80,6 +84,7 @@ func TestBundleSupportedTypes(t *testing.T) {
 }
 
 func TestInBundle(t *testing.T) {
+	t.Parallel()
 	typeErr := CheckChoices("web-app", []CatalogEntry{{Side: SideFramework, Name: "go-cli", SupportedTypes: []string{"cli"}}})
 	fitErr := CheckStandard("go-cli", &CatalogEntry{Side: SideStandard, Name: "python-standard",
 		SupportedFrameworks: []string{"python-fastapi"}})
@@ -103,6 +108,7 @@ func TestInBundle(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := InBundle(tt.bundle, tt.err)
 			if got.Error() != tt.want {
 				t.Errorf("InBundle() = %q, want %q", got, tt.want)
@@ -124,6 +130,7 @@ func TestInBundle(t *testing.T) {
 }
 
 func TestBundleChanges(t *testing.T) {
+	t.Parallel()
 	scaffolded := Bundle{Name: "web-service", Framework: "python-fastapi", Compute: "small", Deployment: "k8s-manifests"}
 	tests := []struct {
 		name string
@@ -142,6 +149,7 @@ func TestBundleChanges(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := BundleChanges(scaffolded, tt.now); !slices.Equal(got, tt.want) {
 				t.Errorf("BundleChanges() = %q, want %q", got, tt.want)
 			}
@@ -150,6 +158,7 @@ func TestBundleChanges(t *testing.T) {
 }
 
 func TestBundleStringRoundTrip(t *testing.T) {
+	t.Parallel()
 	// #1621: the scaffold's commit records the expansion it was pushed with, so
 	// a retry after the Bundle changed recovers what was scaffolded.
 	for _, b := range []Bundle{

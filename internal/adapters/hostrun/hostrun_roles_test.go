@@ -130,6 +130,7 @@ func (w *world) triageTick() model.TriageStep {
 // whose JSON decides ready writes the criteria in and labels the issue
 // status/ready, which the Crew then picks up.
 func TestTriageToReady337(t *testing.T) {
+	t.Parallel()
 	w := fakeWorldWith(t, 0)
 	ctx := context.Background()
 	g := w.host.(*fake.Git)
@@ -203,6 +204,7 @@ func TestTriageToReady337(t *testing.T) {
 // back: the Triage Task that decided counts for nothing, and the next tick
 // triages it again.
 func TestTriageSentBackByAPerson337(t *testing.T) {
+	t.Parallel()
 	w := fakeWorldWith(t, 0)
 	g := w.host.(*fake.Git)
 	g.AddIssue("acme", unit, "Validate orders", "Reject an empty order.", []string{model.LabelProposed})
@@ -230,6 +232,7 @@ func TestTriageSentBackByAPerson337(t *testing.T) {
 // which a person does; the spec's criteria go into the issue, now ready,
 // and the Crew's next tick builds it to a merge.
 func TestSpecApprovedThenImplemented337(t *testing.T) {
+	t.Parallel()
 	w := fakeWorldWith(t, 0)
 	ctx := context.Background()
 	g := w.host.(*fake.Git)
@@ -329,6 +332,7 @@ func TestSpecApprovedThenImplemented337(t *testing.T) {
 // #337: a spec whose pull request changes another file goes back to its
 // writer, and one a person closes unmerged is declined.
 func TestSpecRefusedAndDeclined337(t *testing.T) {
+	t.Parallel()
 	w := fakeWorldWith(t, 0)
 	ctx := context.Background()
 	g := w.host.(*fake.Git)
@@ -380,6 +384,7 @@ func TestSpecRefusedAndDeclined337(t *testing.T) {
 // the open criterion as a by-hand issue for a person, both in Later, says
 // so on the issue, and closes it.
 func TestVerifierFilesItsFollowUp337(t *testing.T) {
+	t.Parallel()
 	w := fakeWorldWith(t, 1)
 	ctx := context.Background()
 	g := w.host.(*fake.Git)

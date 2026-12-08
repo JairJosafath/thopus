@@ -24,6 +24,7 @@ import (
 )
 
 func TestPlaceConflict(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
 	stack := func(name, repo, path string, at time.Duration) PlacedUnit {
 		return PlacedUnit{Name: name, Repository: repo, Path: path, Created: t0.Add(at),
@@ -81,6 +82,7 @@ func TestPlaceConflict(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			reason, message := PlaceConflict(tc.self, tc.others)
 			if reason != tc.reason {
 				t.Fatalf("PlaceConflict() = %q, %q; want reason %q", reason, message, tc.reason)
@@ -95,6 +97,7 @@ func TestPlaceConflict(t *testing.T) {
 }
 
 func TestWaitsFor(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
 	at := func(name, path string, d time.Duration, scaffolded bool) PlacedUnit {
 		return PlacedUnit{Name: name, Repository: "shop", Path: path, Created: t0.Add(d), Scaffolded: scaffolded}
@@ -122,6 +125,7 @@ func TestWaitsFor(t *testing.T) {
 }
 
 func TestUnitTags(t *testing.T) {
+	t.Parallel()
 	if got := UnitTag("", "v1.2.0"); got != "v1.2.0" {
 		t.Errorf("UnitTag(root) = %q", got)
 	}
@@ -150,6 +154,7 @@ func TestUnitTags(t *testing.T) {
 }
 
 func TestForUnit(t *testing.T) {
+	t.Parallel()
 	if !ForUnit("orders", false, nil) {
 		t.Error("a repository of its own: every issue is the Unit's")
 	}
@@ -168,6 +173,7 @@ func TestForUnit(t *testing.T) {
 }
 
 func TestOutsidePlace(t *testing.T) {
+	t.Parallel()
 	changed := []string{"orders/app/main.py", "catalog/app/main.py", "Makefile", "orders"}
 	if got := OutsidePlace(changed, "", nil); got != nil {
 		t.Errorf("a root Unit has no fence by path, got %v", got)
@@ -186,6 +192,7 @@ func TestOutsidePlace(t *testing.T) {
 }
 
 func TestUnitsAtPaths(t *testing.T) {
+	t.Parallel()
 	units := map[string]string{"orders": "orders", "catalog": "catalog"}
 	for _, tc := range []struct {
 		paths []string

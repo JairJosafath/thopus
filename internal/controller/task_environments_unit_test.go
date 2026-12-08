@@ -35,6 +35,7 @@ import (
 // before the lease was listed, and the TestEnvironment reconciler returned
 // it as its holder's no more under the running agent.
 func TestLeaseEnvironmentsWaitsUntilANewLeaseIsRecorded(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scheme := problemScheme(t)
 	ns := "apps"
@@ -83,6 +84,7 @@ func TestLeaseEnvironmentsWaitsUntilANewLeaseIsRecorded(t *testing.T) {
 // that lists a lease just taken; it reads the Task from the API server before
 // it returns the lease as its holder's no more.
 func TestTestEnvironmentKeepsALeaseItsCacheSeesUnlisted(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scheme := problemScheme(t)
 	ns := "apps"

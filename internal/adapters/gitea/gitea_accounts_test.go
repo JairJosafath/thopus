@@ -65,6 +65,7 @@ func accountsGitea(t *testing.T, word, missing string) ports.GitHost {
 // administration, so a miss refuses an account and never admits one; the
 // GitHost contract on a real Gitea can't make it send another word.
 func TestAccountAccessReadsAnUnknownWordAsAdministration306(t *testing.T) {
+	t.Parallel()
 	for word, want := range map[string]ports.Access{
 		"none": ports.AccessNone, "read": ports.AccessRead, "write": ports.AccessWrite,
 		"admin": ports.AccessAdmin, "owner": ports.AccessAdmin, "maintain": ports.AccessAdmin,
@@ -82,6 +83,7 @@ func TestAccountAccessReadsAnUnknownWordAsAdministration306(t *testing.T) {
 // is ErrNoSuchAccount naming it, told from a missing repository by the
 // user's own 404; removing its access is no error.
 func TestAccountAccessNamesAMissingAccount306(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	g := accountsGitea(t, "read", "ghost")
 	repo := g.Repository("orders-api")

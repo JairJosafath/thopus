@@ -23,6 +23,7 @@ import (
 )
 
 func TestDeployMonitorDue(t *testing.T) {
+	t.Parallel()
 	deployed := func(health string) DeployReport {
 		return DeployReport{Target: "prod", Version: "1.2.0", WantedVersion: "1.2.0", Phase: DeployPhaseDeployed,
 			Health: health}
@@ -60,6 +61,7 @@ func TestDeployMonitorDue(t *testing.T) {
 			filed("1.3.0", DeployMonitorDegraded), "1.3.0", DeployMonitorFailed, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			version, state, due := DeployMonitorDue(tc.report, tc.filed)
 			if due != tc.due || version != tc.version || state != tc.state {
 				t.Fatalf("got (%q, %q, %v), want (%q, %q, %v)", version, state, due, tc.version, tc.state, tc.due)
@@ -69,6 +71,7 @@ func TestDeployMonitorDue(t *testing.T) {
 }
 
 func TestDeployMonitorIssue(t *testing.T) {
+	t.Parallel()
 	r := DeployReport{Target: "prod", Message: "3 of 3 pods crash-loop <!-- x -->", Reason: "Degraded"}
 	at := time.Date(2026, 11, 4, 10, 0, 0, 0, time.UTC)
 	title, body := DeployMonitorIssue(r, "1.2.0", DeployMonitorDegraded, at)

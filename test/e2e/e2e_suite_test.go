@@ -57,6 +57,7 @@ var (
 )
 
 func TestE2E(t *testing.T) {
+	t.Parallel()
 	RegisterFailHandler(Fail)
 	_, _ = fmt.Fprintf(GinkgoWriter, "Starting thopus e2e suite\n")
 	RunSpecs(t, "thopus e2e")

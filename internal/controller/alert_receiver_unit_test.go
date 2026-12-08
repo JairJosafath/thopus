@@ -54,7 +54,7 @@ func alertUnitSource(t *testing.T) (*AlertReceiver, string, client.Client) {
 		Data: map[string][]byte{model.AlertSecretKeyToken: []byte(token)}}
 	c := fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(src, secret).
 		WithStatusSubresource(&factoryv1beta1.AlertSource{}).Build()
-	return &AlertReceiver{Client: c, APIReader: c}, token, c
+	return &AlertReceiver{Client: c, APIReader: c, Deliveries: newAlertDeliveries()}, token, c
 }
 
 var alertUnitKey = types.NamespacedName{Namespace: "shop", Name: "alerts"}
@@ -72,10 +72,11 @@ func postAlert(h http.Handler, path, token, body string) int {
 }
 
 func TestAlertReceiverAnswers(t *testing.T) {
+	t.Parallel()
 	a, token, _ := alertUnitSource(t)
 	h := a.Handler()
 	path := model.AlertsURL("", "shop", "alerts")
-	unauthorized := testutil.ToFloat64(alertDeliveries.WithLabelValues(alertUnauthorized))
+	unauthorized := testutil.ToFloat64(a.Deliveries.WithLabelValues(alertUnauthorized))
 	for _, tc := range []struct {
 		name, path, token, body string
 		want                    int
@@ -90,40 +91,46 @@ func TestAlertReceiverAnswers(t *testing.T) {
 		{"a signed delivery", path, token, `{"title":"Disk full"}`, http.StatusAccepted},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := postAlert(h, tc.path, tc.token, tc.body); got != tc.want {
 				t.Errorf("status = %d, want %d", got, tc.want)
 			}
 		})
 	}
-	if got := testutil.ToFloat64(alertDeliveries.WithLabelValues(alertUnauthorized)) - unauthorized; got != 2 {
-		t.Errorf("unauthorized deliveries counted = %v, want 2", got)
-	}
-	first, counts := a.peek(alertUnitKey)
-	if first == nil || first.Name != "Disk full" || counts.Deliveries != 1 {
-		t.Fatalf("inbox = %+v, %+v; want the one signed delivery", first, counts)
-	}
-
-	// The inbox holds at most maxInboxAlerts: past it the sender retries.
-	for i := 1; i < maxInboxAlerts; i++ {
-		if !a.put(alertUnitKey, []model.Alert{{Key: fmt.Sprint(i)}}, 0) {
-			t.Fatalf("put %d refused", i)
+	// The subtests run in parallel, after this function returns: what they
+	// leave is checked once they all ended.
+	t.Cleanup(func() {
+		if got := testutil.ToFloat64(a.Deliveries.WithLabelValues(alertUnauthorized)) - unauthorized; got != 2 {
+			t.Errorf("unauthorized deliveries counted = %v, want 2", got)
 		}
-	}
-	if got := postAlert(h, path, token, `{"title":"one too many"}`); got != http.StatusServiceUnavailable {
-		t.Errorf("a delivery to a full inbox: status = %d, want 503", got)
-	}
-	a.mu.Lock()
-	a.closed = true
-	a.mu.Unlock()
-	a.forget(alertUnitKey)
-	if got := postAlert(h, path, token, `{"title":"Disk full"}`); got != http.StatusServiceUnavailable {
-		t.Errorf("a delivery once the receiver stopped: status = %d, want 503", got)
-	}
+		first, counts := a.peek(alertUnitKey)
+		if first == nil || first.Name != "Disk full" || counts.Deliveries != 1 {
+			t.Fatalf("inbox = %+v, %+v; want the one signed delivery", first, counts)
+		}
+
+		// The inbox holds at most maxInboxAlerts: past it the sender retries.
+		for i := 1; i < maxInboxAlerts; i++ {
+			if !a.put(alertUnitKey, []model.Alert{{Key: fmt.Sprint(i)}}, 0) {
+				t.Fatalf("put %d refused", i)
+			}
+		}
+		if got := postAlert(h, path, token, `{"title":"one too many"}`); got != http.StatusServiceUnavailable {
+			t.Errorf("a delivery to a full inbox: status = %d, want 503", got)
+		}
+		a.mu.Lock()
+		a.closed = true
+		a.mu.Unlock()
+		a.forget(alertUnitKey)
+		if got := postAlert(h, path, token, `{"title":"Disk full"}`); got != http.StatusServiceUnavailable {
+			t.Errorf("a delivery once the receiver stopped: status = %d, want 503", got)
+		}
+	})
 }
 
 // A body that isn't the type's shape is answered with a fixed message: the
 // parser's words would echo what the body held (#64).
 func TestAlertReceiverAnswersABadBodyWithAFixedMessage(t *testing.T) {
+	t.Parallel()
 	a, token, _ := alertUnitSource(t)
 	req := httptest.NewRequest(http.MethodPost, model.AlertsURL("", "shop", "alerts"),
 		strings.NewReader(`{"summary":"no title","unit":"orders-api"}`))
@@ -164,6 +171,7 @@ func takeInbox(a *AlertReceiver, key types.NamespacedName) {
 }
 
 func TestAlertReceiverStops(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		signal  bool
@@ -176,6 +184,7 @@ func TestAlertReceiverStops(t *testing.T) {
 		{"on leadership lost it drains nothing", false, 0, 2, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			a, _, _ := alertUnitSource(t)
 			var calls atomic.Int32
 			var drained atomic.Bool
@@ -192,7 +201,7 @@ func TestAlertReceiverStops(t *testing.T) {
 			defer stop()
 			a.SignalContext = signal
 			a.put(alertUnitKey, []model.Alert{{Key: "a"}, {Key: "b"}}, 0)
-			before := testutil.ToFloat64(alertDeliveries.WithLabelValues(alertDropped))
+			before := testutil.ToFloat64(a.Deliveries.WithLabelValues(alertDropped))
 			run, cancel := context.WithCancel(context.Background())
 			if tc.signal {
 				stop()
@@ -201,7 +210,7 @@ func TestAlertReceiverStops(t *testing.T) {
 			if err := a.Start(run); err != nil {
 				t.Fatal(err)
 			}
-			if got := testutil.ToFloat64(alertDeliveries.WithLabelValues(alertDropped)) - before; got != tc.dropped {
+			if got := testutil.ToFloat64(a.Deliveries.WithLabelValues(alertDropped)) - before; got != tc.dropped {
 				t.Errorf("dropped = %v, want %v", got, tc.dropped)
 			}
 			if q, _ := a.peek(alertUnitKey); q != nil {
@@ -220,6 +229,7 @@ func TestAlertReceiverStops(t *testing.T) {
 // The inbox is shared by the handler's goroutines and the drains: under
 // -race, deliveries and drains side by side lose no alert.
 func TestAlertReceiverInboxRace(t *testing.T) {
+	t.Parallel()
 	a, token, _ := alertUnitSource(t)
 	h := a.Handler()
 	path := model.AlertsURL("", "shop", "alerts")
@@ -254,6 +264,7 @@ func TestAlertReceiverInboxRace(t *testing.T) {
 
 // A build whose listener is off takes no deliveries: its sources say so.
 func TestAlertSourceReceiverOff(t *testing.T) {
+	t.Parallel()
 	_, _, c := alertUnitSource(t)
 	r := &AlertSourceReconciler{Client: c, APIReader: c}
 	if _, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: alertUnitKey}); err != nil {

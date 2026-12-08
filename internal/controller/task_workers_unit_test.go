@@ -136,6 +136,7 @@ func workersClient(t *testing.T) client.Client {
 // controller-runtime's fake client, and in envtest under the operator's role
 // (task_workers_test.go).
 func TestSandboxWorkersContract336(t *testing.T) {
+	t.Parallel()
 	var c client.Client
 	r := &TaskReconciler{Scheme: checkpointScheme(t)}
 	contract.Workers(t, sandboxWorkersEnv(r, func() client.Client { return c }, func(t *testing.T) *factoryv1beta1.Task {
@@ -183,6 +184,7 @@ func sandboxGone(t *testing.T, c client.Client, name string) bool {
 // counters (sandboxName), so a turn offered again after a rerun is a
 // Sandbox of its own, and the Task's status names the current one.
 func TestSandboxWorkersNameTheTurnAsTheReconciler336(t *testing.T) {
+	t.Parallel()
 	w, c := workersOn(t)
 	ctx := context.Background()
 	order := implementTurn(w)
@@ -218,6 +220,7 @@ func TestSandboxWorkersNameTheTurnAsTheReconciler336(t *testing.T) {
 // as endRun does, and its Sandbox goes only once that status is written:
 // in a reconcile, when writeStatus drops the ended runs.
 func TestSandboxWorkersDeleteTheSandboxAfterTheStatus336(t *testing.T) {
+	t.Parallel()
 	w, c := workersOn(t)
 	ctx := withEndedRuns(context.Background())
 	if err := w.Offer(ctx, implementTurn(w)); err != nil {
@@ -261,6 +264,7 @@ func TestSandboxWorkersDeleteTheSandboxAfterTheStatus336(t *testing.T) {
 // so no pod runs it on and it reads back interrupted; the next end of the
 // turn deletes it, and an offer of it starts afresh.
 func TestSandboxWorkersKeepARunEndedForItsClaim336(t *testing.T) {
+	t.Parallel()
 	w, c := workersOn(t)
 	ctx := context.Background()
 	if err := w.Offer(ctx, implementTurn(w)); err != nil {
@@ -294,6 +298,7 @@ func TestSandboxWorkersKeepARunEndedForItsClaim336(t *testing.T) {
 
 // #336: the Workers of one Task's reconcile run that Task's turns alone.
 func TestSandboxWorkersRunTheirTaskAlone336(t *testing.T) {
+	t.Parallel()
 	w, _ := workersOn(t)
 	ctx := context.Background()
 	order := implementTurn(w)
@@ -342,6 +347,7 @@ func verdictOf(role string) string {
 // another round is not kept. Before, the lost Sandbox's run was deleted
 // uncounted, and the kept one was left running, its run never recorded.
 func TestSandboxWorkersSettleAStatusThatNamesAnotherSandbox336(t *testing.T) {
+	t.Parallel()
 	t.Run("a status that lost the current turn's sandbox", settleALostSandbox)
 	t.Run("a status that names another sandbox than the current turn's", settleAStraySandbox)
 	t.Run("a sandbox of no current turn, or being deleted, is not named", settleNoCurrentTurn)
@@ -351,6 +357,7 @@ func TestSandboxWorkersSettleAStatusThatNamesAnotherSandbox336(t *testing.T) {
 // settleALostSandbox: the current turn's Sandbox a status lost is named
 // again when its run is read, and its end counts and records it.
 func settleALostSandbox(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w, c := workersOn(t)
 	w.status.Phase, w.status.Round = factoryv1beta1.TaskImplementing, 1
@@ -380,6 +387,7 @@ func settleALostSandbox(t *testing.T) {
 // settleAStraySandbox: a run the status names, which the counters don't,
 // is ended before the current turn's Sandbox is named.
 func settleAStraySandbox(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w, c := workersOn(t)
 	w.status.Phase, w.status.Round = factoryv1beta1.TaskImplementing, 1
@@ -408,6 +416,7 @@ func settleAStraySandbox(t *testing.T) {
 // settleNoCurrentTurn: a Sandbox of another round's turn, or of a phase
 // with no run, or one being deleted, is not named.
 func settleNoCurrentTurn(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w, c := workersOn(t)
 	if err := w.Offer(ctx, implementTurn(w)); err != nil {
@@ -451,6 +460,7 @@ func settleNoCurrentTurn(t *testing.T) {
 // settleAKeptRun: in a phase with no run, the run kept is the Sandbox the
 // status names, whatever the counters say, and the engine's end ends it.
 func settleAKeptRun(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w, c := workersOn(t)
 	review := ports.WorkOrder{Task: w.task.Name, Issue: 3, Branch: model.TaskBranch(w.task.Name), Round: 1,

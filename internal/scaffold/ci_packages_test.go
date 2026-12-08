@@ -125,6 +125,7 @@ func ownersPackagesScript(t *testing.T) string {
 // to GitHub and nowhere else; the project's read credential, where there
 // is one, is Git's (#418).
 func TestGitHubJobsFindTheOwnersPackages(t *testing.T) {
+	t.Parallel()
 	sh, err := exec.LookPath("sh")
 	if err != nil {
 		t.Skipf("no sh on PATH: %v", err)
@@ -184,6 +185,7 @@ func TestGitHubJobsFindTheOwnersPackages(t *testing.T) {
 			goTo:  "github.com/acme"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			home := t.TempDir()
 			exported := filepath.Join(home, "github-env")
 			// GitHub gives a variable or a secret that isn't set as "".

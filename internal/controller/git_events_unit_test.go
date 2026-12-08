@@ -26,6 +26,7 @@ import (
 // A Task is found by its repository, its issue, Standard-change issue and
 // pull request, and its branches (docs/plans/done/git-events.md, decision 7).
 func TestTaskRepositoryKeys(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		task factoryv1beta1.Task
@@ -52,6 +53,7 @@ func TestTaskRepositoryKeys(t *testing.T) {
 		{name: "a Task on neither: no keys (#1221)", task: factoryv1beta1.Task{}, want: nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := taskRepositoryKeys(&tc.task); !slices.Equal(got, tc.want) {
 				t.Errorf("taskRepositoryKeys = %q, want %q", got, tc.want)
 			}
@@ -62,6 +64,7 @@ func TestTaskRepositoryKeys(t *testing.T) {
 // The receiver enqueues a GitProvider only when a delivery changes which of
 // the last verified and the last refused came last.
 func TestGitEventsRecordFlips(t *testing.T) {
+	t.Parallel()
 	g := &GitEventsReceiver{}
 	g.ProviderSource()
 	ch := g.providers[0]

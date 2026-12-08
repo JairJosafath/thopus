@@ -97,12 +97,14 @@ func templateRepo(t *testing.T) (string, string) {
 }
 
 func TestFetchTemplate(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir, first := templateRepo(t)
 	client := Client{}
 
 	for _, ref := range []string{"v1.0.0", first} {
 		t.Run("pinned to "+ref[:6], func(t *testing.T) {
+			t.Parallel()
 			tree, err := client.FetchTemplate(ctx, dir, ref, "", nil)
 			if err != nil {
 				t.Fatalf("FetchTemplate() error = %v", err)
@@ -130,6 +132,7 @@ func TestFetchTemplate(t *testing.T) {
 		{strings.Repeat("a", 40), "not found"},
 	} {
 		t.Run("rejects "+tt.ref[:4], func(t *testing.T) {
+			t.Parallel()
 			_, err := client.FetchTemplate(ctx, dir, tt.ref, "", nil)
 			if !errors.Is(err, ports.ErrUnpinnedRef) || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("FetchTemplate(%q) error = %v, want ErrUnpinnedRef containing %q", tt.ref, err, tt.want)
@@ -143,6 +146,7 @@ func TestFetchTemplate(t *testing.T) {
 // paths relative to it; a path the ref doesn't have fails permanently, naming
 // the path and the ref.
 func TestFetchTemplatePath(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir := bareRepo(t)
 	first, err := PushInitialCommit(ctx, dir, nil, scaffold.Tree{
@@ -164,6 +168,7 @@ func TestFetchTemplatePath(t *testing.T) {
 
 	for _, ref := range []string{"v1.0.0", first} {
 		t.Run("pinned to "+ref[:6], func(t *testing.T) {
+			t.Parallel()
 			tree, err := Client{}.FetchTemplate(ctx, dir, ref, "domains/ops", nil)
 			if err != nil {
 				t.Fatalf("FetchTemplate() error = %v", err)
@@ -179,6 +184,7 @@ func TestFetchTemplatePath(t *testing.T) {
 
 	for _, path := range []string{"domains/billing", "CLAUDE.md", "domains/op"} {
 		t.Run("rejects "+path, func(t *testing.T) {
+			t.Parallel()
 			_, err := Client{}.FetchTemplate(ctx, dir, "v1.0.0", path, nil)
 			if !errors.Is(err, ports.ErrTemplatePathNotFound) || !strings.Contains(err.Error(), path) ||
 				!strings.Contains(err.Error(), "v1.0.0") {
@@ -192,6 +198,7 @@ func TestFetchTemplatePath(t *testing.T) {
 // A commit reachable only from a tag, such as a release cut from a branch that
 // has since been deleted, is still a valid pin.
 func TestFetchTemplateTaggedCommit(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir, _ := templateRepo(t)
 	clone := t.TempDir()
@@ -234,6 +241,7 @@ func TestFetchTemplateTaggedCommit(t *testing.T) {
 // #268: History of a repository the host doesn't have is
 // ports.ErrRepositoryNotFound, as the ports' fake gives.
 func TestHistoryOfAMissingRepository268(t *testing.T) {
+	t.Parallel()
 	_, err := History(context.Background(), filepath.Join(t.TempDir(), "missing.git"), nil, 2)
 	if !errors.Is(err, ports.ErrRepositoryNotFound) {
 		t.Errorf("History() of a missing repository: %v, want %v", err, ports.ErrRepositoryNotFound)
@@ -241,6 +249,7 @@ func TestHistoryOfAMissingRepository268(t *testing.T) {
 }
 
 func TestHistoryAndInitialCommit(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir := bareRepo(t)
 
@@ -280,6 +289,7 @@ func TestHistoryAndInitialCommit(t *testing.T) {
 // A repository whose history is on another branch isn't empty, so the operator
 // mustn't scaffold into it.
 func TestHistoryOnAnotherBranch(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir := filepath.Join(t.TempDir(), "repo.git")
 	if _, err := git.PlainInitWithOptions(dir, &git.PlainInitOptions{
@@ -337,6 +347,7 @@ func TestHistoryOnAnotherBranch(t *testing.T) {
 }
 
 func TestCheckoutError(t *testing.T) {
+	t.Parallel()
 	other := errors.New("disk full")
 	for _, tt := range []struct {
 		name     string
@@ -348,6 +359,7 @@ func TestCheckoutError(t *testing.T) {
 		{"any other error", other, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			err := checkoutError(tt.err, "abc", "repo")
 			if got := errors.Is(err, ports.ErrUnpinnedRef); got != tt.unpinned {
 				t.Errorf("errors.Is(%v, ErrUnpinnedRef) = %v, want %v", err, got, tt.unpinned)

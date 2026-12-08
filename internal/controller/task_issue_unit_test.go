@@ -33,6 +33,7 @@ import (
 // its own time, so the comment and the close still happen after a follow-up that
 // the host filed but answered too late for (vscode-extension #19).
 func TestCloseIssueAfterALateAnswer(t *testing.T) {
+	t.Parallel()
 	git := fake.New()
 	provider := git
 	repo := ports.Repository{Owner: "tools", Name: "vscode-extension"}
@@ -65,6 +66,7 @@ func TestCloseIssueAfterALateAnswer(t *testing.T) {
 // A rerun of the merge step files the open criteria once: by status.byHand, or,
 // when the status lost it, by the marker in the issue's body (#474).
 func TestCloseIssueFilesByHandOnce(t *testing.T) {
+	t.Parallel()
 	git := fake.New()
 	provider := git
 	repo := ports.Repository{Owner: "tools", Name: "cel-lens"}
@@ -114,6 +116,7 @@ func TestCloseIssueFilesByHandOnce(t *testing.T) {
 // them from the pull request; the reviewer's suggestions stay proposed in
 // Later (#302).
 func TestCloseIssueFilesHolesReady302(t *testing.T) {
+	t.Parallel()
 	git := fake.New()
 	repo := ports.Repository{Owner: "tools", Name: "customs"}
 	n := git.AddIssue(repo.Owner, repo.Name, "Check dependencies", "", []string{model.LabelInProgress})

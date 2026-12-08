@@ -33,6 +33,7 @@ import (
 // Agent configuration it runs on when it is made, the run's state reads it,
 // and a resume on a changed Agent records the Agent it resumes on.
 func TestSandboxRecordsItsRunsConfiguration(t *testing.T) {
+	t.Parallel()
 	const name = "add-crop-r1-implement"
 	scheme := checkpointScheme(t)
 	opus := &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "implementer"),

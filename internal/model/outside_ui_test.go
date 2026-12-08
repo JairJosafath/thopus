@@ -26,6 +26,7 @@ import (
 // copy is held to (ui/src/model/outside.test.ts), so the words on the UI's
 // outside mark are the operator's (#312).
 func TestOutsideLossesAreTheUIs312(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile("../../ui/src/model/testdata/outside/losses.json")
 	if err != nil {
 		t.Fatal(err)

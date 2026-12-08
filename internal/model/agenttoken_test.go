@@ -22,6 +22,7 @@ import (
 )
 
 func TestOldTokensUnused(t *testing.T) {
+	t.Parallel()
 	since := time.Date(2026, 10, 8, 12, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name      string
@@ -35,6 +36,7 @@ func TestOldTokensUnused(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := OldTokensUnused(since, tt.sandboxes); got != tt.want {
 				t.Errorf("OldTokensUnused() = %v, want %v", got, tt.want)
 			}

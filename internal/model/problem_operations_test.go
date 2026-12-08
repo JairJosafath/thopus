@@ -35,6 +35,7 @@ func withOperations(unit, block string) map[string]string {
 }
 
 func TestParsePlanOperations(t *testing.T) {
+	t.Parallel()
 	plan, err := ParsePlan(withOperations("web", "  operations:\n    backups: {retentionDays: 0}\n"+
 		"    recovery: {rpo: 15m}\n    alerts: {email: ops@shop.example}\n"))
 	if err != nil {
@@ -51,12 +52,14 @@ func TestParsePlanOperations(t *testing.T) {
 }
 
 func TestParsePlanRefusesATier(t *testing.T) {
+	t.Parallel()
 	for name, block := range map[string]string{
 		"in spec":            "  tier: production\n",
 		"in operations":      "  operations:\n    tier: production\n",
 		"beside other field": "  operations:\n    recovery: {rpo: 1h}\n    tier: development\n",
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			_, err := ParsePlan(withOperations("web", block))
 			if err == nil || !strings.Contains(err.Error(), "a Unit has no tier") {
 				t.Errorf("ParsePlan = %v, want it to refuse the tier", err)
@@ -67,6 +70,7 @@ func TestParsePlanRefusesATier(t *testing.T) {
 
 // #1209: a Framework that doesn't read the block gets none; an empty block is none.
 func TestCheckPlanRefusesOperationsOnAFrameworkThatDoesNotReadThem(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		block   string
 		refused bool
@@ -75,6 +79,7 @@ func TestCheckPlanRefusesOperationsOnAFrameworkThatDoesNotReadThem(t *testing.T)
 		"an empty block": {"  operations: {}\n", false},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			plan, err := ParsePlan(withOperations("web", tc.block))
 			if err != nil {
 				t.Fatal(err)
@@ -101,6 +106,7 @@ func TestCheckPlanRefusesOperationsOnAFrameworkThatDoesNotReadThem(t *testing.T)
 }
 
 func TestCheckPlanOperations(t *testing.T) {
+	t.Parallel()
 	email := &OperationsChoices{Email: "a@b.io"}
 	for _, tc := range []struct {
 		name    string
@@ -126,6 +132,7 @@ func TestCheckPlanOperations(t *testing.T) {
 				`operations.recovery.rto is "1w"`}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			plan, err := ParsePlan(withOperations(tc.unit, tc.block))
 			if err != nil {
 				t.Fatal(err)

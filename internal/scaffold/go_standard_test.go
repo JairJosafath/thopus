@@ -71,6 +71,7 @@ func major(v string) string {
 // Standard's SOURCES.md and the golangci-lint this repository's Makefile
 // renders the templates' checks with.
 func TestGoStandardsNameOneSetOfToolVersions278(t *testing.T) {
+	t.Parallel()
 	want := toolchainVersions(t)
 
 	makefile, err := os.ReadFile("../../Makefile")
@@ -96,6 +97,7 @@ func TestGoStandardsNameOneSetOfToolVersions278(t *testing.T) {
 		{"aws lambda function in go", model.TypeFunction, "aws-lambda-go", "aws-standard", "src/go.mod", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			_, r := renderCombo(t, c.typ, []side{{model.SideFramework, c.framework}, {model.SideStandard, c.standard}})
 			file := func(path string) string {
 				t.Helper()
@@ -181,6 +183,7 @@ func TestGoStandardsNameOneSetOfToolVersions278(t *testing.T) {
 // the implementer runs make check-light before each commit and make check
 // before each push.
 func TestGoStandardKeepsFakeSecretsApart279(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name      string
 		typ       string
@@ -191,6 +194,7 @@ func TestGoStandardKeepsFakeSecretsApart279(t *testing.T) {
 		{"aws lambda function in go", model.TypeFunction, "aws-lambda-go", "aws-standard"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			_, r := renderCombo(t, c.typ, []side{{model.SideFramework, c.framework}, {model.SideStandard, c.standard}})
 			file := func(path string) string {
 				t.Helper()
@@ -318,6 +322,7 @@ type goLintLimits struct {
 // says so and that a limit is never raised in a task. aws-standard copies
 // both files (TestAWSStandardKeepsGoStandardsFilesForGo).
 func TestGoStandardLimitsComplexityAndSize262(t *testing.T) {
+	t.Parallel()
 	_, r := renderCombo(t, "cli", []side{{model.SideFramework, "go-cli"}, {model.SideStandard, "go-standard"}})
 	var cfg goLintLimits
 	if err := yaml.Unmarshal(r.Files[".golangci.yml"].Data, &cfg); err != nil {

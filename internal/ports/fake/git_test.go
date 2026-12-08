@@ -30,6 +30,7 @@ import (
 // #268: History of a repository the host doesn't have is
 // ports.ErrRepositoryNotFound, as the Git adapter gives, not a panic.
 func TestGitHistoryOfAMissingRepository268(t *testing.T) {
+	t.Parallel()
 	p := fake.New().For(ports.Config{URL: "http://git.example.com", Owner: "apps"})
 	if _, err := p.History(context.Background(), p.Repository("missing"), 2); !errors.Is(err,
 		ports.ErrRepositoryNotFound) {
@@ -40,6 +41,7 @@ func TestGitHistoryOfAMissingRepository268(t *testing.T) {
 // #319: History by a credential the host refuses is
 // ports.ErrGitCredentialRefused, as the Git adapter gives for 401 and 403.
 func TestGitHistoryWithARefusedCredential319(t *testing.T) {
+	t.Parallel()
 	g := fake.New()
 	cfg := ports.Config{URL: "http://git.example.com", Owner: "apps",
 		Credentials: ports.Credentials{Token: "refused"}}
@@ -62,6 +64,7 @@ func TestGitHistoryWithARefusedCredential319(t *testing.T) {
 // The fake reads a plan branch as the planner leaves it: main with its plan/
 // replaced, at the branch's head.
 func TestGitReadsAPlanBranch(t *testing.T) {
+	t.Parallel()
 	g := fake.New()
 	p := g.For(ports.Config{URL: "http://gitea", Owner: "apps"})
 	ctx := context.Background()
@@ -102,6 +105,7 @@ func TestGitReadsAPlanBranch(t *testing.T) {
 // is, and a pull request on a branch of a repository the fake has none for
 // updates too, without a panic (#1170).
 func TestGitUpdatesPullRequestsOnSeededAndMissingRepositories(t *testing.T) {
+	t.Parallel()
 	g := fake.New()
 	p := g.For(ports.Config{URL: "http://gitea", Owner: "apps"})
 	ctx := context.Background()

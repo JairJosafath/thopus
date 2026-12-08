@@ -41,6 +41,8 @@ import (
 // even while the first handler is still on its way out. The server's
 // afterExit seam holds the first handler open after the exit frame until the
 // second run is done, so the window is as wide as the test needs.
+//
+//nolint:paralleltest // t.Chdir: thopus-env runs git in the working directory
 func TestRunAfterAnEndedRunIsLetInWhileTheHandlerLingers321(t *testing.T) {
 	repo := gitRepo(t)
 	secondDone := make(chan struct{})
@@ -80,6 +82,8 @@ func (s *signal) Write(p []byte) (int, error) {
 // One run at a time stays the rule: a run that starts while another is
 // still running is refused with 409, and the run after both are over is let
 // in (#321).
+//
+//nolint:paralleltest // t.Chdir: thopus-env runs git in the working directory
 func TestRunWhileAnotherRunsIsRefusedAndTheLockIsFreeAfterwards321(t *testing.T) {
 	repo := gitRepo(t)
 	url, token, work := environment(t)
@@ -148,6 +152,8 @@ func TestRunWhileAnotherRunsIsRefusedAndTheLockIsFreeAfterwards321(t *testing.T)
 
 // A request the server refuses after it took the lock lets it go (#321): a
 // tree that is no tar is answered 400, and the next run is let in.
+//
+//nolint:paralleltest // t.Chdir: thopus-env runs git in the working directory
 func TestRunAfterARefusedTreeIsLetIn321(t *testing.T) {
 	repo := gitRepo(t)
 	url, token, _ := environment(t)
@@ -178,6 +184,8 @@ type lockEnv struct {
 // A run that ends any way but the exit frame lets the lock go (#321): once
 // the handler has returned, the lock is free and the next run is let in.
 // Each case causes one return path, then the same checks follow.
+//
+//nolint:paralleltest // t.Chdir: thopus-env runs git in the working directory
 func TestRunLockIsFreeAfterEveryReturnPath321(t *testing.T) {
 	cases := []struct {
 		name      string

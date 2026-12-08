@@ -34,6 +34,8 @@ import (
 // checks no upgrade across the break, and says why; it still checks one
 // from the break on, and a from given by hand as given.
 func TestVerifyReleaseUpgradesNoInstallAcrossAnAPIBreak(t *testing.T) {
+	t.Parallel()
+
 	root := filepath.Join("..", "..")
 	workflow := readFile(t, root, ".github", "workflows", "verify-release.yml")
 	var plan string
@@ -80,6 +82,8 @@ func TestVerifyReleaseUpgradesNoInstallAcrossAnAPIBreak(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.tag+"/from="+c.prev+c.from, func(t *testing.T) {
+			t.Parallel()
+
 			out := filepath.Join(t.TempDir(), "output")
 			summary := filepath.Join(t.TempDir(), "summary")
 			cmd := exec.Command("bash", "-e", "plan.sh")

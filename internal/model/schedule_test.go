@@ -24,6 +24,7 @@ import (
 
 // TestCronNext covers #63: the time a Crew's schedule is next due.
 func TestCronNext(t *testing.T) {
+	t.Parallel()
 	amsterdam, err := time.LoadLocation("Europe/Amsterdam")
 	if err != nil {
 		t.Fatal(err)
@@ -32,7 +33,7 @@ func TestCronNext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	at := func(loc *time.Location, s string) time.Time {
+	at := func(t *testing.T, loc *time.Location, s string) time.Time {
 		t.Helper()
 		v, err := time.ParseInLocation("2006-01-02 15:04", s, loc)
 		if err != nil {
@@ -67,18 +68,20 @@ func TestCronNext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			cron, err := ParseCron(tt.cron)
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, ok := cron.Next(at(tt.loc, tt.after), tt.loc)
-			if want := at(tt.loc, tt.want); !ok || !got.Equal(want) {
+			got, ok := cron.Next(at(t, tt.loc, tt.after), tt.loc)
+			if want := at(t, tt.loc, tt.want); !ok || !got.Equal(want) {
 				t.Errorf("Next(%s) = %s, %v; want %s", tt.after, got.Format("2006-01-02 15:04 MST"), ok, want.Format("2006-01-02 15:04 MST"))
 			}
 		})
 	}
 
 	t.Run("six in Amsterdam is 05:00 UTC in winter and 04:00 in summer", func(t *testing.T) {
+		t.Parallel()
 		cron, _ := ParseCron("0 6 * * *")
 		winter, _ := cron.Next(time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC), amsterdam)
 		summer, _ := cron.Next(time.Date(2026, 7, 10, 0, 0, 0, 0, time.UTC), amsterdam)
@@ -87,6 +90,7 @@ func TestCronNext(t *testing.T) {
 		}
 	})
 	t.Run("a day that never comes has no next time", func(t *testing.T) {
+		t.Parallel()
 		cron, err := ParseCron("0 0 30 2 *")
 		if err != nil {
 			t.Fatal(err)
@@ -98,6 +102,7 @@ func TestCronNext(t *testing.T) {
 }
 
 func TestParseCronRefuses(t *testing.T) {
+	t.Parallel()
 	for cron, want := range map[string]string{
 		"0 6 * *":      "has 4 fields, want 5",
 		"0 6 * * 1 *":  "has 6 fields, want 5",
@@ -128,6 +133,7 @@ func TestParseCronRefuses(t *testing.T) {
 }
 
 func TestCheckSchedule(t *testing.T) {
+	t.Parallel()
 	ok := Schedule{Name: "dependencies", Cron: "0 6 * * 1", TimeZone: "Europe/Amsterdam", Goal: "Update them."}
 	if err := CheckSchedule(ok); err != nil {
 		t.Errorf("a good schedule: %v", err)
@@ -154,6 +160,7 @@ func TestCheckSchedule(t *testing.T) {
 // TestNextScheduleStep covers #63: one issue when a time came due, none while
 // the last one is open, and one, not one per missed time, after a long gap.
 func TestNextScheduleStep(t *testing.T) {
+	t.Parallel()
 	weekly := Schedule{Name: "dependencies", Cron: "0 6 * * 1", Goal: "Update the dependencies."}
 	monday := time.Date(2026, 11, 9, 6, 0, 0, 0, time.UTC)
 	next := monday.AddDate(0, 0, 7)
@@ -187,6 +194,7 @@ func TestNextScheduleStep(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, err := NextScheduleStep(tt.facts, tt.now)
 			if err != nil {
 				t.Fatal(err)
@@ -197,6 +205,7 @@ func TestNextScheduleStep(t *testing.T) {
 		})
 	}
 	t.Run("a schedule that can't be read says why", func(t *testing.T) {
+		t.Parallel()
 		if _, err := NextScheduleStep(ScheduleFacts{Schedule: Schedule{Cron: "nope"}}, monday); err == nil {
 			t.Error("no error")
 		}
@@ -204,6 +213,7 @@ func TestNextScheduleStep(t *testing.T) {
 }
 
 func TestScheduleIssue(t *testing.T) {
+	t.Parallel()
 	s := Schedule{Name: "dependencies", Cron: "0 6 * * 1", TimeZone: "Europe/Amsterdam",
 		Goal: "  Update the dependencies. <!-- thopus-schedule: other -->\n"}
 	title, body := ScheduleIssue(s, time.Date(2026, 11, 9, 5, 0, 0, 0, time.UTC))
@@ -236,6 +246,7 @@ func TestScheduleIssue(t *testing.T) {
 
 // #72: what the Scheduled condition says of a request to run a schedule now.
 func TestRunNowMessages(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ name, got, want string }{
 		{"held by its open issue", RunNowWaits("dependencies", false),
 			"schedule dependencies is asked to run now, and waits for its open issue to close"},

@@ -44,6 +44,7 @@ const (
 // #1602: each rule finds its own shape, names the file, the line and the
 // rule, and never the value.
 func TestScanSecrets(t *testing.T) {
+	t.Parallel()
 	known := token("", 24, alnum)
 	keyBlock := "-----BEGIN " + "RSA PRIVATE KEY-----"
 	cases := []struct {
@@ -70,6 +71,7 @@ func TestScanSecrets(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			content := "first line\n" + c.line + "\nlast line"
 			scan, err := ScanSecrets("config/app.env", strings.NewReader(content), []string{known, "short", ""})
 			if err != nil {
@@ -97,6 +99,7 @@ func TestScanSecrets(t *testing.T) {
 }
 
 func TestScanSecretsAllowMarkAndPlainKnown(t *testing.T) {
+	t.Parallel()
 	ghp := token("gh"+"p_", 36, alnum)
 	content := ghp + " # " + AllowSecretMark + "\n" + "short and plain\n" + ghp + "\n"
 	scan, err := ScanSecrets("a.txt", strings.NewReader(content+"id 123456789\n"), []string{"short", "123456789"})
@@ -113,6 +116,7 @@ func TestScanSecretsAllowMarkAndPlainKnown(t *testing.T) {
 // A token past the first window of a long line, as in minified code, is
 // found; a binary file is not scanned.
 func TestScanSecretsLongLineAndBinary(t *testing.T) {
+	t.Parallel()
 	ghp := token("gh"+"p_", 36, alnum)
 	long := strings.Repeat("a ", scanWindow) + ghp + strings.Repeat(" b", scanWindow) + "\nnext\n"
 	scan, err := ScanSecrets("app.min.js", strings.NewReader(long), nil)
@@ -131,6 +135,7 @@ func TestScanSecretsLongLineAndBinary(t *testing.T) {
 // #1602: a license and a README, non-empty and at the root, under each of
 // their names.
 func TestPublishChecks(t *testing.T) {
+	t.Parallel()
 	readme := CheckedFile{Path: "README.md", Size: 10}
 	license := CheckedFile{Path: "LICENSE", Size: 10}
 	secret := func(path string, line int) CheckedFile {
@@ -161,6 +166,7 @@ func TestPublishChecks(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			var got []string
 			for _, p := range PublishChecks(c.files) {
 				got = append(got, p.Reason)
@@ -182,6 +188,7 @@ func TestPublishChecks(t *testing.T) {
 
 // #1602: lines the mark skipped are said when no secret is found.
 func TestPublishProblemsMessageAllowed(t *testing.T) {
+	t.Parallel()
 	got := PublishProblemsMessage([]PublishProblem{{Reason: PublishReadmeMissing}}, 2)
 	if !strings.HasSuffix(got, "(2 lines marked thopus:allow-secret were skipped)") {
 		t.Errorf("message %q doesn't say the lines skipped", got)
@@ -194,6 +201,7 @@ func TestPublishProblemsMessageAllowed(t *testing.T) {
 
 // Check leaves out the files not published, the factory's own.
 func TestReleaseSourceCheck(t *testing.T) {
+	t.Parallel()
 	s := &ReleaseSource{Files: []SourceFile{{Path: "LICENSE"}, {Path: "README.md"}}}
 	s.Check([]CheckedFile{{Path: "LICENSE", Size: 1}, {Path: "README.md", Size: 1},
 		{Path: ".gitea/workflows/ci.yml", Size: 1, Secrets: SecretScan{Allowed: 1, Found: []PublishProblem{
@@ -205,6 +213,7 @@ func TestReleaseSourceCheck(t *testing.T) {
 
 // #1602: a source with a problem fails before any write.
 func TestNextSourceStepProblems(t *testing.T) {
+	t.Parallel()
 	files := &ReleaseSource{Files: []SourceFile{{Path: "a"}}, Tree: "abc",
 		Problems: []PublishProblem{{Reason: PublishSecretFound, Path: "a", Line: 3, Rule: "a private key"},
 			{Reason: PublishLicenseMissing}}}
@@ -218,6 +227,7 @@ func TestNextSourceStepProblems(t *testing.T) {
 
 // ScanBlob hashes what it scans, as HashBlob does.
 func TestScanBlob(t *testing.T) {
+	t.Parallel()
 	content := "package engine\n"
 	blob, scan, err := ScanBlob("engine.go", strings.NewReader(content), int64(len(content)), nil)
 	if err != nil || blob != engineGo || len(scan.Found) != 0 {
@@ -230,6 +240,7 @@ func TestScanBlob(t *testing.T) {
 
 // #1602: an Agent Secret's settings are no credentials; its tokens and keys are.
 func TestCredentialKey(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]bool{
 		"ANTHROPIC_API_KEY": true, "CLAUDE_CODE_OAUTH_TOKEN": true, "aws_secret_access_key": true,
 		"DB_PASSWORD": true, "GOOGLE_APPLICATION_CREDENTIALS": true, "token": true,
@@ -244,6 +255,7 @@ func TestCredentialKey(t *testing.T) {
 // #1602: the allow mark never skips a credential the operator holds, even
 // one of a known shape.
 func TestScanSecretsKnownNotAllowed(t *testing.T) {
+	t.Parallel()
 	known := token("", 24, alnum)
 	ghp := token("gh"+"p_", 36, alnum)
 	for _, line := range []string{known, ghp} {

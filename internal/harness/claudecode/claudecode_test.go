@@ -74,6 +74,7 @@ func readFrontmatter(t *testing.T, file string) frontmatter {
 // Agent, Edit or Write), and .mcp.json starting thopus mcp; each file but
 // the JSON one marked generated.
 func TestRender266(t *testing.T) {
+	t.Parallel()
 	files, err := claudecode.Harness{}.Render(project())
 	if err != nil {
 		t.Fatal(err)
@@ -143,6 +144,7 @@ func TestRender266(t *testing.T) {
 // #266: an Agent two Crews give two roles is refused: its one subagent
 // can't have both roles' tools.
 func TestRenderRefusesAnAgentInTwoRoles266(t *testing.T) {
+	t.Parallel()
 	p := project()
 	p.Crews = append(p.Crews, method.Crew{Name: "web", Unit: "storefront", Agents: []method.Agent{
 		{Name: "reviewer", Role: model.RoleImplementer}, {Name: "implementer", Role: model.RoleReviewer}}})
@@ -157,6 +159,7 @@ func TestRenderRefusesAnAgentInTwoRoles266(t *testing.T) {
 // Agent that implements and writes the specs keeps both roles' boundaries
 // in its one subagent.
 func TestRoleTools337(t *testing.T) {
+	t.Parallel()
 	h := claudecode.Harness{}
 	for role, want := range map[string]harness.Grants{
 		model.RoleTriager:     {},

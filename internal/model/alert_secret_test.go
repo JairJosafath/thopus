@@ -26,6 +26,7 @@ import (
 )
 
 func TestAlertDeliveryAuthentic(t *testing.T) {
+	t.Parallel()
 	token, key, other := rand.Text(), rand.Text(), rand.Text()
 	body := []byte(`{"title":"disk full"}`)
 	sign := func(k string, b []byte) string {
@@ -89,6 +90,7 @@ func TestAlertDeliveryAuthentic(t *testing.T) {
 		{"an unknown type", "nagios", tokens, bearer(token), body, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			header := func(name string) string { return tc.headers[name] }
 			if got := AlertDeliveryAuthentic(tc.typ, tc.data, header, tc.body); got != tc.want {
 				t.Errorf("AlertDeliveryAuthentic = %v, want %v", got, tc.want)
@@ -98,6 +100,7 @@ func TestAlertDeliveryAuthentic(t *testing.T) {
 }
 
 func TestAlertSecretMissing(t *testing.T) {
+	t.Parallel()
 	val := []byte("v")
 	for _, tc := range []struct {
 		name, typ string
@@ -129,6 +132,7 @@ func TestAlertSecretMissing(t *testing.T) {
 		{"an unknown type", "nagios", map[string][]byte{"token": val}, "", "has no key"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := AlertSecretKey(tc.typ, tc.data); got != tc.key {
 				t.Errorf("AlertSecretKey = %q, want %q", got, tc.key)
 			}

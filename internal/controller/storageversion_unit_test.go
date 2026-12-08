@@ -85,6 +85,7 @@ func groupCRDFiles(crds map[string]crdStorage) []string {
 // api/v1beta1; Domain once carried it in the older version's package and
 // nothing noticed (#1914).
 func TestEveryCRDStoresTheHub(t *testing.T) {
+	t.Parallel()
 	hub := factoryv1beta1.GroupVersion.Version
 	crds := groupCRDs(t)
 	for _, file := range groupCRDFiles(crds) {
@@ -109,6 +110,7 @@ func TestEveryCRDStoresTheHub(t *testing.T) {
 // that adds the next version beside v1beta1, and deprecates v1beta1, rewrites
 // this test.
 func TestEveryCRDServesV1beta1Alone(t *testing.T) {
+	t.Parallel()
 	hub := factoryv1beta1.GroupVersion.Version
 	crds := groupCRDs(t)
 	for _, file := range groupCRDFiles(crds) {

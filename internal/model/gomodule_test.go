@@ -23,6 +23,7 @@ import (
 )
 
 func TestDecideModule(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 10, 13, 12, 0, 0, 0, time.UTC)
 	engine := "github.com/JairJosafath/cel-lens/engine"
 	// celLens is v0.15.1 of cel-lens-core, whose source goes to the engine
@@ -167,6 +168,7 @@ func TestDecideModule(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := DecideModule(tt.facts)
 			if got.Ask != tt.ask {
 				t.Fatalf("Ask = %v, want %v (%+v)", got.Ask, tt.ask, got)
@@ -191,6 +193,7 @@ func TestDecideModule(t *testing.T) {
 }
 
 func TestDecideModuleAfterAsk(t *testing.T) {
+	t.Parallel()
 	// The operator asks, then decides again with the answer and now.
 	now := time.Date(2026, 10, 13, 12, 0, 0, 0, time.UTC)
 	f := ModuleFacts{Path: "example.com/lib", Version: "v1.0.0", Registry: RegistryUploaded,
@@ -208,6 +211,7 @@ func TestDecideModuleAfterAsk(t *testing.T) {
 }
 
 func TestProxyAnswerOf(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		code   int
 		body   string
@@ -230,6 +234,7 @@ func TestProxyAnswerOf(t *testing.T) {
 }
 
 func TestModuleProxyURL(t *testing.T) {
+	t.Parallel()
 	tests := []struct{ proxy, path, version, want string }{
 		{"https://proxy.golang.org", "github.com/JairJosafath/cel-lens/engine", "v0.15.1",
 			"https://proxy.golang.org/github.com/!jair!josafath/cel-lens/engine/@v/v0.15.1.info"},
@@ -251,6 +256,7 @@ func TestModuleProxyURL(t *testing.T) {
 // repository's own on a host that serves modules from repositories, and
 // thopus.local/<project>/<container> on one with a Go package registry.
 func TestGoModulePath418(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ goPrivate, want string }{
 		{"", "thopus.local/shop/orders-api"},
 		{"github.com/acme", "github.com/acme/orders-api"},

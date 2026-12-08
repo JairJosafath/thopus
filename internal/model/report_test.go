@@ -154,6 +154,7 @@ func readReportFixture(t *testing.T) []ReportTask {
 
 // The fixture's Tasks give its report and its page, byte for byte (#66).
 func TestFactoryReportFixture(t *testing.T) {
+	t.Parallel()
 	r := FactoryReport(reportFixturePeriod, readReportFixture(t))
 	document, err := r.JSON()
 	if err != nil {
@@ -307,6 +308,7 @@ func period() ReportPeriod {
 }
 
 func TestFactoryReportCountsWhatFinishedInThePeriod(t *testing.T) {
+	t.Parallel()
 	failed := func(ago int, reason string) ReportTask {
 		return ReportTask{TaskMetricFacts: TaskMetricFacts{Kind: chatKindImplement, Phase: TaskFailed,
 			History: []TaskMetricStep{{At: minutesAgo(ago + 5), Phase: TaskImplementing, Reason: "Started"},
@@ -360,6 +362,7 @@ func TestFactoryReportCountsWhatFinishedInThePeriod(t *testing.T) {
 }
 
 func TestFactoryReportShares(t *testing.T) {
+	t.Parallel()
 	commits := func(n int) *int { return &n }
 	task := func(personCommits *int, approved bool, round int) ReportTask {
 		t := mergedTask(10)
@@ -389,6 +392,7 @@ func TestFactoryReportShares(t *testing.T) {
 }
 
 func TestMedianAndPercentile(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		values      []float64
 		median, p90 float64
@@ -413,6 +417,7 @@ func TestMedianAndPercentile(t *testing.T) {
 }
 
 func TestFactoryReportTimes(t *testing.T) {
+	t.Parallel()
 	slot := reportStep{TaskPending, 4, reasonWaitingForSlot}
 	tasks := []ReportTask{
 		// 10 minutes to the pull request, 15 to the review, 20 to the merge.
@@ -477,6 +482,7 @@ func TestFactoryReportTimes(t *testing.T) {
 // The report dropped it, so three Tasks queued for no time and one for ten
 // minutes read "Queued | 1 | 10m".
 func TestFactoryReportCountsAZeroSecondStay(t *testing.T) {
+	t.Parallel()
 	at := func(queued int) ReportTask {
 		return mergedTask(10, reportStep{TaskPending, queued, ""}, reportStep{TaskImplementing, 5, ""})
 	}
@@ -503,6 +509,7 @@ func TestFactoryReportCountsAZeroSecondStay(t *testing.T) {
 // Checking and Reviewing steps from then on. A Task that took up a pull
 // request already in CI has both before it, and they are no lead time.
 func TestFactoryReportLeadTimesStartAtTheFirstImplementingStep(t *testing.T) {
+	t.Parallel()
 	task := mergedTask(10, reportStep{TaskChecking, 30, ""}, reportStep{TaskReviewing, 10, ""},
 		reportStep{TaskImplementing, 50, ""}, reportStep{TaskChecking, 40, ""}, reportStep{TaskReviewing, 20, ""})
 	lead := reportLead(task)
@@ -521,6 +528,7 @@ func TestFactoryReportLeadTimesStartAtTheFirstImplementingStep(t *testing.T) {
 // #66: the JSON names each merged Task and its pull request, so a reader can
 // hold a number against the pull requests it counts.
 func TestFactoryReportNamesTheMergedTasks(t *testing.T) {
+	t.Parallel()
 	named := func(ago int, namespace, unit, name string, pr int) ReportTask {
 		t := mergedTask(ago)
 		t.Namespace, t.Unit, t.Name, t.PullRequest = namespace, unit, name, pr
@@ -562,6 +570,7 @@ func TestFactoryReportNamesTheMergedTasks(t *testing.T) {
 // which the UI's compareText gives too; a locale's order is another on
 // another machine.
 func TestReportKeyOrder(t *testing.T) {
+	t.Parallel()
 	for _, c := range [][]string{
 		{"claude-code · Opus", "claude-code · haiku"},
 		{"claude-code · m-1", "claude-code · m_1"},
@@ -580,6 +589,7 @@ func TestReportKeyOrder(t *testing.T) {
 }
 
 func TestFactoryReportCost(t *testing.T) {
+	t.Parallel()
 	implement := func(agent, harness, model string) TaskMetricRun {
 		return TaskMetricRun{Agent: agent, Harness: harness, Model: model, Role: RoleImplementer}
 	}
@@ -653,6 +663,7 @@ func TestFactoryReportCost(t *testing.T) {
 }
 
 func TestFactoryReportScorers(t *testing.T) {
+	t.Parallel()
 	criteria := []string{"does what the issue asks", "has a test"}
 	score := func(scorer string, generation int64, harness, model string, verdicts ...string) ReportTask {
 		t := ReportTask{TaskMetricFacts: TaskMetricFacts{Namespace: "shop", Kind: taskKindScore, Phase: TaskMerged},
@@ -715,6 +726,7 @@ func TestFactoryReportScorers(t *testing.T) {
 }
 
 func TestReportPage(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct{ got, want string }{
 		"seconds":           {reportDuration(new(44.6)), "45s"},
 		"minutes":           {reportDuration(new(750.0)), "12m 30s"},
@@ -793,6 +805,7 @@ func reportPage(t *testing.T, r Report) string {
 // link, so one that is a path, or empty, is refused before anything is
 // written.
 func TestReportPathsRefuseANameThatIsNoName(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ dir, name, page, document string }{
 		{"", "v0.5.0", "docs/results/v0.5.0.md", "docs/results/v0.5.0.json"},
 		{"", "2026-11", "docs/results/2026-11.md", "docs/results/2026-11.json"},
@@ -821,6 +834,7 @@ func TestReportPathsRefuseANameThatIsNoName(t *testing.T) {
 // #66: the page writes money as the UI's formatCost does. money.json has the
 // costs both must print alike; ui/src/model/report.test.ts reads it too.
 func TestReportMoneyIsTheUIs(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join(reportFixture, "money.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -847,6 +861,7 @@ func TestReportMoneyIsTheUIs(t *testing.T) {
 // difference; a side with no reported cost has no number, and a first
 // report has no comparison.
 func TestFactoryReportComparesTheCostWithThePeriodBefore(t *testing.T) {
+	t.Parallel()
 	const day = 24 * 60
 	task := func(ago int, cost int64, size *ReportSize) ReportTask {
 		t := mergedTask(ago, reportStep{TaskImplementing, 30, ""})
@@ -958,6 +973,7 @@ func TestFactoryReportComparesTheCostWithThePeriodBefore(t *testing.T) {
 // Tasks that finished up to it are before, the ones that began work after
 // it are after, and one that ran across it is on neither side.
 func TestFactoryReportComparesAtASplit(t *testing.T) {
+	t.Parallel()
 	const day = 24 * 60
 	// A Task that implemented for an hour and merged so many minutes ago.
 	task := func(ago int, cost int64) ReportTask {
@@ -1021,6 +1037,7 @@ func TestFactoryReportComparesAtASplit(t *testing.T) {
 }
 
 func TestReportChange(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		milliUSD *float64
 		want     string

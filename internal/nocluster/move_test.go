@@ -89,6 +89,7 @@ func streamObjects(t *testing.T, data []byte) map[string]map[string]any {
 // every Crew holding every change for a person, and one added for each
 // scaffolded Unit no Crew works; the documents' comments kept.
 func TestExportAdopts295(t *testing.T) {
+	t.Parallel()
 	w, fsys := exportWorld(t)
 	var stream bytes.Buffer
 	if err := nocluster.Export(context.Background(), w.env, fsys, &stream); err != nil {
@@ -137,6 +138,7 @@ func TestExportAdopts295(t *testing.T) {
 // #295: the exported project under config/samples/ is what thopus
 // export prints, so make validate-yaml checks the real thing.
 func TestExportSample295(t *testing.T) {
+	t.Parallel()
 	w, fsys := exportWorld(t)
 	var stream bytes.Buffer
 	stream.WriteString(exportSampleHeader)
@@ -208,6 +210,7 @@ func slicesSorted(m map[string]map[string]any) []string {
 // a cluster adds is dropped, a Crew's pause too, other kinds are named and
 // left out, and an exported model comes back with its Units' adopt.
 func TestImportReadsAClustersExport295(t *testing.T) {
+	t.Parallel()
 	w, fsys := exportWorld(t)
 	var stream bytes.Buffer
 	if err := nocluster.Export(context.Background(), w.env, fsys, &stream); err != nil {
@@ -259,6 +262,7 @@ func TestImportReadsAClustersExport295(t *testing.T) {
 // #295: import refuses an export of two namespaces, or one with no
 // Project, and one whose model does not decode.
 func TestImportRefuses295(t *testing.T) {
+	t.Parallel()
 	project := func(ns string) map[string]any {
 		return map[string]any{"apiVersion": "factory.thopus.io/v1beta1", "kind": "Project",
 			"metadata": map[string]any{"name": ns, "namespace": ns}}
@@ -292,6 +296,7 @@ func TestImportRefuses295(t *testing.T) {
 // #295: a Crew holding every change for a person: the stream's Crews read
 // as the API's types do, specApproval Person for one with a spec writer.
 func TestExportCrewsHoldForAPerson295(t *testing.T) {
+	t.Parallel()
 	w, fsys := exportWorld(t)
 	setup := string(fsys[nocluster.SetupFile].Data)
 	setup = strings.Replace(setup, "  parallel: 2\n", "  parallel: 2\n  specWriter:\n    name: implementer\n"+

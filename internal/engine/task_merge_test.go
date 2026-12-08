@@ -93,6 +93,7 @@ func (w *taskWorld) reviewEnded() bool {
 // update with main keeps the approving review's run, and the merge ends it;
 // Workers that keep none have it ended at the update, as before.
 func TestTaskTickKeepsTheJudgingRunUntilTheMerge336(t *testing.T) {
+	t.Parallel()
 	for _, keeps := range []bool{true, false} {
 		w := newTaskWorld(t)
 		var workers ports.Workers = w.rt.Work
@@ -129,6 +130,7 @@ func TestTaskTickKeepsTheJudgingRunUntilTheMerge336(t *testing.T) {
 // (model.ChecksStartLimit) count from then. Before, the engine kept the
 // first update's stamp in the same phase.
 func TestTaskTickWaitsForAnUpdatedBranchsChecksFromTheUpdate336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	rt := mergingRuntime{store: w.rt.TaskStore, workers: w.rt.Work, merges: true}
 	pr, _ := w.approved(rt)
@@ -151,6 +153,7 @@ func TestTaskTickWaitsForAnUpdatedBranchsChecksFromTheUpdate336(t *testing.T) {
 // says what a turn's end says (TaskInput.Ending): the engine posts no
 // comment of its own.
 func TestTaskTickUpdatesTheBranchInTheRuntimesWords336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	rt := mergingRuntime{store: w.rt.TaskStore, workers: keepingWorkers{w.rt.Work}, merges: true}
 	pr, _ := w.approved(rt)
@@ -207,6 +210,7 @@ func (m *merger) Merged(_ context.Context, _ model.TaskFacts, _ ports.PullReques
 // a merge that waits or is refused does so; a merge records what it leaves
 // before the judging run ends, and the engine closes no issue of its own.
 func TestTaskTickMergesThroughTheRuntimesMerger336(t *testing.T) {
+	t.Parallel()
 	wait := &model.TaskStep{Action: model.ActionWait, Reason: "Held", Message: "held"}
 	refused := &model.TaskStep{Action: model.ActionFail, Reason: "GatedMergeRefused", Message: "refused"}
 	for _, tc := range []struct {
@@ -252,6 +256,7 @@ func TestTaskTickMergesThroughTheRuntimesMerger336(t *testing.T) {
 // #336: a person's merge is recorded by the runtime's Merger too, told that
 // the runtime did not squash it.
 func TestTaskTickRecordsAPersonsMergeThroughTheMerger336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	rt := mergingRuntime{store: w.rt.TaskStore, workers: w.rt.Work}
 	pr, commit := w.approved(rt)
@@ -273,6 +278,7 @@ func TestTaskTickRecordsAPersonsMergeThroughTheMerger336(t *testing.T) {
 // host, its pull request open for its Benchmark, and the tick after does
 // nothing more.
 func TestTaskTickEndsABenchmarksTaskApproved336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	rt := mergingRuntime{store: w.rt.TaskStore, workers: w.rt.Work, merges: true}
 	pr, _ := w.approved(rt)
@@ -296,6 +302,7 @@ func TestTaskTickEndsABenchmarksTaskApproved336(t *testing.T) {
 // declined (model.SpecDeclined), as when it waits for the person; before,
 // the engine ended it PullRequestClosed.
 func TestTaskTickDeclinesASpecWhosePullRequestClosed336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	rt := mergingRuntime{store: w.rt.TaskStore, workers: w.rt.Work, merges: true}
 	pr, _ := w.approved(rt)
@@ -325,6 +332,7 @@ func (w *taskWorld) checked() (int, string) {
 // its review starts, in the same round, and is reviewed once the new head's
 // checks pass: no review round starts on a branch behind main.
 func TestTaskTickTakesMainInBeforeTheReview303(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	pr, commit := w.checked()
 	w.g.FallBehind(owner, unit, pr)
@@ -351,6 +359,7 @@ func TestTaskTickTakesMainInBeforeTheReview303(t *testing.T) {
 // implementer, in the same round: no reviewer runs on it, and it costs no
 // round.
 func TestTaskTickSendsAConflictBeforeTheReviewToTheImplementer303(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	pr, _ := w.checked()
 	w.g.Conflict(owner, unit, pr, true)

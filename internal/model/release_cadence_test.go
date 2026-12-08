@@ -31,6 +31,7 @@ func nov(day, hour, minute, second int) time.Time {
 var daily = ReleaseCadence{Every: CadenceDay, At: "18:00", TimeZone: "UTC"}
 
 func TestNextCut(t *testing.T) {
+	t.Parallel()
 	amsterdam, err := time.LoadLocation("Europe/Amsterdam")
 	if err != nil {
 		t.Fatal(err)
@@ -78,6 +79,7 @@ func TestNextCut(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, err := NextCut(tt.cadence, tt.lastCut, tt.now)
 			if tt.wantErrSubstr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErrSubstr) {
@@ -99,6 +101,7 @@ func TestNextCut(t *testing.T) {
 }
 
 func TestCutTime(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		cadence  ReleaseCadence
 		cut, now time.Time
@@ -118,6 +121,7 @@ func TestCutTime(t *testing.T) {
 }
 
 func TestNextReleaseCadence(t *testing.T) {
+	t.Parallel()
 	day := func(d int) time.Time { return nov(d, 0, 0, 0) }
 	merged := func(issue int, commit string, d int) MergedTask {
 		return MergedTask{Name: "t-" + commit, Issue: issue, Commit: commit, At: day(d)}
@@ -275,6 +279,7 @@ func TestNextReleaseCadence(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := NextRelease(tt.facts); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("NextRelease() =\n %+v %+v\nwant\n %+v %+v", got, got.Cut, tt.want, tt.want.Cut)
 			}
@@ -283,6 +288,7 @@ func TestNextReleaseCadence(t *testing.T) {
 }
 
 func TestNextCutOf(t *testing.T) {
+	t.Parallel()
 	f := ReleaseFacts{Cadence: daily, Now: nov(6, 10, 0, 0), LastCut: nov(5, 18, 0, 5),
 		Milestones: []ReleaseMilestone{
 			{ID: 16, Release: Release{Title: "v0.16.0", Due: nov(7, 18, 0, 0)}, Open: []int{4}, Closed: []int{5}},
@@ -305,6 +311,7 @@ func TestNextCutOf(t *testing.T) {
 }
 
 func TestCadenceSlot(t *testing.T) {
+	t.Parallel()
 	milestone := func(id int64, title string, due time.Time) ReleaseMilestone {
 		return ReleaseMilestone{ID: id, Release: Release{Title: title, Due: due}}
 	}
@@ -337,6 +344,7 @@ func TestCadenceSlot(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got, err := CadenceSlot(tt.milestones, daily, now); err != nil || !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("CadenceSlot() = %+v, %v; want %+v", got, err, tt.want)
 			}
@@ -348,6 +356,7 @@ func TestCadenceSlot(t *testing.T) {
 }
 
 func TestCutMarker(t *testing.T) {
+	t.Parallel()
 	cut := nov(6, 18, 0, 30)
 	marker := CutMarker("orders-api", cut)
 	if marker != "<!-- thopus-crew: orders-api/cut 2026-11-06T18:00:30Z -->" {
@@ -372,6 +381,7 @@ func TestCutMarker(t *testing.T) {
 }
 
 func TestCarryMarker(t *testing.T) {
+	t.Parallel()
 	description := CarryMilestoneDescription("orders-api", "v0.15.0")
 	if !strings.HasSuffix(description, "<!-- thopus-crew: orders-api/carry v0.15.0 -->\n") ||
 		!HasCarryMarker(description, "orders-api", "v0.15.0") {
@@ -386,6 +396,7 @@ func TestCarryMarker(t *testing.T) {
 }
 
 func TestIsReleaseNow(t *testing.T) {
+	t.Parallel()
 	if !IsReleaseNow([]string{"kind/bug", " release/now"}) || IsReleaseNow([]string{"kind/bug", "release/later"}) ||
 		IsReleaseNow(nil) {
 		t.Error("IsReleaseNow() wrong")
@@ -396,6 +407,7 @@ func TestIsReleaseNow(t *testing.T) {
 }
 
 func TestReleaseTakingWorkSkipsACutRelease(t *testing.T) {
+	t.Parallel()
 	due := nov(6, 18, 0, 0)
 	got := ReleaseTakingWork([]ReleaseMilestone{
 		{ID: 15, Release: Release{Title: "v0.15.0", Due: due}, Cut: true},
@@ -407,6 +419,7 @@ func TestReleaseTakingWorkSkipsACutRelease(t *testing.T) {
 }
 
 func TestParsePlanReleaseNow(t *testing.T) {
+	t.Parallel()
 	issue := func(front string) map[string]string {
 		return map[string]string{PlanModelFile: happyModel, PlanChoicesFile: "- one\n",
 			"plan/issues/01-todo.md": "---\ntitle: Fix the login crash\nlabels: [kind/bug]\n" + front +

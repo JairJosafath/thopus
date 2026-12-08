@@ -73,6 +73,7 @@ func (w *taskWorld) preparing(ready bool) (preparingRuntime, *preparingWorkers) 
 // start and offers nothing, says the offer is held, and reads the record
 // back from the store, which the runtime may have changed meanwhile.
 func TestTaskTickHoldsAnOfferItsWorkersAreNotReadyFor336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	rt, workers := w.preparing(false)
 	ctx := context.Background()
@@ -125,6 +126,7 @@ func TestTaskTickHoldsAnOfferItsWorkersAreNotReadyFor336(t *testing.T) {
 // carries it, as the operator takes over an earlier try's pull request and
 // feedback before its first run.
 func TestTaskTickStartsOnTheRecordTheWorkersReadied336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	rt, workers := w.preparing(true)
 	ctx := context.Background()
@@ -158,6 +160,7 @@ func TestTaskTickStartsOnTheRecordTheWorkersReadied336(t *testing.T) {
 // the record's facts and the run the Workers read back, the decision is on
 // what they return, and a tick with no host reads none.
 func TestTaskTickDecidesOnTheRuntimesFacts336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	ctx := context.Background()
 	w.tick() // round 1 offered
@@ -187,6 +190,7 @@ func TestTaskTickDecidesOnTheRuntimesFacts336(t *testing.T) {
 // Before slice 8 a runtime's Carry carried out the steps it took (its
 // waits); the waits' words are the runtime's now, after the tick.
 func TestTaskTickTellsTheRuntimeTheStepDecided336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	ctx := context.Background()
 	type told struct {
@@ -245,6 +249,7 @@ func TestTaskTickTellsTheRuntimeTheStepDecided336(t *testing.T) {
 // #336: a tick with no host carries out a turn's offer, and refuses, not
 // panics, a step that needs the host.
 func TestTaskTickWithNoHost336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	ctx := context.Background()
 	w.in.Facts = func(_ context.Context, facts model.TaskFacts) (model.TaskFacts, error) {
@@ -290,6 +295,7 @@ func actions(steps []model.TaskAction) []string {
 // Workers ready nothing, and offer it in the same tick
 // (TestTaskTickLeaseRunsOut334).
 func TestTaskTickRestartsOnALaterTickWhereTheWorkersReadyTurns336(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		// play brings the Task to the turn that restarts, and says how
@@ -324,6 +330,7 @@ func TestTaskTickRestartsOnALaterTickWhereTheWorkersReadyTurns336(t *testing.T) 
 		phase: model.TaskReviewing,
 	}} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			w := newTaskWorld(t)
 			rt, workers := w.preparing(true)
 			offered := tc.play(w, rt)
@@ -360,6 +367,7 @@ func TestTaskTickRestartsOnALaterTickWhereTheWorkersReadyTurns336(t *testing.T) 
 // engine's words on the pull request, before the Workers end the run; and
 // with it, a round not accepted needs no host.
 func TestTaskTickLeavesATurnsWordsToTheRuntime336(t *testing.T) {
+	t.Parallel()
 	w := newTaskWorld(t)
 	ctx := context.Background()
 	w.tick()

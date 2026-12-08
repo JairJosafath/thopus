@@ -24,6 +24,7 @@ import (
 )
 
 func TestMerge3(t *testing.T) {
+	t.Parallel()
 	// lines joins its arguments, each ending a line.
 	lines := func(l ...string) string { return strings.Join(l, "\n") + "\n" }
 	base := lines("one", "two", "three", "four", "five")
@@ -101,6 +102,7 @@ func TestMerge3(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, hunks, err := Merge3([]byte(tt.base), []byte(tt.ours), []byte(tt.theirs))
 			if !errors.Is(err, tt.wantErr) {
 				t.Fatalf("Merge3() error = %v, want %v", err, tt.wantErr)
@@ -119,6 +121,7 @@ func TestMerge3(t *testing.T) {
 }
 
 func TestMerge3TooLarge(t *testing.T) {
+	t.Parallel()
 	var base, theirs strings.Builder
 	for i := range 3000 {
 		base.WriteString("base " + strings.Repeat("x", i%7) + "\n")
@@ -130,6 +133,7 @@ func TestMerge3TooLarge(t *testing.T) {
 }
 
 func TestMergeTheirs(t *testing.T) {
+	t.Parallel()
 	lines := func(l ...string) string { return strings.Join(l, "\n") + "\n" }
 	base := lines("one", "two", "three", "four", "five")
 	tests := []struct {
@@ -158,6 +162,7 @@ func TestMergeTheirs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, hunks, err := MergeTheirs([]byte(tt.base), []byte(tt.ours), []byte(tt.theirs))
 			if !errors.Is(err, tt.wantErr) {
 				t.Fatalf("MergeTheirs() error = %v, want %v", err, tt.wantErr)

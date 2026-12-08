@@ -20,6 +20,7 @@ import "testing"
 
 // #2060: a squash merge of a green head that is up to date skips main's push run.
 func TestSkipsPushRun(t *testing.T) {
+	t.Parallel()
 	required := []string{"check / check (pull_request)"}
 	green := map[string]string{"check / check (pull_request)": "success"}
 	tests := []struct {
@@ -42,6 +43,7 @@ func TestSkipsPushRun(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := SkipsPushRun(tt.required, tt.state, tt.contexts, tt.behind); got != tt.want {
 				t.Errorf("SkipsPushRun = %v, want %v", got, tt.want)
 			}
@@ -51,6 +53,7 @@ func TestSkipsPushRun(t *testing.T) {
 
 // #2060: the marker is in the title, which a host reads first.
 func TestSquashTitle(t *testing.T) {
+	t.Parallel()
 	if got := SquashTitle("Add x", true); got != "Add x [skip ci]" {
 		t.Errorf("skipping title = %q", got)
 	}
@@ -60,6 +63,7 @@ func TestSquashTitle(t *testing.T) {
 }
 
 func TestRequiredChecks(t *testing.T) {
+	t.Parallel()
 	contexts := map[string]string{"check / b (pull_request)": "success", "check / a (pull_request)": "success",
 		"check / c (pull_request)": "skipped", "lint": "success"}
 	got := RequiredChecks([]string{"check / *"}, contexts)

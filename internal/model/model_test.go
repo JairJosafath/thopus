@@ -28,6 +28,7 @@ func entry(side, name string, types ...string) CatalogEntry {
 }
 
 func TestCheckChoices(t *testing.T) {
+	t.Parallel()
 	fastapi := entry(SideFramework, "python-fastapi", TypeService)
 	small := entry(SideCompute, "small", TypeService, TypeWorker, TypeJob)
 	manifests := entry(SideDeployment, "k8s-manifests", TypeService, TypeWorker)
@@ -52,6 +53,7 @@ func TestCheckChoices(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			err := CheckChoices(tt.typ, tt.entries)
 			if tt.want == "" {
 				if err != nil {
@@ -70,6 +72,7 @@ func TestCheckChoices(t *testing.T) {
 }
 
 func TestConnectorsAddedAfterScaffold(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name       string
 		scaffolded bool
@@ -84,6 +87,7 @@ func TestConnectorsAddedAfterScaffold(t *testing.T) {
 		{name: "one taken away since is no concern", scaffolded: true, applied: []string{"postgres"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ConnectorsAddedAfterScaffold(tt.scaffolded, tt.named, tt.applied); !slices.Equal(got, tt.want) {
 				t.Errorf("ConnectorsAddedAfterScaffold() = %v, want %v", got, tt.want)
 			}
@@ -92,6 +96,7 @@ func TestConnectorsAddedAfterScaffold(t *testing.T) {
 }
 
 func TestSummary(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		ready, total, sessions int
 		want                   string
@@ -108,6 +113,7 @@ func TestSummary(t *testing.T) {
 }
 
 func TestSessionFreshness(t *testing.T) {
+	t.Parallel()
 	created := time.Date(2026, 9, 30, 9, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name          string
@@ -123,6 +129,7 @@ func TestSessionFreshness(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			stale, remaining := SessionFreshness(tt.heartbeat, created, tt.now, DefaultStaleAfter)
 			if stale != tt.wantStale || remaining != tt.wantRemaining {
 				t.Errorf("SessionFreshness() = (%v, %v), want (%v, %v)", stale, remaining, tt.wantStale, tt.wantRemaining)
@@ -132,6 +139,7 @@ func TestSessionFreshness(t *testing.T) {
 }
 
 func TestScaffoldHistory(t *testing.T) {
+	t.Parallel()
 	const unit = "shop/orders-api"
 	tests := []struct {
 		name       string
@@ -154,6 +162,7 @@ func TestScaffoldHistory(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ScaffoldHistory(tt.commits, tt.initialFor, unit, tt.adopt); got != tt.want {
 				t.Errorf("ScaffoldHistory(%d, %q, adopt=%t) = %v, want %v", tt.commits, tt.initialFor, tt.adopt, got, tt.want)
 			}
@@ -166,6 +175,7 @@ func TestScaffoldHistory(t *testing.T) {
 // a Task's merged pull request or a thopus update made them refuse it as
 // "has commits thopus didn't make".
 func TestScaffoldedHistoryAfterAMerge(t *testing.T) {
+	t.Parallel()
 	const unit = "shop/orders-api"
 	tests := []struct {
 		name        string
@@ -185,6 +195,7 @@ func TestScaffoldedHistoryAfterAMerge(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ScaffoldedHistory(tt.commits, tt.scaffoldFor, unit, tt.adopt); got != tt.want {
 				t.Errorf("ScaffoldedHistory(%d, %q, adopt=%t) = %v, want %v", tt.commits, tt.scaffoldFor, tt.adopt,
 					got, tt.want)
@@ -194,6 +205,7 @@ func TestScaffoldedHistoryAfterAMerge(t *testing.T) {
 }
 
 func TestCheckStandard(t *testing.T) {
+	t.Parallel()
 	standard := CatalogEntry{Side: SideStandard, Name: "strict-standard", SupportedFrameworks: []string{"go-cli"}}
 	tests := []struct {
 		name      string
@@ -209,6 +221,7 @@ func TestCheckStandard(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			err := CheckStandard(tt.framework, tt.standard)
 			if tt.want == "" {
 				if err != nil {
@@ -227,6 +240,7 @@ func TestCheckStandard(t *testing.T) {
 }
 
 func TestCheckWiring(t *testing.T) {
+	t.Parallel()
 	framework := CatalogEntry{Side: SideFramework, Name: "aws-lambda-ts", SupportedTypes: []string{TypeFunction}}
 	dynamodb := CatalogEntry{Side: SideConnector, Name: "dynamodb", WiredBy: []string{"aws-lambda-ts", "aws-lambda-go"}}
 	postgres := CatalogEntry{Side: SideConnector, Name: "postgres"}
@@ -247,6 +261,7 @@ func TestCheckWiring(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			err := CheckWiring(tt.framework, tt.entries)
 			if tt.want == "" {
 				if err != nil {
@@ -269,6 +284,7 @@ func TestCheckWiring(t *testing.T) {
 }
 
 func TestClusterNamespace(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		host string
 		want string
@@ -288,6 +304,7 @@ func TestClusterNamespace(t *testing.T) {
 }
 
 func TestTouchedPaths(t *testing.T) {
+	t.Parallel()
 	protected := []string{".gitea/", "Makefile"}
 	tests := []struct {
 		changed []string
@@ -306,6 +323,7 @@ func TestTouchedPaths(t *testing.T) {
 }
 
 func TestBaseState(t *testing.T) {
+	t.Parallel()
 	const pr, push = "check / check (pull_request)", "check / check (push)"
 	tests := []struct {
 		name     string
@@ -335,6 +353,7 @@ func TestBaseState(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := BaseState(tt.required, tt.state, tt.contexts); got != tt.want {
 				t.Errorf("BaseState(%v, %q, %v) = %q, want %q", tt.required, tt.state, tt.contexts, got, tt.want)
 			}
@@ -343,6 +362,7 @@ func TestBaseState(t *testing.T) {
 }
 
 func TestUnpassedChecks(t *testing.T) {
+	t.Parallel()
 	const pr, push = "check / check (pull_request)", "check / check (push)"
 	tests := []struct {
 		name     string
@@ -361,6 +381,7 @@ func TestUnpassedChecks(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := UnpassedChecks([]string{"check*"}, tt.contexts); !slices.Equal(got, tt.want) {
 				t.Errorf("UnpassedChecks(%v) = %v, want %v", tt.contexts, got, tt.want)
 			}
@@ -369,6 +390,7 @@ func TestUnpassedChecks(t *testing.T) {
 }
 
 func TestMatchGlob(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		pattern, s string
 		want       bool

@@ -27,6 +27,7 @@ import (
 // Markdown. Prettier checking it failed make check on a fresh scaffold with a
 // Domain, at fmt-check, before anyone changed a line (#38).
 func TestTSStandardPrettierSkipsDocsAgents(t *testing.T) {
+	t.Parallel()
 	typ, sides := standardCombo(t, "ts-standard")
 	in, layers := loadCombo(t, typ, sides, "")
 	out, err := Build(in, layers, Options{})

@@ -23,6 +23,7 @@ import (
 
 // #337: a Task's name says its kind on its Unit.
 func TestTaskNameKind337(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]string{
 		SpecTaskName("orders-api", 4, 1):   TaskNameSpec,
 		SpecTaskName("orders-api", 4, 3):   TaskNameSpec,
@@ -44,6 +45,7 @@ func TestTaskNameKind337(t *testing.T) {
 // #337: a Triage Task read from its issue's progress; one that decided on
 // an issue proposed again was sent back by a person, and decided nothing.
 func TestHostTriageTask337(t *testing.T) {
+	t.Parallel()
 	for phase, want := range map[string]TriageTask{
 		TaskPending:      {Name: "t", Issue: 4},
 		TaskImplementing: {Name: "t", Issue: 4},
@@ -64,6 +66,7 @@ func TestHostTriageTask337(t *testing.T) {
 
 // #337: what an approving review and verification leave for the merge.
 func TestKeepFindings337(t *testing.T) {
+	t.Parallel()
 	ups := []FollowUp{{Title: "Later"}}
 	open := []OpenCriterion{{Criterion: "On a phone"}}
 	f := KeepFindings(nil, RoleReviewer, &RunResult{Verdict: VerdictApprove, FollowUps: ups})
@@ -87,6 +90,7 @@ func TestKeepFindings337(t *testing.T) {
 
 // #337: thopus's own accounts, whose review is no person's.
 func TestClaimRulesOurs337(t *testing.T) {
+	t.Parallel()
 	r := DefaultClaimRules("Jair")
 	r.Engine = []string{"thopus-bot"}
 	for user, want := range map[string]bool{"jair": true, "THOPUS-BOT": true, "ada": false} {

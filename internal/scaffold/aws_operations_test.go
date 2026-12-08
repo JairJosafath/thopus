@@ -96,6 +96,7 @@ func hasOperations(framework string) bool {
 }
 
 func TestAWSFrameworksRenderTheOperationsBlock(t *testing.T) {
+	t.Parallel()
 	week := int32(7)
 	tests := []struct {
 		name   string
@@ -119,6 +120,7 @@ func TestAWSFrameworksRenderTheOperationsBlock(t *testing.T) {
 	for _, fw := range awsOperationsFrameworks {
 		for _, tt := range tests {
 			t.Run(fw.Name+"/"+tt.name, func(t *testing.T) {
+				t.Parallel()
 				r := renderOperations(t, fw.Side, fw.Name, tt.block)
 				f, ok := r.Files["infra/operations.ts"]
 				if !ok {
@@ -135,11 +137,13 @@ func TestAWSFrameworksRenderTheOperationsBlock(t *testing.T) {
 }
 
 func TestAWSFrameworksWithoutOperationsRenderNoBlock(t *testing.T) {
+	t.Parallel()
 	for _, f := range awsFrameworks {
 		if hasOperations(f.Name) {
 			continue
 		}
 		t.Run(f.Name, func(t *testing.T) {
+			t.Parallel()
 			r := renderOperations(t, f.Side, f.Name, model.OperationsChoices{})
 			if _, ok := r.Files["infra/operations.ts"]; ok {
 				t.Errorf("%s writes infra/operations.ts before its step of plans/aws-production.md", f.Name)
@@ -175,8 +179,10 @@ var tableRunbookSays = []string{
 }
 
 func TestAWSStandardWritesTheRunbookForTheFrameworksWithOperations(t *testing.T) {
+	t.Parallel()
 	for _, f := range awsFrameworks {
 		t.Run(f.Name, func(t *testing.T) {
+			t.Parallel()
 			r := renderOperations(t, f.Side, f.Name, model.OperationsChoices{
 				CopyToRegion: "eu-west-1", RPO: "15m", RTO: "2h", Email: "ops@example.com",
 			})
@@ -229,6 +235,7 @@ func TestAWSStandardWritesTheRunbookForTheFrameworksWithOperations(t *testing.T)
 // The static site keeps its files' earlier versions where a table would be
 // backed up: the runbook says for how long, and that there is no backup plan.
 func TestAWSStandardRunbookKeepsTheSitesVersions(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		days int32
 		want string
@@ -245,12 +252,14 @@ func TestAWSStandardRunbookKeepsTheSitesVersions(t *testing.T) {
 }
 
 func TestAWSStandardRunbookSaysWhenThereAreNoBackups(t *testing.T) {
+	t.Parallel()
 	none := int32(0)
 	for _, f := range awsOperationsFrameworks {
 		if f.versions {
 			continue // TestAWSStandardRunbookKeepsTheSitesVersions
 		}
 		t.Run(f.Name, func(t *testing.T) {
+			t.Parallel()
 			r := renderOperations(t, f.Side, f.Name, model.OperationsChoices{RetentionDays: &none})
 			runbook := runbookOf(r)
 			if !strings.Contains(runbook, "point-in-time recovery only") {
@@ -272,6 +281,7 @@ func TestAWSStandardRunbookSaysWhenThereAreNoBackups(t *testing.T) {
 // recovery's 35 days: damage older than that only when they outlive it, and
 // no copy to copyToRegion when there are none to copy (#1266).
 func TestAWSStandardRunbookSaysWhatTheBackupsReach(t *testing.T) {
+	t.Parallel()
 	const (
 		older    = "The daily backups cover what it can't: damage older than 35 days"
 		vaultOld = "When: the damage is older than 35 days"
@@ -300,6 +310,7 @@ func TestAWSStandardRunbookSaysWhatTheBackupsReach(t *testing.T) {
 			{90, "eu-west-1", []string{older, vaultOld, region}, []string{within, undone, noCopy}},
 		} {
 			t.Run(fmt.Sprintf("%s/retentionDays %d copyToRegion %q", f.Name, tt.days, tt.copy), func(t *testing.T) {
+				t.Parallel()
 				r := renderOperations(t, f.Side, f.Name, model.OperationsChoices{RetentionDays: &tt.days, CopyToRegion: tt.copy})
 				// The sentences wrap where the template does; compare them on one line.
 				runbook := strings.Join(strings.Fields(string(r.Files["docs/runbook.md"].Data)), " ")
@@ -321,6 +332,7 @@ func TestAWSStandardRunbookSaysWhatTheBackupsReach(t *testing.T) {
 // An RPO of 0 is valid, and the runbook says the Standard reads it as the
 // least loss it can give, point-in-time recovery (#1266).
 func TestAWSStandardRunbookReadsAZeroRPO(t *testing.T) {
+	t.Parallel()
 	const zero = "asks to lose nothing"
 	for _, f := range awsOperationsFrameworks {
 		if f.versions {
@@ -328,6 +340,7 @@ func TestAWSStandardRunbookReadsAZeroRPO(t *testing.T) {
 		}
 		for rpo, want := range map[string]bool{"0m": true, "0d": true, "4h": false} {
 			t.Run(f.Name+"/"+rpo, func(t *testing.T) {
+				t.Parallel()
 				r := renderOperations(t, f.Side, f.Name, model.OperationsChoices{RPO: rpo})
 				runbook := strings.Join(strings.Fields(string(r.Files["docs/runbook.md"].Data)), " ")
 				if got := strings.Contains(runbook, "An RPO of "+rpo+" "+zero); got != want {
@@ -348,6 +361,7 @@ var productionDeploys = regexp.MustCompile("`(cdk deploy -c tier=production[^`]*
 // `--exclusively`, and a certificate goes to the service stack alone, which
 // `--all` must name as `<name>:CertificateArn` (#1305).
 func TestAWSDeployCommandsWorkWithTheBackupCopyStack(t *testing.T) {
+	t.Parallel()
 	for _, f := range awsOperationsFrameworks {
 		if f.versions {
 			continue // a site has one stack: nothing is copied to copyToRegion
@@ -355,6 +369,7 @@ func TestAWSDeployCommandsWorkWithTheBackupCopyStack(t *testing.T) {
 		files := []string{"docs/runbook.md", "README.md"} // README.md: #1465
 		for _, region := range []string{"", "eu-west-1"} {
 			t.Run(fmt.Sprintf("%s/copyToRegion %q", f.Name, region), func(t *testing.T) {
+				t.Parallel()
 				r := renderOperations(t, f.Side, f.Name, model.OperationsChoices{CopyToRegion: region})
 				for _, name := range files {
 					all := false
@@ -387,6 +402,7 @@ func TestAWSDeployCommandsWorkWithTheBackupCopyStack(t *testing.T) {
 // yet. aws-static-site-ts, which keeps its data as a bucket's versions, has
 // whole files of its own that say it in their own words.
 func TestAWSStandardGuidesEveryFrameworkWithOperationsThroughTheTiers(t *testing.T) {
+	t.Parallel()
 	says := map[string]string{
 		"AGENTS.md":                  "`infra/operations.ts` is the factory's",
 		"docs/agents/implementer.md": "The stacks take the tier from `defineStacks(app, tier)`",
@@ -404,6 +420,7 @@ func TestAWSStandardGuidesEveryFrameworkWithOperationsThroughTheTiers(t *testing
 			continue
 		}
 		t.Run(f.Name, func(t *testing.T) {
+			t.Parallel()
 			r := renderOperations(t, f.Side, f.Name, model.OperationsChoices{})
 			tiered := hasOperations(f.Name)
 			for path, w := range says {
@@ -434,9 +451,11 @@ var awsFrameworksBeforeOperations = []side{
 // infra/operations.ts a runbook or operations rules (#1249). Each Framework
 // stands in for its v1.0.0 with infra/operations.ts left out.
 func TestAWSStandardWritesNoOperationsDocsForAFrameworkWithoutOperations(t *testing.T) {
+	t.Parallel()
 	docs := func(p string) bool { return p == "AGENTS.md" || strings.HasPrefix(p, "docs/") }
 	for _, fw := range awsFrameworksBeforeOperations {
 		t.Run(fw.Name, func(t *testing.T) {
+			t.Parallel()
 			in, layers := loadCombo(t, fw.Side, []side{
 				{model.SideFramework, fw.Name},
 				{model.SideStandard, "aws-standard"},
@@ -473,6 +492,7 @@ func TestAWSStandardWritesNoOperationsDocsForAFrameworkWithoutOperations(t *test
 // v1.0.0, without infra/operations.ts, does neither, so an aws-standard
 // update must not bring that repository rules about them (#1442).
 func TestAWSStandardWritesNoEC2SignalRulesForAFrameworkWithoutOperations(t *testing.T) {
+	t.Parallel()
 	v110 := []string{
 		"serves HTTPS only",
 		"`CertificateArn`",
@@ -483,6 +503,7 @@ func TestAWSStandardWritesNoEC2SignalRulesForAFrameworkWithoutOperations(t *test
 	}
 	for _, operations := range []bool{true, false} {
 		t.Run(fmt.Sprintf("operations=%t", operations), func(t *testing.T) {
+			t.Parallel()
 			in, layers := loadCombo(t, model.TypeService, []side{
 				{model.SideFramework, "aws-ec2-ts"},
 				{model.SideStandard, "aws-standard"},
@@ -544,6 +565,7 @@ var scaffoldResourceNames = []string{
 // them are in docs/runbook-resources.md, which no Standard protects and the
 // scaffold still fills (#276).
 func TestAWSStandardRunbookNamesNoScaffoldResource276(t *testing.T) {
+	t.Parallel()
 	protected := standardProtectedPaths(t)["aws-standard"]
 	if len(model.ProtectedTouched([]string{"docs/runbook.md"}, protected)) == 0 {
 		t.Errorf("aws-standard's protectedPaths %v leave out docs/runbook.md", protected)
@@ -561,6 +583,7 @@ func TestAWSStandardRunbookNamesNoScaffoldResource276(t *testing.T) {
 			{"a copy", model.OperationsChoices{RetentionDays: &week, CopyToRegion: "eu-west-1"}},
 		} {
 			t.Run(f.Name+"/"+c.name, func(t *testing.T) {
+				t.Parallel()
 				r := renderOperations(t, f.Side, f.Name, c.choice)
 				runbook := string(r.Files["docs/runbook.md"].Data)
 				for _, name := range scaffoldResourceNames {

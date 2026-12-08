@@ -22,6 +22,7 @@ import (
 )
 
 func TestReleaseTarget(t *testing.T) {
+	t.Parallel()
 	const a, b = `{"github":"a"}`, `{"github":"b"}`
 	tests := []struct {
 		name        string
@@ -44,6 +45,7 @@ func TestReleaseTarget(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ReleaseTarget(tt.entry, tt.mark, tt.marked, tt.crew); got != tt.want {
 				t.Errorf("ReleaseTarget = %v, want %v", got, tt.want)
 			}
@@ -52,6 +54,7 @@ func TestReleaseTarget(t *testing.T) {
 }
 
 func TestReleaseTargetMessages(t *testing.T) {
+	t.Parallel()
 	d := TargetDiffers{Problem: "cel-lens", Crew: "linter", ProblemRepo: "acme/cel-lens", CrewRepo: "acme/private"}
 	if got, want := ReleaseTargetDiffersMessage(d), "The Crew's spec.publishReleases points to acme/private, "+
 		"but Problem cel-lens's spec.releases entry for linter says acme/cel-lens; nothing is published until they "+
@@ -82,6 +85,7 @@ func TestReleaseTargetMessages(t *testing.T) {
 }
 
 func TestInsteadOf(t *testing.T) {
+	t.Parallel()
 	stuck := NeedsYou{Kind: AttentionCrew, Name: "linter", Question: "not ready"}
 	issue := NeedsYou{Kind: AttentionIssue, Name: "linter#1"}
 	held := NeedsYou{Kind: AttentionCrew, Name: "linter", Question: "held"}

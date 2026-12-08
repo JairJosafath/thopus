@@ -34,6 +34,7 @@ import (
 // protectRepository puts on main is what modelfacts.Protection returns for
 // the same objects, so the two cannot drift.
 func TestProtectRepositoryPutsModelfactsRule(t *testing.T) {
+	t.Parallel()
 	const ns = "apps"
 	// Any host the factory knows a CI system of; the rule is built the same
 	// way on each (TestHostNeutral keeps this file free of one host's name).
@@ -63,6 +64,7 @@ func TestProtectRepositoryPutsModelfactsRule(t *testing.T) {
 		{"no Standard", withStandard("", false), nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			objs := []client.Object{provider, strict, plain, tc.unit}
 			c := fake.NewClientBuilder().WithScheme(problemScheme(t)).WithObjects(objs...).Build()
 			git := portsfake.New()

@@ -48,6 +48,7 @@ func kindTask(kind factoryv1beta1.TaskKind, criteria ...string) *factoryv1beta1.
 // criteria's own texts. A failure's words (kindEnding) keep the feedback, a
 // judge run's criteria all Unclear with why, and nothing for any other step.
 func TestTaskTurnKeepsWhatAKindsRunDecided336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	r := &TaskReconciler{}
 
@@ -102,6 +103,7 @@ func TestTaskTurnKeepsWhatAKindsRunDecided336(t *testing.T) {
 // the Task. A Plan, Triage or Score Task's run is the planner's, triager's
 // or judge's while it implements, which the Workers read and settle.
 func TestTaskTurnSaysWhatAKindsStepSays336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	r := &TaskReconciler{}
 	wait := model.TaskStep{Action: model.ActionWait, Message: "Waiting for the Problem to check the plan"}
@@ -146,6 +148,7 @@ func TestTaskTurnSaysWhatAKindsStepSays336(t *testing.T) {
 // there, the Task says so and looks again. Readied for an offer, the run
 // works on the Problem round's branch; a resume leaves the branch as it is.
 func TestTaskTurnReadiesAPlanRunAsItsReconcilerDid336(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	c := fake.NewClientBuilder().WithScheme(checkpointScheme(t)).Build()
 	r := &TaskReconciler{Client: c, APIReader: c, Now: func() time.Time { return time.Now() }}

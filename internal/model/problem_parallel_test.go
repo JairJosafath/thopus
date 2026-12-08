@@ -23,6 +23,7 @@ import (
 )
 
 func TestProblemParallel(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name         string
 		spec, status int32
@@ -40,6 +41,7 @@ func TestProblemParallel(t *testing.T) {
 }
 
 func TestParsePlanParallel(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name  string
 		file  *string
@@ -63,6 +65,7 @@ func TestParsePlanParallel(t *testing.T) {
 		{name: "not YAML is refused", file: new("parallel: [2\n"), error: "parallel: N and why:"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			files := happyFiles()
 			if tc.file != nil {
 				files[PlanParallelFile] = *tc.file
@@ -89,6 +92,7 @@ func TestParsePlanParallel(t *testing.T) {
 }
 
 func TestCheckPlanParallel(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name      string
 		n         int32 // 0 leaves parallel.yaml out
@@ -110,6 +114,7 @@ func TestCheckPlanParallel(t *testing.T) {
 			refused: []string{"says parallel: 7", "no new prompt", "spec.parallel sets it to 1"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			files := happyFiles()
 			if tc.n != 0 {
 				files[PlanParallelFile] = fmt.Sprintf("parallel: %d\nwhy: The prompt asks.\n", tc.n)
@@ -135,6 +140,7 @@ func TestCheckPlanParallel(t *testing.T) {
 
 // A tending round has no new prompt, so it has no say on parallel either.
 func TestParseTendPlanRefusesParallel(t *testing.T) {
+	t.Parallel()
 	_, err := ParseTendPlan(map[string]string{PlanParallelFile: "parallel: 2\nwhy: Two.\n"})
 	if err == nil || !strings.Contains(err.Error(), PlanParallelFile) {
 		t.Fatalf("err = %v, want a refusal naming %s", err, PlanParallelFile)
@@ -142,6 +148,7 @@ func TestParseTendPlanRefusesParallel(t *testing.T) {
 }
 
 func TestProblemWorkspaceSaysParallel(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name                string
 		spec, prompt, round int32
@@ -158,6 +165,7 @@ func TestProblemWorkspaceSaysParallel(t *testing.T) {
 			not: []string{"round 4"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			ws := ProblemWorkspace{Problem: "shop", Idea: "A shop.", Namespace: "shop", GitProvider: "gitea",
 				SpecParallel: tc.spec, PromptParallel: tc.prompt, PromptParallelRound: tc.round}
 			files, err := ProblemWorkspaceFiles(ws)
@@ -185,6 +193,7 @@ func TestProblemWorkspaceSaysParallel(t *testing.T) {
 // The guide's parallel.yaml example parses and passes a round with a new
 // prompt.
 func TestPlannerGuideShowsParallel(t *testing.T) {
+	t.Parallel()
 	// The example is in a list item, indented four spaces.
 	const fence = "```yaml\n    parallel: "
 	start := strings.Index(plannerGuideText, fence)

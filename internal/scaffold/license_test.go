@@ -30,6 +30,7 @@ import (
 // embedded texts under licenses/ stay in step: every id has a text and every
 // text an id (#1788).
 func TestLicenseIDsMatchEnum(t *testing.T) {
+	t.Parallel()
 	src, err := os.ReadFile("../../api/v1beta1/shared_types.go")
 	if err != nil {
 		t.Fatal(err)
@@ -52,6 +53,7 @@ func TestLicenseIDsMatchEnum(t *testing.T) {
 }
 
 func TestResolveLicense(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 10, 24, 0, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
 		name                     string
@@ -74,6 +76,7 @@ func TestResolveLicense(t *testing.T) {
 
 // Build writes LICENSE from the set license and records the id (#1788).
 func TestBuildWritesLicense(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		license  License
@@ -90,6 +93,7 @@ func TestBuildWritesLicense(t *testing.T) {
 			"Copyright (c) 2026 Webshop.\n", "BSD-3-Clause"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			in := ordersAPI
 			in.License = tc.license
 			res, err := Build(in, webshopLayers(), Options{})
@@ -111,6 +115,7 @@ func TestBuildWritesLicense(t *testing.T) {
 	}
 
 	t.Run("none set writes none, and a layer may", func(t *testing.T) {
+		t.Parallel()
 		layers := webshopLayers()
 		layers[0].Files["LICENSE"] = File{Data: []byte("theirs")}
 		res, err := Build(ordersAPI, layers, Options{})
@@ -134,6 +139,7 @@ func TestBuildWritesLicense(t *testing.T) {
 	})
 
 	t.Run("a layer writing LICENSE while a license is set fails with the path", func(t *testing.T) {
+		t.Parallel()
 		in := ordersAPI
 		in.License = License{ID: "MIT", Holder: "Webshop", Year: 2026}
 		layers := webshopLayers()
@@ -148,6 +154,7 @@ func TestBuildWritesLicense(t *testing.T) {
 	})
 
 	t.Run("an id without a text fails", func(t *testing.T) {
+		t.Parallel()
 		in := ordersAPI
 		in.License = License{ID: "WTFPL", Holder: "Webshop", Year: 2026}
 		if _, err := Build(in, webshopLayers(), Options{}); err == nil || !strings.Contains(err.Error(), "WTFPL") {

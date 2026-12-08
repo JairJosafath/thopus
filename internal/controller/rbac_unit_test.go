@@ -50,6 +50,7 @@ type crdNames struct {
 }
 
 func TestRoleNamesOnlyRealCRDResources(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..", "config")
 
 	// The CRD plurals of our group, and whether each has a status subresource.

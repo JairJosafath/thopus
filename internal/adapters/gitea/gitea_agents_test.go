@@ -238,6 +238,7 @@ func (g *agentGitea) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func TestProtectBranchCreatesThenUpdates(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	repo := p.Repository("photo-editor")
 	for range 2 {
@@ -266,6 +267,7 @@ func TestProtectBranchCreatesThenUpdates(t *testing.T) {
 // nobody's name, so the rule names the account Gitea says the token is of,
 // and the Secret's username is never asked for.
 func TestProtectWithATokenAloneNamesItsAccount(t *testing.T) {
+	t.Parallel()
 	g, _ := newAgentGitea(t)
 	srv := httptest.NewServer(g)
 	t.Cleanup(srv.Close)
@@ -297,6 +299,7 @@ func TestProtectWithATokenAloneNamesItsAccount(t *testing.T) {
 
 // #268: a Secret that names its user is taken at its word, with no call.
 func TestLoginIsTheSecretsUsername(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	if login, err := p.Login(context.Background()); err != nil || login != "c4admin" {
 		t.Fatalf("Login() = %q, %v", login, err)
@@ -307,6 +310,7 @@ func TestLoginIsTheSecretsUsername(t *testing.T) {
 }
 
 func TestProtectBranchOperatorPushes(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	repo := p.Repository("photo-editor")
 	if err := p.ProtectBranch(context.Background(), repo, "main", ports.BranchRule{OperatorPushes: true}); err != nil {
@@ -323,6 +327,7 @@ func TestProtectBranchOperatorPushes(t *testing.T) {
 }
 
 func TestProtectTagsCreatesThenUpdates(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	repo := p.Repository("photo-editor")
 	for range 2 {
@@ -340,6 +345,7 @@ func TestProtectTagsCreatesThenUpdates(t *testing.T) {
 }
 
 func TestCombinedStatus(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, body string
 		want       ports.CheckStatus
@@ -357,6 +363,7 @@ func TestCombinedStatus(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			g, p := newAgentGitea(t)
 			g.statuses = tt.body
 			got, err := p.CombinedStatus(context.Background(), p.Repository("photo-editor"), "main")
@@ -371,6 +378,7 @@ func TestCombinedStatus(t *testing.T) {
 }
 
 func TestEnsureAgentAccess(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	repo := p.Repository("photo-editor")
 	for i := range 2 {
@@ -398,6 +406,7 @@ func TestEnsureAgentAccess(t *testing.T) {
 // the operator made before, which a running sandbox of the Unit may still
 // use (#519).
 func TestEnsureAgentAccessKeepsTokensOfOtherScopes(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	g.users["photo-editor-agent"] = true
 	g.botTokens["thopus-agent"] = true // made before the token carried read:package
@@ -421,6 +430,7 @@ func TestEnsureAgentAccessKeepsTokensOfOtherScopes(t *testing.T) {
 // Once no sandbox uses them, the tokens made before an upgrade go; the current
 // one and tokens the operator didn't make stay (#584).
 func TestRevokeOldAgentTokens(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	ctx := context.Background()
 	if err := p.RevokeOldAgentTokens(ctx, "photo-editor-agent"); err != nil {
@@ -443,6 +453,7 @@ func TestRevokeOldAgentTokens(t *testing.T) {
 }
 
 func TestRemoveAgentAccess(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	ctx := context.Background()
 	repo := p.Repository("photo-editor")
@@ -463,6 +474,7 @@ func TestRemoveAgentAccess(t *testing.T) {
 }
 
 func TestPullRequests(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	ctx := context.Background()
 	repo := p.Repository("photo-editor")
@@ -505,6 +517,7 @@ func TestPullRequests(t *testing.T) {
 // TestPullRequests' one-second context ran out mid-request and the error said
 // only "context deadline exceeded" (thopus#29).
 func TestMergeKeepsGiteasAnswerWhenTheContextEndsInARetry(t *testing.T) {
+	t.Parallel()
 	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.Copy(io.Discard, r.Body) // so the server sees the client hang up
@@ -547,6 +560,7 @@ func serveJobLog(path string, w http.ResponseWriter, reply func(int, any)) {
 }
 
 func TestCheckLog(t *testing.T) {
+	t.Parallel()
 	_, p := newAgentGitea(t)
 	repo := p.Repository("photo-editor")
 	log, err := p.CheckLog(context.Background(), repo, "/apps/photo-editor/actions/runs/27/jobs/27")
@@ -568,6 +582,7 @@ func TestCheckLog(t *testing.T) {
 }
 
 func TestPullRequestFiles(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	files, err := p.PullRequestFiles(context.Background(), p.Repository("photo-editor"), 7)
 	if err != nil || len(files) != 53 || files[0] != "f1-0" || files[52] != "f2-2" {
@@ -579,6 +594,7 @@ func TestPullRequestFiles(t *testing.T) {
 }
 
 func TestPullRequestFilesNamesBothPathsOfARename(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	g.files = `[{"filename":".gitea/workflows/release.yaml","previous_filename":".gitea/workflows/check.yaml",` +
 		`"status":"renamed"},{"filename":"Makefile","status":"changed"},` +
@@ -591,6 +607,7 @@ func TestPullRequestFilesNamesBothPathsOfARename(t *testing.T) {
 }
 
 func TestPullRequestFilesFailsClosed(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	g.manyFiles = true
 	files, err := p.PullRequestFiles(context.Background(), p.Repository("photo-editor"), 7)
@@ -603,6 +620,7 @@ func TestPullRequestFilesFailsClosed(t *testing.T) {
 }
 
 func TestClosePullRequest(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	if err := p.ClosePullRequest(context.Background(), p.Repository("photo-editor"), 7); err != nil {
 		t.Fatalf("ClosePullRequest() error = %v", err)
@@ -613,6 +631,7 @@ func TestClosePullRequest(t *testing.T) {
 }
 
 func TestForceMergePullRequest(t *testing.T) {
+	t.Parallel()
 	g, p := newAgentGitea(t)
 	if err := p.ForceMergePullRequest(context.Background(), p.Repository("photo-editor"), 7, "abc", "Add Makefile", "Task x"); err != nil {
 		t.Fatalf("ForceMergePullRequest() error = %v", err)
@@ -625,6 +644,7 @@ func TestForceMergePullRequest(t *testing.T) {
 }
 
 func TestHasBranch(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		status  int
 		want    bool
@@ -655,6 +675,7 @@ func TestHasBranch(t *testing.T) {
 }
 
 func TestDeleteBranch(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		status  int
 		wantErr bool
@@ -684,6 +705,7 @@ func TestDeleteBranch(t *testing.T) {
 }
 
 func TestBranchCommit(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		status  int
 		body    string
@@ -718,6 +740,7 @@ func TestBranchCommit(t *testing.T) {
 }
 
 func TestCreateBranch(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		status  int
 		wantErr bool

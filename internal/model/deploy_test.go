@@ -24,6 +24,7 @@ import (
 )
 
 func TestDeployApproval(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		tier, approval, want string
 	}{
@@ -37,6 +38,7 @@ func TestDeployApproval(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.tier+"/"+tt.approval, func(t *testing.T) {
+			t.Parallel()
 			if got := DeployApproval(tt.tier, tt.approval); got != tt.want {
 				t.Errorf("DeployApproval(%q, %q) = %q, want %q", tt.tier, tt.approval, got, tt.want)
 			}
@@ -47,6 +49,7 @@ func TestDeployApproval(t *testing.T) {
 // TestGitHubTagPrefix: unset, a Unit's tags carry its name; set, the
 // prefix is used as it is, "" giving bare tags (#1486).
 func TestGitHubTagPrefix(t *testing.T) {
+	t.Parallel()
 	empty, cli := "", "cli/"
 	tests := []struct {
 		name string
@@ -59,6 +62,7 @@ func TestGitHubTagPrefix(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ReleaseTagPrefix(tt.set, "orders-cli"); got != tt.want {
 				t.Errorf("ReleaseTagPrefix(%v, orders-cli) = %q, want %q", tt.set, got, tt.want)
 			}
@@ -76,6 +80,7 @@ func TestGitHubTagPrefix(t *testing.T) {
 }
 
 func TestDeployMembers(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name      string
 		member    string
@@ -121,6 +126,7 @@ func TestDeployMembers(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			m, err := DeployMemberByName(tt.member)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("DeployMemberByName(%q) error = %v, want error %v", tt.member, err, tt.wantErr)
@@ -143,6 +149,7 @@ func TestDeployMembers(t *testing.T) {
 }
 
 func TestDeployMemberLacks(t *testing.T) {
+	t.Parallel()
 	m := DeployMember{Name: "test", Needs: []DeployNeed{
 		{What: "a Deployment that writes deploy/k8s/", Met: func(c DeployUnit) bool { return c.Deployment != "" }},
 		{What: "a Framework that deploys itself", Met: func(c DeployUnit) bool { return c.DeploysItself }},
@@ -159,6 +166,7 @@ func TestDeployMemberLacks(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := m.Lacks(tt.c); !slices.Equal(got, tt.want) {
 				t.Errorf("Lacks(%+v) = %v, want %v", tt.c, got, tt.want)
 			}
@@ -167,6 +175,7 @@ func TestDeployMemberLacks(t *testing.T) {
 }
 
 func TestDeployMemberMissingKeys(t *testing.T) {
+	t.Parallel()
 	m := DeployMember{SecretKeys: []string{"token", "role"}}
 	tests := []struct {
 		name string
@@ -180,6 +189,7 @@ func TestDeployMemberMissingKeys(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := m.MissingKeys(tt.data); !slices.Equal(got, tt.want) {
 				t.Errorf("MissingKeys = %v, want %v", got, tt.want)
 			}
@@ -188,6 +198,7 @@ func TestDeployMemberMissingKeys(t *testing.T) {
 }
 
 func TestDeployCheckMessage(t *testing.T) {
+	t.Parallel()
 	github, _ := DeployMemberByName(DeployMemberGitHub)
 	c := DeployCheck{Target: "prod", Secret: "prod-github", Where: "acme/shop", Member: github}
 	argo, _ := DeployMemberByName(DeployMemberArgoCD)
@@ -231,6 +242,7 @@ func TestDeployCheckMessage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.reason, func(t *testing.T) {
+			t.Parallel()
 			got := DeployCheckMessage(tt.reason, tt.c)
 			for _, w := range tt.want {
 				if !strings.Contains(got, w) {
@@ -247,6 +259,7 @@ func TestDeployCheckMessage(t *testing.T) {
 // The draft, upload and publish sequence the github member's adapter and the
 // Crew's release copy share.
 func TestNextReleaseStep(t *testing.T) {
+	t.Parallel()
 	files := []ReleaseAsset{{ID: 0, Name: "app.tar.gz", Size: 10}, {ID: 1, Name: "SHA256SUMS", Size: 2}}
 	ship := ReleaseShip{Tag: "v1.0.0", Name: "Orders v1.0.0", Body: "notes\n\n<!-- m -->\n", Files: files,
 		Latest: true}
@@ -280,6 +293,7 @@ func TestNextReleaseStep(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := NextReleaseStep(tt.r, tt.ours); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("NextReleaseStep() = %+v, want %+v", got, tt.want)
 			}
@@ -305,6 +319,7 @@ func withDetail(c DeployCheck, detail string) DeployCheck {
 
 // A github Secret holds a token or a GitHub App's three keys whole (#1601).
 func TestGitHubMissingKeysAndMessage(t *testing.T) {
+	t.Parallel()
 	github, _ := DeployMemberByName(DeployMemberGitHub)
 	app := map[string][]byte{"appId": []byte("1"), "installationId": []byte("2"), "privateKey": []byte("pem")}
 	tests := []struct {
@@ -328,6 +343,7 @@ func TestGitHubMissingKeysAndMessage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := github.MissingKeys(tt.data)
 			if !slices.Equal(got, tt.missing) {
 				t.Fatalf("MissingKeys = %v, want %v", got, tt.missing)
@@ -348,6 +364,7 @@ func TestGitHubMissingKeysAndMessage(t *testing.T) {
 }
 
 func TestGitHubCredential(t *testing.T) {
+	t.Parallel()
 	token, app, ok := GitHubCredential(map[string][]byte{"token": []byte(" t\n"), "appId": []byte("1"),
 		"installationId": []byte("2"), "privateKey": []byte("pem")})
 	if !ok || token != "t" || app != nil {

@@ -36,6 +36,7 @@ import (
 // secret, and refuses one checked with another secret, unsigned, signed
 // with what is not hex, or checked with no secret at all.
 func TestParseEvent(t *testing.T) {
+	t.Parallel()
 	const repo = "events"
 	want := map[string]ports.Event{
 		"issues":                       {Repository: repo, Number: 1},
@@ -59,6 +60,7 @@ func TestParseEvent(t *testing.T) {
 	g := &gitea{}
 	for kind, w := range want {
 		t.Run(kind, func(t *testing.T) {
+			t.Parallel()
 			body, err := os.ReadFile(filepath.Join("testdata", "events", kind+".json"))
 			if err != nil {
 				t.Fatal(err)

@@ -35,6 +35,7 @@ import (
 )
 
 func TestListMilestones(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	due := time.Date(2026, 10, 12, 23, 59, 59, 0, time.UTC)
 	h.milestones = []hostMilestone{
@@ -55,6 +56,7 @@ func TestListMilestones(t *testing.T) {
 }
 
 func TestListAllMilestones(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	due := time.Date(2026, 10, 12, 23, 59, 59, 0, time.UTC)
 	h.milestones = []hostMilestone{
@@ -78,6 +80,7 @@ func TestListAllMilestones(t *testing.T) {
 }
 
 func TestListMilestonesPages(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	for id := range int64(maxIssuePages*issuePageSize - 1) {
 		h.milestones = append(h.milestones, hostMilestone{ID: id + 1, Title: fmt.Sprintf("v0.%d.0", id), State: "closed"})
@@ -92,6 +95,7 @@ func TestListMilestonesPages(t *testing.T) {
 }
 
 func TestListMilestonesFailsClosed(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	for id := range int64(maxIssuePages*issuePageSize + 1) {
 		h.milestones = append(h.milestones, hostMilestone{ID: id + 1, Title: fmt.Sprintf("v0.%d.0", id), State: "closed"})
@@ -106,6 +110,7 @@ func TestListMilestonesFailsClosed(t *testing.T) {
 }
 
 func TestCreateMilestone(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	due := time.Date(2026, 10, 14, 9, 30, 0, 0, time.UTC)
 	for _, tt := range []struct {
@@ -113,6 +118,7 @@ func TestCreateMilestone(t *testing.T) {
 		due  time.Time
 	}{{"dated", due}, {"undated", time.Time{}}} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h, p := newIssueHost(t)
 			got, err := p.CreateMilestone(ctx, p.Repository("orders-api"), "v0.1.0", "Problem\n<!-- c4-problem: b/1 -->", tt.due)
 			if err != nil || got.ID != 1 || got.Title != "v0.1.0" || got.Description != "Problem\n<!-- c4-problem: b/1 -->" ||
@@ -127,6 +133,7 @@ func TestCreateMilestone(t *testing.T) {
 }
 
 func TestMilestoneIssues(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -154,6 +161,7 @@ func TestMilestoneIssues(t *testing.T) {
 }
 
 func TestCloseMilestone(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -183,6 +191,7 @@ func TestCloseMilestone(t *testing.T) {
 }
 
 func TestDescribeMilestone(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -201,6 +210,7 @@ func TestDescribeMilestone(t *testing.T) {
 }
 
 func TestEditMilestoneTitle(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -222,6 +232,7 @@ func TestEditMilestoneTitle(t *testing.T) {
 }
 
 func TestTags(t *testing.T) {
+	t.Parallel()
 	h, p := newIssueHost(t)
 	ctx := context.Background()
 	repo := p.Repository("orders-api")
@@ -248,6 +259,7 @@ func TestTags(t *testing.T) {
 }
 
 func TestTagRuns(t *testing.T) {
+	t.Parallel()
 	var queries []url.Values
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/api/v1/repos/webshop/orders-api/actions/runs" {
@@ -291,6 +303,7 @@ func TestTagRuns(t *testing.T) {
 }
 
 func TestCommitRuns(t *testing.T) {
+	t.Parallel()
 	var queries []url.Values
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/api/v1/repos/webshop/orders-api/actions/runs" {
@@ -358,6 +371,7 @@ func TestCommitRuns(t *testing.T) {
 }
 
 func TestRunnersOnline(t *testing.T) {
+	t.Parallel()
 	page := func(n int, status string, busy bool) string {
 		runners := make([]string, 0, n)
 		for i := range n {
@@ -387,6 +401,7 @@ func TestRunnersOnline(t *testing.T) {
 		{name: "not JSON", pages: map[string]string{"1": `<html>`}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			var pages []string
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method != http.MethodGet || r.URL.Path != "/api/v1/admin/actions/runners" {
@@ -427,6 +442,7 @@ func TestRunnersOnline(t *testing.T) {
 }
 
 func TestRunnerOnline(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name       string
 		status     int
@@ -448,6 +464,7 @@ func TestRunnerOnline(t *testing.T) {
 		{name: "not JSON", status: http.StatusOK, body: `<html>`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method != http.MethodGet || r.URL.Path != "/api/v1/admin/actions/runners/4" {
 					http.NotFound(w, r)
@@ -470,6 +487,7 @@ func TestRunnerOnline(t *testing.T) {
 }
 
 func TestRunJobs(t *testing.T) {
+	t.Parallel()
 	var pages []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -528,6 +546,7 @@ func TestRunJobs(t *testing.T) {
 }
 
 func TestRerunFailedJobs(t *testing.T) {
+	t.Parallel()
 	var calls []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls = append(calls, r.Method+" "+r.URL.Path)
@@ -562,6 +581,7 @@ func TestRerunFailedJobs(t *testing.T) {
 }
 
 func TestReleases(t *testing.T) {
+	t.Parallel()
 	const asset = "#!/bin/sh\necho orders\n"
 	var patches []map[string]string
 	var downloadAuth string
@@ -648,6 +668,7 @@ func TestReleases(t *testing.T) {
 // a gzipping host or proxy sends them: their size is the release's, and a body
 // of another size fails as it is read.
 func TestReleaseAssetWithoutLength(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(strings.TrimPrefix(r.URL.Path, "/attachments/")))
 		w.(http.Flusher).Flush() // chunked: no Content-Length

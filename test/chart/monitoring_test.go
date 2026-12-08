@@ -42,6 +42,7 @@ func renderOne(t *testing.T, template string, sets ...string) (string, error) {
 // sidecar loads, holding the dashboard as JSON, in the namespace the values
 // name; without it, nothing.
 func TestChartInstallsTheFactoryDashboard(t *testing.T) {
+	t.Parallel()
 	const template = "templates/prometheus/factory-dashboard.yaml"
 	if out, err := renderOne(t, template); err == nil {
 		t.Fatalf("the dashboard renders with its value off:\n%s", out)
@@ -87,6 +88,7 @@ func TestChartInstallsTheFactoryDashboard(t *testing.T) {
 // their own {{ }} templates intact, the cost alert at the values' budget, and
 // no cost alert when the budget is 0.
 func TestChartInstallsTheFactoryAlerts(t *testing.T) {
+	t.Parallel()
 	const template = "templates/prometheus/factory-rules.yaml"
 	if out, err := renderOne(t, template); err == nil {
 		t.Fatalf("the rules render with their value off:\n%s", out)

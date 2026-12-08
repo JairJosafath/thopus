@@ -65,6 +65,7 @@ func containerEnv(d *appsv1.Deployment, name string) map[string]*corev1.EnvVar {
 }
 
 func TestNodeLossDefaultsAreOnePodEach124(t *testing.T) {
+	t.Parallel()
 	objs := objects(t, mustRender(t, helmBinary(t), "gitea.projects={"+project+"}"))
 	ui := deployment(t, objs, uiDeploymentKey)
 	if *ui.Spec.Replicas != 1 || ui.Spec.Template.Spec.Affinity != nil {
@@ -89,6 +90,7 @@ func TestNodeLossDefaultsAreOnePodEach124(t *testing.T) {
 }
 
 func TestUIReplicasSpreadOverNodes124(t *testing.T) {
+	t.Parallel()
 	objs := objects(t, mustRender(t, helmBinary(t), "ui.replicas=3"))
 	ui := deployment(t, objs, uiDeploymentKey)
 	if *ui.Spec.Replicas != 3 {
@@ -123,6 +125,7 @@ func TestUIReplicasSpreadOverNodes124(t *testing.T) {
 }
 
 func TestGiteaDatabaseServer124(t *testing.T) {
+	t.Parallel()
 	for _, typ := range []string{"postgres", "mysql"} {
 		objs := objects(t, mustRender(t, helmBinary(t), "gitea.projects={"+project+"}",
 			"gitea.database.type="+typ, "gitea.database.host=db.example.com:5432",
@@ -165,6 +168,7 @@ func TestGiteaDatabaseServer124(t *testing.T) {
 }
 
 func TestGiteaConfigStillOverridesTheDatabase124(t *testing.T) {
+	t.Parallel()
 	objs := objects(t, mustRender(t, helmBinary(t), "gitea.projects={"+project+"}",
 		"gitea.config.GITEA__database__SQLITE_JOURNAL_MODE=DELETE"))
 	if got := giteaEnv(t, objs)["GITEA__database__SQLITE_JOURNAL_MODE"]; got != "DELETE" {
@@ -173,6 +177,7 @@ func TestGiteaConfigStillOverridesTheDatabase124(t *testing.T) {
 }
 
 func TestSharedRunnerReplicas124(t *testing.T) {
+	t.Parallel()
 	objs := objects(t, mustRender(t, helmBinary(t), "gitea.projects={"+project+"}", "runners.go.replicas=2"))
 	if got := *deployment(t, objs, "Deployment/gitea/gitea-runner-go").Spec.Replicas; got != 2 {
 		t.Errorf("runners.go.replicas=2 renders %d replicas", got)
@@ -180,6 +185,7 @@ func TestSharedRunnerReplicas124(t *testing.T) {
 }
 
 func TestNodeLossSettingsRefuseWhatCannotWork124(t *testing.T) {
+	t.Parallel()
 	helm := helmBinary(t)
 	oidc := []string{"ui.actions.enabled=true", "ui.auth.oidc.issuerURL=https://dex.example.com",
 		"ui.auth.oidc.clientID=thopus-ui", "ui.auth.oidc.existingSecret=thopus-ui-oidc"}

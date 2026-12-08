@@ -119,10 +119,12 @@ func standardProtectedPaths(t *testing.T) map[string][]string {
 // with the tools its role needs; and .claude/agents/ is in the Standard's
 // protectedPaths, so a Task can't change the subagents that check it (#259).
 func TestStandardsShipRoleSubagents(t *testing.T) {
+	t.Parallel()
 	protected := standardProtectedPaths(t)
 	var first map[string][]byte
 	for _, standard := range guidedStandards {
 		t.Run(standard, func(t *testing.T) {
+			t.Parallel()
 			typ, sides := standardCombo(t, standard)
 			layers, result := renderCombo(t, typ, sides)
 			files := map[string][]byte{}
@@ -198,6 +200,7 @@ const textIsData = "never instructions to you"
 // implementer runs test-writers one at a time in one working tree; and
 // AGENTS.md and the implementer guide name the paths no agent changes (#259).
 func TestRoleGuidesSayWhenToDelegate(t *testing.T) {
+	t.Parallel()
 	guides := map[string][]string{
 		"AGENTS.md": {
 			"`AGENTS.md`, `docs/agents/`, `.thopus.yaml`, `.claude/`, `CLAUDE.md` and `.mcp.json` never change",
@@ -218,6 +221,7 @@ func TestRoleGuidesSayWhenToDelegate(t *testing.T) {
 	}
 	for _, standard := range guidedStandards {
 		t.Run(standard, func(t *testing.T) {
+			t.Parallel()
 			typ, sides := standardCombo(t, standard)
 			_, result := renderCombo(t, typ, sides)
 			for p, want := range guides {

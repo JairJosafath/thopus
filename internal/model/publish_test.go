@@ -24,6 +24,7 @@ import (
 )
 
 func TestNextPublishStep(t *testing.T) {
+	t.Parallel()
 	const marker = "<!-- thopus: cel-lens/extension v0.2.0 -->"
 	const url = "https://github.com/JairJosafath/cel-lens/releases/tag/v0.2.0"
 	// name is the release's name: the app, then the Crew's tag, no prefix.
@@ -268,6 +269,7 @@ func TestNextPublishStep(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextPublishStep(tt.facts)
 			if !strings.Contains(got.Message, tt.message) {
 				t.Errorf("message = %q, want it to contain %q", got.Message, tt.message)
@@ -281,6 +283,7 @@ func TestNextPublishStep(t *testing.T) {
 }
 
 func TestReleaseName(t *testing.T) {
+	t.Parallel()
 	for app, want := range map[string]string{"CEL Lens": "CEL Lens v0.2.0", "": "v0.2.0"} {
 		if got := ReleaseName(app, "v0.2.0"); got != want {
 			t.Errorf("ReleaseName(%q, v0.2.0) = %q, want %q", app, got, want)
@@ -292,6 +295,7 @@ func TestReleaseName(t *testing.T) {
 // (#1873) get their own package versions: the tag, in GitLab's version
 // alphabet.
 func TestGitLabPackageVersion(t *testing.T) {
+	t.Parallel()
 	for tag, want := range map[string]string{
 		"orders-cli-v1.0.0": "orders-cli-v1.0.0",
 		"v1.0.0+build.7":    "v1.0.0+build.7",
@@ -319,9 +323,11 @@ func TestGitLabPackageVersion(t *testing.T) {
 // TestNextPublishStepRuns takes a release from nothing on GitHub to published,
 // taking each step on a fake of both sides, and again from a failure halfway.
 func TestNextPublishStepRuns(t *testing.T) {
+	t.Parallel()
 	assets := []ReleaseAsset{{1, "a.vsix", 10}, {2, "cli-linux", 20}, {3, "SHA256SUMS", 30}}
 	for _, failAt := range []PublishAction{"", PublishCreateDraft, PublishUploadAsset, PublishDraft} {
 		t.Run("fail at "+string(failAt), func(t *testing.T) {
+			t.Parallel()
 			giteaBody := ""
 			gh := &TargetReleases{}
 			failed, replaced := false, false
@@ -400,6 +406,7 @@ func TestNextPublishStepRuns(t *testing.T) {
 }
 
 func TestReleaseNotes(t *testing.T) {
+	t.Parallel()
 	got := ReleaseNotes([]ReleaseIssue{{3, "Lens the CEL"}, {12, "Show `errors` inline"}})
 	if want := "- Lens the CEL (#3)\n- Show `errors` inline (#12)\n"; got != want {
 		t.Errorf("ReleaseNotes() = %q, want %q", got, want)
@@ -410,6 +417,7 @@ func TestReleaseNotes(t *testing.T) {
 }
 
 func TestMergedReleaseIssues(t *testing.T) {
+	t.Parallel()
 	closed := []ReleaseIssue{{3, "Lens the CEL"}, {7, "Check the cost of every expression"}, {12, "Show errors"}}
 	got := MergedReleaseIssues(closed, []int{12, 3, 40})
 	want := []ReleaseIssue{{3, "Lens the CEL"}, {12, "Show errors"}}
@@ -422,6 +430,7 @@ func TestMergedReleaseIssues(t *testing.T) {
 }
 
 func TestPublishMarkerAndTag(t *testing.T) {
+	t.Parallel()
 	if got := ReleaseTag("cli-", "v0.2.0"); got != "cli-v0.2.0" {
 		t.Errorf("ReleaseTag = %q", got)
 	}
@@ -434,6 +443,7 @@ func TestPublishMarkerAndTag(t *testing.T) {
 }
 
 func TestNextPublishTarget(t *testing.T) {
+	t.Parallel()
 	const repo = "JairJosafath/cel-lens"
 	before := &PublishTarget{Repository: repo, ID: 7}
 	replacement := &PublishTarget{Repository: repo, ID: 8}
@@ -478,6 +488,7 @@ func TestNextPublishTarget(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, accepted := NextPublishTarget(tt.facts, tt.step)
 			if !reflect.DeepEqual(got, tt.want) || accepted != tt.wantAccepted {
 				t.Errorf("NextPublishTarget() = %+v, %v; want %+v, %v", got, accepted, tt.want, tt.wantAccepted)
@@ -487,6 +498,7 @@ func TestNextPublishTarget(t *testing.T) {
 }
 
 func TestIsImageArchive(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]bool{
 		"orders-api-v1.0.0.oci.tar": true,
 		"orders-api-v1.0.0.tar":     false,

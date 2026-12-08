@@ -21,6 +21,7 @@ import "testing"
 // TestNormalizePEP440 checks the normalisation a Python index applies to a
 // version, the one a release tag is compared with (#1229).
 func TestNormalizePEP440(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		in, want string
 		ok       bool
@@ -66,6 +67,7 @@ func TestNormalizePEP440(t *testing.T) {
 }
 
 func TestNormalizeProjectName(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{
 		"shop":            "shop",
 		"Shop_Core":       "shop-core",

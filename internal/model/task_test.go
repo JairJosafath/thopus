@@ -25,6 +25,7 @@ import (
 )
 
 func TestNextTaskStep(t *testing.T) {
+	t.Parallel()
 	done := func(r RunResult) RunState { return RunState{Started: true, Done: true, Result: &r} }
 	running := RunState{Started: true}
 	prop := &Proposal{Branch: "standard/t", Paths: []string{"Makefile"}}
@@ -214,6 +215,7 @@ func TestNextTaskStep(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if tt.facts.Unit == "" {
 				tt.facts.Unit = "photo-editor"
 			}
@@ -238,6 +240,7 @@ func TestNextTaskStep(t *testing.T) {
 // Task reason ReasonIssueUnseen, which costs the issue no try once, not
 // ReasonBlocked, which waits on a blocker.
 func TestNextTaskStepIssueUnseen(t *testing.T) {
+	t.Parallel()
 	note := "the issue text for cel-lens-core-106 isn't available to me."
 	got := NextTaskStep(TaskFacts{Phase: TaskImplementing, Unit: "photo-editor", Round: 1, MaxRounds: 3,
 		Run: RunState{Started: true, Done: true, Result: &RunResult{Blocked: note}}})
@@ -251,6 +254,7 @@ func TestNextTaskStepIssueUnseen(t *testing.T) {
 // raised cap resumes it. The cap is read before the slot and agent gates, so a
 // Task at it holds no place in the slot queue.
 func TestNextTaskStepOverBudget(t *testing.T) {
+	t.Parallel()
 	pending := TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true, Round: 1, MaxRounds: 3}
 	reviewing := TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3, Checks: "success"}
 	with := func(f TaskFacts, cost, budget int64) TaskFacts {
@@ -290,6 +294,7 @@ func TestNextTaskStepOverBudget(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			tt.facts.Unit = "photo-editor"
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || got.Reason != tt.reason || !strings.Contains(got.Message, tt.message) {
@@ -305,6 +310,7 @@ func TestNextTaskStepOverBudget(t *testing.T) {
 // A Task on a red main waits under its own reason and looks at main again,
 // which sends no event when it turns green (#1892).
 func TestNextTaskStepBaseRed(t *testing.T) {
+	t.Parallel()
 	step := NextTaskStep(TaskFacts{Phase: TaskPending, Protected: true, UnitReady: true, Base: "error",
 		Round: 1, MaxRounds: 3})
 	if step.Action != ActionWait || step.Reason != ReasonBaseRed || !step.Recheck {
@@ -319,6 +325,7 @@ func TestNextTaskStepBaseRed(t *testing.T) {
 // A Task in Checking waits while its run is queued on an online runner or
 // running, and fails, reason NoCIResult, only when CI won't report (#758).
 func TestNextTaskStepChecksWait(t *testing.T) {
+	t.Parallel()
 	since := time.Date(2026, 10, 9, 1, 13, 0, 0, time.UTC)
 	started := time.Date(2026, 10, 9, 1, 40, 0, 0, time.UTC)
 	queued := CIRun{Commit: "abcdef123", State: CIRunQueued, URL: "http://gitea/runs/7"}
@@ -363,6 +370,7 @@ func TestNextTaskStepChecksWait(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3, Checks: "pending",
 				CIRun: tt.ci, InPhase: tt.in, CheckingSince: since})
 			if got.Action != tt.want || !strings.Contains(got.Message, tt.message) {
@@ -376,6 +384,7 @@ func TestNextTaskStepChecksWait(t *testing.T) {
 }
 
 func TestCommitRunState(t *testing.T) {
+	t.Parallel()
 	early, late := time.Unix(1000, 0), time.Unix(2000, 0)
 	tests := []struct {
 		name  string
@@ -393,6 +402,7 @@ func TestCommitRunState(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			state, run := CommitRunState(tt.runs)
 			if state != tt.state || run.URL != tt.url {
 				t.Errorf("CommitRunState() = %q, %q; want %q, %q", state, run.URL, tt.state, tt.url)
@@ -402,6 +412,7 @@ func TestCommitRunState(t *testing.T) {
 }
 
 func TestChecksBound(t *testing.T) {
+	t.Parallel()
 	for message, want := range map[string]string{
 		"Waiting for checks: no CI run has started yet":                 "if no CI run starts within 30 minutes",
 		"Waiting for checks: queued behind other jobs since 01:13Z":     "still queued 6 hours into its checks",
@@ -417,6 +428,7 @@ func TestChecksBound(t *testing.T) {
 // A round turned back for scope twice in a row stops the Task blocked, and a
 // Task whose Standard change stopped blocked stops blocked too (#578).
 func TestNextTaskStepScope(t *testing.T) {
+	t.Parallel()
 	refusal := ScopeRefusal([]string{"go.mod"}, []string{"Makefile"})
 	done := func(r RunResult) RunState { return RunState{Started: true, Done: true, Result: &r} }
 	tests := []struct {
@@ -442,6 +454,7 @@ func TestNextTaskStepScope(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || got.Reason != tt.reason || !strings.Contains(got.Message, tt.message) {
 				t.Errorf("NextTaskStep() = %+v; want %s, reason %q, a message with %q", got, tt.want, tt.reason, tt.message)
@@ -451,6 +464,7 @@ func TestNextTaskStepScope(t *testing.T) {
 }
 
 func TestImplementedStepNamesExtras(t *testing.T) {
+	t.Parallel()
 	got := NextTaskStep(TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3, Run: RunState{Started: true,
 		Done: true, Result: &RunResult{Commit: "abcdef1234", Extra: []string{"e2e_test.go", "release_test.go"}}}})
 	want := "besides its Standard change's files it changes e2e_test.go and release_test.go, which no Standard protects"
@@ -462,6 +476,7 @@ func TestImplementedStepNamesExtras(t *testing.T) {
 // A round whose check fails on main in the workspace too goes on to the pull
 // request and CI, saying so (docs/plans/done/workspace-check-differs.md).
 func TestImplementedStepCheckFailsOnBase(t *testing.T) {
+	t.Parallel()
 	got := NextTaskStep(TaskFacts{Phase: TaskImplementing, Round: 1, MaxRounds: 3, Run: RunState{Started: true,
 		Done: true, Result: &RunResult{Commit: "abcdef1234", CheckFailsOnBase: "curl: (22) 404 Not Found"}}})
 	want := "The agent pushed abcdef1; `make check` fails on main in the agent's workspace too, so CI decides"
@@ -471,6 +486,7 @@ func TestImplementedStepCheckFailsOnBase(t *testing.T) {
 }
 
 func TestCheckFailsOnBaseNotes(t *testing.T) {
+	t.Parallel()
 	output := "make: entering\n" + strings.Repeat("é", 300) + "\ncurl: (22) 404 Not Found\n\n"
 	event := CheckFailsOnBaseEvent(2, output)
 	if want := "Round 2: `make check` fails on main in the agent's workspace too, so CI decides " +
@@ -499,6 +515,7 @@ func TestCheckFailsOnBaseNotes(t *testing.T) {
 // A Plan Task's steps (docs/plans/done/problem.md, step 5): no Unit to wait
 // for, and the Problem's verdict in place of CI and a review.
 func TestNextTaskStepPlan(t *testing.T) {
+	t.Parallel()
 	done := func(r RunResult) RunState { return RunState{Started: true, Done: true, Result: &r} }
 	const sha = "0123456789abcdef"
 	tests := []struct {
@@ -545,6 +562,7 @@ func TestNextTaskStepPlan(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			tt.facts.Plan = true
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want {
@@ -561,6 +579,7 @@ func TestNextTaskStepPlan(t *testing.T) {
 }
 
 func TestNextTaskStepQueuesOnlyForSlots(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		facts TaskFacts
@@ -581,6 +600,7 @@ func TestNextTaskStepQueuesOnlyForSlots(t *testing.T) {
 }
 
 func TestBlockingTask(t *testing.T) {
+	t.Parallel()
 	tasks := []TaskRef{
 		{Name: "add-share", Created: 3, Active: true},
 		{Name: "add-crop", Created: 1, Active: false},
@@ -601,6 +621,7 @@ func TestBlockingTask(t *testing.T) {
 }
 
 func TestAgentUsername(t *testing.T) {
+	t.Parallel()
 	if got := AgentUsername("apps", "photo-editor"); got != "apps-photo-editor-agent" {
 		t.Errorf("AgentUsername() = %q", got)
 	}
@@ -614,6 +635,7 @@ func TestAgentUsername(t *testing.T) {
 }
 
 func TestSandboxName(t *testing.T) {
+	t.Parallel()
 	if got := SandboxName("add-crop", 2, 0, RoleReviewer, 1, 0); got != "add-crop-r2-review-a1" {
 		t.Errorf("SandboxName() = %q", got)
 	}
@@ -634,6 +656,7 @@ func TestSandboxName(t *testing.T) {
 // review run in it gets a sandbox name no earlier run of the round had, so an
 // earlier sandbox still being deleted is never read as the new run's.
 func TestRestartedRoundsNameRunsAfresh(t *testing.T) {
+	t.Parallel()
 	p := StartRun(TaskProgress{}, RoleImplementer)
 	seen := map[string]string{}
 	run := func(step string) {
@@ -678,6 +701,7 @@ func TestRestartedRoundsNameRunsAfresh(t *testing.T) {
 }
 
 func TestHasSlotTurn(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 10, 1, 13, 0, 0, 0, time.UTC)
 	waiting := []SlotWaiter{
 		{Name: "apps/bg-eraser", Since: t0},
@@ -698,6 +722,7 @@ func TestHasSlotTurn(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := HasSlotTurn(tt.task, t0.Add(time.Hour), waiting, tt.free); got != tt.want {
 				t.Errorf("HasSlotTurn(%s, free %d) = %v, want %v", tt.task, tt.free, got, tt.want)
 			}
@@ -706,6 +731,7 @@ func TestHasSlotTurn(t *testing.T) {
 }
 
 func TestNoFreeSlot(t *testing.T) {
+	t.Parallel()
 	t0 := time.Date(2026, 10, 1, 13, 0, 0, 0, time.UTC)
 	waiting := []SlotWaiter{{Name: "apps/bg-eraser", Since: t0}}
 	tests := []struct {
@@ -723,6 +749,7 @@ func TestNoFreeSlot(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NoFreeSlot(tt.task, t0.Add(time.Hour), waiting, tt.maxSandboxes, tt.sandboxes)
 			if got != tt.want {
 				t.Errorf("NoFreeSlot(%s, max %d, running %d) = %v, want %v",
@@ -735,6 +762,7 @@ func TestNoFreeSlot(t *testing.T) {
 // TestAgentSlots: with slots per node the install's capacity follows its
 // nodes, capped by the max when set (#123).
 func TestAgentSlots(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name                 string
 		maxSandboxes, per, n int
@@ -749,6 +777,7 @@ func TestAgentSlots(t *testing.T) {
 		{"no node is no slot", 0, 2, 0, 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := AgentSlots(tt.maxSandboxes, tt.per, tt.n); got != tt.want {
 				t.Errorf("AgentSlots(%d, %d, %d) = %d, want %d", tt.maxSandboxes, tt.per, tt.n, got, tt.want)
 			}
@@ -757,6 +786,7 @@ func TestAgentSlots(t *testing.T) {
 }
 
 func TestCheckFailures(t *testing.T) {
+	t.Parallel()
 	stamp := func(lines ...string) string {
 		for i, l := range lines {
 			lines[i] = "2026-10-01T13:40:01.1234567Z " + l
@@ -844,6 +874,7 @@ func TestCheckFailures(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := CheckFailures(tt.log)
 			for _, want := range tt.want {
 				if !strings.Contains(got, want) {
@@ -863,6 +894,7 @@ func TestCheckFailures(t *testing.T) {
 }
 
 func TestNextTaskStepInterrupted(t *testing.T) {
+	t.Parallel()
 	killed := RunState{Started: true, Done: true, Interrupted: true,
 		Result: &RunResult{Error: "claude failed: signal: killed"}}
 	evicted := RunState{Started: true, Done: true, Interrupted: true, Failure: "Evicted"}
@@ -901,6 +933,7 @@ func TestNextTaskStepInterrupted(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || !strings.Contains(got.Message, tt.message) {
 				t.Errorf("NextTaskStep() = %+v, want %s with %q", got, tt.want, tt.message)
@@ -913,6 +946,7 @@ func TestNextTaskStepInterrupted(t *testing.T) {
 // the checkpoint volume resumes in place, up to MaxResumes times in a round,
 // and is rerun past that, as is one whose sandbox was made before checkpoints.
 func TestNextTaskStepResumesFromACheckpoint(t *testing.T) {
+	t.Parallel()
 	killed := RunState{Started: true, Done: true, Interrupted: true, Checkpoint: true,
 		Result: &RunResult{Error: "claude failed: signal: killed"}}
 	lost := RunState{Started: true, Done: true, Interrupted: true, Checkpoint: true,
@@ -977,6 +1011,7 @@ func TestNextTaskStepResumesFromACheckpoint(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || !strings.Contains(got.Message, tt.message) {
 				t.Errorf("NextTaskStep() = %+v, want %s with %q", got, tt.want, tt.message)
@@ -990,6 +1025,7 @@ func TestNextTaskStepResumesFromACheckpoint(t *testing.T) {
 // paused with no round, rerun or resume spent, holds every start and resume,
 // and resumes the paused run in place once it ends.
 func TestNextTaskStepPausesRuns(t *testing.T) {
+	t.Parallel()
 	const pause = "Crew linter paused its runs"
 	working := RunState{Started: true, Checkpoint: true, Pod: "uid-1"}
 	paused := RunState{Started: true, Done: true, Checkpoint: true, Pod: "uid-1",
@@ -1067,6 +1103,7 @@ func TestNextTaskStepPausesRuns(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || got.Pause != tt.state || !strings.Contains(got.Message, tt.message) {
 				t.Errorf("NextTaskStep() = %+v, want %s, pause %q, with %q", got, tt.want, tt.state, tt.message)
@@ -1078,6 +1115,7 @@ func TestNextTaskStepPausesRuns(t *testing.T) {
 // The pause annotation goes only on the sandbox of a run that can save a
 // checkpoint, while the factory pauses the runs.
 func TestPauseRequest(t *testing.T) {
+	t.Parallel()
 	const pause = "Problem cel-lens paused its runs"
 	for _, tt := range []struct {
 		name  string
@@ -1095,6 +1133,7 @@ func TestPauseRequest(t *testing.T) {
 }
 
 func TestAfterInterruption(t *testing.T) {
+	t.Parallel()
 	interrupted := RunState{Started: true, Done: true, Interrupted: true, Failure: "Evicted"}
 	withVolume := interrupted
 	withVolume.Checkpoint = true
@@ -1117,6 +1156,7 @@ func TestAfterInterruption(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := AfterInterruption(tt.run, tt.resumes, tt.reruns); got != tt.want {
 				t.Errorf("AfterInterruption() = %q, want %q", got, tt.want)
 			}
@@ -1125,6 +1165,7 @@ func TestAfterInterruption(t *testing.T) {
 }
 
 func TestResumeDeadline(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name         string
 		timeout, ran time.Duration
@@ -1137,6 +1178,7 @@ func TestResumeDeadline(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := ResumeDeadline(tt.timeout, tt.ran); got != tt.want {
 				t.Errorf("ResumeDeadline(%s, %s) = %s, want %s", tt.timeout, tt.ran, got, tt.want)
 			}
@@ -1154,6 +1196,7 @@ func TestResumeDeadline(t *testing.T) {
 }
 
 func TestMissedShutdown(t *testing.T) {
+	t.Parallel()
 	shutdown := time.Date(2026, 10, 3, 9, 58, 49, 0, time.UTC)
 	tests := []struct {
 		name    string
@@ -1169,6 +1212,7 @@ func TestMissedShutdown(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := MissedShutdown(shutdown, tt.noticed); got != tt.want {
 				t.Errorf("MissedShutdown(%v, %v) = %v, want %v", shutdown, tt.noticed, got, tt.want)
 			}
@@ -1180,6 +1224,7 @@ func TestMissedShutdown(t *testing.T) {
 }
 
 func TestNextTaskStepAgentUnavailable(t *testing.T) {
+	t.Parallel()
 	back := time.Date(2026, 10, 2, 15, 0, 0, 0, time.UTC)
 	unavailable := RunState{Started: true, Done: true, Result: &RunResult{Unavailable: true, RetryAt: back,
 		Error: "usage limit reached"}}
@@ -1205,6 +1250,7 @@ func TestNextTaskStepAgentUnavailable(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || !strings.Contains(got.Message, tt.message) {
 				t.Errorf("NextTaskStep() = %+v, want %s with %q", got, tt.want, tt.message)
@@ -1226,6 +1272,7 @@ func TestNextTaskStepAgentUnavailable(t *testing.T) {
 // suspended and resumes in place when the agent is back, with no round,
 // rerun or resume spent; any other is handled as before.
 func TestNextTaskStepSuspendsAnUnavailableRun(t *testing.T) {
+	t.Parallel()
 	back := time.Date(2026, 11, 3, 15, 0, 0, 0, time.UTC)
 	saved := func(retryAt time.Time) RunState {
 		return RunState{Started: true, Done: true, Checkpoint: true, Pod: "uid-1", Result: &RunResult{
@@ -1287,6 +1334,7 @@ func TestNextTaskStepSuspendsAnUnavailableRun(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || !strings.Contains(got.Message, tt.message) || !got.RetryAt.Equal(tt.retryAt) {
 				t.Errorf("NextTaskStep() = %+v, want %s, RetryAt %v, with %q", got, tt.want, tt.retryAt, tt.message)
@@ -1322,6 +1370,7 @@ func TestNextTaskStepSuspendsAnUnavailableRun(t *testing.T) {
 }
 
 func TestNextTaskStepConflicts(t *testing.T) {
+	t.Parallel()
 	got := ConflictStep(3)
 	if got.Action != ActionResolveConflicts || !strings.Contains(got.Feedback, "Merge main into your branch") ||
 		!strings.Contains(got.Message, "round 3 resolves them") {
@@ -1349,6 +1398,7 @@ func TestNextTaskStepConflicts(t *testing.T) {
 // the main it merges into. One approved while main moved takes in main and is
 // checked again, in the same round and with no new review.
 func TestNextTaskStepBehindMain(t *testing.T) {
+	t.Parallel()
 	approved := RunState{Started: true, Done: true, Result: &RunResult{Verdict: VerdictApprove, Summary: "Good."}}
 	tests := []struct {
 		name    string
@@ -1406,6 +1456,7 @@ func TestNextTaskStepBehindMain(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := NextTaskStep(tt.facts)
 			if got.Action != tt.want || !strings.Contains(got.Message, tt.message) {
 				t.Errorf("NextTaskStep() = %+v, want %s with %q", got, tt.want, tt.message)
@@ -1429,6 +1480,7 @@ func TestNextTaskStepBehindMain(t *testing.T) {
 }
 
 func TestRunnerOutOfSpaceLog(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		log  string
@@ -1472,6 +1524,7 @@ func TestRunnerOutOfSpaceLog(t *testing.T) {
 }
 
 func TestRunnerOutOfSpace(t *testing.T) {
+	t.Parallel()
 	got := NextTaskStep(TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3, Checks: "failure",
 		ChecksLog: "--- FAIL: TestDiskFull (0.00s)\n    disk_test.go:12: Save() = no space left on device, want ErrFull\nFAIL\n"})
 	if got.Action != ActionRetry || got.Reason == ReasonRunnerOutOfSpace ||
@@ -1495,6 +1548,7 @@ func TestRunnerOutOfSpace(t *testing.T) {
 }
 
 func TestRunnerKilledLog(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		log  string
@@ -1530,6 +1584,7 @@ func TestRunnerKilledLog(t *testing.T) {
 // lack of memory: twice its failed jobs run again in the same round, with no
 // feedback for the agent, and the third kill fails the Task at no try.
 func TestKilledChecksRunAgain(t *testing.T) {
+	t.Parallel()
 	killed := "go build example.com/app: signal: killed\nFAIL\texample.com/app\t613.2s\n"
 	f := TaskFacts{Phase: TaskChecking, Round: 2, MaxRounds: 3, Checks: "failure", ChecksURL: "http://ci/962",
 		ChecksLog: killed}
@@ -1580,6 +1635,7 @@ func TestKilledChecksRunAgain(t *testing.T) {
 }
 
 func TestRunnerAbandoned(t *testing.T) {
+	t.Parallel()
 	const at = "2026-10-15T12:00:00.1234567Z "
 	failed := at + "--- FAIL: TestA (0.00s)\n" + at + "    a_test.go:9: got 1, want 2\n" + at + "FAIL\n" +
 		at + "make: *** [Makefile:12: test] Error 1\n" + at + "##[error]Process completed with exit code 2.\n"
@@ -1613,6 +1669,7 @@ func TestRunnerAbandoned(t *testing.T) {
 }
 
 func TestCancelledRuns(t *testing.T) {
+	t.Parallel()
 	cancelled := WorkflowRun{Workflow: "check.yaml", Event: "pull_request", Status: CIRunCompleted,
 		Conclusion: "cancelled"}
 	failed, passed := cancelled, cancelled
@@ -1640,6 +1697,7 @@ func TestCancelledRuns(t *testing.T) {
 // sharing MaxChecksReruns with the jobs killed for lack of memory, and the
 // next abandoned run fails the Task at no try.
 func TestAbandonedChecksRunAgain(t *testing.T) {
+	t.Parallel()
 	const at = "2026-10-15T12:00:00.1234567Z "
 	for _, tc := range []struct {
 		name string
@@ -1689,6 +1747,7 @@ func TestAbandonedChecksRunAgain(t *testing.T) {
 }
 
 func TestCanceller(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 10, 16, 12, 0, 0, 0, time.UTC)
 	long, just := now.Add(-RunnerGoneAfter-time.Second), now.Add(-30*time.Second)
 	stayed := CIJob{Conclusion: "cancelled", Runner: 4, RunnerOnline: true, Ended: long}
@@ -1738,6 +1797,7 @@ func TestCanceller(t *testing.T) {
 // check does, while the same run cancelled by its runner runs again at no
 // round, and one whose canceller can't be told yet waits.
 func TestPersonCancelledChecks(t *testing.T) {
+	t.Parallel()
 	const at = "2026-10-16T12:00:00.1234567Z "
 	f := TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3, Checks: "failure", ChecksURL: "http://ci/1143",
 		CIRun:     CIRun{State: CIRunCompleted, CancelledBy: CancelledByPerson},
@@ -1783,6 +1843,7 @@ func TestPersonCancelledChecks(t *testing.T) {
 // checks are read, without counting towards MaxChecksReruns, while a new
 // commit's checks are read as they come.
 func TestPushedAgainRerunsChecks(t *testing.T) {
+	t.Parallel()
 	failed := TaskProgress{Phase: TaskChecking, Round: 1, Commit: "296c7ab", HasChecks: true, ChecksFailed: true}
 	next := NextRound(failed, "The CI checks failed")
 	if !next.HasChecks || next.Round != 2 {
@@ -1846,6 +1907,7 @@ func TestPushedAgainRerunsChecks(t *testing.T) {
 // TestKilledRunsFailureIsNotRead checks that a failed status read before a
 // run at the commit started since the rerun waits as pending checks do.
 func TestKilledRunsFailureIsNotRead(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 10, 10, 14, 40, 0, 0, time.UTC)
 	f := TaskFacts{Phase: TaskChecking, Round: 1, MaxRounds: 3, Checks: "failure", ChecksURL: "http://ci/962",
 		ChecksReruns: 1, ChecksRerunAt: at, InPhase: 2 * time.Hour}
@@ -1867,6 +1929,7 @@ func TestKilledRunsFailureIsNotRead(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			f := f
 			f.CIRun, f.SinceChecksRerun = tt.ci, tt.since
 			got := NextTaskStep(f)
@@ -1879,13 +1942,15 @@ func TestKilledRunsFailureIsNotRead(t *testing.T) {
 		})
 	}
 
-	f.ChecksRerunEnded = true
-	if got := NextTaskStep(f); got.Action != ActionRetry {
+	ended := f // the subtests read f once this function returned
+	ended.ChecksRerunEnded = true
+	if got := NextTaskStep(ended); got.Action != ActionRetry {
 		t.Errorf("the rerun's own failure: NextTaskStep() = %+v, want ActionRetry", got)
 	}
 }
 
 func TestCommitRunsAfterAKill(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 10, 10, 14, 40, 0, 0, time.UTC)
 	runs := []WorkflowRun{ // newest first
 		{ID: 9, Workflow: "ci.yaml", Event: "pull_request", Status: "completed", Conclusion: "failure",
@@ -1924,6 +1989,7 @@ func TestCommitRunsAfterAKill(t *testing.T) {
 // out twice: its reviewer still gets maxReviewAttempts runs without a verdict,
 // each in a sandbox of its own, and review-again has a bound of its own.
 func TestRanOutApprovalsSpendNoReviewAttempt(t *testing.T) {
+	t.Parallel()
 	p := TaskProgress{Phase: TaskReviewing, Round: 1, Commit: "abc", HasChecks: true}
 	facts := func(run RunState) TaskFacts {
 		return TaskFacts{Phase: p.Phase, Round: p.Round, MaxRounds: 3, ReviewAttempts: p.ReviewAttempts,
@@ -1970,6 +2036,7 @@ func TestRanOutApprovalsSpendNoReviewAttempt(t *testing.T) {
 }
 
 func TestNextTaskStepBlockedSlotWait(t *testing.T) {
+	t.Parallel()
 	got := NextTaskStep(TaskFacts{Phase: TaskBlocked, NoFreeSlot: true, Change: ChangeFacts{Issue: 31}})
 	if got.SlotWait {
 		t.Errorf("a blocked Task must not queue for a slot: %+v", got)
@@ -1982,6 +2049,7 @@ func TestNextTaskStepBlockedSlotWait(t *testing.T) {
 }
 
 func TestResumeFeedbackInStep(t *testing.T) {
+	t.Parallel()
 	got := NextTaskStep(TaskFacts{Phase: TaskBlocked, Round: 3, MaxRounds: 3, Feedback: "- fix x",
 		Change: ChangeFacts{Issue: 31, Paths: []string{"Makefile"}, Merged: true}})
 	for _, want := range []string{"#31", "Makefile", "- fix x"} {
@@ -1992,6 +2060,7 @@ func TestResumeFeedbackInStep(t *testing.T) {
 }
 
 func TestStandardChangeOutcome(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name       string
 		tasks      []ChangeTask
@@ -2017,6 +2086,7 @@ func TestStandardChangeOutcome(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			merged, failed, blocked := StandardChangeOutcome(31, tt.tasks, tt.closed)
 			if merged != tt.wantMerged || failed != tt.wantFailed || blocked != tt.wantBlock {
 				t.Errorf("StandardChangeOutcome() = %v, %q, %v; want %v, %q, %v", merged, failed, blocked,
@@ -2027,6 +2097,7 @@ func TestStandardChangeOutcome(t *testing.T) {
 }
 
 func TestResumeFeedback(t *testing.T) {
+	t.Parallel()
 	got := ResumeFeedback(31, []string{"Makefile"}, "")
 	for _, want := range []string{"#31", "Makefile", "merged into main", "takes another Standard change"} {
 		if !strings.Contains(got, want) {
@@ -2044,6 +2115,7 @@ func TestResumeFeedback(t *testing.T) {
 }
 
 func TestGatedMergeRefusal(t *testing.T) {
+	t.Parallel()
 	mk := []string{"Makefile"}
 	ci := map[string]string{"check / check (pull_request)": "success"}
 	tests := []struct {
@@ -2081,6 +2153,7 @@ func TestGatedMergeRefusal(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := GatedMergeRefusal(giteaActions, tt.checks, tt.contexts, tt.verdict, tt.changed, tt.allowed,
 				AgentProtectedPaths(giteaActions, []string{"Makefile", "README.md"}))
 			if tt.want == "" && got != "" || !strings.Contains(got, tt.want) {
@@ -2091,6 +2164,7 @@ func TestGatedMergeRefusal(t *testing.T) {
 }
 
 func TestFollowUpIssue(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name      string
 		followUp  FollowUp
@@ -2112,6 +2186,7 @@ func TestFollowUpIssue(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := FollowUpIssue(tt.followUp, "Agent `reviewer`", "http://pr/5", 3, "api-3")
 			for _, w := range tt.want {
 				if !strings.Contains(got, w) {
@@ -2126,6 +2201,7 @@ func TestFollowUpIssue(t *testing.T) {
 }
 
 func TestEndedAtDeadline(t *testing.T) {
+	t.Parallel()
 	deadline := time.Date(2026, 10, 3, 9, 48, 49, 0, time.UTC)
 	tests := []struct {
 		name     string
@@ -2142,6 +2218,7 @@ func TestEndedAtDeadline(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := EndedAtDeadline(deadline, tt.finished); got != tt.want {
 				t.Errorf("EndedAtDeadline(%v, %v) = %v, want %v", deadline, tt.finished, got, tt.want)
 			}
@@ -2153,6 +2230,7 @@ func TestEndedAtDeadline(t *testing.T) {
 }
 
 func TestRunStateCost(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name        string
 		run         RunState
@@ -2170,6 +2248,7 @@ func TestRunStateCost(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			milliUSD, withoutCost := tt.run.Cost()
 			if milliUSD != tt.milliUSD || withoutCost != tt.withoutCost {
 				t.Errorf("Cost() = %d, %d; want %d, %d", milliUSD, withoutCost, tt.milliUSD, tt.withoutCost)
@@ -2179,6 +2258,7 @@ func TestRunStateCost(t *testing.T) {
 }
 
 func TestEarlierTry(t *testing.T) {
+	t.Parallel()
 	try1 := Try{Name: "core-139-1", Issue: 139, Created: 10, Failed: true, PullRequest: 150}
 	try2 := Try{Name: "core-139-2", Issue: 139, Created: 20, Failed: true, PullRequest: 155}
 	tests := []struct {
@@ -2206,6 +2286,7 @@ func TestEarlierTry(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, ok := EarlierTry("core-139-3", 30, tt.issue, tt.tries)
 			if ok != (tt.want != "") || got.Name != tt.want {
 				t.Errorf("EarlierTry = %q, %v; want %q", got.Name, ok, tt.want)
@@ -2215,6 +2296,7 @@ func TestEarlierTry(t *testing.T) {
 }
 
 func TestEndedUnreviewed(t *testing.T) {
+	t.Parallel()
 	step := func(phase string, round int) TryStep { return TryStep{Phase: phase, Round: round} }
 	pending, failed := step(TaskPending, 0), step(TaskFailed, 0)
 	tests := []struct {
@@ -2245,6 +2327,7 @@ func TestEndedUnreviewed(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := EndedUnreviewed(tt.history); got != tt.want {
 				t.Errorf("EndedUnreviewed(%v) = %v, want %v", tt.history, got, tt.want)
 			}
@@ -2253,6 +2336,7 @@ func TestEndedUnreviewed(t *testing.T) {
 }
 
 func TestStartsAtReview(t *testing.T) {
+	t.Parallel()
 	green := InheritedWork{Pushed: "abc", Head: "abc", Unreviewed: true, Checks: "success"}
 	tests := []struct {
 		name string
@@ -2268,6 +2352,7 @@ func TestStartsAtReview(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			w := green
 			tt.edit(&w)
 			if got := StartsAtReview(w); got != tt.want {
@@ -2278,6 +2363,7 @@ func TestStartsAtReview(t *testing.T) {
 }
 
 func TestInheritedChecks(t *testing.T) {
+	t.Parallel()
 	got := InheritedChecks(TaskProgress{Phase: TaskPending, Feedback: "say how to try it"}, "abc")
 	want := TaskProgress{Phase: TaskChecking, Round: 1, Commit: "abc", Feedback: "say how to try it"}
 	if got != want {
@@ -2289,6 +2375,7 @@ func TestInheritedChecks(t *testing.T) {
 // reason Blocked, with what the round before was sent back with: nothing is
 // left to review or merge (#929).
 func TestNextTaskStepEmptiedStandardChange(t *testing.T) {
+	t.Parallel()
 	done := func(r RunResult) RunState { return RunState{Started: true, Done: true, Result: &r} }
 	facts := TaskFacts{Phase: TaskImplementing, Unit: "engine", Round: 2, MaxRounds: 3,
 		AllowedPaths: []string{".gitea/workflows/check.yaml"},
@@ -2317,6 +2404,7 @@ func TestNextTaskStepEmptiedStandardChange(t *testing.T) {
 }
 
 func TestLeavesAllowedAsOnBase(t *testing.T) {
+	t.Parallel()
 	allowed := []string{"Makefile", ".gitea/"}
 	tests := []struct {
 		changed []string

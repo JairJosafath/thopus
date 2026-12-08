@@ -39,6 +39,7 @@ import (
 // App's Secret, whose installation token is minted once per target and kept
 // (#1601).
 func TestGitHubDeployerContract(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name     string
 		settings map[string]string
@@ -49,6 +50,7 @@ func TestGitHubDeployerContract(t *testing.T) {
 		{name: "release with a GitHub App", settings: map[string]string{}, app: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			gh := newFakeGitHub()
 			t.Cleanup(gh.server.Close)
 			appKey, appPEM := newGitHubAppKey()
@@ -116,6 +118,7 @@ func TestGitHubDeployerContract(t *testing.T) {
 // The GitHub adapter's own cases: a repository the token can't see refuses
 // the credential, and a release half shipped is Deploying.
 func TestGitHubDeployer(t *testing.T) {
+	t.Parallel()
 	gh := newFakeGitHub()
 	t.Cleanup(gh.server.Close)
 	gh.addRepository("acme/orders-cli", "t0ken")
@@ -210,6 +213,7 @@ func publishedReleaseID(t *testing.T, gh *fakeGitHub, repository, tag string) in
 // target that takes Latest, Ship moves Latest back to it first; on one that
 // never does, nothing is written.
 func TestGitHubDeployerRollback(t *testing.T) {
+	t.Parallel()
 	gh := newFakeGitHub()
 	t.Cleanup(gh.server.Close)
 	d := githubdeploy.New(gh)
@@ -231,6 +235,7 @@ func TestGitHubDeployerRollback(t *testing.T) {
 	}
 
 	t.Run("a pin to an older release on a target that takes Latest moves Latest back (#1445)", func(t *testing.T) {
+		t.Parallel()
 		gh.addRepository("acme/orders-cli", "t0ken")
 		target := ports.Target{Name: "ns/prod", Member: model.DeployMemberGitHub,
 			Settings: map[string]string{model.GitHubSettingRepository: "acme/orders-cli",
@@ -278,6 +283,7 @@ func TestGitHubDeployerRollback(t *testing.T) {
 
 	t.Run("a pin to an older release on a target that never takes Latest is Deployed at once (#1445)",
 		func(t *testing.T) {
+			t.Parallel()
 			gh.addRepository("acme/orders-lib", "t0ken")
 			target := ports.Target{Name: "ns/lib", Member: model.DeployMemberGitHub,
 				Settings: map[string]string{model.GitHubSettingRepository: "acme/orders-lib",

@@ -44,6 +44,7 @@ func clone(t *testing.T, name string, files map[string]string) string {
 // #96: thopus-session adopt reads a clone and proposes the model that adopts
 // it, applying nothing.
 func TestAdopt(t *testing.T) {
+	t.Parallel()
 	dir := clone(t, "Invoices", map[string]string{
 		"Cargo.toml": "[package]\nname = \"invoices\"\n", "src/main.rs": "fn main() {}\n", "Dockerfile": "FROM scratch\n",
 		".github/workflows/ci.yml": "name: ci\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n",
@@ -79,6 +80,7 @@ func TestAdopt(t *testing.T) {
 }
 
 func TestAdoptWritesTheIdentityWhenAsked(t *testing.T) {
+	t.Parallel()
 	dir := clone(t, "orders", map[string]string{"go.mod": "module example.com/orders\n", "main.go": "package main\n",
 		"Makefile": "check:\n\tgo test ./...\n"})
 	var stdout, stderr bytes.Buffer
@@ -104,6 +106,7 @@ func TestAdoptWritesTheIdentityWhenAsked(t *testing.T) {
 }
 
 func TestAdoptRefusesWhatTheClusterWould(t *testing.T) {
+	t.Parallel()
 	dir := clone(t, "orders", map[string]string{"go.mod": ""})
 	for name, tt := range map[string]struct {
 		args []string

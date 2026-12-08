@@ -22,6 +22,7 @@ import (
 )
 
 func TestAbandonedPull(t *testing.T) {
+	t.Parallel()
 	first := IssueTry{Name: "core-1", Created: 1, Final: true, Failed: true, PullRequest: 54, PullRequestURL: "https://git/pulls/54"}
 	open := func(f AbandonedPullFacts) AbandonedPullFacts {
 		f.Task, f.PullOpen, f.PullRequest = "core-1", true, 54
@@ -74,6 +75,7 @@ func TestAbandonedPull(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := AbandonedPull(tt.facts)
 			if got.Close != tt.close || got.Ended != tt.ended {
 				t.Fatalf("AbandonedPull() = close %v, ended %q; want close %v, ended %q",

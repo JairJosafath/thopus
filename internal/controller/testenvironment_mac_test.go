@@ -67,6 +67,7 @@ var _ = Describe("TestEnvironment on an EC2 Mac", func() {
 // A deleted Mac environment waits a host's 24 hours to be released, since EC2
 // releases no Mac host within them; any other gives up after 15 minutes.
 func TestTestEnvReleaseWithin(t *testing.T) {
+	t.Parallel()
 	mac, gpu := newMacEnvironment("apps"), newGPUEnvironment("apps")
 	if got := testEnvReleaseWithin(mac); got != model.MacHostMinimum+15*time.Minute {
 		t.Errorf("a Mac waits %v, want a host's 24 hours and 15 minutes", got)

@@ -86,6 +86,7 @@ func (s *heldWebhookServer) StartedChecker() healthz.Checker {
 // the server serves on it, so no other process can take it in between
 // (#2002).
 func TestHeldWebhookServerHoldsItsPort(t *testing.T) {
+	t.Parallel()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

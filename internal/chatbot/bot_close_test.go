@@ -70,6 +70,7 @@ func slackChat(t *testing.T, h *portsfake.ChatHost, namespace, token, appToken s
 // the Chat's deletion, so its connection swallows no event; one another
 // Chat still uses stays open.
 func TestReplacedHostIsClosed(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	h := portsfake.NewChatHost(portsfake.WithoutSpaces(), portsfake.OneNamePerRoom(), portsfake.MemberIDs())
 	botID, token := h.NewUser("bot")
@@ -139,6 +140,7 @@ func TestReplacedHostIsClosed(t *testing.T) {
 // share one host; deleting one leaves it open, and the other Chat's next
 // pass runs on it, building no other.
 func TestSharedHostOutlivesOneChat(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	h := portsfake.NewChatHost(portsfake.WithoutSpaces(), portsfake.OneNamePerRoom(), portsfake.MemberIDs())
 	_, token := h.NewUser("bot")

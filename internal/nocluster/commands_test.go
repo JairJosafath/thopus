@@ -172,9 +172,10 @@ func (w *world) repo(name string) fake.Repo { return w.git.Repo(w.provider().Spe
 // templates, as one first commit with the operator's trailers, and puts the
 // operator's rule on main.
 func TestScaffoldIsTheReconcilers268(t *testing.T) {
-	t.Run("each Unit at its repository's root", func(t *testing.T) { scaffoldIsTheReconcilers(t, newWorld(t)) })
+	t.Parallel()
+	t.Run("each Unit at its repository's root", func(t *testing.T) { t.Parallel(); scaffoldIsTheReconcilers(t, newWorld(t)) })
 	// #270: the sample as it is, its Python Units in folders of webshop-core.
-	t.Run("the sample's shared repository", func(t *testing.T) { scaffoldIsTheReconcilers(t, newSharedWorld(t)) })
+	t.Run("the sample's shared repository", func(t *testing.T) { t.Parallel(); scaffoldIsTheReconcilers(t, newSharedWorld(t)) })
 }
 
 func scaffoldIsTheReconcilers(t *testing.T, w *world) {
@@ -263,6 +264,7 @@ func inFolderIsTheReconcilers(t *testing.T, w *world, c *factoryv1beta1.Unit) {
 
 // #268: a second scaffold pushes nothing.
 func TestSecondScaffoldPushesNothing268(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
 		t.Fatal(err)
@@ -293,6 +295,7 @@ func TestSecondScaffoldPushesNothing268(t *testing.T) {
 // commit is the scaffold however many followed: a second scaffold pushes
 // nothing and puts the rule back on main, and status says scaffolded.
 func TestScaffoldAfterAMerge(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld(t)
 	if err := nocluster.Scaffold(ctx, w.env, w.m); err != nil {
@@ -353,6 +356,7 @@ func TestScaffoldAfterAMerge(t *testing.T) {
 // the token's account from a token alone, and prints the loss table's
 // reasons for the host, never the token.
 func TestStatus268(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.git.SetLogin(w.token, "shop-owner")
 	if err := nocluster.Scaffold(context.Background(), w.env, w.m); err != nil {
@@ -400,6 +404,7 @@ func TestStatus268(t *testing.T) {
 // next Unit. (A GitProvider url with userinfo is refused before any
 // host is asked; withoutUserinfo's own test covers the line's URL.)
 func TestStatusSaysTheHostRefusedTheCredential319(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.git.RefuseCredential(w.token)
 	if err := nocluster.Status(context.Background(), w.env, w.m); err != nil {
@@ -422,6 +427,7 @@ func TestStatusSaysTheHostRefusedTheCredential319(t *testing.T) {
 // for the GitProvider's host only when the variable is unset; the token is
 // in no error.
 func TestCredential268(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	token := rand.Text()
 	set := func(key string) string {
@@ -471,6 +477,7 @@ func TestCredential268(t *testing.T) {
 // each entry naming the thopus repository at the release's tag with its
 // template.path.
 func TestInit268(t *testing.T) {
+	t.Parallel()
 	const thopusURL, tag = "https://github.com/JairJosafath/thopus", "v0.9.0"
 	fetch := chartFetcher{t: t, url: thopusURL, ref: tag}
 	ask := func(string) (string, error) {
@@ -544,6 +551,7 @@ func TestInit268(t *testing.T) {
 // namespace's, and says what one is before it fetches the catalog or asks
 // for the provider.
 func TestInitChecksTheProjectName268(t *testing.T) {
+	t.Parallel()
 	const thopusURL, tag = "https://github.com/JairJosafath/thopus", "v0.9.0"
 	for _, name := range []string{"My_App", "my.app", "-app", strings.Repeat("a", 64)} {
 		rec := &recordingTemplates{inner: chartFetcher{t: t, url: thopusURL, ref: tag}}
@@ -591,6 +599,7 @@ var chartHost = model.Hosts()[0]
 // to the four that kept the chart host's alone), and every Bundle names entries init
 // writes.
 func TestInitWritesNoEntryWithoutTheHostsCI269(t *testing.T) {
+	t.Parallel()
 	const thopusURL, tag = "https://github.com/JairJosafath/thopus", "v0.9.0"
 	fetch := chartFetcher{t: t, url: thopusURL, ref: tag}
 	for _, provider := range model.Hosts() {
@@ -659,6 +668,7 @@ func TestInitWritesNoEntryWithoutTheHostsCI269(t *testing.T) {
 // whatever its name looks like. A model file that puts github.com under
 // another provider is refused as it is decoded.
 func TestInitReadsTheHost269(t *testing.T) {
+	t.Parallel()
 	const thopusURL, tag = "https://github.com/JairJosafath/thopus", "v0.9.0"
 	fetch := chartFetcher{t: t, url: thopusURL, ref: tag}
 	for _, tc := range []struct {
@@ -684,6 +694,7 @@ func TestInitReadsTheHost269(t *testing.T) {
 			want: "github"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			asked := false
 			files, err := nocluster.Init(context.Background(), fetch, nocluster.InitOptions{Project: "shop",
 				Remote: tc.remote, Provider: tc.provider, ThopusURL: thopusURL, Ref: tag,
@@ -726,6 +737,7 @@ func TestInitReadsTheHost269(t *testing.T) {
 // commit, each later one's a pull request it merges at once, and a second
 // scaffold pushes nothing.
 func TestScaffoldSharesARepository270(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	w := newWorld(t)
 	folders := map[string]string{"catalog-api": "catalog", "orders-api": "orders", "payments-worker": "payments"}

@@ -23,6 +23,7 @@ import (
 )
 
 func TestTaskProgressTransitions(t *testing.T) {
+	t.Parallel()
 	// mid is a Task in the middle of round 2, with everything set.
 	mid := TaskProgress{Phase: TaskReviewing, Round: 2, ReviewAttempts: 1, ReviewAgains: 1, Reruns: 1, Feedback: "earlier",
 		Commit: "abc", HasChecks: true, ResumedRound: 2, MergeWhenChecksPass: true}
@@ -99,6 +100,7 @@ func TestTaskProgressTransitions(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if tt.got != tt.want {
 				t.Errorf("got %+v, want %+v", tt.got, tt.want)
 			}
@@ -107,6 +109,7 @@ func TestTaskProgressTransitions(t *testing.T) {
 }
 
 func TestFirstRun(t *testing.T) {
+	t.Parallel()
 	if !FirstRun(TaskProgress{}) {
 		t.Error("a Task without a round is on its first run")
 	}
@@ -116,6 +119,7 @@ func TestFirstRun(t *testing.T) {
 }
 
 func TestAgentBackAt(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 10, 6, 1, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name    string
@@ -129,6 +133,7 @@ func TestAgentBackAt(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := AgentBackAt(tt.retryAt, now); !got.Equal(tt.want) {
 				t.Errorf("got %s, want %s", got, tt.want)
 			}
@@ -137,6 +142,7 @@ func TestAgentBackAt(t *testing.T) {
 }
 
 func TestDecideMerge(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		pr   PullFacts
@@ -153,6 +159,7 @@ func TestDecideMerge(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := DecideMerge(tt.pr, "abc"); got != tt.want {
 				t.Errorf("got %s, want %s", got, tt.want)
 			}
@@ -161,6 +168,7 @@ func TestDecideMerge(t *testing.T) {
 }
 
 func TestAfterSquash(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name    string
 		pending bool
@@ -173,6 +181,7 @@ func TestAfterSquash(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := AfterSquash(tt.pending, tt.refusal); got != tt.want {
 				t.Errorf("got %s, want %s", got, tt.want)
 			}
@@ -181,6 +190,7 @@ func TestAfterSquash(t *testing.T) {
 }
 
 func TestTaskEnds(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		got  TaskEnd
@@ -195,6 +205,7 @@ func TestTaskEnds(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if tt.got != tt.want {
 				t.Errorf("got %+v, want %+v", tt.got, tt.want)
 			}
@@ -203,6 +214,7 @@ func TestTaskEnds(t *testing.T) {
 }
 
 func TestProposeRefusal(t *testing.T) {
+	t.Parallel()
 	paths := []string{"Makefile", ".github/workflows/ci.yaml"}
 	tests := []struct {
 		name  string
@@ -218,6 +230,7 @@ func TestProposeRefusal(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := ProposeRefusal(tt.issue, tt.crew, paths)
 			if tt.want == "" {
 				if got != "" {
@@ -233,6 +246,7 @@ func TestProposeRefusal(t *testing.T) {
 }
 
 func TestProposalCount(t *testing.T) {
+	t.Parallel()
 	if got := ProposalCount(0); got != 1 {
 		t.Errorf("the first proposal is %d, want 1", got)
 	}

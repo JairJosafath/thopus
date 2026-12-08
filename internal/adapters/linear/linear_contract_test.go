@@ -46,6 +46,7 @@ func tracker(t *testing.T, s *lineartest.Server, team, token string) ports.Issue
 // own. People file, edit, close and comment on the fake itself, not through
 // the adapter; the items they file carry the label.
 func TestIssueTrackerContract(t *testing.T) {
+	t.Parallel()
 	contract.IssueTracker(t, contract.IssueTrackerEnv{
 		New: func(t *testing.T) contract.TrackerHost {
 			t.Helper()
@@ -106,6 +107,7 @@ func TestIssueTrackerContract(t *testing.T) {
 // the factory asks after (the plan's decision 13), so the adapter is no
 // ports.TeamMembers and no TeamMembers suite runs on it.
 func TestHasNoTeams(t *testing.T) {
+	t.Parallel()
 	s := lineartest.New(t)
 	s.Team(testTeam)
 	if _, ok := tracker(t, s, testTeam, s.Account(testAccount)).(ports.TeamMembers); ok {

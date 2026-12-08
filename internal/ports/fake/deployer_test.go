@@ -26,6 +26,7 @@ import (
 )
 
 func TestDeployerContract(t *testing.T) {
+	t.Parallel()
 	for _, hold := range []bool{false, true} {
 		d := &fake.Deployer{Hold: hold}
 		targets := 0
@@ -55,7 +56,7 @@ func TestDeployerContract(t *testing.T) {
 		if hold {
 			name = "held"
 		}
-		t.Run(name, func(t *testing.T) { contract.Deployer(t, env) })
+		t.Run(name, func(t *testing.T) { t.Parallel(); contract.Deployer(t, env) })
 	}
 }
 

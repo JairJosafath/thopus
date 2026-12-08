@@ -33,6 +33,7 @@ import (
 // A lease costs the on-demand price for the time it is held, a minute at
 // least, rounded up to the thousandth of a dollar (T10).
 func TestLeaseCostMilliUSD(t *testing.T) {
+	t.Parallel()
 	const gpu = 1_006_000 // g5.xlarge: $1.006 an hour, in millionths
 	for _, tt := range []struct {
 		name    string
@@ -63,6 +64,7 @@ func TestLeaseCostMilliUSD(t *testing.T) {
 // The public ranges are every IPv4 address but the private ranges, each
 // once, in as few blocks as a security group's rules can name (T5).
 func TestPublicRanges(t *testing.T) {
+	t.Parallel()
 	ranges := PublicRanges()
 	if len(ranges) > 50 {
 		t.Errorf("PublicRanges has %d blocks, more than a security group's 60 rules leave room for", len(ranges))
@@ -111,6 +113,7 @@ func TestPublicRanges(t *testing.T) {
 // each time, so the operator pins what the machine serves; another token
 // makes another pair (T4, T5).
 func TestTestEnvCertificate(t *testing.T) {
+	t.Parallel()
 	token := rand.Text()
 	first, key, err := TestEnvCertificate(token)
 	if err != nil {
@@ -161,6 +164,7 @@ func TestTestEnvCertificate(t *testing.T) {
 // What a remote member's Secret lacks, and what CredentialsValid says, never
 // the credential (T9).
 func TestTestEnvCredentials(t *testing.T) {
+	t.Parallel()
 	key := rand.Text()
 	if got := TestEnvMissingKeys(TestEnvMemberAWS, map[string][]byte{"accessKeyId": []byte(key)}); !reflect.DeepEqual(
 		got, []string{"secretAccessKey"}) {
@@ -197,6 +201,7 @@ func TestTestEnvCredentials(t *testing.T) {
 // A lease's token goes into a shell script as it is only when it is made of
 // safe characters, as crypto/rand.Text's are.
 func TestLeaseTokenSafe(t *testing.T) {
+	t.Parallel()
 	if !LeaseTokenSafe(rand.Text()) {
 		t.Error("a crypto/rand.Text token isn't safe")
 	}
