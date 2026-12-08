@@ -732,7 +732,12 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   `.claude/settings.json`, `.claude/agents` and `.claude/skills` still
   reach the roles, and no MCP server, the repository's `.mcp.json` included
   (Claude Code: `--tools`, `--setting-sources project`,
-  `--strict-mcp-config`). An Agent is one role's, so a lean triager and a
+  `--strict-mcp-config`). Under `lean` a tending round's planner gets only
+  the parts of its guide (`PLANNER.md`) that round needs: the core (what it
+  reads and writes, how an issue is written, the paths no issue may change)
+  and how failed issues are answered, about 15 KB of 45, and is told the rest
+  is in the file; a round with a new prompt gets it whole, as under
+  `default`. An Agent is one role's, so a lean triager and a
   default implementer are two Agents. `lean` is for `claude-code` and
   `stand-in`; the Agent's CEL refuses it on `codex`, until a recorded run
   shows how to narrow Codex, and on an external Agent, which the factory

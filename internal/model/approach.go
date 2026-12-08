@@ -83,6 +83,10 @@ type Approach struct {
 	ProjectSettingsOnly bool
 	// NoMCP loads no MCP server, the repository's own included.
 	NoMCP bool
+	// SplitPlannerGuide gives the planner only the parts of its guide its
+	// round needs (PlannerGuideFor): a tending round gets the core and the
+	// failed-issue part.
+	SplitPlannerGuide bool
 }
 
 // leanTools are lean's tools per role: the tools #337 gave the lead
@@ -106,7 +110,7 @@ var leanTools = map[string][]ToolClass{
 // each other.
 var Approaches = []Approach{
 	{Name: ApproachDefault},
-	{Name: ApproachLean, Tools: leanTools, ProjectSettingsOnly: true, NoMCP: true},
+	{Name: ApproachLean, Tools: leanTools, ProjectSettingsOnly: true, NoMCP: true, SplitPlannerGuide: true},
 }
 
 // ApproachOf returns the approach of that name; "" is the default.
