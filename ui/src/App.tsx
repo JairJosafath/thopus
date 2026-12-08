@@ -1,5 +1,6 @@
-// The page: the shell's areas (Needs you, Overview, Loop, Problems, Work,
-// Factory, Kubernetes in Advanced mode, and About), which each role's places
+// The page: the shell's areas (Needs you, Overview, Loop, Problems, the
+// operator's Health, Agents & models and Cost & performance, Kubernetes in
+// Advanced mode, and About), which each role's places
 // open (model/roles.ts), and the object pages, in a drawer over the area or full width, with
 // the sources each one watches. Only what is on screen watches the cluster: the
 // area, the object open over it, and the work of every project, which the
@@ -8,12 +9,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import './app.css'
 import { Problems } from './components/Problems'
-import { FactoryPage } from './components/Factory'
+import { AgentsArea, CostArea, HealthArea } from './components/Operator'
 import { PlusIcon } from './components/icons'
 import { LoopArea } from './components/Loop'
 import { NeedsArea } from './components/Needs'
 import { OverviewArea } from './components/Overview'
-import { FactoryArea, Shell } from './components/Shell'
+import { Shell } from './components/Shell'
 import { KubernetesArea } from './components/Kubernetes'
 import { pageHref } from './components/objects/links'
 import { ObjectPage } from './components/objects/ObjectPage'
@@ -46,7 +47,7 @@ import {
 import { GROUP, RESOURCES, VERSION, type Project } from './k8s/types'
 import { useDemo } from './lib/demo'
 import { RefreshSession, SessionContext, UrlContext, useSource, useUrlState } from './lib/hooks'
-import { inNamespace } from './model/areas'
+import { inNamespace, type Area } from './model/areas'
 import { homeOf, isRole, placeLabel } from './model/roles'
 import { usePrefs } from './lib/prefs'
 import { paletteActions, paletteItems } from './model/search'
@@ -134,12 +135,13 @@ export default function App() {
   const role = isRole(prefs.role) ? prefs.role : undefined
   const advanced = prefs.advanced === 'on'
   const home = role ? homeOf(role) : undefined
-  const area = url.area ?? home?.area ?? 'needs'
+  // The state holds no old area: parseUrl and mergeUrl redirect one to its home (#571).
+  const area = (url.area ?? home?.area ?? 'needs') as Area
   const objectPage = Boolean(url.kind && url.name)
   // An object's full page takes the area's place; in the drawer, the area stays behind it.
   const objectFull = objectPage && Boolean(url.full)
-  // Overview, Problems and Loop show one project; Needs you, Work and Factory every one.
-  const factoryView = !objectFull && (area === 'work' || area === 'factory')
+  // Overview, Problems and Loop show one project; Needs you and the operator's homes every one.
+  const factoryView = !objectFull && (area === 'health' || area === 'agents' || area === 'cost')
   // The Overview also reads the factory's health, for the agent slots.
   const overviewView = !objectFull && area === 'overview'
   const needsView = !objectFull && area === 'needs'
@@ -411,24 +413,34 @@ export default function App() {
             </div>
           )))
         ),
-        work: (
-          <FactoryPage
-            data={factoryData}
-            connection={factory.connection}
-            health={health.data}
-            healthLoaded={health.connection.loaded}
-            onSelectTask={openTask}
-            pageHref={pageHref}
-          />
-        ),
-        factory: (
-          <FactoryArea
+        health: (
+          <HealthArea
             data={factoryData}
             connection={factory.connection}
             health={health.data}
             healthLoaded={health.connection.loaded}
             healthTroubles={health.connection.troubles}
             onSelectTask={openTask}
+            pageHref={pageHref}
+            advanced={advanced}
+          />
+        ),
+        agents: (
+          <AgentsArea
+            data={factoryData}
+            connection={factory.connection}
+            onSelectTask={openTask}
+            pageHref={pageHref}
+            advanced={advanced}
+          />
+        ),
+        cost: (
+          <CostArea
+            data={factoryData}
+            connection={factory.connection}
+            onSelectTask={openTask}
+            pageHref={pageHref}
+            advanced={advanced}
           />
         ),
       }}

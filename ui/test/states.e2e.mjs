@@ -61,21 +61,18 @@ describe('the shell with refused reads', () => {
     page.locator('.panel').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
   const refusal = (what) => page.getByRole('alert').filter({ hasText: `Could not read ${what}.` })
 
-  it('says each refused kind in the Work panel that shows it, and no banner', async () => {
-    await page.goto(`${base}/?area=work`)
-    await panel('Tasks').getByRole('alert').getByText('Could not read tasks.').waitFor({ timeout: 10000 })
+  it('says each refused kind in the Agents & models panel that shows it, and no banner (#571)', async () => {
+    await page.goto(`${base}/?area=agents&tab=work`)
+    await panel('Work in progress').getByRole('alert').getByText('Could not read tasks.').waitFor({ timeout: 10000 })
     assert.match(await refusal('tasks').first().textContent(), /The UI is not allowed to read these/)
-    // Neither "loading" forever nor "no Tasks yet".
+    // Neither "loading" forever nor "nothing yet".
     assert.equal(
-      await panel('Tasks')
-        .getByText(/Loading the Tasks|No Tasks yet/)
+      await panel('Work in progress')
+        .getByText(/Loading the work|Nothing yet/)
         .count(),
       0,
     )
-    // Sessions only feed Needs a look, which says the failure that may hide its items.
-    const look = page.getByRole('region', { name: 'Needs a look' })
-    await look.getByRole('alert').getByText('Could not read sessions.').waitFor({ timeout: 5000 })
-    // The Crews are Work's second tab (docs/plans/done/ui-shell.md, step 2).
+    // The crews are a tab of Agents & models (#571).
     await page.getByRole('tab', { name: /^Crews/ }).click()
     await panel('Crews').getByRole('alert').getByText('Could not read crews.').waitFor({ timeout: 10000 })
     assert.equal(
@@ -101,11 +98,11 @@ describe('the shell with refused reads', () => {
     assert.equal(await page.locator('.banner-trouble').count(), 0)
   })
 
-  it('says it in Agent slots, and still shows the health beside it', async () => {
-    await page.goto(`${base}/?area=factory`)
+  it('says it in Agent slots, and still shows the health below it (#571)', async () => {
+    await page.goto(`${base}/?area=health`)
     await panel('Agent slots').getByRole('alert').getByText('Could not read tasks.').waitFor({ timeout: 10000 })
-    await panel('Components').waitFor({ timeout: 5000 })
-    assert.equal(await panel('Agent slots').getByText('No sandbox is running.').count(), 0)
+    await page.locator('details.op-fold .dash-metrics').waitFor({ state: 'attached', timeout: 5000 })
+    assert.equal(await panel('Agent slots').getByText('No agent is working.').count(), 0)
   })
 
   it("says it over a Problem's units, which still show, and claims nobody's working (#505)", async () => {

@@ -33,7 +33,7 @@ function items() {
     crews: [obj('orders-api', 'webshop')],
     agents: [obj('implementer', 'webshop')],
   } as unknown as ReturnType<typeof emptyFactory>
-  return paletteItems({ projects: [project('webshop', 'Webshop'), project('lens')], story, factory, area: 'work' })
+  return paletteItems({ projects: [project('webshop', 'Webshop'), project('lens')], story, factory, area: 'agents' })
 }
 
 const labels = (query: string) => matchPalette(query, items()).map((i) => i.label)
@@ -41,13 +41,14 @@ const labels = (query: string) => matchPalette(query, items()).map((i) => i.labe
 describe('the command palette’s entries', () => {
   it('lists the areas, the projects, then every object once', () => {
     const all = items()
-    expect(all.slice(0, 7).map((i) => i.label)).toEqual([
+    expect(all.slice(0, 8).map((i) => i.label)).toEqual([
       'Needs you',
       'Overview',
       'Loop',
       'Problems',
-      'Work',
-      'Factory',
+      'Health',
+      'Agents & models',
+      'Cost & performance',
       'About',
     ])
     expect(all.filter((i) => i.type === 'project').map((i) => [i.label, i.hint])).toEqual([
@@ -104,7 +105,7 @@ describe('matching a query', () => {
     expect(labels('task orders')).toEqual(['Task orders-api-21'])
     expect(labels('lens')).toEqual(['lens', 'Task lens-api-3'])
     // An area matches by what it is about, after the object named so.
-    expect(labels('crew')).toEqual(['Crew orders-api', 'Work'])
+    expect(labels('crew')).toEqual(['Crew orders-api', 'Agents & models'])
   })
 
   it('matches a display name too', () => {
@@ -114,7 +115,7 @@ describe('matching a query', () => {
 
   it('ranks the name’s start first, the closest name before a longer one, and an area before an object', () => {
     expect(labels('orders').slice(0, 3)).toEqual(['Crew orders-api', 'Unit orders-api', 'Task orders-api-21'])
-    expect(labels('work')[0]).toBe('Work')
+    expect(labels('health')[0]).toBe('Health')
   })
 
   it('orders two objects with one label the same from either input order (#175)', () => {
@@ -124,7 +125,7 @@ describe('matching a query', () => {
         ...emptyFactory(),
         tasks: [obj('orders-api-21', 'webshop'), obj('orders-api-21', 'lens')],
       } as unknown as ReturnType<typeof emptyFactory>,
-      area: 'work',
+      area: 'agents',
     })
     const keys = (list: typeof both) => matchPalette('orders-api-21', list).map((i) => i.key)
     expect(keys(both)).toEqual(['object/Task/lens/orders-api-21', 'object/Task/webshop/orders-api-21'])
@@ -133,7 +134,7 @@ describe('matching a query', () => {
 
   it('finds a query’s letters in order, fuzzily, after the substring matches', () => {
     expect(labels('oapi21')).toEqual(['Task orders-api-21'])
-    expect(labels('stfr')).toEqual(['Unit storefront'])
+    expect(labels('strfnt')).toEqual(['Unit storefront'])
     expect(labels('zzz')).toEqual([])
   })
 
@@ -160,7 +161,7 @@ describe('the command palette’s groups, highlights and actions (#494)', () => 
         tasks: [{ metadata: { name: 't-1', namespace: 'webshop' }, status: { phase: 'Implementing' } }],
         units: [{ metadata: { name: 'u', namespace: 'webshop' } }],
       } as unknown as ReturnType<typeof emptyFactory>,
-      area: 'work',
+      area: 'agents',
     })
     const task = list.find((i) => i.key === 'object/Task/webshop/t-1')!
     expect(task.namespace).toBe('webshop')

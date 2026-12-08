@@ -16,4 +16,20 @@ describe('slotsCaption (#123)', () => {
     ))
   it('says when nothing limits them', () =>
     expect(slotsCaption({ maxSandboxes: 0, unlimited: true, sandboxes: [] })).toContain('no limit'))
+  it.each([
+    [
+      { maxSandboxes: 1, perNode: 1, slotNodes: 1, sandboxes: [] },
+      'At most 1 agent works at a time; others wait their turn, longest waiter first.',
+    ],
+    [
+      { maxSandboxes: 3, sandboxes: [] },
+      'At most 3 agents work at a time; others wait their turn, longest waiter first.',
+    ],
+    [
+      { maxSandboxes: 0, unlimited: true, sandboxes: [] },
+      'No limit is set: every agent starts as soon as the factory has room for it.',
+    ],
+  ])('says it in words, without sandboxes or nodes, outside Advanced mode (#571): %o', (agents, text) =>
+    expect(slotsCaption(agents, false)).toBe(text),
+  )
 })

@@ -23,8 +23,9 @@ const AREAS = [
   ['Needs you', 'needs', 'Needs you'],
   ['Overview', 'overview', 'Waiting on you'],
   ['Problems', 'problems', 'Problems'],
-  ['Work', 'work', 'Tasks'],
-  ['Factory', 'factory', 'Agent slots'],
+  ['Health', 'health', 'Agent slots'],
+  ['Agents & models', 'agents', 'Agents and their models'],
+  ['Cost & performance', 'cost', 'Where the time goes'],
   ['About', 'about', 'About this factory'],
 ]
 
@@ -110,8 +111,8 @@ describe('the shell', () => {
     }
   })
 
-  it('says every namespace in Work, and none in About', async () => {
-    await page.goto(`${base}/?area=work`)
+  it('says every namespace in Agents & models, and none in About', async () => {
+    await page.goto(`${base}/?area=agents&tab=work`)
     await page.locator('.freshness').getByText('All namespaces').waitFor({ timeout: 5000 })
     await page.goto(`${base}/?area=about`)
     await heading('About this factory').waitFor({ timeout: 5000 })
@@ -156,17 +157,17 @@ describe('the shell', () => {
   })
 
   it('opens an object in the drawer over the area, full width on request, and Esc leaves the area', async () => {
-    await page.goto(`${base}/?area=work&ns=${namespace}&kind=Unit&name=orders-api`)
+    await page.goto(`${base}/?area=agents&tab=work&ns=${namespace}&kind=Unit&name=orders-api`)
     const drawer = page.getByRole('dialog', { name: 'Unit orders-api' })
     await drawer.getByRole('heading', { name: 'orders-api' }).waitFor({ timeout: 10000 })
     // The area stays behind it, and current.
-    assert.equal(await currentLabel(), 'Work')
-    await heading('Tasks').waitFor({ timeout: 10000 })
+    assert.equal(await currentLabel(), 'Agents & models')
+    await heading('Work in progress').waitFor({ timeout: 10000 })
     await page.keyboard.press('Escape')
     await drawer.waitFor({ state: 'detached', timeout: 5000 })
     let params = new URL(page.url()).searchParams
     assert.deepEqual([params.get('kind'), params.get('name'), params.get('ns')], [null, null, null])
-    assert.equal(areaOf(), 'work')
+    assert.equal(areaOf(), 'agents')
 
     // Back opens it again, and Open full page shows it full width.
     await page.goBack()
@@ -175,8 +176,8 @@ describe('the shell', () => {
     await page.getByRole('main').getByRole('heading', { name: 'orders-api' }).waitFor({ timeout: 10000 })
     params = new URL(page.url()).searchParams
     assert.deepEqual([params.get('kind'), params.get('full')], ['Unit', '1'])
-    await areaLink('Work').click()
-    await heading('Tasks').waitFor({ timeout: 10000 })
+    await areaLink('Agents & models').click()
+    await heading('Agents and their models').waitFor({ timeout: 10000 })
     params = new URL(page.url()).searchParams
     assert.deepEqual([params.get('kind'), params.get('full')], [null, null])
   })
@@ -252,12 +253,12 @@ describe('the shell', () => {
     assert.equal(await unit.locator('.object-next .command-line').count(), 0)
   })
 
-  it('opens a Crew page from Work, and a Task page from the Crew', async () => {
-    await page.goto(`${base}/?area=work&tab=crews`)
+  it('opens a Crew page from Agents & models, and a Task page from the Crew', async () => {
+    await page.goto(`${base}/?area=agents&tab=crews`)
     await page.getByRole('link', { name: 'Orders API crew', exact: true }).click()
     const crew = page.getByRole('region', { name: 'Crew orders-api', exact: true })
     await crew.waitFor({ timeout: 10000 })
-    // The page opens in the drawer over Work, which shows some of the same.
+    // The page opens in the drawer over Agents & models, which shows some of the same.
     const drawer = page.getByRole('dialog')
     let params = new URL(page.url()).searchParams
     assert.deepEqual([params.get('ns'), params.get('kind'), params.get('name')], [namespace, 'Crew', 'orders-api'])
@@ -311,7 +312,7 @@ describe('the shell', () => {
   })
 
   it('names the board’s off-screen stages at its edge, and scrolls to them by the cue or the keyboard (#490)', async () => {
-    await page.goto(`${base}/?area=work`)
+    await page.goto(`${base}/?area=agents&tab=work`)
     const board = page.getByRole('region', { name: 'Tasks by stage' })
     await board.locator('a.task-card').first().waitFor({ timeout: 10000 })
     // At 1440px the nine stages don't fit: the cue names the hidden ones with their counts.
@@ -338,22 +339,22 @@ describe('the shell', () => {
     await scrolledTo((x) => x > 0)
   })
 
-  it('opens a Task page from a board card in Work, and lists the releases', async () => {
-    await page.goto(`${base}/?area=work`)
-    // Work's releases are its Releases tab, the board its first (docs/plans/done/ui-shell.md, step 2).
+  it('opens a Task page from a board card in the work in progress, and lists the releases (#571)', async () => {
+    await page.goto(`${base}/?area=agents&tab=work`)
+    // The releases are Agents & models' Releases tab, beside the work in progress (#571).
     await page.getByRole('tab', { name: 'Releases' }).click()
     const releases = page.getByRole('region', { name: 'Releases', exact: true })
     await releases.getByText('v0.2.0', { exact: true }).waitFor({ timeout: 10000 })
     assert.equal(
       await releases.getByRole('link', { name: 'Crew orders-api', exact: true }).getAttribute('href'),
-      // The Crew opens over Work's Releases tab.
-      `/?area=work&tab=releases&ns=${namespace}&kind=Crew&name=orders-api`,
+      // The Crew opens over the Releases tab.
+      `/?area=agents&tab=releases&ns=${namespace}&kind=Crew&name=orders-api`,
     )
     if (process.env.THOPUS_UI_SHOTS) {
       await page.waitForTimeout(300)
       await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-shell-work-board.png'), fullPage: true })
     }
-    await page.getByRole('tab', { name: /^Board/ }).click()
+    await page.getByRole('tab', { name: /^Work in progress/ }).click()
     await page.locator('.board a.task-card', { hasText: 'orders-api-14' }).click()
     const task = page.getByRole('region', { name: 'Task orders-api-14', exact: true })
     await task.waitFor({ timeout: 10000 })
@@ -363,7 +364,7 @@ describe('the shell', () => {
     // waits for the one current step (strict, so two would fail) where count would not.
     assert.equal(await task.locator('[aria-current="step"]').textContent({ timeout: 10000 }), 'Implementing')
     await page.goBack()
-    await heading('Tasks').waitFor({ timeout: 10000 })
+    await heading('Work in progress').waitFor({ timeout: 10000 })
   })
 
   it('shows the project at a glance in Overview, and opens the Loop on a stage and an item over Needs you (#495)', async () => {
@@ -519,7 +520,11 @@ describe('the shell', () => {
       ['?view=containers', 'problems', 'Problems', 'Problems'],
       ['?system=webshop-core', 'problems', 'Problems', 'Problems'],
       ['?area=story', 'problems', 'Problems', 'Problems'],
-      ['?view=factory', 'work', 'Work', 'Tasks'],
+      ['?view=factory', 'agents', 'Agents & models', 'Work in progress'],
+      // The Factory and Work areas' addresses open the operator's homes that replaced them (#571).
+      ['?area=factory', 'health', 'Health', 'Agent slots'],
+      ['?area=work', 'agents', 'Agents & models', 'Work in progress'],
+      ['?area=work&tab=time', 'cost', 'Cost & performance', 'Where the time goes'],
     ]
     for (const [query, area, label, title] of LINKS) {
       await page.goto(`${base}/${query}`)
@@ -536,10 +541,10 @@ describe('the shell', () => {
     const params = new URL(page.url()).searchParams
     assert.deepEqual(
       [params.get('area'), params.get('ns'), params.get('kind'), params.get('name'), params.get('task')],
-      ['work', namespace, 'Task', 'orders-api-14', null],
+      ['agents', namespace, 'Task', 'orders-api-14', null],
     )
-    // In the drawer over Work, which stays current.
-    assert.equal(await currentLabel(), 'Work')
+    // In the drawer over Agents & models, which stays current.
+    assert.equal(await currentLabel(), 'Agents & models')
   })
 
   it('searches the open project with ⌘K, widens with Tab, keeps the focus inside and gives it back (#494)', async () => {
@@ -575,10 +580,10 @@ describe('the shell', () => {
     assert.equal(await opener.evaluate((el) => el === globalThis.document.activeElement), true)
     // Enter opens what it found: an area, here.
     await page.keyboard.press('Control+k')
-    await page.keyboard.type('work')
+    await page.keyboard.type('agents & models')
     await page.keyboard.press('Enter')
-    await heading('Tasks').waitFor({ timeout: 10000 })
-    assert.equal(areaOf(), 'work')
+    await heading('Agents and their models').waitFor({ timeout: 10000 })
+    assert.equal(areaOf(), 'agents')
   })
 
   it('opens the sidebar on a phone from the menu, goes to an area and closes it, and searches from the top bar', async () => {
@@ -586,8 +591,8 @@ describe('the shell', () => {
     await phone.clock.setFixedTime(NOW)
     phone.on('pageerror', (err) => errors.push(err.message))
     try {
-      await phone.goto(`${base}/?area=work`)
-      await phone.getByRole('heading', { name: 'Tasks', exact: true }).first().waitFor({ timeout: 10000 })
+      await phone.goto(`${base}/?area=agents&tab=work`)
+      await phone.getByRole('heading', { name: 'Work in progress', exact: true }).first().waitFor({ timeout: 10000 })
       const areas = phone.getByRole('navigation', { name: 'Areas' })
       // The sidebar hides behind the menu, and its Search or jump with it: the top bar has one.
       assert.equal(await areas.isVisible(), false)
@@ -647,7 +652,7 @@ describe('the shell', () => {
       // The switcher at the top of the sidebar picks the others.
       const homes = [
         ['Approver', 'needs', null, 'Needs you', 'Decisions'],
-        ['Operator', 'factory', null, 'Agent slots', 'Health'],
+        ['Operator', 'health', null, 'Agent slots', 'Health'],
       ]
       for (const [role, area, tab, title, place] of homes) {
         await roles.getByRole('button', { name: /^Role / }).click()
@@ -658,10 +663,11 @@ describe('the shell', () => {
         assert.equal(await marked(), place)
       }
 
-      // The operator's other places are Work's tabs.
+      // The operator's other places are areas of their own (#571).
       const nav = roles.getByRole('navigation', { name: 'Areas' })
       await nav.getByRole('link', { name: 'Cost & performance' }).click()
-      await roles.waitForURL(/tab=time/, { timeout: 10000 })
+      await roles.waitForURL(/area=cost/, { timeout: 10000 })
+      await roles.getByRole('heading', { name: 'Where the time goes', exact: true }).waitFor({ timeout: 10000 })
       assert.equal(await marked(), 'Cost & performance')
       assert.equal(await nav.getByRole('link', { name: 'Kubernetes' }).count(), 0)
 

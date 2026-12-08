@@ -747,7 +747,7 @@ function taskDecisions(task: Task, input: DecisionsInput, ctx: Ctx): Decision[] 
     app,
     subject: { kind: 'Task' as const, name },
     risk: 'routine' as const,
-    place: placeOf('Task', ns, name, { label: 'Open it in Work', to: { area: 'work' } }),
+    place: placeOf('Task', ns, name, { label: 'Open the work in progress', to: { area: 'agents' } }),
   })
   const prLink = (label: string) =>
     s?.pullRequestURL ? [{ label: `${label} #${s.pullRequest ?? ''}`, url: s.pullRequestURL }] : []
@@ -836,7 +836,7 @@ function crewDecisions(crew: Crew, ctx: Ctx): Decision[] {
     app: unit?.spec.problemRef?.name,
     subject: { kind: 'Crew' as const, name },
     risk: 'routine' as const,
-    place: placeOf('Crew', ns, name, { label: 'Open Work', to: { area: 'work' } }),
+    place: placeOf('Crew', ns, name, { label: 'Open the crews', to: { area: 'agents' } }),
   })
   const items: Decision[] = []
   const released = findCondition(crew.status?.conditions, 'Released')

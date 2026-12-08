@@ -361,7 +361,8 @@ describe('Needs you', () => {
       await page.emulateMedia({ colorScheme: 'light' })
     }
     await page.getByRole('link', { name: 'Open Work' }).click()
-    await page.waitForURL(/area=work/, { timeout: 10000 })
+    // Work's address opens the work in progress in Agents & models (#571).
+    await page.waitForURL(/area=agents&tab=work/, { timeout: 10000 })
     // New problem opens the form in the project's Problems area.
     await page.goto(`${quiet.base}/?area=needs`)
     await page.getByRole('button', { name: 'New problem' }).click()

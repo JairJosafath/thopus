@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 
-// The Factory dashboard (#492): the last hour's Metric cards draw the health's
-// own series, and a chart without data says so in words instead of drawing a
-// flat line; the header's chip says the worst state (R-041).
+// The Health home's charts (#492, folded under Health since #571): the last
+// hour's Metric cards draw the health's own series, and a chart without data
+// says so in words instead of drawing a flat line; the nodes and the
+// components show only in Advanced mode (D1).
 
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -63,7 +64,7 @@ function health(history: HealthSample[] | undefined, over: Partial<FactoryHealth
   }
 }
 
-async function render(h: FactoryHealth | undefined, loaded = true) {
+async function render(h: FactoryHealth | undefined, loaded = true, advanced = false) {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -73,8 +74,7 @@ async function render(h: FactoryHealth | undefined, loaded = true) {
         health: h,
         loaded,
         now: NOW,
-        slotUse: { loaded: true, running: 1, queued: 1, oldestWaitMs: 180_000 },
-        slots: null,
+        advanced,
       }),
     ),
   )
@@ -113,37 +113,49 @@ describe('the last hour as Metric cards (#492)', () => {
       /metrics-server is not installed/,
     )
   })
-
-  it('says the slots held and the queue', async () => {
-    const el = await render(health([]))
-    const slots = card(el, 'Agent slots')
-    expect(slots.querySelector('.metric-card-value')?.textContent).toBe('1 / 2')
-    expect(slots.querySelector('.metric-card-delta')?.textContent).toBe('1 queued · 3 min')
-  })
 })
 
-describe('the header chip says the worst state (R-041, #492)', () => {
-  it.each<[string, FactoryHealth | undefined, boolean, string]>([
-    ['while reading', undefined, false, 'Checking…'],
-    ['all well', health([]), true, 'All parts healthy'],
-    [
-      'memory pressure, though the server says ok',
-      health([], {
-        nodes: [
-          {
-            name: 'node-a',
-            ready: true,
-            pressure: ['MemoryPressure'],
-            cpuAllocatableMilli: 8000,
-            memoryAllocatableBytes: 32 * GiB,
-          },
-        ],
-      }),
-      true,
-      '1 warning · node-a memory pressure',
-    ],
-  ])('%s', async (_, h, loaded, text) => {
-    const el = await render(h, loaded)
-    expect(el.querySelector('.dash-head .badge')?.textContent).toBe(text)
+describe('Kubernetes only in Advanced mode (D1, #571)', () => {
+  it('draws no slots card: Health draws the slots once', async () => {
+    const el = await render(health([]))
+    expect(el.querySelector('section.metric-card[aria-label="Agent slots"]')).toBeNull()
+  })
+
+  it('shows the nodes and the components only with Advanced on', async () => {
+    const off = await render(health([]))
+    expect(off.textContent).not.toMatch(/node-a|Nodes|Components/)
+    await act(async () => root?.unmount())
+    host?.remove()
+    const on = await render(health([]), true, true)
+    expect(on.querySelector('#dash-nodes')?.textContent).toBe('Nodes')
+    expect(on.textContent).toContain('node-a')
+    expect(on.querySelector('#dash-parts')?.textContent).toBe('Components')
+  })
+
+  it('names the fullest machine, not the node, with Advanced off', async () => {
+    const two = health([sample(1, 2000), sample(0, 2000)], {
+      nodes: [
+        {
+          name: 'node-a',
+          ready: true,
+          pressure: [],
+          cpuAllocatableMilli: 4000,
+          memoryAllocatableBytes: 16 * GiB,
+          cpuMilli: 3600,
+          memoryBytes: 2 * GiB,
+        },
+        {
+          name: 'node-b',
+          ready: true,
+          pressure: [],
+          cpuAllocatableMilli: 4000,
+          memoryAllocatableBytes: 16 * GiB,
+          cpuMilli: 100,
+          memoryBytes: 2 * GiB,
+        },
+      ],
+    })
+    const el = await render(two)
+    expect(card(el, 'CPU').textContent).not.toContain('node-')
   })
 })

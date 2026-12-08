@@ -1,9 +1,9 @@
-// The Factory dashboard's words and thresholds (#492, after Figma's 08 Cluster
-// and the UX review's R-041): the header's chip from the worst thing the
-// health says, a usage's tone, the nodes' usage added up, and the range of a
-// series. Pure, so the table test sees every rule.
+// The Health home's charts' words and thresholds (#492, after Figma's 08
+// Cluster and the UX review's R-041): a usage's tone, the nodes' usage added
+// up, and the range of a series. Pure, so the table test sees every rule. What
+// is stuck is model/operatorHealth.ts's (#571).
 
-import type { ComponentHealth, FactoryHealth, NodeHealth } from '../k8s/health'
+import type { NodeHealth } from '../k8s/health'
 import type { Tone } from './describe'
 
 /** A node at or over this share of what it can allocate is a warning (R-041). */
@@ -35,75 +35,6 @@ export function conditionLabel(type: string): string {
     .replace(/([a-z])([A-Z])|([A-Z])([A-Z][a-z])/g, (_, a, b, c, d) => (a ? `${a} ${b}` : `${c} ${d}`))
     .split(' ')
   return words.map((w, i) => (i === 0 || w === w.toUpperCase() ? w : w.toLowerCase())).join(' ')
-}
-
-/** "Memory pressure" as "memory pressure"; "PID pressure" keeps its capitals. */
-function lowerFirst(label: string): string {
-  return /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label
-}
-
-export interface Headline {
-  tone: Tone
-  text: string
-}
-
-interface Finding {
-  tone: 'error' | 'waiting'
-  text: string
-}
-
-const COMPONENT_FINDING: Partial<Record<ComponentHealth['state'], Finding['tone']>> = {
-  down: 'error',
-  degraded: 'waiting',
-}
-
-/** What is wrong, worst first: nodes not ready, parts down, then pressure, parts degraded and full nodes. */
-function findings(health: FactoryHealth): Finding[] {
-  const out: Finding[] = []
-  for (const node of health.nodes) {
-    if (!node.ready) out.push({ tone: 'error', text: `${node.name} not ready` })
-  }
-  for (const c of health.components) {
-    const tone = COMPONENT_FINDING[c.state]
-    if (tone) out.push({ tone, text: `${c.name} ${c.state}` })
-  }
-  for (const node of health.nodes) {
-    for (const p of node.pressure) out.push({ tone: 'waiting', text: `${node.name} ${lowerFirst(conditionLabel(p))}` })
-    for (const [what, share] of [
-      ['CPU', shareOf(node.cpuMilli, node.cpuAllocatableMilli)],
-      ['memory', shareOf(node.memoryBytes, node.memoryAllocatableBytes)],
-    ] as const) {
-      const tone = usageTone(share)
-      if (share !== undefined && (tone === 'error' || tone === 'waiting')) {
-        out.push({ tone, text: `${node.name} ${what} at ${asPercent(share)}` })
-      }
-    }
-  }
-  // Errors first, in the order found; the sort is stable.
-  return out.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'error' ? -1 : 1))
-}
-
-/**
- * The header's chip (R-041): the worst state, not the best. "1 warning ·
- * node-a memory pressure" in the waiting tone, "2 failing · gitea down" in
- * the error tone, else "All parts healthy". A failing one outranks the
- * warnings, and the count is of that tone alone.
- */
-export function healthHeadline(health: FactoryHealth | undefined, loaded: boolean): Headline {
-  if (!loaded || !health) return { tone: 'unknown', text: 'Checking…' }
-  const found = findings(health)
-  const errors = found.filter((f) => f.tone === 'error')
-  if (errors.length) return { tone: 'error', text: `${errors.length} failing · ${errors[0].text}` }
-  if (found.length) {
-    return {
-      tone: 'waiting',
-      text: `${found.length} warning${found.length === 1 ? '' : 's'} · ${found[0].text}`,
-    }
-  }
-  if (health.state === 'down') return { tone: 'error', text: 'Down' }
-  if (health.state === 'degraded') return { tone: 'waiting', text: 'Degraded' }
-  if (health.state === 'unknown') return { tone: 'unknown', text: 'Not known' }
-  return { tone: 'ok', text: 'All parts healthy' }
 }
 
 export interface NodesUsage {
