@@ -83,6 +83,12 @@ type Approach struct {
 	ProjectSettingsOnly bool
 	// NoMCP loads no MCP server, the repository's own included.
 	NoMCP bool
+	// ResumeSessions has a later session of a round, a fix of the check or
+	// a send-back, resume the round's session with only what it is for,
+	// instead of a fresh session told the round's prompt again. The runner
+	// resumes only a session it can (one with an ID, not handed off for
+	// size, in the same sandbox run); else it starts a fresh one.
+	ResumeSessions bool
 }
 
 // leanTools are lean's tools per role: the tools #337 gave the lead
@@ -106,7 +112,7 @@ var leanTools = map[string][]ToolClass{
 // each other.
 var Approaches = []Approach{
 	{Name: ApproachDefault},
-	{Name: ApproachLean, Tools: leanTools, ProjectSettingsOnly: true, NoMCP: true},
+	{Name: ApproachLean, Tools: leanTools, ProjectSettingsOnly: true, NoMCP: true, ResumeSessions: true},
 }
 
 // ApproachOf returns the approach of that name; "" is the default.

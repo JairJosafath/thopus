@@ -356,7 +356,7 @@ Benchmark.
      tending round's prompt is at least 8 KB smaller.
    - **Tests.** Tier 1: `internal/model` tests on the parts; `PlanPrompt`
      per round kind and approach.
-5. **#553: Lean sessions: fix and send-back sessions resume.**
+5. **#553: Lean sessions: fix and send-back sessions resume.** *Done.*
    - **What.** Under `lean`, a fix or send-back session in the same
      sandbox run resumes the round's session (`--resume`) with only the
      failure. It does so only when the model is unchanged and the session
@@ -367,6 +367,29 @@ Benchmark.
      prompt, as today.
    - **Tests.** Tier 1: the commands and prompts on the stand-in CLI;
      `default` unchanged.
+   - **Built** (#553), and the choices made.
+     - **The recipe.** `model.Approach.ResumeSessions`, set on `lean`, so
+       the runner asks the recipe, not the approach's name.
+     - **Which session.** The round's newest session, kept by the run's
+       session log: the round's, or the fix session before, which resumed
+       it and kept its ID. Any handoff in the run makes every later session
+       fresh: a session past its limit would be past it again.
+     - **The model** is the job's for a whole sandbox run, and a session
+       resumed from a checkpoint was on it already (`resumeSession`), so
+       no further check is needed. A run that went on from a checkpoint
+       at its check started no session in this pod: its fixes are fresh.
+     - **The prompts.** A resumed fix is told the failure alone, the text
+       a fresh fix gets after the round's prompt. A resumed send-back is
+       told that it stopped with a `Blocked:` line and why that is not a
+       reason, without quoting its own answer back. A session after a
+       handoff from a resumed one gets the fresh prompt.
+     - **A forgotten session.** When Claude Code answers "no conversation
+       found", the runner starts a fresh session with the round's prompt,
+       as the pause's resume does.
+     - **Tests.** `TestLaterSessionsOfARound` (the stand-in CLI's
+       arguments and prompts per approach, fix and send-back, and the
+       forgotten session) and `TestRoundSession` (default, an agent that
+       can't resume, no session yet, a handoff).
 6. **#554: Role guides for the triager, verifier, spec writer and spec
    reviewer.**
    - **What.** `docs/agents/{triager,verifier,spec-writer,spec-reviewer}.md`

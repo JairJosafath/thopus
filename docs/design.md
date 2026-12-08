@@ -609,7 +609,9 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   with no change and neither line fails with the end of the agent's summary.
   When the check fails on the base too, the implementer is sent back once
   first, in a fresh session whose prompt is the round's own, the issue
-  included, then its first answer and the base's failure (#2037). A note
+  included, then its first answer and the base's failure (#2037); under
+  `lean`, the round's session is resumed instead and told the failure
+  alone (below). A note
   that says the agent can't see the issue (`model.IssueUnseen`: the issue or
   its text, not given, available or seen) fails reason `IssueUnseen`
   instead: the factory gave it the issue, so the first such Task on an issue
@@ -736,8 +738,16 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   default implementer are two Agents. `lean` is for `claude-code` and
   `stand-in`; the Agent's CEL refuses it on `codex`, until a recorded run
   shows how to narrow Codex, and on an external Agent, which the factory
-  doesn't run. The sandbox gets it as `THOPUS_APPROACH`, and the run records
-  it ([plans/harness-choice.md](plans/harness-choice.md)).
+  doesn't run. Under `lean`, a fix or send-back session resumes the
+  round's session (Claude Code's `--resume`) and is told only the failure,
+  since that session holds the round's prompt and the issue already (#25);
+  under `default` each is a fresh session with the round's prompt again. It
+  resumes only a session of the same sandbox run that has an ID and didn't
+  hand off for size (a run that went on from a checkpoint at its check, and
+  any run after a handoff, start fresh), and starts a fresh one when Claude
+  Code no longer has the session. The sandbox gets the approach as
+  `THOPUS_APPROACH`, and the run records it
+  ([plans/harness-choice.md](plans/harness-choice.md)).
 - **Context comes from the model:** the Unit itself, the Units it uses
   (`spec.uses`, saying which it bundles), read-only clones of their
   repositories, and `docs/project-notes.md`, the project's own word to its

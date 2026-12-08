@@ -318,7 +318,7 @@ func Run(ctx context.Context, job Job, agent Agent, dir string) Result {
 	pause := newPauseWatch(job)
 	runCtx, checks, stopWatch := pause.start(ctx)
 	defer stopWatch()
-	prog := &runProgress{resumable: resumable(agent), checks: checks}
+	prog := &runProgress{resumable: resumable(agent), checks: checks, sessions: sessions}
 	meter := &usageMeter{}
 	meter.agent = withSessionLog(agent, sessions, pause, newPeriodicCheckpoints(job, prog, sessions, meter))
 	result := run(runCtx, job, pausingAgent{agent: meter, pause: pause}, dir, prog)
@@ -439,8 +439,8 @@ func implement(ctx context.Context, job Job, agent Agent, r *repo, ws Workspace,
 	check := strings.Join(job.CheckCommand, " ")
 	base := baseCheck{job: job, r: r}
 	var summary string
-	// Every session of the round starts fresh, so each carries the round's
-	// prompt, the issue included (#2037, #25).
+	// A fresh session of the round carries the round's prompt, the issue
+	// included (#2037, #25); a resumed one holds it already (laterSession).
 	prompt := implementPrompt(job, ws)
 	if prog.resumesAt(StepCheck) {
 		// The agent's session had ended: the run goes on at its check.
@@ -452,8 +452,7 @@ func implement(ctx context.Context, job Job, agent Agent, r *repo, ws Workspace,
 			return agentFailed(job, result, err)
 		}
 		if model.BlockedNote(summary) != "" {
-			if summary, err = sendBackBlocked(ctx, prog.checksContext(ctx), job, agent, r.dir, &base, prompt,
-				summary); err != nil {
+			if summary, err = sendBackBlocked(ctx, prog, job, agent, r.dir, &base, prompt, summary); err != nil {
 				result.Summary = summary
 				return agentFailed(job, result, err)
 			}
@@ -467,8 +466,8 @@ func implement(ctx context.Context, job Job, agent Agent, r *repo, ws Workspace,
 	result.Summary = summary
 	prog.step, prog.summary = StepCheck, summary
 
-	checkOutput, baseOutput, checkErr, err := checkAndFix(ctx, prog.checksContext(ctx), job, agent, r.dir, &base,
-		prompt, prog.checkNote())
+	checkOutput, baseOutput, checkErr, err := checkAndFix(ctx, prog, job, agent, r.dir, &base, prompt,
+		prog.checkNote())
 	if err != nil {
 		return agentFailed(job, result, err)
 	}
@@ -581,12 +580,13 @@ func roundChange(ctx context.Context, job Job, r *repo) (changed []string, empty
 // check fails on the base: that is the workspace's, not a reason to block. It
 // returns the agent's newest summary.
 //
-// The send-back is a fresh session, so its prompt is the round's own prompt,
-// the issue included, then what the agent answered the first time and why it
-// is sent back: a session told only that it stopped never saw the issue
-// (#2037).
-func sendBackBlocked(ctx, checks context.Context, job Job, agent Agent, dir string, base *baseCheck,
+// A fresh send-back session's prompt is the round's own prompt, the issue
+// included, then what the agent answered the first time and why it is sent
+// back: a session told only that it stopped never saw the issue (#2037). A
+// resumed one (laterSession) is told only why it is sent back.
+func sendBackBlocked(ctx context.Context, prog *runProgress, job Job, agent Agent, dir string, base *baseCheck,
 	prompt, summary string) (string, error) {
+	checks := prog.checksContext(ctx)
 	baseOutput := base.fails(checks)
 	if checks.Err() != nil && ctx.Err() == nil {
 		// The pause killed the base's check (#1995): it runs again on resume.
@@ -595,7 +595,8 @@ func sendBackBlocked(ctx, checks context.Context, job Job, agent Agent, dir stri
 	if baseOutput == "" {
 		return summary, nil
 	}
-	return agent.Run(ctx, dir, sendBackPrompt(job, prompt, summary, baseOutput))
+	return prog.laterSession(ctx, job, agent, dir, resumedSendBackPrompt(job, baseOutput),
+		sendBackPrompt(job, prompt, summary, baseOutput))
 }
 
 // maxSendBackAnswer is how much of the agent's first answer a send-back
@@ -612,6 +613,52 @@ func sendBackPrompt(job Job, prompt, summary, baseOutput string) string {
 		"and end your summary with a %q line again only if something else blocks it.",
 		model.BlockedPrefix, tail(summary, maxSendBackAnswer),
 		strings.Join(job.CheckCommand, " "), job.Base, tail(baseOutput, 3000), model.BlockedPrefix))
+}
+
+// resumedSendBackPrompt is the prompt of the round's session resumed after
+// its blocked note: why it is sent back, and nothing it holds already.
+func resumedSendBackPrompt(job Job, baseOutput string) string {
+	return fmt.Sprintf("You stopped with a %q line. %q fails on %s in this workspace too, before any change:\n%s\n"+
+		"It was green in CI when this Task started, so that is not a reason to block the issue: CI runs the "+
+		"check and decides it. Do the issue now, going on from what the working tree holds, "+
+		"and end your summary with a %q line again only if something else blocks it.",
+		model.BlockedPrefix, strings.Join(job.CheckCommand, " "), job.Base, tail(baseOutput, 3000),
+		model.BlockedPrefix)
+}
+
+// laterSession runs a later session of the round: a fix of the check or a
+// send-back. Under an approach that resumes sessions (lean), it resumes the
+// round's session, which holds the round's prompt and the issue already
+// (#25), with resumed alone (docs/plans/harness-choice.md, step 5). Else,
+// with no session to resume, or one Claude Code no longer has, it starts a
+// fresh session with fresh, which begins with the round's prompt.
+func (p *runProgress) laterSession(ctx context.Context, job Job, agent Agent, dir, resumed, fresh string) (string,
+	error) {
+	if id := p.roundSession(job); id != "" {
+		slog.Info("Resuming the round's session", "session", id)
+		// A session after a handoff from the resumed one gets fresh.
+		answer, err := agent.Run(withResume(ctx, id, fresh), dir, resumed)
+		if err == nil || !noConversation.MatchString(err.Error()) {
+			return answer, err
+		}
+		slog.Warn("Starting a fresh session: Claude Code can't resume the round's", "session", id,
+			"error", err.Error())
+	}
+	return agent.Run(ctx, dir, fresh)
+}
+
+// roundSession is the session a later session of the round resumes, or ""
+// for a fresh one: the newest session of this sandbox run, when the job's
+// approach resumes sessions, its agent can, and no session of the run
+// handed off for size. A run that went on from a checkpoint at its check has
+// none: its session was another pod's. The model is the job's throughout a
+// run, and a resumed checkpoint's session was on it too (resumeSession).
+func (p *runProgress) roundSession(job Job) string {
+	approach, ok := model.ApproachOf(job.Approach)
+	if !ok || !approach.ResumeSessions || !p.resumable {
+		return ""
+	}
+	return p.sessions.resumable()
 }
 
 // laterSessionPrompt is the prompt of a fresh session that goes on from an
@@ -631,15 +678,16 @@ func fixPrompt(prompt, failure string) string {
 // checkAndFix runs the check, and while it fails sends the agent back up to
 // checkFixAttempts times, telling it when the check fails on the base too. It
 // returns the check's last output, the base's output when the base fails too,
-// the check's error, and the agent's. The checks run in checks, which the
+// the check's error, and the agent's. The checks run in prog's checks, which the
 // pause ends: a check it killed is errPaused, and runs again on resume.
 //
-// Each fix prompt is a fresh session's, so it starts with roundPrompt, the
-// round's own prompt (#25). note, when set, starts the first fix prompt's
-// failure: it tells a run that went on from a checkpoint at its check why the
-// earlier one stopped.
-func checkAndFix(ctx, checks context.Context, job Job, agent Agent, dir string, base *baseCheck,
+// A fresh fix session's prompt starts with roundPrompt, the round's own
+// prompt (#25); a resumed one (laterSession) is the failure alone. note,
+// when set, starts the first fix prompt's failure: it tells a run that went
+// on from a checkpoint at its check why the earlier one stopped.
+func checkAndFix(ctx context.Context, prog *runProgress, job Job, agent Agent, dir string, base *baseCheck,
 	roundPrompt, note string) (string, string, error, error) {
+	checks := prog.checksContext(ctx)
 	check := strings.Join(job.CheckCommand, " ")
 	paused := func() bool { return checks.Err() != nil && ctx.Err() == nil }
 	checkOutput, checkErr := runCheck(checks, job, dir)
@@ -665,7 +713,7 @@ func checkAndFix(ctx, checks context.Context, job Job, agent Agent, dir string, 
 		if note != "" {
 			prompt, note = note+"\n\n"+prompt, ""
 		}
-		if _, err := agent.Run(ctx, dir, fixPrompt(roundPrompt, prompt)); err != nil {
+		if _, err := prog.laterSession(ctx, job, agent, dir, prompt, fixPrompt(roundPrompt, prompt)); err != nil {
 			return checkOutput, baseOutput, checkErr, err
 		}
 		checkOutput, checkErr = runCheck(checks, job, dir)
