@@ -1,10 +1,10 @@
-// The page: the shell's areas (Needs you, Overview, Loop, Problems, the
+// The page: the shell's areas (Decisions, Overview, Loop, Problems, the
 // operator's Health, Agents & models and Cost & performance, Kubernetes in
 // Advanced mode, and About), which each role's places
 // open (model/roles.ts), and the object pages, in a drawer over the area or full width, with
 // the sources each one watches. Only what is on screen watches the cluster: the
 // area, the object open over it, and the work of every project, which the
-// sidebar's Needs you count and Search or jump read.
+// sidebar's Decisions count and Search or jump read.
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import './app.css'
@@ -13,7 +13,7 @@ import { MyApps } from './components/MyApps'
 import { AgentsArea, CostArea, HealthArea } from './components/Operator'
 import { PlusIcon } from './components/icons'
 import { LoopArea } from './components/Loop'
-import { NeedsArea } from './components/Needs'
+import { DecisionsArea } from './components/Decisions'
 import { OverviewArea } from './components/Overview'
 import { Shell } from './components/Shell'
 import { KubernetesArea } from './components/Kubernetes'
@@ -56,7 +56,7 @@ import { titleOf } from './model/describe'
 import { factoryVersions } from './model/versions'
 import { hasPage } from './model/lifecycle'
 import { decisions } from './model/decisions'
-import { needs } from './model/needs'
+import { needOf } from './model/needs'
 import { projectNeeds } from './model/overview'
 import { chatOf } from './model/chat'
 import { compareText } from './model/order'
@@ -130,7 +130,7 @@ export default function App() {
     [sortedProjects],
   )
   // Without an area, the shell opens on the role's home (#567). Before a role
-  // is chosen, it opens on Needs you while it loads, then stays there if
+  // is chosen, it opens on Decisions while it loads, then stays there if
   // anything waits on a person, else goes to the project's Overview (the effect
   // below; docs/plans/done/ui-overhaul.md, wave 5).
   const prefs = usePrefs()
@@ -138,15 +138,15 @@ export default function App() {
   const advanced = prefs.advanced === 'on'
   const home = role ? homeOf(role) : undefined
   // The state holds no old area: parseUrl and mergeUrl redirect one to its home (#571).
-  const area = (url.area ?? home?.area ?? 'needs') as Area
+  const area = (url.area ?? home?.area ?? 'decisions') as Area
   const objectPage = Boolean(url.kind && url.name)
   // An object's full page takes the area's place; in the drawer, the area stays behind it.
   const objectFull = objectPage && Boolean(url.full)
-  // Overview, Problems and Loop show one project; Needs you and the operator's homes every one.
+  // Overview, Problems and Loop show one project; Decisions and the operator's homes every one.
   const factoryView = !objectFull && (area === 'health' || area === 'agents' || area === 'cost')
   // The Overview also reads the factory's health, for the agent slots.
   const overviewView = !objectFull && area === 'overview'
-  const needsView = !objectFull && area === 'needs'
+  const needsView = !objectFull && area === 'decisions'
   const storyView = Boolean(objectKind) || (!objectFull && inNamespace(area))
 
   // Only the area on screen watches the cluster.
@@ -175,9 +175,10 @@ export default function App() {
   // What waits on a person in the open project, for its Problem cards: the list Needs you counts (#568).
   const storyDecisions = useMemo(() => decisions(data), [data])
   const factoryData = useMemo(() => withPublicLinks(factory.data, gitLinks), [factory.data, gitLinks])
-  const needItems = useMemo(() => needs(factoryData), [factoryData])
-  // Every project's decisions: what they are about ranks first for the approver in Search or jump (#575).
+  // Every decision across projects: Decisions lists them, Search or jump ranks what they are about first
+  // for the approver (#575), and the rest count them as needs (#568, #569).
   const factoryDecisions = useMemo(() => decisions(factoryData), [factoryData])
+  const needItems = useMemo(() => factoryDecisions.map(needOf), [factoryDecisions])
   // Every list, Problems and Crews included, so a late one can't hide its items;
   // a factory that can't be read goes to the Overview rather than waiting on it.
   const factoryRead = factory.connection.settled ?? factory.connection.loaded
@@ -185,7 +186,7 @@ export default function App() {
   // An object's link without an area picks one too, for behind its drawer.
   // A role's home needs nothing loaded.
   const pickArea = !url.area && (Boolean(home) || (factory.connection.loaded && factoryRead) || factoryBroken)
-  const firstArea = home?.area ?? (needItems.length > 0 ? 'needs' : 'overview')
+  const firstArea = home?.area ?? (needItems.length > 0 ? 'decisions' : 'overview')
   const firstTab = home?.tab
   useEffect(() => {
     // Once, so the area doesn't change under the person as items come and go.
@@ -342,10 +343,12 @@ export default function App() {
       chat={chatOf(factoryData.chats, namespace)}
       chatTroubles={troublesOf(factory.connection, RESOURCES.chats)}
       areas={{
-        needs: (
-          <NeedsArea
-            items={needItems}
+        decisions: (
+          <DecisionsArea
+            items={factoryDecisions}
+            problems={factoryData.problems}
             projects={factoryData.projects}
+            selectedKey={url.tab}
             // An optional list read late may still add items.
             loaded={factory.connection.loaded && factoryRead}
             troubles={[...factory.connection.troubles, ...(factory.connection.unread ?? [])]}
@@ -353,7 +356,7 @@ export default function App() {
             writer={UNIT_WRITER}
             tasks={factoryData.tasks}
             crews={factoryData.crews}
-            // Needs you reads no project's story, so New problem goes to Problems, whose form it opens.
+            // Decisions reads no project's story, so New problem goes to Problems, whose form it opens.
             onNewProblem={
               namespace && factoryData.projects.some((p) => p.metadata.namespace === namespace)
                 ? () => {
@@ -413,7 +416,8 @@ export default function App() {
             role === 'owner' ? (
               <MyApps
                 problems={data.problems}
-                decisions={storyDecisions}
+                // The one list Decisions shows and counts (#569): each card names its app's first.
+                decisions={factoryDecisions}
                 units={data.units}
                 tasks={data.tasks}
                 canCreate={Boolean(data.project)}
@@ -500,6 +504,7 @@ export default function App() {
             crewWriter={CREW_WRITER}
             standardWriter={STANDARD_WRITER}
             appPage={ownerViews}
+            decisions={factoryDecisions}
           />
         ) : undefined
       }

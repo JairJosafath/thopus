@@ -42,7 +42,7 @@ describe('accessibility of the UI', () => {
     const ns = story.namespace
     const obj = (kind, name) => [`${kind} ${name}`, `ns=${ns}&kind=${kind}&name=${name}`, 'region']
     pages = [
-      ['Needs you', 'area=needs', 'heading'],
+      ['Decisions', 'area=decisions', 'heading'],
       // The project's Overview (#495): the strip, the numbers, the rail, the slots and the runs.
       ['Waiting on you', 'area=overview', 'heading'],
       // The stage rail (#488): a person's stage selected, then a failing one.
@@ -115,7 +115,7 @@ describe('accessibility of the UI', () => {
     for (const theme of ['light', 'dark'])
       for (const [role, query, name] of [
         ['owner', 'area=problems', 'My apps'],
-        ['approver', 'area=needs', 'Needs you'],
+        ['approver', 'area=decisions', 'Decisions'],
         ['operator', 'area=kubernetes', 'Advanced'],
       ]) {
         const context = await browser.newContext({

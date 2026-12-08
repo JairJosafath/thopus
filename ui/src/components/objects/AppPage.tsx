@@ -56,6 +56,7 @@ const ROUNDS_SHOWN = 5
 export function AppPage({
   problem,
   data,
+  decisions,
   writer,
   sessionTroubles = [],
   shipped,
@@ -63,6 +64,8 @@ export function AppPage({
   problem: Problem
   /** The project's story: its decisions, parts, work and sessions. */
   data: StoryData
+  /** Every decision, the list Decisions shows (#569); unset, the project's own, worked out from `data`. */
+  decisions?: Decision[]
   writer: ProblemWriter
   /** Why the sessions can't be read, if they can't: its parts then say nothing of who works on them. */
   sessionTroubles?: Trouble[]
@@ -73,7 +76,8 @@ export function AppPage({
   shipped?: ReactNode
 }) {
   const ns = problem.metadata.namespace ?? ''
-  const all = useMemo(() => decisionsOf(data), [data])
+  const own = useMemo(() => (decisions ? undefined : decisionsOf(data)), [decisions, data])
+  const all = decisions ?? own ?? []
   const story = appStory(problem, { decisions: all, units: data.units, tasks: data.tasks })
   const view = describeProblem(problem, plannerLimit(data.agents, problem))
   const groups = useMemo(
@@ -310,7 +314,7 @@ function StoryTab({
 
 /** Decisions, the approver's home, where every decision is listed (#569). */
 const DECISIONS = {
-  area: 'needs' as const,
+  area: 'decisions' as const,
   ns: undefined,
   kind: undefined,
   name: undefined,

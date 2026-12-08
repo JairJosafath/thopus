@@ -4,8 +4,8 @@
 // them. Anyone picks any role (D6): it is a browser preference, like the theme.
 // Each place is one of today's areas, with a tab where the place is one of an
 // area's tabs: the idea owner's My apps is the Problems area, drawn for that
-// role (#570); the approver's Decisions is Needs you until #569 builds it; the
-// operator's are areas of their own (#571).
+// role (#570); the approver's Decisions and the operator's are areas of their
+// own (#569, #571).
 
 import { AREAS, GROUP_LABELS, areaLabel, type Area, type AreaGroup } from './areas'
 import { WORDS } from './words'
@@ -60,8 +60,8 @@ export const PLACES = {
   decisions: {
     key: 'decisions',
     label: WORDS.decisions,
-    about: 'Every decision that waits on a person, across projects',
-    area: 'needs',
+    about: 'Every decision that waits on a person, across projects, with its evidence',
+    area: 'decisions',
   },
   health: {
     key: 'health',

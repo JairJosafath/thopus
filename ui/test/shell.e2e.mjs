@@ -20,7 +20,7 @@ const NOW = Date.parse('2026-06-01T12:00:00Z')
 
 /** Each area's link text, its `area=`, and a heading only that area shows. */
 const AREAS = [
-  ['Needs you', 'needs', 'Needs you'],
+  ['Decisions', 'decisions', 'Decisions'],
   ['Overview', 'overview', 'Waiting on you'],
   ['Problems', 'problems', 'Problems'],
   ['Health', 'health', 'Agent slots'],
@@ -70,19 +70,19 @@ describe('the shell', () => {
 
   const nav = () => page.getByRole('navigation', { name: 'Areas' })
   const current = () => nav().locator('[aria-current="page"]')
-  // The name of the area marked current, without the Needs you count.
+  // The name of the area marked current, without the Decisions count.
   const currentLabel = () => current().locator('.nav-label').textContent()
-  // An area's sidebar link; Needs you's name carries its count ("Needs you, 4 waiting").
+  // An area's sidebar link; Decisions' name carries its count ("Decisions, 4 waiting").
   const areaLink = (label) => nav().getByRole('link', { name: new RegExp(`^${label}( ?, \\d+ waiting)?$`) })
   const areaOf = () => new URL(page.url()).searchParams.get('area')
   const heading = (text) => page.getByRole('heading', { name: text, exact: true }).first()
 
-  it('opens on Needs you while something waits on a person, with the freshness line', async () => {
+  it('opens on Decisions while something waits on a person, with the freshness line', async () => {
     await page.goto(`${base}/`)
-    await page.locator('.need').first().waitFor({ timeout: 10000 })
-    assert.equal(await currentLabel(), 'Needs you')
-    assert.match(await current().textContent(), /^Needs you, \d+ waiting$/)
-    assert.equal(areaOf(), 'needs')
+    await page.locator('.decision').first().waitFor({ timeout: 10000 })
+    assert.equal(await currentLabel(), 'Decisions')
+    assert.match(await current().textContent(), /^Decisions, \d+ waiting$/)
+    assert.equal(areaOf(), 'decisions')
     const fresh = page.locator('.freshness')
     await fresh.getByText('Live').waitFor({ timeout: 5000 })
     await fresh.getByText(/^Updated /).waitFor({ timeout: 5000 })
@@ -127,7 +127,7 @@ describe('the shell', () => {
 
   it('reaches every area by keyboard', async () => {
     await page.goto(`${base}/`)
-    await page.locator('.need').first().waitFor({ timeout: 10000 })
+    await page.locator('.decision').first().waitFor({ timeout: 10000 })
     for (const [label, area, title] of AREAS) {
       // Tab forward from wherever the focus is until the area's link has it.
       let focused = ''
@@ -367,7 +367,7 @@ describe('the shell', () => {
     await heading('Work in progress').waitFor({ timeout: 10000 })
   })
 
-  it('shows the project at a glance in Overview, and opens the Loop on a stage and an item over Needs you (#495)', async () => {
+  it('shows the project at a glance in Overview, and opens the Loop on a stage and an item over Decisions (#495)', async () => {
     await page.goto(`${base}/?area=overview`)
     await heading('Waiting on you').waitFor({ timeout: 10000 })
     const waits = page.locator('.overview-wait')
@@ -386,13 +386,13 @@ describe('the shell', () => {
     await loop.locator('button.stage-tile', { hasText: 'Implement' }).click()
     await heading('Loop').waitFor({ timeout: 10000 })
     assert.deepEqual([areaOf(), new URL(page.url()).searchParams.get('tab')], ['loop', 'implement'])
-    // An item opens its page over Needs you.
+    // An item opens its page over Decisions.
     await page.goBack()
     await heading('Waiting on you').waitFor({ timeout: 10000 })
     await page.locator('.overview-wait a').first().click()
     await page.waitForURL(/[?&]kind=/, { timeout: 10000 })
     const params = new URL(page.url()).searchParams
-    assert.equal(params.get('area'), 'needs')
+    assert.equal(params.get('area'), 'decisions')
     assert.ok(params.get('kind') && params.get('name'), 'an object page is open')
   })
 
@@ -651,7 +651,7 @@ describe('the shell', () => {
 
       // The switcher at the top of the sidebar picks the others.
       const homes = [
-        ['Approver', 'needs', null, 'Needs you', 'Decisions'],
+        ['Approver', 'decisions', null, 'Decisions', 'Decisions'],
         ['Operator', 'health', null, 'Agent slots', 'Health'],
       ]
       for (const [role, area, tab, title, place] of homes) {

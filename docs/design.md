@@ -1923,7 +1923,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
 
 - **The shell** ([plans/done/ui-shell.md](plans/done/ui-shell.md)): a sidebar with
   the project switcher, *Search or jump* (⌘K; in the top bar on a phone) and
-  the areas (*Needs you* with its count; *Build*; *Operate*; About and
+  the areas (*Decisions* with its count; *Build*; *Operate*; About and
   Settings at the bottom), folding to icons; a top bar with where you are (the
   project, or *All projects*), a *Demo data* chip in demo mode, freshness and
   the area's one action, such as *New problem*, which opens its form in a
@@ -1932,7 +1932,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   UI, the *Idea owner*, the *Approver* and the *Operator*, and the sidebar's
   top has a role switcher. Each role has its own places and lands on the
   first, its home: the idea owner *My apps* (#570, below), the
-  approver *Decisions* (Needs you), the operator *Health*, *Agents & models*
+  approver *Decisions* (below; #569), the operator *Health*, *Agents & models*
   and *Cost & performance* (areas of their own since #571, below);
   About and Settings stay for all, and the other areas stay reachable by
   address and *Search or jump*. The role is a browser preference like the
@@ -1959,8 +1959,9 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   *Settings* (autopilot, parallel, publishing) are tabs of their own. With
   Advanced on, the Problem's full page shows.
 - **Nine areas,** each a summary that fits a wide screen, in two or three
-  columns, and one column on a phone: *Needs you* (what waits on a person,
-  across projects, in groups per project that fold and with chips by kind),
+  columns, and one column on a phone: *Decisions* (what waits on a person,
+  across projects, in groups per app that fold and with chips by kind of
+  decision; below),
   *Overview* (one project at a glance: what in it waits on you, its headline
   numbers, the loop now and its runs; below),
   *Loop* (one project's development cycle in ten stages, from an idea or a
@@ -2047,7 +2048,8 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   (Work's numbers, the Scorers' table, the report) is named
   `harness · model`, and `harness · model · lean` for an approach other than
   the default, so a configuration keeps the name it had before approaches.
-- ***Needs you*** lists what waits on a person from one list of decisions,
+- ***Decisions*** (the approver's home, #569; it replaced *Needs you*,
+  whose address `area=needs` opens it) lists what waits on a person from one list of decisions,
   `ui/src/model/decisions.ts` (#568), every item from `status`, none from
   timing: the planner's question, a spec at its review point and a change
   its approval rules hold (a Task `AwaitingApproval`, whatever `NeedsYou`
@@ -2061,10 +2063,25 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   Each has its kind, app, title in product words, since when, risk,
   evidence (links and fields the resources hold), one verb and where it is
   done, in the UI or in words; the condition's reason and message and any
-  `kubectl` line are for Advanced only. *Needs you* (`ui/src/model/needs.ts`
-  is its view), the Overview's strip and caption, the Loop's two person
+  `kubectl` line are for Advanced only. *Decisions*, the Overview's strip
+  and caption (through `ui/src/model/needs.ts`), the Loop's two person
   stages and caption, and a Problem card's count read the same list, so they
-  give one count.
+  give one count. Decisions draws it as a queue grouped by app and filtered
+  by the kind of decision, and a pane with the selected one's evidence (a
+  spec's issue, criteria and pull request; a held change's rule and review;
+  a deploy's version, target, what changes and address; a suggestion's text;
+  a failed issue's reason; a preference; a reshape's plan) and **one primary
+  action** named for what it does (*Approve spec*, *Approve change*,
+  *Release to production*, *Approve deploy*, *Take*, *Retry*, *Yes*,
+  *Accept*, *Answer*, or the trouble's verb), with at most one secondary
+  (*Ask for changes*, *Not yet*, *Skip*, *Close*, *Decline*);
+  `ui/src/model/decisionView.ts`. The UI decides nothing there yet: the
+  action links where it is done, the Git host's pull request or the app's
+  page, and says so in words; approving a spec or a held change in place,
+  with OIDC, is a later step (#574). A production deploy looks different (an
+  error bar and a note that says who it affects). j/k move, Enter opens the
+  decision's page, the selection is the address's `tab=`; on a phone the
+  pane is a page of its own that Back leaves.
 - **Versions** of the UI, operator, chart and CRD API at the foot of the
   sidebar; a UI and an operator of different versions get a warning.
 - **The factory's health** comes from the UI server (`GET /factory/health`,

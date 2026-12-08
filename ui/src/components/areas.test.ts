@@ -3,7 +3,7 @@
 // The areas' layouts (docs/plans/done/ui-shell.md, step 2): the operator's
 // homes (#571: Health's sentence, stuck list and folded charts, Agents &
 // models' tabs, Cost & performance), the Loop's stage rail that selects a
-// stage, and Needs you's filter chips and folding groups. Each remembers what
+// stage (Decisions' queue is in Decisions.test.ts, #569). Each remembers what
 // it should, where it should: the tab or stage in the address, a fold in this
 // browser.
 
@@ -12,15 +12,13 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoFactory, demoHealth } from '../demo/factoryFixture'
 import { demoStory } from '../demo/fixture'
-import type { UnitWriter } from '../k8s/units'
 import type { FactoryHealth, HealthSample } from '../k8s/health'
 import type { Connection } from '../k8s/sources'
 import { FixedNow, UrlContext, type SetUrl, type UrlState } from '../lib/hooks'
-import { resetPrefsForTest, STORED_KEYS } from '../lib/prefs'
+import { resetPrefsForTest } from '../lib/prefs'
 import { needs } from '../model/needs'
 import { AgentsArea, CostArea, HealthArea } from './Operator'
 import { LoopArea } from './Loop'
-import { NeedsArea } from './Needs'
 import { OverviewArea } from './Overview'
 import { projectNeeds } from '../model/overview'
 
@@ -152,14 +150,14 @@ describe('Overview', () => {
     expect(host.querySelector('.work-metrics')!.textContent).toContain("this project's running")
   })
 
-  it('shows at most four items, each opening its page over Needs you', async () => {
+  it('shows at most four items, each opening its page over Decisions', async () => {
     const setUrl = vi.fn()
     const { host } = await render(overview(setUrl))
     const rows = host.querySelectorAll('.overview-wait')
     expect(rows.length).toBeGreaterThan(0)
     expect(rows.length).toBeLessThanOrEqual(4)
     await act(async () => rows[0].querySelector('a')!.click())
-    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'needs' }))
+    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'decisions' }))
   })
 
   it('says nothing waits when nothing does', async () => {
@@ -251,7 +249,7 @@ describe('Loop', () => {
     expect(setUrl).toHaveBeenCalledWith({ tab: 'idea' }, true)
   })
 
-  it("gives each item at a person's stage a Review button that opens its page over Needs you", async () => {
+  it("gives each item at a person's stage a Review button that opens its page over Decisions", async () => {
     const open = vi.fn()
     const { host } = await render(loop(open))
     const items = [...host.querySelectorAll('#loop-stage .loop-item')]
@@ -260,11 +258,11 @@ describe('Loop', () => {
     const review = items[0].querySelector<HTMLAnchorElement>('a.button')!
     expect(review.textContent).toBe('Review')
     await act(async () => review.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))
-    expect(open).toHaveBeenCalledWith(expect.objectContaining({ area: 'needs', kind: 'Task' }))
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ area: 'decisions', kind: 'Task' }))
     // The title still opens the item's page over the Loop.
     const title = items[0].querySelector<HTMLAnchorElement>('.loop-item-title a')!
     await act(async () => title.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))
-    expect(open).toHaveBeenLastCalledWith(expect.not.objectContaining({ area: 'needs' }))
+    expect(open).toHaveBeenLastCalledWith(expect.not.objectContaining({ area: 'decisions' }))
     expect(open).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'Task' }))
   })
 
@@ -274,153 +272,6 @@ describe('Loop', () => {
     expect(host.querySelector('#loop-stage .loop-item-side')).toBeNull()
   })
 })
-
-describe('Needs you', () => {
-  const writer = {} as UnitWriter
-  const story = demoStory(NOW)
-  const items = needs({ ...story, projects: story.project ? [story.project] : [] })
-  const area = () =>
-    createElement(NeedsArea, {
-      items,
-      projects: story.project ? [story.project] : [],
-      loaded: true,
-      troubles: [],
-      setUrl: () => {},
-      writer,
-    })
-  const shown = () => [...document.querySelectorAll('.need')].map((n) => n.getAttribute('data-need'))
-
-  it('has a chip per kind with its count, after All', async () => {
-    await render(area())
-    const chips = [...document.querySelectorAll('.chips .chip')].map(
-      (c) => `${c.textContent}${c.getAttribute('aria-pressed') === 'true' ? '*' : ''}`,
-    )
-    expect(chips[0]).toBe(`All${items.length}*`)
-    expect(chips.slice(1).map((c) => c.replace(/\d+$/, ''))).toEqual(
-      [...new Set(items.map((i) => i.kind))].sort((a, b) => order(a) - order(b)),
-    )
-  })
-
-  it('shows only the items of the chip pressed, and all again from All', async () => {
-    await render(area())
-    await act(async () => byText<HTMLButtonElement>('.chips .chip', /^Unit/).click())
-    expect(shown().every((s) => s?.startsWith('Unit '))).toBe(true)
-    expect(shown().length).toBe(items.filter((i) => i.kind === 'Unit').length)
-    expect(byText('.chips .chip', /^Unit/).getAttribute('aria-pressed')).toBe('true')
-    await act(async () => byText<HTMLButtonElement>('.chips .chip', /^All/).click())
-    expect(shown()).toHaveLength(items.length)
-  })
-
-  it('folds a project’s group and remembers it in this browser', async () => {
-    await render(area())
-    const fold = document.querySelector<HTMLButtonElement>('.needs-project .fold-button')!
-    expect(fold.getAttribute('aria-expanded')).toBe('true')
-    await act(async () => fold.click())
-    expect(fold.getAttribute('aria-expanded')).toBe('false')
-    expect(document.querySelector<HTMLElement>('.needs-list')!.hidden).toBe(true)
-    expect(JSON.parse(localStorage.getItem(STORED_KEYS.needsFolded)!)).toEqual(['webshop'])
-    // Back on the page, it is still folded.
-    await act(async () => root!.unmount())
-    await render(area())
-    expect(document.querySelector('.needs-project .fold-button')!.getAttribute('aria-expanded')).toBe('false')
-  })
-
-  it('opens folded groups when storage refuses, and keeps the fold for the visit', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('denied')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('denied')
-    })
-    try {
-      await render(area())
-      const fold = document.querySelector<HTMLButtonElement>('.needs-project .fold-button')!
-      expect(fold.getAttribute('aria-expanded')).toBe('true')
-      await act(async () => fold.click())
-      expect(fold.getAttribute('aria-expanded')).toBe('false')
-    } finally {
-      vi.restoreAllMocks()
-    }
-  })
-  // #487: the queue selects an item and the review pane beside it shows it.
-  const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-  const selectedName = () => document.querySelector('[role="option"][aria-selected="true"]')?.getAttribute('data-need')
-  const pane = () => document.querySelector<HTMLElement>('.needs-pane')!
-
-  it('selects the first item, shows it in a labelled pane and says so to a screen reader', async () => {
-    await render(area())
-    expect(selectedName()).toBe(`${items[0].kind} ${items[0].name}`)
-    expect(pane().getAttribute('aria-label')).toBe(`Review ${items[0].kind} ${items[0].name}`)
-    expect(pane().textContent).toContain(items[0].reason)
-    expect(document.querySelector('[role="status"][aria-live="polite"]')!.textContent).toBe(
-      `Selected ${items[0].kind} ${items[0].name}: ${items[0].title}`,
-    )
-    // One tab stop in the queue: the selected row.
-    expect(options().filter((o) => o.tabIndex === 0)).toHaveLength(1)
-  })
-
-  it('selects a row on click, and shows its reason and command in the pane, not the row', async () => {
-    await render(area())
-    const withCommand = items.findIndex((i) => i.command)
-    expect(withCommand).toBeGreaterThan(-1)
-    await act(async () => options()[withCommand].click())
-    expect(selectedName()).toBe(`${items[withCommand].kind} ${items[withCommand].name}`)
-    expect(pane().querySelector('.need-command code')!.textContent).toBe(items[withCommand].command)
-    expect(document.querySelector('.need .need-command, .need button')).toBeNull()
-  })
-
-  it('moves with the arrows and j/k, and opens the item’s page on Enter', async () => {
-    const setUrl = vi.fn()
-    await render(createElement(NeedsArea, { ...area().props, setUrl }))
-    const key = (k: string) =>
-      act(async () => {
-        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
-      })
-    options()[0].focus()
-    await key('ArrowDown')
-    expect(selectedName()).toBe(`${items[1].kind} ${items[1].name}`)
-    await key('j')
-    expect(selectedName()).toBe(`${items[2].kind} ${items[2].name}`)
-    await key('k')
-    await key('ArrowUp')
-    await key('ArrowUp')
-    expect(selectedName()).toBe(`${items[0].kind} ${items[0].name}`)
-    await key('End')
-    expect(selectedName()).toBe(`${items.at(-1)!.kind} ${items.at(-1)!.name}`)
-    options().at(-1)!.focus()
-    await key('Enter')
-    const last = items.at(-1)!
-    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining('page' in last.place.to ? last.place.to.page : {}))
-  })
-
-  it('says all clear when nothing waits: how much runs, Open Work and New problem', async () => {
-    const onNewProblem = vi.fn()
-    const setUrl = vi.fn()
-    const factory = demoFactory(NOW)
-    await render(
-      createElement(NeedsArea, {
-        ...area().props,
-        items: [],
-        setUrl,
-        tasks: factory.tasks,
-        crews: factory.crews,
-        onNewProblem,
-      }),
-    )
-    const clear = document.querySelector<HTMLElement>('.needs-clear')!
-    expect(clear.querySelector('h2')!.textContent).toBe('Nothing waits on you')
-    expect(clear.textContent).toMatch(/running|Nothing runs right now/)
-    expect(document.querySelector('.needs-pane')).toBeNull()
-    await act(async () => byText<HTMLAnchorElement>('.needs-clear a', /Open Work/).click())
-    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'work' }))
-    await act(async () => byText<HTMLButtonElement>('.needs-clear button', /New problem/).click())
-    expect(onNewProblem).toHaveBeenCalled()
-  })
-})
-
-function order(kind: string) {
-  return ['Problem', 'Unit', 'Task', 'Crew'].indexOf(kind)
-}
 
 describe('Health (#571)', () => {
   const healthArea = (advanced: boolean, health: FactoryHealth = demoHealth(NOW)) =>

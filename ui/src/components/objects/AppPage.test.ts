@@ -92,6 +92,8 @@ describe('the app page (#570)', () => {
   it('pins the next decision, links to where it is decided and counts the rest', () => {
     const html = page('webshop')
     expect(html).toMatch(/Waits on you.*?All \d+ decisions/s)
+    // Decisions, the approver's home (#569), lists them all.
+    expect(html).toMatch(/class="app-pinned-all" href="\/\?area=decisions"/)
     expect(html).toContain('Ask for a change to Webshop')
     expect(html).toContain('>Review</a>')
   })

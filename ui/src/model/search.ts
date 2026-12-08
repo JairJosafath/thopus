@@ -106,8 +106,13 @@ const ROLE_KINDS: Record<Role, (kind: string) => boolean> = {
 /** The key of an object a decision is about: kind, namespace and name. */
 const subjectKey = (kind: string, ns: string, name: string) => `${kind}|${ns}|${name}`
 
-/** The names of the areas the operator's homes replaced (#571), so an old habit still finds them. */
-const FORMER_NAMES: Partial<Record<Area, string>> = { health: 'Factory', agents: 'Work', cost: 'Work' }
+/** The names of the areas the homes replaced (#569, #571), so an old habit still finds them. */
+const FORMER_NAMES: Partial<Record<Area, string>> = {
+  decisions: 'Needs you',
+  health: 'Factory',
+  agents: 'Work',
+  cost: 'Work',
+}
 
 /** The places of every role's navigation, the role's own first, each once. */
 function placesFor(role: Role, advanced: boolean): { place: Place; rank: 0 | 1 }[] {

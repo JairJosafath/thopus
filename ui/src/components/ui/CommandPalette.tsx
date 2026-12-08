@@ -73,7 +73,7 @@ export function CommandPalette({ open, ...props }: CommandPaletteProps) {
 type Icon = (props: IconProps) => ReactNode
 
 const AREA_ICONS: Record<Area, Icon> = {
-  needs: InboxIcon,
+  decisions: InboxIcon,
   overview: DashboardIcon,
   loop: LoopIcon,
   problems: ProblemIcon,

@@ -61,17 +61,21 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
       data: () =>
         demo((d) => {
           task(d, 'orders-api-22').status!.phase = 'AwaitingApproval'
+          task(d, 'orders-api-22').status!.approval = { require: 'Person', rule: 0, reason: 'it touches payments' }
         }),
       subject: ['Task', 'orders-api-22'],
       want: { kind: 'heldChange', app: 'webshop', verb: 'Approve' },
+      // #569: the rule that holds it.
+      fields: ['Why it is held'],
     },
     {
       name: 'a production deploy',
       data: () => demo(),
       subject: ['Unit', 'orders-api'],
       want: { kind: 'deploy', risk: 'production', verb: 'Approve', title: 'Approve v0.2.0 of Orders API for prod' },
-      links: ['At prod'],
-      fields: ['Version', 'Where', 'Runs there now', 'Risk'],
+      // #569: what changes, its release, and who a production deploy affects.
+      links: ['At prod', 'Release v0.2.0'],
+      fields: ['Version', 'Where', 'Runs there now', 'What changes', 'Risk', 'Who it affects'],
     },
     {
       name: 'a deploy to a development target, routine',
@@ -141,7 +145,8 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
         }),
       subject: ['Problem', 'webshop'],
       want: { kind: 'reshape', title: 'Reshape Orders API?' },
-      fields: ['The question', 'Why'],
+      // #569: a reshape's evidence is its plan.
+      fields: ['The plan', 'Why'],
     },
     {
       name: 'a request from a tracker',
@@ -182,6 +187,19 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
     expect(d.evidence.links.map((l) => l.label)).toEqual(expect.arrayContaining(links))
     expect(d.evidence.fields.map((f) => f.label)).toEqual(expect.arrayContaining(fields))
     expect(d.done.elsewhere).toBeTruthy()
+  })
+
+  it("lists a spec's acceptance criteria and what the review left open for a person (#569)", () => {
+    const data = demo((d) => {
+      const s = task(d, 'orders-api-21').status!
+      s.spec = { path: 'specs/cancel.md', criteria: ['A shipped order can’t be cancelled'] }
+      s.review = { ...s.review, open: [{ criterion: 'Refunds are paid back', why: 'no test reaches the bank' }] }
+    })
+    const d = about(data, 'Task', 'orders-api-21').find((x) => x.kind === 'specReview')!
+    expect(d.evidence.lists).toEqual([
+      { label: 'Acceptance criteria', items: ['A shipped order can’t be cancelled'] },
+      { label: 'Left open for you', items: ['Refunds are paid back (no test reaches the bank)'] },
+    ])
   })
 
   it('names every kind the approver decides, and the demo has most of them', () => {

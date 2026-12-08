@@ -7,16 +7,22 @@
 
 import { WORDS } from './words'
 
-export type Area = 'needs' | 'overview' | 'loop' | 'problems' | 'health' | 'agents' | 'cost' | 'kubernetes' | 'about'
+export type Area =
+  'decisions' | 'overview' | 'loop' | 'problems' | 'health' | 'agents' | 'cost' | 'kubernetes' | 'about'
 
-/** The areas the operator's homes replaced (#571): a link to one opens its home (redirectArea). */
-export type OldArea = 'work' | 'factory'
+/**
+ * The areas a home replaced: a link to one opens it (redirectArea). The
+ * operator's homes replaced Work and Factory (#571); the approver's Decisions
+ * replaced Needs you (#569).
+ */
+export type OldArea = 'work' | 'factory' | 'needs'
 
 /** An area a link may name: one of today's, or an old one it redirects from. */
 export type AreaLink = Area | OldArea
 
 /**
- * Where an address opens, old ones redirected (#571): Factory is Health;
+ * Where an address opens, old ones redirected (#571): Needs you is
+ * Decisions (#569); Factory is Health;
  * Work's Time & tokens tab is Cost & performance; its Board, Crews and
  * Releases tabs are Agents & models' Work in progress, Crews and Releases. Today's areas open as they are.
  */
@@ -24,6 +30,8 @@ export function redirectArea(area: AreaLink, tab?: string): { area: Area; tab?: 
   switch (area) {
     case 'factory':
       return { area: 'health', tab: undefined }
+    case 'needs':
+      return { area: 'decisions', tab: undefined }
     case 'work':
       if (tab === 'time') return { area: 'cost', tab: undefined }
       if (tab === 'releases') return { area: 'agents', tab: 'releases' }
@@ -35,7 +43,7 @@ export function redirectArea(area: AreaLink, tab?: string): { area: Area; tab?: 
 }
 
 /**
- * The sidebar's groups: Needs you and Overview, Build, Operate, and About at
+ * The sidebar's groups: Decisions and Overview, Build, Operate, and About at
  * the bottom; Kubernetes sits in Advanced, shown only in Advanced mode.
  */
 export type AreaGroup = 'needs' | 'build' | 'operate' | 'advanced' | 'bottom'
@@ -49,7 +57,12 @@ export const GROUP_LABELS: Record<AreaGroup, string | undefined> = {
 }
 
 export const AREAS: { key: Area; label: string; about: string; group: AreaGroup }[] = [
-  { key: 'needs', label: 'Needs you', about: 'What waits on a person, across projects', group: 'needs' },
+  {
+    key: 'decisions',
+    label: WORDS.decisions,
+    about: 'Every decision that waits on a person, across projects, with its evidence',
+    group: 'needs',
+  },
   {
     key: 'overview',
     label: 'Overview',
@@ -95,7 +108,7 @@ export const AREAS: { key: Area; label: string; about: string; group: AreaGroup 
   { key: 'about', label: 'About', about: 'Versions, docs and release notes', group: 'bottom' },
 ]
 
-/** The label of the group an area sits in, for the breadcrumb; none for Needs you, Overview and About. */
+/** The label of the group an area sits in, for the breadcrumb; none for Decisions, Overview and About. */
 export function groupLabel(area: Area): string | undefined {
   return GROUP_LABELS[AREAS.find((a) => a.key === area)!.group]
 }
@@ -106,7 +119,7 @@ export function isArea(s: string | null | undefined): s is Area {
 
 /** Whether a link's area= is one of today's areas or an old one that redirects. */
 export function isAreaLink(s: string | null | undefined): s is AreaLink {
-  return isArea(s) || s === 'work' || s === 'factory'
+  return isArea(s) || s === 'work' || s === 'factory' || s === 'needs'
 }
 
 export function areaLabel(area: Area): string {

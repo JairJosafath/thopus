@@ -9,6 +9,7 @@ import type { StandardWriter } from '../../k8s/standards'
 import { RESOURCES, type K8sObject } from '../../k8s/types'
 import { troublesOf, type Connection, type StoryData } from '../../k8s/sources'
 import type { LifecycleKind } from '../../model/lifecycle'
+import type { Decision } from '../../model/decisions'
 import { ProblemPage } from './ProblemPage'
 import { AppPage } from './AppPage'
 import { AgentPage } from './AgentPage'
@@ -54,6 +55,7 @@ export function ObjectPage({
   crewWriter,
   standardWriter,
   appPage = false,
+  decisions,
 }: {
   kind: LifecycleKind
   name: string
@@ -65,8 +67,10 @@ export function ObjectPage({
   standardWriter: StandardWriter
   /** A Problem shows as the idea owner's app page (#570): the owner's role, with Advanced mode off. */
   appPage?: boolean
+  /** Every decision, the list Decisions shows (#569): the app page pins its app's next one. */
+  decisions?: Decision[]
 }) {
-  const page = pageFor(kind, name, data, connection, writer, unitWriter, crewWriter, standardWriter, appPage)
+  const page = pageFor(kind, name, data, connection, writer, unitWriter, crewWriter, standardWriter, appPage, decisions)
   if (page) return page
   const failed = troublesOf(connection, WHERE[kind].resource)
   return (
@@ -101,6 +105,7 @@ function pageFor(
   crewWriter: CrewWriter,
   standardWriter: StandardWriter,
   appPage: boolean,
+  decisions: Decision[] | undefined,
 ) {
   const named = <T extends K8sObject>(list: T[]) => list.find((o) => o.metadata.name === name)
   switch (kind) {
@@ -111,6 +116,7 @@ function pageFor(
           <AppPage
             problem={problem}
             data={data}
+            decisions={decisions}
             writer={writer}
             sessionTroubles={troublesOf(connection, RESOURCES.sessions)}
           />
