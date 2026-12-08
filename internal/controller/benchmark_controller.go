@@ -19,6 +19,7 @@ package controller
 import (
 	"context"
 	"fmt"
+	"math"
 	"reflect"
 	"slices"
 	"strconv"
@@ -356,88 +357,140 @@ func (r *BenchmarkReconciler) cleanUp(ctx context.Context,
 	return nil
 }
 
-// compare writes each variant's results and the comparison.
+// compare writes each variant's results and the comparison
+// (docs/plans/harness-choice.md, decisions 8 and 9).
 func (r *BenchmarkReconciler) compare(bench *factoryv1beta1.Benchmark, status *factoryv1beta1.BenchmarkStatus,
 	tasks []factoryv1beta1.Task, scores benchScores) {
 	status.Variants = nil
-	rates := make([]model.VariantRate, 0, len(bench.Spec.Variants))
+	results := make([]model.VariantResult, 0, len(bench.Spec.Variants))
 	for _, v := range bench.Spec.Variants {
-		vs := factoryv1beta1.BenchmarkVariantStatus{Name: v.Name}
-		approved, rounds := 0, 0
-		var minutes, costs []float64
-		criteria := map[[2]string]*model.ScoreCount{}
-		var order [][2]string
-		for i := range tasks {
-			t := &tasks[i]
-			if t.Spec.Benchmark == nil || t.Spec.Benchmark.Variant != v.Name {
-				continue
+		vs, result := compareVariant(v.Name, tasks, scores)
+		status.Variants = append(status.Variants, vs)
+		results = append(results, result)
+	}
+	status.Comparison = model.CompareBenchmark(results)
+}
+
+// compareVariant is what the finished Tasks of variant came to: its status,
+// and the same numbers as the comparison reads them.
+func compareVariant(variant string, tasks []factoryv1beta1.Task,
+	scores benchScores) (factoryv1beta1.BenchmarkVariantStatus, model.VariantResult) {
+	vs := factoryv1beta1.BenchmarkVariantStatus{Name: variant}
+	approved, rounds := 0, 0
+	var minutes, costs, tokens []float64
+	var runs []model.BenchmarkRoleRun
+	criteria := map[[2]string]*model.ScoreCount{}
+	var order [][2]string
+	for i := range tasks {
+		t := &tasks[i]
+		if t.Spec.Benchmark == nil || t.Spec.Benchmark.Variant != variant {
+			continue
+		}
+		vs.Tasks++
+		if !isFinal(t.Status.Phase) {
+			continue
+		}
+		vs.Finished++
+		if t.Status.Phase == factoryv1beta1.TaskApproved {
+			approved++
+		}
+		rounds += int(max(t.Status.Round, 1))
+		if t.Status.CompletedAt != nil {
+			minutes = append(minutes, t.Status.CompletedAt.Sub(t.CreationTimestamp.Time).Minutes())
+		}
+		if t.Status.CostMilliUSD > 0 {
+			costs = append(costs, float64(t.Status.CostMilliUSD))
+		}
+		if tk := t.Status.Tokens; tk != nil && tk.RunsWithout == 0 {
+			if total := tokenUsage(tk).Total(); total > 0 {
+				tokens = append(tokens, float64(total))
 			}
-			vs.Tasks++
-			if !isFinal(t.Status.Phase) {
-				continue
-			}
-			vs.Finished++
-			if t.Status.Phase == factoryv1beta1.TaskApproved {
-				approved++
-			}
-			rounds += int(max(t.Status.Round, 1))
-			if t.Status.CompletedAt != nil {
-				minutes = append(minutes, t.Status.CompletedAt.Sub(t.CreationTimestamp.Time).Minutes())
-			}
-			if t.Status.CostMilliUSD > 0 {
-				costs = append(costs, float64(t.Status.CostMilliUSD))
-			}
-			for _, s := range scores.byTask[t.Name] {
-				for _, c := range s.Status.Score.Criteria {
-					k := [2]string{s.Spec.Score.ScorerRef.Name, c.Criterion}
-					if criteria[k] == nil {
-						criteria[k] = &model.ScoreCount{Criterion: c.Criterion}
-						order = append(order, k)
-					}
-					switch c.Verdict {
-					case factoryv1beta1.ScorePass:
-						criteria[k].Pass++
-					case factoryv1beta1.ScoreFail:
-						criteria[k].Fail++
-					default:
-						criteria[k].Unclear++
-					}
+		}
+		for _, run := range t.Status.Runs {
+			runs = append(runs, benchmarkRoleRun(run))
+		}
+		for _, s := range scores.byTask[t.Name] {
+			for _, c := range s.Status.Score.Criteria {
+				k := [2]string{s.Spec.Score.ScorerRef.Name, c.Criterion}
+				if criteria[k] == nil {
+					criteria[k] = &model.ScoreCount{Criterion: c.Criterion}
+					order = append(order, k)
+				}
+				switch c.Verdict {
+				case factoryv1beta1.ScorePass:
+					criteria[k].Pass++
+				case factoryv1beta1.ScoreFail:
+					criteria[k].Fail++
+				default:
+					criteria[k].Unclear++
 				}
 			}
 		}
-		rate := model.NewRate(approved, int(vs.Finished))
-		vs.Approval = benchRate(rate)
-		rates = append(rates, model.VariantRate{Name: v.Name, Rate: rate})
-		if vs.Finished > 0 {
-			vs.MeanRounds = strconv.FormatFloat(float64(rounds)/float64(vs.Finished), 'f', 1, 64)
-		}
-		vs.MedianMinutes = int32(medianOf(minutes))
-		vs.MedianCostMilliUSD = int64(medianOf(costs))
-		for _, k := range order {
-			c := criteria[k]
-			vs.Criteria = append(vs.Criteria, factoryv1beta1.BenchmarkCriterionRate{Scorer: k[0], Criterion: k[1],
-				Rate: benchRate(model.NewRate(c.Pass, c.Pass+c.Fail)), Unclear: int32(c.Unclear)})
-		}
-		status.Variants = append(status.Variants, vs)
 	}
-	status.Comparison = model.CompareVariants(rates)
+	result := model.VariantResult{Name: variant, Approval: model.NewRate(approved, int(vs.Finished)),
+		Minutes: model.MedianInterval(minutes), CostMilliUSD: model.MedianInterval(costs),
+		Tokens: model.MedianInterval(tokens)}
+	vs.Approval = benchRate(result.Approval)
+	if vs.Finished > 0 {
+		vs.MeanRounds = strconv.FormatFloat(float64(rounds)/float64(vs.Finished), 'f', 1, 64)
+	}
+	vs.Minutes = benchMedian(result.Minutes)
+	vs.CostMilliUSD = benchMedian(result.CostMilliUSD)
+	vs.Tokens = benchMedian(result.Tokens)
+	// Kept from before the intervals, set from the same numbers.
+	vs.MedianMinutes = int32(result.Minutes.Median)
+	vs.MedianCostMilliUSD = int64(result.CostMilliUSD.Median)
+	for _, k := range order {
+		c := criteria[k]
+		rate := model.NewRate(c.Pass, c.Pass+c.Fail)
+		vs.Criteria = append(vs.Criteria, factoryv1beta1.BenchmarkCriterionRate{Scorer: k[0], Criterion: k[1],
+			Rate: benchRate(rate), Unclear: int32(c.Unclear)})
+		result.Criteria = append(result.Criteria, model.NamedRate{Name: fmt.Sprintf("%s %q", k[0], k[1]), Rate: rate})
+	}
+	for _, role := range model.BenchmarkRoles(runs) {
+		if len(vs.Roles) == maxBenchmarkRoles {
+			break
+		}
+		vs.Roles = append(vs.Roles, factoryv1beta1.BenchmarkRoleStatus{Role: role.Role, Agent: role.Agent,
+			Harness: role.Harness, Approach: role.Approach, Model: role.Model, Runs: int32(role.Runs),
+			FirstTurnTokens: benchMedian(role.FirstTurn), OverheadTokens: int64(math.Round(role.Overhead)),
+			Tokens: benchMedian(role.Tokens)})
+		result.FirstTurns = append(result.FirstTurns, model.RoleMedian{Role: role.Role, FirstTurn: role.FirstTurn})
+	}
+	return vs, result
+}
+
+// maxBenchmarkRoles is the most roles a variant's status holds.
+const maxBenchmarkRoles = 8
+
+// benchmarkRoleRun is a Task's run as BenchmarkRoles reads it.
+func benchmarkRoleRun(run factoryv1beta1.TaskAgentRun) model.BenchmarkRoleRun {
+	r := model.BenchmarkRoleRun{Role: run.Role, Agent: run.Agent, Harness: run.Harness, Approach: run.Approach,
+		Model: run.Model}
+	if c := run.Context; c != nil {
+		r.Context = &model.RunContext{FirstTurnTokens: c.FirstTurnTokens, PromptBytes: c.PromptBytes}
+	}
+	if run.Tokens != nil {
+		tk := tokenUsage(run.Tokens)
+		r.Tokens = &tk
+	}
+	return r
+}
+
+// tokenUsage is t as the model counts it.
+func tokenUsage(t *factoryv1beta1.TokenUsage) model.TokenUsage {
+	return model.TokenUsage{Input: t.Input, Output: t.Output, CacheRead: t.CacheRead, CacheWrite: t.CacheWrite,
+		LargestSession: t.LargestSession, RunsWithout: t.RunsWithout, SessionHandoffs: t.SessionHandoffs}
 }
 
 func benchRate(r model.Rate) factoryv1beta1.BenchmarkRate {
 	return factoryv1beta1.BenchmarkRate{Of: int32(r.N), Percent: int32(r.Percent), Low: int32(r.Low), High: int32(r.High)}
 }
 
-// medianOf is the median of values, 0 for none.
-func medianOf(values []float64) float64 {
-	if len(values) == 0 {
-		return 0
-	}
-	sorted := slices.Sorted(slices.Values(values))
-	mid := len(sorted) / 2
-	if len(sorted)%2 == 1 {
-		return sorted[mid]
-	}
-	return (sorted[mid-1] + sorted[mid]) / 2
+// benchMedian is m in whole units.
+func benchMedian(m model.MedianEstimate) factoryv1beta1.BenchmarkMedian {
+	return factoryv1beta1.BenchmarkMedian{Of: int32(m.N), Median: int64(math.Round(m.Median)),
+		Low: int64(math.Round(m.Low)), High: int64(math.Round(m.High))}
 }
 
 func (r *BenchmarkReconciler) pollInterval() time.Duration {

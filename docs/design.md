@@ -1544,10 +1544,21 @@ be judged by numbers the factory keeps itself.
   names (`scorerRefs`) judge every finished run, whatever their sample and
   selection, on `git diff <base> <head>`; once they have, the Benchmark
   closes the run's pull request and deletes its branch. Its status gives
-  each variant's approval rate, mean rounds, median minutes and cost, and
-  each Scorer criterion's pass rate, each rate with its 95% Wilson
-  interval, and says "no clear difference" rather than pick a winner while
-  the intervals overlap, which its page in the UI shows. Neither its runs
+  each variant's approval rate and each Scorer criterion's pass rate, each
+  with its 95% Wilson interval, its mean rounds, and its minutes, cost and
+  tokens a finished Task, each a median with a distribution-free 95%
+  interval from order statistics (`{median, low, high, of}`; below six
+  Tasks the whole range, which no comparison rests on). Per role
+  (implement, review, verify) it gives the Agent, harness, approach and
+  model most of the role's runs recorded, the median first turn with its
+  interval, about how much of it was the harness's own (the overhead), and
+  the median tokens a run. A variant that differs from another only in
+  `approach` is how a person weighs `lean` against `default`. Its
+  `comparison` names a variant ahead on approval or a criterion, or
+  faster, cheaper, leaner, or with a smaller first turn for a role, only
+  when the intervals part, medians from six finished Tasks a variant,
+  and says "no clear difference" while they overlap, which its page in
+  the UI shows. Neither its runs
   nor the judge runs alarm anyone: the Chat and the Needs-you list leave
   them out.
 - **Self-improvement files an issue, never a change.** With

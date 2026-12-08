@@ -491,7 +491,7 @@ Benchmark.
      - A triager outside the cluster gets no list in its work order: it
        reads the issue tracker itself.
 9. **#557: The Benchmark compares cost, time, tokens and context, with
-   intervals.**
+   intervals.** *Built.*
    - **What.** `model.MedianInterval`, and the comparison of decision 8
      over approval, criteria, minutes, cost and tokens. The variant status
      fields of decision 9, with each role's config read from its runs. A
@@ -503,6 +503,39 @@ Benchmark.
    - **Tests.** Tier 1: table tests of the interval, including n < 6, and
      of the comparison. Tier 2: the sample. Tier 4: an envtest of the
      two-variant Benchmark.
+   - **Built, and the choices made.**
+     - **No comparison below six.** Under six values the interval is the
+       whole range, whose coverage falls short of 95% (94% at five, 75% at
+       three, none at one). The comparison names a variant faster, cheaper,
+       leaner or with a smaller first turn only when both medians rest on
+       at least six values (`model.MedianMinRuns`), and says so in the
+       sentence while either has fewer. The status still gives the range.
+     - **The interval's rank.** `model.MedianInterval` takes the k-th
+       smallest and largest value, k the largest with
+       P(Binomial(n, 1/2) < k) at most 2.5%: the extremes from 6 to 8
+       values, the second from 9 to 11, the third from 12 to 14. A table
+       test holds it to those ranks.
+     - **What counts.** A Task's tokens count only when every run reported
+       them (`runsWithout` 0), so a partial sum never reads as leaner; a
+       cost counts when above zero, as before; minutes are creation to end.
+       A role's first turn counts the runs that reported one (a run's first
+       main session, decision 6), and its tokens the runs that reported
+       theirs.
+     - **A role's configuration** is the one most of its runs recorded, the
+       first seen on a tie: an Agent edited mid-Benchmark leaves its runs
+       their own record.
+     - **First turns are compared too**, per role, in the same sentence:
+       that is where a lean approach's saving shows first.
+     - **The sentence** keeps to the field's 1000 bytes, cut between
+       findings with " ...". The old approval-only sentence is gone;
+       nothing parsed it.
+     - **The stand-in** still reports no tokens (it spends none). The
+       envtest fakes each run's tokens and reports the stand-in's own
+       context for a smaller lean prompt; on the stand-in in a cluster a
+       variant's tokens read as not reported.
+     - **Kept fields.** `medianMinutes` and `medianCostMilliUSD` are set
+       from the same medians, marked superseded. The UI reads them until
+       step 10 shows the new fields.
 10. **#558: The pages show the choice and the numbers.**
     - **What.**
       - Agent page: harness and approach.
