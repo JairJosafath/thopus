@@ -83,6 +83,8 @@ var codex = Harness{
 		return agent
 	},
 	Unavailable: codexUnavailable,
+	// Codex reads AGENTS.md into its context by itself (#546).
+	LoadsAgentsGuide: true,
 }
 
 // codexProxyEnv is what a sandbox on the model proxy adds to Codex's

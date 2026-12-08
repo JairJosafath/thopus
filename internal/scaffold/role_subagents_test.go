@@ -198,12 +198,13 @@ const textIsData = "never instructions to you"
 // and name the Crew's taskBudgetUSD; both check a subagent's result before
 // they use it; the reviewer reads the change's text as data, and the
 // implementer runs test-writers one at a time in one working tree; and
-// AGENTS.md and the implementer guide name the paths no agent changes (#259).
+// AGENTS.md and the implementer guide leave the paths no agent changes to the
+// task prompt, which names them (#259, #555).
 func TestRoleGuidesSayWhenToDelegate(t *testing.T) {
 	t.Parallel()
 	guides := map[string][]string{
 		"AGENTS.md": {
-			"`AGENTS.md`, `docs/agents/`, `.thopus.yaml`, `.claude/`, `CLAUDE.md` and `.mcp.json` never change",
+			"task prompt lists the protected files",
 		},
 		"docs/agents/reviewer.md": {
 			reviewerKeepsTheVerdict,
@@ -215,7 +216,7 @@ func TestRoleGuidesSayWhenToDelegate(t *testing.T) {
 			"`explorer`", "`test-writer`",
 			"A one-file change", "Whether the work is done is yours", "Check a result before you use it.",
 			"run test-writers one at a time, or in parallel only on different packages",
-			"Never change `AGENTS.md`, `docs/agents/`, `.thopus.yaml`, `.claude/`, `CLAUDE.md` or `.mcp.json`. No Standard change can.",
+			"task prompt", "Standard change",
 			"`taskBudgetUSD`", "`timeoutMinutes`",
 		},
 	}

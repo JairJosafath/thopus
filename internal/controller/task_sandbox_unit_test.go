@@ -607,6 +607,55 @@ func TestBuildSandboxImplementEnv(t *testing.T) {
 	}
 }
 
+// A Unit whose repository's CI runs only the light check on a change, as its
+// Standard files were last rendered, tells the agent so; one that runs the
+// full check on every change, or hasn't been rendered BeforeRelease yet,
+// sends nothing (#555).
+func TestBuildSandboxChecksEnv(t *testing.T) {
+	t.Parallel()
+	scheme := runtime.NewScheme()
+	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name     string
+		standard *factoryv1beta1.UnitStandardStatus
+		want     string
+	}{
+		{"never rendered", nil, ""},
+		{"every change", &factoryv1beta1.UnitStandardStatus{Checks: factoryv1beta1.ChecksEveryChange}, ""},
+		{"before release", &factoryv1beta1.UnitStandardStatus{Checks: factoryv1beta1.ChecksBeforeRelease},
+			model.ChecksBeforeRelease},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "image-shrink")}
+			// The Unit asks for BeforeRelease in every case: only what CI runs counts.
+			unit.Spec.Checks = factoryv1beta1.ChecksBeforeRelease
+			unit.Status.Standard = tc.standard
+			sandbox, err := buildSandbox(sandboxRun{
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1, Branch: "task/add-crop"},
+				unit:   unit,
+				agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+				name:   "add-crop-r1-implement", role: model.RoleImplementer, gitSecret: "image-shrink-agent-git",
+			}, scheme, time.Now())
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := ""
+			for _, e := range podOf(t, sandbox).Containers[0].Env {
+				if e.Name == agentrunner.EnvChecks {
+					got = e.Value
+				}
+			}
+			if got != tc.want {
+				t.Errorf("%s = %q, want %q", agentrunner.EnvChecks, got, tc.want)
+			}
+		})
+	}
+}
+
 // The Go package registry comes from the GitProvider's URL and owner, in
 // cluster or not, and goes to thopus-agent; the go command asks only thopus-agent's
 // loopback proxy, never a list with the public proxy after the registry, which

@@ -59,6 +59,10 @@ type Harness struct {
 	// service, not the agent, can't go on, and when it is back, if it said.
 	// Such a run costs no round. Nil: never.
 	Unavailable func(output string, now time.Time) (bool, time.Time)
+	// LoadsAgentsGuide means the harness puts the repository's AGENTS.md in
+	// its context by itself, so a prompt says it is loaded instead of asking
+	// for the read (#555).
+	LoadsAgentsGuide bool
 }
 
 // harnesses is every harness, the default first. A new one is an entry

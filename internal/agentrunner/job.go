@@ -169,6 +169,10 @@ const (
 	// issue with, a JSON array of {"number", "title", "closed"}
 	// (model.TriageOthers): a "duplicate" names one of them.
 	EnvIssues = "THOPUS_ISSUES"
+	// EnvChecks is the Unit's checks setting as CI applies it,
+	// model.ChecksBeforeRelease when CI runs only the light check on a
+	// change; unset when CI runs the full check on every change (#555).
+	EnvChecks = "THOPUS_CHECKS"
 )
 
 // TestEnvironment is a test environment a run leased, as the prompt names it.
@@ -226,6 +230,9 @@ type Job struct {
 	MovedFrom string
 	// Resumed is true when the Task resumes after its Standard change merged.
 	Resumed bool
+	// ChecksBeforeRelease means CI runs only the light check on a change and
+	// the full check before a release (EnvChecks): the prompts say so.
+	ChecksBeforeRelease bool
 	// Issue is the issue the goal comes from; 0 for a written goal.
 	Issue int
 	// SpecPath is a Spec Task's spec file: the implement run writes the spec
@@ -371,6 +378,10 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 			return Job{}, fmt.Errorf("%s=%q is not true or false", EnvResumed, resumed)
 		}
 	}
+	var err error
+	if job.ChecksBeforeRelease, err = parseChecks(getenv(EnvChecks)); err != nil {
+		return Job{}, err
+	}
 	if job.Harness == "" {
 		job.Harness = harnesses[0].Name
 	}
@@ -506,4 +517,15 @@ func splitList(s string) []string {
 		}
 	}
 	return out
+}
+
+// parseChecks reads EnvChecks: whether CI runs only the light check on a change.
+func parseChecks(checks string) (bool, error) {
+	switch checks {
+	case "":
+		return false, nil
+	case model.ChecksBeforeRelease:
+		return true, nil
+	}
+	return false, fmt.Errorf("%s=%q: want %q or nothing", EnvChecks, checks, model.ChecksBeforeRelease)
 }

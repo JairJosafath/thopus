@@ -37,9 +37,8 @@ checks your work against `docs/agents/reviewer.md`, so read that too.
   help text in `src/cli.ts`, and a `CHANGELOG.md` entry under "Unreleased".{{ else }}`README.md` (settings, commands), the setting and command
   descriptions in `package.json`, and a `CHANGELOG.md` entry under "Unreleased".{{ end }}
 - **`make check` green before every commit.** When a rule fires, fix the code.
-- **Protected files** (the Standard's and the platform's, listed in
-  `AGENTS.md`) change only through a Standard change, below. The Git host
-  refuses them in a normal pull request.
+- **Protected files** are your task prompt's to list, with how one changes:
+  see *Standard changes* below.
 
 ## Subagents
 
@@ -68,39 +67,14 @@ it and reports how it fails; it changes test files only.
   run in your sandbox, under its fence and its `timeoutMinutes`: no more
   network and no more time than you have.
 
-## When CI runs the full check
-
-The Unit's owner chooses it (its `checks` setting). When
-`{{ .CI.Dir }}workflows/check.yaml` has a `full` job, the choice is `BeforeRelease`:
-CI runs only `make check-light` (lint and the type or vet checks; no
-tests) on your pull request and on `main`, so your own `make check` before every
-commit is the only full check your change gets until a release. The full
-`make check` runs on a push to `release-check/vX.Y.Z` at the commit a release
-will be tagged at, and a release is tagged only once that `full` job passes. If
-you are asked to tag a release by hand, push that branch at the commit first,
-wait for `check / full (push)` to pass, then tag the commit and delete the
-branch; never tag a commit whose `full` job failed. Without a `full` job, CI runs
-`make check` on every change.
-
 ## Standard changes
 
-If the issue truly needs a change to a protected file, make it in the same
-work. The factory moves that edit to a proposal branch and files a separate
-Task that reviews and merges it. Then:
-
-- The protected change merges first, so it must work on `main` without the
-  rest of your work. Never have it call a file only your branch has; use a hook
-  that does nothing until the rest lands, such as a `Makefile` target that calls
-  `npm run dist --if-present`, or an npm script that runs an optional step only
-  when it exists.
-- The rest of your work merges after it and may rely on it.
-- End your summary with a line: `Standard change: <why the issue needs it>`.
-- Never change `AGENTS.md`, `docs/agents/`, `.thopus.yaml`, `.claude/`,
-  `CLAUDE.md` or `.mcp.json`. No Standard change can.
-- When your own Task is the Standard change, change the paths the issue names.
-  Change another file only where `make check` fails without it, such as a test
-  that checks what those paths produce; change no other protected file, and do
-  not propose another Standard change.
+Your task prompt lists the protected files and says how a change one of
+them needs is made, what a Standard change may do, and what CI runs on your
+change; it wins over this guide. In this stack, the hook a protected change
+calls until the rest of your work lands is a `Makefile` target that calls
+`npm run dist --if-present`, or an npm script that runs an optional step
+only when it exists.
 
 {{ if eq .Framework "react-vite" -}}
 ## TypeScript and React notes

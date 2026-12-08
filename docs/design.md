@@ -717,6 +717,22 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   criterion and may name up to three follow-ups, filed `status/proposed` in
   the *Later* milestone, and sorts its blocking findings into `introduced`
   and `holes` (above).
+- **The prompt alone states the factory's rules** (#555): how a protected
+  file changes, what a Standard change may do, what CI runs on a change and
+  how a reviewer sorts its findings live in `internal/model`'s prompt rules,
+  and the Standards' `AGENTS.md` and role guides refer to the prompt
+  instead of restating them, with only their stack's part (the hook a
+  protected change calls until the rest lands). A test renders every
+  Standard and fails on eight words in a row of a rule. The prompt says
+  what CI runs from the Unit's checks as its repository's CI applies them
+  (`status.standard.checks`, sent as `THOPUS_CHECKS`): under `BeforeRelease`
+  the implementer's own run is the change's only full check until a release.
+  Each prompt names the style files `AGENTS.md`'s *Style guides* section
+  lists on the base branch, its language's, its framework's and
+  `principles.md`, never all of `docs/style/`. Under a harness that loads
+  `AGENTS.md` by itself (Codex), the prompt says it is loaded instead of
+  asking for the read. aws-standard still states its rules for a person
+  working without the operator, marked as such.
 - **Context comes from the model:** the Unit itself, the Units it uses
   (`spec.uses`, saying which it bundles), read-only clones of their
   repositories, and `docs/project-notes.md`, the project's own word to its
