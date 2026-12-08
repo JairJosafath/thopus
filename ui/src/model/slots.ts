@@ -1,8 +1,16 @@
-// The agent slots' caption: how many agents work at once, and why that many (#123).
+// The agent slots' caption: how many agents work at once, and why that many
+// (#123). In words outside Advanced mode (#571); with it, the sandboxes and
+// the nodes they may run on.
 
 import type { AgentSlots } from '../k8s/health'
 
-export function slotsCaption(agents?: AgentSlots): string {
+export function slotsCaption(agents?: AgentSlots, advanced = true): string {
+  if (!advanced) {
+    if (!agents) return 'At most … agents work at a time.'
+    if (agents.unlimited) return 'No limit is set: every agent starts as soon as the factory has room for it.'
+    const n = agents.maxSandboxes
+    return `At most ${n === 1 ? '1 agent works' : `${n} agents work`} at a time; others wait their turn, longest waiter first.`
+  }
   if (!agents) return 'The operator runs at most … agent sandboxes at a time.'
   if (agents.unlimited)
     return 'The operator sets no limit on agent sandboxes: every Task gets one, where the cluster has room.'

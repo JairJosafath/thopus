@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ComponentHealth, FactoryHealth, NodeHealth } from '../k8s/health'
-import {
-  conditionLabel,
-  drawable,
-  healthHeadline,
-  hourPath,
-  HOUR_MS,
-  nodesUsage,
-  rangeText,
-  usageTone,
-} from './factoryHealth'
+import type { NodeHealth } from '../k8s/health'
+import { conditionLabel, drawable, hourPath, HOUR_MS, nodesUsage, rangeText, usageTone } from './factoryHealth'
 
 const GiB = 2 ** 30
 
@@ -22,23 +13,6 @@ function node(name: string, over: Partial<NodeHealth> = {}): NodeHealth {
     memoryAllocatableBytes: 32 * GiB,
     cpuMilli: 2000,
     memoryBytes: 8 * GiB,
-    ...over,
-  }
-}
-
-function part(name: string, state: ComponentHealth['state']): ComponentHealth {
-  return { key: name, name, role: '', namespace: 'ns', optional: false, state, pods: [] }
-}
-
-function health(over: Partial<FactoryHealth> = {}): FactoryHealth {
-  return {
-    generatedAt: '2026-12-06T00:00:00Z',
-    state: 'ok',
-    metrics: true,
-    nodes: [node('node-a')],
-    components: [part('Operator', 'ok')],
-    agents: { maxSandboxes: 4, sandboxes: [] },
-    errors: [],
     ...over,
   }
 }
@@ -61,64 +35,6 @@ describe('conditionLabel', () => {
     ['PIDPressure', 'PID pressure'],
     ['NetworkUnavailable', 'Network unavailable'],
   ])('%s is %s', (type, label) => expect(conditionLabel(type)).toBe(label))
-})
-
-describe('healthHeadline: the worst state, not the best (R-041, #492)', () => {
-  it.each<[string, FactoryHealth | undefined, boolean, string, string]>([
-    ['not loaded', undefined, false, 'unknown', 'Checking…'],
-    ['all well', health(), true, 'ok', 'All parts healthy'],
-    [
-      'a node under memory pressure, though the state says ok',
-      health({ nodes: [node('node-a', { pressure: ['MemoryPressure'] })] }),
-      true,
-      'waiting',
-      '1 warning · node-a memory pressure',
-    ],
-    [
-      'a node at 88% memory',
-      health({ nodes: [node('node-a', { memoryBytes: 0.88 * 32 * GiB })] }),
-      true,
-      'waiting',
-      '1 warning · node-a memory at 88%',
-    ],
-    [
-      'a node at 96% CPU fails',
-      health({ nodes: [node('node-a', { cpuMilli: 7700 })] }),
-      true,
-      'error',
-      '1 failing · node-a CPU at 96%',
-    ],
-    [
-      'a part down outranks a degraded one, which is not counted with it',
-      health({ components: [part('Gitea', 'degraded'), part('Operator', 'down')] }),
-      true,
-      'error',
-      '1 failing · Operator down',
-    ],
-    [
-      'two warnings',
-      health({ components: [part('CI runner', 'degraded')], nodes: [node('b', { pressure: ['DiskPressure'] })] }),
-      true,
-      'waiting',
-      '2 warnings · CI runner degraded',
-    ],
-    [
-      'a node not ready',
-      health({ nodes: [node('node-c', { ready: false })] }),
-      true,
-      'error',
-      '1 failing · node-c not ready',
-    ],
-    [
-      'an absent optional part is not a warning',
-      health({ components: [part('Release runner', 'absent')] }),
-      true,
-      'ok',
-      'All parts healthy',
-    ],
-    ['the server says degraded and names nothing', health({ state: 'degraded' }), true, 'waiting', 'Degraded'],
-    ['unknown', health({ state: 'unknown' }), true, 'unknown', 'Not known'],
-  ])('%s', (_, h, loaded, tone, text) => expect(healthHeadline(h, loaded)).toEqual({ tone, text }))
 })
 
 describe('nodesUsage', () => {

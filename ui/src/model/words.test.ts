@@ -9,6 +9,8 @@ describe('the words table (#567)', () => {
     ['Problem', 2, 'apps'],
     ['Unit', 1, 'part'],
     ['Unit', 0, 'parts'],
+    ['Crew', 1, 'crew'],
+    ['Agent', 2, 'agents'],
   ] as const)('calls %s ×%d "%s"', (kind, n, word) => {
     expect(kindWord(kind, n)).toBe(word)
   })

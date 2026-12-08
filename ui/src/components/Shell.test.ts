@@ -12,6 +12,7 @@ import { emptyFactory, type Connection } from '../k8s/sources'
 import type { Chat } from '../k8s/types'
 import type { UrlState } from '../lib/hooks'
 import { PREF_KEYS, resetPrefsForTest } from '../lib/prefs'
+import { redirectArea } from '../model/areas'
 import { paletteActions, paletteItems } from '../model/search'
 import { Shell, type ShellProps } from './Shell'
 
@@ -47,7 +48,7 @@ const chat: Chat = {
 const project = { metadata: { name: 'webshop', namespace: 'webshop' }, spec: { displayName: 'Webshop' } }
 
 function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellProps {
-  const area = url.area ?? 'needs'
+  const area = redirectArea(url.area ?? 'needs').area
   return {
     url: { demo: false, ...url },
     area,
@@ -64,8 +65,9 @@ function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellPro
       overview: createElement('h1', null, 'Overview'),
       loop: createElement('h1', null, 'Loop'),
       problems: createElement('h1', null, 'Problems'),
-      work: createElement('h1', null, 'Work'),
-      factory: createElement('h1', null, 'Factory'),
+      health: createElement('h1', null, 'Health'),
+      agents: createElement('h1', null, 'Agents & models'),
+      cost: createElement('h1', null, 'Cost & performance'),
     },
     paletteItems: paletteItems({
       projects: [project] as never,
@@ -101,12 +103,21 @@ async function key(k: string, init: KeyboardEventInit = {}, target: Element = do
 
 describe('the sidebar', () => {
   it('lists the areas in their groups, the current one marked, with the Needs you count in its name', async () => {
-    const html = await render(props({ area: 'work' }))
+    const html = await render(props({ area: 'agents' }))
     const nav = html.querySelector('nav[aria-label="Areas"]')!
     const links = [...nav.querySelectorAll('a')].map((a) => a.textContent)
-    expect(links).toEqual(['Needs you, 3 waiting', 'Overview', 'Loop', 'Problems', 'Work', 'Factory', 'About'])
+    expect(links).toEqual([
+      'Needs you, 3 waiting',
+      'Overview',
+      'Loop',
+      'Problems',
+      'Health',
+      'Agents & models',
+      'Cost & performance',
+      'About',
+    ])
     expect([...nav.querySelectorAll('.nav-group-label')].map((g) => g.textContent)).toEqual(['Build', 'Operate'])
-    expect(nav.querySelector('[aria-current="page"]')!.textContent).toBe('Work')
+    expect(nav.querySelector('[aria-current="page"]')!.textContent).toBe('Agents & models')
     expect(button('Settings')).toBeDefined()
     expect(html.querySelector('.sidebar-foot')!.textContent).toContain('UI 1.4.0 · operator 1.4.0')
     // Figma's foot: a dot and the short line; the whole line stays for screen readers.
@@ -115,7 +126,7 @@ describe('the sidebar', () => {
   })
 
   it('opens Search or jump from the sidebar, under the project switcher (Figma 9:296)', async () => {
-    const html = await render(props({ area: 'work' }))
+    const html = await render(props({ area: 'agents' }))
     const search = html.querySelector<HTMLButtonElement>('.sidebar .sidebar-search')!
     expect(search.getAttribute('aria-label')).toMatch(/^Search or jump (⌘K|Ctrl K)$/)
     expect(search.compareDocumentPosition(html.querySelector('nav[aria-label="Areas"]')!)).toBe(
@@ -126,25 +137,27 @@ describe('the sidebar', () => {
   })
 
   it('folds to its icons and remembers it in this browser', async () => {
-    const html = await render(props({ area: 'work' }))
+    const html = await render(props({ area: 'agents' }))
     expect(html.querySelector('.shell')!.classList.contains('sidebar-collapsed')).toBe(false)
     await act(async () => button('Collapse the sidebar')!.click())
     expect(html.querySelector('.shell')!.classList.contains('sidebar-collapsed')).toBe(true)
     expect(localStorage.getItem(PREF_KEYS.sidebar)).toBe('collapsed')
     // The names stay, for screen readers and the tooltips.
-    expect(html.querySelector('nav[aria-label="Areas"] a[title="Work"]')!.textContent).toBe('Work')
+    expect(html.querySelector('nav[aria-label="Areas"] a[title="Agents & models"]')!.textContent).toBe(
+      'Agents & models',
+    )
 
     // Another visit in the same browser opens it folded.
     await act(async () => root!.unmount())
     resetPrefsForTest()
-    const again = await render(props({ area: 'work' }))
+    const again = await render(props({ area: 'agents' }))
     expect(again.querySelector('.shell')!.classList.contains('sidebar-collapsed')).toBe(true)
     await act(async () => button('Expand the sidebar')!.click())
     expect(localStorage.getItem(PREF_KEYS.sidebar)).toBe('expanded')
   })
 
   it('goes to an area on a plain click, closing any object', async () => {
-    const p = props({ area: 'work', ns: 'webshop', kind: 'Task', name: 'orders-api-21' })
+    const p = props({ area: 'agents', ns: 'webshop', kind: 'Task', name: 'orders-api-21' })
     const html = await render(p)
     const loop = [...html.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Areas"] a')].find(
       (a) => a.textContent === 'Loop',
@@ -195,7 +208,7 @@ describe('the roles (#567)', () => {
 
     resetPrefsForTest()
     localStorage.setItem(PREF_KEYS.role, 'operator')
-    const operator = await render(props({ area: 'work', tab: 'time' }))
+    const operator = await render(props({ area: 'cost' }))
     expect(navLinks(operator)).toEqual(['Health', 'Agents & models', 'Cost & performance', 'About'])
     expect(operator.querySelector('nav[aria-label="Areas"] [aria-current="page"]')!.textContent).toBe(
       'Cost & performance',
@@ -204,8 +217,8 @@ describe('the roles (#567)', () => {
     const agents = [...operator.querySelectorAll('nav[aria-label="Areas"] a')].find(
       (a) => a.textContent === 'Agents & models',
     )!
-    expect(agents.getAttribute('href')).toContain('area=work')
-    expect(agents.getAttribute('href')).toContain('tab=crews')
+    expect(agents.getAttribute('href')).toContain('area=agents')
+    expect(agents.getAttribute('href')).not.toContain('tab=')
     await act(async () => root!.unmount())
 
     resetPrefsForTest()
@@ -232,7 +245,7 @@ describe('the roles (#567)', () => {
     await act(async () => operator.click())
     expect(localStorage.getItem(PREF_KEYS.role)).toBe('operator')
     expect(document.documentElement.getAttribute('data-role')).toBe('operator')
-    expect(p.setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'factory', tab: undefined }))
+    expect(p.setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'health', tab: undefined }))
     expect(navLinks(html)).toEqual(['Health', 'Agents & models', 'Cost & performance', 'About'])
   })
 
@@ -241,7 +254,16 @@ describe('the roles (#567)', () => {
     const html = await render(p)
     const question = () => html.querySelector('.role-question')
     expect(question()).not.toBeNull()
-    expect(navLinks(html)).toEqual(['Needs you', 'Overview', 'Loop', 'Problems', 'Work', 'Factory', 'About'])
+    expect(navLinks(html)).toEqual([
+      'Needs you',
+      'Overview',
+      'Loop',
+      'Problems',
+      'Health',
+      'Agents & models',
+      'Cost & performance',
+      'About',
+    ])
     expect([...question()!.querySelectorAll('.role-choice-name')].map((n) => n.textContent)).toEqual([
       'Idea owner',
       'Approver',
@@ -272,7 +294,7 @@ describe('the roles (#567)', () => {
 
   it('hides Advanced ▸ Kubernetes while Advanced mode is off, and shows it once it is on', async () => {
     localStorage.setItem(PREF_KEYS.role, 'operator')
-    const html = await render(props({ area: 'factory' }))
+    const html = await render(props({ area: 'health' }))
     expect(navLinks(html)).not.toContain('Kubernetes')
     expect([...html.querySelectorAll('.nav-group-label')].map((g) => g.textContent)).not.toContain('Advanced')
 
@@ -347,7 +369,7 @@ describe('the top bar', () => {
 
 describe('Search or jump', () => {
   it('opens on Ctrl+K, finds an object by name and goes to it on Enter', async () => {
-    const p = props({ area: 'work' })
+    const p = props({ area: 'agents' })
     await render(p)
     await key('k', { ctrlKey: true }, document.body)
     const input = document.querySelector<HTMLInputElement>('input[role="combobox"]')!
@@ -366,7 +388,7 @@ describe('Search or jump', () => {
   })
 
   it('moves with the arrow keys and closes on Esc', async () => {
-    const p = props({ area: 'work' })
+    const p = props({ area: 'agents' })
     await render(p)
     await key('k', { metaKey: true }, document.body)
     const input = document.querySelector<HTMLInputElement>('input[role="combobox"]')!
@@ -396,7 +418,7 @@ describe('Search or jump', () => {
   }
   const groupLabels = () => [...document.querySelectorAll('.palette-group-label')].map((g) => g.textContent)
   const optionTexts = () => [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent)
-  const twoProjects = (area: 'problems' | 'work', more: Partial<ShellProps> = {}) =>
+  const twoProjects = (area: 'problems' | 'agents', more: Partial<ShellProps> = {}) =>
     props(
       { area },
       {
@@ -419,7 +441,7 @@ describe('Search or jump', () => {
     )
 
   it('shows what it finds in groups, the query marked and an object’s status (#494)', async () => {
-    await render(twoProjects('work'))
+    await render(twoProjects('agents'))
     await key('k', { ctrlKey: true }, document.body)
     expect(groupLabels()).toEqual(['Areas', 'Projects', 'Objects', 'Actions'])
     await type('api')
@@ -453,7 +475,7 @@ describe('Search or jump', () => {
   })
 
   it('has no scope across projects, and says so when nothing matches (#494)', async () => {
-    await render(twoProjects('work'))
+    await render(twoProjects('agents'))
     await key('k', { ctrlKey: true }, document.body)
     expect(document.querySelector('.palette-scope')).toBeNull()
     await type('zzzz')
@@ -461,7 +483,7 @@ describe('Search or jump', () => {
   })
 
   it('shows skeleton rows while the objects load, the areas at once (#494)', async () => {
-    await render(twoProjects('work', { paletteLoading: true }))
+    await render(twoProjects('agents', { paletteLoading: true }))
     await key('k', { ctrlKey: true }, document.body)
     await type('zzzz')
     expect(document.querySelectorAll('.palette-skeleton-row')).toHaveLength(3)
@@ -486,7 +508,7 @@ describe('Search or jump', () => {
   })
 
   it('opens on / outside a field, and not while typing in one', async () => {
-    const html = await render(props({ area: 'work' }))
+    const html = await render(props({ area: 'agents' }))
     const field = document.createElement('input')
     html.append(field)
     await key('/', {}, field)
@@ -497,7 +519,7 @@ describe('Search or jump', () => {
 })
 
 describe('an object', () => {
-  const task = { area: 'work' as const, ns: 'webshop', kind: 'Task', name: 'orders-api-21' }
+  const task = { area: 'agents' as const, ns: 'webshop', kind: 'Task', name: 'orders-api-21' }
   const page = createElement('h1', null, 'Task orders-api-21')
 
   it('opens in the drawer over the area, which stays on screen and current', async () => {
@@ -505,8 +527,8 @@ describe('an object', () => {
     const drawer = document.querySelector('.drawer')!
     expect(drawer.getAttribute('aria-label')).toBe('Task orders-api-21')
     expect(drawer.textContent).toContain('Task orders-api-21')
-    expect(html.querySelector('main')!.textContent).toBe('Work')
-    expect(html.querySelector('nav[aria-label="Areas"] [aria-current="page"]')!.textContent).toBe('Work')
+    expect(html.querySelector('main')!.textContent).toBe('Agents & models')
+    expect(html.querySelector('nav[aria-label="Areas"] [aria-current="page"]')!.textContent).toBe('Agents & models')
     expect(drawer.querySelector<HTMLAnchorElement>('a.drawer-full')!.getAttribute('href')).toContain('full=1')
   })
 
@@ -522,10 +544,10 @@ describe('an object', () => {
     expect(document.querySelector('.drawer')).toBeNull()
     expect(html.querySelector('main')!.textContent).toBe('Task orders-api-21')
     const crumbs = html.querySelector('.topbar-crumbs')!
-    expect(crumbs.querySelector('a')!.textContent).toBe('Work')
+    expect(crumbs.querySelector('a')!.textContent).toBe('Agents & models')
     expect(crumbs.querySelector('[aria-current="page"]')!.textContent).toBe('Task orders-api-21')
-    await rerender(props({ area: 'work' }))
-    expect(html.querySelector('main')!.textContent).toBe('Work')
+    await rerender(props({ area: 'agents' }))
+    expect(html.querySelector('main')!.textContent).toBe('Agents & models')
   })
 })
 

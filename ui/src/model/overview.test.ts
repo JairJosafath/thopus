@@ -17,7 +17,7 @@ function need(key: string, namespace: string, since?: string): Need {
     reason: '',
     message: '',
     since,
-    place: { label: '', to: { area: 'work' } },
+    place: { label: '', to: { area: 'agents' } },
     links: [],
   }
 }

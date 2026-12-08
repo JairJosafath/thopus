@@ -180,7 +180,7 @@ export function LoopRail({
 
 function Stage({ stage, setUrl }: { stage: LoopStage; setUrl: (next: Partial<UrlState>) => void }) {
   const monitor = stage.key === 'monitor'
-  const work = { ...PLACE_ONLY, area: 'work' as const, tab: undefined }
+  const work = { ...PLACE_ONLY, area: 'agents' as const, tab: 'work' }
   return (
     <section
       id="loop-stage"
@@ -210,7 +210,7 @@ function Stage({ stage, setUrl }: { stage: LoopStage; setUrl: (next: Partial<Url
               setUrl(work)
             }}
           >
-            Open in Work
+            Open the work in progress
           </ButtonLink>
         ) : null}
       </div>

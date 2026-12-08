@@ -327,8 +327,8 @@ function deployNeeds(c: Unit, place: Need['place']): Need[] {
 function taskNeeds(task: Task, input: NeedsInput): Need[] {
   const ns = task.metadata.namespace ?? ''
   const place = placeOf('Task', ns, task.metadata.name, {
-    label: 'Open it in Work',
-    to: { area: 'work' },
+    label: 'Open the work in progress',
+    to: { area: 'agents' },
   })
   const s = task.status
   if (s?.phase === 'Blocked') {
@@ -378,7 +378,7 @@ function taskNeeds(task: Task, input: NeedsInput): Need[] {
 
 function crewNeeds(crew: Crew, units: Unit[]): Need[] {
   const ns = crew.metadata.namespace ?? ''
-  const place = placeOf('Crew', ns, crew.metadata.name, { label: 'Open Work', to: { area: 'work' } })
+  const place = placeOf('Crew', ns, crew.metadata.name, { label: 'Open the crews', to: { area: 'agents' } })
   const items: Need[] = []
   const released = findCondition(crew.status?.conditions, 'Released')
   if (released?.status === 'False' && RELEASE_HELD_BY_PERSON.includes(released.reason ?? '')) {

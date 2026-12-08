@@ -6,7 +6,10 @@ const base: UrlState = { demo: false }
 describe('parseUrl', () => {
   it.each<[string, string, UrlState]>([
     ['nothing: the shell picks the area', '', base],
-    ['an area', '?area=factory', { ...base, area: 'factory' }],
+    ['an area', '?area=health', { ...base, area: 'health' }],
+    // The Factory and Work areas' addresses open the operator's homes that replaced them (#571).
+    ['the Factory area (#571)', '?area=factory', { ...base, area: 'health' }],
+    ['Work’s Time & tokens (#571)', '?area=work&tab=time', { ...base, area: 'cost' }],
     ['an unknown area', '?area=nowhere', base],
     ['an object page', '?ns=shop&kind=Task&name=api-7', { ...base, ns: 'shop', kind: 'Task', name: 'api-7' }],
     ['demo mode', '?demo=1', { ...base, demo: true }],
@@ -23,29 +26,30 @@ describe('parseUrl', () => {
       '?ns=shop&kind=Problem&name=webshop&otab=context&node=unit:orders-api',
       { ...base, ns: 'shop', kind: 'Problem', name: 'webshop', otab: 'context', node: 'unit:orders-api' },
     ],
-    ['the factory view', '?view=factory', { ...base, area: 'work' }],
+    ['the factory view', '?view=factory', { ...base, area: 'agents', tab: 'work' }],
     [
       'a Task in the factory view',
       '?view=factory&task=shop/api-7',
-      { ...base, area: 'work', ns: 'shop', kind: 'Task', name: 'api-7' },
+      { ...base, area: 'agents', tab: 'work', ns: 'shop', kind: 'Task', name: 'api-7' },
     ],
-    ['a Task that names no namespace', '?view=factory&task=api-7', { ...base, area: 'work' }],
+    ['a Task that names no namespace', '?view=factory&task=api-7', { ...base, area: 'agents', tab: 'work' }],
     [
       'a Task beside an object',
       '?view=factory&task=shop/api-7&kind=Crew&name=api',
-      { ...base, area: 'work', kind: 'Crew', name: 'api' },
+      { ...base, area: 'agents', tab: 'work', kind: 'Crew', name: 'api' },
     ],
     ['the shell switch, gone', '?shell=next', base],
-    ['the shell switch with an area', '?shell=next&area=work', { ...base, area: 'work' }],
+    ['the shell switch with an area', '?shell=next&area=work', { ...base, area: 'agents', tab: 'work' }],
     ['an area beside an old view', '?area=problems&view=factory', { ...base, area: 'problems' }],
-    ['an area beside the containers', '?area=work&view=containers', { ...base, area: 'work' }],
+    ['an area beside the containers', '?area=work&view=containers', { ...base, area: 'agents', tab: 'work' }],
     // The shell's drawer and tabs (docs/plans/done/ui-shell.md).
     [
       "an object's full page",
       '?area=work&ns=shop&kind=Task&name=api-7&full=1',
-      { ...base, area: 'work', ns: 'shop', kind: 'Task', name: 'api-7', full: true },
+      { ...base, area: 'agents', tab: 'work', ns: 'shop', kind: 'Task', name: 'api-7', full: true },
     ],
-    ["an area's tab", '?area=work&tab=crews', { ...base, area: 'work', tab: 'crews' }],
+    ["an area's tab", '?area=agents&tab=crews', { ...base, area: 'agents', tab: 'crews' }],
+    ["an old area's tab (#571)", '?area=work&tab=crews', { ...base, area: 'agents', tab: 'crews' }],
   ])('reads %s', (_, search, want) => {
     expect(parseUrl(search)).toEqual(want)
   })
@@ -61,8 +65,12 @@ describe('hrefFor', () => {
     ['?view=context', '/?area=problems'],
     ['?view=containers&system=core', '/?area=problems'],
     ['?area=story', '/?area=problems'],
-    ['?view=factory', '/?area=work'],
-    ['?view=factory&task=shop/api-7', '/?area=work&ns=shop&kind=Task&name=api-7'],
+    ['?view=factory', '/?area=agents&tab=work'],
+    ['?view=factory&task=shop/api-7', '/?area=agents&tab=work&ns=shop&kind=Task&name=api-7'],
+    // #571: the old Factory and Work addresses are rewritten to the homes that replaced them.
+    ['?area=factory', '/?area=health'],
+    ['?area=work', '/?area=agents&tab=work'],
+    ['?area=work&tab=time', '/?area=cost'],
     ['?demo=1&project=shop', '/?demo=1&area=problems&project=shop'],
   ])('writes %s as %s', (search, want) => {
     at(search)
@@ -71,31 +79,33 @@ describe('hrefFor', () => {
 
   it('never writes the shell switch or a selected Task', () => {
     at('?shell=next&area=work&task=shop/api-7')
-    expect(hrefFor({ area: 'factory' })).toBe('/?area=factory')
+    expect(hrefFor({ area: 'factory' })).toBe('/?area=health')
   })
 
   it("writes an object's full page and an area's tab, and full only beside an object", () => {
-    at('?area=work&tab=crews')
+    at('?area=agents&tab=crews')
     expect(hrefFor({ ns: 'shop', kind: 'Task', name: 'api-7' })).toBe(
-      '/?area=work&tab=crews&ns=shop&kind=Task&name=api-7',
+      '/?area=agents&tab=crews&ns=shop&kind=Task&name=api-7',
     )
     expect(hrefFor({ ns: 'shop', kind: 'Task', name: 'api-7', full: true })).toBe(
-      '/?area=work&tab=crews&ns=shop&kind=Task&name=api-7&full=1',
+      '/?area=agents&tab=crews&ns=shop&kind=Task&name=api-7&full=1',
     )
-    expect(hrefFor({ full: true })).toBe('/?area=work&tab=crews')
+    expect(hrefFor({ full: true })).toBe('/?area=agents&tab=crews')
   })
 
   // The object page's tabs (docs/plans/done/ui-shell.md, step 2) have their own parameter beside the area's tab=.
   it("keeps the object page's tab as otab=, only beside its object", () => {
-    at('?area=work&tab=crews&ns=shop&kind=Task&name=api-7')
-    expect(hrefFor({ otab: 'activity' })).toBe('/?area=work&tab=crews&ns=shop&kind=Task&name=api-7&otab=activity')
-    at('?area=work&tab=crews&ns=shop&kind=Task&name=api-7&otab=activity')
-    expect(hrefFor({ full: true })).toBe('/?area=work&tab=crews&ns=shop&kind=Task&name=api-7&full=1&otab=activity')
+    at('?area=agents&tab=crews&ns=shop&kind=Task&name=api-7')
+    expect(hrefFor({ otab: 'activity' })).toBe('/?area=agents&tab=crews&ns=shop&kind=Task&name=api-7&otab=activity')
+    at('?area=agents&tab=crews&ns=shop&kind=Task&name=api-7&otab=activity')
+    expect(hrefFor({ full: true })).toBe('/?area=agents&tab=crews&ns=shop&kind=Task&name=api-7&full=1&otab=activity')
     // Closing the object drops its tab; another object opens on its first.
-    expect(hrefFor({ ns: undefined, kind: undefined, name: undefined })).toBe('/?area=work&tab=crews')
-    expect(hrefFor({ ns: 'shop', kind: 'Crew', name: 'api' })).toBe('/?area=work&tab=crews&ns=shop&kind=Crew&name=api')
+    expect(hrefFor({ ns: undefined, kind: undefined, name: undefined })).toBe('/?area=agents&tab=crews')
+    expect(hrefFor({ ns: 'shop', kind: 'Crew', name: 'api' })).toBe(
+      '/?area=agents&tab=crews&ns=shop&kind=Crew&name=api',
+    )
     expect(hrefFor({ ns: 'shop', kind: 'Crew', name: 'api', otab: 'related' })).toBe(
-      '/?area=work&tab=crews&ns=shop&kind=Crew&name=api&otab=related',
+      '/?area=agents&tab=crews&ns=shop&kind=Crew&name=api&otab=related',
     )
   })
 

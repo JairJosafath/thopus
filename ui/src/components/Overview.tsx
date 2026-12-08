@@ -195,7 +195,7 @@ function WaitingStrip({ items, loaded, go }: { items: Need[]; loaded: boolean; g
 
 /** The agent slots as a meter (R-017): the factory's busy slots, and who of this project waits for one. */
 function SlotsStrip({ meter, go }: { meter: ReturnType<typeof slotMeter>; go: Go }) {
-  const factory = { ...PLACE_ONLY, area: 'factory' as const, tab: undefined }
+  const factory = { ...PLACE_ONLY, area: 'health' as const, tab: undefined }
   const busy = meter.unlimited
     ? `${meter.busy} busy, no limit`
     : meter.max === undefined
@@ -235,7 +235,7 @@ function SlotsStrip({ meter, go }: { meter: ReturnType<typeof slotMeter>; go: Go
 
 /** The project's runs: the Tasks that hold a slot or wait for one, as Run rows (R-016). */
 function RunsPanel({ runs, now, go }: { runs: Run[]; now: number; go: Go }) {
-  const work = { ...PLACE_ONLY, area: 'work' as const, tab: undefined }
+  const work = { ...PLACE_ONLY, area: 'agents' as const, tab: 'work' }
   const running = runs.filter((r) => r.running).length
   return (
     <section className="panel overview-runs" aria-labelledby="overview-runs">
@@ -254,7 +254,7 @@ function RunsPanel({ runs, now, go }: { runs: Run[]; now: number; go: Go }) {
           href={hrefFor(work)}
           onClick={go(work)}
         >
-          Open Work
+          Open the work in progress
         </ButtonLink>
       </div>
       {runs.length ? (

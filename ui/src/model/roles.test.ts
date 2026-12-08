@@ -12,19 +12,19 @@ describe('the roles (#567)', () => {
   it.each([
     ['owner', [['', ['My apps']]], 'problems', undefined],
     ['approver', [['', ['Decisions']]], 'needs', undefined],
-    ['operator', [['', ['Health', 'Agents & models', 'Cost & performance']]], 'factory', undefined],
+    ['operator', [['', ['Health', 'Agents & models', 'Cost & performance']]], 'health', undefined],
   ] as const)('%s: its navigation and home', (role, nav, area, tab) => {
     expect(labels(role, false)).toEqual(nav)
     expect(homeOf(role).area).toBe(area)
     expect(homeOf(role).tab).toBe(tab)
   })
 
-  it("maps the operator's places onto today's Factory and Work tabs", () => {
+  it("gives the operator's places areas of their own (#571)", () => {
     const [group] = navigationOf('operator', false)
     expect(group.places.map((p) => [p.area, p.tab])).toEqual([
-      ['factory', undefined],
-      ['work', 'crews'],
-      ['work', 'time'],
+      ['health', undefined],
+      ['agents', undefined],
+      ['cost', undefined],
     ])
   })
 
@@ -46,18 +46,17 @@ describe('the roles (#567)', () => {
     for (const role of ['unset', 'later'] as const)
       expect(labels(role, false)).toEqual([
         ['', ['Needs you', 'Overview']],
-        ['Build', ['Loop', 'Problems', 'Work']],
-        ['Operate', ['Factory']],
+        ['Build', ['Loop', 'Problems']],
+        ['Operate', ['Health', 'Agents & models', 'Cost & performance']],
       ])
   })
 
   it('finds the place on screen by area and tab, else the area without a tab', () => {
     const operator = navigationOf('operator', false)
-    expect(currentPlace(operator, 'work', 'time')?.key).toBe('cost')
-    expect(currentPlace(operator, 'work', 'crews')?.key).toBe('agents')
-    // Another of Work's tabs, such as the Board, stays under the first of its places.
-    expect(currentPlace(operator, 'work', 'board')?.key).toBe('agents')
-    expect(currentPlace(operator, 'factory')?.key).toBe('health')
+    expect(currentPlace(operator, 'cost')?.key).toBe('cost')
+    // Any of the area's tabs, such as the work in progress, stays under its place.
+    expect(currentPlace(operator, 'agents', 'work')?.key).toBe('agents')
+    expect(currentPlace(operator, 'health')?.key).toBe('health')
     // An old area the role does not list is reachable by address, with no place marked.
     expect(currentPlace(operator, 'loop')).toBeUndefined()
   })

@@ -1,11 +1,10 @@
-// The Factory area's dashboard (#492, after Figma's 08 Cluster and the UX
-// review's R-041): a header whose chip says the worst thing the health says,
-// the last hour as Metric cards (CPU, memory, the agent slots and the API
-// server), each chart drawn from /factory/health's own series, then each
-// node's usage, a card per part of the factory with its health, and the
-// agent slots with who waits for one.
+// The Health home's charts (#492, after Figma's 08 Cluster and the UX review's
+// R-041; folded under Health's stuck list since #571): the last hour as Metric
+// cards (CPU, memory and the API server), each chart drawn from
+// /factory/health's own series; with Advanced mode on, each node's usage and a
+// card per part of the factory with its pods (D1). The agent slots are drawn
+// once, by Health itself.
 
-import type { ReactNode } from 'react'
 import type { ComponentHealth, FactoryHealth, FullestNode, HealthSample, NodeHealth, PodHealth } from '../../k8s/health'
 import { plural } from '../../model/describe'
 import { API_STALL_MS } from '../../model/attention'
@@ -14,7 +13,6 @@ import {
   asPercent,
   conditionLabel,
   drawable,
-  healthHeadline,
   hourPath,
   HOUR_MS,
   nodesUsage,
@@ -28,7 +26,6 @@ import { ReadTroubles } from '../Status'
 import './health.css'
 import { When } from '../bits'
 import { Badge, MetricCard, type BadgeTone, type DeltaTone } from '../ui/kit'
-import { badgeTone } from '../ui/kitClasses'
 
 const COMPONENT_BADGE: Record<ComponentHealth['state'], [string, BadgeTone]> = {
   ok: ['Ready', 'ok'],
@@ -38,87 +35,67 @@ const COMPONENT_BADGE: Record<ComponentHealth['state'], [string, BadgeTone]> = {
   unknown: ['Unknown', 'neutral'],
 }
 
-/** The agent slots in use and the queue for them, from the Tasks. */
-export interface SlotUse {
-  /** The Tasks have loaded. */
-  loaded: boolean
-  running: number
-  queued: number
-  /** How long the longest waiter has waited. */
-  oldestWaitMs?: number
-}
-
 export function HealthDashboard({
   health,
   loaded,
   troubles = [],
   now,
-  slotUse,
-  slots,
+  advanced = false,
 }: {
   health?: FactoryHealth
   loaded: boolean
   /** The health check that failed; what it read before still shows. */
   troubles?: Trouble[]
   now: number
-  slotUse: SlotUse
-  /** The agent slots' panel: who holds one and who waits. */
-  slots: ReactNode
+  /** Advanced mode: the nodes, and each part's pods (D1). */
+  advanced?: boolean
 }) {
   const reading = !loaded || !health
-  const headline = healthHeadline(health, loaded)
   return (
     <>
-      <header className="area-head dash-head">
-        <div>
-          <h1 className="dash-title">What runs the factory</h1>
-          <p className="dash-sub">
-            {health ? (
-              <>
-                {plural(health.nodes.length, 'node')} · sampled every 15 s · checked <When at={health.generatedAt} />
-              </>
-            ) : (
-              'Whether each part of the factory is healthy, the nodes’ usage over the last hour, and the agent slots.'
-            )}
-          </p>
-        </div>
-        <Badge tone={badgeTone(headline.tone)}>{headline.text}</Badge>
-      </header>
       <ReadTroubles troubles={troubles} />
       <div className="dash">
         <div className="dash-metrics" role="group" aria-label="The last hour">
-          <UsageCard what="CPU" health={health} reading={reading} now={now} />
-          <UsageCard what="Memory" health={health} reading={reading} now={now} />
-          <SlotsCard health={health} use={slotUse} />
+          <UsageCard what="CPU" health={health} reading={reading} now={now} advanced={advanced} />
+          <UsageCard what="Memory" health={health} reading={reading} now={now} advanced={advanced} />
           <ApiCard health={health} reading={reading} now={now} />
         </div>
+        {health ? (
+          <p className="dash-sub">
+            Sampled every 15 s · checked <When at={health.generatedAt} />
+            {advanced ? ` · ${plural(health.nodes.length, 'node')}` : ''}
+          </p>
+        ) : null}
 
-        <section className="panel dash-nodes" aria-labelledby="dash-nodes">
-          <h2 className="dash-panel-title" id="dash-nodes">
-            Nodes
-          </h2>
-          {reading ? (
-            <p className="panel-note">{troubles.length ? 'Not read.' : 'Reading the nodes’ usage…'}</p>
-          ) : (
-            <NodesTable health={health} />
-          )}
-        </section>
+        {advanced ? (
+          <>
+            <section className="panel dash-nodes" aria-labelledby="dash-nodes">
+              <h3 className="dash-panel-title" id="dash-nodes">
+                Nodes
+              </h3>
+              {reading ? (
+                <p className="panel-note">{troubles.length ? 'Not read.' : 'Reading the nodes’ usage…'}</p>
+              ) : (
+                <NodesTable health={health} />
+              )}
+            </section>
 
-        <section className="panel dash-parts" aria-labelledby="dash-parts">
-          <h2 className="dash-panel-title" id="dash-parts">
-            Components
-          </h2>
-          {troubles.length && !health ? null : reading ? (
-            <p className="panel-note">Reading the factory’s health…</p>
-          ) : (
-            <ul className="components">
-              {health.components.map((c) => (
-                <ComponentCard key={c.key} component={c} />
-              ))}
-            </ul>
-          )}
-        </section>
-        <div className="dash-slots">{slots}</div>
+            <section className="panel dash-parts" aria-labelledby="dash-parts">
+              <h3 className="dash-panel-title" id="dash-parts">
+                Components
+              </h3>
+              {troubles.length && !health ? null : reading ? (
+                <p className="panel-note">Reading the factory’s health…</p>
+              ) : (
+                <ul className="components">
+                  {health.components.map((c) => (
+                    <ComponentCard key={c.key} component={c} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        ) : null}
       </div>
     </>
   )
@@ -262,14 +239,17 @@ function UsageCard({
   health,
   reading,
   now,
+  advanced,
 }: {
   what: 'CPU' | 'Memory'
   health?: FactoryHealth
   reading: boolean
   now: number
+  /** Names the fullest node; without Advanced mode it is the fullest machine. */
+  advanced: boolean
 }) {
   if (reading || !health) {
-    return <MetricCard label={what} value="–" detail="Reading the nodes’ usage…" />
+    return <MetricCard label={what} value="–" detail="Reading the machines’ usage…" />
   }
   const cpu = what === 'CPU'
   const format = cpu ? formatCpu : formatBytes
@@ -319,8 +299,8 @@ function UsageCard({
   }
   const share = shareOf(used, allocatable)
   const series: Series[] = [
-    { label: 'nodes', className: 'spark-node', values: shares },
-    ...(fullest ? [fullest.series] : []),
+    { label: advanced ? 'nodes' : 'all machines', className: 'spark-node', values: shares },
+    ...(fullest ? [{ ...fullest.series, label: advanced ? 'fullest node' : 'fullest machine' }] : []),
     ...(cpu
       ? [
           {
@@ -337,7 +317,7 @@ function UsageCard({
       : []),
   ]
   const delta = fullestNow
-    ? shareDelta(fullestNow.share, fullestNow.node)
+    ? shareDelta(fullestNow.share, advanced ? fullestNow.node : 'a machine')
     : share !== undefined && usageTone(share) !== 'progress'
       ? shareDelta(share)
       : undefined
@@ -348,7 +328,7 @@ function UsageCard({
       delta={delta}
       chart={
         <HourChart
-          label={`${what} over the last hour, as a share of what the nodes can allocate`}
+          label={`${what} over the last hour, as a share of what the machines can give`}
           series={series}
           max={1}
           now={now}
@@ -365,41 +345,10 @@ function UsageCard({
       compare={`warn at ${asPercent(WARN_SHARE)}`}
       detail={
         share === undefined
-          ? 'of what the nodes can allocate'
+          ? 'of what the machines can give'
           : `now ${format(used)}` +
             (allocatable ? ` of ${format(allocatable)}` : '') +
-            (fullest ? ` · peak ${fullest.peak.node} ${asPercent(fullest.peak.share)}` : '')
-      }
-    />
-  )
-}
-
-/** The agent slots: how many are held of the most there may be, and the queue. The server samples no history of them. */
-function SlotsCard({ health, use }: { health?: FactoryHealth; use: SlotUse }) {
-  const agents = health?.agents
-  const value =
-    !agents || !use.loaded ? '–' : agents.unlimited ? `${use.running}` : `${use.running} / ${agents.maxSandboxes}`
-  return (
-    <MetricCard
-      label="Agent slots"
-      value={value}
-      delta={
-        use.queued
-          ? {
-              text: `${use.queued} queued${use.oldestWaitMs !== undefined ? ` · ${formatDuration(use.oldestWaitMs)}` : ''}`,
-              tone: 'waiting',
-            }
-          : undefined
-      }
-      compare={agents && !agents.unlimited ? `of ${plural(agents.maxSandboxes, 'slot')}` : undefined}
-      detail={
-        !agents || !use.loaded
-          ? 'Reading the slots…'
-          : agents.unlimited
-            ? 'running; no limit is set'
-            : use.queued && use.oldestWaitMs !== undefined
-              ? `the longest waiter has waited ${formatDuration(use.oldestWaitMs)}`
-              : 'nothing waits for a slot'
+            (fullest ? ` · peak ${advanced ? `${fullest.peak.node} ` : ''}${asPercent(fullest.peak.share)}` : '')
       }
     />
   )

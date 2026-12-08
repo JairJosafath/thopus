@@ -2,8 +2,9 @@
 // and 9; #567). Three people use thopus: the idea owner, the approver and the
 // operator. Each has a sidebar list of its own places and a home, the first of
 // them. Anyone picks any role (D6): it is a browser preference, like the theme.
-// Until the homes are built (#569, #570, #571), each place is one of today's
-// areas, with a tab where the place is one of an area's tabs.
+// Until the homes are built (#569, #570), each place is one of today's areas,
+// with a tab where the place is one of an area's tabs; the operator's are
+// areas of their own (#571).
 
 import { AREAS, GROUP_LABELS, areaLabel, type Area, type AreaGroup } from './areas'
 import { WORDS } from './words'
@@ -64,22 +65,20 @@ export const PLACES = {
   health: {
     key: 'health',
     label: WORDS.health,
-    about: "The factory's health and its agent slots",
-    area: 'factory',
+    about: 'What is stuck in the factory and its one fix; the agent slots',
+    area: 'health',
   },
   agents: {
     key: 'agents',
     label: WORDS.agentsAndModels,
-    about: 'The crews, the agents in them and the models they run',
-    area: 'work',
-    tab: 'crews',
+    about: 'The crews, the agents in them, the models they run and the work in progress',
+    area: 'agents',
   },
   cost: {
     key: 'cost',
     label: WORDS.costAndPerformance,
     about: 'How well the agents work, where the time goes and what their runs use',
-    area: 'work',
-    tab: 'time',
+    area: 'cost',
   },
   kubernetes: {
     key: 'kubernetes',
