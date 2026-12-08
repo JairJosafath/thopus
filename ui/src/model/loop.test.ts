@@ -145,7 +145,7 @@ describe('loopStages', () => {
     const review = stages.find((s) => s.key === 'productReview')!
     expect(review.items).toHaveLength(1)
     expect(review.items[0]).toMatchObject({ kind: 'Unit', name: 'api' })
-    expect(review.items[0].title).toContain('v2 waits for approval at prod')
+    expect(review.items[0].title).toBe('Approve v2 of api for prod')
     // The entry that waits is not also shipping.
     expect(stages.find((s) => s.key === 'ship')!.items).toEqual([])
     // Needs you lists the same approval, from the same logic.

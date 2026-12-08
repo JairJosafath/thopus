@@ -6,9 +6,8 @@
 // drawer over it, or full width.
 
 import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import type { FactoryHealth } from '../k8s/health'
-import { troublesOf, readOf, type Connection, type FactoryData, type Trouble } from '../k8s/sources'
-import { RESOURCES, type Chat } from '../k8s/types'
+import type { Connection, Trouble } from '../k8s/sources'
+import type { Chat } from '../k8s/types'
 import { hrefFor, useActs, useNow, type SetUrl, type UrlState } from '../lib/hooks'
 import {
   nextTheme,
@@ -42,12 +41,8 @@ import type { PaletteCommand, PaletteItem } from '../model/search'
 import { aboutLinks, type Versions } from '../model/versions'
 import { Account } from './Account'
 import { ChatPanel } from './ChatPanel'
-import { HealthDashboard } from './factory/Health'
-import { SlotsPanel } from './factory/Slots'
-import { runningTasks, slotQueue } from '../model/factory'
 import {
   AgentIcon,
-  BoardIcon,
   CodeIcon,
   CoinsIcon,
   DashboardIcon,
@@ -65,7 +60,6 @@ import {
   MonitorIcon,
   MoonIcon,
   SearchIcon,
-  ServerIcon,
   SettingsIcon,
   SidebarIcon,
   SunIcon,
@@ -99,7 +93,9 @@ export interface ShellProps {
   /** The trouble and warning banners. */
   banners: ReactNode
   /** What each area but About shows; Kubernetes, for Advanced mode, may be left out. */
-  areas: Record<'needs' | 'overview' | 'loop' | 'problems' | 'work' | 'factory', ReactNode> & { kubernetes?: ReactNode }
+  areas: Record<'needs' | 'overview' | 'loop' | 'problems' | 'health' | 'agents' | 'cost', ReactNode> & {
+    kubernetes?: ReactNode
+  }
   /** The object page the URL names, for kinds that have one. */
   objectPage?: ReactNode
   /** The area's one primary action, such as New problem, in the top bar. */
@@ -132,8 +128,9 @@ const AREA_ICONS: Record<Area, (props: { size?: number }) => ReactNode> = {
   overview: DashboardIcon,
   loop: LoopIcon,
   problems: ProblemIcon,
-  work: BoardIcon,
-  factory: ServerIcon,
+  health: PulseIcon,
+  agents: AgentIcon,
+  cost: CoinsIcon,
   kubernetes: CodeIcon,
   about: InfoIcon,
 }
@@ -967,56 +964,6 @@ function ObjectPlaceholder({ ns, kind, name }: { ns?: string; kind: string; name
         <h1 className="panel-title">{name}</h1>
         <p className="panel-text">The UI has no page for a {kind}.</p>
       </section>
-    </div>
-  )
-}
-
-/** The factory's health and agent slots: the Factory area, a dashboard grid. */
-export function FactoryArea({
-  data,
-  connection,
-  health,
-  healthLoaded,
-  healthTroubles,
-  onSelectTask,
-}: {
-  data: FactoryData
-  connection: Connection
-  health?: FactoryHealth
-  healthLoaded: boolean
-  healthTroubles: Trouble[]
-  onSelectTask: (key: string) => void
-}) {
-  const now = useNow()
-  const queue = slotQueue(data.tasks)
-  const oldest = queue.reduce<number | undefined>((most, t) => {
-    const since = Date.parse(t.status?.slotWaitSince ?? '')
-    return Number.isNaN(since) ? most : Math.max(most ?? 0, now - since)
-  }, undefined)
-  return (
-    <div className="shell-page">
-      <HealthDashboard
-        health={health}
-        loaded={healthLoaded}
-        troubles={healthTroubles}
-        now={now}
-        slotUse={{
-          loaded: readOf(connection, RESOURCES.tasks),
-          running: runningTasks(data.tasks).length,
-          queued: queue.length,
-          oldestWaitMs: oldest,
-        }}
-        slots={
-          <SlotsPanel
-            tasks={data.tasks}
-            loaded={readOf(connection, RESOURCES.tasks)}
-            troubles={troublesOf(connection, RESOURCES.tasks)}
-            health={health}
-            now={now}
-            onSelectTask={onSelectTask}
-          />
-        }
-      />
     </div>
   )
 }

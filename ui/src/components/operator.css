@@ -1,0 +1,153 @@
+/* The operator's homes (#571): a sentence first, the stuck list with each
+   fix, the healthy line, the agent slots and the charts folded below. */
+
+.op-sentence {
+  max-width: 72ch;
+  margin: var(--space-4) 0 0;
+  font: var(--type-body-m);
+  color: var(--text-primary);
+}
+
+.op-health {
+  align-content: start;
+}
+
+.op-stuck-list {
+  display: grid;
+  gap: var(--space-12);
+  padding: 0;
+  margin: var(--space-12) 0 0;
+  list-style: none;
+}
+
+.op-stuck-item {
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--border-default);
+  border-left-width: 3px;
+  border-radius: var(--radius-md);
+}
+
+.op-stuck-error {
+  border-left-color: var(--status-error-fg);
+}
+
+.op-stuck-warning {
+  border-left-color: var(--status-waiting-fg);
+}
+
+.op-stuck-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.op-stuck-what {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.op-stuck-fix,
+.op-stuck-detail {
+  margin: var(--space-4) 0 0;
+  font: var(--type-body-s);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.op-stuck-fix-label {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.op-healthy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  font: var(--type-body-s);
+  color: var(--status-ok-fg);
+}
+
+.slots-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.slots-number {
+  font: var(--type-title-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.op-fold > summary {
+  padding: var(--space-8) 0;
+  font: var(--type-body-s);
+  font-weight: 600;
+  color: var(--accent-fg);
+  cursor: pointer;
+}
+
+.op-fold[open] > summary {
+  margin-bottom: var(--space-12);
+}
+
+.op-agents {
+  width: 100%;
+  margin-top: var(--space-12);
+  border-collapse: collapse;
+  font: var(--type-body-s);
+}
+
+.op-agents th,
+.op-agents td {
+  padding: var(--space-8);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.op-agents thead th {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.op-agents-project {
+  display: block;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+/* A phone: each agent a block, each cell labelled. */
+@media (max-width: 640px) {
+  .op-agents thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .op-agents tr,
+  .op-agents th,
+  .op-agents td {
+    display: block;
+    border: 0;
+  }
+
+  .op-agents tr {
+    padding: var(--space-8) 0;
+    border-bottom: 1px solid var(--border-default);
+  }
+
+  .op-agents td {
+    padding: var(--space-4) var(--space-8);
+  }
+
+  .op-agents td::before {
+    content: attr(data-label) ': ';
+    color: var(--text-secondary);
+  }
+}

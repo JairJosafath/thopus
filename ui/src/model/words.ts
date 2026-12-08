@@ -19,8 +19,10 @@ export interface Noun {
 export const KIND_WORDS: Readonly<Record<string, Noun>> = {
   Problem: { one: 'app', many: 'apps' },
   Unit: { one: 'part', many: 'parts' },
+  // The operator's homes (#571): crews and agents are the product's own words.
   Crew: { one: 'crew', many: 'crews' },
   Agent: { one: 'agent', many: 'agents' },
+  // Search or jump (#575): a crew's tasks and a person's session too.
   Task: { one: 'task', many: 'tasks' },
   Session: { one: 'session', many: 'sessions' },
 }

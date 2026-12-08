@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import type { UiSession } from '../k8s/session'
-import { isArea, type Area } from '../model/areas'
+import { isAreaLink, redirectArea, type AreaLink } from '../model/areas'
 import type { Snapshot, Source } from '../k8s/sources'
 
 /** Subscribes to a data source for as long as the component is mounted. */
@@ -80,8 +80,11 @@ export function useNow(): number {
 
 export interface UrlState {
   demo: boolean
-  /** The area on screen; unset, the shell picks one. */
-  area?: Area
+  /**
+   * The area on screen; unset, the shell picks one. A link may name an old
+   * area (#571); parseUrl and mergeUrl redirect it, so the state never holds one.
+   */
+  area?: AreaLink
   /** An object page: ns=<namespace>&kind=<Kind>&name=<name>, in the drawer over the area. */
   ns?: string
   kind?: string
@@ -103,9 +106,10 @@ const OLD_VIEWS = ['context', 'containers']
 /**
  * The URL state of a query string. A link from before the areas (view=,
  * system=, project=, task=) still opens what it showed: the factory view is
- * Work, a Task in it is its page, and the story's views are Problems, as is
- * the Story area that showed them until the Problem page replaced it (#505).
- * Any other area= in the link wins.
+ * the work in progress, a Task in it is its page, and the story's views are
+ * Problems, as is the Story area that showed them until the Problem page
+ * replaced it (#505). Any other area= in the link wins; Work's and Factory's
+ * open the operator's homes that replaced them (#571).
  */
 export function parseUrl(search: string): UrlState {
   const params = new URLSearchParams(search)
@@ -117,8 +121,8 @@ export function parseUrl(search: string): UrlState {
     area:
       params.get('area') === 'story'
         ? 'problems'
-        : isArea(params.get('area'))
-          ? (params.get('area') as Area)
+        : isAreaLink(params.get('area'))
+          ? (params.get('area') as AreaLink)
           : undefined,
     ns: get('ns'),
     kind: get('kind'),
@@ -129,11 +133,11 @@ export function parseUrl(search: string): UrlState {
     node: get('node'),
     project: get('project'),
   }
-  if (state.area) return state
+  if (state.area) return { ...state, ...redirectArea(state.area, state.tab) }
   if (viewParam === 'factory') {
     const [ns, name] = get('task')?.split('/') ?? []
     const task = ns && name && !(state.kind || state.name) ? { ns, kind: 'Task', name } : {}
-    return { ...state, ...task, area: 'work' }
+    return { ...state, ...task, ...redirectArea('work', state.tab) }
   }
   if (OLD_VIEWS.includes(viewParam) || system || state.project) return { ...state, area: 'problems' }
   return state
@@ -149,6 +153,8 @@ function readUrl(): UrlState {
  */
 export function mergeUrl(now: UrlState, next: Partial<UrlState>): UrlState {
   const merged = { ...now, ...next }
+  // An old area's link opens the area that replaced it (#571).
+  if (merged.area) Object.assign(merged, redirectArea(merged.area, merged.tab))
   const otherObject = merged.ns !== now.ns || merged.kind !== now.kind || merged.name !== now.name
   if (otherObject && !('otab' in next)) merged.otab = undefined
   if (otherObject && !('node' in next)) merged.node = undefined

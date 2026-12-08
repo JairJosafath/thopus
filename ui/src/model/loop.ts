@@ -7,10 +7,10 @@
 //   -> Reviewing the code -> Verify -> Reviewing the product (person) -> Ship
 //   -> Monitor, and a bug found there is an idea again.
 
-import type { Problem, Unit, Crew, Task } from '../k8s/types'
+import type { Problem, Unit, Crew, Task, DeployTarget } from '../k8s/types'
+import { decisions, type Decision } from './decisions'
 import { deploysOf, type DeployRow } from './deploys'
 import { isFinal } from './factory'
-import { approvalWaits } from './needs'
 import { compareText } from './order'
 
 export type StageKey =
@@ -66,6 +66,7 @@ export interface LoopInput {
   tasks: Task[]
   units: Unit[]
   crews: Crew[]
+  deployTargets?: DeployTarget[]
 }
 
 type Static = Pick<LoopStage, 'key' | 'number' | 'short' | 'label' | 'about' | 'person'>
@@ -126,26 +127,21 @@ export function loopStages(input: LoopInput): LoopStage[] {
     })
   }
 
+  // The two review points of a person are the decisions of their kinds (decisions.ts, #568): a spec
+  // to review and a deploy to approve, so the Loop counts what Needs you counts.
+  const waiting = decisions(input)
+  const specs = new Set(waiting.filter((d) => d.kind === 'specReview').map((d) => `${d.namespace}/${d.subject.name}`))
   for (const task of sorted(input.tasks)) {
     const key = taskStage(task)
-    if (key) at(key).push(taskItem(task))
+    if (key === 'specReview') {
+      if (specs.has(`${task.metadata.namespace ?? ''}/${task.metadata.name}`)) at(key).push(taskItem(task))
+    } else if (key) at(key).push(taskItem(task))
+  }
+  for (const d of waiting.filter((d) => d.kind === 'deploy')) {
+    at('productReview').push(decisionItem(d))
   }
 
   for (const unit of sorted(input.units)) {
-    const approvals = approvalWaits(unit)
-    for (const row of approvals.rows) {
-      at('productReview').push(
-        deployItem(unit, row, `${row.awaiting} waits for approval at ${row.target}`, `Approve|${row.target}`),
-      )
-    }
-    if (approvals.unnamed) {
-      at('productReview').push({
-        ...ref('Unit', unit, 'Approve'),
-        title: `${shown(unit)}: a deploy waits for approval`,
-        detail: 'WaitingForApproval',
-        links: [],
-      })
-    }
     for (const row of deploysOf(unit)) {
       const phase = row.status?.phase
       // An entry that waits for a person is at Reviewing the product, not shipping.
@@ -255,6 +251,21 @@ function taskItem(task: Task): LoopItem {
     title: s?.issueTitle || task.spec.goal || issue || task.metadata.name,
     detail: `${s?.phase ?? 'Pending'}${s?.round && s.round > 1 ? `, round ${s.round}` : ''}`,
     links: [],
+  }
+}
+
+/** A deploy waiting for a person's approval, as the Loop's Reviewing the product lists it. */
+function decisionItem(d: Decision): LoopItem {
+  const unit = d.subject.name
+  return {
+    key: d.key,
+    kind: 'Unit',
+    name: unit,
+    namespace: d.namespace,
+    page: { ns: d.namespace, kind: 'Unit', name: unit },
+    title: d.title,
+    detail: d.advanced.reason,
+    links: d.evidence.links,
   }
 }
 

@@ -49,8 +49,11 @@ describe('accessibility of the UI', () => {
       ['Loop', 'area=loop', 'heading'],
       ['Loop', 'area=loop&tab=monitor', 'heading'],
       ['Problems', 'area=problems', 'heading'],
-      ['Tasks', 'area=work', 'heading'],
-      ['Agent slots', 'area=factory', 'heading'],
+      // The operator's homes (#571): Health with its charts folded, then Agents & models' tabs and Cost & performance.
+      ['Agent slots', 'area=health', 'heading'],
+      ['Agents and their models', 'area=agents', 'heading'],
+      ['Work in progress', 'area=agents&tab=work', 'heading'],
+      ['Where the time goes', 'area=cost', 'heading'],
       ['About this factory', 'area=about', 'heading'],
       obj('Problem', story.problems[0].metadata.name),
       // The Problem page that replaced the Story (#505): its units by repository, and its context as a graph.

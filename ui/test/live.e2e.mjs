@@ -154,6 +154,8 @@ describe('live updates in the browser', () => {
     // so on a busy device they may come in a few batches, never one each.
     // Chats are read in every namespace alone, for About and Settings
     // (docs/plans/done/chat-matrix.md, step 3), not again in the project's.
+    // DeployTargets are read in every namespace too, so Needs you tells a
+    // production deploy from a routine one (#568), and in the project's.
     const everywhere = [
       RESOURCES.projects,
       RESOURCES.tasks,
@@ -163,6 +165,7 @@ describe('live updates in the browser', () => {
       RESOURCES.crews,
       RESOURCES.problems,
       RESOURCES.chats,
+      RESOURCES.deployTargets,
     ]
     const want = new Set([
       ...everywhere.map((k) => resourcePath(k)),

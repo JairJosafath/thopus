@@ -16,6 +16,7 @@ import type { UrlState } from '../lib/hooks'
 import { AREAS, isAdvanced, type Area } from './areas'
 import { titleOf, type Tone } from './describe'
 import { hasPage, hasPhases, lifecycleOf } from './lifecycle'
+import type { Decision } from './decisions'
 import type { Need } from './needs'
 import { compareText, compareTitle } from './order'
 import { ROLES, navigationOf, type Place, type Role, type RoleChoice } from './roles'
@@ -97,13 +98,16 @@ export function objectTarget(kind: string, name: string, ns: string): Partial<Ur
 /** The kinds that are each role's own: what it works on, ahead of the rest. */
 const ROLE_KINDS: Record<Role, (kind: string) => boolean> = {
   owner: (k) => k === 'Problem' || k === 'Unit',
-  // The approver's objects are those that wait on a person (paletteItems' needs).
+  // The approver's objects are those a decision is about (paletteItems' decisions).
   approver: () => false,
   operator: (k) => k !== 'Problem' && k !== 'Unit',
 }
 
-/** The key of what waits on a person, for an object: kind, namespace and name. */
-const needOf = (kind: string, ns: string, name: string) => `${kind}|${ns}|${name}`
+/** The key of an object a decision is about: kind, namespace and name. */
+const subjectKey = (kind: string, ns: string, name: string) => `${kind}|${ns}|${name}`
+
+/** The names of the areas the operator's homes replaced (#571), so an old habit still finds them. */
+const FORMER_NAMES: Partial<Record<Area, string>> = { health: 'Factory', agents: 'Work', cost: 'Work' }
 
 /** The places of every role's navigation, the role's own first, each once. */
 function placesFor(role: Role, advanced: boolean): { place: Place; rank: 0 | 1 }[] {
@@ -134,8 +138,8 @@ export function paletteItems(input: {
   advanced?: boolean
   /** The role chosen in this browser: its places, objects and actions rank first. */
   role?: RoleChoice
-  /** What waits on a person: the approver's objects. */
-  needs?: Need[]
+  /** The decisions that wait on a person (model/decisions.ts): what they are about is the approver's. */
+  decisions?: Pick<Decision, 'namespace' | 'subject'>[]
 }): PaletteItem[] {
   const advanced = Boolean(input.advanced)
   const role = ROLES.includes(input.role as Role) ? (input.role as Role) : undefined
@@ -150,8 +154,10 @@ export function paletteItems(input: {
         type: 'area',
         label: place.label,
         hint: place.about,
-        // Today's name of the area it opens finds it too: "needs", "problems", "factory".
-        extra: area.label !== place.label ? area.label : undefined,
+        // The old name of the area it opens finds it too: "needs", "problems", "factory", "work".
+        extra:
+          [area.label !== place.label ? area.label : undefined, FORMER_NAMES[place.area]].filter(Boolean).join(' ') ||
+          undefined,
         target: { ...NO_OBJECT, area: place.area, tab: place.tab },
         rank,
       })
@@ -180,10 +186,10 @@ export function paletteItems(input: {
       rank: 0,
     })
   }
-  const waiting = new Set((input.needs ?? []).map((n) => needOf(n.kind, n.namespace, n.name)))
+  const waiting = new Set((input.decisions ?? []).map((d) => subjectKey(d.subject.kind, d.namespace, d.subject.name)))
   const mine = (kind: string, ns: string, name: string): boolean => {
     if (!role) return true
-    if (role === 'approver') return waiting.has(needOf(kind, ns, name))
+    if (role === 'approver') return waiting.has(subjectKey(kind, ns, name))
     return ROLE_KINDS[role](kind)
   }
   const objects: PaletteItem[] = []

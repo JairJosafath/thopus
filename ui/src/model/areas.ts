@@ -1,9 +1,38 @@
 // The shell's areas (docs/plans/done/ui-lifecycle.md, decisions 1 and 2): their
 // order in the navigation, their names, what each one is about, and the
 // sidebar's group they sit in (docs/plans/done/ui-shell.md). Each role's own
-// navigation maps its places onto these areas (model/roles.ts; epic #566).
+// navigation maps its places onto these areas (model/roles.ts; epic #566). The
+// operator's three homes (#571) took the place of the Work and Factory areas,
+// whose addresses still open them (redirectArea).
 
-export type Area = 'needs' | 'overview' | 'loop' | 'problems' | 'work' | 'factory' | 'kubernetes' | 'about'
+import { WORDS } from './words'
+
+export type Area = 'needs' | 'overview' | 'loop' | 'problems' | 'health' | 'agents' | 'cost' | 'kubernetes' | 'about'
+
+/** The areas the operator's homes replaced (#571): a link to one opens its home (redirectArea). */
+export type OldArea = 'work' | 'factory'
+
+/** An area a link may name: one of today's, or an old one it redirects from. */
+export type AreaLink = Area | OldArea
+
+/**
+ * Where an address opens, old ones redirected (#571): Factory is Health;
+ * Work's Time & tokens tab is Cost & performance; its Board, Crews and
+ * Releases tabs are Agents & models' Work in progress, Crews and Releases. Today's areas open as they are.
+ */
+export function redirectArea(area: AreaLink, tab?: string): { area: Area; tab?: string } {
+  switch (area) {
+    case 'factory':
+      return { area: 'health', tab: undefined }
+    case 'work':
+      if (tab === 'time') return { area: 'cost', tab: undefined }
+      if (tab === 'releases') return { area: 'agents', tab: 'releases' }
+      if (tab === 'crews') return { area: 'agents', tab: 'crews' }
+      return { area: 'agents', tab: 'work' }
+    default:
+      return { area, tab }
+  }
+}
 
 /**
  * The sidebar's groups: Needs you and Overview, Build, Operate, and About at
@@ -39,8 +68,24 @@ export const AREAS: { key: Area; label: string; about: string; group: AreaGroup 
     about: "The project's ideas, the units that solve them and their context",
     group: 'build',
   },
-  { key: 'work', label: 'Work', about: 'Crews and their Tasks, across projects', group: 'build' },
-  { key: 'factory', label: 'Factory', about: "The factory's health and agent slots", group: 'operate' },
+  {
+    key: 'health',
+    label: WORDS.health,
+    about: 'What is stuck in the factory and its one fix; the agent slots',
+    group: 'operate',
+  },
+  {
+    key: 'agents',
+    label: WORDS.agentsAndModels,
+    about: 'The crews, the agents in them, the models they run and the work in progress',
+    group: 'operate',
+  },
+  {
+    key: 'cost',
+    label: WORDS.costAndPerformance,
+    about: 'How well the agents work, where the time goes and what their runs use',
+    group: 'operate',
+  },
   {
     key: 'kubernetes',
     label: 'Kubernetes',
@@ -57,6 +102,11 @@ export function groupLabel(area: Area): string | undefined {
 
 export function isArea(s: string | null | undefined): s is Area {
   return AREAS.some((a) => a.key === s)
+}
+
+/** Whether a link's area= is one of today's areas or an old one that redirects. */
+export function isAreaLink(s: string | null | undefined): s is AreaLink {
+  return isArea(s) || s === 'work' || s === 'factory'
 }
 
 export function areaLabel(area: Area): string {

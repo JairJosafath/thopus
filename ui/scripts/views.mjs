@@ -15,10 +15,9 @@
 //   --width <px>      the window's width (1440 by default); another width
 //                     adds -<px> to each name, so 1024 and 390 sit beside 1440
 //
-// Views: each area, Work's tabs past the board, a page of each object kind
+// Views: each area, Agents & models' tabs past the first, a page of each object kind
 // and each Task's page, in the light and the dark theme; in light, each one
 // also with every <details> opened.
-// Work's tabs past the board are views of their own.
 // Live, the factory's last-hour history is masked: it shows measured times.
 // Needs Chromium once: npx playwright install chromium-headless-shell.
 
@@ -85,9 +84,9 @@ function closeUi() {
 
 const tasks = factory.tasks.map((t) => `${t.metadata.namespace}/${t.metadata.name}`)
 /** name -> query string, without demo=1. */
-const AREAS = ['needs', 'overview', 'loop', 'problems', 'work', 'factory', 'about']
-/** Work's tabs past its first, the board, which its area view shows. */
-const WORK_TABS = ['crews', 'releases', 'time']
+const AREAS = ['needs', 'overview', 'loop', 'problems', 'health', 'agents', 'cost', 'about']
+/** Agents & models' tabs past its first, the agents, which its area view shows (#571). */
+const AGENTS_TABS = ['crews', 'work', 'releases']
 /** A page of each object kind besides the Tasks, which all have theirs below. */
 const ns = story.namespace
 const OBJECTS = [
@@ -101,7 +100,7 @@ const OBJECTS = [
 ]
 const views = [
   ...AREAS.map((a) => [a, `area=${a}`]),
-  ...WORK_TABS.map((t) => [`work-${t}`, `area=work&tab=${t}`]),
+  ...AGENTS_TABS.map((t) => [`agents-${t}`, `area=agents&tab=${t}`]),
   ...OBJECTS.map(([kind, name]) => [`${kind.toLowerCase()}-${name}`, `ns=${ns}&kind=${kind}&name=${name}`]),
   // The Problem page that replaced the Story (#505): its units by repository, its context as a graph.
   ['problem-webshop-units', `ns=${ns}&kind=Problem&name=webshop&otab=units&full=1`],

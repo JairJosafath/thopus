@@ -1,15 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { AREAS, areaLabel, crumbScope, groupLabel, inNamespace, isAdvanced, isArea } from './areas'
+import {
+  AREAS,
+  areaLabel,
+  crumbScope,
+  groupLabel,
+  inNamespace,
+  isAdvanced,
+  isArea,
+  isAreaLink,
+  redirectArea,
+} from './areas'
 
 describe('areas', () => {
-  it('lists the eight areas in the order of the plan, Kubernetes for Advanced mode (#567)', () => {
+  it('lists the nine areas in the order of the plan, Kubernetes for Advanced mode (#567, #571)', () => {
     expect(AREAS.map((a) => a.label)).toEqual([
       'Needs you',
       'Overview',
       'Loop',
       'Problems',
-      'Work',
-      'Factory',
+      'Health',
+      'Agents & models',
+      'Cost & performance',
       'Kubernetes',
       'About',
     ])
@@ -17,7 +28,10 @@ describe('areas', () => {
   })
 
   it('reads only known areas from the URL', () => {
-    expect(isArea('work')).toBe(true)
+    expect(isArea('health')).toBe(true)
+    expect(isArea('work')).toBe(false)
+    expect(isAreaLink('work')).toBe(true)
+    expect(isAreaLink('factory')).toBe(true)
     expect(isArea('units')).toBe(false)
     expect(isArea(null)).toBe(false)
   })
@@ -28,12 +42,13 @@ describe('areas', () => {
       'overview:needs',
       'loop:build',
       'problems:build',
-      'work:build',
-      'factory:operate',
+      'health:operate',
+      'agents:operate',
+      'cost:operate',
       'kubernetes:advanced',
       'about:bottom',
     ])
-    expect([groupLabel('work'), groupLabel('factory'), groupLabel('needs'), groupLabel('about')]).toEqual([
+    expect([groupLabel('loop'), groupLabel('health'), groupLabel('needs'), groupLabel('about')]).toEqual([
       'Build',
       'Operate',
       undefined,
@@ -56,8 +71,22 @@ describe('areas', () => {
     expect(crumbScope('overview', 'Webshop')).toBe('Webshop')
     expect(crumbScope('loop', undefined)).toBeUndefined()
     expect(crumbScope('needs', 'Webshop')).toBe('All projects')
-    expect(crumbScope('work', 'Webshop')).toBe('All projects')
-    expect(crumbScope('factory', 'Webshop')).toBe('All projects')
+    expect(crumbScope('agents', 'Webshop')).toBe('All projects')
+    expect(crumbScope('health', 'Webshop')).toBe('All projects')
     expect(crumbScope('about', 'Webshop')).toBeUndefined()
+  })
+
+  // #571: Factory's and Work's addresses open the operator's homes that replaced them.
+  it.each([
+    ['factory', undefined, 'health', undefined],
+    ['factory', 'nodes', 'health', undefined],
+    ['work', undefined, 'agents', 'work'],
+    ['work', 'board', 'agents', 'work'],
+    ['work', 'crews', 'agents', 'crews'],
+    ['work', 'releases', 'agents', 'releases'],
+    ['work', 'time', 'cost', undefined],
+    ['problems', 'units', 'problems', 'units'],
+  ] as const)('redirects %s (tab %s) to %s (tab %s) (#571)', (from, tab, area, toTab) => {
+    expect(redirectArea(from, tab)).toEqual({ area, tab: toTab })
   })
 })

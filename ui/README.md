@@ -17,7 +17,8 @@ and namespace, and what the page can do there, in groups: Areas, Projects,
 Objects and Actions; in a project's area it searches that project, and Tab
 widens it to all; an action opens its form or the page that confirms it,
 never writing itself) and the areas in groups: _Needs you_, with a count of what
-waits, and _Overview_; _Build_: Loop, Problems, Work; _Operate_: Factory; and at the
+waits, and _Overview_; _Build_: Loop, Problems; _Operate_: Health, Agents & models,
+Cost & performance; and at the
 bottom About, Settings and the version running. Its button at the foot folds
 it to a rail of icons, remembered in this browser; below 768px it is a drawer
 behind the top bar's menu button, and _Search or jump_ moves to the top bar.
@@ -37,9 +38,8 @@ epic #566). At the top of the sidebar, under the project, a role switcher picks
 _Idea owner_, _Approver_ or _Operator_ ([src/model/roles.ts](src/model/roles.ts)).
 Each role has its own sidebar list and lands on its first place, its home,
 mapped onto today's areas until the homes are built: the idea owner's _My apps_
-(Problems), the approver's _Decisions_ (Needs you), the operator's _Health_
-(Factory), _Agents & models_ (Work's Crews tab) and _Cost & performance_
-(Work's Time & tokens tab). About and Settings stay for all; the other areas
+(Problems), the approver's _Decisions_ (Needs you); the operator's _Health_,
+_Agents & models_ and _Cost & performance_ are areas of their own (#571). About and Settings stay for all; the other areas
 stay reachable by address and Search or jump, and the breadcrumb and the page's
 title use the role's word for the place. The role is kept in `localStorage`
 (`thopus.role`) and put on `<html>` as `data-role` before the first paint;
@@ -60,8 +60,8 @@ rather than naming a kind outside Advanced.
 
 **Search or jump by role** (UI v2, step 9, #575). With a role chosen, the
 palette lists _Places_: the role's own places first, then every other role's,
-then today's areas no place opens (Overview, Loop, Work, About); a place is
-also found by its area's old name (_needs_ finds _Decisions_). Its groups
+then today's areas no place opens (Overview, Loop, About); a place is
+also found by its area's old name (_needs_ finds _Decisions_, _work_ finds _Agents & models_). Its groups
 come in the role's order (the idea owner's apps and parts, the approver's
 actions and what waits on a person, the operator's crews, agents and tasks;
 the projects last), and among the entries a query finds, the role's own win a
@@ -88,8 +88,13 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   queue is grouped per project (each group folds, remembered in this browser),
   with a chip per kind (Problem, Unit, Task, Crew) and its count to show only
   those: what waits on a
-  person, read only from status ([src/model/needs.ts](src/model/needs.ts)): a
-  Problem needing input or a decision, a Unit that failed to scaffold or
+  person, read only from status, one row per decision in
+  [src/model/decisions.ts](src/model/decisions.ts) (#568), the list the
+  Overview strip, the Loop and a Problem card count too: a
+  Problem's question and each entry of its `status.needsYou` (a failed
+  issue, a learned preference, a reshape, a request), its reviewer
+  suggestions (and failed issues with autopilot Off), a Task whose spec or
+  change waits for a person's approval, a Unit that failed to scaffold or
   whose Standard update pull request waits, one whose Standard waits to come
   into the repository it adopted (or whose Standard is missing, unpinned, has no
   template at its path or fails to render), or one whose deploy waits for a
@@ -183,26 +188,32 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   as a list. The forms check none of the CRD's rules:
   submit is enabled for any non-empty input, and the API server's message
   shows as is when it refuses. Only shown in a namespace with a Project.
-- **Work**, across all projects: the headline numbers, then one line of what
-  needs a look, such as a Task waiting for an unavailable agent or a Crew
-  that can't pick up issues, which opens to the whole list; then tabs: _Board_
-  (the Tasks by stage, each with its timeline), _Crews_ (each with its Agents
-  and their models, the Task it works on and its ready and waiting issues),
-  _Releases_ (each Crew's last release with its runs, then a column per deploy
-  target its Unit ships to, saying what runs there), and _Time & tokens_
-  (where the time goes across Tasks, and what they used, by harness, model
-  and approach; and _Context per role_, each role's median first turn and
-  about how much of it was the harness's own, by harness and approach, a
-  Benchmark's runs left to its page; [docs/plans/harness-choice.md](../docs/plans/harness-choice.md),
-  step 10). Each Task and Crew opens its page.
-- **Factory**, a dashboard: a chip with the worst thing the health says
-  (a node or part failing, then warnings: pressure, a degraded part, a node
-  at 85% or more); the last hour as Metric cards (CPU and memory of all
-  nodes together and of the fullest of them, the agent slots, the API
-  server's response), each chart the server's own samples, or words saying
-  why there are none; each node's usage; a card for each part of the
-  factory, healthy or not, with restarts, CPU and memory; the agent slots
-  and who waits for one.
+- **Health** (the operator's home, #571), across all projects: a sentence
+  first ("4 things are stuck. 2 agents are working, no slot is free; 1 waits
+  for one."), then each stuck thing with its one fix in words, worst first:
+  a refused credential (an agent's model key, a release's token), capacity (a
+  machine not ready, short of memory or disk, an API stall, a long queue for
+  the slots), the Git host, the CI runners, a failed or degraded deploy, an
+  agent whose model is unavailable, any other part of the factory down or
+  restarting ([src/model/operatorHealth.ts](src/model/operatorHealth.ts));
+  then everything healthy in one line; the agent slots, drawn once with one
+  number ("2 of 3 in use") and who works and waits; and, folded, the last
+  hour as Metric cards (CPU and memory of all machines together and of the
+  fullest, the API server's response), each chart the server's own samples,
+  or words saying why there are none. With Advanced mode on, each item adds
+  what the cluster said, and the fold adds each node's usage and a card per
+  component with its pods; without it no node, pod or namespace is named.
+- **Agents & models**: a sentence (how many agents in how many crews run how
+  many models, and how many work now), then tabs: _Agents_ (each agent's
+  model, program, crews and runs now), _Crews_ (each with its agents, the
+  Task it works on and its ready and waiting issues), _Work in progress_ (the
+  board: Tasks by stage, each with its timeline) and _Releases_ (each Crew's
+  last release with its runs, then a column per deploy target its Unit ships
+  to). Each Task, Agent and Crew opens its page.
+- **Cost & performance**: a sentence (what merged, the median lead time,
+  what the agent runs used in tokens and dollars), then how well it works,
+  where the time goes across Tasks, what the runs used by harness, model and
+  approach, and _Context per role_ ([docs/plans/harness-choice.md](../docs/plans/harness-choice.md), step 10).
 - **About**: the versions running, and links to the running release's design
   and release notes, and to the repository.
 
@@ -292,9 +303,12 @@ shared and Back works: `area=needs|overview|loop|problems|work|factory|about`; a
 object's page, `ns=<namespace>&kind=<Kind>&name=<name>`, its tab `otab=`, and
 on a Problem's Context tab the node selected, `node=unit:<name>` or
 `node=file:<name>`; and for a project's areas `project=<namespace>`.
-`?demo=1&area=work` shows Work with every state. Links from before the areas
-still work: `view=factory` opens Work (with `task=<namespace>/<name>`, that
-Task's page), and `view=`, `system=` or `project=` alone, and `area=story`,
+`?demo=1&area=agents&tab=work` shows the work in progress with every state.
+The Factory and Work areas' addresses open the homes that replaced them
+(#571): `area=factory` is Health, `area=work&tab=time` Cost & performance,
+and Work's other tabs Agents & models'. Links from before the areas still
+work: `view=factory` opens the work in progress (with
+`task=<namespace>/<name>`, that Task's page), and `view=`, `system=` or `project=` alone, and `area=story`,
 open Problems (the Story area and its system context and container views are
 gone: a Problem's page shows its units and context); the page rewrites the
 address to the area's.
@@ -490,13 +504,15 @@ src/k8s/types.ts        the CRD shapes, mirroring api/v1beta1
 src/k8s/watch.ts        list-then-watch: NDJSON events, reconnect with backoff, relist on 410
 src/k8s/mux.ts          many watches over one connection
 src/k8s/sources.ts      one watcher per kind, combined into a story snapshot
-src/k8s/health.ts       polls /factory/health while Work or Factory is open
+src/k8s/health.ts       polls /factory/health while an operator home or Overview is open
 src/k8s/problems.ts       the three writes: create a Problem, add a prompt, pause or resume it or its running Tasks; a name from the idea
 src/model/units.ts      a Problem's Units by repository, what each uses, and who works on each
 src/model/contextGraph.ts  a Problem's open context as a graph, laid out in columns
 src/model/describe.ts   plain-language wording for phases, conditions and times
-src/model/factory.ts    Work: stages, timelines, stats, the board and the agent slots
-src/model/needs.ts      the Needs you items, from status
+src/model/factory.ts    the work: stages, timelines, stats, the board and the agent slots
+src/model/operatorHealth.ts  the operator's homes: Health's sentence, stuck list and healthy line, the slots' one number, the agents' and cost sentences
+src/model/decisions.ts  the one list of what waits on a person, from status, in product words
+src/model/needs.ts      the Needs you items: a view of decisions.ts
 src/model/lifecycle.ts  each kind's lifecycle and next step, for the object pages
 src/model/problem.ts      a Problem for display: phase, what it waits for, planned and waiting prompts
 src/model/deploys.ts    a DeployTarget's member, tier, approval and Ready; a Unit's deploys and the approve patch
@@ -565,7 +581,7 @@ node scripts/screenshot.mjs http://localhost:3000/webshop/orders-api gitea-repo.
 Screenshots every view of the built UI in demo mode and live, against the
 end-to-end test's fake API (`test/fakeApi.mjs`) serving the demo fixture, at a
 fixed clock, so two runs of the same UI give the same pictures: the
-areas, Work's tabs past the board, a page of each object kind and each Task's
+areas, Agents & models' tabs past the first, a page of each object kind and each Task's
 page, in the light and the dark theme, and in light each also with every
 `<details>` open. A change that should look the same compares its after with its before:
 

@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 
-// The areas' layouts (docs/plans/done/ui-shell.md, step 2): Work's Needs a look
-// strip and its tabs, the Loop's stage rail that selects a stage, Needs you's filter
-// chips and folding groups, and the Factory
-// area's dashboard. Each remembers what it should, where it should: the tab or
-// stage in the address, a fold in this browser.
+// The areas' layouts (docs/plans/done/ui-shell.md, step 2): the operator's
+// homes (#571: Health's sentence, stuck list and folded charts, Agents &
+// models' tabs, Cost & performance), the Loop's stage rail that selects a
+// stage, and Needs you's filter chips and folding groups. Each remembers what
+// it should, where it should: the tab or stage in the address, a fold in this
+// browser.
 
 import { act, createElement, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -17,12 +18,11 @@ import type { Connection } from '../k8s/sources'
 import { FixedNow, UrlContext, type SetUrl, type UrlState } from '../lib/hooks'
 import { resetPrefsForTest, STORED_KEYS } from '../lib/prefs'
 import { needs } from '../model/needs'
-import { FactoryPage } from './Factory'
+import { AgentsArea, CostArea, HealthArea } from './Operator'
 import { LoopArea } from './Loop'
 import { NeedsArea } from './Needs'
 import { OverviewArea } from './Overview'
 import { projectNeeds } from '../model/overview'
-import { FactoryArea } from './Shell'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean
@@ -75,46 +75,50 @@ const tabNames = () =>
     t.getAttribute('aria-selected') === 'true' ? `[${t.textContent}]` : t.textContent,
   )
 
-describe('Work', () => {
-  const work = () =>
-    createElement(FactoryPage, {
+describe('Agents & models (#571)', () => {
+  const agents = () =>
+    createElement(AgentsArea, {
       data: demoFactory(NOW),
       connection: live,
-      health: demoHealth(NOW),
-      healthLoaded: true,
       onSelectTask: () => {},
       pageHref: () => undefined,
+      advanced: false,
     })
 
-  it('keeps the headline numbers above a one-line Needs a look strip, then its four tabs', async () => {
-    const { host } = await render(work())
-    expect(host.querySelector('.work-metrics')?.textContent).toContain('Active tasks')
-    const strip = host.querySelector<HTMLElement>('[aria-label="Needs a look"]')!
-    const toggle = strip.querySelector('button')!
-    expect(toggle.textContent).toMatch(/^Needs a look\d+.+ and \d+ moreShow all$/)
-    expect(host.querySelector('.work-metrics')!.compareDocumentPosition(strip)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(tabNames().map((t) => t?.replace(/\d+/, ''))).toEqual(['[Board]', 'Crews', 'Releases', 'Time & tokens'])
-  })
-
-  it('opens the strip to every item, and folds it again', async () => {
-    const { host } = await render(work())
-    const toggle = host.querySelector<HTMLButtonElement>('.attention-toggle')!
-    const list = host.querySelector<HTMLElement>('.attention-list')!
-    expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    expect(list.hidden).toBe(true)
-    expect(toggle.getAttribute('aria-controls')).toBe(list.id)
-    await act(async () => toggle.click())
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(list.hidden).toBe(false)
-    expect(list.querySelectorAll('li').length).toBeGreaterThan(1)
+  it('says how many agents run which models, then its four tabs, the agents first', async () => {
+    const { host } = await render(agents())
+    expect(host.querySelector('h1')?.textContent).toBe('Agents & models')
+    expect(host.querySelector('.op-sentence')?.textContent).toMatch(/^\d+ agents? in \d+ crews? runs? \d+ models?; /)
+    expect(tabNames().map((t) => t?.replace(/\d+/, ''))).toEqual(['[Agents]', 'Crews', 'Work in progress', 'Releases'])
+    expect(host.querySelector('.op-agents tbody tr')).not.toBeNull()
+    // No slots card and no Needs a look strip: Health draws those once.
+    expect(host.querySelector('.work-metrics')).toBeNull()
+    expect(host.querySelector('[aria-label="Needs a look"]')).toBeNull()
   })
 
   it('opens the tab the address names and keeps a new one there, without a history entry', async () => {
-    const { host, setUrl } = await render(work(), { area: 'work', tab: 'crews' })
+    const { host, setUrl } = await render(agents(), { area: 'agents', tab: 'crews' })
     expect(tabNames()[1]).toMatch(/^\[Crews/)
     expect(host.querySelector('[role="tabpanel"]')!.textContent).toContain('Crews')
-    await act(async () => byText<HTMLButtonElement>('[role="tab"]', 'Time & tokens').click())
-    expect(setUrl).toHaveBeenCalledWith({ tab: 'time' }, true)
+    await act(async () => byText<HTMLButtonElement>('[role="tab"]', /^Work in progress/).click())
+    expect(setUrl).toHaveBeenCalledWith({ tab: 'work' }, true)
+  })
+})
+
+describe('Cost & performance (#571)', () => {
+  it('says what merged, the lead time and what the runs used, then the panels', async () => {
+    const { host } = await render(
+      createElement(CostArea, {
+        data: demoFactory(NOW),
+        connection: live,
+        onSelectTask: () => {},
+        pageHref: () => undefined,
+        advanced: false,
+      }),
+    )
+    expect(host.querySelector('h1')?.textContent).toBe('Cost & performance')
+    expect(host.querySelector('.op-sentence')?.textContent).toMatch(/^\d+ merged, /)
+    expect(host.textContent).toContain('Where the time goes')
   })
 })
 
@@ -418,47 +422,83 @@ function order(kind: string) {
   return ['Problem', 'Unit', 'Task', 'Crew'].indexOf(kind)
 }
 
-describe('Factory', () => {
-  it('lays out the last hour, the nodes, the components and the agent slots as a dashboard (#492)', async () => {
+describe('Health (#571)', () => {
+  const healthArea = (advanced: boolean, health: FactoryHealth = demoHealth(NOW)) =>
+    createElement(HealthArea, {
+      data: demoFactory(NOW),
+      connection: live,
+      health,
+      healthLoaded: true,
+      healthTroubles: [],
+      onSelectTask: () => {},
+      pageHref: () => undefined,
+      advanced,
+    })
+
+  it('says a sentence first, then each stuck thing with its fix, the healthy line, the slots and the folded charts', async () => {
+    const { host } = await render(healthArea(false))
+    expect(host.querySelector('h1')?.textContent).toBe('Health')
+    expect(host.querySelector('.op-sentence')?.textContent).toMatch(/^\d+ things? (is|are) stuck\. /)
+    const items = [...host.querySelectorAll('.op-stuck-item')]
+    expect(items.length).toBeGreaterThan(0)
+    for (const item of items) expect(item.querySelector('.op-stuck-fix')?.textContent).toMatch(/^Fix: /)
+    expect(host.querySelector('.op-healthy')?.textContent).toMatch(/Everything else is healthy/)
+    // The slots drawn once, with one number.
+    expect(host.querySelectorAll('.slots-panel').length).toBe(1)
+    expect(host.querySelector('.slots-number')?.textContent).toMatch(/^\d+ of \d+ in use$/)
+    expect(host.querySelector('section.metric-card[aria-label="Agent slots"]')).toBeNull()
+    // The charts are folded under it.
+    const fold = host.querySelector<HTMLDetailsElement>('details.op-fold')!
+    expect(fold.open).toBe(false)
+    expect(fold.querySelector('.dash-metrics')).not.toBeNull()
+  })
+
+  it('names no node, pod or namespace with Advanced off, and shows them with it on (D1)', async () => {
+    const off = (await render(healthArea(false))).host
+    expect(off.querySelector('#dash-nodes')).toBeNull()
+    expect(off.querySelector('.op-stuck-detail')).toBeNull()
+    expect(off.textContent).not.toMatch(/demo-node|gitea-runner|thopus-system|kube-system|OOMKilled/)
+    await act(async () => root?.unmount())
+    host?.remove()
+    const on = (await render(healthArea(true))).host
+    expect(on.querySelector('#dash-nodes')?.textContent).toBe('Nodes')
+    expect(on.querySelectorAll('.dash-parts .component').length).toBe(demoHealth(NOW).components.length)
+    expect(on.querySelector('.op-stuck-detail')?.textContent).toBeTruthy()
+  })
+
+  it('lists nothing stuck when the factory is healthy (P9)', async () => {
+    const h = demoHealth(NOW)
+    const healthy: FactoryHealth = {
+      ...h,
+      state: 'ok',
+      components: h.components.map((c) => ({
+        ...c,
+        state: c.state === 'absent' ? 'absent' : 'ok',
+        pods: c.pods.map((p) => ({ ...p, restartedRecently: false })),
+      })),
+    }
     const { host } = await render(
-      createElement(FactoryArea, {
-        data: demoFactory(NOW),
+      createElement(HealthArea, {
+        data: { ...demoFactory(NOW), tasks: [], crews: [], units: [] },
         connection: live,
-        health: demoHealth(NOW),
+        health: healthy,
         healthLoaded: true,
         healthTroubles: [],
         onSelectTask: () => {},
+        pageHref: () => undefined,
+        advanced: false,
       }),
     )
-    const dash = host.querySelector('.dash')!
-    expect([...dash.children].map((c) => c.className)).toEqual([
-      'dash-metrics',
-      'panel dash-nodes',
-      'panel dash-parts',
-      'dash-slots',
-    ])
-    expect([...dash.querySelectorAll('.dash-metrics .metric-card-label')].map((l) => l.textContent)).toEqual([
-      'CPU',
-      'Memory',
-      'Agent slots',
-      'API server',
-    ])
-    expect(dash.querySelectorAll('.dash-parts .component').length).toBe(demoHealth(NOW).components.length)
-    expect(dash.querySelector('.dash-slots')!.textContent).toContain('Agent slots')
+    expect(host.querySelector('.op-sentence')?.textContent).toBe(
+      'Nothing is stuck. No agent is working, 1 slot is free.',
+    )
+    expect(host.querySelector('.op-stuck')).toBeNull()
+    expect(host.querySelector('.op-healthy')?.textContent).toMatch(/^ ?Everything is healthy: /)
   })
 
   const GiB = 2 ** 30
-  const renderHealth = (health: FactoryHealth) =>
-    render(
-      createElement(FactoryArea, {
-        data: demoFactory(NOW),
-        connection: live,
-        health,
-        healthLoaded: true,
-        healthTroubles: [],
-        onSelectTask: () => {},
-      }),
-    )
+  // The charts' figures name the nodes, so these read them in Advanced mode.
+  const renderHealth = (health: FactoryHealth) => render(healthArea(true, health))
   /**
    * The last hour's Metric cards that draw a chart, by label, each with its
    * words (value, delta, range, legend and summary) as text and its lines'

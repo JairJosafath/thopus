@@ -802,7 +802,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   price counts in `status.runsWithoutCost`. The chart ships no prices
   ([plans/harnesses.md](plans/harnesses.md), decision 7). `WaitingForSlot` says it waits for
   an agent slot, `WaitingForEnvironment` for a test environment (*Test
-  environments*), and `BaseRed` that it waits for `main`'s checks to pass. The Work area charts the runs against their Agent's
+  environments*), and `BaseRed` that it waits for `main`'s checks to pass. Cost & performance charts the runs against their Agent's
   `sessionTokenLimit` ([plan](plans/done/token-chart.md)): the line and the
   "Past the limit" counts use the Agent's current limit and the Task's current
   Agent, since a run records neither, so changing either rejudges past runs.
@@ -1461,7 +1461,7 @@ be judged by numbers the factory keeps itself.
   person approved (a spec, or a change the Crew's approval rules held:
   what a Crew that starts small could hand over next, #92), cycle time per
   stage, and cost per merged Task by size, per period and per
-  configuration: *How well it works*, in the Work area. No metrics store:
+  configuration: *How well it works*, in Cost & performance. No metrics store:
   the manager serves the same numbers as Prometheus series on `/metrics`
   (`thopus_tasks`, `thopus_tasks_merged`, `thopus_task_seconds`,
   `thopus_agent_runs_cost_usd` and the rest, [monitoring.md](monitoring.md)),
@@ -1546,7 +1546,7 @@ be judged by numbers the factory keeps itself.
   status counts the verdicts of its current generation. Score Tasks take an
   agent slot but hold no other Task on their Unit up, and no Unit
   adopts them. Scores advise; the reviewer, the checks and the fence still
-  decide what merges. A Task's page shows its Scores, and the Work area each
+  decide what merges. A Task's page shows its Scores, and Cost & performance each
   Scorer's pass rates by configuration (*What the Scorers found*).
 - **A Benchmark compares configurations on the same work.** The same goals
   (text, or an issue read once), from one pinned commit (`base`, 40 hex),
@@ -1932,8 +1932,8 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   UI, the *Idea owner*, the *Approver* and the *Operator*, and the sidebar's
   top has a role switcher. Each role has its own places and lands on the
   first, its home: the idea owner *My apps* (the Problems area for now), the
-  approver *Decisions* (Needs you), the operator *Health* (Factory), *Agents &
-  models* and *Cost & performance* (Work's Crews and Time & tokens tabs);
+  approver *Decisions* (Needs you), the operator *Health*, *Agents & models*
+  and *Cost & performance* (areas of their own since #571, below);
   About and Settings stay for all, and the other areas stay reachable by
   address and *Search or jump*. The role is a browser preference like the
   theme, applied before the first paint; the first visit asks which, once
@@ -1946,7 +1946,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   fields (a Problem is an *app*, a Unit a *part*, the open context *what
   thopus knows*, *Needs you* is *Decisions*), so a page outside Advanced asks
   it rather than naming a kind.
-- **Eight areas,** each a summary that fits a wide screen, in two or three
+- **Nine areas,** each a summary that fits a wide screen, in two or three
   columns, and one column on a phone: *Needs you* (what waits on a person,
   across projects, in groups per project that fold and with chips by kind),
   *Overview* (one project at a glance: what in it waits on you, its headline
@@ -1956,14 +1956,27 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   drawn apart; `ui/src/model/loop.ts`, from the resources alone; a rail of
   stage tiles in three phases, Plan, Build and Ship, above the stage a tile
   selects, opening on the first review with items),
-  *Problems* (a card per Problem that opens its page), *Work* (the
-  headline numbers, a one-line *Needs a look*, then tabs: the board of Tasks
-  by stage, Crews, releases, time and tokens), *Factory* (a dashboard of the
-  health, the last hour and the agent slots), *Kubernetes* (Advanced mode
-  only) and *About*. Without a role it opens on *Needs
+  *Problems* (a card per Problem that opens its page), the operator's
+  three homes (#571, below), *Kubernetes* (Advanced mode only) and
+  *About*. Without a role it opens on *Needs
   you* when it has items, else on the project's *Overview*; with one, on the
   role's home. An area's tab or the Loop's stage is
   `tab=` in the address; a fold is kept in the browser only.
+- **The operator's homes** (UI v2, step 5, #571), across all projects, each
+  a sentence first. *Health* answers "is anything stuck?": the sentence says
+  how many things are stuck, how many agents work and how many slots are
+  free; then each stuck thing (a refused credential, capacity, the Git host,
+  the CI runners, a failed or degraded deploy, an agent's model unavailable,
+  a part of the factory down) with its one fix in words, worst first; then
+  everything healthy in one line (a healthy idle factory shows almost
+  nothing); the agent slots, drawn once with one number; and, folded, the
+  last hour's charts. *Agents & models* holds the agents and the models they
+  run, the Crews, the work in progress (the board of Tasks by stage) and the
+  releases; *Cost & performance* how well the agents work, where the time
+  goes and what their runs use. Nodes, pods and namespaces show only in
+  Advanced mode. They replaced the *Work* and *Factory* areas, whose
+  addresses open them: `area=factory` is Health, Work's Time & tokens tab is
+  Cost & performance, and its other tabs are Agents & models'.
 - ***Overview*** (#495, after the Figma file's *02 Dashboard*) is an area of
   one project, beside *Needs you* in the sidebar, not the head of *Work*.
   Work is across projects and answers what the factory is doing; the
@@ -2022,9 +2035,24 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   (Work's numbers, the Scorers' table, the report) is named
   `harness · model`, and `harness · model · lean` for an approach other than
   the default, so a configuration keeps the name it had before approaches.
-- ***Needs you*** lists what the resources flag (`ui/src/model/needs.ts`),
-  each in its condition's own words, every item from `status`, none from
-  timing.
+- ***Needs you*** lists what waits on a person from one list of decisions,
+  `ui/src/model/decisions.ts` (#568), every item from `status`, none from
+  timing: the planner's question, a spec at its review point and a change
+  its approval rules hold (a Task `AwaitingApproval`, whatever `NeedsYou`
+  says yet), a deploy to approve (a production one marked apart, by its
+  DeployTarget's tier; a target the UI can't read counts as production), a
+  reviewer's suggestion, a failed issue (from `status.needsYou`, or from
+  `status.failed` with autopilot `Off`), a learned preference, a reshape and
+  a request, each entry of a Problem's `status.needsYou` its own decision,
+  and the Unit, Task and Crew troubles a person fixes. A Problem's entry
+  naming a Task, Crew or Unit with a decision of its own is that decision.
+  Each has its kind, app, title in product words, since when, risk,
+  evidence (links and fields the resources hold), one verb and where it is
+  done, in the UI or in words; the condition's reason and message and any
+  `kubectl` line are for Advanced only. *Needs you* (`ui/src/model/needs.ts`
+  is its view), the Overview's strip and caption, the Loop's two person
+  stages and caption, and a Problem card's count read the same list, so they
+  give one count.
 - **Versions** of the UI, operator, chart and CRD API at the foot of the
   sidebar; a UI and an operator of different versions get a warning.
 - **The factory's health** comes from the UI server (`GET /factory/health`,
