@@ -103,6 +103,10 @@ type Result struct {
 	// SessionHandoffs are the sizes, in tokens, at which the run's agent
 	// sessions handed off to fresh ones.
 	SessionHandoffs []int64 `json:"sessionHandoffs,omitempty"`
+	// Context is what the run's first main session held before its agent did
+	// anything; nil when the agent didn't say, or the run went on from a
+	// checkpoint.
+	Context *model.RunContext `json:"context,omitempty"`
 	// ResumedFrom is the kind of checkpoint the run went on from, hard or
 	// clean; empty when it started afresh. The cost, tokens and handoffs are
 	// this pod's: the operator counted the earlier pods' when they ended.
@@ -323,6 +327,10 @@ func Run(ctx context.Context, job Job, agent Agent, dir string) Result {
 	result.SessionHandoffs = meter.handoffs
 	if prog.from != nil {
 		result.ResumedFrom = prog.from.Kind
+	} else {
+		// A run that went on from a checkpoint didn't start its first session
+		// here: what its first turn held is not the run's fixed overhead.
+		result.Context = meter.context
 	}
 	// A run the pause stopped didn't finish: its error is the pause's, or the
 	// grace or a stop ended it after the pause was asked.

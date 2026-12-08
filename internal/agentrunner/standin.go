@@ -65,6 +65,30 @@ const standInRisk = "stand-in: risk high"
 // nothing to do: it changes nothing and says so (#72).
 const standInNothing = "stand-in: nothing to do"
 
+// Stand-in context: what the stand-in says its first turn held, in place of
+// a harness's system prompt and tools, so a run on it carries a context
+// (docs/plans/harness-choice.md, decision 6). Its first turn is that overhead
+// and the prompt at bytes/4.
+const (
+	StandInOverheadTokens = 18000
+	StandInTools          = 12
+	StandInVersion        = "stand-in"
+)
+
+// StandInContext is the context the stand-in reports for a prompt of
+// promptBytes: fixed values, and a first turn that grows with the prompt.
+func StandInContext(promptBytes int) *model.RunContext {
+	return &model.RunContext{FirstTurnTokens: StandInOverheadTokens + int64(promptBytes)/4,
+		PromptBytes: int64(promptBytes), Tools: StandInTools, HarnessVersion: StandInVersion}
+}
+
+// RunReportingUsage does the scripted work and reports its scripted context.
+// It reports no cost and no tokens: the stand-in spends none.
+func (a FakeAgent) RunReportingUsage(ctx context.Context, dir, prompt string) (string, Usage, error) {
+	answer, err := a.Run(ctx, dir, prompt)
+	return answer, Usage{Context: StandInContext(len(prompt))}, err
+}
+
 // Run does the scripted work.
 func (a FakeAgent) Run(_ context.Context, dir, _ string) (string, error) {
 	if a.Role == RolePlan {

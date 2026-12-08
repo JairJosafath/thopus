@@ -62,8 +62,10 @@ add_all() { git add -A >/dev/null 2>&1 && "$@"; }
 # is listed on its own. docs/dev/testenv.md says what each covers.
 tier_paths() {
   case $1 in
-    # ui/ and the CRDs, which ui/src/demo/limits.test.ts reads (#127).
-    ui-test) printf '%s\n' ui config/crd/bases Makefile 'hack/*.mk' hack/check-cache.sh ;;
+    # ui/ and the CRDs, which ui/src/demo/limits.test.ts reads (#127), and the
+    # Benchmark the Unit page's form makes, which ui/src/model/benchmarkForm.test.ts
+    # holds its output to (#559).
+    ui-test) printf '%s\n' ui config/crd/bases test/e2e/testdata/ui-benchmark.yaml Makefile 'hack/*.mk' hack/check-cache.sh ;;
     # The shell tests read the Makefile, the chart, config/, .claude/ and more,
     # so everything but the Go, UI and docs trees, and the files there they
     # read. Three of them scan the whole repository, the trees left out here

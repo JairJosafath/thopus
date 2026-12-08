@@ -24,7 +24,8 @@
 // or adds a boolean at /spec/paused, /spec/pauseRuns or both. With UI_ACTIONS=service-account (over port-forward) the table
 // also takes design.md's UI actions: a Problem's and a Crew's settings, a
 // release re-run, a Unit's scaffold retry, its answer to the Standard's
-// files left out (take or keep), a Task from a goal and a Standard's ref.
+// files left out (take or keep), a Task from a goal, a Benchmark and a
+// Standard's ref.
 // With UI_ACTIONS=oidc every write needs a person signed in, and is made as them: Impersonate-User and Impersonate-Group, names the
 // server takes from their ID token. Reads stay the UI's own.
 // Every other method on /k8s gets 405, every other write 403. The browser's
@@ -631,6 +632,51 @@ function writeTested(kind) {
   }
 }
 
+/** The fields a Benchmark the UI starts may set (docs/plans/harness-choice.md, step 11): no scorerRefs, nothing else. */
+const BENCHMARK_FIELDS = ['unitRef', 'base', 'goals', 'variants', 'repetitions', 'parallel', 'budgetUSD']
+const VARIANT_FIELDS = ['name', 'implementerRef', 'reviewerRef', 'verifierRef']
+/** A Benchmark's base: a full commit, never a branch or a tag. */
+const FULL_COMMIT = /^[0-9a-f]{40}$/
+
+/** True when value is exactly { name: <string> }, a LocalRef with nothing else. */
+const isRef = (value) => isObject(value) && Object.keys(value).join() === 'name' && typeof value.name === 'string'
+
+/**
+ * A new Benchmark from a Unit's page (createsObject's name and spec only),
+ * held to the form's fields all the way down: the unitRef, a base that is a
+ * full commit, a list of goals each exactly a goal (a string) or an issue (an
+ * integer), a list of variants each a name, an implementerRef and an optional
+ * reviewerRef and verifierRef (each exactly a name), integers for repetitions
+ * and parallel where given, and a budgetUSD, an integer, always. No other
+ * field at any depth, so no scorerRefs and no Agent: an Agent is picked by
+ * name, never made or changed. The CRD judges the values (lengths, counts,
+ * ranges, a name used twice). Returns the object, or undefined.
+ */
+function createsBenchmark(body, namespace) {
+  const created = createsObject('Benchmark', BENCHMARK_FIELDS)(body, namespace)
+  const spec = created?.spec
+  if (!isObject(spec) || !isRef(spec.unitRef)) return undefined
+  if (typeof spec.base !== 'string' || !FULL_COMMIT.test(spec.base)) return undefined
+  if (!Number.isInteger(spec.budgetUSD)) return undefined
+  for (const field of ['repetitions', 'parallel']) {
+    if (Object.hasOwn(spec, field) && !Number.isInteger(spec[field])) return undefined
+  }
+  const goal = (g) =>
+    isObject(g) &&
+    Object.keys(g).length === 1 &&
+    ((Object.hasOwn(g, 'goal') && typeof g.goal === 'string') ||
+      (Object.hasOwn(g, 'issue') && Number.isInteger(g.issue)))
+  const variant = (v) =>
+    isObject(v) &&
+    Object.keys(v).every((k) => VARIANT_FIELDS.includes(k)) &&
+    typeof v.name === 'string' &&
+    isRef(v.implementerRef) &&
+    ['reviewerRef', 'verifierRef'].every((k) => !Object.hasOwn(v, k) || isRef(v[k]))
+  if (!Array.isArray(spec.goals) || !spec.goals.every(goal)) return undefined
+  if (!Array.isArray(spec.variants) || !spec.variants.every(variant)) return undefined
+  return created
+}
+
 const ACTIONS = [
   {
     what: 'create a Problem',
@@ -760,6 +806,16 @@ const ACTIONS = [
     path: resourcePath('tasks'),
     type: JSON_MEDIA,
     check: createsObject('Task', ['kind', 'unitRef', 'agentRef', 'reviewerRef', 'goal'], { kind: 'Implement' }),
+  },
+  {
+    what:
+      'create a Benchmark with only unitRef, base (a full commit), goals (each a goal or an issue), variants ' +
+      '(each a name, an implementerRef and an optional reviewerRef and verifierRef), repetitions, parallel and ' +
+      'budgetUSD, which it needs',
+    method: 'POST',
+    path: resourcePath('benchmarks'),
+    type: JSON_MEDIA,
+    check: createsBenchmark,
   },
   {
     what: "set a Standard's /spec/template/ref",

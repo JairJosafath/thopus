@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { UnitWriter } from '../../k8s/units'
 import type { UiSession } from '../../k8s/session'
-import type { Unit, Crew } from '../../k8s/types'
+import type { Agent, Unit, Crew } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import { UnitActions } from './UnitActions'
 
@@ -15,8 +15,17 @@ const unit = (phase: 'Ready' | 'Failed'): Unit => ({
     gitProviderRef: { name: 'gitea' },
     frameworkRef: { name: 'python-fastapi' },
   },
-  status: { phase, repositoryURL: 'https://gitea.example/webshop/orders-api' },
+  status: {
+    phase,
+    repositoryURL: 'https://gitea.example/webshop/orders-api',
+    checks: { commit: '0123456789abcdef0123456789abcdef01234567', state: 'success' },
+  },
 })
+const agent = (name: string, harness?: Agent['spec']['harness'], namespace = 'webshop'): Agent => ({
+  metadata: { name, namespace },
+  spec: { harness, model: harness === 'claude-code' ? 'claude-sonnet-5-5' : undefined },
+})
+const agents = [agent('codex', 'codex'), agent('claude', 'claude-code'), agent('elsewhere', undefined, 'other')]
 const behind = (update?: NonNullable<NonNullable<Unit['status']>['standard']>['update']): Unit => {
   const c = unit('Ready')
   c.status!.standard = {
@@ -40,16 +49,22 @@ const writer: UnitWriter = {
   setChecks: async () => undefined,
   approveDeploy: async () => undefined,
   startTask: async () => 'orders-api-x7k2p',
+  startBenchmark: async () => 'orders-api-b4n7q',
 }
 const serviceAccount: UiSession = { actions: true, mode: 'service-account', user: null }
 const signedOut: UiSession = { actions: true, mode: 'oidc', user: null, login: '/ui/login', logout: '/ui/logout' }
 
-function render(session: UiSession | undefined, c: Unit, withCrew: Crew | null = crew): string {
+function render(
+  session: UiSession | undefined,
+  c: Unit,
+  withCrew: Crew | null = crew,
+  withAgents: Agent[] = agents,
+): string {
   return renderToStaticMarkup(
     createElement(
       SessionContext.Provider,
       { value: session },
-      createElement(UnitActions, { unit: c, crew: withCrew ?? undefined, writer }),
+      createElement(UnitActions, { unit: c, crew: withCrew ?? undefined, agents: withAgents, writer }),
     ),
   )
 }
@@ -111,13 +126,56 @@ describe('UnitActions', () => {
 
   it('says to sign in, in place of the buttons, in OIDC mode with nobody signed in', () => {
     const html = render(signedOut, unit('Failed'))
-    expect(html).toContain('Sign in to retry its scaffold or start a Task on it.')
+    expect(html).toContain('Sign in to retry its scaffold or start a Task or a Benchmark on it.')
     expect(html).toContain('href="/ui/login?return=')
     expect(html).not.toContain('<button')
     const signedIn = render({ ...signedOut, user: { name: 'oidc:ada@example.com', groups: [] } }, unit('Failed'))
     expect(signedIn).toContain('Retry the scaffold…')
     expect(render(signedOut, behind())).toContain(
-      'Sign in to take or keep its Standard’s files left out or start a Task on it.',
+      'Sign in to take or keep its Standard’s files left out or start a Task or a Benchmark on it.',
     )
+  })
+
+  describe('Start a Benchmark (#559)', () => {
+    it('offers two variants picked from the namespace’s Agents, from main’s head as read', () => {
+      const html = render(serviceAccount, unit('Ready'))
+      expect(html).toContain('Start a Benchmark')
+      expect(html).toContain('from main at <span class="mono">0123456789ab</span>')
+      expect(html.match(/<fieldset/g)).toHaveLength(2)
+      expect(html).toContain('Variant <span class="mono">variant-1</span>')
+      expect(html).toContain('Variant <span class="mono">variant-2</span>')
+      // Its own namespace's Agents only, by name, with their harness and model.
+      expect(html).toContain('<option value="claude">claude (claude-code, claude-sonnet-5-5)</option>')
+      expect(html).toContain('<option value="codex">codex (codex)</option>')
+      expect(html).not.toContain('elsewhere')
+      expect(html.indexOf('value="claude"')).toBeLessThan(html.indexOf('value="codex"'))
+      expect(html).toContain('The implementer')
+      expect(html).toContain('Nobody')
+      expect(html).toContain('Add a variant')
+      expect(html).not.toContain('Remove this variant')
+      expect(html).toContain('Budget, US dollars')
+      expect(html).toContain('Start the Benchmark')
+      // It judges nothing itself: the submit button is never disabled for what was typed.
+      expect(html).not.toMatch(/<button type="submit"[^>]*disabled/)
+    })
+
+    it('makes and changes no Agent: it only picks them', () => {
+      const html = render(serviceAccount, unit('Ready'))
+      expect(html).not.toMatch(/name="(image|harness|model)"/)
+      expect(html).toContain('make or change an Agent with kubectl')
+    })
+
+    it('says why it can’t start without main’s commit or any Agent', () => {
+      const noChecks = unit('Ready')
+      delete noChecks.status!.checks
+      expect(render(serviceAccount, noChecks)).toContain('has read no commit for orders-api’s main')
+      expect(render(serviceAccount, noChecks)).not.toContain('Start the Benchmark')
+      const branch = unit('Ready')
+      branch.status!.checks = { commit: 'main' }
+      expect(render(serviceAccount, branch)).not.toContain('Start the Benchmark')
+      const none = render(serviceAccount, unit('Ready'), crew, [agent('elsewhere', undefined, 'other')])
+      expect(none).toContain('sees none there')
+      expect(none).not.toContain('Start the Benchmark')
+    })
   })
 })

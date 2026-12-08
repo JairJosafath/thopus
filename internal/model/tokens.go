@@ -51,6 +51,41 @@ func (t *TokenUsage) Add(o TokenUsage) {
 	t.SessionHandoffs += o.SessionHandoffs
 }
 
+// RunContext is what a run's first main session held before the agent did
+// anything, as the harness's own output said (docs/plans/harness-choice.md,
+// decision 6): the prompt of its first assistant turn, the size of the prompt
+// thopus-agent wrote, and how many tools and MCP servers the harness offered.
+// A run whose agent said none of it has no RunContext, never one of zeros.
+type RunContext struct {
+	// FirstTurnTokens is the prompt of the first assistant turn of the run's
+	// first main session: input plus cache read plus cache write. Zero when
+	// the harness reported no turn.
+	FirstTurnTokens int64 `json:"firstTurnTokens,omitempty"`
+	// PromptBytes is the size of the prompt thopus-agent wrote to the agent.
+	PromptBytes int64 `json:"promptBytes,omitempty"`
+	// Tools and MCPServers are how many tools and MCP servers the harness
+	// offered the session; zero when it didn't say.
+	Tools      int32 `json:"tools,omitempty"`
+	MCPServers int32 `json:"mcpServers,omitempty"`
+	// HarnessVersion is the harness's version, as it reported it.
+	HarnessVersion string `json:"harnessVersion,omitempty"`
+}
+
+// promptBytesPerToken is the bytes a token of prompt is taken to be, for an
+// estimate: the prompt's real tokens are only known with the first turn.
+const promptBytesPerToken = 4
+
+// Overhead is about how many tokens of the first turn were the harness's
+// own, its system prompt and tool schemas: FirstTurnTokens less the prompt's
+// bytes/4. It is an estimate (the prompt's tokens are taken as bytes/4), and
+// false when the first turn wasn't reported. It is never below zero.
+func (c RunContext) Overhead() (int64, bool) {
+	if c.FirstTurnTokens <= 0 {
+		return 0, false
+	}
+	return max(c.FirstTurnTokens-c.PromptBytes/promptBytesPerToken, 0), true
+}
+
 // Tokens is what a run adds to its Task's tokens: what its agent reported, or
 // one run without tokens when the agent ran and didn't say. A sandbox that is
 // gone adds nothing; whoever ended it counted it.
@@ -129,6 +164,9 @@ type RunRecord struct {
 	// Tokens is what the run adds to its Task's tokens (RunState.Tokens).
 	Tokens          TokenUsage
 	SessionHandoffs []int64
+	// Context is what the run's first main session held (RunContext); nil
+	// when its agent didn't say.
+	Context *RunContext
 }
 
 // Record is the record of a run of sandbox in round that ends at, and false
@@ -148,6 +186,9 @@ func (s RunState) Record(round int, sandbox string, at time.Time) (RunRecord, bo
 			rec.Role = s.Result.Role
 		}
 		rec.SessionHandoffs = slices.Clone(s.Result.SessionHandoffs[:min(len(s.Result.SessionHandoffs), MaxRecordedHandoffs)])
+		if c := s.Result.Context; c != nil {
+			rec.Context = new(*c)
+		}
 	}
 	return rec, true
 }

@@ -166,3 +166,40 @@ func TestSandboxRole(t *testing.T) {
 		}
 	}
 }
+
+func TestRunContextOverhead(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		context RunContext
+		want    int64
+		ok      bool
+	}{
+		{"the first turn less the prompt at bytes/4", RunContext{FirstTurnTokens: 21000, PromptBytes: 8000}, 19000, true},
+		{"no first turn: not reported, not zero", RunContext{PromptBytes: 8000, Tools: 12}, 0, false},
+		{"a prompt larger than the turn: never below zero", RunContext{FirstTurnTokens: 100, PromptBytes: 8000}, 0, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got, ok := tt.context.Overhead(); got != tt.want || ok != tt.ok {
+				t.Errorf("Overhead() = %d, %v; want %d, %v", got, ok, tt.want, tt.ok)
+			}
+		})
+	}
+}
+
+func TestRunRecordKeepsTheContext(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	reported := &RunContext{FirstTurnTokens: 21003, PromptBytes: 5, Tools: 12, MCPServers: 2, HarnessVersion: "2.1.333"}
+	rec, _ := RunState{Started: true, Result: &RunResult{Context: reported}}.Record(1, "add-crop-r1-implement", at)
+	if !reflect.DeepEqual(rec.Context, reported) || rec.Context == reported {
+		t.Errorf("record's context = %+v, want a copy of %+v", rec.Context, reported)
+	}
+	for _, s := range []RunState{{Started: true}, {Started: true, Result: &RunResult{}}} {
+		if rec, _ := s.Record(1, "add-crop-r1-implement", at); rec.Context != nil {
+			t.Errorf("a run whose agent said nothing = %+v, want no context", rec.Context)
+		}
+	}
+}

@@ -13,6 +13,7 @@ const writer: UnitWriter = {
   setChecks: async () => undefined,
   approveDeploy: async () => undefined,
   startTask: async () => 'api-x7k2p',
+  startBenchmark: async () => 'api-b4n7q',
 }
 const take = 'kubectl -n shop annotate unit api factory.thopus.io/standard-take=v3'
 const keep = 'kubectl -n shop annotate unit api factory.thopus.io/standard-keep=v3'

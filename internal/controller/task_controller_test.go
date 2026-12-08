@@ -578,6 +578,40 @@ var _ = Describe("Task", func() {
 		}))
 	})
 
+	It("keeps each run's context as its agent reported it, and none for a run whose agent said nothing", func() {
+		// #549: the stand-in reports a scripted context, as Claude Code's
+		// stream-json reports its init line and first turn.
+		ns := newProjectNamespace()
+		readyUnit(ns)
+		agent := newAgent(ns, 3)
+		agent.Spec.Harness = factoryv1beta1.HarnessStandIn
+		mustCreate(agent, newTask(ns, "add-crop", "Add crop"))
+		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-implement") }).Should(Succeed())
+		gitFake.PushBranchHead(ns, "orders-api", "task/add-crop", "sha-r1")
+		reported := agentrunner.StandInContext(6000)
+		finishSandbox(ns, "add-crop-r1-implement", "add-crop",
+			&agentrunner.Result{Role: "implement", Commit: "sha-r1", Context: reported}, "")
+		Eventually(func(g Gomega) {
+			runs := getTask(g, ns, "add-crop").Status.Runs
+			g.Expect(runs).To(HaveLen(1))
+			g.Expect(runs[0].Harness).To(Equal("stand-in"))
+			g.Expect(runs[0].Context).To(Equal(&factoryv1beta1.TaskRunContext{
+				FirstTurnTokens: agentrunner.StandInOverheadTokens + 1500, PromptBytes: 6000,
+				Tools: agentrunner.StandInTools, HarnessVersion: agentrunner.StandInVersion}))
+		}).Should(Succeed())
+
+		gitFake.SetChecks(ns, "orders-api", "sha-r1", "success")
+		Eventually(func(g Gomega) { sandboxExists(g, ns, "add-crop-r1-review-a1") }).Should(Succeed())
+		finishSandbox(ns, "add-crop-r1-review-a1", "add-crop",
+			&agentrunner.Result{Role: "review", Verdict: "changes", Summary: "Test an empty image."}, "")
+		Eventually(func(g Gomega) {
+			runs := getTask(g, ns, "add-crop").Status.Runs
+			g.Expect(runs).To(HaveLen(2))
+			g.Expect(runs[1].Context).To(BeNil())
+			g.Expect(runs[0].Context).NotTo(BeNil())
+		}).Should(Succeed())
+	})
+
 	It("sends failed checks back to the implementer", func() {
 		ns := newProjectNamespace()
 		readyUnit(ns)
