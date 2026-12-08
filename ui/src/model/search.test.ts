@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { emptyFactory, emptyStory } from '../k8s/sources'
 import type { Project } from '../k8s/types'
 import type { Need } from './needs'
+import type { RoleChoice } from './roles'
 import {
   groupPalette,
   matchPalette,
   matchRanges,
   objectTarget,
+  OTHER_ROLE,
   paletteActions,
+  paletteGroups,
   paletteItems,
+  paletteSearches,
   wordScore,
 } from './search'
 
@@ -57,9 +61,9 @@ describe('the command palette’s entries', () => {
     ])
     const objects = all.filter((i) => i.type === 'object').map((i) => `${i.label} ${i.hint}`)
     expect(objects).toEqual([
-      'Problem checkout webshop',
-      'Unit orders-api webshop',
-      'Unit storefront webshop',
+      'App checkout webshop',
+      'Part orders-api webshop',
+      'Part storefront webshop',
       'Task orders-api-21 webshop',
       'Crew orders-api webshop',
       'Agent implementer webshop',
@@ -109,12 +113,12 @@ describe('matching a query', () => {
   })
 
   it('matches a display name too', () => {
-    expect(labels('Orders API')).toContain('Unit orders-api')
-    expect(labels('customer')).toEqual(['Problem checkout'])
+    expect(labels('Orders API')).toContain('Part orders-api')
+    expect(labels('customer')).toEqual(['App checkout'])
   })
 
   it('ranks the name’s start first, the closest name before a longer one, and an area before an object', () => {
-    expect(labels('orders').slice(0, 3)).toEqual(['Crew orders-api', 'Unit orders-api', 'Task orders-api-21'])
+    expect(labels('orders').slice(0, 3)).toEqual(['Crew orders-api', 'Part orders-api', 'Task orders-api-21'])
     expect(labels('health')[0]).toBe('Health')
   })
 
@@ -134,7 +138,7 @@ describe('matching a query', () => {
 
   it('finds a query’s letters in order, fuzzily, after the substring matches', () => {
     expect(labels('oapi21')).toEqual(['Task orders-api-21'])
-    expect(labels('strfnt')).toEqual(['Unit storefront'])
+    expect(labels('strfnt')).toEqual(['Part storefront'])
     expect(labels('zzz')).toEqual([])
   })
 
@@ -215,7 +219,7 @@ describe('the command palette’s groups, highlights and actions (#494)', () => 
   it('offers New problem where a Project is open, and no write while actions are off', () => {
     expect(paletteActions({ needs: waiting, acts: false })).toEqual([])
     const [only] = paletteActions({ newProblem: { namespace: 'webshop' }, needs: waiting, acts: false })
-    expect(only).toMatchObject({ type: 'action', label: 'New problem', command: 'new-problem', namespace: 'webshop' })
+    expect(only).toMatchObject({ type: 'action', label: 'New app', command: 'new-problem', namespace: 'webshop' })
   })
 
   it('with actions on, lists the writes a page offers, each opening that page to confirm it', () => {
@@ -223,12 +227,193 @@ describe('the command palette’s groups, highlights and actions (#494)', () => 
     expect(actions.map((a) => a.label)).toEqual([
       'Approve the deploy',
       'Retry the scaffold',
-      'Answer the Standard’s files left out',
+      'Answer the files an update left out',
       'Re-run the release',
     ])
     expect(actions.every((a) => a.command === undefined)).toBe(true)
     expect(actions[0].target).toEqual(objectTarget('Unit', 'payments-api', 'webshop'))
-    expect(actions[0].hint).toContain('Unit payments-api waits for your approval of v2 at prod')
+    expect(actions[0].hint).toContain('Part payments-api waits for your approval of v2 at prod')
     expect(actions[3].target).toEqual(objectTarget('Crew', 'orders', 'webshop'))
+  })
+})
+
+// Search or jump by role, in product words (docs/plans/ui-v2-roles.md, decisions 8 and 12; #575).
+describe('Search or jump by role, Advanced off and on (#575)', () => {
+  const story = {
+    ...emptyStory('webshop'),
+    problems: [obj('checkout', 'webshop', 'Customer checkout')],
+    units: [obj('orders-api', 'webshop'), obj('storefront', 'webshop')],
+    tasks: [obj('orders-api-21', 'webshop')],
+    crews: [obj('orders', 'webshop')],
+    agents: [obj('implementer', 'webshop')],
+    standards: [obj('go-service', 'webshop')],
+  } as unknown as ReturnType<typeof emptyStory>
+  const waiting: Need[] = [
+    {
+      key: 'Unit|webshop|storefront|Failed',
+      kind: 'Unit',
+      namespace: 'webshop',
+      name: 'storefront',
+      title: 'failed to scaffold',
+      reason: '',
+      message: '',
+      place: { label: '', to: { page: { ns: 'webshop', kind: 'Unit', name: 'storefront' } } },
+      links: [],
+    },
+  ]
+  const entries = (role: RoleChoice, advanced: boolean) => [
+    ...paletteItems({
+      projects: [project('webshop', 'Webshop')],
+      story,
+      area: 'problems',
+      advanced,
+      role,
+      decisions: [{ namespace: 'webshop', subject: { kind: 'Unit', name: 'storefront' } }],
+    }),
+    ...paletteActions({ newProblem: { namespace: 'webshop' }, needs: waiting, acts: true, advanced, role }),
+  ]
+  /** Each group of an empty query, with its entries' labels. */
+  const listed = (role: RoleChoice, advanced: boolean) =>
+    groupPalette(matchPalette('', entries(role, advanced)), paletteGroups(role, advanced)).map(
+      (g) => `${g.label}: ${g.items.map((i) => i.label).join(' | ')}`,
+    )
+  const found = (query: string, role: RoleChoice, advanced: boolean) =>
+    matchPalette(query, entries(role, advanced)).map((i) => i.label)
+
+  const today = ['Needs you', 'Overview', 'Loop', 'Problems', 'Health', 'Agents & models', 'Cost & performance']
+  it.each<[RoleChoice, boolean, string[]]>([
+    [
+      'unset',
+      false,
+      [
+        `Areas: ${[...today, 'About'].join(' | ')}`,
+        'Projects: Webshop',
+        'Apps, parts and work: App checkout | Part orders-api | Part storefront | Crew orders | Agent implementer | Task orders-api-21',
+        'Actions: New app | Retry the scaffold',
+      ],
+    ],
+    [
+      'unset',
+      true,
+      [
+        `Areas: ${[...today, 'Kubernetes', 'About'].join(' | ')}`,
+        'Projects: Webshop',
+        'Objects: Problem checkout | Unit orders-api | Unit storefront | Crew orders | Agent implementer | Task orders-api-21 | Standard go-service',
+        'Actions: New app | Retry the scaffold',
+      ],
+    ],
+    [
+      'owner',
+      false,
+      [
+        'Places: My apps | Decisions | Health | Agents & models | Cost & performance | Overview | Loop | About',
+        'Apps, parts and work: App checkout | Part orders-api | Part storefront | Crew orders | Agent implementer | Task orders-api-21',
+        'Actions: New app | Retry the scaffold',
+        'Projects: Webshop',
+      ],
+    ],
+    [
+      'owner',
+      true,
+      [
+        'Places: My apps | Decisions | Health | Agents & models | Cost & performance | Kubernetes | Overview | Loop | About',
+        'Objects: Problem checkout | Unit orders-api | Unit storefront | Crew orders | Agent implementer | Task orders-api-21 | Standard go-service',
+        'Actions: New app | Retry the scaffold',
+        'Projects: Webshop',
+      ],
+    ],
+    [
+      'approver',
+      false,
+      [
+        'Places: Decisions | My apps | Health | Agents & models | Cost & performance | Overview | Loop | About',
+        'Actions: Retry the scaffold | New app',
+        // What waits on a person first: the part that failed to scaffold.
+        'Apps, parts and work: Part storefront | App checkout | Part orders-api | Crew orders | Agent implementer | Task orders-api-21',
+        'Projects: Webshop',
+      ],
+    ],
+    [
+      'approver',
+      true,
+      [
+        'Places: Decisions | My apps | Health | Agents & models | Cost & performance | Kubernetes | Overview | Loop | About',
+        'Actions: Retry the scaffold | New app',
+        'Objects: Unit storefront | Problem checkout | Unit orders-api | Crew orders | Agent implementer | Task orders-api-21 | Standard go-service',
+        'Projects: Webshop',
+      ],
+    ],
+    [
+      'operator',
+      false,
+      [
+        'Places: Health | Agents & models | Cost & performance | My apps | Decisions | Overview | Loop | About',
+        'Apps, parts and work: Crew orders | Agent implementer | Task orders-api-21 | App checkout | Part orders-api | Part storefront',
+        'Actions: New app | Retry the scaffold',
+        'Projects: Webshop',
+      ],
+    ],
+    [
+      'operator',
+      true,
+      [
+        'Places: Health | Agents & models | Cost & performance | Kubernetes | My apps | Decisions | Overview | Loop | About',
+        'Objects: Crew orders | Agent implementer | Task orders-api-21 | Standard go-service | Problem checkout | Unit orders-api | Unit storefront',
+        'Actions: New app | Retry the scaffold',
+        'Projects: Webshop',
+      ],
+    ],
+  ])('lists for %s, Advanced %s, the role’s own first', (role, advanced, groups) => {
+    expect(listed(role, advanced)).toEqual(groups)
+  })
+
+  it.each<[RoleChoice, boolean, string[]]>([
+    ['unset', false, ['Crew orders', 'Part orders-api', 'Task orders-api-21']],
+    ['owner', false, ['Part orders-api', 'Crew orders', 'Task orders-api-21']],
+    ['owner', true, ['Unit orders-api', 'Crew orders', 'Task orders-api-21']],
+    ['approver', false, ['Crew orders', 'Part orders-api', 'Task orders-api-21']],
+    ['operator', false, ['Crew orders', 'Task orders-api-21', 'Part orders-api']],
+  ])('finds "orders" for %s, Advanced %s, the role’s own first', (role, advanced, labels) => {
+    expect(found('orders', role, advanced)).toEqual(labels)
+  })
+
+  it('says no kind name and finds no kind without a word while Advanced is off (D1)', () => {
+    for (const role of ['unset', 'owner', 'approver', 'operator'] as const) {
+      const shown = entries(role, false).flatMap((i) => [i.label, i.hint, i.noun ?? ''])
+      for (const kind of ['Problem', 'Unit', 'Standard', 'Kubernetes'])
+        expect(
+          shown.filter((t) => t.split(/[\s·]+/).includes(kind)),
+          `${role}: ${kind}`,
+        ).toEqual([])
+      expect(found('go-service', role, false)).toEqual([])
+      expect(found('kubernetes', role, false)).toEqual([])
+    }
+    expect(found('go-service', 'operator', true)).toEqual(['Standard go-service'])
+    expect(found('kubernetes', 'operator', true)[0]).toBe('Kubernetes')
+  })
+
+  it('finds a role’s place by today’s name of its area, and every place lands on a page the navigation reaches (D4)', () => {
+    expect(found('needs', 'approver', false)[0]).toBe('Decisions')
+    expect(found('problems', 'owner', false)[0]).toBe('My apps')
+    expect(found('factory', 'operator', false)[0]).toBe('Health')
+    expect(found('new problem', 'owner', false)).toEqual(['New app'])
+    const cost = entries('operator', false).find((i) => i.key === 'place/cost')!
+    expect(cost.target).toMatchObject({ area: 'cost', kind: undefined })
+    // The areas the operator's homes replaced (#571) are found by their old names.
+    expect(found('work', 'operator', false)[0]).toBe('Agents & models')
+  })
+
+  it('still finds another role’s entry, first where it is the better match', () => {
+    // A task is the operator's, but the owner who types its name gets it first.
+    expect(found('orders-api-21', 'owner', false)[0]).toBe('Task orders-api-21')
+    expect(found('health', 'owner', false)[0]).toBe('Health')
+    // Less than one step of a word's score: a role's entry wins only a tie of kind of match.
+    expect(OTHER_ROLE).toBeGreaterThan(0)
+    expect(OTHER_ROLE).toBeLessThan(1)
+  })
+
+  it('says what the box searches in the role’s order', () => {
+    expect(paletteSearches('unset', true)).toBe('areas, projects, objects, actions')
+    expect(paletteSearches('approver', false)).toBe('places, actions, apps, parts and work, projects')
   })
 })

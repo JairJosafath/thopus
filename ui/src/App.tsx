@@ -174,6 +174,8 @@ export default function App() {
   const storyDecisions = useMemo(() => decisions(data), [data])
   const factoryData = useMemo(() => withPublicLinks(factory.data, gitLinks), [factory.data, gitLinks])
   const needItems = useMemo(() => needs(factoryData), [factoryData])
+  // Every project's decisions: what they are about ranks first for the approver in Search or jump (#575).
+  const factoryDecisions = useMemo(() => decisions(factoryData), [factoryData])
   // Every list, Problems and Crews included, so a late one can't hide its items;
   // a factory that can't be read goes to the Overview rather than waiting on it.
   const factoryRead = factory.connection.settled ?? factory.connection.loaded
@@ -234,6 +236,7 @@ export default function App() {
   const openNewProblem = useCallback(() => setProblemOpen(true), [])
   // Search or jump's Actions: New problem in a project's areas, and with actions
   // on, the writes a page offers for what waits on a person (each opens its page).
+  // The role's own places, objects and actions rank first (#575).
   const acts = Boolean(session?.actions) && !(session?.mode === 'oidc' && !session.user)
   const searchItems = useMemo(
     () => [
@@ -243,14 +246,31 @@ export default function App() {
         factory: factoryData,
         area,
         advanced,
+        role: prefs.role,
+        decisions: factoryDecisions,
       }),
       ...paletteActions({
         newProblem: canCreateProblem && inNamespace(area) && namespace ? { namespace } : undefined,
         needs: needItems,
         acts,
+        advanced,
+        role: prefs.role,
       }),
     ],
-    [sortedProjects, storyView, data, factoryData, area, advanced, canCreateProblem, namespace, needItems, acts],
+    [
+      sortedProjects,
+      storyView,
+      data,
+      factoryData,
+      area,
+      advanced,
+      prefs.role,
+      factoryDecisions,
+      canCreateProblem,
+      namespace,
+      needItems,
+      acts,
+    ],
   )
   const searchLoading =
     (!factory.connection.loaded && !factory.connection.troubles.length) ||

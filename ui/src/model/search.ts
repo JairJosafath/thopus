@@ -2,6 +2,13 @@
 // (docs/plans/done/ui-shell.md): the areas, the projects and every object the page
 // watches, matched by kind, name and namespace, case-insensitive, by a
 // substring or the query's letters in order.
+//
+// By role (docs/plans/ui-v2-roles.md, decisions 8 and 12; #575): with a role
+// chosen, the places of every role's navigation stand in for the areas they
+// open, the role's own first, and the role's objects and actions rank before
+// the others'. Outside Advanced mode an object says its kind in the words of
+// model/words.ts, and a kind without a word (a Standard, a Compute, ...) and
+// Advanced's areas are not found at all (D1).
 
 import type { FactoryData, StoryData } from '../k8s/sources'
 import type { K8sObject, Project } from '../k8s/types'
@@ -9,8 +16,11 @@ import type { UrlState } from '../lib/hooks'
 import { AREAS, isAdvanced, type Area } from './areas'
 import { titleOf, type Tone } from './describe'
 import { hasPage, hasPhases, lifecycleOf } from './lifecycle'
+import type { Decision } from './decisions'
 import type { Need } from './needs'
 import { compareText, compareTitle } from './order'
+import { ROLES, navigationOf, type Place, type Role, type RoleChoice } from './roles'
+import { capitalized, kindWord, WORDS } from './words'
 
 /** What an Action entry does that is not a place: open a form of the page. */
 export type PaletteCommand = 'new-problem'
@@ -19,12 +29,22 @@ export interface PaletteItem {
   /** Unique among the entries. */
   key: string
   type: 'area' | 'project' | 'object' | 'action'
-  /** What the entry shows, such as "Task orders-api-21". */
+  /** What the entry shows, such as "Task orders-api-21", or "Part orders-api" outside Advanced. */
   label: string
   /** Its second line: what an area is about, or the namespace. */
   hint: string
-  /** The kind of an object, for its badge. */
+  /** The kind of an object, for its icon. */
   kind?: string
+  /** What an object is called on its row: its kind in Advanced, else the kind's word, such as "Part". */
+  noun?: string
+  /** An object's name: the row's title. */
+  name?: string
+  /**
+   * How the entry ranks for the role chosen: 0 for the role's own places,
+   * objects and actions (and for every entry when no role is chosen), 1 for
+   * the rest, which still match, a little behind.
+   */
+  rank?: 0 | 1
   /** What else the query matches, such as an object's display name. */
   extra?: string
   /** Where picking it goes. */
@@ -75,23 +95,84 @@ export function objectTarget(kind: string, name: string, ns: string): Partial<Ur
   return { ...NO_OBJECT, area: 'overview', project: ns, tab: undefined }
 }
 
-/** Every entry: the areas, the projects, then each object of the story and the factory once. */
+/** The kinds that are each role's own: what it works on, ahead of the rest. */
+const ROLE_KINDS: Record<Role, (kind: string) => boolean> = {
+  owner: (k) => k === 'Problem' || k === 'Unit',
+  // The approver's objects are those a decision is about (paletteItems' decisions).
+  approver: () => false,
+  operator: (k) => k !== 'Problem' && k !== 'Unit',
+}
+
+/** The key of an object a decision is about: kind, namespace and name. */
+const subjectKey = (kind: string, ns: string, name: string) => `${kind}|${ns}|${name}`
+
+/** The names of the areas the operator's homes replaced (#571), so an old habit still finds them. */
+const FORMER_NAMES: Partial<Record<Area, string>> = { health: 'Factory', agents: 'Work', cost: 'Work' }
+
+/** The places of every role's navigation, the role's own first, each once. */
+function placesFor(role: Role, advanced: boolean): { place: Place; rank: 0 | 1 }[] {
+  const seen = new Set<string>()
+  const out: { place: Place; rank: 0 | 1 }[] = []
+  for (const r of [role, ...ROLES.filter((x) => x !== role)])
+    for (const group of navigationOf(r, advanced))
+      for (const place of group.places) {
+        if (seen.has(place.key)) continue
+        seen.add(place.key)
+        out.push({ place, rank: r === role ? 0 : 1 })
+      }
+  return out
+}
+
+/**
+ * Every entry: the areas (with a role, its places first, then every other
+ * role's, then the areas no place opens), the projects, then each object of the
+ * story and the factory once, the role's own first.
+ */
 export function paletteItems(input: {
   projects: Project[]
   story?: StoryData
   factory?: FactoryData
   /** The area on screen: a project picked from an area of one project stays in it. */
   area: Area
-  /** Advanced mode on: its areas, such as Kubernetes, are found too (D1). */
+  /** Advanced mode on: its areas, such as Kubernetes, and every kind are found too (D1). */
   advanced?: boolean
+  /** The role chosen in this browser: its places, objects and actions rank first. */
+  role?: RoleChoice
+  /** The decisions that wait on a person (model/decisions.ts): what they are about is the approver's. */
+  decisions?: Pick<Decision, 'namespace' | 'subject'>[]
 }): PaletteItem[] {
-  const items: PaletteItem[] = AREAS.filter((a) => input.advanced || !isAdvanced(a.key)).map((a) => ({
-    key: `area/${a.key}`,
-    type: 'area',
-    label: a.label,
-    hint: a.about,
-    target: { ...NO_OBJECT, area: a.key, tab: undefined },
-  }))
+  const advanced = Boolean(input.advanced)
+  const role = ROLES.includes(input.role as Role) ? (input.role as Role) : undefined
+  const items: PaletteItem[] = []
+  const placed = new Set<Area>()
+  if (role)
+    for (const { place, rank } of placesFor(role, advanced)) {
+      if (!place.tab) placed.add(place.area)
+      const area = AREAS.find((a) => a.key === place.area)!
+      items.push({
+        key: `place/${place.key}`,
+        type: 'area',
+        label: place.label,
+        hint: place.about,
+        // The old name of the area it opens finds it too: "needs", "problems", "factory", "work".
+        extra:
+          [area.label !== place.label ? area.label : undefined, FORMER_NAMES[place.area]].filter(Boolean).join(' ') ||
+          undefined,
+        target: { ...NO_OBJECT, area: place.area, tab: place.tab },
+        rank,
+      })
+    }
+  for (const a of AREAS) {
+    if (placed.has(a.key) || (!advanced && isAdvanced(a.key))) continue
+    items.push({
+      key: `area/${a.key}`,
+      type: 'area',
+      label: a.label,
+      hint: a.about,
+      target: { ...NO_OBJECT, area: a.key, tab: undefined },
+      rank: role ? 1 : 0,
+    })
+  }
   const projectArea: Area = input.area === 'loop' || input.area === 'problems' ? input.area : 'overview'
   for (const p of input.projects) {
     const ns = p.metadata.namespace ?? p.metadata.name
@@ -102,31 +183,48 @@ export function paletteItems(input: {
       hint: `Project · ${ns}`,
       extra: ns,
       target: { ...NO_OBJECT, area: projectArea, project: ns, tab: undefined },
+      rank: 0,
     })
   }
+  const waiting = new Set((input.decisions ?? []).map((d) => subjectKey(d.subject.kind, d.namespace, d.subject.name)))
+  const mine = (kind: string, ns: string, name: string): boolean => {
+    if (!role) return true
+    if (role === 'approver') return waiting.has(subjectKey(kind, ns, name))
+    return ROLE_KINDS[role](kind)
+  }
+  const objects: PaletteItem[] = []
   const seen = new Set<string>()
   const add = (kind: string, obj: K8sObject, fallbackNs: string) => {
     const name = obj.metadata.name
     const ns = obj.metadata.namespace ?? fallbackNs
     const key = `object/${kind}/${ns}/${name}`
     if (!name || seen.has(key)) return
+    // Outside Advanced, a kind is said in the product's words, and one without a word is not found.
+    const word = kindWord(kind)
+    if (!advanced && !word) return
     seen.add(key)
+    const noun = advanced ? kind : capitalized(word!)
     const title = titleOf(obj)
-    items.push({
+    objects.push({
       key,
       type: 'object',
       kind,
-      label: `${kind} ${name}`,
+      noun,
+      name,
+      label: `${noun} ${name}`,
       hint: ns,
       extra: title !== name ? title : undefined,
       target: objectTarget(kind, name, ns),
       namespace: ns,
       status: statusOf(kind, obj),
+      rank: mine(kind, ns, name) ? 0 : 1,
     })
   }
   if (input.story)
     for (const [kind, list] of STORY_LISTS) for (const o of list(input.story)) add(kind, o, input.story.namespace)
   if (input.factory) for (const [kind, list] of FACTORY_LISTS) for (const o of list(input.factory)) add(kind, o, '')
+  // The role's own objects first, each keeping its order.
+  items.push(...objects.filter((o) => !o.rank), ...objects.filter((o) => o.rank))
   return items
 }
 
@@ -143,47 +241,61 @@ export function statusOf(kind: string, obj: K8sObject): PaletteItem['status'] {
  * actions are on, and what the Action is called. Each opens the object's
  * page, where the button asks for its confirmation: the palette never writes.
  */
-const ANSWERED_ON_A_PAGE: [(what: string) => boolean, string][] = [
+const ANSWERED_ON_A_PAGE: [(what: string) => boolean, string, string?][] = [
   [(w) => w === 'Failed', 'Retry the scaffold'],
-  [(w) => w === 'StandardFilesBehind', 'Answer the Standard’s files left out'],
+  // Outside Advanced, the Standard is the update it brought (D1).
+  [(w) => w === 'StandardFilesBehind', 'Answer the Standard’s files left out', 'Answer the files an update left out'],
   [(w) => w.startsWith('Approve|'), 'Approve the deploy'],
   [(w) => w === 'ReleaseRunFailed', 'Re-run the release'],
 ]
 
 /**
- * The Actions: what the page can do here. New problem where a Project is open,
- * and, with the UI server's actions on, each write a page offers for an item
- * that waits on a person, which opens that page to confirm it.
+ * The Actions: what the page can do here. New app where a Project is open,
+ * the idea owner's, and, with the UI server's actions on, each write a page
+ * offers for an item that waits on a person, the approver's, which opens that
+ * page to confirm it.
  */
 export function paletteActions(input: {
   newProblem?: { namespace: string }
   needs: Need[]
   acts: boolean
+  /** Advanced mode on: kinds are named as they are. */
+  advanced?: boolean
+  /** The role chosen in this browser: its actions rank first. */
+  role?: RoleChoice
 }): PaletteItem[] {
+  const role = ROLES.includes(input.role as Role) ? (input.role as Role) : undefined
+  const rank = (owner: Role): 0 | 1 => (!role || role === owner ? 0 : 1)
   const items: PaletteItem[] = []
   if (input.newProblem)
     items.push({
       key: 'action/new-problem',
       type: 'action',
-      label: 'New problem',
+      label: WORDS.newApp,
       hint: 'Describe an app or a feature',
+      // Today's name finds it too.
+      extra: 'New problem',
       namespace: input.newProblem.namespace,
       command: 'new-problem',
       target: {},
+      rank: rank('owner'),
     })
   if (!input.acts) return items
   for (const need of input.needs) {
     if (need.kind !== 'Unit' && need.kind !== 'Crew') continue
     const what = need.key.split('|').slice(3).join('|')
-    const label = ANSWERED_ON_A_PAGE.find(([is]) => is(what))?.[1]
-    if (!label) continue
+    const answer = ANSWERED_ON_A_PAGE.find(([is]) => is(what))
+    if (!answer) continue
+    const label = input.advanced ? answer[1] : (answer[2] ?? answer[1])
+    const noun = input.advanced ? need.kind : capitalized(kindWord(need.kind)!)
     items.push({
       key: `action/${need.key}`,
       type: 'action',
       label,
-      hint: `${need.kind} ${need.name} ${need.title} · ${need.namespace} · opens its page to confirm`,
+      hint: `${noun} ${need.name} ${need.title} · ${need.namespace} · opens its page to confirm`,
       namespace: need.namespace,
       target: objectTarget(need.kind, need.name, need.namespace),
+      rank: rank('approver'),
     })
   }
   return items
@@ -212,17 +324,29 @@ export function wordScore(word: string, label: string, text: string): number | u
 
 const TYPE_ORDER = { area: 0, project: 1, object: 2, action: 3 }
 
-/** The entries a query finds, best first; every word of it must match. An empty query lists them in order. */
+/**
+ * What an entry another role owns gives away to the role's own: less than one
+ * step of wordScore, so the role's entry wins a tie of kind of match, and an
+ * entry whose label starts with the query still beats the role's that only
+ * contains it.
+ */
+export const OTHER_ROLE = 0.5
+
+/**
+ * The entries a query finds, best first; every word of it must match. An
+ * empty query lists them in order, the role's own (rank 0) first.
+ */
 export function matchPalette(query: string, items: PaletteItem[], limit = 50): PaletteItem[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  if (!words.length) return items.slice(0, limit)
+  if (!words.length) return [...items.filter((i) => !i.rank), ...items.filter((i) => i.rank)].slice(0, limit)
   const scored: { item: PaletteItem; score: number; name: string }[] = []
   for (const item of items) {
     const label = item.label.toLowerCase()
-    const text = [item.label, item.hint, item.extra, item.kind].filter(Boolean).join(' ').toLowerCase()
+    // An object is found by what its row says: its noun, which is its kind only in Advanced (D1).
+    const text = [item.label, item.hint, item.extra, item.noun ?? item.kind].filter(Boolean).join(' ').toLowerCase()
     // The name alone, too, so "orders" ranks "Task orders-api-21" by its name.
-    const name = item.type === 'object' && item.kind ? label.slice(item.kind.length + 1) : label
-    let score = 0
+    const name = item.name?.toLowerCase() ?? label
+    let score = item.rank ? OTHER_ROLE : 0
     for (const w of words) {
       const s = Math.min(wordScore(w, label, text) ?? Infinity, wordScore(w, name, text) ?? Infinity)
       if (s === Infinity) {
@@ -246,7 +370,7 @@ export function matchPalette(query: string, items: PaletteItem[], limit = 50): P
   return scored.slice(0, limit).map((s) => s.item)
 }
 
-/** The groups the palette shows its entries in, in this order. */
+/** The groups the palette shows its entries in, in this order, before a role is chosen. */
 export const PALETTE_GROUPS: { type: PaletteItem['type']; label: string }[] = [
   { type: 'area', label: 'Areas' },
   { type: 'project', label: 'Projects' },
@@ -254,13 +378,43 @@ export const PALETTE_GROUPS: { type: PaletteItem['type']; label: string }[] = [
   { type: 'action', label: 'Actions' },
 ]
 
+/**
+ * Each role's order of the groups, after its places: the idea owner's apps
+ * and parts, the approver's decisions to act on, the operator's crews,
+ * agents and tasks; the projects last, where the switcher also is.
+ */
+const ROLE_GROUP_ORDER: Record<Role, PaletteItem['type'][]> = {
+  owner: ['area', 'object', 'action', 'project'],
+  approver: ['area', 'action', 'object', 'project'],
+  operator: ['area', 'object', 'action', 'project'],
+}
+
+/** The groups for a role and Advanced mode: their order, and their names in the product's words. */
+export function paletteGroups(role?: RoleChoice, advanced = false): { type: PaletteItem['type']; label: string }[] {
+  const chosen = ROLES.includes(role as Role) ? (role as Role) : undefined
+  const label: Record<PaletteItem['type'], string> = {
+    area: chosen ? 'Places' : 'Areas',
+    project: 'Projects',
+    object: advanced ? 'Objects' : `${capitalized(kindWord('Problem', 2)!)}, ${kindWord('Unit', 2)} and work`,
+    action: 'Actions',
+  }
+  const order = chosen ? ROLE_GROUP_ORDER[chosen] : PALETTE_GROUPS.map((g) => g.type)
+  return order.map((type) => ({ type, label: label[type] }))
+}
+
+/** What the palette's box searches, its groups in their order, for its placeholder: "places, apps, parts and work, …". */
+export function paletteSearches(role?: RoleChoice, advanced = false): string {
+  return paletteGroups(role, advanced)
+    .map((g) => g.label.toLowerCase())
+    .join(', ')
+}
+
 /** The entries in their groups, each keeping the order it came in; groups with none are left out. */
 export function groupPalette(
   items: PaletteItem[],
+  groups = PALETTE_GROUPS,
 ): { type: PaletteItem['type']; label: string; items: PaletteItem[] }[] {
-  return PALETTE_GROUPS.map((g) => ({ ...g, items: items.filter((i) => i.type === g.type) })).filter(
-    (g) => g.items.length > 0,
-  )
+  return groups.map((g) => ({ ...g, items: items.filter((i) => i.type === g.type) })).filter((g) => g.items.length > 0)
 }
 
 /**
