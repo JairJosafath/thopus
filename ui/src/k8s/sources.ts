@@ -415,10 +415,22 @@ export interface FactoryData {
   problems: Problem[]
   /** Each project's Chat, for About and Settings. Optional: may stay empty. */
   chats: Chat[]
+  /** Where Units ship to: a deploy to a production one is a production decision (#568). Optional: may stay empty. */
+  deployTargets: DeployTarget[]
 }
 
 export function emptyFactory(): FactoryData {
-  return { projects: [], tasks: [], agents: [], units: [], sessions: [], crews: [], problems: [], chats: [] }
+  return {
+    projects: [],
+    tasks: [],
+    agents: [],
+    units: [],
+    sessions: [],
+    crews: [],
+    problems: [],
+    chats: [],
+    deployTargets: [],
+  }
 }
 
 /** Watches the work of the factory in every namespace: Tasks, Agents, Units, Sessions, Crews, Problems and Chats. */
@@ -436,6 +448,13 @@ export class LiveFactorySource extends WatchingSource<FactoryData> {
         { what: 'problems', watcher: watcher(api, RESOURCES.problems), optional: true, resource: RESOURCES.problems },
         // Optional, so a cluster without the Chat kind, or a UI not let read it, shows the rest.
         { what: 'chats', watcher: watcher(api, RESOURCES.chats), optional: true, resource: RESOURCES.chats },
+        // Optional: without them a deploy waiting for approval counts as a production one (decisions.ts).
+        {
+          what: 'deployTargets',
+          watcher: watcher(api, RESOURCES.deployTargets),
+          optional: true,
+          resource: RESOURCES.deployTargets,
+        },
       ],
       emptyFactory(),
     )
@@ -451,6 +470,7 @@ export class LiveFactorySource extends WatchingSource<FactoryData> {
       crews: this.items<Crew>(5),
       problems: this.items<Problem>(6),
       chats: this.items<Chat>(7),
+      deployTargets: this.items<DeployTarget>(8),
     }
   }
 }

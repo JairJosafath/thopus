@@ -1335,7 +1335,7 @@ export interface ProblemRequest {
 export type ProblemAutopilot = 'Off' | 'Ask' | 'On'
 
 /** What a Problem's item is: a failed issue, a Task, Crew or Unit it made, a request from GitHub, or a preference the planner learned. */
-export type ProblemItemKind = 'Issue' | 'Task' | 'Crew' | 'Unit' | 'Request' | 'Preference'
+export type ProblemItemKind = 'Issue' | 'Task' | 'Crew' | 'Unit' | 'Request' | 'Preference' | 'Reshape'
 
 /** A preference the planner inferred from what the person accepted, rejected and re-prompted. */
 export interface ProblemPreference {

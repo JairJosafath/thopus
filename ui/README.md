@@ -48,8 +48,13 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   queue is grouped per project (each group folds, remembered in this browser),
   with a chip per kind (Problem, Unit, Task, Crew) and its count to show only
   those: what waits on a
-  person, read only from status ([src/model/needs.ts](src/model/needs.ts)): a
-  Problem needing input or a decision, a Unit that failed to scaffold or
+  person, read only from status, one row per decision in
+  [src/model/decisions.ts](src/model/decisions.ts) (#568), the list the
+  Overview strip, the Loop and a Problem card count too: a
+  Problem's question and each entry of its `status.needsYou` (a failed
+  issue, a learned preference, a reshape, a request), its reviewer
+  suggestions (and failed issues with autopilot Off), a Task whose spec or
+  change waits for a person's approval, a Unit that failed to scaffold or
   whose Standard update pull request waits, one whose Standard waits to come
   into the repository it adopted (or whose Standard is missing, unpinned, has no
   template at its path or fails to render), or one whose deploy waits for a
@@ -448,7 +453,8 @@ src/model/units.ts      a Problem's Units by repository, what each uses, and who
 src/model/contextGraph.ts  a Problem's open context as a graph, laid out in columns
 src/model/describe.ts   plain-language wording for phases, conditions and times
 src/model/factory.ts    Work: stages, timelines, stats, the board and the agent slots
-src/model/needs.ts      the Needs you items, from status
+src/model/decisions.ts  the one list of what waits on a person, from status, in product words
+src/model/needs.ts      the Needs you items: a view of decisions.ts
 src/model/lifecycle.ts  each kind's lifecycle and next step, for the object pages
 src/model/problem.ts      a Problem for display: phase, what it waits for, planned and waiting prompts
 src/model/deploys.ts    a DeployTarget's member, tier, approval and Ready; a Unit's deploys and the approve patch

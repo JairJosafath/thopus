@@ -112,6 +112,7 @@ export function demoFactory(now: number): FactoryData {
     crews: story.crews,
     problems: story.problems,
     chats: [demoChat(at(240)), demoSlackChat(at(180))],
+    deployTargets: story.deployTargets,
   }
 }
 
