@@ -42,16 +42,9 @@ const (
 // pushes to it, or the maintainers alone, the token's account among them,
 // when the rule lets the operator push; maintainers merge; nobody forces a
 // push. A rule with checks also makes the project merge only a merge
-// request whose pipeline passed. A protected branch holds no paths, and
-// lets no account but a maintainer merge (code owners' approvals are a paid
-// tier's), so a rule that lets another account merge, or asks for an
-// approval, is refused, ErrRuleNotHeld (#298); the paths and the checks a
-// person's merge needs are thopus merge's to hold (model.DecidePersonMerge),
-// as on GitHub. It is safe to repeat.
+// request whose pipeline passed. A protected branch holds no paths: the
+// operator's merge holds them, as on GitHub. It is safe to repeat.
 func (h *host) ProtectBranch(ctx context.Context, repo ports.Repository, branch string, rule ports.BranchRule) error {
-	if rule.MergesByRule() {
-		return ports.ErrRuleNotHeld
-	}
 	what := "protecting branch " + branch + " of " + repo.Owner + "/" + repo.Name
 	// The rule is kept first, so a call cut short leaves the merge holding
 	// the new rule, never an older, looser one.

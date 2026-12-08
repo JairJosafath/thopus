@@ -226,10 +226,7 @@ func TestWebshopOrdersAPIRule(t *testing.T) {
 		t.Fatal(err)
 	}
 	standard := find(t, s.objs.Standards, "python-standard")
-	rule, protect, err := modelfacts.Protection(unit, provider, standard)
-	if err != nil || !protect {
-		t.Fatalf("protect = %v, %v", protect, err)
-	}
+	rule := modelfacts.Rule(ci, standard.Spec.ProtectedPaths)
 	if !slices.Equal(rule.StatusContexts, []string{"check*"}) {
 		t.Errorf("rule requires %v", rule.StatusContexts)
 	}
@@ -337,13 +334,7 @@ func TestScaffoldWritesNoListedObject314(t *testing.T) {
 			_ = res.Checks(unit)
 			_ = modelfacts.FrameworkEntry(res.Entries)
 			_ = modelfacts.Config(res.Provider, res.Credentials)
-			var standard *factoryv1beta1.Standard
-			if res.Choices.Standard != "" {
-				standard = find(t, s.objs.Standards, res.Choices.Standard)
-			}
-			if _, _, err := modelfacts.Protection(view, res.Provider, standard); err != nil {
-				t.Fatal(err)
-			}
+			_ = modelfacts.Rule(ci, nil)
 		})
 	}
 	// The subtests run in parallel, after this function returns: what they
@@ -357,20 +348,8 @@ func TestScaffoldWritesNoListedObject314(t *testing.T) {
 	})
 }
 
-// #268: a Unit without a Standard has no checks to require, so its
-// main is not protected.
-func TestNoStandardNoRule(t *testing.T) {
-	t.Parallel()
-	s := readSample(t, rand.Text())
-	unit := find(t, s.units, "orders-api").DeepCopy()
-	unit.Spec.StandardRef = nil
-	if _, protect, err := modelfacts.Protection(unit, &s.objs.GitProviders[0], nil); err != nil || protect {
-		t.Errorf("protect = %v, %v", protect, err)
-	}
-}
-
-// #268: modelfacts is what the operator and the thopus binary both link
-// (docs/plans/no-cluster.md, decision 4), so it stays the API's types,
+// #268: modelfacts is what the operator and the thopus binary, an outside
+// agent's client, both link, so it stays the API's types,
 // apimachinery, the business rules and the ports, with nothing of
 // controller-runtime or client-go below it.
 func TestImports(t *testing.T) {

@@ -252,7 +252,7 @@ func TestCrewTickErrors332(t *testing.T) {
 	}
 }
 
-// #332: the engine is what both runtimes link (docs/plans/lead-runtime.md,
+// #332: the engine is what both runtimes link (docs/plans/done/lead-runtime.md,
 // decision 2), so it imports the business rules and the ports alone, and
 // depends on nothing of controller-runtime, client-go, the API's types or
 // net/http.

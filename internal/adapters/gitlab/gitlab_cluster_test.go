@@ -41,7 +41,7 @@ import (
 
 // gitHostEnv is the GitHost contract's environment on gl (#299).
 func gitHostEnv(gl *gitlabtest.Host) contract.GitHostEnv {
-	nc := noClusterEnv(gl)
+	nc := newHostEnv(gl)
 	accounts := 0
 	return contract.GitHostEnv{
 		New:       func(t *testing.T) ports.GitHost { return nc.New(t) },
@@ -74,8 +74,7 @@ func gitHostEnv(gl *gitlabtest.Host) contract.GitHostEnv {
 
 // #299: the GitLab adapter passes the whole GitHost contract on the fake
 // GitLab, accounts' access, releases, the source at a tag and a merge past
-// the rule included; a rule with mergers is refused, ErrRuleNotHeld, as
-// GitLab's free tier holds no paths at another account's merge.
+// the rule included.
 func TestGitHostContract299(t *testing.T) {
 	t.Parallel()
 	gl := gitlabtest.NewHost(t, hostLogin, hostToken)
@@ -88,7 +87,7 @@ func TestGitHostContract299(t *testing.T) {
 // clusterHost is a fresh owner's Host on gl as a cluster's operator has it.
 func clusterHost(t *testing.T, gl *gitlabtest.Host) *host {
 	t.Helper()
-	return noClusterEnv(gl).New(t).(*host)
+	return newHostEnv(gl).New(t).(*host)
 }
 
 // #299: an agent's credential is a project access token: it pushes a

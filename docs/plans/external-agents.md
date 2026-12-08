@@ -8,6 +8,14 @@ below is an issue to file. Code is cited as it is on main at 13bf6f6.
 steps; see their *as built* sections. What is left is a person's walk of
 one Task with a real agent on a real cluster, #371.
 
+**2026-12-08 (#545):** the no-cluster mode is removed, so thopus runs on
+Kubernetes only. This plan's client stays: `thopus` is now only an outside
+agent's client. It reads the Crews, Units and GitProviders from what
+`kubectl get -o yaml` printed, instead of the model files `thopus import`
+wrote, needs `THOPUS_OPERATOR` and `THOPUS_GIT_HOST` set, and lives in
+`internal/outside`. Where this plan cites the no-cluster plans, they are in
+[done/](done/no-cluster.md), kept as history.
+
 ## Goal
 
 A Crew spot is filled by an agent the factory does not run: a teammate's
@@ -79,7 +87,7 @@ any Task: the pull request, the checks, the review and the merge.
    API server by a client with a ServiceAccount (design.md, *Sessions*),
    which a cloud session cannot reach, and a cluster credential outside
    the cluster is more than a spot needs. The lease is no-cluster's
-   ([no-cluster.md](no-cluster.md), decision 8): marker comments on the
+   ([no-cluster.md](done/no-cluster.md), decision 8): marker comments on the
    issue, never edited, ordered by the host's own stamps. The operator
    reads them through the comment contract #267 adds: on main the Issues
    port only writes a comment (`internal/ports/issues.go:105-106`).

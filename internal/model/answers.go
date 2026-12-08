@@ -24,10 +24,9 @@ import (
 	"strings"
 )
 
-// The parsers of an agent's answer, one for each runtime (#337, as #311
-// asks for an outside triager): the operator's runner reads them from the
-// agent's output, and the lead runtime from the text of a session's done
-// marker (RunFromMarkers). Both take the last JSON object that answers, so
+// The parsers of an agent's answer (#337, as #311 asks for an outside
+// triager): the operator's runner reads them from the agent's output, and
+// from the text of an outside agent's done marker (RunFromMarkers). Both take the last JSON object that answers, so
 // an agent may think aloud before it.
 
 // ParseTriage reads the triager's decision from the last JSON object in its
