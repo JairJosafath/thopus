@@ -57,8 +57,8 @@ describe('accessibility of the UI', () => {
       ['About this factory', 'area=about', 'heading'],
       obj('Problem', story.problems[0].metadata.name),
       // The Problem page that replaced the Story (#505): its units by repository, and its context as a graph.
-      ['App webshop', `ns=${ns}&kind=Problem&name=webshop&otab=units`, 'region'],
-      ['App webshop', `ns=${ns}&kind=Problem&name=webshop&otab=context&node=file:cart`, 'region'],
+      ['Problem webshop', `ns=${ns}&kind=Problem&name=webshop&otab=units`, 'region'],
+      ['Problem webshop', `ns=${ns}&kind=Problem&name=webshop&otab=context&node=file:cart`, 'region'],
       obj('Unit', 'storefront'),
       obj('Crew', story.crews[0].metadata.name),
       obj('Task', story.tasks[0].metadata.name),
@@ -93,6 +93,9 @@ describe('accessibility of the UI', () => {
         reducedMotion: 'reduce',
         colorScheme: theme,
       })
+      // Every page at its fullest: Advanced mode's kinds, conditions and kubectl lines (#572);
+      // test/words.e2e.mjs checks what it hides.
+      await context.addInitScript(() => globalThis.localStorage.setItem('thopus.advanced', 'on'))
       const page = await context.newPage()
       await page.clock.setFixedTime(NOW)
       const found = []
@@ -207,6 +210,7 @@ describe('accessibility of the UI', () => {
 
   it('shows where the focus is on everything the keyboard reaches', async () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    await context.addInitScript(() => globalThis.localStorage.setItem('thopus.advanced', 'on'))
     const page = await context.newPage()
     await page.clock.setFixedTime(NOW)
     const unmarked = []
