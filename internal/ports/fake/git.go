@@ -82,6 +82,9 @@ type state struct {
 	pushes    int
 	shas      int            // commits made other than the initial ones
 	histories map[string]int // History calls per owner/name
+	// writes are the calls that write to a repository, by owner/name, in
+	// order: what a restored Unit must not make (#615).
+	writes map[string][]string
 	// commitTrees is the tree of each commit the fake made, by owner/name@sha.
 	commitTrees map[string]scaffold.Tree
 	hangs       map[string]chan struct{}
@@ -125,7 +128,8 @@ type Repo struct {
 // New returns an empty Git host with no templates, seen with the zero Config.
 func New() *Git {
 	return &Git{s: &state{templates: map[string]scaffold.Tree{}, repos: map[string]*repository{},
-		histories: map[string]int{}, hangs: map[string]chan struct{}{}, commitTrees: map[string]scaffold.Tree{}}}
+		histories: map[string]int{}, writes: map[string][]string{}, hangs: map[string]chan struct{}{},
+		commitTrees: map[string]scaffold.Tree{}}}
 }
 
 // NewGit returns an empty Git host serving the templates of templatesDir at
@@ -272,6 +276,20 @@ func (g *Git) Repo(owner, name string) Repo {
 	return Repo{Commits: slices.Clone(r.commits), Files: r.files}
 }
 
+// Writes are the calls that wrote to owner/name, by their method's name,
+// oldest first: making it, pushing to it, its branches, rules and pull
+// requests (#615).
+func (g *Git) Writes(owner, name string) []string {
+	g.s.mu.Lock()
+	defer g.s.mu.Unlock()
+	return slices.Clone(g.s.writes[owner+"/"+name])
+}
+
+// wrote records a call that writes to the repository key; s.mu is held.
+func (s *state) wrote(key, call string) {
+	s.writes[key] = append(s.writes[key], call)
+}
+
 // PushCount is how many initial commits the host took.
 func (g *Git) PushCount() int {
 	g.s.mu.Lock()
@@ -299,6 +317,7 @@ func (g *Git) FetchTemplate(_ context.Context, url, ref, dir string, _ *ports.Cr
 func (g *Git) EnsureRepository(_ context.Context, name, _ string) (ports.Repository, error) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	g.s.wrote(g.cfg.Owner+"/"+name, "EnsureRepository")
 	key := g.cfg.Owner + "/" + name
 	if _, ok := g.s.repos[key]; !ok {
 		g.s.repos[key] = &repository{}
@@ -336,6 +355,7 @@ func (g *Git) PushInitialCommit(_ context.Context, repo ports.Repository, files 
 	message string, _ ports.Signature) (string, error) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	g.s.wrote(repo.Owner+"/"+repo.Name, "PushInitialCommit")
 	r := g.s.repos[repo.Owner+"/"+repo.Name]
 	if len(r.commits) > 0 {
 		return "", fmt.Errorf("push %s: branch main already exists", repo.CloneURL)
@@ -418,6 +438,7 @@ func (g *Git) PushBranch(_ context.Context, repo ports.Repository, base, branch 
 	files scaffold.Tree, removes []string, _ string, _ ports.Signature) (string, error) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	g.s.wrote(repo.Owner+"/"+repo.Name, "PushBranch")
 	key := repo.Owner + "/" + repo.Name
 	r := g.s.repos[key]
 	if r == nil || !slices.ContainsFunc(r.commits, func(c ports.Commit) bool { return c.Hash == base }) {
@@ -452,6 +473,7 @@ func (g *Git) PushDefaultBranch(_ context.Context, repo ports.Repository, base s
 	files scaffold.Tree, removes []string, message string, _ ports.Signature) (string, error) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	g.s.wrote(repo.Owner+"/"+repo.Name, "PushDefaultBranch")
 	key := repo.Owner + "/" + repo.Name
 	r := g.s.repos[key]
 	if r == nil || len(r.commits) == 0 || r.commits[len(r.commits)-1].Hash != base {
@@ -698,6 +720,7 @@ func (g *Git) ProtectBranch(_ context.Context, repo ports.Repository, branch str
 	rule ports.BranchRule) error {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	g.s.wrote(repo.Owner+"/"+repo.Name, "ProtectBranch")
 	s := g.s.agentState()
 	key := repo.Owner + "/" + repo.Name
 	if !slices.Contains(s.protected[key], branch) {
@@ -771,6 +794,7 @@ func (g *Git) Login(context.Context) (string, error) {
 func (g *Git) ProtectTags(_ context.Context, repo ports.Repository, pattern string) error {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	g.s.wrote(repo.Owner+"/"+repo.Name, "ProtectTags")
 	s := g.s.agentState()
 	key := repo.Owner + "/" + repo.Name
 	if !slices.Contains(s.tags[key], pattern) {
@@ -800,6 +824,7 @@ func (g *Git) FailBranchDeletes(owner, name string, err error) {
 func (g *Git) DeleteBranch(_ context.Context, repo ports.Repository, branch string) error {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	g.s.wrote(repo.Owner+"/"+repo.Name, "DeleteBranch")
 	if err := g.s.agentState().deleteErrs[repo.Owner+"/"+repo.Name]; err != nil {
 		return err
 	}
@@ -831,6 +856,7 @@ func (g *Git) BranchCommit(_ context.Context, repo ports.Repository, branch stri
 func (g *Git) CreateBranch(_ context.Context, repo ports.Repository, branch, commit string) error {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	g.s.wrote(repo.Owner+"/"+repo.Name, "CreateBranch")
 	key := repo.Owner + "/" + repo.Name + "@" + branch
 	if _, ok := g.s.agentState().branches[key]; ok {
 		return fmt.Errorf("branch %s exists", key)

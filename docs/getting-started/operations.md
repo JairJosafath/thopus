@@ -1,9 +1,10 @@
-# Operations: upgrades, access and nodes
+# Operations: upgrades, access, nodes and backups
 
 Running the factory once it is installed: upgrading to a new release,
 letting people act in the UI behind an Ingress, giving the chart's Gitea an
 address outside the cluster, signing people in to the UI and Gitea with one
-account, and what one node's loss costs.
+account, what one node's loss costs, and backing an install up and
+restoring it onto a new cluster.
 
 ## Upgrading
 
@@ -422,13 +423,96 @@ chart's Gitea on more than one pod would also take shared storage
 issue indexer, which the chart doesn't set up: for that, run a Gitea of
 your own and give it to the factory in `gitProviders`. The choice is made
 at install: the chart doesn't move a SQLite database's contents to the
-server (`gitea dump` and a restore do).
+server (`gitea dump` and a restore do, as *Backup and restore* below).
 
 With `manager.replicas` above 1, only the leader listens on
 `gitEvents.port`, while the Service sends to every replica: a delivery that
 reaches the standby is refused. Polling is the factory's contract, so a
 missed Git event only makes a wait longer; an alert sender that retries
 (Alertmanager does) delivers on a later try.
+
+## Backup and restore
+
+Two scripts in [`deploy/dedicated/`](../../deploy/dedicated/) back an install
+up while it runs and bring it back on a new cluster. They are for every
+install, not only a dedicated one, and need `kubectl` and `jq`:
+
+```bash
+deploy/dedicated/backup.sh --to backups/$(date +%F)
+# ... a new cluster, the same release installed on it, its Secrets made again ...
+deploy/dedicated/restore.sh --from backups/2026-12-09
+```
+
+Both take `--namespace` (the release's, `thopus-system` by default),
+`--gitea-namespace` (`gitea`) and `--context`. Where a backup is copied
+(a bucket, another machine) and how often one runs (a CronJob, a timer) are
+yours: the scripts write to a directory and stop there.
+
+**What a backup keeps:**
+
+- **The chart's Gitea:** `gitea dump`, taken from the running pod, holds the
+  repositories, issues, pull requests, packages, images, attachments and the
+  database, SQLite or a server's. A Git host outside the cluster
+  (`gitea.enabled: false`) is backed up where it runs, and a backup has no
+  dump then.
+- **The factory's objects:** every `factory.thopus.io` object, spec and
+  status, without `uid`, `resourceVersion` and `ownerReferences`; the
+  operator sets those again. Their namespaces, with their labels.
+- **The Secrets' names, never their data:** `secrets-named.tsv` lists each
+  Secret an object names and where, `secrets-present.tsv` those in the
+  install's namespaces.
+
+**What comes back from elsewhere:** the Secrets. Make them again on the new
+cluster from where they came from, before the restore: the clients'
+secrets of single sign-on (*Single sign-on* above), a GitHub App's key, a
+database password, and the model key (`claude-credentials`), or have
+someone set it again in the UI after the restore when the UI takes it
+(*Model keys from the UI* above). The Gitea tokens are not among them: they
+come back with Gitea's database, and the restore runs the seed again, which
+gives each project's `gitea-credentials` a token the restored Gitea knows.
+
+**What a restore does,** onto a new install of the same release, made with
+the same values file by `deploy/dedicated/install.sh` ([A production install
+for one team](dedicated.md)) or as [the guide](../getting-started.md)
+installs the chart:
+
+1. It refuses, before it changes anything, a kind it has no place for and an
+   install that already holds Units (`--force` runs it again after a failed
+   run).
+2. It scales the operator to zero. A Unit is scaffolded once, and one the
+   operator saw without its status would be scaffolded a second time over
+   its own repository.
+3. It stops Gitea, loads the dump onto Gitea's volume from a pod of Gitea's
+   image, starts Gitea, and runs the seed again. With a database server
+   (`gitea.database`) it stops after the files: load `gitea-db.sql` from the
+   dump into the empty database with your server's client, then run it
+   again with `--force --gitea-db-loaded`.
+4. It applies the objects, parents first (the Project; the catalog, Agents
+   and GitProviders; Problems; Units; Crews and Sessions; Tasks), each
+   followed by its status through the status subresource.
+5. It scales the operator back. The operator sets the ownerReferences again;
+   a Unit restored with its status opens no repository and pushes nothing; a
+   Task that was running when the backup was taken runs its round again in
+   a new sandbox, without spending a round.
+
+It ends by naming each Secret the objects name and the cluster lacks; a
+GitProvider or an Agent waits for its Secret, and the rest carries on.
+
+**How long it takes:** the dump's size over the network, twice (out of the
+old Gitea, into the new one), and a few seconds per hundred objects. Gitea
+and the operator are stopped meanwhile; the UI shows the restored objects as
+they arrive.
+
+**Try one** before you need it: back up, make a new cluster, install the
+same release, make the Secrets, restore, and check that a Crew takes an issue
+to a merged change. `make test-backup-gitea` runs the Gitea half on your
+machine, against a local Gitea, with no cluster.
+
+**Not covered yet:** the chart's chat homeserver (`chat.homeserver`). Both
+scripts refuse an install that runs it, naming its StatefulSet; a Chat on a
+homeserver outside the cluster is restored like any object. An upgrade
+across an API break isn't a restore either: the objects of one version don't
+apply to the next.
 
 ## What the install used, for its cost
 

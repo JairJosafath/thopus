@@ -81,6 +81,7 @@ make session             # Run the test Session pod; make session-kill kills its
 make gitea-local seed-local  # A Gitea of this checkout's own, seeded like Kind's (no kubectl)
 make test-gitea          # the Gitea adapter against a local Gitea (make gitea-local), or THOPUS_GITEA_URL if set
 make test-gitea-kind     # the Gitea adapter against the seeded Gitea of the Kind cluster
+make test-backup-gitea   # deploy/dedicated's Gitea round trip: a local Gitea dumped as backup.sh does, loaded into a fresh one as restore.sh does, the same after (#615)
 make test-github         # the six contract suites against a real GitHub organization (a person's; THOPUS_GITHUB_ORG and THOPUS_GITHUB_TOKEN)
 make toolchain-base runner-base agent-sandbox agent-image-base  # Minimal toolchain (with uv), CI runner (label base), Agent Sandbox, agent image
 make argocd              # Argo CD core (config/argocd), where the webshop's Units deploy to

@@ -382,7 +382,7 @@ step needs a cluster or an account; the tiers are those of
        is written (`internal/modelproxy`).
    - **Done when.** A signed-in person in the credential groups sets the
      key and the agents run on it. Nobody can read it back through the UI.
-5. **#615: Backup and restore.** Needs nothing; step 2's `install.sh` makes
+5. **#615: Backup and restore (done).** Needs nothing; step 2's `install.sh` makes
    the new cluster a restore goes onto, and the procedure names it once
    step 2 is in.
    - **What.** Decision 6: `deploy/dedicated/backup.sh --to DIR` and
@@ -414,6 +414,31 @@ step needs a cluster or an account; the tiers are those of
          again and does not fail. If it fails today, the step fixes it.
    - **Done when.** The procedure is written, and the specs show a
      restored install carries on without scaffolding again.
+   - **Built, and the choices it made.**
+     - The restore scales the operator to zero until every status is
+       back, and keeps its replicas in an annotation for a run again. A
+       status written after the object leaves a moment in which the
+       operator sees a Unit without one; it would scaffold it again, and a
+       Task it would start from round 1. Stopping it covers every kind at
+       once, with no change to the operator.
+     - The dump's `app.ini` comes back with the data: the database's
+       encrypted fields need its secret key, and the chart's settings are
+       applied over it when Gitea starts. The restore then runs the seed
+       again (a copy of the newest seed Job), which replaces the project
+       tokens the restored database doesn't know.
+     - With SQLite the database is in the dump's data. With a database
+       server the restore stops after the files: a person loads
+       `gitea-db.sql` with the server's client, and runs it again.
+     - The envtest specs play the restore on the running operator: a gate it
+       already has (the scaffold's settle window, a missing Agent) stands
+       in for it being down until the status is written. The fake Git host
+       records each call that writes to a repository (`fake.Git.Writes`).
+     - The shell test is `deploy/dedicated/backup_test.sh`, where `make
+       test-hack` finds it; the tier 3 round trip is `make
+       test-backup-gitea`, outside `make check`, as `make test-gitea` is.
+     - The new cluster is made by `install.sh` (#612) with the same
+       values file, or by the chart as the guide installs it; the
+       operations page names both.
 6. **#616: The upgrade procedure.** Needs steps 2 and 5.
    - **What.** Decision 7, in
      [operations.md](../getting-started/operations.md), *Upgrading*, and

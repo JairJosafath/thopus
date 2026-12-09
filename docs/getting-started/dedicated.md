@@ -176,6 +176,15 @@ helm template thopus dist/chart -n thopus-system \
   -f deploy/dedicated/values.yaml -f customer.yaml
 ```
 
+## Backup and restore
+
+`deploy/dedicated/backup.sh --to DIR` backs the install up while it runs,
+and `deploy/dedicated/restore.sh --from DIR` brings it back on a new cluster
+with the same release installed and its Secrets made again. The same scripts
+serve every install: [Operations, Backup and
+restore](operations.md#backup-and-restore) says what is kept, what comes
+back from elsewhere and how to try one.
+
 ## What it costs
 
 The cost is the bill of the account the cluster runs in. What drives it,
@@ -189,4 +198,4 @@ bill: [What the install used, for its cost](operations.md#what-the-install-used-
 
 [hosted-dedicated.md](../plans/hosted-dedicated.md)'s next steps build on
 this page: the model key set in
-the UI (#614), backup and restore (#615) and the upgrade procedure (#616).
+the UI (#614) and the upgrade procedure (#616).
