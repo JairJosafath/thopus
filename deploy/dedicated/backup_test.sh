@@ -8,10 +8,10 @@
 # loads the Gitea dump with Gitea stopped and runs the seed again; it refuses,
 # before it changes anything, a chat homeserver, a kind it has no place for and
 # an install that already holds Units; and every kind in PROJECT has a place.
-# Run: hack/dedicated-backup_test.sh
+# Run: deploy/dedicated/backup_test.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 BACKUP=$ROOT/deploy/dedicated/backup.sh
 RESTORE=$ROOT/deploy/dedicated/restore.sh
 fail=0

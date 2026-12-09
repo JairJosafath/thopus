@@ -1541,6 +1541,20 @@ be judged by numbers the factory keeps itself.
   first Implementing step) after it, with the ones that ran across it on
   neither side. The UI's "How well it works" sets its period's cost beside
   the period of the same length before it, by the same rules.
+  `--usage` adds what the install used over the period, for its cost
+  (#617, [plans/hosted-dedicated.md](plans/hosted-dedicated.md), decision
+  9), with no price and no cloud: node hours by
+  `node.kubernetes.io/instance-type`, the requests of the release's own pods
+  (`--baseline-namespaces`, by default `thopus-system,gitea`), agent sandbox
+  hours from each run's `startedAt` (its pod's making, recorded since #617)
+  to its `endedAt` and the run going on now to the period's end, the CI
+  runners' pod hours, the persistent volumes' GiB and the load balancers,
+  and model spend beside them from the runs' recorded cost. Pods, volumes
+  and load balancers are read as they are now, so theirs is a lower bound.
+  `--prices <file>`, someone's own prices per instance type hour, volume
+  GiB-month and load balancer month, adds a month's estimate; what has no
+  price is named and left out of the total, never counted as free. The
+  arithmetic is `internal/model`'s (`ComputeInstallUsage`, `MonthAt`).
 - **A Scorer judges finished Tasks.** Plain-words criteria, a judge Agent
   (`judgeRef`), what it selects (kinds, Units, outcomes; by default
   merged Implement Tasks), a sample picked by a hash of the Scorer and the

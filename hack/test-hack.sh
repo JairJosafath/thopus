@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Runs every shell test under hack/ (hack/**/*_test.sh) at once, each with its
+# Runs every shell test under hack/ and deploy/ (hack/**/*_test.sh,
+# deploy/**/*_test.sh: the scripts a user runs against their cluster, #612) at once, each with its
 # output in a log, and prints one line per test; a failing test's line is
 # followed by every "FAIL " line of its log above its last 30 lines, then
 # those 30 lines, indented. Exit 1 when any test fails. make test-hack runs it, and
 # make check runs that. Every test fakes what it calls (docker, kind, kubectl,
 # gh, claude, curl), so none needs a cluster or the network.
 #
-#   hack/test-hack.sh [DIR]   the tests under DIR (default this hack/)
+#   hack/test-hack.sh [DIR]   the tests under DIR (default this hack/ and deploy/ beside it)
 #
 # The tests run with make's own variables cleared, so a test that runs make
 # sees a make started from a shell, not a sub-make of make check, nor what
@@ -21,7 +22,9 @@
 # where the hooks do nothing (#1894).
 set -uo pipefail
 
-DIR=${1:-$(dirname "$0")}
+HERE=$(dirname "$0")
+DIRS=("${1:-$HERE}")
+[ -n "${1:-}" ] || DIRS+=("$HERE/../deploy")
 # The temporary directory by its real path: macOS's (/var/folders/..., /tmp) is
 # behind a symlink into /private, and git and pwd -P answer with the real path,
 # which a test then compares with the mktemp -d it made (#54).
@@ -29,9 +32,9 @@ TMPDIR=$(cd "${TMPDIR:-/tmp}" && pwd -P) && export TMPDIR
 LOGS=$(mktemp -d)
 trap 'rm -rf "$LOGS"' EXIT
 
-mapfile -t tests < <(find "$DIR" -name '*_test.sh' -type f | sort)
+mapfile -t tests < <(find "${DIRS[@]}" -name '*_test.sh' -type f | sort)
 if [ ${#tests[@]} -eq 0 ]; then
-  echo "test-hack: no *_test.sh under $DIR" >&2
+  echo "test-hack: no *_test.sh under ${DIRS[*]}" >&2
   exit 1
 fi
 

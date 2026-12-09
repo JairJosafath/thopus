@@ -474,6 +474,13 @@ type TaskAgentRun struct {
 	// +optional
 	Approach string `json:"approach,omitempty"`
 
+	// startedAt is when the run's pod was made, so its sandbox time is
+	// endedAt less startedAt (docs/plans/hosted-dedicated.md, decision 9);
+	// unset for a run recorded before it was, or whose pod was gone when the
+	// run was counted.
+	// +optional
+	StartedAt *metav1.Time `json:"startedAt,omitempty"`
+
 	// endedAt is when the Task saw the run end.
 	// +required
 	EndedAt metav1.Time `json:"endedAt"`

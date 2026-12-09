@@ -59,7 +59,8 @@ ui:
 # UI's issuer, as a client of its own, and are signed up on first sign-in;
 # nobody signs up with a password (#613).
 gitea:
-  # Made before the install, with the Secret of Gitea's client in it.
+  # Made before the install (deploy/dedicated/install.sh does), with the
+  # Secret of Gitea's client in it.
   createNamespace: false
   ingress:
     enabled: true

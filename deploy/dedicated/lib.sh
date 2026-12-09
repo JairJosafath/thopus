@@ -23,7 +23,7 @@ GITEA_DUMP_ARGS=(dump --type tar.gz --file - --quiet --tempdir /tmp)
 # Project owns the catalog kinds and Agents; Problem owns Units and its plan
 # Tasks; a Unit owns its Crews, Sessions and Tasks; a Benchmark and a Scorer
 # own Tasks. A kind not listed here is refused, by name, before anything is
-# changed: a new kind gets its place here (hack/dedicated-backup_test.sh holds
+# changed: a new kind gets its place here (deploy/dedicated/backup_test.sh holds
 # every kind in PROJECT to one).
 KIND_RANKS='{
   "Project": 0,
