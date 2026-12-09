@@ -561,7 +561,10 @@ var _ = Describe("Task", func() {
 		runs := task.Status.Runs
 		for i := range runs {
 			Expect(runs[i].EndedAt.IsZero()).To(BeFalse())
-			runs[i].EndedAt = metav1.Time{}
+			// #617: each run records its start, its pod's making, for its sandbox time.
+			Expect(runs[i].StartedAt).NotTo(BeNil(), "run %d records no start", i)
+			Expect(runs[i].StartedAt.After(runs[i].EndedAt.Time)).To(BeFalse(), "run %d starts after it ends", i)
+			runs[i].EndedAt, runs[i].StartedAt = metav1.Time{}, nil
 		}
 		const sonnet = "claude-sonnet-5-5"
 		Expect(runs).To(Equal([]factoryv1beta1.TaskAgentRun{
