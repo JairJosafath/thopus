@@ -45,8 +45,8 @@ export function ReleasesPanel({
           Each release, through each target
         </h2>
         <p className="panel-caption">
-          The release each Crew tagged last, newest first: how its runs went, then a column per deploy target its Unit
-          ships to. A Crew tags one once its milestone is done, if it is set to.
+          The release each crew tagged last, newest first: how its runs went, then a column per place its part ships to.
+          A crew tags one once its milestone is done, if it is set to.
         </p>
       </div>
       <PanelState
@@ -55,7 +55,7 @@ export function ReleasesPanel({
         troubles={troubles}
         empty={!rows.length}
         loading="Loading the releases…"
-        emptyText="No release yet: a Crew tags one once its milestone is done."
+        emptyText="No release yet: a crew tags one once its milestone is done."
       >
         <div className="releases-scroll" tabIndex={0} role="region" aria-labelledby="releases-title">
           <table className="releases-table">

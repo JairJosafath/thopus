@@ -1,12 +1,19 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { demoStory } from '../../demo/fixture'
 import type { ProblemWriter } from '../../k8s/problems'
 import type { UiSession } from '../../k8s/session'
 import type { Problem } from '../../k8s/types'
 import { FixedNow, SessionContext, UrlContext } from '../../lib/hooks'
 import { ProblemPage } from './ProblemPage'
+import { resetPrefsForTest, setPrefsForTest } from '../../lib/prefs'
+
+// These specs read the pages as Advanced mode shows them: kinds, conditions and kubectl
+// lines (#572, D1). test/words.e2e.mjs walks every page with it off.
+// Set before the describes below render, as some do while they are collected.
+setPrefsForTest({ advanced: 'on' })
+afterAll(() => resetPrefsForTest())
 
 const writer: ProblemWriter = {
   create: async () => {},
@@ -224,7 +231,8 @@ describe('the Problem page’s units and context (#505)', () => {
       'Lesson cart-api-first',
     ])
       expect(html).toContain(`title="${node}"`)
-    expect(html).toMatch(/data-node="file:warehouse"[^>]*>.*?ExternalSystem.*?warehouse/s)
+    // A kind the planner wrote as one word reads as words (#572).
+    expect(html).toMatch(/data-node="file:warehouse"[^>]*>.*?External system.*?warehouse/s)
     expect(html).toContain('What thopus knows, as a list')
     // Nothing selected: no panel beside it.
     expect(html).not.toContain('Clear the selection')

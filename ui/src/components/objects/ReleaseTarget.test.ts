@@ -8,13 +8,19 @@
 
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { LiveProblemWriter } from '../../k8s/problems'
 import { PROBLEM_PUBLISH_RELEASES, LABEL_PROBLEM, LiveCrewWriter, type PublishReleases } from '../../k8s/crews'
 import type { UiSession } from '../../k8s/session'
 import type { Problem, Crew } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import { CrewPage } from './CrewPage'
+import { resetPrefsForTest, setPrefsForTest } from '../../lib/prefs'
+
+// These specs read the pages as Advanced mode shows them: kinds, conditions and kubectl
+// lines (#572, D1). test/words.e2e.mjs walks every page with it off.
+beforeAll(() => setPrefsForTest({ advanced: 'on' }))
+afterAll(() => resetPrefsForTest())
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean
@@ -165,7 +171,7 @@ describe('a Crew whose Problem sets its target', () => {
     expect(link.textContent).toBe('Problem cel-lens')
     expect(link.getAttribute('href')).toContain('cel-lens')
     expect(page.textContent).not.toContain('Publish releases to GitHub')
-    expect(page.textContent).toContain('saving changes its spec.releases entry for cli')
+    expect(page.textContent).toContain('saving changes its releases entry for cli')
   })
 
   it('saves a new target in the Problem’s entry, keeping its requests, and tag and prepare on the Crew', async () => {
@@ -194,7 +200,7 @@ describe('a Crew whose Problem sets its target', () => {
 
   it('shows no publish fields when the page doesn’t have the Problem', async () => {
     const { page } = await render(crew(OLD, OLD), [])
-    expect(page.textContent).toContain('change it in the Problem’s spec.releases')
+    expect(page.textContent).toContain('change it in the app’s settings')
     expect(page.textContent).not.toContain('Repository')
   })
 })
@@ -206,13 +212,13 @@ describe('a Crew changed under its Problem', () => {
       'It publishes nothing for now: the Crew was changed to publish to JairJosafath/private-cel-lens, but Problem cel-lens says JairJosafath/cel-lens.',
     )
     expect(page.textContent).not.toContain('Repository')
-    expect(button(page, 'Use the Crew’s target').textContent).toContain('JairJosafath/private-cel-lens')
-    expect(button(page, 'Put the Problem’s back').textContent).toContain('JairJosafath/cel-lens')
+    expect(button(page, 'Use the crew’s target').textContent).toContain('JairJosafath/private-cel-lens')
+    expect(button(page, 'Put the app’s back').textContent).toContain('JairJosafath/cel-lens')
   })
 
   it('uses the Crew’s target by writing the Problem’s entry', async () => {
     const { page, sent } = await render(crew(NEW, OLD))
-    await act(async () => button(page, 'Use the Crew’s target').click())
+    await act(async () => button(page, 'Use the crew’s target').click())
     expect(sent()).toEqual([
       [
         'problems/cel-lens',
@@ -233,7 +239,7 @@ describe('a Crew changed under its Problem', () => {
 
   it('puts the Problem’s back by writing the Crew', async () => {
     const { page, sent } = await render(crew(NEW, OLD))
-    await act(async () => button(page, 'Put the Problem’s back').click())
+    await act(async () => button(page, 'Put the app’s back').click())
     expect(sent()).toEqual([
       [
         'crews/cli',

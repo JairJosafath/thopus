@@ -11,7 +11,7 @@ import { formatCost, formatTokens } from '../../model/problem'
 import { plural } from '../../model/describe'
 import { followUpLinks } from '../../model/factory'
 import { describeHandoffs, describeRunContext, totalTokens } from '../../model/tokens'
-import { OutsideMark, When } from '../bits'
+import { OutsideMark, Said, When } from '../bits'
 import {
   AlertIcon,
   CheckIcon,
@@ -25,6 +25,7 @@ import {
 import { Badge, Button } from '../ui/kit'
 import { checksBadge, formatElapsed, recentEvents, taskEvents, verdictBadge, type TaskEvent } from './taskEvents'
 import './task.css'
+import { useAdvanced } from '../../lib/prefs'
 
 export function TaskActivity({ task, agents }: { task: Task; agents: Agent[] }) {
   return (
@@ -112,10 +113,16 @@ function TimelineEvent({ event: e, task, agents }: { event: TaskEvent; task: Tas
 }
 
 function StepBody({ event: e }: { event: TaskEvent }) {
+  const [advanced] = useAdvanced()
   return (
     <>
-      {e.message ? <p className="task-event-text">{e.message}</p> : null}
-      <span className="task-event-step">{e.step}</span>
+      {e.message ? (
+        <p className="task-event-text">
+          <Said text={e.message} />
+        </p>
+      ) : null}
+      {/* The condition's reason is Advanced's (#572, D1). */}
+      <span className="task-event-step">{advanced ? e.step : e.stepWords}</span>
     </>
   )
 }

@@ -27,6 +27,8 @@ import { PanelState } from './PanelState'
 import { When } from './bits'
 import { Badge, ButtonLink, Count } from './ui/kit'
 import './overview.css'
+import { useAdvanced } from '../lib/prefs'
+import { capitalized, plainKind } from '../model/words'
 
 /** Leaves an object page. */
 const PLACE_ONLY = { ns: undefined, kind: undefined, name: undefined }
@@ -129,6 +131,9 @@ type Go = (next: Partial<UrlState>) => (e: MouseEvent) => void
 function WaitingStrip({ items, loaded, go }: { items: Need[]; loaded: boolean; go: Go }) {
   const needsArea = { ...PLACE_ONLY, area: 'decisions' as const, tab: undefined }
   const rest = items.length - STRIP_ITEMS
+  const [advanced] = useAdvanced()
+  // The kind in words outside Advanced (#572, D1): "App webshop", "Part storefront".
+  const kindOf = (kind: string) => (advanced ? kind : capitalized(plainKind(kind)))
   return (
     <section
       className={`overview-waiting${items.length ? ' overview-waiting-some' : ''}`}
@@ -164,9 +169,9 @@ function WaitingStrip({ items, loaded, go }: { items: Need[]; loaded: boolean; g
                   className="overview-wait-title"
                   href={hrefFor(to)}
                   onClick={go(to)}
-                  title={`${item.kind} ${item.name}: ${item.title}`}
+                  title={`${kindOf(item.kind)} ${item.name}: ${item.title}`}
                 >
-                  {item.kind} {item.name}: {item.title}
+                  {kindOf(item.kind)} {item.name}: {item.title}
                 </a>
                 {item.since ? (
                   <span className="overview-wait-age type-mono-s">

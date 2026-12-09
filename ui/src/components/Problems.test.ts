@@ -59,7 +59,8 @@ describe('the Problem card', () => {
     expect(html).toContain('to webshop-co/orders-api')
     expect(html).toContain('Releases on')
     expect(html).toContain(
-      'Release v0.2.0 could not be published to webshop-co/orders-api; the Crew says why and tries again.',
+      // The operator's message, in words outside Advanced mode (#572).
+      'Release v0.2.0 could not be published to webshop-co/orders-api; the crew says why and tries again.',
     )
     expect(html).toContain('3 h ago')
   })
@@ -90,7 +91,7 @@ describe('the Problem card', () => {
 
   it('shows an app with releases off with its message', () => {
     expect(html).toContain('Releases off')
-    expect(html).toContain('Releases are off: ask for them in a prompt, or name this app in spec.releases.')
+    expect(html).toContain('Releases are off: ask for them in a prompt, or name this app in its releases.')
   })
 })
 
@@ -308,9 +309,7 @@ describe('the Problems area', () => {
     expect(c).toContain(`href="${pageHref('webshop').replaceAll('&', '&amp;')}"`)
     // #109: the card's own text names the link, with "Problem" said before it for a screen reader.
     expect(c).not.toContain('aria-label="Problem')
-    expect(c).toContain(
-      '<span class="visually-hidden">Problem </span><span class="problem-card-name mono">webshop</span>',
-    )
+    expect(c).toContain('<span class="visually-hidden">App </span><span class="problem-card-name mono">webshop</span>')
     expect(c).toMatch(/<span class="badge badge-ok"[^>]*><svg[^>]*class="badge-glyph">.*?<\/svg>Planned<\/span>/)
   })
 
@@ -337,7 +336,7 @@ describe('the Describe an app form', () => {
     createElement(NewProblem, { namespace: DEMO_NAMESPACE, taken: [], writer, bare: true }),
   )
 
-  it('opens from a New problem button in the Problems area, where a Problem can be made', () => {
+  it('opens from a New app button in the Apps area, where a Problem can be made (#572)', () => {
     const area = renderToStaticMarkup(
       createElement(Problems, {
         problems: [],
@@ -347,7 +346,7 @@ describe('the Describe an app form', () => {
       }),
     )
     expect(area).toContain('Describe an app')
-    expect(area).toMatch(/<button type="button" class="button button-primary problem-new-open">.*New problem<\/button>/)
+    expect(area).toMatch(/<button type="button" class="button button-primary problem-new-open">.*New app<\/button>/)
     expect(area).not.toContain('<form')
   })
 

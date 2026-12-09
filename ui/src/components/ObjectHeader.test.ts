@@ -1,10 +1,17 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import type { Unit } from '../k8s/types'
 import { unitNextStep } from '../model/lifecycle'
 import { UrlContext } from '../lib/hooks'
 import { ObjectHeader, type ObjectHeaderProps } from './ObjectHeader'
+import { resetPrefsForTest, setPrefsForTest } from '../lib/prefs'
+
+// These specs read the pages as Advanced mode shows them: kinds, conditions and kubectl
+// lines (#572, D1). test/words.e2e.mjs walks every page with it off.
+// Set before the describes below render, as some do while they are collected.
+setPrefsForTest({ advanced: 'on' })
+afterAll(() => resetPrefsForTest())
 
 const failed: Unit = {
   metadata: { name: 'catalog-api', namespace: 'webshop' },
@@ -133,19 +140,19 @@ describe("an object page's tabs", () => {
 
   it('keeps the header and What you do now above the tabs, and opens on the first', () => {
     const html = render(failed, { sections: { overview: 'What it is made from' } })
-    expect(tabs(html)).toEqual(['[Overview]', 'Conditions', 'Related'])
+    expect(tabs(html)).toEqual(['[Overview]', 'Resources', 'Related'])
     expect(html.indexOf('What you do now')).toBeLessThan(html.indexOf('role="tablist"'))
     expect(panels(html)[0]).toEqual({ hidden: false, text: ' What it is made from ' })
   })
 
-  it('puts the conditions under Conditions (R-027), the timeline under Activity and the children and links under Related', () => {
+  it('puts the conditions under Resources (R-027, #572), the timeline under Activity and the children and links under Related', () => {
     const html = render(failed, {
       timeline: [{ key: 'a', title: 'Scaffold failed' }],
       children: [{ kind: 'Connector', name: 'postgres' }],
       links: [{ href: 'https://gitea.example/webshop/catalog-api', label: 'Its repository' }],
     })
     // Without the kind's own sections there is no Overview: Status comes first.
-    expect(tabs(html)).toEqual(['[Conditions]', 'Activity', 'Related (1)'])
+    expect(tabs(html)).toEqual(['[Resources]', 'Activity', 'Related (1)'])
     const [status, activity, related] = panels(html)
     expect(status.text).toContain('Scaffolded: no · ForeignCommits')
     expect(activity.text).toContain('Scaffold failed')
@@ -153,7 +160,7 @@ describe("an object page's tabs", () => {
     expect(related.text).toContain('Its repository')
   })
 
-  it('names the Status tab Conditions when it holds only them, and Status with the kind’s own (R-027)', () => {
+  it('names the Status tab Resources when it holds only them, and Status with the kind’s own (R-027, #572)', () => {
     const own = render(failed, { sections: { status: 'Its checks' } })
     expect(tabs(own)).toEqual(['[Status]', 'Related'])
   })
@@ -180,7 +187,7 @@ describe("an object page's tabs", () => {
       ),
     )
     // A Task's agent runs are its activity.
-    expect(tabs(html)).toEqual(['Overview', 'Conditions', 'Activity (1)', '[Related]'])
+    expect(tabs(html)).toEqual(['Overview', 'Resources', 'Activity (1)', '[Related]'])
     expect(panels(html).map((p) => p.hidden)).toEqual([true, true, true, false])
     expect(panels(html)[3].text).toContain('Issue #21')
   })
@@ -196,5 +203,40 @@ describe('ObjectHeader for a Problem that needs your input (#496, R-024)', () =>
     )
     const exits = /<ol class="stepper-exits"[^]*?<\/ol>/.exec(html)![0]
     expect(exits).not.toContain('Needs your input')
+  })
+})
+
+describe('ObjectHeader with Advanced mode off (#572, D1)', () => {
+  // A name, a status sentence and what to do, in words: no kind name, namespace, stepper, condition or command.
+  function off(c: Unit, extra: Partial<ObjectHeaderProps> = {}) {
+    setPrefsForTest({ advanced: 'off' })
+    try {
+      return render(c, extra)
+    } finally {
+      setPrefsForTest({ advanced: 'on' })
+    }
+  }
+
+  it('names a Unit a part, with no namespace, stepper or Resources tab', () => {
+    const html = off(failed, { breadcrumb: [{ label: 'Problem webshop-core', href: '?kind=Problem' }] })
+    expect(html).toContain('<li aria-current="page">Part catalog-api</li>')
+    expect(html).toContain('<li><a href="?kind=Problem">App webshop-core</a></li>')
+    expect(html).toContain('<div class="eyebrow object-kind">Part</div>')
+    expect(html).not.toContain('stepper')
+    expect(html).toContain('>Related<')
+    expect(html).not.toMatch(/>Resources<|>Status</)
+    expect(text(html)).toContain('The factory stopped.')
+  })
+
+  it('says what to do without the kubectl line, the condition or its reason', () => {
+    const t = text(off(failed))
+    expect(t).toContain('Empty it, then retry the scaffold.')
+    expect(t).not.toMatch(/kubectl|ForeignCommits|Scaffolded: no|webshop ·/)
+  })
+
+  it('names a child of a kind only Advanced shows in words, unlinked', () => {
+    const html = off(failed, { children: [{ kind: 'Connector', name: 'postgres', href: '?kind=Connector' }] })
+    expect(text(html)).toContain('Service it connects to postgres')
+    expect(html).not.toContain('?kind=Connector')
   })
 })

@@ -9,9 +9,18 @@ const UNKNOWN = 'unknown'
  * the sidebar foot's, as Figma draws it: a dot and the short line
  * ("1.4.0 · in sync"), the whole line kept for screen readers and its tooltip.
  */
-export function VersionLine({ versions, compact }: { versions: Versions; compact?: boolean }) {
+export function VersionLine({
+  versions,
+  compact,
+  advanced = true,
+}: {
+  versions: Versions
+  compact?: boolean
+  /** The API group and version are Kubernetes words: only Advanced mode shows them (#572, D1). */
+  advanced?: boolean
+}) {
   const skew = versionSkew(versions)
-  const full = `UI ${versions.ui} · operator ${versions.operator ?? UNKNOWN} · chart ${versions.chart ?? UNKNOWN} · API ${versions.api}`
+  const full = `UI ${versions.ui} · operator ${versions.operator ?? UNKNOWN} · chart ${versions.chart ?? UNKNOWN}${advanced ? ` · API ${versions.api}` : ''}`
   const summary = versionSummary(versions)
   return (
     <div className={compact ? 'versions versions-compact' : 'versions'}>

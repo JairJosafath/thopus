@@ -9,6 +9,12 @@ import type { StandardWriter } from '../../k8s/standards'
 import { demoStory } from '../../demo/fixture'
 import { absoluteTime } from '../../model/format'
 import { ObjectPage } from './ObjectPage'
+import { resetPrefsForTest, setPrefsForTest } from '../../lib/prefs'
+
+// These specs read the pages as Advanced mode shows them: kinds, conditions and kubectl
+// lines (#572, D1). test/words.e2e.mjs walks every page with it off.
+beforeAll(() => setPrefsForTest({ advanced: 'on' }))
+afterAll(() => resetPrefsForTest())
 
 const NOW = Date.parse('2026-06-01T12:00:00Z')
 const LIVE: Connection = { phase: 'live', loaded: true, troubles: [] }

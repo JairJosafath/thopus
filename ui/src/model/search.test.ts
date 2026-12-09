@@ -49,7 +49,7 @@ describe('the command palette’s entries', () => {
       'Decisions',
       'Overview',
       'Loop',
-      'Problems',
+      'Apps',
       'Health',
       'Agents & models',
       'Cost & performance',
@@ -280,7 +280,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
   const found = (query: string, role: RoleChoice, advanced: boolean) =>
     matchPalette(query, entries(role, advanced)).map((i) => i.label)
 
-  const today = ['Decisions', 'Overview', 'Loop', 'Problems', 'Health', 'Agents & models', 'Cost & performance']
+  const today = ['Decisions', 'Overview', 'Loop', 'Apps', 'Health', 'Agents & models', 'Cost & performance']
   it.each<[RoleChoice, boolean, string[]]>([
     [
       'unset',

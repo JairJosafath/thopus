@@ -22,7 +22,7 @@ const NOW = Date.parse('2026-06-01T12:00:00Z')
 const AREAS = [
   ['Decisions', 'decisions', 'Decisions'],
   ['Overview', 'overview', 'Waiting on you'],
-  ['Problems', 'problems', 'Problems'],
+  ['Apps', 'problems', 'Apps'],
   ['Health', 'health', 'Agent slots'],
   ['Agents & models', 'agents', 'Agents and their models'],
   ['Cost & performance', 'cost', 'Where the time goes'],
@@ -54,6 +54,9 @@ describe('the shell', () => {
     base = await listen(ui)
     browser = await launchChromium()
     page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    // The shell's walk opens the pages of every kind, their conditions and kubectl lines:
+    // Advanced mode (#572, D1). test/words.e2e.mjs walks them with it off.
+    await page.addInitScript(() => globalThis.localStorage.setItem('thopus.advanced', 'on'))
     // The fixture's clock, so its times read as they do in demo mode.
     await page.clock.setFixedTime(NOW)
     page.on('pageerror', (err) => errors.push(err.message))
@@ -185,7 +188,7 @@ describe('the shell', () => {
   it('opens a Problem page from its card, and a Unit page from what the Problem made', async () => {
     await page.goto(`${base}/?area=problems`)
     // A Problem's card is a link to its page (docs/plans/done/ui-shell.md, step 2).
-    await page.getByRole('link', { name: /^Problem webshop / }).click()
+    await page.getByRole('link', { name: /^App webshop / }).click()
     const header = page.getByRole('region', { name: 'Problem webshop', exact: true })
     await header.waitFor({ timeout: 10000 })
     let params = new URL(page.url()).searchParams
@@ -235,7 +238,7 @@ describe('the shell', () => {
     await page.goBack()
     await header.waitFor({ timeout: 10000 })
     await page.goBack()
-    await heading('Problems').waitFor({ timeout: 10000 })
+    await heading('Apps').waitFor({ timeout: 10000 })
   })
 
   it('opens a Ready Unit page with its Connectors and templates', async () => {
@@ -516,10 +519,10 @@ describe('the shell', () => {
     const LINKS = [
       ...AREAS.map(([label, area, title]) => [`?area=${area}`, area, label, title]),
       // The Story's views and the Story itself open Problems, whose pages replaced them (#505).
-      ['?view=context', 'problems', 'Problems', 'Problems'],
-      ['?view=containers', 'problems', 'Problems', 'Problems'],
-      ['?system=webshop-core', 'problems', 'Problems', 'Problems'],
-      ['?area=story', 'problems', 'Problems', 'Problems'],
+      ['?view=context', 'problems', 'Apps', 'Apps'],
+      ['?view=containers', 'problems', 'Apps', 'Apps'],
+      ['?system=webshop-core', 'problems', 'Apps', 'Apps'],
+      ['?area=story', 'problems', 'Apps', 'Apps'],
       ['?view=factory', 'agents', 'Agents & models', 'Work in progress'],
       // The Factory and Work areas' addresses open the operator's homes that replaced them (#571).
       ['?area=factory', 'health', 'Health', 'Agent slots'],
@@ -549,7 +552,7 @@ describe('the shell', () => {
 
   it('searches the open project with ⌘K, widens with Tab, keeps the focus inside and gives it back (#494)', async () => {
     await page.goto(`${base}/?area=problems`)
-    await heading('Problems').waitFor({ timeout: 10000 })
+    await heading('Apps').waitFor({ timeout: 10000 })
     const opener = page.getByRole('button', { name: /^Search or jump / }).first()
     await opener.focus()
     await page.keyboard.press('Control+k')
@@ -607,8 +610,8 @@ describe('the shell', () => {
       const sheet = phone.getByRole('dialog', { name: 'Navigation' })
       await sheet.waitFor({ timeout: 5000 })
       assert.equal(await menu.getAttribute('aria-expanded'), 'true')
-      await sheet.getByRole('link', { name: 'Problems', exact: true }).click()
-      await phone.getByRole('heading', { name: 'Problems', exact: true }).first().waitFor({ timeout: 10000 })
+      await sheet.getByRole('link', { name: 'Apps', exact: true }).click()
+      await phone.getByRole('heading', { name: 'Apps', exact: true }).first().waitFor({ timeout: 10000 })
       await sheet.waitFor({ state: 'detached', timeout: 5000 })
       assert.equal(new URL(phone.url()).searchParams.get('area'), 'problems')
 

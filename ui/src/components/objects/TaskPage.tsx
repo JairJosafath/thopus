@@ -22,8 +22,10 @@ import { taskEvents } from './taskEvents'
 import { describeHandoffs } from '../../model/tokens'
 import { ScoreTaskVerdicts, TaskScores } from './Scores'
 import { TaskEnvironments } from './TestEnvironmentPages'
+import { usePlain } from '../../lib/prefs'
 
 export function TaskPage({ task, agents, tasks = [] }: { task: Task; agents: Agent[]; tasks?: Task[] }) {
+  const say = usePlain()
   const ns = task.metadata.namespace ?? ''
   const name = task.metadata.name
   const status = task.status
@@ -61,7 +63,8 @@ export function TaskPage({ task, agents, tasks = [] }: { task: Task; agents: Age
         kind="Task"
         name={name}
         namespace={ns}
-        title={headline.text}
+        // A scoring Task's goal is the operator's own sentence, with kind names (#572); an issue's title is a person's.
+        title={task.spec.score ? say(headline.text) : headline.text}
         breadcrumb={[
           { label: `Project ${ns}`, href: overviewHref(ns) },
           ...(unit ? [{ label: `Unit ${unit}`, href: pageHref(ns, 'Unit', unit) }] : []),

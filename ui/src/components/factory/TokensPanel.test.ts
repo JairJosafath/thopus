@@ -41,7 +41,7 @@ describe('What agent runs use (#1086)', () => {
 
   it('says the line and the counts use the Agent’s current limit and the Task’s current Agent (#1268)', () => {
     expect(text(panel())).toContain(
-      'A run past 130k hands off to a fresh session; spec.sessionTokenLimit on Agent claude-implementer sets it. ' +
+      'A run past 130k hands off to a fresh session; agent claude-implementer’s session token limit sets it. ' +
         'The line and the runs past the limit use the limit as it is now and each Task’s Agent as named now: a run records neither, so changing either rejudges past runs.',
     )
   })

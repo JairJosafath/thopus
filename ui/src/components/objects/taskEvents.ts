@@ -31,6 +31,8 @@ export interface TaskEvent {
   message?: string
   /** For a history step: its phase, round and reason, as `Failed, round 3 · RoundsExhausted`. */
   step?: string
+  /** For a history step: its phase and round without the reason, as `Failed, round 3` (outside Advanced, #572). */
+  stepWords?: string
   /** For a history step that only waits (for a slot, the agent, its budget or an environment). */
   waiting?: boolean
   /** For a Tool call: the run. */
@@ -39,12 +41,23 @@ export interface TaskEvent {
 
 /** The words a step's line carries: its phase, round and reason. */
 export function stepLine(h: TaskTransition): string {
-  return `${describeTaskPhase(h.phase).label}${h.round ? `, round ${h.round}` : ''}${h.reason ? ` · ${h.reason}` : ''}`
+  return `${stepWords(h)}${h.reason ? ` · ${h.reason}` : ''}`
+}
+
+/** A step's phase and round, without the reason only Advanced shows. */
+export function stepWords(h: TaskTransition): string {
+  return `${describeTaskPhase(h.phase).label}${h.round ? `, round ${h.round}` : ''}`
 }
 
 /** One history step as an event: what type it is and its label. */
 export function stepEvent(h: TaskTransition, i: number): TaskEvent {
-  const base = { key: `step-${i}`, at: h.at, message: h.message || undefined, step: stepLine(h) }
+  const base = {
+    key: `step-${i}`,
+    at: h.at,
+    message: h.message || undefined,
+    step: stepLine(h),
+    stepWords: stepWords(h),
+  }
   if (h.phase === 'Failed') return { ...base, type: 'error', label: 'Failed' }
   if (h.reason === 'NextRound') {
     const before = (h.round ?? 0) - 1

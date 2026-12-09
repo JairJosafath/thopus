@@ -162,7 +162,7 @@ describe('the Unit page’s actions', () => {
 
     it('starts a Task from a goal with the Crew’s Agents, and links to it', async () => {
       env.api.writes.length = 0
-      await panel().getByLabel('Start a Task').fill('Add pagination to GET /orders')
+      await panel().getByLabel('Start a task').fill('Add pagination to GET /orders')
       await panel().getByRole('button', { name: 'Start the Task' }).click()
       const link = panel().getByRole('status').getByRole('link')
       await link.waitFor({ timeout: 5000 })
@@ -178,7 +178,7 @@ describe('the Unit page’s actions', () => {
         reviewerRef: { name: 'codex' },
         goal: 'Add pagination to GET /orders',
       })
-      assert.equal(await panel().getByLabel('Start a Task').inputValue(), '')
+      assert.equal(await panel().getByLabel('Start a task').inputValue(), '')
       await link.click()
       // The new Task's page opens.
       await page.getByRole('region', { name: `Task ${name}`, exact: true }).waitFor({ timeout: 10000 })
@@ -279,7 +279,7 @@ describe('the Unit page’s actions', () => {
       await page.goto(`${env.base}/?project=${NS}&ns=${NS}&kind=Unit&name=orders-api`)
       const panel = page.getByRole('region', { name: 'Act on it' })
       await panel
-        .getByText('Sign in to retry its scaffold or start a Task or a Benchmark on it.')
+        .getByText('Sign in to retry its scaffold or start a task or an agent comparison on it.')
         .waitFor({ timeout: 10000 })
       const signIn = new URL(await panel.getByRole('link', { name: 'Sign in' }).getAttribute('href'), env.base)
       assert.equal(signIn.pathname, '/ui/login')

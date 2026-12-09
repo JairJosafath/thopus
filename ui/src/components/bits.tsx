@@ -18,6 +18,7 @@ import { OUTSIDE_LOSSES, outsideTitle } from '../model/outside'
 import { AgentIcon, CheckIcon, ClockIcon, CrossIcon, HumanIcon, QuestionIcon } from './icons'
 import './bits.css'
 import { ActorAvatar, Badge } from './ui/kit'
+import { usePlain } from '../lib/prefs'
 
 /**
  * A moment, relative and absolute: "12 min ago", with the date and time on
@@ -254,4 +255,14 @@ export function LeftOutFiles({ files, className }: { files: StandardFile[]; clas
       ))}
     </ul>
   )
+}
+
+/**
+ * A sentence the operator or the model wrote, such as a condition's message,
+ * as written with Advanced mode on and in the product's words with it off
+ * (#572, D1: words.ts' plain).
+ */
+export function Said({ text }: { text?: string }) {
+  const say = usePlain()
+  return text ? <>{say(text)}</> : null
 }

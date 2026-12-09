@@ -24,6 +24,9 @@ import { StandardActions } from './StandardActions'
 import { BenchmarkPage } from './BenchmarkPage'
 import { TaskPage } from './TaskPage'
 import { TestEnvironmentPage } from './TestEnvironmentPages'
+import { useAdvanced } from '../../lib/prefs'
+import { capitalized, hasPage, plainKind, WORDS } from '../../model/words'
+import { Button } from '../ui/kit'
 import '../objects.css'
 
 /** Where each kind's objects are in the story data, and the plural its read is reported under. */
@@ -71,15 +74,17 @@ export function ObjectPage({
   /** Every decision, the list Decisions shows (#569): the app page pins its app's next one. */
   decisions?: Decision[]
 }) {
+  const [advanced, setAdvanced] = useAdvanced()
   const page = pageFor(kind, name, data, connection, writer, unitWriter, crewWriter, standardWriter, appPage, decisions)
+  // A kind without a word is the factory's own setup: its page is Advanced's (#572, D1).
+  if (!advanced && !hasPage(kind)) return <AdvancedPage kind={kind} name={name} onTurnOn={() => setAdvanced(true)} />
   if (page) return page
   const failed = troublesOf(connection, WHERE[kind].resource)
+  const word = advanced ? kind : plainKind(kind)
   return (
     <div className="shell-page">
-      <section className="panel" aria-label={`${kind} ${name}`}>
-        <div className="eyebrow">
-          {kind} · {data.namespace}
-        </div>
+      <section className="panel" aria-label={`${word} ${name}`}>
+        <div className="eyebrow">{advanced ? `${kind} · ${data.namespace}` : capitalized(word)}</div>
         <h1 className="panel-title mono">{name}</h1>
         {failed.length ? (
           <ReadTroubles troubles={failed} />
@@ -87,10 +92,37 @@ export function ObjectPage({
           <p className="panel-text">
             {/* An optional kind's list may come after the required ones. */}
             {(connection.settled ?? connection.loaded)
-              ? `There is no ${kind} named ${name} in ${data.namespace}: it may have been deleted.`
-              : `Loading the ${kind}…`}
+              ? advanced
+                ? `There is no ${kind} named ${name} in ${data.namespace}: it may have been deleted.`
+                : `There is no ${word} named ${name}: it may have been deleted.`
+              : `Loading the ${word}…`}
           </p>
         )}
+      </section>
+    </div>
+  )
+}
+
+/**
+ * The page of a kind only Advanced shows (a Standard, a Compute, a Git host...)
+ * opened by a link while Advanced mode is off (#572): it says what it is in
+ * words and offers to turn Advanced on, as Advanced ▸ Kubernetes does (D1, D6:
+ * hidden, never forbidden).
+ */
+function AdvancedPage({ kind, name, onTurnOn }: { kind: string; name: string; onTurnOn: () => void }) {
+  const word = plainKind(kind)
+  return (
+    <div className="shell-page">
+      <section className="panel" aria-label={`${capitalized(word)} ${name}`}>
+        <div className="eyebrow">{capitalized(word)}</div>
+        <h1 className="panel-title mono">{name}</h1>
+        <p className="panel-text">
+          This {word} is part of how the factory is set up. Its page is part of {WORDS.advancedMode}, which is off in
+          this browser. Anyone can turn it on, here or in Settings.
+        </p>
+        <Button variant="secondary" size="s" onClick={onTurnOn}>
+          Turn on {WORDS.advancedMode}
+        </Button>
       </section>
     </div>
   )

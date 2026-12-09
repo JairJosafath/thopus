@@ -62,10 +62,10 @@ export function ContextPanel({ tasks, loaded, troubles }: { tasks: Task[]; loade
           </table>
         </div>
         <p className="panel-note">
-          Over the runs that reported a first turn, a Benchmark’s left out: its page compares its own. The first turn is
-          measured; the harness’s share is the first turn less the prompt at four bytes a token, so an estimate. Lean
-          carries the role’s part of AGENTS.md in its prompt, so its first turn holds more of the prompt and less of the
-          harness.
+          Over the runs that reported a first turn, an agent comparison’s are left out: its page compares its own. The
+          first turn is measured; the harness’s share is the first turn less the prompt at four bytes a token, so an
+          estimate. Lean carries the role’s part of AGENTS.md in its prompt, so its first turn holds more of the prompt
+          and less of the harness.
         </p>
       </PanelState>
     </div>

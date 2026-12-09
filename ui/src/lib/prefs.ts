@@ -9,6 +9,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { ROLE_CHOICES, type RoleChoice } from '../model/roles'
+import { plain } from '../model/words'
 
 export type ThemeChoice = 'system' | 'light' | 'dark'
 export type Density = 'comfortable' | 'compact'
@@ -134,8 +135,13 @@ export function resetPrefsForTest(): void {
   store.prefs = undefined
 }
 
+/** For tests: these choices, server rendering included, until resetPrefsForTest; such as Advanced mode on. */
+export function setPrefsForTest(prefs: Partial<Prefs>): void {
+  store.prefs = { ...DEFAULT_PREFS, ...prefs }
+}
+
 export function usePrefs(): Prefs {
-  return useSyncExternalStore(store.subscribe, store.get, () => DEFAULT_PREFS)
+  return useSyncExternalStore(store.subscribe, store.get, () => store.prefs ?? DEFAULT_PREFS)
 }
 
 /** Whether Advanced mode is on, and its switch: what later steps read to show Kubernetes (D1). */
@@ -144,6 +150,17 @@ export function useAdvanced(): [boolean, (on: boolean) => void] {
   const set = useCallback((on: boolean) => setPref('advanced', on ? 'on' : 'off'), [])
   return [advanced === 'on', set]
 }
+
+/**
+ * How a page says a sentence the model wrote with kind names (#572, D1): as
+ * written with Advanced on, in the product's words (words.ts' plain) with it off.
+ */
+export function usePlain(): (text: string) => string {
+  const [advanced] = useAdvanced()
+  return advanced ? sameText : plain
+}
+
+const sameText = (text: string) => text
 
 /** The role chosen in this browser, and its switch. */
 export function useRole(): [RoleChoice, (role: RoleChoice) => void] {

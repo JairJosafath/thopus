@@ -46,7 +46,7 @@ describe('the roles (#567)', () => {
     for (const role of ['unset', 'later'] as const)
       expect(labels(role, false)).toEqual([
         ['', ['Decisions', 'Overview']],
-        ['Build', ['Loop', 'Problems']],
+        ['Build', ['Loop', 'Apps']],
         ['Operate', ['Health', 'Agents & models', 'Cost & performance']],
       ])
   })

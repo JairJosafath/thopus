@@ -12,6 +12,8 @@ import { pageHref } from '../objects/links'
 import { Badge } from '../ui/kit'
 import { Clipped } from './ProblemDetails'
 import { madeSummary, type MadeRow } from './made'
+import { useAdvanced, usePlain } from '../../lib/prefs'
+import { capitalized, plainKind } from '../../model/words'
 
 function Panel({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -37,15 +39,17 @@ export function ProblemAside({
   namespace: string
 }) {
   const planner = problem.spec.agents?.planner?.name
+  const [advanced] = useAdvanced()
+  const say = usePlain()
   return (
     <div className="problem-aside">
-      <Panel title="What it made" hint={made.length ? madeSummary(made) : undefined}>
+      <Panel title="What it made" hint={made.length ? say(madeSummary(made)) : undefined}>
         {made.length ? (
           <Clipped
             className="problem-made"
             items={made.map((m) => (
               <li key={`${m.kind}/${m.name}`} className="problem-made-row">
-                <span className="problem-made-kind">{m.kind}</span>
+                <span className="problem-made-kind">{advanced ? m.kind : capitalized(plainKind(m.kind))}</span>
                 <MaybeLink className="problem-made-name mono" href={pageHref(namespace, m.kind, m.name)}>
                   {m.name}
                 </MaybeLink>

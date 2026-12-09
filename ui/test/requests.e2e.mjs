@@ -102,7 +102,7 @@ describe('a Problem’s requests in the browser', () => {
     page = await context.newPage()
     page.on('pageerror', (err) => errors.push(err.message))
     await page.goto(`${base}/?ns=${NS}&kind=Problem&name=lens`)
-    await page.getByRole('region', { name: 'Problem lens', exact: true }).waitFor({ timeout: 10000 })
+    await page.getByRole('region', { name: 'App lens', exact: true }).waitFor({ timeout: 10000 })
   })
 
   after(async () => {
@@ -181,7 +181,7 @@ describe('a Problem’s requests in the browser', () => {
         value: [{ ...lens, requests: { ...lens.requests, accepted: [12], declined: [13] } }],
       },
     ])
-    await page.getByText('Declined; the Problem closes the issue').waitFor({ timeout: 5000 })
+    await page.getByText('Declined; thopus closes the issue').waitFor({ timeout: 5000 })
   })
 
   it('shows the operator’s next status as it comes', async () => {
@@ -206,7 +206,7 @@ describe('a Problem’s requests in the browser', () => {
     })
     await list().getByText('2 open').waitFor({ timeout: 5000 })
     await list().getByText('Accepted; it waits for a round to plan it.').waitFor()
-    await list().getByText('It can’t read or answer requests (TokenLacksIssues).').waitFor()
+    await list().getByText('It can’t read or answer requests.').waitFor()
     assert.equal(await page.locator('.problem-needs-you').count(), 0)
   })
 
@@ -331,7 +331,7 @@ describe('a request source’s requests in the browser (#272)', () => {
     page = await context.newPage()
     page.on('pageerror', (err) => errors.push(err.message))
     await page.goto(`${base}/?ns=${NS}&kind=Problem&name=feedback`)
-    await page.getByRole('region', { name: 'Problem feedback', exact: true }).waitFor({ timeout: 10000 })
+    await page.getByRole('region', { name: 'App feedback', exact: true }).waitFor({ timeout: 10000 })
   })
 
   after(async () => {

@@ -40,6 +40,8 @@ import { UnitDeploys } from './DeployPages'
 import { unitRefsOf } from './rows'
 import { contextHref, pageHref, overviewHref } from './links'
 import '../problems.css'
+import { useAdvanced, usePlain } from '../../lib/prefs'
+import { spaced } from '../../model/words'
 
 export function UnitPage({
   unit,
@@ -69,6 +71,8 @@ export function UnitPage({
   writer: UnitWriter
 }) {
   const session = useContext(SessionContext)
+  const [advanced] = useAdvanced()
+  const say = usePlain()
   const ns = unit.metadata.namespace ?? ''
   const name = unit.metadata.name
   const status = unit.status
@@ -135,10 +139,12 @@ export function UnitPage({
               {behind.length && !answersLeftOut(session, unit) ? (
                 <section className="panel" aria-labelledby="unit-left-out">
                   <h2 className="panel-title small-title" id="unit-left-out">
-                    Standard files left out
+                    {say('Standard files left out')}
                   </h2>
                   <p className="panel-text">
-                    {status!.standard!.name}’s updates left these out, as the repository changed them in the same lines:
+                    {say(
+                      `${status!.standard!.name}’s updates left these out, as the repository changed them in the same lines:`,
+                    )}
                   </p>
                   <LeftOutFiles files={behind} className="panel-text" />
                 </section>
@@ -151,7 +157,7 @@ export function UnitPage({
                 <dl className="facts">
                   <dt>Type</dt>
                   <dd>{describeUnitType(unit.spec.type)}</dd>
-                  <dt>Problem</dt>
+                  <dt>{say('Problem')}</dt>
                   <dd className="mono">
                     <a href={pageHref(ns, 'Problem', problem)}>{problem}</a>
                   </dd>
@@ -171,22 +177,22 @@ export function UnitPage({
                   ) : null}
                   {unit.spec.connectorRefs?.length ? (
                     <>
-                      <dt>Connectors</dt>
+                      <dt>{advanced ? 'Connectors' : 'Connects to'}</dt>
                       <dd className="mono">{unit.spec.connectorRefs.join(', ')}</dd>
                     </>
                   ) : null}
                   {choices.bundle ? (
                     <>
-                      <dt>Bundle</dt>
+                      <dt>{say('Bundle')}</dt>
                       <dd className="mono">
-                        <a href={pageHref(ns, 'Bundle', choices.bundle)}>{choices.bundle}</a>
+                        <Ref ns={ns} kind="Bundle" name={choices.bundle} />
                         {status?.bundle ? null : <span className="muted small"> · not expanded yet</span>}
                       </dd>
                     </>
                   ) : null}
                   {choices.framework ? (
                     <>
-                      <dt>Framework</dt>
+                      <dt>{say('Framework')}</dt>
                       <dd className="mono">
                         {choices.framework}
                         {framework ? ` @ ${framework.spec.template.ref}` : ''}
@@ -196,9 +202,9 @@ export function UnitPage({
                   ) : null}
                   {choices.standard ? (
                     <>
-                      <dt>Standard</dt>
+                      <dt>{say('Standard')}</dt>
                       <dd className="mono">
-                        <a href={pageHref(ns, 'Standard', choices.standard)}>{choices.standard}</a>
+                        <Ref ns={ns} kind="Standard" name={choices.standard} />
                         {status?.standard ? ` @ ${status.standard.ref}` : ''}
                         {fromBundle}
                       </dd>
@@ -206,18 +212,18 @@ export function UnitPage({
                   ) : null}
                   {choices.compute ? (
                     <>
-                      <dt>Compute</dt>
+                      <dt>{say('Compute')}</dt>
                       <dd className="mono">
-                        <a href={pageHref(ns, 'Compute', choices.compute)}>{choices.compute}</a>
+                        <Ref ns={ns} kind="Compute" name={choices.compute} />
                         {fromBundle}
                       </dd>
                     </>
                   ) : null}
                   {choices.deployment ? (
                     <>
-                      <dt>Deployment</dt>
+                      <dt>{say('Deployment')}</dt>
                       <dd className="mono">
-                        <a href={pageHref(ns, 'Deployment', choices.deployment)}>{choices.deployment}</a>
+                        <Ref ns={ns} kind="Deployment" name={choices.deployment} />
                         {fromBundle}
                       </dd>
                     </>
@@ -227,17 +233,15 @@ export function UnitPage({
                       <dt>License</dt>
                       <dd className="mono">
                         {license}
-                        {unit.spec.license ? null : <span className="muted small"> · from the Project</span>}
+                        {unit.spec.license ? null : <span className="muted small"> · from the project</span>}
                       </dd>
                     </>
                   ) : null}
-                  <dt>Git provider</dt>
+                  <dt>{advanced ? 'Git provider' : 'Git host'}</dt>
                   <dd className="mono">
-                    <a href={pageHref(ns, 'GitProvider', unit.spec.gitProviderRef.name)}>
-                      {unit.spec.gitProviderRef.name}
-                    </a>
+                    <Ref ns={ns} kind="GitProvider" name={unit.spec.gitProviderRef.name} />
                   </dd>
-                  <dt>Domains</dt>
+                  <dt>{say('Domains')}</dt>
                   <dd>
                     {/* What the repository holds (status.scaffoldedDomains), not what its Problem names now:
                 a Domain is rendered once, at the scaffold; DomainsApplied above says when they differ. */}
@@ -252,7 +256,7 @@ export function UnitPage({
                           const version = from?.version ?? domains.find((e) => e.metadata.name === d)?.spec.template.ref
                           return (
                             <li key={d} className="mono">
-                              <a href={pageHref(ns, 'Domain', d)}>{d}</a>
+                              <Ref ns={ns} kind="Domain" name={d} />
                               {version ? <span className="muted"> @ {version}</span> : null}
                             </li>
                           )
@@ -295,9 +299,9 @@ export function UnitPage({
               {adoption && adopting ? (
                 <section className="panel" aria-labelledby="unit-standard-adoption">
                   <h2 className="panel-title small-title" id="unit-standard-adoption">
-                    {adopting.title}
+                    {say(adopting.title)}
                   </h2>
-                  <p className="panel-text">{adopting.text}</p>
+                  <p className="panel-text">{say(adopting.text)}</p>
                   {adoptionPR ? (
                     <p className="panel-text">
                       <a href={adoptionPR.href} target="_blank" rel="noreferrer">
@@ -316,9 +320,9 @@ export function UnitPage({
               {update && described ? (
                 <section className="panel" aria-labelledby="unit-standard">
                   <h2 className="panel-title small-title" id="unit-standard">
-                    {described.title}
+                    {say(described.title)}
                   </h2>
-                  <p className="panel-text">{described.text}</p>
+                  <p className="panel-text">{say(described.text)}</p>
                   {update.pullRequestURL ? (
                     <p className="panel-text">
                       <a href={update.pullRequestURL} target="_blank" rel="noreferrer">
@@ -364,6 +368,7 @@ function UnitContext({ ns, unit, problem }: { ns: string; unit: Unit; problem?: 
   const problemName = unit.spec.problemRef.name
   const files = (problem?.status?.context ?? []).filter((f) => f.units?.includes(name))
   const slice = unit.status?.context
+  const say = usePlain()
   return (
     <section className="panel" aria-labelledby="unit-context">
       <h2 className="panel-title small-title" id="unit-context">
@@ -373,7 +378,7 @@ function UnitContext({ ns, unit, problem }: { ns: string; unit: Unit; problem?: 
         <ul className="object-list">
           {files.map((f) => (
             <li key={f.name}>
-              <span className="muted small">{f.kind}</span>{' '}
+              <span className="muted small">{spaced(f.kind)}</span>{' '}
               <a className="mono" href={contextHref(ns, problemName, `file:${f.name}`)}>
                 {f.name}
               </a>
@@ -382,7 +387,9 @@ function UnitContext({ ns, unit, problem }: { ns: string; unit: Unit; problem?: 
         </ul>
       ) : (
         <p className="panel-text muted">
-          {problem ? `No file of Problem ${problemName}’s context names it.` : `Problem ${problemName} can’t be read.`}
+          {say(
+            problem ? `No file of Problem ${problemName}’s context names it.` : `Problem ${problemName} can’t be read.`,
+          )}
         </p>
       )}
       <p className="panel-text">
@@ -398,4 +405,10 @@ function UnitContext({ ns, unit, problem }: { ns: string; unit: Unit; problem?: 
       </p>
     </section>
   )
+}
+
+/** A catalog entry the Unit names: a link to its page with Advanced on, its name alone with it off (#572, D1). */
+function Ref({ ns, kind, name }: { ns: string; kind: string; name: string }) {
+  const [advanced] = useAdvanced()
+  return advanced ? <a href={pageHref(ns, kind, name)}>{name}</a> : <>{name}</>
 }

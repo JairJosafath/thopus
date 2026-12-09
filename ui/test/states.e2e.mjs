@@ -107,7 +107,7 @@ describe('the shell with refused reads', () => {
 
   it("says it over a Problem's units, which still show, and claims nobody's working (#505)", async () => {
     await page.goto(`${base}/?ns=webshop&kind=Problem&name=webshop&otab=units&full=1`)
-    const problem = page.getByRole('region', { name: 'Problem webshop', exact: true })
+    const problem = page.getByRole('region', { name: 'App webshop', exact: true })
     await problem
       .getByRole('alert')
       .getByText(/Could not read sessions\./)

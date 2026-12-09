@@ -43,6 +43,7 @@ import { pageHref, projectCrumb } from './links'
 import { ReadTrouble } from './ReadTrouble'
 import { compareText } from '../../model/order'
 import { Badge, Button } from '../ui/kit'
+import { useAdvanced, usePlain } from '../../lib/prefs'
 
 /** A small badge of a tone, such as a Ready condition's or a lease's state. */
 export function ToneBadge({ tone, label, title }: { tone: Tone; label: string; title?: string }) {
@@ -375,10 +376,12 @@ function DeployItem({
   writer: UnitWriter
 }) {
   const s = row.status
+  const [advanced] = useAdvanced()
+  const say = usePlain()
   return (
     <li className="deploy">
       <div className="deploy-head">
-        {known ? (
+        {known && advanced ? (
           <a className="mono" href={pageHref(ns, 'DeployTarget', row.target)}>
             {row.target}
           </a>
@@ -389,7 +392,12 @@ function DeployItem({
         {s?.health ? (
           <ToneBadge tone={healthTone(s.health)} label={s.health} title="As the target’s tool reports it" />
         ) : null}
-        {row.index < 0 ? <span className="muted small"> · no longer in spec.deploy</span> : null}
+        {row.index < 0 ? (
+          <span className="muted small">
+            {' '}
+            · {advanced ? 'no longer in spec.deploy' : 'no longer one of its deploys'}
+          </span>
+        ) : null}
       </div>
       <dl className="facts">
         <dt>Runs</dt>
@@ -431,8 +439,8 @@ function DeployItem({
           <>
             <dt>Why</dt>
             <dd>
-              {s.message}
-              {s.reason ? <span className="mono muted small"> ({s.reason})</span> : null}
+              {s.message ? say(s.message) : null}
+              {s.reason && advanced ? <span className="mono muted small"> ({s.reason})</span> : null}
               {s.since ? (
                 <span className="muted small">
                   {' '}
@@ -480,7 +488,24 @@ function Approve({
   const ns = unit.metadata.namespace ?? ''
   const name = unit.metadata.name
   const canWrite = Boolean(session?.actions) && !(session?.mode === 'oidc' && !session.user)
+  const [advanced] = useAdvanced()
 
+  // Outside Advanced (#572, D1): who approves it, never the kubectl line.
+  if (!canWrite && !advanced)
+    return (
+      <div className="unit-action">
+        <p className="panel-text">
+          {version} waits for a person’s approval to ship to {entry.target}.{' '}
+          {session?.actions ? (
+            <>
+              <SignInLink /> to approve it here.
+            </>
+          ) : (
+            'This page approves it once whoever runs thopus turns its actions on; until then, ask them to.'
+          )}
+        </p>
+      </div>
+    )
   if (!canWrite)
     return (
       <div className="unit-action">
@@ -537,7 +562,7 @@ function Approve({
           Ship {version} of {name} to {entry.target}?
         </h2>
         <p className="panel-text">
-          The factory ships it through the target’s own tool once the Unit’s spec says it is approved.
+          The factory ships it through the target’s own tool once the part says it is approved.
         </p>
         <div className="form-row dialog-buttons">
           <Button variant="secondary" onClick={() => dialog.current?.close()}>

@@ -12,6 +12,7 @@ import { formatTokens } from '../../model/problem'
 import { ObjectHeader } from '../ObjectHeader'
 import { pageHref, projectCrumb } from './links'
 import '../factory/tokens.css'
+import { Said } from '../bits'
 
 const n = (v: number) => v.toLocaleString('en-US')
 
@@ -45,7 +46,11 @@ export function AgentPage({ agent, tasks }: { agent: Agent; tasks: Task[] }) {
                 <h2 className="panel-title small-title" id="agent-how">
                   How it runs
                 </h2>
-                {spec.description ? <p className="panel-text">{spec.description}</p> : null}
+                {spec.description ? (
+                  <p className="panel-text">
+                    <Said text={spec.description} />
+                  </p>
+                ) : null}
                 <dl className="facts">
                   <dt>Harness</dt>
                   <dd>
@@ -89,7 +94,7 @@ export function AgentPage({ agent, tasks }: { agent: Agent; tasks: Task[] }) {
                 </dl>
                 <p className="panel-note">
                   Each run records the harness, model and approach it ran on, so a change here reaches only the runs
-                  that start after it. The UI changes no Agent: compare two in a Benchmark.
+                  that start after it. The UI changes no agent: compare two in an agent comparison, from a part’s page.
                 </p>
               </section>
               <section className="panel" aria-labelledby="agent-context">
