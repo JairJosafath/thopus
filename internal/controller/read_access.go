@@ -85,7 +85,7 @@ func (r *TaskReconciler) ensureReadGit(ctx context.Context, unit *factoryv1beta1
 		slices.Sort(names)
 	}
 	// The repository a reshape's code comes from, which a move may have
-	// left with no Unit (docs/plans/reshape.md).
+	// left with no Unit (docs/plans/done/reshape.md).
 	if r := unit.Spec.Reshape; r != nil && !slices.Contains(names, r.From.Repository) {
 		names = append(names, r.From.Repository)
 		slices.Sort(names)

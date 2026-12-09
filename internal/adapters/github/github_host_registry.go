@@ -33,7 +33,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// The Registry port on GitHub, step 7 of docs/plans/github-host.md (#80):
+// The Registry port on GitHub, step 7 of docs/plans/done/github-host.md (#80):
 // the owner's images in GitHub's container registry, its npm packages in
 // GitHub's npm registry, its Python packages where the GitProvider says,
 // and its Go modules where they already are, in their repositories.

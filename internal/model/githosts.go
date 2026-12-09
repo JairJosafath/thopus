@@ -34,7 +34,7 @@ func ProviderURL(provider, url string) string {
 }
 
 // HostCapabilities are the optional capabilities of a Git host the factory
-// uses where a host has them (docs/plans/github-host.md, decision 3).
+// uses where a host has them (docs/plans/done/github-host.md, decision 3).
 type HostCapabilities struct {
 	// OwnRunners: the operator keeps a pool of the project's own CI runners
 	// registered to the owner (spec.ci).

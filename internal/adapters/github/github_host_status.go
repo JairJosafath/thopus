@@ -29,7 +29,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// Commit statuses on GitHub, step 2 of docs/plans/github-host.md (#75).
+// Commit statuses on GitHub, step 2 of docs/plans/done/github-host.md (#75).
 // GitHub has two kinds of check on a commit: the statuses anyone reports
 // with a context, and the check runs of an App, which is how Actions reports
 // each job, under the job's name. The port has one kind, a state by context,

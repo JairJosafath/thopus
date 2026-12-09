@@ -422,7 +422,7 @@ func (r *CrewReconciler) release(ctx context.Context, crew *factoryv1beta1.Crew,
 // waitsOnAgents sets the Crew waiting when an Agent it names is missing,
 // AgentNotFound, or is external in a spot it may not fill,
 // ExternalNotAllowed: no Crew's rule can read an Agent
-// (docs/plans/external-agents.md, decision 5).
+// (docs/plans/done/external-agents.md, decision 5).
 func (r *CrewReconciler) waitsOnAgents(ctx context.Context, crew *factoryv1beta1.Crew,
 	status *factoryv1beta1.CrewStatus) (bool, error) {
 	for _, name := range crewAgentNames(&crew.Spec) {
@@ -449,7 +449,7 @@ func (r *CrewReconciler) waitsOnAgents(ctx context.Context, crew *factoryv1beta1
 }
 
 // ConditionOutsideAgents lists a Crew's spots filled outside the cluster and
-// what each loses (docs/plans/external-agents.md, the loss table); a Crew
+// what each loses (docs/plans/done/external-agents.md, the loss table); a Crew
 // with none has no such condition.
 const ConditionOutsideAgents = "OutsideAgents"
 

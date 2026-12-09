@@ -1,0 +1,49 @@
+# One customer's values, given to helm after deploy/dedicated/values.yaml
+# (docs/getting-started/dedicated.md says what each one is). Copy it, fill in
+# your own, and keep it in Git: it holds no Secret's data, only the names of
+# the Secrets made in the cluster before the install.
+
+ui:
+  ingress:
+    # Where the customer's people open the UI.
+    host: factory.example.com
+    # The cluster's IngressClass; empty: its default class.
+    className: nginx
+    # The certificate's Secret, yours or cert-manager's.
+    tlsSecretName: thopus-ui-tls
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+  auth:
+    oidc:
+      # The customer's OpenID Connect provider, exactly as its ID tokens name
+      # it, and the UI's client there, whose redirect URL is
+      # https://factory.example.com/ui/callback.
+      issuerURL: https://login.example.com
+      clientID: thopus-ui
+      # groups only where the provider has that scope.
+      scopes: [openid, email, profile, groups]
+      # The provider's groups whose people may take every action in the UI.
+      actionGroups: [factory-actors]
+
+gitea:
+  # Where the customer's people and CI reach the Git host.
+  externalURL: https://git.example.com
+  ingress:
+    className: nginx
+    tlsSecretName: gitea-tls
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+      # Image layers are pushed in one request of hundreds of MB.
+      nginx.ingress.kubernetes.io/proxy-body-size: "0"
+  persistence:
+    # A network StorageClass of the cluster: a cloud's block storage,
+    # Longhorn, Ceph. A node-local class loses the data with the node.
+    storageClassName: network-block
+  # The customer's projects: a namespace, a Gitea organization and a
+  # GitProvider each.
+  projects:
+    - webshop
+
+# The agent sandboxes' checkpoint volumes, on a network class too, so an
+# interrupted run resumes on another node.
+checkpointStorageClass: network-block

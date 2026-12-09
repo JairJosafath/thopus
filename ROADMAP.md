@@ -96,7 +96,7 @@ the real services show is a person's check, tracked in #227, #254, #368 and
 
 Git hosts other than Gitea are built too: GitHub, an organization on
 github.com or a GitHub Enterprise Server with CI on GitHub Actions (#57, all
-nine steps of [docs/plans/github-host.md](docs/plans/github-host.md) merged,
+nine steps of [docs/plans/done/github-host.md](docs/plans/done/github-host.md) merged,
 guide [docs/github.md](docs/github.md)), and GitLab (#299). What only a real
 GitHub organization shows is a person's check, #362.
 

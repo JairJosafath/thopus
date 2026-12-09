@@ -454,6 +454,41 @@ func TestAnswers503WithoutACredential(t *testing.T) {
 	}
 }
 
+// TestServesOnceTheEmptySecretIsWritten: the Secret ui.credentials names is
+// made empty and filled later from the UI (#614). The kubelet projects an
+// empty Secret as a ..data directory with no key in it: the proxy answers 503,
+// and serves on the key once the UI's write reaches the volume.
+func TestServesOnceTheEmptySecretIsWritten(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	empty := filepath.Join(dir, "..2026_v0")
+	if err := os.Mkdir(empty, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("..2026_v0", filepath.Join(dir, "..data")); err != nil {
+		t.Fatal(err)
+	}
+	up := newUpstream(t)
+	proxy := newProxy(t, up.URL, dir, nil)
+
+	if status, body := send(t, proxy, "/v1/messages", clientHeader()); status != http.StatusServiceUnavailable ||
+		!strings.Contains(body, "no credential") {
+		t.Errorf("on the empty Secret: %d %q; want 503 saying it has no credential", status, body)
+	}
+	if n := len(up.requests()); n != 0 {
+		t.Errorf("the upstream was sent %d requests on the empty Secret; want none", n)
+	}
+
+	token := rand.Text()
+	kubeletWrite(t, dir, "v1", token, then)
+	if status, body := send(t, proxy, "/v1/messages", clientHeader()); status != http.StatusOK {
+		t.Fatalf("once the key is written: %d %q; want 200", status, body)
+	}
+	if auth := up.last(t).Header.Get("Authorization"); auth != "Bearer "+token {
+		t.Errorf("upstream got Authorization %q; want the key the UI wrote", auth)
+	}
+}
+
 func TestForwardsPathAndQuery(t *testing.T) {
 	t.Parallel()
 	for _, base := range []string{"", "/anthropic"} {

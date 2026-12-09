@@ -27,7 +27,7 @@ import (
 // TestAccountAccessReadsTheRole306: the access is the role GitHub names,
 // not its legacy permission, which reports maintain and a custom role as
 // write: maintain reads as administration and triage as read
-// (docs/plans/external-agents.md, decision 7).
+// (docs/plans/done/external-agents.md, decision 7).
 func TestAccountAccessReadsTheRole306(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

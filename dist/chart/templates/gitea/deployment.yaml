@@ -1,12 +1,15 @@
 {{- if .Values.gitea.enabled }}
 {{- $image := printf "%s:%s" .Values.gitea.image.repository .Values.gitea.image.tag }}
 {{- $seed := .Values.gitea.seed }}
+{{- $oidc := dict }}
+{{- with include "thopus.giteaOIDC" . }}{{ $oidc = fromJson . }}{{ end }}
 # Gitea, rootless image, one replica (values.yaml, gitea.database, says why),
 # as config/gitea/deployment.yaml. The
 # credentials container makes Secret gitea-admin when it is missing, so no
 # generated value is ever rendered (the seed makes gitea-runner, the shared
 # runners' token, once Gitea answers: seed.yaml); the setup container prepares
-# app.ini, migrates the database and makes the admin match the admin Secret.
+# app.ini, migrates the database, makes the admin match the admin Secret and,
+# with gitea.auth.oidc, adds or updates the OpenID Connect sign-in.
 # All of it is safe to repeat on every start.
 apiVersion: apps/v1
 kind: Deployment
@@ -103,6 +106,10 @@ spec:
                 gitea admin user create --admin --username "$ADMIN_USERNAME" \
                   --password "$ADMIN_PASSWORD" --email "$ADMIN_EMAIL" --must-change-password=false
               fi
+              {{- if $oidc }}
+              # The OpenID Connect sign-in (gitea.auth.oidc), added or updated.
+              /bin/bash /thopus/gitea-oidc.sh
+              {{- end }}
           envFrom:
             - configMapRef:
                 name: gitea-env
@@ -116,6 +123,24 @@ spec:
             - name: ADMIN_EMAIL
               valueFrom: {secretKeyRef: {name: {{ include "thopus.giteaAdminSecret" . }}, key: email}}
             {{- with include "thopus.giteaDatabasePassword" . }}{{ . | nindent 12 }}{{ end }}
+            {{- if $oidc }}
+            - name: OIDC_NAME
+              value: {{ $oidc.name | quote }}
+            - name: OIDC_ISSUER_URL
+              value: {{ $oidc.issuerURL | quote }}
+            - name: OIDC_CLIENT_ID
+              value: {{ $oidc.clientID | quote }}
+            - name: OIDC_CLIENT_SECRET
+              valueFrom: {secretKeyRef: {name: {{ $oidc.existingSecret | quote }}, key: {{ $oidc.existingSecretKey | quote }}}}
+            - name: OIDC_SCOPES
+              value: {{ join " " $oidc.scopes | quote }}
+            - name: OIDC_GROUPS_CLAIM
+              value: {{ $oidc.groupsClaim | quote }}
+            - name: OIDC_GROUP_TEAM_MAP
+              value: {{ $oidc.groupTeamMap | toJson | quote }}
+            - name: OIDC_ADMIN_GROUP
+              value: {{ $oidc.adminGroup | quote }}
+            {{- end }}
           resources:
             requests: {cpu: 50m, memory: 64Mi}
             limits: {memory: 256Mi}
@@ -126,6 +151,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/gitea
+            {{- if $oidc }}
+            - name: oidc
+              mountPath: /thopus
+              readOnly: true
+            {{- end }}
       containers:
         - name: gitea
           image: {{ $image | quote }}
@@ -177,4 +207,9 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: gitea-data
+        {{- if $oidc }}
+        - name: oidc
+          configMap:
+            name: gitea-oidc
+        {{- end }}
 {{- end }}

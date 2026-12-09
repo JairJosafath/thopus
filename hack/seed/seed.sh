@@ -14,7 +14,11 @@
 #   7. with SHARE_SECRETS=true (the Helm chart), labels each project's namespace
 #      factory.thopus.io/shared-secrets=true, which opts it in to the Secrets the
 #      operator shares (claude-credentials, the pull Secrets).
-#   8. with CATALOG set (the Helm chart), applies that file's GitProviders,
+#   8. with TEAM_MAP set (the chart's gitea.auth.oidc.groupTeamMap), creates
+#      each team it names that its organization lacks, so Gitea's OpenID
+#      Connect sign-in has a team to put a group's people in (#613); it never
+#      changes a team that exists;
+#   9. with CATALOG set (the Helm chart), applies that file's GitProviders,
 #      catalog and Agents in place (catalog.sh), last, once the templates are
 #      tagged and the credentials stored.
 # With CREDENTIALS_DIR set (`make seed-local`), step 4 writes each project's
@@ -56,6 +60,8 @@ if [[ -n $CREDENTIALS_DIR ]]; then PROJECT_OBJECTS=false; fi
 SHARE_SECRETS=${SHARE_SECRETS:-false}
 if [[ -n $CREDENTIALS_DIR ]]; then SHARE_SECRETS=false; fi
 SHARED_LABEL=factory.thopus.io/shared-secrets
+# The groups' teams, JSON {group: {organization: [team, ...]}}; empty: none.
+TEAM_MAP=${TEAM_MAP:-}
 # The chart's ConfigMap thopus-catalog, mounted; empty: none.
 CATALOG=${CATALOG:-}
 if [[ -n $CREDENTIALS_DIR ]]; then CATALOG=""; fi
@@ -347,6 +353,45 @@ ensure_shared_label() {
   log "Labeled namespace $ns $SHARED_LABEL=true"
 }
 
+# ensure_team ORG TEAM: team TEAM in organization ORG, which must exist. A
+# team made here writes to every repository of the organization, as the
+# people who review the agents' pull requests and file issues need; one that
+# exists, Owners among them, is kept as it is.
+ensure_team() {
+  local org=$1 team=$2
+  api GET "/orgs/$org"
+  [[ $STATUS == 200 ]] || die "gitea.auth.oidc.groupTeamMap names organization $org, which Gitea doesn't have (HTTP $STATUS); add it to gitea.projects or make it"
+  api GET "/orgs/$org/teams/search?q=$(jq -rn --arg q "$team" '$q|@uri')"
+  expect "Looking up team $team of $org" 200
+  if jq -e --arg t "$team" '.data[] | select(.name == $t)' <<<"$BODY" >/dev/null; then
+    log "Team $org/$team exists"
+    return
+  fi
+  api POST "/orgs/$org/teams" "$(jq -nc --arg n "$team" '{
+    name: $n,
+    description: "Signed-in people of the groups gitea.auth.oidc.groupTeamMap maps here",
+    permission: "write",
+    includes_all_repositories: true,
+    can_create_org_repo: false,
+    units_map: {"repo.code": "write", "repo.issues": "write", "repo.pulls": "write",
+      "repo.releases": "write", "repo.wiki": "write", "repo.packages": "read",
+      "repo.actions": "read", "repo.projects": "write", "repo.ext_issues": "none",
+      "repo.ext_wiki": "none"}
+  }')"
+  expect "Creating team $team of $org" 201
+  log "Created team $org/$team"
+}
+
+# ensure_teams: every organization's team TEAM_MAP names.
+ensure_teams() {
+  local org team
+  jq -e 'type == "object" and all(.[]; type == "object" and all(.[]; type == "array"))' \
+    <<<"$TEAM_MAP" >/dev/null || die "TEAM_MAP is not {group: {organization: [team, ...]}}: $TEAM_MAP"
+  while IFS=$'\t' read -r org team; do
+    ensure_team "$org" "$team"
+  done < <(jq -r '[.[] | to_entries[] | .key as $o | .value[] | [$o, .]] | unique[] | @tsv' <<<"$TEAM_MAP")
+}
+
 main() {
   wait_for_gitea
   ensure_org "$TEMPLATE_ORG" "Template repositories for the thopus catalog"
@@ -372,6 +417,7 @@ main() {
     if [[ $SHARE_SECRETS == true ]]; then ensure_shared_label "$project"; fi
   done
   if [[ -n $RUNNER_SECRET ]]; then ensure_runner_token; fi
+  if [[ -n $TEAM_MAP && $TEAM_MAP != "{}" ]]; then ensure_teams; fi
   if [[ -n $CATALOG ]]; then
     log "Applying the GitProviders, catalog and Agents in $CATALOG"
     "$(dirname "$0")/catalog.sh" "$CATALOG"

@@ -24,7 +24,7 @@ import (
 )
 
 // accountStore is what the host knows of its accounts, for the access of a
-// named account (docs/plans/external-agents.md, decision 7): which exist,
+// named account (docs/plans/done/external-agents.md, decision 7): which exist,
 // what GiveWriteAccess granted each on each repository, and what each has
 // there some other way, in the host's own word, as SetAccess gives it.
 type accountStore struct {

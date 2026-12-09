@@ -18,6 +18,8 @@ export interface UiSession {
   logout?: string
   /** Where the Git hosts' in-cluster addresses open from a browser (GIT_PUBLIC_URLS, #121). */
   gitLinks?: GitLink[]
+  /** The Secrets whose model keys the page takes, write-only (ui.credentials, #614); with OIDC only. */
+  credentials?: string[]
 }
 
 /** The UI server's session answer; rejects with the server's message when it refuses. */
