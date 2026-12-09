@@ -33,9 +33,16 @@ team can install its own factory this way.
 - **Gitea behind an Ingress with TLS** (`gitea.ingress`), at
   `gitea.externalURL` ([Gitea outside the cluster](operations.md#gitea-outside-the-cluster)),
   on a 50 GiB volume.
+- **Single sign-on for Gitea at the same provider** (`gitea.auth.oidc`), as
+  a client of its own: people sign in to the UI and Gitea with one account,
+  are signed up in Gitea on first sign-in and join the teams their groups
+  map to, and nobody signs up with a password
+  ([Single sign-on](operations.md#single-sign-on)).
 - **Two operators spread over nodes** (`manager.replicas: 2` and a topology
   spread): one leads, the other takes over within a minute when its node goes
   away ([When a node goes away](operations.md#when-a-node-goes-away)).
+- **Gitea's namespace made before the install** (`gitea.createNamespace:
+  false`), so the Secret of Gitea's client is in it when Gitea first starts.
 - **What only you can give, required** (`requiredValues`): the chart refuses
   the install, naming each value, while one is empty. Without them the
   profile would install a UI nobody can reach and volumes on a class that
@@ -56,6 +63,10 @@ the ones the chart requires are marked.
 | `ui.auth.oidc.scopes` | `openid`, `email` and `profile` by default; add `groups` where the provider needs that scope to send the groups claim. |
 | `ui.auth.oidc.actionGroups` (required) | The provider's groups whose people may take every action in the UI. Grant others with your own RoleBindings. |
 | `gitea.externalURL` (required) | Where the customer's people and CI reach Gitea, `https://` and a host, such as `https://git.example.com`. |
+| `gitea.auth.oidc.issuerURL` (required) | The same provider as the UI's. |
+| `gitea.auth.oidc.clientID` (required) | Gitea's own client at that provider, not the UI's, registered with the redirect URL `https://<gitea.externalURL's host>/user/oauth2/sso/callback`. Its secret goes in Secret `thopus-gitea-oidc` in namespace `gitea` (below). |
+| `gitea.auth.oidc.scopes`, `.groupsClaim` | As for the UI; `groups` is the claim by default. |
+| `gitea.auth.oidc.groupTeamMap` | The provider's groups and the teams their people join, `{group: {organization: [team, ...]}}`, an organization being one of `gitea.projects`. The seed makes a team that is missing, with write on the organization's repositories. |
 | `gitea.ingress.className`, `.tlsSecretName`, `.annotations` | As for the UI. Lift the controller's body size limit: an image push sends hundreds of MB in one request. |
 | `gitea.persistence.storageClassName` (required) | A network StorageClass of the cluster (a cloud's block storage, Longhorn, Ceph) for Gitea's volume: every repository, package, image and CI log. A node-local class loses them with the node. |
 | `gitea.projects` (required) | The customer's projects: for each, a namespace, a Gitea organization and a GitProvider. |
@@ -87,14 +98,22 @@ You need what the [guide](../getting-started.md) needs, on a cluster with
 nodes enough for the work, an Ingress controller and a network StorageClass,
 and DNS records for the two hosts.
 
-1. **Agent Sandbox and the namespace**, as the guide's
-   [section 1](../getting-started.md#1-install-the-factory) says; the chart
-   makes Gitea's namespace.
+1. **Agent Sandbox and the namespaces**, as the guide's
+   [section 1](../getting-started.md#1-install-the-factory) says, and Gitea's
+   too: the profile has the chart leave it to you (`gitea.createNamespace:
+   false`), since Gitea's client's Secret goes in it first.
+
+   ```bash
+   kubectl create namespace gitea
+   ```
+
 2. **The Secrets the values name**, made before the install:
 
    ```bash
    kubectl -n thopus-system create secret generic thopus-ui-oidc \
-     --from-file=client-secret=./client-secret   # the UI client's secret, a file of mode 0600
+     --from-file=client-secret=./client-secret         # the UI client's secret, a file of mode 0600
+   kubectl -n gitea create secret generic thopus-gitea-oidc \
+     --from-file=client-secret=./gitea-client-secret   # Gitea's client's secret
    ```
 
    and `claude-credentials`, the agents' token
@@ -113,7 +132,8 @@ and DNS records for the two hosts.
    profile matches the chart. The same command upgrades: your file in Git is
    what the install is, so never `--reuse-values`.
 4. **Check** that the pods run, that each project's GitProvider is `Ready`,
-   and that `https://<ui.ingress.host>/` signs you in.
+   and that `https://<ui.ingress.host>/` and Gitea's **Sign in with sso**
+   both sign you in.
 
 To see what the install would make without a cluster:
 
@@ -135,5 +155,5 @@ bill: [What the install used, for its cost](operations.md#what-the-install-used-
 
 [hosted-dedicated.md](../plans/hosted-dedicated.md)'s next steps build on
 this page: one command that makes the whole install and checks it (#612),
-single sign-on for Gitea with the same provider (#613), the model key set in
+the model key set in
 the UI (#614), backup and restore (#615) and the upgrade procedure (#616).

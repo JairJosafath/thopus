@@ -73,8 +73,8 @@ func giteaSetup(t *testing.T, objs map[string]runtime.Object) (corev1.Container,
 	return corev1.Container{}, nil
 }
 
-// seedEnv is the seed Job's variable name, and whether it is set.
-func seedEnv(t *testing.T, objs map[string]runtime.Object, name string) (string, bool) {
+// seedTeamMap is the seed Job's TEAM_MAP, and whether it is set.
+func seedTeamMap(t *testing.T, objs map[string]runtime.Object) (string, bool) {
 	t.Helper()
 	for key, o := range objs {
 		job, ok := o.(*batchv1.Job)
@@ -82,7 +82,7 @@ func seedEnv(t *testing.T, objs map[string]runtime.Object, name string) (string,
 			continue
 		}
 		for _, e := range job.Spec.Template.Spec.Containers[0].Env {
-			if e.Name == name {
+			if e.Name == "TEAM_MAP" {
 				return e.Value, true
 			}
 		}
@@ -122,7 +122,7 @@ func TestGiteaOIDCIsOffByDefault(t *testing.T) {
 			t.Errorf("gitea-env sets %s without gitea.auth.oidc", k)
 		}
 	}
-	if _, ok := seedEnv(t, objs, "TEAM_MAP"); ok {
+	if _, ok := seedTeamMap(t, objs); ok {
 		t.Error("the seed has TEAM_MAP without gitea.auth.oidc")
 	}
 }
@@ -218,7 +218,7 @@ func TestGiteaOIDCSignIn(t *testing.T) {
 
 	t.Run("the seed makes the map's teams", func(t *testing.T) {
 		t.Parallel()
-		got, _ := seedEnv(t, objs, "TEAM_MAP")
+		got, _ := seedTeamMap(t, objs)
 		var m map[string]map[string][]string
 		if err := json.Unmarshal([]byte(got), &m); err != nil {
 			t.Fatalf("the seed's TEAM_MAP %q: %v", got, err)
@@ -256,7 +256,7 @@ func TestGiteaOIDCDefaults(t *testing.T) {
 			}
 		}
 	}
-	if _, ok := seedEnv(t, objs, "TEAM_MAP"); ok {
+	if _, ok := seedTeamMap(t, objs); ok {
 		t.Error("the seed has TEAM_MAP without groupTeamMap")
 	}
 }

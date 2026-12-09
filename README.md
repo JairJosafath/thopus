@@ -120,14 +120,24 @@ With Docker running, on Linux, macOS or WSL:
 ```sh
 curl -fsSLO https://github.com/JairJosafath/thopus/releases/latest/download/quickstart.sh
 bash quickstart.sh            # up; --status shows the work, --down removes it all
+bash quickstart.sh --key      # the same with real agents, on a Claude token or API key
 ```
 
 It creates a Kind cluster of its own, installs Agent Sandbox and the
 release's chart from GHCR (the operator, the UI, Gitea and its CI runners;
 the packages are public, no login), and gives the stand-in Agent a Problem, so
 the whole loop runs with no model and no token: a plan, a scaffolded
-repository, an issue, a change, CI, a review and a merge. Then it opens the
-UI on <http://localhost:8080>. It needs about 4 CPUs and 8 GiB free, uses a
+repository, an issue, a change, CI, a review and a merge. It opens the UI on
+<http://localhost:8080> and ends when the change is merged, with the time it
+took. On GitHub's hosted runner (4 CPUs, 15 GiB) it went from the command
+to a merged change in 3 minutes 53 seconds: the cluster at 45 s, the chart
+at 2m25s, the plan at 3m06s
+([the measured run](https://github.com/JairJosafath/thopus/actions/runs/48406822181),
+thopus 0.33.1; the *Quickstart* workflow measures it again every week and for
+each release, in its job summary). Your machine's time differs with its
+CPUs, disk and network. With `--key` it asks for a Claude token or an
+Anthropic API key and the chart's real agents do the same; the key goes to
+the model proxy only, never into an agent's sandbox. It needs about 4 CPUs and 8 GiB free, uses a
 kubeconfig of its own, and downloads `kind`, `kubectl` and `helm` only when
 they aren't on your `PATH`, checked against pinned checksums.
 [docs/getting-started/quickstart.md](docs/getting-started/quickstart.md)

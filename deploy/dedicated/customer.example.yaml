@@ -35,6 +35,18 @@ gitea:
       cert-manager.io/cluster-issuer: letsencrypt
       # Image layers are pushed in one request of hundreds of MB.
       nginx.ingress.kubernetes.io/proxy-body-size: "0"
+  auth:
+    oidc:
+      # The UI's provider, and Gitea's own client there, whose redirect URL
+      # is https://git.example.com/user/oauth2/sso/callback.
+      issuerURL: https://login.example.com
+      clientID: thopus-gitea
+      scopes: [openid, email, profile, groups]
+      # The provider's groups and the teams of the projects' organizations
+      # their people join; the seed makes a team that is missing.
+      groupTeamMap:
+        factory-actors:
+          webshop: [builders]
   persistence:
     # A network StorageClass of the cluster: a cloud's block storage,
     # Longhorn, Ceph. A node-local class loses the data with the node.

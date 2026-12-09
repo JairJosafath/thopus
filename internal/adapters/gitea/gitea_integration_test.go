@@ -335,6 +335,75 @@ func TestGiteaCommitRunsIntegration(t *testing.T) {
 	}
 }
 
+// TestGiteaTagRunsSkipCIIntegration tags two commits, as a Crew releases, in
+// repositories with a release workflow on tag pushes: Gitea starts the tag's
+// run at a commit whose message is clean, and none at one marked [skip ci],
+// which the squash merges of passed heads carried. So a merge a Crew may tag
+// must not carry the marker (#605: Verify Release's stand-in-demo waited for
+// its release run forever).
+func TestGiteaTagRunsSkipCIIntegration(t *testing.T) {
+	t.Parallel()
+	base := os.Getenv("THOPUS_GITEA_URL")
+	if base == "" {
+		t.Skip("THOPUS_GITEA_URL not set")
+	}
+	creds := ports.Credentials{Username: os.Getenv("THOPUS_GITEA_USERNAME"), Token: os.Getenv("THOPUS_GITEA_TOKEN")}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+
+	p, err := Client{}.Provider(ports.Config{URL: base, Owner: "webshop", Credentials: creds})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The release workflow's trigger as gitea-release writes it.
+	workflow := "on:\n  push:\n    tags: [\"v*\", \"**/v*\"]\njobs:\n  release:\n    runs-on: go-release\n" +
+		"    steps:\n      - run: make dist\n"
+	// tagged makes a repository whose one commit has message, tags it
+	// stand-in-demo/v0.1.0, as a Crew of a Unit in a folder does, and returns
+	// the repository and the commit.
+	tagged := func(suffix, message string) (ports.Repository, string) {
+		name := fmt.Sprintf("it-tagrun-%s-%d", suffix, time.Now().UnixNano())
+		t.Cleanup(func() { deleteRepo(t, base, "webshop", name, creds.Token) })
+		repo, err := p.EnsureRepository(ctx, name, "integration test")
+		if err != nil {
+			t.Fatal(err)
+		}
+		commit, err := p.PushInitialCommit(ctx, repo, scaffold.Tree{
+			".gitea/workflows/release.yaml": {Data: []byte(workflow)},
+			"stand-in-demo/Makefile":        {Data: []byte("dist:\n")},
+		}, message, testAuthor)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := p.CreateTag(ctx, repo, "stand-in-demo/v0.1.0", commit, "Release v0.1.0"); err != nil {
+			t.Fatal(err)
+		}
+		return repo, commit
+	}
+	skipped, skippedAt := tagged("skip", "Prepare v0.1.0 [skip ci]\n")
+	clean, cleanAt := tagged("clean", "Prepare v0.1.0\n")
+
+	// Gitea schedules the run after the tag is made; the clean tag, made
+	// second, has its run once Gitea handled both.
+	var runs []ports.WorkflowRun
+	for ctx.Err() == nil {
+		if runs, err = p.TagRuns(ctx, clean, "stand-in-demo/v0.1.0", cleanAt); err != nil {
+			t.Fatal(err)
+		}
+		if len(runs) > 0 {
+			break
+		}
+		time.Sleep(time.Second)
+	}
+	if len(runs) != 1 || runs[0].Workflow != "release.yaml" || runs[0].Ref != "refs/tags/stand-in-demo/v0.1.0" {
+		t.Fatalf("TagRuns() of a clean commit's tag = %+v, want one run of release.yaml", runs)
+	}
+	if runs, err := p.TagRuns(ctx, skipped, "stand-in-demo/v0.1.0", skippedAt); err != nil || len(runs) != 0 {
+		t.Errorf("TagRuns() of a [skip ci] commit's tag = %+v, %v; want none: Gitea skips the tag's push, "+
+			"the reason a merge a Crew may tag carries no marker", runs, err)
+	}
+}
+
 // TestGiteaPullRequestUpdateIntegration checks that a pull request whose base
 // moved reads as behind, and that updating it merges the base in, or fails with
 // ErrConflict when they conflict, like TestGiteaIntegration.

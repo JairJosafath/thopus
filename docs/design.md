@@ -539,7 +539,11 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   `error`, `merged without a check: main moved during the merge`, so main's
   head is red and `BaseRed` shows it. A head that is behind main, or not
   green, merges without the marker. Standard-update and release merges keep
-  their push runs. (#2060)
+  their push runs. (#2060) So does every merge of a Unit whose Crew has
+  `tagReleases`: the Crew tags the merge commit of its release's last issue,
+  and the Git host reads the marker from the tagged commit, so a tag there
+  starts no release run (Gitea skips the tag's push) and the release never
+  ships. (#605)
 - **A review round starts on a branch that has main** (#303). When a
   round's checks pass and its pull request is behind main, the operator
   merges main into the branch through the Git host before the reviewer
