@@ -2,7 +2,8 @@
 
 Running the factory once it is installed: upgrading to a new release,
 letting people act in the UI behind an Ingress, giving the chart's Gitea an
-address outside the cluster, and what one node's loss costs.
+address outside the cluster, signing people in to the UI and Gitea with one
+account, and what one node's loss costs.
 
 ## Upgrading
 
@@ -201,6 +202,116 @@ at public addresses only: an Ingress whose address is private (an internal
 load balancer) leaves in-cluster CI unable to fetch. Check a CI run after
 the upgrade. Unset, nothing changes: Gitea, the UI and CI keep the
 in-cluster address, as on the quickstart's Kind cluster.
+
+## Single sign-on
+
+People sign in to the UI and to the chart's Gitea at one OpenID Connect
+issuer, yours, with one account: who reads an issue or reviews a pull
+request in Gitea needs no Gitea password, and taking someone out at the
+issuer takes them out of both (#613). The UI and Gitea are two clients at
+the issuer, each with its own redirect URL and secret, so taking one away
+leaves the other.
+
+1. Register two clients at the issuer, with these redirect URLs:
+
+   | Client | Redirect URL |
+   | --- | --- |
+   | the UI | `https://factory.example.com/ui/callback` |
+   | Gitea | `https://git.example.com/user/oauth2/sso/callback` (`sso` is `gitea.auth.oidc.name`) |
+
+   Keep each client secret in a Secret: the UI's in the release namespace
+   ([UI actions behind an Ingress](#ui-actions-behind-an-ingress)), Gitea's
+   in Gitea's:
+
+   ```bash
+   kubectl -n gitea create secret generic thopus-gitea-oidc \
+     --from-file=client-secret=./gitea-client-secret   # a file holding the secret, mode 0600
+   ```
+
+2. Set the values beside `ui.auth.oidc` and upgrade. Gitea needs its
+   address outside the cluster ([Gitea outside the cluster](#gitea-outside-the-cluster)),
+   where the issuer sends people back:
+
+   ```yaml
+   gitea:
+     externalURL: https://git.example.com
+     auth:
+       oidc:
+         issuerURL: https://dex.example.com     # the UI's issuer, exactly as its ID tokens name it
+         clientID: thopus-gitea                 # Gitea's own client, not the UI's
+         existingSecret: thopus-gitea-oidc
+         scopes: [openid, email, profile, groups]
+         groupsClaim: groups
+         groupTeamMap:                          # group: {organization: [team, ...]}
+           factory-actors:
+             webshop: [builders]
+         adminGroup: factory-admins             # optional: these people are Gitea admins
+   ```
+
+3. Sign in. Gitea's sign-in page shows **Sign in with sso**. A person signs
+   up on their first sign-in, named after the part of their email before
+   the `@` (set `gitea.config.GITEA__oauth2_client__USERNAME` to
+   `preferred_username` or `nickname` for another claim), and joins the
+   teams their groups map to; one taken out of a group leaves its teams at
+   their next sign-in.
+
+What the chart does with it:
+
+- **Gitea's pod adds the sign-in** on every start, with Gitea's own CLI
+  (`dist/chart/files/gitea-oidc.sh`), since Gitea has no API for it, or
+  updates it to the values. The issuer must answer when Gitea first starts
+  with it: a wrong issuer stops Gitea's pod, with the reason in its `setup`
+  container's log. Later, an issuer that doesn't answer leaves the sign-in
+  as it was and Gitea starts.
+- **Password sign-up is off.** People are signed up through the issuer
+  only. The admin, the agents' bot users and accounts made before keep
+  their passwords and tokens.
+- **The seed makes the teams** `groupTeamMap` names that are missing, with
+  write on every repository of the organization (code, issues, pull
+  requests); it never changes a team that exists, `Owners` among them. The
+  organization must exist: one of `gitea.projects`, or `templates`.
+- **A new client secret** takes a restart of Gitea:
+  `kubectl -n gitea rollout restart deployment/gitea`.
+- **Unset again**, password sign-up is off as before, and the sign-in stays
+  in Gitea until an admin deletes it (*Site Administration*,
+  *Authentication Sources*).
+- **Someone taken out at the issuer** can't sign in again, but a Gitea
+  session they hold lasts until it expires: prohibit
+  their sign-in in Gitea's *Site Administration* to end it at once.
+
+The issuers differ in the groups claim and the scopes. Set the same groups
+in the UI's `actionGroups` and Gitea's `groupTeamMap`:
+
+- **Keycloak.** The issuer is `https://keycloak.example.com/realms/<realm>`.
+  Add a client scope `groups` with a *Group Membership* mapper (token claim
+  name `groups`, *Full group path* off) and make it an optional scope of
+  both clients; ask for `[openid, email, profile, groups]`. The redirect
+  URLs go in each client's *Valid redirect URIs*.
+- **Okta.** The issuer is your authorization server,
+  `https://<org>.okta.com/oauth2/default`. Add a `groups` claim to it (a
+  filter such as *Matches regex* `.*`, in the ID token) and ask for
+  `[openid, email, profile, groups]`. The redirect URLs are each app
+  integration's *Sign-in redirect URIs*.
+- **Microsoft Entra ID.** The issuer is
+  `https://login.microsoftonline.com/<tenant-id>/v2.0`; ask for
+  `[openid, email, profile]`. In each app registration's *Token
+  configuration*, add the optional `email` claim and a groups claim: the
+  `groups` claim holds the groups' object IDs, so the IDs are what
+  `groupTeamMap`, `adminGroup` and `actionGroups` name. Or give the app
+  roles and set `groupsClaim: roles`. The redirect URLs are each app
+  registration's *Web* redirect URIs.
+- **Google Workspace.** The issuer is `https://accounts.google.com`; ask
+  for `[openid, email, profile]`. Google's ID tokens carry no groups: grant
+  people one by one (a RoleBinding for the UI, team membership in Gitea),
+  or put an issuer that reads Google's groups in front (Dex's Google
+  connector, Keycloak). The redirect URLs are each OAuth client's
+  *Authorized redirect URIs*.
+
+Check the customer's issuer by hand on their install: a person signs in to
+the UI and Gitea, their group grants the UI's actions and the Gitea team,
+and taking them out at the issuer keeps them out. The tests run both
+sign-ins against a fake issuer only (`ui/test/decide.e2e.mjs`,
+`test/gitea`).
 
 ## When a node goes away
 

@@ -66,6 +66,7 @@ hack/render/                       Renders templates locally, the way the operat
 hack/gta/                          The Go packages a change affects, selected by digitalocean/gta: what make test and make check test, vet and lint
 hack/check.sh                      make check's steps, each run only when the change can have broken it, and the block that says what ran
 test/chart/                        The chart against envtest: its upgrade-only hooks (make test)
+test/gitea/                        The chart's Gitea against a local Gitea and a fake OpenID Connect issuer: its single sign-on (make test-gitea)
 test/compat/                       The compatibility guard: each served version against the last release's CRDs in baseline/ (make test)
 test/crds/                         Pinned third-party CRDs for envtest (Agent Sandbox, Argo CD)
 test/e2e/                          End-to-end tests against the Kind cluster (make e2e)
