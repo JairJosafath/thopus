@@ -138,6 +138,54 @@ who can exec into it or read its token as short as for the operator. Reads
 stay the ServiceAccount's, the same for everyone who reaches the page. A
 restart of the UI, or the ID token's expiry, signs everyone out.
 
+## Model keys from the UI
+
+With OIDC sign-in on (above), the people you name set the agents' model key
+from the UI, so the key never passes through whoever runs the cluster. It is
+write-only: the UI shows whether each key is set, when and by whom, and takes
+a new value; nobody can read one back through it.
+
+1. List the Secrets and the groups. `ui.credentials` names Secrets in the
+   release namespace, by default `[claude-credentials]`, the Secret
+   `agents.credentialsSecret` names and the model proxy reads:
+
+   ```yaml
+   ui:
+     credentials: [claude-credentials]
+     auth:
+       oidc:
+         # ...the settings above
+         credentialGroups: [factory-admins]   # may set the keys
+   ```
+
+2. Upgrade. The UI makes each missing Secret, empty; until a key is set the
+   model proxy answers 503 and the agents get no answer from the model. A
+   Secret you made with `kubectl` stays as it is.
+
+3. Set the key. In **Agents & models**, tab **Model keys**, sign in, pick the
+   key (`CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, or
+   `ANTHROPIC_API_KEY`) and paste the value. The kubelet updates the model
+   proxy's volume within a minute or so, and the proxy reads the key on its
+   next request: the agents run on it with no restart. Setting a key replaces
+   that key only; the Secret's other keys stay.
+
+What the chart grants:
+
+- ClusterRole `thopus-ui-credentials`: `patch` on the listed Secrets only,
+  bound with a RoleBinding in the release namespace alone to
+  `credentialGroups` (prefixed as the ID token's groups are). Never `get`:
+  a person can't read the key back with `kubectl` either. Grant anyone else
+  with your own RoleBinding in the release namespace.
+- Role `thopus-ui-credentials-keeper`, the UI's ServiceAccount's: `create` on
+  Secrets in the release namespace (RBAC can't narrow `create` by name) and
+  `get` on the listed ones. The UI asks the API for their metadata only, and
+  learns which keys are set and when from `managedFields`, never from the
+  data. The ServiceAccount could read them; it can already impersonate
+  anyone (above), so this adds no reach.
+
+Without OIDC there is no tab, and the Secret is made with `kubectl` as the
+guide says. Empty `ui.credentials` turns the tab off with OIDC on.
+
 ## Gitea outside the cluster
 
 The chart's Gitea answers at `http://gitea.gitea.svc.cluster.local:3000`, a

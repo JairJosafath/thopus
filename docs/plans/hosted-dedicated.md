@@ -192,12 +192,24 @@ measures (*For the owner*, below).
      6). Without this, the key travels to the owner by mail or chat and the
      owner types it into the cluster, and every rotation is a ticket. This
      way it never passes through the owner's hands.
-   - **How.** A UI action, made as the signed-in person, replaces the data
-     of the Secrets the chart lists in `ui.credentials` (by default
-     `claude-credentials`). The chart makes each one empty and binds `update`
-     on those names only, in ClusterRole `thopus-ui-credentials`, to
-     `ui.auth.oidc.credentialGroups`. RBAC can narrow `update` by name but
-     not `create`, so the Secret exists before the UI writes it.
+   - **How.** A UI action, made as the signed-in person, sets one key of
+     the Secrets the chart lists in `ui.credentials` (by default
+     `claude-credentials`) with a JSON merge patch. ClusterRole
+     `thopus-ui-credentials` grants `patch` on those names only, bound with a
+     RoleBinding in the release namespace to `ui.auth.oidc.credentialGroups`.
+     RBAC can narrow `patch` by name but not `create`, so the Secret exists
+     before the person writes it: the UI's ServiceAccount makes it, empty.
+   - **As built (#614), and why it differs from the first draft.** `patch`,
+     not `update`: an update sends the whole Secret, so without reading it
+     the UI would wipe its other keys (an OpenAI key beside the Claude
+     token). The UI makes the empty Secret, not the chart: a Secret the
+     chart rendered would clash with one an install already made with
+     `kubectl` (Helm refuses to adopt it), and Helm, Argo CD and Flux would
+     own and could reset what a person wrote (the `secrets` skill: the pod
+     that needs a Secret makes it). A RoleBinding, not a ClusterRoleBinding,
+     so a project's Secret of the same name stays out of reach. To show
+     whether and when a key is set without reading it, the UI asks the API
+     for the Secret's metadata only and reads `managedFields`.
    - **What it never does.** The UI never reads a Secret back: it shows
      only whether a key is set and when.
    - **The proxy.** The model proxy already answers 503 while the Secret
@@ -294,12 +306,12 @@ step needs a cluster or an account; the tiers are those of
        - Password sign-up is refused.
    - **Done when.** A person of the customer's provider signs in to the UI
      and to Gitea with one account, against the fake issuer in the tests.
-4. **#614: The model key from the UI, write-only.** Needs nothing.
+4. **#614: The model key from the UI, write-only.** Needs nothing. **Done.**
    - **What.** Decision 8: `ui.credentials` (default
      `[claude-credentials]`, off unless `ui.auth.oidc` and
-     `ui.credentials` are set), the empty Secrets the chart makes, and
-     ClusterRole `thopus-ui-credentials` with `update` on those names. It
-     is bound to `ui.auth.oidc.credentialGroups`. A settings page shows
+     `ui.credentials` are set), the empty Secrets the UI makes, and
+     ClusterRole `thopus-ui-credentials` with `patch` on those names. It
+     is bound in the release namespace to `ui.auth.oidc.credentialGroups`. A settings page shows
      each key as set or not set, and when it was set, and takes a new one.
    - **Where.** `ui/` (server and page), the chart's UI templates,
      [operations.md](../getting-started/operations.md), and
@@ -309,7 +321,7 @@ step needs a cluster or an account; the tiers are those of
        Secret's data, a write is made impersonated, and a person outside
        the groups is refused.
      - Tier 1: the chart's role names only the listed Secrets and only
-       `update`.
+       `patch` (decision 8, *As built*).
      - Tier 4: the generated role grants nothing more; a role naming the
        `secrets` resource is the one the test allows.
      - The model proxy answers 503 on the empty Secret and serves once it
