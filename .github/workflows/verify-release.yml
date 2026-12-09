@@ -414,7 +414,11 @@ jobs:
       # thopus/gitea-runner-*:dev that no node here can pull: applied over the
       # chart's, it left webshop's pool on images that never pulled, so no
       # check of the Problem's app ever ended (#477). The sample goes on without
-      # it, unless the chart made none.
+      # it, unless the chart made none. orders-api's code is where its status
+      # and spec.place say: since #500 the sample's Python Units share the
+      # repository webshop-core, each in its folder, and a check that read
+      # repos/webshop/orders-api found none (#538); hack/unit-contents.sh
+      # names the repository and the folder.
       - name: Scaffold orders-api
         run: |
           set -o pipefail
@@ -432,7 +436,9 @@ jobs:
           [ "$phase" = Ready ]
           user=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.username}' | base64 -d)
           pass=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.password}' | base64 -d)
-          curl -fsS -u "$user:$pass" "http://localhost:$GITEA_PORT/api/v1/repos/webshop/orders-api/contents" |
+          contents=$($KUBECTL -n webshop get "$UNIT_KIND" orders-api -o json | guide/hack/unit-contents.sh)
+          echo "orders-api's code: $contents"
+          curl -fsS -u "$user:$pass" "http://localhost:$GITEA_PORT/api/v1/$contents" |
             jq -r '.[].path'
 
       # docs/getting-started.md, "Registry login and the pull secret": a
