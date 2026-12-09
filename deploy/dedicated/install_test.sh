@@ -183,14 +183,20 @@ check "a version across an API break ends it" "$?" 1
 why=$(sed -n 's/^v0\.33\.0 *//p' "$ROOT/test/compat/breaks.txt")
 check "with the break and its reason, from test/compat/breaks.txt" \
   "$(grep -c "^install: 0.32.0 is installed, and $chart_version is across the API break of v0.33.0: $why\. " "$T/out")" 1
+check "#616: the line names the break's notes" "$(grep -c "; notes: docs/getting-started/operations.md#across-the-v0330-break\. " "$T/out")" 1
+check "#616: and says to back up and bring the work over on a new cluster" \
+  "$(grep -c "back up (deploy/dedicated/backup.sh), install $chart_version on a new cluster with this script, and bring the work over as the break's notes say" "$T/out")" 1
 check "before anything changed" "$(writes | wc -l | tr -d ' ')" 0
 
-# A patch upgrade with no break between: allowed.
+# A patch upgrade with no break between: allowed (#616). v0.33.0, the break
+# itself, to this clone's release: a patch upgrade at v0.33.1, an upgrade with
+# no break between them for any release after.
 fresh
 echo 0.33.0 >"$S/release"
 install -f "$EXAMPLE"
 check "an upgrade with no break between goes on" "$?" 0
 check "and says so" "$(grep -c "^0.33.0 is installed: an upgrade to $chart_version, with no API break between them.$" "$T/out")" 1
+check "and goes on to the release" "$(grep -c '^helm .*upgrade --install' "$T/log")" 1
 
 # Below the installed: helm rollback or a restore, not this.
 fresh
@@ -198,6 +204,7 @@ echo 99.0.0 >"$S/release"
 install -f "$EXAMPLE"
 check "a version below the installed one ends it" "$?" 1
 check "pointing at helm rollback" "$(grep -c '^install: 99.0.0 is installed, above .*helm rollback' "$T/out")" 1
+check "#616: within a minor, or a restore across one" "$(grep -c 'helm rollback within a minor, or a restore across one (docs/getting-started/operations.md, Going back)' "$T/out")" 1
 check "and nothing changed" "$(writes | wc -l | tr -d ' ')" 0
 
 # A version that isn't the clone's.

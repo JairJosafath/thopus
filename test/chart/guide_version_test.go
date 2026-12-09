@@ -63,12 +63,14 @@ func TestGuideInstallsTheChartVersion(t *testing.T) {
 	}
 
 	// The guide's pages (#53): each VERSION a page sets is the chart's too,
-	// and the upgrade's page sets one, so a release bump has a page to move.
+	// and the upgrade's page and the dedicated install's (#616), whose
+	// install.sh refuses a version other than its clone's, set one, so a
+	// release bump has those pages to move.
 	pages, err := filepath.Glob(filepath.Join(root, "docs", "getting-started", "*.md"))
 	if err != nil || len(pages) == 0 {
 		t.Fatalf("docs/getting-started/ has no pages: %v", err)
 	}
-	upgrade := false
+	upgrade, dedicated := false, false
 	for _, page := range pages {
 		text, err := os.ReadFile(page)
 		if err != nil {
@@ -77,6 +79,7 @@ func TestGuideInstallsTheChartVersion(t *testing.T) {
 		name, _ := filepath.Rel(root, page)
 		for _, s := range regexp.MustCompile(`(?m)^VERSION=(\S+)$`).FindAllSubmatch(text, -1) {
 			upgrade = upgrade || filepath.Base(page) == "operations.md"
+			dedicated = dedicated || filepath.Base(page) == "dedicated.md"
 			if string(s[1]) != version {
 				t.Errorf("%s sets VERSION=%s; the chart is %s", name, s[1], version)
 			}
@@ -84,5 +87,8 @@ func TestGuideInstallsTheChartVersion(t *testing.T) {
 	}
 	if !upgrade {
 		t.Error("docs/getting-started/operations.md, the upgrade's page, sets no VERSION")
+	}
+	if !dedicated {
+		t.Error("docs/getting-started/dedicated.md, the dedicated install's and upgrade's page, sets no VERSION")
 	}
 }
