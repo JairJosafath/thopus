@@ -1,6 +1,6 @@
 // The person's own choices for this browser (docs/plans/done/ui-shell.md): the theme,
 // the density, whether the sidebar opens expanded, the role (model/roles.ts)
-// and Advanced mode (docs/plans/ui-v2-roles.md, decision 9; #567). They live in
+// and Advanced mode (docs/plans/done/ui-v2-roles.md, decision 9; #567). They live in
 // localStorage, every read and write wrapped so a browser that refuses storage
 // (a private window, blocked site data) still gets the page and the choice for
 // this visit. index.html applies the stored theme, density, role and Advanced

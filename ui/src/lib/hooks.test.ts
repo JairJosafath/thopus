@@ -11,6 +11,9 @@ describe('parseUrl', () => {
     ['the Factory area (#571)', '?area=factory', { ...base, area: 'health' }],
     ['Work’s Time & tokens (#571)', '?area=work&tab=time', { ...base, area: 'cost' }],
     ['an unknown area', '?area=nowhere', base],
+    // #576: Overview's address opens the role's home (no area, so the shell picks it); Loop's the apps.
+    ['the Overview (#576)', '?area=overview&project=shop', { ...base, project: 'shop' }],
+    ['a Loop stage (#576)', '?area=loop&tab=implement', { ...base, area: 'problems' }],
     ['an object page', '?ns=shop&kind=Task&name=api-7', { ...base, ns: 'shop', kind: 'Task', name: 'api-7' }],
     ['demo mode', '?demo=1', { ...base, demo: true }],
     // Links from before the areas, from before the Story listed Problems and their Units (#499),
@@ -118,7 +121,9 @@ describe('hrefFor', () => {
       otab: 'status',
     })
     const now = parseUrl('?area=work&ns=shop&kind=Task&name=api-7&otab=status')
-    expect(mergeUrl(now, { area: 'loop' }).otab).toBe('status')
+    expect(mergeUrl(now, { area: 'problems' }).otab).toBe('status')
+    // #576: a link to the Overview drops the area, so the shell lands on the role's home.
+    expect(mergeUrl(now, { area: 'overview', tab: 'x' })).toMatchObject({ area: undefined, tab: undefined })
     expect(mergeUrl(now, { kind: undefined, name: undefined }).otab).toBeUndefined()
     expect(mergeUrl(now, { name: 'api-8' }).otab).toBeUndefined()
   })

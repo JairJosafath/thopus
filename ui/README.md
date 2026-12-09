@@ -16,9 +16,9 @@ when not typing: any area, project or object the page watches, by kind, name
 and namespace, and what the page can do there, in groups: Areas, Projects,
 Objects and Actions; in a project's area it searches that project, and Tab
 widens it to all; an action opens its form or the page that confirms it,
-never writing itself) and the areas in groups: _Decisions_, with a count of what
-waits, and _Overview_; _Build_: Loop, Apps; _Operate_: Health, Agents & models,
-Cost & performance; and at the
+never writing itself) and the role's places (below; without a role, the areas
+in groups: _Decisions_, with a count of what waits; _Build_: Apps; _Operate_:
+Health, Agents & models, Cost & performance); and at the
 bottom About, Settings and the version running. Its button at the foot folds
 it to a rail of icons, remembered in this browser; below 768px it is a drawer
 behind the top bar's menu button, and _Search or jump_ moves to the top bar.
@@ -33,13 +33,16 @@ before the first paint. _Settings_ (a modal) also sets the density
 menus and the palette are one set of primitives in
 [src/components/ui/](src/components/ui/).
 
-**Roles** (UI v2, step 1, #567; the plan is `docs/plans/ui-v2-roles.md`,
+**Roles** (UI v2, step 1, #567; the plan is `docs/plans/done/ui-v2-roles.md`,
 epic #566). At the top of the sidebar, under the project, a role switcher picks
 _Idea owner_, _Approver_ or _Operator_ ([src/model/roles.ts](src/model/roles.ts)).
-Each role has its own sidebar list and lands on its first place, its home,
-mapped onto today's areas until the homes are built: the idea owner's _My apps_
-(the Problems area, drawn as _My apps_ for that role, below), the approver's _Decisions_ (#569); the operator's _Health_,
-_Agents & models_ and _Cost & performance_ are areas of their own (#571). About and Settings stay for all; the other areas
+Each role has its own sidebar list and lands on its first place, its home:
+the idea owner's _My apps_ and _Shipped_ (the Apps area, drawn for that role,
+below; #570, #573), the approver's _Decisions_ (#569), the operator's _Health_,
+_Agents & models_ and _Cost & performance_ (#571). **The homes replaced
+Overview, Loop and Work** (UI v2, step 10, #576): each did a job a home now
+does, so they left the navigation and their addresses open the home that does
+it (the address, below). About and Settings stay for all; the other areas
 stay reachable by address and Search or jump, and the breadcrumb and the page's
 title use the role's word for the place. The role is kept in `localStorage`
 (`thopus.role`) and put on `<html>` as `data-role` before the first paint;
@@ -116,7 +119,7 @@ shows instead.
 
 **Search or jump by role** (UI v2, step 9, #575). With a role chosen, the
 palette lists _Places_: the role's own places first, then every other role's,
-then today's areas no place opens (Overview, Loop, About); a place is
+then today's areas no place opens (About); a place is
 also found by its area's old name (_needs_ finds _Decisions_, _work_ finds _Agents & models_). Its groups
 come in the role's order (the idea owner's apps and parts, the approver's
 actions and what waits on a person, the operator's crews, agents and tasks;
@@ -130,14 +133,13 @@ a later plan (decision 12).
 
 Each area fits its summary on a wide screen, in a grid of two or three
 columns that falls to one on a phone; what is more sits in a tab, a fold or
-the drawer. An area's tab, and the stage the Loop shows, are the address's
+the drawer. An area's tab is the address's
 `tab=`, changed without a history entry so Back still closes the drawer; an
 object page's tab is `otab=`. What folds (a Decisions group) is remembered in
 this browser.
 
-Without a role the page opens on _Decisions_ when it has items, else on the project's
-_Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md), wave 5,
-#495):
+With a role the page opens on the role's home; without one, on _Decisions_ when
+it has items, else on the project's _Apps_ (#576; before it, the _Overview_):
 
 - **Decisions**, the approver's home (UI v2, step 3, #569;
   [src/components/Decisions.tsx](src/components/Decisions.tsx) and
@@ -149,7 +151,7 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   questions, To fix) and its count to show only those: what waits on a
   person, read only from status, one row per decision in
   [src/model/decisions.ts](src/model/decisions.ts) (#568), the list the
-  Overview strip, the Loop and a Problem card count too: a
+  sidebar's count and an app's card count too: a
   Problem's question and each entry of its `status.needsYou` (a failed
   issue, a learned preference, a reshape, a request), its reviewer
   suggestions (and failed issues with autopilot Off), a Task whose spec or
@@ -182,44 +184,8 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   pane as a page of its own, which Back or _All decisions_ leaves. With
   nothing waiting it says _Nothing waits on you_, how much work runs, and
   offers _See the work in progress_ and _New app_.
-- **Overview** of one project, after Figma's 02 Dashboard: _How <project> is
-  doing_, then, first and full width, _Waiting on you_: what in the project
-  waits on a person, the oldest four as a strip (each with its look from Needs
-  you and its age, opening its page over _Decisions_), the rest counted, and
-  _Open Decisions_; with nothing waiting it says so. Then Work's headline
-  numbers as Metric cards for the project's Tasks (its _Agent slots_ card
-  counts the project's running Tasks against the factory's limit); _The loop,
-  now_, the Loop's rail with each phase a column of short stage rows, a stage
-  opening the Loop on it; _Agent slots_, a meter of the slots busy across the
-  factory (every project shares them) with the project's Tasks waiting for
-  one and the longest wait, linking to Factory; and _Runs_, the project's
-  Tasks holding a slot (the one longest in its stage first) or waiting for
-  one, each a row with its name, what it works on, its status and how long,
-  opening its page ([src/model/overview.ts](src/model/overview.ts)). Read
-  only, and as things are now: no 7, 30 or 90 days, as the resources keep no
-  history.
-- **Loop** of one project: its software-development cycle drawn from the
-  resources alone ([src/model/loop.ts](src/model/loop.ts)), read only. A rail
-  of ten stage tiles in three phases, _Plan_, _Build_ and _Ship_
-  ([src/model/loopRail.ts](src/model/loopRail.ts)), each with its count, the
-  way back from Monitor to Idea as a caption under it, and below it the items
-  of the stage a tile selects (`tab=`; it opens on the first review that waits
-  on a person and has items, else the first stage with any), linked to their
-  object pages or out to the Git host; an item at a person's stage has a
-  _Review_ button that opens its page over _Decisions_. Where the rail does
-  not fit it scrolls a phase at a time, its right edge fading; a narrow one
-  stacks the phases; on a phone a row of chips, one per stage, stands in for
-  it. The stages: _Idea or bug_ (Problems Pending or
-  Planning), _Triage_, _Spec_ (Tasks by `spec.kind` and phase), _Reviewing the
-  spec_ (a Spec Task `AwaitingApproval`; person), _Implement_, _Reviewing the
-  code_, _Verify_ (Implement Tasks by phase), _Reviewing the product_ (deploys
-  waiting for approval, the same logic as _Decisions_; person), _Ship_ (Crews
-  whose release run is Waiting or Running, deploys on their way) and _Monitor_
-  (degraded or failed deploys with the bug the monitor filed, and how many are
-  healthy). The two stages that wait on a person are drawn with a person's
-  icon and a dashed border; a stage with a failing deploy is drawn red.
 - **Apps** (once _Problems_) of one project, a grid of cards: a _Describe an app_ card whose _New app_ opens the form that creates a Problem
-  (the idea in a composer with its autopilot mode and _Create problem_, ⌘↵ or
+  (the idea in a composer with its autopilot mode and _Create app_, ⌘↵ or
   Ctrl+↵ sending it; a name suggested from the idea; optionally how many issues
   each of its crews works on at once; and beside them _How it will run_, the
   stages a Problem goes through, the person's drawn dashed), and a card per
@@ -371,14 +337,16 @@ in `src/demo/limits.ts` that a test checks against `config/crd/bases/`. It
 needs no cluster and is clearly labelled as demo data.
 
 **The address** says what is on screen, so any page can be bookmarked or
-shared and Back works: `area=needs|overview|loop|problems|work|factory|about`; an
+shared and Back works: `area=decisions|problems|health|agents|cost|kubernetes|about`; an
 object's page, `ns=<namespace>&kind=<Kind>&name=<name>`, its tab `otab=`, and
 on a Problem's Context tab the node selected, `node=unit:<name>` or
 `node=file:<name>`; and for a project's areas `project=<namespace>`.
 `?demo=1&area=agents&tab=work` shows the work in progress with every state.
-The Factory and Work areas' addresses open the homes that replaced them
-(#571): `area=factory` is Health, `area=work&tab=time` Cost & performance,
-and Work's other tabs Agents & models'. Links from before the areas still
+The retired areas' addresses open the homes that replaced them: `area=needs`
+is Decisions (#569); `area=factory` is Health, `area=work&tab=time` Cost &
+performance, and Work's other tabs Agents & models' (#571); `area=overview`
+opens no area, so the page lands on the role's home (Decisions or the apps
+without a role), and `area=loop`, with any stage, the project's apps (#576). Links from before the areas still
 work: `view=factory` opens the work in progress (with
 `task=<namespace>/<name>`, that Task's page), and `view=`, `system=` or `project=` alone, and `area=story`,
 open Problems (the Story area and its system context and container views are
@@ -576,7 +544,7 @@ src/k8s/types.ts        the CRD shapes, mirroring api/v1beta1
 src/k8s/watch.ts        list-then-watch: NDJSON events, reconnect with backoff, relist on 410
 src/k8s/mux.ts          many watches over one connection
 src/k8s/sources.ts      one watcher per kind, combined into a story snapshot
-src/k8s/health.ts       polls /factory/health while an operator home or Overview is open
+src/k8s/health.ts       polls /factory/health while an operator home is open
 src/k8s/problems.ts       the three writes: create a Problem, add a prompt, pause or resume it or its running Tasks; a name from the idea
 src/model/units.ts      a Problem's Units by repository, what each uses, and who works on each
 src/model/contextGraph.ts  a Problem's open context as a graph, laid out in columns
@@ -585,7 +553,7 @@ src/model/factory.ts    the work: stages, timelines, stats, the board and the ag
 src/model/operatorHealth.ts  the operator's homes: Health's sentence, stuck list and healthy line, the slots' one number, the agents' and cost sentences
 src/model/decisions.ts  the one list of what waits on a person, from status, in product words
 src/model/decisionView.ts  Decisions' view: one primary action per kind, where it is done, groups by app
-src/model/needs.ts      the Overview strip's items: a view of decisions.ts
+src/model/needs.ts      the sidebar's count and the palette's actions: a view of decisions.ts
 src/model/lifecycle.ts  each kind's lifecycle and next step, for the object pages
 src/model/problem.ts      a Problem for display: phase, what it waits for, planned and waiting prompts
 src/model/deploys.ts    a DeployTarget's member, tier, approval and Ready; a Unit's deploys and the approve patch

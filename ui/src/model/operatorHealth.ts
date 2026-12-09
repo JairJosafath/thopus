@@ -1,4 +1,4 @@
-// The operator's homes' words (docs/plans/ui-v2-roles.md, step 5; #571).
+// The operator's homes' words (docs/plans/done/ui-v2-roles.md, step 5; #571).
 // Health: a sentence first, then each stuck thing with its one fix in words, and
 // everything healthy folded into one line (principle P9: a healthy idle
 // factory shows almost nothing). Read only from /factory/health and the work

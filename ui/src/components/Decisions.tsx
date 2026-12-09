@@ -1,4 +1,4 @@
-// The approver's home, Decisions (docs/plans/ui-v2-roles.md, step 3, #569;
+// The approver's home, Decisions (docs/plans/done/ui-v2-roles.md, step 3, #569;
 // sketches: the Figma page UX v2 · Intent first, section 07). It took the
 // place of Needs you, whose address opens it. One queue of every decision that
 // waits on a person, from decisions.ts (the list every view counts), grouped

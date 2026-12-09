@@ -4,9 +4,7 @@ import { demoStory } from '../demo/fixture'
 import type { StoryData } from '../k8s/sources'
 import type { Problem, Task } from '../k8s/types'
 import { appDecisions, decisionCounts, decisions, projectDecisions, waitingLine, type Decision } from './decisions'
-import { loopStages } from './loop'
 import { needs } from './needs'
-import { projectNeeds } from './overview'
 
 const NOW = Date.parse('2026-12-08T12:00:00Z')
 const NS = 'webshop'
@@ -269,26 +267,19 @@ describe('decisions: one per thing a person settles, from the demo (#568)', () =
 })
 
 describe('one count everywhere (#568, audit finding 1)', () => {
-  it('gives Needs you, the Overview strip, the Loop and the Problem cards the same count of the demo', () => {
+  it("gives Decisions, the sidebar's count and the app cards the same count of the demo", () => {
     const story = demoStory(NOW)
     const factory = demoFactory(NOW)
     const project = decisions(story)
-    // Needs you, and the sidebar's count beside it, read the factory across projects.
+    // Decisions, and the sidebar's count beside it, read the factory across projects.
     const needItems = needs(factory)
     expect(needItems.filter((n) => n.namespace === NS)).toHaveLength(project.length)
     expect(projectDecisions(decisions(factory), NS)).toHaveLength(project.length)
-    // The Overview's strip and its caption.
-    expect(projectNeeds(needItems, NS)).toHaveLength(project.length)
-    // The Loop's two review points are exactly the decisions of their kinds.
-    const stages = loopStages(story)
-    const person = stages.filter((s) => s.person).reduce((n, s) => n + s.count, 0)
-    expect(person).toBe(project.filter((d) => d.kind === 'specReview' || d.kind === 'deploy').length)
-    expect(stages.find((s) => s.key === 'specReview')!.items.map((i) => i.name)).toEqual(['orders-api-21'])
     // The Problem cards: each app's decisions, and together with what belongs to none, all of them.
     const cards = story.problems.map((p) => appDecisions(project, NS, p.metadata.name).length)
     const none = project.filter((d) => !d.app).length
     expect(cards.reduce((a, b) => a + b, 0) + none).toBe(project.length)
-    // Today's demo: 11, where Needs you said 5, the Loop 2 and the cards 1 and 2 (the audit's numbers).
+    // Today's demo: 11, where Needs you said 5, the Loop 2 and the cards 1 and 2 before #568 (the audit's numbers).
     expect(project).toHaveLength(11)
     expect(Object.fromEntries(story.problems.map((p, i) => [p.metadata.name, cards[i]]))).toMatchObject({
       webshop: 8,

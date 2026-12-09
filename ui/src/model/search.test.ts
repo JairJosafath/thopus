@@ -45,10 +45,8 @@ const labels = (query: string) => matchPalette(query, items()).map((i) => i.labe
 describe('the command palette’s entries', () => {
   it('lists the areas, the projects, then every object once', () => {
     const all = items()
-    expect(all.slice(0, 8).map((i) => i.label)).toEqual([
+    expect(all.slice(0, 6).map((i) => i.label)).toEqual([
       'Decisions',
-      'Overview',
-      'Loop',
       'Apps',
       'Health',
       'Agents & models',
@@ -71,7 +69,7 @@ describe('the command palette’s entries', () => {
     ])
   })
 
-  it('goes to an object’s page in the drawer, a project’s Overview, or the area that draws the kind', () => {
+  it('goes to an object’s page in the drawer, a project’s apps, or the area that draws the kind', () => {
     expect(objectTarget('Task', 'orders-api-21', 'webshop')).toEqual({
       ns: 'webshop',
       kind: 'Task',
@@ -79,7 +77,7 @@ describe('the command palette’s entries', () => {
       full: undefined,
     })
     expect(objectTarget('Connector', 'postgres', 'webshop')).toMatchObject({
-      area: 'overview',
+      area: 'problems',
       project: 'webshop',
       kind: undefined,
     })
@@ -91,15 +89,19 @@ describe('the command palette’s entries', () => {
       full: undefined,
     })
     const lens = items().find((i) => i.key === 'project/lens')!
-    // From Work, an area of every project, a project opens its Overview.
-    expect(lens.target).toMatchObject({ area: 'overview', project: 'lens', kind: undefined })
-    const loop = items().find((i) => i.key === 'area/loop')!
-    expect(loop.target).toMatchObject({ area: 'loop', kind: undefined, name: undefined, tab: undefined })
+    // From an area of every project, a project opens its apps (#576: the Overview left).
+    expect(lens.target).toMatchObject({ area: 'problems', project: 'lens', kind: undefined })
+    const apps = items().find((i) => i.key === 'area/problems')!
+    expect(apps.target).toMatchObject({ area: 'problems', kind: undefined, name: undefined, tab: undefined })
+    // #576: Overview and Loop are no longer areas to jump to.
+    expect(items().some((i) => i.key === 'area/overview' || i.key === 'area/loop')).toBe(false)
   })
 
-  it('keeps a project picked from Loop or Problems in that area', () => {
-    const fromLoop = paletteItems({ projects: [project('lens')], area: 'loop' })
-    expect(fromLoop.find((i) => i.type === 'project')!.target).toMatchObject({ area: 'loop', project: 'lens' })
+  it('keeps a project picked from an area of one project in that area', () => {
+    const fromApps = paletteItems({ projects: [project('lens')], area: 'problems' })
+    expect(fromApps.find((i) => i.type === 'project')!.target).toMatchObject({ area: 'problems', project: 'lens' })
+    const fromKubernetes = paletteItems({ projects: [project('lens')], area: 'kubernetes', advanced: true })
+    expect(fromKubernetes.find((i) => i.type === 'project')!.target).toMatchObject({ area: 'kubernetes' })
   })
 })
 
@@ -237,7 +239,7 @@ describe('the command palette’s groups, highlights and actions (#494)', () => 
   })
 })
 
-// Search or jump by role, in product words (docs/plans/ui-v2-roles.md, decisions 8 and 12; #575).
+// Search or jump by role, in product words (docs/plans/done/ui-v2-roles.md, decisions 8 and 12; #575).
 describe('Search or jump by role, Advanced off and on (#575)', () => {
   const story = {
     ...emptyStory('webshop'),
@@ -280,7 +282,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
   const found = (query: string, role: RoleChoice, advanced: boolean) =>
     matchPalette(query, entries(role, advanced)).map((i) => i.label)
 
-  const today = ['Decisions', 'Overview', 'Loop', 'Apps', 'Health', 'Agents & models', 'Cost & performance']
+  const today = ['Decisions', 'Apps', 'Health', 'Agents & models', 'Cost & performance']
   it.each<[RoleChoice, boolean, string[]]>([
     [
       'unset',
@@ -306,7 +308,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'owner',
       false,
       [
-        'Places: My apps | Shipped | Decisions | Health | Agents & models | Cost & performance | Overview | Loop | About',
+        'Places: My apps | Shipped | Decisions | Health | Agents & models | Cost & performance | About',
         'Apps, parts and work: App checkout | Part orders-api | Part storefront | Crew orders | Agent implementer | Task orders-api-21',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',
@@ -316,7 +318,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'owner',
       true,
       [
-        'Places: My apps | Shipped | Decisions | Health | Agents & models | Cost & performance | Kubernetes | Overview | Loop | About',
+        'Places: My apps | Shipped | Decisions | Health | Agents & models | Cost & performance | Kubernetes | About',
         'Objects: Problem checkout | Unit orders-api | Unit storefront | Crew orders | Agent implementer | Task orders-api-21 | Standard go-service',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',
@@ -326,7 +328,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'approver',
       false,
       [
-        'Places: Decisions | My apps | Shipped | Health | Agents & models | Cost & performance | Overview | Loop | About',
+        'Places: Decisions | My apps | Shipped | Health | Agents & models | Cost & performance | About',
         'Actions: Retry the scaffold | New app',
         // What waits on a person first: the part that failed to scaffold.
         'Apps, parts and work: Part storefront | App checkout | Part orders-api | Crew orders | Agent implementer | Task orders-api-21',
@@ -337,7 +339,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'approver',
       true,
       [
-        'Places: Decisions | My apps | Shipped | Health | Agents & models | Cost & performance | Kubernetes | Overview | Loop | About',
+        'Places: Decisions | My apps | Shipped | Health | Agents & models | Cost & performance | Kubernetes | About',
         'Actions: Retry the scaffold | New app',
         'Objects: Unit storefront | Problem checkout | Unit orders-api | Crew orders | Agent implementer | Task orders-api-21 | Standard go-service',
         'Projects: Webshop',
@@ -347,7 +349,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'operator',
       false,
       [
-        'Places: Health | Agents & models | Cost & performance | My apps | Shipped | Decisions | Overview | Loop | About',
+        'Places: Health | Agents & models | Cost & performance | My apps | Shipped | Decisions | About',
         'Apps, parts and work: Crew orders | Agent implementer | Task orders-api-21 | App checkout | Part orders-api | Part storefront',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',
@@ -357,7 +359,7 @@ describe('Search or jump by role, Advanced off and on (#575)', () => {
       'operator',
       true,
       [
-        'Places: Health | Agents & models | Cost & performance | Kubernetes | My apps | Shipped | Decisions | Overview | Loop | About',
+        'Places: Health | Agents & models | Cost & performance | Kubernetes | My apps | Shipped | Decisions | About',
         'Objects: Crew orders | Agent implementer | Task orders-api-21 | Standard go-service | Problem checkout | Unit orders-api | Unit storefront',
         'Actions: New app | Retry the scaffold',
         'Projects: Webshop',

@@ -12,11 +12,9 @@ import {
 } from './areas'
 
 describe('areas', () => {
-  it('lists the nine areas in the order of the plan, Kubernetes for Advanced mode (#567, #569, #571)', () => {
+  it('lists the seven areas in the order of the plan, Kubernetes for Advanced mode (#567, #569, #571, #576)', () => {
     expect(AREAS.map((a) => a.label)).toEqual([
       'Decisions',
-      'Overview',
-      'Loop',
       'Apps',
       'Health',
       'Agents & models',
@@ -36,15 +34,16 @@ describe('areas', () => {
     expect(isArea('needs')).toBe(false)
     expect(isAreaLink('needs')).toBe(true)
     expect(redirectArea('needs', 'whatever')).toEqual({ area: 'decisions', tab: undefined })
+    // #576: Overview and Loop left the navigation; their addresses still open something.
+    expect([isArea('overview'), isArea('loop')]).toEqual([false, false])
+    expect([isAreaLink('overview'), isAreaLink('loop')]).toEqual([true, true])
     expect(isArea('units')).toBe(false)
     expect(isArea(null)).toBe(false)
   })
 
-  it('sits each area in its sidebar group: Decisions and Overview, Build, Operate, About at the bottom', () => {
+  it('sits each area in its sidebar group: Decisions, Build, Operate, About at the bottom', () => {
     expect(AREAS.map((a) => `${a.key}:${a.group}`)).toEqual([
       'decisions:needs',
-      'overview:needs',
-      'loop:build',
       'problems:build',
       'health:operate',
       'agents:operate',
@@ -52,7 +51,7 @@ describe('areas', () => {
       'kubernetes:advanced',
       'about:bottom',
     ])
-    expect([groupLabel('loop'), groupLabel('health'), groupLabel('decisions'), groupLabel('about')]).toEqual([
+    expect([groupLabel('problems'), groupLabel('health'), groupLabel('decisions'), groupLabel('about')]).toEqual([
       'Build',
       'Operate',
       undefined,
@@ -62,18 +61,12 @@ describe('areas', () => {
 
   it("names an area, and says which ones show one project's namespace", () => {
     expect(areaLabel('decisions')).toBe('Decisions')
-    expect(AREAS.filter((a) => inNamespace(a.key)).map((a) => a.key)).toEqual([
-      'overview',
-      'loop',
-      'problems',
-      'kubernetes',
-    ])
+    expect(AREAS.filter((a) => inNamespace(a.key)).map((a) => a.key)).toEqual(['problems', 'kubernetes'])
   })
 
   it('scopes the breadcrumb: the project, All projects, or nothing for About (R-013)', () => {
     expect(crumbScope('problems', 'Webshop')).toBe('Webshop')
-    expect(crumbScope('overview', 'Webshop')).toBe('Webshop')
-    expect(crumbScope('loop', undefined)).toBeUndefined()
+    expect(crumbScope('kubernetes', undefined)).toBeUndefined()
     expect(crumbScope('decisions', 'Webshop')).toBe('All projects')
     expect(crumbScope('agents', 'Webshop')).toBe('All projects')
     expect(crumbScope('health', 'Webshop')).toBe('All projects')
@@ -90,7 +83,12 @@ describe('areas', () => {
     ['work', 'releases', 'agents', 'releases'],
     ['work', 'time', 'cost', undefined],
     ['problems', 'units', 'problems', 'units'],
-  ] as const)('redirects %s (tab %s) to %s (tab %s) (#571)', (from, tab, area, toTab) => {
+    // #576: Overview's address opens no area, so the page lands on the role's home; Loop's opens the apps.
+    ['overview', undefined, undefined, undefined],
+    ['overview', 'whatever', undefined, undefined],
+    ['loop', undefined, 'problems', undefined],
+    ['loop', 'implement', 'problems', undefined],
+  ] as const)('redirects %s (tab %s) to %s (tab %s) (#571, #576)', (from, tab, area, toTab) => {
     expect(redirectArea(from, tab)).toEqual({ area, tab: toTab })
   })
 })

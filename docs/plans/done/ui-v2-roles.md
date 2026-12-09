@@ -3,7 +3,7 @@
 GitHub epic #566. Written 2026-12-08 from main at f44aacc, after v0.33.0, from a design
 discussion the owner ran in an orchestration session. Decisions marked
 **(owner)** are the owner's; **(call)** is this plan's, with its reason.
-The research behind it: [docs/ux-research/](../ux-research/) (the audit of
+The research behind it: [docs/ux-research/](../../ux-research/) (the audit of
 today's UI, and the research note on UX for complex systems). The
 discussion and sketches: the Figma file's page *UX v2 · Intent first*
 ([thopus UI overhaul](https://www.figma.com/design/YWcc3thYValtHY0qSbMQ2E/thopus-UI-overhaul),
@@ -11,7 +11,7 @@ page `143:8`), sections 01–09.
 
 ## Why
 
-The overhaul ([done/ui-overhaul.md](done/ui-overhaul.md)) made the UI
+The overhaul ([ui-overhaul.md](ui-overhaul.md)) made the UI
 consistent and accessible. It kept the information architecture, which
 mirrors the custom resources: a page per kind, every condition shown, every
 allowed write offered somewhere. The owner: "a whole lot of UI going on
@@ -113,3 +113,64 @@ A step starts once everything it needs has merged. Each is one issue.
 
 Not a builder's task: a 3–5 person test of the story per role, with one
 ease question per step (SEQ), once step 10 is merged.
+
+## Step 10 and how the plan ended (#576)
+
+Done 2026-12-09. Overview, Loop and Work left the navigation; each job they
+did has a home (decision 11):
+
+| Old area | Its job | Where it is now | Its address |
+| --- | --- | --- | --- |
+| Overview | how one project is doing, what waits on you | each role's home: *My apps*, *Decisions*, *Health* | `area=overview` opens no area, so the page lands on the role's home (without a role: *Decisions* while something waits, else the apps) |
+| Loop | one project's cycle from an idea to a release | the app page's story (#570), *Decisions* for the two review points | `area=loop` (any stage) opens the apps |
+| Work | what the factory is doing | *Agents & models*, *Cost & performance* (#571) | as before (#571) |
+
+**(call) Overview goes to the role's home, not to one area.** Its job was
+"how is it going and what waits on me", which each home answers for its role;
+one fixed target would send two of the three roles to a page that isn't
+theirs. Without a role the shell's own pick applies. **(call) Loop goes to
+the apps**, the list the app pages open from, as a stage's items are now the
+app page's rounds and decisions; a stage `tab=` is dropped, as no page has
+stages. Removed with them: the Overview and Loop components and styles,
+`model/overview.ts`, `model/loop.ts`, `model/loopRail.ts`, `model/needlook.ts`,
+the kit's Stage tile and the Overview's headline numbers. A breadcrumb's
+*Project* step opens the Project's page, as on the other object pages.
+
+The 7-step story (Figma section 07; the backbone of the research note, §5),
+walked with Advanced off. Each step's screenshots are
+`docs/screenshots/ui-v2/576-story-<step>.png`, `-dark` and `-phone`:
+
+1. **Capture an idea**: the idea owner's *My apps*, *New idea* opens
+   *Describe an app*.
+2. **Shape the app**: the planner's question waits in the approver's
+   *Decisions*, with *Answer* (and on the owner's app page, pinned above the
+   prompt field).
+3. **Approve the spec**: *Decisions*, the spec's summary, pull request and
+   issue, and *Approve spec* (in place with OIDC, #574).
+4. **Follow the build**: the owner's app page, its story, parts and rounds.
+5. **Review a change**: *Decisions*, a reviewer's suggestion, *Take* or *Skip*.
+6. **Approve the release**: *Decisions*, the production deploy with its error
+   bar and *Release to production*.
+7. **Live, and iterate**: the owner's *Shipped*, what is live and what
+   changed, and *Ask for a change*.
+
+Every role's home is `576-home-<role>.png`, `-dark-compact` and `-phone`.
+
+**Done when**, as it stands:
+
+- Each role lands on its home, and the story walks through the homes with no
+  `kubectl` line or kind name with Advanced off: `test/words.e2e.mjs` (#572)
+  walks every area, tab and object page per role, and `test/shell.e2e.mjs`
+  checks the landing and the old addresses.
+- One count: `model/decisions.ts`, `decisions.test.ts` "one count everywhere".
+- Every decision kind opens with its evidence and one primary action:
+  `Decisions.test.ts`, `decisionView.test.ts`, `test/decisions.e2e.mjs`.
+- `make check` and `npm run test:e2e` pass, axe included: every page in both
+  themes, and each role's home in both themes, both densities and on a phone
+  (`test/a11y.e2e.mjs`, #576). The e2e output is
+  `docs/screenshots/ui-v2/576-e2e.txt`; `make check`'s is in the pull request
+  of #576.
+- Before and after screenshots per step: `docs/screenshots/ui-v2/`.
+
+**Left for people** (not a builder's task): the 3–5 person test of the story
+per role with one SEQ question per step. It has not been run.

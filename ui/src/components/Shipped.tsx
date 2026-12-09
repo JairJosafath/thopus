@@ -1,4 +1,4 @@
-// The idea owner's Shipped (docs/plans/ui-v2-roles.md, step 7, #573; Figma
+// The idea owner's Shipped (docs/plans/done/ui-v2-roles.md, step 7, #573; Figma
 // page "UX v2 · Intent first", section 07, frame Shipped): what of each app is
 // live, newest first, and what changed, in words (model/shipped.ts). Each live
 // version says where it runs and how it is doing there, with its address

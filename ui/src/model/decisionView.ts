@@ -1,4 +1,4 @@
-// How the approver's Decisions shows a decision (docs/plans/ui-v2-roles.md,
+// How the approver's Decisions shows a decision (docs/plans/done/ui-v2-roles.md,
 // step 3, #569): the queue grouped by app and filtered by the kind of
 // decision, and for the one selected its one primary action, named for what
 // it does, at most one secondary, and where it is done. Presentation only:

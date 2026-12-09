@@ -8,7 +8,7 @@
 // projects and back. It never writes: an action opens the page or form that
 // asks for the confirmation.
 //
-// By role (docs/plans/ui-v2-roles.md, decision 12; #575): with a role chosen
+// By role (docs/plans/done/ui-v2-roles.md, decision 12; #575): with a role chosen
 // in this browser, its places, objects and actions come first and its groups
 // in its order (model/search.ts), named in the product's words; kinds and
 // Advanced's areas only with Advanced mode on. It stays a layer: every entry
@@ -37,7 +37,6 @@ import {
   FileTextIcon,
   InboxIcon,
   InfoIcon,
-  LoopIcon,
   PlusIcon,
   ProblemIcon,
   PulseIcon,
@@ -74,8 +73,6 @@ type Icon = (props: IconProps) => ReactNode
 
 const AREA_ICONS: Record<Area, Icon> = {
   decisions: InboxIcon,
-  overview: DashboardIcon,
-  loop: LoopIcon,
   problems: ProblemIcon,
   health: PulseIcon,
   agents: AgentIcon,

@@ -1,4 +1,4 @@
-// An app's story for its idea owner (docs/plans/ui-v2-roles.md, step 4, #570):
+// An app's story for its idea owner (docs/plans/done/ui-v2-roles.md, step 4, #570):
 // what it does now, what that means, and what comes next, as three sentences
 // in the product's words (words.ts), never a kind name, a condition reason or
 // a field (D1); the decision pinned on top of its page, read from the one list

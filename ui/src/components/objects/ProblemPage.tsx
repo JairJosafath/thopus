@@ -32,7 +32,7 @@ import { ProblemRounds } from '../problems/ProblemRounds'
 import { ProblemAside } from '../problems/ProblemAside'
 import { madeBy } from '../problems/made'
 import { problemTimeline } from './rows'
-import { problemsHref, pageHref, overviewHref } from './links'
+import { problemsHref, pageHref, projectCrumb } from './links'
 import '../problems.css'
 import { useAdvanced, usePlain } from '../../lib/prefs'
 
@@ -88,10 +88,7 @@ export function ProblemPage({
         name={problem.metadata.name}
         namespace={ns}
         title={spec.displayName}
-        breadcrumb={[
-          { label: `Project ${ns}`, href: overviewHref(ns) },
-          { label: 'Problems', href: problemsHref(ns) },
-        ]}
+        breadcrumb={[projectCrumb(ns), { label: 'Problems', href: problemsHref(ns) }]}
         phase={problem.status?.phase}
         conditions={problem.status?.conditions ?? []}
         timeline={problemTimeline(problem)}

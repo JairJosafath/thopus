@@ -124,7 +124,7 @@ export function NewProblem({
                 loading={sending}
                 disabled={!idea.trim() || !name}
               >
-                {sending ? 'Creating…' : 'Create problem'}
+                {sending ? 'Creating…' : 'Create app'}
               </Button>
             </div>
           </div>
@@ -187,7 +187,7 @@ export function NewProblem({
 const STAGES: { title: string; text: string; person?: boolean }[] = [
   {
     title: 'Plan',
-    text: 'Its planner agent turns the idea into units, crews and issues, a round at a time.',
+    text: 'Its planner agent turns the idea into parts, crews and issues, a round at a time.',
   },
   {
     title: 'You steer',

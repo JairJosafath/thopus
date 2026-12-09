@@ -1981,23 +1981,33 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   a link to its release page. *Ask for a change* opens the app page's
   prompt field. The app page's Story tab says the same in sentences, *Live
   now*, with no control of its own.
-- **Nine areas,** each a summary that fits a wide screen, in two or three
+- **Seven areas,** each a summary that fits a wide screen, in two or three
   columns, and one column on a phone: *Decisions* (what waits on a person,
   across projects, in groups per app that fold and with chips by kind of
   decision; below),
-  *Overview* (one project at a glance: what in it waits on you, its headline
-  numbers, the loop now and its runs; below),
-  *Loop* (one project's development cycle in ten stages, from an idea or a
-  bug to a monitored release, with the two reviews that wait on a person
-  drawn apart; `ui/src/model/loop.ts`, from the resources alone; a rail of
-  stage tiles in three phases, Plan, Build and Ship, above the stage a tile
-  selects, opening on the first review with items),
-  *Apps* (a card per Problem that opens its page; *Problems* until #572), the operator's
+  *Apps* (a card per Problem that opens its page; *Problems* until #572;
+  drawn as *My apps* and *Shipped* for the idea owner), the operator's
   three homes (#571, below), *Kubernetes* (Advanced mode only) and
-  *About*. Without a role it opens on *Needs
-  you* when it has items, else on the project's *Overview*; with one, on the
-  role's home. An area's tab or the Loop's stage is
-  `tab=` in the address; a fold is kept in the browser only.
+  *About*. Each role's navigation lists only its own places: the idea owner
+  *My apps* and *Shipped*, the approver *Decisions*, the operator *Health*,
+  *Agents & models* and *Cost & performance* (and *Advanced ▸ Kubernetes*);
+  without a role the sidebar lists the areas. With a role the UI opens on
+  the role's home; without one, on *Decisions* when something waits on a
+  person, else on the project's apps. An area's tab is `tab=` in the
+  address; a fold is kept in the browser only.
+- **The role homes replaced Overview, Loop and Work** (UI v2, step 10,
+  #576; plan decision 11). Each did a job a home now does: the *Overview*
+  (one project at a glance: what waits on you, its numbers, the loop now,
+  its runs) is each role's home, which answers that role's question first
+  (the idea owner's *My apps*, a status sentence and next step per app; the
+  approver's *Decisions*; the operator's *Health*); the *Loop* (one
+  project's cycle from an idea to a monitored release, in ten stages) is
+  the app page's story, each app's rounds, parts and decisions in order; and
+  *Work* is the operator's *Agents & models* and *Cost & performance*
+  (#571). Their addresses still open what replaced them: `area=overview`
+  opens no area, so the UI lands on the role's home (on *Decisions* or the
+  apps without a role); `area=loop` opens the apps, any stage `tab=`
+  dropped; `area=work` and `area=factory` as below.
 - **The operator's homes** (UI v2, step 5, #571), across all projects, each
   a sentence first. *Health* answers "is anything stuck?": the sentence says
   how many things are stuck, how many agents work and how many slots are
@@ -2013,21 +2023,6 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   Advanced mode. They replaced the *Work* and *Factory* areas, whose
   addresses open them: `area=factory` is Health, Work's Time & tokens tab is
   Cost & performance, and its other tabs are Agents & models'.
-- ***Overview*** (#495, after the Figma file's *02 Dashboard*) is an area of
-  one project, beside *Needs you* in the sidebar, not the head of *Work*.
-  Work is across projects and answers what the factory is doing; the
-  dashboard answers how one project is doing, and its loop is one
-  project's, so it sits with the project's areas. It is the page a quiet
-  factory opens on, as a person coming back wants the project's state before
-  its parts. Top to bottom:
-  what in the project waits on you, the oldest four as a strip, each opening
-  its page over *Needs you* (`ui/src/model/overview.ts`); Work's headline
-  numbers for the project's Tasks; the Loop's stages in their three phases,
-  a stage opening the Loop on it; the agent slots, which every project
-  shares, as a meter with the project's Tasks waiting for one; and the
-  project's runs, the Tasks holding a slot or waiting for one. It reads the
-  stages and numbers now, not over a period: the resources keep no history
-  to compare with.
 - **Object pages** open in a drawer over the area they came from (full width
   with `full=1`); the address keeps `ns`, `kind` and `name`, so a link opens
   one. They share one header (`ui/src/components/ObjectHeader.tsx`):
@@ -2086,10 +2081,9 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   Each has its kind, app, title in product words, since when, risk,
   evidence (links and fields the resources hold), one verb and where it is
   done, in the UI or in words; the condition's reason and message and any
-  `kubectl` line are for Advanced only. *Decisions*, the Overview's strip
-  and caption (through `ui/src/model/needs.ts`), the Loop's two person
-  stages and caption, and a Problem card's count read the same list, so they
-  give one count. Decisions draws it as a queue grouped by app and filtered
+  `kubectl` line are for Advanced only. *Decisions*, the sidebar's count
+  (through `ui/src/model/needs.ts`), an app's card in *My apps* and *Apps*
+  and its page read the same list, so they give one count. Decisions draws it as a queue grouped by app and filtered
   by the kind of decision, and a pane with the selected one's evidence (a
   spec's issue, criteria and pull request; a held change's rule and review;
   a deploy's version, target, what changes and address; a suggestion's text;

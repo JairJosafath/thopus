@@ -1,7 +1,6 @@
-// The page: the shell's areas (Decisions, Overview, Loop, Problems, the
-// operator's Health, Agents & models and Cost & performance, Kubernetes in
-// Advanced mode, and About), which each role's places
-// open (model/roles.ts), and the object pages, in a drawer over the area or full width, with
+// The page: the shell's areas (Decisions, Apps, the operator's Health, Agents &
+// models and Cost & performance, Kubernetes in Advanced mode, and About), which
+// each role's places open (model/roles.ts), and the object pages, in a drawer over the area or full width, with
 // the sources each one watches. Only what is on screen watches the cluster: the
 // area, the object open over it, and the work of every project, which the
 // sidebar's Decisions count and Search or jump read.
@@ -13,9 +12,7 @@ import { MyApps } from './components/MyApps'
 import { Shipped } from './components/Shipped'
 import { AgentsArea, CostArea, HealthArea } from './components/Operator'
 import { PlusIcon } from './components/icons'
-import { LoopArea } from './components/Loop'
 import { DecisionsArea } from './components/Decisions'
-import { OverviewArea } from './components/Overview'
 import { Shell } from './components/Shell'
 import { KubernetesArea } from './components/Kubernetes'
 import { pageHref } from './components/objects/links'
@@ -59,7 +56,6 @@ import { factoryVersions } from './model/versions'
 import { hasPage } from './model/lifecycle'
 import { decisions } from './model/decisions'
 import { needOf } from './model/needs'
-import { projectNeeds } from './model/overview'
 import { chatOf } from './model/chat'
 import { compareText } from './model/order'
 import { capitalized, KIND_WORDS, WORDS } from './model/words'
@@ -101,12 +97,8 @@ const NO_STORY = new Idle<StoryData>(emptyStory(''))
 const NO_FACTORY = new Idle<FactoryData>(emptyFactory())
 const NO_HEALTH = new Idle<FactoryHealth | undefined>(undefined)
 
-/** The kinds the Loop area's stages read. */
-const LOOP_KINDS = [RESOURCES.problems, RESOURCES.tasks, RESOURCES.units, RESOURCES.crews]
-/** The kinds the Overview reads: the loop's, and the Agents it counts. */
-const OVERVIEW_KINDS = [...LOOP_KINDS, RESOURCES.agents]
 /** What Shipped reads (#573): the apps, their parts and where they ship, and the work that changed them. */
-const SHIPPED_KINDS = [...LOOP_KINDS, RESOURCES.deployTargets]
+const SHIPPED_KINDS = [RESOURCES.problems, RESOURCES.tasks, RESOURCES.units, RESOURCES.crews, RESOURCES.deployTargets]
 
 export default function App() {
   const [url, setUrl] = useUrlState()
@@ -135,10 +127,10 @@ export default function App() {
     () => factoryVersions(sortedProjects, __C4_UI_VERSION__, `${GROUP}/${VERSION}`),
     [sortedProjects],
   )
-  // Without an area, the shell opens on the role's home (#567). Before a role
-  // is chosen, it opens on Decisions while it loads, then stays there if
-  // anything waits on a person, else goes to the project's Overview (the effect
-  // below; docs/plans/done/ui-overhaul.md, wave 5).
+  // Without an area, the shell opens on the role's home (#567); so does an
+  // Overview link (#576). Before a role is chosen, it opens on Decisions while it
+  // loads, then stays there if anything waits on a person, else goes to the
+  // project's apps (the effect below).
   const prefs = usePrefs()
   const role = isRole(prefs.role) ? prefs.role : undefined
   const advanced = prefs.advanced === 'on'
@@ -148,10 +140,8 @@ export default function App() {
   const objectPage = Boolean(url.kind && url.name)
   // An object's full page takes the area's place; in the drawer, the area stays behind it.
   const objectFull = objectPage && Boolean(url.full)
-  // Overview, Problems and Loop show one project; Decisions and the operator's homes every one.
+  // Apps shows one project; Decisions and the operator's homes every one.
   const factoryView = !objectFull && (area === 'health' || area === 'agents' || area === 'cost')
-  // The Overview also reads the factory's health, for the agent slots.
-  const overviewView = !objectFull && area === 'overview'
   const needsView = !objectFull && area === 'decisions'
   const storyView = Boolean(objectKind) || (!objectFull && inNamespace(area))
 
@@ -167,10 +157,10 @@ export default function App() {
     return demoModule ? new demoModule.DemoFactorySource() : NO_FACTORY
   }, [demo, demoModule])
   const healthSource = useMemo<Source<FactoryHealth | undefined>>(() => {
-    if (!factoryView && !overviewView) return NO_HEALTH
+    if (!factoryView) return NO_HEALTH
     if (!demo) return new HealthSource()
     return demoModule ? new demoModule.DemoHealthSource() : NO_HEALTH
-  }, [demo, demoModule, factoryView, overviewView])
+  }, [demo, demoModule, factoryView])
   const { session, onSignOut, refresh: refreshSession } = useSession(demo)
   const factory = useSource(factorySource)
   const health = useSource(healthSource)
@@ -186,13 +176,13 @@ export default function App() {
   const factoryDecisions = useMemo(() => decisions(factoryData), [factoryData])
   const needItems = useMemo(() => factoryDecisions.map(needOf), [factoryDecisions])
   // Every list, Problems and Crews included, so a late one can't hide its items;
-  // a factory that can't be read goes to the Overview rather than waiting on it.
+  // a factory that can't be read goes to the apps rather than waiting on it.
   const factoryRead = factory.connection.settled ?? factory.connection.loaded
   const factoryBroken = factory.connection.troubles.length > 0 || Boolean(demoTrouble)
   // An object's link without an area picks one too, for behind its drawer.
   // A role's home needs nothing loaded.
   const pickArea = !url.area && (Boolean(home) || (factory.connection.loaded && factoryRead) || factoryBroken)
-  const firstArea = home?.area ?? (needItems.length > 0 ? 'decisions' : 'overview')
+  const firstArea = home?.area ?? (needItems.length > 0 ? 'decisions' : 'problems')
   const firstTab = home?.tab
   useEffect(() => {
     // Once, so the area doesn't change under the person as items come and go.
@@ -374,47 +364,6 @@ export default function App() {
             }
           />
         ),
-        overview: noProjects ? (
-          <EmptyProjects />
-        ) : (
-          (projectsFailed ??
-          (namespace ? (
-            <OverviewArea
-              title={project ? titleOf(project) : namespace}
-              namespace={namespace}
-              data={data}
-              needs={projectNeeds(needItems, namespace)}
-              needsLoaded={needsCount !== undefined}
-              allTasks={factoryData.tasks}
-              health={health.data}
-              loaded={readOf(story.connection, ...OVERVIEW_KINDS)}
-              troubles={troublesOf(story.connection, ...OVERVIEW_KINDS)}
-              setUrl={setUrl}
-            />
-          ) : (
-            <div className="placeholder" role="status">
-              Loading the projects…
-            </div>
-          )))
-        ),
-        loop: noProjects ? (
-          <EmptyProjects />
-        ) : (
-          (projectsFailed ??
-          (namespace ? (
-            <LoopArea
-              data={data}
-              title={project ? titleOf(project) : namespace}
-              loaded={readOf(story.connection, ...LOOP_KINDS)}
-              troubles={troublesOf(story.connection, ...LOOP_KINDS)}
-              setUrl={setUrl}
-            />
-          ) : (
-            <div className="placeholder" role="status">
-              Loading the projects…
-            </div>
-          )))
-        ),
         problems: noProjects ? (
           <EmptyProjects />
         ) : (
@@ -539,7 +488,7 @@ export default function App() {
               open={problemOpen && canCreateProblem}
               onClose={() => setProblemOpen(false)}
               title="Describe an app"
-              description="A planner agent turns it into units, crews and issues, round by round."
+              description="A planner agent turns it into parts, crews and issues, round by round."
               size="wide"
             >
               <NewProblem

@@ -1,4 +1,4 @@
-// The roles and their navigation (docs/plans/ui-v2-roles.md, decisions 2, 3, 7
+// The roles and their navigation (docs/plans/done/ui-v2-roles.md, decisions 2, 3, 7
 // and 9; #567). Three people use thopus: the idea owner, the approver and the
 // operator. Each has a sidebar list of its own places and a home, the first of
 // them. Anyone picks any role (D6): it is a browser preference, like the theme.

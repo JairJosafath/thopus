@@ -2,8 +2,8 @@
 // (docs/plans/done/ui-lifecycle.md, decision 5). Since #568 a view over the
 // one list of decisions (decisions.ts): an item per Decision, in its order,
 // with the resource it is about, what waits, why in the condition's own words
-// and where it is done. Needs you, the Overview strip, the Loop and a Problem
-// card all count the same list.
+// and where it is done. Decisions, the sidebar's count and an app's card all
+// count the same list.
 
 import type { Crew, Problem, Project, StandardFile, Task, Unit } from '../k8s/types'
 import type { Area } from './areas'

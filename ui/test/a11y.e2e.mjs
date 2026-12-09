@@ -43,11 +43,6 @@ describe('accessibility of the UI', () => {
     const obj = (kind, name) => [`${kind} ${name}`, `ns=${ns}&kind=${kind}&name=${name}`, 'region']
     pages = [
       ['Decisions', 'area=decisions', 'heading'],
-      // The project's Overview (#495): the strip, the numbers, the rail, the slots and the runs.
-      ['Waiting on you', 'area=overview', 'heading'],
-      // The stage rail (#488): a person's stage selected, then a failing one.
-      ['Loop', 'area=loop', 'heading'],
-      ['Loop', 'area=loop&tab=monitor', 'heading'],
       ['Apps', 'area=problems', 'heading'],
       // The operator's homes (#571): Health with its charts folded, then Agents & models' tabs and Cost & performance.
       ['Agent slots', 'area=health', 'heading'],
@@ -144,6 +139,46 @@ describe('accessibility of the UI', () => {
           await context.close()
         }
       }
+    assert.equal(found.length, 0, `axe found violations:\n${found.join('\n\n')}`)
+  })
+
+  // #576: the homes that replaced Overview, Loop and Work, with Advanced off as each role first sees them,
+  // in both themes, both densities and on a phone.
+  it('has no WCAG 2.1 AA violation on each role’s home, in both themes, both densities and on a phone (#576)', async () => {
+    const found = []
+    for (const theme of ['light', 'dark'])
+      for (const density of ['comfortable', 'compact'])
+        for (const viewport of [
+          { width: 1440, height: 900 },
+          { width: 390, height: 844 },
+        ])
+          for (const [role, area, name] of [
+            ['owner', 'problems', 'My apps'],
+            ['approver', 'decisions', 'Decisions'],
+            ['operator', 'health', 'Health'],
+          ]) {
+            const context = await browser.newContext({ viewport, reducedMotion: 'reduce', colorScheme: theme })
+            await context.addInitScript(
+              ([r, d]) => {
+                globalThis.localStorage.setItem('thopus.role', r)
+                globalThis.localStorage.setItem('thopus.density', d)
+              },
+              [role, density],
+            )
+            const page = await context.newPage()
+            await page.clock.setFixedTime(NOW)
+            try {
+              // The retired Overview's address lands on the role's home.
+              await page.goto(`${base}/?area=overview`)
+              await page.getByRole('heading', { name, exact: true }).first().waitFor({ timeout: 10000 })
+              assert.equal(new URL(page.url()).searchParams.get('area'), area)
+              const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze()
+              if (violations.length)
+                found.push(`${theme} ${density} ${viewport.width}px ${role}:\n${describeViolations(violations)}`)
+            } finally {
+              await context.close()
+            }
+          }
     assert.equal(found.length, 0, `axe found violations:\n${found.join('\n\n')}`)
   })
 

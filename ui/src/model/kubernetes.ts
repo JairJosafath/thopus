@@ -1,4 +1,4 @@
-// Advanced ▸ Kubernetes (docs/plans/ui-v2-roles.md, decision 7; #567): a
+// Advanced ▸ Kubernetes (docs/plans/done/ui-v2-roles.md, decision 7; #567): a
 // project's custom resources by kind, each with its phase and where it opens.
 // Only Advanced mode shows it (D1); it lists what the project's story already
 // watches, so it reads nothing more.

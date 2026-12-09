@@ -1,4 +1,4 @@
-// Kubernetes only in Advanced (docs/plans/ui-v2-roles.md, D1; step 6, #572):
+// Kubernetes only in Advanced (docs/plans/done/ui-v2-roles.md, D1; step 6, #572):
 // walks every area and every object page of the demo, each tab of each, its
 // folds opened, in each role with Advanced mode off, and fails on a word only
 // Advanced may show: a kind name without a product word, a condition's type or
@@ -84,18 +84,7 @@ function found(text, patterns) {
   return hits
 }
 
-const AREAS = [
-  'decisions',
-  'overview',
-  'loop',
-  'problems',
-  'shipped',
-  'health',
-  'agents',
-  'cost',
-  'about',
-  'kubernetes',
-]
+const AREAS = ['decisions', 'problems', 'shipped', 'health', 'agents', 'cost', 'about', 'kubernetes']
 
 describe('Kubernetes only in Advanced mode (#572)', () => {
   let api

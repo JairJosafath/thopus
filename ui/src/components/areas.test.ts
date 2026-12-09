@@ -2,25 +2,19 @@
 
 // The areas' layouts (docs/plans/done/ui-shell.md, step 2): the operator's
 // homes (#571: Health's sentence, stuck list and folded charts, Agents &
-// models' tabs, Cost & performance), the Loop's stage rail that selects a
-// stage (Decisions' queue is in Decisions.test.ts, #569). Each remembers what
-// it should, where it should: the tab or stage in the address, a fold in this
-// browser.
+// models' tabs, Cost & performance; Decisions' queue is in Decisions.test.ts,
+// #569). Each remembers what it should, where it should: the tab in the
+// address, a fold in this browser.
 
 import { act, createElement, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoFactory, demoHealth } from '../demo/factoryFixture'
-import { demoStory } from '../demo/fixture'
 import type { FactoryHealth, HealthSample } from '../k8s/health'
 import type { Connection } from '../k8s/sources'
 import { FixedNow, UrlContext, type SetUrl, type UrlState } from '../lib/hooks'
 import { resetPrefsForTest } from '../lib/prefs'
-import { needs } from '../model/needs'
 import { AgentsArea, CostArea, HealthArea } from './Operator'
-import { LoopArea } from './Loop'
-import { OverviewArea } from './Overview'
-import { projectNeeds } from '../model/overview'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean
@@ -117,159 +111,6 @@ describe('Cost & performance (#571)', () => {
     expect(host.querySelector('h1')?.textContent).toBe('Cost & performance')
     expect(host.querySelector('.op-sentence')?.textContent).toMatch(/^\d+ merged, /)
     expect(host.textContent).toContain('Where the time goes')
-  })
-})
-
-describe('Overview', () => {
-  const overview = (setUrl: (next: Partial<UrlState>) => void = () => {}, waiting = true) => {
-    const story = demoStory(NOW)
-    const factory = demoFactory(NOW)
-    return createElement(OverviewArea, {
-      title: 'Webshop',
-      namespace: story.namespace,
-      data: story,
-      needs: waiting ? projectNeeds(needs(factory), story.namespace) : [],
-      needsLoaded: true,
-      allTasks: factory.tasks,
-      health: demoHealth(NOW),
-      loaded: true,
-      troubles: [],
-      setUrl,
-    })
-  }
-
-  it('puts what waits on you first, then the numbers, the loop, the slots and the runs (R-009)', async () => {
-    const { host } = await render(overview())
-    expect(host.querySelector('h1')!.textContent).toBe('How Webshop is doing')
-    const order = ['.overview-waiting', '.work-metrics', '.overview-loop', '.overview-slots', '.overview-runs'].map(
-      (s) => host.querySelector(s)!,
-    )
-    for (let i = 1; i < order.length; i++)
-      expect(order[i - 1].compareDocumentPosition(order[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(host.querySelectorAll('.overview-loop .stage-tile')).toHaveLength(10)
-    expect(host.querySelector('.work-metrics')!.textContent).toContain("this project's running")
-  })
-
-  it('shows at most four items, each opening its page over Decisions', async () => {
-    const setUrl = vi.fn()
-    const { host } = await render(overview(setUrl))
-    const rows = host.querySelectorAll('.overview-wait')
-    expect(rows.length).toBeGreaterThan(0)
-    expect(rows.length).toBeLessThanOrEqual(4)
-    await act(async () => rows[0].querySelector('a')!.click())
-    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'decisions' }))
-  })
-
-  it('says nothing waits when nothing does', async () => {
-    const { host } = await render(overview(undefined, false))
-    expect(host.querySelector('.overview-waiting')!.textContent).toContain('Nothing in this project waits on you.')
-    expect(host.querySelector('.overview-wait')).toBeNull()
-  })
-
-  it('opens the Loop on the stage a tile names', async () => {
-    const setUrl = vi.fn()
-    const { host } = await render(overview(setUrl))
-    const tile = [...host.querySelectorAll<HTMLButtonElement>('.overview-loop button.stage-tile')].find(
-      (t) => t.querySelector('.stage-tile-step')!.textContent === 'Implement',
-    )!
-    await act(async () => tile.click())
-    expect(setUrl).toHaveBeenCalledWith(expect.objectContaining({ area: 'loop', tab: 'implement' }))
-  })
-
-  it('meters the factory’s slots and lists the project’s runs (R-016, R-017)', async () => {
-    const { host } = await render(overview())
-    expect(host.querySelector('[role="meter"]')).not.toBeNull()
-    expect(host.querySelector('.overview-slots')!.textContent).toMatch(/\d+ of \d+ busy/)
-    expect(host.querySelectorAll('.overview-run').length).toBeGreaterThan(0)
-  })
-})
-
-describe('Loop', () => {
-  const loop = (setUrl: (next: Partial<UrlState>) => void = () => {}) =>
-    createElement(LoopArea, { data: demoStory(NOW), title: 'Webshop', loaded: true, troubles: [], setUrl })
-  const tiles = () => [...document.querySelectorAll<HTMLButtonElement>('.loop-rail button.stage-tile')]
-  const tile = (name: string) => tiles().find((t) => t.querySelector('.stage-tile-step')!.textContent === name)!
-  const pressed = () =>
-    tiles()
-      .filter((t) => t.getAttribute('aria-pressed') === 'true')
-      .map((t) => t.querySelector('.stage-tile-step')!.textContent)
-
-  it('draws the ten stages as tiles in Plan, Build and Ship, with the way back as a caption', async () => {
-    const { host } = await render(loop())
-    const phases = [...host.querySelectorAll('.loop-phase')].map((p) => [
-      p.getAttribute('aria-label'),
-      [...p.querySelectorAll('.stage-tile-step')].map((s) => s.textContent),
-    ])
-    expect(phases).toEqual([
-      ['Plan', ['Idea', 'Triage', 'Spec', 'Spec review']],
-      ['Build', ['Implement', 'Code review', 'Verify']],
-      ['Ship', ['Product review', 'Ship', 'Monitor']],
-    ])
-    expect(host.querySelector('.loop-return')!.textContent).toContain('A bug found at Monitor goes back in at Idea')
-    expect(host.querySelector('.area-caption')!.textContent).toMatch(/· \d+ in flight · \d+ waits? on you$/)
-  })
-
-  it("draws the rail's states: a person's stage dashed with an icon, a failing one Alert, the selected one Selected", async () => {
-    await render(loop())
-    for (const name of ['Spec review', 'Product review']) {
-      const t = tile(name)
-      expect(t.classList).toContain('stage-tile-person')
-      expect(t.classList).toContain('loop-tile-person')
-      expect(t.querySelector('.stage-tile-step svg')).not.toBeNull()
-    }
-    // The demo's Monitor has a failing deploy.
-    expect(tile('Monitor').classList).toContain('stage-tile-alert')
-    expect(tile('Monitor').querySelector('.stage-tile-detail')!.textContent).toMatch(/^failing · \d+ healthy$/)
-    expect(tile('Implement').classList).toContain('stage-tile-default')
-    expect(tile('Implement').querySelector('svg')).toBeNull()
-    expect(tiles().filter((t) => t.classList.contains('stage-tile-selected'))).toHaveLength(1)
-    expect(tile('Spec review').classList).toContain('stage-tile-selected')
-  })
-
-  it('opens on the first review point with items, its tile pressed and its items in the card', async () => {
-    const { host } = await render(loop())
-    expect(pressed()).toEqual(['Spec review'])
-    expect(host.querySelector('#loop-stage')!.getAttribute('aria-label')).toBe('4. Reviewing the spec')
-    expect(byText('.loop-chips .chip', /^4\. Spec review/).getAttribute('aria-pressed')).toBe('true')
-    // One stage at a time: no list of every stage to scroll through.
-    expect(host.querySelectorAll('.loop-stage')).toHaveLength(1)
-  })
-
-  it('selects a stage from its tile, in the address without a history entry', async () => {
-    const { setUrl } = await render(loop())
-    await act(async () => tile('Monitor').click())
-    expect(setUrl).toHaveBeenCalledWith({ tab: 'monitor' }, true)
-  })
-
-  it('shows the stage the address names, and selects one from its chip', async () => {
-    const { host, setUrl } = await render(loop(), { area: 'loop', tab: 'ship' })
-    expect(pressed()).toEqual(['Ship'])
-    expect(host.querySelector('#loop-stage')!.textContent).toContain('Ship')
-    await act(async () => byText<HTMLButtonElement>('.loop-chips .chip', /^1\. Idea/).click())
-    expect(setUrl).toHaveBeenCalledWith({ tab: 'idea' }, true)
-  })
-
-  it("gives each item at a person's stage a Review button that opens its page over Decisions", async () => {
-    const open = vi.fn()
-    const { host } = await render(loop(open))
-    const items = [...host.querySelectorAll('#loop-stage .loop-item')]
-    expect(items.length).toBeGreaterThan(0)
-    for (const li of items) expect(li.querySelector('.loop-item-side .badge')!.textContent).toBe('Spec review')
-    const review = items[0].querySelector<HTMLAnchorElement>('a.button')!
-    expect(review.textContent).toBe('Review')
-    await act(async () => review.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))
-    expect(open).toHaveBeenCalledWith(expect.objectContaining({ area: 'decisions', kind: 'Task' }))
-    // The title still opens the item's page over the Loop.
-    const title = items[0].querySelector<HTMLAnchorElement>('.loop-item-title a')!
-    await act(async () => title.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })))
-    expect(open).toHaveBeenLastCalledWith(expect.not.objectContaining({ area: 'decisions' }))
-    expect(open).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'Task' }))
-  })
-
-  it("gives an agent's stage no Review button", async () => {
-    const { host } = await render(loop(), { area: 'loop', tab: 'implement' })
-    expect(host.querySelectorAll('#loop-stage .loop-item').length).toBeGreaterThan(0)
-    expect(host.querySelector('#loop-stage .loop-item-side')).toBeNull()
   })
 })
 

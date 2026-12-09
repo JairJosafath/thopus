@@ -3,7 +3,7 @@
 // watches, matched by kind, name and namespace, case-insensitive, by a
 // substring or the query's letters in order.
 //
-// By role (docs/plans/ui-v2-roles.md, decisions 8 and 12; #575): with a role
+// By role (docs/plans/done/ui-v2-roles.md, decisions 8 and 12; #575): with a role
 // chosen, the places of every role's navigation stand in for the areas they
 // open, the role's own first, and the role's objects and actions rank before
 // the others'. Outside Advanced mode an object says its kind in the words of
@@ -13,7 +13,7 @@
 import type { FactoryData, StoryData } from '../k8s/sources'
 import type { K8sObject, Project } from '../k8s/types'
 import type { UrlState } from '../lib/hooks'
-import { AREAS, isAdvanced, type Area } from './areas'
+import { AREAS, inNamespace, isAdvanced, type Area } from './areas'
 import { titleOf, type Tone } from './describe'
 import { hasPage, hasPhases, lifecycleOf } from './lifecycle'
 import type { Decision } from './decisions'
@@ -88,11 +88,11 @@ const FACTORY_LISTS: [string, (d: FactoryData) => K8sObject[]][] = [
 
 /**
  * Where an object goes: its page in the drawer, for a kind with one, an Agent
- * among them; any other kind, such as a Connector, to its project's Overview.
+ * among them; any other kind, such as a Connector, to its project's apps.
  */
 export function objectTarget(kind: string, name: string, ns: string): Partial<UrlState> {
   if (hasPage(kind)) return { ns, kind, name, full: undefined }
-  return { ...NO_OBJECT, area: 'overview', project: ns, tab: undefined }
+  return { ...NO_OBJECT, area: 'problems', project: ns, tab: undefined }
 }
 
 /** The kinds that are each role's own: what it works on, ahead of the rest. */
@@ -180,7 +180,7 @@ export function paletteItems(input: {
       rank: role ? 1 : 0,
     })
   }
-  const projectArea: Area = input.area === 'loop' || input.area === 'problems' ? input.area : 'overview'
+  const projectArea: Area = inNamespace(input.area) ? input.area : 'problems'
   for (const p of input.projects) {
     const ns = p.metadata.namespace ?? p.metadata.name
     items.push({

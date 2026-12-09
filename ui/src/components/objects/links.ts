@@ -16,11 +16,6 @@ export function pageHref(ns: string, kind: string, name: string): string | undef
   return hasPage(kind) ? hrefFor({ ns, kind, name }) : undefined
 }
 
-/** The project's Overview, its home. */
-export function overviewHref(project: string): string {
-  return hrefFor({ ...NO_OBJECT, area: 'overview', project })
-}
-
 /** The project's Problems. */
 export function problemsHref(project: string): string {
   return hrefFor({ ...NO_OBJECT, area: 'problems', project })

@@ -15,7 +15,7 @@ import { taskNextStep } from '../../model/lifecycle'
 import { AgentName, OutsideLosses, UsageLine, When } from '../bits'
 import { CommandLine, ObjectHeader, type OutLink } from '../ObjectHeader'
 import { ActorChip } from '../ui/kit'
-import { pageHref, overviewHref } from './links'
+import { pageHref, projectCrumb } from './links'
 import { agentRuns } from './rows'
 import { TaskActivity } from './TaskActivity'
 import { taskEvents } from './taskEvents'
@@ -66,7 +66,7 @@ export function TaskPage({ task, agents, tasks = [] }: { task: Task; agents: Age
         // A scoring Task's goal is the operator's own sentence, with kind names (#572); an issue's title is a person's.
         title={task.spec.score ? say(headline.text) : headline.text}
         breadcrumb={[
-          { label: `Project ${ns}`, href: overviewHref(ns) },
+          projectCrumb(ns),
           ...(unit ? [{ label: `Unit ${unit}`, href: pageHref(ns, 'Unit', unit) }] : []),
           ...(problem ? [{ label: `Problem ${problem}`, href: pageHref(ns, 'Problem', problem) }] : []),
           ...(crew ? [{ label: `Crew ${crew}`, href: pageHref(ns, 'Crew', crew) }] : []),

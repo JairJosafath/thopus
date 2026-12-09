@@ -1,4 +1,4 @@
-// The idea owner's app page (docs/plans/ui-v2-roles.md, step 4, #570; Figma
+// The idea owner's app page (docs/plans/done/ui-v2-roles.md, step 4, #570; Figma
 // page "UX v2 · Intent first", section 07, frame App page): today's Problem
 // page told as a story, in the product's words, with no kind name, condition
 // or field outside Advanced (D1). The head says what the app does now, what
