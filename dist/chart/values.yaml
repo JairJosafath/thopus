@@ -475,6 +475,23 @@ ui:
   ##
   allowedHosts: []
 
+  ## An Ingress for the UI at host, to Service <release>-ui, every path,
+  ## always with TLS: the sign-in's session cookie is Secure. Its host joins
+  ## allowedHosts, first, so the Session client's download and Chat's links
+  ## use it. With actions enabled it needs ui.auth.oidc, as allowedHosts does.
+  ##
+  ingress:
+    enabled: false
+    # The UI's host name, such as factory.example.com (required when enabled).
+    host: ""
+    # The IngressClass; empty: the cluster's default class.
+    className: ""
+    # The Ingress's annotations, such as cert-manager.io/cluster-issuer.
+    annotations: {}
+    # The kubernetes.io/tls Secret with the host's certificate, which you or
+    # cert-manager make; empty: the controller's default certificate.
+    tlsSecretName: ""
+
   ## The scheme of the default sessionBinaryURL behind an Ingress: the Session
   ## client downloads from <sessionBinaryScheme>://<allowedHosts[0]>/downloads/.
   ## Set http when the Ingress serves no TLS (#1704).
@@ -1563,3 +1580,11 @@ requests:
     ## <apiURL>/ex/jira/<cloudID>, never the site. Empty: the operator's own
     ## default, the same address.
     apiURL: https://api.atlassian.com
+
+## Values an install must set, by their dotted path, such as
+## gitea.persistence.storageClassName: the chart refuses an install where one
+## is empty or missing, naming each. A profile such as
+## deploy/dedicated/values.yaml lists the values only its user can give
+## (docs/getting-started/dedicated.md). Empty: nothing more is required.
+##
+requiredValues: []
