@@ -216,7 +216,7 @@ func resumeSession(job Job, cp *checkpoint, agentResumes bool, dir string) strin
 			"now", job.Model)
 		return ""
 	}
-	if err := restoreTranscript(job.CheckpointDir, cp.SessionID, dir); err != nil {
+	if err := restoreTranscript(job, cp.SessionID, dir); err != nil {
 		slog.Warn("Starting a fresh session: the paused session's transcript can't be restored", "error", err.Error())
 		return ""
 	}
@@ -460,7 +460,7 @@ func saveRun(ctx context.Context, job Job, prog *runProgress, sessions *sessionL
 			orDefault(*pauseReason, "no reason given"))
 		if kind == CheckpointHard {
 			headline = fmt.Sprintf("The factory paused the previous session (%s), and ended it when it was "+
-				"still busy %s later.", orDefault(*pauseReason, "no reason given"), pauseGrace)
+				"still busy %s later.", orDefault(*pauseReason, "no reason given"), job.tuning.grace())
 		}
 	}
 	cp.Note = endedNote(ctx, r.dir, headline, lastText)
@@ -496,7 +496,7 @@ func saveRun(ctx context.Context, job Job, prog *runProgress, sessions *sessionL
 		return err
 	}
 	if id != "" {
-		if err := copyTranscript(id, filepath.Join(job.CheckpointDir, checkpointTranscript)); err != nil {
+		if err := copyTranscript(job, id, filepath.Join(job.CheckpointDir, checkpointTranscript)); err != nil {
 			slog.Warn("Saving the checkpoint without the session's transcript", "session", id, "error", err.Error())
 		}
 	}
@@ -594,7 +594,7 @@ func (r *repo) snapshot(ctx context.Context) (string, error) {
 func (r *repo) gitEnv(ctx context.Context, env []string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", args...) //nolint:gosec // git, with arguments the runner builds
 	cmd.Dir = r.dir
-	cmd.Env = append(cmd.Environ(), append(env, "GIT_TERMINAL_PROMPT=0")...)
+	cmd.Env = append(append(cmd.Environ(), r.env...), append(env, "GIT_TERMINAL_PROMPT=0")...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
@@ -606,8 +606,8 @@ func (r *repo) gitEnv(ctx context.Context, env []string, args ...string) (string
 // copyTranscript copies the Claude Code transcript of session id to dst.
 // Claude Code keeps it as projects/<project>/<id>.jsonl in its config
 // directory: CLAUDE_CONFIG_DIR, else ~/.claude.
-func copyTranscript(id, dst string) error {
-	config, err := claudeConfigDir()
+func copyTranscript(job Job, id, dst string) error {
+	config, err := job.tuning.claudeConfigDir()
 	if err != nil {
 		return err
 	}

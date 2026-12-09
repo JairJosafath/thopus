@@ -41,6 +41,7 @@ func transcriptLine(size int64, sidechain bool) string {
 }
 
 func TestSessionGuard(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	handoff := filepath.Join(dir, handoffFile)
 	transcript := func(lines ...string) string {
@@ -74,6 +75,7 @@ func TestSessionGuard(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			input, _ := json.Marshal(map[string]any{"transcript_path": tt.transcript, "tool_name": tt.tool,
 				"tool_input": map[string]string{"file_path": tt.file}})
 			var stdout, stderr bytes.Buffer
@@ -106,6 +108,7 @@ func TestSessionGuard(t *testing.T) {
 }
 
 func TestSessionGuardSettings(t *testing.T) {
+	t.Parallel()
 	g, err := newSessionGuard("/usr/local/bin/c4 agent", 130000, "/etc/thopus-agent/podinfo/annotations", false)
 	if err != nil {
 		t.Fatal(err)
@@ -287,6 +290,7 @@ func prompts(t *testing.T, dir string) []string {
 }
 
 func TestAgentSessionHandsOff(t *testing.T) {
+	t.Parallel()
 	agent, log := standInAgent(t, "honour")
 	work := t.TempDir()
 	answer, usage, err := agent.RunReportingUsage(context.Background(), work, "Add crop")
@@ -320,6 +324,7 @@ func TestAgentSessionHandsOff(t *testing.T) {
 }
 
 func TestAgentSessionUnderTheLimitRunsOnce(t *testing.T) {
+	t.Parallel()
 	agent, log := standInAgent(t, "short")
 	answer, usage, err := agent.RunReportingUsage(context.Background(), t.TempDir(), "Add crop")
 	if err != nil || answer != "done in session 1" || usage.Handoffs != nil || len(prompts(t, log)) != 1 {
@@ -328,6 +333,7 @@ func TestAgentSessionUnderTheLimitRunsOnce(t *testing.T) {
 }
 
 func TestAgentSessionThatWontStopIsEnded(t *testing.T) {
+	t.Parallel()
 	agent, log := standInAgent(t, "ignore")
 	work := t.TempDir()
 	if out, err := exec.Command("git", "init", "-q", work).CombinedOutput(); err != nil {
@@ -364,6 +370,7 @@ func TestAgentSessionThatWontStopIsEnded(t *testing.T) {
 }
 
 func TestAgentSessionStoppingWithoutANoteHandsOff(t *testing.T) {
+	t.Parallel()
 	agent, log := standInAgent(t, "quiet")
 	answer, usage, err := agent.RunReportingUsage(context.Background(), t.TempDir(), "Add crop")
 	if err != nil || answer != "done in session 4" || len(usage.Handoffs) != 3 {
@@ -377,6 +384,7 @@ func TestAgentSessionStoppingWithoutANoteHandsOff(t *testing.T) {
 }
 
 func TestAgentSessionFailingDoesNotHandOff(t *testing.T) {
+	t.Parallel()
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -391,6 +399,7 @@ func TestAgentSessionFailingDoesNotHandOff(t *testing.T) {
 }
 
 func TestRunReportsTheSessionHandoffs(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"README.md": "hi\n"})
 	ctx := context.Background()
 	Run(ctx, testJob(t, url, RoleImplement, 1), FakeAgent{Role: RoleImplement, Round: 1}, t.TempDir())

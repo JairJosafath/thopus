@@ -18,11 +18,47 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+// asGTA, set in the environment, makes the test binary gta itself: gta reads
+// the module of its working directory, and gta's packager sets
+// build.Default, so each test runs gta in a process of its own, in the
+// module it wrote, and the tests run in parallel.
+const asGTA = "THOPUS_TEST_AS_GTA"
+
+func TestMain(m *testing.M) {
+	if os.Getenv(asGTA) != "" {
+		main()
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+// gtaIn runs gta in root with -changed-files changedFiles and stdin, and
+// returns what it printed; an error when it failed.
+func gtaIn(t *testing.T, root, changedFiles, stdin string) (string, error) {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), self, "-changed-files", changedFiles) //nolint:gosec // the test binary
+	cmd.Dir = root
+	cmd.Env = append(cmd.Environ(), asGTA+"=1", "GOWORK=off", "GOFLAGS=")
+	cmd.Stdin = strings.NewReader(stdin)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		return stdout.String(), errors.New(strings.TrimSpace(stderr.String()) + ": " + err.Error())
+	}
+	return stdout.String(), nil
+}
 
 // module is a throwaway module: leaf, which mid imports, which top imports;
 // tool, whose tests alone import leaf, and user, which imports tool; suite
@@ -79,9 +115,8 @@ func writeModule(t *testing.T) string {
 // rest on (#127): gta's, on this module's packages alone, plus the files a
 // package owns.
 func TestRunSelectsWhatAChangeAffects(t *testing.T) {
-	t.Setenv("GOWORK", "off")
-	t.Setenv("GOFLAGS", "")
-	t.Chdir(writeModule(t))
+	t.Parallel()
+	root := writeModule(t)
 
 	tests := []struct {
 		name    string
@@ -163,17 +198,17 @@ func TestRunSelectsWhatAChangeAffects(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var out bytes.Buffer
-			in := strings.NewReader(strings.Join(tt.changed, "\n") + "\n\n")
-			if err := run("-", in, &out); err != nil {
-				t.Fatalf("run: %v", err)
+			t.Parallel()
+			got, err := gtaIn(t, root, "-", strings.Join(tt.changed, "\n")+"\n\n")
+			if err != nil {
+				t.Fatalf("gta: %v", err)
 			}
 			var want string
 			for _, w := range tt.want {
 				kind, pkg, _ := strings.Cut(w, " ")
 				want += kind + " example.com/m/" + pkg + "\n"
 			}
-			if got := out.String(); got != want {
+			if got != want {
 				t.Errorf("changed %v:\ngot:\n%swant:\n%s", tt.changed, got, want)
 			}
 		})
@@ -183,26 +218,24 @@ func TestRunSelectsWhatAChangeAffects(t *testing.T) {
 // TestRunReadsTheListFromAFile checks -changed-files FILE, with an absolute
 // path among the relative ones.
 func TestRunReadsTheListFromAFile(t *testing.T) {
-	t.Setenv("GOWORK", "off")
-	t.Setenv("GOFLAGS", "")
+	t.Parallel()
 	root := writeModule(t)
-	t.Chdir(root)
 
 	list := filepath.Join(t.TempDir(), "changed")
 	content := filepath.Join(root, "top", "top.go") + "\nembed/embed.go\n"
 	if err := os.WriteFile(list, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	var out bytes.Buffer
-	if err := run(list, strings.NewReader("leaf/leaf.go\n"), &out); err != nil {
-		t.Fatalf("run: %v", err)
+	got, err := gtaIn(t, root, list, "leaf/leaf.go\n")
+	if err != nil {
+		t.Fatalf("gta: %v", err)
 	}
 	want := "dependent example.com/m/chart\nchanged example.com/m/embed\nchanged example.com/m/top\n"
-	if got := out.String(); got != want {
+	if got != want {
 		t.Errorf("got:\n%swant:\n%s", got, want)
 	}
 
-	if err := run(filepath.Join(root, "missing"), strings.NewReader(""), &out); err == nil {
+	if _, err := gtaIn(t, root, filepath.Join(root, "missing"), ""); err == nil {
 		t.Error("a list that is not there: want an error")
 	}
 }

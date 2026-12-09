@@ -284,6 +284,10 @@ type Job struct {
 	// Issues are a triage run's view of the repository's other issues,
 	// open and recently closed; empty for any other role.
 	Issues []model.TriageOther
+
+	// tuning is the run's waits, clock and Claude Code config directory;
+	// the zero value is the defaults (tuning.go).
+	tuning tuning
 }
 
 // parseRelated reads the related repositories, name=url pairs,

@@ -78,6 +78,7 @@ var initPaths = map[string]owner{
 }
 
 func TestClassify(t *testing.T) {
+	t.Parallel()
 	for p, want := range initPaths {
 		got, err := classify(p)
 		if err != nil {
@@ -91,6 +92,7 @@ func TestClassify(t *testing.T) {
 }
 
 func TestClassifyFailsOnAnUnknownPath(t *testing.T) {
+	t.Parallel()
 	// A kubebuilder bump that writes a path no rule knows fails the run.
 	for _, p := range []string{"Tiltfile", "hack/new.sh", "test/fixtures/a.yaml", "cmdx/main.go", "configs/a.yaml"} {
 		if o, err := classify(p); err == nil {
@@ -136,6 +138,7 @@ func render(t *testing.T, name string, src []byte, d map[string]any) string {
 }
 
 func TestTransform(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, path, in string
 		wantPath       string
@@ -188,6 +191,7 @@ func TestTransform(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			p, src, err := transform(c.path, []byte(c.in))
 			if err != nil {
 				t.Fatal(err)
@@ -212,6 +216,7 @@ func TestTransform(t *testing.T) {
 // license is named by its SPDX id, and with none the copyright line stands
 // alone; a header kubebuilder words otherwise fails the regeneration.
 func TestTransformRendersTheLicenseGrantFromTheScaffoldsLicense(t *testing.T) {
+	t.Parallel()
 	boilerplate := "/*\nCopyright YEAR." + apacheGrant + "*/"
 	source := "/*\nCopyright 2031." + apacheGrant + "*/\n\npackage utils\n"
 	cases := []struct {
@@ -239,6 +244,7 @@ func TestTransformRendersTheLicenseGrantFromTheScaffoldsLicense(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			p, src, err := transform(c.path, []byte(c.in))
 			if err != nil {
 				t.Fatal(err)
@@ -263,12 +269,14 @@ func TestTransformRendersTheLicenseGrantFromTheScaffoldsLicense(t *testing.T) {
 }
 
 func TestTransformFailsOnALeftoverPlaceholder(t *testing.T) {
+	t.Parallel()
 	if _, _, err := transform("README.md", []byte("placeholder-other\n")); err == nil {
 		t.Error("want an error for a placeholder no replacement covers")
 	}
 }
 
 func TestAddComputePatch(t *testing.T) {
+	t.Parallel()
 	p, src, err := transform(managerKustomization, []byte("resources:\n- manager.yaml\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -295,6 +303,7 @@ func TestAddComputePatch(t *testing.T) {
 }
 
 func TestAddDistIgnore(t *testing.T) {
+	t.Parallel()
 	for _, src := range []string{"bin/*\n", "bin/*"} {
 		p, got, err := addDistIgnore(gitignore, []byte(src))
 		if err != nil {
@@ -314,6 +323,7 @@ func TestAddDistIgnore(t *testing.T) {
 }
 
 func TestAddCrossBuild(t *testing.T) {
+	t.Parallel()
 	src := "ARG BASE_IMAGE=golang:1.26\nFROM ${BASE_IMAGE} AS builder\nARG TARGETOS\n\n" +
 		"FROM gcr.io/distroless/static:nonroot\n"
 	p, got, err := addCrossBuild(dockerfile, []byte(src))
@@ -337,6 +347,7 @@ func TestAddCrossBuild(t *testing.T) {
 }
 
 func TestGoVersion(t *testing.T) {
+	t.Parallel()
 	got, err := goVersion([]byte("module m\n\ngo 1.26.0\n\nrequire x v1\n"))
 	if err != nil || got != "1.26.0" {
 		t.Errorf("goVersion = %q, %v; want 1.26.0", got, err)
@@ -367,6 +378,7 @@ func checkReadme(t *testing.T, name, out, goVer string, want []string) {
 }
 
 func TestReadme(t *testing.T) {
+	t.Parallel()
 	src := readmeFor("1.27.1")
 	checkReadme(t, "README with a Standard", render(t, readme+".tmpl", src, data), "1.27.1", []string{
 		"# Backup Operator\n\nBacks up the shop's databases nightly.\n\nThe `backup-op` Kubernetes operator of shop",
@@ -391,6 +403,7 @@ func TestReadme(t *testing.T) {
 }
 
 func TestFrameworkFilesWritesTheFactorysReadme(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	for p, s := range map[string]string{
 		"go.mod": "module " + placeholderRepo + "\n\ngo 1.25.3\n",
@@ -422,6 +435,7 @@ func TestFrameworkFilesWritesTheFactorysReadme(t *testing.T) {
 // Framework paths, every .go file a .go.tmpl, no placeholder left, and every
 // template renders.
 func TestCommittedTemplate(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..", "templates", "go-kubebuilder")
 	gomod, err := os.ReadFile(filepath.Join(root, "go.mod.tmpl"))
 	if err != nil {
