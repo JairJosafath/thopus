@@ -1,4 +1,4 @@
-# GitHub as the webshop's Git host (#81, docs/plans/github-host.md): a
+# GitHub as the webshop's Git host (#81, docs/plans/done/github-host.md): a
 # GitProvider of provider github scaffolds a Unit as a repository of
 # the organization your-org on github.com (url left out), its workflows
 # GitHub Actions', and the Crew's agents push with installation tokens of a

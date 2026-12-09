@@ -44,7 +44,7 @@ func unitContext(ctx context.Context, c client.Client, unit *factoryv1beta1.Unit
 		out.Uses = append(out.Uses, u)
 	}
 	// A reshape names where the code it takes comes from: the Unit's own
-	// field, never its Problem's (docs/plans/reshape.md).
+	// field, never its Problem's (docs/plans/done/reshape.md).
 	if r := unit.Spec.Reshape; r != nil {
 		out.Reshape = &model.ContextReshape{Kind: r.Kind, From: r.From.Unit,
 			Place:  model.PlanPlace{Repository: r.From.Repository, Path: r.From.Path},

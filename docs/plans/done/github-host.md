@@ -1,15 +1,16 @@
 # GitHub as a Git host
 
-GitHub issue #57, a step of [open-source-launch.md](open-source-launch.md)
+GitHub issue #57, a step of [open-source-launch.md](../open-source-launch.md)
 (#46). Written 2026-11-10 in a session the owner ran. It follows
-[done/git-host-ports.md](done/git-host-ports.md), which cut the ports this
+[git-host-ports.md](git-host-ports.md), which cut the ports this
 plan fills a second time.
 
-**Status (2026-12-06): every step is built; it waits only on a person's
-check.** All nine steps (#74 to #82, and #418) are merged and #82 is
-closed. What is left is the run against a real organization, #362 (under
-#361): a person makes the test organization and its App
-([open-source-launch.md](open-source-launch.md), the owner's step 7), runs
+**Status: built (2026-12-06); a person's check is left.** All nine steps
+(#74 to #82, and #418) are merged and #82 is closed, and the plan moved to
+`docs/plans/done/` on 2026-12-09. What is left is the run against a real
+organization, #362, filed under #361, the manual-testing tracker: a person
+makes the test organization and its App
+([open-source-launch.md](../open-source-launch.md), the owner's step 7), runs
 `make test-github` and the guide's first app to a merged pull request, and
 then #57 closes.
 
@@ -151,7 +152,7 @@ which a person does by hand: no agent holds a GitHub credential.
   `GET /orgs/{org}/repos` and `DELETE /repos/{owner}/{repo}`. GitHost and
   CI need a release's upload host and a workflow that runs, which the fake
   doesn't serve; they run on a real organization alone.
-- **The guide** is [docs/github.md](../github.md): the agents' App from
+- **The guide** is [docs/github.md](../../github.md): the agents' App from
   one link, GitHub's registration by URL parameters with the three
   permissions filled in (the manifest flow needs a form posted to GitHub
   and a code traded back, more than a link a person checks), each
@@ -659,7 +660,7 @@ organization is where those three show.
   `status.standard.ciImages` records they were rendered with (and a file
   behind with its own), so an operator release alone moves no repository's
   image and the next Standard update moves it cleanly
-  ([design.md](../design.md), "The CI fallback images are recorded as
+  ([design.md](../../design.md), "The CI fallback images are recorded as
   rendered"). A flag left out
   (the kustomize deploy, an empty `repository`) keeps
   `model.DefaultCIImages`; a flag naming an image that isn't pinned stops
@@ -979,5 +980,5 @@ refuses over REST, which the fake answers 405 and 422.
 
 Step 9 is closed: a person with an organization on GitHub and a cluster
 follows the guide and gets a merged pull request from an issue, and
-[docs/comparison.md](../comparison.md) says "GitHub" in thopus's Git host row
+[docs/comparison.md](../../comparison.md) says "GitHub" in thopus's Git host row
 without "not yet".

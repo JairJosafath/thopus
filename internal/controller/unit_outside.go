@@ -38,7 +38,7 @@ import (
 )
 
 // An outside account's access to a Unit's repository (#308;
-// docs/plans/external-agents.md, decisions 7 and 13). While a Crew of the
+// docs/plans/done/external-agents.md, decisions 7 and 13). While a Crew of the
 // Unit names an external Agent where it may stand, the Unit's
 // reconciler gives the Agent's account write access to the repository, and
 // takes it away once no Crew leads to it: the spot names another Agent, the

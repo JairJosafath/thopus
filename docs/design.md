@@ -846,7 +846,7 @@ sandbox fence lets out one more port, `thopus-env`'s, to the project's own
 environment pods.
 
 On GitHub the Git host's part of the fence is made of other pieces
-([plans/github-host.md](plans/github-host.md); a GitProvider of
+([plans/done/github-host.md](plans/done/github-host.md); a GitProvider of
 `provider: github` reaches it since that plan's step 8, #81). There is no bot user: an agent's credential is
 an installation token of a GitHub App, minted for the one repository with
 the permissions to write its contents, open its pull request and read its
@@ -1752,7 +1752,7 @@ deleting it deletes them.
   Markdown file per thing, with front matter `kind` (any one word: thopus
   knows none), `name` (the file's), `links` (`{to, as}`, to a context file
   or a Unit) and `units` (the Units whose agents need it)
-  ([plans/done/ontology.md](plans/done/ontology.md) and [plans/open-context.md](plans/open-context.md)).
+  ([plans/done/ontology.md](plans/done/ontology.md) and [plans/done/open-context.md](plans/done/open-context.md)).
   The planner writes what a round adds or rewrites in `plan/context/`;
   the operator checks its form only (the front matter parses, links and
   `units` name a context file or a Unit of the Problem, no file is named
@@ -1771,7 +1771,7 @@ deleting it deletes them.
   prompt. A round adds or rewrites context and removes none; a Unit a
   merge took away stays a name the context may use.
 - **Reshaping a Problem: split, merge and move through issues**
-  ([plans/reshape.md](plans/reshape.md)). A round may propose in
+  ([plans/done/reshape.md](plans/done/reshape.md)). A round may propose in
   `plan/reshape.yaml` to split a Unit (`split`, `into` a new Unit), merge one
   into another (`merge`, `into` the one that keeps) or move one (`move`,
   `to` a new place), each with its `why`. The Problem's autopilot gates it:
@@ -2594,7 +2594,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
 ## Agents outside the cluster
 
 *Built for an implementer, a spec writer and a triager* (#260, #305 to
-#311, [plans/external-agents.md](plans/external-agents.md));
+#311, [plans/done/external-agents.md](plans/done/external-agents.md));
 [external-agents.md](external-agents.md) is the guide. A triager's `done`
 carries its decision, which the operator reads with the runner's parser and
 applies as it applies any. Not yet walked with a real agent on a real

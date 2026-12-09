@@ -35,7 +35,7 @@ import (
 	"time"
 )
 
-// The fake's webhooks, step 6 of docs/plans/github-host.md (#79): those of
+// The fake's webhooks, step 6 of docs/plans/done/github-host.md (#79): those of
 // an organization and of a repository, and what they deliver.
 //
 //	GET    /orgs/{org}/hooks, /repos/{o}/{r}/hooks  the webhooks, oldest first, 100 a page at most; a secret shows as ********

@@ -4,6 +4,9 @@ Step 3 of the ontology plan (`docs/plans/done/ontology.md`, from #497), issue #5
 on step 1 (#499, PR #508): Problems own Units, work kinds name `unitRef`,
 and `unitContext` already reads nothing of a Problem.
 
+**Status: done (2026-12-06).** Built in PR #511, and #501 is closed. The
+plan moved to `docs/plans/done/` on 2026-12-09.
+
 ## Goal
 
 The planner writes context of any kind; the operator checks its form only

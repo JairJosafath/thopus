@@ -28,7 +28,7 @@ import (
 )
 
 // The access of a named account, an Agent outside the cluster's
-// (docs/plans/external-agents.md, decision 7; #306), as Gitea 1.27.3
+// (docs/plans/done/external-agents.md, decision 7; #306), as Gitea 1.27.3
 // answers it, checked on a real one (make test-gitea):
 //
 //   - GET .../collaborators/{account}/permission answers a site

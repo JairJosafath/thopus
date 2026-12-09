@@ -6,7 +6,7 @@ at a keyboard. The Crew offers it a Task on the Git host, waits for its
 push, and from there does what it does for any Task: it opens the pull
 request, waits for the checks, runs the reviewer and merges.
 
-[plans/external-agents.md](plans/external-agents.md) has the design and
+[plans/done/external-agents.md](plans/done/external-agents.md) has the design and
 why, decision by decision; [design.md](design.md), *Agents outside the
 cluster*, is the rule. This page is how to use it.
 

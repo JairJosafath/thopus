@@ -198,7 +198,7 @@ func PersonReviews(reviews []PullReview, factory func(user string) bool, commit 
 // FactoryAccount reports whether user is one of the factory's own accounts on
 // a project's repository: the operator's user, an agent bot of the project
 // (AgentUsername), or the account of an external Agent, outside
-// (docs/plans/external-agents.md, decision 8). None's review is a person's.
+// (docs/plans/done/external-agents.md, decision 8). None's review is a person's.
 // An empty operator names none.
 func FactoryAccount(user, operator, project string, outside ...string) bool {
 	u := strings.ToLower(user)

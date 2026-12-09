@@ -31,7 +31,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// Branch and tag rules on GitHub, step 2 of docs/plans/github-host.md (#75).
+// Branch and tag rules on GitHub, step 2 of docs/plans/done/github-host.md (#75).
 //
 // A rule is two things there. The fence is a repository ruleset: nobody
 // updates or deletes the branch, or rewrites it, but the repository's

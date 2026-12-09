@@ -41,7 +41,7 @@ client gets the work tools with no adapter.
   them cluster-only. Decisions 1 to 3 and 9 to 12, the loss table and steps
   1, 4 and 7 to 11 stand. The table under
   [What this changes](#what-this-changes) lists each change.
-- **It takes up [external-agents.md](../external-agents.md)'s markers.** Both
+- **It takes up [external-agents.md](external-agents.md)'s markers.** Both
   runtimes use one grammar: `offer`, `claim`, `renew`, `release`, `done`,
   `blocked`, `nothing`, `ended`. In the lead runtime thopus posts the
   `offer` and the `ended`, as the operator does for an outside agent.

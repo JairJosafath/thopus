@@ -1,7 +1,11 @@
 # Reshape: split, merge and move through issues
 
-Step 5 of [ontology.md](done/ontology.md) (#503, epic #498). Built on step 2
+Step 5 of [ontology.md](ontology.md) (#503, epic #498). Built on step 2
 (Units share a repository, #512) and step 3 (the open context, #511).
+
+**Status: done (2026-12-07).** Built in PR #528, and #503 is closed. The
+plan moved to `docs/plans/done/` on 2026-12-09; *Left for later*, at the
+end, is what it does not do yet.
 
 ## Goal
 

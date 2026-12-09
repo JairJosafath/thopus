@@ -22,7 +22,7 @@ import (
 )
 
 // Access is what an account may do on a repository, as the host reports it
-// read through AccountAccess (docs/plans/external-agents.md, decision 7).
+// read through AccountAccess (docs/plans/done/external-agents.md, decision 7).
 type Access string
 
 // The levels of Access, lowest first. AccessAdmin is anything above write:
