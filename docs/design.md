@@ -2705,6 +2705,7 @@ its images on GHCR. The release installs:
 | UI | release namespace | `ui.enabled`, on by default; actions off |
 | Gitea and its CI runners `base` and `go` | `gitea.namespace` | `gitea.enabled`, on by default; secrets generated in the cluster, never rendered by Helm |
 | Seed job | Gitea's namespace | after every install and upgrade: templates, a GitProvider and Project per `gitea.projects` entry, the catalog and Agents applied in place |
+| Gitea's single sign-on | Gitea's namespace | `gitea.auth.oidc`, off by default: Gitea's pod adds or updates its OpenID Connect sign-in on every start, people are signed up on first sign-in and never with a password, and the seed makes the teams `groupTeamMap` names. One issuer for the UI and Gitea, a client each ([operations](getting-started/operations.md#single-sign-on)) |
 | Project namespaces | each of `gitea.projects` | made when missing, labeled `factory.thopus.io/shared-secrets: "true"`, kept on uninstall |
 | thopus-chat | release namespace | `chat.enabled`, off by default; the operator image, its own ServiceAccount, and the operator's `--chat-homeserver` |
 | Matrix homeserver | release namespace | `chat.homeserver.enabled`, off by default: Tuwunel pinned by digest, federation and registration off, its volume kept on uninstall; a Job makes its accounts and the bot's token Secrets |

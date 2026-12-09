@@ -280,9 +280,19 @@ step needs a cluster or an account; the tiers are those of
      - the check at the end fails when a GitProvider isn't `Ready`.
    - **Done when.** `install.sh -f customer.example.yaml --version X.Y.Z
      --dry-run` prints the whole install. The tests show each refusal.
-3. **#613: Single sign-on for Gitea, and one issuer for the UI and Gitea.**
-   Needs step 1 for the profile's lines only; the chart part can start at
-   once.
+3. **#613: Single sign-on for Gitea, and one issuer for the UI and Gitea.
+   (done)** Needs step 1 for the profile's lines only; the chart part can
+   start at once.
+   - **Built.** Gitea has no API for sign-in sources, so the chart's Gitea
+     pod adds or updates the sign-in with Gitea's CLI in its setup container
+     on every start (`dist/chart/files/gitea-oidc.sh`, which
+     `hack/gitea-local.sh oidc` runs in the tests); the seed Job makes the
+     teams `groupTeamMap` names, since Gitea only puts people in teams that
+     exist. The values add `name` (the redirect URL's part, `sso`) and
+     `existingSecretKey` to the issue's list. A first start refuses an
+     issuer that doesn't answer; later starts keep the last settings, so an
+     issuer's outage never stops the Git host. The profile's and the
+     dedicated page's lines follow #611, which makes them.
    - **What.** Decision 4: `gitea.auth.oidc` (`issuerURL`, `clientID`,
      `existingSecret`, `scopes`, `groupsClaim`, `groupTeamMap`,
      `adminGroup`). The seed adds or updates the sign-in, signs a person up
