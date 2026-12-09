@@ -191,7 +191,8 @@ describe('live updates in the browser', () => {
     const skew = page.locator('.versions-skew')
     // The test build stamps no release, and no Project has reported the operator yet.
     await line
-      .getByText('UI dev · operator unknown · chart unknown · API factory.thopus.io/v1beta1')
+      // The API group is Advanced's (#572, D1).
+      .getByText('UI dev · operator unknown · chart unknown')
       .waitFor({ timeout: 5000 })
     assert.equal(await skew.count(), 0)
 

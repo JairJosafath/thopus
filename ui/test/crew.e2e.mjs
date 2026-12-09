@@ -164,7 +164,7 @@ describe('a Crew page’s actions', () => {
     // The last release and its settings are on the page's Activity tab (docs/plans/done/ui-shell.md, step 2).
     await page.getByRole('tab', { name: 'Activity' }).click()
     const form = releaseForm()
-    await form.getByText(`Problem webshop sets where releases go: saving changes its spec.releases entry`).waitFor()
+    await form.getByText(`App webshop sets where releases go: saving changes its releases entry`).waitFor()
     assert.equal(await form.getByLabel('Publish releases to GitHub').count(), 0, 'no switch: the Problem publishes it')
     const count = api.writes.length
     await form.getByLabel('Prepare releases').check()
@@ -280,7 +280,7 @@ describe('a Crew page’s actions', () => {
   // dependencies its Standard proposes; the Standard's flaky-tests is offered.
   const RUN_SCHEDULE = 'factory.thopus.io/run-schedule'
   const JSON_PATCH = 'application/json-patch+json'
-  const proposalsPanel = () => page.getByRole('region', { name: 'Schedules its Standard proposes' })
+  const proposalsPanel = () => page.getByRole('region', { name: 'Schedules its quality standard proposes' })
   const schedulesPanel = () => page.getByRole('region', { name: 'Work on a timer' })
   /** What taking the Standard's proposal `name` in `timeZone` adds: its name, cron and goal as the fake API has them. */
   const taken = (name, timeZone) => {

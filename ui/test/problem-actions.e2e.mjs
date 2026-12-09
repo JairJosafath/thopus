@@ -76,7 +76,7 @@ describe('the Problem page’s actions', () => {
 
   const open = async (at = base) => {
     await page.goto(`${at}/?ns=${namespace}&kind=Problem&name=webshop`)
-    await page.getByRole('region', { name: 'Problem webshop', exact: true }).waitFor({ timeout: 10000 })
+    await page.getByRole('region', { name: 'App webshop', exact: true }).waitFor({ timeout: 10000 })
   }
   const settings = () => page.getByRole('region', { name: 'Settings of problem webshop' })
   const button = (name) => page.getByRole('button', { name, exact: true })

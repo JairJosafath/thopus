@@ -43,7 +43,7 @@ describe('accessibility of the UI', () => {
     const obj = (kind, name) => [`${kind} ${name}`, `ns=${ns}&kind=${kind}&name=${name}`, 'region']
     pages = [
       ['Decisions', 'area=decisions', 'heading'],
-      ['Problems', 'area=problems', 'heading'],
+      ['Apps', 'area=problems', 'heading'],
       // The operator's homes (#571): Health with its charts folded, then Agents & models' tabs and Cost & performance.
       ['Agent slots', 'area=health', 'heading'],
       ['Agents and their models', 'area=agents', 'heading'],
@@ -88,6 +88,9 @@ describe('accessibility of the UI', () => {
         reducedMotion: 'reduce',
         colorScheme: theme,
       })
+      // Every page at its fullest: Advanced mode's kinds, conditions and kubectl lines (#572);
+      // test/words.e2e.mjs checks what it hides.
+      await context.addInitScript(() => globalThis.localStorage.setItem('thopus.advanced', 'on'))
       const page = await context.newPage()
       await page.clock.setFixedTime(NOW)
       const found = []
@@ -187,7 +190,7 @@ describe('accessibility of the UI', () => {
       await page.clock.setFixedTime(NOW)
       try {
         await page.goto(`${base}/?area=problems`)
-        await page.getByRole('heading', { name: 'Problems', exact: true }).first().waitFor({ timeout: 10000 })
+        await page.getByRole('heading', { name: 'Apps', exact: true }).first().waitFor({ timeout: 10000 })
         await page.keyboard.press('Control+k')
         await page.getByRole('dialog', { name: 'Search or jump' }).waitFor({ timeout: 5000 })
         await page.keyboard.type('a')
@@ -202,6 +205,7 @@ describe('accessibility of the UI', () => {
 
   it('shows where the focus is on everything the keyboard reaches', async () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+    await context.addInitScript(() => globalThis.localStorage.setItem('thopus.advanced', 'on'))
     const page = await context.newPage()
     await page.clock.setFixedTime(NOW)
     const unmarked = []

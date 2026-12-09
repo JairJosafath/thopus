@@ -99,6 +99,8 @@ describe('the Standard page’s ref bump', () => {
     before(async () => {
       env = await start('service-account')
       page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
+      // A Standard's page is Advanced mode's (#572, D1).
+      await page.addInitScript(() => globalThis.localStorage.setItem('thopus.advanced', 'on'))
       await page.goto(`${env.base}${PAGE}`)
       await panel().waitFor({ timeout: 10000 })
     })
@@ -157,6 +159,8 @@ describe('the Standard page’s ref bump', () => {
     before(async () => {
       env = await start('oidc')
       page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
+      // A Standard's page is Advanced mode's (#572, D1).
+      await page.addInitScript(() => globalThis.localStorage.setItem('thopus.advanced', 'on'))
     })
     after(async () => {
       await page?.close()

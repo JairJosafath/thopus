@@ -260,10 +260,10 @@ export function ReleaseForm({
       {target ? (
         <p className="field-hint crew-problem-target">
           {target.held
-            ? `Where releases go is settled below, with Problem ${target.problem}.`
+            ? `Where releases go is settled below, with app ${target.problem}.`
             : entry
-              ? `Problem ${target.problem} sets where releases go: saving changes its spec.releases entry for ${unit}. To stop publishing, remove the entry on the Problem.`
-              : `Problem ${target.problem} sets where releases go; change it in the Problem’s spec.releases.`}
+              ? `App ${target.problem} sets where releases go: saving changes its releases entry for ${unit}. To stop publishing, remove the entry on the app.`
+              : `App ${target.problem} sets where releases go; change it in the app’s settings.`}
         </p>
       ) : (
         <Check
@@ -394,13 +394,13 @@ function HeldTarget({
                     releases,
                     resourceVersion: problem.metadata.resourceVersion,
                   }),
-                `Problem ${problem.metadata.name} takes it`,
+                `App ${problem.metadata.name} takes it`,
               )
             }
           >
             {own
-              ? `Use the Crew’s target: ${own.github.repository}`
-              : `Publish nowhere: remove Problem ${problem.metadata.name}’s entry`}
+              ? `Use the crew’s target: ${own.github.repository}`
+              : `Publish nowhere: remove app ${problem.metadata.name}’s entry`}
           </Button>
         ) : null}
         {back ? (
@@ -409,7 +409,7 @@ function HeldTarget({
             disabled={sending}
             onClick={() => run(() => writer.setReleases(ns, crew.metadata.name, publishPatch(crew, back)), 'Put back')}
           >
-            {`Put the Problem’s back: ${back.github.repository}`}
+            {`Put the app’s back: ${back.github.repository}`}
           </Button>
         ) : null}
         <Done text={done} />
