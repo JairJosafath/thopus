@@ -400,7 +400,7 @@ step needs a cluster or an account; the tiers are those of
    `status.runs[]`, since a run held no start before; and the baseline is
    the pods in `--baseline-namespaces` (default `thopus-system,gitea`).
    How to read it is in [operations.md](../getting-started/operations.md#what-the-install-used-for-its-cost);
-   the dedicated page (step 1) is to link there.
+   the dedicated page links there.
    - **What.** Decision 9: `thopus-session report --usage` adds what the
      install used over the period, and `--prices FILE` adds the estimate.
      - Nodes are read from the API, and sandbox hours from the Tasks'
