@@ -31,7 +31,7 @@ import (
 	"unicode/utf8"
 )
 
-// The fake's side of step 2 of docs/plans/github-host.md (#75) that is no
+// The fake's side of step 2 of docs/plans/done/github-host.md (#75) that is no
 // pull request: what GitHub keeps beside a repository's Git. Each call
 // answers as GitHub documents it:
 //

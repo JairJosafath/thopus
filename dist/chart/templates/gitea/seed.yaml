@@ -4,7 +4,8 @@
 # The seed (hack/seed/seed.sh): the templates organization and its tagged
 # template repositories, and an organization, Secret gitea-credentials and,
 # when its namespace has none, a Project for each project, whose namespace it
-# labels to receive the Secrets the operator shares; and Secret gitea-runner,
+# labels to receive the Secrets the operator shares; the teams
+# gitea.auth.oidc.groupTeamMap names; and Secret gitea-runner,
 # the templates organization's runner registration token, which the shared
 # runners register with (runners.yaml). Last, it applies ConfigMap thopus-catalog's
 # GitProviders, catalog and Agents in place. It runs on every install and
@@ -58,6 +59,13 @@ spec:
               value: "true"
             - name: SHARE_SECRETS
               value: "true"
+            {{- with include "thopus.giteaOIDC" . }}
+            {{- with (fromJson .).groupTeamMap }}
+            # The teams gitea.auth.oidc.groupTeamMap names, made when missing.
+            - name: TEAM_MAP
+              value: {{ toJson . | quote }}
+            {{- end }}
+            {{- end }}
             - name: CATALOG
               value: /catalog/objects.yaml
             - name: GITEA_USERNAME

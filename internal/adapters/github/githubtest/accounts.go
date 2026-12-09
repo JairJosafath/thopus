@@ -25,7 +25,7 @@ import (
 )
 
 // The fake's side of a named account's access to a repository (#306,
-// docs/plans/external-agents.md, decision 7). Each call answers as GitHub
+// docs/plans/done/external-agents.md, decision 7). Each call answers as GitHub
 // documents it (/rest/collaborators/collaborators and
 // /rest/collaborators/invitations):
 //

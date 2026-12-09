@@ -31,7 +31,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// The Issues port on GitHub (docs/plans/github-host.md, step 3, #76). Two
+// The Issues port on GitHub (docs/plans/done/github-host.md, step 3, #76). Two
 // things GitHub doesn't do are done here: an exclusive scoped label (adding
 // status/x takes the issue's other status/* labels off), and a close refused
 // while an issue it depends on is open.

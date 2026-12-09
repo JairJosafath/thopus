@@ -29,7 +29,7 @@ import (
 )
 
 // The access of a named account, an Agent outside the cluster's
-// (docs/plans/external-agents.md, decision 7; #306). GitHub invites a
+// (docs/plans/done/external-agents.md, decision 7; #306). GitHub invites a
 // collaborator, who has nothing until the invitation is accepted: until
 // then AccountAccess reads what the account had without it, and the Task
 // that waits on it waits (AccountNotInvited, step 4). The read is the

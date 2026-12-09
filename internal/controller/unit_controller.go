@@ -255,7 +255,7 @@ func (r *UnitReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	status := observe()
 
 	// Scaffolding happens once per place: a move a Problem's round asked
-	// for scaffolds the new place, as any new Unit's (docs/plans/reshape.md).
+	// for scaffolds the new place, as any new Unit's (docs/plans/done/reshape.md).
 	if status.Phase == factoryv1beta1.UnitReady && movedSince(&unit, status) {
 		status.Phase = factoryv1beta1.UnitScaffolding
 		r.condition(&unit, status, factoryv1beta1.ConditionScaffolded, metav1.ConditionFalse,

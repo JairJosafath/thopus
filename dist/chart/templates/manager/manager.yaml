@@ -169,7 +169,7 @@ spec:
         {{- end }}
         # How often a Task whose run is outside the cluster reads its issue's
         # markers when no delivery of the Git host wakes it
-        # (externalAgents.recheck, docs/plans/external-agents.md, decision 10).
+        # (externalAgents.recheck, docs/plans/done/external-agents.md, decision 10).
         - --external-recheck={{ .Values.externalAgents.recheck | default "30s" }}
         {{- if .Values.ui.enabled }}
         - --ui-service-account={{ .Release.Namespace }}/{{ include "thopus.uiName" . }}

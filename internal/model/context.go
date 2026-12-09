@@ -57,7 +57,7 @@ type UnitContext struct {
 }
 
 // ContextReshape is a reshape of its Problem the Unit takes part in: where
-// the code it takes comes from (docs/plans/reshape.md).
+// the code it takes comes from (docs/plans/done/reshape.md).
 type ContextReshape struct {
 	// Kind is ReshapeSplit, ReshapeMerge or ReshapeMove.
 	Kind string

@@ -36,7 +36,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// The operator's outside path (#308; docs/plans/external-agents.md, step 4),
+// The operator's outside path (#308; docs/plans/done/external-agents.md, step 4),
 // on the fake host, with the test posting the outside agent's markers.
 
 // outsideAccount is the external Agent laptop's account on the fake host.
@@ -445,7 +445,7 @@ func mustMarker(body string, err error) string {
 	return body
 }
 
-// #311: a triager outside the cluster (docs/plans/external-agents.md, step
+// #311: a triager outside the cluster (docs/plans/done/external-agents.md, step
 // 7). Its done carries the decision, which the operator reads with the
 // runner's parser (model.ParseTriage) and applies as any triage's; a done
 // with no decision fails the Triage Task as a sandbox triage's does.

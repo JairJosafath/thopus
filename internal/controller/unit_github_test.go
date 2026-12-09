@@ -43,7 +43,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// GitHub as a cluster's Git host (#81, step 8 of docs/plans/github-host.md):
+// GitHub as a cluster's Git host (#81, step 8 of docs/plans/done/github-host.md):
 // a GitProvider of provider github names an organization, here on the
 // suite's fake GitHub, which the real GitHub adapter talks to as
 // cmd/main.go builds it.

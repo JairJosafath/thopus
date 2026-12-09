@@ -95,6 +95,24 @@ the pod could act through it.
 {{- end }}
 
 {{/*
+The model keys the UI takes, write-only (ui/credentials.mjs): ui.credentials
+joined with commas, only with the UI acting as the person signed in (oidc);
+empty otherwise. Each must be a Secret's name.
+*/}}
+{{- define "thopus.uiCredentials" -}}
+{{- if eq (include "thopus.uiActions" .) "oidc" }}
+{{- $names := list }}
+{{- range .Values.ui.credentials | default list }}
+{{- if not (regexMatch "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$" (toString .)) }}
+{{- fail (printf "ui.credentials: %q is not a Secret's name" (toString .)) }}
+{{- end }}
+{{- $names = append $names (toString .) }}
+{{- end }}
+{{- $names | uniq | join "," }}
+{{- end }}
+{{- end }}
+
+{{/*
 A ui.auth.oidc setting, or its default when unset: "" is a setting, so an
 empty prefix stays empty. Takes (list $oidc key default).
 */}}

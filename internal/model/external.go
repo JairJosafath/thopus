@@ -22,7 +22,7 @@ import (
 )
 
 // Spot is where an Agent is named: a Crew's spot, or the role it plays in a
-// Task (docs/plans/external-agents.md, decisions 4 and 5).
+// Task (docs/plans/done/external-agents.md, decisions 4 and 5).
 type Spot string
 
 // Spots. Implementer, SpecWriter and Triager are the ones an external

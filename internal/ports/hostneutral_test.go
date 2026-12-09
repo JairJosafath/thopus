@@ -141,7 +141,8 @@ var giteaAllowlist = map[string]int{
 	"test/chart/catalog_test.go":                        18,
 	"test/chart/chat_test.go":                           1,
 	"test/chart/git_events_test.go":                     27,
-	"test/chart/gitea_address_test.go":                  92, // #121: the chart's Gitea at an address outside the cluster
+	"test/chart/gitea_address_test.go":                  92,  // #121: the chart's Gitea at an address outside the cluster
+	"test/chart/gitea_oidc_test.go":                     122, // #613: the chart's Gitea's single sign-on
 	"test/chart/gitprovider_pool_test.go":               15,
 	"test/chart/gitproviders_test.go":                   3,
 	"test/chart/go_cache_test.go":                       6, // #120: the chart's go runner and its claim
@@ -152,6 +153,7 @@ var giteaAllowlist = map[string]int{
 	"test/chart/sample_webshop_test.go":                 1,
 	"test/chart/verify_release_guide_test.go":           7,
 	"test/chart/verify_release_problem_477_test.go":     20, // #477: the chart's GitProvider gitea, its runner images and the Gitea jobs' logs
+	"test/gitea/oidc_integration_test.go":               49, // #613: a sign-in to a real Gitea through a fake issuer
 	"test/e2e/agents_test.go":                           8,
 	"test/e2e/problem_test.go":                          4,
 	"test/e2e/e2e_suite_test.go":                        10,
