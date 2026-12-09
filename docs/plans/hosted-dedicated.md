@@ -96,7 +96,7 @@ measures (*For the owner*, below).
    - **What the customer's file sets.** The host names, the issuer and
      client, the StorageClass and the Ingress class, the Git host (the
      chart's Gitea by default, or GitHub through `gitProviders` and
-     `gitea.enabled: false`, [github-host.md](github-host.md)) and the
+     `gitea.enabled: false`, [github-host.md](done/github-host.md)) and the
      projects.
    - **No Secret values in either file.** Both name Secrets that exist
      before the install, so the customer's file can sit in Git.
@@ -412,7 +412,7 @@ step:
    the customer has registered the UI's and Gitea's clients at their
    provider and the client secrets are in the cluster. If the Git host is
    GitHub, the GitHub App is installed in the customer's organization
-   ([github-host.md](github-host.md)). The customer sets the model key in
+   ([github-host.md](done/github-host.md)). The customer sets the model key in
    the UI (step 4). The owner holds no account of the customer's and
    registers nothing in the customer's name.
 3. **The cost, measured.** Run a test customer's cluster for a month with
