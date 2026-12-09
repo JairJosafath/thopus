@@ -228,7 +228,9 @@ spec:
               comparison:
                 description: |-
                   comparison says in a sentence what the results show: a variant ahead
-                  only when the intervals don't overlap, else no clear difference.
+                  on approval or a criterion, or faster, cheaper, leaner or with a
+                  smaller first turn for a role, only when the intervals don't overlap
+                  (medians from six finished runs a variant), else no clear difference.
                 maxLength: 1000
                 type: string
               conditions:
@@ -332,6 +334,31 @@ spec:
                           format: int32
                           type: integer
                       type: object
+                    costMilliUSD:
+                      description: |-
+                        costMilliUSD is what its finished Tasks cost, in thousandths of a US
+                        dollar, over those with a cost: the median and its 95% interval.
+                      properties:
+                        high:
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        low:
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        median:
+                          description: median, low and high are the median and its
+                            interval.
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        of:
+                          description: of is how many values it is the median of.
+                          format: int32
+                          minimum: 0
+                          type: integer
+                      type: object
                     criteria:
                       description: criteria are its Scorers' pass rates.
                       items:
@@ -379,23 +406,179 @@ spec:
                       format: int32
                       type: integer
                     meanRounds:
-                      description: |-
-                        meanRounds, medianMinutes and medianCostMilliUSD are over its finished
-                        Tasks.
+                      description: meanRounds is over its finished Tasks.
                       maxLength: 16
                       type: string
                     medianCostMilliUSD:
+                      description: |-
+                        medianCostMilliUSD is costMilliUSD's median; superseded by
+                        costMilliUSD, and kept.
                       format: int64
                       type: integer
                     medianMinutes:
+                      description: medianMinutes is minutes' median; superseded by
+                        minutes, and kept.
                       format: int32
                       type: integer
+                    minutes:
+                      description: |-
+                        minutes is how long its finished Tasks took, from creation to end,
+                        in whole minutes: the median and its 95% interval.
+                      properties:
+                        high:
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        low:
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        median:
+                          description: median, low and high are the median and its
+                            interval.
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        of:
+                          description: of is how many values it is the median of.
+                          format: int32
+                          minimum: 0
+                          type: integer
+                      type: object
                     name:
                       type: string
+                    roles:
+                      description: 'roles are its Tasks'' agent runs by role: implement,
+                        review, verify.'
+                      items:
+                        description: |-
+                          BenchmarkRoleStatus is what a variant's agent runs of one role came to
+                          (docs/plans/done/harness-choice.md, decision 9): the configuration they ran
+                          on, read from the runs, and the role's fixed context and tokens.
+                        properties:
+                          agent:
+                            description: |-
+                              agent, harness, approach and model are what most of the role's runs
+                              ran on, as each run recorded it.
+                            maxLength: 253
+                            type: string
+                          approach:
+                            maxLength: 32
+                            type: string
+                          firstTurnTokens:
+                            description: |-
+                              firstTurnTokens is the median first turn of the runs that reported
+                              one (a run's first main session), with its interval.
+                            properties:
+                              high:
+                                format: int64
+                                minimum: 0
+                                type: integer
+                              low:
+                                format: int64
+                                minimum: 0
+                                type: integer
+                              median:
+                                description: median, low and high are the median and
+                                  its interval.
+                                format: int64
+                                minimum: 0
+                                type: integer
+                              of:
+                                description: of is how many values it is the median
+                                  of.
+                                format: int32
+                                minimum: 0
+                                type: integer
+                            type: object
+                          harness:
+                            maxLength: 32
+                            type: string
+                          model:
+                            maxLength: 100
+                            type: string
+                          overheadTokens:
+                            description: |-
+                              overheadTokens is about how many tokens of the median first turn were
+                              the harness's own: the median of firstTurnTokens less the prompt's
+                              bytes/4, an estimate.
+                            format: int64
+                            minimum: 0
+                            type: integer
+                          role:
+                            description: 'role is the runs'' role: implement, review
+                              or verify.'
+                            maxLength: 32
+                            type: string
+                          runs:
+                            description: runs counts the role's agent runs in the
+                              variant's finished Tasks.
+                            format: int32
+                            minimum: 0
+                            type: integer
+                          tokens:
+                            description: |-
+                              tokens is the median tokens a run, of the runs whose agent reported
+                              them, with its interval.
+                            properties:
+                              high:
+                                format: int64
+                                minimum: 0
+                                type: integer
+                              low:
+                                format: int64
+                                minimum: 0
+                                type: integer
+                              median:
+                                description: median, low and high are the median and
+                                  its interval.
+                                format: int64
+                                minimum: 0
+                                type: integer
+                              of:
+                                description: of is how many values it is the median
+                                  of.
+                                format: int32
+                                minimum: 0
+                                type: integer
+                            type: object
+                        required:
+                        - role
+                        type: object
+                      maxItems: 8
+                      type: array
+                      x-kubernetes-list-map-keys:
+                      - role
+                      x-kubernetes-list-type: map
                     tasks:
                       description: tasks, finished and approved count its Tasks.
                       format: int32
                       type: integer
+                    tokens:
+                      description: |-
+                        tokens is the tokens its finished Tasks' agents used, over the Tasks
+                        whose every run reported them: the median and its 95% interval.
+                      properties:
+                        high:
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        low:
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        median:
+                          description: median, low and high are the median and its
+                            interval.
+                          format: int64
+                          minimum: 0
+                          type: integer
+                        of:
+                          description: of is how many values it is the median of.
+                          format: int32
+                          minimum: 0
+                          type: integer
+                      type: object
                   required:
                   - name
                   type: object
