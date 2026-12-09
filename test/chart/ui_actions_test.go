@@ -85,7 +85,7 @@ func TestUIActionsGrantExactlyTheTable(t *testing.T) {
 		{APIGroups: []string{c4Group}, Resources: []string{"problems", "tasks", "benchmarks"}, Verbs: []string{"create"}},
 		{
 			APIGroups: []string{c4Group},
-			Resources: []string{"problems", "crews", "units", "standards"},
+			Resources: []string{"problems", "crews", "units", "standards", "tasks"},
 			Verbs:     []string{"patch"},
 		},
 	}
