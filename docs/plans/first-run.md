@@ -67,11 +67,14 @@ script itself for each release it checks.
   own Task isn't a change to a Unit; the project namespace is the
   quickstart's own, so any Implement Task there is the Problem's.
 - **The time is measured where a stranger's isn't: GitHub's hosted
-  runner,** two CPUs and 7 GB, below README's 4 CPUs and 8 GiB. The job runs
+  runner,** today 4 CPUs and 15 GiB (the job summary names what it had).
+  The job runs
   on the literal `ubuntu-latest`, an exception in
   `hack/check-workflows.sh` like Scorecard's: on a device the number would
   be the device's. Freeing the runner's preinstalled SDKs is outside the
-  clock; downloading `kind`, `kubectl` and `helm` is inside it.
+  clock; downloading `kind` and `helm` is inside it. The runner's `kubectl`
+  is in `/usr/bin`, which can't leave `PATH`, so the script uses it and the
+  job says so in a warning: its download, a few seconds, isn't in the number.
 - **One node gets the runners' requests Verify Release gives a hosted
   runner.** The first timed run planned in 2m50s, then sat 30 minutes with
   the stand-in's change in `Checking`: a go CI job's pod was `Pending` on the
@@ -98,7 +101,11 @@ script itself for each release it checks.
 - `hack/check-workflows_test.sh`: `quickstart.yml` alone may run on the
   literal hosted runner.
 - The Quickstart workflow's run on this plan's pull request reached a
-  merged change, and README states its time and links it.
+  merged change, and README states its time and links it: **3m53s**,
+  [run 48406822181](https://github.com/JairJosafath/thopus/actions/runs/48406822181)
+  (cluster 45 s, chart 145 s, plan 186 s, merge 233 s, thopus 0.33.1). The
+  run before it, without the runners' requests, planned in 170 s and never
+  merged (run 48399984585).
 - Verify Release has the quickstart job; the next minor's run shows it.
 - Step 4 is marked in [open-and-hosted.md](open-and-hosted.md).
 
