@@ -670,15 +670,20 @@ jobs:
           user=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.username}' | base64 -d)
           pass=$($KUBECTL -n gitea get secret gitea-admin -o jsonpath='{.data.password}' | base64 -d)
           echo "::add-mask::$pass"
-          curl -fsS -u "$user:$pass" "http://localhost:$GITEA_PORT/api/v1/repos/webshop/$unit/releases/tags/$tag" \
+          # The Crew's tag is the Unit's view of it: since #500 the Unit is in
+          # a folder of the Problem's repository, and Gitea's tag and release
+          # are <folder>/$tag (#538); hack/unit-release.sh names them.
+          release=$($KUBECTL -n webshop get "${UNIT_KIND:-unit}" "$unit" -o json | hack/unit-release.sh "$tag")
+          echo "The release: $release"
+          curl -fsS -u "$user:$pass" "http://localhost:$GITEA_PORT/api/v1/$release" \
             >"$RUNNER_TEMP/problem-release.json"
           files=$(jq -r '.assets[].name' "$RUNNER_TEMP/problem-release.json")
           echo "$files"
           if ! grep -qx SHA256SUMS <<<"$files" || [ "$(wc -l <<<"$files")" -lt 2 ]; then
-            echo "::error::The Gitea release $tag of webshop/$unit has no binaries and SHA256SUMS"
+            echo "::error::The Gitea release $release of Unit $unit has no binaries and SHA256SUMS"
             exit 1
           fi
-          report "Problem stand-in-demo released $unit $tag on Gitea, with $(wc -l <<<"$files") files" \
+          report "Problem stand-in-demo released $unit $tag on Gitea ($release), with $(wc -l <<<"$files") files" \
             "($(paste -sd ' ' <<<"$files"))."
 
       # The drain above ended: its node was drained under a running Task, the

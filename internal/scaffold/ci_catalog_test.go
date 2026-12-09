@@ -188,8 +188,8 @@ func TestCatalogEntriesShipGitHubActions300(t *testing.T) {
 			workflow: ".github/workflows/release.yaml",
 			jobs:     map[string]string{"release": images.Go},
 			says: map[string][]string{"release": {
-				`make dist VERSION="$TAG"`, `find dist -maxdepth 1 -type f ! -name '.*'`,
-				`$API/releases/tags/$TAG`, `"$upload?name=$name"`,
+				`make dist VERSION="$TAG"`, `find "$dist" -maxdepth 1 -type f ! -name '.*'`,
+				`$API/releases/tags/$(jq -rn --arg t "$TAG" '$t | @uri')`, `"$upload?name=$name"`,
 			}},
 			tagged: true,
 			guides: []string{"RELEASING.md"},

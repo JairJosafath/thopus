@@ -233,7 +233,11 @@ repository's root has it to itself.
   push touch, all of them for a path at the root or a delivery that lists
   none; each host's push delivery lists them. A Deployment's CI workflow
   is the root's, as the Deployment is the repository's: k8s-manifests'
-  one image workflow builds the folder a `<path>/v*` tag names (v1.14.0).
+  one image workflow builds the folder a `<path>/v*` tag names (v1.14.0),
+  and gitea-release's release workflow runs `make dist` there and attaches
+  that folder's `dist/` to the release of `<path>/v*` (v1.15.0; a release
+  that builds an image still releases from the root). The stand-in agent
+  keeps to the fence too: its `STAND-IN.md` is in the Unit's folder (#538).
 - **The planner** may give a new Unit a `place` in `plan/model.yaml`; a
   round never changes an existing Unit's.
 

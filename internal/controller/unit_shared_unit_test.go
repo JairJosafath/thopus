@@ -126,5 +126,32 @@ func TestUnitViewOfASharedRepository270(t *testing.T) {
 	}
 }
 
+// #538: a Crew of a Unit in a folder reads its release's runs by the tag as
+// it sees it, v0.1.0, and finds those the push of stand-in-demo/v0.1.0
+// started. Without the view's TagRuns it asked for refs/tags/v0.1.0, found
+// none, and status.lastRelease.run never ended, as Verify Release's Problem
+// without a token would have.
+func TestUnitViewReadsTheRunsOfItsTag538(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	const owner = "webshop"
+	host := portsfake.New()
+	p := host.For(ports.Config{URL: "http://forge.test", Owner: owner})
+	repo := p.Repository("stand-in-demo")
+	run := ports.WorkflowRun{ID: 7, Workflow: "release.yaml", Status: "completed", Conclusion: "success"}
+	host.SetRuns(owner, "stand-in-demo", "stand-in-demo/v0.1.0", "abc", run)
+	host.SetRuns(owner, "stand-in-demo", "v0.1.0", "abc", ports.WorkflowRun{ID: 8, Workflow: "someone-else.yaml"})
+	unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta(owner, "stand-in-demo"), Spec: factoryv1beta1.UnitSpec{
+		Place: &factoryv1beta1.UnitPlace{Repository: "stand-in-demo", Path: "stand-in-demo"}}}
+	got, err := forUnit(p, unit).TagRuns(ctx, repo, "v0.1.0", "abc")
+	if err != nil || len(got) != 1 || got[0].ID != run.ID {
+		t.Errorf("TagRuns(v0.1.0) = %+v, %v; want the run of stand-in-demo/v0.1.0", got, err)
+	}
+	root := &factoryv1beta1.Unit{ObjectMeta: objectMeta(owner, "solo")}
+	if got, _ := forUnit(p, root).TagRuns(ctx, repo, "v0.1.0", "abc"); len(got) != 1 || got[0].ID != 8 {
+		t.Errorf("a Unit at the root reads v0.1.0's runs: %+v", got)
+	}
+}
+
 // modelIssueLabels are the factory's issue labels.
 func modelIssueLabels() []ports.Label { return issueLabels() }

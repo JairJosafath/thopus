@@ -24,11 +24,11 @@ case "$*" in
   "-n gitea patch deployment gitea"*) echo patched >"$T/patched" ;;
   "-n gitea get pods -l app.kubernetes.io/name=gitea"*) [ -f "$T/patched" ] || [ -n "$UNPINNED" ] && cat "$T/gitea-node" ;;
   "get nodes -l node-role.kubernetes.io/control-plane"*) printf 'kind-control-plane' ;;
-  *"agent-sandbox=true --field-selector=status.phase=Running"*) cat "$T/sandbox" 2>/dev/null ;;
+  *"agent-sandbox=true,factory.thopus.io/unit --field-selector=status.phase=Running"*) cat "$T/sandbox" 2>/dev/null ;;
   *"agent-sandbox=true --no-headers"*) cat "$T/pods" 2>/dev/null ;;
   *"ci-runner=true --no-headers"*) ;;
   *"get tasks.factory.thopus.io"*) cat "$T/task.json" ;;
-  drain*) echo "node/$2 drained" ;;
+  drain*) [ -n "$DRAIN_FAILS" ] && { echo "error: unable to drain node \"$2\""; exit 1; }; echo "node/$2 drained" ;;
   uncordon*) echo "node/$2 uncordoned" ;;
 esac
 EOF
@@ -62,6 +62,18 @@ check "it drains the sandbox's node" "$(grep -c '^drain kind-worker2 ' "$T/calls
 check "it uncordons it" "$(grep -c '^uncordon kind-worker2' "$T/calls")" 1
 grep -q "Task webshop/stand-in-demo-1 after the drain: reruns 1, resumes 0, Progressing reason Interrupted." "$T/out"
 check "the evidence names the Task's counts" "$?" 0
+
+# #538: a Unit's Task's sandbox, not the planner's, which ends in seconds;
+# the CI runner pods stay, their record finalizer outlasting the drain; and a
+# drain that fails still reads the Task.
+check "it looks for a Unit's Task's sandbox (#538)" \
+  "$(grep -c 'agent-sandbox=true,factory.thopus.io/unit ' "$T/calls")" 1
+check "it leaves the CI runner pods be (#538)" \
+  "$(grep -c "^drain kind-worker2 .*--pod-selector=factory.thopus.io/ci-runner!=true" "$T/calls")" 1
+rm -f "$T/calls"
+DRAIN_FAILS=1 "$SCRIPT" drain-under-task "$T/out" >/dev/null 2>&1
+check "a drain that fails still reads the Task (#538)" "$?" 0
+check "and keeps the drain's error in the evidence" "$(grep -c 'unable to drain' "$T/out")" 1
 
 echo '{"status":{"resumes":2}}' >"$T/task.json"
 "$SCRIPT" drain-under-task "$T/out" >/dev/null
