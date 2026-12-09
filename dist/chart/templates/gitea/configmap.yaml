@@ -30,6 +30,15 @@ data:
     "GITEA__log__LEVEL" "Warn"
     "GITEA__actions__ENABLED" "true" }}
   {{- $env = merge $env (include "thopus.giteaDatabase" . | fromJson) }}
+  {{- if include "thopus.giteaOIDC" . }}
+  {{- /* Sign-up through the OpenID Connect sign-in only, on first sign-in (#613). */}}
+  {{- $env = mergeOverwrite $env (dict
+    "GITEA__service__DISABLE_REGISTRATION" "false"
+    "GITEA__service__ALLOW_ONLY_EXTERNAL_REGISTRATION" "true"
+    "GITEA__service__SHOW_REGISTRATION_BUTTON" "false"
+    "GITEA__oauth2_client__ENABLE_AUTO_REGISTRATION" "true"
+    "GITEA__oauth2_client__USERNAME" "email") }}
+  {{- end }}
   {{- if .Values.gitEvents.enabled }}
   {{- /* Webhooks reach the operator's receiver and no other host (docs/plans/done/git-events.md, decision 10). */}}
   {{- $_ := set $env "GITEA__webhook__ALLOWED_HOST_LIST" (include "thopus.gitEventsHost" .) }}
@@ -37,4 +46,20 @@ data:
   {{- range $k, $v := mergeOverwrite $env (.Values.gitea.config | default dict) }}
   {{ $k }}: {{ $v | toString | quote }}
   {{- end }}
+{{- if include "thopus.giteaOIDC" . }}
+---
+# Gitea's OpenID Connect sign-in step (gitea.auth.oidc, #613), which the
+# setup container runs with Gitea's CLI on every start: Gitea has no API for
+# sign-in sources. hack/gitea-local.sh oidc runs the same file in tests.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gitea-oidc
+  namespace: {{ $ns }}
+  labels:
+    {{- include "thopus.giteaLabels" (dict "name" "gitea" "context" .) | nindent 4 }}
+data:
+  gitea-oidc.sh: |
+    {{- .Files.Get "files/gitea-oidc.sh" | nindent 4 }}
+{{- end }}
 {{- end }}

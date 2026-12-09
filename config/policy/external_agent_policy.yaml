@@ -1,5 +1,5 @@
 # A person registers an external Agent, as themselves
-# (docs/plans/external-agents.md, decision 9). An external Agent hands the
+# (docs/plans/done/external-agents.md, decision 9). An external Agent hands the
 # factory's work to an account the factory does not run, so only a person
 # says which account that is:
 # - a write that sets or changes an Agent's spec.external must not come from

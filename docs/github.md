@@ -6,7 +6,7 @@ Unit as a repository of your organization on github.com (or a GitHub
 Enterprise Server), a Crew takes a labelled issue there to a merged pull
 request, and CI is GitHub Actions. This page sets it up and builds the first
 app of [getting started](getting-started.md) on it. The decisions behind it
-are in [the plan](plans/github-host.md).
+are in [the plan](plans/done/github-host.md).
 
 Two identities act on your organization, each for its own reason:
 
@@ -232,4 +232,4 @@ change. A person runs the same suites against a real test organization
 and this page's path, the first app to a merged pull request, in
 [#362](https://github.com/JairJosafath/thopus/issues/362). Until that run,
 what the fake encodes of GitHub is GitHub's documentation, with the links in
-[the plan](plans/github-host.md), and not GitHub's own answers.
+[the plan](plans/done/github-host.md), and not GitHub's own answers.

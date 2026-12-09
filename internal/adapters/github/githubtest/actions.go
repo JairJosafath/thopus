@@ -24,7 +24,7 @@ import (
 	"time"
 )
 
-// The fake's GitHub Actions, step 5 of docs/plans/github-host.md (#78): the
+// The fake's GitHub Actions, step 5 of docs/plans/done/github-host.md (#78): the
 // runs and jobs a test says ran, as GitHub lists them. Nothing runs here.
 //
 //	GET  /repos/{o}/{r}/actions/runs?head_sha=&event=&branch=   the runs, newest first; branch is a tag's name for

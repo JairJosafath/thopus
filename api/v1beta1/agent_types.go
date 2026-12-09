@@ -53,7 +53,7 @@ type AgentSpec struct {
 	// codex (OpenAI's Codex CLI, headless; experimental: built from its documentation,
 	// no recorded run yet) or stand-in (a scripted change, review and plan from the
 	// catalog, for tests and demos). external is an agent the factory does not run, which works as
-	// its own account on the Git host (docs/plans/external-agents.md); spec.external
+	// its own account on the Git host (docs/plans/done/external-agents.md); spec.external
 	// says which. It can't change to or from external.
 	// +kubebuilder:validation:Enum=claude-code;stand-in;codex;external
 	// +kubebuilder:default=claude-code
@@ -164,7 +164,7 @@ type AgentSpec struct {
 }
 
 // AgentExternal is how an agent outside the cluster fills a Crew's spot
-// (docs/plans/external-agents.md, decisions 5, 7, 9 and 10).
+// (docs/plans/done/external-agents.md, decisions 5, 7, 9 and 10).
 type AgentExternal struct {
 	// account is the agent's own login on the Unit's Git host, one that does
 	// not administer the repository. The factory gives it write access to the

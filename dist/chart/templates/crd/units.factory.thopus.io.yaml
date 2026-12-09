@@ -1003,7 +1003,7 @@ spec:
                 description: |-
                   outsideAccounts are the Git accounts of the external Agents its Crews
                   name, each with the write access the operator gave it on the
-                  repository, waits for, or refused (docs/plans/external-agents.md,
+                  repository, waits for, or refused (docs/plans/done/external-agents.md,
                   decisions 7 and 13). The Unit's reconciler alone writes it: an
                   account is listed before its access is given and dropped after it is
                   taken away, and the Unit holds a finalizer while one it gave is

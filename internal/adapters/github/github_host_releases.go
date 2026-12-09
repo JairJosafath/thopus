@@ -31,7 +31,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// Releases and a tag's source on GitHub, step 2 of docs/plans/github-host.md
+// Releases and a tag's source on GitHub, step 2 of docs/plans/done/github-host.md
 // (#75).
 
 type ghRelease struct {
