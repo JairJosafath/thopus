@@ -251,7 +251,7 @@ func (r *ProblemReconciler) tend(ctx context.Context, problem *factoryv1beta1.Pr
 	// A request waiting in Ask is a door, whatever the autopilot says, and so
 	// are Standard files waiting on the person: no mode takes them.
 	att = model.WithNeedsYou(att, waitingRequests(problem))
-	// A reshape waiting for the person's yes too (docs/plans/reshape.md).
+	// A reshape waiting for the person's yes too (docs/plans/done/reshape.md).
 	att = model.WithNeedsYou(att, model.ReshapesNeedYou(modelReshapes(status)))
 	behind, err := r.standardBehind(ctx, problem)
 	if err != nil {

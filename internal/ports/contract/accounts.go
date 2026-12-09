@@ -25,7 +25,7 @@ import (
 )
 
 // AccountsEnv does on the host what the GitHost suite's subtests of a named
-// account's access (#306, docs/plans/external-agents.md, decision 7) need
+// account's access (#306, docs/plans/done/external-agents.md, decision 7) need
 // done by someone other than the operator.
 type AccountsEnv struct {
 	// Add makes a fresh account, its login starting with prefix, that has no

@@ -34,7 +34,7 @@ import (
 )
 
 // The fake's GitHub Apps, and what a token may do, step 4 of
-// docs/plans/github-host.md (#77). Each call answers as GitHub documents it:
+// docs/plans/done/github-host.md (#77). Each call answers as GitHub documents it:
 //
 //	GET    /repos/{o}/{r}/installation             the App's installation on a repository's account; 404 without one
 //	GET    /orgs/{org}/installation                the same, by organization

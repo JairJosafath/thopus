@@ -207,7 +207,7 @@ func main() {
 			"applied with it is there; 0 scaffolds at once (#43).")
 	flag.DurationVar(&externalRecheck, "external-recheck", 30*time.Second,
 		"How often a Task whose run is outside the cluster reads its issue's markers when no delivery of the "+
-			"Git host wakes it (docs/plans/external-agents.md, decision 10).")
+			"Git host wakes it (docs/plans/done/external-agents.md, decision 10).")
 	flag.DurationVar(&sessionStaleAfter, "session-stale-after", model.DefaultStaleAfter,
 		"How long a Session may go without a heartbeat before it is marked Stale.")
 	flag.StringVar(&sessionFeature, "session-feature", features.SessionFeatureLocal,

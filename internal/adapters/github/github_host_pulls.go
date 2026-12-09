@@ -28,7 +28,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// Pull requests on GitHub, step 2 of docs/plans/github-host.md (#75).
+// Pull requests on GitHub, step 2 of docs/plans/done/github-host.md (#75).
 
 // ghPull is a pull request as GitHub gives it.
 type ghPull struct {
@@ -196,7 +196,7 @@ func (h *host) CommentPullRequest(ctx context.Context, repo ports.Repository, nu
 // and no host setting holds a branch's protected paths, so the rule
 // ProtectBranch kept is checked here, before the merge: no file of the pull
 // request is under a protected path, and every status pattern has a check on
-// headSHA that passed (docs/plans/github-host.md, "What step 2 found").
+// headSHA that passed (docs/plans/done/github-host.md, "What step 2 found").
 func (h *host) MergePullRequest(ctx context.Context, repo ports.Repository, number int, headSHA, title,
 	message string) error {
 	return h.merge(ctx, repo, number, headSHA, title, message, false)

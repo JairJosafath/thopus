@@ -96,7 +96,7 @@ const (
 	EnvUnitPath = "THOPUS_UNIT_PATH"
 	// EnvMovedFrom is the folder a move a Problem's round asked for took
 	// the Unit from, in the same repository: its agents may change it too,
-	// to take the code out once it is copied (docs/plans/reshape.md).
+	// to take the code out once it is copied (docs/plans/done/reshape.md).
 	EnvMovedFrom = "THOPUS_MOVED_FROM"
 	// EnvAllowedPaths lists the protected paths an approved Standard change lets
 	// this Task change, comma-separated.

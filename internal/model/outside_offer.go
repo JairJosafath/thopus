@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-// An operator's offer to an outside agent (#310; docs/plans/external-agents.md,
+// An operator's offer to an outside agent (#310; docs/plans/done/external-agents.md,
 // decision 14). The operator schedules and an outside agent only answers:
 // thopus, told the operator's login, counts an offer only from it, and only
 // one whose marker line names the agent's own account. The offer's line
@@ -42,7 +42,7 @@ const (
 )
 
 // The bounds of an external Agent's lease and grace, in minutes
-// (docs/plans/external-agents.md, decision 10).
+// (docs/plans/done/external-agents.md, decision 10).
 const (
 	OutsideLeaseMin = 10
 	OutsideLeaseMax = 1440

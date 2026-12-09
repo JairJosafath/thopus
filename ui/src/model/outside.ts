@@ -1,4 +1,4 @@
-// An outside spot (docs/plans/external-agents.md, step 8 of #260): an Agent
+// An outside spot (docs/plans/done/external-agents.md, step 8 of #260): an Agent
 // whose harness is external runs outside the cluster, on its own account on
 // the Git host, and loses six things the sandbox gives. The UI marks such an
 // Agent wherever it names one, says on the Crew's page what its OutsideAgents
