@@ -117,3 +117,53 @@ imagePullSecrets:
   {{- toYaml . | nindent 2 }}
 {{- end }}
 {{- end }}
+
+{{/*
+gitea.auth.oidc with its defaults, as JSON, or nothing when unset (#613):
+refused without issuerURL, clientID, existingSecret or gitea.externalURL,
+naming the value, or with an issuer that isn't https.
+*/}}
+{{- define "thopus.giteaOIDC" -}}
+{{- $oidc := dig "auth" "oidc" nil .Values.gitea }}
+{{- if kindIs "map" $oidc }}
+{{- range list "issuerURL" "clientID" "existingSecret" }}
+{{- if not (get $oidc .) }}
+{{- fail (printf "gitea.auth.oidc.%s is required: Gitea signs people in with it" .) }}
+{{- end }}
+{{- end }}
+{{- if not (hasPrefix "https://" $oidc.issuerURL) }}
+{{- fail "gitea.auth.oidc.issuerURL must be https: Gitea reads the issuer's discovery and keys from it" }}
+{{- end }}
+{{- if not (include "thopus.giteaExternalURL" .) }}
+{{- fail "gitea.auth.oidc needs gitea.externalURL: the issuer sends people's browsers back to Gitea there" }}
+{{- end }}
+{{- $name := $oidc.name | default "sso" }}
+{{- if not (regexMatch "^[A-Za-z0-9._-]+$" $name) }}
+{{- fail (printf "gitea.auth.oidc.name %q must be letters, digits, '.', '_' or '-': it is part of the redirect URL" $name) }}
+{{- end }}
+{{- $map := $oidc.groupTeamMap | default dict }}
+{{- if not (kindIs "map" $map) }}
+{{- fail "gitea.auth.oidc.groupTeamMap must be {group: {organization: [team, ...]}}" }}
+{{- end }}
+{{- range $group, $orgs := $map }}
+{{- if not (kindIs "map" $orgs) }}
+{{- fail (printf "gitea.auth.oidc.groupTeamMap.%s must be {organization: [team, ...]}" $group) }}
+{{- end }}
+{{- range $org, $teams := $orgs }}
+{{- if not (kindIs "slice" $teams) }}
+{{- fail (printf "gitea.auth.oidc.groupTeamMap.%s.%s must be a list of teams" $group $org) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- dict
+  "name" $name
+  "issuerURL" ($oidc.issuerURL | trimSuffix "/")
+  "clientID" $oidc.clientID
+  "existingSecret" $oidc.existingSecret
+  "existingSecretKey" ($oidc.existingSecretKey | default "client-secret")
+  "scopes" ($oidc.scopes | default (list "openid" "email" "profile"))
+  "groupsClaim" ($oidc.groupsClaim | default "groups")
+  "groupTeamMap" $map
+  "adminGroup" ($oidc.adminGroup | default "") | toJson }}
+{{- end }}
+{{- end }}

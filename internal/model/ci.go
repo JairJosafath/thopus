@@ -141,7 +141,7 @@ const (
 )
 
 // CIGitHubActions names GitHub Actions, the CI system of a GitHub host
-// (docs/plans/github-host.md, step 5).
+// (docs/plans/done/github-host.md, step 5).
 const CIGitHubActions = "githubActions"
 
 // CIGitLabCI names GitLab CI/CD, the CI system of a GitLab host

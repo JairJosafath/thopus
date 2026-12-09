@@ -96,7 +96,7 @@ measures (*For the owner*, below).
    - **What the customer's file sets.** The host names, the issuer and
      client, the StorageClass and the Ingress class, the Git host (the
      chart's Gitea by default, or GitHub through `gitProviders` and
-     `gitea.enabled: false`, [github-host.md](github-host.md)) and the
+     `gitea.enabled: false`, [github-host.md](done/github-host.md)) and the
      projects.
    - **No Secret values in either file.** Both name Secrets that exist
      before the install, so the customer's file can sit in Git.
@@ -192,12 +192,24 @@ measures (*For the owner*, below).
      6). Without this, the key travels to the owner by mail or chat and the
      owner types it into the cluster, and every rotation is a ticket. This
      way it never passes through the owner's hands.
-   - **How.** A UI action, made as the signed-in person, replaces the data
-     of the Secrets the chart lists in `ui.credentials` (by default
-     `claude-credentials`). The chart makes each one empty and binds `update`
-     on those names only, in ClusterRole `thopus-ui-credentials`, to
-     `ui.auth.oidc.credentialGroups`. RBAC can narrow `update` by name but
-     not `create`, so the Secret exists before the UI writes it.
+   - **How.** A UI action, made as the signed-in person, sets one key of
+     the Secrets the chart lists in `ui.credentials` (by default
+     `claude-credentials`) with a JSON merge patch. ClusterRole
+     `thopus-ui-credentials` grants `patch` on those names only, bound with a
+     RoleBinding in the release namespace to `ui.auth.oidc.credentialGroups`.
+     RBAC can narrow `patch` by name but not `create`, so the Secret exists
+     before the person writes it: the UI's ServiceAccount makes it, empty.
+   - **As built (#614), and why it differs from the first draft.** `patch`,
+     not `update`: an update sends the whole Secret, so without reading it
+     the UI would wipe its other keys (an OpenAI key beside the Claude
+     token). The UI makes the empty Secret, not the chart: a Secret the
+     chart rendered would clash with one an install already made with
+     `kubectl` (Helm refuses to adopt it), and Helm, Argo CD and Flux would
+     own and could reset what a person wrote (the `secrets` skill: the pod
+     that needs a Secret makes it). A RoleBinding, not a ClusterRoleBinding,
+     so a project's Secret of the same name stays out of reach. To show
+     whether and when a key is set without reading it, the UI asks the API
+     for the Secret's metadata only and reads `managedFields`.
    - **What it never does.** The UI never reads a Secret back: it shows
      only whether a key is set and when.
    - **The proxy.** The model proxy already answers 503 while the Secret
@@ -275,9 +287,19 @@ step needs a cluster or an account; the tiers are those of
      - the check at the end fails when a GitProvider isn't `Ready`.
    - **Done when.** `install.sh -f customer.example.yaml --version X.Y.Z
      --dry-run` prints the whole install. The tests show each refusal.
-3. **#613: Single sign-on for Gitea, and one issuer for the UI and Gitea.**
-   Needs step 1 for the profile's lines only; the chart part can start at
-   once.
+3. **#613: Single sign-on for Gitea, and one issuer for the UI and Gitea.
+   (done)** Needs step 1 for the profile's lines only; the chart part can
+   start at once.
+   - **Built.** Gitea has no API for sign-in sources, so the chart's Gitea
+     pod adds or updates the sign-in with Gitea's CLI in its setup container
+     on every start (`dist/chart/files/gitea-oidc.sh`, which
+     `hack/gitea-local.sh oidc` runs in the tests); the seed Job makes the
+     teams `groupTeamMap` names, since Gitea only puts people in teams that
+     exist. The values add `name` (the redirect URL's part, `sso`) and
+     `existingSecretKey` to the issue's list. A first start refuses an
+     issuer that doesn't answer; later starts keep the last settings, so an
+     issuer's outage never stops the Git host. The profile's and the
+     dedicated page's lines follow #611, which makes them.
    - **What.** Decision 4: `gitea.auth.oidc` (`issuerURL`, `clientID`,
      `existingSecret`, `scopes`, `groupsClaim`, `groupTeamMap`,
      `adminGroup`). The seed adds or updates the sign-in, signs a person up
@@ -301,12 +323,12 @@ step needs a cluster or an account; the tiers are those of
        - Password sign-up is refused.
    - **Done when.** A person of the customer's provider signs in to the UI
      and to Gitea with one account, against the fake issuer in the tests.
-4. **#614: The model key from the UI, write-only.** Needs nothing.
+4. **#614: The model key from the UI, write-only.** Needs nothing. **Done.**
    - **What.** Decision 8: `ui.credentials` (default
      `[claude-credentials]`, off unless `ui.auth.oidc` and
-     `ui.credentials` are set), the empty Secrets the chart makes, and
-     ClusterRole `thopus-ui-credentials` with `update` on those names. It
-     is bound to `ui.auth.oidc.credentialGroups`. A settings page shows
+     `ui.credentials` are set), the empty Secrets the UI makes, and
+     ClusterRole `thopus-ui-credentials` with `patch` on those names. It
+     is bound in the release namespace to `ui.auth.oidc.credentialGroups`. A settings page shows
      each key as set or not set, and when it was set, and takes a new one.
    - **Where.** `ui/` (server and page), the chart's UI templates,
      [operations.md](../getting-started/operations.md), and
@@ -316,7 +338,7 @@ step needs a cluster or an account; the tiers are those of
        Secret's data, a write is made impersonated, and a person outside
        the groups is refused.
      - Tier 1: the chart's role names only the listed Secrets and only
-       `update`.
+       `patch` (decision 8, *As built*).
      - Tier 4: the generated role grants nothing more; a role naming the
        `secrets` resource is the one the test allows.
      - The model proxy answers 503 on the empty Secret and serves once it
@@ -419,7 +441,7 @@ step:
    the customer has registered the UI's and Gitea's clients at their
    provider and the client secrets are in the cluster. If the Git host is
    GitHub, the GitHub App is installed in the customer's organization
-   ([github-host.md](github-host.md)). The customer sets the model key in
+   ([github-host.md](done/github-host.md)). The customer sets the model key in
    the UI (step 4). The owner holds no account of the customer's and
    registers nothing in the customer's name.
 3. **The cost, measured.** Run a test customer's cluster for a month with

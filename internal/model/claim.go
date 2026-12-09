@@ -33,7 +33,7 @@ import (
 // and never edited, ordered by the host's creation stamp and then its ID:
 // every time compared is the host's, never a session's clock.
 
-// The marker kinds of a run (docs/plans/external-agents.md, decision 3). offer and ended are the
+// The marker kinds of a run (docs/plans/done/external-agents.md, decision 3). offer and ended are the
 // engine's; the rest are a session's.
 const (
 	// MarkerOffer is the engine's: the work is offered on the Task's branch.

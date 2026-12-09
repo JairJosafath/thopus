@@ -1,6 +1,6 @@
 # An Agent the factory does not run: a teammate's own Claude Code, working
 # orders-api's issues as its own account on the Git host
-# (docs/plans/external-agents.md). It has no image, model, credentials,
+# (docs/plans/done/external-agents.md). It has no image, model, credentials,
 # resources or env, and may stand only as an implementer, a spec writer or a
 # triager: a Crew that names it as its reviewer or verifier stops,
 # ExternalNotAllowed. The operator gives jane-agent write access to the

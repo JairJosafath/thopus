@@ -72,7 +72,7 @@ func writeAs(writer client.Client, obj client.Object, mutate func()) error {
 }
 
 // #309: config/policy/external_agent_policy.yaml, decision 9 of
-// docs/plans/external-agents.md. A person registers an external Agent, as
+// docs/plans/done/external-agents.md. A person registers an external Agent, as
 // themselves; a write that leaves spec.external as it was is anyone's.
 var _ = Describe("Who registers an external Agent", func() {
 	var ns string

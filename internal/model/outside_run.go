@@ -21,13 +21,13 @@ import (
 	"strings"
 )
 
-// The operator's outside path (#308; docs/plans/external-agents.md, step 4):
+// The operator's outside path (#308; docs/plans/done/external-agents.md, step 4):
 // a Crew spot an external Agent fills is offered on the Task's issue, its
 // account given write access to the Unit's repository while a Crew
 // names it, and every run said to lose what the sandbox gives.
 
 // The reason words of what an outside spot loses, each a row of
-// docs/plans/external-agents.md's loss table.
+// docs/plans/done/external-agents.md's loss table.
 const (
 	LossNoFence            = "NoFence"
 	LossOwnModelCredential = "OwnModelCredential" //nolint:gosec // a reason word

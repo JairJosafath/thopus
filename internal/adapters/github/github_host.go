@@ -33,7 +33,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/scaffold"
 )
 
-// The GitHub side of the GitHost port (docs/plans/github-host.md). Step 1
+// The GitHub side of the GitHost port (docs/plans/done/github-host.md). Step 1
 // (#74) is here: repositories, files, branches and tags. Step 2 (#75) is the
 // rest of the port: pull requests, reviews and merges in
 // github_host_pulls.go, branch and tag rules in github_host_rules.go,

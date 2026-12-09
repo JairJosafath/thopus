@@ -342,7 +342,7 @@ type GitProviderStatus struct {
 	// host, the one its credential is of: the author of the comments it
 	// posts, such as the offers an Agent outside the cluster answers, which
 	// that agent's client tells from a look-alike by it
-	// (docs/plans/external-agents.md, decision 7). Empty until the host has
+	// (docs/plans/done/external-agents.md, decision 7). Empty until the host has
 	// been asked; a failed read leaves the last one.
 	// +kubebuilder:validation:MaxLength=255
 	// +optional

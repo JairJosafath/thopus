@@ -34,7 +34,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// The operator's outside path (#308; docs/plans/external-agents.md, step 4).
+// The operator's outside path (#308; docs/plans/done/external-agents.md, step 4).
 // An implementer's or a spec writer's turn whose Agent is external is no
 // Sandbox: the operator makes the Task's branch, posts an offer on the
 // Task's issue (model.OutsideTurnMarker, then method.OutsideWorkOrder), and

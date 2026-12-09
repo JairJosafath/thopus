@@ -31,7 +31,7 @@ import (
 // noJobRunners is why the CI contract's JobRunners subtests don't run on
 // GitHub.
 const noJobRunners = "a project's own runners are optional on GitHub, whose hosted runners take the jobs; a pool of " +
-	"just-in-time runners is a later step (docs/plans/github-host.md, decision 3)"
+	"just-in-time runners is a later step (docs/plans/done/github-host.md, decision 3)"
 
 // TestCIContract covers #78: the GitHub adapter passes the CI contract
 // against the fake GitHub, but for the runners a project registers for one

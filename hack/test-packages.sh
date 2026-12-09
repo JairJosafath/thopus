@@ -88,12 +88,13 @@ say() { echo "make test: $*" >&2; }
 # mapping, and test/e2e/standin the e2e fixtures. internal/scaffold's read
 # the Go toolchain image's Dockerfile, whose versions the Go Standards name,
 # and the Makefile's golangci-lint pin
-# (#278).
+# (#278). test/gitea's run the seed and, through hack/gitea-local.sh, the
+# chart's Gitea sign-in step against a local Gitea (#613).
 declare -A readers=(
-  [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/model internal/modelfacts internal/scaffold test/chart"
+  [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/model internal/modelfacts internal/scaffold test/chart test/gitea"
   [config]="internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
   [api]="internal/scaffold"
-  [dist]="internal/model internal/scaffold test/chart"
+  [dist]="internal/model internal/scaffold test/chart test/gitea"
   [test/crds]="internal/controller internal/adapters/argocd"
   [test/e2e/testdata]="test/e2e/standin"
   [internal/adapters/cloudformation/testdata]="internal/model"
@@ -110,7 +111,8 @@ declare -A readers=(
   [docs/getting-started.md]="test/chart"
   [docs/getting-started]="test/chart"
   [deploy/dedicated]="test/chart"
-  [hack/seed]="test/chart"
+  [hack/seed]="test/chart test/gitea"
+  [hack/gitea-local.sh]="test/gitea"
   [hack/drop-kind.sh]="test/chart"
   [hack/stuck-pods.sh]="test/chart"
   [hack/gitea-job-logs.sh]="test/chart"

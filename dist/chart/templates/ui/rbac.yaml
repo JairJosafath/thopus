@@ -10,7 +10,8 @@ metadata:
 # The same access as config/ui/rbac.yaml: reading the story, the Sessions, the
 # catalog, the factory's work, the Chats and the test environments in every namespace, and for the health view
 # nodes and their metrics, and pods and theirs where the factory runs. The
-# writes are below, by ui.actions.enabled. No status subresources, no Secrets.
+# writes are below, by ui.actions.enabled. No status subresources, and no
+# Secrets but the model keys' (ui.credentials, at the end).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -246,6 +247,89 @@ subjects:
   kind: Group
   name: {{ printf "%s%s" $prefix . | quote }}
 {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- with include "thopus.uiCredentials" . }}
+{{- $names := splitList "," . }}
+{{- $oidc := $.Values.ui.auth.oidc }}
+---
+# The model keys (ui.credentials): the UI makes each Secret, empty, when it is
+# missing, and reads its metadata only, to show which keys are set and when
+# (ui/credentials.mjs never asks for a Secret's data). RBAC can narrow get by
+# name but not create.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "thopus.uiName" $ }}-credentials-keeper
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "thopus.uiLabels" $ | nindent 4 }}
+rules:
+- apiGroups: [""]
+  resources: [secrets]
+  verbs: [create]
+- apiGroups: [""]
+  resources: [secrets]
+  resourceNames:
+  {{- range $names }}
+  - {{ . | quote }}
+  {{- end }}
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "thopus.uiName" $ }}-credentials-keeper
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "thopus.uiLabels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "thopus.uiName" $ }}-credentials-keeper
+subjects:
+- kind: ServiceAccount
+  name: {{ include "thopus.uiName" $ }}
+  namespace: {{ $.Release.Namespace }}
+---
+# Setting a model key, as the person signed in: patch on these Secrets only,
+# never get. Bound in the release namespace alone (a RoleBinding), so a
+# Secret of the same name in a project namespace stays out of reach. Grant
+# others with your own RoleBindings there.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "thopus.uiName" $ }}-credentials
+  labels:
+    {{- include "thopus.uiLabels" $ | nindent 4 }}
+rules:
+- apiGroups: [""]
+  resources: [secrets]
+  resourceNames:
+  {{- range $names }}
+  - {{ . | quote }}
+  {{- end }}
+  verbs: [patch]
+{{- with $oidc.credentialGroups }}
+{{- $prefix := include "thopus.uiOIDC" (list $oidc "groupsPrefix" "oidc:") }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "thopus.uiName" $ }}-credentials
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "thopus.uiLabels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "thopus.uiName" $ }}-credentials
+subjects:
+{{- range . }}
+- apiGroup: rbac.authorization.k8s.io
+  kind: Group
+  name: {{ printf "%s%s" $prefix . | quote }}
 {{- end }}
 {{- end }}
 {{- end }}

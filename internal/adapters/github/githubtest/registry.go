@@ -33,7 +33,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/registry"
 )
 
-// The fake's registries, step 7 of docs/plans/github-host.md (#80). An
+// The fake's registries, step 7 of docs/plans/done/github-host.md (#80). An
 // Enterprise Server serves them at subdomains of its host, and so does the
 // fake: Client returns an HTTP client for which containers.<host> and
 // npm.<host> are the instance.

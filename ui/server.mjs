@@ -15,6 +15,9 @@
 //   POST, PATCH /k8s/...  the writes of the action table (see ACTIONS)
 //   GET /ui/login, GET /ui/callback, POST /ui/logout
 //                         sign-in with OIDC, with UI_ACTIONS=oidc (oidc.mjs)
+//   GET /ui/credentials, POST /ui/credentials/<name>
+//                         the model keys, write-only, with UI_ACTIONS=oidc and
+//                         UI_CREDENTIALS (credentials.mjs)
 //
 // Read-only but for the action table's writes: GET reaches the API only under
 // /apis/factory.thopus.io/. With actions off (UI_ACTIONS unset) the only writes
@@ -48,6 +51,7 @@ import https from 'node:https'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
+import { createCredentials, credentialsFromEnv } from './credentials.mjs'
 import { componentsFromEnv, createHealthHandler } from './health.mjs'
 import { createOIDC, oidcFromEnv } from './oidc.mjs'
 
@@ -167,11 +171,11 @@ export function isAllowedApiPath(apiPath) {
  * One request to the API. `as`, a person signed in ({ user, groups }), makes
  * it a write as them: the UI's own credentials, impersonating.
  */
-function upstreamRequest(upstream, apiPath, search, onResponse, { method = 'GET', contentType, as } = {}) {
+function upstreamRequest(upstream, apiPath, search, onResponse, { method = 'GET', contentType, as, accept } = {}) {
   const target = new URL(upstream.url)
   target.pathname = `${upstream.url.pathname.replace(/\/$/, '')}${apiPath}`
   target.search = search
-  const headers = { accept: 'application/json' }
+  const headers = { accept: accept ?? 'application/json' }
   if (contentType) headers['content-type'] = contentType
   if (as) {
     headers['impersonate-user'] = as.user
@@ -198,9 +202,9 @@ function getJson(upstream, apiPath) {
  * One request of the server's own to the API, with an optional JSON body.
  * Resolves to { status, body }.
  */
-function requestJson(upstream, apiPath, { method = 'GET', search = '', contentType, body, as } = {}) {
+function requestJson(upstream, apiPath, { method = 'GET', search = '', contentType, body, as, accept } = {}) {
   return new Promise((resolve, reject) => {
-    const options = { method, contentType: body === undefined ? undefined : contentType, as }
+    const options = { method, contentType: body === undefined ? undefined : contentType, as, accept }
     const req = upstreamRequest(
       upstream,
       apiPath,
@@ -1082,7 +1086,7 @@ const by = (as) => (as ? ` as ${as.user}` : '')
  * signed in (with OIDC: the names the writes impersonate, and where to sign
  * in and out), and the writes the table takes. Never a token.
  */
-function session(actions, table, person, gitLinks) {
+function session(actions, table, person, gitLinks, credentials) {
   const answer = {
     actions: Boolean(actions),
     mode: actions || 'off',
@@ -1091,6 +1095,8 @@ function session(actions, table, person, gitLinks) {
     gitLinks,
   }
   if (actions === 'oidc') Object.assign(answer, { login: '/ui/login', logout: '/ui/logout' })
+  // The Secrets whose keys the page takes, write-only (credentials.mjs).
+  if (credentials) answer.credentials = credentials.names
   return answer
 }
 
@@ -1261,6 +1267,7 @@ export function createApiHandler({
   actions = actionsFromEnv(),
   oidc = oidcFromEnv(),
   gitLinks = gitLinksFromEnv(process.env, log),
+  credentials: credentialSettings = credentialsFromEnv(),
   fetch: fetchIssuer = fetch,
 } = {}) {
   const table = actionTable(actions)
@@ -1270,6 +1277,20 @@ export function createApiHandler({
       ? createOIDC(oidc, { log, fetch: fetchIssuer, send, sendStatus, isCrossSite })
       : undefined
   const health = createHealthHandler({ getJson: (apiPath) => getJson(upstream, apiPath), components, sampleEveryMs })
+  // The model keys, only with OIDC: each write is a person's (credentials.mjs).
+  const credentials = actions === 'oidc' ? credentialSettings : undefined
+  const keys =
+    credentials &&
+    createCredentials({
+      ...credentials,
+      request: (apiPath, options) => requestJson(upstream, apiPath, options),
+      who: (req) => signIn?.who(req),
+      log,
+      send,
+      sendStatus,
+      isCrossSite,
+      readBody,
+    })
   return (req, res) => {
     let url
     try {
@@ -1308,9 +1329,10 @@ export function createApiHandler({
         sendStatus(res, 405, 'MethodNotAllowed', 'Only GET is allowed here', { allow: 'GET' })
         return true
       }
-      send(res, 200, `${JSON.stringify(session(actions, table, signIn?.who(req), gitLinks))}\n`, JSON_TYPE)
+      send(res, 200, `${JSON.stringify(session(actions, table, signIn?.who(req), gitLinks, credentials))}\n`, JSON_TYPE)
       return true
     }
+    if (keys && keys(req, res, url)) return true
     const isProxy = url.pathname === '/k8s' || url.pathname.startsWith('/k8s/')
     const isWatch = url.pathname === '/k8s-watch'
     if (!isProxy && !isWatch) return false

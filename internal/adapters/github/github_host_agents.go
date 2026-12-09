@@ -33,7 +33,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// Agent credentials on GitHub, step 4 of docs/plans/github-host.md (#77):
+// Agent credentials on GitHub, step 4 of docs/plans/done/github-host.md (#77):
 // the fence's side of the adapter, with the branch rules of
 // github_host_rules.go.
 //

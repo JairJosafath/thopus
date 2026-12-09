@@ -34,7 +34,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// Reshaping a Problem (docs/plans/done/ontology.md, step 5; docs/plans/reshape.md):
+// Reshaping a Problem (docs/plans/done/ontology.md, step 5; docs/plans/done/reshape.md):
 // the Problem records the reshapes a round proposes, waiting ones under
 // Needs you. For one that goes ahead it changes Unit objects only: a split's
 // new Unit and a merge's kept Unit name where their code comes from, a

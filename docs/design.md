@@ -846,7 +846,7 @@ sandbox fence lets out one more port, `thopus-env`'s, to the project's own
 environment pods.
 
 On GitHub the Git host's part of the fence is made of other pieces
-([plans/github-host.md](plans/github-host.md); a GitProvider of
+([plans/done/github-host.md](plans/done/github-host.md); a GitProvider of
 `provider: github` reaches it since that plan's step 8, #81). There is no bot user: an agent's credential is
 an installation token of a GitHub App, minted for the one repository with
 the permissions to write its contents, open its pull request and read its
@@ -1752,7 +1752,7 @@ deleting it deletes them.
   Markdown file per thing, with front matter `kind` (any one word: thopus
   knows none), `name` (the file's), `links` (`{to, as}`, to a context file
   or a Unit) and `units` (the Units whose agents need it)
-  ([plans/done/ontology.md](plans/done/ontology.md) and [plans/open-context.md](plans/open-context.md)).
+  ([plans/done/ontology.md](plans/done/ontology.md) and [plans/done/open-context.md](plans/done/open-context.md)).
   The planner writes what a round adds or rewrites in `plan/context/`;
   the operator checks its form only (the front matter parses, links and
   `units` name a context file or a Unit of the Problem, no file is named
@@ -1771,7 +1771,7 @@ deleting it deletes them.
   prompt. A round adds or rewrites context and removes none; a Unit a
   merge took away stays a name the context may use.
 - **Reshaping a Problem: split, merge and move through issues**
-  ([plans/reshape.md](plans/reshape.md)). A round may propose in
+  ([plans/done/reshape.md](plans/done/reshape.md)). A round may propose in
   `plan/reshape.yaml` to split a Unit (`split`, `into` a new Unit), merge one
   into another (`merge`, `into` the one that keeps) or move one (`move`,
   `to` a new place), each with its `why`. The Problem's autopilot gates it:
@@ -2153,7 +2153,25 @@ the write is the chat annotation and its `-by`, made as that person, which the
 admission policy holds to them and refuses from any `system:` identity, the
 UI's ServiceAccount included; the operator counts it as a word from chat
 (`approvedInChat`). Without OIDC the *Decisions* pane links to the pull
-request on the Git host. The signed-in person needs `patch` on `tasks`, which the chart's `<ui>-actions` ClusterRole grants. Out of reach: deletes, Secrets, the Git host and editing
+request on the Git host. The signed-in person needs `patch` on `tasks`, which the chart's `<ui>-actions` ClusterRole grants.
+
+**Model keys, write-only** (`ui/credentials.mjs`; [plans/hosted-dedicated.md](plans/hosted-dedicated.md), decision 8).
+With OIDC, the Secrets `ui.credentials` names in the release namespace
+(by default `claude-credentials`) take a model key from the *Agents & models*
+area's *Model keys* tab: `POST /ui/credentials/<name>` with one key and its
+value, sent as a JSON merge patch of that key alone, impersonating the person,
+so the Secret's other keys stay. The chart's ClusterRole `<ui>-credentials`
+grants `patch` on those names only, bound in the release namespace to
+`ui.auth.oidc.credentialGroups`; never `get`. The UI's ServiceAccount makes a
+missing Secret empty (RBAC can't narrow `create` by name, so the Secret exists
+before a person writes it) and reads only its metadata: which keys are set and
+when come from `managedFields`, who from the annotation
+`credentials.factory.thopus.io/<key>` the write adds. No answer of the server
+carries a Secret's data, and an API message that echoes the patch is replaced.
+The model proxy answers 503 while the Secret holds no key, and reads the key
+on its next request once the kubelet updates its volume.
+
+Out of reach: deletes, Secrets but the model keys above, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)), Agents
 included: a Benchmark started from the UI compares Agents someone applied
 ([plans/done/harness-choice.md](plans/done/harness-choice.md), decision 10).
@@ -2577,7 +2595,7 @@ code or writes rollouts ([plans/done/deploy.md](plans/done/deploy.md)).
 ## Agents outside the cluster
 
 *Built for an implementer, a spec writer and a triager* (#260, #305 to
-#311, [plans/external-agents.md](plans/external-agents.md));
+#311, [plans/done/external-agents.md](plans/done/external-agents.md));
 [external-agents.md](external-agents.md) is the guide. A triager's `done`
 carries its decision, which the operator reads with the runner's parser and
 applies as it applies any. Not yet walked with a real agent on a real
@@ -2688,6 +2706,7 @@ its images on GHCR. The release installs:
 | UI | release namespace | `ui.enabled`, on by default; actions off |
 | Gitea and its CI runners `base` and `go` | `gitea.namespace` | `gitea.enabled`, on by default; secrets generated in the cluster, never rendered by Helm |
 | Seed job | Gitea's namespace | after every install and upgrade: templates, a GitProvider and Project per `gitea.projects` entry, the catalog and Agents applied in place |
+| Gitea's single sign-on | Gitea's namespace | `gitea.auth.oidc`, off by default: Gitea's pod adds or updates its OpenID Connect sign-in on every start, people are signed up on first sign-in and never with a password, and the seed makes the teams `groupTeamMap` names. One issuer for the UI and Gitea, a client each ([operations](getting-started/operations.md#single-sign-on)) |
 | Project namespaces | each of `gitea.projects` | made when missing, labeled `factory.thopus.io/shared-secrets: "true"`, kept on uninstall |
 | thopus-chat | release namespace | `chat.enabled`, off by default; the operator image, its own ServiceAccount, and the operator's `--chat-homeserver` |
 | Matrix homeserver | release namespace | `chat.homeserver.enabled`, off by default: Tuwunel pinned by digest, federation and registration off, its volume kept on uninstall; a Job makes its accounts and the bot's token Secrets |
