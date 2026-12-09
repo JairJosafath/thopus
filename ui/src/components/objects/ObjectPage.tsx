@@ -12,6 +12,7 @@ import type { LifecycleKind } from '../../model/lifecycle'
 import type { Decision } from '../../model/decisions'
 import { ProblemPage } from './ProblemPage'
 import { AppPage } from './AppPage'
+import { LiveNow } from '../Shipped'
 import { AgentPage } from './AgentPage'
 import { BundlePage, CatalogPage, DomainPage, GitProviderPage } from './CatalogPages'
 import { UnitPage } from './UnitPage'
@@ -119,6 +120,15 @@ function pageFor(
             decisions={decisions}
             writer={writer}
             sessionTroubles={troublesOf(connection, RESOURCES.sessions)}
+            shipped={
+              <LiveNow
+                problem={problem}
+                units={data.units}
+                crews={data.crews}
+                tasks={data.tasks}
+                deployTargets={data.deployTargets}
+              />
+            }
           />
         )
       return (

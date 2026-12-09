@@ -4,8 +4,8 @@
 // them. Anyone picks any role (D6): it is a browser preference, like the theme.
 // Each place is one of today's areas, with a tab where the place is one of an
 // area's tabs: the idea owner's My apps is the Problems area, drawn for that
-// role (#570); the approver's Decisions and the operator's are areas of their
-// own (#569, #571).
+// role (#570), and its Shipped that area's shipped tab (#573); the approver's
+// Decisions and the operator's are areas of their own (#569, #571).
 
 import { AREAS, GROUP_LABELS, areaLabel, type Area, type AreaGroup } from './areas'
 import { WORDS } from './words'
@@ -56,6 +56,14 @@ export const PLACES = {
     label: WORDS.myApps,
     about: 'Your apps: what each one does now and its next step',
     area: 'problems',
+  },
+  // What is live and what changed (#573): a tab of the Problems area, drawn for the idea owner.
+  shipped: {
+    key: 'shipped',
+    label: WORDS.shipped,
+    about: 'What of each of your apps is live, where it runs, and what changed',
+    area: 'problems',
+    tab: 'shipped',
   },
   decisions: {
     key: 'decisions',
@@ -108,7 +116,7 @@ export function navigationOf(role: RoleChoice, advanced: boolean): PlaceGroup[] 
   const kubernetes: PlaceGroup[] = advanced ? [{ label: WORDS.advanced, places: [PLACES.kubernetes] }] : []
   switch (role) {
     case 'owner':
-      return [{ places: [PLACES.apps] }]
+      return [{ places: [PLACES.apps, PLACES.shipped] }]
     case 'approver':
       return [{ places: [PLACES.decisions] }]
     case 'operator':

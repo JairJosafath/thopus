@@ -144,7 +144,7 @@ describe('accessibility of the UI', () => {
     assert.equal(found.length, 0, `axe found violations:\n${found.join('\n\n')}`)
   })
 
-  it("has no WCAG 2.1 AA violation in the idea owner's My apps and app page, in either theme (#570)", async () => {
+  it("has no WCAG 2.1 AA violation in the idea owner's My apps, Shipped and app page, in either theme (#570, #573)", async () => {
     const found = []
     const app = 'ns=webshop&kind=Problem&full=1&name='
     for (const theme of ['light', 'dark']) {
@@ -159,6 +159,8 @@ describe('accessibility of the UI', () => {
       try {
         for (const [query, name] of [
           ['area=problems', 'My apps'],
+          // What is live and what changed (#573).
+          ['area=problems&tab=shipped', 'Shipped'],
           [`${app}loyalty-points`, 'App loyalty-points'],
           [`${app}webshop`, 'App Webshop'],
           [`${app}product-feedback`, 'App product-feedback'],

@@ -224,7 +224,7 @@ describe('the roles (#567)', () => {
     resetPrefsForTest()
     localStorage.setItem(PREF_KEYS.role, 'owner')
     const owner = await render(props({ area: 'problems' }))
-    expect(navLinks(owner)).toEqual(['My apps', 'About'])
+    expect(navLinks(owner)).toEqual(['My apps', 'Shipped', 'About'])
     expect(crumb(owner)).toBe('My apps')
   })
 

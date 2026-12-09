@@ -2,7 +2,8 @@
 // #570) against a fake Kubernetes API serving the demo fixture: with the Idea
 // owner role, describe an idea and see it on My apps, then answer the planner
 // on its app page; the app page's first tab holds six controls at most and
-// says no kind name outside Advanced mode.
+// says no kind name outside Advanced mode. Shipped (#573) lists what is live
+// and what changed, and asks for a change on the app's page.
 //
 // Needs a build and Chromium:  npm run test:e2e
 
@@ -144,6 +145,37 @@ describe('the idea owner’s home: My apps and the app page (#570)', () => {
       assert.match(await page.title(), new RegExp(`^App ${name} · thopus$`))
     })
   }
+
+  it('opens Shipped: what is live, where it runs and what changed, then asks for a change (#573)', async () => {
+    await page.goto(`${base}/`)
+    await myApps().waitFor({ timeout: 10000 })
+    await page.getByRole('navigation', { name: 'Areas' }).getByRole('link', { name: 'Shipped' }).click()
+    const shipped = page.getByRole('region', { name: 'Shipped', exact: true })
+    await shipped.waitFor({ timeout: 10000 })
+    assert.equal(new URL(page.url()).searchParams.get('tab'), 'shipped')
+    assert.match(await page.title(), /^Shipped · thopus$/)
+    const webshop = shipped.getByRole('region', { name: 'Webshop: what is live' })
+    await webshop.getByText('Let me order again what I bought last time').waitFor({ timeout: 10000 })
+    const words = await webshop.innerText()
+    // Newest first: the version staging runs, then the one prod still runs.
+    assert.match(words, /Orders API v0\.2\.0[\s\S]*Orders API v0\.1\.0/)
+    assert.match(words, /Reports trouble/)
+    assert.match(words, /v0\.2\.0 waits for a person’s approval to ship here/)
+    assert.equal(
+      await webshop.getByRole('link', { name: 'See the release on staging' }).getAttribute('href'),
+      'https://github.com/webshop-co/orders-staging/releases/tag/v0.2.0',
+    )
+    // Nothing is done here: no primary action, and no kind name.
+    assert.equal(await page.locator('.button-primary:visible').count(), 0)
+    assert.doesNotMatch(await shipped.innerText(), KUBERNETES)
+    // Ask for a change opens the app's page, with its prompt field.
+    await webshop.getByRole('link', { name: 'Ask for a change to Webshop' }).click()
+    const app = page.getByRole('region', { name: 'App Webshop', exact: true })
+    await app.getByLabel('Ask for a change to Webshop').waitFor({ timeout: 10000 })
+    // The app page tells what is live in sentences.
+    await app.getByRole('region', { name: 'Live now' }).getByText('Orders API v0.2.0 runs on staging').waitFor()
+    assert.deepEqual(errors, [])
+  })
 
   it('shows the Problem’s full page with Advanced mode on', async () => {
     await page.evaluate(() => globalThis.localStorage.setItem('thopus.advanced', 'on'))
