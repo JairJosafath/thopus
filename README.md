@@ -4,7 +4,10 @@
 [![Release](https://img.shields.io/github/v/release/JairJosafath/thopus)](https://github.com/JairJosafath/thopus/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-**The open software factory you run yourself.** Describe the problem your
+**The open software factory you run yourself:** the open source
+alternative to Warp's factory ([how they compare](docs/comparison.md)).
+
+Describe the problem your
 software solves and the Units that solve it; thopus scaffolds a ready-to-code
 repository for every Unit from pinned templates, and Crews of AI
 agents build them from issues: triage, spec, implement, review, verify,
