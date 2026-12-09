@@ -144,6 +144,7 @@ var giteaAllowlist = map[string]int{
 	"test/chart/gitea_address_test.go":                  92,  // #121: the chart's Gitea at an address outside the cluster
 	"test/chart/gitea_oidc_test.go":                     122, // #613: the chart's Gitea's single sign-on
 	"test/chart/dedicated_test.go":                      41,  // #611: the dedicated profile's Gitea Ingress, volume and required values; #613: its sign-in
+	"test/chart/install_needs_test.go":                  31,  // #612: the Secrets and namespace of the chart's Gitea the install needs first
 	"test/chart/gitprovider_pool_test.go":               15,
 	"test/chart/gitproviders_test.go":                   3,
 	"test/chart/go_cache_test.go":                       6, // #120: the chart's go runner and its claim

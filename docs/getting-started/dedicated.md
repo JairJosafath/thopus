@@ -96,18 +96,35 @@ requiredValues:
 
 You need what the [guide](../getting-started.md) needs, on a cluster with
 nodes enough for the work, an Ingress controller and a network StorageClass,
-and DNS records for the two hosts.
+and DNS records for the two hosts; and `kubectl`, `helm` and `curl`.
 
-1. **Agent Sandbox and the namespaces**, as the guide's
-   [section 1](../getting-started.md#1-install-the-factory) says, and Gitea's
-   too: the profile has the chart leave it to you (`gitea.createNamespace:
-   false`), since Gitea's client's Secret goes in it first.
+From a clone of this repository at the release's tag, so the profile and the
+chart are the same release's, one command installs, and the same command
+upgrades:
 
-   ```bash
-   kubectl create namespace gitea
-   ```
+```bash
+VERSION=0.33.1
+git checkout "v$VERSION"
+deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
+```
 
-2. **The Secrets the values name**, made before the install:
+[install.sh](../../deploy/dedicated/install.sh) runs these steps, each safe to
+run again; a second run with the same file changes nothing:
+
+1. **The render and the cluster.** It renders the chart with the profile and
+   your file, offline, so a value you left empty is refused by name before
+   anything changes; then it prints the cluster it will change (the current
+   kubeconfig context, or `--context NAME`).
+2. **The version.** It refuses a version across an API break from the one
+   installed, with the break's reason from
+   [breaks.txt](../../test/compat/breaks.txt), and one below it (going back is
+   `helm rollback` or a restore), before it changes anything.
+3. **The namespaces** the release and Gitea go in (the profile sets
+   `gitea.createNamespace: false`, so Gitea's Secrets can be there first).
+4. **The Secrets your values name**, each asked for by name alone; it never
+   reads a value. It refuses the install naming each one missing and the
+   value that names it, such as `thopus-system/thopus-ui-oidc, named by
+   ui.auth.oidc.existingSecret`. Make them, then run it again:
 
    ```bash
    kubectl -n thopus-system create secret generic thopus-ui-oidc \
@@ -116,24 +133,41 @@ and DNS records for the two hosts.
      --from-file=client-secret=./gitea-client-secret   # Gitea's client's secret
    ```
 
-   and `claude-credentials`, the agents' token
-   ([section 2](../getting-started.md#2-the-agents-token)). The TLS Secrets
-   too, unless cert-manager makes them.
-3. **The release**, with the profile first and your file after it:
+   The chart lists them in ConfigMap `thopus-install-needs`: the UI's and
+   Gitea's client secrets, a TLS Secret no cert-manager annotation makes, the
+   agents' key `claude-credentials` unless the UI takes it
+   (`ui.credentials`), Gitea's database password, pull secrets, and each
+   GitProvider's Secret.
+5. **Agent Sandbox**, the guide's pinned version with its patch, once: an
+   annotation on its namespace says which version the script applied.
+6. **The release:** `helm upgrade --install` with the profile, then your
+   file, and `--wait`. Never `--reuse-values`: your file in Git is what the
+   install is.
+7. **The check:** the Deployments available; each GitProvider has read its
+   login on its host and has its agents' access (`AgentAccess`); and the UI's
+   and Gitea's addresses answer. It ends 1 naming what failed, with the
+   release installed. Then sign in yourself: `https://<ui.ingress.host>/`
+   and Gitea's **Sign in with sso** both take you to your provider.
 
-   ```bash
-   VERSION=0.33.1
-   helm upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
-     -n thopus-system --wait --timeout 10m \
-     -f deploy/dedicated/values.yaml -f customer.yaml
-   ```
+`--dry-run` prints what it would run against the cluster and runs none of
+it:
 
-   Run it from a clone of this repository at the release's tag, so the
-   profile matches the chart. The same command upgrades: your file in Git is
-   what the install is, so never `--reuse-values`.
-4. **Check** that the pods run, that each project's GitProvider is `Ready`,
-   and that `https://<ui.ingress.host>/` and Gitea's **Sign in with sso**
-   both sign you in.
+```bash
+deploy/dedicated/install.sh -f deploy/dedicated/customer.example.yaml --dry-run
+```
+
+`THOPUS_NAMESPACE` changes the release's namespace and `THOPUS_REGISTRY`
+where the chart comes from; `--help` lists the rest.
+
+**By hand**, the same install is the guide's
+[section 1](../getting-started.md#1-install-the-factory) for Agent Sandbox and
+the namespaces, the Secrets above, then the release with the profile first:
+
+```bash
+helm upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
+  -n thopus-system --wait --timeout 10m \
+  -f deploy/dedicated/values.yaml -f customer.yaml
+```
 
 To see what the install would make without a cluster:
 
@@ -154,6 +188,5 @@ bill: [What the install used, for its cost](operations.md#what-the-install-used-
 ## Still to come
 
 [hosted-dedicated.md](../plans/hosted-dedicated.md)'s next steps build on
-this page: one command that makes the whole install and checks it (#612),
-the model key set in
+this page: the model key set in
 the UI (#614), backup and restore (#615) and the upgrade procedure (#616).
