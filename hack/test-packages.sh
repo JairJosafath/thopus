@@ -85,19 +85,22 @@ say() { echo "make test: $*" >&2; }
 # install across (#477); those of internal/model the CloudFormation
 # adapter's testdata and the report fixture the UI's tests share with them
 # (#66), which cmd/thopus-session's read too, for thopus-session report's
-# mapping, and test/e2e/standin the e2e fixtures. internal/scaffold's read
+# mapping; cmd/thopus-session's also read the CRDs, for an API server, and
+# the example prices of deploy/dedicated (#617); and test/e2e/standin the
+# e2e fixtures. internal/scaffold's read
 # the Go toolchain image's Dockerfile, whose versions the Go Standards name,
 # and the Makefile's golangci-lint pin
 # (#278).
 declare -A readers=(
   [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/model internal/modelfacts internal/scaffold test/chart"
-  [config]="internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
+  [config]="cmd/thopus-session internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
   [api]="internal/scaffold"
   [dist]="internal/model internal/scaffold test/chart"
   [test/crds]="internal/controller internal/adapters/argocd"
   [test/e2e/testdata]="test/e2e/standin"
   [internal/adapters/cloudformation/testdata]="internal/model"
   [ui/src/model/testdata]="internal/model cmd/thopus-session"
+  [deploy/dedicated]="cmd/thopus-session"
   ['*.go']="internal/ports"
   [Dockerfile]="cmd"
   ['*/Dockerfile']="cmd"
