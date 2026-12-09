@@ -2152,7 +2152,25 @@ the write is the chat annotation and its `-by`, made as that person, which the
 admission policy holds to them and refuses from any `system:` identity, the
 UI's ServiceAccount included; the operator counts it as a word from chat
 (`approvedInChat`). Without OIDC the *Decisions* pane links to the pull
-request on the Git host. The signed-in person needs `patch` on `tasks`, which the chart's `<ui>-actions` ClusterRole grants. Out of reach: deletes, Secrets, the Git host and editing
+request on the Git host. The signed-in person needs `patch` on `tasks`, which the chart's `<ui>-actions` ClusterRole grants.
+
+**Model keys, write-only** (`ui/credentials.mjs`; [plans/hosted-dedicated.md](plans/hosted-dedicated.md), decision 8).
+With OIDC, the Secrets `ui.credentials` names in the release namespace
+(by default `claude-credentials`) take a model key from the *Agents & models*
+area's *Model keys* tab: `POST /ui/credentials/<name>` with one key and its
+value, sent as a JSON merge patch of that key alone, impersonating the person,
+so the Secret's other keys stay. The chart's ClusterRole `<ui>-credentials`
+grants `patch` on those names only, bound in the release namespace to
+`ui.auth.oidc.credentialGroups`; never `get`. The UI's ServiceAccount makes a
+missing Secret empty (RBAC can't narrow `create` by name, so the Secret exists
+before a person writes it) and reads only its metadata: which keys are set and
+when come from `managedFields`, who from the annotation
+`credentials.factory.thopus.io/<key>` the write adds. No answer of the server
+carries a Secret's data, and an API message that echoes the patch is replaced.
+The model proxy answers 503 while the Secret holds no key, and reads the key
+on its next request once the kubelet updates its volume.
+
+Out of reach: deletes, Secrets but the model keys above, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)), Agents
 included: a Benchmark started from the UI compares Agents someone applied
 ([plans/done/harness-choice.md](plans/done/harness-choice.md), decision 10).
