@@ -14,6 +14,7 @@ import { demoFactory } from '../demo/factoryFixture'
 import { demoStory } from '../demo/fixture'
 import type { StoryData } from '../k8s/sources'
 import type { UiSession } from '../k8s/session'
+import type { TaskWriter } from '../k8s/tasks'
 import type { UnitWriter } from '../k8s/units'
 import { FixedNow, SessionContext, UrlContext, type UrlState } from '../lib/hooks'
 import { resetPrefsForTest, STORED_KEYS } from '../lib/prefs'
@@ -83,6 +84,7 @@ function Harness(props: {
   tasks?: StoryData['tasks']
   crews?: StoryData['crews']
   onNewProblem?: () => void
+  taskWriter?: TaskWriter
 }) {
   const [tab, setTab] = useState(props.selectedKey)
   return createElement(DecisionsArea, {
@@ -98,6 +100,7 @@ function Harness(props: {
       if ('tab' in next) setTab(next.tab)
     },
     writer,
+    taskWriter: props.taskWriter,
     tasks: props.tasks,
     crews: props.crews,
     onNewProblem: props.onNewProblem,
@@ -406,5 +409,109 @@ describe('Decisions: the Standard’s files left out', () => {
     expect(pane().textContent).toContain('Sign in to take or keep them.')
     expect(pane().querySelector('a[href^="/ui/login?return="]')).not.toBeNull()
     expect(pane().textContent).not.toContain('Keep ours')
+  })
+})
+
+describe('Decisions: a spec or a held change decided in place with OIDC (#574)', () => {
+  const spec = items.find((d) => d.kind === 'specReview')!
+  const pr = spec.evidence.links[0].url
+  const off = { actions: false, mode: 'off', user: null } as UiSession
+  const serviceAccount: UiSession = { actions: true, mode: 'service-account', user: null }
+  const signedOut: UiSession = { actions: true, mode: 'oidc', user: null, login: '/ui/login', logout: '/ui/logout' }
+  const signedIn: UiSession = {
+    actions: true,
+    mode: 'oidc',
+    user: { name: 'oidc:ada@example.com', groups: [] },
+    login: '/ui/login',
+    logout: '/ui/logout',
+  }
+  const say = vi.fn<TaskWriter['say']>(async () => undefined)
+  const taskWriter: TaskWriter = { say }
+  const button = (name: string) =>
+    [...pane().querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === name)
+  const link = (name: string) =>
+    [...pane().querySelectorAll<HTMLAnchorElement>('a')].find((a) => a.textContent === name)
+  const open = (session: UiSession) =>
+    render(createElement(Harness, { items, selectedKey: spec.key, taskWriter }), session)
+
+  beforeEach(() => say.mockClear())
+
+  it('has a spec that names the commit it waits at', () => {
+    expect(spec.awaitsAt).toMatch(/^[0-9a-f]{40}$/)
+  })
+
+  it.each([
+    ['actions off', off],
+    ['actions as the ServiceAccount', serviceAccount],
+  ])('links to the Git host with %s, as before', async (_, session) => {
+    await open(session)
+    expect(link('Approve spec')?.getAttribute('href')).toBe(pr)
+    expect(link('Ask for changes')?.getAttribute('href')).toBe(pr)
+    expect(button('Approve spec')).toBeUndefined()
+    expect(pane().textContent).not.toContain('Sign in to decide it here')
+  })
+
+  it('links to the Git host and asks to sign in, with OIDC and nobody signed in', async () => {
+    await open(signedOut)
+    expect(link('Approve spec')?.getAttribute('href')).toBe(pr)
+    expect(button('Approve spec')).toBeUndefined()
+    expect(pane().textContent).toContain('Sign in to decide it here, in your own name.')
+    expect(pane().querySelector('a[href^="/ui/login?return="]')).not.toBeNull()
+  })
+
+  it('approves in place as the person signed in, and says so', async () => {
+    await open(signedIn)
+    expect(link('Approve spec')).toBeUndefined()
+    expect(pane().textContent).toContain('Where it is done: here, as oidc:ada@example.com; or approve the pull request')
+    expect(pane().querySelectorAll('.button-primary').length).toBe(1)
+    await act(async () => button('Approve spec')!.click())
+    expect(say).toHaveBeenCalledWith(spec.namespace, spec.subject.name, spec.awaitsAt, { approve: true })
+    const done = pane().querySelector('[role="status"]')!
+    expect(done.textContent).toBe(
+      'You approved this spec as oidc:ada@example.com. The factory merges it once it reads your approval.',
+    )
+    expect(button('Approve spec')).toBeUndefined()
+    expect(ownWords(pane())).not.toMatch(KUBERNETES)
+  })
+
+  it('asks for changes in the person’s words, in place of the buttons, and cancels back', async () => {
+    await open(signedIn)
+    await act(async () => button('Ask for changes')!.click())
+    expect(pane().querySelector('form[aria-label="Ask for changes to this spec"]')).not.toBeNull()
+    expect(button('Approve spec')).toBeUndefined()
+    expect(button('Send the changes')!.disabled).toBe(true)
+    await act(async () => button('Cancel')!.click())
+    expect(button('Approve spec')).toBeDefined()
+
+    await act(async () => button('Ask for changes')!.click())
+    const box = pane().querySelector<HTMLTextAreaElement>('textarea')!
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+      set.call(box, 'Name the tokens.')
+      box.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => button('Send the changes')!.click())
+    expect(say).toHaveBeenCalledWith(spec.namespace, spec.subject.name, spec.awaitsAt, {
+      changes: 'Name the tokens.',
+    })
+    expect(pane().querySelector('[role="status"]')!.textContent).toBe(
+      'You asked for changes as oidc:ada@example.com. The next round starts from your words.',
+    )
+  })
+
+  it('shows the refusal, and keeps the buttons to try again', async () => {
+    say.mockRejectedValueOnce(new Error('Task webshop/orders-api-21 no longer waits for a person at commit 9c1f0d7'))
+    await open(signedIn)
+    await act(async () => button('Approve spec')!.click())
+    expect(pane().querySelector('[role="alert"]')!.textContent).toContain('no longer waits for a person')
+    expect(button('Approve spec')!.disabled).toBe(false)
+  })
+
+  it('decides a held change in place too', async () => {
+    const held = { ...items.find((d) => d.kind === 'heldChange')!, awaitsAt: spec.awaitsAt }
+    await render(createElement(Harness, { items: [held], taskWriter }), signedIn)
+    await act(async () => button('Approve change')!.click())
+    expect(say).toHaveBeenCalledWith(held.namespace, held.subject.name, held.awaitsAt, { approve: true })
+    expect(pane().querySelector('[role="status"]')!.textContent).toContain('You approved this change as')
   })
 })

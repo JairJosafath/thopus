@@ -8,10 +8,13 @@
 //
 // With the UI's actions off (the default) nothing is decided here: the
 // primary says in words where it is done and links there, the Git host's pull
-// request or the app's page (decision 10). Approving a spec or a held change
-// in place, with OIDC, is step 8 (#574); the pane keeps the actions' place for
-// it. A production deploy looks different (principle P10) and says who it
-// affects. Kubernetes words, condition reasons and kubectl lines show only in
+// request or the app's page (decision 10). With actions on and a person
+// signed in with OIDC, a spec or a held change is decided in place (step 8,
+// #574): Approve writes the person's approval of the commit it waits at, Ask
+// for changes their words, as chat does, and the server writes it as them.
+// With OIDC and nobody signed in the pane links to the Git host and asks them
+// to sign in. A production deploy looks different (principle P10) and says
+// who it affects. Kubernetes words, condition reasons and kubectl lines show only in
 // Advanced mode (D1).
 //
 // j/k or ↑/↓ move the selection and Enter opens the decision's page. The
@@ -29,6 +32,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react'
+import type { TaskWord, TaskWriter } from '../k8s/tasks'
 import type { UnitWriter, StandardAnswer } from '../k8s/units'
 import type { Trouble } from '../k8s/sources'
 import type { Crew, Problem, Project, Task } from '../k8s/types'
@@ -38,6 +42,7 @@ import { waitingLine, type Decision, type DecisionKind } from '../model/decision
 import {
   actionsOf,
   byApp,
+  inPlaceOf,
   kindFilters,
   kindLabel,
   placeLabel,
@@ -82,6 +87,7 @@ export function DecisionsArea({
   selectedKey,
   setUrl,
   writer,
+  taskWriter,
   tasks = [],
   crews = [],
   onNewProblem,
@@ -98,6 +104,8 @@ export function DecisionsArea({
   setUrl: (next: Partial<UrlState>, replace?: boolean) => void
   /** Sends the answers a decision offers, with actions on. */
   writer: UnitWriter
+  /** Says a person's word on a spec or a held change, with OIDC (#574); without it the pane links to the Git host. */
+  taskWriter?: TaskWriter
   /** Every Task and Crew, for how much runs when nothing waits. */
   tasks?: Task[]
   crews?: Crew[]
@@ -184,6 +192,7 @@ export function DecisionsArea({
           group={byApp([paneOnly], problems, projects)[0]}
           setUrl={setUrl}
           writer={writer}
+          taskWriter={taskWriter}
           advanced={advanced}
         />
       </section>
@@ -253,6 +262,7 @@ export function DecisionsArea({
                 group={groupOf(selected)!}
                 setUrl={setUrl}
                 writer={writer}
+                taskWriter={taskWriter}
                 advanced={advanced}
               />
             ) : null}
@@ -402,18 +412,21 @@ function DecisionPane({
   group,
   setUrl,
   writer,
+  taskWriter,
   advanced,
 }: {
   decision: Decision
   group: AppGroup
   setUrl: (next: Partial<UrlState>, replace?: boolean) => void
   writer: UnitWriter
+  taskWriter?: TaskWriter
   advanced: boolean
 }) {
   const session = useContext(SessionContext)
   const to = { ...PLACE_ONLY, tab: undefined, ...placeUrl(d.place.to) }
   const headingId = useId()
   const actions = actionsOf(d)
+  const inPlace = taskWriter ? inPlaceOf(d, session) : 'link'
   const production = d.risk === 'production' && d.kind === 'deploy'
   const affects = d.evidence.fields.find((f) => f.label === 'Who it affects')?.value
   const fields = d.evidence.fields.filter((f) => f.label !== 'Who it affects' && f.label !== 'Risk')
@@ -489,20 +502,40 @@ function DecisionPane({
         ) : null}
       </PaneSection>
       <PaneSection title="Decide">
-        <div className="decisions-actions">
-          <ActionLink target={actions.target} setUrl={setUrl} variant={production ? 'danger' : 'primary'}>
-            {actions.primary}
-          </ActionLink>
-          {actions.secondary ? (
-            <ActionLink target={actions.target} setUrl={setUrl} variant="secondary">
-              {actions.secondary}
-            </ActionLink>
-          ) : null}
-        </div>
-        <p className="decisions-where">
-          <span className="decisions-where-label">Where it is done:</span> {actions.where}.
-          {d.done.inUI?.needsActions && !session?.actions ? ' This UI has its actions off.' : ''}
-        </p>
+        {inPlace === 'decide' && taskWriter && d.awaitsAt && session?.user ? (
+          <DecideInPlace
+            key={`${d.key}@${d.awaitsAt}`}
+            decision={d}
+            commit={d.awaitsAt}
+            primary={actions.primary}
+            secondary={actions.secondary ?? 'Ask for changes'}
+            writer={taskWriter}
+            who={session.user.name}
+            where={actions.where}
+          />
+        ) : (
+          <>
+            <div className="decisions-actions">
+              <ActionLink target={actions.target} setUrl={setUrl} variant={production ? 'danger' : 'primary'}>
+                {actions.primary}
+              </ActionLink>
+              {actions.secondary ? (
+                <ActionLink target={actions.target} setUrl={setUrl} variant="secondary">
+                  {actions.secondary}
+                </ActionLink>
+              ) : null}
+            </div>
+            <p className="decisions-where">
+              <span className="decisions-where-label">Where it is done:</span> {actions.where}.
+              {d.done.inUI?.needsActions && !session?.actions ? ' This UI has its actions off.' : ''}
+            </p>
+            {inPlace === 'signIn' ? (
+              <p className="decision-why">
+                Sign in to decide it here, in your own name. <SignInLink />
+              </p>
+            ) : null}
+          </>
+        )}
         {d.standardAnswer ? (
           <Answers decision={d} answer={d.standardAnswer} writer={writer} advanced={advanced} />
         ) : null}
@@ -524,6 +557,128 @@ function DecisionPane({
       ) : null}
     </section>
   )
+}
+
+/**
+ * A spec or a held change decided in place, as the person signed in (#574):
+ * the primary approves the commit it waits at; the secondary opens a box for
+ * the changes asked of it, which then takes the buttons' place, so the pane
+ * keeps one primary action. Once the word is said the pane says so; the
+ * decision leaves the queue when the factory acts on it.
+ */
+function DecideInPlace({
+  decision: d,
+  commit,
+  primary,
+  secondary,
+  writer,
+  who,
+  where,
+}: {
+  decision: Decision
+  commit: string
+  primary: string
+  secondary: string
+  writer: TaskWriter
+  /** The person signed in, whose word it is. */
+  who: string
+  /** Where else it is done, in words. */
+  where: string
+}) {
+  const id = useId()
+  const [asking, setAsking] = useState(false)
+  const [changes, setChanges] = useState('')
+  const [sending, setSending] = useState<'approve' | 'changes'>()
+  const [said, setSaid] = useState<'approve' | 'changes'>()
+  const [error, setError] = useState<WriteError>()
+  const thing = d.kind === 'specReview' ? 'spec' : 'change'
+
+  async function say(word: TaskWord) {
+    const what = 'approve' in word ? 'approve' : 'changes'
+    setSending(what)
+    setError(undefined)
+    try {
+      await writer.say(d.namespace, d.subject.name, commit, word)
+      setSaid(what)
+    } catch (err) {
+      setError(writeError(err))
+    } finally {
+      setSending(undefined)
+    }
+  }
+
+  if (said) {
+    return (
+      <p className="form-done" role="status">
+        {said === 'approve'
+          ? `You approved this ${thing} as ${who}. The factory merges it once it reads your approval.`
+          : `You asked for changes as ${who}. The next round starts from your words.`}
+      </p>
+    )
+  }
+
+  return (
+    <>
+      {asking ? (
+        <form
+          className="decisions-changes"
+          aria-label={`Ask for changes to this ${thing}`}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (changes.trim()) void say({ changes })
+          }}
+        >
+          <label className="decisions-changes-label" htmlFor={`${id}-changes`}>
+            What should change?
+          </label>
+          <textarea
+            id={`${id}-changes`}
+            className="input"
+            value={changes}
+            maxLength={4000}
+            placeholder="The changes, in plain words…"
+            onChange={(e) => setChanges(e.target.value)}
+            disabled={!!sending}
+          />
+          <div className="decisions-actions">
+            <Button type="submit" loading={sending === 'changes'} disabled={!changes.trim()}>
+              Send the changes
+            </Button>
+            <Button variant="secondary" onClick={() => setAsking(false)} disabled={!!sending}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <div className="decisions-actions">
+          <Button
+            icon={<CheckIcon size={16} />}
+            loading={sending === 'approve'}
+            onClick={() => void say({ approve: true })}
+          >
+            {primary}
+          </Button>
+          <Button
+            variant="secondary"
+            icon={<MessageIcon size={16} />}
+            onClick={() => setAsking(true)}
+            disabled={!!sending}
+          >
+            {secondary}
+          </Button>
+        </div>
+      )}
+      <p className="decisions-where">
+        <span className="decisions-where-label">Where it is done:</span> here, as {who}; or {lowerFirst(where)}.
+      </p>
+      {error ? <FormError error={error} /> : null}
+    </>
+  )
+}
+
+/** A sentence's first letter in lower case, to follow "or". */
+function lowerFirst(s: string): string {
+  return s ? s[0].toLowerCase() + s.slice(1) : s
 }
 
 /** The primary or secondary action: a link to where it is done, in the UI or outside it. */

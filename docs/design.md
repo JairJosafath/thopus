@@ -1175,7 +1175,9 @@ run (`OverBudget`) until the cap is raised, and unset means no cap.
   takes no place from `parallel` meanwhile. `spec.specApproval: Person` (the
   default) merges it once a person, not the operator's user or an agent bot,
   approves the reviewed commit on the Git host, or from chat (*Chat*): the
-  Task's `factory.thopus.io/approve-spec` annotation naming that commit; a
+  Task's `factory.thopus.io/approve-spec` annotation naming that commit, which
+  the UI's *Decisions* pane also writes for a person signed in with OIDC
+  (*UI actions*); a
   person's request for changes, a review on the Git host or the
   `factory.thopus.io/spec-changes` annotation (`<commit> <text>`), starts the
   next round with their words, and outweighs any approval. A word from chat
@@ -2138,6 +2140,7 @@ field, and by RBAC for anything else:
 | Unit | `PATCH`, merge patch | annotations `factory.thopus.io/retry`, `factory.thopus.io/standard-take`, `factory.thopus.io/standard-keep` |
 | Unit | `PATCH`, JSON patch | `spec.checks`; or one `spec.deploy` entry's `approved`, after a `test` of its `target` and a `test` of the approval the page showed: its old `approved`, or, when it had none, the whole entry as read (JSON Patch can't test a missing member), so a stale page fails, and says it is out of date, rather than overwrite a newer approval, a first one too |
 | Task | `POST` | `kind: Implement`, `unitRef`, `agentRef`, `reviewerRef`, `goal` |
+| Task | `PATCH`, merge patch | **With OIDC only**, from the *Decisions* pane: annotation `factory.thopus.io/approve-spec` (the full commit the Task waits at) or `factory.thopus.io/spec-changes` (that commit, a space and at most 4000 characters of changes), one of them alone; the server adds its `-by`, the user the write impersonates, after reading the Task and refusing as a `409` one that no longer waits (`AwaitingApproval`) at that commit. A `-by` from the browser, any other annotation or field, and the same write over port-forward are refused (#574) |
 | Benchmark | `POST` | `unitRef`, `base` (a full commit: main's head as the Unit's page read it, never a branch), `goals` (each a `goal` or an `issue`), `variants` (each a `name`, an `implementerRef` and an optional `reviewerRef` and `verifierRef`, each only a name), `repetitions`, `parallel`, and `budgetUSD`, which it must carry. No `scorerRefs`, and no field of an Agent: the Unit page's form picks existing Agents, and makes or changes none |
 | Standard | `PATCH`, JSON patch | `spec.template.ref` |
 
@@ -2145,7 +2148,13 @@ Over `kubectl port-forward` the writes are the UI ServiceAccount's. Behind an
 Ingress a person signs in with OIDC (code flow with PKCE) and every write
 impersonates them, with prefixed names and groups, so the cluster's RBAC
 decides; the chart refuses actions behind an Ingress without OIDC. The browser
-never sees a token. Out of reach: deletes, Secrets, the Git host and editing
+never sees a token. A spec or a held change is approved by a person (*Spec*),
+so only OIDC, which names one, approves it or asks for changes from the UI:
+the write is the chat annotation and its `-by`, made as that person, which the
+admission policy holds to them and refuses from any `system:` identity, the
+UI's ServiceAccount included; the operator counts it as a word from chat
+(`approvedInChat`). Without OIDC the *Decisions* pane links to the pull
+request on the Git host. The signed-in person needs `patch` on `tasks`. Out of reach: deletes, Secrets, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)), Agents
 included: a Benchmark started from the UI compares Agents someone applied
 ([plans/harness-choice.md](plans/harness-choice.md), decision 10).

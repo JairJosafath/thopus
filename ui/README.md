@@ -92,6 +92,28 @@ _Shipped_ (#573). The breadcrumb and the drawer say _App_ (and _Part_) where
 they said _Problem_ (and _Unit_). With Advanced on, the Problem's full page
 shows instead.
 
+**The idea owner's home** (UI v2, step 4, #570). With the Idea owner role, the
+Problems area is _My apps_ ([src/components/MyApps.tsx](src/components/MyApps.tsx)):
+a card per app with its status sentence, what it does now, what that means and
+what comes next, from [src/model/story.ts](src/model/story.ts); the decision of
+its app that waits on the owner first, from the one list of decisions; and one
+cost line (what its planning and its work's agent runs cost so far). Its one
+primary action is _New idea_, the _Describe an app_ form; the top bar then has
+no _New problem_. With Advanced off, a Problem's page is its **app page**
+([src/components/objects/AppPage.tsx](src/components/objects/AppPage.tsx)):
+the head says the sentence, the next step and the cost, with _Pause_ or
+_Resume_; the first tab, _Story_, pins the next decision (the planner's question
+first, answered right there; a request with Accept and Decline when actions are
+on; else a link to where it is decided, with _All N decisions_) above one
+prompt field that answers the planner and asks for a change alike, then the
+story so far: its rounds in words and the idea. Six controls at most on that
+tab. _Parts of your app_ (`otab=units`), _What thopus knows_ (`otab=context`)
+and _Settings_ (autopilot, parallel and publishing) are tabs of their own. The
+app page takes a `shipped` slot between what waits and the story so far, for
+_Shipped_ (#573). The breadcrumb and the drawer say _App_ (and _Part_) where
+they said _Problem_ (and _Unit_). With Advanced on, the Problem's full page
+shows instead.
+
 **Search or jump by role** (UI v2, step 9, #575). With a role chosen, the
 palette lists _Places_: the role's own places first, then every other role's,
 then today's areas no place opens (Overview, Loop, About); a place is
@@ -146,7 +168,12 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   action** named for what it does and at most one secondary, which link to
   where it is done today (the Git host's pull request, or the page in the UI
   where a prompt or, with actions on, a button does it), and says so in
-  words. Approving in place is step 8 (#574). The Standard's files left out
+  words. With actions on and a person signed in with OIDC, a spec or a held
+  change is decided in place (#574): _Approve spec_ or _Approve change_
+  writes their approval of the commit it waits at, _Ask for changes_ opens a
+  box for their words, both as them ([src/k8s/tasks.ts](src/k8s/tasks.ts));
+  with OIDC and nobody signed in the pane links to the Git host and asks
+  them to sign in. The Standard's files left out
   keep their take and keep buttons with actions on. Advanced mode adds the
   resource, the condition's reason and message and the `kubectl` line to
   copy; without it none shows. Rows hold no buttons. ↑/↓ or j/k move the

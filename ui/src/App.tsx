@@ -24,6 +24,7 @@ import { NewProblem } from './components/problems/NewProblem'
 import { Modal } from './components/ui/Modal'
 import { TroublesBanner, ReadTroubles, WarningsBanner } from './components/Status'
 import { LiveProblemWriter, type ProblemWriter } from './k8s/problems'
+import { LiveTaskWriter } from './k8s/tasks'
 import { LiveUnitWriter } from './k8s/units'
 import { LiveCrewWriter } from './k8s/crews'
 import { LiveStandardWriter } from './k8s/standards'
@@ -73,6 +74,8 @@ const API: Api = { baseUrl: 'k8s', mux: new WatchMux({ url: 'k8s-watch' }) }
 const LIVE_WRITER = new LiveProblemWriter(API.baseUrl)
 /** With UI actions on: a Unit's scaffold retry, its answer to the Standard's files left out and a Task from a goal. */
 const UNIT_WRITER = new LiveUnitWriter(API.baseUrl)
+/** With OIDC: a person's approval of a spec or a held change, or the changes they ask of it (#574). */
+const TASK_WRITER = new LiveTaskWriter(API.baseUrl)
 /** A Crew page's writes, taken only with the UI server's actions on. */
 const CREW_WRITER = new LiveCrewWriter(API.baseUrl)
 /** With UI actions on: a Standard's ref bump. */
@@ -357,6 +360,7 @@ export default function App() {
             troubles={[...factory.connection.troubles, ...(factory.connection.unread ?? [])]}
             setUrl={setUrl}
             writer={UNIT_WRITER}
+            taskWriter={TASK_WRITER}
             tasks={factoryData.tasks}
             crews={factoryData.crews}
             // Decisions reads no project's story, so New problem goes to Problems, whose form it opens.

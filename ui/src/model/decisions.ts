@@ -114,6 +114,11 @@ export interface Decision {
   place: { label: string; to: Place }
   /** Advanced only: the condition's reason and message verbatim, and the command that does it when no page can. */
   advanced: { reason: string; message: string; command?: string }
+  /**
+   * A spec or a held change: the commit it waits at, which a person's word
+   * from the UI names, as from chat (#574). Unset while status names none.
+   */
+  awaitsAt?: string
   /** A Standard's files left out of an update: the two answers, a button each with actions on. */
   standardAnswer?: { ref: string; take: string; keep: string; files: StandardFile[] }
 }
@@ -825,6 +830,7 @@ function taskDecisions(task: Task, input: DecisionsInput, ctx: Ctx): Decision[] 
         },
         verb: spec ? 'Review' : 'Approve',
         done: { elsewhere: 'Approve the pull request on the Git host, or in chat' },
+        ...(s.commit ? { awaitsAt: s.commit } : {}),
       },
     ]
   }
