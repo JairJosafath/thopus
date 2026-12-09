@@ -23,6 +23,7 @@ import (
 	factoryv1beta1 "github.com/JairJosafath/thopus/api/v1beta1"
 	"github.com/JairJosafath/thopus/internal/model"
 	"github.com/JairJosafath/thopus/internal/ports"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 )
 
@@ -35,12 +36,17 @@ type pushSkip struct {
 
 // planSkip decides whether the squash merge of the round's commit skips main's
 // push run: its required checks passed and its pull request is not behind main,
-// so the merge commit's tree is the head's, which has just passed. It reads the
-// head's tree and checks before the merge; nil, so the push run runs, when
+// so the merge commit's tree is the head's, which has just passed, and no Crew
+// tags the Unit's releases, which it would at a merge commit (#605). It reads
+// the head's tree and checks before the merge; nil, so the push run runs, when
 // they can't be read.
 func (r *TaskReconciler) planSkip(ctx context.Context, provider ports.GitHost, repo ports.Repository,
 	status *factoryv1beta1.TaskStatus, unit *factoryv1beta1.Unit, behind bool) *pushSkip {
 	if behind {
+		return nil
+	}
+	released, err := r.unitTagsReleases(ctx, unit)
+	if err != nil || released {
 		return nil
 	}
 	ci, err := unitCI(ctx, r.Client, unit)
@@ -50,7 +56,7 @@ func (r *TaskReconciler) planSkip(ctx context.Context, provider ports.GitHost, r
 	gitCtx, cancel := context.WithTimeout(ctx, r.gitTimeout())
 	defer cancel()
 	combined, err := provider.CombinedStatus(gitCtx, repo, status.Commit)
-	if err != nil || !model.SkipsPushRun(ci.CheckContexts, combined.State, combined.Contexts, behind) {
+	if err != nil || !model.SkipsPushRun(ci.CheckContexts, combined.State, combined.Contexts, behind, released) {
 		return nil
 	}
 	statuses, err := provider.CommitStatuses(gitCtx, repo, status.Commit)
@@ -69,6 +75,20 @@ func (r *TaskReconciler) planSkip(ctx context.Context, provider ports.GitHost, r
 		}
 	}
 	return skip
+}
+
+// unitTagsReleases reports whether a Crew of the Unit tags its releases: it
+// tags one at the merge commit of the release's last issue, whichever Task
+// merged it, so no merge of the Unit may carry the marker that keeps a host
+// from running the tag's push (#605).
+func (r *TaskReconciler) unitTagsReleases(ctx context.Context, unit *factoryv1beta1.Unit) (bool, error) {
+	var crews factoryv1beta1.CrewList
+	if err := r.List(ctx, &crews, client.InNamespace(unit.Namespace)); err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(crews.Items, func(c factoryv1beta1.Crew) bool {
+		return c.Spec.UnitRef.Name == unit.Name && c.Spec.TagReleases
+	}), nil
 }
 
 // carryChecks puts the head's required checks onto the merge commit, whose

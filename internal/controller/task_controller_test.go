@@ -330,6 +330,20 @@ var _ = Describe("Task", func() {
 		Expect(checks.State).To(Equal(ports.CheckSuccess))
 	})
 
+	It("runs main's push run on a merge its Crew may tag a release at (#605)", func() {
+		// The Crew tags the merge commit of its release's last issue, and the Git
+		// host starts no run for a tag at a commit marked [skip ci], so Verify
+		// Release's stand-in-demo waited for its release run forever.
+		ns := newProjectNamespace()
+		crew := newCrew(ns)
+		crew.Spec.TagReleases = true
+		mustCreate(crew)
+		_, merge := mergedWithEdit(ns, "")
+		Expect(merge.Message).NotTo(ContainSubstring(model.SkipCI), "the tag's push must run the release")
+		Expect(gitFake.CommitStatusesWritten(ns, "orders-api", merge.Hash)).To(BeEmpty(),
+			"main's own push run checks the merge")
+	})
+
 	It("marks a merge whose tree is not the head's as unchecked (#2060)", func() {
 		ns := newProjectNamespace()
 		_, merge := mergedWithEdit(ns, "tree-of-an-older-main")
