@@ -331,8 +331,8 @@ var _ = Describe("Task", func() {
 	})
 
 	It("runs main's push run on a merge its Crew may tag a release at (#605)", func() {
-		// The Crew tags the merge commit of its release's last issue, and Gitea
-		// starts no run for a tag at a commit marked [skip ci], so Verify
+		// The Crew tags the merge commit of its release's last issue, and the Git
+		// host starts no run for a tag at a commit marked [skip ci], so Verify
 		// Release's stand-in-demo waited for its release run forever.
 		ns := newProjectNamespace()
 		crew := newCrew(ns)

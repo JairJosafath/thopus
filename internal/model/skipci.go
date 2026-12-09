@@ -37,8 +37,8 @@ const MovedDuringMerge = "merged without a check: main moved during the merge"
 //
 // A merge a release may be tagged at (released: a Crew tags the Unit's
 // releases) never skips it: a Crew tags the merge commit of its release's
-// last issue, and Gitea reads the marker from the tagged commit: it starts no
-// run for the tag's push, so the release workflow never shipped it (#605).
+// last issue, and a Git host reads the marker from the tagged commit: it starts
+// no run for the tag's push, so the release workflow never shipped it (#605).
 func SkipsPushRun(required []string, state string, contexts map[string]string, behind, released bool) bool {
 	return !behind && !released && BaseState(required, state, contexts) == checkSuccess
 }
