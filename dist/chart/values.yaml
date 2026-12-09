@@ -516,6 +516,7 @@ ui:
   ##   groupsClaim        groups by default
   ##   groupsPrefix       oidc: by default
   ##   actionGroups       groups, unprefixed, bound to ClusterRole <release>-ui-actions
+  ##   credentialGroups   groups, unprefixed, who may set the model keys (credentials, below)
   ##
   auth: {}
   #   oidc:
@@ -524,6 +525,20 @@ ui:
   #     existingSecret: thopus-ui-oidc
   #     scopes: [openid, email, profile, groups]
   #     actionGroups: [factory-actors]
+  #     credentialGroups: [factory-admins]
+
+  ## The model keys a person sets from the UI, write-only (docs/getting-started/operations.md,
+  ## Model keys from the UI): Secrets in the release namespace, such as
+  ## agents.credentialsSecret. Only with ui.auth.oidc and actions enabled: the
+  ## Agents & models area gets a Model keys tab that shows each key as set or
+  ## not and when, and takes a new value, which it writes as the person signed
+  ## in. It never reads a value back. The UI makes each Secret, empty, when it
+  ## is missing (the model proxy answers 503 until a key is set), and the chart
+  ## binds ClusterRole <release>-ui-credentials, patch on these names only, in
+  ## the release namespace to ui.auth.oidc.credentialGroups. Empty: no tab.
+  ##
+  credentials:
+    - claude-credentials
 
   resources:
     limits:
@@ -621,7 +636,7 @@ gitProviders: []
 
 ## The toolchain images a scaffolded repository's GitHub check runs in when
 ## its Actions variable THOPUS_CI_IMAGE_GO or THOPUS_CI_IMAGE_BASE is empty
-## (docs/plans/github-host.md): go for the Standards on the go toolchain,
+## (docs/plans/done/github-host.md): go for the Standards on the go toolchain,
 ## base for those on base (the operator's --ci-image-go and --ci-image-base).
 ## By default the release's own images; point repository at your registry's
 ## copy, which the GitHub runners must be able to pull. The tag defaults to
@@ -748,6 +763,42 @@ gitea:
     username: c4admin
     email: c4admin@factory.thopus.io
     # existingSecret: ""
+  ## Single sign-on (docs/getting-started/operations.md, "Single sign-on"):
+  ## with oidc set, people sign in to Gitea at your OpenID Connect issuer,
+  ## the same one ui.auth.oidc names, as a client of its own. Gitea's pod
+  ## adds the sign-in on every start with Gitea's CLI (files/gitea-oidc.sh),
+  ## or updates it to these settings. A person is signed up on first sign-in,
+  ## and password sign-up is off; the admin and existing accounts keep their
+  ## passwords. The issuer must answer when Gitea first starts with it; later
+  ## an issuer that doesn't answer keeps the sign-in's last settings. Unset
+  ## again, the sign-in stays in Gitea until an admin deletes it (Site
+  ## Administration, Authentication Sources). It needs gitea.externalURL:
+  ## the issuer sends people's browsers back to
+  ## <externalURL>/user/oauth2/<name>/callback, the redirect URL to register.
+  ##
+  ##   issuerURL          the issuer, https, exactly as its ID tokens name it (required)
+  ##   clientID           Gitea's client at the issuer, not the UI's (required)
+  ##   existingSecret     a Secret you make in Gitea's namespace, holding the client secret (required);
+  ##                      after changing it, restart Gitea (kubectl -n gitea rollout restart deployment/gitea)
+  ##   existingSecretKey  its key, client-secret by default
+  ##   name               the sign-in's name, in the redirect URL; sso by default
+  ##   scopes             openid, email and profile by default; add groups for Dex, Keycloak and Okta
+  ##   groupsClaim        the claim that lists a person's groups; groups by default
+  ##   groupTeamMap       {group: {organization: [team, ...]}}: a person of the group joins the
+  ##                      teams at every sign-in, and leaves them when no longer in it. The seed
+  ##                      makes a team the organization lacks, with write on its repositories;
+  ##                      the organization must exist (gitea.projects', or templates)
+  ##   adminGroup         a group whose people are Gitea admins; none by default
+  ##
+  auth: {}
+  #   oidc:
+  #     issuerURL: https://dex.example.com
+  #     clientID: thopus-gitea
+  #     existingSecret: thopus-gitea-oidc
+  #     scopes: [openid, email, profile, groups]
+  #     groupTeamMap:
+  #       factory-actors:
+  #         webshop: [builders]
   ## Gitea's volume, ReadWriteOnce: every repository, package, image and CI
   ## log of the install, and with database.type sqlite3 the database too. One
   ## Gitea pod uses it at a time. With the default StorageClass of Kind or k3s
@@ -1251,7 +1302,7 @@ catalog:
         standardRef: {name: go-standard}
         deploymentRef: {name: gitea-release}
 
-## Agents outside the cluster (docs/plans/external-agents.md): an Agent with
+## Agents outside the cluster (docs/plans/done/external-agents.md): an Agent with
 ## harness external is offered its Task on the Task's issue, and the operator
 ## reads its run back from the issue's marker comments. The host's deliveries
 ## wake the Task; recheck is how often it reads the issue when none comes

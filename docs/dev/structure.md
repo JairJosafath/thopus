@@ -22,7 +22,7 @@ internal/adapters/packages/        What the host adapters share of publishing a 
 internal/adapters/linear/          The Linear adapter: request intake (ports.IssueTracker) over Linear's GraphQL API, for one team and one label, wired to nothing yet; lineartest/ is its fake Linear
 internal/adapters/jira/            The Jira Cloud adapter: request intake (ports.IssueTracker) over the REST API version 3, for one project and one label, wired to nothing yet; jiratest/ is its fake Jira Cloud
 internal/adapters/matrix/          The Matrix adapter: the ChatHost port over the client-server API; matrixtest/ is its fake homeserver
-internal/adapters/github/          The GitHub adapter: the release copy, a Problem's requests, a GitHub App's tokens, and the Git host ports as docs/plans/github-host.md adds them (GitHost, Issues, AgentAccess, CI, Events and the Registry, so far); githubtest/ is its fake GitHub, REST and Git over HTTP
+internal/adapters/github/          The GitHub adapter: the release copy, a Problem's requests, a GitHub App's tokens, and the Git host ports as docs/plans/done/github-host.md adds them (GitHost, Issues, AgentAccess, CI, Events and the Registry, so far); githubtest/ is its fake GitHub, REST and Git over HTTP
 internal/adapters/localenv/        The local TestEnvironment provider: a fenced pod per lease, with client-go
 internal/adapters/awsenv/          The aws TestEnvironment provider: a fenced EC2 machine per lease (a Mac's on a kept host; one that runs a CI job in ci.go), and the deviceFarm one's test runs, with the AWS SDK
 internal/taskfacts/                What the factory's numbers read of a Task: the one mapping from the API's Task to model.TaskMetricFacts, for the operator's metrics and thopus-session report
@@ -67,6 +67,7 @@ hack/render/                       Renders templates locally, the way the operat
 hack/gta/                          The Go packages a change affects, selected by digitalocean/gta: what make test and make check test, vet and lint
 hack/check.sh                      make check's steps, each run only when the change can have broken it, and the block that says what ran
 test/chart/                        The chart against envtest: its upgrade-only hooks (make test)
+test/gitea/                        The chart's Gitea against a local Gitea and a fake OpenID Connect issuer: its single sign-on (make test-gitea)
 test/compat/                       The compatibility guard: each served version against the last release's CRDs in baseline/ (make test)
 test/crds/                         Pinned third-party CRDs for envtest (Agent Sandbox, Argo CD)
 test/e2e/                          End-to-end tests against the Kind cluster (make e2e)

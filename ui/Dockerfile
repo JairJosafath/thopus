@@ -58,7 +58,7 @@ WORKDIR /app
 # server.mjs has no dependencies, so no node_modules in the runtime image.
 COPY --from=build /src/dist ./dist
 COPY --from=session /out/ ./downloads/
-COPY ui/server.mjs ui/health.mjs ui/oidc.mjs ./
+COPY ui/server.mjs ui/health.mjs ui/oidc.mjs ui/credentials.mjs ./
 # The node user (uid 1000) ships with the official image.
 USER 1000:1000
 EXPOSE 8080

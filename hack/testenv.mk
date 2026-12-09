@@ -111,14 +111,17 @@ cluster-delete: ## Delete the Kind cluster and everything in it.
 	$(KIND) delete cluster --name '$(KIND_CLUSTER)'
 
 .PHONY: test-gitea
-test-gitea: ## Run the Gitea adapter's integration tests: against THOPUS_GITEA_URL if set, else a local Gitea (make gitea-local).
+# test/gitea's tests need the local Gitea's CLI (THOPUS_GITEA_LOCAL=1): Gitea
+# has no API for the OpenID Connect sign-in they add (#613), so against
+# another THOPUS_GITEA_URL they skip.
+test-gitea: ## Run the Gitea adapter's integration tests and Gitea's sign-in tests: against THOPUS_GITEA_URL if set, else a local Gitea (make gitea-local).
 	@if [ -n "$$THOPUS_GITEA_URL" ]; then \
 		echo "Testing against THOPUS_GITEA_URL=$$THOPUS_GITEA_URL"; \
 	else \
 		$(MAKE) --no-print-directory gitea-local && hack/gitea-local.sh fixtures && \
-		set -a && . .gitea-local/credentials.env && set +a; \
+		set -a && . .gitea-local/credentials.env && THOPUS_GITEA_LOCAL=1 && GITEA="$(GITEA_BIN)" && set +a; \
 	fi && \
-	go test -count=1 -v ./internal/adapters/gitea/ -run Integration
+	go test -count=1 -v ./internal/adapters/gitea/ ./test/gitea/ -run Integration
 
 # The six contract suites against a real GitHub organization (#82,
 # docs/dev/testenv.md "A real GitHub organization"): a person runs it with a

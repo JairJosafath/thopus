@@ -31,7 +31,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// The CI port on GitHub Actions, step 5 of docs/plans/github-host.md (#78).
+// The CI port on GitHub Actions, step 5 of docs/plans/done/github-host.md (#78).
 //
 // GitHub's own runners take the jobs, so the host has no runners of the
 // owner to count and none to register for a job: RunnersOnline says it

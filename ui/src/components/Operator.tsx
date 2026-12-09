@@ -8,11 +8,11 @@
 // addresses open them. Nodes, pods and namespaces show only in Advanced mode
 // (D1).
 
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { troublesOf, readOf, type Connection, type FactoryData, type Trouble } from '../k8s/sources'
 import type { FactoryHealth } from '../k8s/health'
 import { RESOURCES, type Task } from '../k8s/types'
-import { useNow } from '../lib/hooks'
+import { SessionContext, useNow } from '../lib/hooks'
 import { boardColumns, COLUMNS, factoryStats, runningTasks } from '../model/factory'
 import { titleOf } from '../model/describe'
 import { crewSummaries } from '../model/crews'
@@ -30,6 +30,7 @@ import { HealthDashboard } from './factory/Health'
 import { SlotsPanel } from './factory/Slots'
 import { TaskBoard } from './factory/TaskBoard'
 import { CrewsPanel } from './factory/Crews'
+import { ModelKeysPanel } from './factory/ModelKeys'
 import { ReleasesPanel } from './factory/Releases'
 import { ContextPanel } from './factory/ContextPanel'
 import { MetricsPanel } from './factory/MetricsPanel'
@@ -225,6 +226,8 @@ export function AgentsArea({ data, connection, onSelectTask, pageHref, advanced 
   const troubles = (...resources: string[]) => troublesOf(connection, ...resources)
   const read = (...resources: string[]) => readOf(connection, ...resources)
   const running = runningTasks(data.tasks)
+  // The Model keys tab, when the UI server takes them (ui.credentials, #614).
+  const keySecrets = useContext(SessionContext)?.credentials ?? []
   return (
     <>
       <Head title={WORDS.agentsAndModels} sentence={agentsSentence(rows, data.crews.length)} />
@@ -356,6 +359,7 @@ export function AgentsArea({ data, connection, onSelectTask, pageHref, advanced 
                 />
               ),
             },
+            ...(keySecrets.length ? [{ id: 'keys', label: 'Model keys', panel: <ModelKeysPanel /> }] : []),
           ]}
         />
       </div>

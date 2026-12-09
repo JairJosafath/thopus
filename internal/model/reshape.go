@@ -28,7 +28,7 @@ import (
 )
 
 // A round may reshape what its Problem has (docs/plans/done/ontology.md, step 5;
-// docs/plans/reshape.md): split a Unit, merge two, or move one to another
+// docs/plans/done/reshape.md): split a Unit, merge two, or move one to another
 // place. The plan proposes it in plan/reshape.yaml, the Problem's autopilot
 // gates it, and agents carry it out through the round's issues: the operator
 // changes only Unit objects, makes a new place by scaffolding it as it
@@ -200,7 +200,7 @@ type ReshapeGate struct {
 	Records   []ReshapeRecord
 }
 
-// Decide gates one reshape (docs/plans/reshape.md, decision 2). Autopilot On
+// Decide gates one reshape (docs/plans/done/reshape.md, decision 2). Autopilot On
 // carries it out. Ask records it for the person, and carries it out in a
 // later round that takes a new prompt, the person's answer, and proposes it
 // again. Off refuses it unless the round takes a new prompt. A reshape this

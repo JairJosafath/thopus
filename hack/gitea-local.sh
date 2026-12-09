@@ -11,12 +11,18 @@
 #                                  templates organization with its pinned tags, and
 #                                  the webshop organization with its token in
 #                                  .gitea-local/webshop.env (hack/seed/seed.sh, file mode)
+#   hack/gitea-local.sh oidc       the chart's OpenID Connect sign-in step
+#                                  (dist/chart/files/gitea-oidc.sh) against this
+#                                  Gitea, from the OIDC_* variables it reads
 #   hack/gitea-local.sh port       the port this checkout's Gitea listens on
 #
 # It runs the same Gitea version as config/gitea, with SQLite under .gitea-local/
 # (gitignored), on 127.0.0.1 only, with mail, SSH and LFS off. Actions is on with
 # no runner, so a pushed workflow makes a run that stays queued, and hooks may
-# deliver to loopback, where make test-gitea listens. The first
+# deliver to loopback, where make test-gitea listens. Sign-up is as the
+# chart's Gitea has it with gitea.auth.oidc set: only through a sign-in
+# source, which signs a person up on first sign-in, never with a password;
+# the local Gitea has no source until make test-gitea adds one. The first
 # start picks a free port near one derived from the checkout's path, so worktrees
 # don't collide, and keeps it in app.ini.
 #
@@ -119,8 +125,13 @@ SECRET_KEY = $secret_key
 INTERNAL_TOKEN = $internal_token
 
 [service]
-DISABLE_REGISTRATION = true
+DISABLE_REGISTRATION = false
+ALLOW_ONLY_EXTERNAL_REGISTRATION = true
 REQUIRE_SIGNIN_VIEW = false
+
+[oauth2_client]
+ENABLE_AUTO_REGISTRATION = true
+USERNAME = email
 
 [oauth2]
 ENABLED = false
@@ -213,11 +224,28 @@ allow_loopback_hooks() {
   if running; then stop; fi
 }
 
+# allow_oidc_signup: in an app.ini written before make test-gitea signed
+# people in through OpenID Connect (#613), sets sign-up as the chart's
+# Gitea has it with gitea.auth.oidc (write_config), and stops a Gitea that
+# runs without it so start runs it again.
+allow_oidc_signup() {
+  local config
+  [[ -f $CONFIG ]] || return 0
+  # Read whole, not piped into grep -q (see create_admin).
+  config=$(cat "$CONFIG")
+  grep -q '^\[oauth2_client\]' <<<"$config" && return 0
+  sed -i '/^\[service\]/,/^\[/ s/^DISABLE_REGISTRATION = true$/DISABLE_REGISTRATION = false\nALLOW_ONLY_EXTERNAL_REGISTRATION = true/' "$CONFIG"
+  printf '\n[oauth2_client]\nENABLE_AUTO_REGISTRATION = true\nUSERNAME = email\n' >>"$CONFIG"
+  log "Allowed sign-up through OpenID Connect only in ${CONFIG#"$TOP"/}"
+  if running; then stop; fi
+}
+
 start() {
   command -v "$GITEA" >/dev/null || die "no Gitea binary at $GITEA; run make gitea-local"
   mkdir -p "$DIR/log" "$DIR/data"
   enable_actions
   allow_loopback_hooks
+  allow_oidc_signup
   if [[ -f $CONFIG ]] && running && healthy; then
     credentials_current || create_admin
     log "Gitea already runs at $(url) (pid $(cat "$PIDFILE"))"
@@ -308,7 +336,16 @@ seed() {
     "$TOP/hack/seed/seed.sh"
 }
 
+# oidc: the chart's sign-in step (dist/chart/files/gitea-oidc.sh) with this
+# Gitea's CLI, as the chart's Gitea pod runs it on start; it reads the OIDC_*
+# variables. Gitea has no API for sign-in sources, so make test-gitea runs it
+# through here.
+oidc() {
+  running && healthy || die "Gitea is not running; run make gitea-local"
+  GITEA_CMD="$GITEA --config $CONFIG --work-path $DIR" "$TOP/dist/chart/files/gitea-oidc.sh"
+}
+
 case ${1:-} in
-start | stop | fixtures | seed | port) "$1" ;;
-*) die "usage: $0 start|stop|fixtures|seed|port" ;;
+start | stop | fixtures | seed | oidc | port) "$1" ;;
+*) die "usage: $0 start|stop|fixtures|seed|oidc|port" ;;
 esac

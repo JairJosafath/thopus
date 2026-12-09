@@ -360,7 +360,12 @@ Docker, so the Gitea tests run on any device, lite ones included:
 `make test-gitea` starts it, seeds the templates (`hack/gitea-local.sh
 fixtures`: `hack/seed/seed.sh` with no projects, so no Secrets, plus the
 `webshop` organization) and runs the `Integration` tests in
-`internal/adapters/gitea`. A first run takes about three minutes, mostly
+`internal/adapters/gitea` and `test/gitea`. `test/gitea` signs a person in
+to Gitea through a fake OpenID Connect issuer on localhost, with the seed's
+teams and the chart's sign-in step (`hack/gitea-local.sh oidc`, #613); it
+needs the local Gitea's CLI, so against another `THOPUS_GITEA_URL` it
+skips. The local Gitea signs people up as the chart's does with
+`gitea.auth.oidc`: through a sign-in only, never with a password. A first run takes about three minutes, mostly
 pushing the templates; later runs take about half a minute. The packages
 test (`TestGiteaPackagesIntegration`) installs what it publishes with the
 real tools, so it wants `npm` and `uv` on PATH, and skips, saying which one

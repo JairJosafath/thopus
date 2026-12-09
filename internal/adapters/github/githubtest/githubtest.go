@@ -15,7 +15,7 @@ limitations under the License.
 */
 
 // Package githubtest is a fake GitHub over httptest, for the GitHub adapter's
-// side of the Git host ports (docs/plans/github-host.md, #74). It stands in
+// side of the Git host ports (docs/plans/done/github-host.md, #74). It stands in
 // for a GitHub Enterprise Server: the REST API is under URL() + "/api/v3" and
 // each repository's Git is at URL() + "/<owner>/<name>.git", served by Git's
 // own git-http-backend from bare repositories on disk, so a push and a clone

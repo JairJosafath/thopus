@@ -16,7 +16,7 @@ refuses a plan that breaks it, the stated preferences reach the planner in
 `status.preferenceProposals` and under `needsYou` until a prompt says yes.
 Step 5 (#503) is built: split, merge and move are planned in
 `plan/reshape.yaml`, gated by the autopilot and carried out by issues; its
-choices are in [reshape.md](../reshape.md).
+choices are in [reshape.md](reshape.md).
 Step 7 (#505) is built, the last: the Story area is gone, and the Problem
 page has a Units tab (its Units by repository, with what each uses) and a
 Context tab (its open context as a graph), in both themes; its choices are
