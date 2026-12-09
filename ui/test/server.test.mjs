@@ -82,6 +82,9 @@ const TEXTY = {
 /** The entry of the fake API's Problem "odd", which a test sets to one the CRD would refuse. */
 const odd = { entry: {} }
 
+/** The commit the fake API's waiting Task is at (#574). */
+const WAITING_AT = '0123456789abcdef0123456789abcdef01234567'
+
 describe('server.mjs', () => {
   /** Requests the fake API server has seen. */
   const seen = []
@@ -168,6 +171,17 @@ describe('server.mjs', () => {
       }
       if (url.pathname === `${problems}fresh`) {
         return json(200, { kind: 'Problem', metadata: { name: 'fresh', resourceVersion: '8' }, spec: { idea: 'x' } })
+      }
+      const tasks = '/apis/factory.thopus.io/v1beta1/namespaces/webshop/tasks/'
+      if (req.method === 'GET' && url.pathname === `${tasks}orders-api-4-spec`) {
+        // A spec at its review point, waiting for a person at WAITING_AT (#574).
+        const status = { phase: 'AwaitingApproval', commit: WAITING_AT }
+        return json(200, { kind: 'Task', metadata: { name: 'orders-api-4-spec', resourceVersion: '21' }, status })
+      }
+      if (req.method === 'GET' && url.pathname === `${tasks}orders-api-5`) {
+        // A change that waited, now in its next round.
+        const status = { phase: 'Running', commit: WAITING_AT }
+        return json(200, { kind: 'Task', metadata: { name: 'orders-api-5', resourceVersion: '22' }, status })
       }
       if (url.pathname === '/apis/factory.thopus.io/v1beta1/namespaces/webshop/crews/orders-api') {
         return json(200, { kind: 'Crew', metadata: { name: 'orders-api', resourceVersion: '7' }, spec: {} })
@@ -587,6 +601,14 @@ describe('server.mjs', () => {
         { origin: 'https://evil.example' },
       ],
       ['a POST too big', 'POST', problemsPath, { ...problem, spec: { idea: 'x'.repeat(70_000) } }, 413],
+      [
+        'an approval of a spec, which only a person signed in with OIDC makes (#574)',
+        'PATCH',
+        '/k8s/apis/factory.thopus.io/v1beta1/namespaces/webshop/tasks/orders-api-4-spec',
+        { metadata: { annotations: { 'factory.thopus.io/approve-spec': WAITING_AT } } },
+        405,
+        'application/merge-patch+json',
+      ],
       ['a PUT of a Problem', 'PUT', `${problemsPath}/lens`, problem, 405],
       ['a DELETE of a Problem', 'DELETE', `${problemsPath}/lens`, undefined, 405],
       ['a DELETE of the Problem list', 'DELETE', problemsPath, undefined, 405],
@@ -1280,6 +1302,23 @@ describe('server.mjs', () => {
       ['a patch of a Crew list', 'PATCH', '/crews', JP, [add('/spec/paused', true)], 405],
       ['a patch of a Unit list', 'PATCH', '/units', MP, crewAnn('factory.thopus.io/retry'), 405],
       ['a patch of one Task', 'PATCH', '/tasks/t1', JP, [add('/spec/goal', 'x')], 405],
+      // A spec or a held change is approved by a person, never the ServiceAccount (#574).
+      [
+        'an approval of a spec',
+        'PATCH',
+        '/tasks/orders-api-4-spec',
+        MP,
+        crewAnn('factory.thopus.io/approve-spec'),
+        405,
+      ],
+      [
+        'changes asked of a spec',
+        'PATCH',
+        '/tasks/orders-api-4-spec',
+        MP,
+        crewAnn('factory.thopus.io/spec-changes'),
+        405,
+      ],
       ['a patch of a Connector', 'PATCH', '/connectors/shop', JP, [add('/spec/x', 1)], 405],
       ['a patch of an Agent', 'PATCH', '/agents/claude', JP, [add('/spec/model', 'x')], 405],
       ['a POST of a Crew', 'POST', '/crews', 'application/json', { kind: 'Crew' }, 405],
@@ -2211,6 +2250,116 @@ describe('server.mjs', () => {
         assert.match((await res.json()).message, /^Sign in to act/)
         assert.equal(seen.length, 0)
       }
+    })
+
+    describe("a person's word on a Task that waits for them (#574)", () => {
+      const MP = 'application/merge-patch+json'
+      const word = (annotations) => ({ metadata: { annotations } })
+      const approve = 'factory.thopus.io/approve-spec'
+      const changes = 'factory.thopus.io/spec-changes'
+      const say = (cookie, body, { name = 'orders-api-4-spec', type = MP, base = oidcBase } = {}) =>
+        fetch(`${base}${api}/tasks/${name}`, {
+          method: 'PATCH',
+          headers: { 'content-type': type, ...(cookie ? { cookie } : {}) },
+          body: typeof body === 'string' ? body : JSON.stringify(body),
+        })
+
+      it('approves the commit the Task waits at, as the person, naming them in its -by', async () => {
+        const { cookie } = await signIn()
+        seen.length = 0
+        const res = await say(cookie, word({ [approve]: WAITING_AT }))
+        assert.equal(res.status, 200)
+        assert.deepEqual(
+          seen.map((r) => [r.method, r.headers['impersonate-user']]),
+          [
+            ['GET', undefined],
+            ['PATCH', 'oidc:alice@example.com'],
+          ],
+          'the Task is read as the UI, then the word written as the person',
+        )
+        assert.equal(seen[1].headers['content-type'], MP)
+        assert.deepEqual(seen[1].body, word({ [approve]: WAITING_AT, [`${approve}-by`]: 'oidc:alice@example.com' }))
+      })
+
+      it('asks for changes to that commit, as the person', async () => {
+        const { cookie } = await signIn()
+        seen.length = 0
+        const value = `${WAITING_AT} Name the tokens.\nAnd keep the old column.`
+        const res = await say(cookie, word({ [changes]: value }))
+        assert.equal(res.status, 200)
+        assert.deepEqual(seen.at(-1).body, word({ [changes]: value, [`${changes}-by`]: 'oidc:alice@example.com' }))
+        assert.equal(seen.at(-1).headers['impersonate-user'], 'oidc:alice@example.com')
+      })
+
+      it('refuses it with nobody signed in, or no sign-in set up', async () => {
+        for (const [why, cookie, base] of [
+          ['no session', undefined, oidcBase],
+          ['a made-up session', '__Host-c4ui_session=made-up', oidcBase],
+          ['no OIDC settings', undefined, bareBase],
+        ]) {
+          seen.length = 0
+          const res = await say(cookie, word({ [approve]: WAITING_AT }), { base })
+          assert.equal(res.status, 401, why)
+          assert.match((await res.json()).message, /^Sign in to act/, why)
+          assert.equal(seen.length, 0, why)
+        }
+      })
+
+      it('refuses any other annotation, field or shape, and a word that names its own writer', async () => {
+        const { cookie } = await signIn()
+        const long = `${WAITING_AT} ${'x'.repeat(4001)}`
+        for (const [why, body, status = 403] of [
+          ['its -by, named by the browser', word({ [approve]: WAITING_AT, [`${approve}-by`]: 'oidc:bob@example.com' })],
+          ['a -by alone', word({ [`${approve}-by`]: 'oidc:alice@example.com' })],
+          ['an answer to a question', word({ 'factory.thopus.io/answer': 'yes' })],
+          ['a retry', word({ 'factory.thopus.io/retry': 'now' })],
+          ['both words at once', word({ [approve]: WAITING_AT, [changes]: `${WAITING_AT} no` })],
+          ['a label', { metadata: { labels: { x: 'y' } } }],
+          ['a word and a label', { metadata: { annotations: { [approve]: WAITING_AT }, labels: { x: 'y' } } }],
+          ['a word and a spec field', { metadata: { annotations: { [approve]: WAITING_AT } }, spec: { goal: 'x' } }],
+          ['a spec field', { spec: { goal: 'x' } }],
+          ['a short commit', word({ [approve]: WAITING_AT.slice(0, 7) })],
+          ['a branch', word({ [approve]: 'main' })],
+          ['an upper-case commit', word({ [approve]: WAITING_AT.toUpperCase() })],
+          ['a commit with more', word({ [approve]: `${WAITING_AT} please` })],
+          ['an approval that is not a string', word({ [approve]: 1 })],
+          ['changes with no words', word({ [changes]: `${WAITING_AT}   ` })],
+          ['changes with no commit', word({ [changes]: 'Name the tokens.' })],
+          ['changes to a short commit', word({ [changes]: `${WAITING_AT.slice(0, 7)} Name the tokens.` })],
+          ['changes too long', word({ [changes]: long })],
+          ['not JSON', 'nope'],
+          ['a JSON patch', [{ op: 'add', path: `/metadata/annotations/${approve}`, value: WAITING_AT }], 415],
+        ]) {
+          seen.length = 0
+          const type = status === 415 ? 'application/json-patch+json' : MP
+          const res = await say(cookie, body, { type })
+          assert.equal(res.status, status, why)
+          assert.equal(seen.length, 0, why)
+        }
+      })
+
+      it('refuses a word about another commit, or a Task that no longer waits, as a Conflict', async () => {
+        const { cookie } = await signIn()
+        for (const [why, name, commit] of [
+          ['another commit', 'orders-api-4-spec', 'f'.repeat(40)],
+          ['a Task in its next round', 'orders-api-5', WAITING_AT],
+        ]) {
+          seen.length = 0
+          const res = await say(cookie, word({ [approve]: commit }), { name })
+          assert.equal(res.status, 409, why)
+          assert.match((await res.json()).message, /no longer waits for a person/, why)
+          assert.deepEqual(
+            seen.map((r) => r.method),
+            ['GET'],
+            why,
+          )
+        }
+      })
+
+      it('lists it on /ui/session with OIDC', async () => {
+        const answer = await (await fetch(`${oidcBase}/ui/session`)).json()
+        assert.ok(answer.writes.some((w) => w.method === 'PATCH' && w.what.includes(approve)))
+      })
     })
 
     it('takes an ES256 ID token', async () => {

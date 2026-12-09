@@ -38,6 +38,10 @@ import (
 // chatUser is thopus-chat's ServiceAccount in config/chat/rbac.yaml.
 const chatUser = "system:serviceaccount:thopus-system:thopus-chat"
 
+// uiUser is the UI's ServiceAccount, which writes a person's word on a Task
+// only impersonating them (ui/server.mjs, #574).
+const uiUser = "system:serviceaccount:thopus-system:thopus-ui"
+
 // The roles a person gets in these specs: editing Chats, so they add
 // themselves; writing Tasks, so their word from chat lands; and writing
 // Agents, so they register an external one (agent_policy_test.go).
@@ -266,6 +270,20 @@ var _ = Describe("Chat admission policies", func() {
 		DeferCleanup(revoke, chatUser, roleTaskWord)
 		Expect(wordAs(asUser(chatUser), task, approve, "abc", chatUser, client.DryRunAll)).
 			To(MatchError(ContainSubstring(chatUser + " may not write factory.thopus.io/approve-spec")))
+
+		By("refusing the UI's ServiceAccount acting as itself, even were it let write Tasks (#574)")
+		grant(uiUser, roleTaskWord)
+		DeferCleanup(revoke, uiUser, roleTaskWord)
+		for _, word := range []string{approve, model.ChatAnnotationSpecChanges} {
+			Expect(wordAs(asUser(uiUser), task, word, "abc", uiUser, client.DryRunAll)).
+				To(MatchError(ContainSubstring(uiUser + " may not write " + word)))
+		}
+
+		By("taking the UI's write as the person signed in with OIDC, in their own prefixed name (#574)")
+		signedIn := "oidc:" + ada
+		grant(signedIn, roleTaskWord)
+		Expect(wordAs(asUser(signedIn), task, model.ChatAnnotationSpecChanges, "abc name the tokens", signedIn,
+			client.DryRunAll)).To(Succeed())
 
 		By("refusing a person who names nobody, or someone else")
 		person := asUser(ada)
