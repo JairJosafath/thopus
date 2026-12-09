@@ -147,7 +147,7 @@ var _ = Describe("Benchmark", func() {
 		}
 	})
 
-	// #557 (docs/plans/harness-choice.md, step 9): two variants that differ
+	// #557 (docs/plans/done/harness-choice.md, step 9): two variants that differ
 	// only in approach, on the stand-in. Each reports its tokens and each
 	// role's first turn; the lean one is called leaner only once six runs a
 	// variant have parted the intervals.

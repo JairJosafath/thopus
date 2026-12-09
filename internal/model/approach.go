@@ -19,7 +19,7 @@ package model
 import "slices"
 
 // Approaches by Agent.spec.approach: how a harness is run for its role
-// (docs/plans/harness-choice.md, decision 1).
+// (docs/plans/done/harness-choice.md, decision 1).
 const (
 	// ApproachDefault is what the harness does on its own: every tool, every
 	// setting source and MCP server it finds.

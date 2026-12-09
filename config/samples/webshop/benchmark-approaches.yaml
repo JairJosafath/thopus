@@ -1,4 +1,4 @@
-# A Benchmark of two approaches (docs/plans/harness-choice.md, step 9):
+# A Benchmark of two approaches (docs/plans/done/harness-choice.md, step 9):
 # orders-api builds the same goals from one commit with the chart's
 # implementer and reviewer, which run Claude Code its default way, and with
 # a lean implementer and reviewer: the same harness, model and image, run

@@ -146,7 +146,7 @@ type BenchmarkCriterionRate struct {
 }
 
 // BenchmarkMedian is a median with its distribution-free 95% interval, from
-// order statistics (docs/plans/harness-choice.md, decision 8). Below six
+// order statistics (docs/plans/done/harness-choice.md, decision 8). Below six
 // values (of) the interval is the whole range: low and high are the smallest
 // and the largest, and no comparison rests on it.
 type BenchmarkMedian struct {
@@ -167,7 +167,7 @@ type BenchmarkMedian struct {
 }
 
 // BenchmarkRoleStatus is what a variant's agent runs of one role came to
-// (docs/plans/harness-choice.md, decision 9): the configuration they ran
+// (docs/plans/done/harness-choice.md, decision 9): the configuration they ran
 // on, read from the runs, and the role's fixed context and tokens.
 type BenchmarkRoleStatus struct {
 	// role is the runs' role: implement, review or verify.

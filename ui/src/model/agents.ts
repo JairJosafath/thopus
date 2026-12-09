@@ -1,4 +1,4 @@
-// An Agent's page's model (docs/plans/harness-choice.md, step 10): its
+// An Agent's page's model (docs/plans/done/harness-choice.md, step 10): its
 // approach in words, and the Tasks it runs.
 
 import type { Agent, Task } from '../k8s/types'

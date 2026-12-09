@@ -101,7 +101,7 @@ var claudeTools = map[model.ToolClass][]string{
 // --setting-sources project, so no user or local settings load, and
 // --strict-mcp-config with no --mcp-config, so no MCP server does, the
 // repository's .mcp.json included. The default adds none: Claude Code
-// runs as it does on its own (docs/plans/harness-choice.md, decision 4).
+// runs as it does on its own (docs/plans/done/harness-choice.md, decision 4).
 func claudeApproachFlags(job Job) []string {
 	approach, ok := model.ApproachOf(job.Approach)
 	if !ok {

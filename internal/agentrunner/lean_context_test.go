@@ -61,7 +61,7 @@ var approachRoles = map[string]string{
 	"spec-review": model.RoleSpecReviewer,
 }
 
-// Each role's prompt under each approach (docs/plans/harness-choice.md,
+// Each role's prompt under each approach (docs/plans/done/harness-choice.md,
 // step 3): the default asks the agent to read AGENTS.md and quotes 16 KB of
 // the slice; lean quotes AGENTS.md trimmed to the role's sections, says so
 // instead of asking for the read, and quotes 4 KB of the slice, with its

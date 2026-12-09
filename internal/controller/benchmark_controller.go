@@ -358,7 +358,7 @@ func (r *BenchmarkReconciler) cleanUp(ctx context.Context,
 }
 
 // compare writes each variant's results and the comparison
-// (docs/plans/harness-choice.md, decisions 8 and 9).
+// (docs/plans/done/harness-choice.md, decisions 8 and 9).
 func (r *BenchmarkReconciler) compare(bench *factoryv1beta1.Benchmark, status *factoryv1beta1.BenchmarkStatus,
 	tasks []factoryv1beta1.Task, scores benchScores) {
 	status.Variants = nil

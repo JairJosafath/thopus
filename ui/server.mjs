@@ -634,7 +634,7 @@ function writeTested(kind) {
   }
 }
 
-/** The fields a Benchmark the UI starts may set (docs/plans/harness-choice.md, step 11): no scorerRefs, nothing else. */
+/** The fields a Benchmark the UI starts may set (docs/plans/done/harness-choice.md, step 11): no scorerRefs, nothing else. */
 const BENCHMARK_FIELDS = ['unitRef', 'base', 'goals', 'variants', 'repetitions', 'parallel', 'budgetUSD']
 const VARIANT_FIELDS = ['name', 'implementerRef', 'reviewerRef', 'verifierRef']
 /** A Benchmark's base: a full commit, never a branch or a tag. */

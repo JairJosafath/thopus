@@ -395,7 +395,7 @@ export function demoStory(now: number): StoryData {
       },
     },
     // The lean pair the approaches Benchmark compares (config/samples/webshop/benchmark-approaches.yaml):
-    // the same harness and models, each role offered only its tools (docs/plans/harness-choice.md).
+    // the same harness and models, each role offered only its tools (docs/plans/done/harness-choice.md).
     {
       apiVersion: API_VERSION,
       kind: 'Agent',
@@ -432,7 +432,7 @@ export function demoStory(now: number): StoryData {
   ]
 
   // What a run's first session held before its agent did anything, as Claude Code's
-  // stream-json reported it (docs/plans/harness-choice.md, decision 6).
+  // stream-json reported it (docs/plans/done/harness-choice.md, decision 6).
   const firstTurn = (firstTurnTokens: number, promptBytes: number, tools: number, mcpServers = 0) => ({
     firstTurnTokens,
     promptBytes,
@@ -1869,7 +1869,7 @@ export function demoStory(now: number): StoryData {
       },
     },
     // A finished Benchmark of two approaches (config/samples/webshop/benchmark-approaches.yaml,
-    // docs/plans/harness-choice.md, step 9): the same harness and models, run the default way and lean.
+    // docs/plans/done/harness-choice.md, step 9): the same harness and models, run the default way and lean.
     {
       apiVersion: API_VERSION,
       kind: 'Benchmark',

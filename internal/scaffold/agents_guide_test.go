@@ -35,7 +35,7 @@ const (
 )
 
 // TrimAgentsGuide on every Framework's render of the aws and ts Standards'
-// AGENTS.md (docs/plans/harness-choice.md, step 3): the Review rules reach
+// AGENTS.md (docs/plans/done/harness-choice.md, step 3): the Review rules reach
 // the reviewer and the judge alone; the triager and the verifier go without
 // the Lints and the Style guides, the triager without the Workflow too;
 // every role keeps the one rule; and a lean verifier's guide is smaller by

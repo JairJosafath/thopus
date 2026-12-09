@@ -23,7 +23,7 @@ import (
 	"strings"
 )
 
-// What a Benchmark compares, and how (docs/plans/harness-choice.md,
+// What a Benchmark compares, and how (docs/plans/done/harness-choice.md,
 // decisions 8 and 9): rates with their Wilson interval, and minutes, cost,
 // tokens and each role's first turn as medians with a distribution-free 95%
 // interval. A variant is named ahead only when the intervals part.

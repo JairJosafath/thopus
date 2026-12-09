@@ -437,7 +437,7 @@ func run(ctx context.Context, job Job, agent Agent, dir string, prog *runProgres
 }
 
 // leanContext fills in what the job's approach puts in the prompt beyond
-// the default's (docs/plans/harness-choice.md, step 3): AGENTS.md from the
+// the default's (docs/plans/done/harness-choice.md, step 3): AGENTS.md from the
 // base branch (agents), trimmed to the role's sections, and the cap on the
 // slice. A base without AGENTS.md leaves the prompt asking the agent to
 // read it.
@@ -646,7 +646,7 @@ func resumedSendBackPrompt(job Job, baseOutput string) string {
 // laterSession runs a later session of the round: a fix of the check or a
 // send-back. Under an approach that resumes sessions (lean), it resumes the
 // round's session, which holds the round's prompt and the issue already
-// (#25), with resumed alone (docs/plans/harness-choice.md, step 5). Else,
+// (#25), with resumed alone (docs/plans/done/harness-choice.md, step 5). Else,
 // with no session to resume, or one Claude Code no longer has, it starts a
 // fresh session with fresh, which begins with the round's prompt.
 func (p *runProgress) laterSession(ctx context.Context, job Job, agent Agent, dir, resumed, fresh string) (string,

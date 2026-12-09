@@ -33,7 +33,7 @@ const agentsGuideFixture = "# Agent guide\n\nThis repository is shop.\n\n" +
 
 // TrimAgentsGuide keeps each role's sections of AGENTS.md and drops the
 // rest by heading: the Review rules go to the reviewer and the judge alone
-// (docs/plans/harness-choice.md, step 3).
+// (docs/plans/done/harness-choice.md, step 3).
 func TestTrimAgentsGuide(t *testing.T) {
 	t.Parallel()
 	all := []string{"# Agent guide", "## The one rule", "## Workflow", "## Lints", "## not a heading",

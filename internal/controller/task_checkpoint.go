@@ -97,7 +97,7 @@ const (
 	annotationRunHarness = "factory.thopus.io/run-harness"
 	annotationRunModel   = "factory.thopus.io/run-model"
 	// annotationRunApproach is the Agent's approach
-	// (docs/plans/harness-choice.md, step 2).
+	// (docs/plans/done/harness-choice.md, step 2).
 	annotationRunApproach = "factory.thopus.io/run-approach"
 )
 

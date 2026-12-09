@@ -774,7 +774,7 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   any run after a handoff, start fresh), and starts a fresh one when Claude
   Code no longer has the session. The sandbox gets the approach as
   `THOPUS_APPROACH`, and the run records it
-  ([plans/harness-choice.md](plans/harness-choice.md)).
+  ([plans/done/harness-choice.md](plans/done/harness-choice.md)).
 - **Context comes from the model:** the Unit itself, the Units it uses
   (`spec.uses`, saying which it bundles), read-only clones of their
   repositories, and `docs/project-notes.md`, the project's own word to its
@@ -1472,7 +1472,7 @@ be judged by numbers the factory keeps itself.
   keeping history is the Prometheus's job (#59). The chart installs a
   Grafana dashboard and alert rules on them, each behind a value.
 - **Each run records what its context started with** (#549,
-  [plans/harness-choice.md](plans/harness-choice.md), decision 6). thopus-agent
+  [plans/done/harness-choice.md](plans/done/harness-choice.md), decision 6). thopus-agent
   reads the harness's own output for the run's first main session and
   reports it with the run's tokens; the Task keeps it as
   `status.runs[].context`:
@@ -2054,7 +2054,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   name, and `status.contextFiles` counts them all. A Unit's page lists the
   context files that name it, each opening its node in the graph.
 - **The harness, the approach and their numbers**
-  ([plans/harness-choice.md](plans/harness-choice.md), step 10). An *Agent*
+  ([plans/done/harness-choice.md](plans/done/harness-choice.md), step 10). An *Agent*
   has a page: its harness, its approach and what that means, its model,
   image and limits, the Tasks it runs and its runs' median first turn per
   role. A *Task*'s Activity gives each run its approach and its context: the
@@ -2157,7 +2157,7 @@ UI's ServiceAccount included; the operator counts it as a word from chat
 request on the Git host. The signed-in person needs `patch` on `tasks`. Out of reach: deletes, Secrets, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)), Agents
 included: a Benchmark started from the UI compares Agents someone applied
-([plans/harness-choice.md](plans/harness-choice.md), decision 10).
+([plans/done/harness-choice.md](plans/done/harness-choice.md), decision 10).
 
 ## Chat: the factory in chat
 

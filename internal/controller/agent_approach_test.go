@@ -28,7 +28,7 @@ import (
 )
 
 // leanRefused is the Agent's CEL message for lean on a harness that can't
-// honour it (docs/plans/harness-choice.md, decision 3).
+// honour it (docs/plans/done/harness-choice.md, decision 3).
 const leanRefused = "approach lean is for harness claude-code or stand-in"
 
 var _ = Describe("An Agent's approach (#550)", func() {

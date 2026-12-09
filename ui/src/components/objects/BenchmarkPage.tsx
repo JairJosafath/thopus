@@ -2,7 +2,7 @@
 // compares and from where, each variant's approval rate, rounds, time, cost
 // and tokens, its Scorers' criteria by variant, every rate and median with its
 // 95% interval, a table per role of each variant's first turn, overhead and
-// tokens (docs/plans/harness-choice.md, step 10), and the comparison in a
+// tokens (docs/plans/done/harness-choice.md, step 10), and the comparison in a
 // sentence; its runs link to their Tasks.
 
 import type { Benchmark, Task } from '../../k8s/types'

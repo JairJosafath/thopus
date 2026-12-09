@@ -22,7 +22,7 @@ import (
 )
 
 // The parts of the planner's guide (planner.md), by the rounds that use them
-// (docs/plans/harness-choice.md, step 4).
+// (docs/plans/done/harness-choice.md, step 4).
 const (
 	// PlannerPartCore is what every round needs: what it reads and writes,
 	// how an issue is written, and the paths no issue may change.

@@ -512,7 +512,7 @@ type TaskAgentRun struct {
 
 // TaskRunContext is what an agent run's first main session held before the
 // agent did anything: the fixed overhead of its role, harness and approach
-// (docs/plans/harness-choice.md, decision 6). The first turn is measured; the
+// (docs/plans/done/harness-choice.md, decision 6). The first turn is measured; the
 // harness's own share of it, firstTurnTokens less promptBytes/4, is an
 // estimate.
 type TaskRunContext struct {

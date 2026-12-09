@@ -1,5 +1,5 @@
 // The Unit page's "Start a Benchmark" form, with UI actions on
-// (docs/plans/harness-choice.md, step 11, decision 10): two to four variants,
+// (docs/plans/done/harness-choice.md, step 11, decision 10): two to four variants,
 // each picked from the namespace's Agents (an implementer, an optional
 // reviewer and verifier), the goals in plain words or as issue numbers,
 // repetitions, parallel and a budget, from main's head as this page read it.

@@ -98,7 +98,7 @@ func TestTheHarnessEnumIsTheRunnersTable(t *testing.T) {
 
 // TestTheApproachEnumIsTheModelsTable holds Agent.spec.approach to
 // model.Approaches, and the CRD's rule on it to the harnesses thopus-agent
-// lets take more than the default (docs/plans/harness-choice.md, decisions
+// lets take more than the default (docs/plans/done/harness-choice.md, decisions
 // 1 and 3): a new approach, or a harness that takes one, fails here until
 // the enum, the rule and the table agree.
 func TestTheApproachEnumIsTheModelsTable(t *testing.T) {

@@ -67,7 +67,7 @@ type Harness struct {
 	LoadsAgentsGuide bool
 	// Approaches are the approaches (model.Approaches) the harness honours;
 	// nil honours the default alone. The Agent CRD's rule on approach must
-	// allow no more (docs/plans/harness-choice.md, decision 3).
+	// allow no more (docs/plans/done/harness-choice.md, decision 3).
 	Approaches []string
 }
 

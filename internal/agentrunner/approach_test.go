@@ -66,7 +66,7 @@ func claudeArgs(t *testing.T, job Job) []string {
 }
 
 // TestClaudeCodeCommandPerRoleAndApproach is the command each role runs
-// under each approach (docs/plans/harness-choice.md, step 2): the default
+// under each approach (docs/plans/done/harness-choice.md, step 2): the default
 // is today's command, flag for flag; lean names the role's tools, loads the
 // project's settings alone and no MCP server.
 func TestClaudeCodeCommandPerRoleAndApproach(t *testing.T) {

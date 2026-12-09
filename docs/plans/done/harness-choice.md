@@ -1,9 +1,13 @@
 # Harness choice: harnesses, approaches, and benchmarks that decide
 
 GitHub issue #547. Written 2026-12-08 from main at 5928606. It builds on
-[harnesses.md](harnesses.md) (#58, which made the harness table), on
-[done/measure-and-improve.md](done/measure-and-improve.md) (Scorers and
+[harnesses.md](../harnesses.md) (#58, which made the harness table), on
+[measure-and-improve.md](measure-and-improve.md) (Scorers and
 Benchmarks) and on #546, the report on what fills each agent's context.
+
+**Status: done (2026-12-09).** Every step, #549 to #559, is merged, and
+the plan moved to `docs/plans/done/`. What only a person can check is at
+the end, under *Left for a person*.
 
 ## Goal
 
@@ -26,7 +30,7 @@ own defaults, `lean`.
   enum and the runner's check to each other
   (`TestTheHarnessEnumIsTheRunnersTable`).
 - OpenCode and the Gemini CLI wait for a person's recorded run
-  ([harnesses.md](harnesses.md), steps 6 and 7, decision 11). That still
+  ([harnesses.md](../harnesses.md), steps 6 and 7, decision 11). That still
   holds, and this plan adds no harness. Each new harness is an entry in
   that table.
 - `internal/harness/` (`claudecode`, `codex`, `harnesstest`) is the lead
@@ -68,7 +72,7 @@ memory or MCP servers in the image), but the harness is untuned:
 Its eleven recommendations are mapped to steps under
 *#546's recommendations* below.
 
-**Benchmarks and Scorers** ([done/measure-and-improve.md](done/measure-and-improve.md)):
+**Benchmarks and Scorers** ([measure-and-improve.md](measure-and-improve.md)):
 
 - **Benchmark.** A `Benchmark` runs the same goals from one pinned commit
   under two to four variants. Each variant is an implementer, a reviewer
@@ -270,7 +274,7 @@ Each is one issue under #547 (#549 to #559), one builder and one pull request wi
 for the approach, and *Measuring the factory* for the measure and the
 Benchmark.
 
-1. **#549: Measure each run's context.** *Built.*
+1. **#549: Measure each run's context.** *Done.*
    - **What.** thopus-agent's Claude parser reads the `system`/`init` line
      (tools, MCP servers, version) and the main session's first assistant
      turn's usage. It reports them beside the usage it already reports. The
@@ -332,8 +336,9 @@ Benchmark.
        WebFetch, WebSearch.
      - **The judge** reads and runs commands (`git show`), as the
        reviewer. A role the recipe doesn't name gets read alone.
-     - **The stand-in** takes `lean` and records it; the smaller first
-       turn it scripts under `lean` waits for step 1's context record.
+     - **The stand-in** takes `lean` and records it. With step 1 merged,
+       its first turn is its fixed overhead plus its prompt's bytes/4, so
+       lean's smaller prompts (steps 3 and 4) show as a smaller first turn.
      - **The record.** `status.runs[].approach`, the sandbox's
        `factory.thopus.io/run-approach` and a Score Task's
        `spec.score.config.approach`, all optional and additive.
@@ -362,7 +367,7 @@ Benchmark.
        domains*, *Tools* and *kubebuilder* go to every role. On the aws
        Standard's renders a lean verifier's `AGENTS.md` is about 4.4 KB of
        12.4-14.4 KB, a triager's about 2 KB; on ts 2 KB and 0.8 KB of 6.5 KB
-       ([evidence](../screenshots/harness-choice-lean-context.txt)).
+       ([evidence](../../screenshots/harness-choice-lean-context.txt)).
      - **The judge** gets `AGENTS.md` too, *Review rules* included: a
        Scorer's criterion may ask whether the change follows them. Its
        prompt asked for no read before, and still doesn't.
@@ -451,7 +456,7 @@ Benchmark.
        forgotten session) and `TestRoundSession` (default, an agent that
        can't resume, no session yet, a handoff).
 6. **#554: Role guides for the triager, verifier, spec writer and spec
-   reviewer.**
+   reviewer.** *Done.*
    - **What.** `docs/agents/{triager,verifier,spec-writer,spec-reviewer}.md`
      in the ts, go, go-operator, python and aws Standards, 1-3 KB each, on
      what that role needs to know of the stack. `roleGuides` hands a Spec
@@ -461,7 +466,7 @@ Benchmark.
    - **Tests.** Tier 1: the scaffold's table tests that each Standard
      renders the four files; the prompt test of the spec review's guide.
      Tier 2: `make validate-yaml` for the templates' samples.
-   - **Status.** Done (#554):
+   - **Built, and the choices made.**
      - The guides branch on the Unit's Framework (and, for python-cli, its
        type: command, worker or job), so each render speaks of its own
        stack. `TestStandardsWriteEveryRoleGuide` renders every
@@ -521,6 +526,8 @@ Benchmark.
      - The Standards are bumped: go-standard, ts-standard and
        python-standard v1.17.0, go-operator-standard v1.14.0, aws-standard
        v1.42.0.
+   - **Evidence.** `docs/screenshots/555-no-rule-twice.txt`: the shingle
+     test failing on main's templates, then passing.
 8. **#556: The triager sees the repository's issues.** *Done.*
    - **What.** The controller lists the repository's open and recently
      closed issues (number and title, at most 100, with the existing
@@ -548,7 +555,7 @@ Benchmark.
      - A triager outside the cluster gets no list in its work order: it
        reads the issue tracker itself.
 9. **#557: The Benchmark compares cost, time, tokens and context, with
-   intervals.** *Built.*
+   intervals.** *Done.*
    - **What.** `model.MedianInterval`, and the comparison of decision 8
      over approval, criteria, minutes, cost and tokens. The variant status
      fields of decision 9, with each role's config read from its runs. A
@@ -653,7 +660,7 @@ Benchmark.
       `ui-task-run-context.png`, `ui-work-context-per-role.png`, each with
       a `-dark` twin, from the demo.
 
-11. **#559: Start a Benchmark from the UI.**
+11. **#559: Start a Benchmark from the UI.** *Done.*
     - **What.** On a Unit's page, behind `ui.actions`:
       - pick 2-4 variants from the namespace's Agents (each an implementer,
         an optional reviewer and verifier);
@@ -666,7 +673,7 @@ Benchmark.
     - **Tests.** `make ui-test`: the form's model and the server's
       allowlist tests. Tier 4 isn't needed: the CRD's CEL already refuses
       a bad Benchmark, and tier 2 holds the form's output against the CRD.
-    - **Status: done** (#559).
+    - **Built, and the choices made.**
       - **The base** is the Unit's `status.checks.commit`, the commit of
         the latest CI result on main, which the operator reads from main's
         head. A Unit that reports none (no Standard) gets no form, and a
@@ -687,6 +694,8 @@ Benchmark.
       - **Tier 2:** `test/e2e/testdata/ui-benchmark.yaml` is what the form
         makes from a filled-in form (`benchmarkForm.test.ts` holds the two
         equal), and `make validate-yaml` holds it to the CRD.
+    - **Evidence.** `docs/screenshots/559-ui-start-benchmark.png`, the form
+      after a start, from the browser test.
 
 **Order and what runs in parallel.**
 
@@ -727,3 +736,24 @@ stand-in, stream-json fixtures and envtest.
 - **The numbers that would flip the default.** A person with a cluster and
   a key runs `config/samples/webshop/benchmark-approaches.yaml` at a cost.
   Its result is what decision 11 waits for.
+
+## Left for a person
+
+Every step is merged. These checks need a real model, a key or a cluster,
+so they are filed under #361, the manual-testing tracker, as #601:
+
+- **A real model run under `lean` (#550).** A lean Task on the pinned
+  Claude Code: its `init` line offers only the role's tools, no MCP
+  servers and no user settings, and its run records the real first turn
+  and overhead (#549). This settles *The `--tools` flag* and *The real
+  overhead* above.
+- **A resumed session keeps its context (#553).** A lean fix or send-back
+  session resumes the round's finished `-p` session with `--resume` and
+  holds the issue and its earlier work, without the "no conversation
+  found" fallback.
+
+Also by hand, from the steps' pull requests, not filed under #361 since
+each is a read, not a run: a few renders of #554's role guides read for
+accuracy about their stack (aws-ec2-ts, python-fastapi, go-kubebuilder);
+and *The numbers that would flip the default* above, the sample Benchmark
+on a cluster, which decision 11 waits for.
