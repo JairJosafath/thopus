@@ -99,13 +99,13 @@ describe('UnitActions', () => {
 
   it('offers to take or keep the Standard’s files left out, naming each with its ref', () => {
     const html = render(serviceAccount, behind())
-    expect(html).toContain('Standard files left out')
+    expect(html).toContain('Quality standard files left out')
     expect(html).toMatch(/Makefile<\/span> <span class="muted">at v1\.1\.0/)
     expect(html).toMatch(/\.golangci\.yml<\/span> <span class="muted">at v1\.2\.0/)
-    expect(html).toContain('Take the Standard’s version')
+    expect(html).toContain('Take the quality standard’s version')
     expect(html).toContain('Keep ours')
     expect(html).toContain('lists the lines it drops')
-    expect(render(serviceAccount, unit('Ready'))).not.toContain('Standard files left out')
+    expect(render(serviceAccount, unit('Ready'))).not.toContain('Quality standard files left out')
   })
 
   it('shows each file’s change collapsed beside the take and keep buttons', () => {
@@ -126,13 +126,13 @@ describe('UnitActions', () => {
 
   it('says to sign in, in place of the buttons, in OIDC mode with nobody signed in', () => {
     const html = render(signedOut, unit('Failed'))
-    expect(html).toContain('Sign in to retry its scaffold or start a Task or a Benchmark on it.')
+    expect(html).toContain('Sign in to retry its scaffold or start a task or an agent comparison on it.')
     expect(html).toContain('href="/ui/login?return=')
     expect(html).not.toContain('<button')
     const signedIn = render({ ...signedOut, user: { name: 'oidc:ada@example.com', groups: [] } }, unit('Failed'))
     expect(signedIn).toContain('Retry the scaffold…')
     expect(render(signedOut, behind())).toContain(
-      'Sign in to take or keep its Standard’s files left out or start a Task or a Benchmark on it.',
+      'Sign in to take or keep its quality standard’s files left out or start a task or an agent comparison on it.',
     )
   })
 

@@ -48,7 +48,7 @@ describe('accessibility of the UI', () => {
       // The stage rail (#488): a person's stage selected, then a failing one.
       ['Loop', 'area=loop', 'heading'],
       ['Loop', 'area=loop&tab=monitor', 'heading'],
-      ['Problems', 'area=problems', 'heading'],
+      ['Apps', 'area=problems', 'heading'],
       // The operator's homes (#571): Health with its charts folded, then Agents & models' tabs and Cost & performance.
       ['Agent slots', 'area=health', 'heading'],
       ['Agents and their models', 'area=agents', 'heading'],
@@ -57,8 +57,8 @@ describe('accessibility of the UI', () => {
       ['About this factory', 'area=about', 'heading'],
       obj('Problem', story.problems[0].metadata.name),
       // The Problem page that replaced the Story (#505): its units by repository, and its context as a graph.
-      ['Problem webshop', `ns=${ns}&kind=Problem&name=webshop&otab=units`, 'region'],
-      ['Problem webshop', `ns=${ns}&kind=Problem&name=webshop&otab=context&node=file:cart`, 'region'],
+      ['App webshop', `ns=${ns}&kind=Problem&name=webshop&otab=units`, 'region'],
+      ['App webshop', `ns=${ns}&kind=Problem&name=webshop&otab=context&node=file:cart`, 'region'],
       obj('Unit', 'storefront'),
       obj('Crew', story.crews[0].metadata.name),
       obj('Task', story.tasks[0].metadata.name),
@@ -192,7 +192,7 @@ describe('accessibility of the UI', () => {
       await page.clock.setFixedTime(NOW)
       try {
         await page.goto(`${base}/?area=problems`)
-        await page.getByRole('heading', { name: 'Problems', exact: true }).first().waitFor({ timeout: 10000 })
+        await page.getByRole('heading', { name: 'Apps', exact: true }).first().waitFor({ timeout: 10000 })
         await page.keyboard.press('Control+k')
         await page.getByRole('dialog', { name: 'Search or jump' }).waitFor({ timeout: 5000 })
         await page.keyboard.type('a')

@@ -38,8 +38,8 @@ export function UnitActions({
   const behind = answerable(unit)
   const asks = [
     failed ? 'retry its scaffold' : '',
-    behind ? 'take or keep its Standard’s files left out' : '',
-    'start a Task or a Benchmark on it',
+    behind ? 'take or keep its quality standard’s files left out' : '',
+    'start a task or an agent comparison on it',
   ].filter(Boolean)
   return (
     <section className="panel unit-actions" aria-labelledby="unit-actions">
@@ -179,19 +179,19 @@ function StandardFilesBehind({ unit, writer }: { unit: Unit; writer: UnitWriter 
 
   return (
     <div className="unit-action">
-      <h3 className="object-section">Standard files left out</h3>
+      <h3 className="object-section">Quality standard files left out</h3>
       <p className="panel-text">
         {standard.name}’s updates left these out, as the repository changed them in the same lines:
       </p>
       <LeftOutFiles files={standard.behind ?? []} className="panel-text" />
       <p className="panel-text">
         Taking opens a pull request with {standard.name} {standard.ref}’s version that keeps the repository’s other
-        changes and lists the lines it drops. Keeping leaves the repository’s version until the Standard changes the
-        file again.
+        changes and lists the lines it drops. Keeping leaves the repository’s version until the quality standard changes
+        the file again.
       </p>
       <div className="form-row">
         <Button onClick={() => answer('take')} disabled={!!sending}>
-          {sending === 'take' ? 'Asking…' : 'Take the Standard’s version'}
+          {sending === 'take' ? 'Asking…' : 'Take the quality standard’s version'}
         </Button>
         <Button variant="secondary" onClick={() => answer('keep')} disabled={!!sending}>
           {sending === 'keep' ? 'Asking…' : 'Keep ours'}
@@ -199,8 +199,9 @@ function StandardFilesBehind({ unit, writer }: { unit: Unit; writer: UnitWriter 
       </div>
       {sent ? (
         <p className="form-done" role="status">
-          Asked the factory to {sent === 'take' ? 'take the Standard’s version' : 'keep the repository’s version'}; the
-          StandardUpdated condition above follows it.
+          Asked the factory to{' '}
+          {sent === 'take' ? 'take the quality standard’s version' : 'keep the repository’s version'}; the part’s status
+          above follows it.
         </p>
       ) : null}
       {error ? <FormError error={error} /> : null}
@@ -249,11 +250,11 @@ function TaskFromGoal({ unit, crew, writer }: { unit: Unit; crew: Crew | undefin
   return (
     <form className="unit-action" onSubmit={submit}>
       <h3 className="object-section">
-        <label htmlFor={`${id}-goal`}>Start a Task</label>
+        <label htmlFor={`${id}-goal`}>Start a task</label>
       </h3>
       <p className="panel-text">
         <span className="mono">{crew.spec.implementer.name}</span> implements it and{' '}
-        <span className="mono">{crew.spec.reviewer.name}</span> reviews it, as in Crew{' '}
+        <span className="mono">{crew.spec.reviewer.name}</span> reviews it, as in crew{' '}
         <span className="mono">{crew.metadata.name}</span>.
       </p>
       <textarea
