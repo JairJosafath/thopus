@@ -34,8 +34,13 @@ const MovedDuringMerge = "merged without a check: main moved during the merge"
 // CheckContexts, with the head's combined state and the state of each check by
 // its context) and its pull request is not behind main, so the commit the
 // merge makes has the head's tree, which has just passed.
-func SkipsPushRun(required []string, state string, contexts map[string]string, behind bool) bool {
-	return !behind && BaseState(required, state, contexts) == checkSuccess
+//
+// A merge a release may be tagged at (released: a Crew tags the Unit's
+// releases) never skips it: a Crew tags the merge commit of its release's
+// last issue, and Gitea reads the marker from the tagged commit: it starts no
+// run for the tag's push, so the release workflow never shipped it (#605).
+func SkipsPushRun(required []string, state string, contexts map[string]string, behind, released bool) bool {
+	return !behind && !released && BaseState(required, state, contexts) == checkSuccess
 }
 
 // SquashTitle is the title of a squash commit: the pull request's title, with
