@@ -37,13 +37,13 @@ func TestInstallNeedsListsWhatIsMadeBeforeTheInstall612(t *testing.T) {
 		namespaces, secrets, url string
 	}{
 		{
-			name: "the chart's defaults: the agents' key, made by hand",
-			secrets: "thopus-system/claude-credentials agents.credentialsSecret\n",
+			name:       "the chart's defaults: the agents' key, made by hand",
+			secrets:    "thopus-system/claude-credentials agents.credentialsSecret\n",
 			namespaces: "thopus-system\n",
 		},
 		{
-			name:  "the dedicated install: the UI's client secret; cert-manager makes the TLS Secrets, the UI the model key",
-			files: []string{dedicatedProfile, dedicatedCustomer},
+			name:       "the dedicated install: the UI's client secret; cert-manager and the UI make the rest",
+			files:      []string{dedicatedProfile, dedicatedCustomer},
 			namespaces: "thopus-system\ngitea\n",
 			secrets:    "thopus-system/thopus-ui-oidc ui.auth.oidc.existingSecret\n",
 			url:        "https://factory.example.com/\nhttps://git.example.com/\n",
