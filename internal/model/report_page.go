@@ -22,6 +22,7 @@ import (
 	"math/big"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -218,12 +219,75 @@ func (r Report) Markdown() (string, error) {
 		table(head, align, rows)
 	}
 
+	if r.Usage != nil {
+		reportUsagePage(line, table, r.Usage)
+	}
+
 	line("## What these numbers don't show")
 	line("")
 	for _, s := range r.NotShown {
 		line("- %s", s)
 	}
 	return b.String(), nil
+}
+
+// reportUsagePage writes what the install used over the period (#617), and
+// the month's estimate when the report has one.
+func reportUsagePage(line func(string, ...any), table func(string, string, [][]string), u *InstallUsage) {
+	hours := func(h float64) string { return strconv.FormatFloat(h, 'f', -1, 64) }
+	line("## What the install used")
+	line("")
+	line("Over the period's %s hours, read from the cluster with no price and no cloud. The bill of the account "+
+		"the cluster runs in is the cost; these are what drive it.", hours(u.Hours))
+	line("")
+	var nodes [][]string
+	for _, n := range u.Nodes {
+		nodes = append(nodes, []string{reportCell(n.InstanceType), fmt.Sprint(n.Nodes), hours(n.Hours)})
+	}
+	nodes = append(nodes, []string{"All", "", hours(u.NodeHours)})
+	table("| Instance type | Nodes | Hours |", "| --- | ---: | ---: |", nodes)
+	table("| What | Amount |", "| --- | ---: |", [][]string{
+		{"Baseline: the release's pods' requests, with no work", fmt.Sprintf("%d pods, %s CPU, %s GiB",
+			u.Baseline.Pods, hours(u.Baseline.CPU), hours(u.Baseline.MemoryGiB))},
+		{"Agent sandbox hours", fmt.Sprintf("%s, over %d runs (%d going on)", hours(u.Sandbox.Hours),
+			u.Sandbox.Runs, u.Sandbox.Running)},
+		{"CI runner pod hours, of the pods there now (a lower bound)", fmt.Sprintf("%s, over %d pods",
+			hours(u.CIRunners.Hours), u.CIRunners.Pods)},
+		{"Volumes there now (a lower bound)", fmt.Sprintf("%d, %s GiB, %s GiB-hours", u.Volumes.Count,
+			hours(u.Volumes.GiB), hours(u.Volumes.GiBHours))},
+		{"Load balancers there now", fmt.Sprintf("%d, %s hours", u.LoadBalancers.Count, hours(u.LoadBalancers.Hours))},
+		{"Model spend the runs recorded, on the install's own key", reportMoney(new(float64(u.ModelMilliUSD)))},
+	})
+	if u.Sandbox.WithoutStart > 0 || u.RunsWithoutCost > 0 {
+		line("%d %s that ended in the period recorded no start, so %s hours are left out; %d recorded no cost.",
+			u.Sandbox.WithoutStart, plural(u.Sandbox.WithoutStart, "run", "runs"),
+			plural(u.Sandbox.WithoutStart, "its", "their"), u.RunsWithoutCost)
+		line("")
+	}
+	e := u.Estimate
+	if e == nil {
+		return
+	}
+	money := func(v float64) string { return strconv.FormatFloat(v, 'f', 2, 64) + " " + reportCell(e.Currency) }
+	line("### A month at the prices given")
+	line("")
+	line("The period's use at the prices file's own figures, scaled to %d hours. Set it beside the bill.", HoursPerMonth)
+	line("")
+	table("| What | A month |", "| --- | ---: |", [][]string{
+		{"Nodes", money(e.Nodes)},
+		{"Volumes", money(e.Volumes)},
+		{"Load balancers", money(e.LoadBalancers)},
+		{"All priced", money(e.Total)},
+	})
+	if e.NodeHour != nil {
+		line("A node hour cost %s on average.", strconv.FormatFloat(*e.NodeHour, 'f', -1, 64)+" "+reportCell(e.Currency))
+		line("")
+	}
+	if len(e.Missing) > 0 {
+		line("No price for %s: left out of the total, which is less than the month's.",
+			reportCell(strings.Join(e.Missing, ", ")))
+		line("")
+	}
 }
 
 // reportComparisonPage writes a comparison of the cost per merged Task

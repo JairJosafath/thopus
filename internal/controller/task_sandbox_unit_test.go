@@ -213,6 +213,10 @@ func TestRunStateReadsOnlyItsSandboxsPod(t *testing.T) {
 			if !state.Started || state.Done != tt.wantDone {
 				t.Fatalf("started %v, done %v; want started, done %v", state.Started, state.Done, tt.wantDone)
 			}
+			// #617: the run's start, for its sandbox time, is its own pod's.
+			if tt.wantDone && !state.PodMade.Equal(created.Time) {
+				t.Errorf("the run's pod was made at %s, not %s", state.PodMade, created.Time)
+			}
 		})
 	}
 }

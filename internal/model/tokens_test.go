@@ -97,6 +97,11 @@ func TestRunRecord(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Record = %+v, want %+v", got, want)
 	}
+	// #617: the run's start is its pod's, so its sandbox time can be counted.
+	made := at.Add(-40 * time.Minute)
+	if got, _ := (RunState{Started: true, Done: true, PodMade: made}).Record(1, "add-crop-r1-implement", at); !got.StartedAt.Equal(made) {
+		t.Errorf("a run on a pod made at %s records its start as %s", made, got.StartedAt)
+	}
 	got, _ = RunState{Started: true, Done: true, Failure: "OOMKilled"}.Record(1, "add-crop-r1-implement-x1", at)
 	if got.Role != RoleImplementer || got.CostReported || got.Tokens != (TokenUsage{RunsWithout: 1}) {
 		t.Errorf("a run without a result: %+v", got)

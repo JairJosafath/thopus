@@ -31,6 +31,7 @@ import (
 	"time"
 
 	"k8s.io/apimachinery/pkg/runtime"
+	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/config"
@@ -67,10 +68,21 @@ began work after it:
   thopus-session report --name v0.6.0 --from 2026-11-05T12:00:00Z \
     --split-at 2026-11-20T09:00:00Z --split-name "Standard go-service v2.1.0"
 
-The name, the period, the split and the directory are checked before the
-cluster is read: a name that is no name, a period that ends after now, a
-split outside the two periods, or a directory that can't be one, writes
-nothing.
+With --usage it adds what the install used over the period, for its cost
+(docs/plans/hosted-dedicated.md, decision 9): the nodes' hours by instance
+type, the baseline the release's pods request, the agents' sandbox hours from
+the Tasks' runs, the CI runners' pod hours and the volumes' GiB. It reads the
+nodes, pods, persistent volumes and Services of the whole cluster too. With
+--prices, a file of your own prices (deploy/dedicated/prices.example.yaml),
+it adds a month's estimate to set beside the bill:
+
+  thopus-session report --name 2026-11 --from 2026-11-01T00:00:00Z --to 2026-12-01T00:00:00Z \
+    --usage --prices prices.yaml
+
+The name, the period, the split, the directory and the prices are checked
+before the cluster is read: a name that is no name, a period that ends after
+now, a split outside the two periods, a directory that can't be one, or a
+prices file that can't be read, writes nothing.
 
 Flags:
 `
@@ -79,6 +91,7 @@ Flags:
 type reportFlags struct {
 	name, dir, from, to, namespace string
 	splitAt, splitName             string
+	usage                          usageFlags
 }
 
 // reportMain runs thopus-session report with args, and returns its exit code.
@@ -100,6 +113,14 @@ func reportMain(args []string, stdout, stderr io.Writer) int {
 			"instead of at the period before (needs --split-name)")
 	set.StringVar(&f.splitName, "split-name", "",
 		"What --split-at is, as the report names it: \"Standard go-service v2.1.0\"")
+	set.BoolVar(&f.usage.on, "usage", false,
+		"Add what the install used over the period, for its cost: node, sandbox and CI runner hours, the "+
+			"baseline's requests, volumes and load balancers (needs --from; reads the whole cluster)")
+	set.StringVar(&f.usage.prices, "prices", "",
+		"A YAML file of your own prices, per instance type hour, volume GiB-month and load balancer month, "+
+			"to add a month's estimate (needs --usage)")
+	set.StringVar(&f.usage.baselineNamespaces, "baseline-namespaces", defaultBaselineNamespaces,
+		"The namespaces of the release's own pods, comma-separated: their requests are the baseline")
 	// --kubeconfig, as run and start have it.
 	config.RegisterFlags(set)
 	set.Usage = func() {
@@ -134,6 +155,10 @@ func clusterReader() (client.Reader, error) {
 	if err := factoryv1beta1.AddToScheme(scheme); err != nil {
 		return nil, err
 	}
+	// The nodes, pods, volumes and Services --usage reads.
+	if err := clientgoscheme.AddToScheme(scheme); err != nil {
+		return nil, err
+	}
 	return client.New(cfg, client.Options{Scheme: scheme})
 }
 
@@ -165,6 +190,10 @@ func report(ctx context.Context, f reportFlags, open func() (client.Reader, erro
 	if period.Split, err = reportSplit(f, period); err != nil {
 		return err
 	}
+	prices, err := checkUsage(f)
+	if err != nil {
+		return err
+	}
 	// The document first and the page last: the page is what a release links.
 	files := []reportFile{{path: filepath.FromSlash(documentPath)}, {path: filepath.FromSlash(pagePath)}}
 	if err := checkReportFiles(files); err != nil {
@@ -184,6 +213,17 @@ func report(ctx context.Context, f reportFlags, open func() (client.Reader, erro
 		return fmt.Errorf("listing the Units, whose repositories the merged Tasks' pull requests are in: %w", err)
 	}
 	r := model.FactoryReport(period, reportTasks(&tasks, &units))
+	if f.usage.on {
+		in, err := readUsage(ctx, reader, f.usage, period.From, period.To, &tasks)
+		if err != nil {
+			return err
+		}
+		usage := model.ComputeInstallUsage(in)
+		if prices != nil {
+			usage.Estimate = new(usage.MonthAt(*prices))
+		}
+		r.Usage = &usage
+	}
 	document, err := r.JSON()
 	if err != nil {
 		return err
@@ -204,7 +244,7 @@ func report(ctx context.Context, f reportFlags, open func() (client.Reader, erro
 		"change in the period.\n", pagePath, documentPath, len(tasks.Items), r.Merged, r.Failed, r.NoChange); err != nil {
 		return err
 	}
-	_, err = io.WriteString(stdout, reportComparisonSaid(period, r.Comparison))
+	_, err = io.WriteString(stdout, reportComparisonSaid(period, r.Comparison)+usageSaid(r.Usage))
 	return err
 }
 

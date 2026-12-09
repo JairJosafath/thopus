@@ -267,3 +267,52 @@ With `manager.replicas` above 1, only the leader listens on
 reaches the standby is refused. Polling is the factory's contract, so a
 missed Git event only makes a wait longer; an alert sender that retries
 (Alertmanager does) delivers on a later try.
+
+## What the install used, for its cost
+
+The cost of an install is the bill of the account its cluster runs in.
+What drives that bill is `thopus-session report --usage` (#617): over a
+period, from the cluster your kubeconfig names, changing nothing there.
+
+```sh
+thopus-session report --name 2026-11 --dir usage \
+  --from 2026-11-01T00:00:00Z --to 2026-12-01T00:00:00Z \
+  --usage --prices prices.yaml
+```
+
+It writes the factory's numbers, `usage/2026-11.md` and `.json`, with a
+section *What the install used* (`usage` in the JSON). It lists the nodes,
+pods, persistent volumes and Services of the whole cluster, so whoever runs
+it needs to list those, and it takes `--from` and no `--namespace`. Read it
+so:
+
+- **Nodes, by instance type and hours.** From each node's
+  `node.kubernetes.io/instance-type` label and when it was made. A node that
+  is gone isn't in the API, so a node that came and went before the report
+  is missing from it: an autoscaler's churn shows on the bill only.
+- **Baseline.** What the release's own pods request now, with no work: the
+  pods in `--baseline-namespaces`, by default `thopus-system,gitea`, the
+  chart's. The default chart requests about 2.1 CPU and 3.4 GiB
+  ([getting-started](../getting-started.md)); a test holds the two to each
+  other.
+- **Agent sandbox hours.** From each Task's `status.runs[]`: a run's
+  `startedAt`, when its pod was made, to its `endedAt`, and the run going on
+  now to the period's end. A run recorded before `startedAt` was (releases
+  before #617) is counted under *recorded no start*, with no hours.
+- **CI runner pod hours, volumes and load balancers.** As they are now, from
+  when each was made. A runner pod that ended or a volume deleted in the
+  period isn't there to read: these are a lower bound.
+- **Model spend.** What the runs that ended in the period recorded, on the
+  install's own key; runs whose agent said nothing of it are counted apart.
+  It is the model provider's bill, not the cluster's.
+
+`--prices` takes a file of your own prices; copy
+[deploy/dedicated/prices.example.yaml](../../deploy/dedicated/prices.example.yaml),
+whose numbers are made up, and write what you pay. The report then adds
+*A month at the prices given*: the period's use at those prices, scaled to
+730 hours, and what a node hour cost on average. An instance type, the
+volumes or the load balancers with no price are named and left out of the
+total, never counted as free. Set the month beside the bill: the gap is
+what the report doesn't see (traffic, snapshots, a NAT gateway, support).
+The baseline and the sandbox hours are what a flat price per install and a
+price per sandbox hour are set from.

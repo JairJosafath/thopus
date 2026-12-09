@@ -559,7 +559,7 @@ func runState(ctx context.Context, c client.Client, ns, name, startedOn string) 
 		// run's. Creation times can't tell: they count whole seconds.
 		return state, nil
 	}
-	state.Pod = string(pod.UID)
+	state.Pod, state.PodMade = string(pod.UID), pod.CreationTimestamp.Time
 	if startedOn != "" && state.Pod != startedOn {
 		state.Done, state.Interrupted = true, true
 		state.Failure = "the sandbox's pod was deleted before it finished, and replaced"
