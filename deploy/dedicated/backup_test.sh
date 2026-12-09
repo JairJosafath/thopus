@@ -250,6 +250,17 @@ check "a kind restore.sh has no place for is refused" "$?" 1
 check "by name" "$(grep -c 'kinds restore.sh has no place for: Widget' "$T/out")" 1
 check "before anything changes" "$(grep -c ' \(scale\|apply\|patch\|create\) ' "$T/log")" 0
 
+# Across an API break (#616): the notes of v0.33.0 restore a copy of the
+# backup with the Gitea dump and none of the objects. Gitea comes back, and
+# no object is applied.
+G=$T/gitea-only
+cp -r "$B" "$G"
+jq '.items = []' "$B/objects.json" >"$G/objects.json"
+run "$RESTORE" --from "$G"
+check "#616: a restore with no objects exits 0" "$?" 0
+check "#616: and loads the Gitea dump" "$(cat "$C/loaded")" GITEA-DUMP
+check "#616: and applies no object" "$(grep -c '^--- apply --server-side' "$T/applied")" 0
+
 echo "thopus-matrix thopus-matrix" >"$C/statefulsets"
 run "$RESTORE" --from "$B"
 check "the restore refuses a chat homeserver too" "$?/$(grep -c ' scale ' "$T/log")" 1/0

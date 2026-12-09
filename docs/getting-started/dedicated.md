@@ -176,6 +176,28 @@ helm template thopus dist/chart -n thopus-system \
   -f deploy/dedicated/values.yaml -f customer.yaml
 ```
 
+## Upgrading
+
+An upgrade is the install's command with the new release, after a backup,
+then its check:
+
+```bash
+git checkout "v$VERSION"
+deploy/dedicated/backup.sh --to backups/before-$VERSION
+deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
+```
+
+Your file in Git is what the install is, so the upgrade reads it again and
+never reuses the values Helm holds. `install.sh` refuses, before it changes
+anything, a release across an API break, with the line from
+[breaks.txt](../../test/compat/breaks.txt) that names the break, why, and its
+notes; and a release below the one installed. [Operations,
+Upgrading](operations.md#upgrading) says what carries on while Tasks run,
+what to do [across an API break](operations.md#across-an-api-break) (a new
+cluster, and the work brought over as the break's notes say), and how to
+[go back](operations.md#going-back) (`helm rollback` within a minor, a
+restore across one).
+
 ## Backup and restore
 
 `deploy/dedicated/backup.sh --to DIR` backs the install up while it runs,
@@ -193,9 +215,3 @@ over a period, is `thopus-session report --usage`, and with
 ([deploy/dedicated/prices.example.yaml](../../deploy/dedicated/prices.example.yaml)
 shows the form, with made-up numbers) a month's estimate to set beside the
 bill: [What the install used, for its cost](operations.md#what-the-install-used-for-its-cost).
-
-## Still to come
-
-[hosted-dedicated.md](../plans/hosted-dedicated.md)'s next steps build on
-this page: the model key set in
-the UI (#614) and the upgrade procedure (#616).

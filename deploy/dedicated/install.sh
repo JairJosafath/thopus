@@ -161,11 +161,11 @@ if [ -z "$installed" ]; then
 elif [ "$installed" = "$VERSION" ]; then
   echo "$installed is installed: the same version, with your file as it is now."
 elif above "$installed" "$VERSION"; then
-  die "$installed is installed, above $VERSION: going back is helm rollback, or a restore (docs/getting-started/operations.md, Upgrading); nothing was changed"
+  die "$installed is installed, above $VERSION: going back is helm rollback within a minor, or a restore across one (docs/getting-started/operations.md, Going back); nothing was changed"
 else
   brk=$("$ROOT/hack/upgrade-break.sh" "v$installed" "v$VERSION")
   if [ -n "$brk" ]; then
-    die "$installed is installed, and $VERSION is across the API break of ${brk%% *}: ${brk#* }. Its objects don't survive the upgrade: back up, install $VERSION on a new cluster and bring the work over as the break's notes say (docs/getting-started/operations.md, Upgrading); nothing was changed"
+    die "$installed is installed, and $VERSION is across the API break of ${brk%% *}: ${brk#* }. Its objects don't survive the upgrade: back up (deploy/dedicated/backup.sh), install $VERSION on a new cluster with this script, and bring the work over as the break's notes say (docs/getting-started/operations.md, Across an API break); nothing was changed"
   fi
   echo "$installed is installed: an upgrade to $VERSION, with no API break between them."
 fi

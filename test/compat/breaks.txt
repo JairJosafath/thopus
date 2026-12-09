@@ -2,7 +2,10 @@
 # install of a release below one can't upgrade to it or past it, so Verify
 # Release checks no upgrade across one (docs/design.md, "Compatibility";
 # hack/upgrade-break.sh). One a line: the release, then why, as its release
-# notes say. A pull request that breaks the API this way adds the next
-# release's line here, where review sees it.
+# notes say, then "; notes: " and the page and heading that say how to bring
+# an install's work over to it (deploy/dedicated/install.sh prints the line
+# when it refuses one; test/chart holds the heading to the page). A pull
+# request that breaks the API this way adds the next release's line here, and
+# its notes, where review sees them.
 
-v0.33.0  Unit and Problem replace the C4 kinds with no migration (#499, #508)
+v0.33.0  Unit and Problem replace the C4 kinds with no migration (#499, #508); notes: docs/getting-started/operations.md#across-the-v0330-break

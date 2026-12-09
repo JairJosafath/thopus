@@ -9,14 +9,56 @@ restoring it onto a new cluster.
 ## Upgrading
 
 Upgrade whenever a release is out, while Tasks run; there is no need to
-wait for a quiet moment. Use the new `VERSION` and the same values as the
-install (`--reuse-values` keeps them):
+wait for a quiet moment. Set the release you upgrade to:
 
 ```bash
 VERSION=0.33.1
-helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
-  -n thopus-system --reuse-values --wait --timeout 10m
 ```
+
+An upgrade is three steps, the same for every install:
+
+1. **Back up** (*Backup and restore* below), from a clone of this repository
+   at the new release's tag, so that going back past the release you leave
+   is a restore:
+
+   ```bash
+   git checkout "v$VERSION"
+   deploy/dedicated/backup.sh --to backups/before-$VERSION
+   ```
+
+2. **Upgrade.** An install made with
+   [`deploy/dedicated/install.sh`](dedicated.md#the-install) upgrades with the
+   same command, from the same clone, with your values file as it is in Git:
+
+   ```bash
+   deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
+   ```
+
+   It refuses, before it changes anything, a release across an API break from
+   the one installed, naming the break, why, and its notes (*Across an API
+   break* below), and one below the installed (*Going back* below). An install
+   made as [the guide](../getting-started.md) makes it upgrades with Helm, with
+   the same values as the install (`--reuse-values` keeps them); check
+   [breaks.txt](../../test/compat/breaks.txt) yourself first, since Helm
+   doesn't:
+
+   ```bash
+   helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
+     -n thopus-system --reuse-values --wait --timeout 10m
+   ```
+
+3. **Check.** `install.sh` ends with its check: the Deployments available,
+   each GitProvider logged in to its host with its agents' access, and the
+   UI's and Gitea's addresses answering; it ends 1 naming what failed. After
+   `helm upgrade`, check the same by hand:
+
+   ```bash
+   kubectl -n thopus-system get deployments
+   kubectl get gitproviders -A \
+     -o custom-columns='NAME:.metadata.name,LOGIN:.status.operatorLogin,ACCESS:.status.conditions[?(@.type=="AgentAccess")].status'
+   ```
+
+   Then open the UI, and see a Crew take an issue as before.
 
 **Running Tasks carry on**, in the same sandbox, at the same round, with the
 same token:
@@ -78,6 +120,83 @@ Resume with `false`, or a Problem with its card's Resume button. Resuming a
 Problem unpauses only the Crews it paused (the annotation
 `factory.thopus.io/paused-by: problem` marks them), so a Crew you paused by hand
 stays paused.
+
+### Across an API break
+
+A release the owner let break the API with no migration names itself in
+[test/compat/breaks.txt](../../test/compat/breaks.txt), with why and where its
+notes are ([Compatibility](../design.md#compatibility)). An install's objects
+don't survive an upgrade across one, so no install upgrades across it:
+`install.sh` refuses, and Verify Release checks no such upgrade. Until a break
+ships a migration, the way over is a new cluster:
+
+1. Back up the old install, with `backup.sh` from a clone at the **new**
+   release's tag (its scripts read any release's `factory.thopus.io`
+   objects). Keep the old cluster running until the new one checks out.
+2. Make a new cluster and install the new release on it with the same values
+   file, as for a first install: `install.sh`, or the guide's steps.
+3. Bring the work over as the break's notes below say.
+4. Check the new install (step 3 above), point the DNS names at it, and only
+   then take the old cluster down.
+
+#### Across the v0.33.0 break
+
+v0.33.0 replaced the old model's kinds (its software systems, containers,
+people, data stores, relationships and briefs) with Problem and Unit,
+deleted, not converted (#499, #508). Crews, Tasks, Sessions, Benchmarks and
+Scorers named a container, which v0.33.0's schema has no field for. What carries over is the
+Git host: every repository, issue, pull request and package, and the
+customer's history in them.
+
+1. From the backup, make a copy that keeps the Gitea dump and none of the
+   objects:
+
+   ```bash
+   cp -r backups/before-0.33 backups/gitea-only
+   jq '.items = []' backups/before-0.33/objects.json >backups/gitea-only/objects.json
+   ```
+
+2. Restore that copy onto the new install (`restore.sh --from
+   backups/gitea-only`, *Backup and restore* below). Gitea comes back as it
+   was; the chart makes the Project, the Agents, the catalog and the
+   GitProviders again from the same values file.
+3. Describe what the old objects described, at v0.33.0's kinds: a
+   [Problem](problems.md) for each software system, and for each container
+   a Unit that **adopts** its repository (`spec.adopt`, [Bring a repository
+   you already have](../adopt.md)): the repository exists, so the Unit
+   scaffolds nothing and writes no file to `main`. Then a Crew for each Unit,
+   at `spec.unitRef`. Its open issues are still in Gitea, and the Crew takes
+   them.
+4. An object you made by hand that isn't among those (an Agent or a
+   GitProvider outside the chart) is in the backup's `objects.json`: apply it
+   again once `kubectl apply --dry-run=server` accepts it at the new release.
+
+Tasks that were running on the old cluster don't come over: their branches
+are in Gitea, and their issues are taken again by the new Crews.
+
+### Going back
+
+`install.sh` refuses a release below the one installed, and points here.
+
+- **Within a minor** (0.33.1 back to 0.33.0), `helm rollback` takes the
+  release, its CRDs included, back to the revision before the upgrade. A
+  patch release holds only fixes ([ROADMAP.md](../../ROADMAP.md), *Releases
+  are a train*); a new field is a feature and comes in a minor, so nothing an
+  object holds is lost:
+
+  ```bash
+  helm -n thopus-system history thopus
+  helm -n thopus-system rollback thopus     # or: rollback thopus REVISION
+  ```
+
+  Run the old release's `install.sh` afterwards, from a clone at its tag, to
+  check it.
+- **Across a minor** (0.34.0 back to 0.33.1), restore. A newer minor may add
+  fields; going back to an older schema drops them from each object as it is
+  next written. Make a new cluster, install the old release on it, and
+  restore the backup taken before the upgrade (step 1). Work since the backup
+  is lost, apart from what you back up again and bring over by hand, so go
+  back soon or not at all.
 
 ## UI actions behind an Ingress
 
@@ -511,8 +630,9 @@ machine, against a local Gitea, with no cluster.
 **Not covered yet:** the chart's chat homeserver (`chat.homeserver`). Both
 scripts refuse an install that runs it, naming its StatefulSet; a Chat on a
 homeserver outside the cluster is restored like any object. An upgrade
-across an API break isn't a restore either: the objects of one version don't
-apply to the next.
+across an API break isn't a whole restore either: the objects of one version
+don't apply to the next, and the break's notes (*Across an API break* above)
+say what to bring over.
 
 ## What the install used, for its cost
 

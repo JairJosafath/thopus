@@ -439,7 +439,7 @@ step needs a cluster or an account; the tiers are those of
      - The new cluster is made by `install.sh` (#612) with the same
        values file, or by the chart as the guide installs it; the
        operations page names both.
-6. **#616: The upgrade procedure.** Needs steps 2 and 5.
+6. **#616: The upgrade procedure (done).** Needs steps 2 and 5.
    - **What.** Decision 7, in
      [operations.md](../getting-started/operations.md), *Upgrading*, and
      on the dedicated page.
@@ -456,6 +456,34 @@ step needs a cluster or an account; the tiers are those of
      - A `test/chart` spec holds the page's `VERSION` to the release's, as
        `guide_version_test.go` does for the guide.
    - **Done when.** The procedure is written, and the refusal is tested.
+   - **As built.**
+     - **The procedure** is [operations.md](../getting-started/operations.md#upgrading),
+       *Upgrading*: back up from a clone at the new tag, `install.sh` (or
+       `helm upgrade --reuse-values` for the guide's install), check; then
+       *Across an API break* and *Going back*. The dedicated page has the
+       three commands and links there.
+     - **A break's notes are on its line.** `breaks.txt` keeps its format
+       (`release why`) and each why ends `; notes: PAGE#ANCHOR`, so
+       `hack/upgrade-break.sh` and Verify Release read it unchanged and
+       `install.sh`'s refusal prints the notes' place with the reason. A
+       `test/chart` spec holds each anchor to a heading of its page.
+     - **v0.33.0's notes bring the Git host over, not the objects.** The old
+       model's kinds and every kind that named a container (Crew, Task, Session,
+       Benchmark, Scorer) have no place at v0.33.0, and the chart makes the
+       Project, Agents, catalog and GitProviders again from the values
+       file. So the notes restore a copy of the backup with `objects.json`
+       emptied (Gitea alone: `backup_test.sh` shows it applies no object),
+       then a Problem per software system and a Unit per container that
+       adopts its repository (`spec.adopt`), so nothing is scaffolded twice.
+     - **Going back:** `helm rollback` within a minor, since a patch
+       release holds only fixes (ROADMAP, *Releases are a train*) and adds
+       no field; across a minor a restore onto a new cluster of the old
+       release, since an older schema drops a newer field from an object
+       on its next write. `install.sh` still refuses a version below the
+       installed, and says which.
+     - **The page's `VERSION`:** `guide_version_test.go` already held every
+       `VERSION` under `docs/getting-started/` to the chart's; it now also
+       requires the dedicated page to set one.
 7. **#617: What an install used, for the cost (done).** Needs nothing.
    Built as written, with two choices the step left open: a run records
    `startedAt`, its pod's making, a new optional field of
