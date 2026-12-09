@@ -42,11 +42,12 @@ func TestInstallNeedsListsWhatIsMadeBeforeTheInstall612(t *testing.T) {
 			namespaces: "thopus-system\n",
 		},
 		{
-			name:       "the dedicated install: the UI's client secret; cert-manager and the UI make the rest",
+			name:       "the dedicated install: the UI's and Gitea's client secrets; cert-manager and the UI make the rest",
 			files:      []string{dedicatedProfile, dedicatedCustomer},
 			namespaces: "thopus-system\ngitea\n",
-			secrets:    "thopus-system/thopus-ui-oidc ui.auth.oidc.existingSecret\n",
-			url:        "https://factory.example.com/\nhttps://git.example.com/\n",
+			secrets: "thopus-system/thopus-ui-oidc ui.auth.oidc.existingSecret\n" +
+				"gitea/thopus-gitea-oidc gitea.auth.oidc.existingSecret\n",
+			url: "https://factory.example.com/\nhttps://git.example.com/\n",
 		},
 		{
 			name:  "every value that names a Secret someone makes",

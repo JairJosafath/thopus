@@ -334,8 +334,9 @@ step needs a cluster or an account; the tiers are those of
      exist. The values add `name` (the redirect URL's part, `sso`) and
      `existingSecretKey` to the issue's list. A first start refuses an
      issuer that doesn't answer; later starts keep the last settings, so an
-     issuer's outage never stops the Git host. The profile's and the
-     dedicated page's lines follow #611, which makes them.
+     issuer's outage never stops the Git host. The profile sets the
+     Secret's name, the customer's file the issuer, Gitea's client and a
+     `groupTeamMap`, and both are required values.
    - **What.** Decision 4: `gitea.auth.oidc` (`issuerURL`, `clientID`,
      `existingSecret`, `scopes`, `groupsClaim`, `groupTeamMap`,
      `adminGroup`). The seed adds or updates the sign-in, signs a person up

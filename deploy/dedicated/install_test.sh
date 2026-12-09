@@ -74,12 +74,13 @@ printf 302
 FAKE
 chmod +x "$T/fakes"/*
 
-# A cluster with the example's Secret made, nothing installed, and GitProvider
+# A cluster with the example's Secrets made, nothing installed, and GitProvider
 # webshop/gitea ready once the release is there.
 fresh() {
   rm -rf "$S"
-  mkdir -p "$S/namespaces" "$S/secrets/thopus-system"
+  mkdir -p "$S/namespaces" "$S/secrets/thopus-system" "$S/secrets/gitea"
   echo s3cret-value >"$S/secrets/thopus-system/thopus-ui-oidc"
+  echo s3cret-value >"$S/secrets/gitea/thopus-gitea-oidc"
   echo "webshop/gitea|thopus|True|" >"$S/gitproviders"
 }
 # install ARGS...: the script with the fakes first on PATH, quick to give up.
@@ -133,6 +134,7 @@ check "a missing Secret ends it" "$?" 1
 check "naming the Secret and its value" \
   "$(grep -c '^  thopus-system/thopus-ui-oidc, named by ui.auth.oidc.existingSecret$' "$T/out")" 1
 check "and nothing after it ran" "$(grep -c '^kubectl apply\|^helm .*upgrade' "$T/log")" 0
+check "but not the one that is there" "$(grep -c 'thopus-gitea-oidc, named by' "$T/out")" 0
 
 # A Secret's value is never read: each Secret is asked for by name, -o name.
 fresh
@@ -159,12 +161,13 @@ gitea:
 EOF
 "$REAL_HELM" template thopus "$ROOT/dist/chart" -n thopus-system -f "$PROFILE" -f "$EXAMPLE" -f "$T/more.yaml" \
   --show-only templates/profile/install-needs.yaml >"$T/needs" 2>&1
-check "the chart lists Gitea's sign-in Secret in Gitea's namespace" \
+check "the chart lists Gitea's sign-in Secret, the profile's, in Gitea's namespace" \
   "$(grep -c '^    gitea/thopus-gitea-oidc gitea.auth.oidc.existingSecret$' "$T/needs")" 1
 check "a TLS Secret cert-manager doesn't make" "$(grep -c '^    thopus-system/thopus-ui-tls ui.ingress.tlsSecretName$' "$T/needs")" 1
 check "and the model key, which the UI no longer makes" \
   "$(grep -c '^    thopus-system/claude-credentials agents.credentialsSecret$' "$T/needs")" 1
 fresh
+rm "$S/secrets/gitea/thopus-gitea-oidc"
 install -f "$EXAMPLE" -f "$T/more.yaml"
 check "with several files, each missing Secret is named" \
   "$(grep -c '^  \(gitea/thopus-gitea-oidc\|thopus-system/thopus-ui-tls\|thopus-system/claude-credentials\), named by ' "$T/out")" 3
@@ -253,7 +256,7 @@ check "--dry-run exits 0" "$?" 0
 check "it runs only the render and reads the kubeconfig" "$(grep -vc '^helm template \|^kubectl config ' "$T/log")" 0
 check "nothing was made" "$(ls "$S/namespaces" | wc -l | tr -d ' ')" 0
 check "it prints the namespaces" "$(grep -c '^+ kubectl get namespace \(thopus-system\|gitea\), or else kubectl create namespace' "$T/out")" 2
-check "the Secret check" "$(grep -c '^+ kubectl -n thopus-system get secret thopus-ui-oidc -o name$' "$T/out")" 1
+check "the Secret check" "$(grep -c '^+ kubectl -n \(thopus-system get secret thopus-ui-oidc\|gitea get secret thopus-gitea-oidc\) -o name$' "$T/out")" 2
 check "Agent Sandbox and its patch" "$(grep -c '^+ kubectl \(apply -f https://github.com/kubernetes-sigs/agent-sandbox/\|-n agent-sandbox-system patch \)' "$T/out")" 2
 check "the release" "$(grep -c "^+ $helm_call$" "$T/out")" 1
 check "and the check" "$(grep -c '^+ curl https://\(factory\|git\).example.com/: it answers$' "$T/out")" 2

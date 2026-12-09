@@ -50,12 +50,21 @@ echo "kind \$*" >>"$T/log"
 [ "\$1 \$2" = "get clusters" ] && cat "$T/clusters" 2>/dev/null
 exit 0
 FAKE
+# It answers the Problem's phase from $T/phase (Planned when missing), its
+# Crews from $T/crews (stand-in-demo when missing), and the Tasks, as "kind
+# phase crew name", from $T/tasks (a merged plan, a merged change of
+# another Crew and one of stand-in-demo when missing).
 cat >"$T/fakes/kubectl" <<FAKE
 #!/usr/bin/env bash
 echo "kubectl \$*" >>"$T/log"
 case " \$* " in
   *" --dry-run=client "*) echo "kind: Fake" ;;
   *" apply -f - "*) cat >>"$T/applied" ;;
+  *" get problem/"*" jsonpath={.status.phase} "*) cat "$T/phase" 2>/dev/null || printf Planned ;;
+  *" get problem/"*"status.created"*) cat "$T/crews" 2>/dev/null || printf stand-in-demo ;;
+  *" get problem/"*) echo "PlanFailed: the planner could not plan" ;;
+  *" get tasks "*) cat "$T/tasks" 2>/dev/null ||
+    printf 'Plan Merged  plan-1\nImplement Merged older older-1\nImplement Merged stand-in-demo stand-in-demo-1\n' ;;
 esac
 exit 0
 FAKE
@@ -79,6 +88,10 @@ forwarded() {
   done
 }
 kubeconfig="--kubeconfig $T/home/kubeconfig"
+# #610: the runners' requests that fit one 4-CPU node, as Verify Release's.
+RUNNERS='runners.go.resources.requests.cpu=100m,runners.go.resources.requests.memory=128Mi'
+RUNNERS+=',runners.go-release.resources.requests.cpu=100m,runners.go-release.resources.requests.memory=128Mi'
+RUNNERS+=',runners.image.resources.requests.cpu=100m,runners.image.resources.requests.memory=128Mi'
 chart_version=$(sed -n 's/^version: *//p' "$ROOT/dist/chart/Chart.yaml")
 
 quick
@@ -96,9 +109,19 @@ check "and turns its leader election off, as the guide does" \
 check "it makes the release's and Gitea's namespaces" \
   "$(grep -c "^kubectl $kubeconfig create namespace \(thopus-system\|gitea\) --dry-run=client -o yaml$" "$T/log")" 2
 check "it installs the chart's own version from GHCR, with the project" \
-  "$(grep -c "^helm $kubeconfig upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version $chart_version -n thopus-system --wait --timeout 15m --set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi$" "$T/log")" 1
+  "$(grep -c "^helm $kubeconfig upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version $chart_version -n thopus-system --wait --timeout 15m --set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi,$RUNNERS$" "$T/log")" 1
 check "it waits for the Problem's plan" \
-  "$(grep -c "^kubectl $kubeconfig -n webshop wait problem/stand-in-demo --for=jsonpath={.status.phase}=Planned --timeout=15m$" "$T/log")" 1
+  "$(grep -c "^kubectl $kubeconfig -n webshop get problem/stand-in-demo -o jsonpath={.status.phase}$" "$T/log")" 1
+check "and then for a merged change (#610)" \
+  "$(grep -c "^kubectl $kubeconfig -n webshop get tasks -o jsonpath=" "$T/log")" 1
+check "it says the merged Task and the time it took (#610)" \
+  "$(grep -c '^An idea became a merged change in [0-9]*m[0-9]*s, on the stand-in Agent, with no model and no key\.$' "$T/out")" 1
+check "and names its own Crew's Implement Task, not the plan's or another Crew's" \
+  "$(grep -c '^Task stand-in-demo-1 is Merged' "$T/out")" 1
+check "it notes each step's time for the workflow (#610)" \
+  "$(cut -d' ' -f1 "$T/home/timings" | tr '\n' ' ')" "cluster chart planned merged "
+check "without a key it stores none" "$(grep -c 'claude-credentials' "$T/log")" 0
+check "and says how to use real agents" "$(grep -c -- '--key: the same' "$T/out")" 1
 check "it forwards the UI" "$(grep -c "^kubectl $kubeconfig -n thopus-system port-forward svc/thopus-ui 8080:8080$" "$T/log")" 1
 check "every kubectl and helm call names its own kubeconfig" \
   "$(grep '^\(kubectl\|helm\) ' "$T/log" | grep -vc -- "$kubeconfig")" 0
@@ -123,7 +146,7 @@ forwarded 8080
 check "with GHCR_USER it logs helm in" "$(grep -c "^helm $kubeconfig registry login ghcr.io -u ada --password-stdin$" "$T/log")" 1
 check "makes the pull secret in both namespaces" "$(grep -c 'create secret docker-registry ghcr .*--docker-username=ada' "$T/log")" 2
 check "and names it in the release" \
-  "$(grep -c -- '--set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi,global.imagePullSecrets\[0\].name=ghcr,manager.imagePullSecrets\[0\].name=ghcr$' "$T/log")" 1
+  "$(grep -c -- "--set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi,$RUNNERS,global.imagePullSecrets\\[0\\].name=ghcr,manager.imagePullSecrets\\[0\\].name=ghcr$" "$T/log")" 1
 check "the token is in no output" "$(grep -c t0ken "$T/out")" 0
 check "the login comes before it asks for the chart" \
   "$(grep -v '^docker info$' "$T/log" | sed -n 1,2p | cut -d' ' -f4-5 | tr '\n' ' ')" "registry login show chart "
@@ -155,7 +178,62 @@ check "and it pulls the chart from there" \
 env THOPUS_PROJECT=shop THOPUS_UI_PORT=9090 THOPUS_VERSION=9.9.9 PATH="$T/fakes:$PATH" THOPUS_HOME="$T/home" "$QUICK" >"$T/out" 2>&1
 forwarded 9090
 check "THOPUS_PROJECT, THOPUS_VERSION and THOPUS_UI_PORT are used" \
-  "$(grep -c -- '--version 9.9.9 .*gitea.projects={shop},agentSandboxes[^ ]*$\|-n shop wait problem\|port-forward svc/thopus-ui 9090:8080$' "$T/log")" 3
+  "$(grep -c -- '--version 9.9.9 .*gitea.projects={shop},agentSandboxes[^ ]*$\|-n shop get problem/stand-in-demo -o jsonpath={.status.phase}$\|port-forward svc/thopus-ui 9090:8080$' "$T/log")" 3
+
+# #610: given a model key, the same command runs the chart's real Agents. The
+# key goes on stdin into Secret claude-credentials in thopus-system, the one
+# the model proxy mounts, before the chart; it is in no argument and no output.
+key="sk-ant-oat01-$(head -c 18 /dev/urandom | base64 | tr -d '/+=')"
+: >"$T/log"
+: >"$T/applied"
+printf first-run >"$T/crews"
+env PATH="$T/fakes:$PATH" HOME="$T/userhome" THOPUS_HOME="$T/home" THOPUS_MODEL_KEY="$key" THOPUS_WAIT_MINUTES=0 "$QUICK" >"$T/out" 2>&1
+check "with a key, the stand-in's merged change isn't the key's: it waits for first-run's (#610)" "$?" 1
+check "  and says no change of first-run merged" "$(grep -c '^quickstart: no change of Problem first-run merged after 0 minutes' "$T/out")" 1
+forwarded 8080
+printf 'Implement Merged first-run first-run-1\n' >"$T/tasks"
+: >"$T/log"
+: >"$T/applied"
+env PATH="$T/fakes:$PATH" HOME="$T/userhome" THOPUS_HOME="$T/home" THOPUS_MODEL_KEY="$key" "$QUICK" >"$T/out" 2>&1
+check "with THOPUS_MODEL_KEY it exits 0" "$?" 0
+forwarded 8080
+check "  ending at first-run's change" "$(grep -c '^Task first-run-1 is Merged' "$T/out")" 1
+rm -f "$T/crews" "$T/tasks"
+check "it stores the token as CLAUDE_CODE_OAUTH_TOKEN of thopus-system's claude-credentials" \
+  "$(grep -c "^kubectl $kubeconfig -n thopus-system create secret generic claude-credentials --from-file=CLAUDE_CODE_OAUTH_TOKEN=/dev/stdin --dry-run=client -o yaml$" "$T/log")" 1
+check "before the chart, so the model proxy starts with it" \
+  "$(grep -n 'claude-credentials\|upgrade --install' "$T/log" | cut -d: -f2 | cut -d' ' -f4-6 | tr '\n' ' ')" \
+  "-n thopus-system create upgrade --install thopus "
+check "the key is in no argument" "$(grep -c -- "$key" "$T/log")" 0
+check "and in no output" "$(grep -c -- "$key" "$T/out")" 0
+check "it waits for Problem first-run's plan, and its Crews' change" "$(grep -c " -n webshop get problem/first-run -o " "$T/log")" 2
+check "it says the real Agents made the change" \
+  "$(grep -c "on the chart's Agents planner, implementer and reviewer, on your model key\.$" "$T/out")" 1
+sample=$(grep -v '^#' "$ROOT/config/samples/problem/first-run.yaml")
+check "the Problem is config/samples/problem/first-run.yaml" "$(grep -v '^kind: Fake$' "$T/applied")" "$sample"
+check "the Problem names the chart's real Agents" "$(grep -c '{name: stand-in}' "$T/applied")" 0
+
+# Any other key is an Anthropic API key.
+env PATH="$T/fakes:$PATH" HOME="$T/userhome" THOPUS_HOME="$T/home" THOPUS_MODEL_KEY="sk-ant-api03-$RANDOM$RANDOM" "$QUICK" --dry-run >"$T/out" 2>&1
+check "an API key is ANTHROPIC_API_KEY" \
+  "$(grep -c '^+ .* -n thopus-system create secret generic claude-credentials --from-file=ANTHROPIC_API_KEY=/dev/stdin$' "$T/out")" 1
+check "and --dry-run names the real Agents' Problem" "$(grep -c 'the Problem first-run in webshop' "$T/out")" 1
+
+# --key asks on a terminal only; with no terminal and no THOPUS_MODEL_KEY it
+# says what to do instead.
+quick --key </dev/null
+check "--key without a terminal or THOPUS_MODEL_KEY is refused" "$?" 1
+check "and says to set THOPUS_MODEL_KEY" "$(grep -c 'set THOPUS_MODEL_KEY' "$T/out")" 1
+check "before anything is made" "$(grep -vc '^$' "$T/log")" 0
+
+# A Problem that fails ends the wait at once, with its reason.
+printf Failed >"$T/phase"
+quick
+check "a Problem that fails ends the script" "$?" 1
+check "saying it failed and why" \
+  "$(grep -c '^quickstart: Problem stand-in-demo is Failed\|^PlanFailed: the planner could not plan$' "$T/out")" 2
+check "and it waited for no merge" "$(grep -c ' get tasks ' "$T/log")" 0
+rm -f "$T/phase"
 
 quick --down
 check "--down removes the cluster" "$(cat "$T/log")" "kind delete cluster --name thopus-quickstart"
@@ -164,6 +242,7 @@ check "and its kubeconfig" "$([ -e "$T/home/kubeconfig" ] && echo there)" ""
 quick --dry-run
 check "--dry-run exits 0" "$?" 0
 check "--dry-run runs nothing" "$(grep -vc '^$' "$T/log")" 0
+check "and says so, claiming no merge" "$(grep -c '^A dry run: nothing was made\.$\|merged change in' "$T/out")" 1
 check "and prints the install" "$(grep -c '^+ .*upgrade --install thopus oci://' "$T/out")" 1
 check "and the question for the chart" "$(grep -c '^+ .* show chart oci://ghcr.io/jairjosafath/thopus/charts/thopus --version ' "$T/out")" 1
 
@@ -198,6 +277,13 @@ check "its default version is the chart's" "$(sed -n 's/^VERSION=${THOPUS_VERSIO
 check "its Agent Sandbox is the guide's" \
   "$(grep -c "agent-sandbox/releases/download/$(sed -n 's/^AGENT_SANDBOX_VERSION=//p' "$QUICK")/sandbox.yaml" "$ROOT/docs/getting-started.md")" 1
 helm_version=$(sed -n 's/^HELM_VERSION ?= //p' "$ROOT/Makefile")
+# #610: the runners' requests are Verify Release's for a hosted runner.
+check "its go and image runners request what Verify Release gives a hosted runner" \
+  "$(grep -c '^                requests: {cpu: 100m, memory: 128Mi}$' "$ROOT/.github/workflows/verify-release.yml")" 2
+check "its --set gives them those requests" \
+  "$(grep -c 'runners.go.resources.requests.cpu=100m,runners.go.resources.requests.memory=128Mi\|runners.image.resources.requests.cpu=100m,runners.image.resources.requests.memory=128Mi' "$QUICK")" 2
+check "its go-release runner, which the chart enables per project, is a runner of the chart" \
+  "$(sed -n '/^runners:/,/^[a-z]/p' "$ROOT/dist/chart/values.yaml" | grep -c '^  go-release:$')" 1
 check "its Helm is the Makefile's" "$(sed -n 's/^HELM_VERSION=//p' "$QUICK")" "$helm_version"
 for p in linux-amd64 linux-arm64 darwin-amd64 darwin-arm64; do
   want=$(sed -n "s/^HELM_SHA256_$p = //p" "$ROOT/Makefile")

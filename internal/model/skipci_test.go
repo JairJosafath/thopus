@@ -29,22 +29,27 @@ func TestSkipsPushRun(t *testing.T) {
 		state    string
 		contexts map[string]string
 		behind   bool
+		released bool
 		want     bool
 	}{
-		{"green and up to date", required, "success", green, false, true},
-		{"green, no required patterns", nil, "success", green, false, true},
-		{"green but behind main", required, "success", green, true, false},
-		{"failed", required, "failure", map[string]string{"check / check (pull_request)": "failure"}, false, false},
-		{"pending", required, "pending", map[string]string{"check / check (pull_request)": "pending"}, false, false},
-		{"no required check ran", required, "success", map[string]string{"other": "success"}, false, false},
-		{"no checks at all", required, "", nil, false, false},
+		{"green and up to date", required, "success", green, false, false, true},
+		{"green, no required patterns", nil, "success", green, false, false, true},
+		{"green but behind main", required, "success", green, true, false, false},
+		{"failed", required, "failure", map[string]string{"check / check (pull_request)": "failure"}, false, false, false},
+		{"pending", required, "pending", map[string]string{"check / check (pull_request)": "pending"}, false, false, false},
+		{"no required check ran", required, "success", map[string]string{"other": "success"}, false, false, false},
+		{"no checks at all", required, "", nil, false, false, false},
 		{"required green, another failed", required, "failure",
-			map[string]string{"check / check (pull_request)": "success", "lint": "failure"}, false, true},
+			map[string]string{"check / check (pull_request)": "success", "lint": "failure"}, false, false, true},
+		// #605: the Crew tags the merge commit, and a host starts no run for a
+		// tag at a commit marked [skip ci], so the release never shipped.
+		{"green and up to date, a release may be tagged at it (#605)", required, "success", green, false, true, false},
+		{"green, no required patterns, a release may be tagged at it (#605)", nil, "success", green, false, true, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			if got := SkipsPushRun(tt.required, tt.state, tt.contexts, tt.behind); got != tt.want {
+			if got := SkipsPushRun(tt.required, tt.state, tt.contexts, tt.behind, tt.released); got != tt.want {
 				t.Errorf("SkipsPushRun = %v, want %v", got, tt.want)
 			}
 		})
