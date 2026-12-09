@@ -31,7 +31,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/ports"
 )
 
-// The Events port on GitHub, step 6 of docs/plans/github-host.md (#79): the
+// The Events port on GitHub, step 6 of docs/plans/done/github-host.md (#79): the
 // webhook that calls the operator back, and the reading of what it delivers.
 // An organization holds one webhook for all its repositories. A user's
 // account holds none, so there the webhook is each repository's, of the

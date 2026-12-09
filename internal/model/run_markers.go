@@ -25,7 +25,7 @@ import (
 	"time"
 )
 
-// A run on the Git host (#307; docs/plans/external-agents.md, decision 3;
+// A run on the Git host (#307; docs/plans/done/external-agents.md, decision 3;
 // docs/plans/done/lead-runtime.md, decision 10). The engine offers a run and
 // ends it; a session claims, renews, releases and answers it with done,
 // blocked or nothing. RunFromMarkers reads the markers as the RunState the

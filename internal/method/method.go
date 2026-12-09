@@ -78,7 +78,7 @@ func spell(d time.Duration) string {
 // account, so the host tells its holder; says that thopus answers it with
 // the operator's login in THOPUS_OPERATOR, which alone may post an offer;
 // then the work order, and, last, an outside spot's losses
-// (docs/plans/external-agents.md, decisions 3 and 14). A triager's names
+// (docs/plans/done/external-agents.md, decisions 3 and 14). A triager's names
 // the project's test environments, which a ready issue may name (#311);
 // environments is empty for any other role.
 func OutsideWorkOrder(o model.WorkOrder, unit, account, operator string, environments []string) string {

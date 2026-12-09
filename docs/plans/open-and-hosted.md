@@ -124,7 +124,7 @@ they stand when the owner merges this plan.
    the chart or the operator learns it. The customer brings the model key
    and says which Git host: the chart's default stays its in-cluster Gitea,
    and a customer whose code is on GitHub sets that
-   ([github-host.md](github-host.md)). A cluster in the customer's own AWS
+   ([github-host.md](done/github-host.md)). A cluster in the customer's own AWS
    account is not this offer; it is asked for by a customer before it is
    planned.
 7. **A shared service a person signs up for comes after, on its own plan.**

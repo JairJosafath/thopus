@@ -24,7 +24,7 @@ import (
 	"strings"
 )
 
-// The fake's pull requests, step 2 of docs/plans/github-host.md (#75). They
+// The fake's pull requests, step 2 of docs/plans/done/github-host.md (#75). They
 // are real ones on the bare repositories: a merge is Git's squash of the
 // head onto the base, update-branch its merge of the base into the head. Each
 // call answers as GitHub documents it:

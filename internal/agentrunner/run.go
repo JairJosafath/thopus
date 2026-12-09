@@ -898,7 +898,7 @@ func firstLine(s string) string {
 
 // placeAllowance is what the fence by folder lets a Task change outside its
 // Unit's folder: a Standard change's allowed paths, and a moving Unit's old
-// folder (docs/plans/reshape.md).
+// folder (docs/plans/done/reshape.md).
 func placeAllowance(job Job) []string {
 	if job.MovedFrom == "" {
 		return job.AllowedPaths

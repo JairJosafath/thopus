@@ -213,7 +213,7 @@ func (r *ProblemReconciler) applyRound(ctx context.Context, problem, orig *facto
 
 // applyUnits makes and changes the plan's Units, with its reshapes recorded
 // first, so a restart carries on what it started, and applied after
-// (docs/plans/reshape.md). It returns the Units the round made.
+// (docs/plans/done/reshape.md). It returns the Units the round made.
 func (r *ProblemReconciler) applyUnits(ctx context.Context, run *roundApply, plan model.Plan,
 	current model.CurrentModel) ([]string, error) {
 	if err := r.recordReshapes(ctx, run, plan, current); err != nil {

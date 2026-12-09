@@ -3,10 +3,12 @@
 GitHub issue #260, written 2026-11-14. The plan, not the build: every step
 below is an issue to file. Code is cited as it is on main at 13bf6f6.
 
-**Status (2026-11-30):** steps 1 (#305), 2 (#306), 3 (#307), 4 (#308),
-5 (#309), 6 (#310), 7 (#311), 8 (#312) and 9 (#313) are built: all nine
-steps; see their *as built* sections. What is left is a person's walk of
-one Task with a real agent on a real cluster, #371.
+**Status: built (2026-11-30); a person's check is left.** Steps 1 (#305),
+2 (#306), 3 (#307), 4 (#308), 5 (#309), 6 (#310), 7 (#311), 8 (#312) and
+9 (#313) are built: all nine steps; see their *as built* sections. The
+plan moved to `docs/plans/done/` on 2026-12-09. What is left is a person's
+walk of one Task with a real agent on a real cluster, #371, filed under
+#361, the manual-testing tracker.
 
 **2026-12-08 (#545):** the no-cluster mode is removed, so thopus runs on
 Kubernetes only. This plan's client stays: `thopus` is now only an outside
@@ -14,7 +16,7 @@ agent's client. It reads the Crews, Units and GitProviders from what
 `kubectl get -o yaml` printed, instead of the model files `thopus import`
 wrote, needs `THOPUS_OPERATOR` and `THOPUS_GIT_HOST` set, and lives in
 `internal/outside`. Where this plan cites the no-cluster plans, they are in
-[done/](done/no-cluster.md), kept as history.
+[no-cluster.md](no-cluster.md), kept as history.
 
 ## Goal
 
@@ -87,7 +89,7 @@ any Task: the pull request, the checks, the review and the merge.
    API server by a client with a ServiceAccount (design.md, *Sessions*),
    which a cloud session cannot reach, and a cluster credential outside
    the cluster is more than a spot needs. The lease is no-cluster's
-   ([no-cluster.md](done/no-cluster.md), decision 8): marker comments on the
+   ([no-cluster.md](no-cluster.md), decision 8): marker comments on the
    issue, never edited, ordered by the host's own stamps. The operator
    reads them through the comment contract #267 adds: on main the Issues
    port only writes a comment (`internal/ports/issues.go:105-106`).
@@ -170,7 +172,7 @@ any Task: the pull request, the checks, the review and the merge.
 
    | Where the agent runs | The host | What a person does |
    | --- | --- | --- |
-   | on the cluster's machine | the chart's Gitea | the three things of *Read this first* ([getting-started.md](../getting-started.md) has the port-forward); the repository is then at the forwarded address, not the in-cluster one Gitea's pages show (`dist/chart/templates/gitea/configmap.yaml:17`) |
+   | on the cluster's machine | the chart's Gitea | the three things of *Read this first* ([getting-started.md](../../getting-started.md) has the port-forward); the repository is then at the forwarded address, not the in-cluster one Gitea's pages show (`dist/chart/templates/gitea/configmap.yaml:17`) |
    | anywhere | a Gitea the user runs, whose site administrator's token the operator holds (`gitea_agents.go:207`): not a hosted one where the user is no site administrator | sets the GitProvider's `url` to it; in the chart, `gitProviders[].url` with `gitea.enabled: false` (`dist/chart/values.yaml:512-516`, `:574-578`) |
    | anywhere, a Claude Code cloud session on Anthropic's machines included | GitHub | waits for #81; such a session works with the GitHub access its person connected, so that account is the Agent's, must not administer the repository, and its reviews stop counting |
 
@@ -552,7 +554,7 @@ and from a person who leaves someone else in `delegateOf`, and taken from
 one who names themselves; an Agent the factory runs written by a
 ServiceAccount. Tier 2: `make validate-yaml` renders the chart with the
 policy, and `TestAdmissionPoliciesAreConfigs` compares it. Output in
-[docs/screenshots/external-agents-step5-309.txt](../screenshots/external-agents-step5-309.txt).
+[docs/screenshots/external-agents-step5-309.txt](../../screenshots/external-agents-step5-309.txt).
 Protected path changed: `dist/chart/` (the policy's two new templates).
 
 ## Step 6, as built
@@ -603,7 +605,7 @@ Choices the plan left open, and why:
 Tests: `TestReadOutsideOffer310` and `TestOutsideOfferBounds310` in
 `internal/model`; `TestOutsideClient310` and `TestOutsideTools310` in
 `cmd/thopus`, on the ports' fake with the operator's login set. Output in
-[docs/screenshots/external-agents-step6-310.txt](../screenshots/external-agents-step6-310.txt).
+[docs/screenshots/external-agents-step6-310.txt](../../screenshots/external-agents-step6-310.txt).
 No protected path is changed.
 
 ## Step 7, as built
@@ -657,7 +659,7 @@ the plan left open, and why:
   still never read. Claim and done already worked: a Triage Task's work
   branch is `main`, and a triager's `done` names no commit.
   `TestOutsideTriage311` in `cmd/thopus` failed before the change.
-- **The guide.** [docs/external-agents.md](../external-agents.md) says how
+- **The guide.** [docs/external-agents.md](../../external-agents.md) says how
   a triager answers, merged with step 9's guide.
 - **Needs you.** A Triage Task whose offer waits a lease unclaimed is a
   Needs-you item, `WaitingForAgent`, as an Implement Task's; the Triage
@@ -677,8 +679,8 @@ path is changed.
 
 #312. The UI marks an outside spot; it decides nothing, and shows what the
 Crew, the Unit and the Task say. Screenshots, rendered from the UI's
-test fixtures: [312-outside-crew.png](../screenshots/312-outside-crew.png)
-and [312-outside-task.png](../screenshots/312-outside-task.png). Choices
+test fixtures: [312-outside-crew.png](../../screenshots/312-outside-crew.png)
+and [312-outside-task.png](../../screenshots/312-outside-task.png). Choices
 the plan left open, and why:
 
 - **The mark is on `AgentName`.** The UI has no Agent page; an Agent is
@@ -713,13 +715,13 @@ Tests: `ui/src/components/objects/outside.test.ts` (the mark on an Agent,
 the Crew's spot with each access state, the spec writer, the triager and a
 route, a recorded run, each of the three turns under way, the history's
 waits) and `TestOutsideLossesAreTheUIs312`; `make ui-test` passes. Output
-in [312-outside-ui-tests.txt](../screenshots/312-outside-ui-tests.txt). No
+in [312-outside-ui-tests.txt](../../screenshots/312-outside-ui-tests.txt). No
 protected path is changed. The guide's *What the spot loses* says what
 the UI shows.
 
 ## Step 9, as built
 
-#313. [docs/external-agents.md](../external-agents.md) is the guide, and
+#313. [docs/external-agents.md](../../external-agents.md) is the guide, and
 design.md's *Agents outside the cluster* and *Without a cluster* follow
 main. Choices the plan left open, and why:
 
