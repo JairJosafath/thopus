@@ -145,8 +145,8 @@ walked with Advanced off. Each step's screenshots are
 2. **Shape the app**: the planner's question waits in the approver's
    *Decisions*, with *Answer* (and on the owner's app page, pinned above the
    prompt field).
-3. **Approve the spec**: *Decisions*, the spec with its criteria and *Approve
-   spec* (in place with OIDC, #574).
+3. **Approve the spec**: *Decisions*, the spec's summary, pull request and
+   issue, and *Approve spec* (in place with OIDC, #574).
 4. **Follow the build**: the owner's app page, its story, parts and rounds.
 5. **Review a change**: *Decisions*, a reviewer's suggestion, *Take* or *Skip*.
 6. **Approve the release**: *Decisions*, the production deploy with its error
