@@ -165,8 +165,11 @@ Every role's home is `576-home-<role>.png`, `-dark-compact` and `-phone`.
 - One count: `model/decisions.ts`, `decisions.test.ts` "one count everywhere".
 - Every decision kind opens with its evidence and one primary action:
   `Decisions.test.ts`, `decisionView.test.ts`, `test/decisions.e2e.mjs`.
-- `make check` and `npm run test:e2e`, axe included, in both themes, both
-  densities and on a phone: the pull request of #576 carries the output.
+- `make check` and `npm run test:e2e` pass, axe included: every page in both
+  themes, and each role's home in both themes, both densities and on a phone
+  (`test/a11y.e2e.mjs`, #576). The e2e output is
+  `docs/screenshots/ui-v2/576-e2e.txt`; `make check`'s is in the pull request
+  of #576.
 - Before and after screenshots per step: `docs/screenshots/ui-v2/`.
 
 **Left for people** (not a builder's task): the 3–5 person test of the story
