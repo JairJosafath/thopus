@@ -1,6 +1,6 @@
 // The Work area's Crews: who implements and reviews, and what each Crew is doing.
 
-import { AgentName, CrewPhaseBadge, When } from '../bits'
+import { AgentName, CrewPhaseBadge, Said, When } from '../bits'
 import { WarningIcon } from '../icons'
 import { PanelState } from '../PanelState'
 import type { Trouble } from '../../k8s/sources'
@@ -27,8 +27,8 @@ export function CrewsPanel({
     <div className="panel">
       <h2 className="panel-title">Crews</h2>
       <p className="panel-caption">
-        A Crew picks up its Unit’s ready issues one at a time, lowest number first, once their dependencies are closed.
-        One Agent implements, another reviews.
+        A crew picks up its part’s ready issues one at a time, lowest number first, once their dependencies are closed.
+        One agent implements, another reviews.
       </p>
       <PanelState
         small
@@ -76,7 +76,7 @@ function CrewCard({
         )}
         <CrewPhaseBadge phase={crew.phase} />
         {crew.paused && crew.phase !== 'Paused' ? (
-          <Badge tone="waiting" title="spec.paused is set">
+          <Badge tone="waiting" title="A person paused it">
             Paused
           </Badge>
         ) : null}
@@ -86,7 +86,7 @@ function CrewCard({
       </div>
       {crew.notReady ? (
         <p className="crew-note tone-error">
-          <WarningIcon size={13} /> {crew.notReady.message ?? 'It can’t pick up issues.'}
+          <WarningIcon size={13} /> <Said text={crew.notReady.message ?? 'It can’t pick up issues.'} />
         </p>
       ) : null}
       {crew.paused ? (

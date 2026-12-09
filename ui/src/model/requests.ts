@@ -146,9 +146,9 @@ function requestDetail(r: ProblemRequest): string {
     case 'Skipped':
       return `${round} skipped it${r.why?.trim() ? `: ${r.why.trim()}` : '.'}`
     case 'Declined':
-      return 'Declined; the Problem says so on the issue and closes it.'
+      return 'Declined; thopus says so on the issue and closes it.'
     case 'Released':
-      return `Shipped${r.release ? ` in ${r.release}` : ''}; the Problem says so on the issue and closes it.`
+      return `Shipped${r.release ? ` in ${r.release}` : ''}; thopus says so on the issue and closes it.`
     default:
       return ''
   }

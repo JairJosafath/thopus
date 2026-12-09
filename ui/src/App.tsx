@@ -61,7 +61,7 @@ import { needOf } from './model/needs'
 import { projectNeeds } from './model/overview'
 import { chatOf } from './model/chat'
 import { compareText } from './model/order'
-import { capitalized, KIND_WORDS } from './model/words'
+import { capitalized, KIND_WORDS, WORDS } from './model/words'
 import { Button } from './components/ui/kit'
 
 /**
@@ -299,7 +299,7 @@ export default function App() {
         icon={<PlusIcon size={16} />}
         onClick={openNewProblem}
       >
-        <span>New problem</span>
+        <span>{WORDS.newApp}</span>
       </Button>
     ) : undefined
 

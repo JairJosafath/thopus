@@ -17,6 +17,7 @@ import { SignInLink } from '../Account'
 import { FormError } from './PromptForm'
 import { writeError, type WriteError } from './errors'
 import { Button } from '../ui/kit'
+import { useAdvanced } from '../../lib/prefs'
 
 const MODES = Object.keys(AUTOPILOT_MODES) as ProblemAutopilot[]
 
@@ -32,6 +33,7 @@ export function ProblemSettings({
 }) {
   const session = useContext(SessionContext)
   const can = canWrite(session, 'setting')
+  const [advanced] = useAdvanced()
   const name = problem.metadata.name
   const namespace = problem.metadata.namespace ?? ''
   const [sending, setSending] = useState<string>()
@@ -61,7 +63,7 @@ export function ProblemSettings({
         <p className="field-hint">
           <SignInLink /> to change these settings.
         </p>
-      ) : can === 'off' && app ? (
+      ) : can === 'off' && (app || !advanced) ? (
         <p className="field-hint">
           This page changes these only once whoever runs thopus turns its actions on; until then, ask them to.
         </p>
@@ -164,6 +166,7 @@ function Parallel({ problem, act, busy, save }: SettingProps) {
 /** The Problem's releases list: each entry with a Remove, and a form that adds one. */
 function Releases({ problem, act, busy, save, sending }: SettingProps) {
   const releases = problem.spec.releases ?? []
+  const [advanced] = useAdvanced()
   // Each change sends the whole list, so it says which Problem it was worked
   // out from: one changed meanwhile refuses it rather than lose that change.
   const resourceVersion = problem.metadata.resourceVersion
@@ -188,7 +191,7 @@ function Releases({ problem, act, busy, save, sending }: SettingProps) {
               <span className="mono">{r.unit}</span> to <span className="mono">{r.github.repository}</span>
               <span className="field-hint">
                 {' '}
-                · token Secret {r.github.tokenSecretRef.name}
+                {advanced ? ` · token Secret ${r.github.tokenSecretRef.name}` : ''}
                 {r.tagPrefix ? ` · tags ${r.tagPrefix}v…` : ''}
                 {r.latest === false ? ' · never Latest' : ''}
                 {r.source ? ` · source in ${r.source.path}, tags ${sourceTagPrefix(r.source)}v…` : ''} ·{' '}

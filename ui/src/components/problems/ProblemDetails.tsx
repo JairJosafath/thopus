@@ -7,11 +7,13 @@ import { describeNextRelease, type ProblemAppView, type ProblemView } from '../.
 import { useNow } from '../../lib/hooks'
 import type { RequestView } from '../../model/requests'
 import { plural } from '../../model/describe'
-import { When } from '../bits'
+import { Said, When } from '../bits'
 import { ExternalLinkIcon } from '../icons'
 import { failedAnswers, suggestionAnswers } from '../../model/answers'
 import { AnswerButtons, type AnswerContext } from './Answers'
 import { Badge } from '../ui/kit'
+import { useAdvanced } from '../../lib/prefs'
+import { spaced } from '../../model/words'
 
 /** How many items of a long list show before "N more". */
 const SHOWN = 3
@@ -178,6 +180,7 @@ export function ProblemDetails({ view, answers }: { view: ProblemView; answers?:
  */
 function Requests({ view }: { view: ProblemView }) {
   const { list, waiting, taking, failure, fromSources } = view.requests
+  const [advanced] = useAdvanced()
   if (!taking && !list.length && !failure) return null
   // "from GitHub" while GitHub is the only place it takes them from.
   const title = fromSources || list.some((r) => r.source) ? 'Requests' : 'Requests from GitHub'
@@ -188,7 +191,8 @@ function Requests({ view }: { view: ProblemView }) {
       </h4>
       {failure ? (
         <div className="problem-note problem-note-error" role="status">
-          <strong>It can’t read or answer requests ({failure.reason}).</strong> {failure.message}
+          <strong>It can’t read or answer requests{advanced ? ` (${failure.reason})` : ''}.</strong>{' '}
+          <Said text={failure.message} />
         </div>
       ) : null}
       {list.length ? (
@@ -291,12 +295,19 @@ function AppLine({ app }: { app: ProblemAppView }) {
           </span>
         ) : null}
       </div>
-      <p className="problem-app-message">{app.message}</p>
+      <p className="problem-app-message">
+        <Said text={app.message} />
+      </p>
       {app.module ? (
         <p className="problem-app-module">
-          Go module <Badge tone={app.module.tone}>{app.module.state}</Badge>
+          Go module <Badge tone={app.module.tone}>{spaced(app.module.state)}</Badge>
           {app.module.path ? <span className="mono"> {app.module.path}</span> : null}
-          {app.module.message ? <span className="muted"> · {app.module.message}</span> : null}
+          {app.module.message ? (
+            <span className="muted">
+              {' '}
+              · <Said text={app.module.message} />
+            </span>
+          ) : null}
         </p>
       ) : null}
     </li>

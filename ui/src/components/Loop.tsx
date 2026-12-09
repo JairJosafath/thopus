@@ -33,6 +33,8 @@ import {
 import { PanelState } from './PanelState'
 import { Badge, ButtonLink, StageTile } from './ui/kit'
 import './loop.css'
+import { useAdvanced } from '../lib/prefs'
+import { capitalized, plainKind, spaced } from '../model/words'
 
 /** Leaves an object page. */
 const PLACE_ONLY = { ns: undefined, kind: undefined, name: undefined }
@@ -257,6 +259,7 @@ function Item({
   setUrl: (next: Partial<UrlState>) => void
 }) {
   const open = { ...PLACE_ONLY, ns: item.page.ns, kind: item.page.kind, name: item.page.name }
+  const [advanced] = useAdvanced()
   const review = { ...open, area: 'decisions' as const, tab: undefined }
   const linked = hasPage(item.page.kind)
   const Icon = KIND_ICONS[item.kind]
@@ -281,8 +284,9 @@ function Item({
           )}
         </p>
         <p className="loop-item-meta">
-          {item.kind} <span className="loop-item-name">{item.name}</span>
-          {item.detail ? ` · ${item.detail}` : ''}
+          {advanced ? item.kind : capitalized(plainKind(item.kind))} <span className="loop-item-name">{item.name}</span>
+          {/* A phase or a reason as status writes it is Advanced's; in words outside it (#572, D1). */}
+          {item.detail ? ` · ${advanced ? item.detail : spaced(item.detail)}` : ''}
         </p>
         {item.links.length > 0 ? (
           <div className="loop-item-links">

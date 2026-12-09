@@ -109,6 +109,8 @@ const subjectKey = (kind: string, ns: string, name: string) => `${kind}|${ns}|${
 /** The names of the areas the homes replaced (#569, #571), so an old habit still finds them. */
 const FORMER_NAMES: Partial<Record<Area, string>> = {
   decisions: 'Needs you',
+  // The Apps area was Problems until #572.
+  problems: 'Problems',
   health: 'Factory',
   agents: 'Work',
   cost: 'Work',

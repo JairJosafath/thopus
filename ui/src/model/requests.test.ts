@@ -56,17 +56,12 @@ describe('describeRequest', () => {
       'unknown',
       'Round 4 skipped it: It is there already.',
     ],
-    [
-      { stage: 'Declined' as const },
-      'Declined',
-      'unknown',
-      'Declined; the Problem says so on the issue and closes it.',
-    ],
+    [{ stage: 'Declined' as const }, 'Declined', 'unknown', 'Declined; thopus says so on the issue and closes it.'],
     [
       { stage: 'Released' as const, release: 'v0.3.0' },
       'Released',
       'ok',
-      'Shipped in v0.3.0; the Problem says so on the issue and closes it.',
+      'Shipped in v0.3.0; thopus says so on the issue and closes it.',
     ],
   ])('%o reads as its stage', (more, label, tone, detail) => {
     const view = describeRequest({ ...base, ...more })

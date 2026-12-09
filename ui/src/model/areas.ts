@@ -5,7 +5,7 @@
 // operator's three homes (#571) took the place of the Work and Factory areas,
 // whose addresses still open them (redirectArea).
 
-import { WORDS } from './words'
+import { capitalized, KIND_WORDS, WORDS } from './words'
 
 export type Area =
   'decisions' | 'overview' | 'loop' | 'problems' | 'health' | 'agents' | 'cost' | 'kubernetes' | 'about'
@@ -77,8 +77,9 @@ export const AREAS: { key: Area; label: string; about: string; group: AreaGroup 
   },
   {
     key: 'problems',
-    label: 'Problems',
-    about: "The project's ideas, the units that solve them and their context",
+    // Apps outside Advanced too (#572, D1): a Problem is an app, a Unit a part of it.
+    label: capitalized(KIND_WORDS.Problem.many),
+    about: "The project's apps, the parts that make them and what thopus knows",
     group: 'build',
   },
   {

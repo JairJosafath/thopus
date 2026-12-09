@@ -35,7 +35,7 @@ import { crewOutside, describeAccess, type CrewOutside } from '../../model/outsi
 import { absoluteTime } from '../../model/format'
 import { crewNextStep } from '../../model/lifecycle'
 import { scheduleProposals, writtenZone, type ScheduleField, type ScheduleProposals } from '../../model/schedules'
-import { AgentName, OutsideLosses, OutsideMark, When } from '../bits'
+import { AgentName, OutsideLosses, OutsideMark, Said, When } from '../bits'
 import { ExternalLinkIcon } from '../icons'
 import { ObjectHeader, type OutLink } from '../ObjectHeader'
 import {
@@ -51,6 +51,8 @@ import {
 } from './CrewActions'
 import { pageHref, overviewHref } from './links'
 import { crewTasks } from './rows'
+import { useAdvanced, usePlain } from '../../lib/prefs'
+import { spaced } from '../../model/words'
 
 export function CrewPage({
   crew,
@@ -249,6 +251,7 @@ function CrewOverview({
  * spot loses. The page shows these; the operator decides them.
  */
 function OutsidePanel({ outside }: { outside: CrewOutside }) {
+  const [advanced] = useAdvanced()
   return (
     <section className="panel" aria-labelledby="crew-outside">
       <h2 className="panel-title small-title" id="crew-outside">
@@ -256,7 +259,7 @@ function OutsidePanel({ outside }: { outside: CrewOutside }) {
       </h2>
       {outside.message ? (
         <p className="panel-text" role="note">
-          {outside.message}
+          <Said text={outside.message} />
         </p>
       ) : (
         <p className="panel-text muted">The operator has not said yet which of its spots it fills outside.</p>
@@ -274,7 +277,15 @@ function OutsidePanel({ outside }: { outside: CrewOutside }) {
                 <div className="muted">
                   Account <span className="mono">{s.account}</span>{' '}
                   {access ? describeAccess(access) : 'has no access to the repository recorded yet'}
-                  {access?.message ? `: ${access.message}` : access?.reason ? ` (${access.reason})` : ''}
+                  {access?.message ? (
+                    <>
+                      : <Said text={access.message} />
+                    </>
+                  ) : access?.reason && advanced ? (
+                    ` (${access.reason})`
+                  ) : (
+                    ''
+                  )}
                 </div>
               </li>
             )
@@ -332,12 +343,12 @@ function SchedulesPanel({ crew, writer }: { crew: Crew; writer?: CrewWriter }) {
       </p>
       {asked && scheduled?.status === 'True' ? (
         <p className="panel-text" role="status">
-          {scheduled.message}
+          <Said text={scheduled.message} />
         </p>
       ) : null}
       {scheduled && scheduled.status !== 'True' ? (
         <p className="panel-text" role="alert">
-          {scheduled.message}
+          <Said text={scheduled.message} />
         </p>
       ) : null}
       <ol className="routes">
@@ -440,6 +451,7 @@ export function ProposalsPanel({
   const [taken, setTaken] = useState<string>()
   const result = useRef<HTMLParagraphElement>(null)
   const listed = taken !== undefined && inUse.some((u) => u.proposal.name === taken)
+  const [advanced] = useAdvanced()
   useEffect(() => {
     if (!listed) return
     // Only focus that went with the row: a person who moved on meanwhile stays where they are.
@@ -449,13 +461,21 @@ export function ProposalsPanel({
   return (
     <section className="panel" aria-labelledby="crew-proposals">
       <h2 className="panel-title small-title" id="crew-proposals">
-        Schedules its Standard proposes
+        {advanced ? 'Schedules its Standard proposes' : 'Schedules its quality standard proposes'}
       </h2>
-      <p className="panel-text">
-        <a href={pageHref(ns, 'Standard', standard)}>Standard {standard}</a> proposes these to the Crews of its Units. A
-        proposal files nothing: the Crew works one once it has a schedule of that name, which is then the Crew’s own to
-        change.
-      </p>
+      {advanced ? (
+        <p className="panel-text">
+          <a href={pageHref(ns, 'Standard', standard)}>Standard {standard}</a> proposes these to the Crews of its Units.
+          A proposal files nothing: the Crew works one once it has a schedule of that name, which is then the Crew’s own
+          to change.
+        </p>
+      ) : (
+        <p className="panel-text">
+          The quality standard <span className="mono">{standard}</span> proposes these to the crews of its parts. A
+          proposal files nothing: the crew works one once it has a schedule of that name, which is then the crew’s own
+          to change.
+        </p>
+      )}
       {writer ? (
         // Always there, so what it comes to say is announced.
         <p className="form-done proposals-result" role="status" tabIndex={-1} ref={result}>
@@ -468,7 +488,9 @@ export function ProposalsPanel({
           <p className="panel-text">
             {writer
               ? 'Taking one adds it to the Crew’s schedules as it is written here. A proposal is written for no one place, so you say which time zone its cron is read in.'
-              : `To take one, add it to this Crew’s spec.schedules under its name, with the time zone its cron is read in (kubectl edit crew ${crew.metadata.name} -n ${ns}).`}
+              : advanced
+                ? `To take one, add it to this Crew’s spec.schedules under its name, with the time zone its cron is read in (kubectl edit crew ${crew.metadata.name} -n ${ns}).`
+                : 'This page takes one once whoever runs thopus turns its actions on; until then, ask them to.'}
           </p>
           {writer ? <TimeZoneList id={zones} /> : null}
           <ol className="routes">
@@ -545,6 +567,7 @@ function CrewReleasePanel({
   problemWriter?: ProblemWriter
 }) {
   const acts = useActs()
+  const [advanced] = useAdvanced()
   const ns = crew.metadata.namespace ?? ''
   const release = crew.status?.lastRelease
   const target = problemTarget(crew)
@@ -575,7 +598,7 @@ function CrewReleasePanel({
           />
         ) : null}
       </p>
-      {crew.spec.publishReleases ? (
+      {crew.spec.publishReleases && advanced ? (
         <p className="panel-text muted small">
           <span className="mono">publishReleases</span> is deprecated: a <span className="mono">github</span>{' '}
           DeployTarget and a <span className="mono">spec.deploy</span> entry on the Unit ship the same release.{' '}
@@ -655,7 +678,8 @@ function PublishSetBy({
   held: boolean
   problemRepo?: string
 }) {
-  const link = <a href={pageHref(ns, 'Problem', problem)}>Problem {problem}</a>
+  const say = usePlain()
+  const link = <a href={pageHref(ns, 'Problem', problem)}>{say(`Problem ${problem}`)}</a>
   const own = crew.spec.publishReleases?.github.repository
   if (!held) {
     return (
@@ -703,14 +727,19 @@ function ReleaseFacts({ release, failure }: { release: CrewRelease; failure?: st
         <>
           <dt>Go module</dt>
           <dd>
-            {release.goModule.state}
+            {spaced(release.goModule.state)}
             {release.goModule.path ? (
               <span className="mono">
                 {' '}
                 {release.goModule.path}@{release.goModule.version ?? release.tag}
               </span>
             ) : null}
-            {release.goModule.message ? <span className="muted"> · {release.goModule.message}</span> : null}
+            {release.goModule.message ? (
+              <span className="muted">
+                {' '}
+                · <Said text={release.goModule.message} />
+              </span>
+            ) : null}
           </dd>
         </>
       ) : null}
@@ -725,8 +754,17 @@ function ReleaseFacts({ release, failure }: { release: CrewRelease; failure?: st
             ) : (
               release.publish.state
             )}
-            {failure ? `: ${failure}` : null}
-            {release.publish.message ? <span className="muted"> · {release.publish.message}</span> : null}
+            {failure ? (
+              <>
+                : <Said text={failure} />
+              </>
+            ) : null}
+            {release.publish.message ? (
+              <span className="muted">
+                {' '}
+                · <Said text={release.publish.message} />
+              </span>
+            ) : null}
           </dd>
         </>
       ) : null}

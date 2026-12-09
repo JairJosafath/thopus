@@ -114,7 +114,7 @@ function limitNote(agent: AgentTokens, agentsUnread: boolean): string {
       : `Agent ${agent.name} is gone, so its limit is unknown.`
   if (agent.limit === undefined) return `Agent ${agent.name} sets no session token limit.`
   return (
-    `A run past ${formatTokens(agent.limit)} hands off to a fresh session; spec.sessionTokenLimit on Agent ${agent.name} sets it. ` +
+    `A run past ${formatTokens(agent.limit)} hands off to a fresh session; agent ${agent.name}’s session token limit sets it. ` +
     'The line and the runs past the limit use the limit as it is now and each Task’s Agent as named now: a run records neither, so changing either rejudges past runs.'
   )
 }

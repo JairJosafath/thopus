@@ -25,6 +25,7 @@ import {
 } from '../icons'
 import { Badge } from '../ui/kit'
 import { cardMeta, cardStatus, overflowLabel, overflowOf, type ColumnBox, type Overflow } from './board'
+import { usePlain } from '../../lib/prefs'
 
 /** Each column's glyph, from Figma's Icon set. */
 const COLUMN_ICON: Record<Column, (p: IconProps) => ReactNode> = {
@@ -195,10 +196,13 @@ export function TaskCard({
 }) {
   const phase = task.status?.phase
   const since = stageSince(task)
+  const say = usePlain()
   const headline = taskHeadline(task)
+  // A scoring Task's goal is the operator's own sentence, with kind names (#572); an issue's title is a person's.
+  const title = task.spec.score ? say(headline.text) : headline.text
   const status = cardStatus(task, column, now)
   const meta = cardMeta(task, column, agent?.spec.maxRounds)
-  const where = `${task.metadata.namespace} · ${task.spec.unitRef?.name ?? `problem ${task.spec.problemRef?.name ?? ''}`}`
+  const where = `${task.metadata.namespace} · ${task.spec.unitRef?.name ?? `app ${task.spec.problemRef?.name ?? ''}`}`
   const className = `task-card tone-${status.tone}${status.actor === 'human' ? ' is-person' : ''}${phase === 'Failed' ? ' is-failed' : ''}`
   return (
     <a className={className} href={href}>
@@ -216,9 +220,9 @@ export function TaskCard({
           </span>
         ) : null}
       </span>
-      {headline.text ? (
-        <span className="task-card-issue" title={headline.text}>
-          {headline.text}
+      {title ? (
+        <span className="task-card-issue" title={title}>
+          {title}
         </span>
       ) : null}
       <span className="task-card-meta">

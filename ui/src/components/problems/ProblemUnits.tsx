@@ -104,7 +104,7 @@ function UnitItem({
         ) : null}
         {unit.connectors.length ? (
           <div className="facts-row">
-            <dt>Connectors</dt>
+            <dt>Connects to</dt>
             <dd>
               {unit.connectors.join(', ')} {notApplied(unit.applied)}
             </dd>

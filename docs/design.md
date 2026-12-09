@@ -1945,7 +1945,18 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   table, `ui/src/model/words.ts`, holds the product's words for kinds and
   fields (a Problem is an *app*, a Unit a *part*, the open context *what
   thopus knows*, *Needs you* is *Decisions*), so a page outside Advanced asks
-  it rather than naming a kind. **The idea owner's home** (#570): *My apps*
+  it rather than naming a kind. **Kubernetes only in Advanced** (#572): with
+  it off, no page shows a kind name without a word of its own, a condition's
+  type or reason, a phase as status writes it, a `spec.` or `status.` field,
+  a namespace, a pod, a node, a Secret's kind or a `kubectl` line. An object
+  page's head is its name, a status sentence and what to do in words; its
+  conditions tab, *Resources*, and its lifecycle stepper show only in
+  Advanced. The pages of the kinds with no word (a Standard, a Compute, a
+  Git provider, ...) are Advanced's: opened by a link with it off, one says
+  what it is in words and offers to turn Advanced on; a fact that names one,
+  such as a Unit's quality standard, is its name, unlinked. Sentences the
+  operator writes (a condition's message, a next step) read in the product's
+  words with it off (`words.ts`' `plain`). **The idea owner's home** (#570): *My apps*
   is a card per Problem with its status sentence (what it does now, what that
   means, what comes next; `ui/src/model/story.ts`), the decision of its app
   that waits on the owner first (from the one list of decisions), and one
@@ -1979,7 +1990,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   drawn apart; `ui/src/model/loop.ts`, from the resources alone; a rail of
   stage tiles in three phases, Plan, Build and Ship, above the stage a tile
   selects, opening on the first review with items),
-  *Problems* (a card per Problem that opens its page), the operator's
+  *Apps* (a card per Problem that opens its page; *Problems* until #572), the operator's
   three homes (#571, below), *Kubernetes* (Advanced mode only) and
   *About*. Without a role it opens on *Needs
   you* when it has items, else on the project's *Overview*; with one, on the

@@ -21,6 +21,8 @@ import { pageHref } from './objects/links'
 import { Tabs, type TabItem } from './ui/Tabs'
 import './objects.css'
 import { Badge, Button } from './ui/kit'
+import { useAdvanced } from '../lib/prefs'
+import { capitalized, hasPage, plain, plainKind } from '../model/words'
 
 /** An object page's tabs, in their order. */
 export type ObjectTab = 'overview' | 'units' | 'context' | 'status' | 'activity' | 'related'
@@ -103,13 +105,14 @@ export interface ObjectHeaderProps {
 }
 
 /**
- * A tab's name. A Status tab that holds only the conditions says Conditions
- * (the UX review's R-027: a tab's name predicts what it holds); one with the
+ * A tab's name. A Status tab that holds only the conditions says Resources
+ * (the UX review's R-027: a tab's name predicts what it holds; #572: the
+ * resource as Kubernetes reports it, shown only in Advanced); one with the
  * kind's own status sections too, such as a Unit's checks, stays Status. Its
  * otab= is status either way.
  */
 export function tabLabel(tab: ObjectTab, ownStatus: boolean): string {
-  return tab === 'status' && !ownStatus ? 'Conditions' : OBJECT_TABS[tab]
+  return tab === 'status' && !ownStatus ? 'Resources' : OBJECT_TABS[tab]
 }
 
 export function ObjectHeader(props: ObjectHeaderProps) {
@@ -135,19 +138,27 @@ export function ObjectHeader(props: ObjectHeaderProps) {
     banner,
     tabLabels = {},
   } = props
+  // Outside Advanced (#572, D1) the head is a name, a status sentence and what
+  // to do, in words: no kind name, namespace, stepper, condition or command.
+  const [advanced] = useAdvanced()
+  const say = advanced ? (t: string) => t : plain
+  const word = advanced ? kind : capitalized(plainKind(kind))
   const life = lifecycleOf(kind, phase)
   const stepper = hasPhases(kind)
+  const childKind = (k: string) => (advanced ? k : capitalized(plainKind(k)))
+  // A child of a kind only Advanced shows a page of is named, not linked.
+  const childHref = (c: ChildRef) => (advanced || hasPage(c.kind) ? c.href : undefined)
 
   const childList = (
-    <section key="children" className="panel" aria-label={childrenTitle}>
-      <h2 className="object-section">{childrenTitle}</h2>
+    <section key="children" className="panel" aria-label={say(childrenTitle)}>
+      <h2 className="object-section">{say(childrenTitle)}</h2>
       {children.length ? (
         <ul className="object-children">
           {children.map((c) => (
             <li key={`${c.kind}|${c.name}`}>
-              <span className="object-child-kind">{c.kind}</span>{' '}
-              {c.href ? (
-                <a className="mono" href={c.href}>
+              <span className="object-child-kind">{childKind(c.kind)}</span>{' '}
+              {childHref(c) ? (
+                <a className="mono" href={childHref(c)}>
                   {c.name}
                 </a>
               ) : (
@@ -180,17 +191,18 @@ export function ObjectHeader(props: ObjectHeaderProps) {
     overview: [],
     units: [],
     context: [],
-    status: conditions
-      ? [
-          <section key="conditions" className="panel" aria-label="Conditions">
-            <h2 className="object-section">Conditions</h2>
-            <ConditionList
-              conditions={conditions}
-              empty={`The factory has not reported conditions on this ${kind} yet.`}
-            />
-          </section>,
-        ]
-      : [],
+    status:
+      conditions && advanced
+        ? [
+            <section key="conditions" className="panel" aria-label="Conditions">
+              <h2 className="object-section">Conditions</h2>
+              <ConditionList
+                conditions={conditions}
+                empty={`The factory has not reported conditions on this ${kind} yet.`}
+              />
+            </section>,
+          ]
+        : [],
     activity: timeline
       ? [
           <section key="timeline" className="panel" aria-label="Timeline">
@@ -199,13 +211,13 @@ export function ObjectHeader(props: ObjectHeaderProps) {
               <ol className="timeline">
                 {timeline.map((t) => (
                   <li key={t.key} className={`timeline-${t.tone ?? 'ok'}`}>
-                    <span className="timeline-title">{t.title}</span>
+                    <span className="timeline-title">{say(t.title)}</span>
                     {t.at ? (
                       <span className="timeline-at">
                         <When at={t.at} full />
                       </span>
                     ) : null}
-                    {t.detail ? <span className="timeline-detail">{t.detail}</span> : null}
+                    {t.detail ? <span className="timeline-detail">{say(t.detail)}</span> : null}
                   </li>
                 ))}
               </ol>
@@ -223,7 +235,7 @@ export function ObjectHeader(props: ObjectHeaderProps) {
     .filter((t) => own[t].length || sections[t])
     .map((t) => ({
       id: t,
-      label: tabLabels[t] ?? tabLabel(t, Boolean(sections.status)),
+      label: say(tabLabels[t] ?? tabLabel(t, Boolean(sections.status))),
       count: tabCounts[t] ?? (t === childrenTab ? children.length : undefined),
       panel: (
         <div className="object-tab">
@@ -238,22 +250,20 @@ export function ObjectHeader(props: ObjectHeaderProps) {
   // the parents, the kind in an Overline, the name in Title/L with its phase,
   // the lifecycle as Steps, then what a person does now.
   return (
-    <section className="object-main" aria-label={`${kind} ${name}`}>
+    <section className="object-main" aria-label={`${word} ${name}`}>
       <div className="object-header">
         <nav className="crumbs" aria-label="Breadcrumb">
           <ol>
             {breadcrumb.map((c) => (
-              <li key={`${c.label}|${c.href ?? ''}`}>{c.href ? <a href={c.href}>{c.label}</a> : c.label}</li>
+              <li key={`${c.label}|${c.href ?? ''}`}>{c.href ? <a href={c.href}>{say(c.label)}</a> : say(c.label)}</li>
             ))}
             <li aria-current="page">
-              {kind} {name}
+              {word} {name}
             </li>
           </ol>
         </nav>
         <div className={headActions ? 'object-head object-head-with-actions' : 'object-head'}>
-          <div className="eyebrow object-kind">
-            {kind} · {namespace}
-          </div>
+          <div className="eyebrow object-kind">{advanced ? `${kind} · ${namespace}` : word}</div>
           <div className="object-name-row">
             <h1 className="object-heading">{name}</h1>
             {stepper && life.current ? (
@@ -268,13 +278,19 @@ export function ObjectHeader(props: ObjectHeaderProps) {
         </div>
         {banner}
 
-        {stepper ? <Stepper path={life.path} exits={life.exits} /> : null}
-        <p className="object-moves">{life.moves}</p>
+        {advanced ? (
+          <>
+            {stepper ? <Stepper path={life.path} exits={life.exits} /> : null}
+            <p className="object-moves">{life.moves}</p>
+          </>
+        ) : life.current?.explanation ? (
+          <p className="object-moves">{plain(life.current.explanation)}</p>
+        ) : null}
 
         <div className={`object-next object-next-${next ? 'person' : 'none'}`}>
           <h2 className="object-section">What you do now</h2>
-          <p>{next?.text ?? life.person}</p>
-          {next?.command ? <CommandLine command={next.command} /> : null}
+          <p>{say(next?.text ?? life.person)}</p>
+          {advanced && next?.command ? <CommandLine command={next.command} /> : null}
           {next?.link ? (
             <p>
               <a href={next.link.href} target="_blank" rel="noreferrer">
@@ -282,15 +298,15 @@ export function ObjectHeader(props: ObjectHeaderProps) {
               </a>
             </p>
           ) : null}
-          {next?.page ? (
+          {next?.page && (advanced || hasPage(next.page.kind)) ? (
             <p>
-              <a href={pageHref(namespace, next.page.kind, next.page.name)}>{next.page.label}</a>
+              <a href={pageHref(namespace, next.page.kind, next.page.name)}>{say(next.page.label)}</a>
             </p>
           ) : null}
           {actions ? <div className="object-actions">{actions}</div> : null}
         </div>
       </div>
-      <Tabs className="object-tabs" label={`${kind} ${name}`} tabs={tabs} syncUrl urlKey="otab" keepMounted />
+      <Tabs className="object-tabs" label={`${word} ${name}`} tabs={tabs} syncUrl urlKey="otab" keepMounted />
     </section>
   )
 }

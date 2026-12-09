@@ -20,6 +20,7 @@ import {
 import { ExternalLinkIcon } from '../icons'
 import { Badge } from '../ui/kit'
 import './graph.css'
+import { spaced } from '../../model/words'
 
 function toneClass(n: { unit: boolean; tone?: number }) {
   return n.unit ? 'ctx-unit' : `ctx-tone-${n.tone}`
@@ -39,7 +40,7 @@ function Legend({ graph }: { graph: Graph }) {
         return (
           <li key={c.kind} className={`ctx-legend-item ${toneClass({ unit: c.unit, tone })}`}>
             <span className="ctx-swatch" aria-hidden="true" />
-            {c.unit ? 'Parts' : c.kind} <span className="ctx-legend-count">{c.count}</span>
+            {c.unit ? 'Parts' : spaced(c.kind)} <span className="ctx-legend-count">{c.count}</span>
           </li>
         )
       })}
@@ -78,13 +79,13 @@ function Details({
       <button type="button" className="link-button mono" onClick={() => onSelect(other.id)}>
         {other.name}
       </button>
-      <span className="muted small"> · {other.unit ? 'Part' : other.kind}</span>
+      <span className="muted small"> · {other.unit ? 'Part' : spaced(other.kind)}</span>
     </li>
   )
   return (
-    <aside className="panel ctx-details" aria-label={`${node.unit ? 'Part' : node.kind} ${node.name}`}>
+    <aside className="panel ctx-details" aria-label={`${node.unit ? 'Part' : spaced(node.kind)} ${node.name}`}>
       <div className="ctx-details-head">
-        <span className={`ctx-kind-chip ${toneClass(node)}`}>{node.unit ? 'Part' : node.kind}</span>
+        <span className={`ctx-kind-chip ${toneClass(node)}`}>{node.unit ? 'Part' : spaced(node.kind)}</span>
         <h3 className="ctx-details-name mono">{node.name}</h3>
       </div>
       <p className="muted small">
@@ -174,7 +175,7 @@ export function ContextGraph({
         <p className="view-caption">
           {graph.shown} context {graph.shown === 1 ? 'file' : 'files'} of {kinds} {kinds === 1 ? 'kind' : 'kinds'}
           {graph.total > graph.shown ? `, of ${graph.total} in all` : ''}. A kind is any word its planner writes; agents
-          get the files that name their part and what those link to. Select a node for its links.
+          get the files that name their part and what those link to. Select one for its links.
         </p>
         {repo ? (
           <a className="repo-group-link" href={repo} target="_blank" rel="noreferrer">
@@ -198,7 +199,7 @@ export function ContextGraph({
               {graph.columns.map((c, i) =>
                 c.count ? (
                   <text key={`head-${i}`} className="ctx-col-head" x={c.x} y={c.y + 14}>
-                    {c.unit ? 'UNITS' : c.kind.toUpperCase()}
+                    {c.unit ? 'PARTS' : spaced(c.kind).toUpperCase()}
                   </text>
                 ) : null,
               )}
@@ -269,12 +270,12 @@ export function ContextGraph({
                   className={cls}
                   style={{ left: n.x, top: n.y, width: NODE_W, height: NODE_H }}
                   aria-pressed={n.id === selected}
-                  title={`${n.unit ? 'Part' : n.kind} ${n.name}`}
+                  title={`${n.unit ? 'Part' : spaced(n.kind)} ${n.name}`}
                   onClick={() => onSelect(selected === n.id ? undefined : n.id)}
                   onKeyDown={onKey}
                   data-node={n.id}
                 >
-                  <span className="ctx-node-kind">{n.unit ? 'Part' : n.kind}</span>{' '}
+                  <span className="ctx-node-kind">{n.unit ? 'Part' : spaced(n.kind)}</span>{' '}
                   <span className="ctx-node-name mono">{n.name}</span>
                 </button>
               )
@@ -292,7 +293,7 @@ export function ContextGraph({
               const { out } = nodeLinks(graph, n.id)
               return (
                 <li key={n.id}>
-                  <span className="ctx-detail-word">{n.kind}</span> <span className="mono">{n.name}</span>
+                  <span className="ctx-detail-word">{spaced(n.kind)}</span> <span className="mono">{n.name}</span>
                   {out.length ? (
                     <span className="muted small">
                       {' '}

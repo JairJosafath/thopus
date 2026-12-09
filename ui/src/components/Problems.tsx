@@ -26,6 +26,7 @@ import './problems.css'
 import { ActorChip, Badge, Button } from './ui/kit'
 import { buttonClass } from './ui/kitClasses'
 import { Menu } from './ui/Menu'
+import { capitalized, KIND_WORDS, WORDS } from '../model/words'
 
 export function Problems({
   problems,
@@ -63,26 +64,27 @@ export function Problems({
     <section className="shell-page problems" aria-labelledby="problems-title">
       <header className="area-head">
         <div>
+          {/* Apps, in every role (#572, D1): a Problem is an app, a Unit a part of it. */}
           <h1 className="area-title" id="problems-title">
-            Problems
+            {capitalized(KIND_WORDS.Problem.many)}
           </h1>
           <p className="area-caption">
-            Describe an app in plain words. A planner agent turns it into units, crews and issues, round by round; open
-            a problem to steer it with a prompt, or to pause or resume it. Those, and creating a problem, are the only
-            changes this page can make.
+            Describe an app in plain words. A planner agent turns it into parts, crews and issues, round by round; open
+            an app to steer it with a prompt, or to pause or resume it. Those, and creating an app, are the only changes
+            this page can make.
           </p>
         </div>
       </header>
-      <PanelState loaded={loaded} troubles={troubles} loading="Loading the Problems…">
+      <PanelState loaded={loaded} troubles={troubles} loading="Loading the apps…">
         <ul className="problems-grid">
           {canCreate ? (
             <li className="panel problem-new">
               <h2 className="panel-title small-title">Describe an app</h2>
               <p className="panel-caption">
-                What is it for, and who uses it? A planner agent turns it into units, crews and issues.
+                What is it for, and who uses it? A planner agent turns it into parts, crews and issues.
               </p>
               <Button className="problem-new-open" onClick={onNewProblem} disabled={!onNewProblem}>
-                <PlusIcon size={16} /> New problem
+                <PlusIcon size={16} /> {WORDS.newApp}
               </Button>
             </li>
           ) : null}
@@ -128,7 +130,7 @@ function ProblemCard({
           said for a screen reader, so the name starts "Problem <name> <phase>". */}
       <a className="panel problem-card-link" href={href}>
         <span className="problem-card-head">
-          <span className="visually-hidden">Problem </span>
+          <span className="visually-hidden">App </span>
           <span className="problem-card-name mono">{view.name}</span>
           <Badge tone={view.phase.tone} title={view.phase.explanation}>
             {view.phase.label}

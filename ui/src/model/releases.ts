@@ -114,8 +114,8 @@ export const RELEASE_RUN: Record<NonNullable<CrewRelease['run']>, string> = {
 
 /** Why publishing a release failed, in words: the reasons of a Crew's Published condition. */
 export const PUBLISH_REASON: Record<string, string> = {
-  SecretMissing: 'the token Secret is missing',
-  SecretUnreadable: 'the token Secret can’t be read',
+  SecretMissing: 'the token’s secret is missing',
+  SecretUnreadable: 'the token’s secret can’t be read',
   Unauthorized: 'GitHub refused the token for the target repository',
   RepositoryNotFound: 'GitHub has no such repository the token can see',
   EmptyRepository: 'the repository has no commit yet',

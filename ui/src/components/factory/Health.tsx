@@ -366,7 +366,7 @@ function ApiCard({ health, reading, now }: { health?: FactoryHealth; reading: bo
         label="API server"
         value="–"
         chart={<p className="hour-chart-empty">{EMPTY_HISTORY}</p>}
-        detail="how long it takes to list the nodes"
+        detail="how long it takes to answer a read of the machines"
       />
     )
   }
@@ -397,7 +397,7 @@ function ApiCard({ health, reading, now }: { health?: FactoryHealth; reading: bo
         fine,
       )}
       compare={`stall at ${fine(API_STALL_MS)}`}
-      detail="how long it takes to list the nodes"
+      detail="how long it takes to answer a read of the machines"
     />
   )
 }

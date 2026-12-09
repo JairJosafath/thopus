@@ -17,7 +17,7 @@ describe('areas', () => {
       'Decisions',
       'Overview',
       'Loop',
-      'Problems',
+      'Apps',
       'Health',
       'Agents & models',
       'Cost & performance',

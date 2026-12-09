@@ -34,6 +34,7 @@ import { madeBy } from '../problems/made'
 import { problemTimeline } from './rows'
 import { problemsHref, pageHref, overviewHref } from './links'
 import '../problems.css'
+import { useAdvanced, usePlain } from '../../lib/prefs'
 
 /** The header's line of facts: its round, cost and autopilot, and that it is paused. */
 function metaLine(view: ProblemView): string {
@@ -66,6 +67,8 @@ export function ProblemPage({
   writer: ProblemWriter
 }) {
   const ns = problem.metadata.namespace ?? ''
+  const [advanced] = useAdvanced()
+  const say = usePlain()
   const view = describeProblem(problem, plannerLimit(agents, problem))
   const made = madeBy(problem, units)
   const spec = problem.spec
@@ -158,7 +161,7 @@ export function ProblemPage({
                   <dl className="facts">
                     <dt>Layout</dt>
                     <dd>
-                      {spec.layout ?? 'the Project’s'}
+                      {spec.layout ?? 'the project’s'}
                       <span className="muted small">
                         {' '}
                         ·{' '}
@@ -167,13 +170,13 @@ export function ProblemPage({
                           : 'a repository each'}
                       </span>
                     </dd>
-                    <dt>Domains</dt>
+                    <dt>{say('Domains')}</dt>
                     <dd>
                       {spec.domainRefs?.length ? (
                         <ul className="object-list">
                           {spec.domainRefs.map((d) => (
                             <li key={d} className="mono">
-                              <a href={pageHref(ns, 'Domain', d)}>{d}</a>
+                              {advanced ? <a href={pageHref(ns, 'Domain', d)}>{d}</a> : d}
                             </li>
                           ))}
                         </ul>

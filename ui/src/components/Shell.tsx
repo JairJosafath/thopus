@@ -35,7 +35,7 @@ import {
   type Place,
   type Role,
 } from '../model/roles'
-import { capitalized, kindWord, WORDS } from '../model/words'
+import { capitalized, plainKind, WORDS } from '../model/words'
 import { absoluteTime, formatDuration } from '../model/format'
 import type { PaletteCommand, PaletteItem } from '../model/search'
 import { aboutLinks, type Versions } from '../model/versions'
@@ -188,8 +188,9 @@ export function Shell({
   usePaletteShortcut(() => setPaletteOpen(true))
 
   const object = url.kind && url.name ? { ns: url.ns, kind: url.kind, name: url.name } : undefined
-  // The idea owner reads a Problem as an app (#570): the breadcrumb and the drawer say so, outside Advanced mode.
-  const objectWord = object && prefs.role === 'owner' && !advanced ? kindWord(object.kind) : undefined
+  // A Problem reads as an app (#570), a Unit as a part: the breadcrumb and the
+  // drawer say so outside Advanced mode, in every role (#572, D1).
+  const objectWord = object && !advanced ? plainKind(object.kind) : undefined
   const objectKind = objectWord ? capitalized(objectWord) : object?.kind
   const objectLabel = object ? `${objectKind} ${object.name}` : ''
   const fullPage = Boolean(object && url.full)
@@ -312,7 +313,7 @@ export function Shell({
           </ul>
         </nav>
         <footer className="sidebar-foot">
-          <VersionLine versions={versions} compact />
+          <VersionLine versions={versions} compact advanced={advanced} />
           {phone ? null : (
             <button
               type="button"
@@ -350,7 +351,7 @@ export function Shell({
           />
           <div className="topbar-tools">
             {url.demo ? <DemoChip /> : null}
-            <Freshness connection={connection} scope={scope} />
+            <Freshness connection={connection} scope={advanced ? scope : undefined} />
             <SearchButton className="topbar-search" compact onOpen={() => setPaletteOpen(true)} />
             {fullPage ? null : primaryAction}
             <ThemeToggle />
@@ -911,16 +912,17 @@ export function SettingsModal({
 /** The versions running, what the page can change, where to read about them, and the project's Chat. */
 function AboutArea({ versions, chat, chatTroubles }: { versions: Versions; chat?: Chat; chatTroubles?: Trouble[] }) {
   const acts = useActs()
+  const [advanced] = useAdvanced()
   const links = aboutLinks(versions)
   return (
     <div className="shell-page">
       <section className="panel about">
         <h1 className="panel-title">About this factory</h1>
         <p className="panel-text about-text">
-          This page reads the thopus resources in the cluster and updates as they change.{' '}
+          This page reads the factory as it runs and updates as it changes.{' '}
           {acts === 'none'
-            ? 'It can change only three things: create a Problem from an app idea, add a prompt to a Problem, and pause or resume a Problem.'
-            : "With actions on, it also changes Problem and Crew settings, retries a Unit, reruns a release, starts a Task and moves a Standard's template ref."}{' '}
+            ? 'It can change only three things: create an app from an idea, add a prompt to an app, and pause or resume an app.'
+            : "With actions on, it also changes an app's and a crew's settings, retries a part, reruns a release, starts a task and moves a quality standard's template ref."}{' '}
           The cluster decides what it accepts.
         </p>
         <dl className="facts about-versions">
@@ -930,8 +932,12 @@ function AboutArea({ versions, chat, chatTroubles }: { versions: Versions; chat?
           <dd>{versions.operator ?? 'unknown'}</dd>
           <dt>Chart</dt>
           <dd>{versions.chart ?? 'unknown'}</dd>
-          <dt>API</dt>
-          <dd>{versions.api}</dd>
+          {advanced ? (
+            <>
+              <dt>API</dt>
+              <dd>{versions.api}</dd>
+            </>
+          ) : null}
         </dl>
         <ul className="about-links">
           <li>
@@ -958,17 +964,19 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
   )
 }
 
-/** The page of a kind the UI shows no page for, such as a link typed by hand. */
+/** The page of a kind the UI shows no page for, such as a link typed by hand: in words outside Advanced (#572). */
 function ObjectPlaceholder({ ns, kind, name }: { ns?: string; kind: string; name: string }) {
+  const [advanced] = useAdvanced()
+  const word = advanced ? kind : plainKind(kind)
   return (
     <div className="shell-page">
       <section className="panel">
         <div className="eyebrow">
-          {kind}
-          {ns ? ` · ${ns}` : ''}
+          {advanced ? kind : capitalized(word)}
+          {advanced && ns ? ` · ${ns}` : ''}
         </div>
         <h1 className="panel-title">{name}</h1>
-        <p className="panel-text">The UI has no page for a {kind}.</p>
+        <p className="panel-text">The UI has no page for a {word}.</p>
       </section>
     </div>
   )

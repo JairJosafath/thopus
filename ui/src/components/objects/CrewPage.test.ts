@@ -1,11 +1,17 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { CrewWriter } from '../../k8s/crews'
 import type { UiSession } from '../../k8s/session'
 import type { Agent, Unit, Crew, CrewSchedule, Standard } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import { CrewPage } from './CrewPage'
+import { resetPrefsForTest, setPrefsForTest } from '../../lib/prefs'
+
+// These specs read the pages as Advanced mode shows them: kinds, conditions and kubectl
+// lines (#572, D1). test/words.e2e.mjs walks every page with it off.
+beforeAll(() => setPrefsForTest({ advanced: 'on' }))
+afterAll(() => resetPrefsForTest())
 
 const crew = (run?: 'Failed' | 'Succeeded'): Crew => ({
   metadata: { name: 'orders-api', namespace: 'webshop' },

@@ -8,13 +8,19 @@
 
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { LiveProblemWriter } from '../../k8s/problems'
 import { PROBLEM_PUBLISH_RELEASES, LABEL_PROBLEM, LiveCrewWriter, type PublishReleases } from '../../k8s/crews'
 import type { UiSession } from '../../k8s/session'
 import type { Problem, Crew } from '../../k8s/types'
 import { SessionContext } from '../../lib/hooks'
 import { CrewPage } from './CrewPage'
+import { resetPrefsForTest, setPrefsForTest } from '../../lib/prefs'
+
+// These specs read the pages as Advanced mode shows them: kinds, conditions and kubectl
+// lines (#572, D1). test/words.e2e.mjs walks every page with it off.
+beforeAll(() => setPrefsForTest({ advanced: 'on' }))
+afterAll(() => resetPrefsForTest())
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean

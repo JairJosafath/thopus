@@ -24,13 +24,14 @@ import { SignInLink } from '../Account'
 import { FormError } from './PromptForm'
 import { writeError, type WriteError } from './errors'
 import { Button } from '../ui/kit'
+import { useAdvanced } from '../../lib/prefs'
 
 const ANSWERS: { answer: RequestAnswer; label: string; explanation: string }[] = [
   { answer: 'accept', label: 'Accept', explanation: 'Let it through to the planner' },
   {
     answer: 'decline',
     label: 'Decline',
-    explanation: 'Turn it down: the Problem says on the issue that it is not taken, and closes it',
+    explanation: 'Turn it down: thopus says on the issue that it is not taken, and closes it',
   },
 ]
 
@@ -69,12 +70,13 @@ export function RequestButtons({
       ? sourceRequestAnswered(requestSources, request.source, request.number)
       : requestAnswered(releases, request.repository, request.number)
   const can = canWrite(session, 'setting')
+  const [advanced] = useAdvanced()
 
   if (answered) {
     return (
       <div className="problem-answers" role="status">
         <span className="pill pill-waiting">
-          {answered === 'accepted' ? 'Accepted; it waits for a round' : 'Declined; the Problem closes the issue'}
+          {answered === 'accepted' ? 'Accepted; it waits for a round' : 'Declined; thopus closes the issue'}
         </span>
       </div>
     )
@@ -83,6 +85,16 @@ export function RequestButtons({
     return (
       <div className="problem-answers">
         <SignInLink /> <span className="field-hint">to accept or decline it.</span>
+      </div>
+    )
+  }
+  if (can === 'off' && !advanced) {
+    // Outside Advanced (#572, D1): who can answer it, never the field or kubectl.
+    return (
+      <div className="problem-answers">
+        <span className="field-hint">
+          This page answers requests only once whoever runs thopus turns its actions on; until then, ask them to.
+        </span>
       </div>
     )
   }

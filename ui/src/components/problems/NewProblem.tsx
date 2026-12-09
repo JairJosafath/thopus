@@ -153,7 +153,7 @@ export function NewProblem({
             disabled={sending}
           />
           <p className="field-hint" id={`${id}-name-hint`}>
-            Suggested from the idea · names the Problem and its repository,{' '}
+            Suggested from the idea · names the app and its repository,{' '}
             <span className="mono">problem-{name || '…'}</span>
           </p>
           <label className="field" htmlFor={`${id}-parallel`}>

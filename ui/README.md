@@ -17,7 +17,7 @@ and namespace, and what the page can do there, in groups: Areas, Projects,
 Objects and Actions; in a project's area it searches that project, and Tab
 widens it to all; an action opens its form or the page that confirms it,
 never writing itself) and the areas in groups: _Decisions_, with a count of what
-waits, and _Overview_; _Build_: Loop, Problems; _Operate_: Health, Agents & models,
+waits, and _Overview_; _Build_: Loop, Apps; _Operate_: Health, Agents & models,
 Cost & performance; and at the
 bottom About, Settings and the version running. Its button at the foot folds
 it to a rail of icons, remembered in this browser; below 768px it is a drawer
@@ -25,7 +25,7 @@ behind the top bar's menu button, and _Search or jump_ moves to the top bar.
 The sticky top bar says where you are (the project, or _All projects_ for an
 area across projects, then the area and an object's full page), shows a
 _Demo data_ chip in demo mode (its popover says what that means and leaves
-it), how fresh the page is, the area's action (_New problem_ in the areas of
+it), how fresh the page is, the area's action (_New app_ in the areas of
 one project, opening the _Describe an app_ form in a modal) and the theme: System,
 Light or Dark, kept in `localStorage` and applied as `data-theme` on `<html>`
 before the first paint. _Settings_ (a modal) also sets the density
@@ -56,7 +56,19 @@ lists it only with Advanced on. **Words**: [src/model/words.ts](src/model/words.
 is one table from kind and field to the product's words (a Problem is an
 _app_, a Unit a _part_, a Problem's open context _what thopus knows_, _Needs
 you_ is _Decisions_); the shell uses it now, and every later step asks it
-rather than naming a kind outside Advanced.
+rather than naming a kind outside Advanced. **Kubernetes only in Advanced** (UI v2, step 6, #572):
+with Advanced off, no page says a kind name without a word, a condition's type
+or reason, a `spec.` or `status.` field, a namespace, a pod, a node, a Secret's
+kind or a `kubectl` line. Object pages head with a name, a status sentence and
+what to do; the lifecycle stepper and the conditions tab (_Resources_) are
+Advanced's, and so are the pages of kinds without a word (a Standard, a
+Compute, ...): a link to one opens a page that says what it is and turns
+Advanced on. Sentences the operator writes read in the product's words through
+`plain` in `words.ts` (`usePlain()` and `<Said>` in the components). The
+_Problems_ area is _Apps_, and the top bar's action _New app_.
+[test/words.e2e.mjs](test/words.e2e.mjs) walks every area and object page of
+the demo, each tab and fold, in each role with Advanced off, and fails on any
+of those words.
 
 **The idea owner's home** (UI v2, step 4, #570). With the Idea owner role, the
 Problems area is _My apps_ ([src/components/MyApps.tsx](src/components/MyApps.tsx)):
@@ -65,7 +77,7 @@ what comes next, from [src/model/story.ts](src/model/story.ts); the decision of
 its app that waits on the owner first, from the one list of decisions; and one
 cost line (what its planning and its work's agent runs cost so far). Its one
 primary action is _New idea_, the _Describe an app_ form; the top bar then has
-no _New problem_. With Advanced off, a Problem's page is its **app page**
+no _New app_. With Advanced off, a Problem's page is its **app page**
 ([src/components/objects/AppPage.tsx](src/components/objects/AppPage.tsx)):
 the head says the sentence, the next step and the cost, with _Pause_ or
 _Resume_; the first tab, _Story_, pins the next decision (the planner's question
@@ -179,7 +191,7 @@ _Overview_ ([docs/plans/done/ui-overhaul.md](../docs/plans/done/ui-overhaul.md),
   (degraded or failed deploys with the bug the monitor filed, and how many are
   healthy). The two stages that wait on a person are drawn with a person's
   icon and a dashed border; a stage with a failing deploy is drawn red.
-- **Problems** of one project, a grid of cards: a _Describe an app_ card whose _New problem_ opens the form that creates a Problem
+- **Apps** (once _Problems_) of one project, a grid of cards: a _Describe an app_ card whose _New app_ opens the form that creates a Problem
   (the idea in a composer with its autopilot mode and _Create problem_, ⌘↵ or
   Ctrl+↵ sending it; a name suggested from the idea; optionally how many issues
   each of its crews works on at once; and beside them _How it will run_, the

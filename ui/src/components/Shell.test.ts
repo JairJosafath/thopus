@@ -110,7 +110,7 @@ describe('the sidebar', () => {
       'Decisions, 3 waiting',
       'Overview',
       'Loop',
-      'Problems',
+      'Apps',
       'Health',
       'Agents & models',
       'Cost & performance',
@@ -258,7 +258,7 @@ describe('the roles (#567)', () => {
       'Decisions',
       'Overview',
       'Loop',
-      'Problems',
+      'Apps',
       'Health',
       'Agents & models',
       'Cost & performance',
@@ -342,8 +342,9 @@ describe('the top bar', () => {
     )
     expect(html.querySelector('.topbar')!.textContent).toContain('New problem')
     expect(html.querySelector('.freshness')!.textContent).toContain('Live')
-    expect(html.querySelector('.freshness')!.textContent).toContain('Namespace webshop')
-    expect(html.querySelector('.topbar-crumbs')!.textContent).toBe('WebshopProblems')
+    // The namespace is Advanced's (#572, D1).
+    expect(html.querySelector('.freshness')!.textContent).not.toContain('Namespace')
+    expect(html.querySelector('.topbar-crumbs')!.textContent).toBe('WebshopApps')
   })
 
   it('scopes the breadcrumb: All projects for an area across projects, nothing for About (R-013)', async () => {
@@ -596,9 +597,10 @@ describe('About', () => {
   it('says what the footer said: what the page reads and the three things it changes', async () => {
     const html = await render(props({ area: 'about' }))
     const about = html.querySelector('.about')!
-    expect(about.textContent).toContain('This page reads the thopus resources in the cluster')
+    expect(about.textContent).toContain('This page reads the factory as it runs')
+    // In the product's words (#572, D1).
     expect(about.textContent).toContain(
-      'It can change only three things: create a Problem from an app idea, add a prompt to a Problem, and pause or resume a Problem.',
+      'It can change only three things: create an app from an idea, add a prompt to an app, and pause or resume an app.',
     )
     expect(html.querySelector('footer.footer')).toBeNull()
   })
