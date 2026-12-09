@@ -240,7 +240,7 @@ func reportUsagePage(line func(string, ...any), table func(string, string, [][]s
 	line("Over the period's %s hours, read from the cluster with no price and no cloud. The bill of the account "+
 		"the cluster runs in is the cost; these are what drive it.", hours(u.Hours))
 	line("")
-	var nodes [][]string
+	nodes := make([][]string, 0, len(u.Nodes)+1)
 	for _, n := range u.Nodes {
 		nodes = append(nodes, []string{reportCell(n.InstanceType), fmt.Sprint(n.Nodes), hours(n.Hours)})
 	}

@@ -150,7 +150,8 @@ func TestReportUsage617(t *testing.T) {
 			t.Errorf("the page doesn't say %q:\n%s", s, page)
 		}
 	}
-	if !strings.Contains(stdout.String(), "At the prices given, a month is 176.00 USD, without instance type example.odd") {
+	said := "At the prices given, a month is 176.00 USD, without instance type example.odd"
+	if !strings.Contains(stdout.String(), said) {
 		t.Errorf("the command said %q", stdout.String())
 	}
 }
@@ -194,7 +195,8 @@ func TestReportUsageFlagsAreCheckedFirst617(t *testing.T) {
 		"prices without usage": {f: reportFlags{from: from, usage: usageFlags{prices: examplePrices}},
 			want: "--prices goes with --usage"},
 		"usage without a beginning": {f: reportFlags{usage: on("")}, want: "--usage needs --from"},
-		"usage of one namespace":    {f: reportFlags{from: from, namespace: "webshop", usage: on("")}, want: "leave --namespace out"},
+		"usage of one namespace": {f: reportFlags{from: from, namespace: "webshop", usage: on("")},
+			want: "leave --namespace out"},
 		"no baseline namespace": {f: reportFlags{from: from, usage: usageFlags{on: true, baselineNamespaces: " , "}},
 			want: "--baseline-namespaces names no namespace"},
 		"no prices file":       {f: reportFlags{from: from, usage: on(filepath.Join(dir, "none.yaml"))}, want: "--prices"},
