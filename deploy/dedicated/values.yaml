@@ -20,6 +20,8 @@ requiredValues:
   - ui.auth.oidc.clientID
   - ui.auth.oidc.actionGroups
   - gitea.externalURL
+  - gitea.auth.oidc.issuerURL
+  - gitea.auth.oidc.clientID
   - gitea.persistence.storageClassName
   - gitea.projects
   - checkpointStorageClass
@@ -53,10 +55,19 @@ ui:
 
 # Gitea behind an Ingress with TLS at gitea.externalURL, its volume on a
 # network StorageClass (the customer's file names it), so a lost node's Gitea
-# starts again on another node with its data.
+# starts again on another node with its data. People sign in to it at the
+# UI's issuer, as a client of its own, and are signed up on first sign-in;
+# nobody signs up with a password (#613).
 gitea:
+  # Made before the install, with the Secret of Gitea's client in it.
+  createNamespace: false
   ingress:
     enabled: true
+  auth:
+    oidc:
+      # The Secret with Gitea's client's secret, key client-secret, made in
+      # Gitea's namespace before the install.
+      existingSecret: thopus-gitea-oidc
   persistence:
     # Every repository, package, image and CI log of the install.
     size: 50Gi
