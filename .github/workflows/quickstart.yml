@@ -1,0 +1,139 @@
+name: Quickstart
+
+# README's one command, hack/quickstart.sh, timed on GitHub's hosted runner
+# (#610): from a runner with Docker and no thopus to an idea merged as a
+# change by the stand-in Agent, with no key. The runner's own kind, kubectl
+# and helm are hidden from the script, so it downloads them as a stranger's
+# machine would; only the disk the runner's preinstalled SDKs take is freed
+# first, outside the clock. The job summary states the time and each step's
+# share (the script's THOPUS_HOME/timings), and README cites it. It runs on
+# pull requests that change the script or this workflow, every Wednesday so
+# the number stays current, on demand, and from Verify Release for each
+# release it checks (verify-release.yml calls it with the release's tag).
+# It runs on the literal ubuntu-latest whatever vars.RUNS_ON says: the number
+# is the hosted runner's, and a device's would be another
+# (hack/check-workflows.sh). The run on a person's Linux, macOS or WSL
+# machine is #365.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - hack/quickstart.sh
+      - .github/workflows/quickstart.yml
+  schedule:
+    - cron: '23 3 * * 3'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The release to install, e.g. v0.33.1; empty, the one the script ships with
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      version:
+        description: The release to install, e.g. v0.33.1; empty, the one the script ships with
+        type: string
+        required: false
+        default: ""
+
+# One run per pull request (a new push replaces it) and per release checked.
+concurrency:
+  group: quickstart-${{ github.ref }}-${{ inputs.version }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  quickstart:
+    permissions:
+      contents: read
+    name: Quickstart
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      THOPUS_WAIT_MINUTES: "30"
+      VERSION_INPUT: ${{ inputs.version }}
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Outside the clock: the runner's SDKs a stranger's machine hasn't.
+      # THOPUS_HOME in the runner's temp (the runner context is a step's).
+      - name: Free disk space
+        run: |
+          echo "THOPUS_HOME=$RUNNER_TEMP/thopus" >>"$GITHUB_ENV"
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+          echo "Runner: $(nproc) CPUs, $(free -g | awk '/^Mem:/ {print $2}') GiB of memory, $(df -BG --output=avail / | tail -1 | tr -d ' ') free on /" |
+            tee "$RUNNER_TEMP/runner.txt"
+
+      # The one command, as README gives it, with no token: the runner's
+      # kind, kubectl and helm out of PATH, so the script downloads its
+      # pinned ones as on a machine that never ran thopus.
+      - name: hack/quickstart.sh
+        run: |
+          path=
+          IFS=: read -ra dirs <<<"$PATH"
+          for d in "${dirs[@]}"; do
+            case $d in /bin | /usr/bin) path=${path:+$path:}$d; continue ;; esac
+            [ -x "$d/kind" ] || [ -x "$d/kubectl" ] || [ -x "$d/helm" ] || path=${path:+$path:}$d
+          done
+          for t in kind kubectl helm; do
+            if p=$(PATH=$path command -v "$t"); then echo "::warning::the runner's $t ($p) stays on PATH, so the script uses it"; fi
+          done
+          if [ -n "$VERSION_INPUT" ]; then export THOPUS_VERSION=${VERSION_INPUT#v}; fi
+          PATH=$path hack/quickstart.sh
+
+      - name: Report the time
+        if: always()
+        run: |
+          version=${VERSION_INPUT#v}
+          version=${version:-$(sed -n 's/^VERSION=${THOPUS_VERSION:-\(.*\)}$/\1/p' hack/quickstart.sh)}
+          {
+            echo "## hack/quickstart.sh on GitHub's hosted runner"
+            echo
+            echo "thopus $version, the stand-in Agent, no key. $(cat "$RUNNER_TEMP/runner.txt")."
+            echo
+            if [ -s "$THOPUS_HOME/timings" ]; then
+              echo "| Step ended | Seconds from the command |"
+              echo "| --- | --- |"
+              while read -r step seconds; do echo "| $step | $seconds |"; done <"$THOPUS_HOME/timings"
+              merged=$(sed -n 's/^merged //p' "$THOPUS_HOME/timings")
+              echo
+              if [ -n "$merged" ]; then
+                echo "**From the command to a merged change: $((merged / 60))m$((merged % 60))s.**"
+              else
+                echo "**No change merged.** The last step it reached is the table's last row."
+              fi
+            else
+              echo "The script noted no step."
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: The factory's state
+        if: failure()
+        run: |
+          [ -f "$THOPUS_HOME/kubeconfig" ] || exit 0
+          hack/quickstart.sh --status || true
+          export KUBECONFIG=$THOPUS_HOME/kubeconfig
+          kubectl -n webshop get problems,crews,tasks -o wide || true
+          kubectl get pods -A -o wide || true
+          # A pod that can't start says why in its events.
+          kubectl get pods -A --field-selector=status.phase=Pending -o name 2>/dev/null |
+            while read -r pod; do
+              ns=$(kubectl get -A pods --field-selector=metadata.name="${pod#pod/}" -o jsonpath='{.items[0].metadata.namespace}')
+              kubectl -n "$ns" describe "$pod" | tail -20
+            done || true
+          kubectl describe nodes | sed -n '/Allocated resources/,/Events/p' || true
+
+      - name: Upload the timings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quickstart-timings${{ inputs.version && format('-{0}', inputs.version) || '' }}
+          path: |
+            ${{ runner.temp }}/thopus/timings
+            ${{ runner.temp }}/runner.txt
+          if-no-files-found: ignore

@@ -12,3 +12,4 @@ secrets.yml Secrets
 codeql.yml CodeQL Go
 codeql.yml CodeQL TypeScript
 macos.yml macOS
+quickstart.yml Quickstart
