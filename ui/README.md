@@ -422,7 +422,7 @@ back as-is. The chart sets `UI_ACTIONS` from the values:
 - over port-forward (`ui.allowedHosts` empty), `service-account`: the UI's
   ServiceAccount makes the writes, bound to ClusterRole
   `thopus-ui-actions` (`create` on problems, tasks and benchmarks, `patch` on problems,
-  crews, units and standards) in place of the problem writer;
+  crews, units, standards and tasks) in place of the problem writer;
 - with `ui.auth.oidc`, `oidc`: each write is made as the person signed in
   (below), and the ServiceAccount has no write binding, only `impersonate`
   on users and groups; `ui.auth.oidc.actionGroups` binds

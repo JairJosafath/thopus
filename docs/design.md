@@ -2152,7 +2152,7 @@ the write is the chat annotation and its `-by`, made as that person, which the
 admission policy holds to them and refuses from any `system:` identity, the
 UI's ServiceAccount included; the operator counts it as a word from chat
 (`approvedInChat`). Without OIDC the *Decisions* pane links to the pull
-request on the Git host. The signed-in person needs `patch` on `tasks`. Out of reach: deletes, Secrets, the Git host and editing
+request on the Git host. The signed-in person needs `patch` on `tasks`, which the chart's `<ui>-actions` ClusterRole grants. Out of reach: deletes, Secrets, the Git host and editing
 the model ([plans/done/ui-actions.md](plans/done/ui-actions.md)), Agents
 included: a Benchmark started from the UI compares Agents someone applied
 ([plans/done/harness-choice.md](plans/done/harness-choice.md), decision 10).

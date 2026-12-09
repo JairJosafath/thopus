@@ -158,8 +158,9 @@ subjects:
 ---
 # With ui.actions.enabled, the writes of the UI's action table (design.md, UI
 # actions; ui/server.mjs checks each first): create a Problem, a Task or a
-# Benchmark, and patch a Problem, a Crew, a Unit or a Standard. Nothing else:
-# no update, delete or status, no other kind.
+# Benchmark, and patch a Problem, a Crew, a Unit, a Standard or a Task (the
+# approve-spec / spec-changes annotation, OIDC only). Nothing else: no update,
+# delete or status, no other kind.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -171,7 +172,7 @@ rules:
   resources: [problems, tasks, benchmarks]
   verbs: [create]
 - apiGroups: [factory.thopus.io]
-  resources: [problems, crews, units, standards]
+  resources: [problems, crews, units, standards, tasks]
   verbs: [patch]
 {{- if eq $actions "service-account" }}
 ---
