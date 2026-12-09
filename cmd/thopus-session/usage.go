@@ -43,8 +43,8 @@ import (
 const labelCIRunner = "factory.thopus.io/ci-runner"
 
 // defaultBaselineNamespaces are the namespaces the chart puts its own pods in
-// by default: the operator's, the UI's and the model proxy's, and Gitea's
-// with its shared runners.
+// by default: the operator's, the UI's and the model proxy's, and the
+// chart's Git host's with its shared runners.
 const defaultBaselineNamespaces = "thopus-system,gitea"
 
 // usageFlags are what a person says of the usage they want.

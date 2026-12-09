@@ -79,7 +79,7 @@ type UsageVolume struct {
 type InstallUsageInput struct {
 	From, To time.Time
 	Nodes    []UsageNode
-	// Baseline is the release's own pods: the operator, the UI, Gitea and the
+	// Baseline is the release's own pods: the operator, the UI, the Git host and the
 	// rest, which run whether or not an agent does.
 	Baseline  []UsagePod
 	Runs      []UsageRun

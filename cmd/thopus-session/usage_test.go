@@ -81,23 +81,25 @@ func usageCluster(t *testing.T) *cluster {
 			Labels: labels}, Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "c", Resources: r}}},
 			Status: corev1.PodStatus{Phase: phase}}
 	}
+	// The chart's Git host's namespace, the second of the default baseline.
+	gitNS := baselineNamespaces(defaultBaselineNamespaces)[1]
 	objects := []client.Object{task,
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "a", CreationTimestamp: usageAt(-100),
 			Labels: map[string]string{corev1.LabelInstanceTypeStable: "example.large"}}},
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "b", CreationTimestamp: usageAt(63),
 			Labels: map[string]string{corev1.LabelInstanceTypeStable: "example.odd"}}},
 		pod("thopus-system", "manager", usageAt(-5), nil, requests("100m", "512Mi"), corev1.PodRunning),
-		pod("gitea", "gitea", usageAt(-5), nil, requests("500m", "512Mi"), corev1.PodRunning),
-		pod("gitea", "seed", usageAt(-5), nil, requests("1", "1Gi"), corev1.PodSucceeded),
+		pod(gitNS, "git", usageAt(-5), nil, requests("500m", "512Mi"), corev1.PodRunning),
+		pod(gitNS, "seed", usageAt(-5), nil, requests("1", "1Gi"), corev1.PodSucceeded),
 		pod("webshop", "add-crop-r2-implement", usageAt(70), nil, requests("2", "4Gi"), corev1.PodRunning),
 		pod("webshop", "runner-0", usageAt(53), map[string]string{labelCIRunner: "true"}, requests("1", "1Gi"),
 			corev1.PodRunning),
-		&corev1.PersistentVolume{ObjectMeta: metav1.ObjectMeta{Name: "gitea-data", CreationTimestamp: usageAt(-5)},
+		&corev1.PersistentVolume{ObjectMeta: metav1.ObjectMeta{Name: "git-data", CreationTimestamp: usageAt(-5)},
 			Spec: corev1.PersistentVolumeSpec{Capacity: corev1.ResourceList{
 				corev1.ResourceStorage: resource.MustParse("100Gi")}}},
 		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: "ingress", Name: "edge", CreationTimestamp: usageAt(-5)},
 			Spec: corev1.ServiceSpec{Type: corev1.ServiceTypeLoadBalancer}},
-		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: "gitea", Name: "gitea", CreationTimestamp: usageAt(-5)}},
+		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: gitNS, Name: "git", CreationTimestamp: usageAt(-5)}},
 	}
 	return &cluster{reader: fake.NewClientBuilder().WithScheme(scheme).WithObjects(objects...).Build()}
 }
