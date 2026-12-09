@@ -621,7 +621,7 @@ gh-runner-status: ## Show whether Docker answers, the GitHub Actions runners' co
 ##@ Helm Deployment
 
 # The chart is dist/chart, generated from dist/install.yaml by kubebuilder's helm
-# plugin. Its templates/ui/, templates/gitea/, templates/gitprovider/ and values.yaml are written
+# plugin. Its templates/ui/, templates/gitea/, templates/gitprovider/, templates/profile/ and values.yaml are written
 # by hand and survive a regeneration (docs/plans/done/helm-chart.md).
 ## The chart's manager template, kept by hand: the plugin regenerates it
 ## without the /tmp mount, POD_NAMESPACE and the shared Secrets, so make chart
@@ -641,16 +641,18 @@ chart: ## Regenerate the Helm chart in dist/chart from the kustomize output, kee
 		echo "make chart kept $(CHART_MANAGER); what the plugin would change is in $(CHART_OUT)/manager.plugin.diff, port what applies by hand"; fi
 
 ## Every option of the chart on, for the check that it renders no Secret.
-HELM_ALL_ON ?= gitea.projects={apps},chat.enabled=true,chat.homeserver.enabled=true,chat.homeserver.accounts={ada},gitea.admin.existingSecret=gitea-admin,global.imagePullSecrets[0].name=ghcr,manager.imagePullSecrets[0].name=ghcr,gitProviders[0].namespace=default,gitProviders[0].url=http://git.example:3000,gitProviders[0].owner=apps,gitProviders[0].existingSecret=git-credentials,rbac.helpers.enabled=true,certManager.enabled=true,webhook.enabled=true,prometheus.enabled=true,prometheus.dashboard.enabled=true,prometheus.rules.enabled=true,networkPolicy.enabled=true,ui.allowedHosts={factory.example.com},$(HELM_ALERTS_ON)
+HELM_ALL_ON ?= gitea.projects={apps},chat.enabled=true,chat.homeserver.enabled=true,chat.homeserver.accounts={ada},gitea.admin.existingSecret=gitea-admin,global.imagePullSecrets[0].name=ghcr,manager.imagePullSecrets[0].name=ghcr,gitProviders[0].namespace=default,gitProviders[0].url=http://git.example:3000,gitProviders[0].owner=apps,gitProviders[0].existingSecret=git-credentials,rbac.helpers.enabled=true,certManager.enabled=true,webhook.enabled=true,prometheus.enabled=true,prometheus.dashboard.enabled=true,prometheus.rules.enabled=true,networkPolicy.enabled=true,ui.allowedHosts={factory.example.com},ui.ingress.enabled=true,ui.ingress.host=ui.example.com,$(HELM_ALERTS_ON)
 ## The alert Ingress on, with the NetworkPolicy peer it needs (docs/alerts.md).
 HELM_ALERTS_ON ?= alerts.from[0].namespaceSelector.matchLabels.kubernetes\.io/metadata\.name=ingress-nginx,alerts.ingress.enabled=true,alerts.ingress.host=alerts.example.com,alerts.ingress.tlsSecretName=thopus-alerts-tls
 ## Gitea at an address outside the cluster, for the render validate-yaml checks (#121).
 HELM_GITEA_EXTERNAL ?= gitea.externalURL=https://git.example.com,gitea.ingress.enabled=true,gitea.ingress.tlsSecretName=gitea-tls,gitea.service.type=LoadBalancer
+## The production profile for one team and its example customer (docs/getting-started/dedicated.md, #611).
+DEDICATED_DIR ?= deploy/dedicated
 ## Secrets the chart may render: none; a pod makes each in the cluster.
 HELM_SECRETS_ALLOWED ?=
 
 .PHONY: helm-lint
-helm-lint: install-helm ## Lint the Helm chart, render it without Gitea, with it, with it outside the cluster, without its catalog and Agents, with Chat and with the alert Ingress, fail if it renders a Secret or an Agent on a Fable model.
+helm-lint: install-helm ## Lint the Helm chart, render it without Gitea, with it, with it outside the cluster, without its catalog and Agents, with Chat, with the alert Ingress and with the dedicated profile, fail if it renders a Secret or an Agent on a Fable model.
 	@mkdir -p "$(YAML_OUT)"
 	$(HELM) lint $(HELM_CHART_DIR) --set gitea.enabled=false
 	$(HELM) template $(HELM_RELEASE) $(HELM_CHART_DIR) --namespace $(HELM_NAMESPACE) \
@@ -671,6 +673,10 @@ helm-lint: install-helm ## Lint the Helm chart, render it without Gitea, with it
 		--set 'gitea.projects={apps},ui.replicas=2,manager.replicas=2,gitea.database.type=postgres,gitea.database.host=db:5432,gitea.database.existingSecret=gitea-db' >"$(YAML_OUT)/chart-node-loss.yaml"
 	$(HELM) template $(HELM_RELEASE) $(HELM_CHART_DIR) --namespace $(HELM_NAMESPACE) \
 		--set 'gitea.projects={apps},$(HELM_ALERTS_ON)' >"$(YAML_OUT)/chart-alerts.yaml"
+	$(HELM) template $(HELM_RELEASE) $(HELM_CHART_DIR) --namespace $(HELM_NAMESPACE) \
+		-f $(DEDICATED_DIR)/values.yaml -f $(DEDICATED_DIR)/customer.example.yaml >"$(YAML_OUT)/chart-dedicated.yaml"
+	@if $(HELM) template $(HELM_RELEASE) $(HELM_CHART_DIR) -f $(DEDICATED_DIR)/values.yaml >/dev/null 2>&1; then \
+		echo "helm template renders $(DEDICATED_DIR)/values.yaml without a customer's values; requiredValues must refuse it (#611)"; exit 1; fi
 	@if $(HELM) template $(HELM_RELEASE) $(HELM_CHART_DIR) --set 'gitea.projects={apps},agents.reviewer.model=claude-fable-5-1' >/dev/null 2>&1; then \
 		echo "helm template renders an Agent on a Fable model; the chart must refuse it"; exit 1; fi
 	@for set in 'clusterDNS=null' 'clusterDNS={8.8.8.8}' 'clusterDNS={10.0.0.0/7}' 'clusterDNS={1.2.3}' \

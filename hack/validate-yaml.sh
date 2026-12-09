@@ -151,6 +151,18 @@ if ! grep -q '^kind: Bundle$' "$OUT/chart-gitea-catalog.yaml"; then
 	exit 1
 fi
 
+# The production profile for one team (deploy/dedicated, #611): make
+# helm-lint renders it with customer.example.yaml as chart-dedicated.yaml,
+# which is validated below with the other renders; test/chart/dedicated_test.go
+# checks its settings.
+ingresses=$(awk '/^---/ { k = 0 } /^kind: Ingress$/ { k = 1 } k && /^  name: / { print $2; k = 0 }' \
+	"$OUT/chart-dedicated.yaml" | sort | tr '\n' ' ')
+if [ "$ingresses" != "gitea thopus-ui " ]; then
+	echo "The chart with deploy/dedicated renders Ingresses [${ingresses}], want gitea and thopus-ui" >&2
+	exit 1
+fi
+echo "The chart with deploy/dedicated renders an Ingress for the UI and Gitea"
+
 files=()
 while IFS= read -r f; do files+=("$f"); done < <(
 	find config/samples test/e2e/testdata -name '*.yaml' ! -name kustomization.yaml | sort

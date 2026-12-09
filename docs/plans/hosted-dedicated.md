@@ -232,7 +232,7 @@ Each is one issue, one builder and one pull request with `make check`. No
 step needs a cluster or an account; the tiers are those of
 [AGENTS.md](../../AGENTS.md).
 
-1. **#611: The profile and the customer's values file.** Needs nothing.
+1. **#611: The profile and the customer's values file (done).** Needs nothing.
    - **What.** `deploy/dedicated/values.yaml` and `customer.example.yaml`,
      as decision 2 says.
    - **Where.** Also `docs/dev/structure.md`, and a page,
@@ -252,6 +252,13 @@ step needs a cluster or an account; the tiers are those of
    - **Done when.** `helm template` with the two files gives an install
      that needs only the customer's values to apply, and the page says
      what each customer value is.
+   - **As built.** The chart had no Ingress for the UI, so it gained
+     `ui.ingress` (off by default, always TLS, its host joining the hosts
+     the UI answers). The refusal is a chart value, `requiredValues`: the
+     dotted paths the profile lists, refused by name while empty, so any
+     profile can name what only its user gives. The UI stays one replica:
+     the chart refuses more with OIDC on. The profile's Gitea sign-in lines
+     are #613's.
 2. **#612: The install command.** Needs step 1.
    - **What.** `deploy/dedicated/install.sh`, decision 3's steps, with
      `--dry-run` printing what it would run.
