@@ -21,7 +21,8 @@
 # A job on macos-latest passes off vars.RUNS_ON, unless it makes a Kind
 # cluster (#54).
 # Only scorecard.yml, running Scorecard and not on pull requests, may run on
-# the literal ubuntu-latest (#51).
+# the literal ubuntu-latest (#51), and quickstart.yml, running
+# hack/quickstart.sh (#610).
 # Run: hack/check-workflows_test.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -163,7 +164,7 @@ check "issues and tag pushes need no group" "$?" 0
 # required-checks for NAME list) edited with the sed script SED.
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 real() {
-  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos}.yml "$T/r/wf/"
+  rm -rf "$T/r" && mkdir -p "$T/r/wf" && cp "$REPO"/.github/workflows/{lint,ui,test,vulncheck,secrets,codeql,macos,quickstart}.yml "$T/r/wf/"
   cp "$REPO"/.github/required-checks "$T/r/"
   local f="$T/r/wf/$1.yml"
   [ "$1" = list ] && f=$T/r/required-checks
@@ -498,6 +499,26 @@ check "scorecard.yml on the hosted runner without Scorecard fails (#51)" "$?" 1
 sed 's/^  workflow_dispatch:/  pull_request:\n    branches: [main]\n  workflow_dispatch:/' "$REPO/.github/workflows/scorecard.yml" >"$T/wf/scorecard.yml"
 out=$("$CHECK" "$T/wf" 2>&1)
 check "scorecard.yml on pull requests on the hosted runner fails (#51)" "$(grep -c 'scorecard.yml: job analysis runs on ubuntu-latest' <<<"$out")" 1
+
+# #610: quickstart.yml times hack/quickstart.sh on GitHub's hosted runner, so
+# its job runs on the literal ubuntu-latest, on pull requests too; another
+# workflow may not, nor quickstart.yml without the script.
+rm -rf "$T/wf" && mkdir "$T/wf" && cp "$REPO/.github/workflows/quickstart.yml" "$T/wf/"
+printf 'quickstart.yml Quickstart\n' >"$T/required-checks"
+"$CHECK" "$T/wf" 2>/dev/null
+check "quickstart.yml on the hosted runner passes (#610)" "$?" 0
+check "quickstart.yml's job runs on the literal ubuntu-latest (#610)" \
+  "$(grep -c '^    runs-on: ubuntu-latest$' "$REPO/.github/workflows/quickstart.yml")" 1
+cp "$T/wf/quickstart.yml" "$T/wf/other.yml" && rm "$T/wf/quickstart.yml"
+printf 'other.yml Quickstart\n' >"$T/required-checks"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "another workflow on the hosted runner fails (#610)" "$(grep -c 'other.yml: job quickstart runs on ubuntu-latest' <<<"$out")" 1
+rm -rf "$T/wf" && mkdir "$T/wf"
+printf 'quickstart.yml Quickstart\n' >"$T/required-checks"
+sed 's|PATH=$path hack/quickstart.sh|make help|' "$REPO/.github/workflows/quickstart.yml" >"$T/wf/quickstart.yml"
+out=$("$CHECK" "$T/wf" 2>&1)
+check "quickstart.yml on the hosted runner without the script fails (#610)" "$(grep -c 'quickstart.yml: job quickstart runs on ubuntu-latest' <<<"$out")" 1
+rm -f "$T/required-checks"
 
 # Scorecard Pinned-Dependencies (alerts 34, 35, 46): an action by tag, or a
 # download piped into a shell, fails; an action by SHA and a local one pass.

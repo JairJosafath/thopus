@@ -1,17 +1,26 @@
 #!/usr/bin/env bash
-# One command from a machine with Docker to a factory that builds something,
-# with no model and no token (#53): a Kind cluster of its own, Agent Sandbox,
-# the published chart with Gitea and its runners, and a Problem the stand-in
-# Agent plans, implements and reviews. It follows docs/getting-started.md,
-# sections 1 and "Without a token", step for step, after one question the
+# One command from a machine with Docker to a factory that has taken an idea
+# to a merged change, with no model and no token (#53, #610): a Kind cluster
+# of its own, Agent Sandbox, the published chart with Gitea and its runners,
+# and a Problem the stand-in Agent plans, implements and reviews; it ends
+# when the first change is merged, and says how long that took. Given a
+# model key, the same command does it with the chart's real Agents. It
+# follows docs/getting-started.md, sections 1 and 2, and
+# docs/getting-started/quickstart.md, step for step, after one question the
 # guide doesn't ask: can the release's chart be pulled at all? A release
 # that isn't published, or a registry that wants a login it wasn't given,
 # end it there.
 #
-#   hack/quickstart.sh            bring the factory up, and say where to look
+#   hack/quickstart.sh            bring the factory up, on the stand-in Agent
+#   hack/quickstart.sh --key      the same with real agents: asks for a model key
 #   hack/quickstart.sh --status   what the factory is doing
 #   hack/quickstart.sh --down     remove the cluster and the port-forward
 #   hack/quickstart.sh --dry-run  print the commands instead of running them
+#
+# The key, a Claude token from `claude setup-token` or an Anthropic API key,
+# goes on stdin into Secret claude-credentials in thopus-system, which only
+# the model proxy reads: the agents' sandboxes never hold it, and it is never
+# in an argument or printed. Asked for without echo, or THOPUS_MODEL_KEY.
 #
 # It touches nothing of yours: the cluster's kubeconfig is its own file
 # (THOPUS_HOME/kubeconfig, never ~/.kube/config), and kind, kubectl and helm
@@ -25,6 +34,8 @@
 #   THOPUS_PROJECT       the project's namespace (default webshop)
 #   THOPUS_UI_PORT       the UI's port on localhost (default 8080)
 #   THOPUS_REGISTRY      where the chart and images are (default ghcr.io/jairjosafath/thopus)
+#   THOPUS_MODEL_KEY     the model key, instead of asking for it; set, it means --key
+#   THOPUS_WAIT_MINUTES  how long it waits for the plan and for the merge (default 20)
 #   GHCR_USER, GHCR_TOKEN  a user and a token for THOPUS_REGISTRY's host, only
 #                       for a registry of your own that wants a login (the
 #                       published packages on GHCR need none): they log helm
@@ -44,6 +55,10 @@ KUBECONFIG_FILE=$THOPUS_HOME/kubeconfig
 KIND_TUNING="agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi"
 BIN=$THOPUS_HOME/bin
 PID_FILE=$THOPUS_HOME/ui-forward.pid
+# Each step's end, in seconds from the start: "<step> <seconds>" per line.
+# The Quickstart workflow reports it (.github/workflows/quickstart.yml).
+TIMINGS=$THOPUS_HOME/timings
+WAIT_MINUTES=${THOPUS_WAIT_MINUTES:-20}
 
 # The tools it downloads when PATH has none, and their sha256 per platform.
 KIND_VERSION=v0.30.0
@@ -175,6 +190,108 @@ spec:
 EOF
 }
 
+# The Problem the chart's real Agents work, given a key:
+# config/samples/problem/first-run.yaml, in the project's namespace.
+# hack/quickstart_test.sh keeps the two in step.
+problem_real() {
+  cat <<EOF
+apiVersion: factory.thopus.io/v1beta1
+kind: Problem
+metadata:
+  name: first-run
+  namespace: $PROJECT
+spec:
+  idea: >-
+    A small command-line tool that prints a greeting for the name it is
+    given, with a test; one Unit and one issue are enough.
+  agents:
+    planner: {name: planner}
+    implementer: {name: implementer}
+    reviewer: {name: reviewer}
+  releaseCadence:
+    every: Release
+EOF
+}
+
+# mark STEP: notes that STEP ended now, in TIMINGS.
+mark() {
+  [ -n "$DRY" ] || echo "$1 $((SECONDS - STARTED))" >>"$TIMINGS"
+}
+
+# key_name KEY: the key of Secret claude-credentials the model proxy reads it
+# from: a Claude token (sk-ant-oat...) is CLAUDE_CODE_OAUTH_TOKEN, any other
+# key an API key, ANTHROPIC_API_KEY.
+key_name() {
+  case $1 in
+    sk-ant-oat*) echo CLAUDE_CODE_OAUTH_TOKEN ;;
+    *) echo ANTHROPIC_API_KEY ;;
+  esac
+}
+
+# store_key KUBECTL: the model key into Secret claude-credentials in
+# thopus-system, on stdin and never in an argument. Only the model proxy
+# mounts it; the Agents name it and hold nothing (docs/getting-started.md,
+# "2. The agents' token").
+store_key() {
+  local kubectl=$1 name
+  name=$(key_name "$MODEL_KEY")
+  say "The model key, as $name of Secret claude-credentials, which only the model proxy reads"
+  if [ -n "$DRY" ]; then
+    printf '+ %s -n thopus-system create secret generic claude-credentials --from-file=%s=/dev/stdin\n' "$kubectl" "$name"
+    return
+  fi
+  printf '%s' "$MODEL_KEY" | $kubectl -n thopus-system create secret generic claude-credentials \
+    --from-file="$name=/dev/stdin" --dry-run=client -o yaml | $kubectl apply -f - >/dev/null
+}
+
+# until_planned KUBECTL NAME: waits for Problem NAME's plan, and ends the
+# script at once on Failed or NeedsInput rather than at the timeout.
+until_planned() {
+  local kubectl=$1 name=$2 phase deadline=$((SECONDS + WAIT_MINUTES * 60))
+  if [ -n "$DRY" ]; then
+    printf '+ %s -n %s get problem/%s -o jsonpath={.status.phase}   until Planned\n' "$kubectl" "$PROJECT" "$name"
+    return
+  fi
+  while :; do
+    phase=$($kubectl -n "$PROJECT" get "problem/$name" -o 'jsonpath={.status.phase}' 2>/dev/null || true)
+    case $phase in
+      Planned) return 0 ;;
+      Failed | NeedsInput)
+        $kubectl -n "$PROJECT" get "problem/$name" -o 'jsonpath={range .status.conditions[*]}{.reason}: {.message}{"\n"}{end}' >&2 || true
+        die "Problem $name is $phase; the UI on http://localhost:$UI_PORT says why"
+        ;;
+    esac
+    [ "$SECONDS" -lt "$deadline" ] || die "Problem $name is ${phase:-not planned}, not Planned, after $WAIT_MINUTES minutes; $0 --status shows the factory"
+    sleep 5
+  done
+}
+
+# until_merged KUBECTL NAME: waits until an Implement Task of a Crew Problem
+# NAME made is Merged, a change on the Unit's main branch, and prints its
+# name. Its own Crews only: on a cluster the stand-in already ran, a key's
+# Problem waits for its own change.
+until_merged() {
+  local kubectl=$1 name=$2 crews tasks merged deadline=$((SECONDS + WAIT_MINUTES * 60))
+  if [ -n "$DRY" ]; then
+    printf '+ %s -n %s get tasks   until an Implement Task of Problem %s is Merged\n' "$kubectl" "$PROJECT" "$name" >&2
+    return
+  fi
+  while :; do
+    crews=$($kubectl -n "$PROJECT" get "problem/$name" -o 'jsonpath={.status.created[?(@.kind=="Crew")].name}' 2>/dev/null || true)
+    tasks=$($kubectl -n "$PROJECT" get tasks -o 'jsonpath={range .items[*]}{.spec.kind} {.status.phase} {.metadata.labels.factory\.thopus\.io/crew} {.metadata.name}{"\n"}{end}' 2>/dev/null || true)
+    merged=$(awk -v crews=" $crews " '$1 == "Implement" && $2 == "Merged" && index(crews, " " $3 " ") { print $4; exit }' <<<"$tasks")
+    if [ -n "$merged" ]; then
+      echo "$merged"
+      return 0
+    fi
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      printf '%s\n' "$tasks" >&2
+      die "no change of Problem $name merged after $WAIT_MINUTES minutes; $0 --status shows the factory"
+    fi
+    sleep 5
+  done
+}
+
 stop_forward() {
   if [ -f "$PID_FILE" ]; then
     kill "$(cat "$PID_FILE")" 2>/dev/null || true
@@ -196,7 +313,7 @@ published() {
 }
 
 up() {
-  local kind kubectl helm started=$SECONDS sets clusters
+  local kind kubectl helm sets clusters name task agents total
   command -v docker >/dev/null 2>&1 || die "needs Docker: install Docker Desktop or Docker Engine, start it, and run this again"
   [ -n "$DRY" ] || docker info >/dev/null 2>&1 || die "Docker is installed but not running, or this user may not use it: start it and run this again"
   # One by one: a failed download ends the script here, which a failure
@@ -205,6 +322,7 @@ up() {
   kubectl=$(tool kubectl) || exit 1
   helm=$(tool helm) || exit 1
   mkdir -p "$THOPUS_HOME"
+  [ -n "$DRY" ] || : >"$TIMINGS"
   kubectl="$kubectl --kubeconfig $KUBECONFIG_FILE"
   helm="$helm --kubeconfig $KUBECONFIG_FILE"
 
@@ -232,6 +350,7 @@ up() {
   else
     run "$kind" create cluster --name "$CLUSTER" --kubeconfig "$KUBECONFIG_FILE" --wait 120s
   fi
+  mark cluster
 
   say "Agent Sandbox $AGENT_SANDBOX_VERSION, where the agents run"
   run $kubectl apply -f "https://github.com/kubernetes-sigs/agent-sandbox/releases/download/$AGENT_SANDBOX_VERSION/sandbox.yaml"
@@ -246,6 +365,8 @@ up() {
       $kubectl create namespace "$ns" --dry-run=client -o yaml | $kubectl apply -f -
     fi
   done
+  # Before the chart: the model proxy then starts with the key.
+  [ -z "$MODEL_KEY" ] || store_key "$kubectl"
 
   # One Kind node whose etcd shares the disk with the agents: four sandboxes
   # at most, each workspace in memory (#123). The chart's defaults are a real
@@ -268,13 +389,22 @@ up() {
   run $helm upgrade --install thopus "oci://$REGISTRY/charts/thopus" --version "$VERSION" \
     -n thopus-system --wait --timeout 15m --set "$sets"
 
-  say "A Problem for the stand-in Agent, which needs no model and no token"
+  mark chart
+
+  if [ -n "$MODEL_KEY" ]; then
+    name=first-run agents="the chart's Agents planner, implementer and reviewer, on your model key"
+    say "A Problem for the chart's real Agents, on the model key"
+  else
+    name=stand-in-demo agents="the stand-in Agent, with no model and no key"
+    say "A Problem for the stand-in Agent, which needs no model and no token"
+  fi
   if [ -n "$DRY" ]; then
-    printf '+ %s apply -f - <<the Problem stand-in-demo in %s\n' "$kubectl" "$PROJECT"
+    printf '+ %s apply -f - <<the Problem %s in %s\n' "$kubectl" "$name" "$PROJECT"
+  elif [ -n "$MODEL_KEY" ]; then
+    problem_real | $kubectl apply -f -
   else
     problem | $kubectl apply -f -
   fi
-  run $kubectl -n "$PROJECT" wait problem/stand-in-demo "--for=jsonpath={.status.phase}=Planned" --timeout=15m
 
   say "The UI on http://localhost:$UI_PORT"
   if [ -z "$DRY" ]; then
@@ -283,19 +413,32 @@ up() {
     echo $! >"$PID_FILE"
   fi
 
+  say "Waiting for the plan (open the UI to watch it)"
+  until_planned "$kubectl" "$name"
+  mark planned
+  say "Waiting for the first change to merge: an issue implemented, checked by CI and reviewed"
+  task=$(until_merged "$kubectl" "$name") || exit 1
+  if [ -n "$DRY" ]; then
+    echo
+    echo "A dry run: nothing was made."
+    return
+  fi
+  mark merged
+  total=$((SECONDS - STARTED))
+
   cat <<EOF
 
-The factory is up, in $((SECONDS - started)) seconds.
+An idea became a merged change in $((total / 60))m$((total % 60))s, on $agents.
+Task ${task:-<the Task>} is Merged; each step's time is in $TIMINGS.
 
   Open        http://localhost:$UI_PORT/?area=work
-  You see     the Problem "stand-in-demo": its plan, the Unit the factory
-              scaffolded for it, and a Crew working that Unit's first
-              issue. The stand-in implements, CI checks, the stand-in reviews,
-              and the change merges; a release follows in about half an hour.
+  You see     the Problem "$name": its plan, the Unit the factory scaffolded
+              for it, and its Crew's merged change. A release follows: the
+              Crew prepares v0.1.0, tags it, and the release run puts the
+              binaries on the Gitea release.
   Watch       $0 --status
   kubectl     export KUBECONFIG=$KUBECONFIG_FILE
-  Real agents docs/getting-started.md, "2. The agents' token": a Claude token
-              in a Secret, then name the Agents implementer and reviewer.
+  Real agents $0 --key: the same, with a Claude token or an Anthropic API key
   Remove it   $0 --down
 EOF
 }
@@ -324,8 +467,13 @@ down() {
 }
 
 action=up
+MODEL_KEY=${THOPUS_MODEL_KEY:-}
+unset THOPUS_MODEL_KEY
+ask_key=
+STARTED=$SECONDS
 for arg in "$@"; do
   case $arg in
+    --key) ask_key=1 ;;
     --down) action=down ;;
     --status) action=status ;;
     --dry-run) DRY=1 ;;
@@ -336,4 +484,13 @@ for arg in "$@"; do
     *) die "unknown argument $arg; see $0 --help" ;;
   esac
 done
+# --key without THOPUS_MODEL_KEY asks for it, without echo; the time to
+# type it isn't the factory's.
+if [ "$action" = up ] && [ -n "$ask_key" ] && [ -z "$MODEL_KEY" ]; then
+  [ -t 0 ] || die "--key asks for the model key on a terminal; without one, set THOPUS_MODEL_KEY"
+  read -rs -p 'Model key (a Claude token from `claude setup-token`, or an Anthropic API key): ' MODEL_KEY
+  echo
+  [ -n "$MODEL_KEY" ] || die "no key given; without --key the stand-in Agent needs none"
+  STARTED=$SECONDS
+fi
 $action

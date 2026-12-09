@@ -117,14 +117,18 @@ With Docker running, on Linux, macOS or WSL:
 ```sh
 curl -fsSLO https://github.com/JairJosafath/thopus/releases/latest/download/quickstart.sh
 bash quickstart.sh            # up; --status shows the work, --down removes it all
+bash quickstart.sh --key      # the same with real agents, on a Claude token or API key
 ```
 
 It creates a Kind cluster of its own, installs Agent Sandbox and the
 release's chart from GHCR (the operator, the UI, Gitea and its CI runners;
 the packages are public, no login), and gives the stand-in Agent a Problem, so
 the whole loop runs with no model and no token: a plan, a scaffolded
-repository, an issue, a change, CI, a review and a merge. Then it opens the
-UI on <http://localhost:8080>. It needs about 4 CPUs and 8 GiB free, uses a
+repository, an issue, a change, CI, a review and a merge. It opens the UI on
+<http://localhost:8080> and ends when the change is merged, with the time it
+took. MEASURED_TIME With `--key` it asks for a Claude token or an
+Anthropic API key and the chart's real agents do the same; the key goes to
+the model proxy only, never into an agent's sandbox. It needs about 4 CPUs and 8 GiB free, uses a
 kubeconfig of its own, and downloads `kind`, `kubectl` and `helm` only when
 they aren't on your `PATH`, checked against pinned checksums.
 [docs/getting-started/quickstart.md](docs/getting-started/quickstart.md)

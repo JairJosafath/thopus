@@ -3,9 +3,16 @@
 [hack/quickstart.sh](../../hack/quickstart.sh) does what this page says in
 one command, on a Kind cluster of its own: it installs the release as
 [1. Install the factory](../getting-started.md#1-install-the-factory) does, then
-runs the stand-in Problem below, and opens the UI. `hack/quickstart.sh --down`
-removes all of it. To do it by hand on a cluster of yours, install the
-factory first; no token is needed.
+runs the stand-in Problem below, opens the UI, and ends when the stand-in's
+first change is merged, saying how long that took and each step's share in
+`~/.thopus/timings`. `hack/quickstart.sh --down` removes all of it. To do it
+by hand on a cluster of yours, install the factory first; no token is
+needed.
+
+The *Quickstart* workflow runs the script on GitHub's hosted runner on
+every change to it, every week and for each release *Verify Release*
+checks, and its job summary has the time; [README](../../README.md#quickstart)
+states the last one measured.
 
 ## Without a token
 
@@ -44,3 +51,24 @@ step 2 of [Release a Problem's app](problems.md#release-a-problems-app) says, wi
 A Problem owns the Units it made: `kubectl -n webshop delete problem
 stand-in-demo` removes it, Unit `stand-in-demo` and its Crew; the
 repositories stay.
+
+## With a model key
+
+The same command with `--key` runs the chart's real Agents instead of the
+stand-in. It asks for a Claude token (`claude setup-token`) or an Anthropic
+API key, without echo; `THOPUS_MODEL_KEY` gives it where there is no
+terminal:
+
+```bash
+hack/quickstart.sh --key
+```
+
+The key goes on stdin into Secret `claude-credentials` in `thopus-system`, as
+[2. The agents' token](../getting-started.md#2-the-agents-token) makes it: a
+token as `CLAUDE_CODE_OAUTH_TOKEN`, an API key as `ANTHROPIC_API_KEY`. Only
+the model proxy reads it; the agents' sandboxes never hold it. The script
+then applies [config/samples/problem/first-run.yaml](../../config/samples/problem/first-run.yaml),
+a small idea on the Agents `planner`, `implementer` and `reviewer`, and
+ends, as without a key, when the first change is merged. On a cluster the
+script already made, it stores the key and adds that Problem next to the
+stand-in's.

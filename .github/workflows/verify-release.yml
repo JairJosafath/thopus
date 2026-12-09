@@ -51,6 +51,11 @@ name: Verify Release
 # in its first two minutes, and that the Secrets and the repositories (each
 # with its earlier head commit) are unchanged.
 #
+# Next to them, for each release it checks, it runs README's one command,
+# hack/quickstart.sh, on GitHub's hosted runner (quickstart.yml, #610): the
+# script itself, not the guide's commands, from a runner with Docker to a
+# merged change on the stand-in Agent, timed in its job summary.
+#
 # The evidence is an artifact per check and the job summary; a failure of a
 # dispatch on main files (or comments on) the issue
 # "Release vX.Y.Z fails its check". A dispatch on another branch tests that
@@ -133,6 +138,19 @@ jobs:
           fi
           echo "tag=$TAG" >>"$GITHUB_OUTPUT"
           echo "checks=$checks" >>"$GITHUB_OUTPUT"
+
+  # README's one command, hack/quickstart.sh, on GitHub's hosted runner for
+  # the release (#610): from a runner with Docker to a merged change on the
+  # stand-in Agent, timed. quickstart.yml says how; its job summary has the
+  # time.
+  quickstart:
+    needs: plan
+    permissions:
+      contents: read
+    name: The quickstart on a hosted runner
+    uses: ./.github/workflows/quickstart.yml
+    with:
+      version: ${{ needs.plan.outputs.tag }}
 
   verify-release:
     needs: plan
