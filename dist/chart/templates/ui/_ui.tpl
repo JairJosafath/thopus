@@ -72,8 +72,8 @@ chat.enabled, thopus-chat and the in-cluster homeserver.
 How the UI acts (design.md, UI actions), the server's UI_ACTIONS: empty with
 ui.actions.enabled off; oidc with ui.auth.oidc set (even empty), every write as the person
 signed in; else service-account, over port-forward. Behind an Ingress
-(ui.allowedHosts) the ServiceAccount never acts: anything else that reaches
-the pod could act through it.
+(ui.allowedHosts or ui.ingress) the ServiceAccount never acts: anything else
+that reaches the pod could act through it.
 */}}
 {{- define "thopus.uiActions" -}}
 {{- if dig "actions" "enabled" false .Values.ui }}
@@ -87,8 +87,8 @@ the pod could act through it.
 {{- if not (hasPrefix "https://" $oidc.issuerURL) }}
 {{- fail "ui.auth.oidc.issuerURL must be https: the UI reads the issuer's keys from it" }}
 {{- end }}oidc
-{{- else if .Values.ui.allowedHosts }}
-{{- fail "ui.actions.enabled with ui.allowedHosts needs ui.auth.oidc: behind an Ingress the UI acts only as a person signed in" }}
+{{- else if include "thopus.uiAllowedHosts" . }}
+{{- fail "ui.actions.enabled with ui.allowedHosts or ui.ingress needs ui.auth.oidc: behind an Ingress the UI acts only as a person signed in" }}
 {{- else }}service-account
 {{- end }}
 {{- end }}
@@ -126,7 +126,7 @@ The default sessionBinaryURL, where a scaffolded devcontainer's thopus-session
 feature downloads the Session client. The UI image carries the client for
 linux amd64 and arm64 and serves it under /downloads/ (ui/Dockerfile), so a
 release of the private repository needs no GitHub login to download it
-(#1151): behind an Ingress (ui.allowedHosts) its first host over
+(#1151): behind an Ingress (thopus.uiAllowedHosts) its first host over
 ui.sessionBinaryScheme (https unless set, #1704), else the port-forward's
 localhost and the UI's port. With the UI off, the binaries
 attached to this chart's GitHub release.
@@ -134,9 +134,34 @@ attached to this chart's GitHub release.
 {{- define "thopus.sessionBinaryURL" -}}
 {{- if not .Values.ui.enabled -}}
 https://github.com/JairJosafath/thopus/releases/download/v{{ .Chart.AppVersion }}/thopus-session-linux-${arch}
-{{- else if .Values.ui.allowedHosts -}}
-{{ .Values.ui.sessionBinaryScheme | default "https" }}://{{ index .Values.ui.allowedHosts 0 }}/downloads/thopus-session-linux-${arch}
+{{- else if include "thopus.uiAllowedHosts" . -}}
+{{ .Values.ui.sessionBinaryScheme | default "https" }}://{{ first (splitList "," (include "thopus.uiAllowedHosts" .)) }}/downloads/thopus-session-linux-${arch}
 {{- else -}}
 http://localhost:{{ .Values.ui.service.port }}/downloads/thopus-session-linux-${arch}
 {{- end -}}
+{{- end }}
+
+{{/*
+The host names the UI answers besides localhost, comma-separated, the
+server's UI_ALLOWED_HOSTS: ui.ingress.host first when ui.ingress.enabled,
+then ui.allowedHosts. Empty: the UI is reached by port-forward only.
+*/}}
+{{- define "thopus.uiAllowedHosts" -}}
+{{- $hosts := list }}
+{{- if dig "ingress" "enabled" false .Values.ui }}
+{{- $host := dig "ingress" "host" "" .Values.ui }}
+{{- if not $host }}
+{{- fail "ui.ingress.enabled needs ui.ingress.host, the host name the Ingress serves the UI at" }}
+{{- end }}
+{{- if not (regexMatch "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$" $host) }}
+{{- fail (printf "ui.ingress.host %q must be a host name, with no scheme, port or path" $host) }}
+{{- end }}
+{{- $hosts = append $hosts $host }}
+{{- end }}
+{{- range .Values.ui.allowedHosts }}
+{{- if not (has . $hosts) }}
+{{- $hosts = append $hosts . }}
+{{- end }}
+{{- end }}
+{{- join "," $hosts }}
 {{- end }}

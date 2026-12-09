@@ -2145,7 +2145,8 @@ field, and by RBAC for anything else:
 Over `kubectl port-forward` the writes are the UI ServiceAccount's. Behind an
 Ingress a person signs in with OIDC (code flow with PKCE) and every write
 impersonates them, with prefixed names and groups, so the cluster's RBAC
-decides; the chart refuses actions behind an Ingress without OIDC. The browser
+decides; the chart refuses actions behind an Ingress (`ui.allowedHosts` or
+its own `ui.ingress`) without OIDC. The browser
 never sees a token. A spec or a held change is approved by a person (*Spec*),
 so only OIDC, which names one, approves it or asks for changes from the UI:
 the write is the chat annotation and its `-by`, made as that person, which the

@@ -211,6 +211,7 @@ copies.
 | [Agents](getting-started/agents.md) | Codex instead of Claude Code, a model you host, and a browser, a GPU machine, a Mac or real phones for tests |
 | [Releases and deploys](getting-started/deploys.md) | releases on GitHub, shipping each release to GitHub or Argo CD, and what an app promises about its operations |
 | [Operations](getting-started/operations.md) | upgrades, the UI's actions behind an Ingress, Gitea outside the cluster, and what one node's loss costs |
+| [A production install for one team](getting-started/dedicated.md) | the chart with `deploy/dedicated`'s profile and your values: the UI and Gitea behind Ingresses with TLS, sign-in at your provider, two operators, network storage |
 | [Troubleshooting](getting-started/troubleshooting.md) | what to check when the install or the first app goes wrong |
 
 Chat has no page of its own here: a project's Chat on Matrix is the chart's
