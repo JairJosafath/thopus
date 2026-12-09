@@ -1933,7 +1933,7 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   only. **Roles** (UI v2, step 1, #567; epic #566): three people use the
   UI, the *Idea owner*, the *Approver* and the *Operator*, and the sidebar's
   top has a role switcher. Each role has its own places and lands on the
-  first, its home: the idea owner *My apps* (the Problems area for now), the
+  first, its home: the idea owner *My apps* (#570, below), the
   approver *Decisions* (below; #569), the operator *Health*, *Agents & models*
   and *Cost & performance* (areas of their own since #571, below);
   About and Settings stay for all, and the other areas stay reachable by
@@ -1947,7 +1947,19 @@ refusal it shows ([plans/done/ui-lifecycle.md](plans/done/ui-lifecycle.md)).
   table, `ui/src/model/words.ts`, holds the product's words for kinds and
   fields (a Problem is an *app*, a Unit a *part*, the open context *what
   thopus knows*, *Needs you* is *Decisions*), so a page outside Advanced asks
-  it rather than naming a kind.
+  it rather than naming a kind. **The idea owner's home** (#570): *My apps*
+  is a card per Problem with its status sentence (what it does now, what that
+  means, what comes next; `ui/src/model/story.ts`), the decision of its app
+  that waits on the owner first (from the one list of decisions), and one
+  cost line, what its planning and its work's agent runs cost so far; its one
+  primary action is *New idea*. With the Idea owner role and Advanced off, a
+  Problem's page is its *app page*: the head says the sentence and offers
+  *Pause* or *Resume*; its first tab, *Story*, pins the next decision (the
+  planner's question first) above one prompt field that both answers the
+  planner and asks for a change, then the story so far, its rounds in words,
+  in six controls at most; *Parts of your app*, *What thopus knows* and
+  *Settings* (autopilot, parallel, publishing) are tabs of their own. With
+  Advanced on, the Problem's full page shows.
 - **Nine areas,** each a summary that fits a wide screen, in two or three
   columns, and one column on a phone: *Decisions* (what waits on a person,
   across projects, in groups per app that fold and with chips by kind of

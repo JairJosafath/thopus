@@ -114,7 +114,7 @@ describe('accessibility of the UI', () => {
     const found = []
     for (const theme of ['light', 'dark'])
       for (const [role, query, name] of [
-        ['owner', 'area=problems', 'Problems'],
+        ['owner', 'area=problems', 'My apps'],
         ['approver', 'area=decisions', 'Decisions'],
         ['operator', 'area=kubernetes', 'Advanced'],
       ]) {
@@ -141,6 +141,40 @@ describe('accessibility of the UI', () => {
           await context.close()
         }
       }
+    assert.equal(found.length, 0, `axe found violations:\n${found.join('\n\n')}`)
+  })
+
+  it("has no WCAG 2.1 AA violation in the idea owner's My apps and app page, in either theme (#570)", async () => {
+    const found = []
+    const app = 'ns=webshop&kind=Problem&full=1&name='
+    for (const theme of ['light', 'dark']) {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+        reducedMotion: 'reduce',
+        colorScheme: theme,
+      })
+      await context.addInitScript(() => globalThis.localStorage.setItem('thopus.role', 'owner'))
+      const page = await context.newPage()
+      await page.clock.setFixedTime(NOW)
+      try {
+        for (const [query, name] of [
+          ['area=problems', 'My apps'],
+          [`${app}loyalty-points`, 'App loyalty-points'],
+          [`${app}webshop`, 'App Webshop'],
+          [`${app}product-feedback`, 'App product-feedback'],
+          [`${app}gift-cards&otab=settings`, 'App gift-cards'],
+          [`${app}webshop&otab=units`, 'App Webshop'],
+          [`${app}webshop&otab=context`, 'App Webshop'],
+        ]) {
+          await page.goto(`${base}/?${query}`)
+          await page.getByRole('region', { name, exact: true }).first().waitFor({ timeout: 10000 })
+          const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze()
+          if (violations.length) found.push(`${theme} ${query}:\n${describeViolations(violations)}`)
+        }
+      } finally {
+        await context.close()
+      }
+    }
     assert.equal(found.length, 0, `axe found violations:\n${found.join('\n\n')}`)
   })
 

@@ -590,7 +590,9 @@ hack/gh-runner/gh-runner.sh install         # the keeper: starts the ones that a
 - **CodeQL scans the code.** *CodeQL* (`codeql.yml`) runs GitHub's code
   scanning in two jobs, the Go code and the UI's TypeScript, on pushes to
   main and pull requests to main that change either, and every Monday at
-  03:41 UTC, so a new query finds what is already there (#51). Its alerts
+  03:41 UTC, so a new query finds what is already there (#51). Each job
+  scans only when the change touches its language: a UI-only change skips
+  the Go scan and passes, and a Go-only change skips the TypeScript one. Its alerts
   are under the repository's *Security* tab. It needs the network for
   CodeQL's bundle, so it stays out of `make check`.
 - **macOS runs `./dev` on a Mac.** *macOS* (`macos.yml`) runs on GitHub's
