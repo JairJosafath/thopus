@@ -1,0 +1,23 @@
+# Prices for thopus-session report --usage --prices (docs/plans/hosted-dedicated.md,
+# decision 9): a month's estimate of what an install used, to set beside the bill.
+#
+# EVERY NUMBER HERE IS MADE UP. They show the form, not any cloud's prices.
+# Copy this file and write your own: what you pay, in your currency. An
+# instance type the cluster runs that has no price here is named in the
+# report as missing and left out of the total; it is never counted as free.
+
+# The currency the prices are in, as the report prints it.
+currency: USD
+
+# An hour of one node of each instance type, by its
+# node.kubernetes.io/instance-type label. A node without the label is
+# reported as "(no instance type)", which you can price here too.
+instanceHour:
+  example.small: 0.05   # made up
+  example.large: 0.20   # made up
+
+# A GiB of persistent volume for a month (730 hours).
+volumeGiBMonth: 0.10    # made up
+
+# One Service of type LoadBalancer for a month (730 hours).
+loadBalancerMonth: 20   # made up

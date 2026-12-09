@@ -167,6 +167,9 @@ type Report struct {
 	MergedTasks []ReportMerged `json:"mergedTasks"`
 	// NotShown is what the numbers leave out, said on every report.
 	NotShown []string `json:"notShown"`
+	// Usage is what the install used over the period (#617); absent unless
+	// the report was asked for it (thopus-session report --usage).
+	Usage *InstallUsage `json:"usage,omitempty"`
 }
 
 // ReportMerged is one merged Task: its Unit, whose repository the pull

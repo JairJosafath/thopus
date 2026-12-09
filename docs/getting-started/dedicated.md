@@ -142,10 +142,18 @@ helm template thopus dist/chart -n thopus-system \
   -f deploy/dedicated/values.yaml -f customer.yaml
 ```
 
+## What it costs
+
+The cost is the bill of the account the cluster runs in. What drives it,
+over a period, is `thopus-session report --usage`, and with
+`--prices` and your own prices
+([deploy/dedicated/prices.example.yaml](../../deploy/dedicated/prices.example.yaml)
+shows the form, with made-up numbers) a month's estimate to set beside the
+bill: [What the install used, for its cost](operations.md#what-the-install-used-for-its-cost).
+
 ## Still to come
 
 [hosted-dedicated.md](../plans/hosted-dedicated.md)'s next steps build on
 this page: one command that makes the whole install and checks it (#612),
 the model key set in
-the UI (#614), backup and restore (#615), the upgrade procedure (#616) and
-what an install uses, for its cost (#617).
+the UI (#614), backup and restore (#615) and the upgrade procedure (#616).

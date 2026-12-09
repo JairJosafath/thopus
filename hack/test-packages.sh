@@ -85,14 +85,16 @@ say() { echo "make test: $*" >&2; }
 # install across (#477); those of internal/model the CloudFormation
 # adapter's testdata and the report fixture the UI's tests share with them
 # (#66), which cmd/thopus-session's read too, for thopus-session report's
-# mapping, and test/e2e/standin the e2e fixtures. internal/scaffold's read
+# mapping; cmd/thopus-session's also read the CRDs, for an API server, and
+# the example prices of deploy/dedicated (#617); and test/e2e/standin the
+# e2e fixtures. internal/scaffold's read
 # the Go toolchain image's Dockerfile, whose versions the Go Standards name,
 # and the Makefile's golangci-lint pin
 # (#278). test/gitea's run the seed and, through hack/gitea-local.sh, the
 # chart's Gitea sign-in step against a local Gitea (#613).
 declare -A readers=(
   [templates]="hack/template-go-kubebuilder internal/controller internal/adapters/gitea internal/model internal/modelfacts internal/scaffold test/chart test/gitea"
-  [config]="internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
+  [config]="cmd/thopus-session internal/controller internal/model internal/modelfacts internal/sessionclient test/chart test/compat"
   [api]="internal/scaffold"
   [dist]="internal/model internal/scaffold test/chart test/gitea"
   [test/crds]="internal/controller internal/adapters/argocd"
@@ -110,7 +112,7 @@ declare -A readers=(
   [.github/workflows]="test/chart"
   [docs/getting-started.md]="test/chart"
   [docs/getting-started]="test/chart"
-  [deploy/dedicated]="test/chart"
+  [deploy/dedicated]="cmd/thopus-session test/chart"
   [hack/seed]="test/chart test/gitea"
   [hack/gitea-local.sh]="test/gitea"
   [hack/drop-kind.sh]="test/chart"
