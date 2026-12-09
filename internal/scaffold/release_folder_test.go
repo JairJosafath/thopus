@@ -29,48 +29,49 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// TestGiteaReleaseShipsAUnitInAFolder538 runs gitea-release's make dist and
-// attach steps, on Gitea Actions and GitHub Actions, against a stub make and
-// a stub host. Since #500 a Problem's Units sit in folders of a shared
-// repository and the Crew tags <folder>/v1.2.3, and v1.14.0's release ran
-// on v* tags alone, so Verify Release's Problem without a token, which
-// releases stand-in-demo/v0.1.0, never got its release run (#538). Now a
-// <folder>/v* tag starts it, make dist runs in the folder with the bare
-// version, and the folder's dist/ goes on the tag's release, which the host
-// is asked for by the tag escaped; a v* tag releases the root as before.
-func TestGiteaReleaseShipsAUnitInAFolder538(t *testing.T) {
+// TestHostReleaseShipsAUnitInAFolder538 runs the host release Deployment's
+// make dist and attach steps, on the default CI system and on GitHub Actions,
+// against a stub make and a stub host. Since #500 a Problem's Units sit in
+// folders of a shared repository and the Crew tags <folder>/v1.2.3, and
+// v1.14.0's release workflow ran on v* tags alone, so Verify Release's Problem
+// without a token, which releases stand-in-demo/v0.1.0, never got its release
+// run (#538). From v1.15.0 a <folder>/v* tag starts it, make dist runs in the
+// folder with the bare version, and the folder's dist/ goes on the tag's
+// release, which the host is asked for by the tag escaped; a v* tag releases
+// the root as before.
+func TestHostReleaseShipsAUnitInAFolder538(t *testing.T) {
 	t.Parallel()
 	for _, tool := range []string{"bash", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("no %s", tool)
 		}
 	}
-	for _, ci := range []struct{ name, workflow string }{
-		{model.CIGiteaActions, ".gitea/workflows/release.yaml"},
-		{model.CIGitHubActions, ".github/workflows/release.yaml"},
-	} {
-		t.Run(ci.name, func(t *testing.T) {
+	github, err := model.CIByName(model.CIGitHubActions)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ci := range []string{"default", model.CIGitHubActions} {
+		t.Run(ci, func(t *testing.T) {
 			t.Parallel()
-			system, err := model.CIByName(ci.name)
-			if err != nil {
-				t.Fatal(err)
-			}
 			in, layers := loadCombo(t, "cli", []side{
 				{model.SideFramework, "go-cli"},
 				{model.SideStandard, "go-standard"},
-				{model.SideDeployment, "gitea-release"},
+				{model.SideDeployment, model.DeploymentHostRelease},
 			}, "")
-			in.CI = system
+			if ci != "default" {
+				in.CI = github
+			}
 			result, err := Build(in, layers, Options{})
 			if err != nil {
 				t.Fatal(err)
 			}
+			workflow := in.CI.Dir() + "workflows/release.yaml"
 			var w releaseWorkflow
-			if err := yaml.Unmarshal(result.Files[ci.workflow].Data, &w); err != nil {
+			if err := yaml.Unmarshal(result.Files[workflow].Data, &w); err != nil {
 				t.Fatal(err)
 			}
 			if want := []string{"v*", "**/v*"}; !slices.Equal(w.On.Push.Tags, want) {
-				t.Errorf("%s runs on tags %v, want %v", ci.workflow, w.On.Push.Tags, want)
+				t.Errorf("%s runs on tags %v, want %v", workflow, w.On.Push.Tags, want)
 			}
 			steps := map[string]string{}
 			for _, s := range w.Jobs["release"].Steps {
@@ -90,13 +91,17 @@ func TestGiteaReleaseShipsAUnitInAFolder538(t *testing.T) {
 	}
 
 	// A release that builds an image still releases from the root alone.
-	_, result := renderCombo(t, "operator", []side{
+	in, layers := loadCombo(t, "operator", []side{
 		{model.SideFramework, "go-kubebuilder"},
 		{model.SideStandard, "go-operator-standard"},
-		{model.SideDeployment, "gitea-release"},
-	})
+		{model.SideDeployment, model.DeploymentHostRelease},
+	}, "")
+	result, err := Build(in, layers, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	var w releaseWorkflow
-	if err := yaml.Unmarshal(result.Files[".gitea/workflows/release.yaml"].Data, &w); err != nil {
+	if err := yaml.Unmarshal(result.Files[in.CI.Dir()+"workflows/release.yaml"].Data, &w); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(w.On.Push.Tags, []string{"v*"}) {
