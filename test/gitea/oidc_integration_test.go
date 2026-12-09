@@ -29,6 +29,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"math/big"
 	"net/http"
 	"net/http/cookiejar"
@@ -61,6 +62,7 @@ const sourceName = "it-sso"
 // It needs the local Gitea's CLI, so it runs only under make test-gitea
 // with the local Gitea (THOPUS_GITEA_LOCAL=1), which also sets sign-up as
 // the chart does with gitea.auth.oidc.
+//
 //nolint:paralleltest // a sequence: the team, then the source, then a sign-in through both
 func TestGiteaOIDCSignInIntegration(t *testing.T) {
 	t.Parallel()
@@ -89,7 +91,8 @@ func TestGiteaOIDCSignInIntegration(t *testing.T) {
 	})
 	teamMap := fmt.Sprintf(`{"builders-group":{%q:["builders"]}}`, org)
 
-	if code := admin.call(ctx, t, http.MethodPost, "/orgs", fmt.Sprintf(`{"username":%q}`, org), nil); code != http.StatusCreated {
+	newOrg := fmt.Sprintf(`{"username":%q}`, org)
+	if code := admin.call(ctx, t, http.MethodPost, "/orgs", newOrg, nil); code != http.StatusCreated {
 		t.Fatalf("creating organization %s: HTTP %d", org, code)
 	}
 
@@ -109,11 +112,12 @@ func TestGiteaOIDCSignInIntegration(t *testing.T) {
 
 	var ids []string
 	t.Run("the sign-in step adds the source once", func(t *testing.T) {
-		env := []string{
-			"OIDC_NAME=" + sourceName, "OIDC_ISSUER_URL=" + issuer.url, "OIDC_CLIENT_ID=gitea",
+		env := make([]string, 0, 8)
+		env = append(env,
+			"OIDC_NAME="+sourceName, "OIDC_ISSUER_URL="+issuer.url, "OIDC_CLIENT_ID=gitea",
 			"OIDC_CLIENT_SECRET=gitea-secret", "OIDC_SCOPES=openid email profile groups",
-			"OIDC_GROUPS_CLAIM=groups", "OIDC_GROUP_TEAM_MAP=" + teamMap,
-		}
+			"OIDC_GROUPS_CLAIM=groups", "OIDC_GROUP_TEAM_MAP="+teamMap,
+		)
 		source := regexp.MustCompile(`(?i)sign-in ` + sourceName + ` \(source (\d+)\)`)
 		for range 2 {
 			out := run(ctx, t, filepath.Join(root, "hack", "gitea-local.sh"), append(env, "GITEA="+os.Getenv("GITEA")))
@@ -146,7 +150,8 @@ func TestGiteaOIDCSignInIntegration(t *testing.T) {
 			t.Fatalf("user %s after signing in: HTTP %d, want 200", person, code)
 		}
 		team := admin.teamID(ctx, t, org, "builders")
-		if code := admin.call(ctx, t, http.MethodGet, fmt.Sprintf("/teams/%d/members/%s", team, person), "", nil); code != http.StatusOK {
+		member := fmt.Sprintf("/teams/%d/members/%s", team, person)
+		if code := admin.call(ctx, t, http.MethodGet, member, "", nil); code != http.StatusOK {
 			t.Fatalf("%s in team %s/builders: HTTP %d, want 200 (groupTeamMap)", person, org, code)
 		}
 		// Signed in: the home page names the person.
@@ -156,7 +161,8 @@ func TestGiteaOIDCSignInIntegration(t *testing.T) {
 	})
 
 	t.Run("password sign-up is refused", func(t *testing.T) {
-		if page := get(ctx, t, http.DefaultClient, base+"/user/sign_up"); !strings.Contains(page, "Registration is disabled") {
+		page := get(ctx, t, http.DefaultClient, base+"/user/sign_up")
+		if !strings.Contains(page, "Registration is disabled") {
 			t.Fatal("the sign-up page offers to register")
 		}
 		name := fmt.Sprintf("mallory-%d", n)
@@ -245,7 +251,8 @@ func (a giteaAdmin) teamID(ctx context.Context, t *testing.T, org, team string) 
 			Name string `json:"name"`
 		} `json:"data"`
 	}
-	if code := a.call(ctx, t, http.MethodGet, "/orgs/"+org+"/teams/search?q="+url.QueryEscape(team), "", &found); code != http.StatusOK {
+	search := "/orgs/" + org + "/teams/search?q=" + url.QueryEscape(team)
+	if code := a.call(ctx, t, http.MethodGet, search, "", &found); code != http.StatusOK {
 		t.Fatalf("searching the teams of %s: HTTP %d", org, code)
 	}
 	for _, d := range found.Data {
@@ -375,9 +382,7 @@ func (f *fakeIssuer) serve(w http.ResponseWriter, r *http.Request) {
 func (f *fakeIssuer) idToken() string {
 	now := time.Now()
 	c := claims{"iss": f.url, "aud": "gitea", "iat": now.Unix(), "exp": now.Add(5 * time.Minute).Unix()}
-	for k, v := range f.person {
-		c[k] = v
-	}
+	maps.Copy(c, f.person)
 	header, _ := json.Marshal(map[string]string{"alg": "RS256", "kid": "k1", "typ": "JWT"})
 	payload, _ := json.Marshal(c)
 	signed := b64(header) + "." + b64(payload)

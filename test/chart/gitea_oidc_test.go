@@ -223,7 +223,8 @@ func TestGiteaOIDCSignIn(t *testing.T) {
 		if err := json.Unmarshal([]byte(got), &m); err != nil {
 			t.Fatalf("the seed's TEAM_MAP %q: %v", got, err)
 		}
-		if want := map[string]map[string][]string{"factory-actors": {project: {"builders", "Owners"}}}; !reflect.DeepEqual(m, want) {
+		want := map[string]map[string][]string{"factory-actors": {project: {"builders", "Owners"}}}
+		if !reflect.DeepEqual(m, want) {
 			t.Errorf("the seed's TEAM_MAP = %v, want %v", m, want)
 		}
 	})
