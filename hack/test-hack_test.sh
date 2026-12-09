@@ -57,6 +57,15 @@ printf '[ -z "${TEST_BASE-}${TEST_ALL-}${FORCE-}${CHECK_STEPS-}" ]\n' >"$T/envfa
 TEST_BASE=abc TEST_ALL=1 FORCE=1 CHECK_STEPS=test-hack "$RUN" "$T/envfail" >/dev/null
 check "under make check: the test sees none of what selects its steps (#127)" $? 0
 
+# With no directory it runs the tests under hack/ and under deploy/ beside it,
+# where the scripts a user runs against their cluster live (#612).
+mkdir -p "$T/repo/hack" "$T/repo/deploy/dedicated"
+cp "$RUN" "$T/repo/hack/"
+printf 'echo fine\n' >"$T/repo/hack/h_test.sh"
+printf 'echo fine\n' >"$T/repo/deploy/dedicated/d_test.sh"
+out=$("$T/repo/hack/test-hack.sh")
+check "no directory: hack/ and deploy/ (#612)" "$(grep -c '^ok   .*\(hack/h_test.sh\|deploy/dedicated/d_test.sh\) ' <<<"$out")" 2
+
 # No tests at all is an error, not a pass.
 mkdir -p "$T/empty"
 "$RUN" "$T/empty" 2>/dev/null; check "no tests: exit 1" $? 1

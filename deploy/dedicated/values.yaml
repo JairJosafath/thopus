@@ -55,6 +55,10 @@ ui:
 # network StorageClass (the customer's file names it), so a lost node's Gitea
 # starts again on another node with its data.
 gitea:
+  # Its namespace is made before the install (deploy/dedicated/install.sh
+  # does), so the Secrets Gitea reads, such as its sign-in's client secret,
+  # can be there first.
+  createNamespace: false
   ingress:
     enabled: true
   persistence:

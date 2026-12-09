@@ -271,7 +271,7 @@ step needs a cluster or an account; the tiers are those of
      profile can name what only its user gives. The UI stays one replica:
      the chart refuses more with OIDC on. The profile's Gitea sign-in lines
      are #613's.
-2. **#612: The install command.** Needs step 1.
+2. **#612: The install command (done).** Needs step 1.
    - **What.** `deploy/dedicated/install.sh`, decision 3's steps, with
      `--dry-run` printing what it would run.
    - **Where.** `deploy/dedicated/`. Its shell test sits where `make
@@ -287,6 +287,42 @@ step needs a cluster or an account; the tiers are those of
      - the check at the end fails when a GitProvider isn't `Ready`.
    - **Done when.** `install.sh -f customer.example.yaml --version X.Y.Z
      --dry-run` prints the whole install. The tests show each refusal.
+   - **As built.**
+     - **What it checks comes from the chart.** A template,
+       `templates/profile/install-needs.yaml`, renders ConfigMap
+       `thopus-install-needs`: the namespaces made before the install, the
+       Secrets the values name that nothing in the release makes (not one
+       cert-manager makes for an Ingress with its annotation, nor the model
+       key the UI makes with `ui.credentials`), and the addresses to check.
+       The script reads it with `helm template --show-only` from the clone's
+       chart, offline, so the knowledge of which value names a Secret sits
+       beside the values and a `test/chart` spec holds it; the ConfigMap in
+       the cluster says the same to #615's backup.
+     - **The clone is the release.** `--version` defaults to the clone's
+       chart version and refuses another: the profile, the needs and the
+       break list are that release's. Upgrading is checking out the new tag
+       and running its `install.sh`.
+     - **The order changes the cluster last.** The version gate runs before
+       anything is made, then the namespaces, then the Secret refusal, so a
+       refused run leaves at most the namespaces; Agent Sandbox and the
+       release come after. The script also refuses a version below the
+       installed (`helm rollback` or a restore, #616).
+     - **Gitea's namespace is made first.** The profile sets
+       `gitea.createNamespace: false`, as the guide's install does, so the
+       Secrets Gitea reads (its sign-in's client secret) can exist before
+       the release.
+     - **Agent Sandbox once per version.** Re-applying `sandbox.yaml` would
+       undo the patch and roll the controller twice on every run, so an
+       annotation on `agent-sandbox-system` records the version applied and
+       patched, and a second run leaves it alone.
+     - **"GitProviders `Ready`".** GitProvider has no `Ready` condition; the
+       check holds each to what the operator can tell: `status.operatorLogin`
+       read from the host (its token and URL work) and `AgentAccess` True.
+     - **The addresses answer** when they return anything but a server error
+       (the UI sends a person not signed in to the issuer). Both checks retry,
+       `THOPUS_CHECK_TRIES` times `THOPUS_CHECK_SLEEP` seconds apart.
+     - **Where the test runs.** `deploy/dedicated/install_test.sh`;
+       `hack/test-hack.sh` runs the tests under `deploy/` too.
 3. **#613: Single sign-on for Gitea, and one issuer for the UI and Gitea.
    (done)** Needs step 1 for the profile's lines only; the chart part can
    start at once.

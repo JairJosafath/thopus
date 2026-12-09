@@ -179,7 +179,7 @@ test: manifests generate fmt vet setup-envtest install-helm ## Run the tests of 
 # The shell tests of hack/ (hack/**/*_test.sh), all at once; each fakes what it
 # calls, so none needs a cluster or the network. make check runs them.
 .PHONY: test-hack
-test-hack: install-helm ## Run the shell tests of the scripts in hack/.
+test-hack: install-helm ## Run the shell tests of the scripts in hack/ and deploy/.
 	@hack/test-hack.sh
 
 # Three of the shell tests scan the whole repository: every Markdown link,
