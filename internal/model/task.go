@@ -226,6 +226,8 @@ type RunState struct {
 	Started bool
 	// Pod is the UID of the sandbox's pod the run is on now, if any.
 	Pod string
+	// PodMade is when that pod was made; zero without one.
+	PodMade time.Time
 	// Done means its pod has finished.
 	Done bool
 	// Result is the reported outcome; nil when the pod ended without one.

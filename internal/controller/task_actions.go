@@ -831,6 +831,9 @@ func runRecord(rec model.RunRecord) factoryv1beta1.TaskAgentRun {
 	if c := rec.Context; c != nil {
 		out.Context = new(factoryv1beta1.TaskRunContext(*c))
 	}
+	if !rec.StartedAt.IsZero() {
+		out.StartedAt = &metav1.Time{Time: rec.StartedAt}
+	}
 	if rec.CostReported {
 		out.CostMilliUSD = &rec.CostMilliUSD
 		out.CostEstimated = rec.CostEstimated

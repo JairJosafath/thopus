@@ -431,7 +431,13 @@ step needs a cluster or an account; the tiers are those of
      - A `test/chart` spec holds the page's `VERSION` to the release's, as
        `guide_version_test.go` does for the guide.
    - **Done when.** The procedure is written, and the refusal is tested.
-7. **#617: What an install used, for the cost.** Needs nothing.
+7. **#617: What an install used, for the cost (done).** Needs nothing.
+   Built as written, with two choices the step left open: a run records
+   `startedAt`, its pod's making, a new optional field of
+   `status.runs[]`, since a run held no start before; and the baseline is
+   the pods in `--baseline-namespaces` (default `thopus-system,gitea`).
+   How to read it is in [operations.md](../getting-started/operations.md#what-the-install-used-for-its-cost);
+   the dedicated page links there.
    - **What.** Decision 9: `thopus-session report --usage` adds what the
      install used over the period, and `--prices FILE` adds the estimate.
      - Nodes are read from the API, and sandbox hours from the Tasks'

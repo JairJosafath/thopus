@@ -157,8 +157,11 @@ type RunRecord struct {
 	Role    string
 	Sandbox string
 	// Config is the Agent configuration the run ran on (RunState.Config).
-	Config  RunConfig
-	EndedAt time.Time
+	Config RunConfig
+	// StartedAt is when the run's pod was made (RunState.PodMade); zero when
+	// it wasn't read.
+	StartedAt time.Time
+	EndedAt   time.Time
 	// CostMilliUSD is what the run cost when CostReported.
 	CostMilliUSD int64
 	CostReported bool
@@ -181,8 +184,8 @@ func (s RunState) Record(round int, sandbox string, at time.Time) (RunRecord, bo
 	if !s.Started {
 		return RunRecord{}, false
 	}
-	rec := RunRecord{Round: round, Role: SandboxRole(sandbox), Sandbox: sandbox, Config: s.Config, EndedAt: at,
-		Tokens: s.Tokens()}
+	rec := RunRecord{Round: round, Role: SandboxRole(sandbox), Sandbox: sandbox, Config: s.Config,
+		StartedAt: s.PodMade, EndedAt: at, Tokens: s.Tokens()}
 	rec.CostMilliUSD, _ = s.Cost()
 	if s.Result != nil {
 		rec.CostReported, rec.CostEstimated = s.Result.CostReported, s.Result.CostEstimated

@@ -42,6 +42,7 @@ var giteaAllowlist = map[string]int{
 	"api/v1beta1/zz_generated.deepcopy.go":              10,
 	"cmd/main.go":                                       3,
 	"cmd/thopus/main.go":                                1,
+	"cmd/thopus-session/usage.go":                       1, // #617: the chart's namespace in --baseline-namespaces' default
 	"hack/render/main.go":                               2,
 	"hack/runner-fence/main.go":                         31,
 	"hack/runner-fence/main_test.go":                    63,
