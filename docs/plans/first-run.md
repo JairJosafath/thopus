@@ -72,6 +72,13 @@ script itself for each release it checks.
   `hack/check-workflows.sh` like Scorecard's: on a device the number would
   be the device's. Freeing the runner's preinstalled SDKs is outside the
   clock; downloading `kind`, `kubectl` and `helm` is inside it.
+- **One node gets the runners' requests Verify Release gives a hosted
+  runner.** The first timed run planned in 2m50s, then sat 30 minutes with
+  the stand-in's change in `Checking`: a go CI job's pod was `Pending` on the
+  4-CPU node, under the chart's requests (500m and 1Gi a go job, a CPU and
+  2Gi the image runner). The quickstart's tuning now sets the go, go-release
+  and image runners to 100m and 128Mi, as Verify Release has for a hosted
+  runner, and a failed run describes its pending pods.
 - **No login.** The workflow passes no `GHCR_USER`/`GHCR_TOKEN`: the
   published packages are public, and a run that needed a login would be
   the regression.

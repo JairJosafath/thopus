@@ -88,6 +88,10 @@ forwarded() {
   done
 }
 kubeconfig="--kubeconfig $T/home/kubeconfig"
+# #610: the runners' requests that fit one 4-CPU node, as Verify Release's.
+RUNNERS='runners.go.resources.requests.cpu=100m,runners.go.resources.requests.memory=128Mi'
+RUNNERS+=',runners.go-release.resources.requests.cpu=100m,runners.go-release.resources.requests.memory=128Mi'
+RUNNERS+=',runners.image.resources.requests.cpu=100m,runners.image.resources.requests.memory=128Mi'
 chart_version=$(sed -n 's/^version: *//p' "$ROOT/dist/chart/Chart.yaml")
 
 quick
@@ -105,7 +109,7 @@ check "and turns its leader election off, as the guide does" \
 check "it makes the release's and Gitea's namespaces" \
   "$(grep -c "^kubectl $kubeconfig create namespace \(thopus-system\|gitea\) --dry-run=client -o yaml$" "$T/log")" 2
 check "it installs the chart's own version from GHCR, with the project" \
-  "$(grep -c "^helm $kubeconfig upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version $chart_version -n thopus-system --wait --timeout 15m --set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi$" "$T/log")" 1
+  "$(grep -c "^helm $kubeconfig upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version $chart_version -n thopus-system --wait --timeout 15m --set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi,$RUNNERS$" "$T/log")" 1
 check "it waits for the Problem's plan" \
   "$(grep -c "^kubectl $kubeconfig -n webshop get problem/stand-in-demo -o jsonpath={.status.phase}$" "$T/log")" 1
 check "and then for a merged change (#610)" \
@@ -142,7 +146,7 @@ forwarded 8080
 check "with GHCR_USER it logs helm in" "$(grep -c "^helm $kubeconfig registry login ghcr.io -u ada --password-stdin$" "$T/log")" 1
 check "makes the pull secret in both namespaces" "$(grep -c 'create secret docker-registry ghcr .*--docker-username=ada' "$T/log")" 2
 check "and names it in the release" \
-  "$(grep -c -- '--set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi,global.imagePullSecrets\[0\].name=ghcr,manager.imagePullSecrets\[0\].name=ghcr$' "$T/log")" 1
+  "$(grep -c -- "--set gitea.createNamespace=false,gitea.projects={webshop},agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi,$RUNNERS,global.imagePullSecrets\\[0\\].name=ghcr,manager.imagePullSecrets\\[0\\].name=ghcr$" "$T/log")" 1
 check "the token is in no output" "$(grep -c t0ken "$T/out")" 0
 check "the login comes before it asks for the chart" \
   "$(grep -v '^docker info$' "$T/log" | sed -n 1,2p | cut -d' ' -f4-5 | tr '\n' ' ')" "registry login show chart "
@@ -273,6 +277,13 @@ check "its default version is the chart's" "$(sed -n 's/^VERSION=${THOPUS_VERSIO
 check "its Agent Sandbox is the guide's" \
   "$(grep -c "agent-sandbox/releases/download/$(sed -n 's/^AGENT_SANDBOX_VERSION=//p' "$QUICK")/sandbox.yaml" "$ROOT/docs/getting-started.md")" 1
 helm_version=$(sed -n 's/^HELM_VERSION ?= //p' "$ROOT/Makefile")
+# #610: the runners' requests are Verify Release's for a hosted runner.
+check "its go and image runners request what Verify Release gives a hosted runner" \
+  "$(grep -c '^                requests: {cpu: 100m, memory: 128Mi}$' "$ROOT/.github/workflows/verify-release.yml")" 2
+check "its --set gives them those requests" \
+  "$(grep -c 'runners.go.resources.requests.cpu=100m,runners.go.resources.requests.memory=128Mi\|runners.image.resources.requests.cpu=100m,runners.image.resources.requests.memory=128Mi' "$QUICK")" 2
+check "its go-release runner, which the chart enables per project, is a runner of the chart" \
+  "$(sed -n '/^runners:/,/^[a-z]/p' "$ROOT/dist/chart/values.yaml" | grep -c '^  go-release:$')" 1
 check "its Helm is the Makefile's" "$(sed -n 's/^HELM_VERSION=//p' "$QUICK")" "$helm_version"
 for p in linux-amd64 linux-arm64 darwin-amd64 darwin-arm64; do
   want=$(sed -n "s/^HELM_SHA256_$p = //p" "$ROOT/Makefile")

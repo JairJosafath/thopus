@@ -52,7 +52,14 @@ UI_PORT=${THOPUS_UI_PORT:-8080}
 REGISTRY=${THOPUS_REGISTRY:-ghcr.io/jairjosafath/thopus}
 REGISTRY_HOST=${REGISTRY%%/*}
 KUBECONFIG_FILE=$THOPUS_HOME/kubeconfig
+# One node: four sandboxes at most, workspaces in memory (#123), and the CI
+# runners' requests Verify Release gives a hosted runner, since the chart's
+# (500m and 1Gi a go job, a CPU and 2Gi the image runner) left a go job's pod
+# Pending on a 4-CPU node, so the stand-in's change never merged (#610).
 KIND_TUNING="agentSandboxes.perNode=0,agentSandboxes.max=4,agentSandboxes.workspaceMemory=3Gi"
+KIND_TUNING+=",runners.go.resources.requests.cpu=100m,runners.go.resources.requests.memory=128Mi"
+KIND_TUNING+=",runners.go-release.resources.requests.cpu=100m,runners.go-release.resources.requests.memory=128Mi"
+KIND_TUNING+=",runners.image.resources.requests.cpu=100m,runners.image.resources.requests.memory=128Mi"
 BIN=$THOPUS_HOME/bin
 PID_FILE=$THOPUS_HOME/ui-forward.pid
 # Each step's end, in seconds from the start: "<step> <seconds>" per line.
@@ -448,7 +455,7 @@ status() {
   [ -f "$KUBECONFIG_FILE" ] || die "no factory here: run $0 first"
   kubectl=$(tool kubectl) || exit 1
   kubectl="$kubectl --kubeconfig $KUBECONFIG_FILE"
-  $kubectl -n "$PROJECT" get problems,containers,crews,tasks
+  $kubectl -n "$PROJECT" get problems,units,crews,tasks
   if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
     echo "The UI is on http://localhost:$UI_PORT"
   else

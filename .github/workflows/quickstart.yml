@@ -120,6 +120,13 @@ jobs:
           export KUBECONFIG=$THOPUS_HOME/kubeconfig
           kubectl -n webshop get problems,crews,tasks -o wide || true
           kubectl get pods -A -o wide || true
+          # A pod that can't start says why in its events.
+          kubectl get pods -A --field-selector=status.phase=Pending -o name 2>/dev/null |
+            while read -r pod; do
+              ns=$(kubectl get -A pods --field-selector=metadata.name="${pod#pod/}" -o jsonpath='{.items[0].metadata.namespace}')
+              kubectl -n "$ns" describe "$pod" | tail -20
+            done || true
+          kubectl describe nodes | sed -n '/Allocated resources/,/Events/p' || true
 
       - name: Upload the timings
         if: always()
