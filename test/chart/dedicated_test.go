@@ -248,7 +248,8 @@ func TestDedicatedProfileRefusesWhatOnlyTheCustomerGives611(t *testing.T) {
 		name:  "the profile alone",
 		files: []string{dedicatedProfile},
 		want: []string{"ui.ingress.host", "ui.auth.oidc.issuerURL", "ui.auth.oidc.clientID",
-			"ui.auth.oidc.actionGroups", "gitea.externalURL", "gitea.persistence.storageClassName",
+			"ui.auth.oidc.actionGroups", "gitea.externalURL", "gitea.auth.oidc.issuerURL",
+			"gitea.auth.oidc.clientID", "gitea.persistence.storageClassName",
 			"gitea.projects", "checkpointStorageClass"},
 	}, {
 		name:  "no UI host",
@@ -339,5 +340,37 @@ func TestUIIngressJoinsTheAllowedHosts611(t *testing.T) {
 		if !strings.Contains(string(out), tc.want) {
 			t.Errorf("the refusal of %v doesn't say %q:\n%s", tc.sets, tc.want, out)
 		}
+	}
+}
+
+// TestDedicatedInstallSignsInToGiteaAtTheUIsIssuer613: the profile and the
+// customer's file sign people in to Gitea at the UI's issuer, as a client of
+// their own with a Secret of its own (docs/plans/hosted-dedicated.md,
+// decision 4), the seed makes the mapped team, and the chart leaves Gitea's
+// namespace to whoever installs, who makes that Secret in it first.
+func TestDedicatedInstallSignsInToGiteaAtTheUIsIssuer613(t *testing.T) {
+	t.Parallel()
+	objs := objects(t, renderDedicated(t))
+	setup, _ := giteaSetup(t, objs)
+	env := map[string]corev1.EnvVar{}
+	for _, e := range setup.Env {
+		env[e.Name] = e
+	}
+	ui := deployment(t, objs, uiDeploymentKey)
+	if got, want := env["OIDC_ISSUER_URL"].Value, uiEnvValue(ui, "OIDC_ISSUER_URL"); got == "" || got != want {
+		t.Errorf("Gitea's issuer is %q, the UI's %q: want one issuer", got, want)
+	}
+	if got := env["OIDC_CLIENT_ID"].Value; got == "" || got == uiEnvValue(ui, "OIDC_CLIENT_ID") {
+		t.Errorf("Gitea's client is %q, the UI's %q: want a client each", got, uiEnvValue(ui, "OIDC_CLIENT_ID"))
+	}
+	ref := env["OIDC_CLIENT_SECRET"].ValueFrom
+	if ref == nil || ref.SecretKeyRef == nil || ref.SecretKeyRef.Name != giteaOIDCSecret {
+		t.Errorf("Gitea's client secret comes from %+v, want Secret %s", ref, giteaOIDCSecret)
+	}
+	if got, _ := seedTeamMap(t, objs); got != `{"factory-actors":{"webshop":["builders"]}}` {
+		t.Errorf("the seed's TEAM_MAP is %q, want the customer's map", got)
+	}
+	if _, ok := objs["Namespace//gitea"]; ok {
+		t.Error("the dedicated install renders Namespace gitea; it is made before, with Gitea's client's Secret")
 	}
 }
