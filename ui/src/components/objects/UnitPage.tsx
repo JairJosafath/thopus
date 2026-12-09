@@ -38,7 +38,7 @@ import { UnitChecks } from './UnitChecks'
 import { UnitOperations } from './UnitOperations'
 import { UnitDeploys } from './DeployPages'
 import { unitRefsOf } from './rows'
-import { contextHref, pageHref, overviewHref } from './links'
+import { contextHref, pageHref, projectCrumb } from './links'
 import '../problems.css'
 import { useAdvanced, usePlain } from '../../lib/prefs'
 import { spaced } from '../../model/words'
@@ -116,10 +116,7 @@ export function UnitPage({
         name={name}
         namespace={ns}
         title={unit.spec.displayName}
-        breadcrumb={[
-          { label: `Project ${ns}`, href: overviewHref(ns) },
-          { label: `Problem ${problem}`, href: pageHref(ns, 'Problem', problem) },
-        ]}
+        breadcrumb={[projectCrumb(ns), { label: `Problem ${problem}`, href: pageHref(ns, 'Problem', problem) }]}
         phase={status?.phase}
         conditions={status?.conditions ?? []}
         childrenTitle="What it uses"

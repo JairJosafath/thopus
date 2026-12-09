@@ -17,7 +17,6 @@ import {
   Kbd,
   MetricCard,
   Sparkline,
-  StageTile,
   TabLabel,
   type BadgeTone,
   type ButtonSize,
@@ -273,48 +272,5 @@ describe('Metric card and sparkline', () => {
     expect(Boolean(card.querySelector('.metric-card-scale'))).toBe(want.scale)
     expect(Boolean(card.querySelector('.metric-card-detail'))).toBe(want.detail)
     expect(Boolean(card.querySelector('.own-chart'))).toBe(Boolean(props.chart))
-  })
-})
-
-describe('Stage tile', () => {
-  const tiles: [string, Parameters<typeof StageTile>[0], string][] = [
-    ['default', { step: '4 · Spec review', count: 1 }, 'stage-tile stage-tile-default'],
-    ['person', { step: '4 · Spec review', count: 1, tone: 'person' }, 'stage-tile stage-tile-person'],
-    ['alert', { step: '4 · Spec review', count: 1, tone: 'alert' }, 'stage-tile stage-tile-alert'],
-    [
-      'selected',
-      { step: '4 · Spec review', count: 1, selected: true },
-      'stage-tile stage-tile-default stage-tile-selected',
-    ],
-  ]
-
-  it.each(tiles)('%s, as a plain tile', async (_, props, classes) => {
-    const el = await render(createElement(StageTile, { ...props, detail: '12 min median' }))
-    const t = el.querySelector('.stage-tile')!
-    expect(t.tagName).toBe('DIV')
-    expect(t.className).toBe(classes)
-    expect(t.getAttribute('aria-current')).toBe(props.selected ? 'true' : null)
-    expect(t.querySelector('.stage-tile-step')?.textContent).toBe('4 · Spec review')
-    expect(t.querySelector('.stage-tile-count')?.textContent).toBe('1')
-    expect(t.querySelector('.stage-tile-detail')?.textContent).toBe('12 min median')
-  })
-
-  it.each([false, true])('with onSelect it is a button, pressed when selected (%s)', async (selected) => {
-    const onSelect = vi.fn()
-    const el = await render(createElement(StageTile, { step: '1 · Idea', count: 0, selected, onSelect }))
-    const b = el.querySelector('button.stage-tile')!
-    expect(b.getAttribute('aria-pressed')).toBe(String(selected))
-    expect(b.querySelector('.stage-tile-detail')).toBeNull()
-    await act(async () => (b as HTMLButtonElement).click())
-    expect(onSelect).toHaveBeenCalledOnce()
-  })
-
-  it('draws an icon before the step, and none without one', async () => {
-    const el = await render(
-      createElement(StageTile, { step: 'Spec review', count: 1, icon: createElement('svg', { className: 'glyph' }) }),
-    )
-    const step = el.querySelector('.stage-tile-step')!
-    expect(step.firstElementChild?.getAttribute('class')).toBe('glyph')
-    expect(step.textContent).toBe('Spec review')
   })
 })

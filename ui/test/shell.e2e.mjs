@@ -21,7 +21,6 @@ const NOW = Date.parse('2026-06-01T12:00:00Z')
 /** Each area's link text, its `area=`, and a heading only that area shows. */
 const AREAS = [
   ['Decisions', 'decisions', 'Decisions'],
-  ['Overview', 'overview', 'Waiting on you'],
   ['Problems', 'problems', 'Problems'],
   ['Health', 'health', 'Agent slots'],
   ['Agents & models', 'agents', 'Agents and their models'],
@@ -367,33 +366,37 @@ describe('the shell', () => {
     await heading('Work in progress').waitFor({ timeout: 10000 })
   })
 
-  it('shows the project at a glance in Overview, and opens the Loop on a stage and an item over Decisions (#495)', async () => {
+  it('sends the retired Overview and Loop to the home that does their job, and lists neither (#576)', async () => {
+    // Without a role: Overview's link lands where the shell opens, Decisions while something waits.
     await page.goto(`${base}/?area=overview`)
-    await heading('Waiting on you').waitFor({ timeout: 10000 })
-    const waits = page.locator('.overview-wait')
-    await waits.first().waitFor({ timeout: 10000 })
-    assert.ok((await waits.count()) <= 4, 'at most four items in the strip')
-    assert.equal(await page.locator('.overview .metric-card').count(), 4)
-    const loop = page.getByRole('region', { name: 'The loop, now' })
-    assert.equal(await loop.locator('.stage-tile').count(), 10)
-    await page.getByRole('meter', { name: 'Agent slots busy, across the factory' }).waitFor({ timeout: 10000 })
-    await page.locator('.overview-run').first().waitFor({ timeout: 10000 })
-    if (process.env.THOPUS_UI_SHOTS) {
-      await page.waitForTimeout(300)
-      await page.screenshot({ path: path.join(process.env.THOPUS_UI_SHOTS, 'ui-overview.png'), fullPage: true })
+    await page.locator('.decision').first().waitFor({ timeout: 10000 })
+    await page.waitForURL(/area=decisions/, { timeout: 10000 })
+    // A Loop stage's link opens the project's apps, each app's page the story of that cycle.
+    await page.goto(`${base}/?area=loop&tab=implement`)
+    await heading('Apps').waitFor({ timeout: 10000 })
+    assert.equal(areaOf(), 'problems')
+    assert.equal(new URL(page.url()).searchParams.get('tab'), null)
+    const links = await nav().getByRole('link').allTextContents()
+    assert.ok(!links.some((l) => /^(Overview|Loop)\b/.test(l)), `no Overview or Loop in ${links.join(', ')}`)
+    // With a role, Overview's link is that role's home.
+    for (const [role, area, title] of [
+      ['owner', 'problems', 'My apps'],
+      ['approver', 'decisions', 'Decisions'],
+      ['operator', 'health', 'Agent slots'],
+    ]) {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+      await context.addInitScript((r) => globalThis.localStorage.setItem('thopus.role', r), role)
+      const p = await context.newPage()
+      p.on('pageerror', (err) => errors.push(err.message))
+      try {
+        await p.clock.setFixedTime(NOW)
+        await p.goto(`${base}/?area=overview`)
+        await p.getByRole('heading', { name: title, exact: true }).first().waitFor({ timeout: 10000 })
+        assert.equal(new URL(p.url()).searchParams.get('area'), area, role)
+      } finally {
+        await context.close()
+      }
     }
-    // A tile opens the Loop on its stage.
-    await loop.locator('button.stage-tile', { hasText: 'Implement' }).click()
-    await heading('Loop').waitFor({ timeout: 10000 })
-    assert.deepEqual([areaOf(), new URL(page.url()).searchParams.get('tab')], ['loop', 'implement'])
-    // An item opens its page over Decisions.
-    await page.goBack()
-    await heading('Waiting on you').waitFor({ timeout: 10000 })
-    await page.locator('.overview-wait a').first().click()
-    await page.waitForURL(/[?&]kind=/, { timeout: 10000 })
-    const params = new URL(page.url()).searchParams
-    assert.equal(params.get('area'), 'decisions')
-    assert.ok(params.get('kind') && params.get('name'), 'an object page is open')
   })
 
   it("opens a Problem's page from Problems: its units by repository, and its context as a graph (#505)", async () => {

@@ -10,7 +10,7 @@ import { ObjectHeader, type OutLink } from '../ObjectHeader'
 import { CatalogList } from './CatalogPages'
 import { DeployTargetList } from './DeployPages'
 import { TestEnvironmentList } from './TestEnvironmentPages'
-import { pageHref, projectCrumb, overviewHref } from './links'
+import { pageHref, problemsHref, projectCrumb } from './links'
 import { When } from '../bits'
 
 export function ProjectPage({
@@ -73,7 +73,7 @@ export function ProjectPage({
                   ) : null}
                 </dl>
                 <p className="panel-text">
-                  <a href={overviewHref(ns)}>See how it is doing</a>
+                  <a href={problemsHref(ns)}>See its apps</a>
                 </p>
               </section>
 

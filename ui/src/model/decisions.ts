@@ -1,12 +1,12 @@
-// One list of what waits on a person (docs/plans/ui-v2-roles.md, step 2, #568).
+// One list of what waits on a person (docs/plans/done/ui-v2-roles.md, step 2, #568).
 // A Decision is one thing only a person settles, read from status alone, never
 // from timing: the planner's question, a spec to review, a change its approval
 // rules hold, a deploy to approve, a reviewer's suggestion, a failed issue, a
 // learned preference, a reshape, a request from a tracker, and the troubles of
 // a Unit, Task or Crew that a person fixes. Every view that counts what waits
-// on a person reads this list (Needs you through needs.ts, the Overview strip,
-// the Loop's two person stages and a Problem card), so they give one count
-// (audit finding 1).
+// on a person reads this list (Decisions, the sidebar's count through
+// needs.ts, an app's card and its page), so they give one count (audit
+// finding 1).
 //
 // What a person reads (title, verb, where it is done, the evidence) is in
 // product words; the condition's reason and message and any kubectl line are

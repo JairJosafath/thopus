@@ -1,5 +1,5 @@
 // The page's shell (docs/plans/done/ui-shell.md, step 1): a sidebar with the role
-// switcher and the role's places (docs/plans/ui-v2-roles.md, step 1; #567), the
+// switcher and the role's places (docs/plans/done/ui-v2-roles.md, step 1; #567), the
 // project switcher, About, Settings and the versions running; a top bar
 // with where you are, the demo chip, how fresh the page is, search, the area's
 // primary action and the theme; the area on screen; and an object's page in a
@@ -45,7 +45,6 @@ import {
   AgentIcon,
   CodeIcon,
   CoinsIcon,
-  DashboardIcon,
   HumanIcon,
   PulseIcon,
   ProblemIcon,
@@ -55,7 +54,6 @@ import {
   ExternalLinkIcon,
   InboxIcon,
   InfoIcon,
-  LoopIcon,
   MenuIcon,
   MonitorIcon,
   MoonIcon,
@@ -83,7 +81,7 @@ export interface ShellProps {
   area: Area
   setUrl: SetUrl
   connection: Connection
-  /** The project's namespace the Overview, Loop and Problems areas show. */
+  /** The project's namespace the Apps area shows. */
   namespace?: string
   versions: Versions
   onSignOut: () => Promise<void>
@@ -94,7 +92,7 @@ export interface ShellProps {
   /** The trouble and warning banners. */
   banners: ReactNode
   /** What each area but About shows; Kubernetes, for Advanced mode, may be left out. */
-  areas: Record<'decisions' | 'overview' | 'loop' | 'problems' | 'health' | 'agents' | 'cost', ReactNode> & {
+  areas: Record<'decisions' | 'problems' | 'health' | 'agents' | 'cost', ReactNode> & {
     kubernetes?: ReactNode
   }
   /** The object page the URL names, for kinds that have one. */
@@ -126,8 +124,6 @@ const NO_OBJECT: Partial<UrlState> = { ns: undefined, kind: undefined, name: und
 
 const AREA_ICONS: Record<Area, (props: { size?: number }) => ReactNode> = {
   decisions: InboxIcon,
-  overview: DashboardIcon,
-  loop: LoopIcon,
   problems: ProblemIcon,
   health: PulseIcon,
   agents: AgentIcon,
@@ -204,7 +200,7 @@ export function Shell({
     if (!next.kind || next.full) window.scrollTo(0, 0)
   }
   const closeObject = () => setUrl(NO_OBJECT)
-  const pickProject = (ns: string) => go({ ...AREA_ONLY, project: ns, area: inNamespace(area) ? area : 'overview' })
+  const pickProject = (ns: string) => go({ ...AREA_ONLY, project: ns, area: inNamespace(area) ? area : 'problems' })
   // A role chosen, from the switcher or the first visit's question, lands on its home.
   const pickRole = (role: Role) => {
     setPref('role', role)

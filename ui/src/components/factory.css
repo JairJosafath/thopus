@@ -195,13 +195,6 @@
   color: var(--text-secondary);
 }
 
-.work-metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: var(--space-12);
-  padding: 0 var(--gutter) var(--space-16);
-}
-
 /* Work: the Needs a look strip, then the tabs, the width of the page. */
 .work {
   display: grid;

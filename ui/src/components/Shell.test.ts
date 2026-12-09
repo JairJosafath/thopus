@@ -48,7 +48,7 @@ const chat: Chat = {
 const project = { metadata: { name: 'webshop', namespace: 'webshop' }, spec: { displayName: 'Webshop' } }
 
 function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellProps {
-  const area = redirectArea(url.area ?? 'decisions').area
+  const area = redirectArea(url.area ?? 'decisions').area ?? 'decisions'
   return {
     url: { demo: false, ...url },
     area,
@@ -62,8 +62,6 @@ function props(url: Partial<UrlState>, more: Partial<ShellProps> = {}): ShellPro
     banners: null,
     areas: {
       decisions: createElement('h1', null, 'Decisions'),
-      overview: createElement('h1', null, 'Overview'),
-      loop: createElement('h1', null, 'Loop'),
       problems: createElement('h1', null, 'Problems'),
       health: createElement('h1', null, 'Health'),
       agents: createElement('h1', null, 'Agents & models'),
@@ -106,16 +104,7 @@ describe('the sidebar', () => {
     const html = await render(props({ area: 'agents' }))
     const nav = html.querySelector('nav[aria-label="Areas"]')!
     const links = [...nav.querySelectorAll('a')].map((a) => a.textContent)
-    expect(links).toEqual([
-      'Decisions, 3 waiting',
-      'Overview',
-      'Loop',
-      'Apps',
-      'Health',
-      'Agents & models',
-      'Cost & performance',
-      'About',
-    ])
+    expect(links).toEqual(['Decisions, 3 waiting', 'Apps', 'Health', 'Agents & models', 'Cost & performance', 'About'])
     expect([...nav.querySelectorAll('.nav-group-label')].map((g) => g.textContent)).toEqual(['Build', 'Operate'])
     expect(nav.querySelector('[aria-current="page"]')!.textContent).toBe('Agents & models')
     expect(button('Settings')).toBeDefined()
@@ -159,12 +148,12 @@ describe('the sidebar', () => {
   it('goes to an area on a plain click, closing any object', async () => {
     const p = props({ area: 'agents', ns: 'webshop', kind: 'Task', name: 'orders-api-21' })
     const html = await render(p)
-    const loop = [...html.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Areas"] a')].find(
-      (a) => a.textContent === 'Loop',
+    const apps = [...html.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Areas"] a')].find(
+      (a) => a.textContent === 'Apps',
     )!
-    await act(async () => loop.click())
+    await act(async () => apps.click())
     expect(p.setUrl).toHaveBeenCalledWith({
-      area: 'loop',
+      area: 'problems',
       ns: undefined,
       kind: undefined,
       name: undefined,
@@ -254,16 +243,7 @@ describe('the roles (#567)', () => {
     const html = await render(p)
     const question = () => html.querySelector('.role-question')
     expect(question()).not.toBeNull()
-    expect(navLinks(html)).toEqual([
-      'Decisions',
-      'Overview',
-      'Loop',
-      'Apps',
-      'Health',
-      'Agents & models',
-      'Cost & performance',
-      'About',
-    ])
+    expect(navLinks(html)).toEqual(['Decisions', 'Apps', 'Health', 'Agents & models', 'Cost & performance', 'About'])
     expect([...question()!.querySelectorAll('.role-choice-name')].map((n) => n.textContent)).toEqual([
       'Idea owner',
       'Approver',
@@ -396,7 +376,7 @@ describe('Search or jump', () => {
     const selected = () => document.querySelector('[role="option"][aria-selected="true"]')!.textContent
     expect(selected()).toContain('Decisions')
     await key('ArrowDown', {}, input)
-    expect(selected()).toContain('Overview')
+    expect(selected()).toContain('Apps')
     await key('ArrowUp', {}, input)
     await key('ArrowUp', {}, input)
     expect(selected()).toContain('orders-api-21')

@@ -43,11 +43,6 @@ describe('accessibility of the UI', () => {
     const obj = (kind, name) => [`${kind} ${name}`, `ns=${ns}&kind=${kind}&name=${name}`, 'region']
     pages = [
       ['Decisions', 'area=decisions', 'heading'],
-      // The project's Overview (#495): the strip, the numbers, the rail, the slots and the runs.
-      ['Waiting on you', 'area=overview', 'heading'],
-      // The stage rail (#488): a person's stage selected, then a failing one.
-      ['Loop', 'area=loop', 'heading'],
-      ['Loop', 'area=loop&tab=monitor', 'heading'],
       ['Problems', 'area=problems', 'heading'],
       // The operator's homes (#571): Health with its charts folded, then Agents & models' tabs and Cost & performance.
       ['Agent slots', 'area=health', 'heading'],

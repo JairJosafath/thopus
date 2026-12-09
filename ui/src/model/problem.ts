@@ -41,7 +41,7 @@ export function describeProblemPhase(phase: ProblemPhase | undefined): PhaseInfo
       return {
         label: 'Applying',
         tone: 'progress',
-        explanation: 'The factory is creating what the plan says: units, crews and issues.',
+        explanation: 'The factory is creating what the plan says: parts, crews and issues.',
       }
     case 'Planned':
       return { label: 'Planned', tone: 'ok', explanation: 'The last round is done and no prompt is waiting.' }

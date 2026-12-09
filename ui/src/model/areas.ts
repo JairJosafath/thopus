@@ -3,19 +3,21 @@
 // sidebar's group they sit in (docs/plans/done/ui-shell.md). Each role's own
 // navigation maps its places onto these areas (model/roles.ts; epic #566). The
 // operator's three homes (#571) took the place of the Work and Factory areas,
-// whose addresses still open them (redirectArea).
+// and the role homes that of Overview and Loop (#576); their addresses still
+// open the home that does their job (redirectArea).
 
 import { capitalized, KIND_WORDS, WORDS } from './words'
 
-export type Area =
-  'decisions' | 'overview' | 'loop' | 'problems' | 'health' | 'agents' | 'cost' | 'kubernetes' | 'about'
+export type Area = 'decisions' | 'problems' | 'health' | 'agents' | 'cost' | 'kubernetes' | 'about'
 
 /**
  * The areas a home replaced: a link to one opens it (redirectArea). The
  * operator's homes replaced Work and Factory (#571); the approver's Decisions
- * replaced Needs you (#569).
+ * replaced Needs you (#569); the role homes replaced Overview and Loop (#576).
  */
-export type OldArea = 'work' | 'factory' | 'needs'
+export type OldArea = 'work' | 'factory' | 'needs' | 'overview' | 'loop'
+
+const OLD_AREAS: readonly string[] = ['work', 'factory', 'needs', 'overview', 'loop']
 
 /** An area a link may name: one of today's, or an old one it redirects from. */
 export type AreaLink = Area | OldArea
@@ -24,10 +26,19 @@ export type AreaLink = Area | OldArea
  * Where an address opens, old ones redirected (#571): Needs you is
  * Decisions (#569); Factory is Health;
  * Work's Time & tokens tab is Cost & performance; its Board, Crews and
- * Releases tabs are Agents & models' Work in progress, Crews and Releases. Today's areas open as they are.
+ * Releases tabs are Agents & models' Work in progress, Crews and Releases.
+ * Overview, which said how a project was doing and what waited on you, opens
+ * no area, so the page lands on the role's home, which does that job for the
+ * role (#576; docs/plans/done/ui-v2-roles.md, decision 11); Loop, a project's cycle from an
+ * idea to a release, opens its apps, each app's page the story of that cycle.
+ * Today's areas open as they are.
  */
-export function redirectArea(area: AreaLink, tab?: string): { area: Area; tab?: string } {
+export function redirectArea(area: AreaLink, tab?: string): { area?: Area; tab?: string } {
   switch (area) {
+    case 'overview':
+      return { area: undefined, tab: undefined }
+    case 'loop':
+      return { area: 'problems', tab: undefined }
     case 'factory':
       return { area: 'health', tab: undefined }
     case 'needs':
@@ -43,7 +54,7 @@ export function redirectArea(area: AreaLink, tab?: string): { area: Area; tab?: 
 }
 
 /**
- * The sidebar's groups: Decisions and Overview, Build, Operate, and About at
+ * The sidebar's groups: Decisions, Build, Operate, and About at
  * the bottom; Kubernetes sits in Advanced, shown only in Advanced mode.
  */
 export type AreaGroup = 'needs' | 'build' | 'operate' | 'advanced' | 'bottom'
@@ -62,18 +73,6 @@ export const AREAS: { key: Area; label: string; about: string; group: AreaGroup 
     label: WORDS.decisions,
     about: 'Every decision that waits on a person, across projects, with its evidence',
     group: 'needs',
-  },
-  {
-    key: 'overview',
-    label: 'Overview',
-    about: 'How one project is doing: what waits on you, its numbers, the loop now and what runs',
-    group: 'needs',
-  },
-  {
-    key: 'loop',
-    label: 'Loop',
-    about: "The project's software-development cycle, from an idea or a bug to a monitored release",
-    group: 'build',
   },
   {
     key: 'problems',
@@ -109,7 +108,7 @@ export const AREAS: { key: Area; label: string; about: string; group: AreaGroup 
   { key: 'about', label: 'About', about: 'Versions, docs and release notes', group: 'bottom' },
 ]
 
-/** The label of the group an area sits in, for the breadcrumb; none for Decisions, Overview and About. */
+/** The label of the group an area sits in, for the breadcrumb; none for Decisions and About. */
 export function groupLabel(area: Area): string | undefined {
   return GROUP_LABELS[AREAS.find((a) => a.key === area)!.group]
 }
@@ -120,7 +119,7 @@ export function isArea(s: string | null | undefined): s is Area {
 
 /** Whether a link's area= is one of today's areas or an old one that redirects. */
 export function isAreaLink(s: string | null | undefined): s is AreaLink {
-  return isArea(s) || s === 'work' || s === 'factory' || s === 'needs'
+  return isArea(s) || OLD_AREAS.includes(s ?? '')
 }
 
 export function areaLabel(area: Area): string {
@@ -129,7 +128,7 @@ export function areaLabel(area: Area): string {
 
 /** Whether the area shows one project's namespace; the others show every namespace, or none. */
 export function inNamespace(area: Area): boolean {
-  return area === 'overview' || area === 'loop' || area === 'problems' || area === 'kubernetes'
+  return area === 'problems' || area === 'kubernetes'
 }
 
 /** Whether the area belongs to Advanced mode (D1): out of the navigation and search while it is off. */

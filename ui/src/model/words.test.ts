@@ -1,4 +1,4 @@
-// The product's words (docs/plans/ui-v2-roles.md, decision 8; #567).
+// The product's words (docs/plans/done/ui-v2-roles.md, decision 8; #567).
 
 import { describe, expect, it } from 'vitest'
 import { capitalized, fieldWord, kindWord, WORDS } from './words'

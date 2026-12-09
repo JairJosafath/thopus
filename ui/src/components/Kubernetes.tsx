@@ -1,4 +1,4 @@
-// Advanced ▸ Kubernetes (docs/plans/ui-v2-roles.md, decision 7; #567): one
+// Advanced ▸ Kubernetes (docs/plans/done/ui-v2-roles.md, decision 7; #567): one
 // project's custom resources by kind, each linking to its object page. Only
 // Advanced mode shows it (D1); the Shell says so when it is off.
 

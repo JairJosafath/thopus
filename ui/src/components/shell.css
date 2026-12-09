@@ -159,7 +159,7 @@
   flex: none;
 }
 
-/* The role switcher (docs/plans/ui-v2-roles.md, decision 9; #567): under the
+/* The role switcher (docs/plans/done/ui-v2-roles.md, decision 9; #567): under the
    project, the role chosen and what it switches to. */
 .role-switcher .menu {
   width: 100%;

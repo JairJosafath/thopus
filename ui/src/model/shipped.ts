@@ -1,4 +1,4 @@
-// What is live and what changed, for the idea owner (docs/plans/ui-v2-roles.md,
+// What is live and what changed, for the idea owner (docs/plans/done/ui-v2-roles.md,
 // step 7, #573; Figma page "UX v2 · Intent first", section 07, frame Shipped).
 // An app's part is live where one of its deploys runs a version
 // (docs/design.md, "Deploys: each release to its targets": status.deploys[]

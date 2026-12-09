@@ -1,4 +1,4 @@
-// End-to-end check of the idea owner's home (docs/plans/ui-v2-roles.md, step 4,
+// End-to-end check of the idea owner's home (docs/plans/done/ui-v2-roles.md, step 4,
 // #570) against a fake Kubernetes API serving the demo fixture: with the Idea
 // owner role, describe an idea and see it on My apps, then answer the planner
 // on its app page; the app page's first tab holds six controls at most and

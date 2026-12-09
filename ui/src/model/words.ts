@@ -1,4 +1,4 @@
-// The product's words (docs/plans/ui-v2-roles.md, decision 8; epic #566): one
+// The product's words (docs/plans/done/ui-v2-roles.md, decision 8; epic #566): one
 // table from the factory's kinds and fields to the words a person reads. A
 // Problem is an app, a Unit a part of it, a Problem's open context what thopus
 // knows, and Needs you is Decisions. Kind names, condition reasons and spec. or

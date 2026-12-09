@@ -285,14 +285,16 @@ describe('Decisions (#569)', () => {
     await page.waitForURL(/area=agents&tab=work/, { timeout: 10000 })
   })
 
-  it("opens on the project's Overview without a role when nothing waits on a person (#495)", async () => {
+  it("opens on the project's apps without a role when nothing waits on a person, as an old Overview link does (#495, #576)", async () => {
     const plain = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' })
     const p = await plain.newPage()
     p.on('pageerror', (err) => errors.push(err.message))
     try {
-      await p.goto(`${quiet.base}/`)
-      await p.getByRole('heading', { name: 'How The shop is doing' }).waitFor({ timeout: 10000 })
-      assert.equal(new URL(p.url()).searchParams.get('area'), 'overview')
+      for (const link of ['/', '/?area=overview']) {
+        await p.goto(`${quiet.base}${link}`)
+        await p.getByRole('heading', { name: 'Apps', exact: true }).waitFor({ timeout: 10000 })
+        await p.waitForURL(/area=problems/, { timeout: 10000 })
+      }
     } finally {
       await plain.close()
     }

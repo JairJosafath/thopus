@@ -353,7 +353,7 @@ describe('the Describe an app form', () => {
   it('has its fields, with the idea taking the focus in the modal', () => {
     expect(html).toContain('What is it for, and who uses it?')
     expect(html).toMatch(/<textarea id="[^"]*-idea" class="composer-input" rows="4"[^>]*data-autofocus="true"/)
-    expect(html).toContain('Create problem')
+    expect(html).toContain('Create app')
     // The modal has the title and the panel.
     expect(html).not.toContain('<h3 class="panel-title')
     expect(html).toContain('class="problem-new problem-new-bare"')
@@ -368,7 +368,7 @@ describe('the Describe an app form', () => {
     expect(html).toContain('Suggested from the idea')
     expect(html).toContain('aria-label="How it will run"')
     expect(html.match(/class="run-step run-step-person"/g)).toHaveLength(2)
-    // Create problem is off until there is an idea.
+    // Create app is off until there is an idea.
     expect(html).toMatch(/<button type="submit" class="button button-primary button-small"[^>]*disabled=""/)
   })
 

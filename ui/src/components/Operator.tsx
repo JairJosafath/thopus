@@ -1,4 +1,4 @@
-// The operator's homes (docs/plans/ui-v2-roles.md, step 5; #571), across all
+// The operator's homes (docs/plans/done/ui-v2-roles.md, step 5; #571), across all
 // projects: Health (a sentence first, then each stuck thing with its one fix,
 // everything healthy in one line, the agent slots drawn once and the last
 // hour's charts folded under them), Agents & models (the agents and the

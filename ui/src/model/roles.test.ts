@@ -1,4 +1,4 @@
-// The roles and their navigation (docs/plans/ui-v2-roles.md, decisions 7 and 9;
+// The roles and their navigation (docs/plans/done/ui-v2-roles.md, decisions 7 and 9;
 // #567): each role's places, its home, the place on screen, and Advanced ▸
 // Kubernetes only in Advanced mode.
 
@@ -45,8 +45,8 @@ describe('the roles (#567)', () => {
   it("lists today's areas before a role is chosen, or when the question is put off", () => {
     for (const role of ['unset', 'later'] as const)
       expect(labels(role, false)).toEqual([
-        ['', ['Decisions', 'Overview']],
-        ['Build', ['Loop', 'Apps']],
+        ['', ['Decisions']],
+        ['Build', ['Apps']],
         ['Operate', ['Health', 'Agents & models', 'Cost & performance']],
       ])
   })
@@ -57,8 +57,8 @@ describe('the roles (#567)', () => {
     // Any of the area's tabs, such as the work in progress, stays under its place.
     expect(currentPlace(operator, 'agents', 'work')?.key).toBe('agents')
     expect(currentPlace(operator, 'health')?.key).toBe('health')
-    // An old area the role does not list is reachable by address, with no place marked.
-    expect(currentPlace(operator, 'loop')).toBeUndefined()
+    // An area the role does not list is reachable by address, with no place marked.
+    expect(currentPlace(operator, 'problems')).toBeUndefined()
   })
 
   it("names where you are in the role's words, else the area's", () => {
@@ -67,7 +67,7 @@ describe('the roles (#567)', () => {
     // Shipped is the Problems area's shipped tab, drawn for the idea owner (#573).
     expect(placeLabel('owner', false, 'problems', 'shipped')).toBe('Shipped')
     expect(currentPlace(navigationOf('owner', false), 'problems', 'shipped')?.key).toBe('shipped')
-    expect(placeLabel('owner', false, 'loop')).toBe('Loop')
+    expect(placeLabel('operator', false, 'problems')).toBe('Apps')
     expect(placeLabel('unset', false, 'decisions')).toBe('Decisions')
   })
 

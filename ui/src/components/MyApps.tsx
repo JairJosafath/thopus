@@ -1,4 +1,4 @@
-// The idea owner's home, My apps (docs/plans/ui-v2-roles.md, step 4, #570;
+// The idea owner's home, My apps (docs/plans/done/ui-v2-roles.md, step 4, #570;
 // Figma page "UX v2 · Intent first", section 07, frame My apps): a card per
 // app with its status sentence (what it does now, what that means and what
 // comes next, from model/story.ts), the decision that waits on its owner first
