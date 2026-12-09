@@ -23,6 +23,7 @@ import (
 )
 
 func TestWriteNpmrc(t *testing.T) {
+	t.Parallel()
 	const repoURL = "http://gitea.gitea.svc.cluster.local:3000/apps/image-shrink.git"
 	for _, tt := range []struct {
 		name string
@@ -44,6 +45,7 @@ func TestWriteNpmrc(t *testing.T) {
 			"@thopus:registry=https://registry.npmjs.org/\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			home := t.TempDir()
 			path := filepath.Join(home, ".npmrc")
 			// One the image left, readable by all, is replaced with the agent's own.
@@ -71,6 +73,7 @@ func TestWriteNpmrc(t *testing.T) {
 	}
 
 	t.Run("none without a registry", func(t *testing.T) {
+		t.Parallel()
 		home := t.TempDir()
 		if err := WriteNpmrc(home, Job{RepoURL: repoURL, Token: gitToken, NpmScope: "@acme", NpmToken: "npm-read"}); err != nil {
 			t.Fatal(err)
@@ -81,6 +84,7 @@ func TestWriteNpmrc(t *testing.T) {
 	})
 
 	t.Run("a registry without a host is refused", func(t *testing.T) {
+		t.Parallel()
 		if err := WriteNpmrc(t.TempDir(), Job{RepoURL: repoURL, NpmRegistry: "/api/packages/apps/npm/"}); err == nil {
 			t.Error("no error for a registry without a host")
 		}

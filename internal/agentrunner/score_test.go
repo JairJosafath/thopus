@@ -41,6 +41,7 @@ func scoreJob(t *testing.T, url string) Job {
 }
 
 func TestJobFromEnvScore(t *testing.T) {
+	t.Parallel()
 	job := scoreJob(t, "http://gitea/apps/api.git")
 	if job.Role != RoleScore || job.Branch != scoreBranch || len(job.Criteria) != 2 {
 		t.Errorf("job = role %q, branch %q, criteria %q", job.Role, job.Branch, job.Criteria)
@@ -60,6 +61,7 @@ func TestJobFromEnvScore(t *testing.T) {
 }
 
 func TestRunScore(t *testing.T) {
+	t.Parallel()
 	url := bareRepo(t, map[string]string{"AGENTS.md": "Rules.\n"})
 	agent := &recordingAgent{next: pushingAgent{output: "Read the change.\n" +
 		`{"verdicts": [{"criterion": 1, "verdict": "pass", "reason": "a_test.go."}, ` +

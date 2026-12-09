@@ -24,6 +24,7 @@ import (
 )
 
 func TestTransientGitError(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		msg  string
 		want bool
@@ -46,6 +47,7 @@ func TestTransientGitError(t *testing.T) {
 }
 
 func TestRetryTransient(t *testing.T) {
+	t.Parallel()
 	delays := []time.Duration{time.Millisecond, time.Millisecond}
 	unreachable := errors.New("fatal: unable to access 'http://gitea/x/': Couldn't connect to server")
 
@@ -78,6 +80,7 @@ func TestRetryTransient(t *testing.T) {
 }
 
 func TestNetworkRetryWaitsOutAGiteaRestart(t *testing.T) {
+	t.Parallel()
 	// A Gitea pod restarting on a pulled image takes a few minutes.
 	var total time.Duration
 	for _, d := range networkRetryDelays {
@@ -89,13 +92,11 @@ func TestNetworkRetryWaitsOutAGiteaRestart(t *testing.T) {
 }
 
 func TestRunWithTheGitHostUnreachableIsInterrupted(t *testing.T) {
-	delays := networkRetryDelays
-	networkRetryDelays = []time.Duration{time.Millisecond}
-	t.Cleanup(func() { networkRetryDelays = delays })
-
+	t.Parallel()
 	// Nothing listens on port 1: the clone can't connect.
-	got := Run(context.Background(), testJob(t, "http://127.0.0.1:1/apps/photo-editor.git", RoleImplement, 1),
-		failingAgent{err: errors.New("never runs")}, t.TempDir())
+	job := testJob(t, "http://127.0.0.1:1/apps/photo-editor.git", RoleImplement, 1)
+	job.tuning.retryDelays = []time.Duration{time.Millisecond}
+	got := Run(context.Background(), job, failingAgent{err: errors.New("never runs")}, t.TempDir())
 	if !got.Interrupted || got.Unavailable || !unreachableHost(got.Error) {
 		t.Errorf("Run() = %+v, want an interrupted run whose Git host stayed unreachable", got)
 	}
