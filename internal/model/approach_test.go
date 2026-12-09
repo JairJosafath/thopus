@@ -43,7 +43,7 @@ func TestApproachOf(t *testing.T) {
 }
 
 // TestLeanToolsPerRole holds lean's recipe to decision 4 of
-// docs/plans/harness-choice.md: the triager reads, the roles that give a
+// docs/plans/done/harness-choice.md: the triager reads, the roles that give a
 // verdict write nothing, the planner runs nothing, and no role has the web.
 func TestLeanToolsPerRole(t *testing.T) {
 	t.Parallel()

@@ -67,7 +67,7 @@ const standInNothing = "stand-in: nothing to do"
 
 // Stand-in context: what the stand-in says its first turn held, in place of
 // a harness's system prompt and tools, so a run on it carries a context
-// (docs/plans/harness-choice.md, decision 6). Its first turn is that overhead
+// (docs/plans/done/harness-choice.md, decision 6). Its first turn is that overhead
 // and the prompt at bytes/4.
 const (
 	StandInOverheadTokens = 18000

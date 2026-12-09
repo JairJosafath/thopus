@@ -1,4 +1,4 @@
-// The Unit page's "Start a Benchmark" form, as data (docs/plans/harness-choice.md,
+// The Unit page's "Start a Benchmark" form, as data (docs/plans/done/harness-choice.md,
 // step 11, decision 10): what a person picked and typed, and the Benchmark it
 // POSTs. The form shapes what it sends and judges nothing: the Benchmark's
 // CRD (and ui/server.mjs's allowlist) refuse a bad one, and the page shows

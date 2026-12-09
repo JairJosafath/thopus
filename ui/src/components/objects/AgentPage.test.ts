@@ -1,4 +1,4 @@
-// An Agent's page (docs/plans/harness-choice.md, step 10, #558).
+// An Agent's page (docs/plans/done/harness-choice.md, step 10, #558).
 
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'

@@ -66,7 +66,7 @@ type AgentSpec struct {
 	// the triager reading alone and the roles that give a verdict writing no
 	// file, no web tools, and only the repository's project settings, with no
 	// MCP server). lean is for claude-code and stand-in
-	// (docs/plans/harness-choice.md, decisions 1 to 4).
+	// (docs/plans/done/harness-choice.md, decisions 1 to 4).
 	// +kubebuilder:validation:Enum=default;lean
 	// +kubebuilder:default=default
 	// +optional

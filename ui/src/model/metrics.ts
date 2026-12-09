@@ -46,7 +46,7 @@ export const NOT_RECORDED = 'not recorded'
 /**
  * A configuration's name: "claude-code · opus", "claude-code · default model",
  * and " · lean" after it for an approach other than the default
- * (docs/plans/harness-choice.md, step 10), so a configuration keeps the name it
+ * (docs/plans/done/harness-choice.md, step 10), so a configuration keeps the name it
  * had before approaches. internal/model's ReportConfigKey is the same rule.
  */
 export function configKey(config: RunConfig | undefined): string {

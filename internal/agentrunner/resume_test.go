@@ -29,7 +29,7 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// Step 5 of docs/plans/harness-choice.md (#553): under lean, a fix or
+// Step 5 of docs/plans/done/harness-choice.md (#553): under lean, a fix or
 // send-back session resumes the round's session with only the failure.
 
 // resumingClaude is the stand-in Claude Code in the "fix", "fix-blocked"

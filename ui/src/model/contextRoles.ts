@@ -1,4 +1,4 @@
-// The Work area's "Context per role" (docs/plans/harness-choice.md, step 10,
+// The Work area's "Context per role" (docs/plans/done/harness-choice.md, step 10,
 // decision 7): what each role's first session held before its agent did
 // anything, by role, harness and approach, over the factory's real runs. A
 // Benchmark compares the roles its Tasks run (implement, review, verify); the

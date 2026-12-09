@@ -1,4 +1,4 @@
-// The Work area's "Context per role" (docs/plans/harness-choice.md, step 10):
+// The Work area's "Context per role" (docs/plans/done/harness-choice.md, step 10):
 // the median first turn of each role, harness and approach over the factory's
 // real runs, and about how much of it was the harness's own. A table, so a
 // screen reader reads what a sighted reader sees.

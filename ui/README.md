@@ -251,7 +251,7 @@ it has items, else on the project's _Apps_ (#576; before it, the _Overview_):
 - **Cost & performance**: a sentence (what merged, the median lead time,
   what the agent runs used in tokens and dollars), then how well it works,
   where the time goes across Tasks, what the runs used by harness, model and
-  approach, and _Context per role_ ([docs/plans/harness-choice.md](../docs/plans/harness-choice.md), step 10).
+  approach, and _Context per role_ ([docs/plans/done/harness-choice.md](../docs/plans/done/harness-choice.md), step 10).
 - **About**: the versions running, and links to the running release's design
   and release notes, and to the repository.
 

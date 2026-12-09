@@ -291,7 +291,7 @@ export function contextOverhead(context: TaskRunContext | undefined): number | u
 }
 
 /**
- * A run's context in words (docs/plans/harness-choice.md, decision 6): "first
+ * A run's context in words (docs/plans/done/harness-choice.md, decision 6): "first
  * turn 31,600 tokens, about 29,000 of them the harness's own · 19 tools, 1 MCP
  * server · version 2.1.333". The first turn is measured and the overhead an
  * estimate, so the page says "about". Undefined when the run reported none.

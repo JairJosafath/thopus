@@ -749,7 +749,7 @@ export interface TaskAgentRun {
 
 /**
  * What an agent run's first main session held before its agent did anything
- * (docs/plans/harness-choice.md, decision 6): the first turn is measured, and
+ * (docs/plans/done/harness-choice.md, decision 6): the first turn is measured, and
  * the harness's own share of it, firstTurnTokens less promptBytes/4, an estimate.
  */
 export interface TaskRunContext {
@@ -778,7 +778,7 @@ export const LABEL_ISSUE = 'factory.thopus.io/issue'
 export type SpecApproval = 'Person' | 'Reviewer'
 
 /**
- * A median with its distribution-free 95% interval (docs/plans/harness-choice.md,
+ * A median with its distribution-free 95% interval (docs/plans/done/harness-choice.md,
  * decision 8): below six values (of) the interval is the whole range.
  */
 export interface BenchmarkMedian {
@@ -1025,7 +1025,7 @@ export interface AgentExternal {
   graceMinutes?: number
 }
 
-/** How an Agent's harness is run for its role (docs/plans/harness-choice.md). */
+/** How an Agent's harness is run for its role (docs/plans/done/harness-choice.md). */
 export type AgentApproach = 'default' | 'lean'
 
 export interface Agent extends K8sObject {

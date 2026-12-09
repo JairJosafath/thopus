@@ -28,7 +28,7 @@ import (
 
 // contextFixture is a stream-json run with an init line that names its
 // tools, MCP servers and version, and a subagent with an init line and a
-// turn of its own (docs/plans/harness-choice.md, step 1, #549).
+// turn of its own (docs/plans/done/harness-choice.md, step 1, #549).
 const contextFixture = "testdata/claude-context.jsonl"
 
 func TestClaudeAgentReportsTheContext(t *testing.T) {

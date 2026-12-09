@@ -1,4 +1,4 @@
-// The Work area's "Context per role" (docs/plans/harness-choice.md, step 10, #558).
+// The Work area's "Context per role" (docs/plans/done/harness-choice.md, step 10, #558).
 
 import { describe, expect, it } from 'vitest'
 import { demoStory } from '../demo/fixture'

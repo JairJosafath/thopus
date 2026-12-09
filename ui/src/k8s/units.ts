@@ -4,7 +4,7 @@
 // factory.thopus.io/standard-keep, set when CI runs the full check (spec.checks),
 // approve the version waiting at one of its deploy targets (spec.deploy[i].approved),
 // start a Task from a goal with the Unit's Crew, and start a Benchmark on it
-// (docs/plans/harness-choice.md, step 11). server.mjs passes on
+// (docs/plans/done/harness-choice.md, step 11). server.mjs passes on
 // exactly these requests; the CRDs decide the rest, so a refused write shows
 // the API server's message and nothing here copies their rules.
 

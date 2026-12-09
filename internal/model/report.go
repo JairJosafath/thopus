@@ -318,7 +318,7 @@ const ReportNotRecorded = "not recorded"
 // ReportConfigKey names a harness, model and approach as the UI does:
 // "claude-code · opus", "claude-code · default model" for the harness's own,
 // "claude-code · opus · lean" for an approach other than the default
-// (docs/plans/harness-choice.md, step 10), and ReportNotRecorded without a
+// (docs/plans/done/harness-choice.md, step 10), and ReportNotRecorded without a
 // harness. The default approach, and a run from before approaches, adds
 // nothing, so a configuration keeps the key it had before approaches.
 func ReportConfigKey(harness, model, approach string) string {

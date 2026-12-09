@@ -1,7 +1,7 @@
 // A Benchmark's page's model (docs/plans/done/measure-and-improve.md, step 7):
 // its runs and its rates as words; each variant's minutes, cost and tokens with
 // their intervals, and a table per role of its first turn, overhead and tokens
-// (docs/plans/harness-choice.md, step 10).
+// (docs/plans/done/harness-choice.md, step 10).
 
 import type { Benchmark, BenchmarkMedian, BenchmarkRate, BenchmarkRole, Task } from '../k8s/types'
 import { configKey } from './metrics'
@@ -37,7 +37,7 @@ export function benchmarkRuns(bench: Benchmark, tasks: Task[]): Task[] {
 export const MEDIAN_MIN_RUNS = 6
 
 /**
- * A median with its 95% interval (docs/plans/harness-choice.md, decision 8):
+ * A median with its 95% interval (docs/plans/done/harness-choice.md, decision 8):
  * "31 min (24 to 40, of 6)"; below six values the interval is the whole range,
  * and says so: "31 min (24 to 40, the whole range of 4)". "–" with no value.
  */

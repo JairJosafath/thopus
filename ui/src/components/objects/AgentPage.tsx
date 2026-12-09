@@ -1,4 +1,4 @@
-// An Agent's page (docs/plans/harness-choice.md, step 10): how it runs, its
+// An Agent's page (docs/plans/done/harness-choice.md, step 10): how it runs, its
 // harness, approach and model, its image and limits, and what its runs' first
 // sessions held by role; the Tasks it ran link to their pages. The UI edits
 // no Agent (decision 10): its credentials and image are the cluster's to decide.

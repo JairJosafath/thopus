@@ -56,7 +56,7 @@ func (t *TokenUsage) Add(o TokenUsage) {
 }
 
 // RunContext is what a run's first main session held before the agent did
-// anything, as the harness's own output said (docs/plans/harness-choice.md,
+// anything, as the harness's own output said (docs/plans/done/harness-choice.md,
 // decision 6): the prompt of its first assistant turn, the size of the prompt
 // thopus-agent wrote, and how many tools and MCP servers the harness offered.
 // A run whose agent said none of it has no RunContext, never one of zeros.

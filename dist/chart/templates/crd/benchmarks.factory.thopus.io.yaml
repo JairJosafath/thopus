@@ -458,7 +458,7 @@ spec:
                       items:
                         description: |-
                           BenchmarkRoleStatus is what a variant's agent runs of one role came to
-                          (docs/plans/harness-choice.md, decision 9): the configuration they ran
+                          (docs/plans/done/harness-choice.md, decision 9): the configuration they ran
                           on, read from the runs, and the role's fixed context and tokens.
                         properties:
                           agent:
