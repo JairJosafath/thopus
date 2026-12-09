@@ -78,7 +78,7 @@ none. Only with chat.enabled.
 {{/*
 thopus-chat's --ui-url, the UI's address its posts link each object's page
 under: chat.uiURL, else the UI's own as the default sessionBinaryURL finds it
-(thopus.sessionBinaryURL): behind an Ingress (ui.allowedHosts) its first host
+(thopus.sessionBinaryURL): behind an Ingress (thopus.uiAllowedHosts) its first host
 over ui.sessionBinaryScheme, else the port-forward's localhost and the UI's
 port; with the UI off, none.
 */}}
@@ -90,8 +90,8 @@ port; with the UI off, none.
 {{- end }}
 {{- trimSuffix "/" $url }}
 {{- else if not .Values.ui.enabled }}
-{{- else if .Values.ui.allowedHosts -}}
-{{ .Values.ui.sessionBinaryScheme | default "https" }}://{{ index .Values.ui.allowedHosts 0 }}
+{{- else if include "thopus.uiAllowedHosts" . -}}
+{{ .Values.ui.sessionBinaryScheme | default "https" }}://{{ first (splitList "," (include "thopus.uiAllowedHosts" .)) }}
 {{- else -}}
 http://localhost:{{ .Values.ui.service.port }}
 {{- end }}

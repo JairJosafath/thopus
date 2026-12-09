@@ -24,7 +24,9 @@ line() { grep -n -m1 -- "$1" "$T/log" | cut -d: -f1 | grep . || echo 0; }
 # create and patch read in $T/applied.
 C=$T/cluster
 mkdir -p "$C/objects" "$T/fakes"
-SECRET_VALUE=czNjcjN0LXZhbHVl # base64 of the value no file may hold
+# The value no file may hold, made for this run: what the fake kubectl
+# answers for a Secret's data, were a script to ask for it.
+SECRET_VALUE=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
 cat >"$T/fakes/kubectl" <<FAKE
 #!/usr/bin/env bash
 C=$C

@@ -110,6 +110,7 @@ declare -A readers=(
   [.github/workflows]="test/chart"
   [docs/getting-started.md]="test/chart"
   [docs/getting-started]="test/chart"
+  [deploy/dedicated]="test/chart"
   [hack/seed]="test/chart test/gitea"
   [hack/gitea-local.sh]="test/gitea"
   [hack/drop-kind.sh]="test/chart"

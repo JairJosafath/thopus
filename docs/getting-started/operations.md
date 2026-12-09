@@ -114,7 +114,10 @@ as them, so your cluster's RBAC decides who does what.
    ```
 
    Then put your Ingress in front of Service `thopus-ui`, port 8080, with
-   TLS: the session cookie is `Secure`, so sign-in needs `https`.
+   TLS: the session cookie is `Secure`, so sign-in needs `https`. Or let the
+   chart make it: `ui.ingress.enabled: true` with `ui.ingress.host` (and
+   `className`, `annotations`, `tlsSecretName` as for Gitea's below) in place
+   of `allowedHosts` ([a production install](dedicated.md)).
 
 3. Grant the people. The UI acts as `oidc:` + their verified email and as
    `oidc:` + each of their groups (`usernamePrefix` and `groupsPrefix` change

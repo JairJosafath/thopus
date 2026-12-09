@@ -1,0 +1,62 @@
+# thopus for one team in production: the settings every such install shares
+# (docs/getting-started/dedicated.md). Give it to helm before the customer's
+# file, which holds what this one leaves open:
+#
+#   helm upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus \
+#     --version "$VERSION" -n thopus-system \
+#     -f deploy/dedicated/values.yaml -f customer.yaml
+#
+# It names no cloud and holds no Secret's data: each Secret it names is made in
+# the cluster before the install. The chart's defaults are the quickstart's
+# (one node, Kind, no Ingress); this file changes only what a team in
+# production needs changed.
+
+# The values only the customer's file can give. The chart refuses the install,
+# naming each, while one is empty. A customer whose Git host isn't the chart's
+# Gitea (gitea.enabled: false) gives its own list without the gitea entries.
+requiredValues:
+  - ui.ingress.host
+  - ui.auth.oidc.issuerURL
+  - ui.auth.oidc.clientID
+  - ui.auth.oidc.actionGroups
+  - gitea.externalURL
+  - gitea.persistence.storageClassName
+  - gitea.projects
+  - checkpointStorageClass
+
+# Two operators, one leading and one standing by, on two nodes where there are
+# two: a node's loss leaves one to take the lease within a minute.
+manager:
+  replicas: 2
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/name: thopus
+          control-plane: controller-manager
+
+# The UI behind an Ingress with TLS, its actions on, every write made as the
+# person signed in at the customer's issuer. One replica: a UI pod keeps its
+# sign-ins in its memory, and the chart refuses more with OIDC on.
+ui:
+  ingress:
+    enabled: true
+  actions:
+    enabled: true
+  auth:
+    oidc:
+      # The Secret with the UI client's secret, key client-secret, made before
+      # the install.
+      existingSecret: thopus-ui-oidc
+
+# Gitea behind an Ingress with TLS at gitea.externalURL, its volume on a
+# network StorageClass (the customer's file names it), so a lost node's Gitea
+# starts again on another node with its data.
+gitea:
+  ingress:
+    enabled: true
+  persistence:
+    # Every repository, package, image and CI log of the install.
+    size: 50Gi
