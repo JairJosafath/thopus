@@ -95,6 +95,7 @@ func (g *Git) PullComments(owner, name string, number int) []string {
 func (g *Git) OpenPullRequest(_ context.Context, repo ports.Repository, head, _, title, body string) (ports.PullRequest, error) {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	g.s.wrote(repo.Owner+"/"+repo.Name, "OpenPullRequest")
 	s := g.s.agentState()
 	key := repo.Owner + "/" + repo.Name
 	sha, ok := s.branches[key+"@"+head]
@@ -163,6 +164,7 @@ func (g *Git) MergePullRequest(_ context.Context, repo ports.Repository, number 
 	headSHA, title, message string) error {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	g.s.wrote(repo.Owner+"/"+repo.Name, "MergePullRequest")
 	return g.merge(repo, number, headSHA, title, message, false)
 }
 
@@ -171,6 +173,7 @@ func (g *Git) ForceMergePullRequest(_ context.Context, repo ports.Repository, nu
 	headSHA, title, message string) error {
 	g.s.mu.Lock()
 	defer g.s.mu.Unlock()
+	g.s.wrote(repo.Owner+"/"+repo.Name, "ForceMergePullRequest")
 	return g.merge(repo, number, headSHA, title, message, true)
 }
 
