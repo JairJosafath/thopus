@@ -45,9 +45,6 @@ import (
 	"time"
 )
 
-// sourceName is the sign-in source the test adds and updates on every run.
-const sourceName = "it-sso"
-
 // TestGiteaOIDCSignInIntegration is #613, Gitea's half of single sign-on
 // (docs/plans/hosted-dedicated.md, decision 4), against a fake OpenID
 // Connect issuer on localhost (discovery, keys, token and userinfo
@@ -81,6 +78,10 @@ func TestGiteaOIDCSignInIntegration(t *testing.T) {
 
 	n := time.Now().UnixNano()
 	org := fmt.Sprintf("it-sso-%d", n)
+	// A source of its own: a running Gitea keeps each source's provider by
+	// name until it restarts, so it would not see an update of a source it
+	// already used (in the chart the step runs before Gitea starts).
+	sourceName := fmt.Sprintf("it-sso-%d", n)
 	person := fmt.Sprintf("ada-%d", n)
 	issuer := newFakeIssuer(t, claims{
 		"sub":            person,
