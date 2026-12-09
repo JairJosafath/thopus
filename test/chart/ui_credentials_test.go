@@ -258,11 +258,11 @@ func TestUICredentialsRBACOnAnAPIServer(t *testing.T) {
 		if _, err := secrets.Get(ctx, "claude-credentials", metav1.GetOptions{}); err != nil {
 			t.Errorf("the UI cannot read claude-credentials' metadata: %v", err)
 		}
-		if _, err := cs.CoreV1().Secrets(releaseNS).Create(ctx, empty(releaseNS, "gitea-admin"),
+		if _, err := cs.CoreV1().Secrets(releaseNS).Create(ctx, empty(releaseNS, "webhook-cert"),
 			metav1.CreateOptions{}); err != nil {
 			t.Fatal(err)
 		}
-		_, err := secrets.Get(ctx, "gitea-admin", metav1.GetOptions{})
+		_, err := secrets.Get(ctx, "webhook-cert", metav1.GetOptions{})
 		forbidden(t, "the UI gets a Secret not listed", err)
 		_, err = secrets.Patch(ctx, "claude-credentials", types.MergePatchType, key, metav1.PatchOptions{})
 		forbidden(t, "the UI patches a key as itself", err)
@@ -280,7 +280,7 @@ func TestUICredentialsRBACOnAnAPIServer(t *testing.T) {
 		forbidden(t, "a person reads the key back", err)
 		_, err = secrets.List(ctx, metav1.ListOptions{})
 		forbidden(t, "a person lists the Secrets", err)
-		_, err = secrets.Patch(ctx, "gitea-admin", types.MergePatchType, key, metav1.PatchOptions{})
+		_, err = secrets.Patch(ctx, "webhook-cert", types.MergePatchType, key, metav1.PatchOptions{})
 		forbidden(t, "a person patches a Secret not listed", err)
 		_, err = secrets.Update(ctx, empty(releaseNS, "claude-credentials"), metav1.UpdateOptions{})
 		forbidden(t, "a person updates the whole Secret", err)

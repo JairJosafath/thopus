@@ -289,7 +289,7 @@ describe('the model keys, write-only (#614)', () => {
     for (const [why, res, code] of [
       ['nobody signed in', await set(undefined, 'claude-credentials', value), 401],
       ['another site', await set('alice', 'claude-credentials', value, { origin: 'https://evil.example' }), 403],
-      ['a Secret not listed', await set('alice', 'gitea-admin', value), 404],
+      ['a Secret not listed', await set('alice', 'webhook-cert', value), 404],
       ['not JSON', await set('alice', 'claude-credentials', value, { 'content-type': 'text/plain' }), 415],
       ['more fields', await set('alice', 'claude-credentials', { ...value, stringData: {} }), 400],
       ['a bad key', await set('alice', 'claude-credentials', { key: '../x', value: 'x' }), 422],
