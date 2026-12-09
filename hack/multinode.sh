@@ -14,14 +14,20 @@
 #       taint, so no sandbox or CI job ever runs on Gitea's node.
 #
 #   hack/multinode.sh drain-under-task OUT
-#       Waits for an agent sandbox pod of a Task to run, drains its node
-#       (kubectl drain), waits until the Task says the run was interrupted
+#       Waits for an agent sandbox pod of a Unit's Task to run, drains its
+#       node (kubectl drain), waits until the Task says the run was interrupted
 #       (its Progressing reason Interrupted, or status.reruns or
 #       status.resumes above 0), uncordons the node and writes what happened
 #       to OUT. Exit 1, saying why in OUT, when no sandbox runs within
 #       WAIT_SECONDS (default 1800), a sandbox runs on Gitea's node, or the Task
 #       never says it was interrupted within
-#       INTERRUPT_SECONDS (default 600) of the drain.
+#       INTERRUPT_SECONDS (default 600) of the drain. A Problem's planner
+#       Task (its sandbox names the Problem, not a Unit) ends in seconds and
+#       is never interrupted, so it is not the one (#538). The drain leaves
+#       the CI runner pods be: an ended one is kept by the pool's record
+#       finalizer (#1697) for longer than the drain waits, and the cordon keeps
+#       new ones off the node. A drain that fails is in OUT; the Task's word
+#       decides.
 #
 #   hack/multinode.sh placement
 #       One line per agent sandbox and CI runner pod of every namespace: its
@@ -85,7 +91,7 @@ drain_under_task() {
   : >"$out"
   say() { echo "$*" | tee -a "$out"; }
   for i in $(seq 1 "$(polls "$WAIT_SECONDS")"); do
-    read -r pod node task < <(k get pods -A -l factory.thopus.io/agent-sandbox=true \
+    read -r pod node task < <(k get pods -A -l factory.thopus.io/agent-sandbox=true,factory.thopus.io/unit \
       --field-selector=status.phase=Running \
       -o jsonpath='{range .items[*]}{.metadata.name} {.spec.nodeName} {.metadata.namespace}/{.metadata.labels.factory\.thopus\.io/task}{"\n"}{end}' \
       2>/dev/null | awk '$3 !~ /\/$/' | head -1) || true
@@ -107,7 +113,8 @@ drain_under_task() {
   # (drained is global: the trap runs after the function's locals are gone.)
   drained=$node
   trap 'k uncordon "$drained" >/dev/null 2>&1 || true' EXIT
-  k drain "$node" --ignore-daemonsets --delete-emptydir-data --force --timeout=5m 2>&1 | tail -20 | tee -a "$out"
+  k drain "$node" --ignore-daemonsets --delete-emptydir-data --force --timeout=5m \
+    --pod-selector='factory.thopus.io/ci-runner!=true' 2>&1 | tail -20 | tee -a "$out" || true
   for i in $(seq 1 "$(polls "$INTERRUPT_SECONDS")"); do
     state=$(k -n "$ns" get tasks.factory.thopus.io "$name" -o json 2>/dev/null | jq -r '[(.status.reruns // 0),
       (.status.resumes // 0), ([.status.conditions[]? | select(.type == "Progressing") | .reason][0] // "-")] | join(" ")' ||

@@ -30,7 +30,8 @@ import (
 )
 
 // FakeAgent stands in for a real agent in tests and demos. Implementing, it adds
-// a line to STAND-IN.md; reviewing, it approves, or first asks for changes, and
+// a line to STAND-IN.md, in the Unit's folder of a shared repository (#538);
+// reviewing, it approves, or first asks for changes, and
 // may file a follow-up; verifying, it reads STAND-IN.md and judges from it and
 // the issue's text (model.StandInVerify); planning, it plans from the catalog
 // alone (model.StandInPlan); triaging, it decides from the issue's text
@@ -54,6 +55,16 @@ type FakeAgent struct {
 	Open bool
 	// Criteria are a judge run's criteria: the stand-in judge passes each.
 	Criteria []string
+	// UnitPath is the folder of the Unit's code in a repository Units share
+	// (THOPUS_UNIT_PATH), empty at a repository's root. STAND-IN.md is there:
+	// the fence refuses a change outside it (#538).
+	UnitPath string
+}
+
+// standInFile is the stand-in's file in the checkout dir: STAND-IN.md in the
+// Unit's folder, or at the root for a Unit with a repository of its own.
+func (a FakeAgent) standInFile(dir string) string {
+	return filepath.Join(dir, filepath.FromSlash(a.UnitPath), "STAND-IN.md")
 }
 
 // standInRisk in an issue's text has the stand-in reviewer call its change
@@ -133,7 +144,11 @@ func (a FakeAgent) Run(_ context.Context, dir, _ string) (string, error) {
 	if a.Spec != "" {
 		return a.writeSpec(dir)
 	}
-	f, err := os.OpenFile(filepath.Join(dir, "STAND-IN.md"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) //nolint:gosec // in the checkout
+	file := a.standInFile(dir)
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil { //nolint:gosec // in the checkout
+		return "", err
+	}
+	f, err := os.OpenFile(file, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) //nolint:gosec // in the checkout
 	if err != nil {
 		return "", err
 	}
@@ -147,7 +162,7 @@ func (a FakeAgent) Run(_ context.Context, dir, _ string) (string, error) {
 // verify reads STAND-IN.md, as the stand-in's way to run the change, and
 // reports model.StandInVerify's verdict on it.
 func (a FakeAgent) verify(dir string) (string, error) {
-	data, err := os.ReadFile(filepath.Join(dir, "STAND-IN.md")) //nolint:gosec // in the checkout
+	data, err := os.ReadFile(a.standInFile(dir)) //nolint:gosec // in the checkout
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return "", err
 	}

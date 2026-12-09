@@ -27,6 +27,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -2266,6 +2267,43 @@ func TestRunImplementKeepsToTheUnitsFolder270(t *testing.T) {
 			t.Error("the change is missing from the task branch")
 		}
 	})
+}
+
+// #538: the stand-in, as the stand-in harness makes it, writes STAND-IN.md
+// in its Unit's folder of a shared repository, so the fence takes its
+// change. v0.33.0's wrote it at the root, and Verify Release's Problem
+// without a token (stand-in-demo, in its folder since #500) failed its
+// first Task as Out of scope two rounds in a row. Its verifier reads the file
+// from the folder too.
+func TestStandInKeepsToTheUnitsFolder538(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	url := standardRepo(t)
+	job := standardJob(t, url)
+	job.UnitPath = "stand-in-demo"
+	agentOf := func(job Job) Agent {
+		return standIn.Agent(job, func(string) string { return "" }, "")
+	}
+	for round := 1; round <= 2; round++ {
+		job.Round = round
+		if got := Run(ctx, job, agentOf(job), t.TempDir()); got.Error != "" || got.Commit == "" {
+			t.Fatalf("round %d: Run() = %+v", round, got)
+		}
+	}
+	dir := cloneTask(t, url)
+	want := "Round 1 of the stand-in agent.\nRound 2 of the stand-in agent.\n"
+	if got := fileIn(t, dir, "stand-in-demo/STAND-IN.md"); got != want {
+		t.Errorf("stand-in-demo/STAND-IN.md = %q, want %q", got, want)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "STAND-IN.md")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("STAND-IN.md at the root: %v, want none", err)
+	}
+	verifier := job
+	verifier.Role = RoleVerify
+	out, err := agentOf(verifier).Run(ctx, dir, "")
+	if err != nil || !strings.Contains(out, "Round 2 of the stand-in agent") {
+		t.Errorf("verify = %q, %v; want it to read the folder's STAND-IN.md", out, err)
+	}
 }
 
 // #503: a Unit moving between folders of its repository may take its code

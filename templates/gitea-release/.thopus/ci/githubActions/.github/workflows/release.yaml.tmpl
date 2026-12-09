@@ -13,7 +13,7 @@
   and its upload address in $upload. */ -}}
 {{- define "release" }}
           auth="Authorization: Bearer $TOKEN"
-          release=$(curl -sf -H "$auth" "$API/releases/tags/$TAG" || true)
+          release=$(curl -sf -H "$auth" "$API/releases/tags/$(jq -rn --arg t "$TAG" '$t | @uri')" || true)
           if [ -z "$release" ]; then
             release=$(curl -sS --fail-with-body -X POST -H "$auth" -H "Content-Type: application/json" \
               -d "{\"tag_name\": \"$TAG\", \"name\": \"$TAG\"}" "$API/releases")
@@ -42,11 +42,22 @@
 {{- else if $image }}
 # The deployer copies the image, by digest, from there to the cloud.
 {{- end }}
+{{- if not $image }}
+#
+# In a repository Units share (#270), a tag <folder>/v1.2.3 releases the Unit
+# in that folder: make dist runs there with VERSION v1.2.3, as the root's
+# GNUmakefile runs the Standard's Makefile in each Unit's folder, and the
+# files of <folder>/dist/ go on the release of <folder>/v1.2.3 (#538).
+{{- end }}
 name: release
 
 on:
   push:
+{{- if $image }}
     tags: ["v*"]
+{{- else }}
+    tags: ["v*", "**/v*"]
+{{- end }}
 
 # The jobs create the tag's release and attach files to it, and read the
 # packages the repository may read.
@@ -244,7 +255,10 @@ jobs:
           image="$registry/$repository@$DIGEST"
           make dist VERSION="$TAG" IMG="$image"
 {{- else }}
-          make dist VERSION="$TAG"
+          case $TAG in
+            */*) make -C "${TAG%/*}" -f "$PWD/Makefile" dist VERSION="${TAG##*/}" ;;
+            *) make dist VERSION="$TAG" ;;
+          esac
 {{- end }}
       # The release's upload address comes with it, so the same steps work on
       # github.com and on an Enterprise Server.
@@ -252,8 +266,10 @@ jobs:
         run: |
           # A dotfile, such as the .gitignore that keeps dist/ out of git, is
           # not a release file.
-          files=$(find dist -maxdepth 1 -type f ! -name '.*' | sort)
-          test -n "$files" || { echo "make dist wrote no files into dist/" >&2; exit 1; }
+          dist=dist
+          case $TAG in */*) dist=${TAG%/*}/dist ;; esac
+          files=$(find "$dist" -maxdepth 1 -type f ! -name '.*' | sort)
+          test -n "$files" || { echo "make dist wrote no files into $dist/" >&2; exit 1; }
 {{- template "release" }}
           for file in $files; do
             name=$(basename "$file")

@@ -27,7 +27,9 @@ The stand-in implements and reviews the issue, and once it is merged the
 Crew releases the app as in [Release a Problem's app](problems.md#release-a-problems-app): it files "Prepare
 v0.1.0", the stand-in does that too, the Crew tags `v0.1.0`, and the release
 run puts the binaries and `SHA256SUMS` on the Gitea release of
-`webshop/stand-in-demo`. That takes about half an hour. The factory's
+`webshop/stand-in-demo`. The Unit lives in the folder `stand-in-demo/` of
+that repository, as each Unit of a Problem does, so the tag on Gitea is
+`stand-in-demo/v0.1.0`. That takes about half an hour. The factory's
 *Verify Release* run checks it does for every minor release on its own, and
 for a patch when a human dispatches it:
 

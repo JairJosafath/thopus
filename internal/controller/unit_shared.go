@@ -434,6 +434,13 @@ func (u unitView) CreateTag(ctx context.Context, repo ports.Repository, tag, com
 	return u.Provider.CreateTag(ctx, repo, u.own(tag), commit, message)
 }
 
+// TagRuns are the runs the push of the Unit's tag started: a Crew's last
+// release names v1.2.0 as the Unit sees it, and CI ran on <path>/v1.2.0
+// (#538: the Crew of a Unit in a folder found no run of its release).
+func (u unitView) TagRuns(ctx context.Context, repo ports.Repository, tag, commit string) ([]ports.WorkflowRun, error) {
+	return u.Provider.TagRuns(ctx, repo, u.own(tag), commit)
+}
+
 func (u unitView) GetRelease(ctx context.Context, repo ports.Repository, tag string) (*ports.Release, error) {
 	release, err := u.Provider.GetRelease(ctx, repo, u.own(tag))
 	if release != nil {
