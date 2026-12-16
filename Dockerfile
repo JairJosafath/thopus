@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Build the manager, model-proxy and thopus-chat binaries
-# Override BASE_IMAGE to build from another registry, e.g. docker.io/library/golang:1.26.11@sha256:...
-ARG BASE_IMAGE=golang:1.26.11@sha256:957952ae74dc010608717144399a59a2c6e82ea03d63be1c7ff6577c5a135f93
+# Override BASE_IMAGE to build from another registry, e.g. docker.io/library/golang:1.26.12@sha256:...
+ARG BASE_IMAGE=golang:1.26.12@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f
 FROM ${BASE_IMAGE} AS builder
 ARG TARGETOS
 ARG TARGETARCH
