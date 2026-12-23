@@ -6,12 +6,48 @@ pages:
     menu: Quickstart
     description: The whole loop on your own machine with one command, with a scripted stand-in for the agents and no token.
     type: tutorial
-  - source: docs/getting-started/first-app.md
-    menu: Your first app
-    description: A small Go command-line program, described as a Problem and a Unit and built by a Crew of Claude Code agents.
+  - source: docs/getting-started/ai-agent.md
+    menu: Set up with an AI agent
+    description: Paste a prompt, and your own coding agent checks the machine, shows its plan and does the setup.
     type: tutorial
   - source: docs/getting-started/problems.md
     menu: Your first Problem
     description: Say what the app should do, and let a planner propose its Units and the first issues.
     slug: first-problem
     type: tutorial
+  - source: docs/getting-started/first-app.md
+    menu: Your first app, by hand
+    description: A small Go command-line program, described as a Problem and a Unit and built by a Crew of Claude Code agents.
+    type: tutorial
+  - group: Go further
+    description: One task each, for the Problem and the Crew you now have.
+    pages:
+      - source: docs/getting-started/steer.md
+        menu: Steer what gets built
+        description: Ask for changes in plain words, answer what waits for you, and set how much a Problem does alone.
+        type: how-to
+      - source: docs/getting-started/approvals.md
+        menu: Approve changes yourself
+        description: Let a Crew merge what you are sure of, and hold the rest until you approve it.
+        type: how-to
+      - source: docs/getting-started/schedules.md
+        menu: Work on a timer
+        type: how-to
+      - source: docs/getting-started/checks.md
+        menu: When CI runs the full check
+        type: how-to
+      - source: docs/getting-started/releases.md
+        menu: Release an app
+        description: Turn releases on, publish them to GitHub, and choose how often they go out.
+        type: how-to
+      - source: docs/getting-started/requests.md
+        menu: Requests from GitHub issues
+        type: how-to
+      - source: docs/getting-started/webshop.md
+        menu: The webshop example
+        description: A shop with four Units that use each other, from a description in plain words.
+        type: tutorial
+  - source: docs/getting-started/agent-setup.md
+    menu: Instructions for AI agents
+    description: What the prompt of "Set up with an AI agent" makes an agent do, step by step.
+    type: how-to
