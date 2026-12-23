@@ -18,7 +18,8 @@ in the cloud on a timer, then a full loop".
 
 thopus runs that loop, and one stage before it: it builds the repositories
 themselves from a model of the software and pinned templates, and keeps them
-current. [README.md](../README.md#how-it-works) draws the loop,
+current. [What is thopus](concepts/what-is-thopus.md) explains it from the
+start, [README.md](../README.md#how-it-works) draws the loop, and
 [design.md](design.md) is the specification.
 
 ## The short answer
