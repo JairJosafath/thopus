@@ -85,7 +85,7 @@ const ALARMED_METRICS: Readonly<Record<string, readonly string[]>> = {
     'TargetResponseTime',
   ],
   'AWS::ElasticLoadBalancingV2::TargetGroup': ['UnHealthyHostCount'],
-  // Unit Insights counts the running tasks.
+  // Container Insights counts the running tasks.
   'AWS::ECS::Service': ['CPUUtilization', 'MemoryUtilization', 'RunningTaskCount'],
   // The group's CPU, and its instances in service against its minimum.
   'AWS::AutoScaling::AutoScalingGroup': ['CPUUtilization', 'GroupInServiceInstances'],

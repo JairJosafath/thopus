@@ -33,9 +33,9 @@ _Run and monitor the system, and improve it in small, reversible changes._
   lints every change; nothing here deploys.
 - Observe: structured JSON logs with the request id, a log group per
   container, the load balancer's access logs and the VPC's flow log, each
-  kept for a set time, and Unit Insights on the cluster.
+  kept for a set time, and Container Insights on the cluster.
   - `AwsSolutions-ECS7`: every container logs.
-  - `AwsSolutions-ECS4`: the cluster has Unit Insights.
+  - `AwsSolutions-ECS4`: the cluster has Container Insights.
   - `AwsSolutions-ELB2`: the load balancer has access logs.
   - `AwsSolutions-VPC7`: the VPC has a flow log.
   - `infra/standard.test.ts` checks that every log group has a retention.
@@ -600,12 +600,12 @@ _Run and monitor the system, and improve it in small, reversible changes._
   lints every change for both tiers; nothing here deploys.
 - Observe (OPS08, REL06): structured JSON logs with the request id, a log
   group per container, the load balancer's access logs and the VPC's flow
-  log, each kept for the tier's time, and Unit Insights on the
+  log, each kept for the tier's time, and Container Insights on the
   cluster. In production, OpenTelemetry traces of every request but the
   health checks, through the AWS Distro for OpenTelemetry collector beside
   the app, in X-Ray.
   - `AwsSolutions-ECS7`: every container logs.
-  - `AwsSolutions-ECS4`: the cluster has Unit Insights.
+  - `AwsSolutions-ECS4`: the cluster has Container Insights.
   - `AwsSolutions-ELB2`: the load balancer has access logs.
   - `AwsSolutions-VPC7`: the VPC has a flow log.
   - `infra/standard.test.ts` checks that every log group keeps the tier's
