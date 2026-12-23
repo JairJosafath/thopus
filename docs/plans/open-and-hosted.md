@@ -152,9 +152,9 @@ this table holds what this plan needs from it.
 | 1. This plan, and the note on the launch plan's decision 8 | | merged |
 | 2. The rename to thopus, plan [rename-thopus.md](done/rename-thopus.md), #394: **done**, all eight steps (#405, #434 to #437 and #438; the owner's step 8, #402, moved the running factory); #394 and #402 are closed | the owner's steps 1 and 2: the domain the API group goes under, and where the repository lives | see *The rename* below |
 | 3. The ontology engine, plan [ontology.md](done/ontology.md) | step 2 | the C4 kinds are gone from main, the webshop, the reference app, is built through the engine, and several units of one system can share a repository (#270, below) |
-| 4. A first run in five minutes, plan [first-run.md](first-run.md), #610: **done**, the stand-in's idea merged in 3m53s on GitHub's hosted runner (#621); the run on a person's machine stays #365 | step 3; the launch plan's steps for the owner that a stranger's install waits on (the release tag, the public packages) | one command on a machine with Docker that never ran thopus ends, within five minutes, in a running thopus that has taken an idea to a merged change on the stand-in agent, with no key; the same command with a model key does it with a real agent. It takes over what is open of #53, whose ten minutes it replaces; see below |
+| 4. A first run in five minutes, plan [first-run.md](done/first-run.md), #610: **done**, the stand-in's idea merged in 3m53s on GitHub's hosted runner (#621); the run on a person's machine stays #365 | step 3; the launch plan's steps for the owner that a stranger's install waits on (the release tag, the public packages) | one command on a machine with Docker that never ran thopus ends, within five minutes, in a running thopus that has taken an idea to a merged change on the stand-in agent, with no key; the same command with a model key does it with a real agent. It takes over what is open of #53, whose ten minutes it replaces; see below |
 | 5. What is open and what is paid, written down | step 2 | README and GOVERNANCE.md say decisions 1 and 2 in a few lines, and `TRADEMARK.md` says who may use the name thopus for what; an owner's session writes them (licensing, trade marks and governance are reserved) |
-| 6. A cluster for one customer, plan [hosted-dedicated.md](hosted-dedicated.md), #611 to #617 | steps 3 and 4; the owner's steps 1 to 3 | one command and a values file make a customer's install; an upgrade, a backup and a restore are written procedures; single sign-on works with the customer's provider; what one customer costs a month is measured |
+| 6. A cluster for one customer, plan [hosted-dedicated.md](hosted-dedicated.md), #611 to #617: the agents' seven steps are **done** and their issues closed (2026-12-09); open: the plan's *For the owner*, the first install, the measured month, the restore drill and the customer's sign-in among it | steps 3 and 4; the owner's steps 1 to 3 | one command and a values file make a customer's install; an upgrade, a backup and a restore are written procedures; single sign-on works with the customer's provider; what one customer costs a month is measured |
 | 7. The launch | steps 4 and 5 | the comparison rechecked, a recorded run of an idea becoming an application, a public page that names the hosted offer and takes a request for it (the price joins it when step 6 has measured the cost), the posts out |
 | 8. The shared service, its own plan | step 6 has a paying customer | that plan's |
 
@@ -185,11 +185,11 @@ for is kept here so the steps' plans start from it.
   `docs/chat-slack.md`, as the guide had no chat section of its own), with
   `hack/release.sh` checking and bumping the `VERSION` of every page that
   sets one (`hack/release_test.sh`, `test/chart/guide_version_test.go`).
-  Open, and step 4's to finish: *Verify Release* running the script for
-  each minor; the time from the command to the UI measured on a hosted
-  runner and stated in README; the script working on Linux, macOS and WSL with 8 GiB free,
-  and the second command that swaps the stand-in for a real agent. The
-  run on a real machine stays a person's check, #365.
+  Done with step 4 (2026-12-09, [first-run.md](done/first-run.md)):
+  *Verify Release* runs the script for each release it checks, the time to
+  a merged change is measured on a hosted runner and stated in README, and
+  `--key` swaps the stand-in for a real agent. Open: the run on Linux,
+  macOS and WSL with 8 GiB free, a person's check, #365.
 
 ### The rename
 

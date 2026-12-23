@@ -4,6 +4,12 @@ Step 6 of [open-and-hosted.md](open-and-hosted.md), the roadmap. Written
 2026-12-09 from main at 9b2ad09. Issues: one per agent step below, #611 to
 #617.
 
+**Status: the agents' steps are done (2026-12-09); the owner's are open.**
+Steps 1 to 7 are merged and #611 to #617 are closed. What is left is
+[For the owner](#for-the-owner), below: it needs accounts, money, a
+signature or a cluster, so the plan stays here, not in `docs/plans/done/`,
+until the owner's steps 1 to 5 are done for one customer.
+
 ## Goal
 
 The owner sells thopus run for one customer on a cluster of its own. The
@@ -516,8 +522,8 @@ step needs a cluster or an account; the tiers are those of
      example prices, an estimate. The owner can run it on a customer's
      cluster with no change.
 
-Steps 1, 3, 4, 5 and 7 can start at once. Step 2 waits for step 1, and
-step 6 for steps 2 and 5.
+All seven are merged. The order was: steps 1, 3, 4, 5 and 7 at once, step 2
+after step 1, and step 6 after steps 2 and 5.
 
 ## For the owner
 
