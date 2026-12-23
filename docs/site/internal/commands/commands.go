@@ -62,7 +62,8 @@ var all = []command{
 	},
 	{
 		name: "thopus-session", source: "cmd/thopus-session",
-		about: "`run` and `start` are for a devcontainer. `adopt` and `report` run wherever you are.\n" +
+		about: "`run` and `start` are for a devcontainer. `adopt` and `report` run wherever you are:\n" +
+			"[Adopt a repository](../../adopt.md) and [See what the install costs](../../operate/cost.md) use them.\n" +
 			"`THOPUS_SESSION_ACTOR` and `THOPUS_SESSION_SUMMARY` in the environment are the defaults of\n" +
 			"`-actor` and `-summary`.",
 		parts: []part{
@@ -75,7 +76,7 @@ var all = []command{
 		name: "thopus-env", source: "cmd/thopus-env",
 		about: "Runs in an agent's sandbox, which has it on its path, and in the test environment that the run\n" +
 			"leased. `run` and `test` are for the agent; the factory itself calls `serve` and `install`. For how\n" +
-			"to give a project an environment, see\n[Harnesses, models and machines](../../getting-started/agents.md).\n\n" +
+			"to give a project an environment, see\n[Give agents a browser, a GPU, a Mac or a phone](../../guides/test-environments.md).\n\n" +
 			"The environment has what each needs, and the factory sets it:\n\n" +
 			"- `run` and `test`: `THOPUS_ENV_<NAME>_URL` and `THOPUS_ENV_<NAME>_TOKEN`, and\n" +
 			"  `THOPUS_ENV_<NAME>_CA` for an environment over public HTTPS\n" +
@@ -98,7 +99,7 @@ var all = []command{
 	},
 	{
 		name: "quickstart.sh", source: "hack/quickstart.sh",
-		about: "The script behind the [quickstart](../../getting-started/quickstart.md). This is what\n`--help` prints. [The script](../../../hack/quickstart.sh) has the versions it downloads.",
+		about: "The script behind the [quickstart](../../getting-started/quickstart.md). This is what\n`--help` prints. On a cluster of your own, [install with Helm](../../getting-started.md) instead.\n[The script](../../../hack/quickstart.sh) has the versions it downloads.",
 	},
 }
 

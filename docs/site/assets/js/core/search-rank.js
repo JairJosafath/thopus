@@ -1,16 +1,19 @@
 // Puts the page a reader most likely wants first. The theme ranks by how often
 // a page has the words, and a reference has them all, many times. Here a page
 // whose title is the query comes first, then the pages with every word of it
-// in the title, in a heading, and in one passage. The reference comes after
-// every guide that has the words, the page called by them first: a guide says
-// "framework" to teach it, the reference to list its fields. A name that is
+// in the title, in a heading, and in one passage; of two such pages the one
+// with a word of the query in its title comes first. The reference section comes
+// after every guide that has the words, the page called by them first: a guide
+// says "framework" to teach it, the reference to list its fields. Two words or
+// more that are all in the title of a reference page (helm values) ask for that
+// page, so it comes after the guides called by them only. A name that is
 // written as only a field, a value or a flag is (spec.budgetUSD, budgetUSD,
 // --max-agents) finds its place in the reference before all else. What is
 // written for contributors counts by its title or else comes last.
 document.addEventListener('DOMContentLoaded', () => {
   const engine = window.hextraSearch;
   if (!engine) return;
-  const reference = new Set({{ apply (where site.Pages "Params.diataxis" "reference" | union (where site.Pages "Section" "reference")) "partial" "address.html" "." | jsonify }});
+  const reference = new Set({{ apply (where site.Pages "Section" "reference") "partial" "address.html" "." | jsonify }});
   const contribute = new Set({{ apply (where site.Pages "Section" "contribute") "partial" "address.html" "." | jsonify }});
   const words = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
@@ -27,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (reference.has(route)) {
       if (name && matches.some((m) => same(words(m.title).slice(-query.length), query))) return 0;
       if (name && matches.some((m) => words(m.content).join(' ').includes(query.join(' ')))) return 0.5;
+      if (query.length > 1 && has(title)) return 3;
       if (called) return 7;
       return has(title) ? 8 : passage ? 9 : 11;
     }
@@ -35,7 +39,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (has(title)) return contributes ? 3 : 2;
     if (!passage) return 11;
     if (contributes) return 10;
-    return matches.some((m) => has(`${title} ${m.title}`)) ? 4 : 5;
+    const named = words(title).some((w) => query.includes(w)) ? 0 : 0.5;
+    return (matches.some((m) => has(`${title} ${m.title}`)) ? 4 : 5) + named;
   }
 
   const most = 20;

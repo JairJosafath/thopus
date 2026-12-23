@@ -1,10 +1,6 @@
 title: Concepts
 description: What thopus is made of, and why it is made that way.
 pages:
-  - source: docs/concepts/what-is-thopus.md
-    menu: What is thopus
-    description: The loop from a wish to running software, who it is for, and what it is not.
-    type: explanation
   - source: docs/concepts/model.md
     menu: The model
     description: Projects, Problems, Units and the catalog, and which object owns which.

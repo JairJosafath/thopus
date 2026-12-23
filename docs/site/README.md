@@ -56,6 +56,10 @@ section can have a `slug` too. `description` replaces the first paragraph where
 the site lists the page. An address is a promise: once a release has published
 it, keep it.
 
+A release raises the line `VERSION=X.Y.Z` in docs/getting-started.md and in the
+pages directly in docs/getting-started/, and nowhere else. On any other page
+don't write a release number: look it up, as docs/install/upgrade.md does.
+
 A guide under `docs/` that no file lists fails the check, so none is
 forgotten. One that isn't for readers of the site goes under `unlisted` in
 `site.yaml`.

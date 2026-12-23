@@ -14,7 +14,7 @@ pages:
     description: Reach the chart's Gitea from outside the cluster, and replace its password and token.
     type: how-to
   - source: docs/operate/backup.md
-    menu: Back up and restore
+    menu: Backup and restore
     description: Copy an install while it runs, and bring it back on a new cluster.
     type: how-to
   - source: docs/operate/node-loss.md

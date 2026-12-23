@@ -2,7 +2,8 @@
 
 <!-- Made from what the command prints: change it there, then run `go run . commands` in docs/site. -->
 
-`run` and `start` are for a devcontainer. `adopt` and `report` run wherever you are.
+`run` and `start` are for a devcontainer. `adopt` and `report` run wherever you are:
+[Adopt a repository](../../adopt.md) and [See what the install costs](../../operate/cost.md) use them.
 `THOPUS_SESSION_ACTOR` and `THOPUS_SESSION_SUMMARY` in the environment are the defaults of
 `-actor` and `-summary`.
 

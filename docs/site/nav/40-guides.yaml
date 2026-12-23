@@ -1,6 +1,22 @@
 title: Guides
 description: One task each, for a factory that runs.
 pages:
+  - group: Steer the work
+    pages:
+      - source: docs/getting-started/steer.md
+        menu: Steer what gets built
+        description: Ask for changes in plain words, answer what waits for you, and set how much a Problem does alone.
+        type: how-to
+      - source: docs/getting-started/approvals.md
+        menu: Approve changes yourself
+        description: Let a Crew merge what you are sure of, and hold the rest until you approve it.
+        type: how-to
+      - source: docs/getting-started/schedules.md
+        menu: Work on a timer
+        type: how-to
+      - source: docs/getting-started/checks.md
+        menu: When CI runs the full check
+        type: how-to
   - group: Build
     pages:
       - source: docs/guides/ui.md
@@ -16,6 +32,10 @@ pages:
         type: how-to
   - group: Agents and models
     pages:
+      - source: docs/getting-started/agents.md
+        menu: Overview
+        description: Which guide has what, for models, harnesses and machines.
+        type: how-to
       - source: docs/guides/models.md
         menu: Models and providers
         description: Give an Agent another Claude model, OpenAI's Codex or a model you host, and say where the keys are.
@@ -31,10 +51,6 @@ pages:
       - source: docs/external-agents.md
         menu: Agents outside the cluster
         type: how-to
-      - source: docs/getting-started/agents.md
-        menu: All ways to change an Agent
-        description: Which guide has what, for models, harnesses and machines.
-        type: how-to
   - group: Connect
     pages:
       - source: docs/github.md
@@ -44,6 +60,9 @@ pages:
       - source: docs/guides/gitlab.md
         menu: GitLab
         description: Keep the factory's repositories in a GitLab group, or publish releases to a GitLab project.
+        type: how-to
+      - source: docs/getting-started/requests.md
+        menu: Requests from GitHub issues
         type: how-to
       - source: docs/requests-linear.md
         menu: Requests from Linear
@@ -61,6 +80,10 @@ pages:
         type: how-to
   - group: Ship
     pages:
+      - source: docs/getting-started/releases.md
+        menu: Release an app
+        description: Turn releases on, publish them to GitHub, and choose how often they go out.
+        type: how-to
       - source: docs/getting-started/deploys.md
         menu: Releases and deploys
         type: how-to

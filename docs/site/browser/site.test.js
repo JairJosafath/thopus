@@ -183,9 +183,10 @@ test('search puts the page a reader wants first', async (t) => {
   const page = await open(t, 'next/');
   const wrong = [];
   for (const [query, want] of Object.entries({
-    install: 'install/', quickstart: 'get-started/quickstart/', 'api key': 'get-started/quickstart/', problem: 'get-started/first-problem/',
-    'github app': 'guides/github/', slack: 'guides/chat-slack/', codex: 'guides/agents/', template: 'guides/template-authoring/',
-    backup: 'operate/operations/', upgrade: 'operate/operations/', monitoring: 'operate/monitoring/', imagepullbackoff: 'help/troubleshooting/',
+    install: 'install/', quickstart: 'get-started/quickstart/', 'api key': 'install/credentials/', problem: 'get-started/first-problem/',
+    'github app': 'guides/github/', slack: 'guides/chat-slack/', codex: 'guides/models/', template: 'guides/template-authoring/',
+    backup: 'operate/backup/', upgrade: 'install/upgrade/', monitoring: 'operate/monitoring/', imagepullbackoff: 'help/troubleshooting/',
+    requirements: 'install/requirements/', glossary: 'concepts/glossary/', faq: 'help/faq/', 'helm values': 'reference/values/',
   })) {
     const [first] = await search(page, query);
     if (!first.startsWith(`${new URL(base).pathname}next/${want}`)) wrong.push(`${query}: ${first}`);

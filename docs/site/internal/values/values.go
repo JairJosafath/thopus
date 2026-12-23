@@ -67,7 +67,7 @@ func (Generator) Pages(v generate.Version) ([]generate.Page, error) {
 		return nil, fmt.Errorf("%s: %w", File, err)
 	}
 	return []generate.Page{{
-		Slug: "values", Title: "Chart values", Source: File, StandsFor: []string{File},
+		Slug: "values", Title: "Helm chart values", Source: File, StandsFor: []string{File},
 		Description: "Every value of the Helm chart, with its default and what it does.",
 		Body:        write(all, &prose.Writer{Files: v.Files, Dir: path.Dir(File), Names: names(all), Breaks: true}),
 	}}, nil

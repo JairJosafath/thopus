@@ -184,7 +184,7 @@ func (w *writer) f(format string, args ...any) { fmt.Fprintf(&w.b, format, args.
 
 func (w *writer) kind(crd *CRD, example *example) {
 	names, newest := crd.Spec.Names, crd.newest()
-	w.f("%s\n\n| | |\n| --- | --- |\n", w.text.Markdown(newest.Schema.Root.Description))
+	w.f("%s\n\n| Property | Value |\n| --- | --- |\n", w.text.Markdown(newest.Schema.Root.Description))
 	w.f("| apiVersion | `%s/%s` |\n| kind | `%s` |\n", crd.Spec.Group, newest.Name, names.Kind)
 	w.f("| Scope | %s |\n", crd.Spec.Scope)
 	w.f("| For kubectl | `%s`", names.Plural)

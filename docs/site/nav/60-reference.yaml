@@ -1,12 +1,20 @@
 title: Reference
 description: Facts to look up.
 pages:
+  - generated: values
+  - source: docs/templates.md
+    menu: Templates
+    description: "What each template gives an app: its tests, checks, logging and sign-in, and what it pairs with."
+    type: reference
+  - source: docs/reference/compatibility.md
+    menu: Compatibility
+    description: The Kubernetes and API versions, and how long each is supported.
+    type: reference
   - group: Custom resources
     slug: resources
     description: Every kind, with each field and rule.
     pages:
       - generated: resources
-  - generated: values
   - group: Commands
     slug: commands
     description: What each command prints for its options.
@@ -31,11 +39,3 @@ pages:
         menu: quickstart.sh
         description: The quickstart script's options and variables.
         type: reference
-  - source: docs/templates.md
-    menu: Templates
-    description: Every template at its version, and which promises it keeps.
-    type: reference
-  - source: docs/reference/compatibility.md
-    menu: Compatibility
-    description: The Kubernetes and API versions, and how long each is supported.
-    type: reference

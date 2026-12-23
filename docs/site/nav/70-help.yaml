@@ -6,7 +6,7 @@ pages:
     description: Find what you see, and what to do about it.
     type: how-to
   - source: docs/help/faq.md
-    menu: Questions and answers
+    menu: FAQ
     description: Short answers to what people ask before and after they install.
     type: reference
   - source: docs/help/support.md

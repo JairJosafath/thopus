@@ -5,7 +5,7 @@
 Runs in an agent's sandbox, which has it on its path, and in the test environment that the run
 leased. `run` and `test` are for the agent; the factory itself calls `serve` and `install`. For how
 to give a project an environment, see
-[Harnesses, models and machines](../../getting-started/agents.md).
+[Give agents a browser, a GPU, a Mac or a phone](../../guides/test-environments.md).
 
 The environment has what each needs, and the factory sets it:
 
