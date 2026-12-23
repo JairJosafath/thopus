@@ -218,8 +218,8 @@ and `docs/getting-started.md` with its pages under `docs/getting-started/`
 (`test/chart`), every Dockerfile and
 `.dockerignore` (`cmd`), every Go file (`internal/ports`, whose
 `TestHostNeutral` reads them all), and the `hack/` files Go tests read
-(`hack/seed/`, `hack/boilerplate.go.txt`, `hack/setup.sh`, `hack/release.sh`,
-`hack/new.sh`, `hack/go-test.sh`). The table is what the tests really open:
+(`hack/seed/`, `hack/boilerplate.go.txt`, `hack/release.sh`,
+`hack/go-test.sh`). The table is what the tests really open:
 it was checked against Go's own test log of every package (#127; the
 [plan](../plans/done/selective-check.md) says how). A change to a file no Go
 test reads tests no package: `docs/`, `.claude/`, `.vscode/`, `ui/`, the rest
@@ -659,7 +659,7 @@ having none) the same way, with its own `orders-api` sample and its
 is there,
 and `helm upgrade`s to the new release with the same values. Then it checks
 that the CRDs are the new chart's (`kubectl diff` against the CRDs it
-renders), that every earlier `c4` and `c4catalog` object is still
+renders), that every earlier `thopus` and `c4catalog` object is still
 there with its phase and its `Ready` condition, that the new manager logs no
 `Reconciler error` in its first two minutes (optimistic-lock conflicts
 aside), that Secrets `gitea-admin` and `gitea-runner` are unchanged (one

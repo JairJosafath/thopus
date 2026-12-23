@@ -1,153 +1,27 @@
 # Releases and deploys
 
-Once a Crew merges, its app can be released and shipped. This page
-publishes a Unit's releases to GitHub, ships each release to its
-targets (GitHub, Argo CD on a cluster), and says what an app promises about
-its operations. A Problem's apps release as
-[Problems](problems.md#release-a-problems-app) says.
+When a Crew has merged the issues of a release, the factory tags it, builds its
+files and ships them to the places you name. This guide sets those places up:
+a GitHub repository, a GitLab project, a Kubernetes cluster or an AWS account.
 
-## Publish releases to GitHub
+## What you need
 
-A Crew with `spec.tagReleases` tags each release (a Gitea milestone titled
-`vMAJOR.MINOR.PATCH` with a due date) once its issues are merged, and the tag's
-release run attaches the files to a Gitea release. The run is the workflow of
-the Unit's Deployment, `gitea-release` for `orders-cli`; a Unit
-scaffolded without one gets no run on a tag, and the Crew never publishes its
-releases. Those live in the cluster's Gitea. To have every release also show up on a GitHub repository, with the
-same tag, notes and files, give the Crew that repository and a token for it.
+- A factory that runs, and an app with a Crew that merges, such as
+  `orders-cli` of [Your first app](first-app.md), in project `webshop`.
+- `tagReleases: true` on the Crew. It then tags a release, a milestone titled
+  `vMAJOR.MINOR.PATCH` with a due date, once the milestone's issues are
+  merged. The apps of a Problem release as
+  [Problems](problems.md#release-a-problems-app) says.
+- A Deployment on the Unit, such as `gitea-release`. Its workflow builds the
+  files when the tag comes. A Unit scaffolded without one never ships.
+- An account at the place you ship to, and a credential for it.
 
-> The Crew's `publishReleases` is deprecated: a `github` DeployTarget does the
-> same and more (*Publish a service on GitHub* below). It keeps working in
-> `v1beta1`; [docs/design.md](../design.md#publishing-a-release) says how to
-> move over, and the Crew's page in the UI links it.
-The factory only adds releases there, and, when you ask for the app's source
-too, one commit per release inside the folder you name: it never touches
-another file.
-
-1. **The token.** On GitHub, *Settings → Developer settings → Fine-grained
-   tokens → Generate new token*: *Repository access: Only select repositories*,
-   the one repository; *Repository permissions: Contents: Read and write*
-   (*Metadata: Read* comes with it). Nothing else. The repository needs a first
-   commit: a release's tag goes at its default branch's head.
-2. **The Secret**, in the Crew's namespace, with the key `token`:
-
-   ```bash
-   read -rsp 'GitHub token: ' GH_TOKEN; echo
-   kubectl -n webshop create secret generic orders-cli-github --from-literal=token="$GH_TOKEN"
-   unset GH_TOKEN
-   ```
-
-   **Or a GitHub App,** for a credential that belongs to an organisation,
-   expires every hour and is revoked by uninstalling it. On GitHub, *Settings
-   → Developer settings → GitHub Apps → New GitHub App* (an organisation's
-   own settings for one it owns): no webhook; *Repository permissions:
-   Contents: Read and write*, plus *Issues: Read and write* if a Problem takes
-   requests from the repository (*Take requests from its GitHub issues*).
-   Generate a private key, then *Install App* on the one repository. The App's
-   page shows its *App ID*; the installation's URL ends in its *installation
-   ID*. The Secret holds the three instead of `token`:
-
-   ```bash
-   kubectl -n webshop create secret generic orders-cli-github \
-     --from-literal=appId=123456 --from-literal=installationId=7890123 \
-     --from-file=privateKey=orders-cli.private-key.pem
-   ```
-
-   The operator mints an installation token from them and renews it before
-   it expires; a Secret with both `token` and the App's keys uses `token`.
-   Copying the image to GHCR (`packagesToken` on a DeployTarget) still needs a
-   classic token: GHCR takes no installation token.
-
-3. **The Crew field.** [config/samples/first-app/crew-publish.yaml](../../config/samples/first-app/crew-publish.yaml)
-   is the Crew of step 3 with it; set your repository and apply it:
-
-   ```yaml
-   spec:
-     tagReleases: true          # publishReleases needs it
-     publishReleases:
-       github:
-         repository: your-name/orders-cli   # owner/name on github.com
-         tokenSecretRef: {name: orders-cli-github}
-       tagPrefix: ""            # optional: "cli-" publishes v0.2.0 as cli-v0.2.0
-       latest: true             # optional: false never makes its releases GitHub's Latest
-       source:                  # optional: the app's source goes out with each release
-         path: cli              # the folder in the repository; "." is the whole repository
-         tagPrefix: cli/        # optional; defaults to path + "/", "" for "."
-   ```
-
-Once a release's runs succeed, the Crew copies it: the notes are the Gitea
-release's, or, when nobody wrote any, the titles of its merged issues, which it
-writes on the Gitea release too. It builds a draft, uploads each file, then
-publishes it, so a release is never seen half done. Only the last release is
-published; one tagged before the previous was published leaves that one to
-you, with a Warning Event `ReleaseNotPublished`. Removing `publishReleases`
-stops publishing; what is on GitHub stays.
-
-Each release is named after the app and its version, the Unit's
-`displayName` (else its name) then the tag, such as `Orders CLI v0.2.0`, so a
-repository several apps publish to (each with its own `tagPrefix`) says whose
-each release is. GitHub's Latest goes to the release published last; set
-`latest: false` on every app but the one people install, and only its
-releases take Latest.
-
-**The source.** With `source`, each release also puts the app's source, as of
-its tag, into that folder of the repository: everything the Unit's
-repository holds at the tag but the factory's own files (`AGENTS.md`,
-`docs/agents/`, `.thopus.yaml`, `.devcontainer/`, `.gitea/`). It is one
-commit on the default branch that replaces only the folder, so files removed
-from the app disappear from it too, and whatever was in it before (a copy made
-by hand) is replaced on the first publish; every other file stays. It is
-tagged `source.tagPrefix` and the Crew's tag, by default the folder, a slash
-and the tag (`cli/v0.2.0`), which is the tag Go looks for, so
-
-```bash
-go install github.com/your-name/orders-cli/cli@v0.2.0
-```
-
-works once the app's `go.mod` declares `module github.com/your-name/orders-cli/cli`.
-A `go.mod` declaring another path is published anyway, with a Warning Event
-`SourceNotGoInstallable` that says the path and tag Go expects. The source goes
-out first and the release's tag names the same commit, so the release's
-*Source code* archive is that app's source. The token needs nothing more than
-*Contents: Read and write*; the default branch must take its pushes (no branch
-protection the token's user can't pass). Apps sharing a repository each take
-their own folder, neither inside the other's; turning `source` on applies from
-the next release, and removing it stops publishing the source, leaving what
-is on GitHub. With UI actions on, the Crew's release settings (and a Problem's
-*Releases published to GitHub*) set the folder and its tag prefix, showing the
-tag they make, and the Crew's page links the source at its tag and says each
-`Failed` reason in words.
-
-**Reading how it went:**
-
-```bash
-kubectl -n webshop get crew orders-cli -o jsonpath='{.status.lastRelease.publish}{"\n"}'
-kubectl -n webshop get crew orders-cli -o jsonpath='{.status.conditions[?(@.type=="Published")]}{"\n"}'
-kubectl -n webshop events --for crew/orders-cli
-```
-
-`publish.state` is `Pending` until the release runs succeed, `Publishing`,
-then `Published` with the release's `url` (and `source`, its `commit`, `tag` and
-the folder's `url`, once the source is out), or `Failed`. A failure is a Warning
-Event `ReleasePublishFailed`, once per reason, and is tried again every
-minute, so fixing the cause is enough. The `Published` condition's reason
-says what to fix:
-
-| Reason | What to do |
-| --- | --- |
-| `Waiting` | The release runs haven't succeeded yet; a failed run is published once a re-run succeeds. |
-| `SecretMissing` | Create the Secret of step 2, in the Crew's namespace, with the key `token`, or the App's `appId`, `installationId` and `privateKey`; the message names a key that is missing. |
-| `SecretUnreadable` | The operator couldn't read the Secret (Forbidden, a timeout); the message says why. Check the operator's role can read Secrets in the Crew's namespace. |
-| `Unauthorized` | GitHub refused the token: expired, revoked, or without *Contents: Read and write*. Make a new one and replace the Secret. For an App, GitHub refused to mint its installation token (the message says why): check `appId`, `installationId`, that the private key is the App's current one and that the App is still installed. |
-| `RepositoryNotFound` | No such repository, or the token can't see it: check `repository` and the token's *Repository access*. |
-| `EmptyRepository` | The repository has no commit to tag; push one. |
-| `NoReleaseFiles` | The Gitea release of the tag is missing or has no files: check the tag's release run. |
-| `TagTaken` | The repository already has a release or tag of that name the factory didn't make; it leaves it alone. Delete it, or set a `tagPrefix`. |
-| `SourceTagTaken` | The repository already has the source tag on another folder tree; it leaves it alone. Delete the tag, or set `source.tagPrefix`. |
-| `FolderOverlaps` | Another Crew publishes source to the same repository in this folder, or one inside or around it; the message names it. Both wait until one moves. |
-| `SourceTooLarge` | A file of the source is over GitHub's 100 MiB; take it out of the repository, or mark it `export-ignore` in `.gitattributes`. |
-| `BranchProtected` | GitHub refused the source commit on the protected default branch: let the token's user push to it, or drop the protection. |
-| `GitHubError` | GitHub failed, rate-limited, or couldn't be reached; it is tried again. |
+| Ship to | Which apps | Read |
+| --- | --- | --- |
+| a GitHub repository | every kind | [Ship each release to its targets](#ship-each-release-to-its-targets), then [Publish a service on GitHub](#publish-a-service-on-github) for an image |
+| a GitLab project | every kind | [Publish releases to GitLab](../guides/gitlab.md#publish-releases-to-gitlab) |
+| a Kubernetes cluster | those on `k8s-manifests` | [Deploy to a cluster with Argo CD](#deploy-to-a-cluster-with-argo-cd) |
+| an AWS account | those on an AWS Framework | [Deploy to AWS](../guides/aws.md) |
 
 ## Ship each release to its targets
 
@@ -156,13 +30,28 @@ order; each is a DeployTarget, a place with its own credential and tier.
 `orders-cli` in [story.yaml](../../config/samples/first-app/story.yaml) names
 `orders-cli-releases`, a GitHub repository whose releases are the deploys:
 
-1. **The token and Secret,** as in steps 1 and 2 above (a token or a GitHub
-   App), in a Secret named `orders-cli-deploy`.
-2. **The target.** Set your repository in
+1. **The token.** On GitHub, *Settings → Developer settings → Fine-grained
+   tokens → Generate new token*: *Repository access: Only select repositories*,
+   the one repository; *Repository permissions: Contents: Read and write*
+   (*Metadata: Read* comes with it). Nothing else. The repository needs a first
+   commit: a release's tag goes at its default branch's head.
+2. **The Secret**, in the app's namespace, with the key `token`:
+
+   ```bash
+   read -rsp 'GitHub token: ' GH_TOKEN; echo
+   kubectl -n webshop create secret generic orders-cli-deploy --from-literal=token="$GH_TOKEN"
+   unset GH_TOKEN
+   ```
+
+   A [GitHub App](#a-github-app-instead-of-a-token) works in place of a token.
+
+3. **The target.** Set your repository in
    [deploytarget.yaml](../../config/samples/first-app/deploytarget.yaml) and
    apply it with `kubectl apply -n webshop -f deploytarget.yaml`. Its `Ready`
    condition says whether GitHub takes the token: `SecretIncomplete` names
    the keys missing, and `CredentialRefused` carries GitHub's message.
+
+### Order, approval and rollback
 
 Once a release's runs succeed, the operator ships it to each entry: the
 entry's pinned `version`, else the newest release. An entry with `after`
@@ -185,6 +74,8 @@ The list may change at any time; it never scaffolds the Unit again,
 and removing an entry leaves what runs there alone. A rollout the target's
 tool reports failed isn't tried again until a newer release or a pin.
 
+### See that it worked
+
 ```bash
 kubectl -n webshop get unit orders-cli -o jsonpath='{.status.deploys}{"\n"}'
 kubectl -n webshop get unit orders-cli -o jsonpath='{.status.conditions[?(@.type=="Deployed")]}{"\n"}'
@@ -200,6 +91,29 @@ True once every entry runs its wanted version, else False with the first of
 entry turns Deployed, `ApprovalNeeded` once per version, and a Warning
 `DeployFailed` once per version and reason.
 
+### A GitHub App instead of a token
+
+A GitHub App is a credential that belongs to an organisation,
+expires every hour and is revoked by uninstalling it. On GitHub, *Settings
+→ Developer settings → GitHub Apps → New GitHub App* (an organisation's
+own settings for one it owns): no webhook; *Repository permissions:
+Contents: Read and write*, plus *Issues: Read and write* if a Problem takes
+requests from the repository ([Take requests from its GitHub issues](problems.md#take-requests-from-its-github-issues)).
+Generate a private key, then *Install App* on the one repository. The App's
+page shows its *App ID*; the installation's URL ends in its *installation
+ID*. The Secret holds the three instead of `token`:
+
+```bash
+kubectl -n webshop create secret generic orders-cli-deploy \
+  --from-literal=appId=123456 --from-literal=installationId=7890123 \
+  --from-file=privateKey=orders-cli.private-key.pem
+```
+
+The operator mints an installation token from them and renews it before
+it expires; a Secret with both `token` and the App's keys uses `token`.
+Copying the image to GHCR (`packagesToken` on a DeployTarget) still needs a
+classic token: GHCR takes no installation token.
+
 ## Publish a service on GitHub
 
 A `github` DeployTarget does more than copy the release. With `source` it
@@ -214,8 +128,8 @@ CD in the cluster:
 1. **The repository and Secret.** Make the repository on GitHub, then the
    Secret `webshop-github` with the key `token` (a fine-grained token for
    that repository alone, *Contents: Read and write*) or the App's `appId`,
-   `installationId` and `privateKey`, as in *Publish releases to GitHub*;
-   and, for the image, `packagesToken`, a classic token with
+   `installationId` and `privateKey`, as
+   [above](#ship-each-release-to-its-targets); and, for the image, `packagesToken`, a classic token with
    `write:packages` and `read:packages`:
 
    ```bash
@@ -321,7 +235,8 @@ pull and the clone need no credential.
 A Unit's optional `spec.operations` says what the app promises wherever
 it runs: how long its backups are kept (`backups.retentionDays`, 0 for
 point-in-time recovery only) and the second AWS region they are copied to
-(`backups.copyToRegion`), its recovery objectives (`recovery.rpo` and
+(`backups.copyToRegion`; the factory can't ship
+such an app to production yet, see [Deploy to AWS](../guides/aws.md#go-to-production)), its recovery objectives (`recovery.rpo` and
 `recovery.rto`, such as `15m` or `4h`), and who its alarms tell
 (`alerts.email`). Only a Framework that says `readsOperations: true` renders
 the block: today the nine AWS Frameworks (`aws-lambda-ts`, `aws-lambda-go`,
@@ -372,3 +287,115 @@ renders no `infra/operations.ts` leaves it False, reason
 So does a change on a Unit that adopted its repository
 (`spec.adopt`), reason `AdoptedRepository`: the factory never scaffolded
 it, so it can't know whether the file there is one it can render again.
+
+## Publish releases to GitHub
+
+> [!WARNING]
+> This is the older way, and it is deprecated: a DeployTarget, as above, does
+> the same and more. It keeps working in `v1beta1`.
+> [design.md](../design.md#publishing-a-release) says how to move over, and the
+> Crew's page in the UI links it.
+
+A Crew with `publishReleases` copies each of its releases to a GitHub
+repository, with the same tag, notes and files. The factory only adds releases
+there and, when you ask for the app's source too, one commit per release
+inside the folder you name: it never touches another file.
+
+1. **The token and Secret,** as in steps 1 and 2 of
+   [Ship each release to its targets](#ship-each-release-to-its-targets) (a
+   token or a GitHub App), in a Secret named `orders-cli-github`.
+2. **The Crew field.** [config/samples/first-app/crew-publish.yaml](../../config/samples/first-app/crew-publish.yaml)
+   is the first app's Crew with it; set your repository and apply it:
+
+   ```yaml
+   spec:
+     tagReleases: true          # publishReleases needs it
+     publishReleases:
+       github:
+         repository: your-name/orders-cli   # owner/name on github.com
+         tokenSecretRef: {name: orders-cli-github}
+       tagPrefix: ""            # optional: "cli-" publishes v0.2.0 as cli-v0.2.0
+       latest: true             # optional: false never makes its releases GitHub's Latest
+       source:                  # optional: the app's source goes out with each release
+         path: cli              # the folder in the repository; "." is the whole repository
+         tagPrefix: cli/        # optional; defaults to path + "/", "" for "."
+   ```
+
+Once a release's runs succeed, the Crew copies it: the notes are the Gitea
+release's, or, when nobody wrote any, the titles of its merged issues, which it
+writes on the Gitea release too. It builds a draft, uploads each file, then
+publishes it, so a release is never seen half done. Only the last release is
+published; one tagged before the previous was published leaves that one to
+you, with a Warning Event `ReleaseNotPublished`. Removing `publishReleases`
+stops publishing; what is on GitHub stays.
+
+Each release is named after the app and its version, the Unit's
+`displayName` (else its name) then the tag, such as `Orders CLI v0.2.0`, so a
+repository several apps publish to (each with its own `tagPrefix`) says whose
+each release is. GitHub's Latest goes to the release published last; set
+`latest: false` on every app but the one people install, and only its
+releases take Latest.
+
+**The source.** With `source`, each release also puts the app's source, as of
+its tag, into that folder of the repository: everything the Unit's
+repository holds at the tag but the factory's own files (`AGENTS.md`,
+`docs/agents/`, `.thopus.yaml`, `.devcontainer/`, `.gitea/`). It is one
+commit on the default branch that replaces only the folder, so files removed
+from the app disappear from it too, and whatever was in it before (a copy made
+by hand) is replaced on the first publish; every other file stays. It is
+tagged `source.tagPrefix` and the Crew's tag, by default the folder, a slash
+and the tag (`cli/v0.2.0`), which is the tag Go looks for, so
+
+```bash
+go install github.com/your-name/orders-cli/cli@v0.2.0
+```
+
+works once the app's `go.mod` declares `module github.com/your-name/orders-cli/cli`.
+A `go.mod` declaring another path is published anyway, with a Warning Event
+`SourceNotGoInstallable` that says the path and tag Go expects. The source goes
+out first and the release's tag names the same commit, so the release's
+*Source code* archive is that app's source. The token needs nothing more than
+*Contents: Read and write*; the default branch must take its pushes (no branch
+protection the token's user can't pass). Apps sharing a repository each take
+their own folder, neither inside the other's; turning `source` on applies from
+the next release, and removing it stops publishing the source, leaving what
+is on GitHub. With UI actions on, the Crew's release settings (and a Problem's
+*Releases published to GitHub*) set the folder and its tag prefix, showing the
+tag they make, and the Crew's page links the source at its tag and says each
+`Failed` reason in words.
+
+**Reading how it went:**
+
+```bash
+kubectl -n webshop get crew orders-cli -o jsonpath='{.status.lastRelease.publish}{"\n"}'
+kubectl -n webshop get crew orders-cli -o jsonpath='{.status.conditions[?(@.type=="Published")]}{"\n"}'
+kubectl -n webshop events --for crew/orders-cli
+```
+
+`publish.state` is `Pending` until the release runs succeed, `Publishing`,
+then `Published` with the release's `url` (and `source`, its `commit`, `tag` and
+the folder's `url`, once the source is out), or `Failed`. A failure is a Warning
+Event `ReleasePublishFailed`, once per reason, and is tried again every
+minute, so fixing the cause is enough. The `Published` condition's reason
+says what to fix:
+
+| Reason | What to do |
+| --- | --- |
+| `Waiting` | The release runs haven't succeeded yet; a failed run is published once a re-run succeeds. |
+| `SecretMissing` | Create the Secret of step 1, in the Crew's namespace, with the key `token`, or the App's `appId`, `installationId` and `privateKey`; the message names a key that is missing. |
+| `SecretUnreadable` | The operator couldn't read the Secret (Forbidden, a timeout); the message says why. Check the operator's role can read Secrets in the Crew's namespace. |
+| `Unauthorized` | GitHub refused the token: expired, revoked, or without *Contents: Read and write*. Make a new one and replace the Secret. For an App, GitHub refused to mint its installation token (the message says why): check `appId`, `installationId`, that the private key is the App's current one and that the App is still installed. |
+| `RepositoryNotFound` | No such repository, or the token can't see it: check `repository` and the token's *Repository access*. |
+| `EmptyRepository` | The repository has no commit to tag; push one. |
+| `NoReleaseFiles` | The Gitea release of the tag is missing or has no files: check the tag's release run. |
+| `TagTaken` | The repository already has a release or tag of that name the factory didn't make; it leaves it alone. Delete it, or set a `tagPrefix`. |
+| `SourceTagTaken` | The repository already has the source tag on another folder tree; it leaves it alone. Delete the tag, or set `source.tagPrefix`. |
+| `FolderOverlaps` | Another Crew publishes source to the same repository in this folder, or one inside or around it; the message names it. Both wait until one moves. |
+| `SourceTooLarge` | A file of the source is over GitHub's 100 MiB; take it out of the repository, or mark it `export-ignore` in `.gitattributes`. |
+| `BranchProtected` | GitHub refused the source commit on the protected default branch: let the token's user push to it, or drop the protection. |
+| `GitHubError` | GitHub failed, rate-limited, or couldn't be reached; it is tried again. |
+
+## What next
+
+- [Alerts from your apps](../alerts.md) turn what goes wrong into issues.
+- [How often a Problem's apps release](problems.md#how-often-a-problems-apps-release)

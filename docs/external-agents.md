@@ -45,6 +45,13 @@ and its tests do, not what a walk saw.
   twice in a round the work is offered again at no cost, then the round
   fails.
 
+## What you need
+
+- A project with a Unit and a Crew that work, such as `orders-cli` of
+  [Your first app](getting-started/first-app.md).
+- An account for the agent on the Git host, and a token of that account.
+- The `thopus` command on the agent's machine ([section 4](#4-answer-the-work-thopus)).
+
 ## 1. The account
 
 One account per external Agent, on the Unit's Git host. The Agent
@@ -359,6 +366,16 @@ operator's ([design.md](design.md), *The fence*). The in-cluster reviewer,
 the verifier and the Crew's approval rules judge the change as they judge
 any, and the account's own review of a pull request is no person's
 approval.
+
+## See that it worked
+
+The Task's issue has the operator's offer as a comment. After the agent's
+`done`, a pull request is open for its branch, and the Task records the run
+with `harness: external`:
+
+```sh
+kubectl -n webshop get tasks -o jsonpath='{range .items[*]}{.metadata.name}: {.status.runs[*].harness}{"\n"}{end}'
+```
 
 ## 7. Taking it back
 

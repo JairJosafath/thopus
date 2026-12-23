@@ -7,12 +7,13 @@ How to add or change a kind, a reconciler or a log line. The rules in
 
 ### Create API (a new kind in this project)
 ```bash
-kubebuilder create api --group thopus --version v1beta1 --kind <Kind> --resource --controller
+kubebuilder create api --group factory --version v1beta1 --kind <Kind> --resource --controller
 ```
 
 Catalog kinds (Framework, Standard, Compute, Deployment, Connector, Domain, Agent) have
 no reconciler of their own; create them with `--controller=false`. GitProvider's
-reconciler only registers the operator's event hook and reports `Events`
+reconciler registers the operator's event hook and reports `Events`,
+`AgentAccess`, `Capabilities` and the operator's login
 ([plans/done/git-events.md](../plans/done/git-events.md)).
 
 ### Controller for Core Kubernetes Types
@@ -25,7 +26,7 @@ kubebuilder create api --group core --version v1 --kind Pod \
 v1 has no webhooks by design: CEL rules and a ValidatingAdmissionPolicy cover
 validation, and the operator checks compatibility after creation. If one is added
 later, create all types together with
-`kubebuilder create webhook --group thopus --version v1beta1 --kind <Kind> --defaulting --programmatic-validation`.
+`kubebuilder create webhook --group factory --version v1beta1 --kind <Kind> --defaulting --programmatic-validation`.
 
 ## API design
 
@@ -119,9 +120,9 @@ which fails when a generated file differs from what is committed.
 **RBAC markers in** `internal/controller/*_controller.go`:
 
 ```go
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers,verbs=get;list;watch;create;update;patch;delete
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers/status,verbs=get;update;patch
-// +kubebuilder:rbac:groups=factory.thopus.io,resources=containers/finalizers,verbs=update
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units/status,verbs=get;update;patch
+// +kubebuilder:rbac:groups=factory.thopus.io,resources=units/finalizers,verbs=update
 // +kubebuilder:rbac:groups=core,resources=secrets,verbs=get;list;watch
 ```
 
@@ -188,4 +189,4 @@ log.Error(err, "Failed to push initial commit", "container", name)
 ### Tools & Libraries
 - **controller-runtime**: https://github.com/kubernetes-sigs/controller-runtime
 - **Gitea API**: https://docs.gitea.com/development/api-usage
-- **Dev Unit features**: https://containers.dev/implementors/features/
+- **Dev Container features**: https://containers.dev/implementors/features/

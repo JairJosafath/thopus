@@ -89,7 +89,7 @@ because the form asks for them.
 | crypto_call | SHOULD | Met | as above; nothing is implemented by hand |
 | crypto_floss | MUST | Met | Go's standard library |
 | crypto_keylength | MUST | Met | TLS through Go's defaults; generated passwords are 24 random bytes (192 bits) from `crypto/rand` |
-| crypto_working | MUST | Met | no MD4, MD5, DES or RC4. SHA-1 appears only to name Git objects (`internal/gitprovider/gitea_agents.go`, `internal/model/publish_source.go`), which Git requires; it guards nothing |
+| crypto_working | MUST | Met | no MD4, MD5, DES or RC4. SHA-1 appears only to name Git objects (`internal/adapters/gitea/gitea_statuses.go`, `internal/model/publish_source.go`), which Git requires, and as the `shasum` npm publishes with a tarball (`internal/adapters/packages/packages.go`); it guards nothing |
 | crypto_weaknesses | SHOULD | Met | as above |
 | crypto_pfs | SHOULD | Met | Go's TLS defaults (ECDHE) |
 | crypto_password_storage | MUST | N/A | the factory authenticates no one by password: the UI uses the cluster's RBAC and OIDC, and Gitea stores its own users' passwords |

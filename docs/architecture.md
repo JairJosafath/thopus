@@ -39,7 +39,7 @@ every scaffolded repository.
 | API types | `api/v1beta1`, the one version served and stored | apimachinery | anything under `internal/` |
 | Business rules | `internal/model`, `internal/scaffold` | the standard library, `text/template`, YAML; `scaffold` may use `model` | Kubernetes, controller-runtime, `net/http`, `api/`, other `internal/` layers |
 | Ports | `internal/ports` and its `fake`, `contract` (the Deployer from #1161; the Git host's from #1094) | the standard library, business rules | Kubernetes, `net/http`, `api/`, adapters, `internal/controller` |
-| Adapters | `internal/adapters/*`: `gitea`, `git`, `github`, `gitlab`, `packages`, `argocd`, `cloudformation`, `matrix`, `localenv` | ports, business rules; host adapters `net/http` and go-git, the chat adapter `net/http`; runtime, deploy and test environment adapters client-go | `api/`, `internal/controller`; host and chat adapters also Kubernetes |
+| Adapters | `internal/adapters/*`: `gitea`, `git`, `github`, `gitlab`, `packages`, `argocd`, `cloudformation`, `matrix`, `slack`, `linear`, `jira`, `localenv`, `awsenv` | ports, business rules; host adapters `net/http` and go-git, the chat adapter `net/http`; runtime, deploy and test environment adapters client-go | `api/`, `internal/controller`; host and chat adapters also Kubernetes |
 | OCI images | `internal/oci` | the standard library, `net/http`, go-containerregistry; host adapters use it | Kubernetes, controller-runtime, `api/`, any other `internal/` package |
 | Sandbox runner | `internal/agentrunner`, `cmd/thopus-agent` | the standard library, `internal/model` | Kubernetes, controller-runtime, `api/`, `internal/adapters`, `internal/controller` |
 | Test environment tool | `cmd/thopus-env`: `run` in a sandbox, `serve` in a leased environment ([plans/done/test-environments.md](plans/done/test-environments.md), T4) | the standard library, `internal/model`, go-git's gitignore matcher | Kubernetes, controller-runtime, `api/`, `internal/adapters`, `internal/controller` |
@@ -91,8 +91,9 @@ have both: depguard's rules and a `TestImports` that also runs `go list
   values, calls the business rules and adapters, and writes status. If a controller
   grows an `if` about templates or types, that logic belongs in `internal/model` or
   `internal/scaffold`.
-- **The Git host sits behind an interface, but only Gitea is proven.** The
-  controllers use the ports in `internal/ports`, whose shape is Gitea's. The ports a
+- **The Git host sits behind an interface, but only Gitea is proven on a real host.** The
+  controllers use the ports in `internal/ports`, whose shape is Gitea's; GitHub's and GitLab's adapters pass the
+  same contracts against fakes. The ports a
   second host plugs into, and the rule for calling one swappable, are in
   [Ports](#ports).
 
@@ -110,9 +111,12 @@ it against this table. Where the code lives:
   and so on), which each adapter's tests call.
 - **Adapters** are in `internal/adapters/<implementation>`, one package each:
   `gitea` implements GitHost, Issues, CI, AgentAccess and Registry,
-  `agentsandbox` implements AgentRuntime, `github`, `argocd` and
-  `cloudformation` implement the Deployer, `gitlab` follows, `matrix`
-  implements ChatHost, and `localenv` and `awsenv` implement TestEnvironments. Plain Git over HTTPS (go-git: template fetches and pushes) is
+  `github`, `gitlab`, `argocd` and
+  `cloudformation` implement the Deployer, `matrix` and `slack`
+  implement ChatHost, `linear` and `jira` implement request intake, and
+  `localenv` and `awsenv` implement TestEnvironments. AgentRuntime has no
+  package here: its code is in `internal/controller`. `github` and `gitlab`
+  implement the Git host's ports too. Plain Git over HTTPS (go-git: template fetches and pushes) is
   shared in `internal/adapters/git`, and so is the reader of a host's
   archive of a tag (`ReadArchive`). What the host adapters share of
   publishing a release's npm and Python packages is in
@@ -121,7 +125,7 @@ it against this table. Where the code lives:
   never `api/` or `internal/controller`.
 - **Controllers take ports.** Only `cmd/main.go` imports adapters: it builds
   the adapters a GitProvider names and gives each reconciler the ports it
-  calls (and `cmd/thopus-chat` the Matrix adapter for `internal/chatbot`, and
+  calls (and `cmd/thopus-chat` the Matrix and Slack adapters for `internal/chatbot`, and
   `cmd/thopus` the host adapters for `internal/outside`,
   linking no controller-runtime and no client-go). A
   depguard rule denies `internal/adapters` in `internal/controller`,
@@ -148,7 +152,7 @@ it against this table. Where the code lives:
   type, a reason or a comment. It reads the request intake port
   (`internal/ports/intake.go`) and its two suites line by line for an issue
   tracker's or a chat host's name, whatever its case, an import's path left
-  out; the ChatHost port and its suite join its list with #152.
+  out; the ChatHost port and its suite are in its list too.
 
 `internal/ports` holds the Deployer (#1161) and the Git host's five ports
 (#1166): GitHost, Issues, CI, AgentAccess and Registry, one file each with
@@ -198,13 +202,13 @@ port is yet.
 ## Flow of a Standard update
 
 A Ready Unit with a Standard follows its Standard's `spec.template.ref`, one
-step per reconcile (`internal/controller/container_standard.go`); the minute
+step per reconcile (`internal/controller/unit_standard.go`); the minute
 recheck polls the pull request, and a Standard's spec change enqueues its
 Units at once.
 
 A Unit that adopted its repository and names a Standard `main` doesn't
 hold has no `status.standard` yet: the same pass first brings the Standard
-in (`internal/controller/container_standard_adopt.go`, the rule in
+in (`internal/controller/unit_standard_adopt.go`, the rule in
 `internal/model/standardadoption.go`). It opens one pull request with the
 files that differ, kept in `status.standardAdoption`, which a person merges
 or closes; the operator never merges it. Once `main` holds the files the
@@ -278,7 +282,7 @@ fact.
    is full or the operator is stopping) and answers 202.
 2. The AlertSource reconciler (`internal/controller/alertsource_controller.go`,
    `alertsource_drain.go`) drains the inbox: for each alert its Unit
-   (`model.AlertContainer`), the facts from the Git host, `model.AlertStep`,
+   (`model.AlertUnit`), the facts from the Git host, `model.AlertStep`,
    the issue or comment through `ports.Issues`, then one status write; only
    then is the alert dropped from the inbox.
 3. On SIGTERM the receiver stops taking deliveries and drains until
@@ -296,7 +300,7 @@ fact.
 4. On SIGTERM the client deletes its Session.
 
 Each step is safe to repeat: see "Two rules keep this safe to retry" in
-[design.md](design.md#scaffolding-a-container).
+[design.md](design.md#scaffolding-a-unit).
 
 ## Flow of one Task
 
@@ -316,7 +320,7 @@ Each step is safe to repeat: see "Two rules keep this safe to retry" in
    request; `AgentBackAt` sets an unavailable agent's wait; and `IssueClosed`,
    `PullRequestClosed` and `GatedMergeRefused` end the Task.
 3. To start a run, the controller makes sure the Unit's agent bot user exists
-   (`ports.EnsureAgentAccess`, token in Secret `<container>-agent-git`) and
+   (`ports.EnsureAgentAccess`, token in Secret `<unit>-agent-git`) and
    creates an Agent Sandbox `Sandbox` owned by the Task, with the role's Agent
    (`spec.agentRef` implements, `spec.reviewerRef` reviews) and its harness and
    model. Its pod mounts no ServiceAccount token; the project's NetworkPolicy lets
@@ -397,13 +401,13 @@ Each step is safe to repeat: see "Two rules keep this safe to retry" in
    implementer's prompt overrides old guides:
    Units on Standard v1.0.0 have guides that say "stop", and a Standard
    may ship none and an `AGENTS.md` that says "Leave .devcontainer/,
-   .thopus.yaml and .gitea/ alone"; the prompt says to follow it instead. Only
-   `go-standard` and `ts-standard` (v1.1.0 and later) and `python-standard` ship guides
-   that describe Standard changes.
+   .thopus.yaml and .gitea/ alone"; the prompt says to follow it instead. `go-standard`,
+   `go-operator-standard`, `ts-standard`, `python-standard` and `aws-standard`
+   ship guides that describe Standard changes.
 
 ## Go modules of the factory's apps
 
-An app's Go module path is `thopus.local/<project>/<container>` (the Go
+An app's Go module path is `thopus.local/<project>/<unit>` (the Go
 templates' `go.mod`), which no public proxy knows. Agent sandboxes of a
 Unit's Tasks get `THOPUS_GO_REGISTRY=<gitea>/api/packages/<owner>/go`,
 `GOPROXY=http://127.0.0.1:3127,direct` and `GONOSUMDB=thopus.local`
@@ -536,7 +540,7 @@ of `--go-cache-size` (default 10Gi) and `--go-cache-access-mode`:
    with open dependencies wait; up to `parallel` Tasks work on the Unit at
    once, and `Blocked` Tasks don't count, so a Crew can't fill its slots with
    Tasks that wait; otherwise the lowest-numbered ready issues get a Task
-   `<container>-<issue>` (with `-<attempt>` from the second try), with the Crew's
+   `<unit>-<issue>` (with `-<attempt>` from the second try), with the Crew's
    implementer and reviewer. For a `kind/standard-change` issue it sets the
    Task's `spec.allowedProtectedPaths` from the filing Task's
    `status.standardChange`, leaving out any ineligible path; such an issue
