@@ -85,8 +85,9 @@ func renderNeverPaths() string {
 		"never a pull request. So no issue asks "+
 		"to change them, and none names them in its title or acceptance criteria. When a **new** prompt or "+
 		"request asks for such a change, file no issue for it: say what wasn't planned in `%s` and why, and "+
-		"where it can go instead, in `%s`; skip such a request saying why. Notes for the agents go in `%s`, "+
-		"which every agent reads and any issue may write.\n",
+		"where it can go instead, in `%s`; skip such a request saying why. Notes for the agents go in `%s` "+
+		"in the Unit's folder, or at the root of a repository it has to itself, which the Unit's agents read "+
+		"and its issues may write.\n",
 		neverPathsCode(), PlanSummaryFile, PlanChoicesFile, ProjectNotesPath)
 }
 

@@ -261,8 +261,8 @@ func TestPlannerGuideLeavesReleasingToTheFactory(t *testing.T) {
 	guide := strings.Join(strings.Fields(plannerGuideText), " ")
 	for _, rule := range []string{
 		"**The factory makes the releases; plan only what goes in them.**",
-		"the Crew tags `vX.Y.Z` in Gitea",
-		"builds the release's files on `" + ReleaseTags + "` tags",
+		"the Crew tags `<folder>/vX.Y.Z`, or `vX.Y.Z` for a Unit at its repository's root", // #662
+		"the release workflow builds the release's files on those tags",
 		"as `" + ReleaseTag("<prefix>", "vX.Y.Z") + "` with the operator's token",
 		"no issue asks agents to tag or publish a release",
 		"to change which tags start the release workflow",

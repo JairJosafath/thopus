@@ -104,7 +104,7 @@ func SpecPrompt(job Job, ws Workspace) string {
 	fmt.Fprintf(&b, `
 How to work:
 - %[8]s the code and the docs as much as you need to plan the issue.
-- `+projectNotes+`
+- `+projectNotes(job)+`
 - You are on branch %[1]s, which starts from %[2]s. Stay on it. Do not push.
 - Write the spec in %[3]s, and change no other file: no code, test or doc
   beside it. The runner refuses a round that changes anything else.
@@ -152,7 +152,7 @@ func SpecReviewPrompt(job Job, ws Workspace) string {
 	fmt.Fprintf(&b, `
 The spec is %[1]s on the current branch, %[2]s. See the change with:
 git diff origin/%[3]s...HEAD
-%[5]s `+projectNotes+`
+%[5]s `+projectNotes(job)+`
 You may read and run anything in the repository, but do not change files.
 
 Approve only if the issue could be built from the spec as it is:
