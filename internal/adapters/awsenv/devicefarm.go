@@ -388,11 +388,11 @@ func (f *farm) run(ctx context.Context, id string) (*dftypes.Run, error) {
 }
 
 func cutLast(s, sep string) (string, string, bool) {
-	i := strings.LastIndex(s, sep)
-	if i < 0 {
+	before, after, ok := strings.CutLast(s, sep)
+	if !ok {
 		return s, "", false
 	}
-	return s[:i], s[i+len(sep):], true
+	return before, after, true
 }
 
 // deviceFarmType is how Device Farm names a test type and its uploads.

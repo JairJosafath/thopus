@@ -309,11 +309,11 @@ type (
 // not fit one, like one that is not digits, is no number (CodeQL #228,
 // go/incorrect-integer-conversion).
 func number(key string) (int, bool) {
-	i := strings.LastIndex(key, "-")
-	if i < 0 {
+	_, after, ok := strings.CutLast(key, "-")
+	if !ok {
 		return 0, false
 	}
-	n, err := strconv.ParseInt(key[i+1:], 10, 32)
+	n, err := strconv.ParseInt(after, 10, 32)
 	return int(n), err == nil && n > 0
 }
 

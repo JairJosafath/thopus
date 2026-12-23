@@ -323,6 +323,10 @@ linters:
     modernize:
       disable:
         - omitzero
+        # Go 1.27 lets a literal set an embedded struct's fields directly. The
+        # Kubernetes ecosystem writes ObjectMeta: metav1.ObjectMeta{...}, and
+        # so do 108 files here; moving them is a change of its own.
+        - embedlit
   exclusions:
     generated: lax
     rules:
