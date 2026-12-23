@@ -68,8 +68,8 @@
 {{- if not $image }}
 #
 # In a repository Units share (#270), a tag <folder>/v1.2.3 releases the Unit
-# in that folder: make dist runs there with VERSION v1.2.3, as the root's
-# GNUmakefile runs the Standard's Makefile in each Unit's folder, and the
+# in that folder: make dist runs there with VERSION v1.2.3 and the Standard's
+# Makefile, the folder's own or, in a repository without one, the root's; the
 # files of <folder>/dist/ go on the release of <folder>/v1.2.3 (#538).
 {{- end }}
 name: release
@@ -211,7 +211,12 @@ jobs:
           make dist VERSION="$TAG" IMG="$image"
 {{- else }}
           case $TAG in
-            */*) make -C "${TAG%/*}" -f "$PWD/Makefile" dist VERSION="${TAG##*/}" ;;
+            */*)
+              # The Standard's Makefile is in the Unit's folder, or, in a
+              # repository thopus v0.33.2 or before scaffolded, at the root.
+              makefile=$PWD/${TAG%/*}/Makefile
+              [ -f "$makefile" ] || makefile=$PWD/Makefile
+              make -C "${TAG%/*}" -f "$makefile" dist VERSION="${TAG##*/}" ;;
             *) make dist VERSION="$TAG" ;;
           esac
 {{- end }}

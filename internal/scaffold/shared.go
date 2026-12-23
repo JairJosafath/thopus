@@ -28,20 +28,22 @@ import (
 
 // A shared repository holds several Units, each in a folder of its own
 // (docs/plans/done/ontology.md, step 2; #270). Its root is one layer: the
-// Standard, which every Unit of it names, rendered once, its Domains, the
-// dev container, the license, and the operator's repository files, the
-// root's .thopus.yaml naming the Units and the GNUmakefile that runs the
-// Standard's targets in each Unit's folder. Each Unit's Framework, Compute,
-// Deployment and Connectors render under its folder, with its own
-// .thopus.yaml there. A layer's CI files are CI's only where CI reads them,
+// CI files and the agents' guides of the Standard, which every Unit of it
+// names, rendered once, its Domains, the dev container, the license, and the
+// operator's repository files, the root's .thopus.yaml naming the Units and
+// the GNUmakefile that runs the Standard's targets in each Unit's folder.
+// The Standard's other files, its Makefile and what its tools read
+// (model.StandardAtRoot), render in each Unit's folder for that Unit, as at a
+// root of its own (#659), with its Framework, Compute, Deployment and
+// Connectors and its own .thopus.yaml. A layer's CI files are CI's only where CI reads them,
 // at the root: the Deployment's, which every Unit of the repository shares,
 // are the root's like the Standard's, rendered once with the first Unit,
 // so one workflow ships every Unit's release from the folder its tag names;
 // another layer's workflows land there as <unit>-<name>.
 
 // SharedMakefilePath is the GNUmakefile at a shared repository's root. GNU
-// make reads it before the Standard's Makefile, and it runs each target of
-// that Makefile in each Unit's folder, so `make check` at the root, as the
+// make runs each target of the Standard's Makefile in each Unit's folder with
+// it, so `make check` at the root, as the
 // Standard's CI and agents run it, checks every Unit.
 const SharedMakefilePath = "GNUmakefile"
 
@@ -50,6 +52,51 @@ const SharedMakefilePath = "GNUmakefile"
 type RepositoryUnit struct {
 	Name string `yaml:"name"`
 	Path string `yaml:"path"`
+	// OwnStandard says the Unit's folder has the Standard's Makefile and
+	// tool files. A Unit scaffolded before #659 runs the root's.
+	OwnStandard bool `yaml:"ownStandard,omitempty"`
+}
+
+// StandardFiles is which of its Standard's files a Unit of a shared
+// repository keeps, and where.
+type StandardFiles string
+
+const (
+	// StandardAsRendered is every file where the Standard renders it, at the
+	// repository's root: a Unit there, and the keeper of a shared repository
+	// scaffolded before #659.
+	StandardAsRendered StandardFiles = ""
+	// StandardRootAndFolder is the root's files at the root and the others in
+	// the Unit's folder: the Unit that keeps the repository's root.
+	StandardRootAndFolder StandardFiles = "RootAndFolder"
+	// StandardFolder is the folder's files alone: every other Unit.
+	StandardFolder StandardFiles = "Folder"
+)
+
+// PlaceStandard is files, a Standard's render for in's Unit, where the
+// Unit's repository holds them, without those another Unit keeps.
+func PlaceStandard(in Input, files Tree) Tree {
+	if in.StandardFiles == StandardAsRendered {
+		return files
+	}
+	out := Tree{}
+	for p, f := range files {
+		switch {
+		case !model.StandardAtRoot(in.CI, p):
+			out[in.Path+"/"+p] = f
+		case in.StandardFiles == StandardRootAndFolder:
+			out[p] = f
+		}
+	}
+	return out
+}
+
+// standardFile is where in's Unit has its Standard's tool file p.
+func standardFile(in Input, p string) string {
+	if in.StandardFiles == StandardAsRendered {
+		return p
+	}
+	return in.Path + "/" + p
 }
 
 // UnitIdentityPath is the .thopus.yaml of the Unit in folder dir.
@@ -99,10 +146,10 @@ func sortedUnits(units []RepositoryUnit) []RepositoryUnit {
 func sharedMakefile(units []RepositoryUnit) string {
 	var b strings.Builder
 	b.WriteString(`# Written by thopus, which updates it as Units join this repository.
-# This repository holds several Units, each in its own folder, and one
-# Standard at its root. GNU make reads this file before the Standard's
-# Makefile: make <target> here runs the Makefile's <target> in each Unit's
-# folder, the way CI and agents run make check. UNITS=<names> picks some.
+# This repository holds several Units, each in its own folder with its
+# Standard's Makefile. make <target> here runs that Makefile's <target> in
+# each Unit's folder, the way CI and agents run make check. UNITS=<names>
+# picks some.
 `)
 	names := make([]string, 0, len(units))
 	for _, u := range units {
@@ -112,19 +159,26 @@ func sharedMakefile(units []RepositoryUnit) string {
 	for _, u := range units {
 		fmt.Fprintf(&b, "path.%s := %s\n", u.Name, u.Path)
 	}
-	b.WriteString(`ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
-
+	b.WriteString("ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))\n")
+	for _, u := range units {
+		dir := ""
+		if u.OwnStandard {
+			dir = u.Path + "/"
+		}
+		fmt.Fprintf(&b, "makefile.%s := $(ROOT)%sMakefile\n", u.Name, dir)
+	}
+	b.WriteString(`
 .DEFAULT_GOAL := help
 
 # Neither makefile is remade by the rule below.
 GNUmakefile Makefile: ;
 
 help: FORCE
-	@$(MAKE) --no-print-directory -f $(ROOT)Makefile help
+	@$(MAKE) --no-print-directory -f $(makefile.$(firstword $(UNITS))) help
 
 %: FORCE
 	@$(foreach u,$(UNITS),echo "== $(u) ($(path.$(u))): make $@" && \
-		$(MAKE) --no-print-directory -C $(path.$(u)) -f $(ROOT)Makefile $@ &&) true
+		$(MAKE) --no-print-directory -C $(path.$(u)) -f $(makefile.$(u)) $@ &&) true
 
 FORCE: ;
 `)
@@ -137,8 +191,8 @@ FORCE: ;
 // With root, the repository is new and the result is its first commit: the
 // root's layer with the Unit's folder. Without, it is what the Unit's pull
 // request brings: its folder and the root's .thopus.yaml and GNUmakefile;
-// the Standard, the Domains, the dev container and the license are on main
-// already, as the first Unit's scaffold wrote them. ScaffoldedFrom lists
+// the root's files of the Standard, the Domains, the dev container and the
+// license are on main already, as the first Unit's scaffold wrote them. ScaffoldedFrom lists
 // the Unit's own layers, the Standard and Domains among them, as Build does.
 func BuildInFolder(in Input, layers []Layer, opts Options, units []RepositoryUnit, root bool) (Result, error) {
 	if in.Path == "" {
@@ -146,6 +200,16 @@ func BuildInFolder(in Input, layers []Layer, opts Options, units []RepositoryUni
 	}
 	if err := checkLayers(in, layers); err != nil {
 		return Result{}, err
+	}
+	in.StandardFiles = StandardFolder
+	if root {
+		in.StandardFiles = StandardRootAndFolder
+	}
+	units = slices.Clone(units)
+	for i := range units {
+		if units[i].Name == in.Unit && units[i].Path == in.Path {
+			units[i].OwnStandard = in.Standard != ""
+		}
 	}
 	out := Tree{}
 	owner := map[string]string{}
@@ -164,32 +228,15 @@ func BuildInFolder(in Input, layers []Layer, opts Options, units []RepositoryUni
 			return Result{}, err
 		}
 		result.ScaffoldedFrom = append(result.ScaffoldedFrom, layer.Pinned())
-		if layer.Side == model.SideStandard || layer.Side == model.SideDomain {
+		switch layer.Side {
+		case model.SideStandard, model.SideDomain:
 			rootFrom = append(rootFrom, layer.Pinned())
-			if !root {
-				continue
-			}
-			for _, p := range files.Paths() {
-				if err := add(p, files[p], layer.Name); err != nil {
-					return Result{}, err
-				}
-			}
-			continue
-		}
-		if layer.Side == model.SideFramework {
+		case model.SideFramework:
 			in.FrameworkFiles = files.Paths()
 		}
-		for _, p := range files.Paths() {
-			ciFile := in.CI.Dir() != "" && strings.HasPrefix(p, in.CI.Dir())
-			if ciFile && layer.Side == model.SideDeployment {
-				if root {
-					if err := add(p, files[p], layer.Name); err != nil {
-						return Result{}, err
-					}
-				}
-				continue
-			}
-			if err := add(placeInFolder(in, p), files[p], layer.Name); err != nil {
+		placed := placeLayer(in, layer.Side, files, root)
+		for _, p := range placed.Paths() {
+			if err := add(p, placed[p], layer.Name); err != nil {
 				return Result{}, err
 			}
 		}
@@ -239,6 +286,31 @@ func BuildInFolder(in Input, layers []Layer, opts Options, units []RepositoryUni
 		out[LicensePath] = File{Data: text}
 	}
 	return result, nil
+}
+
+// placeLayer is where the files a layer of side renders land in a shared
+// repository. The first Unit's scaffold, root, brings what the root holds once:
+// the Domains and the Deployment's CI files, beside the Standard's own.
+func placeLayer(in Input, side string, files Tree, root bool) Tree {
+	switch {
+	case side == model.SideStandard:
+		return PlaceStandard(in, files)
+	case side == model.SideDomain && root:
+		return files
+	case side == model.SideDomain:
+		return nil
+	}
+	out := make(Tree, len(files))
+	for p, f := range files {
+		ciFile := in.CI.Dir() != "" && strings.HasPrefix(p, in.CI.Dir())
+		switch {
+		case !ciFile || side != model.SideDeployment:
+			out[placeInFolder(in, p)] = f
+		case root:
+			out[p] = f
+		}
+	}
+	return out
 }
 
 // placeInFolder is where a file a Unit's own layer renders at p lands in a

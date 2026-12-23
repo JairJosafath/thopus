@@ -52,7 +52,10 @@ page, or, for AWS, let a `cloudFormation` deploy target ship them.
   `image` (BuildKit). The workflow token creates the release and
   uploads the files; no secrets.
 - **Release:** `git tag v0.1.0 && git push origin v0.1.0`, or create the tag in
-  Gitea. Only the operator's Git user may push `v*` tags to a protected
+  Gitea. For a Unit in a folder of a shared repository the tag is
+  `<folder>/v0.1.0`, and `make dist` runs in the folder with the Makefile there
+  (since v1.16.0, #659; the root's when the folder has none). Only the
+  operator's Git user may push `v*` tags to a protected
   repository. Running the workflow again for a tag replaces its files.
 
 The workflow is a template only to pick the `image` job: its `${{ }}`

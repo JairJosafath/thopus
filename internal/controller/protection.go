@@ -102,7 +102,9 @@ func protection(ctx context.Context, c client.Reader,
 			return model.CI{}, ports.BranchRule{}, fmt.Errorf("listing the Units of repository %s: %w",
 				unit.Repository(), err)
 		}
-		standard = append(slices.Clone(standard), modelfacts.SharedIdentityPaths(unit, units.Items)...)
+		// #659: so are the Standard's files in each Unit's folder.
+		standard = slices.Concat(standard, modelfacts.SharedIdentityPaths(unit, units.Items),
+			modelfacts.SharedStandardPaths(unit, units.Items, ci, standard))
 	}
 	return ci, modelfacts.Rule(ci, standard), nil
 }

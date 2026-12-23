@@ -544,6 +544,31 @@ func SharedIdentityPaths(unit *factoryv1beta1.Unit, units []factoryv1beta1.Unit)
 	return slices.Compact(out)
 }
 
+// SharedStandardPaths are the paths a Standard protects, standardPaths, in
+// the folders of the Units of units that share unit's repository: each of
+// them has the Standard's files its tools read there (model.StandardAtRoot,
+// #659). A Unit at its repository's root has none.
+func SharedStandardPaths(unit *factoryv1beta1.Unit, units []factoryv1beta1.Unit, ci model.CI,
+	standardPaths []string) []string {
+	if unit.Path() == "" {
+		return nil
+	}
+	var out []string
+	for i := range units {
+		u := &units[i]
+		if u.Repository() != unit.Repository() || u.Path() == "" {
+			continue
+		}
+		for _, p := range standardPaths {
+			if !model.StandardAtRoot(ci, p) {
+				out = append(out, u.Path()+"/"+p)
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
 func refName(ref *factoryv1beta1.LocalRef) string {
 	if ref == nil {
 		return ""

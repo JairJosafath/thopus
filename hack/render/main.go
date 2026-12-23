@@ -30,6 +30,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -92,12 +93,35 @@ func checkNames(in scaffold.Input) error {
 	return nil
 }
 
+// build renders the Unit at the repository's root, or, with in.Path, into its
+// folder of the shared repository out: its first commit when out holds none,
+// else what the pull request of a Unit that joins it brings.
+func build(in scaffold.Input, layers []scaffold.Layer, out string) (scaffold.Result, error) {
+	if in.Path == "" {
+		return scaffold.Build(in, layers, scaffold.Options{})
+	}
+	self := scaffold.RepositoryUnit{Name: in.Unit, Path: in.Path}
+	data, err := os.ReadFile(filepath.Join(out, scaffold.IdentityPath)) //nolint:gosec // the developer's own -out
+	if errors.Is(err, fs.ErrNotExist) {
+		return scaffold.BuildInFolder(in, layers, scaffold.Options{}, []scaffold.RepositoryUnit{self}, true)
+	}
+	if err != nil {
+		return scaffold.Result{}, err
+	}
+	root, err := scaffold.SharedRoot(scaffold.Tree{scaffold.IdentityPath: {Data: data}}, in.Project, in.Problem)
+	if err != nil {
+		return scaffold.Result{}, fmt.Errorf("%s: %w", out, err)
+	}
+	return scaffold.BuildInFolder(in, layers, scaffold.Options{}, append(root.Units, self), false)
+}
+
 // run renders what args ask for and prints its summary line to stdout. name
 // heads the usage text the flag set prints to stderr.
 func run(name string, args []string, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	out := flags.String("out", "", "folder to write the repository into (must not exist)")
+	out := flags.String("out", "", "folder to write the repository into (must not exist, but for a Unit that joins "+
+		"with -path)")
 	root := flags.String("templates", "templates", "folder with the template repositories")
 	var in scaffold.Input
 	flags.StringVar(&in.Project, "project", "webshop", "Project name, written to .thopus.yaml")
@@ -105,6 +129,8 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 	flags.StringVar(&in.Unit, "unit", "sample-app", "Unit name")
 	flags.StringVar(&in.DisplayName, "display-name", "Sample App", "Unit display name")
 	flags.StringVar(&in.Type, "type", "cli", "Unit type")
+	flags.StringVar(&in.Path, "path", "", "render the Unit into this folder of a repository Units share, as a Problem's "+
+		"monorepo layout places it; when -out already holds one, the Unit joins it")
 	flags.StringVar(&in.Checks, "checks", "", "when CI runs the full check: EveryChange (the default) or BeforeRelease")
 	flags.StringVar(&in.NpmScope, "npm-scope", "@thopus", "the npm scope the Unit's package is named under")
 	ci := flags.String("ci", model.CIGiteaActions, "the CI system the repository runs")
@@ -183,7 +209,7 @@ func run(name string, args []string, stdout, stderr io.Writer) error {
 			in.Connectors = append(in.Connectors, name)
 		}
 	}
-	result, err := scaffold.Build(in, layers, scaffold.Options{})
+	result, err := build(in, layers, *out)
 	if err != nil {
 		return err
 	}

@@ -219,7 +219,7 @@ func TestNoLightCheck(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			if got := noLightCheck(tc.s, tc.plan); got != head+tc.want+tail {
+			if got := noLightCheck(tc.s, tc.plan, makefile); got != head+tc.want+tail {
 				t.Errorf("noLightCheck =\n%s\nwant\n%s", got, head+tc.want+tail)
 			}
 		})

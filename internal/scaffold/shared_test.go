@@ -73,10 +73,10 @@ func TestBuildInFolderFirstUnit(t *testing.T) {
 		"AGENTS.md",
 		"GNUmakefile",
 		"LICENSE",
-		"Makefile",
 		"docs/agents/domain/webshop/README.md",
 		"orders/.thopus.yaml",
 		"orders/Dockerfile",
+		"orders/Makefile",
 		"orders/app/main.py",
 		"orders/deploy/k8s/compute.yaml",
 		"orders/deploy/k8s/connector-postgres.yaml",
@@ -93,6 +93,7 @@ func TestBuildInFolderFirstUnit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	units[0].OwnStandard = true
 	if root.Unit != "" || !slices.Equal(root.Units, units) ||
 		!slices.Equal(root.ScaffoldedFrom, []string{"python-standard@v1.15.0", "webshop@v1.2.0"}) {
 		t.Errorf("root identity = %+v", root)
@@ -105,7 +106,8 @@ func TestBuildInFolderFirstUnit(t *testing.T) {
 		t.Errorf("the Unit's identity = %+v", own)
 	}
 	mk := string(res.Files[SharedMakefilePath].Data)
-	for _, s := range []string{"UNITS ?= orders-api\n", "path.orders-api := orders\n", "-f $(ROOT)Makefile $@"} {
+	for _, s := range []string{"UNITS ?= orders-api\n", "path.orders-api := orders\n",
+		"makefile.orders-api := $(ROOT)orders/Makefile\n", "-f $(makefile.$(u)) $@"} {
 		if !strings.Contains(mk, s) {
 			t.Errorf("GNUmakefile lacks %q:\n%s", s, mk)
 		}
@@ -125,6 +127,7 @@ func TestBuildInFolderLaterUnit(t *testing.T) {
 		"GNUmakefile",
 		"catalog/.thopus.yaml",
 		"catalog/Dockerfile",
+		"catalog/Makefile",
 		"catalog/app/main.py",
 		"catalog/deploy/k8s/compute.yaml",
 		"catalog/deploy/k8s/connector-postgres.yaml",
@@ -138,12 +141,17 @@ func TestBuildInFolderLaterUnit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantUnits := []RepositoryUnit{{Name: "catalog-api", Path: "catalog"}, {Name: "orders-api", Path: "orders"}}
+	wantUnits := []RepositoryUnit{{Name: "catalog-api", Path: "catalog", OwnStandard: true}, {Name: "orders-api", Path: "orders"}}
 	if !slices.Equal(root.Units, wantUnits) {
 		t.Errorf("root identity names %v; want %v", root.Units, wantUnits)
 	}
-	if mk := string(res.Files[SharedMakefilePath].Data); !strings.Contains(mk, "UNITS ?= catalog-api orders-api\n") {
-		t.Errorf("GNUmakefile = %s", mk)
+	// orders-api, scaffolded before #659, still runs the root's Makefile.
+	mk := string(res.Files[SharedMakefilePath].Data)
+	for _, s := range []string{"UNITS ?= catalog-api orders-api\n", "makefile.orders-api := $(ROOT)Makefile\n",
+		"makefile.catalog-api := $(ROOT)catalog/Makefile\n"} {
+		if !strings.Contains(mk, s) {
+			t.Errorf("GNUmakefile lacks %q:\n%s", s, mk)
+		}
 	}
 }
 
@@ -157,12 +165,12 @@ func TestBuildInFolderNeedsAFolder(t *testing.T) {
 func TestBuildInFolderConflict(t *testing.T) {
 	t.Parallel()
 	layers := sharedLayers()
-	// The Standard writes the Unit's root identity path: two owners.
-	layers[1].Files["GNUmakefile"] = File{Data: []byte("x")}
+	// The Framework writes the Standard's Makefile in the Unit's folder: two owners.
+	layers[0].Files["Makefile"] = File{Data: []byte("x")}
 	_, err := BuildInFolder(inFolder("orders-api", "orders"), layers, Options{}, nil, true)
 	var conflict *ConflictError
-	if !errors.As(err, &conflict) || conflict.Path != SharedMakefilePath {
-		t.Errorf("BuildInFolder() error = %v; want a conflict on %s", err, SharedMakefilePath)
+	if !errors.As(err, &conflict) || conflict.Path != "orders/Makefile" {
+		t.Errorf("BuildInFolder() error = %v; want a conflict on orders/Makefile", err)
 	}
 }
 
@@ -176,5 +184,45 @@ func TestParseIdentityOfASharedRoot(t *testing.T) {
 	}
 	if _, err := ParseIdentity([]byte("project: p\nunit: a\nunits:\n- {name: a, path: a}\n")); err == nil {
 		t.Error("both unit and units: want an error")
+	}
+}
+
+// TestStandardInAFolder659 checks that each Unit of a shared repository gets
+// its Standard's tool files in its folder, rendered for it: at the root the
+// TypeScript, Python and AWS ones failed their own make check, and a second
+// Unit's Makefile was the first one's. The guides and CI's files stay at the
+// root, the keeper's.
+func TestStandardInAFolder659(t *testing.T) {
+	t.Parallel()
+	files := tree("Makefile.tmpl", "NAME := {{ .Unit }}", "infra/standard.ts", "x", "AGENTS.md", "a",
+		".claude/agents/explorer.md", "e", "docs/agents/reviewer.md", "r", "docs/style/go.md", "g",
+		"docs/runbook.md", "b", ".thopus/ci/githubActions/.github/workflows/check.yaml", "name: check")
+	own := []string{"catalog/Makefile", "catalog/docs/runbook.md", "catalog/infra/standard.ts"}
+	root := []string{".claude/agents/explorer.md", ".github/workflows/check.yaml", "AGENTS.md",
+		"docs/agents/reviewer.md", "docs/style/go.md"}
+	for _, c := range []struct {
+		files StandardFiles
+		want  []string
+	}{
+		{StandardFolder, own},
+		{StandardRootAndFolder, slices.Sorted(slices.Values(slices.Concat(root, own)))},
+		{StandardAsRendered, []string{".claude/agents/explorer.md", ".github/workflows/check.yaml", "AGENTS.md",
+			"Makefile", "docs/agents/reviewer.md", "docs/runbook.md", "docs/style/go.md", "infra/standard.ts"}},
+	} {
+		t.Run(string(c.files), func(t *testing.T) {
+			t.Parallel()
+			in := inFolder("catalog-api", "catalog")
+			in.StandardFiles = c.files
+			got, err := RenderStandard(in, "python-standard", model.StandardVersion{Ref: "v1.0.0"}, model.CIImages{}, files)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(got.Paths(), c.want) {
+				t.Errorf("paths = %v, want %v", got.Paths(), c.want)
+			}
+			if f, ok := got["catalog/Makefile"]; ok && string(f.Data) != "NAME := catalog-api" {
+				t.Errorf("the Makefile in the folder = %q, want it rendered for catalog-api", f.Data)
+			}
+		})
 	}
 }
