@@ -1,13 +1,21 @@
 # Quickstart: the whole loop without a token
 
-[hack/quickstart.sh](../../hack/quickstart.sh) does what this page says in
-one command, on a Kind cluster of its own: it installs the release as
+With Docker running, on Linux, macOS or WSL:
+
+```sh
+curl -fsSLO https://github.com/JairJosafath/thopus/releases/latest/download/quickstart.sh
+bash quickstart.sh            # up; --status shows the work, --down removes it all
+bash quickstart.sh --key      # the same with real agents, on a Claude token or API key
+```
+
+It needs about 4 CPUs and 8 GiB of memory free. The script
+([hack/quickstart.sh](../../hack/quickstart.sh) in a clone) does what this
+page says, on a Kind cluster of its own: it installs the release as
 [1. Install the factory](../getting-started.md#1-install-the-factory) does, then
 runs the stand-in Problem below, opens the UI, and ends when the stand-in's
 first change is merged, saying how long that took and each step's share in
-`~/.thopus/timings`. `hack/quickstart.sh --down` removes all of it. To do it
-by hand on a cluster of yours, install the factory first; no token is
-needed.
+`~/.thopus/timings`. To do it by hand on a cluster of yours, install the
+factory first; no token is needed.
 
 The *Quickstart* workflow runs the script on GitHub's hosted runner on
 every change to it, every week and for each release *Verify Release*

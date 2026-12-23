@@ -1,4 +1,4 @@
-# Contributing
+# Contributing: from an issue to a merge
 
 thopus is built by people and by agents, under the same rules. This page takes
 you from an idea or a fork to a merged pull request. Everyone follows the
@@ -46,6 +46,9 @@ Not sure whether thopus does what you need?
    why. The workflows on your pull request run the same, partial against
    main; only a release runs everything. No cluster is needed, and
    nobody is asked to run one: `make e2e` is a maintainer's tool.
+   For a change under `docs/`, run `go run . check` in `docs/site` too: it
+   builds the docs site and fails on a broken link. A new guide needs a line
+   in `docs/site/nav/` ([how](docs/site/README.md)).
 7. **Open one small pull request to main per issue.** The template asks for
    `Closes #N`, what changed, the evidence (the end of `make check`'s
    output) and what you didn't test. Report honestly: a failed check or a

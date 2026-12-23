@@ -6,17 +6,21 @@ pages:
     slug: issue-to-merge
     type: how-to
   - source: DEVELOPMENT.md
-    menu: Set up
+    menu: Development environment
+    description: Develop directly on Linux, WSL or macOS, with everything the project downloads in one folder of the checkout.
     slug: set-up
     type: how-to
   - source: docs/dev/structure.md
     menu: Project structure
+    description: What each folder of the repository holds.
     type: reference
   - source: docs/dev/api-and-controllers.md
     menu: API types and controllers
+    description: Add or change a kind, a reconciler or a log line.
     type: how-to
   - source: docs/dev/testenv.md
     menu: Tests
+    description: What each tier of the tests covers, and how to run it.
     slug: tests
     type: reference
   - source: docs/site/README.md

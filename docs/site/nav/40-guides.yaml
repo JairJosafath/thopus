@@ -33,6 +33,7 @@ pages:
         type: how-to
       - source: docs/chat-slack.md
         menu: Chat on Slack
+        description: Keep a project's Chat in your Slack workspace in place of a Matrix homeserver.
         type: how-to
   - group: Ship
     pages:

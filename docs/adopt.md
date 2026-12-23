@@ -1,4 +1,4 @@
-# Bring a repository you already have
+# Adopt a repository you already have
 
 You have a repository that works. This page puts a Crew on it: agents take
 its issues, its own CI checks their changes, and you approve what merges.

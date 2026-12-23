@@ -74,7 +74,9 @@ test/e2e/                          End-to-end tests against the Kind cluster (ma
 test/e2e/testdata/apps/            The e2e fixture project: one hello-world Unit, Agents and Tasks
 test/e2e/standin/                  The guard that keeps the e2e fixture's Agents on the stand-in (runs in make test)
 ui/                                Read-only UI (React + a GET-only proxy)
-docs/                              Design, architecture, plans and screenshots
+docs/                              Design, architecture, guides, plans and screenshots
+docs/site/                         The program that builds the docs site: a Go module of its own, which make doesn't reach (its README.md)
+docs/site/nav/                     The site's navigation, which gives every guide its place
 Makefile                           Build, test, cluster and deploy commands
 dev                                The development environment in .dev/ (DEVELOPMENT.md)
 PROJECT                            Kubebuilder metadata, auto-generated (DO NOT EDIT)

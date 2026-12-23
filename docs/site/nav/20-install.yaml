@@ -3,6 +3,7 @@ description: thopus on a Kubernetes cluster of your own, from its Helm chart.
 pages:
   - source: docs/getting-started.md
     menu: Install with Helm
+    description: Install the factory from its published chart, and give its agents a token.
     slug: helm
     type: how-to
   - source: docs/getting-started/dedicated.md

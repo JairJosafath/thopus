@@ -43,7 +43,8 @@ API, GoReleaser):
 - **Hugo is a pinned Go tool** in `docs/site/go.mod`, a module of its own:
   Go builds it from checksummed source, and the operator's `go.mod` doesn't
   change. The theme, Mermaid, the search library and the font are committed,
-  so a build needs no network once Go has the modules.
+  so a build needs no network once Go has the modules. Tests compare the
+  copies with the published packages.
 - **One build per version, from its tag, each time.** Every run builds every
   version with main's theme, so a fix to the site reaches the old versions,
   and no built page or copy of an old guide is committed. Hugo's own versions

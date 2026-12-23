@@ -1,4 +1,4 @@
-# Getting started: your first app from the release
+# Install with Helm
 
 This guide takes a Kubernetes cluster from nothing to an app the factory
 builds. This page installs the factory from the published release and gives
