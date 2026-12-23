@@ -1,5 +1,9 @@
 # A versioned documentation site (#676)
 
+**Status (2026-12-23): built,** in #686 to #692 and fitted together by #693.
+The first publication waits for the owner ([Left for a person](#left-for-a-person)).
+Evidence: [docs/screenshots/docs-site](../../screenshots/docs-site/).
+
 **Goal.** Whoever finds thopus reads its docs as they read those of any
 established Kubernetes project: a site with a quickstart, a start their own AI
 agent does for them, installation, concepts, guides, operations and
@@ -92,32 +96,51 @@ API, GoReleaser):
 ## Navigation
 
 Sections are named for what the reader wants, and each page has one Diátaxis
-type (tutorial, how-to, reference, explanation).
+type (tutorial, how-to, reference, explanation). `docs/site/nav/` is the truth;
+this is what each section is for.
 
 | Section | Holds |
 | --- | --- |
-| Get started | What is thopus, Quickstart, Set up with an AI agent, Your first app, Your first Problem |
-| Install | Requirements, Install with Helm, Model credentials, Production install, Upgrade, Uninstall |
-| Concepts | The model, Scaffolding and Standards, Crews and Tasks, The fence, Comparison, Glossary |
-| Guides | Build, agents and models, Git hosts, requests, chat, ship |
-| Operate | Access, backup and restore, monitoring, node loss, cost |
-| Reference | Custom resources, chart values, commands, templates, compatibility |
-| Help | Troubleshooting, FAQ, support |
-| Contribute | Set up, structure, tests, writing docs |
+| Get started | What is thopus, Quickstart, Set up with an AI agent, Your first Problem, Your first app by hand, The webshop example, and the instructions an AI agent follows |
+| Install | Requirements and trust, Install with Helm, Model credentials, Production install, Verify, Upgrade and roll back, Uninstall |
+| Concepts | The model, Scaffolding and Standards, Crews, The fence, Releases and deploys, How thopus compares, Glossary |
+| Guides | Steer the work, Build, Agents and models, Connect, Ship |
+| Operate | Access, Gitea's address, backup and restore, node loss, monitoring, cost |
+| Reference | Chart values, templates, compatibility, custom resources, commands |
+| Help | Troubleshooting, FAQ, Get help |
+| Contribute | From an issue to a merge, set up, structure, API types, tests, writing docs |
+
+What a reader does with a running factory is in Guides, not in Get started,
+even where the file is under `docs/getting-started/`: the files stay where
+scripts and tests name them, and an address, once published, has to stay.
 
 ## Steps
 
-1. The site: build, theme, versions, link check, landing page, today's guides.
-2. On top of it, side by side: the generated reference; concepts; get started
-   and the AI-guided start; install, operate and help; guides and contribute.
-3. The workflows that check a pull request's docs and publish the site.
+1. The site: build, theme, versions, link check, landing page, today's guides
+   (#678, #686).
+2. The workflows that check a pull request's docs and publish the site (#684,
+   #687).
+3. Beside each other, on top of the first: the guides (#683, #688), the
+   generated reference (#679, #689), install, operate and help (#682, #690),
+   concepts (#680, #691), get started and the AI-guided start (#681, #692).
+4. The whole (#693). Merged, the parts linked little to each other, and the
+   browser test looked for pages that others had replaced. Seven reviewers
+   read the 105 pages; what held of their findings is fixed: the links between
+   the parts, search, the menu, and what the pages had wrong.
 
 ## Done when
 
 - `next` builds with no broken link or anchor, and a page that has one fails.
+  **Done:** 105 pages, none.
 - The version menu, search and notice work in a browser, in light, dark and
-  on a phone.
+  on a phone. **Done:** 15 browser tests.
 - Every kind, every CEL rule and every chart value has its place in the
-  reference.
-- The owner has turned Pages on (Settings, Pages, Source: GitHub Actions) and
-  a release has published its docs. That is the owner's act.
+  reference. **Done:** tests in `docs/site` hold it.
+- The owner has turned Pages on and a release has published its docs. **Open.**
+
+## Left for a person
+
+- Turn Pages on: Settings, Pages, Source: GitHub Actions. Only the owner can.
+- Add `docs-check` to the workflows in `hack/check-workflows_test.sh`; `hack/`
+  is the owner's to change. Until then one case of Lint's shell tests fails.
+- See the first release publish its docs.
