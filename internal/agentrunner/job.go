@@ -94,6 +94,11 @@ const (
 	// share, "" at its root: the agent may change only files under it, besides
 	// a Standard change's allowed paths (#270).
 	EnvUnitPath = "THOPUS_UNIT_PATH"
+	// EnvGuidesPath is the folder that holds the Unit's AGENTS.md,
+	// docs/agents/ and docs/style/ in a repository Units share, "" when they
+	// are at the root. The operator names it only when the folder's are the
+	// Standard's and protected, never a file an agent wrote there (#660).
+	EnvGuidesPath = "THOPUS_GUIDES_PATH"
 	// EnvMovedFrom is the folder a move a Problem's round asked for took
 	// the Unit from, in the same repository: its agents may change it too,
 	// to take the code out once it is copied (docs/plans/done/reshape.md).
@@ -228,6 +233,9 @@ type Job struct {
 	// share, "" at its root: the agent may change files only under it,
 	// besides AllowedPaths (#270).
 	UnitPath string
+	// GuidesPath is the folder that holds the Unit's guides, "" at the root
+	// (#660).
+	GuidesPath string
 	// MovedFrom is the Unit's old folder in the same repository while a
 	// move is carried out: the agent may change files under it too.
 	MovedFrom string
@@ -401,6 +409,7 @@ func JobFromEnv(getenv func(string) string) (Job, error) {
 	job.ProtectedPaths = splitList(getenv(EnvProtectedPaths))
 	job.AllowedPaths = splitList(getenv(EnvAllowedPaths))
 	job.UnitPath = strings.Trim(getenv(EnvUnitPath), "/")
+	job.GuidesPath = strings.Trim(getenv(EnvGuidesPath), "/")
 	job.MovedFrom = strings.Trim(getenv(EnvMovedFrom), "/")
 	if resumed := getenv(EnvResumed); resumed != "" {
 		var err error

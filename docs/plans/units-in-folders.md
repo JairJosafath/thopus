@@ -15,8 +15,9 @@ packages those import, where they run.
   A folder that holds what a root holds is one case to test, not two.
 - **CI's files and the agents' guides stay at the root** (`AGENTS.md`,
   `docs/agents/`, `docs/style/`, `.claude/`): CI and harnesses look there,
-  and no fence rule about them changes. They are still the first Unit's;
-  what that means for Units of other Frameworks is #660.
+  and no fence rule about them changes. They were still the first Unit's;
+  #660 moved the guides into each Unit's folder
+  ([guides-per-unit.md](guides-per-unit.md)).
 - **Each Unit's own Standard updates keep its folder's files;** the root's
   stay with the Unit that keeps the root. When CI runs the full check is the
   root's, so another Unit's update never changes it.

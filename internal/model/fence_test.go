@@ -190,3 +190,32 @@ func TestProtectedTouched292(t *testing.T) {
 		t.Errorf("touched %v", got)
 	}
 }
+
+// #660: a Unit's guides in its folder are out of every agent's reach, as the
+// root's are: no proposal carries a change to one, whatever a Standard change
+// is allowed, and its gated merge is refused. An app's own file of the same
+// name, in no protected path, stays the app's.
+func TestGuidesInAFolderAreNeverChanged660(t *testing.T) {
+	t.Parallel()
+	protected := AgentProtectedPaths(giteaActions, []string{"Makefile", "orders/Makefile"})
+	for _, p := range FolderProtectedPaths() {
+		protected = append(protected, "orders/"+p)
+	}
+	guides := []string{"orders/AGENTS.md", "orders/docs/agents/reviewer.md", "orders/.thopus.yaml",
+		"orders/.claude/settings.json", "orders/CLAUDE.md", "orders/.mcp.json"}
+	for _, allowed := range [][]string{nil, {"orders/Makefile"}, guides, {"orders/"}} {
+		if got := SplitChange(guides, protected, allowed, true); !slices.Equal(got.Refused, guides) {
+			t.Errorf("SplitChange(allowed %v) = %+v, want them all refused", allowed, got)
+		}
+	}
+	got := SplitChange([]string{"orders/docs/style/go.md", "orders/Makefile", "orders/pkg/AGENTS.md"}, protected, nil, true)
+	if !slices.Equal(got.Proposal, []string{"orders/docs/style/go.md", "orders/Makefile"}) ||
+		!slices.Equal(got.Task, []string{"orders/pkg/AGENTS.md"}) {
+		t.Errorf("SplitChange() = %+v, want the style guide proposed and the app's own file the Task's", got)
+	}
+	if why := GatedMergeRefusal(giteaActions, "success", map[string]string{"check / check (pull_request)": "success"},
+		VerdictApprove, []string{"orders/Makefile", "orders/AGENTS.md"}, []string{"orders/Makefile", "orders/AGENTS.md"},
+		protected); !strings.Contains(why, "orders/AGENTS.md") {
+		t.Errorf("GatedMergeRefusal() = %q, want orders/AGENTS.md refused", why)
+	}
+}

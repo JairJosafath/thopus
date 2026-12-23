@@ -159,7 +159,7 @@ func TestPromptsStateTheSharedRules(t *testing.T) {
 	cases := []struct {
 		name, prompt, rule string
 	}{
-		{"implement", ImplementPrompt(issue, Workspace{}), model.ImplementProtectedRule(protected, "main", neverList())},
+		{"implement", ImplementPrompt(issue, Workspace{}), model.ImplementProtectedRule(protected, "main", neverList(issue))},
 		{"implement", ImplementPrompt(issue, Workspace{}), model.ImplementCheckRule(check, "main", false)},
 		{"implement gated", ImplementPrompt(gated, Workspace{}), model.ImplementStandardChangeRule(gated.AllowedPaths,
 			check, "main")},

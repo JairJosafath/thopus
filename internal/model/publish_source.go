@@ -127,12 +127,20 @@ type SourcePlace struct {
 }
 
 // NewSource keeps the files of a Unit's repository at a tag that are the
-// app's, all but FactoryOwnPaths of its CI system ci, and hashes them into a git tree. goModule is
+// app's, all but FactoryOwnPaths of its CI system ci, at the root and in each
+// folder that holds a Unit's .thopus.yaml (#660), and hashes them into a git tree. goModule is
 // the module path the root go.mod declares, or "". It fails on files no git
 // tree can hold: a bad path or mode, one path twice, or a file where a folder
 // is.
 func NewSource(ci CI, files []SourceFile, goModule string) (*ReleaseSource, error) {
 	own := FactoryOwnPaths(ci)
+	for _, f := range files {
+		if folder, ok := strings.CutSuffix(f.Path, "/.thopus.yaml"); ok {
+			for _, p := range AgentNeverPaths {
+				own = append(own, folder+"/"+p)
+			}
+		}
+	}
 	var kept []SourceFile
 	for _, f := range files {
 		if !coveredByAny(own, f.Path) {

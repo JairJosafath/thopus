@@ -26,8 +26,8 @@ import (
 // A Unit's place: the repository its code lives in and the folder of it, ""
 // for the root (docs/plans/done/ontology.md, step 2; #270). Units that share a
 // repository each have a folder, none inside another's, and one stack: the
-// same Problem, GitProvider, Standard and Deployment, as the Standard
-// renders once, at the repository's root.
+// same Problem, GitProvider, Standard and Deployment, as the repository has
+// one CI and one branch rule.
 
 // Reasons a Unit can't have its place.
 const (
@@ -156,14 +156,21 @@ func stackDifference(a, b PlacedUnit) string {
 }
 
 // sharedStandardPaths are a Standard's files that a shared repository keeps
-// at its root, once for its Units, besides the CI system's: the guides and
-// settings an agent's harness looks for there.
-var sharedStandardPaths = append(slices.Clone(AgentNeverPaths), "docs/style/")
+// at its root, once for its Units, besides the CI system's: what an agent's
+// harness reads only there.
+var sharedStandardPaths = []string{".thopus.yaml", ".claude/", "CLAUDE.md", ".mcp.json"}
+
+// FolderProtectedPaths are the paths no agent changes in the folder of a Unit
+// that shares its repository, whatever its Standard protects: those it can't
+// change at the root and the style guides, all of which were out of its reach
+// while they rendered there (#660).
+func FolderProtectedPaths() []string { return append(slices.Clone(AgentNeverPaths), "docs/style/") }
 
 // StandardAtRoot reports whether a shared repository keeps its Standard's
-// file, or protected path, p at its root. Every other one, the Makefile, the
-// linters' settings and code such as a CDK app's, is in each Unit's folder,
-// where its tools run and look for it (#659).
+// file, or protected path, p at its root. Every other one is in each Unit's
+// folder: the Makefile, the linters' settings and code such as a CDK app's,
+// where its tools run and look for them (#659), and the agents' guides, which
+// differ by Framework (#660).
 func StandardAtRoot(ci CI, p string) bool {
 	return coveredByAny(sharedStandardPaths, p) || coveredByAny(ci.ProtectedPaths, p)
 }

@@ -387,3 +387,39 @@ func noClusterDeps(t *testing.T, pkg string) {
 		}
 	}
 }
+
+// #660: the branch rule protects the guides in every Unit's folder of a
+// shared repository, as it does the root's, even for a Standard that names no
+// protected path. A Unit with no Standard, or at a root of its own, has none.
+func TestSharedStandardPathsHoldTheGuides660(t *testing.T) {
+	t.Parallel()
+	unit := func(name, repository, path, standard string) factoryv1beta1.Unit {
+		u := factoryv1beta1.Unit{}
+		u.Name = name
+		u.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: standard}
+		if standard == "" {
+			u.Spec.StandardRef = nil
+		}
+		u.Spec.Place = &factoryv1beta1.UnitPlace{Repository: repository, Path: path}
+		return u
+	}
+	units := []factoryv1beta1.Unit{unit("orders", "webshop", "orders", "ts-standard"),
+		unit("shop-tool", "webshop", "tool", "ts-standard"), unit("other", "elsewhere", "other", "ts-standard")}
+	ci := model.CI{ProtectedPaths: []string{".gitea/"}}
+	got := modelfacts.SharedStandardPaths(&units[0], units, ci, nil)
+	for _, want := range []string{"orders/AGENTS.md", "orders/docs/agents/", "orders/docs/style/", "tool/AGENTS.md",
+		"tool/docs/agents/", "tool/docs/style/"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("SharedStandardPaths() = %v, lacks %s", got, want)
+		}
+	}
+	if slices.Contains(got, "other/AGENTS.md") {
+		t.Errorf("SharedStandardPaths() = %v, has another repository's folder", got)
+	}
+	for name, u := range map[string]factoryv1beta1.Unit{"no Standard": unit("orders", "webshop", "orders", ""),
+		"a root of its own": unit("orders", "orders", "", "ts-standard")} {
+		if got := modelfacts.SharedStandardPaths(&u, units, ci, nil); got != nil {
+			t.Errorf("SharedStandardPaths() with %s = %v, want none", name, got)
+		}
+	}
+}

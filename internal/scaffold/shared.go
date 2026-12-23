@@ -28,13 +28,14 @@ import (
 
 // A shared repository holds several Units, each in a folder of its own
 // (docs/plans/done/ontology.md, step 2; #270). Its root is one layer: the
-// CI files and the agents' guides of the Standard, which every Unit of it
-// names, rendered once, its Domains, the dev container, the license, and the
-// operator's repository files, the root's .thopus.yaml naming the Units and
-// the GNUmakefile that runs the Standard's targets in each Unit's folder.
-// The Standard's other files, its Makefile and what its tools read
-// (model.StandardAtRoot), render in each Unit's folder for that Unit, as at a
-// root of its own (#659), with its Framework, Compute, Deployment and
+// CI files and the harness settings (.claude/) of the Standard, which every
+// Unit of it names, rendered once, the dev container, the license, and the
+// operator's repository files, the root's .thopus.yaml naming the Units, the
+// GNUmakefile that runs the Standard's targets in each Unit's folder and an
+// AGENTS.md that sends an agent to its Unit's own.
+// The Standard's other files, its Makefile, what its tools read and the
+// agents' guides (model.StandardAtRoot), and the Domains render in each
+// Unit's folder for that Unit, as at a root of its own (#659, #660), with its Framework, Compute, Deployment and
 // Connectors and its own .thopus.yaml. A layer's CI files are CI's only where CI reads them,
 // at the root: the Deployment's, which every Unit of the repository shares,
 // are the root's like the Standard's, rendered once with the first Unit,
@@ -46,6 +47,23 @@ import (
 // it, so `make check` at the root, as the
 // Standard's CI and agents run it, checks every Unit.
 const SharedMakefilePath = "GNUmakefile"
+
+// sharedAgentsGuide is the AGENTS.md at a shared repository's root, for what
+// looks for one only there: a harness that loads it by itself, a subagent of
+// .claude/agents/, a person. It names no Unit, so it never changes (#660).
+const sharedAgentsGuide = `# Agent guide
+
+This repository holds several Units, each in a folder of its own, which
+` + "`.thopus.yaml`" + ` lists. Each has its own guide, written for its framework.
+There are no rules for the code here.
+
+Before you read or change a Unit's code, read ` + "`AGENTS.md`" + ` in that Unit's folder,
+and follow it. Whatever names ` + "`AGENTS.md`, `docs/agents/` or `docs/style/`" + `
+means the ones in that folder, and the paths and commands in them are from that
+folder. Another folder's guides are not for your Unit.
+
+` + "`make check`" + ` here checks every Unit; ` + "`make check UNITS=<name>`" + ` checks one.
+`
 
 // RepositoryUnit is one Unit of a shared repository, as the root's
 // .thopus.yaml names it.
@@ -191,7 +209,7 @@ FORCE: ;
 // With root, the repository is new and the result is its first commit: the
 // root's layer with the Unit's folder. Without, it is what the Unit's pull
 // request brings: its folder and the root's .thopus.yaml and GNUmakefile;
-// the root's files of the Standard, the Domains, the dev container and the
+// the root's files of the Standard, its AGENTS.md, the dev container and the
 // license are on main already, as the first Unit's scaffold wrote them. ScaffoldedFrom lists
 // the Unit's own layers, the Standard and Domains among them, as Build does.
 func BuildInFolder(in Input, layers []Layer, opts Options, units []RepositoryUnit, root bool) (Result, error) {
@@ -229,7 +247,7 @@ func BuildInFolder(in Input, layers []Layer, opts Options, units []RepositoryUni
 		}
 		result.ScaffoldedFrom = append(result.ScaffoldedFrom, layer.Pinned())
 		switch layer.Side {
-		case model.SideStandard, model.SideDomain:
+		case model.SideStandard:
 			rootFrom = append(rootFrom, layer.Pinned())
 		case model.SideFramework:
 			in.FrameworkFiles = files.Paths()
@@ -270,6 +288,11 @@ func BuildInFolder(in Input, layers []Layer, opts Options, units []RepositoryUni
 	if !root {
 		return result, nil
 	}
+	if _, ok := out[in.Path+"/"+model.AgentsGuidePath]; ok {
+		if err := add(model.AgentsGuidePath, File{Data: []byte(sharedAgentsGuide)}, operatorOwner); err != nil {
+			return Result{}, err
+		}
+	}
 	devcontainer, err := assembleDevcontainer(in, layers, opts)
 	if err != nil {
 		return Result{}, err
@@ -290,15 +313,10 @@ func BuildInFolder(in Input, layers []Layer, opts Options, units []RepositoryUni
 
 // placeLayer is where the files a layer of side renders land in a shared
 // repository. The first Unit's scaffold, root, brings what the root holds once:
-// the Domains and the Deployment's CI files, beside the Standard's own.
+// the Deployment's CI files, beside the Standard's own.
 func placeLayer(in Input, side string, files Tree, root bool) Tree {
-	switch {
-	case side == model.SideStandard:
+	if side == model.SideStandard {
 		return PlaceStandard(in, files)
-	case side == model.SideDomain && root:
-		return files
-	case side == model.SideDomain:
-		return nil
 	}
 	out := make(Tree, len(files))
 	for p, f := range files {

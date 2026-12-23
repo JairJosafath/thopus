@@ -186,11 +186,12 @@ later Unit whose folder is, holds or is inside another's fails
 differs fails `StackDiffers`, each message naming both Units. A Unit at a
 repository's root has it to itself.
 
-- **The root is one layer.** The Standard's CI files and agent guides
-  (`AGENTS.md`, `docs/agents/`, `docs/style/`, `.claude/`) render once at the
+- **The root is one layer.** The Standard's CI files and the harnesses'
+  settings (`.claude/`, `CLAUDE.md`, `.mcp.json`) render once at the
   root, from the first Unit, where CI and agents' harnesses look for them,
-  with the Domains, the dev container and the license, beside two operator
-  files: the root's `.thopus.yaml`, which names no Unit but
+  with the dev container and the license, beside three operator
+  files: an `AGENTS.md`, when the Standard has one, that names no Unit and
+  sends an agent to the one in its Unit's folder; the root's `.thopus.yaml`, which names no Unit but
   every Unit with its folder (`units: [{name, path}]`), and a `GNUmakefile`,
   which runs each target of a Unit's `Makefile` in its folder
   (`make -C <path> -f <root>/<path>/Makefile <target>`), so the Standard's one CI check, and an agent's `make check`,
@@ -199,8 +200,11 @@ repository's root has it to itself.
   #659): its Makefile, the linters' settings, a CDK app's `infra/standard.ts`.
   Their tools look for them, and for the packages they import, where they
   run, and they differ by Framework, so a folder is checked and released as a
-  root of its own is. A Unit scaffolded into a folder by v0.33.2 or before
-  keeps running the root's. Each Unit's Framework,
+  root of its own is. **So do its agent guides** (`AGENTS.md`,
+  `docs/agents/`, `docs/style/`) **and the Domains**, as they tell of the
+  Unit's Framework (#660): a run reads the ones in its Unit's folder
+  (`THOPUS_GUIDES_PATH`), never the first Unit's. A Unit scaffolded into a
+  folder by v0.33.2 or before keeps running and reading the root's. Each Unit's Framework,
   Compute, Deployment and Connectors render under its folder, with the
   Unit's own `.thopus.yaml` there, which the Session client finds first
   from inside the folder; a layer's CI workflows land at the root, where CI
@@ -224,7 +228,8 @@ repository's root has it to itself.
   Unit's operations file is in its folder, on a branch named after it too.
 - **The rule and the tags.** The repository has one branch rule, which
   names every Unit's `.thopus.yaml` and, in every Unit's folder, the paths
-  the Standard protects; each Unit's release tags,
+  the Standard protects and the agents' guides, whether the Standard names
+  them or not; each Unit's release tags,
   `<path>/v*`, are the operator's to push.
 - **Later Units wait their turn.** A Unit whose repository an earlier Unit
   took and has not scaffolded yet waits, `Scaffolded=False`, reason
@@ -272,7 +277,8 @@ Domain tells it about what the system is for. It is its own catalog kind,
 and no `supportedTypes`, since what a problem is about does not depend on a
 Unit's type. A Problem names the Domains it is about in `spec.domainRefs`:
 at most 5, unique; a planned Problem with none takes the ones its planner
-picks, in `status.domains`. Every Unit of the Problem is scaffolded with each Domain's Markdown under `docs/agents/domain/<name>/`,
+picks, in `status.domains`. Every Unit of the Problem is scaffolded with each Domain's Markdown under `docs/agents/domain/<name>/`
+in its folder,
 the last layer, after the Connectors, sorted by name; the Standard's agent
 guide tells the implementer and the reviewer to read it. A Domain's template
 (its `template.path` when it has one, so files beside it in the repository
@@ -723,7 +729,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   session to its end, with no session handoff and no pause between tool
   calls ([plans/harnesses.md](plans/harnesses.md)). A Standard ships `docs/agents/implementer.md` and `reviewer.md`,
   and may ship a guide for each other role: `triager.md`, `verifier.md`,
-  `spec-writer.md` and `spec-reviewer.md`. Each is read from the base
+  `spec-writer.md` and `spec-reviewer.md`. In a shared repository they are
+  in the Unit's folder. Each is read from the base
   branch so a change can't rewrite its own review; a Spec Task's review
   reads `spec-reviewer.md`, never the code reviewer's guide. go-standard,
   go-operator-standard, ts-standard, python-standard and aws-standard ship
@@ -753,7 +760,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   lists on the base branch, its language's, its framework's and
   `principles.md`, never all of `docs/style/`. Under a harness that loads
   `AGENTS.md` by itself (Codex), the prompt says it is loaded instead of
-  asking for the read. aws-standard still states its rules for a person
+  asking for the read; for a Unit in a folder, whose guide it doesn't load,
+  the prompt asks. aws-standard still states its rules for a person
   working without the operator, marked as such.
 - **An approach says how the harness runs for its role.** An Agent's
   `approach` is `default` (the default) or `lean`, named recipes in
@@ -810,7 +818,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
   check (no target, test, lint rule or CI job removed or skipped): the
   implementer stops with a `Blocked:` line instead. The agents' rules
   (`AGENTS.md`, `docs/agents/`), their Claude Code configuration (`.claude/`,
-  `CLAUDE.md`, `.mcp.json`) and `.thopus.yaml` stay out of reach: a Problem's
+  `CLAUDE.md`, `.mcp.json`) and `.thopus.yaml`, at the root and in a Unit's
+  folder, stay out of reach: a Problem's
   plan, the implementer's prompt and a published source leave them out, and
   only a person's commit changes them (the Standard's own release also changes
   `docs/agents/` and `.claude/agents/`).

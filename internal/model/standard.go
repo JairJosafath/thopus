@@ -57,19 +57,22 @@ type ChangeSplit struct {
 // allowed set the Task is gated: a protected path it covers is the Task's too,
 // and every other protected path is refused, so a Standard change may carry the
 // unprotected changes its checks need (a test that pins what a protected file
-// produces). Otherwise a protected path under AgentNeverPaths is refused, and
-// any other protected one is proposed when canPropose, else refused. Order
+// produces). A protected path under AgentNeverPaths, in a Unit's folder too, is
+// refused whatever is allowed, and without allowed any other protected one is
+// proposed when canPropose, else refused. Order
 // follows changed.
 func SplitChange(changed, protected, allowed []string, canPropose bool) ChangeSplit {
 	var s ChangeSplit
 	gated := len(allowed) > 0
 	for _, p := range changed {
 		switch {
+		case coveredByAny(protected, p) && neverPath(p):
+			s.Refused = append(s.Refused, p)
 		case gated && coveredByAny(allowed, p), !coveredByAny(protected, p) && (!gated || !coveredFold(protected, p)):
 			// A gated Task's extra path must not even differ from a protected
 			// one in case only: its merge bypasses the Git host's protection.
 			s.Task = append(s.Task, p)
-		case gated, !canPropose, coveredByAny(AgentNeverPaths, p):
+		case gated, !canPropose:
 			s.Refused = append(s.Refused, p)
 		default:
 			s.Proposal = append(s.Proposal, p)
@@ -147,11 +150,11 @@ func coveredFold(prots []string, path string) bool {
 }
 
 // EligibleAllowance keeps the paths a Task may be allowed to change: those not
-// under AgentNeverPaths.
+// under AgentNeverPaths, at the root or in a Unit's folder.
 func EligibleAllowance(paths []string) []string {
 	var out []string
 	for _, p := range paths {
-		if !coveredByAny(AgentNeverPaths, p) {
+		if !neverPath(p) {
 			out = append(out, p)
 		}
 	}

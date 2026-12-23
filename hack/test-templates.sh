@@ -207,11 +207,17 @@ run_shared() {
 	done
 	cd "$repo"
 	git init -q -b main && git add -A && git commit -q -m "Scaffold the Units" || return 1
+	# One Unit's guides at the root would be every Unit's (#660).
+	failed="the root's AGENTS.md or docs/agents is one Unit's"
+	[ -e AGENTS.md ] && [ ! -e docs/agents ] && [ ! -e docs/style ] || return 1
 	for row in "${rows[@]}"; do
 		IFS='|' read -r name type container display layers <<<"$row"
 		framework=${layers#Framework=}
 		framework=${framework%% *}
 		cd "$repo"
+		failed="guides of $name in its folder"
+		! grep -qF "\`$container\`" AGENTS.md && grep -qF "\`$container\`" "$container/AGENTS.md" &&
+			[ -e "$container/docs/agents/implementer.md" ] && [ -e "$container/docs/agents/reviewer.md" ] || return 1
 		failed="make check of $name"
 		step make check UNITS="$container" || return 1
 		cd "$repo/$container"
