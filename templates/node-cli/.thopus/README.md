@@ -38,7 +38,7 @@ unit tests, and one bundled file behind a `bin` entry, packed by `npm pack`.
   versions: `eslint`, `@eslint/js`, `typescript-eslint`, `prettier`,
   `typescript`, `vitest` and `esbuild`. TypeScript is 6.0.3 because
   typescript-eslint 8.71 supports `<6.1.0`.
-- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
+- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.27`, the
   Go and Node toolchain CI and agents use, with ESLint and Prettier set up.
 
 ## How a template works

@@ -103,7 +103,7 @@ the function with Go and synthesizes the CloudFormation offline.
   lets esbuild's install script run (tsx needs esbuild).
 - **Go modules:** `src/go.mod` requires github.com/aws/aws-lambda-go
   v1.55.1, github.com/aws/aws-sdk-go-v2 v1.47.3, its `config` v1.33.9 and
-  `service/dynamodb` v1.70.3, go 1.26.0; `src/go.sum` is committed, so
+  `service/dynamodb` v1.70.3, go 1.27.0; `src/go.sum` is committed, so
   `go mod tidy -diff` passes on the first commit.
 - **Tests:** `go test` runs the function's; vitest runs `infra/**/*.test.ts`
   in Node, with a 60-second test timeout and a 180-second hook timeout,
@@ -131,7 +131,7 @@ the function with Go and synthesizes the CloudFormation offline.
   Common Log Format, so Logs Insights queries it by field (#1420).
   v1.4.0 renders `infra/connectors.ts` and connects the function to each
   `dynamodb` Connector's table, alarming on it and backing it up (#1740).
-- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
+- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.27`, the
   Go and Node toolchain CI and agents use, with the Go extension (gofumpt,
   golangci-lint), ESLint and Prettier set up.
 

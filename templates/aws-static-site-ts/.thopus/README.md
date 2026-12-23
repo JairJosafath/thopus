@@ -139,7 +139,7 @@ CloudFormation offline. Version v1.0.0.
   cfn-lint's W1030 is ignored on the distribution: it checks the
   certificate's ARN against the parameter's empty default even where
   `HasDomain` keeps it out.
-- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
+- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.27`, the
   Go and Node toolchain CI and agents use, with ESLint and Prettier set up.
 
 ## How a template works

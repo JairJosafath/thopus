@@ -1,6 +1,8 @@
 module github.com/JairJosafath/thopus
 
-go 1.27
+go 1.27.0
+
+toolchain go1.27.5
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.51.1

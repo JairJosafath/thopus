@@ -349,7 +349,7 @@ run: manifests generate fmt vet ## Run a controller from your host.
 # (i.e. docker build --platform linux/arm64). However, you must enable docker buildKit for it.
 # More info: https://docs.docker.com/develop/develop-images/build_enhancements/
 # Override BASE_IMAGE to build from another registry, e.g.
-# make docker-build IMG=<img> BASE_IMAGE=docker.io/library/golang:1.26
+# make docker-build IMG=<img> BASE_IMAGE=docker.io/library/golang:1.27
 .PHONY: docker-build
 docker-build: ## Build docker image with the manager.
 	$(CONTAINER_TOOL) build $(if $(BASE_IMAGE),--build-arg BASE_IMAGE=$(BASE_IMAGE)) -t ${IMG} .
@@ -567,8 +567,13 @@ $(KUBEBUILDER):
 
 .PHONY: kubectl-validate
 kubectl-validate: $(KUBECTL_VALIDATE) ## Download kubectl-validate locally if necessary.
+# Built without Go 1.27's encoding/json/v2: its kube-openapi of 2025-11 compares
+# errors in a way that never ends on it, so a CRD hung make validate-yaml until
+# CI's Lint timed out (#644). Drop GOEXPERIMENT once a kubectl-validate has a
+# kube-openapi as new as go.mod's.
 $(KUBECTL_VALIDATE):
-	$(call go-install-tool,$@,sigs.k8s.io/kubectl-validate,$(KUBECTL_VALIDATE_VERSION))
+	$(call install-tool,$@,echo "Downloading sigs.k8s.io/kubectl-validate@$(KUBECTL_VALIDATE_VERSION)"; \
+		GOEXPERIMENT=nojsonv2 GOBIN="$$tmp" go install "sigs.k8s.io/kubectl-validate@$(KUBECTL_VALIDATE_VERSION)")
 
 .PHONY: k8s-openapi
 k8s-openapi: $(LOCALBIN) ## Download the built-in OpenAPI schemas of the envtest Kubernetes release.

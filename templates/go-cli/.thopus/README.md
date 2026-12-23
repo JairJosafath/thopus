@@ -1,6 +1,6 @@
 # go-cli (Framework)
 
-A Go 1.26 command-line program: a testable `main`, packages under `internal/`,
+A Go 1.27 command-line program: a testable `main`, packages under `internal/`,
 and a version set at build time.
 
 - **Supports:** `cli`
@@ -23,7 +23,7 @@ and a version set at build time.
 - **Standard:** a Standard brings the `Makefile`; go-standard's builds `.` into
   `bin/<container>` and cross-compiles `dist/`. Other Standards must do the same,
   since the binary's name and `main.version` are the Framework's contract.
-- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
+- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.27`, the
   same Go and Node toolchain CI and agents use, with the Go extension set to
   gofumpt and golangci-lint v2.
 - **Every `.go` file is a `.tmpl`**, even without template expressions:

@@ -119,7 +119,7 @@ CloudFormation offline.
   v1.4.0 writes the HTTP API stage's access log as a JSON object per
   request (`ACCESS_LOG_FIELDS` in `infra/api_stack.ts`), where it wrote the
   Common Log Format, so Logs Insights queries it by field (#1420).
-- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
+- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.27`, the
   Go and Node toolchain CI and agents use, with ESLint and Prettier set up.
 
 ## How a template works
