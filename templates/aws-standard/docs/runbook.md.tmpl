@@ -498,7 +498,7 @@ email AWS sends it. The dashboard `{{ .Unit }}` shows each alarm's metric. Each
 alarm fires on one bad five-minute period and clears itself when the next
 one is good, but the deployment alarms, which read one-minute periods. An
 alarm's name is the stack's, `{{ .Unit }}-`, then its own. The load balancer reports nothing
-while no requests come, which its alarms count as good; Unit Insights
+while no requests come, which its alarms count as good; Container Insights
 reporting no running tasks counts as too few.
 
 The alarms themselves, what each means and what to do first, are in
