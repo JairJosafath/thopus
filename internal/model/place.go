@@ -158,7 +158,7 @@ func stackDifference(a, b PlacedUnit) string {
 // sharedStandardPaths are a Standard's files that a shared repository keeps
 // at its root, once for its Units, besides the CI system's: what an agent's
 // harness reads only there.
-var sharedStandardPaths = []string{".thopus.yaml", ".claude/", "CLAUDE.md", ".mcp.json"}
+var sharedStandardPaths = []string{identityFile, ".claude/", "CLAUDE.md", ".mcp.json"}
 
 // FolderProtectedPaths are the paths no agent changes in the folder of a Unit
 // that shares its repository, whatever its Standard protects: those it can't

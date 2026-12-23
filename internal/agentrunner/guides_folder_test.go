@@ -19,6 +19,7 @@ package agentrunner
 import (
 	"context"
 	"errors"
+	"maps"
 	"strings"
 	"testing"
 )
@@ -42,9 +43,7 @@ func TestGuidesOfTheUnitsFolder660(t *testing.T) {
 	t.Parallel()
 	files := map[string]string{"Makefile": "check:\n"}
 	for dir, word := range map[string]string{"": "react", "web/": "react", "tool/": "node"} {
-		for p, data := range guidesOf(dir, word) {
-			files[p] = data
-		}
+		maps.Copy(files, guidesOf(dir, word))
 	}
 	const spec = "docs/specs/4.md"
 	for _, tc := range []struct {

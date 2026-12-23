@@ -135,7 +135,7 @@ type SourcePlace struct {
 func NewSource(ci CI, files []SourceFile, goModule string) (*ReleaseSource, error) {
 	own := FactoryOwnPaths(ci)
 	for _, f := range files {
-		if folder, ok := strings.CutSuffix(f.Path, "/.thopus.yaml"); ok {
+		if folder, ok := strings.CutSuffix(f.Path, "/"+identityFile); ok {
 			for _, p := range AgentNeverPaths {
 				own = append(own, folder+"/"+p)
 			}

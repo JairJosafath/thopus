@@ -393,14 +393,14 @@ func noClusterDeps(t *testing.T, pkg string) {
 // protected path. A Unit with no Standard, or at a root of its own, has none.
 func TestSharedStandardPathsHoldTheGuides660(t *testing.T) {
 	t.Parallel()
-	unit := func(name, repository, path, standard string) factoryv1beta1.Unit {
+	unit := func(name, repository, folder, standard string) factoryv1beta1.Unit {
 		u := factoryv1beta1.Unit{}
 		u.Name = name
 		u.Spec.StandardRef = &factoryv1beta1.LocalRef{Name: standard}
 		if standard == "" {
 			u.Spec.StandardRef = nil
 		}
-		u.Spec.Place = &factoryv1beta1.UnitPlace{Repository: repository, Path: path}
+		u.Spec.Place = &factoryv1beta1.UnitPlace{Repository: repository, Path: folder}
 		return u
 	}
 	units := []factoryv1beta1.Unit{unit("orders", "webshop", "orders", "ts-standard"),
