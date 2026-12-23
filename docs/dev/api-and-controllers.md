@@ -59,7 +59,9 @@ unused until then. Moving the storage marker needs nothing else:
 `StorageMigrator` (`internal/controller`) rewrites
 the stored objects at the next start and logs `Rewriting the stored objects at
 the storage version` and `Rewrote the stored objects at the storage version`
-per CRD, with `storedVersions`, `storage` and `objects`; a failed pass logs
+per CRD, with `storedVersions`, `storage` and `objects`, at least 10 seconds
+apart for a kind that has objects (it walks them until a later walk writes
+nothing, #650); a failed pass logs
 `Failed to migrate the stored objects; trying again` and the wait.
 
 **Key markers for** `api/*/*_types.go`:

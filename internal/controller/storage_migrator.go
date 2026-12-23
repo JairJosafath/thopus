@@ -45,15 +45,29 @@ const StorageMigratorRetry = 30 * time.Second
 // pass.
 const StorageMigratorReadyPoll = time.Second
 
+// StorageMigratorSettle is how long the migrator waits between two walks over
+// a kind's objects, for the API server to move to the storage version (#650).
+const StorageMigratorSettle = 10 * time.Second
+
+// storageMigratorWalks is how many walks one pass takes over a kind's objects
+// before it gives up, for the next pass to try again: something that changes
+// the objects on every write would keep it walking.
+const storageMigratorWalks = 5
+
+// storageMigratorConflicts is how often one object is read again because
+// someone else wrote it between the read and the patch.
+const storageMigratorConflicts = 5
+
 // +kubebuilder:rbac:groups=factory.thopus.io,resources=agents;alertsources;benchmarks;bundles;chats;computes;connectors;crews;deployments;deploytargets;domains;frameworks;gitproviders;problems;projects;scorers;sessions;standards;tasks;testenvironments;units,verbs=list;patch
 // +kubebuilder:rbac:groups=apiextensions.k8s.io,resources=customresourcedefinitions/status,verbs=patch,resourceNames=agents.factory.thopus.io;alertsources.factory.thopus.io;benchmarks.factory.thopus.io;bundles.factory.thopus.io;chats.factory.thopus.io;computes.factory.thopus.io;connectors.factory.thopus.io;crews.factory.thopus.io;deployments.factory.thopus.io;deploytargets.factory.thopus.io;domains.factory.thopus.io;frameworks.factory.thopus.io;gitproviders.factory.thopus.io;problems.factory.thopus.io;projects.factory.thopus.io;scorers.factory.thopus.io;sessions.factory.thopus.io;standards.factory.thopus.io;tasks.factory.thopus.io;testenvironments.factory.thopus.io;units.factory.thopus.io
 
 // StorageMigrator rewrites what etcd holds at a version other than the
 // storage one (docs/plans/done/api-versions.md, decision 4). For each CRD in CRDs
 // whose status.storedVersions names a version besides the storage version, it
-// lists the objects at the storage version, page by page, issues an empty
-// patch per object, so the API server writes each back at the storage
-// version, and then patches storedVersions down to the storage version alone.
+// lists the objects at the storage version, page by page, issues a patch per
+// object that changes nothing, so the API server writes each back at the
+// storage version, and then patches storedVersions down to the storage version
+// alone, once a later walk over them finds nothing left to write (#650).
 // An object that won't rewrite is logged and skipped, and its CRD keeps its
 // storedVersions, so the next pass tries it again; the other CRDs go on. It
 // is idempotent: a CRD already storing one version is skipped, so a start
@@ -79,6 +93,8 @@ type StorageMigrator struct {
 	Retry time.Duration
 	// ReadyPoll defaults to StorageMigratorReadyPoll.
 	ReadyPoll time.Duration
+	// Settle defaults to StorageMigratorSettle.
+	Settle time.Duration
 }
 
 // NeedLeaderElection is true: the leader rewrites the objects; without leader
@@ -183,51 +199,10 @@ func (m *StorageMigrator) migrateCRD(ctx context.Context, name string) error {
 	log.Info("Rewriting the stored objects at the storage version",
 		"storedVersions", crd.Status.StoredVersions, "storage", storage)
 
-	gvk := schema.GroupVersionKind{Group: crd.Spec.Group, Version: storage, Kind: crd.Spec.Names.ListKind}
-	size := m.PageSize
-	if size <= 0 {
-		size = StorageMigratorPageSize
-	}
-	patched, failed := 0, 0
-	for token := ""; ; {
-		var list unstructured.UnstructuredList
-		list.SetGroupVersionKind(gvk)
-		err := m.Client.List(ctx, &list, client.Limit(size), client.Continue(token))
-		if apierrors.IsResourceExpired(err) && token != "" {
-			// The continue token outlived etcd's compaction window: start the
-			// list over; the objects already rewritten are patched again,
-			// which changes nothing.
-			log.Info("The list's continue token expired; listing again from the start")
-			token = ""
-			continue
-		}
-		if err != nil {
-			return fmt.Errorf("list %s at %s: %w", crd.Spec.Names.Plural, storage, err)
-		}
-		for i := range list.Items {
-			obj := &list.Items[i]
-			err := m.Client.Patch(ctx, obj, client.RawPatch(types.MergePatchType, []byte("{}")))
-			if apierrors.IsNotFound(err) {
-				continue
-			}
-			if err != nil {
-				if ctx.Err() != nil {
-					return fmt.Errorf("rewrite %s %s/%s: %w", crd.Spec.Names.Kind, obj.GetNamespace(), obj.GetName(), err)
-				}
-				failed++
-				log.Error(err, "Failed to rewrite a stored object; carrying on with the others",
-					"kind", crd.Spec.Names.Kind, "namespace", obj.GetNamespace(), "name", obj.GetName())
-				continue
-			}
-			patched++
-		}
-		token = list.GetContinue()
-		if token == "" {
-			break
-		}
-	}
-	if failed > 0 {
-		return fmt.Errorf("rewrite %d of %d %s at %s", failed, failed+patched, crd.Spec.Names.Plural, storage)
+	gvk := schema.GroupVersionKind{Group: crd.Spec.Group, Version: storage, Kind: crd.Spec.Names.Kind}
+	rewritten, err := m.rewrite(ctx, gvk, crd.Spec.Names)
+	if err != nil {
+		return err
 	}
 
 	// The CRD read at the top is the base, with its resourceVersion: a CRD
@@ -241,6 +216,121 @@ func (m *StorageMigrator) migrateCRD(ctx context.Context, name string) error {
 	if err := m.Client.Status().Patch(ctx, &crd, client.MergeFromWithOptions(base, client.MergeFromWithOptimisticLock{})); err != nil {
 		return fmt.Errorf("set CRD %s storedVersions to %s: %w", name, storage, err)
 	}
-	log.Info("Rewrote the stored objects at the storage version", "objects", patched, "storage", storage)
+	log.Info("Rewrote the stored objects at the storage version", "objects", rewritten, "storage", storage)
 	return nil
+}
+
+// walk is what one pass over a kind's objects found.
+type walk struct {
+	// objects is how many there are, failed how many wouldn't rewrite and
+	// wrote how many the API server wrote.
+	objects, failed, wrote int
+}
+
+// rewrite walks the kind's objects, Settle apart, until a walk after the first
+// writes nothing, and returns how many there are.
+//
+// One walk isn't enough: the API server moves to a CRD's new storage version
+// some time after the CRD says so. Its handler for the kind is replaced when
+// its own watch delivers the change, and later still while it builds other
+// kinds' handlers. Until then it encodes a patch at the old version, finds the
+// bytes etcd already holds, writes nothing and answers with success (#650).
+// An object stored at the old version is written by the first walk after the
+// API server moved, so a walk that writes nothing leaves two cases: all are
+// at the storage version, or the API server still hasn't moved. The API
+// doesn't tell them apart (discovery's storageVersionHash moves before the
+// handler does), so the wait before the walk does: an API server that takes
+// longer than Settle, or another one behind the same load balancer that is
+// behind, can still leave an object at the old version.
+func (m *StorageMigrator) rewrite(ctx context.Context, gvk schema.GroupVersionKind,
+	names apiextensionsv1.CustomResourceDefinitionNames) (int, error) {
+	settle := m.Settle
+	if settle <= 0 {
+		settle = StorageMigratorSettle
+	}
+	for n := 1; ; n++ {
+		w, err := m.walk(ctx, gvk, names)
+		switch {
+		case err != nil:
+			return 0, err
+		case w.failed > 0:
+			return 0, fmt.Errorf("rewrite %d of %d %s at %s", w.failed, w.objects, names.Plural, gvk.Version)
+		case w.objects == 0, n > 1 && w.wrote == 0:
+			return w.objects, nil
+		case n == storageMigratorWalks:
+			return 0, fmt.Errorf("rewrite %s at %s: %d of %d were still written on walk %d",
+				names.Plural, gvk.Version, w.wrote, w.objects, n)
+		case !sleep(ctx, settle):
+			return 0, fmt.Errorf("wait for the API server to store %s at %s: %w", names.Plural, gvk.Version, ctx.Err())
+		}
+	}
+}
+
+// walk patches every object of the kind once, page by page.
+func (m *StorageMigrator) walk(ctx context.Context, gvk schema.GroupVersionKind,
+	names apiextensionsv1.CustomResourceDefinitionNames) (walk, error) {
+	log := logf.FromContext(ctx).WithName("storage-migrator").WithValues("crd", names.Plural+"."+gvk.Group)
+	size := m.PageSize
+	if size <= 0 {
+		size = StorageMigratorPageSize
+	}
+	var w walk
+	for token := ""; ; {
+		var list unstructured.UnstructuredList
+		list.SetGroupVersionKind(gvk.GroupVersion().WithKind(names.ListKind))
+		err := m.Client.List(ctx, &list, client.Limit(size), client.Continue(token))
+		if apierrors.IsResourceExpired(err) && token != "" {
+			// The continue token outlived etcd's compaction window: start the
+			// list over; the objects already rewritten are patched again,
+			// which changes nothing.
+			log.Info("The list's continue token expired; listing again from the start")
+			token = ""
+			continue
+		}
+		if err != nil {
+			return w, fmt.Errorf("list %s at %s: %w", names.Plural, gvk.Version, err)
+		}
+		for i := range list.Items {
+			obj := &list.Items[i]
+			wrote, err := m.touch(ctx, obj)
+			if apierrors.IsNotFound(err) {
+				continue
+			}
+			w.objects++
+			switch {
+			case err != nil && ctx.Err() != nil:
+				return w, fmt.Errorf("rewrite %s %s/%s: %w", names.Kind, obj.GetNamespace(), obj.GetName(), err)
+			case err != nil:
+				w.failed++
+				log.Error(err, "Failed to rewrite a stored object; carrying on with the others",
+					"kind", names.Kind, "namespace", obj.GetNamespace(), "name", obj.GetName())
+			case wrote:
+				w.wrote++
+			}
+		}
+		if token = list.GetContinue(); token == "" {
+			return w, nil
+		}
+	}
+}
+
+// touch patches obj with its own resourceVersion, which changes nothing, and
+// says whether the API server wrote it. The resourceVersion refuses the patch
+// when someone else wrote the object since it was read, so their write isn't
+// taken for this one's; the object is then read again.
+func (m *StorageMigrator) touch(ctx context.Context, obj *unstructured.Unstructured) (bool, error) {
+	for try := 0; ; try++ {
+		read := obj.GetResourceVersion()
+		patch := fmt.Appendf(nil, `{"metadata":{"resourceVersion":%q}}`, read)
+		err := m.Client.Patch(ctx, obj, client.RawPatch(types.MergePatchType, patch))
+		if err == nil {
+			return obj.GetResourceVersion() != read, nil
+		}
+		if !apierrors.IsConflict(err) || try == storageMigratorConflicts {
+			return false, err
+		}
+		if err := m.Client.Get(ctx, client.ObjectKeyFromObject(obj), obj); err != nil {
+			return false, err
+		}
+	}
 }
