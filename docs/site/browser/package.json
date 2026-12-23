@@ -1,0 +1,16 @@
+{
+  "name": "thopus-docs-browser-test",
+  "private": true,
+  "description": "Checks the built docs site in a browser; docs/site/README.md says how to run it.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test site.test.js"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.66.1"
+  }
+}
