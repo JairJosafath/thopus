@@ -138,15 +138,19 @@ each run builds the site, says that Pages is off and deploys nothing.
 Every run builds all versions again from main's newest commit and the
 published releases, and replaces the whole site. It runs:
 
-- when *Release* has succeeded, for the new version. After a failed one nothing
-  runs, and a draft or a pre-release gets no docs;
+- when *Release* has succeeded, for the new version. A failed one starts no
+  build. If it failed after its GitHub release was made, that release counts as
+  published and the next run has its docs. A draft or a pre-release gets none;
 - on a push to main that changes the docs or what they are made of, for `next`;
 - by hand: **Actions**, **Docs**, **Run workflow** on `main`, or
   `gh workflow run docs.yml`.
 
-Runs wait for each other, so an older site never replaces a newer one. A
+Runs wait for each other, and each builds what is newest when its turn comes. A
 problem in main's docs fails the run, and the site stays as it was, without a
-new release's docs too, until main is fixed.
+new release's docs too, until main is fixed. If only **Deploy** failed, run
+*Docs* by hand: starting the failed job again deploys what that run built, which
+may be older than the site. Run *Docs* by hand too after a change of the site's
+domain, since every address in the pages has it.
 
 **A fix to an old version.** A change to the theme or to this program reaches
 every version with the next run. A guide's text is fixed at its tag: the fix is
@@ -157,8 +161,11 @@ minors keep what their last patch said.
 the site again. When that takes too long, open the last good run of *Docs* and
 start its **Deploy** job again, not all jobs: it deploys the site that run built,
 which GitHub keeps for 30 days. The next run replaces it, so fix main all the
-same. To take one release's docs off, mark the release as a pre-release and run
-*Docs* by hand; its minor then shows the patch before it.
+same.
+
+**Take a release's docs off.** Mark the release as a pre-release and run *Docs* by
+hand. Its minor then shows the patch before it, or goes when there is none. The
+quickstart's download follows GitHub's latest release, so that moves back too.
 
 ## Pages that a program makes
 

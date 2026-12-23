@@ -28,8 +28,9 @@ on:
   workflow_dispatch:
 
 # One run at a time, build and deployment, in the order they came. Each builds
-# main as it is when its turn comes, so a later deployment is never an older
-# site. queue: max keeps every waiting run: with the default a failed release's
+# main as it is when its turn comes, so a later run never deploys an older
+# site; only starting an old run's Deploy again does, which is how a bad one is
+# undone. queue: max keeps every waiting run: with the default a failed release's
 # run, which does nothing, would push out the one that waits to publish.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -39,8 +40,9 @@ permissions: {}
 
 jobs:
   build:
-    # Release also completes when it failed, and when run by hand to try the
-    # images. A fork has no release to publish.
+    # Release also completes when it failed. The event is a pushed tag's, and
+    # not that of a pull request that brings a workflow named Release. A fork
+    # has no release to publish.
     if: >-
       github.ref == 'refs/heads/main' && !github.event.repository.fork &&
       (github.event_name != 'workflow_run' ||
@@ -71,7 +73,7 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: docs/site/go.mod
-          # What is published comes from no cache, as in Release.
+          # As in Release: what is published comes from no cache of GitHub's.
           cache: false
 
       # Only a 404 means off. Any other failure stops the run, or a release's

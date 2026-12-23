@@ -8,7 +8,9 @@ name: Docs check
 # Markdown file included, since a guide may link to a heading of any (#684),
 # and every Monday, so a new advisory shows up without a change. A pull
 # request that touches none of it gets no run, as with every required check
-# that has paths (.github/required-checks).
+# that has paths (.github/required-checks). Such a change can still take away a
+# file that a guide links to: Lint's doc-links finds that, and the paths here
+# have the linked files that start no Lint.
 on:
   push:
     branches: [main]
@@ -18,6 +20,10 @@ on:
       - config/crd/bases/**
       - config/samples/**
       - dist/chart/values.yaml
+      - LICENSE
+      - deploy/dedicated/**
+      - .github/CODEOWNERS
+      - .github/required-checks
       - .golangci.yml
       - .custom-gcl.yml
       - Makefile
@@ -30,6 +36,10 @@ on:
       - config/crd/bases/**
       - config/samples/**
       - dist/chart/values.yaml
+      - LICENSE
+      - deploy/dedicated/**
+      - .github/CODEOWNERS
+      - .github/required-checks
       - .golangci.yml
       - .custom-gcl.yml
       - Makefile
