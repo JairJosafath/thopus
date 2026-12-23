@@ -9,7 +9,8 @@ Agents turns from a Gitea issue into a merged pull request, or the same from
 a [Problem with an idea](getting-started/problems.md), plain words about the
 app: its example is the webshop, the application the factory is judged by,
 whose planner Agent makes a Crew for each of its four Units and files their
-first issues. Nothing is built from this repository; every image and the chart
+first issues ([your own first Problem](getting-started/problems.md#your-own-first-problem)
+in six steps). Nothing is built from this repository; every image and the chart
 come from GHCR.
 
 In a hurry? [hack/quickstart.sh](../hack/quickstart.sh) does section 1 and

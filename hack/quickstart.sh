@@ -35,7 +35,8 @@
 #   THOPUS_UI_PORT       the UI's port on localhost (default 8080)
 #   THOPUS_REGISTRY      where the chart and images are (default ghcr.io/jairjosafath/thopus)
 #   THOPUS_MODEL_KEY     the model key, instead of asking for it; set, it means --key
-#   THOPUS_WAIT_MINUTES  how long it waits for the plan and for the merge (default 20)
+#   THOPUS_WAIT_MINUTES  how long it waits for the plan and for the merge (default
+#                        20, and 45 with a model key: a real planner takes 10 to 30)
 #   GHCR_USER, GHCR_TOKEN  a user and a token for THOPUS_REGISTRY's host, only
 #                       for a registry of your own that wants a login (the
 #                       published packages on GHCR need none): they log helm
@@ -65,7 +66,8 @@ PID_FILE=$THOPUS_HOME/ui-forward.pid
 # Each step's end, in seconds from the start: "<step> <seconds>" per line.
 # The Quickstart workflow reports it (.github/workflows/quickstart.yml).
 TIMINGS=$THOPUS_HOME/timings
-WAIT_MINUTES=${THOPUS_WAIT_MINUTES:-20}
+# Set below, once it is known whether a model key is given.
+WAIT_MINUTES=${THOPUS_WAIT_MINUTES:-}
 
 # The tools it downloads when PATH has none, and their sha256 per platform.
 KIND_VERSION=v0.30.0
@@ -256,7 +258,7 @@ store_key() {
 until_planned() {
   local kubectl=$1 name=$2 phase deadline=$((SECONDS + WAIT_MINUTES * 60))
   if [ -n "$DRY" ]; then
-    printf '+ %s -n %s get problem/%s -o jsonpath={.status.phase}   until Planned\n' "$kubectl" "$PROJECT" "$name"
+    printf '+ %s -n %s get problem/%s -o jsonpath={.status.phase}   until Planned, for %s minutes at most\n' "$kubectl" "$PROJECT" "$name" "$WAIT_MINUTES"
     return
   fi
   while :; do
@@ -499,5 +501,9 @@ if [ "$action" = up ] && [ -n "$ask_key" ] && [ -z "$MODEL_KEY" ]; then
   echo
   [ -n "$MODEL_KEY" ] || die "no key given; without --key the stand-in Agent needs none"
   STARTED=$SECONDS
+fi
+if [ -z "$WAIT_MINUTES" ]; then
+  WAIT_MINUTES=20
+  [ -z "$MODEL_KEY" ] || WAIT_MINUTES=45
 fi
 $action
