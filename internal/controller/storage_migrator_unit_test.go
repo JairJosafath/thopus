@@ -120,17 +120,15 @@ func TestStorageMigratorLowersStoredVersionsOnlyOnceTheAPIServerWrites650(t *tes
 			t.Parallel()
 			ctx := context.Background()
 			crd := personCRD(apiextensionsv1.NoneConverter)
-			objects := []client.Object{crd}
 			stored := map[string]string{}
 			for _, n := range []string{"ada", "bob", "cy"} {
-				objects = append(objects, person(n))
 				stored[n] = "v1beta1"
 				if slices.Contains(tc.already, n) {
 					stored[n] = "v1"
 				}
 			}
 			patches, touched := 0, false
-			c := fake.NewClientBuilder().WithScheme(webhookCertScheme(t)).WithObjects(objects...).
+			c := fake.NewClientBuilder().WithScheme(webhookCertScheme(t)).WithObjects(crd, person("ada"), person("bob"), person("cy")).
 				WithStatusSubresource(crd).
 				WithInterceptorFuncs(interceptor.Funcs{Patch: func(ctx context.Context, cl client.WithWatch,
 					obj client.Object, patch client.Patch, opts ...client.PatchOption) error {
