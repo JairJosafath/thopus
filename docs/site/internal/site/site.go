@@ -51,6 +51,7 @@ type Options struct {
 	Releases   []string // the published releases' tags
 	Only       []string // folders to build, such as next; none means every version
 	Generators []generate.Generator
+	Checks     []generate.Check
 	Log        io.Writer
 }
 
@@ -215,7 +216,7 @@ func (b *builder) prepare() error {
 		v.pages, err = content.Collect(content.Input{
 			Version:    generate.Version{Name: v.Name, Ref: v.ref, Files: v.tree},
 			Sections:   sections,
-			Generators: b.Generators, Complete: v.Tag == "", MayBeUnlisted: b.set.MayBeUnlisted,
+			Generators: b.Generators, Checks: b.Checks, Complete: v.Tag == "", MayBeUnlisted: b.set.MayBeUnlisted,
 		})
 		if err != nil {
 			return err

@@ -37,9 +37,10 @@ type Input struct {
 	generate.Version
 	Sections   []nav.Section
 	Generators []generate.Generator
+	Checks     []generate.Check
 	// Complete asks for everything: a guide that the navigation lists must
-	// exist, and one that exists must be listed unless MayBeUnlisted says
-	// otherwise. A tag misses what came later, so only next is complete.
+	// exist, one that exists must be listed unless MayBeUnlisted says
+	// otherwise, and the pages must pass the Checks. A tag misses what came later, so only next is complete.
 	Complete      bool
 	MayBeUnlisted func(guide string) bool
 }
@@ -110,6 +111,9 @@ func Collect(in Input) (*Set, error) {
 		if err := s.findUnlisted(); err != nil {
 			return nil, err
 		}
+		if err := s.check(); err != nil {
+			return nil, err
+		}
 	}
 	s.readAnchors()
 	return s, nil
@@ -117,6 +121,21 @@ func Collect(in Input) (*Set, error) {
 
 func (s *Set) problem(where, format string, args ...any) {
 	s.Problems = append(s.Problems, Problem{where, fmt.Sprintf(format, args...)})
+}
+
+func (s *Set) check() error {
+	for _, prepare := range s.in.Checks {
+		check, err := prepare(s.in.Version)
+		if err != nil {
+			return err
+		}
+		for _, p := range s.All {
+			for _, f := range check(p.Body) {
+				s.problem(fmt.Sprintf("%s:%d", p.Where, f.Line), "%s", f.What)
+			}
+		}
+	}
+	return nil
 }
 
 func (s *Set) collect(sec nav.Section, dir string, entries []nav.Entry, generated map[string]bool) ([]*Page, error) {

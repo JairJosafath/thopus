@@ -210,6 +210,51 @@ func TestCollectProblems(t *testing.T) {
 }
 
 // The lines of a generated page count from its own first one.
+// What a check finds is a problem of next, on a guide's own line, and no
+// problem of a tag.
+func TestChecks(t *testing.T) {
+	t.Parallel()
+	fsys := fstest.MapFS{
+		nav.Dir + "/10-guides.yaml": {Data: []byte("{title: Guides, pages: [{source: docs/a.md}]}")},
+		"docs/a.md":                 {Data: []byte("# A\n\nText.\n\nWrong.\n")},
+	}
+	sections, err := nav.Read(fsys, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrong := func(generate.Version) (func(string) []generate.Fault, error) {
+		return func(body string) []generate.Fault {
+			before, _, found := strings.Cut(body, "Wrong")
+			if !found {
+				return nil
+			}
+			return []generate.Fault{{Line: 1 + strings.Count(before, "\n"), What: "is wrong"}}
+		}, nil
+	}
+	broken := func(generate.Version) (func(string) []generate.Fault, error) { return nil, errors.New("no schema") }
+	for _, c := range []struct {
+		complete       bool
+		check          generate.Check
+		problems, fail string
+	}{
+		{true, wrong, "docs/a.md:5: is wrong", ""},
+		{false, wrong, "", ""},
+		{true, broken, "", "no schema"},
+	} {
+		set, err := Collect(Input{
+			Version: generate.Version{Files: fsys}, Sections: sections, Complete: c.complete,
+			Checks: []generate.Check{c.check}, MayBeUnlisted: func(string) bool { return false },
+		})
+		if c.fail != "" {
+			if err == nil || !strings.Contains(err.Error(), c.fail) {
+				t.Errorf("the error is %v, want %s", err, c.fail)
+			}
+		} else if err != nil || problems(set) != c.problems {
+			t.Errorf("the problems are %q, %v; want %q", problems(set), err, c.problems)
+		}
+	}
+}
+
 func TestGeneratedHTML(t *testing.T) {
 	t.Parallel()
 	set := collect(t, true, []generate.Generator{html{}}, map[string]string{

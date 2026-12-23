@@ -20,7 +20,7 @@ limitations under the License.
 // A generator is registered in main.go and given its place by a line in a
 // navigation file (docs/site/nav):
 //
-//   - generated: crds
+//   - generated: resources
 //
 // The build then calls it once for each version, with that version's files, so
 // the reference for v0.33 comes from what v0.33 shipped. A version that lacks
@@ -75,4 +75,17 @@ type Page struct {
 	// link to one of them, from a guide or another generated page, leads here
 	// instead of to GitHub. Two pages can't stand for one file.
 	StandsFor []string
+}
+
+// Check looks for what is wrong in the pages of a version, besides the links
+// and the HTML that the build itself looks at. It is called once for a version
+// and returns what is called for each page's Markdown, guides and generated
+// pages alike. Like every problem, what it finds fails the build of next; the
+// pages of a tag aren't checked.
+type Check func(v Version) (func(body string) []Fault, error)
+
+// Fault is what a Check found on a line of the Markdown.
+type Fault struct {
+	Line int
+	What string
 }

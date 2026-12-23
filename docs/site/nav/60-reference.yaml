@@ -1,7 +1,41 @@
 title: Reference
 description: Facts to look up.
 pages:
+  - group: Custom resources
+    slug: resources
+    description: Every kind, with each field and rule.
+    pages:
+      - generated: resources
+  - generated: values
+  - group: Commands
+    slug: commands
+    description: What each command prints for its options.
+    pages:
+      - source: docs/reference/commands/thopus.md
+        menu: thopus
+        description: Take Tasks with an agent outside the cluster.
+        type: reference
+      - source: docs/reference/commands/thopus-session.md
+        menu: thopus-session
+        description: Register work in a devcontainer, adopt a repository, or write a report.
+        type: reference
+      - source: docs/reference/commands/thopus-env.md
+        menu: thopus-env
+        description: Run commands and tests in a leased test environment.
+        type: reference
+      - source: docs/reference/commands/operator.md
+        menu: operator
+        description: The controller manager's flags.
+        type: reference
+      - source: docs/reference/commands/quickstart.md
+        menu: quickstart.sh
+        description: The quickstart script's options and variables.
+        type: reference
   - source: docs/templates.md
     menu: Templates
     description: Every template at its version, and which promises it keeps.
+    type: reference
+  - source: docs/reference/compatibility.md
+    menu: Compatibility
+    description: The Kubernetes and API versions, and how long each is supported.
     type: reference

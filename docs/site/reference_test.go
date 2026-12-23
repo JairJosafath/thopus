@@ -1,0 +1,390 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package main
+
+import (
+	"fmt"
+	"io/fs"
+	"maps"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/JairJosafath/thopus/docs/site/internal/commands"
+	"github.com/JairJosafath/thopus/docs/site/internal/crds"
+	"github.com/JairJosafath/thopus/docs/site/internal/generate"
+	"github.com/JairJosafath/thopus/docs/site/internal/prose"
+	"github.com/JairJosafath/thopus/docs/site/internal/repo"
+	"github.com/JairJosafath/thopus/docs/site/internal/values"
+)
+
+// The tests here hold the reference against the repository's own files, which
+// they read without the packages that write the pages.
+
+// versionsOf are the working tree and the tags that have the CRDs, whose
+// pages the site has too.
+func versionsOf(t *testing.T) []generate.Version {
+	t.Helper()
+	root := filepath.Join("..", "..")
+	tree, err := repo.Working(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := []generate.Version{{Name: "next", Ref: "main", Files: tree}}
+	tags, err := repo.Tags(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(tags, firstTag) {
+		tree, err := repo.AtTag(root, firstTag)
+		if err != nil {
+			t.Fatal(err)
+		}
+		all = append(all, generate.Version{Name: "v0.33", Ref: firstTag, Files: tree})
+	} else {
+		t.Logf("the clone lacks %s: only the working tree is tested", firstTag)
+	}
+	return all
+}
+
+const firstTag = "v0.33.2"
+
+func pagesOf(t *testing.T, g generate.Generator, v generate.Version) []generate.Page {
+	t.Helper()
+	pages, err := g.Pages(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pages
+}
+
+var headingID = regexp.MustCompile(`^#+ .* \{#([a-z0-9-]+)\}$`)
+
+// sections splits a page at its headings, by their ids. What is above the
+// first is under "". Two headings of one id fail the test.
+func sections(t *testing.T, page generate.Page) map[string]string {
+	t.Helper()
+	found, id := map[string]string{}, ""
+	for line := range strings.Lines(page.Body) {
+		if m := headingID.FindStringSubmatch(strings.TrimSpace(line)); m != nil {
+			id = m[1]
+			if _, twice := found[id]; twice {
+				t.Errorf("%s has two headings #%s", page.Title, id)
+			}
+		}
+		found[id] += line
+	}
+	return found
+}
+
+// shown are the keywords of a schema that a page shows, or that say nothing
+// to a reader. A keyword that isn't here fails the test: the page would keep
+// it a secret.
+var shown = []string{
+	"additionalProperties", "default", "description", "enum", "format", "items", "maxItems", "maxLength",
+	"maxProperties", "maximum", "minItems", "minLength", "minProperties", "minimum", "pattern", "properties",
+	"required", "type", "x-kubernetes-int-or-string", "x-kubernetes-list-map-keys", "x-kubernetes-list-type",
+	"x-kubernetes-map-type", "x-kubernetes-validations",
+}
+
+var ruleItem = regexp.MustCompile(`(?m)^ +- (?:message|messageExpression|rule): `)
+
+// Every kind has a page, and every field, limit, rule and message is on it,
+// under the field's own heading (#679).
+func TestResources(t *testing.T) {
+	t.Parallel()
+	for _, v := range versionsOf(t) {
+		bySource := map[string]generate.Page{}
+		for _, p := range pagesOf(t, crds.Generator{}, v) {
+			bySource[p.Source] = p
+		}
+		files, err := fs.Glob(v.Files, crds.Dir+"/*.yaml")
+		if err != nil || len(files) < 15 {
+			t.Fatalf("%s has the CRDs %q, %v", v.Name, files, err)
+		}
+		rules := 0
+		for _, file := range files {
+			page, ok := bySource[file]
+			if !ok || !slices.Contains(page.StandsFor, file) {
+				t.Errorf("%s: no page stands for %s", v.Name, file)
+				continue
+			}
+			b, err := fs.ReadFile(v.Files, file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var crd map[string]any
+			if err := yaml.Unmarshal(b, &crd); err != nil {
+				t.Fatal(err)
+			}
+			spec := crd["spec"].(map[string]any)
+			names := spec["names"].(map[string]any)
+			if page.Title != names["kind"] || page.Description == "" {
+				t.Errorf("%s: %s is called %q: %q", v.Name, file, page.Title, page.Description)
+			}
+			h := &held{t: t, page: v.Name + " " + page.Title, sections: sections(t, page)}
+			served := spec["versions"].([]any)
+			newest := served[len(served)-1].(map[string]any)
+			root := newest["schema"].(map[string]any)["openAPIV3Schema"].(map[string]any)
+			h.schema("", "", root)
+			rules += h.rules
+			// Every rule starts an item of the file, with whichever key comes first.
+			if written := len(ruleItem.FindAll(b, -1)); h.rules != written {
+				t.Errorf("%s: %d rules were looked for, and the file has %d", h.page, h.rules, written)
+			}
+		}
+		if rules < 100 {
+			t.Errorf("%s: only %d rules were found in the CRDs", v.Name, rules)
+		}
+	}
+}
+
+// held compares a schema with the sections of its page.
+type held struct {
+	t        *testing.T
+	page     string
+	sections map[string]string
+	rules    int
+}
+
+func (h *held) want(id, what, text string) {
+	h.t.Helper()
+	if !strings.Contains(h.sections[id], text) {
+		h.t.Errorf("%s: #%s lacks the %s %s", h.page, id, what, text)
+	}
+}
+
+// schema checks what the schema at a path says against the section id.
+func (h *held) schema(name, id string, s map[string]any) {
+	for key := range s {
+		if key == "anyOf" && s["x-kubernetes-int-or-string"] == true {
+			continue // the same said twice
+		}
+		if !slices.Contains(shown, key) {
+			h.t.Errorf("%s: %s has %s, which no page shows", h.page, name, key)
+		}
+	}
+	h.limits(id, s)
+	if text, ok := s["description"].(string); ok {
+		for word := range strings.FieldsSeq(plain(text)) {
+			if !strings.Contains(plain(h.sections[id]), word) {
+				h.t.Errorf("%s: #%s lacks %q of its description", h.page, id, word)
+			}
+		}
+	}
+	rules, _ := s["x-kubernetes-validations"].([]any)
+	for _, r := range rules {
+		h.rules++
+		rule := r.(map[string]any)
+		h.want(id, "rule", prose.Code(oneLine(rule["rule"])))
+		if message, ok := rule["message"]; ok {
+			h.want(id, "message", prose.Escape(oneLine(message)))
+		} else if message, ok := rule["messageExpression"]; ok {
+			h.want(id, "message", prose.Code(oneLine(message)))
+		}
+	}
+	for _, key := range []string{"items", "additionalProperties"} {
+		if child, ok := s[key].(map[string]any); ok {
+			if strings.Contains(h.sections[id], "Its fields are those of Kubernetes'") {
+				child = maps.Clone(child)
+				delete(child, "description")
+			}
+			h.schema(name, id, child)
+		}
+	}
+	required, _ := s["required"].([]any)
+	properties, _ := s["properties"].(map[string]any)
+	for field, child := range properties {
+		if name == "" && slices.Contains([]string{"apiVersion", "kind", "metadata"}, field) {
+			continue
+		}
+		full := strings.TrimPrefix(name+"."+field, ".")
+		id := prose.ID(full)
+		if h.sections[id] == "" {
+			if !strings.Contains(h.sections[prose.ID(name)], "Its fields are those of Kubernetes'") {
+				h.t.Errorf("%s has no heading for %s", h.page, full)
+			}
+			continue
+		}
+		if name != "" && slices.Contains(required, any(field)) {
+			h.want(id, "word", "**required**")
+		}
+		h.schema(full, id, child.(map[string]any))
+	}
+}
+
+// limits checks the numbers, the pattern, the choices and the default.
+func (h *held) limits(id string, s map[string]any) {
+	for _, key := range []string{
+		"minimum", "maximum", "minLength", "maxLength", "minItems", "maxItems", "minProperties", "maxProperties",
+	} {
+		if n, ok := s[key]; ok {
+			text := fmt.Sprint(n)
+			if n == 1 && s[strings.Replace(key, "min", "max", 1)] == 1 {
+				text = "exactly 1"
+			}
+			if !regexp.MustCompile(`(^|\D)` + regexp.QuoteMeta(text) + `(\D|$)`).MatchString(h.sections[id]) {
+				h.t.Errorf("%s: #%s lacks the %s %s", h.page, id, key, text)
+			}
+		}
+	}
+	if pattern, ok := s["pattern"].(string); ok {
+		h.want(id, "pattern", prose.Code(pattern))
+	}
+	if enum, ok := s["enum"].([]any); ok {
+		for _, choice := range enum {
+			if choice == "" {
+				choice = `""`
+			}
+			h.want(id, "choice", prose.Code(fmt.Sprint(choice)))
+		}
+	}
+	switch preset := s["default"].(type) {
+	case nil, map[string]any, []any:
+	default:
+		if preset == "" {
+			preset = `""`
+		}
+		h.want(id, "default", "default "+prose.Code(fmt.Sprint(preset)))
+	}
+}
+
+func oneLine(v any) string { return strings.Join(strings.Fields(fmt.Sprint(v)), " ") }
+
+var (
+	link = regexp.MustCompile(`\]\([^)\s]*\)`)
+	mark = regexp.MustCompile("[`\\\\\\[\\]<>*]")
+)
+
+// plain is text without what Markdown adds to it.
+func plain(s string) string { return mark.ReplaceAllString(link.ReplaceAllString(s, ""), "") }
+
+// Kubernetes' own types are linked, not written out. The list is here so that
+// a type of ours that looks like one is noticed.
+func TestKubernetesTypes(t *testing.T) {
+	t.Parallel()
+	types := regexp.MustCompile(`Kubernetes' \[(\w+)\]\(https://pkg\.go\.dev/k8s\.io/\w+@v0\.\d+\.\d+/`)
+	found := map[string]bool{}
+	for _, p := range pagesOf(t, crds.Generator{}, versionsOf(t)[0]) {
+		for _, m := range types.FindAllStringSubmatch(p.Body, -1) {
+			found[m[1]] = true
+		}
+	}
+	want := []string{"Affinity", "Condition", "EnvVar", "ResourceRequirements", "Toleration"}
+	if got := slices.Sorted(maps.Keys(found)); !slices.Equal(got, want) {
+		t.Errorf("the pages link the types %q, want %q", got, want)
+	}
+}
+
+// Every value and every word about one is on the page (#679).
+func TestValues(t *testing.T) {
+	t.Parallel()
+	for _, v := range versionsOf(t) {
+		pages := pagesOf(t, values.Generator{}, v)
+		if len(pages) != 1 || !slices.Contains(pages[0].StandsFor, values.File) {
+			t.Fatalf("%s: no page stands for the values", v.Name)
+		}
+		src, err := fs.ReadFile(v.Files, values.File)
+		if err != nil {
+			t.Fatal(err)
+		}
+		parts := sections(t, pages[0])
+		page := words(pages[0].Body)
+
+		var file yaml.Node
+		if err := yaml.Unmarshal(src, &file); err != nil {
+			t.Fatal(err)
+		}
+		inFile := map[int]bool{} // the lines of the keys whose default is only linked
+		var walk func(name, under string, n *yaml.Node)
+		walk = func(name, under string, n *yaml.Node) {
+			for i := 0; i+1 < len(n.Content) && n.Kind == yaml.MappingNode; i += 2 {
+				key, value := n.Content[i], n.Content[i+1]
+				full := strings.TrimPrefix(name+"."+key.Value, ".")
+				at := under
+				if parts[prose.ID(full)] != "" {
+					at = prose.ID(full)
+				}
+				text := parts[at]
+				if strings.Contains(text, "[in the file]") {
+					inFile[key.Line] = true
+					continue
+				}
+				if at != prose.ID(full) && !strings.Contains(text, key.Value+":") {
+					t.Errorf("%s: %s is not on the page", v.Name, full)
+				}
+				if value.Kind == yaml.ScalarNode && value.Value != "" &&
+					!strings.Contains(value.Value, "\n") && !strings.Contains(text, value.Value) {
+					t.Errorf("%s: %s lacks its default %q", v.Name, full, value.Value)
+				}
+				walk(full, at, value)
+			}
+		}
+		walk("", "", file.Content[0])
+		if len(inFile) > 3 {
+			t.Errorf("%s: the defaults of %d values are only linked", v.Name, len(inFile))
+		}
+
+		inside := -1 // the indent of such a key, while its lines last
+		for i, line := range strings.Split(string(src), "\n") {
+			text := strings.TrimSpace(line)
+			if text == "" {
+				continue
+			}
+			indent := strings.Index(line, text)
+			if indent <= inside {
+				inside = -1
+			}
+			if inFile[i+1] {
+				inside = indent
+			}
+			said := []string{text}
+			if key := inComment.FindStringSubmatch(text); key != nil {
+				said = key[1:]
+			}
+			for _, part := range said {
+				if inside < 0 && strings.HasPrefix(text, "#") && !strings.Contains(page, words(part)) {
+					t.Errorf("%s: line %d is not on the page: %s", v.Name, i+1, text)
+				}
+			}
+		}
+	}
+}
+
+// inComment is a key without a default, "# namespace: monitoring".
+var inComment = regexp.MustCompile(`^# ([a-z]\w*):(?: (.*))?$`)
+
+// words is what a text says, without its marks, lines and Markdown.
+func words(s string) string {
+	return strings.Join(regexp.MustCompile(`[\pL\pN]+`).FindAllString(plain(s), -1), " ")
+}
+
+// Each page of a command says what the command prints now (#679).
+func TestCommands(t *testing.T) {
+	t.Parallel()
+	stale, err := commands.Stale(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stale) > 0 {
+		t.Errorf("%s: %q are not what the commands print: run `go run . commands` in docs/site", commands.Dir, stale)
+	}
+}
