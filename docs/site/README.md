@@ -66,6 +66,10 @@ The check fails, with the file and the line, on:
 - raw HTML, which the site leaves out. Put a placeholder such as `<name>` in
   backticks. A comment is fine.
 
+A link whose text is a file's name, `[github.md](github.md)`, shows the
+page's menu title on the site. A link with a query, such as
+`x.md?plain=1#L3`, always leads to GitHub.
+
 A picture is an image of the repository, best an SVG, with an alt text that
 says what it shows. A diagram is a `mermaid` block with an
 `accTitle`, its alt text:
@@ -97,7 +101,7 @@ and stops nothing, since a tag can't be fixed.
 | Flag | What it does |
 | --- | --- |
 | `-only next` | builds those versions alone, and the rest of the site without the others |
-| `-releases FILE` | takes the published releases from a file, a tag a line, or from standard input with `-`. Without it every tag `vX.Y.Z` of the clone counts, and a release that failed leaves its tag |
+| `-releases FILE` | takes the published releases from a file, a tag a line, or from standard input with `-`. A list without a release is an error. Without it every tag `vX.Y.Z` of the clone counts, and a release that failed leaves its tag |
 | `-out DIR` | the folder to write, `public` when not set |
 | `-base-url URL` | where the site will be; links for search engines and agents are whole addresses |
 
@@ -143,11 +147,17 @@ clone's tags.
 
 | What | Where | How |
 | --- | --- | --- |
-| Hugo | `go.mod` | `go get -tool github.com/gohugoio/hugo@VERSION && go mod tidy` |
-| Hextra | `_vendor/` | `go tool hugo mod get github.com/imfing/hextra@VERSION && go tool hugo mod vendor && go mod tidy` |
-| Mermaid | `assets/js/mermaid.min.js` | `dist/` of its npm package |
-| FlexSearch | `assets/js/flexsearch.bundle.min.js` | `dist/` of its npm package |
-| Inter | `static/fonts/` | `files/` of `@fontsource-variable/inter` |
+| Hugo | `go.mod`, which has its version | `go get -tool github.com/gohugoio/hugo@VERSION && go mod tidy` |
+| Hextra | `_vendor/`; its version is in `modules.txt` | `go tool hugo mod get github.com/imfing/hextra@VERSION && go tool hugo mod vendor && go mod tidy` |
+| Mermaid | `assets/js/mermaid.min.js` | see below |
+| FlexSearch | `assets/js/flexsearch.bundle.min.js` | see below |
+| Inter | `static/fonts/` | see below |
+
+`browser/package.json` has the versions of the last three. Raise one there,
+run `npm install`, and the browser test names the file to copy from
+`node_modules`. That test compares them byte for byte, and `go test ./...`
+does the same for Hextra with the module Go downloads, so a changed copy
+doesn't pass.
 
 Their licences are in `static/licenses/` and go out with the site. Run the
 browser test after an update of the theme: the version menu

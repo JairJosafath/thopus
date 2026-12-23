@@ -1,22 +1,28 @@
-// Puts guides above reference pages in the search results. The theme ranks by
-// how often a page has the words, and a reference has them all, many times.
-// A page whose title is the query stays first, and a guide comes before a
-// reference page only when one of its passages has every word of the query, so
-// that a field's or a flag's name still finds the reference.
+// Puts the page a reader most likely wants first. The theme ranks by how often
+// a page has the words, and a reference has them all, many times. Here a page
+// whose title is the query comes first, then the pages with every word of it
+// in the title, in a heading, and in one passage. A reference, and what is
+// written for contributors, count by their title or else come after every
+// guide, so that a field's or a flag's name still finds the reference.
 document.addEventListener('DOMContentLoaded', () => {
   const engine = window.hextraSearch;
   if (!engine) return;
   const reference = new Set({{ apply (where site.Pages "Params.diataxis" "reference") "partial" "address.html" "." | jsonify }});
+  const contribute = new Set({{ apply (where site.Pages "Section" "contribute") "partial" "address.html" "." | jsonify }});
   const words = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
   function rank(group, query) {
-    if (words(group.title).join(' ') === query.join(' ')) return 0;
-    const whole = group.matches.some((match) => {
-      const found = words(`${group.title} ${match.title} ${match.content}`);
+    const has = (text) => {
+      const found = words(text);
       return query.every((word) => found.some((w) => w.startsWith(word)));
-    });
-    if (!whole) return 3;
-    return reference.has(group.route) ? 2 : 1;
+    };
+    const { title, matches, route } = group;
+    const kind = contribute.has(route) ? 2 : reference.has(route) ? 1 : 0;
+    if (words(title).join(' ') === query.join(' ')) return 0;
+    if (has(title)) return 1 + kind;
+    if (!matches.some((m) => has(`${title} ${m.title} ${m.content}`))) return 8;
+    if (kind) return 5 + kind;
+    return matches.some((m) => has(`${title} ${m.title}`)) ? 4 : 5;
   }
 
   const search = engine.search;

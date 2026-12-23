@@ -22,7 +22,7 @@ const types = {
   '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.woff2': 'font/woff2',
 };
 const desktop = { viewport: { width: 1280, height: 900 } };
-const phone = { viewport: { width: 390, height: 844 }, hasTouch: true };
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
 let site, base, versions, browser, built;
 
@@ -84,6 +84,20 @@ function pagesOf(version) {
 const has = (version, page) => fs.existsSync(path.join(site, version, page, 'index.html'));
 const folders = () => versions.filter((v) => v.url.startsWith(base)).map((v) => v.url.slice(base.length, -1));
 const inMenu = (page) => page.locator('.version-menu ul a');
+
+// The site commits these files so that a build needs no npm. Dependabot
+// updates the packages, and this then asks for the files.
+test('the vendored files are those of the packages', () => {
+  const files = {
+    'assets/js/mermaid.min.js': 'mermaid/dist/mermaid.min.js',
+    'assets/js/flexsearch.bundle.min.js': 'flexsearch/dist/flexsearch.bundle.min.js',
+    'static/fonts/inter-latin-wght-normal.woff2': '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
+  };
+  for (const [file, source] of Object.entries(files)) {
+    const same = fs.readFileSync(path.join(__dirname, '..', file)).equals(fs.readFileSync(path.join(__dirname, 'node_modules', source)));
+    assert.ok(same, `${file} is not ${source}: copy it from node_modules`);
+  }
+});
 
 describe('the version menu', () => {
   test('leads to the same page of each version', async (t) => {
@@ -164,6 +178,25 @@ test('search finds pages of its own version, guides first', async (t) => {
   }
 });
 
+// What a reader looks for, on today's guides.
+test('search puts the page a reader wants first', async (t) => {
+  const page = await open(t, 'next/');
+  const wrong = [];
+  for (const [query, want] of Object.entries({
+    install: 'install/', quickstart: 'get-started/quickstart/', 'api key': 'get-started/quickstart/', problem: 'get-started/first-problem/',
+    'github app': 'guides/github/', slack: 'guides/chat-slack/', codex: 'guides/agents/', template: 'guides/template-authoring/',
+    backup: 'operate/operations/', upgrade: 'operate/operations/', monitoring: 'operate/monitoring/', imagepullbackoff: 'help/troubleshooting/',
+  })) {
+    const [first] = await search(page, query);
+    if (!first.startsWith(`${new URL(base).pathname}next/${want}`)) wrong.push(`${query}: ${first}`);
+  }
+  for (const query of ['crew', 'fence', 'approve merge', 'delete']) {
+    const [first] = await search(page, query);
+    if (first.includes('/contribute/')) wrong.push(`${query}: ${first}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
 test('a page can be copied as Markdown', async (t) => {
   const shared = pagesOf('latest')[0];
   const page = await open(t, `latest/${shared}`, { ...desktop, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -197,6 +230,25 @@ test('no page is wider than a phone', async (t) => {
     if (extra > 0) wide.push(`${address}: ${extra}px`);
   }
   assert.deepEqual(wide, []);
+});
+
+test('the keyboard reaches only what can be seen in the menu', async (t) => {
+  const page = await open(t, `next/${pagesOf('next').at(-1)}`);
+  const hidden = await page.evaluate(() => [...document.querySelectorAll('aside a')].map((link) => {
+    link.focus();
+    if (document.activeElement !== link) return null;
+    link.scrollIntoView({ block: 'center' });
+    const box = link.getBoundingClientRect();
+    const seen = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return link.contains(seen) ? null : link.textContent.trim();
+  }).filter(Boolean));
+  assert.deepEqual(hidden, []);
+});
+
+test('a touch screen shows the button that copies a command', async (t) => {
+  const page = await open(t, 'next/', phone);
+  const button = page.locator('.hextra-code-copy-btn-container').first();
+  assert.equal(await button.evaluate((e) => getComputedStyle(e).opacity), '1');
 });
 
 test("a phone's menu leads to every section", async (t) => {

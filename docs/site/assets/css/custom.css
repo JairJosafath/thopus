@@ -126,13 +126,23 @@
 .hextra-footer .hextra-custom-footer { padding: 0; }
 .hextra-footer > div > div > div { margin-top: 0; }
 
-.not-found { box-sizing: border-box; width: 100%; min-height: 60vh; padding: 5rem 1.5rem; text-align: center; line-height: 1.7; }
+/* As high as the window without the bar and the footer. */
+.not-found { box-sizing: border-box; width: 100%; min-height: calc(100vh - var(--hextra-navbar-height) - 3.75rem); padding: 5rem 1.5rem; text-align: center; line-height: 1.7; }
 .not-found h1 { margin-bottom: 1rem; font-size: 1.75rem; font-weight: 650; }
 .not-found a { color: var(--site-link); text-decoration: underline; }
 
 /* The theme hides its menu on a phone by moving it, and leaves its links in
    the way of the keyboard. */
 aside[aria-hidden='true'], aside[aria-hidden='true'] * { visibility: hidden; transition: none; }
+
+/* It gives a closed section no height, and leaves its links to the keyboard. */
+.hextra-sidebar-container li:not(.open) > .hextra-sidebar-children { visibility: hidden; }
+
+/* It shows the copy button on hover, which a touch screen doesn't have. */
+@media (hover: none) {
+  .hextra-code-copy-btn-container { opacity: 1; }
+  .hextra-code-copy-btn { background: var(--site-surface); opacity: 1; }
+}
 
 /* Code in colours with enough contrast on the block's grey (WCAG AA). */
 .highlight .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf, .gh, .go, .gu, .bp) { color: #5f6368; }

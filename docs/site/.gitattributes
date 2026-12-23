@@ -1,5 +1,6 @@
 # Other projects' files. The minified ones have no diff worth reading, and
-# git grep, which the checks of words in hack/ use, leaves them out.
+# git grep, which the checks of words in hack/ use, leaves them out. The
+# browser test compares them with their packages.
 _vendor/** linguist-vendored
 static/licenses/** linguist-vendored
 assets/js/*.min.js -diff linguist-vendored
