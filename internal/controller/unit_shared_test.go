@@ -68,12 +68,13 @@ var _ = Describe("Units that share a repository (#270)", func() {
 		Expect(repo.Files).To(HaveKey("orders/deploy/k8s/service.yaml"))
 		Expect(repo.Files).To(HaveKey("orders/.thopus.yaml"))
 		Expect(repo.Files).To(HaveKey(".devcontainer/devcontainer.json"))
-		Expect(string(repo.Files["AGENTS.md"].Data)).To(Equal("Rules for orders-api, checked by python-strict\n"),
-			"the Standard's guides render once, at the root")
+		Expect(string(repo.Files["orders/AGENTS.md"].Data)).To(Equal("Rules for orders-api, checked by python-strict\n"),
+			"the Standard's guides are in the Unit's folder (#660)")
+		Expect(string(repo.Files["AGENTS.md"].Data)).To(ContainSubstring("in that Unit's folder"),
+			"the root's sends an agent there")
 		Expect(repo.Files).To(HaveKey("orders/Makefile"), "the Standard's tool files are in the Unit's folder (#659)")
 		Expect(repo.Files).NotTo(HaveKey("Makefile"))
 		Expect(repo.Files).NotTo(HaveKey("pyproject.toml"))
-		Expect(repo.Files).NotTo(HaveKey("orders/AGENTS.md"))
 		Expect(gitFake.Repo(ns, "orders-api").Commits).To(BeEmpty(), "no repository named after the Unit")
 
 		By("a later Unit joining by a pull request the operator merges")
@@ -87,6 +88,8 @@ var _ = Describe("Units that share a repository (#270)", func() {
 		Expect(repo.Commits).To(HaveLen(2))
 		Expect(repo.Files).To(HaveKey("catalog/pyproject.toml"))
 		Expect(repo.Files).To(HaveKey("orders/pyproject.toml"), "the first Unit's folder stays")
+		Expect(string(repo.Files["catalog/AGENTS.md"].Data)).To(Equal("Rules for catalog-api, checked by python-strict\n"),
+			"the later Unit's agents read its own guides (#660)")
 		root, err := scaffold.ParseIdentity(repo.Files[scaffold.IdentityPath].Data)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(root.Units).To(Equal([]scaffold.RepositoryUnit{{Name: "catalog-api", Path: "catalog", OwnStandard: true},
@@ -100,16 +103,17 @@ var _ = Describe("Units that share a repository (#270)", func() {
 		paths, err := protectedPaths(ctx, k8sClient, catalog)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(paths).To(ContainElements("AGENTS.md", "Makefile", "catalog/Makefile", "orders/Makefile"))
-		Expect(paths).NotTo(ContainElement("catalog/AGENTS.md"))
+		Expect(paths).To(ContainElements("catalog/AGENTS.md", "orders/AGENTS.md", "catalog/docs/agents/",
+			"orders/docs/style/"), "the guides, though the Standard doesn't name them all (#660)")
 
-		By("each Unit's Standard update bringing its folder's files, and the first one's the root's (#659)")
+		By("each Unit's Standard update bringing its folder's files, its guides among them (#659, #660)")
 		gitFake.AddTemplate(templatesURL+"python-strict", "v1.1.0", scaffold.Tree{
 			"AGENTS.md.tmpl": {Data: []byte("New rules for {{ .Unit }}\n")},
 			"Makefile":       {Data: []byte("check:\n\ttrue again\n")},
 		})
 		Expect(patch(standard, func() { standard.Spec.Template.Ref = "v1.1.0" })).To(Succeed())
-		for name, want := range map[string][]string{"orders-api": {"AGENTS.md", "orders/Makefile"},
-			"catalog-api": {"catalog/Makefile"}} {
+		for name, want := range map[string][]string{"orders-api": {"orders/AGENTS.md", "orders/Makefile"},
+			"catalog-api": {"catalog/AGENTS.md", "catalog/Makefile"}} {
 			var update factoryv1beta1.StandardUpdateStatus
 			Eventually(func(g Gomega) {
 				var unit factoryv1beta1.Unit
@@ -128,7 +132,8 @@ var _ = Describe("Units that share a repository (#270)", func() {
 			for _, p := range []string{"orders/Makefile", "catalog/Makefile"} {
 				g.Expect(string(files[p].Data)).To(ContainSubstring("true again"), p)
 			}
-			g.Expect(string(files["AGENTS.md"].Data)).To(Equal("New rules for orders-api\n"))
+			g.Expect(string(files["orders/AGENTS.md"].Data)).To(Equal("New rules for orders-api\n"))
+			g.Expect(string(files["catalog/AGENTS.md"].Data)).To(Equal("New rules for catalog-api\n"))
 			for _, name := range []string{"orders-api", "catalog-api"} {
 				var unit factoryv1beta1.Unit
 				g.Expect(k8sClient.Get(ctx, key(ns, name), &unit)).To(Succeed())

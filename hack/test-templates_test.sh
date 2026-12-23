@@ -24,6 +24,13 @@ done
 if [ -n "${path:-}" ]; then
 	echo "$out/$path" >> "$SHARED"
 	mkdir -p "$out/$path" && echo leftover > "$out/$path/file"
+	# #660: the guides are the Unit's, in its folder; the root's name none.
+	guides=$out/$path
+	[ -z "${ROOT_GUIDES:-}" ] || guides=$out
+	mkdir -p "$guides/docs/agents"
+	echo "Each Unit's guides are in its folder." > "$out/AGENTS.md"
+	echo "This is \`$path\`." > "$guides/AGENTS.md"
+	touch "$guides/docs/agents/implementer.md" "$guides/docs/agents/reviewer.md"
 	exit
 fi
 echo "$out" >> "$RENDERS"
@@ -64,6 +71,10 @@ check "the chart seeds no other, but the operator's (make test-templates-operato
 : > "$SHARED"
 many=$(PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true JOBS=3 "$HERE/test-templates.sh" 2>&1)
 check "JOBS=3 runs the same rows" "$(rows "$many")" "$(rows "$out")"
+ROOT_GUIDES=1 PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true ROWS=frameworks JOBS=3 \
+	"$HERE/test-templates.sh" >"$T/red" 2>&1
+check "one Unit's guides at the root of a shared repository fail it (#660)" "$?" 1
+check "in each shared row" "$(grep -c "^  shared .*: the root's AGENTS.md" "$T/red")" "$(rows "$short" | grep -c '^=== shared ')"
 printf '#!/usr/bin/env bash\nexit 1\n' > "$T/bin/make"
 PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true ROWS=frameworks JOBS=3 "$HERE/test-templates.sh" >"$T/red" 2>&1
 check "a failing make check fails it" "$?" 1

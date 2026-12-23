@@ -179,12 +179,13 @@ End your reply with one line of JSON and nothing after it:
 // prompt quotes it or the harness has loaded it, and the code the spec plans
 // to change.
 func specReviewRead(job Job, ws Workspace) string {
+	agents := ws.guide(model.AgentsGuidePath)
 	if ws.AgentsGuide != "" {
-		return "AGENTS.md is quoted above. Read the code the spec plans to change."
+		return agents + " is quoted above. Read the code the spec plans to change."
 	}
-	if loadsAgents(job) {
-		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself). Read the code " +
+	if loadsAgents(job, ws) {
+		return agents + " is already in your context (" + job.Harness + " loads it by itself). Read the code " +
 			"the spec plans to change."
 	}
-	return "Read AGENTS.md and the code it plans to change."
+	return "Read " + agents + " and the code it plans to change."
 }

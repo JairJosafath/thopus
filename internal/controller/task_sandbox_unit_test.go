@@ -1151,3 +1151,41 @@ func TestBuildSandboxTestEnvironments(t *testing.T) {
 		t.Errorf("%s = %s, want %s", agentrunner.EnvEnvironments, listed, want)
 	}
 }
+
+// #660: a run is told its Unit's folder has its guides only when the operator
+// scaffolded them there. In one scaffolded before, a guide in the folder is
+// an agent's own file, and the root's guides stay the ones it reads.
+func TestRunEnvGuidesPath660(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		name, path string
+		inFolder   bool
+		want       string
+	}{
+		{name: "in a folder", path: "orders", inFolder: true, want: "orders"},
+		{name: "in a folder scaffolded before", path: "orders"},
+		{name: "at a repository's root"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			unit := &factoryv1beta1.Unit{ObjectMeta: objectMeta("apps", "orders-api")}
+			unit.Spec.Place = &factoryv1beta1.UnitPlace{Repository: "webshop", Path: tt.path}
+			unit.Status.StandardInFolder = tt.inFolder
+			got := ""
+			for _, e := range runEnv(sandboxRun{
+				task:   &factoryv1beta1.Task{ObjectMeta: objectMeta("apps", "add-crop")},
+				status: &factoryv1beta1.TaskStatus{Round: 1},
+				unit:   unit,
+				agent:  &factoryv1beta1.Agent{ObjectMeta: objectMeta("apps", "claude")},
+				name:   "add-crop-r1-implement", role: "implement",
+			}) {
+				if e.Name == agentrunner.EnvGuidesPath {
+					got = e.Value
+				}
+			}
+			if got != tt.want {
+				t.Errorf("%s = %q, want %q", agentrunner.EnvGuidesPath, got, tt.want)
+			}
+		})
+	}
+}

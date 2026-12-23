@@ -82,6 +82,12 @@ func TestEligibleAllowance(t *testing.T) {
 	if want := []string{"Makefile"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("EligibleAllowance of the agents' Claude Code configuration = %v, want %v (#259)", got, want)
 	}
+	// #660: nor a guide in the folder of a Unit that shares its repository.
+	got = EligibleAllowance([]string{"orders/AGENTS.md", "services/orders/docs/agents/reviewer.md", "orders/.thopus.yaml",
+		"orders/Makefile", "orders/docs/style/go.md"})
+	if want := []string{"orders/Makefile", "orders/docs/style/go.md"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("EligibleAllowance of a folder's guides = %v, want %v (#660)", got, want)
+	}
 	if got := EligibleAllowance(nil); got != nil {
 		t.Errorf("EligibleAllowance(nil) = %v, want nil", got)
 	}

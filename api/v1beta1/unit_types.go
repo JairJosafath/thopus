@@ -889,9 +889,9 @@ type UnitStatus struct {
 	KeepsRepositoryRoot bool `json:"keepsRepositoryRoot,omitempty"`
 
 	// standardInFolder is true for a Unit in a folder of a shared repository
-	// that has its Standard's Makefile and tool files in its folder, which
-	// its own Standard updates keep. A Unit scaffolded into a folder by
-	// v0.33.2 or before uses the ones at the root.
+	// that has its Standard's Makefile, tool files and agent guides in its
+	// folder, which its own Standard updates keep. A Unit scaffolded into a
+	// folder by v0.33.2 or before uses the ones at the root.
 	// +optional
 	StandardInFolder bool `json:"standardInFolder,omitempty"`
 

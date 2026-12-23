@@ -478,7 +478,7 @@ Say in `choices.md` how many Units the round starts with and why.
 
 15. **File no issue that no change may make.** The paths `problem.md`'s *What
     no issue can change* section names (`AGENTS.md`, `docs/agents/` and
-    `.thopus.yaml`) are the agents' rules and the platform's settings: no
+    `.thopus.yaml`, a Unit's folder's too) are the agents' rules and the platform's settings: no
     pull request may change them, so an issue that asks to could only end
     blocked. No issue asks to change them, and none names them in its title
     or acceptance criteria; the factory keeps them as they are, so a

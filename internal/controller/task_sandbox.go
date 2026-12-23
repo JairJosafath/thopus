@@ -465,6 +465,10 @@ func runEnv(run sandboxRun) []corev1.EnvVar {
 		// targets in this Unit's folder alone.
 		env = append(env, corev1.EnvVar{Name: agentrunner.EnvUnitPath, Value: run.unit.Path()},
 			corev1.EnvVar{Name: "UNITS", Value: run.unit.Name})
+		if run.unit.Status.StandardInFolder {
+			// #660: its agents' guides are there, not the first Unit's at the root.
+			env = append(env, corev1.EnvVar{Name: agentrunner.EnvGuidesPath, Value: run.unit.Path()})
+		}
 	}
 	if from := movedFrom(run.unit); from != "" {
 		env = append(env, corev1.EnvVar{Name: agentrunner.EnvMovedFrom, Value: from})

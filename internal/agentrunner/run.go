@@ -415,9 +415,8 @@ func run(ctx context.Context, job Job, agent Agent, dir string, prog *runProgres
 	if job.Role == RolePlan {
 		return plan(ctx, job, agent, r, prog, result)
 	}
-	agents := r.showBase(ctx, job.Base, model.AgentsGuidePath)
-	ws := Workspace{Guide: r.showBase(ctx, job.Base, roleGuides[guideFor(job)]), Conflicts: r.conflicts,
-		Style: model.StyleGuides(agents)}
+	ws, agents := readGuides(ctx, job, r)
+	ws.Conflicts = r.conflicts
 	leanContext(job, agents, &ws)
 	ws.Related = cloneRelated(ctx, job, filepath.Join(filepath.Dir(dir), "related"))
 	ws.Slice = cloneSlice(ctx, job, filepath.Join(filepath.Dir(dir), "context"))
@@ -434,6 +433,27 @@ func run(ctx context.Context, job Job, agent Agent, dir string, prog *runProgres
 		return score(ctx, job, agent, r, ws, prog, result)
 	}
 	return implement(ctx, job, agent, r, ws, prog, result)
+}
+
+// readGuides reads the Unit's guides from the base branch: the workspace with
+// its role guide and the style files that apply, and its AGENTS.md. They are
+// in the folder job.GuidesPath, or at the root when that folder has none, as
+// in a repository scaffolded between #659 and #660.
+func readGuides(ctx context.Context, job Job, r *repo) (ws Workspace, agents string) {
+	role := roleGuides[guideFor(job)]
+	if dir := job.GuidesPath; dir != "" {
+		ws = Workspace{GuidesPath: dir}
+		agents = r.showBase(ctx, job.Base, ws.guide(model.AgentsGuidePath))
+		ws.Guide = r.showBase(ctx, job.Base, ws.guide(role))
+	}
+	if agents == "" && ws.Guide == "" {
+		ws = Workspace{Guide: r.showBase(ctx, job.Base, role)}
+		agents = r.showBase(ctx, job.Base, model.AgentsGuidePath)
+	}
+	for _, f := range model.StyleGuides(agents) {
+		ws.Style = append(ws.Style, ws.guide(f))
+	}
+	return ws, agents
 }
 
 // leanContext fills in what the job's approach puts in the prompt beyond

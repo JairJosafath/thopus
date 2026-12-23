@@ -160,6 +160,17 @@ func TestNewSource(t *testing.T) {
 	if got, err := NewSource(giteaActions, app, ""); err != nil || len(got.Files) != len(app) {
 		t.Errorf("NewSource(giteaActions, app files) = %+v, %v, want them all kept", got, err)
 	}
+	// #660: a folder that holds a Unit's .thopus.yaml has the factory's too.
+	shared := []SourceFile{
+		{Path: "orders/.thopus.yaml", Mode: ModeFile, Blob: runSh},
+		{Path: "orders/AGENTS.md", Mode: ModeFile, Blob: runSh},
+		{Path: "orders/docs/agents/coder.md", Mode: ModeFile, Blob: runSh},
+		{Path: "orders/main.go", Mode: ModeFile, Blob: runSh},
+		{Path: "src/AGENTS.md", Mode: ModeFile, Blob: runSh},
+	}
+	if got, err := NewSource(mustCI(CIGitHubActions), shared, ""); err != nil || !reflect.DeepEqual(got.Files, shared[3:]) {
+		t.Errorf("NewSource(a Unit's folder) = %+v, %v, want %+v", got, err, shared[3:])
+	}
 	if _, err := NewSource(giteaActions, []SourceFile{{Path: "../x", Mode: ModeFile, Blob: runSh}}, ""); err == nil {
 		t.Error("NewSource of a bad path: no error")
 	}

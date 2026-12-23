@@ -636,7 +636,8 @@ func ResumeFeedback(issue int, paths []string, earlier string) string {
 // when it may: CI is green, every check main's protection requires passed (the
 // merge overrides that protection, so it must not be laxer), the reviewer
 // approved, and the change changes an allowed path and no protected path
-// outside the allowed ones, case ignored. contexts is the state of each check on the commit by its
+// outside the allowed ones, case ignored, nor one no agent may change
+// (AgentNeverPaths). contexts is the state of each check on the commit by its
 // context, and ci the Unit's CI system, whose check contexts main requires.
 func GatedMergeRefusal(ci CI, checks string, contexts map[string]string, verdict string, changed, allowed,
 	protected []string) string {
@@ -653,6 +654,8 @@ func GatedMergeRefusal(ci CI, checks string, contexts map[string]string, verdict
 	inside := false
 	for _, p := range changed {
 		switch {
+		case coveredByAny(protected, p) && neverPath(p):
+			outside = append(outside, p)
 		case coveredByAny(allowed, p):
 			inside = true
 		case coveredFold(protected, p):

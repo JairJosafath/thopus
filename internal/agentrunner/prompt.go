@@ -19,6 +19,7 @@ package agentrunner
 import (
 	"cmp"
 	"fmt"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -58,6 +59,9 @@ var roleGuides = map[string]string{
 
 // Workspace is what the runner prepared next to the clone.
 type Workspace struct {
+	// GuidesPath is the folder that holds the guides the prompt names, "" at
+	// the repository's root (#660).
+	GuidesPath string
 	// Guide is the role guide from the base branch; empty when the Standard has none.
 	Guide string
 	// AgentsGuide is AGENTS.md from the base branch, trimmed to the role's
@@ -83,6 +87,9 @@ type Workspace struct {
 	// target, which builds and starts the change for its verifier.
 	MakeVerify bool
 }
+
+// guide is where the guide file p, such as AGENTS.md, is in the repository.
+func (ws Workspace) guide(p string) string { return path.Join(ws.GuidesPath, p) }
 
 // maxListedImages caps the images a review prompt lists.
 const maxListedImages = 50
@@ -190,7 +197,7 @@ How to work:
 	case gated:
 		b.WriteString("\n" + model.ImplementStandardChangeRule(job.AllowedPaths, check, job.Base))
 	case job.Issue > 0:
-		b.WriteString("\n" + model.ImplementProtectedRule(protectedList(job), job.Base, neverList()))
+		b.WriteString("\n" + model.ImplementProtectedRule(protectedList(job), job.Base, neverList(job)))
 	}
 	fmt.Fprintf(&b, `
 If the work can't be done yet (it waits on other work that is not merged or
@@ -504,17 +511,24 @@ func writeContext(b *strings.Builder, job Job) {
 func writeGuide(b *strings.Builder, ws Workspace, role string) {
 	writeAgentsGuide(b, ws)
 	if ws.Guide != "" {
-		fmt.Fprintf(b, "\nYour role guide (%s, as on the base branch):\n%s\n", roleGuides[role], strings.TrimSpace(ws.Guide))
+		fmt.Fprintf(b, "\nYour role guide (%s, as on the base branch):\n%s\n", ws.guide(roleGuides[role]), strings.TrimSpace(ws.Guide))
 	}
 }
 
 // writeAgentsGuide quotes AGENTS.md, as on the base branch, when the
 // approach inlines it: the agent needs no turn to read it, and a branch
-// can't rewrite it (#546, recommendation 5).
+// can't rewrite it (#546, recommendation 5). In a repository Units share it
+// first says which folder's guides are the Unit's (#660).
 func writeAgentsGuide(b *strings.Builder, ws Workspace) {
+	if dir := ws.GuidesPath; dir != "" {
+		fmt.Fprintf(b, "\nYour Unit's guides are in %[1]s/, written for its framework: %[1]s/AGENTS.md, "+
+			"%[1]s/docs/agents/ and\n%[1]s/docs/style/. Take every path and run every command they name from "+
+			"%[1]s/; only CI's files and\n.claude/ are at the root. The root's AGENTS.md and another folder's "+
+			"guides are not your Unit's: don't follow\nthem, and tell each subagent you start to read %[1]s/'s.\n", dir)
+	}
 	if ws.AgentsGuide != "" {
 		fmt.Fprintf(b, "\n%s, as on the base branch, with the sections your role uses (the file has them all):\n%s\n",
-			model.AgentsGuidePath, strings.TrimSpace(ws.AgentsGuide))
+			ws.guide(model.AgentsGuidePath), strings.TrimSpace(ws.AgentsGuide))
 	}
 }
 
@@ -634,36 +648,39 @@ func writeRelated(b *strings.Builder, ws Workspace) {
 
 // loadsAgents reports whether the job's harness puts AGENTS.md in its
 // context by itself (Harness.LoadsAgentsGuide): its prompt then says so
-// instead of asking for a read that would put it there twice (#555).
-func loadsAgents(job Job) bool {
+// instead of asking for a read that would put it there twice (#555). It loads
+// the root's, never one in a Unit's folder (#660).
+func loadsAgents(job Job, ws Workspace) bool {
 	h, ok := harnessOf(job.Harness)
-	return ok && h.LoadsAgentsGuide
+	return ok && ws.GuidesPath == "" && h.LoadsAgentsGuide
 }
 
 // followAgents is how a prompt has the agent take AGENTS.md first: quoted
 // when the approach inlines it (writeAgentsGuide), loaded when the harness
 // loads it, else read.
 func followAgents(job Job, ws Workspace) string {
+	agents := ws.guide(model.AgentsGuidePath)
 	if ws.AgentsGuide != "" {
-		return "AGENTS.md is quoted above, as on the base branch: follow it, and don't read it again"
+		return agents + " is quoted above, as on the base branch: follow it, and don't read it again"
 	}
-	if loadsAgents(job) {
-		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself): follow it, " +
+	if loadsAgents(job, ws) {
+		return agents + " is already in your context (" + job.Harness + " loads it by itself): follow it, " +
 			"and don't read it again"
 	}
-	return "Read AGENTS.md first and follow it"
+	return "Read " + agents + " first and follow it"
 }
 
 // readAgentsAnd starts "<...> the code and the docs": a read of AGENTS.md
 // with them, or, when the harness has loaded it, a reminder that it has.
 func readAgentsAnd(job Job, ws Workspace) string {
+	agents := ws.guide(model.AgentsGuidePath)
 	if ws.AgentsGuide != "" {
-		return "AGENTS.md is quoted above. Read"
+		return agents + " is quoted above. Read"
 	}
-	if loadsAgents(job) {
-		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself). Read"
+	if loadsAgents(job, ws) {
+		return agents + " is already in your context (" + job.Harness + " loads it by itself). Read"
 	}
-	return "Read AGENTS.md,"
+	return "Read " + agents + ","
 }
 
 // styleClause names the style files whose rules apply, after followAgents;
@@ -677,21 +694,22 @@ func styleClause(ws Workspace) string {
 
 // reviewRules tells the reviewer where the rules the code must follow are.
 func reviewRules(job Job, ws Workspace) string {
+	agents := ws.guide(model.AgentsGuidePath)
 	switch {
 	case ws.AgentsGuide != "" && len(ws.Style) > 0:
-		return "AGENTS.md, quoted above, and " + proseList(ws.Style) + " hold the rules the code must follow."
+		return agents + ", quoted above, and " + proseList(ws.Style) + " hold the rules the code must follow."
 	case ws.AgentsGuide != "":
-		return "AGENTS.md, quoted above, holds the rules the code must follow."
-	case loadsAgents(job) && len(ws.Style) > 0:
-		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself); it and " +
+		return agents + ", quoted above, holds the rules the code must follow."
+	case loadsAgents(job, ws) && len(ws.Style) > 0:
+		return agents + " is already in your context (" + job.Harness + " loads it by itself); it and " +
 			proseList(ws.Style) + " hold the rules the code must follow."
-	case loadsAgents(job):
-		return "AGENTS.md is already in your context (" + job.Harness + " loads it by itself): it holds the " +
+	case loadsAgents(job, ws):
+		return agents + " is already in your context (" + job.Harness + " loads it by itself): it holds the " +
 			"rules the code must follow."
 	case len(ws.Style) > 0:
-		return "Read AGENTS.md and " + proseList(ws.Style) + " for the rules the code must follow."
+		return "Read " + agents + " and " + proseList(ws.Style) + " for the rules the code must follow."
 	}
-	return "Read AGENTS.md for the rules the code must follow."
+	return "Read " + agents + " for the rules the code must follow."
 }
 
 // proseList joins names as "a, b and c".
@@ -710,7 +728,14 @@ func protectedList(job Job) []string {
 }
 
 // neverList names the paths no Standard change may touch, as prose.
-func neverList() string { return proseList(model.AgentNeverPaths) }
+// In a repository Units share they hold in every Unit's folder too (#660).
+func neverList(job Job) string {
+	never := proseList(model.AgentNeverPaths)
+	if job.UnitPath != "" {
+		never += ", at the root or in a Unit's folder"
+	}
+	return never
+}
 
 // Verdict is the reviewer's answer, as model.ParseVerdict reads it.
 type Verdict = model.Verdict
