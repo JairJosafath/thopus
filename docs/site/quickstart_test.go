@@ -75,8 +75,9 @@ func TestQuickstartPagesFollowTheScript(t *testing.T) {
 	script := quickstart(t, repo)
 	header, _, _ := strings.Cut(script, "\nset -euo")
 
-	var options []string
-	for _, m := range regexp.MustCompile(`(?m)^    (-[-a-z |]+)\) `).FindAllStringSubmatch(script, -1) {
+	branches := regexp.MustCompile(`(?m)^    (-[-a-z |]+)\) `).FindAllStringSubmatch(script, -1)
+	options := make([]string, 0, len(branches))
+	for _, m := range branches {
 		options = append(options, strings.Split(m[1], " | ")...)
 	}
 	if !slices.Contains(options, "--down") {
@@ -98,7 +99,8 @@ func TestQuickstartPagesFollowTheScript(t *testing.T) {
 				t.Errorf("%s sets VERSION=%s; the script installs %s", page, m[1], defaults["THOPUS_VERSION"])
 			}
 		}
-		for _, m := range regexp.MustCompile("bash quickstart\\.sh (-[-a-z]+)|`(--[a-z-]+)`").FindAllStringSubmatch(s, -1) {
+		given := regexp.MustCompile("bash quickstart\\.sh (-[-a-z]+)|`(--[a-z-]+)`")
+		for _, m := range given.FindAllStringSubmatch(s, -1) {
 			if o := m[1] + m[2]; !slices.Contains(options, o) && o != "--context" {
 				t.Errorf("%s gives the script %s; its options are %q", page, o, options)
 			}
@@ -126,7 +128,10 @@ func TestQuickstartPagesFollowTheScript(t *testing.T) {
 			t.Errorf("%s doesn't say %q, as the script has it", agentSetup, want)
 		}
 	}
-	for _, name := range []string{one(t, script, `name=(\S+) agents="the stand-in`), one(t, script, `name=(\S+) agents="the chart's`)} {
+	for _, name := range []string{
+		one(t, script, `name=(\S+) agents="the stand-in`),
+		one(t, script, `name=(\S+) agents="the chart's`),
+	} {
 		if s := text(t, repo, quickstartPage); !strings.Contains(s, "`"+name+"`") {
 			t.Errorf("%s doesn't name the Problem %s that the script makes", quickstartPage, name)
 		}
@@ -153,7 +158,8 @@ func TestAgentSetupStandsAlone(t *testing.T) {
 			t.Errorf("%s links to %s, which leads nowhere from a downloaded file", agentSetup, m[1])
 		}
 	}
-	for _, m := range regexp.MustCompile(`(?:/blob/main|githubusercontent\.com/\S+/v\$VERSION)/([\w./-]+)`).FindAllStringSubmatch(setup, -1) {
+	files := regexp.MustCompile(`(?:/blob/main|githubusercontent\.com/\S+/v\$VERSION)/([\w./-]+)`)
+	for _, m := range files.FindAllStringSubmatch(setup, -1) {
 		if _, err := fs.Stat(repo, m[1]); err != nil {
 			t.Errorf("%s sends the agent to %s: %v", agentSetup, m[1], err)
 		}
@@ -188,7 +194,8 @@ func TestAgentSetupInstallsAsTheGuide(t *testing.T) {
 		if named == line {
 			t.Errorf("%s doesn't name the cluster: %s", agentSetup, line)
 		}
-		if strings.Contains(line, "--type=json") || strings.Contains(line, "sandbox.yaml") || strings.Contains(line, " install ") {
+		if strings.Contains(line, "--type=json") || strings.Contains(line, "sandbox.yaml") ||
+			strings.Contains(line, " install ") {
 			commands++
 			if !strings.Contains(guide, space.ReplaceAllString(named, " ")) {
 				t.Errorf("%s doesn't have this command of %s: %s", installPage, agentSetup, named)
@@ -217,8 +224,9 @@ func TestDocsNameTheAgentSandboxOfTheScript(t *testing.T) {
 		pages = append(pages, found...)
 	}
 	named := map[string]bool{}
+	download := regexp.MustCompile(`agent-sandbox/releases/download/(v[0-9.]+)/`)
 	for _, page := range pages {
-		for _, m := range regexp.MustCompile(`agent-sandbox/releases/download/(v[0-9.]+)/`).FindAllStringSubmatch(text(t, repo, page), -1) {
+		for _, m := range download.FindAllStringSubmatch(text(t, repo, page), -1) {
 			named[page] = true
 			if m[1] != version {
 				t.Errorf("%s downloads Agent Sandbox %s; the script installs %s", page, m[1], version)

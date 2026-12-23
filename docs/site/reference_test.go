@@ -395,13 +395,14 @@ func TestCommands(t *testing.T) {
 // which the Docs check runs (#693).
 func TestTemplatesPageHasEveryVersion(t *testing.T) {
 	t.Parallel()
-	repo := os.DirFS(filepath.Join("..", ".."))
+	files := os.DirFS(filepath.Join("..", ".."))
 	const page = "docs/templates.md"
 	table := map[string]string{}
-	for _, m := range regexp.MustCompile(`(?m)^\| ([\w-]+) \| \w+ \| (v[0-9.]+) \|`).FindAllStringSubmatch(text(t, repo, page), -1) {
+	row := regexp.MustCompile(`(?m)^\| ([\w-]+) \| \w+ \| (v[0-9.]+) \|`)
+	for _, m := range row.FindAllStringSubmatch(text(t, files, page), -1) {
 		table[m[1]] = m[2]
 	}
-	for line := range strings.Lines(text(t, repo, "templates/versions.txt")) {
+	for line := range strings.Lines(text(t, files, "templates/versions.txt")) {
 		f := strings.Fields(line)
 		if len(f) != 2 || strings.HasPrefix(f[0], "#") || strings.HasPrefix(f[0], "hello") {
 			continue
