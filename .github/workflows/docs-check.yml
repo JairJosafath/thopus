@@ -4,17 +4,30 @@ name: Docs check
 # doesn't reach: a broken link or anchor in the docs, the program's tests, its
 # lint and its known vulnerabilities, and the built site in a browser. The
 # built site stays on the run for a week, to look at before a merge
-# (docs/site/README.md). It runs when what the site is made of changes, every
-# Markdown file included, since a guide may link to a heading of any (#684),
-# and every Monday, so a new advisory shows up without a change. A pull
-# request that touches none of it gets no run, as with every required check
-# that has paths (.github/required-checks). Such a change can still take away a
-# file that a guide links to: Lint's doc-links finds that, and the paths here
-# have the linked files that start no Lint.
+# (docs/site/README.md). It runs when what these read changes (#684), and
+# every Monday, so a new advisory shows up without a change:
+#   - the docs, and every Markdown file, as a guide may link to a heading of any;
+#   - the CRDs, the samples, the chart's values and go.mod, which the reference
+#     is made of and the guides' manifests are checked against (#679);
+#   - the commands' code and hack/quickstart.sh, as a test holds the committed
+#     pages of their help to what they print (#679). Without the code's own
+#     tests: a later pattern wins, so docs/** takes the site's back in.
+# A pull request that touches none of it gets no run, as with every required
+# check that has paths (.github/required-checks). Such a change can still take
+# away a file that a guide links to: Lint's doc-links finds that, and the paths
+# here have the linked files that start no Lint.
 on:
   push:
     branches: [main]
     paths:
+      - cmd/**
+      - internal/**
+      - api/**
+      - features/**
+      - '!**/*_test.go'
+      - go.mod
+      - go.sum
+      - hack/quickstart.sh
       - 'docs/**'
       - '**/*.md'
       - config/crd/bases/**
@@ -31,6 +44,14 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - cmd/**
+      - internal/**
+      - api/**
+      - features/**
+      - '!**/*_test.go'
+      - go.mod
+      - go.sum
+      - hack/quickstart.sh
       - 'docs/**'
       - '**/*.md'
       - config/crd/bases/**
@@ -63,7 +84,7 @@ jobs:
       contents: read
     name: Docs site
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.RUNS_ON || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: docs/site
@@ -78,16 +99,22 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: docs/site/go.mod
+          # The root module's: the tests build its commands too, and setup-go
+          # keeps Go from downloading a newer version than this one.
+          go-version-file: go.mod
           # A self-hosted runner keeps its Go caches on a volume (make gh-runner).
           cache: ${{ runner.environment == 'github-hosted' }}
-          cache-dependency-path: docs/site/go.sum
+          cache-dependency-path: |
+            docs/site/go.sum
+            go.sum
 
       - name: Check the docs
         run: go run . check
 
+      # -count=1: Go doesn't see that a test read files outside this module,
+      # and would answer from the cache after a change to a command or a CRD.
       - name: Test the program
-        run: go test ./...
+        run: go test -count=1 ./...
 
       # The Makefile's versions of both tools, and the repository's rules.
       - name: Lint the program

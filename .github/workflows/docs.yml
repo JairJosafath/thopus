@@ -12,6 +12,10 @@ name: Docs
 #
 # Don't add pull_request: Deploy would become a required check. Docs check
 # (docs-check.yml) is the one for pull requests.
+#
+# The paths are what a build reads. The commands' code isn't among them: the
+# pages of their help are committed under docs/ (#679). go.mod is, for the
+# version of Kubernetes whose types the reference links to.
 on:
   workflow_run:
     workflows: [Release]
@@ -24,6 +28,7 @@ on:
       - config/crd/bases/**
       - config/samples/**
       - dist/chart/values.yaml
+      - go.mod
       - .github/workflows/docs.yml
   workflow_dispatch:
 
