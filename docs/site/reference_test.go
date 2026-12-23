@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -386,5 +387,31 @@ func TestCommands(t *testing.T) {
 	}
 	if len(stale) > 0 {
 		t.Errorf("%s: %q are not what the commands print: run `go run . commands` in docs/site", commands.Dir, stale)
+	}
+}
+
+// TestTemplatesPageHasEveryVersion holds the table a reader chooses from to
+// templates/versions.txt. A new version changes the chart's values too, for
+// which the Docs check runs (#693).
+func TestTemplatesPageHasEveryVersion(t *testing.T) {
+	t.Parallel()
+	repo := os.DirFS(filepath.Join("..", ".."))
+	const page = "docs/templates.md"
+	table := map[string]string{}
+	for _, m := range regexp.MustCompile(`(?m)^\| ([\w-]+) \| \w+ \| (v[0-9.]+) \|`).FindAllStringSubmatch(text(t, repo, page), -1) {
+		table[m[1]] = m[2]
+	}
+	for line := range strings.Lines(text(t, repo, "templates/versions.txt")) {
+		f := strings.Fields(line)
+		if len(f) != 2 || strings.HasPrefix(f[0], "#") || strings.HasPrefix(f[0], "hello") {
+			continue
+		}
+		if table[f[0]] != f[1] {
+			t.Errorf("%s has %s at %q; templates/versions.txt has %s", page, f[0], table[f[0]], f[1])
+		}
+		delete(table, f[0])
+	}
+	for name := range table {
+		t.Errorf("%s has %s, which templates/versions.txt doesn't", page, name)
 	}
 }

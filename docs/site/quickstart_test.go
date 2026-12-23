@@ -199,3 +199,41 @@ func TestAgentSetupInstallsAsTheGuide(t *testing.T) {
 		t.Errorf("%s has %d of the guide's three install commands", agentSetup, commands)
 	}
 }
+
+// TestDocsNameTheAgentSandboxOfTheScript: the install, the uninstall and the
+// compatibility page name the version of Agent Sandbox that the quickstart
+// script installs, so an update of the script that forgets a page fails (#693).
+func TestDocsNameTheAgentSandboxOfTheScript(t *testing.T) {
+	t.Parallel()
+	repo := os.DirFS(filepath.Join("..", ".."))
+	version := one(t, quickstart(t, repo), `(?m)^AGENT_SANDBOX_VERSION=(v[0-9.]+)$`)
+
+	pages := []string{installPage}
+	for _, pattern := range []string{"docs/getting-started/*.md", "docs/install/*.md"} {
+		found, err := fs.Glob(repo, pattern)
+		if err != nil || len(found) == 0 {
+			t.Fatalf("no page matches %s: %v", pattern, err)
+		}
+		pages = append(pages, found...)
+	}
+	named := map[string]bool{}
+	for _, page := range pages {
+		for _, m := range regexp.MustCompile(`agent-sandbox/releases/download/(v[0-9.]+)/`).FindAllStringSubmatch(text(t, repo, page), -1) {
+			named[page] = true
+			if m[1] != version {
+				t.Errorf("%s downloads Agent Sandbox %s; the script installs %s", page, m[1], version)
+			}
+		}
+	}
+	for _, page := range []string{installPage, "docs/install/uninstall.md"} {
+		if !named[page] {
+			t.Errorf("%s names no download of Agent Sandbox", page)
+		}
+	}
+
+	const compatibility = "docs/reference/compatibility.md"
+	row := one(t, text(t, repo, compatibility), `(?m)^(\|[^|\n]*Agent Sandbox[^|\n]*\|.*)$`)
+	if got := one(t, row, `(v[0-9]+\.[0-9.]*[0-9])`); got != version {
+		t.Errorf("%s has Agent Sandbox %s; the script installs %s", compatibility, got, version)
+	}
+}
