@@ -27,10 +27,10 @@ several Units share, the title starts with the Unit's folder:
 
 When every issue in it is closed, and a Task merged at least one of them, the
 operator tags the newest merged commit with that version. This happens only
-when the Crew has `tagReleases: true`. It is off unless you turn it on, and
-without it nothing is released. That is a Crew you write yourself. For a
-Problem planned from an idea, the planner turns releases on for the Units that
-ship, and they go out once a day unless you set the Problem's `releaseCadence`
+when the Crew has `tagReleases: true`. In a Crew that you write yourself it is
+off unless you turn it on, and without it nothing is released. For a Problem
+planned from an idea, the planner turns releases on for the Units that ship, and
+they go out once a day unless you set the Problem's `releaseCadence`
 ([Release an app](../getting-started/releases.md)).
 
 You make the milestones and put issues in them; a planner does this for its own

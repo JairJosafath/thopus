@@ -186,7 +186,7 @@ The reference has two, and one kind of page that is committed:
 | Page | Made from | By |
 | --- | --- | --- |
 | Custom resources | `config/crd/bases`, with an example from `config/samples` | [internal/crds](internal/crds/crds.go), at each build |
-| Chart values | `dist/chart/values.yaml` and its comments | [internal/values](internal/values/values.go), at each build |
+| Helm chart values | `dist/chart/values.yaml` and its comments | [internal/values](internal/values/values.go), at each build |
 | Commands | what each command prints for `-h` | [internal/commands](internal/commands/commands.go), when you run `go run . commands` |
 
 The commands' pages are in `docs/reference/commands`, because a build of the

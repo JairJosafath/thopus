@@ -1,5 +1,9 @@
 # thopus next to Warp's software factory
 
+How thopus differs from Warp's hosted software factory, what each has and lacks,
+with a source for every claim. For what thopus is by itself, read
+[What thopus is](concepts/what-is-thopus.md).
+
 Last checked: 2026-12-09 (#609), both columns: thopus's against main at
 9b2ad09, each cell with the file or page on main it comes from, and Warp's
 from the pages under [Sources](#sources), read that day. What it says of

@@ -35,7 +35,8 @@ You see `webshop`, and among the Agents `implementer` and `reviewer`.
 
 ## 2. Get the files
 
-The app's files are in the repository of thopus. Clone it at the release you
+The app's files are in the repository of thopus. If you installed with Helm, you
+have a clone already: go to its folder and skip this step. Else clone it at the release you
 run, and stay in that folder for the commands below:
 
 ```bash

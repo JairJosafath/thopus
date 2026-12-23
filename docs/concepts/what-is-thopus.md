@@ -27,7 +27,8 @@ confirms payments.
    something is wrong.
 5. **thopus merges it,** once the checks and the reviewer pass. If you asked to
    approve such changes yourself, it waits for you.
-6. **It ships,** if you turned releases on. The change goes out with the next
+6. **It ships.** An app planned from an idea is released once a day by default; for
+   a Crew that you write yourself, you turn releases on. The change goes out with the next
    release, to the places you named. A deploy that fails there becomes a new
    issue.
 

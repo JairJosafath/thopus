@@ -193,6 +193,7 @@ a Crew take an issue to a merged change. Then you also know how long it takes.
 > Give the trial its own host names: in a copy of the settings file, change or
 > remove `gitea.externalURL`, `gitea.ingress`, `ui.ingress` and `ui.auth.oidc`.
 > Without `gitea.externalURL`, take `gitea.auth.oidc` out too, which needs it.
+> With `install.sh`, change them: its profile requires them.
 
 `make test-backup-gitea`, in a clone, tries Gitea's half on your machine without
 a cluster.

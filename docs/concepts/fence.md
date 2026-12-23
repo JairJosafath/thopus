@@ -94,7 +94,7 @@ Two limits are softer than the rest:
 
 | Limit | Default | What happens there |
 | --- | --- | --- |
-| Time of one run | 45 minutes, set per Agent | The run is ended |
+| Time of one run | 45 minutes unless the Agent says otherwise; the `implementer` that comes with thopus has 90, the `planner` 60 | The run is ended |
 | Rounds of one Task | 3 | The Task fails and a person is asked |
 | Tasks for one issue | 3 | The Crew stops trying |
 | Issues at once for a Crew | 1; 3 when a planner made the Crew | The next issue waits |

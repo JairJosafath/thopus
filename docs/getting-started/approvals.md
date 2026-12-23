@@ -32,8 +32,9 @@ spec:
 EOF
 ```
 
-This replaces the whole Crew: `schedules` that you added before are removed.
-Keep both in one file.
+Applying this removes what an earlier `kubectl apply` set and this file leaves
+out, such as `schedules` from a file: keep both in one file. Schedules that you
+added with `kubectl patch` stay.
 
 ## What a rule says
 

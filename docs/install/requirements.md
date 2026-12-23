@@ -12,7 +12,7 @@ a cluster.
 | --- | --- |
 | Kubernetes 1.30 or later | The chart's admission policies need it. |
 | Nodes with an `amd64` processor | The published images are `linux/amd64` only. |
-| About 4 CPUs and 8 GiB of memory free | The release requests about 2.1 CPU and 3.4 GiB. The rest is room for two agents. |
+| About 4 CPUs and 8 GiB of memory free | The release requests about 2.1 CPU and 3.4 GiB, the CI pods of each project 1.1 CPU more, and an agent that writes code 1 CPU. |
 | A default StorageClass, or one you name | For Gitea's volume (`gitea.persistence.storageClassName`), and for each agent sandbox's 1 GiB checkpoint volume (`checkpointStorageClass`; `none` makes none). Gitea keeps every repository, package, image and CI log on one volume, of **1 GiB** by default. Set `gitea.persistence.size` before you install for anything but a trial; the production profile uses 50 GiB. Many StorageClasses can't make a volume larger later. |
 | A network plugin that enforces NetworkPolicies | The fences around agents and CI jobs are NetworkPolicies. On a plugin that ignores them there is no fence. |
 | Cluster DNS in `kube-system`, labelled `k8s-app=kube-dns` | The fences let only that DNS through. If yours runs elsewhere, set `clusterDNS`. |
@@ -31,8 +31,10 @@ A project has CI runners for its checks and its releases, but none that builds
 container images. A release job with `runs-on: image` waits until you register a
 runner with that label for the project's organization in Gitea.
 
-On a node with two CPUs, lower `runners.image.resources` and
-`runners.go.resources`, or turn a runner off.
+With no more than 4 CPUs, let the CI runners ask for less, as the quickstart does,
+or a CI job can wait for room forever. Set `resources.requests` of `runners.go`,
+`runners.go-release` and `runners.image` to `cpu: 100m` and `memory: 128Mi`. On a
+node with two CPUs, turn a runner off too.
 
 ## Your machine
 

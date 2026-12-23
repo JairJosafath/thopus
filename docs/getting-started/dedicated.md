@@ -18,9 +18,10 @@ choices changed and some values that only you can give.
 
 Neither file holds a Secret's data, only the names of Secrets you make in the
 cluster before the install, so your copy of the customer's file can sit in
-Git. The profile names no cloud: a choice that only one cloud has (a
-StorageClass, an Ingress controller's annotations, a load balancer) goes in
-the customer's file.
+Git. "The customer" on this page is the team that will use the install: yours,
+if you install it for yourselves. The profile names no cloud: a choice that only
+one cloud has (a StorageClass, an Ingress controller's annotations, a load
+balancer) goes in the customer's file.
 
 ## What the profile sets
 
@@ -103,17 +104,22 @@ You need:
 - DNS records for the two hosts, and certificates for them;
 - two clients at your sign-in provider
   ([how each provider does it](../operate/access.md#providers));
-- `kubectl`, `helm`, `curl` and `git`.
+- `kubectl`, `helm`, `curl` and `git`; for the backup before an upgrade, also `jq`
+  and bash 4 or later.
 
-Copy `deploy/dedicated/customer.example.yaml` to `customer.yaml` and fill it in.
-
-From a clone of this repository at the release's tag, so the profile and the
-chart are the same release's, one command installs, and the same command
-upgrades:
+Clone this repository at the release's tag, so that the profile and the chart are
+the same release's, and copy the example of the customer's file:
 
 ```bash
 VERSION=0.33.2
-git checkout "v$VERSION"
+git clone --branch "v$VERSION" https://github.com/JairJosafath/thopus
+cd thopus
+cp deploy/dedicated/customer.example.yaml customer.yaml
+```
+
+Fill in `customer.yaml`. Then one command installs, and the same command upgrades:
+
+```bash
 deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
 ```
 

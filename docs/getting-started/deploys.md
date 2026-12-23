@@ -217,7 +217,7 @@ the factory runs on. A Unit is released when it has a Crew with
    kustomization applies it. It needs no Secret: the operator writes
    Applications with its own ServiceAccount, and `Ready` says whether Argo
    CD and the project are there. On the chart's Gitea, set its
-   `argoCD.imageRegistry` too, as told below.
+   `argoCD.imageRegistry` too, with a login in a Secret, as told below.
 3. **The entry.** Each Unit names the target in `spec.deploy`, as
    above. A Unit whose Deployment is not `k8s-manifests` (a `cli`, an
    `operator`) gets `Incompatible`.
@@ -355,11 +355,6 @@ each release is. GitHub's Latest goes to the release published last; set
 `latest: false` on every app but the one people install, and only its
 releases take Latest.
 
-Source goes out only with a license and a README at its root, and with no
-secret in it. Set `spec.license` (such as `MIT`) on the Project or the Unit
-before the Unit is scaffolded; for one that is scaffolded already, commit a
-`LICENSE` file to its repository.
-
 **The source.** With `source`, each release also puts the app's source, as of
 its tag, into that folder of the repository: everything the Unit's
 repository holds at the tag but the factory's own files (`AGENTS.md`,
@@ -369,6 +364,11 @@ from the app disappear from it too, and whatever was in it before (a copy made
 by hand) is replaced on the first publish; every other file stays. It is
 tagged `source.tagPrefix` and the Crew's tag, by default the folder, a slash
 and the tag (`cli/v0.2.0`), which is the tag Go looks for, so
+
+Source goes out only with a license and a README at its root, and with no
+secret in it. Set `spec.license` (such as `MIT`) on the Project or the Unit
+before the Unit is scaffolded; for one that is scaffolded already, commit a
+`LICENSE` file to its repository.
 
 ```bash
 go install github.com/your-name/orders-cli/cli@v0.2.0
@@ -422,8 +422,9 @@ says what to fix:
 | `SecretFound` | The message names the file and line. Take the secret out and replace it. If it is a false alarm, mark the line with `thopus:allow-secret`. |
 | `GitHubError` | GitHub failed, rate-limited, or couldn't be reached; it is tried again. |
 
-For a DeployTarget, `LicenseMissing`, `ReadmeMissing` and `SecretFound` are tried
-again only with a new release.
+For `LicenseMissing`, `ReadmeMissing` and `SecretFound`, fixing the cause is not
+enough: the source is read at the release's tag, so it goes out with the next
+release. This holds for a DeployTarget too.
 
 ## What next
 

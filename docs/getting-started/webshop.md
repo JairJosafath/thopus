@@ -40,7 +40,9 @@ phase is `HandWritten`, and it has no planner and no repository.
 > [!IMPORTANT]
 > On v0.33.2 or older, first delete the three `place:` blocks (three lines each)
 > from `story.yaml`. Each Unit then gets a repository of its own. In a folder, a
-> Python Unit fails its own first check on those releases.
+> Python Unit fails its own first check on those releases. Then [set the
+> project's layout](problems.md#on-v0332-or-older), or the Units that the planner
+> adds fail in the same way.
 
 From the clone, apply the model first, then the Problem:
 
@@ -64,14 +66,17 @@ The Crew of each Unit that the planner added then picks up its issues, as in
 
 ## Run what it builds
 
+On the chart's Gitea this doesn't work out of the box, because no runner there
+builds a project's images yet. You can stop here: the code and the manifests are
+in the repositories.
+
 Nothing is deployed until you say where. Each Unit names the DeployTarget
 `kind-cluster`, an Argo CD in the factory's own cluster. With Argo CD
 installed, apply
 [deploytarget-argocd.yaml](../../config/samples/webshop/deploytarget-argocd.yaml),
 and each release ships there. A Unit is released only when its Crew has
 `tagReleases: true`, so the four hand-written Units need a Crew for that too.
-[Releases and deploys](deploys.md) says what it
-needs. Until then the manifests stay in the repositories.
+[Releases and deploys](deploys.md) says what it needs.
 
 > [!IMPORTANT]
 > On the chart's Gitea, the release job that builds the image waits until you

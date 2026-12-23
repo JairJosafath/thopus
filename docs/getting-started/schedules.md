@@ -40,8 +40,8 @@ kubectl -n webshop patch crew orders-cli --type merge -p '{"spec":{"schedules":[
 
 The patch leaves the rest of the Crew as it is, but replaces its whole list of
 schedules: if it has some already, put them in the patch too. Applying [the
-sample](../../config/samples/first-app/crew-schedule.yaml) instead replaces the
-whole Crew, and removes `approval` rules that you added.
+sample](../../config/samples/first-app/crew-schedule.yaml) instead also removes
+what you applied before and the sample leaves out, such as `approval` rules.
 
 ## What happens when it is due
 
