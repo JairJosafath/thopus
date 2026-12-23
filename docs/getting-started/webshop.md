@@ -1,0 +1,85 @@
+# The webshop: a larger example
+
+The webshop is the example that thopus is tried out on: a shop where customers
+browse, order, pay through a payment provider and order again. It shows how a
+Problem grows to several Units that use each other.
+
+You need a factory with a model key, as for [Your first Problem](problems.md),
+and a clone of thopus at the release you run ([Install with
+Helm](../getting-started.md) makes one). Four Units use far more of your model
+account than the first Problem.
+
+## What it is made of
+
+[story.yaml](../../config/samples/webshop/story.yaml) is the model, written by
+hand: the Problem `webshop-core` and its four Units.
+
+| Unit | What it is | Uses |
+| --- | --- | --- |
+| `storefront` | the shop in the browser (`react-vite`) | `catalog-api`, `orders-api` |
+| `catalog-api` | a service (`python-fastapi`) with its data in Postgres | |
+| `orders-api` | a service (`python-fastapi`) with its data in Postgres | |
+| `payments-worker` | a background worker (`python-cli`) | `orders-api` |
+
+Each Unit has the Deployment `k8s-manifests`, so its repository gets a
+Dockerfile and Kubernetes manifests.
+
+[problem.yaml](../../config/samples/webshop/problem.yaml) is the Problem
+`webshop`. It says in a customer's words what the shop does. Its planner
+reads the model above and never changes it, makes a Crew for each Unit and files
+their first issues.
+
+A Problem without an idea, such as `webshop-core`, only groups its Units. Its
+phase is `HandWritten`, and it has no planner and no repository.
+
+## Run it
+
+From the clone, apply the model first, then the Problem:
+
+```bash
+kubectl apply -n webshop -f config/samples/webshop/story.yaml
+kubectl apply -n webshop -f config/samples/webshop/problem.yaml
+```
+
+The Problem's phase goes from `Planning` to `Applying` to `Planned`, in 10 to 30
+minutes. The planner works in a repository of the Problem's own in Gitea,
+`webshop/problem-webshop`. Wait for it, then see what it chose and made:
+
+```bash
+kubectl -n webshop wait problem/webshop --for=jsonpath='{.status.phase}'=Planned --timeout=45m
+kubectl -n webshop get problem webshop -o jsonpath='{range .status.choices[*]}- {@}{"\n"}{end}'
+kubectl -n webshop get thopus
+```
+
+Each Unit's Crew then picks up its issues, as in [Your first
+app](first-app.md#5-watch-it-build).
+
+## Run what it builds
+
+Nothing is deployed until you say where. Each Unit names the DeployTarget
+`kind-cluster`, an Argo CD in the factory's own cluster. With Argo CD
+installed, apply
+[deploytarget-argocd.yaml](../../config/samples/webshop/deploytarget-argocd.yaml),
+and each release ships there. [Releases and deploys](deploys.md) says what it
+needs. Until then the manifests stay in the repositories.
+
+## Remove it
+
+A Problem owns its Units: delete it, and its Units and their Crews go too. The
+repositories stay.
+
+```bash
+kubectl -n webshop delete problem webshop webshop-core
+```
+
+## A project of its own
+
+An app can have a project of its own, with its own namespace and its own
+organization in Gitea. Add its name to `gitea.projects` when you [install or
+upgrade](../getting-started.md), such as `gitea.projects={webshop,cel-lens}`.
+[cel-lens.yaml](../../config/samples/problem/cel-lens.yaml) is an idea for that
+project, an extension for VS Code:
+
+```bash
+kubectl apply -f config/samples/problem/cel-lens.yaml
+```
