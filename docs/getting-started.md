@@ -66,17 +66,18 @@ done
 **3. The release.** `gitea.projects` lists your projects. This one is called
 `webshop`, as in the next pages. `gitea.persistence.size` is the volume for every
 repository, package, image and CI log. The default is 1 GiB, and many
-StorageClasses can't make a volume larger later.
+StorageClasses can't make a volume larger later: for anything but a trial, add
+`--set gitea.persistence.size=20Gi` to the command.
 
 ```bash
 helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
   -n thopus-system --wait --timeout 10m \
   --set gitea.createNamespace=false \
-  --set 'gitea.projects={webshop}' \
-  --set gitea.persistence.size=20Gi
+  --set 'gitea.projects={webshop}'
 ```
 
-**4. See that it worked.** Every pod is `Running`, except the seed's, which is
+**4. See that it worked.** Every pod is `Running`, except `seed-...`, a
+one-time job that fills Gitea with the templates and your projects, which is
 `Completed`, and the project has its GitProvider, its catalog and its Agents:
 
 ```bash
@@ -94,8 +95,8 @@ kubectl -n thopus-system port-forward svc/thopus-ui 8080
 If something is missing, see
 [Troubleshooting](getting-started/troubleshooting.md#the-install).
 
-The release requests about 2.1 CPU and 3.4 GiB of memory. On a node with two
-CPUs, [turn something down](install/requirements.md#the-cluster).
+The release requests about 2.1 CPU and 3.4 GiB of memory. On four
+CPUs or fewer, [turn something down](install/requirements.md#the-cluster).
 
 ### What you have now
 

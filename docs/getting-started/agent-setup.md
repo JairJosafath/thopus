@@ -188,7 +188,7 @@ kubectl --context "$CONTEXT" apply -f https://github.com/kubernetes-sigs/agent-s
 kubectl --context "$CONTEXT" -n agent-sandbox-system patch deployment agent-sandbox-controller --type=json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/args/0","value":"--leader-elect=false"}]'
 kubectl --context "$CONTEXT" create namespace thopus-system
 kubectl --context "$CONTEXT" create namespace gitea
-helm --kube-context "$CONTEXT" install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" -n thopus-system --wait --timeout 10m --set gitea.createNamespace=false --set 'gitea.projects={webshop}' --set gitea.persistence.size=20Gi
+helm --kube-context "$CONTEXT" install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" -n thopus-system --wait --timeout 10m --set gitea.createNamespace=false --set 'gitea.projects={webshop}'
 ```
 
 Prove it with the stand-in. Wait up to 20 minutes for the Problem to be
