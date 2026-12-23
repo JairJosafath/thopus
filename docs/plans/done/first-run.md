@@ -1,9 +1,15 @@
 # A first run in five minutes (#610)
 
-Step 4 of [open-and-hosted.md](open-and-hosted.md), which took over what was
+Step 4 of [open-and-hosted.md](../open-and-hosted.md), which took over what was
 open of #53. Done before this plan: `hack/quickstart.sh` (Docker only, pinned
 `kind`, `kubectl` and `helm` with checksums, the stand-in Problem, the UI
 forwarded, `--down`), README's first screen, and the guide cut into pages.
+
+**Status: built (2026-12-09); a person's check is left.** Every step is
+merged (#621), #610 is closed, and the plan moved to `docs/plans/done/` on
+2026-12-23. What is left is the run on a person's Linux, macOS and WSL
+machine, #365, and a run of `--key` with a real key, both at the end under
+*Left for a person*.
 
 ## Goal
 
@@ -38,7 +44,7 @@ script itself for each release it checks.
    `quickstart.yml` with the release's tag, next to its install, multinode
    and upgrade checks, which stay as they are.
 5. **README states the measured time,** with the run it comes from, and
-   [docs/getting-started/quickstart.md](../getting-started/quickstart.md)
+   [docs/getting-started/quickstart.md](../../getting-started/quickstart.md)
    gives the second command.
 
 ## Decisions
@@ -106,8 +112,12 @@ script itself for each release it checks.
   (cluster 45 s, chart 145 s, plan 186 s, merge 233 s, thopus 0.33.1). The
   run before it, without the runners' requests, planned in 170 s and never
   merged (run 48399984585).
-- Verify Release has the quickstart job; the next minor's run shows it.
-- Step 4 is marked in [open-and-hosted.md](open-and-hosted.md).
+- Verify Release has the quickstart job. Its first run, for v0.33.2, passed
+  on 2026-12-23
+  ([run 51355881039](https://github.com/JairJosafath/thopus/actions/runs/51355881039)).
+- Step 4 is marked in [open-and-hosted.md](../open-and-hosted.md).
 
-Left for a person: the run on a real Linux, macOS or WSL machine with 8 GiB
+## Left for a person
+
+The run on a real Linux, macOS or WSL machine with 8 GiB
 free (#365), and a run of `--key` with a real key, which no CI here holds.
