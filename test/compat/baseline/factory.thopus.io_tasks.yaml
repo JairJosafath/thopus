@@ -1028,6 +1028,14 @@ spec:
                       maxItems: 8
                       type: array
                       x-kubernetes-list-type: atomic
+                    startedAt:
+                      description: |-
+                        startedAt is when the run's pod was made, so its sandbox time is
+                        endedAt less startedAt (docs/plans/hosted-dedicated.md, decision 9);
+                        unset for a run recorded before it was, or whose pod was gone when the
+                        run was counted.
+                      format: date-time
+                      type: string
                     tokens:
                       description: |-
                         tokens is what the run's agent sessions used; runsWithout is 1 when the

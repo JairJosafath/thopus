@@ -103,7 +103,7 @@ chart are the same release's, one command installs, and the same command
 upgrades:
 
 ```bash
-VERSION=0.33.1
+VERSION=0.33.2
 git checkout "v$VERSION"
 deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
 ```
