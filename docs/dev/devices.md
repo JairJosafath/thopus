@@ -148,7 +148,7 @@ around the steps that touch it:
    so two checkouts building at once never share a tag; `hack/kind.sh load`
    loads one into the leased cluster under the name the manifests use
    (`thopus/operator:dev`). The toolchain base images
-   (`thopus/go:1.26`, `thopus/base:dev`) stay shared: they change
+   (`thopus/go:1.27`, `thopus/base:dev`) stay shared: they change
    rarely and only from `hack/toolchain-*`.
    `make gitea-forward` and `make test-gitea-kind` use port 3000 for `thopus`
    and 3000+K-1 for `thopus-K` (`GITEA_PORT`), so two forwards don't

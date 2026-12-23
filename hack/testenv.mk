@@ -211,7 +211,7 @@ session-kill: ## Kill the test Session's client abruptly, as a crashed devcontai
 
 ##@ Agents
 
-GO_TOOLCHAIN_IMG ?= thopus/go:1.26
+GO_TOOLCHAIN_IMG ?= thopus/go:1.27
 RUNNER_GO_IMG ?= thopus/gitea-runner-go:dev
 AGENT_GO_IMG ?= thopus/agent-go:dev
 BASE_TOOLCHAIN_IMG ?= thopus/base:dev

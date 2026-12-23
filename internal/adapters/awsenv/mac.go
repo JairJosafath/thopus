@@ -341,9 +341,9 @@ func priceFilters(env *ports.AWSEnvironment) ([]pricingtypes.Filter, string) {
 				family, env.InstanceType, env.Region)
 	}
 	return []pricingtypes.Filter{
-			match("instanceType", env.InstanceType), match("regionCode", env.Region),
-			match("operatingSystem", "Linux"), match("tenancy", "Shared"), match("preInstalledSw", "NA"),
-			match("capacitystatus", "Used"), match("licenseModel", "No License required"),
-		}, fmt.Sprintf("no on-demand Linux price for instance type %s in region %s", env.InstanceType,
-			env.Region)
+		match("instanceType", env.InstanceType), match("regionCode", env.Region),
+		match("operatingSystem", "Linux"), match("tenancy", "Shared"), match("preInstalledSw", "NA"),
+		match("capacitystatus", "Used"), match("licenseModel", "No License required"),
+	}, fmt.Sprintf("no on-demand Linux price for instance type %s in region %s", env.InstanceType,
+		env.Region)
 }

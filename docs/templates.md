@@ -37,7 +37,7 @@ Every template's version after the rename to thopus (#400) keeps its inputs
 under `.thopus/` and names thopus where it named the old name:
 `.thopus.yaml`, Go module paths under `thopus.local/`, the npm scope `@thopus`,
 uv's index `thopus`, the AWS tags `thopus:project`, `thopus:system` and
-`thopus:container` (which now carry the Problem's and the Unit's names), and the toolchain image `thopus/go:1.26`. An operator from
+`thopus:container` (which now carry the Problem's and the Unit's names), and the toolchain image `thopus/go:1.27`. An operator from
 then on reads only `.thopus/`, so it renders only those versions; each
 template's minor version went up for it.
 

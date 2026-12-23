@@ -49,7 +49,7 @@ set -euo pipefail
 
 # Versions. Go follows the newest patch of this series; the rest take the latest
 # release when they are first downloaded (./dev setup --upgrade refreshes them).
-GO_SERIES="1.26"
+GO_SERIES="1.27"
 
 THOPUS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export THOPUS_ROOT

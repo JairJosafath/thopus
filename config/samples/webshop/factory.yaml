@@ -58,7 +58,7 @@ spec:
   supportedTypes: [static-site]
   template:
     url: http://gitea.gitea.svc.cluster.local:3000/templates/react-vite
-    ref: v1.2.0
+    ref: v1.3.0
 ---
 apiVersion: factory.thopus.io/v1beta1
 kind: Framework

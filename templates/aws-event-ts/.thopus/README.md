@@ -140,7 +140,7 @@ deploys: the check synthesizes the CloudFormation offline.
   makes a second stack, `<name>-backup-copy` (#1465).
   v1.2.0 renders `infra/connectors.ts` and connects the function to each
   `dynamodb` Connector's table, alarming on it and backing it up (#1741).
-- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
+- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.27`, the
   Go and Node toolchain CI and agents use, with ESLint and Prettier set up.
 
 ## How a template works

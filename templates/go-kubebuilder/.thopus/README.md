@@ -44,7 +44,7 @@ A Kubernetes operator in Go 1.26: what `kubebuilder init --plugins go/v4` (kubeb
   `test` with envtest, `build-installer`) and builds `./cmd`. Other Standards must
   do the same: `make manifests generate` is how `kubebuilder create api` expects
   the project to be regenerated.
-- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
+- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.27`, the
   toolchain CI and agents use, which has kubebuilder, controller-gen, kustomize,
   setup-envtest and the envtest binaries. gopls formats with gofmt, not gofumpt,
   as the Standard's goimports and gofmt formatters do.

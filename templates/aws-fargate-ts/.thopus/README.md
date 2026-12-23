@@ -198,7 +198,7 @@ container asset that synth only stages.
   `dynamodb` Connector's table through its task role and the App container's
   environment, alarming on it and backing it up (#1742). v2.2.0 connects
   the service to an `rds` Connector's cluster in its own VPC (#1926).
-- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
+- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.27`, the
   Go and Node toolchain CI and agents use, with ESLint and Prettier set up.
 
 ## How a template works

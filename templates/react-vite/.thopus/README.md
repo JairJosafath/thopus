@@ -37,7 +37,7 @@ of its own.
   `typescript`, `vitest`, `vite`, and `eslint-plugin-react-hooks`, which ts-standard
   turns on for this Framework. TypeScript is 6.0.3 because typescript-eslint
   8.71 supports `<6.1.0`.
-- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`, the
+- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.27`, the
   Go and Node toolchain CI and agents use, with ESLint and Prettier set up.
 
 ## How a template works

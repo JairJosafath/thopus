@@ -72,7 +72,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/http/cgi" //nolint:gosec // a test fake on Go 1.26, long past the 1.6.3 Httpoxy fix
+	"net/http/cgi" //nolint:gosec // a test fake on Go 1.27, long past the 1.6.3 Httpoxy fix
 	"net/http/httptest"
 	"os"
 	"os/exec"

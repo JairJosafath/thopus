@@ -102,7 +102,7 @@ runner itself) is not tested before release.
 
 | Path | Contents |
 | --- | --- |
-| `.dev/tools/` | Go (newest 1.26.x) and Node.js (newest LTS) |
+| `.dev/tools/` | Go (newest 1.27.x) and Node.js (newest LTS) |
 | `.dev/bin/` | kubebuilder, Kind, kubectl, Helm, uv, jq, fzf |
 | `.dev/gnubin/` | macOS only: `awk` as GNU awk, where Homebrew's gawk has no `gnubin/` |
 | `.dev/npm/` | Claude Code and the Dev Container CLI |

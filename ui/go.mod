@@ -3,4 +3,4 @@
 // node_modules.
 module github.com/JairJosafath/thopus/ui
 
-go 1.26
+go 1.27

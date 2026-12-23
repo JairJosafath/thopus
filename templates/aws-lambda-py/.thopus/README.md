@@ -141,7 +141,7 @@ CloudFormation offline. The same API as `aws-lambda-ts`, in Python.
   Common Log Format, so Logs Insights queries it by field (#1420).
   v1.4.0 renders `infra/connectors.ts` and connects the function to each
   `dynamodb` Connector's table, alarming on it and backing it up (#1740).
-- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.26`,
+- **Devcontainer:** `.thopus/devcontainer.json` uses `thopus/go:1.27`,
   the Go, Node and uv toolchain CI and agents use, with ruff, Python, ESLint
   and Prettier set up.
 

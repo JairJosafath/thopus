@@ -2,7 +2,7 @@
 # The Session client image: thopus-session plus git, for the test Session pod
 # (hack/session/pod.yaml). Build it from the repository root:
 #   docker build -f hack/session/Dockerfile -t thopus/thopus-session:dev .
-ARG BASE_IMAGE=golang:1.26.12@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f
+ARG BASE_IMAGE=golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
 FROM ${BASE_IMAGE} AS builder
 WORKDIR /workspace
 COPY go.mod go.sum ./
