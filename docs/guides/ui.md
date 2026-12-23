@@ -9,7 +9,8 @@ guide opens it and shows where things are.
 - A factory that runs ([Install with Helm](../getting-started.md)). The chart
   installs the UI with it.
 - `kubectl` with access to the cluster, for the port-forward. If your factory
-  has an address of its own, open that and skip step 1.
+  has an address of its own ([Access and single sign-on](../operate/access.md)
+  gives it one), open that and skip step 1.
 
 To look around without a factory of your own, add `?demo=1` to the UI's
 address: it then shows made-up data, as in the pictures below.
@@ -40,12 +41,13 @@ any app, part or page.
 
 ## 3. Describe an app
 
-1. In *My apps*, press *New app*.
+1. As *Idea owner*, open *My apps* and press *New idea*. Without a role, press
+   *New app* at the top.
 2. Say in your own words what the app should do and for whom.
 3. Press *Create app*.
 
-The factory plans it, and the app's page tells the story from there. The page
-has four tabs:
+The factory plans it, and the app's page tells the story from there. As
+Idea owner, the app's page has these tabs:
 
 - **Story**: what waits on you, what is live, and what happened. *Ask for a
   change* takes your next wish; type it and press *Ask*.
@@ -97,12 +99,15 @@ helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$
   -n thopus-system --reuse-values --set ui.actions.enabled=true
 ```
 
+If you keep a settings file, or installed with `install.sh`, put this setting in
+the file and [apply it](../install/upgrade.md#change-a-setting) instead.
+Otherwise your next upgrade from the file drops it.
+
 > [!WARNING]
 > Everyone who reaches the page sees the same data. Through a port-forward,
 > what they do is done with the UI's own account, not theirs. To give the UI
-> an address, set up sign-in first: the chart refuses actions behind an
-> Ingress without it. [UI actions behind an
-> Ingress](../getting-started/operations.md#ui-actions-behind-an-ingress) has
+> an address, set up sign-in and turn the actions on first.
+> [Let people act in the UI](../operate/access.md#let-people-act-in-the-ui) has
 > the steps.
 
 Approving a spec or a held change in the page itself needs that sign-in as
@@ -110,11 +115,12 @@ well, because the approval has to carry a person's name.
 
 ## See the Kubernetes behind it
 
-The UI has its own words for things. An *app* is a `Problem`, and a *part* is
-a `Unit`. *Advanced mode*, the last switch in *Settings*, shows the kinds and the
-conditions, the `kubectl` command where a next step needs one, and a page
-*Kubernetes* in the Operator's menu. The theme and the density
-are in *Settings* too.
+The UI has its own words for things. An *app* is a
+[`Problem`](../concepts/model.md#three-words), and a *part* is a
+[`Unit`](../concepts/model.md#a-unit). *Advanced mode*, the last switch in
+*Settings*, shows the kinds and the conditions, the `kubectl` command where a
+next step needs one, and a page *Kubernetes* in the Operator's menu. The theme
+and the density are in *Settings* too.
 
 ## See that it worked
 

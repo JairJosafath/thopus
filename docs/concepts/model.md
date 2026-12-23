@@ -155,7 +155,11 @@ kubectl -n webshop describe unit orders-api
 
 ## Next
 
+- [Your first Problem](../getting-started/problems.md): try it.
 - [Scaffolding and Standards](scaffolding.md): from a Unit to a repository.
 - [Crews, Agents and Tasks](crews.md): from an issue to a merge.
 - The [webshop's model](../../config/samples/webshop/story.yaml) in full, and
   [the part of the design](../design.md#the-model) that specifies it.
+- Every field: [Project](../../config/crd/bases/factory.thopus.io_projects.yaml),
+  [Problem](../../config/crd/bases/factory.thopus.io_problems.yaml) and
+  [Unit](../../config/crd/bases/factory.thopus.io_units.yaml).

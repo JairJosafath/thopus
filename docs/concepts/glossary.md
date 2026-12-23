@@ -5,6 +5,29 @@ that you meet in these pages. The examples are from the webshop.
 
 ## Kinds
 
+Every field of a kind is in the reference:
+[Agent](../../config/crd/bases/factory.thopus.io_agents.yaml),
+[AlertSource](../../config/crd/bases/factory.thopus.io_alertsources.yaml),
+[Benchmark](../../config/crd/bases/factory.thopus.io_benchmarks.yaml),
+[Bundle](../../config/crd/bases/factory.thopus.io_bundles.yaml),
+[Chat](../../config/crd/bases/factory.thopus.io_chats.yaml),
+[Compute](../../config/crd/bases/factory.thopus.io_computes.yaml),
+[Connector](../../config/crd/bases/factory.thopus.io_connectors.yaml),
+[Crew](../../config/crd/bases/factory.thopus.io_crews.yaml),
+[Deployment](../../config/crd/bases/factory.thopus.io_deployments.yaml),
+[DeployTarget](../../config/crd/bases/factory.thopus.io_deploytargets.yaml),
+[Domain](../../config/crd/bases/factory.thopus.io_domains.yaml),
+[Framework](../../config/crd/bases/factory.thopus.io_frameworks.yaml),
+[GitProvider](../../config/crd/bases/factory.thopus.io_gitproviders.yaml),
+[Problem](../../config/crd/bases/factory.thopus.io_problems.yaml),
+[Project](../../config/crd/bases/factory.thopus.io_projects.yaml),
+[Scorer](../../config/crd/bases/factory.thopus.io_scorers.yaml),
+[Session](../../config/crd/bases/factory.thopus.io_sessions.yaml),
+[Standard](../../config/crd/bases/factory.thopus.io_standards.yaml),
+[Task](../../config/crd/bases/factory.thopus.io_tasks.yaml),
+[TestEnvironment](../../config/crd/bases/factory.thopus.io_testenvironments.yaml) and
+[Unit](../../config/crd/bases/factory.thopus.io_units.yaml).
+
 ### Agent
 
 A worker you can name: an agent program (the harness), a model, an image and
@@ -13,11 +36,13 @@ limits. See [Crews](crews.md).
 ### AlertSource
 
 A monitoring tool whose alerts become issues, such as Alertmanager or Sentry.
+See [Alerts](../alerts.md).
 
 ### Benchmark
 
 The same goals given to two or more Agent setups, to compare how often they
-succeed and what they cost. Its changes are never merged.
+succeed and what they cost. Its changes are never merged. See
+[Compare two Agents](../guides/benchmarks.md#compare-two-agents).
 
 ### Bundle
 
@@ -26,7 +51,8 @@ name.
 
 ### Chat
 
-The rooms where a Project reports and takes approvals, in Matrix or Slack.
+The rooms where a Project reports and takes approvals, in
+[Matrix](../guides/matrix.md) or [Slack](../chat-slack.md).
 
 ### Compute
 
@@ -64,6 +90,7 @@ The language and the skeleton a Unit starts with, such as `python-fastapi`.
 ### GitProvider
 
 A Git host, and the owner there under whom the repositories are made.
+See [GitHub](../github.md) and [GitLab](../guides/gitlab.md).
 
 ### Problem
 
@@ -77,7 +104,8 @@ One product or team, with a namespace to itself.
 ### Scorer
 
 Criteria in plain words that a judge, itself an Agent, holds finished Tasks
-against. It advises, and stops nothing.
+against. It advises, and stops nothing. See
+[Judge finished work](../guides/benchmarks.md#judge-finished-work).
 
 ### Session
 
@@ -98,7 +126,8 @@ merged or has failed.
 ### TestEnvironment
 
 Tools or a place that a run borrows to test in, such as a browser, an AWS
-account or a set of phones.
+account or a set of phones. See
+[Test environments](../guides/test-environments.md).
 
 ### Unit
 
@@ -115,10 +144,21 @@ issue without one.
 ### Adopt
 
 Let thopus work on a repository that already exists, without scaffolding it.
+See [Adopt a repository](../adopt.md).
+
+### App
+
+The UI's word for a Problem and what it makes.
 
 ### Approval rule
 
 A Crew's rule that says which changes need a person, a reviewer or neither.
+See [Who approves](crews.md#who-approves).
+
+### Autopilot
+
+How much a planned Problem decides alone when an issue fails: `Ask`, `On` or
+`Off`.
 
 ### Catalog
 
@@ -172,6 +212,10 @@ The program in your cluster that acts on the objects: it makes repositories,
 starts agents, merges and releases. Confusingly, `operator` is also a type of
 Unit, for those who build such a program.
 
+### Part
+
+The UI's word for a Unit.
+
 ### Place
 
 The repository, and the folder in it, where a Unit lives: its `spec.place`.
@@ -224,6 +268,11 @@ approved before the work starts. Kubernetes also uses the word: an object's
 ### Spec writer
 
 The Agent that writes a spec.
+
+### Stand-in
+
+An Agent that follows a script in place of a model, so you can see the loop
+without a key.
 
 ### Standard change
 

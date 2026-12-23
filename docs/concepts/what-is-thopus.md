@@ -57,9 +57,12 @@ flowchart TD
   one Unit is a [Crew](crews.md).
 - **A Git host.** It holds the repositories, the issues, the pull requests and
   the checks. It is the Gitea that thopus installs, or one of yours: Gitea,
-  GitHub or GitLab ([how far it is](#how-far-it-is) says what is proven).
-- **The UI.** A web page that shows the model, the work and what waits for you.
-  It shows and does not change anything until you turn its actions on.
+  [GitHub](../github.md) or [GitLab](../guides/gitlab.md) ([how far it
+  is](#how-far-it-is) says what is proven).
+- **[The UI](../guides/ui.md).** A web page that shows the model, the work and
+  what waits for you. In it you can describe an app, ask for a change and pause
+  the work. Every other change is off until you [turn its actions
+  on](../guides/ui.md#turn-on-more-actions).
 
 `kubectl`, a GitOps tool, the UI and a planner agent all write the same
 objects. None of them has rules of its own, so it makes no difference which one
@@ -77,7 +80,8 @@ matters.
 
 thopus fits when:
 
-- you run a Kubernetes cluster, or someone on your team does;
+- you run a Kubernetes cluster ([what it needs](../install/requirements.md)),
+  or someone on your team does;
 - you want the repositories, the agents' sandboxes and the model keys on
   machines you control. The model provider still sees the code that agents work
   on;
@@ -116,6 +120,10 @@ a full run against the real ones yet.
 
 ## Next
 
+- [Quickstart](../getting-started/quickstart.md): see it run on your machine,
+  with no token. Or [let your own AI agent set it
+  up](../getting-started/ai-agent.md).
 - [The model](model.md): the words for your software, and who owns what.
 - [How thopus compares](../comparison.md) with a hosted factory.
 - [Glossary](glossary.md): every word of ours in a sentence or two.
+- [Questions people ask](../help/faq.md).

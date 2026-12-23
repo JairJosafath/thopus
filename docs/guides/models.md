@@ -53,7 +53,8 @@ Fable model.
 ## Send some issues to another Agent
 
 Make a second Agent, and have the Crew send it the issues with a label. This
-one is an implementer on a stronger model:
+one is an implementer on a stronger model ([every field of an
+Agent](../../config/crd/bases/factory.thopus.io_agents.yaml)):
 
 ```yaml
 apiVersion: factory.thopus.io/v1beta1
@@ -77,7 +78,8 @@ spec:
 Put the version you run for `VERSION` and apply it. The image has the tools an
 app's checks need, and the time and resources are those of the chart's own
 implementer. To compare, run
-`kubectl -n webshop get agent implementer -o yaml`. Then add a route to the
+`kubectl -n webshop get agent implementer -o yaml`. Then add a
+[route](../../config/crd/bases/factory.thopus.io_crews.yaml#spec-routes) to the
 Crew:
 
 ```bash
@@ -105,7 +107,8 @@ These fields of an Agent also change what a run costs:
 (`claude-credentials`) holds the keys. Agents never see them: their calls go
 through the factory's model proxy, which adds the key on the way out. For
 Claude it takes `CLAUDE_CODE_OAUTH_TOKEN` or, if that isn't there,
-`ANTHROPIC_API_KEY`.
+`ANTHROPIC_API_KEY`. [Give the agents a model
+credential](../install/credentials.md) stores it.
 
 **On a Secret of its own,** an Agent names another Secret, in its project's
 namespace. Then every key in that Secret is an environment variable in the
@@ -113,7 +116,7 @@ agent's sandbox, where the agent can read it, and the proxy isn't used. Choose
 it only to bill or limit one Agent apart, and with a key that you can revoke.
 
 You can also set keys from the UI:
-[Model keys from the UI](../getting-started/operations.md#model-keys-from-the-ui).
+[Set model keys from the UI](../operate/access.md#set-model-keys-from-the-ui).
 
 ## Codex instead of Claude Code (experimental)
 
@@ -250,3 +253,5 @@ again by itself.
   model for everything.
 - [Give agents a browser, a GPU, a Mac or a phone](test-environments.md)
 - [An agent outside the cluster](../external-agents.md)
+- [Crews, Agents and Tasks](../concepts/crews.md): what each Agent of a Crew
+  does.

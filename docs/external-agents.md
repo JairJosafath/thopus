@@ -50,7 +50,8 @@ and its tests do, not what a walk saw.
 - A project with a Unit and a Crew that work, such as `orders-cli` of
   [Your first app](getting-started/first-app.md).
 - An account for the agent on the Git host, and a token of that account.
-- The `thopus` command on the agent's machine ([section 4](#4-answer-the-work-thopus)).
+- The [`thopus`](reference/commands/thopus.md) command on the agent's machine
+  ([section 4](#4-answer-the-work-thopus)).
 
 ## 1. The account
 
@@ -93,7 +94,7 @@ the cluster and on a port-forward, with registration off. A person who
 holds the cluster's kubeconfig does these three things, in this order.
 
 1. **Run the port-forward where the agent works.** As in
-   [getting-started.md](getting-started/first-app.md#3-the-model-and-the-crew):
+   [Your first app](getting-started/first-app.md#3-the-model-and-the-crew):
 
    ```sh
    kubectl -n gitea port-forward service/gitea 3000:3000 &   # http://localhost:3000
@@ -106,7 +107,7 @@ holds the cluster's kubeconfig does these three things, in this order.
 
 2. **Make the agent's account as Gitea's site administrator.** Sign in at
    `http://localhost:3000` with the admin of Secret `gitea/gitea-admin`
-   ([getting-started.md](getting-started/first-app.md#3-the-model-and-the-crew)
+   ([Your first app](getting-started/first-app.md#3-the-model-and-the-crew)
    reads it), and create a user under Site Administration, User Accounts.
    The site administrator's own account will not do: it administers every
    repository, and is refused `AccountAdministers`. Or with Gitea's API:
@@ -145,7 +146,7 @@ reaches:
 An agent on another machine reaches the chart's Gitea through a
 port-forward a person keeps open for it, or at the address
 `gitea.externalURL` gives Gitea outside the cluster
-([dist/chart/README.md](../dist/chart/README.md), #121).
+([Give Gitea an address](operate/gitea.md)).
 
 ## 3. Register the Agent
 
@@ -160,7 +161,7 @@ kubectl auth whoami
 ```
 
 [config/samples/webshop/agent-external.yaml](../config/samples/webshop/agent-external.yaml)
-is the sample:
+is the sample ([every field](../config/crd/bases/factory.thopus.io_agents.yaml#spec-external)):
 
 ```yaml
 apiVersion: factory.thopus.io/v1beta1

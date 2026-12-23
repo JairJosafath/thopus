@@ -86,7 +86,8 @@ Without a triager, an issue stays at `status/proposed` until a person labels
 it. The issues that a planner files start at `status/ready`.
 
 Issues come from more places than you: the planner, a reviewer that saw
-something for later, a failed deploy, an alert, or a schedule on the Crew.
+something for later, a failed deploy, an [alert](../alerts.md), or a
+[schedule](../getting-started/schedules.md) on the Crew.
 
 The receipt issue is clear, so the triager labels it `status/ready`.
 
@@ -136,8 +137,8 @@ and loses no round.
 
 **By default no person approves a merge.** A Crew merges what passes the checks
 and the reviewer, and the verifier if it has one. You change that with
-`approval` rules. A rule says which changes it is for, by path, by label or by
-size, and what they need:
+[`approval` rules](../getting-started/approvals.md). A rule says which changes
+it is for, by path, by label or by size, and what they need:
 
 | `require` | The change merges when |
 | --- | --- |
@@ -178,7 +179,9 @@ Some things have a rule of their own:
 - [The fence](fence.md): what an agent can reach, change and spend.
 - [Releases and deploys](releases.md): what happens to merged changes.
 - [Your first app](../getting-started/first-app.md): do this yourself.
-- [Harnesses, models and machines](../getting-started/agents.md): other agents
-  and models.
+- [Choose models and providers](../guides/models.md): other agents and models.
 - [Agents and Tasks](../design.md#agents-and-tasks) and [Crews and
   releases](../design.md#crews-and-releases) in the design: every rule.
+- Every field: [Crew](../../config/crd/bases/factory.thopus.io_crews.yaml),
+  [Agent](../../config/crd/bases/factory.thopus.io_agents.yaml) and
+  [Task](../../config/crd/bases/factory.thopus.io_tasks.yaml).

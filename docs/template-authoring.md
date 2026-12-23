@@ -5,7 +5,8 @@ Git repository can be a Framework, Standard, Compute, Deployment, Connector
 or Domain, and a project installs it with one catalog object in its
 namespace. This page says how to write one, test it on your machine before
 you tag it, and install it. [design.md](design.md#standards-and-the-catalog)
-holds the rules; [templates.md](templates.md) scores the seeded ones.
+holds the rules, [Scaffolding and Standards](concepts/scaffolding.md) explains
+them, and [templates.md](templates.md) scores the seeded ones.
 
 ## What you need
 
@@ -16,7 +17,14 @@ holds the rules; [templates.md](templates.md) scores the seeded ones.
 
 ## What a template is
 
-A template is one Git repository at a pinned ref. A catalog object names it:
+A template is one Git repository at a pinned ref. A catalog object names it (the
+fields of
+[Framework](../config/crd/bases/factory.thopus.io_frameworks.yaml),
+[Standard](../config/crd/bases/factory.thopus.io_standards.yaml),
+[Compute](../config/crd/bases/factory.thopus.io_computes.yaml),
+[Deployment](../config/crd/bases/factory.thopus.io_deployments.yaml),
+[Connector](../config/crd/bases/factory.thopus.io_connectors.yaml)
+and [Domain](../config/crd/bases/factory.thopus.io_domains.yaml)):
 
 ```yaml
 apiVersion: factory.thopus.io/v1beta1

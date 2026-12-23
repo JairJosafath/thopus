@@ -6,9 +6,9 @@ issues it becomes in the Git host, where agents, CI and review meet, and
 answers on the Linear item at each stage. This page says how to make the
 account and its key, what the factory writes on your items and who can put
 text before the planner. The decisions behind it are in
-[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); a Problem's
-requests from GitHub issues are in
-[getting started](getting-started/problems.md#take-requests-from-its-github-issues).
+[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); for
+GitHub issues, see
+[Take requests from GitHub issues](getting-started/requests.md).
 
 ## What the factory does on Linear
 
@@ -93,6 +93,10 @@ spec:
 at most ten sources, and one team in one source only, so an item is read
 once. The whole example, with a Jira source beside it, is
 [config/samples/problem/request-sources.yaml](../config/samples/problem/request-sources.yaml).
+Every field is in the reference:
+[`requestSources`](../config/crd/bases/factory.thopus.io_problems.yaml#spec-requestsources). `mode`, `accepted` and
+`declined` work as in
+[Take requests from GitHub issues](getting-started/requests.md).
 
 With UI actions on, the Problem's page answers a waiting request with
 *Accept* and *Decline*; with kubectl, add the number to `accepted` or

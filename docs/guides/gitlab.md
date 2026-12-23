@@ -55,6 +55,8 @@ unset GITLAB_TOKEN
 
 Set `owner` to your group. For a GitLab you run, set `url` to its address,
 with its path if it has one, and without `/api/v4`.
+Every field is in the reference:
+[GitProvider](../../config/crd/bases/factory.thopus.io_gitproviders.yaml).
 
 ```bash
 kubectl apply -f - <<'EOF'

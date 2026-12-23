@@ -25,7 +25,8 @@ the stacks. The factory never deletes a stack.
 
 ## 1. Pick a Framework
 
-An app can ship to AWS only on one of these. The chart's catalog has them.
+An app can ship to AWS only on one of these. The chart's catalog has them
+([every template](../templates.md)).
 
 | Framework | Type | What it builds |
 | --- | --- | --- |
@@ -35,6 +36,12 @@ An app can ship to AWS only on one of these. The chart's catalog has them.
 | `aws-static-site-ts` | `static-site` | a site on S3 behind CloudFront |
 | `aws-queue-ts`, `aws-event-ts` | `worker` | a consumer of an SQS queue, or of EventBridge events, on Lambda |
 | `aws-schedule-ts` | `job` | a function that runs on a schedule |
+
+> [!IMPORTANT]
+> For `aws-fargate-ts`, on the chart's Gitea, the release job that builds the
+> image waits until you register a runner with the label `image` for the
+> project's organization
+> ([What you need](../install/requirements.md#the-cluster)).
 
 Each goes with the Standard `aws-standard` and the Deployment `gitea-release`,
 and with no Compute. An app on another Framework can't be moved there: it is
@@ -107,6 +114,9 @@ A temporary credential also needs the key `sessionToken`, and stops working
 when it expires.
 
 ## 4. Add the target
+
+Every field is in the reference:
+[DeployTarget](../../config/crd/bases/factory.thopus.io_deploytargets.yaml#spec-cloudformation).
 
 ```yaml
 apiVersion: factory.thopus.io/v1beta1

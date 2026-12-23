@@ -38,8 +38,9 @@ Two things follow that you should know:
 
 - **What an agent can read, it can send out.** The public web is open to it.
   thopus does not limit which sites it visits.
-- **The network part needs a network plugin that enforces policies,** such as
-  Calico or Cilium. On a cluster without one, the policies exist and do
+- **The network part needs [a network plugin that enforces
+  policies](../install/requirements.md#the-cluster),** such as Calico or Cilium.
+  On a cluster without one, the policies exist and do
   nothing. thopus does not notice this for you.
 
 ## What an agent can read
@@ -53,7 +54,9 @@ Two things follow that you should know:
   other limits on this page.
 - **Not the shared model key.** The proxy adds it to the requests outside the
   sandbox. An Agent that you give a Secret of its own is different: the sandbox
-  holds what is in that Secret, and the agent can read it.
+  holds what is in that Secret, and the agent can read it ([Give one
+  project its own
+  credential](../install/credentials.md#give-one-project-its-own-credential)).
 
 ## What an agent can change
 
@@ -100,9 +103,11 @@ Two limits are softer than the rest:
 
 The budget counts what the agents report. It is checked before a run starts, so
 a run that is under way can go past it. Claude Code reports its cost. For
-another agent program you tell thopus the price of the model; without a price
-its runs count as zero. There is no budget for a whole Project: set a limit
-with your model provider too.
+another agent program you [tell thopus the price of the
+model](../guides/models.md#give-a-model-a-price); without a price its runs count
+as zero. There is no budget for a whole Project: set a limit with your model
+provider too. [See what the install costs](../operate/cost.md) shows what was
+spent.
 
 ## The checks run code too
 
@@ -139,7 +144,7 @@ Containers, if your cluster has one: an Agent can name it.
 
 ## Next
 
-- [What the factory trusts](../getting-started.md#what-the-factory-trusts):
+- [What the factory trusts](../install/requirements.md#what-the-factory-trusts):
   what to check before you install.
 - [The fence](../design.md#the-fence) and [the CI
   fence](../design.md#the-ci-fence) in the design: each part in full, and how

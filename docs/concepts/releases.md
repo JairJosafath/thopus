@@ -28,7 +28,10 @@ several Units share, the title starts with the Unit's folder:
 When every issue in it is closed, and a Task merged at least one of them, the
 operator tags the newest merged commit with that version. This happens only
 when the Crew has `tagReleases: true`. It is off unless you turn it on, and
-without it nothing is released.
+without it nothing is released. That is a Crew you write yourself. For a
+Problem planned from an idea, the planner turns releases on for the Units that
+ship, and they go out once a day unless you set the Problem's `releaseCadence`
+([Release an app](../getting-started/releases.md)).
 
 You make the milestones and put issues in them; a planner does this for its own
 issues. The Crew says when they go out:
@@ -40,11 +43,11 @@ spec:
     every: Week        # Release, Day or Week
 ```
 
-With `Release`, the default, a version goes out as soon as its issues are done.
-With `Day` or `Week`, what is merged goes out at a fixed time (18:00 UTC, on
-Fridays for `Week`, unless you change it), and open issues move to the next
-version. An issue labelled `release/now` then does not wait for that time: its
-release goes out as soon as it is merged.
+With `Release`, the default of a Crew you write, a version goes out as soon as
+its issues are done. With `Day` or `Week`, what is merged goes out at a fixed
+time (18:00 UTC, on Fridays for `Week`, unless you change it), and open issues
+move to the next version. An issue labelled `release/now` then does not wait
+for that time: its release goes out as soon as it is merged.
 
 A release tag never moves. To repair a release, you make the next one.
 
@@ -65,15 +68,15 @@ its content, so what runs is exactly what was built.
 
 ## Where it goes
 
-A **DeployTarget** is a place. The Units of a Project can share it. It is one
-of four:
+A [**DeployTarget**](../../config/crd/bases/factory.thopus.io_deploytargets.yaml) is
+a place. The Units of a Project can share it. It is one of four:
 
 | Place | What happens there |
 | --- | --- |
-| `argoCD` | Argo CD runs the version on a cluster |
-| `cloudFormation` | AWS CloudFormation creates or updates the app's stack |
-| `github` | The version is published as a GitHub release |
-| `gitlab` | The version is published as a GitLab release |
+| `argoCD` | [Argo CD](../getting-started/deploys.md#deploy-to-a-cluster-with-argo-cd) runs the version on a cluster |
+| `cloudFormation` | [AWS CloudFormation](../guides/aws.md) creates or updates the app's stack |
+| `github` | The version is published as a [GitHub release](../getting-started/deploys.md#ship-each-release-to-its-targets) |
+| `gitlab` | The version is published as a [GitLab release](../guides/gitlab.md#publish-releases-to-gitlab) |
 
 A Unit lists the targets it ships to:
 

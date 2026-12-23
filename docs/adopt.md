@@ -40,7 +40,8 @@ go run ./cmd/thopus-session adopt --dir ~/src/invoices \
   --project webshop --git-provider gitea --write-identity > model.yaml
 ```
 
-It talks to no cluster and applies nothing. It reads the build files at the
+[`thopus-session adopt`](reference/commands/thopus-session.md#thopus-session-adopt)
+talks to no cluster and applies nothing. It reads the build files at the
 repository's root and its CI workflows, and prints two things.
 
 **The model**, in `model.yaml`: a Problem, the Unit that adopts the
@@ -115,7 +116,7 @@ kubectl -n webshop get unit invoices \
 The Unit fails, `NothingToAdopt`: the operator made the repository
 `webshop/invoices` on the Git host and it is empty. Push your history to it,
 `main` first, as the Git host's admin (the port-forward and the admin's
-Secret are in [getting started](getting-started/first-app.md#3-the-model-and-the-crew)):
+Secret are in [Your first app](getting-started/first-app.md#3-the-model-and-the-crew)):
 
 ```bash
 ADMIN=$(kubectl -n gitea get secret gitea-admin -o jsonpath='{.data.username}' | base64 -d)
@@ -183,8 +184,7 @@ The Crew in `model.yaml` holds every change for you:
 An agent implements an issue, your CI and the reviewer Agent pass it, and
 then the pull request waits for your approval; it is under *Needs you* in
 the UI. Loosen it rule by rule as you gain trust, documentation first:
-[Start small](getting-started/first-app.md#start-small-let-the-factory-merge-only-what-you-are-sure-of)
-has the rules.
+[Choose what merges without you](getting-started/approvals.md) has the rules.
 
 The Crew's first issue is its own. Once `main` is protected it files
 "Write AGENTS.md for this repository, and say what you found" and builds

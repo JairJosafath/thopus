@@ -1,20 +1,104 @@
 # Templates: what each gives the application built from it
 
-A scorecard of the templates under `templates/`, at the versions in
-`templates/versions.txt`: one row per template, one column per promise. It
-shows the gaps between what a template scaffolds and an application someone
-can ship; each gap is an issue. A "since v1.4.0" below names the version
-that brought a change, not the current one. Written on 2026-10-20 for step 6 of
-[plans/fresh-start.md](plans/done/fresh-start.md) (#1430).
+These are the templates under `templates/`, which the chart puts in each
+project's catalog. Choose from the first table; the scorecard after it says
+what each template promises an app someone can ship, and the sections below
+say where the evidence is.
 
-## How to read it
+## Choose a template
+
+A Unit takes a Framework and a Standard that goes with it, and most take a
+Deployment. An app on Kubernetes takes a Compute too; an AWS Framework brings
+its own infrastructure and takes none. Connectors and Domains are yours to add.
+The versions are those of
+[templates/versions.txt](../templates/versions.txt).
+
+| Template | Kind | Version | What it makes | Pairs with |
+| --- | --- | --- | --- | --- |
+| python-fastapi | Framework | v1.8.0 | an HTTP service in Python with FastAPI | python-standard, small, k8s-manifests; postgres |
+| python-cli | Framework | v1.4.0 | a command-line program in Python; or a worker that keeps running, or a job that runs once | python-standard; gitea-release for a program, small and k8s-manifests for a worker or a job, with postgres |
+| react-vite | Framework | v1.3.0 | a web app in React and TypeScript, built into a static site | ts-standard, small, k8s-manifests |
+| node-cli | Framework | v1.4.0 | a command-line program in TypeScript for Node | ts-standard, gitea-release |
+| go-cli | Framework | v1.4.0 | a command-line program in Go | go-standard, gitea-release |
+| go-kubebuilder | Framework | v1.7.0 | a Kubernetes operator in Go | go-operator-standard, small, gitea-release |
+| vscode-extension | Framework | v1.4.0 | a VS Code extension in TypeScript | ts-standard, gitea-release |
+| aws-lambda-ts | Framework | v1.8.0 | an HTTP API on Lambda in TypeScript, with a DynamoDB table | aws-standard, gitea-release; dynamodb and rds |
+| aws-lambda-go | Framework | v1.11.0 | the same API in Go | aws-standard, gitea-release; dynamodb and rds |
+| aws-lambda-py | Framework | v1.8.0 | the same API in Python | aws-standard, gitea-release; dynamodb and rds |
+| aws-fargate-ts | Framework | v2.6.0 | a Node service in a container on ECS, behind an HTTPS load balancer | aws-standard, gitea-release; dynamodb and rds |
+| aws-ec2-ts | Framework | v1.7.0 | a Node service on EC2, behind an internal HTTPS load balancer | aws-standard, gitea-release; dynamodb and rds |
+| aws-queue-ts | Framework | v1.6.0 | a worker that reads an SQS queue | aws-standard, gitea-release; dynamodb and rds |
+| aws-event-ts | Framework | v1.6.0 | a worker that takes EventBridge events | aws-standard, gitea-release; dynamodb and rds |
+| aws-schedule-ts | Framework | v1.6.0 | a job that runs on a schedule | aws-standard, gitea-release; dynamodb and rds |
+| aws-static-site-ts | Framework | v1.3.0 | a static site on S3 behind CloudFront | aws-standard, gitea-release |
+| python-standard | Standard | v1.17.0 | the rules, checks and agent guides for Python | python-fastapi, python-cli |
+| ts-standard | Standard | v1.17.0 | the same for TypeScript | react-vite, node-cli, vscode-extension |
+| go-standard | Standard | v1.19.0 | the same for Go | go-cli |
+| go-operator-standard | Standard | v1.15.0 | the same for a Kubernetes operator | go-kubebuilder |
+| aws-standard | Standard | v1.46.0 | the same for an app on AWS, with checks of its infrastructure | every AWS Framework |
+| factory-self | Standard | v1.4.0 | the check of the thopus repository itself; not for an app of yours | go-kubebuilder |
+| small | Compute | v1.3.0 | small CPU and memory requests and limits | k8s-manifests; go-kubebuilder |
+| k8s-manifests | Deployment | v1.14.0 | a Dockerfile, Kubernetes manifests and an image for each release | python-fastapi, react-vite, python-cli as a worker or a job |
+| gitea-release | Deployment | v1.16.0 | a release with the app's files, on Gitea, GitHub or GitLab | the command-line, extension, operator and AWS Frameworks |
+| postgres | Connector | v1.5.0 | a PostgreSQL database on Kubernetes and in the devcontainer | python-fastapi; python-cli as a worker or a job |
+| dynamodb | Connector | v1.6.0 | one more DynamoDB table in the app's AWS stack | every AWS Framework but aws-static-site-ts |
+| rds | Connector | v1.2.0 | an Aurora PostgreSQL cluster in the app's AWS stack | every AWS Framework but aws-static-site-ts |
+| webshop-domain | Domain | v1.2.0 | what a webshop is about, for the agents to read | any Framework; the catalog names it `webshop` |
+
+The fixtures hello, hello-standard, hello-html and hello-html-standard are for
+the end-to-end tests, and the chart's catalog leaves them out. A template of
+your own joins the catalog too: [Writing a template](template-authoring.md).
+
+## Scorecard
+
+One row per template, one column per promise.
+
+| Template | Kind | W | CI | Tests | Lint | README | Deploy | Logging | Auth |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| python-fastapi | Framework | W | yes | yes | yes | yes | yes | yes | yes |
+| python-cli | Framework | W | yes | yes | yes | yes | yes | yes | n/a |
+| react-vite | Framework | W | yes | yes | yes | yes | yes | n/a | n/a |
+| node-cli | Framework | W | yes | yes | yes | yes | yes | yes | n/a |
+| python-standard | Standard | W | yes | yes | yes | n/a | n/a | yes | n/a |
+| ts-standard | Standard | W | yes | yes | yes | n/a | n/a | yes | n/a |
+| postgres | Connector | W | yes | yes | yes | n/a | yes | n/a | yes |
+| small | Compute | W | yes | yes | yes | n/a | n/a | n/a | n/a |
+| k8s-manifests | Deployment | W | yes | yes | yes | yes | yes | n/a | n/a |
+| gitea-release | Deployment | W | yes | yes | yes | yes | yes | n/a | n/a |
+| webshop-domain | Domain | W | yes | yes | n/a | yes | n/a | n/a | n/a |
+| go-cli | Framework | | yes | yes | yes | yes | yes | yes | n/a |
+| go-kubebuilder | Framework | | yes | yes | yes | yes | yes | yes | yes |
+| vscode-extension | Framework | | yes | yes | yes | yes | yes | yes | n/a |
+| go-standard | Standard | | yes | yes | yes | n/a | n/a | yes | n/a |
+| go-operator-standard | Standard | | yes | yes | yes | n/a | n/a | yes | n/a |
+| factory-self | Standard | | yes | yes | yes | n/a | n/a | yes | n/a |
+| aws-lambda-ts | Framework | | yes | yes | yes | yes | yes | yes | yes |
+| aws-lambda-go | Framework | | yes | yes | yes | yes | yes | yes | yes |
+| aws-lambda-py | Framework | | yes | yes | yes | yes | yes | yes | yes |
+| aws-ec2-ts | Framework | | yes | yes | yes | yes | yes | yes | yes |
+| aws-fargate-ts | Framework | | yes | yes | yes | yes | yes | yes | yes |
+| aws-queue-ts | Framework | | yes | yes | yes | yes | yes | yes | n/a |
+| aws-schedule-ts | Framework | | yes | yes | yes | yes | yes | yes | n/a |
+| aws-event-ts | Framework | | yes | yes | yes | yes | yes | yes | n/a |
+| aws-static-site-ts | Framework | | yes | yes | yes | yes | yes | yes | n/a |
+| aws-standard | Standard | | yes | yes | yes | n/a | n/a | yes | yes |
+| dynamodb | Connector | | yes | yes | yes | n/a | yes | n/a | yes |
+| rds | Connector | | yes | yes | yes | n/a | yes | n/a | yes |
+| hello | Framework | | n/a | n/a | n/a | yes | n/a | n/a | n/a |
+| hello-standard | Standard | | n/a | yes | n/a | n/a | n/a | n/a | n/a |
+| hello-html | Framework | | n/a | n/a | n/a | yes | n/a | n/a | n/a |
+| hello-html-standard | Standard | | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+
+Nobody has run a deploy to a real AWS account yet: the tests use a stand-in
+for AWS ([Deploy to AWS](guides/aws.md)).
+
+### How to read it
 
 A cell is one of:
 
 - **yes**: the template keeps the promise; its section below says where the
   evidence is (a test, a script, a file of the template).
-- **#N**: the gap, and the issue that closes it. "yes, #N" keeps the promise
-  in part; the issue is the rest.
+- **no** or **in part**: the gap; the section below says what is missing.
 - **n/a**: the promise doesn't apply to that kind of layer; the section says
   why.
 
@@ -30,55 +114,15 @@ The columns:
 | Logging | The app logs, to stdout or stderr, in a form an operator can read; a Standard's guides say how to log. |
 | Auth | Where the app serves users, it authenticates them. A Connector's credentials come from a Secret or a grant. |
 
-The webshop (`config/samples/webshop`, #1428) uses the rows marked **W**;
-their issues are `priority/2` in the milestone *Reference app: the webshop
-ships*, the others `priority/4`. One gap shared by many rows is one issue.
+The webshop (`config/samples/webshop`) uses the rows marked **W**.
 
-Every template's version after the rename to thopus (#400) keeps its inputs
-under `.thopus/` and names thopus where it named the old name:
-`.thopus.yaml`, Go module paths under `thopus.local/`, the npm scope `@thopus`,
-uv's index `thopus`, the AWS tags `thopus:project`, `thopus:system` and
-`thopus:container` (which now carry the Problem's and the Unit's names), and the toolchain image `thopus/go:1.27`. An operator from
-then on reads only `.thopus/`, so it renders only those versions; each
-template's minor version went up for it.
+## How this was checked
 
-## Scorecard
-
-| Template | Kind | W | CI | Tests | Lint | README | Deploy | Logging | Auth |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| python-fastapi | Framework | W | yes | yes | yes | yes | yes, #1457 #1072 | yes | yes |
-| python-cli | Framework | W | yes | yes | yes | yes | yes | yes | n/a |
-| react-vite | Framework | W | yes | yes | yes | yes | yes, #1072 | n/a | n/a |
-| node-cli | Framework | W | yes | yes | yes | yes | yes | yes | n/a |
-| python-standard | Standard | W | yes | yes | yes | n/a | n/a | yes | n/a |
-| ts-standard | Standard | W | yes | yes | yes | n/a | n/a | yes | n/a |
-| postgres | Connector | W | yes | yes | yes | n/a | yes | n/a | yes |
-| small | Compute | W | yes | yes | yes | n/a | n/a | n/a | n/a |
-| k8s-manifests | Deployment | W | yes | yes | yes | yes | yes, #1072 | n/a | n/a |
-| gitea-release | Deployment | W | yes | yes | yes | yes | yes | n/a | n/a |
-| webshop-domain | Domain | W | yes | yes | n/a | yes | n/a | n/a | n/a |
-| go-cli | Framework | | yes | yes | yes | yes | yes | yes | n/a |
-| go-kubebuilder | Framework | | yes | yes | yes | yes | yes | yes | yes |
-| vscode-extension | Framework | | yes | yes | yes | yes | yes | yes | n/a |
-| go-standard | Standard | | yes | yes | yes | n/a | n/a | yes | n/a |
-| go-operator-standard | Standard | | yes | yes | yes | n/a | n/a | yes | n/a |
-| factory-self | Standard | | yes | yes | yes | n/a | n/a | yes | n/a |
-| aws-lambda-ts | Framework | | yes | yes | yes | yes | #1071 | yes, #1420 | yes |
-| aws-lambda-go | Framework | | yes | yes | yes | yes | #1071 | yes, #1420 | yes |
-| aws-lambda-py | Framework | | yes | yes | yes | yes | #1071 | yes, #1420 | yes |
-| aws-ec2-ts | Framework | | yes | yes | yes | yes | #1071 | yes | yes |
-| aws-fargate-ts | Framework | | yes | yes | yes | yes | #1071 | yes | yes |
-| aws-queue-ts | Framework | | yes | yes | yes | yes | #1071 | yes | n/a |
-| aws-schedule-ts | Framework | | yes | yes | yes | yes | #1071 | yes | n/a |
-| aws-event-ts | Framework | | yes | yes | yes | yes | #1071 | yes | n/a |
-| aws-static-site-ts | Framework | | yes | yes | yes | yes | #1071 | yes | n/a |
-| aws-standard | Standard | | yes | yes | yes | n/a | n/a | yes | yes |
-| dynamodb | Connector | | yes | yes | yes | n/a | yes, #1393 | n/a | yes |
-| rds | Connector | | yes | yes | yes | n/a | yes, #1923 | n/a | yes |
-| hello | Framework | | n/a | n/a | n/a | yes | n/a | n/a | n/a |
-| hello-standard | Standard | | n/a | yes | n/a | n/a | n/a | n/a | n/a |
-| hello-html | Framework | | n/a | n/a | n/a | yes | n/a | n/a | n/a |
-| hello-html-standard | Standard | | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+The scorecard was written on 2026-10-20 for step 6 of
+[plans/fresh-start.md](plans/done/fresh-start.md), and a change that closes a
+gap updates it. A "since v1.4.0" below names the version that brought a
+change, not the current one. Issue numbers above 692 in the sections are of an
+older tracker and can't be opened here.
 
 Every template with a CI cell is built and checked as a scaffolded
 repository: the operator pair by `make test-templates-operator`, the rest by
@@ -88,6 +132,14 @@ one repository). The *Templates* workflow runs both when a template or the
 scaffold changes, there with one combination per Framework at a root and
 every Framework but the operator's in a folder, and with every combination
 each Monday (#673).
+
+Every template's version after the rename to thopus (#400) keeps its inputs
+under `.thopus/` and names thopus where it named the old name:
+`.thopus.yaml`, Go module paths under `thopus.local/`, the npm scope `@thopus`,
+uv's index `thopus`, the AWS tags `thopus:project`, `thopus:system` and
+`thopus:container` (which now carry the Problem's and the Unit's names), and the toolchain image `thopus/go:1.27`. An operator from
+then on reads only `.thopus/`, so it renders only those versions; each
+template's minor version went up for it.
 
 ## The webshop's templates
 
@@ -108,7 +160,8 @@ runs `SELECT 1`.
 - Deploy: k8s-manifests in "fastapi service with postgres" writes its
   Dockerfile (uv, uvicorn, port 8000), checked by
   `TestK8sManifestsFollowsTheFramework`; each release builds the image for
-  both platforms (#1457), and nothing applies it to a cluster (#1072).
+  both platforms, and an `argoCD` DeployTarget applies it to a cluster
+  ([Deploy to a cluster with Argo CD](getting-started/deploys.md#deploy-to-a-cluster-with-argo-cd)).
 - Logging: `app/logs.py`: JSON lines on stdout at `LOG_LEVEL`, one per
   request (method, path, status, `durationMs`, `requestId` from
   `X-Request-Id`, echoed), no query string, header value or body; uvicorn's
@@ -137,7 +190,8 @@ it failed.
 - README: `README.md.tmpl`: use, install the wheel, develop, `make dist`,
   layout.
 - Deploy: gitea-release in "python cli" attaches `make dist`'s wheel and sdist
-  to the tag's release. Publishing to a package registry is #1229. A worker
+  to the tag's release, and the Crew publishes both to the owner's Python
+  index (#1229). A worker
   ships with k8s-manifests ("python worker on kubernetes"), a job as its
   Job ("python job on kubernetes").
 - Logging: results to stdout, errors to stderr (`app/cli.py.tmpl`), which is
@@ -159,7 +213,9 @@ React 19 and TypeScript, built by Vite into a static site in `dist/`.
 - Deploy: k8s-manifests in "react web app on kubernetes" writes a Dockerfile
   (vite build, unprivileged nginx on 8080), checked by
   `TestK8sManifestsFollowsTheFramework` and `make validate-yaml`'s storefront
-  render. Each release builds the image (#1457); rollout: #1072.
+  render. Each release builds the image for both platforms, and an
+  `argoCD` DeployTarget applies it to a cluster
+  ([Deploy to a cluster with Argo CD](getting-started/deploys.md#deploy-to-a-cluster-with-argo-cd)).
 - Logging: n/a: a static page served by nginx; the code has none and ESLint
   refuses `console`.
 - Auth: n/a: a public page with no API client; the API it calls
@@ -659,8 +715,9 @@ of the first one's (#274); a stack test builds two and compares them.
 - Lint: aws-standard's `make check`.
 - README: `README.md.tmpl` in each: develop, tiers, deploy with `cdk deploy`.
 - Deploy: gitea-release attaches aws-standard's `make dist` assembly to
-  each release, for the operator's `cloudFormation` DeployTarget to ship
-  (#1071); or `cdk deploy` with the owner's credentials.
+  each release, and a `cloudFormation` DeployTarget ships it
+  ([Deploy to AWS](guides/aws.md)); or `cdk deploy` with the owner's
+  credentials.
 - Logging: JSON lines to CloudWatch: Powertools Logger (the TypeScript and
   Python Lambdas, `src/handler.ts`, `app/handler.py`), `slog`'s JSON handler
   (`src/main.go.tmpl`), a JSON line per request (aws-ec2-ts `src/server.ts`,
@@ -852,8 +909,8 @@ privilege without dropping the Connector (#274).
 - Deploy: the table is part of the stack, retained and deletion-protected in
   production. aws-lambda-ts, aws-lambda-py and aws-lambda-go wire it in
   (#1393, #1740), aws-fargate-ts and aws-ec2-ts (#1742), and aws-queue-ts,
-  aws-event-ts and aws-schedule-ts (#1741); the other AWS Frameworks fail
-  the Unit until their step of the plan.
+  aws-event-ts and aws-schedule-ts (#1741); a Unit on any other Framework is refused
+  (`NotWired`).
 - Auth: `table.grant(fn, ...)` grants the item calls on that table only, and
   only those each function is given.
 - README, Logging: n/a: it writes no README and has no runtime code.
@@ -948,5 +1005,6 @@ real GitLab, #369.
 
 ## Keeping it current
 
-A pull request that closes one of these issues fills its cell, with the
-evidence, in the same change. A new template adds its row.
+A pull request that closes a gap fills its cell, with the evidence, in the
+same change. A new template adds its row to both tables, and a new version in
+`templates/versions.txt` goes into the first one.

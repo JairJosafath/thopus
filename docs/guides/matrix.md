@@ -25,10 +25,20 @@ chat.
 
 Pick one of the two.
 
+If you keep a settings file, or installed with `install.sh`, put these settings
+in the file and [apply it](../install/upgrade.md#change-a-setting) instead.
+Otherwise your next upgrade from the file drops them.
+
 ### With the chart's own homeserver
 
 It stays inside the cluster, takes no registrations and doesn't talk to other
 homeservers. `accounts` lists the people who get an account.
+
+> [!IMPORTANT]
+> `backup.sh` and `restore.sh` stop at an install that runs this homeserver,
+> because they don't copy its rooms ([Back up and
+> restore](../operate/backup.md)). For an install that you must be able to
+> restore, use a homeserver of yours.
 
 ```bash
 helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
@@ -91,6 +101,9 @@ TLS, in front of the Service `thopus-matrix`.
 `kubectl auth whoami` says. If your permissions come from a group, list it
 under `groups`. A user or a group that starts with `system:` is refused: give
 your own user a role instead ([below](#see-that-it-worked)).
+
+Every field is in the reference:
+[Chat](../../config/crd/bases/factory.thopus.io_chats.yaml).
 
 ```yaml
 apiVersion: factory.thopus.io/v1beta1

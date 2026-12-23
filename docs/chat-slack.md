@@ -95,11 +95,16 @@ unset BOT_TOKEN APP_TOKEN
 
 `thopus-chat`, which reads the channels and runs the commands, comes with
 `chat.enabled`; Slack's address is `chat.slack.apiURL`, by default
-`https://slack.com/api` (GovSlack names its own):
+`https://slack.com/api` (GovSlack names its own). With the version you run in `VERSION`:
 
 ```bash
-helm upgrade ... --set chat.enabled=true
+helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
+  -n thopus-system --reuse-values --set chat.enabled=true
 ```
+
+If you keep a settings file, or installed with `install.sh`, put this setting
+in the file and [apply it](install/upgrade.md#change-a-setting) instead.
+Otherwise your next upgrade from the file drops it.
 
 Then the project's Chat, with `host: slack`
 ([config/samples/webshop/chat-slack.yaml](../config/samples/webshop/chat-slack.yaml)).
@@ -127,6 +132,7 @@ or `W…`). Each person adds their own entry: the admission policy takes one
 only with the writer's own user and groups, so nobody can map their Slack ID
 to someone else's user. A Slack Chat names no `homeserver`, no `space` and no
 Matrix `people`, and keeps each room's name; the API server refuses the rest.
+Every field is in the reference: [Chat](../config/crd/bases/factory.thopus.io_chats.yaml).
 
 ```bash
 kubectl -n webshop get chat webshop   # READY True once the six channels exist

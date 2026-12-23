@@ -38,7 +38,8 @@ whether the work gets better or worse.
 
 2. Write the Benchmark, with that commit in `base`. Here the chart's
    implementer competes with `implementer-strong`, and both have the same
-   reviewer:
+   reviewer ([every
+   field](../../config/crd/bases/factory.thopus.io_benchmarks.yaml)):
 
    ```yaml
    apiVersion: factory.thopus.io/v1beta1
@@ -128,7 +129,8 @@ times.
 ## Judge finished work
 
 1. Write the criteria as statements that are true of good work. This Scorer
-   judges every change that merges in the project:
+   judges every change that merges in the project ([every
+   field](../../config/crd/bases/factory.thopus.io_scorers.yaml)):
 
    ```yaml
    apiVersion: factory.thopus.io/v1beta1
@@ -206,3 +208,4 @@ and `DONE` False until it goes on.
 - Give the better Agent the work: a [route](models.md#send-some-issues-to-another-agent)
   for some issues, or the Crew's `implementer` for all.
 - [Operator pages of the UI](ui.md#5-watch-the-factory)
+- [Crews, Agents and Tasks](../concepts/crews.md): the jobs an Agent can have.

@@ -7,9 +7,9 @@ meet, and answers on the Jira item at each stage. This page says how to make
 the account and its scoped API token, how to find the site's cloud ID, how
 to name the way an item is closed on your site, and who can put text before
 the planner. The decisions behind it are in
-[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); a Problem's
-requests from GitHub issues are in
-[getting started](getting-started/problems.md#take-requests-from-its-github-issues).
+[the plan](plans/done/requests-and-chat.md) (decisions 12 to 20); for
+GitHub issues, see
+[Take requests from GitHub issues](getting-started/requests.md).
 
 Jira Cloud only, by its REST API version 3. Jira Data Center has other auth
 and other search calls, and is not supported.
@@ -133,6 +133,10 @@ A Problem takes at most ten sources, and one project of one site in one source
 only, so an item is read once. The whole example, with a Linear source
 beside it, is
 [config/samples/problem/request-sources.yaml](../config/samples/problem/request-sources.yaml).
+Every field is in the reference:
+[`requestSources`](../config/crd/bases/factory.thopus.io_problems.yaml#spec-requestsources). `mode`, `accepted` and
+`declined` work as in
+[Take requests from GitHub issues](getting-started/requests.md).
 
 With UI actions on, the Problem's page answers a waiting request with
 *Accept* and *Decline*; with kubectl, add the number to `accepted` or

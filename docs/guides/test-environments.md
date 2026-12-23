@@ -52,9 +52,9 @@ window, such as VS Code or an Electron app.
    thopus-env run browser -- xvfb-run -a node scripts/pictures.mjs
    ```
 
-`thopus-env` sends the working tree, runs the command in the same folder,
-shows its output and brings back the files that the command made. Nobody
-types this: it is what the agent does.
+[`thopus-env`](../reference/commands/thopus-env.md) sends the working tree, runs
+the command in the same folder, shows its output and brings back the files that
+the command made. Nobody types this: it is what the agent does.
 
 An issue whose environment the project lacks waits, at no cost, until you add
 it (`WaitingForEnvironment`). To give one to every issue of an app, a Standard
@@ -76,6 +76,10 @@ helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$
   -n thopus-system --reuse-values --set testEnvironments.browser.ci.size=1
 ```
 
+If you keep a settings file, or installed with `install.sh`, put this setting in
+the file and [apply it](../install/upgrade.md#change-a-setting) instead.
+Otherwise your next upgrade from the file drops it.
+
 An environment of your own takes `ci: {size: 1}` in its `spec`.
 
 ```yaml
@@ -88,6 +92,8 @@ jobs:
 
 Name an image with the tools. The name of the environment is the label's end:
 issues ask for this one with `env/docs-tools`.
+Every field is in the reference:
+[TestEnvironment](../../config/crd/bases/factory.thopus.io_testenvironments.yaml).
 
 ```yaml
 apiVersion: factory.thopus.io/v1beta1
@@ -159,8 +165,11 @@ Its credential is a Secret only the operator reads, with the keys a
 `cloudFormation` DeployTarget's has:
 
 ```bash
+read -rp 'Access key ID: ' KEY_ID
+read -rsp 'Secret access key: ' KEY; echo
 kubectl -n webshop create secret generic gpu-aws \
-  --from-literal=accessKeyId=... --from-literal=secretAccessKey=...
+  --from-literal=accessKeyId="$KEY_ID" --from-literal=secretAccessKey="$KEY"
+unset KEY_ID KEY
 kubectl -n webshop apply -f config/samples/webshop/testenvironment-gpu.yaml
 kubectl -n webshop get testenvironment gpu \
   -o jsonpath='{.status.conditions[?(@.type=="CredentialsValid")]}{"\n"}'
@@ -299,7 +308,7 @@ The machines reach Gitea from the internet, so the GitProvider's
 `ci.giteaActions.publicURL` gives Gitea's public address, `https://` on port
 443, the one port their fence lets out. The chart sets it on its Gitea's
 GitProviders from `gitea.externalURL` when that is such an address
-([Gitea outside the cluster](../getting-started/operations.md#gitea-outside-the-cluster)); without one the
+([Give Gitea an address](../operate/gitea.md)); without one the
 chart's in-cluster Gitea has none, so remote CI is off until you set it, on
 the chart (`gitea.externalURL`) or, as here, on a GitProvider of your own that
 has its runners in `ci.giteaActions`:
