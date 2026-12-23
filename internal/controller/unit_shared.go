@@ -127,6 +127,10 @@ func (r *UnitReconciler) scaffoldInFolder(ctx, gitCtx context.Context, unit *fac
 			// The first Unit's scaffold is the only commit until another joins.
 			info, _ := scaffold.ParseCommitMessage(commits[0].Message)
 			made := len(commits) == 1 && info.Unit == unit.Namespace+"/"+unit.Name
+			// #659: the root says whether the folder has the Standard's files.
+			root, err := scaffold.ParseIdentity(onMain[scaffold.IdentityPath].Data)
+			self.OwnStandard = true
+			status.StandardInFolder = err == nil && slices.Contains(root.Units, self)
 			return r.recoverInFolder(ctx, gitCtx, unit, status, res, view, provider, repo, f.Data, made)
 		}
 		root, err := scaffold.SharedRoot(onMain, unit.Namespace, unit.Spec.ProblemRef.Name)
@@ -180,6 +184,7 @@ func (r *UnitReconciler) scaffoldInFolder(ctx, gitCtx context.Context, unit *fac
 		how = "Merged the scaffold pull request"
 	}
 	status.KeepsRepositoryRoot = first
+	status.StandardInFolder = res.Choices.Standard != ""
 	log.Info("Scaffolded Unit into its folder", "url", repo.WebURL, "path", unit.Path(), "files", len(files),
 		"first", first)
 	return r.ready(ctx, unit, status, res.Choices.Standard,
@@ -276,6 +281,18 @@ func unitBranch(unit *factoryv1beta1.Unit, branch string) string {
 		return branch
 	}
 	return branch + "-" + unit.Name
+}
+
+// standardFiles is which of its Standard's files the Unit's updates keep,
+// keeper being the Unit that keeps its repository's root (#659).
+func standardFiles(unit *factoryv1beta1.Unit, status *factoryv1beta1.UnitStatus, keeper string) scaffold.StandardFiles {
+	switch {
+	case unit.Path() == "" || !status.StandardInFolder:
+		return scaffold.StandardAsRendered
+	case keeper == unit.Name:
+		return scaffold.StandardRootAndFolder
+	}
+	return scaffold.StandardFolder
 }
 
 // repositoryKeeper is the Unit of a shared repository whose Standard

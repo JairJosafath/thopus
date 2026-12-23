@@ -43,7 +43,8 @@ func (e *StandardRenderError) Error() string {
 func (e *StandardRenderError) Unwrap() error { return e.Err }
 
 // RenderStandard renders the Standard name's files, its template's files at
-// v.Ref, for in's Unit with v's checks and the CI images images.
+// v.Ref, for in's Unit with v's checks and the CI images images, where the
+// Unit's repository holds them (PlaceStandard).
 func RenderStandard(in Input, name string, v model.StandardVersion, images model.CIImages, files Tree) (Tree,
 	error) {
 	in.Checks, in.CIImages = v.Checks, images
@@ -51,7 +52,7 @@ func RenderStandard(in Input, name string, v model.StandardVersion, images model
 	if err != nil {
 		return nil, &StandardRenderError{Version: v, Err: err}
 	}
-	return tree, nil
+	return PlaceStandard(in, tree), nil
 }
 
 // StandardRenders are what a Standard's update from one version to another
@@ -66,6 +67,9 @@ type StandardRenders struct {
 	// To differ in their checks: To's ref rendered with From's checks
 	// against Next.
 	ChecksPaths []string
+	// Makefile is where the Unit has the Standard's Makefile, the root's when
+	// empty.
+	Makefile string
 }
 
 // RenderStandardUpdate renders the Standard name for in's Unit at from,
@@ -74,7 +78,7 @@ type StandardRenders struct {
 // in.CIImages, the ones the update brings.
 func RenderStandardUpdate(in Input, name string, from, to model.StandardVersion, fromImages model.CIImages,
 	oldFiles, nextFiles Tree) (StandardRenders, error) {
-	r := StandardRenders{Name: name, From: from, To: to}
+	r := StandardRenders{Name: name, From: from, To: to, Makefile: standardFile(in, model.LightCheckFile)}
 	var err error
 	if r.Old, err = RenderStandard(in, name, from, fromImages, oldFiles); err != nil {
 		return StandardRenders{}, err
@@ -127,7 +131,7 @@ func (r StandardRenders) Plan(current Tree, behind map[string]Tree) StandardPlan
 		}
 	}
 	p.NoLightCheck = len(p.ChecksLeftOut) == 0 && r.To.Checks == model.ChecksBeforeRelease &&
-		r.From.Checks != r.To.Checks && !model.HasLightCheck(p.FileAfter(current, model.LightCheckFile))
+		r.From.Checks != r.To.Checks && !model.HasLightCheck(p.FileAfter(current, cmp.Or(r.Makefile, model.LightCheckFile)))
 	return p
 }
 

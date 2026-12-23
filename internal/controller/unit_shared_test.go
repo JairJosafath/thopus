@@ -55,8 +55,9 @@ var _ = Describe("Units that share a repository (#270)", func() {
 	It("scaffolds the first Unit as the repository's first commit and a later one by a merged pull request", func() {
 		ns := newProjectNamespace()
 		createFactory(ns)
-		mustCreate(newHandProblem(ns, "webshop-core"), newStandard(ns, "python-strict", "python-fastapi"),
-			newPlacedUnit(ns, "orders-api", "shop", "orders"))
+		standard := newStandard(ns, "python-strict", "python-fastapi")
+		standard.Spec.ProtectedPaths = []string{"AGENTS.md", "Makefile"}
+		mustCreate(newHandProblem(ns, "webshop-core"), standard, newPlacedUnit(ns, "orders-api", "shop", "orders"))
 		orders := eventuallyUnit(ns, "orders-api", factoryv1beta1.UnitReady)
 		Expect(orders.Status.RepositoryURL).To(HaveSuffix("/" + ns + "/shop"))
 
@@ -68,7 +69,9 @@ var _ = Describe("Units that share a repository (#270)", func() {
 		Expect(repo.Files).To(HaveKey("orders/.thopus.yaml"))
 		Expect(repo.Files).To(HaveKey(".devcontainer/devcontainer.json"))
 		Expect(string(repo.Files["AGENTS.md"].Data)).To(Equal("Rules for orders-api, checked by python-strict\n"),
-			"the Standard renders once, at the root")
+			"the Standard's guides render once, at the root")
+		Expect(repo.Files).To(HaveKey("orders/Makefile"), "the Standard's tool files are in the Unit's folder (#659)")
+		Expect(repo.Files).NotTo(HaveKey("Makefile"))
 		Expect(repo.Files).NotTo(HaveKey("pyproject.toml"))
 		Expect(repo.Files).NotTo(HaveKey("orders/AGENTS.md"))
 		Expect(gitFake.Repo(ns, "orders-api").Commits).To(BeEmpty(), "no repository named after the Unit")
@@ -86,14 +89,63 @@ var _ = Describe("Units that share a repository (#270)", func() {
 		Expect(repo.Files).To(HaveKey("orders/pyproject.toml"), "the first Unit's folder stays")
 		root, err := scaffold.ParseIdentity(repo.Files[scaffold.IdentityPath].Data)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(root.Units).To(Equal([]scaffold.RepositoryUnit{{Name: "catalog-api", Path: "catalog"},
-			{Name: "orders-api", Path: "orders"}}))
+		Expect(root.Units).To(Equal([]scaffold.RepositoryUnit{{Name: "catalog-api", Path: "catalog", OwnStandard: true},
+			{Name: "orders-api", Path: "orders", OwnStandard: true}}))
 		Expect(string(repo.Files[scaffold.SharedMakefilePath].Data)).To(ContainSubstring("UNITS ?= catalog-api orders-api"))
 		own, err := scaffold.ParseIdentity(repo.Files["catalog/.thopus.yaml"].Data)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(own.Unit).To(Equal("catalog-api"))
 
-		By("the first Unit keeping the root's Standard files, the later one leaving them to it")
+		By("keeping agents from the Standard's files in each folder")
+		paths, err := protectedPaths(ctx, k8sClient, catalog)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(paths).To(ContainElements("AGENTS.md", "Makefile", "catalog/Makefile", "orders/Makefile"))
+		Expect(paths).NotTo(ContainElement("catalog/AGENTS.md"))
+
+		By("each Unit's Standard update bringing its folder's files, and the first one's the root's (#659)")
+		gitFake.AddTemplate(templatesURL+"python-strict", "v1.1.0", scaffold.Tree{
+			"AGENTS.md.tmpl": {Data: []byte("New rules for {{ .Unit }}\n")},
+			"Makefile":       {Data: []byte("check:\n\ttrue again\n")},
+		})
+		Expect(patch(standard, func() { standard.Spec.Template.Ref = "v1.1.0" })).To(Succeed())
+		for name, want := range map[string][]string{"orders-api": {"AGENTS.md", "orders/Makefile"},
+			"catalog-api": {"catalog/Makefile"}} {
+			var update factoryv1beta1.StandardUpdateStatus
+			Eventually(func(g Gomega) {
+				var unit factoryv1beta1.Unit
+				g.Expect(k8sClient.Get(ctx, key(ns, name), &unit)).To(Succeed())
+				g.Expect(unit.Status.Standard).NotTo(BeNil())
+				g.Expect(unit.Status.Standard.Update).NotTo(BeNil())
+				update = *unit.Status.Standard.Update
+				g.Expect(update.PullRequest).NotTo(BeZero())
+			}).Should(Succeed())
+			Expect(update.Paths).To(Equal(want))
+			Expect(update.Branch).To(Equal("standard-update/python-strict-v1.1.0-" + name))
+			gitFake.SetChecks(ns, "shop", update.Commit, "success")
+		}
+		Eventually(func(g Gomega) {
+			files := gitFake.MainFiles(ns, "shop")
+			for _, p := range []string{"orders/Makefile", "catalog/Makefile"} {
+				g.Expect(string(files[p].Data)).To(ContainSubstring("true again"), p)
+			}
+			g.Expect(string(files["AGENTS.md"].Data)).To(Equal("New rules for orders-api\n"))
+			for _, name := range []string{"orders-api", "catalog-api"} {
+				var unit factoryv1beta1.Unit
+				g.Expect(k8sClient.Get(ctx, key(ns, name), &unit)).To(Succeed())
+				g.Expect(unit.Status.Standard.Update).To(BeNil())
+				g.Expect(unit.Status.Standard.Ref).To(Equal("v1.1.0"))
+				g.Expect(unit.Status.Standard.LeftOut).To(BeEmpty())
+			}
+		}).Should(Succeed())
+
+		By("a later Unit v0.33.2 scaffolded, with no Standard files in its folder, leaving them to the first")
+		Eventually(func() error {
+			if err := k8sClient.Get(ctx, key(ns, "catalog-api"), catalog); err != nil {
+				return err
+			}
+			catalog.Status.StandardInFolder = false
+			return k8sClient.Status().Update(ctx, catalog)
+		}).Should(Succeed())
 		Eventually(func(g Gomega) {
 			g.Expect(k8sClient.Get(ctx, key(ns, "catalog-api"), catalog)).To(Succeed())
 			cond := condition(catalog.Status.Conditions, factoryv1beta1.ConditionStandardUpdated)
@@ -119,7 +171,7 @@ var _ = Describe("Units that share a repository (#270)", func() {
 		message = eventuallyScaffoldFails(ns, "payments", factoryv1beta1.ReasonStackDiffers)
 		Expect(message).To(ContainSubstring("payments"))
 		Expect(message).To(ContainSubstring("Standard none"))
-		Expect(gitFake.Repo(ns, "shop").Commits).To(HaveLen(2), "a Unit that can't have its place writes nothing")
+		Expect(gitFake.Repo(ns, "shop").Commits).To(HaveLen(4), "a Unit that can't have its place writes nothing")
 	})
 
 	It("fails a Unit in a folder of another Unit's own repository", func() {

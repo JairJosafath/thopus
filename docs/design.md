@@ -186,14 +186,21 @@ later Unit whose folder is, holds or is inside another's fails
 differs fails `StackDiffers`, each message naming both Units. A Unit at a
 repository's root has it to itself.
 
-- **The root is one layer.** The Standard renders once at the root, from the
-  first Unit, with the Domains, the dev container and the license, beside
-  two operator files: the root's `.thopus.yaml`, which names no Unit but
+- **The root is one layer.** The Standard's CI files and agent guides
+  (`AGENTS.md`, `docs/agents/`, `docs/style/`, `.claude/`) render once at the
+  root, from the first Unit, where CI and agents' harnesses look for them,
+  with the Domains, the dev container and the license, beside two operator
+  files: the root's `.thopus.yaml`, which names no Unit but
   every Unit with its folder (`units: [{name, path}]`), and a `GNUmakefile`,
-  which GNU make reads before the Standard's `Makefile` and which runs each
-  of its targets in each Unit's folder (`make -C <path> -f <root>/Makefile
-  <target>`), so the Standard's one CI check, and an agent's `make check`,
-  check every Unit; `UNITS=<names>` picks some. Each Unit's Framework,
+  which runs each target of a Unit's `Makefile` in its folder
+  (`make -C <path> -f <root>/<path>/Makefile <target>`), so the Standard's one CI check, and an agent's `make check`,
+  check every Unit; `UNITS=<names>` picks some. **The Standard's other files
+  render in each Unit's folder, for that Unit** (`model.StandardAtRoot`,
+  #659): its Makefile, the linters' settings, a CDK app's `infra/standard.ts`.
+  Their tools look for them, and for the packages they import, where they
+  run, and they differ by Framework, so a folder is checked and released as a
+  root of its own is. A Unit scaffolded into a folder by v0.33.2 or before
+  keeps running the root's. Each Unit's Framework,
   Compute, Deployment and Connectors render under its folder, with the
   Unit's own `.thopus.yaml` there, which the Session client finds first
   from inside the folder; a layer's CI workflows land at the root, where CI
@@ -209,11 +216,15 @@ repository's root has it to itself.
   root is not a shared one of its Problem fails `NotShared`.
 - **The root's Standard files are one Unit's to update:** the one whose
   scaffold made the repository (`status.keepsRepositoryRoot`), or, once it
-  is gone, the scaffolded Unit that took the repository first. The others
-  show `StandardUpdated=True`, reason `SharedRepository`, naming it. A
+  is gone, the scaffolded Unit that took the repository first. Each Unit's
+  Standard updates bring the files of its folder
+  (`status.standardInFolder`), on a branch named after it, but not a change
+  of its `checks`, as CI's files are the root's; one with none there shows
+  `StandardUpdated=True`, reason `SharedRepository`, naming the root's. A
   Unit's operations file is in its folder, on a branch named after it too.
 - **The rule and the tags.** The repository has one branch rule, which
-  names every Unit's `.thopus.yaml`; each Unit's release tags,
+  names every Unit's `.thopus.yaml` and, in every Unit's folder, the paths
+  the Standard protects; each Unit's release tags,
   `<path>/v*`, are the operator's to push.
 - **Later Units wait their turn.** A Unit whose repository an earlier Unit
   took and has not scaffolded yet waits, `Scaffolded=False`, reason
@@ -235,7 +246,8 @@ repository's root has it to itself.
   is the root's, as the Deployment is the repository's: k8s-manifests'
   one image workflow builds the folder a `<path>/v*` tag names (v1.14.0),
   and gitea-release's release workflow runs `make dist` there and attaches
-  that folder's `dist/` to the release of `<path>/v*` (v1.15.0; a release
+  that folder's `dist/` to the release of `<path>/v*` (v1.15.0, with the
+  folder's own Makefile since v1.16.0; a release
   that builds an image still releases from the root). The stand-in agent
   keeps to the fence too: its `STAND-IN.md` is in the Unit's folder (#538).
 - **The planner** may give a new Unit a `place` in `plan/model.yaml`; a

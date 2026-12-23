@@ -78,6 +78,45 @@ func TestRenderIdentityFlags264(t *testing.T) {
 	}
 }
 
+// TestRenderPath659 checks that -path renders a Unit into its folder of a
+// shared repository, and a second one into the repository the first made.
+func TestRenderPath659(t *testing.T) {
+	t.Parallel()
+	out, templates := filepath.Join(t.TempDir(), "shop"), t.TempDir()
+	for _, f := range []string{"tiny/hello.txt", "strict/Makefile"} {
+		p := filepath.Join(templates, filepath.FromSlash(f))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("check:\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, unit := range []string{"orders", "catalog"} {
+		args := []string{"-templates", templates, "-out", out, "-unit", unit, "-path", unit,
+			"Framework=tiny", "Standard=strict"}
+		if err := run("render", args, io.Discard, io.Discard); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(out, scaffold.IdentityPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := scaffold.ParseIdentity(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(id.Units) != 2 {
+		t.Errorf("the root names units %v, want both", id.Units)
+	}
+	for _, f := range []string{"orders/hello.txt", "orders/Makefile", "catalog/Makefile"} {
+		if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(f))); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
 // TestRenderBadFlag264 checks that a flag that does not parse is the usage
 // exit (main maps errFlags to 2, as the old global flag set did) and that the
 // error is printed once, under the program's name (#264).

@@ -150,6 +150,14 @@ with the message the Unit would show. For a Framework or a Standard,
 render it with the layers it pairs with and run the result's own
 `make check`, as `make test-templates` does for the seeded combinations.
 
+A Problem's default layout puts each Unit in a folder of a repository its
+Units share, so run a Standard there too: `-path orders -unit orders` renders
+the Unit into that folder, and a second render with the same `-out` and another
+`-path` joins it; then `make check` at the root checks both. A Standard's CI
+files, `AGENTS.md`, `docs/agents/`, `docs/style/` and `.claude/` land at the
+root, from the first Unit; its other files land in each Unit's folder, so its
+tools find them as they do at a root.
+
 ## Install it
 
 1. Tag the commit: `git tag v0.1.0 && git push origin v0.1.0`.

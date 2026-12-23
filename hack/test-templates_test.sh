@@ -17,9 +17,15 @@ cat > "$T/bin/go" <<'FAKE'
 #!/usr/bin/env bash
 # go run ./hack/render -out DIR ...: logs DIR, fails when it already exists.
 while [ $# -gt 0 ]; do
-	if [ "$1" = -out ]; then out=$2; break; fi
+	if [ "$1" = -out ]; then out=$2; fi
+	if [ "$1" = -path ]; then path=$2; fi
 	shift
 done
+if [ -n "${path:-}" ]; then
+	echo "$out/$path" >> "$SHARED"
+	mkdir -p "$out/$path" && echo leftover > "$out/$path/file"
+	exit
+fi
 echo "$out" >> "$RENDERS"
 if [ -e "$out" ]; then echo "render: $out already exists" >&2; exit 1; fi
 mkdir -p "$out" && echo leftover > "$out/file"
@@ -27,14 +33,17 @@ FAKE
 printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/make"
 chmod +x "$T/bin/go" "$T/bin/make"
 
-export RENDERS=$T/renders
+export RENDERS=$T/renders SHARED=$T/shared
+: > "$SHARED"
 : > "$RENDERS"
 out=$(PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true "$HERE/test-templates.sh" 2>&1)
 
-combos=$(grep -c '^=== ' <<<"$out")
+combos=$(grep '^=== ' <<<"$out" | grep -vc '^=== shared ')
 check "every combo renders" "$(wc -l < "$RENDERS")" "$combos"
 check "each combo renders into a directory of its own" "$(sort -u "$RENDERS" | wc -l)" "$combos"
 check "no combo fails its render" "$(grep -c 'failed: render$' <<<"$out")" "0"
+check "the shared rows render each combo into a folder (#659)" "$(sort -u "$SHARED" | wc -l)" "$(wc -l < "$SHARED")"
+check "the shared rows put two Units in one repository" "$(grep -c '/shared/shop-\(tool\|helper\)$' "$SHARED")" "2"
 check "two combos share nightly-report" "$(grep -c '/nightly-report$' "$RENDERS")" "2"
 
 if [ $fail -ne 0 ]; then

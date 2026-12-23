@@ -122,18 +122,20 @@ func TestGiteaSharedRepositoryIntegration(t *testing.T) {
 	}
 
 	files, _, err := p.ReadFiles(ctx, repo, ports.DefaultBranch, []string{scaffold.IdentityPath, "orders/app.txt",
-		"catalog/app.txt", "catalog/.thopus.yaml", "Makefile", scaffold.SharedMakefilePath})
+		"catalog/app.txt", "catalog/.thopus.yaml", "orders/Makefile", "catalog/Makefile", scaffold.SharedMakefilePath})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for p, want := range map[string]string{"orders/app.txt": "orders-api in orders\n",
-		"catalog/app.txt": "catalog-api in catalog\n", "Makefile": "check:\n\ttrue\n"} {
+		"catalog/app.txt": "catalog-api in catalog\n", "orders/Makefile": "check:\n\ttrue\n",
+		"catalog/Makefile": "check:\n\ttrue\n"} {
 		if got := string(files[p].Data); got != want {
 			t.Errorf("main's %s = %q, want %q", p, got, want)
 		}
 	}
 	id, err := scaffold.ParseIdentity(files[scaffold.IdentityPath].Data)
-	if err != nil || !slices.Equal(id.Units, []scaffold.RepositoryUnit{{Name: "catalog-api", Path: "catalog"}, orders}) {
+	if err != nil || !slices.Equal(id.Units, []scaffold.RepositoryUnit{
+		{Name: "catalog-api", Path: "catalog", OwnStandard: true}, {Name: "orders-api", Path: "orders", OwnStandard: true}}) {
 		t.Errorf("main's root names %+v, %v; want both Units", id.Units, err)
 	}
 	if _, ok := files[scaffold.SharedMakefilePath]; !ok {

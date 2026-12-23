@@ -10,6 +10,7 @@
 # nothing calls AWS. No cluster, no Docker; uv, npm and go fetch what the
 # renders' lock files pin. make check doesn't run it; a change to one of
 # these templates does (#1469, #1476).
+# The shared rows render several of them into folders of one repository.
 # hack/test-templates-operator.sh does the same for the operator combo.
 #
 #   KUSTOMIZE      the kustomize binary of this repository (the Makefile passes it)
@@ -63,17 +64,41 @@ combos=(
 	"aws static site|static-site|landing|Landing|Framework=aws-static-site-ts Standard=aws-standard Deployment=gitea-release"
 )
 
+# name|combo|combo...: the combos named, each in its folder of one repository
+# they share, as a Problem's monorepo layout, the default, places its Units
+# (#659). Each Standard has a row, and each one whose files differ by
+# Framework a second Framework beside the first.
+shared=(
+	"shared python|fastapi service with postgres|python cli"
+	"shared typescript|node cli|vscode extension"
+	"shared web app|react web app on kubernetes"
+	"shared go|go cli"
+	"shared aws|aws lambda function|aws lambda function in go"
+	"shared aws python|aws python lambda function with dynamodb"
+)
+
+# combo prints the row of combos named $1.
+combo() {
+	local c
+	for c in "${combos[@]}"; do
+		[ "${c%%|*}" != "$1" ] || { echo "$c"; return 0; }
+	done
+	echo "no combo named $1" >&2
+	return 1
+}
+
+runs=("${combos[@]}" "${shared[@]}")
 if [ -n "${COMBO:-}" ]; then
 	found=
-	for c in "${combos[@]}"; do
+	for c in "${runs[@]}"; do
 		[ "${c%%|*}" = "$COMBO" ] && found=$c
 	done
 	if [ -z "$found" ]; then
 		echo "COMBO=$COMBO: no such combo; one of:" >&2
-		for c in "${combos[@]}"; do echo "  ${c%%|*}" >&2; done
+		for c in "${runs[@]}"; do echo "  ${c%%|*}" >&2; done
 		exit 2
 	fi
-	combos=("$found")
+	runs=("$found")
 fi
 
 T=$(mktemp -d)
@@ -140,6 +165,42 @@ run_combo() {
 
 	failed="make check"
 	step make check || return 1
+	run_deployment make
+}
+
+# run_shared renders the combos of a shared row into one repository $dir/shared,
+# a folder each, and runs each Unit's targets as its sandbox and its release
+# do, leaving in $failed what it was on when it failed.
+run_shared() {
+	local repo=$dir/shared names=() rows=() row name type
+	IFS='|' read -ra names <<<"$1"
+	for name in "${names[@]:1}"; do
+		failed="render $name"
+		row=$(combo "$name") || return 1
+		rows+=("$row")
+		IFS='|' read -r name type container display layers <<<"$row"
+		# shellcheck disable=SC2086 # the layers are words
+		(cd "$ROOT" && go run ./hack/render -out "$repo" -path "$container" -type "$type" -unit "$container" \
+			-display-name "$display" $layers) || return 1
+	done
+	cd "$repo"
+	git init -q -b main && git add -A && git commit -q -m "Scaffold the Units" || return 1
+	for row in "${rows[@]}"; do
+		IFS='|' read -r name type container display layers <<<"$row"
+		framework=${layers#Framework=}
+		framework=${framework%% *}
+		cd "$repo"
+		failed="make check of $name"
+		step make check UNITS="$container" || return 1
+		cd "$repo/$container"
+		run_deployment make -f "$repo/$container/Makefile" || { failed="$failed of $name"; return 1; }
+	done
+	failed=
+}
+
+# run_deployment runs what the combo's Deployment does in the folder it is in,
+# with $@ as make.
+run_deployment() {
 	case " $layers " in
 	*" Deployment=k8s-manifests "*)
 		failed="kustomize build deploy/k8s"
@@ -160,7 +221,7 @@ run_combo() {
 		*) version=v$(node -p "require('./package.json').version") ;;
 		esac
 		failed="make dist VERSION=$version"
-		step make dist VERSION="$version" || return 1
+		step "$@" dist VERSION="$version" || return 1
 		step ls dist
 		dist_files "$version" || return 1
 		;;
@@ -170,8 +231,10 @@ run_combo() {
 
 failures=()
 n=0
-for c in "${combos[@]}"; do
+for c in "${runs[@]}"; do
 	IFS='|' read -r name type container display layers <<<"$c"
+	run=(run_combo "$type" "$layers")
+	case $name in "shared "*) run=(run_shared "$c") layers=${c#*|} ;; esac
 	n=$((n + 1))
 	dir=$T/combos/$n
 	mkdir -p "$dir"
@@ -181,7 +244,7 @@ for c in "${combos[@]}"; do
 	echo "=== $name ($layers)"
 	# A subshell, so one combo's cd leaves the next alone; it leaves the
 	# target that failed in $T/failed.
-	if ! (run_combo "$type" "$layers" || { echo "$failed" > "$T/failed"; exit 1; }); then
+	if ! ("${run[@]}" || { echo "$failed" > "$T/failed"; exit 1; }); then
 		failures+=("$name: $(cat "$T/failed")")
 		echo >&2
 		echo "test-templates: combo \"$name\" failed: $(cat "$T/failed")" >&2
@@ -190,8 +253,8 @@ done
 
 echo
 if [ ${#failures[@]} -gt 0 ]; then
-	echo "test-templates: ${#failures[@]} of ${#combos[@]} combos failed:" >&2
+	echo "test-templates: ${#failures[@]} of ${#runs[@]} combos failed:" >&2
 	for f in "${failures[@]}"; do echo "  $f" >&2; done
 	exit 1
 fi
-echo "test-templates: ${#combos[@]} combos pass their make check and their Deployment's build"
+echo "test-templates: ${#runs[@]} combos pass their make check and their Deployment's build"

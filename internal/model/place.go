@@ -155,6 +155,19 @@ func stackDifference(a, b PlacedUnit) string {
 	return ""
 }
 
+// sharedStandardPaths are a Standard's files that a shared repository keeps
+// at its root, once for its Units, besides the CI system's: the guides and
+// settings an agent's harness looks for there.
+var sharedStandardPaths = append(slices.Clone(AgentNeverPaths), "docs/style/")
+
+// StandardAtRoot reports whether a shared repository keeps its Standard's
+// file, or protected path, p at its root. Every other one, the Makefile, the
+// linters' settings and code such as a CDK app's, is in each Unit's folder,
+// where its tools run and look for it (#659).
+func StandardAtRoot(ci CI, p string) bool {
+	return coveredByAny(sharedStandardPaths, p) || coveredByAny(ci.ProtectedPaths, p)
+}
+
 // UnitTagPrefix is what goes before the version in a Unit's release tags:
 // "<path>/" for a Unit in a folder, Go's tags for a module in a folder, and
 // nothing for a Unit at its repository's root.

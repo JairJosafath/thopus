@@ -66,6 +66,8 @@ type standardUpdate struct {
 	// repository carries one collides.
 	license     scaffold.License
 	licenseRead bool
+	// files are the Standard's files the Unit's updates keep (#659).
+	files scaffold.StandardFiles
 	// answered says the pass acted on or ignored the person's answer: the
 	// standard-take and standard-keep annotations are removed once the status
 	// is written.
@@ -115,14 +117,16 @@ func (r *UnitReconciler) updateStandard(ctx context.Context, unit *factoryv1beta
 		status.Standard = &factoryv1beta1.UnitStandardStatus{Name: name, Ref: ref}
 	}
 
-	// #270: a shared repository's Standard files are at its root, one copy
-	// for every Unit: the Unit that took it first keeps them up to date.
+	// #270: a shared repository has one copy of some of its Standard's files,
+	// at its root: the Unit that took it first keeps them up to date. Each
+	// Unit keeps the ones in its folder (#659); one scaffolded before has none.
 	keeper, err := r.repositoryKeeper(ctx, unit)
 	if err != nil {
 		logf.FromContext(ctx).Info("Could not read the Units of the repository", "error", err.Error())
 		return false
 	}
-	if keeper != unit.Name {
+	files := standardFiles(unit, status, keeper)
+	if keeper != unit.Name && files == scaffold.StandardAsRendered {
 		r.condition(unit, status, factoryv1beta1.ConditionStandardUpdated, metav1.ConditionTrue,
 			factoryv1beta1.ReasonSharedRepository, fmt.Sprintf("Repository %s is shared: its Standard's files "+
 				"are at its root, which Unit %s's Standard updates keep", unit.Repository(), keeper))
@@ -152,7 +156,7 @@ func (r *UnitReconciler) updateStandard(ctx context.Context, unit *factoryv1beta
 	// Git calls get a deadline of their own, so the status write after them still lands.
 	gitCtx, cancel := context.WithTimeout(ctx, r.scaffoldTimeout())
 	defer cancel()
-	u := &standardUpdate{r: r, unit: unit, status: status}
+	u := &standardUpdate{r: r, unit: unit, status: status, files: files}
 	if adopting && !u.adoptStandard(ctx, gitCtx, &standard) {
 		return false
 	}
@@ -305,8 +309,7 @@ func (u *standardUpdate) plan(ctx, gitCtx context.Context, standard *factoryv1be
 	s := u.status.Standard
 	name := s.Name
 	from := model.StandardVersion{Ref: s.Ref, Checks: recordedChecks(u.status)}
-	to := model.StandardVersion{Ref: standard.Spec.Template.Ref,
-		Checks: model.EffectiveChecks(string(u.unit.Spec.Checks), standard.Spec.ChecksBeforeRelease)}
+	to := u.target(standard)
 	git, ok := u.access(ctx)
 	if !ok {
 		return
@@ -346,6 +349,7 @@ func (u *standardUpdate) plan(ctx, gitCtx context.Context, standard *factoryv1be
 	in := modelfacts.ScaffoldInput(u.unit, git.ci, scaffoldedConnectors(u.status), scaffoldedDomains(u.status), to.Checks,
 		u.r.ciImages(), scaffoldedOperations(u.unit, u.status), git.provider.Repository(u.unit.Repository()),
 		license)
+	in.StandardFiles = u.files
 	in.FrameworkFiles, err = u.frameworkFiles(ctx, gitCtx, git)
 	if err != nil {
 		// Not the Standard's version's fault: the next pass plans it again.
@@ -428,7 +432,7 @@ func (u *standardUpdate) plan(ctx, gitCtx context.Context, standard *factoryv1be
 	}
 	if plan.NoLightCheck {
 		s.Update = stopped(factoryv1beta1.ReasonNoLightCheck)
-		u.condition(metav1.ConditionFalse, factoryv1beta1.ReasonNoLightCheck, noLightCheck(s, plan.Update))
+		u.condition(metav1.ConditionFalse, factoryv1beta1.ReasonNoLightCheck, noLightCheck(s, plan.Update, renders.Makefile))
 		log.Info("Held the change of a Unit's checks until its Makefile has a light check",
 			"standard", name, "from", from.String(), "to", to.String())
 		return
@@ -442,7 +446,7 @@ func (u *standardUpdate) plan(ctx, gitCtx context.Context, standard *factoryv1be
 		return
 	}
 
-	branch := model.StandardUpdateBranch(name, to)
+	branch := u.branch(model.StandardUpdateBranch(name, to))
 	author := ports.Signature{Name: scaffold.AuthorName, Email: scaffold.AuthorEmail, When: time.Now()}
 	commit, err := git.provider.PushBranch(gitCtx, repo, base, branch, plan.Files, plan.Removes,
 		scaffold.UpdateMessage(in, name, from, to, plan.Update), author)
@@ -493,19 +497,19 @@ func (u *standardUpdate) annotate(key, ref string) string {
 // noLightCheck says why CI can't change to run the full check only before a
 // release: the Makefile the update would leave has no check-light target,
 // and, when updates left the Makefile out, since which ref.
-func noLightCheck(s *factoryv1beta1.UnitStandardStatus, plan scaffold.Update) string {
+func noLightCheck(s *factoryv1beta1.UnitStandardStatus, plan scaffold.Update, makefile string) string {
 	why := "has no check-light target"
 	for _, b := range s.Behind {
-		if b.Path == model.LightCheckFile {
+		if b.Path == makefile {
 			why = fmt.Sprintf("was left out of the %s updates (at %s) and has no check-light target", s.Name, b.Ref)
 		}
 	}
-	if slices.Contains(plan.LeftOut, model.LightCheckFile) {
+	if slices.Contains(plan.LeftOut, makefile) {
 		why = fmt.Sprintf("is left out of this %s update and has no check-light target", s.Name)
 	}
 	return fmt.Sprintf("CI can't change to run the full check only before a release: the repository's %s %s, "+
 		"which %s on each change needs; CI keeps running the full check on every change until the %s has one",
-		model.LightCheckFile, why, model.CheckLightCommand, model.LightCheckFile)
+		makefile, why, model.CheckLightCommand, makefile)
 }
 
 // standardRenders renders a Standard's files for the Unit at the refs a
@@ -545,6 +549,7 @@ func (u *standardUpdate) renders(ctx, gitCtx context.Context, git *gitAccess,
 		return nil, err
 	}
 	in.FrameworkFiles = paths
+	in.StandardFiles = u.files
 	return &standardRenders{
 		fetch: func(ctx context.Context, ref string) (scaffold.Tree, error) {
 			return u.r.Git.FetchTemplate(ctx, standard.Spec.Template.URL, ref, standard.Spec.Template.Path, creds)
@@ -655,6 +660,7 @@ func (r *standardRenders) with(ctx context.Context, ref string, images model.CII
 	if err != nil {
 		return nil, &renderError{ref: ref, err: err}
 	}
+	tree = scaffold.PlaceStandard(in, tree)
 	r.trees[key] = tree
 	return tree, nil
 }
@@ -795,7 +801,7 @@ func (u *standardUpdate) take(ctx, gitCtx context.Context, standard *factoryv1be
 		upToDate()
 		return
 	}
-	branch := model.StandardTakeBranch(s.Name, s.Ref)
+	branch := u.branch(model.StandardTakeBranch(s.Name, s.Ref))
 	author := ports.Signature{Name: scaffold.AuthorName, Email: scaffold.AuthorEmail, When: time.Now()}
 	commit, err := git.provider.PushBranch(gitCtx, repo, base, branch, take.Files, take.Removes,
 		scaffold.TakeMessage(renders.in, s.Name, s.Ref, take), author)
@@ -862,9 +868,22 @@ func (u *standardUpdate) alreadyUpToDate(ctx context.Context, to model.StandardV
 		"to", to.String(), "leftOut", s.LeftOut)
 }
 
+// branch is the Unit's branch for an update: named after the Unit too when
+// other Units of its repository update files of their own (#659).
+func (u *standardUpdate) branch(name string) string {
+	if u.files == scaffold.StandardAsRendered {
+		return name
+	}
+	return unitBranch(u.unit, name)
+}
+
 // target is the version the Unit's Standard files are to be at: the
-// Standard's ref, with the Unit's effective checks.
+// Standard's ref, with the Unit's effective checks. CI's files are at the
+// root: a Unit that doesn't keep them can't change when CI runs the check.
 func (u *standardUpdate) target(standard *factoryv1beta1.Standard) model.StandardVersion {
+	if u.files == scaffold.StandardFolder {
+		return model.StandardVersion{Ref: standard.Spec.Template.Ref, Checks: recordedChecks(u.status)}
+	}
 	return model.StandardVersion{Ref: standard.Spec.Template.Ref,
 		Checks: model.EffectiveChecks(string(u.unit.Spec.Checks), standard.Spec.ChecksBeforeRelease)}
 }

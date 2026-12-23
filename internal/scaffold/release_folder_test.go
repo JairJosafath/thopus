@@ -80,6 +80,9 @@ func TestHostReleaseShipsAUnitInAFolder538(t *testing.T) {
 			for _, c := range []struct{ tag, make, dist, asks string }{
 				{"stand-in-demo/v0.1.0", "-C\nstand-in-demo\n-f\n<root>/Makefile\ndist\nVERSION=v0.1.0\n",
 					"stand-in-demo/dist", "/releases/tags/stand-in-demo%2Fv0.1.0"},
+				// #659: the Unit's folder has its Standard's Makefile.
+				{"orders/v0.1.0", "-C\norders\n-f\n<root>/orders/Makefile\ndist\nVERSION=v0.1.0\n",
+					"orders/dist", "/releases/tags/orders%2Fv0.1.0"},
 				{"v0.1.0", "dist\nVERSION=v0.1.0\n", "dist", "/releases/tags/v0.1.0"},
 			} {
 				t.Run(c.tag, func(t *testing.T) {
@@ -140,6 +143,7 @@ func runReleaseSteps(t *testing.T, steps map[string]string, tag, wantMake, dist,
 	if err := os.MkdirAll(filepath.Join(work, "stand-in-demo"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	write(t, filepath.Join(work, "orders"), "Makefile", "dist:\n")
 	env := append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "TAG="+tag, "TOKEN=t0k3n",
 		"API=https://host.test/api/repos/webshop/stand-in-demo")
 	for _, name := range []string{"make dist", "Attach dist/ to the release"} {

@@ -105,6 +105,10 @@ type Input struct {
 	// does, for a README to say. Empty when the Unit gives none.
 	Description string
 	Type        string
+	// StandardFiles says which of its Standard's files a Unit in a folder of
+	// a shared repository keeps, and where (#659). Empty for a Unit at its
+	// repository's root.
+	StandardFiles StandardFiles
 	// Framework, Standard, Compute and Deployment name the chosen catalog entries.
 	// Standard, Compute and Deployment are empty when the Unit doesn't pick one.
 	Framework  string
