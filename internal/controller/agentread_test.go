@@ -100,6 +100,15 @@ func agentCached(key client.ObjectKey, want func(*factoryv1beta1.Agent) bool) fu
 	}
 }
 
+// inCache is seen once the operator's cache has obj.
+func inCache(obj client.Object) func(context.Context) (bool, error) {
+	cached := obj.DeepCopyObject().(client.Object)
+	return func(ctx context.Context) (bool, error) {
+		err := managerClient.Get(ctx, client.ObjectKeyFromObject(obj), cached)
+		return err == nil, client.IgnoreNotFound(err)
+	}
+}
+
 // goneFromCache is seen once the operator's cache no longer has obj.
 func goneFromCache(obj client.Object) func(context.Context) (bool, error) {
 	return func(ctx context.Context) (bool, error) {
