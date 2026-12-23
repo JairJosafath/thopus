@@ -34,10 +34,10 @@ const (
 	installPage    = "docs/getting-started.md"
 )
 
-// quickstart is the script the pages are about. It is found by its name: a
-// path under hack/ that a Go test spells out must be in the table by which
-// make test picks packages of the operator's module (hack/check-readers.sh),
-// and this module's tests are not among them.
+// quickstart is the script the pages are about. It is found by its name: a Go
+// test that spells out the path of a script must be in the table by which make
+// test picks packages of the operator's module, and this module's tests are
+// not among them.
 func quickstart(t *testing.T, repo fs.FS) string {
 	t.Helper()
 	found, err := fs.Glob(repo, "*/quickstart.sh")
