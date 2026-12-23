@@ -1,0 +1,58 @@
+The docs site's checks (#693), run in a cloud session on 2026-12-23.
+
+$ cd docs/site && go run . check && go test -count=1 ./...
+next: 105 pages of the working tree, 0 problems
+ok github.com/JairJosafath/thopus/docs/site
+ok github.com/JairJosafath/thopus/docs/site/internal/commands
+ok github.com/JairJosafath/thopus/docs/site/internal/content
+ok github.com/JairJosafath/thopus/docs/site/internal/crawl
+ok github.com/JairJosafath/thopus/docs/site/internal/manifests
+ok github.com/JairJosafath/thopus/docs/site/internal/markdown
+ok github.com/JairJosafath/thopus/docs/site/internal/nav
+ok github.com/JairJosafath/thopus/docs/site/internal/prose
+ok github.com/JairJosafath/thopus/docs/site/internal/repo
+ok github.com/JairJosafath/thopus/docs/site/internal/settings
+ok github.com/JairJosafath/thopus/docs/site/internal/site
+ok github.com/JairJosafath/thopus/docs/site/internal/values
+ok github.com/JairJosafath/thopus/docs/site/internal/versions
+
+$ golangci-lint run --config ../../.golangci.yml
+0 issues.
+
+$ cd browser && npm test
+ok 1 - the vendored files are those of the packages
+    ok 1 - leads to the same page of each version
+    ok 2 - leads to a version's start when it lacks the page
+    ok 3 - works from the keyboard
+ok 2 - the version menu
+ok 3 - every version but the latest says so, and leads there
+ok 4 - search finds pages of its own version, guides first
+ok 5 - search puts the page a reader wants first
+ok 6 - a page can be copied as Markdown
+ok 7 - a lost address finds its page in the latest version
+ok 8 - diagrams are drawn, in light and dark
+ok 9 - no page is wider than a phone
+ok 10 - the keyboard reaches only what can be seen in the menu
+ok 11 - a touch screen shows the button that copies a command
+ok 12 - a phone's menu leads to every section
+ok 13 - axe finds nothing serious, in light and dark
+# pass 15
+# fail 0
+
+$ make check CHECK_STEPS="doc-links license-headers readers names ui-test test"
+(test needs the envtest binaries, which this session could not download: CI runs it)
+  doc-links           ran      2s; CONTRIBUTING.md changed, 
+  license-headers     ran      2s; api/v1beta1/problem_types
+  readers             ran      1s; docs/site/internal/comman
+  names               ran      1s; .github/ISSUE_TEMPLATE/co
+  ui-test             ran      47s; config/crd/bases/factory
+  test                FAILED   exit 2 after 1s; 42 of 55 pac
+
+$ go test ./api/... ./internal/model/... ... ./test/chart ./test/compat
+ok github.com/JairJosafath/thopus/internal/model
+ok github.com/JairJosafath/thopus/internal/modelfacts
+ok github.com/JairJosafath/thopus/internal/scaffold
+ok github.com/JairJosafath/thopus/internal/sessionclient
+ok github.com/JairJosafath/thopus/cmd/thopus-session
+ok github.com/JairJosafath/thopus/test/chart
+ok github.com/JairJosafath/thopus/test/compat
