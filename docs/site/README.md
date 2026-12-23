@@ -128,6 +128,28 @@ Register it in `main.go` and place it in the navigation with
 link to `dist/chart/values.yaml` then leads to the values' page on the site,
 and to the file on GitHub.
 
+The reference has two, and one kind of page that is committed:
+
+| Page | Made from | By |
+| --- | --- | --- |
+| Custom resources | `config/crd/bases`, with an example from `config/samples` | [internal/crds](internal/crds/crds.go), at each build |
+| Chart values | `dist/chart/values.yaml` and its comments | [internal/values](internal/values/values.go), at each build |
+| Commands | what each command prints for `-h` | [internal/commands](internal/commands/commands.go), when you run `go run . commands` |
+
+The commands' pages are in `docs/reference/commands`, because a build of the
+site doesn't build the operator. `go test ./...` fails when one is stale: run
+`go run . commands` and commit what changed. A tag from before they were
+committed has none.
+
+## Manifests in the guides
+
+A fenced block of YAML with an object of `factory.thopus.io`, or one that a
+shell command reads from `<<'EOF'`, is checked against the CRDs of the same
+checkout ([internal/manifests](internal/manifests/manifests.go)). A field that
+doesn't exist, a wrong type or a value outside its limits fails
+`go run . check`, with the line. CEL rules aren't checked: they take an API
+server.
+
 ## The browser test
 
 ```sh

@@ -40,7 +40,7 @@ params:
     enable: true
     type: flexsearch
     # More pages than fit on a screen, for search-rank.js to choose from.
-    flexsearch: {js: js/flexsearch.bundle.min.js, index: content, tokenize: forward, maxPageResults: 60, maxSectionResults: 5}
+    flexsearch: {js: js/flexsearch.bundle.min.js, index: content, tokenize: forward, maxPageResults: 100, maxSectionResults: 5}
   highlight: {copy: {enable: true, display: hover}}
 menu:
   main:

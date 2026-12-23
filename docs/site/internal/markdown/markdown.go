@@ -117,6 +117,30 @@ func withoutComments(segments []text.Segment, src []byte) (start int, shown stri
 	return 0, ""
 }
 
+// Code is a fenced block: its language, what is in it and the line that
+// starts on.
+type Code struct {
+	Line     int
+	Language string
+	Text     string
+}
+
+// CodeBlocks lists the fenced blocks of a text, those in a list too.
+func CodeBlocks(src []byte) []Code {
+	var blocks []Code
+	walk(parser.Parse(text.NewReader(src)), func(n ast.Node) {
+		block, ok := n.(*ast.FencedCodeBlock)
+		if !ok || block.Lines().Len() == 0 {
+			return
+		}
+		blocks = append(blocks, Code{
+			Line:     1 + bytes.Count(src[:block.Lines().At(0).Start], []byte("\n")),
+			Language: string(block.Language(src)), Text: string(block.Lines().Value(src)),
+		})
+	})
+	return blocks
+}
+
 // Anchors lists the ids that GitHub gives the headings of a Markdown file.
 func Anchors(src []byte) map[string]bool {
 	ids, seen := map[string]bool{}, map[string]int{}

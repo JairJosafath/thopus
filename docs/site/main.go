@@ -30,23 +30,32 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/JairJosafath/thopus/docs/site/internal/commands"
+	"github.com/JairJosafath/thopus/docs/site/internal/crds"
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
+	"github.com/JairJosafath/thopus/docs/site/internal/manifests"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
 	"github.com/JairJosafath/thopus/docs/site/internal/site"
+	"github.com/JairJosafath/thopus/docs/site/internal/values"
 	"github.com/JairJosafath/thopus/docs/site/internal/versions"
 )
 
 // generators make the pages that nobody writes by hand. A navigation file
 // gives each one its place.
-var generators = []generate.Generator{}
+var generators = []generate.Generator{crds.Generator{}, values.Generator{}}
+
+// checks look at every page of next.
+var checks = []generate.Check{manifests.Check}
 
 const usage = `The docs site of thopus.
 
   go run . serve    preview this checkout's docs, built again after an edit
   go run . check    build this checkout's docs, and fail on a broken link,
-                    a bad anchor, raw HTML, a diagram without a title or a
-                    guide without a place
+                    a bad anchor, raw HTML, a diagram without a title, a
+                    manifest that no schema takes or a guide without a place
   go run . build    build every published version, next and the root's files
+  go run . commands write docs/reference/commands from what each command
+                    prints for -h
 
 go run . COMMAND -h lists a command's flags.
 `
@@ -67,7 +76,8 @@ func run(args []string) error {
 		return errors.New("built without file names; run it with go run")
 	}
 	dir := filepath.Dir(self)
-	o := site.Options{Repo: filepath.Join(dir, "..", ".."), Dir: dir, Generators: generators, Log: os.Stderr}
+	o := site.Options{Repo: filepath.Join(dir, "..", ".."), Dir: dir,
+		Generators: generators, Checks: checks, Log: os.Stderr}
 
 	flags := flag.NewFlagSet(args[0], flag.ExitOnError)
 	switch args[0] {
@@ -78,6 +88,9 @@ func run(args []string) error {
 	case "check":
 		_ = flags.Parse(args[1:])
 		return check(o)
+	case "commands":
+		_ = flags.Parse(args[1:])
+		return commands.Write(o.Repo)
 	case "build":
 		flags.StringVar(&o.Out, "out", "public", "the folder to write; an earlier build in it is replaced")
 		flags.StringVar(&o.BaseURL, "base-url", "http://localhost:1313/thopus/", "the address of the site's root")
