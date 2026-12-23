@@ -1,9 +1,10 @@
 # Your first Problem: describe an app in plain words
 
 A **Problem** says what an app is for, in your words. A planner agent turns it
-into the app's parts, called **Units**, gives each a **Crew** of agents, and
-files their first issues. The Crews then build it. This page takes you from a
-running factory to an app of your own.
+into the app's parts, called [**Units**](../concepts/model.md#a-unit), gives
+each a [**Crew**](../concepts/crews.md) of agents, and files their first issues.
+The Crews then build it. This page takes you from a running factory to an app of
+your own.
 
 It takes about half an hour until the first agents start to build. It uses real
 models, so it spends from your Claude or Anthropic account.
@@ -85,6 +86,9 @@ spec:
 EOF
 ```
 
+Every field is in the reference:
+[Problem](../../config/crd/bases/factory.thopus.io_problems.yaml).
+
 ### 4. Read the plan
 
 The planner takes 10 to 30 minutes. This waits for it, then prints what it
@@ -135,9 +139,9 @@ Unit keeps the place it got:
 kubectl -n webshop patch project webshop --type merge -p '{"spec":{"layout":"multirepo"}}'
 ```
 
-A factory older than v0.33.0 can't be upgraded across that release. [Upgrades,
-access and backups](operations.md) says how to bring its repositories to a new
-one.
+A factory older than v0.33.0 can't be upgraded across that release. [Cross an API
+break](../install/upgrade.md#cross-an-api-break) says how to bring its
+repositories to a new one.
 
 ## Release a Problem's app
 

@@ -14,8 +14,6 @@ steps, and how to see that it worked.
 | Watch the factory's numbers and get alerts | [Monitoring](../monitoring.md) |
 | Take it off the cluster | [Uninstall](../install/uninstall.md) |
 
-The sections below are where older links and messages of the scripts lead to.
-
 ## Upgrading
 
 Back up, upgrade with your settings file, and check. Running Tasks carry on.

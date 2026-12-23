@@ -10,10 +10,13 @@ commands name it and its project, `webshop`.
 
 ## Add the rules
 
-Put `approval` in the Crew's spec and apply it. This Crew merges documentation
-by itself and holds everything else for you:
+Put
+[`approval`](../../config/crd/bases/factory.thopus.io_crews.yaml#spec-approval)
+in the Crew's spec and apply it. This Crew merges documentation by itself and
+holds everything else for you:
 
-```yaml
+```bash
+kubectl -n webshop apply -f - <<'EOF'
 apiVersion: factory.thopus.io/v1beta1
 kind: Crew
 metadata:
@@ -26,15 +29,11 @@ spec:
     - paths: ["docs/", "*.md"]
       require: None              # documentation merges once CI passes
     - require: Person            # everything else waits for you
+EOF
 ```
 
-[config/samples/first-app/crew-approval.yaml](../../config/samples/first-app/crew-approval.yaml)
-is a longer example. In a clone of the release, this applies it in place of the
-Crew you have:
-
-```bash
-kubectl -n webshop apply -f config/samples/first-app/crew-approval.yaml
-```
+This replaces the whole Crew: `schedules` that you added before are removed.
+Keep both in one file.
 
 ## What a rule says
 
@@ -44,6 +43,9 @@ without rules) or `None` (CI alone; no reviewer runs). And it says what it is
 for:
 
 - `paths`: a file, a folder ending in `/`, or a pattern with `*` (`*.md`).
+  Paths start at the root of the repository. When the Unit is a folder of a
+  shared one, which is the default for a planned Problem, put its folder first:
+  `orders-api/migrations/`.
 - `labels`: the issue has one of these labels.
 - `changedLinesOver`: the pull request adds and deletes more lines than this.
 
@@ -67,9 +69,10 @@ approval rule 2 (every change) asks for a person
 
 On the Git host, **approve** the pull request and the Crew merges it;
 **request changes** and the implementer gets another round with your words;
-close it and the Task ends. With a Chat, the change has a thread in its
-`reviews` room: say `approve` there, or `changes: <what to change>`. While it
-waits it holds nothing up: the Crew goes on with the next issue.
+close it and the Task ends. With a Chat ([Matrix](../guides/matrix.md) or
+[Slack](../chat-slack.md)), the change has a thread in its `reviews` room: say
+`approve` there, or `changes: <what to change>`. While it waits it holds nothing
+up: the Crew goes on with the next issue.
 
 ## Widen as you gain trust
 
@@ -93,6 +96,10 @@ put on an issue whose change, done wrong, would be costly or hard to undo (a
 data migration, who may sign in, money), and you can put it on any issue
 yourself. It does nothing until a rule names it.
 
+[crew-approval.yaml](../../config/samples/first-app/crew-approval.yaml) is a Crew
+of this looser kind: it merges ordinary code on the reviewer's word and holds
+dependency changes, `risk/high` and changes over 400 lines.
+
 ## When the reviewer asks for you
 
 The reviewer can ask for you too. When it approves a change that no rule
@@ -106,3 +113,9 @@ merges on its reviewer's word.
 Changing the rules takes effect at once, also for changes under way: take a
 rule away and what waited for it merges. Specs have their own setting,
 `specApproval`, and a Standard change is always reviewed.
+
+## What next
+
+- [Who approves](../concepts/crews.md#who-approves)
+- [Give a Crew work on a timer](schedules.md)
+- [Release an app](releases.md)

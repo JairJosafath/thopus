@@ -14,6 +14,9 @@ Your own agent uses its own account, as always.
 
 - **Docker**, installed and running.
 - **Linux, macOS or Windows with WSL.**
+- **An Intel or AMD (`amd64`) processor.** thopus's images are for it only.
+  Nobody has shown that they run on an Apple silicon Mac or another ARM
+  machine.
 - **About 4 CPUs and 8 GiB of memory free.**
 - **A new, empty folder.** Start your agent there. Don't start it in a clone of
   thopus: the clone tells agents never to touch a cluster, and yours would be
@@ -67,8 +70,9 @@ Nothing has changed on your machine yet, apart from the downloaded
 instructions. Say yes, or say what you want different.
 
 By default it makes a cluster of its own on this machine. To install on a
-Kubernetes cluster that you own instead, say so. It then asks which one, and
-asks again before it changes it.
+Kubernetes cluster that you own instead, say so ([what it
+needs](../install/requirements.md)). It then asks which one, and asks again
+before it changes it.
 
 ## 3. Wait for the proof
 
@@ -126,6 +130,8 @@ bash quickstart.sh --down
 If the agent chose other names, use the command it gave you: this one deletes
 the cluster `thopus-quickstart`. It deletes everything the factory made in it
 too, without asking. The downloaded tools stay in `~/.thopus` until you delete that folder.
+
+On a cluster that you own, follow [Uninstall](../install/uninstall.md) instead.
 
 ## What next
 

@@ -11,7 +11,7 @@ a GitHub repository, a GitLab project, a Kubernetes cluster or an AWS account.
 - `tagReleases: true` on the Crew. It then tags a release, a milestone titled
   `vMAJOR.MINOR.PATCH` with a due date, once the milestone's issues are
   merged. The apps of a Problem release as
-  [Problems](problems.md#release-a-problems-app) says.
+  [Release an app](releases.md) says.
 - A Deployment on the Unit, such as `gitea-release`. Its workflow builds the
   files when the tag comes. A Unit scaffolded without one never ships.
 - An account at the place you ship to, and a credential for it.
@@ -25,9 +25,12 @@ a GitHub repository, a GitLab project, a Kubernetes cluster or an AWS account.
 
 ## Ship each release to its targets
 
-A Unit names the places its releases ship to in `spec.deploy`, in
-order; each is a DeployTarget, a place with its own credential and tier.
-`orders-cli` in [story.yaml](../../config/samples/first-app/story.yaml) names
+A Unit names the places its releases ship to in
+[`spec.deploy`](../../config/crd/bases/factory.thopus.io_units.yaml#spec-deploy),
+in order; each is a
+[DeployTarget](../../config/crd/bases/factory.thopus.io_deploytargets.yaml), a
+place with its own credential and tier. `orders-cli` in
+[story.yaml](../../config/samples/first-app/story.yaml) names
 `orders-cli-releases`, a GitHub repository whose releases are the deploys:
 
 1. **The token.** On GitHub, *Settings → Developer settings → Fine-grained
@@ -98,7 +101,7 @@ expires every hour and is revoked by uninstalling it. On GitHub, *Settings
 → Developer settings → GitHub Apps → New GitHub App* (an organisation's
 own settings for one it owns): no webhook; *Repository permissions:
 Contents: Read and write*, plus *Issues: Read and write* if a Problem takes
-requests from the repository ([Take requests from its GitHub issues](problems.md#take-requests-from-its-github-issues)).
+requests from the repository ([Take requests from GitHub issues](requests.md)).
 Generate a private key, then *Install App* on the one repository. The App's
 page shows its *App ID*; the installation's URL ends in its *installation
 ID*. The Secret holds the three instead of `token`:
@@ -123,7 +126,17 @@ repository, tagged, and makes the GitHub release of that commit; with a
 Unit's, or an `operator`'s with `gitea-release`). The
 overlay [config/samples/webshop-github](../../config/samples/webshop-github/)
 publishes the webshop's `orders-api` that way, after it ships to the Argo
-CD in the cluster:
+CD in the cluster. `orders-api` needs a Crew with `tagReleases: true` for that.
+
+> [!IMPORTANT]
+> On the chart's Gitea, the release job that builds the image waits until you
+> register a runner with the label `image` for the project's organization
+> ([What you need](../install/requirements.md#the-cluster)).
+
+Source goes out only with a license and a README at its root, and with no
+secret in it. Set `spec.license` (such as `MIT`) on the Project or the Unit
+before the Unit is scaffolded; for one that is scaffolded already, commit a
+`LICENSE` file to its repository.
 
 1. **The repository and Secret.** Make the repository on GitHub, then the
    Secret `webshop-github` with the key `token` (a fine-grained token for
@@ -178,11 +191,17 @@ each entry's image.
 
 ## Deploy to a cluster with Argo CD
 
+> [!IMPORTANT]
+> On the chart's Gitea, the release job that builds the image waits until you
+> register a runner with the label `image` for the project's organization
+> ([What you need](../install/requirements.md#the-cluster)).
+
 A Unit built with the `k8s-manifests` Deployment (a `service`, `worker`,
 `static-site` or `job`) ships to a Kubernetes cluster through Argo CD. The
 webshop's four services in [story.yaml](../../config/samples/webshop/story.yaml)
 name `kind-cluster`, an `argoCD` DeployTarget that deploys into the cluster
-the factory runs on:
+the factory runs on. A Unit is released when it has a Crew with
+`tagReleases: true`, and these four come without one:
 
 1. **Argo CD.** The factory never installs it. Its core install (no API
    server, UI or dex) is enough:
@@ -197,7 +216,8 @@ the factory runs on:
    defaults) and the destination namespace `webshop-apps`; the webshop's
    kustomization applies it. It needs no Secret: the operator writes
    Applications with its own ServiceAccount, and `Ready` says whether Argo
-   CD and the project are there.
+   CD and the project are there. On the chart's Gitea, set its
+   `argoCD.imageRegistry` too, as told below.
 3. **The entry.** Each Unit names the target in `spec.deploy`, as
    above. A Unit whose Deployment is not `k8s-manifests` (a `cli`, an
    `operator`) gets `Incompatible`.
@@ -220,15 +240,12 @@ a sync Argo CD gives up on is `Failed` with reason `SyncFailed` and Argo CD's
 message. Nothing is written to the repository at deploy; a rollback pins
 `version` in the entry.
 
-The cluster's nodes pull the image from the registry the Unit's Git
-provider serves. In the Kind test rig that is the Gitea in the
-cluster, which the node can't resolve by its Service name, so `make cluster`
-maps it for containerd (`hack/kind.sh registry-hosts`) to the Service's fixed
-ClusterIP, over plain HTTP. That is the test rig's shortcut: a real
-cluster pulls from a registry with a real name and TLS, which the chart's
-Gitea gets from `gitea.externalURL` ([Gitea outside the
-cluster](operations.md#gitea-outside-the-cluster)), and the organization is public, so the
-pull and the clone need no credential.
+The cluster's nodes pull the image, and they can't resolve the name Gitea has
+inside the cluster. Give Gitea an address and name its host in the target's
+`argoCD.imageRegistry`, with a login in the target's Secret. The operator then
+copies each release's image there. [Deploy to this cluster from Gitea's
+registry](../operate/gitea.md#deploy-to-this-cluster-from-giteas-registry) has
+the fields.
 
 ## What an app promises: operations
 
@@ -292,7 +309,9 @@ it, so it can't know whether the file there is one it can render again.
 
 > [!WARNING]
 > This is the older way, and it is deprecated: a DeployTarget, as above, does
-> the same and more. It keeps working in `v1beta1`.
+> the same and more. It keeps working in `v1beta1`. For the apps of a Problem,
+> `spec.releases` is still the way, and it sets this field for you
+> ([Release an app](releases.md)).
 > [design.md](../design.md#publishing-a-release) says how to move over, and the
 > Crew's page in the UI links it.
 
@@ -335,6 +354,11 @@ repository several apps publish to (each with its own `tagPrefix`) says whose
 each release is. GitHub's Latest goes to the release published last; set
 `latest: false` on every app but the one people install, and only its
 releases take Latest.
+
+Source goes out only with a license and a README at its root, and with no
+secret in it. Set `spec.license` (such as `MIT`) on the Project or the Unit
+before the Unit is scaffolded; for one that is scaffolded already, commit a
+`LICENSE` file to its repository.
 
 **The source.** With `source`, each release also puts the app's source, as of
 its tag, into that folder of the repository: everything the Unit's
@@ -393,9 +417,15 @@ says what to fix:
 | `FolderOverlaps` | Another Crew publishes source to the same repository in this folder, or one inside or around it; the message names it. Both wait until one moves. |
 | `SourceTooLarge` | A file of the source is over GitHub's 100 MiB; take it out of the repository, or mark it `export-ignore` in `.gitattributes`. |
 | `BranchProtected` | GitHub refused the source commit on the protected default branch: let the token's user push to it, or drop the protection. |
+| `LicenseMissing` | Commit a `LICENSE` file at the root of the app. |
+| `ReadmeMissing` | Commit a `README.md` at the root of the app. |
+| `SecretFound` | The message names the file and line. Take the secret out and replace it. If it is a false alarm, mark the line with `thopus:allow-secret`. |
 | `GitHubError` | GitHub failed, rate-limited, or couldn't be reached; it is tried again. |
+
+For a DeployTarget, `LicenseMissing`, `ReadmeMissing` and `SecretFound` are tried
+again only with a new release.
 
 ## What next
 
 - [Alerts from your apps](../alerts.md) turn what goes wrong into issues.
-- [How often a Problem's apps release](problems.md#how-often-a-problems-apps-release)
+- [How often a Problem's apps release](releases.md#how-often-it-releases)

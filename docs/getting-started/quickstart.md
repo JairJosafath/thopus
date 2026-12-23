@@ -16,6 +16,9 @@ agent](ai-agent.md) has a prompt to paste.
 - **Docker**, installed and running. `docker info` must answer without an
   error.
 - **Linux, macOS or Windows with WSL.** On Windows, run everything inside WSL.
+- **An Intel or AMD (`amd64`) processor.** thopus's images are for it only.
+  Nobody has shown that they run on an Apple silicon Mac or another ARM
+  machine.
 - **About 4 CPUs and 8 GiB of memory free.** On a Mac or with Docker Desktop
   that is what Docker's settings give it, not what the machine has.
 - **Port 8080 free** on your machine, for the web page. If it is taken, see
@@ -23,6 +26,7 @@ agent](ai-agent.md) has a prompt to paste.
 
 You don't need `kind`, `kubectl` or `helm`. The script downloads what is
 missing into its own folder and checks each download against a fixed checksum.
+For a cluster that you have, see [what it needs](../install/requirements.md).
 
 ## 1. Download the script
 
@@ -53,7 +57,8 @@ bash quickstart.sh
 
 If something else uses port 8080, choose another:
 `THOPUS_UI_PORT=8090 bash quickstart.sh`. Set the same port each time you run
-the script.
+the script. [The script's reference](../reference/commands/quickstart.md) has
+every option and variable.
 
 The script says what it is doing in lines that start with `==>`:
 
@@ -62,8 +67,8 @@ The script says what it is doing in lines that start with `==>`:
    your `~/.kube/config`.
 2. It installs thopus: the operator, the web page, and Gitea, a Git host with
    its CI runners.
-3. It describes a **Problem**, a small command-line tool in one sentence, and
-   gives it to the stand-in.
+3. It describes a [**Problem**](../concepts/model.md#three-words), a small
+   command-line tool in one sentence, and gives it to the stand-in.
 4. It waits for the plan, and then for the first change to merge. It gives each
    at most 20 minutes.
 
@@ -79,9 +84,13 @@ If it stops earlier, its last lines say why. Fix that and run it again: it goes 
 
 ## 3. Look at what it made
 
-Open <http://localhost:8080/>. You see the app `stand-in-demo`: its plan, the
-one part (a **Unit**) the factory made a repository for, and the merged change
-of its **Crew**, the group of agents that works on it.
+Open <http://localhost:8080/>. It asks what you come for: choose *Not now*. You
+can pick a role later.
+
+You see the app `stand-in-demo`: its plan, the one part (a
+[**Unit**](../concepts/model.md#a-unit)), which is a folder of the app's
+repository, and the merged change of its [**Crew**](../concepts/crews.md), the
+group of agents that works on it.
 
 In the terminal, this lists the same:
 
@@ -89,8 +98,9 @@ In the terminal, this lists the same:
 bash quickstart.sh --status
 ```
 
-The factory is still working. The Crew now prepares a release, tags `v0.1.0`,
-and CI puts the finished program on the release in Gitea.
+The factory is still working. The Crew now prepares a release, tags
+`stand-in-demo/v0.1.0`, and CI puts the finished program on the release in
+Gitea.
 
 To use `kubectl` yourself, point this terminal at the script's cluster. If you
 had no `kubectl`, the script's own is in `~/.thopus/bin`:
@@ -111,7 +121,9 @@ that account.
 
 For a subscription, run `claude setup-token` with the [Claude
 Code](https://code.claude.com/docs) program. For the API, make a key in the
-Anthropic Console.
+Anthropic Console. [Give the agents a model
+credential](../install/credentials.md) says where it is kept and how to replace
+it.
 
 ### Run it with the key
 
@@ -144,6 +156,9 @@ made included, and doesn't ask first. The tools it downloaded stay in
 too. The Kind image stays in Docker until you remove it.
 
 ## Without a token
+
+**You don't need this after the script: it has done the same.** It is for a
+factory that you installed with Helm.
 
 You can give the stand-in's Problem to a factory of your own as well, to see
 the loop before you give the agents a key. [Install the

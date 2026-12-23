@@ -16,10 +16,19 @@ commands name the Problem `cel-lens`, its Unit `linter` and its project
    releases, add a prompt, such as "Release the CLI.". The next round turns
    releases on and files at least one issue for it: a release with no merged
    work is never made.
-2. **Say where they go**, for releases on GitHub as well. Make the token and
-   the Secret as in steps 1 and 2 of [Publish releases to
-   GitHub](deploys.md#publish-releases-to-github), in the Problem's namespace.
-   Then name the Unit in the Problem's `spec.releases`:
+2. **Say where they go**, for releases on GitHub as well. Make the token as in
+   step 1 of [Ship each release to its
+   targets](deploys.md#ship-each-release-to-its-targets). Then store it in the
+   Problem's namespace, under the name used below:
+
+   ```bash
+   read -rsp 'GitHub token: ' GH_TOKEN; echo
+   kubectl -n cel-lens create secret generic cel-lens-github --from-literal=token="$GH_TOKEN"
+   unset GH_TOKEN
+   ```
+
+   Then name the Unit in the Problem's
+   [`spec.releases`](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-releases):
 
    ```yaml
    spec:
@@ -33,7 +42,13 @@ commands name the Problem `cel-lens`, its Unit `linter` and its project
        source: {path: linter}               # optional, as on a Crew; entries of one repository need folders apart
    ```
 
-   This sets the same with a command:
+   With `source`, the app's source goes out too. Source goes out only with a
+   license and a README at its root, and with no secret in it. Set
+   `spec.license` (such as `MIT`) on the Project or the Unit before the Unit is
+   scaffolded; for one that is scaffolded already, commit a `LICENSE` file to
+   its repository.
+
+   This sets the repository and the Secret with a command:
 
    ```bash
    kubectl -n cel-lens patch problem cel-lens --type merge -p \
@@ -42,11 +57,11 @@ commands name the Problem `cel-lens`, its Unit `linter` and its project
 
    An entry turns releases on for its Unit by itself, and sets the
    `publishReleases` of the Crew the Problem made for it at once, without
-   waiting for a round; the next round's planner sees it too and names the
-   Unit if the plan hasn't made it yet. Up to 10 entries, one per
-   Unit. With [the UI's actions](operations.md) on, *Settings* on the app's page
-   sets them too, under *Releases published to GitHub*. The Secret is always
-   yours to make.
+   waiting for a round; the next round's planner sees it too and names the Unit
+   if the plan hasn't made it yet. Up to 10 entries, one per Unit. With [the
+   UI's actions](../guides/ui.md#turn-on-more-actions) on, *Settings* on the
+   app's page sets them too, under *Releases published to GitHub*. The Secret is
+   always yours to make.
 
 ## Turn releases off
 
@@ -81,8 +96,9 @@ Agents keep starting and merging Tasks all day; only while the cut release's
 prepare issue runs does a Task ready to merge wait (`WaitingForRelease`), so
 the changelog holds all the tag carries.
 
-Choose your own in the Problem's `spec.releaseCadence`. The Problem sets it on
-the Crews it made:
+Choose your own in the Problem's
+[`spec.releaseCadence`](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-releasecadence).
+The Problem sets it on the Crews it made:
 
 ```yaml
 spec:

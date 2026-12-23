@@ -458,6 +458,15 @@ kubectl --context kind-thopus logs -n thopus-system deployment/thopus-controller
 make gitea-forward     # then open http://localhost:3000
 ```
 
+The webshop's Units deploy to the Argo CD of `make argocd`, in the same
+cluster. The nodes pull their images from the Gitea in the cluster, which a node
+can't resolve by its Service name, so `make cluster` maps it for containerd
+(`hack/kind.sh registry-hosts`) to the Service's fixed ClusterIP, over plain
+HTTP. The organization is public, so the pull and the clone need no credential.
+That is the test cluster's shortcut: elsewhere the nodes pull from Gitea's
+address ([Deploy to this cluster from Gitea's
+registry](../operate/gitea.md#deploy-to-this-cluster-from-giteas-registry)).
+
 The Kind test environment installs with kustomize. Devices install the Helm
 chart in `dist/chart/` instead ([its README](../../dist/chart/README.md)).
 After a change under `config/` or `api/`, `make chart` regenerates it from the kustomize
@@ -506,7 +515,8 @@ check`).
 
 Lint, Tests, UI and Vulnerabilities run on pull requests to main and after a
 merge to main, each only when its paths change, or on demand; the jobs a pull
-request waits for are listed in `.github/required-checks`. No
+request waits for are listed in `.github/required-checks`. A change to the docs
+runs *Docs site* ([docs/site/README.md](../site/README.md)). No
 workflow starts a Kind cluster on its own: *Test Chart* and *E2E Tests* run
 only when a human dispatches them, and *Verify Release* when a human does or
 *Release* has published a minor. A pushed tag runs *Release*, which runs

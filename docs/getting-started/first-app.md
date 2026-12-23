@@ -58,7 +58,8 @@ describes the app:
 The Unit names its templates: Framework `go-cli` for the program's skeleton,
 Standard `go-standard` for the coding rules and checks, and Deployment
 `gitea-release` for how it ships. These and the two Agents came with the
-release.
+release. [The catalog](../concepts/model.md#the-catalog) says what each kind is
+for.
 
 Apply the files and wait until the Unit has its repository:
 
@@ -126,8 +127,8 @@ It prints the issue's number and address.
 Within a minute the Crew's phase turns `Working` and it starts a Task,
 `orders-cli-1`, named after the issue. Then:
 
-1. The implementer writes the code in a sandbox of its own, pushes a branch and
-   opens a pull request.
+1. The implementer writes the code in a sandbox of its own and pushes a branch.
+   The operator opens the pull request.
 2. CI runs `make check`.
 3. The reviewer approves, or asks for changes and the implementer gets another
    round.
@@ -159,7 +160,7 @@ without you](approvals.md) says how, with rules by file, label or size.
 - [Give a Crew work on a timer](schedules.md), such as weekly dependency
   updates.
 - [When CI runs the full check](checks.md)
-- [Harnesses, models and machines](agents.md): other agents and models. To send
-  only some issues to another Agent, by their label, see
-  `kubectl explain crew.spec.routes`.
+- [Choose models and providers](../guides/models.md): other agents and models. To
+  send only some issues to another Agent, by their label, see [Send some issues
+  to another Agent](../guides/models.md#send-some-issues-to-another-agent).
 - [Releases and deploys](deploys.md)

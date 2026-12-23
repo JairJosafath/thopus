@@ -20,7 +20,8 @@ project `cel-lens`; put yours in their place.
    Read*. No new Secret: the entry's is used. For a GitHub App, give the App
    *Issues: Read and write* (and *Members: Read* for `teams`) and accept the
    new permissions on its installation.
-2. **Turn it on** in the entry:
+2. **Turn it on** in the entry ([every
+   field](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-releases-requests)):
 
    ```yaml
    spec:
@@ -35,8 +36,8 @@ project `cel-lens`; put yours in their place.
          teams: [your-org/maintainers]   # optional: org/slug
    ```
 
-   With [the UI's actions](operations.md) on, *Settings* on the app's page sets
-   the same.
+   With [the UI's actions](../guides/ui.md#turn-on-more-actions) on,
+   *Settings* on the app's page sets the same.
 
    `authors` or `teams` must name someone unless `mode` is `Off`, and only
    one entry per repository may take requests.

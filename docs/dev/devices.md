@@ -548,8 +548,8 @@ hack/gh-runner/gh-runner.sh install         # the keeper: starts the ones that a
   *Secrets* (`make secrets-scan`, gitleaks over every ref's whole history
   from a full clone) runs on every pull request and push to main, with no
   path filter (#52).
-  Each job a pull request runs has a distinct `name:` (*Tests*, *Lint*,
-  *Shell tests*, *UI*, *Vulnerabilities*, *Secrets*), listed in `.github/required-checks`
+  Each job a pull request runs has a distinct `name:` (such as *Tests*,
+  *Lint*, *UI*, *Secrets* and *Docs site*), listed in `.github/required-checks`
   as `<workflow file> <job name>`: the checks `land` waits for and a main
   ruleset can require. A pull request whose changes miss a workflow's paths
   gets no run of it. On a pull request, the `concurrency` group is one per

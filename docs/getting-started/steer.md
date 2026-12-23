@@ -10,8 +10,9 @@ first Problem](problems.md), in project `webshop`.
 ## Ask for a change
 
 Write a prompt on the app's page in the UI, such as "Show the delivery cost
-before checkout.". With `kubectl`, add it to `spec.prompts`. The first one makes
-the list:
+before checkout.". With `kubectl`, add it to
+[`spec.prompts`](../../config/crd/bases/factory.thopus.io_problems.yaml#spec-prompts).
+The first one makes the list:
 
 ```bash
 kubectl -n webshop patch problem meal-planner --type merge \

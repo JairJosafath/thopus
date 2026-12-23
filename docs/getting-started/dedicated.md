@@ -78,10 +78,10 @@ Any other value of [the chart](../../dist/chart/values.yaml) goes in the
 same file, such as `gitea.database` for a database server of your own, or
 `goCache.storageClass` for a `ReadWriteMany` class.
 
-**A Git host other than the chart's Gitea**, such as GitHub: set
+**A Git host other than the chart's Gitea**, such as GitHub or GitLab: set
 `gitea.enabled: false` and the GitProviders in `gitProviders`
-([github.md](../github.md)), and give your own `requiredValues`, the
-profile's list without its `gitea.` entries:
+([GitHub](../github.md), [GitLab](../guides/gitlab.md)), and give your own
+`requiredValues`, the profile's list without its `gitea.` entries:
 
 ```yaml
 gitea:
@@ -148,8 +148,9 @@ run again; a second run with the same file changes nothing:
    agents' key `claude-credentials` unless the UI takes it
    (`ui.credentials`), Gitea's database password, pull secrets, and each
    GitProvider's Secret.
-5. **Agent Sandbox**, the guide's pinned version with its patch, once: an
-   annotation on its namespace says which version the script applied.
+5. **Agent Sandbox**, the version and patch of [Install with
+   Helm](../getting-started.md#1-install-the-factory), once: an annotation on its
+   namespace says which version the script applied.
 6. **The release:** `helm upgrade --install` with the profile, then your
    file, and `--wait`. Never `--reuse-values`: your file in Git is what the
    install is.
@@ -185,9 +186,9 @@ deploy/dedicated/install.sh -f deploy/dedicated/customer.example.yaml --dry-run
 `THOPUS_NAMESPACE` changes the release's namespace and `THOPUS_REGISTRY`
 where the chart comes from; `--help` lists the rest.
 
-**By hand**, the same install is the guide's
-[section 1](../getting-started.md#1-install-the-factory) for Agent Sandbox and
-the namespaces, the Secrets above, then the release with the profile first:
+**By hand**, the same install is section 1 of [Install with
+Helm](../getting-started.md#1-install-the-factory) for Agent Sandbox and the
+namespaces, the Secrets above, then the release with the profile first:
 
 ```bash
 helm upgrade --install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
@@ -204,10 +205,12 @@ helm template thopus dist/chart -n thopus-system \
 
 ## Upgrading
 
-An upgrade is the install's command with the new release, after a backup:
+An upgrade is the install's command with the new release, after a backup. Set
+`VERSION` to the new release, as in [Know your two
+versions](../install/upgrade.md#know-your-two-versions):
 
 ```bash
-git checkout "v$VERSION"
+git fetch --tags && git checkout "v$VERSION"
 deploy/dedicated/backup.sh --to "backups/before-$VERSION"
 deploy/dedicated/install.sh -f customer.yaml --version "$VERSION"
 ```

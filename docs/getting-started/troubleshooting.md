@@ -66,7 +66,7 @@ The factory says in its own objects what it waits for.
 | --- | --- |
 | It doesn't become `Ready` | `kubectl -n webshop describe unit orders-cli`: the message says which template or GitProvider is missing. |
 | It is `Failed` | A failed Unit doesn't heal by itself. Fix what the message says and retry: `kubectl -n webshop annotate unit orders-cli factory.thopus.io/retry=$(date +%s) --overwrite`, or **Retry** in the UI when its actions are on. |
-| It asks for test environments that the project lacks | Add the TestEnvironments, or take them off its Standard or Framework ([Agents](agents.md)). |
+| It asks for test environments that the project lacks | Add the TestEnvironments, or take them off its Standard or Framework ([Test environments](../guides/test-environments.md#add-an-environment-of-your-own)). |
 
 ### An issue that nobody takes
 
@@ -126,6 +126,16 @@ Some pages keep a table of their own next to what they set up:
 
 - [Publish releases to GitHub](deploys.md#publish-releases-to-github);
 - [Ship each release to its targets](deploys.md#ship-each-release-to-its-targets);
-- [When a node goes away](../operate/node-loss.md).
+- [When a node goes away](../operate/node-loss.md);
+- [Choose models and providers](../guides/models.md#see-that-it-worked);
+- [Test environments](../guides/test-environments.md#see-that-it-worked);
+- [GitLab](../guides/gitlab.md#when-it-doesnt-work);
+- [Deploy to AWS](../guides/aws.md#see-that-it-worked);
+- chat on [Matrix](../guides/matrix.md#see-that-it-worked) and
+  [Slack](../chat-slack.md#when-it-isnt-ready);
+- requests from [GitHub issues](requests.md#see-how-far-each-got),
+  [Linear](../requests-linear.md#when-requests-cant-be-read) and
+  [Jira](../requests-jira.md#when-requests-cant-be-read);
+- [Alerts from a running app](../alerts.md).
 
 Not here? [Get help](../help/support.md).

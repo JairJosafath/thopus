@@ -1,6 +1,6 @@
 # Instructions for the agent that sets up thopus
 
-A person asked you, an AI agent, to set up thopus for them. Read this whole
+A person asked you to set up thopus for them. Read this whole
 page before you run anything. It installs one release:
 
 ```bash
@@ -18,7 +18,7 @@ Commands are for bash. If your shell forgets variables or its folder, write
    delete anything. One yes covers only what you showed.
 3. **Keys are not yours.** Never ask for, look for, use, repeat or store a
    token, key or password, or print a Secret's value. If the person pastes one,
-   don't use it: advise them to revoke it, since it is now in this chat.
+   don't use it: advise them to revoke it.
 4. **Leave their setup alone.** Don't change their `~/.kube/config` or current
    context. No `sudo`, no installs and no Docker settings without asking.
 5. **Don't improvise.** If a step fails, stop, show the error and suggest one
@@ -48,13 +48,13 @@ bash -c '(exec 3<>/dev/tcp/localhost/8080) 2>/dev/null && echo "8080 taken" || e
 
 | What you find | What to do |
 | --- | --- |
-| Not Linux or macOS, or not amd64 or arm64 | Stop. On Windows, ask the person to start you inside WSL. |
-| No `docker`, or `docker info` fails | Stop. Say why: not installed, not running, no permission, or your own sandbox. |
+| Not Linux or macOS | Stop. On Windows, ask the person to start you inside WSL. |
+| `arm64` or `aarch64` | Say in the plan that the images are for amd64 only, and nobody has shown they run here. |
+| No `docker`, or `docker info` fails | Stop, and say why. |
 | Docker's address is `tcp://` or `ssh://` to another machine | Stop. The script can't reach a cluster there. |
 | `kind` before 0.23 or `helm` before 3.8 | Stop: the script would use it. None is fine: it downloads its own. |
-| Under 4 CPUs or 8 GiB in `docker info`, or less than 8 GiB free | Say in the plan that it may be slow or fail. |
-| Under 15 GB of disk free | Say in the plan that it may not fit. |
-| Port 8080 taken | Leave its owner alone. Check 8090 and up, and use a free one as `THOPUS_UI_PORT`. |
+| Under 4 CPUs or 8 GiB in `docker info`, 8 GiB of free memory or 15 GB of free disk | Say in the plan that it may be slow or fail. |
+| Port 8080 taken | Check 8090 and up, and use a free one as `THOPUS_UI_PORT`. |
 | A Kind cluster `thopus-quickstart`, or `~/.thopus/kubeconfig`, exists | If `quickstart.log` in your folder shows that you made it, go on at step 4. Else it is theirs: don't run the script on it. Ask: stop here, or make a second one (below). |
 
 A second setup has names of its own, such as `thopus-second` and
@@ -72,7 +72,7 @@ Say briefly:
   web page;
 - what you will download: a script, about 2.5 GB of images, and `kind`,
   `kubectl` and `helm` if they are missing;
-- where files go: this folder and `~/.thopus`. Nothing else of theirs changes;
+- where files go: this folder and `~/.thopus`;
 - that it needs no key and spends nothing, takes about 4 minutes to an hour,
   and that `bash quickstart.sh --down` removes it.
 
@@ -93,21 +93,20 @@ If it says that the file doesn't verify, stop:
 gh attestation verify quickstart.sh --repo JairJosafath/thopus
 ```
 
-Run it in the background. The variables keep it on the free stand-in, whatever
-the person's shell sets:
+Run it in the background. The variables keep it on the free stand-in:
 
 ```bash
 THOPUS_CLUSTER_NAME=thopus-quickstart THOPUS_HOME=~/.thopus THOPUS_UI_PORT=8080 nohup bash -c 'env -u THOPUS_MODEL_KEY -u GHCR_USER -u GHCR_TOKEN -u THOPUS_VERSION -u THOPUS_PROJECT -u THOPUS_REGISTRY bash quickstart.sh; echo "exit code $?"' >quickstart.log 2>&1 </dev/null &
 ```
 
-Look every minute or so, and report each new step:
+Report each new step:
 
 ```bash
 grep -E '^(==>|quickstart:|exit code)' quickstart.log
 ```
 
 It waits up to 15 minutes for the install, 20 for the plan and 20 for the first
-merge. Quiet is not failure: it has ended when `exit code` appears. If that is
+merge. It has ended when `exit code` appears. If that is
 missing and `pgrep -f 'quickstart[.]sh'` finds nothing, it was killed: ask, run
 `--down`, and start again. Never start a second one while the first runs.
 
@@ -145,7 +144,6 @@ Tell the person:
 - **Remove it:** `bash quickstart.sh --down` in that folder, with any names you
   set in front: without them it deletes `thopus-quickstart`. It deletes the
   cluster and every repository in it without asking.
-- **Page gone after a restart?** Run the script again, the same way.
 - **Read next:**
   <https://github.com/JairJosafath/thopus/blob/main/docs/getting-started/problems.md>
 
@@ -163,6 +161,8 @@ List the clusters, ask which one, and name it in every command, here as
 ```bash
 kubectl config get-contexts
 kubectl --context "$CONTEXT" version
+kubectl --context "$CONTEXT" get nodes -L kubernetes.io/arch
+kubectl --context "$CONTEXT" -n kube-system get pods
 kubectl --context "$CONTEXT" get storageclass
 kubectl --context "$CONTEXT" describe nodes | grep -EA8 '^Allocat(able|ed)'
 kubectl --context "$CONTEXT" auth can-i '*' '*' --all-namespaces
@@ -173,8 +173,11 @@ helm --kube-context "$CONTEXT" list --all-namespaces
 ```
 
 Go on only with Kubernetes 1.30 or later, `helm` 3.8 or later, a default
-StorageClass, about 4 CPUs and 8 GiB free, and a `yes` from `can-i`. If one of
-the namespaces, the CRD or thopus exists, stop and show it.
+StorageClass, amd64 nodes, about 4 CPUs and 8 GiB free, a `yes` from `can-i`,
+and a network plugin that enforces NetworkPolicies, such as Calico or Cilium. If
+you can't tell, ask. Without one the agents have no fence, and thopus doesn't
+notice: stop. If one of the namespaces, the CRD or thopus exists, stop and show
+it.
 
 Show the commands below with the context's name in them, and get a yes that
 names that cluster. Run them one by one, the last with `nohup` and a log. If one
@@ -185,26 +188,26 @@ kubectl --context "$CONTEXT" apply -f https://github.com/kubernetes-sigs/agent-s
 kubectl --context "$CONTEXT" -n agent-sandbox-system patch deployment agent-sandbox-controller --type=json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/args/0","value":"--leader-elect=false"}]'
 kubectl --context "$CONTEXT" create namespace thopus-system
 kubectl --context "$CONTEXT" create namespace gitea
-helm --kube-context "$CONTEXT" install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" -n thopus-system --wait --timeout 10m --set gitea.createNamespace=false --set 'gitea.projects={webshop}'
+helm --kube-context "$CONTEXT" install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" -n thopus-system --wait --timeout 10m --set gitea.createNamespace=false --set 'gitea.projects={webshop}' --set gitea.persistence.size=20Gi
 ```
 
 Prove it with the stand-in. Wait up to 20 minutes for the Problem to be
-`Planned`, and 20 more for a Task to be `Merged`:
+`Planned`, 20 more for a Task to be `Merged`:
 
 ```bash
 kubectl --context "$CONTEXT" apply -f "https://raw.githubusercontent.com/JairJosafath/thopus/v$VERSION/config/samples/problem/stand-in.yaml"
 kubectl --context "$CONTEXT" -n webshop get problems,tasks
 ```
 
-Check the pods as in step 5. Report as in step 6, with these differences:
+Check the pods as in step 5. Report as in step 6, but:
 
 - **Web page:** `kubectl --context "$CONTEXT" -n thopus-system port-forward svc/thopus-ui 8080:8080`
-- **Real agents:** the person follows "2. The agents' token" of
-  <https://github.com/JairJosafath/thopus/blob/main/docs/getting-started.md>
+- **Real agents:** the person follows
+  <https://github.com/JairJosafath/thopus/blob/main/docs/install/credentials.md>
   in their own terminal, with `--context`.
-- **Remove it,** each after a yes, and in this order, while thopus still runs:
+- **Remove it,** each after a yes, in this order, while thopus still runs:
   `delete problems --all` in namespace `webshop`; then that namespace, if its
   data may go (after the uninstall it can hang); then
   `helm --kube-context "$CONTEXT" uninstall thopus -n thopus-system`. This keeps
   the namespaces `gitea` (every repository) and `thopus-system` (any token), the
-  CRDs and Agent Sandbox. Ask about each before you delete it.
+  CRDs and Agent Sandbox. Ask before each.

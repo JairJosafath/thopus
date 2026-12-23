@@ -6,7 +6,7 @@ Problem grows to several Units that use each other.
 
 You need a factory with a model key, as for [Your first Problem](problems.md),
 and a clone of thopus at the release you run ([Install with
-Helm](../getting-started.md) makes one). Four Units use far more of your model
+Helm](../getting-started.md) makes one). This uses far more of your model
 account than the first Problem.
 
 ## What it is made of
@@ -25,9 +25,12 @@ Each Unit has the Deployment `k8s-manifests`, so its repository gets a
 Dockerfile and Kubernetes manifests.
 
 [problem.yaml](../../config/samples/webshop/problem.yaml) is the Problem
-`webshop`. It says in a customer's words what the shop does. Its planner
-reads the model above and never changes it, makes a Crew for each Unit and files
-their first issues.
+`webshop`. It says in a customer's words what the shop does. Its planner reads
+the model above and never changes it. It adds Units of its own beside those
+four, makes a Crew for each new one and files their first issues.
+
+The four hand-written Units get a repository and no Crew: to have agents build
+one, write a Crew for it, as in [Your first app](first-app.md).
 
 A Problem without an idea, such as `webshop-core`, only groups its Units. Its
 phase is `HandWritten`, and it has no planner and no repository.
@@ -56,8 +59,8 @@ kubectl -n webshop get problem webshop -o jsonpath='{range .status.choices[*]}- 
 kubectl -n webshop get thopus
 ```
 
-Each Unit's Crew then picks up its issues, as in [Your first
-app](first-app.md#5-watch-it-build).
+The Crew of each Unit that the planner added then picks up its issues, as in
+[Your first app](first-app.md#5-watch-it-build).
 
 ## Run what it builds
 
@@ -65,8 +68,15 @@ Nothing is deployed until you say where. Each Unit names the DeployTarget
 `kind-cluster`, an Argo CD in the factory's own cluster. With Argo CD
 installed, apply
 [deploytarget-argocd.yaml](../../config/samples/webshop/deploytarget-argocd.yaml),
-and each release ships there. [Releases and deploys](deploys.md) says what it
+and each release ships there. A Unit is released only when its Crew has
+`tagReleases: true`, so the four hand-written Units need a Crew for that too.
+[Releases and deploys](deploys.md) says what it
 needs. Until then the manifests stay in the repositories.
+
+> [!IMPORTANT]
+> On the chart's Gitea, the release job that builds the image waits until you
+> register a runner with the label `image` for the project's organization
+> ([What you need](../install/requirements.md#the-cluster)).
 
 ## Remove it
 

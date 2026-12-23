@@ -11,8 +11,10 @@ commands. On a fresh cluster, most of the time goes into pulling images.
 
 You need:
 
-- a Kubernetes 1.30 or later cluster of its own, with about 4 CPUs and 8 GiB of
-  memory free ([all requirements](install/requirements.md));
+- a Kubernetes 1.30 or later cluster of its own, with amd64 nodes, a network
+  plugin that enforces NetworkPolicies (without one there is no fence around the
+  agents), and about 4 CPUs and 8 GiB of memory free
+  ([all requirements](install/requirements.md));
 - `kubectl` and `helm` 3.8 or later, pointing at it, and `git`, `jq` and `curl`;
 - for the agents, a Claude subscription and the `claude` command, or an API key.
 
@@ -62,13 +64,16 @@ done
 ```
 
 **3. The release.** `gitea.projects` lists your projects. This one is called
-`webshop`, as in the next pages:
+`webshop`, as in the next pages. `gitea.persistence.size` is the volume for every
+repository, package, image and CI log. The default is 1 GiB, and many
+StorageClasses can't make a volume larger later.
 
 ```bash
 helm install thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
   -n thopus-system --wait --timeout 10m \
   --set gitea.createNamespace=false \
-  --set 'gitea.projects={webshop}'
+  --set 'gitea.projects={webshop}' \
+  --set gitea.persistence.size=20Gi
 ```
 
 **4. See that it worked.** Every pod is `Running`, except the seed's, which is
@@ -96,18 +101,22 @@ CPUs, [turn something down](install/requirements.md#the-cluster).
 
 - **A project** `webshop`: a namespace of that name, with an organization in
   Gitea, a token for it in Secret `gitea-credentials`, and CI runners of its own.
-- **A catalog** in it: Frameworks, Standards, Compute, Deployments and
-  Connectors that your software is made from, each at a fixed version of its
-  template. `kubectl -n webshop get c4catalog` lists them.
-- **Agents** in it: `planner`, `designer`, `implementer` and `reviewer`, which
-  need the credential of the next section, and `stand-in`, which follows a
-  script and needs none.
+- **A [catalog](concepts/model.md#the-catalog)** in it: Frameworks, Standards,
+  Compute, Deployments and Connectors that your software is made from, each at a
+  fixed version of its template. `kubectl -n webshop get c4catalog` lists them.
+- **[Agents](concepts/crews.md#three-words)** in it: `planner`, `designer`,
+  `implementer` and `reviewer`, which need the credential of the next section,
+  and `stand-in`, which follows a script and needs none.
 
 To leave the catalog or the Agents out, set `catalog.enabled` or
 `agents.enabled` to `false`. For a second project, add its name to
 `gitea.projects` and [apply the change](install/upgrade.md#change-a-setting).
 
 To take it all off again, see [Uninstall](install/uninstall.md).
+
+**See the whole loop, without a token.** Give the factory
+[the stand-in's Problem](getting-started/quickstart.md#without-a-token): three
+commands, from this clone.
 
 ## 2. The agents' token
 
@@ -116,33 +125,20 @@ The Agents need a Claude token or an Anthropic API key, stored once in Secret
 [Give the agents a model credential](install/credentials.md) has the commands,
 the check, and how to give one project its own.
 
-## The guide's pages
-
-This page is where every other one starts from:
-
-| Page | What it does |
-| --- | --- |
-| [Give the agents a model credential](install/credentials.md) | stores the token that real agents need |
-| [Quickstart](getting-started/quickstart.md) | the whole loop on the stand-in Agent, with no token |
-| [Your first app](getting-started/first-app.md) | an app and its Crew by hand, how much the factory merges on its own, and work on a timer |
-| [Problems](getting-started/problems.md) | an app from plain words, with the webshop as the example |
-| [Agents](getting-started/agents.md) | Codex instead of Claude Code, a model you host, and a browser, a GPU, a Mac or phones for tests |
-| [Releases and deploys](getting-started/deploys.md) | releases, and shipping each one to GitHub or Argo CD |
-| [A production install](getting-started/dedicated.md) | the chart for a team: TLS, sign-in, two operators, network storage |
-| [Operations](getting-started/operations.md) | upgrades, access, backups and nodes, a page for each |
-| [Troubleshooting](getting-started/troubleshooting.md) | what to check when something goes wrong |
-
 ## Next
 
-- [Your first app](getting-started/first-app.md), or
-  [an idea in plain words](getting-started/problems.md).
-- Your GitHub organization instead of the release's Gitea: [github.md](github.md).
-- A repository you already have: [adopt.md](adopt.md).
-- A project's chat on Matrix: [the chart's README](../dist/chart/README.md#chat).
-  On Slack: [chat-slack.md](chat-slack.md).
-- Requests from Linear or Jira: [requests-linear.md](requests-linear.md),
-  [requests-jira.md](requests-jira.md).
-- Alerts of your running apps as issues: [alerts.md](alerts.md).
-- All settings: [the chart's README](../dist/chart/README.md#values). How it
-  works inside: [design.md](design.md).
-- A problem with the release: [get help](help/support.md).
+- [Give the agents a model credential](install/credentials.md), if you haven't.
+- [Your first Problem](getting-started/problems.md): an app from plain words. Or
+  [your first app](getting-started/first-app.md): the same objects by hand.
+- What the words mean: [What thopus is](concepts/what-is-thopus.md).
+- [The web UI](guides/ui.md), and [the models the agents use](guides/models.md).
+- Your GitHub organization or GitLab group in place of the Gitea it installs:
+  [GitHub](github.md), [GitLab](guides/gitlab.md).
+- A repository you already have: [Adopt a repository](adopt.md).
+- A project's chat: [on Matrix](guides/matrix.md) or [on Slack](chat-slack.md).
+- Requests from [Linear](requests-linear.md) or [Jira](requests-jira.md), and
+  [alerts from your apps](alerts.md).
+- [Releases and deploys](getting-started/deploys.md): where a finished app goes.
+- Upgrades, sign-in and backups: [Operate the
+  factory](getting-started/operations.md).
+- All settings: [the chart's values](../dist/chart/values.yaml).

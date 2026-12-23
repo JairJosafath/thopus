@@ -9,7 +9,9 @@ commands name it and its project, `webshop`.
 
 ## Choose
 
-The Unit's `spec.checks` is one of:
+The Unit's
+[`spec.checks`](../../config/crd/bases/factory.thopus.io_units.yaml#spec-checks)
+is one of:
 
 - `EveryChange`, the default: every pull request and every push to `main` runs
   `make check`.
@@ -23,8 +25,8 @@ The Unit's `spec.checks` is one of:
 kubectl -n webshop patch unit orders-cli --type merge -p '{"spec":{"checks":"BeforeRelease"}}'
 ```
 
-With [the UI's actions](operations.md) on, the Unit's page sets it too, under
-*When CI runs the full check*.
+With [the UI's actions](../guides/ui.md#turn-on-more-actions) on, the Unit's
+page sets it too, under *When CI runs the full check*.
 
 ## When it takes effect
 
@@ -38,7 +40,9 @@ page says that the repository still runs the other mode.
 In a repository that several Units share, only the Unit at its root can change
 this. On a Unit in a folder, `ChecksApplied` stays `Pending`.
 
-It works only when the Unit's Standard can do it (`checksBeforeRelease: true`):
+It works only when the Unit's
+[Standard](../concepts/scaffolding.md#standards-keep-following) can do it
+(`checksBeforeRelease: true`):
 `go-standard`, `go-operator-standard`, `ts-standard` and `python-standard` can.
 With any other, CI keeps the full check on every change, and `ChecksApplied` is
 False, reason `StandardRunsFullChecks`.
@@ -85,3 +89,8 @@ hand-edited `.gitea/workflows/check.yaml`. No pull request opens; the
 Unit's `StandardUpdated` and `ChecksApplied` are False, reason
 `ChecksLeftOut`, naming the file, and CI keeps its mode until the Unit's
 checks or the Standard's `ref` change again.
+
+## What next
+
+- [Release an app](releases.md)
+- [Choose what merges without you](approvals.md)

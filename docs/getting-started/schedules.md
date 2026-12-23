@@ -9,8 +9,10 @@ commands name it and its project, `webshop`.
 
 ## Add a schedule
 
-Give the Crew `schedules`: each has a name, a five-field cron expression, a
-time zone and the goal in plain words:
+Give the Crew
+[`schedules`](../../config/crd/bases/factory.thopus.io_crews.yaml#spec-schedules):
+each has a name, a five-field cron expression, a time zone and the goal in plain
+words:
 
 ```yaml
 apiVersion: factory.thopus.io/v1beta1
@@ -30,13 +32,16 @@ spec:
         pull request. Say what you updated, and what you left and why.
 ```
 
-[config/samples/first-app/crew-schedule.yaml](../../config/samples/first-app/crew-schedule.yaml)
-is that Crew. In a clone of the release, this applies it in place of the one
-you have:
+This adds the schedule to the Crew you have:
 
 ```bash
-kubectl -n webshop apply -f config/samples/first-app/crew-schedule.yaml
+kubectl -n webshop patch crew orders-cli --type merge -p '{"spec":{"schedules":[{"name":"dependencies","cron":"0 6 * * 1","timeZone":"Europe/Amsterdam","goal":"Update the dependencies that have a new minor or patch version. One pull request. Say what you updated, and what you left and why."}]}}'
 ```
+
+The patch leaves the rest of the Crew as it is, but replaces its whole list of
+schedules: if it has some already, put them in the patch too. Applying [the
+sample](../../config/samples/first-app/crew-schedule.yaml) instead replaces the
+whole Crew, and removes `approval` rules that you added.
 
 ## What happens when it is due
 
@@ -54,17 +59,20 @@ look at.
 - **Nothing is made up for.** A new schedule waits for its next time, and
   after an outage one issue is filed, not one per time missed.
 - **Paused means paused.** A paused Crew files nothing.
-- **Run one now.** With [the UI's actions](operations.md) on, *Run now* beside
-  a schedule on the Crew's page files its issue at once. So does
+- **Run one now.** With [the UI's actions](../guides/ui.md#turn-on-more-actions)
+  on, *Run now* beside a schedule on the Crew's page files its issue at once. So
+  does
   `kubectl -n webshop annotate crew orders-cli factory.thopus.io/run-schedule=dependencies`.
-  While the schedule's last issue is open, or the Crew is paused, the run waits and the page says which.
+  While the schedule's last issue is open, or the Crew is paused, the run waits
+  and the page says which.
 - **Take one your Standard proposes.** A Standard can propose schedules
   (`spec.schedules`, such as its language's weekly dependency update). An
   install from the chart proposes `dependencies`, Mondays at 06:00 UTC, from
   `go-standard`, `go-operator-standard`, `ts-standard` and `python-standard`
   (`aws-standard` and `factory-self` propose none); a chart value changes the
   words or the day, or drops it. None runs by itself. The Crew's page lists the
-  ones the Crew doesn't have; with [the UI's actions](operations.md) on, type the time zone and
+  ones the Crew doesn't have; with [the UI's
+  actions](../guides/ui.md#turn-on-more-actions) on, type the time zone and
   press *Take*, and the Crew has it as its own, to change like any other. For a
   name the Crew already uses, the page shows where the Crew's schedule differs
   from the proposal.
@@ -78,3 +86,9 @@ look at.
 The fields are minute, hour, day of month, month and day of week (0 or 7
 is Sunday): numbers, ranges (`1-5`), steps (`*/15`) and lists (`8,17`).
 Names such as `MON` and macros such as `@daily` are refused.
+
+## What next
+
+- [Choose what merges without you](approvals.md), before a timer files work that
+  nobody watches.
+- [See what the install costs](../operate/cost.md)

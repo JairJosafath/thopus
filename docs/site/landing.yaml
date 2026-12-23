@@ -15,8 +15,8 @@ command: |
   bash quickstart.sh
 command_note: >-
   Starts a local cluster and takes one change through the whole loop, from a
-  plan to a merge, with a scripted stand-in for the agents. It needs Docker,
-  about 4 CPUs and 8 GiB of memory, and no account or model key.
+  plan to a merge, with a scripted stand-in for the agents. It needs Docker
+  on an amd64 machine, about 4 CPUs and 8 GiB of memory, and no account or model key.
   `bash quickstart.sh --down` removes it all.
 
 cards:
