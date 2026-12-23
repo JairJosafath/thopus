@@ -1,0 +1,167 @@
+name: Docs check
+
+# Checks the docs site (docs/site), a Go module of its own that make check
+# doesn't reach: a broken link or anchor in the docs, the program's tests, its
+# lint and its known vulnerabilities, and the built site in a browser. The
+# built site stays on the run for a week, to look at before a merge
+# (docs/site/README.md). It runs when what these read changes (#684), and
+# every Monday, so a new advisory shows up without a change:
+#   - the docs, and every Markdown file, as a guide may link to a heading of any;
+#   - the CRDs, the samples, the chart's values and go.mod, which the reference
+#     is made of and the guides' manifests are checked against (#679);
+#   - the commands' code and hack/quickstart.sh, as a test holds the committed
+#     pages of their help to what they print (#679). Without the code's own
+#     tests: a later pattern wins, so docs/** takes the site's back in.
+# A pull request that touches none of it gets no run, as with every required
+# check that has paths (.github/required-checks). Such a change can still take
+# away a file that a guide links to: Lint's doc-links finds that, and the paths
+# here have the linked files that start no Lint.
+on:
+  push:
+    branches: [main]
+    paths:
+      - cmd/**
+      - internal/**
+      - api/**
+      - features/**
+      - '!**/*_test.go'
+      - go.mod
+      - go.sum
+      - hack/quickstart.sh
+      - 'docs/**'
+      - '**/*.md'
+      - config/crd/bases/**
+      - config/samples/**
+      - dist/chart/values.yaml
+      - LICENSE
+      - deploy/dedicated/**
+      - .github/CODEOWNERS
+      - .github/required-checks
+      - .golangci.yml
+      - .custom-gcl.yml
+      - Makefile
+      - .github/workflows/docs-check.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - cmd/**
+      - internal/**
+      - api/**
+      - features/**
+      - '!**/*_test.go'
+      - go.mod
+      - go.sum
+      - hack/quickstart.sh
+      - 'docs/**'
+      - '**/*.md'
+      - config/crd/bases/**
+      - config/samples/**
+      - dist/chart/values.yaml
+      - LICENSE
+      - deploy/dedicated/**
+      - .github/CODEOWNERS
+      - .github/required-checks
+      - .golangci.yml
+      - .custom-gcl.yml
+      - Makefile
+      - .github/workflows/docs-check.yml
+  schedule:
+    - cron: '53 4 * * 1'
+  workflow_dispatch:
+
+# One group per branch or pull request: on main a running one finishes, so
+# main keeps getting a verdict; on a pull request a new push cancels the run
+# in progress (hack/check-workflows.sh, docs/dev/testenv.md).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  site:
+    permissions:
+      contents: read
+    name: Docs site
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: docs/site
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Every tag: the released versions are built from theirs.
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # The root module's: the tests build its commands too, and setup-go
+          # keeps Go from downloading a newer version than this one.
+          go-version-file: go.mod
+          # A self-hosted runner keeps its Go caches on a volume (make gh-runner).
+          cache: ${{ runner.environment == 'github-hosted' }}
+          cache-dependency-path: |
+            docs/site/go.sum
+            go.sum
+
+      - name: Check the docs
+        run: go run . check
+
+      # -count=1: Go doesn't see that a test read files outside this module,
+      # and would answer from the cache after a change to a command or a CRD.
+      - name: Test the program
+        run: go test -count=1 ./...
+
+      # The Makefile's versions of both tools, and the repository's rules.
+      - name: Lint the program
+        env:
+          LINT: ${{ runner.temp }}/golangci-lint
+        run: |
+          make -C ../.. golangci-lint GOLANGCI_LINT="$LINT"
+          "$LINT" run --config ../../.golangci.yml
+
+      - name: Check for known vulnerabilities
+        env:
+          VULNCHECK: ${{ runner.temp }}/govulncheck
+        run: |
+          make -C ../.. govulncheck GOVULNCHECK="$VULNCHECK"
+          "$VULNCHECK" ./...
+
+      # Main's theme goes on the released versions too, so a change is tried
+      # on every one of them. The address is that of the preview.
+      - name: Build every version
+        env:
+          SITE: ${{ runner.temp }}/site/thopus
+        run: go run . build -base-url http://localhost:8000/thopus/ -out "$SITE"
+
+      - name: Keep the site to look at
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-site
+          path: ${{ runner.temp }}/site
+          retention-days: 7
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          # A self-hosted runner keeps its npm cache on a volume (make gh-runner).
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          cache-dependency-path: docs/site/browser/package-lock.json
+
+      # As the UI's end-to-end tests do (ui.yml).
+      - name: Install the browser test
+        working-directory: docs/site/browser
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium-headless-shell
+
+      - name: Test the site in a browser
+        working-directory: docs/site/browser
+        env:
+          SITE: ${{ runner.temp }}/site/thopus
+        run: npm test

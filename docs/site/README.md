@@ -17,7 +17,17 @@ This serves the docs of your checkout, committed or not, on
 when a file changed. The first run compiles Hugo, which takes about a minute.
 You need Go and nothing else.
 
-Before you push, `go run . check` does what the check of a pull request does.
+Before you push, run `go run . check`: a pull request fails on what it finds.
+*Docs check* (`.github/workflows/docs-check.yml`) also tests this program, lints
+it, looks for known vulnerabilities and runs [the browser test](#the-browser-test).
+
+It keeps the whole site it built for a week, as `docs-site` on the run's page.
+To look at a pull request's docs, download that file and serve it:
+
+```sh
+unzip docs-site.zip -d docs-site
+python3 -m http.server --directory docs-site   # http://localhost:8000/thopus/
+```
 
 ## Add a page
 
@@ -118,6 +128,45 @@ The clone needs its tags: `git fetch --tags`.
 
 `landing.yaml` holds the words of the first page.
 
+## Publish
+
+GitHub Pages serves the site, and *Docs* (`.github/workflows/docs.yml`) puts it
+there. The owner turns that on once: **Settings**, **Pages**, **Source: GitHub
+Actions**. Then run *Docs* by hand, or wait for the next release. Until then
+each run builds the site, says that Pages is off and deploys nothing.
+
+Every run builds all versions again from main's newest commit and the
+published releases, and replaces the whole site. It runs:
+
+- when *Release* has succeeded, for the new version. A failed one starts no
+  build. If it failed after its GitHub release was made, that release counts as
+  published and the next run has its docs. A draft or a pre-release gets none;
+- on a push to main that changes the docs or what they are made of, for `next`;
+- by hand: **Actions**, **Docs**, **Run workflow** on `main`, or
+  `gh workflow run docs.yml`.
+
+Runs wait for each other, and each builds what is newest when its turn comes. A
+problem in main's docs fails the run, and the site stays as it was, without a
+new release's docs too, until main is fixed. If only **Deploy** failed, run
+*Docs* by hand: starting the failed job again deploys what that run built, which
+may be older than the site. Run *Docs* by hand too after a change of the site's
+domain, since every address in the pages has it.
+
+**A fix to an old version.** A change to the theme or to this program reaches
+every version with the next run. A guide's text is fixed at its tag: the fix is
+on `next` once it is merged, and on `latest` with the next release. The older
+minors keep what their last patch said.
+
+**Undo a bad deployment.** Fix or revert the change on main: the push publishes
+the site again. When that takes too long, open the last good run of *Docs* and
+start its **Deploy** job again, not all jobs: it deploys the site that run built,
+which GitHub keeps for 30 days. The next run replaces it, so fix main all the
+same.
+
+**Take a release's docs off.** Mark the release as a pre-release and run *Docs* by
+hand. Its minor then shows the patch before it, or goes when there is none. The
+quickstart's download follows GitHub's latest release, so that moves back too.
+
 ## Pages that a program makes
 
 A generator is a Go type with two methods, `Name` and `Pages`, that gets a
@@ -158,6 +207,10 @@ run `npm install`, and the browser test names the file to copy from
 `node_modules`. That test compares them byte for byte, and `go test ./...`
 does the same for Hextra with the module Go downloads, so a changed copy
 doesn't pass.
+
+Dependabot proposes updates every week, of Hugo and the test's packages as
+well. Its pull request for one of the last three stays red until you copy the
+file on its branch, and it doesn't see Hextra: look for a new version by hand.
 
 Their licences are in `static/licenses/` and go out with the site. Run the
 browser test after an update of the theme: the version menu
