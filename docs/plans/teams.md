@@ -1,10 +1,26 @@
 # Plan: Microsoft Teams, for requests and for chat
 
-The last rows of [docs/comparison.md](../comparison.md) that say "not yet"
+> **Decided against for now** (the owner, 2026-12-23). Teams waits until
+> Microsoft's way to connect without a public address, Teams' socket mode, is
+> out of preview.
+>
+> **Why.** The way in that Microsoft supports for production needs a public
+> HTTPS endpoint. It would be the first path from the internet into
+> `thopus-chat`, a process that acts as people.
+>
+> **What reopens it.** Socket mode leaving preview; Microsoft gives no date.
+> The plan is then read again before anything is built: how messages come in
+> changes (decision 1, and the endpoint, its checks and its chart parts that
+> follow from it), and the limits listed under
+> [How messages get in](#how-messages-get-in) are checked again. Until then
+> the steps, #653 to #658, stay open as `status/waiting`.
+>
+> The rest of this page is the plan as it was proposed, before the decision.
+
+Two rows of [docs/comparison.md](../comparison.md) that said "not yet"
 (#46): Teams as a place requests come from, and as a chat host beside Matrix
 and Slack ([requests-and-chat.md](done/requests-and-chat.md), #61, whose
-decision 23 left Teams for when someone asks). Written 2026-12-23. The owner
-has not decided on it yet: the steps are filed as `status/proposed`.
+decision 23 left Teams for when someone asks). Written 2026-12-23.
 
 ## The judgement first
 
@@ -33,10 +49,10 @@ no cards or buttons, and has no request source of its own, since the chat's
 rows.
 
 **If the owner doesn't want a public endpoint into `thopus-chat`, don't build
-this now.** Write "decided against, until Teams' socket mode is ready for
-production" in the comparison, which #46 allows, and look again when it is.
-Only how messages come in would then differ (decision 1); the rest of this
-plan would stand.
+this now** (what the owner chose). Write "decided against, until Teams' socket
+mode is ready for production" in the comparison, which #46 allows, and look
+again when it is. Only how messages come in would then differ (decision 1);
+the rest of this plan would stand.
 
 ## Goal
 

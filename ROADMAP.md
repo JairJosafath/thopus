@@ -92,9 +92,10 @@ from Linear and Jira (#61) are built: the thirteen steps of
 are merged, with a guide page for each ([Slack](docs/chat-slack.md),
 [Linear](docs/requests-linear.md), [Jira](docs/requests-jira.md)). What only
 the real services show is a person's check, tracked in #227, #254, #368 and
-#370. Microsoft Teams is proposed in [docs/plans/teams.md](docs/plans/teams.md)
-(#46), which waits for the owner's decision: it needs a public address, which
-Slack doesn't.
+#370. Microsoft Teams is decided against for now (the owner, 2026-12-23): it
+needs a public address, which Slack doesn't.
+[docs/plans/teams.md](docs/plans/teams.md) (#46) waits until Teams' socket
+mode, which needs none, is out of preview.
 
 Git hosts other than Gitea are built too: GitHub, an organization on
 github.com or a GitHub Enterprise Server with CI on GitHub Actions (#57, all
