@@ -49,6 +49,14 @@ no new request. What remains: a person who reopens or relabels an item the
 Problem closed waits up to the Problem's next suggestions recheck before it is a
 request again.
 
+## What you need
+
+- A factory that runs, and a [Problem](getting-started/problems.md) whose apps
+  release. The examples use the Problem `cel-lens` in namespace `cel-lens`.
+- Someone who may add a user to your Jira Cloud site, for the factory's
+  account.
+- A label that means "the factory may take this".
+
 ## 1. The account and its token
 
 Make an Atlassian account for the factory, so that what it writes shows
@@ -166,6 +174,12 @@ field the factory can't fill, is `CannotClose` on the Problem's `Requests`
 condition, with the names the site does offer in the message. The comment is
 still posted; the factory tries the close again at the next suggestions
 recheck.
+
+## See that it worked
+
+Put the label on an item. Within ten minutes the last command above lists it,
+and in `Ask` it waits under the Problem's *Needs you*. Accept it: once the
+factory has planned it, the item has a comment that links the issues it became.
 
 ## Who reaches the planner
 

@@ -9,20 +9,26 @@ cmd/thopus-session/                     Session client CLI, run in devcontainers
 cmd/thopus-agent/                       Task runner, run in agent sandboxes
 cmd/thopus-env/                     thopus-env: runs an agent's commands in a leased test environment (run), and serves them there (serve); in the agent image
 cmd/model-proxy/                   Model proxy: keeps the Claude token out of sandboxes, a second binary in the operator image
-cmd/thopus-chat/                    thopus-chat: posts in each Chat's Matrix rooms and runs its people's commands as them, a third binary in the operator image
+cmd/thopus-chat/                    thopus-chat: posts in each Chat's rooms (Matrix or Slack) and runs its people's commands as them, a third binary in the operator image
 cmd/thopus/                         thopus, the client of an agent outside the cluster (docs/external-agents.md): next, claim, heartbeat, release and done, also as thopus mcp's tools over stdio (mcp.go, #310); wires the host adapters onto internal/outside (#268)
 api/v1beta1/*_types.go             CRD schemas for every kind (+kubebuilder markers), the one version served and stored; the operator imports it
 api/v1beta1/shared_types.go        Refs, Unit types, condition names and labels
 api/*/zz_generated.*               Auto-generated (DO NOT EDIT)
 internal/controller/*              Reconcilers: read resources, call rules, write status
 internal/model/                    Pure business rules: choices, bundles, relationships, roll-up, staleness
-internal/scaffold/                 Pure rendering: layers, conflicts, devcontainer, identity, commit trailers; a Standard's update rendered and planned (standardplan.go), and the version its files are at read back from the commit trailers (standardhistory.go, #295)
+internal/scaffold/                 Pure rendering: layers, conflicts, devcontainer, identity, commit trailers; a Standard's update rendered and planned (standardplan.go), and the commit trailers that say which version its files are at (update.go)
+internal/ports/                    The interfaces of the swappable parts, with fake/ (their fakes) and contract/ (the suites each adapter passes)
 internal/adapters/gitea/           The Gitea adapter: the Git host ports over REST (+ go-git through adapters/git)
 internal/adapters/packages/        What the host adapters share of publishing a release's packages: npm tarballs, wheels and sdists read and sent to an npm registry and a Python index
-internal/adapters/linear/          The Linear adapter: request intake (ports.IssueTracker) over Linear's GraphQL API, for one team and one label, wired to nothing yet; lineartest/ is its fake Linear
-internal/adapters/jira/            The Jira Cloud adapter: request intake (ports.IssueTracker) over the REST API version 3, for one project and one label, wired to nothing yet; jiratest/ is its fake Jira Cloud
+internal/adapters/linear/          The Linear adapter: request intake (ports.IssueTracker) over Linear's GraphQL API, for one team and one label; lineartest/ is its fake Linear
+internal/adapters/jira/            The Jira Cloud adapter: request intake (ports.IssueTracker) over the REST API version 3, for one project and one label; jiratest/ is its fake Jira Cloud
 internal/adapters/matrix/          The Matrix adapter: the ChatHost port over the client-server API; matrixtest/ is its fake homeserver
+internal/adapters/slack/           The Slack adapter: the ChatHost port over the Web API and Socket Mode; slacktest/ is its fake workspace
 internal/adapters/github/          The GitHub adapter: the release copy, a Problem's requests, a GitHub App's tokens, and the Git host ports as docs/plans/done/github-host.md adds them (GitHost, Issues, AgentAccess, CI, Events and the Registry, so far); githubtest/ is its fake GitHub, REST and Git over HTTP
+internal/adapters/gitlab/          The GitLab adapter: the Git host ports, GitLab CI, the registries, and the gitlab member of the Deployer; gitlabtest/ is its fake GitLab
+internal/adapters/argocd/          The argoCD member of the Deployer: one Argo CD Application per Unit
+internal/adapters/cloudformation/  The cloudFormation member of the Deployer: a CDK assembly shipped as CloudFormation stacks
+internal/adapters/git/             Plain Git over HTTPS with go-git, which the host adapters and template fetches share
 internal/adapters/localenv/        The local TestEnvironment provider: a fenced pod per lease, with client-go
 internal/adapters/awsenv/          The aws TestEnvironment provider: a fenced EC2 machine per lease (a Mac's on a kept host; one that runs a CI job in ci.go), and the deviceFarm one's test runs, with the AWS SDK
 internal/taskfacts/                What the factory's numbers read of a Task: the one mapping from the API's Task to model.TaskMetricFacts, for the operator's metrics and thopus-session report
@@ -43,11 +49,14 @@ config/rbac/role.yaml              Generated RBAC (DO NOT EDIT)
 config/policy/                     ValidatingAdmissionPolicies: Project name equals namespace; a Chat's people name only themselves; the chat annotations are a person's own
 config/chat/                       thopus-chat's ServiceAccount and RBAC (reads, its ConfigMap, impersonate), by hand: no markers
 config/gitea/                      Gitea for the test environment
-config/samples/webshop/            The sample model (edit these)
+config/samples/                    The samples: webshop/, first-app/, problem/, adopt/ and the GitHub and GitLab overlays (edit these)
 config/runner/                     The Gitea CI runner for Unit repositories
 config/ui/                         The UI's Deployment and RBAC: reads, and the Problem writes
 config/metrics-server/             metrics-server for Kind (CPU and memory for the UI and kubectl top)
 config/agent-sandbox/              Agent Sandbox for Kind, without leader election
+config/argocd/, prometheus/        Argo CD for Kind, and the ServiceMonitor
+config/default/, manager/          The kustomization `make deploy` applies, and the operator's Deployment
+config/model-proxy/, network-policy/The model proxy's Deployment, and the NetworkPolicies
 dist/chart/                        The Helm chart: generated by `make chart` (its CRDs and manager role by `make manifests` too), except templates/ui/, templates/gitprovider/, templates/chat/, templates/profile/, files/, templates/manager/manager.yaml and values.yaml
 deploy/dedicated/                  What a user runs against their own cluster for one team in production: the chart's profile (values.yaml), a customer's example values, and install.sh, the install and upgrade, with its shell test; backup.sh and restore.sh of any install (#615), with lib.sh, which they share, and backup_test.sh (docs/getting-started/dedicated.md)
 templates/<name>/                  Template repositories, pushed and tagged into Gitea by the seed job
@@ -70,11 +79,13 @@ test/chart/                        The chart against envtest: its upgrade-only h
 test/gitea/                        The chart's Gitea against a local Gitea and a fake OpenID Connect issuer: its single sign-on (make test-gitea)
 test/compat/                       The compatibility guard: each served version against the last release's CRDs in baseline/ (make test)
 test/crds/                         Pinned third-party CRDs for envtest (Agent Sandbox, Argo CD)
+test/invalid/                      YAML that validation must refuse
 test/e2e/                          End-to-end tests against the Kind cluster (make e2e)
 test/e2e/testdata/apps/            The e2e fixture project: one hello-world Unit, Agents and Tasks
 test/e2e/standin/                  The guard that keeps the e2e fixture's Agents on the stand-in (runs in make test)
-ui/                                Read-only UI (React + a GET-only proxy)
+ui/                                The UI: React, and a proxy that passes reads and a short list of writes
 docs/                              Design, architecture, guides, plans and screenshots
+docs/guides/                       Task guides of the docs site (more are docs/*.md and docs/getting-started/)
 docs/site/                         The program that builds the docs site: a Go module of its own, which make doesn't reach (its README.md)
 docs/site/nav/                     The site's navigation, which gives every guide its place
 Makefile                           Build, test, cluster and deploy commands

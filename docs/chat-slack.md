@@ -28,7 +28,16 @@ decisions behind it in
   [Socket Mode](https://docs.slack.dev/apis/events-api/using-socket-mode),
   and obeys the commands of the people listed, each sent to the cluster as
   their own Kubernetes user and groups. Anyone else gets a one-line refusal.
-  The commands are the Matrix Chat's ([README](../README.md#chat)).
+  The commands are the Matrix Chat's
+  ([Chat on Matrix](guides/matrix.md#3-join-and-try-it)).
+
+## What you need
+
+- A factory that runs, with a project (`webshop` here).
+- Someone who may install an app in your Slack workspace.
+- Your Kubernetes user name: `kubectl auth whoami`. What you may do in chat is
+  what this user may do in the cluster. A name that starts with `system:` is
+  refused: give your own user a role instead.
 
 ## 1. Make the Slack app
 
@@ -122,6 +131,12 @@ Matrix `people`, and keeps each room's name; the API server refuses the rest.
 ```bash
 kubectl -n webshop get chat webshop   # READY True once the six channels exist
 ```
+
+## See that it worked
+
+You are in the six channels. Type `status` in the project's `general` channel:
+the bot answers with what the project is doing. The commands of each channel
+are in [Chat on Matrix](guides/matrix.md#3-join-and-try-it); they are the same.
 
 ## The network
 

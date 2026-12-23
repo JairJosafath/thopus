@@ -126,7 +126,9 @@ spec:
   credentialsSecretRef:
     name: github-credentials
 EOF
-kubectl -n webshop get gitprovider github
+kubectl -n webshop get gitprovider github -o jsonpath='{.status.operatorLogin}{"\n"}'
+kubectl -n webshop get gitprovider github \
+  -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
 ```
 
 A GitHub Enterprise Server adds `url: https://github.example.com`; its API
@@ -135,9 +137,9 @@ is under `/api/v3`. The chart makes the same GitProvider from
 github-credentials`), which a release with `gitea.enabled=false` uses
 ([the chart's README](../dist/chart/README.md#git-providers)).
 
-Its conditions say what it has:
+The first command prints the login of the operator's account, once GitHub
+took its token. The conditions say what the provider has:
 
-- `Ready`: the token reaches the organization.
 - `AgentAccess`: `Available` with the App. Without `appId` and
   `privateKey` it is False, `NeedsGitHubApp`: the provider scaffolds and
   reads issues, and no Task starts.
@@ -190,6 +192,14 @@ implementer's branch and the pull request the operator opens appear on
 GitHub, the `check` job runs on GitHub's runners, and the operator merges
 once it passes and the reviewer approves.
 
+## See that it worked
+
+- The organization has the private repository `orders-cli`, and its `main` has
+  the ruleset.
+- `kubectl -n webshop get gitprovider github` says `Available` under
+  `AGENTS`.
+- The first issue ends in a pull request that the operator merged.
+
 ## What differs from Gitea
 
 Everything else on the factory's side is the same: the controllers learn
@@ -233,3 +243,11 @@ and this page's path, the first app to a merged pull request, in
 [#362](https://github.com/JairJosafath/thopus/issues/362). Until that run,
 what the fake encodes of GitHub is GitHub's documentation, with the links in
 [the plan](plans/done/github-host.md), and not GitHub's own answers.
+
+## What next
+
+- [Ship releases](getting-started/deploys.md) to a GitHub repository, a
+  cluster or AWS.
+- [Adopt a repository](adopt.md) that your organization already has.
+- Take requests from
+  [GitHub issues](getting-started/problems.md#take-requests-from-its-github-issues).

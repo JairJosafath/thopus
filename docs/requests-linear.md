@@ -39,6 +39,14 @@ Linear keeps it in the body it gives back has not been checked against a
 real workspace ([#227](https://github.com/JairJosafath/thopus/issues/227)):
 a workspace that strips it would see the Problem answer twice.
 
+## What you need
+
+- A factory that runs, and a [Problem](getting-started/problems.md) whose apps
+  release. The examples use the Problem `cel-lens` in namespace `cel-lens`.
+- Someone who may add a member to your Linear workspace, for the factory's
+  account.
+- A label that means "the factory may take this".
+
 ## 1. The account and its key
 
 Make a Linear account for the factory, a member of your workspace who can
@@ -95,6 +103,12 @@ changes them; once an item is closed and done with, its number is listed in
 ```bash
 kubectl -n cel-lens get problem cel-lens -o jsonpath='{range .status.requests[*]}{.source}:{.key} {.stage}: {.title}{"\n"}{end}'
 ```
+
+## See that it worked
+
+Put the label on an item. Within ten minutes the last command above lists it,
+and in `Ask` it waits under the Problem's *Needs you*. Accept it: once the
+factory has planned it, the item has a comment that links the issues it became.
 
 ## Who reaches the planner
 
