@@ -186,7 +186,7 @@ it has items, else on the project's _Apps_ (#576; before it, the _Overview_):
   offers _See the work in progress_ and _New app_.
 - **Apps** (once _Problems_) of one project, a grid of cards: a _Describe an app_ card whose _New app_ opens the form that creates a Problem
   (the idea in a composer with its autopilot mode and _Create app_, ⌘↵ or
-  Ctrl+↵ sending it; a name suggested from the idea; optionally how many issues
+  Ctrl+↵ sending it; a name suggested from the idea; optionally whether its units share a repository and how many issues
   each of its crews works on at once; and beside them _How it will run_, the
   stages a Problem goes through, the person's drawn dashed), and a card per
   Problem with its name, phase, idea, what it waits for, its round and cost and

@@ -1,11 +1,11 @@
 // The "Describe an app" form that creates a Problem, in the New problem modal,
 // after Figma's frame 05, the new-problem form: the idea in a composer with the autopilot and
-// the button that creates it, the name suggested from the idea, parallel,
+// the button that creates it, the name suggested from the idea, the layout, parallel,
 // and beside them how a Problem will run.
 
 import { useId, useState, type FormEvent } from 'react'
 import { nameFromIdea, type ProblemWriter } from '../../k8s/problems'
-import type { ProblemAutopilot } from '../../k8s/types'
+import type { Layout, ProblemAutopilot } from '../../k8s/types'
 import { AUTOPILOT_MODES, DEFAULT_AUTOPILOT_HINT } from '../../model/problem'
 import { writeError, type WriteError } from './errors'
 import { FormError } from './PromptForm'
@@ -37,6 +37,8 @@ export function NewProblem({
   const [autopilot, setAutopilot] = useState<ProblemAutopilot | ''>('')
   // Empty leaves spec.parallel unset: the factory's default.
   const [parallel, setParallel] = useState('')
+  // Empty leaves spec.layout unset: the Project's.
+  const [layout, setLayout] = useState<Layout | ''>('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<WriteError>()
   const [created, setCreated] = useState<string>()
@@ -51,12 +53,14 @@ export function NewProblem({
       await writer.create(namespace, name, idea.trim(), {
         autopilot: autopilot || undefined,
         parallel: parallelValue(parallel),
+        layout: layout || undefined,
       })
       setCreated(name)
       setIdea('')
       setTypedName(undefined)
       setAutopilot('')
       setParallel('')
+      setLayout('')
     } catch (err) {
       setError(writeError(err))
     } finally {
@@ -155,6 +159,27 @@ export function NewProblem({
           <p className="field-hint" id={`${id}-name-hint`}>
             Suggested from the idea · names the app and its repository,{' '}
             <span className="mono">problem-{name || '…'}</span>
+          </p>
+          <label className="field" htmlFor={`${id}-layout`}>
+            <span className="field-label">Repositories</span>
+          </label>
+          <span className="select-wrap">
+            <select
+              id={`${id}-layout`}
+              className="select-chip"
+              value={layout}
+              aria-describedby={`${id}-layout-hint`}
+              onChange={(e) => setLayout(e.target.value as Layout | '')}
+              disabled={sending}
+            >
+              <option value="">The project’s layout</option>
+              <option value="monorepo">One shared repository</option>
+              <option value="multirepo">One for each unit</option>
+            </select>
+            <ChevronDownIcon size={14} className="select-chevron" />
+          </span>
+          <p className="field-hint" id={`${id}-layout-hint`}>
+            Where its units’ code goes. Each unit keeps the place its first plan gives it.
           </p>
           <label className="field" htmlFor={`${id}-parallel`}>
             <span className="field-label">Parallel</span>

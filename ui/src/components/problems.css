@@ -928,6 +928,10 @@ a.problem-made-name:hover {
   min-width: 0;
 }
 
+.problem-new-fields > .select-wrap {
+  align-self: flex-start;
+}
+
 .problem-new-fields .field-hint {
   margin-bottom: var(--space-4);
 }
