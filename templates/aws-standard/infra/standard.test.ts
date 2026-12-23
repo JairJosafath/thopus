@@ -309,9 +309,7 @@ function selectionFaults(selection: unknown, stores: readonly ConnectorStore[]):
   const faults: string[] = [];
   for (const key of ['ListOfTags', 'Conditions']) {
     if (key in selection) {
-      faults.push(
-        `selects by ${key}, which reaches every stack of the Unit: ${SELECT_BY_ARN}`,
-      );
+      faults.push(`selects by ${key}, which reaches every stack of the Unit: ${SELECT_BY_ARN}`);
     }
   }
   const named: unknown[] = [selection['Resources'] ?? []].flat();
