@@ -2,7 +2,8 @@
 
 Last checked: 2026-12-09 (#609), both columns: thopus's against main at
 9b2ad09, each cell with the file or page on main it comes from, and Warp's
-from the pages under [Sources](#sources), read that day. Recheck at each
+from the pages under [Sources](#sources), read that day. What it says of
+Teams in thopus's column is from 2026-12-23. Recheck at each
 minor release ([ROADMAP.md](../ROADMAP.md)). A cell about Warp says only
 what Warp's own pages, or the coverage linked under Sources, say; a cell
 about thopus names its source on main.
@@ -51,8 +52,8 @@ current. [README.md](../README.md#how-it-works) draws the loop,
 | Agent harness | Claude Code and OpenAI's Codex CLI, picked per Agent on one image, with an approach per role (`default`, or `lean`, which narrows Claude Code's tools and context to the role); a scripted stand-in for demos and tests; and `external`, an agent the factory doesn't run. A Benchmark compares harnesses, approaches and models on the same goals ([agent_types.go](../api/v1beta1/agent_types.go), [plans/done/harness-choice.md](plans/done/harness-choice.md)). **Codex is experimental until a real run is recorded; OpenCode and the Gemini CLI: not yet** | Warp Agent, Claude Code, Codex: "any agent or harness" |
 | Models | Claude's and OpenAI's, and a model you host (Ollama, vLLM, LiteLLM) as an upstream of the model proxy; no key enters a sandbox whatever the vendor, and a cost is worked out from tokens where you give a model a price ([agents.md](getting-started/agents.md), [plans/harnesses.md](plans/harnesses.md)) | any, per Warp, open-weight ones included; the Warp Agent routes tasks across models |
 | The fence | no service account token and no model key in the sandbox, egress limited by NetworkPolicy, protected paths the agent's credential can't change, issue text handled as data ([design.md](design.md#the-fence)) | isolated cloud sandboxes |
-| Requests come from | Gitea issues, GitHub issues, Linear and Jira items for a Problem ([Linear](requests-linear.md), [Jira](requests-jira.md)), a Matrix room or a Slack channel. **Teams: not yet** | GitHub (labels, comments, `@warp-agent`), Slack and Linear, schedules, CI and webhooks; Warp's chief executive also names Jira and Teams |
-| Chat | Matrix or [Slack](chat-slack.md): a room per kind of work, a thread per decision (a Chat's host is `matrix` or `slack`, [chat_types.go](../api/v1beta1/chat_types.go)). **Teams: not yet** | Slack; a Warp post of 2026-10-07 is titled as bringing Factories to Microsoft Teams |
+| Requests come from | Gitea issues, GitHub issues, Linear and Jira items for a Problem ([Linear](requests-linear.md), [Jira](requests-jira.md)), a Matrix room or a Slack channel. **Teams: decided against for now** (2026-12-23), for the reason under *Chat* ([plans/teams.md](plans/teams.md)); reopened when Teams' socket mode leaves preview | GitHub (labels, comments, `@warp-agent`), Slack and Linear, schedules, CI and webhooks; Warp's chief executive also names Jira and Teams |
+| Chat | Matrix or [Slack](chat-slack.md): a room per kind of work, a thread per decision (a Chat's host is `matrix` or `slack`, [chat_types.go](../api/v1beta1/chat_types.go)). **Teams: decided against for now** (2026-12-23): the way in Microsoft supports for production needs a public HTTPS endpoint, which would be the first path from the internet into `thopus-chat`, a process that acts as people. Reopened when Teams' socket mode, which needs no public address, leaves preview ([plans/teams.md](plans/teams.md)) | Slack; a Warp post of 2026-10-07 is titled as bringing Factories to Microsoft Teams |
 | Work on a timer | a Crew's `schedules`: a cron expression and a goal file an issue the loop works ([plans/done/crew-schedules.md](plans/done/crew-schedules.md)) | yes: `oz schedule --cron`, or in the web app |
 | Numbers | the operator's *Cost & performance* in the UI: merged, share with no person's code, time per stage, cost per merged Task by size, Agent and model; the same as Prometheus series, with a Grafana dashboard and alerts the chart installs ([monitoring.md](monitoring.md)) | cost, throughput and code quality in the factory app |
 | Comparing configurations | Benchmarks run the same goals under two to four Agent setups and report each one's approval rate, rounds, minutes, cost and tokens with a 95% interval; Scorers judge finished work against criteria you write ([design.md](design.md#measuring-the-factory)) | evaluation and benchmark tools in Warp Factories; Oz's page links Benchmarks and Scorers |
@@ -72,8 +73,9 @@ Each has an issue under #46, and the order is in
    them left to a person's recording).
 3. The one-command first run is a local demo, not yet your own code.
 4. Requests and chat reach it from fewer places: Slack, Linear and Jira are
-   in (#61), Teams is not, and none of the three is yet checked against the
-   real service (#227, #254, #368, #370).
+   in (#61), and none of the three is yet checked against the real service
+   (#227, #254, #368, #370). Teams is decided against for now
+   ([plans/teams.md](plans/teams.md)).
 5. It publishes no numbers about itself (#66). Warp runs its open-source
    repository with its own factory in public and quotes the share of pull
    requests its agents write.
