@@ -388,7 +388,7 @@ stray 5xx only sets off the `-5xx-Warning` alarms, which roll nothing back),
 and `Service-Unhealthy-Tasks-Critical` on a task failing its health check in
 two minutes of three. An alarm's name is the
 stack's, `{{ .Unit }}-`, then the name below. The load balancer reports nothing
-while no requests come, which its alarms count as good; Unit Insights
+while no requests come, which its alarms count as good; Container Insights
 reporting no running tasks counts as too few.
 
 | Alarm                                             | Means                                                                                                                                                                    | First                                                                                                                                                        |

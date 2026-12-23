@@ -522,7 +522,7 @@ export class ServiceStack extends Stack {
             title: 'Running tasks',
             metrics: [
               {
-                // Unit Insights' count, against the fewest the service runs.
+                // Container Insights' count, against the fewest the service runs.
                 metric: new Metric({
                   namespace: 'ECS/ContainerInsights',
                   metricName: 'RunningTaskCount',
@@ -537,7 +537,7 @@ export class ServiceStack extends Stack {
                   Critical: {
                     threshold: MIN_TASKS,
                     comparisonOperator: ComparisonOperator.LESS_THAN_THRESHOLD,
-                    // Unit Insights' guide doesn't promise a count of
+                    // Container Insights' guide doesn't promise a count of
                     // 0 while no task runs: no data is taken for none.
                     treatMissingDataOverride: TreatMissingData.BREACHING,
                   },

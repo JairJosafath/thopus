@@ -229,7 +229,7 @@ says why each rule matters.
 - No secrets in environment variables: CDK Nag flags every plain variable;
   pass a secret as an ECS `secret` from Secrets Manager. A variable that is
   plainly no secret (a table's name) is acknowledged. [nag: AwsSolutions-ECS2]
-- The cluster has Unit Insights. [nag: AwsSolutions-ECS4]
+- The cluster has Container Insights. [nag: AwsSolutions-ECS4]
 - The service keeps at least two tasks in two zones, deploys with the
   circuit breaker and rollback, and scales between bounds the issue's load
   sets. [review]
@@ -242,7 +242,7 @@ says why each rule matters.
   other. `cdk.json`'s `removeDefaultDeploymentAlarm` only governs a service
   that names none. [review]
 - The service has alarms on CPU and memory and on running fewer tasks than
-  its minimum (Unit Insights' `RunningTaskCount`). [test: the alarms
+  its minimum (Container Insights' `RunningTaskCount`). [test: the alarms
   and topic]
 - Tracing follows the tier: in production the task runs the AWS Distro for
   OpenTelemetry collector (its image pinned by tag, not essential, its own

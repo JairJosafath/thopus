@@ -99,7 +99,7 @@ container asset that synth only stages.
   5xx (`HTTPCode_Target_5XX_Count`), as warnings, and on their share of
   `RequestCount` (metric math, the deployment alarms above), p99 latency
   (`TargetResponseTime` over a second), unhealthy tasks, the service's CPU
-  and memory (over 90 %) and running tasks (Unit Insights'
+  and memory (over 90 %) and running tasks (Container Insights'
   `RunningTaskCount` under two, no data counting as too few), and the table's
   read and write throttles and system errors, each on one bad five-minute
   period but the deployment alarms. In production with `retentionDays` over
