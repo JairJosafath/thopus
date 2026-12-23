@@ -80,7 +80,7 @@ func problems(s *Set) string {
 var site = map[string]string{
 	nav.Dir + "/10-guides.yaml": `
 title: Guides
-description: How to do things.
+description: How to use <name>.
 pages:
   - {source: docs/adopt.md, menu: Adopt}
   - group: Git hosts
@@ -129,14 +129,14 @@ func TestCollect(t *testing.T) {
 	slices.Sort(got)
 	want := []string{
 		"guides/_index.md guides/",
-		"guides/adopt.md guides/adopt/",
-		"guides/design.md guides/design/",
 		"guides/git-hosts/_index.md guides/git-hosts/",
-		"guides/git-hosts/github.md guides/github/",
-		"guides/moved.md old/place/",
+		"guides/git-hosts/page-github.md guides/github/",
+		"guides/page-adopt.md guides/adopt/",
+		"guides/page-design.md guides/design/",
+		"guides/page-moved.md old/place/",
 		"reference/_index.md reference/",
-		"reference/resources-crew.md reference/resources/crew/",
-		"reference/resources-unit.md reference/resources/unit/",
+		"reference/page-resources-crew.md reference/resources/crew/",
+		"reference/page-resources-unit.md reference/resources/unit/",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("pages:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -152,7 +152,7 @@ func TestCollect(t *testing.T) {
 	}
 	wantBody := `
 
-How to do things.
+How to use \<name>.
 
 - [Adopt](/@guides/adopt): Take one you have.
 
@@ -189,7 +189,7 @@ func TestCollectProblems(t *testing.T) {
 		{"a guide is not listed", map[string]string{"docs/deep/new.md": "# New\n"}, kinds{}, "docs/deep/new.md: no file of docs/site/nav lists this guide", false},
 		{"a generator is not listed", map[string]string{nav.Dir + "/20-reference.yaml": "gone"}, kinds{}, `no file lists the generated pages "kinds"`, false},
 		{"no title", map[string]string{"docs/adopt.md": "Adopt\n"}, kinds{}, "docs/adopt.md:1: line 1 is not a title", true},
-		{"raw HTML", map[string]string{"docs/adopt.md": "# A\n\nfine\n\na <name> here\n"}, kinds{}, "docs/adopt.md:5: raw HTML", true},
+		{"raw HTML", map[string]string{"docs/adopt.md": "# A\n\nfine\n\na <name> here\n"}, kinds{}, "docs/adopt.md:5: raw HTML, which the site leaves out: <name>:", true},
 		{"one address twice", map[string]string{nav.Dir + "/15-more.yaml": "{title: More, slug: guides, pages: [{source: docs/plans/later.md, slug: adopt}]}"}, kinds{}, "docs/plans/later.md and docs/adopt.md have the same address, /guides/adopt/", true},
 		{"one guide twice", map[string]string{nav.Dir + "/15-more.yaml": "{title: More, pages: [{source: docs/adopt.md}]}"}, kinds{}, "docs/adopt.md and docs/adopt.md both stand for docs/adopt.md", true},
 		{"a generator fails", nil, kinds{errors.New("bad schema")}, `generated pages "kinds": bad schema`, true},
@@ -207,6 +207,24 @@ func TestCollectProblems(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The lines of a generated page count from its own first one.
+func TestGeneratedHTML(t *testing.T) {
+	t.Parallel()
+	set := collect(t, true, []generate.Generator{html{}}, map[string]string{
+		nav.Dir + "/20-reference.yaml": "{title: Reference, pages: [{generated: html}]}",
+	})
+	if got, want := problems(set), "generated html/a:2: raw HTML, which the site leaves out: <name>:"; !strings.HasPrefix(got, want) {
+		t.Errorf("problems = %s, want %s", got, want)
+	}
+}
+
+type html struct{}
+
+func (html) Name() string { return "html" }
+func (html) Pages(generate.Version) ([]generate.Page, error) {
+	return []generate.Page{{Slug: "a", Title: "A", Body: "one\ntwo <name>\n"}}, nil
 }
 
 func TestTwin(t *testing.T) {

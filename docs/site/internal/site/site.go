@@ -65,6 +65,7 @@ type version struct {
 	versions.Version
 	ref   string // the tag, or next's branch
 	tree  *repo.Tree
+	kinds map[string]string // of tree
 	pages *content.Set
 }
 
@@ -91,6 +92,10 @@ type builder struct {
 
 // Build builds the site.
 func Build(o Options) error {
+	var err error
+	if o.Out, err = filepath.Abs(o.Out); err != nil { // Hugo runs in another folder
+		return err
+	}
 	b := &builder{Options: o}
 	if err := b.prepare(); err != nil {
 		return err
@@ -206,6 +211,7 @@ func (b *builder) prepare() error {
 				sections = own
 			}
 		}
+		v.kinds = v.tree.Kinds()
 		v.pages, err = content.Collect(content.Input{
 			Version:    generate.Version{Name: v.Name, Ref: v.ref, Files: v.tree},
 			Sections:   sections,
@@ -257,6 +263,7 @@ func (b *builder) links(v *version, p *content.Page) []link {
 func (b *builder) front(v *version, p *content.Page) map[string]any {
 	front := map[string]any{"versions": b.links(v, p)}
 	if p != nil {
+		front["prev"], front["next"] = v.beside(p)
 		front["title"], front["linkTitle"], front["description"] = p.Title, p.Menu, p.Description
 		front["url"], front["weight"] = "/"+p.URL, p.Weight
 		front["source"], front["where"], front["diataxis"] = p.Source, p.Where, p.Type
@@ -289,6 +296,28 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 	return front
 }
 
+// beside is the page before p and the one after it, in the order of the menu
+// and across its sections: false when there is none, which tells the theme.
+func (v *version) beside(p *content.Page) (prev, next any) {
+	prev, next = false, false
+	found := false
+	for _, other := range v.pages.All {
+		switch {
+		case other.Children != nil: // a list of pages
+		case other == p:
+			found = true
+		case !found:
+			prev = hugoPath(other)
+		default:
+			return prev, hugoPath(other)
+		}
+	}
+	if !found {
+		return false, false
+	}
+	return prev, next
+}
+
 func versionName(v *version) string {
 	return strings.TrimSuffix(v.Name, " (latest)")
 }
@@ -315,11 +344,15 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	landing, body := b.landing.forVersion(v.pages, v.tree, release)
 	front := b.front(v, nil)
 	front["title"], front["description"] = b.landing.Title, b.landing.Lead
+	front["twin"] = b.twin(v, b.landing.Title, "", body)
 	if err := writePage(work, "_index.md", front, body); err != nil {
 		return nil, err
 	}
 	for _, p := range v.pages.All {
-		if err := writePage(work, p.File, b.front(v, p), p.Body); err != nil {
+		body := nameLinks(v.pages, p.Source, p.Body)
+		front := b.front(v, p)
+		front["twin"] = b.twin(v, p.Title, p.Source, body)
+		if err := writePage(work, p.File, front, noShortcodes(body)); err != nil {
 			return nil, err
 		}
 	}
@@ -336,7 +369,7 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	}
 	links := map[string]string{}
 	for name, p := range v.pages.Links {
-		links[name] = "/" + strings.TrimSuffix(strings.TrimSuffix(p.File, ".md"), "/_index")
+		links[name] = hugoPath(p)
 	}
 	anchors := map[string][]string{}
 	for name, ids := range v.pages.Anchors {
@@ -347,26 +380,19 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	if err := writeJSON(filepath.Join(work, "data", "site.json"), map[string]any{
 		"name": v.Name, "ref": v.ref, "github": b.set.GitHub, "notice": b.notice(v),
 		"versions": b.links(v, nil), "older": b.older, "latest": b.url(home, nil),
-		"links": links, "images": images, "files": v.tree.Kinds(), "anchors": anchors,
+		"links": links, "images": images, "files": v.kinds, "anchors": anchors,
 		"landing": landing,
 	}); err != nil {
 		return nil, err
 	}
 
-	title := "thopus docs"
-	if v.Folder != versions.Latest {
-		title += " " + v.Name
-		if v.Newest {
-			title = "thopus docs " + versionName(v)
-		}
-	}
 	unused := []string{"taxonomy", "term", "rss"}
 	if v.Folder != versions.Latest {
 		unused = append(unused, "sitemap")
 	}
 	config := filepath.Join(work, "hugo.json")
 	if err := writeJSON(config, map[string]any{
-		"title": title, "baseURL": b.origin + b.url(v, nil), "disableKinds": unused,
+		"title": siteTitle(v), "baseURL": b.origin + b.url(v, nil), "disableKinds": unused,
 		"contentDir": filepath.Join(work, "content"), "dataDir": filepath.Join(work, "data"),
 		"staticDir": []string{"static", filepath.Join(work, "static")},
 		"cacheDir":  filepath.Join(work, "cache"), "resourceDir": filepath.Join(work, "resources"),
@@ -378,9 +404,44 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	cmd.Dir = b.Dir
 	out, err := cmd.CombinedOutput() // the warnings go to stderr
 	if err != nil {
-		return nil, fmt.Errorf("hugo: %w\n%s", err, out)
+		return nil, fmt.Errorf("hugo: %w\n%s", err, v.nameGuides(string(out), work))
 	}
-	return append(v.pages.Problems, warnings(string(out))...), nil
+	return slices.Concat(v.pages.Problems, warnings(string(out)), missing(filepath.Join(b.Out, v.Folder), v.pages.All)), nil
+}
+
+// missing reports the pages that Hugo left out without a word.
+func missing(out string, pages []*content.Page) []content.Problem {
+	var problems []content.Problem
+	for _, p := range pages {
+		if _, err := os.Stat(filepath.Join(out, p.URL, "index.html")); err != nil {
+			problems = append(problems, content.Problem{Where: p.Where, What: "Hugo made no page of it at /" + p.URL})
+		}
+	}
+	return problems
+}
+
+// nameGuides puts the guides' names in a message of Hugo, which knows only the
+// files of the workspace.
+func (v *version) nameGuides(message, work string) string {
+	for _, p := range v.pages.All {
+		message = strings.ReplaceAll(message, filepath.Join(work, "content", p.File), p.Where)
+	}
+	return message
+}
+
+func siteTitle(v *version) string {
+	switch {
+	case v.Folder == versions.Latest:
+		return "thopus docs"
+	case v.Newest:
+		return "thopus docs " + versionName(v)
+	}
+	return "thopus docs " + v.Name
+}
+
+// hugoPath is what Hugo calls the page.
+func hugoPath(p *content.Page) string {
+	return "/" + strings.TrimSuffix(strings.TrimSuffix(p.File, ".md"), "/_index")
 }
 
 var warningRE = regexp.MustCompile(`(?m)^(?:WARN|ERROR)\s+(.*)$`)
@@ -464,7 +525,8 @@ func findHugo(dir string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
-// emptyOut empties the folder of an earlier build, and no other one.
+// emptyOut empties the folder of an earlier build, and no other one. It marks
+// the folder as a build again at once, so that one that fails can be repeated.
 func emptyOut(out string) error {
 	entries, err := os.ReadDir(out)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -478,11 +540,11 @@ func emptyOut(out string) error {
 			return err
 		}
 	}
-	return os.MkdirAll(out, 0o755) //nolint:gosec // a web server reads it
+	return write(filepath.Join(out, versionsFile), []byte("[]"))
 }
 
-// writePage puts the front matter on the title's line, so that a line number
-// in a message of Hugo is the guide's own.
+// writePage puts the front matter on the first line, which a guide's title had,
+// so that a line number in a message of Hugo is the guide's own.
 func writePage(work, file string, front map[string]any, body string) error {
 	head, err := json.Marshal(front)
 	if err != nil {

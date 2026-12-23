@@ -19,7 +19,6 @@ limitations under the License.
 package main
 
 import (
-	"bufio"
 	"errors"
 	"flag"
 	"fmt"
@@ -28,6 +27,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
@@ -84,7 +84,8 @@ func run(args []string) error {
 		only := flags.String("only", "",
 			"the versions to build, by folder and with commas: next, latest, v0.33 (default: all)")
 		releases := flags.String("releases", "",
-			"a file with the tags of the published releases, one a line; - reads them from standard input\n"+
+			"a file with the tags of the published releases, one a line and at least one;\n"+
+				"- reads them from standard input\n"+
 				"(default: every tag vX.Y.Z of the clone)")
 		_ = flags.Parse(args[1:])
 		if *only != "" {
@@ -104,30 +105,27 @@ func run(args []string) error {
 
 // readReleases reads the tags of the published releases. A tag alone may be
 // that of a release that failed, so the publishing workflow says which count.
+// A list without any is that of a command that failed, and would take every
+// version off the site.
 func readReleases(file, repository string) ([]string, error) {
+	var b []byte
+	var err error
 	switch file {
 	case "":
 		return repo.Tags(repository)
 	case "-":
-		return readLines(os.Stdin)
+		b, err = io.ReadAll(os.Stdin)
+	default:
+		b, err = os.ReadFile(file) //nolint:gosec // the file the caller names
 	}
-	f, err := os.Open(file) //nolint:gosec // the file the caller names
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = f.Close() }()
-	return readLines(f)
-}
-
-func readLines(r io.Reader) ([]string, error) {
-	var lines []string
-	s := bufio.NewScanner(r)
-	for s.Scan() {
-		if line := strings.TrimSpace(s.Text()); line != "" {
-			lines = append(lines, line)
-		}
+	tags := strings.Fields(string(b))
+	if !slices.ContainsFunc(tags, versions.IsRelease) {
+		return nil, errors.New("-releases names no release (vX.Y.Z)")
 	}
-	return lines, s.Err()
+	return tags, nil
 }
 
 func check(o site.Options) error {

@@ -59,7 +59,8 @@ type Page struct {
 	Description string
 	// Body is GitHub's Markdown without the title. It holds no HTML: write
 	// <name> as &lt;name&gt; or in backticks. A heading takes an id of its
-	// own with {#id} at its end.
+	// own with {#id} at its end. A message about the page, "generated
+	// NAME/SLUG:7: ...", counts lines from the first of Body.
 	//
 	// Links are those of a file in the repository: relative to Source's
 	// folder, or from the root with a slash in front. The build checks them

@@ -62,6 +62,9 @@ func ParseMinor(s string) (Minor, bool) {
 	return Minor{number(m[1]), number(m[2])}, true
 }
 
+// IsRelease reports whether tag names a release. A pre-release is none.
+func IsRelease(tag string) bool { return releaseRE.MatchString(tag) }
+
 type release struct {
 	Minor
 	patch int

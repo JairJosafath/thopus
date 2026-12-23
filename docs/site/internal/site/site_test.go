@@ -20,6 +20,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"html"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -28,14 +30,18 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/JairJosafath/thopus/docs/site/internal/content"
 	"github.com/JairJosafath/thopus/docs/site/internal/generate"
 	"github.com/JairJosafath/thopus/docs/site/internal/nav"
 	"github.com/JairJosafath/thopus/docs/site/internal/repo"
+	"github.com/JairJosafath/thopus/docs/site/internal/settings"
+	"github.com/JairJosafath/thopus/docs/site/internal/versions"
 )
 
 const (
 	baseURL = "https://docs.example.com/thopus/"
 	github  = "https://github.com/JairJosafath/thopus"
+	module  = "../.." // docs/site: its theme, settings and landing page
 )
 
 // values is a generator: one page from the chart's values.
@@ -52,7 +58,7 @@ func (values) Pages(v generate.Version) ([]generate.Page, error) {
 	}
 	return []generate.Page{{
 		Slug: "values", Title: "Chart values", Source: file, StandsFor: []string{file},
-		Body: "\nWhat the chart takes at " + v.Ref + ".\n\n## `image` {#image}\n\n`" + strings.TrimSpace(string(b)) + "`, see [linked](/docs/linked.md#part-two).\n",
+		Body: "What the chart takes at " + v.Ref + ".\n\n## `image` {#image}\n\n`" + strings.TrimSpace(string(b)) + "`, see [linked](/docs/linked.md#part-two).\n",
 	}}, nil
 }
 
@@ -67,7 +73,7 @@ func newRepository(t *testing.T) repository {
 	t.Helper()
 	r := repository{t, t.TempDir()}
 	r.git("init", "-q")
-	page, err := readLanding("../..")
+	page, err := readLanding(module)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +100,8 @@ var good = strings.ReplaceAll(`# A guide
 
 To [a page](linked.md), [its part](linked.md#part-two), [its title](linked.md#linked--more),
 [here](#lists), [a file](../chart/), [the design](design.md#the-fence),
-[the values](../chart/values.yaml#image) and [the web](https://example.com/x#y).
+[the values](../chart/values.yaml#image) and [the web](https://example.com/x#y),
+[a line of the design](design.md?plain=1#L3).
 
 ![A shot](images/shot.png)
 
@@ -139,9 +146,17 @@ func (r repository) build(only ...string) (out, log string, err error) {
 		r.t.Fatal(err)
 	}
 	out = r.t.TempDir()
+	here, err := os.Getwd()
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	relative, err := filepath.Rel(here, out)
+	if err != nil {
+		r.t.Fatal(err)
+	}
 	var b bytes.Buffer
 	err = Build(Options{
-		Repo: r.dir, Dir: "../..", Out: out, BaseURL: baseURL, Releases: tags, Only: only,
+		Repo: r.dir, Dir: module, Out: relative, BaseURL: baseURL, Releases: tags, Only: only,
 		Generators: []generate.Generator{values{}}, Log: &b,
 	})
 	return out, b.String(), err
@@ -194,12 +209,14 @@ flowchart LR
 '''
 
 [ref]: nowhere3.md
+
+[Not an address](a%zz.md), and ![a folder](images)
 `, "'''", "```"))
 	_, log, err := r.build()
 	if !errors.Is(err, ErrProblems) {
 		t.Errorf("the build of next gives %v", err)
 	}
-	wantAll(t, "the log", log, "next: ", "11 problems",
+	wantAll(t, "the log", log, "next: ", "13 problems",
 		"docs/guide.md:3: dead link: docs/nowhere.md is not in the repository",
 		"docs/guide.md:4: bad anchor: docs/linked.md has no heading #no-such\n",
 		"docs/guide.md:4: bad anchor: this page has no heading #no-such-here",
@@ -211,6 +228,8 @@ flowchart LR
 		"docs/guide.md:16: raw HTML",
 		"docs/guide.md:18: dead link: docs/nowhere3.md",
 		"docs/guide.md:20: a diagram without accTitle",
+		"docs/guide.md:27: bad link: a%zz.md is no address",
+		"docs/guide.md:27: dead image: docs/images is a folder",
 	)
 	if t.Failed() {
 		t.Log(log)
@@ -223,6 +242,108 @@ flowchart LR
 		t.Errorf("a fixed next after a broken release: %v\n%s", err, log)
 	}
 	wantAll(t, "the log", log, "v0.33: ", "docs/guide.md:3: dead link")
+}
+
+// What the version's own files can't show: each of these fails next too.
+func TestProblems(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		change func(repository)
+		want   string
+	}{
+		"only the built page shows it": {
+			func(r repository) { r.write("docs/guide.md", "# One\n\n# Two\n") },
+			"next/guides/guide/index.html: 2 h1 headings",
+		},
+		"a guide without a place": {
+			func(r repository) { r.write("docs/lost.md", "# Lost\n") },
+			"docs/lost.md: no file of docs/site/nav lists this guide",
+		},
+		"the landing page's guide is gone": {
+			func(r repository) { r.write(nav.Dir+"/10-first.yaml", "{title: First, pages: []}") },
+			"docs/site/landing.yaml: docs/getting-started/quickstart.md is not published",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := newRepository(t)
+			tc.change(r)
+			_, log, err := r.build()
+			if !errors.Is(err, ErrProblems) {
+				t.Errorf("the build of next gives %v", err)
+			}
+			wantAll(t, "the log", log, tc.want)
+		})
+	}
+}
+
+// A field that main's navigation doesn't have is a typo.
+func TestUnknownNavField(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	r.write(nav.Dir+"/20-guides.yaml", "title: Guides\npages: [{source: docs/guide.md, tpye: how-to}]\n")
+	if _, _, err := r.build(); err == nil || !strings.Contains(err.Error(), "tpye") {
+		t.Errorf("a typo in the navigation gives %v", err)
+	}
+}
+
+// A tag that can't be fixed gets main's navigation.
+func TestBrokenNavOfATag(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	const guides = nav.Dir + "/20-guides.yaml"
+	r.write(guides, "title: [\n")
+	r.release("v0.33.0")
+	r.write(guides, "title: Guides\npages: [{source: docs/guide.md}, {source: docs/linked.md}]\n")
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	wantAll(t, "the log", log, "v0.33: its own navigation is broken")
+	wantAll(t, "a page of the tag", file(t, out, "v0.33/guides/guide/index.html"), "A guide")
+}
+
+// The settings' number of minors keep a folder, and the older ones a link.
+func TestMinors(t *testing.T) {
+	t.Parallel()
+	set, err := settings.Read(filepath.Join(module, "site.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := newRepository(t)
+	for i := range set.Minors + 1 {
+		r.release(fmt.Sprintf("v0.%d.0", 33+i))
+	}
+	out, log, err := r.build(versions.Next)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	list := file(t, out, versionsFile)
+	wantAll(t, "versions.json", list, github+"/tree/v0.33.0/docs")
+	if strings.Contains(list, "v0.34") {
+		t.Errorf("v0.34 has no folder: %s", list)
+	}
+}
+
+// A guide's name or text is never an instruction to Hugo.
+func TestHugoSyntax(t *testing.T) {
+	t.Parallel()
+	r := newRepository(t)
+	const text = `Use {{< ref "x" >}}, {{% y %}} and {{</* z */>}}; {{ .Values.a }}.` + "\n\n```yaml\na: {{< b >}}\n```\n"
+	r.write("docs/more/index.md", "# The index\n\n"+text)
+	r.write("docs/more/_index.md", "# Another\n\n[index.md](index.md) {{< no end\n")
+	r.write("docs/more/a.fr.md", "# Dots\n")
+	r.write(nav.Dir+"/40-more.yaml", "title: More\npages:\n  - source: docs/more/a.fr.md\n  - source: docs/more/index.md\n  - {source: docs/more/_index.md, slug: other}\n")
+	out, log, err := r.build()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	wantAll(t, "the section", file(t, out, "next/more/index.html"), "The index", "Dots")
+	file(t, out, "next/more/a-fr/index.html")
+	page := html.UnescapeString(file(t, out, "next/more/index/index.html"))
+	wantAll(t, "the page", page, `Use {{< ref "x" >}}, {{% y %}} and {{</* z */>}}; {{ .Values.a }}.`)
+	wantAll(t, "its Markdown", file(t, out, "next/more/index/index.md"), text)
+	wantAll(t, "a link by a file's name", file(t, out, "next/more/other/index.html"), "href=/thopus/next/more/index/>The index<")
 }
 
 func TestVersions(t *testing.T) {
@@ -273,9 +394,11 @@ func TestVersions(t *testing.T) {
 		"rel=canonical href="+baseURL+"latest/guides/moved/",
 		"These are the docs of v0.33", "Read this page for v0.34",
 		"href=/thopus/next/guides/moved/", "href="+github+"/tree/v0.32.0/docs",
+		"href=/thopus/v0.33/guides/guide/ aria-current=true",
 		// Its links, each to where a reader of the site wants to be.
 		"href=/thopus/v0.33/guides/linked/>a page", "href=/thopus/v0.33/guides/linked/#part-two",
 		"href="+github+"/tree/v0.33.0/chart>", "href="+github+"/blob/v0.33.0/docs/design.md#the-fence",
+		"href=\""+github+"/blob/v0.33.0/docs/design.md?plain=1#L3\"",
 		"href=/thopus/v0.33/reference/values/#image", "src=/thopus/v0.33/files/docs/images/shot.png",
 		"type=text/markdown href="+baseURL+"v0.33/guides/guide/index.md",
 	)
@@ -293,7 +416,12 @@ func TestVersions(t *testing.T) {
 	wantAll(t, "a page's Markdown", file(t, out, "v0.33/guides/guide/index.md"),
 		"# A guide\n", baseURL+"v0.33/llms.txt",
 		"[a page]("+baseURL+"v0.33/guides/linked/index.md)", "[an example](linked.md) <b>",
-		"![A shot]("+baseURL+"v0.33/files/docs/images/shot.png)")
+		"![A shot]("+baseURL+"v0.33/files/docs/images/shot.png)",
+		"[the design]("+github+"/blob/v0.33.0/docs/design.md#the-fence)", "[the values]("+baseURL+"v0.33/reference/values/index.md#image)")
+	wantAll(t, "a generated page's Markdown", file(t, out, "v0.33/reference/values/index.md"),
+		"# Chart values\n\n> thopus docs v0.33. Every page, for agents: "+baseURL+"v0.33/llms.txt\n\nWhat the chart takes at v0.33.0.\n\n## `image`\n")
+	wantAll(t, "the last page of a section", old, `href=/thopus/v0.33/guides/linked/ title="Linked & more"`)
+	wantAll(t, "the next page", file(t, out, "v0.33/guides/linked/index.html"), `href=/thopus/v0.33/reference/values/ title="Chart values"`)
 	wantAll(t, "llms.txt", file(t, out, "llms.txt"),
 		"## Guides\n", "- [A guide]("+baseURL+"latest/guides/moved/index.md): New text.")
 	wantAll(t, "the root", file(t, out, "index.html"), "url=/thopus/latest/")
@@ -336,6 +464,18 @@ func TestOnly(t *testing.T) {
 	}
 }
 
+func TestMissing(t *testing.T) {
+	t.Parallel()
+	out := t.TempDir()
+	if err := write(filepath.Join(out, "guides/a/index.html"), nil); err != nil {
+		t.Fatal(err)
+	}
+	got := missing(out, []*content.Page{{Where: "docs/a.md", URL: "guides/a/"}, {Where: "docs/b.md", URL: "guides/b/"}})
+	if len(got) != 1 || got[0].Where != "docs/b.md" {
+		t.Errorf("missing = %v", got)
+	}
+}
+
 func TestOutHoldsOtherFiles(t *testing.T) {
 	t.Parallel()
 	out := t.TempDir()
@@ -345,13 +485,19 @@ func TestOutHoldsOtherFiles(t *testing.T) {
 	if err := emptyOut(out); err == nil {
 		t.Error("a folder with somebody's files is emptied")
 	}
-	if err := os.WriteFile(filepath.Join(out, versionsFile), nil, 0o644); err != nil {
+	if err := os.Remove(filepath.Join(out, "thesis.txt")); err != nil {
 		t.Fatal(err)
 	}
-	if err := emptyOut(out); err != nil {
-		t.Error(err)
-	}
-	if left, _ := os.ReadDir(out); len(left) > 0 {
-		t.Errorf("left %v", left)
+	// The second time is after a build that failed halfway.
+	for range 2 {
+		if err := emptyOut(out); err != nil {
+			t.Fatal(err)
+		}
+		if left, _ := os.ReadDir(out); len(left) != 1 || left[0].Name() != versionsFile {
+			t.Errorf("left %v", left)
+		}
+		if err := os.Mkdir(filepath.Join(out, "next"), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

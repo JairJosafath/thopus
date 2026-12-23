@@ -62,7 +62,8 @@ hidden
 	if !strings.HasPrefix(doc.Body, "[![badge]") {
 		t.Errorf("Body = %q", doc.Body)
 	}
-	if want := []int{7, 11, 17}; !slices.Equal(doc.RawHTML, want) {
+	want := []HTML{{7, "<release>"}, {11, "<details>"}, {17, "<br>"}}
+	if !slices.Equal(doc.RawHTML, want) {
 		t.Errorf("RawHTML = %v, want %v", doc.RawHTML, want)
 	}
 	if want := []string{"badge.svg", "images/d.svg"}; !slices.Equal(doc.Images, want) {
@@ -70,6 +71,42 @@ hidden
 	}
 	if want := []string{"../README.md#top", "/api/x.go"}; !slices.Equal(doc.Links, want) {
 		t.Errorf("Links = %v, want %v", doc.Links, want)
+	}
+}
+
+func TestParseHTMLWithComments(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		body string
+		want []HTML
+	}{
+		{"<!-- one -->\n", nil},
+		{"<!-- over\ntwo lines -->\n", nil},
+		{"> <!-- in a\n> quote -->\n", nil},
+		{"<!-- one --> <!-- two -->\n", nil},
+		{"a <!-- inline --> b\n", nil},
+		{"<!-- x --><details>gone</details>\n", []HTML{{2, "<details>gone</details>"}}},
+		{"<!-- x\n--> gone\n", []HTML{{3, "gone"}}},
+		{"text\n\n<!-- no end\n\nall gone\n", []HTML{{4, "<!-- no end"}}},
+	} {
+		doc, err := Parse([]byte("# T\n" + tc.body))
+		if err != nil || !slices.Equal(doc.RawHTML, tc.want) {
+			t.Errorf("RawHTML of %q = %v, %v, want %v", tc.body, doc.RawHTML, err, tc.want)
+		}
+	}
+}
+
+func TestParseEntities(t *testing.T) {
+	t.Parallel()
+	doc, err := Parse([]byte("# A &amp; B \\<name\\> `&lt;`\n\nThe &lt;name&gt; is &#35;1 of snake\\_case.\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "A & B <name> &lt;"; doc.Title != want {
+		t.Errorf("Title = %q, want %q", doc.Title, want)
+	}
+	if want := "The <name> is #1 of snake_case."; doc.Description != want {
+		t.Errorf("Description = %q, want %q", doc.Description, want)
 	}
 }
 

@@ -1,1 +1,1 @@
-{{ partial "twin.html" . | safeHTML }}
+{{ .Params.twin | safeHTML }}

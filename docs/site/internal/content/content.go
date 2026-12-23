@@ -54,7 +54,7 @@ type Page struct {
 	Menu        string // its title in the menu
 	Description string
 	Type        string // one of nav.Types, or ""
-	Body        string // Markdown, as many lines below the title as in the guide
+	Body        string // Markdown; its first line is the title's, and empty, so that lines count as in the guide
 	Weight      int    // its place among its siblings
 	Children    []*Page
 	guide       bool
@@ -178,14 +178,26 @@ func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error)
 		s.problem(source+":1", "%v", err)
 		return nil, nil
 	}
-	for _, line := range doc.RawHTML {
-		s.problem(fmt.Sprintf("%s:%d", source, line), "raw HTML, which the site leaves out: write it in Markdown, or a placeholder in backticks")
-	}
+	s.rawHTML(source, doc.RawHTML)
 	return s.add(where, &Page{
-		File: dir + "/" + e.Slug + ".md", URL: address(sec, e, e.Slug) + "/", Source: source, Where: source,
+		File: file(dir, e.Slug), URL: address(sec, e, e.Slug) + "/", Source: source, Where: source,
 		Title: doc.Title, Menu: cmp.Or(e.Menu, doc.Title), Description: cmp.Or(e.Description, doc.Description), Type: e.Type,
 		Body: "\n" + doc.Body, guide: true,
 	}, doc, source), nil
+}
+
+// file is where Hugo reads a page. The prefix keeps a guide called index.md
+// from being the page of its whole folder, and the dots go because Hugo takes
+// what follows one for a language.
+func file(dir, slug string) string {
+	return dir + "/page-" + strings.NewReplacer("/", "-", ".", "-").Replace(slug) + ".md"
+}
+
+func (s *Set) rawHTML(where string, found []markdown.HTML) {
+	for _, h := range found {
+		s.problem(fmt.Sprintf("%s:%d", where, h.Line),
+			"raw HTML, which the site leaves out: %s: write it in Markdown, or a placeholder in backticks", h.Text)
+	}
 }
 
 func (s *Set) generate(sec nav.Section, dir string, e nav.Entry) ([]*Page, error) {
@@ -212,13 +224,14 @@ func (s *Set) generate(sec nav.Section, dir string, e nav.Entry) ([]*Page, error
 		if err != nil {
 			return nil, err
 		}
-		for _, line := range doc.RawHTML {
-			s.problem(fmt.Sprintf("%s:%d", name, line), "raw HTML")
+		for i := range doc.RawHTML {
+			doc.RawHTML[i].Line-- // the title's line is not the generator's
 		}
+		s.rawHTML(name, doc.RawHTML)
 		p := s.add(where, &Page{
-			File: dir + "/" + strings.ReplaceAll(m.Slug, "/", "-") + ".md", URL: address(sec, nav.Entry{}, m.Slug) + "/",
+			File: file(dir, m.Slug), URL: address(sec, nav.Entry{}, m.Slug) + "/",
 			Source: m.Source, Where: name, Title: m.Title, Menu: cmp.Or(m.Menu, m.Title),
-			Description: cmp.Or(m.Description, doc.Description), Type: cmp.Or(e.Type, "reference"), Body: "\n" + m.Body,
+			Description: cmp.Or(m.Description, doc.Description), Type: cmp.Or(e.Type, "reference"), Body: m.Body,
 		}, doc, m.StandsFor...)
 		if p != nil {
 			pages = append(pages, p)
@@ -236,7 +249,7 @@ func (s *Set) list(where, dir, url, title, description string, children []*Page)
 	var b strings.Builder
 	b.WriteString("\n")
 	if description != "" {
-		b.WriteString("\n" + description + "\n")
+		b.WriteString("\n" + Escape(description) + "\n")
 	}
 	writeList(&b, "##", children)
 	return s.add(where, &Page{
@@ -249,7 +262,7 @@ func writeList(b *strings.Builder, heading string, pages []*Page) {
 	inList := false
 	for _, p := range pages {
 		if p.Children != nil {
-			fmt.Fprintf(b, "\n%s %s\n", heading, p.Menu)
+			fmt.Fprintf(b, "\n%s %s\n", heading, Escape(p.Menu))
 			writeList(b, heading+"#", p.Children)
 			inList = false
 			continue
@@ -258,15 +271,17 @@ func writeList(b *strings.Builder, heading string, pages []*Page) {
 			b.WriteString("\n")
 			inList = true
 		}
-		fmt.Fprintf(b, "- [%s](/%s)", escape.Replace(p.Menu), p.Key())
+		fmt.Fprintf(b, "- [%s](/%s)", Escape(p.Menu), p.Key())
 		if p.Description != "" {
-			b.WriteString(": " + escape.Replace(p.Description))
+			b.WriteString(": " + Escape(p.Description))
 		}
 		b.WriteString("\n")
 	}
 }
 
-// A title or a description is plain text here, not Markdown.
+// Escape makes Markdown of plain text, such as a title or a description.
+func Escape(s string) string { return escape.Replace(s) }
+
 var escape = strings.NewReplacer("\\", "\\\\", "[", "\\[", "]", "\\]", "<", "\\<", "*", "\\*", "_", "\\_", "`", "\\`")
 
 func titles(pages []*Page) string {
@@ -295,7 +310,7 @@ func (s *Set) add(where string, p *Page, doc markdown.Doc, standsFor ...string) 
 	}
 	for _, image := range doc.Images {
 		image = Resolve(p.Source, image)
-		if _, err := fs.Stat(s.in.Files, image); err == nil {
+		if info, err := fs.Stat(s.in.Files, image); err == nil && !info.IsDir() {
 			s.Images[image] = true
 		}
 	}

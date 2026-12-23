@@ -80,7 +80,7 @@ func Check(dir, base string) ([]content.Problem, error) {
 		self := &url.URL{Path: base + strings.TrimSuffix(name, "index.html")}
 		for _, link := range p.links {
 			if what := follow(self, link, base, pages, files); what != "" {
-				problems = append(problems, content.Problem{Where: name, What: what + ": " + link})
+				problems = append(problems, content.Problem{Where: name, What: strings.TrimSuffix(what+": "+link, ": ")})
 			}
 		}
 	}
@@ -90,6 +90,9 @@ func Check(dir, base string) ([]content.Problem, error) {
 
 // follow says what is wrong with a link of the page self, or "".
 func follow(self *url.URL, link, base string, pages map[string]page, files map[string]bool) string {
+	if link == "" {
+		return "empty link"
+	}
 	u, err := self.Parse(link)
 	if err != nil {
 		return "bad link"

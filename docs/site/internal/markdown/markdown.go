@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -31,6 +32,7 @@ import (
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 )
 
 // Doc is a guide, read.
@@ -38,9 +40,15 @@ type Doc struct {
 	Title       string // of the first line, a # heading, without its marks
 	Body        string // from the second line on
 	Description string // the first paragraph, cut to a sentence or two
-	RawHTML     []int  // the lines that hold HTML, comments aside
+	RawHTML     []HTML // comments aside
 	Images      []string
 	Links       []string // relative ones, and those that start with a slash
+}
+
+// HTML is a piece of raw HTML: its line, and its start for a message.
+type HTML struct {
+	Line int
+	Text string
 }
 
 var parser = goldmark.New(goldmark.WithExtensions(extension.GFM)).Parser()
@@ -56,20 +64,21 @@ func Parse(src []byte) (Doc, error) {
 	}
 	d := Doc{Title: plain(parser.Parse(text.NewReader(first)), first), Body: string(body)}
 	line := func(offset int) int { return 2 + bytes.Count(body[:offset], []byte("\n")) }
-	html := func(s *text.Segments) {
-		if s.Len() == 0 {
-			return
-		}
-		if first := s.At(0); !bytes.HasPrefix(bytes.TrimSpace(first.Value(body)), []byte("<!--")) {
-			d.RawHTML = append(d.RawHTML, line(first.Start))
+	html := func(s []text.Segment) {
+		if start, shown := withoutComments(s, body); shown != "" {
+			d.RawHTML = append(d.RawHTML, HTML{line(start), shown})
 		}
 	}
 	walk(parser.Parse(text.NewReader(body)), func(n ast.Node) {
 		switch n := n.(type) {
 		case *ast.HTMLBlock:
-			html(n.Lines())
+			lines := slices.Clone(n.Lines().Sliced(0, n.Lines().Len()))
+			if n.HasClosure() {
+				lines = append(lines, n.ClosureLine)
+			}
+			html(lines)
 		case *ast.RawHTML:
-			html(n.Segments)
+			html(n.Segments.Sliced(0, n.Segments.Len()))
 		case *ast.Image:
 			if dest, ok := local(n.Destination); ok {
 				d.Images = append(d.Images, dest)
@@ -85,6 +94,27 @@ func Parse(src []byte) (Doc, error) {
 		}
 	})
 	return d, nil
+}
+
+var comment = regexp.MustCompile(`(?s)<!--.*?-->`)
+
+// withoutComments is the first line of the segments that holds more than a
+// comment, and where it starts. It is empty when they hold nothing else. A
+// comment without an end hides the rest of the page, so it counts as HTML.
+func withoutComments(segments []text.Segment, src []byte) (start int, shown string) {
+	var all []byte
+	for _, s := range segments {
+		all = append(all, src[s.Start:s.Stop]...)
+	}
+	all = comment.ReplaceAllFunc(all, func(c []byte) []byte { return bytes.Repeat([]byte(" "), len(c)) })
+	for _, s := range segments {
+		n := s.Stop - s.Start
+		if shown := bytes.TrimSpace(all[:n]); len(shown) > 0 {
+			return s.Start, shorten(string(shown), 40)
+		}
+		all = all[n:]
+	}
+	return 0, ""
 }
 
 // Anchors lists the ids that GitHub gives the headings of a Markdown file.
@@ -153,7 +183,11 @@ func plain(n ast.Node, src []byte) string {
 		case *ast.String:
 			b.Write(n.Value)
 		case *ast.Text:
-			b.Write(n.Value(src))
+			value := n.Value(src)
+			if _, code := n.Parent().(*ast.CodeSpan); !code {
+				value = util.ResolveEntityNames(util.ResolveNumericReferences(util.UnescapePunctuations(value)))
+			}
+			b.Write(value)
 			if n.SoftLineBreak() || n.HardLineBreak() {
 				b.WriteByte(' ')
 			}
