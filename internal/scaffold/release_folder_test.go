@@ -114,7 +114,12 @@ func TestHostReleaseShipsAUnitInAFolder538(t *testing.T) {
 // arguments, the host's release asked for and the files attached.
 func runReleaseSteps(t *testing.T, steps map[string]string, tag, wantMake, dist, wantAsks string) {
 	t.Helper()
-	dir := t.TempDir()
+	// The release step names the Makefile by git's path of the repository, with
+	// symlinks resolved: a Mac's temporary folder is one (/var is /private/var).
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	work := filepath.Join(dir, "work")
 	bin := filepath.Join(dir, "bin")
 	args := filepath.Join(dir, "make.args")
