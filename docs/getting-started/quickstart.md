@@ -71,4 +71,8 @@ then applies [config/samples/problem/first-run.yaml](../../config/samples/proble
 a small idea on the Agents `planner`, `implementer` and `reviewer`, and
 ends, as without a key, when the first change is merged. On a cluster the
 script already made, it stores the key and adds that Problem next to the
-stand-in's.
+stand-in's. A real planner takes 10 to 30 minutes, so with a key the script
+waits up to 45 for the plan, and as long again for the merge.
+
+Next, describe a problem of yours: [Your own first
+Problem](problems.md#your-own-first-problem).

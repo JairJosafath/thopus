@@ -217,6 +217,7 @@ check "the Problem names the chart's real Agents" "$(grep -c '{name: stand-in}' 
 env PATH="$T/fakes:$PATH" HOME="$T/userhome" THOPUS_HOME="$T/home" THOPUS_MODEL_KEY="sk-ant-api03-$RANDOM$RANDOM" "$QUICK" --dry-run >"$T/out" 2>&1
 check "an API key is ANTHROPIC_API_KEY" \
   "$(grep -c '^+ .* -n thopus-system create secret generic claude-credentials --from-file=ANTHROPIC_API_KEY=/dev/stdin$' "$T/out")" 1
+check "a real planner gets 45 minutes, as its plan takes 10 to 30 (#663)" "$(grep -c 'until Planned, for 45 minutes at most$' "$T/out")" 1
 check "and --dry-run names the real Agents' Problem" "$(grep -c 'the Problem first-run in webshop' "$T/out")" 1
 
 # --key asks on a terminal only; with no terminal and no THOPUS_MODEL_KEY it
@@ -241,6 +242,7 @@ check "and its kubeconfig" "$([ -e "$T/home/kubeconfig" ] && echo there)" ""
 
 quick --dry-run
 check "--dry-run exits 0" "$?" 0
+check "the stand-in's plan gets 20 minutes" "$(grep -c 'until Planned, for 20 minutes at most$' "$T/out")" 1
 check "--dry-run runs nothing" "$(grep -vc '^$' "$T/log")" 0
 check "and says so, claiming no merge" "$(grep -c '^A dry run: nothing was made\.$\|merged change in' "$T/out")" 1
 check "and prints the install" "$(grep -c '^+ .*upgrade --install thopus oci://' "$T/out")" 1

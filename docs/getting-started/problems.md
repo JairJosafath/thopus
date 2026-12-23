@@ -7,6 +7,74 @@ should do, and a planner Agent writes its Units, a Crew per Unit and
 their first issues. This page builds the webshop that way, then releases a
 Problem's apps and takes requests from GitHub, Linear or Jira.
 
+## Your own first Problem
+
+From an installed release to an app of your own, on a real model. You need
+v0.33.0 or later: an older install can't be upgraded to it, so make a new one
+and bring the repositories over as [Across the v0.33.0
+break](operations.md#across-the-v0330-break) says.
+
+1. **Have the factory and the key.** On a machine with Docker,
+   `THOPUS_WAIT_MINUTES=45 hack/quickstart.sh --key` makes both, with project
+   `webshop` ([With a model key](quickstart.md#with-a-model-key)); v0.33.2's
+   script gives a plan only 20 minutes without the setting. Then
+   `export KUBECONFIG=~/.thopus/kubeconfig`. On a cluster of yours, do [steps 1
+   and 2](../getting-started.md).
+2. **On v0.33.0 to v0.33.2, give each Unit a repository of its own.** There,
+   the default layout, folders of one repository, fails the first check of
+   every Unit in TypeScript, Python or on AWS (#659); Go is fine. Set it before
+   the first plan, as a Unit keeps the place it got:
+
+   ```bash
+   kubectl -n webshop patch project webshop --type merge -p '{"spec":{"layout":"multirepo"}}'
+   ```
+
+3. **Say how you like things built,** if you do. The planner of each Problem
+   that states no preferences of its own follows the Project's:
+
+   ```bash
+   kubectl -n webshop patch project webshop --type merge \
+     -p '{"spec":{"preferences":["TypeScript for anything with a UI","Keep dependencies few"]}}'
+   ```
+
+4. **Describe the problem.** Say what it is for, who uses it and what they
+   must be able to do; leave the parts and the stack to the planner unless they
+   matter to you. In the UI, *Problems*, *Describe an app*, or:
+
+   ```bash
+   kubectl apply -f - <<'EOF'
+   apiVersion: factory.thopus.io/v1beta1
+   kind: Problem
+   metadata:
+     name: meal-planner
+     namespace: webshop
+   spec:
+     idea: >-
+       My family plans the week's dinners on paper and forgets half the
+       shopping. We want a page where we pick the dinners for each day and get
+       one shopping list from them, on our phones too.
+   EOF
+   ```
+
+5. **Read the plan.** It takes 10 to 30 minutes. The Problem's card, or its
+   status, says which Units it made and why; answer or correct it with a prompt
+   on the card:
+
+   ```bash
+   kubectl -n webshop wait problem/meal-planner --for=jsonpath='{.status.phase}'=Planned --timeout=45m
+   kubectl -n webshop get problem meal-planner -o jsonpath='{range .status.choices[*]}- {@}{"\n"}{end}'
+   ```
+
+6. **Watch it build.** Each Unit's Crew takes its issues, and a change merges
+   once CI and the reviewer pass it. `NeedsInput` or an entry under *Needs you*
+   waits for you; [troubleshooting](troubleshooting.md) has the rest:
+
+   ```bash
+   kubectl -n webshop get problems,units,crews,tasks
+   ```
+
+The rest of this page says what each part does, on the webshop.
+
 ## The short path: describe the app
 
 From the release after `0.3.0`, [steps 1 and 2](../getting-started.md) are all you do by hand: install
