@@ -255,17 +255,25 @@ Agent on a cluster (#371). Tests run against fakes of each, and
 
 ## Documentation
 
-| Read | For |
+**<https://jairjosafath.github.io/thopus/>** has the docs of the release you
+run, with a version menu and search. Its sections are made of the guides
+below, which you can read here too; the site opens with the first release that
+publishes it.
+
+| Section | Read |
 | --- | --- |
-| [docs/getting-started.md](docs/getting-started.md) and [its pages](docs/getting-started/) | installing the release, your first app, Problems, agents, deploys, operations, troubleshooting |
-| [docs/design.md](docs/design.md) | the spec: what the factory does and why |
-| [docs/architecture.md](docs/architecture.md) | the code layers, the ports and where state lives |
-| [docs/templates.md](docs/templates.md), [docs/template-authoring.md](docs/template-authoring.md) | the catalog, and writing your own template |
-| [docs/github.md](docs/github.md), [docs/adopt.md](docs/adopt.md), [docs/external-agents.md](docs/external-agents.md) | GitHub, existing repositories, agents outside the cluster |
-| [docs/alerts.md](docs/alerts.md), [docs/monitoring.md](docs/monitoring.md) | alerts from your apps, and watching the factory |
-| [docs/chat-slack.md](docs/chat-slack.md), [docs/requests-linear.md](docs/requests-linear.md), [docs/requests-jira.md](docs/requests-jira.md) | Slack, Linear and Jira |
-| [dist/chart/README.md](dist/chart/README.md), [ui/README.md](ui/README.md) | the Helm chart's values, and the UI |
-| [docs/results.md](docs/results.md), [docs/results-v3.md](docs/results-v3.md), [docs/design-history.md](docs/design-history.md) | earlier results and the design as it grew |
+| Get started | the [quickstart](docs/getting-started/quickstart.md), [your first app](docs/getting-started/first-app.md), [your first Problem](docs/getting-started/problems.md) |
+| Install | [with Helm](docs/getting-started.md), [for production](docs/getting-started/dedicated.md) |
+| Concepts | [how thopus compares](docs/comparison.md), and in the repository [the design](docs/design.md), the spec of what the factory does and why |
+| Guides | [adopt a repository](docs/adopt.md), [write a template](docs/template-authoring.md), [harnesses, models and machines](docs/getting-started/agents.md), [agents outside the cluster](docs/external-agents.md), [GitHub](docs/github.md), [Linear](docs/requests-linear.md), [Jira](docs/requests-jira.md), [Slack](docs/chat-slack.md), [releases and deploys](docs/getting-started/deploys.md), [alerts](docs/alerts.md) |
+| Operate | [upgrades, access and backups](docs/getting-started/operations.md), [monitoring](docs/monitoring.md) |
+| Reference | [the templates](docs/templates.md), [the chart's values](dist/chart/README.md), [the UI](ui/README.md) |
+| Help | [troubleshooting](docs/getting-started/troubleshooting.md) |
+| Contribute | [from an issue to a merge](CONTRIBUTING.md), [development environment](DEVELOPMENT.md), [architecture](docs/architecture.md), [write the docs](docs/site/README.md) |
+
+Earlier results and the design as it grew: [docs/results.md](docs/results.md),
+[docs/results-v3.md](docs/results-v3.md),
+[docs/design-history.md](docs/design-history.md).
 
 ## Contributing
 
