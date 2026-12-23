@@ -1,5 +1,5 @@
-# orders-cli's Crew with approval rules (docs/getting-started/first-app.md, "Start
-# small"): the Crew merges documentation on CI alone, reviews and merges
+# orders-cli's Crew with approval rules (docs/getting-started/approvals.md):
+# the Crew merges documentation on CI alone, reviews and merges
 # everything else itself, and holds what changes the dependencies, is
 # labelled risk/high or changes more than 400 lines until a person approves
 # the pull request. Apply it instead of crew.yaml.
