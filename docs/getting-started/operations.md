@@ -12,7 +12,7 @@ Upgrade whenever a release is out, while Tasks run; there is no need to
 wait for a quiet moment. Set the release you upgrade to:
 
 ```bash
-VERSION=0.33.1
+VERSION=0.33.2
 ```
 
 An upgrade is three steps, the same for every install:
