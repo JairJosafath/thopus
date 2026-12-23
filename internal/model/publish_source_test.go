@@ -168,8 +168,8 @@ func TestNewSource(t *testing.T) {
 		{Path: "orders/main.go", Mode: ModeFile, Blob: runSh},
 		{Path: "src/AGENTS.md", Mode: ModeFile, Blob: runSh},
 	}
-	if got, err := NewSource(giteaActions, shared, ""); err != nil || !reflect.DeepEqual(got.Files, shared[3:]) {
-		t.Errorf("NewSource(giteaActions, a Unit's folder) = %+v, %v, want %+v", got, err, shared[3:])
+	if got, err := NewSource(mustCI(CIGitHubActions), shared, ""); err != nil || !reflect.DeepEqual(got.Files, shared[3:]) {
+		t.Errorf("NewSource(a Unit's folder) = %+v, %v, want %+v", got, err, shared[3:])
 	}
 	if _, err := NewSource(giteaActions, []SourceFile{{Path: "../x", Mode: ModeFile, Blob: runSh}}, ""); err == nil {
 		t.Error("NewSource of a bad path: no error")

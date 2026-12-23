@@ -243,7 +243,7 @@ func TestGuidesOfEachFramework660(t *testing.T) {
 	}
 	of := func(name, typ, framework, standard string) unit {
 		return unit{name, typ, []side{{model.SideFramework, framework}, {model.SideStandard, standard},
-			{model.SideDeployment, "gitea-release"}, {model.SideDomain, "webshop-domain"}}}
+			{model.SideDomain, "webshop-domain"}}}
 	}
 	for _, units := range [][2]unit{
 		{of("storefront", "static-site", "react-vite", "ts-standard"), of("shop-tool", "cli", "node-cli", "ts-standard")},

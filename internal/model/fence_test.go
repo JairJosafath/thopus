@@ -197,7 +197,8 @@ func TestProtectedTouched292(t *testing.T) {
 // name, in no protected path, stays the app's.
 func TestGuidesInAFolderAreNeverChanged660(t *testing.T) {
 	t.Parallel()
-	protected := AgentProtectedPaths(giteaActions, []string{"Makefile", "orders/Makefile"})
+	ci := mustCI(CIGitHubActions)
+	protected := AgentProtectedPaths(ci, []string{"Makefile", "orders/Makefile"})
 	for _, p := range FolderProtectedPaths() {
 		protected = append(protected, "orders/"+p)
 	}
@@ -213,7 +214,7 @@ func TestGuidesInAFolderAreNeverChanged660(t *testing.T) {
 		!slices.Equal(got.Task, []string{"orders/pkg/AGENTS.md"}) {
 		t.Errorf("SplitChange() = %+v, want the style guide proposed and the app's own file the Task's", got)
 	}
-	if why := GatedMergeRefusal(giteaActions, "success", map[string]string{"check / check (pull_request)": "success"},
+	if why := GatedMergeRefusal(ci, "success", map[string]string{"check": "success"},
 		VerdictApprove, []string{"orders/Makefile", "orders/AGENTS.md"}, []string{"orders/Makefile", "orders/AGENTS.md"},
 		protected); !strings.Contains(why, "orders/AGENTS.md") {
 		t.Errorf("GatedMergeRefusal() = %q, want orders/AGENTS.md refused", why)

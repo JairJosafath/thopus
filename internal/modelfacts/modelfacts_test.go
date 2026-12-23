@@ -405,7 +405,7 @@ func TestSharedStandardPathsHoldTheGuides660(t *testing.T) {
 	}
 	units := []factoryv1beta1.Unit{unit("orders", "webshop", "orders", "ts-standard"),
 		unit("shop-tool", "webshop", "tool", "ts-standard"), unit("other", "elsewhere", "other", "ts-standard")}
-	ci := model.CI{ProtectedPaths: []string{".gitea/"}}
+	ci := model.CI{ProtectedPaths: []string{".ci/"}}
 	got := modelfacts.SharedStandardPaths(&units[0], units, ci, nil)
 	for _, want := range []string{"orders/AGENTS.md", "orders/docs/agents/", "orders/docs/style/", "tool/AGENTS.md",
 		"tool/docs/agents/", "tool/docs/style/"} {
