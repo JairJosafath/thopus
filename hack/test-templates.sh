@@ -8,8 +8,9 @@
 # version, failing unless dist/ holds the files the release workflow attaches.
 # The AWS combos' make check synthesizes with CDK Nag and runs cfn-lint;
 # nothing calls AWS. No cluster, no Docker; uv, npm and go fetch what the
-# renders' lock files pin. make check doesn't run it; a change to one of
-# these templates does (#1469, #1476).
+# renders' lock files pin. make check doesn't run it; the
+# Templates workflow runs ROWS=frameworks on a change to what a render is made
+# of, and every row each week (#673).
 # The shared rows render several of them into folders of one repository.
 # hack/test-templates-operator.sh does the same for the operator combo.
 #
@@ -17,6 +18,8 @@
 #   GOLANGCI_LINT  this repository's golangci-lint, which the Go renders' make
 #                  check runs as golangci-lint on PATH (the Makefile passes it)
 #   COMBO          run only the combo of this name (one of the names below)
+#   ROWS           frameworks: one combo per Framework, and the shared rows
+#   JOBS           how many combos run at once (default 1)
 #   KEEP           non-empty: keep the rendered repositories and print where
 #
 # It runs every combo and ends naming each combo and target that failed.
@@ -25,6 +28,9 @@ set -euo pipefail
 : "${KUSTOMIZE:?}" "${GOLANGCI_LINT:?}"
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+JOBS=${JOBS:-1}
+[[ $JOBS =~ ^[1-9][0-9]*$ ]] || { echo "JOBS=$JOBS: want a number from 1" >&2; exit 2; }
+runs=()
 
 # name|type|container|display name|layers, the layers as hack/render takes them.
 combos=(
@@ -66,8 +72,8 @@ combos=(
 
 # name|combo|combo...: the combos named, each in its folder of one repository
 # they share, as a Problem's monorepo layout, the default, places its Units
-# (#659). Each Standard has a row, and each one whose files differ by
-# Framework a second Framework beside the first.
+# (#659). Every Framework above is in one, most beside another Framework of
+# its Standard (hack/test-templates_test.sh).
 shared=(
 	"shared python|fastapi service with postgres|python cli"
 	"shared typescript|node cli|vscode extension"
@@ -75,6 +81,9 @@ shared=(
 	"shared go|go cli"
 	"shared aws|aws lambda function|aws lambda function in go"
 	"shared aws python|aws python lambda function with dynamodb"
+	"shared aws services|aws ec2 service|aws fargate service"
+	"shared aws workers|aws queue consumer|aws scheduled job|aws event consumer"
+	"shared aws static site|aws static site"
 )
 
 # combo prints the row of combos named $1.
@@ -87,7 +96,20 @@ combo() {
 	return 1
 }
 
-runs=("${combos[@]}" "${shared[@]}")
+# ROWS=frameworks: the first combo of each Framework, not each Connector's.
+if [ "${ROWS:-}" = frameworks ]; then
+	seen=" "
+	for c in "${combos[@]}"; do
+		f=${c#*|Framework=}
+		f=${f%% *}
+		case $seen in *" $f "*) continue ;; esac
+		seen="$seen$f "
+		runs+=("$c")
+	done
+else
+	runs=("${combos[@]}")
+fi
+runs+=("${shared[@]}")
 if [ -n "${COMBO:-}" ]; then
 	found=
 	for c in "${runs[@]}"; do
@@ -229,26 +251,49 @@ run_deployment() {
 	failed=
 }
 
-failures=()
-n=0
-for c in "${runs[@]}"; do
+# run_row runs row $2, the $1th, in a directory and with temporary files of
+# its own, as golangci-lint lets no other run share its lock there. It leaves
+# what failed in $T/failed/$1.
+run_row() {
+	local n=$1 c=$2 run
 	IFS='|' read -r name type container display layers <<<"$c"
 	run=(run_combo "$type" "$layers")
 	case $name in "shared "*) run=(run_shared "$c") layers=${c#*|} ;; esac
-	n=$((n + 1))
 	dir=$T/combos/$n
-	mkdir -p "$dir"
+	mkdir -p "$dir" "$T/tmp/$n"
+	export TMPDIR=$T/tmp/$n
 	framework=${layers#Framework=}
 	framework=${framework%% *}
 	echo
 	echo "=== $name ($layers)"
-	# A subshell, so one combo's cd leaves the next alone; it leaves the
-	# target that failed in $T/failed.
-	if ! ("${run[@]}" || { echo "$failed" > "$T/failed"; exit 1; }); then
-		failures+=("$name: $(cat "$T/failed")")
+	# A subshell, so the row's cd leaves this one alone.
+	if ! ("${run[@]}" || { echo "$failed" > "$T/failed/$n"; exit 1; }); then
 		echo >&2
-		echo "test-templates: combo \"$name\" failed: $(cat "$T/failed")" >&2
+		echo "test-templates: combo \"$name\" failed: $(cat "$T/failed/$n")" >&2
 	fi
+}
+
+# worker runs every $JOBS-th row from the $1th on. With more than one worker
+# a row's output waits for its end, so two rows' lines never mix.
+worker() {
+	local i
+	for ((i = $1; i < ${#runs[@]}; i += JOBS)); do
+		if [ "$JOBS" = 1 ]; then
+			run_row "$i" "${runs[i]}"
+		else
+			run_row "$i" "${runs[i]}" >"$T/out.$i" 2>&1
+			cat "$T/out.$i"
+		fi
+	done
+}
+
+mkdir -p "$T/failed"
+for ((w = 0; w < JOBS; w++)); do worker "$w" & done
+wait
+
+failures=()
+for ((i = 0; i < ${#runs[@]}; i++)); do
+	[ ! -e "$T/failed/$i" ] || failures+=("${runs[i]%%|*}: $(cat "$T/failed/$i")")
 done
 
 echo

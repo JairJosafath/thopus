@@ -1,0 +1,102 @@
+name: Templates
+
+# Renders the seeded template combinations as the operator scaffolds them and
+# runs each one's own make check and its Deployment's build (make
+# test-templates), and the operator pair's (make test-templates-operator). A
+# rename or a lint rule that breaks what a new Unit starts with shows here and
+# nowhere else (#673: #648, #659 and #669 were each released). It runs when
+# what a render is made of changes: each Framework once at a repository's root
+# and once in a folder of a shared one. Every Monday, and by hand, it runs
+# every row, each Connector's too. The renders fetch from npm, PyPI and the Go
+# module proxy at the versions their lock files pin; nothing calls AWS.
+on:
+  push:
+    branches: [main]
+    paths:
+      - templates/**
+      - internal/scaffold/**
+      - internal/model/place.go
+      - hack/render/**
+      - hack/test-templates.sh
+      - hack/test-templates-operator.sh
+      - .github/workflows/templates.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - templates/**
+      - internal/scaffold/**
+      - internal/model/place.go
+      - hack/render/**
+      - hack/test-templates.sh
+      - hack/test-templates-operator.sh
+      - .github/workflows/templates.yml
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+# One group per branch or pull request: on main a running one finishes, so
+# main keeps getting a verdict; on a pull request a new push cancels the run
+# in progress (hack/check-workflows.sh, docs/dev/testenv.md).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  templates:
+    permissions:
+      contents: read
+    name: Templates
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          # A self-hosted runner keeps its Go caches on a volume (make gh-runner).
+          cache: ${{ runner.environment == 'github-hosted' }}
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Render the combinations and run their checks
+        run: make test-templates
+        env:
+          ROWS: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 'frameworks' || '' }}
+          # A self-hosted runner shares its device.
+          JOBS: ${{ runner.environment == 'github-hosted' && '3' || '1' }}
+
+  operator:
+    permissions:
+      contents: read
+    name: Operator template
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.RUNS_ON || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: ${{ runner.environment == 'github-hosted' }}
+
+      - name: Render the operator combination and run its checks
+        run: make test-templates-operator

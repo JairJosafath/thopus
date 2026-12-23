@@ -82,8 +82,11 @@ template's minor version went up for it.
 Every template with a CI cell is built and checked as a scaffolded
 repository: the operator pair by `make test-templates-operator`, the rest by
 `make test-templates` (the webshop's combinations, the go cli, the vscode
-extension and every AWS combination), each run by hand when one of its
-templates changes.
+extension and every AWS combination, and rows that put several in folders of
+one repository). The *Templates* workflow runs both when a template or the
+scaffold changes, there with one combination per Framework at a root and
+every Framework but the operator's in a folder, and with every combination
+each Monday (#673).
 
 ## The webshop's templates
 
