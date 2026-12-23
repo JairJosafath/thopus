@@ -14,7 +14,7 @@ with the `claude` command, or an API key.
 > whoever runs the cluster:
 > [Set model keys from the UI](../operate/access.md#set-model-keys-from-the-ui).
 
-## Store the credential
+## Store the Claude token or API key
 
 1. Make a long-lived token. Run this on its own, and copy what it prints:
 
@@ -73,7 +73,7 @@ so, with no restart.
 
 > [!WARNING]
 > This replaces the whole Secret. A key that you added to it for
-> [another model](../getting-started/agents.md), such as OpenAI's, is lost unless
+> [another model](../guides/models.md), such as OpenAI's, is lost unless
 > you give it again.
 
 ```bash
@@ -102,10 +102,10 @@ Use this when one project's agents should run on another account.
    unset CLAUDE_TOKEN
    ```
 
-2. Name it in an Agent of your own, in that namespace, as
-   `spec.credentialsSecretRef: {name: webshop-claude}`, and name that Agent in
-   the project's Crews and Problems. Don't change the chart's own Agents: the
-   next upgrade sets them back.
+2. Name it in an Agent of your own, in that namespace, in
+   [`spec.credentialsSecretRef`](../../config/crd/bases/factory.thopus.io_agents.yaml#spec-credentialssecretref):
+   `{name: webshop-claude}`. Name that Agent in the project's Crews and Problems.
+   Don't change the chart's own Agents: the next upgrade sets them back.
 
 A Secret named `claude-credentials` in a project's namespace does nothing.
 Agents that name `claude-credentials` always go through the model proxy, which
@@ -125,4 +125,4 @@ Revoke the token or the key with Anthropic too; deleting the Secret doesn't.
 
 - [Your first app](../getting-started/first-app.md), or a
   [Problem](../getting-started/problems.md) in plain words.
-- [Agents](../getting-started/agents.md): other models and other coding agents.
+- [Choose models and providers](../guides/models.md): other models, and Codex.

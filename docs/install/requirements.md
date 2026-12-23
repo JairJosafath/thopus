@@ -6,12 +6,14 @@ a cluster.
 
 ## The cluster
 
+[Compatibility](../reference/compatibility.md) has the versions in one table.
+
 | You need | Why |
 | --- | --- |
 | Kubernetes 1.30 or later | The chart's admission policies need it. |
 | Nodes with an `amd64` processor | The published images are `linux/amd64` only. |
 | About 4 CPUs and 8 GiB of memory free | The release requests about 2.1 CPU and 3.4 GiB. The rest is room for two agents. |
-| A default StorageClass, or one you name | Gitea keeps its data on a volume (`gitea.persistence.storageClassName`), and each agent sandbox has a 1 GiB checkpoint volume (`checkpointStorageClass`; `none` makes none). |
+| A default StorageClass, or one you name | For Gitea's volume (`gitea.persistence.storageClassName`), and for each agent sandbox's 1 GiB checkpoint volume (`checkpointStorageClass`; `none` makes none). Gitea keeps every repository, package, image and CI log on one volume, of **1 GiB** by default. Set `gitea.persistence.size` before you install for anything but a trial; the production profile uses 50 GiB. Many StorageClasses can't make a volume larger later. |
 | A network plugin that enforces NetworkPolicies | The fences around agents and CI jobs are NetworkPolicies. On a plugin that ignores them there is no fence. |
 | Cluster DNS in `kube-system`, labelled `k8s-app=kube-dns` | The fences let only that DNS through. If yours runs elsewhere, set `clusterDNS`. |
 | [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) | Each agent runs in one of its Sandboxes. [Install with Helm](../getting-started.md#1-install-the-factory) installs it first. |
@@ -50,7 +52,7 @@ Let the nodes and the pods reach these over HTTPS:
 | `ghcr.io` | nodes | the chart's images |
 | `registry.k8s.io` | nodes | Agent Sandbox |
 | `docker.io` | nodes | Gitea's image |
-| `api.anthropic.com` | the model proxy | Claude, unless your Agents use another model |
+| `api.anthropic.com` | the model proxy | Claude, unless your Agents use [another model](../guides/models.md) |
 | `proxy.golang.org` | the operator | checking that a released Go module can be found; `goProxy: "off"` stops it |
 | the public internet, port 443 | agents and CI jobs | packages a project depends on |
 
@@ -72,7 +74,8 @@ your production services, or anybody else's workloads. "A production install"
 in these pages means something else: a factory that a team relies on, on a
 cluster set aside for it.
 
-What keeps the parts away from each other:
+What keeps the parts away from each other, in short ([The
+fence](../concepts/fence.md) has all of it):
 
 - **The model credential stays out of the sandboxes.** The model proxy, in the
   release's namespace, holds the shared credential and adds it to the agents'

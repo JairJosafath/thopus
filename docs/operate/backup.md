@@ -80,6 +80,15 @@ turn back the clock on an install that is in use.
    the Secrets that the settings file names, such as the sign-in clients' secrets,
    a database password and pull secrets.
 
+   Set `gitea.persistence.size` to at least twice the size of the unpacked dump
+   (`gzip -dc backups/2026-12-09/gitea-dump.tar.gz | wc -c`): the restore holds
+   two copies on that volume for a while.
+
+   > [!CAUTION]
+   > **The settings file names your hosts.** With `gitea.externalURL` set, CI on
+   > the new cluster fetches from that address. Point its DNS name at the new
+   > cluster before you run the restore, or CI goes to the old Gitea.
+
    > [!CAUTION]
    > **With a database server** (`gitea.database`), first make a new, empty
    > database, and name that one in the settings file. With the old name, the new
@@ -107,7 +116,8 @@ turn back the clock on an install that is in use.
    ```
 
    It stops the operator and Gitea, loads Gitea's data, puts the objects back
-   with their status, and starts both again.
+   with their status, and starts both again. Loading Gitea's data has to finish
+   within an hour, because the pod that does it ends then.
 
 5. **With a database server**, it stops half-way, with exit code 3, and the
    operator and Gitea stay down. Take the SQL out of the backup:
@@ -133,7 +143,16 @@ seconds per hundred.
 
 The script ends with `Restored`, and names each Secret that is still missing.
 Make those, except a project's `claude-credentials`; whatever waits for one goes
-on by itself. Then:
+on by itself.
+
+Restart the shared CI runners, which the restored Gitea doesn't know yet (leave
+out one that you turned off):
+
+```bash
+kubectl -n gitea rollout restart deployment/gitea-runner-base deployment/gitea-runner-go deployment/gitea-runner-image
+```
+
+Then:
 
 ```bash
 kubectl get units,tasks -A
@@ -170,6 +189,10 @@ a Crew take an issue to a merged change. Then you also know how long it takes.
 > Secrets of everything outside the cluster, such as deploy targets, Linear, Jira
 > and cloud accounts. With GitHub or another Git host outside, the trial would
 > merge into your real repositories.
+>
+> Give the trial its own host names: in a copy of the settings file, change or
+> remove `gitea.externalURL`, `gitea.ingress`, `ui.ingress` and `ui.auth.oidc`.
+> Without `gitea.externalURL`, take `gitea.auth.oidc` out too, which needs it.
 
 `make test-backup-gitea`, in a clone, tries Gitea's half on your machine without
 a cluster.

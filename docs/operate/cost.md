@@ -8,7 +8,8 @@ used in a period, and turns it into an estimate with your own prices.
 
 - A `kubectl` login that may list the nodes, pods, volumes, Services, Tasks and
   Units of the whole cluster. The report changes nothing there.
-- The command `thopus-session`. On Linux, it is a file of the
+- The command [`thopus-session`](../reference/commands/thopus-session.md). On
+  Linux, it is a file of the
   [release](https://github.com/JairJosafath/thopus/releases/latest),
   `thopus-session-linux-amd64` or `-arm64`. Elsewhere, run
   `go run ./cmd/thopus-session` in a clone, in its place.
@@ -45,7 +46,7 @@ used in a period, and turns it into an estimate with your own prices.
 | Baseline | What the factory's own pods ask for when there is no work, in namespaces `thopus-system` and `gitea` (`--baseline-namespaces`). The chart's defaults ask for about 2.1 CPU and 3.4 GiB. | |
 | Agent sandbox hours | From each Task's record of its runs. | Runs on old releases that recorded no start. They are counted apart. |
 | CI runner hours, volumes, load balancers | What is there now, since it was made. | Those that are gone already, so the real number is higher. |
-| Model spend | What the agents' runs reported. This is your model provider's bill, not the cluster's. | Runs that reported no cost. They are counted apart. |
+| Model spend | What the agents' runs reported. This is your model provider's bill, not the cluster's. | Runs that reported no cost, until you [give the model a price](../guides/models.md#give-a-model-a-price). They are counted apart. |
 
 With prices, the report adds *A month at the prices given*: the period's use at
 your prices, as if it had gone on for 730 hours. Anything that has no price is
@@ -59,7 +60,7 @@ network traffic, snapshots, gateways and support.
 - **On the model:** give a Crew a limit for each Task with `taskBudgetUSD`, lower
   its `parallel`, or [pause](../install/upgrade.md#pause-the-work-first) it. The
   planner, designer and reviewer run on Opus and the implementer on Sonnet;
-  `agents.<role>.model` changes one.
+  `agents.<role>.model` [changes one](../guides/models.md#set-the-charts-models).
   [Monitoring](../monitoring.md) can warn you when a day costs too much.
 - **On the cluster:** lower `agentSandboxes.perNode` or set
   `agentSandboxes.max`, so that fewer agents work at once.

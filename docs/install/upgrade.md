@@ -21,12 +21,17 @@ echo "$INSTALLED -> $VERSION"
 Read the [release notes](https://github.com/JairJosafath/thopus/releases) of
 the versions between them.
 
-A release can break the API with no way to convert what you have. Those
-releases are listed in
-[breaks.txt](https://github.com/JairJosafath/thopus/blob/main/test/compat/breaks.txt),
-where a line begins with the release. If one of them is newer than `INSTALLED`
-and not newer than `VERSION`, stop here and follow
-[Cross an API break](#cross-an-api-break).
+A release can break the API with no way to convert what you have. No install
+upgrades to or past these:
+
+| Release | What changed | How to cross it |
+| --- | --- | --- |
+| v0.33.0 | Problem and Unit replace the older kinds | [Notes for v0.33.0](#notes-for-v0330) |
+
+If one is newer than `INSTALLED` and not newer than `VERSION`, stop here and
+follow [Cross an API break](#cross-an-api-break).
+[breaks.txt](https://github.com/JairJosafath/thopus/blob/main/test/compat/breaks.txt)
+on main has the newest list.
 
 ## Upgrade
 
@@ -48,7 +53,13 @@ and not newer than `VERSION`, stop here and follow
    helm -n thopus-system get values thopus -o yaml > values.yaml
    ```
 
-3. **Upgrade:**
+3. **Agent Sandbox.** The chart doesn't bring it. If the new release's
+   [Compatibility](../reference/compatibility.md#what-it-runs-on) names another
+   version than you installed, first run the two commands of
+   [Install with Helm, step 1](../getting-started.md#1-install-the-factory) from
+   the new release's guide. `install.sh` does this itself.
+
+4. **Upgrade:**
 
    ```bash
    helm upgrade thopus oci://ghcr.io/jairjosafath/thopus/charts/thopus --version "$VERSION" \
@@ -123,7 +134,10 @@ After `helm upgrade`, look yourself:
 
 ## Change a setting
 
-A setting is changed in the same way as a version, at the version you have:
+A setting is changed in the same way as a version, at the version you have.
+[The chart's values](../../dist/chart/values.yaml) lists them all, and
+[the operator's flags](../reference/commands/operator.md) are what they set.
+To change one:
 
 1. Save your settings, as in step 2 above, and edit `values.yaml`.
 2. Apply it:

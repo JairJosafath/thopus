@@ -18,8 +18,8 @@ nothing else. There is no sign-in.
 
 If only you use it, you can turn its actions on without a sign-in, by setting
 `ui.actions.enabled: true`. The UI then acts as itself, and whoever reaches the
-port-forward may do everything it can. As soon as the UI gets a host name, the
-chart asks for a sign-in.
+port-forward may do everything it can. Set up the sign-in before you give the UI
+a host name, and keep it for as long as the UI has one.
 
 For a sign-in you need:
 
@@ -99,8 +99,12 @@ decide.
 in**. You go to your provider and come back to the same page, and the top bar
 shows who you are. Signed out, an action answers "Sign in to act".
 
-**To undo it,** set `ui.actions.enabled: false` and apply again. To close the page
-to the outside too, take `ui.ingress` or `ui.allowedHosts` out. Delete the
+**To undo it,** take the UI off its host name in the same change: set
+`ui.ingress.enabled: false`, remove `ui.allowedHosts` and `ui.auth.oidc`, set
+`ui.actions.enabled: false`, and apply. You then reach the UI over a
+port-forward again. With `install.sh`, the profile asks for these values: give
+your own `requiredValues` without the `ui.` entries, as in
+[A production install](../getting-started/dedicated.md). Then delete the
 RoleBindings that you made yourself.
 
 A sign-in ends when its ID token expires, or when the UI restarts: the UI keeps
@@ -113,7 +117,21 @@ sign-ins in memory. For the same reason it runs as one pod while sign-in is on.
 - With sign-in on, the UI's pod may act as **any** user or group of the
   cluster. Kubernetes can't limit that to the names that begin with `oidc:`.
   So allow as few people to run commands in that pod, or to read its token, as
-  for the operator's.
+  for the operator's. [One install is one trust
+  domain](../concepts/fence.md#one-install-is-one-trust-domain) says why.
+
+### Let devcontainers register
+
+A devcontainer that the factory made downloads `thopus-session` from the UI,
+under `/downloads/`. Its build must reach that address. With a port-forward the
+address is `localhost`, which a container can't reach: set
+[`sessionBinaryURL`](../../dist/chart/values.yaml#sessionbinaryurl) to one that
+it can. Without it the devcontainer starts, but the UI doesn't show it as a
+Session.
+
+The download is checked against the `SHA256SUMS` beside it. The UI serves no
+signature. A GitHub release does, and it is checked when `cosign` is in the
+devcontainer.
 
 ## Set model keys from the UI
 

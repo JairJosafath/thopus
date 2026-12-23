@@ -73,12 +73,13 @@ UI and CI use the address inside the cluster again.
 ## What else changes
 
 - **Remote CI.** When the address is `https` on port 443, a rented test machine
-  can [run CI jobs](../getting-started/agents.md#run-ci-jobs-on-it).
+  can [run CI jobs](../guides/test-environments.md#run-ci-jobs-on-a-leased-machine).
 - **The factory itself** keeps using Gitea's name inside the cluster.
 
 ### Deploy to this cluster from Gitea's registry
 
-A node pulls an app's image by its public name. Give the `argoCD` DeployTarget
+A node pulls an app's image by its public name. Give the `argoCD`
+[DeployTarget](../../config/crd/bases/factory.thopus.io_deploytargets.yaml#spec-argocd)
 the address's host as `imageRegistry`:
 
 ```yaml

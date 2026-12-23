@@ -9,7 +9,14 @@ page that has the rest.
 
 No. The [quickstart](../getting-started/quickstart.md) runs the whole loop with
 a stand-in agent that follows a script. For real work, the agents need a Claude
-token or an Anthropic API key, or [another model](../getting-started/agents.md).
+token or an Anthropic API key, or [another model](../guides/models.md).
+
+### What are a Problem, a Unit and a Crew?
+
+A Problem is what you want solved, in your words. A Unit is one application that
+solves part of it. A Crew is the group of agents that works on a Unit.
+[The model](../concepts/model.md) and [Crews](../concepts/crews.md) explain them,
+and the [glossary](../concepts/glossary.md) has every other word.
 
 ### What does it cost?
 
@@ -32,8 +39,9 @@ Not with the published images, which are for `amd64` only.
 ### Can I use GitHub or GitLab instead of Gitea?
 
 Yes. A project's Git host is a GitProvider of type `gitea`, `github` or `gitlab`.
-[GitHub](../github.md) walks through that one. It passes its tests against a
-stand-in for GitHub; nobody has recorded a run against a real organization yet.
+[GitHub](../github.md) and [GitLab](../guides/gitlab.md) each have a guide. Both
+pass their tests against a stand-in; nobody has recorded a run against the real
+one yet.
 
 ### Can it work on a repository I already have?
 
@@ -49,8 +57,8 @@ network storage it starts again on another node
 
 Not as it is. Agents need their model, and builds fetch packages. You can take
 the images [from your own registry](../install/verify.md#use-your-own-registry),
-and use [a model you host](../getting-started/agents.md). A cluster with no way
-out at all hasn't been tested.
+and use [a model you host](../guides/models.md#a-model-you-host). A cluster with
+no way out at all hasn't been tested.
 
 ## Safety
 
@@ -65,7 +73,7 @@ different: that one is in the sandbox.
 
 Yes, once CI and the reviewing agent pass, unless you say that a person has to
 approve. You can start small and
-[let it merge only what you are sure of](../getting-started/first-app.md#start-small-let-the-factory-merge-only-what-you-are-sure-of).
+[let it merge only what you are sure of](../getting-started/approvals.md).
 
 ### How do I stop everything at once?
 

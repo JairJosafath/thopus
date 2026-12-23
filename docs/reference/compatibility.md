@@ -8,25 +8,26 @@ What thopus runs on, and what an upgrade leaves as it was.
 | --- | --- |
 | Kubernetes | 1.30 or later |
 | Helm | 3.8 or later |
-| [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) | v1.0.4, with the patch in the [getting started guide](../getting-started.md#1-install-the-factory) |
+| [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) | v1.0.4, with the patch in [Install with Helm](../getting-started.md#1-install-the-factory) |
 | Network plugin | one that enforces NetworkPolicies |
 | Kind, for a cluster on your own machine | v0.23 or later |
 
 Without such a network plugin the factory runs, but nothing holds an agent to the hosts it may reach.
-[The design](../design.md#the-fence) says what this fence is.
+[The fence](../concepts/fence.md) says what that means, and
+[What you need](../install/requirements.md) lists the rest.
 
 One install is one cluster. The reconcilers' tests run against the API server of one Kubernetes
-release, the one that `k8s.io/api` in [go.mod](../../go.mod) is of: 0.37 is Kubernetes 1.37.
+release, the one that `k8s.io/api` in [go.mod](../../go.mod) is of: v0.N there is Kubernetes 1.N.
 
 ## Supported releases
 
-Only the newest release gets fixes: the project is before 1.0. [SECURITY.md](../../SECURITY.md) says
-how to report a vulnerability.
+Only the newest release gets fixes: the project is before 1.0. The
+[release notes](https://github.com/JairJosafath/thopus/releases) say what each release changed.
+[SECURITY.md](../../SECURITY.md) says how to report a vulnerability.
 
 An upgrade leaves running work alone, and never crosses a release that breaks the API on purpose.
 v0.33.0 is such a release: an older install can't be upgraded to it.
-[Across the v0.33.0 break](../getting-started/operations.md#across-the-v0330-break) says how to bring
-its repositories over.
+[Notes for v0.33.0](../install/upgrade.md#notes-for-v0330) says how to bring its repositories over.
 
 ## API versions
 

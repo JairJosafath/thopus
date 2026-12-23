@@ -38,6 +38,7 @@ kubectl -n webshop describe task NAME
 
 | You have | Use |
 | --- | --- |
+| A question these pages don't answer | [Report from an install](https://github.com/JairJosafath/thopus/issues/new?template=user-report.yml), with your question under *What happened* |
 | Something wrong, or that could be better, on your install | [Report from an install](https://github.com/JairJosafath/thopus/issues/new?template=user-report.yml) |
 | A bug you can describe step by step | [Bug report](https://github.com/JairJosafath/thopus/issues/new?template=bug.yml) |
 | Something you miss | [Feature request](https://github.com/JairJosafath/thopus/issues/new?template=feature.yml) |
