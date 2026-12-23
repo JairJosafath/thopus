@@ -40,10 +40,22 @@ You see the project `webshop` and the Agents that came with the release,
 > On v0.33.2 or older, first [give each Unit a repository of its
 > own](#on-v0332-or-older).
 
+To see it in the browser, open <http://localhost:8080/>. The Quickstart keeps
+that page open for you. On a cluster of your own, leave this running first:
+
+```bash
+kubectl -n thopus-system port-forward svc/thopus-ui 8080
+```
+
+The first time, it asks what you come for. This page and the ones it leads to
+use the names you see after *Not now*. If you pick a role, some differ: an idea
+owner has *New idea* for *New app*, and *Waits on you* on the app's page for
+*Decisions*. You can switch at the top of the sidebar.
+
 ### 2. Say how you like things built
 
-Skip this if you have no preference. The planner of every Problem in the
-project follows it:
+Skip this if you have no preference. It holds for every Problem in the project
+that states no preferences of its own:
 
 ```bash
 kubectl -n webshop patch project webshop --type merge \
@@ -84,7 +96,7 @@ kubectl -n webshop get problem meal-planner -o jsonpath='{range .status.choices[
 ```
 
 The app's page in the UI shows the same. Not what you meant? Write what to
-change in the prompt field there; [Steer a Problem](steer.md) says how.
+change in the prompt field there; [Steer what gets built](steer.md) says how.
 
 If the phase becomes `NeedsInput`, the planner can't go on without you. This
 prints what it needs:
@@ -130,7 +142,7 @@ one.
 ## Release a Problem's app
 
 A Problem's apps release once a day by default, once the planner has named the
-Units that ship. [Release a Problem's app](releases.md) says how to ask for it,
+Units that ship. [Release an app](releases.md) says how to ask for it,
 how to publish to GitHub and how to choose another rhythm.
 
 ## Take requests from its GitHub issues
@@ -141,7 +153,7 @@ you name. [Take requests from GitHub issues](requests.md) turns that on.
 
 ## What next
 
-- [Steer a Problem](steer.md): ask for more, answer what waits for you, and
+- [Steer what gets built](steer.md): ask for more, answer what waits for you, and
   decide how much it does alone.
 - [The webshop](webshop.md): a larger example, with four Units.
 - [Choose what merges without you](approvals.md).

@@ -29,10 +29,14 @@ With [the UI's actions](operations.md) on, the Unit's page sets it too, under
 ## When it takes effect
 
 A new Unit gets its checks when it is scaffolded. On a Unit that already has
-its repository, changing `spec.checks` is enough. The factory opens a pull
-request with the change and merges it once its checks pass. Until then the
+its repository, changing `spec.checks` is enough, as long as the Unit has the
+repository to itself. The factory opens a pull request with the change and
+merges it once its checks pass. Until then the
 Unit's condition `ChecksApplied` is False, reason `Pending`, and the Unit's
 page says that the repository still runs the other mode.
+
+In a repository that several Units share, only the Unit at its root can change
+this. On a Unit in a folder, `ChecksApplied` stays `Pending`.
 
 It works only when the Unit's Standard can do it (`checksBeforeRelease: true`):
 `go-standard`, `go-operator-standard`, `ts-standard` and `python-standard` can.
@@ -57,7 +61,9 @@ its own.
 With `BeforeRelease`, a Crew that tags releases (`tagReleases`) doesn't tag at
 once: it pushes the branch `release-check/vX.Y.Z` at the release's commit, waits
 for its `full` job, tags once it passes and deletes the branch. If you tag by
-hand, do the same, since nothing else runs the full check:
+hand, do the same, since nothing else runs the full check. For a Unit in a
+folder, put the folder in front of the version in both names, as in
+`release-check/orders-cli/v1.4.0` and `orders-cli/v1.4.0`:
 
 ```bash
 git push origin <commit>:refs/heads/release-check/v1.4.0

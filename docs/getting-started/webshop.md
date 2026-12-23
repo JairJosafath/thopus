@@ -34,6 +34,11 @@ phase is `HandWritten`, and it has no planner and no repository.
 
 ## Run it
 
+> [!IMPORTANT]
+> On v0.33.2 or older, first delete the three `place:` blocks (three lines each)
+> from `story.yaml`. Each Unit then gets a repository of its own. In a folder, a
+> Python Unit fails its own first check on those releases.
+
 From the clone, apply the model first, then the Problem:
 
 ```bash
@@ -72,13 +77,24 @@ repositories stay.
 kubectl -n webshop delete problem webshop webshop-core
 ```
 
+If you also made [Your first app](first-app.md), its Unit `orders-cli` belongs
+to `webshop-core` too and would go with it. To keep it, delete the webshop's
+Units instead:
+
+```bash
+kubectl -n webshop delete problem webshop
+kubectl -n webshop delete unit storefront catalog-api orders-api payments-worker
+```
+
 ## A project of its own
 
 An app can have a project of its own, with its own namespace and its own
 organization in Gitea. Add its name to `gitea.projects` when you [install or
 upgrade](../getting-started.md), such as `gitea.projects={webshop,cel-lens}`.
 [cel-lens.yaml](../../config/samples/problem/cel-lens.yaml) is an idea for that
-project, an extension for VS Code:
+project, an extension for VS Code. On v0.33.2 or older, first [set the
+project's layout](problems.md#on-v0332-or-older), with `cel-lens` in place of
+`webshop` in the command:
 
 ```bash
 kubectl apply -f config/samples/problem/cel-lens.yaml

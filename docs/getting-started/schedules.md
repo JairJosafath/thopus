@@ -54,8 +54,8 @@ look at.
 - **Nothing is made up for.** A new schedule waits for its next time, and
   after an outage one issue is filed, not one per time missed.
 - **Paused means paused.** A paused Crew files nothing.
-- **Run one now.** *Run now* beside a schedule on the Crew's page files its
-  issue at once; so does
+- **Run one now.** With [the UI's actions](operations.md) on, *Run now* beside
+  a schedule on the Crew's page files its issue at once. So does
   `kubectl -n webshop annotate crew orders-cli factory.thopus.io/run-schedule=dependencies`.
   While the schedule's last issue is open, or the Crew is paused, the run waits and the page says which.
 - **Take one your Standard proposes.** A Standard can propose schedules

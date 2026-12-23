@@ -115,7 +115,7 @@ func TestQuickstartPagesFollowTheScript(t *testing.T) {
 	for _, want := range []string{
 		"`" + defaults["THOPUS_CLUSTER_NAME"] + "`",
 		"THOPUS_UI_PORT=" + defaults["THOPUS_UI_PORT"] + " ",
-		"/dev/tcp/127.0.0.1/" + defaults["THOPUS_UI_PORT"] + ")",
+		"/dev/tcp/localhost/" + defaults["THOPUS_UI_PORT"] + ")",
 		"-n " + defaults["THOPUS_PROJECT"] + " get tasks",
 		strings.Replace(defaults["THOPUS_HOME"], "$HOME", "~", 1) + "/kubeconfig",
 		"-u THOPUS_MODEL_KEY",

@@ -8,7 +8,7 @@ It is off until you turn it on. An issue by anyone else is left alone: no
 comment, no label, and its text never reaches an agent.
 
 You need a Problem that publishes to GitHub, with an entry in `spec.releases`
-([Release a Problem's app](releases.md)). The commands name the Problem and the
+([Release an app](releases.md)). The commands name the Problem and the
 project `cel-lens`; put yours in their place.
 
 ## Turn it on

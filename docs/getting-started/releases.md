@@ -1,4 +1,4 @@
-# Release a Problem's app
+# Release an app
 
 A Problem's app is released when its plan says so. The planner names the Units
 that ship, and the Crew of each then prepares and tags the releases, once a day

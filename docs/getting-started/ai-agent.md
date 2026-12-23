@@ -123,8 +123,9 @@ Ask your agent to remove it, or do it yourself in the folder it worked in:
 bash quickstart.sh --down
 ```
 
-This deletes the cluster and everything the factory made in it, without
-asking. The downloaded tools stay in `~/.thopus` until you delete that folder.
+If the agent chose other names, use the command it gave you: this one deletes
+the cluster `thopus-quickstart`. It deletes everything the factory made in it
+too, without asking. The downloaded tools stay in `~/.thopus` until you delete that folder.
 
 ## What next
 

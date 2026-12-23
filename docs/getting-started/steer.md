@@ -1,4 +1,4 @@
-# Steer a Problem
+# Steer what gets built
 
 Once a Problem is planned, you steer it in plain words. You add a **prompt**,
 and the planner runs another round with it. This page says what you can ask,
@@ -24,6 +24,10 @@ Each later one goes at the end of the list:
 kubectl -n webshop patch problem meal-planner --type json \
   -p '[{"op":"add","path":"/spec/prompts/-","value":"Show the list by aisle."}]'
 ```
+
+A Problem holds 50 prompts. The UI makes room for the next one. With `kubectl`,
+take the oldest planned ones out and raise `spec.promptsRetired` by as many, in
+the same change.
 
 A round never makes a Unit's repository again. It adds new Units, and turns a
 change to a Unit you have into an issue in its repository.
@@ -80,6 +84,6 @@ each of these rounds is in the Problem's history.
 
 ## What next
 
-- [Release a Problem's app](releases.md)
+- [Release an app](releases.md)
 - [Take requests from GitHub issues](requests.md)
 - [Choose what merges without you](approvals.md)

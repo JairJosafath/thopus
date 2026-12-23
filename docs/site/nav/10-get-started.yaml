@@ -23,7 +23,7 @@ pages:
     description: One task each, for the Problem and the Crew you now have.
     pages:
       - source: docs/getting-started/steer.md
-        menu: Steer a Problem
+        menu: Steer what gets built
         description: Ask for changes in plain words, answer what waits for you, and set how much a Problem does alone.
         type: how-to
       - source: docs/getting-started/approvals.md
@@ -37,7 +37,7 @@ pages:
         menu: When CI runs the full check
         type: how-to
       - source: docs/getting-started/releases.md
-        menu: Release a Problem's app
+        menu: Release an app
         description: Turn releases on, publish them to GitHub, and choose how often they go out.
         type: how-to
       - source: docs/getting-started/requests.md

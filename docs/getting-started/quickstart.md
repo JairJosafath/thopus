@@ -37,8 +37,9 @@ VERSION=0.33.2
 curl -fsSLO "https://github.com/JairJosafath/thopus/releases/download/v$VERSION/quickstart.sh"
 ```
 
-You now have `quickstart.sh`. To see every command it would run, without
-making a cluster, add `--dry-run`:
+You now have `quickstart.sh`. To see the main commands it would run, without
+making a cluster, add `--dry-run`. It may download `kind`, `kubectl` and `helm`
+first:
 
 ```sh
 bash quickstart.sh --dry-run
@@ -73,8 +74,7 @@ An idea became a merged change in 3m53s, on the stand-in Agent, with no model an
 Task stand-in-demo-1 is Merged; each step's time is in /home/you/.thopus/timings.
 ```
 
-If it stops earlier, its last line starts with `quickstart:` and says why. Fix
-that and run it again: it goes on with the cluster it made.
+If it stops earlier, its last lines say why. Fix that and run it again: it goes on with the cluster it made.
 [Troubleshooting](troubleshooting.md) has the common causes.
 
 ## 3. Look at what it made
@@ -107,17 +107,23 @@ The same command with `--key` runs real AI agents in place of the stand-in.
 You need a Claude subscription or an Anthropic API key, and it spends from
 that account.
 
-1. Get a key. For a subscription, run `claude setup-token` with the
-   [Claude Code](https://code.claude.com/docs) program. For the API, make a key
-   in the Anthropic Console.
-2. Run the script. It asks for the key and doesn't show it as you type:
+### Get a Claude token or an API key
 
-   ```sh
-   THOPUS_WAIT_MINUTES=45 bash quickstart.sh --key
-   ```
+For a subscription, run `claude setup-token` with the [Claude
+Code](https://code.claude.com/docs) program. For the API, make a key in the
+Anthropic Console.
 
-3. Wait. A real planner takes 10 to 30 minutes. The script gives the plan 45
-   minutes, and the first change as long again.
+### Run it with the key
+
+The script asks for the key and doesn't show it as you type. Where there is no
+terminal to ask in, it takes the key from the variable `THOPUS_MODEL_KEY`:
+
+```sh
+THOPUS_WAIT_MINUTES=45 bash quickstart.sh --key
+```
+
+A real planner takes 10 to 30 minutes. The script gives the plan 45 minutes, and
+the first change as long again.
 
 This adds a second small app, `first-run`, to the cluster you have, or makes
 the cluster first. It ends, as before, when the first change is merged.

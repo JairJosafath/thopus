@@ -159,6 +159,7 @@ without you](approvals.md) says how, with rules by file, label or size.
 - [Give a Crew work on a timer](schedules.md), such as weekly dependency
   updates.
 - [When CI runs the full check](checks.md)
-- [Harnesses, models and machines](agents.md): other agents and models, for some
-  issues or for all.
+- [Harnesses, models and machines](agents.md): other agents and models. To send
+  only some issues to another Agent, by their label, see
+  `kubectl explain crew.spec.routes`.
 - [Releases and deploys](deploys.md)
