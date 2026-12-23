@@ -1,0 +1,253 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package content
+
+import (
+	"errors"
+	"io/fs"
+	"slices"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/JairJosafath/thopus/docs/site/internal/generate"
+	"github.com/JairJosafath/thopus/docs/site/internal/nav"
+)
+
+// kinds is a generator: a page for each file under crds/.
+type kinds struct{ err error }
+
+func (kinds) Name() string { return "kinds" }
+func (g kinds) Pages(v generate.Version) ([]generate.Page, error) {
+	files, err := fs.Glob(v.Files, "crds/*.yaml")
+	if err != nil || g.err != nil {
+		return nil, errors.Join(err, g.err)
+	}
+	var pages []generate.Page
+	for _, file := range files {
+		name := strings.TrimSuffix(strings.TrimPrefix(file, "crds/"), ".yaml")
+		pages = append(pages, generate.Page{
+			Slug: "resources/" + name, Title: name, Body: "\nThe kind " + name + " at " + v.Ref + ".\n",
+			Source: file, StandsFor: []string{file},
+		})
+	}
+	return pages, nil
+}
+
+func collect(t *testing.T, complete bool, gens []generate.Generator, files map[string]string) *Set {
+	t.Helper()
+	fsys := fstest.MapFS{}
+	for name, text := range files {
+		fsys[name] = &fstest.MapFile{Data: []byte(text)}
+	}
+	sections, err := nav.Read(fsys, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := Collect(Input{
+		Version:  generate.Version{Name: "next", Ref: "main", Files: fsys},
+		Sections: sections, Generators: gens, Complete: complete,
+		MayBeUnlisted: func(guide string) bool { return strings.HasPrefix(guide, "docs/plans/") },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return set
+}
+
+func problems(s *Set) string {
+	lines := make([]string, len(s.Problems))
+	for i, p := range s.Problems {
+		lines[i] = p.String()
+	}
+	return strings.Join(lines, "\n")
+}
+
+var site = map[string]string{
+	nav.Dir + "/10-guides.yaml": `
+title: Guides
+description: How to do things.
+pages:
+  - {source: docs/adopt.md, menu: Adopt}
+  - group: Git hosts
+    pages:
+      - {source: docs/github.md, type: how-to}
+  - group: Nothing here
+    pages: []
+  - {source: docs/moved.md, url: old/place}
+`,
+	nav.Dir + "/20-reference.yaml": "{title: Reference, pages: [{generated: kinds}]}",
+	nav.Dir + "/30-empty.yaml":     "{title: Empty, pages: []}",
+	"docs/adopt.md":                "# Adopt a repository\n\nTake one you have.\n\n![shot](images/a.png) [spec](design.md#there) [kind](../crds/crew.yaml)\n",
+	"docs/github.md":               "# GitHub\n\nYour organization.\n",
+	"docs/moved.md":                "# Moved\n\nText.\n",
+	"docs/design.md":               "# Design\n## There\n",
+	"docs/images/a.png":            "",
+	"docs/plans/later.md":          "# Later\n",
+	"crds/crew.yaml":               "",
+	"crds/unit.yaml":               "",
+}
+
+func with(changes map[string]string) map[string]string {
+	files := map[string]string{}
+	for _, m := range []map[string]string{site, changes} {
+		for name, text := range m {
+			if files[name] = text; text == "gone" {
+				delete(files, name)
+			}
+		}
+	}
+	return files
+}
+
+func TestCollect(t *testing.T) {
+	t.Parallel()
+	set := collect(t, true, []generate.Generator{kinds{}}, with(map[string]string{
+		nav.Dir + "/10-guides.yaml": site[nav.Dir+"/10-guides.yaml"] + "  - {source: docs/design.md}\n",
+	}))
+	if len(set.Problems) > 0 {
+		t.Fatal(problems(set))
+	}
+	got := make([]string, 0, len(set.All))
+	for _, p := range set.All {
+		got = append(got, p.File+" "+p.URL)
+	}
+	slices.Sort(got)
+	want := []string{
+		"guides/_index.md guides/",
+		"guides/adopt.md guides/adopt/",
+		"guides/design.md guides/design/",
+		"guides/git-hosts/_index.md guides/git-hosts/",
+		"guides/git-hosts/github.md guides/github/",
+		"guides/moved.md old/place/",
+		"reference/_index.md reference/",
+		"reference/resources-crew.md reference/resources/crew/",
+		"reference/resources-unit.md reference/resources/unit/",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("pages:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	if p := set.Links["crds/crew.yaml"]; p == nil || p.Title != "crew" || p.Type != "reference" || !strings.Contains(p.Body, "at main") {
+		t.Errorf("the page that stands for crds/crew.yaml = %+v", p)
+	}
+	if !set.Images["docs/images/a.png"] {
+		t.Errorf("Images = %v", set.Images)
+	}
+	if set.Anchors["docs/design.md"] != nil {
+		t.Error("the headings of a published page are Hugo's to know")
+	}
+	wantBody := `
+
+How to do things.
+
+- [Adopt](/@guides/adopt): Take one you have.
+
+## Git hosts
+
+- [GitHub](/@guides/github): Your organization.
+
+- [Moved](/@old/place): Text.
+- [Design](/@guides/design)
+`
+	if body := set.Sections[0].Body; body != wantBody {
+		t.Errorf("the section's page:\n%s", body)
+	}
+}
+
+func TestCollectAnchorsOnGitHub(t *testing.T) {
+	t.Parallel()
+	set := collect(t, false, nil, site)
+	if !set.Anchors["docs/design.md"]["there"] {
+		t.Errorf("Anchors = %v", set.Anchors)
+	}
+}
+
+func TestCollectProblems(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		gen   kinds
+		want  string // the problem on next, and
+		tag   bool   // whether a tag has it too
+	}{
+		{"a listed guide is missing", map[string]string{"docs/adopt.md": "gone"}, kinds{}, nav.Dir + "/10-guides.yaml:5: docs/adopt.md does not exist", false},
+		{"a guide is not listed", map[string]string{"docs/deep/new.md": "# New\n"}, kinds{}, "docs/deep/new.md: no file of docs/site/nav lists this guide", false},
+		{"a generator is not listed", map[string]string{nav.Dir + "/20-reference.yaml": "gone"}, kinds{}, `no file lists the generated pages "kinds"`, false},
+		{"no title", map[string]string{"docs/adopt.md": "Adopt\n"}, kinds{}, "docs/adopt.md:1: line 1 is not a title", true},
+		{"raw HTML", map[string]string{"docs/adopt.md": "# A\n\nfine\n\na <name> here\n"}, kinds{}, "docs/adopt.md:5: raw HTML", true},
+		{"one address twice", map[string]string{nav.Dir + "/15-more.yaml": "{title: More, slug: guides, pages: [{source: docs/plans/later.md, slug: adopt}]}"}, kinds{}, "docs/plans/later.md and docs/adopt.md have the same address, /guides/adopt/", true},
+		{"one guide twice", map[string]string{nav.Dir + "/15-more.yaml": "{title: More, pages: [{source: docs/adopt.md}]}"}, kinds{}, "docs/adopt.md and docs/adopt.md both stand for docs/adopt.md", true},
+		{"a generator fails", nil, kinds{errors.New("bad schema")}, `generated pages "kinds": bad schema`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			files := with(tc.files)
+			delete(files, "docs/design.md")
+			gens := []generate.Generator{tc.gen}
+			if got := problems(collect(t, true, gens, files)); !strings.Contains(got, tc.want) || strings.Count(got, "\n") > 0 {
+				t.Errorf("next: %s\nwant only: %s", got, tc.want)
+			}
+			if got := problems(collect(t, false, gens, files)); strings.Contains(got, tc.want) != tc.tag {
+				t.Errorf("a tag: %q", got)
+			}
+		})
+	}
+}
+
+func TestTwin(t *testing.T) {
+	t.Parallel()
+	old := collect(t, false, nil, site)
+	now := collect(t, false, nil, with(map[string]string{
+		nav.Dir + "/10-guides.yaml": "{title: Guides, pages: [{source: docs/adopt.md, slug: adopting}]}",
+		"docs/adopt.md":             "gone",
+	}))
+	if now.Twin(old.Links["docs/adopt.md"]) != nil {
+		t.Error("a guide that is gone has a twin")
+	}
+	now = collect(t, false, nil, with(map[string]string{
+		nav.Dir + "/10-guides.yaml": "{title: Guides, pages: [{source: docs/adopt.md, slug: adopting}, {source: docs/new.md, slug: github}]}",
+		"docs/new.md":               "# New\n",
+	}))
+	for source, want := range map[string]string{
+		"docs/adopt.md":  "guides/adopting/", // moved: found by its file
+		"docs/github.md": "guides/github/",   // rewritten in another file: found by its address
+		"docs/moved.md":  "",
+	} {
+		url := ""
+		if twin := now.Twin(old.Links[source]); twin != nil {
+			url = twin.URL
+		}
+		if url != want {
+			t.Errorf("the twin of %s is at %q, want %q", source, url, want)
+		}
+	}
+}
+
+func TestResolve(t *testing.T) {
+	t.Parallel()
+	for _, tc := range [][3]string{
+		{"docs/a.md", "b.md", "docs/b.md"},
+		{"docs/x/a.md", "../../NOTES.md", "NOTES.md"},
+		{"docs/a.md", "/config/crd/", "config/crd"},
+		{"docs/a.md", "../../out.md", "../out.md"},
+	} {
+		if got := Resolve(tc[0], tc[1]); got != tc[2] {
+			t.Errorf("Resolve(%s, %s) = %s, want %s", tc[0], tc[1], got, tc[2])
+		}
+	}
+}

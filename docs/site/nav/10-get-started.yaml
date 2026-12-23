@@ -1,0 +1,17 @@
+# docs/site/README.md says what the fields are.
+title: Get started
+description: The whole loop on your own machine first, then an app and a Problem of your own.
+pages:
+  - source: docs/getting-started/quickstart.md
+    menu: Quickstart
+    description: The whole loop on your own machine with one command, with a scripted stand-in for the agents and no token.
+    type: tutorial
+  - source: docs/getting-started/first-app.md
+    menu: Your first app
+    description: A small Go command-line program, described as a Problem and a Unit and built by a Crew of Claude Code agents.
+    type: tutorial
+  - source: docs/getting-started/problems.md
+    menu: Your first Problem
+    description: Say what the app should do, and let a planner propose its Units and the first issues.
+    slug: first-problem
+    type: tutorial

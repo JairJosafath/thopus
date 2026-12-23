@@ -1,0 +1,25 @@
+title: Contribute
+description: Work on thopus itself.
+pages:
+  - source: CONTRIBUTING.md
+    menu: From an issue to a merge
+    slug: issue-to-merge
+    type: how-to
+  - source: DEVELOPMENT.md
+    menu: Set up
+    slug: set-up
+    type: how-to
+  - source: docs/dev/structure.md
+    menu: Project structure
+    type: reference
+  - source: docs/dev/api-and-controllers.md
+    menu: API types and controllers
+    type: how-to
+  - source: docs/dev/testenv.md
+    menu: Tests
+    slug: tests
+    type: reference
+  - source: docs/site/README.md
+    menu: Write the docs
+    slug: docs
+    type: how-to

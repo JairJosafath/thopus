@@ -1,0 +1,16 @@
+{{- define "llms-pages" }}{{ range . }}{{ if .IsPage }}
+- [{{ .LinkTitle }}]({{ with .OutputFormats.Get "markdown" }}{{ .Permalink }}{{ end }}){{ with .Description }}: {{ . }}{{ end }}
+{{- else }}
+
+### {{ .LinkTitle }}
+{{ template "llms-pages" .Pages.ByWeight }}
+{{- end }}{{ end }}{{ end -}}
+# {{ site.Title }}
+
+> {{ site.Home.Description }}
+
+Each link is a page in Markdown. The same page for a reader is at the address without `index.md`.
+{{ range site.Home.Sections.ByWeight }}
+## {{ .LinkTitle }}
+{{ template "llms-pages" .Pages.ByWeight }}
+{{ end -}}

@@ -1,0 +1,8 @@
+{{- /* A diagram's accTitle is what a screen reader says for it. */ -}}
+{{- if not (findRE `(?m)^\s*accTitle:\s*\S` .Inner) -}}
+  {{- warnf "%s:%d: a diagram without accTitle: add `accTitle: what it shows` as its second line" .Page.Params.where .Position.LineNumber -}}
+{{- end -}}
+<pre class="mermaid hx:mt-6">
+  {{ .Inner | htmlEscape | safeHTML }}
+</pre>
+{{- .Page.Store.Set "hasMermaid" true -}}

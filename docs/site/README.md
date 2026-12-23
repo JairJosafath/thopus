@@ -1,0 +1,155 @@
+# Write the docs
+
+The site is every guide of a version, in the order of its navigation, with
+[Hugo](https://gohugo.io) and the [Hextra](https://github.com/imfing/hextra)
+theme. This folder holds the program that builds it. The guides stay where
+they are, under `docs/`, and read as well on GitHub.
+
+## Preview an edit
+
+```sh
+cd docs/site
+go run . serve
+```
+
+This serves the docs of your checkout, committed or not, on
+<http://localhost:1313/thopus/>. Edit, then reload the page: it is built again
+when a file changed. The first run compiles Hugo, which takes about a minute.
+You need Go and nothing else.
+
+Before you push, `go run . check` does what the check of a pull request does.
+
+## Add a page
+
+1. Write the guide as a Markdown file under `docs/`. Its first line is its
+   title, `# Like this`, and it is the only heading of that level.
+2. Give it a place in a file of `docs/site/nav/`, one file per section:
+
+   ```yaml
+   title: Guides                  # the section, as the menu has it
+   description: One task each.    # on the section's own page
+   pages:
+     - source: docs/adopt.md      # from the repository's root
+       menu: Adopt a repository   # when the title is too long for the menu
+       type: how-to               # tutorial, how-to, reference or explanation
+     - group: Connect             # a heading in the menu
+       pages:
+         - source: docs/github.md
+     - generated: values          # pages that a program makes
+   ```
+
+3. Look at it in the preview.
+
+The address is the section and the file's name: `/guides/adopt/`. A group adds
+nothing to it. `slug` sets the last part, `url` the whole address, and a
+section can have a `slug` too. `description` replaces the first paragraph where
+the site lists the page. An address is a promise: once a release has published
+it, keep it.
+
+A guide under `docs/` that no file lists fails the check, so none is
+forgotten. One that isn't for readers of the site goes under `unlisted` in
+`site.yaml`.
+
+## Links, pictures and diagrams
+
+Write a link as GitHub wants it, relative to the file:
+`[Install](../getting-started.md#1-install-the-factory)`. On the site it leads
+to the page. A link to a file that isn't on the site, such as a sample or
+`docs/design.md`, leads to GitHub at the version's tag.
+
+The check fails, with the file and the line, on:
+
+- a link or an image whose file doesn't exist;
+- an anchor that no heading has, on the site's pages and in Markdown files on
+  GitHub;
+- a diagram without an `accTitle`;
+- raw HTML, which the site leaves out. Put a placeholder such as `<name>` in
+  backticks. A comment is fine.
+
+A picture is an image of the repository, best an SVG, with an alt text that
+says what it shows. A diagram is a `mermaid` block with an
+`accTitle`, its alt text:
+
+```mermaid
+flowchart LR
+  accTitle: How a tag becomes a folder of the site
+  tag["A tag, or your checkout"] --> pages["Its guides, by its navigation"]
+  pages --> hugo["Hugo, with main's theme"]
+  hugo --> site["/v0.33/, /latest/, /next/"]
+```
+
+Notes use GitHub's own form, `> [!NOTE]`, with `TIP`, `IMPORTANT`, `WARNING`
+or `CAUTION`.
+
+## Versions
+
+```sh
+go run . build -base-url https://HOST/thopus/ -out public
+```
+
+This builds the whole site: `/next/` from the checkout, a folder for each of
+the newest minors from its newest patch's tag, and `/latest/` for the newest of
+them. A tag brings its own guides and navigation; one from before the site has
+main's navigation without the pages it lacks. Main's theme goes on all of them,
+so a fix to the site reaches the old versions. A problem in a tag is printed
+and stops nothing, since a tag can't be fixed.
+
+| Flag | What it does |
+| --- | --- |
+| `-only next` | builds those versions alone, and the rest of the site without the others |
+| `-releases FILE` | takes the published releases from a file, a tag a line, or from standard input with `-`. Without it every tag `vX.Y.Z` of the clone counts, and a release that failed leaves its tag |
+| `-out DIR` | the folder to write, `public` when not set |
+| `-base-url URL` | where the site will be; links for search engines and agents are whole addresses |
+
+The clone needs its tags: `git fetch --tags`.
+
+`site.yaml` has the settings:
+
+| Setting | What it is |
+| --- | --- |
+| `github`, `branch` | where links to files go, and the branch `next` is |
+| `minors` | how many minors keep a folder. An older one becomes a link to its docs on GitHub |
+| `oldest` | the first minor that may have a folder |
+| `unlisted` | guides under `docs/` that need no place in the navigation |
+
+`landing.yaml` holds the words of the first page.
+
+## Pages that a program makes
+
+A generator is a Go type with two methods, `Name` and `Pages`, that gets a
+version's files and returns pages of Markdown
+([internal/generate](internal/generate/generate.go) says what each field is).
+Register it in `main.go` and place it in the navigation with
+`- generated: NAME`. A page can stand for files of the repository. A guide's
+link to `dist/chart/values.yaml` then leads to the values' page on the site,
+and to the file on GitHub.
+
+## The browser test
+
+```sh
+cd docs/site/browser
+npm ci
+npx playwright install chromium
+npm test
+```
+
+It builds the site, then checks in a browser what the build can't: the version
+menu, the notice, search within one version, copying a page, phones, and
+accessibility with axe in light and dark. `SITE=DIR npm test` tests a site that
+is already built, and `CHROMIUM=PATH` uses a browser you have. It needs the
+clone's tags.
+
+## Update what is vendored
+
+| What | Where | How |
+| --- | --- | --- |
+| Hugo | `go.mod` | `go get -tool github.com/gohugoio/hugo@VERSION && go mod tidy` |
+| Hextra | `_vendor/` | `go tool hugo mod get github.com/imfing/hextra@VERSION && go tool hugo mod vendor && go mod tidy` |
+| Mermaid | `assets/js/mermaid.min.js` | `dist/` of its npm package |
+| FlexSearch | `assets/js/flexsearch.bundle.min.js` | `dist/` of its npm package |
+| Inter | `static/fonts/` | `files/` of `@fontsource-variable/inter` |
+
+Their licences are in `static/licenses/` and go out with the site. Run the
+browser test after an update of the theme: the version menu
+(`layouts/_partials/language-switch.html`) sits in the theme's language menu
+and uses its class names.

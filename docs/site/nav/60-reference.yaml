@@ -1,0 +1,7 @@
+title: Reference
+description: Facts to look up.
+pages:
+  - source: docs/templates.md
+    menu: Templates
+    description: Every template at its version, and which promises it keeps.
+    type: reference

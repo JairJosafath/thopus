@@ -1,0 +1,376 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+// Package content turns one version's navigation, guides and generated pages
+// into the pages of its site: what each is called, where it lives and what is
+// wrong with it.
+package content
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"io/fs"
+	"path"
+	"strings"
+
+	"github.com/JairJosafath/thopus/docs/site/internal/generate"
+	"github.com/JairJosafath/thopus/docs/site/internal/markdown"
+	"github.com/JairJosafath/thopus/docs/site/internal/nav"
+)
+
+// Input is one version.
+type Input struct {
+	generate.Version
+	Sections   []nav.Section
+	Generators []generate.Generator
+	// Complete asks for everything: a guide that the navigation lists must
+	// exist, and one that exists must be listed unless MayBeUnlisted says
+	// otherwise. A tag misses what came later, so only next is complete.
+	Complete      bool
+	MayBeUnlisted func(guide string) bool
+}
+
+// Page is one page of the site.
+type Page struct {
+	File        string // where Hugo reads it: get-started/_index.md
+	URL         string // its address in the version: get-started/
+	Source      string // the file it is made from, "" for a list of pages
+	Where       string // what a message calls it: a guide by its path
+	Title       string
+	Menu        string // its title in the menu
+	Description string
+	Type        string // one of nav.Types, or ""
+	Body        string // Markdown, as many lines below the title as in the guide
+	Weight      int    // its place among its siblings
+	Children    []*Page
+	guide       bool
+}
+
+// Key is what a link to the page is made of, for a page that has no file of
+// the repository to name it by.
+func (p *Page) Key() string { return "@" + strings.TrimSuffix(p.URL, "/") }
+
+// Problem is something a reader would trip over.
+type Problem struct{ Where, What string }
+
+func (p Problem) String() string { return p.Where + ": " + p.What }
+
+// Set is the pages of one version.
+type Set struct {
+	Sections []*Page
+	All      []*Page                    // the same, flat
+	Links    map[string]*Page           // the page that a link to a file of the repository leads to
+	Images   map[string]bool            // the images the pages show
+	Anchors  map[string]map[string]bool // the headings of files that pages link to on GitHub
+	Problems []Problem
+
+	in    Input
+	byURL map[string]*Page
+	files map[string]*Page
+}
+
+// Collect reads the version. What is wrong with the documents is in the
+// set's problems; an error is a failure to read them.
+func Collect(in Input) (*Set, error) {
+	s := &Set{
+		Links: map[string]*Page{}, Images: map[string]bool{}, Anchors: map[string]map[string]bool{},
+		in: in, byURL: map[string]*Page{}, files: map[string]*Page{},
+	}
+	generated := map[string]bool{}
+	for _, sec := range in.Sections {
+		children, err := s.collect(sec, sec.Slug, sec.Pages, generated)
+		if err != nil {
+			return nil, err
+		}
+		if p := s.list(sec.File, sec.Slug, sec.Slug, sec.Title, sec.Description, children); p != nil {
+			p.Weight = len(s.Sections) + 1
+			s.Sections = append(s.Sections, p)
+		}
+	}
+	if in.Complete {
+		for _, g := range in.Generators {
+			if !generated[g.Name()] {
+				s.problem(nav.Dir, "no file lists the generated pages %q", g.Name())
+			}
+		}
+		if err := s.findUnlisted(); err != nil {
+			return nil, err
+		}
+	}
+	s.readAnchors()
+	return s, nil
+}
+
+func (s *Set) problem(where, format string, args ...any) {
+	s.Problems = append(s.Problems, Problem{where, fmt.Sprintf(format, args...)})
+}
+
+func (s *Set) collect(sec nav.Section, dir string, entries []nav.Entry, generated map[string]bool) ([]*Page, error) {
+	var pages []*Page
+	add := func(p *Page) {
+		if p != nil {
+			p.Weight = len(pages) + 1
+			pages = append(pages, p)
+		}
+	}
+	for _, e := range entries {
+		switch {
+		case e.Group.Value != "":
+			children, err := s.collect(sec, dir+"/"+e.Slug, e.Pages, generated)
+			if err != nil {
+				return nil, err
+			}
+			where := fmt.Sprintf("%s:%d", sec.File, e.Group.Line)
+			add(s.list(where, dir+"/"+e.Slug, address(sec, e, e.Slug), e.Group.Value, e.Description, children))
+		case e.Generated.Value != "":
+			generated[e.Generated.Value] = true
+			more, err := s.generate(sec, dir, e)
+			if err != nil {
+				return nil, err
+			}
+			for _, p := range more {
+				add(p)
+			}
+		default:
+			p, err := s.readGuide(sec, dir, e)
+			if err != nil {
+				return nil, err
+			}
+			add(p)
+		}
+	}
+	return pages, nil
+}
+
+func address(sec nav.Section, e nav.Entry, slug string) string {
+	return strings.Trim(cmp.Or(e.URL, sec.Slug+"/"+slug), "/")
+}
+
+func (s *Set) readGuide(sec nav.Section, dir string, e nav.Entry) (*Page, error) {
+	source := e.Source.Value
+	where := fmt.Sprintf("%s:%d", sec.File, e.Source.Line)
+	b, err := fs.ReadFile(s.in.Files, source)
+	if errors.Is(err, fs.ErrNotExist) {
+		if s.in.Complete {
+			s.problem(where, "%s does not exist", source)
+		}
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	doc, err := markdown.Parse(b)
+	if err != nil {
+		s.problem(source+":1", "%v", err)
+		return nil, nil
+	}
+	for _, line := range doc.RawHTML {
+		s.problem(fmt.Sprintf("%s:%d", source, line), "raw HTML, which the site leaves out: write it in Markdown, or a placeholder in backticks")
+	}
+	return s.add(where, &Page{
+		File: dir + "/" + e.Slug + ".md", URL: address(sec, e, e.Slug) + "/", Source: source, Where: source,
+		Title: doc.Title, Menu: cmp.Or(e.Menu, doc.Title), Description: cmp.Or(e.Description, doc.Description), Type: e.Type,
+		Body: "\n" + doc.Body, guide: true,
+	}, doc, source), nil
+}
+
+func (s *Set) generate(sec nav.Section, dir string, e nav.Entry) ([]*Page, error) {
+	where := fmt.Sprintf("%s:%d", sec.File, e.Generated.Line)
+	var g generate.Generator
+	for _, candidate := range s.in.Generators {
+		if candidate.Name() == e.Generated.Value {
+			g = candidate
+		}
+	}
+	if g == nil {
+		s.problem(where, "no generator is called %q", e.Generated.Value)
+		return nil, nil
+	}
+	made, err := g.Pages(s.in.Version)
+	if err != nil {
+		s.problem(where, "generated pages %q: %v", g.Name(), err)
+		return nil, nil
+	}
+	var pages []*Page
+	for _, m := range made {
+		name := fmt.Sprintf("generated %s/%s", g.Name(), m.Slug)
+		doc, err := markdown.Parse([]byte("# \n" + m.Body))
+		if err != nil {
+			return nil, err
+		}
+		for _, line := range doc.RawHTML {
+			s.problem(fmt.Sprintf("%s:%d", name, line), "raw HTML")
+		}
+		p := s.add(where, &Page{
+			File: dir + "/" + strings.ReplaceAll(m.Slug, "/", "-") + ".md", URL: address(sec, nav.Entry{}, m.Slug) + "/",
+			Source: m.Source, Where: name, Title: m.Title, Menu: cmp.Or(m.Menu, m.Title),
+			Description: cmp.Or(m.Description, doc.Description), Type: cmp.Or(e.Type, "reference"), Body: "\n" + m.Body,
+		}, doc, m.StandsFor...)
+		if p != nil {
+			pages = append(pages, p)
+		}
+	}
+	return pages, nil
+}
+
+// list is the page of a section or a group: its pages, each with its
+// description. It is nil without any, so no empty heading is published.
+func (s *Set) list(where, dir, url, title, description string, children []*Page) *Page {
+	if len(children) == 0 {
+		return nil
+	}
+	var b strings.Builder
+	b.WriteString("\n")
+	if description != "" {
+		b.WriteString("\n" + description + "\n")
+	}
+	writeList(&b, "##", children)
+	return s.add(where, &Page{
+		File: dir + "/_index.md", URL: url + "/", Where: where, Title: title, Menu: title,
+		Description: cmp.Or(description, titles(children)), Body: b.String(), Children: children,
+	}, markdown.Doc{})
+}
+
+func writeList(b *strings.Builder, heading string, pages []*Page) {
+	inList := false
+	for _, p := range pages {
+		if p.Children != nil {
+			fmt.Fprintf(b, "\n%s %s\n", heading, p.Menu)
+			writeList(b, heading+"#", p.Children)
+			inList = false
+			continue
+		}
+		if !inList {
+			b.WriteString("\n")
+			inList = true
+		}
+		fmt.Fprintf(b, "- [%s](/%s)", escape.Replace(p.Menu), p.Key())
+		if p.Description != "" {
+			b.WriteString(": " + escape.Replace(p.Description))
+		}
+		b.WriteString("\n")
+	}
+}
+
+// A title or a description is plain text here, not Markdown.
+var escape = strings.NewReplacer("\\", "\\\\", "[", "\\[", "]", "\\]", "<", "\\<", "*", "\\*", "_", "\\_", "`", "\\`")
+
+func titles(pages []*Page) string {
+	names := make([]string, len(pages))
+	for i, p := range pages {
+		names[i] = p.Menu
+	}
+	return strings.Join(names, ", ") + "."
+}
+
+// add gives the page its address and its files, or reports who has them.
+func (s *Set) add(where string, p *Page, doc markdown.Doc, standsFor ...string) *Page {
+	if other := cmp.Or(s.byURL[p.URL], s.files[p.File]); other != nil {
+		s.problem(where, "%s and %s have the same address, /%s; set another slug or url", p.Where, other.Where, p.URL)
+		return nil
+	}
+	s.byURL[p.URL], s.files[p.File] = p, p
+	s.All = append(s.All, p)
+	s.Links[p.Key()] = p
+	for _, file := range standsFor {
+		if other := s.Links[file]; other != nil {
+			s.problem(where, "%s and %s both stand for %s", p.Where, other.Where, file)
+			continue
+		}
+		s.Links[file] = p
+	}
+	for _, image := range doc.Images {
+		image = Resolve(p.Source, image)
+		if _, err := fs.Stat(s.in.Files, image); err == nil {
+			s.Images[image] = true
+		}
+	}
+	for _, link := range doc.Links {
+		if file, fragment, ok := strings.Cut(link, "#"); ok && fragment != "" && strings.HasSuffix(file, ".md") {
+			s.Anchors[Resolve(p.Source, file)] = nil // read once every page is known
+		}
+	}
+	return p
+}
+
+// Resolve is the path from the repository's root of a link in the file source.
+func Resolve(source, link string) string {
+	if strings.HasPrefix(link, "/") {
+		return strings.TrimPrefix(path.Clean(link), "/")
+	}
+	return path.Join(path.Dir(source), link)
+}
+
+func (s *Set) readAnchors() {
+	for file := range s.Anchors {
+		b, err := fs.ReadFile(s.in.Files, file)
+		if s.Links[file] != nil || err != nil {
+			delete(s.Anchors, file) // the site has the page, or the link is dead
+			continue
+		}
+		s.Anchors[file] = markdown.Anchors(b)
+	}
+}
+
+func (s *Set) findUnlisted() error {
+	return fs.WalkDir(s.in.Files, "docs", func(file string, d fs.DirEntry, err error) error {
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			return nil
+		case err != nil:
+			return err
+		case d.IsDir() && s.in.MayBeUnlisted(file+"/"):
+			return fs.SkipDir
+		case !d.IsDir() && strings.HasSuffix(file, ".md") && s.Links[file] == nil && !s.in.MayBeUnlisted(file) && !s.listed(file):
+			s.problem(file, "no file of %s lists this guide, so the site would leave it out; list it, or name it under unlisted in docs/site/site.yaml", nav.Dir)
+		}
+		return nil
+	})
+}
+
+// listed reports whether the navigation names the guide. One that is listed
+// and not published has its own problem already.
+func (s *Set) listed(guide string) bool {
+	var in func([]nav.Entry) bool
+	in = func(entries []nav.Entry) bool {
+		for _, e := range entries {
+			if e.Source.Value == guide || in(e.Pages) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, sec := range s.in.Sections {
+		if in(sec.Pages) {
+			return true
+		}
+	}
+	return false
+}
+
+// Twin is the same page in this version: the one at the same address or, when
+// the guide has moved, the one made from the same file. It is nil when the
+// version has no such page.
+func (s *Set) Twin(p *Page) *Page {
+	if twin := s.byURL[p.URL]; twin != nil {
+		return twin
+	}
+	if twin := s.Links[p.Source]; p.guide && twin != nil {
+		return twin
+	}
+	return nil
+}

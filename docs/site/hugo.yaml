@@ -1,0 +1,50 @@
+# The part of Hugo's configuration that every version shares. The build adds a
+# version's own part (internal/site): its title, address, content and data.
+module:
+  # Vendored in _vendor. Without its static files: icons of the theme's own.
+  imports:
+    - path: github.com/imfing/hextra
+      mounts:
+        - {source: assets, target: assets}
+        - {source: data, target: data}
+        - {source: i18n, target: i18n}
+        - {source: layouts, target: layouts}
+outputs:
+  home: [html, llms, markdown]
+  page: [html, markdown]
+  section: [html, markdown]
+markup:
+  goldmark:
+    # Quotes and dashes stay as written, and heading ids are GitHub's.
+    extensions: {typographer: {disable: true}}
+    parser: {autoHeadingIDType: github, attribute: {title: true}}
+    renderer: {unsafe: false}
+  highlight: {noClasses: false}
+# internal/markdown reports raw HTML by its line; Hugo knows only the file.
+ignoreLogs: [warning-goldmark-raw-html]
+cascade:
+  - {type: docs}
+params:
+  description: The docs of thopus, the open software factory you run yourself on Kubernetes.
+  # The bar at the top has the toggle, so the menu and the footer need none.
+  theme: {default: system, displayToggle: false}
+  footer: {displayPoweredBy: false, displayCopyright: true}
+  page: {width: wide, contextMenu: {enable: true}}
+  navbar: {width: wide}
+  toc: {displayTags: false}
+  editURL: {enable: true}
+  # Both scripts are committed: the theme's default fetches the newest from a
+  # CDN during the build.
+  mermaid: {js: js/mermaid.min.js}
+  search:
+    enable: true
+    type: flexsearch
+    # More pages than fit on a screen, for search-rank.js to choose from.
+    flexsearch: {js: js/flexsearch.bundle.min.js, index: content, tokenize: forward, maxPageResults: 60, maxSectionResults: 5}
+  highlight: {copy: {enable: true, display: hover}}
+menu:
+  main:
+    - {identifier: search, name: Search, weight: 1, params: {type: search}}
+    - {identifier: version, name: Version, weight: 2, params: {type: language-switch}}
+    - {identifier: github, name: GitHub, weight: 3, url: "https://github.com/JairJosafath/thopus", params: {icon: github}}
+    - {identifier: theme, name: Theme, weight: 4, params: {type: theme-toggle}}

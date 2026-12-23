@@ -1,0 +1,20 @@
+{{- /* The page as Markdown for an agent, with links to the other pages'
+     Markdown. Text in a fence is an example and stays as it is. */ -}}
+{{- $page := . -}}
+{{- $parts := slice -}}
+{{- range $i, $part := split .RawContent "\n```" -}}
+  {{- if modBool $i 2 -}}
+    {{- $seen := dict -}}
+    {{- range findRESubmatch `\]\((/?[\w@.][\w@./-]*(?:#[\w-]+)?)\)` $part -}}
+      {{- $dest := index . 1 -}}
+      {{- if not (index $seen $dest) -}}
+        {{- $seen = merge $seen (dict $dest true) -}}
+        {{- $part = replace $part (printf "](%s)" $dest) (printf "](%s)" (partial "resolve.html" (dict "page" $page "dest" $dest "line" 0 "twin" true))) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $parts = $parts | append $part -}}
+{{- end -}}
+{{- $index := "" -}}
+{{- with site.Home.OutputFormats.Get "llms" }}{{ $index = printf "> %s. Every page, for agents: %s\n" site.Title .Permalink }}{{ end -}}
+{{- return printf "# %s\n\n%s%s" .Title $index (delimit $parts "\n```") -}}

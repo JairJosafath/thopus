@@ -1,0 +1,58 @@
+{{ define "main" }}
+{{- $site := hugo.Data.site -}}
+{{- $landing := $site.landing -}}
+<div class="hx:mx-auto hx:flex hextra-max-page-width">
+  {{ partial "sidebar.html" (dict "context" . "disableSidebar" true) }}
+  <main id="content" class="landing">
+    {{ partial "custom/page-begin.html" . }}
+    <section class="landing-hero">
+      <h1>{{ $landing.title }}</h1>
+      <p class="landing-lead">{{ $landing.lead }}</p>
+      <div class="landing-try">
+        <div class="hextra-code-block hx:relative hx:group/code">
+          {{ partial "components/codeblock" (dict "lang" "sh" "content" (strings.TrimSpace $landing.command)) }}
+          {{ partial "components/codeblock-copy-button" (dict "filename" "") }}
+        </div>
+        <p>{{ $landing.note | markdownify }}</p>
+      </div>
+    </section>
+    <ul class="landing-cards">
+      {{- range $landing.cards }}
+      <li><a href="{{ relURL .url }}"><strong>{{ .title }}</strong><span>{{ .text }}</span></a></li>
+      {{- end }}
+    </ul>
+    {{- with $landing.picture }}
+    <section>
+      <h2 id="{{ anchorize .title }}">{{ .title }}</h2>
+      <p>{{ .text }}</p>
+      <a class="landing-picture" href="{{ relURL .url }}"><img src="{{ relURL .url }}" alt="{{ .alt }}" width="1120" height="810"></a>
+    </section>
+    {{- end }}
+    {{- with $landing.tiles }}
+    <section>
+      <h2 id="{{ anchorize $landing.tiles_title }}">{{ $landing.tiles_title }}</h2>
+      <ul class="landing-tiles">
+        {{- range . }}
+        <li><h3><a href="{{ relURL .url }}">{{ .title }}</a></h3><p>{{ .text }}</p></li>
+        {{- end }}
+      </ul>
+    </section>
+    {{- end }}
+    <section>
+      <h2 id="all-docs">All docs</h2>
+      <div class="landing-index">
+        {{- range .Sections.ByWeight }}
+        <div>
+          <h3><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h3>
+          <ul>
+            {{- range .Pages.ByWeight }}
+            <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
+            {{- end }}
+          </ul>
+        </div>
+        {{- end }}
+      </div>
+    </section>
+  </main>
+</div>
+{{ end }}

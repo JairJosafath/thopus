@@ -1,0 +1,7 @@
+title: Concepts
+description: What thopus is made of, and why it is made that way.
+pages:
+  - source: docs/comparison.md
+    menu: How thopus compares
+    description: What thopus has and lacks next to Warp's factory, each cell with its source.
+    type: explanation

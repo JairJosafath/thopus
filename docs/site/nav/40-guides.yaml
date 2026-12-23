@@ -1,0 +1,44 @@
+title: Guides
+description: One task each, for a factory that runs.
+pages:
+  - group: Build
+    pages:
+      - source: docs/adopt.md
+        menu: Adopt a repository
+        type: how-to
+      - source: docs/template-authoring.md
+        menu: Write a template
+        description: Keep a Framework, a Standard or another part of the catalog in a Git repository of your own.
+        type: how-to
+  - group: Agents and models
+    pages:
+      - source: docs/getting-started/agents.md
+        menu: Harnesses, models and machines
+        description: Run Codex, a model you host, a browser, a GPU, a Mac or a phone next to the Claude Code that the chart brings.
+        type: how-to
+      - source: docs/external-agents.md
+        menu: Agents outside the cluster
+        type: how-to
+  - group: Connect
+    pages:
+      - source: docs/github.md
+        menu: GitHub
+        description: Keep the factory's repositories in a GitHub organization in place of the Gitea it installs.
+        type: how-to
+      - source: docs/requests-linear.md
+        menu: Requests from Linear
+        type: how-to
+      - source: docs/requests-jira.md
+        menu: Requests from Jira
+        type: how-to
+      - source: docs/chat-slack.md
+        menu: Chat on Slack
+        type: how-to
+  - group: Ship
+    pages:
+      - source: docs/getting-started/deploys.md
+        menu: Releases and deploys
+        type: how-to
+      - source: docs/alerts.md
+        menu: Alerts from your apps
+        type: how-to

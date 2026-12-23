@@ -1,0 +1,30 @@
+{{ define "main" }}
+{{- $latest := hugo.Data.site.latest -}}
+<div class="hx:mx-auto hx:flex hextra-max-page-width">
+  {{ partial "sidebar.html" (dict "context" . "disableSidebar" true) }}
+  <main id="content" class="not-found">
+    <h1>There is no page at this address</h1>
+    <p>It may have moved, or belong to a version whose docs are no longer kept here.</p>
+    <p id="moved" hidden>The latest docs have it: <a></a></p>
+    <p><a href="{{ $latest }}">Go to the start of the docs</a>, or search them.</p>
+  </main>
+</div>
+<script>
+  // This one page answers for every version, so what the reader looked for may
+  // well be in the latest docs, at the same address.
+  (() => {
+    const latest = {{ $latest }};
+    const root = latest.replace(/[^/]+\/$/, '');
+    const rest = location.pathname.slice(root.length).replace(/^[^/]+\//, '');
+    const moved = document.getElementById('moved');
+    if (!rest || !location.pathname.startsWith(root)) return;
+    fetch(latest + rest, { method: 'HEAD' }).then((answer) => {
+      if (!answer.ok) return;
+      const link = moved.querySelector('a');
+      link.href = latest + rest;
+      link.textContent = latest + rest;
+      moved.hidden = false;
+    }, () => {});
+  })();
+</script>
+{{ end }}

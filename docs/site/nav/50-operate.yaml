@@ -1,0 +1,11 @@
+title: Operate
+description: Keep a factory running, current and watched.
+pages:
+  - source: docs/getting-started/operations.md
+    menu: Upgrades, access and backups
+    description: Upgrade to a new release, let people act in the UI, give Gitea an address, back up and restore.
+    type: how-to
+  - source: docs/monitoring.md
+    menu: Monitoring
+    description: The factory's own numbers for Prometheus, with a Grafana dashboard and alerts.
+    type: how-to

@@ -1,0 +1,6 @@
+title: Help
+description: When something does not work.
+pages:
+  - source: docs/getting-started/troubleshooting.md
+    menu: Troubleshooting
+    type: how-to

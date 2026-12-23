@@ -1,0 +1,12 @@
+title: Install
+description: thopus on a Kubernetes cluster of your own, from its Helm chart.
+pages:
+  - source: docs/getting-started.md
+    menu: Install with Helm
+    slug: helm
+    type: how-to
+  - source: docs/getting-started/dedicated.md
+    menu: Production install
+    description: The chart for a team, with a UI and Gitea behind TLS, single sign-on and two operators.
+    slug: production
+    type: how-to

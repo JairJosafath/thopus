@@ -1,0 +1,2 @@
+<a href="{{ partial "resolve.html" (dict "page" .PageInner "dest" .Destination "line" .Position.LineNumber) | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text }}</a>
+{{- /* Without the line's end, which would show as a space. */ -}}

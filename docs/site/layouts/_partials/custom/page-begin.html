@@ -1,0 +1,7 @@
+{{- with hugo.Data.site.notice -}}
+<div class="version-notice" role="note">{{ . }}{{ with $.Params.latest }} <a href="{{ .url }}">{{ .name }}</a>.{{ end }}</div>
+{{- end -}}
+{{- /* GitHub gives the title an anchor too, and links may use it. */ -}}
+{{- $id := anchorize .Title -}}
+{{- if not (.Fragments.Identifiers.Contains $id) }}<span id="{{ $id }}"></span>{{ end -}}
+{{- if .IsSection }}<span class="index-page"></span>{{ end -}}

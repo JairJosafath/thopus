@@ -1,0 +1,107 @@
+/*
+Copyright 2026 The thopus Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package markdown
+
+import (
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestParse(t *testing.T) {
+	t.Parallel()
+	doc, err := Parse([]byte(strings.ReplaceAll(`# Use 'thopus' on [GitHub](x.md)
+[![badge](badge.svg)](https://example.com)
+
+It starts *here*, on
+two lines, with <https://example.com>.
+
+A <release> placeholder, and '<code>' that is fine.
+
+<!-- a comment is no HTML to a reader -->
+
+<details>
+hidden
+</details>
+
+| a | b |
+| - | - |
+| x<br>y | ![d](images/d.svg) |
+
+[up](../README.md#top) [root](/api/x.go) [here](#here) [mail](mailto:a@example.com)
+
+'''html
+<b>an example</b>
+[not](a/link.md)
+'''
+`, "'", "`")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if doc.Title != "Use thopus on GitHub" {
+		t.Errorf("Title = %q", doc.Title)
+	}
+	if doc.Description != "It starts here, on two lines, with https://example.com." {
+		t.Errorf("Description = %q", doc.Description)
+	}
+	if !strings.HasPrefix(doc.Body, "[![badge]") {
+		t.Errorf("Body = %q", doc.Body)
+	}
+	if want := []int{7, 11, 17}; !slices.Equal(doc.RawHTML, want) {
+		t.Errorf("RawHTML = %v, want %v", doc.RawHTML, want)
+	}
+	if want := []string{"badge.svg", "images/d.svg"}; !slices.Equal(doc.Images, want) {
+		t.Errorf("Images = %v, want %v", doc.Images, want)
+	}
+	if want := []string{"../README.md#top", "/api/x.go"}; !slices.Equal(doc.Links, want) {
+		t.Errorf("Links = %v, want %v", doc.Links, want)
+	}
+}
+
+func TestParseNoTitle(t *testing.T) {
+	t.Parallel()
+	for _, src := range []string{"", "\n# Late", "> quote\n", "## Second level"} {
+		if _, err := Parse([]byte(src)); !errors.Is(err, ErrNoTitle) {
+			t.Errorf("Parse(%q) = %v", src, err)
+		}
+	}
+}
+
+func TestAnchors(t *testing.T) {
+	t.Parallel()
+	got := Anchors([]byte("# A `code`: title\n## 1. Install, first\n## Twice\n## Twice\n## Under_score & more\n"))
+	for _, id := range []string{"a-code-title", "1-install-first", "twice", "twice-1", "under_score--more"} {
+		if !got[id] {
+			t.Errorf("no #%s in %v", id, got)
+		}
+	}
+}
+
+func TestShorten(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ in, want string }{
+		{"Short.", "Short."},
+		{"One sentence. " + strings.Repeat("word ", 10), "One sentence."},
+		{"See section 2. " + strings.Repeat("word ", 10), "See section 2. word word..."},
+		{"No. " + strings.Repeat("word ", 10), "No. word word word word..."},
+	} {
+		if got := shorten(tc.in, 30); got != tc.want {
+			t.Errorf("shorten(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}

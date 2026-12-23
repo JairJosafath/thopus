@@ -1,0 +1,44 @@
+{{- /* Leads a link or image, written as GitHub reads it, to where a reader of
+     the site wants to be: the page that stands for the file, with its anchor
+     checked, or the file on GitHub at this version. A warning here fails the
+     build of next. Input: page, dest, line (0: say nothing) and twin (lead to
+     the page's Markdown). Returns the address. */ -}}
+{{- $page := .page -}}
+{{- $line := .line -}}
+{{- $twin := .twin -}}
+{{- $site := hugo.Data.site -}}
+{{- $out := .dest -}}
+{{- $u := urls.Parse .dest -}}
+{{- if not (or $u.Scheme $u.Host) -}}
+  {{- $where := printf "%s:%d" $page.Params.where $line -}}
+  {{- $target := $page -}}
+  {{- $anchors := false -}}
+  {{- $frag := cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "" -}}
+  {{- $path := "" -}}
+  {{- with $u.Path -}}
+    {{- $path = cond (hasPrefix . "/") (strings.TrimPrefix "/" (path.Clean .)) (path.Join (path.Dir $page.Params.source) .) -}}
+    {{- $target = false -}}
+    {{- with index $site.links $path -}}
+      {{- $target = site.GetPage . -}}
+      {{- $out = printf "%s%s" $target.RelPermalink $frag -}}
+      {{- if $twin }}{{ with $target.OutputFormats.Get "markdown" }}{{ $out = printf "%s%s" .Permalink $frag }}{{ end }}{{ end -}}
+    {{- else with index $site.images $path -}}
+      {{- $out = cond $twin (absURL .) (relURL .) -}}
+    {{- else with index $site.files $path -}}
+      {{- $out = printf "%s/%s/%s/%s%s" $site.github . $site.ref $path $frag -}}
+      {{- $anchors = index $site.anchors $path -}}
+    {{- else -}}
+      {{- if $line }}{{ warnf "%s: dead link: %s is not in the repository" $where $path }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $line $u.Fragment -}}
+    {{- $found := true -}}
+    {{- if $target -}}
+      {{- $found = or ($target.Fragments.Identifiers.Contains $u.Fragment) (eq (anchorize $target.Title) $u.Fragment) -}}
+    {{- else if $anchors -}}
+      {{- $found = in $anchors $u.Fragment -}}
+    {{- end -}}
+    {{- if not $found }}{{ warnf "%s: bad anchor: %s has no heading #%s" $where (or $path "this page") $u.Fragment }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}
