@@ -2,10 +2,30 @@ title: Operate
 description: Keep a factory running, current and watched.
 pages:
   - source: docs/getting-started/operations.md
-    menu: Upgrades, access and backups
-    description: Upgrade to a new release, let people act in the UI, give Gitea an address, back up and restore.
+    menu: Overview
+    description: The tasks of running a factory, and the page for each.
+    type: reference
+  - source: docs/operate/access.md
+    menu: Access and single sign-on
+    description: Let people sign in to the UI and Gitea with one account, and decide who may act.
+    type: how-to
+  - source: docs/operate/gitea.md
+    menu: Give Gitea an address
+    description: Reach the chart's Gitea from outside the cluster, and replace its password and token.
+    type: how-to
+  - source: docs/operate/backup.md
+    menu: Back up and restore
+    description: Copy an install while it runs, and bring it back on a new cluster.
+    type: how-to
+  - source: docs/operate/node-loss.md
+    menu: When a node goes away
+    description: What a drained or lost node stops, and what to set so that less does.
     type: how-to
   - source: docs/monitoring.md
     menu: Monitoring
     description: The factory's own numbers for Prometheus, with a Grafana dashboard and alerts.
+    type: how-to
+  - source: docs/operate/cost.md
+    menu: What the install costs
+    description: Report what the factory used in a period, and estimate it at your prices.
     type: how-to
