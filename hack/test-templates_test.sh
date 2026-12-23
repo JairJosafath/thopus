@@ -46,6 +46,29 @@ check "the shared rows render each combo into a folder (#659)" "$(sort -u "$SHAR
 check "the shared rows put two Units in one repository" "$(grep -c '/shared/shop-\(tool\|helper\)$' "$SHARED")" "2"
 check "two combos share nightly-report" "$(grep -c '/nightly-report$' "$RENDERS")" "2"
 
+# #673: what CI runs. Every Framework is rendered at a root and in a folder.
+rows() { grep '^=== ' <<<"$1" | sort; }
+frameworks=$(grep -o 'Framework=[a-z0-9-]*' "$HERE/test-templates.sh" | grep -v '=$' | sort -u)
+: > "$RENDERS"
+: > "$SHARED"
+short=$(PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true ROWS=frameworks JOBS=3 "$HERE/test-templates.sh" 2>&1)
+check "ROWS=frameworks renders each Framework once at a root" \
+	"$(rows "$short" | grep -v '^=== shared ' | grep -o 'Framework=[a-z0-9-]*' | sort)" "$frameworks"
+shared=$(rows "$short" | sed -n 's/^=== shared [^(]*(\(.*\))$/\1/p' | tr '|' '\n' | sort -u)
+check "and every one in a folder too" \
+	"$(while read -r c; do grep -F "\"$c|" "$HERE/test-templates.sh" | grep -o 'Framework=[a-z0-9-]*'; done <<<"$shared" | sort -u)" "$frameworks"
+seeded=$(awk '/- kind: Framework$/ { getline; print "Framework=" $2 }' "$HERE/../dist/chart/values.yaml" |
+	grep -v '=go-kubebuilder$' | sort)
+check "the chart seeds no other, but the operator's (make test-templates-operator)" "$seeded" "$frameworks"
+: > "$RENDERS"
+: > "$SHARED"
+many=$(PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true JOBS=3 "$HERE/test-templates.sh" 2>&1)
+check "JOBS=3 runs the same rows" "$(rows "$many")" "$(rows "$out")"
+printf '#!/usr/bin/env bash\nexit 1\n' > "$T/bin/make"
+PATH="$T/bin:$PATH" KUSTOMIZE=true GOLANGCI_LINT=/bin/true ROWS=frameworks JOBS=3 "$HERE/test-templates.sh" >"$T/red" 2>&1
+check "a failing make check fails it" "$?" 1
+check "naming each combo" "$(grep -c '^  .*: make check' "$T/red")" "$(rows "$short" | wc -l | tr -d ' ')"
+
 if [ $fail -ne 0 ]; then
 	echo "$out" | tail -40
 fi

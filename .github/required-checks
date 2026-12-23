@@ -13,3 +13,5 @@ codeql.yml CodeQL Go
 codeql.yml CodeQL TypeScript
 macos.yml macOS
 quickstart.yml Quickstart
+templates.yml Templates
+templates.yml Operator template
