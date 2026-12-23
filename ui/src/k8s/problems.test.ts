@@ -35,6 +35,16 @@ describe('problemManifest and promptPatch', () => {
     expect(problemManifest('webshop', 'plant-care', 'Water plants', {}).spec).toEqual({ idea: 'Water plants' })
   })
 
+  it('sets spec.layout only when one is chosen', () => {
+    expect(problemManifest('webshop', 'plant-care', 'Water plants', { layout: 'multirepo' }).spec).toEqual({
+      idea: 'Water plants',
+      layout: 'multirepo',
+    })
+    expect(problemManifest('webshop', 'plant-care', 'Water plants', { layout: undefined }).spec).toEqual({
+      idea: 'Water plants',
+    })
+  })
+
   it('sets spec.parallel only when one is chosen', () => {
     expect(problemManifest('webshop', 'plant-care', 'Water plants', { parallel: 2 }).spec).toEqual({
       idea: 'Water plants',

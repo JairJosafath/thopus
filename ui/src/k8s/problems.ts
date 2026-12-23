@@ -9,6 +9,7 @@ import {
   VERSION,
   resourcePath,
   RESOURCES,
+  type Layout,
   type Problem,
   type ProblemAutopilot,
   type ProblemRelease,
@@ -21,16 +22,19 @@ export interface ProblemOptions {
   autopilot?: ProblemAutopilot
   /** How many issues each of its Crews works on at once; sent as given, so the API server judges it. */
   parallel?: number | string
+  /** Whether its Units share a repository; unset is the Project's. It counts from the first plan: a Unit keeps its place. */
+  layout?: Layout
 }
 
 /**
- * The Problem to POST: only its name, idea and, when chosen, its autopilot mode
- * and parallel; the factory fills in the rest.
+ * The Problem to POST: only its name, idea and, when chosen, its autopilot mode,
+ * parallel and layout; the factory fills in the rest.
  */
 export function problemManifest(namespace: string, name: string, idea: string, options: ProblemOptions = {}): Problem {
   const spec: Problem['spec'] = { idea }
   if (options.autopilot) spec.autopilot = options.autopilot
   if (options.parallel !== undefined && options.parallel !== '') spec.parallel = options.parallel as number
+  if (options.layout) spec.layout = options.layout
   return {
     apiVersion: `${GROUP}/${VERSION}`,
     kind: 'Problem',

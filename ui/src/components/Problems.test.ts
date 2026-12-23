@@ -372,6 +372,13 @@ describe('the Describe an app form', () => {
     expect(html).toMatch(/<button type="submit" class="button button-primary button-small"[^>]*disabled=""/)
   })
 
+  it('offers the layouts, the project’s first', () => {
+    expect(html).toMatch(/<label class="field" for="[^"]*-layout"><span class="field-label">Repositories<\/span>/)
+    expect(html).toContain('<option value="" selected="">The project’s layout</option>')
+    expect(html).toContain('<option value="monorepo">')
+    expect(html).toContain('<option value="multirepo">')
+  })
+
   it('copies none of the CRD’s limits or defaults', () => {
     expect(html).toContain('Parallel')
     expect(html).toMatch(
