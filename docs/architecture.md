@@ -333,8 +333,9 @@ Each step is safe to repeat: see "Two rules keep this safe to retry" in
 4. In the pod, `cmd/thopus-agent` reads its job from the environment, and
    `internal/agentrunner` clones with the bot's token, clones the related
    repositories and the Unit's slice of its Problem's context read-only
-   (quoting the slice in the prompt), reads the role guide (`docs/agents/<role>.md`) from the
-   base branch, runs the agent, runs `make check` and sends the agent back while
+   (quoting the slice in the prompt), reads `AGENTS.md` and the role guide
+   (`docs/agents/<role>.md`) from the base branch, in the folder
+   `THOPUS_GUIDES_PATH` names or at the root, runs the agent, runs `make check` and sends the agent back while
    it fails, pushes the branch, and writes one JSON `Result` to the termination
    message. A reviewer run answers with a JSON verdict and up to three follow-ups,
    each with up to three acceptance criteria, instead. A usage limit, an overload, a 5xx server error or rejected credentials come back as
@@ -361,7 +362,7 @@ Each step is safe to repeat: see "Two rules keep this safe to retry" in
 6. **A Standard change.** After a round the runner splits the agent's commits:
    edits to eligible protected paths (the Makefile, `.gitea/`, lint config,
    `docs/style/`, `.devcontainer/`; never `AGENTS.md`, `docs/agents/` or
-   `.thopus.yaml`) go to a proposal branch `standard/<task>` and are reverted
+   `.thopus.yaml`, at the root or in a Unit's folder) go to a proposal branch `standard/<task>` and are reverted
    on the Task branch; an ineligible path fails the round. The result carries the
    proposal (branch, paths, reason).
 7. **`Blocked`.** The controller files a `kind/standard-change` issue as the

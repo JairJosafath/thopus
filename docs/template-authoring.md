@@ -154,9 +154,10 @@ A Problem's default layout puts each Unit in a folder of a repository its
 Units share, so run a Standard there too: `-path orders -unit orders` renders
 the Unit into that folder, and a second render with the same `-out` and another
 `-path` joins it; then `make check` at the root checks both. A Standard's CI
-files, `AGENTS.md`, `docs/agents/`, `docs/style/` and `.claude/` land at the
-root, from the first Unit; its other files land in each Unit's folder, so its
-tools find them as they do at a root.
+files, `.claude/`, `CLAUDE.md` and `.mcp.json` land at the root, from the first
+Unit, so they may not depend on its Framework; its other files, `AGENTS.md`,
+`docs/agents/` and `docs/style/` among them, land in each Unit's folder, so its
+tools and agents find them as they do at a root.
 
 ## Install it
 

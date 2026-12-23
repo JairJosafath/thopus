@@ -29,16 +29,37 @@ import (
 // ranges HTTPS egress never reaches live here, so one file guards them
 // (docs/plans/done/self-hosting.md, step 2).
 
+// identityFile is where a Unit's identity, and a shared repository's, is
+// (scaffold.IdentityPath).
+const identityFile = ".thopus.yaml"
+
 // AgentNeverPaths are the protected paths no agent may change, even through a
 // Standard change: the agents' own rules, the platform's contract, and what
 // configures the agents' Claude Code (the subagents in .claude/agents/,
 // settings and hooks, CLAUDE.md, MCP servers), so a change can't rewrite the
-// agents that check it (#259).
-var AgentNeverPaths = []string{"AGENTS.md", "docs/agents/", ".thopus.yaml", ".claude/", "CLAUDE.md", ".mcp.json"}
+// agents that check it (#259). They hold at the repository's root and in the
+// folder of each Unit that shares it, where the Unit's own guides are (#660).
+var AgentNeverPaths = []string{"AGENTS.md", "docs/agents/", identityFile, ".claude/", "CLAUDE.md", ".mcp.json"}
+
+// neverPath reports whether p is under AgentNeverPaths, at the repository's
+// root or in any folder of it. Outside the root it means something only for a
+// protected path: an app's own pkg/AGENTS.md is the app's.
+func neverPath(p string) bool {
+	for {
+		if coveredByAny(AgentNeverPaths, p) {
+			return true
+		}
+		_, rest, ok := strings.Cut(p, "/")
+		if !ok {
+			return false
+		}
+		p = rest
+	}
+}
 
 // OperatorPaths are the operator's own files in every Unit, whatever its
 // CI system: the identity file and the dev container.
-var OperatorPaths = []string{".thopus.yaml", ".devcontainer/"}
+var OperatorPaths = []string{identityFile, ".devcontainer/"}
 
 // AgentProtectedPaths returns the paths agents may not change in a Unit:
 // the platform's for its CI system and its Standard's, sorted and without
@@ -80,7 +101,7 @@ func neverPathsCode() string {
 // renderNeverPaths is problem.md's section on the paths no issue may change
 // (docs/plans/done/out-of-reach-asks.md, decision 2).
 func renderNeverPaths() string {
-	return fmt.Sprintf("\n## What no issue can change\n\n%s are the agents' rules and the platform's settings: "+
+	return fmt.Sprintf("\n## What no issue can change\n\n%s, at a repository's root and in a Unit's folder, are the agents' rules and the platform's settings: "+
 		"a person changes them (the Standard's own release changes `.claude/agents/` and `docs/agents/`), "+
 		"never a pull request. So no issue asks "+
 		"to change them, and none names them in its title or acceptance criteria. When a **new** prompt or "+

@@ -18,6 +18,7 @@ package scaffold
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -73,14 +74,15 @@ func TestBuildInFolderFirstUnit(t *testing.T) {
 		"AGENTS.md",
 		"GNUmakefile",
 		"LICENSE",
-		"docs/agents/domain/webshop/README.md",
 		"orders/.thopus.yaml",
+		"orders/AGENTS.md",
 		"orders/Dockerfile",
 		"orders/Makefile",
 		"orders/app/main.py",
 		"orders/deploy/k8s/compute.yaml",
 		"orders/deploy/k8s/connector-postgres.yaml",
 		"orders/deploy/k8s/service.yaml",
+		"orders/docs/agents/domain/webshop/README.md",
 		"orders/pyproject.toml",
 	}
 	if got := res.Files.Paths(); !slices.Equal(got, want) {
@@ -95,7 +97,7 @@ func TestBuildInFolderFirstUnit(t *testing.T) {
 	}
 	units[0].OwnStandard = true
 	if root.Unit != "" || !slices.Equal(root.Units, units) ||
-		!slices.Equal(root.ScaffoldedFrom, []string{"python-standard@v1.15.0", "webshop@v1.2.0"}) {
+		!slices.Equal(root.ScaffoldedFrom, []string{"python-standard@v1.15.0"}) {
 		t.Errorf("root identity = %+v", root)
 	}
 	own, err := ParseIdentity(res.Files["orders/.thopus.yaml"].Data)
@@ -126,12 +128,14 @@ func TestBuildInFolderLaterUnit(t *testing.T) {
 		".thopus.yaml",
 		"GNUmakefile",
 		"catalog/.thopus.yaml",
+		"catalog/AGENTS.md",
 		"catalog/Dockerfile",
 		"catalog/Makefile",
 		"catalog/app/main.py",
 		"catalog/deploy/k8s/compute.yaml",
 		"catalog/deploy/k8s/connector-postgres.yaml",
 		"catalog/deploy/k8s/service.yaml",
+		"catalog/docs/agents/domain/webshop/README.md",
 		"catalog/pyproject.toml",
 	}
 	if got := res.Files.Paths(); !slices.Equal(got, want) {
@@ -190,16 +194,16 @@ func TestParseIdentityOfASharedRoot(t *testing.T) {
 // TestStandardInAFolder659 checks that each Unit of a shared repository gets
 // its Standard's tool files in its folder, rendered for it: at the root the
 // TypeScript, Python and AWS ones failed their own make check, and a second
-// Unit's Makefile was the first one's. The guides and CI's files stay at the
-// root, the keeper's.
+// Unit's Makefile was the first one's. So do the guides (#660). CI's files and
+// the harness's settings stay at the root, the keeper's.
 func TestStandardInAFolder659(t *testing.T) {
 	t.Parallel()
 	files := tree("Makefile.tmpl", "NAME := {{ .Unit }}", "infra/standard.ts", "x", "AGENTS.md", "a",
 		".claude/agents/explorer.md", "e", "docs/agents/reviewer.md", "r", "docs/style/go.md", "g",
 		"docs/runbook.md", "b", ".thopus/ci/githubActions/.github/workflows/check.yaml", "name: check")
-	own := []string{"catalog/Makefile", "catalog/docs/runbook.md", "catalog/infra/standard.ts"}
-	root := []string{".claude/agents/explorer.md", ".github/workflows/check.yaml", "AGENTS.md",
-		"docs/agents/reviewer.md", "docs/style/go.md"}
+	own := []string{"catalog/AGENTS.md", "catalog/Makefile", "catalog/docs/agents/reviewer.md",
+		"catalog/docs/runbook.md", "catalog/docs/style/go.md", "catalog/infra/standard.ts"}
+	root := []string{".claude/agents/explorer.md", ".github/workflows/check.yaml"}
 	for _, c := range []struct {
 		files StandardFiles
 		want  []string
@@ -222,6 +226,77 @@ func TestStandardInAFolder659(t *testing.T) {
 			}
 			if f, ok := got["catalog/Makefile"]; ok && string(f.Data) != "NAME := catalog-api" {
 				t.Errorf("the Makefile in the folder = %q, want it rendered for catalog-api", f.Data)
+			}
+		})
+	}
+}
+
+// TestGuidesOfEachFramework660 renders two Units of different Frameworks of
+// each seeded Standard into one repository: each Unit's folder has the guides
+// it would have in a repository of its own, and the root's AGENTS.md has no
+// Framework's rules. The second Unit's agents read the first one's before.
+func TestGuidesOfEachFramework660(t *testing.T) {
+	t.Parallel()
+	type unit struct {
+		name, typ string
+		sides     []side
+	}
+	of := func(name, typ, framework, standard string) unit {
+		return unit{name, typ, []side{{model.SideFramework, framework}, {model.SideStandard, standard},
+			{model.SideDomain, "webshop-domain"}}}
+	}
+	for _, units := range [][2]unit{
+		{of("storefront", "static-site", "react-vite", "ts-standard"), of("shop-tool", "cli", "node-cli", "ts-standard")},
+		{of("shop-tool", "cli", "node-cli", "ts-standard"),
+			of("shop-helper", "extension", "vscode-extension", "ts-standard")},
+		{of("orders", "service", "python-fastapi", "python-standard"), of("shop-admin", "cli", "python-cli", "python-standard")},
+		{of("price-fn", "function", "aws-lambda-ts", "aws-standard"), of("stock-fn", "function", "aws-lambda-go", "aws-standard")},
+	} {
+		t.Run(units[0].name+" and "+units[1].name, func(t *testing.T) {
+			t.Parallel()
+			repo := Tree{}
+			var placed []RepositoryUnit
+			for i, u := range units {
+				in, layers := loadCombo(t, u.typ, u.sides, "")
+				in.Unit, in.Path = u.name, u.name
+				placed = append(placed, RepositoryUnit{Name: u.name, Path: u.name})
+				res, err := BuildInFolder(in, layers, Options{}, placed, i == 0)
+				if err != nil {
+					t.Fatal(err)
+				}
+				maps.Copy(repo, res.Files)
+			}
+			for _, u := range units {
+				in, layers := loadCombo(t, u.typ, u.sides, "")
+				in.Unit = u.name
+				alone, err := Build(in, layers, Options{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				n := 0
+				for _, p := range alone.Files.Paths() {
+					if p != "AGENTS.md" && !strings.HasPrefix(p, "docs/agents/") && !strings.HasPrefix(p, "docs/style/") {
+						continue
+					}
+					n++
+					if got := string(repo[u.name+"/"+p].Data); got != string(alone.Files[p].Data) {
+						t.Errorf("%s/%s isn't the guide %s has in a repository of its own", u.name, p, u.name)
+					}
+				}
+				if n < 9 {
+					t.Errorf("%s has %d guides in a repository of its own: the comparison shows nothing", u.name, n)
+				}
+			}
+			for _, p := range repo.Paths() {
+				if strings.HasPrefix(p, "docs/") {
+					t.Errorf("%s is at the root, one Unit's", p)
+				}
+			}
+			if got := string(repo["AGENTS.md"].Data); got != sharedAgentsGuide {
+				t.Errorf("the root's AGENTS.md = %q, want the one that sends an agent to its Unit's", got)
+			}
+			if _, ok := repo[".claude/agents/explorer.md"]; !ok {
+				t.Error("the harness's subagents aren't at the root, where it looks for them")
 			}
 		})
 	}
