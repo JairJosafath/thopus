@@ -17,7 +17,9 @@ limitations under the License.
 package controller
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"time"
@@ -42,6 +44,9 @@ var _ = Describe("Storage migrator", func() {
 	const crdName = "bundles.factory.thopus.io"
 	hub := factoryv1beta1.GroupVersion.Version
 	const next = "v1"
+	// settle is long enough for this one API server to move to the storage
+	// version while the suite's other kinds start (#650).
+	const settle = 2 * time.Second
 
 	getCRD := func() *apiextensionsv1.CustomResourceDefinition {
 		GinkgoHelper()
@@ -57,6 +62,28 @@ var _ = Describe("Storage migrator", func() {
 			crd.Spec.Versions[i].Storage = crd.Spec.Versions[i].Name == version
 		}
 		Expect(k8sClient.Update(ctx, crd)).To(Succeed())
+	}
+
+	// storedAt is the apiVersion etcd holds the Bundle at, which the API server
+	// says nowhere: it is read from envtest's etcd, over its JSON gateway.
+	storedAt := func(namespace, name string) string {
+		GinkgoHelper()
+		key := "/registry/" + factoryv1beta1.GroupVersion.Group + "/bundles/" + namespace + "/" + name
+		body, err := json.Marshal(map[string][]byte{"key": []byte(key)})
+		Expect(err).NotTo(HaveOccurred())
+		resp, err := http.Post(testEnv.ControlPlane.Etcd.URL.String()+"/v3/kv/range", "application/json", bytes.NewReader(body))
+		Expect(err).NotTo(HaveOccurred())
+		defer func() { _ = resp.Body.Close() }()
+		var found struct {
+			KVs []struct {
+				Value []byte `json:"value"`
+			} `json:"kvs"`
+		}
+		Expect(json.NewDecoder(resp.Body).Decode(&found)).To(Succeed())
+		Expect(found.KVs).To(HaveLen(1), "%s in etcd: %s", key, resp.Status)
+		var stored metav1.TypeMeta
+		Expect(json.Unmarshal(found.KVs[0].Value, &stored)).To(Succeed())
+		return stored.APIVersion
 	}
 
 	// #1884: a CRD at strategy None converts in the API server, so the
@@ -81,7 +108,7 @@ var _ = Describe("Storage migrator", func() {
 			// Back to v1beta1 alone: the objects are rewritten there first, since
 			// a version storedVersions still names can't be removed.
 			setStorage(hub)
-			Expect((&StorageMigrator{Client: operator, CRDs: []string{crdName}}).Migrate(ctx)).To(Succeed())
+			Expect((&StorageMigrator{Client: operator, CRDs: []string{crdName}, Settle: settle}).Migrate(ctx)).To(Succeed())
 			crd := getCRD()
 			Expect(crd.Status.StoredVersions).To(Equal([]string{hub}))
 			crd.Spec.Versions = crd.Spec.Versions[:1]
@@ -99,6 +126,7 @@ var _ = Describe("Storage migrator", func() {
 					FrameworkRef: factoryv1beta1.LocalRef{Name: "python-fastapi"}}}
 			Expect(k8sClient.Create(ctx, p)).To(Succeed(), i)
 			stored[p.Name] = p.ResourceVersion
+			Expect(storedAt(ns, p.Name)).To(Equal(factoryv1beta1.GroupVersion.String()))
 		}
 
 		By("moving the storage version to the next, as its release does")
@@ -108,7 +136,7 @@ var _ = Describe("Storage migrator", func() {
 		By("running the migrator as the operator, against a webhook that never serves")
 		bounded, cancel := context.WithTimeout(ctx, 30*time.Second)
 		defer cancel()
-		m := &StorageMigrator{Client: operator, CRDs: []string{crdName}, PageSize: 2, Retry: 1,
+		m := &StorageMigrator{Client: operator, CRDs: []string{crdName}, PageSize: 2, Retry: 1, Settle: settle,
 			ReadyPoll: 10 * time.Millisecond, Ready: func(*http.Request) error { return errors.New("the webhook is off") }}
 		Expect(m.Start(bounded)).To(Succeed())
 		Expect(bounded.Err()).To(Succeed(), "the migrator waited on the webhook for a CRD at strategy None")
@@ -124,6 +152,8 @@ var _ = Describe("Storage migrator", func() {
 			name, _, _ := unstructured.NestedString(p.Object, "spec", "displayName")
 			Expect(name).To(Equal("Reader"))
 			Expect(p.GetResourceVersion()).NotTo(Equal(stored[p.GetName()]), "%s was not rewritten", p.GetName())
+			// #650: storedVersions says the next version alone, so etcd must hold it.
+			Expect(storedAt(ns, p.GetName())).To(Equal(factoryv1beta1.GroupVersion.Group+"/"+next), p.GetName())
 		}
 
 		By("doing nothing on a later pass")

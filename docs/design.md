@@ -2811,8 +2811,11 @@ beside `v1beta1` under these rules:
   is the storage version of every kind until the next version takes over.
   At start, the leader lists each kind whose CRD's `storedVersions` names
   another version (one that converts by the webhook once the webhook
-  serves), patches every object back at the storage version,
-  and brings that CRD's `storedVersions` down to it; a start after the pass
+  serves), patches every object back at the storage version, and brings that
+  CRD's `storedVersions` down to it once a later walk over the objects, 10
+  seconds after the last, finds nothing left to write: the API server moves to
+  a new storage version some time after the CRD names it, and until then it
+  answers such a patch with success and writes nothing (#650). A start after the pass
   does nothing, and a pass that fails is tried again until it succeeds,
   with the operator serving meanwhile.
 
