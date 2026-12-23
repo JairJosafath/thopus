@@ -4,7 +4,9 @@
 
 The controller manager, which the chart runs. Most of its flags have a
 [chart value](../../../dist/chart/values.yaml) that names them; give any other with
-[`manager.args`](../../../dist/chart/values.yaml#manager-args), where a flag wins over the chart's own.
+[`manager.args`](../../../dist/chart/values.yaml#manager-args). Prefer the value where there is one:
+the chart puts some of its own flags after yours, and the last one wins. A list of your own replaces
+the default list, so keep `--leader-elect` in it.
 
 A flag takes one dash or two: `-name` and `--name` are the same.
 

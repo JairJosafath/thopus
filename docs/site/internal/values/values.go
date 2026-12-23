@@ -69,7 +69,7 @@ func (Generator) Pages(v generate.Version) ([]generate.Page, error) {
 	return []generate.Page{{
 		Slug: "values", Title: "Chart values", Source: File, StandsFor: []string{File},
 		Description: "Every value of the Helm chart, with its default and what it does.",
-		Body:        write(all, &prose.Writer{Files: v.Files, Dir: path.Dir(File), Names: names(all)}),
+		Body:        write(all, &prose.Writer{Files: v.Files, Dir: path.Dir(File), Names: names(all), Breaks: true}),
 	}}, nil
 }
 
@@ -315,6 +315,10 @@ func write(all []*Value, text *prose.Writer) string {
 		fmt.Fprintf(&b, "\n%s `%s` {#%s}\n", strings.Repeat("#", level), v.Name, prose.ID(v.Name))
 		if v.Parts == nil || v.Unset {
 			b.WriteString("\n" + v.preset() + "\n")
+			if len(v.shown) > 0 && strings.Count(v.Default, "\n") < long {
+				// By their whole names, so that a search finds them here.
+				b.WriteString("\nHolds `" + strings.Join(v.shown, "`, `") + "`.\n")
+			}
 		}
 		if v.Comment != "" {
 			b.WriteString("\n" + text.Markdown(v.Comment) + "\n")

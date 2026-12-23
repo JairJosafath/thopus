@@ -5,9 +5,9 @@
 Runs outside the cluster: an agent on your own machine takes the Tasks of a Crew with it.
 [Agents outside the cluster](../../external-agents.md) is the guide.
 
-```text
-thopus: unknown command "-h"
+`THOPUS_GIT_HOST` and `THOPUS_OPERATOR` must both be set.
 
+```text
 thopus answers a Crew's offers for an agent outside the cluster.
 
 Usage:

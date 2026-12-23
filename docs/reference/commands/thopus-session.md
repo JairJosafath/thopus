@@ -2,8 +2,9 @@
 
 <!-- Made from what the command prints: change it there, then run `go run . commands` in docs/site. -->
 
-Runs in a devcontainer, on your own machine or in CI. `THOPUS_SESSION_ACTOR` and
-`THOPUS_SESSION_SUMMARY` in its environment are the defaults of `-actor` and `-summary`.
+`run` and `start` are for a devcontainer. `adopt` and `report` run wherever you are.
+`THOPUS_SESSION_ACTOR` and `THOPUS_SESSION_SUMMARY` in the environment are the defaults of
+`-actor` and `-summary`.
 
 ```text
 thopus-session registers the work in a devcontainer as a Session on its Unit.

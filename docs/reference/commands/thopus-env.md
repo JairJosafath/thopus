@@ -7,6 +7,15 @@ leased. `run` and `test` are for the agent; the factory itself calls `serve` and
 to give a project an environment, see
 [Harnesses, models and machines](../../getting-started/agents.md).
 
+The environment has what each needs, and the factory sets it:
+
+- `run` and `test`: `THOPUS_ENV_<NAME>_URL` and `THOPUS_ENV_<NAME>_TOKEN`, and
+  `THOPUS_ENV_<NAME>_CA` for an environment over public HTTPS
+- `serve`: `THOPUS_ENV_TOKEN`, the lease's token
+
+`run` ends with the exit code of its command, or with 125 when it couldn't run it. A command
+line that `thopus-env` doesn't take ends with 2.
+
 ```text
 usage:
   thopus-env run <name> [--] <command> [args...]
@@ -19,6 +28,8 @@ usage:
 A flag takes one dash or two: `-name` and `--name` are the same.
 
 ## Flags of test
+
+`-type`, `-app` and `-tests` are required.
 
 ### `-app`
 

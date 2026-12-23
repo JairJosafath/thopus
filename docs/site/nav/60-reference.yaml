@@ -17,7 +17,7 @@ pages:
         type: reference
       - source: docs/reference/commands/thopus-session.md
         menu: thopus-session
-        description: Open an agent's session on your own machine or in CI.
+        description: Register work in a devcontainer, adopt a repository, or write a report.
         type: reference
       - source: docs/reference/commands/thopus-env.md
         menu: thopus-env

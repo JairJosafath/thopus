@@ -3,7 +3,7 @@
 <!-- Made from what the command prints: change it there, then run `go run . commands` in docs/site. -->
 
 The script behind the [quickstart](../../getting-started/quickstart.md). This is what
-`--help` prints.
+`--help` prints. [The script](../../../hack/quickstart.sh) has the versions it downloads.
 
 One command from a machine with Docker to a factory that has taken an idea to a merged change, with no model and no token (#53, #610): a Kind cluster of its own, Agent Sandbox, the published chart with Gitea and its runners, and a Problem the stand-in Agent plans, implements and reviews; it ends when the first change is merged, and says how long that took. Given a model key, the same command does it with the chart's real Agents. It follows `docs/getting-started.md`, sections 1 and 2, and `docs/getting-started/quickstart.md`, step for step, after one question the guide doesn't ask: can the release's chart be pulled at all? A release that isn't published, or a registry that wants a login it wasn't given, end it there.
 

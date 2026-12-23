@@ -8,8 +8,12 @@ What thopus runs on, and what an upgrade leaves as it was.
 | --- | --- |
 | Kubernetes | 1.30 or later |
 | Helm | 3.8 or later |
-| [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) | v1.0.4, the one that the [getting started guide](../getting-started.md) installs |
+| [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) | v1.0.4, with the patch in the [getting started guide](../getting-started.md#1-install-the-factory) |
+| Network plugin | one that enforces NetworkPolicies |
 | Kind, for a cluster on your own machine | v0.23 or later |
+
+Without such a network plugin the factory runs, but nothing holds an agent to the hosts it may reach.
+[The design](../design.md#the-fence) says what this fence is.
 
 One install is one cluster. The reconcilers' tests run against the API server of one Kubernetes
 release, the one that `k8s.io/api` in [go.mod](../../go.mod) is of: 0.37 is Kubernetes 1.37.

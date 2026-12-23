@@ -203,8 +203,10 @@ func (h *held) schema(name, id string, s map[string]any) {
 	}
 	for _, key := range []string{"items", "additionalProperties"} {
 		if child, ok := s[key].(map[string]any); ok {
-			child = maps.Clone(child)
-			delete(child, "description") // the API's types give items none of their own
+			if strings.Contains(h.sections[id], "Its fields are those of Kubernetes'") {
+				child = maps.Clone(child)
+				delete(child, "description")
+			}
 			h.schema(name, id, child)
 		}
 	}

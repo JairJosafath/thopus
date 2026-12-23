@@ -56,13 +56,15 @@ var all = []command{
 	{
 		name: "thopus", source: "cmd/thopus",
 		about: "Runs outside the cluster: an agent on your own machine takes the Tasks of a Crew with it.\n" +
-			"[Agents outside the cluster](../../external-agents.md) is the guide.",
+			"[Agents outside the cluster](../../external-agents.md) is the guide.\n\n" +
+			"`THOPUS_GIT_HOST` and `THOPUS_OPERATOR` must both be set.",
 		parts: []part{{heading: "Flags", args: []string{"next", "-h"}, note: "Every subcommand takes these. The text of a flag names those that use it."}},
 	},
 	{
 		name: "thopus-session", source: "cmd/thopus-session",
-		about: "Runs in a devcontainer, on your own machine or in CI. `THOPUS_SESSION_ACTOR` and\n" +
-			"`THOPUS_SESSION_SUMMARY` in its environment are the defaults of `-actor` and `-summary`.",
+		about: "`run` and `start` are for a devcontainer. `adopt` and `report` run wherever you are.\n" +
+			"`THOPUS_SESSION_ACTOR` and `THOPUS_SESSION_SUMMARY` in the environment are the defaults of\n" +
+			"`-actor` and `-summary`.",
 		parts: []part{
 			{heading: "Flags of run and start", args: []string{"run", "-h"}},
 			{heading: "thopus-session adopt", args: []string{"adopt", "-h"}},
@@ -73,9 +75,15 @@ var all = []command{
 		name: "thopus-env", source: "cmd/thopus-env",
 		about: "Runs in an agent's sandbox, which has it on its path, and in the test environment that the run\n" +
 			"leased. `run` and `test` are for the agent; the factory itself calls `serve` and `install`. For how\n" +
-			"to give a project an environment, see\n[Harnesses, models and machines](../../getting-started/agents.md).",
+			"to give a project an environment, see\n[Harnesses, models and machines](../../getting-started/agents.md).\n\n" +
+			"The environment has what each needs, and the factory sets it:\n\n" +
+			"- `run` and `test`: `THOPUS_ENV_<NAME>_URL` and `THOPUS_ENV_<NAME>_TOKEN`, and\n" +
+			"  `THOPUS_ENV_<NAME>_CA` for an environment over public HTTPS\n" +
+			"- `serve`: `THOPUS_ENV_TOKEN`, the lease's token\n\n" +
+			"`run` ends with the exit code of its command, or with 125 when it couldn't run it. A command\n" +
+			"line that `thopus-env` doesn't take ends with 2.",
 		parts: []part{
-			{heading: "Flags of test", args: []string{"test", "<name>", "-h"}},
+			{heading: "Flags of test", args: []string{"test", "<name>", "-h"}, note: "`-type`, `-app` and `-tests` are required."},
 			{heading: "Flags of serve", args: []string{"serve", "-h"}},
 		},
 	},
@@ -83,12 +91,14 @@ var all = []command{
 		name: "operator", source: "cmd",
 		about: "The controller manager, which the chart runs. Most of its flags have a\n" +
 			"[chart value](../../../dist/chart/values.yaml) that names them; give any other with\n" +
-			"[`manager.args`](../../../dist/chart/values.yaml#manager-args), where a flag wins over the chart's own.",
+			"[`manager.args`](../../../dist/chart/values.yaml#manager-args). Prefer the value where there is one:\n" +
+			"the chart puts some of its own flags after yours, and the last one wins. A list of your own replaces\n" +
+			"the default list, so keep `--leader-elect` in it.",
 		parts: []part{{heading: "Flags", args: []string{"-h"}}},
 	},
 	{
 		name: "quickstart.sh", source: "hack/quickstart.sh",
-		about: "The script behind the [quickstart](../../getting-started/quickstart.md). This is what\n`--help` prints.",
+		about: "The script behind the [quickstart](../../getting-started/quickstart.md). This is what\n`--help` prints. [The script](../../../hack/quickstart.sh) has the versions it downloads.",
 	},
 }
 
@@ -248,7 +258,8 @@ var (
 	flagUsage = regexp.MustCompile(`^    \t(.*)$`)
 	preset    = regexp.MustCompile(`(?s)^(.*?)\s*\(default ("(?:[^"\\]|\\.)*"|[^()]*)\)$`)
 	release   = regexp.MustCompile(`\brelease \d+\.\d+\.\d+ on\b`)
-	heading   = regexp.MustCompile(`^(?:Usage of .*|Flags):$`)
+	// noise is a title over the flags, or what thopus says of a flag alone.
+	noise = regexp.MustCompile(`^(?:(?:Usage of .*|Flags):|thopus: unknown command "-h")$`)
 )
 
 // parse splits what the flag package printed into the command's own text and
@@ -262,7 +273,7 @@ func parse(out string) (string, []option) {
 		} else if m := flagUsage.FindStringSubmatch(line); m != nil && len(flags) > 0 {
 			f := &flags[len(flags)-1]
 			f.usage = strings.TrimSpace(f.usage + "\n" + m[1])
-		} else if !heading.MatchString(line) {
+		} else if !noise.MatchString(line) {
 			text = append(text, line)
 		}
 	}

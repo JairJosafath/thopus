@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const passage = matches.some((m) => has(`${title} ${m.title} ${m.content}`));
     if (reference.has(route)) {
       if (name && matches.some((m) => same(words(m.title).slice(-query.length), query))) return 0;
+      if (name && matches.some((m) => words(m.content).join(' ').includes(query.join(' ')))) return 0.5;
       if (called) return 7;
       return has(title) ? 8 : passage ? 9 : 11;
     }

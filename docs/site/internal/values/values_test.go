@@ -70,7 +70,7 @@ func TestPage(t *testing.T) {
 		"\n### `ui.enabled` {#ui-enabled}\n\nDefault: `true`\n",
 		"\n### `ui.port` {#ui-port}\n\nDefault: `8080`\n\nThe port of [`ui.host`](#ui-host).\n",
 		"\n### `ui.host` {#ui-host}\n\nDefault: *not set*. For example: `ui.example.com`\n\nWhere people reach it.\n",
-		"\n### `ui.resources` {#ui-resources}\n\nDefault:\n\n```yaml\nlimits:\n  cpu: 1\n```\n\nIts size.\n",
+		"\n### `ui.resources` {#ui-resources}\n\nDefault:\n\n```yaml\nlimits:\n  cpu: 1\n```\n\nHolds `ui.resources.limits`, `ui.resources.limits.cpu`.\n\nIts size.\n",
 		"\n#### `slack.api.url` {#slack-api-url}\n\nDefault: `https://slack.com/api`\n\nThe address.\n",
 		"\n## `labels` {#labels}\n\nDefault: `{}`\n\nLabels for every pod.\n\nFor example:\n\n```yaml\nteam: web\n```\n",
 		"\n## `pull` {#pull}\n\nDefault: *not set*. For example:\n\n```yaml\n- name: key\n```\n\nPull secrets.\n",

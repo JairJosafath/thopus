@@ -17,6 +17,7 @@ limitations under the License.
 package prose
 
 import (
+	"strings"
 	"testing"
 	"testing/fstest"
 )
@@ -28,7 +29,7 @@ func TestMarkdown(t *testing.T) {
 			"docs/design.md":       {Data: []byte("# Design\n\n## Session client\n")},
 			"dist/chart/README.md": {Data: []byte("# Chart\n")},
 		},
-		Dir:   "dist/chart",
+		Dir: "dist/chart", Breaks: true,
 		Names: map[string]string{"ui.port": "ui-port"},
 	}
 	for name, c := range map[string]struct{ text, want string }{
@@ -48,7 +49,7 @@ func TestMarkdown(t *testing.T) {
 		"a flag":                  {"the operator's --max-agents, or -v", "the operator's `--max-agents`, or -v"},
 		"a dash in a word":        {"a read-only-file", "a read-only-file"},
 		"a placeholder":           {"Secret <release>-ui holds <key>", "Secret `<release>-ui` holds `<key>`"},
-		"an address":              {"at https://gitea.com/api, or http://a.example.com", "at <https://gitea.com/api>, or `http://a.example.com`"},
+		"an address":              {"at https://slack.com/api, or http://a.example.com", "at <https://slack.com/api>, or `http://a.example.com`"},
 		"what Markdown would eat": {"a * b, [x] and a|b", `a \* b, \[x\] and a\|b`},
 		"a number at the start":   {"1. of these", `1\. of these`},
 		"code already":            {"run `a_b <c>`", "run `a_b <c>`"},
@@ -56,6 +57,14 @@ func TestMarkdown(t *testing.T) {
 		if got := w.Markdown(c.text); got != c.want {
 			t.Errorf("%s: Markdown(%q) =\n%q, want\n%q", name, c.text, got, c.want)
 		}
+	}
+}
+
+// A comment of Go's is wrapped where its author's editor did it.
+func TestWrapped(t *testing.T) {
+	t.Parallel()
+	if got := (&Writer{}).Markdown("the owner of new repositories: on\nGitLab, a group"); strings.Contains(got, "\n") {
+		t.Errorf("a wrapped line ends the line: %q", got)
 	}
 }
 

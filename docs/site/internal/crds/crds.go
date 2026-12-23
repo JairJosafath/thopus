@@ -209,7 +209,7 @@ func (w *writer) kind(crd *CRD, example *example) {
 		}
 	}
 	root := newest.Schema.Root
-	w.rules(root.Rules)
+	w.rules("Rules", root.Rules)
 	if example != nil {
 		w.f("\n## Example {#example}\n\n```yaml\n%s\n```\n\nFrom [%s](/%[2]s).\n", example.text, example.file)
 	}
@@ -277,10 +277,13 @@ func (w *writer) fields(name string, parent *Schema, level int) {
 			if child == nil {
 				break
 			}
+			if child.Description != "" {
+				w.f("\nEach %s: %s\n", s.each(), w.text.Markdown(child.Description))
+			}
 			if limits := child.limitList(); len(limits) > 0 {
 				w.f("\nEach %s: %s.\n", s.each(), strings.Join(limits, "; "))
 			}
-			w.rules(child.Rules)
+			w.rules("Rules for each "+s.each(), child.Rules)
 			s = child
 		}
 		w.fields(full, s, min(level+1, 4))
@@ -300,7 +303,7 @@ func (w *writer) limits(s *Schema) {
 		limits[0] = strings.ToUpper(limits[0][:1]) + limits[0][1:]
 		w.f("\n%s.\n", strings.Join(limits, "; "))
 	}
-	w.rules(s.Rules)
+	w.rules("Rules", s.Rules)
 }
 
 func (s *Schema) limitList() []string {
@@ -360,11 +363,11 @@ func between(low, high *int64, what string) string {
 	return ""
 }
 
-func (w *writer) rules(rules []Rule) {
+func (w *writer) rules(title string, rules []Rule) {
 	if len(rules) == 0 {
 		return
 	}
-	w.f("\nRules, in [CEL](https://kubernetes.io/docs/reference/using-api/cel/):\n\n")
+	w.f("\n%s, in [CEL](https://kubernetes.io/docs/reference/using-api/cel/):\n\n", title)
 	for _, r := range rules {
 		rule := prose.Code(oneLine(r.Rule))
 		switch {
@@ -432,15 +435,18 @@ type kubernetesType struct {
 	fields            []string
 }
 
-// core is the package of a pod's types.
-const core = "core/v1"
+// The module and the package of a pod's types.
+const (
+	api  = "k8s.io/api"
+	core = "core/v1"
+)
 
 var kubernetesTypes = []kubernetesType{
-	{"Affinity", "k8s.io/api", core, "affinity", []string{"nodeAffinity", "podAffinity", "podAntiAffinity"}},
+	{"Affinity", api, core, "affinity", []string{"nodeAffinity", "podAffinity", "podAntiAffinity"}},
 	{"Condition", "k8s.io/apimachinery", "pkg/apis/meta/v1", "conditions", []string{"lastTransitionTime", "message", "observedGeneration", "reason", "status", "type"}},
-	{"EnvVar", "k8s.io/api", core, "env", []string{"name", "value", "valueFrom"}},
-	{"ResourceRequirements", "k8s.io/api", core, "resources", []string{"claims", "limits", "requests"}},
-	{"Toleration", "k8s.io/api", core, "tolerations", []string{"effect", "key", "operator", "tolerationSeconds", "value"}},
+	{"EnvVar", api, core, "env", []string{"name", "value", "valueFrom"}},
+	{"ResourceRequirements", api, core, "resources", []string{"claims", "limits", "requests"}},
+	{"Toleration", api, core, "tolerations", []string{"effect", "key", "operator", "tolerationSeconds", "value"}},
 }
 
 // kubernetesType recognizes one by the field's name and its fields together: a
@@ -474,11 +480,19 @@ func kubernetesVersion(files fs.FS) (string, error) {
 	return string(m[1]), nil
 }
 
-type example struct{ file, text string }
+type example struct {
+	file, text string
+	usual      bool
+}
 
 var separator = regexp.MustCompile(`(?m)^---.*\n?`)
 
-// readExamples finds the shortest sample of each kind.
+// usual is what the example of a kind has, where the shortest sample shows a
+// special case: a Problem without an idea, a repository that was adopted.
+var usual = map[string]string{"Problem": "  idea:", "Unit": "  frameworkRef:", "Agent": "harness: claude-code"}
+
+// readExamples finds the shortest sample of each kind, of those that are usual
+// when there are.
 func readExamples(files fs.FS) (map[string]*example, error) {
 	found := map[string]*example{}
 	err := fs.WalkDir(files, samples, func(name string, d fs.DirEntry, err error) error {
@@ -503,8 +517,10 @@ func readExamples(files fs.FS) (map[string]*example, error) {
 			// What the file says before the object is about the file.
 			start := strings.Index(doc, "apiVersion:")
 			text := strings.TrimSpace(doc[max(start, 0):])
-			if old := found[object.Kind]; old == nil || strings.Count(text, "\n") < strings.Count(old.text, "\n") {
-				found[object.Kind] = &example{name, text}
+			lines, isUsual := strings.Count(text, "\n"), strings.Contains(text, usual[object.Kind])
+			old := found[object.Kind]
+			if old == nil || isUsual && !old.usual || isUsual == old.usual && lines < strings.Count(old.text, "\n") {
+				found[object.Kind] = &example{name, text, isUsual}
 			}
 		}
 		return nil

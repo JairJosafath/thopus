@@ -193,7 +193,7 @@ test('search puts the page a reader wants first', async (t) => {
   // A name written as a field, a value or a flag is looked up, and a kind is on the list too.
   for (const [query, want] of Object.entries({
     'spec.budgetUSD': 'reference/resources/', judgeRef: 'reference/resources/scorer/',
-    'agentSandboxes.perNode': 'reference/values/', '--max-agent-sandboxes': 'reference/operator/',
+    'agents.planner.model': 'reference/values/', 'agentSandboxes.perNode': 'reference/values/', '--max-agent-sandboxes': 'reference/operator/',
   })) {
     const [first] = await search(page, query);
     if (!first.startsWith(`${new URL(base).pathname}next/${want}`)) wrong.push(`${query}: ${first}`);

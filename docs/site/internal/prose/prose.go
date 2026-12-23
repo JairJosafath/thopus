@@ -39,6 +39,9 @@ type Writer struct {
 	Dir string
 	// Names are the names that have a heading on the page, and its id.
 	Names map[string]string
+	// Breaks keeps the line ends that look deliberate, for a file whose
+	// comments use them.
+	Breaks bool
 
 	exists  map[string]bool
 	anchors map[string]map[string]bool
@@ -161,7 +164,7 @@ func (w *Writer) inline(lines []string) string {
 	for i := 1; i < len(lines); i++ {
 		before, after := strings.TrimSpace(lines[i-1]), strings.TrimSpace(lines[i])
 		first, _, _ := strings.Cut(after, " ")
-		if capital.MatchString(after) && !strings.ContainsAny(before[max(len(before)-1, 0):], ".,:;") && len(lines[i-1])+1+len(first) < narrow {
+		if w.Breaks && capital.MatchString(after) && !strings.ContainsAny(before[max(len(before)-1, 0):], ".,:;") && len(lines[i-1])+1+len(first) < narrow {
 			parts, start = append(parts, w.words(lines[start:i])), i
 		}
 	}
