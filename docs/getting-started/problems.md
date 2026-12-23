@@ -15,8 +15,9 @@ and bring the repositories over as [Across the v0.33.0
 break](operations.md#across-the-v0330-break) says.
 
 1. **Have the factory and the key.** On a machine with Docker,
-   `hack/quickstart.sh --key` makes both, with project `webshop` ([With a model
-   key](quickstart.md#with-a-model-key)); then
+   `THOPUS_WAIT_MINUTES=45 hack/quickstart.sh --key` makes both, with project
+   `webshop` ([With a model key](quickstart.md#with-a-model-key)); v0.33.2's
+   script gives a plan only 20 minutes without the setting. Then
    `export KUBECONFIG=~/.thopus/kubeconfig`. On a cluster of yours, do [steps 1
    and 2](../getting-started.md).
 2. **On v0.33.0 to v0.33.2, give each Unit a repository of its own.** There,
