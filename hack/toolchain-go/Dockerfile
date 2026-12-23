@@ -16,7 +16,7 @@ FROM ${UV_IMAGE} AS uv
 # PROJECT, Makefile and go.mod); hack/toolchain-go/operator-tools_test.sh
 # (make check) fails when they differ. Built in their own stage, so their
 # module and build caches stay out of the image.
-FROM golang:1.26.12-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff AS operator-tools
+FROM golang:1.26.12-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0 AS operator-tools
 
 ARG KUBEBUILDER_VERSION=4.16.0
 ARG CONTROLLER_TOOLS_VERSION=0.22.0
@@ -44,7 +44,7 @@ RUN retry() { for i in 1 2 3 4 5; do "$@" && return; [ "$i" = 5 ] || sleep $((i 
  && /out/bin/kubebuilder version && /out/bin/controller-gen --version \
  && /out/bin/kustomize version && ls /out/kubebuilder/bin
 
-FROM golang:1.26.12-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff
+FROM golang:1.26.12-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0
 
 ARG NODE_VERSION=24.21.0
 ARG GOLANGCI_LINT_VERSION=2.14.0
