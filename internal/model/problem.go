@@ -1119,7 +1119,7 @@ func checkNeverPaths(issue PlanIssue, refuse func(string, string, ...any)) {
 		if path := NeverPathNamed(field[1]); path != "" {
 			refuse(issue.File, "names %s in its %s, a path no change may make: %s are the agents' rules and "+
 				"the platform's settings. File no issue for it; say what wasn't planned in %s and why in %s. "+
-				"Notes for the agents go in %s, which an issue may write", path, field[0], neverPathsCode(),
+				"Notes for the agents go in %s in the Unit's folder, which an issue may write", path, field[0], neverPathsCode(),
 				PlanSummaryFile, PlanChoicesFile, ProjectNotesPath)
 			return
 		}

@@ -142,7 +142,7 @@ func ImprovementIssue(scorer string, imp Improvement) (title, body string) {
 		fmt.Fprintf(&b, "- Task `%s` on `%s`%s: %s\n", f.Task, f.Unit, link, orUnknown(strings.TrimSpace(f.Reason)))
 	}
 	b.WriteString("\n## Proposal\n\nTell the agents what this criterion asks, where they read it: a line in " +
-		"`docs/project-notes.md`, the project's own word to its agents, or, when every project's agents need it, " +
+		"`docs/project-notes.md` (in the Unit's folder, when it has one), the project's own word to its agents, or, when every project's agents need it, " +
 		"a change to the Standard's agent guides (`docs/agents/`), which reaches this repository as a Standard " +
 		"update. Triage decides whether and how; nothing changes until a change merges through the loop.\n\n")
 	b.WriteString("## Acceptance criteria\n\n- [ ] The agents are told what the criterion asks, where they read it.\n\n")

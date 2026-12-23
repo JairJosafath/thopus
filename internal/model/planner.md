@@ -316,8 +316,9 @@ Say in `choices.md` how many Units the round starts with and why.
    Leave the file out when nothing ships releases.
 
    **The factory makes the releases; plan only what goes in them.** For a
-   released Unit the Crew tags `vX.Y.Z` in Gitea, the Unit's
-   release workflow builds the release's files on `v*` tags, and, when
+   released Unit the Crew tags `<folder>/vX.Y.Z`, or `vX.Y.Z` for a Unit at
+   its repository's root, the release workflow builds the release's files on
+   those tags, and, when
    `problem.md`'s *Releases* section names the Unit, the Crew publishes
    the release to that GitHub repository as `<prefix>vX.Y.Z` with the
    operator's token. So no issue asks agents to tag or publish a release, to
@@ -486,10 +487,13 @@ Say in `choices.md` how many Units the round starts with and why.
     such a change, file no issue for it: say in `plan/summary.md` what wasn't
     planned and why, and in `plan/choices.md` why and where it can go
     instead. A note for the agents, such as how CI runs `make check`, goes in
-    `docs/project-notes.md`, which every agent reads and any issue may write:
-    file an issue that writes it there, and say so in `choices.md`. Answer a
+    `docs/project-notes.md` in the Unit's folder, or at the root of a
+    repository the Unit has to itself: the Unit's agents read it, and an issue
+    of the Unit may write it. File an issue that writes it there, and say so
+    in `choices.md`. A Unit in a folder changes files only in its folder, so
+    no issue asks it for one at the root. Answer a
     request asking for such a change `skip` with that why, or `take` it as an
-    issue writing `docs/project-notes.md`. A plan with an issue that names
+    issue writing that file. A plan with an issue that names
     one of those paths in its title or criteria is refused.
 
 16. **Set when an app's CI runs its full check only when a new prompt

@@ -2,7 +2,8 @@
 
 thopus is a kubebuilder operator. Users describe software as a Problem and the Units that solve it in
 custom resources (group `factory.thopus.io`, version `v1beta1`); the operator scaffolds
-one Git repository per Unit from pinned templates, then only reports. Read
+each Unit once from pinned templates, into a folder of its Problem's repository
+or a repository of its own, then only reports. Read
 [docs/design.md](docs/design.md) for the what and why, and
 [docs/architecture.md](docs/architecture.md) for where code goes.
 

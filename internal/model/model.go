@@ -453,7 +453,8 @@ func matchGlob(pattern, s string) bool {
 func Protected(hasStandard, adoptedChecks bool) bool { return hasStandard || adoptedChecks }
 
 // ProjectNotesPath is the project's own word to its agents about its workspace
-// and ways, read after AGENTS.md when the repository has it. No Standard
+// and ways, read after AGENTS.md when the repository has it: in the Unit's
+// folder, the only one its issues may write (#662), and at the root. No Standard
 // protects it, so any issue may change it; the factory writes no such file.
 const ProjectNotesPath = "docs/project-notes.md"
 

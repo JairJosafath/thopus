@@ -102,7 +102,7 @@ var giteaAllowlist = map[string]int{
 	"internal/model/model.go":                           12,
 	"internal/model/model_test.go":                      9,
 	"internal/model/operationsupdate_test.go":           4,
-	"internal/model/planner_guide_test.go":              2,
+	"internal/model/planner_guide_test.go":              1,
 	"internal/model/planner_operator_test.go":           3,
 	"internal/model/publish.go":                         9,
 	"internal/model/publish_check_test.go":              2,

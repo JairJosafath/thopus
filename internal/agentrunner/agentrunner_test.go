@@ -2406,3 +2406,22 @@ func TestJobReadsTheContextSlice(t *testing.T) {
 		}
 	}
 }
+
+// TestPromptsProjectNotesInAFolder662 checks that an agent of a Unit in a
+// folder reads the notes there, the only ones an issue of its Unit may write.
+func TestPromptsProjectNotesInAFolder662(t *testing.T) {
+	t.Parallel()
+	job, _ := JobFromEnv(env(nil))
+	job.UnitPath = "orders"
+	want := "orders/" + model.ProjectNotesPath
+	if out := model.OutsidePlace([]string{want}, job.UnitPath, nil); len(out) > 0 {
+		t.Fatalf("the fence refuses the notes at %v", out)
+	}
+	for name, prompt := range map[string]string{"implement": ImplementPrompt(job, Workspace{}),
+		"review": ReviewPrompt(job, Workspace{}), "triage": TriagePrompt(job, Workspace{}),
+		"verify": VerifyPrompt(job, Workspace{})} {
+		if !strings.Contains(prompt, want+" or "+model.ProjectNotesPath+", read them next") {
+			t.Errorf("the %s prompt doesn't name %s", name, want)
+		}
+	}
+}

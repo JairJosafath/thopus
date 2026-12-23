@@ -26,10 +26,18 @@ import (
 	"github.com/JairJosafath/thopus/internal/model"
 )
 
-// projectNotes points the agent to the project's notes, right after AGENTS.md.
-const projectNotes = "If the repository has " + model.ProjectNotesPath + ", read it next: the project's own " +
-	"notes about its workspace and ways. Where it and AGENTS.md or your role guide disagree, AGENTS.md and " +
-	"the role guide win."
+// projectNotes points the agent to the project's notes, right after AGENTS.md:
+// those of its Unit's folder first, the ones an issue of the Unit may write
+// (#662), then the root's.
+func projectNotes(job Job) string {
+	notes, them := model.ProjectNotesPath, "it"
+	if job.UnitPath != "" {
+		notes, them = job.UnitPath+"/"+notes+" or "+notes, "them"
+	}
+	return "If the repository has " + notes + ", read " + them + " next: the project's own " +
+		"notes about its workspace and ways. Where " + them + " and AGENTS.md or your role guide disagree, AGENTS.md and " +
+		"the role guide win."
+}
 
 // Review verdicts.
 const (
@@ -131,7 +139,7 @@ func ImplementPrompt(job Job, ws Workspace) string {
 	fmt.Fprintf(&b, `
 How to work:
 - %s%s.
-- `+projectNotes+`
+- `+projectNotes(job)+`
 - You are on branch %s, which starts from %s. Stay on it.
 `, followAgents(job, ws), styleClause(ws), job.Branch, job.Base)
 	if job.Issue == 0 {
@@ -255,7 +263,7 @@ func ReviewPrompt(job Job, ws Workspace) string {
 	fmt.Fprintf(&b, `
 The change is on the current branch, %[1]s. See it with: git diff origin/%[2]s...HEAD
 %[5]s
-`+projectNotes+`
+`+projectNotes(job)+`
 You may read and run anything in the repository, including %[3]q, but do not change files.
 %[6]s
 Approve only if you would merge the change as it is:
@@ -360,7 +368,7 @@ func TriagePrompt(job Job, ws Workspace) string {
 	writeProjectEnvironments(&b, job)
 	fmt.Fprintf(&b, `
 The repository is checked out at %[1]s. %[4]s the code and the docs as
-much as you need to judge the issue. `+projectNotes+`
+much as you need to judge the issue. `+projectNotes(job)+`
 Change nothing and push nothing: you only decide.
 
 Decide exactly one of:

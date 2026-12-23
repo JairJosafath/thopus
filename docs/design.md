@@ -798,7 +798,8 @@ its decision, and a Spec Task (`kind: Spec`) writes an issue's spec; see
 - **Context comes from the model:** the Unit itself, the Units it uses
   (`spec.uses`, saying which it bundles), read-only clones of their
   repositories, and `docs/project-notes.md`, the project's own word to its
-  agents. A work kind's controller reads nothing of the Unit's Problem.
+  agents: the one in the Unit's folder, which the Unit's issues may write
+  (#662), and the root's. A work kind's controller reads nothing of the Unit's Problem.
 - **Evidence is never made up.** A criterion no sandbox can meet (a desktop,
   a device, an account) is left open with why, never faked; the operator
   files those as a `kind/by-hand` issue for a person.
