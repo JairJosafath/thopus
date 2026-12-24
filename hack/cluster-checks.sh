@@ -69,11 +69,6 @@ within() {
   tasks_said || true
   die "$what: not within $minutes minutes"
 }
-# has_field KIND FIELD: whether the installed release's spec of KIND has FIELD.
-has_field() {
-  k get crd "$1.$G" -o json | jq -e --arg f "$2" \
-    '[.spec.versions[].schema.openAPIV3Schema.properties.spec.properties | has($f)] | any' >/dev/null
-}
 problem() { # NAME [SPEC]: the stand-in's sample Problem under another name, SPEC merged in
   k create --dry-run=client -o json -f "$TREE/config/samples/problem/stand-in.yaml" |
     jq --arg n "$1" --argjson more "${2:-"{}"}" '.metadata.name = $n | .spec += $more' | kp apply -f -
@@ -83,7 +78,7 @@ repositories() { gitea GET "/orgs/$PROJECT/repos?limit=50" | jq -r '.[] | "\(.na
 # --- one node ----------------------------------------------------------------
 
 requests() {
-  has_field problems requestSources || skip "this release takes no requests from Linear"
+  has_spec problems requestSources || skip "this release takes no requests from Linear"
   local port=4010 gateway pid items accepted declined key
   # The operator reaches the runner through the nodes' network.
   gateway=$(docker network inspect kind | jq -r '[.[0].IPAM.Config[].Gateway | select(. != null and (contains(":") | not))][0] // empty')
@@ -109,7 +104,7 @@ requests() {
   forward thopus-system svc/thopus-ui 8380 8080 /healthz || die "the UI does not answer"
   # answer FIELD NUMBER: what the page's Accept and Decline send (sourceAnswerPatch in ui/src/k8s/problems.ts).
   answer() {
-    field "problem.$G/stand-in-demo" . | jq -c --arg f "$1" --argjson n "$2" '.spec.requestSources[0] as $entry
+    value "problem.$G/stand-in-demo" . | jq -c --arg f "$1" --argjson n "$2" '.spec.requestSources[0] as $entry
       | [{op: "test", path: "/spec/requestSources/0", value: $entry},
          {op: "add", path: "/spec/requestSources/0/\($f)", value: (($entry[$f] // []) + [$n])}]' >"$WORK/answer.json"
     grep -q 'R&D' "$WORK/answer.json" || die "the answer does not hold the label as the page sends it"
@@ -142,25 +137,14 @@ outside() {
   [ -n "$token" ] && [ "$token" != null ] || die "Gitea gave outside-check no token"
   external_agent outside-check outside-check stand-in-demo outside-check
   # shellcheck disable=SC2317,SC2329
-  admitted() { case $(field "unit.$G/stand-in-demo" '.status.outsideAccounts') in *outside-check*) return 0 ;; *) return 1 ;; esac; }
+  admitted() { case $(value "unit.$G/stand-in-demo" '.status.outsideAccounts') in *outside-check*) return 0 ;; *) return 1 ;; esac; }
   within 5 "the Unit names the account" admitted
-  field "unit.$G/stand-in-demo" '.status.outsideAccounts'
+  value "unit.$G/stand-in-demo" '.status.outsideAccounts'
   n=$(issue stand-in-demo "A change by an agent outside" outside-check)
   dir=$WORK/outside
   rm -rf "$dir"
   external_folder "$dir"
-  # client ARG...: the thopus client, and git, as the account.
-  client() {
-    THOPUS_OPERATOR=$(field "gitprovider.$G/gitea" .status.operatorLogin) THOPUS_GIT_HOST=http://localhost:$GIT_PORT \
-      THOPUS_GIT_TOKEN=$token with_git "$THOPUS" "$@"
-  }
-  # shellcheck disable=SC2016 # git's own shell expands it
-  with_git() {
-    THOPUS_GIT_TOKEN=$token GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2 \
-      GIT_CONFIG_KEY_0="credential.http://localhost:$GIT_PORT.username" GIT_CONFIG_VALUE_0=outside-check \
-      GIT_CONFIG_KEY_1="credential.http://localhost:$GIT_PORT.helper" \
-      GIT_CONFIG_VALUE_1='!f() { echo "password=$THOPUS_GIT_TOKEN"; }; f' "$@"
-  }
+  client() { as_outside outside-check "$token" "$THOPUS" "$@"; }
   # shellcheck disable=SC2317,SC2329
   offered() {
     task=$(task_of stand-in-demo "$n")
@@ -170,12 +154,12 @@ outside() {
   client claim -C "$dir" -task "$task" -session check-1
   repo=$dir/work/$task
   [ -d "$repo/.git" ] || die "the claim cloned nothing into work/$task"
-  folder=$(field "unit.$G/stand-in-demo" .spec.place.path)
+  folder=$(value "unit.$G/stand-in-demo" .spec.place.path)
   mkdir -p "$repo/${folder:-.}"
   echo "Written outside the cluster, for issue $n." >"$repo/${folder:-.}/OUTSIDE.md"
   git -C "$repo" add -A
   git -C "$repo" -c user.name=outside-check -c user.email=outside-check@example.invalid commit -qm "Add OUTSIDE.md"
-  with_git git -C "$repo" push -q origin HEAD
+  as_outside outside-check "$token" git -C "$repo" push -q origin HEAD
   commit=$(git -C "$repo" rev-parse HEAD)
   client "done" -C "$dir" -task "$task" -session check-1 -commit "$commit" -summary "Added OUTSIDE.md."
   within 30 "Task $task, done outside, is merged" issue_is stand-in-demo "$n" Merged
@@ -188,7 +172,7 @@ outside() {
 }
 
 approval() {
-  has_field problems crewDefaults || skip "this release has no crewDefaults"
+  has_spec problems crewDefaults || skip "this release has no crewDefaults"
   local name=approval-check password n pr repo
   git_forward || die "Gitea does not answer"
   problem "$name" '{"crewDefaults":{"approval":[{"require":"Person"}]}}'
@@ -196,11 +180,11 @@ approval() {
   if is "crew.$G/$name" '.spec.approval[0].require' Person; then
     ok "the new part's Crew has the app's rule"
   else
-    bad "the new part's Crew has $(field "crew.$G/$name" .spec.approval)"
+    bad "the new part's Crew has $(value "crew.$G/$name" .spec.approval)"
   fi
-  n=$(field "problem.$G/$name" '.status.issues[0].number')
+  n=$(value "problem.$G/$name" '.status.issues[0].number')
   within 30 "the change waits for a person" issue_is "$name" "$n" AwaitingApproval
-  pr=$(field "task.$G/$(task_of "$name" "$n")" .status.pullRequest)
+  pr=$(value "task.$G/$(task_of "$name" "$n")" .status.pullRequest)
   repo=$(repository "$name")
   sleep "${HOLD:-60}"
   if [ "$(gitea GET "/repos/$repo/pulls/$pr" | jq -r .merged)" = false ]; then ok "it is still open"; else bad "it merged with no person"; fi
@@ -249,10 +233,9 @@ backup() {
 }
 
 matrix() {
-  local password token room me
+  local password token='' room
   [ -f "$TREE/dist/chart/templates/chat/homeserver.yaml" ] || skip "this release's chart has no homeserver"
-  set_values --set chat.enabled=true --set chat.homeserver.enabled=true --set chat.homeserver.serverName=thopus.internal \
-    --set 'chat.homeserver.accounts={you}'
+  matrix_on
   password=$(k -n thopus-system get secret thopus-matrix-account-you -o jsonpath='{.data.password}' | base64 -d)
   [ -n "$password" ] || die "Secret thopus-matrix-account-you holds no password"
   forward thopus-system svc/thopus-matrix 8408 8008 /_matrix/client/versions || die "the homeserver does not answer"
@@ -265,11 +248,9 @@ matrix() {
   token=$(hs POST /login "$(PASS=$password jq -cn '{type: "m.login.password", identifier: {type: "m.id.user", user: "you"}, password: env.PASS}')" | jq -r .access_token)
   [ -n "$token" ] && [ "$token" != null ] || die "you can't sign in"
   ok "you sign in with the first password"
-  me=$(k auth whoami -o jsonpath='{.status.userInfo.username}')
-  jq -n --arg me "$me" --arg g "$G/v1beta1" --arg p "$PROJECT" '{apiVersion: $g, kind: "Chat", metadata: {name: $p},
-    spec: {credentialsSecretRef: {name: "matrix-bot"}, people: [{matrixID: "@you:thopus.internal", user: $me}]}}' | kp apply -f -
+  chat_for_you
   within 10 "the Chat is Ready" is "chat.$G/$PROJECT" '.status.conditions[]? | select(.type == "Ready") | .status' True
-  room=$(field "chat.$G/$PROJECT" '.status.rooms[] | select(.purpose == "general") | .id' | jq -Rr @uri)
+  room=$(value "chat.$G/$PROJECT" '.status.rooms[] | select(.purpose == "general") | .id' | jq -Rr @uri)
   hs POST "/join/$room" '{}' >/dev/null
   ok "you join the room general"
   # shellcheck disable=SC2317,SC2329
@@ -429,7 +410,7 @@ go_cache() {
   FORWARDS="$FORWARDS $!"
   problem stand-in-demo
   within 20 "the app is planned" is "problem.$G/stand-in-demo" .status.phase Planned
-  n=$(field "problem.$G/stand-in-demo" '.status.issues[0].number')
+  n=$(value "problem.$G/stand-in-demo" '.status.issues[0].number')
   within 30 "its first change merges" issue_is stand-in-demo "$n" Merged
   task=$(task_of stand-in-demo "$n")
   first=$(awk -v t="$task" '$1 == t { print $2; exit }' "$WORK/nodes")
@@ -487,7 +468,7 @@ rollback() {
   k -n gitea rollout status deployment --timeout=10m
   problem stand-in-demo
   within 20 "an app is planned after it" is "problem.$G/stand-in-demo" .status.phase Planned
-  within 30 "and its change merges" issue_is stand-in-demo "$(field "problem.$G/stand-in-demo" '.status.issues[0].number')" Merged
+  within 30 "and its change merges" issue_is stand-in-demo "$(value "problem.$G/stand-in-demo" '.status.issues[0].number')" Merged
 }
 
 check=${1:-}

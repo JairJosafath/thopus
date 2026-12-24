@@ -21,8 +21,8 @@ G=factory.thopus.io
 k() { ${KUBECTL:?the kubectl of the cluster made for this} "$@"; }
 kp() { k -n "$PROJECT" "$@"; }
 helm_() { ${HELM:?the helm of the cluster made for this} "$@"; }
-# field OBJECT JQ: one value of an object of the project, empty when it has none.
-field() { kp get "$1" -o json 2>/dev/null | jq -r "($2) // empty" 2>/dev/null; }
+# value OBJECT JQ: one value of an object of the project, empty when it has none.
+value() { kp get "$1" -o json 2>/dev/null | jq -r "($2) // empty" 2>/dev/null; }
 random() { LC_ALL=C tr -dc 'a-zA-Z0-9' </dev/urandom 2>/dev/null | head -c 32 || true; }
 # config_quote VALUE: as a line of curl's config file takes it.
 config_quote() {
@@ -43,26 +43,41 @@ wait_for() {
   done
 }
 # is OBJECT JQ WANT: whether the value is WANT now.
-is() { [ "$(field "$1" "$2")" = "$3" ]; }
+is() { [ "$(value "$1" "$2")" = "$3" ]; }
 
 # --- port-forwards -------------------------------------------------------------
 
 FORWARDS=
+# forward_start NS TARGET LOCAL REMOTE: kubectl in the background, by exec: what
+# unforward ends is kubectl itself, not a shell around it.
+forward_start() { (exec ${KUBECTL:?} -n "$1" port-forward "$2" "$3:$4") >/dev/null 2>&1 & }
 # forward NS TARGET LOCAL REMOTE PATH: until unforward, http://localhost:LOCAL
 # is TARGET's port REMOTE. PATH answers once it is up. A port something else
 # listens on is refused, or its owner would get what is meant for Gitea.
 forward() {
   local ns=$1 target=$2 port=$3 remote=$4 path=$5 pid
+  forwards_left
   if curl -sS --noproxy '*' -m 5 -o /dev/null "http://localhost:$port/" 2>/dev/null; then
     echo "port $port on this machine is taken" >&2
     return 1
   fi
-  k -n "$ns" port-forward "$target" "$port:$remote" >/dev/null 2>&1 &
+  forward_start "$ns" "$target" "$port" "$remote"
   pid=$!
   FORWARDS="$FORWARDS $pid"
+  echo "$pid" >>"$WORK/forwards"
   # shellcheck disable=SC2317,SC2329 # wait_for calls it
   forward_up() { kill -0 "$pid" 2>/dev/null && curl -fsS --noproxy '*' -m 5 -o /dev/null "http://localhost:$port$path" 2>/dev/null; }
   wait_for 60 forward_up || { echo "$ns/$target does not answer on port $port" >&2; return 1; }
+}
+# forwards_left: ends the ones a check that stopped halfway left behind, and
+# nothing that has their number since.
+forwards_left() {
+  local pid
+  [ -f "$WORK/forwards" ] || return 0
+  while read -r pid; do
+    case " $FORWARDS " in *" $pid "*) continue ;; esac
+    case $(ps -o args= -p "$pid" 2>/dev/null) in *kubectl*port-forward*) kill "$pid" 2>/dev/null || true ;; esac
+  done <"$WORK/forwards"
 }
 unforward() {
   local pid
@@ -128,7 +143,7 @@ access_token() {
 
 # repository UNIT: owner/name of the repository its code is in.
 repository() {
-  field "unit.$G/$1" '.status.repositoryURL | sub("/+$"; "") | sub("\\.git$"; "") | split("/") | .[-2:] | join("/")'
+  value "unit.$G/$1" '.status.repositoryURL | sub("/+$"; "") | sub("\\.git$"; "") | split("/") | .[-2:] | join("/")'
 }
 # label REPO NAME: makes the label when the repository lacks it, and prints its ID.
 label() {
@@ -167,6 +182,11 @@ tasks_said() {
     ([.status.conditions[]? | "\(.type)=\(.status) \(.reason): \(.message)"] | join("; "))' | cut -c1-600
 }
 
+# has_spec KINDS FIELD: whether the installed release's spec of the kind has FIELD.
+has_spec() {
+  k get crd "$1.$G" -o json | jq -e --arg f "$2" \
+    '[.spec.versions[].schema.openAPIV3Schema.properties.spec.properties | has($f)] | any' >/dev/null
+}
 # chart_version: the chart version installed, into $CHART_VERSION.
 chart_version() {
   CHART_VERSION=$(helm_ -n thopus-system list --filter '^thopus$' -o json | jq -r '.[0].chart | ltrimstr("thopus-")')
@@ -189,6 +209,33 @@ external_agent() {
       harness: "external", external: {account: $a, roles: ["implementer"], delegateOf: $me}}}' | kp apply -f -
   kp patch "crew.$G/$3" --type merge -p \
     "$(jq -cn --arg l "$4" --arg n "$1" '{spec: {routes: [{label: $l, implementer: {name: $n}}]}}')"
+}
+# as_outside ACCOUNT TOKEN CMD...: CMD, git's and thopus's credentials for the
+# forwarded Gitea in its environment alone: no git config is written, where the
+# guide's own step sets the global one.
+as_outside() {
+  local account=$1 token=$2
+  shift 2
+  # shellcheck disable=SC2016 # git's own shell expands it
+  THOPUS_OPERATOR=$(value "gitprovider.$G/gitea" .status.operatorLogin) \
+    THOPUS_GIT_HOST=http://localhost:$GIT_PORT THOPUS_GIT_TOKEN=$token GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=3 \
+    GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='' \
+    GIT_CONFIG_KEY_1="credential.http://localhost:$GIT_PORT.username" GIT_CONFIG_VALUE_1=$account \
+    GIT_CONFIG_KEY_2="credential.http://localhost:$GIT_PORT.helper" \
+    GIT_CONFIG_VALUE_2='!f() { echo "password=$THOPUS_GIT_TOKEN"; }; f' "$@"
+}
+# matrix_on: the chart's own homeserver, with an account "you" (docs/guides/matrix.md).
+matrix_on() {
+  set_values --set chat.enabled=true --set chat.homeserver.enabled=true --set chat.homeserver.serverName=thopus.internal \
+    --set 'chat.homeserver.accounts={you}'
+}
+# chat_for_you: the project's Chat, with whoever runs this as @you. Their groups
+# go in too: on Kind the right comes from one, kubeadm:cluster-admins.
+chat_for_you() {
+  k auth whoami -o json | jq --arg g "$G/v1beta1" --arg p "$PROJECT" '.status.userInfo as $me |
+    {apiVersion: $g, kind: "Chat", metadata: {name: $p}, spec: {credentialsSecretRef: {name: "matrix-bot"},
+      people: [{matrixID: "@you:thopus.internal", user: $me.username}
+        + ([$me.groups[]? | select(startswith("system:") | not)] | if . == [] then {} else {groups: .} end)]}}' | kp apply -f -
 }
 # external_folder DIR: what thopus reads of the project, for the forwarded port
 # (step 2). It holds no credential.
