@@ -3,7 +3,7 @@
 # minutes: 150
 # needs: a GitLab group that holds nothing, on gitlab.com or your own GitLab; the free tier will do, and leaves out what it can't show
 # needs: a personal access token of an account that owns the group, with the scopes api and write_registry
-# needs: runners the group's projects can use, privileged ones for images. gitlab.com's do, once the account is verified; the sitting takes about 60 compute minutes
+# needs: runners the group's projects can use, privileged ones for releases and images. gitlab.com's do, once the account is verified; the sitting takes about 60 compute minutes
 # needs: for guide (45 of the minutes; left out without it): a cluster with thopus, its kubeconfig context, and a group whose plan has project access tokens (Premium on gitlab.com). It spends from the cluster's model account
 # check: contracts | #369 | The GitLab adapter's contract suites on GitLab itself, dependencies and exclusive labels among them | the fake GitLab differs from GitLab: correct the fake, and the adapter where it relied on it
 # check: gate | #369 | The required check runs in GitLab CI and holds the merge, and a merge holds to its head | the pipeline of templates/ (include: local), or MergePullRequest and ProtectBranch of the GitLab adapter

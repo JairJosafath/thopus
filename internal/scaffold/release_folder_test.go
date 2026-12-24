@@ -92,24 +92,6 @@ func TestHostReleaseShipsAUnitInAFolder538(t *testing.T) {
 			}
 		})
 	}
-
-	// A release that builds an image still releases from the root alone.
-	in, layers := loadCombo(t, "operator", []side{
-		{model.SideFramework, "go-kubebuilder"},
-		{model.SideStandard, "go-operator-standard"},
-		{model.SideDeployment, model.DeploymentHostRelease},
-	}, "")
-	result, err := Build(in, layers, Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var w releaseWorkflow
-	if err := yaml.Unmarshal(result.Files[in.CI.Dir()+"workflows/release.yaml"].Data, &w); err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(w.On.Push.Tags, []string{"v*"}) {
-		t.Errorf("an operator's release runs on tags %v, want v* alone", w.On.Push.Tags)
-	}
 }
 
 // runReleaseSteps runs the make dist and attach steps for tag in a checkout
@@ -144,7 +126,7 @@ func runReleaseSteps(t *testing.T, steps map[string]string, tag, wantMake, dist,
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(work, "orders"), "Makefile", "dist:\n")
-	env := append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "TAG="+tag, "TOKEN=t0k3n",
+	env := append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "TAG="+tag, "TOKEN=t0k3n", "IMAGE=false",
 		"API=https://host.test/api/repos/webshop/stand-in-demo")
 	for _, name := range []string{"make dist", "Attach dist/ to the release"} {
 		script, ok := steps[name]
@@ -214,13 +196,6 @@ func TestGitLabReleaseShipsAUnitInAFolder666(t *testing.T) {
 	if got, want := release.Rules[0].If, `$CI_COMMIT_TAG =~ /(^|\/)v/`; got != want {
 		t.Errorf("the release job runs on %s, want %s", got, want)
 	}
-	// A release that builds an image still releases from the root alone.
-	for _, name := range []string{"build-image", "release"} {
-		operator := job(t, "operator", "go-kubebuilder", "go-operator-standard", name)
-		if got, want := operator.Rules[0].If, "$CI_COMMIT_TAG =~ /^v/"; got != want {
-			t.Errorf("an operator's %s job runs on %s, want %s", name, got, want)
-		}
-	}
 
 	for _, c := range []struct{ tag, make, dist, release, version string }{
 		{"stand-in-demo/v0.1.0", "-C\nstand-in-demo\n-f\n<root>/Makefile\ndist\nVERSION=v0.1.0\n",
@@ -270,7 +245,7 @@ func runGitLabRelease(t *testing.T, script, tag, wantMake, dist, release, versio
 	}
 	cmd := exec.Command("bash", "-e", "-o", "pipefail", "-c", script)
 	cmd.Dir = work
-	cmd.Env = []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "HOME=" + home, "CI_COMMIT_TAG=" + tag,
+	cmd.Env = []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "HOME=" + home, "CI_COMMIT_TAG=" + tag, "IMAGE=false",
 		"CI_API_V4_URL=https://gitlab.test/api/v4", "CI_PROJECT_ID=7", "CI_JOB_TOKEN=t0k3n",
 		"CI_SERVER_HOST=gitlab.test", "CI_PROJECT_NAMESPACE=webshop", "CI_PROJECT_ROOT_NAMESPACE=webshop"}
 	if out, err := cmd.CombinedOutput(); err != nil {

@@ -456,6 +456,18 @@ project's container registry first, and an operator's release names it
 `$CI_REGISTRY_IMAGE@<digest>` (`TestGitLabReleaseNamesTheImageItPushed296`). Since v1.17.0 (#666) a
 `<folder>/v*` tag releases the Unit in that folder on GitLab too, as it does on
 the other hosts since v1.15.0 (`TestGitLabReleaseShipsAUnitInAFolder666`).
+Since v1.18.0 (#753) every Unit gets the same workflow, on each host: it
+decides for the tagged folder whether the release builds an image, by the line
+`image: true` in the `.thopus.yaml` there. Before, the first Unit of a shared
+repository decided for all of them: after an operator or a Fargate service no
+folder's tag released, and after any other a later Unit's image was never
+built. On Gitea and GitHub a `plan` job reads the line and the `image` job is
+skipped without it; on GitLab the `build-image` job reads it. `make dist` gets
+`IMG=<image>@<digest>` whenever an image was built, `<repository>/<folder>` for
+a folder; a Fargate service's Makefile leaves it unused.
+`TestFolderReleaseBuildsItsImageWhicheverUnitCameFirst753` runs the jobs'
+scripts for both orders of Units on the three hosts, against stand-ins for
+make, BuildKit and the host. No real host has run it.
 
 Since v1.13.0 a GitHub job reads the project's other repositories, a Go module
 of a sibling private repository among them, with the repository's own Actions
