@@ -7,3 +7,6 @@ d3911d8e7b4c143f96c9207380777a8925699e35:docs/drawings/thopus-loop.excalidraw:se
 # letters MII, in the test that the manual kit takes keys out of its evidence. The
 # test makes the text at run time since; the commit stays on its branch's history.
 c0f1241784b29c01528803b2ba942b062e6136bb:hack/manual_test.sh:private-key:127
+# The same in the kit's GitHub sitting: the two lines around random bytes that the
+# test makes as it runs.
+6c8b8a1ebecc2fc8db8741d6748b9dbdc38040a8:hack/manual/github_test.sh:private-key:182
