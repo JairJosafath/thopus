@@ -16,3 +16,5 @@ reportPage: "Report a problem with this page"
 # A closed box in the reference, by the name of what it holds, such as status.
 folded: "Everything in {{ . }}"
 backToTop: "Back to top"
+# The small drawing above a page's title.
+board: "Where this page is in thopus. See the whole drawing"

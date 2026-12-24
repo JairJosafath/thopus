@@ -87,12 +87,26 @@ func Parse(src []byte) (Doc, error) {
 				d.Links = append(d.Links, dest)
 			}
 		case *ast.Paragraph:
-			if _, top := n.Parent().(*ast.Document); top && d.Description == "" {
+			if _, top := n.Parent().(*ast.Document); top && d.Description == "" && badge(n) == nil {
 				d.Description = shorten(plain(n, body), 160)
 			}
 		}
 	})
 	return d, nil
+}
+
+var moved = regexp.MustCompile(`^<!--\s*moved:\s*(\S+?)\s*-->\s*$`)
+
+// Moved reads the first line of a pointer, a guide whose text is in another
+// one now: <!-- moved: docs/x.md#anchor -->. The rest is what GitHub shows. It
+// is false for any other guide.
+func Moved(src []byte) (to string, rest []byte, ok bool) {
+	first, rest, _ := bytes.Cut(src, []byte("\n"))
+	m := moved.FindSubmatch(first)
+	if m == nil {
+		return "", nil, false
+	}
+	return string(m[1]), bytes.TrimLeft(rest, "\r\n"), true
 }
 
 var comment = regexp.MustCompile(`(?s)<!--.*?-->`)
@@ -161,6 +175,7 @@ func Headings(src []byte) []Heading {
 type Link struct {
 	Line int
 	Dest string
+	Code string // its text, when that is code and nothing else, or ""
 }
 
 // Links lists the links of a text. One to a file of the repository is decoded.
@@ -173,9 +188,13 @@ func Links(src []byte) []Link {
 			if !ok {
 				dest = string(link.Destination)
 			}
-			found = append(found, Link{lineOf(src, link.Pos()), dest})
+			code := ""
+			if span, ok := link.FirstChild().(*ast.CodeSpan); ok && link.ChildCount() == 1 {
+				code = plain(span, src)
+			}
+			found = append(found, Link{lineOf(src, link.Pos()), dest, code})
 		case *ast.AutoLink:
-			found = append(found, Link{lineOf(src, link.Pos()), string(link.URL(src))})
+			found = append(found, Link{Line: lineOf(src, link.Pos()), Dest: string(link.URL(src))})
 		}
 	})
 	return found

@@ -6,24 +6,21 @@ writes code, thopus draws a map of what she means.
 
 ![What thopus knows about the webshop. The fixed core is its four parts. Around them lies the open rest: nine linked notes of six kinds, among them the customer, a law, a decision and a lesson. A dashed line runs from a note to each part whose agents need it.](../drawings/knows-map.svg "Purple is a part, orange a note. A dashed line goes to the parts whose agents get the note. The shop is made up.")
 
-The parts are what has to be built. They are the fixed core. thopus sets agents to
-work on them, so it's strict: every field is checked. In YAML the app is a `Problem`, each part a `Unit`.
+The parts have to be built, so they are strict: every field is checked. In YAML
+the app is a `Problem`, each part a `Unit`.
 
 The notes are what is worth remembering, and there any word will do: a
 `Regulation`, a `Lesson`. The shop can't live without its payment provider, but nobody
-builds one here. So that's a note, not a part. All of it together is the shop's
-**ontology**.
+builds one here. So that's a note, not a part. Together they are the shop's **ontology**.
 
 ## Small idea, small map
 
 ![The same kind of map, three times, and each time it is larger. A greeting is one part and no notes. A webshop is four parts and eight notes. When Ada asks for returns, a fifth part and a ninth note, a lesson, join the others, in green.](../drawings/map-grows.svg "It grows because the shop does. Purple is a part, orange a note, green is new.")
 
 The planner, the agent that turns an idea into a plan, is told to start with the
-least that can work. Most of the map comes later.
-
-That last note is a lesson. On the storefront, the cart's button was built before
-the service behind it was ready. The next agent there reads about it before it
-starts.
+least that can work. Most of the map comes later, like that last note. It's a
+lesson: the cart's button was built before the service behind it was ready. The next
+agent on the storefront reads that before it starts.
 
 ## A note is a small file
 
@@ -43,10 +40,9 @@ and the page says so. The old order never changes.
 ```
 
 `links` ties it to the rest of the map. `units` names the parts whose agents need
-it. thopus checks that both lead somewhere, and leaves the meaning alone.
-
-Is a note wrong? [Say so in a sentence](../getting-started/steer.md). The planner
-can rewrite it in the round that follows.
+it. thopus checks that both lead somewhere, and leaves the meaning alone. Is a note
+wrong? [Say so in a sentence](../getting-started/steer.md). The planner can rewrite
+it in the round that follows.
 
 ## Each agent gets its own corner
 
@@ -57,6 +53,10 @@ what those link to, one step further.
 
 This is focus, not secrecy. The other notes lie in the same place, and an agent may
 open them. They just aren't handed over.
+
+## See it in the UI
+
+![The tab What thopus knows in the UI: the webshop's parts and nine notes as a graph, with the note cart selected and its links named.](../guides/images/what-thopus-knows.webp "The same map, on your app's page. Demo data.")
 
 ## The issue beats the textbook
 

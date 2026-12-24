@@ -51,9 +51,7 @@ price = line.unit_price
 ```
 
 Its tests pass. The checks are green. And it's wrong: that's the price of last
-spring.
-
-Another agent reads the change against the checklist, line by line. It didn't
+spring. Another agent reads the change against the checklist, line by line. It didn't
 write the code, and usually it's another model. "**Line one: not met.** The old
 price is copied." The change doesn't merge.
 

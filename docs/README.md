@@ -10,7 +10,6 @@ release, with search and with a page for every custom resource and chart value.
 New here? Run the [quickstart](getting-started/quickstart.md) to watch one change go from a plan to a merge on your own machine, then [build an app of your own](getting-started/problems.md).
 
 - [What is thopus](concepts/what-is-thopus.md): All of thopus on one page, one true change, what it can build, and whether it's for you.
-- [How thopus compares](comparison.md): When something else fits better than thopus.
 - [Quickstart](getting-started/quickstart.md): Run the whole loop on your own machine with one command, without an account or a model key.
 - [Set up with an AI agent](getting-started/ai-agent.md): Paste a prompt, and your own coding agent checks the machine, shows its plan and does the setup.
 - [Build your first app](getting-started/problems.md): Describe an app in a few sentences, let agents build it, run it, and ask for a change.
@@ -135,8 +134,6 @@ When something does not work, look for what you see in [Troubleshooting](getting
 - [Troubleshooting](getting-started/troubleshooting.md): Find what you see, why it happens, and what to do.
 - [FAQ](help/faq.md): Short answers to what people ask before and after they install.
 - [Get help](help/support.md): Where to ask, what to send, and how to report a security problem.
-- [Roadmap](../ROADMAP.md): What comes next in thopus, and what has to be true before it is called 1.0.
-- [Instructions for AI agents](getting-started/agent-setup.md): What the prompt of "Set up with an AI agent" makes an agent do. Written for the agent, not for you.
 
 ### Contribute
 

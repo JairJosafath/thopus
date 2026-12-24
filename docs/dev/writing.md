@@ -47,7 +47,8 @@ on the page.
 
 [Drawings and logos](drawings.md) says how to make one. It shows the real things of thopus, never a
 metaphor. One idea, at most 8 main boxes and 110 words; aim for 60. Cover the words: the arrangement alone
-should still say something. A product has its logo, and a logo its name. Colours mean the same everywhere:
+should still say something. In a drawing and on a card a product has
+its logo, with its name; in running text the name is enough. Colours mean the same everywhere:
 
 | Blue | Orange | Purple | Green | Red | Grey |
 | --- | --- | --- | --- | --- | --- |

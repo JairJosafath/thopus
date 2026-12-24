@@ -143,6 +143,16 @@
 @media (min-width: 80rem) { .page-contents { display: none; } }
 @media print { .page-contents, .pager, .page-end { display: none; } }
 
+/* How far a feature is tested: a link to what the words mean. */
+.content .status-badge { display: inline-block; padding: .1rem .6rem; border: 1px solid #e3c98b; border-radius: 1rem; background: #fef5dc; color: #5c3a05; font-size: .8125rem; font-weight: 600; line-height: 1.5; letter-spacing: 0; text-decoration: none; vertical-align: middle; }
+.content .status-badge:hover { border-color: currentColor; }
+.dark .content .status-badge { border-color: #5a4316; background: #2a2010; color: #fbdf9d; }
+
+/* The small drawing above a title. */
+.small-board { display: none; }
+@media (min-width: 48rem) { .small-board { display: block; width: fit-content; margin: 1rem 0 .75rem; } }
+.small-board img { width: auto; max-width: 100%; height: auto; max-height: 9rem; }
+
 /* Each picture, and the one that stands in for it in the dark theme. */
 .picture { margin-block: 1.5rem; }
 .picture a { display: block; width: fit-content; max-width: 100%; }
@@ -286,6 +296,10 @@ aside[aria-hidden='true'], aside[aria-hidden='true'] * { visibility: hidden; tra
    scrolls. Mermaid gives it its own width as the most. */
 .mermaid-wide { overflow-x: auto; }
 @media (max-width: 63.99rem) { .mermaid-wide svg { width: 60rem; } }
+
+/* The lines that hl_lines names, from edge to edge, however long the longest. */
+.hextra-code-block:not(.code-wraps) code:has(.hl) { display: block; width: max-content; min-width: 100%; }
+.chroma .line.hl { width: auto; margin-inline: -1rem; padding-inline: calc(1rem - 3px) 1rem; border-inline-start: 3px solid var(--site-link); background: color-mix(in srgb, var(--site-link) 12%, transparent); }
 
 /* Code in colours with enough contrast on the block's grey (WCAG AA). */
 .highlight .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf, .gh, .go, .gu, .bp) { color: #5f6368; }

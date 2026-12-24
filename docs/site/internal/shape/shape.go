@@ -15,12 +15,14 @@ limitations under the License.
 */
 
 // Package shape checks what docs/dev/writing.md asks of a page and a program
-// can see: that a reader finds what a guide is about, what it needs, and where
-// to go next.
+// can see: that a reader finds what a guide is about, and what it needs before
+// its first step.
 package shape
 
 import (
+	"cmp"
 	"fmt"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -30,9 +32,25 @@ import (
 	"github.com/JairJosafath/thopus/docs/site/internal/nav"
 )
 
+const need = "What you need"
+
+// Badges are the words that say how far a feature is tested. A link in code to
+// Status with one of them is a badge on the site
+// (layouts/_markup/render-link.html), and looks like one on GitHub.
+var Badges = []string{"experimental", "tested against a stand-in"}
+
+// Status is the page that says what they mean.
+const Status = "docs/reference/status.md"
+
+// limits are the most words of a page by its type. A reference has none.
+var limits = map[string]int{"explanation": 700, "tutorial": 650, "how-to": 750}
+
+// What a page may have between two things to look at, and an explanation before
+// its first drawing.
 const (
-	need = "What you need"
-	next = "Next steps"
+	mostWords      = 80
+	mostParagraphs = 2
+	beforeDrawing  = 60
 )
 
 // contribute is the section that is exempt from the rules of a guide's text:
@@ -71,39 +89,83 @@ func Check(pages []*content.Page) []content.Problem {
 			text(p, func(line int, format string, args ...any) {
 				problem(fmt.Sprintf("%s:%d", p.Source, line), format, args...)
 			})
+			length(p, func(line int, format string, args ...any) {
+				problem(fmt.Sprintf("%s:%d", p.Source, line), format, args...)
+				problems[len(problems)-1].Warning = true
+			})
 		}
 	}
 	return problems
 }
 
 func text(p *content.Page, problem func(line int, format string, args ...any)) {
-	last := markdown.Heading{Line: 1}
 	needs, steps := 0, 0 // the lines of the heading and of the first step
 	for _, h := range markdown.Headings([]byte(p.Body)) {
-		if h.Level == 2 {
-			last = h
-			if h.Text == need && needs == 0 {
-				needs = h.Line
-			}
+		if h.Level == 2 && h.Text == need && needs == 0 {
+			needs = h.Line
 		}
 		if step.MatchString(h.Text) && steps == 0 {
 			steps = h.Line
 		}
 	}
-	if slices.Contains([]string{"tutorial", "how-to"}, p.Type) {
-		switch {
-		case needs == 0:
-			problem(1, "a %s says what it takes before its first step: add a heading \"## %s\"", p.Type, need)
-		case steps != 0 && steps < needs:
-			problem(needs, "a %s says what it takes before its first step, which is on line %d: move \"## %s\" above it", p.Type, steps, need)
-		}
-	}
-	if last.Text != next && p.Type != "" && p.Type != "reference" {
-		problem(last.Line, "a page of type %s ends by saying where to go: make \"## %s\" its last ## heading", p.Type, next)
+	if slices.Contains([]string{"tutorial", "how-to"}, p.Type) && steps != 0 && steps < needs {
+		problem(needs, "a %s says what it takes before its first step, which is on line %d: move \"## %s\" above it", p.Type, steps, need)
 	}
 	for _, link := range markdown.Links([]byte(p.Body)) {
 		if plan.MatchString(link.Dest) || strings.HasPrefix(content.Resolve(p.Source, link.Dest)+"/", "docs/plans/") {
 			problem(link.Line, "a link to %s, a plan for who builds thopus: say here what a reader needs of it, or link to a guide", link.Dest)
 		}
+		file, _, _ := strings.Cut(link.Dest, "#")
+		if link.Code != "" && content.Resolve(p.Source, file) == Status && !slices.Contains(Badges, link.Code) {
+			problem(link.Line, "no badge says %q: make it one of `%s`", link.Code, strings.Join(Badges, "`, `"))
+		}
+	}
+}
+
+// length looks at how much there is to read, and how little to see.
+func length(p *content.Page, warn func(line int, format string, args ...any)) {
+	if p.Type == "" {
+		return
+	}
+	blocks := markdown.Blocks([]byte(p.Body))
+	words, drawn := 0, -1 // the words before the first drawing, -1 without one
+	// The text since the last thing to look at.
+	type run struct{ line, words, paragraphs int }
+	var since *run
+	for _, b := range blocks {
+		if b.Kind == markdown.CodeBlock && b.Language == "mermaid" {
+			warn(b.Line, "a Mermaid diagram: draw it with the kit (docs/dev/drawings.md)")
+		}
+		if b.Kind == markdown.PictureBlock && drawn < 0 && path.Ext(b.Dest) == ".svg" {
+			drawn = words
+		}
+		words += b.Words
+		switch b.Kind {
+		case markdown.PictureBlock, markdown.CodeBlock, markdown.TableBlock:
+			if since != nil && (since.words > mostWords || since.paragraphs > mostParagraphs) && p.Type != "reference" {
+				warn(since.line, "%d words in %d paragraphs before the next thing to look at: at most %d in %d, so show something, or say less",
+					since.words, since.paragraphs, mostWords, mostParagraphs)
+			}
+			since = &run{}
+		default:
+			if since == nil {
+				continue // before the first one
+			}
+			since.line = cmp.Or(since.line, b.Line)
+			since.words += b.Words
+			if b.Kind == markdown.ParagraphBlock {
+				since.paragraphs++
+			}
+		}
+	}
+	if limit := cmp.Or(p.Limit, limits[p.Type]); limit > 0 && words > limit {
+		warn(1, "%d words, and at most %d: cut it, or give it a limit of its own in %s", words, limit, nav.Dir)
+	}
+	switch {
+	case p.Type != "explanation":
+	case drawn < 0:
+		warn(1, "an explanation without a drawing: show the idea in its first %d words", beforeDrawing)
+	case drawn > beforeDrawing:
+		warn(1, "the first drawing of this explanation comes after %d words: at most %d", drawn, beforeDrawing)
 	}
 }

@@ -1,14 +1,22 @@
 title: Connect and ship
+was: [guides/connect, guides/ship]
 description: >-
   thopus works without any of these: the chart brings a Git host, Gitea. Choose
   [another one](docs/guides/git-hosts.md) before you describe your first app, because an app doesn't move later.
 pages:
+  - source: docs/concepts/sockets.md
+    planned: true
+    limit: 400
+    menu: What you can plug in
+    description: The places where thopus takes what you already have, and what fits each.
+    type: explanation
   - source: docs/guides/git-hosts.md
     menu: Choose a Git host
     description: "Gitea, GitHub or GitLab: what each needs, and what differs."
     url: guides/git-hosts
     type: how-to
   - source: docs/github.md
+    limit: 1100
     menu: GitHub
     description: Keep the repositories in your GitHub organization, with GitHub Actions as CI.
     url: guides/github
@@ -19,6 +27,7 @@ pages:
     url: guides/gitlab
     type: how-to
   - source: docs/getting-started/requests.md
+    limit: 700
     menu: Requests
     description: Choose GitHub issues, Linear or Jira, and see how a user's request becomes planned work.
     url: guides/requests
@@ -34,6 +43,7 @@ pages:
     url: guides/requests-jira
     type: how-to
   - source: docs/guides/matrix.md
+    limit: 700
     menu: Chat on Matrix
     description: Follow and steer a project from Matrix rooms. Has the rooms and commands for Slack too.
     url: guides/matrix
@@ -49,6 +59,7 @@ pages:
     url: guides/releases
     type: how-to
   - source: docs/getting-started/deploys.md
+    limit: 750
     menu: Deploy an app
     description: Send each release to staging and production, approve it, and go back.
     url: guides/deploys
@@ -59,11 +70,13 @@ pages:
     url: guides/publish-releases
     type: how-to
   - source: docs/guides/aws.md
+    limit: 750
     menu: Deploy to AWS
     description: Ship each release to your AWS account as CloudFormation stacks.
     url: guides/aws
     type: how-to
   - source: docs/alerts.md
+    limit: 500
     menu: Alerts
     description: Let Alertmanager or Sentry file a bug that a Crew picks up.
     url: guides/alerts

@@ -5,11 +5,13 @@ description: >-
 pages:
   - group: Install
     slug: install
+    was: [install]
     description: >-
       Take the short way, [Install with Helm](docs/getting-started.md), or a
       [production install](docs/getting-started/dedicated.md) for a team.
     pages:
       - source: docs/install/requirements.md
+        limit: 600
         menu: Requirements
         description: What the cluster needs, what the install reaches, and who you trust by running it.
         url: install/requirements
@@ -21,6 +23,7 @@ pages:
         url: reference/compatibility
         type: reference
       - source: docs/getting-started.md
+        limit: 750
         menu: Install with Helm
         description: Install the chart, check it with a scripted agent, and connect a model.
         url: install/helm
@@ -32,6 +35,7 @@ pages:
         type: how-to
         search: [token, key, api key]
       - source: docs/getting-started/dedicated.md
+        limit: 950
         menu: Production install
         description: A team install with TLS, single sign-on, two operators and backups.
         url: install/production
@@ -42,44 +46,52 @@ pages:
         url: install/verify
         type: how-to
       - source: docs/install/upgrade.md
+        limit: 600
         menu: Upgrade
         description: Move to a new release, change a setting, or go back.
         url: install/upgrade
         type: how-to
       - source: docs/install/uninstall.md
+        limit: 450
         menu: Uninstall
         description: What helm uninstall removes, what it leaves, and how to remove the rest.
         url: install/uninstall
         type: how-to
   - group: Operate
     slug: operate
+    was: [operate]
     description: >-
       [Day to day](docs/getting-started/operations.md) says what to look at and what is normal. The other pages are one job
       each.
     pages:
       - source: docs/getting-started/operations.md
+        limit: 650
         menu: Day to day
         description: What to look at each week, what is normal, and where each job is described.
         url: operate/operations
         type: how-to
       - source: docs/operate/access.md
+        limit: 700
         menu: Access and single sign-on
         description: Let people sign in to the UI and Gitea with one account, and decide who may act.
         url: operate/access
         type: how-to
         search: [login, sign in, sso, oidc]
       - source: docs/operate/gitea.md
+        limit: 600
         menu: The built-in Gitea
         description: Reach the chart's Gitea from outside the cluster, and replace its password and token.
         url: operate/gitea
         type: how-to
         search: [image runner, runner, container image, "runs-on: image"]
       - source: docs/monitoring.md
+        limit: 400
         menu: Monitoring
         description: The factory's own metrics for Prometheus, with a Grafana dashboard and alerts.
         url: operate/monitoring
         type: how-to
       - source: docs/operate/backup.md
+        limit: 550
         menu: Backup and restore
         description: Copy an install while it runs, and bring it back on a new cluster.
         url: operate/backup

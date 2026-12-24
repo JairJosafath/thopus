@@ -47,6 +47,10 @@ type Section struct {
 	Slug        string  `yaml:"slug"`        // the first part of its pages' addresses; from the title when not set
 	Description string  `yaml:"description"` // two or three sentences, on the section's own page; it may link to guides
 	Pages       []Entry `yaml:"pages"`
+
+	// Was lists the addresses that this had before, such as guides/connect. A
+	// guide and a group have them too.
+	Was []string `yaml:"was"`
 }
 
 // Entry is one line of a section. It is exactly one of a guide (Source), a
@@ -66,6 +70,23 @@ type Entry struct {
 	// Search is what a reader types who wants this page, when its title has
 	// other words.
 	Search []string `yaml:"search"`
+
+	Was     []string `yaml:"was"`     // as a section's
+	Planned bool     `yaml:"planned"` // a guide that may not exist yet, and is left out until it does
+	Hidden  bool     `yaml:"hidden"`  // a guide that has its address, and no place in the menu
+	Limit   int      `yaml:"limit"`   // the most words of a guide; those of its type when not set
+	Here    string   `yaml:"here"`    // the drawing that stands small above a guide's title, by its name in docs/drawings
+}
+
+// IsPlanned reports whether the sections list the guide as a planned one.
+func IsPlanned(sections []Section, guide string) bool {
+	var in func([]Entry) bool
+	in = func(entries []Entry) bool {
+		return slices.ContainsFunc(entries, func(e Entry) bool {
+			return e.Planned && e.Source.Value == guide || in(e.Pages)
+		})
+	}
+	return slices.ContainsFunc(sections, func(s Section) bool { return in(s.Pages) })
 }
 
 // Name is a string that knows its line, for messages.
@@ -157,6 +178,18 @@ func (s *Section) completeAll(entries []Entry) error {
 		}
 		if len(e.Pages) > 0 && e.Group.Value == "" {
 			fail("only a group has pages")
+		}
+		if (e.Planned || e.Hidden) && e.Source.Value == "" {
+			fail("only a guide is planned or hidden")
+		}
+		if (e.Limit != 0 || e.Here != "") && e.Source.Value == "" {
+			fail("only a guide has a limit or a here")
+		}
+		if e.Limit < 0 {
+			fail("limit is %d, and must be a number of words", e.Limit)
+		}
+		if len(e.Was) > 0 && e.Generated.Value != "" {
+			fail("generated pages have no was: a section, a group or a guide has")
 		}
 		if len(e.Search) > 0 && e.Group.Value != "" {
 			fail("a group has no search: name the page that the words should find")

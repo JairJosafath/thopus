@@ -149,7 +149,73 @@ func TestHeadingsAndLinks(t *testing.T) {
 	if want := []Heading{{2, 2, "One x"}, {9, 3, "Two"}}; !slices.Equal(Headings(src), want) {
 		t.Errorf("Headings = %v, want %v", Headings(src), want)
 	}
-	if want := []Link{{4, "a.md#b"}, {6, "https://example.com"}, {7, "https://example.com/x"}, {11, "../d.md"}}; !slices.Equal(Links(src), want) {
+	if want := []Link{{4, "a.md#b", ""}, {6, "https://example.com", ""}, {7, "https://example.com/x", ""}, {11, "../d.md", ""}}; !slices.Equal(Links(src), want) {
 		t.Errorf("Links = %v, want %v", Links(src), want)
+	}
+}
+
+func TestBadge(t *testing.T) {
+	t.Parallel()
+	const badge = "[`experimental`](status.md)"
+	doc, err := Parse([]byte("# A\n\n" + badge + "\n\nWhat it is.\n"))
+	if err != nil || doc.Description != "What it is." {
+		t.Errorf("Description = %q, %v", doc.Description, err)
+	}
+	src := []byte(badge + "\n[a `b`](c.md)\n[`b` a](c.md)\n")
+	if want := []Link{{1, "status.md", "experimental"}, {2, "c.md", ""}, {3, "c.md", ""}}; !slices.Equal(Links(src), want) {
+		t.Errorf("Links = %v, want %v", Links(src), want)
+	}
+}
+
+func TestBlocks(t *testing.T) {
+	t.Parallel()
+	got := Blocks([]byte(strings.ReplaceAll(`
+Two words - and
+two more.
+
+## A heading
+
+['experimental'](status.md)
+
+![Not counted at all](a.svg "A caption")
+
+[![Linked](b.webp)](c.md)
+
+A line with ![one](d.svg) in it.
+
+- An item
+- Another one
+
+  with a paragraph
+
+  '''yaml {hl_lines=[1]}
+  not: counted
+  '''
+
+> [!NOTE]
+> A note.
+
+| a | b c |
+| - | - |
+| d | ![x](y.svg) |
+
+<!-- not a word -->
+`, "'", "`")))
+	want := []Block{
+		{Kind: ParagraphBlock, Line: 2, Words: 5},
+		{Kind: TextBlock, Line: 5, Words: 2},
+		{Kind: TextBlock, Line: 7, Words: 1},
+		{Kind: PictureBlock, Line: 9, Words: 2, Dest: "a.svg"},
+		{Kind: PictureBlock, Line: 11, Dest: "b.webp"},
+		{Kind: ParagraphBlock, Line: 13, Words: 5},
+		{Kind: TextBlock, Line: 15, Words: 2},
+		{Kind: TextBlock, Line: 16, Words: 2},
+		{Kind: TextBlock, Line: 18, Words: 3},
+		{Kind: CodeBlock, Line: 21, Language: "yaml"},
+		{Kind: ParagraphBlock, Line: 24, Words: 2},
+		{Kind: TableBlock, Line: 27, Words: 4},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("Blocks =\n%+v, want\n%+v", got, want)
 	}
 }

@@ -35,6 +35,7 @@ type Settings struct {
 	Minors   int      `yaml:"minors"`
 	Oldest   string   `yaml:"oldest"`
 	Unlisted []string `yaml:"unlisted"`
+	Strict   bool     `yaml:"strict"`
 }
 
 // Read reads the settings from file.

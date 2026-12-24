@@ -25,6 +25,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/JairJosafath/thopus/docs/site/internal/content"
@@ -63,19 +64,21 @@ func List(files fs.FS) (string, error) {
 		}
 		of[s.Tab] = append(of[s.Tab], s)
 	}
-	w := &writer{files: files}
+	w := &writer{files: files, sections: sections}
 	w.b.WriteString(head)
 	for _, tab := range tabs {
+		shown := slices.DeleteFunc(of[tab], func(s nav.Section) bool { return !w.any(s.Pages, true) })
+		if len(shown) == 0 {
+			continue
+		}
 		w.heading("##", tab, "")
-		for _, s := range of[tab] {
+		for _, s := range shown {
 			level := "###"
 			if s.Title != tab {
 				w.heading(level, s.Title, "")
 				level += "#"
 			}
-			if s.Description != "" {
-				w.b.WriteString("\n" + content.Linked(s.Description, fromList) + "\n")
-			}
+			w.about(s.Description)
 			if err := w.entries(level, s.Pages); err != nil {
 				return "", err
 			}
@@ -85,15 +88,29 @@ func List(files fs.FS) (string, error) {
 }
 
 type writer struct {
-	b     strings.Builder
-	files fs.FS
+	b        strings.Builder
+	files    fs.FS
+	sections []nav.Section
 }
 
 func (w *writer) heading(level, title, description string) {
 	fmt.Fprintf(&w.b, "\n%s %s\n", level, content.Escape(title))
-	if description != "" {
-		w.b.WriteString("\n" + content.Linked(description, fromList) + "\n")
+	w.about(description)
+}
+
+// about writes the description of a section or a group. A guide that is planned
+// has no link before it exists.
+func (w *writer) about(description string) {
+	if description == "" {
+		return
 	}
+	w.b.WriteString("\n" + content.Linked(description, func(dest string) string {
+		file, _, _ := strings.Cut(dest, "#")
+		if _, err := fs.Stat(w.files, file); err != nil && nav.IsPlanned(w.sections, file) {
+			return ""
+		}
+		return fromList(dest)
+	}) + "\n")
 }
 
 // entries lists the guides. The pages that a program makes are on the site
@@ -102,13 +119,13 @@ func (w *writer) entries(level string, entries []nav.Entry) error {
 	inList := false
 	for _, e := range entries {
 		switch {
-		case e.Group.Value != "" && hasGuide(e.Pages):
+		case e.Group.Value != "" && w.any(e.Pages, false):
 			w.heading(level, e.Group.Value, e.Description)
 			if err := w.entries(level+"#", e.Pages); err != nil {
 				return err
 			}
 			inList = false
-		case e.Source.Value != "":
+		case w.shows(e):
 			if !inList {
 				w.b.WriteString("\n")
 				inList = true
@@ -130,13 +147,26 @@ func fromList(file string) string {
 	return filepath.ToSlash(link)
 }
 
-func hasGuide(entries []nav.Entry) bool {
-	for _, e := range entries {
-		if e.Source.Value != "" || hasGuide(e.Pages) {
-			return true
-		}
+// any reports whether the entries have a guide for the list, or with generated
+// a page that a program makes.
+func (w *writer) any(entries []nav.Entry, generated bool) bool {
+	return slices.ContainsFunc(entries, func(e nav.Entry) bool {
+		return w.shows(e) || generated && e.Generated.Value != "" || w.any(e.Pages, generated)
+	})
+}
+
+// shows reports whether the list has the entry: a guide with a place in the
+// menu, that exists if it is only planned, and whose text hasn't moved.
+func (w *writer) shows(e nav.Entry) bool {
+	if e.Source.Value == "" || e.Hidden {
+		return false
 	}
-	return false
+	b, err := fs.ReadFile(w.files, e.Source.Value)
+	if err != nil {
+		return !e.Planned // guide reports one that should be there
+	}
+	_, _, moved := markdown.Moved(b)
+	return !moved
 }
 
 func (w *writer) guide(e nav.Entry) error {

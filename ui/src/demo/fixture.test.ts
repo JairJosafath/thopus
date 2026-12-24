@@ -6,6 +6,7 @@ import type { Condition, Task } from '../k8s/types'
 import { isFinal, runningTasks, slotQueue } from '../model/factory'
 import { demoFactory, demoHealth } from './factoryFixture'
 import { demoStory } from './fixture'
+import fixtureSource from './fixture.ts?raw'
 import { OPERATOR_REASONS } from './operatorReasons'
 
 const NOW = Date.parse('2026-12-08T12:00:00Z')
@@ -203,5 +204,30 @@ describe('the demo factory', () => {
       const task = ofIssues.find((t) => t.status?.issueURL === issue.url)
       if (task) expect(task.status?.issueTitle).toBe(issue.title)
     }
+  })
+
+  // docs/drawings and the guides draw the same notes, and count what each Unit's agents get of them.
+  it('knows the shop of the docs: its nine notes, their links and whose agents get them (#708)', () => {
+    const webshop = demoStory(NOW).problems.find((p) => p.metadata.name === 'webshop')
+    const notes = (webshop?.status?.context ?? []).map((note) =>
+      [
+        `${note.kind} ${note.name}`,
+        (note.links ?? []).map((l) => `${l.to} ${l.as}`).join(', '),
+        (note.units ?? []).join(', '),
+      ].join(' | '),
+    )
+    expect(notes).toEqual([
+      'Actor customer | cart fills, storefront browses | ',
+      'Concept cart | stock reserves, orders-api built-by | orders-api, storefront',
+      'Concept stock | warehouse counted-in | catalog-api',
+      'Concept past-order | cart refills | orders-api',
+      'ExternalSystem payment-provider | orders-api charges-for | orders-api, payments-worker',
+      'ExternalSystem warehouse |  | ',
+      'Decision todays-prices | past-order about, storefront shown-in | storefront, orders-api',
+      'Lesson cart-api-first | todays-prices learned-from | storefront',
+      'Regulation gdpr | customer protects | orders-api',
+    ])
+    expect(webshop?.status?.contextFiles).toBe(notes.length)
+    expect(fixtureSource).not.toMatch(/order-worker|one-click-reorder|'payments'/)
   })
 })

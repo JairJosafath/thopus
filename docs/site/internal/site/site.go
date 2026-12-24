@@ -57,6 +57,7 @@ type Options struct {
 	Generators []generate.Generator
 	Checks     []generate.Check
 	Shape      func([]*content.Page) []content.Problem // looks at the pages of next; nil for none
+	Warnings   bool                                    // print each warning, and not only how many there are
 	Log        io.Writer
 }
 
@@ -115,8 +116,25 @@ func Build(o Options) error {
 	defer func() { _ = os.RemoveAll(work) }()
 
 	failed := false
-	report := func(folder, what string, problems []content.Problem) {
-		_, _ = fmt.Fprintf(b.Log, "%s: %s, %d problems\n", folder, what, len(problems))
+	report := func(folder, what string, found []content.Problem) {
+		var problems, warnings []content.Problem
+		for _, p := range found {
+			if p.Warning && !b.set.Strict {
+				warnings = append(warnings, p)
+			} else {
+				problems = append(problems, p)
+			}
+		}
+		_, _ = fmt.Fprintf(b.Log, "%s: %s, %d problems", folder, what, len(problems))
+		if len(warnings) > 0 {
+			_, _ = fmt.Fprintf(b.Log, ", %d warnings", len(warnings))
+		}
+		_, _ = fmt.Fprintln(b.Log)
+		if b.Warnings {
+			for _, p := range warnings {
+				_, _ = fmt.Fprintf(b.Log, "  warning: %s\n", p)
+			}
+		}
 		for _, p := range problems {
 			_, _ = fmt.Fprintf(b.Log, "  %s\n", p)
 		}
@@ -237,10 +255,34 @@ func (b *builder) prepare() error {
 		}
 		b.versions = append(b.versions, v)
 	}
+	b.keepAddresses()
 	b.menu = slices.DeleteFunc(slices.Clone(b.versions), func(v *version) bool {
 		return v.Newest && v.Folder != versions.Latest && b.latest() != nil
 	})
 	return nil
+}
+
+// keepAddresses reports the addresses of the latest release that lead nowhere in
+// next: with the next release they would be dead. A generated page goes with
+// what it is about, such as a kind or a command.
+func (b *builder) keepAddresses() {
+	latest := b.latest()
+	if latest == nil || b.versions[0].Tag != "" {
+		return
+	}
+	next := b.versions[0].pages
+	for _, p := range latest.pages.All {
+		if (p.Guide || p.Children != nil) && !next.Has(p.URL) {
+			next.Problems = append(next.Problems, content.Problem{Where: nav.Dir, What: fmt.Sprintf(
+				"/%s, an address of %s, leads nowhere: name it under was, at the page, group or section that has its text now", p.URL, latest.Tag)})
+		}
+	}
+	for _, m := range latest.pages.Moved {
+		if !next.Has(m.URL) {
+			next.Problems = append(next.Problems, content.Problem{Where: nav.Dir, What: fmt.Sprintf(
+				"/%s, an old address that %s leads on from, leads nowhere: keep its pointer or its was", m.URL, latest.Tag)})
+		}
+	}
 }
 
 // latest is the newest release's version, or nil without one.
@@ -283,7 +325,7 @@ func (b *builder) front(v *version, p *content.Page) map[string]any {
 		front["url"], front["weight"], front["tab"] = "/"+p.URL, p.Weight, p.Tab
 		front["source"], front["where"], front["diataxis"] = p.Source, p.Where, p.Type
 		front["sourceURL"], front["edit"] = b.source(v, p)
-		front["search"], front["folded"] = p.Search, p.Folded
+		front["search"], front["folded"], front["guide"], front["here"] = p.Search, p.Folded, p.Guide, p.Here
 	}
 	latest := b.latest()
 	if latest == nil {
@@ -331,7 +373,7 @@ func (v *version) beside(p *content.Page) (prev, next any) {
 	found := false
 	for _, other := range v.pages.All {
 		switch {
-		case other.Children != nil || other.Tab != p.Tab: // a list of pages, or none of this menu
+		case other.Children != nil || other.Hidden || other.Tab != p.Tab: // a list of pages, or none of this menu
 		case other == p:
 			found = true
 		case !found:
@@ -400,6 +442,12 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	for name, p := range v.pages.Links {
 		links[name] = hugoPath(p)
 	}
+	moved := map[string]string{}
+	for _, m := range v.pages.Moved {
+		if m.Source != "" {
+			moved[m.Source] = m.Anchor
+		}
+	}
 	anchors := map[string][]string{}
 	for name, ids := range v.pages.Anchors {
 		for id := range ids {
@@ -409,7 +457,7 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 	if err := writeJSON(filepath.Join(work, "data", "site.json"), map[string]any{
 		"name": v.Name, "ref": v.ref, "github": b.set.GitHub, "notice": b.notice(v),
 		"versions": b.links(v, nil), "older": b.older, "latest": b.url(home, nil),
-		"links": links, "images": pictures, "files": v.kinds, "anchors": anchors,
+		"links": links, "images": pictures, "files": v.kinds, "anchors": anchors, "moved": moved,
 		"landing": landing,
 	}); err != nil {
 		return nil, err
@@ -445,6 +493,9 @@ func (b *builder) build(v *version, work string) ([]content.Problem, error) {
 			names = append(names, fmt.Sprintf("%s (%d times)", name, notes.Without[name]))
 		}
 		_, _ = fmt.Fprintf(b.Log, "%s: named without a logo, as static/logos/logos.yaml says why: %s\n", v.Folder, strings.Join(names, ", "))
+	}
+	if err := b.writeRedirects(v); err != nil {
+		return nil, err
 	}
 	return slices.Concat(v.pages.Problems, v.misspelt(notes), warnings(string(out)), missing(filepath.Join(b.Out, v.Folder), v.pages.All)), nil
 }
@@ -506,6 +557,10 @@ func hugoPath(p *content.Page) string {
 	return "/" + strings.TrimSuffix(strings.TrimSuffix(p.File, ".md"), "/_index")
 }
 
+// gone starts what the link hook says of a heading that another guide no longer
+// has: two people may be at work on the two guides.
+const gone = "gone heading: "
+
 var warningRE = regexp.MustCompile(`(?m)^(?:WARN|ERROR)\s+(.*)$`)
 
 // warnings reads Hugo's output. Most of it is the link hook's
@@ -517,7 +572,7 @@ func warnings(out string) []content.Problem {
 		if !ok {
 			where, what = "hugo", m[1]
 		}
-		if p := (content.Problem{Where: where, What: what}); !slices.Contains(problems, p) {
+		if p := (content.Problem{Where: where, What: what, Warning: strings.HasPrefix(what, gone)}); !slices.Contains(problems, p) {
 			problems = append(problems, p)
 		}
 	}
@@ -552,19 +607,7 @@ func (b *builder) writeRoot() error {
 			return err
 		}
 	}
-	address := html.EscapeString(b.url(home, nil))
-	redirect := fmt.Sprintf(`<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>thopus docs</title>
-<meta http-equiv="refresh" content="0; url=%[1]s">
-<link rel="canonical" href="%[2]s%[1]s">
-</head>
-<body><a href="%[1]s">thopus docs</a></body>
-</html>
-`, address, html.EscapeString(b.origin))
-	if err := write(filepath.Join(b.Out, "index.html"), []byte(redirect)); err != nil {
+	if err := write(filepath.Join(b.Out, "index.html"), b.redirect("thopus docs", b.url(home, nil))); err != nil {
 		return err
 	}
 	list := []link{}
@@ -572,6 +615,42 @@ func (b *builder) writeRoot() error {
 		list = append(list, link{Name: v.Name, URL: b.origin + b.url(v, nil), Tag: v.Tag, Latest: v.Folder == versions.Latest})
 	}
 	return writeJSON(filepath.Join(b.Out, versionsFile), append(list, b.older...))
+}
+
+// writeRedirects puts a page at each old address of v that leads a reader on,
+// and one for who reads the Markdown.
+func (b *builder) writeRedirects(v *version) error {
+	for _, m := range v.pages.Moved {
+		anchor := ""
+		if m.Anchor != "" {
+			anchor = "#" + m.Anchor
+		}
+		dir, to := filepath.Join(b.Out, v.Folder, m.URL), b.url(v, m.To)
+		text := fmt.Sprintf("# %s\n\nThis page has moved: [%s](%s%sindex.md%s)\n", m.Title, content.Escape(m.To.Title), b.origin, to, anchor)
+		if err := errors.Join(
+			write(filepath.Join(dir, "index.html"), b.redirect(m.To.Title, to+anchor)),
+			write(filepath.Join(dir, "index.md"), []byte(text)),
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// redirect is a page that leads on at once.
+func (b *builder) redirect(title, to string) []byte {
+	page, _, _ := strings.Cut(to, "#")
+	return fmt.Appendf(nil, `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>%[1]s</title>
+<meta http-equiv="refresh" content="0; url=%[2]s">
+<link rel="canonical" href="%[3]s%[4]s">
+</head>
+<body><h1><a href="%[2]s">%[1]s</a></h1></body>
+</html>
+`, html.EscapeString(title), html.EscapeString(to), html.EscapeString(b.origin), html.EscapeString(page))
 }
 
 // findHugo builds the Hugo that go.mod pins, the first time, and returns its

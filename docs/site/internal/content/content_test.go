@@ -378,3 +378,115 @@ func TestResolve(t *testing.T) {
 		}
 	}
 }
+
+// place is a navigation with one guide of each sort: one that stays, a
+// pointer, one that is planned and one that is hidden.
+const place = `
+title: Guides
+description: First [Adopt](docs/adopt.md), then [Later](docs/later.md#x).
+was: [start]
+pages:
+  - {source: docs/adopt.md, was: [adopt, /old/adopt/]}
+  - {source: docs/moved.md, url: old/place}
+  - {source: docs/later.md, planned: true}
+  - {source: docs/github.md, hidden: true}
+`
+
+func TestMovedPlannedHidden(t *testing.T) {
+	t.Parallel()
+	files := with(map[string]string{
+		nav.Dir + "/10-guides.yaml": place,
+		"docs/adopt.md":             "# Adopt\n\nSee [this](moved.md#gone)\nand [that](https://example.com/moved.md).\n\n## The part\n",
+		"docs/design.md":            "gone",
+		"docs/moved.md":             "<!-- moved: docs/adopt.md#the-part -->\n# Moved\n\nSee [the part](adopt.md#the-part).\n",
+	})
+	set := collect(t, true, []generate.Generator{kinds{}}, files)
+	if want := "docs/adopt.md:3: docs/moved.md has moved: link to docs/adopt.md#the-part"; problems(set) != want || !set.Problems[0].Warning {
+		t.Errorf("the problems are %+v, want the warning %q", set.Problems, want)
+	}
+	adopt := set.byURL["guides/adopt/"]
+	want := []Moved{
+		{URL: "old/place/", Source: "docs/moved.md", Title: "Moved", To: adopt, Anchor: "the-part"},
+		{URL: "adopt/", Title: "Adopt", To: adopt},
+		{URL: "old/adopt/", Title: "Adopt", To: adopt},
+		{URL: "start/", Title: "Guides", To: set.Sections[0]},
+	}
+	if !slices.Equal(set.Moved, want) {
+		t.Errorf("moved = %+v, want %+v", set.Moved, want)
+	}
+	if got := set.Sections[0].Children; len(got) != 1 || got[0] != adopt {
+		t.Errorf("the menu has %+v", got)
+	}
+	if body := set.Sections[0].Body; !strings.Contains(body, "then Later.") || strings.Contains(body, "GitHub") {
+		t.Errorf("the section's page is %q", body)
+	}
+	hidden := set.Links["docs/github.md"]
+	if hidden == nil || !hidden.Hidden || hidden.URL != "guides/github/" || hidden.File != "page-guides-github.md" || hidden.Tab != "Guides" {
+		t.Errorf("the hidden page is %+v", hidden)
+	}
+	if set.Links["docs/moved.md"] != adopt {
+		t.Error("a link to a pointer doesn't lead to its page")
+	}
+
+	files["docs/later.md"] = "# Later\n\n## X\n"
+	set = collect(t, true, []generate.Generator{kinds{}}, files)
+	if got := set.Sections[0].Children; len(got) != 2 || got[1].Title != "Later" || !strings.Contains(set.Sections[0].Body, "[Later](docs/later.md#x)") {
+		t.Errorf("a planned page that exists isn't there: %+v", got)
+	}
+
+	// The version before has the guide where the pointer is now.
+	old := collect(t, false, nil, site)
+	if set.Twin(old.Links["docs/moved.md"]) != set.Links["docs/adopt.md"] {
+		t.Error("the page of an older version doesn't lead to the one with its text")
+	}
+}
+
+func TestWrongPointers(t *testing.T) {
+	t.Parallel()
+	const text = "\n# Moved\n\n[Adopt](adopt.md)\n"
+	for name, c := range map[string]struct{ nav, moved, want string }{
+		"no such page":    {place, "<!-- moved: docs/none.md -->" + text, "docs/moved.md:1: moved to docs/none.md, which is no page of the site"},
+		"to a planned":    {place, "<!-- moved: docs/later.md -->" + text, "docs/moved.md:1: moved to docs/later.md, which is no page"},
+		"no such heading": {place, "<!-- moved: docs/adopt.md#none -->" + text, "docs/moved.md:1: moved to docs/adopt.md, which has no heading #none"},
+		"to itself":       {place, "<!-- moved: docs/moved.md -->" + text, "docs/moved.md:1: moved to docs/moved.md, which has moved itself"},
+		"no title":        {place, "<!-- moved: docs/adopt.md -->\n[Adopt](adopt.md)\n", "docs/moved.md:1: a pointer has its title"},
+		"no link":         {place, "<!-- moved: docs/adopt.md -->\n# Moved\n", "docs/moved.md:1: a pointer has a link to docs/adopt.md"},
+		"not the marker":  {place, "<!-- moved docs/adopt.md -->" + text, "docs/moved.md:1: line 1 is not a title"},
+		"a page's address": {strings.Replace(place, "url: old/place", "url: guides/adopt", 1), "<!-- moved: docs/adopt.md -->" + text,
+			nav.Dir + "/10-guides.yaml:7: /guides/adopt/ is the address of docs/adopt.md"},
+		"one address twice": {strings.Replace(place, "url: old/place", "url: adopt", 1), "<!-- moved: docs/adopt.md -->" + text,
+			nav.Dir + "/10-guides.yaml:6: " + nav.Dir + "/10-guides.yaml:7 has the old address /adopt/ too"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			set := collect(t, true, []generate.Generator{kinds{}}, with(map[string]string{
+				nav.Dir + "/10-guides.yaml": c.nav, "docs/moved.md": c.moved, "docs/design.md": "gone", "docs/adopt.md": "# Adopt\n",
+			}))
+			if got := problems(set); !strings.HasPrefix(got, c.want) || strings.Contains(got, "\n") {
+				t.Errorf("the problems are %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestHere(t *testing.T) {
+	t.Parallel()
+	files := with(map[string]string{
+		nav.Dir + "/10-guides.yaml":    "title: Guides\npages:\n  - {source: docs/adopt.md, here: whole}\n",
+		"docs/adopt.md":                "# Adopt\n",
+		"docs/design.md":               "gone",
+		"docs/github.md":               "gone",
+		"docs/moved.md":                "gone",
+		"docs/drawings/whole.svg":      "",
+		"docs/drawings/whole-dark.svg": "",
+	})
+	set := collect(t, true, []generate.Generator{kinds{}}, files)
+	if p := set.Links["docs/adopt.md"]; len(set.Problems) > 0 || p.Here != "docs/drawings/whole.svg" || !set.Images[Dark(p.Here)] {
+		t.Errorf("here = %q, with the problems %s", p.Here, problems(set))
+	}
+	delete(files, "docs/drawings/whole.svg")
+	set = collect(t, true, []generate.Generator{kinds{}}, files)
+	if want := nav.Dir + "/10-guides.yaml:3: docs/drawings/whole.svg does not exist: here is the name of a drawing"; problems(set) != want {
+		t.Errorf("the problems are %q, want %q", problems(set), want)
+	}
+}

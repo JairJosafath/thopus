@@ -4,22 +4,27 @@ description: >-
   word means, the [Glossary](docs/concepts/glossary.md) is quicker.
 pages:
   - source: docs/reference/status.md
+    limit: 750
     menu: Feature status
     description: Which features have run for real, which with scripted agents, and which only in tests.
     type: reference
   - source: docs/reference/conditions.md
+    limit: 3300
     menu: Conditions and reasons
     description: Each reason in the status of an object, what it means and what to do.
     type: reference
   - source: docs/reference/labels.md
+    limit: 400
     menu: Issue labels
     description: What each label on an issue starts, and who sets it.
     type: reference
   - source: docs/templates.md
+    limit: 1200
     menu: Templates
     description: What each template gives an app, and which of them go together.
     type: reference
   - source: docs/concepts/glossary.md
+    limit: 700
     menu: Glossary
     description: Every kind and every word of ours, in a sentence or two.
     url: concepts/glossary

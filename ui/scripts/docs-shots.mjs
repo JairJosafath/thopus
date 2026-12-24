@@ -14,9 +14,10 @@
 // text is too small to read on a phone has two more, of the same page in a
 // phone's window: <name>-phone.webp and <name>-phone-dark.webp, about 780 pixels
 // wide at scale 2. They must show what the picture's alt text and caption say.
-// A whole window is 1440 wide and keeps the "Demo data" mark, which says it is
-// no real run. A crop-* is one card, readable in a page's text column; it has no
-// mark, so its caption must say it. A new picture is a line in SHOTS.
+// A whole window is 1440 wide, unless its line says another width, and keeps the
+// "Demo data" mark, which says it is no real run. A crop-* is one card, readable
+// in a page's text column; it has no mark, so its caption must say it. A new
+// picture is a line in SHOTS.
 // Needs Chromium once: npx playwright install chromium-headless-shell.
 
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -54,6 +55,7 @@ const page = (kind, name, tab) => `ns=webshop&kind=${kind}&name=${name}&full=1${
 /** Steps before the picture. */
 const press = (role, name) => (p) => p.getByRole(role, { name }).first().click()
 const pick = (text) => (p) => p.getByText(text).first().click()
+const centre = (node) => node.evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'center' }))
 async function describeAnApp(p) {
   await press('button', 'New idea')(p)
   await p.getByRole('textbox').first().fill('Neighbours lend each other tools, with a calendar for who has what.')
@@ -72,6 +74,16 @@ const SHOTS = [
   { name: 'new-app', role: 'owner', query: 'area=problems', before: describeAnApp, height: 900, phone: 940 },
   { name: 'app-asks', role: 'owner', query: page('Problem', 'loyalty-points'), height: 700, phone: 740 },
   { name: 'ui-app', role: 'owner', query: page('Problem', 'webshop'), height: 1012, phone: 1212 },
+  {
+    name: 'what-thopus-knows',
+    role: 'owner',
+    query: `${page('Problem', 'webshop', 'context')}&node=file%3Acart`,
+    // Wide enough for every column of the graph. A phone's shows the note and its links.
+    before: (p, phone) => (phone ? centre(p.locator('[data-node="file:cart"]')) : undefined),
+    width: 1740,
+    height: 784,
+    phone: 868,
+  },
   {
     name: 'ui-decisions',
     role: 'approver',
